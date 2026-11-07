@@ -9,6 +9,27 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-07: Decomposed move with scripted skills over a board-pose grid (reference for E3)
+Code: src/policy/eval_moved.py, src/sim/moved_board.py · Command: `.venv-sim/bin/python src/policy/eval_moved.py --mode hybrid --skill scripted --pose-from {fixed,detected,true} --k 20` · Output: results/eval_moved_hybrid_scripted_*/
+
+IK phases (hover over source, carry, return) aimed from a board pose; pick and place are Kripner's scripted skills started
+at the hand-off hovers. 10 board offsets (unmoved, ±20 mm shifts, +40 mm, rotations of ±10°, 20°, a combined shift + -15°),
+the first 20 moves of `easy_v1` at each, 200 trials per row:
+
+| IK aims from | Unmoved board | Moved boards (9 poses) |
+|---|---|---|
+| Fixed (nominal) pose | 80% | **0%** |
+| Detected pose | 80% | **79%** |
+| True pose | 80% | **82%** |
+
+Notes:
+- Detected vs true: 158 vs 163 successes. 2 of 200 detections were wrong (one 154 mm, one 45 mm/18°); the rest is the
+  scripted skills' noise.
+- Fixed here: the detector sometimes returned a mirrored labelling (board centre right, a1 in the wrong corner, fitted yaw
+  ~160-180° off). `moved_board.find_board` now keeps only labellings that fit a rigid board and takes the one closest to the
+  usual orientation (a real board is never mirrored and stays within ±45° of its spot). That fixed 3 of the 5 bad poses.
+- This is the reference E3 is compared against: same hand-offs, with π0.5 in place of the scripted pick/place.
+
 ## 2026-11-06: Experiment 1, moved board in Kripner's MuJoCo twin (scripted IK expert)
 Code: src/sim/moved_board.py, src/board/detect.py · Command: `.venv-sim/bin/python src/sim/moved_board.py --trials 40` · Output: results/sim_moved_board/
 
