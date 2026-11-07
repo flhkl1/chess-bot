@@ -188,6 +188,20 @@ def best_shift(gray_f, H, max_shift=7, rotations=True, min_contrast=12.0):
     return best
 
 
+SB_PLAIN = cv2.CALIB_CB_NORMALIZE_IMAGE
+CLASSIC_FLAGS = cv2.CALIB_CB_ADAPTIVE_THRESH | cv2.CALIB_CB_NORMALIZE_IMAGE
+
+
+def _grid_finders(tries):
+    """Corner-grid finders tried in order until one returns a regular grid. The exhaustive/accuracy SB
+    flags miss the full grid on clean, sharp renders (simulator frames) where plain SB or the classic
+    quad-based finder succeed, so those run as fallbacks before dropping to smaller sub-grids."""
+    for _ in range(tries):  # findChessboardCornersSB is not deterministic in some OpenCV builds
+        yield lambda im, pat: cv2.findChessboardCornersSB(im, pat, flags=SB_FLAGS)
+    yield lambda im, pat: cv2.findChessboardCornersSB(im, pat, flags=SB_PLAIN)
+    yield lambda im, pat: cv2.findChessboardCorners(im, pat, flags=CLASSIC_FLAGS)
+
+
 def global_detect(img, max_patterns=None, tries=2, keep=4, max_side=800):
     gray = _gray(img)
     gray_f = gray.astype(np.float32)
@@ -195,25 +209,35 @@ def global_detect(img, max_patterns=None, tries=2, keep=4, max_side=800):
     small = cv2.resize(gray, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA) if sc < 1 else gray
     cands = []
     for cols, rows in SUBGRIDS[:max_patterns]:
-        found = []
-        for _ in range(tries):  # findChessboardCornersSB is not deterministic in some OpenCV builds
-            ok, pts = cv2.findChessboardCornersSB(small, (cols, rows), flags=SB_FLAGS)
-            if ok and _regular(pts, cols, rows):
-                found = [(pts.reshape(-1, 2) + 0.5) / sc - 0.5]
+        for find in _grid_finders(tries):
+            ok, pts = find(small, (cols, rows))
+            if not (ok and _regular(pts, cols, rows)):
+                continue
+            pts = (pts.reshape(-1, 2) + 0.5) / sc - 0.5
+            best_here = -999
+            for H in _grid_hypotheses(pts, cols, rows):
+                Hr, _ = refine(gray, H, iters=2)
+                s = score_h(gray_f, Hr)
+                cands.append((s, Hr, (cols, rows)))
+                best_here = max(best_here, s)
+            # A regular grid can still be aliased (e.g. a 2-square lattice running along the frame), in
+            # which case none of its hypotheses lands on real X-corners: try the next finder instead.
+            if best_here >= 0.6 * cols * rows:
                 break
-        if not found:
-            continue
-        pts = found[0]
-        for H in _grid_hypotheses(pts, cols, rows):
-            Hr, _ = refine(gray, H, iters=2)
-            cands.append((score_h(gray_f, Hr), Hr, (cols, rows)))
-        if max(c[0] for c in cands) >= 45:
+        if cands and max(c[0] for c in cands) >= 45:
             break
     if not cands:
         return None, -999, None
     cands.sort(key=lambda c: -c[0])
+    # finish the global top `keep` plus the top 2 of every pattern: an aliased large grid can outrank
+    # a correct small one before the shift search, so each pattern gets a chance
+    shortlist, per_pat = list(cands[:keep]), {}
+    for c in cands[keep:]:
+        if per_pat.get(c[2], 0) < 2:
+            shortlist.append(c)
+        per_pat[c[2]] = per_pat.get(c[2], 0) + 1
     best = (None, -999, None)
-    for _score, H, pat in cands[:keep]:
+    for _score, H, pat in shortlist:
         s2, H2, sh = best_shift(gray_f, H)
         if sh != (0, 0, 0):
             H2, _ = refine(gray, H2, iters=3)
