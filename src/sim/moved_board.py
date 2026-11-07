@@ -40,7 +40,7 @@ from chess.real import phases  # noqa: E402
 from chess.sim import expert as X  # noqa: E402
 from chess.sim import scene, truth  # noqa: E402
 from detect import detect  # noqa: E402
-from geometry import apply_h  # noqa: E402
+from geometry import apply_h, h_from_corners, rotate_corner_order  # noqa: E402
 
 FILES = "abcdefgh"
 RENDER_W, RENDER_H = 1280, 720
@@ -125,9 +125,23 @@ def find_board(model, d, renderer, nominal_pose):
     ref_local = detector_to_local(np.array([[0, 0], [8, 0], [8, 8], [0, 8]], float))
     r = np.deg2rad(nyaw)
     ref_world = ref_local @ np.array([[np.cos(r), np.sin(r)], [-np.sin(r), np.cos(r)]]) + [nx, ny]
-    det = detect(img, ref_corners=table_to_pixel(model, d, ref_world))
+    ref_px = table_to_pixel(model, d, ref_world)
+    det = detect(img, ref_corners=ref_px)
     if det["H"] is None:
         return None, img, det
+    # The chess pattern can leave the labelling turned by 90 degrees or mirrored (a1 in the wrong corner;
+    # the board centre is right either way). A real board is never mirrored and stays within +/-45
+    # degrees of where it normally sits: among the 8 labellings keep those that fit a rigid board on the
+    # table, then take the one closest to the usual orientation.
+    c = np.asarray(det["corners"], np.float64)
+    best = None
+    for corners in [rotate_corner_order(o, k) for o in (c, c[[0, 3, 2, 1]]) for k in range(4)]:
+        H = h_from_corners(corners)
+        rms = rigid_fit(detector_to_local(GRID), pixel_to_table(model, d, apply_h(H, GRID)))[3]
+        key = (rms > 0.003, float(np.linalg.norm(corners - ref_px)))
+        if best is None or key < best[0]:
+            best = (key, corners, H)
+    det["corners"], det["H"] = best[1], best[2]
     px = apply_h(det["H"], GRID)
     x, y, yaw, rms = rigid_fit(detector_to_local(GRID), pixel_to_table(model, d, px))
     return (x, y, yaw, rms), img, det
