@@ -11,3 +11,7 @@ cd "$ROOT/data/lerobot/local/$NAME"
 rm -f "$ROOT/data/$NAME.zip"
 zip -q -r -0 "$ROOT/data/$NAME.zip" .   # videos are already compressed
 ls -lh "$ROOT/data/$NAME.zip"
+# our code for the moved-board evals (the GitHub repo is private, so Colab gets it from Drive too)
+git -C "$ROOT" archive --format=zip -o "$ROOT/data/chess-bot.zip" HEAD
+ls -lh "$ROOT/data/chess-bot.zip"
+echo "upload both zips to My Drive/chess_pi05/"
