@@ -1,0 +1,43 @@
+{
+ "task": "occupancy",
+ "test_square_acc": 0.9996936274509803,
+ "test_board_acc": 0.9803921568627451,
+ "mean_errors_per_board": 0.0196078431372549,
+ "n_test_squares": 19584,
+ "n_test_boards": 306,
+ "best_val_acc": 0.9995265151515151,
+ "train_loss_full": 0.00034235090729030495,
+ "test_loss": 0.0010492358036381893,
+ "split": "official",
+ "n_params": 11177538,
+ "per_class_recall": {
+  "empty": 0.999849510910459,
+  "occupied": 0.9993644741023197
+ },
+ "confusion": [
+  [
+   13288,
+   2
+  ],
+  [
+   4,
+   6290
+  ]
+ ],
+ "device": "mps",
+ "args": {
+  "data": "data/crops_chessred2k",
+  "task": "occupancy",
+  "epochs": 8,
+  "bs": 256,
+  "lr": 0.001,
+  "seed": 0,
+  "max_train": 0,
+  "out": "results/classifier_chessred_occ",
+  "arch": "resnet18",
+  "label_smoothing": 0.0,
+  "split": "official",
+  "no_aug": false,
+  "time_budget": 0
+ }
+}
