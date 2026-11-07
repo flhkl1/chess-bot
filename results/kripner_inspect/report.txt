@@ -1,0 +1,50 @@
+root: data/kripner_king
+codebase_version: v3.0  fps: 30
+episodes: 261  frames: 61547
+features:
+  observation.state                        float32  [6]  ['shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos']
+  action                                   float32  [6]  ['shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos']
+  observation.images.overhead              video    [720, 1280, 3]  ['height', 'width', 'channels']
+  observation.images.wrist                 video    [720, 1280, 3]  ['height', 'width', 'channels']
+  observation.current                      float32  [6]  ['shoulder_pan.mA', 'shoulder_lift.mA', 'elbow_flex.mA', 'wrist_flex.mA', 'wrist_roll.mA', 'gripper.mA']
+  language_persistent                      language [1]  
+  timestamp                                float32  [1]  
+  frame_index                              int64    [1]  
+  episode_index                            int64    [1]  
+  index                                    int64    [1]  
+  task_index                               int64    [1]  
+
+tasks (251):
+  0: Move the king from h4 to a3
+  1: Move the king from a3 to g1
+  2: Move the king from g1 to h7
+  3: Move the king from h7 to c6
+  4: Move the king from c6 to b6
+  5: Move the king from b6 to h8
+  6: Move the king from h8 to e1
+  7: Move the king from e1 to h5
+  8: Move the king from h5 to e1
+  9: Move the king from h5 to h8
+  10: Move the king from h8 to b6
+  11: Move the king from b6 to c1
+  12: Move the king from c1 to c4
+  13: Move the king from c4 to b7
+  14: Move the king from b7 to e5
+
+episode metadata keys: ['data/chunk_index', 'data/file_index', 'dataset_from_index', 'dataset_to_index', 'episode_index', 'length', 'meta/episodes/chunk_index', 'meta/episodes/file_index', 'stats/action/count', 'stats/action/max', 'stats/action/mean', 'stats/action/min', 'stats/action/q01', 'stats/action/q10', 'stats/action/q50', 'stats/action/q90', 'stats/action/q99', 'stats/action/std', 'stats/episode_index/count', 'stats/episode_index/max', 'stats/episode_index/mean', 'stats/episode_index/min', 'stats/episode_index/q01', 'stats/episode_index/q10', 'stats/episode_index/q50', 'stats/episode_index/q90', 'stats/episode_index/q99', 'stats/episode_index/std', 'stats/frame_index/count', 'stats/frame_index/max', 'stats/frame_index/mean', 'stats/frame_index/min', 'stats/frame_index/q01', 'stats/frame_index/q10', 'stats/frame_index/q50', 'stats/frame_index/q90', 'stats/frame_index/q99', 'stats/frame_index/std', 'stats/index/count', 'stats/index/max']
+episode 0 meta: {"episode_index": 0, "tasks": ["Move the king from h4 to a3"], "length": 210, "data/chunk_index": 0, "data/file_index": 0, "dataset_from_index": 0, "dataset_to_index": 210, "videos/observation.images.overhead/chunk_index": 0, "videos/observation.images.overhead/file_index": 0, "videos/observation.images.overhead/from_timestamp": 0.0, "videos/observation.images.overhead/to_timestamp": 7.0, "videos/observation.images.wrist/chunk_index": 0, "videos/observation.images.wrist/file_index": 0, "videos/observation.images.wrist/from_timestamp": 0.0, "videos/observation.images.wrist/to_timestamp": 7.0, "meta/episodes/chunk_index": 0, "meta/episodes/file_index": 0}
+episode length (frames): min 153 median 223 max 398
+
+data columns: ['observation.state', 'action', 'observation.current', 'language_persistent', 'timestamp', 'frame_index', 'episode_index', 'index', 'task_index']
+observation.state: shape (61547, 6)
+  min [-58.02 -75.96 -86.15  68.57 -92.97   3.16]
+  max [ 45.1   61.71  67.6  101.63  32.92  24.98]
+action: shape (61547, 6)
+  min [-58.64 -76.26 -88.53  68.   -93.41   2.24]
+  max [ 46.24  61.05  67.43 103.08  33.19  25.44]
+extra column observation.current: e.g. [[0.0, 6.5, 6.5, 6.5, 0.0, 0.0], [0.0, 6.5, 0.0, 13.0, 0.0, 0.0], [0.0, 6.5, 0.0, 6.5, 0.0, 0.0]]
+extra column language_persistent: e.g. [[{'role': 'assistant', 'content': 'Reach above the king on h4', 'style': 'subtask', 'timestamp': 0.0, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Pick up the king from h4', 'style': 'subtask', 'timestamp': 0.9333333333333333, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Carry the king above a3', 'style': 'subtask', 'timestamp': 2.066666666666667, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Put the king down on a3', 'style': 'subtask', 'timestamp': 3.7333333333333334, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Return to the ready position', 'style': 'subtask', 'timestamp': 6.0, 'camera': None, 'tool_calls': None}], [{'role': 'assistant', 'content': 'Reach above the king on h4', 'style': 'subtask', 'timestamp': 0.0, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Pick up the king from h4', 'style': 'subtask', 'timestamp': 0.9333333333333333, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Carry the king above a3', 'style': 'subtask', 'timestamp': 2.066666666666667, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Put the king down on a3', 'style': 'subtask', 'timestamp': 3.7333333333333334, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Return to the ready position', 'style': 'subtask', 'timestamp': 6.0, 'camera': None, 'tool_calls': None}], [{'role': 'assistant', 'content': 'Reach above the king on h4', 'style': 'subtask', 'timestamp': 0.0, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Pick up the king from h4', 'style': 'subtask', 'timestamp': 0.9333333333333333, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Carry the king above a3', 'style': 'subtask', 'timestamp': 2.066666666666667, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Put the king down on a3', 'style': 'subtask', 'timestamp': 3.7333333333333334, 'camera': None, 'tool_calls': None}, {'role': 'assistant', 'content': 'Return to the ready position', 'style': 'subtask', 'timestamp': 6.0, 'camera': None, 'tool_calls': None}]]
+saved results/kripner_inspect/first_frames_observation_images_overhead.jpg (episodes [0, 32, 64, 96, 128, 160, 192, 224])
+observation.images.overhead: frame size (720, 1280, 3)
+saved results/kripner_inspect/first_frames_observation_images_wrist.jpg (episodes [0, 32, 64, 96, 128, 160, 192, 224])
+observation.images.wrist: frame size (720, 1280, 3)

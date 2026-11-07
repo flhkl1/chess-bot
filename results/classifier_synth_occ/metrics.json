@@ -1,0 +1,35 @@
+{
+ "task": "occupancy",
+ "test_square_acc": 0.999609375,
+ "test_board_acc": 0.975,
+ "mean_errors_per_board": 0.025,
+ "n_test_squares": 2560,
+ "n_test_boards": 40,
+ "best_val_acc": 0.99921875,
+ "per_class_recall": {
+  "empty": 0.9994324631101021,
+  "occupied": 1.0
+ },
+ "confusion": [
+  [
+   1761,
+   1
+  ],
+  [
+   0,
+   798
+  ]
+ ],
+ "device": "cpu",
+ "args": {
+  "data": "data/crops_synth",
+  "task": "occupancy",
+  "epochs": 3,
+  "bs": 128,
+  "lr": 0.002,
+  "seed": 0,
+  "max_train": 0,
+  "out": "results/classifier_synth_occ",
+  "time_budget": 150.0
+ }
+}
