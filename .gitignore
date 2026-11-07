@@ -1,0 +1,18 @@
+# datasets and large artifacts (download per README)
+/data/
+src/data/so101-chess-king-moves-real/
+results/**/*.npz
+*.npy
+*.mp4
+*.pt
+
+# offline wheels (rebuild with setup/download_*.sh)
+setup/wheels/
+setup/wheels_cpu/
+
+# environments and vendored repos
+.venv*/
+third_party/
+
+__pycache__/
+.DS_Store

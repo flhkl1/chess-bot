@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "SIM"]
+ignore = ["E501"]  # formatter handles wrapping; long strings/comments are allowed
+
+[tool.ruff.lint.per-file-ignores]
+# scripts put sibling src/ dirs (or third_party) on sys.path before importing them
+"src/**/*.py" = ["E402"]
