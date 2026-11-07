@@ -9,6 +9,79 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-06: Experiment 1, moved board in Kripner's MuJoCo twin (scripted IK expert)
+Code: src/sim/moved_board.py, src/board/detect.py · Command: `.venv-sim/bin/python src/sim/moved_board.py --trials 40` · Output: results/sim_moved_board/
+
+40 trials, board shifted within ±40 mm and rotated within ±15°, one random king move each, Kripner's ground-truth grading:
+
+| Arm aims from | Move success |
+|---|---|
+| Fixed (nominal) board pose, i.e. Kripner's hard-coded squares | 0% |
+| Board pose detected from the overhead render | **80%** |
+| True board pose (upper bound) | 78% |
+
+Detector centre error: median 0.7 mm, max 0.8 mm (40/40 found). Detected matches true within the expert's run-to-run noise; the
+remaining ~20% are the scripted grasp/place, not aim (the same expert scores 85% on the unmoved board).
+
+Notes:
+- Two sim bugs fixed along the way. (1) Board poses shifted more than ~12 mm toward the robot put the slab inside the shoulder
+  link and jammed the arm (true-pose success looked like 52%); such poses are now redrawn (22 of 62 draws). (2) The detector
+  accepted aliased 2-square-spaced grids from `findChessboardCornersSB` on clean renders (15/40 misses); it now tries several
+  corner finders and scores each grid before accepting it. Synthetic regression 97% (was 95%).
+- This tests aim only (the IK phases). Whether π0.5's pick/place survives a moved board is E3 (src/policy/eval_moved.py).
+
+## 2026-11-06: Piece classifier (13 classes) on ChessReD2K (real photos)
+Code: src/classifier/train.py (resnet18, ImageNet init) · Data: data/crops_chessred2k, official game-disjoint split (14/3/3 games) · Command: `train.py --task piece --arch resnet18 --epochs 20 --bs 256 --lr 1e-3` (Apple M5, MPS, ~3 min/epoch).
+
+| split | squares | loss (plain CE) | square accuracy | boards with all 64 right |
+|---|---|---|---|---|
+| train | 92,288 | 0.00045 | 99.98% (last epoch, 20k-square probe) | |
+| test (3 unseen games) | 19,584 | 0.0178 | **99.50%** | **79.4%** (0.32 wrong squares per board) |
+
+Per-class test recall: empty 99.95%, pawns 99.9/99.6%, knights 94.6/95.3%, bishops 95.1/96.3%, rooks 98.6/99.1%, queens 98.1/94.9%, kings 98.7/98.7% (white/black).
+Notes: training loss reaches ~0 while test loss stays at 0.018, so the model generalises to unseen games rather than only memorising. Weakest: knights, bishops, black queen. Only phone photos so far; our robot camera needs its own check.
+
+## 2026-11-06: King check on Kripner's frames (detector + occupancy CNN, end to end)
+Code: src/eval/kripner_king_check.py + per-episode re-crop (results/kripner_king_check/rows_v3.json) · Data: first and last frame of 44 successful Kripner episodes (every 6th) · Model: results/classifier_chessred_occ (ChessReD only, never saw Kripner's camera).
+Grid = each episode's median confident detection. The arm parks over files g-h at the start and end of every episode, so those squares are reported separately.
+
+| king on | frames | most-occupied square = king's square (moves.json) | king's square predicted occupied | false 'occupied' squares per frame |
+|---|---|---|---|---|
+| files a-f, crops extended toward rank 1 | 59 | **78.0%** | 52.5% | 0.08 |
+| files a-f, crops extended toward rank 8 (ChessReD default) | 59 | 72.9% | 49.2% | 0.15 |
+| files g-h (under the parked arm) | 29 | not scored | 37.9% | |
+
+Notes: first version (every frame's own detection, all files) scored 38.6%: unreliable per-frame grids plus the arm. Crop direction matters: Kripner's camera faces White's side, so pieces lean toward rank 1 in the image. Remaining misses are mostly p(king) ~ 0: a domain gap (wooden board, small king, raw fisheye). **Next: fine-tune on Kripner crops labelled from moves.json (D3).**
+
+## 2026-11-06: Occupancy CNN on ChessReD2K (real photos)
+Code: src/classifier/train.py (resnet18, ImageNet init) · Data: data/crops_chessred2k (2,078 images x 64 crops, 48 px/square + 1 square of headroom), official game-disjoint split 14/3/3 games · Command: `train.py --task occupancy --arch resnet18 --epochs 8 --bs 256 --lr 1e-3` (Apple M5, MPS).
+
+| split | squares | loss (plain CE) | square accuracy | boards with all 64 right |
+|---|---|---|---|---|
+| train | 92,288 | 0.00034 | 99.99% | |
+| test (3 unseen games) | 19,584 | 0.00105 | **99.97%** | **98.0%** (300/306) |
+
+Test errors: 2 empty squares called occupied, 4 occupied called empty. Curves: results/classifier_chessred_occ/history.json.
+
+## 2026-11-06: Board detection on Kripner's overhead camera (real frames)
+Code: src/board/eval_kripner.py, detect.py with rotation search + edge penalty · Data: 44 episodes (every 6th) x 5 frames, raw fisheye 1280x720, arm and king in view · Command: `eval_kripner.py --every 6 --frames 5 --fake 3`.
+- Confident detection on 69.5% of frames; every episode had at least one confident frame.
+- Within an episode (camera and board static): median corner jitter 3.9 px; p90 216 px (occasional wrong grid).
+- Fake board moves on real frames (shift <= 2.5 squares, yaw <= 30 deg): square centres within 0.1 square in 56% (with last-known pose) / 50% (no prior); fixed-board assumption 0%.
+Notes: the camera moved between Kripner's recording sessions, so his "fixed" board is not fixed in the image. Not yet undistorted: camera/camera_intrinsics_overhead.json in his repo has the fisheye calibration. Undistorting first is the obvious next step.
+
+## 2026-11-06: Board detection on ChessReD2K (real phone photos, hand-labelled corners)
+Code: src/board/eval_chessred.py, detect.py with rotation search + edge penalty · Data: 600 random images of ChessReD2K (seed 0); the detector was never tuned on ChessReD · Command: `eval_chessred.py --n 600 --workers 7` (1280 px input).
+Success = max corner error <= 0.1 square on the board plane and grid not turned 90 deg (180 deg allowed: a bare board cannot tell a1 from h8).
+
+| subset | n | success | square-centre error (squares, median) | max-corner error, px at 3072 (median) |
+|---|---|---|---|---|
+| all | 600 | 65.3% | 0.033 | 11.0 |
+| detector says ok (75.5% of images) | 453 | **86.5%** | **0.027** | 9.4 |
+| detector says not ok | 147 | 0% | | |
+
+Failures: 90/600 grid turned 90 deg and shifted one square (keeps the colour pattern, hard to tell apart when pieces hide the board edge); the rest are low-score garbage the detector flags itself. Synthetic regression after the change: 95% (was 96%), median 0.44 mm. ChessReD is harder than our setup (handheld phones, oblique views from every side, full boards).
+
 ## 2026-11-06: Board detection under true board motion (synthetic)
 Code: src/board/ (synth.py, detect.py, eval_moved_board.py) · Data: 300 rendered frames, 640x480, overhead camera tilted ~13°, 35 mm squares, board shifted up to ±100 mm and rotated up to ±45°, 1/3 empty, 1/3 start position, 1/3 random 8–24 pieces.
 Command: `cd src/board && python eval_moved_board.py --mode synth --n 300 --out ../../results/board_synth`
