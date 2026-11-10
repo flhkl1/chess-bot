@@ -154,8 +154,14 @@ python src/robot/check_setup.py wrist    --port /dev/ttyACM0 --overhead 0 --wris
 
 - **What it does:** the arm moves slowly to READY, then shows the live camera with the simulator's edges in green.
   Move the camera mount, the board and the king until the green edges sit on the real ones.
+- **Align the overhead camera to things that don't move:** the arm's base, the table and the board. The arm's
+  links also show any arm-calibration error.
 - **Reading the wrist view:** if the board matches but the gripper doesn't, the wrist camera or the arm
   calibration is off.
+- **Arm still off?** If the cameras and the board line up but the arm lands off the squares, your joints read
+  differently from Kripner's. Put per-joint offsets (degrees, his units) in `calib/joint_residual_deg.json`, e.g.
+  `{"shoulder_pan": 1.5, "wrist_flex": -2.0}`. They are added to every reading and subtracted from every command.
+  A tool to measure them is [#8](https://github.com/flhkl1/chess-bot/issues/8).
 - **Keys:** 1 live, 2 sim, 3 blend, e edges, s save, q quit.
 - **Try it without hardware:** `--sim --board-offset 10,0,2` shows what a board 10 mm off and turned 2° looks like
   (below).
@@ -213,8 +219,9 @@ bash src/policy/zip_dataset.sh my_king_moves      # then upload data/my_king_mov
 - **What `prepare_demos.py` does:**
   - converts the joints from your calibration to Kripner's units, which the checkpoint uses;
   - recomputes the normalization stats;
-  - marks the 5 stages automatically from the fingertip position and the gripper. On Kripner's simulated demos it
-    lands within 1-5 frames of the true marks on average.
+  - marks the 5 stages automatically from the fingertip position and the gripper, after fitting where the board
+    is from the demos themselves. On Kripner's 260 real demos it marks 250, within 0-7 frames (median) of his own
+    marks (`RESULTS.md`).
 - **Then train:** in Colab, upload your two `calib/camera_intrinsics_*.json` to `My Drive/chess_pi05/calib/` and
   run notebook **Part 3**.
 
