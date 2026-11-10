@@ -39,7 +39,7 @@ def n_episodes(root):
 def cameras(overhead, wrist):
     def one(src):
         src = src if not str(src).isdigit() else int(src)
-        return f"{{type: opencv, index_or_path: {src}, width: 1280, height: 720, fps: 30}}"
+        return f"{{type: opencv, index_or_path: {src}, width: 1280, height: 720, fps: 30, fourcc: MJPG}}"
 
     return f"{{overhead: {one(overhead)}, wrist: {one(wrist)}}}"
 

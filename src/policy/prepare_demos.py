@@ -30,28 +30,20 @@ TASK = re.compile(r"Move the king from ([a-h][1-8]) to ([a-h][1-8])")
 STAGES = ("approach", "pick", "transport", "place", "home")
 
 
-def auto_marks(state_wire, action_wire, src, dst, board_pose=None):
-    """Start frame of each stage, or None if the episode does not decompose cleanly.
-
-    state_wire/action_wire: (N, 6) in Kripner's units (5 arm degrees + gripper 0..100)."""
+def _signals(state_wire, action_wire):
+    """FK and gripper events of one episode -> dict, or None if there is no clean grip and release."""
     from arm import mapping as J
     from arm import so101_kin as K
     from chess import task as T
-    from chess.sim import scene
-    from chess.sim.truth import _final_run_start, _first
 
     s, g = np.asarray(state_wire, float), np.asarray(action_wire, float)[:, 5]
     n = len(s)
     deg = np.c_[s[:, :5], J.grip_0_100_to_deg(s[:, 5])]
     q_urdf = J.urdf_from_deg(deg)[0]
     tcp, approach = (np.stack(v) for v in zip(*[K.tcp(q)[:2] for q in q_urdf], strict=True))
-    z = tcp[:, 2]
     # a held piece's base: grasp_z below the TCP along the approach axis (5.5 mm mean error on
     # Kripner's simulated demos, where the true king position is recorded)
     held_base = tcp + T.grasp_z("king") * approach
-    bp = board_pose or scene.board_pose_xy_yaw()
-    c_src = np.asarray(scene.cell_world(T.cell_from_name(src), bp))
-    c_dst = np.asarray(scene.cell_world(T.cell_from_name(dst), bp))
     ready_g = float(g[0])
     open_thr, close_thr = ready_g + 5.0, ready_g + 1.0
     frames = np.arange(n)
@@ -66,6 +58,58 @@ def auto_marks(state_wire, action_wire, src, dst, board_pose=None):
     if not len(reopened):
         return None
     rel = int(reopened[0]) - 1                       # last frame the jaw was shut on the piece
+    return {"n": n, "tcp": tcp, "held_base": held_base, "first_grip": first_grip, "rel": rel}
+
+
+def fit_board_pose(episodes):
+    """Where the board is in the arm's FK frame, from the demos themselves: the piece is on the source square
+    when the jaw closes and on the target square when it opens. A least-squares rigid fit (x, y, yaw) of
+    those points to the squares absorbs the arm's kinematic error, like Kripner's touch calibration of the
+    real board (his 5.6 deg yaw). episodes: [(state_wire, action_wire, src, dst)] -> (x, y, yaw_deg) or None."""
+    from chess import task as T
+
+    world, local = [], []
+    for st, ac, src, dst in episodes:
+        sig = _signals(st, ac)
+        if sig is None:
+            continue
+        for frame, sq in ((sig["first_grip"], src), (sig["rel"], dst)):
+            world.append(sig["held_base"][frame, :2])
+            local.append(np.asarray(T.cell_center(*T.cell_from_name(sq))) - np.asarray(T.BOARD_CENTER))
+    if len(world) < 6:
+        return None
+    w, b = np.asarray(world), np.asarray(local)
+    keep = np.ones(len(w), bool)
+    for _ in range(3):                               # fit, drop points > 2.5x the median residual, refit
+        mw, mb = w[keep].mean(0), b[keep].mean(0)
+        u, _, vt = np.linalg.svd((b[keep] - mb).T @ (w[keep] - mw))
+        r = (u @ vt).T
+        if np.linalg.det(r) < 0:
+            r = (u @ np.diag([1, -1]) @ vt).T
+        c = mw - r @ mb                              # board centre (local origin) in the world
+        res = np.linalg.norm(w - (b @ r.T + c), axis=1)
+        keep = res <= max(2.5 * np.median(res), 0.005)
+    return float(c[0]), float(c[1]), float(np.degrees(np.arctan2(r[1, 0], r[0, 0])))
+
+
+def auto_marks(state_wire, action_wire, src, dst, board_pose=None):
+    """Start frame of each stage, or None if the episode does not decompose cleanly.
+
+    state_wire/action_wire: (N, 6) in Kripner's units (5 arm degrees + gripper 0..100).
+    board_pose: (x, y, yaw_deg) in the FK frame; fit it with fit_board_pose for real recordings."""
+    from chess import task as T
+    from chess.sim import scene
+    from chess.sim.truth import _final_run_start, _first
+
+    sig = _signals(state_wire, action_wire)
+    if sig is None:
+        return None
+    n, tcp, held_base, first_grip, rel = (sig[k] for k in ("n", "tcp", "held_base", "first_grip", "rel"))
+    z = tcp[:, 2]
+    frames = np.arange(n)
+    bp = board_pose or scene.board_pose_xy_yaw()
+    c_src = np.asarray(scene.cell_world(T.cell_from_name(src), bp))
+    c_dst = np.asarray(scene.cell_world(T.cell_from_name(dst), bp))
     holding = (frames >= first_grip) & (frames <= rel)
     # Kripner's going_for_piece: TCP over the piece's axis AND within reach of its grasp point (3D)
     grip_pt = np.array([c_src[0], c_src[1], T.BOARD_TOP + T.grasp_z("king")])
@@ -73,9 +117,11 @@ def auto_marks(state_wire, action_wire, src, dst, board_pose=None):
             (np.linalg.norm(tcp - grip_pt, axis=1) < APPROACH_R)
     # Kripner's OverTarget: the piece's centre inside the square, left once its base clears it
     r_base = float(T.piece_info()["king"]["base_radius"])
+    yaw = np.radians(bp[2])
+    to_board = np.array([[np.cos(yaw), np.sin(yaw)], [-np.sin(yaw), np.cos(yaw)]])   # world -> board axes
     over_dst, on = np.zeros(n, bool), False
     for i in range(n):
-        d = np.abs(held_base[i, :2] - c_dst).max()
+        d = np.abs(to_board @ (held_base[i, :2] - c_dst)).max()
         on = d < T.CELL / 2 if not on else d < T.CELL / 2 + r_base
         over_dst[i] = on
     pick_arr = _final_run_start(going | holding, first_grip)
@@ -152,7 +198,7 @@ def episode_tasks(root):
     return out
 
 
-def mark_all(root, fps):
+def mark_all(root, fps, board_pose=None):
     import pyarrow.parquet as pq
     from chess import task as T
     from chess.real import segments
@@ -162,24 +208,28 @@ def mark_all(root, fps):
         info["features"]["language_persistent"] = {"dtype": "language", "shape": [1], "names": None}
         (root / "meta" / "info.json").write_text(json.dumps(info, indent=4))
     tasks = episode_tasks(root)
-    marked, skipped = [], []
+    episodes = {}
     for shard in _shards(root):
         t = pq.read_table(shard, columns=["episode_index", "observation.state", "action"])
         eps = t.column("episode_index").to_numpy()
         st, ac = _stack(t, "observation.state"), _stack(t, "action")
         for e in np.unique(eps):
             m = TASK.fullmatch(tasks[int(e)])
-            if not m:
-                skipped.append(int(e))
-                continue
-            src, dst = m.groups()
-            b = auto_marks(st[eps == e], ac[eps == e], src, dst)
-            if b is None:
-                skipped.append(int(e))
-                continue
-            rows = [segments.row(k, T.cell_from_name(src), T.cell_from_name(dst), b[k] / fps) for k in STAGES]
-            segments.journal_append(root, int(e), rows)
-            marked.append(int(e))
+            episodes[int(e)] = (st[eps == e], ac[eps == e], *m.groups()) if m else None
+    board = fit_board_pose([v for v in episodes.values() if v is not None]) if board_pose is None else board_pose
+    if board is not None:
+        print(f"board pose fitted from the demos: x {board[0] * 1000:.1f} mm, y {board[1] * 1000:.1f} mm, "
+              f"yaw {board[2]:.2f} deg (nominal 0, 238, 0)")
+    marked, skipped = [], []
+    for e, ep in sorted(episodes.items()):
+        b = auto_marks(*ep, board) if ep is not None else None
+        if b is None:
+            skipped.append(e)
+            continue
+        src, dst = ep[2], ep[3]
+        rows = [segments.row(k, T.cell_from_name(src), T.cell_from_name(dst), b[k] / fps) for k in STAGES]
+        segments.journal_append(root, e, rows)
+        marked.append(e)
     done, left = segments.flush(root)
     print(f"stage marks: {len(marked)} episodes marked, {len(skipped)} without marks {skipped or ''}")
     return tasks

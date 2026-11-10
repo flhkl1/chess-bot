@@ -175,7 +175,8 @@ class RealRobot:
 
         def cam(src):
             src = int(src) if str(src).isdigit() else src
-            return OpenCVCameraConfig(index_or_path=src, width=1280, height=720, fps=30)
+            # MJPG: these cameras only do 1280x720 at 30 fps compressed; the intrinsics are for 1280x720
+            return OpenCVCameraConfig(index_or_path=src, width=1280, height=720, fps=30, fourcc="MJPG")
 
         self.dt, self.dry_run = 1.0 / control_hz, dry_run
         self.robot = SO101Follower(SO101FollowerConfig(
