@@ -55,8 +55,8 @@ def cell_boxes():
 
 
 class SquareNet(nn.Module):
-    """Shared ResNet-18 trunk (to stride 16) over the whole rectified board; ROI-align per square (square + 1.2
-    squares of headroom + 0.5 square of context each side); heads: type(7), side embedding(8), luminance(1), occluded(1)."""
+    """Shared ResNet-18 trunk (to stride 16) over the whole rectified board; ROI-align per square (square + 2.4
+    squares of headroom + 0.9 square of context each side); heads: type(7), side embedding(8), luminance(1), occluded(1)."""
 
     def __init__(self, emb=8):
         super().__init__()
@@ -64,7 +64,7 @@ class SquareNet(nn.Module):
         self.trunk = nn.Sequential(r.conv1, r.bn1, r.relu, r.maxpool, r.layer1, r.layer2, r.layer3)
         self.register_buffer("boxes", cell_boxes())
         self.roi = nn.Sequential(nn.Conv2d(256, 128, 3, padding=1), nn.BatchNorm2d(128), nn.ReLU(True))
-        self.fc = nn.Sequential(nn.Flatten(), nn.Linear(128 * 10 * 8, 512), nn.ReLU(True), nn.Dropout(0.2))
+        self.fc = nn.Sequential(nn.Flatten(), nn.Linear(128 * 14 * 10, 512), nn.ReLU(True), nn.Dropout(0.2))
         self.cls = nn.Linear(512, 7)
         self.emb = nn.Linear(512, emb)
         self.lum = nn.Linear(512, 1)
@@ -74,7 +74,7 @@ class SquareNet(nn.Module):
         B = x.shape[0]
         f = self.trunk(x)
         boxes = [self.boxes] * B
-        roi = roi_align(f, boxes, output_size=(10, 8), spatial_scale=1 / 16, sampling_ratio=2, aligned=True)
+        roi = roi_align(f, boxes, output_size=(14, 10), spatial_scale=1 / 16, sampling_ratio=2, aligned=True)
         h = self.fc(self.roi(roi))
         h = h.view(B, 64, -1)
         return {

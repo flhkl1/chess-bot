@@ -110,7 +110,8 @@ def main():
     dv = DataLoader(SquareDataset(va, False), batch_size=a.bs, num_workers=4)
     m = SquareNet().cuda()
     if a.init:
-        m.load_state_dict(torch.load(a.init))
+        sd = {k: v for k, v in torch.load(a.init).items() if k.startswith("trunk.")}
+        print("init from", a.init, "keys", len(sd), m.load_state_dict(sd, strict=False).unexpected_keys)
     w = torch.tensor([0.5, 1, 1.5, 1.5, 1.2, 1.5, 1.5]).cuda()
     scale = torch.nn.Parameter(torch.tensor(6.0).cuda())
     bias = torch.nn.Parameter(torch.tensor(-2.0).cuda())

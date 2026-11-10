@@ -5,7 +5,7 @@ Two datasets read the Blender renders (labels.jsonl + img/ + mask/):
   BoardDataset  : 512x512 letterboxed image -> 2 heatmap channels at stride 4 (all 81 grid intersections, 4 outer corners)
   SquareDataset : canonical 640x640 top-down canvas of the board (+headroom) -> per-square type / side / occluded labels
 
-Canvas convention (S = 64 px per square): board spans x in [1,9] squares, y in [1.5,9.5]; the top edge of the canvas
+Canvas convention (S = 56 px per square): board spans x in [1.71,9.71] squares, y in [2.7,10.7]; the top edge of the canvas
 is the board edge that is farthest up in the image ("top = away from the camera"). The 4-fold rotation of the board
 (which corner is a1) is therefore NOT known to the square net; `canvas_perm` maps canvas cells <-> chess squares.
 """
@@ -22,9 +22,9 @@ from torch.utils.data import Dataset
 sys.path.insert(0, os.path.dirname(__file__))
 from common import board_to_world, project, square_labels
 
-S = 64
+S = 56
 CANVAS = 640
-MARG_X, MARG_TOP = 1.0, 1.5
+MARG_X, MARG_TOP = (CANVAS / S - 8) / 2, 2.7  # v2: tall pieces lean up to ~3 squares in real photos
 OUTER = np.array([[0, 0], [8, 0], [8, 8], [0, 8]], np.float64)  # a1 h1 h8 a8
 
 

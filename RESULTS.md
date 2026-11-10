@@ -9,6 +9,37 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-09: Piece recognition trained only on synthetic renders, tested zero-shot on real ChessReD2K photos (v1)
+Code: src/pieces/ @ commit "feat(pieces): Blender synthetic renderer ..." (canvas S=64 geometry) · Data: 4,803 Blender renders (`data/pieces/synth/part0-3`, seed 7, 16 samples + OptiX denoise, ~3 images/s with 4 processes), FENs from lichess 2013-01 PGNs, Poly Haven CC0 HDRIs/textures. NO real image used for training or tuning. Test: ChessReD2K (4TU, CC BY-NC-SA 4.0), official game-disjoint test split = 3 games / 306 images (same as the real-trained baselines), plus the 600-image board subset and all 2,078 annotated images · Commands: `blender -b -P src/pieces/blender_render.py -- ...`, `src/pieces/train_board.py --epochs 8`, `src/pieces/train_squares.py --epochs 10`, `src/pieces/eval_chessred.py` (2.7 min on the laptop for 2,078 images) · Output: results/pieces/eval_v1/
+
+Per-square recognition, ground-truth corners and orientation (so it is comparable with the real-trained classifier), test split, 306 boards:
+
+| Model | trained on | occupancy | piece type (7 classes) | 13 classes (type + side) | boards all-64 right | wrong squares / board |
+|---|---|---|---|---|---|---|
+| Real-trained ResNet-18 (RESULTS 13-class) | ChessReD2K train (real) | 99.97% | | 99.50% | 79.4% | 0.32 |
+| **This: SquareNet v1, zero-shot** | synthetic only | 99.46% | 92.17% | 92.14% | **0.0%** | 5.03 |
+| This, predicted corners (BoardNet) | synthetic only | 96.66% | 89.54% | 89.36% | 0.3% | 6.81 |
+
+Sides with arbitrary colours: squares with the right type that got the wrong side = 7 / 4,848 (99.86% right) using 2-means on learned embeddings. Single-image rule "lighter cluster is White" gives the same 13-class number as the oracle assignment; the "cluster nearer rank 1" rule is 0.02 points lower.
+Per-class recall of the type (test): empty .993, pawn .922, knight .651, bishop .778, rook .693, queen .379, king .356. Queens and kings are mostly called bishops (K->B 203, Q->B 135 of 3,000+).
+
+Board detection (BoardNet, heatmaps + RANSAC lattice fit; success = max corner error <= 0.1 square, scored up to a 4-fold rotation, so it is MORE lenient than the baseline, which counted a 90 deg error as a failure):
+
+| Subset | n | found | <= 0.1 sq | <= 0.25 sq | median error |
+|---|---|---|---|---|---|
+| 600-image subset used for the classical detector | 600 | 100% | 63.7% | 82.0% | 0.081 sq |
+| test split | 306 | 100% | 64.1% | 83.3% | 0.082 sq |
+| all annotated | 2,078 | 100% | 63.4% | 82.3% | 0.083 sq |
+| classical detector (src/board), same 600 | 600 | | 65.3% (86.5% when it reports confidence) | | |
+
+Notes:
+- First finding: sides and occupancy transfer from synthetic to real; piece type does not yet (K/Q/B). Two causes found by looking at failures: (1) tall pieces lean far past the crop: on real train-split boxes the top of a piece sits 1.18 squares above its square centre (median), 2.0 (p90), 3.3 (p99), while v1 only gave 1.5 squares of headroom; (2) procedural K/Q/B shapes are probably still too unlike real Staunton sets (untested).
+- Board failures: (a) ~15% of images give a 7-8 square error because two nearby corner peaks were chosen (twisted quad); fixed in the v1b inference (see next entry). (b) the rest are ~0.5-0.7 square outward errors: ChessReD boards have a printed border line and coordinate letters, mine do not.
+- The peak height `score` carries no information about correctness (0.83-0.88 everywhere), so it cannot be used as a confidence.
+- The side/orientation rule needs the a1 corner, taken here from the labels. The real robot knows it from the fixed camera and the starting position.
+- Occlusion ("covered by arm") is measured on synthetic validation only (99.4% head accuracy); no real image has an arm.
+- Not run: image-to-3D (see survey), the robot camera, Kripner's frames.
+
 ## 2026-11-07: Decomposed move with scripted skills over a board-pose grid (reference for E3)
 Code: src/policy/eval_moved.py, src/sim/moved_board.py · Command: `.venv-sim/bin/python src/policy/eval_moved.py --mode hybrid --skill scripted --pose-from {fixed,detected,true} --k 20` · Output: results/eval_moved_hybrid_scripted_*/
 

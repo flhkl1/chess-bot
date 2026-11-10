@@ -47,35 +47,67 @@ def hm_peaks(hm, thr=0.2, k=100):
     return np.array(out).reshape(-1, 3)
 
 
+def _nms_radius(p, r):
+    keep = []
+    for x, y, sc in p:
+        if all((x - kx) ** 2 + (y - ky) ** 2 > r * r for kx, ky, _ in keep):
+            keep.append((x, y, sc))
+    return np.array(keep).reshape(-1, 3)
+
+
+def _lattice_fit(quad, g):
+    """Board->input homography from a corner quad, refined on matched grid peaks. Returns (H, n_matched, sq_px)."""
+    H0 = cv2.getPerspectiveTransform(OUTER.astype(np.float32), quad.astype(np.float32))
+    P = cv2.perspectiveTransform(LATTICE.reshape(-1, 1, 2), H0).reshape(-1, 2)
+    sq = np.linalg.norm(quad[1] - quad[0]) / 8
+    if not len(g):
+        return H0, 0, sq
+    d = np.linalg.norm(P[:, None] - g[None, :, :2], axis=2)
+    j = d.argmin(1)
+    good = d[np.arange(81), j] < 0.35 * max(sq, 1)
+    nm = int(good.sum())
+    H = H0
+    if nm >= 12:
+        Hr, _ = cv2.findHomography(LATTICE[good], g[j[good], :2], cv2.RANSAC, 0.12 * max(sq, 1))
+        if Hr is not None:
+            q2 = cv2.perspectiveTransform(OUTER.reshape(-1, 1, 2), Hr).reshape(-1, 2)
+            if np.abs(q2 - quad).max() < 0.5 * sq:
+                H = Hr
+    return H, nm, sq
+
+
 def fit_board(prob, A):
     """prob (2,128,128) heatmap probabilities; A the 2x3 letterbox affine (image px -> input px).
-    Returns dict(ok, corners (4,2) image px cyclic (CCW visual) start arbitrary, score, n_matched)."""
-    c = hm_peaks(prob[1], 0.15, 8)
+    Corner candidates = corner-heatmap peaks (min 8 cells apart). Every 4-subset of the best 6 is scored by how many of
+    the 81 lattice points land on grid-intersection peaks; the best subset wins. Returns dict(ok, corners (4,2) image px
+    cyclic (CCW visual) start arbitrary, score (mean corner peak), n_matched (lattice points explained, 0..81))."""
+    from itertools import combinations
+
+    c = _nms_radius(hm_peaks(prob[1], 0.15, 30), 8 * 4)[:6]
     if len(c) < 4:
         return {"ok": False, "corners": None, "score": 0.0, "n_matched": 0}
-    c = c[:4]
-    Ai = cv2.invertAffineTransform(A)
-    to_img = lambda p: (Ai[:, :2] @ p.T).T + Ai[:, 2]  # noqa: E731
-    quad = order_ccw_visual(c[:, :2])
-    H0 = cv2.getPerspectiveTransform(OUTER.astype(np.float32), quad.astype(np.float32))  # board->input px
-    P = cv2.perspectiveTransform(LATTICE.reshape(-1, 1, 2), H0).reshape(-1, 2)
     g = hm_peaks(prob[0], 0.25, 200)
-    nm = 0
-    H = H0
-    if len(g):
-        sq = np.linalg.norm(quad[1] - quad[0]) / 8
-        d = np.linalg.norm(P[:, None] - g[None, :, :2], axis=2)
-        j = d.argmin(1)
-        good = d[np.arange(81), j] < 0.35 * max(sq, 1)
-        nm = int(good.sum())
-        if nm >= 12:
-            Hr, _ = cv2.findHomography(LATTICE[good], g[j[good], :2], cv2.RANSAC, 0.12 * max(sq, 1))
-            if Hr is not None:
-                q2 = cv2.perspectiveTransform(OUTER.reshape(-1, 1, 2), Hr).reshape(-1, 2)
-                if np.abs(q2 - quad).max() < 0.5 * sq:
-                    H = Hr
+    best = None
+    for comb in combinations(range(len(c)), 4):
+        quad = order_ccw_visual(c[list(comb), :2])
+        area = abs(cv2.contourArea(quad.astype(np.float32)))
+        if area < 200 or not cv2.isContourConvex(quad.astype(np.float32)):
+            continue
+        H, nm, sq = _lattice_fit(quad, g)
+        key = (nm, c[list(comb), 2].sum())
+        if best is None or key > best[0]:
+            best = (key, H)
+    if best is None:
+        return {"ok": False, "corners": None, "score": 0.0, "n_matched": 0}
+    (nm, sc), H = best
+    Ai = cv2.invertAffineTransform(A)
     q = cv2.perspectiveTransform(OUTER.reshape(-1, 1, 2), H).reshape(-1, 2)
-    return {"ok": True, "corners": to_img(q), "score": float(c[:, 2].mean()), "n_matched": nm}
+    return {
+        "ok": True,
+        "corners": (Ai[:, :2] @ q.T).T + Ai[:, 2],
+        "score": float(sc / 4),
+        "n_matched": int(nm),
+    }
 
 
 @torch.no_grad()

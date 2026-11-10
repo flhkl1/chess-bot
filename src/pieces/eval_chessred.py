@@ -125,6 +125,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=0)
     ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--board_only", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     ds = ChessReD(a.root)
@@ -135,7 +136,8 @@ def main():
     bn = BoardNet().cuda().eval()
     bn.load_state_dict(torch.load(a.board))
     sn = SquareNet().cuda().eval()
-    sn.load_state_dict(torch.load(a.squares))
+    if not a.board_only:
+        sn.load_state_dict(torch.load(a.squares))
     # stage 1: board detection
     preds = []
     for x, A, s in DataLoader(Stage1(ds, ids), batch_size=16, num_workers=a.workers):
@@ -146,7 +148,13 @@ def main():
     rows = []
     for iid, d in zip(ids, preds, strict=True):
         gt = ds.oriented_corners(iid)
-        r = {"id": int(iid), "game": int(ds.images[iid]["game_id"]), "ok": d["ok"], "score": d["score"]}
+        r = {
+            "id": int(iid),
+            "game": int(ds.images[iid]["game_id"]),
+            "ok": d["ok"],
+            "score": d["score"],
+            "n_matched": d["n_matched"],
+        }
         if d["ok"]:
             s = MAXSIDE / max(ds.images[iid]["height"], ds.images[iid]["width"])
             pc = d["corners"] / s  # full-res px
@@ -157,6 +165,24 @@ def main():
         else:
             r.update(err_sq=float("inf"), err_px=float("inf"))
         rows.append(r)
+    gated = {}
+    for name, sp in (("all_annotated", all_ids), ("subset_600_same_as_board_baseline", sub600)):
+        sel = [r for r in rows if r["id"] in set(sp)]
+        for th in (0, 20, 30, 40, 50):
+            g = [r for r in sel if r["n_matched"] >= th]
+            if g:
+                es = np.array([r["err_sq"] for r in g])
+                gated[f"{name}|n_matched>={th}"] = {
+                    "coverage": len(g) / len(sel),
+                    "success_0.1sq": float(np.mean(es <= 0.1)),
+                    "success_0.25sq": float(np.mean(es <= 0.25)),
+                }
+    if a.board_only:
+        os.makedirs(a.out, exist_ok=True)
+        json.dump(rows, open(os.path.join(a.out, "board_rows.json"), "w"))
+        json.dump(gated, open(os.path.join(a.out, "board_gated.json"), "w"), indent=1)
+        print(json.dumps(gated, indent=1))
+        return
     # stage 2: squares with GT corners and with detected corners
     pred_list = [det.get(i) for i in ids]
     res_gt, res_det = {}, {}
@@ -181,7 +207,7 @@ def main():
                         if (side[m] != ysd[m]).sum() > (1 - side[m] != ysd[m]).sum():
                             side = np.where(typ > 0, 1 - cl, -1)
                     out_rows.setdefault((tag, rule), {})[iid] = (typ, side)
-    result = {"board_detection": {}, "squares": {}}
+    result = {"board_detection": {}, "board_detection_gated": gated, "squares": {}}
     splits = {"test_3_games": test_ids, "subset_600_same_as_board_baseline": sub600, "all_annotated": all_ids}
     for name, sp in splits.items():
         sp = [i for i in sp if i in set(ids)]
@@ -208,6 +234,9 @@ def main():
                 result["squares"][f"{name}|corners={tag}|side_rule={rule}"] = score_boards(
                     [d[i] for i in got], [ds.labels(i) for i in got]
                 ) | {"n_of_split_with_result": f"{len(got)}/{len(sp)}"}
+    import pickle
+
+    pickle.dump(out_rows, open(os.path.join(a.out, "preds.pkl"), "wb"))
     json.dump(rows, open(os.path.join(a.out, "board_rows.json"), "w"))
     json.dump(result, open(os.path.join(a.out, "metrics.json"), "w"), indent=1)
     print(json.dumps(result, indent=1))
