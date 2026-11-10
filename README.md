@@ -244,7 +244,8 @@ The road to full games, as in Kripner's blog:
 1. **Every piece type** ([#6](https://github.com/flhkl1/chess-bot/issues/6)). Scripted motion above the board, from
    Kripner's planner (`chess/real/phases.py`, which already has grasp heights for every piece type), plus a learned
    pick and place, trained on our demos.
-2. **Reading your move from the overhead camera** ([#7](https://github.com/flhkl1/chess-bot/issues/7)). A small
+2. **Reading your move from the overhead camera** ([#7](https://github.com/flhkl1/chess-bot/issues/7)), part of the
+   piece-recognition subproject ([#9](https://github.com/flhkl1/chess-bot/issues/9)). A small
    per-square classifier (empty / white / black / covered by the arm) and the legal move that explains the change.
 
 ## Layout
@@ -256,5 +257,6 @@ The road to full games, as in Kripner's blog:
 | `src/game/` | chess against the robot (`play_chess.py`, `physical.py`; `pychess.py` keeps python-chess apart from Kripner's `chess` package) |
 | `src/board`, `src/classifier`, `src/data`, `src/eval`, `src/sim` | the perception and moved-board research (`RESULTS.md`) |
 | `calib/` | ChArUco PDFs, our camera intrinsics, our arm calibrations (`calib/lerobot/`) |
+| `subprojects/piece-recognition/` | open subproject: identify every piece on the board from the cameras ([#9](https://github.com/flhkl1/chess-bot/issues/9), PR #10) |
 | `third_party/vla-chess` | Kripner's code at commit `0990d84d4a39` (cloned by setup, not in git) |
 | `RESULTS.md`, `PLAN.md` | every measured number; the original 3-week plan |
