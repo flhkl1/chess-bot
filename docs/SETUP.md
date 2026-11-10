@@ -1,5 +1,8 @@
 # Setup and reproduction
 
+> **Linux and the robot:** use the README (`bash setup/linux_env.sh`, then `source setup/env.sh`).
+> This page is the Mac setup and the commands that reproduce the perception results in RESULTS.md.
+
 Tested on an Apple Silicon Mac. Two environments: a conda env for training and the robot, and a small venv for the MuJoCo viewer.
 
 ```bash
