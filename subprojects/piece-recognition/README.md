@@ -3,8 +3,85 @@
 **Goal:** from the robot's cameras, know what stands on each of the 64 squares (empty, or which piece of which
 colour), reliably enough to play a whole game without a person correcting the robot.
 
-**Status:** open, nothing built for it yet. Owner: TBD. Tracking issue and task list:
+**Status:** a first synthetic-data pipeline exists and is measured zero-shot on real photos (section "Synthetic-data pipeline" below). Owner: TBD. Tracking issue and task list:
 [#9](https://github.com/flhkl1/chess-bot/issues/9). Issues carry the `piece-recognition` label.
+
+## Synthetic-data pipeline (built 2026-11-09, `src/pieces/`)
+
+Goal of this part: recognise ANY board and ANY piece set (any colours, any shapes) without training on real photos of
+it. Research notes with links: [survey.md](survey.md). Measured numbers: `RESULTS.md` entries of 2026-11-09/10.
+
+### What we chose and why
+| Stage | Choice | Why |
+|---|---|---|
+| 3D pieces | **Procedural**: lathe-revolved profiles (pawn, rook, bishop, queen, king; randomised per image) and an extruded horse-head silhouette on a lathe base (knight) | Nearly all pieces are rotationally symmetric, so a revolved profile is cheap, exact and fully randomisable. Image-to-3D was **not run**: SAM 3D Objects needs 32 GB, TRELLIS 16 GB (survey), so it would need a remote GPU, and the result would still be one mesh per photo. It is only worth it for the knight (issue filed). |
+| Renderer | **Blender 4.2 Cycles** (portable tarball in `data/pieces/dl/`, no pip install), OptiX on the 4060, 16 samples + OptiX denoise, ~1 s per frame per process | Real lighting, shadows, glossy/metal/glass/wood materials. 4 processes in parallel give ~3 frames/s. |
+| Randomisation | Board colours/pair contrast, frame width, thickness, photo-textured grain (Poly Haven CC0); piece colours (40% light-vs-dark, 60% arbitrary hue pairs e.g. orange/teal), 6 materials; 45 HDRIs + 0-3 point/area/spot lights; camera from 18 deg elevation to straight down, 35-90 deg field of view, any azimuth, roll; human/robot arm occluders; positions = real mid-game FENs from lichess PGNs (CC0) plus 4% start position and 6% random scatter | The brief. |
+| Train-time augmentation (`data.py`) | radial lens distortion (+ off-centre principal point), blur/motion blur, low-res round trip, noise, JPEG 25-95, exposure/white balance/vignette/shadow gradients, simulated board-detector error on the crop | Done in the dataloader, not in Blender, so the labels stay exact (distortion applied to image with `cv2.undistortPoints`, to points with the forward model). |
+| Labels | 81 grid intersections + 4 corners (projected with the camera matrices), per-square type and side, per-piece boxes, occluder mask | Verified by overlay (`overlay.py`) on renders before bulk rendering. |
+| (a) Board finder | **BoardNet**: ResNet-18 + FPN-style decoder, two heatmaps (all 81 grid intersections, 4 outer corners) at 1/4 resolution. Inference picks the best 4-subset of corner peaks by how many lattice points land on grid peaks, then refits the homography with RANSAC (`infer.fit_board`) | Heatmaps survive covered corners better than regressing 4 numbers. Unordered corners: which corner is a1 is NOT predicted (see below). |
+| (b) Square classifier | **SquareNet**: board rectified to a canonical top-down canvas (with 2.7 squares of headroom because tall pieces lean far in real photos), ResNet-18 trunk over the whole board, ROI-align per square (square + 2.4 squares up + 0.9 each side), heads: type (empty/P/N/B/R/Q/K), side embedding, luminance, covered-by-arm | Each square sees its neighbours and the leaning piece. |
+
+### How "side" works with arbitrary colours
+Nothing is hard-coded white/black. The network learns an 8-d **side embedding** per square with a pairwise loss (same side close,
+different side far), so it only has to say "these two pieces belong together". At board level: **2-means** on the embeddings of the
+occupied squares gives two clusters. Which cluster is White is decided outside the network:
+1. `start` rule (what the robot will use): the cluster nearer rank 1 (known from the fixed camera / starting position);
+2. `lum` rule (single image, works for light-vs-dark sets such as ChessReD): the cluster with the higher predicted piece luminance;
+3. `oracle`: best of the two assignments per board (upper bound).
+On ChessReD all three agree to within 0.03 points, and 5 of 4,994 right-type squares got the wrong side.
+
+Board orientation (which corner is a1) is **not** predicted either: with arbitrary colours a bare position is 4-fold ambiguous, so
+it comes from the fixed camera or the game state. The canvas is built so its top edge is the board edge highest in the image, and
+`data.canvas_perm` maps canvas cells to squares for each of the 4 possibilities. In the evaluation the a1 corner comes from the labels.
+
+### Real-image results (zero-shot: no real image was used for training or tuning)
+Test: ChessReD2K official test split (3 games, 306 photos), same as the real-trained baselines. Full tables in `RESULTS.md`.
+
+| | occupancy | piece type | type + side (13 classes) | boards all-64 right |
+|---|---|---|---|---|
+| real-trained ResNet-18 baseline (RESULTS.md) | 99.97% | | 99.50% | 79.4% |
+| **synthetic-only, v2, ground-truth corners** | 99.57% | 93.05% | 93.02% | 0.3% (4.5 wrong squares per board) |
+| synthetic-only, v2, **detected** corners | 99.02% | 92.62% | 92.58% | 0.3% (4.7 wrong) |
+
+Board detection (all 2,078 annotated ChessReD2K photos, success = every corner within 0.1 square, up to a 4-fold rotation):
+66.8% within 0.1 sq, 87.8% within 0.25 sq, 100% found, median error 0.08 square (13 px of 3072); the classical detector scored 65.3%
+on a 600-image subset (and counted a 90 deg error as a failure, so ours is the more lenient scoring; on the same 600: 67.5%).
+Speed: 39 ms for a full board read on the laptop GPU (board detection + rectify + 64 squares).
+
+**Reading the numbers honestly:** synthetic training already gives sides (99.9%) and occupancy (99.6%) on real boards and pieces it never
+saw, and the detected-corner pipeline loses little against ground-truth corners. It does not yet give reliable piece TYPE:
+queens (recall 0.59) and kings (0.48) are mostly called bishop/queen, knights 0.72, bishops 0.77. So **no board is fully right** and the
+real-trained baseline is far ahead. Widening the crop headroom (v1 -> v2) helped (92.1 -> 93.0%) but did not fix it, so the
+procedural king/queen/bishop shapes are probably still too unlike real Staunton sets (a hypothesis, untested; issue filed).
+
+### What was cut or not done
+- Image-to-3D (SAM 3D Objects, TRELLIS, Hunyuan3D, TripoSR): surveyed, not run.
+- Only 4,803 renders and 8 (board) / 12 (squares) epochs, because of one shared laptop. Full recipe would be ~50k renders.
+- No printed board border/letters/centre fold on synthetic boards: ChessReD's printed border causes ~0.5 square outward corner errors on ~10% of photos.
+- No calibrated confidence for the board finder (peak height and matched-lattice count are the same on good and bad fits).
+- The robot camera (Kripner's frames) and a real arm in view are untested. "Covered by arm" is measured on synthetic validation only (99.6% head accuracy).
+- Not done: move reader, adaptation from two photos of the starting position (chesscog-style), knocked-over pieces.
+
+### How to run
+```
+# 0. tools/data (in data/pieces, gitignored): Blender 4.2 portable, Poly Haven assets, lichess PGN -> fens.txt, ChessReD2K in data/chessred
+PY=/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python        # or any env with torch, torchvision, cv2, python-chess
+$PY src/pieces/make_fens.py --pgn data/pieces/pgn/games.pgn --out data/pieces/fens.txt --n 30000
+# 1. render (run 4 in parallel with different --start/--out); ~1 s per frame per process
+data/pieces/dl/blender-4.2.3-linux-x64/blender -b -P src/pieces/blender_render.py -- --fens data/pieces/fens.txt \
+    --out data/pieces/synth/part0 --assets data/pieces/assets --start 0 --n 3000 --seed 7 --samples 16
+$PY src/pieces/overlay.py data/pieces/synth/part0 --n 12          # check labels by eye
+# 2. train (about 1 h each on the laptop)
+P=data/pieces/synth; R="$P/part0 $P/part1 $P/part2 $P/part3"
+$PY src/pieces/train_board.py   --roots $R --out results/pieces/board --epochs 8
+$PY src/pieces/train_squares.py --roots $R --out results/pieces/squares_v2 --epochs 12
+# 3. zero-shot evaluation on real photos (2.7-4 min)
+$PY src/pieces/eval_chessred.py --board results/pieces/board/board.pt --squares results/pieces/squares_v2/squares.pt --out results/pieces/eval_v2
+$PY src/pieces/confusion.py data/chessred results/pieces/eval_v2/preds.pkl gt
+```
+Weights (`*.pt`) are not in git. The ChessReD images are CC BY-NC-SA 4.0 and are never committed.
+Licences of what we used: Poly Haven CC0, lichess database CC0, Blender GPL (tool only), ChessReD CC BY-NC-SA 4.0.
 
 ## Why it is its own subproject
 

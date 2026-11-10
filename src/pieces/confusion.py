@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """Per-class recall and confusion of the type prediction on ChessReD2K test (from eval_chessred.py's preds.pkl)."""
 
 import os

@@ -9,6 +9,30 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-10: Piece recognition, v2 (wider crops, robust board fit), still zero-shot on ChessReD2K
+Code: src/pieces/ (this commit) · Data: same 4,803 renders as v1 · Commands: `src/pieces/train_squares.py --epochs 12 --init <v1 trunk>` (canvas S=56, 2.7 squares headroom, ROI 2.4 up / 0.9 sideways), board net unchanged (v1), `src/pieces/eval_chessred.py` (3.9 min for 2,078 images), `src/pieces/bench.py` · Output: results/pieces/eval_v2/
+
+Test split (3 games, 306 boards). v1 numbers in the entry below.
+
+| | occupancy | piece type | 13 classes | boards all-64 right | wrong squares / board |
+|---|---|---|---|---|---|
+| Real-trained ResNet-18 baseline | 99.97% | | 99.50% | 79.4% | 0.32 |
+| v1, GT corners | 99.46% | 92.17% | 92.14% | 0.0% | 5.03 |
+| **v2, GT corners** | 99.57% | 93.05% | 93.02% | 0.3% | 4.46 |
+| **v2, detected corners (end to end, orientation from labels)** | 99.02% | 92.62% | 92.58% | 0.3% | 4.75 |
+
+All annotated photos (2,078): v2 GT corners 92.90% (13 cls), 99.55% occupancy; detected corners 91.98%, 98.61%.
+Side rule (test, GT corners): lum 93.02%, oracle 93.02%, "nearer rank 1" 92.99%. Side wrong on 5 of 4,994 right-type squares.
+Per-class recall (test, GT corners): empty .995, P .902, N .719, B .767, R .736, Q .593, K .482 (v1: Q .379, K .356). Main confusions: K->Q (195), K->B (79), P->B (205), Q->B (72).
+Board detection, new corner-subset fit (all 2,078 / the 600-subset / test): within 0.1 sq 66.8% / 67.5% / 66.7%; within 0.25 sq 87.8% / 88.0% / 87.6%; within 0.5 sq 89.4% / 89.5% / 90.2%; gross errors (> 2 sq) 0.4% (v1 fit: 7.6%); median 0.08 sq. Classical detector, same 600: 65.3% (counts a 90 deg turn as failure).
+Speed: 39 ms per board (detect + rectify + 64 squares, fp16, RTX 4060 Laptop, 1536 px input; image decoding excluded).
+
+Notes:
+- The headroom change fixed part of the K/Q problem (Q recall .38 -> .59, K .36 -> .48) but boards are still never all right: the remaining K/Q/B/P confusions are probably shape realism of the procedural pieces (untested). Synthetic validation type accuracy is 96.3% (v2, visible squares), so the remaining gap is mostly domain gap, not under-training.
+- Crop geometry (headroom and side margin) was chosen from ChessReD2K TRAIN-split box statistics (`src/pieces/lean_stats.py`), never from the test split.
+- Gross board failures came from picking two corner peaks next to each other; fixed by scoring 4-subsets with the lattice evidence. The rest are ~0.5-0.7 sq outward errors at the printed border line, which synthetic boards lack.
+- Orientation (a1) is taken from the labels in every "corners" row, so 'end to end' means up to a 4-fold rotation of the board.
+
 ## 2026-11-09: Piece recognition trained only on synthetic renders, tested zero-shot on real ChessReD2K photos (v1)
 Code: src/pieces/ @ commit "feat(pieces): Blender synthetic renderer ..." (canvas S=64 geometry) · Data: 4,803 Blender renders (`data/pieces/synth/part0-3`, seed 7, 16 samples + OptiX denoise, ~3 images/s with 4 processes), FENs from lichess 2013-01 PGNs, Poly Haven CC0 HDRIs/textures. NO real image used for training or tuning. Test: ChessReD2K (4TU, CC BY-NC-SA 4.0), official game-disjoint test split = 3 games / 306 images (same as the real-trained baselines), plus the 600-image board subset and all 2,078 annotated images · Commands: `blender -b -P src/pieces/blender_render.py -- ...`, `src/pieces/train_board.py --epochs 8`, `src/pieces/train_squares.py --epochs 10`, `src/pieces/eval_chessred.py` (2.7 min on the laptop for 2,078 images) · Output: results/pieces/eval_v1/
 
@@ -34,7 +58,7 @@ Board detection (BoardNet, heatmaps + RANSAC lattice fit; success = max corner e
 
 Notes:
 - First finding: sides and occupancy transfer from synthetic to real; piece type does not yet (K/Q/B). Two causes found by looking at failures: (1) tall pieces lean far past the crop: on real train-split boxes the top of a piece sits 1.18 squares above its square centre (median), 2.0 (p90), 3.3 (p99), while v1 only gave 1.5 squares of headroom; (2) procedural K/Q/B shapes are probably still too unlike real Staunton sets (untested).
-- Board failures: (a) ~15% of images give a 7-8 square error because two nearby corner peaks were chosen (twisted quad); fixed in the v1b inference (see next entry). (b) the rest are ~0.5-0.7 square outward errors: ChessReD boards have a printed border line and coordinate letters, mine do not.
+- Board failures: (a) 7.6% of images give a 7-8 square error because two nearby corner peaks were chosen (twisted quad); fixed in the v1b inference (see next entry). (b) the rest are ~0.5-0.7 square outward errors: ChessReD boards have a printed border line and coordinate letters, mine do not.
 - The peak height `score` carries no information about correctness (0.83-0.88 everywhere), so it cannot be used as a confidence.
 - The side/orientation rule needs the a1 corner, taken here from the labels. The real robot knows it from the fixed camera and the starting position.
 - Occlusion ("covered by arm") is measured on synthetic validation only (99.4% head accuracy); no real image has an arm.
