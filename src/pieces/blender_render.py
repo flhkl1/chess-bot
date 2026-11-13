@@ -697,7 +697,58 @@ def fen_to_pieces(fen):
     return out
 
 
-def render_one(idx, fen, a, assets):
+# ----------------------------------------------------------------------------------------------
+# mesh library (real image-to-3D meshes and Staunton models), normalised: z up, base z=0, height 1
+# ----------------------------------------------------------------------------------------------
+_MESH_CACHE = {}
+
+
+def read_obj(path):
+    if path not in _MESH_CACHE:
+        V, F = [], []
+        for line in open(path):
+            if line.startswith("v "):
+                V.append(tuple(float(x) for x in line.split()[1:4]))
+            elif line.startswith("f "):
+                F.append(tuple(int(tok.split("/")[0]) - 1 for tok in line.split()[1:]))
+        _MESH_CACHE[path] = (V, F)
+    return _MESH_CACHE[path]
+
+
+def load_meshlibs(specs):
+    """specs: ['name=dir', ...] -> {source: {set: {type: [entry,...]}}}; entries come from <dir>/index.json filtered by
+    <dir>/approved.txt (one id per line) when it exists (the quality gate)."""
+    lib = {}
+    for spec in specs or []:
+        name, d = spec.split("=")
+        idx = json.load(open(os.path.join(d, "index.json")))
+        ok = None
+        if os.path.exists(os.path.join(d, "approved.txt")):
+            ok = {l.strip() for l in open(os.path.join(d, "approved.txt")) if l.strip()}
+        for e in idx:
+            if ok is not None and e["id"] not in ok:
+                continue
+            e = dict(e, path=os.path.join(d, e["file"]), source_name=name)
+            lib.setdefault(name, {}).setdefault(e["set"], {}).setdefault(e["type"], []).append(e)
+    return lib
+
+
+def pick_meshes(lib, source, rnd_p):
+    """One mesh entry per piece type for this image. One set per image; types the set lacks are filled from another
+    set of the same pool; 15% of types come from a random other set (minority mixing)."""
+    pools = [source] if source in lib else list(lib)  # 'both': choose a pool uniformly
+    pool = lib[rnd_p.choice(pools)]
+    sets = sorted(pool)
+    primary = rnd_p.choice(sets)
+    out = {}
+    for t in TYPES:
+        have = [x for x in sets if t in pool[x]]
+        use = primary if (t in pool[primary] and rnd_p.random() > 0.15) else rnd_p.choice(have)
+        out[t] = rnd_p.choice(pool[use][t])
+    return out
+
+
+def render_one(idx, fen, a, assets, lib=None):
     rnd = random.Random(a.seed * 1_000_003 + idx)
     clear_scene()
     sc = bpy.context.scene
@@ -725,15 +776,43 @@ def render_one(idx, fen, a, assets):
     for s in range(2):
         mats.append(piece_material(rnd, cols[s], f"piece{s}"))
     set_rnd = random.Random(rnd.random())
+    rnd_p = random.Random(
+        a.seed * 7919 + idx
+    )  # piece-source choices only: other random streams are identical across arms
+    chosen = pick_meshes(lib, a.piece_source, rnd_p) if a.piece_source != "procedural" else None
+    mesh_templates = {}
     for t in TYPES:
         Ht = Hk * HEIGHT_REL[t] * rnd.uniform(0.95, 1.05)
-        (vf, _) = build_piece(t, Rb * rnd.uniform(0.9, 1.05), Ht, random.Random(set_rnd.random()))
-        temps[t] = vf
+        Rb_t = Rb * rnd.uniform(0.9, 1.05)
+        if chosen is None:
+            (vf, _) = build_piece(t, Rb_t, Ht, random.Random(set_rnd.random()))
+            temps[t] = vf
+        else:
+            e = chosen[t]
+            V, F = read_obj(e["path"])
+            sc_m = Ht
+            if e["base_radius"] * sc_m > 0.46:  # a base must fit inside its square
+                sc_m = 0.46 / e["base_radius"]
+            if e["max_radius"] * sc_m > 0.62 if "max_radius" in e else False:
+                sc_m = 0.62 / e["max_radius"]
+            me = bpy.data.meshes.new(f"tpl_{t}")
+            me.from_pydata([(x * sc_m, y * sc_m, z * sc_m) for x, y, z in V], [], F)
+            me.update()
+            for pl in me.polygons:
+                pl.use_smooth = True
+            me.materials.append(mats[0])
+            mesh_templates[t] = me
     placed = []
     pieces_meta = []
     facing = {0: math.pi / 2, 1: -math.pi / 2}
     for fx_, ry, t, side in fen_to_pieces(fen):
-        ob = mesh_obj(f"pc_{t}{side}", temps[t], smooth=(t != "N"), mat=mats[side])
+        if chosen is None:
+            ob = mesh_obj(f"pc_{t}{side}", temps[t], smooth=(t != "N"), mat=mats[side])
+        else:
+            ob = bpy.data.objects.new(f"pc_{t}{side}", mesh_templates[t])
+            bpy.context.scene.collection.objects.link(ob)
+            ob.material_slots[0].link = "OBJECT"
+            ob.material_slots[0].material = mats[side]
         x = fx_ - 3.5 + rnd.gauss(0, 0.04)
         y = ry - 3.5 + rnd.gauss(0, 0.04)
         yaw = rnd.uniform(0, 2 * math.pi)
@@ -743,6 +822,8 @@ def render_one(idx, fen, a, assets):
             )
             # horse silhouette points toward +x in local frame; rotate so it faces yaw direction
             yaw -= 0.0
+        if chosen is not None and t == "N":
+            yaw = rnd_p.uniform(0, 2 * math.pi)  # library knights have an unknown facing direction: any yaw
         ob.location = (x, y, 0.0)
         ob.rotation_euler = (0, 0, yaw)
         sc_ = rnd.uniform(0.97, 1.03)
@@ -820,6 +901,8 @@ def render_one(idx, fen, a, assets):
         "pieces": pcs,
         "mask": has_mask,
         "colors": [list(map(float, c)) for c in cols],
+        "piece_source": a.piece_source,
+        "meshes": {t: e["id"] for t, e in chosen.items()} if chosen else None,
     }
 
 
@@ -851,17 +934,26 @@ def main():
     ap.add_argument("--samples", type=int, default=24)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--p_occ", type=float, default=0.35)
+    ap.add_argument(
+        "--piece_source", default="procedural", help="procedural | staunton | tripo | both (needs --meshlib)"
+    )
+    ap.add_argument(
+        "--meshlib", action="append", default=[], help="name=dir (dir has index.json, optional approved.txt)"
+    )
     a = ap.parse_args(argv)
     os.makedirs(os.path.join(a.out, "img"), exist_ok=True)
     os.makedirs(os.path.join(a.out, "mask"), exist_ok=True)
     fens = [l.strip() for l in open(a.fens) if l.strip()]
     enable_gpu()
+    lib = load_meshlibs(a.meshlib)
+    if a.piece_source != "procedural":
+        print("mesh library:", {k: {s_: sorted(v) for s_, v in d.items()} for k, d in lib.items()})
     lab = open(os.path.join(a.out, "labels.jsonl"), "a")
     t0 = time.time()
     for k in range(a.n):
         idx = a.start + k
         try:
-            rec = render_one(idx, fens[idx % len(fens)], a, a.assets)
+            rec = render_one(idx, fens[idx % len(fens)], a, a.assets, lib)
         except Exception as e:  # noqa: BLE001
             import traceback
 

@@ -1,0 +1,713 @@
+[
+ {
+  "src_idx": 91,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_Black_king.JPG",
+  "title": "File:Chess piece - Black king.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_K0",
+  "set": "plastic_staunton",
+  "type": "K",
+  "box": null,
+  "file": "data/pieces/photos/hi/91.jpg"
+ },
+ {
+  "src_idx": 92,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_White_king.jpg",
+  "title": "File:Chess piece - White king.jpg",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_K1",
+  "set": "plastic_staunton",
+  "type": "K",
+  "box": null,
+  "file": "data/pieces/photos/hi/92.jpg"
+ },
+ {
+  "src_idx": 118,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_Black_queen.JPG",
+  "title": "File:Chess piece - Black queen.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_Q0",
+  "set": "plastic_staunton",
+  "type": "Q",
+  "box": null,
+  "file": "data/pieces/photos/hi/118.jpg"
+ },
+ {
+  "src_idx": 121,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_White_queen.jpg",
+  "title": "File:Chess piece - White queen.jpg",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_Q1",
+  "set": "plastic_staunton",
+  "type": "Q",
+  "box": null,
+  "file": "data/pieces/photos/raw/121.jpg"
+ },
+ {
+  "src_idx": 117,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_Black_bishop.JPG",
+  "title": "File:Chess piece - Black bishop.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_B0",
+  "set": "plastic_staunton",
+  "type": "B",
+  "box": null,
+  "file": "data/pieces/photos/hi/117.jpg"
+ },
+ {
+  "src_idx": 120,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_White_bishop.JPG",
+  "title": "File:Chess piece - White bishop.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_B1",
+  "set": "plastic_staunton",
+  "type": "B",
+  "box": null,
+  "file": "data/pieces/photos/raw/120.jpg"
+ },
+ {
+  "src_idx": 227,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_Black_rook.JPG",
+  "title": "File:Chess piece - Black rook.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_R0",
+  "set": "plastic_staunton",
+  "type": "R",
+  "box": null,
+  "file": "data/pieces/photos/hi/227.jpg"
+ },
+ {
+  "src_idx": 229,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_White_rook.JPG",
+  "title": "File:Chess piece - White rook.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_R1",
+  "set": "plastic_staunton",
+  "type": "R",
+  "box": null,
+  "file": "data/pieces/photos/hi/229.jpg"
+ },
+ {
+  "src_idx": 270,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_Black_pawn.JPG",
+  "title": "File:Chess piece - Black pawn.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_P0",
+  "set": "plastic_staunton",
+  "type": "P",
+  "box": null,
+  "file": "data/pieces/photos/hi/270.jpg"
+ },
+ {
+  "src_idx": 271,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_White_pawn.JPG",
+  "title": "File:Chess piece - White pawn.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_P1",
+  "set": "plastic_staunton",
+  "type": "P",
+  "box": null,
+  "file": "data/pieces/photos/hi/271.jpg"
+ },
+ {
+  "src_idx": 35,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_Black_knight.JPG",
+  "title": "File:Chess piece - Black knight.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_N0",
+  "set": "plastic_staunton",
+  "type": "N",
+  "box": null,
+  "file": "data/pieces/photos/hi/35.jpg"
+ },
+ {
+  "src_idx": 36,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_piece_-_White_knight.JPG",
+  "title": "File:Chess piece - White knight.JPG",
+  "license": "CC BY-SA 2.5",
+  "author": "MichaelMaggs",
+  "id": "plastic_staunton_N1",
+  "set": "plastic_staunton",
+  "type": "N",
+  "box": null,
+  "file": "data/pieces/photos/hi/36.jpg"
+ },
+ {
+  "src_idx": 348,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Sheesham_chess_pieces.jpg",
+  "title": "File:Sheesham chess pieces.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Bubba73",
+  "id": "sheesham_P0",
+  "set": "sheesham",
+  "type": "P",
+  "box": [
+   0,
+   230,
+   170,
+   560
+  ],
+  "file": "data/pieces/photos/hi/348.jpg"
+ },
+ {
+  "src_idx": 348,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Sheesham_chess_pieces.jpg",
+  "title": "File:Sheesham chess pieces.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Bubba73",
+  "id": "sheesham_R0",
+  "set": "sheesham",
+  "type": "R",
+  "box": [
+   160,
+   190,
+   380,
+   570
+  ],
+  "file": "data/pieces/photos/hi/348.jpg"
+ },
+ {
+  "src_idx": 348,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Sheesham_chess_pieces.jpg",
+  "title": "File:Sheesham chess pieces.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Bubba73",
+  "id": "sheesham_N0",
+  "set": "sheesham",
+  "type": "N",
+  "box": [
+   370,
+   170,
+   580,
+   590
+  ],
+  "file": "data/pieces/photos/hi/348.jpg"
+ },
+ {
+  "src_idx": 348,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Sheesham_chess_pieces.jpg",
+  "title": "File:Sheesham chess pieces.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Bubba73",
+  "id": "sheesham_B0",
+  "set": "sheesham",
+  "type": "B",
+  "box": [
+   560,
+   130,
+   780,
+   580
+  ],
+  "file": "data/pieces/photos/hi/348.jpg"
+ },
+ {
+  "src_idx": 348,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Sheesham_chess_pieces.jpg",
+  "title": "File:Sheesham chess pieces.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Bubba73",
+  "id": "sheesham_Q0",
+  "set": "sheesham",
+  "type": "Q",
+  "box": [
+   750,
+   100,
+   1000,
+   600
+  ],
+  "file": "data/pieces/photos/hi/348.jpg"
+ },
+ {
+  "src_idx": 348,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Sheesham_chess_pieces.jpg",
+  "title": "File:Sheesham chess pieces.jpg",
+  "license": "CC BY-SA 4.0",
+  "author": "Bubba73",
+  "id": "sheesham_K0",
+  "set": "sheesham",
+  "type": "K",
+  "box": [
+   990,
+   20,
+   1250,
+   610
+  ],
+  "file": "data/pieces/photos/hi/348.jpg"
+ },
+ {
+  "src_idx": 0,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Knights_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Knights with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "knightset0_N0",
+  "set": "knightset0",
+  "type": "N",
+  "box": [
+   10,
+   160,
+   290,
+   590
+  ],
+  "file": "data/pieces/photos/hi/0.jpg"
+ },
+ {
+  "src_idx": 0,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Knights_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Knights with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "knightset1_N0",
+  "set": "knightset1",
+  "type": "N",
+  "box": [
+   270,
+   210,
+   490,
+   590
+  ],
+  "file": "data/pieces/photos/hi/0.jpg"
+ },
+ {
+  "src_idx": 0,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Knights_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Knights with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "knightset2_N0",
+  "set": "knightset2",
+  "type": "N",
+  "box": [
+   480,
+   160,
+   720,
+   590
+  ],
+  "file": "data/pieces/photos/hi/0.jpg"
+ },
+ {
+  "src_idx": 0,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Knights_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Knights with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "knightset3_N0",
+  "set": "knightset3",
+  "type": "N",
+  "box": [
+   700,
+   215,
+   930,
+   590
+  ],
+  "file": "data/pieces/photos/hi/0.jpg"
+ },
+ {
+  "src_idx": 100,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Bishops_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Bishops with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "bishopset0_B0",
+  "set": "bishopset0",
+  "type": "B",
+  "box": [
+   60,
+   120,
+   300,
+   620
+  ],
+  "file": "data/pieces/photos/hi/100.jpg"
+ },
+ {
+  "src_idx": 100,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Bishops_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Bishops with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "bishopset1_B0",
+  "set": "bishopset1",
+  "type": "B",
+  "box": [
+   290,
+   170,
+   500,
+   610
+  ],
+  "file": "data/pieces/photos/hi/100.jpg"
+ },
+ {
+  "src_idx": 100,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Bishops_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Bishops with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "bishopset2_B0",
+  "set": "bishopset2",
+  "type": "B",
+  "box": [
+   500,
+   110,
+   730,
+   610
+  ],
+  "file": "data/pieces/photos/hi/100.jpg"
+ },
+ {
+  "src_idx": 100,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:1950_Dubrovnik_Bishops_with_Staunton.JPG",
+  "title": "File:1950 Dubrovnik Bishops with Staunton.JPG",
+  "license": "CC BY-SA 4.0",
+  "author": "Biologist-One",
+  "id": "bishopset3_B0",
+  "set": "bishopset3",
+  "type": "B",
+  "box": [
+   730,
+   165,
+   930,
+   600
+  ],
+  "file": "data/pieces/photos/hi/100.jpg"
+ },
+ {
+  "src_idx": 325,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_set_of_the_USSR.jpg",
+  "title": "File:Chess set of the USSR.jpg",
+  "license": "CC BY 2.5",
+  "author": "Ygrek",
+  "id": "ussr_wood_R0",
+  "set": "ussr_wood",
+  "type": "R",
+  "box": [
+   160,
+   430,
+   450,
+   1040
+  ],
+  "file": "data/pieces/photos/hi/325.jpg"
+ },
+ {
+  "src_idx": 325,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_set_of_the_USSR.jpg",
+  "title": "File:Chess set of the USSR.jpg",
+  "license": "CC BY 2.5",
+  "author": "Ygrek",
+  "id": "ussr_wood_B0",
+  "set": "ussr_wood",
+  "type": "B",
+  "box": [
+   320,
+   240,
+   520,
+   900
+  ],
+  "file": "data/pieces/photos/hi/325.jpg"
+ },
+ {
+  "src_idx": 325,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_set_of_the_USSR.jpg",
+  "title": "File:Chess set of the USSR.jpg",
+  "license": "CC BY 2.5",
+  "author": "Ygrek",
+  "id": "ussr_wood_P0",
+  "set": "ussr_wood",
+  "type": "P",
+  "box": [
+   450,
+   580,
+   715,
+   1060
+  ],
+  "file": "data/pieces/photos/hi/325.jpg"
+ },
+ {
+  "src_idx": 325,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_set_of_the_USSR.jpg",
+  "title": "File:Chess set of the USSR.jpg",
+  "license": "CC BY 2.5",
+  "author": "Ygrek",
+  "id": "ussr_wood_Q0",
+  "set": "ussr_wood",
+  "type": "Q",
+  "box": [
+   500,
+   60,
+   770,
+   880
+  ],
+  "file": "data/pieces/photos/hi/325.jpg"
+ },
+ {
+  "src_idx": 325,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_set_of_the_USSR.jpg",
+  "title": "File:Chess set of the USSR.jpg",
+  "license": "CC BY 2.5",
+  "author": "Ygrek",
+  "id": "ussr_wood_N0",
+  "set": "ussr_wood",
+  "type": "N",
+  "box": [
+   710,
+   450,
+   1015,
+   1040
+  ],
+  "file": "data/pieces/photos/hi/325.jpg"
+ },
+ {
+  "src_idx": 342,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg",
+  "title": "File:Gold-Silver Chess Set.jpg",
+  "license": "CC0",
+  "author": "The People's Internet",
+  "id": "metal_modern_P0",
+  "set": "metal_modern",
+  "type": "P",
+  "box": [
+   200,
+   130,
+   380,
+   400
+  ],
+  "file": "data/pieces/photos/hi/342.jpg"
+ },
+ {
+  "src_idx": 342,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg",
+  "title": "File:Gold-Silver Chess Set.jpg",
+  "license": "CC0",
+  "author": "The People's Internet",
+  "id": "metal_modern_P1",
+  "set": "metal_modern",
+  "type": "P",
+  "box": [
+   460,
+   170,
+   630,
+   450
+  ],
+  "file": "data/pieces/photos/hi/342.jpg"
+ },
+ {
+  "src_idx": 342,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg",
+  "title": "File:Gold-Silver Chess Set.jpg",
+  "license": "CC0",
+  "author": "The People's Internet",
+  "id": "metal_modern_P2",
+  "set": "metal_modern",
+  "type": "P",
+  "box": [
+   790,
+   30,
+   960,
+   320
+  ],
+  "file": "data/pieces/photos/hi/342.jpg"
+ },
+ {
+  "src_idx": 342,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg",
+  "title": "File:Gold-Silver Chess Set.jpg",
+  "license": "CC0",
+  "author": "The People's Internet",
+  "id": "metal_modern_P3",
+  "set": "metal_modern",
+  "type": "P",
+  "box": [
+   50,
+   280,
+   220,
+   560
+  ],
+  "file": "data/pieces/photos/hi/342.jpg"
+ },
+ {
+  "src_idx": 342,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg",
+  "title": "File:Gold-Silver Chess Set.jpg",
+  "license": "CC0",
+  "author": "The People's Internet",
+  "id": "metal_modern_R0",
+  "set": "metal_modern",
+  "type": "R",
+  "box": [
+   460,
+   610,
+   680,
+   960
+  ],
+  "file": "data/pieces/photos/hi/342.jpg"
+ },
+ {
+  "src_idx": 342,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Gold-Silver_Chess_Set.jpg",
+  "title": "File:Gold-Silver Chess Set.jpg",
+  "license": "CC0",
+  "author": "The People's Internet",
+  "id": "metal_modern_K0",
+  "set": "metal_modern",
+  "type": "K",
+  "box": [
+   880,
+   480,
+   1120,
+   960
+  ],
+  "file": "data/pieces/photos/hi/342.jpg"
+ },
+ {
+  "src_idx": 305,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:ChessSet.jpg",
+  "title": "File:ChessSet.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "Alan Light",
+  "id": "plastic_big_K0",
+  "set": "plastic_big",
+  "type": "K",
+  "box": [
+   0,
+   0,
+   230,
+   680
+  ],
+  "file": "data/pieces/photos/hi/305.jpg"
+ },
+ {
+  "src_idx": 305,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:ChessSet.jpg",
+  "title": "File:ChessSet.jpg",
+  "license": "CC BY-SA 3.0",
+  "author": "Alan Light",
+  "id": "plastic_big_P0",
+  "set": "plastic_big",
+  "type": "P",
+  "box": [
+   430,
+   390,
+   620,
+   740
+  ],
+  "file": "data/pieces/photos/hi/305.jpg"
+ },
+ {
+  "src_idx": 175,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_bishop.jpg",
+  "title": "File:Chess bishop.jpg",
+  "license": "CC BY 3.0",
+  "author": "Benjamin Fishman",
+  "id": "maroon_bishop_B0",
+  "set": "maroon_bishop",
+  "type": "B",
+  "box": null,
+  "file": "data/pieces/photos/hi/175.jpg"
+ },
+ {
+  "src_idx": 14,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece_in_the_Form_of_a_Knight_MET_DP108851.jpg",
+  "title": "File:Chess Piece in the Form of a Knight MET DP108851.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met14_N0",
+  "set": "met14",
+  "type": "N",
+  "box": null,
+  "file": "data/pieces/photos/met/14.jpg"
+ },
+ {
+  "src_idx": 16,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece_in_the_Form_of_a_Knight_MET_DP111372.jpg",
+  "title": "File:Chess Piece in the Form of a Knight MET DP111372.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met16_N0",
+  "set": "met16",
+  "type": "N",
+  "box": null,
+  "file": "data/pieces/photos/met/16.jpg"
+ },
+ {
+  "src_idx": 23,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece_in_the_Form_of_a_Knight_MET_sf1984-214s1.jpg",
+  "title": "File:Chess Piece in the Form of a Knight MET sf1984-214s1.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met23_N0",
+  "set": "met23",
+  "type": "N",
+  "box": null,
+  "file": "data/pieces/photos/met/23.jpg"
+ },
+ {
+  "src_idx": 27,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece_in_the_Form_of_a_Knight_MET_sf68-183s1.jpg",
+  "title": "File:Chess Piece in the Form of a Knight MET sf68-183s1.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met27_N0",
+  "set": "met27",
+  "type": "N",
+  "box": null,
+  "file": "data/pieces/photos/met/27.jpg"
+ },
+ {
+  "src_idx": 141,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece,_Bishop_MET_17.190.228(1).jpg",
+  "title": "File:Chess Piece, Bishop MET 17.190.228(1).jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met141_B0",
+  "set": "met141",
+  "type": "B",
+  "box": null,
+  "file": "data/pieces/photos/met/141.jpg"
+ },
+ {
+  "src_idx": 146,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece,_Bishop_MET_38073.jpg",
+  "title": "File:Chess Piece, Bishop MET 38073.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met146_B0",
+  "set": "met146",
+  "type": "B",
+  "box": null,
+  "file": "data/pieces/photos/met/146.jpg"
+ },
+ {
+  "src_idx": 106,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece_in_the_Form_of_a_Queen_MET_DP285161.jpg",
+  "title": "File:Chess Piece in the Form of a Queen MET DP285161.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met106_Q0",
+  "set": "met106",
+  "type": "Q",
+  "box": null,
+  "file": "data/pieces/photos/met/106.jpg"
+ },
+ {
+  "src_idx": 112,
+  "commons_page": "https://commons.wikimedia.org/wiki/File:Chess_Piece_in_the_Form_of_a_Queen_MET_DP288690.jpg",
+  "title": "File:Chess Piece in the Form of a Queen MET DP288690.jpg",
+  "license": "CC0",
+  "author": "",
+  "id": "met112_Q0",
+  "set": "met112",
+  "type": "Q",
+  "box": null,
+  "file": "data/pieces/photos/met/112.jpg"
+ }
+]

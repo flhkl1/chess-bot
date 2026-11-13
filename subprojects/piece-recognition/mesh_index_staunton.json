@@ -1,0 +1,134 @@
+[
+ {
+  "id": "polyhaven_staunton_K0",
+  "set": "polyhaven_staunton",
+  "type": "K",
+  "file": "polyhaven_staunton_K0.obj",
+  "base_radius": 0.22004271544694004,
+  "n_faces": 4172,
+  "source": "https://polyhaven.com/a/chess_set",
+  "license": "CC0",
+  "author": "Riley Queen (Poly Haven)"
+ },
+ {
+  "id": "polyhaven_staunton_Q0",
+  "set": "polyhaven_staunton",
+  "type": "Q",
+  "file": "polyhaven_staunton_Q0.obj",
+  "base_radius": 0.22010552257779753,
+  "n_faces": 2940,
+  "source": "https://polyhaven.com/a/chess_set",
+  "license": "CC0",
+  "author": "Riley Queen (Poly Haven)"
+ },
+ {
+  "id": "polyhaven_staunton_B0",
+  "set": "polyhaven_staunton",
+  "type": "B",
+  "file": "polyhaven_staunton_B0.obj",
+  "base_radius": 0.18857229582829949,
+  "n_faces": 2924,
+  "source": "https://polyhaven.com/a/chess_set",
+  "license": "CC0",
+  "author": "Riley Queen (Poly Haven)"
+ },
+ {
+  "id": "polyhaven_staunton_R0",
+  "set": "polyhaven_staunton",
+  "type": "R",
+  "file": "polyhaven_staunton_R0.obj",
+  "base_radius": 0.30509630389030146,
+  "n_faces": 2976,
+  "source": "https://polyhaven.com/a/chess_set",
+  "license": "CC0",
+  "author": "Riley Queen (Poly Haven)"
+ },
+ {
+  "id": "polyhaven_staunton_N0",
+  "set": "polyhaven_staunton",
+  "type": "N",
+  "file": "polyhaven_staunton_N0.obj",
+  "base_radius": 0.2797787578232642,
+  "n_faces": 2662,
+  "source": "https://polyhaven.com/a/chess_set",
+  "license": "CC0",
+  "author": "Riley Queen (Poly Haven)"
+ },
+ {
+  "id": "polyhaven_staunton_P0",
+  "set": "polyhaven_staunton",
+  "type": "P",
+  "file": "polyhaven_staunton_P0.obj",
+  "base_radius": 0.269851508988487,
+  "n_faces": 1640,
+  "source": "https://polyhaven.com/a/chess_set",
+  "license": "CC0",
+  "author": "Riley Queen (Poly Haven)"
+ },
+ {
+  "id": "khronos_abeautifulgame_K0",
+  "set": "khronos_abeautifulgame",
+  "type": "K",
+  "file": "khronos_abeautifulgame_K0.obj",
+  "base_radius": 0.18486017344462538,
+  "n_faces": 40480,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame",
+  "license": "CC BY 4.0",
+  "author": "Moeen Sayed and Mujtaba Sayed (SideFX/ASWF), glTF conversion Ed Mackey"
+ },
+ {
+  "id": "khronos_abeautifulgame_Q0",
+  "set": "khronos_abeautifulgame",
+  "type": "Q",
+  "file": "khronos_abeautifulgame_Q0.obj",
+  "base_radius": 0.1958516975087989,
+  "n_faces": 34368,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame",
+  "license": "CC BY 4.0",
+  "author": "Moeen Sayed and Mujtaba Sayed (SideFX/ASWF), glTF conversion Ed Mackey"
+ },
+ {
+  "id": "khronos_abeautifulgame_B0",
+  "set": "khronos_abeautifulgame",
+  "type": "B",
+  "file": "khronos_abeautifulgame_B0.obj",
+  "base_radius": 0.19589088630765336,
+  "n_faces": 74707,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame",
+  "license": "CC BY 4.0",
+  "author": "Moeen Sayed and Mujtaba Sayed (SideFX/ASWF), glTF conversion Ed Mackey"
+ },
+ {
+  "id": "khronos_abeautifulgame_R0",
+  "set": "khronos_abeautifulgame",
+  "type": "R",
+  "file": "khronos_abeautifulgame_R0.obj",
+  "base_radius": 0.27648571424760826,
+  "n_faces": 30528,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame",
+  "license": "CC BY 4.0",
+  "author": "Moeen Sayed and Mujtaba Sayed (SideFX/ASWF), glTF conversion Ed Mackey"
+ },
+ {
+  "id": "khronos_abeautifulgame_N0",
+  "set": "khronos_abeautifulgame",
+  "type": "N",
+  "file": "khronos_abeautifulgame_N0.obj",
+  "base_radius": 0.2622739397491676,
+  "n_faces": 11184,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame",
+  "license": "CC BY 4.0",
+  "author": "Moeen Sayed and Mujtaba Sayed (SideFX/ASWF), glTF conversion Ed Mackey"
+ },
+ {
+  "id": "khronos_abeautifulgame_P0",
+  "set": "khronos_abeautifulgame",
+  "type": "P",
+  "file": "khronos_abeautifulgame_P0.obj",
+  "base_radius": 0.3166607904307269,
+  "n_faces": 49440,
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ABeautifulGame",
+  "license": "CC BY 4.0",
+  "author": "Moeen Sayed and Mujtaba Sayed (SideFX/ASWF), glTF conversion Ed Mackey"
+ }
+]

@@ -9,6 +9,20 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-13: Controlled comparison of piece sources: procedural vs Staunton meshes vs TripoSR meshes from real photos (DESIGN, written before any arm was trained)
+Code: src/pieces/ (tripo_batch.py, normalise_meshes.py, extract_staunton.py, blender_render.py `--piece_source/--meshlib`, mesh_sheet*.py) · Question: does swapping the procedural pieces for (A1) real Staunton models or (A2) meshes reconstructed by TripoSR from open-licence photos fix the K/Q/B/P confusion that v2 showed on real ChessReD2K photos?
+
+Arms (every arm = the same 4,803 procedural renders `part0-3` + 4,800 NEW renders; the new renders of all arms use the same ids 40000-44799, hence the same FENs, seeds, boards, colours, materials, cameras, lights and occluders; only the piece geometry source differs, enforced in code by a separate RNG stream for piece-source choices):
+| Arm | New 4,800 renders use | Mesh pool |
+|---|---|---|
+| A0 | procedural pieces (control for "more data") | none |
+| A1 | real Staunton meshes: Poly Haven `chess_set` (CC0) and Khronos ABeautifulGame (CC BY 4.0), 2 complete sets | 12 meshes |
+| A2 | TripoSR meshes from open-licence photos (Wikimedia Commons), after a manual quality gate | 30 accepted of 48 generated, 14 photo sources |
+| A3 (optional) | 50/50 A1 and A2 pools | |
+Per image one set is chosen; types the set lacks are filled from another set of the pool, and 15% of types come from a random other set. Library knights get a random yaw (their facing is unknown). Colours come from the renderer's own randomised materials: all mesh colours are dropped.
+Training: `train_squares.py`, ImageNet init (NOT the v1 trunk that v2 used), same recipe and epochs for every arm; BoardNet fixed (results/pieces/board/board.pt). Hyper-parameters chosen on synthetic validation only (last 150 renders of each arm). Each arm is evaluated ONCE on the ChessReD2K test split (306 images), with ground-truth corners and with detected corners; metrics: 13-class per-square accuracy, boards all-64 right, mean wrong squares per board, recall of K/Q/B/N, counts of K->Q, K->B, P->B, bootstrap 95% CIs over boards (2,000 resamples).
+Caveats fixed in advance: (1) ChessReD photographs one Staunton-style set, so A1 gaining partly means matching that set; A2 is the arm that tests "any pieces", but its pool is small (30 meshes, only 3 pawns) and lower quality than A1's; (2) no second per-square-labelled real test set with a different piece set and a usable licence was found, so the "any pieces" claim stays untested on a real set other than ChessReD's; (3) results are one training seed per arm.
+
 ## 2026-11-10: Piece recognition, v2 (wider crops, robust board fit), still zero-shot on ChessReD2K
 Code: src/pieces/ (this commit) · Data: same 4,803 renders as v1 · Commands: `src/pieces/train_squares.py --epochs 12 --init <v1 trunk>` (canvas S=56, 2.7 squares headroom, ROI 2.4 up / 0.9 sideways), board net unchanged (v1), `src/pieces/eval_chessred.py` (3.9 min for 2,078 images), `src/pieces/bench.py` · Output: results/pieces/eval_v2/
 
