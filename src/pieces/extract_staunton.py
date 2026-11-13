@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """Blender: pull one piece per type out of the Poly Haven chess_set (CC0) and Khronos ABeautifulGame (CC BY 4.0) models
 and write them in the renderer's piece frame (z up, base at z=0, height 1, vertical axis at x=y=0, no materials).
 

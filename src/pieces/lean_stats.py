@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """How far do pieces lean from their square in the canonical canvas? (headroom / margin design check)
 
 Real: ChessReD2K TRAIN-split boxes (never test). Synthetic: `bbox` in labels.jsonl. Output: percentiles in squares of

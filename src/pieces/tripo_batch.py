@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """Photos -> meshes with TripoSR (run in the TripoSR venv: data/pieces/tripo/venv).
 
   cd data/pieces/tripo && venv/bin/python ../../../src/pieces/tripo_batch.py ../../../subprojects/piece-recognition/photo_manifest.json ../meshes/tripo

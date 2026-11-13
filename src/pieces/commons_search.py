@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """List openly licensed Wikimedia Commons photos of single chess pieces (candidates for image-to-3D).
 
   python src/pieces/commons_search.py --out data/pieces/photos/candidates.json

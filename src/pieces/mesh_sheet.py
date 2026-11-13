@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """Blender: render a clay turntable (3 azimuths) of every mesh in a normalised library, for the quality gate.
 
   blender -b -P src/pieces/mesh_sheet.py -- --lib data/pieces/meshes/lib_tripo --out data/pieces/meshes/sheet_tripo

@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """Normalise raw image-to-3D meshes into the renderer's piece frame (geometry only, colours dropped).
 
   data/pieces/tripo/venv/bin/python src/pieces/normalise_meshes.py data/pieces/meshes/tripo data/pieces/meshes/lib_tripo \

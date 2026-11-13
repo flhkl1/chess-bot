@@ -1,3 +1,4 @@
+# ruff: noqa: SIM115
 """Compose per-mesh turntable PNGs into labelled contact sheets (cv2)."""
 
 import json
