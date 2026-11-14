@@ -45,6 +45,9 @@ class RealIndex:
         return np.array([[f, 0, 768.0], [0, f, 768.0], [0, 0, 1.0]])
 
 
+_CLIPS = {}
+
+
 def load(iid):
     return cv2.imread(f"{CACHE}/{iid}.jpg")
 
@@ -53,6 +56,16 @@ def get_item(idx, item):
     """item = photo id, or a generated-view tuple (photo id, elevation, azimuth, distance in squares): the photo is warped by the
     homography of the board plane into the requested virtual camera (src/pieces/real/views.py). Returns (iid, image, corners a1,h1,h8,a8 in px,
     81 grid points (index j*9+i), K)."""
+    if isinstance(item, (tuple, list)) and isinstance(item[1], str):
+        # ViewCrafter frame: (photo id, clip dir with labels.json + frame_XX.png, frame index, ...); labels = projected board plane
+        iid, clip, k = int(item[0]), item[1], int(item[2])
+        L = _CLIPS.get(clip) or _CLIPS.setdefault(clip, json.load(open(os.path.join(clip, "labels.json"))))
+        img = cv2.imread(os.path.join(clip, f"frame_{k:02d}.png"))
+        grid = np.array(L["frames"][k]["grid"], float)
+        h, w = img.shape[:2]
+        f = L["f"][0] * w / L["render_size_hw"][1]
+        K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.0]])
+        return iid, img, np.array([grid[0, 0], grid[0, 8], grid[8, 8], grid[8, 0]]), grid.reshape(81, 2), K
     if isinstance(item, (tuple, list)):
         iid, e, az, d = int(item[0]), float(item[1]), float(item[2]), float(item[3])
         from views import homography_view

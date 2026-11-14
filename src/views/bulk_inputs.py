@@ -3,8 +3,8 @@
 
   python src/views/bulk_inputs.py      # -> data/pieces/real/colab_inputs_bulk/<id>.{jpg,json} + src/views/bulk_manifest.json
 All source photos are ChessReD2K TRAIN photos. Groups (each photo gets ONE target camera; 25 frames per clip):
-  lao_elev : 80 photos with elevation < 45 deg; 40 get "elev_to80" (camera rises toward 80 deg, at most +45), 40 get "elev_p20" (+20 deg)
-  lao_az   : 100 White-half photos (az < 90 or >= 270); azimuth +-90 toward the Black half (az in [0,90): d_phi +90, az in [270,360): -90)
+  lao_elev : 140 photos with elevation < 45 deg; half get "elev_to80" (camera rises toward 80 deg, at most +45), half "elev_p20" (+20 deg)
+  lao_az   : 40 White-half photos (azimuth clips drift from their labels in the phase-2 samples, so fewer) (az < 90 or >= 270); azimuth +-90 toward the Black half (az in [0,90): d_phi +90, az in [270,360): -90)
   full     : 60 other photos, one of elev_p20 / elev_m15 / az_p45 / az_m45 (general views for the full-data arm)
 The manifest (ids, group, target; no images) is committed so training can map clips back to photos. Photos only inside a 16:9 window."""
 
@@ -41,8 +41,8 @@ def take(group, cond, n, target_fn):
     assert k == n, (group, k)
 
 
-take("lao_elev", lambda i: ang[i]["elev"] < 45, 80, lambda i, k: "elev_to80" if k % 2 == 0 else "elev_p20")
-take("lao_az", white, 100, lambda i, k: "az_p90" if ang[i]["az"] < 90 else "az_m90")
+take("lao_elev", lambda i: ang[i]["elev"] < 45, 140, lambda i, k: "elev_to80" if k % 2 == 0 else "elev_p20")
+take("lao_az", white, 40, lambda i, k: "az_p90" if ang[i]["az"] < 90 else "az_m90")
 take("full", lambda i: True, 60, lambda i, k: ["elev_p20", "elev_m15", "az_p45", "az_m45"][k % 4])
 out = "data/pieces/real/colab_inputs_bulk"
 os.makedirs(out, exist_ok=True)
