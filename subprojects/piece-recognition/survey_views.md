@@ -1,0 +1,22 @@
+# Survey: generating new camera views from one real photo (checked 2026-11-14)
+
+Every figure below was read on the project's own README, model card or paper page by a research pass (links given); "not stated" means the page does not say. We did not accept or click any licence, and attempted no gated download. Our GPU: RTX 4060 Laptop, 8 GB.
+
+| Method | What it does / camera control | VRAM (as stated) | Resolution | Licence (code / weights) | Gated | Fits 8 GB? |
+|---|---|---|---|---|---|---|
+| [Stable Virtual Camera (SEVA)](https://github.com/Stability-AI/stable-virtual-camera) ([paper](https://arxiv.org/abs/2503.14489)) | 1.3B diffusion, scene NVS; 13 presets or a 3D viewport | not stated (H100 / L40S timings) | 576P | Stability non-commercial / non-commercial | yes (form + licence) | unclear; not used (non-commercial, gated) |
+| [ViewCrafter](https://github.com/Drexubery/ViewCrafter) ([paper](https://arxiv.org/abs/2409.02048)) | image to video guided by point-cloud renders; trajectories in config files | 13.8 GB (320x512, 25 fr), 18.3 GB (576x1024, 16 fr), 23.5 GB (576x1024, 25 fr), on a 40G A100 | 320x512 to 576x1024 | Apache-2.0 / Apache-2.0 ([card](https://huggingface.co/Drexubery/ViewCrafter_25)) | none stated | **no** (needs >= 13.8 GB) |
+| [GenWarp](https://github.com/sony/genwarp) ([paper](https://arxiv.org/abs/2405.17251)) | depth warp + diffusion completion, relative view matrix | not stated (A100 tested) | not stated | MIT / CC-BY-NC-4.0 ([card](https://huggingface.co/Sony/genwarp)) | none stated | unclear; not used (non-commercial weights) |
+| [ZeroNVS](https://github.com/kylesargent/ZeroNVS) | per-scene NeRF distillation, about 3 h | tested on 40 GB | 256 in | Apache-2.0 / not stated | not stated | no |
+| [MegaScenes NVS](https://github.com/MegaScenes/nvs) | orbit / spiral paths | not stated | not stated | not stated | not stated | unclear |
+| [CameraCtrl](https://github.com/hehao13/CameraCtrl), [MotionCtrl](https://github.com/TencentARC/MotionCtrl) | camera-conditioned video | not stated | 256x384 | Apache-2.0 / not stated | not stated | unclear |
+| [CamI2V](https://github.com/ZGCTroy/CamI2V) | image-to-video with camera control | 11.67 GiB (RTX 3090) | 512x320 | MIT / not stated | not stated | no |
+| [Wan2.2](https://github.com/Wan-Video/Wan2.2), [VideoX-Fun camera control](https://github.com/aigc-apps/VideoX-Fun) | video diffusion, camera-control variants (Wan-Fun) | TI2V-5B at least 24 GB with offload; no table for Fun | 512-1280 | Apache-2.0 / Fun weights unverified (HTTP 401) | unverified | no (base); Fun unclear |
+| [GEN3C](https://github.com/nv-tlabs/GEN3C) | depth cache rendered along a camera path | about 43 GB | 704x1280 | Apache-2.0 / NVIDIA Open Model License | login + token | no |
+| [Zero123++](https://github.com/SUDO-AI-3D/zero123plus) | OBJECT-centric multi-view | about 5 to 5.7 GB | 320+ | Apache-2.0 / CC-BY-NC-4.0 | not stated | yes, but object-centric and non-commercial |
+| [MoGe-2](https://github.com/microsoft/MoGe) ([card](https://huggingface.co/Ruicheng/moge-2-vitl)) | metric point map + intrinsics | not stated (35-331M parameters, 60 ms/img on A100 fp16) | input size | MIT / MIT | none stated | likely |
+| [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) | relative depth; **Small is Apache-2.0**, Base/Large CC-BY-NC | not stated (Small: 24.8M parameters) | 518 default | Apache-2.0 (Small) | no | yes (used here) |
+| Depth Pro, UniDepth, Metric3D v2 | metric depth | not stated | varies | Apple AMLR / CC BY-NC code / BSD-2 | not stated | unclear |
+| LaMa ([simple-lama-inpainting](https://github.com/enesmsahin/simple-lama-inpainting)), SD inpainting, FLUX Fill | hole filling | not stated; FLUX Fill is 12B, non-commercial, gated | 512-1632 | Apache-2.0; OpenRAIL-M; FLUX non-commercial | FLUX: yes | LaMa/SD unclear; FLUX no |
+
+Take-aways: nothing generative with a stated figure fits in 8 GB except an object-centric model. The cheapest generative option with a permissive licence and no gating is ViewCrafter at 320x512 (about 14 GB): it needs a remote GPU (question sent to the user). Geometry-only reprojection with Depth Anything V2 Small plus inpainting fits and is what we ran locally. Not opened (search hits only): Wonderland, NavCrafter. No generative model offers a way to enforce the board-plane geometry, so every generated view must be checked against its projected labels.
