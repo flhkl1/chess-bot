@@ -1,4 +1,4 @@
-# ruff: noqa: SIM115, E501
+# ruff: noqa
 """Build src/views/viewcrafter_colab.ipynb (embeds src/views/vc_driver.py).  python src/views/make_notebook.py"""
 
 import json

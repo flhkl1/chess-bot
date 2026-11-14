@@ -1,4 +1,4 @@
-# ruff: noqa: SIM115
+# ruff: noqa: SIM115, B905
 """ViewCrafter driver for the chess phase-1 sample views. Runs INSIDE the ViewCrafter repo directory with the py3.9 / torch 1.13.1 /
 pytorch3d environment the Colab notebook sets up:   python vc_driver.py --inputs DIR --out DIR --model 25_512 --n_photos 6
 
