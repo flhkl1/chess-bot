@@ -245,3 +245,18 @@ Goal: a small real test set with known positions and many angles, so failure ang
    --board <BoardNet checkpoint>`, open http://127.0.0.1:8765, drag the 4 suggested points onto the 4 outer corners of the 8x8 grid
    (a1, h1, h8, a8; press R to rotate which point is a1), Enter to save. The FEN comes from the file name, once per position.
    Not yet tried on real user photos (none exist yet).
+
+### Phase 2 proposal (not started): can generated views stand in for real angles?
+All arms train from ImageNet on real photos (+ generated views of those same TRAIN photos), never on renders. Each arm is evaluated once on the
+real test photos per angle bin (elevation 10 deg bins, azimuth 45 deg bins) and, as the main test, on the leave-angles-out sets: the LAO-elev
+version of an arm trains on photos < 45 deg **plus generated views toward >= 45 deg** and is tested on real test photos >= 45 deg (67; 39 at >= 48),
+the LAO-az version trains on White-half photos plus generated Black-half views and is tested on real Black-half photos (149). The user's own
+multi-angle photos (protocol above) are an extra test when they exist.
+| Arm | Extra training data | Generated-view budget | Rough time |
+|---|---|---|---|
+| R0 real only (= BASE / the two LAO baselines, done) | none | 0 | done |
+| R1 + homography views | 6 views per train photo (elevation +-10..25 deg, azimuth +-30..60 deg), exact labels, skewed pieces | 8.6k views (LAO: only toward the held-out range) | views about 15 min on CPU; training about 1-2 h per run |
+| R2 + depth reprojection | 3 views per photo, first fixing the pose problem seen on 2 of 10 photos (orthonormalise R / solve f) and filtering views with the corner-agreement check | 4.3k views | about 5 s per view = about 6 h of generation, then a normal training run |
+| R3 + generative (ViewCrafter_25_512, Colab A100) | 4 clips per photo for about 200 photos; every 4th frame, only frames passing the corner-agreement check | about 800 clips x 50 s = about 11 h of A100 time, about 4.8k candidate views before filtering | depends on the Colab Pro compute-unit budget; first confirm on the phase-1 sample clips that frames follow the camera |
+Decisions needed from the user: Colab compute budget for R3 (and whether the DUSt3R weights' non-commercial licence is acceptable for course use), and whether the user's own photos arrive before phase 2 starts.
+Order: R1 first (cheapest, shows whether any view augmentation helps on the LAO tests), then R2, then R3 only if the Colab sample clips pass the label check.
