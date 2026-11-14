@@ -194,12 +194,18 @@ def main():
 
     vcmod.ViewCrafter.run_render = rr
 
-    metas = sorted(glob.glob(os.path.join(a.inputs, "*.json")))[: a.n_photos]
+    order = {"lao_elev": 0, "lao_az": 1, "full": 2}
+    metas = sorted(glob.glob(os.path.join(a.inputs, "*.json")), key=lambda m: (order.get(json.load(open(m)).get("group"), 9), m))[: a.n_photos]
+    pvd = None  # models are loaded ONCE (the DUSt3R + diffusion load costs ~60 s); per photo only the images and DUSt3R are redone
     log(prog, f"START model={a.model} photos={len(metas)} out={a.out} torch={torch.__version__}")
     for mp in metas:
         meta = json.load(open(mp))
         iid = meta["id"]
         img_path = os.path.join(a.inputs, meta["image"])
+        names = [(t if isinstance(t, str) else t["name"]) for t in (meta.get("targets") or [n for n, _ in TARGETS])]
+        if all(os.path.exists(os.path.join(a.out, f"p{iid}", n, "labels.json")) for n in names):
+            log(prog, f"photo {iid}: all clips exist, skipped")
+            continue
         try:
             argv = ["--image_dir", img_path, "--out_dir", a.out, "--mode", "single_view_txt", "--traj_txt", "traj.txt", "--elevation", str(meta["elev"]),
                     "--seed", str(a.seed), "--ckpt_path", a.ckpt, "--config", "configs/inference_pvd_1024.yaml" if big else "configs/inference_pvd_512.yaml",
@@ -209,8 +215,13 @@ def main():
             opts.save_dir = os.path.join(a.out, f"p{iid}")
             os.makedirs(opts.save_dir, exist_ok=True)
             t0 = time.time()
-            pvd = vcmod.ViewCrafter(opts)
-            log(prog, f"photo {iid}: DUSt3R done in {time.time() - t0:.0f}s")
+            if pvd is None:
+                pvd = vcmod.ViewCrafter(opts)
+            else:
+                pvd.opts = opts
+                pvd.images, pvd.img_ori = pvd.load_initial_images(image_dir=img_path)
+                pvd.run_dust3r(input_images=pvd.images)
+            log(prog, f"photo {iid}: setup (DUSt3R) done in {time.time() - t0:.0f}s")
         except Exception as e:  # noqa: BLE001
             import traceback
 
@@ -276,7 +287,6 @@ def main():
 
                 log(prog, f"clip photo={iid} traj={name} FAILED {e!r}\n{traceback.format_exc()}")
             torch.cuda.empty_cache()
-        del pvd
         torch.cuda.empty_cache()
     log(prog, "DONE")
 
