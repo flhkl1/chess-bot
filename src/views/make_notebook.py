@@ -132,6 +132,7 @@ cells.append(code("""
 # (clips whose labels.json exists are skipped). Each input JSON has a "targets" list. About 60 s per clip on an A100.
 import shutil, time, subprocess
 PY = '/content/vc_env/bin/python'
+subprocess.run('pkill -f vc_driver.py', shell=True)  # stop a leftover driver from an earlier cell
 os.makedirs(f'{ROOT}/out_bulk', exist_ok=True)
 shutil.rmtree('/content/in_bulk', ignore_errors=True); shutil.copytree(f'{ROOT}/inputs_bulk', '/content/in_bulk')
 n_in = len([p for p in os.listdir('/content/in_bulk') if p.endswith('.json')])
