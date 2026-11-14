@@ -128,6 +128,19 @@ if r.returncode:
     with open(f'{ROOT}/out/progress.txt', 'a') as f: f.write(f'DRIVER EXIT {r.returncode}\\n')
 """))
 cells.append(code("""
+# Cell 5b (BULK run, can be run alone in the same session): inputs from ROOT/inputs_bulk, outputs to ROOT/out_bulk, same progress.txt format; resumable
+# (clips whose labels.json exists are skipped). Each input JSON has a "targets" list. About 60 s per clip on an A100.
+import shutil, time, subprocess
+PY = '/content/vc_env/bin/python'
+os.makedirs(f'{ROOT}/out_bulk', exist_ok=True)
+shutil.rmtree('/content/in_bulk', ignore_errors=True); shutil.copytree(f'{ROOT}/inputs_bulk', '/content/in_bulk')
+n_in = len([p for p in os.listdir('/content/in_bulk') if p.endswith('.json')])
+t0 = time.time()
+r = subprocess.run(f'cd /content/ViewCrafter && MPLBACKEND=Agg {PY} -u vc_driver.py --inputs /content/in_bulk --out {ROOT}/out_bulk --model {MODEL} --n_photos {n_in} --seed {SEED} >> {ROOT}/out_bulk/driver.log 2>&1', shell=True)
+print('bulk driver exit code', r.returncode, f'{(time.time()-t0)/60:.1f} min')
+print(open(f'{ROOT}/out_bulk/driver.log').read()[-2000:])
+"""))
+cells.append(code("""
 # Cell 6: summary + inline preview (first / middle / last frame of each clip with the projected grid)
 import glob, json, numpy as np, matplotlib
 import matplotlib.pyplot as plt

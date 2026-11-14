@@ -21,7 +21,7 @@ import time
 
 import numpy as np
 
-TARGETS = [  # name -> (d_theta [deg, negative = camera moves up, i.e. higher elevation], d_phi [deg, positive = camera moves right])
+TARGETS = [  # (an input JSON may carry a "targets" list of these names or of {"name","d_theta","d_phi","d_r"} dicts) name -> (d_theta [deg, negative = camera moves up, i.e. higher elevation], d_phi [deg, positive = camera moves right])
     ("elev_p20", (-20.0, 0.0)),
     ("elev_to80", None),  # theta = -(80 - e) clipped to [-45, 0]
     ("elev_m15", (15.0, 0.0)),
@@ -178,11 +178,14 @@ def main():
     _g = vcmod.generate_traj_txt
 
     def gtt(c2ws, H, W, fs, c, *args, **kw):
+        kw["viz_traj"] = False  # skip the trajectory-visualisation video
         cams, n = _g(c2ws, H, W, fs, c, *args, **kw)
         CAP.update(c2w=c2ws.detach().cpu().numpy(), H=H, W=W, fs=fs.detach().cpu().numpy(), c=c.detach().cpu().numpy(), cams=cams)
         return cams, n
 
     vcmod.generate_traj_txt = gtt
+    # videos are not needed (frames are saved below) and torchvision/av write_video breaks on some installs: no-op them
+    vcmod.save_video = lambda *args, **kw: None
     _rr = vcmod.ViewCrafter.run_render
 
     def rr(self, pcd, imgs, masks, H, W, camera_traj, num_views, nbv=False):
@@ -192,7 +195,7 @@ def main():
     vcmod.ViewCrafter.run_render = rr
 
     metas = sorted(glob.glob(os.path.join(a.inputs, "*.json")))[: a.n_photos]
-    log(prog, f"START model={a.model} photos={len(metas)} targets={len(TARGETS)} clips={len(metas) * len(TARGETS)} torch={torch.__version__}")
+    log(prog, f"START model={a.model} photos={len(metas)} out={a.out} torch={torch.__version__}")
     for mp in metas:
         meta = json.load(open(mp))
         iid = meta["id"]
@@ -222,12 +225,22 @@ def main():
             cv2.fillPoly(m, [np.round(q).astype(np.int32)], 1)
             return m.astype(bool)
 
-        for name, tgt in TARGETS:
+        table = dict(TARGETS)
+        todo = []
+        for t in meta.get("targets") or [n for n, _ in TARGETS]:
+            if isinstance(t, dict):
+                todo.append((t["name"], (float(t["d_theta"]), float(t["d_phi"])), float(t.get("d_r", 0.0))))
+            else:
+                todo.append((t, table[t], 0.0))
+        for name, tgt, d_r in todo:
             t0 = time.time()
+            if os.path.exists(os.path.join(a.out, f"p{iid}", name, "labels.json")):
+                log(prog, f"clip photo={iid} traj={name} SKIPPED (labels.json exists)")
+                continue
             try:
                 dth, dph = tgt if tgt else (-float(np.clip(80.0 - meta["elev"], 0, 45)), 0.0)
                 with open("traj.txt", "w") as f:
-                    f.write(f"0 {dph}\n0 {dth}\n0 0\n")
+                    f.write(f"0 {dph}\n0 {dth}\n0 {d_r}\n")
                 opts.save_dir = os.path.join(a.out, f"p{iid}", name)
                 os.makedirs(opts.save_dir, exist_ok=True)
                 CAP.clear()

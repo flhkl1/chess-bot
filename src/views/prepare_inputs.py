@@ -38,6 +38,46 @@ def fen_of(y):
     return "/".join(rows)
 
 
+def window_ok(ds, iid):
+    S = 1536
+    c = np.asarray(ds.oriented_corners(iid), float) * 0.5
+    ctr = apply_h(h_from_corners(c), [[4.0, 4.0]])[0]
+    w = max(1.35 * np.ptp(c[:, 0]), 1.35 * np.ptp(c[:, 1]) * 16 / 9)
+    h = w * 9 / 16
+    x0, y0 = ctr[0] - w / 2, ctr[1] - h / 2
+    pad = max(0, -y0, y0 + h - S, -x0, x0 + w - S)
+    return pad <= 0.06 * S and (c >= 0).all() and (c <= S).all()
+
+
+def write_input(ds, ang, iid, outdir, extra=None):
+    img = cv2.imread(ds.image_path(iid))
+    S = img.shape[0]
+    c = np.asarray(ds.oriented_corners(iid), float)
+    Hh = h_from_corners(c)
+    ctr = apply_h(Hh, [[4.0, 4.0]])[0]
+    bw, bh = np.ptp(c[:, 0]), np.ptp(c[:, 1])
+    w = max(1.35 * bw, 1.35 * bh * 16 / 9)
+    h = w * 9 / 16
+    x0, y0 = ctr[0] - w / 2, ctr[1] - h / 2
+    pad = [int(np.ceil(max(0, -y0))), int(np.ceil(max(0, y0 + h - S))), int(np.ceil(max(0, -x0))), int(np.ceil(max(0, x0 + w - S)))]
+    if any(pad):
+        img = cv2.copyMakeBorder(img, pad[0], pad[1], pad[2], pad[3], cv2.BORDER_REPLICATE)
+        x0, y0 = x0 + pad[2], y0 + pad[0]
+        c = c + [pad[2], pad[0]]
+    ix0, iy0 = max(int(round(x0)), 0), max(int(round(y0)), 0)
+    crop = img[iy0 : iy0 + int(round(h)), ix0 : ix0 + int(round(w))]
+    k = 1024 / crop.shape[1]
+    out = cv2.resize(crop, (1024, 576), interpolation=cv2.INTER_AREA)
+    cc = (c - [ix0, iy0]) * k
+    cv2.imwrite(f"{outdir}/{iid}.jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    meta = {"id": int(iid), "fen": fen_of(ds.labels(iid)), "corners_a1_h1_h8_a8": cc.tolist(), "image": f"{iid}.jpg", "size": [1024, 576],
+            "elev": ang[iid]["elev"], "az": ang[iid]["az"], "dist_board_widths": ang[iid]["dist"], "f_px_resized": ang[iid]["f"] * k * (S / 3072 if S != 3072 else 1),
+            "crop_box_src": [x0, y0, w, h], "pad_tblr": pad, "source": "ChessReD2K train split"}
+    meta.update(extra or {})
+    json.dump(meta, open(f"{outdir}/{iid}.json", "w"), indent=1)
+    return bool((cc >= 0).all() and (cc[:, 0] < 1024).all() and (cc[:, 1] < 576).all())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=10)
@@ -71,30 +111,8 @@ def main():
                 break
     os.makedirs(a.out, exist_ok=True)
     for iid in picks:
-        img = cv2.imread(ds.image_path(iid))
-        S = img.shape[0]
-        c = np.asarray(ds.oriented_corners(iid), float)
-        Hh = h_from_corners(c)
-        ctr = apply_h(Hh, [[4.0, 4.0]])[0]
-        bw, bh = np.ptp(c[:, 0]), np.ptp(c[:, 1])
-        w = max(1.35 * bw, 1.35 * bh * 16 / 9)  # whole board + margin on all sides (tall pieces lean up)
-        h = w * 9 / 16
-        x0, y0 = ctr[0] - w / 2, ctr[1] - h / 2
-        pad = [int(np.ceil(max(0, -y0))), int(np.ceil(max(0, y0 + h - S))), int(np.ceil(max(0, -x0))), int(np.ceil(max(0, x0 + w - S)))]
-        if any(pad):
-            img = cv2.copyMakeBorder(img, pad[0], pad[1], pad[2], pad[3], cv2.BORDER_REPLICATE)
-            x0, y0 = x0 + pad[2], y0 + pad[0]
-            c = c + [pad[2], pad[0]]
-        ix0, iy0 = max(int(round(x0)), 0), max(int(round(y0)), 0)
-        crop = img[iy0 : iy0 + int(round(h)), ix0 : ix0 + int(round(w))]
-        k = 1024 / crop.shape[1]
-        out = cv2.resize(crop, (1024, 576), interpolation=cv2.INTER_AREA)
-        cc = (c - [ix0, iy0]) * k
-        cv2.imwrite(f"{a.out}/{iid}.jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 95])
-        json.dump({"id": int(iid), "fen": fen_of(ds.labels(iid)), "corners_a1_h1_h8_a8": cc.tolist(), "image": f"{iid}.jpg", "size": [1024, 576],
-                   "elev": ang[iid]["elev"], "az": ang[iid]["az"], "dist_board_widths": ang[iid]["dist"], "f_px_resized": ang[iid]["f"] * k * (S / 3072 if S != 3072 else 1),
-                   "crop_box_src": [x0, y0, w, h], "pad_tblr": pad, "source": "ChessReD2K train split"}, open(f"{a.out}/{iid}.json", "w"), indent=1)
-        print(iid, f"elev {ang[iid]['elev']:.0f} az {ang[iid]['az']:.0f} pad {pad} inside {bool((cc >= 0).all() and (cc[:, 0] < 1024).all() and (cc[:, 1] < 576).all())}")
+        ok = write_input(ds, ang, iid, a.out)
+        print(iid, f"elev {ang[iid]['elev']:.0f} az {ang[iid]['az']:.0f} inside {ok}")
 
 
 if __name__ == "__main__":
