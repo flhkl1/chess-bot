@@ -9,6 +9,26 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-13: Arm A1: real Staunton meshes (Poly Haven chess_set CC0 + Khronos ABeautifulGame CC BY 4.0)
+Train: `src/pieces/train_arms.sh A1` (12 epochs, ImageNet init, 4,803 + ~4,800 renders; design in the entry below) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A1/, results/pieces/arms_partial.json
+
+| ChessReD2K test, 306 boards (95% bootstrap CI) | 13-class per square | all-64 boards | wrong squares / board | K recall | Q recall | B recall | N recall | K->Q / K->B / P->B counts |
+|---|---|---|---|---|---|---|---|---|
+| gt corners | 96.5% (96.2-96.8) | 12.7% (8.8-16.7) | 2.23 (2.05-2.43) | 74.2% (70.6-77.8) | 65.9% (59.9-71.8) | 84.3% (81.3-87.1) | 83.6% (80.2-87.0) | 146 / 5 / 49 |
+| det corners | 96.1% (95.7-96.4) | 11.4% (8.2-15.4) | 2.52 (2.29-2.75) | 74.0% (70.1-77.6) | 64.0% (58.4-69.8) | 84.2% (81.0-87.0) | 81.5% (77.9-85.1) | 143 / 6 / 57 |
+
+Notes: same data, seeds, cameras and lights as A0; only the piece geometry differs. Big gains where the shapes are Staunton: K->B 112 -> 5, P->B 180 -> 49, K recall 52 -> 74%. K->Q is unchanged (146 vs 146). CAVEAT: ChessReD photographs one Staunton-style set, so a good part of this gain is A1 matching the test set; it does not by itself show generalisation to other pieces (see A2). 4,795 of 4,800 renders succeeded.
+
+## 2026-11-13: Arm A0: control, procedural pieces only
+Train: `src/pieces/train_arms.sh A0` (12 epochs, ImageNet init, 4,803 + ~4,800 renders; design in the entry below) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A0/, results/pieces/arms_partial.json
+
+| ChessReD2K test, 306 boards (95% bootstrap CI) | 13-class per square | all-64 boards | wrong squares / board | K recall | Q recall | B recall | N recall | K->Q / K->B / P->B counts |
+|---|---|---|---|---|---|---|---|---|
+| gt corners | 93.8% (93.4-94.2) | 2.3% (0.7-4.2) | 3.96 (3.71-4.23) | 52.1% (48.0-56.4) | 52.7% (46.9-58.5) | 83.0% (79.8-86.2) | 75.4% (71.5-79.2) | 146 / 112 / 180 |
+| det corners | 93.5% (93.0-94.0) | 2.3% (0.7-3.9) | 4.16 (3.86-4.46) | 52.6% (48.4-56.7) | 52.1% (46.5-57.4) | 81.3% (77.9-84.7) | 74.8% (70.7-78.8) | 137 / 114 / 152 |
+
+Notes: v2 (same procedural pieces, 4.8k renders, v1-trunk init) had 93.0% / 0.3% on the same split; doubling the procedural data with ImageNet init gives 93.8% (CI 93.4-94.2). The K/Q problem is not a data-quantity problem (K recall 52%, Q 53%). Side rule `lum` (deployable). Renders: 4,796 of 4,800 ids succeeded (4 GPU-memory errors from other jobs on the shared GPU).
+
 ## 2026-11-13: Controlled comparison of piece sources: procedural vs Staunton meshes vs TripoSR meshes from real photos (DESIGN, written before any arm was trained)
 Code: src/pieces/ (tripo_batch.py, normalise_meshes.py, extract_staunton.py, blender_render.py `--piece_source/--meshlib`, mesh_sheet*.py) · Question: does swapping the procedural pieces for (A1) real Staunton models or (A2) meshes reconstructed by TripoSR from open-licence photos fix the K/Q/B/P confusion that v2 showed on real ChessReD2K photos?
 
