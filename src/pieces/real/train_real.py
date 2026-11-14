@@ -56,11 +56,16 @@ def main():
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--elev_lt", type=float, default=None)
     ap.add_argument("--white_half", action="store_true")
+    ap.add_argument("--views", default=None, help="JSON list of accepted generated views [photo id, elev, az, dist, err] added to the TRAIN set only")
     a = ap.parse_args()
     idx = RealIndex()
     tr = idx.split("train", a.elev_lt, a.white_half)
     va = idx.split("val", a.elev_lt, a.white_half)
-    print(f"{a.net}: train {len(tr)} val {len(va)} photos", flush=True)
+    n_real = len(tr)
+    if a.views:
+        vw = json.load(open(a.views))
+        tr = tr + [tuple(v[:4]) for v in vw if int(v[0]) in set(tr)]  # views of train photos only (never val/test)
+    print(f"{a.net}: train {n_real} real photos + {len(tr) - n_real} generated views, val {len(va)} photos", flush=True)
     os.makedirs(a.out, exist_ok=True)
     DS = RealBoardDataset if a.net == "board" else RealSquareDataset
     bs = a.bs if a.net == "squares" else 16
@@ -111,7 +116,7 @@ def main():
         if score > best:
             best = score
             torch.save(m.state_dict(), os.path.join(a.out, f"{a.net}.pt"))
-    json.dump({"args": vars(a), "n_train": len(tr), "n_val": len(va), "history": hist, "best_val": float(best)}, open(os.path.join(a.out, "history.json"), "w"), indent=1)
+    json.dump({"args": vars(a), "n_train": len(tr), "n_train_real": n_real, "n_val": len(va), "history": hist, "best_val": float(best)}, open(os.path.join(a.out, "history.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ import torch
 from torch.utils.data import Dataset
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "..", "..", "data"), os.path.join(HERE, "..", "..", "board")]
+sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(HERE, "..", "..", "data"), os.path.join(HERE, "..", "..", "board")]
 from chessred import ChessReD
 from data import IN, canonical_quad, canvas_perm, distort_pts, heatmaps, letterbox_map, photometric, sample_lens, warp_canvas
 from geometry import apply_h, h_from_corners
@@ -49,6 +49,21 @@ def load(iid):
     return cv2.imread(f"{CACHE}/{iid}.jpg")
 
 
+def get_item(idx, item):
+    """item = photo id, or a generated-view tuple (photo id, elevation, azimuth, distance in squares): the photo is warped by the
+    homography of the board plane into the requested virtual camera (src/pieces/real/views.py). Returns (iid, image, corners a1,h1,h8,a8 in px,
+    81 grid points (index j*9+i), K)."""
+    if isinstance(item, (tuple, list)):
+        iid, e, az, d = int(item[0]), float(item[1]), float(item[2]), float(item[3])
+        from views import homography_view
+
+        img, c4, grid, _ = homography_view(load(iid), idx.corners[iid], iid, e, az, d)
+        return iid, img, c4, grid.reshape(81, 2), idx.K(iid)
+    iid = int(item)
+    c = idx.corners[iid]
+    return iid, load(iid), c, apply_h(h_from_corners(c), LATTICE), idx.K(iid)
+
+
 class RealBoardDataset(Dataset):
     def __init__(self, idx, ids, train=True, seed=0):
         self.idx, self.ids, self.train, self.seed = idx, ids, train, seed
@@ -58,10 +73,8 @@ class RealBoardDataset(Dataset):
 
     def __getitem__(self, k):
         rng = np.random.default_rng((self.seed, k, np.random.randint(1 << 30)) if self.train else (self.seed, k))
-        iid = self.ids[k]
-        img = load(iid)
+        iid, img, c4, lat, K = get_item(self.idx, self.ids[k])
         H, W = img.shape[:2]
-        K = self.idx.K(iid)
         Kl, dist = sample_lens(rng, W, H, K) if (self.train and rng.random() < 0.4) else (K, np.zeros(5))
         A = letterbox_map(W, H, rng, self.train)
         Ai = cv2.invertAffineTransform(A)
@@ -75,7 +88,7 @@ class RealBoardDataset(Dataset):
         else:
             pad = rng.integers(0, 255, 3).tolist() if self.train else [114, 114, 114]
             out = cv2.warpAffine(img, A, (IN, IN), flags=cv2.INTER_AREA if A[0, 0] < 1 else cv2.INTER_LINEAR, borderValue=pad)
-        g = apply_h(h_from_corners(self.idx.corners[iid]), LATTICE)
+        g = lat
         if dist.any():
             g = distort_pts(g, K, Kl, dist)
         g = (A[:, :2] @ g.T).T + A[:, 2]
@@ -101,12 +114,9 @@ class RealSquareDataset(Dataset):
 
     def __getitem__(self, k):
         rng = np.random.default_rng((self.seed, k, np.random.randint(1 << 30)) if self.train else (self.seed, k))
-        iid = self.ids[k]
-        img = load(iid)
+        iid, img, c, _, K = get_item(self.idx, self.ids[k])
         H, W = img.shape[:2]
-        K = self.idx.K(iid)
         Kl, dist = sample_lens(rng, W, H, K) if (self.train and rng.random() < 0.4) else (K, np.zeros(5))
-        c = self.idx.corners[iid]
         if dist.any():
             c = distort_pts(c, K, Kl, dist)
         quad, i = canonical_quad(c)

@@ -9,6 +9,17 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: Phase 2, R1 = BASE/LAO recipes plus homography views of TRAIN photos (DESIGN, written before any R1 run)
+Question: do plain homography views of real training photos, steered toward the held-out angles, close the LAO gaps (RESULTS entries LAO-elev / LAO-az) or help the full-data model? Code: src/pieces/real/r1_views.py, run_r1.sh, data_real.get_item (views are warped online from the 1536 px cache; only parameters are stored: results/pieces/real/r1_<arm>_views.json).
+Arms and view sources (all views come from TRAIN photos only; val and test photos get no views):
+| Arm | train photos | generated views (up to 4 candidates per photo, at most 2 kept) | scored on (real test photos, evaluated once) |
+|---|---|---|---|
+| R1-LAO-elev | elevation < 45 deg (1,182) | virtual camera elevation U(50, 78), azimuth +-U(0,25) from the source | elevation >= 45 (n=67) and >= 48 (n=39) |
+| R1-LAO-az | White half (712) | virtual azimuth U(100, 260) (Black half), elevation source +-5 | Black half (n=149) |
+| R1-full | all train photos (1,442) | elevation U(25, 75), azimuth +-U(0, 40) | all 306; per-angle bins |
+Filter: a candidate is kept only if the arm's BoardNet (the LAO arms use the LAO board models, which never saw the held-out angles) detects the board in the warped view within 0.25 square of the projected corners (best of 4 rotations). Acceptance: LAO-elev 2,102 of 4,728 candidates (1.78 views/photo), LAO-az 686 of 2,848 (0.96/photo); R1-full: see its entry.
+Recipe: identical to BASE/LAO except epochs halved (BoardNet 10, SquareNet 20) because the train set is about 2-3x larger (about 1.0-1.4x the optimiser steps of the baselines; the real photos are therefore seen about half as often). Settings are not tuned; model selection on real validation photos with the same angle filter. Metrics as in the BASE entry (per-square, all-64, corner error; GT and detected corners; bootstrap CIs; one seed). Honest caveats fixed now: a plane homography skews pieces (they are not re-rendered), so views teach the board geometry better than piece appearance; the LAO-az views rotate up to 180 deg, which smears pieces strongly.
+
 ## 2026-11-14: LAO-az, trained only on photos from the White half (azimuth < 90 or >= 270), tested on the held-out Black half (design: entry below)
 Command: `src/pieces/real/run_real.sh lao_az` (712 train photos), report `src/pieces/real/real_report.py` · Output: results/pieces/real/lao_az/, report_lao_az.json. Test evaluated once. % with 95% bootstrap CI over photos.
 
