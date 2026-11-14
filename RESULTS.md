@@ -9,6 +9,18 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: Phase 2 R1 results (homography views), LAO-elev and LAO-az (design: entry below)
+Commands: `src/pieces/real/run_r1.sh lao_elev|lao_az` (+ `r1_views.py`), reports `real_report.py`. Views: LAO-elev +2,102 (1.78 per photo), LAO-az +686 (0.96 per photo); real validation photos unchanged. Cells are per-square % / all-64 boards % with 95% bootstrap CIs, GT corners; the last column all-64 with detected corners.
+
+| Test subset | BASE (all photos, reference) | LAO real only | R1 (LAO + homography views) | R1 all-64, detected corners |
+|---|---|---|---|---|
+| R1-LAO-elev, test elev >= 45 (n=67) | 99.8 (99.6-99.9) / 88.1 (80.6-95.5) | 99.0 (98.4-99.4) / 70.1 (58.2-80.6) | 99.3 (98.7-99.7) / 80.6 (71.6-89.6) | 85.1 (76.1-92.5) |
+| R1-LAO-elev, test elev >= 48 (n=39) | 99.7 (99.5-99.9) / 84.6 (71.8-94.9) | 98.4 (97.7-99.1) / 56.4 (41.0-71.8) | 98.9 (98.2-99.5) / 69.2 (53.8-82.1) | 76.9 (64.1-89.7) |
+| R1-LAO-az, test Black half (n=149) | 99.9 (99.8-99.9) / 92.6 (87.9-96.6) | 99.1 (98.8-99.3) / 68.5 (61.1-75.8) | 99.4 (99.2-99.6) / 77.9 (71.1-83.9) | 80.5 (74.5-86.6) |
+| R1-LAO-az, seen White half (n=157) | 99.7 (99.6-99.9) / 88.5 (83.4-93.0) | 99.5 (99.3-99.7) / 80.9 (74.5-87.3) | 99.5 (99.2-99.7) / 75.2 (68.8-81.5) | 73.9 (66.9-80.9) |
+
+Reading: homography views of training photos recover part of the held-out-angle gap. LAO-elev, >= 45 deg: boards 70.1% -> 80.6% (BASE 88.1%); >= 48 deg: 56.4% -> 69.2% (BASE 84.6%). LAO-az, Black half: 68.5% -> 77.9% (BASE 92.6%). CIs overlap with both the LAO baseline and BASE (n = 39-149), so these are encouraging, not conclusive. Confounds stated in the design: R1 sees about 1.0-1.4x the optimiser steps of the LAO baselines and the real photos about half as often; in LAO-az the seen White half drops (80.9% -> 75.2% boards), i.e. the large-azimuth views (which smear pieces) cost something on the angles they were not meant for. One seed.
+
 ## 2026-11-14: Phase 2, R1 = BASE/LAO recipes plus homography views of TRAIN photos (DESIGN, written before any R1 run)
 Question: do plain homography views of real training photos, steered toward the held-out angles, close the LAO gaps (RESULTS entries LAO-elev / LAO-az) or help the full-data model? Code: src/pieces/real/r1_views.py, run_r1.sh, data_real.get_item (views are warped online from the 1536 px cache; only parameters are stored: results/pieces/real/r1_<arm>_views.json).
 Arms and view sources (all views come from TRAIN photos only; val and test photos get no views):
