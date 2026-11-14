@@ -9,6 +9,21 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: Phase 2 R1-full and R1-equal (homography views of the bulk-set photos / trajectories) (designs: entries below)
+Commands: `run_r1.sh full`, `run_r1eq.sh lao_elev|lao_az|full`. R1-full: +2,880 views (2.0 per photo); R1eq: views at the SAME 240 source photos / trajectories as the ViewCrafter bulk set (frames k=3..24 step 3), kept 1,116 (LAO-elev), 302 (LAO-az), 1,902 (full) after the 0.5-square check. Cells: per-square % / all-64 % with GT corners / all-64 % with detected corners (95% CIs), reference = the model without views.
+
+| Arm, test subset | reference (no views) | with views |
+|---|---|---|
+| R1-full, all test (n=306) | 99.8 (99.7-99.9) / 90.5 (86.9-93.5) / 92.5 (89.5-95.1) | 99.8 (99.7-99.9) / 92.8 (89.9-95.4) / 92.8 (89.9-95.4) |
+| R1-full, elev >= 45 (n=67) | 99.8 (99.6-99.9) / 88.1 (80.6-95.5) / 92.5 (86.5-98.5) | 99.9 (99.7-100.0) / 91.0 (83.6-97.0) / 89.6 (80.6-95.6) |
+| R1-full, Black half (n=149) | 99.9 (99.8-99.9) / 92.6 (87.9-96.6) / 94.0 (89.9-97.3) | 99.9 (99.8-100.0) / 94.0 (89.9-98.0) / 93.3 (88.6-97.3) |
+| R1eq-LAO-elev, elev >= 45 (reference: LAO-elev) | 99.0 (98.4-99.4) / 70.1 (58.2-80.6) / 71.6 (59.7-80.6) | 99.2 (98.7-99.6) / 76.1 (65.7-85.1) / 70.1 (59.7-80.6) |
+| R1eq-LAO-elev, elev >= 48 (reference: LAO-elev) | 98.4 (97.7-99.1) / 56.4 (41.0-71.8) / 59.0 (43.6-74.4) | 98.7 (97.9-99.4) / 61.5 (46.2-74.4) / 56.4 (41.0-71.8) |
+| R1eq-LAO-az, Black half (reference: LAO-az) | 99.1 (98.8-99.3) / 68.5 (61.1-75.8) / 69.8 (61.7-77.2) | 99.0 (98.7-99.3) / 66.4 (58.4-74.5) / 73.8 (66.4-80.5) |
+| R1eq-full, all test (reference: BASE) | 99.8 (99.7-99.9) / 90.5 (86.9-93.5) / 92.5 (89.5-95.1) | 99.7 (99.6-99.8) / 87.3 (83.7-90.8) / 90.8 (87.6-93.8) |
+
+Reading: on the full-data model, homography views give a small gain on the steep photos (>= 45 deg: 88.1% -> 91.0% of boards) and overall (90.5% -> 92.8%), all within overlapping CIs; the equal-source variant R1eq-full gives no gain (87.3% overall). For the held-out angles the equal-source homography views help LAO-elev (>= 45 deg: 70.1% -> 76.1%; >= 48 deg: 56.4% -> 61.5%, a smaller gain than R1's 80.6% / 69.2% with 2.1k views from 1,182 photos, i.e. more views and more source photos help) but not LAO-az (Black half 68.5% -> 66.4% with only 302 views limited to the 40 source photos). One seed each; gaps of this size are inside the CIs.
+
 ## 2026-11-14: Phase 2 R3 (ViewCrafter frames) and R1-equal (DESIGN, written before the R3 and R1-equal runs)
 Question: do generative views (ViewCrafter_25_512 on Colab, A100, about 60 s per 25-frame clip) help more than plain homography views, with the SAME source photos? Bulk set (src/views/bulk_inputs.py, src/views/bulk_manifest.json): 240 clips from TRAIN photos: 140 LAO-elev photos (elevation < 45; half `elev_to80`, half `elev_p20`), 40 LAO-az photos (White half; azimuth +-90 toward the Black half), 60 general photos (elev_p20 / elev_m15 / az_p45 / az_m45). This mix was rebalanced after checking the first sample clips: elevation clips follow the requested camera (projected grid stays on the board), azimuth clips drift (see the sample check entry).
 Frames: every 3rd frame from 3 to 24 (8 per clip; frame 0 is the input and 1-2 are near duplicates). Label = board plane projected through the frame's camera (DUSt3R point cloud, RANSAC plane, corner rays); a frame is kept only if the arm's BoardNet detects the board within 0.5 square of the projected corners (0.5, not the 0.25 of R1, because on the unmodified 512x320 input frame BoardNet's own median error is already 0.24-0.26 sq).
