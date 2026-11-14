@@ -67,13 +67,20 @@ print(len(inputs), 'input photos found:', inputs[:12])
 assert inputs, 'no inputs in chess_views/inputs'
 """))
 cells.append(code("""
-# Cell 3: Python 3.9 environment for ViewCrafter (torch 1.13.1 + PyTorch3D 0.7.5 wheel), as its README requires
+# Cell 3: Python 3.9 environment for ViewCrafter (torch 1.13.1 + PyTorch3D 0.7.3 wheel; py39_cu117_pyt1131 has no 0.7.5)
+def sh(cmd):  # capture output so failures show stdout/stderr (Colab hides child-process stderr otherwise)
+    print('$', cmd, flush=True)
+    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    if r.returncode:
+        raise RuntimeError(f'command failed ({r.returncode}): {cmd}\\n--- stdout tail ---\\n{r.stdout[-3000:]}\\n--- stderr tail ---\\n{r.stderr[-3000:]}')
+    return r
 sh('pip -q install uv huggingface_hub')
-sh('uv venv --python 3.9 /content/vc_env')
 PY = '/content/vc_env/bin/python'
+if not os.path.exists(PY):
+    sh('uv venv --python 3.9 /content/vc_env')
 sh(f'uv pip install --python {PY} torch==1.13.1+cu117 torchvision==0.14.1+cu117 --extra-index-url https://download.pytorch.org/whl/cu117')
-sh(f'uv pip install --python {PY} fvcore iopath pytorch3d==0.7.5 --no-deps --find-links https://dl.fbaipublicfiles.com/pytorch3d/packaging/wheels/py39_cu117_pyt1131/download.html')
-sh(f'uv pip install --python {PY} fvcore iopath av decord einops==0.6.1 imageio==2.27.0 imageio-ffmpeg==0.4.8 kornia matplotlib moviepy==1.0.3 numpy==1.23.5 open-clip-torch==2.17.1 opencv-python-headless Pillow==9.4.0 pytorch-lightning==1.9.3 PyYAML roma==1.5.0 scikit-image scikit-learn scipy timm==0.6.13 tqdm transformers==4.28.1 trimesh==4.4.3 omegaconf==2.3.0')
+sh(f'uv pip install --python {PY} --no-deps https://dl.fbaipublicfiles.com/pytorch3d/packaging/wheels/py39_cu117_pyt1131/pytorch3d-0.7.3-cp39-cp39-linux_x86_64.whl')
+sh(f'uv pip install --python {PY} "setuptools<70" fvcore iopath av decord einops==0.6.1 imageio==2.27.0 imageio-ffmpeg==0.4.8 kornia matplotlib moviepy==1.0.3 numpy==1.23.5 open-clip-torch==2.17.1 opencv-python-headless Pillow==9.4.0 pytorch-lightning==1.9.3 PyYAML roma==1.5.0 scikit-image scikit-learn scipy timm==0.6.13 tqdm transformers==4.28.1 trimesh==4.4.3 omegaconf==2.3.0')
 """))
 cells.append(code("""
 # Cell 4: ViewCrafter code + weights (Apache-2.0, not gated) + DUSt3R weights (only with your explicit flag)
@@ -110,11 +117,12 @@ cells.append(code("""
 # Cell 5: unit test of the label geometry, then copy inputs locally and run everything (progress.txt on Drive after every clip)
 import shutil, time
 PY = '/content/vc_env/bin/python'
-sh(f'cd /content/ViewCrafter && {PY} vc_driver.py --inputs x --out y --selftest')
+sh(f'cd /content/ViewCrafter && MPLBACKEND=Agg {PY} vc_driver.py --inputs x --out y --selftest')
 shutil.rmtree('/content/in', ignore_errors=True); shutil.copytree(f'{ROOT}/inputs', '/content/in')
 json.dump({'gpu': q, 'model': MODEL, 'viewcrafter_sha': sha, 'seed': SEED, 'n_photos': N_PHOTOS, 'note': 'chess phase-1 sample views'}, open(f'{ROOT}/out/run_info.json', 'w'))
 t0 = time.time()
-r = subprocess.run(f'cd /content/ViewCrafter && {PY} vc_driver.py --inputs /content/in --out {ROOT}/out --model {MODEL} --n_photos {N_PHOTOS} --seed {SEED}', shell=True)
+r = subprocess.run(f'cd /content/ViewCrafter && MPLBACKEND=Agg {PY} -u vc_driver.py --inputs /content/in --out {ROOT}/out --model {MODEL} --n_photos {N_PHOTOS} --seed {SEED} > {ROOT}/out/driver.log 2>&1', shell=True)
+print(open(f'{ROOT}/out/driver.log').read()[-3000:])
 print('driver exit code', r.returncode, f'{(time.time()-t0)/60:.1f} min')
 if r.returncode:
     with open(f'{ROOT}/out/progress.txt', 'a') as f: f.write(f'DRIVER EXIT {r.returncode}\\n')
