@@ -9,6 +9,34 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: BASE, real-photo-only BoardNet + SquareNet on ChessReD2K, overall and per angle (design: entry below)
+Commands: `src/pieces/real/run_real.sh base` (BoardNet 20 epochs, SquareNet 40 epochs, ImageNet init, best epoch on val), `src/pieces/real/real_report.py` · Output: results/pieces/real/base/, report_base.{json,md}. Test split evaluated once (306 photos); numbers are % with 95% bootstrap CI over photos; "detected" = BoardNet corners, a1 orientation from the labels.
+
+### base
+| group | n | acc GT corners | all-64 GT | acc detected | all-64 detected | corner err median (sq) | corners <=0.1 sq | <=0.25 sq |
+|---|---|---|---|---|---|---|---|---|
+| all test | 306 | 99.8 (99.7-99.9) | 90.5 (86.9-93.5) | 99.8 (99.8-99.9) | 92.5 (89.5-95.1) | 0.221 (0.214-0.229) | 24% | 79% |
+| elev 20-30 | 24 | 98.8 (98.0-99.5) | 58.3 (37.5-75.0) | 99.0 (98.4-99.6) | 62.5 (41.7-79.2) | 0.261 (0.229-0.281) | 12% | 38% |
+| elev 30-40 | 122 | 99.9 (99.9-100.0) | 95.9 (92.6-99.2) | 100.0 (99.9-100.0) | 97.5 (95.1-100.0) | 0.233 (0.227-0.242) | 14% | 71% |
+| elev 40-50 | 140 | 99.9 (99.8-100.0) | 93.6 (89.3-97.1) | 99.9 (99.8-100.0) | 94.3 (90.0-97.9) | 0.207 (0.168-0.217) | 34% | 89% |
+| elev 50-60 | 19 | 99.5 (99.1-99.8) | 73.7 (52.6-94.7) | 99.8 (99.4-100.0) | 84.2 (63.2-100.0) | 0.144 (0.086-0.208) | 32% | 100% |
+| elev 60-70 (n<15) | 1 | 100.0 (100.0-100.0) | 100.0 (100.0-100.0) | 100.0 (100.0-100.0) | 100.0 (100.0-100.0) | 0.192 (0.192-0.192) | 0% | 100% |
+| az 0-45 | 36 | 99.8 (99.6-100.0) | 91.7 (80.6-100.0) | 99.9 (99.7-100.0) | 94.4 (86.1-100.0) | 0.237 (0.172-0.249) | 31% | 69% |
+| az 45-90 | 35 | 99.9 (99.7-100.0) | 91.4 (82.9-100.0) | 99.9 (99.8-100.0) | 94.3 (85.7-100.0) | 0.216 (0.152-0.228) | 14% | 86% |
+| az 90-135 | 40 | 99.8 (99.5-100.0) | 92.5 (82.5-100.0) | 99.9 (99.7-100.0) | 95.0 (87.5-100.0) | 0.244 (0.220-0.258) | 18% | 60% |
+| az 135-180 | 34 | 99.8 (99.6-100.0) | 91.2 (79.4-100.0) | 100.0 (99.9-100.0) | 97.1 (91.2-100.0) | 0.218 (0.209-0.229) | 12% | 91% |
+| az 180-225 | 33 | 99.8 (99.6-100.0) | 87.9 (75.8-97.0) | 99.8 (99.6-100.0) | 87.9 (75.8-97.0) | 0.245 (0.160-0.264) | 30% | 58% |
+| az 225-270 | 42 | 100.0 (99.9-100.0) | 97.6 (92.9-100.0) | 99.9 (99.8-100.0) | 95.2 (88.1-100.0) | 0.204 (0.127-0.221) | 33% | 88% |
+| az 270-315 | 44 | 99.5 (99.0-99.9) | 84.1 (72.7-95.5) | 99.6 (99.2-99.9) | 86.4 (75.0-95.5) | 0.228 (0.195-0.241) | 23% | 84% |
+| az 315-360 | 42 | 99.8 (99.6-100.0) | 88.1 (78.6-97.6) | 99.9 (99.7-100.0) | 90.5 (81.0-97.6) | 0.206 (0.153-0.224) | 29% | 90% |
+| elev >= 45 | 67 | 99.8 (99.6-99.9) | 88.1 (80.6-95.5) | 99.9 (99.7-100.0) | 92.5 (86.5-98.5) | 0.144 (0.086-0.205) | 42% | 96% |
+| elev >= 48 | 39 | 99.7 (99.5-99.9) | 84.6 (71.8-94.9) | 99.8 (99.7-100.0) | 89.7 (79.5-97.4) | 0.125 (0.077-0.192) | 44% | 95% |
+| elev < 45 | 239 | 99.8 (99.7-99.9) | 91.2 (87.4-94.6) | 99.8 (99.7-99.9) | 92.5 (88.7-95.4) | 0.229 (0.223-0.234) | 19% | 74% |
+| Black half (az 90-270) | 149 | 99.9 (99.8-99.9) | 92.6 (87.9-96.6) | 99.9 (99.8-100.0) | 94.0 (89.9-97.3) | 0.223 (0.213-0.232) | 23% | 74% |
+| White half (az <90 or >=270) | 157 | 99.7 (99.6-99.9) | 88.5 (83.4-93.0) | 99.8 (99.7-99.9) | 91.1 (86.6-95.5) | 0.219 (0.211-0.229) | 24% | 83% |
+
+Reading: trained only on 1,442 real photos, the pipeline reaches 99.8% per square and 90.5% all-64 boards with ground-truth corners, 92.5% with detected corners, against the earlier real-trained crop classifier (99.50% / 79.4%) and the synthetic-only v2 (93.0% / 0.3%). Per angle: the weak bins are low elevation (20-30 deg: 98.8% per square, 58% of boards, n=24) and the elevation 50-60 bin (74% of boards, n=19, CI wide); azimuth shows no clear pattern (all bins' CIs overlap, 84-98% boards). Board corners are the weak part: median max-corner error is 0.22 square and only 24% of photos are within 0.1 square (the synthetic-only BoardNet had 0.08 median on the same split), yet end-to-end accuracy with detected corners is not worse than with labelled corners because SquareNet tolerates ~0.25 square (trained with that jitter). Limits: one seed; bins with n<15 flagged; ChessReD2K has no photo above 72 deg and only 2% below 25 deg, so near-overhead and grazing views are untested by this table (the point of the next steps); one board and one piece set.
+
 ## 2026-11-14: Real-photo-only baselines on ChessReD2K, overall and per camera angle (DESIGN, written before any run)
 Code: src/pieces/real/ (data_real.py, train_real.py, real_report.py, angles_*.py), src/pieces/eval_chessred.py · Data: ChessReD2K only, no render and no synthetic-pretrained weight: BoardNet and SquareNet start from ImageNet. Photos are the official game-disjoint split (train 1,442 / val 330 / test 306). Camera angles of every photo are estimated from its 4 labelled corners (src/pieces/real/angles_chessred.py; validated on exact rendered cameras: median elevation error 0.4-2.4 deg with 0.15-0.5% corner noise; ChessReD photos have no EXIF; ChessReD2K elevations are 15-72 deg, median 39, nothing near overhead).
 Runs (all game-disjoint, definitions fixed now; recipe identical: lr 1e-3 AdamW + OneCycle, BoardNet 20 epochs batch 16, SquareNet 40 epochs batch 12, best epoch picked on the validation photos that satisfy the same filter as the training photos):
