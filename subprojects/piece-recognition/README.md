@@ -55,8 +55,38 @@ queens (recall 0.59) and kings (0.48) are mostly called bishop/queen, knights 0.
 real-trained baseline is far ahead. Widening the crop headroom (v1 -> v2) helped (92.1 -> 93.0%) but did not fix it, so the
 procedural king/queen/bishop shapes are probably still too unlike real Staunton sets (a hypothesis, untested; issue filed).
 
+### Real photos -> 3D -> renders (added 2026-11-13) and the piece-source experiment
+The user's original pipeline was run for real: **open-licence photos of single chess pieces -> TripoSR (image-to-3D) -> normalised
+geometry-only meshes -> the Blender renderer (random colours, materials, lights, cameras) -> SquareNet**, next to two controls.
+- **Photos:** 48 crops from Wikimedia Commons (CC0 / CC BY / CC BY-SA, listed with author, licence and page URL in
+  [photo_manifest.json](photo_manifest.json); found with `src/pieces/commons_search.py`). ChessReD images were never used for this.
+- **Image-to-3D:** [TripoSR](https://github.com/VAST-AI-Research/TripoSR) (MIT; weights `stabilityai/TripoSR`, ungated), run on the 8 GB
+  laptop GPU in its own `uv` venv (`data/pieces/tripo/`). `torchmcubes` does not build against torch 2.x, so marching cubes is a
+  skimage CPU shim (`repo/torchmcubes.py`); background removal by rembg. About 10-25 s per piece.
+  `src/pieces/tripo_batch.py` -> `normalise_meshes.py` (z up, base at 0, height 1, straightened, vertex colours dropped).
+- **Quality gate** (looked at turntables of every mesh, [mesh_gate.json](mesh_gate.json) lists each rejection and why): 30 of 48 meshes
+  accepted. Rejected: all 6 pieces from a steep top-down photo (squashed bulbs), crops contaminated by neighbouring pieces, holes in
+  the base, several museum pieces that fused into blobs. Thin features are weak in the accepted meshes too: rook crenellations,
+  the king's cross and the bishop's slit come out as soft blobs (TripoSR output, not fixed by any other method). Only 3 pawns survived.
+- **Real Staunton models** (for #11): Poly Haven `chess_set` (CC0) and Khronos glTF-Sample-Assets `ABeautifulGame` (CC BY 4.0, by
+  Moeen Sayed and Mujtaba Sayed / ASWF, glTF conversion Ed Mackey), extracted by `src/pieces/extract_staunton.py`.
+- **Renderer:** `blender_render.py --piece_source {procedural,staunton,tripo,both} --meshlib name=dir`; one set per image, missing
+  types filled from other sets of the pool, 15% mixed; boxes use the real mesh bounds (checked with `overlay.py`).
+- **Result:** see RESULTS.md (2026-11-13). Per square on ChessReD2K test with ground-truth corners: procedural 93.8%, Staunton
+  meshes 96.5%, TripoSR meshes 96.6% (A2 - A1 = +0.10 points, CI -0.17..+0.37); all-64 boards 2.3% / 12.7% / 15.4%.
+  Meshes and photos are not in git (data/pieces/); rebuild with the scripts above.
+
+### Licences of what the experiment used
+- TripoSR code and weights: MIT. Blender: GPL (tool only). Poly Haven models/HDRIs/textures: CC0. Khronos ABeautifulGame: CC BY 4.0
+  (attribution above).
+- Photos behind the accepted TripoSR meshes (Wikimedia Commons; full list with URLs in photo_manifest.json): Michael Maggs
+  (CC BY-SA 2.5), Biologist-One (CC BY-SA 4.0), Bubba73 (CC BY-SA 4.0), Alan Light (CC BY-SA 3.0), Ygrek (CC BY 2.5), three Metropolitan
+  Museum of Art open-access photos (CC0). We use the reconstructed geometry only to render training images and do not redistribute
+  photos or meshes; if meshes are ever shared, treat them as adaptations under the photos' (share-alike) terms.
+- ChessReD (test set only): CC BY-NC-SA 4.0.
+
 ### What was cut or not done
-- Image-to-3D (SAM 3D Objects, TRELLIS, Hunyuan3D, TripoSR): surveyed, not run.
+- Image-to-3D: TripoSR was run (see above). SAM 3D Objects (32 GB), TRELLIS (16 GB), Hunyuan3D (licence) and SF3D (gated) were not.
 - Only 4,803 renders and 8 (board) / 12 (squares) epochs, because of one shared laptop. Full recipe would be ~50k renders.
 - No printed board border/letters/centre fold on synthetic boards: ChessReD's printed border causes ~0.5 square outward corner errors on ~10% of photos.
 - No calibrated confidence for the board finder (peak height and matched-lattice count are the same on good and bad fits).
