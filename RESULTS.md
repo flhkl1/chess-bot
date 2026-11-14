@@ -9,6 +9,16 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: LAO-az, trained only on photos from the White half (azimuth < 90 or >= 270), tested on the held-out Black half (design: entry below)
+Command: `src/pieces/real/run_real.sh lao_az` (712 train photos), report `src/pieces/real/real_report.py` · Output: results/pieces/real/lao_az/, report_lao_az.json. Test evaluated once. % with 95% bootstrap CI over photos.
+
+| Test subset | n | per-square GT: BASE | LAO-az | all-64 GT: BASE | LAO-az | all-64 detected: BASE | LAO-az | corner err median (sq): BASE | LAO-az |
+|---|---|---|---|---|---|---|---|---|---|
+| Black half (held out) | 149 | 99.9 (99.8-99.9) | 99.1 (98.8-99.3) | 92.6 (87.9-96.6) | 68.5 (61.1-75.8) | 94.0 (89.9-97.3) | 69.8 (61.7-77.2) | 0.223 | 0.191 |
+| White half (seen) | 157 | 99.7 (99.6-99.9) | 99.5 (99.3-99.7) | 88.5 (83.4-93.0) | 80.9 (74.5-87.3) | 91.1 (86.6-95.5) | 84.1 (78.3-89.2) | 0.219 | 0.170 |
+| all test | 306 | 99.8 (99.7-99.9) | 99.3 (99.1-99.5) | 90.5 (86.9-93.5) | 74.8 (70.3-79.4) | 92.5 (89.5-95.1) | 77.1 (72.2-81.4) | 0.221 | 0.180 |
+Reading: the unseen half of the azimuths costs 24 points of fully correct boards (92.6% -> 68.5%, CIs 87.9-96.6 vs 61.1-75.8) at 99.1% per square; the weakest held-out bins are az 180-225 (48.5%, n=33) and az 90-135 (60.0%, n=40). Caution: LAO-az also trains on HALF the photos, and its seen White half is itself lower than BASE (80.9% vs 88.5% of boards), so part of the gap is data quantity, not only azimuth; the clean azimuth effect is the difference between the held-out and the seen half within LAO-az (68.5% vs 80.9%, about 12 points). One seed.
+
 ## 2026-11-14: Generated views of 10 real TRAINING photos: homography control vs depth reprojection, label agreement
 Code: src/pieces/real/{views,depth_views,gen_views,view_check,view_sheet}.py (depth model: Depth Anything V2 Small, Apache-2.0, fitted to the board plane) · Photos: 10 ChessReD2K train photos spread over elevation (ids in results/pieces/real/views/view_check.json) x 7 views (+20, 80 absolute, -15 deg elevation; azimuth +-45, +-90) x 2 methods = 140 views · Check: the real-trained BASE BoardNet (never saw these views) detects the board corners in each generated view; agreement = max corner error in squares against the corners PROJECTED through the requested camera (the labels). The photos' FEN never changes; labels = board plane through the requested camera (exact for the homography method by construction; exact for depth reprojection only if the reprojection follows the geometry).
 
