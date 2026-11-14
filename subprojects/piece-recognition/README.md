@@ -61,20 +61,31 @@ geometry-only meshes -> the Blender renderer (random colours, materials, lights,
 - **Photos:** 48 crops from Wikimedia Commons (CC0 / CC BY / CC BY-SA, listed with author, licence and page URL in
   [photo_manifest.json](photo_manifest.json); found with `src/pieces/commons_search.py`). ChessReD images were never used for this.
 - **Image-to-3D:** [TripoSR](https://github.com/VAST-AI-Research/TripoSR) (MIT; weights `stabilityai/TripoSR`, ungated), run on the 8 GB
-  laptop GPU in its own `uv` venv (`data/pieces/tripo/`). `torchmcubes` does not build against torch 2.x, so marching cubes is a
-  skimage CPU shim (`repo/torchmcubes.py`); background removal by rembg. About 10-25 s per piece.
+  laptop GPU in its own `uv` venv (`data/pieces/tripo/`). marching cubes is a
+  skimage CPU shim (`src/pieces/torchmcubes_shim.py`); background removal by rembg. The real `torchmcubes` was tried once
+  and failed to build: with `--no-build-isolation` CMake stopped with "Compiling the CUDA compiler identification source file
+  CMakeCUDACompilerId.cu failed. Compiler: /usr/local/cuda-12/bin/nvcc" (nvcc 12.8); with build isolation it stops earlier
+  ("torchmcubes must be built against an installed PyTorch"). I did not debug this further. Setup: `src/pieces/setup_tripo.sh`. About 10-25 s per piece.
   `src/pieces/tripo_batch.py` -> `normalise_meshes.py` (z up, base at 0, height 1, straightened, vertex colours dropped).
-- **Quality gate** (looked at turntables of every mesh, [mesh_gate.json](mesh_gate.json) lists each rejection and why): 30 of 48 meshes
-  accepted. Rejected: all 6 pieces from a steep top-down photo (squashed bulbs), crops contaminated by neighbouring pieces, holes in
+- **Quality gate** (a manual look at turntable sheets, [mesh_gate.json](mesh_gate.json) lists each rejection and why): 30 of 48 meshes
+  accepted. This is BELOW the target of 10 distinct sets and 60 meshes: the 30 come from 14 set ids, which are only about 11 physical
+  sets or objects (the 4 knight sets and 3 bishop sets are two photos of what look like the same 4 physical sets), 2 of them complete
+  (plastic Staunton, Sheesham), and 6 photographers or institutions. Post-hoc, when viewing the approved-only sheets after the
+  experiment, `plastic_staunton_N0` turned out garbled (a gate miss) and `bishopset1_B0` has a distorted mitre; they were not removed
+  and nothing was retrained. Rejected: all 6 pieces from a steep top-down photo (squashed bulbs), crops contaminated by neighbouring pieces, holes in
   the base, several museum pieces that fused into blobs. Thin features are weak in the accepted meshes too: rook crenellations,
   the king's cross and the bishop's slit come out as soft blobs (TripoSR output, not fixed by any other method). Only 3 pawns survived.
-- **Real Staunton models** (for #11): Poly Haven `chess_set` (CC0) and Khronos glTF-Sample-Assets `ABeautifulGame` (CC BY 4.0, by
+- **Real Staunton models** (for #11; `src/pieces/fetch_staunton.py` re-downloads them and checks md5/sha256): Poly Haven `chess_set` (CC0) and Khronos glTF-Sample-Assets `ABeautifulGame` (CC BY 4.0, by
   Moeen Sayed and Mujtaba Sayed / ASWF, glTF conversion Ed Mackey), extracted by `src/pieces/extract_staunton.py`.
 - **Renderer:** `blender_render.py --piece_source {procedural,staunton,tripo,both} --meshlib name=dir`; one set per image, missing
   types filled from other sets of the pool, 15% mixed; boxes use the real mesh bounds (checked with `overlay.py`).
 - **Result:** see RESULTS.md (2026-11-13). Per square on ChessReD2K test with ground-truth corners: procedural 93.8%, Staunton
   meshes 96.5%, TripoSR meshes 96.6% (A2 - A1 = +0.10 points, CI -0.17..+0.37); all-64 boards 2.3% / 12.7% / 15.4%.
-  Meshes and photos are not in git (data/pieces/); rebuild with the scripts above.
+  ChessReD2K test is NOT piece-diverse: one image from each of the 20 annotated games (checked by eye) shows the same printed board
+  and the same black/cream plastic Staunton-style set in all of them. A1's gain therefore partly means "matches the test set", and
+  A2's pool contains Staunton-style plastic and wooden pieces too, so "any pieces" is not tested here. No second per-square-labelled
+  real set with different pieces and a usable licence was found. Meshes and photos are not in git (data/pieces/); rebuild with
+  `setup_tripo.sh`, `fetch_photos.py`, `tripo_batch.py`, `normalise_meshes.py`.
 
 ### Licences of what the experiment used
 - TripoSR code and weights: MIT. Blender: GPL (tool only). Poly Haven models/HDRIs/textures: CC0. Khronos ABeautifulGame: CC BY 4.0
