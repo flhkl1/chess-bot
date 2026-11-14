@@ -17,7 +17,7 @@ import numpy as np
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, "..")]
+sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(HERE, "..", "..", "board")]
 from geometry import OUTER, apply_h, h_from_corners
 from infer import board_probs, fit_board, letterbox, to_input
 from models import BoardNet
