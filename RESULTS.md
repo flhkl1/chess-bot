@@ -9,6 +9,45 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: Generated views of 10 real TRAINING photos: homography control vs depth reprojection, label agreement
+Code: src/pieces/real/{views,depth_views,gen_views,view_check,view_sheet}.py (depth model: Depth Anything V2 Small, Apache-2.0, fitted to the board plane) · Photos: 10 ChessReD2K train photos spread over elevation (ids in results/pieces/real/views/view_check.json) x 7 views (+20, 80 absolute, -15 deg elevation; azimuth +-45, +-90) x 2 methods = 140 views · Check: the real-trained BASE BoardNet (never saw these views) detects the board corners in each generated view; agreement = max corner error in squares against the corners PROJECTED through the requested camera (the labels). The photos' FEN never changes; labels = board plane through the requested camera (exact for the homography method by construction; exact for depth reprojection only if the reprojection follows the geometry).
+
+| method | view | n | accepted (<=0.25 sq) | median corner err (sq) | mean hole fraction |
+|---|---|---|---|---|---|
+| homography | az+45 | 10 | 80% | 0.19 | - |
+| homography | az+90 | 10 | 30% | 0.327 | - |
+| homography | az-45 | 10 | 70% | 0.241 | - |
+| homography | az-90 | 10 | 30% | 0.387 | - |
+| homography | elev+20 | 10 | 100% | 0.09 | - |
+| homography | elev-15 | 10 | 60% | 0.226 | - |
+| homography | elev80 | 10 | 100% | 0.121 | - |
+| homography | ALL | 70 | 67% | 0.173 | - |
+| depth | az+45 | 10 | 20% | 0.294 | 0.31 |
+| depth | az+90 | 10 | 0% | 0.513 | 0.39 |
+| depth | az-45 | 10 | 10% | 0.334 | 0.3 |
+| depth | az-90 | 10 | 10% | 0.568 | 0.4 |
+| depth | elev+20 | 10 | 40% | 0.352 | 0.14 |
+| depth | elev-15 | 10 | 40% | 0.467 | 0.4 |
+| depth | elev80 | 10 | 50% | 0.309 | 0.15 |
+| depth | ALL | 70 | 24% | 0.399 | 0.3 |
+sheets written
+
+Summary (70 views per method; acceptance tolerance 0.25 square): homography 67% accepted, 94% within 0.5 sq, 1% above 1 sq (median 0.17 sq, i.e. BoardNet's own error on warped photos); depth reprojection 24% accepted, 60% within 0.5 sq, 24% above 1 sq (median 0.40 sq), the gross failures concentrated in 2 photos (8675: 7 of 7 views, 2787: 4 of 7).
+Contact sheets (grid + FEN letters overlaid; green = White, cyan = Black): results/pieces/real/views/sheet_homography_{0,1}.jpg, sheet_depth_{0,1}.jpg, 5 photos per sheet, 7 views per row; first-pass sheets sheet_homography.jpg / sheet_depth.jpg (6 photos). Not committed (derived from ChessReD).
+Notes: (a) the homography control never moves a piece, so pieces are skewed (tall pieces smear sideways at |azimuth change| >= 45 deg; elevation +20 and 80 look plausible), nothing is hallucinated or dropped; (b) depth reprojection keeps the board and gives pieces some depth, but leaves holes (14-40% of pixels, filled with Telea inpainting, which smears the table into streaks), double edges on pieces, and fails geometrically on some photos (the board rendered displaced from the projected grid: probably a non-orthonormal pose from a wrong focal estimate, not fixed); (c) generative (ViewCrafter): not run locally (needs >= 13.8 GB; a Colab notebook is prepared, see the README).
+Limits: 10 photos, one BoardNet; "accepted" mixes label error with BoardNet error on out-of-distribution (warped / inpainted) images, so it is a lower bound on label correctness.
+
+## 2026-11-14: LAO-elev, trained only on photos with elevation < 45 deg, tested on held-out steeper photos (design: entry below)
+Command: `src/pieces/real/run_real.sh lao_elev` (same recipe as BASE; train 1,180-ish train photos with elevation < 45, validation photos with the same filter), report `src/pieces/real/real_report.py` · Output: results/pieces/real/lao_elev/, report_lao_elev.{json,md}. Test photos evaluated once. Values are % (95% bootstrap CI over photos) unless noted.
+
+| Test subset | n | per-square GT corners: BASE | LAO-elev | all-64 GT: BASE | LAO-elev | all-64 detected: BASE | LAO-elev | corner err median (sq): BASE | LAO-elev |
+|---|---|---|---|---|---|---|---|---|---|
+| elev >= 45 (held out) | 67 | 99.8 (99.6-99.9) | 99.0 (98.4-99.4) | 88.1 (80.6-95.5) | 70.1 (58.2-80.6) | 92.5 (86.5-98.5) | 71.6 (59.7-80.6) | 0.144 | 0.107 |
+| elev >= 48 (held out) | 39 | 99.7 (99.5-99.9) | 98.4 (97.7-99.1) | 84.6 (71.8-94.9) | 56.4 (41.0-71.8) | 89.7 (79.5-97.4) | 59.0 (43.6-74.4) | 0.125 | 0.086 |
+| elev < 45 (seen angles) | 239 | 99.8 (99.7-99.9) | 99.8 (99.7-99.9) | 91.2 (87.4-94.6) | 92.1 (88.3-95.0) | 92.5 (88.7-95.4) | 88.3 (84.1-92.1) | 0.229 | 0.207 |
+| all test | 306 | 99.8 (99.7-99.9) | 99.6 (99.5-99.7) | 90.5 (86.9-93.5) | 87.3 (83.3-90.5) | 92.5 (89.5-95.1) | 84.6 (80.4-88.2) | 0.221 | 0.197 |
+Reading: new, steeper angles are NOT free. On the held-out >= 45 deg photos per-square accuracy only drops from 99.8% to 99.0%, but the share of fully correct boards drops from 88% to 70% (>= 48 deg: 85% to 56%); the 50-60 deg bin falls to 37% of boards (n=19). The seen angles (< 45 deg) stay at 92% of boards (BASE 91%). The board-corner error is not worse (0.11 vs 0.14 sq median on >= 45 deg), so the loss is in square classification at the unseen viewpoint (pieces seen from higher up look different), which is what extra training views should fix. Limits: one seed; n = 67 / 39 test photos, CIs are wide (BASE vs LAO-elev CIs for all-64 overlap slightly at >= 45 deg; the >= 48 deg drop is the clearest).
+
 ## 2026-11-14: BASE, real-photo-only BoardNet + SquareNet on ChessReD2K, overall and per angle (design: entry below)
 Commands: `src/pieces/real/run_real.sh base` (BoardNet 20 epochs, SquareNet 40 epochs, ImageNet init, best epoch on val), `src/pieces/real/real_report.py` · Output: results/pieces/real/base/, report_base.{json,md}. Test split evaluated once (306 photos); numbers are % with 95% bootstrap CI over photos; "detected" = BoardNet corners, a1 orientation from the labels.
 
