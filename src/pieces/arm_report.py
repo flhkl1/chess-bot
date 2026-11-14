@@ -1,4 +1,4 @@
-# ruff: noqa: SIM115
+# ruff: noqa: SIM115, B023
 """Compare experiment arms on the ChessReD2K test split from each arm's preds.pkl (written by eval_chessred.py).
 
   python src/pieces/arm_report.py data/chessred results/pieces/arms.json A0=results/pieces/eval_A0 A1=... [--rule lum]
