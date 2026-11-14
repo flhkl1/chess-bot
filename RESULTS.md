@@ -9,6 +9,27 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-13: Result of the piece-source comparison (A0 procedural, A1 Staunton meshes, A2 TripoSR-from-photos)
+Summary of the three arm entries above (ChessReD2K test, 306 boards, GT corners; detected-corner numbers are in each arm's entry; per-square 13-class accuracy / all-64 boards / wrong squares per board):
+| Arm | per square | all-64 boards | wrong / board | K recall | K->B | P->B |
+|---|---|---|---|---|---|---|
+| A0 procedural | 93.8% | 2.3% | 3.96 | 52% | 112 | 180 |
+| A1 Staunton meshes | 96.5% | 12.7% | 2.23 | 74% | 5 | 49 |
+| A2 TripoSR from photos | 96.6% | 15.4% | 2.17 | 70% | 16 | 35 |
+| Real-trained ResNet-18 (older entry, different pipeline) | 99.50% | 79.4% | 0.32 | | | |
+Paired bootstrap on per-square accuracy: A1-A0 +2.71 (CI +2.38..+3.02), A2-A0 +2.81 (+2.50..+3.13), A2-A1 +0.10 (-0.17..+0.37); same with detected corners (+2.56, +2.55, -0.01).
+Reading: real piece geometry (Staunton models or reconstructions from open photos) removes most of the K->B and P->B confusion that procedural pieces left, but the all-64 board rate is still 13-15% against 79% for the real-trained model, and K->Q (about 150 squares) is untouched by the piece source. ChessReD shows one Staunton-style set, so A1 partly matches the test set; A2 reaches the same level from photos, which supports "any pieces" for sets Staunton-like enough to be in the photo pool, but a second real test set with different pieces was not found, so wider generalisation is untested. Optional arm A3 (both pools) was not run. A0/A1/A2 each used 12 epochs (~75-90 min each on the shared GPU).
+
+## 2026-11-13: Arm A2 (TripoSR meshes reconstructed from open-licence photos)
+Train: `src/pieces/train_arms.sh A2` (12 epochs, ImageNet init, 4,803 procedural + 4,793 new renders whose pieces are the 30 gated TripoSR meshes) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A2/, results/pieces/arms.json
+
+| ChessReD2K test, 306 boards (95% bootstrap CI) | 13-class per square | all-64 boards | wrong squares / board | K recall | Q recall | B recall | N recall | K->Q / K->B / P->B counts |
+|---|---|---|---|---|---|---|---|---|
+| gt corners | 96.6% (96.3-96.9) | 15.4% (11.4-19.3) | 2.17 (1.97-2.37) | 70.3% (66.2-74.3) | 72.2% (66.8-77.3) | 83.5% (80.2-86.5) | 80.0% (76.2-83.7) | 156 / 16 / 35 |
+| det corners | 96.1% (95.6-96.5) | 14.1% (10.5-18.0) | 2.52 (2.26-2.79) | 68.6% (64.4-72.7) | 71.3% (66.1-76.4) | 81.7% (78.1-85.1) | 78.1% (74.1-82.1) | 157 / 19 / 33 |
+
+Notes: image-to-3D from real photos works and helps as much as real Staunton models here: A2 - A0 = +2.81 points per square (paired bootstrap 95% CI +2.50..+3.13, GT corners), A2 - A1 = +0.10 (CI -0.17..+0.37): no detectable difference between A1 and A2. A2 has the best queen recall (72%) and fewest P->B errors (35), A1 the best king recall (74% vs 70%) and K->B (5 vs 16). K->Q stays at ~150 for all three arms. CAVEATS: (1) the TripoSR pool contains Staunton-style plastic and wooden pieces (set A, Sheesham, plastic_big) that look like ChessReD's set, so this does not show transfer to very different pieces; (2) only 30 meshes (3 pawns) from 14 photo sources, fewer than the 60 aimed for; (3) one seed per arm.
+
 ## 2026-11-13: Arm A1: real Staunton meshes (Poly Haven chess_set CC0 + Khronos ABeautifulGame CC BY 4.0)
 Train: `src/pieces/train_arms.sh A1` (12 epochs, ImageNet init, 4,803 + ~4,800 renders; design in the entry below) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A1/, results/pieces/arms_partial.json
 
