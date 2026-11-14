@@ -1,0 +1,118 @@
+# ruff: noqa: SIM115
+"""Train BoardNet or SquareNet on REAL ChessReD2K photos only, from ImageNet initialisation.
+
+  python src/pieces/real/train_real.py --net board   --out results/pieces/real/base_board   [--elev_lt 45 | --white_half]
+  python src/pieces/real/train_real.py --net squares --out results/pieces/real/base_squares [--elev_lt 45 | --white_half]
+Train photos: ChessReD2K train split (optionally filtered by camera elevation / azimuth for the leave-angles-out runs); the
+validation photos get the SAME filter (so no held-out angle leaks through model selection). The best epoch on validation is
+kept (board: val heatmap loss; squares: val per-square 13-class accuracy with ground-truth corners). The test split is never read.
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch.utils.data import DataLoader
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(HERE, ".."), HERE]
+from data_real import RealBoardDataset, RealIndex, RealSquareDataset
+from models import BoardNet, SquareNet
+from sides import assign_sides
+from train_board import loss_fn as board_loss
+from train_squares import losses as sq_losses
+
+
+@torch.no_grad()
+def val_squares(model, dl):
+    model.eval()
+    ok = n = 0
+    for b in dl:
+        with torch.autocast("cuda", dtype=torch.float16):
+            out = model(b["x"].cuda())
+        pt = out["type"].argmax(-1).cpu().numpy()
+        emb, lum = out["emb"].float().cpu().numpy(), out["lum"].float().cpu().numpy()
+        typ, side = b["type"].numpy(), b["side"].numpy()
+        for i in range(len(typ)):
+            ps, _ = assign_sides(emb[i], pt[i] > 0, lum[i], np.zeros(64), "lum")
+            good = (pt[i] == typ[i]) & ((typ[i] == 0) | (ps == side[i]))
+            ok += good.sum()
+            n += 64
+    return ok / n
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--net", choices=["board", "squares"], required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--epochs", type=int, default=30)
+    ap.add_argument("--bs", type=int, default=12)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--workers", type=int, default=12)
+    ap.add_argument("--elev_lt", type=float, default=None)
+    ap.add_argument("--white_half", action="store_true")
+    a = ap.parse_args()
+    idx = RealIndex()
+    tr = idx.split("train", a.elev_lt, a.white_half)
+    va = idx.split("val", a.elev_lt, a.white_half)
+    print(f"{a.net}: train {len(tr)} val {len(va)} photos", flush=True)
+    os.makedirs(a.out, exist_ok=True)
+    DS = RealBoardDataset if a.net == "board" else RealSquareDataset
+    bs = a.bs if a.net == "squares" else 16
+    dl = DataLoader(DS(idx, tr, True), batch_size=bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
+    dv = DataLoader(DS(idx, va, False), batch_size=bs, num_workers=4)
+    m = (BoardNet() if a.net == "board" else SquareNet()).cuda()  # ImageNet-initialised trunk, no other weights
+    w = torch.tensor([0.5, 1, 1.5, 1.5, 1.2, 1.5, 1.5]).cuda()
+    scale = torch.nn.Parameter(torch.tensor(6.0).cuda())
+    bias = torch.nn.Parameter(torch.tensor(-2.0).cuda())
+    opt = torch.optim.AdamW(list(m.parameters()) + [scale, bias], lr=a.lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=a.epochs * len(dl))
+    scaler = torch.amp.GradScaler()
+    best, hist = -1e9, []
+    for ep in range(a.epochs):
+        m.train()
+        t0, tot = time.time(), 0.0
+        for b in dl:
+            if a.net == "board":
+                x, hm = b[0].cuda(non_blocking=True), b[1].cuda(non_blocking=True)
+                with torch.autocast("cuda", dtype=torch.float16):
+                    out = m(x)
+                loss = board_loss(out.float(), hm)
+            else:
+                b = {k: v.cuda(non_blocking=True) for k, v in b.items()}
+                with torch.autocast("cuda", dtype=torch.float16):
+                    out = m(b["x"])
+                out = {k: v.float() for k, v in out.items()}
+                ls = sq_losses(out, b, {"w": w, "scale": scale, "bias": bias})
+                loss = ls[0] + 0.5 * ls[1] + 2.0 * ls[2] + 0.3 * ls[3]
+            opt.zero_grad()
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+            sched.step()
+            tot += loss.item()
+        if a.net == "board":
+            m.eval()
+            with torch.no_grad():
+                vl = sum(board_loss(m(x.cuda()).float(), hm.cuda()).item() * len(x) for x, hm in dv) / len(va)
+            score = -vl
+            rec = {"epoch": ep + 1, "train": tot / len(dl), "val_loss": vl}
+        else:
+            score = val_squares(m, dv)
+            rec = {"epoch": ep + 1, "train": tot / len(dl), "val_acc13": float(score)}
+        rec["sec"] = time.time() - t0
+        hist.append(rec)
+        print(json.dumps(rec), flush=True)
+        if score > best:
+            best = score
+            torch.save(m.state_dict(), os.path.join(a.out, f"{a.net}.pt"))
+    json.dump({"args": vars(a), "n_train": len(tr), "n_val": len(va), "history": hist, "best_val": float(best)}, open(os.path.join(a.out, "history.json"), "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

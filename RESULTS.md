@@ -9,6 +9,17 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-14: Real-photo-only baselines on ChessReD2K, overall and per camera angle (DESIGN, written before any run)
+Code: src/pieces/real/ (data_real.py, train_real.py, real_report.py, angles_*.py), src/pieces/eval_chessred.py · Data: ChessReD2K only, no render and no synthetic-pretrained weight: BoardNet and SquareNet start from ImageNet. Photos are the official game-disjoint split (train 1,442 / val 330 / test 306). Camera angles of every photo are estimated from its 4 labelled corners (src/pieces/real/angles_chessred.py; validated on exact rendered cameras: median elevation error 0.4-2.4 deg with 0.15-0.5% corner noise; ChessReD photos have no EXIF; ChessReD2K elevations are 15-72 deg, median 39, nothing near overhead).
+Runs (all game-disjoint, definitions fixed now; recipe identical: lr 1e-3 AdamW + OneCycle, BoardNet 20 epochs batch 16, SquareNet 40 epochs batch 12, best epoch picked on the validation photos that satisfy the same filter as the training photos):
+| Run | Train photos | Test photos (evaluated ONCE) |
+|---|---|---|
+| BASE | all train photos (1,442) | all test photos (306), reported overall and per angle bin |
+| LAO-elev | train photos with elevation < 45 deg | test photos with elevation >= 45 deg (67; also >= 48 deg: 39) |
+| LAO-az | train photos in the White half (az < 90 or >= 270) (712) | test photos in the Black half (149) |
+Reported (each with photo count and 95% bootstrap CI over photos, 2,000 resamples): 13-class per-square accuracy, all-64 boards, board-corner error (max corner error in squares: median and share <= 0.1 / <= 0.25 square), with ground-truth corners (SquareNet only) and with BoardNet-detected corners (end to end; orientation of the a1 corner taken from the labels, as in earlier entries). Bins: elevation in 10 deg bins, azimuth in 45 deg bins; bins with < 15 photos are flagged.
+Limits stated in advance: one seed per run; ChessReD2K shows one board and one piece set, so these are angle tests, not piece-set tests; ground-truth corner labels are the BoardNet targets, so corner error is relative to human labels; the 4 test games are the same 3 test games as the earlier synthetic entries.
+
 ## 2026-11-13: Result of the piece-source comparison (A0 procedural, A1 Staunton meshes, A2 TripoSR-from-photos)
 Summary of the three arm entries above (ChessReD2K test, 306 boards, GT corners; detected-corner numbers are in each arm's entry; per-square 13-class accuracy / all-64 boards / wrong squares per board):
 | Arm | per square | all-64 boards | wrong / board | K recall | K->B | P->B |
