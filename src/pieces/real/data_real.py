@@ -118,6 +118,16 @@ class RealBoardDataset(Dataset):
         return (x - 0.5) / 0.25, torch.from_numpy(hm)
 
 
+def _nadir(c, K, quad):
+    sys.path.insert(0, os.path.join(HERE, "stress"))
+    from pose import nadir_canvas
+
+    try:
+        return nadir_canvas(c, K, quad)
+    except Exception:  # degenerate pose: no lean information (far away -> upright = the plain crop)
+        return np.array([320.0, 1e6], np.float32)
+
+
 class RealSquareDataset(Dataset):
     def __init__(self, idx, ids, train=True, seed=0, jitter_sq=0.05):
         self.idx, self.ids, self.train, self.seed, self.jit = idx, ids, train, seed, jitter_sq
@@ -133,11 +143,13 @@ class RealSquareDataset(Dataset):
         if dist.any():
             c = distort_pts(c, K, Kl, dist)
         quad, i = canonical_quad(c)
+        c_nad = c  # corners before jitter (pose for the upright crop)
         if self.train:
             sq_px = np.linalg.norm(quad[1] - quad[0]) / 8
             sg = self.jit * (3.0 if rng.random() < 0.15 else 1.0)
             quad = quad + rng.normal(0, sg * sq_px, quad.shape)
         canvas = warp_canvas(img, quad, (Kl, dist) if dist.any() else None)
+        nadir = _nadir(c_nad, Kl, quad)
         if self.train:
             canvas = photometric(canvas, rng, 0.8)
         perm = canvas_perm(i)
@@ -152,4 +164,5 @@ class RealSquareDataset(Dataset):
             "side": torch.from_numpy(side[perm]),
             "lum": torch.from_numpy(lum[perm]),
             "occ": torch.zeros(64),
+            "nadir": torch.from_numpy(nadir),
         }

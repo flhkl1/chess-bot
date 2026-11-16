@@ -9,5 +9,5 @@ mkdir -p $O
 $PY src/pieces/real/train_real.py --net squares --arch $ARCH --bs_sq $BS --epochs $EP --workers 6 --out $O/squares $F > $O/train.log 2>&1
 $PY src/pieces/real/stress/eval_crops.py --arch $ARCH --ckpt $O/squares/squares.pt --out $O/eval >> $O/train.log 2>&1
 $PY src/pieces/real/real_report.py $O/report.json ${N}_$C=$O/eval > $O/report.md 2>&1
-if [ "$C" = "full" ]; then $PY src/pieces/real/stress/chessq_score.py --arch $ARCH --squares $O/squares/squares.pt --tag ${N}_$C > $O/chessq.log 2>&1; fi
+if [ "$C" = "full" ] && [[ "$ARCH" != *upright* ]]; then $PY src/pieces/real/stress/chessq_score.py --arch $ARCH --squares $O/squares/squares.pt --tag ${N}_$C > $O/chessq.log 2>&1; fi
 echo "t2 ${N}_$C done $(date)" >> results/pieces/real/stress/t2_runs.done

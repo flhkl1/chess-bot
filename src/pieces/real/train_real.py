@@ -34,7 +34,7 @@ def val_squares(model, dl):
     ok = n = 0
     for b in dl:
         with torch.autocast("cuda", dtype=torch.float16):
-            out = model(b["x"].cuda())
+            out = model(b["x"].cuda(), b["nadir"].cuda()) if getattr(model, "needs_nadir", False) else model(b["x"].cuda())
         pt = out["type"].argmax(-1).cpu().numpy()
         emb, lum = out["emb"].float().cpu().numpy(), out["lum"].float().cpu().numpy()
         typ, side = b["type"].numpy(), b["side"].numpy()
@@ -95,7 +95,7 @@ def main():
             else:
                 b = {k: v.cuda(non_blocking=True) for k, v in b.items()}
                 with torch.autocast("cuda", dtype=torch.float16):
-                    out = m(b["x"])
+                    out = m(b["x"], b["nadir"]) if getattr(m, "needs_nadir", False) else m(b["x"])
                 out = {k: v.float() for k, v in out.items()}
                 ls = sq_losses(out, b, {"w": w, "scale": scale, "bias": bias})
                 loss = ls[0] + 0.5 * ls[1] + 2.0 * ls[2] + 0.3 * ls[3]

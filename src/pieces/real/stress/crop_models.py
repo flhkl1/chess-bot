@@ -2,6 +2,8 @@
 """Per-square CROP classifiers for the backbone comparison (T2) and the crop-shape test (T3). Same interface as models.SquareNet: forward(canvas) with the
 rectified 640x640 board canvas -> dict(type (B,64,7), emb (B,64,8), lum (B,64), occ (B,64)). Each square is cut from the canvas by roi_align:
   crop='current' : the SquareNet ROI (square + 2.4 squares up + 0.9 each side) = 2.8 x 3.7 squares, resized to 182x140 px
+  crop='upright' : the 'current' crop rotated per square so that its long axis follows the projected vertical (the lean direction in the canvas = away from the
+                   camera nadir, see pose.py); needs forward(canvas, nadir) with nadir (B,2) canvas px
   crop='tight'   : the square only (1.0 x 1.0 squares plus 0.1 margin), resized to 140x140
 backbone: 'r18' (torchvision ResNet-18, ImageNet) or 'dinos' (DINOv2 ViT-S/14, HF facebook/dinov2-small, Apache-2.0); frozen=True keeps the backbone fixed
 (features computed without gradients, only the MLP head trains). Channels are flipped BGR->RGB and ImageNet-normalised for both backbones."""
@@ -30,6 +32,8 @@ def boxes_for(crop):
                 b.append(((MARG_X + cc - 0.9) * S, (MARG_TOP + rc - 2.4) * S, (MARG_X + cc + 1.9) * S, (MARG_TOP + rc + 1.3) * S))
             elif crop == "tight":
                 b.append(((MARG_X + cc - 0.1) * S, (MARG_TOP + rc - 0.1) * S, (MARG_X + cc + 1.1) * S, (MARG_TOP + rc + 1.1) * S))
+            elif crop == "upright":
+                b.append((0, 0, 0, 0))  # unused: the upright crop is cut by grid_sample (see CropNet.cut)
             else:
                 raise ValueError(crop)
     return torch.tensor(b, dtype=torch.float32)
@@ -39,7 +43,8 @@ class CropNet(nn.Module):
     def __init__(self, backbone="r18", crop="current", frozen=False):
         super().__init__()
         self.crop, self.frozen, self.backbone_name = crop, frozen, backbone
-        self.out_hw = (182, 140) if crop == "current" else (140, 140)
+        self.out_hw = (182, 140) if crop in ("current", "upright") else (140, 140)
+        self.needs_nadir = crop == "upright"
         self.register_buffer("boxes", boxes_for(crop))
         if backbone == "r18":
             r = torchvision.models.resnet18(weights="IMAGENET1K_V1")
@@ -63,10 +68,27 @@ class CropNet(nn.Module):
         h = self.bb(pixel_values=x).last_hidden_state
         return torch.cat([h[:, 0], h[:, 1:].mean(1)], 1)
 
-    def forward(self, canvas):
+    def cut_upright(self, x, nadir):
+        B, Hh, Ww = x.shape[0], *self.out_hw
+        rc, cc = torch.meshgrid(torch.arange(8.0), torch.arange(8.0), indexing="ij")
+        base = torch.stack([(MARG_X + cc.flatten() + 0.5) * S, (MARG_TOP + rc.flatten() + 0.5) * S], -1).to(x.device)  # (64,2)
+        u = base[None] - nadir.float()[:, None]  # (B,64,2)
+        u = u / u.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+        v = torch.stack([-u[..., 1], u[..., 0]], -1)
+        d = (2.9 - (torch.arange(Hh, device=x.device) + 0.5) / Hh * 3.7) * S  # along the vertical
+        w = (-1.4 + (torch.arange(Ww, device=x.device) + 0.5) / Ww * 2.8) * S
+        pts = base[None, :, None, None] + u[:, :, None, None] * d.view(1, 1, Hh, 1, 1) + v[:, :, None, None] * w.view(1, 1, 1, Ww, 1)  # (B,64,Hh,Ww,2)
+        grid = pts / (x.shape[-1] / 2) - 1
+        out = F.grid_sample(x, grid.view(B, 64 * Hh, Ww, 2), mode="bilinear", padding_mode="zeros", align_corners=False)
+        return out.view(B, 3, 64, Hh, Ww).permute(0, 2, 1, 3, 4).reshape(B * 64, 3, Hh, Ww)
+
+    def forward(self, canvas, nadir=None):
         B = canvas.shape[0]
         x = (canvas * 0.25 + 0.5)[:, [2, 1, 0]]  # undo the dataset normalisation, BGR -> RGB
-        crops = roi_align(x, [self.boxes] * B, output_size=self.out_hw, spatial_scale=1.0, sampling_ratio=2, aligned=True)
+        if self.crop == "upright":
+            crops = self.cut_upright(x.float(), nadir)
+        else:
+            crops = roi_align(x, [self.boxes] * B, output_size=self.out_hw, spatial_scale=1.0, sampling_ratio=2, aligned=True)
         crops = (crops - MEAN.to(crops.device)) / STD.to(crops.device)
         if self.frozen:
             self.bb.eval()
