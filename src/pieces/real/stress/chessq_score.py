@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "..", ".."), os.path.join(HERE, "..", "..", "..", "board")]
+sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(HERE, "..", ".."), os.path.join(HERE, "..", "..", "..", "board")]
 from data import canonical_quad, canvas_perm, order_ccw_visual, warp_canvas
 from infer import decode_board, square_forward
 from models import SquareNet
@@ -22,15 +22,12 @@ from models import SquareNet
 ap = argparse.ArgumentParser()
 ap.add_argument("--squares", required=True)
 ap.add_argument("--tag", required=True)
-ap.add_argument("--net", default="resnet")
+ap.add_argument("--arch", default="squares")
 a = ap.parse_args()
-if a.net == "resnet":
-    sn = SquareNet().cuda().eval()
-    sn.load_state_dict(torch.load(a.squares))
-else:
-    from vit_squarenet import load_vit_squarenet  # noqa: E402
+from crop_models import make_net  # noqa: E402
 
-    sn = load_vit_squarenet(a.squares).cuda().eval()
+sn = make_net(a.arch).cuda().eval()
+sn.load_state_dict(torch.load(a.squares))
 R = "results/pieces/real/stress"
 M = {m["id"]: m for m in map(json.loads, open("data/pieces/stress/chessq/metadata.jsonl"))}
 auto = json.load(open(f"{R}/chessq_auto.json"))

@@ -31,7 +31,7 @@ def per_photo(evdir):
     for i in test:
         r = {"corner_err": rows[i]["err_sq"]}
         for tag in ("gt", "det"):
-            if i in P[(tag, "lum")]:
+            if i in P.get((tag, "lum"), {}):
                 typ, side = P[(tag, "lum")][i]
                 p = np.where(typ == 0, 0, typ + 6 * (side == 1))
                 ok = p == Y[i]

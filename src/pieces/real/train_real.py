@@ -20,7 +20,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, ".."), HERE]
+sys.path[:0] = [os.path.join(HERE, ".."), HERE, os.path.join(HERE, "stress")]
 from data_real import RealBoardDataset, RealIndex, RealSquareDataset
 from models import BoardNet, SquareNet
 from sides import assign_sides
@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--elev_lt", type=float, default=None)
     ap.add_argument("--white_half", action="store_true")
+    ap.add_argument("--arch", default="squares", help="squares | r18-current | r18-tight | dinos-frozen-current | dinos-ft-current | ... (stress/crop_models.py)")
+    ap.add_argument("--bs_sq", type=int, default=0)
     ap.add_argument("--views", default=None, help="JSON list of accepted generated views [photo id, elev, az, dist, err] added to the TRAIN set only")
     a = ap.parse_args()
     idx = RealIndex()
@@ -68,15 +70,17 @@ def main():
     print(f"{a.net}: train {n_real} real photos + {len(tr) - n_real} generated views, val {len(va)} photos", flush=True)
     os.makedirs(a.out, exist_ok=True)
     DS = RealBoardDataset if a.net == "board" else RealSquareDataset
-    bs = a.bs if a.net == "squares" else 16
+    bs = (a.bs_sq or a.bs) if a.net == "squares" else 16
     dl = DataLoader(DS(idx, tr, True), batch_size=bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
     dv = DataLoader(DS(idx, va, False), batch_size=bs, num_workers=4)
-    m = (BoardNet() if a.net == "board" else SquareNet()).cuda()  # ImageNet-initialised trunk, no other weights
+    from crop_models import make_net, param_groups
+
+    m = (BoardNet() if a.net == "board" else make_net(a.arch)).cuda()  # ImageNet-initialised trunk, no other weights
     w = torch.tensor([0.5, 1, 1.5, 1.5, 1.2, 1.5, 1.5]).cuda()
     scale = torch.nn.Parameter(torch.tensor(6.0).cuda())
     bias = torch.nn.Parameter(torch.tensor(-2.0).cuda())
-    opt = torch.optim.AdamW(list(m.parameters()) + [scale, bias], lr=a.lr, weight_decay=1e-4)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, a.lr, total_steps=a.epochs * len(dl))
+    opt = torch.optim.AdamW(param_groups(m, a.lr) + [{"params": [scale, bias], "lr": a.lr}], weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, [g["lr"] for g in opt.param_groups], total_steps=a.epochs * len(dl))
     scaler = torch.amp.GradScaler()
     best, hist = -1e9, []
     for ep in range(a.epochs):
