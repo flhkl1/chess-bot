@@ -23,9 +23,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--arch", default="squares")
 ap.add_argument("--ckpt", required=True)
 ap.add_argument("--tag", required=True)
+ap.add_argument("--gt", default="gt.json")
 a = ap.parse_args()
 D = "data/pieces/stress/fenit"
-G = json.load(open(f"{D}/gt.json"))["gt"]
+G = json.load(open(f"{D}/{a.gt}"))["gt"]
 net = make_net(a.arch).cuda().eval()
 net.load_state_dict(torch.load(a.ckpt))
 rows = []
