@@ -44,7 +44,7 @@ def chessq(m, which):
 
 
 def chessred(m):
-    p = {"base": "results/pieces/real/report.json", "vitft_headroom": f"{RS}/t2/vitft_full/report.json", "r18_upright": f"{RS}/t2/r18upright_full/report.json", NEW: f"{RM}/eval/{NEW}/chessred_report.json"}[m]
+    p = {"base": "results/pieces/real/report_base.json", "vitft_headroom": f"{RS}/t2/vitft_full/report.json", "r18_upright": f"{RS}/t2/r18upright_full/report.json", NEW: f"{RM}/eval/{NEW}/chessred_report.json"}[m]
     d = js(p)
     d = d.get("base") if m == "base" else d[next(iter(d))]
     return d["all test"]
