@@ -56,6 +56,12 @@ def get_item(idx, item):
     """item = photo id, or a generated-view tuple (photo id, elevation, azimuth, distance in squares): the photo is warped by the
     homography of the board plane into the requested virtual camera (src/pieces/real/views.py). Returns (iid, image, corners a1,h1,h8,a8 in px,
     81 grid points (index j*9+i), K)."""
+    if isinstance(item, dict):  # multi-style frame (src/pieces/multiset): {"path", "corners" a1,h1,h8,a8 px}
+        img = cv2.imread(item["path"])
+        c = np.asarray(item["corners"], float)
+        h, w = img.shape[:2]
+        f = float(max(h, w))
+        return item["path"], img, c, apply_h(h_from_corners(c), LATTICE), np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.0]])
     if isinstance(item, (tuple, list)) and isinstance(item[1], str):
         # ViewCrafter frame: (photo id, clip dir with labels.json + frame_XX.png, frame index, ...); labels = projected board plane
         iid, clip, k = int(item[0]), item[1], int(item[2])
@@ -89,7 +95,7 @@ class RealBoardDataset(Dataset):
         iid, img, c4, lat, K = get_item(self.idx, self.ids[k])
         H, W = img.shape[:2]
         Kl, dist = sample_lens(rng, W, H, K) if (self.train and rng.random() < 0.4) else (K, np.zeros(5))
-        A = letterbox_map(W, H, rng, self.train)
+        A = letterbox_map(W, H, rng, self.train, *((-0.9, 0.2) if isinstance(self.ids[k], dict) else (-0.25, 0.45)))  # tight crops: also zoom OUT
         Ai = cv2.invertAffineTransform(A)
         if dist.any():
             gy, gx = np.mgrid[0:IN, 0:IN].astype(np.float64)
