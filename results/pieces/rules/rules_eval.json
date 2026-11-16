@@ -1,0 +1,619 @@
+{
+ "fit": {
+  "T": 1.5,
+  "colour": 4,
+  "train_top1": 0.8648464163822526,
+  "taus": {
+   "0.9": 41.91425719603145,
+   "0.95": 71.6707372327959,
+   "0.99": 194.66577481197228
+  },
+  "n_train_single": 1465,
+  "occ_k": 4,
+  "occ_train_share": {
+   "1": 0.30580204778156994,
+   "2": 0.22662116040955632,
+   "3": 0.18839590443686008
+  }
+ },
+ "yunker|all|aligned": {
+  "pairs_single": 1041,
+  "no_board": 75,
+  "top1_move": [
+   874,
+   1041
+  ],
+  "exact_board_t1": [
+   527,
+   1041
+  ],
+  "true_move_legal": [
+   966,
+   966
+  ],
+  "jump_pairs": 628,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     79,
+     966
+    ],
+    "hit_on_jumps": [
+     104,
+     587
+    ],
+    "wrong_moves_flagged": [
+     75,
+     92
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     43,
+     966
+    ],
+    "hit_on_jumps": [
+     33,
+     587
+    ],
+    "wrong_moves_flagged": [
+     43,
+     92
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     11,
+     966
+    ],
+    "hit_on_jumps": [
+     4,
+     587
+    ],
+    "wrong_moves_flagged": [
+     11,
+     92
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     117,
+     966
+    ],
+    "hit_on_jumps": [
+     269,
+     587
+    ],
+    "wrong_moves_flagged": [
+     86,
+     92
+    ]
+   }
+  }
+ },
+ "yunker|all|free": {
+  "pairs_single": 1041,
+  "no_board": 75,
+  "top1_move": [
+   893,
+   1041
+  ],
+  "exact_board_t1": [
+   538,
+   1041
+  ],
+  "true_move_legal": [
+   966,
+   966
+  ],
+  "jump_pairs": 628,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     58,
+     966
+    ],
+    "hit_on_jumps": [
+     97,
+     587
+    ],
+    "wrong_moves_flagged": [
+     53,
+     73
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     19,
+     966
+    ],
+    "hit_on_jumps": [
+     24,
+     587
+    ],
+    "wrong_moves_flagged": [
+     19,
+     73
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     0,
+     966
+    ],
+    "hit_on_jumps": [
+     0,
+     587
+    ],
+    "wrong_moves_flagged": [
+     0,
+     73
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     99,
+     966
+    ],
+    "hit_on_jumps": [
+     264,
+     587
+    ],
+    "wrong_moves_flagged": [
+     67,
+     73
+    ]
+   }
+  }
+ },
+ "yunker|accepted|aligned": {
+  "pairs_single": 749,
+  "no_board": 0,
+  "top1_move": [
+   697,
+   749
+  ],
+  "exact_board_t1": [
+   465,
+   749
+  ],
+  "true_move_legal": [
+   749,
+   749
+  ],
+  "jump_pairs": 451,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     49,
+     749
+    ],
+    "hit_on_jumps": [
+     66,
+     451
+    ],
+    "wrong_moves_flagged": [
+     47,
+     52
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     25,
+     749
+    ],
+    "hit_on_jumps": [
+     19,
+     451
+    ],
+    "wrong_moves_flagged": [
+     25,
+     52
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     8,
+     749
+    ],
+    "hit_on_jumps": [
+     3,
+     451
+    ],
+    "wrong_moves_flagged": [
+     8,
+     52
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     53,
+     749
+    ],
+    "hit_on_jumps": [
+     178,
+     451
+    ],
+    "wrong_moves_flagged": [
+     48,
+     52
+    ]
+   }
+  }
+ },
+ "yunker|accepted|free": {
+  "pairs_single": 749,
+  "no_board": 0,
+  "top1_move": [
+   710,
+   749
+  ],
+  "exact_board_t1": [
+   472,
+   749
+  ],
+  "true_move_legal": [
+   749,
+   749
+  ],
+  "jump_pairs": 451,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     34,
+     749
+    ],
+    "hit_on_jumps": [
+     62,
+     451
+    ],
+    "wrong_moves_flagged": [
+     32,
+     39
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     10,
+     749
+    ],
+    "hit_on_jumps": [
+     14,
+     451
+    ],
+    "wrong_moves_flagged": [
+     10,
+     39
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     0,
+     749
+    ],
+    "hit_on_jumps": [
+     0,
+     451
+    ],
+    "wrong_moves_flagged": [
+     0,
+     39
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     40,
+     749
+    ],
+    "hit_on_jumps": [
+     174,
+     451
+    ],
+    "wrong_moves_flagged": [
+     35,
+     39
+    ]
+   }
+  }
+ },
+ "chessflow|all|aligned": {
+  "pairs_single": 645,
+  "no_board": 136,
+  "top1_move": [
+   439,
+   645
+  ],
+  "exact_board_t1": [
+   161,
+   645
+  ],
+  "true_move_legal": [
+   506,
+   509
+  ],
+  "jump_pairs": 205,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     67,
+     509
+    ],
+    "hit_on_jumps": [
+     32,
+     176
+    ],
+    "wrong_moves_flagged": [
+     59,
+     70
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     49,
+     509
+    ],
+    "hit_on_jumps": [
+     14,
+     176
+    ],
+    "wrong_moves_flagged": [
+     44,
+     70
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     6,
+     509
+    ],
+    "hit_on_jumps": [
+     3,
+     176
+    ],
+    "wrong_moves_flagged": [
+     6,
+     70
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     83,
+     509
+    ],
+    "hit_on_jumps": [
+     74,
+     176
+    ],
+    "wrong_moves_flagged": [
+     67,
+     70
+    ]
+   }
+  }
+ },
+ "chessflow|all|free": {
+  "pairs_single": 645,
+  "no_board": 136,
+  "top1_move": [
+   449,
+   645
+  ],
+  "exact_board_t1": [
+   165,
+   645
+  ],
+  "true_move_legal": [
+   506,
+   509
+  ],
+  "jump_pairs": 205,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     52,
+     509
+    ],
+    "hit_on_jumps": [
+     24,
+     176
+    ],
+    "wrong_moves_flagged": [
+     47,
+     60
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     30,
+     509
+    ],
+    "hit_on_jumps": [
+     8,
+     176
+    ],
+    "wrong_moves_flagged": [
+     29,
+     60
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     0,
+     509
+    ],
+    "hit_on_jumps": [
+     0,
+     176
+    ],
+    "wrong_moves_flagged": [
+     0,
+     60
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     72,
+     509
+    ],
+    "hit_on_jumps": [
+     70,
+     176
+    ],
+    "wrong_moves_flagged": [
+     57,
+     60
+    ]
+   }
+  }
+ },
+ "chessflow|accepted|aligned": {
+  "pairs_single": 373,
+  "no_board": 9,
+  "top1_move": [
+   336,
+   373
+  ],
+  "exact_board_t1": [
+   143,
+   373
+  ],
+  "true_move_legal": [
+   361,
+   364
+  ],
+  "jump_pairs": 140,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     21,
+     364
+    ],
+    "hit_on_jumps": [
+     22,
+     140
+    ],
+    "wrong_moves_flagged": [
+     20,
+     28
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     15,
+     364
+    ],
+    "hit_on_jumps": [
+     9,
+     140
+    ],
+    "wrong_moves_flagged": [
+     14,
+     28
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     3,
+     364
+    ],
+    "hit_on_jumps": [
+     3,
+     140
+    ],
+    "wrong_moves_flagged": [
+     3,
+     28
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     28,
+     364
+    ],
+    "hit_on_jumps": [
+     47,
+     140
+    ],
+    "wrong_moves_flagged": [
+     25,
+     28
+    ]
+   }
+  }
+ },
+ "chessflow|accepted|free": {
+  "pairs_single": 373,
+  "no_board": 9,
+  "top1_move": [
+   342,
+   373
+  ],
+  "exact_board_t1": [
+   146,
+   373
+  ],
+  "true_move_legal": [
+   361,
+   364
+  ],
+  "jump_pairs": 140,
+  "flags": {
+   "0.9": {
+    "false_alarm_on_true_moves": [
+     15,
+     364
+    ],
+    "hit_on_jumps": [
+     17,
+     140
+    ],
+    "wrong_moves_flagged": [
+     14,
+     22
+    ]
+   },
+   "0.95": {
+    "false_alarm_on_true_moves": [
+     7,
+     364
+    ],
+    "hit_on_jumps": [
+     4,
+     140
+    ],
+    "wrong_moves_flagged": [
+     6,
+     22
+    ]
+   },
+   "0.99": {
+    "false_alarm_on_true_moves": [
+     0,
+     364
+    ],
+    "hit_on_jumps": [
+     0,
+     140
+    ],
+    "wrong_moves_flagged": [
+     0,
+     22
+    ]
+   },
+   "occ": {
+    "false_alarm_on_true_moves": [
+     22,
+     364
+    ],
+    "hit_on_jumps": [
+     43,
+     140
+    ],
+    "wrong_moves_flagged": [
+     19,
+     22
+    ]
+   }
+  }
+ }
+}

@@ -59,7 +59,9 @@ def score(p, T, col, free=False):
     # log-prob of the true move among the legal set (for fitting)
     tl = (p["Y"] == p["target"]).all(1)
     lse = np.log(np.exp(ll - ll.max()).sum()) + ll.max()
-    return {"ok": ok, "gap": unc - ll_best, "board_ok": board_ok, "nll": float(lse - ll[tl].max()) if tl.any() else float("nan"), "true_legal": bool(tl.any())}
+    Pb = MR.p13(p["rb"]["A"][kn], T, col)
+    occ_diff = int(((Pb[:, 0] < 0.5) != (p["Y"][i] > 0)).sum())  # squares whose occupancy in the frame disagrees with the best legal move's position
+    return {"ok": ok, "occ_diff": occ_diff, "gap": unc - ll_best, "board_ok": board_ok, "nll": float(lse - ll[tl].max()) if tl.any() else float("nan"), "true_legal": bool(tl.any())}
 
 
 def load(src, split, videos=None):
@@ -87,8 +89,15 @@ if __name__ == "__main__":
     gaps = np.array([r["gap"] for r in rs if r])
     taus = {q: float(np.quantile(gaps, q)) for q in (0.90, 0.95, 0.99)}
     print("flag thresholds (quantiles of the gap on true train moves):", taus)
+    od = np.array([r["occ_diff"] for r in rs if r])
+    kocc = {}
+    for k in (1, 2, 3):
+        kocc[k] = float((od >= k).mean())
+    print("train: share of true moves with occupancy disagreement >= k squares:", kocc)
+    kmin = next((k for k in (1, 2, 3, 4) if (od >= k).mean() <= 0.05), 4)
+    print("occupancy-flag threshold (smallest k with <= 5% false alarms on train true moves): >=", kmin)
     # ---------- test
-    res = {"fit": {"T": T, "colour": col, "train_top1": float(acc_), "taus": taus, "n_train_single": len(single)}}
+    res = {"fit": {"T": T, "colour": col, "train_top1": float(acc_), "taus": taus, "n_train_single": len(single), "occ_k": kmin, "occ_train_share": kocc}}
     for src in ("yunker", "chessflow"):
         test = load(src, "test")
         for subset in ("all", "accepted"):
@@ -112,6 +121,10 @@ if __name__ == "__main__":
                     # of the single-ply pairs whose best move is WRONG, how many are flagged
                     wr = [r for r in rr if not r["ok"]]
                     flags[str(q)] = {"false_alarm_on_true_moves": [fa, len(rr)], "hit_on_jumps": [hit, len(rj)], "wrong_moves_flagged": [sum(r["gap"] > tau for r in wr), len(wr)]}
+                fa = sum(r["occ_diff"] >= kmin for r in rr)
+                hit = sum(r["occ_diff"] >= kmin for r in rj)
+                wr = [r for r in rr if not r["ok"]]
+                flags["occ"] = {"false_alarm_on_true_moves": [fa, len(rr)], "hit_on_jumps": [hit, len(rj)], "wrong_moves_flagged": [sum(r["occ_diff"] >= kmin for r in wr), len(wr)]}
                 key = f"{src}|{subset}|{'free' if free else 'aligned'}"
                 res[key] = {"pairs_single": n, "no_board": nfail, "top1_move": [top1, n], "exact_board_t1": [board, n], "true_move_legal": [legal, len(rr)], "jump_pairs": len(jp), "flags": flags}
                 print(key, "single pairs", n, "no board", nfail, f"top-1 move {100 * top1 / max(n, 1):.1f}% ({top1}/{n})  exact board at t+1 (unconstrained) {100 * board / max(n, 1):.1f}%  true move in legal set {legal}/{len(rr)}")
