@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--arch", default="squares", help="squares | r18-current | r18-tight | dinos-frozen-current | dinos-ft-current | ... (stress/crop_models.py)")
     ap.add_argument("--bs_sq", type=int, default=0)
     ap.add_argument("--extra", default=None, help="JSON list of multi-style frames [{path, corners}] added to the TRAIN set (board net)")
+    ap.add_argument("--init", default=None, help="state_dict to start from (self-training rounds start from the previous BoardNet)")
     ap.add_argument("--extra_val", default=None, help="JSON list of multi-style val frames (square net monitoring)")
     ap.add_argument("--real_repeat", type=int, default=1, help="repeat the ChessReD train photos this many times in the epoch")
     ap.add_argument("--views", default=None, help="JSON list of accepted generated views [photo id, elev, az, dist, err] added to the TRAIN set only")
@@ -84,6 +85,8 @@ def main():
     from crop_models import make_net, param_groups
 
     m = (BoardNet() if a.net == "board" else make_net(a.arch)).cuda()  # ImageNet-initialised trunk, no other weights
+    if a.init:
+        m.load_state_dict(torch.load(a.init))
     w = torch.tensor([0.5, 1, 1.5, 1.5, 1.2, 1.5, 1.5]).cuda()
     scale = torch.nn.Parameter(torch.tensor(6.0).cuda())
     bias = torch.nn.Parameter(torch.tensor(-2.0).cuda())
