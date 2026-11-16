@@ -25,3 +25,31 @@ def nadir_canvas(corners, K, quad):
     Hq = cv2.getPerspectiveTransform(CANVAS_QUAD, np.asarray(quad, np.float32))  # canvas -> image
     q = np.linalg.inv(Hq) @ np.array([img_pt[0], img_pt[1], 1.0])
     return (q[:2] / q[2]).astype(np.float32)
+
+
+def focal_elev(corners, W, H, f_fallback=None):
+    """Focal length (px) and camera elevation (deg) from the 4 corners (a1,h1,h8,a8) alone; same solve as real/angles_validate.estimate (principal point = image centre);
+    f_fallback (default max(W,H)) is used when the two-constraint solve is outside 0.7-1.4x of it."""
+    f_fb = f_fallback or float(max(W, H))
+    c = np.asarray(corners, np.float64) - [W / 2, H / 2]
+    Hm = cv2.getPerspectiveTransform(OUTER, c.astype(np.float32)).astype(np.float64)
+    Hm = Hm / np.linalg.norm(Hm[:, 0])
+    h1, h2 = Hm[:, 0], Hm[:, 1]
+    f2 = []
+    den = h1[2] * h2[2]
+    if abs(den) > 1e-12:
+        f2.append(-(h1[0] * h2[0] + h1[1] * h2[1]) / den)
+    den = h1[2] ** 2 - h2[2] ** 2
+    if abs(den) > 1e-12:
+        f2.append(-(h1[0] ** 2 + h1[1] ** 2 - h2[0] ** 2 - h2[1] ** 2) / den)
+    f2 = [x for x in f2 if x > 0]
+    f_img = np.sqrt(np.median(f2)) if f2 else np.nan
+    f = f_img if np.isfinite(f_img) and 0.7 * f_fb < f_img < 1.4 * f_fb else f_fb
+    M = np.diag([1 / f, 1 / f, 1]) @ Hm
+    lam = (np.linalg.norm(M[:, 0]) + np.linalg.norm(M[:, 1])) / 2
+    r1, r2, t = M[:, 0] / lam, M[:, 1] / lam, M[:, 2] / lam
+    if t[2] < 0:
+        r1, r2, t = -r1, -r2, -t
+    R = np.c_[r1, r2, np.cross(r1, r2)]
+    rel = -R.T @ t - [4, 4, 0]
+    return float(f), float(np.degrees(np.arctan2(abs(rel[2]), np.hypot(rel[0], rel[1]))))

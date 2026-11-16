@@ -19,3 +19,6 @@ __pycache__/
 results/pieces/real/stress/chessq_*.json
 !results/pieces/real/stress/chessq_report*.json
 results/pieces/real/stress/fenit_*.json
+__pycache__/
+*.pyc
+results/pieces/real/stress/feh/

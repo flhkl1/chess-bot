@@ -22,7 +22,7 @@ from pose import nadir_canvas
 
 
 def fwd(net, x, corners, K, quad):
-    with torch.autocast("cuda", dtype=torch.float16):
+    with torch.autocast("cuda", dtype=torch.float16), torch.no_grad():
         o = net(x.cuda(), torch.from_numpy(nadir_canvas(corners, K, quad))[None].cuda()) if getattr(net, "needs_nadir", False) else net(x.cuda())
     return {k: v.float().cpu().numpy() for k, v in o.items()}
 
