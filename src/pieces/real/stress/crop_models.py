@@ -10,6 +10,7 @@ backbone: 'r18' (torchvision ResNet-18, ImageNet) or 'dinos' (DINOv2 ViT-S/14, H
 import os
 import sys
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -32,7 +33,7 @@ def boxes_for(crop):
                 b.append(((MARG_X + cc - 0.9) * S, (MARG_TOP + rc - 2.4) * S, (MARG_X + cc + 1.9) * S, (MARG_TOP + rc + 1.3) * S))
             elif crop == "tight":
                 b.append(((MARG_X + cc - 0.1) * S, (MARG_TOP + rc - 0.1) * S, (MARG_X + cc + 1.1) * S, (MARG_TOP + rc + 1.1) * S))
-            elif crop == "upright":
+            elif crop in ("upright", "uprightel"):
                 b.append((0, 0, 0, 0))  # unused: the upright crop is cut by grid_sample (see CropNet.cut)
             else:
                 raise ValueError(crop)
@@ -43,8 +44,8 @@ class CropNet(nn.Module):
     def __init__(self, backbone="r18", crop="current", frozen=False):
         super().__init__()
         self.crop, self.frozen, self.backbone_name = crop, frozen, backbone
-        self.out_hw = (182, 140) if crop in ("current", "upright") else (140, 140)
-        self.needs_nadir = crop == "upright"
+        self.out_hw = (182, 140) if crop in ("current", "upright", "uprightel") else (140, 140)
+        self.needs_nadir = crop in ("upright", "uprightel")
         self.register_buffer("boxes", boxes_for(crop))
         if backbone == "r18":
             r = torchvision.models.resnet18(weights="IMAGENET1K_V1")
@@ -72,12 +73,17 @@ class CropNet(nn.Module):
         B, Hh, Ww = x.shape[0], *self.out_hw
         rc, cc = torch.meshgrid(torch.arange(8.0), torch.arange(8.0), indexing="ij")
         base = torch.stack([(MARG_X + cc.flatten() + 0.5) * S, (MARG_TOP + rc.flatten() + 0.5) * S], -1).to(x.device)  # (64,2)
-        u = base[None] - nadir.float()[:, None]  # (B,64,2)
+        nadir = nadir.float()
+        u = base[None] - nadir[:, None, :2]  # (B,64,2)
         u = u / u.norm(dim=-1, keepdim=True).clamp_min(1e-6)
         v = torch.stack([-u[..., 1], u[..., 0]], -1)
-        d = (2.9 - (torch.arange(Hh, device=x.device) + 0.5) / Hh * 3.7) * S  # along the vertical
+        up = torch.full((B,), 2.9, device=x.device)
+        if self.crop == "uprightel":  # headroom shrinks with the camera elevation: a vertical piece spans ~ height / tan(elevation) squares in the rectified canvas
+            el = torch.deg2rad(nadir[:, 2].clamp(15, 85))
+            up = (0.9 + 2.0 * np.tan(np.deg2rad(40.0)) / torch.tan(el)).clamp(1.2, 3.0)
+        d = (up[:, None] - (torch.arange(Hh, device=x.device)[None] + 0.5) / Hh * (up[:, None] + 0.8)) * S  # (B,Hh) along the vertical
         w = (-1.4 + (torch.arange(Ww, device=x.device) + 0.5) / Ww * 2.8) * S
-        pts = base[None, :, None, None] + u[:, :, None, None] * d.view(1, 1, Hh, 1, 1) + v[:, :, None, None] * w.view(1, 1, 1, Ww, 1)  # (B,64,Hh,Ww,2)
+        pts = base[None, :, None, None] + u[:, :, None, None] * d.view(B, 1, Hh, 1, 1) + v[:, :, None, None] * w.view(1, 1, 1, Ww, 1)  # (B,64,Hh,Ww,2)
         grid = pts / (x.shape[-1] / 2) - 1
         out = F.grid_sample(x, grid.view(B, 64 * Hh, Ww, 2), mode="bilinear", padding_mode="zeros", align_corners=False)
         return out.view(B, 3, 64, Hh, Ww).permute(0, 2, 1, 3, 4).reshape(B * 64, 3, Hh, Ww)
@@ -85,7 +91,7 @@ class CropNet(nn.Module):
     def forward(self, canvas, nadir=None):
         B = canvas.shape[0]
         x = (canvas * 0.25 + 0.5)[:, [2, 1, 0]]  # undo the dataset normalisation, BGR -> RGB
-        if self.crop == "upright":
+        if self.crop in ("upright", "uprightel"):
             crops = self.cut_upright(x.float(), nadir)
         else:
             crops = roi_align(x, [self.boxes] * B, output_size=self.out_hw, spatial_scale=1.0, sampling_ratio=2, aligned=True)

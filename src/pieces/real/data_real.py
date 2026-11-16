@@ -131,7 +131,7 @@ def _nadir(c, K, quad):
     try:
         return nadir_canvas(c, K, quad)
     except Exception:  # degenerate pose: no lean information (far away -> upright = the plain crop)
-        return np.array([320.0, 1e6], np.float32)
+        return np.array([320.0, 1e6, 40.0], np.float32)
 
 
 class RealSquareDataset(Dataset):

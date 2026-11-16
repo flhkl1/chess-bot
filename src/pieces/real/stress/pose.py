@@ -8,7 +8,7 @@ OUTER = np.array([[0, 0], [8, 0], [8, 8], [0, 8]], np.float32)
 
 
 def nadir_canvas(corners, K, quad):
-    """corners: a1,h1,h8,a8 px (image the canvas was cut from); K: 3x3; quad: canvas quad [TL,TR,BR,BL] px. Returns nadir (2,) in canvas px (float32)."""
+    """corners: a1,h1,h8,a8 px (image the canvas was cut from); K: 3x3; quad: canvas quad [TL,TR,BR,BL] px. Returns (nadir_x, nadir_y in canvas px, camera elevation in degrees) as float32 (3,); the elevation is that of the camera above the board centre (same solve as focal_elev)."""
     from data import CANVAS_QUAD
 
     H = cv2.getPerspectiveTransform(OUTER, np.asarray(corners, np.float32))
@@ -24,7 +24,8 @@ def nadir_canvas(corners, K, quad):
     img_pt = p[:2] / p[2]
     Hq = cv2.getPerspectiveTransform(CANVAS_QUAD, np.asarray(quad, np.float32))  # canvas -> image
     q = np.linalg.inv(Hq) @ np.array([img_pt[0], img_pt[1], 1.0])
-    return (q[:2] / q[2]).astype(np.float32)
+    elev = np.degrees(np.arctan2(abs(C[2]), np.hypot(C[0] - 4, C[1] - 4)))
+    return np.array([q[0] / q[2], q[1] / q[2], elev], np.float32)
 
 
 def focal_elev(corners, W, H, f_fallback=None):
