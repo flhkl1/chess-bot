@@ -18,6 +18,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, ".."), os.path.join(HERE, "..", ".."), 
 from data import canonical_quad, canvas_perm, order_ccw_visual, warp_canvas
 from infer import decode_board, square_forward
 from models import SquareNet
+from pose import focal_elev, nadir_canvas
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--squares", required=True)
@@ -100,7 +101,14 @@ for scenario, src in (("auto", {i: v["corners"] for i, v in auto.items()}), ("ve
         q0, i0 = canonical_quad(rolled)
         canvas = warp_canvas(im, q0)
         x = torch.from_numpy(canvas).permute(2, 0, 1).float()[None] / 255.0
-        o = square_forward(sn, (x - 0.5) / 0.25)
+        if getattr(sn, "needs_nadir", False):
+            hh, ww = im.shape[:2]
+            f = focal_elev(rolled, ww, hh)[0]
+            K = np.array([[f, 0, ww / 2], [0, f, hh / 2], [0, 0, 1.0]])
+            with torch.autocast("cuda", dtype=torch.float16), torch.no_grad():
+                o = {k: v.float().cpu().numpy() for k, v in sn(((x - 0.5) / 0.25).cuda(), torch.from_numpy(nadir_canvas(rolled, K, q0))[None].cuda()).items()}
+        else:
+            o = square_forward(sn, (x - 0.5) / 0.25)
         oc = {k: v[0] for k, v in o.items()}
         res = []
         for k in range(4):
