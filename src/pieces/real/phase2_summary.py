@@ -49,7 +49,7 @@ def bars(arms, groups, labels, title, fn):
     arms = [a for a in arms if a in rep]
     x = np.arange(len(groups))
     w = 0.8 / max(len(arms), 1)
-    fig, ax = plt.subplots(figsize=(1.6 * len(groups) + 3, 4))
+    fig, ax = plt.subplots(figsize=(1.6 * len(groups) + 3, 4.6))
     cols = ["#888888", "#3b6fb6", "#e0a030", "#8e5ea2", "#c0392b"]
     for i, a in enumerate(arms):
         v = np.array([rep[a][g]["all64_gt"] if rep[a][g]["n"] else np.nan for g in groups]) * 100
@@ -61,7 +61,7 @@ def bars(arms, groups, labels, title, fn):
     ax.set_ylabel("boards with all 64 squares right (%)")
     ax.set_ylim(0, 105)
     ax.set_title(title)
-    ax.legend(fontsize=7, loc="lower left")
+    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=3)
     plt.tight_layout()
     plt.savefig(f"{R}/{fn}", dpi=120)
     plt.close()

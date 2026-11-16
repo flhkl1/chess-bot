@@ -24,6 +24,51 @@ Commands: `run_r1.sh full`, `run_r1eq.sh lao_elev|lao_az|full`. R1-full: +2,880 
 
 Reading: on the full-data model, homography views give a small gain on the steep photos (>= 45 deg: 88.1% -> 91.0% of boards) and overall (90.5% -> 92.8%), all within overlapping CIs; the equal-source variant R1eq-full gives no gain (87.3% overall). For the held-out angles the equal-source homography views help LAO-elev (>= 45 deg: 70.1% -> 76.1%; >= 48 deg: 56.4% -> 61.5%, a smaller gain than R1's 80.6% / 69.2% with 2.1k views from 1,182 photos, i.e. more views and more source photos help) but not LAO-az (Black half 68.5% -> 66.4% with only 302 views limited to the 40 source photos). One seed each; gaps of this size are inside the CIs.
 
+## 2026-11-15: PHASE 2 SUMMARY: do generated views close the leave-angles-out gap? (arms: real only / R1 homography / R1-equal / R3 ViewCrafter)
+All numbers: ChessReD2K TEST photos evaluated once per arm, 95% bootstrap CIs over photos, one seed; per-square % and all-64 boards % with ground-truth corners, all-64 with BoardNet-detected corners. Training photos and views come only from the TRAIN split; no render or synthetic-pretrained weight anywhere. Views added per arm: R1 = homography views of ALL arm-allowed train photos steered to the held-out angles (LAO-elev +2,102, LAO-az +686, full +2,880); R1-equal = homography views of the SAME 140/40/240 photos and camera trajectories as the ViewCrafter clips (+1,116 / +302 / +1,902); R3 = ViewCrafter_25_512 frames of those clips (+792 / +255 / +1,422 accepted of 1,120 / 320 / 1,920 candidates). R1 arms use the 0.25-square view filter, R1-equal and R3 the 0.5-square one.
+
+| arm | held-out test set | n | per-square GT corners | all-64 boards GT corners | all-64 boards detected corners |
+|---|---|---|---|---|---|
+| **LAO-elev: train < 45 deg** | | | | | |
+| BASE reference (all photos) | elev >= 45 | 67 | 99.8 (99.6-99.9) | 88.1 (80.6-95.5) | 92.5 (86.5-98.5) |
+| LAO-elev real only | elev >= 45 | 67 | 99.0 (98.4-99.4) | 70.1 (58.2-80.6) | 71.6 (59.7-80.6) |
+| R1 homography (all LAO photos) | elev >= 45 | 67 | 99.3 (98.7-99.7) | 80.6 (71.6-89.6) | 85.1 (76.1-92.5) |
+| R1-equal homography (bulk photos) | elev >= 45 | 67 | 99.2 (98.7-99.6) | 76.1 (65.7-85.1) | 70.1 (59.7-80.6) |
+| R3 ViewCrafter | elev >= 45 | 67 | 99.1 (98.6-99.5) | 68.7 (58.2-79.1) | 71.6 (61.2-82.1) |
+| BASE reference (all photos) | elev >= 48 | 39 | 99.7 (99.5-99.9) | 84.6 (71.8-94.9) | 89.7 (79.5-97.4) |
+| LAO-elev real only | elev >= 48 | 39 | 98.4 (97.7-99.1) | 56.4 (41.0-71.8) | 59.0 (43.6-74.4) |
+| R1 homography (all LAO photos) | elev >= 48 | 39 | 98.9 (98.2-99.5) | 69.2 (53.8-82.1) | 76.9 (64.1-89.7) |
+| R1-equal homography (bulk photos) | elev >= 48 | 39 | 98.7 (97.9-99.4) | 61.5 (46.2-74.4) | 56.4 (41.0-71.8) |
+| R3 ViewCrafter | elev >= 48 | 39 | 98.8 (98.2-99.4) | 61.5 (46.2-76.9) | 59.0 (41.0-71.9) |
+| **LAO-az: train White half** | | | | | |
+| BASE reference (all photos) | Black half (az 90-270) | 149 | 99.9 (99.8-99.9) | 92.6 (87.9-96.6) | 94.0 (89.9-97.3) |
+| LAO-az real only | Black half (az 90-270) | 149 | 99.1 (98.8-99.3) | 68.5 (61.1-75.8) | 69.8 (61.7-77.2) |
+| R1 homography (all LAO photos) | Black half (az 90-270) | 149 | 99.4 (99.2-99.6) | 77.9 (71.1-83.9) | 80.5 (74.5-86.6) |
+| R1-equal homography (bulk photos) | Black half (az 90-270) | 149 | 99.0 (98.7-99.3) | 66.4 (58.4-74.5) | 73.8 (66.4-80.5) |
+| R3 ViewCrafter | Black half (az 90-270) | 149 | 99.1 (98.8-99.3) | 67.1 (58.4-74.5) | 69.1 (61.1-76.5) |
+| **full data** | | | | | |
+| BASE (all train photos) | all test | 306 | 99.8 (99.7-99.9) | 90.5 (86.9-93.5) | 92.5 (89.5-95.1) |
+| R1-full homography | all test | 306 | 99.8 (99.7-99.9) | 92.8 (89.9-95.4) | 92.8 (89.9-95.4) |
+| R1-equal-full homography | all test | 306 | 99.7 (99.6-99.8) | 87.3 (83.7-90.8) | 90.8 (87.6-93.8) |
+| R3-full ViewCrafter | all test | 306 | 99.7 (99.6-99.8) | 85.0 (81.0-88.9) | 84.0 (80.1-87.9) |
+| BASE (all train photos) | elev >= 45 | 67 | 99.8 (99.6-99.9) | 88.1 (80.6-95.5) | 92.5 (86.5-98.5) |
+| R1-full homography | elev >= 45 | 67 | 99.9 (99.7-100.0) | 91.0 (83.6-97.0) | 89.6 (80.6-95.6) |
+| R1-equal-full homography | elev >= 45 | 67 | 99.6 (99.4-99.8) | 80.6 (70.1-89.6) | 85.1 (76.1-92.5) |
+| R3-full ViewCrafter | elev >= 45 | 67 | 99.6 (99.4-99.8) | 77.6 (67.2-88.1) | 82.1 (73.1-91.0) |
+| BASE (all train photos) | Black half (az 90-270) | 149 | 99.9 (99.8-99.9) | 92.6 (87.9-96.6) | 94.0 (89.9-97.3) |
+| R1-full homography | Black half (az 90-270) | 149 | 99.9 (99.8-100.0) | 94.0 (89.9-98.0) | 93.3 (88.6-97.3) |
+| R1-equal-full homography | Black half (az 90-270) | 149 | 99.8 (99.7-99.9) | 89.9 (84.6-94.6) | 94.6 (90.6-98.0) |
+| R3-full ViewCrafter | Black half (az 90-270) | 149 | 99.7 (99.6-99.9) | 88.6 (83.2-93.3) | 87.9 (82.6-92.6) |
+
+Figures (feh-ready PNGs, boards fully right with CIs): results/pieces/real/fig_heldout_elev.png, fig_heldout_az.png, fig_full.png (arms side by side on the held-out and full test sets), fig_elev_bins.png and fig_az_bins.png (per elevation / azimuth bin, n shown), fig_generated_examples.png (ViewCrafter frames with projected grid and FEN, elevation and azimuth clips).
+
+**Honest reading.**
+1. The LAO gaps are real and large: leaving out the steeper (>= 45 deg) photos costs 18 points of fully right boards (88.1% -> 70.1%), leaving out the Black-half azimuths 24 points (92.6% -> 68.5%), with per-square accuracy still about 99%.
+2. Plain homography views of training photos help most: R1 recovers about half of the elevation gap (>= 45 deg: 70.1% -> 80.6%; >= 48 deg: 56.4% -> 69.2%) and about 9 points of the azimuth gap (68.5% -> 77.9%). Caveats: CIs overlap with both the LAO baseline and BASE, R1 sees about 1.0-1.4x the optimiser steps of the baselines, one seed.
+3. ViewCrafter frames, at equal source photos and trajectories, do NOT beat the homography control and do not close either gap: LAO-elev 68.7% (>= 45) vs 76.1% for R1-equal and 70.1% real only; LAO-az 67.1% vs 66.4% (R1-equal) and 68.5% real only; on the full-data model R3-full is worse than BASE (85.0% vs 90.5% of boards, >= 45 deg 77.6% vs 88.1%), i.e. generated frames added noise for the seen angles. Differences between R1-equal and R3 are inside the CIs for LAO-elev / LAO-az but the full-data drop is the clearest effect (CIs 81.0-88.9 vs 86.9-93.5).
+4. What we cannot say: whether better-labelled or higher-resolution generative views would help (frames are 512x320 and their labels disagree with the detector by up to 0.5 square, 26% of the long elevation clips by more than 1 square); whether the homography gain would survive a second seed; nothing here tests other boards or piece sets.
+Not done: R2 (depth reprojection; its pose problem on 2 of 10 photos was not fixed), the user's own multi-angle photos (not provided).
+
 ## 2026-11-15: Phase 2 R3, ViewCrafter bulk set: label check, and R3-LAO-elev (design: entry below)
 **Bulk run:** 240 clips of ViewCrafter_25_512 on a Colab A100 (about 60 s and 20 GB peak per 25-frame clip, 0 failures; DONE 13:05 UTC 14 Nov), from 240 TRAIN photos (src/views/bulk_manifest.json). **Label check** (`src/pieces/real/vc_check.py`, BASE BoardNet; corner error = max over the 4 corners in squares between the detected board and the board plane projected through the frame's camera, best of 4 rotations; per-frame data results/pieces/real/views/vc_bulk_all.json): BoardNet's own floor on the unmodified 512x320 input frame (k=0) is 0.24 sq median, so 0.5 sq is the acceptance tolerance used for training (0.25 is shown for reference).
 
