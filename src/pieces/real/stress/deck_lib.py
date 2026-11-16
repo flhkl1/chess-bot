@@ -25,11 +25,11 @@ def slide(name, fig, caption):
 
 def new(title, w=19.2, h=10.8):
     fig = plt.figure(figsize=(w, h))
-    fig.text(0.02, 0.965, title, fontsize=26, weight="bold", va="top")
+    fig.text(0.02, 0.965, title, fontsize=26 if len(title) < 60 else 20, weight="bold", va="top")
     return fig
 
 
-def draw_preds(img, corners, y, pred, scale=900):
+def draw_preds(img, corners, y, pred, scale=640):
     """Overlay grid + per-square prediction letters (green right / red wrong; small grey letter = the label when wrong). corners a1,h1,h8,a8 in px; y,pred: 64 ints r*8+f."""
     im = img.copy()
     s = scale / max(im.shape[:2])
@@ -47,8 +47,8 @@ def draw_preds(img, corners, y, pred, scale=900):
         cx, cy = pr(sq % 8 + 0.5, sq // 8 + 0.5)
         ok = p == t
         txt = LET.get(p, ".") if p else "."
-        cv2.putText(im, txt, (int(cx) - 8, int(cy) + 8), 0, 0.7, (0, 0, 0), 4)
-        cv2.putText(im, txt, (int(cx) - 8, int(cy) + 8), 0, 0.7, (80, 200, 60) if ok else (60, 60, 255), 2)
+        cv2.putText(im, txt, (int(cx) - 8, int(cy) + 8), 0, 0.62, (0, 0, 0), 4)
+        cv2.putText(im, txt, (int(cx) - 8, int(cy) + 8), 0, 0.62, (80, 200, 60) if ok else (60, 60, 255), 2)
         if not ok and t:
             cv2.putText(im, LET[t], (int(cx) + 6, int(cy) - 4), 0, 0.5, (255, 255, 255), 1)
     return im
@@ -72,7 +72,7 @@ def mosaic(ims, cols, tile=620, labels=None):
 
 def image_slide(name, title, bgr, caption, sub=None):
     fig = new(title)
-    ax = fig.add_axes([0.02, 0.03, 0.96, 0.84])
+    ax = fig.add_axes([0.0, 0.0, 1.0, 0.92])
     ax.imshow(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
     ax.axis("off")
     if sub:
