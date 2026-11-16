@@ -24,3 +24,6 @@ __pycache__/
 results/pieces/real/stress/feh/
 results/pieces/real/multiset/feh/
 data/
+results/pieces/real/overhead/feh/
+results/pieces/overhead/probs_*.npz
+results/pieces/rules/*.pkl

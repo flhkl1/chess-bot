@@ -69,9 +69,38 @@ def table(rows):
         out[g] = {"n_frames": len(f), "king_called_occupied": fmt(sum(r["occ"] for r in f), len(f)), "most_occupied_is_king": fmt(sum(r["top"] for r in f), len(f)),
                   "false_occupied_per_frame_af": round(float(np.mean([r["false_af"] for r in f])), 3), "false_occupied_per_frame_all": round(float(np.mean([r["false_all"] for r in f])), 3),
                   "king_type_recall": fmt(sum(r["type_K"] for r in f), len(f)), "king_white": fmt(sum(r["white"] for r in f), len(f))}
+    grp = {}
+    for r in mv:
+        sq_, tq_ = moves[str(r["ep"])]["source"], moves[str(r["ep"])]["target"]
+        g = ("src g-h" if sq_[0] in "gh" else "src a-f") + " / " + ("tgt g-h" if tq_[0] in "gh" else "tgt a-f")
+        x = grp.setdefault(g, [0, 0, 0])
+        x[0] += 1
+        x[1] += r["a_exact"]
+        x[2] += r["b_exact"]
+    out["move_by_region"] = {g: {"n": v[0], "a_known_source": fmt(v[1], v[0]), "b_no_prior": fmt(v[2], v[0])} for g, v in sorted(grp.items())}
     out["move"] = {"n_episodes": len(mv), "a_known_source_exact": fmt(sum(r["a_exact"] for r in mv), len(mv)), "a_target_only": fmt(sum(r["a_target"] for r in mv), len(mv)),
                    "b_no_prior_exact": fmt(sum(r["b_exact"] for r in mv), len(mv)), "b_source_only": fmt(sum(r["b_source"] for r in mv), len(mv)), "b_target_only": fmt(sum(r["b_target"] for r in mv), len(mv))}
     return out
+
+
+def extras(tags):
+    """what the king is called (a-f frames, fixed-camera corners) and false-occupied squares on the mid-episode frames (arm in view)"""
+    res = {}
+    for tag in tags:
+        d = np.load(f"results/pieces/overhead/probs_{tag}.npz")
+        names = "PNBRQK"
+        types = {c: 0 for c in names + "E"}
+        for ep in sorted(int(e) for e in moves if int(e) not in (20, 94)):
+            mv = moves[str(ep)]
+            for kind, key in (("first", "source"), ("last", "target")):
+                P = d[f"{ep}_{kind}_cons"]
+                ks = SQ.index(mv[key])
+                if ks % 8 <= 5:
+                    types["E" if P[ks, 0] >= 0.5 else names[int(P[ks, 1:7].argmax())]] += 1
+        mid = [int(((1 - d[f"{ep}_{k}_cons"][:, 0]) > 0.5).sum()) for ep in sorted(int(e) for e in moves if int(e) not in (20, 94)) for k in ("m25", "m50", "m75") if f"{ep}_{k}_cons" in d]
+        res[tag] = {"king_called": types, "mid_frames_occupied_squares_mean": float(np.mean(mid)), "mid_frames_n": len(mid)}
+    json.dump(res, open("results/pieces/overhead/king_extras.json", "w"), indent=1)
+    return res
 
 
 if __name__ == "__main__":
@@ -84,7 +113,9 @@ if __name__ == "__main__":
             for name, eps in (("all259", eps_all), ("old44", [e for e in old if e in eps_all])):
                 res[f"{tag}|{src}|{name}"] = table(evaluate(d, eps, src))
     json.dump(res, open("results/pieces/overhead/king_eval.json", "w"), indent=1)
+    print(extras(tags))
     for k, v in res.items():
         m = v["move"]
         af = v.get("a-f", {})
         print(f"{k:28s} a-f: occ {af.get('king_called_occupied', '-')} top {af.get('most_occupied_is_king', '-')} false/frame {af.get('false_occupied_per_frame_af', '-')} | move(a) {m['a_known_source_exact']}  move(b) {m['b_no_prior_exact']}")
+
