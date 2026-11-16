@@ -24,10 +24,19 @@ sys.path[:0] = [R, os.path.join(HERE, ".."), os.path.join(HERE, "..", ".."), os.
 from crop_models import make_net
 from data import canonical_quad, canvas_perm, order_ccw_visual, warp_canvas
 from models import BoardNet
-from multiscale_detect import candidates
+from multiscale_detect import candidates as _candidates
 from refine import quad_ok, refine
 
 MIN_AGREE, MARGIN = 62, 6
+import threading  # noqa: E402
+
+GPU = threading.Lock()  # one process, several worker threads: the CPU-heavy lattice refinement runs in parallel, GPU forwards are serialised
+
+
+def candidates(*args, **kw):
+    with GPU:
+        return _candidates(*args, **kw)
+
 CH = {c: i + 1 for i, c in enumerate("PNBRQKpnbrqk")}
 
 
@@ -46,10 +55,13 @@ def fen_labels(fen):
 
 @torch.no_grad()
 def occupancy(occ_net, canvases):
+    GPU.acquire()
     x = torch.from_numpy(np.stack(canvases)).permute(0, 3, 1, 2).float() / 255.0
     with torch.autocast("cuda", dtype=torch.float16):
         o = occ_net(((x - 0.5) / 0.25).cuda())
-    return (o["type"].float().argmax(-1) > 0).cpu().numpy()  # (n, 64) canvas cell order
+    r = (o["type"].float().argmax(-1) > 0).cpu().numpy()  # (n, 64) canvas cell order
+    GPU.release()
+    return r
 
 
 def evaluate(im, quads, occ_net, y):
@@ -116,6 +128,7 @@ if __name__ == "__main__":
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--nshard", type=int, default=1)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--threads", type=int, default=1)
     a = ap.parse_args()
     rows = {}
     for ln in open(f"{a.rows}/data/{a.split}.jsonl"):
@@ -135,8 +148,10 @@ if __name__ == "__main__":
     if a.limit:
         ids = ids[: a.limit]
     done = set()
-    if os.path.exists(a.out):
-        done = {json.loads(l)["id"] for l in open(a.out)}
+    import glob
+
+    for fpath in glob.glob(os.path.join(os.path.dirname(a.out), f"{a.src}_{a.split}_*.jsonl")):  # earlier shards of the same round count as done
+        done |= {json.loads(l)["id"] for l in open(fpath)}
     ids = [i for i in ids if i not in done]
     bn = BoardNet().cuda().eval()
     bn.load_state_dict(torch.load(a.board))
@@ -144,18 +159,26 @@ if __name__ == "__main__":
     on.load_state_dict(torch.load(a.occ_ckpt))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     t0 = time.time()
-    with open(a.out, "a") as f:
-        for n, i in enumerate(ids):
-            if time.time() - os.path.getmtime(files[i]) < 60:
-                continue  # still being written by the fetcher
-            im = cv2.imread(files[i])
-            if im is None:
+
+    def work(i):
+        if time.time() - os.path.getmtime(files[i]) < 60:
+            return None  # still being written by the fetcher
+        im = cv2.imread(files[i])
+        if im is None:
+            return None
+        try:
+            res, y = process(im, rows[i]["fen"], bn, on)
+        except Exception as e:  # noqa: BLE001
+            res = {"accepted": False, "error": repr(e)[:100]}
+        res.update(id=i, src=a.src, split=a.split, video=rows[i]["video_id"], fen=rows[i]["fen"], shape=list(im.shape[:2]))
+        return res
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    with open(a.out, "a") as f, ThreadPoolExecutor(a.threads) as ex:
+        for n, res in enumerate(ex.map(work, ids)):
+            if res is None:
                 continue
-            try:
-                res, y = process(im, rows[i]["fen"], bn, on)
-            except Exception as e:  # noqa: BLE001
-                res = {"accepted": False, "error": repr(e)[:100]}
-            res.update(id=i, src=a.src, split=a.split, video=rows[i]["video_id"], fen=rows[i]["fen"], shape=list(im.shape[:2]))
             f.write(json.dumps(res) + "\n")
             if n % 50 == 0:
                 f.flush()

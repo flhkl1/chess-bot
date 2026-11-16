@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 sys.path[:0] = ["src/pieces/real/stress"]
-from fenit_labels import CHESS13, D, OUTER, base_point, parse_txt, shoelace
+from fenit_labels import CHESS13, D, OUTER, base_point, orient, parse_fen, parse_txt, shoelace
 from pose import focal_elev
 
 g = json.load(open(f"{D}/gt.json"))
@@ -31,6 +31,21 @@ for f in sorted(os.listdir(f"{D}/img")):
         continue
     if board is None:
         dropped[st] = "no board label"
+        continue
+    try:
+        yf = parse_fen(st)
+    except (KeyError, IndexError):
+        yf = None
+    if yf is not None and any(c.isalpha() for c in st):  # FEN-named photo: the FEN procedure of fenit_build.py (orientation from the boxes, 100% agreement and equal counts required)
+        n_p = int((yf > 0).sum())
+        n_ok, k, rot = orient(board, pieces, yf)
+        if n_p < 3:
+            dropped[st] = f"FEN has {n_p} pieces"
+        elif n_ok != n_p or len(pieces) != n_p:
+            dropped[st] = f"label/FEN disagree: {n_ok}/{n_p} pieces agree, {len(pieces)} boxes"
+        else:
+            f_, el = focal_elev(rot, W, H)
+            gt[st] = {"corners": rot.tolist(), "y": yf.tolist(), "f": f_, "elev": el, "W": W, "H": H, "n_pieces": n_p, "fen": True}
         continue
     if shoelace(board) > 0:
         board = board[::-1].copy()

@@ -6,4 +6,4 @@ M=data/pieces/multiset
 CROPS=$(ls -d $M/crops/${SRC}_${SPLIT}_s* 2>/dev/null | grep -v '\.log$' | tr '\n' ',' | sed 's/,$//')
 mkdir -p $M/labels/r$RND
 EXTRA=""; [ -n "$ONLY" ] && EXTRA="--only_ids $ONLY"
-/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python src/pieces/multiset/label_frames.py --src $SRC --split $SPLIT --crops $CROPS --rows $M/rows/$SRC --board $BOARD --out $M/labels/r$RND/${SRC}_${SPLIT}_$K.jsonl --shard $K --nshard $N $EXTRA > $M/labels/r$RND/${SRC}_${SPLIT}_$K.log 2>&1
+/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python src/pieces/multiset/label_frames.py --src $SRC --split $SPLIT --crops $CROPS --rows $M/rows/$SRC --board $BOARD --out $M/labels/r$RND/${SRC}_${SPLIT}_$K.jsonl --shard $K --nshard $N --threads ${THREADS:-1} $EXTRA > $M/labels/r$RND/${SRC}_${SPLIT}_$K.log 2>&1
