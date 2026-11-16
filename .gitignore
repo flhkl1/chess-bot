@@ -27,3 +27,4 @@ data/
 results/pieces/real/overhead/feh/
 results/pieces/overhead/probs_*.npz
 results/pieces/rules/*.pkl
+results/pieces/real/rules/feh/
