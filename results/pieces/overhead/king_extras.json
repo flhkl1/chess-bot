@@ -37,5 +37,44 @@
   },
   "mid_frames_occupied_squares_mean": 4.424710424710424,
   "mid_frames_n": 777
+ },
+ "t3r18up": {
+  "king_called": {
+   "P": 15,
+   "N": 51,
+   "B": 170,
+   "R": 23,
+   "Q": 16,
+   "K": 27,
+   "E": 61
+  },
+  "mid_frames_occupied_squares_mean": 4.498069498069498,
+  "mid_frames_n": 777
+ },
+ "r18plain": {
+  "king_called": {
+   "P": 6,
+   "N": 13,
+   "B": 116,
+   "R": 15,
+   "Q": 81,
+   "K": 121,
+   "E": 11
+  },
+  "mid_frames_occupied_squares_mean": 6.380952380952381,
+  "mid_frames_n": 777
+ },
+ "multiset_plain": {
+  "king_called": {
+   "P": 0,
+   "N": 0,
+   "B": 0,
+   "R": 0,
+   "Q": 0,
+   "K": 0,
+   "E": 363
+  },
+  "mid_frames_occupied_squares_mean": 0.0,
+  "mid_frames_n": 777
  }
 }

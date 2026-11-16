@@ -124,7 +124,7 @@ def game_runs(src, k):
         by.setdefault((p["a"]["video_id"], p["a"]["game"]), []).append(p)
     firsts, caught, runs = [], 0, 0
     for key, ps in by.items():
-        ps.sort(key=lambda p: p["a"]["ply"])
+        ps = sorted((p for p in ps if p["b"]["ply"] - p["a"]["ply"] == 1), key=lambda p: p["a"]["ply"])  # a jump pair ends a run
         i = 0
         while i < len(ps):
             run_ = [ps[i]]
@@ -169,12 +169,16 @@ if __name__ == "__main__":
         train += RR.load(src, "train", set(json.load(open(f"data/pieces/multiset/rows/{src}_calib_videos.json"))))
     rt_ = run(train)
     dtrue = np.array([r[2]["true"] for r in rt_ if r[0] == "single" and r[2]["true"] is not None])
-    k = next(kk for kk in range(1, 12) if (dtrue >= kk).mean() <= 0.05)
-    print("train true moves: share with d* >= 1/2/3/4/5:", [round(float((dtrue >= j).mean()), 3) for j in range(1, 6)], "-> k =", k)
-    out = {"k": k, "train_share": [float((dtrue >= j).mean()) for j in range(1, 8)]}
+    k_all = next(kk for kk in range(1, 64) if (dtrue >= kk).mean() <= 0.05)
+    dacc = np.array([r[2]["true"] for r in rt_ if r[0] == "single" and r[2]["true"] is not None and acc_ids.get(r[1]["a"]["id"]) and acc_ids.get(r[1]["b"]["id"])])
+    k_acc = next(kk for kk in range(1, 64) if (dacc >= kk).mean() <= 0.05)
+    print("train true moves (all): share with d* >= 1/2/3/4/5:", [round(float((dtrue >= j).mean()), 3) for j in range(1, 6)], "-> k_all =", k_all)
+    print("train true moves (both frames validator-accepted, n=%d): share with d* >= 1/2/3/4/5:" % len(dacc), [round(float((dacc >= j).mean()), 3) for j in range(1, 6)], "-> k_acc =", k_acc)
+    out = {"k_all": k_all, "k_acc": k_acc, "train_share_all": [float((dtrue >= j).mean()) for j in range(1, 8)], "train_share_acc": [float((dacc >= j).mean()) for j in range(1, 8)]}
     for src in ("yunker", "chessflow"):
         test = RR.load(src, "test")
         for subset in ("all", "accepted"):
+            k = k_all if subset == "all" else k_acc
             sel = [p for p in test if subset == "all" or (acc_ids.get(p["a"]["id"]) and acc_ids.get(p["b"]["id"]))]
             res = run(sel)
             S = [r[2] for r in res if r[0] == "single"]
@@ -184,9 +188,19 @@ if __name__ == "__main__":
                 v = [s[name] for s in S if s[name] is not None]
                 cell[name] = [int(sum(x >= k for x in v)), len(v)]
             cell["jump"] = [int(sum(x >= k for x in J)), len(J)]
+            curve = {}
+            for kk in (1, 2, 3, 4, 5, 6, 8, 12, 23, 27):
+                row = {}
+                for name in ("true", "turn", "piece"):
+                    v = [x[name] for x in S if x[name] is not None]
+                    row[name] = round(100 * sum(a >= kk for a in v) / max(len(v), 1), 1)
+                row["jump"] = round(100 * sum(a >= kk for a in J) / max(len(J), 1), 1)
+                curve[kk] = row
+            cell["curve"] = curve
+            print("   curve (k: false alarm / out-of-turn / illegal piece / jump hit %):", {kk: (r["true"], r["turn"], r["piece"], r["jump"]) for kk, r in curve.items()})
             out[f"{src}|{subset}"] = cell
-            print(f"{src} {subset}: FA(true moves) {wil(*cell['true'])} | out-of-turn hits {wil(*cell['turn'])} | illegal-piece hits {wil(*cell['piece'])} | jump hits {wil(*cell['jump'])}")
-        firsts, runs = game_runs(src, k)
+            print(f"{src} {subset} (k={k}): FA(true moves) {wil(*cell['true'])} | out-of-turn hits {wil(*cell['turn'])} | illegal-piece hits {wil(*cell['piece'])} | jump hits {wil(*cell['jump'])}")
+        firsts, runs = game_runs(src, k_acc)
         ff = [f for f in firsts]
         nok = np.array([f[0] for f in ff])
         wrong = [f for f in ff if f[1] == "wrong"]
