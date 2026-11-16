@@ -116,6 +116,22 @@ def tile(p, tag):
 rng = np.random.default_rng(3)
 ims = [tile(ok[i], "OK") for i in rng.choice(len(ok), 4, replace=False)] + [tile(bad[i], "WRONG") for i in rng.choice(len(bad), 4, replace=False)]
 L.image_slide("04-01_examples", "Frames at t+1 with the move the reader chose (top: right moves, bottom: wrong moves)", L.mosaic(ims, 4, 470), "Held-out YunkerChess frames (frame at t+1), orange ring = source square and green ring = target square of the argmax legal move. Top row: correct moves, found with a fully automatic grid. Bottom row: wrong moves, usually hands over the board, a piece hidden behind another one, or two moves that differ by a few squares of an occluded region. Real frames are research-only and not committed.")
+# 04b robot-like false alarms (E2)
+E2 = json.load(open("results/pieces/overhead/e2_robot_like.json"))
+fig = L.new("Robot-like check: false alarms of the change flag on Kripner's fixed camera (no hands)")
+ax = fig.add_axes([0.06, 0.12, 0.9, 0.72])
+groups = ["all 259", "source and target both on a-f", "source or target on g-h (arm)"]
+variants = [("multiset|single", "multiset, single frames", L.GOOD), ("multiset|burst3", "multiset, mean of 3 frames", L.BLUE), ("multiset|burst5", "multiset, mean of 5 frames", L.ORANGE), ("t2vit|single", "ChessReD-only ViT-S, single", L.GREY)]
+for j, (k, lab, c) in enumerate(variants):
+    v = [float(E2[k][g][">= 2"].split("%")[0]) for g in groups]
+    ax.bar(np.arange(3) + (j - 1.5) * 0.2, v, 0.19, color=c, label=lab)
+    for i, x in enumerate(v):
+        ax.text(i + (j - 1.5) * 0.2, x + 1, f"{x:.0f}", ha="center", fontsize=10)
+ax.set_xticks(range(3), [g.replace(" (arm)", "\n(arm)") for g in groups])
+ax.set_ylabel("episodes with >= 2 extra changed squares (%)")
+ax.set_ylim(0, 105)
+ax.legend(loc="upper left")
+L.slide("04-02_robot_like_false_alarms", fig, "False alarms of the change statistic (>= 2 extra changed squares besides the expected {source, target}) between the first and last frame of Kripner's episodes: fixed camera, no hands. The multiset ViT-S has 14% (squares on a-f) to 22% (all) false alarms at >= 2 extra squares and 3-5% at >= 3; averaging the probabilities over several first/last frames makes it worse (the arm is already moving), and the ChessReD-only ViT-S is much worse (75%). So hands were not the only source of false alarms; the parked arm and per-square misreads also matter.")
 # 05 limits
 fig = L.new("What this does and does not show")
 txt = """SHOWS
