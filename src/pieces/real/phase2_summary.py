@@ -17,11 +17,12 @@ for f in os.listdir(R):
     if f.startswith("report_") and f.endswith(".json") and f != "report_phase2.json":
         d = json.load(open(f"{R}/{f}"))
         rep.update(d)  # {arm name: {group: summary}}
-NAMES = {"base": "BASE (all train photos)", "lao_elev": "LAO-elev real only", "r1_lao_elev": "R1 homography", "r3_lao_elev": "R3 ViewCrafter",
-         "lao_az": "LAO-az real only", "r1_lao_az": "R1 homography", "r3_lao_az": "R3 ViewCrafter", "r1_full": "R1-full", "r3_full": "R3-full"}
-BLOCKS = [("LAO-elev: train < 45 deg", ["lao_elev", "r1_lao_elev", "r3_lao_elev"], ["elev >= 45", "elev >= 48"]),
-          ("LAO-az: train White half", ["lao_az", "r1_lao_az", "r3_lao_az"], ["Black half (az 90-270)"]),
-          ("full data", ["base", "r1_full", "r3_full"], ["all test", "elev >= 45", "Black half (az 90-270)"])]
+NAMES = {"base": "BASE (all train photos)", "lao_elev": "LAO-elev real only", "r1_lao_elev": "R1 homography (all LAO photos)", "r1eq_lao_elev": "R1-equal homography (bulk photos)", "r3_lao_elev": "R3 ViewCrafter",
+         "lao_az": "LAO-az real only", "r1_lao_az": "R1 homography (all LAO photos)", "r1eq_lao_az": "R1-equal homography (bulk photos)", "r3_lao_az": "R3 ViewCrafter",
+         "r1_full": "R1-full homography", "r1eq_full": "R1-equal-full homography", "r3_full": "R3-full ViewCrafter"}
+BLOCKS = [("LAO-elev: train < 45 deg", ["lao_elev", "r1_lao_elev", "r1eq_lao_elev", "r3_lao_elev"], ["elev >= 45", "elev >= 48"]),
+          ("LAO-az: train White half", ["lao_az", "r1_lao_az", "r1eq_lao_az", "r3_lao_az"], ["Black half (az 90-270)"]),
+          ("full data", ["base", "r1_full", "r1eq_full", "r3_full"], ["all test", "elev >= 45", "Black half (az 90-270)"])]
 
 
 def cell(r, k):
@@ -49,7 +50,7 @@ def bars(arms, groups, labels, title, fn):
     x = np.arange(len(groups))
     w = 0.8 / max(len(arms), 1)
     fig, ax = plt.subplots(figsize=(1.6 * len(groups) + 3, 4))
-    cols = ["#888888", "#3b6fb6", "#e0a030", "#2e9e5b", "#c0392b"]
+    cols = ["#888888", "#3b6fb6", "#e0a030", "#8e5ea2", "#c0392b"]
     for i, a in enumerate(arms):
         v = np.array([rep[a][g]["all64_gt"] if rep[a][g]["n"] else np.nan for g in groups]) * 100
         lo = np.array([rep[a][g]["all64_gt_ci"][0] if rep[a][g]["n"] else np.nan for g in groups]) * 100
@@ -67,8 +68,11 @@ def bars(arms, groups, labels, title, fn):
 
 
 eg = [f"elev {lo}-{lo + 10}" for lo in (20, 30, 40, 50)]
-bars(["base", "lao_elev", "r1_lao_elev", "r3_lao_elev"], eg, ["20-30", "30-40", "40-50", "50-60"], "LAO-elev: boards fully right by camera elevation (deg), test photos", "fig_elev_bins.png")
+bars(["base", "lao_elev", "r1_lao_elev", "r1eq_lao_elev", "r3_lao_elev"], eg, ["20-30", "30-40", "40-50", "50-60"], "LAO-elev: boards fully right by camera elevation (deg), test photos", "fig_elev_bins.png")
 ag = [f"az {lo}-{lo + 45}" for lo in range(0, 360, 45)]
-bars(["base", "lao_az", "r1_lao_az", "r3_lao_az"], ag, [f"{lo}-{lo + 45}" for lo in range(0, 360, 45)], "LAO-az: boards fully right by azimuth (deg; 90-270 = held-out Black half)", "fig_az_bins.png")
-bars(["base", "lao_elev", "r1_lao_elev", "r3_lao_elev", "lao_az"], ["elev >= 45", "elev >= 48", "Black half (az 90-270)", "all test"], ["elev >= 45", "elev >= 48", "Black half", "all test"], "Held-out test sets", "fig_heldout.png")
+bars(["base", "lao_az", "r1_lao_az", "r1eq_lao_az", "r3_lao_az"], ag, [f"{lo}-{lo + 45}" for lo in range(0, 360, 45)], "LAO-az: boards fully right by azimuth (deg; 90-270 = held-out Black half)", "fig_az_bins.png")
+for pair in (("elev", ["base", "lao_elev", "r1_lao_elev", "r1eq_lao_elev", "r3_lao_elev"], ["elev >= 45", "elev >= 48"], ["elev >= 45", "elev >= 48"], "LAO-elev held-out test sets (boards fully right)", "fig_heldout_elev.png"),
+             ("az", ["base", "lao_az", "r1_lao_az", "r1eq_lao_az", "r3_lao_az"], ["Black half (az 90-270)", "White half (az <90 or >=270)"], ["Black half (held out)", "White half (seen)"], "LAO-az held-out test set (boards fully right)", "fig_heldout_az.png"),
+             ("full", ["base", "r1_full", "r1eq_full", "r3_full"], ["all test", "elev >= 45", "Black half (az 90-270)"], ["all test", "elev >= 45", "Black half"], "Full-data models (boards fully right)", "fig_full.png")):
+    bars(*pair[1:])
 print("figures written")
