@@ -24,6 +24,35 @@ Commands: `run_r1.sh full`, `run_r1eq.sh lao_elev|lao_az|full`. R1-full: +2,880 
 
 Reading: on the full-data model, homography views give a small gain on the steep photos (>= 45 deg: 88.1% -> 91.0% of boards) and overall (90.5% -> 92.8%), all within overlapping CIs; the equal-source variant R1eq-full gives no gain (87.3% overall). For the held-out angles the equal-source homography views help LAO-elev (>= 45 deg: 70.1% -> 76.1%; >= 48 deg: 56.4% -> 61.5%, a smaller gain than R1's 80.6% / 69.2% with 2.1k views from 1,182 photos, i.e. more views and more source photos help) but not LAO-az (Black half 68.5% -> 66.4% with only 302 views limited to the 40 source photos). One seed each; gaps of this size are inside the CIs.
 
+## 2026-11-15: Phase 2 R3, ViewCrafter bulk set: label check, and R3-LAO-elev (design: entry below)
+**Bulk run:** 240 clips of ViewCrafter_25_512 on a Colab A100 (about 60 s and 20 GB peak per 25-frame clip, 0 failures; DONE 13:05 UTC 14 Nov), from 240 TRAIN photos (src/views/bulk_manifest.json). **Label check** (`src/pieces/real/vc_check.py`, BASE BoardNet; corner error = max over the 4 corners in squares between the detected board and the board plane projected through the frame's camera, best of 4 rotations; per-frame data results/pieces/real/views/vc_bulk_all.json): BoardNet's own floor on the unmodified 512x320 input frame (k=0) is 0.24 sq median, so 0.5 sq is the acceptance tolerance used for training (0.25 is shown for reference).
+
+| group | target | clips | frames (k=0..24) | accepted <=0.25 sq | <=0.5 sq | >1 sq | median err (sq) | k=3..24 step 3: <=0.5 sq |
+|---|---|---|---|---|---|---|---|---|
+| full | az_m45 | 15 | 375 | 27% | 86% | 13% | 0.29 | 83% |
+| full | az_p45 | 15 | 375 | 38% | 84% | 13% | 0.27 | 80% |
+| full | elev_m15 | 15 | 375 | 39% | 93% | 5% | 0.27 | 92% |
+| full | elev_p20 | 15 | 375 | 25% | 82% | 11% | 0.30 | 78% |
+| lao_az | az_m90 | 23 | 575 | 24% | 80% | 13% | 0.31 | 78% |
+| lao_az | az_p90 | 17 | 425 | 30% | 75% | 20% | 0.30 | 75% |
+| lao_elev | elev_p20 | 70 | 1750 | 23% | 84% | 8% | 0.32 | 81% |
+| lao_elev | elev_to80 | 70 | 1750 | 25% | 63% | 26% | 0.33 | 58% |
+| **lao_elev (all)** | | 140 | 3500 | 24% | 74% | 17% | 0.32 | 69% |
+| **lao_az (all)** | | 40 | 1000 | 26% | 78% | 16% | 0.31 | 77% |
+| **full (all)** | | 60 | 1500 | 32% | 86% | 11% | 0.28 | 84% |
+
+
+Reading: frames follow the requested camera well for small moves and degrade along the trajectory (frame 3: 48% within 0.25 sq, frame 24: 7%; median error 0.25 -> 0.66 sq). Elevation +20 deg and -15 deg clips are the most reliable (82-93% of frames within 0.5 sq); the long rise to about 80 deg is the weakest (63% within 0.5 sq, 26% of frames more than 1 square off); azimuth +-90 clips are better than the first samples suggested (75-80% within 0.5 sq, 13-20% more than 1 sq off). Examples with the projected grid and FEN letters: results/pieces/real/fig_generated_examples.png and results/pieces/real/views/vc_samples_sheet_*.jpg, vc_bulk_all_sheet_*.jpg (not committed: derived from ChessReD).
+
+**R3-LAO-elev** (LAO-elev recipe + 792 accepted frames from the 140 `lao_elev` clips = frames 3,6,...,24 within 0.5 sq of the LAO-elev BoardNet's detection; 1,120 candidates): per-square % / all-64 boards % (GT corners), 95% CIs.
+
+| test subset | BASE | LAO-elev real only | R1 (2.1k homography views) | R1-equal (1.1k homography views, same photos) | R3 (792 ViewCrafter frames, same photos) | R3 all-64 detected corners |
+|---|---|---|---|---|---|---|
+| elev >= 45 (n=67) | 99.8 (99.6-99.9) / 88.1 (80.6-95.5) | 99.0 (98.4-99.4) / 70.1 (58.2-80.6) | 99.3 (98.7-99.7) / 80.6 (71.6-89.6) | 99.2 (98.7-99.6) / 76.1 (65.7-85.1) | 99.1 (98.6-99.5) / 68.7 (58.2-79.1) | 71.6 (61.2-82.1) |
+| elev >= 48 (n=39) | 99.7 (99.5-99.9) / 84.6 (71.8-94.9) | 98.4 (97.7-99.1) / 56.4 (41.0-71.8) | 98.9 (98.2-99.5) / 69.2 (53.8-82.1) | 98.7 (97.9-99.4) / 61.5 (46.2-74.4) | 98.8 (98.2-99.4) / 61.5 (46.2-76.9) | 59.0 (41.0-71.9) |
+
+Reading: ViewCrafter frames do NOT close the LAO-elev gap in this setup: >= 45 deg boards 70.1% (real only) -> 68.7% (R3), >= 48 deg 56.4% -> 61.5%, both inside the CIs, whereas homography views of the same photos gave 76.1% / 61.5% and R1 (more photos and views) 80.6% / 69.2%. Overall test boards fall 83.3% (R3) vs 87.3% (LAO-elev): the seen angles are not helped either. Plausible reasons (not tested): the frames are 512x320 (board squares about 25-40 px against 100+ in the real photos), and the label noise (BoardNet disagrees with the projected grid by up to 0.5 sq in the kept frames). One seed.
+
 ## 2026-11-14: Phase 2 R3 (ViewCrafter frames) and R1-equal (DESIGN, written before the R3 and R1-equal runs)
 Question: do generative views (ViewCrafter_25_512 on Colab, A100, about 60 s per 25-frame clip) help more than plain homography views, with the SAME source photos? Bulk set (src/views/bulk_inputs.py, src/views/bulk_manifest.json): 240 clips from TRAIN photos: 140 LAO-elev photos (elevation < 45; half `elev_to80`, half `elev_p20`), 40 LAO-az photos (White half; azimuth +-90 toward the Black half), 60 general photos (elev_p20 / elev_m15 / az_p45 / az_m45). This mix was rebalanced after checking the first sample clips: elevation clips follow the requested camera (projected grid stays on the board), azimuth clips drift (see the sample check entry).
 Frames: every 3rd frame from 3 to 24 (8 per clip; frame 0 is the input and 1-2 are near duplicates). Label = board plane projected through the frame's camera (DUSt3R point cloud, RANSAC plane, corner rays); a frame is kept only if the arm's BoardNet detects the board within 0.5 square of the projected corners (0.5, not the 0.25 of R1, because on the unmodified 512x320 input frame BoardNet's own median error is already 0.24-0.26 sq).
