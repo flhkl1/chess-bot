@@ -22,3 +22,5 @@ results/pieces/real/stress/fenit_*.json
 __pycache__/
 *.pyc
 results/pieces/real/stress/feh/
+results/pieces/real/multiset/feh/
+data/
