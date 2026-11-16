@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--arch", default="squares", help="squares | r18-current | r18-tight | dinos-frozen-current | dinos-ft-current | ... (stress/crop_models.py)")
     ap.add_argument("--bs_sq", type=int, default=0)
     ap.add_argument("--extra", default=None, help="JSON list of multi-style frames [{path, corners}] added to the TRAIN set (board net)")
+    ap.add_argument("--save_last", action="store_true", help="also save the final-epoch weights as <net>_last.pt (selection by ChessReD val alone can pick a barely-adapted epoch in self-training)")
     ap.add_argument("--init", default=None, help="state_dict to start from (self-training rounds start from the previous BoardNet)")
     ap.add_argument("--extra_val", default=None, help="JSON list of multi-style val frames (square net monitoring)")
     ap.add_argument("--real_repeat", type=int, default=1, help="repeat the ChessReD train photos this many times in the epoch")
@@ -128,6 +129,8 @@ def main():
         rec["sec"] = time.time() - t0
         hist.append(rec)
         print(json.dumps(rec), flush=True)
+        if a.save_last:
+            torch.save(m.state_dict(), os.path.join(a.out, f"{a.net}_last.pt"))
         if score > best:
             best = score
             torch.save(m.state_dict(), os.path.join(a.out, f"{a.net}.pt"))
