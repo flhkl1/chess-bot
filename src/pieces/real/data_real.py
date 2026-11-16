@@ -60,7 +60,7 @@ def get_item(idx, item):
         img = cv2.imread(item["path"])
         c = np.asarray(item["corners"], float)
         h, w = img.shape[:2]
-        f = float(max(h, w))
+        f = float(item.get("f", max(h, w)))
         return item["path"], img, c, apply_h(h_from_corners(c), LATTICE), np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.0]])
     if isinstance(item, (tuple, list)) and isinstance(item[1], str):
         # ViewCrafter frame: (photo id, clip dir with labels.json + frame_XX.png, frame index, ...); labels = projected board plane
@@ -159,7 +159,7 @@ class RealSquareDataset(Dataset):
         if self.train:
             canvas = photometric(canvas, rng, 0.8)
         perm = canvas_perm(i)
-        y = self.idx.labels[iid]
+        y = np.asarray(self.ids[k]["y"]) if isinstance(self.ids[k], dict) else self.idx.labels[iid]
         typ = np.where(y == 0, 0, np.where(y <= 6, y, y - 6))
         side = np.where(y == 0, -1, np.where(y <= 6, 0, 1))
         lum = np.where(side == 0, 0.85, np.where(side == 1, 0.1, 0.0)).astype(np.float32)  # white pieces light, black dark

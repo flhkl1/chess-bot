@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--arch", default="squares", help="squares | r18-current | r18-tight | dinos-frozen-current | dinos-ft-current | ... (stress/crop_models.py)")
     ap.add_argument("--bs_sq", type=int, default=0)
     ap.add_argument("--extra", default=None, help="JSON list of multi-style frames [{path, corners}] added to the TRAIN set (board net)")
+    ap.add_argument("--extra_val", default=None, help="JSON list of multi-style val frames (square net monitoring)")
     ap.add_argument("--real_repeat", type=int, default=1, help="repeat the ChessReD train photos this many times in the epoch")
     ap.add_argument("--views", default=None, help="JSON list of accepted generated views [photo id, elev, az, dist, err] added to the TRAIN set only")
     a = ap.parse_args()
@@ -72,6 +73,8 @@ def main():
     if a.views:
         vw = json.load(open(a.views))
         tr = tr + [tuple(v[:4]) for v in vw if int(v[0]) in set(tr)]  # views of train photos only (never val/test)
+    if a.extra_val and a.net == "squares":
+        va = va + json.load(open(a.extra_val))
     print(f"{a.net}: train {n_real} real photos + {len(tr) - n_real} generated views, val {len(va)} photos", flush=True)
     os.makedirs(a.out, exist_ok=True)
     DS = RealBoardDataset if a.net == "board" else RealSquareDataset
