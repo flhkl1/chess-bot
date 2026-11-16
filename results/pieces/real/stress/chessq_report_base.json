@@ -1,0 +1,248 @@
+{
+ "base": {
+  "auto|auto": {
+   "n": 50,
+   "squares": 41.5,
+   "squares_ci": [
+    30.781250000000004,
+    51.7203125
+   ],
+   "exact": 0,
+   "exact_pct": 0.0,
+   "mean_wrong": 37.44,
+   "mean_wrong_ci": [
+    30.898999999999997,
+    44.3
+   ]
+  },
+  "auto|best": {
+   "n": 50,
+   "squares": 42.21875000000001,
+   "squares_ci": [
+    32.05859375000001,
+    52.1
+   ],
+   "exact": 0,
+   "exact_pct": 0.0,
+   "mean_wrong": 36.98,
+   "mean_wrong_ci": [
+    30.656,
+    43.482499999999995
+   ]
+  },
+  "verified|auto": {
+   "n": 21,
+   "squares": 73.80952380952381,
+   "squares_ci": [
+    64.73214285714286,
+    81.39880952380952
+   ],
+   "exact": 0,
+   "exact_pct": 0.0,
+   "mean_wrong": 16.761904761904763,
+   "mean_wrong_ci": [
+    11.904761904761905,
+    22.571428571428573
+   ]
+  },
+  "verified|best": {
+   "n": 21,
+   "squares": 74.85119047619048,
+   "squares_ci": [
+    66.59040178571429,
+    82.21726190476191
+   ],
+   "exact": 0,
+   "exact_pct": 0.0,
+   "mean_wrong": 16.095238095238095,
+   "mean_wrong_ci": [
+    11.380952380952381,
+    21.382142857142856
+   ]
+  },
+  "recall|auto": {
+   "empty": 88.7,
+   "P": 44.0,
+   "N": 33.3,
+   "B": 33.3,
+   "R": 57.1,
+   "Q": 31.6,
+   "K": 57.1,
+   "p": 41.8,
+   "n": 29.4,
+   "b": 50.0,
+   "r": 42.3,
+   "q": 22.2,
+   "k": 38.1
+  },
+  "recall|best": {
+   "empty": 90.0,
+   "P": 44.0,
+   "N": 33.3,
+   "B": 33.3,
+   "R": 57.1,
+   "Q": 36.8,
+   "K": 57.1,
+   "p": 42.7,
+   "n": 29.4,
+   "b": 50.0,
+   "r": 42.3,
+   "q": 22.2,
+   "k": 38.1
+  },
+  "by_set": {
+   "chessbar": {
+    "n": 5,
+    "squares": 92.1875,
+    "squares_ci": [
+     88.4375,
+     95.3125
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 5.0,
+    "mean_wrong_ci": [
+     3.0,
+     7.4
+    ]
+   },
+   "gab": {
+    "n": 2,
+    "squares": 46.875,
+    "squares_ci": [
+     39.0625,
+     54.6875
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 34.0,
+    "mean_wrong_ci": [
+     29.0,
+     39.0
+    ]
+   },
+   "oleg": {
+    "n": 1,
+    "squares": 23.4375,
+    "squares_ci": [
+     23.4375,
+     23.4375
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 49.0,
+    "mean_wrong_ci": [
+     49.0,
+     49.0
+    ]
+   },
+   "wooden": {
+    "n": 3,
+    "squares": 72.39583333333333,
+    "squares_ci": [
+     62.5,
+     79.6875
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 17.666666666666668,
+    "mean_wrong_ci": [
+     13.0,
+     24.0
+    ]
+   },
+   "ber-tiny": {
+    "n": 3,
+    "squares": 70.83333333333333,
+    "squares_ci": [
+     62.5,
+     75.0
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 18.666666666666668,
+    "mean_wrong_ci": [
+     16.0,
+     24.0
+    ]
+   },
+   "google-brown-tournament": {
+    "n": 2,
+    "squares": 93.75,
+    "squares_ci": [
+     92.1875,
+     95.3125
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 4.0,
+    "mean_wrong_ci": [
+     3.0,
+     5.0
+    ]
+   },
+   "google-green-tournament": {
+    "n": 1,
+    "squares": 92.1875,
+    "squares_ci": [
+     92.1875,
+     92.1875
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 5.0,
+    "mean_wrong_ci": [
+     5.0,
+     5.0
+    ]
+   },
+   "susu-black-grey-framed": {
+    "n": 4,
+    "squares": 65.625,
+    "squares_ci": [
+     61.328125,
+     68.359375
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 22.0,
+    "mean_wrong_ci": [
+     20.25,
+     24.75
+    ]
+   }
+  },
+  "by_markers": {
+   "present": {
+    "n": 14,
+    "squares": 78.34821428571428,
+    "squares_ci": [
+     68.86160714285714,
+     86.83314732142857
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 13.857142857142858,
+    "mean_wrong_ci": [
+     8.426785714285714,
+     19.928571428571427
+    ]
+   },
+   "absent": {
+    "n": 7,
+    "squares": 64.73214285714286,
+    "squares_ci": [
+     49.33035714285714,
+     75.22321428571428
+    ],
+    "exact": 0,
+    "exact_pct": 0.0,
+    "mean_wrong": 22.571428571428573,
+    "mean_wrong_ci": [
+     15.857142857142858,
+     32.42857142857143
+    ]
+   }
+  }
+ }
+}
