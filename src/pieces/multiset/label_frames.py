@@ -12,6 +12,7 @@ import json
 import os
 import sys
 import time
+import zlib
 
 import cv2
 import numpy as np
@@ -130,7 +131,7 @@ if __name__ == "__main__":
     if a.only_ids:
         keep = set(json.load(open(a.only_ids)))
         ids = [i for i in ids if i in keep]
-    ids = [i for j, i in enumerate(ids) if j % a.nshard == a.shard]
+    ids = [i for i in ids if zlib.crc32(i.encode()) % a.nshard == a.shard]  # stable shard: the crop set grows while the fetch runs
     if a.limit:
         ids = ids[: a.limit]
     done = set()
@@ -145,7 +146,11 @@ if __name__ == "__main__":
     t0 = time.time()
     with open(a.out, "a") as f:
         for n, i in enumerate(ids):
+            if time.time() - os.path.getmtime(files[i]) < 60:
+                continue  # still being written by the fetcher
             im = cv2.imread(files[i])
+            if im is None:
+                continue
             try:
                 res, y = process(im, rows[i]["fen"], bn, on)
             except Exception as e:  # noqa: BLE001
