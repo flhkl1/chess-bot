@@ -23,6 +23,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--squares", required=True)
 ap.add_argument("--tag", required=True)
 ap.add_argument("--arch", default="squares")
+ap.add_argument("--auto_json", default="chessq_auto.json", help="automatic corners file (in results/pieces/real/stress/)")
 a = ap.parse_args()
 from crop_models import make_net  # noqa: E402
 
@@ -30,7 +31,7 @@ sn = make_net(a.arch).cuda().eval()
 sn.load_state_dict(torch.load(a.squares))
 R = "results/pieces/real/stress"
 M = {m["id"]: m for m in map(json.loads, open("data/pieces/stress/chessq/metadata.jsonl"))}
-auto = json.load(open(f"{R}/chessq_auto.json"))
+auto = json.load(open(f"{R}/{a.auto_json}"))
 ver = json.load(open(f"{R}/chessq_corners_final.json"))["verified"]
 
 
