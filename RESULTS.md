@@ -673,3 +673,16 @@ Note (cr3 run): the first cr3 job stalled after epoch 1 (data-loader workers los
 
 ## 2026-11-16: PART 3F design (one GPU run after cr3; written before the run)
 Recipe: the multiset recipe (DINOv2 ViT-S/14 fine-tuned, 4 epochs, batch 2 boards, lr 1e-3, same 11,625 video frames, same validation) PLUS (a) samryan18's 484 accepted overhead photos as extra training frames (MIT dataset, one set on a green mat), PLUS (b) the elevation-scaled upright crop `uprightel` (the upward headroom shrinks with the camera elevation estimated from the corners: up = clip(0.9 + 2.0 tan(40 deg)/tan(elev), 1.2, 3.0) squares above the cell centre instead of the fixed 2.9; elevation = the camera height angle from the same homography/focal solve that gives the nadir), PLUS (c) ChessReD x3 if the cr3 run shows that up-weighting ChessReD helps its exact boards without hurting the rest (otherwise x1). Fenit is NOT in training (our only real overhead test); Kripner frames are not in training. Scored on: held-out video frames (accepted), ChessReD test per elevation, ChessQ automatic and verified, Fenit overall and 65-91 deg, Kripner king type / occupancy / moves (fixed-camera grid), compared with the original multiset model by paired bootstrap. Confounds, stated up front: one seed; crop, data and ChessReD weight change together in this single run, so a gain or loss cannot be attributed to one of them (the R18 plain-vs-upright comparison of 3B is the only isolated crop evidence); samryan18 is one set, one mat and one camera height, so any overhead gain may be partly set memorisation (Fenit, a different set and mat, is the guard).
+
+### Part 3C result: cr3 (ChessReD x3) vs the original multiset ViT-S (same recipe otherwise; one seed; paired bootstrap over frames/photos, cr3 - original)
+| set | original multiset | cr3 | paired cr3 - original |
+|---|---|---|---|
+| ChessReD2K test (306), squares / exact | 99.7 / 88.6% | 99.8 / **90.2%** (86.9-93.5) | +0.05 / +1.6 pts (-2.0, +5.2) |
+| ChessReD by elevation, exact: 20-30 / 30-40 / 40-50 / 50-60 deg | 66.7 / 96.7 / 90.0 / 57.9 | 66.7 / 95.9 / 92.1 / 68.4 | |
+| held-out video frames (1,906), squares / exact | 99.10 / 62.5% | 99.05 / 60.3% | -0.04 / -2.2 pts (-4.3, -0.1) |
+| ChessQ automatic (50), squares / exact | 87.2 / 10 | 86.5 / 6 | -0.7 / -8 pts (-18, 0) |
+| ChessQ verified (30), squares / exact | 93.9 / 6 | 93.5 / 2 | -0.4 / -13 pts (-27, -3) |
+| Fenit (299), squares / exact / colour / type | 95.3 / 81 / 91.8 / 86.3 | 94.8 / 78 / 89.5 / 87.0 | -0.5 / -1.0 pts |
+| Fenit 65-91 deg (37), exact / colour / type | 1 / 95.1 / 67.9 | 1 / 94.3 / 68.6 | |
+| Kripner king called K (a-f, 363 frames) / most-occupied = king / move (a) / (b) | 5.8% / 98.6% / 79.5% / 71.4% | 4% / 97.8% / 79.9% / 73.0% | |
+Reading: tripling ChessReD recovers about 1.6 of the 3.9 exact-board points on ChessReD, which is inside the noise of 306 photos (CI -2.0 to +5.2), and costs slightly elsewhere (video exact -2.2, ChessQ exact down, Fenit squares -0.5). So under-weighting is NOT clearly the explanation of the ChessReD drop (the drop may be partly noise: the original T2 ChessReD-only ViT-S got 92.5% on one seed, the multiset 88.6%, cr3 90.2%); the up-weighting does not touch the overhead king collapse (K 4%). The F run therefore uses ChessReD x1.
