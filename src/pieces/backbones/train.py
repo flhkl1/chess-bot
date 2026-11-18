@@ -86,6 +86,7 @@ def main():
     ap.add_argument("--lora", type=int, default=0, help="LoRA rank on the trunk linears (0 = full fine-tune)")
     ap.add_argument("--grad_ckpt", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--auto", action="store_true", help="probe at start: gradient checkpointing OFF if the step fits in <= 85%% of GPU memory (about 30%% faster), else ON; workers = vCPU count. The recipe (boards per step, K, lr) is NOT changed.")
     ap.add_argument("--max_steps", type=int, default=0, help="timing pilot: stop after this many steps")
     ap.add_argument("--limit_boards", type=int, default=0)
     a = ap.parse_args()
@@ -101,6 +102,8 @@ def main():
         tr = tr[:: max(1, len(tr) // a.limit_boards)]
     print(f"{a.arch}: train {len(tr)} boards, val {len(va)}, cpus {os.cpu_count()}, workers {a.workers}", flush=True)
     os.makedirs(a.out, exist_ok=True)
+    if a.auto:
+        a.workers = os.cpu_count() or a.workers
     dl = DataLoader(RealSquareDataset(idx, tr, True), batch_size=a.bs, shuffle=True, drop_last=True, num_workers=a.workers, persistent_workers=True, prefetch_factor=4)
     dv = DataLoader(RealSquareDataset(idx, va, False), batch_size=4, num_workers=min(a.workers, 4))
     net = BackboneNet(a.arch, pretrained=True, grad_ckpt=a.grad_ckpt).cuda()
@@ -110,6 +113,28 @@ def main():
         cfg = LoraConfig(r=a.lora, lora_alpha=2 * a.lora, target_modules=r".*\.(qkv|q_proj|k_proj|v_proj|proj|fc1|fc2|w12|w3|fc|pwconv1|pwconv2)", lora_dropout=0.0)
         net.bb = get_peft_model(net.bb, cfg)  # trunk base weights frozen, adapters train; head always trains
         net.bb.print_trainable_parameters()
+    if a.auto:
+        tot = torch.cuda.get_device_properties(0).total_memory
+        for ck in (False, True):
+            net.bb.set_grad_checkpointing(ck) if hasattr(net.bb, "set_grad_checkpointing") else None
+            torch.cuda.reset_peak_memory_stats()
+            try:
+                net.train()
+                cv = torch.randn(a.bs, 3, 640, 640, device="cuda")
+                nd = torch.tensor([[320.0, 1e4, 40.0]] * a.bs, device="cuda")
+                with torch.autocast("cuda", dtype=torch.bfloat16):
+                    o = net(cv, nd, torch.randint(0, 64, (a.bs, a.k), device="cuda"))
+                sum(v.float().sum() for v in o.values()).backward()
+                peak = torch.cuda.max_memory_allocated()
+                net.zero_grad(set_to_none=True)
+                print(f"auto: grad_ckpt={ck}: peak {peak / 1e9:.1f} of {tot / 1e9:.1f} GB", flush=True)
+                if peak <= 0.85 * tot:
+                    break
+            except torch.OutOfMemoryError:
+                net.zero_grad(set_to_none=True)
+                torch.cuda.empty_cache()
+                print(f"auto: grad_ckpt={ck}: OOM", flush=True)
+        print(f"auto: using grad_ckpt={ck}, workers={a.workers}", flush=True)
     n_train = sum(p.numel() for p in net.parameters() if p.requires_grad) / 1e6
     if a.lora:  # adapters at 10x the full-FT trunk lr, no layer decay
         groups = [{"params": [p for n, p in net.named_parameters() if p.requires_grad and not n.startswith("bb.")], "lr": a.lr_head},

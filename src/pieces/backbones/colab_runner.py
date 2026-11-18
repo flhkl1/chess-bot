@@ -53,7 +53,11 @@ def run_job(job, g):
 def heartbeat(state):
     while True:
         time.sleep(180)
-        print(f"[heartbeat {time.strftime('%H:%M:%S')}] running {state['job']} for {(time.time() - state['t0']) / 60:.0f} min", flush=True)
+        try:
+            g = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
+        except Exception:  # noqa: BLE001
+            g = "nvidia-smi n/a"
+        print(f"[heartbeat {time.strftime('%H:%M:%S')}] running {state['job']} for {(time.time() - state['t0']) / 60:.0f} min | GPU util, mem: {g}", flush=True)
 
 
 def main():
