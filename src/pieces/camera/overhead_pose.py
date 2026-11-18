@@ -2,7 +2,8 @@
 """Overhead-camera placement for any board and arm (issue #20).
 
 Keeps Kripner's overhead view as far as the layout allows and adjusts it so the WHOLE board, border included, is in frame.
-Frame: robot base frame of src/robot/board_geometry.py (mm, pan axis at the origin, +y toward the board, table z = 0, z up).
+Frame: PAN-AXIS frame (mm): origin on the shoulder-pan axis, +x = robot's right, +y toward the board, table z = 0, z up. (Kripner's world frame has its origin at the
+arm base, 38.8 mm behind the pan axis: subtract 38.8 mm from his y to get this frame; his lens (116, 31, 392) is (116, -7.8, 392) here.)
 
     from overhead_pose import overhead_pose, default_board_model
     bm  = default_board_model(square_mm=45, border_mm=25, arm="extended")          # or json.load(open("board_model.json"))
@@ -40,7 +41,8 @@ KRIPNER_ELEV, KRIPNER_OFFSET = 57.2, 29.3        # deg: elevation at the board c
 # over the left tray, so the camera sees an empty board. `short` is a PLACEHOLDER (the extended pose). Replace via imaging_q / occluder_points.
 IMAGING_Q = {"extended": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3], "long": [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3], "short": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3]}
 BAND = (45.0, 60.0)                               # good recognition band for the elevation of the camera seen from a square (deg)
-BASE_DIST = {"short": 114.0, "extended": 70.0, "long": 70.0}   # recommended pan-axis to playing-area distance (mm): Kripner 114; arm-choice report 60-75
+PAN_Y = 38.8                                     # pan axis is this far ahead of the arm-base origin (Kripner world frame / URDF base_link)
+BASE_DIST = {"short": 114.0 - PAN_Y, "extended": 70.0, "long": 70.0}   # recommended pan-axis to playing-area distance (mm): Kripner 114 from his base origin = 75.2 from the pan axis; arm-choice report 60-75
 
 
 # ----------------------------------------------------------------------------- board and camera
@@ -140,8 +142,9 @@ def arm_keepout(arm, bm, base_xy=(0.0, 0.0), regions=(), n_sample=100000, keep=0
     xs = [bd.pt(u, v)[0] for u in (0, 8) for v in (0, 8)]; ys = [bd.pt(u, v)[1] for u in (0, 8) for v in (0, 8)]
     m = 80.0
     reach = ((min(xs) - m - base_xy[0], max(xs) + m - base_xy[0]), (min(ys) - m - base_xy[1], max(ys) + m - base_xy[1]))
-    P, n, nb = armgeom.swept_points(n_sample=n_sample, reach_xy=reach, regions=[(a - base_xy[0], b - base_xy[0], c - base_xy[1], d - base_xy[1]) for a, b, c, d in regions], keep=keep, poses=("HOME",))
-    return P + np.array([base_xy[0], base_xy[1], 0.0])
+    reach = (reach[0], (reach[1][0] + PAN_Y, reach[1][1] + PAN_Y))             # armgeom's frame has its origin at the arm base, PAN_Y behind the pan axis
+    P, n, nb = armgeom.swept_points(n_sample=n_sample, reach_xy=reach, regions=[(a - base_xy[0], b - base_xy[0], c - base_xy[1] + PAN_Y, d - base_xy[1] + PAN_Y) for a, b, c, d in regions], keep=keep, poses=("HOME",))
+    return P + np.array([base_xy[0], base_xy[1] - PAN_Y, 0.0])
 
 
 def arm_surface_points(arm, imaging_q=None, base_xy=(0.0, 0.0), n=30000, seed=0):
@@ -166,7 +169,7 @@ def arm_surface_points(arm, imaging_q=None, base_xy=(0.0, 0.0), n=30000, seed=0)
     r1, r2 = rng.random(n), rng.random(n)
     sq = np.sqrt(r1)
     P = (1 - sq)[:, None] * A[idx] + (sq * (1 - r2))[:, None] * B[idx] + (sq * r2)[:, None] * C[idx]
-    return P + np.array([base_xy[0], base_xy[1], 0.0]), note
+    return P + np.array([base_xy[0], base_xy[1] - PAN_Y, 0.0]), note
 
 
 def occluded_squares(bd, cam, occ_pts, king, radius_px=4.0, tol_mm=3.0):
