@@ -19,6 +19,8 @@ ap.add_argument("--batch", type=int, default=16)
 ap.add_argument("--workers", type=int, default=4)
 ap.add_argument("--fraction", type=float, default=1.0)
 ap.add_argument("--heartbeat", default=None)
+ap.add_argument("--data", default=None, help="yaml name under WORK (default <kind>.yaml)")
+ap.add_argument("--extra", nargs="*", default=[], help="key=value Ultralytics overrides")
 a = ap.parse_args()
 from ultralytics import YOLO  # noqa: E402
 
@@ -43,5 +45,6 @@ if resume:
     model.train(resume=True)
 else:
     extra = {"fliplr": 0.0} if a.kind == "pose" else {}
-    model.train(data=f"{Y.WORK}/{a.kind}.yaml", epochs=a.epochs, imgsz=a.imgsz, batch=a.batch, workers=a.workers, project=RUNS, name=a.name, exist_ok=True, fraction=a.fraction, cache=False,
+    extra.update({k: float(v) if v.replace(".", "", 1).isdigit() else v for k, v in (e.split("=") for e in a.extra)})
+    model.train(data=f"{Y.WORK}/{a.data or a.kind + '.yaml'}", epochs=a.epochs, imgsz=a.imgsz, batch=a.batch, workers=a.workers, project=RUNS, name=a.name, exist_ok=True, fraction=a.fraction, cache=False,
                 seed=0, deterministic=False, plots=False, patience=100, save_period=-1, **extra)

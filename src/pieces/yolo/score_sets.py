@@ -45,6 +45,29 @@ def pose_corners(p):
     return kp if (kp > 0).any() else None
 
 
+def refined(path, pc):
+    """YOLO-pose corners + the project's lattice refinement (src/pieces/real/stress/refine.py, sub-pixel X-corners + RANSAC homography); falls back to the raw pose corners when the refinement is not accepted.
+    Returns (corners oriented like pc, accepted)."""
+    import cv2
+
+    from refine import quad_ok, refine
+
+    im = cv2.imread(path)
+    if not quad_ok(np.asarray(pc, float), im.shape):
+        return pc, False
+    q, info = refine(im, np.asarray(pc, float))
+    if not info.get("accepted"):
+        return pc, False
+    q = np.asarray(q, float)
+    # the refinement returns the quad in some cyclic order: keep the pose net's labelling (nearest corner)
+    k = min(range(4), key=lambda k: np.linalg.norm(np.roll(q, -k, axis=0) - pc, axis=1).sum())
+    from data import order_ccw_visual
+
+    q = np.roll(order_ccw_visual(q), -k, axis=0)
+    k = min(range(4), key=lambda k: np.linalg.norm(np.roll(q, -k, axis=0) - pc, axis=1).sum())
+    return np.roll(q, -k, axis=0), True
+
+
 def angles(corners, p, f):
     if corners is None:
         return None, None
@@ -53,7 +76,7 @@ def angles(corners, p, f):
 
 def rows_gt_set(items, preds, thr, vit=None):
     """sets with oriented ground-truth (or validated) corners"""
-    rows, errs_o, errs_f = [], [], []
+    rows, errs_o, errs_f, errs_ro, errs_rf = [], [], [], [], []
     for it in items:
         p = preds[it["id"]]
         c, f, y = it["corners"], it.get("f"), it["y"]
@@ -61,18 +84,25 @@ def rows_gt_set(items, preds, thr, vit=None):
         r = {"id": it["id"], "y": y.tolist(), "elev": e, "az": a, "src": it.get("src", ""), "video": it.get("video", ""), "pred": decode_with(c, p, f, thr).tolist()}
         pc = pose_corners(p)
         if pc is None:
-            r["pred_b"], r["pred_b_free"] = ZERO, ZERO
+            r["pred_b"], r["pred_b_free"], r["pred_br"] = ZERO, ZERO, ZERO
             errs_o.append(np.inf)
             errs_f.append(np.inf)
+            errs_ro.append(np.inf)
+            errs_rf.append(np.inf)
         else:
             r["pred_b"] = decode_with(pc, p, None, thr).tolist()
             r["pred_b_free"] = best_rot(pc, p, None, thr, y)[0].tolist()
             errs_o.append(S.corner_err(pc, c, True))
             errs_f.append(S.corner_err(pc, c, False))
+            qr, ok = refined(it["path"], pc)
+            r["pred_br"] = decode_with(qr, p, None, thr).tolist()
+            r["refined_ok"] = bool(ok)
+            errs_ro.append(S.corner_err(qr, c, True))
+            errs_rf.append(S.corner_err(qr, c, False))
         if vit is not None and it["id"] in vit:
             r["vit"] = list(map(int, vit[it["id"]]))
         rows.append(r)
-    return rows, {"oriented": S.corner_stats(errs_o), "orientation_free": S.corner_stats(errs_f)}
+    return rows, {"oriented": S.corner_stats(errs_o), "orientation_free": S.corner_stats(errs_f), "refined_oriented": S.corner_stats(errs_ro), "refined_orientation_free": S.corner_stats(errs_rf)}
 
 
 def vit_lookups():
@@ -88,25 +118,29 @@ def vit_lookups():
 def rows_chessq(items, preds, thr):
     """returns {'chessq_ver30': rows, 'chessq_auto50': rows}"""
     ver, auto = [], []
-    errs_v_o, errs_v_f, errs_a = [], [], []
+    errs_v_o, errs_v_f, errs_a, errs_ro, errs_rf = [], [], [], [], []
     for it in items:
         p = preds[it["id"]]
         y = it["y"]
         pc = pose_corners(p)
         pred_b = decode_with(pc, p, None, thr).tolist() if pc is not None else ZERO
         pred_bf = best_rot(pc, p, None, thr, y)[0].tolist() if pc is not None else ZERO
+        qr = refined(it["path"], pc)[0] if pc is not None else None
+        pred_br = decode_with(qr, p, None, thr).tolist() if qr is not None else ZERO
         if it["corners_ver"] is not None:
             c = it["corners_ver"]
             e, a = angles(c, p, None)
-            ver.append({"id": it["id"], "set": it["set"], "y": y.tolist(), "elev": e, "az": a, "pred": decode_with(c, p, None, thr).tolist(), "pred_b": pred_b, "pred_b_free": pred_bf, "vit": it["vit_ver"].tolist()})
+            ver.append({"id": it["id"], "set": it["set"], "y": y.tolist(), "elev": e, "az": a, "pred": decode_with(c, p, None, thr).tolist(), "pred_b": pred_b, "pred_b_free": pred_bf, "pred_br": pred_br, "vit": it["vit_ver"].tolist()})
+            errs_ro.append(S.corner_err(qr, c, True) if qr is not None else np.inf)
+            errs_rf.append(S.corner_err(qr, c, False) if qr is not None else np.inf)
             errs_v_o.append(S.corner_err(pc, c, True) if pc is not None else np.inf)
             errs_v_f.append(S.corner_err(pc, c, False) if pc is not None else np.inf)
         c = it["corners_auto"]
         ref = c if c is not None else pc
         e, a = angles(ref, p, None)
-        auto.append({"id": it["id"], "set": it["set"], "y": y.tolist(), "elev": e, "az": a, "pred": decode_with(c, p, None, thr).tolist() if c is not None else ZERO, "pred_b": pred_b, "pred_b_free": pred_bf,
+        auto.append({"id": it["id"], "set": it["set"], "y": y.tolist(), "elev": e, "az": a, "pred": decode_with(c, p, None, thr).tolist() if c is not None else ZERO, "pred_b": pred_b, "pred_b_free": pred_bf, "pred_br": pred_br,
                      "vit": it["vit_auto"].tolist() if c is not None else ZERO})
-    return {"chessq_ver30": ver, "chessq_auto50": auto}, {"oriented": S.corner_stats(errs_v_o), "orientation_free": S.corner_stats(errs_v_f)}
+    return {"chessq_ver30": ver, "chessq_auto50": auto}, {"oriented": S.corner_stats(errs_v_o), "orientation_free": S.corner_stats(errs_v_f), "refined_oriented": S.corner_stats(errs_ro), "refined_orientation_free": S.corner_stats(errs_rf)}
 
 
 def rows_video_all(items, preds, thr):
@@ -130,8 +164,9 @@ def rows_video_all(items, preds, thr):
             r["pred"] = r["pred"].tolist()
         pc = pose_corners(p)
         if pc is None:
-            r["pred_b"] = r["pred_b_free"] = ZERO
+            r["pred_b"] = r["pred_b_free"] = r["pred_br"] = ZERO
         else:
+            r["pred_br"] = best_rot(refined(it["path"], pc)[0], p, None, thr, y)[0].tolist()
             r["pred_b_free"] = best_rot(pc, p, None, thr, y)[0].tolist()
             r["pred_b"] = r["pred_b_free"]  # orientation is not comparable with the FEN's: only the free version exists here
             if r.get("elev") is None:
@@ -192,6 +227,8 @@ if __name__ == "__main__":
         for g, rows in groups.items():
             json.dump(rows, open(f"{Y.OUT}/rows_{a.tag}/{g}.json", "w"))
             o = {"yolo_a": S.full_report(rows, "pred"), "yolo_b": S.full_report(rows, "pred_b")}
+            if any("pred_br" in r for r in rows):
+                o["yolo_b_refined"] = S.full_report(rows, "pred_br")
             if any("pred_b_free" in r for r in rows):
                 o["yolo_b_free"] = S.summarize(rows, "pred_b_free")
             if any("vit" in r for r in rows):
@@ -199,6 +236,8 @@ if __name__ == "__main__":
                 o["vit"] = S.full_report(rv, "vit")
                 o["paired_a_vs_vit"] = S.paired(rv, rv, "pred", "vit")
                 o["paired_b_vs_vit"] = S.paired(rv, rv, "pred_b", "vit")
+                if "pred_br" in rv[0]:
+                    o["paired_br_vs_vit"] = S.paired(rv, rv, "pred_br", "vit")
             res[g] = o
             s = o["yolo_a"]["all"]
             print(g, "n", s["n"], "a:", s["squares"], s["pieces"], s["exact"], "| b:", o["yolo_b"]["all"]["squares"], o["yolo_b"]["all"]["exact"], "| vit:", o.get("vit", {}).get("all", {}).get("squares"), flush=True)

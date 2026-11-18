@@ -51,7 +51,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
     from ultralytics import YOLO
 
-    pm, dm = YOLO(a.pose), YOLO(a.detect)
+    pm = YOLO(a.pose)
+    dm = None if a.detect == "none" else YOLO(a.detect)
     os.makedirs(f"{Y.WORK}/preds/{a.tag}", exist_ok=True)
     for name in a.sets.split(","):
         items = SETS[name]()
@@ -60,14 +61,14 @@ if __name__ == "__main__":
             chunk = items[k : k + a.batch]
             paths = [it["path"] for it in chunk]
             rp = pm.predict(paths, imgsz=a.imgsz, conf=0.01, verbose=False, half=True, max_det=3)
-            rd = dm.predict(paths, imgsz=a.imgsz, conf=0.05, iou=0.6, verbose=False, half=True, max_det=150)
+            rd = dm.predict(paths, imgsz=a.imgsz, conf=0.05, iou=0.6, verbose=False, half=True, max_det=150) if dm else [None] * len(chunk)
             for it, p, d in zip(chunk, rp, rd):
                 W, H = Image.open(it["path"]).size
                 pose = None
                 if len(p.boxes):
                     j = int(p.boxes.conf.argmax())
                     pose = {"kp": p.keypoints.xy[j].cpu().numpy(), "kpc": p.keypoints.conf[j].cpu().numpy() if p.keypoints.conf is not None else np.ones(4), "box": p.boxes.xyxy[j].cpu().numpy(), "conf": float(p.boxes.conf[j])}
-                out[it["id"]] = {"W": W, "H": H, "pose": pose, "det": {"xyxy": d.boxes.xyxy.cpu().numpy(), "cls": d.boxes.cls.cpu().numpy().astype(int), "conf": d.boxes.conf.cpu().numpy()}}
+                out[it["id"]] = {"W": W, "H": H, "pose": pose, "det": {"xyxy": d.boxes.xyxy.cpu().numpy(), "cls": d.boxes.cls.cpu().numpy().astype(int), "conf": d.boxes.conf.cpu().numpy()} if d is not None else {"xyxy": np.zeros((0, 4)), "cls": np.zeros(0, int), "conf": np.zeros(0)}}
             if (k // a.batch) % 50 == 0:
                 print(name, k, len(items), f"{time.time() - t0:.0f}s", flush=True)
         pickle.dump(out, open(f"{Y.WORK}/preds/{a.tag}/{name}.pkl", "wb"))
