@@ -467,7 +467,7 @@ class Skills(Motion):
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
-        goal = HOME_Q.copy()
+        goal = np.array(self.w.home_q[self.k], float).copy()
         goal[5] = q0[5]
         for mids in self._mids(q0, r):
             pts, prev = [], q0

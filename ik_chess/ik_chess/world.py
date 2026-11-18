@@ -46,9 +46,18 @@ class SimWorld:
         self._ready_q = None
         self.pressed = {"w": 0, "b": 0}
 
+    @property
+    def home_q(self):
+        """Per-robot parking pose: the imaging pose (arm out of the overhead camera's view) when precomputed, else HOME_Q."""
+        if getattr(self, "_home_q", None) is None:
+            from .imaging import lookup
+            lk = lookup(self.L, self.arm)
+            self._home_q = [lk[min(k, 1)] if lk else HOME_Q for k in range(self.nrob)]
+        return self._home_q
+
     def reset_arms(self):
-        for s in self.servos:
-            s.set_pose(HOME_Q)
+        for k, s in enumerate(self.servos):
+            s.set_pose(self.home_q[k])
 
     # ---- placement with random offsets ---------------------------------------------------------
     def put(self, name, xy, yaw=0.0, z=None):

@@ -257,7 +257,11 @@ ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long": 0.070, "long_fallback
 def default_square(arm) -> float:
     """Largest all-green (every square <= 15 deg tilt) board for the arm, from the reach gate: short 30 mm, extended 40 mm, long 57 mm."""
     from .scene import arm_name
-    return {"stock": 0.030, "extended": 0.040, "long": 0.057, "long_fallback30": 0.057}.get(arm_name(arm), 0.040)
+    a = arm_name(arm)
+    if a.startswith("ext:"):                      # parametric arm: the 57 mm class needs dU + dF >= ~250 mm
+        dU, dF = (float(x) for x in a[4:].split(","))
+        return 0.057 if dU + dF >= 250 else (0.040 if dU + dF >= 100 else 0.030)
+    return {"stock": 0.030, "extended": 0.040, "long": 0.057, "long_fallback30": 0.057}.get(a, 0.040)
 
 
 def layout_for(square: float, arm="short", near_gap: float | None = None, two_robots: bool = False,
@@ -269,7 +273,7 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     s = square / DEFAULT.square
     from .scene import arm_name
     near_gap = ARM_NEAR_GAP.get(arm_name(arm), 0.080) if near_gap is None else near_gap   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
-    near_gap = max(near_gap, border + 0.045)           # the pan housing (~40 mm radius) must clear the board's OUTER edge, not the playing area
+    near_gap = max(near_gap, border + 0.050)           # pan axis >= border + 50 mm from the PLAYING area (housing ~40 mm radius + margin, arm agent's rule)
     cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1
     cols = 3

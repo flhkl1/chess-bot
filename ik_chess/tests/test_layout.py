@@ -70,7 +70,7 @@ def test_border_clearance_and_trays_outside_border():
         for arm, sq in (("short", 0.03), ("extended", 0.04), ("long", 0.057)):
             L = layout_for(sq, arm, border=border)
             outer_near = L.center[1] - 4 * sq - border
-            assert outer_near - L.robot_pan_axis(0)[1] >= 0.044, (arm, border)       # pan housing clear of the OUTER edge
+            assert outer_near - L.robot_pan_axis(0)[1] >= 0.049 - 1e-9 + 0.0, (arm, border) if False else (arm, border)       # pan housing clear of the OUTER edge
             for t in L.tray_rects():
                 assert abs(t[0]) - t[2] >= 4 * sq + border - 1e-9                    # trays start outside the border
             hx, hy = L.clock_half_extents()
