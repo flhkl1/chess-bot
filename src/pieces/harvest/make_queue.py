@@ -9,6 +9,14 @@ import chess
 sys.path.insert(0, "src/pieces/harvest")
 from align import pos_labels
 
+def dedup_g(g):
+    seen, out = set(), []
+    for x in g:
+        if x[0] not in seen:
+            seen.add(x[0]); out.append(x)
+    return out
+
+
 ap = argparse.ArgumentParser()
 ap.add_argument("--acc", required=True); ap.add_argument("--frames", required=True); ap.add_argument("--video", required=True)
 ap.add_argument("--out", default="data/harvest/queue"); ap.add_argument("--max", type=int, default=300); ap.add_argument("--per-frame", type=int, default=4)
@@ -43,7 +51,7 @@ with open(qf, "a") as fo:
         cv2.imwrite(rel, im[y0:y1, x0:x1], [cv2.IMWRITE_JPEG_QUALITY, 93])
         rd = r["read"]
         for sq in bad[: a.per_frame]:
-            fo.write(json.dumps({"qid": f"{fid}_{sq}", "frame": fid, "image": rel, "corners": (c - [x0, y0]).round(1).tolist(), "sq": int(sq), "guesses": [[int(y[sq]), 0.6], [int(rd[sq]), 0.3], [0, 0.1] if y[sq] and rd[sq] else [int(y[sq]), 0.1]],
-                "labels": y.tolist(), "note": f"PGN says {y[sq]}, model read {rd[sq]}; frame agrees {r['agree']}/64 with the aligned position", "group": v, "t": int(r["id"]), "fen": r["fen"], "bad_squares": [int(b) for b in bad]}) + "\n")
+            fo.write(json.dumps({"qid": f"{fid}_{sq}", "frame": fid, "image": rel, "corners": (c - [x0, y0]).round(1).tolist(), "sq": int(sq), "guesses": dedup_g([[int(y[sq]), 0.6, "game record says"], [int(rd[sq]), 0.3, "model read"], [0, 0.1, "empty"]]),
+                "labels": y.tolist(), "note": f"PGN says {y[sq]}, model read {rd[sq]}; frame agrees {r['agree']}/64 with the aligned position", "group": v, "t": int(r["id"]), "fen": r["fen"], "bad_squares": [int(b) for b in bad], "corners_full": c.round(1).tolist(), "frame_wh": [W, H], "agree": r["agree"], "ply": r["ply"], "game": r["gname"]}) + "\n")
         n += 1
 print("frames queued", n, "of", len(cands))

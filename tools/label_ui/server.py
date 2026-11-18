@@ -73,14 +73,29 @@ def project(H, x, y):
 
 
 def render_crop(st, it):
+    """Natural-orientation (camera) crop around the questioned square, cut straight from the stored frame pixels (no perspective warp): half a square of context left and right,
+    1.8 squares above (tall pieces lean up in the image), half a square below; upscaled with Lanczos; the square itself outlined thinly."""
     img = st.image(it)
+    h_, w_ = img.shape[:2]
     H = board_to_img(it["corners"])
     f, r = it["sq"] % 8, it["sq"] // 8
-    D = np.array([[1 / S, 0, f - 1.5], [0, -1 / S, r + 1.5], [0, 0, 1.0]])
-    n = 4 * S + 1
-    out = cv2.warpPerspective(img, H @ D, (n, n), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP)
-    lo, hi = int(1.5 * S), int(2.5 * S)
-    cv2.rectangle(out, (lo, lo), (hi, hi), (0, 255, 255), 2)
+    poly = np.array([project(H, f, r), project(H, f + 1, r), project(H, f + 1, r + 1), project(H, f, r + 1)], float)
+    x0, y0 = poly.min(0); x1, y1 = poly.max(0)
+    sw, sh = x1 - x0, y1 - y0
+    cx = (x0 + x1) / 2
+    X0, X1 = cx - 1.1 * sw - 8, cx + 1.1 * sw + 8
+    Y0, Y1 = y0 - 1.8 * sh - 8, y1 + 0.5 * sh + 8
+    # keep a fixed aspect (4:5 w:h) so the layout does not jump
+    wd, ht = X1 - X0, Y1 - Y0
+    if wd / ht < 0.8:
+        c = (X0 + X1) / 2; wd = 0.8 * ht; X0, X1 = c - wd / 2, c + wd / 2
+    else:
+        c = (Y0 + Y1) / 2; ht = wd / 0.8; Y0, Y1 = c - ht / 2, c + ht / 2
+    scale = 640.0 / ht
+    M = np.array([[scale, 0, -X0 * scale], [0, scale, -Y0 * scale]], np.float32)
+    out = cv2.warpAffine(img, M, (int(round(wd * scale)), 640), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT, borderValue=(255, 255, 255))
+    q = ((poly - [X0, Y0]) * scale).astype(np.int32)
+    cv2.polylines(out, [q], True, (0, 200, 255), 2, cv2.LINE_AA)
     return out
 
 
@@ -116,6 +131,14 @@ def render_frame(st, it):
     return img
 
 
+def dedup(g):
+    seen, out = set(), []
+    for c, p, *rest in g or []:
+        if c not in seen:
+            seen.add(c); out.append([c, p] + rest)
+    return out[:3]
+
+
 def jpg(a):
     return cv2.imencode(".jpg", a, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].tobytes()
 
@@ -146,7 +169,7 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == "/stats":
                 self.sendj(st.stats())
             elif u.path == "/api/queue":
-                self.sendj([dict(it, labels=None, corners=None, ans=st.answers.get(it["qid"]))
+                self.sendj([dict(it, labels=None, corners=None, guesses=dedup(it.get("guesses")), ans=st.answers.get(it["qid"]))
                             for it in st.items])
             else:
                 m = re.fullmatch(r"/(crop|frame)/(.+)\.jpg", u.path)
