@@ -36,7 +36,10 @@ if todo and a.stage != "rest":
         print("fetch problem", r.stderr[-300:]); sys.exit(2)
 if a.stage == "fetch":
     sys.exit(0)
-subprocess.run(["dibs", "run", "--cpus", "1", "--mem", "1500M", "--vram", "1G", "--time", "8m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), check=True)
+import json as _j
+_done = {_j.loads(l)["id"] for l in open(rd)} if os.path.exists(rd) else set()
+if not all(f[:-4] in _done for f in os.listdir(fd) if f.endswith(".jpg")):  # reads already complete (re-alignment after a PGN fix): no GPU job
+  subprocess.run(["dibs", "run", "--cpus", "1", "--mem", "1500M", "--vram", "1G", "--time", "8m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), check=True)
 subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--out", ac] + (["--roi", a.roi] if a.roi else []), check=True)
 subprocess.run([PY, f"{H}/filters.py", "--acc", ac, "--out", ac], check=True)  # temporal / board identity / variation filters (rewrites ok flags)
 subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", V, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)
