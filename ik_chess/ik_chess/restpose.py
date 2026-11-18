@@ -194,11 +194,20 @@ def height(geo, k):
     return float(geo.points(k)[:, 2].max())
 
 
+def radius(w, geo, k):
+    """Largest horizontal distance of any arm point from the robot's pan axis (footprint of the parked arm), metres."""
+    P = geo.points(k)
+    return float(np.linalg.norm(P[:, :2] - w.L.robot_pan_axis(k), axis=1).max())
+
+
 def hold_torque(w, k, spring):
     """Servo torque (5 joints) to hold the current pose still: gravity bias minus the spring torque on the lift."""
     rb = w.meta["robots"][k]
     tau = np.array([w.d.qfrc_bias[v] for v in rb["vadr"][:5]])
-    tau[1] -= spring.torque(w.d.qpos[rb["qadr"][1]])
+    if w.m.ntendon:                       # the scene already carries the spring tendon (scene._add_spring): its force is in qfrc_passive
+        tau -= np.array([w.d.qfrc_passive[v] for v in rb["vadr"][:5]])
+    else:
+        tau[1] -= spring.torque(w.d.qpos[rb["qadr"][1]])
     return tau
 
 
@@ -275,8 +284,9 @@ def limp_sim(w, qs, spring, geo, friction=1.0, T=5.0, hard_stop=True):
     n = int(T / m2.opt.timestep)
     obst_cls = {"board", "piece", "clock", "tray", "other"}
     for s in range(n):
-        for qa, va in lifts:
-            d2.qfrc_applied[va] = spring.torque(d2.qpos[qa])
+        if not m2.ntendon:
+            for qa, va in lifts:
+                d2.qfrc_applied[va] = spring.torque(d2.qpos[qa])
         mujoco.mj_step(m2, d2)
         if s % 5 == 0:
             for i in range(d2.ncon):
@@ -324,7 +334,7 @@ def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label=""):
     occl = occ.measure()
     out["occlusion"] = occl
     for k, q in enumerate(qs):
-        r = dict(height=height(geo, k), self_col=self_collision(w, k, geo))
+        r = dict(height=height(geo, k), radius=radius(w, geo, k), self_col=self_collision(w, k, geo))
         tau = hold_torque(w, k, spring)
         r["tau"] = tau.tolist()
         r["tau_sum"] = float(np.abs(tau).sum() / STALL)

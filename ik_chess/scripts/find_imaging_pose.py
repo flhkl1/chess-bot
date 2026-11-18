@@ -22,7 +22,7 @@ from ik_chess.imaging import BorderOcclusion           # noqa: E402
 from ik_chess.scene import arm_name                     # noqa: E402
 from ik_chess.motion import Skills                     # noqa: E402
 
-W_H, W_SUM, W_MAX, W_TRIP, W_MOVE = 1.0 / 0.40, 1.0, 1.5, 0.25, 0.3      # cost: height (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
+W_H, W_SUM, W_MAX, W_TRIP, W_MOVE, W_R = 1.0 / 0.40, 1.0, 1.5, 0.25, 0.6, 1.0 / 0.40      # cost: height, footprint radius,  (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
 SPRING_F_MAX = 20.0                                          # N: hold the spring well inside its 25.8 N rating (VERIFICATION.md item 7)
 GRIP = 0.3
 LO = np.array([-1.91986, R.LIFT_SOFT, -1.69, -1.658])
@@ -30,7 +30,7 @@ HI = np.array([1.91986, 1.74533, 1.69, 1.658])
 
 
 def cost(r, trip):
-    return W_H * r["height"] + W_SUM * r["tau_sum"] + W_MAX * r["tau_max"] + W_TRIP * trip
+    return W_H * r["height"] + W_R * r["radius"] + W_SUM * r["tau_sum"] + W_MAX * r["tau_max"] + W_TRIP * trip
 
 
 class Both:
@@ -56,15 +56,15 @@ def cheap(w, geo, spring, k, q, other_q):
     R.set_poses(w, [q if i == k else other_q[i] for i in range(2)])
     if R.self_collision(w, k, geo):
         return None
-    h = R.height(geo, k)
+    h = R.height(geo, k) + R.radius(w, geo, k) * W_R / W_H
     tau = R.hold_torque(w, k, spring)
     return h, tau
 
 
-TEMPLATES = {
-    "stock fold": lambda pan: q6([pan, -0.99, 1.69, 1.0]),
-    "ready crane": lambda pan: q6([pan, 0.0, 0.0, 1.5]),
-    "side tuck": lambda pan: q6([pan, -0.5, 1.4, 1.2]),
+TEMPLATES = {      # name -> list of (lift, elbow, wrist) shapes; each is scanned over the pan angle
+    "stock fold": [(-0.99, 1.5, 0.66), (-0.99, 1.3, 0.3), (-0.99, 1.0, 1.0)],
+    "ready crane": [(0.0, 0.0, 1.5), (0.0, -0.4, 1.5)],
+    "side tuck": [(-0.5, 1.4, 1.2), (-0.3, 1.2, 1.0)],
 }
 
 
@@ -81,7 +81,7 @@ def fold_standin(k):
 
 def summarize(r):
     rs = r["robots"]
-    out = dict(height=max(x["height"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
+    out = dict(height=max(x["height"] for x in rs), radius=max(x["radius"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
                trip=max(x.get("trip", 0) for x in rs), clear=min(x["clear"] for x in rs), stand=min(x["stand"] for x in rs),
                spring_F=max(x["spring_F"] for x in rs), hidden=r["occlusion"]["hidden_points"], margin_px=r["occlusion"]["margin_px"],
                ok=r["ok"], fails=r["fails"])
@@ -130,11 +130,19 @@ def main():
         print("old", rows["old tower"][1], file=sys.stderr, flush=True)
     except Exception as e:                              # noqa: BLE001
         print("no old pose:", e, file=sys.stderr)
+    try:
+        ia = json.load(open(Path(__file__).resolve().parents[2] / "results/ik_chess/restpose/imaging_poses_ikagent.json"))
+        key = min((v for v in ia.values() if arm_name(v["arm"]) == arm_name(a.arm)), key=lambda v: abs(v["square"] - a.square) * 1000 + abs(v["border"] - a.border) * 100)
+        qi = [np.array(key["poses"][str(k)][0]) for k in (0, 1)]
+        rows["IK-agent pose"] = (qi, summarize(full(qi, "ikagent", limp=True)))
+        print("ikagent", rows["IK-agent pose"][1], file=sys.stderr, flush=True)
+    except Exception as e:                              # noqa: BLE001
+        print("no ik-agent pose:", e, file=sys.stderr)
     pans = np.deg2rad(np.arange(-110, 111, 10.0))
-    for name, f in TEMPLATES.items():
+    for name, shapes in TEMPLATES.items():
         best = None
-        for pan in pans:
-            q0 = f(pan)
+        for pan, shape in itertools.product(pans, shapes):
+            q0 = q6([pan, *shape])
             if (q0[:4] < LO - 1e-9).any() or (q0[:4] > HI + 1e-9).any():
                 continue
             qs = [q0, mirror(q0)]
@@ -158,7 +166,7 @@ def main():
         if res is None:
             continue
         h, tau = res
-        if h > 0.50:
+        if h > 0.95:
             continue
         L_, F_ = spring.tendon(q[1])
         if F_ > SPRING_F_MAX:
