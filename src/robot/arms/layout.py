@@ -3,7 +3,8 @@
 A real board is larger than its 8 x 8 playing area: roll-up vinyl tournament boards (2.25 in squares, 20 in overall) have ~25 mm of border, USCF
 tournament boards 20-22 in with 2.25 in squares have 25-51 mm, the DGT wooden e-board (55 mm squares, 540 mm overall) ~50 mm, the DGT Smart Board
 (520 mm) ~40 mm. The arm base cannot stand on the border, so the pan axis must be at least
-    near_gap = max(85 mm, border + HOUSING_R + MARGIN)   (HOUSING_R = 40 mm: pan housing / base radius, MARGIN = 10 mm; 85 mm so the kings next to the base can be grasped)
+    near_gap = max(100 mm, border + HOUSING_R + MARGIN)  (HOUSING_R = 40 mm: pan housing / base radius, MARGIN = 10 mm; 100 mm so the kings next to the base can be
+    grasped and the shoulder spring never goes slack under gravity-balance on rank 1), nominal placement `recommended_gap(border)`
 from the PLAYING AREA, and the tray and clock centres at least `tray_offset = border + TRAY_GAP` (TRAY_GAP = 35 mm beyond the board edge).
 The reach tools (reach.py, options57.py, frontier.py, heat_options.py, collide.py) take these numbers: `python layout.py --border 25` prints them;
 `apply(reach_module, border)` sets reach.D_MIN and reach.SIDE_OFFSET.
@@ -17,11 +18,16 @@ BORDERS = {"folding/small": 10.0, "roll-up vinyl 2.25 in squares (20 in board)":
            "DGT wooden e-board (540 mm, 55 mm squares)": 50.0, "USCF 22 in board, 2.25 in squares": 50.8}
 
 
-MIN_GAP = 85.0   # IK-sim finding (mesh planner, final long arm): a king next to the base cannot be grasped from 75 mm, 32/32 start-position grasps work from 85 mm
+MIN_GAP = 100.0  # kings next to the base cannot be grasped from 75 mm (IK mesh planner, 85 mm works); with the shoulder spring (70 mm free length) poses on rank 1 at 70-90 mm have a sign-flipping shoulder torque (structural study #53): 100 mm fixes both
 
 
 def near_gap(border_mm: float) -> float:
     return max(MIN_GAP, border_mm + HOUSING_R + MARGIN)
+
+
+def recommended_gap(border_mm: float) -> float:
+    """Nominal pan-axis distance to place the base at: 100 mm for borders <= 40 mm, 113 mm for 41-51 mm (the robust window with +-10 mm and +-1 deg is 100-115 mm at 40 mm, 111-115 mm at 51 mm)."""
+    return 100.0 if border_mm <= 40.0 else 113.0
 
 
 def tray_offset(border_mm: float) -> float:
