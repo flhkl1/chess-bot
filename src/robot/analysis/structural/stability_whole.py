@@ -55,7 +55,7 @@ RMIN = 0.15      # m: contact / hand forces only for TCP at least 150 mm (horizo
 # ------------------------------------------------------------------ robot side
 class Arm:
     def __init__(self, payload, armature=ARMATURE, ext=125.0):
-        self.ext = float(ext); self.spring_spec = spring_for(ext)
+        self.ext = ext; self.spring_spec = spring_for(ext)
         m = self.m = build_model(self.ext, payload=payload)
         self.d = mujoco.MjData(m)
         self.dof = [int(m.joint(j).dofadr[0]) for j in JOINTS]
@@ -276,7 +276,7 @@ def static_data(arm, Q, spring=True):
     F = np.zeros((len(Q), 3)); M = np.zeros((len(Q), 3))
     for i, q in enumerate(Q):
         F[i], M[i], _, _ = arm.eval(q, spring=spring)
-    return dict(F=F, M=M, meta=LazyMeta(lambda i: pose_str(Q[i])))
+    return dict(F=F, M=M, meta=LazyMeta(lambda i: pose_str(Q[i])), info=np.c_[np.asarray(Q), np.zeros((len(Q), 4))])
 
 
 def vertices(scale):
@@ -316,7 +316,8 @@ def dynamic_data(arm, Q, spring=True):
             qdd = np.linalg.solve(Mi, tv - t0)
             F1, M1, _, _ = arm.eval(q, Z3, qdd, spring)
             stall.append((*F1, *M1)); meta_s.append((qi, ti, qdd))
-    mk = lambda A, mt, fn: dict(F=np.array(A)[:, :3], M=np.array(A)[:, 3:], meta=LazyMeta(fn))
+    qi_of = lambda mt: np.array([[*Q[x[0]], x[1], x[2] if np.isscalar(x[2]) else 0.0, x[3] if len(x) > 3 else 0.0, 0.0] for x in mt]).reshape(-1, 8)
+    mk = lambda A, mt, fn: dict(F=np.array(A)[:, :3], M=np.array(A)[:, 3:], meta=LazyMeta(fn), info=qi_of(mt))
     desc_c = lambda i: pose_str(Q[meta_c[i][0]]) + f" qd={'0' if meta_c[i][1]==0 else ''.join('+' if v>0 else '-' for v in QD[meta_c[i][1]])}VMAX qdd={''.join('+' if v>0 else '-' for v in QDD[meta_c[i][2]])}AMAX lam={meta_c[i][3]:.2f}"
     desc_s = lambda i: pose_str(Q[meta_s[i][0]]) + " qdd=" + np.array2string(meta_s[i][2], precision=0, suppress_small=True)
     return (mk(cmd, meta_c, desc_c), mk(ach, meta_c, desc_c), mk(stall, meta_s, desc_s),
@@ -341,7 +342,8 @@ def stall_data(arm, Q, U, spring=True, cap=50.0, drop_capped=True):
     F = np.vstack(Fs); M = np.vstack(Ms); scap = np.array(scap); tcp = np.array(tcp)
     keep = ~scap if drop_capped else np.ones(len(F), bool)      # capped = the servos never reach stall (force along the joint axes): structural, not servo-limited
     meta = [m for m, k in zip(meta, keep) if k]; F, M, tcp = F[keep], M[keep], tcp[keep]
-    return dict(F=F, M=M, meta=LazyMeta(lambda i: pose_str(meta[i][0]) + _dirs(meta[i][1]) + f" F_tcp={meta[i][2]:.1f}N"), cls=dir_class(np.array([m[1] for m in meta])),
+    info = np.array([[*m[0], *m[1], m[2]] for m in meta]).reshape(-1, 8)
+    return dict(F=F, M=M, info=info, meta=LazyMeta(lambda i: pose_str(meta[i][0]) + _dirs(meta[i][1]) + f" F_tcp={meta[i][2]:.1f}N"), cls=dir_class(np.array([m[1] for m in meta])),
                 s=np.array([m[2] for m in meta]), tcp=tcp, frac_capped=float(np.mean(scap)))
 
 
@@ -353,12 +355,13 @@ def hand_data(arm, Q, U, force=20.0, spring=True):
             continue
         Fv = force * U
         Fs.append(F0 + Fv); Ms.append(M0 + np.cross(p - arm.O, Fv)); meta += [(q, u) for u in U]
-    return dict(F=np.vstack(Fs), M=np.vstack(Ms), meta=LazyMeta(lambda i: pose_str(meta[i][0]) + _dirs(meta[i][1])), cls=dir_class(np.array([m[1] for m in meta])))
+    info = np.array([[*m[0], *m[1], 0.0] for m in meta]).reshape(-1, 8)
+    return dict(F=np.vstack(Fs), M=np.vstack(Ms), info=info, meta=LazyMeta(lambda i: pose_str(meta[i][0]) + _dirs(meta[i][1])), cls=dir_class(np.array([m[1] for m in meta])))
 
 
 def subset(W, mask):
     idx = np.nonzero(mask)[0]
-    return dict(F=W["F"][idx], M=W["M"][idx], meta=LazyMeta(lambda i: W["meta"][idx[i]]))
+    return dict(F=W["F"][idx], M=W["M"][idx], meta=LazyMeta(lambda i: W["meta"][idx[i]]), info=W["info"][idx])
 
 
 def accel_limits(arm, Q, spring=True):
@@ -381,23 +384,25 @@ def accel_limits(arm, Q, spring=True):
 
 
 # ------------------------------------------------------------------ plate stiffness: 1-D Euler-Bernoulli strip on a rigid unilateral table
-MATS = {"ply0.45kg": dict(E=6.0e9, sig=25e6), "ply0.70kg": dict(E=6.0e9, sig=25e6), "alu2.02kg": dict(E=70e9, sig=150e6), "acrylic0.89kg": dict(E=3.0e9, sig=30e6)}
+MATS = {"ply18": dict(E=6.0e9, sig=25e6), "ply0.45kg": dict(E=6.0e9, sig=25e6), "ply0.70kg": dict(E=6.0e9, sig=25e6), "alu2.02kg": dict(E=70e9, sig=150e6), "acrylic0.89kg": dict(E=3.0e9, sig=30e6)}
 
 
-def beam(Fz, Mb, x_o, plate_name, b_eff=0.10, holds=(), foot=0.08, n=100, kt=1e9):
+def beam(Fz, Mb, x_o, plate_name, b_eff=0.10, holds=(), foot=0.08, n=100, kt=1e9, L=PLATE_A, t=PLATE_T, mass_total=None, extra=()):
     """Strip of width b_eff along a coordinate x in [-0.125, 0.125] (plate-centred; bending axis perpendicular to x).
     Fz: vertical arm-on-plate force (N, negative = pressing down); Mb: moment (N.m) of the arm wrench about the axis perpendicular to x (positive = presses the +x
     side of the footprint down); x_o: footprint centre; holds: [(x, k_N_per_m, F0_N)] bilateral hold-downs (clamp pads: preload F0 + stiffness k; bolts F0=0).
     The table is a rigid unilateral support (penalty kt per node), the plate weight is a uniform load.  Returns lift/tilt/stress/pad forces."""
-    mat = MATS[plate_name]; E = mat["E"]; t = PLATE_T; EI = E * b_eff * t ** 3 / 12
-    L = PLATE_A; dx = L / n; x = -L / 2 + dx * np.arange(n + 1); nd = 2 * (n + 1)
+    mat = MATS[plate_name]; E = mat["E"]; EI = E * b_eff * t ** 3 / 12
+    n = max(n, int(round(L / 0.0025))); dx = L / n; x = -L / 2 + dx * np.arange(n + 1); nd = 2 * (n + 1)
     Ke = EI / dx ** 3 * np.array([[12, 6 * dx, -12, 6 * dx], [6 * dx, 4 * dx ** 2, -6 * dx, 2 * dx ** 2], [-12, -6 * dx, 12, -6 * dx], [6 * dx, 2 * dx ** 2, -6 * dx, 4 * dx ** 2]])
     K0 = np.zeros((nd, nd))
     for e in range(n):
         K0[2 * e:2 * e + 4, 2 * e:2 * e + 4] += Ke
     f = np.zeros(nd)
-    mass = PLATES[plate_name] * b_eff / PLATE_A                      # strip share of the plate weight
+    mass = PLATES[plate_name] * b_eff / PLATE_A if mass_total is None else mass_total      # mass of the strip (kg)
     f[0::2] -= mass * G / (n + 1)
+    for xa, xb, Nld in extra:                              # extra uniformly distributed load (e.g. board + pieces), N on the strip
+        sel = (x >= xa) & (x <= xb); f[0::2][sel] -= Nld / sel.sum()
     nodes = np.nonzero(np.abs(x - x_o) <= foot / 2 + 1e-9)[0]
     xi = x[nodes] - x_o; ell = foot + dx
     fn = Fz / ell * dx * np.ones(len(nodes)) - Mb * xi / (ell ** 3 / 12) * dx          # vertical nodal forces, sum = Fz, sum(-x f) = Mb
@@ -405,7 +410,7 @@ def beam(Fz, Mb, x_o, plate_name, b_eff=0.10, holds=(), foot=0.08, n=100, kt=1e9
     hk = [(int(np.argmin(np.abs(x - xh))), k, F0) for xh, k, F0 in holds]
     for j, k, F0 in hk:
         f[2 * j] -= F0
-    active = np.zeros(n + 1, bool); w = np.zeros(nd)
+    active = np.ones(n + 1, bool); w = np.zeros(nd)
     for _ in range(60):
         K = K0.copy()
         for j in range(n + 1):
@@ -482,6 +487,11 @@ def reach_scan(fol):
     return rows
 
 
+def ext_tag(ext):
+    du, df = (ext, ext) if not isinstance(ext, (tuple, list)) else ext
+    return f"{du:g}" if du == df else f"u{du:g}_f{df:g}"
+
+
 def far_q(ext):
     r, q = _cases.far_pose(ext)
     return r, np.array([0.0, q['shoulder_lift'], q['elbow_flex'], q['wrist_flex']])
@@ -534,7 +544,7 @@ def main(ext=125.0, quick=False):
           "leader_hand_Fz+": pick(led, subset(HD, HD["cls"] == "Fz+")), "leader_hand_Fz-": pick(led, subset(HD, HD["cls"] == "Fz-")),
           "leader_hand_lateral": pick(led, subset(HD, HD["cls"] == "lateral"))}
     R["plate_stiffness"], beams = stiffness(wc)
-    json.dump(R, open(OUT / f"stability_whole_ext{ext:g}.json", "w"), indent=1, default=float)
+    json.dump(R, open(OUT / f"stability_whole_ext{ext_tag(ext)}.json", "w"), indent=1, default=float)
     plots(R, beams, ext)
     print(f"done in {time.time()-t0:.0f} s")
     return R
@@ -589,12 +599,12 @@ def plots(R, beams, ext):
     ax[1].barh(y + 0.2, fr, 0.4, color=c1, label="free"); ax[1].barh(y - 0.2, c4, 0.4, color=c2, label="2 rear clamps 61 N")
     ax[1].set_yticks(y, names, fontsize=7); ax[1].invert_yaxis(); ax[1].set(xscale="log", xlabel="min tipping SF (any edge, any pose)", xlim=(0.01, 100))
     ax[1].axvline(1, color=ink, lw=0.8); ax[1].axvline(1.5, color=ink, ls=":", lw=1); ax[1].axvline(2, color=ink, ls="--", lw=1); ax[1].legend(frameon=False, fontsize=8)
-    fig.savefig(OUT / f"tipping_sf_ext{ext:g}.png", dpi=110); plt.close(fig)
+    fig.savefig(OUT / f"tipping_sf_ext{ext_tag(ext)}.png", dpi=110); plt.close(fig)
     fig, ax = plt.subplots(figsize=(7, 3.4), constrained_layout=True)
     for (nm, full), col in zip(beams.items(), (c1, c2, c3, ink, "#9c6644", "#7b2cbf")):
         ax.plot(full["x"]["x_mm"], full["x"]["lift_mm"], color=col, label=nm)
     ax.set(xlabel="x along the plate, rear (-) to front (+) (mm)", ylabel="plate lift at the table (mm)", title="12 mm ply strip (100 mm wide), 61 N rear clamps")
-    ax.legend(frameon=False, fontsize=7); fig.savefig(OUT / f"plate_lift_ext{ext:g}.png", dpi=110); plt.close(fig)
+    ax.legend(frameon=False, fontsize=7); fig.savefig(OUT / f"plate_lift_ext{ext_tag(ext)}.png", dpi=110); plt.close(fig)
 
 
 # ------------------------------------------------------------------ self checks

@@ -53,6 +53,9 @@ class Bracket(LM.LinkModel):
             d = dict(M=M, f=MS.shell_fraction(self.stl, M["nodes"], M["tet4"])); pickle.dump(d, open(cf, "wb"))
         self._setup(d); self.R, self.t = frame()
 
+    def iface_nodes(self):
+        return self.support_nodes()
+
     def to_print_pt(self, w):
         return (np.asarray(w) - self.t) @ self.R            # R^T (w - t)
 
@@ -104,9 +107,17 @@ def run(a):
     c = C.Ctx(ext)
     for x in C.blocked_tcp(c, qf, True):
         cases[f"stall_{x['name']}"] = x["state"]
-    q_stop = dict(shoulder_lift=-np.deg2rad(60), elbow_flex=0.0, wrist_flex=0.0)        # spring at its working end (arm anchor farthest from the base hook)
-    cases["spring_working_end_lift-60"] = State(q=q_stop, spring=True)
-    cases["spring_hardstop_lift-100"] = State(q=dict(shoulder_lift=-np.deg2rad(100), elbow_flex=0.0, wrist_flex=0.0), spring=True)
+    # spring force over the lift range (elbow, wrist 0): working maximum within +-60 deg and at the hard stops
+    mm = build_model(ext); dd = mujoco.MjData(mm); spp = spring_for(ext); best = (0, 0, 0)
+    for deg in range(-100, 101, 5):
+        o = evaluate(mm, dd, State(q=dict(shoulder_lift=np.deg2rad(deg), elbow_flex=0.0, wrist_flex=0.0), spring=True), spp)
+        fN = o["spring_force_N"]
+        if abs(deg) <= 60 and fN > best[0]:
+            best = (fN, deg, 0)
+        if abs(deg) == 100:
+            cases[f"spring_hardstop_lift{deg}"] = State(q=dict(shoulder_lift=np.deg2rad(deg), elbow_flex=0.0, wrist_flex=0.0), spring=True)
+    cases[f"spring_working_max_lift{best[1]}"] = State(q=dict(shoulder_lift=np.deg2rad(best[1]), elbow_flex=0.0, wrist_flex=0.0), spring=True)
+    wk = f"spring_working_max_lift{best[1]}"
     loads = []; meta = {}
     for name, st in cases.items():
         w, d = reaction_loads(ext, st); m = w.pop("m"); w.pop("d")
@@ -124,7 +135,7 @@ def run(a):
         meta.setdefault(name, {}).update(n_pocket=int(len(pk)), spring_N=w.get("spring_N"), servo={k: round(v, 3) for k, v in w["servo"].items()},
                                          F_arm=np.round(w["F_arm"], 1).tolist(), T_arm=np.round(w["T_arm"], 0).tolist())
     # design load: 100 N on the post pin along the spring line at the working end
-    w, d = reaction_loads(ext, cases["spring_working_end_lift-60"]); m = w.pop("m"); w.pop("d")
+    w, d = reaction_loads(ext, cases[wk]); m = w.pop("m"); w.pop("d")
     Pb = B.to_print_pt(w["P_base"]); Fb = B.to_print_vec(w["F_spring"]); Fb = Fb / np.linalg.norm(Fb) * 100.0
     f = np.zeros((len(B.nodes), 3)); idx = np.where(B.boundary_node & (np.linalg.norm(B.nodes - Pb, axis=1) < 9.0))[0]
     f[idx] += B.rigid(B.nodes[idx], np.maximum(B.node_area[idx], 1e-9), Pb, Fb, np.zeros(3)); loads.append(f); names = list(cases) + ["spring_design_100N"]

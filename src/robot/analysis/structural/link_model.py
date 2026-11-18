@@ -110,6 +110,9 @@ class LinkModel:
         d, _ = cKDTree(S.sample(300000)).query(self.nodes[self.bnodes])
         return self.bnodes[d < tol]
 
+    def iface_nodes(self):
+        return np.unique(np.concatenate([self.pocket_nodes()] + [self.hole_nodes(x, z, *HORN[self.link][p]) for (x, z) in HORN[self.link]["holes"] for p in ("prongA", "prongB")]))
+
     def mass_weights(self, mat):
         V, w = fe.lumped_volume_weights(self.nodes, self.tet10)
         s = fe.scale_of(self.f) * 1.0
@@ -212,7 +215,7 @@ class LinkModel:
         """loadlist: list of nodal-force arrays -> one CalculiX run with one step each. Returns per-step results."""
         bins, fb = fe.bin_elements(self.f)
         fixes, nodes3 = self.supports()
-        iface = np.unique(np.concatenate([self.pocket_nodes()] + [self.hole_nodes(x, z, *HORN[self.link][p]) for (x, z) in HORN[self.link]["holes"] for p in ("prongA", "prongB")]))
+        iface = self.iface_nodes()
         d = SCRATCH / "runs"; d.mkdir(exist_ok=True); inp = d / f"{self.tag}_{name}.inp"
         fe.write_inp(inp, self.nodes, self.tet10, bins, fb, mat, loadlist, fixes, name=name, iface_nodes=iface, full_u=full_u, iterative=iterative)
         t, out = fe.run_ccx(inp, threads=threads)
