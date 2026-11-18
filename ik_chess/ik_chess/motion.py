@@ -7,6 +7,7 @@ within `MIN_CLEAR` of anything is rejected. Gripper yaw is chosen for maximum cl
 from __future__ import annotations
 
 import copy
+import itertools
 from dataclasses import dataclass, field
 
 import mujoco
@@ -197,9 +198,20 @@ class Motion:
     def with_g(self, qs, g):
         return [np.append(q, g) for q in qs]
 
+    @staticmethod
+    def densify(qs6, step=0.03):
+        """Insert joint-space interpolants so that no two consecutive samples differ by more than `step` rad (the arm
+        sweeps between IK waypoints, so collisions must be checked on the joint path, not only at the waypoints)."""
+        out = [np.asarray(qs6[0], float)]
+        for a, b in zip(qs6[:-1], qs6[1:]):
+            a, b = np.asarray(a, float), np.asarray(b, float)
+            n = max(1, int(np.ceil(np.abs(b[:5] - a[:5]).max() / step)))
+            out += [a + (b - a) * i / n for i in range(1, n + 1)]
+        return out
+
     def check(self, qs6, held=None, rel=None, ignore=()):
         worst = 1.0
-        for q in qs6:
+        for q in self.densify(qs6):
             worst = min(worst, self.cl.min_dist(q, held, rel, ignore))
             if worst < MIN_CLEAR:
                 return worst
@@ -209,7 +221,7 @@ class Motion:
         """Like check() for a path that STARTS in contact range (just grasped / just released): the clearance may
         be below MIN_CLEAR (but not negative) over an initial stretch, and must stay >= MIN_CLEAR from then on."""
         ds = []
-        for q in qs6:
+        for q in self.densify(qs6):
             d = self.cl.min_dist(q, held, rel)
             ds.append(d)
             if ds[0] < MIN_CLEAR and d < MIN_CLEAR and len(ds) > 1 and d < min(ds[:-1]) - 1e-4 and d < MIN_CLEAR:
@@ -357,24 +369,61 @@ SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP hei
 
 
 class Skills(Motion):
-    def go_home(self):
-        """Return to HOME_Q. The pose is reached by a joint-space move that is checked against the model; a mid-way pose
-        is tried when the direct line collides. Queued (deferred) retreats are executed in the same trajectory."""
+    def ready_pose(self):
+        """Hover pose above the board's near side (IK-valid, clear of everything): home <-> board transits go through it."""
+        if getattr(self, "_ready", None) is None:
+            L = self.w.L
+            x0, y0, yaw = L.robots[self.k]
+            fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
+            pan = L.robot_pan_axis(self.k)
+            sc = max(1.0, L.piece_scale)
+            for z, d in itertools.product((0.21 * sc, 0.19 * sc, 0.17 * sc, 0.15 * sc, 0.13 * sc), (0.0, 0.06, -0.06)):
+                c = np.asarray(L.center, float)
+                p = np.array([c[0] + fwd[0] * d, c[1] + fwd[1] * d, z])      # above the board centre
+                for seed in (HOME_Q[:5], np.array([0.0, -0.3, 0.9, 1.0, 0.0]), np.array([0.0, 0.2, 0.6, 1.0, 0.0])):
+                    for tilt, yw in itertools.product((0, 10), (np.arctan2(fwd[1], fwd[0]), np.arctan2(fwd[1], fwd[0]) + np.pi / 2)):
+                        q5, e, te, he = self.kin.solve(p, yw, tilt, seed, iters=80)
+                        if e < 1e-3 and te < 3 and abs(he) < 0.1:
+                            q6 = np.append(q5, 0.3)
+                            if self.cl.min_dist(q6) > 0.008:
+                                self._ready = q6
+                                self.log(f"ready pose z={z:.3f} d={d}")
+                                return self._ready
+            raise Fail("home", "no ready pose")
+        return self._ready
+
+    def _joint_path(self, a, b, n_per_rad=14):
+        n = max(2, int(np.ceil(np.abs(b[:5] - a[:5]).max() * n_per_rad)))
+        return [a + (b - a) * i / n for i in range(1, n + 1)]
+
+    def leave_home(self):
+        """home -> ready (joint-space, checked). No-op unless the arm is parked at home."""
+        if not getattr(self, "at_home", True):
+            return
         q0 = self.q_now()
+        r = self.ready_pose().copy()
+        r[5] = q0[5]
+        pts = self._joint_path(q0, r)
+        if self.check(pts, self.held, self.rel) < MIN_CLEAR:
+            raise Fail("home", "no collision-free path home->ready")
+        self._go(pts)
+        self.at_home = False
+
+    def go_home(self):
+        """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory."""
+        q0 = self.q_now()
+        r = self.ready_pose().copy()
+        r[5] = q0[5]
         goal = HOME_Q.copy()
         goal[5] = q0[5]
-        cands = [[goal]]
-        for lift in (-0.6, -1.0, -0.2):
-            mid = goal.copy()
-            mid[:5] = [q0[0] * 0.5 + goal[0] * 0.5, lift, 1.0, 1.0, 0.0]
-            cands.append([mid, goal])
-        for c in cands:
+        for mids in ([], [np.r_[q0[:5] * 0.5 + r[:5] * 0.5, q0[5]]]):
             pts, prev = [], q0
-            for q in c:
-                pts += [prev + (q - prev) * i / 12 for i in range(1, 13)]
+            for q in (mids + [r, goal]):
+                pts += self._joint_path(prev, q)
                 prev = q
             if self.check(pts, self.held, self.rel) >= 0.0005:
                 self._go(pts)
+                self.at_home = True
                 self._ev("home")
                 return True
         raise Fail("home", "no collision-free path home")
@@ -385,6 +434,7 @@ class Skills(Motion):
         w = self.w
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
+        self.leave_home()
         plan = self.plan_descent(name, c_xy, self.q_now()[:5], self.z_top)
         if plan is None:
             raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
@@ -538,6 +588,7 @@ def _press(self, xy, who):
     """Press the clock button `who` ('w'/'b') with the closed gripper: vertical descent with button-depth feedback."""
     w, L = self.w, self.w.L
     closed = -0.17
+    self.leave_home()
     zt = L.button_top
     # approach column: TCP z from above the button down to where the fingertip (about 6 mm below the TCP) presses it
     z_lo = zt - L.button_travel + 0.0063 - 0.007

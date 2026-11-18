@@ -85,7 +85,7 @@ class Kin:
         return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
 
 
-HOME_Q = np.array([-1.7, -1.7, 1.3, 1.5, 0.0, 0.3])   # folded, pointing sideways beside the arm's own base: clear of board, trays, clock
+HOME_Q = np.array([-1.7, -1.74, 0.5, 1.65, 0.0, 0.3])   # arm folded upright over its own base (self-collision-free, low holding torque)
 
 
 class Clock:
@@ -125,10 +125,19 @@ class Servo:
             self.d.ctrl[i] = v
         mujoco.mj_forward(self.m, self.d)
 
+    KV_OVER_KP = 2.731 / 998.22        # actuator damping / stiffness of the STS3215 model (s)
+
     def tick(self, q6):
-        self.q_cmd = np.asarray(q6, float)
-        for i, v in zip(self.rb["act"], q6):
-            self.d.ctrl[i] = v
+        """One control tick (50 Hz). Velocity feedforward: the position actuator is force = kp (ctrl - q) - kv qdot, so
+        ctrl = q_cmd + (kv/kp) qdot_cmd removes the lag the servo's own damping would add (a real servo regulates its
+        speed the same way); the torque limit still applies."""
+        q6 = np.asarray(q6, float)
+        prev = self.q_cmd if self.q_cmd is not None else q6
+        ff = (q6 - prev) / self.dt * self.KV_OVER_KP
+        ff[5] = 0.0
+        self.q_cmd = q6
+        for i, v, f in zip(self.rb["act"], q6, ff):
+            self.d.ctrl[i] = v + f
         for _ in range(self.sub):
             mujoco.mj_step(self.m, self.d)
         self.clock.t += self.dt
