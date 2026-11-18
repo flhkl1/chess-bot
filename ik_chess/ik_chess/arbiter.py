@@ -380,7 +380,10 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             continue
         # SAN comes from the caption; skip plies whose SAN cannot be parsed against the replayed board
         try:
-            mv = board.parse_san(san)
+            ps = [e for e in (explicit or []) if e["type"] == "ply_start" and f0 <= e["frame"] < f1 and e.get("text")]
+            mv = chess.Move.from_uci(ps[0]["text"].split()[0]) if ps else board.parse_san(san)
+            if mv not in board.legal_moves:
+                raise ValueError("illegal")
         except Exception:
             V.append(Violation("MOVE_INCOMPLETE", ply, f0, f"cannot replay SAN {san!r} on the board reconstructed from the trace", "warning"))
             continue
@@ -426,7 +429,7 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
         info["captures"] += victim is not None
         # events: explicit (planner) when present, else derived from contacts
         if explicit is not None:
-            evs = [e for e in explicit if f0 <= e["frame"] < f1 and e.get("attempt", 0) == 0]
+            evs = [e for e in explicit if f0 <= e["frame"] < f1]          # all attempts: a retry (no state restore) continues the same move
             info["events"] = "explicit"
         else:
             evs = derive_events(F, f0, f1, arm, 0.7 * L.button_travel)
@@ -482,8 +485,9 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
                 continue
             Fa = extract_frames(qa, meta)
             f0m = int(a["f0"])
-            seq = [Fa] if f0m <= 0 or f0m >= len(F.pos) else [_slice_frames(F, f0m - 1, f0m), Fa, _slice_frames(F, f0m, f0m + 1)]
-            V += check_teleport(_cat_frames(seq), ply_of=lambda f, p=a["ply"]: p, offset=f0m - 1, tag=f"aborted attempt {a['attempt']} -> restore: ")
+            seq = ([_slice_frames(F, f0m - 1, f0m)] if 0 < f0m <= len(F.pos) else []) + [Fa] + ([_slice_frames(F, f0m, f0m + 1)] if 0 <= f0m < len(F.pos) else [])
+            V += check_teleport(_cat_frames(seq), ply_of=lambda f, p=a["ply"]: p, offset=f0m - (1 if 0 < f0m <= len(F.pos) else 0),
+                                tag=f"aborted attempt {a['attempt']} -> restore: ")
             for k, pc in sorted({c for cs in Fa.contacts for c in cs if c[1] not in pm.allowed}):
                 V.append(Violation("UNTOUCHED_CONTACT", a["ply"], None, f"aborted attempt {a['attempt']}: arm {k} touched {pc}", "violation"))
             for n, i in idx.items():
@@ -648,7 +652,7 @@ def _load_log(path):
     if str(path).endswith(".jsonl"):
         return [json.loads(l) for l in open(path) if l.strip()]
     d = json.load(open(path))
-    return d["plies"] if isinstance(d, dict) else d
+    return (d["plies"] if "plies" in d else [d]) if isinstance(d, dict) else d
 
 
 def main(argv=None):
