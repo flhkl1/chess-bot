@@ -36,6 +36,7 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--out", default=None, help="json log")
     ap.add_argument("--size", default="960x540")
+    ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     moves = opera_moves()
     L = layout_for(a.square, "extended", two_robots=True)
@@ -47,9 +48,9 @@ if __name__ == "__main__":
     pl.reset(board)
     rec = None
     if a.video:
-        from ik_chess.record import Recorder
+        from ik_chess.record import Trace
         sz = tuple(int(x) for x in a.size.split("x"))
-        rec = Recorder(w, a.video, cam="threeq", size=sz, inset="overhead")
+        rec = Trace(w, every=2)
     log = []
     for i, mv in enumerate(moves[:a.max_plies]):
         san = board.san(mv)
@@ -62,9 +63,11 @@ if __name__ == "__main__":
             break
         board.push(mv)
     if rec:
-        for _ in range(40):
-            rec.frame()
-        rec.close()
+        rec.hold(40)
+        npz = a.video.replace(".mp4", ".trace.npz")
+        rec.save(npz)
+        from ik_chess.record import render_trace
+        render_trace(npz, a.video, size=sz, workers=a.workers)
     if a.out:
         json.dump(log, open(a.out, "w"), indent=1, default=float)
     print("plies played", sum(1 for x in log if x["ok"]), "of", len(moves[:a.max_plies]))

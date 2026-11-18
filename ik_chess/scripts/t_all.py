@@ -11,7 +11,7 @@ from ik_chess.geometry import layout_for
 CASES = {
  "normal":   ("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1", "e7e5"),
  "capture":  ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", "d5e4"),
- "castle_k": ("r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4", "e8g8"),
+ "castle_k": ("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4", "e8g8"),
  "castle_q": ("r3kbnr/ppp1pppp/2nq4/3p1b2/3P1B2/2NQ4/PPP1PPPP/R3KBNR b KQkq - 0 1", "e8c8"),
  "ep":       ("rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3", "d4e3"),
  "promo":    ("4k3/8/8/8/8/8/p5K1/8 b - - 0 1", "a2a1q"),
@@ -24,9 +24,15 @@ ARM = os.environ.get('IK_ARM', 'extended'); SQ = float(os.environ.get('IK_SQ', '
 for nm in names:
     fen, uci = CASES[nm]
     b = chess.Board(fen); mv = chess.Move.from_uci(uci)
-    L = layout_for(SQ, ARM, robot_white=b.turn)
+    assert mv in b.legal_moves, (nm, 'illegal test move')
+    L = layout_for(SQ, ARM, robot_white=b.turn, **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
     w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), arm=ARM)
     w.reset_arms()
-    mo = Skills(w); p = Player(w, mo, os.environ.get("IK_MODE", "oracle")); p.reset(b)
+    mo = Skills(w); mode = os.environ.get("IK_MODE", "oracle")
+    ref = None
+    if mode == "wrist" or os.environ.get("IK_ADJUST"):
+        from ik_chess.vision import Refiner
+        ref = Refiner(w, float(os.environ.get("IK_ROT", 0)), float(os.environ.get("IK_TRANS", 0)))
+    p = Player(w, mo, mode, refiner=ref); p.adjust = bool(os.environ.get("IK_ADJUST")); p.reset(b)
     r = p.play(b, mv)
-    print(f"{nm:10s} {'OK ' if r.ok else 'FAIL'} {r.phase:14s} {r.why[:70]:70s} err={r.err_mm:5.1f}mm t={r.sim_s:5.1f}s wall={r.wall_s:4.0f}s knocked={r.knocked}", flush=True)
+    print(f"{nm:10s} {'OK ' if r.ok else 'FAIL'} {r.phase:14s} {r.why[:70]:70s} err={r.err_mm:5.1f}mm t={r.sim_s:5.1f}s wall={r.wall_s:4.0f}s knocked={r.knocked} tilt={r.max_tilt:.0f} adj={[(a['sq'], round(a['before_mm'],1), a.get('after_mm')) for a in r.adjusts]}", flush=True)

@@ -133,6 +133,8 @@ class SimWorld:
         clock). -> list of problems."""
         bad = []
         for n in self.names:
+            if self.where.get(n, ('',))[0] == 'off':
+                continue
             p = self.pos(n)
             if self.tilt_deg(n) > 5 or p[2] > self.L.board_top + 0.004 or p[2] < self.L.board_top - 0.004:
                 bad.append(n)
@@ -182,6 +184,7 @@ def _setup(self, board: "chess.Board", frac=None):
         sq2name[sqn] = n
         self.where[n] = ("sq", sqn)
     self.tray_next = [self.L.first_free_slot] * self.nrob
+    self._off_n = -1
     # unused bodies: the spare queen of each colour sits in slot 0 of ITS robot's tray; absent pieces captured earlier
     # fill the tray of the robot that captured them (the opponent of their colour)
     rest = [n for n in self.names if n not in used]
@@ -200,8 +203,8 @@ def _setup(self, board: "chess.Board", frac=None):
             self.put(n, self.L.tray_slot(rk, idx)[:2] + self.rng.uniform(-1, 1, 2) * 0.002, self.rng.uniform(0, 2 * np.pi))
             self.where[n] = ("tray", rk, idx)
         except IndexError:        # more absent pieces than slots: park the extras on the floor, out of reach (irrelevant to play)
-            k = len(self.where) + idx
-            self.put(n, (1.0 + 0.05 * (k % 8), -0.3 - 0.05 * (k // 8)), 0.0, z=-0.0245)
+            k = self._off_n = getattr(self, '_off_n', -1) + 1
+            self.put(n, (1.0 + 0.06 * (k % 8), -0.3 - 0.06 * (k // 8)), 0.0, z=0.0)      # spread-out grid on the floor, 0.06 m apart
             self.where[n] = ("off", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):

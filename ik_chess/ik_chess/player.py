@@ -28,6 +28,8 @@ class MoveResult:
     wall_s: float = 0.0
     timeline: list = field(default_factory=list)
     motion: dict = field(default_factory=dict)
+    adjusts: list = field(default_factory=list)
+    max_tilt: float = 0.0
 
 
 def move_kind(board: chess.Board, mv: chess.Move) -> str:
@@ -45,7 +47,13 @@ class Player:
         self.w, self.mode, self.refiner = world, mode, refiner
         self.skills = skills if isinstance(skills, (list, tuple)) else [skills]
         self.mo = self.skills[0]
+        for s in self.skills:
+            s.mode = mode
+            if mode == "wrist" and refiner is not None:
+                s.refiner = refiner
         self.sq2name: dict[str, str] = {}
+        self.adjust = False
+        self.adjust_log = []
 
     def robot_for(self, white: bool) -> int:
         return self.w.L.robot_of_color(white)
@@ -59,33 +67,57 @@ class Player:
         if self.mode == "oracle":
             return self.w.pos(name)[:2]
         c = self.w.L.square_xy(sq)
-        if self.mode == "wrist" and self.refiner is not None:
-            return self.refiner(self, name, c)
-        return c
+        return c        # ("wrist": Motion.pick refines it while hovering)
 
     # ---- primitives --------------------------------------------------------------------------------
     def _to_graveyard(self, name, sq):
         rk = self.rk
         self.mo.pick(name, self.estimate(name, sq))
-        last = None
-        while True:           # reachability filter: skip graveyard slots the arm cannot reach / clear
+        while True:           # reachability filter: skip graveyard slots the arm cannot reach, then try the rest
             idx = self.w.tray_next[rk]
             try:
                 slot = self.w.L.tray_slot(rk, idx)
             except IndexError:
                 raise Fail("graveyard", "no free graveyard slot")
             self.w.tray_next[rk] += 1
+            if not self.mo.reachable(slot[:2], name):
+                continue
             try:
                 self.mo.place(slot[:2], where=("tray", rk, idx))
                 return
             except Fail as e:
-                last = e
-                if e.phase not in ("plan_place",) or self.w.tray_next[rk] >= 2 * self.w.L.tray_cols * self.w.L.tray_rows:
+                if e.phase not in ("plan_place",):
                     raise
 
     def _relocate(self, name, sq_from, sq_to):
         self.mo.pick(name, self.estimate(name, sq_from))
         self.mo.place(self.w.L.square_xy(sq_to), where=("sq", sq_to))
+        self.maybe_adjust(name, sq_to)
+
+    # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
+    adjust_frac = 0.18            # re-centre when the wrist camera measures more than this fraction of a square
+
+    def maybe_adjust(self, name, sq, force=False):
+        """Look at the piece on `sq` from the hover pose with the wrist camera; if it is more than `adjust_frac` of a
+        square off-centre (or `force`), grasp it and set it down on the square centre (a small grasp-lift-place)."""
+        if not getattr(self, "adjust", False) or self.refiner is None:
+            return False
+        mo, w = self.mo, self.w
+        c = w.L.square_xy(sq)
+        mo.flush()
+        typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[w.typ[name]]
+        est, sc = self.refiner(mo, name, c, typ=typ)
+        off = float(np.linalg.norm(est - c))
+        rec = dict(sq=sq, measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
+        if off > self.adjust_frac * w.L.square or force:
+            mo.pick(name, est)
+            mo.place(c, where=("sq", sq))
+            rec["after_mm"] = float(np.linalg.norm(w.pos(name)[:2] - c) * 1000)
+            rec["adjusted"] = True
+        else:
+            rec["adjusted"] = False
+        self.adjust_log.append(rec)
+        return rec["adjusted"]
 
     def press_clock(self, white_moved: bool):
         self.mo.press(self.w.L.button_xy(white_moved), "w" if white_moved else "b")
@@ -99,6 +131,8 @@ class Player:
         res = MoveResult(mv.uci(), kind, False)
         before = w.snapshot()
         self.mo.ev = []
+        self.adjust_log = []
+        self.mo.tilt_used = []
         t0, s0 = time.time(), w.srv.t
         self.rk = self.robot_for(white)
         self.mo = self.skills[self.rk]
@@ -139,6 +173,7 @@ class Player:
                 slot = self.w.L.tray_slot(*self.w.L.spare_slot(white))
                 self.mo.pick(spare, self.estimate(spare, None) if self.mode == "oracle" else slot[:2])
                 self.mo.place(self.w.L.square_xy(t), where=("sq", t))
+                self.maybe_adjust(spare, t)
                 self.sq2name[t] = spare
             else:
                 phase = "move"
@@ -167,6 +202,8 @@ class Player:
             res.phase = res.phase or "knock"
             res.why = res.why or f"knocked {res.knocked}"
         res.sim_s, res.wall_s = w.srv.t - s0 , time.time() - t0
+        res.adjusts = list(self.adjust_log)
+        res.max_tilt = float(max(self.mo.tilt_used, default=0.0))
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         return res
 

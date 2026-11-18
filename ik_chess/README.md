@@ -26,3 +26,15 @@ $PY ik_chess/scripts/eval_sim.py --out r.jsonl --games 3 --trials 6   # metrics 
 ```
 Licences: `ik_chess/assets/so101/LICENSE-vla-chess-Apache-2.0` (arm model and contact tuning from Kripner's vla-chess,
 Apache-2.0). Stockfish (GPL-3.0) is not used yet; it would be downloaded into the gitignored `tools/`.
+
+## Results & presentation
+(kept up to date as results land; status of every item is in `docs/REPORT.md`)
+- Deck (feh): `results/ik_chess/feh/` (captions in `captions/<name>.txt`). View: `feh -F -D 6 results/ik_chess/feh/*.png`
+  (or `cd results/ik_chess/feh && ./show.sh`). Regenerate: `python ik_chess/scripts/make_deck.py` (planned; not built yet).
+- Demo videos (`ik_chess/demos/`, H.264): `pick_place_e7e5.mp4` (first, stock arm). The per-move-type clips and the two-robot
+  Opera Game are listed in REPORT.md as they are produced.
+- Write-ups: `docs/REPORT.md` (status + measurements), `docs/REAL_ROBOT.md` (real-arm procedure), RESULTS.md entry "IK-only chess
+  player" (repo root).
+- Tracking: issue #28, draft PR #33 (branch `ik-chess`).
+- Related subprojects: arm choice #31 / #44 (extended SO-101, `src/robot/arms/`), board geometry #35 / PR #37
+  (`board_model.json`, `src/robot/board_geometry.py`), wrist probe #21, wrist camera module #30, real-arm runner #38.
