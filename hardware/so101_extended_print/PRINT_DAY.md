@@ -1,5 +1,11 @@
 # Print day checklist (Supernode, 246 Cory Hall)
 
+> # ON HOLD: do not print the arm links yet
+>
+> The user's requirement is that **every board square is reachable at 15 degrees tilt or less** ("all green" on the #31 heat map), for boards with squares **up to 57 mm**. The Extended links (+50 mm) are all-green only up to about **40 mm** squares, so the links in this kit are probably **not the final size**.
+> The 57 mm study (#31, PR #44) will pick one of: longer links (about +60 mm beyond Extended per link), a rail along the board's depth, or two arms/stations. Until it decides, **only the small fit-test gauges (`0_fit_gauges`, 23 min) are safe to print.** Do not print `1a_follower_links`, `1b_leader_links`, or any other arm part.
+> When the size is chosen, the link STLs get replaced at the exact chosen length for both follower and leader (`tools/lengthen_link.py` prepares that, see `LENGTHENING.md`); the slicer plates and times are regenerated then. The rest of the kit (settings, Supernode, BOM, assembly, leader) stays valid.
+
 One page. Times are OrcaSlicer estimates for the **Bambu X1C** (not measured). Details: `PRINT_SETTINGS.md`, `SUPERNODE.md`, `LEADER.md`.
 **Both arms get extended links (the extended leader is required)**, so there are two print sessions.
 
