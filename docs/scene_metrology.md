@@ -103,14 +103,16 @@ Border unknown on 3 scenes (frame the colour of the table / black on black).
 
 | set | case | truth plan (clearance mm) | plan from the estimate (clearance mm, planned) | same plan checked on the TRUE set (mm) | verdict |
 |---|---|---|---|---|---|
-| fide_c02 | B_O-O | 2.61 | 2.07 | 5.82 | agree |
-| fide_c02 | B_O-O-O | 2.58 | 2.22 | 5.97 | agree |
-| fide_c02 | grasp_e8 | 1.49 | 0.63 | 4.72 | agree |
-| fide_c02 | grasp_d8 | 0.94 | 2.91 | 3.44 | agree |
-| fide_c02 | grasp_a8 | 2.72 | 2.28 | 6.25 | agree |
-| fide_c02 | grasp_c8 | 1.25 | 1.98 | 4.11 | agree |
-| fide_c02 | grasp_b8 | 11.87 | 2.12 | 1000.00 | agree |
-| fide_c02 | grasp_e7 | 2.87 | 2.74 | 5.41 | agree |
+| fide_c02 | B_O-O | 2.61 | 2.05 | 4.56 | agree |
+| fide_c02 | B_O-O-O | 2.58 | 2.11 | 4.68 | agree |
+| fide_c02 | grasp_e8 | 1.49 | 0.90 | 3.67 | agree |
+| fide_c02 | grasp_d8 | 0.94 | 0.78 | 0.34 | agree |
+| fide_c02 | grasp_a8 | 2.72 | 2.97 | 5.94 | agree |
+| fide_c02 | grasp_c8 | 1.25 | 2.50 | 3.82 | agree |
+| fide_c02 | grasp_b8 | 11.87 | 2.47 | 1000.00 | agree |
+| fide_c02 | grasp_e7 | 2.87 | 2.57 | 4.90 | agree |
+
+Only fide_c02 finished: uscf_regulation, dubrovnik_375 and dgt_plastic_95 (and a k = 0 variant) are queued on dibs behind other agents' planner jobs (start estimates 16:30-18:20); run `metrology_decision.py` (two phases, one MuJoCo world each, 1.6 GB) to add them. The estimate was inflated by 2.1 sigma and bias-corrected, so it is conservative (king 114 mm vs 95 true): agreement says the inflation does not make the planner refuse, and the true clearance of the estimated plan (3.4-6.3 mm) says it is safe. It does NOT yet say what happens on sets where the true castling is marginal.
 
 ### Real-camera resolution
 - The sim cameras are the real rig's (overhead 1280x720, 74.9 deg HFOV, f = 836 px; diagonal f = 869 px): the board centre is 0.93-1.3 px/mm (a 55 mm square is 53 px, a 44 mm square 50 px), a 95 mm king is 62 px tall in the overhead view (0.66 px/mm vertically at 54-56 deg elevation) and 122 px in the diagonal view (1.28 px/mm at 24 deg). So 1 mm is about 1 px: the 1-2 mm radius errors of the bench are 1-2 px edge errors (segmentation edge bias ~0.4 px on top of the AA threshold, the fit's own bias), and the thin cross (3 mm) is 3 px.
