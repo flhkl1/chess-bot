@@ -114,7 +114,7 @@ def main():
         f"Validated on {len(V)} configurations: squares 30.9, 35, 40, 45, 50, 57 mm x borders 10, 25, 40, 50 mm x arms short, extended, long:\n"
         f"   whole board + border in frame: {len(V) - nb}/{len(V)}    squares hidden by the arm at its imaging pose: {nh} configurations with any\n"
         f"   smallest px per square: {min(pxs):.0f}-{max(pxs):.0f} (>= 40 in {len(V) - npx}/{len(V)})    squares in the 45-60 deg band: {100 * min(band):.0f}-{100 * max(band):.0f}% (never 100%: near squares are steeper)\n\n"
-        "Typical result (extended arm, base 70 mm from the board, border 25 mm; lens x, y, z in mm from the pan axis, +x robot's right, +y toward the board):\n"
+        "Typical result (extended arm, gap 100 mm from pan axis to board (layout.recommended_gap), border 25 mm; lens x, y, z in mm from the pan axis, +x robot's right, +y toward the board):\n"
         + "\n".join(f"   {s:>5g} mm squares: lens ({row('extended', s, 25)['eye_mm'][0]:.0f}, {row('extended', s, 25)['eye_mm'][1]:.0f}, {row('extended', s, 25)['eye_mm'][2]:.0f}), tilt {row('extended', s, 25)['tilt_deg']:.0f} deg, {row('extended', s, 25)['metrics']['px_min']:.0f} px/sq" for s in (30.9, 40, 45, 50, 57)) + "\n\n"
         + ("Fused proxy with the diagonal camera (slide 09): " + ", ".join(f"{d['arm']} {d['square_mm']:g} mm {100 * d['J_overhead']:.0f}% -> {100 * d['J_fused']:.0f}%" for d in C.values() if d['arm'] == 'extended') + "\n\n" if C else "")
         + "Wide borders: the frame fit includes the border; the corner detector found the playing-area corners (not the border edge) on clean\n"
