@@ -48,7 +48,7 @@ def sim(md, mu, F_dir, F_N, z_hand, ramp=True, yank_ms=None, T=6.0):
     </body></worldbody></mujoco>"""
     m = mujoco.MjModel.from_xml_string(xml); d = mujoco.MjData(m)
     b = m.body("desk").id; p0 = np.array([-0.20, -0.10, H_TOP + z_hand])      # hand point (robot is 0.35 m behind centre, TCP 0.15 ahead of it)
-    n = int(T / m.opt.timestep); lift_max = 0.0; sl = None; tilt_max = 0.0
+    n = int(T / m.opt.timestep); lift_max = 0.0; sl = None; tilt_max = 0.0; lo = None
     u = np.asarray(F_dir, float); u /= np.linalg.norm(u)
     for i in range(n):
         t = i * m.opt.timestep
@@ -62,8 +62,10 @@ def sim(md, mu, F_dir, F_N, z_hand, ramp=True, yank_ms=None, T=6.0):
         mujoco.mj_step(m, d)
         z = d.geom_xpos[[m.geom(f"leg{k}").id for k in range(4)], 2] - 0.01
         lift_max = max(lift_max, float(z.max()))
+        if lo is None and z.max() > 0.002 and yank_ms is None: lo = f
+        tilt_max = max(tilt_max, float(np.degrees(np.arccos(np.clip(d.xmat[b][8], -1, 1)))))
         if sl is None and np.hypot(*(d.qpos[:2])) > 0.01 and yank_ms is None: sl = f
-    return dict(max_leg_lift_mm=lift_max * 1e3, slide_onset_N=sl, final_disp_mm=float(np.hypot(*d.qpos[:2]) * 1e3), flipped=bool(abs(d.xmat[b][8]) < 0.5))
+    return dict(max_leg_lift_mm=lift_max * 1e3, slide_onset_N=sl, lift_onset_N=lo, max_tilt_deg=tilt_max, final_disp_mm=float(np.hypot(*d.qpos[:2]) * 1e3), flipped=bool(abs(d.xmat[b][8]) < 0.5))
 
 
 if __name__ == "__main__":
@@ -87,5 +89,5 @@ if __name__ == "__main__":
                     r1 = sim(md, mu, dirn, 120.0, 0.30)                      # ramp 0 -> 120 N at 30 cm above the sheet (leader handle)
                     r2 = sim(md, mu, dirn, 90.0, 0.30, yank_ms=30.0, T=3.0)  # 90 N 30 ms yank
                     res[f"{md}|{mu}|{dn}"] = dict(ramp=r1, yank=r2)
-                    print(f"desk {md:.0f} kg mu {mu} {dn:32s} ramp: slide onset {r1['slide_onset_N'] and round(r1['slide_onset_N'])} N, max leg lift {r1['max_leg_lift_mm']:.0f} mm flipped {r1['flipped']} | yank 90N/30ms: disp {r2['final_disp_mm']:.1f} mm lift {r2['max_leg_lift_mm']:.1f} mm", flush=True)
+                    print(f"desk {md:.0f} kg mu {mu} {dn:32s} ramp: slide onset {r1['slide_onset_N'] and round(r1['slide_onset_N'])} N, TIP onset (leg lift > 2 mm) {r1['lift_onset_N'] and round(r1['lift_onset_N'])} N, max tilt {r1['max_tilt_deg']:.0f} deg | yank 90N/30ms: disp {r2['final_disp_mm']:.1f} mm lift {r2['max_leg_lift_mm']:.1f} mm", flush=True)
         json.dump(res, open(OUT / "rt_desk_sim.json", "w"), indent=1, default=float)
