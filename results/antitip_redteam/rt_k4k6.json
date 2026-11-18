@@ -1,0 +1,134 @@
+{
+ "K4b all 4 inserts": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.019199175974891236,
+   "req_pull_per_pad_N": 111.72241107565179,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 32.1,
+    "rear": 34.8,
+    "left": 33.0,
+    "right": 33.5
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.025825923061141558,
+   "req_pull_per_pad_N": 102.48249441743481,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 23.9,
+    "rear": 23.5,
+    "left": 23.3,
+    "right": 23.5
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.024752529113153596,
+   "req_pull_per_pad_N": 110.10179082412301,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 24.9,
+    "rear": 25.7,
+    "left": 24.5,
+    "right": 24.5
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.008361868799135502,
+   "req_pull_per_pad_N": 269.32461840029816,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 73.8,
+    "rear": 83.2,
+    "left": 77.9,
+    "right": 77.7
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 0.3582538066344997,
+   "req_pull_per_pad_N": 6.143774964324508,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 1.7,
+    "rear": -0.9,
+    "left": 1.0,
+    "right": 0.8
+   }
+  }
+ },
+ "K4b one FAR-edge insert lost (N-1)": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.019199175974891236,
+   "req_pull_per_pad_N": 211.87265856044044,
+   "req_edge": "left",
+   "over_Nm": {
+    "front": 32.1,
+    "rear": 34.8,
+    "left": 33.0,
+    "right": 33.5
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.025825923061141558,
+   "req_pull_per_pad_N": 204.96498883486962,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 23.9,
+    "rear": 23.5,
+    "left": 23.3,
+    "right": 23.5
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.024752529113153596,
+   "req_pull_per_pad_N": 213.96957579136583,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 24.9,
+    "rear": 25.7,
+    "left": 24.5,
+    "right": 24.5
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.008361868799135502,
+   "req_pull_per_pad_N": 504.87477564359654,
+   "req_edge": "left",
+   "over_Nm": {
+    "front": 73.8,
+    "rear": 83.2,
+    "left": 77.9,
+    "right": 77.7
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 0.3582538066344997,
+   "req_pull_per_pad_N": 12.287549928649016,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 1.7,
+    "rear": -0.9,
+    "left": 1.0,
+    "right": 0.8
+   }
+  }
+ },
+ "K6 follower stall + follower stall (play, both blocked) fail()": 69.78057577437792,
+ "K6 follower stall + follower stall (play, both blocked) fail(2,)": 139.56115154875584,
+ "K6 follower stall + leader hand 30 N fail()": 56.58301242997238,
+ "K6 follower stall + leader hand 30 N fail(2,)": 113.16602485994476,
+ "K6 follower human 30 N + leader yank 90 N fail()": 122.73347311179185,
+ "K6 follower human 30 N + leader yank 90 N fail(2,)": 245.4669462235837,
+ "K6 follower stall + leader yank 90 N fail()": 141.37436252696568,
+ "K6 follower stall + leader yank 90 N fail(2,)": 282.74872505393137
+}
