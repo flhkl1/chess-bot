@@ -62,15 +62,15 @@ def table_slide(name, title, head, rows, cap, widths=None, size=8.5, foot=""):
     import textwrap
     widths = widths or [1 / len(head)] * len(head)
     fig = plt.figure(figsize=(15, 8.4))
-    fig.text(0.02, 0.97, title, fontsize=16, fontweight="bold", va="top")
-    ax = fig.add_axes([0.01, 0.07, 0.98, 0.84]); ax.axis("off")
+    fig.text(0.02, 0.97, "\n".join(textwrap.wrap(title, 85)), fontsize=15, fontweight="bold", va="top")      # long titles wrap onto two lines instead of clipping
+    ax = fig.add_axes([0.01, 0.07, 0.98, 0.80]); ax.axis("off")
     wrap = lambda t, w: "\n".join(textwrap.wrap(str(t), max(8, int(w * 165))) or [""])  # noqa: E731
     cells = [[wrap(t, w) for t, w in zip(r, widths)] for r in rows]
     hd = [wrap(t, w) for t, w in zip(head, widths)]
     t = ax.table(cellText=cells, colLabels=hd, loc="upper center", cellLoc="left", colWidths=widths)
     t.auto_set_font_size(False); t.set_fontsize(size)
     nl = [max(c.count("\n") + 1 for c in hd)] + [max(c.count("\n") + 1 for c in r) for r in cells]
-    unit = 0.84 / (sum(nl) + 0.6 * len(nl))
+    unit = 0.80 / (sum(nl) + 0.6 * len(nl))
     for (r, c), cell in t.get_celld().items():
         cell.set_height(unit * (nl[r] + 0.6))
         cell.set_edgecolor("#cbd5e0")
