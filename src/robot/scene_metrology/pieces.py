@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 from scipy.optimize import least_squares
 
-from .lathe import FastCam, draw_piece, piece_bbox
+from .lathe import FastCam, draw_head, draw_piece, piece_bbox
 
 DZ = 5.0
 ZG = np.arange(0.0, 130.01, DZ)                  # radius nodes at fixed absolute heights (decoupled from the height parameter)
@@ -31,7 +31,7 @@ _PRIOR_KEYS = {
     "Q": [.22, .21, .18, .15, .12, .10, .09, .10, .12, .13, .12, .10, .12, .13, .10, .06, .02],
     "R": [.25, .24, .22, .18, .15, .14, .14, .14, .15, .17, .18, .18, .18, .19, .19, .19, .19],
     "B": [.22, .21, .18, .14, .11, .09, .08, .09, .11, .12, .12, .10, .09, .08, .06, .04, .02],
-    "N": [.24, .24, .21, .18, .17, .18, .20, .22, .21, .20, .19, .18, .16, .14, .11, .08, .05],
+    "N": [.24, .24, .21, .18, .16, .15, .14, .13, .12, .11, .10, .09, .08, .07, .06, .04, .02],        # knight BODY (the head is a separate box)
     "P": [.25, .24, .20, .15, .11, .09, .09, .11, .14, .15, .13, .10, .08, .06, .04, .02, .01],
 }
 PRIOR = {k: np.array(v) for k, v in _PRIOR_KEYS.items()}
@@ -170,6 +170,11 @@ class Fit:
         self.types = {t: [i for i, p in enumerate(pieces) if p.letter == t] for t in LETTERS}
         self.params = {}                                   # letter -> (h, r[NODES])
         self.off = np.zeros((len(pieces), 2))
+        self.phi = np.zeros(len(pieces))                    # knight head headings (rad)
+        self.head = np.array([20.0, 7.0, 25.0, 50.0])       # knight head box [length, half-width, z0, z1] (mm)
+        self.use_head = True
+        self._phi_done = set()
+        self.phi_sigma = {}
         for L in layers:
             L.prepare(pieces, z0, square)
 
@@ -202,7 +207,10 @@ class Fit:
         p = self.pieces[i]
         c = p.c0[:2] + self.off[i]
         zs, rs = profile_zr(h, r)
-        return draw_piece(canvas, cam, c[0], c[1], self.z0, zs, rs)
+        ok = draw_piece(canvas, cam, c[0], c[1], self.z0, zs, rs)
+        if p.letter == "N" and self.use_head:
+            draw_head(canvas, cam, c[0], c[1], self.z0, self.phi[i], self.head[0], self.head[1], self.head[2], min(self.head[3], h), )
+        return ok
 
     @staticmethod
     def _ray_res(ctx, canvas, ids):
@@ -234,9 +242,15 @@ class Fit:
                 stuff.append((mine, self._ctx(L, mine)))
         lo = np.r_[H_BOUNDS[0], np.full(NODES, R_BOUNDS[0])]
         hi = np.r_[H_BOUNDS[1], np.full(NODES, R_BOUNDS[1])]
+        if t == "N":                                                       # + knight head box [length, half-width, z0, z1]
+            lo, hi = np.r_[lo, 3.0, 2.0, 0.0, 10.0], np.r_[hi, 55.0, 22.0, 110.0, 140.0]
+            if len(x0) == 1 + NODES:
+                x0 = np.r_[x0, self.head]
 
         def res(x):
-            h, r = x[0], x[1:]
+            h, r = x[0], x[1:1 + NODES]
+            if t == "N":
+                self.head = np.asarray(x[1 + NODES:], float)
             out = []
             for mine, ctx in stuff:
                 cv = ctx["base"].copy()
@@ -260,39 +274,59 @@ class Fit:
             return J
 
         x0 = np.clip(x0, lo + 1e-6, hi - 1e-6)
-        sol = least_squares(res, x0, jac=jac, bounds=(lo, hi), method="trf", max_nfev=iters, x_scale=np.r_[3.0, np.full(NODES, 1.0)],
+        sol = least_squares(res, x0, jac=jac, bounds=(lo, hi), method="trf", max_nfev=iters, x_scale=np.r_[3.0, np.full(NODES, 1.0)] if t != "N" else np.r_[3.0, np.full(NODES, 1.0), 3.0, 1.5, 3.0, 3.0],
                             loss="soft_l1", f_scale=1.5, xtol=1e-10, ftol=1e-10, gtol=1e-10)
+        if t == "N":
+            self.head = sol.x[1 + NODES:].copy()
         return sol.x, sol, res, jac
 
     # ---------------------------------------------------------------- piece step: centre offsets
     def fit_offsets(self, i, prior_sigma=4.0, iters=8):
         h, r = self.params[self.pieces[i].letter]
+        is_n = self.pieces[i].letter == "N"
         stuff = [self._ctx(L, [i]) for L in self.layers if i in L.ext]
         if not stuff:
             return
-        off0 = self.off[i].copy()
+        npar = 3 if is_n else 2
 
         def res(o):
-            self.off[i] = o
+            self.off[i] = o[:2]
+            if is_n:
+                self.phi[i] = o[2]
             out = []
             for ctx in stuff:
                 cv = ctx["base"].copy()
                 self._draw(cv, ctx["cam"], i, h, r)
                 out += self._ray_res(ctx, cv, [i])
-            out.append(3.0 * o / prior_sigma)
+            out.append(3.0 * o[:2] / prior_sigma)
             return np.concatenate(out)
 
         def jac(o):
             f0 = res(o)
-            J = np.empty((len(f0), 2))
-            for k in range(2):
+            J = np.empty((len(f0), npar))
+            for k in range(npar):
                 y = o.copy()
-                y[k] += 0.25
-                J[:, k] = (res(y) - f0) / 0.25
+                d = 0.25 if k < 2 else 0.05
+                y[k] += d
+                J[:, k] = (res(y) - f0) / d
             return J
 
-        sol = least_squares(res, off0, method="trf", x_scale=1.0, max_nfev=iters, loss="soft_l1", f_scale=2.0, bounds=(-9, 9), jac=jac)
-        self.off[i] = sol.x
+        o0 = np.r_[self.off[i], self.phi[i]][:npar]
+        if is_n and i not in self._phi_done:                              # the heading is unknown: multi-start over 8 headings
+            best = min(range(8), key=lambda k: float(np.sum(res(np.r_[self.off[i], k * np.pi / 4]) ** 2)))
+            o0 = np.r_[self.off[i], best * np.pi / 4]
+            self._phi_done.add(i)
+        bnd = (np.r_[-9, -9, -10 * np.pi][:npar], np.r_[9, 9, 10 * np.pi][:npar])
+        sol = least_squares(res, o0, method="trf", x_scale=np.r_[1.0, 1.0, 0.2][:npar], max_nfev=iters, loss="soft_l1", f_scale=2.0, bounds=bnd, jac=jac)
+        self.off[i] = sol.x[:2]
+        if is_n:
+            self.phi[i] = sol.x[2]
+            J = jac(sol.x)
+            try:
+                cov = np.linalg.inv(J.T @ J + 1e-6 * np.eye(3))
+                self.phi_sigma[i] = float(np.sqrt(cov[2, 2]))
+            except np.linalg.LinAlgError:
+                self.phi_sigma[i] = 1.0
 
     # ---------------------------------------------------------------- driver
     def run(self, h_init: dict, outer=3, verbose=False):
@@ -307,7 +341,7 @@ class Fit:
                     continue
                 h, r = self.params[t]
                 x, sol, _, _ = self.fit_type(t, np.r_[h, r], iters=60)
-                self.params[t] = (float(x[0]), np.asarray(x[1:]))
+                self.params[t] = (float(x[0]), np.asarray(x[1:1 + NODES]))
                 if verbose:
                     print(f"  it{it} {t}: h {x[0]:.1f}  cost {sol.cost:.1f}")
         return self.params
@@ -315,8 +349,9 @@ class Fit:
     def covariance(self, t, lam=1e-3):
         """Gauss-Newton parameter covariance (unit residual variance) of one type's (h, r nodes), others fixed."""
         h, r = self.params[t]
-        x, sol, res, jac = self.fit_type(t, np.r_[h, r], iters=1)
-        J = jac(np.r_[h, r])
+        x0 = np.r_[h, r] if t != "N" else np.r_[h, r, self.head]
+        x, sol, res, jac = self.fit_type(t, x0, iters=1)
+        J = jac(x0)
         A = J.T @ J + lam * np.eye(J.shape[1])
         return np.linalg.inv(A)
 

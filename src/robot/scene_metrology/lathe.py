@@ -76,3 +76,19 @@ def piece_bbox(cam: FastCam, cx, cy, z0, h, r, pad=6):
     x0, y0 = np.floor(px.min(0)).astype(int) - pad
     x1, y1 = np.ceil(px.max(0)).astype(int) + pad
     return max(x0, 0), max(y0, 0), min(x1, W), min(y1, H)
+
+
+def draw_head(canvas, cam: FastCam, cx, cy, z0, phi, length, half_width, za, zb, value=255):
+    """Knight head: a box from the axis out to `length` along the heading phi (rad), half-width `half_width`, between heights za and zb."""
+    c, s = np.cos(phi), np.sin(phi)
+    pts = []
+    for lx in (0.0, length):
+        for ly in (-half_width, half_width):
+            for z in (za, zb):
+                pts.append([cx + c * lx - s * ly, cy + s * lx + c * ly, z0 + z])
+    px, z = cam.project(np.array(pts))
+    if (z <= 1.0).any():
+        return False
+    hull = cv2.convexHull(np.round(px * (1 << SH)).astype(np.int32))
+    cv2.fillConvexPoly(canvas, hull, value, lineType=cv2.LINE_AA, shift=SH)
+    return True

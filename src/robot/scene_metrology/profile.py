@@ -58,6 +58,8 @@ def sigma_of(fit: PC.Fit, letter, cal=SIGMA_CAL):
     h, r = fit.params[letter]
     x0 = np.r_[h, r]
     C = fit.covariance(letter)
+    head_C = C[1 + PC.NODES:, 1 + PC.NODES:] if letter == "N" else None
+    C = C[:1 + PC.NODES, :1 + PC.NODES]
     names = ["height", "base_radius", "max_radius", "crown_radius"]
     f0 = _features(x0, letter)
     G = np.zeros((len(names), len(x0)))
@@ -77,6 +79,8 @@ def sigma_of(fit: PC.Fit, letter, cal=SIGMA_CAL):
         zs, rs = _fn_profile(y[0], y[1:])
         Gs[:, j] = (np.interp(zm, zs, rs) - rsl) / 0.5
     ss = np.sqrt(np.clip(np.einsum("ij,jk,ik->i", Gs, C, Gs), 0, None))
+    if head_C is not None:
+        cal_sig["head"] = [float(np.hypot(cal["a"] * np.sqrt(max(v, 0)), cal["b"])) for v in np.diag(head_C)]
     return cal_sig, np.hypot(cal["a"] * ss, cal["b"])
 
 
@@ -103,8 +107,13 @@ def piece_entry(fit: PC.Fit, letter, n_obs=None, cal=SIGMA_CAL):
         z0 = float(zz[thin][0]) if thin.any() else float(h)
         e.update(cross_z0=z0 * 1e-3, cross_height=(h - z0) * 1e-3, cross_width=2 * float(rr[zz >= z0].max()) * 1e-3 if z0 < h else 0.0)
     if letter == "N":
-        e.update(head_length=feat["max_radius"] * 1e-3, head_length_sigma=sig["max_radius"] * 1e-3, head_dir_deg_default=0.0, head_dir_sigma_deg=180.0,
-                 note="knight modelled as a lathe envelope (conservative); head direction not measured")
+        hd = fit.head
+        hs = sig["head"]
+        sq = {fit.pieces[i].square: dict(deg=float(np.degrees(fit.phi[i]) % 360.0), sigma=float(min(np.degrees(max(fit.phi_sigma.get(i, 1.0), 0.02)) * cal["a"], 180.0)))
+              for i in fit.types["N"]}
+        e.update(head_length=hd[0] * 1e-3, head_length_sigma=hs[0] * 1e-3, head_half_width=hd[1] * 1e-3, head_z0=hd[2] * 1e-3, head_z1=min(hd[3], h) * 1e-3,
+                 head_dir_deg_default=0.0, head_dir_sigma_deg=float(np.median([v["sigma"] for v in sq.values()])) if sq else 180.0, head_dir_by_square=sq,
+                 has_head_orientation=True, note="knight = lathe body + head box (length from the axis, half-width, z range); heading per start square in the robot frame (deg, CCW from the robot-frame +x axis)")
     return e
 
 
