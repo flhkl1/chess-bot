@@ -55,7 +55,10 @@ def main():
     L = layout_for(sq, a.arm, two_robots=True, border=a.border, piece_set=a.piece_set, **({'near_gap': a.near_gap} if a.near_gap else {}))
     w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset, knight_tidy=not a.random_knights)
     w.reset_arms()
-    mos = [Skills(w, k) for k in range(2)]
+    import os as _os
+    mos = [Skills(w, k, log=(print if _os.environ.get('IK_VERBOSE') else None)) for k in range(2)]
+    for _m in mos:
+        _m.log_ik = bool(_os.environ.get('IK_VERBOSE'))
     ref = None
     if a.mode == "wrist":
         from ik_chess.vision import Refiner

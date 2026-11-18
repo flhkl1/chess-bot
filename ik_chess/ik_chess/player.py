@@ -215,8 +215,8 @@ class Player:
                 if self._sq_of(rook) != rt:
                     self._relocate_low(rook, self._sq_of(rook) or rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
                 self.sq2name[rt] = rook
-                self.maybe_adjust(rook, rt)
-                self.maybe_adjust(mover, t)
+                # no adjusting after a castling: the freshly placed king and rook stand next to each other, and a re-centring grasp next to the
+                # neighbour knocked the king over in the demo (placement error 11-19 mm stays inside the square)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
@@ -375,7 +375,8 @@ class Player:
             if k < retries:
                 if not self.recover(board, mv):
                     self.paused = True
-                    r.phase, r.why = "paused_7.4", "piece displaced / toppled: robot paused and announced (FIDE 7.4)"
+                    r.why = f"paused_7.4 (piece displaced / toppled; announced) after {r.phase}: {r.why}"
+                    r.phase = "paused_7.4"
                     break
         self.ctx, self._retrying = None, False
         for s in self.skills:
