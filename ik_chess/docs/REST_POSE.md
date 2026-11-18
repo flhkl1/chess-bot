@@ -1,0 +1,39 @@
+# Resting (parking) pose of the long SO-101 arms
+
+Issue [#68](https://github.com/flhkl1/chess-bot/issues/68), PR #70. Data: `ik_chess/ik_chess/assets/imaging_poses.json` (read by `imaging.lookup` and `imaging.lookup_cooldown`),
+comparison tables in `results/ik_chess/restpose/table.md`, renders and clip in `results/ik_chess/restpose/`.
+
+## The poses (long arm +140/+150, joints pan, lift, elbow, wrist_flex in rad; roll 0, gripper 0.3)
+
+Parking pose = an upright "tent" fold: pan at the side (|110 deg|), upper arm near vertical (lift +8..+24 deg), forearm folded back beside it (elbow +69..+87 deg), wrist flexed back (about -85 deg) so the gripper points at the table 14-40 mm above it. Robot 1 is the mirror of robot 0 (pan negated).
+
+| layout (square / border / gap) | robot 0 | highest point | holding torque sum / worst joint (x stall) |
+|---|---|---|---|
+| 57 mm / 15 mm / 100 mm | [-1.920, 0.148, 1.504, -1.291] | see table.md | 0.20 / 0.06 |
+| 57 mm / 25 mm / 100 mm | [-1.920, 0.419, 1.207, -1.553] | 0.373 m | 0.21 / 0.06 |
+| 57 mm / 35 mm / 100 mm | [-1.920, 0.419, 1.207, -1.553] | 0.373 m | 0.21 / 0.06 |
+| 45 mm / 25 mm / 100 mm | [-1.920, 0.052, 1.521, -1.187] | 0.392 m | 0.16 / 0.05 |
+| 45 mm / 51 mm / 113 mm | [-1.920, 0.314, 1.338, -1.449] | 0.382 m | 0.17 / 0.06 |
+
+Old tower: 0.68 m high, 0.81 / 0.51 x stall, fell onto the other robot when limp. The first replacement (a stretched-out "crane") held 0.31 x stall continuously, which is why heat is now a heavily weighted cost (weights in `scripts/find_imaging_pose.py`: height 1/0.4 m, footprint 1/0.4 m, torque sum 4, worst joint 6, trip 0.25 per s, limp travel 0.6 per rad, TCP above 250 mm 4 per m).
+
+## Hard constraints (all must hold, both robots parked; `ik_chess/restpose.py`, `scripts/find_imaging_pose.py`)
+
+- 0 hidden board / border / piece-volume sample points in the overhead AND the diagonal camera (depth-tested, `imaging.BorderOcclusion`), at least 6 px between the arm and the board outline in the 960 px render.
+- Joint limits (lift >= -57 deg as in the sim), no self-collision, arm at least 12 mm above the table, at least 30 mm from the board, pieces, clock, trays, the other robot and the camera stand (pole + lens, modelled in `restpose.py`), spring tendon at most 20 N.
+- Power-loss safe: MuJoCo with actuators off, the shoulder spring tendon (0.302 N/mm, 70 mm free length), damping and joint friction at 0 and at the model value: nothing touched, at least 10 mm clear.
+- The IK planner can leave and return: `Skills.leave_home` / `go_home` path (direct joint segment OR one of the arcs of `_mids`) is clear under the planner's own `Clearance`.
+
+## Cool-down pose (breaks and long idles)
+
+For rest breaks the arm goes to its power-off equilibrium (lift on its stop, forearm folded onto the upper arm, about 0.29 m high) and the servos are switched OFF there: no holding torque, no servo heat. It may hide the board (nothing moves during a break). Stored as `cooldown` in the JSON, read with `imaging.lookup_cooldown(L, arm)`. The parking pose above is meant for the waiting time between moves (0.05-0.06 x stall per joint, so about 1/5 of the old tower's heat), the cool-down pose for real breaks.
+
+## Camera rule
+
+If a robot's natural fold is ever hidden by the overhead camera, put the camera on the side that keeps the fold clear. Real robot-vs-robot uses a second camera if needed (the first rotated 180 deg about the board centre, behind the other robot; a point is hidden only when both cameras lose it, `imaging.UnionOcclusion`, `imaging.place_camera_like`). As of 2026-11-18 both robots fold naturally with the standard single camera, once `Skills.go_home` can return along arcs: the folded arm's direct joint-space return sweeps its gripper through the board slab (-20 mm), the arcs of `leave_home` (now also tried in reverse by `go_home`) avoid it. See also `src/pieces/camera/README.md`.
+
+Study (57 mm, 25 mm border; `scripts/restpose_cam2.py`): shapes x pan, 3,456 combinations; single robot with the standard camera: 4 pass (all the tent at pan -110 deg); two robots with a second camera (union of the two views, robot 1 with the same joint angles): 682 pass, including both pan signs. The extra camera gives freedom, it is not needed for the fold.
+
+## Reproduce
+
+`python scripts/find_imaging_pose.py long 0.057 0.025 --arcs` (dibs, 1 core, 1.5 G, 10-40 min), `--verify` re-checks the stored pose, `--cool` only the cool-down pose, `scripts/imaging_merge.py` merges `results/ik_chess/restpose/raw/*.json` into the JSON and prints the tables, `scripts/render_restpose.py`, `scripts/restpose_clip.py`.

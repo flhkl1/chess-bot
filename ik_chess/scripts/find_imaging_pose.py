@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--gap", type=float, default=None, help="pan axis to playing area, mm (default recommended_gap(border))")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--arcs", action="store_true", help="planner connectivity = direct path OR a leave_home arc (needs go_home to try the reversed arcs)")
+    ap.add_argument("--cool", action="store_true", help="only compute the cool-down pose of this layout")
     ap.add_argument("--verify", action="store_true", help="evaluate the stored pose of this layout (no search); exit 1 if a hard constraint fails")
     ap.add_argument("--seeds", action="store_true", help="skip the grid search; only try the poses found at the other layouts of this arm")
     ap.add_argument("--out", default=None)
@@ -168,6 +169,46 @@ def main():
     def good(r, k):
         return not any(s.startswith(f"r{k} ") for s in r["fails"]) and r["occlusion"]["hidden_points"] == 0 and r["occlusion"]["margin_px"] >= MARGIN_PX
 
+    def cooldown_search():
+        # ---- COOL-DOWN pose: the arm's power-off equilibrium (lift on its stop, forearm folded onto the upper arm), reached before a break /
+        # long idle, where the servos are switched OFF (zero holding heat). It may hide the board: nothing moves during a break.
+        EQ = [-0.995, 1.476, 0.782]
+        cool = {}
+        reasons = {}
+        for k in (0, 1):
+            best = None
+            for pan, de, dw in itertools.product(np.deg2rad(np.arange(-110, 111, 5.0)), (0.0, -0.1, -0.2, -0.3, -0.45), (0.0, 0.1, 0.2, 0.35, 0.5, -0.1, -0.25, -0.4)):
+                q = q6([pan, EQ[0], EQ[1] + de, EQ[2] + dw])
+                qs = [fold_standin(0), fold_standin(1)]
+                qs[k] = q
+                R.set_poses(w, qs)
+                c, _cls = R.clearance(w, k, geo)
+                why = "self" if R.self_collision(w, k, geo) else "floor" if geo.zmin(k) < -0.004 else f"clear {c*1000:.0f} mm {_cls}" if c < R.CLEAR_MIN else "stand" if R.stand_clearance(w, geo, k) < R.CLEAR_MIN else "planner" if not planner_ok(k, q) else None
+                if why:
+                    reasons.setdefault(why.split(' ')[0] + (' ' + _cls if why.startswith('clear') else ''), 0)
+                    reasons[why.split(' ')[0] + (' ' + _cls if why.startswith('clear') else '')] += 1
+                    continue
+                tr = R.trip_time(q, ready[k])
+                dist = abs(de) + abs(dw) + 0.002 * abs(pan)            # stay close to the equilibrium shape (little travel when the servos are switched off)
+                if best is None or dist < best[2]:
+                    best = (tr, q, dist)
+            cool[k] = best
+        cool_row = None
+        if cool[0] and cool[1]:
+            cq = [cool[0][1], cool[1][1]]
+            lr = {f: R.limp_sim(w, cq, spring, geo, friction=f, T=8.0) for f in (0.0, 1.0)}
+            R.set_poses(w, cq)
+            cool_row = dict(q=[q.tolist() for q in cq], trip=max(cool[0][0], cool[1][0]), tau_joint_servo_on=[[round(float(v), 3) for v in np.abs(R.hold_torque(w, k, spring)) / STALL] for k in (0, 1)],
+                            limp_moved=max(max(v["moved"]) for v in lr.values()), limp_touch=sorted({str(t) for v in lr.values() for t in v["touches"]}), limp_min_clear=min(v["min_clear"] for v in lr.values()),
+                            limp_settled=all(v["settled"] for v in lr.values()), height=max(R.height(geo, k) for k in (0, 1)))
+            print("cool-down", cool_row, file=sys.stderr, flush=True)
+        else:
+            print("no cool-down pose found", cool, reasons, file=sys.stderr, flush=True)
+        return cool_row
+
+    if a.cool:
+        print("COOL", json.dumps(cooldown_search(), default=lambda o: o.tolist() if hasattr(o, 'tolist') else str(o)))
+        raise SystemExit(0)
     if a.verify:
         tab = json.load(open(Path(__file__).resolve().parents[1] / "ik_chess/assets/imaging_poses.json"))
         e = tab.get(f"{arm_name(a.arm)}|{a.square*1000:.1f}|{a.border*1000:.0f}")
@@ -329,35 +370,7 @@ def main():
     qbest = list(picks[0][1])
     rows["searched"] = (qbest, picks[0][2])
     final = full(qbest, "chosen", limp=True)
-    # ---- COOL-DOWN pose: the arm's power-off equilibrium (lift on its stop, forearm folded onto the upper arm), reached before a break /
-    # long idle, where the servos are switched OFF (zero holding heat). It may hide the board: nothing moves during a break.
-    EQ = [-0.995, 1.476, 0.782]
-    cool = {}
-    for k in (0, 1):
-        best = None
-        for pan in np.deg2rad(np.arange(-110, 111, 5.0)):
-            q = q6([pan] + EQ)
-            qs = [fold_standin(0), fold_standin(1)]
-            qs[k] = q
-            R.set_poses(w, qs)
-            c, _cls = R.clearance(w, k, geo)
-            if R.self_collision(w, k, geo) or geo.zmin(k) < -0.004 or c < R.CLEAR_MIN or R.stand_clearance(w, geo, k) < R.CLEAR_MIN or not planner_ok(k, q):
-                continue
-            tr = R.trip_time(q, ready[k])
-            if best is None or tr < best[0]:
-                best = (tr, q)
-        cool[k] = best
-    cool_row = None
-    if cool[0] and cool[1]:
-        cq = [cool[0][1], cool[1][1]]
-        lr = {f: R.limp_sim(w, cq, spring, geo, friction=f, T=8.0) for f in (0.0, 1.0)}
-        R.set_poses(w, cq)
-        cool_row = dict(q=[q.tolist() for q in cq], trip=max(cool[0][0], cool[1][0]), tau_joint_servo_on=[[round(float(v), 3) for v in np.abs(R.hold_torque(w, k, spring)) / STALL] for k in (0, 1)],
-                        limp_moved=max(max(v["moved"]) for v in lr.values()), limp_touch=sorted({str(t) for v in lr.values() for t in v["touches"]}), limp_min_clear=min(v["min_clear"] for v in lr.values()),
-                        limp_settled=all(v["settled"] for v in lr.values()), height=max(R.height(geo, k) for k in (0, 1)))
-        print("cool-down", cool_row, file=sys.stderr, flush=True)
-    else:
-        print("no cool-down pose found", cool, file=sys.stderr, flush=True)
+    cool_row = cooldown_search()
     out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, cooldown=cool_row, gap=float(w.L.center[1] - 0.0388 - 4 * a.square),
                poses={str(k): [rows["searched"][0][k].tolist(), final["occlusion"]["hidden_points"], 0.0] for k in (0, 1)},
                partly=0.0, fully=0.0, final=final, rows={n: dict(q=[q.tolist() for q in qs], **sm) for n, (qs, sm) in rows.items()})
