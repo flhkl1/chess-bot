@@ -13,7 +13,7 @@ for sx in (0, 1):
     for sy in (0, 1):
         x, y = 20 + sx * 210, 20 + sy * 210
         ax.add_patch(Circle((x, y), 6, fc="#fff", ec="#080", lw=2)); ax.plot([x - 4, x + 4], [y, y], "g-", lw=1); ax.plot([x, x], [y - 4, y + 4], "g-", lw=1)
-ax.text(cx, 40, "4 hold-downs: #8 x 45 mm wood screws, one in each corner,\n20 mm in from each edge, into a bench board (<= 72 N pull each; clamps at the rear edge do NOT work)", ha="center", fontsize=8, color="#080")
+ax.text(cx, 40, "4 hold-downs: O5.5 holes 20 mm in from each edge; M4 T-nut/insert + M4 x 40 bolt + O12 washer\nin an 18 mm bench board (~600 N each). Plain #8 screws are NOT enough; clamps alone not allowed", ha="center", fontsize=8, color="#080")
 for sx in (-1, 1): ax.plot([cx + sx * 39.5], [cy - 14], "ko", ms=7, mfc="none")
 ax.text(cx, 118, "SO-101 base footprint 110.6 x 87 mm. Bolt it through its own two slots (about 9 x 17.5 mm):\nset the printed base on the plate, mark through the slots, drill, M5 x 20 bolts + washers + nuts.\n(circles = indicative slot positions only; mark from the real part)", ha="center", va="top", fontsize=8)
 ax.annotate("", (0, -14), (P, -14), arrowprops=dict(arrowstyle="<->")); ax.text(cx, -28, "250 mm", ha="center"); ax.annotate("", (-14, 0), (-14, P), arrowprops=dict(arrowstyle="<->")); ax.text(-32, P / 2, "250 mm", va="center", rotation=90)

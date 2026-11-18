@@ -308,5 +308,15 @@
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
   "n": 31
+ },
+ "Under_arm_SO101_plus150_split_A_yup": {
+  "key": "Under_arm_SO101_plus150_split_A_yup",
+  "file": "stl/split/Under_arm_SO101_plus150_split_A_yup.stl",
+  "title": "Forearm, two-piece: piece A standing on its cheek face (LEADER elbow end, 6 perimeters, brim)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (leader)",
+  "why": "elbow-end horn-screw holes with the layers parallel to the arm plane (issue #67 structural fix); use instead of the flat piece A for the leader",
+  "color": "#3a9a5b",
+  "n": 32
  }
 }
