@@ -30,7 +30,7 @@ class FreeBase:
         """holds: [dict(x, y, cap_pull, cap_lat, clamp)] with (x, y) relative to the plate centre (x toward the front)."""
         root = ET.fromstring(loads.model_xml(ext).read_text())
         root.find("compiler").set("meshdir", str(ARMS / "assets"))
-        opt = ET.Element("option", timestep=str(dt), integrator="implicitfast", gravity="0 0 -9.81"); root.insert(1, opt)
+        opt = ET.Element("option", timestep=str(dt), integrator="implicitfast", gravity="0 0 -9.81", cone="elliptic"); root.insert(1, opt)
         names = {b.get("name"): b for b in root.iter("body")}
         base = names["base"]; base.set("pos", f"0 0 {t}")
         ET.SubElement(base, "freejoint", name="free")

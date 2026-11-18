@@ -57,8 +57,8 @@ def slide1(R):
     col = [[MIDC if "partial" in r[4] else (OKC if r[4].startswith("PASS") else BADC)] * 5 for r in rows]
     ax = fig.add_axes([0.02, 0.10, 0.96, 0.78]); ax.axis("off")
     table(ax, rows, ["candidate", "parts", "user steps", "numbers (worst of 11 follower + leader cases)", "verdict"], col, widths=[0.24, 0.19, 0.16, 0.30, 0.11], fs=8.8, scale=2.6)
-    fig.text(0.03, 0.045, "Recommendation: lab bench = 250x250x12 plate + 4 corner M4 inserts/T-nuts (#10x50 screws only if the leader yank <= 60 N).", fontsize=10.5, color=INK, weight="bold")
-    fig.text(0.03, 0.015, "Classroom table (no screws) = ONE 18 mm ply sheet per robot or shared, + 4 desk-edge C-clamps (front AND rear edge).", fontsize=9.5, color=INK, weight="bold")
+    fig.text(0.03, 0.045, "Revision 1 (see slides 4-5 for the red-team revision): bench = plate + 4 corner through-bolts into a FIXED bench top; portable = heavy free-standing platform or clamped sheet.", fontsize=10.5, color=INK, weight="bold")
+    fig.text(0.03, 0.015, "Leader = stock SO-101 (user decision): clamped as usual; follower is the design case.", fontsize=9.5, color=INK, weight="bold")
     fig.savefig(OUT / "antitip_slide1_candidates.png"); plt.close(fig)
 
 
@@ -70,7 +70,7 @@ def cellf(v, kind):
 
 def slide2(R):
     fig = plt.figure(figsize=(13.33, 7.5), dpi=120)
-    fig.text(0.03, 0.95, "PASS table (quasi-static wrench model) and the independent free-base MuJoCo check", fontsize=16.5, weight="bold", color=INK)
+    fig.text(0.03, 0.95, "Revision 1 PASS table (long-leader rows superseded: the leader is STOCK) and the free-base MuJoCo check", fontsize=16.5, weight="bold", color=INK)
     P = R["plates"]; S = R["sheets"]
     cols = [("plate\nfree", P["K0 free-standing"], "free"), ("plate + 2 rear\nC-clamps 500", P["K3b 2 rear C-clamps (500 N)"], "h"), ("plate + 4 corner\n#8 screws 250", P["K4a 4 corner #8 wood screws"], "h"),
             ("plate + 4 corner\nM4 inserts 600", P["K4b 4 corner M4 inserts"], "h"), ("sheet 700x800\nfree", S["single 700x800 + free-standing"], "free"), ("sheet 700x800 +\n4 edge clamps 500", S["single 700x800 + 4 edge C-clamps 500 N"], "h")]
@@ -144,6 +144,50 @@ def slide3():
     fig.savefig(OUT / "antitip_slide3_drawings.png"); plt.close(fig)
 
 
+def slide4():
+    fig = plt.figure(figsize=(13.33, 7.5), dpi=120)
+    fig.text(0.03, 0.95, "Red-team findings and resolutions (PR 66; follower design, leader stays stock)", fontsize=16.5, weight="bold", color=INK)
+    rows = [
+        ["1 bench board undefined", "plate holds only on a FIXED, solid workbench top (stated); loose board = free sheet SF 0.09-1.17; through-bolt M4 + washer + nut or T-nut flange UNDER: >= 1 kN", "work-set cases PASS (<= 150 N)"],
+        ["2 desk window", "clamped sheet needs both desk edges; 4 clamps >= 200 N or 4 hooks; front clamps only FAIL; rear only passes the work set; 600 mm desk: hooks / free platform", "PASS (200 N, hooks)"],
+        ["3 robot-to-sheet", "2 x M5 T-nut (flange under) + M5x30; pan axis >= 90 mm from the rear edge (base 61 mm, strut sweep 80 mm), sheet 720 deep (850 with pole)", "spec closed"],
+        ["4 base-to-plate joint", "loads per bolt (SF 2): kit 2 x M5 <= 300 N pull / 144 N shear; 4 corner bolts <= 158 / 57 N; slot positions + printed-base FE with print-kit + structural", "OPEN: FE pending"],
+        ["5 desk tipping, rest pose", "work set (TCP <= 250 mm): 9 N.m vs 29 N.m upright; desk 15 kg: operating 0 kg ballast; 10 N touch 0 (mu >= 0.3); 30 N push 12 kg (mu 0.3), 0 (mu 0.5), 47 kg (mu 0.15)", "rule + mat / wall"],
+        ["6 free-standing platform", "720x800x18 MDF 7.8 kg on rubber feet mu 0.8: operating SF >= 2 and 30 N push: factor 1.78 on the human force with NO ballast (sim lift-off 1.81 x 30 N), SF 1.5 on the whole overturning moment needs +6.5 kg", "PASS on rigid ground"],
+        ["7 clamp preload", "tighten to >= 200 N with cork / rubber pads (100 N fails at mu 0.15); or hooks as positive stops; bathroom-scale test", "spec + test"],
+        ["8 T-nuts", "flange on the side the bolt pulls toward (underside); flange on top only 150-350 N", "spec"],
+        ["9 leader", "stock leader, usual clamps: 10 N hand needs 121 N pull per clamp (250 N clamps: SF 4.1); 100 N clamps fail; 30 N fault 385 N", "short check done"],
+    ]
+    import textwrap
+    rows = [[textwrap.fill(r[0], 18), textwrap.fill(r[1], 105), textwrap.fill(r[2], 18)] for r in rows]
+    col = [[OKC if "PASS" in r[2] or "spec" in r[2] or "done" in r[2] or "rule" in r[2] else MIDC] * 3 for r in rows]
+    ax = fig.add_axes([0.02, 0.04, 0.96, 0.84]); ax.axis("off")
+    table(ax, rows, ["finding", "resolution and numbers", "status"], col, widths=[0.14, 0.72, 0.14], fs=8.4, scale=3.5)
+    fig.savefig(OUT / "antitip_slide4_redteam.png"); plt.close(fig)
+
+
+def slide5():
+    fig = plt.figure(figsize=(13.33, 7.5), dpi=120)
+    fig.text(0.03, 0.95, "Portable options (follower): ballast needed per load tier", fontsize=16.5, weight="bold", color=INK)
+    T = json.load(open(OUT / "antitip_rt_follower.json"))
+    tiers = ["operating (static, e7-e5, AlphaZero)", "+ human 10 N touch (SF 2)", "+ human 30 N push, fault (SF 1.5)"]
+    rows = [[t.replace("(static, e7-e5, AlphaZero)", "").replace(", fault (SF 1.5)", " (fault)"), f"{T['platform'][t + ' | feet mu 0.5']:.1f} kg", f"{T['platform'][t + ' | feet mu 0.8']:.1f} kg",
+             *[f"{T['desk'][t + ' | floor mu ' + m][0]:.1f} / {T['desk'][t + ' | floor mu ' + m][2]:.1f} kg" for m in ("0.15", "0.3", "0.5")]] for t in tiers]
+    colr = [[MIDC] * 6 for _ in rows]
+    ax = fig.add_axes([0.02, 0.50, 0.96, 0.38]); ax.axis("off")
+    table(ax, rows, ["load tier", "platform on feet mu 0.5\nballast", "platform on feet mu 0.8\nballast", "on a desk, floor mu 0.15\n(desk 15 / 30 kg)", "floor mu 0.3", "floor mu 0.5"], colr, fs=9, scale=2.4)
+    txt = ("Candidates for demo day (follower), cheapest passing first:\n"
+           "  1  FREE-STANDING heavy platform: 720 x 800 x 18 MDF (7.8 kg) + 4 rubber feet (measure mu >= 0.8) + 7-13 kg ballast + compact rest pose + rule 'TCP <= 250 mm outside transit'. No clamps, screws or desk edge needed.\n"
+           "     Passes operating SF >= 2 and a 10 N touch with the bare platform, a 30 N push with +6.5 kg (SF 1.5 on the whole moment; factor 1.78 on the force alone without ballast) on a rigid base; on a desk the DESK is the ground: needs floor mu >= 0.3 and desk >= 15 kg (non-slip mat under the desk legs, or the desk against a wall).\n"
+           "  2  clamped / hooked sheet 720 x 800 x 18: 4 clamps >= 200 N with cork pads (or 4 hooks) on the front AND rear desk edge; desk 700-800 mm deep; PASS all work-set cases at floor mu 0.15 and 0.3 for the sheet-desk joint.\n"
+           "  3  bench: 250 x 250 x 12 plate + 4 corner through-bolts into a FIXED workbench top.\n"
+           "Sim check (MuJoCo free body): platform lift-off at 1.81 x 30 N vs model 1.78 x 30 N; desk slide onset at floor mu 0.15: sim lambda 1.0 vs model 1.15-1.16 (sim 13% earlier).")
+    import textwrap
+    txt = "\n".join(textwrap.fill(l, 170, subsequent_indent="      ") for l in txt.split("\n"))
+    fig.text(0.03, 0.46, txt, fontsize=9.2, va="top", color=INK)
+    fig.savefig(OUT / "antitip_slide5_portable.png"); plt.close(fig)
+
+
 if __name__ == "__main__":
     R = json.load(open(OUT / "antitip_designs.json"))
-    slide1(R); slide2(R); slide3()
+    slide1(R); slide2(R); slide3(); slide4(); slide5()

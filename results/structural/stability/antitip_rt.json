@@ -1,0 +1,1799 @@
+{
+ "A plate + 4 corners through-bolt M4 + washer + nut / T-nut flange under, 1000 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "9/1000 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "6/1000 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "6/1000 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "43/1000 N, slide 0.04",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "112/1000 N, slide 0.04",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "58/1000 N, slide 0.05",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "150/1000 N, slide 0.05",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "38/1000 N, slide 0.03",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "102/1000 N, slide 0.03",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "7/1000 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "25/1000 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "37/1000 N, slide 0.03",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "105/1000 N, slide 0.10",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "110/1000 N, slide 0.10",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": true,
+   "text": "269/1000 N, slide 0.22",
+   "SF_target": 1.5
+  }
+ },
+ "A plate + 4 corners #10x50 screws into a solid bench top, 450 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "9/450 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "6/450 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "6/450 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "43/450 N, slide 0.08",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "112/450 N, slide 0.08",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "58/450 N, slide 0.11",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "150/450 N, slide 0.11",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "38/450 N, slide 0.07",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "102/450 N, slide 0.07",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "7/450 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "25/450 N, slide 0.04",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "37/450 N, slide 0.07",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "105/450 N, slide 0.21",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "110/450 N, slide 0.21",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": true,
+   "text": "269/450 N, slide 0.48",
+   "SF_target": 1.5
+  }
+ },
+ "A plate + 4 corners #8x45 screws, 250 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "9/250 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "6/250 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "6/250 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "43/250 N, slide 0.14",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "112/250 N, slide 0.14",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "58/250 N, slide 0.19",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "150/250 N, slide 0.19",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "38/250 N, slide 0.13",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "102/250 N, slide 0.13",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "7/250 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "25/250 N, slide 0.08",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "37/250 N, slide 0.13",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "105/250 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "110/250 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "269/250 N, slide 0.87",
+   "SF_target": 1.5
+  }
+ },
+ "loose board 300x300": {
+  "follower: static": {
+   "PASS": false,
+   "text": "SF 0.65",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": false,
+   "text": "SF 0.55",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": false,
+   "text": "SF 0.44",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": false,
+   "text": "SF 0.79",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.07",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.03",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  }
+ },
+ "loose board 600x400": {
+  "follower: static": {
+   "PASS": true,
+   "text": "SF 4.21",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "SF 2.21",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": false,
+   "text": "SF 1.83",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "SF 0.00",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": false,
+   "text": "SF 0.03",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": false,
+   "text": "SF 0.02",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "SF 5.53",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.28",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.15",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.01",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "SF 0.01",
+   "SF_target": 2.0
+  }
+ },
+ "loose board 800x800": {
+  "follower: static": {
+   "PASS": true,
+   "text": "SF 99.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "SF 7.24",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "SF 6.26",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": false,
+   "text": "SF 0.19",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "SF 0.13",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "SF 0.19",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "SF 0.13",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": false,
+   "text": "SF 0.35",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": false,
+   "text": "SF 0.35",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "SF 99.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": false,
+   "text": "SF 1.03",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.58",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.13",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "SF 0.13",
+   "SF_target": 2.0
+  }
+ },
+ "sheet 720x800 1 robot, mu 0.15, clamp 100 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.03",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "7/100 N, slide 0.76",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "32/100 N, slide 0.77",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "17/100 N, slide 1.02",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "49/100 N, slide 1.03",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "4/100 N, slide 0.64",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "19/100 N, slide 0.64",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.21",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.36",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "29/100 N, slide 1.09",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "30/100 N, slide 1.09",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "106/100 N, slide 2.55",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 720x800 1 robot, mu 0.15, clamp 200 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "7/200 N, slide 0.39",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "32/200 N, slide 0.39",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "17/200 N, slide 0.52",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "49/200 N, slide 0.52",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "4/200 N, slide 0.33",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.33",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.11",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.18",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "29/200 N, slide 0.55",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "30/200 N, slide 0.55",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "106/200 N, slide 1.28",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 720x800 1 robot, mu 0.3, clamp 100 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "7/100 N, slide 0.56",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "32/100 N, slide 0.57",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "17/100 N, slide 0.75",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "49/100 N, slide 0.76",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "4/100 N, slide 0.47",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "19/100 N, slide 0.47",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.16",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.26",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "29/100 N, slide 0.80",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "30/100 N, slide 0.80",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "106/100 N, slide 1.91",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 720x800 1 robot, mu 0.3, clamp 200 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "7/200 N, slide 0.29",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "32/200 N, slide 0.29",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "17/200 N, slide 0.38",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "49/200 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "4/200 N, slide 0.24",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.24",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.08",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.14",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "29/200 N, slide 0.41",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "30/200 N, slide 0.41",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": true,
+   "text": "106/200 N, slide 0.96",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 720x800 1 robot + 4 hooks/positive stops (800 N), mu 0.15": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "7/800 N, slide 0.04",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "32/800 N, slide 0.04",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "17/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "49/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "4/800 N, slide 0.04",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "19/800 N, slide 0.04",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "29/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "30/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": true,
+   "text": "106/800 N, slide 0.14",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 1 robot +pole, mu 0.15, clamp 100 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.03",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.76",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "19/100 N, slide 0.77",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "8/100 N, slide 1.02",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "35/100 N, slide 1.03",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.64",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "9/100 N, slide 0.64",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.20",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.34",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "19/100 N, slide 1.03",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "19/100 N, slide 1.03",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "92/100 N, slide 2.42",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 1 robot +pole, mu 0.15, clamp 200 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.39",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.39",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "8/200 N, slide 0.52",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "35/200 N, slide 0.52",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.33",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "9/200 N, slide 0.33",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.10",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.17",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.53",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.53",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "92/200 N, slide 1.22",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 1 robot +pole, mu 0.3, clamp 100 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.56",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "19/100 N, slide 0.57",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "8/100 N, slide 0.74",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "35/100 N, slide 0.76",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.46",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "9/100 N, slide 0.46",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.15",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.24",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "19/100 N, slide 0.75",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "19/100 N, slide 0.75",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "92/100 N, slide 1.81",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 1 robot +pole, mu 0.3, clamp 200 N": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.29",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.29",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "8/200 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "35/200 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.24",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "9/200 N, slide 0.24",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.08",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.13",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "19/200 N, slide 0.39",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": true,
+   "text": "92/200 N, slide 0.91",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 1 robot + 4 hooks/positive stops (800 N), mu 0.15": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.05",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": true,
+   "text": "19/800 N, slide 0.05",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "8/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": true,
+   "text": "35/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.04",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "9/800 N, slide 0.04",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.01",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "19/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": true,
+   "text": "19/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": true,
+   "text": "92/800 N, slide 0.14",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 2 robots, mu 0.15, clamp 100 N": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.36",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 10 N": {
+   "PASS": false,
+   "text": "10/100 N, slide 1.03",
+   "SF_target": 1.5
+  },
+  "fol human 30 N [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "9/100 N, slide 0.98",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 30 N [ws] (both worst)": {
+   "PASS": false,
+   "text": "30/100 N, slide 1.57",
+   "SF_target": 1.5
+  },
+  "fol stall [env] + led hand 30 N [env]": {
+   "PASS": false,
+   "text": "55/100 N, slide 1.59",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 2 robots, mu 0.15, clamp 200 N": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.19",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "10/200 N, slide 0.53",
+   "SF_target": 1.5
+  },
+  "fol human 30 N [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "9/200 N, slide 0.50",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 30 N [ws] (both worst)": {
+   "PASS": true,
+   "text": "30/200 N, slide 0.80",
+   "SF_target": 1.5
+  },
+  "fol stall [env] + led hand 30 N [env]": {
+   "PASS": true,
+   "text": "55/200 N, slide 0.80",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 2 robots, mu 0.3, clamp 100 N": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": true,
+   "text": "0/100 N, slide 0.26",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "10/100 N, slide 0.75",
+   "SF_target": 1.5
+  },
+  "fol human 30 N [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "9/100 N, slide 0.72",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 30 N [ws] (both worst)": {
+   "PASS": false,
+   "text": "30/100 N, slide 1.16",
+   "SF_target": 1.5
+  },
+  "fol stall [env] + led hand 30 N [env]": {
+   "PASS": false,
+   "text": "55/100 N, slide 1.18",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 2 robots, mu 0.3, clamp 200 N": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.14",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "10/200 N, slide 0.39",
+   "SF_target": 1.5
+  },
+  "fol human 30 N [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "9/200 N, slide 0.37",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 30 N [ws] (both worst)": {
+   "PASS": true,
+   "text": "30/200 N, slide 0.59",
+   "SF_target": 1.5
+  },
+  "fol stall [env] + led hand 30 N [env]": {
+   "PASS": true,
+   "text": "55/200 N, slide 0.60",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 850x800 2 robots + 4 hooks/positive stops (800 N), mu 0.15": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": true,
+   "text": "0/800 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "10/800 N, slide 0.06",
+   "SF_target": 1.5
+  },
+  "fol human 30 N [ws] + led hand 10 N": {
+   "PASS": true,
+   "text": "9/800 N, slide 0.06",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 30 N [ws] (both worst)": {
+   "PASS": true,
+   "text": "30/800 N, slide 0.09",
+   "SF_target": 1.5
+  },
+  "fol stall [env] + led hand 30 N [env]": {
+   "PASS": true,
+   "text": "55/800 N, slide 0.09",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 720x800 front clamps only (2 x 200 N)": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "98/200 N, slide 0.56",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "425/200 N, slide 0.57",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "222/200 N, slide 0.75",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "658/200 N, slide 0.76",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "59/200 N, slide 0.47",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": false,
+   "text": "259/200 N, slide 0.47",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.16",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.26",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "395/200 N, slide 0.80",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "403/200 N, slide 0.80",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "1421/200 N, slide 1.91",
+   "SF_target": 1.5
+  }
+ },
+ "sheet 720x800 rear clamps only (2 x 200 N)": {
+  "follower: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.02",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": true,
+   "text": "7/200 N, slide 0.56",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "203/200 N, slide 0.57",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": true,
+   "text": "17/200 N, slide 0.75",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "364/200 N, slide 0.76",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": true,
+   "text": "4/200 N, slide 0.47",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": true,
+   "text": "194/200 N, slide 0.47",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.00",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.16",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "0/200 N, slide 0.26",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": true,
+   "text": "153/200 N, slide 0.80",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "208/200 N, slide 0.80",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "858/200 N, slide 1.91",
+   "SF_target": 1.5
+  }
+ },
+ "platform MDF 720x800 1 robot, feet mu 0.8 (7.8 kg)": {
+  "follower: static": {
+   "PASS": true,
+   "text": "SF 19.36",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "SF 29.49",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "SF 24.90",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": false,
+   "text": "SF 0.44",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "SF 0.36",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "SF 0.44",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "SF 0.36",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": false,
+   "text": "SF 0.78",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": false,
+   "text": "SF 0.78",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "SF 24.17",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "SF 2.87",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": false,
+   "text": "SF 1.65",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.43",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "SF 0.43",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "SF 0.02",
+   "SF_target": 1.5
+  }
+ },
+ "platform MDF 850x800 1 robot +pole, feet mu 0.8 (9.2 kg)": {
+  "follower: static": {
+   "PASS": true,
+   "text": "SF 25.27",
+   "SF_target": 2.0
+  },
+  "follower: operating e7-e5": {
+   "PASS": true,
+   "text": "SF 38.64",
+   "SF_target": 2.0
+  },
+  "follower: operating AlphaZero": {
+   "PASS": true,
+   "text": "SF 30.55",
+   "SF_target": 2.0
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 1.5
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "PASS": false,
+   "text": "SF 0.48",
+   "SF_target": 1.5
+  },
+  "follower: collision stall [work set]": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 2.0
+  },
+  "follower: collision stall [envelope]": {
+   "PASS": false,
+   "text": "SF 0.48",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "PASS": false,
+   "text": "SF 0.97",
+   "SF_target": 2.0
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "PASS": false,
+   "text": "SF 0.96",
+   "SF_target": 2.0
+  },
+  "leader: static": {
+   "PASS": true,
+   "text": "SF 31.55",
+   "SF_target": 2.0
+  },
+  "leader: hand 6 N [work set]": {
+   "PASS": true,
+   "text": "SF 3.54",
+   "SF_target": 2.0
+  },
+  "leader: hand 10 N [work set]": {
+   "PASS": true,
+   "text": "SF 2.05",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [work set]": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 2.0
+  },
+  "leader: hand 30 N [envelope]": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 2.0
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "PASS": false,
+   "text": "SF 0.06",
+   "SF_target": 1.5
+  }
+ },
+ "platform MDF 850x800 2 robots, feet mu 0.8 (9.2 kg)": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.87",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.37",
+   "SF_target": 1.5
+  },
+  "fol human 30 N [ws] + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 2.0
+  },
+  "fol stall [ws] + led hand 30 N [ws] (both worst)": {
+   "PASS": false,
+   "text": "SF 0.17",
+   "SF_target": 1.5
+  },
+  "fol stall [env] + led hand 30 N [env]": {
+   "PASS": false,
+   "text": "SF 0.13",
+   "SF_target": 1.5
+  }
+ },
+ "desk": {
+  "1 robot sheet 720x800 floor mu 0.15": [
+   [
+    10.0,
+    147.66935259103775
+   ],
+   [
+    15.0,
+    142.66935288906097
+   ],
+   [
+    20.0,
+    137.6693531870842
+   ],
+   [
+    30.0,
+    127.66935378313065
+   ]
+  ],
+  "1 robot sheet 720x800 floor mu 0.3": [
+   [
+    10.0,
+    66.11482501029968
+   ],
+   [
+    15.0,
+    61.11482530832291
+   ],
+   [
+    20.0,
+    56.11482560634613
+   ],
+   [
+    30.0,
+    46.11482620239258
+   ]
+  ],
+  "1 robot sheet 720x800 floor mu 0.5": [
+   [
+    10.0,
+    33.49301218986511
+   ],
+   [
+    15.0,
+    28.493012487888336
+   ],
+   [
+    20.0,
+    23.49301278591156
+   ],
+   [
+    30.0,
+    13.493013381958008
+   ]
+  ],
+  "2 robots sheet 850x800 floor mu 0.15": [
+   [
+    10.0,
+    null
+   ],
+   [
+    15.0,
+    null
+   ],
+   [
+    20.0,
+    null
+   ],
+   [
+    30.0,
+    null
+   ]
+  ],
+  "2 robots sheet 850x800 floor mu 0.3": [
+   [
+    10.0,
+    109.31249409914017
+   ],
+   [
+    15.0,
+    104.31249439716339
+   ],
+   [
+    20.0,
+    99.31249469518661
+   ],
+   [
+    30.0,
+    89.3124908208847
+   ]
+  ],
+  "2 robots sheet 850x800 floor mu 0.5": [
+   [
+    10.0,
+    60.16391962766647
+   ],
+   [
+    15.0,
+    55.1639199256897
+   ],
+   [
+    20.0,
+    50.16392022371292
+   ],
+   [
+    30.0,
+    40.16392081975937
+   ]
+  ]
+ }
+}
