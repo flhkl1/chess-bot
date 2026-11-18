@@ -463,6 +463,19 @@ class Motion:
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
+        # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
+        cen = np.asarray(self.w.L.center, float)
+        for dvia in (0.08, 0.12):
+            for nm_, u in (("out", (p_dst_tcp[:2] - cen)), ("+x", np.array([1.0, 0.0])), ("-x", np.array([-1.0, 0.0]))):
+                u = np.asarray(u, float)
+                if np.linalg.norm(u) < 1e-6:
+                    continue
+                u = u / np.linalg.norm(u)
+                for zv in (0.12, 0.17):
+                    via = np.array([p_dst_tcp[0] + dvia * u[0], p_dst_tcp[1] + dvia * u[1], max(p_dst_tcp[2], zb + zv * max(1.0, self.w.L.piece_scale) * 0.6)])
+                    a1 = bezier_arc(p_now, via, zb + 0.05)
+                    a2 = bezier_slanted(via, p_dst_tcp, 0.0)
+                    arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
         for kind_, zr, arc in arcs:
             nx = len(arc)
             fr = np.linspace(0, 1, nx)

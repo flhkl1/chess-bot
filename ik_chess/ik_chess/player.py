@@ -104,17 +104,18 @@ class Player:
         """relocate with a LOW grasp first (lowest carry height, what the arm can reach next to its own base), less low and finally the
         normal grasp when the neighbours do not leave room for the low one (only failures before the grasp are retried)."""
         last = None
-        for bias in (-0.016, -0.011, -0.006, 0.0):
+        for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
+            self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias = 0.0
+                self.mo.gh_bias, self.mo.min_clear = 0.0, 0.0006
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias = 0.0
+        self.mo.gh_bias, self.mo.min_clear = 0.0, 0.0006
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
