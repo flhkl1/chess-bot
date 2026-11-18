@@ -98,6 +98,8 @@ The leader (the arm the operator moves) stays STOCK; only the follower is the lo
 (ALOHA, ALOHA 2, AirExo, GELLO, FACTR, PAPRLE), sim demos (side-by-side video, replay through the LeRobot calibration chain, real teleop data on the long arm),
 operator guidance (soft limit, matched calibration midpoints) and build impact: [docs/LEADER_STOCK.md](../../../docs/LEADER_STOCK.md); code in [`leader_stock/`](leader_stock/); deck `results/leader_stock/feh/`.
 
+**Teleoperating or recording with the long arm: use `leader_stock/teleop_long.py` / `leader_stock/record_long.py` (follower id `so101_long_follower`), never `lerobot-teleoperate` or `lerobot-record`** (they drive the long shoulder ~21 deg off); `--dry-run`, then `--check-only`, then live with `--i-am-at-the-robot`. After `source setup/env.sh` the shell refuses the stock commands for the long follower. See [docs/LEADER_STOCK.md](../../../docs/LEADER_STOCK.md).
+
 ## Results & presentation
 
 - Deck (committed, 11 slides, overview `01-01_overview.png`): [results/arm_choice/feh/](../../../results/arm_choice/feh/); open it with `cd results/arm_choice/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`.

@@ -32,6 +32,8 @@ MOTORS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_ro
 ARM = MOTORS[:5]
 MAX_RES = 4095              # LeRobot DEGREES normalisation: model_resolution - 1
 TICKS = 4096                # physical STS3215 encoder resolution (ticks per turn)
+DEFAULT_FOLLOWER_ID = "so101_long_follower"   # the long follower's LeRobot id and calibration file name (calib/lerobot/robots/so_follower/<id>.json); anything containing "long" counts as long
+DEFAULT_LEADER_ID = "leader"
 LIFT_MODEL_LIMITS_DEG = (-58.0, 100.0)    # spring post at -60 deg (VERIFICATION.md), software limit -58; +100 = the arm's upper limit with margin
 START_TOL_DEG = 20.0        # live mode refuses to start if the follower is farther than this from its first command
 
@@ -160,22 +162,33 @@ def run(leader, follower, mapper: LongFollowerMap, fps=30.0, seconds=None, log: 
     return dict(frames=n, **log.summary())
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--leader-port", required=True); ap.add_argument("--leader-id", required=True)
-    ap.add_argument("--follower-port"); ap.add_argument("--follower-id", required=True)
+def is_long_id(follower_id: str) -> bool:
+    return "long" in follower_id.lower()
+
+
+def add_common_args(ap):
+    """Arguments shared by teleop_long.py and record_long.py."""
+    ap.add_argument("--leader-port", required=True); ap.add_argument("--leader-id", default=DEFAULT_LEADER_ID)
+    ap.add_argument("--follower-port"); ap.add_argument("--follower-id", default=DEFAULT_FOLLOWER_ID, help=f"default {DEFAULT_FOLLOWER_ID}; must contain 'long' (this wrapper is for the long arm only)")
     ap.add_argument("--leader-calib"); ap.add_argument("--follower-calib")
-    ap.add_argument("--dry-run", action="store_true", help="read the leader and print the follower commands; the follower is NOT connected")
+    ap.add_argument("--dry-run", action="store_true", help="read the leader and print the follower commands; the follower is NOT connected, nothing is sent or recorded")
     ap.add_argument("--i-am-at-the-robot", action="store_true", help="required for live mode: a person is at the robot with the E-stop in reach")
     ap.add_argument("--check-only", action="store_true", help="live connection, READ-ONLY: print follower - command per joint (arms hand-posed in the same pose) and the suggested --trim, send nothing")
-    ap.add_argument("--fps", type=float, default=30.0); ap.add_argument("--seconds", type=float)
+    ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--max-relative-target", type=float, default=8.0, help="LeRobot per-tick cap on the follower's goal step (deg); live mode only")
     ap.add_argument("--trim", action="append", default=[], metavar="JOINT=DEG", help="manual trim added to the offset, e.g. shoulder_lift=-0.5 (from the READY-pose check)")
     ap.add_argument("--lift-limits", type=float, nargs=2, default=list(LIFT_MODEL_LIMITS_DEG), metavar=("MIN", "MAX"))
     ap.add_argument("--clip-log", default="teleop_long_clips.jsonl")
-    a = ap.parse_args(argv)
+    ap.add_argument("--allow-any-id", action="store_true", help=argparse.SUPPRESS)
+
+
+def resolve(a, ap):
+    """Stage and id checks, calibration files -> LongFollowerMap. Exits with a message on any problem."""
     if a.check_only:
         a.dry_run = False
+    if not is_long_id(a.follower_id) and not a.allow_any_id:
+        ap.error(f"--follower-id {a.follower_id!r} does not contain 'long': this wrapper is for the LONG follower only (clips shoulder_lift at -58 deg and adds the long arm's offset). "
+                 f"For a stock follower use plain lerobot-teleoperate / lerobot-record. The long follower's id is {DEFAULT_FOLLOWER_ID}.")
     if not a.dry_run and not a.i_am_at_the_robot:
         ap.error("live mode needs --i-am-at-the-robot (a person at the robot); use --dry-run to only read the leader")
     if not a.dry_run and not a.follower_port:
@@ -190,6 +203,11 @@ def main(argv=None):
     mapper = LongFollowerMap(load_cal(lp), load_cal(fp), trims, tuple(a.lift_limits))
     print("offsets (follower deg = leader deg + offset):", {m: round(v, 3) for m, v in mapper.offset_deg.items()})
     print("follower bounds (deg):", {m: tuple(round(x, 1) for x in mapper.deg_bounds(m)) for m in ARM})
+    return mapper
+
+
+def open_devices(a, cameras=None):
+    """Connect the leader (always) and the follower (not in --dry-run), never calibrating: that would rewrite range_min/max. -> (leader, follower or None)."""
     from lerobot.teleoperators.so_leader import SO101Leader, SO101LeaderConfig
     leader = SO101Leader(SO101LeaderConfig(port=a.leader_port, id=a.leader_id, use_degrees=True))
     leader.connect(calibrate=False)
@@ -198,18 +216,32 @@ def main(argv=None):
     follower = None
     if not a.dry_run:
         from lerobot.robots.so_follower import SO101Follower, SOFollowerRobotConfig
-        follower = SO101Follower(SOFollowerRobotConfig(port=a.follower_port, id=a.follower_id, use_degrees=True, max_relative_target=a.max_relative_target))
-        follower.connect(calibrate=False)          # never calibrates here: that would rewrite range_min/max
+        follower = SO101Follower(SOFollowerRobotConfig(port=a.follower_port, id=a.follower_id, use_degrees=True, max_relative_target=a.max_relative_target, cameras=cameras or {}))
+        follower.connect(calibrate=False)
         if not follower.is_calibrated:
             leader.disconnect(); follower.disconnect()
             sys.exit("the follower's servo limits do not match its calibration file: stop, recalibrate (docs/LEADER_STOCK.md), do not continue")
+    return leader, follower
+
+
+def report_check(leader, follower, mapper):
+    try:
+        r = start_check(leader, follower, mapper)
+    finally:
+        leader.disconnect(); follower.disconnect()
+    print("follower - command (deg), same physical pose on both arms:", {m: round(v, 2) for m, v in r["deviation_deg"].items()})
+    print("suggested:", " ".join(f"--trim {m}={v:+.2f}" for m, v in r["suggested_trim"].items() if abs(v) >= 0.3) or "nothing to trim (all within 0.3 deg)")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_common_args(ap)
+    ap.add_argument("--seconds", type=float)
+    a = ap.parse_args(argv)
+    mapper = resolve(a, ap)
+    leader, follower = open_devices(a)
     if a.check_only:
-        try:
-            r = start_check(leader, follower, mapper)
-        finally:
-            leader.disconnect(); follower.disconnect()
-        print("follower - command (deg), same physical pose on both arms:", {m: round(v, 2) for m, v in r["deviation_deg"].items()})
-        print("suggested:", " ".join(f"--trim {m}={v:+.2f}" for m, v in r["suggested_trim"].items() if abs(v) >= 0.3) or "nothing to trim (all within 0.3 deg)")
+        report_check(leader, follower, mapper)
         return
     log = ClipLog(Path(a.clip_log))
     try:
