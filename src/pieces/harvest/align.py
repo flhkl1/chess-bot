@@ -7,6 +7,7 @@ import argparse, io, json, sys
 import chess, chess.pgn
 import numpy as np
 
+MINAGREE = 62  # raised from 60: the user labelled 26 frames at agree 60-61, 10 had a PGN-label error (incl. squares where the real position differs from the game record)
 CH = {c: i + 1 for i, c in enumerate("PNBRQKpnbrqk")}
 
 
@@ -103,7 +104,7 @@ def accept(frames, E, path, pos, gid, ply, minwin=3, near=120):
         c, k = divmod(ci, 4)
         r.update(agree=a, occ=o, cand=c, k=k, why="low_agree")
         r["corners"] = np.roll(np.array(cs[c]["quad"]), -k, axis=0).tolist(); r["read"] = cs[c]["reads"][k]; r["inliers"] = cs[c]["inliers"]; r["rms"] = cs[c]["rms"]
-        if a < 60 or o < 62:
+        if a < MINAGREE or o < 62:
             continue
         rot = sorted(A[c * 4 : c * 4 + 4, s])[::-1]
         r["rot_margin"] = int(rot[0] - rot[1])

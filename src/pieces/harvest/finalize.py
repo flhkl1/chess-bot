@@ -11,7 +11,7 @@ ap = argparse.ArgumentParser()
 for k in ("acc", "frames", "video", "source", "split", "group", "set"):
     ap.add_argument("--" + k, required=True)
 ap.add_argument("--cap", type=int, default=6); ap.add_argument("--note", default=""); ap.add_argument("--out", default="data/harvest/out")
-ap.add_argument("--validated", default="PGN position (lichess broadcast) aligned by Viterbi on the ViT 13-class read; frame accepted at >=60/64 pieces, >=62/64 occupancy, rotation margin >=6, beats every other position by >=1 square, stable dwell")
+ap.add_argument("--validated", default="PGN position (lichess broadcast) aligned by Viterbi on the ViT 13-class read; frame accepted at >=62/64 pieces, >=62/64 occupancy, rotation margin >=6, beats every other position by >=1 square, stable dwell")
 a = ap.parse_args()
 rows = [json.loads(l) for l in open(a.acc)]
 rows = [r for r in rows if r["ok"]]
