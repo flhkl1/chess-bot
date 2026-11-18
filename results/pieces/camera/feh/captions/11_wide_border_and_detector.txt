@@ -1,0 +1,1 @@
+Border handling: frame fits include the border; detector check on stylised renders; why it is not proof for decorated real borders.

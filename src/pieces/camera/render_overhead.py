@@ -50,6 +50,7 @@ def render(pose, king, out):
 def layout(pose, swept, out, title):
     fig, ax = plt.subplots(figsize=(7.4, 7.6))
     sp = np.load(swept)["pts"].astype(float)
+    sp[:, 1] -= 38.8                      # swept points are in the arm-base frame; plots are in the pan-axis frame
     ax.scatter(sp[::3, 0], sp[::3, 1], s=2, color="#fbb6b6", label="arm working volume (sampled)")
     h = 4 * CELL + BORDER_MM
     ax.add_patch(plt.Rectangle((-h, BOARD_CY - h), 2 * h, 2 * h, color="#7a5a3a", zorder=2))
@@ -64,7 +65,7 @@ def layout(pose, swept, out, title):
     pb = pose["mount"]["pole_base_xy_mm"]
     ax.plot([pb[0], ex], [pb[1], ey], color="#744210", lw=3, zorder=5, label="boom"); ax.scatter([pb[0]], [pb[1]], s=60, marker="s", color="#744210", zorder=6, label="pole base")
     kx, ky = 116, 31
-    ax.scatter([kx], [ky + (BOARD_CY - 238) * 0], s=100, marker="*", color="#718096", edgecolor="black", zorder=6, label="Kripner's lens (116, 31)")
+    ax.scatter([kx], [ky - 38.8], s=100, marker="*", color="#718096", edgecolor="black", zorder=6, label="Kripner's lens (116, -7.8)")
     lim = max(500, 1.9 * h)
     ax.set_xlim(-lim, lim); ax.set_ylim(-160, BOARD_CY + h + 140); ax.set_aspect("equal")
     ax.set_xlabel("x (mm): robot's LEFT <- 0 -> robot's RIGHT (a-file side)"); ax.set_ylabel("y (mm, away from the arm)")
@@ -76,3 +77,5 @@ if __name__ == "__main__":
     pose = json.load(open(sys.argv[1]))
     from geom import KING_MM
     render(pose, KING_MM, sys.argv[2] + "_view.png")
+    if len(sys.argv) > 3:
+        layout(pose, sys.argv[3], sys.argv[2] + "_layout.png", f"{CELL:g} mm squares, {BORDER_MM:g} mm border")

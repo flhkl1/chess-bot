@@ -1,4 +1,65 @@
-# Camera placement study (issue #20)
+# Camera placement (issues #20, #35)
+
+## Overhead camera placement algorithm (`overhead_pose.py`)
+
+The overhead camera stays "around Kripner's overhead position" (lens behind the robot side, 57 deg elevation at the board centre, lens about 29 deg to the robot's
+right of the base-to-board line) but is moved so that the WHOLE board, border included, is in the frame for any square size, border, board thickness, arm preset and base distance.
+Function and CLI, numpy only (the arm keep-out additionally needs scipy and, for `arm=`, the Kripner checkout under `third_party/vla-chess`):
+
+```python
+from overhead_pose import overhead_pose, default_board_model
+bm  = default_board_model(square_mm=45, border_mm=25, arm="extended")   # or json.load(open("board_model.json")) from src/robot/board_geometry.py
+out = overhead_pose(bm, arm="extended", base_xy=(0, 0))                  # arm: short | extended | long (src/robot/arms/make_arm.py presets)
+out["eye_mm"], out["look_at_mm"], out["tilt_deg"], out["fovy_deg"], out["mount"]["text"], out["checks"], out["tradeoffs"]
+```
+```bash
+python src/pieces/camera/overhead_pose.py --square 45 --border 25 --arm extended [--board-model board_model.json] [--base-dist 70] [--json out.json]
+```
+Frame: robot frame of `board_geometry.py`, origin on the shoulder-pan axis (Kripner's world frame has its origin 38.8 mm behind it), +x robot's right, +y toward the board, table z = 0.
+
+Inputs: board model (square size, border, thickness, corners), arm preset, base placement (default pan axis to playing area: short 75 mm = Kripner's 114 mm from his base origin, extended and long 70 mm), intrinsics
+(default 74.9 deg HFOV, 1280x720), keep-out: `keepout_regions` (clock, trays, mm rectangles), `keepout_points` (any arm swept volume), `occluder_points` or `imaging_q` (the arm in its IMAGING pose;
+defaults are the IK agent's `ik_chess/assets/imaging_poses.json`: pan -1.9 rad, the arm parked sideways), `include_points` (anything else that must be in frame).
+
+Hard rules: the outer edge of the border and the slab at least 5% inside the frame; the king-height volume over the playing area inside; at least 40 px per square (the smallest, farthest square);
+lens at least 60 mm and the stand (pole and boom) at least 50 mm from the arm's working volume; lens height at most 700 mm; no square hidden by the arm in its imaging pose (squares whose piece column is covered).
+Soft: stay close to Kripner's view (elevation 57.2 deg, offset 29.3 deg, no extra dolly) and keep every square's viewing elevation in 45-60 deg (the measured accuracy peaks at 35-50 deg; the near squares
+are always steeper). Anything it cannot meet is printed as `TRADE-OFF` and returned in `out["tradeoffs"]`. The trays and clock are not required to be in frame (the wrist camera and the arm state verify them); pass
+`include_points` if you want them in view.
+
+### Mounting table (border 25 mm; 10, 40 and 50 mm in `results/pieces/camera/overhead_validation.csv`)
+| arm (base distance) | square | lens (x, y, z) mm | tilt | stand setback | px/sq min | squares in 45-60 deg | lens to arm volume |
+|---|---|---|---|---|---|---|---|
+| short (75 mm) | 30.9 | (116, -51, 417) | 60 deg | 80 mm | 41 | 70% | 122 mm |
+| short (75 mm) | 35 | (176, -36, 461) | 59 deg | 100 mm | 41 | 69% | 153 mm |
+| short (75 mm) | 40 | (211, -66, 494) | 56 deg | 40 mm | 40 | 62% | 199 mm |
+| short (75 mm) | 45 | (236, -83, 551) | 56 deg | 40 mm | 40 | 59% | 262 mm |
+| short (75 mm) | 50 | (285, -10, 669) | 62 deg | 100 mm | 42 | 66% | 367 mm |
+| short (75 mm) | 57 | (389, 31, 702) | 59 deg | 20 mm | 42 | 69% | 431 mm |
+| extended (70 mm) | 30.9 | (116, -56, 417) | 60 deg | 100 mm | 41 | 70% | 105 mm |
+| extended (70 mm) | 35 | (124, -57, 444) | 60 deg | 80 mm | 42 | 66% | 127 mm |
+| extended (70 mm) | 40 | (140, -70, 496) | 59 deg | 60 mm | 43 | 66% | 177 mm |
+| extended (70 mm) | 45 | (157, -86, 554) | 59 deg | 40 mm | 43 | 66% | 234 mm |
+| extended (70 mm) | 50 | (246, -81, 635) | 60 deg | 60 mm | 42 | 69% | 316 mm |
+| extended (70 mm) | 57 | (288, -114, 666) | 57 deg | 0 mm | 42 | 58% | 362 mm |
+| long (70 mm) | 30.9 | (116, -56, 417) | 60 deg | 180 mm | 41 | 70% | 62 mm |
+| long (70 mm) | 35 | (124, -57, 444) | 60 deg | 160 mm | 42 | 66% | 88 mm |
+| long (70 mm) | 40 | (140, -70, 496) | 59 deg | 140 mm | 43 | 66% | 144 mm |
+| long (70 mm) | 45 | (157, -86, 554) | 59 deg | 120 mm | 43 | 66% | 205 mm |
+| long (70 mm) | 50 | (174, -103, 612) | 58 deg | 100 mm | 43 | 66% | 269 mm |
+| long (70 mm) | 57 | (196, -122, 684) | 59 deg | 60 mm | 44 | 62% | 347 mm |
+
+### How to mount (real robot)
+1. Measure the board (square, border, thickness) and the pan-axis-to-playing-area distance; run the CLI above; it prints the lens position, tilt, where the pole goes and the pixel positions of the board corners.
+2. Stand: table clamp + vertical pole + horizontal boom. The official SO-ARM100 overhead mounts are one fixed pose (lens about 116 mm right, 392 mm up) and only fit Kripner's 30.9 mm board.
+3. Lens at the printed (x, y, z); pole base at the printed setback behind the lens; tilt down by the printed angle; check the live undistorted view: border at least 5% inside, every square at least 40 px; fix focus.
+4. Park the arm in its imaging pose and check no square is covered; hand-jog the arm over a1, h1, a8, h8, the clock and the tray: lens 60 mm and stand 50 mm clear.
+5. Calibrate with ChArUco (#35): the calibration, not the numbers here, defines the exact pose. Detect the four playing-area corners once on the first snapshot and check them by eye: wide decorated borders broke the automatic detector on ChessQ (see the deck slide on wide borders).
+
+Validation (72 configurations: squares 30.9, 35, 40, 45, 50, 57 mm x borders 10, 25, 40, 50 mm x arms short, extended, long; `overhead_pose_validate.py`): whole board plus border in frame in all, 0 squares hidden at the imaging pose in all,
+at least 40 px per square in all but two (39 px) and the mount height at most 700 mm in all but two (702, 700 rounded). Deck: [results/pieces/camera/feh/](../../../results/pieces/camera/feh/) (open with `feh -S name results/pieces/camera/feh/*.png`; overview first).
+
+## Diagonal camera and earlier occlusion study
 
 Pipeline (all CPU; heavy steps go through `dibs`), run from the repo root with the chess-bot venv. Diagonal-camera study (final): `complement.py` -> `complement_analyze.py` -> `mount_check.py` -> `export_pose.py` -> `figs3.py` -> `deck2.py`; steps 1-6 below are the earlier occlusion study:
 
