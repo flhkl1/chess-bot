@@ -7,14 +7,14 @@ from pathlib import Path
 
 import numpy as np
 
-from .geometry import PROFILES
+from .geometry import PIECE_SETS
 
 SEG = 28
 
 
-def profile_points(typ: str, scale: float = 1.0):
+def profile_points(typ: str, scale: float = 1.0, pset: str = "kripner"):
     """[(z, r)] polyline (m) from the base up: slice radii at slice mid-heights, flat base and cap."""
-    p = PROFILES[typ]
+    p = PIECE_SETS[pset][typ]
     r = np.array(p["r"]) * 1e-3 * scale
     h = p["h"] * scale
     z = (np.arange(len(r)) + 0.5) * 0.005 * scale
@@ -77,26 +77,26 @@ def _lathe(pts, dz=0.001):
     return v, np.array(f)
 
 
-def write_meshes(cache: Path, scale: float = 1.0) -> dict:
+def write_meshes(cache: Path, scale: float = 1.0, pset: str = "kripner") -> dict:
     """-> {typ: dict(visual=path, parts=[paths], height, mass)}; writes OBJs (idempotent)."""
     cache.mkdir(parents=True, exist_ok=True)
     out = {}
-    for typ in PROFILES:
-        pts = profile_points(typ, scale)
-        vis = cache / f"{typ}_s{scale:.3f}_vis.obj"
+    for typ in PIECE_SETS[pset]:
+        pts = profile_points(typ, scale, pset)
+        vis = cache / f"{pset}_{typ}_s{scale:.3f}_vis.obj"
         if not vis.exists():
             _write_obj(vis, *_lathe(pts))
         parts = []
         for i in range(len(pts) - 1):
-            f = cache / f"{typ}_s{scale:.3f}_c{i}.obj"
+            f = cache / f"{pset}_{typ}_s{scale:.3f}_c{i}.obj"
             if not f.exists():
                 _write_obj(f, *_frustum(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]))
             parts.append(f)
-        out[typ] = dict(visual=vis, parts=parts, height=PROFILES[typ]["h"] * scale,
-                        mass=PROFILES[typ]["mass"] * scale ** 3, pts=pts)
+        out[typ] = dict(visual=vis, parts=parts, height=PIECE_SETS[pset][typ]["h"] * scale,
+                        mass=PIECE_SETS[pset][typ]["mass"] * scale ** 3, pts=pts)
     return out
 
 
-def radius_at(typ: str, z: float, scale: float = 1.0) -> float:
-    pts = profile_points(typ, scale)
+def radius_at(typ: str, z: float, scale: float = 1.0, pset: str = "kripner") -> float:
+    pts = profile_points(typ, scale, pset)
     return float(np.interp(z, [p[0] for p in pts], [p[1] for p in pts]))

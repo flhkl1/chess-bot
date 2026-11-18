@@ -7,7 +7,7 @@ import mujoco
 import numpy as np
 
 from . import scene
-from .arm import Kin, Servo
+from .arm import Clock, Kin, Servo
 from .geometry import DEFAULT, Layout, PIECE_NAMES
 from .pieces import radius_at
 
@@ -21,15 +21,19 @@ def quat_to_mat(q):
 
 
 class SimWorld:
-    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="stock"):
+    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="stock",
+                 style="walnut"):
         self.L = layout
         self.rng = np.random.default_rng(seed)
         self.offset_frac = offset_frac
         self.arm = arm
-        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm)
-        self.srv = Servo(self.m, self.meta)
-        self.d = self.srv.d
-        self.kin = Kin(self.m, self.meta)
+        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style)
+        self.d = mujoco.MjData(self.m)
+        self.clock = Clock()
+        self.nrob = len(layout.robots)
+        self.servos = [Servo(self.m, self.meta, k, self.d, self.clock) for k in range(self.nrob)]
+        self.kins = [Kin(self.m, self.meta, k) for k in range(self.nrob)]
+        self.srv, self.kin = self.servos[0], self.kins[0]      # robot 0 (single-robot code)
         self.names = list(self.meta["piece_start"].keys())
         self.bid = {n: self.m.body(n).id for n in self.names}
         self.qadr = {n: self.m.joint(self.m.body(n).jntadr[0]).qposadr[0] for n in self.names}
@@ -37,7 +41,7 @@ class SimWorld:
         self.white = {n: n[0] == "w" for n in self.names}
         self.btn_q = {w: self.m.joint(f"btn_{w}_j").qposadr[0] for w in "wb"}
         self.where = {}      # name -> ("sq", "e4") | ("tray", side, idx) | ("hand",)
-        self.tray_next = [1, 1]
+        self.tray_next = [self.L.first_free_slot] * self.nrob
         self.scatter(offset_frac)
         self._ready_q = None
         self.pressed = {"w": 0, "b": 0}
@@ -58,9 +62,9 @@ class SimWorld:
         placed = []
         for n, sq in self.meta["piece_start"].items():
             if sq is None:
-                side = 0 if self.white[n] else 1
-                xy = self.L.tray_slot(side, 0)[:2]
-                self.where[n] = ("tray", side, 0)
+                rk, si = self.L.spare_slot(self.white[n])
+                xy = self.L.tray_slot(rk, si)[:2]
+                self.where[n] = ("tray", rk, si)
                 off = self.rng.uniform(-1, 1, 2) * frac * self.L.square * 0.5
                 self.put(n, xy + off, self.rng.uniform(0, 2 * np.pi))
             else:
@@ -71,14 +75,14 @@ class SimWorld:
                 for _ in range(200):          # rejection-sample: bases may not overlap (>= 2 mm gap)
                     off = self.rng.uniform(-1, 1, 2) * frac * self.L.square
                     cand = c + R @ off
-                    rad = radius_at(PIECE_NAMES[n.split("_")[1]], 0.002, self.L.piece_scale)
+                    rad = radius_at(PIECE_NAMES[n.split("_")[1]], 0.002, self.L.piece_scale, self.L.piece_set)
                     if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
                         xy = cand
                         break
                 if xy is None:
                     xy = c
                 self.put(n, xy, self.rng.uniform(0, 2 * np.pi))
-                placed.append((xy, radius_at(PIECE_NAMES[n.split("_")[1]], 0.002, self.L.piece_scale)))
+                placed.append((xy, radius_at(PIECE_NAMES[n.split("_")[1]], 0.002, self.L.piece_scale, self.L.piece_set)))
                 self.where[n] = ("sq", sq)
         mujoco.mj_forward(self.m, self.d)
         for _ in range(250):
@@ -116,7 +120,17 @@ class SimWorld:
             if n in allowed:
                 continue
             p, t = self.pos(n), self.tilt_deg(n)
-            if np.linalg.norm(p[:2] - p0[:2]) > 0.005 or abs(p[2] - p0[2]) > 0.004 or t > 10.0:
+            if np.linalg.norm(p[:2] - p0[:2]) > 0.005 or abs(p[2] - p0[2]) > 0.004 or t - t0 > 10.0:
+                bad.append(n)
+        return bad
+
+    def sanity(self):
+        """After setup: every piece upright and resting at board/tray height (catches layout overlaps such as a piece on the
+        clock). -> list of problems."""
+        bad = []
+        for n in self.names:
+            p = self.pos(n)
+            if self.tilt_deg(n) > 5 or p[2] > self.L.board_top + 0.004 or p[2] < self.L.board_top - 0.004:
                 bad.append(n)
         return bad
 
@@ -152,7 +166,7 @@ def _setup(self, board: "chess.Board", frac=None):
         used.add(n)
         sqn = _c.square_name(sq)
         c = self.L.square_xy(sqn)
-        rad = radius_at(PIECE_NAMES[self.typ[n]], 0.002, self.L.piece_scale)
+        rad = radius_at(PIECE_NAMES[self.typ[n]], 0.002, self.L.piece_scale, self.L.piece_set)
         xy = c
         for _ in range(200):
             cand = c + R @ (self.rng.uniform(-1, 1, 2) * frac * self.L.square)
@@ -163,16 +177,20 @@ def _setup(self, board: "chess.Board", frac=None):
         placed.append((xy, rad))
         sq2name[sqn] = n
         self.where[n] = ("sq", sqn)
-    self.tray_next = [0, 0]
-    # unused bodies: spare queens (slot 0 of their colour's tray) first, other absent pieces fill the tray
+    self.tray_next = [self.L.first_free_slot] * self.nrob
+    # unused bodies: the spare queen of each colour sits in slot 0 of ITS robot's tray; absent pieces captured earlier
+    # fill the tray of the robot that captured them (the opponent of their colour)
     rest = [n for n in self.names if n not in used]
     rest.sort(key=lambda n: (self.typ[n] != "Q" or not n.endswith("_1"), n))
     for n in rest:
-        side = 0 if self.white[n] else 1
-        idx = self.tray_next[side]
-        self.tray_next[side] += 1
-        self.put(n, self.L.tray_slot(side, idx)[:2] + self.rng.uniform(-1, 1, 2) * 0.002, self.rng.uniform(0, 2 * np.pi))
-        self.where[n] = ("tray", side, idx)
+        if self.typ[n] == "Q" and n.endswith("_1"):
+            rk, idx = self.L.spare_slot(self.white[n])
+        else:
+            rk = self.L.robot_of_color(not self.white[n])
+            idx = self.tray_next[rk]
+            self.tray_next[rk] += 1
+        self.put(n, self.L.tray_slot(rk, idx)[:2] + self.rng.uniform(-1, 1, 2) * 0.002, self.rng.uniform(0, 2 * np.pi))
+        self.where[n] = ("tray", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):
         mujoco.mj_step(self.m, self.d)

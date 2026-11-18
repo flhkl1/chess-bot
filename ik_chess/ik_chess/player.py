@@ -38,9 +38,15 @@ def move_kind(board: chess.Board, mv: chess.Move) -> str:
 
 
 class Player:
-    def __init__(self, world, skills: Skills, mode="oracle", refiner=None):
-        self.w, self.mo, self.mode, self.refiner = world, skills, mode, refiner
+    def __init__(self, world, skills, mode="oracle", refiner=None):
+        """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
+        self.w, self.mode, self.refiner = world, mode, refiner
+        self.skills = skills if isinstance(skills, (list, tuple)) else [skills]
+        self.mo = self.skills[0]
         self.sq2name: dict[str, str] = {}
+
+    def robot_for(self, white: bool) -> int:
+        return self.w.L.robot_of_color(white)
 
     def reset(self, board):
         self.sq2name = self.w.setup(board)
@@ -57,12 +63,20 @@ class Player:
 
     # ---- primitives --------------------------------------------------------------------------------
     def _to_graveyard(self, name, sq):
-        side = 0 if self.w.white[name] else 1
-        idx = self.w.tray_next[side]
+        rk = self.rk
         self.mo.pick(name, self.estimate(name, sq))
-        slot = self.w.L.tray_slot(side, idx)
-        self.mo.place(slot[:2], where=("tray", side, idx))
-        self.w.tray_next[side] += 1
+        last = None
+        while True:           # reachability filter: skip graveyard slots the arm cannot reach / clear
+            idx = self.w.tray_next[rk]
+            slot = self.w.L.tray_slot(rk, idx)
+            self.w.tray_next[rk] += 1
+            try:
+                self.mo.place(slot[:2], where=("tray", rk, idx))
+                return
+            except Fail as e:
+                last = e
+                if e.phase not in ("plan_place",) or self.w.tray_next[rk] >= 2 * self.w.L.tray_cols * self.w.L.tray_rows:
+                    raise
 
     def _relocate(self, name, sq_from, sq_to):
         self.mo.pick(name, self.estimate(name, sq_from))
@@ -80,6 +94,8 @@ class Player:
         res = MoveResult(mv.uci(), kind, False)
         before = w.snapshot()
         t0, s0 = time.time(), w.srv.t
+        self.rk = self.robot_for(white)
+        self.mo = self.skills[self.rk]
         mover = self.sq2name.get(f)
         involved = {mover}
         phase = "start"
@@ -114,8 +130,7 @@ class Player:
                 spare = f"{'w' if white else 'b'}_Q_1"
                 involved.add(spare)
                 phase = "promote_queen"
-                side = 0 if white else 1
-                slot = self.w.L.tray_slot(side, 0)
+                slot = self.w.L.tray_slot(*self.w.L.spare_slot(white))
                 self.mo.pick(spare, self.estimate(spare, None) if self.mode == "oracle" else slot[:2])
                 self.mo.place(self.w.L.square_xy(t), where=("sq", t))
                 self.sq2name[t] = spare
