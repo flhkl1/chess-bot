@@ -1,0 +1,1 @@
+Reach check of the generator: the stock-length extended arm cannot do a 57 mm board; the +125 and +150 mm long arms can, for borders up to 50 mm.
