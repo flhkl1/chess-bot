@@ -68,7 +68,7 @@ def run(name, workers=4, seed=11, mode="wrist"):
     DEMOS.mkdir(exist_ok=True)
     npz = f"/tmp/ik_demo_{name}.npz"
     tr.save(npz)
-    render_trace(npz, str(DEMOS / f"{name}{SUF}.mp4"), size=(800, 450), workers=workers, crf=30)
+    render_trace(npz, str(DEMOS / f"{name}{SUF}.mp4"), workers=workers)      # 1920x1080, 8x MSAA, CRF 18, 25 fps
     os.remove(npz)
     json.dump(res, open(DEMOS / f"{name}{SUF}.json", "w"), indent=1, default=float)
     print(name, json.dumps(res, default=float)[:300], flush=True)

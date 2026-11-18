@@ -93,13 +93,18 @@ class Trace:
 
 
 def _render_chunk(args):
-    path, idx, out, cam, size, inset, crf, fps = args
+    path, idx, out, cam, size, inset, crf, fps, hq, interp = args
     import pickle
 
     from . import scene
     z = np.load(path, allow_pickle=False)
     meta = pickle.loads(z["meta"].tobytes())
     model, _ = scene.build(meta["layout"], arm=meta["arm"], style=meta["style"])
+    if hq:                                    # 8x MSAA, big shadow map, off-screen buffer as large as the frame
+        model.vis.global_.offwidth = max(model.vis.global_.offwidth, size[0])
+        model.vis.global_.offheight = max(model.vis.global_.offheight, size[1])
+        model.vis.quality.offsamples = 8
+        model.vis.quality.shadowsize = 8192
     d = mujoco.MjData(model)
 
     class _W:
@@ -108,11 +113,14 @@ def _render_chunk(args):
     w.m, w.d, w.clock = model, d, type("C", (), {"hooks": []})()
     rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf)
     Q, CAP = z["q"], z["cap"]
+    n = len(Q)
     for i in idx:
-        d.qpos[:] = Q[i]
-        mujoco.mj_forward(model, d)
-        rec.caption = str(CAP[i])
-        rec.frame()
+        for k in range(interp):                 # linear qpos interpolation between trace frames (smooth 25 fps from 12.5 Hz traces)
+            tt = k / interp
+            d.qpos[:] = Q[i] if (k == 0 or i + 1 >= n) else (1 - tt) * Q[i] + tt * Q[i + 1]
+            mujoco.mj_forward(model, d)
+            rec.caption = str(CAP[i])
+            rec.frame()
     rec.close()
     return out
 
@@ -127,7 +135,7 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
     return out
 
 
-def render_trace(path, out, cam="threeq", size=(960, 540), inset="overhead", workers=6, crf=28, indices=None, fps=25):
+def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=6, crf=18, indices=None, fps=25, hq=True, interp=1):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
     `indices`: frames to render (time-lapse), default all."""
     import concurrent.futures as cf
@@ -138,7 +146,7 @@ def render_trace(path, out, cam="threeq", size=(960, 540), inset="overhead", wor
     tmp = tempfile.mkdtemp()
     k = max(1, workers)
     chunks = [c for c in np.array_split(idx, k) if len(c)]
-    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps) for j, c in enumerate(chunks)]
+    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp) for j, c in enumerate(chunks)]
     with cf.ProcessPoolExecutor(max_workers=k) as ex:
         parts = list(ex.map(_render_chunk, jobs))
     lst = os.path.join(tmp, "list.txt")

@@ -38,10 +38,14 @@ def main():
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--out-prefix", required=True)
     ap.add_argument("--render", action="store_true")
+    ap.add_argument("--render-only", action="store_true", help="render <prefix>.trace.npz and exit")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
+    if a.render_only:
+        render(a.out_prefix + ".trace.npz", a)
+        return
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
     sq = a.square or default_square(a.arm)
@@ -106,17 +110,19 @@ def main():
 
 
 def render(npz, a):
+    """1920x1080, 8x MSAA, 8192 shadow map, CRF 18. Full speed: trace frames (12.5 Hz) x2 linear interpolation = 25 fps real time.
+    Time-lapse: 10x normal moves, 3x captures/castling/checks. GIF: the last seconds (the final position), small. Run with
+    MUJOCO_GL=egl on the GPU through dibs; osmesa works but is slow and has no MSAA."""
     from ik_chess.record import lapse_indices, render_trace
     z = np.load(npz)
     flags = z["flag"]
     out = a.out_prefix
-    render_trace(npz, out + ".mp4", size=(800, 450), workers=a.workers, crf=30, fps=12.5)
-    idx = lapse_indices(flags, 5.0, 1.5)
-    render_trace(npz, out + "_timelapse.mp4", size=(960, 540), workers=a.workers, crf=28, indices=idx, fps=25)
+    render_trace(npz, out + ".mp4", size=(1920, 1080), workers=a.workers, crf=18, fps=25, interp=2)
+    render_trace(npz, out + "_timelapse.mp4", size=(1920, 1080), workers=a.workers, crf=18, indices=lapse_indices(flags, 5.0, 1.5), fps=25)
     n = len(z["q"])
-    tail = list(range(max(0, n - 120), n))
-    render_trace(npz, out + "_final_tmp.mp4", size=(480, 270), workers=a.workers, crf=30, indices=tail[::2], fps=12.5, inset=None)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + "_final_tmp.mp4", "-vf", "fps=10,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
+    tail = list(range(max(0, n - 100), n))
+    render_trace(npz, out + "_final_tmp.mp4", size=(960, 540), workers=a.workers, crf=20, indices=tail, fps=12.5, inset=None, interp=1)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + "_final_tmp.mp4", "-vf", "fps=10,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
                     out + "_final.gif"], check=True)
     Path(out + "_final_tmp.mp4").unlink()
 
