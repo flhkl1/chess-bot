@@ -1,0 +1,5 @@
+Forearm, two-piece: piece B (mortise)
+ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (follower); as piece A; 
+Printed as shown (z up), size 140 x 52 x 24 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 1h 53m 9s, 50 g (+4 g support); MK3S+ 4h 39m 44s, 48 g (+4 g support).
+File: stl/split/Under_arm_SO101_plus150_split_B.stl

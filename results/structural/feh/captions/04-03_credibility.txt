@@ -1,0 +1,1 @@
+Credibility checks and known limits: convergence, hand beams, CalculiX vs scikit-fem (displacements agree to 7e-7), equilibrium, mass check, PETG.

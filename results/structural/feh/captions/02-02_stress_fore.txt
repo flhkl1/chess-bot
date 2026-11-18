@@ -1,0 +1,1 @@
+Forearm +150: same cases. Rails 1.2 MPa operating, 2.3-3.3 MPa at stall; yoke 1.8-4.4 MPa. Layer SF >= 3.6 everywhere.

@@ -1,0 +1,1 @@
+Placement budget over the 8x8 board: +-0.5 deg backlash of all four joints stacks to 13 mm at the far squares (pan joint dominates, 5.8 mm), link sag up to 3.3 mm, shoulder torque changes sign at 6 near squares and the elbow never does. Measure the real backlash.
