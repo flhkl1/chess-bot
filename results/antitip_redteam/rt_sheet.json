@@ -1,0 +1,376 @@
+{
+ "K5_baseline": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.561438703087095,
+   "req_pull_per_pad_N": 32.22680170524525,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 46.7,
+    "rear": 32.1,
+    "left": 41.3,
+    "right": 38.1
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.981365876889408,
+   "req_pull_per_pad_N": 20.009866008923463,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 26.7,
+    "rear": 23.9,
+    "left": 25.1,
+    "right": 23.7
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.7733988427955929,
+   "req_pull_per_pad_N": 30.574317078806825,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 33.9,
+    "rear": 24.5,
+    "left": 31.8,
+    "right": 27.6
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.23144857686143241,
+   "req_pull_per_pad_N": 105.6599680957605,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 113.3,
+    "rear": 75.1,
+    "left": 105.6,
+    "right": 90.3
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 162.37695268561316,
+   "req_pull_per_pad_N": 0.0,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": -2.6,
+    "rear": 0.2,
+    "left": -1.4,
+    "right": -0.5
+   }
+  }
+ },
+ "K5_N-1 rear-left clamp missing": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.561438703087095,
+   "req_pull_per_pad_N": 64.4536034104905,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 46.7,
+    "rear": 32.1,
+    "left": 41.3,
+    "right": 38.1
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.981365876889408,
+   "req_pull_per_pad_N": 40.01973201784693,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 26.7,
+    "rear": 23.9,
+    "left": 25.1,
+    "right": 23.7
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.7733988427955929,
+   "req_pull_per_pad_N": 61.14863415761365,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 33.9,
+    "rear": 24.5,
+    "left": 31.8,
+    "right": 27.6
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.23144857686143241,
+   "req_pull_per_pad_N": 211.319936191521,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 113.3,
+    "rear": 75.1,
+    "left": 105.6,
+    "right": 90.3
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 162.37695268561316,
+   "req_pull_per_pad_N": 0.0,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": -2.6,
+    "rear": 0.2,
+    "left": -1.4,
+    "right": -0.5
+   }
+  }
+ },
+ "K5_N-1 front-left clamp missing": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.561438703087095,
+   "req_pull_per_pad_N": 46.326885559812304,
+   "req_edge": "left",
+   "over_Nm": {
+    "front": 46.7,
+    "rear": 32.1,
+    "left": 41.3,
+    "right": 38.1
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.981365876889408,
+   "req_pull_per_pad_N": 31.2441919479195,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 26.7,
+    "rear": 23.9,
+    "left": 25.1,
+    "right": 23.7
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.7733988427955929,
+   "req_pull_per_pad_N": 48.793123683028774,
+   "req_edge": "left",
+   "over_Nm": {
+    "front": 33.9,
+    "rear": 24.5,
+    "left": 31.8,
+    "right": 27.6
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.23144857686143241,
+   "req_pull_per_pad_N": 194.68949844486423,
+   "req_edge": "left",
+   "over_Nm": {
+    "front": 113.3,
+    "rear": 75.1,
+    "left": 105.6,
+    "right": 90.3
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 162.37695268561316,
+   "req_pull_per_pad_N": 0.0,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": -2.6,
+    "rear": 0.2,
+    "left": -1.4,
+    "right": -0.5
+   }
+  }
+ },
+ "K5_front_only": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.561438703087095,
+   "req_pull_per_pad_N": 1095.7112579783375,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 46.7,
+    "rear": 32.1,
+    "left": 41.3,
+    "right": 38.1
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.981365876889408,
+   "req_pull_per_pad_N": 680.3354443033971,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 26.7,
+    "rear": 23.9,
+    "left": 25.1,
+    "right": 23.7
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.7733988427955929,
+   "req_pull_per_pad_N": 1039.5267806794309,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 33.9,
+    "rear": 24.5,
+    "left": 31.8,
+    "right": 27.6
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.23144857686143241,
+   "req_pull_per_pad_N": 3592.4389152558538,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": 113.3,
+    "rear": 75.1,
+    "left": 105.6,
+    "right": 90.3
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 162.37695268561316,
+   "req_pull_per_pad_N": 0.0,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": -2.6,
+    "rear": 0.2,
+    "left": -1.4,
+    "right": -0.5
+   }
+  }
+ },
+ "K5_rear_only": {
+  "follower blocked TCP (stall)": {
+   "SF": 1.5,
+   "free_tip_SF": 0.561438703087095,
+   "req_pull_per_pad_N": 539.4001866904488,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 46.7,
+    "rear": 32.1,
+    "left": 41.3,
+    "right": 38.1
+   }
+  },
+  "follower human 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.981365876889408,
+   "req_pull_per_pad_N": 531.151263114631,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 26.7,
+    "rear": 23.9,
+    "left": 25.1,
+    "right": 23.7
+   }
+  },
+  "leader hand 30 N": {
+   "SF": 2.0,
+   "free_tip_SF": 0.7733988427955929,
+   "req_pull_per_pad_N": 558.7509232487678,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 33.9,
+    "rear": 24.5,
+    "left": 31.8,
+    "right": 27.6
+   }
+  },
+  "leader yank 90 N": {
+   "SF": 1.5,
+   "free_tip_SF": 0.23144857686143241,
+   "req_pull_per_pad_N": 2150.860219176384,
+   "req_edge": "rear",
+   "over_Nm": {
+    "front": 113.3,
+    "rear": 75.1,
+    "left": 105.6,
+    "right": 90.3
+   }
+  },
+  "follower e7-e5": {
+   "SF": 2.0,
+   "free_tip_SF": 162.37695268561316,
+   "req_pull_per_pad_N": 0.0,
+   "req_edge": "front",
+   "over_Nm": {
+    "front": -2.6,
+    "rear": 0.2,
+    "left": -1.4,
+    "right": -0.5
+   }
+  }
+ },
+ "loose_bench": {
+  "0.3x0.3": {
+   "follower blocked TCP (stall)": 0.0656432239111964,
+   "follower human 30 N": 0.09044984010739052,
+   "leader hand 30 N": 0.08733689459239093,
+   "leader yank 90 N": 0.02828483554429139,
+   "follower e7-e5": 1.4479601549433552
+  },
+  "0.6x0.4": {
+   "follower blocked TCP (stall)": 0.1733371449019561,
+   "follower human 30 N": 0.26049949130230066,
+   "leader hand 30 N": 0.24047542928880852,
+   "leader yank 90 N": 0.07505839490169436,
+   "follower e7-e5": 11.237803954456952
+  },
+  "0.6x0.6": {
+   "follower blocked TCP (stall)": 0.33206459817339495,
+   "follower human 30 N": 0.5413902398018023,
+   "leader hand 30 N": 0.4509925185794595,
+   "leader yank 90 N": 0.13699045282943204,
+   "follower e7-e5": 30.00432489526679
+  },
+  "0.8x0.8": {
+   "follower blocked TCP (stall)": 0.6923935708875633,
+   "follower human 30 N": 1.1727332169774045,
+   "leader hand 30 N": 0.9341944165014282,
+   "leader yank 90 N": 0.2821123605251998,
+   "follower e7-e5": Infinity
+  },
+  "1.2x0.6": {
+   "follower blocked TCP (stall)": 0.6384143165244038,
+   "follower human 30 N": 1.016157734753002,
+   "leader hand 30 N": 0.8886070370853183,
+   "leader yank 90 N": 0.27139419025833644,
+   "follower e7-e5": Infinity
+  }
+ },
+ "base_bolts": {
+  "follower blocked TCP (stall)": {
+   "T_per_bolt_N": 389.67439595416954,
+   "edge": "front",
+   "over": 31.211445496333567
+  },
+  "follower human 30 N": {
+   "T_per_bolt_N": 295.13053674187506,
+   "edge": "front",
+   "over": 23.647936759350006
+  },
+  "leader hand 30 N": {
+   "T_per_bolt_N": 311.42652730407036,
+   "edge": "front",
+   "over": 24.95161600432563
+  },
+  "leader yank 90 N": {
+   "T_per_bolt_N": 914.6477696471292,
+   "edge": "front",
+   "over": 73.20931539177033
+  },
+  "follower e7-e5": {
+   "T_per_bolt_N": 22.98403417497359,
+   "edge": "front",
+   "over": 1.8762165539978872
+  }
+ }
+}
