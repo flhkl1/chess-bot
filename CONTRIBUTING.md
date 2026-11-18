@@ -24,6 +24,7 @@ Labels, milestone, assignee, status and priority are mirrored both ways by `tool
 ### Setup on a fresh clone or worktree
 
 ```bash
+git config beads.role maintainer         # silences a bd warning
 bd bootstrap --yes                       # creates the local bd database from .beads/issues.jsonl
 bd config set github.owner flhkl1 && bd config set github.repo chess-bot   # only if bd asks; the script does not need them
 python3 tools/bd_gh_sync.py              # refresh from GitHub (needs `gh auth login`)
