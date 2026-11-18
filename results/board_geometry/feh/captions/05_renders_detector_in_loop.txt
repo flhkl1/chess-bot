@@ -1,0 +1,1 @@
+Rendered boards with 24 random pieces; corners detected FROM the render: naive hull of the board pixels (pieces hide edge squares and shrink it) vs an emulated lattice refinement (homography through the centroids of the fully visible squares). Ideal extrinsics. The detector matters more than two-vs-one view.

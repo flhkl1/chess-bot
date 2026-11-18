@@ -1,0 +1,1 @@
+Median (bar) and 90th percentile (whisker) error over 4 square sizes x 200 boards, detector noise 1 px per corner, vs the injected calibration error (typical = 0.3 deg and 3 mm per axis extrinsics, 0.5% focal). Two views vs one view; 'z+5mm' = single view with a 5 mm wrong plane height. Log axis.

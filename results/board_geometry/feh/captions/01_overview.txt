@@ -1,0 +1,1 @@
+Overview: what the module does and the headline errors. Detail slides follow: error vs calibration, vs board size, vs detector noise, render study, overlays.
