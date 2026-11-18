@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import restpose as R      # noqa: E402
 
 VIEWS = {   # name: (azimuth, elevation, distance) around the board centre (free camera); 'overhead' is the scene camera
-    "front": (90, -36, 1.25),
+    "front": (90, -46, 1.25),
     "side": (0, -32, 1.30),
     "high": (35, -48, 1.20),
 }

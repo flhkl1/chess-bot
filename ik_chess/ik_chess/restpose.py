@@ -31,7 +31,7 @@ from .world import SimWorld
 ARMS_DIR = Path(__file__).resolve().parents[2] / "src" / "robot" / "arms"
 SPRING_K, SPRING_L0 = 302.0, 0.070                       # N/m, m (VERIFICATION.md item 7)
 BEHIND, ABOVE, B_ALONG, C_OFF = 0.110, 0.040, 0.058, 0.025   # spring anchors (spring_validate.py)
-LIFT_SOFT = np.deg2rad(-58.0)                            # software limit (spring post)
+LIFT_SOFT = -0.995                                       # rad (-57.0 deg): the IK sim's lift limit for the long arm (scene.LIFT_LIMIT_LONG), stricter than the -58 deg soft limit of the spring post
 LIFT_HARD = np.deg2rad(-60.0)                            # mechanical stop (no software limit without power)
 CLEAR_MIN = 0.030
 FLOOR_MIN = 0.012                                        # lowest arm point (above the base) at least this high above the table

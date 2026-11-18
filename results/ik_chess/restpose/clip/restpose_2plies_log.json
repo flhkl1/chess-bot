@@ -1,0 +1,99 @@
+{
+ "args": {
+  "pgn": "/home/andrew/berkeley/cs180/final_project/chess-bot-restpose/ik_chess/games/alphazero_stockfish8_2017_immortal_zugzwang.pgn",
+  "title": "",
+  "arm": "long",
+  "square": null,
+  "border": 0.025,
+  "mode": "wrist",
+  "adjust": false,
+  "offset": 0.1,
+  "seed": 7,
+  "max_plies": 2,
+  "retries": 3,
+  "out_prefix": "../results/ik_chess/restpose/clip/restpose_2plies",
+  "render": false,
+  "render_only": false,
+  "workers": 4,
+  "names": "White,Black",
+  "piece_set": "polyhaven_staunton",
+  "random_knights": false,
+  "resume": false
+ },
+ "plies": [
+  {
+   "ply": 1,
+   "san": "Nf3",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 8.995053098923853,
+   "sim_s": 15.45999999999976,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     7.84
+    ],
+    [
+     "released",
+     10.66
+    ],
+    [
+     "pressed",
+     13.76
+    ],
+    [
+     "home",
+     15.46
+    ]
+   ]
+  },
+  {
+   "ply": 2,
+   "san": "Nf6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.470732015456145,
+   "sim_s": 14.619999999999688,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     5.54
+    ],
+    [
+     "released",
+     8.4
+    ],
+    [
+     "pressed",
+     11.38
+    ],
+    [
+     "home",
+     14.62
+    ]
+   ]
+  }
+ ]
+}
