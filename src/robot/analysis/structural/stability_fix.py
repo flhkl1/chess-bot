@@ -191,6 +191,9 @@ def designs(robot):
     d["A2 plate + 2 rear C-clamps (500 N)"] = pl(rear2(CAP["cclamp"]))
     d["A3 plate + 4 corner wood screws #8"] = pl(corner_holds(P["X"], P["Y"], 0.02, CAP["screw_pull"], CAP["screw_shear"]))
     d["A4 plate + 4 corner M4 inserts"] = pl(corner_holds(P["X"], P["Y"], 0.02, CAP["m4_insert"], CAP["m4_insert"]))
+    front = [dict(x=P["X"] / 2 - 0.045, y=0.0, yaw=0.0)]                  # print-kit placement: pan axis 45 mm from the front edge of the plate
+    d["A3f plate (pan 45 mm from front edge) + 4 corner wood screws #8"] = lambda mu: Sheet(P["X"], P["Y"], P["t"], P["mass"], front, robot, (), corner_holds(P["X"], P["Y"], 0.02, CAP["screw_pull"], CAP["screw_shear"]), mu)
+    d["A4f plate (pan 45 mm from front edge) + 4 corner M4 inserts"] = lambda mu: Sheet(P["X"], P["Y"], P["t"], P["mass"], front, robot, (), corner_holds(P["X"], P["Y"], 0.02, CAP["m4_insert"], CAP["m4_insert"]), mu)
     for (Xd, Yw, nm, two) in ((0.6, 0.6, "600x600", False), (0.9, 0.6, "900x600", True)):         # Xd = depth along the arm, Yw = width
         m_sheet = PLY18 * Xd * Yw; xf = -Xd / 2 + PAN_FROM_REAR
         robs = [dict(x=xf, y=0.0, yaw=0.0)] + ([dict(x=-xf, y=0.0, yaw=np.pi)] if two else [])
@@ -299,9 +302,69 @@ def analyse():
 
 
 
+def cell(r, kind):
+    """-> (text, ok) for a result row."""
+    if kind == "free":
+        v = min(r["free"]["tip_SF"], r["free"]["slide_SF"]); return (f"SF {min(v, 99):.2f}", r["free"]["PASS"])
+    h = r["holds"]
+    if h["req_shear_per_fastener_N"] is None:
+        return (f"{h['req_pull_per_fastener_N']:.0f}/{h['cap_pull_N']:.0f} N", h["PASS"])
+    return (f"{h['req_pull_per_fastener_N']:.0f}/{h['cap_pull_N']:.0f} N", h["PASS"])
+
+
+def slide():
+    import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle, FancyArrowPatch
+    R = json.load(open(OUT / "stability_fix_u140_f150.json")); Dn = R["designs"]
+    ink, red, grn, blu, gry = "#1f2933", "#c8553d", "#2f7d4f", "#2a6f97", "#8d99a6"
+    fig = plt.figure(figsize=(13.33, 7.5), dpi=120); fig.patch.set_facecolor("white")
+    fig.text(0.03, 0.955, "Base stability of the long arm (+140/+150): the 250 mm plate must be held down at its 4 corners", fontsize=17, weight="bold", color=ink)
+    fig.text(0.03, 0.918, "Free body: only external forces on robot + plate. Hold-down value = required pull per fastener at SF 2 (1.5 fault) / allowable capacity.", fontsize=10.5, color=gry)
+    # ---- free body diagram (side view)
+    ax = fig.add_axes([0.02, 0.50, 0.55, 0.40]); ax.set_xlim(-0.35, 1.0); ax.set_ylim(-0.12, 0.62); ax.set_aspect("equal"); ax.axis("off")
+    ax.add_patch(Rectangle((-1, -0.12), 2.5, 0.10, color="#e9e3d6")); ax.text(0.80, -0.095, "table / bench board", fontsize=8, color=gry)
+    ax.add_patch(Rectangle((-0.125, -0.012), 0.25, 0.012, color="#caa56a")); ax.text(-0.125, 0.012, "plate 250 x 12", fontsize=8, color=ink)
+    ax.add_patch(Rectangle((-0.04, 0.0), 0.08, 0.06, color=gry))
+    O = np.array([0.0, 0.062]); e = np.array([0.30, 0.30]); w = np.array([0.55, 0.07])
+    ax.plot([O[0], e[0], w[0]], [O[1], e[1], w[1]], "-o", color=ink, lw=4, ms=7); ax.text(w[0] + 0.02, w[1] + 0.02, "TCP", fontsize=9)
+    def arrow(p, q, c, lab, dx=0.0, dy=0.0, ha="left"):
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=13, color=c, lw=1.8)); ax.text(q[0] + dx, q[1] + dy, lab, color=c, fontsize=8.5, ha=ha)
+    arrow((e[0], e[1]), (e[0], e[1] - 0.10), ink, "arm + payload weight 7 N", 0.02, 0.07)
+    arrow((w[0], w[1] - 0.12), (w[0], w[1] - 0.01), red, "F_tcp (stall <= 2.94 N.m,\nblocked TCP / hand 20 N)", 0.02, -0.07)
+    arrow((-0.125, 0.0), (-0.125, 0.14), blu, "R_rear (screw)", -0.01, 0.01, "right"); arrow((0.105, 0.0), (0.105, -0.0), blu, "", 0, 0)
+    arrow((0.105, 0.14), (0.105, 0.0), blu, "R_front (screw)", 0.01, 0.07)
+    ax.add_patch(FancyArrowPatch((-0.20, -0.1), (-0.20, -0.1), color=blu))
+    arrow((0.0, -0.075), (0.0, -0.014), grn, "table normal N + friction f", 0.03, -0.045)
+    ax.annotate("", xy=(-0.125, 0.19), xytext=(0.105, 0.19), arrowprops=dict(arrowstyle="<->", color=gry)); ax.text(-0.01, 0.20, "lever 230 mm", fontsize=8.5, color=gry, ha="center")
+    fig.text(0.62, 0.84, "Wrench of the arm on the base at the pan axis O:\n  F_a (N), M_a (N.m).\nLifts the plate about the REAR edge when the\nTCP pushes on the board / hand pulls up;\ntips it about the FRONT edge when the arm\nhangs out. Plate weight is only 4.4 N, so 2 rear\nclamps (lever 20 mm) cannot hold: R x lever\nmust supply 7-30 N.m. Corner hold-downs have\na 230 mm lever: <= 72 N per screw.", fontsize=9.5, va="top", color=ink)
+    # ---- table 1 : single robot
+    A = [("A0 plate\nfree-standing", "A0 plate 250, free-standing", "free"), ("A2 plate +\n2 rear C-clamps", "A2 plate + 2 rear C-clamps (500 N)", "h"),
+         ("A3 plate +\n4 corner #8 screws", "A3 plate + 4 corner wood screws #8", "h"), ("A4 plate +\n4 corner M4 inserts", "A4 plate + 4 corner M4 inserts", "h"),
+         ("B0 600x600 sheet\nfree-standing", "B0 sheet 600x600, free-standing", "free"), ("B1 sheet +\n2 rear C-clamps", "B1 sheet 600x600 + 2 rear C-clamps", "h"),
+         ("B3 sheet +\n4 corner screws", "B3 sheet 600x600 + 4 corner wood screws", "h")]
+    rows = ["follower static", "follower dyn_IK_torque_achievable", "follower dyn_stall_bound", "follower stall_fault", "follower stall_collision", "leader static", "leader hand20N_all"]
+    names = ["follower static far reach (SF 2)", "follower operating dynamics, torque-capped (2)", "follower stall-bound accel. (2)", "follower blocked TCP / fault (1.5)", "follower collision stall (2)", "leader static (2)", "leader 20 N hand pull (2)"]
+    ax2 = fig.add_axes([0.285, 0.085, 0.70, 0.38]); ax2.axis("off")
+    tb = [[cell(Dn[d]["mu0.3"][r], k)[0] for _, d, k in A] for r in rows]
+    ok = [[cell(Dn[d]["mu0.3"][r], k)[1] for _, d, k in A] for r in rows]
+    t = ax2.table(cellText=tb, rowLabels=names, colLabels=[a[0] for a in A], loc="center", cellLoc="center"); t.auto_set_font_size(False); t.set_fontsize(8.6); t.scale(1, 1.7)
+    for (i, jc), c in t.get_celld().items():
+        if i == 0:
+            c.set_facecolor("#e8edf2"); c.set_text_props(weight="bold", fontsize=8)
+        elif jc >= 0:
+            c.set_facecolor("#dcefe2" if ok[i - 1][jc] else "#f6d9d2")
+        c.set_edgecolor("white")
+    fig.text(0.03, 0.045, "Two robots facing on one 900x600x18 sheet (5.8 kg + 1.5 kg board): free-standing fails (SF 0.55-0.93);\n2 rear clamps fail (679 N > 500 N); 4 end clamps or 4 corner screws pass (<= 38 N per fastener).",
+             fontsize=9, color=ink)
+    fig.text(0.03, 0.008, "Assumed capacities: #8 screw 250 N pull / 250 N shear (18 mm in pine), M4 insert 600 N, C-clamp 500 N hand-tight, mu 0.3. Cells: required pull per fastener / capacity, or free-standing SF.\nFull pose grid; each robot's worst sample per edge (conservative). Green = passes SF 2 (1.5 fault).", fontsize=7.8, color=gry)
+    fig.savefig(OUT / "slide_stability_fix.png"); plt.close(fig)
+
+
 if __name__ == "__main__":
     if "--dump" in sys.argv:
         dump(quick="--quick" in sys.argv)
+    if "--slide" in sys.argv:
+        slide()
     if "--analyse" in sys.argv:
         R = analyse(); OUT.mkdir(parents=True, exist_ok=True)
         cases, robot, D = load_cases(); R["stiffness"] = stiffness(cases, robot); R["size_sweep"] = size_sweep(cases, robot)
