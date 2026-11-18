@@ -38,13 +38,13 @@ Draft email (send before the first trip; it is also useful to ask for the traini
 
 | Plate | X1C | MK3S+ |
 | --- | --- | --- |
-| upper arm +150 mm with spring ear (one plate) | **5 h 07 m, 135 g** | does not fit (Orca refuses; arm agent: limit about 262 mm) |
+| upper arm +150 mm with spring ear (one plate) | **5 h 19 m, 157 g** | does not fit (Orca refuses; arm agent: limit about 262 mm) |
 | forearm +150 mm (one plate) | **3 h 27 m, 103 g** does not fit (arm agent: limit about 262 mm; Orca arranged it)
 | shoulder bracket with spring strut | **3 h 28 m, 80 g** | 8 h 15 m, 76 g |
 | fit gauges | 23 m | 1 h 07 m |
 | wrist camera mount (default print) | 31 m | 1 h 17 m |
 
-The MK3S+ (250 x 210 mm bed) is **not** a fallback for the 282 mm upper arm: Orca cannot fit it. It can print the shoulder bracket, slowly (the forearm only per Orca's arrangement; the arm agent's geometric limit is about 262 mm), and overnight-long prints do not fit the "nothing left overnight" rule.
+**The one-piece long links do not fit the MK3S+; the two-piece links (`stl/split/`, README "Two-piece links") do, straight, with a 10 mm margin** (upper arm A 6 h 10 m, B 7 h 38 m, plates 2 h 01 m; forearm A 4 h 53 m, B 4 h 29 m, plates 1 h 27 m on the MK3S+, Orca estimates). The MK3S+ (250 x 210 mm bed) is **not** a fallback for the one-piece 282 mm upper arm: Orca cannot fit it. It can print the shoulder bracket, slowly (the forearm only per Orca's arrangement; the arm agent's geometric limit is about 262 mm), and overnight-long prints do not fit the "nothing left overnight" rule.
 These are OrcaSlicer's estimates, not the printers' own; expect the real time to differ (we did not measure), most of all on the MK3S+.
 
 ## Settings for the common candidates

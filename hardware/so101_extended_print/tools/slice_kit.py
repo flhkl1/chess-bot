@@ -27,6 +27,12 @@ for n in ("arm_base","cam_mount_bottom","cam_mount_middle","cam_mount_top"): PLA
 for n in ("cam_mount_bottom","cam_mount_top"): PLATES[f"4_overhead_webcam_{n}"] = [OP/f"overhead_webcam_{n}.stl"]
 OV = {"wall_loops": "4", "sparse_infill_density": "20%", "sparse_infill_pattern": "gyroid", "enable_support": "1",
       "support_type": "tree(auto)", "support_threshold_angle": "45", "layer_height": "0.2"}
+# split links (two pieces + splice plates per link; each piece fits the MK3S+ straight)
+SP = ROOT/"stl/split"
+for key, tag in (("Upper_arm_SO101_plus140_spring", "upper"), ("Under_arm_SO101_plus150", "forearm")):
+    PLATES[f"6_split_{tag}_A"] = [SP/f"{key}_split_A.stl"]; PLATES[f"6_split_{tag}_B"] = [SP/f"{key}_split_B.stl"]; PLATES[f"6_split_{tag}_plates"] = [SP/f"{key}_splice_plates.stl"]
+# per-plate process overrides: 6 perimeters in the spring-ear region (structural agent #53: layer-adhesion hot spot at the ear root)
+PLATE_OV = {"1_upper_arm_plus140": {"wall_loops": "6"}, "6_split_upper_B": {"wall_loops": "6"}}
 PRINTERS = {
  "bambu_x1c": ("BBL", "Bambu Lab X1 Carbon 0.4 nozzle", "0.20mm Standard @BBL X1C", "Bambu PLA Basic @BBL X1C"),
  "prusa_mk3s": ("Prusa", "Prusa MK3S 0.4 nozzle", "0.20mm Standard @MK3S 0.4", "Generic PLA @Prusa MK4"),
@@ -43,7 +49,9 @@ for pk, (v, m, p, f) in PRINTERS.items():
     for pn, files in PLATES.items():
         o = d/pn; shutil.rmtree(o, ignore_errors=True); o.mkdir()
         # --arrange 1 lays the objects out on the bed; orientation is left as exported (--orient not given)
-        r = subprocess.run([orca, "--slice", "0", "--arrange", "1", "--allow-rotations", "--load-settings", f"{d/'machine.json'};{d/'process.json'}",
+        proc = d/"process.json"
+        if pn in PLATE_OV: proc = d/f"process_{pn}.json"; flat(v, "process", p, proc, {**OV, **PLATE_OV[pn]})
+        r = subprocess.run([orca, "--slice", "0", "--arrange", "1", "--allow-rotations", "--load-settings", f"{d/'machine.json'};{proc}",
                             "--load-filaments", str(d/"filament.json"), "--outputdir", str(o), "--export-3mf", f"{pn}.3mf",
                             "--export-statistics"] + [str(x) for x in files], capture_output=True, text=True)
         g = list(o.glob("plate_*.gcode"))
@@ -60,7 +68,7 @@ for pk, (v, m, p, f) in PRINTERS.items():
                            "objects": [x["name"] for x in st["objects"]]})
         est[f"{pk}/{pn}"] = {"plates": plates, "files": [x.name for x in files]}
         (ROOT/"slicer"/pk).mkdir(parents=True, exist_ok=True)
-        if pn[0] in "012":  # only the must-print / test / wrist-mount plates are shipped (3MFs are 1-11 MB each); rerun the script for the others
+        if pn[0] in "0126":  # only the must-print / test / wrist-mount plates are shipped (3MFs are 1-11 MB each); rerun the script for the others
             shutil.copy(o/f"{pn}.3mf", ROOT/"slicer"/pk/f"{pn}.3mf")
         print(pk, pn, plates)
     shutil.copy(d/"process.json", ROOT/"slicer"/pk/"process_flattened.json")
