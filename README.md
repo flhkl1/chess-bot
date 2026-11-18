@@ -283,6 +283,7 @@ Every number below is quoted from [RESULTS.md](RESULTS.md).
 | 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
 | pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
 | Knocked-over piece recovery, FIDE Art. 7.4 ([#83](https://github.com/flhkl1/chess-bot/issues/83)) | restore displaced or toppled pieces on the robot's own time; compare IK with pose estimation against a VLA | planned (skeleton only) | [subprojects/knocked-piece-recovery/README.md](subprojects/knocked-piece-recovery/README.md) | none yet |
+| IK engine teaches the VLA ([#91](https://github.com/flhkl1/chess-bot/issues/91)) | record the IK player's autonomous, FIDE-checked moves (sim, then real) as pi0.5 training data, with a conservative servo-heat duty cycle | spec | [subprojects/ik-teaches-vla/README.md](subprojects/ik-teaches-vla/README.md) | none yet |
 
 Related: the arm choice leads to the print kit and the 57 mm study; the camera placement feeds the board geometry and the wrist probe; the piece-recognition
 models feed the rules layer. Check the links in this README with `python tools/check_readme_links.py`.
