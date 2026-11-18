@@ -42,7 +42,7 @@ Assumptions: Hk = 1.67 s (FIDE 95/57, USCF 3.75/2.25 in), board top zb = 23.5 mm
 - Software: extended needs none (standard `so101_follower`, re-run calibration, update the two lengths in IK/URDF). The 6-DoF arm needs the `so101e_follower` plugin, a 7th Feetech servo with ID 7 and a new calibration.
 - pi0.5: Kripner's checkpoint was trained on the stock arm's joint-space actions; the longer links move the TCP differently for the same joint angles, so re-fine-tune on demos from the new arm (the wrist camera view of the gripper is unchanged). Our IK player can use the extended model directly.
 - Wrist camera: the hex-nut mount sits on the gripper, which neither variant touches.
-- Build: extended = print two plates (the variant's `SO101_extended_links_mod.stl`) for the follower, plus two for the leader if you want joint-space teleop to feel natural, longer servo cables (+~100 mm); the variant README mentions belts, but the SO-101 is direct-geared, so there are none to re-tension.
+- Build: extended = print two plates (the variant's `SO101_extended_links_mod.stl`) for the follower, longer servo cables; the leader stays stock (user decision, see [docs/LEADER_STOCK.md](https://github.com/flhkl1/chess-bot/blob/main/docs/LEADER_STOCK.md)) (+~100 mm); the variant README mentions belts, but the SO-101 is direct-geared, so there are none to re-tension.
 
 ## Run
 ```
@@ -86,7 +86,7 @@ Only two printed links change; the servos, base, wrist and gripper are stock. St
 ![All-green frontier by border](../../../results/arm_long/fig_border_frontier.png)
 ![Heat maps of the chosen point](../../../results/arm_long/fig_heat_final.png)
 
-**Shoulder spring (required).** Without it the 12 V shoulder peaks at 2.87 N.m (stall 2.94); with it 1.63 N.m (SF 1.8). One extension spring per arm, follower and leader identical: 0.30 N/mm, 70 mm free length, <= 26 N working (31 N at the lift stops); base post on the pan-rotating shoulder part 110 mm behind and 40 mm above the lift axis; eye on the upper arm 58 mm along the link and 25 mm off its back edge. Validated in MuJoCo as a tendon ([`spring_validate.py`](../analysis/spring_validate.py), [spring.json](../../../results/arm_long/spring.json)); the print kit designs the printed post and lug and picks the Amazon spring (see below).
+**Shoulder spring (required).** Without it the 12 V shoulder peaks at 2.87 N.m (stall 2.94); with it 1.63 N.m (SF 1.8). One extension spring on the follower (the leader stays stock and needs none): 0.30 N/mm, 70 mm free length, <= 26 N working (31 N at the lift stops); base post on the pan-rotating shoulder part 110 mm behind and 40 mm above the lift axis; eye on the upper arm 58 mm along the link and 25 mm off its back edge. Validated in MuJoCo as a tendon ([`spring_validate.py`](../analysis/spring_validate.py), [spring.json](../../../results/arm_long/spring.json)); the print kit designs the printed post and lug and picks the Amazon spring (see below).
 
 ![Shoulder torque with and without the spring](../../../results/arm_long/fig_spring_torque.png)
 
@@ -120,4 +120,4 @@ python src/robot/arms/measure_stls.py --variant-repo third_party/so101var --stoc
 python src/robot/arms/reach.py --out results/arm_choice && python src/robot/arms/tradeoffs.py --out results/arm_choice && python src/robot/arms/plots.py --res results/arm_choice
 # 57 mm study: see src/robot/analysis/README.md (options57.py, rail.py, gantry.py, all_green.py, heat_options.py, collide*.py, torques.py, fea_links.py, stability.py, plots57.py)
 ```
-Related subprojects: the print kit for the longer links and the leader ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.
+Related subprojects: the print kit for the longer follower links ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.
