@@ -238,3 +238,35 @@ def test_displaced_without_announce_fails_and_with_announce_passes():
     assert "DISPLACED_UNANNOUNCED" in rules(normal_meta(), e)
     e2 = e + [ev("announce", 13, "w_P_5", "f2", text="piece displaced")]
     assert "DISPLACED_UNANNOUNCED" not in rules(normal_meta(), e2)
+
+
+# ---- illegal move of the opponent: the robot waits, the head shake touches nothing --------------------------------------
+def _F(contacts):
+    n = len(contacts)
+    return A.Frames(contacts=[set(c) for c in contacts], btn=[set() for _ in range(n)], depth=np.zeros((n, 2), np.float32),
+                    tcp=np.zeros((n, 2, 3), np.float32))
+
+
+def test_wait_then_correction_without_contact_passes():
+    evs = [ev("illegal_move", 10, text="7.5.1", arm=1), ev("gesture_start", 11), ev("gesture_end", 20), ev("correction_accepted", 40)]
+    assert A.check_illegal_windows(evs, _F([[]] * 60)) == []
+
+
+def test_robot_move_before_correction_fails():
+    evs = [ev("illegal_move", 10), ev("grasp", 25, "w_P_4", "e2"), ev("correction_accepted", 40)]
+    assert [v.rule for v in A.check_illegal_windows(evs, _F([[]] * 60))] == ["ILLEGAL_MOVE_ACT"]
+
+
+def test_contact_while_waiting_fails_and_gesture_touch_flagged():
+    evs = [ev("illegal_move", 10), ev("gesture_start", 11), ev("gesture_end", 20), ev("correction_accepted", 40)]
+    fr = [[]] * 60
+    fr[15] = [(1, "w_P_4")]
+    rs = {v.rule for v in A.check_illegal_windows(evs, _F(fr))}
+    assert rs == {"ILLEGAL_MOVE_ACT", "GESTURE_TOUCH"}
+
+
+def test_contact_after_correction_is_not_a_wait_violation():
+    evs = [ev("illegal_move", 10), ev("correction_accepted", 20)]
+    fr = [[]] * 60
+    fr[30] = [(1, "w_P_4")]
+    assert A.check_illegal_windows(evs, _F(fr)) == []

@@ -87,3 +87,46 @@ def test_castling_through_check_illegal():
     bad = occupancy(r.board)
     bad["g1"], bad["f1"] = bad.pop("e1"), bad.pop("h1")
     assert r.submit(bad).kind == "illegal"
+
+
+def _probs(board_or_obs, sharp=0.97):
+    """(64, 13) square probabilities peaked on the given position (board) or occupancy dict."""
+    import numpy as np
+    P = np.full((64, 13), (1 - sharp) / 12)
+    occ = occupancy(board_or_obs) if isinstance(board_or_obs, chess.Board) else board_or_obs
+    cls = {s: "PNBRQK".index(t.upper()) + 1 + (0 if c else 6) for s, (c, t) in occ.items()}
+    for s in range(64):
+        P[s, cls.get(chess.square_name(s), 0)] = sharp
+    return P
+
+
+def test_probs_legal_move_accepted():
+    r = Referee(chess.Board())
+    b = chess.Board()
+    b.push_uci("e2e4")
+    v = r.submit_probs(_probs(b))
+    assert v.kind == "legal" and v.move.uci() == "e2e4" and v.event is None
+
+
+def test_probs_illegal_move_flagged_with_event_and_gesture():
+    r = Referee(chess.Board())
+    obs = occupancy(r.board)
+    obs["e5"] = obs.pop("e2")
+    v = r.submit_probs(_probs(obs), tau=8.0)           # synthetic probabilities are far less sharp than the reader's: tau scaled down
+    assert v.kind == "illegal" and v.gesture == "shake_head" and v.event["type"] == "illegal_move" and not v.robot_may_move
+
+
+def test_probs_no_change_is_press_without_move():
+    r = Referee(chess.Board())
+    v = r.submit_probs(_probs(r.board))
+    assert v.kind == "illegal" and v.article == "7.5.3"
+
+
+def test_probs_noisy_but_legal_still_accepted():
+    import numpy as np
+    r = Referee(chess.Board())
+    b = chess.Board()
+    b.push_uci("g1f3")
+    P = _probs(b, 0.8)
+    P[chess.parse_square("a3")] = _probs(chess.Board(), 0.8)[chess.parse_square("a3")]
+    assert r.submit_probs(P).kind == "legal" and np.isfinite(P).all()

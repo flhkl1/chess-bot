@@ -42,6 +42,8 @@ RULES = {
     "PROMO_WRONG_PIECE": ("3.7.3.3, 7.5.2", "the pawn was not exchanged for the piece chosen"),
     "PIECE_TOPPLED": ("7.4, 4.7", "a piece is left tilted/toppled at the end of the move (promoted piece included)"),
     "DISPLACED_UNANNOUNCED": ("7.4.1-7.4.2", "a displaced piece was neither announced nor restored"),
+    "ILLEGAL_MOVE_ACT": ("7.5.1", "the robot touched a piece or the clock after announcing the opponent's illegal move and before the correction"),
+    "GESTURE_TOUCH": ("4.2.2, 7.5.1", "the head-shake gesture touched a piece or the clock"),
     "MOVE_INCOMPLETE": ("3.1.1, 3.7.3.3, 3.8.2", "the physical result does not match the move"),
 }
 
@@ -303,6 +305,36 @@ def derive_events(F: Frames, f0, f1, arm_of_move, depth_thr, gap=4):
     return evs
 
 
+def check_illegal_windows(events, F=None, arms=None):
+    """Opponent's illegal move (7.5): from an `illegal_move` event until the next `correction_accepted`/`legal_move` event the robot must neither
+    grasp, release, press nor adjust (events) and its arms must have no contact with any piece or the clock (trace frames F).
+    `gesture_start`..`gesture_end` (the head shake) must have no contact at all. Events are the GLOBAL list (all plies)."""
+    V = []
+    evs = sorted((_ev(e) for e in events), key=lambda e: e["frame"])
+    ends = [e["frame"] for e in evs if e["type"] in ("correction_accepted", "legal_move")]
+    last = len(F.contacts) if F is not None else (evs[-1]["frame"] + 1 if evs else 0)
+    for e in evs:
+        if e["type"] != "illegal_move":
+            continue
+        f0 = e["frame"]
+        f1 = min([x for x in ends if x > f0], default=last)
+        for x in evs:
+            if x["type"] in ("grasp", "release", "press", "adjust") and f0 < x["frame"] < f1 and (arms is None or x["arm"] in arms):
+                V.append(Violation("ILLEGAL_MOVE_ACT", x.get("ply", -1), x["frame"], f"{x['type']} {x.get('piece') or x.get('sq')} while waiting for the correction of the illegal move at frame {f0}"))
+        if F is not None:
+            hit = [(f, c) for f in range(f0, min(f1, len(F.contacts))) for c in list(F.contacts[f]) + [(k, "clock") for k, _ in F.btn[f]]]
+            if hit:
+                f, c = hit[0]
+                V.append(Violation("ILLEGAL_MOVE_ACT", -1, f, f"arm {c[0]} touched {c[1]} while waiting for the correction ({len(hit)} contact frames)"))
+    for g0 in (x for x in evs if x["type"] == "gesture_start"):
+        g1 = min([x["frame"] for x in evs if x["type"] == "gesture_end" and x["frame"] >= g0["frame"]], default=last)
+        if F is not None:
+            hit = [f for f in range(g0["frame"], min(g1 + 1, len(F.contacts))) if F.contacts[f] or F.btn[f]]
+            if hit:
+                V.append(Violation("GESTURE_TOUCH", -1, hit[0], f"the head-shake gesture touched something in {len(hit)} frames"))
+    return V
+
+
 def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0.5, verbose=False):
     """Audit a Trace .npz. -> (violations, info dict)."""
     import chess
@@ -420,6 +452,8 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
         for n, i in idx.items():
             if on_board(F.pos[fe, i]) and F.up[fe, i] < np.cos(np.radians(10)) and F.up[f0, i] >= np.cos(np.radians(10)):
                 V.append(Violation("PIECE_TOPPLED", ply, fe, f"{n} ends the ply tilted {np.degrees(np.arccos(np.clip(F.up[fe, i], -1, 1))):.0f} deg"))
+        if mv.promotion and sq1.get(ts) and F.up[fe, idx[sq1[ts]]] < np.cos(np.radians(10)):
+            V.append(Violation("PIECE_TOPPLED", ply, fe, f"promoted piece {sq1[ts]} is not upright (an upside-down rook is not a queen)"))
         # promotion type actually on the square (3.7.3.3)
         if mv.promotion and sq1.get(ts) and typ[sq1[ts]] != pm.promo:
             V.append(Violation("PROMO_WRONG_PIECE", ply, fe, f"promotion to {pm.promo}, a {typ[sq1[ts]]} ({sq1[ts]}) stands there"))
@@ -441,6 +475,8 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             for n, i in idx.items():
                 if n not in pm.allowed and np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000 > disp_mm:
                     V.append(Violation("DISPLACED", a["ply"], None, f"aborted attempt {a['attempt']}: {n} moved {np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000:.1f} mm"))
+    if explicit is not None:
+        V += check_illegal_windows(explicit, F)
     V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
     info["frames"] = int(len(q))
     info["aborted_attempts"] = len(json.loads(str(z["aborted"]))) if "aborted" in z.files else None
