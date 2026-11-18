@@ -237,21 +237,57 @@ def render_wrist_views(case: Case, squares, rng, err=(0.7, 2.0), n_samples=40000
         d = mujoco.MjData(m)
         d.qpos[:] = w.d.qpos
         best = []
-        pan0 = np.arctan2(c[0] - L.robot_pan_axis(kr)[0] * 1000, c[1] - L.robot_pan_axis(kr)[1] * 1000)
-        for _ in range(n_samples):
-            q = rng.uniform(ARM.LO, ARM.HI)
-            q[0] = np.clip(pan0 + rng.normal(0, 0.5), ARM.LO[0], ARM.HI[0])
-            for a, v in zip(rb["qadr"][:5], q):
-                d.qpos[a] = v
+        from scipy.optimize import least_squares
+        pan_xy = L.robot_pan_axis(kr)
+        pan0 = np.arctan2(c[0] - pan_xy[0] * 1000, c[1] - pan_xy[1] * 1000)
+        mid = np.array([c[0] * 1e-3, c[1] * 1e-3, L.board_top + 0.5 * hprior * 1e-3])
+        out_dir = (pan_xy - mid[:2]) / max(np.linalg.norm(pan_xy - mid[:2]), 1e-6)       # from the piece toward the robot
+        qadr = rb["qadr"][:5]
+
+        def cam_state(q):
+            for a_, v_ in zip(qadr, q):
+                d.qpos[a_] = v_
             mujoco.mj_kinematics(m, d)
             mujoco.mj_camlight(m, d)
-            ct = Camera("w", [[1, 0, 0], [0, 1, 0], [0, 0, 1]], np.zeros(5), np.eye(4))
-            R = d.cam_xmat[cid].reshape(3, 3) @ np.diag([1.0, -1.0, -1.0])
-            T = np.eye(4)
-            T[:3, :3], T[:3, 3] = R, d.cam_xpos[cid] * 1000.0
-            f = 0.5 * wsize[1] / np.tan(np.deg2rad(m.cam_fovy[cid]) / 2)
-            cam = Camera("wrist", [[f, 0, wsize[0] / 2 - 0.5], [0, f, wsize[1] / 2 - 0.5], [0, 0, 1]], np.zeros(5), T)
-            sc = view_score(FastCam(cam, wsize), c[:2], L.board_top * 1000.0, hprior)
+            return d.cam_xpos[cid].copy(), d.cam_xmat[cid].reshape(3, 3).copy()
+
+        def to_cam(R_, p_):
+            T_ = np.eye(4)
+            T_[:3, :3], T_[:3, 3] = R_ @ np.diag([1.0, -1.0, -1.0]), p_ * 1000.0
+            f_ = 0.5 * wsize[1] / np.tan(np.deg2rad(m.cam_fovy[cid]) / 2)
+            return Camera("wrist", [[f_, 0, wsize[0] / 2 - 0.5], [0, f_, wsize[1] / 2 - 0.5], [0, 0, 1]], np.zeros(5), T_)
+
+        # inverse kinematics of the VIEW: eye 12-22 cm from the piece at 8-25 deg elevation, from the robot side and 40-80 deg to either side, looking
+        # at the piece's mid height with the image vertical vertical; several joint seeds each
+        for az in np.deg2rad([0, 35, -35, 70, -70, 110, -110]):
+            rot = np.array([[np.cos(az), -np.sin(az)], [np.sin(az), np.cos(az)]])
+            hdir = rot @ out_dir
+            for dist_, el in ((0.16, 10.0), (0.20, 18.0), (0.14, 25.0)):
+                eye = mid + dist_ * np.r_[np.cos(np.deg2rad(el)) * hdir, np.sin(np.deg2rad(el))]
+                want = (mid - eye) / np.linalg.norm(mid - eye)
+
+                def res(q):
+                    p_, R_ = cam_state(q)
+                    return np.r_[(p_ - eye) * 25.0, (-R_[:, 2] - want) * 4.0, R_[2, 0] * 3.0]
+
+                for _ in range(4):
+                    q0 = rng.uniform(ARM.LO, ARM.HI)
+                    q0[0] = np.clip(pan0 + rng.normal(0, 0.3), ARM.LO[0], ARM.HI[0])
+                    try:
+                        sol = least_squares(res, q0, bounds=(ARM.LO, ARM.HI), max_nfev=40)
+                    except Exception:      # noqa: BLE001
+                        continue
+                    if sol.cost < 0.02:
+                        p_, R_ = cam_state(sol.x)
+                        scv = view_score(FastCam(to_cam(R_, p_), wsize), c[:2], L.board_top * 1000.0, hprior)
+                        if np.isfinite(scv):
+                            best.append((scv, sol.x.copy()))
+        # fallback: random joint samples scored by view_score
+        for _ in range(0 if best else n_samples // 4):
+            q = rng.uniform(ARM.LO, ARM.HI)
+            q[0] = np.clip(pan0 + rng.normal(0, 0.5), ARM.LO[0], ARM.HI[0])
+            p_, R_ = cam_state(q)
+            sc = view_score(FastCam(to_cam(R_, p_), wsize), c[:2], L.board_top * 1000.0, hprior)
             if np.isfinite(sc):
                 best.append((sc, q.copy()))
         best.sort(key=lambda a: -a[0])
