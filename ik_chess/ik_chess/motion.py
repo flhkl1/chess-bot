@@ -32,6 +32,21 @@ OPEN_EXTRA = 0.009          # m, jaw opening beyond the piece diameter
 GRASP_H = {"king": 0.036, "queen": 0.046, "rook": 0.028, "bishop": 0.034, "knight": 0.030, "pawn": 0.028}
 
 
+def bezier_slanted(p0, p3, lift, step=STEP):
+    """Reference simulator's fallback near the base: come in on a slanted path (control points 35 % along the way at the lift height and
+    straight above the target at half the lift) instead of a high vertical lift/descent that the arm cannot hold there."""
+    p0, p3 = np.asarray(p0, float), np.asarray(p3, float)
+    top = max(p0[2], p3[2]) + lift
+    P = [p0, np.array([p0[0] + 0.35 * (p3[0] - p0[0]), p0[1] + 0.35 * (p3[1] - p0[1]), max(p0[2], top)]),
+         np.array([p3[0], p3[1], p3[2] + 0.5 * (top - p3[2])]), p3]
+    u = np.linspace(0, 1, 400)[:, None]
+    B = ((1 - u) ** 3) * P[0] + 3 * ((1 - u) ** 2) * u * P[1] + 3 * (1 - u) * u ** 2 * P[2] + u ** 3 * P[3]
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(B, axis=0), axis=1))])
+    n = max(3, int(np.ceil(L[-1] / step)) + 1)
+    s = np.linspace(0, L[-1], n)
+    return np.stack([np.interp(s, L, B[:, i]) for i in range(3)], 1)
+
+
 def bezier_arc(p0, p3, clear_z, step=STEP):
     """Cubic Bezier from p0 to p3 with VERTICAL end tangents (lift -> glide -> descend), as in the reference simulator: control points
     (p0.xy, c) and (p3.xy, c); apex = max(p0.z, p3.z, clear_z) + 6 mm + 10 % of the horizontal travel. Returns (N,3) samples ~`step`
@@ -424,8 +439,9 @@ class Motion:
         yaw_now = np.arctan2(j[1], j[0])
         tilt_now = float(np.degrees(np.arccos(np.clip(-a[2], -1, 1))))
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
-        for zr in z_travel_rel:
-            arc = bezier_arc(p_now, p_dst_tcp, zb + zr)
+        arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
+        arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
+        for kind_, zr, arc in arcs:
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
@@ -437,11 +453,11 @@ class Motion:
                 if qs is not None:
                     break
             if qs is None:
-                self.log(f"{label}: zr={zr}: IK fail")
+                self.log(f"{label}: {kind_} {zr:.3f}: IK fail")
                 continue
             qs6 = self.with_g(qs, g)
             cl = self.check_leaving(qs6, held, rel)
-            self.log(f"{label}: zr={zr}: clearance {cl*1000:.1f} mm")
+            self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
             if cl >= self.min_clear:
                 return qs6
         raise Fail(label, "no clear transport path")
