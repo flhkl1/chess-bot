@@ -1,0 +1,560 @@
+[
+ {
+  "dU": 0,
+  "dF": 0,
+  "W15": false,
+  "W30": false,
+  "mass_kg": 0.6920059999999999,
+  "shoulder_lift_Nm": 1.203672568715893,
+  "elbow_flex_Nm": 0.6883678813975926
+ },
+ {
+  "dU": 50,
+  "dF": 50,
+  "W15": false,
+  "W30": false,
+  "mass_kg": 0.7420059999999999,
+  "shoulder_lift_Nm": 1.6704291806601308,
+  "elbow_flex_Nm": 0.8718688362896828
+ },
+ {
+  "dU": 100,
+  "dF": 125,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8045059999999999,
+  "shoulder_lift_Nm": 2.3233669617006103,
+  "elbow_flex_Nm": 1.172411675816635
+ },
+ {
+  "dU": 100,
+  "dF": 150,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8170059999999999,
+  "shoulder_lift_Nm": 2.458965318415552,
+  "elbow_flex_Nm": 1.2793369966565769
+ },
+ {
+  "dU": 100,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8295060000000001,
+  "shoulder_lift_Nm": 2.597935861945266,
+  "elbow_flex_Nm": 1.3896345043112905
+ },
+ {
+  "dU": 100,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.7402785956403566,
+  "elbow_flex_Nm": 1.5033042021313812
+ },
+ {
+  "dU": 100,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.885993514893067,
+  "elbow_flex_Nm": 1.6203460855090914
+ },
+ {
+  "dU": 100,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.035080621753688,
+  "elbow_flex_Nm": 1.7407601564947122
+ },
+ {
+  "dU": 125,
+  "dF": 100,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8045059999999999,
+  "shoulder_lift_Nm": 2.3361313670503887,
+  "elbow_flex_Nm": 1.068858541634995
+ },
+ {
+  "dU": 125,
+  "dF": 125,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8170060000000001,
+  "shoulder_lift_Nm": 2.471729724607029,
+  "elbow_flex_Nm": 1.1724116758166347
+ },
+ {
+  "dU": 125,
+  "dF": 150,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8295060000000001,
+  "shoulder_lift_Nm": 2.610700268821971,
+  "elbow_flex_Nm": 1.2793369966565769
+ },
+ {
+  "dU": 125,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.7530429998516843,
+  "elbow_flex_Nm": 1.3896345043112905
+ },
+ {
+  "dU": 125,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.8987579210467747,
+  "elbow_flex_Nm": 1.503304202131381
+ },
+ {
+  "dU": 125,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.0478450277994855,
+  "elbow_flex_Nm": 1.6203460855090916
+ },
+ {
+  "dU": 125,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8795060000000001,
+  "shoulder_lift_Nm": 3.200304322160106,
+  "elbow_flex_Nm": 1.7407601564947122
+ },
+ {
+  "dU": 150,
+  "dF": 75,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8045059999999999,
+  "shoulder_lift_Nm": 2.348895769880469,
+  "elbow_flex_Nm": 0.9686775944839462
+ },
+ {
+  "dU": 150,
+  "dF": 100,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8170059999999999,
+  "shoulder_lift_Nm": 2.484494127906517,
+  "elbow_flex_Nm": 1.0688585416349947
+ },
+ {
+  "dU": 150,
+  "dF": 125,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8295060000000001,
+  "shoulder_lift_Nm": 2.623464672963158,
+  "elbow_flex_Nm": 1.1724116758166352
+ },
+ {
+  "dU": 150,
+  "dF": 150,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.765807404678099,
+  "elbow_flex_Nm": 1.2793369966565769
+ },
+ {
+  "dU": 150,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.9115223232078127,
+  "elbow_flex_Nm": 1.38963450431129
+ },
+ {
+  "dU": 150,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.0606094319029036,
+  "elbow_flex_Nm": 1.503304202131381
+ },
+ {
+  "dU": 150,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8795059999999999,
+  "shoulder_lift_Nm": 3.213068726155614,
+  "elbow_flex_Nm": 1.6203460855090914
+ },
+ {
+  "dU": 150,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8920060000000001,
+  "shoulder_lift_Nm": 3.3689002080162345,
+  "elbow_flex_Nm": 1.7407601564947122
+ },
+ {
+  "dU": 175,
+  "dF": 50,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8045059999999999,
+  "shoulder_lift_Nm": 2.3616601742860346,
+  "elbow_flex_Nm": 0.8718688362896827
+ },
+ {
+  "dU": 175,
+  "dF": 75,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8170059999999999,
+  "shoulder_lift_Nm": 2.4972585308552984,
+  "elbow_flex_Nm": 0.9686775944839463
+ },
+ {
+  "dU": 175,
+  "dF": 100,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8295059999999999,
+  "shoulder_lift_Nm": 2.636229076381347,
+  "elbow_flex_Nm": 1.0688585416349945
+ },
+ {
+  "dU": 175,
+  "dF": 125,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.7785718089379867,
+  "elbow_flex_Nm": 1.172411675816635
+ },
+ {
+  "dU": 175,
+  "dF": 150,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.9242867281529286,
+  "elbow_flex_Nm": 1.2793369966565769
+ },
+ {
+  "dU": 175,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.0733738341826426,
+  "elbow_flex_Nm": 1.3896345043112905
+ },
+ {
+  "dU": 175,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8795059999999999,
+  "shoulder_lift_Nm": 3.2258331303777332,
+  "elbow_flex_Nm": 1.5033042021313812
+ },
+ {
+  "dU": 175,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8920059999999999,
+  "shoulder_lift_Nm": 3.381664612130444,
+  "elbow_flex_Nm": 1.6203460855090916
+ },
+ {
+  "dU": 175,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.904506,
+  "shoulder_lift_Nm": 3.540868281491064,
+  "elbow_flex_Nm": 1.740760156494712
+ },
+ {
+  "dU": 200,
+  "dF": 25,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8045059999999999,
+  "shoulder_lift_Nm": 2.3744245788966296,
+  "elbow_flex_Nm": 0.778432265638583
+ },
+ {
+  "dU": 200,
+  "dF": 50,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8170060000000001,
+  "shoulder_lift_Nm": 2.5100229354227293,
+  "elbow_flex_Nm": 0.8718688362896826
+ },
+ {
+  "dU": 200,
+  "dF": 75,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8295060000000001,
+  "shoulder_lift_Nm": 2.6489934794919927,
+  "elbow_flex_Nm": 0.9686775944839463
+ },
+ {
+  "dU": 200,
+  "dF": 100,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.791336212518041,
+  "elbow_flex_Nm": 1.0688585416349945
+ },
+ {
+  "dU": 200,
+  "dF": 125,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.9370511325746818,
+  "elbow_flex_Nm": 1.172411675816635
+ },
+ {
+  "dU": 200,
+  "dF": 150,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.0861382392896237,
+  "elbow_flex_Nm": 1.2793369966565769
+ },
+ {
+  "dU": 200,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8795060000000001,
+  "shoulder_lift_Nm": 3.238597532819337,
+  "elbow_flex_Nm": 1.3896345043112899
+ },
+ {
+  "dU": 200,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8920060000000001,
+  "shoulder_lift_Nm": 3.3944290165144273,
+  "elbow_flex_Nm": 1.503304202131381
+ },
+ {
+  "dU": 200,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.904506,
+  "shoulder_lift_Nm": 3.553632685767138,
+  "elbow_flex_Nm": 1.6203460855090914
+ },
+ {
+  "dU": 200,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.917006,
+  "shoulder_lift_Nm": 3.716208542627759,
+  "elbow_flex_Nm": 1.7407601564947122
+ },
+ {
+  "dU": 225,
+  "dF": 25,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8170059999999999,
+  "shoulder_lift_Nm": 2.522787339056739,
+  "elbow_flex_Nm": 0.7784322656385831
+ },
+ {
+  "dU": 225,
+  "dF": 50,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8295060000000001,
+  "shoulder_lift_Nm": 2.661757883082838,
+  "elbow_flex_Nm": 0.8718688362896829
+ },
+ {
+  "dU": 225,
+  "dF": 75,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.8041006146521017,
+  "elbow_flex_Nm": 0.9686775944839462
+ },
+ {
+  "dU": 225,
+  "dF": 100,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.9498155351781508,
+  "elbow_flex_Nm": 1.0688585416349947
+ },
+ {
+  "dU": 225,
+  "dF": 125,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.0989026427347905,
+  "elbow_flex_Nm": 1.172411675816635
+ },
+ {
+  "dU": 225,
+  "dF": 150,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8795059999999999,
+  "shoulder_lift_Nm": 3.2513619369497317,
+  "elbow_flex_Nm": 1.2793369966565769
+ },
+ {
+  "dU": 225,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8920060000000001,
+  "shoulder_lift_Nm": 3.407193417979446,
+  "elbow_flex_Nm": 1.38963450431129
+ },
+ {
+  "dU": 225,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.904506,
+  "shoulder_lift_Nm": 3.566397089174536,
+  "elbow_flex_Nm": 1.503304202131381
+ },
+ {
+  "dU": 225,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.917006,
+  "shoulder_lift_Nm": 3.7289729459272474,
+  "elbow_flex_Nm": 1.6203460855090914
+ },
+ {
+  "dU": 225,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.9295059999999999,
+  "shoulder_lift_Nm": 3.894920990287868,
+  "elbow_flex_Nm": 1.7407601564947122
+ },
+ {
+  "dU": 250,
+  "dF": 25,
+  "W15": false,
+  "W30": true,
+  "mass_kg": 0.8295060000000001,
+  "shoulder_lift_Nm": 2.6745222893498517,
+  "elbow_flex_Nm": 0.7784322656385833
+ },
+ {
+  "dU": 250,
+  "dF": 50,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.842006,
+  "shoulder_lift_Nm": 2.8168650208759516,
+  "elbow_flex_Nm": 0.8718688362896828
+ },
+ {
+  "dU": 250,
+  "dF": 75,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.854506,
+  "shoulder_lift_Nm": 2.962579939945215,
+  "elbow_flex_Nm": 0.9686775944839463
+ },
+ {
+  "dU": 250,
+  "dF": 100,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8670059999999999,
+  "shoulder_lift_Nm": 3.1116670479712636,
+  "elbow_flex_Nm": 1.068858541634995
+ },
+ {
+  "dU": 250,
+  "dF": 125,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8795060000000001,
+  "shoulder_lift_Nm": 3.2641263430279035,
+  "elbow_flex_Nm": 1.1724116758166347
+ },
+ {
+  "dU": 250,
+  "dF": 150,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.8920060000000001,
+  "shoulder_lift_Nm": 3.4199578247428457,
+  "elbow_flex_Nm": 1.279336996656577
+ },
+ {
+  "dU": 250,
+  "dF": 175,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.904506,
+  "shoulder_lift_Nm": 3.5791614932725593,
+  "elbow_flex_Nm": 1.3896345043112908
+ },
+ {
+  "dU": 250,
+  "dF": 200,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.917006,
+  "shoulder_lift_Nm": 3.74173735196765,
+  "elbow_flex_Nm": 1.5033042021313805
+ },
+ {
+  "dU": 250,
+  "dF": 225,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.9295059999999999,
+  "shoulder_lift_Nm": 3.9076853962203604,
+  "elbow_flex_Nm": 1.6203460855090916
+ },
+ {
+  "dU": 250,
+  "dF": 250,
+  "W15": true,
+  "W30": true,
+  "mass_kg": 0.9420060000000001,
+  "shoulder_lift_Nm": 4.077005628080981,
+  "elbow_flex_Nm": 1.740760156494712
+ }
+]

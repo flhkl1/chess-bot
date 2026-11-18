@@ -53,6 +53,9 @@ python src/robot/arms/plots.py --res results/arm_choice
 ```
 (`third_party/so101var` = `git clone --depth 1 https://github.com/rabhishek100/so101-6dof-and-extended-versions`.)
 
+## Parametric arm generator and the 57 mm preset (`make_arm.py`)
+`python src/robot/arms/make_arm.py --preset short|long` or `--upper-ext dU --fore-ext dF` (mm beyond stock; asymmetric allowed) writes `so101_<name>.xml` and `.urdf` for any link-length change; from Python: `from make_arm import build, PRESETS; xml, urdf = build(*PRESETS["long"])`. Presets: `short` = stock (the stable default), `extended` = +50/+50 (the planned arm, all-green up to 40 mm), `long` = **+125/+125** (all-green up to 59 mm; dU + dF = 250 mm is the minimum for 57 mm at <= 15 deg, see `RESULTS.md` entry "57 mm squares"), `long_fallback30` = +112.5/+112.5 (57 mm at <= 30 deg). Joint names, axes, limits, servo dynamics and the `gripperframe` TCP site are the stock ones, so one parameter switches the arm in the IK player, the pi0.5 demo generator and the camera study. `--out DIR` writes elsewhere (absolute meshdir), `--dynamics-only` skips the stretched meshes (kinematics and torques only). `lengthen_stl.py` makes the matching full-resolution print STLs. Link mass is corrected at 0.5 g per added mm.
+
 ## Results & presentation
 
 - Deck (committed, 11 slides, overview `01-01_overview.png`): [results/arm_choice/feh/](../../../results/arm_choice/feh/); open it with `cd results/arm_choice/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`.

@@ -47,22 +47,19 @@ def fig_overview(d, out):
     A = load(d, "all_green.json") or {}; G2 = load(d, "all_green_stations.json") or {}
     fig = plt.figure(figsize=(16, 8.2))
     ax = fig.add_axes([0.02, 0.03, 0.45, 0.92]); ax.axis("off")
-    txt = ("57 mm squares, ALL GREEN (every square <= 15 deg):\n"
-           "YES, with longer links.  FINAL: stock +125 mm per link\n"
-           "   upper arm 267 mm, forearm 256 mm (joint spans 241 / 260 mm)\n"
-           "   one arm, same 6 joints; 59 mm is the limit at <= 15 deg\n"
-           "   (stock +115 per link is the bare minimum: 57 mm, no margin)\n\n"
-           "Fallback: today's Extended arm is all-green up to 40 mm\n"
-           "(41 mm grasp-only); 44/64 squares at 57 mm.\n\n"
-           "Other all-green routes at 57 mm (each needs more):\n"
-           "  two stations / two arms (Extended, no new links)\n"
-           "  overhead boom rail over the board, 120 mm travel\n"
-           "  extra joint + 130 mm link (same reach as longer links)\n"
-           "NOT green: lateral rail, depth rail beside the board or at\n"
-           "table level (48/64), raised base, longer fingers.\n\n"
-           "Price of the links: shoulder 2.57 N.m peak, 2.03 RMS on a\n"
-           "30 kg.cm servo (SF 1.14): a shoulder spring is REQUIRED\n"
-           "(50% spring: 1.67, SF 1.8); leader shoulder 1.86 N.m: spring.")
+    txt = ("57 mm squares ALL GREEN (every square <= 15 deg, pawn + king):\n"
+           "YES, by lengthening the links only. Stock stays the default.\n\n"
+           "  Minimum change: upper-arm + forearm extension\n"
+           "    dU + dF >= 250 mm beyond stock (dU >= 100, dF >= 50)\n"
+           "  CHOSEN 'long' = +125 / +125 (upper arm 267 mm, forearm 256 mm;\n"
+           "    joint spans 241 / 260 mm): all-green up to 59 mm squares,\n"
+           "    base 60-82 mm from the board, mid-side.\n"
+           "  Fallback (<= 30 deg): dU + dF >= 225 mm, +112.5 / +112.5.\n"
+           "  Today's Extended (+50/+50): 44/64 green; all-green <= 40 mm.\n\n"
+           "  Same on the 12 V servo: shoulder 2.57 N.m peak, 2.03 RMS\n"
+           "    (SF 1.14) -> a shoulder gravity spring is required\n"
+           "    (50%: 1.67, SF 1.8); the LEADER needs it too (1.86 N.m).\n"
+           "  Appendix (not needed): boom rail, two stations, extra joint.")
     ax.text(0, 1, txt, va="top", family="monospace", fontsize=10)
     ax = fig.add_axes([0.55, 0.14, 0.43, 0.76])
     labels = ["today\nExtended", "side depth\nrail", "lateral\nrail", "two\nstations", "boom rail\n120 mm", "joint +\n130 mm", "links\n+115", "links\n+125"]
@@ -95,6 +92,36 @@ def fig_options_table(d, out):
     table(ax, rows, [0.12, 0.11, 0.19, 0.14, 0.15, 0.16, 0.12], [20, 18, 34, 26, 30, 28, 22], fs=8, scale=3.5, hl=[2])
     ax.set_title("Options for 57 mm all-green: follower, leader, torque, accuracy, collisions (costs are estimates: PLA ~$20/kg, STS3215 ~$14-20)", fontsize=11)
     fig.savefig(out, dpi=100, bbox_inches="tight"); plt.close(fig)
+
+
+def fig_frontier(d, out):
+    F = load(d, "frontier.json"); T = load(d, "frontier_torque.json")
+    g = sorted({r["dU"] for r in F}); fig, axs = plt.subplots(1, 2, figsize=(16, 7))
+    ax = axs[0]
+    for r in F:
+        col = "#2ca02c" if r["W15_57"] else ("#ffdd57" if r["W30_57"] else "#d9d9d9")
+        ax.add_patch(Rectangle((r["dF"] - 12.5, r["dU"] - 12.5), 25, 25, color=col, ec="w"))
+        ax.text(r["dF"], r["dU"], f"{r['smax15']:.0f}", ha="center", va="center", fontsize=7)
+    ax.plot([0, 250], [250, 0], "k--", lw=1); ax.text(175, 62, "dU + dF = 250 mm", rotation=-45, fontsize=9)
+    ax.plot(125, 125, "r*", ms=16); ax.annotate("LONG (125, 125): 59 mm all-green", (125, 125), (115, 235), arrowprops=dict(arrowstyle="->"), fontsize=9)
+    ax.plot(0, 0, "bs", ms=9); ax.annotate("short = stock", (0, 0), (12, -9), fontsize=9)
+    ax.plot(50, 50, "o", color="darkorange", ms=9); ax.annotate("Extended (planned)", (50, 50), (62, 58), fontsize=9)
+    ax.set_xlim(-15, 265); ax.set_ylim(-15, 265); ax.set_aspect("equal")
+    ax.set_xlabel("forearm extension dF beyond stock, mm"); ax.set_ylabel("upper-arm extension dU beyond stock, mm")
+    ax.set_title("57 mm: green = all squares <= 15 deg (+carry, tray, clock); yellow = <= 30 deg only; grey = no.\nNumbers: largest all-green square size, mm", fontsize=9)
+    ax = axs[1]
+    for r in T:
+        if r["W15"]:
+            ax.scatter(r["dU"] + r["dF"], r["shoulder_lift_Nm"], c="#2ca02c", s=18)
+        elif r["W30"]:
+            ax.scatter(r["dU"] + r["dF"], r["shoulder_lift_Nm"], c="#ffdd57", s=18)
+        else:
+            ax.scatter(r["dU"] + r["dF"], r["shoulder_lift_Nm"], c="#aaaaaa", s=18)
+    ax.axhline(STALL12, color="purple", ls="--"); ax.text(10, STALL12 + 0.04, "12 V stall 2.94 N.m", color="purple", fontsize=8)
+    ax.axhline(STALL74, color="r", ls="--"); ax.text(10, STALL74 + 0.04, "7.4 V stall 1.91", color="r", fontsize=8)
+    ax.set_xlabel("total extension dU + dF, mm"); ax.set_ylabel("static shoulder torque, arm stretched horizontally, 60 g king (N.m, +10%)")
+    ax.set_title("Added shoulder torque depends on the TOTAL length, hardly on the split (+-0.04 N.m)\nall-green needs dU+dF >= 250 mm: 2.5 N.m static, 85% of the 12 V stall", fontsize=9); ax.grid(True, lw=0.3)
+    fig.savefig(out, dpi=100); plt.close(fig)
 
 
 def fig_rz(d, out):
@@ -168,42 +195,37 @@ def fea_panel(ax, d, which, ext, mat, case, vmax):
     p = Path(d) / "fea" / f"field_{which}_{ext}_{mat}_{case}.npz"
     if not p.exists():
         ax.axis("off"); return None
-    z = np.load(p); cen, vm, U, nodes = z["cen"], z["vm"], z["U"], z["nodes"]
-    # max over z in 1.5 mm bins of the (x, y) projection
-    xb = np.round(cen[0] / 1.5).astype(int); yb = np.round(cen[1] / 1.5).astype(int)
-    key = xb * 10000 + yb
-    order = np.argsort(key); key_s = key[order]; vm_s = vm[order]
-    uniq, start = np.unique(key_s, return_index=True)
-    vmax_bin = np.maximum.reduceat(vm_s, start)
-    xs = (uniq // 10000) * 1.5; ys = (uniq % 10000) * 1.5
-    ys = np.where(ys > 5000, ys - 15000, ys); xs = np.where(xs > 5000, xs - 15000, xs)
-    xx = np.round(cen[0][order][start] / 1.5) * 1.5; yy = np.round(cen[1][order][start] / 1.5) * 1.5
-    sc = ax.scatter(xx, yy, c=vmax_bin, s=7, marker="s", cmap="inferno", vmin=0, vmax=vmax, linewidths=0)
-    tip = np.abs(U).max()
-    ax.set_aspect("equal"); ax.set_title(f"{which} plate +{ext} mm, {mat}, {'operating' if case == 'op' else 'servo stall 2.94 N.m'}\nmax vM {vm.max():.1f} MPa, max displacement {tip:.2f} mm", fontsize=8)
-    return sc
+    z = np.load(p); cen, vm, U = z["cen"], z["vm"], z["U"]
+    h = 4.0
+    xb = np.floor((cen[0] - cen[0].min()) / h).astype(int); yb = np.floor((cen[1] - cen[1].min()) / h).astype(int)
+    G = np.full((yb.max() + 1, xb.max() + 1), np.nan)
+    for i in np.argsort(vm):
+        G[yb[i], xb[i]] = vm[i]
+    im = ax.imshow(G, origin="lower", cmap="inferno", vmin=0, vmax=vmax, extent=[cen[0].min(), cen[0].max() + h, cen[1].min(), cen[1].max() + h], interpolation="nearest", aspect="equal")
+    ax.set_title(f"{which} plate +{ext} mm, PLA, {'operating' if case == 'op' else 'servo stall 2.94 N.m'}: max vM {vm.max():.1f} MPa, max displacement {np.abs(U).max():.2f} mm", fontsize=8)
+    ax.set_yticks([])
+    return im
 
 
 def fig_fea(d, out):
     F = load(d, "fea/fea.json")
-    fig, axs = plt.subplots(2, 4, figsize=(19, 8.5))
-    cols = [("upper", 125, "PLA", "op"), ("upper", 125, "PLA", "stall"), ("fore", 125, "PLA", "op"), ("fore", 125, "PLA", "stall")]
+    fig, axs = plt.subplots(4, 2, figsize=(15, 8.5))
     vm_all = []
-    for r in range(2):
-        for c, (w, e, m, cs) in enumerate(cols):
-            ee = 125 if r == 0 else 50
-            p = Path(d) / "fea" / f"field_{w}_{ee}_{m}_{cs}.npz"
-            if p.exists():
-                vm_all.append(np.percentile(np.load(p)["vm"], 99.5))
+    for w in ("upper", "fore"):
+        for e in (125, 0):
+            for cs in ("op", "stall"):
+                p = Path(d) / "fea" / f"field_{w}_{e}_PLA_{cs}.npz"
+                if p.exists():
+                    vm_all.append(np.percentile(np.load(p)["vm"], 99.7))
     vmax = max(vm_all) if vm_all else 5
-    sc = None
-    for r, ee in enumerate((125, 50)):
-        for c, (w, e, m, cs) in enumerate(cols):
-            s = fea_panel(axs[r, c], d, w, ee, m, cs, vmax)
-            sc = s or sc
-    if sc is not None:
-        fig.colorbar(sc, ax=axs, shrink=0.6, label="von Mises, MPa (max through the thickness; PLA yield ~45 MPa in layer, 25 across layers)")
-    fig.suptitle("FEA of the printed plates (voxel model, 2.5 mm, 70% stiffness knock-down for infill): stresses are far below yield; the weak spots are the screw bosses, not the plate", fontsize=11)
+    im = None
+    for c, ee in enumerate((125, 0)):
+        for r, (w, cs) in enumerate((("upper", "op"), ("upper", "stall"), ("fore", "op"), ("fore", "stall"))):
+            s = fea_panel(axs[r, c], d, w, ee, "PLA", cs, vmax)
+            im = s or im
+    if im is not None:
+        fig.colorbar(im, ax=axs, shrink=0.7, label="von Mises, MPa (max through the thickness; PLA yield ~45 MPa in layer, 25 across layers)")
+    fig.suptitle("FEA of the stretched stock plates (voxel hex model, 4 mm, 70% stiffness knock-down): left +125 mm, right stock. Stresses are far below yield; the weak spots are the screw bosses, not the plate", fontsize=10)
     fig.savefig(out, dpi=95); plt.close(fig)
     # table
     fig, ax = plt.subplots(figsize=(18, 7)); rows = [["plate", "ext", "material", "case", "peak vM away from supports", "SF vs yield (XY)", "SF vs layer strength (Z)", "tip displacement x/y/z, mm"]]
@@ -217,16 +239,15 @@ def fig_fea(d, out):
 
 
 def fig_fea_cand(d, out):
-    rows = [["design", "plate", "material", "weakest span section (area / I about the joint axis)", "operating: peak vM / SF vs yield", "operating: tip displacement of the plate", "servo stall 2.94 N.m: peak vM / SF"]]
-    for sub, nm in (("fea_cand", "thin two-rail span (print-kit candidate)"), ("fea_cand_stock", "stock section stretched")):
-        F = load(d, f"{sub}/fea_cand.json")
-        for r in (F or []):
-            ws = r["weakest_section"]; o = r["op"]; s = r["stall"]
-            rows.append([nm + f", {r['stl'].split('_')[-1].replace('.stl','')}", f"{r['which']} {r['length_mm']:.0f} mm", r["mat"], f"{ws['area_mm2']:.0f} mm2 / {ws['I_mm4']/1000:.0f}k mm4",
-                         f"{o['vm_peak_away']:.1f} MPa / SF {o['sf_yield_xy']:.0f}", f"{o['tip_defl_z_mm']:.2f} mm", f"{s['vm_peak_away']:.1f} MPa / SF {s['sf_yield_xy']:.0f}"])
-    fig, ax = plt.subplots(figsize=(19, 8))
-    table(ax, rows, [0.2, 0.1, 0.07, 0.19, 0.16, 0.14, 0.14], [34, 14, 8, 30, 24, 20, 24], fs=8, scale=1.7)
-    ax.set_title("FEA of the print kit's +110/+125 mm link candidates (voxel model, 3 mm; load: 3 g on the distal mass + peak joint torque)", fontsize=10)
+    rows = [["design", "plate", "weakest span section (area / I about the joint axis)", "operating (3 g + peak torque): peak vM / SF vs yield", "operating: plate tip displacement", "servo stall 2.94 N.m: peak vM / SF"]]
+    F = load(d, "fea_cand/fea_cand.json") or []
+    for r in sorted(F, key=lambda r: (r["which"] != "upper", "_stock" in r["stl"])):
+        ws = r["weakest_section"]; o = r["op"]; s = r["stall"]
+        nm = "stock section stretched (+125)" if "_stock" in r["stl"] else "thin two-rail span (+125, print-kit first candidate)"
+        rows.append([nm, f"{r['which']} {r['length_mm']:.0f} mm, PLA", f"{ws['area_mm2']:.0f} mm2 / {ws['I_mm4']/1000:.0f}k mm4", f"{o['vm_peak_away']:.1f} MPa / SF {o['sf_yield_xy']:.0f}", f"{o['tip_defl_z_mm']:.2f} mm", f"{s['vm_peak_away']:.1f} MPa / SF {s['sf_yield_xy']:.0f}"])
+    fig, ax = plt.subplots(figsize=(18, 4.5))
+    table(ax, rows, [0.24, 0.12, 0.17, 0.19, 0.13, 0.15], [40, 22, 28, 32, 22, 24], fs=9, scale=2.1)
+    ax.set_title("FEA of the print kit's +125 mm link candidates (voxel 4 mm, PLA x0.7 stiffness). PETG: same stress, deflection x1.6. Thin-rail deflection is mesh-sensitive: 2.0 mm at 4 mm voxels, 3.2 mm at 3 mm (upper arm)", fontsize=9)
     fig.savefig(out, dpi=100, bbox_inches="tight"); plt.close(fig)
 
 
@@ -303,7 +324,7 @@ def fig_recommend(d, out):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--res", default="results/arm_57mm"); a = ap.parse_args()
     d = Path(a.res)
-    for fn, name in ((fig_overview, "fig_overview.png"), (fig_options_table, "fig_options_table.png"), (fig_rz, "fig_reach_rz.png"), (fig_rails, "fig_rails.png"),
+    for fn, name in ((fig_overview, "fig_overview.png"), (fig_frontier, "fig_frontier.png"), (fig_options_table, "fig_options_table.png"), (fig_rz, "fig_reach_rz.png"), (fig_rails, "fig_rails.png"),
                      (fig_torque, "fig_torque.png"), (fig_fea, "fig_fea.png"), (fig_fea_cand, "fig_fea_cand.png"), (fig_stability, "fig_stability.png"), (fig_collide, "fig_collide.png"),
                      (fig_leader, "fig_leader.png"), (fig_recommend, "fig_recommend.png")):
         try:
