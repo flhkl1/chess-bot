@@ -31,7 +31,12 @@ def run_job(job, g):
     with open(log, "w") as f:
         f.write(f"GPU {g}\n$ {job['cmd']}\n")
         f.flush()
-        rc = subprocess.run(job["cmd"], shell=True, cwd="/content/repo", stdout=f, stderr=subprocess.STDOUT, env=env).returncode
+        pr = subprocess.Popen(job["cmd"], shell=True, cwd="/content/repo", stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True, bufsize=1)
+        for line in pr.stdout:  # tee: Drive log AND this process's stdout (the notebook cell shows it)
+            f.write(line)
+            f.flush()
+            print(f"[{name}] {line}", end="", flush=True)
+        rc = pr.wait()
     h = (time.time() - t0) / 3600
     key = next((k for k in UNITS_H if k in g), None)
     info = {"name": name, "rc": rc, "gpu": g, "hours": h, "units_est": h * UNITS_H.get(key, 0)}
