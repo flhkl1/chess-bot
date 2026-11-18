@@ -18,6 +18,7 @@ On the Bambu X1C at Supernode that is about 6 hours and under 200 g of PLA per a
 | `PRINT_SETTINGS.md` | exact settings, orientation, supports, servo-pocket fit test, warping |
 | `SUPERNODE.md` | the printers (Bambu X1C, Prusa MK3S+), access, training, what is not stated |
 | `BOM.md` | screws, servos (all 12 V, already owned), supplies, cables, torque margin, the "belts" claim (false), 6-DoF extras |
+| `LENGTHENING.md` | how new link STLs at another length are made (mesh tool, validated against upstream), candidates +110 / +125 mm, what to do when the size is decided |
 | `LEADER.md` | **the extended leader (required)**: verified identical links, leader-only differences, droop risk and mitigations, cables, calibration, two-session print plan |
 | `ASSEMBLY.md` | order of operations, differences from stock, calibration, software, checklist |
 | `SOURCES.md` | upstream licences, commits, what we derived, **why there is no CAD** |
