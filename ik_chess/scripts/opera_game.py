@@ -29,7 +29,7 @@ def opera_moves():
 
 def play_game(moves, a, seed):
     L = layout_for(a.square, "extended", two_robots=True, border=a.border)
-    w = SimWorld(L, seed=seed, arm="extended")
+    w = SimWorld(L, seed=seed, arm="extended", offset_frac=a.offset)
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
     ref = None
@@ -69,6 +69,7 @@ if __name__ == "__main__":
     ap.add_argument("--adjust", action="store_true")
     ap.add_argument("--rot", type=float, default=0.0)
     ap.add_argument("--trans", type=float, default=0.0)
+    ap.add_argument("--offset", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--attempts", type=int, default=1, help="restart with the next seed when a ply fails (reported)")
     ap.add_argument("--out", default=None, help="json log")
