@@ -3,6 +3,17 @@ One entry per experiment, newest first. Every number in the proposal must trace 
 
 Template:
 ```
+## 2026-11-18: HARVEST AT SCALE, broadcasts and board cams (issue #27, PR #42)
+Code: src/pieces/harvest/ (discover.py, ytq.py, probe.py, probe_sheet.py, batch.py, run_video.py, align.py, filters.py, finalize.py, qa_out.py, deck.py) @ branch harvest-scale · Data: data/harvest/ (gitignored, YouTube pixels) · Deck: results/pieces/harvest2/feh/ (local) · Command: python src/pieces/harvest/batch.py 0 --videos ID,ID,...
+Goal: >= 20,000 validated frames from >= 30 distinct physical sets, all camera angles. Status (interim, see the PR #42 comments for the live numbers): 173 new validated frames from 8 new events (8 new sets), 55 positions; with the first harvest (771 frames, 2 sets) about 944 frames from 10 sets. Per source (frames): Qatar Masters 2023 board cam 98, GCT Finals 23, Norway Chess 18, Sinquefield 14, Super Chess Classic Romania 8, Mongolian championship 6, World Cup 2025 5, Olympiad 1; angle bins 0-30 deg 48, 30-45 deg 70, 45-65 deg 36, 65-91 deg 19.
+Findings:
+- Discovery: lichess round/tour JSON has no stream links, so videos are paired to broadcasts by event name (306 tours, 456 YouTube candidates >= 1.5 h, 216 probed with two minutes of dense frames: BoardNet board fraction + elevation, plus eyeballed contact sheets). Digital 2D boards fool the board-fraction number.
+- Yield: studio-heavy feeds (chess24, chess.com, official Olympiad feeds) give about 1% usable frames (tiny physical board, grazing 8-30 deg views where BoardNet fits a neighbouring board, digital boards, interviews): Tata Steel 0/1099, Olympiad R8 0/1720, Norway 18/1970, GCT Finals 23/1800. A fixed close-up board camera gives hundreds (Qatar Masters: 277 accepted of 480 board frames, 98 kept under the 6-per-position cap).
+- Label quality (user labels of the first harvest): 10 of 26 frames at 60-61/64 piece agreement had a PGN-label error, the clock/board-identity/variation filters caught 1 of 10, so the minimum agreement is 62/64 (filters.py, PR #42 comment has the table). A second, segment-level tier (tier='segment' in the manifest: long stable dwell, mean agreement >= 50, mean margin >= 1) is for sets the 13-class read is weak on; the strict tier stays tier='frame'.
+- Overlay chain (overlay_chain.py, on-screen 2D board without a PGN): the real-photo ViT reads digital boards at only 52-57/64 against the true PGN position (Sinquefield overlay, 16 candidates), so a chain from that read is not viable without a dedicated digital-piece reader; not used for data.
+- Engineering: dense ffmpeg scan with -skip_frame nokey (a 5 h video in about 2 minutes instead of 1.3 s per seek), staged fetch/read/align so the GPU queue overlaps fetching, one shared yt-dlp lock (/tmp/yt.lock) with the data-scale agent (#59), dibs-upgrade-proof read waits, PGN pruning to the games that match the video.
+Notes: the limiting resource is the dibs read queue (RAM held by non-dibs jobs); volume needs fixed single-board streams, which have no PGN unless they are broadcast events. Held-out: FIDE Candidates 2026 (first harvest chain), event-level splits by crc32 of the source key in build_manifest.py.
+
 ## YYYY-MM-DD: <experiment>
 Code: src/... @ <commit or date> · Data: ... · Command: ...
 Result: <table / numbers>
