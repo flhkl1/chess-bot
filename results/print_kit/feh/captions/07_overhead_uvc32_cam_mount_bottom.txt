@@ -1,0 +1,5 @@
+Overhead mount: bottom (32x32 UVC)
+OPTIONAL - pending #20 (camera placement decides); quantity 1; official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base
+Printed as shown (z up), size 231 x 93 x 37 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 4h 57m 46s, 116 g (+19 g support); MK3S+ 11h 34m 22s, 111 g (+17 g support).
+File: stl/optional/overhead_uvc32_cam_mount_bottom.stl

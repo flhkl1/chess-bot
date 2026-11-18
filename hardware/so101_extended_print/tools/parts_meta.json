@@ -1,0 +1,212 @@
+{
+ "Gauge_0": {
+  "key": "Gauge_0",
+  "file": "upstream/SO-ARM100/STL/Gauges/Gauge_0.STL",
+  "title": "Fit gauge 'zero' (test print, first)",
+  "status": "TEST - print first",
+  "qty": 1,
+  "why": "servo-pocket fit check against a real STS3215; upstream SO-ARM100",
+  "color": "#6b8fb3",
+  "n": 1
+ },
+ "Gauge_tight_1": {
+  "key": "Gauge_tight_1",
+  "file": "upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL",
+  "title": "Fit gauge 'tight' (test print, first)",
+  "status": "TEST - print first",
+  "qty": 1,
+  "why": "second gauge; the real parts should fit like 'zero'",
+  "color": "#6b8fb3",
+  "n": 2
+ },
+ "Upper_arm_SO101_extended": {
+  "key": "Upper_arm_SO101_extended",
+  "file": "stl/new_extended/Upper_arm_SO101_extended.stl",
+  "title": "Upper arm, +50 mm (192.2 mm long)",
+  "status": "NEW - needed now (replaces stock Upper_arm)",
+  "qty": 1,
+  "why": "shoulder-lift to elbow link, from rabhishek100 extended links",
+  "color": "#c0504d",
+  "n": 3
+ },
+ "Under_arm_SO101_extended": {
+  "key": "Under_arm_SO101_extended",
+  "file": "stl/new_extended/Under_arm_SO101_extended.stl",
+  "title": "Forearm (Under arm), +50 mm (180.9 mm long)",
+  "status": "NEW - needed now (replaces stock Under_arm)",
+  "qty": 1,
+  "why": "elbow to wrist link, from rabhishek100 extended links",
+  "color": "#c0504d",
+  "n": 4
+ },
+ "wrist_hexnut_camera_mount": {
+  "key": "wrist_hexnut_camera_mount",
+  "file": "stl/optional/wrist_hexnut_camera_mount.stl",
+  "title": "Wrist camera mount (hex-nut, 32x32 UVC)",
+  "status": "OPTIONAL - needed for wrist camera (#30)",
+  "qty": 1,
+  "why": "official SO-101 mount; our wrist_cam.py assumes it",
+  "color": "#d99a2b",
+  "n": 5
+ },
+ "overhead_uvc32_arm_base": {
+  "key": "overhead_uvc32_arm_base",
+  "file": "stl/optional/overhead_uvc32_arm_base.stl",
+  "title": "Overhead mount: arm base",
+  "status": "OPTIONAL - pending #20 (camera placement decides)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base",
+  "color": "#7f6fa8",
+  "n": 6
+ },
+ "overhead_uvc32_cam_mount_bottom": {
+  "key": "overhead_uvc32_cam_mount_bottom",
+  "file": "stl/optional/overhead_uvc32_cam_mount_bottom.stl",
+  "title": "Overhead mount: bottom (32x32 UVC)",
+  "status": "OPTIONAL - pending #20 (camera placement decides)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base",
+  "color": "#7f6fa8",
+  "n": 7
+ },
+ "overhead_uvc32_cam_mount_middle": {
+  "key": "overhead_uvc32_cam_mount_middle",
+  "file": "stl/optional/overhead_uvc32_cam_mount_middle.stl",
+  "title": "Overhead mount: middle (32x32 UVC)",
+  "status": "OPTIONAL - pending #20 (camera placement decides)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base",
+  "color": "#7f6fa8",
+  "n": 8
+ },
+ "overhead_uvc32_cam_mount_top": {
+  "key": "overhead_uvc32_cam_mount_top",
+  "file": "stl/optional/overhead_uvc32_cam_mount_top.stl",
+  "title": "Overhead mount: top (32x32 UVC)",
+  "status": "OPTIONAL - pending #20 (camera placement decides)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base",
+  "color": "#7f6fa8",
+  "n": 9
+ },
+ "overhead_webcam_cam_mount_top": {
+  "key": "overhead_webcam_cam_mount_top",
+  "file": "stl/optional/overhead_webcam_cam_mount_top.stl",
+  "title": "Overhead mount: top (webcam variant)",
+  "status": "OPTIONAL - pending #20 (camera placement decides)",
+  "qty": 1,
+  "why": "official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base",
+  "color": "#7f6fa8",
+  "n": 10
+ },
+ "Base_SO101": {
+  "key": "Base_SO101",
+  "file": "stl/stock_oriented/Base_SO101.stl",
+  "title": "Base (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 11
+ },
+ "Rotation_Pitch_SO101": {
+  "key": "Rotation_Pitch_SO101",
+  "file": "stl/stock_oriented/Rotation_Pitch_SO101.stl",
+  "title": "Rotation / pitch bracket (shoulder) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 12
+ },
+ "Base_motor_holder_SO101": {
+  "key": "Base_motor_holder_SO101",
+  "file": "stl/stock_oriented/Base_motor_holder_SO101.stl",
+  "title": "Base motor holder (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 13
+ },
+ "Wrist_Roll_Follower_SO101": {
+  "key": "Wrist_Roll_Follower_SO101",
+  "file": "stl/stock_oriented/Wrist_Roll_Follower_SO101.stl",
+  "title": "Wrist roll (follower, gripper body) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 14
+ },
+ "Wrist_Roll_Pitch_SO101": {
+  "key": "Wrist_Roll_Pitch_SO101",
+  "file": "stl/stock_oriented/Wrist_Roll_Pitch_SO101.stl",
+  "title": "Wrist roll / pitch (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 15
+ },
+ "Moving_Jaw_SO101": {
+  "key": "Moving_Jaw_SO101",
+  "file": "stl/stock_oriented/Moving_Jaw_SO101.stl",
+  "title": "Moving jaw (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 16
+ },
+ "Motor_holder_SO101_Base": {
+  "key": "Motor_holder_SO101_Base",
+  "file": "stl/stock_oriented/Motor_holder_SO101_Base.stl",
+  "title": "Motor holder (base/shoulder) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 17
+ },
+ "Motor_holder_SO101_Wrist": {
+  "key": "Motor_holder_SO101_Wrist",
+  "file": "stl/stock_oriented/Motor_holder_SO101_Wrist.stl",
+  "title": "Motor holder (wrist) (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 18
+ },
+ "WaveShare_Mounting_Plate_SO101": {
+  "key": "WaveShare_Mounting_Plate_SO101",
+  "file": "stl/stock_oriented/WaveShare_Mounting_Plate_SO101.stl",
+  "title": "Waveshare board mounting plate (stock)",
+  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "qty": 1,
+  "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
+  "color": "#8c8c8c",
+  "n": 19
+ },
+ "Upper_arm_SO101": {
+  "key": "Upper_arm_SO101",
+  "file": "stl/stock_oriented/Upper_arm_SO101.stl",
+  "title": "Upper arm (stock)",
+  "status": "SPARE - not used by the extended follower",
+  "qty": 1,
+  "why": "only for a stock leader arm or to restore the old arm",
+  "color": "#8c8c8c",
+  "n": 20
+ },
+ "Under_arm_SO101": {
+  "key": "Under_arm_SO101",
+  "file": "stl/stock_oriented/Under_arm_SO101.stl",
+  "title": "Forearm (stock)",
+  "status": "SPARE - not used by the extended follower",
+  "qty": 1,
+  "why": "only for a stock leader arm or to restore the old arm",
+  "color": "#8c8c8c",
+  "n": 21
+ }
+}

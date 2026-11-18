@@ -1,0 +1,5 @@
+Fit gauge 'tight' (test print, first)
+TEST - print first; quantity 1; second gauge; the real parts should fit like 'zero'
+Printed as shown (z up), size 51 x 35 x 10 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 11m 53s, 7 g (+0 g support); MK3S+ 33m 38s, 7 g (+0 g support).
+File: upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL

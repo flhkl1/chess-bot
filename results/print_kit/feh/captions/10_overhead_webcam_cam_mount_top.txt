@@ -1,0 +1,5 @@
+Overhead mount: top (webcam variant)
+OPTIONAL - pending #20 (camera placement decides); quantity 1; official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base
+Printed as shown (z up), size 242 x 37 x 25 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 3h 9m 34s, 88 g (+2 g support); MK3S+ 7h 39m 23s, 84 g (+2 g support).
+File: stl/optional/overhead_webcam_cam_mount_top.stl

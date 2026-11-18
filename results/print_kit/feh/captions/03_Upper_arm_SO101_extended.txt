@@ -1,0 +1,5 @@
+Upper arm, +50 mm (192.2 mm long)
+NEW - needed now (replaces stock Upper_arm); quantity 1; shoulder-lift to elbow link, from rabhishek100 extended links
+Printed as shown (z up), size 192 x 67 x 24 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 55m 35s, 83 g (+4 g support); MK3S+ 7h 22m 56s, 79 g (+4 g support).
+File: stl/new_extended/Upper_arm_SO101_extended.stl
