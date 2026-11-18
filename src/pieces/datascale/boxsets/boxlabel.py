@@ -15,7 +15,7 @@ import hashlib
 import io
 import json
 import os
-import re
+import shutil
 import sys
 import time
 from collections import Counter
@@ -44,14 +44,23 @@ MIN_BOX = 8  # px at 640: thinner boxes are degenerate
 
 
 # ---------------------------------------------------------------- dedupe
-def phash(im):
-    g = cv2.resize(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (32, 32), interpolation=cv2.INTER_AREA).astype(np.float32)
-    d = cv2.dct(g)[:8, :8]
-    return (d > np.median(d[1:])).flatten()
+def small(im):
+    return cv2.resize(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), (48, 48), interpolation=cv2.INTER_AREA).astype(np.float32)
 
 
 def variants(im):
-    return [phash(im), phash(im[:, ::-1]), phash(im[::-1]), phash(im[::-1, ::-1])]
+    """Perceptual fingerprint = 48x48 gray thumbnail (a 64-bit pHash merges different sparse positions of one fixed camera); duplicates = mean abs diff < DUP_MAD AND the same multiset of box classes."""
+    g = small(im)
+    return [g, g[:, ::-1], g[::-1], g[::-1, ::-1]]
+
+
+DUP_MAD = 2.0
+
+
+def is_dup(a, b):
+    """Small mean difference AND no localised change (a moved piece changes few pixels, so the mean alone merges different sparse positions)."""
+    d = np.abs(a - b)
+    return d.mean() < DUP_MAD and d.max() < 40
 
 
 # ---------------------------------------------------------------- loaders: yield dict(id, group, jpg(bytes), boxes[(cls|None, x1,y1,x2,y2)], note)
@@ -257,6 +266,29 @@ def _decide(cands, prior_k=None):
     return "reject", best, f"rotation margin {best['margin']} < {LF.MARGIN} and no set prior"
 
 
+def prep(args):
+    """No torch: dedupe (augmentation copies by Roboflow prefix, perceptual hash incl. flips) and write <prep>/<id>.jpg + boxes.jsonl."""
+    os.makedirs(args.prep, exist_ok=True)
+    seen_groups, seen_hash, n, ndup = set(), [], 0, 0
+    with open(f"{args.prep}/boxes.jsonl", "w") as f:
+        for it in LOADERS[args.source](args.src):
+            n += 1
+            if it["group"] in seen_groups:
+                ndup += 1
+                continue
+            seen_groups.add(it["group"])
+            im = cv2.imdecode(np.frombuffer(it["jpg"], np.uint8), 1)
+            hs = variants(im)
+            ms = sorted(str(b[0]) for b in it["boxes"])
+            if any(m == ms and is_dup(hv, h) for h, m in seen_hash for hv in hs):
+                ndup += 1
+                continue
+            seen_hash.append((hs[0], ms))
+            open(f"{args.prep}/{it['id']}.jpg", "wb").write(it["jpg"])
+            f.write(json.dumps(dict(id=it["id"], group=it["group"], boxes=it["boxes"], orig_split=it["orig_split"])) + "\n")
+    print(f"{n} loaded, {ndup} duplicates dropped, {n - ndup} unique", flush=True)
+
+
 def run(args):
     t0 = time.time()
     bn = BoardNet().cuda().eval()
@@ -264,26 +296,11 @@ def run(args):
     on = make_net("dinos-ft-current").cuda().eval()
     on.load_state_dict(torch.load(OCC_CKPT))
     os.makedirs(args.stage, exist_ok=True)
-    items = list(LOADERS[args.source](args.src))
-    seen_groups, seen_hash, kept = set(), [], []
-    ndup = 0
-    for it in items:  # dedupe: Roboflow augmentation copies (same original prefix) and perceptual near-duplicates incl. flips
-        if it["group"] in seen_groups:
-            ndup += 1
-            continue
-        seen_groups.add(it["group"])
-        im = cv2.imdecode(np.frombuffer(it["jpg"], np.uint8), 1)
-        hs = variants(im)
-        if any((hs[0] != h).sum() <= 4 for h in seen_hash) or any((hv != h).sum() <= 4 for h in seen_hash for hv in hs[1:]):
-            ndup += 1
-            continue
-        seen_hash.append(hs[0])
-        kept.append(it)
-    print(f"{len(items)} loaded, {ndup} duplicates dropped, {len(kept)} unique", flush=True)
-    del items, seen_hash
-    import gc
-
-    gc.collect()
+    kept = []
+    for ln in open(f"{args.prep}/boxes.jsonl"):
+        d = json.loads(ln)
+        d["jpg"] = None
+        kept.append(d)
     if args.limit:
         import random
 
@@ -291,7 +308,7 @@ def run(args):
         kept = kept[: args.limit]
     results = []
     for n, it in enumerate(kept):
-        im = cv2.imdecode(np.frombuffer(it["jpg"], np.uint8), 1)
+        im = cv2.imread(f"{args.prep}/{it['id']}.jpg")
         try:
             quads, stage = refined_quads(im, bn)
             cands = evaluate_all(im, [q for q, _ in quads], on, it["boxes"]) if quads else []
@@ -323,9 +340,9 @@ def run(args):
                         mismatch=[s for s in range(64) if (ch["pred"][s] > 0) != (ch["y"][s] != 0)], ambig=ch["info"]["ambig"], conflicts=ch["info"]["conflicts"])
         rows.append(base)
         if status == "accept":
-            open(f"{args.stage}/{it['id']}.jpg", "wb").write(it["jpg"])
+            shutil.copy(f"{args.prep}/{it['id']}.jpg", f"{args.stage}/{it['id']}.jpg")
         elif status == "queue" and ch is not None:
-            open(f"{args.stage}/{it['id']}.jpg", "wb").write(it["jpg"])
+            shutil.copy(f"{args.prep}/{it['id']}.jpg", f"{args.stage}/{it['id']}.jpg")
     with open(args.out, "w") as f:
         f.writelines(json.dumps(r) + "\n" for r in rows)
     print("done", dict(Counter(r["status"] for r in rows)), f"{time.time() - t0:.0f}s", flush=True)
@@ -344,8 +361,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True, choices=list(LOADERS))
     ap.add_argument("--src", required=True)
-    ap.add_argument("--stage", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--prep", required=True)
+    ap.add_argument("--stage")
+    ap.add_argument("--out")
+    ap.add_argument("--prep_only", action="store_true")
     ap.add_argument("--fixed_cam", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
-    run(ap.parse_args())
+    a = ap.parse_args()
+    prep(a) if a.prep_only else run(a)
