@@ -1,0 +1,68 @@
+{
+ "args": {
+  "pgn": "games/alphazero_stockfish8_2017_immortal_zugzwang.pgn",
+  "title": "AlphaZero vs Stockfish 8, 2017",
+  "arm": "long",
+  "square": null,
+  "border": 0.025,
+  "mode": "wrist",
+  "adjust": true,
+  "offset": 0.1,
+  "seed": 7,
+  "max_plies": 999,
+  "retries": 3,
+  "out_prefix": "demos/alphazero_stockfish8",
+  "render": false,
+  "render_only": false,
+  "workers": 4,
+  "names": "AlphaZero,Stockfish 8",
+  "resume": true
+ },
+ "plies": [
+  {
+   "ply": 1,
+   "san": "Nf3",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 2.671776970873682,
+   "sim_s": 12.219999999999828,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "f3",
+     "score": 0.9514646753627245,
+     "measured_mm": 2.46981780704571,
+     "before_mm": 2.67177714916678,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.82
+    ],
+    [
+     "released",
+     6.62
+    ],
+    [
+     "pressed",
+     9.9
+    ],
+    [
+     "home",
+     12.22
+    ]
+   ]
+  }
+ ]
+}

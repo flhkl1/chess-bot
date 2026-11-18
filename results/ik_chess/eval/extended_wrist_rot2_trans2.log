@@ -1,0 +1,39 @@
+normal d8c8 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=3s tilt=0
+normal e8d7 FAIL grasp: jaw closed on nothing err=nanmm t=6s tilt=0
+normal a6c5 OK err=6.4mm t=10s tilt=0
+normal f6g8 FAIL verify_target: target g8 not occupied afterwards err=nanmm t=13s tilt=15
+normal a8a4 OK err=6.6mm t=11s tilt=0
+capture b5c4 FAIL grasp: jaw closed on nothing err=nanmm t=10s tilt=0
+capture g5h4 FAIL plan_grasp: no collision-free gripper yaw (best clearance 0.7 mm) err=nanmm t=1s tilt=0
+capture d6c7 FAIL plan_place: no collision-free approach (best -2.1 mm) err=nanmm t=9s tilt=0
+normal e7f6 OK err=7.5mm t=11s tilt=0
+normal e7e6 OK err=9.7mm t=11s tilt=0
+normal c6d5 OK err=4.4mm t=9s tilt=0
+capture c3a1 FAIL grasp: jaw closed on nothing err=nanmm t=4s tilt=0
+normal b7b6 OK err=6.8mm t=10s tilt=0
+normal c7e5 OK err=9.6mm t=10s tilt=0
+normal d8h4 FAIL carry: no clear transport path err=nanmm t=3s tilt=0
+capture e4g2 FAIL plan_place: no collision-free approach (best -2.3 mm) err=nanmm t=10s tilt=0
+normal g1f3 FAIL home: no collision-free path home err=nanmm t=9s tilt=0
+
+dibs: killed: went over its 2.4G RAM reservation; retrying with --mem 4G (try 2 of 3)
+normal d8c8 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=3s tilt=0
+normal e8d7 FAIL grasp: jaw closed on nothing err=nanmm t=6s tilt=0
+normal a6c5 OK err=6.4mm t=10s tilt=0
+normal f6g8 FAIL verify_target: target g8 not occupied afterwards err=nanmm t=13s tilt=15
+normal a8a4 OK err=6.6mm t=11s tilt=0
+capture b5c4 FAIL grasp: jaw closed on nothing err=nanmm t=10s tilt=0
+capture g5h4 FAIL plan_grasp: no collision-free gripper yaw (best clearance 0.7 mm) err=nanmm t=1s tilt=0
+capture d6c7 FAIL plan_place: no collision-free approach (best -2.1 mm) err=nanmm t=9s tilt=0
+normal e7f6 OK err=7.5mm t=11s tilt=0
+normal e7e6 OK err=9.7mm t=11s tilt=0
+normal c6d5 OK err=4.4mm t=9s tilt=0
+capture c3a1 FAIL grasp: jaw closed on nothing err=nanmm t=4s tilt=0
+normal b7b6 OK err=6.8mm t=10s tilt=0
+normal c7e5 OK err=9.6mm t=10s tilt=0
+normal d8h4 FAIL carry: no clear transport path err=nanmm t=3s tilt=0
+capture e4g2 FAIL plan_place: no collision-free approach (best -2.3 mm) err=nanmm t=10s tilt=0
+normal g1f3 FAIL home: no collision-free path home err=nanmm t=9s tilt=0
+normal f7f6 FAIL verify_target: target f6 not occupied afterwards err=nanmm t=11s tilt=0
+capture e5d6 FAIL grasp: jaw closed on nothing err=nanmm t=5s tilt=0
+normal g6f4 FAIL plan_grasp: no collision-free gripper yaw (best clearance 0.8 mm) err=nanmm t=1s tilt=0

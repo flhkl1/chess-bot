@@ -59,6 +59,7 @@ def main():
     ap.add_argument("--rot", type=float, default=0.0)
     ap.add_argument("--trans", type=float, default=0.0)
     ap.add_argument("--fixed", action="store_true", help="no diversity: default set/style/clock")
+    ap.add_argument("--retries", type=int, default=0, help="retry a failed move up to N times from the restored pre-move state (other grasp headings, narrower jaw)")
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
@@ -84,8 +85,11 @@ def main():
         except (RuntimeError, IndexError) as e:
             print("setup failed", e, flush=True)
             continue
-        r = pl.play(b, mv)
-        rec = dict(tag=a.tag, arm=arm_name(a.arm), mode=a.mode, adjust=a.adjust, rot=a.rot, trans=a.trans, trial=t, seed=a.seed, fen=b.fen(),
+        if a.retries:
+            r, nre = pl.play_with_retries(b, mv, a.retries)
+        else:
+            r, nre = pl.play(b, mv), 0
+        rec = dict(tag=a.tag, arm=arm_name(a.arm), retries_allowed=a.retries, retries_used=nre, first_try_ok=bool(r.ok and nre == 0), mode=a.mode, adjust=a.adjust, rot=a.rot, trans=a.trans, trial=t, seed=a.seed, fen=b.fen(),
                    cfg=cfg, sanity_bad=bad, refine=mo.refine_log, **r.__dict__)
         out.write(json.dumps(rec, default=float) + "\n")
         out.flush()
