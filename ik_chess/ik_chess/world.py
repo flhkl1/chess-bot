@@ -192,9 +192,17 @@ def _setup(self, board: "chess.Board", frac=None):
         else:
             rk = self.L.robot_of_color(not self.white[n])
             idx = self.tray_next[rk]
-            self.tray_next[rk] += 1
-        self.put(n, self.L.tray_slot(rk, idx)[:2] + self.rng.uniform(-1, 1, 2) * 0.002, self.rng.uniform(0, 2 * np.pi))
-        self.where[n] = ("tray", rk, idx)
+            if idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
+                self.tray_next[rk] += 1
+            else:
+                idx = 10 ** 6                               # overflow: parked on the floor below
+        try:
+            self.put(n, self.L.tray_slot(rk, idx)[:2] + self.rng.uniform(-1, 1, 2) * 0.002, self.rng.uniform(0, 2 * np.pi))
+            self.where[n] = ("tray", rk, idx)
+        except IndexError:        # more absent pieces than slots: park the extras on the floor, out of reach (irrelevant to play)
+            k = len(self.where) + idx
+            self.put(n, (1.0 + 0.05 * (k % 8), -0.3 - 0.05 * (k // 8)), 0.0, z=-0.0245)
+            self.where[n] = ("off", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):
         mujoco.mj_step(self.m, self.d)

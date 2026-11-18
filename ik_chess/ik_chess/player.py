@@ -70,7 +70,10 @@ class Player:
         last = None
         while True:           # reachability filter: skip graveyard slots the arm cannot reach / clear
             idx = self.w.tray_next[rk]
-            slot = self.w.L.tray_slot(rk, idx)
+            try:
+                slot = self.w.L.tray_slot(rk, idx)
+            except IndexError:
+                raise Fail("graveyard", "no free graveyard slot")
             self.w.tray_next[rk] += 1
             try:
                 self.mo.place(slot[:2], where=("tray", rk, idx))
