@@ -110,13 +110,32 @@ def main():
     t0 = time.time()
     w = R.make_world(a.arm, a.square, a.border, None if a.gap is None else a.gap / 1000.0)
     geo, spring, occ = R.Geo(w), R.Spring(a.arm), Both(w)
-    ready = []
+    ready, mos = [], []
     for k in (0, 1):
+        mo = Skills(w, k)
         try:
-            ready.append(Skills(w, k).ready_pose())
-        except Exception as e:                          # noqa: BLE001  (planner finds no hover pose at this layout: use a generic hover for the trip metric)
-            print(f"no planner ready pose for robot {k} ({e}); generic hover used for trip time", file=sys.stderr)
+            ready.append(mo.ready_pose())
+            mos.append(mo)
+        except Exception as e:                          # noqa: BLE001  (planner finds no hover pose at this layout: generic hover for the trip metric, no planner check)
+            print(f"no planner ready pose for robot {k} ({e}); generic hover used for trip time, planner connectivity not checked", file=sys.stderr)
             ready.append(np.array([0.0, -0.3, 0.9, 1.0, 0.0, 0.3]))
+            mos.append(None)
+    _pc = {}
+
+    def planner_ok(k, q):
+        """The IK planner (Skills.leave_home / go_home) can only use the DIRECT joint path between the parked pose and the ready hover pose
+        for the way home, so that segment must be collision-free for the planner's own Clearance (arm vs board, pieces, trays, clock,
+        the other robot AND the own base), and the parked pose itself must clear everything by the planner's margin."""
+        mo = mos[k]
+        if mo is None:
+            return True
+        key = (k, tuple(np.round(q, 4)))
+        if key not in _pc:
+            r = ready[k].copy()
+            r[5], r[4] = q[5], q[4]
+            seg = mo._joint_path(q, r)
+            _pc[key] = bool(mo.cl.min_dist(q) >= 0.004 and mo.check([q] + seg) >= mo.min_clear)
+        return _pc[key]
     print(f"world built {time.time()-t0:.0f}s; ready {np.round(ready[0][:4], 2)}", file=sys.stderr, flush=True)
 
     def full(qs, label="", limp=False):
@@ -124,6 +143,9 @@ def main():
         for k in (0, 1):
             if r["robots"][k]["spring_F"] > SPRING_F_MAX:
                 r["fails"].append(f"r{k} spring {r['robots'][k]['spring_F']:.0f} N")
+        for k in (0, 1):
+            if not planner_ok(k, np.asarray(qs[k])):
+                r["fails"].append(f"r{k} planner: no clear direct path to the ready pose")
         if r["occlusion"]["hidden_points"] == 0 and r["occlusion"]["margin_px"] < MARGIN_PX:
             r["fails"].append(f"margin {r['occlusion']['margin_px']:.0f} px")
         r["ok"] = not r["fails"]
@@ -192,7 +214,9 @@ def main():
         return r, all(good(r, k) for k in (0, 1))
 
     feas = []
-    for c0, q in cand[:400]:
+    for c0, q in cand[:3000]:
+        if not (planner_ok(0, q) and planner_ok(1, mirror(q))):
+            continue
         r, ok = pair_ok(q)
         if ok:
             feas.append((cost(r["robots"][0], r["robots"][0]["trip"]), q))
@@ -239,7 +263,9 @@ def main():
                 ck.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[k]), q))
             ck.sort(key=lambda c: c[0])
             good_k = []
-            for c0, q in ck[:600]:
+            for c0, q in ck[:3000]:
+                if not planner_ok(k, q):
+                    continue
                 qs = [fold_standin(0), fold_standin(1)]
                 qs[k] = q
                 r = R.evaluate(w, geo, spring, occ, qs, ready, limp=False, solo=k)
