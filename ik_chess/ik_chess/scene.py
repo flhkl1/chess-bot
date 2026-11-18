@@ -270,7 +270,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     _camera(W, "top", c0 + [0.0, 0.0, 0.62], c0 + [0.0, 0.0001, 0.0], 48)
     _camera(W, "view", c0 + [0.0, -0.45, 0.34], c0 + [0.0, 0.0, 0.02], 55)
     _camera(W, "view2", c0 + [0.46, -0.13, 0.26], c0 + [0.02, -0.04, 0.02], 45)
-    _camera(W, "threeq", c0 + [0.50, -0.50, 0.42], c0 + [0.0, 0.0, 0.03], 52)
+    k_ = 4 * L.square - 0.16                      # grow the view with the board
+    _camera(W, "threeq", c0 + [-0.55 - 1.2 * k_, -0.26 - 0.4 * k_, 0.40 + 1.0 * k_], c0 + [0.0, 0.0, 0.05], 50)   # 3/4 view from the side, both arms in view
     W.add_light(name="sun", pos=[0.3, 0.0, 1.2], dir=[-0.2, 0.15, -1], diffuse=[0.62, 0.62, 0.62],
                 specular=[0.10, 0.10, 0.10], castshadow=False)
     W.add_light(name="fill", pos=[-0.4, 0.1, 0.8], dir=[0.4, 0.1, -0.8], diffuse=[0.28, 0.28, 0.28],
