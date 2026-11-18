@@ -84,7 +84,25 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     DS = RealBoardDataset if a.net == "board" else RealSquareDataset
     bs = (a.bs_sq or a.bs) if a.net == "squares" else 16
-    dl = DataLoader(DS(idx, tr, True), batch_size=bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
+    class EpochSampler(torch.utils.data.Sampler):
+        """batches of indices for one epoch, a permutation seeded by the epoch; skip = batches already trained before a resume (skipped without loading any data)"""
+
+        def __init__(self, n, bs_):
+            self.n, self.bs, self.epoch, self.skip = n, bs_, 0, 0
+
+        def __len__(self):
+            return self.n // self.bs
+
+        def __iter__(self):
+            g = torch.Generator()
+            g.manual_seed(1234 + self.epoch)
+            perm = torch.randperm(self.n, generator=g).tolist()
+            for k in range(self.skip, self.n // self.bs):
+                yield perm[k * self.bs : (k + 1) * self.bs]
+
+    train_ds = DS(idx, tr, True)
+    sampler = EpochSampler(len(train_ds), bs)
+    dl = DataLoader(train_ds, batch_sampler=sampler, num_workers=a.workers, persistent_workers=True)
     dv = DataLoader(DS(idx, va, False), batch_size=bs, num_workers=4)
     from crop_models import make_net, param_groups
 
@@ -121,11 +139,9 @@ def main():
     for ep in range(ep0, a.epochs):
         m.train()
         t0, tot = time.time(), (tot0 if ep == ep0 else 0.0)
-        torch.manual_seed(1234 + ep)  # same shuffle order after a resume
         skip = bi0 if ep == ep0 else 0
-        for bi, b in enumerate(dl):
-            if bi < skip:
-                continue
+        sampler.epoch, sampler.skip = ep, skip  # same shuffle order after a resume; the first `skip` batches are not loaded again
+        for bi, b in enumerate(dl, start=skip):
             if a.net == "board":
                 x, hm = b[0].cuda(non_blocking=True), b[1].cuda(non_blocking=True)
                 with torch.autocast("cuda", dtype=torch.float16):
@@ -145,7 +161,7 @@ def main():
             sched.step()
             tot += loss.item()
             if (bi + 1) % 300 == 0:
-                print(f"  ep {ep + 1} batch {bi + 1}/{len(dl)} loss {tot / (bi + 1 - skip + (0 if skip == 0 else 0)):.3f} {time.time() - t0:.0f}s", flush=True)
+                print(f"  ep {ep + 1} batch {bi + 1}/{len(sampler)} loss {tot / (bi + 1):.3f} {time.time() - t0:.0f}s", flush=True)
             if (bi + 1) % a.ckpt_every == 0:
                 save_ckpt(ep, bi + 1, tot)
         if a.net == "board":
