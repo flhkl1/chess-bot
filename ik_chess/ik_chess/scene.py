@@ -36,9 +36,17 @@ def piece_body_name(color, typ_letter, k):
     return f"{'w' if color else 'b'}_{typ_letter}_{k}"
 
 
-def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True):
+ARMS_DIR = Path(__file__).resolve().parents[2] / "src" / "robot" / "arms"
+
+
+def arm_xml(arm: str) -> Path:
+    """MJCF of the arm variant: "stock" (vendored) or "extended" / "so6dof" / "extended6dof" (src/robot/arms, issue #31)."""
+    return ASSETS / "so101.xml" if arm == "stock" else ARMS_DIR / f"so101_{arm}.xml"
+
+
+def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="stock"):
     """-> (MjModel, meta). meta['piece_start'] maps body name -> (square | None)."""
-    spec = mujoco.MjSpec.from_file(str(ASSETS / "so101.xml"))
+    spec = mujoco.MjSpec.from_file(str(arm_xml(arm)))
     spec.option.timestep = TIMESTEP
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = 10.0
@@ -112,8 +120,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True):
         body = W.add_body(name=f"btn_{who}", pos=[bx, cy, sz])
         body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
                        range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
-        body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.011, 0.011, 0.002],
-                      pos=[0, 0, 0.002], material=mat, mass=0.01, priority=1, friction=[1.0, 0.005, 0.0001])
+        body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.011, 0.011, 0.005],
+                      pos=[0, 0, 0.005], material=mat, mass=0.01, priority=1, friction=[1.0, 0.005, 0.0001])
     # ---- pieces ---------------------------------------------------------------------------------
     start = {}
     if with_pieces:

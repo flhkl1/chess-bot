@@ -21,11 +21,12 @@ def quat_to_mat(q):
 
 
 class SimWorld:
-    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360):
+    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="stock"):
         self.L = layout
         self.rng = np.random.default_rng(seed)
         self.offset_frac = offset_frac
-        self.m, self.meta = scene.build(layout, cam_w, cam_h)
+        self.arm = arm
+        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm)
         self.srv = Servo(self.m, self.meta)
         self.d = self.srv.d
         self.kin = Kin(self.m, self.meta)
@@ -126,3 +127,56 @@ class SimWorld:
     # ---- helpers -------------------------------------------------------------------------------
     def piece_for_square(self, sq):
         return self.truth_squares().get(sq)
+
+
+def _setup(self, board: "chess.Board", frac=None):
+    """Arrange the pieces to match `board` (random offsets/yaws), unused pieces in the graveyard trays, arm untouched.
+    Returns {square: body name}."""
+    frac = self.offset_frac if frac is None else frac
+    import chess as _c
+    pool = {}
+    for n in self.names:
+        pool.setdefault((self.white[n], self.typ[n]), []).append(n)
+    for k in pool:
+        pool[k].sort()
+    used, sq2name, placed = set(), {}, []
+    th = np.deg2rad(self.L.yaw_deg)
+    R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    for sq, pc in sorted(board.piece_map().items()):
+        key = (pc.color, pc.symbol().upper())
+        n = next((x for x in pool[key] if x not in used), None)
+        if n is None and pc.symbol().upper() == "Q":
+            n = None
+        if n is None:
+            raise RuntimeError(f"no spare {key} body (more than 2 queens of a colour)")
+        used.add(n)
+        sqn = _c.square_name(sq)
+        c = self.L.square_xy(sqn)
+        rad = radius_at(PIECE_NAMES[self.typ[n]], 0.002, self.L.piece_scale)
+        xy = c
+        for _ in range(200):
+            cand = c + R @ (self.rng.uniform(-1, 1, 2) * frac * self.L.square)
+            if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
+                xy = cand
+                break
+        self.put(n, xy, self.rng.uniform(0, 2 * np.pi))
+        placed.append((xy, rad))
+        sq2name[sqn] = n
+        self.where[n] = ("sq", sqn)
+    self.tray_next = [0, 0]
+    # unused bodies: spare queens (slot 0 of their colour's tray) first, other absent pieces fill the tray
+    rest = [n for n in self.names if n not in used]
+    rest.sort(key=lambda n: (self.typ[n] != "Q" or not n.endswith("_1"), n))
+    for n in rest:
+        side = 0 if self.white[n] else 1
+        idx = self.tray_next[side]
+        self.tray_next[side] += 1
+        self.put(n, self.L.tray_slot(side, idx)[:2] + self.rng.uniform(-1, 1, 2) * 0.002, self.rng.uniform(0, 2 * np.pi))
+        self.where[n] = ("tray", side, idx)
+    mujoco.mj_forward(self.m, self.d)
+    for _ in range(300):
+        mujoco.mj_step(self.m, self.d)
+    return sq2name
+
+
+SimWorld.setup = _setup

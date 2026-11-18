@@ -182,6 +182,22 @@ class Motion:
                 return worst
         return worst
 
+    def check_leaving(self, qs6, held=None, rel=None):
+        """Like check() for a path that STARTS in contact range (just grasped / just released): the clearance may
+        be below MIN_CLEAR (but not negative) over an initial stretch, and must stay >= MIN_CLEAR from then on."""
+        ds = []
+        for q in qs6:
+            d = self.cl.min_dist(q, held, rel)
+            ds.append(d)
+            if ds[0] < MIN_CLEAR and d < MIN_CLEAR and len(ds) > 1 and d < min(ds[:-1]) - 1e-4 and d < MIN_CLEAR:
+                return min(ds)          # got worse while already tight
+            if len(ds) > 8 and all(x < MIN_CLEAR for x in ds[-8:]):
+                return min(ds)
+        k = next((i for i, d in enumerate(ds) if d >= MIN_CLEAR), len(ds))
+        if k == len(ds) or min(ds[k:]) < MIN_CLEAR or min(ds[:k] or [1]) < -0.0003:
+            return min(ds)
+        return 1.0
+
     def line(self, p0, p1, n=None):
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
         n = n or max(2, int(np.ceil(np.linalg.norm(p1 - p0) / STEP)) + 1)
@@ -273,7 +289,7 @@ class Motion:
                 self.log(f"{label}: zr={zr}: IK fail")
                 continue
             qs6 = self.with_g(qs, g)
-            cl = self.check(qs6, held, rel)
+            cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: zr={zr}: clearance {cl*1000:.1f} mm")
             if cl >= MIN_CLEAR:
                 return qs6
@@ -440,3 +456,48 @@ class Skills(Motion):
         while q[5] < g_open:
             q[5] = min(g_open, q[5] + rate * srv.dt)
             srv.tick(q)
+
+
+def _press(self, xy, who):
+    """Press the clock button `who` ('w'/'b') with the closed gripper: vertical descent with button-depth feedback."""
+    w, L = self.w, self.w.L
+    closed = -0.17
+    zt = L.button_top
+    # approach column: TCP z from above the button down to where the fingertip (about 6 mm below the TCP) presses it
+    z_lo = zt - L.button_travel + 0.0063 - 0.007
+    z_hi = zt + 0.045
+    best = None
+    for tilt in TILTS:
+        for yaw in YAWS[::3]:
+            qs = self.ik_path(self.line([xy[0], xy[1], z_hi], [xy[0], xy[1], z_lo]), [yaw] * 7, [tilt] * 7, self.srv.q()[:5], adapt=False) \
+                if False else self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.srv.q()[:5])
+            if qs is None:
+                continue
+            upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
+            cl = self.check(self.with_g(upper, closed)) if upper else 1.0
+            if cl >= MIN_CLEAR and (best is None or abs(tilt) < abs(best[1])):
+                best = (yaw, tilt, qs)
+        if best:
+            break
+    if best is None:
+        raise Fail("clock", "no reachable/clear press pose")
+    yaw, tilt, qs = best
+    top = self.kin.fk(qs[0])[0]
+    path = self.travel(top, yaw, tilt, closed, TRAVEL_LADDER, label="travel_to_clock")
+    self._go(path, self.speed)
+    w.srv.wait(0.1)
+    base = self.max_btn[who]
+    self.max_btn[who] = 0.0
+    for q in qs[1:]:
+        self._go(self.with_g([q], closed), SLOW)
+        if w.button_depth(who) >= 0.85 * L.button_travel:
+            break
+    w.srv.wait(0.15)
+    pressed = self.max_btn[who] >= 0.7 * L.button_travel
+    self._go(self.with_g(qs[::-1], closed), SLOW)
+    if not pressed:
+        raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
+    w.pressed[who] += 1
+
+
+Skills.press = _press

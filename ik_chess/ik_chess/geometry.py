@@ -38,9 +38,9 @@ class Layout:
     tray_cols: int = 3
     tray_rows: int = 6
     tray_x0: float = 0.170
-    tray_y0: float = 0.115
+    tray_y0: float = 0.140
     # clock
-    clock_center: tuple = (0.160, 0.050)
+    clock_center: tuple = (0.200, 0.080)
     clock_size: tuple = (0.100, 0.045, 0.035)   # x, y, z of the body
     button_dx: float = 0.026           # buttons at clock_center.x +- button_dx
     button_travel: float = 0.006
@@ -93,7 +93,21 @@ class Layout:
 
     @property
     def button_top(self) -> float:
-        return self.clock_size[2] + 0.004   # plunger protrudes 4 mm above the body
+        return self.clock_size[2] + 0.010   # plunger protrudes 10 mm above the body (the jaw plate must not touch the body)
 
 
 DEFAULT = Layout()
+
+
+def layout_for(square: float, arm: str = "stock", near_gap: float = 0.070) -> Layout:
+    """Board of `square` metres with pieces scaled to match. Extended arm (issue #31 advice): the pan axis is 38.8 mm
+    ahead of the arm origin and the board's near edge `near_gap` beyond it: centre y = 0.0388 + near_gap + 4 s.
+    The stock layout keeps the measured team placement (centre y = 0.238)."""
+    s = square / DEFAULT.square
+    if arm == "stock":
+        cy = DEFAULT.center[1]
+    else:
+        cy = 0.0388 + near_gap + 4 * square
+    return DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=square * 1.07,
+                         tray_x0=4 * square + 0.045 + 0.045 * 0 + 0.012, tray_y0=cy - 4 * square + 0.0,
+                         border=0.0235 * s)

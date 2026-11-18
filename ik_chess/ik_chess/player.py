@@ -1,0 +1,156 @@
+"""Chess layer: turns a python-chess move into pick/place/press primitives and scores it against ground truth.
+
+Move types: normal, capture (victim to the graveyard first), castling (king then rook), en passant (the captured pawn
+is removed from its own square), promotion (pawn to the graveyard, spare queen onto the square), then the clock.
+Perception modes for where a piece is: "oracle" (ground truth - FLAGGED, upper bound), "nowrist" (square centre from
+the overhead camera), "wrist" (see ik_chess.wrist: eye-in-hand refinement)."""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+
+import chess
+import numpy as np
+
+from .motion import Fail, Skills
+
+
+@dataclass
+class MoveResult:
+    uci: str
+    kind: str
+    ok: bool
+    phase: str = ""
+    why: str = ""
+    knocked: list = field(default_factory=list)
+    err_mm: float = float("nan")
+    sim_s: float = 0.0
+    wall_s: float = 0.0
+
+
+def move_kind(board: chess.Board, mv: chess.Move) -> str:
+    if board.is_castling(mv):
+        return "castle"
+    if board.is_en_passant(mv):
+        return "en_passant"
+    k = "capture" if board.is_capture(mv) else "normal"
+    return "promo_" + k if mv.promotion else k
+
+
+class Player:
+    def __init__(self, world, skills: Skills, mode="oracle", refiner=None):
+        self.w, self.mo, self.mode, self.refiner = world, skills, mode, refiner
+        self.sq2name: dict[str, str] = {}
+
+    def reset(self, board):
+        self.sq2name = self.w.setup(board)
+
+    # ---- perception ------------------------------------------------------------------------------
+    def estimate(self, name, sq):
+        """World xy believed for piece `name` standing on square `sq`."""
+        if self.mode == "oracle":
+            return self.w.pos(name)[:2]
+        c = self.w.L.square_xy(sq)
+        if self.mode == "wrist" and self.refiner is not None:
+            return self.refiner(self, name, c)
+        return c
+
+    # ---- primitives --------------------------------------------------------------------------------
+    def _to_graveyard(self, name, sq):
+        side = 0 if self.w.white[name] else 1
+        idx = self.w.tray_next[side]
+        self.mo.pick(name, self.estimate(name, sq))
+        slot = self.w.L.tray_slot(side, idx)
+        self.mo.place(slot[:2], where=("tray", side, idx))
+        self.w.tray_next[side] += 1
+
+    def _relocate(self, name, sq_from, sq_to):
+        self.mo.pick(name, self.estimate(name, sq_from))
+        self.mo.place(self.w.L.square_xy(sq_to), where=("sq", sq_to))
+
+    def press_clock(self, white_moved: bool):
+        self.mo.press(self.w.L.button_xy(white_moved), "w" if white_moved else "b")
+
+    # ---- one move ------------------------------------------------------------------------------------
+    def play(self, board: chess.Board, mv: chess.Move, clock=True) -> MoveResult:
+        w = self.w
+        kind = move_kind(board, mv)
+        f, t = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
+        white = board.turn
+        res = MoveResult(mv.uci(), kind, False)
+        before = w.snapshot()
+        t0, s0 = time.time(), w.srv.t
+        mover = self.sq2name.get(f)
+        involved = {mover}
+        phase = "start"
+        try:
+            if mover is None or f not in w.truth_squares():
+                raise Fail("verify_source", f"source square {f} not occupied")
+            if kind in ("capture", "promo_capture"):
+                victim = self.sq2name[t]
+                involved.add(victim)
+                phase = "remove_victim"
+                self._to_graveyard(victim, t)
+                del self.sq2name[t]
+            elif kind == "en_passant":
+                vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
+                victim = self.sq2name[vsq]
+                involved.add(victim)
+                phase = "remove_victim"
+                self._to_graveyard(victim, vsq)
+                del self.sq2name[vsq]
+            if kind == "castle":
+                phase = "king"
+                self._relocate(mover, f, t)
+                rf, rt = self._rook_squares(board, mv)
+                rook = self.sq2name.pop(rf)
+                involved.add(rook)
+                phase = "rook"
+                self._relocate(rook, rf, rt)
+                self.sq2name[rt] = rook
+            elif mv.promotion:
+                phase = "promote_pawn"
+                self._to_graveyard(mover, f)
+                spare = f"{'w' if white else 'b'}_Q_1"
+                involved.add(spare)
+                phase = "promote_queen"
+                side = 0 if white else 1
+                slot = self.w.L.tray_slot(side, 0)
+                self.mo.pick(spare, self.estimate(spare, None) if self.mode == "oracle" else slot[:2])
+                self.mo.place(self.w.L.square_xy(t), where=("sq", t))
+                self.sq2name[t] = spare
+            else:
+                phase = "move"
+                self._relocate(mover, f, t)
+            self.sq2name.pop(f, None) if kind != "castle" or True else None
+            if kind not in ("castle",) and not mv.promotion:
+                self.sq2name[t] = mover
+            elif kind == "castle":
+                self.sq2name[t] = mover
+            if clock:
+                phase = "clock"
+                self.press_clock(white)
+            w.srv.wait(0.3)
+            res.ok = True
+        except Fail as e:
+            res.phase, res.why = e.phase, e.why
+        if res.ok:
+            occ = w.truth_squares()
+            if t not in occ:
+                res.ok, res.phase, res.why = False, "verify_target", f"target {t} not occupied afterwards"
+            else:
+                res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
+        res.knocked = w.knocked(before, {n for n in involved if n})
+        if res.knocked:
+            res.ok = False
+            res.phase = res.phase or "knock"
+            res.why = res.why or f"knocked {res.knocked}"
+        res.sim_s, res.wall_s = w.srv.t - s0, time.time() - t0
+        return res
+
+    @staticmethod
+    def _rook_squares(board, mv):
+        r = chess.square_rank(mv.from_square)
+        if chess.square_file(mv.to_square) == 6:
+            return chess.square_name(chess.square(7, r)), chess.square_name(chess.square(5, r))
+        return chess.square_name(chess.square(0, r)), chess.square_name(chess.square(3, r))
