@@ -51,6 +51,7 @@ def _load_mesh_sets():
 
 MESH_SETS = _load_mesh_sets()        # real Staunton meshes (profiles for collision, the mesh itself as visual)
 PIECE_SETS.update(MESH_SETS)
+MAX_KING_HEIGHT = 0.095     # m: default cap (FIDE C.02 king 78-102 mm); the 116 mm king of the old 1.84x scale made castling infeasible near the robot base
 SET_KING_HEIGHT = {}      # set name -> absolute king height (m) at which the set is built; absent: scale with the square (square / DEFAULT.square)
 
 
@@ -308,4 +309,6 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     ps = lay.piece_set
     if ps in SET_KING_HEIGHT:                  # per-set piece scale from the set's real king height
         lay = lay.with_(piece_scale=SET_KING_HEIGHT[ps] / PIECE_SETS[ps]["king"]["h"])
+    else:                                      # default: pieces scale with the square, but a king is never taller than a FIDE-like 95 mm
+        lay = lay.with_(piece_scale=min(lay.piece_scale, MAX_KING_HEIGHT / PIECE_SETS[ps]["king"]["h"]))
     return lay

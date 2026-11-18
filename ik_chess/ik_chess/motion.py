@@ -143,6 +143,7 @@ class Clearance:
 class Motion:
     def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
         self.min_clear = MIN_CLEAR
+        self.slide_in = False            # castling rook: also try a horizontal slide-in at the grasp height from beside the piece
         self.lean_search = False         # castling rook: search the descent lean (deg, +-45) for the best clearance
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
@@ -383,6 +384,20 @@ class Motion:
                         self.log(f"    lean {lns[0]:+.0f} yaw {np.degrees(yaw):.0f} tilt {tilt}: clearance {cl*1000:.1f} mm")
                     if cl >= GOOD_CLEAR:
                         break
+                if self.slide_in and not (cands and cands[-1][0] >= GOOD_CLEAR):
+                    # horizontal approach: descend vertically OFF to the side (beyond the piece, along the jaw axis), then slide in at the grasp height
+                    j_ = np.array([np.cos(yaw), np.sin(yaw)])
+                    for D in (0.05, 0.08):
+                        x0 = tcp + D * j_
+                        pts = self.line([x0[0], x0[1], zb + z_top], [x0[0], x0[1], zb + gh]) + self.line([x0[0], x0[1], zb + gh], [tcp[0], tcp[1], zb + gh])[1:]
+                        qs = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q_seed)
+                        if qs is None:
+                            continue
+                        cl = self.check(self.with_g(qs, g_open), ignore=())
+                        cands.append((cl, yaw, tilt, qs))
+                        self.log(f"    slide D={D} yaw {np.degrees(yaw):.0f} tilt {tilt}: clearance {cl*1000:.1f} mm")
+                        if cl >= self.min_clear:
+                            break
                 if cands and cands[-1][0] >= GOOD_CLEAR:          # good enough: stop searching headings (planning time)
                     break
             good = [c for c in cands if c[0] >= self.min_clear]

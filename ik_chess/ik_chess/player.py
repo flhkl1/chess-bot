@@ -107,17 +107,18 @@ class Player:
         last = None
         for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
-            self.mo.lean_search = True
+            self.mo.lean_search = False
+            self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search = 0.0, 0.0006, False
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in = 0.0, 0.0006, False, False
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search = 0.0, 0.0006, False
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in = 0.0, 0.0006, False, False
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
