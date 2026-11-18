@@ -25,7 +25,7 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 
 - Open the front door and take the lid off for PLA (an enclosed hot chamber can soften and warp PLA; tree supports need clean cooling).
 - Hardened-steel 0.4 mm nozzle, fine for PLA.
-- Easiest route: open `slicer/bambu_x1c/1_upper_arm_plus125.3mf` (and `1_forearm_plus125.3mf`; print each twice, for the follower and the leader) in OrcaSlicer (or Bambu Studio) on the Fabrication PC, check that the profile says X1C 0.4 nozzle and PLA, slice again, send.
+- Easiest route: open `slicer/bambu_x1c/1_upper_arm_plus150.3mf` (and `1_forearm_plus150.3mf`; print each twice, for the follower and the leader) in OrcaSlicer (or Bambu Studio) on the Fabrication PC, check that the profile says X1C 0.4 nozzle and PLA, slice again, send.
   If Bambu Studio complains about the Orca 3MF, import `stl/long_arm/*.stl` instead and apply the table above.
 - AMS is not needed. Single filament: use the external spool holder, or a spool in AMS slot 1 (you must tell the printer the filament type).
 
@@ -46,7 +46,7 @@ STS3215 servos are a press fit in the pockets. Printers differ by +/-0.1 mm, whi
 
 ## Warping / tolerance notes
 
-- The links are 256-267 mm of flat PLA, laid diagonally on the bed: expect a tiny curl at the ends on a cold or dirty plate. Wash the plate with dish soap and water, dry it, and do not touch the print area.
+- The links are 281-292 mm of flat PLA, laid diagonally on the bed: expect a tiny curl at the ends on a cold or dirty plate. Wash the plate with dish soap and water, dry it, and do not touch the print area.
 - Pockets print slightly small and holes slightly small in most FDM: the screw holes may need a quick pass with a 2.0 / 3.0 mm drill bit by hand.
 - Remove supports from the servo pocket and the cable tunnel with flush cutters, and test-fit a servo before assembling anything else.
 - Do not sand the servo pockets until after the gauge test says they need it.

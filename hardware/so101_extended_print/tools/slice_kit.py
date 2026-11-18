@@ -8,11 +8,13 @@ orca, prof, work = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv
 fl = str(ROOT/"tools/flatten_profile.py")
 ST, NE, OP, UP = ROOT/"stl/stock_oriented", ROOT/"stl/long_arm", ROOT/"stl/optional", ROOT/"upstream/SO-ARM100/STL/Gauges"
 LK = pathlib.Path(os.environ.get("LINKS_DIR", NE))   # final links: stl/long_arm (+125 mm per link); LINKS_DIR overrides
-UPPER = sorted(LK.glob("Upper_arm*.stl")); UNDER = sorted(LK.glob("Under_arm*.stl"))
+UPPER = sorted(LK.glob("Upper_arm*_spring.stl")) or sorted(LK.glob("Upper_arm*.stl")); UNDER = sorted(LK.glob("Under_arm*.stl"))   # the upper arm WITH the spring hook ear + pin
+SHOULDER = sorted((ROOT/"stl/springs").glob("Rotation_Pitch*springpost.stl"))   # stock shoulder bracket + spring strut and pin
 # plate name -> list of STL files
 PLATES = {
- "1_upper_arm_plus125": UPPER,   # one link per plate (267 mm: two do not share a bed). Print one for the follower, then one for the leader
- "1_forearm_plus125": UNDER,
+ "1_upper_arm_plus150": UPPER,   # one link per plate (292 mm and 281 mm: diagonal on the bed, two do not share it). Print one for the follower, then one for the leader
+ "1_forearm_plus150": UNDER,
+ "1_shoulder_bracket_springpost": SHOULDER,   # reprint of the stock Rotation_Pitch with the spring strut; one per arm
  "0_fit_gauges": [UP/"Gauge_0.STL", UP/"Gauge_tight_1.STL"],
  "2_wrist_camera_mount": [OP/"wrist_hexnut_camera_mount.stl"],
  "3_stock_spare_a_base_and_pitch": [ST/"Base_SO101.stl", ST/"Rotation_Pitch_SO101.stl", ST/"Base_motor_holder_SO101.stl"],

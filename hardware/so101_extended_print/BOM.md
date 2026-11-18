@@ -1,6 +1,6 @@
 # Bill of materials beyond the printed parts
 
-**Bottom line for the long arm (stock +125 mm links): servos are already owned (12 V), so you buy cables, a spring per arm, and a base plate.** The new links use the same servos,
+**Bottom line for the long arm (stock +150 mm links): servos are already owned (12 V), so you buy cables, a spring per arm, and a base plate.** The new links use the same servos,
 horns and fasteners as the stock links; only the length changes. Reuse everything else from the current SO-101.
 
 ## Long arm (final, #31)
@@ -11,7 +11,7 @@ horns and fasteners as the stock links; only the length changes. Reuse everythin
 | STS3215 7.4 V servo, 1/345 gear (C001) (old follower servos) | 6 | not needed: replaced by the 12 V servos; keep as spares (7.4 V bus only) | stock follower BOM: 6 x C001 ([SO-ARM100 README](https://github.com/TheRobotStudio/SO-ARM100#sourcing-parts)), about $13.89 each on Alibaba |
 | Servo screws (M2 / M3, the bags that come with the servos) | as stock | **reuse** | the new links have the same servo mounts; upstream's BOM does not list screw lengths (they come in the servo bags), and neither does the extended repo |
 | Servo horns / "passive horn" | as stock | reuse | |
-| Servo 3-pin bus cables, **longer** | follower: 2 (elbow and wrist-flex), plus 1 spare; **leader: the same 2 + 1 spare** | **buy**, per #31: about +250 mm on the elbow and wrist-flex cables vs stock | The links are 125 mm longer each. We could not verify the lengths in the stock kit, so measure after dry-fitting; a 3-pin Feetech/STS cable is a few dollars (search "STS3215 3-pin cable 300 mm"). Never stretch a cable. The leader is extended too (required), so it needs the same cables. |
+| Servo 3-pin bus cables, **longer** | follower: 2 (elbow and wrist-flex), plus 1 spare; **leader: the same 2 + 1 spare** | **buy**, per #31: about +300 mm on the elbow and wrist-flex cables vs stock | The links are 125 mm longer each. We could not verify the lengths in the stock kit, so measure after dry-fitting; a 3-pin Feetech/STS cable is a few dollars (search "STS3215 3-pin cable 300 mm"). Never stretch a cable. The leader is extended too (required), so it needs the same cables. |
 | Motor control board (Waveshare Bus Servo Adapter A), USB-C cable | 1 each per arm | reuse | board accepts 9-12.6 V |
 | **12 V, 5 A or higher DC supply**, 5.5 x 2.1 mm barrel | **2** (one per arm) | **check you have both**; the old 5 V / 7.4 V supply must not be used | see "12 V buses" |
 | Table clamps | 2 | reuse | longer arm = more tipping moment: clamp both sides of the base |
@@ -72,7 +72,7 @@ upper arm and forearm go to the **leader arm** if you want a second set, or into
 | Leader handle, trigger, wrist-roll holder | 1 each | **reuse** | leader-only stock parts; oriented copies in `stl/stock_oriented/` if one breaks |
 | Leader board, USB cable | 1 each | **reuse** | board accepts 9-12.6 V: it runs on 12 V |
 | 12 V, 5 A+ supply for the leader | 1 | check | each arm has its own board and supply |
-| Longer 3-pin cables (+250 mm vs stock) | 2 + 1 spare | buy | as for the follower |
+| Longer 3-pin cables (+300 mm vs stock) | 2 + 1 spare | buy | as for the follower |
 | Official lower-ratio 7.4 V leader servos (C046 1/147, C044 1/191) | 0-3 | **only if the leader is too stiff** (fallback) | needs a separate 7.4 V bus (own board + 5 V supply); see `LEADER.md` |
 | Counterweight / spring / rubber foam | - | optional, droop is now low-risk | `LEADER.md` |
 
@@ -87,22 +87,23 @@ Per the user, every servo on both arms is a 12 V STS3215 (30 kg*cm). What that n
 - **Software:** no LeRobot change (same `so101_follower` and `so101_leader`, same IDs, same 4096-step encoders), but **recalibrate both arms** after any servo swap; calibration files are per arm.
 - **Check when first powered:** servo temperature after 10 minutes; if an arm vibrates or buzzes, lower the P coefficient (LeRobot default for the SO-101 is 16) before assuming a fault.
 
-## Long arm: springs, base, cables (from the 57 mm study, #31)
+## Long arm: springs, base, cables (from the 57 mm study, #31 / PR #52; links and prices in the shopping list of `README.md`)
 
 | Item | Qty | Needed? | Notes |
 | --- | --- | --- | --- |
-| Shoulder gravity spring, follower | 1 | **buy** | first design from #31 (`src/robot/analysis/spring_design.py`, PR #44; a fit, untested on hardware): one **extension spring, rate 0.33 N/mm (332 N/m), free length about 93 mm**, stretched to about 169 mm at the extreme pose (about 25 N peak), preload about 10 mm stretched in the vertical pose, tune on the arm. Cancels about half the static shoulder torque (peak 1.92 to 1.03 N*m). Anchors/brackets are **not designed in this kit** (see below) |
-| Shoulder gravity spring, leader | 1 | **buy** | same spring and geometry as the follower (#31); roughly halves the load on the leader's 1/345 shoulder servo (1.86 N*m static at full stretch) |
-| Base plate | 1 | **make** | 250 x 250 x 12 mm plywood (about 0.7 kg), pan axis at the centre |
-| Clamps | 2 per arm | reuse / buy | two rear clamps of 100 N or more, **or** 4 x M4 bolts through the plate (bolt it if yaw matters) |
-| 12 V STS3215 1/345 on follower shoulder_lift and elbow_flex | 2+ | **already owned** (all servos are 12 V per the user) | 30 kg*cm = about 2.94 N*m stall; the follower's static load is about 1.8 N*m near horizontal before the spring |
-| Leader gears: 1/345 on shoulder and elbow | 2 | per #31 | if the leader is all 12 V 1/345 (assumption above) this is already so; if some leader servos are the old 7.4 V mixed set, swap shoulder and elbow to 1/345 (the follower's freed 7.4 V servos work, on a separate 7.4 V bus) |
-| Cables | +250 mm | buy | see above |
+| Extension spring, 0.306 N/mm, 70 mm hook-to-hook free length, initial tension 2 N or less, rated for 40 N and 180 mm extended without set | 1 per arm (2) + spares | **buy and test** | spec from #31. Amazon assortment (22 springs, 1.2 mm wire, 12 mm OD, 5-12 cm): https://www.amazon.com/clp/B0D1N3DKYJ . No listing states the rate, so measure it (hang-weight test in `README.md`) |
+| Printed spring anchors | 1 shoulder bracket + 1 upper arm with ear, per arm | **print** | `stl/springs/Rotation_Pitch_SO101_springpost.stl` (replaces the stock `Rotation_Pitch`) and `stl/long_arm/Upper_arm_SO101_plus150_spring.stl`; no screws or holes needed |
+| Base plate | 1 per arm | **make** | 250 x 250 x 12 mm plywood (about 0.7 kg), cut by hand; pan axis about 45 mm from the front edge; Baltic birch 12 mm, 12 x 12 in: https://www.amazon.com/12mm-Baltic-Birch-Plywood-Sheets/dp/B07NQQNS7B |
+| C-clamps, 4 inch | 2 per arm | reuse / buy | https://www.amazon.com/clp/B07ZWF1RQR (listed 1125 lb; 100 N is needed) |
+| M5 x 20 bolts, nuts and washers | 2 per arm | buy | to bolt the base through its two slots: https://www.amazon.com/Screws-Assortment-Stainless-Washers-Combination/dp/B0F3XV8NYZ |
+| 12 V, 5 A or more DC supply, 5.5 x 2.1 mm, UL listed | **2** (one per arm) | check you have both | https://www.amazon.com/12V-5A-Universal-100-240V-Converter/dp/B0C464B3MH or https://www.amazon.com/100-240V-Supply-Adapter-Switching-5-5x2-1mm/dp/B014W2ZC68 |
+| 12 V STS3215 1/345, 30 kg*cm (about 2.94 N*m stall) | all servos | **already owned** (all 12 V per the user) | the follower holds about 2.2 N*m static at the shoulder before the spring (1.09 with it); leader gears 1/345 on shoulder and elbow |
+| 3-pin servo cables, about +300 mm over stock (elbow and wrist-flex) | 2 + 1 spare per arm | buy | **no confirmed Amazon listing** (STS3215 uses a 3-pin Molex 5264-style 2.54 mm connector, GND / VCC / signal; generic RC extensions will not fit). Buy from the servo seller or crimp 22 AWG pre-crimped cable, e.g. https://www.amazon.com/Keszoox-Connector-Assortment-Compatible-Pre-Crimped/dp/B0DCYYWZT7 (check length and housing first) |
 | PETG filament | small | optional | only for small parts next to hot servos |
 
-### Spring geometry (from #31; measured from the shoulder_lift axis in the arm plane, r forward, z up)
+### Spring geometry (from #31; shoulder_lift axis at the origin, r forward, z up)
 
-- **Base anchor:** 120 mm **behind** the axis and 96 mm **above** it (about 0.21 m above the table): a post or bracket. **Caution (ours): it must turn with the shoulder_pan.** A post fixed to the plywood base would leave the arm plane as soon as the arm pans; the post has to be on the pan-rotating shoulder part (the `Rotation_Pitch` / motor-holder side), 120 mm behind the lift axis, which is behind the servo stack and may need a taller bracket than a printed part can safely carry. Not designed here and not checked for clearance with the cables or the lift-servo body.
-- **Arm anchor:** on the upper arm, 40 mm out along the link from the axis: a printed or bolted eye on the plate edge.
-- The base anchor and the arm anchor sit at the study's fit bounds; if the post cannot reach 96 mm, a longer spring or a lower post works but #31's fit must be redone.
-- **Leader:** the same geometry, same spring. The leader's pan also rotates the arm, same caution.
+- **Base hook:** 110 mm behind and 40 mm above the axis, on the pan-rotating shoulder bracket (a post on the plywood would leave the arm plane when the arm pans). Printed as a strut from the bracket's rear flange (`stl/springs/`).
+- **Arm hook:** 58 mm along the upper arm, 25 mm behind the plate centreline, on an ear on the back face of the -y rail; spring plane y = -18.3 mm (the middle of that rail).
+- Both pins ride inside the arm's width; the spring path stays at least 7.6 mm from every arm collision geom for shoulder_lift -60..+60 deg (arm agent); our mesh check is in `VERIFY.md`.
+- Same spring and geometry on the leader (leader peak static shoulder torque 1.91 to 0.77 N*m).

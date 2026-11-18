@@ -25,8 +25,9 @@ and the Ender follower plate (25 MB).
 
 `tools/build_oriented.py` regenerates all of `stl/` from `upstream/`. `slicer/` is produced by `tools/slice_kit.py` and `tools/estimate_parts.py`.
 
-| `stl/long_arm/Upper_arm_SO101_plus125.stl` | stock `Upper_arm_SO101.stl` | stretched +125 mm by `tools/lengthen_link.py` in its stock section (cut x0 about -21 mm), then laid flat (`LENGTHENING.md`) |
-| `stl/long_arm/Under_arm_SO101_plus125.stl` | the forearm body of `SO101_extended_links_mod.stl` | stretched a further +75 mm in its two-rail span (cut x0 about 2.6 mm) to stock +125, then laid flat |
+| `stl/long_arm/Upper_arm_SO101_plus150_spring.stl` | stock `Upper_arm_SO101.stl` | stretched +150 mm by `tools/lengthen_link.py` in its stock section (world-frame cut z about 203 mm), spring ear and pin added by `tools/build_spring_anchors.py`, then laid flat (`LENGTHENING.md`) |
+| `stl/springs/Rotation_Pitch_SO101_springpost.stl` | stock `Rotation_Pitch_SO101.stl` | strut and pin added (`tools/build_spring_anchors.py`), then oriented lift-axis up |
+| `stl/long_arm/Under_arm_SO101_plus150.stl` | the forearm body of `SO101_extended_links_mod.stl` | stretched a further +100 mm in its two-rail span (cut x0 about 2.6 mm) to stock +150, then laid flat |
 | `stl/candidates/*` | same sources | other lengths and sections tried for the 57 mm decision; **not for printing** |
 
 ## CAD: there is no CAD for the extended links

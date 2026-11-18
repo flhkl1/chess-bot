@@ -14,8 +14,8 @@ def torques(L1, L2):
     elbow = sum(m * (d - L1) for n, m, d in pts if n not in ("upper arm print", "elbow servo")) * G
     wrist = sum(m * (d - L1 - L2) for n, m, d in pts if n in ("wrist roll servo + holder", "handle + trigger + trigger servo")) * G
     return shoulder, elbow, wrist
-for name, L1, L2 in (("stock leader", .116, .135), ("+50 leader", .165, .185), ("+125 leader", .241, .260)):
+for name, L1, L2 in (("stock leader", .116, .135), ("+50 leader", .165, .185), ("+125 leader", .241, .260), ("+150 leader", .266, .285)):
     s, e, w = torques(L1, L2)
     print(f"{name:16s} shoulder_lift {s:.2f} N*m ({s*10.2:.1f} kg*cm)   elbow_flex {e:.2f} N*m ({e*10.2:.1f} kg*cm)   wrist_flex {w:.2f} N*m ({w*10.2:.1f} kg*cm)")
-s0 = torques(.116, .135); s1 = torques(.241, .260)
-print("ratio +125/stock:", [round(b / a, 2) for a, b in zip(s0, s1)])
+s0 = torques(.116, .135); s1 = torques(.266, .285)
+print("ratio +150/stock:", [round(b / a, 2) for a, b in zip(s0, s1)])

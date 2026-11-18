@@ -1,5 +1,0 @@
-Upper arm, stock +125 mm (267.2 mm), stock-section span
-NEW - REQUIRED x2, follower AND leader (replaces stock link); quantity 2 (1 follower + 1 leader); shoulder-lift to elbow link; stock link stretched in its stiff stock section (FEA #31: 1.4 mm tip deflection vs 2.0 mm thin rails); same file for both arms
-Printed as shown (z up), size 267 x 67 x 24 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 4h 15m 25s, 119 g (+5 g support); MK3S+ 10h 46m 31s, 114 g (+5 g support).
-File: stl/long_arm/Upper_arm_SO101_plus125.stl

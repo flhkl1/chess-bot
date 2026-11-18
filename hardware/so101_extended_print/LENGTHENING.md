@@ -1,8 +1,9 @@
 # Making and changing the link length
 
-**Status: final lengths chosen.** The 57 mm study (#31, PR #44) decided stock **+125 mm per link** (upper arm 267.2 mm, forearm 255.7 mm; follower and leader identical). The kit's links in `stl/long_arm/` were made with the tool below:
-the upper arm from the **stock** link (stock-section span: FEA 1.4 mm plate-tip deflection at 3 g vs 2.0 mm for thin rails) and the forearm from rabhishek100's Extended link (two-rail span; FEA says either section works, thin rails are lighter).
-The upstream links are STL only (no CAD), so the new links are made by editing the mesh. `tools/lengthen_link.py` does that; this page says how it works, how it was checked, and what it cannot do. The arm agent has its own helper (`lengthen_stl.py`, cuts at mesh x = 15 mm upper / 11 mm forearm) and says to print from this tool's output.
+**Status: final lengths chosen.** The 57 mm study with board borders (#31, PR #52) decided stock **+150 mm per link** (upper arm 292.2 mm, forearm 280.7 mm; follower and leader identical). It replaced the earlier +125 mm (kept in `stl/candidates/long125/`, enough for a border of 30 mm or less).
+- **Upper arm:** `tools/build_spring_anchors.py` stretches the **stock** link by 150 mm in its stock-section span (FEA: 1.4 mm plate-tip deflection at 3 g vs 2.0 mm for thin rails), in the arm agent's world frame, then adds the spring ear and pin: `stl/long_arm/Upper_arm_SO101_plus150_spring.stl`.
+- **Forearm:** `tools/make_links.py --upper-total 150 --under-total 150` stretches rabhishek100's Extended forearm in its two-rail span (FEA: either section works, thin rails lighter): `stl/long_arm/Under_arm_SO101_plus150.stl`.
+The upstream links are STL only (no CAD), so the new links are made by editing the mesh. `tools/lengthen_link.py` does that; this page says how it works, how it was checked, and what it cannot do. The arm agent has its own helper (`lengthen_stl.py`) and says to print from this tool's output.
 
 ## The method
 
