@@ -9,14 +9,14 @@ Question: with real statics / FEA software, is the long-arm SO-101 (follower and
 | 1 | Forearm plate, all loads incl. servo stall | in-plane >= 9.0, layer >= 3.6 (2-3) | PASS |
 | 2 | Upper-arm plate rails / yoke, all loads | in-plane >= 8.8, layer >= 3.8 away from the ear (2-3) | PASS |
 | 3 | Spring ear root, first ear (v1) | layer 2.2 sustained (3), 1.9-2.9 stall (2) | FAIL |
-| 4 | Spring ear root, print kit's gusseted ear | <<GUSSET_SF>> | <<GUSSET_STATUS>> |
+| 4 | Spring ear root, print kit's gusseted ear (6 perimeters) | layer 8.7 sustained at 2.4 mm bricks (v1: 5.0 at the same mesh, 2.2 at 1.5 mm), 10.5 at 1.8 mm; stall 7.1 (target 3 / 2) | PASS (follower stall re-run at 1.8 mm pending) |
 | 5 | Shoulder bracket + spring post (31 N max spring) | in-plane >= 5.8, layer >= 3.9 (2); 100 N design load layer 0.8 | PASS (spring < 45 N) |
 | 6 | Horn screws, 4 x M3 at stall | bearing SF 8-16 vs yield (2) | PASS |
 | 7 | Horn-hole layer adhesion in the yoke at stall | 1.8 (tets) - 3.3 (bricks) (2); operating 4.5 (3) | MARGINAL: 6 perimeters around the holes |
 | 8 | Servo ear screws | bearing 6.3-9.4, pull-out 2.9 (2) | PASS |
 | 9 | Servo spline / horn slip | not published | PENDING (test 2) |
 | 10 | Leader forearm yoke, 20 N hand force | layer 1.1-1.6 (2); allowable 11 N | FAIL at 20 N; PENDING print-kit reinforced yoke (target SF 3 at 30 N) |
-| 11 | Leader upper arm, 20 N hand force | <<LEADER_UPPER_SF>> | <<LEADER_UPPER_STATUS>> |
+| 11 | Leader upper arm yoke, 20 N hand force at the far pose (14 N.m at the shoulder) | in-plane 2.0-3.5, layer **0.63-1.2** (2); allowable about 6 N (4.5 N.m) | FAIL at 20 N; PENDING print-kit reinforced yoke |
 | 12 | Splice strength (plates, bolts, tenon) | >= 14 (2) | PASS |
 | 13 | Splice slip (friction grip) | 2.3-4.8 as tightened, 1.1-1.3 after creep at stall (1.5) | FAIL after creep; PENDING print-kit bearing splice (dowel pins / fitted bolts, target 3) |
 | 14 | Servo torque with the spring, far corner | 2.2 (1.5) | PASS |
@@ -35,7 +35,7 @@ Question: with real statics / FEA software, is the long-arm SO-101 (follower and
 | question | answer |
 |---|---|
 | Will the links break? | **No.** At servo stall (2.94 N.m, the largest torque the servos can apply) the 99.9th-percentile principal stress in the PLA shell is 3-5 MPa against 45 MPa yield: in-plane safety factor (SF) >= 9 everywhere on both plates, shoulder bracket SF >= 5.8. The links are not the weak point. |
-| Weakest printed spots | (1) the **spring-ear root** on the upper arm (layer adhesion, SF 2.2 sustained with the first ear, below the target 3; the print kit's gusseted ear is re-checked below), (2) the **leader forearm yoke** when a 20 N hand force is applied at the handle (layer SF 1.1; allowable hand force at SF 2 is about 11 N), (3) the **splice** of the two-piece links is slip-critical (friction grip), strength is fine. |
+| Weakest printed spots | (1) the **spring-ear root** on the upper arm (layer adhesion, SF 2.2 sustained with the first ear, below the target 3; the print kit's gusseted ear is re-checked below), (2) the **leader yokes** (horn-screw holes at the elbow end of the forearm and the shoulder end of the upper arm) when a 20 N hand force leans on the handle at the far pose: layer SF 1.1 (forearm) and 0.63 (upper arm); the horn pattern holds about 4.5 N.m at SF 2, i.e. a 6 N pull at 0.7 m (upper arm) or 11 N (forearm) at the handle; this is beyond what a backdriven servo transmits unless the joint sits on its stop, (3) the **splice** of the two-piece links is slip-critical (friction grip), strength is fine. |
 | Will the robot tip over? | **Yes with the planned base**: the 250x250x12 mm plate, free-standing or with 2 rear clamps (61 N), fails every case, including the static far reach. The base lifts about the REAR edge when the TCP presses down or the leader is pulled, and tips about the FRONT edge when the arm hangs out. **Fix: hold the plate down at its 4 corners** (20 mm from the corners; worst pull per fastener 6 N operating, 112 N blocked TCP, 150 N collision stall, 110 N leader hand pull at 30 N, 269 N for a leader yank assumed at 90 N peak / 30 ms): #8 wood screws (250 N) cover everything except the yank, **M4 T-nuts or inserts (600 N) pass everything with SF 2.0 at the yank**; or clamp a 700 x 800 x 18 mm plywood sheet to the desk at 4 points (<= 106 N per clamp against 500 N hand-tight). See the stability section; details in `docs/ANTI_TIP.md` (PR #66). |
 | Servo torque | Without the spring the shoulder needs 2.4 N.m at the far corner (stall 2.94, 82%): the spring is required. With the spring the shoulder needs 1.33 N.m (45% of stall) at the far corner and 1.05 N.m at most over the 128 grasp/carry poses. |
 | Placement accuracy | **Fails the "few mm" budget on paper**: +-0.5 deg servo backlash on pan/lift/elbow/wrist stacks to 13 mm worst case (7 mm RSS) at the far squares, dominated by the pan joint (reach 0.66-0.71 m). Link sag adds up to 3.3 mm (deterministic, repeatable), encoder resolution 1.2 mm. Gravity and the spring keep the lift and elbow gear lash on one side at 124 of 128 poses, so those two contribute a repeatable offset, not random play; the pan joint has no gravity load and its play is random. Measure the real backlash first (test plan). |
@@ -60,9 +60,9 @@ Targets: SF >= 3 for sustained loads (gravity, spring: PLA creeps), >= 2 for tra
 | Forearm plate | servo stall, 5 TCP directions + pan stall | rails 2.3-3.3 MPa, yoke 3.3-4.4 MPa | in-plane >= 9.0, layer >= 3.6 (2) | **PASS** |
 | Upper arm plate (follower), spring ear v1 | far reach + spring (sustained) | rails 1.2 MPa; ear root sigma_zz 3.1 + tau 3.6 MPa | in-plane 22.7; layer **2.2** (3) | **FAIL (ear root)** |
 | Upper arm plate, spring ear v1 | servo stall (5 directions + lateral) | yoke 3.4-4.6 MPa | in-plane >= 8.8; layer 1.9-2.9 (2) | marginal (stall_lateral 1.9) |
-| Upper arm plate, gusseted ear (print-kit-split) | far reach + spring, stall | see 3.2 | see 3.2 | <<GUSSET>> |
+| Upper arm plate, gusseted ear (print-kit-split) | far reach + spring, stall | ear root layer 8.7 / 7.1 (2.4 mm bricks), 10.5 (1.8 mm) | layer >= 7.1 (3 / 2) | **PASS** |
 | Leader forearm plate, 20 N hand force at the handle | down / up at the far and bent pose | yoke 6-7 MPa | in-plane 3.1-3.5, layer **1.1-1.6** (2) | **FAIL at 20 N**, PASS up to about 11 N |
-| Leader upper arm | 20 N hand force | <<LEADER_UPPER>> | | |
+| Leader upper arm (gusseted ear plate) | 20 N hand force, 5 directions, 2 poses | yoke 17-18 MPa at 20 N | in-plane 2.0-3.5, layer **0.63-1.2** (2) | **FAIL at 20 N**, PASS up to about 6 N (4.5 N.m joint torque) |
 | Shoulder bracket (Rotation_Pitch) + spring post | stall, far reach, spring working max 23.6 N / hard stop 31.2 N | post 2.7 MPa, pocket body 6-8 MPa, pan flange 2-6 MPa | in-plane >= 5.8, layer >= 3.9 (2), sustained layer 4.4 (3) | **PASS** |
 | Spring post at the 100 N design load | 100 N on the pin | body 30 MPa, pan flange layer SF 0.8 | in-plane 1.5, layer 0.8 | **FAIL** at 100 N: keep the spring below about 45 N (it peaks at 31 N at the hard stop) |
 | Horn screws (4 x M3 on r = 7.2 mm) | servo stall 2.94 N.m | 102 N per screw, bearing 3-6 MPa in PLA | 8-16 vs yield (2) | **PASS** |
@@ -86,16 +86,39 @@ Targets: SF >= 3 for sustained loads (gravity, spring: PLA creeps), >= 2 for tra
 
 Hot-spot stress is the 99.9th percentile of the max principal stress in the shell material; the table gives the worst region (horn end, rails, pocket end, transition). Full numbers: `results/structural/fe/*.json`, tables `results/structural/tables.md`. Stress maps in the deck (`results/structural/feh/`): the stress is highest in the bottom skin around the yoke and at the rail-to-end transitions, as bending theory says, and the pocket end is almost unloaded (the servo body carries it).
 
-<<LINKTABLE>>
+| link (mesh) | case | class | target SF | in-plane SF (region) | layer SF (region) | verdict |
+|---|---|---|---|---|---|---|
+| forearm, 1.5 mm bricks | `static_far_spring` | sustained | 3 | 25.6 (horn_end) | 9.2 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `static_horiz_spring` | sustained | 3 | 25.0 (horn_end) | 9.0 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `static_scanworst_spring` | sustained | 3 | 21.6 (transition) | 9.9 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `static_scanworst_fore_spring` | sustained | 3 | 21.6 (transition) | 9.9 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `stall_down` | transient | 2 | 13.5 (horn_end) | 4.9 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `stall_up` | transient | 2 | 15.9 (transition) | 7.4 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `stall_push_in` | transient | 2 | 10.2 (horn_end) | 3.6 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `stall_push_out` | transient | 2 | 9.0 (transition) | 4.6 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `stall_lateral` | transient | 2 | 20.7 (horn_end) | 8.0 (horn_end) | **PASS** |
+| forearm, 1.5 mm bricks | `stall_lateral_mid` | transient | 2 | 19.7 (horn_end) | 7.6 (horn_end) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `static_far_spring` | sustained | 3 | 22.7 (horn_end) | 2.2 (rails) | **FAIL** |
+| upper arm, ear v1, 1.5 mm bricks | `static_horiz_spring` | sustained | 3 | 19.3 (horn_end) | 2.1 (rails) | **FAIL** |
+| upper arm, ear v1, 1.5 mm bricks | `static_scanworst_spring` | sustained | 3 | 12.1 (horn_end) | 3.8 (horn_end) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `static_scanworst_fore_spring` | sustained | 3 | 12.9 (horn_end) | 4.1 (horn_end) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `stall_down` | transient | 2 | 10.1 (horn_end) | 2.1 (rails) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `stall_up` | transient | 2 | 9.7 (transition) | 2.5 (rails) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `stall_push_in` | transient | 2 | 13.1 (horn_end) | 2.2 (rails) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `stall_push_out` | transient | 2 | 14.7 (pocket_end) | 2.3 (rails) | **PASS** |
+| upper arm, ear v1, 1.5 mm bricks | `stall_lateral` | transient | 2 | 17.4 (pocket_end) | 1.9 (rails) | **FAIL** |
+| upper arm, ear v1, 1.5 mm bricks | `stall_lateral_mid` | transient | 2 | 8.8 (pocket_end) | 2.1 (pocket_end) | **PASS** |
+
+With the gusseted ear (upper arm, 1.8 mm bricks) the `rails` layer SF at the ear root is 10.5 sustained instead of 2.2; the remaining upper-arm layer SF is at the yoke holes (3.3-4.1).
 
 ### 3.2 Spring ear
 
-<<EARTEXT>>
+The first ear (v1) has a sharp inside corner where its I-section strut meets the rail (print x = 70, y = 66, z = -2 mm, ear printed pointing up): sigma_zz 3.1 MPa and tau_xz 3.6 MPa at the 25 N working load, interlayer SF 2.2 with 1.5 mm bricks, and the hot spot **grows as the mesh is refined** (SF 5.0 at 2.4 mm), the signature of a singular corner; beam theory gives a nominal strut stress below 1 MPa. The print kit's gusseted ear (root widened from +-9 to +-15 mm over the last 10 mm, 6 perimeters; branch `print-kit-split`) gains 1.5-1.7x at equal mesh (layer SF at the ear root, 2.4 mm bricks: far reach 5.0 -> 8.7, stall down 4.7 -> 7.1, push-in 4.8 -> 7.1) and has SF 10.5 at 1.8 mm for the sustained far-reach load, i.e. PASS for 3 sustained / 2 transient. A real root fillet R >= 3 mm is still advisable because a sharp inside corner never converges. Spring post on the shoulder bracket: SF 16 in-plane / 11 layer at 27 N, but at the 100 N design load the pan-flange layer SF falls to 0.8: the spring must stay below about 45 N (31 N at the hard stop).
 
 ### 3.3 Credibility
 
 * **Mesh convergence (forearm, voxel bricks, stall push-in; 1.5 mm is production).** Rail stress 2.03 / 2.28 / 2.29 MPa for 2.4 / 1.8 / 1.5 mm (converged, 0.4% last step); the yoke hot spot 2.9 / 2.6 / 3.3 MPa varies +-12% (hole staircase); distal rotation 13.0 / 14.9 / 16.1 mrad (+8% last step), hand beam 14.5 mrad. Peak stresses at sharp inside corners (ear root, rail-to-end steps) do **not** converge (singular): they are reported at the 99.9th percentile and the real geometry needs the fillets requested from the print kit.
-* **Hand beams vs FE (rails).** Upper arm far reach 1.21 vs 1.23 MPa, forearm 1.15 vs 1.19 MPa, stall down 2.44 vs 2.61 / 2.18 vs 2.29 MPa, forearm push-in 3.08 vs 3.25 MPa: within 5-10% (hand beams use the rasterised STL sections with the same shell/infill model).
+* **Hand beams vs FE (rails), 22 cases on both plates.** Median difference 10%; half the cases within 10%, 82% within 30%, full range -41% to +87% (largest: upper arm lateral stall at mid pose, FE 2.7 vs hand 1.4 MPa, where the ear's lateral load enters the rail; FE is higher in 15 of 22). Examples: upper far reach 1.21 vs 1.23 MPa, forearm 1.15 vs 1.19, stall down 2.44 vs 2.61 and 2.18 vs 2.29, forearm push-in 3.08 vs 3.25. The hand beams use the rasterised STL sections with the same shell/infill model and are used only for ranking and the TCP sag; all SFs come from the FE.
 * **CalculiX vs scikit-fem** (same mesh, same loads, same orthotropic per-element material; upper arm +125, tets, stall down): maximum displacement 0.763098 vs 0.763098 mm (relative difference 7e-7), 99.9th percentile von Mises 6.86 vs 7.59 MPa (+11%, scikit-fem samples more quadrature points).
 * **Mesh type** (original +125 upper arm STL as tets vs bricks): <<MESHTYPE>>
 * **PETG** (forearm, 1.8 mm): stresses identical (SF unchanged), rotation 23.7 vs 14.9 mrad (1.6x as the modulus ratio says). Keep PLA for the long plates (stiffness), PETG only next to hot servos.
@@ -111,7 +134,20 @@ Free body: only external forces on robot + plate (gravity, inertia from MuJoCo, 
 * **Portable option:** one 18 mm plywood sheet (700 x 800 per robot, 800 x 800 shared by two robots facing each other) with 4 desk-edge C-clamps needs at most 106 N (123 N for two robots) per clamp against 500 N hand-tight; 2 rear clamps alone would need 4598 N.
 * Capacities, friction and the 1.5 kg board are assumptions: pull-test the screws / clamps with a luggage scale (test plan 5).
 
-<<STABILITYTABLE>>
+Required pull per fastener (N) against capacity, or tipping SF when free-standing (final load set, details in `docs/ANTI_TIP.md` of PR #66 and `results/structural/stability/`; follower and leader, +140/+150, mu 0.3):
+
+| case (target SF) | plate free | plate + 2 rear clamps (500 N) | plate + 4 corner #8 screws (250 N) | plate + 4 M4 inserts / T-nuts (600 N) | 600 x 600 sheet free | sheet + 4 corner screws (300 N) |
+|---|---|---|---|---|---|---|
+| follower static far reach (2) | SF 0.41 | 53 N | 6 N | 6 N | SF 9.1 | 0 N |
+| follower operating dynamics, torque-capped (2) | SF 0.02 | 311 N | 28 N | 28 N | SF 0.43 | 0 N |
+| follower blocked TCP / fault (1.5) | SF 0.00 | 596 N (FAIL) | 53-112 N | 53-112 N | SF 0.04 | 29 N |
+| follower collision stall (2) | SF 0.00 | 801 N (FAIL) | 72-150 N | 72-150 N | SF 0.04 | 43 N |
+| leader static (2) | SF 0.51 | 37 N | 5 N | 5 N | SF 11 | 0 N |
+| leader 20-30 N hand pull (2) | SF 0.00 | 772 N (FAIL) | 68-110 N | 68-110 N | SF 0.12 | 20 N |
+| leader yank (90 N peak, 30 ms, assumed) | - | - | 269 N (FAIL vs 250) | 269 N (SF 2.0 on the 306 N peak) | - | - |
+| verdict | FAIL | FAIL | PASS except the yank | **PASS (recommended)** | FAIL | PASS |
+
+Two robots facing each other on one 900 x 600 x 18 mm sheet (5.8 kg + 1.5 kg board and clock): free-standing SF 0.55-0.93 (FAIL), 2 rear clamps need 679 N (FAIL), 4 end clamps or 4 corner screws per robot pass (<= 38 N per fastener). Portable: one 18 mm sheet (700 x 800 per robot, 800 x 800 for two) with 4 desk-edge C-clamps needs at most 106 N (123 N) per clamp against 500 N hand-tight. Plate stiffness with corner screws: worst stall tilt 0.06 deg (0.7 mm at the TCP), plate bending stress 1.6 MPa.
 
 ## 5. TCP budget, backlash and the spring
 

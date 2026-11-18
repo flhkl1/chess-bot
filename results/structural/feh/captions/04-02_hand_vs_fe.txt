@@ -1,1 +1,1 @@
-Every load case: hand beam (rasterised STL sections with shell and infill) against the CalculiX rail stress: within 5-30%, most within 10%.
+Every load case: hand beam (rasterised STL sections with shell and infill) against the CalculiX rail stress: median difference 10%, 82% of cases within 30%, worst +87% (upper arm lateral stall at the mid pose).

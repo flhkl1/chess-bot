@@ -17,7 +17,7 @@ FIG = RESULTS / "figs"; FEH = RESULTS / "feh"; CAP = FEH / "captions"
 GREEN, AMBER, RED = "#d4edda", "#fff3cd", "#f8d7da"
 
 
-def table_fig(rows, header, colw, out, title, subtitle="", fs=12, figsize=(17, 9.5)):
+def table_fig(rows, header, colw, out, title, subtitle="", fs=13, figsize=(17, 9.5)):
     """Manual table: fixed column widths (characters), wrapped text, row height from the line count, last element of each row = colour key."""
     fig = plt.figure(figsize=figsize); ax = fig.add_axes([0.01, 0.01, 0.98, 0.98]); ax.axis("off"); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     ax.text(0.0, 0.985, title, fontsize=19, fontweight="bold", va="top")
@@ -27,7 +27,7 @@ def table_fig(rows, header, colw, out, title, subtitle="", fs=12, figsize=(17, 9
     lh = 0.0285 * fs / 12.0; y = 0.90
     def row(cells, fills, bold=False):
         nonlocal y
-        wr = [textwrap.fill(str(c), int(w * 1.25 * 12.0 / fs * 1.45)) for c, w in zip(cells, colw)]; n = max(c.count("\n") + 1 for c in wr); h = lh * n + 0.012
+        wr = [textwrap.fill(str(c), int(w * 1.0 * 12.0 / fs * 1.45)) for c, w in zip(cells, colw)]; n = max(c.count("\n") + 1 for c in wr); h = lh * n + 0.012
         for k, (c, f) in enumerate(zip(wr, fills)):
             ax.add_patch(plt.Rectangle((xs[k], y - h), xs[k + 1] - xs[k], h, fc=f, ec="#bbb", lw=0.8))
             ax.text(xs[k] + 0.004, y - 0.006, c, fontsize=fs, va="top", fontweight="bold" if bold else "normal", linespacing=1.15)
@@ -43,18 +43,18 @@ def overview():
     rows = [
         ["Forearm plate (follower)", "operating + servo stall, 5 TCP directions", "in-plane SF >= 9.0, layer SF >= 3.6 (target 2-3)", "PASS", "g"],
         ["Upper-arm plate, spring ear v1", "far reach + spring (sustained)", "rails 1.2 MPa; ear root layer SF 2.2 (target 3)", "FAIL: ear root", "r"],
-        ["Upper-arm plate, gusseted ear", "far reach, stall", "<<GUSSET_ROW>>", "<<GUSSET_V>>", "a"],
-        ["Shoulder bracket + spring post", "stall, far reach, spring 31 N max", "in-plane SF >= 5.8, layer >= 3.9", "PASS (fails at 100 N)", "g"],
+        ["Upper-arm plate, gusseted ear (6 perimeters)", "far reach + spring, servo stall", "ear root layer SF 8.7 / 7.1 (2.4 mm), 10.5 (1.8 mm); target 3 / 2", "PASS", "g"],
+        ["Shoulder bracket + spring post", "stall, far reach, spring 31 N max", "in-plane SF >= 5.8, layer >= 3.9", "PASS (spring < 45 N)", "g"],
         ["Horn holes (yoke), layer adhesion", "servo stall 2.94 N.m", "layer SF 1.8 (tets) - 3.3 (bricks); operating 4.5", "MARGINAL at stall", "a"],
-        ["Leader forearm", "20 N hand force at the handle", "layer SF 1.1-1.6 (target 2); 11 N allowable", "FAIL at 20 N", "r"],
-        ["Splice (two-piece links)", "stall", "bolts/plates SF >= 14; friction slip SF 1.1-1.3 after creep", "OK, slip-critical", "a"],
+        ["Leader forearm / upper-arm yoke", "20 N hand force at the handle, far pose", "layer SF 1.1 / 0.63 (target 2); allowable 11 N / 6 N", "FAIL at 20 N; reinforced yoke pending", "r"],
+        ["Splice (two-piece links)", "stall", "bolts/plates SF >= 14; friction slip SF 1.1-1.3 after creep", "slip FAIL; bearing splice pending", "a"],
         ["Servo torque", "far corner, with / without spring", "1.33 / 2.41 N.m of 2.94", "PASS only with spring", "a"],
         ["Base: plate free / 2 rear clamps", "static, stall, hand pull", "SF 0.0-0.4; clamps need 600-800 N", "FAIL", "r"],
-        ["Base: plate + 4 corner screws / M4 inserts", "all cases, follower + leader", "<= 72 N per fastener (capacity 250 / 600 N)", "PASS", "g"],
+        ["Base: plate + 4 corner hold-downs", "stall, collision, 30 N hand, leader yank", "<= 150 N (yank 269 N): #8 screws 250 N, M4 inserts / T-nuts 600 N", "PASS with M4 inserts", "g"],
         ["TCP error budget (backlash +-0.5 deg)", "128 grasp/carry poses", "13 mm worst case, 7 mm RSS, sag 3.3 mm", "FAIL on paper, measure", "r"],
         ["Creep / fatigue", "sustained and cyclic stress", "plates 1.2-1.8 MPa vs 15.7 MPa allowable", "PASS", "g"],
     ]
-    table_fig(rows, ["part", "load case", "result", "verdict"], [25, 28, 46, 20], FIG / "overview.png",
+    table_fig(rows, ["part", "load case", "result", "verdict"], [26, 27, 44, 24], FIG / "overview.png",
               "Long arm +140/+150: links will not break, the planned base will tip", "Targets: SF >= 3 sustained, >= 2 transient, 1.5 base fault. CalculiX + scikit-fem, PLA with FDM shell/infill, 50% layer knock-down.")
 
 
@@ -74,7 +74,7 @@ def text_slide(title, lines, out, fs=13, figsize=(17, 9.5)):
     ax.text(0.0, 1.0, title, fontsize=18, fontweight="bold", transform=ax.transAxes, va="top")
     y = 0.92
     for ln in lines:
-        wrapped = textwrap.fill(ln, 150); n = wrapped.count("\n") + 1
+        wrapped = textwrap.fill(ln, 118); n = wrapped.count("\n") + 1
         ax.text(0.0, y, wrapped, fontsize=fs, transform=ax.transAxes, va="top"); y -= 0.045 * n + 0.02
     fig.savefig(out, dpi=100, bbox_inches="tight"); plt.close(fig)
 
@@ -141,7 +141,7 @@ def build():
     overview(); convergence(); bracket_fig(); gusset_fig(); handfe_fig(); splice_fig()
     text_slide("Credibility checks", [
         "Mesh convergence (forearm, 3 brick sizes): rail stress 2.03 / 2.28 / 2.29 MPa (converged to 0.4%), yoke hot spot +-12% (staircase), distal rotation 13.0 / 14.9 / 16.1 mrad against 14.5 mrad from the hand beam.",
-        "Hand beams vs FE rails: within 5-10% on both plates for all load cases (scatter slide).",
+        "Hand beams vs FE rails (22 cases): median difference 10%, 82% within 30%, range -41% to +87% (scatter slide); SFs come from the FE.",
         "CalculiX vs scikit-fem (same mesh, loads, orthotropic per-element material): max displacement 0.763098 vs 0.763098 mm (7e-7); 99.9th percentile von Mises 6.86 vs 7.59 MPa (+11%, scikit-fem samples more quadrature points).",
         "Load sets: equilibrium residual < 0.1 N in every run, support reaction < 0.1 N; MuJoCo wrench check: axis moment = qfrc_inverse to 1e-15; gravity droop direction matches MuJoCo.",
         "Material model: mass fraction 0.41 vs 0.43 from the slicer's filament estimate; PETG gives identical stresses and 1.6x the deflection.",
@@ -156,13 +156,22 @@ def build():
         "6. Command the IK player with torque-feasible accelerations only (about 6-20 rad/s^2); the written AMAX needs 9 N.m at the shoulder.",
         "7. Measure the servo backlash (pan first) before accepting the placement budget; the paper budget is 13 mm worst case.",
     ], FIG / "recommendations.png")
+    text_slide("Backlash measurement (run by the user, never without the user at the arm)", [
+        "Setup: base screwed down, dial indicator (0.01 mm) on a magnetic base on the table (or ruler + phone camera, +-0.5 mm), spring scale 5-10 N; test each joint at the far pose (pan 0, lift 72, elbow -68, wrist 25 deg, spring fitted).",
+        "A. Torque off: pull the gripper tip to +5 N, 0, -5 N, 0 (3 cycles), read the gauge at 0, +-1, +-2, +-5 N. The jump of the reading around 0 N = lash (gear train + horn + printed parts); the slope outside = elastic compliance (forearm FE: 1 mm per 10 N).",
+        "B. Torque on, lowest speed: command the joint to the target from below (start >= 5 deg away), wait 2 s, read; then from above; 5 times each, alternating. CSV: joint,approach,dial_mm,lever_mm.",
+        "C. Pan: read tangentially at the tip; it has no gravity preload, so expect the largest random play.",
+        "D. Touch the 4 board corners + centre twice from two directions, mark with a pencil: the spread is the real placement error (paper budget 13 mm worst case, 7 mm RSS).",
+        "E. python src/robot/analysis/structural/backlash_analyze.py readings.csv prints lash per joint (mm, deg), repeatability and the far-square error.",
+        "F. Accept if the far-square RSS is below about 5 mm; otherwise approach every target from the same side, or compensate in software; record in RESULTS.md.",
+    ], FIG / "backlash.png")
     text_slide("Physical test plan", [
         "1. Print one forearm, clamp the horn end, hang 0.5 / 1 / 2 kg at the pocket: predicted tip deflection 0.99 mm per 10 N (upper arm 0.69 mm), max shell stress 2.4 MPa per 10 N; deviation > 25% means the infill model needs recalibration. PETG 1.6x.",
         "2. Horn screws: hang 1.5 kg at 0.2 m (= 2.94 N.m stall) for 10 min: no rotation, no cracks around the 4 holes.",
         "3. Servo stall against a fixed stop at the far pose (current-limited): look for cracks, log current and case temperature.",
         "4. Spring: measure the rate (0.302 N/mm expected), 24 h at the hard-stop length (173 mm, 31 N): ear creep and root crack.",
         "5. Base: 4 corner screws, pull the TCP with a 50 N scale up and sideways: no lift-off; try the 2 rear clamps to see them fail at 15-20 N.",
-        "6. Backlash / repeatability: dial indicator at the TCP, +-2 deg per joint; 64 squares twice with the king; compare with 13 / 7 mm.",
+        "6. Backlash: dial indicator at the TCP, procedure on the next slide (docs section 9); compare with 13 / 7 mm.",
         "7. Thermal: thermocouple on the shoulder pocket wall and servo case during 20 min of pick-and-place; stop at 50 C wall.",
         "8. Splice: hang 2 kg at the pocket, re-torque after 24 h, read the sag change and any rattle; +-5 N for slip.",
     ], FIG / "test_plan.png")
@@ -172,7 +181,7 @@ def build():
              ("03-01_ear", FIG / "ear_gusset.png", "Spring ear on the upper arm: the first ear (v1) has a sharp root; its hot spot gets worse as the mesh is refined (SF 5.0 at 2.4 mm, 2.2 at 1.5 mm, target 3 sustained). The print kit's gusseted ear gains 1.5-1.7x at equal mesh (8.7 at 2.4 mm), which extrapolates to about 3.8 at 1.5 mm."),
              ("03-02_bracket", FIG / "bracket.png", "Shoulder bracket with the spring post (CalculiX): in-plane SF >= 5.8 and layer SF >= 3.9 at servo stall, post SF 16 / 11 at the 27 N spring load; but at the 100 N design load the flange layer SF is 0.8: keep the spring below about 45 N (it peaks at 31 N at the lift hard stop)."),
              ("04-01_convergence", FIG / "convergence.png", "Mesh convergence on the forearm with three brick sizes: rail stress is converged (2.28 -> 2.29 MPa), the yoke hole hot spot scatters +-12% (staircase), the distal rotation approaches the hand-beam value."),
-             ("04-02_hand_vs_fe", FIG / "hand_vs_fe.png", "Every load case: hand beam (rasterised STL sections with shell and infill) against the CalculiX rail stress: within 5-30%, most within 10%."),
+             ("04-02_hand_vs_fe", FIG / "hand_vs_fe.png", "Every load case: hand beam (rasterised STL sections with shell and infill) against the CalculiX rail stress: median difference 10%, 82% of cases within 30%, worst +87% (upper arm lateral stall at the mid pose)."),
              ("04-03_credibility", FIG / "credibility.png", "Credibility checks and known limits: convergence, hand beams, CalculiX vs scikit-fem (displacements agree to 7e-7), equilibrium, mass check, PETG."),
              ("05-01_stability_fix", RESULTS / "stability/slide_stability_fix.png", "Base stability at +140/+150: the plate must be held down at its 4 corners. Cells = required pull per fastener against capacity (#8 wood screw 250 N pull, M4 insert 600 N, C-clamp 500 N); free-standing and 2 rear clamps fail; 4 corner screws or inserts pass with <= 72 N; a 600x600 sheet needs its own corner screws."),
              ("05-02_tipping_sf", RESULTS / "stability/tipping_sf_ext150.png", "Tipping safety factors per case without and with the clamps (+150 bracket): everything below 2 except the static case with clamps."),
@@ -180,7 +189,8 @@ def build():
              ("06-02_spring_signfix", FIG / "spring_signfix.png", "Spring sign flips come from gravity, not the spring: preload only drives the net torque to zero. Moving the pan axis from 70 to 100 mm from the board edge makes the shoulder torque one-sided at all 128 poses (spring unchanged) and keeps the lift above -49.5 deg."),
              ("07-01_splice", FIG / "splice.png", "Two-piece links: bolts, plates and tenon have SF >= 14; the splice is slip-critical (friction grip of 4 x M3 per rail): SF 2.3-4.8 as tightened and half of that after PLA preload relaxation; slip would rotate the joint by 20 mrad (9 mm at the TCP). Washers, 0.25 N.m, re-torque after 24 h."),
              ("08-01_recommendations", FIG / "recommendations.png", "Recommendations in priority order."),
-             ("08-02_test_plan", FIG / "test_plan.png", "Physical test plan with FE predictions to compare against.")]
+             ("08-02_test_plan", FIG / "test_plan.png", "Physical test plan with FE predictions to compare against."),
+             ("08-03_backlash", FIG / "backlash.png", "Backlash measurement procedure for the real arm (dial gauge at the TCP, reversing loads per joint, then the analysis script); added to the build checklist.")]
     for name, src, text in order:
         if Path(src).exists():
             shutil.copy(src, FEH / f"{name}.png"); (CAP / f"{name}.txt").write_text(text + "\n")
