@@ -57,7 +57,7 @@ parts = trimesh.load(EXT, force="mesh").split(only_watertight=False)
 parts.sort(key=lambda p: -p.extents.max())
 for p, name in zip(parts, ["Upper_arm_SO101_extended", "Under_arm_SO101_extended"]):
     if name.startswith("Upper"): assert abs(p.extents.max() - 192.2) < 0.5
-    q = best_flat(p); q.export(ROOT/"stl"/"new_extended"/f"{name}.stl")
+    q = best_flat(p); q.export(ROOT/"stl"/"superseded_extended_50mm"/f"{name}.stl")
     info[name] = dict(ext=[round(x, 1) for x in q.extents], overhang_mm2=round(overhang(q)), vol_cm3=round(q.volume/1000, 1), watertight=bool(q.is_watertight))
     print("ext", name, info[name])
 # ---- optional camera mounts. The hex-nut wrist mount keeps upstream's orientation (upstream says print as oriented).

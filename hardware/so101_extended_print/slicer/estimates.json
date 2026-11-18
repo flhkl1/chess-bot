@@ -1,21 +1,4 @@
 {
- "bambu_x1c/1_extended_links": {
-  "plates": [
-   {
-    "time": "5h 30m 49s",
-    "filament_g": 155.16,
-    "support_g": 7.7,
-    "objects": [
-     "Upper_arm_SO101_extended.stl",
-     "Under_arm_SO101_extended.stl"
-    ]
-   }
-  ],
-  "files": [
-   "Upper_arm_SO101_extended.stl",
-   "Under_arm_SO101_extended.stl"
-  ]
- },
  "bambu_x1c/0_fit_gauges": {
   "plates": [
    {
@@ -162,23 +145,6 @@
  },
  "bambu_x1c/4_overhead_webcam_cam_mount_top": {
   "error": "slice failed"
- },
- "prusa_mk3s/1_extended_links": {
-  "plates": [
-   {
-    "time": "13h 51m 49s",
-    "filament_g": 147.95,
-    "support_g": 7.2,
-    "objects": [
-     "Upper_arm_SO101_extended.stl",
-     "Under_arm_SO101_extended.stl"
-    ]
-   }
-  ],
-  "files": [
-   "Upper_arm_SO101_extended.stl",
-   "Under_arm_SO101_extended.stl"
-  ]
  },
  "prusa_mk3s/0_fit_gauges": {
   "plates": [
@@ -361,6 +327,66 @@
   ],
   "files": [
    "overhead_webcam_cam_mount_top.stl"
+  ]
+ },
+ "bambu_x1c/1_upper_arm_plus125": {
+  "plates": [
+   {
+    "time": "4h 15m 25s",
+    "filament_g": 119.22,
+    "support_g": 5.1,
+    "objects": [
+     "Upper_arm_SO101_plus125.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus125.stl"
+  ]
+ },
+ "bambu_x1c/1_forearm_plus125": {
+  "plates": [
+   {
+    "time": "3h 9m 50s",
+    "filament_g": 94.21,
+    "support_g": 4.2,
+    "objects": [
+     "Under_arm_SO101_plus125.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Under_arm_SO101_plus125.stl"
+  ]
+ },
+ "prusa_mk3s/1_upper_arm_plus125": {
+  "plates": [
+   {
+    "time": "10h 46m 31s",
+    "filament_g": 114.41,
+    "support_g": 4.9,
+    "objects": [
+     "Upper_arm_SO101_plus125.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus125.stl"
+  ]
+ },
+ "prusa_mk3s/1_forearm_plus125": {
+  "plates": [
+   {
+    "time": "8h 25m 22s",
+    "filament_g": 91.16,
+    "support_g": 4.7,
+    "objects": [
+     "Under_arm_SO101_plus125.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Under_arm_SO101_plus125.stl"
   ]
  }
 }

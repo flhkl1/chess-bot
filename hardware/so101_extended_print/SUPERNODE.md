@@ -34,15 +34,16 @@ Draft email (send before the first trip; it is also useful to ask for the traini
 
 ## Which printer to use
 
-**Use the Bambu X1 Carbon for the two long links.** From our OrcaSlicer 2.5.1 estimates (0.2 mm, 4 walls, 20% gyroid, supports; see `slicer/estimates.json`):
+**Use the Bambu X1 Carbon for the long links.** From our OrcaSlicer 2.5.1 estimates (0.2 mm, 4 walls, 20% gyroid, supports; see `slicer/estimates.json`):
 
 | Plate | X1C | MK3S+ |
 | --- | --- | --- |
-| both extended links on one plate | **5 h 31 m, 155 g** | 13 h 52 m, 148 g |
+| upper arm +125 mm (one plate) | **4 h 15 m, 119 g** | 10 h 47 m, 114 g |
+| forearm +125 mm (one plate) | **3 h 10 m, 94 g** | 8 h 25 m, 91 g |
 | fit gauges | 23 m | 1 h 07 m |
 | wrist camera mount (default print) | 31 m | 1 h 17 m |
 
-The MK3S+ is a fallback (it has plenty of bed, 250 x 210 mm; the 192 mm link fits) but overnight-long prints do not fit the "nothing left overnight" rule.
+The MK3S+ is a fallback (250 x 210 mm bed: the 267 mm upper arm fits only diagonally) but overnight-long prints do not fit the "nothing left overnight" rule.
 These are OrcaSlicer's estimates, not the printers' own; expect the real time to differ (we did not measure), most of all on the MK3S+.
 
 ## Settings for the common candidates
@@ -55,4 +56,4 @@ The same table applies if Supernode's machines are different from the above, or 
 | Prusa MK3S+ (Supernode) | 250 x 210 x 210 | "Original Prusa i3 MK3S & MK3S+ 0.4 nozzle", 0.20 mm QUALITY, filament "Prusament PLA" or "Generic PLA" | put the long links diagonally if needed; glue stick on smooth sheets |
 | Prusa MK4 / MK4S | 250 x 210 x 220 | 0.20 mm | as MK3S+ but faster |
 | Bambu Lab P1S / P1P | 256 x 256 x 256 | like the X1C | no AMS needed |
-| Bambu Lab A1 mini | 180 x 180 x 180 | **too small** for the links (192 mm) | upstream's A1 mini plate is only for the stock parts |
+| Bambu Lab A1 mini | 180 x 180 x 180 | **too small** for the links (256-267 mm) | upstream's A1 mini plate is only for the stock parts |

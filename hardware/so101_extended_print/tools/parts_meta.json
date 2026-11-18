@@ -19,23 +19,23 @@
   "color": "#6b8fb3",
   "n": 2
  },
- "Upper_arm_SO101_extended": {
-  "key": "Upper_arm_SO101_extended",
-  "file": "stl/new_extended/Upper_arm_SO101_extended.stl",
-  "title": "Upper arm, +50 mm (192.2 mm long)",
+ "Upper_arm_SO101_plus125": {
+  "key": "Upper_arm_SO101_plus125",
+  "file": "stl/long_arm/Upper_arm_SO101_plus125.stl",
+  "title": "Upper arm, stock +125 mm (267.2 mm), stock-section span",
   "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
-  "qty": "2 (1 follower + 1 leader, both REQUIRED)",
-  "why": "shoulder-lift to elbow link, from rabhishek100 extended links; the leader uses the identical stock link, so the same file is printed twice",
+  "qty": "2 (1 follower + 1 leader)",
+  "why": "shoulder-lift to elbow link; stock link stretched in its stiff stock section (FEA #31: 1.4 mm tip deflection vs 2.0 mm thin rails); same file for both arms",
   "color": "#c0504d",
   "n": 3
  },
- "Under_arm_SO101_extended": {
-  "key": "Under_arm_SO101_extended",
-  "file": "stl/new_extended/Under_arm_SO101_extended.stl",
-  "title": "Forearm (Under arm), +50 mm (180.9 mm long)",
+ "Under_arm_SO101_plus125": {
+  "key": "Under_arm_SO101_plus125",
+  "file": "stl/long_arm/Under_arm_SO101_plus125.stl",
+  "title": "Forearm (Under arm), stock +125 mm (255.7 mm), thin two-rail span",
   "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
-  "qty": "2 (1 follower + 1 leader, both REQUIRED)",
-  "why": "elbow to wrist link, from rabhishek100 extended links; the leader uses the identical stock link, so the same file is printed twice",
+  "qty": "2 (1 follower + 1 leader)",
+  "why": "elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); same file for both arms",
   "color": "#c0504d",
   "n": 4
  },

@@ -18,12 +18,16 @@ and the Ender follower plate (25 MB).
 
 | File(s) | From | Change |
 | --- | --- | --- |
-| `stl/new_extended/Upper_arm_SO101_extended.stl`, `Under_arm_SO101_extended.stl` | the two bodies of `SO101_extended_links_mod.stl` | split into one file per link; laid flat on the bed (face chosen for the least overhang area, see `tools/build_oriented.py`); no geometry change |
+| `stl/superseded_extended_50mm/Upper_arm_SO101_extended.stl`, `Under_arm_SO101_extended.stl` (superseded) | the two bodies of `SO101_extended_links_mod.stl` | split into one file per link; laid flat on the bed (face chosen for the least overhang area, see `tools/build_oriented.py`); no geometry change |
 | `stl/stock_oriented/*.stl` | the 11 bodies of `Prusa_Follower_SO101.stl` and the 3 leader-only bodies of `Prusa_Leader_SO101.stl` (already arranged for printing, z up, by TheRobotStudio) | split into one file per part, each moved to the origin |
 | `stl/optional/wrist_hexnut_camera_mount.stl` | `Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module/stl/SO-ARM101_camera_wrist_mount.stl` | unchanged copy (upstream: "print as oriented in the STL") |
 | `stl/optional/overhead_*.stl` | `Optional/Overhead_Cam_Mount_*/stl/*.stl` | those STLs are in assembled pose, so laid flat the same way; the long side is along X |
 
 `tools/build_oriented.py` regenerates all of `stl/` from `upstream/`. `slicer/` is produced by `tools/slice_kit.py` and `tools/estimate_parts.py`.
+
+| `stl/long_arm/Upper_arm_SO101_plus125.stl` | stock `Upper_arm_SO101.stl` | stretched +125 mm by `tools/lengthen_link.py` in its stock section (cut x0 about -21 mm), then laid flat (`LENGTHENING.md`) |
+| `stl/long_arm/Under_arm_SO101_plus125.stl` | the forearm body of `SO101_extended_links_mod.stl` | stretched a further +75 mm in its two-rail span (cut x0 about 2.6 mm) to stock +125, then laid flat |
+| `stl/candidates/*` | same sources | other lengths and sections tried for the 57 mm decision; **not for printing** |
 
 ## CAD: there is no CAD for the extended links
 
@@ -33,5 +37,5 @@ real CAD and cannot be edited like one.
 
 The closest real CAD is the stock links in SO-ARM100:
 `upstream/SO-ARM100/STEP/SO101/Upper_arm_SO101.step` and `Under_arm_SO101.step` (plus the 10 other stock parts, and the hex-nut camera mount's
-`SO-ARM101_camera_wrist_mount.step`). If you ever need to change the extended links, stretch those STEP files by 50 mm in CAD (the
-extended STLs are the geometric reference to check against), or ask the repo author whether he has the source CAD (open an issue on his repo).
+`SO-ARM101_camera_wrist_mount.step`). If you ever need to change the extended links, stretch those STEP files by 125 mm in CAD (the
+`stl/long_arm` STLs are the geometric reference to check against), or ask the repo author whether he has the source CAD (open an issue on his repo).
