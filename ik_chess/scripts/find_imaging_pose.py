@@ -1,64 +1,227 @@
-"""Search an imaging (parking) pose per robot that keeps the arm out of the overhead camera's view of the board.
-python scripts/find_imaging_pose.py ARM SQUARE BORDER  -> prints the best joint vectors and the occlusion percentages."""
-import itertools, json, sys
+"""Search the resting (parking) pose of each robot. Occlusion of the board + border + piece volume (overhead AND diagonal camera) is a HARD
+constraint, as are joint/soft limits, self-collision, >= 30 mm clearance, the camera stand and power-loss safety; the cost is height,
+holding torque (gravity + shoulder spring), trip time to the near-rank ready pose.
+    python scripts/find_imaging_pose.py ARM SQUARE_M BORDER_M [--gap MM] [--quick] [--out FILE.json]
+Writes one JSON line (the layout key, the pose per robot, metrics) to FILE (default stdout); scripts/imaging_merge.py merges them."""
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import sys
+import time
 from pathlib import Path
-import chess, mujoco, numpy as np
+
+import mujoco
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ik_chess.arm import HOME_Q
-from ik_chess.geometry import layout_for
-from ik_chess.imaging import Occlusion
-from ik_chess.world import SimWorld
+from ik_chess import restpose as R                      # noqa: E402
+from ik_chess.arm import STALL                         # noqa: E402
+from ik_chess.imaging import BorderOcclusion           # noqa: E402
+from ik_chess.scene import arm_name                     # noqa: E402
+from ik_chess.motion import Skills                     # noqa: E402
 
-arm, sq, bd = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
-L = layout_for(sq, arm, border=bd, two_robots=True)
-w = SimWorld(L, seed=3, arm=arm)
-w.setup(chess.Board())
-occ = Occlusion(w)
-m, d = w.m, w.d
-rbs = w.meta["robots"]
-
-
-def arm_geoms(k):
-    ids = set()
-    for b in range(m.nbody):
-        x = b
-        while x > 0:
-            if x == rbs[k]["base"]:
-                ids.add(b)
-                break
-            x = m.body_parentid[x]
-    return np.isin(m.geom_bodyid, list(ids))
+W_H, W_SUM, W_MAX, W_TRIP, W_MOVE = 1.0 / 0.40, 1.0, 1.5, 0.25, 0.3      # cost: height (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
+SPRING_F_MAX = 20.0                                          # N: hold the spring well inside its 25.8 N rating (VERIFICATION.md item 7)
+GRIP = 0.3
+LO = np.array([-1.91986, R.LIFT_SOFT, -1.69, -1.658])
+HI = np.array([1.91986, 1.74533, 1.69, 1.658])
 
 
-def contacts_bad(k, ag):
-    for i in range(d.ncon):
-        c = d.contact[i]
-        if (ag[c.geom1] or ag[c.geom2]) and c.dist < 0.002:
-            return True
-    return False
+def cost(r, trip):
+    return W_H * r["height"] + W_SUM * r["tau_sum"] + W_MAX * r["tau_max"] + W_TRIP * trip
 
 
-for s in w.servos:
-    s.set_pose(HOME_Q)
-best_q = {}
-grid = list(itertools.product((-1.9, -1.5, -1.1, 0.0, 1.1, 1.5, 1.9), (-1.74, -1.4, -0.9, -0.5, 0.0, 0.5), (-1.5, -0.5, 0.3, 1.0, 1.69), (-1.5, -0.5, 0.5, 1.5)))
-for k in (0, 1):
-    ag = arm_geoms(k)
-    res = []
-    for pan, lift, el, wf in grid:
-        q = np.array([pan, lift, el, wf, 0.0, 0.3])
-        if lift < m.jnt_range[m.joint(rbs[k]['prefix'] + 'shoulder_lift').id][0] - 1e-6:
-            continue                      # outside the arm's joint range (long arm: lift >= -57 deg)
-        w.servos[k].set_pose(q)
-        mujoco.mj_forward(m, d)
-        if contacts_bad(k, ag):
+class Both:
+    """Occlusion in two cameras behind one .measure()."""
+
+    def __init__(self, w):
+        self.cams = [BorderOcclusion(w, "overhead"), BorderOcclusion(w, "diag")]
+
+    def measure(self):
+        a, b = (c.measure() for c in self.cams)
+        a["diag"] = b
+        a["hidden_points"] += b["hidden_points"]
+        a["margin_px"] = min(a["margin_px"], b["margin_px"])
+        return a
+
+
+def q6(p4):
+    return np.array([p4[0], p4[1], p4[2], p4[3], 0.0, GRIP])
+
+
+def cheap(w, geo, spring, k, q, other_q):
+    """Fast filter + cost without renders. -> (cost, height, tau) or None."""
+    R.set_poses(w, [q if i == k else other_q[i] for i in range(2)])
+    if R.self_collision(w, k, geo):
+        return None
+    h = R.height(geo, k)
+    tau = R.hold_torque(w, k, spring)
+    return h, tau
+
+
+TEMPLATES = {
+    "stock fold": lambda pan: q6([pan, -0.99, 1.69, 1.0]),
+    "ready crane": lambda pan: q6([pan, 0.0, 0.0, 1.5]),
+    "side tuck": lambda pan: q6([pan, -0.5, 1.4, 1.2]),
+}
+
+
+def mirror(q):
+    """Reflect a pose across the board's mid line (robot 1 faces robot 0): same joints, pan negated."""
+    m = q.copy()
+    m[0] = -m[0]
+    return m
+
+
+def fold_standin(k):
+    return q6([-1.8 if k == 0 else 1.8, -0.99, 1.69, 0.66])
+
+
+def summarize(r):
+    rs = r["robots"]
+    out = dict(height=max(x["height"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
+               trip=max(x.get("trip", 0) for x in rs), clear=min(x["clear"] for x in rs), stand=min(x["stand"] for x in rs),
+               spring_F=max(x["spring_F"] for x in rs), hidden=r["occlusion"]["hidden_points"], margin_px=r["occlusion"]["margin_px"],
+               ok=r["ok"], fails=r["fails"])
+    if "limp" in r:
+        out["limp_touch"] = sorted({str(t) for v in r["limp"].values() for t in v["touches"]})
+        out["limp_moved"] = max(max(v["moved"]) for v in r["limp"].values())
+        out["limp_settled"] = all(v["settled"] for v in r["limp"].values())
+        out["limp_height"] = max(v["max_height"] for v in r["limp"].values())
+        out["limp_final"] = [q[:4] for q in r["limp"][0.0]["final"]]
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("arm")
+    ap.add_argument("square", type=float)
+    ap.add_argument("border", type=float)
+    ap.add_argument("--gap", type=float, default=None, help="pan axis to playing area, mm (default recommended_gap(border))")
+    ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    t0 = time.time()
+    w = R.make_world(a.arm, a.square, a.border, None if a.gap is None else a.gap / 1000.0)
+    geo, spring, occ = R.Geo(w), R.Spring(a.arm), Both(w)
+    ready = [Skills(w, k).ready_pose() for k in (0, 1)]
+    print(f"world built {time.time()-t0:.0f}s; ready {np.round(ready[0][:4], 2)}", file=sys.stderr, flush=True)
+
+    def full(qs, label="", limp=False):
+        r = R.evaluate(w, geo, spring, occ, qs, ready, limp=limp, label=label)
+        for k in (0, 1):
+            if r["robots"][k]["spring_F"] > SPRING_F_MAX:
+                r["fails"].append(f"r{k} spring {r['robots'][k]['spring_F']:.0f} N")
+        r["ok"] = not r["fails"]
+        return r
+
+    def good(r, k):
+        return not any(s.startswith(f"r{k} ") for s in r["fails"]) and r["occlusion"]["hidden_points"] == 0
+
+    rows = {}
+    # ---- the old pose and the three templates, as pairs (robot 1 = mirror of robot 0 for the templates) ------------------
+    try:
+        old = json.load(open(Path(__file__).resolve().parents[2] / "results/ik_chess/restpose/imaging_poses_before.json"))
+        key = min((v for v in old.values() if arm_name(v["arm"]) == arm_name(a.arm)), key=lambda v: abs(v["square"] - a.square) * 1000 + abs(v["border"] - a.border) * 100)
+        qo = [np.array(key["poses"][str(k)][0]) for k in (0, 1)]
+        rows["old tower"] = (qo, summarize(full(qo, "old", limp=True)))
+        print("old", rows["old tower"][1], file=sys.stderr, flush=True)
+    except Exception as e:                              # noqa: BLE001
+        print("no old pose:", e, file=sys.stderr)
+    pans = np.deg2rad(np.arange(-110, 111, 10.0))
+    for name, f in TEMPLATES.items():
+        best = None
+        for pan in pans:
+            q0 = f(pan)
+            if (q0[:4] < LO - 1e-9).any() or (q0[:4] > HI + 1e-9).any():
+                continue
+            qs = [q0, mirror(q0)]
+            r = full(qs, name)
+            nf = len(r["fails"])
+            c = cost(r["robots"][0], r["robots"][0]["trip"]) + 100 * nf
+            if best is None or c < best[0]:
+                best = (c, qs, r)
+        qs = best[1]
+        rows[name] = (qs, summarize(full(qs, name, limp=True)))
+        print(name, np.round(qs[0][:4], 2).tolist(), {k: v for k, v in rows[name][1].items() if k in ("height", "tau_sum", "hidden", "limp_moved", "limp_touch", "fails")}, file=sys.stderr, flush=True)
+
+    # ---- grid search of robot 0 (robot 1 parked as the mirror fold), mirror onto robot 1, refine, power-loss ranking ----------
+    step = (np.deg2rad(20), np.deg2rad(14), np.deg2rad(20), np.deg2rad(20)) if not a.quick else (np.deg2rad(30),) * 4
+    grids = [np.arange(LO[i], HI[i] + 1e-9, step[i]) for i in range(4)]
+    other = fold_standin(1)
+    cand = []
+    for p in itertools.product(*grids):
+        q = q6(p)
+        res = cheap(w, geo, spring, 0, q, [q, other])
+        if res is None:
             continue
-        p, f = occ.measure()
-        res.append((f * 1000 + p, p, f, q))
-    res.sort(key=lambda r: r[0])
-    print(f"robot {k}: {len(res)} collision-free poses; best 3:", [(round(r[1], 1), round(r[2], 1), np.round(r[3][:4], 2).tolist()) for r in res[:3]], flush=True)
-    w.servos[k].set_pose(res[0][3] if res else HOME_Q)
-    best_q[k] = (res[0][3].tolist() if res else HOME_Q.tolist(), res[0][1] if res else None, res[0][2] if res else None)
-p, f = occ.measure()
-print("both parked: partly occluded %.1f %%, fully %.1f %%" % (p, f))
-print(json.dumps(dict(arm=arm, square=sq, border=bd, poses=best_q, partly=p, fully=f)))
+        h, tau = res
+        if h > 0.50:
+            continue
+        L_, F_ = spring.tendon(q[1])
+        if F_ > SPRING_F_MAX:
+            continue
+        cand.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[0]), q))
+    cand.sort(key=lambda c: c[0])
+    print(f"robot 0: {len(cand)} cheap-feasible, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
+
+    def pair_ok(q):
+        r = full([q, mirror(q)])
+        return r, all(good(r, k) for k in (0, 1))
+
+    feas = []
+    for c0, q in cand[:400]:
+        r, ok = pair_ok(q)
+        if ok:
+            feas.append((cost(r["robots"][0], r["robots"][0]["trip"]), q))
+            if len(feas) >= 30:
+                break
+    print(f"{len(feas)} feasible pairs, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
+    refined = []
+    for c0, q in feas[:8]:
+        best_c, best_q = c0, q
+        for sz in (np.deg2rad(6), np.deg2rad(3), np.deg2rad(1.5)):
+            improved = True
+            while improved:
+                improved = False
+                for i in range(4):
+                    for sgn in (-1, 1):
+                        p = best_q.copy()
+                        p[i] += sgn * sz
+                        if not (LO[i] - 1e-9 <= p[i] <= HI[i] + 1e-9):
+                            continue
+                        r, ok = pair_ok(p)
+                        if ok:
+                            c = cost(r["robots"][0], r["robots"][0]["trip"])
+                            if c < best_c - 1e-6:
+                                best_c, best_q, improved = c, p, True
+        refined.append((best_c, best_q))
+    refined.sort(key=lambda c: c[0])
+    picks = []
+    for c, q in refined:
+        r = full([q, mirror(q)], "search", limp=True)
+        s = summarize(r)
+        tot = c + W_MOVE * s.get("limp_moved", 9)
+        print(f"  cand q={np.round(q[:4], 3).tolist()} cost {c:.3f} moved {s.get('limp_moved', 0):.2f} ok={r['ok']} {r['fails'][:2]}", file=sys.stderr, flush=True)
+        if r["ok"]:
+            picks.append((tot, q, s))
+    if not picks:
+        raise SystemExit("no pose passes every hard constraint")
+    picks.sort(key=lambda c: c[0])
+    qbest = picks[0][1]
+    rows["searched"] = ([qbest, mirror(qbest)], picks[0][2])
+    final = full([qbest, mirror(qbest)], "chosen", limp=True)
+    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, gap=float(w.L.center[1] - 0.0388 - 4 * a.square),
+               poses={str(k): [rows["searched"][0][k].tolist(), final["occlusion"]["hidden_points"], 0.0] for k in (0, 1)},
+               partly=0.0, fully=0.0, final=final, rows={n: dict(q=[q.tolist() for q in qs], **sm) for n, (qs, sm) in rows.items()})
+    line = json.dumps(out, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+    if a.out:
+        Path(a.out).write_text(line + "\n")
+    print(line)
+    print("verdict ok" if final["ok"] else f"FAILS {final['fails']}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
