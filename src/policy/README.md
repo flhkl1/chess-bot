@@ -14,11 +14,11 @@ Seed 7000 is the first part of the paper's training chain, so our 400 demos are 
 The paper trains with 8 GPUs; one A100 for one night trains a smaller budget, so compare against the paper's curve at a similar demo count and step count, not its best number.
 
 ## Extended SO-101 (issue #39)
-The arm is moving to the Extended SO-101 (upper arm 165 mm, forearm 185 mm, `src/robot/arms/`), so the stock-arm policy `pi05_king_reach_v1` is retrained. Kripner's code is untouched; `extended/apply_extended_arm.py <vla-chess dir>` turns a checkout into its extended-arm twin (link offsets, masses, link meshes, a re-solved READY stance). Run every vla-chess command below from that patched copy.
+The arm is moving to the Extended SO-101 (upper arm 165 mm, forearm 185 mm, `src/robot/arms/`), so the stock-arm policy `pi05_king_reach_v1` is retrained. Kripner's code is untouched; `extended/apply_extended_arm.py <vla-chess dir> [--arm short|long] [--upper-ext dU --fore-ext dF] [--cell-mm S --board-x X --board-y Y]` turns a checkout into the chosen arm's twin (default `short` = stock; `long` = the extended arm: link offsets, masses, meshes, a re-solved READY stance; `--cell-mm` scales pieces and board). Run every vla-chess command below from that patched copy.
 
 | Step | Where | Command |
 |---|---|---|
-| 1. Sim demos on the extended arm | any Linux box, CPU (dibs: 3-4 cores, 5 GB) | `cp -r third_party/vla-chess /tmp/vla-ext && python src/policy/extended/apply_extended_arm.py /tmp/vla-ext && cd /tmp/vla-ext && HF_LEROBOT_HOME=<dir> MUJOCO_GL=egl PYTHONPATH=. python <repo>/src/policy/collect_mac.py king_reach_ext --n 400 --seed 7000 --style reach --workers 3` |
+| 1. Sim demos on the extended arm | any Linux box, CPU (dibs: 3-4 cores, 5 GB) | `cp -r third_party/vla-chess /tmp/vla-ext && python src/policy/extended/apply_extended_arm.py /tmp/vla-ext --arm long && cd /tmp/vla-ext && HF_LEROBOT_HOME=<dir> MUJOCO_GL=egl PYTHONPATH=. python <repo>/src/policy/collect_mac.py king_reach_ext --n 400 --seed 7000 --style reach --workers 3` |
 | 2. Hand to Colab | | `(cd <dir>/local/king_reach_ext && zip -q -r -0 king_reach_ext.zip .)`, `git archive -o chess-bot-ext.zip HEAD src/policy src/robot/arms src/sim src/board`; both to `My Drive/chess_pi05/` |
 | 3. Fine-tune from v1 + eval | Colab A100 | `train_pi05_extended.ipynb` (clones Kripner twice: stock for the baseline, patched for the new arm) |
 

@@ -7,7 +7,7 @@ forearm 135 -> 185 mm. Everything in vla-chess derives from assets/so101/so101.{
 the two link meshes there (the same numbers as src/robot/arms/so101_extended.*), and re-seeds the places
 that bake in stock joint angles (the IK seeds and the READY stance; see PATCHES below).
 
-  python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--upper-mm 165] [--fore-mm 185]
+  python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--arm short|long | --upper-ext dU --fore-ext dF]
         [--cell-mm 57] [--board-x 0.0] [--board-y 0.238]
 
 Parametric for the final configuration (#31/#44): arm link lengths (the elbow and wrist offsets; READY is
@@ -152,11 +152,17 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float):
                'density = float(kd["mass"]) * T.PIECE_SCALE ** 3 / sum(part_vols)')
 
 
+PRESETS = {"short": (0.0, 0.0), "long": (49.0, 50.0)}   # (upper, forearm) extension over stock, mm
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vla_chess")
-    ap.add_argument("--upper-mm", type=float, default=165.0)
-    ap.add_argument("--fore-mm", type=float, default=185.0)
+    ap.add_argument("--arm", choices=sorted(PRESETS), default="short",
+                    help="short = stock SO-101 (default, no link change); long = the extended arm (placeholder 49/50 mm "
+                         "until #31/#44 fixes the final point); or give --upper-ext/--fore-ext")
+    ap.add_argument("--upper-ext", type=float, default=None, help="upper-arm extension over stock (mm)")
+    ap.add_argument("--fore-ext", type=float, default=None, help="forearm extension over stock (mm)")
     ap.add_argument("--cell-mm", type=float, default=None, help="square size (default: Kripner 30.9375 mm, pieces unscaled)")
     ap.add_argument("--board-x", type=float, default=0.0, help="board centre x (m), base frame")
     ap.add_argument("--board-y", type=float, default=0.238, help="board centre y (m), base frame")
@@ -165,27 +171,35 @@ def main():
     if (root / MARK).exists():
         print("already applied"); return
     d = root / "assets" / "so101"
-    sub(d / "so101.xml", retarget(XML, a.upper_mm, a.fore_mm))
-    sub(d / "so101.urdf", retarget(URDF, a.upper_mm, a.fore_mm))
-    for f in ("upper_arm_so101_v1_ext50_lp.stl", "under_arm_so101_v1_ext50_lp.stl"):
-        shutil.copy(ARMS / f, d / "assets" / f)
+    du, df = PRESETS[a.arm]
+    du = a.upper_ext if a.upper_ext is not None else du
+    df = a.fore_ext if a.fore_ext is not None else df
+    a.upper_ext, a.fore_ext = du, df
+    stock_arm = (du, df) == (0.0, 0.0)
+    if not stock_arm:
+        sub(d / "so101.xml", retarget(XML, 116.0 + du, 135.0 + df))
+        sub(d / "so101.urdf", retarget(URDF, 116.0 + du, 135.0 + df))
+        for f in ("upper_arm_so101_v1_ext50_lp.stl", "under_arm_so101_v1_ext50_lp.stl"):
+            shutil.copy(ARMS / f, d / "assets" / f)
     if (a.board_x, a.board_y) != (0.0, 0.238):
         patch_text(root, "chess/task.py", "BOARD_CENTER = (0.0, 0.238)", f"BOARD_CENTER = ({a.board_x!r}, {a.board_y!r})")
     if a.cell_mm is not None:
         scale_pieces(root, a.cell_mm, a.board_x, a.board_y)
-    out = subprocess.run([sys.executable, "-I", "-c", SOLVE % (READY_P, READY_A)], cwd=root,
-                         capture_output=True, text=True, env={"PYTHONPATH": str(root)})
-    if out.returncode:
-        sys.exit("READY solve failed:\n" + out.stderr[-800:])
-    t = json.loads(out.stdout.strip().splitlines()[-1])
-    m = (root / "model.py").read_text()
-    m2 = re.sub(r'READY_TICKS = \{[^}]*\}',
-                'READY_TICKS = {"shoulder_pan": 1980, "shoulder_lift": %d, "elbow_flex": %d,\n               "wrist_flex": %d, "wrist_roll": 2046, "gripper": 2128}'
-                % (t["shoulder_lift"], t["elbow_flex"], t["wrist_flex"]), m, count=1)
-    assert m2 != m
-    (root / "model.py").write_text(m2)
+    t = None
+    if not stock_arm:
+        out = subprocess.run([sys.executable, "-I", "-c", SOLVE % (READY_P, READY_A)], cwd=root,
+                             capture_output=True, text=True, env={"PYTHONPATH": str(root)})
+        if out.returncode:
+            sys.exit("READY solve failed:\n" + out.stderr[-800:])
+        t = json.loads(out.stdout.strip().splitlines()[-1])
+        m = (root / "model.py").read_text()
+        m2 = re.sub(r'READY_TICKS = \{[^}]*\}',
+                    'READY_TICKS = {"shoulder_pan": 1980, "shoulder_lift": %d, "elbow_flex": %d,\n               "wrist_flex": %d, "wrist_roll": 2046, "gripper": 2128}'
+                    % (t["shoulder_lift"], t["elbow_flex"], t["wrist_flex"]), m, count=1)
+        assert m2 != m
+        (root / "model.py").write_text(m2)
     (root / MARK).write_text(json.dumps(vars(a)) + "\n")
-    print("applied to", root, "READY ticks", t)
+    print("applied to", root, f"arm +{du:g}/+{df:g} mm", "READY ticks", t)
 
 
 if __name__ == "__main__":
