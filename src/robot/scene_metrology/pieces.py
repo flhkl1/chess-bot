@@ -184,6 +184,7 @@ class Fit:
         self.head = np.array([20.0, 7.0, 25.0, 50.0])       # knight head box [length, half-width, z0, z1] (mm)
         self.use_head = True
         self.self_cal = True
+        self.grid_init = True
         self.shift = {}                                      # view name -> (dx, dy) pixels
         for L in layers:
             self.shift.setdefault(getattr(L, "view", L.cam.name), np.zeros(2))
@@ -247,7 +248,7 @@ class Fit:
         return [sample(sd_model, P_obs) * W, sample(ctx["sd"], P_mod) * W, DE * W]
 
     # ---------------------------------------------------------------- type step: profile (h, r) of one letter
-    def fit_type(self, t, x0, iters=12, prior_w=None, smooth_w=None, verbose=False):
+    def fit_type(self, t, x0, iters=12, prior_w=None, smooth_w=None, verbose=False, eval_only=False):
         prior_w = PRIOR_W if prior_w is None else prior_w
         smooth_w = SMOOTH_W if smooth_w is None else smooth_w
         ids = self.types[t]
@@ -290,6 +291,9 @@ class Fit:
             return J
 
         x0 = np.clip(x0, lo + 1e-6, hi - 1e-6)
+        if eval_only:                                           # robust cost of one parameter vector (soft-L1, f = 1.5 px)
+            f = res(x0)
+            return float(np.sum(2 * 1.5 ** 2 * (np.sqrt(1 + (f / 1.5) ** 2) - 1)))
         sol = least_squares(res, x0, jac=jac, bounds=(lo, hi), method="trf", max_nfev=iters, x_scale=np.r_[3.0, np.full(NODES, 1.0)] if t != "N" else np.r_[3.0, np.full(NODES, 1.0), 3.0, 1.5, 3.0, 3.0],
                             loss="soft_l1", f_scale=1.5, xtol=1e-10, ftol=1e-10, gtol=1e-10)
         if t == "N":
@@ -383,11 +387,29 @@ class Fit:
         sol = least_squares(res, x0, jac=jac, method="trf", max_nfev=iters, loss="soft_l1", f_scale=1.5, bounds=(-25, 25), x_scale=2.0)
         res(sol.x)
 
+    def init_type(self, t, h_guess=None):
+        """Coarse search for the start of a type's fit: robust cost of the generic Staunton prior shape over a grid of heights and radius scales (the
+        silhouette-based height of a single view is wrecked by merged neighbours, so it is only used to centre the grid)."""
+        best = (np.inf, None)
+        for h in np.arange(25.0, 131.0, 6.0):
+            for sc in (0.75, 1.0, 1.35):
+                r = np.clip(prior_r(t, h) * sc, R_BOUNDS[0] + 0.1, R_BOUNDS[1] - 0.1)
+                c = self.fit_type(t, np.r_[h, r], eval_only=True)
+                if c < best[0]:
+                    best = (c, (h, r))
+        return best[1]
+
     # ---------------------------------------------------------------- driver
     def run(self, h_init: dict, outer=3, verbose=False):
         for t in LETTERS:
             if self.types[t]:
                 self.params[t] = (h_init[t], prior_r(t, h_init[t]))
+        if self.grid_init:                                    # coarse model-based start, types in order of height so that tall neighbours are already roughly right
+            for t in "KQBNRP":
+                if self.types[t]:
+                    self.params[t] = self.init_type(t)
+                    if verbose:
+                        print(f"  init {t}: h {self.params[t][0]:.0f}")
         for it in range(outer):
             for i in range(len(self.pieces)):
                 self.fit_offsets(i)
