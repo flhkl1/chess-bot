@@ -50,7 +50,7 @@ def videos(ev):
 
 if __name__ == "__main__":
     k = int(sys.argv[1]); only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
-    log = open("data/harvest/disc/batch.log", "a")
+    log = open("data/harvest/disc/batch.log", "a"); jobs = []
     for ev in EV:
         if only and ev["key"] != only:
             continue
@@ -59,12 +59,19 @@ if __name__ == "__main__":
             continue
         n, r, rs = vs[k]
         v = r["video"]
-        if os.path.exists(f"data/harvest/reads/{v}_acc.jsonl"):
+        if os.path.exists(f"data/harvest/reads/{v}_acc.jsonl") or os.path.isdir(f"data/harvest/scan/{v}"):
             continue
-        t0 = time.time()
-        cmd = [PY, "src/pieces/harvest/run_video.py", "--video", v, "--rounds", ",".join(rs), "--source", ev["key"], "--split", "train", "--group", ev["key"], "--set", ev["label"], "--dur", str(r["dur"]), "--start", "120", "--step", "20", "--scan", "--note", f"{r['channel']}: {r['title'][:80]}"]
-        p = subprocess.run(cmd, capture_output=True, text=True)
-        log.write(json.dumps({"event": ev["key"], "video": v, "round": n, "rc": p.returncode, "sec": round(time.time() - t0), "tail": (p.stdout + p.stderr)[-600:]}) + "\n"); log.flush()
-        shutil.rmtree(f"data/harvest/scan/{v}", ignore_errors=True)
-        print(ev["key"], v, "rc", p.returncode, (p.stdout + p.stderr)[-200:].replace("\n", " "), flush=True)
+        base = [PY, "src/pieces/harvest/run_video.py", "--video", v, "--rounds", ",".join(rs), "--source", ev["key"], "--split", "train", "--group", ev["key"], "--set", ev["label"], "--dur", str(r["dur"]), "--start", "120", "--step", "20", "--scan", "--note", f"{r['channel']}: {r['title'][:80]}"]
+        jobs[:] = [j for j in jobs if j[1].poll() is None]
+        while len(jobs) >= 3:
+            time.sleep(20); jobs[:] = [j for j in jobs if j[1].poll() is None]
+        p = subprocess.run(base + ["--stage", "fetch"], capture_output=True, text=True)
+        if p.returncode:
+            log.write(json.dumps({"event": ev["key"], "video": v, "fetch_rc": p.returncode, "tail": (p.stdout + p.stderr)[-300:]}) + "\n"); log.flush(); shutil.rmtree(f"data/harvest/scan/{v}", ignore_errors=True); time.sleep(60); continue
+        lg = open(f"data/harvest/disc/run_{v}.log", "w")
+        jobs.append((v, subprocess.Popen(base + ["--stage", "rest", "--cleanup"], stdout=lg, stderr=subprocess.STDOUT)))
+        log.write(json.dumps({"event": ev["key"], "video": v, "round": n, "fetched": True}) + "\n"); log.flush()
+        print(ev["key"], v, "fetched, read/align running", flush=True)
         time.sleep(30)
+    for v, pr in jobs:
+        pr.wait()

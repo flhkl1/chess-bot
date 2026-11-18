@@ -1,7 +1,7 @@
 """Merge data/harvest/out/<source>.jsonl into one dataset-format manifest with splits assigned by whole event/video group (no group in two splits), and print the per-source /
 per-elevation-bin counts. python build_manifest.py   -> data/harvest/out/harvest_manifest.jsonl and out/report.json
 Split rule: test = whole held-out events (FIDE Candidates if present, else the Total Chess window _w3), val = Turkey Bowl last-round video 7RwhXfojp9o, rest train."""
-import glob, json, os
+import glob, json, os, zlib
 from collections import Counter, defaultdict
 OUT = "data/harvest/out"
 rows = [json.loads(l) for f in sorted(glob.glob(f"{OUT}/*.jsonl")) if not f.endswith(("harvest_manifest.jsonl",)) for l in open(f)]
@@ -12,8 +12,11 @@ for r in rows:
     if test_src and r["source"] == test_src: r["split"] = "test"
     elif not test_src and v.startswith("4XWUPJibtvg_w3"): r["split"] = "test"
     elif v.startswith("7RwhXfojp9o"): r["split"] = "val"
-    else: r["split"] = "train"
-    r["group"] = r["video"]
+    elif r["source"] in ("robertramirez", "totalchess"): r["split"] = "train"
+    else:  # scale-up events: whole event in one split (crc32 of the event key): ~12% val, ~12% test, rest train
+        h = zlib.crc32(r["source"].encode()) % 100
+        r["split"] = "val" if h < 12 else "test" if h < 24 else "train"
+    r["group"] = r["source"] if r["source"] not in ("robertramirez", "totalchess") else r["video"]
 BINS = [(0, 30), (30, 45), (45, 65), (65, 91)]
 with open(f"{OUT}/harvest_manifest.jsonl", "w") as f:
     for r in rows: f.write(json.dumps(r) + "\n")

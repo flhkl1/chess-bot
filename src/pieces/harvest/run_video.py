@@ -7,7 +7,7 @@ H = "src/pieces/harvest"
 ap = argparse.ArgumentParser()
 for k in ("video", "rounds", "source", "split", "group", "set", "dur"):
     ap.add_argument("--" + k, required=True)
-ap.add_argument("--start", type=int, default=60); ap.add_argument("--step", type=int, default=15); ap.add_argument("--note", default=""); ap.add_argument("--cap", default="6"); ap.add_argument("--zooms", default="1.0"); ap.add_argument("--crops", default=""); ap.add_argument("--roi", default=""); ap.add_argument("--chains", default=""); ap.add_argument("--scan", action="store_true", help="single ffmpeg pass over [start,dur) (dense sampling) instead of one seek per frame"); ap.add_argument("--tag", default="")
+ap.add_argument("--start", type=int, default=60); ap.add_argument("--step", type=int, default=15); ap.add_argument("--note", default=""); ap.add_argument("--cap", default="6"); ap.add_argument("--zooms", default="1.0"); ap.add_argument("--crops", default=""); ap.add_argument("--roi", default=""); ap.add_argument("--chains", default=""); ap.add_argument("--scan", action="store_true", help="single ffmpeg pass over [start,dur) (dense sampling) instead of one seek per frame"); ap.add_argument("--tag", default=""); ap.add_argument("--stage", default="all", choices=["all", "fetch", "rest"]); ap.add_argument("--cleanup", action="store_true")
 a = ap.parse_args()
 os.makedirs("data/harvest/pgn", exist_ok=True)
 pg = []
@@ -26,14 +26,19 @@ fd = f"data/harvest/scan/{V}"; rd = f"data/harvest/reads/{V}.jsonl"; ac = f"data
 ts = list(range(a.start, int(a.dur) - 30, a.step))
 have = {int(f[:6]) for f in os.listdir(fd) if f.endswith(".jpg")} if os.path.isdir(fd) else set()
 todo = [t for t in ts if t not in have]
-if todo:
+if todo and a.stage != "rest":
     if a.scan:
         r = subprocess.run([PY, f"{H}/fetch.py", "scan", a.video, str(todo[0]), str(todo[-1] - todo[0] + a.step), str(a.step), fd], capture_output=True, text=True)
     else:
         r = subprocess.run([PY, f"{H}/fetch.py", "at", a.video, fd] + [str(t) for t in todo], capture_output=True, text=True)
     if r.returncode or "blocked" in r.stderr:
         print("fetch problem", r.stderr[-300:]); sys.exit(2)
+if a.stage == "fetch":
+    sys.exit(0)
 subprocess.run(["dibs", "run", "--cpus", "2", "--mem", "3G", "--vram", "2G", "--time", "10m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), check=True)
 subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--out", ac] + (["--roi", a.roi] if a.roi else []), check=True)
 subprocess.run([PY, f"{H}/filters.py", "--acc", ac, "--out", ac], check=True)  # temporal / board identity / variation filters (rewrites ok flags)
 subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", V, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)
+
+if a.cleanup:
+    import shutil; shutil.rmtree(fd, ignore_errors=True)
