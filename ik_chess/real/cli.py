@@ -106,7 +106,9 @@ def build(args, need_arm=False) -> Session:
     ext = Path(cfg.extrinsics_overhead)
     if ext.exists():
         from board_geometry import Camera
-        cam_model = Camera.from_dict(json.loads(ext.read_text()))
+        d = json.loads(ext.read_text())
+        d = next(c for c in d if c.get("name") == "overhead") if isinstance(d, list) else d
+        cam_model = Camera.from_dict(d)
     mount = None
     if Path(cfg.hand_eye).exists():
         from .handeye import load_mount

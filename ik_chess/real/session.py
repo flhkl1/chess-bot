@@ -130,7 +130,7 @@ class Session:
 
     def _frame(self, cam="overhead"):
         c = self.rig.get(cam)
-        return c.latest() if c is not None else None
+        return c.latest(raw=True) if c is not None else None   # raw: the Camera model carries the distortion
 
     def verify(self, board_before, mv, before_img):
         after = self._frame("overhead")
@@ -150,7 +150,7 @@ class Session:
         cam = self.rig.get("overhead")
         if cam is not None and self.view is not None and before_img is not None:
             self.input("Make your move (and press your clock), take your hand away, then press Enter... ")
-            frame = P.wait_still(cam.latest)
+            frame = P.wait_still(lambda: cam.latest(raw=True))
             mv, margin, ok = P.DiffMoveReader(self.view, before_img).read(board, frame)
             self.out(f"  camera reads: {board.san(mv) if mv else '?'} (margin {margin:.1f}{'' if ok else ', UNSURE'})")
             guess = mv
