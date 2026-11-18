@@ -2,8 +2,10 @@
 
 > **STATUS: Design final. Pending before printing everything:**
 > (1) the structural FEA PASS table ([#53](https://github.com/flhkl1/chess-bot/issues/53), `docs/STRUCTURAL_VERIFICATION.md`);
-> (2) the real-mesh grasp check for c7-f7 in the start position (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28));
+> (2) ~~the real-mesh grasp check for c7-f7 in the start position~~ **DONE 2026-11-18**: all 32 start-position pieces plan collision-free on the long arm with the pan axis >= max(100 mm, border + 50 mm) (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28); `layout.recommended_gap()`, PR #62);
 > (3) the measured spring rate (hang-weight test in the README section "Choosing and testing the spring").
+> (4) the splice FE for the two-piece links (structural agent, [#53](https://github.com/flhkl1/chess-bot/issues/53)) before printing the two-piece version;
+> (5) the anti-tip verification ([#61](https://github.com/flhkl1/chess-bot/issues/61)): the base hold-down below (4 corner screws) is the current recommendation; a no-screw variant for demo tables and a free-base physics check are in progress, and the capacities are still assumptions until measured.
 > **Until then, print only the fit gauges and ONE upper arm, and measure its fit and sag.**
 >
 > **PRINTER CHOICE (issue #60): the one-piece long links (282.2 / 280.7 mm) fit only the Bambu X1C, diagonally. A TWO-PIECE version of both links exists (`stl/split/`): every piece fits a Prusa MK3S+ (250 x 210 mm) straight with at least 10 mm margin, and also a 180 x 180 mm bed.** One-piece on the X1C is stiffer and preferred if the structural FE says the splice costs too much; two-piece on any printer with a bed of at least 210 mm otherwise. The splice FE (bolts, tenon, slip, TCP droop) is pending (#53). See "Two-piece links" below.
