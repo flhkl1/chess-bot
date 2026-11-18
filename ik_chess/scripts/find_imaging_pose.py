@@ -23,6 +23,7 @@ from ik_chess.scene import arm_name                     # noqa: E402
 from ik_chess.motion import Skills                     # noqa: E402
 
 W_H, W_SUM, W_MAX, W_TRIP, W_MOVE, W_R = 1.0 / 0.40, 1.0, 1.5, 0.25, 0.6, 1.0 / 0.40      # cost: height, footprint radius,  (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
+MARGIN_PX = 6.0                                              # arm at least this many pixels (960 px wide render) from the board in the camera: calibration slack
 SPRING_F_MAX = 20.0                                          # N: hold the spring well inside its 25.8 N rating (VERIFICATION.md item 7)
 GRIP = 0.3
 LO = np.array([-1.91986, R.LIFT_SOFT, -1.69, -1.658])
@@ -106,7 +107,13 @@ def main():
     t0 = time.time()
     w = R.make_world(a.arm, a.square, a.border, None if a.gap is None else a.gap / 1000.0)
     geo, spring, occ = R.Geo(w), R.Spring(a.arm), Both(w)
-    ready = [Skills(w, k).ready_pose() for k in (0, 1)]
+    ready = []
+    for k in (0, 1):
+        try:
+            ready.append(Skills(w, k).ready_pose())
+        except Exception as e:                          # noqa: BLE001  (planner finds no hover pose at this layout: use a generic hover for the trip metric)
+            print(f"no planner ready pose for robot {k} ({e}); generic hover used for trip time", file=sys.stderr)
+            ready.append(np.array([0.0, -0.3, 0.9, 1.0, 0.0, 0.3]))
     print(f"world built {time.time()-t0:.0f}s; ready {np.round(ready[0][:4], 2)}", file=sys.stderr, flush=True)
 
     def full(qs, label="", limp=False):
@@ -114,11 +121,13 @@ def main():
         for k in (0, 1):
             if r["robots"][k]["spring_F"] > SPRING_F_MAX:
                 r["fails"].append(f"r{k} spring {r['robots'][k]['spring_F']:.0f} N")
+        if r["occlusion"]["hidden_points"] == 0 and r["occlusion"]["margin_px"] < MARGIN_PX:
+            r["fails"].append(f"margin {r['occlusion']['margin_px']:.0f} px")
         r["ok"] = not r["fails"]
         return r
 
     def good(r, k):
-        return not any(s.startswith(f"r{k} ") for s in r["fails"]) and r["occlusion"]["hidden_points"] == 0
+        return not any(s.startswith(f"r{k} ") for s in r["fails"]) and r["occlusion"]["hidden_points"] == 0 and r["occlusion"]["margin_px"] >= MARGIN_PX
 
     rows = {}
     # ---- the old pose and the three templates, as pairs (robot 1 = mirror of robot 0 for the templates) ------------------
