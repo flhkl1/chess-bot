@@ -27,47 +27,69 @@ def opera_moves():
     return mv
 
 
+def play_game(moves, a, seed):
+    L = layout_for(a.square, "extended", two_robots=True, border=a.border)
+    w = SimWorld(L, seed=seed, arm="extended")
+    w.reset_arms()
+    mos = [Skills(w, k) for k in range(2)]
+    ref = None
+    if a.mode == "wrist":
+        from ik_chess.vision import Refiner
+        ref = Refiner(w, a.rot, a.trans, seed=seed)
+    pl = Player(w, mos, a.mode, refiner=ref)
+    pl.adjust = a.adjust
+    board = chess.Board()
+    pl.reset(board)
+    tr = None
+    if a.video:
+        from ik_chess.record import Trace
+        tr = Trace(w, every=2)
+    log = []
+    for i, mv in enumerate(moves[:a.max_plies]):
+        san = board.san(mv)
+        if tr:
+            tr.caption = f"{(i // 2) + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'} arm)"
+        r = pl.play(board, mv)
+        print(i + 1, san, move_kind(board, mv), "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}", flush=True)
+        log.append(dict(ply=i + 1, san=san, kind=r.kind, ok=r.ok, phase=r.phase, why=r.why, err_mm=r.err_mm, sim_s=r.sim_s,
+                        knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline))
+        if not r.ok:
+            break
+        board.push(mv)
+    return log, tr
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", default=None)
     ap.add_argument("--square", type=float, default=0.040)
+    ap.add_argument("--border", type=float, default=0.015)
     ap.add_argument("--max-plies", type=int, default=99)
     ap.add_argument("--mode", default="oracle")
+    ap.add_argument("--adjust", action="store_true")
+    ap.add_argument("--rot", type=float, default=0.0)
+    ap.add_argument("--trans", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=5)
+    ap.add_argument("--attempts", type=int, default=1, help="restart with the next seed when a ply fails (reported)")
     ap.add_argument("--out", default=None, help="json log")
     ap.add_argument("--size", default="960x540")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     moves = opera_moves()
-    L = layout_for(a.square, "extended", two_robots=True)
-    w = SimWorld(L, seed=a.seed, arm="extended")
-    w.reset_arms()
-    mos = [Skills(w, k) for k in range(2)]
-    pl = Player(w, mos, a.mode)
-    board = chess.Board()
-    pl.reset(board)
-    rec = None
-    if a.video:
-        from ik_chess.record import Trace
-        sz = tuple(int(x) for x in a.size.split("x"))
-        rec = Trace(w, every=2)
-    log = []
-    for i, mv in enumerate(moves[:a.max_plies]):
-        san = board.san(mv)
-        if rec:
-            rec.caption = f"{(i // 2) + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'} arm)"
-        r = pl.play(board, mv)
-        print(i + 1, san, move_kind(board, mv), "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked}", flush=True)
-        log.append(dict(ply=i + 1, san=san, kind=r.kind, ok=r.ok, phase=r.phase, why=r.why, err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked))
-        if not r.ok:
+    attempts = []
+    for k in range(a.attempts):
+        log, tr = play_game(moves, a, a.seed + k)
+        done = sum(1 for x in log if x["ok"])
+        attempts.append(dict(seed=a.seed + k, plies_ok=done, log=log))
+        print("attempt", k, "seed", a.seed + k, "plies played", done, "of", len(moves[:a.max_plies]), flush=True)
+        if done == len(moves[:a.max_plies]):
             break
-        board.push(mv)
-    if rec:
-        rec.hold(40)
+    if a.out:
+        json.dump(attempts, open(a.out, "w"), indent=1, default=float)
+    if a.video and tr is not None:
+        sz = tuple(int(x) for x in a.size.split("x"))
+        tr.hold(40)
         npz = a.video.replace(".mp4", ".trace.npz")
-        rec.save(npz)
+        tr.save(npz)
         from ik_chess.record import render_trace
         render_trace(npz, a.video, size=sz, workers=a.workers)
-    if a.out:
-        json.dump(log, open(a.out, "w"), indent=1, default=float)
-    print("plies played", sum(1 for x in log if x["ok"]), "of", len(moves[:a.max_plies]))

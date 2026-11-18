@@ -19,6 +19,7 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
+RELAXED_CLEAR = 0.0004     # m, second-tier clearance (only after the strict one finds nothing)
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
@@ -107,6 +108,7 @@ class Clearance:
 
 class Motion:
     def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
+        self.min_clear = MIN_CLEAR
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
         self.tilt_used = []
@@ -219,7 +221,7 @@ class Motion:
         new = self.ik_path(pts, [yaw_e] * len(pts), [tilt_e] * len(pts), path6[-1][:5])
         if new is not None and np.abs(new[0] - path6[-1][:5]).max() < 0.05:
             cl = self.check(self.with_g(new, g), held, rel)
-            if cl >= MIN_CLEAR:
+            if cl >= self.min_clear:
                 return self.with_g(new[1:], g)
             self.log(f"  join_column: re-solved column clearance {cl*1000:.1f} mm, fallback")
         else:
@@ -244,23 +246,23 @@ class Motion:
         worst = 1.0
         for q in self.densify(qs6):
             worst = min(worst, self.cl.min_dist(q, held, rel, ignore))
-            if worst < MIN_CLEAR:
+            if worst < self.min_clear:
                 return worst
         return worst
 
     def check_leaving(self, qs6, held=None, rel=None):
         """Like check() for a path that STARTS in contact range (just grasped / just released): the clearance may
-        be below MIN_CLEAR (but not negative) over an initial stretch, and must stay >= MIN_CLEAR from then on."""
+        be below self.min_clear (but not negative) over an initial stretch, and must stay >= self.min_clear from then on."""
         ds = []
         for q in self.densify(qs6):
             d = self.cl.min_dist(q, held, rel)
             ds.append(d)
-            if ds[0] < MIN_CLEAR and d < MIN_CLEAR and len(ds) > 1 and d < min(ds[:-1]) - 1e-4 and d < MIN_CLEAR:
+            if ds[0] < self.min_clear and d < self.min_clear and len(ds) > 1 and d < min(ds[:-1]) - 1e-4 and d < self.min_clear:
                 return min(ds)          # got worse while already tight
-            if len(ds) > 8 and all(x < MIN_CLEAR for x in ds[-8:]):
+            if len(ds) > 8 and all(x < self.min_clear for x in ds[-8:]):
                 return min(ds)
-        k = next((i for i, d in enumerate(ds) if d >= MIN_CLEAR), len(ds))
-        if k == len(ds) or min(ds[k:]) < MIN_CLEAR or min(ds[:k] or [1]) < -0.0003:
+        k = next((i for i, d in enumerate(ds) if d >= self.min_clear), len(ds))
+        if k == len(ds) or min(ds[k:]) < self.min_clear or min(ds[:k] or [1]) < -0.0003:
             return min(ds)
         return 1.0
 
@@ -306,7 +308,7 @@ class Motion:
                     continue
                 cl = self.check(self.with_g(qs, g_open), ignore=())
                 cands.append((cl, yaw, tilt, qs))
-            good = [c for c in cands if c[0] >= MIN_CLEAR]
+            good = [c for c in cands if c[0] >= self.min_clear]
             if good:
                 b = max(good, key=lambda c: c[0])
                 return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
@@ -389,7 +391,7 @@ class Motion:
             qs6 = self.with_g(qs, g)
             cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: zr={zr}: clearance {cl*1000:.1f} mm")
-            if cl >= MIN_CLEAR:
+            if cl >= self.min_clear:
                 return qs6
         raise Fail(label, "no clear transport path")
 
@@ -442,7 +444,7 @@ class Skills(Motion):
             for q in mid + [r]:
                 pts += self._joint_path(prev, q)
                 prev = q
-            if self.check(pts, self.held, self.rel) >= MIN_CLEAR:
+            if self.check(pts, self.held, self.rel) >= self.min_clear:
                 self._go(pts)
                 self.at_home = False
                 return
@@ -484,11 +486,17 @@ class Skills(Motion):
         self._ev("pick_start")
         self.leave_home()
         sc_ = max(1.0, self.w.L.piece_scale)
+        keep = None
         for bump in (0.0, 0.003 * sc_, 0.006 * sc_):     # grasp a little higher when the gripper body is the obstacle
             self.gh_bump = bump
             plan = self.plan_descent(name, c_xy, self.q_now()[:5], self.z_top)
             if plan is not None and not plan.get("blocked"):
                 break
+            if plan is not None and (keep is None or plan["clear"] > keep[0]["clear"]):
+                keep = (plan, bump)
+        if (plan is None or plan.get("blocked")) and keep is not None and keep[0]["clear"] >= RELAXED_CLEAR:
+            plan, self.gh_bump = {k: v for k, v in keep[0].items() if k != "blocked"}, keep[1]      # relaxed second tier
+            bump = keep[1]
         if plan is None:
             raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
@@ -617,7 +625,7 @@ class Skills(Motion):
                 c1 = self.check(self.with_g(qs, g_hold), name, self.rel)
                 c2 = self.check(self.with_g(qs, g_open), name, self.rel)
                 good.append((min(c1, c2), yaw, tilt, qs))
-            ok = [c for c in good if c[0] >= MIN_CLEAR]
+            ok = [c for c in good if c[0] >= self.min_clear]
             if ok:
                 b = max(ok, key=lambda c: c[0])
                 return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open)
@@ -632,6 +640,8 @@ class Skills(Motion):
         name = self.held
         assert name is not None
         plan = self.plan_place(target_xy, self.q_now()[:5])
+        if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
+            plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
         if plan is None:
             raise Fail("plan_place", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
@@ -651,6 +661,7 @@ class Skills(Motion):
         self.held = None
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
         self._go(self.with_g(qs[::-1], plan["g_open"]), defer=True)
+        self.min_clear = MIN_CLEAR
         return plan
 
     def _open(self, g_open, rate=1.5):
@@ -679,7 +690,7 @@ def _press(self, xy, who):
                 continue
             upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
             cl = self.check(self.with_g(upper, closed)) if upper else 1.0
-            if cl >= MIN_CLEAR and (best is None or abs(tilt) < abs(best[1])):
+            if cl >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
                 best = (yaw, tilt, qs)
         if best:
             break
