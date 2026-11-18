@@ -34,6 +34,11 @@ Apache-2.0). Stockfish (GPL-3.0) is not used yet; it would be downloaded into th
   Regenerate from the eval jsonl / demo files: `python ik_chess/scripts/make_deck.py` (repo root).
 - Demo videos (`ik_chess/demos/`, H.264): `pick_place_e7e5.mp4` (first, stock arm). The per-move-type clips and the two-robot
   Opera Game are listed in REPORT.md as they are produced.
+- Interactive 3D viewer (`ik_chess/viewer/`, three.js 0.160.0, static folder, same look as the reference SO-101 simulator): smooth
+  60 fps replay of a recorded game with orbit / overhead / wrist / top-down cameras, planned path + actual tool trace, joint and
+  torque plots, move list and accuracy panel. Export a trace: `python ik_chess/viewer/export_bundle.py TRACE.npz --out ik_chess/viewer/data
+  --name NAME --pgn games/x.pgn --title ... --players A,B [--log x_log.json]` (reads layout/arm from the trace meta, rebuilds the MuJoCo
+  model for the meshes); view: `cd ik_chess/viewer && python -m http.server` then open `index.html`. Screenshots: `ik_chess/viewer/shots/`. Tracking: issue #64.
 - Write-ups: `docs/REPORT.md` (status + measurements), `docs/REAL_ROBOT.md` (real-arm procedure), RESULTS.md entry "IK-only chess
   player" (repo root).
 - Tracking: issue #28, draft PR #33 (branch `ik-chess`).
