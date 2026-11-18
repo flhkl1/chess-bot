@@ -59,7 +59,7 @@ Do not copy `images/video/` or its manifests anywhere public. See `LICENSES.md`.
   The split is the official `chessred2k` train/val/test split. `elev` is computed from the camera pose.
 
 ### Fenit (test only)
-* The 299 usable photos of the original release. FEN in the file name, `W` x `H` stored, corners hand-verified, `elev` and `f` from our pose estimate.
+* The 299 usable photos of the original release (186 dropped for unusable boards). FEN in the file name, `W` x `H` stored, corners hand-verified, `elev` and `f` from our pose estimate.
   Photos with an unusable board were dropped.
 
 ### ChessQ Test (test only, public benchmark)
