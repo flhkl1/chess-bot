@@ -14,6 +14,7 @@ def row(k, pk):
 def cell(e): return "does not fit" if "time" not in e else f"{e['time']}, {e['filament_g']:.0f} g ({e['support_g']:.0f})"
 groups = {"MUST PRINT (test + long links, 2 arms)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_plus140_spring", "Under_arm_SO101_plus150", "Rotation_Pitch_SO101_springpost"],
           "DEFAULT PRINT: wrist camera mount (#30)": ["wrist_hexnut_camera_mount"],
+          "ALTERNATIVE: two-piece links for the MK3S+ / small beds (print instead of the one-piece upper arm and forearm)": [k for k in meta if meta[k]["status"].startswith("ALTERN")],
           "LEADER-ONLY stock parts (reuse the existing leader)": [k for k in meta if meta[k]["status"].startswith("LEADER")],
           "SPARE stock parts (reuse the current arm instead)": [k for k in meta if meta[k]["status"].startswith("SPARE")],
           "APPENDIX, NOT NEEDED: overhead mounts (existing overhead camera is kept)": [k for k in meta if k.startswith("overhead_")]}
@@ -38,7 +39,7 @@ ax.text(0.02, y, "Estimates: OrcaSlicer 2.5.1, PLA, 0.4 mm nozzle, 0.2 mm layers
 cols = [0.02, 0.07, 0.40, 0.46, 0.70, 0.85]
 for g, keys in groups.items():
     t = tot[g]
-    ax.text(0.02, y, g, fontsize=11.5, fontweight="bold", va="top", color={"M": "#a02020", "D": "#a06a00", "S": "#555555", "A": "#888888", "L": "#3a7a3a"}[g[0]])
+    ax.text(0.02, y, g, fontsize=11.5, fontweight="bold", va="top", color={"M": "#a02020", "D": "#a06a00", "S": "#555555", "A": "#888888", "L": "#3a7a3a", "T": "#3a9a5b"}.get(g[0], "#555555"))
     ax.text(0.58, y, f"total  X1C {fmt(t['bambu_x1c'][0])}, {t['bambu_x1c'][1]:.0f} g   |   MK3S+ {fmt(t['prusa_mk3s'][0])}, {t['prusa_mk3s'][1]:.0f} g", fontsize=10, va="top", family="monospace"); y -= 0.03
     for k in keys:
         m = meta[k]; a = est[k]["bambu_x1c"]; b = est[k]["prusa_mk3s"]
