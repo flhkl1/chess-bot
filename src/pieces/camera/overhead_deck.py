@@ -68,9 +68,12 @@ def size_slide(arm, s, b, idx):
 
 
 def main():
-    for f in list(OUT.glob("*.png")) + list((OUT / "captions").glob("*.txt")):
-        if not f.name.startswith("d"):
-            f.rename(f.with_name("d" + f.name)) if f.suffix == ".png" else f.rename(f.with_name("d" + f.name))
+    new_names = {"00_overview", "07_top_down_layouts", "08_validation_grid", "09_fused_proxy_new_overhead", "10_mount_table", "11_wide_border_and_detector", "12_how_to"}
+    for f in list(OUT.glob("*.png")) + list((OUT / "captions").glob("*.txt")):     # drop the previous run's own slides; the diagonal-camera slides are kept as d*
+        if f.stem in new_names or f.stem.startswith(("01_overhead", "02_overhead", "03_overhead", "04_overhead", "05_overhead", "06_overhead")):
+            f.unlink()
+    for f in list(OUT.glob("[0-9][0-9]_*.png")) + list((OUT / "captions").glob("[0-9][0-9]_*.txt")):   # leftover diagonal-camera slides (deck2.py names) become d*
+        f.rename(f.with_name("d" + f.name))
     lays = {}
     for i, s in enumerate(SIZES):
         lays[s] = size_slide("extended", s, 25, 1 + i)

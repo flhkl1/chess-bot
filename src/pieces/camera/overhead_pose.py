@@ -262,7 +262,12 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
         except Exception as e:                      # noqa: BLE001
             arm_note = f"arm keep-out not computed ({type(e).__name__}: {e}); pass keepout_points"
     if keepout_points is not None and len(keepout_points):
-        tree = _tree(np.asarray(keepout_points, float))
+        kp = np.asarray(keepout_points, float)
+        if occ_pts is not None:          # the parked arm itself (a ~500 mm tower beside the base) is also a keep-out for the lens and the stand
+            kp = np.vstack([kp, np.asarray(occ_pts, float)])
+        tree = _tree(kp)
+    elif occ_pts is not None:
+        tree = _tree(np.asarray(occ_pts, float))
     # reference view direction: board centre -> lens, horizontal bearing = base direction rotated toward the robot's right by 29.3 deg
     to_base = base[:2] - bd.centre[:2]
     to_base /= np.linalg.norm(to_base)
