@@ -8,7 +8,7 @@ Design basis (set by the user's requirements): 57 mm squares, every square all-g
 |---|---|---|---|
 | 1 | Reach, all-green, 57 mm | all 64 squares at <= 15 deg (most vertical), border 51 mm, +-10 mm, +-1 deg | pass |
 | 2 | Borders | holds to a 76 mm border without margin; minimal point, window 5 mm | pass |
-| 3 | Collisions with pieces | start position 60/64 squares at <= 15 deg (63/64 with tilt up to 45 deg, +150 arm); crowded board 72% | **GAP** |
+| 3 | Collisions with pieces | cylinder check: 60/64 at <= 15 deg; the IK player's mesh planner: 32/32 start-position grasps at borders 51 and 25 mm (pan axis >= 85 mm) | pass (two models disagree on c7-f7) |
 | 4 | Servo torque with the spring | follower shoulder 1.63 N.m peak (SF 1.8), leader 1.24 | pass, needs the spring |
 | 5 | Printed links: strength, stiffness | SF >= 7.7 (stall), tip droop ~2 mm at 1 g | pass, stiffness flagged |
 | 6 | Base stability | clamps >= 100 N each + bolts; plate must be asymmetric | pass with a design rule |
@@ -16,7 +16,7 @@ Design basis (set by the user's requirements): 57 mm squares, every square all-g
 | 8 | Printability of the final STLs | fits the X1C on the diagonal, NOT the Prusa MK3S+ | pass on X1C, **GAP** (Prusa, final STLs) |
 | 9 | Cable lengths | +155 / +165 mm per hop needed | pass on paper, **GAP** (measure) |
 | 10 | 12 V power | Waveshare adapter takes 9-12.6 V; all servos must be 12 V | **GAP** (supply and servos not bought) |
-| 11 | IK sim with the long arm | e7-e5 on a 57 mm board: 1.7 mm error, no knocks | **GAP** (earlier preset, rerun) |
+| 11 | IK sim with the long arm | final preset: c7c5, d7d5, e7e5, f7f5 at 1.6-2.0 mm, tilt 0, no knocks (border 51 mm) | pass in sim |
 | 12 | Leader | gravity 2.05 N.m at full stretch, spring halves it | pass in sim, **GAP** (holding torque unmeasured) |
 
 ## 1. Reach (all-green) and the design margin
@@ -44,7 +44,7 @@ The listings state overall sizes, not borders: the borders are our arithmetic. K
 ## 3. Collisions with pieces (MuJoCo, cylinders at FIDE proportions, whole arm and base)
 - Method: [`collide.py`](../analysis/collide.py); a pose counts as free if no arm or base geom touches another piece or the board slab, tilt <= 15 deg.
 - Result at borders 25 and 51 mm: initial position 60/64 squares free; the four blocked squares are **c7, d7, e7, f7** (pawns in front of the tall rank-8 pieces: the open gripper touches the queen/king/bishop behind). With tilt up to 45 deg on the +150/+150 arm (same geometry within 10 mm) only e7 stays blocked (largest tilt used 35 deg). A fully occupied random board: 72-75% free (a stress test, not a legal position). [`collide_long_57_b51.json`](../../../results/arm_long/collide_long_57_b51.json), [`collide_long_57_b25.json`](../../../results/arm_long/collide_long_57_b25.json), the 45 deg run for the +150 arm [`collide_ext150_57_b25_t45.json`](../../../results/arm_long/collide_ext150_57_b25_t45.json).
-- **GAP:** pieces are full-base-radius cylinders to full height (conservative) and the jaw is open 0.9 rad; real pieces taper and a narrower opening may clear c7-f7. Re-check with the real piece profiles and the real jaw opening before claiming those four squares; the IK player must pick a collision-aware tilt for them. Cables and fingers' padding are not modelled.
+- **Cross-check (IK-player agent, final +140/+150 arm, mesh planner with real piece meshes, oracle poses with 10% offsets):** all 32 pieces on ranks 1, 2, 7, 8 are grasp-planned and c7c5, d7d5, e7e5, f7f5 are executed at tilt 0 deg with 1.6-2.0 mm placement error and no knocks at a 51 mm border (pan axis 101 mm). The planner turns the jaw axis along the file (heading 220-270 deg) to straddle a pawn between its rank-7 neighbours; my cylinder check kept the roll fixed, which is why it blocked c7-f7 (so that part of the gap is closed by the jaw heading, not by tilt). At a 25 mm border with the pan axis at 75 mm the two KINGS (e1, e8) fail (e8 best clearance 0.8 mm at -15 deg, e1 no IK-feasible pose): the tall king next to the base cannot be grasped from 75 mm, while 85 mm and 100 mm give 32/32 with kings. **Layout rule therefore: pan axis >= max(85 mm, border + 50 mm)** (`layout.near_gap`). Cables and the fingers' padding are not modelled.
 
 ## 4. Servo torque with the spring (12 V STS3215, stall 30 kg.cm = 2.94 N.m; 1/345 on every follower joint)
 - Method: [`torques_spring.py`](../analysis/torques_spring.py): MuJoCo inverse dynamics (gravity, 60 g weighted king, accelerations, +10% friction margin) along six pick-and-place pairs at peak joint speeds 1 and 2 rad/s, worst layout (51 mm border, pan axis 113 mm, farthest squares), tendon spring included.
@@ -80,16 +80,16 @@ Each servo cable runs along a link, so the hops grow by 140 mm (lift to elbow) a
 STS3215 12 V version (30 kg.cm); the [Waveshare Bus Servo Adapter (A)](https://www.waveshare.com/bus-servo-adapter-a.htm) takes 9-12.6 V DC for ST-series servos, so a 12 V supply is fine, but **every servo on the bus must be 12 V** (7.4 V servos on 12 V burn out) and the leader has its own bus and supply. A supply of >= 5 A is advisable (two shoulder/elbow servos can draw 2.7 A each at stall). **GAP:** the servos and supply are not bought; part numbers (C018/C047) were not verified with a seller.
 
 ## 11. IK sim with the long arm
-[`media/e7e5_long57.mp4`](media/e7e5_long57.mp4) and the [GIF](media/e7e5_long57.gif): e7-e5 on a 57 mm board in the IK sim with the long arm: 1.7 mm placement error, no knocks, max tilt 0 deg, the clock pressed, home pose at the end (numbers from the run that produced the video). **GAP:** the video was made with the earlier `long` preset (+125/+125) and without a modelled border; the IK-player agent must rerun it with `make_arm.PRESETS["long"]` (+140/+150), the border layout of `layout.py`, and the spring model (position control, so unaffected), and publish the log.
+[`media/e7e5_long57.mp4`](media/e7e5_long57.mp4) and the [GIF](media/e7e5_long57.gif): e7-e5 on a 57 mm board in the IK sim with the long arm: 1.7 mm placement error, no knocks, max tilt 0 deg, the clock pressed, home pose at the end (numbers from the run that produced the video). The video was made with the earlier `long` preset (+125/+125) and without a modelled border. The IK-player agent re-verified the FINAL arm (+140/+150, `ext:140,150`): 32/32 grasp plans and four executed pawn moves at 1.6-2.0 mm, tilt 0 (see item 3), shoulder_lift soft limit -57 deg in its sim. **GAP:** its log and a refreshed video are not yet published, and the spring and post are not in that sim (position control, so unaffected; the post limits the lift range).
 
 ## 12. Leader
 Same plates (the leader uses the identical upper-arm and forearm STLs, kit `LEADER.md`), the same spring, 1/345 servos on shoulder and elbow. Unpowered gravity torque at full stretch: shoulder 2.05, elbow 0.90 N.m (stock leader 0.85 / 0.45); the spring brings the shoulder to ~1.0 over the working poses. **GAP:** the holding torque of an unpowered STS3215 by gear friction is not published: measure it; if the leader still sags, hold the shoulder with a small torque limit.
 
 ## Open items (all of them)
-1. Collision-free grasps on c7-f7 in the start position (item 3).
+1. Collision-free grasps: the cylinder model blocks c7-f7 but the mesh planner does not; kings need the pan axis >= 85 mm (item 3).
 2. Real-arm sag, backlash, servo temperature and spring preload (items 4, 5, 7).
 3. Final +140/+150 STLs from the print kit: watertight and bed-fit check; Prusa needs a split joint if it must be used (item 8).
 4. Amazon spring and printed anchors from the print kit (item 7); measure the stock cable lengths (item 9).
 5. 12 V servos, supply and bus (item 10).
-6. IK-sim rerun with the final preset and a border (item 11).
+6. Publish the IK player's final-preset log and a refreshed video (item 11).
 7. Measure our board's border (issue #5).
