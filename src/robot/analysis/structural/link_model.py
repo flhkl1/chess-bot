@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 
 import fe
 import mesh as MS
-from common import ARMS, MAT, SCRATCH, STL_LONG, to_print, stl_path, servo_pose
+from common import ARMS, MAT, SCRATCH, STL_LONG, to_print, stl_path, servo_pose, ext_of, ext_tag
 from scipy.spatial.transform import Rotation as Rot
 
 # horn pattern (print x, z) of the 4 screw holes, hole radius used for node selection, prong y ranges (horn side A / far side B)
@@ -51,14 +51,14 @@ def boundary(tet10):
 
 
 class LinkModel:
-    def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True):
-        self.link = link; self.h = h; self.ext = ext; self.stl = stl_path(link, ext); self.tag = f"{link}_e{ext:g}_{tag}"
+    def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True, spring=False):
+        self.spring = spring; self.link = link; self.h = h; self.ext = ext; self.ext_l = ext_of(link, ext); self.stl = stl_path(link, self.ext_l, spring); self.tag = f"{link}_e{ext_tag(ext)}{'_sp' if spring else ''}_{tag}"
         cf = SCRATCH / f"mesh_{self.tag}.pkl"
         if cache and cf.exists():
             d = pickle.load(open(cf, "rb"))
         else:
             M = MS.mesh_stl(self.stl, h, refine=list(refine_balls(link, hs)) + list(extra_refine), h_surface=h_surface)
-            f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"])
+            f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=spring)
             d = dict(M=M, f=f)
             pickle.dump(d, open(cf, "wb"))
         self.nodes = d["M"]["nodes"]; self.tet10 = d["M"]["tet10"]; self.tet4 = d["M"]["tet4"]; self.f = d["f"]
@@ -158,7 +158,10 @@ class LinkModel:
         F_own = np.asarray(w["F_own"], float).copy(); T_own = np.asarray(w["T_own_about_Pp"], float).copy()
         if "spring_F_print" in w and w.get("spring_F_print") is not None:
             Fs = np.asarray(w["spring_F_print"], float); Ps = np.asarray(w["spring_P_print"], float)
-            foot = self.boundary_node & (np.hypot(n[:, 0] - Ps[0], n[:, 1] - Ps[1]) < 8.0) & (n[:, 2] > 12.0 if Ps[2] > 12 else n[:, 2] < 12.0)
+            if self.spring:      # printed ear present: the hook pin bears on the ear surfaces within 9 mm of the anchor point
+                foot = self.boundary_node & (np.linalg.norm(n - Ps, axis=1) < 9.0)
+            else:                # plain plate: footprint of the lug on the plate surface
+                foot = self.boundary_node & (np.hypot(n[:, 0] - Ps[0], n[:, 1] - Ps[1]) < 8.0) & (n[:, 2] > 12.0 if Ps[2] > 12 else n[:, 2] < 12.0)
             idx = np.where(foot)[0]
             if len(idx):
                 f[idx] += self.rigid(n[idx], np.maximum(self.node_area[idx], 1e-9), Ps, Fs, np.zeros(3))

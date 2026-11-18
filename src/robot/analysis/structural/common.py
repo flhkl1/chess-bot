@@ -71,9 +71,20 @@ STL_NAME = {"upper": "Upper_arm_SO101_plus125.stl", "fore": "Under_arm_SO101_plu
 GAP_CUT_X = {"upper": 130.0, "fore": 130.0}      # print-frame x inside the constant-section gap of the +125 plates (62..187 mm): vertices beyond it move
 
 
-def stl_path(link: str, ext: float) -> Path:
-    """Final +125 STL from the print kit; any other extension is made from it by stretching the constant-section gap (same operation as
-    lengthen_stl.py, in the print frame: the proximal end at x=0 is fixed, vertices beyond GAP_CUT_X move by ext-125 mm)."""
+def _kit_file(rel: str) -> Path:
+    """File of the print kit: from this worktree when present, else from branch origin/print-kit-springs (not merged yet), cached in the scratch dir."""
+    p = KIT / rel
+    if p.exists():
+        return p
+    out = SCRATCH / "springs" / Path(rel).name
+    if not out.exists():
+        import subprocess
+        out.parent.mkdir(exist_ok=True, parents=True)
+        out.write_bytes(subprocess.run(["git", "-C", str(REPO), "show", f"origin/print-kit-springs:hardware/so101_extended_print/{rel}"], capture_output=True, check=True).stdout)
+    return out
+
+
+def _stretched(link: str, ext: float) -> Path:
     base = STL_LONG / STL_NAME[link]
     if abs(ext - 125.0) < 1e-9:
         return base
@@ -85,9 +96,47 @@ def stl_path(link: str, ext: float) -> Path:
     return out
 
 
-def servo_pose(link: str, ext: float):
+def stl_path(link: str, ext: float, spring: bool = False) -> Path:
+    """Geometry in the print frame. +125: the final STL of the print kit. +150: the print kit's own STLs (forearm: stl/long_arm/Under_arm_SO101_plus150.stl;
+    upper arm with spring ear: Upper_arm_SO101_plus150_spring.stl, re-posed into the print frame by a 48-symmetry + ICP fit to the stretched plate).
+    Other extensions: the +125 plate stretched in its constant-section gap (vertices beyond GAP_CUT_X move by ext-125 mm, as lengthen_stl.py does)."""
+    if link == "fore" and abs(ext - 150.0) < 1e-9:
+        return _kit_file("stl/long_arm/Under_arm_SO101_plus150.stl")
+    if link == "upper" and spring:
+        out = SCRATCH / "stl" / f"upper_ext{ext:g}_spring_print.stl"
+        if not out.exists():
+            import trimesh
+            from scipy.spatial import cKDTree
+            # the print kit's spring-ear plate (printed ear-up) is the plate rotated 180 deg about the diagonal x=-y axis of our plate frame (ear ends up at
+            # z<0, 3 mm from the MuJoCo spring anchor; servo-lining area doubles vs the unflipped fit). Rotation fixed, translation by ICP to the +150 plate.
+            ref = trimesh.load(_stretched("upper", 150.0)); src = trimesh.load(_kit_file("stl/long_arm/Upper_arm_SO101_plus150_spring.stl"))
+            R = np.array([[0, -1, 0], [-1, 0, 0], [0, 0, -1]], float)
+            sr, ss = ref.sample(30000), src.sample(30000); tr = cKDTree(sr)
+            x = ss @ R.T; x = x - x.min(0) + sr.min(0)
+            for _ in range(30):
+                d, i = tr.query(x); x = x + np.median(sr[i] - x, axis=0)
+            t = np.median(x - ss @ R.T, axis=0)
+            v = src.vertices @ R.T + t
+            v[v[:, 0] > GAP_CUT_X["upper"], 0] += ext - 150.0
+            trimesh.Trimesh(v, src.faces.copy(), process=False).export(out)
+        return out
+    return _stretched(link, ext)
+
+
+def servo_pose(link: str, ext):
     """(pos, quat wxyz) of the carried servo in the link's body frame (m); x shifts with the extension."""
-    sx = {"upper": -0.11257, "fore": -0.1224}[link] - ext / 1000.0
+    sx = {"upper": -0.11257, "fore": -0.1224}[link] - ext_of(link, ext) / 1000.0
     pos = {"upper": (sx, -0.0155, 0.0187), "fore": (sx, 0.0052, 0.0187)}[link]
     quat = {"upper": (4.56308e-16, -0.707107, 0.707107, -1.37383e-16), "fore": (7.21645e-16, 1.56949e-15, 1, -3.33067e-16)}[link]
     return pos, quat
+
+
+def ext_of(link: str, ext) -> float:
+    """Extension (mm) of one link; `ext` is a float (both links) or (dU, dF)."""
+    if isinstance(ext, (tuple, list)):
+        return float(ext[0] if link == "upper" else ext[1])
+    return float(ext)
+
+
+def ext_tag(ext) -> str:
+    return f"{ext_of('upper', ext):g}_{ext_of('fore', ext):g}"

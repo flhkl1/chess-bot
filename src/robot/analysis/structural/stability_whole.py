@@ -30,7 +30,8 @@ import mujoco
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import G, RESULTS, STALL_NM                      # noqa: E402
 import loads                                                 # noqa: E402
-from loads import JOINTS, SPRING, build_model, spring_force  # noqa: E402
+from loads import JOINTS, SPRING, build_model, spring_force, spring_for, urdf_for  # noqa: E402
+import cases as _cases                                       # noqa: E402
 
 OUT = RESULTS / "stability"
 ARMATURE = 0.028                       # kg m^2, reflected rotor inertia of the MJCF 'sts3215' class (zeroed in loads.build_model)
@@ -52,8 +53,9 @@ SF_STATIC, SF_DYN, SF_FAULT = 2.0, 2.0, 1.5
 
 # ------------------------------------------------------------------ robot side
 class Arm:
-    def __init__(self, payload, armature=ARMATURE):
-        m = self.m = build_model(payload=payload)
+    def __init__(self, payload, armature=ARMATURE, ext=125.0):
+        self.ext = float(ext); self.spring_spec = spring_for(ext)
+        m = self.m = build_model(self.ext, payload=payload)
         self.d = mujoco.MjData(m)
         self.dof = [int(m.joint(j).dofadr[0]) for j in JOINTS]
         self.qadr = [int(m.joint(j).qposadr[0]) for j in JOINTS]
@@ -71,7 +73,7 @@ class Arm:
 
     def _spring(self):
         m, d = self.m, self.d
-        F, pa, pb, _, _ = spring_force(m, d)
+        F, pa, pb, _, _ = spring_force(m, d, self.spring_spec)
         for b, f, p in ((m.body(SPRING["arm_body"]).id, F, pa), (m.body(SPRING["base_body"]).id, -F, pb)):
             d.xfrc_applied[b, :3] = f; d.xfrc_applied[b, 3:] = np.cross(p - d.xipos[b], f)
 
@@ -235,9 +237,11 @@ def summarise(plate, W, tag, SF):
     sf0, _, ovr, rest = plate.tip(F, M, SF, 0.0)
     sl0, slreq = plate.slide(F, M, SF, 0.0)
     i0 = int(np.argmin(sf0.min(1))); isl = int(np.argmin(sl0))
+    need = np.maximum(0.0, SF * ovr - rest[None, :])          # extra restoring moment (N.m) about each edge beyond plate+base weight: clamp force x lever must supply it
+    jn = np.unravel_index(int(np.argmax(need)), need.shape)
     out = dict(case=tag, SF_target=SF, n_samples=int(len(F)),
                free=dict(tip_SF=float(sf0.min()), tip_edge=E[int(np.argmin(sf0[i0]))], tip_pose=W["meta"][i0], slide_SF=float(sl0.min()), slide_pose=W["meta"][isl],
-                         PASS=bool(sf0.min() >= SF and sl0.min() >= SF)))
+                         PASS=bool(sf0.min() >= SF and sl0.min() >= SF), M_extra_needed_Nm=float(need.max()), M_extra_edge=E[jn[1]], M_extra_pose=W["meta"][jn[0]]))
     for name, pads in LAYOUTS.items():
         sfc, req, _, _ = plate.tip(F, M, SF, FC_TOTAL, pads)
         slc, _ = plate.slide(F, M, SF, FC_TOTAL)
@@ -318,10 +322,10 @@ def dynamic_data(arm, Q, spring=True):
             dict(n_combos=ntot, frac_amax_torque_limited=nlam / max(ntot, 1), n_velocity_states_infeasible=ninf))
 
 
-def stall_data(arm, Q, U, spring=True, cap=50.0):
+def stall_data(arm, Q, U, spring=True, cap=50.0, drop_capped=True):
     """Servos at stall (|tau_i| <= 2.94) hold the TCP against a rigid obstacle: per pose, per direction u (force ON the arm), the largest force s*u the
     servos can deliver, s = min_i bound from |tau0_i - s (J^T u)_i| <= TAU (gravity and spring included), capped at `cap` N.  Poses must be statically holdable."""
-    Fs, Ms, meta, cls, scap = [], [], [], [], []
+    Fs, Ms, meta, cls, scap, tcp = [], [], [], [], [], []
     for qi, q in enumerate(Q):
         F0, M0, t0, p = arm.eval(q, spring=spring)
         if np.any(np.abs(t0) > TAU) or not arm.link_z_ok():
@@ -332,10 +336,12 @@ def stall_data(arm, Q, U, spring=True, cap=50.0):
         s = np.minimum(ub.min(1), cap)
         Fv = s[:, None] * U
         Fs.append(F0 + Fv); Ms.append(M0 + np.cross(p - arm.O, Fv))
-        meta += [(q, U[k], s[k]) for k in range(len(U))]; scap += list(s >= cap - 1e-9)
-    F = np.vstack(Fs); M = np.vstack(Ms)
+        meta += [(q, U[k], s[k]) for k in range(len(U))]; scap += list(s >= cap - 1e-9); tcp += [p] * len(U)
+    F = np.vstack(Fs); M = np.vstack(Ms); scap = np.array(scap); tcp = np.array(tcp)
+    keep = ~scap if drop_capped else np.ones(len(F), bool)      # capped = the servos never reach stall (force along the joint axes): structural, not servo-limited
+    meta = [m for m, k in zip(meta, keep) if k]; F, M, tcp = F[keep], M[keep], tcp[keep]
     return dict(F=F, M=M, meta=LazyMeta(lambda i: pose_str(meta[i][0]) + _dirs(meta[i][1]) + f" F_tcp={meta[i][2]:.1f}N"), cls=dir_class(np.array([m[1] for m in meta])),
-                s=np.array([m[2] for m in meta]), frac_capped=float(np.mean(scap)))
+                s=np.array([m[2] for m in meta]), tcp=tcp, frac_capped=float(np.mean(scap)))
 
 
 def hand_data(arm, Q, U, force=20.0, spring=True):
@@ -462,8 +468,8 @@ def run_cases(arm, cases):
 
 def reach_scan(fol):
     import kin
-    A = kin.load("ext125"); rows = []
-    for r in range(250, 681, 20):
+    A = kin.Arm(urdf_for(fol.ext)); rows = []
+    for r in range(250, 781, 20):
         q3 = kin.solve(A, float(r), 60.0, 60.0)
         if q3 is None:
             continue
@@ -475,20 +481,25 @@ def reach_scan(fol):
     return rows
 
 
-def main(quick=False):
+def far_q(ext):
+    r, q = _cases.far_pose(ext)
+    return r, np.array([0.0, q['shoulder_lift'], q['elbow_flex'], q['wrist_flex']])
+
+
+def main(ext=125.0, quick=False):
     t0 = time.time(); OUT.mkdir(parents=True, exist_ok=True)
-    fol, led = Arm(0.06), Arm(0.0)
+    fol, led = Arm(0.06, ext=ext), Arm(0.0, ext=ext)
     Qs = filter_poses(fol, pose_grid((5, 5, 5, 3) if quick else (9, 9, 9, 7)))
     Qd = filter_poses(fol, pose_grid((5, 5, 5, 3) if quick else (7, 7, 7, 5)))
     U = sphere(60 if quick else 162)
     print(f"static/stall grid {len(Qs)} poses, dynamic grid {len(Qd)} poses, {len(U)} force directions", flush=True)
-    R = dict(params=dict(plate_m=PLATES, FC_total_N=FC_TOTAL, pads_rear_mm=(PADS * 1e3).tolist(), bolts_mm=(BOLTS * 1e3).tolist(), mu_pad=MU_PAD, armature=ARMATURE, VMAX=VMAX.tolist(),
+    rfar, far = far_q(ext)
+    R = dict(ext_mm=ext, far_reach_mm=rfar, params=dict(plate_m=PLATES, FC_total_N=FC_TOTAL, pads_rear_mm=(PADS * 1e3).tolist(), bolts_mm=(BOLTS * 1e3).tolist(), mu_pad=MU_PAD, armature=ARMATURE, VMAX=VMAX.tolist(),
                          AMAX=AMAX.tolist(), tau_stall=TAU, SF=dict(static=SF_STATIC, dynamic=SF_DYN, fault=SF_FAULT), primary=PRIMARY_KEY,
                          pan_axis_world_m=fol.O.tolist(), base_mass=fol.base_mass, arm_mass_follower=float(sum(fol.m.body_mass[i] for i in range(fol.sh, fol.m.nbody))),
                          arm_mass_leader=float(sum(led.m.body_mass[i] for i in range(led.sh, led.m.nbody)))))
     # ---------------- follower
     print("FOLLOWER", flush=True)
-    far = np.array([0.0, *loads.static_pose_far(fol.m, fol.d)[1]])
     Wst = static_data(fol, np.vstack([Qs, far]))
     cmd, ach, stl, dstat = dynamic_data(fol, Qd)
     R["dynamic_stats"] = dstat
@@ -498,6 +509,8 @@ def main(quick=False):
     for cl in ("Fz+", "Fz-", "lateral"):
         cases[f"stall_{cl}_fault"] = (subset(SD, SD["cls"] == cl), SF_FAULT)
         cases[f"stall_{cl}_collision"] = (subset(SD, SD["cls"] == cl), SF_DYN)
+    bd = (SD["cls"] == "Fz+") & (SD["tcp"][:, 2] <= 0.10) & (SD["tcp"][:, 0] - fol.O[0] >= 0.20)       # arm pressing down on the board / a piece
+    cases["stall_board_press_fault"] = (subset(SD, bd), SF_FAULT)
     cases["stall_all_springOFF_fault"] = (SDn, SF_FAULT)
     R["follower"] = run_cases(fol, cases)
     # ---------------- leader
@@ -510,7 +523,7 @@ def main(quick=False):
     R["leader"] = run_cases(led, cases)
     # ---------------- accelerations the servos can deliver
     am, aw = accel_limits(fol, Qd)
-    led_a = Arm(0.06, armature=0.0); am0, aw0 = accel_limits(led_a, Qd)
+    led_a = Arm(0.06, armature=0.0, ext=ext); am0, aw0 = accel_limits(led_a, Qd)
     Fx, Mx, tx, _ = fol.eval(far); Mi = fol.inertia()
     R["accel"] = dict(AMAX=AMAX.tolist(), torque_limited_min_over_poses_with_rotor=am.tolist(), pose_with_rotor=aw, torque_limited_min_no_rotor=am0.tolist(), pose_no_rotor=aw0,
                       far_pose_diag_inertia_kgm2=np.diag(Mi).tolist(), far_pose_gravity_torque_Nm=[float(x) for x in tx])
@@ -520,8 +533,8 @@ def main(quick=False):
           "leader_hand_Fz+": pick(led, subset(HD, HD["cls"] == "Fz+")), "leader_hand_Fz-": pick(led, subset(HD, HD["cls"] == "Fz-")),
           "leader_hand_lateral": pick(led, subset(HD, HD["cls"] == "lateral"))}
     R["plate_stiffness"], beams = stiffness(wc)
-    json.dump(R, open(OUT / "stability_whole.json", "w"), indent=1, default=float)
-    plots(R, beams)
+    json.dump(R, open(OUT / f"stability_whole_ext{ext:g}.json", "w"), indent=1, default=float)
+    plots(R, beams, ext)
     print(f"done in {time.time()-t0:.0f} s")
     return R
 
@@ -555,7 +568,7 @@ def stiffness(wc):
     return out, beams
 
 
-def plots(R, beams):
+def plots(R, beams, ext):
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     ink, c1, c2, c3 = "#1f2933", "#c8553d", "#2a6f97", "#6a994e"
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8), constrained_layout=True)
@@ -575,18 +588,18 @@ def plots(R, beams):
     ax[1].barh(y + 0.2, fr, 0.4, color=c1, label="free"); ax[1].barh(y - 0.2, c4, 0.4, color=c2, label="2 rear clamps 61 N")
     ax[1].set_yticks(y, names, fontsize=7); ax[1].invert_yaxis(); ax[1].set(xscale="log", xlabel="min tipping SF (any edge, any pose)", xlim=(0.01, 100))
     ax[1].axvline(1, color=ink, lw=0.8); ax[1].axvline(1.5, color=ink, ls=":", lw=1); ax[1].axvline(2, color=ink, ls="--", lw=1); ax[1].legend(frameon=False, fontsize=8)
-    fig.savefig(OUT / "tipping_sf.png", dpi=110); plt.close(fig)
+    fig.savefig(OUT / f"tipping_sf_ext{ext:g}.png", dpi=110); plt.close(fig)
     fig, ax = plt.subplots(figsize=(7, 3.4), constrained_layout=True)
     for (nm, full), col in zip(beams.items(), (c1, c2, c3, ink, "#9c6644", "#7b2cbf")):
         ax.plot(full["x"]["x_mm"], full["x"]["lift_mm"], color=col, label=nm)
     ax.set(xlabel="x along the plate, rear (-) to front (+) (mm)", ylabel="plate lift at the table (mm)", title="12 mm ply strip (100 mm wide), 61 N rear clamps")
-    ax.legend(frameon=False, fontsize=7); fig.savefig(OUT / "plate_lift.png", dpi=110); plt.close(fig)
+    ax.legend(frameon=False, fontsize=7); fig.savefig(OUT / f"plate_lift_ext{ext:g}.png", dpi=110); plt.close(fig)
 
 
 # ------------------------------------------------------------------ self checks
 def self_check():
     arm = Arm(payload=0.0, armature=0.0); m, d = arm.m, arm.d
-    r, qf = loads.static_pose_far(m, d); q = np.array([0.0, *qf])
+    r, q = far_q(125.0)
     F, M, tau, tcp = arm.eval(q, spring=False)
     sub = [i for i in range(m.nbody) if i >= arm.sh]                    # bodies of subtree(shoulder)
     W = sum(m.body_mass[i] for i in sub) * G
@@ -627,4 +640,4 @@ if __name__ == "__main__":
     if "--quick" in sys.argv:
         main(quick=True)
     elif "--full" in sys.argv:
-        main()
+        main(float(sys.argv[sys.argv.index("--ext") + 1]) if "--ext" in sys.argv else 125.0)

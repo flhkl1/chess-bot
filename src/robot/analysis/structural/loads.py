@@ -23,18 +23,18 @@ SPRING = dict(k=0.277, L0=70.0, base_body="shoulder", base_pt=(0.0796, -0.0183, 
 LEADER_HANDLE_FROM_TCP = None
 
 
-def model_xml(ext: float | str):
-    """Path of the MJCF for a symmetric extension (+ext on both links); generated (dynamics-only, stock meshes) in the scratch dir when absent."""
+def model_xml(ext):
+    """MJCF of an arm with upper-arm / forearm extensions `ext` = (dU, dF) in mm (or one float for both, or a preset name 'long'...); generated
+    (dynamics-only, stock meshes, link mass corrected per mm) in the scratch dir when the repo has none."""
     if isinstance(ext, str):
         return ARMS / f"so101_{ext}.xml"
-    p = ARMS / f"so101_ext{ext:g}.xml"
-    if p.exists():
-        return p
-    q = SCRATCH / "models" / f"so101_ext{ext:g}.xml"
-    if q.exists():
-        return q
+    du, df = (ext, ext) if not isinstance(ext, (tuple, list)) else ext
+    nm = f"ext{du:g}" if du == df else f"u{du:g}_f{df:g}"
+    for p in (ARMS / f"so101_{nm}.xml", SCRATCH / "models" / f"so101_{nm}.xml"):
+        if p.exists():
+            return p
     import make_arm
-    xml, _ = make_arm.build(ext, ext, name=f"ext{ext:g}", out_dir=SCRATCH / "models", dynamics_only=True)
+    xml, _ = make_arm.build(du, df, name=nm, out_dir=SCRATCH / "models", dynamics_only=True)
     return xml
 
 
@@ -75,8 +75,11 @@ class State:
 
 
 def spring_for(ext):
-    """Spring spec by extension: k 0.277 N/mm at +125, 0.306 N/mm at +150 (arm agent; linear in between), same free length and anchors."""
-    return dict(SPRING, k=0.277 + (0.306 - 0.277) * (float(ext) - 125.0) / 25.0)
+    """Spring spec (arm agent): k = 0.277 N/mm at +125/+125, 0.302 at the final +140/+150, 0.306 at +150/+150; same free length and anchors."""
+    du, df = (ext, ext) if not isinstance(ext, (tuple, list)) else ext
+    s = du + df
+    k = 0.277 + (0.302 - 0.277) * (s - 250.0) / 40.0 if s <= 290 else 0.302 + (0.306 - 0.302) * (s - 290.0) / 10.0
+    return dict(SPRING, k=k)
 
 
 def evaluate(m, d, st: State, spring=SPRING):
@@ -170,9 +173,6 @@ if __name__ == "__main__":
 
 
 def urdf_for(ext):
-    """Planar-IK URDF of the symmetric +ext arm (generated next to the dynamics-only MJCF when the repo has none)."""
-    p = ARMS / f"so101_ext{ext:g}.urdf"
-    if p.exists():
-        return p
-    model_xml(ext)
-    return SCRATCH / "models" / f"so101_ext{ext:g}.urdf"
+    """Planar-IK URDF of the arm (generated next to the dynamics-only MJCF when the repo has none)."""
+    x = model_xml(ext)
+    return x.with_suffix(".urdf")

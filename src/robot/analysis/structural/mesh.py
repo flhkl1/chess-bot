@@ -75,7 +75,7 @@ def box_mesh(L, b, hgt, h):
         gmsh.finalize()
 
 
-def shell_fraction(mesh_stl_path: Path, nodes, tet4, wall=WALL_T, top=TOP_T, bot=BOT_T, nsamp=4, seed=0):
+def shell_fraction(mesh_stl_path: Path, nodes, tet4, wall=WALL_T, top=TOP_T, bot=BOT_T, nsamp=4, seed=0, flip=False):
     """Fraction of each element's volume that is printed as solid shell (perimeter walls, top/bottom skins, anything within a wall of a surface).
     Sampled with `nsamp` random barycentric points per element; a point is 'shell' when its distance to the STL surface is below the local
     shell thickness (walls on vertical surfaces, `top` on +z faces, `bot` on -z faces; overhang skins use the wall value).  Returns (n_el,)."""
@@ -89,5 +89,7 @@ def shell_fraction(mesh_stl_path: Path, nodes, tet4, wall=WALL_T, top=TOP_T, bot
     w = rng.dirichlet(np.ones(4), size=(len(tet4), nsamp))                    # (m, ns, 4)
     P = np.einsum("mnk,mkd->mnd", w, nodes[tet4])
     d, i = tree.query(P.reshape(-1, 3)); n = nrm[i]
+    if flip:                                    # part printed upside down relative to the frame of the nodes
+        top, bot = bot, top
     thick = np.where(n[:, 2] > 0.7, top, np.where(n[:, 2] < -0.7, bot, wall))
     return (d < thick).reshape(len(tet4), nsamp).mean(1)
