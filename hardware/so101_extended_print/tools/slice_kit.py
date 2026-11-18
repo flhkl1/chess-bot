@@ -31,10 +31,12 @@ OV = {"wall_loops": "4", "sparse_infill_density": "20%", "sparse_infill_pattern"
 SP = ROOT/"stl/split"
 for key, tag in (("Upper_arm_SO101_plus140_spring", "upper"), ("Under_arm_SO101_plus150", "forearm")):
     PLATES[f"6_split_{tag}_A"] = [SP/f"{key}_split_A.stl"]; PLATES[f"6_split_{tag}_B"] = [SP/f"{key}_split_B.stl"]; PLATES[f"6_split_{tag}_plates"] = [SP/f"{key}_splice_plates.stl"]
+PLATES["6_split_upper_B_yup"] = [SP/"Upper_arm_SO101_plus140_spring_split_B_yup.stl"]   # shoulder-end piece (horn prong + spring ear) standing on its cheek face (leader)
 PLATES["6_split_forearm_A_yup"] = [SP/"Under_arm_SO101_plus150_split_A_yup.stl"]   # elbow-end piece standing on its cheek face (leader; the hand load stays in the layer plane)
 # per-plate process overrides: 6 perimeters in the spring-ear region (structural agent #53: layer-adhesion hot spot at the ear root)
 PLATE_OV = {"1_upper_arm_plus140": {"wall_loops": "6"}, "6_split_upper_B": {"wall_loops": "6"},
-            "6_split_forearm_A_yup": {"wall_loops": "6", "brim_type": "outer_only", "brim_width": "5"}}
+            "6_split_forearm_A_yup": {"wall_loops": "6", "brim_type": "outer_only", "brim_width": "5"},
+            "6_split_upper_B_yup": {"wall_loops": "6", "brim_type": "outer_only", "brim_width": "5"}}
 PRINTERS = {
  "bambu_x1c": ("BBL", "Bambu Lab X1 Carbon 0.4 nozzle", "0.20mm Standard @BBL X1C", "Bambu PLA Basic @BBL X1C"),
  "prusa_mk3s": ("Prusa", "Prusa MK3S 0.4 nozzle", "0.20mm Standard @MK3S 0.4", "Generic PLA @Prusa MK4"),

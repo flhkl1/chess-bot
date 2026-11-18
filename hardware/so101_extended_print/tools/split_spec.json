@@ -99,11 +99,11 @@
   "check": {
    "volume_one_piece": 232045.47086403018,
    "volume_assembled": 227495.4397138513,
-   "max_dev_mm": 2.946721123638621,
-   "p99_dev_mm": 3.94469661550675e-06,
-   "p999_dev_mm": 1.66729352545857,
-   "mean_dev_mm": 0.006956165378909514,
-   "frac_points_over_0p3mm": 0.006225,
+   "max_dev_mm": 2.9159572666011133,
+   "p99_dev_mm": 3.7369254106957662e-06,
+   "p999_dev_mm": 1.6144558005915344,
+   "mean_dev_mm": 0.00641128843588306,
+   "frac_points_over_0p3mm": 0.00595,
    "watertight": [
     true,
     true
@@ -210,11 +210,11 @@
   "check": {
    "volume_one_piece": 157987.25528558608,
    "volume_assembled": 153649.56114632127,
-   "max_dev_mm": 2.8476552386961527,
-   "p99_dev_mm": 0.11421749658628642,
-   "p999_dev_mm": 1.9435037109088182,
-   "mean_dev_mm": 0.009543652077484253,
-   "frac_points_over_0p3mm": 0.008375,
+   "max_dev_mm": 3.0439252092869826,
+   "p99_dev_mm": 8.48217400992283e-06,
+   "p999_dev_mm": 2.0555761978516647,
+   "mean_dev_mm": 0.008144237750411969,
+   "frac_points_over_0p3mm": 0.006975,
    "watertight": [
     true,
     true

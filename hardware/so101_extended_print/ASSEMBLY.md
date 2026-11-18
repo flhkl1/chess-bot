@@ -84,4 +84,4 @@ For each split link (4 plates, 8 M3 x 20 screws, 8 nyloc nuts, 8 dowel pins of 3
 5. Check that the plates sit flush, that the link is straight against a ruler, and that nothing rocks.
 6. **Re-torque:** re-tighten the 8 screws after the first hour under load (or after the first hour of teleoperation) and again after one week; PLA creeps under the clamp load, the nyloc nuts keep their grip and the dowels keep the alignment. Mark each screw head with a dot of paint so a turned screw is visible.
 
-**Leader forearm:** use the two-piece forearm, with piece A printed upright (`6_split_forearm_A_yup`); the elbow-end hole pattern sees the hand load in the layer plane (README, "Leader forearm: elbow-end yoke").
+**Leader upper arm and forearm:** use the two-piece links, with upper-arm piece B (shoulder end and spring ear) printed upright (`6_split_upper_B_yup`) and forearm piece A (elbow end) printed upright (`6_split_forearm_A_yup`); the horn-hole patterns then see the hand load in the layer plane (README, "Leader yokes").
