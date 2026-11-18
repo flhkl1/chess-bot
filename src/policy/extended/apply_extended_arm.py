@@ -20,7 +20,7 @@ indexes), grasp heights, hover heights (+63 mm * (s-1): the same 32 mm clearance
 bound, the board border and the overhead camera rig (scaled about the board centre). Slab thickness (23.5 mm) and the gripper are physical and stay.
 
 --border-mm sets the board border (walnut band + 3 mm light strip, as in Kripner's board; his is 23.5 mm), --base-dist-mm the
-pan-axis-to-playing-area distance (board centre y = 38.8 mm + dist + 4 cells; overrides --board-y; default border + 50 mm for the long arms), --overhead-json an overhead camera
+pan-axis-to-playing-area distance (board centre y = 38.8 mm + dist + 4 cells; overrides --board-y; default: 100 mm, 113 mm for borders over 40 mm, for the long arms), --overhead-json an overhead camera
 pose from src/pieces/camera/overhead_pose.py (see place_overhead.py) replacing Kripner's fixed rig.
 
 Idempotent: a marker file stops a second application.
@@ -151,6 +151,50 @@ def patch_text(root: Path, f: str, old: str, new: str):
     (root / f).write_text(s.replace(old, new))
 
 
+def smooth_expert(root: Path):
+    """chess/sim/expert.py: `_chain` interpolates joint-linearly between the planner's waypoints (velocity kinks at every waypoint) and time-warps
+    with a smoothstep. Replace the legs by a monotone C1 spline (scipy PCHIP per joint, parametrised by the same per-leg tick counts, so the pacing
+    and every waypoint, hence every guarded grasp pose, is unchanged) and time-warp with the quintic minimum-jerk profile."""
+    f = "chess/sim/expert.py"
+    patch_text(root, f, '''        pts = [self._cur.copy()]
+        cur = self._cur
+        for goals, rel, speed in legs:
+            for goal in goals:
+                tgt = np.array([float(goal[m]) for m in NAMES])
+                if np.abs(tgt - cur).max() < 1e-9:
+                    continue
+                n = max(int(np.ceil(np.abs(tgt - cur).max() / rel)),
+                        int(np.ceil(np.linalg.norm(self._tcp_of(tgt) - self._tcp_of(cur))
+                                    / speed * TICK_HZ)))
+                for i in range(1, n + 1):
+                    pts.append(cur + (tgt - cur) * (i / n))
+                cur = tgt
+        self._cur = cur.copy()''', '''        pts = [self._cur.copy()]
+        cur = self._cur
+        wps, ks = [cur.copy()], [0]
+        for goals, rel, speed in legs:
+            for goal in goals:
+                tgt = np.array([float(goal[m]) for m in NAMES])
+                if np.abs(tgt - cur).max() < 1e-9:
+                    continue
+                n = max(int(np.ceil(np.abs(tgt - cur).max() / rel)),
+                        int(np.ceil(np.linalg.norm(self._tcp_of(tgt) - self._tcp_of(cur))
+                                    / speed * TICK_HZ)))
+                wps.append(tgt.copy())
+                ks.append(ks[-1] + n)
+                cur = tgt
+        if len(wps) > 2:      # smooth: monotone C1 spline through the waypoints (extended-arm generator --smooth)
+            from scipy.interpolate import PchipInterpolator
+            W, S = np.array(wps), np.arange(ks[-1] + 1)
+            P = np.stack([PchipInterpolator(ks, W[:, j])(S) for j in range(W.shape[1])], 1)
+            pts = [r.copy() for r in P]
+        else:
+            for i in range(1, ks[-1] + 1):
+                pts.append(wps[0] + (wps[-1] - wps[0]) * (i / ks[-1])) if ks[-1] else None
+        self._cur = cur.copy()''')
+    patch_text(root, f, 'def _chain(self, legs, settle_ticks: int = 0, ease: str = "smooth"):', 'def _chain(self, legs, settle_ticks: int = 0, ease: str = "minjerk"):')
+
+
 def re_patch(root: Path, f: str, pattern: str, new: str):
     s = (root / f).read_text()
     s2, n = re.subn(pattern, new, s)
@@ -211,9 +255,11 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, ove
                'density = float(kd["mass"]) * T.PIECE_SCALE ** 3 / sum(part_vols)')
 
 
-# Pan axis to the playing area = border + BASE_CLEAR_MM: PR #52's layout rule (the base stands clear of the border's outer edge). In the sim the
-# shoulder housing then clears the 23.5 mm slab by 2.8 mm (12.8 mm at +60); the board MUST be placed through chess/sim/board_pose.json (below).
-BASE_CLEAR_MM = 50.0
+def recommended_gap_mm(border_mm: float) -> float:
+    """Pan axis to the playing area (mm) for the long arms: arm-choice layout.recommended_gap (#52/#53): 100 mm up to a 40 mm border, 113 mm for
+    41-51 mm (>= max(100, border + 50 + margin)). Smaller gaps slacken the shoulder spring on rank 1, flip the shoulder torque sign, and fail the
+    kings next to the base. In the sim the shoulder housing clears the 23.5 mm slab at the gap by > 5 mm for any border."""
+    return 100.0 if border_mm <= 40.0 else 113.0
 PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long125": (125.0, 125.0), "long150": (150.0, 150.0), "long": (140.0, 150.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
 
 
@@ -233,6 +279,9 @@ def main():
     ap.add_argument("--lift-limit-deg", type=float, nargs=2, default=None, metavar=("LO", "HI"),
                     help="clip shoulder_lift to [LO, HI] deg in the IK and the sim joint range (default -58 100 for the lengthened "
                          "arms: the printed spring post behind the shoulder; PR #52 VERIFICATION.md; none for short)")
+    ap.add_argument("--smooth", action="store_true",
+                    help="smooth expert: C1 monotone (PCHIP) splines through the planner's waypoints instead of joint-linear legs, and minimum-jerk "
+                         "(quintic) timing instead of smoothstep, like the user's reference sim (Bezier arcs, mj()); off = Kripner's expert")
     ap.add_argument("--ready-joints", type=float, nargs=5, default=None, metavar=("PAN", "LIFT", "ELBOW", "WFLEX", "ROLL"),
                     help="start/end pose of every demo as model radians (so101_kin convention) instead of the re-solved READY stance, e.g. the "
                          "IK agent's imaging pose (ik_chess assets/imaging_poses.json): -1.9 -0.9 -1.5 -1.5 0.0 keeps the arm out of the overhead view")
@@ -255,7 +304,7 @@ def main():
         make_plates(d / "assets", du, df)
     cell = (a.cell_mm or 30.9375) / 1000.0
     if a.base_dist_mm is None and a.border_mm is not None and a.arm in ("long", "long150", "long125", "extended"):
-        a.base_dist_mm = a.border_mm + BASE_CLEAR_MM   # arm-choice layout (#52) says border + 50; see BASE_CLEAR_MM
+        a.base_dist_mm = recommended_gap_mm(a.border_mm)
     if a.base_dist_mm is not None:
         a.board_y = 0.0388353 + a.base_dist_mm / 1000.0 + 4 * cell
     if (a.board_x, a.board_y) != (0.0, 0.238):
@@ -295,6 +344,8 @@ def main():
                    "GRIP_LO, GRIP_HI = _JOINTS[\"gripper\"][\"range\"]\n"
                    f"Q_LO[1] = max(Q_LO[1], np.radians({lo_hi[0]!r}))   # shoulder_lift soft limit (spring post), extended-arm generator\n"
                    f"Q_HI[1] = min(Q_HI[1], np.radians({lo_hi[1]!r}))")
+    if a.smooth:
+        smooth_expert(root)
     t = None
     if not stock_arm:
         out = subprocess.run([sys.executable, "-I", "-c", SOLVE % (READY_P, READY_A)], cwd=root,

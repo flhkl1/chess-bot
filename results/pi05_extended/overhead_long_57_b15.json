@@ -1,12 +1,12 @@
 {
  "eye_mm": [
   189.5,
-  -113.4,
+  -78.4,
   664.0
  ],
  "look_at_mm": [
   0.0,
-  293.0,
+  328.0,
   -56.5
  ],
  "tilt_deg": 58.1,
@@ -37,7 +37,7 @@
   "top_mm": 23.5,
   "centre_mm": [
    0.0,
-   293.0,
+   328.0,
    23.5
   ]
  },
@@ -222,10 +222,10 @@
   "include_in_frame": true,
   "px_ok": true,
   "arm": {
-   "lens_to_keepout_mm": 324.0,
-   "pole_mm": 65.5,
-   "boom_mm": 324.0,
-   "setback_mm": 80.0
+   "lens_to_keepout_mm": 317.2,
+   "pole_mm": 61.4,
+   "boom_mm": 317.2,
+   "setback_mm": 100.0
   },
   "arm_note": null,
   "height_ok": true,
@@ -277,12 +277,12 @@
   "recognition angle: 22% of squares above 60 deg and 17% below 45 deg (range 40-71); the near squares are steep because the camera sits behind the robot"
  ],
  "mount": {
-  "text": "Lens at (190, -113, 664) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 190 mm to the robot's right of the base axis, -113 mm behind the board from it, 664 mm above the table.\nTilt the optical axis 58 deg below horizontal and point it at (0, 293, -56) mm (that is -80 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: vertical pole at (223, -186) mm (set back 80 mm behind the lens along the view line) plus a horizontal boom to the lens; pole 66 mm and boom 324 mm from the arm volume.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [960.1, 219.2], 'h1': [536.8, 82.1], 'h8': [264.5, 426.9], 'a8': [801.0, 677.6]}, playing-area corners at {'a1': [941.8, 224.7], 'h1': [542.1, 94.0], 'h8': [289.6, 419.4], 'a8': [788.5, 649.4]}; every square at least 44 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "text": "Lens at (190, -78, 664) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 190 mm to the robot's right of the base axis, -78 mm behind the board from it, 664 mm above the table.\nTilt the optical axis 58 deg below horizontal and point it at (0, 328, -56) mm (that is -80 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: vertical pole at (232, -169) mm (set back 100 mm behind the lens along the view line) plus a horizontal boom to the lens; pole 61 mm and boom 317 mm from the arm volume.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [960.1, 219.2], 'h1': [536.8, 82.1], 'h8': [264.5, 426.9], 'a8': [801.0, 677.6]}, playing-area corners at {'a1': [941.8, 224.7], 'h1': [542.1, 94.0], 'h8': [289.6, 419.4], 'a8': [788.5, 649.4]}; every square at least 44 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
   "pole_base_xy_mm": [
-   223.0,
-   -186.0
+   232.0,
+   -169.0
   ],
-  "setback_mm": 80.0,
+  "setback_mm": 100.0,
   "lens_height_mm": 664.0
  },
  "reference": {
