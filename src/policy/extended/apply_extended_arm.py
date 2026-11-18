@@ -127,9 +127,19 @@ import sys, json, numpy as np
 sys.path.insert(0, '.')
 from arm import so101_kin as K, mapping as J
 import model as M
-q, pe, ae = K.ik(np.array(%s), approach=%s, q0=J.q_mjcf_from_ticks(M.READY_TICKS))
-assert pe < 1e-3 and ae < 0.02, (pe, ae)
+P0, A = np.array(%s), %s
+# the stock READY point first; if the shoulder_lift limit rules it out (the lengthened arms need lift < -58 deg there), the smallest
+# shift forward/up that solves with >= 2 deg of margin to the limit (same approach direction)
+SHIFTS = [(0, 0), (0, .03), (.03, 0), (.03, .03), (.06, 0), (.06, .03), (.09, 0), (.09, .03), (.12, 0), (.12, .06)]
+for dy, dz in SHIFTS:
+    q, pe, ae = K.ik(P0 + [0, dy, dz], approach=A, q0=J.q_mjcf_from_ticks(M.READY_TICKS),
+                     lock_roll=float(J.q_mjcf_from_ticks(M.READY_TICKS)[4]))
+    if pe < 1e-3 and ae < 0.03 and q[1] > K.Q_LO[1] + np.radians(2.0):
+        break
+else:
+    raise SystemExit("no READY pose within the lift limit")
 t = {m: int(round(2048 + (q[i] - J._CAL.offset[m]) / (2 * np.pi / 4096))) for i, m in enumerate(M.MOTOR_NAMES[:5])}
+t["shift_mm"] = [dy * 1000, dz * 1000]
 print(json.dumps(t))
 """
 
@@ -217,6 +227,9 @@ def main():
     ap.add_argument("--base-dist-mm", type=float, default=None,
                     help="pan axis to the playing area's near edge (mm); sets --board-y = 0.0388 + dist + 4 cells")
     ap.add_argument("--overhead-json", default=None, help="overhead_pose() output (place_overhead.py) for the overhead camera")
+    ap.add_argument("--lift-limit-deg", type=float, nargs=2, default=None, metavar=("LO", "HI"),
+                    help="clip shoulder_lift to [LO, HI] deg in the IK and the sim joint range (default -58 100 for the lengthened "
+                         "arms: the printed spring post behind the shoulder; PR #52 VERIFICATION.md; none for short)")
     ap.add_argument("--board-x", type=float, default=0.0, help="board centre x (m), base frame")
     ap.add_argument("--board-y", type=float, default=0.238, help="board centre y (m), base frame")
     a = ap.parse_args()
@@ -255,6 +268,13 @@ def main():
         # overhead_pose works in mm with the pan axis at the origin; vla-chess world has the pan axis at y = 38.8353 mm
         fx = lambda p: "(%.4f, %.4f, %.4f)" % (p[0] / 1000.0 + a.board_x, p[1] / 1000.0 + 0.0388353, p[2] / 1000.0)
         set_overhead(root, fx(cam["eye_mm"]), fx(cam["look_at_mm"]))
+    lo_hi = a.lift_limit_deg if a.lift_limit_deg is not None else (None if stock_arm else (-58.0, 100.0))
+    if lo_hi is not None:
+        a.lift_limit_deg = list(lo_hi)
+        patch_text(root, "arm/so101_kin.py", "GRIP_LO, GRIP_HI = _JOINTS[\"gripper\"][\"range\"]",
+                   "GRIP_LO, GRIP_HI = _JOINTS[\"gripper\"][\"range\"]\n"
+                   f"Q_LO[1] = max(Q_LO[1], np.radians({lo_hi[0]!r}))   # shoulder_lift soft limit (spring post), extended-arm generator\n"
+                   f"Q_HI[1] = min(Q_HI[1], np.radians({lo_hi[1]!r}))")
     t = None
     if not stock_arm:
         out = subprocess.run([sys.executable, "-I", "-c", SOLVE % (READY_P, READY_A)], cwd=root,
@@ -262,6 +282,7 @@ def main():
         if out.returncode:
             sys.exit("READY solve failed:\n" + out.stderr[-800:])
         t = json.loads(out.stdout.strip().splitlines()[-1])
+        a.ready_shift_mm = t.pop("shift_mm")
         m = (root / "model.py").read_text()
         m2 = re.sub(r'READY_TICKS = \{[^}]*\}',
                     'READY_TICKS = {"shoulder_pan": 1980, "shoulder_lift": %d, "elbow_flex": %d,\n               "wrist_flex": %d, "wrist_roll": 2046, "gripper": 2128}'
