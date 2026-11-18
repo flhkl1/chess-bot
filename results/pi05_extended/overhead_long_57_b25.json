@@ -222,8 +222,9 @@
   "include_in_frame": true,
   "px_ok": true,
   "arm": "not checked",
-  "arm_note": null,
-  "height_ok": true
+  "arm_note": "arm keep-out not computed (ModuleNotFoundError: No module named 'geometry'); pass keepout_points",
+  "height_ok": true,
+  "imaging_occlusion": null
  },
  "corners_px": {
   "playing_area": {
@@ -287,12 +288,12 @@
   "margin": 0.05
  },
  "generator_args": {
-  "overhead_pose_dir": "/tmp/claude-1000/-home-andrew-berkeley-cs180-final-project/93ebb4cf-780a-4c32-a40b-8d5f6888dcbc/scratchpad/op",
+  "overhead_pose_dir": "/tmp/claude-1000/-home-andrew-berkeley-cs180-final-project/93ebb4cf-780a-4c32-a40b-8d5f6888dcbc/scratchpad/op2",
   "arm": "long",
   "square": 57.0,
   "border": 25.0,
   "base_dist": 75.0,
-  "no_arm_check": true,
+  "no_arm_check": false,
   "out": "results/pi05_extended/overhead_long_57_b25.json"
  },
  "board_model": {
