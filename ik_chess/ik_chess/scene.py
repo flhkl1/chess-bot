@@ -161,6 +161,14 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     bb = W.add_body(name="board", pos=[L.center[0], L.center[1], 0], quat=_quat_z(np.deg2rad(L.yaw_deg)))
     bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, L.board_thick / 2],
                 pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001])
+    if L.border_lip > 0 and L.border > 0:        # raised border: four strips around the playing area (collide with jaws/arm)
+        lip, bd, hp = L.border_lip, L.border, 4 * L.square
+        for nm, sz, ps in (("l", [bd / 2, half, lip / 2], [-(hp + bd / 2), 0, L.board_thick + lip / 2]),
+                           ("r", [bd / 2, half, lip / 2], [hp + bd / 2, 0, L.board_thick + lip / 2]),
+                           ("n", [hp, bd / 2, lip / 2], [0, -(hp + bd / 2), L.board_thick + lip / 2]),
+                           ("f", [hp, bd / 2, lip / 2], [0, hp + bd / 2, L.board_thick + lip / 2])):
+            bb.add_geom(name=f"lip_{nm}", type=mujoco.mjtGeom.mjGEOM_BOX, size=sz, pos=ps, material="m_slab", priority=1,
+                        friction=[0.6, 0.005, 0.0001])
     for col in range(8):
         for row in range(8):
             f, r = 7 - col, 7 - row
@@ -191,12 +199,15 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     ckb = W.add_body(name="clock", pos=[0, 0, 0])
     ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
                  pos=[cx, cy, sz / 2], material="m_clock", priority=1)
-    fp = Rc @ np.array([0.0, sy / 2 - 0.006])
-    W.add_geom(name="clock_face", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.012, 0.004, 0.0005], quat=cq,
-               pos=[cx + fp[0], cy + fp[1], sz + 0.0006], material="m_btn_w", contype=0, conaffinity=0)
+    # display plate on the OUTWARD side of the top (away from the board), buttons at the two ends
+    out_local = Rc.T @ np.array([1.0 if cx > L.center[0] else -1.0, 0.0])          # world +x (outward) in clock-local axes
+    fp = Rc @ (out_local * (sy / 2 - 0.009))
+    W.add_geom(name="clock_face", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.5 * abs(out_local[0]) * 0.016 + 0.5 * abs(out_local[1]) * 0.036 + 0.002,
+                                                                   0.5 * abs(out_local[0]) * 0.036 + 0.5 * abs(out_local[1]) * 0.016 + 0.002, 0.0006], quat=cq,
+               pos=[cx + fp[0], cy + fp[1], sz + 0.0007], rgba=[0.55, 0.75, 0.55, 1], contype=0, conaffinity=0)
     bh = L.button_half
     for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
-        bp = Rc @ np.array([-L.button_dx if who == "w" else L.button_dx, 0.0])
+        bp = L.button_xy(who == "w") - np.array([cx, cy])
         body = W.add_body(name=f"btn_{who}", pos=[cx + bp[0], cy + bp[1], sz], quat=cq)
         body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
                        range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
@@ -252,15 +263,17 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     c0 = np.array([L.center[0], L.center[1], 0.0])
     # robot-side obliquely-looking "overhead" camera (66 deg elevation, as on the real rig) and the diagonal camera,
     # both placed relative to the board centre
-    _camera(W, "overhead", c0 + [0.116, -0.207, 0.392], c0 + [0.116, -0.018, -0.034], 45.5)
-    _camera(W, "diag", c0 + [0.46, -0.13, 0.26], c0 + [0.02, -0.04, 0.02], 45)
+    from .cams import diag_pose, overhead_pose
+    ov = overhead_pose(L, arm)
+    _camera(W, "overhead", ov[0], ov[1], ov[2])
+    _camera(W, "diag", *diag_pose(L)[:2], diag_pose(L)[2])
     _camera(W, "top", c0 + [0.0, 0.0, 0.62], c0 + [0.0, 0.0001, 0.0], 48)
     _camera(W, "view", c0 + [0.0, -0.45, 0.34], c0 + [0.0, 0.0, 0.02], 55)
     _camera(W, "view2", c0 + [0.46, -0.13, 0.26], c0 + [0.02, -0.04, 0.02], 45)
     _camera(W, "threeq", c0 + [0.50, -0.50, 0.42], c0 + [0.0, 0.0, 0.03], 52)
-    W.add_light(name="sun", pos=[0.3, 0.0, 1.2], dir=[-0.2, 0.15, -1], diffuse=[0.85, 0.85, 0.85],
-                specular=[0.15, 0.15, 0.15], castshadow=False)
-    W.add_light(name="fill", pos=[-0.4, 0.1, 0.8], dir=[0.4, 0.1, -0.8], diffuse=[0.35, 0.35, 0.35],
+    W.add_light(name="sun", pos=[0.3, 0.0, 1.2], dir=[-0.2, 0.15, -1], diffuse=[0.62, 0.62, 0.62],
+                specular=[0.10, 0.10, 0.10], castshadow=False)
+    W.add_light(name="fill", pos=[-0.4, 0.1, 0.8], dir=[0.4, 0.1, -0.8], diffuse=[0.28, 0.28, 0.28],
                 castshadow=False)
     spec.visual.global_.offwidth = max(cam_w, 1280)
     spec.visual.global_.offheight = max(cam_h, 720)

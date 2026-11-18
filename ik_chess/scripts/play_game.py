@@ -1,0 +1,109 @@
+"""Two robots play a full PGN game: White arm on the far side, Black arm near, one shared clock (each arm presses ITS button).
+python scripts/play_game.py --pgn games/x.pgn --arm long --title "AlphaZero vs Stockfish 8, 2017" --out-prefix demos/az_sf
+Writes <prefix>_log.json (per-move stats), <prefix>.trace.npz, and (with --render) <prefix>.mp4 (full speed), <prefix>_timelapse.mp4
+(special moves slower) and <prefix>_final.gif."""
+import argparse, json, subprocess, sys, time
+from pathlib import Path
+import chess, chess.pgn
+import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ik_chess.geometry import default_square, layout_for
+from ik_chess.motion import Skills
+from ik_chess.player import Player, move_kind
+from ik_chess.world import SimWorld
+
+
+def load_pgn(path):
+    g = chess.pgn.read_game(open(path))
+    b = g.board()
+    mv = list(g.mainline_moves())
+    for m in mv:
+        assert m in b.legal_moves, m
+        b.push(m)
+    return g, mv, b
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pgn", required=True)
+    ap.add_argument("--title", default="")
+    ap.add_argument("--arm", default="long")
+    ap.add_argument("--square", type=float, default=None)
+    ap.add_argument("--border", type=float, default=0.025)
+    ap.add_argument("--mode", default="wrist")
+    ap.add_argument("--adjust", action="store_true")
+    ap.add_argument("--offset", type=float, default=0.10)
+    ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--max-plies", type=int, default=999)
+    ap.add_argument("--retries", type=int, default=3)
+    ap.add_argument("--out-prefix", required=True)
+    ap.add_argument("--render", action="store_true")
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--names", default="White,Black")
+    a = ap.parse_args()
+    g, moves, final = load_pgn(a.pgn)
+    names = a.names.split(",")
+    sq = a.square or default_square(a.arm)
+    L = layout_for(sq, a.arm, two_robots=True, border=a.border)
+    w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset)
+    w.reset_arms()
+    mos = [Skills(w, k) for k in range(2)]
+    ref = None
+    if a.mode == "wrist":
+        from ik_chess.vision import Refiner
+        ref = Refiner(w, 0.0, 0.0, seed=a.seed)
+    pl = Player(w, mos, a.mode, refiner=ref)
+    pl.adjust = a.adjust
+    board = chess.Board()
+    pl.reset(board)
+    from ik_chess.record import Trace
+    tr = Trace(w, every=4)
+    log, t_start = [], time.time()
+    for i, mv in enumerate(moves[:a.max_plies]):
+        san = board.san(mv)
+        kind = move_kind(board, mv)
+        tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})"
+        tr.special = kind != "normal" or "+" in san or "#" in san
+        mark = tr.mark()
+        n_fail = []
+        def on_restore(k, mark=mark):
+            tr.truncate(mark)
+            n_fail.append(k)
+        r, nre = pl.play_with_retries(board, mv, a.retries, on_restore)
+        print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
+              f"wall={time.time() - t_start:.0f}s", flush=True)
+        log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline))
+        if not r.ok:
+            break
+        board.push(mv)
+        json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+    tr.special = False
+    tr.hold(60)
+    npz = a.out_prefix + ".trace.npz"
+    tr.save(npz)
+    ok = sum(x["ok"] for x in log)
+    print("plies ok", ok, "of", len(moves[:a.max_plies]), "first-try ok", sum(x["first_try_ok"] for x in log),
+          "total sim time %.0f s" % sum(x["sim_s"] for x in log), flush=True)
+    if a.render:
+        render(npz, a)
+
+
+def render(npz, a):
+    from ik_chess.record import lapse_indices, render_trace
+    z = np.load(npz)
+    flags = z["flag"]
+    out = a.out_prefix
+    render_trace(npz, out + ".mp4", size=(800, 450), workers=a.workers, crf=30, fps=12.5)
+    idx = lapse_indices(flags, 5.0, 1.5)
+    render_trace(npz, out + "_timelapse.mp4", size=(960, 540), workers=a.workers, crf=28, indices=idx, fps=25)
+    n = len(z["q"])
+    tail = list(range(max(0, n - 120), n))
+    render_trace(npz, out + "_final_tmp.mp4", size=(480, 270), workers=a.workers, crf=30, indices=tail[::2], fps=12.5, inset=None)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out + "_final_tmp.mp4", "-vf", "fps=10,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse",
+                    out + "_final.gif"], check=True)
+    Path(out + "_final_tmp.mp4").unlink()
+
+
+if __name__ == "__main__":
+    main()

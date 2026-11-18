@@ -68,7 +68,8 @@ class Layout:
     yaw_deg: float = 0.0               # board yaw about +Z; 0: rank 8 nearest robot 0, a-file toward +X
     square: float = 0.0309
     board_thick: float = 0.0235
-    border: float = 0.0235             # slab margin outside the 8x8
+    border: float = 0.0235             # slab margin outside the 8x8 (real boards: ~15-50 mm; 25 mm on 57 mm tournament vinyl)
+    border_lip: float = 0.0            # height of the border above the playing surface (0 = flush; wooden boards ~2-4 mm)
     piece_scale: float = 1.0
     piece_set: str = "kripner"
     robots: tuple = ((0.0, 0.0, 0.0),)
@@ -76,11 +77,11 @@ class Layout:
     # graveyard trays: per robot, 2 sides x tray_cols x tray_rows slots (slot 0 = spare queen)
     tray_pitch: float = 0.033
     tray_cols: int = 3
-    tray_rows: int = 3
+    tray_rows: int = 2
     tray_gap: float = 0.02             # from the board slab edge to the first tray column edge
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
-    clock_yaw_deg: float = 0.0
+    clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
     clock_size: tuple = (0.100, 0.040, 0.035)   # long, short, height
     button_dx: float = 0.026           # buttons at +-button_dx along the long axis (white at -)
     button_travel: float = 0.006
@@ -186,9 +187,18 @@ class Layout:
 
     # ---- clock -------------------------------------------------------------------------------
     def button_xy(self, color_white: bool) -> np.ndarray:
-        """Button pressed by the player who just moved (White's button when White moved)."""
-        dx = -self.button_dx if color_white else self.button_dx
+        """Button pressed by the player who just moved. The clock's long axis runs from robot 0's end (local -x) to the
+        opponent's end (local +x); each colour's button sits at the end of the robot that plays that colour (robot 0's
+        colour: near end)."""
+        near = color_white == self.robot_white[0]
+        dx = -self.button_dx if near else self.button_dx
         return np.asarray(self.clock_center, float) + _rot2(self.clock_yaw_deg) @ np.array([dx, 0.0])
+
+    def clock_half_extents(self):
+        """(hx, hy) world half sizes of the (axis-aligned) clock body."""
+        a = abs(np.sin(np.deg2rad(self.clock_yaw_deg)))
+        l, s = self.clock_size[0] / 2, self.clock_size[1] / 2
+        return (l * (1 - a) + s * a, s * (1 - a) + l * a)
 
     @property
     def button_top(self) -> float:
@@ -259,6 +269,7 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     s = square / DEFAULT.square
     from .scene import arm_name
     near_gap = ARM_NEAR_GAP.get(arm_name(arm), 0.080) if near_gap is None else near_gap   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
+    near_gap = max(near_gap, border + 0.045)           # the pan housing (~40 mm radius) must clear the board's OUTER edge, not the playing area
     cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1
     cols = 3
@@ -268,11 +279,12 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     if two_robots:
         robots = ((0.0, 0.0, 0.0), (0.0, 2 * cy, 180.0))
         rw = (robot_white, not robot_white)
-    cs = (0.100, min(0.040, square), 0.035)
+    gap = 8 * square - 4 * pitch - 0.02                  # free length along Y between the two tray blocks (2 rows each, 5 mm margins)
+    cl = float(min(0.100, gap - 0.004))
+    cs = (cl, 0.040, 0.035)
     cc = (xin + cols * pitch / 2, cy)
-    lay = DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=3,
-                        border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs,
+    lay = DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=2,
+                        border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs, button_dx=cl / 2 - 0.022, clock_yaw_deg=90.0,
                         yaw_deg=180.0 if robot_white else 0.0)
     lay = lay.with_(**kw) if kw else lay
-    cs = lay.clock_size
-    return lay.with_(clock_size=(cs[0], min(cs[1], square), cs[2]))     # the clock must fit between the two tray blocks
+    return lay

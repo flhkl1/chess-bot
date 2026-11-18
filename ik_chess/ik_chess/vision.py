@@ -65,7 +65,7 @@ def piece_mask(img, white: bool):
     im = img.astype(np.int16)
     mx, mn = im.max(2), im.min(2)
     if white:
-        return ((mn > 80) & (mx - mn <= 18)).astype(np.uint8)
+        return ((mn > 60) & ((mx - mn) < 0.14 * mx)).astype(np.uint8)      # neutral (low chroma), not too dark
     return (mx < 58).astype(np.uint8)
 
 

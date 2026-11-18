@@ -1,0 +1,15 @@
+promo_capture b2c1q OK err=10.1mm t=26s tilt=8
+capture a6b5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+capture b5a4 OK err=0.9mm t=15s tilt=0
+normal g1g2 OK err=12.3mm t=10s tilt=0
+normal b1c3 OK err=1.7mm t=12s tilt=0
+capture g4h5 OK err=2.4mm t=14s tilt=0
+normal f3e4 OK err=9.0mm t=9s tilt=0
+normal g8e7 FAIL home: no collision-free path home err=nanmm t=11s tilt=0
+normal e1d1 OK err=17.7mm t=13s tilt=0
+normal e8f7 OK err=7.4mm t=14s tilt=0
+normal d1d2 OK err=2.2mm t=10s tilt=0
+capture e5d4 OK err=6.1mm t=17s tilt=0
+normal a4c2 OK err=15.7mm t=13s tilt=0
+normal h3f2 OK err=0.2mm t=11s tilt=0
+capture a4c4 OK err=2.0mm t=15s tilt=0

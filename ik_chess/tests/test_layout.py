@@ -28,7 +28,8 @@ def test_no_overlaps():
         half = 4 * sq + L.border
         board = (L.center[0], L.center[1], half, half)
         cs = L.clock_size
-        clock = (L.clock_center[0], L.clock_center[1], cs[0] / 2, cs[1] / 2)
+        hx, hy = L.clock_half_extents()
+        clock = (L.clock_center[0], L.clock_center[1], hx, hy)
         trays = L.tray_rects()
         assert not any(_rects_overlap(t, board) for t in trays)
         assert not any(_rects_overlap(t, clock) for t in trays), sq
@@ -47,3 +48,30 @@ def test_robot_colours():
     L = layout_for(0.04, "extended", two_robots=True)
     assert L.robot_of_color(False) == 0 and L.robot_of_color(True) == 1
     assert L.spare_slot(True)[0] == 1 and L.spare_slot(False)[0] == 0
+
+
+def test_clock_orientation_and_buttons():
+    for arm in ("short", "extended", "long"):
+        L = layout_for(0.03 if arm == "short" else 0.04, arm, two_robots=True)
+        assert L.clock_half_extents()[1] > L.clock_half_extents()[0]          # long axis along world Y (parallel to the side edge)
+        near, far = L.button_xy(L.robot_white[0]), L.button_xy(not L.robot_white[0])
+        assert near[1] < L.clock_center[1] < far[1]                          # each end belongs to the player on that side
+        assert np.isclose(near[0], far[0])
+        # the pressing robot's button is the one closer to that robot
+        for k in (0, 1):
+            b = L.button_xy(L.robot_white[k])
+            other = L.button_xy(not L.robot_white[k])
+            base = L.robot_base(k)
+            assert np.linalg.norm(b - base) < np.linalg.norm(other - base)
+
+
+def test_border_clearance_and_trays_outside_border():
+    for border in (0.015, 0.025, 0.05):
+        for arm, sq in (("short", 0.03), ("extended", 0.04), ("long", 0.057)):
+            L = layout_for(sq, arm, border=border)
+            outer_near = L.center[1] - 4 * sq - border
+            assert outer_near - L.robot_pan_axis(0)[1] >= 0.044, (arm, border)       # pan housing clear of the OUTER edge
+            for t in L.tray_rects():
+                assert abs(t[0]) - t[2] >= 4 * sq + border - 1e-9                    # trays start outside the border
+            hx, hy = L.clock_half_extents()
+            assert abs(L.clock_center[0]) - hx >= 4 * sq + border - 1e-9

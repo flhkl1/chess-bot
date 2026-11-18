@@ -40,9 +40,12 @@ class Recorder:
             h, wd = ins.shape[:2]
             img[8:8 + h, img.shape[1] - wd - 8:img.shape[1] - 8] = ins
             cv2.rectangle(img, (img.shape[1] - wd - 8, 8), (img.shape[1] - 8, 8 + h), (255, 255, 255), 1)
-        if self.caption:
-            cv2.putText(img, self.caption, (12, img.shape[0] - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA)
-            cv2.putText(img, self.caption, (12, img.shape[0] - 14), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+        lines = [l for l in self.caption.split("\n") if l]
+        sc = img.shape[1] / 960.0
+        for i, l in enumerate(lines):
+            y = int(26 * sc) + int(i * 26 * sc)
+            cv2.putText(img, l, (12, y), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * sc, (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.putText(img, l, (12, y), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * sc, (255, 255, 255), 1, cv2.LINE_AA)
         self.proc.stdin.write(img.tobytes())
 
     def close(self):
@@ -58,8 +61,9 @@ class Trace:
 
     def __init__(self, world, every=2, arm=None, style="walnut"):
         self.w, self.every, self.n = world, every, 0
-        self.q, self.cap = [], []
+        self.q, self.cap, self.flag = [], [], []
         self.caption = ""
+        self.special = False
         self.meta = dict(layout=world.L, arm=arm or world.arm, style=style)
         world.clock.hooks.append(self)
 
@@ -68,19 +72,28 @@ class Trace:
         if self.n % self.every == 0:
             self.q.append(self.w.d.qpos.astype(np.float32).copy())
             self.cap.append(self.caption)
+            self.flag.append(self.special)
 
     def hold(self, frames=40):
-        for _ in range(frames):
+        for _ in range(frames if self.q else 0):
             self.q.append(self.q[-1].copy())
             self.cap.append(self.caption)
+            self.flag.append(False)
+
+    def mark(self):
+        return len(self.q)
+
+    def truncate(self, n):
+        del self.q[n:], self.cap[n:], self.flag[n:]
+        self.n = n * self.every
 
     def save(self, path):
         import pickle
-        np.savez_compressed(path, q=np.array(self.q), cap=np.array(self.cap), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
+        np.savez_compressed(path, q=np.array(self.q), cap=np.array(self.cap), flag=np.array(self.flag), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
 
 
 def _render_chunk(args):
-    path, lo, hi, out, cam, size, inset, crf = args
+    path, idx, out, cam, size, inset, crf, fps = args
     import pickle
 
     from . import scene
@@ -93,26 +106,39 @@ def _render_chunk(args):
         pass
     w = _W()
     w.m, w.d, w.clock = model, d, type("C", (), {"hooks": []})()
-    rec = Recorder(w, out, cam=cam, size=size, fps=25, every=1, inset=inset, crf=crf)
-    for i in range(lo, hi):
-        d.qpos[:] = z["q"][i]
+    rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf)
+    Q, CAP = z["q"], z["cap"]
+    for i in idx:
+        d.qpos[:] = Q[i]
         mujoco.mj_forward(model, d)
-        rec.caption = str(z["cap"][i])
+        rec.caption = str(CAP[i])
         rec.frame()
     rec.close()
     return out
 
 
-def render_trace(path, out, cam="threeq", size=(960, 540), inset="overhead", workers=6, crf=28):
-    """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate."""
+def lapse_indices(flags, step_normal=5.0, step_special=1.5):
+    """Frame indices for a time-lapse: advance `step_normal` trace frames per output frame, `step_special` on flagged frames."""
+    out, p = [], 0.0
+    while p < len(flags):
+        i = int(p)
+        out.append(i)
+        p += step_special if flags[i] else step_normal
+    return out
+
+
+def render_trace(path, out, cam="threeq", size=(960, 540), inset="overhead", workers=6, crf=28, indices=None, fps=25):
+    """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
+    `indices`: frames to render (time-lapse), default all."""
     import concurrent.futures as cf
     import os
     import tempfile
     n = len(np.load(path)["q"])
+    idx = np.arange(n) if indices is None else np.asarray(indices)
     tmp = tempfile.mkdtemp()
     k = max(1, workers)
-    edges = np.linspace(0, n, k + 1).astype(int)
-    jobs = [(path, int(a), int(b), os.path.join(tmp, f"p{i}.mp4"), cam, size, inset, crf) for i, (a, b) in enumerate(zip(edges[:-1], edges[1:])) if b > a]
+    chunks = [c for c in np.array_split(idx, k) if len(c)]
+    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps) for j, c in enumerate(chunks)]
     with cf.ProcessPoolExecutor(max_workers=k) as ex:
         parts = list(ex.map(_render_chunk, jobs))
     lst = os.path.join(tmp, "list.txt")

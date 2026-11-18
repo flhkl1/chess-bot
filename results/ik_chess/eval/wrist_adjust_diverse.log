@@ -2,3 +2,11 @@ normal d3d4 OK err=4.8mm t=11s tilt=0
 normal e6d7 FAIL knock: knocked ['b_P_6'] err=15.8mm t=9s tilt=15
 normal f3e5 OK err=1.0mm t=10s tilt=0
 normal g5f5 OK err=1.8mm t=9s tilt=0
+normal b3b4 OK err=14.0mm t=15s tilt=0
+promo_capture g2f1n OK err=11.4mm t=29s tilt=0
+capture e7c6 OK err=20.0mm t=22s tilt=0
+normal b3d4 FAIL verify_target: target d4 not occupied afterwards err=nanmm t=10s tilt=0
+normal g1f3 OK err=1.4mm t=10s tilt=0
+normal f8e7 FAIL travel_to_clock: no clear transport path err=nanmm t=6s tilt=0
+capture a8c8 OK err=1.7mm t=17s tilt=0
+castle e8c8 FAIL travel_to_pick: no clear transport path err=nanmm t=1s tilt=0

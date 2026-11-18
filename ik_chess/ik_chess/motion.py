@@ -111,6 +111,7 @@ class Motion:
         self.min_clear = MIN_CLEAR
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
+        self.yaw_offset = 0.0                           # rad; retry variants rotate the candidate grasp headings
         self.tilt_used = []
         self.w, self.k = w, k
         self.srv, self.kin, self.rb = w.servos[k], w.kins[k], w.meta["robots"][k]
@@ -200,7 +201,7 @@ class Motion:
             p = [xy[0], xy[1], self.w.L.board_top + 0.0008 + gh]
             ok = False
             for t in self.tilts:
-                for yaw in YAWS[::6]:
+                for yaw in YAWS[::6] + self.yaw_offset:
                     for sd in ([0.0, 0.2, 0.6, 1.0, 0.0], [0.0, -0.5, 0.3, 1.4, 0.0], [0.0, 0.5, 0.7, 0.5, 0.0]):
                         q5, e, te, he = self.kin.solve(p, yaw, t, np.array(sd), iters=60)
                         if e < 1e-3 and te < 2 and abs(he) < 0.05:
@@ -301,7 +302,7 @@ class Motion:
         best = None
         for tilt in self.tilts:
             cands = []
-            for yaw in YAWS:
+            for yaw in YAWS + self.yaw_offset:
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
                 qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed)
                 if qs is None:
@@ -413,7 +414,8 @@ class Skills(Motion):
             fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
             pan = L.robot_pan_axis(self.k)
             sc = max(1.0, L.piece_scale)
-            for tilt, z, d in itertools.product((0, 10, 20, 30), (0.21 * sc, 0.19 * sc, 0.17 * sc, 0.15 * sc, 0.13 * sc, 0.115 * sc, 0.105 * sc),
+            kh = PIECE_SETS[L.piece_set]["king"]["h"] * L.piece_scale        # hover above the tallest piece
+            for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.board_top + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
                                                 (0.0, 0.03, -0.03, 0.06, -0.06)):      # prefer an upright hover, then high, then central
                 c = np.asarray(L.center, float)
                 p = np.array([c[0] + fwd[0] * d, c[1] + fwd[1] * d, z])      # above the board centre
@@ -509,24 +511,56 @@ class Skills(Motion):
         # open while travelling
         path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_open, self.ladder, label="travel_to_pick")
         self.est_xy = np.asarray(c_xy, float)
-        if self.refiner is not None:
-            # hover above the believed position, look with the wrist camera, re-plan the descent on the refined centre
-            self._go(path)
-            self.srv.wait(0.12)
-            est, sc = self.refiner(self, name, c_xy)
-            self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc)))
-            if np.linalg.norm(est - c_xy) > 0.0007 and np.linalg.norm(est - c_xy) < 0.5 * self.w.L.square and sc > 0.25:
-                self.gh_bump = bump
-                plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
-                if plan2 is not None and not plan2.get("blocked"):
-                    plan, qs, c_xy = plan2, plan2["qs"], est
-                    self.est_xy = np.asarray(est, float)
-            self._go(self.with_g(qs, g_open))
-        else:
-            self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
-        self.srv.wait(0.05)
-        # close on the piece until the jaw stalls
-        g_hold = self._close(g_open)
+        qs0 = qs
+        g_hold = None
+        for attempt in range(2 if self.refiner is not None else 1):
+            qs = qdesc = qs0
+            if self.refiner is not None:
+                # hover above the believed position, look with the wrist camera, shift the descent onto the refined centre
+                if attempt == 0:
+                    self._go(path)
+                self.srv.wait(0.12)
+                est, sc = self.refiner(self, name, c_xy)
+                self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc),
+                                            attempt=attempt))
+                d_est = np.linalg.norm(est - c_xy)
+                if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
+                    # keep the grasp heading/tilt, continue the IK from the hover pose (same branch, no joint jump); accepted
+                    # only if the whole shifted column is collision-free
+                    tcp_n = self.tcp_from_center(est, rg, plan["yaw"])
+                    zs_ = [self.kin.fk(q)[0][2] for q in qs0]
+                    pts = [np.array([tcp_n[0], tcp_n[1], z]) for z in zs_]
+                    qn = self.ik_path(pts, [plan["yaw"]] * len(pts), [plan["tilt"]] * len(pts), self.q_now()[:5])
+                    if qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
+                            self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear:
+                        qs = qdesc = qn
+                        self.est_xy = np.asarray(est, float)
+                        self.refine_log[-1]["applied"] = True
+                        self._go(self.with_g(qs, g_open))
+                        qs = None
+                    else:                      # shifted column blocked: re-plan the descent on the refined centre, bridge checked
+                        plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
+                        if plan2 is not None and not plan2.get("blocked"):
+                            q2 = plan2["qs"]
+                            bridge = self._joint_path(self.q_now(), np.append(q2[0], g_open))
+                            if np.abs(q2[0] - self.q_now()[:5]).max() < 0.6 and self.check(bridge, ignore=()) >= self.min_clear:
+                                plan, qs0, qdesc = plan2, q2, q2
+                                self.est_xy = np.asarray(est, float)
+                                self.refine_log[-1]["applied"] = "replan"
+                                self._go(bridge + self.with_g(q2[1:], g_open))
+                                qs = None
+                if qs is not None:
+                    self._go(self.join_column([self.q_now()], qs, plan["yaw"], plan["tilt"], g_open))
+            else:
+                self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
+            self.srv.wait(0.05)
+            g_hold = self._close(g_open)              # close on the piece until the jaw stalls
+            if g_hold is not None:
+                break
+            if attempt == 0 and self.refiner is not None:     # missed: reopen, back up to the hover pose, look again, retry once
+                self._open(g_open)
+                self._go(self.with_g(qdesc[::-1], g_open))
+                c_xy = self.est_xy
         if g_hold is None:
             raise Fail("grasp", "jaw closed on nothing")
         gb = self.rb["gbody"]
@@ -619,7 +653,7 @@ class Skills(Motion):
         best = None
         for tilt in self.tilts:
             good = []
-            for yaw in YAWS:
+            for yaw in YAWS + self.yaw_offset:
                 qs = self.place_column(target_xy, yaw, tilt, self.z_top, q_seed)
                 if qs is None:
                     continue
@@ -685,7 +719,7 @@ def _press(self, xy, who):
     z_hi = zt + 0.045
     best = None
     for tilt in self.tilts:
-        for yaw in YAWS[::3]:
+        for yaw in YAWS[::3] + self.yaw_offset:
             qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
             if qs is None:
                 continue

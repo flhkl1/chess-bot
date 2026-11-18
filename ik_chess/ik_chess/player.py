@@ -216,6 +216,48 @@ class Player:
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         return res
 
+    # ---- checkpoint / retry -----------------------------------------------------------------------------
+    def checkpoint(self):
+        import copy
+        w = self.w
+        return dict(qpos=w.d.qpos.copy(), qvel=w.d.qvel.copy(), ctrl=w.d.ctrl.copy(), act=w.d.act.copy(), where=copy.deepcopy(w.where),
+                    tray_next=list(w.tray_next), pressed=dict(w.pressed), sq2name=dict(self.sq2name), t=w.clock.t,
+                    skills=[(s.held, s.rel, s.at_home if hasattr(s, "at_home") else True, None if s.srv.q_cmd is None else s.srv.q_cmd.copy(),
+                             s.gh_bump, dict(s.max_btn)) for s in self.skills])
+
+    def restore(self, c):
+        import mujoco
+        w = self.w
+        w.d.qpos[:], w.d.qvel[:], w.d.ctrl[:] = c["qpos"], c["qvel"], c["ctrl"]
+        w.d.act[:] = c["act"]
+        w.where, w.tray_next, w.pressed, self.sq2name = c["where"], c["tray_next"], c["pressed"], c["sq2name"]
+        for s, (h, rel, ah, qc, gb, mb) in zip(self.skills, c["skills"]):
+            s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, mb
+            s._pq, s._pc = [], []
+            if qc is not None:
+                s.srv.q_cmd = qc
+        mujoco.mj_forward(w.m, w.d)
+
+    def play_with_retries(self, board, mv, retries=3, on_restore=None):
+        """play(); on failure restore the pre-move state and retry with other grasp headings (a real robot aborts, homes and
+        retries; here the physical state is restored, so retries are reported separately from first-try success).
+        -> (MoveResult of the last attempt, number of failed attempts before it)."""
+        c = self.checkpoint()
+        r = None
+        for k in range(retries + 1):
+            for s in self.skills:
+                s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
+            r = self.play(board, mv)
+            if r.ok:
+                break
+            if k < retries:
+                self.restore(c)
+                if on_restore:
+                    on_restore(k)
+        for s in self.skills:
+            s.yaw_offset = 0.0
+        return r, k
+
     @staticmethod
     def _rook_squares(board, mv):
         r = chess.square_rank(mv.from_square)
