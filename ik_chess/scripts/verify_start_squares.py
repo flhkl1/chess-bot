@@ -14,7 +14,7 @@ from ik_chess.world import SimWorld
 arm, bd = sys.argv[1], float(sys.argv[2])
 do_exec = "--exec" in sys.argv
 import os
-L = layout_for(default_square(arm), arm, border=bd, two_robots=True, **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
+L = layout_for(default_square(arm), arm, border=bd, two_robots=True, piece_set=os.environ.get("IK_SET", "kripner"), **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
 w = SimWorld(L, seed=int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 5, arm=arm, offset_frac=0.10)
 w.reset_arms()
 mos = [Skills(w, k) for k in range(2)]
