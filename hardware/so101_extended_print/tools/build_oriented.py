@@ -11,7 +11,8 @@ STK = ROOT / "upstream/SO-ARM100/STL/SO101"
 EXT = ROOT / "upstream/rabhishek100/stl_files/so101_extended/SO101_extended_links_mod.stl"
 names = ["Base_SO101","Base_motor_holder_SO101","Motor_holder_SO101_Base","Motor_holder_SO101_Wrist",
          "Rotation_Pitch_SO101","Wrist_Roll_Pitch_SO101","WaveShare_Mounting_Plate_SO101",
-         "Moving_Jaw_SO101","Wrist_Roll_Follower_SO101","Upper_arm_SO101","Under_arm_SO101"]
+         "Moving_Jaw_SO101","Wrist_Roll_Follower_SO101","Upper_arm_SO101","Under_arm_SO101",
+         "Handle_SO101","Trigger_SO101","Wrist_Roll_SO101"]  # last three: leader-only parts, from Prusa_Leader_SO101.stl
 ind = {n: trimesh.load(STK/"Individual"/f"{n}.stl", force="mesh") for n in names}
 
 def drop(m):
@@ -39,11 +40,16 @@ def best_flat(m):
 info = {}
 # ---- stock parts in upstream print orientation
 pf = trimesh.load(ROOT/"upstream/SO-ARM100/STL/SO101/Follower/Prusa_Follower_SO101.stl", force="mesh").split(only_watertight=False)
+LEADER_ONLY = {"Handle_SO101", "Trigger_SO101", "Wrist_Roll_SO101"}
+pf = [b for b in pf if True] + trimesh.load(ROOT/"upstream/SO-ARM100/STL/SO101/Leader/Prusa_Leader_SO101.stl", force="mesh").split(only_watertight=False)
+done = set()
 for b in pf:
-    match = [n for n in names if np.allclose(sorted(b.extents), sorted(ind[n].extents), atol=1.0) and abs(b.volume - ind[n].volume) < 0.03*ind[n].volume]
+    match = [n for n in names if abs(b.volume - ind[n].volume) < 0.03*ind[n].volume and (np.allclose(sorted(b.extents), sorted(ind[n].extents), atol=1.0) or len(b.faces) == len(ind[n].faces))]
     if len(match) != 1:
         print("skip body", len(b.faces), np.round(b.extents, 1), match); continue
-    n = match[0]; q = drop(b); q.export(ROOT/"stl/stock_oriented"/f"{n}.stl")
+    n = match[0]
+    if n in done: continue
+    done.add(n); q = drop(b); q.export(ROOT/"stl/stock_oriented"/f"{n}.stl")
     info[n] = dict(ext=[round(x, 1) for x in q.extents], overhang_mm2=round(overhang(q)), vol_cm3=round(q.volume/1000, 1))
     print("stock", n, info[n])
 # ---- extended links
