@@ -16,7 +16,7 @@ import sys
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--overhead-pose-dir", default="src/pieces/camera")
-    ap.add_argument("--arm", default="long", choices=["short", "extended", "long", "long125"])
+    ap.add_argument("--arm", default="long", choices=["short", "extended", "long", "long150", "long125"])
     ap.add_argument("--square", type=float, default=30.9375)
     ap.add_argument("--border", type=float, default=23.5)
     ap.add_argument("--base-dist", type=float, default=None, help="pan axis to playing area near edge (mm); default per arm")
@@ -25,7 +25,7 @@ def main():
     a = ap.parse_args()
     sys.path.insert(0, a.overhead_pose_dir)
     from overhead_pose import default_board_model, overhead_pose
-    if a.base_dist is None and a.arm in ("long", "long125", "extended"):
+    if a.base_dist is None and a.arm in ("long", "long150", "long125", "extended"):
         a.base_dist = a.border + 50.0          # arm-choice layout rule (#52)
     bm = default_board_model(a.square, a.border, arm=a.arm, base_dist_mm=a.base_dist)
     out = overhead_pose(bm, arm=None if a.no_arm_check else a.arm, base_xy=(0.0, 0.0))
