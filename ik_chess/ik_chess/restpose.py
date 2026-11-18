@@ -327,11 +327,11 @@ def _dump(m):
 
 
 # ---------------------------------------------------------------- one-call evaluation --------------------------------------------
-def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label=""):
+def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None):
     """Evaluate a pose pair. -> dict with per-robot metrics and the hard-constraint verdict."""
     set_poses(w, qs)
     out = dict(label=label, q=[np.asarray(q).tolist() for q in qs], robots=[], ok=True, fails=[])
-    occl = occ.measure()
+    occl = occ.measure(solo) if solo is not None else occ.measure()
     out["occlusion"] = occl
     for k, q in enumerate(qs):
         r = dict(height=height(geo, k), radius=radius(w, geo, k), self_col=self_collision(w, k, geo))

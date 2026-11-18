@@ -109,6 +109,8 @@ class BorderOcclusion:
         self.rd = mujoco.Renderer(world.m, size[1], size[0])
         self.rd.enable_depth_rendering()
         self.arm_g = _arm_geom_mask(world.m, world.meta["robots"])
+        self.arm_g_all = self.arm_g
+        self.arm_g_k = [_arm_geom_mask(world.m, [r]) for r in world.meta["robots"]]
         L = world.L
         h = 4 * L.square + L.border
         c = np.asarray(L.center, float)
@@ -128,7 +130,9 @@ class BorderOcclusion:
         self.n_surface = len(border)                 # the first block lies on the board surface: an arm pixel there is always in front
         self.fovy = float(world.m.cam_fovy[world.m.camera(cam).id])
 
-    def measure(self):
+    def measure(self, only=None):
+        """`only` = robot index: count only that robot's geoms as occluders (the other robot is still rendered)."""
+        self.arm_g = self.arm_g_all if only is None else self.arm_g_k[only]
         w = self.w
         mujoco.mj_forward(w.m, w.d)
         self.rs.update_scene(w.d, camera=self.cam)

@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import restpose as R      # noqa: E402
 
 VIEWS = {   # name: (azimuth, elevation, distance) around the board centre (free camera); 'overhead' is the scene camera
-    "front": (90, -28, 1.25),
-    "side": (0, -24, 1.30),
+    "front": (90, -36, 1.25),
+    "side": (0, -32, 1.30),
     "high": (35, -48, 1.20),
 }
 
@@ -27,6 +27,8 @@ def render_pose(w, qs, out_prefix, label, size=(1920, 1080), views=("front", "si
     m.light_castshadow[:] = 1
     r = mujoco.Renderer(m, size[1], size[0])
     R.set_poses(w, qs)
+    for k, rb in enumerate(w.meta["robots"]):
+        print(f"{label} robot {k}: TCP z {1000*w.d.site_xpos[rb['site']][2]:.0f} mm, elbow z {1000*w.d.xpos[w.m.body(rb['prefix'] + 'lower_arm').id][2]:.0f} mm (lower_arm origin), highest point {1000*R.height(R.Geo(w), k):.0f} mm", flush=True)
     c = np.array([w.L.center[0], w.L.center[1], 0.15])
     paths = []
     for v in views:

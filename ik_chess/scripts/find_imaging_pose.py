@@ -40,8 +40,8 @@ class Both:
     def __init__(self, w):
         self.cams = [BorderOcclusion(w, "overhead"), BorderOcclusion(w, "diag")]
 
-    def measure(self):
-        a, b = (c.measure() for c in self.cams)
+    def measure(self, only=None):
+        a, b = (c.measure(only) for c in self.cams)
         a["diag"] = b
         a["hidden_points"] += b["hidden_points"]
         a["margin_px"] = min(a["margin_px"], b["margin_px"])
@@ -195,41 +195,77 @@ def main():
             feas.append((cost(r["robots"][0], r["robots"][0]["trip"]), q))
             if len(feas) >= 30:
                 break
-    print(f"{len(feas)} feasible pairs, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
-    refined = []
-    for c0, q in feas[:8]:
-        best_c, best_q = c0, q
-        for sz in (np.deg2rad(6), np.deg2rad(3), np.deg2rad(1.5)):
-            improved = True
-            while improved:
-                improved = False
-                for i in range(4):
-                    for sgn in (-1, 1):
-                        p = best_q.copy()
-                        p[i] += sgn * sz
-                        if not (LO[i] - 1e-9 <= p[i] <= HI[i] + 1e-9):
-                            continue
-                        r, ok = pair_ok(p)
-                        if ok:
-                            c = cost(r["robots"][0], r["robots"][0]["trip"])
-                            if c < best_c - 1e-6:
-                                best_c, best_q, improved = c, p, True
-        refined.append((best_c, best_q))
-    refined.sort(key=lambda c: c[0])
+    print(f"{len(feas)} feasible mirrored pairs, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
+    pairs = []                                            # (cost, q0, q1)
+    if feas:
+        refined = []
+        for c0, q in feas[:8]:
+            best_c, best_q = c0, q
+            for sz in (np.deg2rad(6), np.deg2rad(3), np.deg2rad(1.5)):
+                improved = True
+                while improved:
+                    improved = False
+                    for i in range(4):
+                        for sgn in (-1, 1):
+                            p = best_q.copy()
+                            p[i] += sgn * sz
+                            if not (LO[i] - 1e-9 <= p[i] <= HI[i] + 1e-9):
+                                continue
+                            r, ok = pair_ok(p)
+                            if ok:
+                                c = cost(r["robots"][0], r["robots"][0]["trip"])
+                                if c < best_c - 1e-6:
+                                    best_c, best_q, improved = c, p, True
+            refined.append((best_c, best_q))
+        refined.sort(key=lambda c: c[0])
+        pairs = [(c, q, mirror(q)) for c, q in refined]
+    else:                                                # no mirrored pair: each robot on its own (occlusion counted per robot), then pair them
+        print("mirrored pair infeasible: independent poses", file=sys.stderr, flush=True)
+        solo = []
+        for k in (0, 1):
+            ck = []
+            for p in itertools.product(*grids):
+                q = q6(p)
+                res = cheap(w, geo, spring, k, q, [q, q] if False else [fold_standin(0), fold_standin(1)])
+                if res is None:
+                    continue
+                h, tau = res
+                L_, F_ = spring.tendon(q[1])
+                if F_ > SPRING_F_MAX:
+                    continue
+                ck.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[k]), q))
+            ck.sort(key=lambda c: c[0])
+            good_k = []
+            for c0, q in ck[:600]:
+                qs = [fold_standin(0), fold_standin(1)]
+                qs[k] = q
+                r = R.evaluate(w, geo, spring, occ, qs, ready, limp=False, solo=k)
+                rk = r["robots"][k]
+                if rk["spring_F"] <= SPRING_F_MAX and not any(s_.startswith(f"r{k} ") for s_ in r["fails"]) and r["occlusion"]["hidden_points"] == 0 and r["occlusion"]["margin_px"] >= MARGIN_PX:
+                    good_k.append((cost(rk, rk["trip"]), q))
+                    if len(good_k) >= 6:
+                        break
+            print(f"  robot {k}: {len(good_k)} solo-feasible, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
+            solo.append(good_k)
+        for (c0, q0), (c1, q1) in itertools.product(solo[0], solo[1]):
+            r = full([q0, q1])
+            if r["ok"] or not any(s_.startswith(("r0 ", "r1 ", "occluded", "margin")) for s_ in r["fails"]):
+                pairs.append((c0 + c1, q0, q1))
+        pairs.sort(key=lambda c: c[0])
     picks = []
-    for c, q in refined:
-        r = full([q, mirror(q)], "search", limp=True)
-        s = summarize(r)
-        tot = c + W_MOVE * s.get("limp_moved", 9)
-        print(f"  cand q={np.round(q[:4], 3).tolist()} cost {c:.3f} moved {s.get('limp_moved', 0):.2f} ok={r['ok']} {r['fails'][:2]}", file=sys.stderr, flush=True)
+    for c, q0, q1 in pairs[:6]:
+        r = full([q0, q1], "search", limp=True)
+        s_ = summarize(r)
+        tot = c + W_MOVE * s_.get("limp_moved", 9)
+        print(f"  cand q0={np.round(q0[:4], 3).tolist()} q1={np.round(q1[:4], 3).tolist()} cost {c:.3f} moved {s_.get('limp_moved', 0):.2f} ok={r['ok']} {r['fails'][:2]}", file=sys.stderr, flush=True)
         if r["ok"]:
-            picks.append((tot, q, s))
+            picks.append((tot, (q0, q1), s_))
     if not picks:
         raise SystemExit("no pose passes every hard constraint")
     picks.sort(key=lambda c: c[0])
-    qbest = picks[0][1]
-    rows["searched"] = ([qbest, mirror(qbest)], picks[0][2])
-    final = full([qbest, mirror(qbest)], "chosen", limp=True)
+    qbest = list(picks[0][1])
+    rows["searched"] = (qbest, picks[0][2])
+    final = full(qbest, "chosen", limp=True)
     out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, gap=float(w.L.center[1] - 0.0388 - 4 * a.square),
                poses={str(k): [rows["searched"][0][k].tolist(), final["occlusion"]["hidden_points"], 0.0] for k in (0, 1)},
                partly=0.0, fully=0.0, final=final, rows={n: dict(q=[q.tolist() for q in qs], **sm) for n, (qs, sm) in rows.items()})
