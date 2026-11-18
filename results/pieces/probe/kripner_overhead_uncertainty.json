@@ -1,0 +1,32 @@
+{
+ "raw": {
+  "n": 363,
+  "king_called_K": 0.05785123966942149,
+  "mean_P_K": 0.07872713111151415,
+  "mean_conf_of_call": 0.5544420699469653,
+  "frac_conf_gt_0_8": 0.05234159779614325,
+  "king_square_entropy_rank_median": 2.0,
+  "frac_king_in_top4_uncertain": 0.8787878787878788,
+  "frac_king_in_top8_uncertain": 0.9807162534435262
+ },
+ "val_T": {
+  "n": 363,
+  "king_called_K": 0.05785123966942149,
+  "mean_P_K": 0.08077569609922286,
+  "mean_conf_of_call": 0.7795633637800915,
+  "frac_conf_gt_0_8": 0.5730027548209367,
+  "king_square_entropy_rank_median": 2.0,
+  "frac_king_in_top4_uncertain": 0.7272727272727273,
+  "frac_king_in_top8_uncertain": 0.8622589531680441
+ },
+ "fenit_bin1": {
+  "n": 363,
+  "king_called_K": 0.05785123966942149,
+  "mean_P_K": 0.10467703947629542,
+  "mean_conf_of_call": 0.6287232957011182,
+  "frac_conf_gt_0_8": 0.2369146005509642,
+  "king_square_entropy_rank_median": 3.0,
+  "frac_king_in_top4_uncertain": 0.699724517906336,
+  "frac_king_in_top8_uncertain": 0.8650137741046832
+ }
+}
