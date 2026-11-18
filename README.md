@@ -248,6 +248,44 @@ The road to full games, as in Kripner's blog:
    piece-recognition subproject ([#9](https://github.com/flhkl1/chess-bot/issues/9)). A small
    per-square classifier (empty / white / black / covered by the arm) and the legal move that explains the change.
 
+## Subprojects
+
+Everything the team is building, with where to read about it, its headline result and its slide deck.
+Slide decks (feh) are all listed in [docs/PRESENTATIONS.md](docs/PRESENTATIONS.md), with the command to open and to regenerate each.
+Every number below is quoted from [RESULTS.md](RESULTS.md).
+
+**Merged into main**
+
+| Subproject (issues, PRs) | Goal | Headline result | README | Presentation |
+|---|---|---|---|---|
+| Piece recognition: BoardNet + ViT, real photos, multiset ([#9](https://github.com/flhkl1/chess-bot/issues/9), [#16](https://github.com/flhkl1/chess-bot/issues/16); PR #10, #17) | name every piece on all 64 squares from the cameras | multiset ViT-S: 99.1% of squares right on 1,906 held-out video frames, 99.7% on ChessReD2K, 87.2% on ChessQ fully automatic ([entry](RESULTS.md)); overhead views (65-91 deg) remain weak (3% exact boards on Fenit) | [subprojects/piece-recognition/README.md](subprojects/piece-recognition/README.md) | stress and multiset decks (local-only), [list](docs/PRESENTATIONS.md) |
+| Overhead / Kripner king test ([#13](https://github.com/flhkl1/chess-bot/issues/13); PR #18) | can the pipeline read a move from the robot's overhead camera | occupancy-based move reading 99.2% when both squares are clear of the arm; king type recall only 5.8% | [piece-recognition README](subprojects/piece-recognition/README.md) | overhead deck (local-only), [list](docs/PRESENTATIONS.md) |
+| Rules layer / move reader ([#7](https://github.com/flhkl1/chess-bot/issues/7)) | turn per-square reads into the legal move a person played | top-1 move accuracy 84.0% (93.1% on validated frames) on YunkerChess test | [piece-recognition README](subprojects/piece-recognition/README.md) | rules deck (local-only), [list](docs/PRESENTATIONS.md) |
+| Dataset folder ([#22](https://github.com/flhkl1/chess-bot/issues/22); PR #26) | every labelled photo in one folder | 17,091 images in 7 manifests | [dataset/README.md](dataset/README.md) | none |
+| Wrist probe and uncertainty ([#21](https://github.com/flhkl1/chess-bot/issues/21); PR #25) | calibrated per-square uncertainty, then a second look with the wrist camera | fitted temperature brings ECE on occupied squares to 0.013 (video) and 0.003 (ChessReD); calibration does not transfer to a new set (Fenit) | [src/pieces/probe/README.md](src/pieces/probe/README.md) | [results/pieces/probe/feh/](results/pieces/probe/feh/) |
+| Wrist camera module (PR #30) | shared wrist-camera model (intrinsics, FK pose) for #21 and #28 | module only, no result | [src/robot/wrist_cam.py](src/robot/wrist_cam.py) | none |
+| Camera placement, diagonal camera pose ([#20](https://github.com/flhkl1/chess-bot/issues/20); PR #23) | where to put the cameras | diagonal camera beyond the far-right corner at 45 deg elevation; the overhead camera sees only 97% / 61% / 34% of squares at 30.9 / 45 / 57 mm boards | [src/pieces/camera/README.md](src/pieces/camera/README.md) | [results/pieces/camera/feh/](results/pieces/camera/feh/) |
+| Arm choice ([#31](https://github.com/flhkl1/chess-bot/issues/31); PR #34) | which modified SO-101 reaches a bigger board | Extended SO-101 (+99 mm total link length); 6-DoF elbow-roll does not reach further; build a 45 mm board; 57 mm is not workable | [src/robot/arms/README.md](src/robot/arms/README.md) | [results/arm_choice/feh/](results/arm_choice/feh/) |
+| Print kit ([#32](https://github.com/flhkl1/chess-bot/issues/32); PR #36, #41, #43) | everything to print the Extended SO-101 at Supernode | two new printed parts; about 6 h and under 200 g of PLA per arm; extended leader required; nothing test-printed yet | [hardware/so101_extended_print/README.md](hardware/so101_extended_print/README.md) | [results/print_kit/feh/](results/print_kit/feh/) |
+| Board geometry from two cameras ([#35](https://github.com/flhkl1/chess-bot/issues/35); PR #37) | board pose and square size in the robot frame | Monte Carlo, ideal calibration: median corner error 1.08 mm with two views vs 1.22 (overhead only) and 1.74 (diagonal only) | [docs/board_geometry.md](docs/board_geometry.md) | [results/board_geometry/feh/](results/board_geometry/feh/) |
+| Original robot and policy pipeline ([#1](https://github.com/flhkl1/chess-bot/pull/1); open issues #2-#8) | run the pi0.5 king checkpoint on the arm and play chess | works in sim; not yet run on hardware (see the status table at the top) | this README, [src/policy/README.md](src/policy/README.md) | none |
+| Ideas parking lot | later ideas | none | [IDEAS.md](IDEAS.md) | none |
+
+**In progress** (their agents add their own README links; status as of 2026-11-17)
+
+| Subproject | Goal | Status | Branch / PR | Presentation |
+|---|---|---|---|---|
+| YOLO models | board pose and piece detection, scored against the ViT-S | open | `yolo`, PR #19 | deck builder exists, not built yet |
+| Overhead-fix ViT run | elevation-scaled upright crop plus samryan18 overhead photos | open | `f-run`, PR #24 | adds slide 08 to the overhead deck |
+| IK-only chess player, sim ([#28](https://github.com/flhkl1/chess-bot/issues/28)) | no learned policy: IK with collision-checked paths | open, work in progress | `ik-chess`, PR #33 (`ik_chess/README.md` on that branch) | planned |
+| IK-only chess player, real arm | real-robot runner and safety layer | open | `ik-real`, PR #38 (`ik_chess/docs/REAL_ROBOT.md` on that branch) | none yet |
+| Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | open | `harvest` PR #29, `harvest-scale` PR #42 (`tools/label_ui/README.md`, `src/pieces/harvest/README.md`) | local-only decks, [list](docs/PRESENTATIONS.md) |
+| 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
+| pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
+
+Related: the arm choice leads to the print kit and the 57 mm study; the camera placement feeds the board geometry and the wrist probe; the piece-recognition
+models feed the rules layer. Check the links in this README with `python tools/check_readme_links.py`.
+
 ## Layout
 
 | Path | What |

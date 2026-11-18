@@ -91,3 +91,10 @@ git clone --filter=blob:none --sparse https://github.com/flhkl1/chess-bot
 cd chess-bot && git sparse-checkout set dataset/manifests dataset/tools dataset/images/fenit   # add the image folders you need
 ```
 Without `--sparse` a blobless clone still fetches each image only when you open it. To skip the video frames entirely, do not include `dataset/images/video`.
+
+## Results & presentation
+
+- No deck of its own; `python dataset/tools/show_labels.py <manifest> --n 6 --show` opens label overlays in feh.
+- The models trained on this data and their numbers: [piece recognition](../subprojects/piece-recognition/README.md), [RESULTS.md](../RESULTS.md) (MULTISET entries).
+- Issue [#22](https://github.com/flhkl1/chess-bot/issues/22), PR #26 (merged). Growing it: the harvest (issue #27, PRs #29 and #42, in progress).
+- All decks: [docs/PRESENTATIONS.md](../docs/PRESENTATIONS.md). Project index: [README](../README.md#subprojects).
