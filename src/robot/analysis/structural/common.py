@@ -80,7 +80,7 @@ def _kit_file(rel: str) -> Path:
     if not out.exists():
         import subprocess
         out.parent.mkdir(exist_ok=True, parents=True)
-        for br in ("print-kit-split", "print-kit-springs"):
+        for br in ("print-kit-fixes", "print-kit-split", "print-kit-springs"):
             r = subprocess.run(["git", "-C", str(REPO), "show", f"origin/{br}:hardware/so101_extended_print/{rel}"], capture_output=True)
             if r.returncode == 0:
                 out.write_bytes(r.stdout); break
@@ -105,6 +105,8 @@ def stl_path(link: str, ext: float, spring: bool = False) -> Path:
     """Geometry in the print frame. +125: the final STL of the print kit. +150: the print kit's own STLs (forearm: stl/long_arm/Under_arm_SO101_plus150.stl;
     upper arm with spring ear: Upper_arm_SO101_plus150_spring.stl, re-posed into the print frame by a 48-symmetry + ICP fit to the stretched plate).
     Other extensions: the +125 plate stretched in its constant-section gap (vertices beyond GAP_CUT_X move by ext-125 mm, as lengthen_stl.py does)."""
+    if link == "fore" and spring == "yup":                      # split forearm assembled (print-kit-fixes); elbow-end piece printed standing on its cheek face
+        return _kit_file("stl/split/assembled/Under_arm_SO101_plus150_assembled_split.stl")
     if link == "fore" and abs(ext - 150.0) < 1e-9:
         return _kit_file("stl/long_arm/Under_arm_SO101_plus150.stl")
     if link == "upper" and spring:

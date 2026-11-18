@@ -63,6 +63,21 @@ def stiffness_effect(link, ext, w, tab, x_cut, half_len=48.0):
     return dict(I_plates_mm4=I_pl, I_link_at_cut_mm4=float(np.interp(x_cut, a["x"], Iy)), d_rot_mrad=float(1e3 * (th1[-1] - th0[-1])), d_tip_mm=float(d1[-1] - d0[-1]))
 
 
+DOWEL_D = 3.0
+def bearing_splice(link, dem):
+    """Bearing-type splice (print-kit-fixes): 3 mm hardened dowels, reamed to zero slop, 4 per rail (+-30, +-46 mm from the cut), through plate + core + plate; the M3 clamp bolts carry no shear.
+    Plate force T as before; each plate side is held by 2 dowels. Slip is replaced by the elastic bearing embedment of PLA (K ~ 0.8 E t per dowel side)."""
+    s = SPEC[link]; d = s["depth"] - s["plate_t"]
+    M_r = dem["My"] / 2; N_r = dem["N"] / 2 + dem["Mz"] / s["rail_spacing"]; T = M_r / d + N_r / 2
+    Fd = T / 2
+    brg_plate = Fd / (DOWEL_D * s["plate_t"]); brg_core = Fd / (DOWEL_D * s["core"] / 2)
+    tau_pin = Fd / (math.pi / 4 * DOWEL_D ** 2)
+    K = 0.8 * PLA["E_xy"] * s["plate_t"]                              # N/mm per dowel (bearing stiffness)
+    delta = Fd / K; rot = 1e3 * 2 * delta / d
+    return dict(plate_force_N=T, dowel_shear_N=Fd, bearing_plate_MPa=brg_plate, bearing_core_MPa=brg_core, SF_bearing=PLA["sy_xy"] / max(brg_plate, brg_core), pin_shear_MPa=tau_pin,
+                SF_pin=0.6 * 600.0 / tau_pin, embed_mm=delta, rotation_mrad=rot, tcp_error_mm_at_0p45m=rot * 0.45)
+
+
 def slip_rotation(link):
     s = SPEC[link]; d = s["depth"] - s["plate_t"]
     return dict(slip_rotation_mrad=1e3 * (2 * CLEAR) / d, tcp_error_at_0p45m_mm=1e3 * (2 * CLEAR) / d * 0.45)
@@ -71,13 +86,15 @@ def slip_rotation(link):
 if __name__ == "__main__":
     ext = parse_ext(sys.argv[1]) if len(sys.argv) > 1 else (140.0, 150.0)
     W = wrench_cases(ext); out = {}
-    cuts = {"upper": 282.2 - 130.2, "fore": 140.4}
+    cuts = {"upper": 282.2 - 124.2, "fore": 140.4}
     for link in ("upper", "fore"):
         tab = HC.section_table(link, ext_of(link, ext), 5.0)
         for n, o in W.items():
             dem = splice_demands(link, ext, o[link], tab, cuts[link]); ck = checks(link, dem); st = stiffness_effect(link, ext, o[link], tab, cuts[link])
-            out[f"{link}/{n}"] = dict(demand=dem, **ck, stiffness=st)
+            out[f"{link}/{n}"] = dict(demand=dem, **ck, stiffness=st, bearing_splice=bearing_splice(link, dem))
         out[f"{link}/slip"] = slip_rotation(link)
         worst = max((k for k in out if k.startswith(link + "/") and "plate_force_N" in out[k]), key=lambda k: out[k]["plate_force_N"])
         print(link, "worst", worst, {k: round(v, 2) for k, v in out[worst].items() if isinstance(v, float)})
+        bs = max((out[k]["bearing_splice"] for k in out if k.startswith(link + "/") and "bearing_splice" in out[k]), key=lambda b: b["plate_force_N"])
+        print("  bearing splice worst:", {k: round(float(v), 3) for k, v in bs.items()})
     (RESULTS / f"splice_ext{ext_tag(ext)}.json").write_text(json.dumps(out, indent=1, default=float))

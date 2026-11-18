@@ -145,6 +145,7 @@ def build():
         "CalculiX vs scikit-fem (same mesh, loads, orthotropic per-element material): max displacement 0.763098 vs 0.763098 mm (7e-7); 99.9th percentile von Mises 6.86 vs 7.59 MPa (+11%, scikit-fem samples more quadrature points).",
         "Load sets: equilibrium residual < 0.1 N in every run, support reaction < 0.1 N; MuJoCo wrench check: axis moment = qfrc_inverse to 1e-15; gravity droop direction matches MuJoCo.",
         "Material model: mass fraction 0.41 vs 0.43 from the slicer's filament estimate; PETG gives identical stresses and 1.6x the deflection.",
+        "Mesh type: coarse 7 mm tets give 1.3-1.6x the stress of 1.8 mm bricks on the same plate (shell fraction averaged over elements 4x the wall thickness); yoke-hole layer SF 1.8 (tets) vs 3.1 (bricks) at stall: the tet value is the conservative bound behind the MARGINAL horn-hole verdict.",
         "Known limits: sharp corners (ear root, rail steps) do not converge (singular) and are reported at the 99.9th percentile; staircase surfaces over-predict corner stress; strengths are datasheet values, not measured: see the physical test plan.",
     ], FIG / "credibility.png")
     text_slide("Recommendations", [

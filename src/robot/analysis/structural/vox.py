@@ -25,8 +25,8 @@ def repaired(stl: Path) -> trimesh.Trimesh:
     return trimesh.Trimesh(v, f)
 
 
-def voxel_mesh(stl: Path, pitch: float):
-    m = repaired(stl)
+def voxel_mesh(stl: Path, pitch: float, repair=True):
+    m = repaired(stl) if repair else trimesh.load(stl)
     vox = m.voxelized(pitch).fill()
     idx = np.argwhere(vox.matrix)
     origin = np.asarray(vox.transform)[:3, 3]                       # centre of voxel (0,0,0)
