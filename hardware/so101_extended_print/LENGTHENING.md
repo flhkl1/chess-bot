@@ -47,6 +47,19 @@ Reading it honestly:
 | **+110** | 3 h 28 m + 3 h 07 m = **6 h 36 m**, 191 g | 8 h 57 m + 7 h 50 m = 16 h 47 m, 182 g | ~13 h 12 m, ~382 g |
 | **+125** | 3 h 35 m + 3 h 10 m = **6 h 45 m**, 199 g | 9 h 19 m + 8 h 26 m = 17 h 45 m, 191 g | ~13 h 30 m, ~398 g |
 
+### Stock-section variants (stiffer, heavier), built because the 57 mm study leans +115 to +125 and the thin rails are compliant
+
+`make_links.py --base stock` stretches the **stock** link, cutting in its strongest stable open section (upper arm x0 about -21, forearm about +21 in stock coordinates, section about 700-800 mm2), instead of the Extended two-rail span. Folders `stl/candidates/plus115_stocksection` (257 and 246 mm) and `plus125_stocksection` (267 and 256 mm); the files end in `_stock`.
+
+| Candidate | Volume upper / forearm | X1C per arm (2 plates) | Both arms on the X1C | MK3S+ per arm |
+| --- | --- | --- | --- | --- |
+| +115, thin rails (not built; between the two) | - | - | - | - |
+| **+115 stock section** | 208 / 204 cm3 | 3 h 50 m + 4 h 08 m = **7 h 58 m**, 224 g | ~15 h 56 m, ~448 g | 9 h 34 m + 10 h 27 m, 215 g |
+| **+125 stock section** | 216 / 214 cm3 | 4 h 15 m + 3 h 59 m = **8 h 15 m**, 232 g | ~16 h 30 m, ~464 g | slicing failed in Orca (arrangement); not confirmed |
+| +125 thin rails (above) | 149 / 147 cm3 | 6 h 45 m, 199 g | ~13 h 30 m, ~398 g | 17 h 45 m, 191 g |
+
+So the stock section costs about **+33 g per link at +125** (232 vs 199 g per arm, two links) and, for the leader, more weight at the far end (droop and the shoulder spring in `LEADER.md`). The arm agent's hand estimate says the thin-rail span is about 3x less stiff than the stock section; its FEA decides which one to use. Orca estimates only.
+
 Orca put the two longer links on separate X1C plates (the 252-267 mm parts do not leave room for a second one), so each arm is two prints of about 3.5 h. Only the plate/time numbers are estimates.
 
 ## When the size is decided
