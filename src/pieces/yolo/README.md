@@ -13,9 +13,10 @@ Two Ultralytics YOLO11 models as an alternative base to BoardNet + per-square Vi
 Run from the data checkout (the directory that holds `data/` and `results/`); dataset, runs and weights live outside git under `yolo_work/`, `yolo_weights/`.
 
 ## Results & presentation
-- **Deck:** `results/pieces/yolo/feh/` (numbered PNG slides, overview first; captions in `results/pieces/yolo/feh/captions/<same name>.txt`). **Local only, not committed** (it shows YouTube frames; the folder is in `.gitignore`).
+- **Deck:** `results/pieces/yolo/feh/` (18 numbered PNG slides, overview first, built from the pose-1 + detect scores; captions in `results/pieces/yolo/feh/captions/<same name>.txt`). **Local only, not committed** (it shows YouTube frames; the folder is in `.gitignore`).
 - **Open it:** `feh --auto-zoom --draw-filename --info 'cat results/pieces/yolo/feh/captions/$(basename %f .png).txt' results/pieces/yolo/feh/*.png`
 - **Regenerate:** from the data checkout, `python <worktree>/src/pieces/yolo/deck.py --tag <tag>` (needs `results/pieces/yolo/scores_<tag>.json`, `kripner_<tag>.json`, `speed.json`; produced by `infer.py` -> `score_sets.py` / `score_kripner.py` / `bench_speed.py`).
-- **RESULTS.md entries:** "2026-11-17: YOLO11 BASE (branch `yolo`): box rule, splits, design", "YOLO scoring design", "YOLO-pose round 1" (further entries are added as models are scored).
-- **PR / issue:** draft PR #19 (flhkl1/chess-bot); progress comments on the PR.
+- **RESULTS.md entries:** "2026-11-17: YOLO11 BASE (branch `yolo`): box rule, splits, design", "YOLO scoring design", "YOLO-pose round 1", "YOLO11 results" (further entries are added as models are scored).
+- **Pose-2 follow-up (pending dibs job 405):** `run_pose2_followup.sh` re-runs inference and scoring with the retrained board model (tag `s2`); then `deck.py --tag s2`.
+- **PR / issue:** draft PR #19 (flhkl1/chess-bot), bead cb-19, tracking issue #9; progress comments on the PR.
 - **Related subprojects:** `src/pieces/multiset` (the ViT-S baseline and its data), `src/pieces/real` (ChessReD2K, ChessQ and Fenit evaluation, BoardNet), `src/pieces/overhead` (Kripner robot frames and `eval_king.py`), `src/pieces/rules` (legal-move layer, all-fetched-frames eval).
