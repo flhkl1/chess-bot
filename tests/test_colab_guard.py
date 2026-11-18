@@ -75,3 +75,35 @@ def test_guarded_prints_the_raw_traceback(tmp_path, capsys):
         pass
     out = capsys.readouterr().out
     assert "ValueError: wandb: no API key configured" in out and "[error in probe]" in out
+
+
+def test_trainwatch_ignores_a_nan_metric_next_to_a_finite_loss():
+    """The false abort of 2026-11-18: a [val] line with 'tcp ... (<=5cm nan, n=0/12800)' and a finite loss must not stop a healthy run."""
+    w = G.TrainWatch()
+    assert w.feed("step 100/800 (ep 0.01)  loss 0.1330  gnorm 2.40  0.05 it/s  (gbatch 32)  mem 18.9G") is None
+    assert w.feed("  [val] step 100  king_reach: loss 0.2100  tcp 69.6 mm (<=5cm nan, n=0/12800)  gap 11.2 mm  subtask ce 0.9 acc 40%") is None
+    assert G.parse_train_line("  [val] step 100  king_reach: loss 0.2100  tcp 69.6 mm (<=5cm nan, n=0/12800)")["val_loss"] == 0.21
+
+
+def test_trainwatch_aborts_on_a_real_nan():
+    assert "non-finite loss" in G.TrainWatch().feed("step 7/800 (ep 0.00)  loss nan  gnorm 1.0  0.05 it/s")
+    assert "non-finite gnorm" in G.TrainWatch().feed("step 7/800 (ep 0.00)  loss 0.5  gnorm inf  0.05 it/s")
+    assert "non-finite val_loss" in G.TrainWatch().feed("  [val] step 100  king_reach: loss nan  tcp 1 mm")
+
+
+def test_trainwatch_plateau_abort_only_with_evidence():
+    w = G.TrainWatch(abort_step=300)
+    for s in (5, 25, 50):
+        assert w.feed(f"step {s}/800 (ep 0.00)  loss 0.900  gnorm 3.0  0.05 it/s") is None
+    for s, v in ((100, 0.9), (200, 0.9), (300, 0.95)):
+        w.feed(f"  [val] step {s}  king_reach: loss {v}  tcp 60 mm")
+    reason = None
+    for s in (275, 300):
+        reason = w.feed(f"step {s}/800 (ep 0.04)  loss 0.880  gnorm 3.0  0.05 it/s") or reason
+    assert reason and "not falling" in reason
+    # a healthy run (loss halves, val improves) is never aborted
+    h = G.TrainWatch(abort_step=300)
+    h.feed("step 50/800 (ep 0.00)  loss 0.900  gnorm 3.0  0.05 it/s")
+    for s, v in ((100, 0.5), (200, 0.3), (300, 0.2)):
+        h.feed(f"  [val] step {s}  king_reach: loss {v}  tcp 60 mm")
+    assert h.feed("step 300/800 (ep 0.04)  loss 0.200  gnorm 2.0  0.05 it/s") is None

@@ -130,3 +130,55 @@ def finish(release=None, flush=None):
     h = (time.time() - _state["t0"]) / 3600
     print(f"FINISHED: {h:.2f} h on this runtime, ~{h * _state['units_per_hour']:.1f} compute units (estimate from the Colab rate); releasing the runtime", flush=True)
     finalize("DONE", release=release, flush=flush)
+
+
+import math
+import re
+
+_STEP = re.compile(r"^step\s+(\d+)\s*/\s*\d+\b.*?\bloss\s+(\S+)\s+gnorm\s+(\S+)")
+_VAL = re.compile(r"\[val\]\s+step\s+(\d+)\b.*?:\s+loss\s+(\S+)")
+
+
+def parse_train_line(line: str) -> dict:
+    """Numbers from one finetune_real log line: {'step', 'loss', 'gnorm'} for a step line, {'val_step', 'val_loss'} for a [val] line, {} otherwise.
+    Only these fields are ever judged; a metric that prints nan for another reason (e.g. '<=5cm nan, n=0') is NOT a divergence."""
+    m = _STEP.match(line.strip())
+    if m:
+        return dict(step=int(m.group(1)), loss=_f(m.group(2)), gnorm=_f(m.group(3)))
+    m = _VAL.search(line)
+    if m:
+        return dict(val_step=int(m.group(1)), val_loss=_f(m.group(2)))
+    return {}
+
+
+def _f(x: str) -> float:
+    try:
+        return float(x)
+    except ValueError:
+        return float("nan")
+
+
+class TrainWatch:
+    """Aborts a run only on evidence: a non-finite training loss / grad norm / val loss (parsed numbers, math.isnan / isinf, never a substring match),
+    or, at `abort_step`, a training loss that has not fallen below `ratio` x its early mean while the val loss has not improved."""
+
+    def __init__(self, abort_step: int = 300, ratio: float = 0.9):
+        self.abort_step, self.ratio = abort_step, ratio
+        self.losses, self.vals = {}, []
+
+    def feed(self, line: str):
+        d = parse_train_line(line)
+        for k in ("loss", "gnorm", "val_loss"):
+            if k in d and (math.isnan(d[k]) or math.isinf(d[k])):
+                return f"non-finite {k} ({d[k]}) in: {line.strip()[:160]}"
+        if "step" in d:
+            self.losses[d["step"]] = d["loss"]
+        if "val_loss" in d:
+            self.vals.append(d["val_loss"])
+        if self.losses and max(self.losses) >= self.abort_step:
+            early = [v for s, v in self.losses.items() if s <= 50]
+            late = [v for s, v in self.losses.items() if self.abort_step - 50 <= s <= self.abort_step + 30]
+            if early and late and len(self.vals) >= 3 and sum(late) / len(late) > self.ratio * sum(early) / len(early) and self.vals[-1] >= self.vals[0]:
+                return (f"loss not falling by step {self.abort_step} (train {sum(early) / len(early):.3f} -> {sum(late) / len(late):.3f}, "
+                        f"val {self.vals[0]:.3f} -> {self.vals[-1]:.3f})")
+        return None

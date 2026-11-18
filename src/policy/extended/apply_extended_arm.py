@@ -244,6 +244,9 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, ove
     if overhead:
         patch_text(root, "model.py", '"t": (0.116, 0.031, 0.392),', f'"t": {fmt(t0)},')
         patch_text(root, "model.py", '"look_at": (0.116, 0.220, -0.034),', f'"look_at": {fmt(la0)},')
+    # the validation metric "fingertip within low_m (5 cm) of the board" (policy/core.py val_action_error): the grasp height scales with the pieces
+    # (1.84x at 57 mm squares -> the fingertip never gets within 5 cm: n_low = 0 of 12800, tcp_mm_low = nan), so the threshold scales too
+    patch_text(root, "policy/core.py", "low_m: float = 0.05, seed: int = 0) -> dict:", f"low_m: float = {0.05 * cell_mm / 1000.0 / (0.2475 / 8):.5f}, seed: int = 0) -> dict:")
     sc = "chess/sim/scene.py"
     patch_text(root, sc, 'spec.add_mesh(name="king_mesh", file=str(KING_MESH))',
                'spec.add_mesh(name="king_mesh", file=str(KING_MESH), scale=[T.PIECE_SCALE] * 3)')
