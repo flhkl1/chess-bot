@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--render-only", action="store_true", help="render <prefix>.trace.npz and exit")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
+    ap.add_argument("--piece-set", default="polyhaven_staunton", help="kripner (lathe) | polyhaven_staunton | khronos_abeautifulgame (real Staunton meshes, asymmetric knights)")
+    ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
@@ -49,8 +51,8 @@ def main():
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
     sq = a.square or default_square(a.arm)
-    L = layout_for(sq, a.arm, two_robots=True, border=a.border)
-    w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset)
+    L = layout_for(sq, a.arm, two_robots=True, border=a.border, piece_set=a.piece_set)
+    w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset, knight_tidy=not a.random_knights)
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
     ref = None

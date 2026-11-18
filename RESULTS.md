@@ -9,6 +9,31 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-18: IK-ONLY CHESS PLAYER IN SIMULATION: results so far (issue #28, PR #33; design entry below)
+
+**Question.** Can a no-learning pipeline (cameras for identity, IK for motion, mesh collision checks, a chess clock) play every move type without
+knocking pieces, on the short (stock), extended and final long SO-101, with random piece offsets / yaw, several board sizes and borders, two arms and one clock?
+
+**Setup.** MuJoCo scene `ik_chess/` (see `ik_chess/README.md`): arms `short` (stock, 30 mm all-green board), `extended` (+50/+50, 40 mm), `long` (+140/+150, FINAL, 57 mm, shoulder spring as a tendon,
+lift >= -57 deg), border 15-50 mm, pan axis >= max(100 mm, border + 50 mm) from the playing area for the long arm, trays and clock outside the border, clock parallel to the board's side
+with each player's button at its end. Motion: Bezier arcs with vertical end tangents, minimum-jerk timing T = 0.30 + 1.05 sqrt(L), every segment checked with inverse dynamics (80 % of the 2.94 N.m
+stall, spring included) and stretched only where needed. Perception: oracle (flagged upper bound) / square centre only / wrist camera (analysis by synthesis, no ground truth) with an optional
+hand-eye perturbation, plus an "adjust" re-centring and retries with other grasp headings.
+
+**Results.**
+- Long arm, 57 mm, e7e5 + clock + return to the parking pose: 9.3 s (polyline planner 10.4-10.8 s, old stock-arm planner 18.5 s); the long arm is torque-limited, not planning-limited.
+- Real-mesh grasp check, final long arm: all 32 pieces of ranks 1, 2, 7, 8 plan at 0 deg tilt with the pan axis >= 85 mm (kings fail at 75 mm); c7c5/d7d5/e7e5/f7f5 execute (1.5-2.2 mm, no knocks).
+- Probes (long arm, 57 mm): normal 2.1 mm, capture 2.6, O-O 4.5, O-O-O 3.8 (rook first), no knocks; knights with the real asymmetric mesh: 5 of 6 trials OK.
+- Eval tables with 95 % intervals: `results/ik_chess/eval_summary.md` (random mid-game positions, rare types oversampled; first try). Extended arm 40 mm: oracle 90 %, square centre 30 %,
+  wrist 57 %, wrist + adjust 60 %; short arm 30 mm: 65 / 35 / 52 / 38 %; wrist cuts the median placement error from about 7 mm to 2 mm.
+- Overhead camera in the parked pose: 0 % of the squares hidden by an arm for every size / border / arm tested (`results/ik_chess/imaging_occlusion_table.md`).
+- Clock: tested for all three arms and both robots: each arm presses its own button; stills in `results/ik_chess/clockcheck/`.
+
+**Not claimed.** The learned square classifier is not used (no checkpoint in the repo); collision geometry uses true piece poses; the retry numbers are reported separately from first-try success;
+the AlphaZero vs Stockfish 8 full game (`ik_chess/games/`) is run under dibs and its video follows (status in `ik_chess/docs/REPORT.md`).
+
+Code: `ik_chess/` (README, docs/REPORT.md) - Deck: `results/ik_chess/feh/` - Videos: `ik_chess/demos/` - Issue #28, PR #33.
+
 ## 2026-11-17: IK-ONLY CHESS PLAYER (issue #28, PR #33): DESIGN (written before the measurements)
 Code: ik_chess/ (self-contained: scene, IK, collision-checked primitives, chess layer, sim eval, real-arm docs) · Branch ik-chess · Videos ik_chess/demos/
 **Goal.** Play chess with no learned policy: detect pieces, move them with inverse kinematics only, never knock over another piece (captures go to a graveyard first, castling, en passant, promotion with a spare queen, press the clock), in a MuJoCo twin and on the SO-101.
