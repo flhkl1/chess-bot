@@ -102,10 +102,12 @@ def accept(frames, E, path, pos, gid, ply, minwin=3, near=120):
         ci = int(A[:, s].argmax()); a = int(A[ci, s]); o = int(O[ci, s])
         c, k = divmod(ci, 4)
         r.update(agree=a, occ=o, cand=c, k=k, why="low_agree")
+        r["corners"] = np.roll(np.array(cs[c]["quad"]), -k, axis=0).tolist(); r["read"] = cs[c]["reads"][k]; r["inliers"] = cs[c]["inliers"]; r["rms"] = cs[c]["rms"]
         if a < 60 or o < 62:
             continue
         rot = sorted(A[c * 4 : c * 4 + 4, s])[::-1]
         r["rot_margin"] = int(rot[0] - rot[1])
+        r["fit"] = bool(fit[i])
         if rot[0] - rot[1] < 6:
             r["why"] = "ambiguous_rotation"; continue
         other = (pos != pos[s][None]).any(1)  # every state (any game, any ply) whose position differs
@@ -122,8 +124,6 @@ def accept(frames, E, path, pos, gid, ply, minwin=3, near=120):
         if not before or not after or j1 - j0 + 1 < minwin:
             r["why"] = "dwell"; continue
         r["ok"] = True; r["why"] = "accepted"
-        r["corners"] = np.roll(np.array(cs[c]["quad"]), -k, axis=0).tolist()
-        r["inliers"] = cs[c]["inliers"]; r["rms"] = cs[c]["rms"]; r["read"] = cs[c]["reads"][k]
     return res
 
 

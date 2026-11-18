@@ -7,23 +7,32 @@ H = "src/pieces/harvest"
 ap = argparse.ArgumentParser()
 for k in ("video", "rounds", "source", "split", "group", "set", "dur"):
     ap.add_argument("--" + k, required=True)
-ap.add_argument("--start", type=int, default=60); ap.add_argument("--step", type=int, default=15); ap.add_argument("--note", default=""); ap.add_argument("--cap", default="6"); ap.add_argument("--zooms", default="1.0"); ap.add_argument("--crops", default=""); ap.add_argument("--roi", default=""); ap.add_argument("--chains", default="")
+ap.add_argument("--start", type=int, default=60); ap.add_argument("--step", type=int, default=15); ap.add_argument("--note", default=""); ap.add_argument("--cap", default="6"); ap.add_argument("--zooms", default="1.0"); ap.add_argument("--crops", default=""); ap.add_argument("--roi", default=""); ap.add_argument("--chains", default=""); ap.add_argument("--scan", action="store_true", help="single ffmpeg pass over [start,dur) (dense sampling) instead of one seek per frame"); ap.add_argument("--tag", default="")
 a = ap.parse_args()
 os.makedirs("data/harvest/pgn", exist_ok=True)
 pg = []
 for r in a.rounds.split(","):
     p = f"data/harvest/pgn/{r}.pgn"
     if not os.path.exists(p):
-        urllib.request.urlretrieve(f"https://lichess.org/api/broadcast/round/{r}.pgn", p)
+        url = f"https://lichess.org/api/broadcast/{r[5:]}.pgn" if r.startswith("tour_") else f"https://lichess.org/api/broadcast/round/{r}.pgn"
+        for _ in range(4):
+            try:
+                urllib.request.urlretrieve(url, p); break
+            except Exception:
+                time.sleep(45)
     pg.append(p)
-fd = f"data/harvest/scan/{a.video}"; rd = f"data/harvest/reads/{a.video}.jsonl"; ac = f"data/harvest/reads/{a.video}_acc.jsonl"
+V = a.video + a.tag
+fd = f"data/harvest/scan/{V}"; rd = f"data/harvest/reads/{V}.jsonl"; ac = f"data/harvest/reads/{V}_acc.jsonl"
 ts = list(range(a.start, int(a.dur) - 30, a.step))
 have = {int(f[:6]) for f in os.listdir(fd) if f.endswith(".jpg")} if os.path.isdir(fd) else set()
 todo = [t for t in ts if t not in have]
 if todo:
-    r = subprocess.run([PY, f"{H}/fetch.py", "at", a.video, fd] + [str(t) for t in todo], capture_output=True, text=True)
+    if a.scan:
+        r = subprocess.run([PY, f"{H}/fetch.py", "scan", a.video, str(todo[0]), str(todo[-1] - todo[0] + a.step), str(a.step), fd], capture_output=True, text=True)
+    else:
+        r = subprocess.run([PY, f"{H}/fetch.py", "at", a.video, fd] + [str(t) for t in todo], capture_output=True, text=True)
     if r.returncode or "blocked" in r.stderr:
         print("fetch problem", r.stderr[-300:]); sys.exit(2)
-subprocess.run(["dibs", "run", "--cpus", "2", "--mem", "3G", "--vram", "2G", "--time", "10m", "--name", f"read-{a.video}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms], check=True)
-subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--out", ac], check=True)
-subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", a.video, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)
+subprocess.run(["dibs", "run", "--cpus", "2", "--mem", "3G", "--vram", "2G", "--time", "10m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), check=True)
+subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--out", ac] + (["--roi", a.roi] if a.roi else []), check=True)
+subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", V, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)
