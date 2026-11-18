@@ -175,6 +175,27 @@ def rows_video_all(items, preds, thr):
     return rows
 
 
+def rows_auto(items, preds, thr, auto, base_rows):
+    """Fenit / ChessReD test on the ViT-S pipeline's AUTOMATIC corners (round-2 BoardNet + refinement): YOLO-detect and the ViT-S on the same corners, orientation = best of 4 rotations by occupancy agreement with the ground truth for
+    each method separately (as in the rules eval); boards without an automatic board score 0 for both. pred_b / pred_br = fully-YOLO rows of the same photos."""
+    import move_reader as MR
+
+    base = {r["id"]: r for r in base_rows}
+    rows = []
+    for it in items:
+        y, p, v = it["y"], preds[it["id"]], auto.get(it["id"])
+        b = base[it["id"]]
+        r = {"id": it["id"], "y": y.tolist(), "elev": b["elev"], "az": b["az"], "pred_b": b["pred_b"], "pred_br": b.get("pred_br", ZERO), "pred_b_free": b["pred_b_free"]}
+        if v is None:
+            r.update(pred=ZERO, vit=ZERO)
+        else:
+            k = max(range(4), key=lambda k: int(((1 - v["A"][k][:, 0].astype(float) > 0.5) == (y > 0)).sum()))
+            r["vit"] = MR.p13(v["A"][k], 1.5, 4.0).argmax(1).tolist()
+            r["pred"] = best_rot(np.asarray(v["rolled"], float), p, it.get("f"), thr, y)[0].tolist()
+        rows.append(r)
+    return rows
+
+
 def choose_thr(preds_dir):
     """confidence threshold from the VALIDATION sets only (video val + ChessReD val, ground-truth corners): maximise mean squares right"""
     best = None
@@ -214,9 +235,12 @@ if __name__ == "__main__":
         preds = pickle.load(open(f"{pd_}/{name}.pkl", "rb"))
         res = {}
         if name in GT:
-            rows, corners = rows_gt_set(GT[name](), preds, thr, vit.get(name))
+            items_ = GT[name]()
+            rows, corners = rows_gt_set(items_, preds, thr, vit.get(name))
             res["corners"] = corners
             groups = {name: rows}
+            if os.path.exists(f"{Y.WORK}/auto_{name}.pkl"):
+                groups[name + "_auto"] = rows_auto(items_, preds, thr, pickle.load(open(f"{Y.WORK}/auto_{name}.pkl", "rb")), rows)
         elif name == "chessq":
             groups, corners = rows_chessq(Y.load_chessq(), preds, thr)
             res["corners_ver30"] = corners

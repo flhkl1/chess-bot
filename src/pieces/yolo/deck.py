@@ -20,7 +20,7 @@ import ycommon as Y  # noqa: E402
 FEH = f"{Y.OUT}/feh"
 C = {"vit": "#7a7a7a", "a": "#1b6ca8", "b": "#d9541e"}
 LAB = {"vit": "ViT-S pipeline (baseline)", "a": "YOLO-detect, same corners (a)", "b": "fully YOLO: pose + detect (b)"}
-SETNAMES = {"video_test": "held-out videos (1,906 validated)", "video_all_yunker": "Yunker test, all fetched", "video_all_chessflow": "ChessFlow test, all fetched", "chessred_test": "ChessReD test (306)", "fenit": "Fenit (299)",
+SETNAMES = {"video_test": "held-out videos (1,906 validated)", "video_all_yunker": "Yunker test, all fetched", "video_all_chessflow": "ChessFlow test, all fetched", "chessred_test": "ChessReD test (306)", "fenit": "Fenit (299)", "fenit_auto": "Fenit, auto corners (299)", "chessred_test_auto": "ChessReD test, auto corners (306)",
             "chessq_ver30": "ChessQ verified corners (30)", "chessq_auto50": "ChessQ fully automatic (50)"}
 n_slide = [0]
 
