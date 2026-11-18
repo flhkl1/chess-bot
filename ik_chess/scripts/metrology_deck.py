@@ -229,6 +229,7 @@ def slide_resolution(syn, out):
         ax.set_xlabel("image width (px), 16:9")
         ax.set_title(ttl)
         ax.set_xscale("log")
+        ax.minorticks_off()
         ax.set_xticks([s["width"] for s in syn])
         ax.set_xticklabels([str(s["width"]) for s in syn])
     axs[0].legend(fontsize=14)
