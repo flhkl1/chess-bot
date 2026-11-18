@@ -49,3 +49,12 @@ def test_stock_link_plus_50_matches_upstream_extended_ends(name):
         end = (pa[:, 0] < ext.bounds[0][0] + 35) | (pa[:, 0] > ext.bounds[1][0] - 35)
         best = min(best, float(cKDTree(pb).query(pa[end])[0].mean()))
     assert best < 1.0   # mean surface distance of the two end zones to the upstream Extended mesh, mm (measured 0.4-0.5)
+
+
+def test_final_long_links_have_the_chosen_lengths():
+    """The shipped links must be stock + 125 mm: upper 267.2 mm, forearm 255.7 mm (57 mm study, #31), watertight, laid flat (z = 24-25 mm)."""
+    for name, length in (("Upper_arm_SO101_plus125", 267.2), ("Under_arm_SO101_plus125", 255.7)):
+        m = trimesh.load(KIT / f"stl/long_arm/{name}.stl", force="mesh")
+        assert m.is_watertight and m.is_winding_consistent and m.volume > 0
+        assert abs(m.extents.max() - length) < 0.3, (name, m.extents)
+        assert m.bounds[0][2] == pytest.approx(0.0, abs=1e-6) and m.extents[2] < 26

@@ -6,13 +6,13 @@ import json, subprocess, sys, pathlib, re, shutil, os
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 orca, prof, work = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]); work.mkdir(parents=True, exist_ok=True)
 fl = str(ROOT/"tools/flatten_profile.py")
-ST, NE, OP, UP = ROOT/"stl/stock_oriented", ROOT/"stl/new_extended", ROOT/"stl/optional", ROOT/"upstream/SO-ARM100/STL/Gauges"
-# set LINKS_DIR to a folder made by tools/make_links.py (e.g. stl/candidates/plus110) to slice other link lengths
-LK = pathlib.Path(os.environ.get("LINKS_DIR", NE)); LINKS = sorted(LK.glob("Upper_arm*.stl")) + sorted(LK.glob("Under_arm*.stl"))
+ST, NE, OP, UP = ROOT/"stl/stock_oriented", ROOT/"stl/long_arm", ROOT/"stl/optional", ROOT/"upstream/SO-ARM100/STL/Gauges"
+LK = pathlib.Path(os.environ.get("LINKS_DIR", NE))   # final links: stl/long_arm (+125 mm per link); LINKS_DIR overrides
+UPPER = sorted(LK.glob("Upper_arm*.stl")); UNDER = sorted(LK.glob("Under_arm*.stl"))
 # plate name -> list of STL files
 PLATES = {
- "1a_follower_links": LINKS,
- "1b_leader_links": LINKS,  # identical plate, for the leader arm (X1C may need two plates per arm for links longer than ~250 mm)
+ "1_upper_arm_plus125": UPPER,   # one link per plate (267 mm: two do not share a bed). Print one for the follower, then one for the leader
+ "1_forearm_plus125": UNDER,
  "0_fit_gauges": [UP/"Gauge_0.STL", UP/"Gauge_tight_1.STL"],
  "2_wrist_camera_mount": [OP/"wrist_hexnut_camera_mount.stl"],
  "3_stock_spare_a_base_and_pitch": [ST/"Base_SO101.stl", ST/"Rotation_Pitch_SO101.stl", ST/"Base_motor_holder_SO101.stl"],
@@ -31,14 +31,17 @@ PRINTERS = {
 }
 def flat(v, kind, name, out, ov=None):
     subprocess.run([sys.executable, fl, str(prof/v), kind, name, str(out)] + [f"{k}={x}" for k, x in (ov or {}).items()], check=True)
-est = {}
+only = sys.argv[4:]   # optional plate-name prefixes to (re)slice, e.g. 1_; the rest of estimates.json is kept
+out_json = ROOT/"slicer/estimates.json"
+est = json.load(open(out_json)) if only and out_json.exists() else {}
+if only: PLATES = {k: v for k, v in PLATES.items() if k.startswith(tuple(only))}
 for pk, (v, m, p, f) in PRINTERS.items():
     d = work/pk; d.mkdir(exist_ok=True)
     flat(v, "machine", m, d/"machine.json"); flat(v, "process", p, d/"process.json", OV); flat(v, "filament", f, d/"filament.json")
     for pn, files in PLATES.items():
         o = d/pn; shutil.rmtree(o, ignore_errors=True); o.mkdir()
         # --arrange 1 lays the objects out on the bed; orientation is left as exported (--orient not given)
-        r = subprocess.run([orca, "--slice", "0", "--arrange", "1", "--load-settings", f"{d/'machine.json'};{d/'process.json'}",
+        r = subprocess.run([orca, "--slice", "0", "--arrange", "1", "--allow-rotations", "--load-settings", f"{d/'machine.json'};{d/'process.json'}",
                             "--load-filaments", str(d/"filament.json"), "--outputdir", str(o), "--export-3mf", f"{pn}.3mf",
                             "--export-statistics"] + [str(x) for x in files], capture_output=True, text=True)
         g = list(o.glob("plate_*.gcode"))
@@ -59,4 +62,4 @@ for pk, (v, m, p, f) in PRINTERS.items():
             shutil.copy(o/f"{pn}.3mf", ROOT/"slicer"/pk/f"{pn}.3mf")
         print(pk, pn, plates)
     shutil.copy(d/"process.json", ROOT/"slicer"/pk/"process_flattened.json")
-json.dump(est, open(ROOT/"slicer/estimates.json", "w"), indent=1)
+json.dump(est, open(out_json, "w"), indent=1)
