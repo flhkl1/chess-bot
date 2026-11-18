@@ -101,8 +101,8 @@ def main():
     nb = sum(1 for r in V if not r["checks"]["whole_board_in_frame"]); nh = sum(1 for r in V if (r["checks"].get("imaging_occlusion") or {}).get("hidden_squares")); npx = sum(1 for r in V if not r["checks"]["px_ok"])
     pxs = [r["metrics"]["px_min"] for r in V]; band = [r["metrics"]["frac_in_band"] for r in V]
     fig = plt.figure(figsize=(16, 8.4))
-    ax = fig.add_axes([0.51, 0.52, 0.47, 0.42]); ax.imshow(mpimg.imread(SP / "extended_45_25_view.png")[:, :, ::-1]); ax.axis("off"); ax.set_title("45 mm squares, 25 mm border, extended arm", fontsize=9)
-    ax = fig.add_axes([0.51, 0.04, 0.47, 0.44]); ax.imshow(mpimg.imread(lays[45])); ax.axis("off")
+    ax = fig.add_axes([0.62, 0.55, 0.37, 0.40]); ax.imshow(mpimg.imread(SP / "extended_45_25_view.png")[:, :, ::-1]); ax.axis("off"); ax.set_title("45 mm squares, 25 mm border, extended arm", fontsize=9)
+    ax = fig.add_axes([0.62, 0.04, 0.37, 0.46]); ax.imshow(mpimg.imread(lays[45])); ax.axis("off")
     fig.text(0.02, 0.96, "Overhead camera: placement algorithm for any board", fontsize=19, fontweight="bold", va="top")
     body = (
         "overhead_pose(board_model, arm, base) keeps Kripner's overhead view (57 deg at the board centre, lens 29 deg to the robot's right of the\n"
@@ -117,7 +117,7 @@ def main():
         + "Wide borders: the frame fit includes the border; the corner detector found the playing-area corners (not the border edge) on clean\n"
         "synthetic boards with 10-50 mm borders but this is NOT proof for decorated real borders (slide 11).\n"
         "Slides: 01-06 renders + per-square elevation per size, 07 layouts, 08 validation grid, 09 fused proxy, 10 mount table, 11 borders, 12 how-to; d* = diagonal camera study.")
-    fig.text(0.02, 0.88, body, fontsize=8.6, va="top", linespacing=1.4)
+    fig.text(0.02, 0.88, body, fontsize=7.6, va="top", linespacing=1.4)
     fig.savefig(OUT / "00_overview.png"); plt.close(fig)
     caption("00_overview", "Overview: the overhead-camera placement algorithm (overhead_pose.py), its rules, validation over 72 configurations, typical poses, and two pictures: a simulated view for 45 mm squares and the top-down layout.")
     # fused proxy
