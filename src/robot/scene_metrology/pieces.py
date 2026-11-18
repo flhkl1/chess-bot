@@ -156,10 +156,12 @@ class Layer:
             self.ext[i] = (org, e, w, dirs)
 
 
-def crop_cam(cam: FastCam, box):
+def crop_cam(cam: FastCam, box, shift=(0.0, 0.0)):
+    """Camera of the crop `box`; `shift` = per-view self-calibration of the principal point (pixels): a small camera rotation error moves
+    the whole image by the same amount, which the fit estimates from the pieces (calibration error of +-0.5 deg is ~ 10 px)."""
     c = FastCam.__new__(FastCam)
     c.__dict__.update(cam.__dict__)
-    c.cx, c.cy = cam.cx - box[0], cam.cy - box[1]
+    c.cx, c.cy = cam.cx - box[0] + shift[0], cam.cy - box[1] + shift[1]
     c.size = (box[2] - box[0], box[3] - box[1])
     return c
 
@@ -173,6 +175,10 @@ class Fit:
         self.phi = np.zeros(len(pieces))                    # knight head headings (rad)
         self.head = np.array([20.0, 7.0, 25.0, 50.0])       # knight head box [length, half-width, z0, z1] (mm)
         self.use_head = True
+        self.self_cal = True
+        self.shift = {}                                      # view name -> (dx, dy) pixels
+        for L in layers:
+            self.shift.setdefault(getattr(L, "view", L.cam.name), np.zeros(2))
         self._phi_done = set()
         self.phi_sigma = {}
         for L in layers:
@@ -191,7 +197,7 @@ class Fit:
     def _ctx(self, layer, ids):
         """Crop context for fitting `ids` in this layer: crop camera, observed SDT, ray data shifted into the crop, base canvas of the others."""
         box = self._box(layer, ids)
-        cam = crop_cam(layer.cam, box)
+        cam = crop_cam(layer.cam, box, self.shift[getattr(layer, "view", layer.cam.name)])
         sd = np.ascontiguousarray(layer.sdt_obs[box[1]:box[3], box[0]:box[2]])
         sh = np.array([box[0], box[1]], float)
         ext = {i: (layer.ext[i][0] - sh, layer.ext[i][1], layer.ext[i][2], layer.ext[i][3]) for i in ids if i in layer.ext}
@@ -328,6 +334,45 @@ class Fit:
             except np.linalg.LinAlgError:
                 self.phi_sigma[i] = 1.0
 
+    # ---------------------------------------------------------------- per-view self-calibration
+    def fit_shifts(self, iters=8, prior_px=12.0):
+        views = list(self.shift)
+        stuff = []
+        for L in self.layers:
+            ids = [i for i in L.idx if i in L.ext]
+            if ids:
+                stuff.append((getattr(L, "view", L.cam.name), L, ids))
+        if not stuff or len(views) < 1:
+            return
+
+        def res(x):
+            for k, v in enumerate(views):
+                self.shift[v] = x[2 * k:2 * k + 2]
+            out = []
+            for v, L, ids in stuff:
+                ctx = self._ctx(L, ids)
+                ctx["base"] = np.zeros_like(ctx["base"])
+                cv = ctx["base"]
+                for i in L.idx:
+                    h, r = self.params[self.pieces[i].letter]
+                    self._draw(cv, ctx["cam"], i, h, r)
+                out += self._ray_res(ctx, cv, ids)
+            out.append(3.0 * x / prior_px)
+            return np.concatenate(out)
+
+        def jac(x):
+            f0 = res(x)
+            J = np.empty((len(f0), len(x)))
+            for k in range(len(x)):
+                y = x.copy()
+                y[k] += 0.7
+                J[:, k] = (res(y) - f0) / 0.7
+            return J
+
+        x0 = np.concatenate([self.shift[v] for v in views])
+        sol = least_squares(res, x0, jac=jac, method="trf", max_nfev=iters, loss="soft_l1", f_scale=1.5, bounds=(-25, 25), x_scale=2.0)
+        res(sol.x)
+
     # ---------------------------------------------------------------- driver
     def run(self, h_init: dict, outer=3, verbose=False):
         for t in LETTERS:
@@ -344,7 +389,31 @@ class Fit:
                 self.params[t] = (float(x[0]), np.asarray(x[1:1 + NODES]))
                 if verbose:
                     print(f"  it{it} {t}: h {x[0]:.1f}  cost {sol.cost:.1f}")
+            if self.self_cal:
+                self.fit_shifts()
+                if verbose:
+                    print("  shifts px", {v: np.round(s_, 1).tolist() for v, s_ in self.shift.items()})
         return self.params
+
+    def add_layer(self, L):
+        L.prepare(self.pieces, self.z0, self.square)
+        self.layers.append(L)
+        self.shift.setdefault(getattr(L, "view", L.cam.name), np.zeros(2))
+
+    def refine(self, types, outer=2, verbose=False):
+        """More sweeps on the given types only (after layers were added, e.g. wrist close-ups of K, Q, R)."""
+        for it in range(outer):
+            for t in types:
+                for i in self.types[t]:
+                    self.fit_offsets(i)
+                h, r = self.params[t]
+                x0 = np.r_[h, r] if t != "N" else np.r_[h, r, self.head]
+                x, sol, _, _ = self.fit_type(t, x0, iters=40)
+                self.params[t] = (float(x[0]), np.asarray(x[1:1 + NODES]))
+                if verbose:
+                    print(f"  refine{it} {t}: h {x[0]:.1f}  cost {sol.cost:.1f}")
+            if self.self_cal:
+                self.fit_shifts(iters=5)
 
     def covariance(self, t, lam=1e-3):
         """Gauss-Newton parameter covariance (unit residual variance) of one type's (h, r nodes), others fixed."""
@@ -357,45 +426,38 @@ class Fit:
 
 
 # ------------------------------------------------------------------------------ baselines A and B
-def axis_top_height(layer_obs, cam: FastCam, c_xy, z0, hmax=140.0):
-    """Method A for one piece in one view: height of the last piece pixel along the image of the vertical axis. None if the axis
-    pixel at the base is not piece."""
-    base = np.array([c_xy[0], c_xy[1], z0])
-    p0, _ = cam.project(base[None])
-    p1, _ = cam.project((base + [0, 0, hmax])[None])
-    p0, p1 = p0[0], p1[0]
-    L = np.linalg.norm(p1 - p0)
+def axis_top_height(layer_obs, cam: FastCam, c_xy, z0, hmax=140.0, z_start=4.0):
+    """Method A for one piece in one view: height of the last piece pixel along the image of the vertical axis. The scan starts `z_start` mm above
+    the believed base plane (inside the piece even if the plane is a few mm off). None if that pixel is not piece."""
+    pa, _ = cam.project(np.array([[c_xy[0], c_xy[1], z0 + z_start]]))
+    pb, _ = cam.project(np.array([[c_xy[0], c_xy[1], z0 + hmax]]))
+    pa, pb = pa[0], pb[0]
+    L = np.linalg.norm(pb - pa)
     if L < 5:
         return None
     n = int(L * 2)
     ts = np.linspace(0, 1, n)
-    pts = p0[None] + ts[:, None] * (p1 - p0)[None]
+    pts = pa[None] + ts[:, None] * (pb - pa)[None]
     H, W = layer_obs.shape
     ui = np.clip(np.round(pts[:, 0]).astype(int), 0, W - 1)
     vi = np.clip(np.round(pts[:, 1]).astype(int), 0, H - 1)
     on = layer_obs[vi, ui] > 0.5
-    # the base pixel is at the contact point: allow a short gap (the first pixels on a low base may hit the shadowed edge)
-    start = np.flatnonzero(on[:max(8, n // 40)])
-    if len(start) == 0:
+    if not on[:6].any():
         return None
-    k = start[0]
-    gap = 0
-    last = k
-    for j in range(k, n):
+    gap, last = 0, 0
+    for j in range(n):
         if on[j]:
-            last = j
-            gap = 0
+            last, gap = j, 0
         else:
             gap += 1
             if gap > 6:                                    # 3 px of background ends the piece
                 break
-    # t is not linear in height (perspective): invert by bisection on the projected position
     tgt = ts[last] * L
-    lo, hi = 0.0, hmax
-    for _ in range(30):
+    lo, hi = z_start, hmax
+    for _ in range(30):                                    # perspective: invert the projected distance by bisection on the height
         mid = 0.5 * (lo + hi)
-        pm, _ = cam.project((base + [0, 0, mid])[None])
-        if np.linalg.norm(pm[0] - p0) < tgt:
+        pm, _ = cam.project(np.array([[c_xy[0], c_xy[1], z0 + mid]]))
+        if np.linalg.norm(pm[0] - pa) < tgt:
             lo = mid
         else:
             hi = mid

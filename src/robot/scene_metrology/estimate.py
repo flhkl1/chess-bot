@@ -30,7 +30,7 @@ def start_pieces(board_model, fen_board=None):
 
 
 def estimate_scene(images, cams, corner_px, size, oracle_masks=None, z_prior=None, verbose=False, outer=3, board_model=None,
-                   sep_min=0.9, fen_board=None):
+                   sep_min=0.9, fen_board=None, wrist=None):
     """images / cams / corner_px: dict view -> RGB image / board_geometry.Camera (estimated calibration) / 4x2 corner pixels.
     oracle_masks: optional dict (view, square) -> bool mask. Returns dict with board model, per-type fits and diagnostics."""
     t0 = time.time()
@@ -92,10 +92,28 @@ def estimate_scene(images, cams, corner_px, size, oracle_masks=None, z_prior=Non
         if len(views) >= 2 and all(v in per for v in views[:2]):
             b = PC.two_view_height(per[views[0]][0], per[views[0]][1], per[views[1]][0], per[views[1]][1])
             info["B"][t] = None if b is None else dict(h=float(b[0]), r_cap=float(b[1]))
-        h_init[t] = float(np.clip(np.median([a[0] for a in per.values()]) * 0.97, 25, 130)) if per else 55.0
+        allh = [a[0] for v in views for a in hA[t][v]]
+        h_init[t] = float(np.clip(np.percentile(allh, 70) * 0.97, 25, 130)) if allh else 55.0
     fit = PC.Fit(pcs, layers, z0, square=bm.square_mm)
     fit.run(h_init, outer=outer, verbose=verbose)
+    if wrist:                                                  # method C: wrist close-ups of critical pieces (sq -> dict(image, cam_est))
+        from board_geometry import Camera
+        from .wrist import wrist_layer
+        used = set()
+        for sq, wv in wrist.items():
+            i = next((k for k, p in enumerate(pcs) if p.square == sq), None)
+            if i is None:
+                continue
+            im = wv["image"]
+            cam = FastCam(Camera.from_dict(wv["cam_est"]) if isinstance(wv["cam_est"], dict) else wv["cam_est"], (im.shape[1], im.shape[0]))
+            nb = [j for j, p in enumerate(pcs) if j != i and np.linalg.norm(p.c0[:2] - pcs[i].c0[:2]) < 1.8 * bm.square_mm]
+            L, _ = wrist_layer(im, cam, bm, pcs, i, nb)
+            fit.add_layer(L)
+            used.add(pcs[i].letter)
+        info["wrist_types"] = sorted(used)
+        fit.refine(sorted(used), outer=2, verbose=verbose)
     info["fit"] = fit
+    info["shifts"] = {v: s_.tolist() for v, s_ in fit.shift.items()}
     info["params"] = {t: (fit.params[t][0], fit.params[t][1].copy()) for t in fit.params}
     info["offsets"] = fit.off.copy()
     info["pieces"] = pcs

@@ -13,8 +13,8 @@ from scipy.spatial import cKDTree
 
 from .lathe import FastCam, draw_piece
 
-Z_POS = (3.0, 6.0, 9.0, 12.0)                   # mm above the base: inside every piece (smallest set: 19 mm pawn)
-LAT = (0.0, 3.0, -3.0)                          # lateral offsets (mm, along the image-horizontal direction of the board)
+Z_POS = (3.0, 6.0, 9.0, 12.0, 15.0, 18.0)                   # mm above the base: inside every piece (smallest set: 19 mm pawn)
+LAT = (0.0, 2.5, -2.5, 5.0, -5.0)                          # lateral offsets (mm, along the image-horizontal direction of the board)
 PIECE_R, PIECE_H = 28.0, 140.0                  # generous envelope for the region of interest
 
 
@@ -103,7 +103,7 @@ def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=Fals
     rng = rng or np.random.default_rng(0)
     far = ~cv2.dilate(roi.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)      # outside the piece region: never a piece
     fy, fx = np.nonzero(far)
-    sel = rng.choice(len(fy), size=min(1500, len(fy)), replace=False)
+    sel = rng.choice(len(fy), size=min(700, len(fy)), replace=False)
     negs.append(lab[fy[sel], fx[sel]])
     neg = np.concatenate([n for n in negs if len(n)], 0)
     out = dict(masks={}, roi=roi, sep={}, n_train={"neg": len(neg)})
@@ -133,6 +133,12 @@ def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=Fals
         m = np.zeros_like(roi)
         m[ys, xs] = (dp < 0.85 * dn) & (dp < 30.0)
         m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
-        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)).astype(bool) & roi
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)            # fill holes (highlights, shading), drop specks
+        m = np.zeros_like(m)
+        for c in cs:
+            if cv2.contourArea(c) >= 40:
+                cv2.drawContours(m, [c], -1, 1, thickness=-1)
+        m = m.astype(bool) & roi
         out["masks"][col] = m
     return out

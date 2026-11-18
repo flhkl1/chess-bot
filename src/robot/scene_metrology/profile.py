@@ -139,35 +139,42 @@ def build_profile(info, reach=None, cal=SIGMA_CAL, source="overhead+diag"):
     for t in PC.LETTERS:
         if t in fit.params:
             prof["pieces"][t] = piece_entry(fit, t, cal=cal)
-    prof["placement_advice"] = placement_advice(bm, reach)
+    prof["placement_advice"] = placement_advice(bm, reach, king_h_mm=prof["pieces"]["K"]["height"] * 1e3 if "K" in prof["pieces"] else None)
     return prof
 
 
 # ------------------------------------------------------------------------------------------------ placement advice
-def reach_window(square_mm, border_mm, table_path=None):
-    """(lo, hi) mm of the pan-axis-to-playing-area gap that keeps every square graspable (<= 15 deg tilt). From the arm agent's sweep table
-    (src/robot/arms/reach_windows.json: {"<square_mm>": {"<border_mm>": [lo, hi]}}) when it exists, else from layout.py: lo = near_gap(border),
-    hi = recommended_gap(border) + 15 (the +-10 mm robustness margin of the 57 mm board sweep)."""
+def reach_window(square_mm, border_mm, king_h_mm=None, table_path=None):
+    """((lo, hi), source): the pan-axis-to-playing-area gap window (mm) in which every square is graspable (<= 15 deg tilt), the castling carry
+    and the clock/tray sites work with +-10 mm and +-1 deg margins. From the arm agent's board-size sweep (reach_windows.json, per square size x
+    border x KING HEIGHT: a taller king needs more room at the near edge, so the measured king height matters) interpolated to the nearest grid
+    point; falls back to layout.py (lo = near_gap(border), hi = recommended_gap + 15)."""
     import sys
     from pathlib import Path
-    root = Path(__file__).resolve().parents[2]
-    p = Path(table_path) if table_path else root / "robot" / "arms" / "reach_windows.json"
+    here = Path(__file__).resolve().parent
+    p = Path(table_path) if table_path else here / "reach_windows.json"
     if p.exists():
-        tab = json.load(open(p))
-        ks = sorted(tab, key=lambda k: abs(float(k) - square_mm))
-        if ks:
-            bs = sorted(tab[ks[0]], key=lambda k: abs(float(k) - border_mm))
-            return tuple(tab[ks[0]][bs[0]]), "table"
-    sys.path.insert(0, str(root / "robot" / "arms"))
+        tab = json.load(open(p))["table"]
+        s = min(tab, key=lambda k: abs(float(k) - square_mm))
+        b = min(tab[s], key=lambda k: abs(float(k) - border_mm))
+        hs = tab[s][b]
+        hk = king_h_mm if king_h_mm is not None else float(sorted(hs, key=float)[len(hs) // 2])
+        h = min(hs, key=lambda k: abs(float(k) - hk))
+        if hs[h]:
+            return tuple(hs[h]), f"board_sizes sweep (square {s}, border {b}, king {h} mm)"
+        return (None, None), f"board_sizes sweep: no window for square {s}, border {b}, king {h} mm"
+    sys.path.insert(0, str(here.parent / "arms"))
     from layout import near_gap, recommended_gap
     return (near_gap(border_mm), recommended_gap(border_mm) + 15.0), "layout.py"
 
 
-def placement_advice(bm, reach=None, pan_axis_xy_mm=(0.0, 38.8)):
+def placement_advice(bm, reach=None, king_h_mm=None, pan_axis_xy_mm=(0.0, 38.8)):
     """Is the board inside the arm's reach window for its MEASURED size and border? The gap is the distance along the robot's forward axis
     (+y) from the pan axis to the nearest playing-area edge. Returns advice incl. 'move_toward_robot_mm' (negative = away)."""
     border = bm.border_mm if bm.border_mm is not None else 50.0           # unknown border: plan for the widest common one
-    (lo, hi), src = reach_window(bm.square_mm, border) if reach is None else (reach, "given")
+    (lo, hi), src = reach_window(bm.square_mm, border, king_h_mm) if reach is None else (reach, "given")
+    if lo is None:
+        return dict(in_reach_window=False, window_mm=None, window_source=src, border_assumed=bm.border_mm is None, move_toward_robot_mm=None, note="no gap works for this board and king height with the long arm")
     ys = [p[1] for p in bm.corners_mm.values()]
     gap = min(ys) - pan_axis_xy_mm[1]
     xc = float(bm.center_mm[0]) - pan_axis_xy_mm[0]

@@ -90,7 +90,10 @@ def main():
             for k, ct in c.cams_true.items():
                 px = ct.project(np.array([cs[n] for n in ("a1", "h1", "h8", "a8")]), distort=False)
                 c.corners_px[k] = px + rng.normal(0, 0.4, px.shape)
-        info = E.estimate_scene(c.images, c.cams_est, c.corners_px, c.size, oracle_masks=orc, outer=outer)
+        wr = None
+        if "--wrist" in a and c.wrist:
+            wr = {sq: dict(image=w["image"], cam_est=w["cam_est"]) for sq, w in c.wrist.items()}
+        info = E.estimate_scene(c.images, c.cams_est, c.corners_px, c.size, oracle_masks=orc, outer=outer, wrist=wr)
         if "error" in info:
             recs.append(dict(case=Path(f).name, error=info["error"], sep=info.get("sep")))
             continue

@@ -176,7 +176,7 @@ def refine_board(images, cams, corner_px, size):
     bm0 = fit_board([(cams[v], corner_px[v]) for v in views], z_prior_mm=10.0)
     th = measure_thickness(images, cams, bm0, size, 25.0)
     if th["thickness_mm"] is not None:
-        bm = fit_board([(cams[v], corner_px[v]) for v in views], z_prior_mm=th["thickness_mm"], z_sigma_mm=th["sigma_mm"])
+        bm = fit_board([(cams[v], corner_px[v]) for v in views], z_prior_mm=th["thickness_mm"], z_sigma_mm=0.1)           # the wall measurement is independent of the camera pose errors that make the corner-only z drift: hard prior
     else:
         bm = bm0
     br = measure_border(images, cams, bm, size)
