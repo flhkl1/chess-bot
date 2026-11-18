@@ -1,0 +1,1 @@
+Seven verified examples (quotes checked verbatim against the arXiv PDFs; full citations in docs/LEADER_STOCK.md). Only ALOHA and AirExo give numbers. Not found: an SO-100/SO-101 leader driving a different follower, so our pairing is new in the LeRobot community.

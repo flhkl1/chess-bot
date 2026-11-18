@@ -1,0 +1,1 @@
+Real recorded stock teleop (Kripner's 261 king moves, grey = his 31 mm board) replayed as joint angles on the long arm's kinematics: same angles, the tool tip lands about 1.6 times farther out and higher (and the long arm's board is 57 mm, not 31 mm). This is what changes; an operator who watches the follower re-aims.
