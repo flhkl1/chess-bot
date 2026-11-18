@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.arm import HOME_Q
 from ik_chess.geometry import layout_for
 from ik_chess.imaging import Occlusion
+from ik_chess.motion import Skills
 from ik_chess.world import SimWorld
 
 arm, sq, bd = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
@@ -41,7 +42,8 @@ def contacts_bad(k, ag):
 for s in w.servos:
     s.set_pose(HOME_Q)
 best_q = {}
-grid = list(itertools.product((-1.9, -1.5, -1.1, 0.0, 1.1, 1.5, 1.9), (-1.74, -1.4, -0.9, -0.5, 0.0, 0.5), (-1.5, -0.5, 0.3, 1.0, 1.69), (-1.5, -0.5, 0.5, 1.5)))
+readies = [Skills(w, k).ready_pose() for k in (0, 1)]    # prefer parking poses CLOSE to the working area (short trips)
+grid = list(itertools.product((-1.9, -1.6, -1.3, -1.0, -0.7, 0.0, 0.7, 1.0, 1.3, 1.6, 1.9), (-1.74, -1.4, -0.9, -0.5, 0.0, 0.5), (-1.5, -0.5, 0.3, 1.0, 1.69), (-1.5, -0.5, 0.5, 1.5)))
 for k in (0, 1):
     ag = arm_geoms(k)
     res = []
@@ -54,7 +56,7 @@ for k in (0, 1):
         if contacts_bad(k, ag):
             continue
         p, f = occ.measure()
-        res.append((f * 1000 + p, p, f, q))
+        res.append((f * 1000 + p + 0.01 * float(np.abs(q[:4] - readies[k][:4]).max()), p, f, q))      # occlusion first, then the shortest trip
     res.sort(key=lambda r: r[0])
     print(f"robot {k}: {len(res)} collision-free poses; best 3:", [(round(r[1], 1), round(r[2], 1), np.round(r[3][:4], 2).tolist()) for r in res[:3]], flush=True)
     w.servos[k].set_pose(res[0][3] if res else HOME_Q)

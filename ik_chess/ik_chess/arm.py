@@ -109,7 +109,7 @@ class TorqueModel:
         f = os.path.join(tempfile.mkdtemp(), "m.mjb")
         mujoco.mj_saveModel(model, f)
         self.m = mujoco.MjModel.from_binary_path(f)
-        self.m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
+        self.m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT) | int(mujoco.mjtDisableBit.mjDSBL_LIMIT)   # a path grazing a joint limit would add huge constraint forces
         self.d = mujoco.MjData(self.m)
         self.rb = meta["robots"][k]
         self.qa = self.rb["qadr"][:5]
@@ -142,7 +142,16 @@ class TorqueModel:
         return np.array([self.tau(q5[i], v[i], a[i]) for i in range(len(q5))])
 
     def ratio(self, t, q):
-        return np.abs(self.profile(t, q)).max(1) / self.limit
+        """Worst joint of (dynamic torque) / (budget left after gravity): budget = 80 % of stall - |gravity torque| (at least 0.25 N.m).
+        Time-stretching can only reduce the dynamic part, so poses whose gravity torque alone exceeds the budget are reported by
+        `static_over` instead of stretching the move forever."""
+        tot = self.profile(t, q)
+        q5 = np.asarray(q)[:, :5]
+        grav = np.array([self.tau(q5[i], np.zeros(5), np.zeros(5)) for i in range(len(q5))])
+        dyn = tot - grav
+        room = np.maximum(self.limit - np.abs(grav), 0.25)
+        self.static_over = float((np.abs(grav).max(1) > self.limit).mean())
+        return (np.abs(dyn) / room).max(1)
 
 
 class Servo:
@@ -245,6 +254,65 @@ class Servo:
             self.tick(row)
 
     TORQUE_LIMITED = True
+    MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
+
+    def run_mj(self, Q6, tcp_len=None, t_scale=1.0):
+        """Execute a joint path (list of 6-vectors AFTER the current command) as one rest-to-rest minimum-jerk trajectory:
+        position along the path s(t) = 10 t^3 - 15 t^4 + 6 t^5 (t normalised), duration T = 0.30 + 1.05 sqrt(L) with L the TCP path
+        length (m) (or 0.35 m/rad x the largest joint travel for joint-space moves). T is stretched only if the joint speed limit
+        or 80 % of the stall torque (inverse dynamics, see TorqueModel) would be exceeded."""
+        from .traj import VMAX, _spline
+        pts = np.vstack([self.q_cmd[None], np.asarray(Q6, float)])
+        keep = [0] + [i for i in range(1, len(pts)) if np.abs(pts[i] - pts[i - 1]).max() > 1e-7]
+        pts = pts[keep]
+        if len(pts) < 2:
+            return
+        dq = np.abs(np.diff(pts, axis=0))
+        S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
+        if tcp_len is None:
+            from .arm import Kin  # noqa: F401
+            tcp = np.array([self._fk_tcp(q) for q in pts[:: max(1, len(pts) // 60)]])
+            tcp_len = float(np.linalg.norm(np.diff(tcp, axis=0), axis=1).sum()) if len(tcp) > 1 else 0.0
+        L = max(tcp_len, 0.35 * float(dq[:, :5].sum(0).max() if False else np.abs(pts[-1, :5] - pts[0, :5]).max()))
+        sp = _spline(S, pts)
+        tm = self._torque_model()
+        T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
+        for _ in range(8):
+            n = int(np.ceil(T / self.dt)) + 1
+            tau = np.linspace(0, 1, n)
+            f = tau ** 3 * (10 - 15 * tau + 6 * tau ** 2)
+            q = sp(f * S[-1])
+            t = tau * T
+            v = np.gradient(q, t, axis=0)
+            rv = float((np.abs(v[:, :5]) / VMAX[:5]).max())
+            rt = float(tm.ratio(t, q).max()) if tm is not None else 0.0
+            self.last_torque_ratio = rt
+            if _ == 0 and tm is not None:
+                prof = tm.profile(t, q)
+                self.first_diag = dict(rv_joint=(np.abs(v[:, :5]) / VMAX[:5]).max(0).round(2).tolist(), tau_peak=np.abs(prof).max(0).round(2).tolist(), T0=float(T))
+            import os
+            if os.environ.get('IK_TDEBUG') and T > 1.5 and tm is not None and (rv > 1 or rt > 1):
+                prof = tm.profile(t, q); i = int(np.argmax(np.abs(prof).max(1))); print('TDEBUG T0=%.2f rv=%.2f rt=%.2f worst sample %d/%d joint tau %s q %s' % (T, rv, rt, i, len(t), np.round(prof[i], 2), np.round(q[i, :5], 2)), flush=True)
+            k = max(1.0, rv, np.sqrt(rt) if rt > 1.0 else 1.0)
+            if k <= 1.0:
+                break
+            T *= min(k * 1.04, 1.6)
+        self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len))
+        for row in q[1:]:
+            self.tick(row)
+
+    def _fk_tcp(self, q6):
+        for a_, v in zip(self.rb["qadr"][:5], q6[:5]):
+            self._kin_d.qpos[a_] = v
+        mujoco.mj_kinematics(self.m, self._kin_d)
+        return self._kin_d.site_xpos[self.rb["site"]].copy()
+
+    @property
+    def _kin_d(self):
+        if getattr(self, "_kd", None) is None:
+            self._kd = mujoco.MjData(self.m)
+        return self._kd
+
 
     def _torque_model(self):
         if not self.TORQUE_LIMITED:

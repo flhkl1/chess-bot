@@ -63,6 +63,9 @@ def main():
     pl.reset(board)
     from ik_chess.record import Trace
     tr = Trace(w, every=4)
+    tr.attach_skills(mos)
+    for mo_ in mos:
+        mo_.trace = tr
     log, t_start = [], time.time()
     start = 0
     import os, pickle
@@ -70,7 +73,9 @@ def main():
     if a.resume and os.path.exists(state_f):
         st = pickle.load(open(state_f, "rb"))
         pl.restore(st["ck"])
-        tr.q, tr.cap, tr.flag, tr.n = st["tr"]
+        tr.q, tr.cap, tr.flag, tr.n = st["tr"][:4]
+        if len(st["tr"]) > 4:
+            tr.ctrl, tr.tau, tr.plans = st["tr"][4:7]
         log, start = st["log"], st["ply"]
         for mv in moves[:start]:
             board.push(mv)
@@ -83,6 +88,7 @@ def main():
         tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})"
         tr.special = kind != "normal" or "+" in san or "#" in san
         mark = tr.mark()
+        tr.ply = i + 1
         n_fail = []
         def on_restore(k, mark=mark):
             tr.truncate(mark)
@@ -96,7 +102,7 @@ def main():
             break
         board.push(mv)
         json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
-        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
     tr.hold(60)

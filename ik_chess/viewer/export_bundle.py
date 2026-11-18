@@ -111,13 +111,15 @@ def main():
     ap.add_argument("--log")
     ap.add_argument("--title", default="")
     ap.add_argument("--players", default="White,Black")
-    ap.add_argument("--dt", type=float, default=0.08, help="seconds per trace frame (every x control dt)")
+    ap.add_argument("--dt", type=float, default=None, help="seconds per trace frame (every x control dt)")
     ap.add_argument("--label", default="")
     ap.add_argument("--no-static", action="store_true")
     a = ap.parse_args()
     from ik_chess import scene
     z = np.load(a.trace)
     meta = pickle.loads(z["meta"].tobytes())
+    if a.dt is None:
+        a.dt = float(z["frame_period_s"]) if "frame_period_s" in z.files else 0.08
     Q = z["q"].astype(np.float64)
     caps = [str(c) for c in z["cap"]]
     N = len(Q)
@@ -170,7 +172,10 @@ def main():
         tq[i] = d.qfrc_inverse[vadr]
     pct_signed = np.clip(tq / STALL * 100, -100, 100)      # actuators cannot exceed stall: anything above is estimator noise
     game_exact = False
-    if "ctrl" in z.files:      # exact: the position actuators' own force (clamped to forcerange) given the recorded targets
+    if "qfrc_actuator" in z.files:     # recorded servo torque from the sim (saturates at stall)
+        pct_signed = np.clip(z["qfrc_actuator"].astype(np.float64)[:, :6 * nrob] / STALL * 100, -100, 100)
+        game_exact = True
+    elif "ctrl" in z.files:      # exact: the position actuators' own force (clamped to forcerange) given the recorded targets
         C = z["ctrl"].astype(np.float64)
         Vq = np.gradient(J, a.dt, axis=0)
         acts = [x for rb in mt["robots"] for x in rb["act"]]
