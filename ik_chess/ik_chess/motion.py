@@ -13,7 +13,7 @@ import mujoco
 import numpy as np
 
 from .arm import HI, LO
-from .geometry import PROFILES
+from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
@@ -38,16 +38,16 @@ class Fail(Exception):
 
 
 class Clearance:
-    def __init__(self, w: SimWorld, margin=0.02):
+    def __init__(self, w: SimWorld, k=0, margin=0.02):
         self.w = w
+        self.rb = w.meta["robots"][k]
         self.pm = copy.copy(w.m)
         m = self.pm
-        base = m.body("base").id
         arm_bodies = set()
         for b in range(m.nbody):
             x = b
             while x > 0:
-                if x == m.body("shoulder").id:
+                if x == self.rb["shoulder"]:
                     arm_bodies.add(b)
                 x = m.body_parentid[x]
         self.arm_g = np.flatnonzero(np.isin(m.geom_bodyid, list(arm_bodies)) & (m.geom_contype > 0))
@@ -63,12 +63,12 @@ class Clearance:
     def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False):
         w, pd = self.w, self.pd
         pd.qpos[:] = w.d.qpos
-        for a, v in zip(w.meta["arm_qadr"], q6):
+        for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         if held is not None:
             mujoco.mj_kinematics(self.pm, pd)
             T = np.eye(4)
-            gb = self.pm.body("gripper").id
+            gb = self.rb["gbody"]
             T[:3, :3] = pd.xmat[gb].reshape(3, 3)
             T[:3, 3] = pd.xpos[gb]
             Tp = T @ rel
@@ -104,9 +104,13 @@ class Clearance:
 
 
 class Motion:
-    def __init__(self, w: SimWorld, mode="oracle", speed=1.0, log=None):
-        self.w, self.srv, self.kin = w, w.srv, w.kin
-        self.cl = Clearance(w)
+    def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None):
+        self.w, self.k = w, k
+        self.srv, self.kin, self.rb = w.servos[k], w.kins[k], w.meta["robots"][k]
+        self.cl = Clearance(w, k)
+        sc = max(1.0, w.L.piece_scale)
+        self.z_top = Z_TOP * sc                        # transport / descent-start heights scale with the pieces
+        self.ladder = tuple(z * sc for z in TRAVEL_LADDER)
         self.speed = speed
         self.mode = mode
         self.log = log or (lambda *a: None)
@@ -124,12 +128,12 @@ class Motion:
 
     # ---- gripper ---------------------------------------------------------------------------------
     def _gap_tab(self):
-        m, d, meta = self.w.m, mujoco.MjData(self.w.m), self.w.meta
-        jb, gb = m.body("moving_jaw_so101_v1").id, m.body("gripper").id
+        m, d = self.w.m, mujoco.MjData(self.w.m)
+        jb, gb = self.rb["jbody"], self.rb["gbody"]
         P = np.array([-0.01229, -0.07917, -0.00016])
         self._ga, self._gg = np.linspace(-0.17, 1.74, 120), []
         for g in self._ga:
-            d.qpos[meta["arm_qadr"][5]] = g
+            d.qpos[self.rb["qadr"][5]] = g
             mujoco.mj_kinematics(m, d)
             pad = d.xpos[jb] + d.xmat[jb].reshape(3, 3) @ P
             self._gg.append((d.xmat[gb].reshape(3, 3).T @ (pad - d.xpos[gb]))[0] + 0.0079)
@@ -145,8 +149,9 @@ class Motion:
     def spec(self, n):
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
         s = self.w.L.piece_scale
-        gh = GRASP_H[typ] * s
-        return typ, gh, radius_at(typ, gh, s), PROFILES[typ]["h"] * s
+        ps = self.w.L.piece_set
+        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"]
+        return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
@@ -308,7 +313,7 @@ class Skills(Motion):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name."""
         w = self.w
         typ, gh, rg, hh = self.spec(name)
-        plan = self.plan_descent(name, c_xy, self.srv.q()[:5], Z_TOP)
+        plan = self.plan_descent(name, c_xy, self.srv.q()[:5], self.z_top)
         if plan is None:
             raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
@@ -318,7 +323,7 @@ class Skills(Motion):
         top_tcp = self.kin.fk(qs[0])[0]
         self.srv.q_cmd = self.srv.q_cmd.copy()
         # open while travelling
-        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_open, TRAVEL_LADDER, label="travel_to_pick")
+        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_open, self.ladder, label="travel_to_pick")
         self._go(path, self.speed)
         self.srv.wait(0.15)
         self._go(self.with_g(qs, g_open), SLOW)
@@ -327,7 +332,7 @@ class Skills(Motion):
         g_hold = self._close(g_open)
         if g_hold is None:
             raise Fail("grasp", "jaw closed on nothing")
-        gb = w.m.body("gripper").id
+        gb = self.rb["gbody"]
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
         Tp = np.eye(4)
@@ -407,7 +412,7 @@ class Skills(Motion):
         for tilt in TILTS:
             good = []
             for yaw in YAWS:
-                qs = self.place_column(target_xy, yaw, tilt, Z_TOP, q_seed)
+                qs = self.place_column(target_xy, yaw, tilt, self.z_top, q_seed)
                 if qs is None:
                     continue
                 c1 = self.check(self.with_g(qs, g_hold), name, self.rel)
@@ -435,7 +440,7 @@ class Skills(Motion):
         g_hold = self.grasp_plan["g_hold"]
         qs = plan["qs"]
         top_tcp = self.kin.fk(qs[0])[0]
-        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_hold, TRAVEL_LADDER, held=self.held, rel=self.rel,
+        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_hold, self.ladder, held=self.held, rel=self.rel,
                            label="carry")
         self._go(path, self.speed * 0.8)
         self.srv.wait(0.1)
@@ -483,13 +488,14 @@ def _press(self, xy, who):
         raise Fail("clock", "no reachable/clear press pose")
     yaw, tilt, qs = best
     top = self.kin.fk(qs[0])[0]
-    path = self.travel(top, yaw, tilt, closed, TRAVEL_LADDER, label="travel_to_clock")
+    path = self.travel(top, yaw, tilt, closed, self.ladder, label="travel_to_clock")
     self._go(path, self.speed)
     w.srv.wait(0.1)
     base = self.max_btn[who]
     self.max_btn[who] = 0.0
     for q in qs[1:]:
         self._go(self.with_g([q], closed), SLOW)
+        self.log(f'press tcp z {self.tcp_z()*1000:.1f} cmd z {self.kin.fk(q)[0][2]*1000:.1f} depth {w.button_depth(who)*1000:.2f} tilt {tilt} yaw {np.degrees(yaw):.0f}')
         if w.button_depth(who) >= 0.85 * L.button_travel:
             break
     w.srv.wait(0.15)

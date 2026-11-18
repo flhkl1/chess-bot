@@ -18,12 +18,14 @@ HI = np.array([JOINT_RANGE[j][1] for j in ARM_JOINTS])
 class Kin:
     """IK/FK on a private MjData of the scene model (arm joints only)."""
 
-    def __init__(self, model, meta):
-        self.m, self.meta = model, meta
+    def __init__(self, model, meta, k=0):
+        self.m, self.meta, self.k = model, meta, k
         self.d = mujoco.MjData(model)
-        self.qa = meta["arm_qadr"]
-        self.site = model.site("gripperframe").id
-        self.gbody = model.body("gripper").id
+        rb = meta["robots"][k]
+        self.qa = rb["qadr"]
+        self.site = rb["site"]
+        self.gbody = rb["gbody"]
+        self.pan_xy = meta["layout"].robot_pan_axis(k)
 
     def fk(self, q5):
         for a, v in zip(self.qa[:5], q5):
@@ -45,12 +47,14 @@ class Kin:
         p = np.asarray(p, float)
         t = np.deg2rad(tilt_deg)
         q = np.clip(np.asarray(q0, float), LO, HI)
+        rad = p[:2] - self.pan_xy                       # tilt is signed: + leans the approach axis away from the pan axis
+        rad = rad / max(np.linalg.norm(rad), 1e-6)
 
         def res(qq):
             pp, a, j = self.tilt_yaw(qq)
             h = np.arctan2(j[1], j[0]) - yaw_j
             h = np.arctan2(np.sin(h), np.cos(h))
-            tl = np.arccos(np.clip(-a[2], -1, 1)) - t
+            tl = np.arctan2(a[0] * rad[0] + a[1] * rad[1], -a[2]) - t
             return np.concatenate([(pp - p) * 1000.0, [tl * 60.0, h * 12.0]]), pp, tl, h
 
         r, pp, tl, h = res(q)
@@ -73,69 +77,51 @@ class Kin:
                 lam *= 4
         return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
 
-    def ik(self, p, yaw, q_seed, tilt_deg=0.0, tilt_w=0.05, pos_tol=0.0008, flip_ok=True):
-        """-> q5 or None. yaw: desired jaw-axis heading (rad, world, direction from fixed pad toward moving pad
-        is +jaw axis); `tilt_deg` > 0 tilts the approach axis away from the base (more reach)."""
-        p = np.asarray(p, float)
-        # approach direction tilted `tilt` from vertical, in the vertical plane through the pan axis (outwards)
-        az = np.arctan2(p[1], p[0])
-        t = np.deg2rad(tilt_deg)
-        a_des = np.array([np.sin(t) * np.cos(az), np.sin(t) * np.sin(az), -np.cos(t)])
-        best = None
-        for yy in ([yaw, yaw + np.pi] if flip_ok else [yaw]):
-            def res(q):
-                pp, a, j = self.tilt_yaw(q)
-                dy = np.arctan2(np.sin(np.arctan2(j[1], j[0]) - yy), np.cos(np.arctan2(j[1], j[0]) - yy))
-                return np.concatenate([(pp - p) * 1000.0, (a - a_des) * 1000.0 * tilt_w * 20, [dy * 20.0]])
-            seeds = [np.asarray(q_seed, float)]
-            pan = np.arctan2(p[1], p[0]) - np.pi / 2 * 0
-            for lift, elb, wf in ((0.2, 0.4, 1.0), (-0.5, 0.3, 1.4), (0.5, 0.7, 0.5), (0.0, 1.0, 1.0)):
-                q0 = np.array([np.arctan2(-p[0], p[1]) * 0 + np.arctan2(p[0], p[1]) * -1, lift, elb, wf, 0.0])
-                seeds.append(q0)
-            for q0 in seeds:
-                q0 = np.clip(q0, LO + 1e-3, HI - 1e-3)
-                sol = least_squares(res, q0, bounds=(LO, HI), xtol=1e-9, ftol=1e-9, max_nfev=60)
-                pp, a, j = self.tilt_yaw(sol.x)
-                err = np.linalg.norm(pp - p)
-                ok_t = np.degrees(np.arccos(np.clip(a @ a_des, -1, 1))) < 3.0
-                if err < pos_tol and ok_t:
-                    d = np.abs(sol.x - q_seed).sum()
-                    if best is None or d < best[0]:
-                        best = (d, sol.x)
-                    break
-        return None if best is None else best[1]
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+        self.hooks = []
 
 
 class Servo:
     """Steps the physics while position-servoing arm + gripper to commanded targets. Optionally records frames."""
 
-    def __init__(self, model, meta, data=None, hz=50.0):
-        self.m, self.meta = model, meta
+    def __init__(self, model, meta, k=0, data=None, clock=None, hz=50.0):
+        self.m, self.meta, self.k = model, meta, k
+        self.rb = meta["robots"][k]
         self.d = data or mujoco.MjData(model)
         self.sub = int(round(1.0 / hz / model.opt.timestep))
         self.dt = self.sub * model.opt.timestep
-        self.hooks = []            # callables(servo) called every control tick (renderers/recorders/monitors)
+        self.clock = clock or Clock()     # shared by all robots of a world: time and per-tick hooks (recorders, monitors)
         self.q_cmd = None
-        self.t = 0.0
+
+    @property
+    def hooks(self):
+        return self.clock.hooks
+
+    @property
+    def t(self):
+        return self.clock.t
 
     def q(self):
-        return np.array([self.d.qpos[a] for a in self.meta["arm_qadr"]])
+        return np.array([self.d.qpos[a] for a in self.rb["qadr"]])
 
     def set_pose(self, q6):
-        for a, v in zip(self.meta["arm_qadr"], q6):
+        for a, v in zip(self.rb["qadr"], q6):
             self.d.qpos[a] = v
         self.q_cmd = np.array(q6, float)
-        for i, v in zip(self.meta["act"], q6):
+        for i, v in zip(self.rb["act"], q6):
             self.d.ctrl[i] = v
         mujoco.mj_forward(self.m, self.d)
 
     def tick(self, q6):
         self.q_cmd = np.asarray(q6, float)
-        for i, v in zip(self.meta["act"], q6):
+        for i, v in zip(self.rb["act"], q6):
             self.d.ctrl[i] = v
         for _ in range(self.sub):
             mujoco.mj_step(self.m, self.d)
-        self.t += self.dt
+        self.clock.t += self.dt
         for h in self.hooks:
             h(self)
 
