@@ -51,17 +51,26 @@ def videos(ev):
 if __name__ == "__main__":
     k = int(sys.argv[1]); only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     log = open("data/harvest/disc/batch.log", "a"); jobs = []
-    for ev in EV:
-        if only and ev["key"] != only:
-            continue
-        vs = videos(ev)
-        if k >= len(vs):
-            continue
-        n, r, rs = vs[k]
+    want = sys.argv[sys.argv.index("--videos") + 1].split(",") if "--videos" in sys.argv else None
+    plan = []
+    if want:
+        for v in want:
+            for ev in EV:
+                hit = [x for x in videos(ev) if x[1]["video"] == v]
+                if hit:
+                    plan.append((ev, hit[0])); break
+    else:
+        for ev in EV:
+            if only and ev["key"] != only:
+                continue
+            vs = videos(ev)
+            if k < len(vs):
+                plan.append((ev, vs[k]))
+    for ev, (n, r, rs) in plan:
         v = r["video"]
         if os.path.exists(f"data/harvest/reads/{v}_acc.jsonl"):
             continue
-        base = [PY, "src/pieces/harvest/run_video.py", "--video", v, "--rounds", ",".join(rs), "--source", ev["key"], "--split", "train", "--group", ev["key"], "--set", ev["label"], "--dur", str(r["dur"]), "--start", "120", "--step", "20", "--scan", "--note", f"{r['channel']}: {r['title'][:80]}"]
+        base = [PY, "src/pieces/harvest/run_video.py", "--video", v, "--rounds", ",".join(rs), "--source", ev["key"], "--split", "train", "--group", ev["key"], "--set", ev["label"], "--dur", str(r["dur"]), "--start", "120", "--step", "10", "--scan", "--note", f"{r['channel']}: {r['title'][:80]}"]
         jobs[:] = [j for j in jobs if j[1].poll() is None]
         while len(jobs) >= 3:
             time.sleep(20); jobs[:] = [j for j in jobs if j[1].poll() is None]

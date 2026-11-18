@@ -19,8 +19,8 @@ def fetch(lst):
         if glob.glob(f"{P}/all/{v}_*.jpg"):
             continue
         try:
-            for f0 in (0.35, 0.65):
-                F.scan(v, int(dur * f0), 600, 30, f"{P}/tmp_{v}", h=720)
+            for f0 in (0.5,):
+                F.scan(v, int(dur * f0), 900, 30, f"{P}/tmp_{v}", h=720)
         except Exception as e:
             print(v, "fail", str(e)[:80], flush=True); time.sleep(10); continue
         for f in glob.glob(f"{P}/tmp_{v}/*.jpg"):
@@ -34,16 +34,16 @@ def score():
     for l in open(f"{P}/reads.jsonl"):
         r = json.loads(l); v = r["id"].rsplit("_", 1)[0]
         H, W = r["shape"]
-        s = res.setdefault(v, {"video": v, "frames": 0, "board": 0, "overlay": 0, "elev": [], "inl": []})
+        s = res.setdefault(v, {"video": v, "frames": 0, "board": 0, "overlay": 0, "elev": [], "inl": [], "side": [], "good": 0})
         s["frames"] += 1
         cs = [c for c in r["cands"] if not c["overlay"] and c["inliers"] >= 25]
         s["overlay"] += any(c["overlay"] for c in r["cands"])
         if cs:
             c = max(cs, key=lambda c: c["inliers"]); s["board"] += 1
-            q = np.array(c["quad"]); s["elev"].append(float(focal_elev(q, W, H)[1])); s["inl"].append(c["inliers"])
+            q = np.array(c["quad"]); s["elev"].append(float(focal_elev(q, W, H)[1])); s["inl"].append(c["inliers"]); sd = float(np.sqrt(abs(0.5 * abs((q[1] - q[0])[0] * (q[3] - q[0])[1] - (q[1] - q[0])[1] * (q[3] - q[0])[0] + (q[3] - q[2])[0] * (q[1] - q[2])[1] - (q[3] - q[2])[1] * (q[1] - q[2])[0])))); s["side"].append(sd); s["good"] += sd >= 200
     with open("data/harvest/disc/probe.jsonl", "w") as fo:
         for s in res.values():
-            s["elev"] = round(float(np.median(s["elev"])), 1) if s["elev"] else None; s["inl"] = int(np.median(s["inl"])) if s["inl"] else 0
+            s["elev"] = round(float(np.median(s["elev"])), 1) if s["elev"] else None; s["inl"] = int(np.median(s["inl"])) if s["inl"] else 0; s["side"] = int(np.median(s["side"])) if s["side"] else 0
             fo.write(json.dumps(s) + "\n")
     print(len(res), "videos;", sum(s["board"] >= 3 for s in res.values()), "with a board in >=3/5 frames")
 
