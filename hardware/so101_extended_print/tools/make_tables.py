@@ -12,7 +12,7 @@ def row(k, pk):
     if "time" not in e: return 0, 0.0, 0.0     # does not fit this printer: not counted
     return mins(e["time"]), e["filament_g"] + 0, e["support_g"]
 def cell(e): return "does not fit" if "time" not in e else f"{e['time']}, {e['filament_g']:.0f} g ({e['support_g']:.0f})"
-groups = {"MUST PRINT (test + +150 mm links, 2 arms)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_plus150_spring", "Under_arm_SO101_plus150", "Rotation_Pitch_SO101_springpost"],
+groups = {"MUST PRINT (test + long links, 2 arms)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_plus140_spring", "Under_arm_SO101_plus150", "Rotation_Pitch_SO101_springpost"],
           "DEFAULT PRINT: wrist camera mount (#30)": ["wrist_hexnut_camera_mount"],
           "LEADER-ONLY stock parts (reuse the existing leader)": [k for k in meta if meta[k]["status"].startswith("LEADER")],
           "SPARE stock parts (reuse the current arm instead)": [k for k in meta if meta[k]["status"].startswith("SPARE")],
@@ -46,7 +46,7 @@ for g, keys in groups.items():
     y -= 0.008
 ax.text(0.02, 0.02, "Totals count the two links twice (follower + leader, both required). Print ONE link first and check it. Reuse the current arm and leader for the rest.", fontsize=9, va="bottom")
 out = REPO/"results/print_kit/feh"; out.mkdir(parents=True, exist_ok=True); fig.savefig(out/"00_overview.png"); (out/"captions").mkdir(exist_ok=True)
-mt = tot["MUST PRINT (test + +150 mm links, 2 arms)"]
+mt = tot["MUST PRINT (test + long links, 2 arms)"]
 (out/"captions/00_overview.txt").write_text(
  "Overview: everything to print for the long (+150 mm) SO-101, and what is optional.\n"
  f"Must print (2 fit gauges + 3 long-arm parts x2 for follower AND leader): X1C {fmt(mt['bambu_x1c'][0])} and {mt['bambu_x1c'][1]:.0f} g of PLA; MK3S+ {fmt(mt['prusa_mk3s'][0])}.\n"

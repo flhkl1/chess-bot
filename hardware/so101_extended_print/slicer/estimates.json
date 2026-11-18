@@ -329,21 +329,6 @@
    "overhead_webcam_cam_mount_top.stl"
   ]
  },
- "bambu_x1c/1_upper_arm_plus150": {
-  "plates": [
-   {
-    "time": "5h 16m 21s",
-    "filament_g": 140.16,
-    "support_g": 12.4,
-    "objects": [
-     "Upper_arm_SO101_plus150_spring.stl"
-    ]
-   }
-  ],
-  "files": [
-   "Upper_arm_SO101_plus150_spring.stl"
-  ]
- },
  "bambu_x1c/1_forearm_plus150": {
   "plates": [
    {
@@ -374,9 +359,6 @@
    "Rotation_Pitch_SO101_springpost.stl"
   ]
  },
- "prusa_mk3s/1_upper_arm_plus150": {
-  "error": "slice failed"
- },
  "prusa_mk3s/1_forearm_plus150": {
   "plates": [
    {
@@ -406,5 +388,23 @@
   "files": [
    "Rotation_Pitch_SO101_springpost.stl"
   ]
+ },
+ "bambu_x1c/1_upper_arm_plus140": {
+  "plates": [
+   {
+    "time": "5h 7m 23s",
+    "filament_g": 134.9,
+    "support_g": 11.8,
+    "objects": [
+     "Upper_arm_SO101_plus140_spring.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus140_spring.stl"
+  ]
+ },
+ "prusa_mk3s/1_upper_arm_plus140": {
+  "error": "slice failed"
  }
 }

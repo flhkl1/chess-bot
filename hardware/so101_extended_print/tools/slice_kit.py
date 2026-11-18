@@ -12,7 +12,7 @@ UPPER = sorted(LK.glob("Upper_arm*_spring.stl")) or sorted(LK.glob("Upper_arm*.s
 SHOULDER = sorted((ROOT/"stl/springs").glob("Rotation_Pitch*springpost.stl"))   # stock shoulder bracket + spring strut and pin
 # plate name -> list of STL files
 PLATES = {
- "1_upper_arm_plus150": UPPER,   # one link per plate (292 mm and 281 mm: diagonal on the bed, two do not share it). Print one for the follower, then one for the leader
+ "1_upper_arm_plus140": UPPER,   # one link per plate (292 mm and 281 mm: diagonal on the bed, two do not share it). Print one for the follower, then one for the leader
  "1_forearm_plus150": UNDER,
  "1_shoulder_bracket_springpost": SHOULDER,   # reprint of the stock Rotation_Pitch with the spring strut; one per arm
  "0_fit_gauges": [UP/"Gauge_0.STL", UP/"Gauge_tight_1.STL"],

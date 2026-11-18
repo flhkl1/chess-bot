@@ -38,13 +38,13 @@ Draft email (send before the first trip; it is also useful to ask for the traini
 
 | Plate | X1C | MK3S+ |
 | --- | --- | --- |
-| upper arm +150 mm with spring ear (one plate) | **5 h 16 m, 140 g** | does not fit (Orca refuses) |
-| forearm +150 mm (one plate) | **3 h 27 m, 103 g** | 8 h 58 m, 98 g |
-| shoulder bracket with spring strut | **3 h 32 m, 81 g** | 8 h 27 m, 78 g |
+| upper arm +150 mm with spring ear (one plate) | **5 h 07 m, 135 g** | does not fit (Orca refuses; arm agent: limit about 262 mm) |
+| forearm +150 mm (one plate) | **3 h 27 m, 103 g** does not fit (arm agent: limit about 262 mm; Orca arranged it)
+| shoulder bracket with spring strut | **3 h 28 m, 80 g** | 8 h 15 m, 76 g |
 | fit gauges | 23 m | 1 h 07 m |
 | wrist camera mount (default print) | 31 m | 1 h 17 m |
 
-The MK3S+ (250 x 210 mm bed) is **not** a fallback for the 292 mm upper arm: Orca cannot fit it. It can print the forearm and the shoulder bracket, slowly, and overnight-long prints do not fit the "nothing left overnight" rule.
+The MK3S+ (250 x 210 mm bed) is **not** a fallback for the 282 mm upper arm: Orca cannot fit it. It can print the shoulder bracket, slowly (the forearm only per Orca's arrangement; the arm agent's geometric limit is about 262 mm), and overnight-long prints do not fit the "nothing left overnight" rule.
 These are OrcaSlicer's estimates, not the printers' own; expect the real time to differ (we did not measure), most of all on the MK3S+.
 
 ## Settings for the common candidates
@@ -57,4 +57,4 @@ The same table applies if Supernode's machines are different from the above, or 
 | Prusa MK3S+ (Supernode) | 250 x 210 x 210 | "Original Prusa i3 MK3S & MK3S+ 0.4 nozzle", 0.20 mm QUALITY, filament "Prusament PLA" or "Generic PLA" | put the long links diagonally if needed; glue stick on smooth sheets |
 | Prusa MK4 / MK4S | 250 x 210 x 220 | 0.20 mm | as MK3S+ but faster |
 | Bambu Lab P1S / P1P | 256 x 256 x 256 | like the X1C | no AMS needed |
-| Bambu Lab A1 mini | 180 x 180 x 180 | **too small** for the links (281-292 mm) | upstream's A1 mini plate is only for the stock parts |
+| Bambu Lab A1 mini | 180 x 180 x 180 | **too small** for the links (281-282 mm) | upstream's A1 mini plate is only for the stock parts |

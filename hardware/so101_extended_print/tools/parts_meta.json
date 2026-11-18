@@ -19,10 +19,10 @@
   "color": "#6b8fb3",
   "n": 2
  },
- "Upper_arm_SO101_plus150_spring": {
-  "key": "Upper_arm_SO101_plus150_spring",
-  "file": "stl/long_arm/Upper_arm_SO101_plus150_spring.stl",
-  "title": "Upper arm, stock +150 mm (292.2 mm), stock-section span, with spring ear + pin",
+ "Upper_arm_SO101_plus140_spring": {
+  "key": "Upper_arm_SO101_plus140_spring",
+  "file": "stl/long_arm/Upper_arm_SO101_plus140_spring.stl",
+  "title": "Upper arm, stock +140 mm (282.2 mm), stock-section span, with spring ear + pin",
   "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
   "qty": "2 (1 follower + 1 leader)",
   "why": "shoulder-lift to elbow link; stock link stretched in its stiff section (FEA #31), spring hook ear and pin on the -y rail back face; same file for both arms",

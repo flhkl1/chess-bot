@@ -19,15 +19,15 @@ def bodies():
         out.setdefault(mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, m.geom_bodyid[g]), []).append(g)
     return out
 B = bodies(); jq = lambda n: m.joint(n).qposadr[0]
-rows = []; worst = {}
-for q1 in np.arange(-90, 91, 15):
-    for q3 in (-90, -45, 0, 45, 90):
+rows = []; worst = {}; per_q = {}
+for q1 in np.arange(-75, 61, 5):
+    for q3 in (-90, -45, 0, 90):
         d.qpos[:] = 0; d.qpos[jq("shoulder_lift")] = np.radians(q1); d.qpos[jq("elbow_flex")] = np.radians(q3); mujoco.mj_forward(m, d)
         # base anchor vs moving arm links
         for body in ("upper_arm", "lower_arm"):
             for g in B.get(body, []):
                 mesh = geom_mesh(g); dmin = float(trimesh.proximity.closest_point(mesh, BP)[1].min())   # unsigned surface distance (0 = touching)
-                k = ("base anchor", body)
+                k = ("base anchor", body); per_q[(body, q1)] = min(per_q.get((body, q1), 1e9), dmin)
                 if k not in worst or dmin < worst[k][0]: worst[k] = (dmin, q1, q3)
         # arm posts vs static shoulder parts
         for body in ("shoulder", "base"):
@@ -37,3 +37,7 @@ for q1 in np.arange(-90, 91, 15):
                 if k not in worst or dmin < worst[k][0]: worst[k] = (dmin, q1, q3)
 print("minimum surface distance (mm; 0 = touching; the low-poly collision meshes are not watertight, so penetration cannot be told apart) over shoulder_lift -100..100 deg, elbow -95..95 deg:")
 for k, (dmin, q1, q3) in sorted(worst.items(), key=lambda kv: kv[1][0]): print(f"  {k[0]:12s} vs {k[1]:22s}: {dmin:7.1f} mm at q_lift={q1:4.0f}, q_elbow={q3:4.0f}")
+
+print("base anchor (strut + pin) distance to the arm plates, minimum over the elbow angles, by shoulder_lift (deg):")
+for body in ("upper_arm", "lower_arm"):
+    print("  ", body, "  ".join(f"{int(q)}:{per_q[(body, q)]:.0f}" for q in sorted({k[1] for k in per_q if k[0] == body})))

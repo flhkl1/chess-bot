@@ -2,9 +2,9 @@
 |---|---|---|---|---|---|---|---|
 | 1 | `upstream/SO-ARM100/STL/Gauges/Gauge_0.STL`<br>Fit gauge 'zero' (test print, first) | 1 | test print | Test | PLA | 11m 46s, 7 g (0) | 32m 33s, 7 g (0) |
 | 2 | `upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL`<br>Fit gauge 'tight' (test print, first) | 1 | test print | Test | PLA | 11m 53s, 7 g (0) | 33m 38s, 7 g (0) |
-| 3 | `stl/long_arm/Upper_arm_SO101_plus150_spring.stl`<br>Upper arm, stock +150 mm (292.2 mm), stock-section span, with spring ear + pin | 2 (1 follower + 1 leader) | stock, unchanged | New | PLA | 5h 16m 21s, 140 g (12) | does not fit |
+| 3 | `stl/long_arm/Upper_arm_SO101_plus140_spring.stl`<br>Upper arm, stock +140 mm (282.2 mm), stock-section span, with spring ear + pin | 2 (1 follower + 1 leader) | stock, unchanged | New | PLA | 5h 7m 23s, 135 g (12) | does not fit |
 | 4 | `stl/long_arm/Under_arm_SO101_plus150.stl`<br>Forearm (Under arm), stock +150 mm (280.7 mm), thin two-rail span | 2 (1 follower + 1 leader) | stock, unchanged | New | PLA | 3h 26m 45s, 103 g (5) | 8h 58m 7s, 98 g (5) |
-| 5 | `stl/springs/Rotation_Pitch_SO101_springpost.stl`<br>Shoulder bracket with spring strut + pin (replaces stock Rotation_Pitch) | 2 (1 follower + 1 leader) | stock, unchanged | New | PLA | 3h 31m 43s, 81 g (15) | 8h 26m 50s, 78 g (14) |
+| 5 | `stl/springs/Rotation_Pitch_SO101_springpost.stl`<br>Shoulder bracket with spring strut + pin (replaces stock Rotation_Pitch) | 2 (1 follower + 1 leader) | stock, unchanged | New | PLA | 3h 28m 7s, 80 g (14) | 8h 15m 22s, 76 g (13) |
 | 6 | `stl/optional/wrist_hexnut_camera_mount.stl`<br>Wrist camera mount (hex-nut, 32x32 UVC) | 1 | default add-on | Default Print | PLA | 31m 27s, 14 g (2) | 1h 18m 18s, 13 g (2) |
 | 7 | `stl/stock_oriented/Handle_SO101.stl`<br>Leader handle (stock, leader-only) | 1 | stock, unchanged | Leader Stock | PLA | 1h 12m 58s, 34 g (0) | 2h 54m 42s, 32 g (0) |
 | 8 | `stl/stock_oriented/Trigger_SO101.stl`<br>Leader trigger (stock, leader-only) | 1 | stock, unchanged | Leader Stock | PLA | 39m 29s, 13 g (3) | 1h 21m 16s, 12 g (2) |
@@ -28,7 +28,7 @@
 
 | Group | X1C time | X1C filament | MK3S+ time | MK3S+ filament |
 |---|---|---|---|---|
-| MUST PRINT (test + +150 mm links, 2 arms) | 24h 48m | 662 g | 35h 53m | 365 g |
+| MUST PRINT (test + long links, 2 arms) | 24h 24m | 649 g | 35h 31m | 362 g |
 | DEFAULT PRINT: wrist camera mount (#30) | 0h 31m | 14 g | 1h 18m | 13 g |
 | LEADER-ONLY stock parts (reuse the existing leader) | 3h 08m | 80 g | 7h 24m | 76 g |
 | SPARE stock parts (reuse the current arm instead) | 18h 40m | 468 g | 46h 07m | 448 g |

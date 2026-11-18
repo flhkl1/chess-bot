@@ -1,6 +1,6 @@
 # Bill of materials beyond the printed parts
 
-**Bottom line for the long arm (stock +150 mm links): servos are already owned (12 V), so you buy cables, a spring per arm, and a base plate.** The new links use the same servos,
+**Bottom line for the long arm (upper arm +140 mm, forearm +150 mm): servos are already owned (12 V), so you buy cables, a spring per arm, and a base plate.** The new links use the same servos,
 horns and fasteners as the stock links; only the length changes. Reuse everything else from the current SO-101.
 
 ## Long arm (final, #31)
@@ -29,7 +29,7 @@ rabhishek100's README says the extended build "re-tensions belts" and "reuses th
 each joint is a direct-drive STS3215 (plus the servo's internal gears), and the stock BOM lists no belts. We treat it as boilerplate copied from another project.
 Nothing to buy, and nothing to tension.
 
-### Torque margin (+50 mm figures below are superseded by the +125 mm numbers in "Long arm: springs, base" at the end)
+### Torque margin (+50 mm figures below are superseded by the +150 mm numbers in "Long arm: springs, base, cables" at the end)
 
 Longer links raise the torque on the shoulder-lift and elbow servos. A rough hand estimate (our assumed masses, **not measured**):
 with the arm stretched out horizontally, the shoulder-lift servo carries about **13 kg*cm** against a 16.5 kg*cm stall (7.4 V C001 servo, 6 V figure from the SO-ARM100 README), i.e. ~80% of stall,
@@ -91,10 +91,11 @@ Per the user, every servo on both arms is a 12 V STS3215 (30 kg*cm). What that n
 
 | Item | Qty | Needed? | Notes |
 | --- | --- | --- | --- |
-| Extension spring, 0.306 N/mm, 70 mm hook-to-hook free length, initial tension 2 N or less, rated for 40 N and 180 mm extended without set | 1 per arm (2) + spares | **buy and test** | spec from #31. Amazon assortment (22 springs, 1.2 mm wire, 12 mm OD, 5-12 cm): https://www.amazon.com/clp/B0D1N3DKYJ . No listing states the rate, so measure it (hang-weight test in `README.md`) |
-| Printed spring anchors | 1 shoulder bracket + 1 upper arm with ear, per arm | **print** | `stl/springs/Rotation_Pitch_SO101_springpost.stl` (replaces the stock `Rotation_Pitch`) and `stl/long_arm/Upper_arm_SO101_plus150_spring.stl`; no screws or holes needed |
-| Base plate | 1 per arm | **make** | 250 x 250 x 12 mm plywood (about 0.7 kg), cut by hand; pan axis about 45 mm from the front edge; Baltic birch 12 mm, 12 x 12 in: https://www.amazon.com/12mm-Baltic-Birch-Plywood-Sheets/dp/B07NQQNS7B |
-| C-clamps, 4 inch | 2 per arm | reuse / buy | https://www.amazon.com/clp/B07ZWF1RQR (listed 1125 lb; 100 N is needed) |
+| Extension spring, rate **at least 0.30 N/mm** (0.306 N/mm spec), 70 mm hook-to-hook free length, initial tension 2 N or less, rated for 40 N and 180 mm extended without set | 1 per arm (2) + spares | **buy and test** | spec from #31; a longer free length goes slack near vertical (cancellation 52% at 0.38 N/mm / 70 mm, 32% at 0.31 / 80 mm, 20% at 0.27 / 90 mm); take up excess free length with a non-stretch cord on the arm pin (cord = measured free length minus 70 mm). Amazon assortment (22 springs, 1.2 mm wire, 12 mm OD, 5-12 cm): https://www.amazon.com/clp/B0D1N3DKYJ . No listing states the rate, so measure it (hang-weight test in `README.md`) |
+| Printed spring anchors | 1 shoulder bracket + 1 upper arm with ear, per arm | **print** | `stl/springs/Rotation_Pitch_SO101_springpost.stl` (replaces the stock `Rotation_Pitch`) and `stl/long_arm/Upper_arm_SO101_plus140_spring.stl`; no screws or holes needed |
+| Base plate | 1 per arm | **make** | 250 x 250 x 12 mm plywood (about 0.7 kg), cut by hand; pan axis 45 mm from the front edge (front edge 68 mm from the playing area, 17 mm clear of a 51 mm border); Baltic birch 12 mm, 12 x 12 in: https://www.amazon.com/12mm-Baltic-Birch-Plywood-Sheets/dp/B07NQQNS7B |
+| C-clamps, 4 inch | 2 per arm (each at least 100 N) | reuse / buy | https://www.amazon.com/clp/B07ZWF1RQR (listed 1125 lb; the rear clamps must supply 54 N total, 31 N for a servo stall) |
+| M4 bolts | 4 per arm | buy | through the plate into the table or its underlay (yaw); any hardware store |
 | M5 x 20 bolts, nuts and washers | 2 per arm | buy | to bolt the base through its two slots: https://www.amazon.com/Screws-Assortment-Stainless-Washers-Combination/dp/B0F3XV8NYZ |
 | 12 V, 5 A or more DC supply, 5.5 x 2.1 mm, UL listed | **2** (one per arm) | check you have both | https://www.amazon.com/12V-5A-Universal-100-240V-Converter/dp/B0C464B3MH or https://www.amazon.com/100-240V-Supply-Adapter-Switching-5-5x2-1mm/dp/B014W2ZC68 |
 | 12 V STS3215 1/345, 30 kg*cm (about 2.94 N*m stall) | all servos | **already owned** (all 12 V per the user) | the follower holds about 2.2 N*m static at the shoulder before the spring (1.09 with it); leader gears 1/345 on shoulder and elbow |

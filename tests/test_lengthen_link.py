@@ -52,8 +52,8 @@ def test_stock_link_plus_50_matches_upstream_extended_ends(name):
 
 
 def test_final_long_links_have_the_chosen_lengths():
-    """The shipped links must be stock + 150 mm: upper arm 292.2 mm (with the spring ear), forearm 280.7 mm (57 mm study with borders, #31); watertight; laid flat."""
-    for name, length in (("Upper_arm_SO101_plus150_spring", 292.2), ("Under_arm_SO101_plus150", 280.7)):
+    """The shipped links must be upper arm stock + 140 mm = 282.2 mm (with the spring ear), forearm stock + 150 mm = 280.7 mm (57 mm study, #31); watertight; laid flat."""
+    for name, length in (("Upper_arm_SO101_plus140_spring", 282.2), ("Under_arm_SO101_plus150", 280.7)):
         m = trimesh.load(KIT / f"stl/long_arm/{name}.stl", force="mesh")
         assert m.is_watertight and m.is_winding_consistent and m.volume > 0
         assert abs(m.extents.max() - length) < 0.3, (name, m.extents)
@@ -63,11 +63,11 @@ def test_final_long_links_have_the_chosen_lengths():
 def test_spring_anchor_meshes_and_hook_points():
     """Anchors sit at the arm agent's hook points (world frame of so101_ext125/150.xml, mm) and parts stay watertight; pins stay inside the arm's width."""
     import json
-    for f in ("Rotation_Pitch_SO101_springpost", "Upper_arm_SO101_plus150_spring"):
+    for f in ("Rotation_Pitch_SO101_springpost", "Upper_arm_SO101_plus140_spring"):
         m = trimesh.load(KIT / f"stl/springs/{f}.stl", force="mesh"); assert m.is_watertight and m.is_winding_consistent
     w = trimesh.load(KIT / "stl/springs/world/arm_hook_posts_world.stl", force="mesh")
     base = trimesh.load(KIT / "stl/springs/world/base_anchor_features_world.stl", force="mesh")
     for mesh, hook in ((w, (44.2, 174.6)), (base, (-40.8, 156.6))):
         assert mesh.contains([[hook[0], -18.3, hook[1]]]).all(), "the hook point must lie on the pin axis, inside the pin"
-    arm = trimesh.load(KIT / "stl/springs/world/Upper_arm_SO101_plus150_spring_world.stl", force="mesh")
+    arm = trimesh.load(KIT / "stl/springs/world/Upper_arm_SO101_plus140_spring_world.stl", force="mesh")
     assert arm.bounds[0][1] > -36.5      # pin tip y = -34 (flange), arm rail outer face -31.8
