@@ -1,0 +1,74 @@
+"""Colab cost guard for the notebooks: a heartbeat line at least every `heartbeat_s` seconds (so no cell is ever silent), an idle watchdog that
+releases the runtime when no job process has run for `idle_minutes`, and `finish()` which reports the compute used and releases the runtime.
+
+  import colab_guard as G; G.start(jobs=("finetune_real", "eval_e2e", "collect_mac"), idle_minutes=8, heartbeat_s=120, units_per_hour=11.77)
+  ... cells ...
+  G.finish()        # last cell: prints elapsed hours and units, then google.colab.runtime.unassign()
+
+A job is any process whose command line contains one of `jobs`. The idle clock only starts after the first job has been seen or after `grace_minutes`
+(setup takes a while) and resets whenever a job is running. `now`/`running` are injectable for tests.
+"""
+from __future__ import annotations
+
+import os
+import threading
+import time
+
+_state = {}
+
+
+def _running(jobs) -> bool:
+    """True if some other process's command line contains one of `jobs` (scans /proc; excludes this process)."""
+    me = os.getpid()
+    for d in os.listdir("/proc"):
+        if not d.isdigit() or int(d) == me:
+            continue
+        try:
+            cmd = open(f"/proc/{d}/cmdline", "rb").read().replace(b"\0", b" ").decode(errors="ignore")
+        except OSError:
+            continue
+        if any(j in cmd for j in jobs):
+            return True
+    return False
+
+
+def check_idle(state: dict, now: float, running: bool, idle_minutes: float, grace_minutes: float) -> bool:
+    """True when the runtime should be released: no job for `idle_minutes` (the first job gets `grace_minutes` to appear)."""
+    if running:
+        state["seen"], state["last_busy"] = True, now
+        return False
+    limit = idle_minutes if state.get("seen") else grace_minutes
+    return now - state.get("last_busy", state["t0"]) > limit * 60
+
+
+def start(jobs=("finetune_real", "eval_e2e", "collect_mac"), idle_minutes=8.0, heartbeat_s=120.0, units_per_hour=0.0, grace_minutes=25.0, release=None):
+    release = release or _release
+    st = _state
+    st.update(t0=time.time(), units_per_hour=units_per_hour, stop=False, seen=False)
+
+    def loop():
+        n = 0
+        while not st["stop"]:
+            time.sleep(heartbeat_s)
+            n += 1
+            busy = _running(jobs)
+            h = (time.time() - st["t0"]) / 3600
+            print(f"{time.strftime('%H:%M:%S')} heartbeat {n}: {h:.2f} h, ~{h * units_per_hour:.1f} units, job running: {busy}", flush=True)
+            if check_idle(st, time.time(), busy, idle_minutes, grace_minutes):
+                print(f"{time.strftime('%H:%M:%S')} no job for {idle_minutes:g} min: releasing the runtime", flush=True)
+                release()
+                return
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
+def _release():
+    from google.colab import runtime
+    runtime.unassign()
+
+
+def finish(release=None):
+    h = (time.time() - _state["t0"]) / 3600
+    print(f"FINISHED: {h:.2f} h on this runtime, ~{h * _state['units_per_hour']:.1f} compute units (estimate from the Colab rate); releasing the runtime", flush=True)
+    _state["stop"] = True
+    (release or _release)()
