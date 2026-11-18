@@ -125,6 +125,47 @@ def accept(frames, E, path, pos, gid, ply, minwin=3, near=120):
         if not before or not after or j1 - j0 + 1 < minwin:
             r["why"] = "dwell"; continue
         r["ok"] = True; r["why"] = "accepted"
+    return segment_tier(frames, E, path, pos, res, t)
+
+
+SEG_MIN_FRAMES, SEG_MIN_SPAN, SEG_EDGE = 6, 40, 2
+
+
+def segment_tier(frames, E, path, pos, res, t):
+    """Second tier for sets the 13-class read is weak on (novel pieces, small boards): per-frame agreement stays < MINAGREE, but a LONG stable dwell of one aligned position gives
+    segment-level evidence. A run of frames with the same aligned position (>= SEG_MIN_FRAMES board frames over >= SEG_MIN_SPAN s) is accepted if: mean agreement >= 50, mean occupancy
+    agreement >= 60, mean margin over the best differing position >= 1 square with >= 60 % of the frames positive, the same rotation in >= 80 % of the frames with mean rotation margin >= 6.
+    Only INTERIOR board frames are kept (not the first / last SEG_EDGE of the run: hands, transitions) and only frames that are individually not worse than the best differing position.
+    Rows get tier='segment'; the strict per-frame tier stays tier='frame'."""
+    n = len(frames); i = 0
+    for r in res:
+        r["tier"] = "frame" if r["ok"] else None
+    while i < n:
+        j = i
+        while j + 1 < n and (pos[path[j + 1]] == pos[path[i]]).all():
+            j += 1
+        idx = [q for q in range(i, j + 1) if E[q] is not None]
+        if len(idx) >= SEG_MIN_FRAMES and t[idx[-1]] - t[idx[0]] >= SEG_MIN_SPAN:
+            s_ = path[idx[0]]; other = (pos != pos[s_][None]).any(1)
+            info = []
+            for q in idx:
+                A, O, cs = E[q]; sq = path[q]
+                ci = int(A[:, sq].argmax()); c = ci // 4
+                rot = sorted(A[c * 4 : c * 4 + 4, sq])[::-1]
+                m = int(A[ci, sq] - A[ci][other].max()) if other.any() else 99
+                info.append((q, ci, int(A[ci, sq]), int(O[ci, sq]), m, int(rot[0] - rot[1])))
+            ks = [ci % 4 for _, ci, *_ in info]; kmaj = max(set(ks), key=ks.count)
+            agree_ok = np.mean([x[2] for x in info]) >= 50 and np.mean([x[3] for x in info]) >= 60
+            marg_ok = np.mean([x[4] for x in info]) >= 1.0 and np.mean([x[4] >= 1 for x in info]) >= 0.6
+            rot_ok = ks.count(kmaj) >= 0.8 * len(ks) and np.mean([x[5] for x in info]) >= 6
+            if agree_ok and marg_ok and rot_ok:
+                for q, ci, a, o, m, rm in info[SEG_EDGE : len(info) - SEG_EDGE]:
+                    if res[q]["ok"] or ci % 4 != kmaj or m < 0:
+                        continue
+                    A, O, cs = E[q]; c, k = divmod(ci, 4); r = res[q]
+                    r.update(agree=a, occ=o, cand=c, k=k, ok=True, why="accepted_seg", tier="segment", rot_margin=rm, ply_margin=m, seg=len(idx),
+                             corners=np.roll(np.array(cs[c]["quad"]), -k, axis=0).tolist(), read=cs[c]["reads"][k], inliers=cs[c]["inliers"], rms=cs[c]["rms"])
+        i = j + 1
     return res
 
 
@@ -143,8 +184,8 @@ if __name__ == "__main__":
         hits = np.zeros(len(games), int)
         for e in E:
             if e is not None:
-                hits += np.maximum.reduceat(e[0].max(0), starts) >= 59
-        keep = [k for k in range(len(games)) if hits[k] >= 3] or list(range(len(games)))
+                hits += np.maximum.reduceat(e[0].max(0), starts) >= 54
+        keep = [k for k in range(len(games)) if hits[k] >= 5] or list(range(len(games)))
         print("games kept for Viterbi:", len(keep), "of", len(games), file=sys.stderr)
         games = [games[k] for k in keep]
         pos, gid, ply, fen = flatten(games)

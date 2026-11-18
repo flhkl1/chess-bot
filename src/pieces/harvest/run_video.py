@@ -38,8 +38,16 @@ if a.stage == "fetch":
     sys.exit(0)
 import json as _j
 _done = {_j.loads(l)["id"] for l in open(rd)} if os.path.exists(rd) else set()
-if not all(f[:-4] in _done for f in os.listdir(fd) if f.endswith(".jpg")):  # reads already complete (re-alignment after a PGN fix): no GPU job
-  subprocess.run(["dibs", "run", "--cpus", "1", "--mem", "1500M", "--vram", "1G", "--time", "8m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), check=True)
+import re as _re
+for _try in range(8):  # the dibs client dies when dibs upgrades itself ("job N keeps running"): wait for that job, then re-check the reads, resubmit only if frames are missing
+    _done = {_j.loads(l)["id"] for l in open(rd)} if os.path.exists(rd) else set()
+    if all(f[:-4] in _done for f in os.listdir(fd) if f.endswith(".jpg")):  # reads complete (also: re-alignment after a PGN fix): no GPU job
+        break
+    p_ = subprocess.run(["dibs", "run", "--cpus", "1", "--mem", "1500M", "--vram", "1G", "--time", "8m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), capture_output=True, text=True)
+    m_ = _re.search(r"job (\d+) keeps running", p_.stdout + p_.stderr)
+    if m_:
+        subprocess.run(["dibs", "wait", m_.group(1)])
+    time.sleep(5)
 subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--out", ac] + (["--roi", a.roi] if a.roi else []), check=True)
 subprocess.run([PY, f"{H}/filters.py", "--acc", ac, "--out", ac], check=True)  # temporal / board identity / variation filters (rewrites ok flags)
 subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", V, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)

@@ -44,6 +44,6 @@ with open(f"{a.out}/{a.source}.jsonl", "a") as fo:
         y = pos_labels(chess.Board(r["fen"] + " w - - 0 1"))
         fo.write(json.dumps({"path": rel, "source": a.source, "split": a.split, "group": a.group, "video": a.video, "set": a.set, "licence": "labels ours (CC BY-NC 4.0); pixels (c) channel, research use only",
             "corners": np.round(cc, 2).tolist(), "labels": y.tolist(), "fen": r["fen"], "validated": a.validated, "elev": round(float(elev), 1), "f": round(float(f), 1), "W": int(crop.shape[1]), "H": int(crop.shape[0]),
-            "frame_wh": [W, H], "t": int(r["id"]), "ply": r["ply"], "game": r["gname"], "agree": r["agree"], "rot_margin": r["rot_margin"], "ply_margin": r["ply_margin"], "note": a.note}) + "\n")
+            "frame_wh": [W, H], "t": int(r["id"]), "ply": r["ply"], "game": r["gname"], "agree": r["agree"], "tier": r.get("tier", "frame"), "rot_margin": r["rot_margin"], "ply_margin": r["ply_margin"], "note": a.note}) + "\n")
         n += 1
 print(a.video, "accepted frames", len(rows), "positions", len(by), "kept", n)
