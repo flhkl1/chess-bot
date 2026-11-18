@@ -34,3 +34,33 @@ def test_heartbeat_and_release(capsys):
 def test_gpu_stats_without_nvidia_smi(monkeypatch):
     monkeypatch.setenv("PATH", "/nonexistent")
     assert G.gpu_stats() == (-1.0, -1.0, -1.0)
+
+
+def test_finalize_marks_and_always_releases(tmp_path):
+    rel = []
+    G._state.update(t0=0.0, units_per_hour=1.0, out_dir=str(tmp_path), stop=False)
+    G.finalize("FAILED boom", release=lambda: rel.append(1), flush=lambda: (_ for _ in ()).throw(RuntimeError("drive down")) if False else None)
+    assert (tmp_path / "FAILED").read_text().startswith("FAILED boom") and rel == [1]
+    # the flush itself fails: the runtime is still released (nested finally)
+    rel.clear()
+    def bad_flush():
+        raise RuntimeError("drive down")
+    try:
+        G.finalize("DONE", release=lambda: rel.append(2), flush=bad_flush)
+    except RuntimeError:
+        pass
+    assert rel == [2]
+
+
+def test_guarded_interrupt_and_ok(tmp_path):
+    rel = []
+    G._state.update(t0=0.0, units_per_hour=1.0, out_dir=str(tmp_path), stop=False)
+    with G.guarded("fine", release=lambda: rel.append(1), flush=lambda: None):
+        pass
+    assert rel == []
+    try:
+        with G.guarded("eval A", release=lambda: rel.append(3), flush=lambda: None):
+            raise KeyboardInterrupt()
+    except KeyboardInterrupt:
+        pass
+    assert rel == [3] and (tmp_path / "INTERRUPTED").exists()

@@ -53,10 +53,10 @@ def check_idle(state: dict, now: float, running: bool, idle_minutes: float, grac
     return now - state.get("last_busy", state["t0"]) > limit * 60
 
 
-def start(jobs=("finetune_real", "eval_e2e", "collect_mac"), idle_minutes=8.0, heartbeat_s=120.0, units_per_hour=0.0, grace_minutes=25.0, release=None):
+def start(jobs=("finetune_real", "eval_e2e", "collect_mac"), idle_minutes=8.0, heartbeat_s=120.0, units_per_hour=0.0, grace_minutes=25.0, release=None, out_dir=None):
     release = release or _release
     st = _state
-    st.update(t0=time.time(), units_per_hour=units_per_hour, stop=False, seen=False)
+    st.update(t0=time.time(), units_per_hour=units_per_hour, stop=False, seen=False, out_dir=out_dir)
 
     def loop():
         n = 0
@@ -81,8 +81,49 @@ def _release():
     runtime.unassign()
 
 
-def finish(release=None):
+def finalize(status: str, release=None, flush=None):
+    """Write the DONE / FAILED / INTERRUPTED marker next to the run's outputs on Drive, flush Drive, and ALWAYS release the runtime (nested finally:
+    nobody may be watching, and an attached runtime bills even when idle). `status` may carry detail after the first word."""
+    _state["stop"] = True
+    try:
+        d = _state.get("out_dir")
+        if d:
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, status.split()[0]), "w") as f:
+                f.write(status + "\n")
+        print(f"[final] {status}", flush=True)
+        if flush is not None:
+            flush()
+        else:
+            try:
+                from google.colab import drive
+                drive.flush_and_unmount()
+            except Exception as e:                      # not on Colab / nothing mounted
+                print("[final] drive flush skipped:", repr(e), flush=True)
+    finally:
+        (release or _release)()
+
+
+class guarded:
+    """`with guarded("eval A"):` prints a phase line; on KeyboardInterrupt / any exception it writes INTERRUPTED / FAILED, flushes Drive and releases the runtime."""
+
+    def __init__(self, phase: str, release=None, flush=None):
+        self.phase, self.release, self.flush = phase, release, flush
+
+    def __enter__(self):
+        h = (time.time() - _state.get("t0", time.time())) / 3600
+        print(f"{time.strftime('%H:%M:%S')} [phase] {self.phase} ({h:.2f} h so far)", flush=True)
+        return self
+
+    def __exit__(self, et, ev, tb):
+        if et is None:
+            return False
+        status = "INTERRUPTED" if issubclass(et, KeyboardInterrupt) else f"FAILED {et.__name__}: {str(ev)[:120]}"
+        finalize(f"{status} in {self.phase}", release=self.release, flush=self.flush)
+        return False
+
+
+def finish(release=None, flush=None):
     h = (time.time() - _state["t0"]) / 3600
     print(f"FINISHED: {h:.2f} h on this runtime, ~{h * _state['units_per_hour']:.1f} compute units (estimate from the Colab rate); releasing the runtime", flush=True)
-    _state["stop"] = True
-    (release or _release)()
+    finalize("DONE", release=release, flush=flush)
