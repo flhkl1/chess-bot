@@ -311,28 +311,38 @@
    "support_g": 2.8
   }
  },
- "Under_arm_SO101_plus125": {
+ "Rotation_Pitch_SO101_springpost": {
   "bambu_x1c": {
-   "time": "3h 9m 50s",
-   "filament_g": 94.21,
-   "support_g": 4.2
+   "time": "3h 28m 7s",
+   "filament_g": 79.99,
+   "support_g": 14.3
   },
   "prusa_mk3s": {
-   "time": "8h 25m 22s",
-   "filament_g": 91.16,
-   "support_g": 4.7
+   "time": "8h 15m 22s",
+   "filament_g": 76.04,
+   "support_g": 13.3
   }
  },
- "Upper_arm_SO101_plus125": {
+ "Under_arm_SO101_plus150": {
   "bambu_x1c": {
-   "time": "4h 15m 25s",
-   "filament_g": 119.22,
-   "support_g": 5.1
+   "time": "3h 26m 45s",
+   "filament_g": 102.6,
+   "support_g": 5.3
   },
   "prusa_mk3s": {
-   "time": "10h 46m 31s",
-   "filament_g": 114.41,
-   "support_g": 4.9
+   "time": "8h 58m 7s",
+   "filament_g": 98.15,
+   "support_g": 5.0
+  }
+ },
+ "Upper_arm_SO101_plus140_spring": {
+  "bambu_x1c": {
+   "time": "5h 7m 23s",
+   "filament_g": 134.9,
+   "support_g": 11.8
+  },
+  "prusa_mk3s": {
+   "error": "slice failed"
   }
  }
 }
