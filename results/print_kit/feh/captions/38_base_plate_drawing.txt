@@ -1,3 +1,3 @@
 Base plate drawing: 250 x 250 x 12 mm plywood, cut by hand (not printed).
-Held down at its FOUR CORNERS (#8 x 45 mm wood screws, 20 mm in from each edge, into a bench board): clamps at the rear edge do not work (stability study, PR #54). Capacities are assumptions.
-Pan axis 45 mm from the front edge; keep the dashed 79.6 mm circle clear (spring post sweep).
+Held down at its FOUR CORNERS: O5.5 holes 20 mm in from each edge, M4 T-nut or insert + M4 x 40 bolt + O12 washer into an 18 mm bench board (about 600 N each, assumption). Plain #8 screws are NOT enough; clamps alone are not allowed (stability study, PR #66).
+Pan axis 45 mm from the front edge; keep the 95 mm circle clear (the strut and pin sweep).

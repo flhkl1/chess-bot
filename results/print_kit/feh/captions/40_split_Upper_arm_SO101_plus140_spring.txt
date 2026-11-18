@@ -1,3 +1,3 @@
 Two-piece upper arm (+140 mm, with the spring ear).
 Butt splice with a printed tenon/mortise key and four inset fish plates (8 x M3 x 20 socket screws and nyloc nuts), in the constant-section span away from the servo pockets and the spring ear.
-Pieces: A 144 x 52 mm, B 152 x 70 mm: each fits the MK3S+ bed straight (and a 180 mm bed).
+Pieces: A 140 x 52 mm, B 158 x 70 mm: each fits the MK3S+ bed straight (and a 180 mm bed).

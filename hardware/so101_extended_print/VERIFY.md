@@ -37,7 +37,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 - **Spring anchors need no screws, holes or nuts.** They are printed into the shoulder bracket and the upper arm. The hooks go on printed pins.
 - Servo horn screws and servo screws are the stock ones (LeRobot SO-101 assembly guide: M3 x 6 mm for horns and links, M2 x 6 mm for servos). The long links have the same mounts, so the same screws; there is nothing to buy.
 - Base plate: 2 x M5 bolts (20 mm) with washers and nuts, or #10 wood screws, through the base's own slots. **TO CHECK:** mark through the printed base onto the plate; the slot size (about 9 x 17.5 mm) and position come from the STL, not from a measured part.
-- Plate hold-downs: four #8 x 45 mm wood screws, one in each corner 20 mm in from the edges, into a bench board; required pull at most 72 N per screw on the follower and 68 N on the leader (allowable about 250 N, an assumption of the stability study). **TO CHECK:** the screws hold in your bench board; clamps at the rear edge do not work.
+- Plate hold-downs: four M4 x 40 bolts with O12 washers into T-nuts or inserts in an 18 mm bench board, 20 mm in from each edge (about 600 N each, an assumption of the stability study, PR #66); plain #8 screws fail the leader yank and clamps alone are not allowed. **TO CHECK:** the luggage-scale test of `docs/ANTI_TIP.md`; the strut (real STL, 94.9 mm sweep radius) clears the nearest corner screw (108 mm from the pan axis) by about 7 mm.
 
 ## E. Cables
 
@@ -61,18 +61,19 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 2. Print ONE long upper arm **with the spring ear** and test fit on a shoulder; measure sag.
 3. Print the other three links and the two shoulder brackets (one per arm).
 4. Assemble the follower: shoulder bracket on the pan servo, upper arm, forearm, cables, spring (arm resting leaning back, hook on the base pin first, then the arm pin).
-5. Base plate: screw the plate down at its four corners, bolt the base to it.
+5. Base plate: hold the plate down at its four corners (M4 bolts, T-nuts/inserts), bolt the base to it, run the luggage-scale test.
 6. Calibrate (LeRobot) and update the URDF; run the sag, clearance and current checks above.
 7. Leader the same way (its own spring and 12 V supply), droop and stiffness checks in `LEADER.md`.
 
-## I. Two-piece (spliced) links (issue #60)
+## I. Two-piece (spliced) links and the leader yoke (issues #60, #67)
 
 | Check | How | Result |
 | --- | --- | --- |
-| Every piece fits the Prusa MK3S+ (250 x 210) straight with at least 10 mm margin, and a 180 x 180 bed | `tests/test_lengthen_link.py::test_split_links_fit_the_mk3s_straight_and_match_the_one_piece_link`; `drawings/split_bed_fit.png` | pass: pieces 144 x 52, 152 x 70, 154 x 65, 140 x 52 mm |
-| Pieces watertight, plates and bolts counted | same test (4 plates, 8 bolts per link) | pass |
-| Assembled split link equals the one-piece STL | `tools/split_link.py --check` / `tools/build_split.py`: every point of the one-piece surface to the assembled link | mean 0.005-0.007 mm; max 2.8 / 3.0 mm at the screw-head counterbores; the plates are cut from the one-piece mesh so the outline is identical |
-| Splice position | in the constant-section span, away from the servo pockets and the spring ear (the cut is 130 mm / 140 mm from the end); plates overlap the cut by 48 mm each side (2 x the 24 mm rail depth) | by construction |
-| Joint centres unchanged | the assembled link has the same outline and the same end features as the one-piece link, so `make_arm.py --preset long` (+140 / +150) stays valid | by construction |
-| **TO CHECK ON THE REAL PARTS** | fit of the tenon (0.15 mm clearance), nut pockets (nyloc nuts 4 mm high), plate seating (no rocking), then clamp the assembled link and compare its sag with the one-piece upper arm | not done |
-| **FE** | the structural agent (#53) analyses the splice (bolt bearing, tenon, slip, stiffness, TCP droop, creep) | pending |
+| Every piece fits the Prusa MK3S+ (250 x 210) straight with at least 10 mm margin, and a 180 x 180 bed | `tests/test_lengthen_link.py::test_split_links_fit_the_mk3s_straight_and_match_the_one_piece_link`; `drawings/split_bed_fit.png` | pass: pieces 140 x 52, 158 x 70, 156 x 65, 140 x 52 mm |
+| Pieces watertight; 4 plates, 8 clamp bolts and **8 dowel pins** per link; dowel hole printed under 3.0 mm and reamed to 3.0 mm; plates 116 mm, tenon 16 mm | same test | pass |
+| Assembled split link equals the one-piece STL | `tools/build_split.py`: every point of the one-piece surface to the assembled link | mean 0.006-0.009 mm; max 2.9 mm at the screw-head counterbores |
+| Splice position | in the constant-section span (cut 124 mm / 140 mm from the elbow end), away from servo pockets and the spring ear; plates reach 58 mm each side of the cut (2.4 x the 24 mm rail depth) | by construction |
+| Joint centres unchanged | same outline and end features as the one-piece link, so `make_arm.py --preset long` stays valid | by construction |
+| Leader forearm elbow end printed upright | `tests/test_lengthen_link.py::test_leader_forearm_elbow_piece_has_a_layer_plane_orientation`: 156 x 24 x 64.5 mm, watertight | pass |
+| **TO CHECK ON THE REAL PARTS** | fit of the tenon (0.15 mm clearance), nut pockets, plate seating; reaming the dowel holes to 3.0 mm and pressing the pins in; re-torque after 1 hour and 1 week; compare the assembled link's sag with the one-piece | not done |
+| **FE** | the structural agent (#53) re-runs the splice (bearing on the dowels, slip after creep, stiffness, TCP droop) and the leader forearm yoke with the layers turned (upright print) | pending |
