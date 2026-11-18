@@ -1,0 +1,1 @@
+Spring sign flips come from gravity, not the spring: preload only drives the net torque to zero. Moving the pan axis from 70 to 100 mm from the board edge makes the shoulder torque one-sided at all 128 poses (spring unchanged) and keeps the lift above -49.5 deg.

@@ -1,0 +1,1 @@
+Base stability at +140/+150: the plate must be held down at its 4 corners. Cells = required pull per fastener against capacity (#8 wood screw 250 N pull, M4 insert 600 N, C-clamp 500 N); free-standing and 2 rear clamps fail; 4 corner screws or inserts pass with <= 72 N; a 600x600 sheet needs its own corner screws.

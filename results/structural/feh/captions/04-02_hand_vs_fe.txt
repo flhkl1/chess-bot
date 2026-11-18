@@ -1,0 +1,1 @@
+Every load case: hand beam (rasterised STL sections with shell and infill) against the CalculiX rail stress: within 5-30%, most within 10%.

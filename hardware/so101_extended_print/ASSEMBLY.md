@@ -61,3 +61,15 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] Both arms on their own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected.
 - [ ] Shoulder gravity springs fitted on both arms (not designed in this kit); the follower holds READY and a stretched pose without the shoulder servo buzzing.
 - [ ] First long link: servo fit checked and sag measured before the other three were printed.
+
+
+### Structural verification checklist (from `docs/STRUCTURAL_VERIFICATION.md`, issue #53)
+
+- [ ] **Base held down at its 4 corners** (#8 wood screws into an 18 mm board, or M4 inserts; two rear clamps are NOT enough: the base lifts about the rear edge). Pull the TCP with a 50 N scale up and sideways: no lift-off.
+- [ ] Pan axis at least `max(100 mm, border + 50 mm)` from the board edge.
+- [ ] Spring ear printed with 6 perimeters and the root gusset; spring rate measured (0.302 N/mm expected), never stretched beyond the lift hard stop (173 mm, 31 N).
+- [ ] Horn screws tight; hang 1.5 kg at 0.2 m (2.94 N.m) for 10 min: no horn rotation, no cracks at the 4 holes.
+- [ ] **Backlash measured per joint** (dial gauge at the TCP, section 9 of the structural doc, `backlash_analyze.py`); far-square RSS error below 5 mm or compensate in software.
+- [ ] Splice (if the two-piece links are used): M3 washers, 0.25 N.m, re-torque after 24 h.
+- [ ] Leader: do not pull the handle harder than about 10 N until the reinforced yoke is printed.
+

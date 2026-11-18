@@ -1,0 +1,1 @@
+Two-piece links: bolts, plates and tenon have SF >= 14; the splice is slip-critical (friction grip of 4 x M3 per rail): SF 2.3-4.8 as tightened and half of that after PLA preload relaxation; slip would rotate the joint by 20 mrad (9 mm at the TCP). Washers, 0.25 N.m, re-torque after 24 h.
