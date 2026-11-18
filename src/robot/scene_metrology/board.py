@@ -77,8 +77,19 @@ def border_from_side(imgs, cams, bm, side):
     return dict(border_mm=None, strength=float(c.max()), candidates=[float(dd[j]) for j in cand])
 
 
-def measure_border(images, cams, bm, size):
-    fcs = {v: FastCam(cams[v], size) for v in images}
+def _fcams(cams, size, views, shifts=None):
+    out = {}
+    for v in views:
+        f = FastCam(cams[v], size)
+        if shifts and v in shifts:                              # view-specific pixel offset between where the board model projects and where the corners were seen
+            f.cx += shifts[v][0]
+            f.cy += shifts[v][1]
+        out[v] = f
+    return out
+
+
+def measure_border(images, cams, bm, size, shifts=None):
+    fcs = _fcams(cams, size, images, shifts)
     res = [border_from_side(images, fcs, bm, s) for s in (-1, +1)]
     vals = [r["border_mm"] for r in res if r["border_mm"] is not None]
     if not vals:
@@ -106,7 +117,7 @@ def _cross(dist, s, level, start):
     return float(s[k - 1] + (s[k] - s[k - 1]) * (level - dist[k - 1]) / max(dist[k] - dist[k - 1], 1e-6))
 
 
-def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0):
+def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=None):
     """Board thickness from the wall that faces a camera. Along the image of the vertical through a point of the top outer edge the
     colour runs board top -> wall -> table. The half-way points of the two colour steps are two image points; the lower one is
     back-projected to the table plane, the upper one to the vertical wall plane through it: its height is the thickness. Independent of
@@ -114,8 +125,9 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0):
     S = bm.square_mm
     c, u, v = _axes(bm)
     ests = []
+    fcs = _fcams(cams, size, images, shifts)
     for name, im in images.items():
-        cam = FastCam(cams[name], size)
+        cam = fcs[name]
         lab = cv2.cvtColor(cv2.GaussianBlur(im, (0, 0), 0.8), cv2.COLOR_RGB2LAB).astype(np.float32)
         half = 4 * S + border_mm
         for n_out, lat in ((u, v), (-u, v), (v, u), (-v, u)):
@@ -168,20 +180,50 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0):
     return dict(thickness_mm=med, sigma_mm=float(max(0.7, mad / np.sqrt(max(len(e) / 2, 1)))), n=len(e), spread_mm=mad)
 
 
+def corner_shifts(bm, cams, corner_px, size):
+    """Per view: mean (observed - predicted) pixel offset of the 4 corners of the fitted board. Under a small calibration error each view sees
+    the board where its own (slightly wrong) camera does not project it; this offset is the first estimate of the view's self-calibration shift."""
+    out = {}
+    X = np.array([bm.corners_mm[k] for k in ("a1", "h1", "h8", "a8")], float)
+    for v in cams:
+        if corner_px.get(v) is None:
+            continue
+        f = FastCam(cams[v], size)
+        p, _ = f.project(X)
+        out[v] = (np.asarray(corner_px[v], float) - p).mean(0)
+    return out
+
+
+def _reliable(th, z_two_view=None):
+    """>= 4 scans within 1 mm of each other, and (when given) consistent with the corner-only two-view height to 5 mm: a wrong but consistent edge
+    (black wall on a black frame) must not become a hard prior."""
+    ok = th["thickness_mm"] is not None and th["n"] >= 4 and th.get("spread_mm", 9.0) < 1.0
+    return bool(ok and (z_two_view is None or abs(th["thickness_mm"] - z_two_view) < 5.0))
+
+
 def refine_board(images, cams, corner_px, size):
-    """Playing-area fit (#35) + thickness + border, iterated once so the plane height used for rectification is the measured one.
-    Returns (BoardModel with border_mm / thickness_mm / z set, info dict with sigmas)."""
+    """Playing-area fit (#35) + thickness + border, iterated so that the plane height used for rectification is the measured one and each
+    view's corner offset is accounted for. Returns (BoardModel with border_mm / thickness_mm / z set, info dict with sigmas and view shifts)."""
     from board_geometry import fit_board
     views = list(images)
-    bm0 = fit_board([(cams[v], corner_px[v]) for v in views], z_prior_mm=10.0)
-    th = measure_thickness(images, cams, bm0, size, 25.0)
-    if th["thickness_mm"] is not None:
-        bm = fit_board([(cams[v], corner_px[v]) for v in views], z_prior_mm=th["thickness_mm"], z_sigma_mm=0.1)           # the wall measurement is independent of the camera pose errors that make the corner-only z drift: hard prior
-    else:
-        bm = bm0
-    br = measure_border(images, cams, bm, size)
-    th = measure_thickness(images, cams, bm, size, br["border_mm"] if br["border_mm"] is not None else 25.0) if br["border_mm"] is not None else th
+    views_px = [(cams[v], corner_px[v]) for v in views]
+    bm0 = fit_board(views_px, z_prior_mm=10.0)
+    th = measure_thickness(images, cams, bm0, size, 25.0, shifts=corner_shifts(bm0, cams, corner_px, size))
+    # first pass: a soft prior from the rough thickness; second pass (border known): the wall measurement is independent of the pose errors that
+    # make the corner-only z drift, so when it is consistent (>= 4 scans within 1 mm) it becomes a nearly hard prior
+    bm = fit_board(views_px, z_prior_mm=th["thickness_mm"], z_sigma_mm=(0.01 if _reliable(th, bm0.top_surface_z_mm) else 1.0)) if th["thickness_mm"] is not None else bm0
+    sh = corner_shifts(bm, cams, corner_px, size)
+    br = measure_border(images, cams, bm, size, sh)
+    th2 = measure_thickness(images, cams, bm, size, br["border_mm"] if br["border_mm"] is not None else 25.0, shifts=sh)
+    if _reliable(th2, bm0.top_surface_z_mm):
+        th = th2
+        bm = fit_board(views_px, z_prior_mm=th["thickness_mm"], z_sigma_mm=0.01)
+        sh = corner_shifts(bm, cams, corner_px, size)
+        br = measure_border(images, cams, bm, size, sh)
+    elif th2["thickness_mm"] is not None and (th["thickness_mm"] is None or th2.get("spread_mm", 9) < th.get("spread_mm", 9)):
+        th = th2
     bm.border_mm = br["border_mm"]
     bm.thickness_mm = th["thickness_mm"]
-    info = dict(thickness=th, border=br, z_two_view_mm=bm0.top_surface_z_mm)
+    th["reliable"] = bool(_reliable(th, bm0.top_surface_z_mm))
+    info = dict(thickness=th, border=br, z_two_view_mm=bm0.top_surface_z_mm, shifts={v: s_.tolist() for v, s_ in sh.items()})
     return bm, info

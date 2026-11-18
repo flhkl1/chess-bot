@@ -41,6 +41,11 @@ def score(info, case):
                         thickness_err=None if bm.thickness_mm is None else bm.thickness_mm - gt["thick_mm"], z_err=bm.top_surface_z_mm - gt["top_z_mm"],
                         a1_err=float(np.linalg.norm(np.array(bm.corners_mm["a1"]) - ct)), z_two_view_err=(info["board_info"] or {}).get("z_two_view_mm", np.nan) - gt["top_z_mm"])
     out["sep"] = info["sep"]
+    fit = info["fit"]
+    out["fit"] = dict(params={t: dict(h=float(h), r=[float(x) for x in r]) for t, (h, r) in info["params"].items()}, offsets=info["offsets"].tolist(),
+                      shifts=info.get("shifts"), head=fit.head.tolist(), phi=fit.phi.tolist(), z0=float(bm.top_surface_z_mm),
+                      pieces=[dict(sq=p.square, letter=p.letter, white=bool(p.white), c0=p.c0.tolist()) for p in info["pieces"]],
+                      wrist_types=info.get("wrist_types"))
     out["types"] = {}
     prof = info.get("profile")
     for t in LETTERS:
@@ -67,7 +72,23 @@ def score(info, case):
         Bt = info["B"].get(t)
         rec["B_height_err"] = None if Bt is None else Bt["h"] - q["height"]
         out["types"][t] = rec
+    kh = gt.get("knight_head")
+    if kh and "length_mm" in kh and "N" in info["params"]:
+        fit = info["fit"] if False else None
     return out
+
+
+def knight_score(info, case):
+    """Knight head: length / width / z-range error and per-knight heading error (deg, wrapped to +-180)."""
+    kh = case.gt.get("knight_head")
+    if not kh or "length_mm" not in kh or "N" not in info["params"]:
+        return None
+    fit = info["fit"]
+    h = info["params"]["N"][0]
+    yaw = {p["square"]: p["yaw_rad"] for p in case.gt["pieces"].values() if p["letter"] == "N" and p["square"]}
+    d = [float(((np.degrees(fit.phi[i] - yaw[fit.pieces[i].square]) + 180) % 360) - 180) for i in fit.types["N"] if fit.pieces[i].square in yaw]
+    return dict(length_err=float(fit.head[0] - kh["length_mm"]), half_width_err=float(fit.head[1] - kh["half_width_mm"]), z0_err=float(fit.head[2] - kh["z0_mm"]),
+                z1_err=float(min(fit.head[3], h) - kh["z1_mm"]), heading_err_deg=d, gt=kh, est=dict(length=float(fit.head[0]), half_width=float(fit.head[1]), z0=float(fit.head[2]), z1=float(min(fit.head[3], h))))
 
 
 def main():
@@ -100,6 +121,7 @@ def main():
         info["profile"] = PR.build_profile(info)
         PR.save(info["profile"], out_path.with_name(out_path.stem + "_" + Path(f).name.replace(".pkl.gz", "") + "_scene_profile.json"))
         rec = score(info, c)
+        rec["knight"] = knight_score(info, c)
         rec.update(case=Path(f).name, mode=mode, time_s=time.time() - t0)
         recs.append(rec)
         json.dump(recs, open(out_path, "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))

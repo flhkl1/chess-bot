@@ -125,6 +125,8 @@ def build_profile(info, reach=None, cal=SIGMA_CAL, source="overhead+diag"):
     border = bm.border_mm
     bsig = (bi.get("border") or {}).get("sigma_mm", 25.0)
     tsig = (bi.get("thickness") or {}).get("sigma_mm", 15.0)
+    if not (bi.get("thickness") or {}).get("reliable", False):
+        tsig = max(tsig, 6.0)                                   # wall edges not consistent (dark frame): the thickness is only a hint
     cen = np.array(bm.center_mm) * 1e-3
     prof = dict(schema="scene_profile/1", units="metres", frame="robot_base (z up, table z = 0)",
                 meta=dict(source=source, method="silhouette fit + board metrology", n_obs=dict(views=len(info["views"])), timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -192,9 +194,11 @@ def placement_advice(bm, reach=None, king_h_mm=None, pan_axis_xy_mm=(0.0, 38.8))
 
 
 # ------------------------------------------------------------------------------------------------ planner hook (ik_chess)
-def to_piece_set(profile, name="measured"):
+def to_piece_set(profile, native_scale=1.0):
     """-> (profiles, king_height_m) for ik_chess geometry.register_piece_set: {king|queen|...: dict(h metres, mass kg, r=[slice radii mm])}
-    in REAL units (piece scale 1), radii resampled on exactly 5 mm slices from the base (the planner's slice convention)."""
+    radii resampled on exactly 5 mm (real) slices from the base. `native_scale` = the layout's piece_scale: the planner multiplies native sizes by it
+    (profiles are "real size / piece_scale", `dz` = the slice height in native units), so pass the scale the layout will use (1.0: real units)."""
+    sc = native_scale
     out = {}
     for L, nm in NAMES.items():
         p = profile["pieces"][L]
@@ -205,7 +209,7 @@ def to_piece_set(profile, name="measured"):
         zm = np.minimum((np.arange(n) + 0.5) * 5.0, h)
         r = np.interp(zm, z, rr)
         vol = float(np.sum(np.pi * (r * 1e-3) ** 2 * 5e-3))
-        out[nm] = dict(h=h * 1e-3, mass=float(DENSITY * vol * (0.62 if L == "N" else 1.0)), r=[float(x) for x in r])
+        out[nm] = dict(h=h * 1e-3 / sc, mass=float(DENSITY * vol * (0.62 if L == "N" else 1.0)) / sc ** 3, r=[float(x) / sc for x in r], dz=0.005 / sc)
     return out, profile["pieces"]["K"]["height"]
 
 

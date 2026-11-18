@@ -20,6 +20,9 @@ from scipy.optimize import least_squares
 
 from .lathe import FastCam, draw_head, draw_piece, piece_bbox
 
+import os
+PRIOR_W = float(os.environ.get("METRO_PRIOR_W", 0.8))        # weights of the shape prior and the smoothness term (px-equivalent per mm)
+SMOOTH_W = float(os.environ.get("METRO_SMOOTH_W", 0.6))
 DZ = 5.0
 ZG = np.arange(0.0, 130.01, DZ)                  # radius nodes at fixed absolute heights (decoupled from the height parameter)
 NODES = len(ZG)
@@ -66,6 +69,7 @@ S_MAX = 260
 _TH = np.linspace(0, 2 * np.pi, N_RAY, endpoint=False)
 _DIR = np.stack([np.cos(_TH), np.sin(_TH)], 1)
 _STEPS = np.arange(0, S_MAX, 1.0, dtype=np.float32)
+GAP_TOL = 6                                     # px of background that end an OBSERVED ray (see ray_extents)
 Z_ORIGIN = 6.0                                  # mm: the ray origin of a piece is its axis point this high above the base
 
 
@@ -81,7 +85,7 @@ def piece_dirs(cam, c_xy, z0):
     return np.concatenate([_DIR, np.stack([np.cos(fan), np.sin(fan)], 1)], 0)
 
 
-def ray_extents(img_f, origin, dirs=None, valid_floor=127.5):
+def ray_extents(img_f, origin, dirs=None, valid_floor=127.5, gap_tol=1):
     """Distance (px, sub-pixel) from `origin` along N_RAY rays to the first crossing of 127.5 in the (anti-aliased) image."""
     dirs = _DIR if dirs is None else dirs
     n = len(dirs)
@@ -90,7 +94,11 @@ def ray_extents(img_f, origin, dirs=None, valid_floor=127.5):
     my = pts[..., 1].astype(np.float32)
     v = cv2.remap(img_f, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
     below = v < valid_floor
-    k = np.where(below.any(1), below.argmax(1), S_MAX - 1)
+    if gap_tol > 1:                                          # observed masks: a gap shorter than gap_tol px (collar shading, thin neck) does not end the piece
+        run = np.lib.stride_tricks.sliding_window_view(below, gap_tol, axis=1).all(-1)
+        k = np.where(run.any(1), run.argmax(1), S_MAX - 1)
+    else:
+        k = np.where(below.any(1), below.argmax(1), S_MAX - 1)
     k = np.maximum(k, 1)
     r = np.arange(n)
     v0, v1 = v[r, k - 1], v[r, k]
@@ -142,7 +150,7 @@ class Layer:
             if z[0] < 1 or not (2 <= org[0] < W - 2 and 2 <= org[1] < H - 2) or o[int(round(org[1])), int(round(org[0]))] < 127:
                 continue
             dirs = piece_dirs(self.cam, c, z0)
-            e = ray_extents(o, org, dirs)
+            e = ray_extents(o, org, dirs, gap_tol=GAP_TOL)
             # the end pixel of a ray must be background we care about (not the other colour, not the ROI border)
             end = org[None, :] + (e + 2.0)[:, None] * dirs
             ex = np.clip(np.round(end[:, 0]).astype(int), 0, W - 1)
@@ -239,7 +247,9 @@ class Fit:
         return [sample(sd_model, P_obs) * W, sample(ctx["sd"], P_mod) * W, DE * W]
 
     # ---------------------------------------------------------------- type step: profile (h, r) of one letter
-    def fit_type(self, t, x0, iters=12, prior_w=0.8, smooth_w=0.6, verbose=False):
+    def fit_type(self, t, x0, iters=12, prior_w=None, smooth_w=None, verbose=False):
+        prior_w = PRIOR_W if prior_w is None else prior_w
+        smooth_w = SMOOTH_W if smooth_w is None else smooth_w
         ids = self.types[t]
         stuff = []
         for L in self.layers:

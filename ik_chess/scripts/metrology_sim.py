@@ -137,7 +137,17 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
     vary_lighting(w.m, rng, light)
     case.gt = dict(set=PS.ground_truth(set_name), square_mm=L.square * 1000, border_mm=L.border * 1000, thick_mm=L.board_thick * 1000,
                    top_z_mm=L.board_top * 1000, corners_mm=true_corners_mm(L),
-                   pieces={n: dict(pos_mm=w.pos(n) * 1000, letter=w.typ[n], white=w.white[n], square=w.meta["piece_start"][n]) for n in w.names})
+                   pieces={n: dict(pos_mm=w.pos(n) * 1000, letter=w.typ[n], white=w.white[n], square=w.meta["piece_start"][n],
+                                   yaw_rad=float(np.arctan2(w.mat(n)[1, 0], w.mat(n)[0, 0]))) for n in w.names})
+    try:                                                     # true knight head of this set (warped Poly Haven mesh): reach from the axis, back, height range of the head
+        from ik_chess.geometry import PIECE_SETS
+        v, _ = PS._warped_mesh(PS.SPECS[set_name], "N", L.piece_scale, PIECE_SETS[set_name]["knight"]["h"])
+        v = v * 1000.0
+        head = v[v[:, 0] > 0.5 * v[:, 0].max()]
+        case.gt["knight_head"] = dict(length_mm=float(v[:, 0].max()), back_mm=float(-v[:, 0].min()), half_width_mm=float(np.abs(head[:, 1]).max()),
+                                      z0_mm=float(head[:, 2].min()), z1_mm=float(head[:, 2].max()))
+    except Exception as e:                                   # noqa: BLE001
+        case.gt["knight_head"] = dict(error=str(e))
     r = mujoco.Renderer(w.m, size[1], size[0])
     for cn in ("overhead", "diag"):
         ct = mj_camera(w, cn, size)

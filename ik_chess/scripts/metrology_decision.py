@@ -78,44 +78,63 @@ def true_clear(mo_true, plan):
     return float(mo_true.check(mo_true.with_g(plan["qs"], plan["g_open"])))
 
 
+CASES = {"B_O-O": ("g8", "h8"), "B_O-O-O": ("c8", "a8")}
+STARTS = ("e8", "d8", "a8", "c8", "b8", "e7")
+
+
+def plans_for(L, p_name, castle_keys=True):
+    """Plan every decision case in a world built on layout L -> {case: plan or None}."""
+    w, mos, p = make_world(L)
+    sc = max(1.0, L.piece_scale)
+    out = {}
+    for key, (king_to, rook_sq) in CASES.items():
+        castle_setup(w, p, king_to)
+        out[key] = plan_rook(mos[0], p, w, rook_sq, sc)
+        print(p_name, key, None if out[key] is None else round(out[key]["clear"] * 1e3, 2), flush=True)
+    p.reset(chess.Board())
+    for sq in STARTS:
+        out["grasp_" + sq] = plan_start(mos[0], p, w, sq)
+        print(p_name, sq, None if out["grasp_" + sq] is None else round(out["grasp_" + sq]["clear"] * 1e3, 2), flush=True)
+    return w, mos, p, out
+
+
 def main():
+    """Two phases so that each process holds ONE world (the machine is shared; a world is ~1.5 GB):
+    --phase est : plan in the world built from the estimated profile, save the plans (pickle);
+    --phase gt  : plan in the world built from the TRUE set, load the estimated plans and check their joint paths against the true geometry."""
+    import pickle
     out = Path(sys.argv[1])
     name = sys.argv[2]
     prof = json.load(open(sys.argv[3]))
+    phase = sys.argv[sys.argv.index("--phase") + 1] if "--phase" in sys.argv else "both"
     k = float(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 2.0
     border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025
     L_gt = PS.layout_for_set(name, "long", border=border)
-    profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof)
+    profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof, native_scale=L_gt.piece_scale)
     ename = f"est_{name}_k{k:g}"
     register_piece_set(ename, profiles, kh)
-    L_est = L_gt.with_(piece_set=ename, piece_scale=1.0)
-    res = dict(set=name, k=k, king_h_est_mm=kh * 1e3, king_h_true_mm=PS.SPECS[name]["pieces"]["K"]["h"], cases={})
-    wg, mg, pg = make_world(L_gt)
-    we, me, pe = make_world(L_est)
-    sc_g, sc_e = max(1.0, L_gt.piece_scale), max(1.0, L_est.piece_scale)
-    for key, (king_to, rook_sq) in {"B_O-O": ("g8", "h8"), "B_O-O-O": ("c8", "a8")}.items():
-        castle_setup(wg, pg, king_to)
-        castle_setup(we, pe, king_to)
-        plg = plan_rook(mg[0], pg, wg, rook_sq, sc_g)
-        ple = plan_rook(me[0], pe, we, rook_sq, sc_e)
-        res["cases"][key] = dict(truth_ok=plg is not None, truth_clear_mm=None if plg is None else plg["clear"] * 1e3,
-                                 est_ok=ple is not None, est_clear_mm=None if ple is None else ple["clear"] * 1e3,
-                                 est_plan_true_clear_mm=None if ple is None else true_clear(mg[0], ple) * 1e3)
-        print(name, key, res["cases"][key], flush=True)
-    pg.reset(chess.Board())
-    pe.reset(chess.Board())
-    for sq in ("e8", "d8", "a8", "c8", "b8", "e7"):
-        plg = plan_start(mg[0], pg, wg, sq)
-        ple = plan_start(me[0], pe, we, sq)
-        res["cases"]["grasp_" + sq] = dict(truth_ok=plg is not None, truth_clear_mm=None if plg is None else plg["clear"] * 1e3,
-                                           est_ok=ple is not None, est_clear_mm=None if ple is None else ple["clear"] * 1e3,
-                                           est_plan_true_clear_mm=None if ple is None else true_clear(mg[0], ple) * 1e3)
-        print(name, sq, res["cases"]["grasp_" + sq], flush=True)
+    L_est = L_gt.with_(piece_set=ename)                  # same piece_scale as the true set: ladders and transport heights scale alike
+    pk = out.with_suffix(".est_plans.pkl")
+    if phase in ("est", "both"):
+        _, _, _, ple = plans_for(L_est, "est")
+        pickle.dump(dict(plans=ple, king_h_est_mm=kh * 1e3), open(pk, "wb"))
+        if phase == "est":
+            return
+    est = pickle.load(open(pk, "rb"))
+    ple = est["plans"]
+    wg, mg, pg, plg = plans_for(L_gt, "truth")
+    res = dict(set=name, k=k, king_h_est_mm=est["king_h_est_mm"], king_h_true_mm=PS.SPECS[name]["pieces"]["K"]["h"], cases={})
+    for key in plg:
+        a, b = plg[key], ple[key]
+        res["cases"][key] = dict(truth_ok=a is not None, truth_clear_mm=None if a is None else a["clear"] * 1e3,
+                                 est_ok=b is not None, est_clear_mm=None if b is None else b["clear"] * 1e3,
+                                 est_plan_true_clear_mm=None if b is None else true_clear(mg[0], b) * 1e3)
     for c in res["cases"].values():
         c["danger"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < MIN_CLEAR * 1e3)
         c["false_alarm"] = bool((not c["est_ok"]) and c["truth_ok"])
         c["agree"] = bool(c["est_ok"] == c["truth_ok"] and not c["danger"])
     json.dump(res, open(out, "w"), indent=1, default=float)
+    print(json.dumps({k_: (v["agree"], v["danger"]) for k_, v in res["cases"].items()}))
 
 
 if __name__ == "__main__":

@@ -95,6 +95,10 @@ def estimate_scene(images, cams, corner_px, size, oracle_masks=None, z_prior=Non
         allh = [a[0] for v in views for a in hA[t][v]]
         h_init[t] = float(np.clip(np.percentile(allh, 70) * 0.97, 25, 130)) if allh else 55.0
     fit = PC.Fit(pcs, layers, z0, square=bm.square_mm)
+    if binfo and binfo.get("shifts"):                                  # start the per-view self-calibration from the corner offsets
+        for v, s_ in binfo["shifts"].items():
+            if v in fit.shift:
+                fit.shift[v] = np.array(s_, float)
     fit.run(h_init, outer=outer, verbose=verbose)
     if wrist:                                                  # method C: wrist close-ups of critical pieces (sq -> dict(image, cam_est))
         from board_geometry import Camera

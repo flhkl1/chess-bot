@@ -15,7 +15,8 @@ from .lathe import FastCam, draw_piece
 
 Z_POS = (3.0, 6.0, 9.0, 12.0, 15.0, 18.0)                   # mm above the base: inside every piece (smallest set: 19 mm pawn)
 LAT = (0.0, 2.5, -2.5, 5.0, -5.0)                          # lateral offsets (mm, along the image-horizontal direction of the board)
-PIECE_R, PIECE_H = 28.0, 140.0                  # generous envelope for the region of interest
+PIECE_R, PIECE_H = 28.0, 140.0
+RATIO = 1.0                                     # piece if nearer to the piece samples than to the background samples: a 50 % mixed edge pixel is the boundary                  # generous envelope for the region of interest
 
 
 def to_lab(img):
@@ -131,9 +132,9 @@ def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=Fals
         dp, _ = tp.query(X, k=min(3, len(P)))
         dp = dp if dp.ndim == 1 else dp.mean(1)
         m = np.zeros_like(roi)
-        m[ys, xs] = (dp < 0.85 * dn) & (dp < 30.0)
+        m[ys, xs] = (dp < RATIO * dn) & (dp < 45.0)
         m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
-        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
         cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)            # fill holes (highlights, shading), drop specks
         m = np.zeros_like(m)
         for c in cs:
