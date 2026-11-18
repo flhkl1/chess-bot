@@ -18,7 +18,12 @@ import model as M  # noqa: E402
 from arm import mapping as A  # noqa: E402
 from arm import so101_kin as SK  # noqa: E402
 
-URDF = VLA / "assets/so101/so101.urdf"
+import os  # noqa: E402
+
+ARM_URDFS = {"stock": VLA / "assets/so101/so101.urdf",
+             # extended arm (+50 mm upper arm and forearm) from branch arm-choice / PR #34: git show origin/arm-choice:src/robot/arms/so101_extended.urdf
+             "extended": Path(os.environ.get("ARM_EXT_URDF", Path(__file__).resolve().parents[2] / "robot/arms/so101_extended.urdf"))}
+URDF = ARM_URDFS[os.environ.get("ARM", "stock")]
 BASE = SK.BASE.copy()   # metres
 
 
@@ -173,25 +178,49 @@ def _link_pts(n=150, seed=0):
     return out
 
 
-def swept_points(n_sample=60000, seed=0, reach_xy=((-150, 150), (60, 420)), zmax=160):
-    """World points (mm) covering the arm in every sampled pose whose gripper tip is over the board region, pointing down,
-    plus READY / AWAY / HOME. A conservative stand-in for 'where the arm goes while playing' (no IK)."""
+def tcp_world(q, jaw=0.5):
+    """(tcp position mm, approach unit vector) of the URDF in use, from the same transforms as the meshes."""
+    _, joints = _urdf()
+    Tg = link_transforms(q, jaw)["gripper_link"]
+    Tf = Tg @ joints["gripper_frame_joint"]["T"]
+    return Tf[:3, 3] * 1000.0, -Tg[:3, 2]
+
+
+def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160):
+    """World points (mm) covering the arm in every sampled pose whose gripper tip is over the board, pointing down,
+    plus READY / AWAY / HOME. A conservative stand-in for 'where the arm goes while playing' (no IK).
+    Returns (points, n_poses, n_board_poses)."""
+    from geom import BOARD_CY, CELL
+    if reach_xy is None:
+        reach_xy = ((-4.5 * CELL, 4.5 * CELL), (BOARD_CY - 4.5 * CELL, BOARD_CY + 4.5 * CELL))
     rng = np.random.default_rng(seed)
     lo, hi = SK.Q_LO, SK.Q_HI
     pts = []
-    poses = [pose_q(n) for n in POSES]
-    qs = [p[0] for p in poses]
+    qs = [pose_q(n)[0] for n in POSES]
+    nb = 0
     for _ in range(n_sample):
         q = rng.uniform(lo, hi)
-        T = SK.fk(q)
-        tcp, appr, _ = SK.tcp(q)
-        x, y, z = tcp * 1000
+        tcp, appr = tcp_world(q)
+        x, y, z = tcp
         if reach_xy[0][0] < x < reach_xy[0][1] and reach_xy[1][0] < y < reach_xy[1][1] and 0 < z < zmax and appr[2] < -0.7:
             qs.append(q)
+            nb += 1
     lp = _link_pts()
     for q in qs:
         T = link_transforms(q, 0.5)
         for name, P in lp.items():
             if name in T:
                 pts.append((np.c_[P, np.ones(len(P))] @ T[name].T)[:, :3] * 1000.0)
-    return np.vstack(pts), len(qs)
+    return np.vstack(pts), len(qs), nb
+
+
+def max_reach_over_table(n_sample=200000, seed=1):
+    """Farthest y (mm) the tip reaches at z<60 mm pointing down, x within +-60 mm: the arm's usable reach."""
+    rng = np.random.default_rng(seed)
+    best = 0.0
+    for _ in range(n_sample):
+        q = rng.uniform(SK.Q_LO, SK.Q_HI)
+        tcp, appr = tcp_world(q)
+        if abs(tcp[0]) < 60 and 0 < tcp[2] < 60 and appr[2] < -0.7:
+            best = max(best, tcp[1])
+    return best

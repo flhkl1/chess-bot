@@ -12,8 +12,12 @@ import numpy as np
 sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "board")]
 from geometry import h_from_corners  # noqa: E402
 
-CELL = 30.9
-BOARD_CY = 238.0
+import os  # noqa: E402
+
+# BOARD_CELL=50 (env) models a bigger board: square size in mm, near edge kept at y = 114 mm like Kripner's (board centre y = 114 + 4*CELL)
+CELL = float(os.environ.get("BOARD_CELL", 30.9))
+BOARD_CY = 238.0 if "BOARD_CELL" not in os.environ else 114.0 + 4 * CELL
+KING_MM = float(os.environ.get("KING_MM", 63.0))   # default king height for sweeps (63 mm at 30.9 mm squares; 95 mm for 50 mm squares)
 BOARD_TOP = 23.5          # z of the playing surface above the table
 W, H = 1280, 720
 HFOV = 74.9               # rectified pinhole FOV of the real overhead camera
