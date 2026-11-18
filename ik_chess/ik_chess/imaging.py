@@ -117,8 +117,8 @@ class BorderOcclusion:
     behind or beside the board does not count. Also returns `margin_px`: image distance from the arm's pixels to the nearest sample
     (robustness to calibration error; inf when the arm is not in view)."""
 
-    def __init__(self, world, cam="overhead", size=(960, 540), step=0.006):
-        self.w, self.cam, self.size = world, cam, size
+    def __init__(self, world, cam="overhead", size=(960, 540), step=0.006, ring_ok=False):
+        self.w, self.cam, self.size, self.ring_ok = world, cam, size, ring_ok
         self.rs = mujoco.Renderer(world.m, size[1], size[0])
         self.rs.enable_segmentation_rendering()
         self.rd = mujoco.Renderer(world.m, size[1], size[0])
@@ -142,6 +142,8 @@ class BorderOcclusion:
         for f in (0.5, 1.0):
             pts.append(np.c_[inner, np.full(len(inner), L.board_top + f * kh)])
         self.pts = np.vstack(pts)
+        self.ring = np.zeros(len(self.pts), bool)
+        self.ring[:len(border)] = ~(ix & iy)         # outer border ring (outside the playing area)
         self.n_surface = len(border)                 # the first block lies on the board surface: an arm pixel there is always in front
         self.fovy = float(world.m.cam_fovy[world.m.camera(cam).id])
 
@@ -164,6 +166,9 @@ class BorderOcclusion:
         arm_pix = (typ == int(mujoco.mjtObj.mjOBJ_GEOM)) & (gid >= 0) & self.arm_g[np.clip(gid, 0, len(self.arm_g) - 1)]
         # depth buffer is the camera-axis distance (z-depth), as is `z`
         hidden = inside & arm_pix & (dep[v, u] < z - 0.002)
+        hidden_ring = int((hidden & self.ring).sum())
+        if self.ring_ok:                            # the outer border ring may be hidden (playing area, pieces and the board outline must stay visible)
+            hidden = hidden & ~self.ring
         self.hidden_mask = hidden
         g = seg[:, :, 0]
         amask = (seg[:, :, 1] == int(mujoco.mjtObj.mjOBJ_GEOM)) & (g >= 0) & self.arm_g[np.clip(g, 0, len(self.arm_g) - 1)]
@@ -173,8 +178,10 @@ class BorderOcclusion:
             dist = cv2.distanceTransform((~amask).astype(np.uint8), cv2.DIST_L2, 3)
             ins = inside.copy()
             ins[self.n_surface:] = False
+            if self.ring_ok:
+                ins &= ~self.ring
             margin = float(dist[v[ins], u[ins]].min()) if ins.any() else float("inf")
-        return dict(hidden_points=int(hidden.sum()), n_points=int(len(self.pts)), margin_px=margin, arm_pixels=int(amask.sum()))
+        return dict(hidden_points=int(hidden.sum()), hidden_ring=hidden_ring, n_points=int(len(self.pts)), margin_px=margin, arm_pixels=int(amask.sum()))
 
 
 def place_camera_like(world, dst="view2", src="overhead", mode="mirror_x"):

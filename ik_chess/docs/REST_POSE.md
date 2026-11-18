@@ -26,7 +26,17 @@ Old tower: 0.68 m high, 0.81 / 0.51 x stall, fell onto the other robot when limp
 
 ## Cool-down pose (breaks and long idles)
 
-For rest breaks the arm goes to its power-off equilibrium (lift on its stop, forearm folded onto the upper arm, about 0.29 m high) and the servos are switched OFF there: no holding torque, no servo heat. It may hide the board (nothing moves during a break). Stored as `cooldown` in the JSON, read with `imaging.lookup_cooldown(L, arm)`. The parking pose above is meant for the waiting time between moves (0.05-0.06 x stall per joint, so about 1/5 of the old tower's heat), the cool-down pose for real breaks.
+For rest breaks the arm goes to its power-off equilibrium and the servos are switched OFF there: zero holding torque, zero servo heat. It may hide the board (nothing moves during a break). Shape: lift on its stop (commanded -0.995 rad, the stop is at -60 deg), elbow +79 deg, wrist +45 deg, about 0.30 m high, resting on the stop and on its own links; pan at the side (+-75..80 deg here, chosen as the pan nearest the equilibrium shape that clears every object and the planner). When the servos are cut the arm only sags 0.05-0.10 rad and nothing is touched (power-off sim, friction 0 and model value, at least 24 mm clear). If the servos stayed ON the same pose would still cost 0.30 x stall on the elbow, so use it with torque off.
+
+| layout | robot 0 | robot 1 |
+|---|---|---|
+| 57 mm / 15 mm | [1.309, -0.995, 1.476, 0.682] | [-1.309, -0.995, 1.476, 0.682] |
+| 57 mm / 25 mm | [1.309, -0.995, 1.376, 0.782] | [1.309, -0.995, 1.376, 0.782] |
+| 57 mm / 35 mm | [-1.396, -0.995, 1.376, 0.782] | [-1.396, -0.995, 1.376, 0.782] |
+| 45 mm / 25 mm | [1.309, -0.995, 1.376, 0.782] | [1.309, -0.995, 1.376, 0.782] |
+| 45 mm / 51 mm | [1.396, -0.995, 1.376, 0.782] | [-1.396, -0.995, 1.376, 0.782] |
+
+Stored as `cooldown` in the JSON, read with `imaging.lookup_cooldown(L, arm)`. The parking pose above is for the waiting time between moves (0.05-0.06 x stall per joint, about 1/5 of the old tower's heat), the cool-down pose for real breaks.
 
 ## Camera rule
 
