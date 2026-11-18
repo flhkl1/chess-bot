@@ -33,3 +33,15 @@ Part 2/3 of `train_pi05.ipynb` apply unchanged once the arm is built: start from
 - Numbers: `RESULTS.md`, entry "π0.5 retrained for the EXTENDED SO-101 (issue #39)". Discussion and progress: issue #39, draft PR #40.
 - Related: arm choice (issue #31, PR #44; `src/robot/arms/README.md`), IK player (issue #28).
 - Status: the 30.9 mm board / 165-185 mm arm run is a pipeline test; the full run follows the final all-green configuration.
+
+### Colab GPUs: detection and presets
+Colab Pro gives whatever GPU is free (an A100, else an L4, sometimes a T4), whatever the runtime type asked for. Both notebooks (`train_pi05.ipynb`, `train_pi05_extended.ipynb`) detect it in a cell before training (`nvidia-smi` and `torch.cuda.get_device_name()`), print it, pick a preset from `src/policy/gpu_presets.py` and record GPU + preset + estimate in `run_meta.json` next to the checkpoints on Drive (`chess_pi05/<run>/run_meta.json`). The EFFECTIVE batch is always 32 (the paper's); only the split between per-step batch and accumulation changes. The plan cell prints estimated hours and compute units for the requested steps and stops if they exceed `BUDGET_UNITS`. Checkpoints go to Drive every `save_every` steps (about 40-50 minutes of training on any GPU), so a recycled runtime loses at most that; re-run all cells and training resumes.
+
+| GPU | preset | batch x accum | dtype | VLM layers trained | step time (estimate) | steps/h | units/h |
+|---|---|---|---|---|---|---|---|
+| A100 80 GB (also H100, G4) | `A100-80G` | 8 x 4 | bf16 | 10 | 5.0 s | 720 | 11.77 |
+| A100 40 GB | `A100-40G` | 8 x 4 | bf16 | 10 | 5.6 s | 640 | 11.77 |
+| L4 24 GB | `L4-24G` | 2 x 16 | bf16 | 6 | ~19 s | ~190 | 4.82 |
+| T4 16 GB | refused | - | fp16 | - | - | - | 1.84 |
+
+A100 numbers come from the 6,400-step `pi05_king_reach_v1` run; the L4 time is an estimate (FLOPs ratio) until a run measures it, and units per step are then about the same on both (A100 ~0.0033, L4 ~0.0071 units per step at these numbers: the A100 is cheaper per step, the L4 only per hour). All presets use gradient checkpointing. A T4 has no bf16 and 16 GB, which pi0.5 does not fit with an optimizer: the notebook stops with a message to change the runtime (`select(..., force=True)` overrides). Tests: `pytest tests/test_gpu_presets.py` (selection logic with mocked GPU names, the batch invariant, budget stop, and both notebooks' detection cells executed with mocked GPUs).
