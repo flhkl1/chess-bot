@@ -37,6 +37,13 @@ class Replayer:
             raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
         if check_only:
             return []
+        self.estop.arm()
+        try:
+            return self._stream(plan)
+        finally:
+            self.estop.disarm()
+
+    def _stream(self, plan):
         dl = Deadline(self.seg_timeout / max(self.scale, 1e-3) if self.scale < 1 else self.seg_timeout, plan.name)
         dt = plan.dt / self.scale
         ck = {c[0]: c for c in plan.checkpoints}

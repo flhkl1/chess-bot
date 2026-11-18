@@ -89,9 +89,13 @@ class EStop:
         self.flag_file, self._ev = Path(flag_file), threading.Event()
         self._old = None
         self._tty = None
+        self._kb = use_keyboard
         if use_signal and threading.current_thread() is threading.main_thread():
             self._old = signal.signal(signal.SIGINT, lambda *_: self._ev.set())
-        if use_keyboard and sys.stdin.isatty():
+
+    def arm(self):
+        """Start listening to the keyboard (cbreak) - only while the arm is moving, so input() prompts stay normal."""
+        if self._kb and self._tty is None and sys.stdin.isatty():
             try:
                 import termios
                 import tty
@@ -99,6 +103,15 @@ class EStop:
                 tty.setcbreak(sys.stdin.fileno())
             except Exception:
                 self._tty = None
+
+    def disarm(self):
+        if self._tty is not None:
+            import termios
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self._tty)
+            self._tty = None
+
+    def reset(self):
+        self._ev.clear()
 
     def trip(self):
         self._ev.set()
@@ -117,9 +130,7 @@ class EStop:
             raise SafetyAbort("E-STOP")
 
     def close(self):
-        if self._tty is not None:
-            import termios
-            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self._tty)
+        self.disarm()
         if self._old is not None:
             signal.signal(signal.SIGINT, self._old)
 
