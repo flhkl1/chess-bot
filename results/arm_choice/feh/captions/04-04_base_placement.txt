@@ -1,0 +1,1 @@
+Where to put the pan axis (arm facing the board centre). Red outline = fully workable placements: always mid-side of the board (behind White or on either side), pan axis 60-75 mm off the playing area. Corner placements are far worse and a 57 mm board has no workable placement.

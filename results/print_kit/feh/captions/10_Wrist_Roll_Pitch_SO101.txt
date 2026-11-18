@@ -1,0 +1,5 @@
+Wrist roll / pitch (stock)
+SPARE - stock, unchanged; reuse from current arm; quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 36 x 78 x 62 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 4m 14s, 42 g (+12 g support); MK3S+ 4h 44m 43s, 41 g (+12 g support).
+File: stl/stock_oriented/Wrist_Roll_Pitch_SO101.stl

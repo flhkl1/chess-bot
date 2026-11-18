@@ -1,0 +1,5 @@
+Forearm (stock)
+SPARE - not used by the extended follower; quantity 1; only for a stock leader arm or to restore the old arm
+Printed as shown (z up), size 131 x 64 x 24 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 3m 57s, 56 g (+3 g support); MK3S+ 5h 6m 15s, 53 g (+3 g support).
+File: stl/stock_oriented/Under_arm_SO101.stl

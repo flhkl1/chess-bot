@@ -1,0 +1,1 @@
+Smallest tilt that makes the whole board workable (grasp, carry over a king, tray, clock), by square size. Extended: 34 mm vertical, 40 mm at 15 deg, 46 mm at 40 deg, 52 mm at 60 deg. Stock: 31 mm needs 40 deg (Kripner's board), 38 mm needs 60 deg. Square sizes >= 56 mm do not work for any variant.

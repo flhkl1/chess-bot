@@ -1,0 +1,5 @@
+Waveshare board mounting plate (stock)
+SPARE - stock, unchanged; reuse from current arm; quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 8 x 51 x 42 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 28m 58s, 12 g (+2 g support); MK3S+ 1h 10m 1s, 12 g (+2 g support).
+File: stl/stock_oriented/WaveShare_Mounting_Plate_SO101.stl

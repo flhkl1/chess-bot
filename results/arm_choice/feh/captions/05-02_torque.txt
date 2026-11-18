@@ -1,0 +1,1 @@
+Static gravity torque with a 60 g weighted king. Extended shoulder at a 45 mm board's far corner (r=420): 1.24 N.m = 65% of the 7.4 V stall (19.5 kg.cm), 42% of the 12 V stall (30 kg.cm). Stock at its own limit (r=380): 1.0 N.m. All follower joints are 1/345; use 12 V servos on shoulder_lift and elbow_flex for margin.

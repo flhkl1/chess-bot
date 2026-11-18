@@ -1,0 +1,1 @@
+Where the tip can go (r from the pan axis vs height) for gripper tilt <= 2, 15 and 45 deg. The black lines are the far-corner distances of 45/51/57 mm boards with the base 60 mm behind the board: the stock arm is far inside them, the extended arm just reaches 45 and 51 mm at 45 deg tilt, nothing reaches 57 mm at the pawn/king grasp heights.

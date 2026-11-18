@@ -1,0 +1,1 @@
+TCP error from joint errors (encoder +-0.044 deg, backlash +-0.5 deg per joint). At equal r the two arms are within a few percent (9.5 mm worst case at r=300); the extended arm adds reach, not error per mm: 12.2 mm worst / 6.3 mm RMS at r=420, 4 mm of it from the pan joint. Encoder quantisation alone is under 1 mm.
