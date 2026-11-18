@@ -30,8 +30,8 @@ SUF = os.environ.get("IK_SUFFIX", {"short": "", "stock": "", "extended": "_ext"}
 
 def run(name, workers=4, seed=11, mode="wrist"):
     b = chess.Board(CASES[name][0]) if name in CASES else chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1")
-    L = layout_for(SQ, ARM, robot_white=b.turn)
-    w = SimWorld(L, seed=seed, arm=ARM)
+    L = layout_for(SQ, ARM, robot_white=b.turn, piece_set=os.environ.get("IK_SET", "polyhaven_staunton"))
+    w = SimWorld(L, seed=seed, arm=ARM, knight_tidy=True)
     w.reset_arms()
     mo = Skills(w, 0)
     ref = Refiner(w)
