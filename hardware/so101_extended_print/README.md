@@ -1,5 +1,11 @@
 # Print kit: modified SO-101 for the chess robot (issue #32)
 
+> # ON HOLD: do not print the arm links yet
+>
+> The user's requirement is that **every board square is reachable at 15 degrees tilt or less** ("all green" on the #31 heat map), for boards with squares **up to 57 mm**. The Extended links (+50 mm) are all-green only up to about **40 mm** squares, so the links in this kit are probably **not the final size**.
+> The 57 mm study (#31, PR #44) will pick one of: longer links (about +60 mm beyond Extended per link), a rail along the board's depth, or two arms/stations. Until it decides, **only the small fit-test gauges (`0_fit_gauges`, 23 min) are safe to print.** Do not print `1a_follower_links`, `1b_leader_links`, or any other arm part.
+> When the size is chosen, the link STLs get replaced at the exact chosen length for both follower and leader (`tools/lengthen_link.py` prepares that, see `LENGTHENING.md`); the slicer plates and times are regenerated then. The rest of the kit (settings, Supernode, BOM, assembly, leader) stays valid.
+
 Everything to print the **Extended SO-101** (upper arm and forearm +50 mm) at Supernode, Cory Hall. #31 decided on the **Extended** arm (2026-11-17); the 6-DoF parts stay in `upstream/` only.
 
 **The short version.** The extended arm differs from the stock SO-101 in exactly **two printed parts**. Print those two (plus a fit gauge and the wrist-camera mount our code assumes) and reuse everything else from the current arm.
