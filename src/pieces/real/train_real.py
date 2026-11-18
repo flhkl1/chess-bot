@@ -10,6 +10,7 @@ kept (board: val heatmap loss; squares: val per-square 13-class accuracy with gr
 
 import argparse
 import json
+import shutil
 import os
 import sys
 import time
@@ -59,6 +60,8 @@ def main():
     ap.add_argument("--arch", default="squares", help="squares | r18-current | r18-tight | dinos-frozen-current | dinos-ft-current | ... (stress/crop_models.py)")
     ap.add_argument("--bs_sq", type=int, default=0)
     ap.add_argument("--extra", default=None, help="JSON list of multi-style frames [{path, corners}] added to the TRAIN set (board net)")
+    ap.add_argument("--resume", action="store_true", help="continue from <out>/ckpt.pt (model, optimizer, scheduler, scaler, epoch, batch)")
+    ap.add_argument("--ckpt_every", type=int, default=1000, help="batches between full checkpoints")
     ap.add_argument("--save_last", action="store_true", help="also save the final-epoch weights as <net>_last.pt (selection by ChessReD val alone can pick a barely-adapted epoch in self-training)")
     ap.add_argument("--init", default=None, help="state_dict to start from (self-training rounds start from the previous BoardNet)")
     ap.add_argument("--extra_val", default=None, help="JSON list of multi-style val frames (square net monitoring)")
@@ -95,10 +98,34 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, [g["lr"] for g in opt.param_groups], total_steps=a.epochs * len(dl))
     scaler = torch.amp.GradScaler()
     best, hist = -1e9, []
-    for ep in range(a.epochs):
+    ck_path = os.path.join(a.out, "ckpt.pt")
+    ep0, bi0, tot0 = 0, 0, 0.0
+
+    def save_ckpt(ep_, bi_, tot_):
+        if shutil.disk_usage(a.out).free < 2e9:
+            print("  WARNING: < 2 GB free, checkpoint skipped", flush=True)
+            return
+        torch.save({"m": m.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "scaler": scaler.state_dict(), "scale": scale.data, "bias": bias.data, "ep": ep_, "bi": bi_, "tot": tot_, "best": best, "hist": hist}, ck_path + ".tmp")
+        os.replace(ck_path + ".tmp", ck_path)
+
+    if a.resume and os.path.exists(ck_path):
+        ck = torch.load(ck_path, map_location="cuda", weights_only=False)
+        m.load_state_dict(ck["m"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        scaler.load_state_dict(ck["scaler"])
+        scale.data.copy_(ck["scale"])
+        bias.data.copy_(ck["bias"])
+        ep0, bi0, tot0, best, hist = ck["ep"], ck["bi"], ck["tot"], ck["best"], ck["hist"]
+        print(f"RESUMED from epoch {ep0 + 1} batch {bi0} ({time.strftime('%H:%M:%S')})", flush=True)
+    for ep in range(ep0, a.epochs):
         m.train()
-        t0, tot = time.time(), 0.0
-        for b in dl:
+        t0, tot = time.time(), (tot0 if ep == ep0 else 0.0)
+        torch.manual_seed(1234 + ep)  # same shuffle order after a resume
+        skip = bi0 if ep == ep0 else 0
+        for bi, b in enumerate(dl):
+            if bi < skip:
+                continue
             if a.net == "board":
                 x, hm = b[0].cuda(non_blocking=True), b[1].cuda(non_blocking=True)
                 with torch.autocast("cuda", dtype=torch.float16):
@@ -117,9 +144,10 @@ def main():
             scaler.update()
             sched.step()
             tot += loss.item()
-            nb = locals().get("nb", 0) + 1
-            if nb % 300 == 0:
-                print(f"  ep {ep + 1} batch {nb % len(dl)}/{len(dl)} loss {tot / ((nb - 1) % len(dl) + 1):.3f} {time.time() - t0:.0f}s", flush=True)
+            if (bi + 1) % 300 == 0:
+                print(f"  ep {ep + 1} batch {bi + 1}/{len(dl)} loss {tot / (bi + 1 - skip + (0 if skip == 0 else 0)):.3f} {time.time() - t0:.0f}s", flush=True)
+            if (bi + 1) % a.ckpt_every == 0:
+                save_ckpt(ep, bi + 1, tot)
         if a.net == "board":
             m.eval()
             with torch.no_grad():
@@ -137,6 +165,7 @@ def main():
         if score > best:
             best = score
             torch.save(m.state_dict(), os.path.join(a.out, f"{a.net}.pt"))
+        save_ckpt(ep + 1, 0, 0.0)
     json.dump({"args": vars(a), "n_train": len(tr), "n_train_real": n_real, "n_val": len(va), "history": hist, "best_val": float(best)}, open(os.path.join(a.out, "history.json"), "w"), indent=1)
 
 
