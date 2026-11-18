@@ -108,12 +108,17 @@ class Player:
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[w.typ[name]]
         est, sc = self.refiner(mo, name, c, typ=typ)
         off = float(np.linalg.norm(est - c))
-        rec = dict(sq=sq, measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
-        if off > self.adjust_frac * w.L.square or force:
-            mo.pick(name, est)
-            mo.place(c, where=("sq", sq))
-            rec["after_mm"] = float(np.linalg.norm(w.pos(name)[:2] - c) * 1000)
-            rec["adjusted"] = True
+        rec = dict(sq=sq, score=float(sc), measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
+        if (self.adjust_frac * w.L.square < off < 0.5 * w.L.square and sc > 0.45) or force:
+            try:
+                mo.pick(name, est)
+                mo.place(c, where=("sq", sq))
+                rec["after_mm"] = float(np.linalg.norm(w.pos(name)[:2] - c) * 1000)
+                rec["adjusted"] = True
+            except Fail as e:               # a failed re-centring must not fail the (already completed) move
+                rec["adjusted"] = False
+                rec["failed"] = f"{e.phase}: {e.why}"
+                mo.held = None
         else:
             rec["adjusted"] = False
         self.adjust_log.append(rec)

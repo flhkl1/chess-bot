@@ -1,2 +1,6 @@
 1 e4 normal FAIL grasp: jaw closed on nothing err=nanmm t=9.5s knocked=[] tilt=0
 attempt 0 seed 60 plies played 0 of 33
+1 e4 normal FAIL grasp: jaw closed on nothing err=nanmm t=10.2s knocked=[] tilt=0
+attempt 1 seed 61 plies played 0 of 33
+1 e4 normal FAIL grasp: jaw closed on nothing err=nanmm t=4.0s knocked=[] tilt=0
+attempt 2 seed 62 plies played 0 of 33

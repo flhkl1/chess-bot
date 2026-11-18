@@ -1,5 +1,0 @@
-promo_capture b2c1q OK err=10.4mm t=32s tilt=8
-capture a6b5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
-capture b5a4 OK err=0.9mm t=16s tilt=0
-normal g1g2 OK err=10.6mm t=11s tilt=0
-normal b1c3 OK err=0.6mm t=12s tilt=0

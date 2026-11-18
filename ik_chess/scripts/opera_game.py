@@ -80,6 +80,27 @@ if __name__ == "__main__":
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
     moves = opera_moves()
+    if a.attempts > 1:           # each attempt in its own process (frees renderers/models); first complete game wins
+        import subprocess, tempfile
+        attempts = []
+        for k in range(a.attempts):
+            outk = tempfile.mktemp(suffix=".json")
+            cmd = [sys.executable, __file__, "--arm", a.arm, "--mode", a.mode, "--seed", str(a.seed + k), "--offset", str(a.offset),
+                   "--attempts", "1", "--out", outk, "--border", str(a.border), "--rot", str(a.rot), "--trans", str(a.trans),
+                   "--max-plies", str(a.max_plies), "--size", a.size, "--workers", str(a.workers)]
+            if a.adjust:
+                cmd.append("--adjust")
+            if a.square:
+                cmd += ["--square", str(a.square)]
+            if a.video:
+                cmd += ["--video", a.video]
+            rc = subprocess.run(cmd).returncode
+            attempts += json.load(open(outk))
+            if rc == 0:
+                break
+        if a.out:
+            json.dump(attempts, open(a.out, "w"), indent=1, default=float)
+        sys.exit(0 if rc == 0 else 3)
     attempts = []
     for k in range(a.attempts):
         log, tr = play_game(moves, a, a.seed + k)
@@ -90,10 +111,12 @@ if __name__ == "__main__":
             break
     if a.out:
         json.dump(attempts, open(a.out, "w"), indent=1, default=float)
-    if a.video and tr is not None:
+    ok_all = done == len(moves[:a.max_plies])
+    if a.video and tr is not None and ok_all:
         sz = tuple(int(x) for x in a.size.split("x"))
         tr.hold(40)
         npz = a.video.replace(".mp4", ".trace.npz")
         tr.save(npz)
         from ik_chess.record import render_trace
         render_trace(npz, a.video, size=sz, workers=a.workers)
+    sys.exit(0 if ok_all else 3)
