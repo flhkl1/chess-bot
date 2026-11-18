@@ -616,6 +616,7 @@ class Skills(Motion):
         goal[5] = q0[5]
         goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
         chains = [[goal]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct first, then via the ready pose / lifted arcs
+        chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
         for chain in chains:
             pts, prev = [], q0
             for q in chain:
