@@ -1,0 +1,5 @@
+Base (stock)
+SPARE - stock, unchanged; reuse from current arm; quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 111 x 72 x 87 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 4h 2m 55s, 110 g (+9 g support); MK3S+ 10h 40m 44s, 104 g (+8 g support).
+File: stl/stock_oriented/Base_SO101.stl

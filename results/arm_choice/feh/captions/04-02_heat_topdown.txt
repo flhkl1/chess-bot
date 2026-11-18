@@ -1,0 +1,1 @@
+Top-down heat maps with the base centred behind the board (60 mm from the edge). Number = smallest gripper tilt that grasps both a pawn and a king on that square. Extended at 45 mm: all 64 squares, worst 30 deg; at 57 mm: 62/64 squares but up to 60 deg. Stock at 45 mm: 62/64 squares, up to 70 deg.

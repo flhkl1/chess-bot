@@ -1,0 +1,1 @@
+Trade-offs: extended needs no software change (stock so101_follower, update lengths in IK/URDF), print two plates (and two more for the leader), longer cables, ideally 12 V servos on two joints; the pi0.5 checkpoint was trained on the stock kinematics, so re-fine-tune on new demos. The 6-DoF arm adds a plugin and a 7th joint but no reach.

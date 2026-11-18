@@ -1,0 +1,5 @@
+Wrist camera mount (hex-nut, 32x32 UVC)
+DEFAULT PRINT - our wrist-camera code (#30) assumes this mount; quantity 1; official SO-101 mount; our wrist_cam.py assumes it
+Printed as shown (z up), size 66 x 43 x 35 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 31m 27s, 14 g (+2 g support); MK3S+ 1h 18m 18s, 13 g (+2 g support).
+File: stl/optional/wrist_hexnut_camera_mount.stl

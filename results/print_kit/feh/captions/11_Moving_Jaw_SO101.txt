@@ -1,0 +1,5 @@
+Moving jaw (stock)
+SPARE - stock, unchanged; reuse from current arm; quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 92 x 48 x 22 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 58m 10s, 20 g (+3 g support); MK3S+ 2h 12m 45s, 19 g (+3 g support).
+File: stl/stock_oriented/Moving_Jaw_SO101.stl

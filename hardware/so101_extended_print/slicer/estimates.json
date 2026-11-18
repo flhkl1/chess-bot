@@ -1,0 +1,366 @@
+{
+ "bambu_x1c/1_extended_links": {
+  "plates": [
+   {
+    "time": "5h 30m 49s",
+    "filament_g": 155.16,
+    "support_g": 7.7,
+    "objects": [
+     "Upper_arm_SO101_extended.stl",
+     "Under_arm_SO101_extended.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_extended.stl",
+   "Under_arm_SO101_extended.stl"
+  ]
+ },
+ "bambu_x1c/0_fit_gauges": {
+  "plates": [
+   {
+    "time": "23m 8s",
+    "filament_g": 13.82,
+    "support_g": 0.0,
+    "objects": [
+     "Gauge_0.STL",
+     "Gauge_tight_1.STL"
+    ]
+   }
+  ],
+  "files": [
+   "Gauge_0.STL",
+   "Gauge_tight_1.STL"
+  ]
+ },
+ "bambu_x1c/2_wrist_camera_mount": {
+  "plates": [
+   {
+    "time": "31m 3s",
+    "filament_g": 14.06,
+    "support_g": 1.8,
+    "objects": [
+     "wrist_hexnut_camera_mount.stl"
+    ]
+   }
+  ],
+  "files": [
+   "wrist_hexnut_camera_mount.stl"
+  ]
+ },
+ "bambu_x1c/3_stock_spare_a_base_and_pitch": {
+  "plates": [
+   {
+    "time": "7h 2m 9s",
+    "filament_g": 186.91,
+    "support_g": 19.3,
+    "objects": [
+     "Base_SO101.stl",
+     "Rotation_Pitch_SO101.stl",
+     "Base_motor_holder_SO101.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Base_SO101.stl",
+   "Rotation_Pitch_SO101.stl",
+   "Base_motor_holder_SO101.stl"
+  ]
+ },
+ "bambu_x1c/3_stock_spare_b_wrist_and_jaw": {
+  "plates": [
+   {
+    "time": "6h 59m 49s",
+    "filament_g": 157.01,
+    "support_g": 30.3,
+    "objects": [
+     "Wrist_Roll_Follower_SO101.stl",
+     "Moving_Jaw_SO101.stl",
+     "Wrist_Roll_Pitch_SO101.stl",
+     "Motor_holder_SO101_Wrist.stl",
+     "Motor_holder_SO101_Base.stl",
+     "WaveShare_Mounting_Plate_SO101.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Wrist_Roll_Follower_SO101.stl",
+   "Wrist_Roll_Pitch_SO101.stl",
+   "Moving_Jaw_SO101.stl",
+   "Motor_holder_SO101_Base.stl",
+   "Motor_holder_SO101_Wrist.stl",
+   "WaveShare_Mounting_Plate_SO101.stl"
+  ]
+ },
+ "bambu_x1c/3_stock_spare_c_stock_links": {
+  "plates": [
+   {
+    "time": "4h 37m 38s",
+    "filament_g": 123.57,
+    "support_g": 5.9,
+    "objects": [
+     "Upper_arm_SO101.stl",
+     "Under_arm_SO101.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101.stl",
+   "Under_arm_SO101.stl"
+  ]
+ },
+ "bambu_x1c/4_overhead_uvc32_arm_base": {
+  "plates": [
+   {
+    "time": "1h 24m 29s",
+    "filament_g": 42.87,
+    "support_g": 0.8,
+    "objects": [
+     "overhead_uvc32_arm_base.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_arm_base.stl"
+  ]
+ },
+ "bambu_x1c/4_overhead_uvc32_cam_mount_bottom": {
+  "error": "slice failed"
+ },
+ "bambu_x1c/4_overhead_uvc32_cam_mount_middle": {
+  "plates": [
+   {
+    "time": "2h 10m 47s",
+    "filament_g": 61.77,
+    "support_g": 1.2,
+    "objects": [
+     "overhead_uvc32_cam_mount_middle.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_cam_mount_middle.stl"
+  ]
+ },
+ "bambu_x1c/4_overhead_uvc32_cam_mount_top": {
+  "plates": [
+   {
+    "time": "2h 29m 25s",
+    "filament_g": 72.92,
+    "support_g": 2.6,
+    "objects": [
+     "overhead_uvc32_cam_mount_top.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_cam_mount_top.stl"
+  ]
+ },
+ "bambu_x1c/4_overhead_webcam_cam_mount_bottom": {
+  "error": "slice failed"
+ },
+ "bambu_x1c/4_overhead_webcam_cam_mount_top": {
+  "error": "slice failed"
+ },
+ "prusa_mk3s/1_extended_links": {
+  "plates": [
+   {
+    "time": "13h 51m 49s",
+    "filament_g": 147.95,
+    "support_g": 7.2,
+    "objects": [
+     "Upper_arm_SO101_extended.stl",
+     "Under_arm_SO101_extended.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_extended.stl",
+   "Under_arm_SO101_extended.stl"
+  ]
+ },
+ "prusa_mk3s/0_fit_gauges": {
+  "plates": [
+   {
+    "time": "1h 6m 59s",
+    "filament_g": 13.15,
+    "support_g": 0.0,
+    "objects": [
+     "Gauge_0.STL",
+     "Gauge_tight_1.STL"
+    ]
+   }
+  ],
+  "files": [
+   "Gauge_0.STL",
+   "Gauge_tight_1.STL"
+  ]
+ },
+ "prusa_mk3s/2_wrist_camera_mount": {
+  "plates": [
+   {
+    "time": "1h 16m 58s",
+    "filament_g": 13.39,
+    "support_g": 1.5,
+    "objects": [
+     "wrist_hexnut_camera_mount.stl"
+    ]
+   }
+  ],
+  "files": [
+   "wrist_hexnut_camera_mount.stl"
+  ]
+ },
+ "prusa_mk3s/3_stock_spare_a_base_and_pitch": {
+  "plates": [
+   {
+    "time": "18h 8m 38s",
+    "filament_g": 177.4,
+    "support_g": 17.6,
+    "objects": [
+     "Base_SO101.stl",
+     "Rotation_Pitch_SO101.stl",
+     "Base_motor_holder_SO101.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Base_SO101.stl",
+   "Rotation_Pitch_SO101.stl",
+   "Base_motor_holder_SO101.stl"
+  ]
+ },
+ "prusa_mk3s/3_stock_spare_b_wrist_and_jaw": {
+  "plates": [
+   {
+    "time": "16h 40m 48s",
+    "filament_g": 150.31,
+    "support_g": 27.1,
+    "objects": [
+     "Wrist_Roll_Follower_SO101.stl",
+     "Moving_Jaw_SO101.stl",
+     "Wrist_Roll_Pitch_SO101.stl",
+     "Motor_holder_SO101_Wrist.stl",
+     "Motor_holder_SO101_Base.stl",
+     "WaveShare_Mounting_Plate_SO101.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Wrist_Roll_Follower_SO101.stl",
+   "Wrist_Roll_Pitch_SO101.stl",
+   "Moving_Jaw_SO101.stl",
+   "Motor_holder_SO101_Base.stl",
+   "Motor_holder_SO101_Wrist.stl",
+   "WaveShare_Mounting_Plate_SO101.stl"
+  ]
+ },
+ "prusa_mk3s/3_stock_spare_c_stock_links": {
+  "plates": [
+   {
+    "time": "11h 25m 28s",
+    "filament_g": 117.88,
+    "support_g": 5.5,
+    "objects": [
+     "Upper_arm_SO101.stl",
+     "Under_arm_SO101.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101.stl",
+   "Under_arm_SO101.stl"
+  ]
+ },
+ "prusa_mk3s/4_overhead_uvc32_arm_base": {
+  "plates": [
+   {
+    "time": "3h 25m 45s",
+    "filament_g": 40.37,
+    "support_g": 0.8,
+    "objects": [
+     "overhead_uvc32_arm_base.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_arm_base.stl"
+  ]
+ },
+ "prusa_mk3s/4_overhead_uvc32_cam_mount_bottom": {
+  "plates": [
+   {
+    "time": "11h 14m 29s",
+    "filament_g": 108.64,
+    "support_g": 16.3,
+    "objects": [
+     "overhead_uvc32_cam_mount_bottom.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_cam_mount_bottom.stl"
+  ]
+ },
+ "prusa_mk3s/4_overhead_uvc32_cam_mount_middle": {
+  "plates": [
+   {
+    "time": "5h 18m 6s",
+    "filament_g": 58.63,
+    "support_g": 1.0,
+    "objects": [
+     "overhead_uvc32_cam_mount_middle.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_cam_mount_middle.stl"
+  ]
+ },
+ "prusa_mk3s/4_overhead_uvc32_cam_mount_top": {
+  "plates": [
+   {
+    "time": "6h 19m 52s",
+    "filament_g": 70.05,
+    "support_g": 2.4,
+    "objects": [
+     "overhead_uvc32_cam_mount_top.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_uvc32_cam_mount_top.stl"
+  ]
+ },
+ "prusa_mk3s/4_overhead_webcam_cam_mount_bottom": {
+  "plates": [
+   {
+    "time": "11h 14m 29s",
+    "filament_g": 108.64,
+    "support_g": 16.3,
+    "objects": [
+     "overhead_webcam_cam_mount_bottom.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_webcam_cam_mount_bottom.stl"
+  ]
+ },
+ "prusa_mk3s/4_overhead_webcam_cam_mount_top": {
+  "plates": [
+   {
+    "time": "7h 32m 25s",
+    "filament_g": 83.01,
+    "support_g": 2.3,
+    "objects": [
+     "overhead_webcam_cam_mount_top.stl"
+    ]
+   }
+  ],
+  "files": [
+   "overhead_webcam_cam_mount_top.stl"
+  ]
+ }
+}

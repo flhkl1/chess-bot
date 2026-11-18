@@ -74,14 +74,17 @@ def fig_boards(out):
         ["FIDE (older E.I.01A text, Lombardia copy)", "50-65 mm", "85-105 mm", "", "same base rule"],
         ["USCF", "2-2.5 in (51-64 mm)", "3.375-4.5 in; std 3.75 in (95 mm)", "20-22 in", "std tournament set: 2.25 in = 57 mm squares"],
         ["House of Staunton regulation set", "2.25 in (57 mm)", "3.75 in (95 mm)", "16-21 in", "retailer"],
-        ["Typical club / medium set", "~45-51 mm (1.75-2 in)", "~75-90 mm", "~38-45 cm", "casual play 2-2.5 in (uscfsales)"],
+        ["Typical club / medium set", "~45-51 mm (1.75-2 in)", "~75-90 mm", "~38-45 cm", "our estimate; uscfsales: casual play 2-2.5 in"],
         ["Kripner's sim board (our checkpoint)", "30.9 mm", "63 mm", "29 cm", "toy scale"],
         ["Our Amazon set B07LF51GRC (issue #5)", "not retrievable", "not retrievable", "", "listing blocked (503/403): measure it"],
         ["TARGET RANGE", "45 ... 57 mm", "75 ... 95 mm", "", "king ~ 1.67 x square (USCF 3.75/2.25)"],
     ]
     fig, ax = plt.subplots(figsize=(15, 6)); ax.axis("off")
-    t = ax.table(cellText=rows[1:], colLabels=rows[0], loc="center", cellLoc="left", colWidths=[0.28, 0.16, 0.2, 0.1, 0.3])
-    t.auto_set_font_size(False); t.set_fontsize(10); t.scale(1, 2.3)
+    import textwrap
+    wr = [34, 20, 26, 10, 38]
+    rows = [[textwrap.fill(c, wr[j]) for j, c in enumerate(r)] for r in rows]
+    t = ax.table(cellText=rows[1:], colLabels=rows[0], loc="center", cellLoc="left", colWidths=[0.27, 0.16, 0.19, 0.08, 0.3])
+    t.auto_set_font_size(False); t.set_fontsize(10); t.scale(1, 2.8)
     for j in range(5):
         t[(len(rows) - 1, j)].set_facecolor("#ffe9b0")
     ax.set_title("Chess board and piece sizes", fontsize=13)
@@ -213,6 +216,40 @@ def fig_torque(T, out):
     fig.savefig(out, dpi=110); plt.close(fig)
 
 
+def fig_tradeoffs(R, T, out):
+    def acc(arm, r, key="worst_backlash_mm"):
+        e = [x for x in T["accuracy"][arm] if x["r"] == r]
+        return f"{e[0][key]:.1f}" if e else "out of reach"
+    def tq(arm, r, j="shoulder_lift"):
+        e = [x for x in T["torque"][arm] if x["r"] == r and x["payload_kg"] > 0]
+        if not e:
+            return "out of reach"
+        v = e[0][j]
+        return f"{v:.2f} N.m ({100 * v / reach_stall('7.4V'):.0f}% / {100 * v / reach_stall('12V'):.0f}%)"
+    rows = [
+        ["", "Stock SO-101", "Extended (+50/+50)", "6-DoF elbow roll"],
+        ["shoulder-elbow / elbow-wrist (measured)", "116 / 135 mm", "165 / 185 mm", "116 / 134 mm"],
+        ["largest workable square, tilt <= 40 deg", f"{maxs(R,'stock','W',40):.0f} mm", f"{maxs(R,'extended','W',40):.0f} mm", f"{maxs(R,'so6dof','W',40):.0f} mm"],
+        ["TCP error, worst case, target at r=300 mm", acc("stock", 300) + " mm", acc("extended", 300) + " mm", acc("so6dof", 300) + " mm"],
+        ["TCP error, worst case, target at r=420 mm", acc("stock", 420) + " mm", acc("extended", 420) + " mm", acc("so6dof", 420) + " mm"],
+        ["shoulder torque at r=380, 60 g king (% of 7.4 V / 12 V stall)", tq("stock", 380), tq("extended", 380), tq("so6dof", 380)],
+        ["shoulder torque at r=420", tq("stock", 420), tq("extended", 420), tq("so6dof", 420)],
+        ["link bending under 3 N at the tip (estimate)", "< 0.05 mm", "< 0.1 mm", "< 0.05 mm + roll-joint play"],
+        ["software", "none", "none: stock so101_follower; update IK/URDF lengths", "so101e plugin, 7th joint (ID 7), new calibration"],
+        ["pi0.5 checkpoint (trained on the stock arm)", "as is", "re-fine-tune on new demos (kinematics changed)", "re-fine-tune and new action space"],
+        ["wrist camera hex-nut mount", "ok", "ok (on the gripper, untouched)", "ok"],
+        ["build effort", "baseline", "print 2 plates (+2 for the leader), longer cables, 12 V servos advised", "print 4 parts, +1 servo, plugin, recalibrate"],
+    ]
+    import textwrap
+    wr = [30, 22, 34, 32]
+    rows = [[textwrap.fill(c.replace("out of reach mm", "out of reach"), wr[j]) for j, c in enumerate(r)] for r in rows]
+    fig, ax = plt.subplots(figsize=(17, 8.5)); ax.axis("off")
+    tb = ax.table(cellText=rows[1:], colLabels=rows[0], loc="center", cellLoc="left", colWidths=[0.25, 0.2, 0.28, 0.27])
+    tb.auto_set_font_size(False); tb.set_fontsize(9.5); tb.scale(1, 3.0)
+    ax.set_title("Trade-offs (extended is the only variant that adds reach)", fontsize=13)
+    fig.savefig(out, dpi=110, bbox_inches="tight"); plt.close(fig)
+
+
 def reach_stall(v):
     return {"7.4V": 19.5 * 0.0980665, "12V": 30 * 0.0980665}[v]
 
@@ -223,7 +260,7 @@ def main():
     R = json.load(open(d / "reach.json")); T = json.load(open(d / "tradeoffs.json"))
     fig_overview(R, d / "fig_overview.png"); fig_boards(d / "fig_boards.png"); fig_rz(d / "fig_reach_rz.png")
     fig_heat(R, d / "fig_heat_topdown.png"); fig_min_tilt(R, d / "fig_min_tilt.png"); fig_placement(R, d / "fig_placement.png")
-    fig_accuracy(T, d / "fig_accuracy.png"); fig_torque(T, d / "fig_torque.png")
+    fig_accuracy(T, d / "fig_accuracy.png"); fig_tradeoffs(R, T, d / "fig_tradeoffs.png"); fig_torque(T, d / "fig_torque.png")
 
 
 if __name__ == "__main__":
