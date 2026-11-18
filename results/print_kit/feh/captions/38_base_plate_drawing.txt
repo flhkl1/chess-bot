@@ -1,3 +1,2 @@
-Base plate drawing: 250 x 250 x 12 mm plywood, cut by hand (not printed).
-Held down at its FOUR CORNERS: O5.5 holes 20 mm in from each edge, M4 T-nut or insert + M4 x 40 bolt + O12 washer into an 18 mm bench board (about 600 N each, assumption). Plain #8 screws are NOT enough; clamps alone are not allowed (stability study, PR #66).
-Pan axis 45 mm from the front edge; keep the 95 mm circle clear (the strut and pin sweep).
+Base plate drawing (follower): 250 x 250 x 12 mm plywood, cut by hand (not printed).
+Held down at its FOUR CORNERS, 20 mm in, to a FIXED SOLID bench top only: M4 bolt + O12 washer + nut below, or M4 T-nut with the flange on the UNDERSIDE (>= 1 kN); never #8 x 45 screws, never a T-nut flange on top. Base-to-plate: 2 x M5 x 30 bolts into M5 T-nuts, 20 mm clear of the rear edge. Pan axis 45 mm from the front edge. The leader stays stock.

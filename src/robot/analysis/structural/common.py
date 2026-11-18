@@ -109,6 +109,20 @@ def stl_path(link: str, ext: float, spring: bool = False) -> Path:
         return _kit_file("stl/split/assembled/Under_arm_SO101_plus150_assembled_split.stl")
     if link == "fore" and abs(ext - 150.0) < 1e-9:
         return _kit_file("stl/long_arm/Under_arm_SO101_plus150.stl")
+    if link == "upper" and spring == "yup":                  # split link, shoulder-end piece B printed standing (print-kit-fixes): whole assembled link, same native frame as the gusseted ear plate
+        out = SCRATCH / "stl" / "upper_ext140_split_assembled_print.stl"
+        if not out.exists():
+            import trimesh
+            from scipy.spatial import cKDTree
+            ref = trimesh.load(_stretched("upper", 140.0)); gus = trimesh.load(_kit_file("stl/long_arm/Upper_arm_SO101_plus140_spring.stl"))
+            R = np.array([[0, -1, 0], [-1, 0, 0], [0, 0, -1]], float)
+            sr, ss = ref.sample(30000), gus.sample(30000); tr = cKDTree(sr); x = ss @ R.T; x = x - x.min(0) + sr.min(0)
+            for _ in range(30):
+                d, i = tr.query(x); x = x + np.median(sr[i] - x, axis=0)
+            t = np.median(x - ss @ R.T, axis=0)
+            src = trimesh.load(_kit_file("stl/split/assembled/Upper_arm_SO101_plus140_spring_assembled_split.stl"))
+            trimesh.Trimesh(src.vertices @ R.T + t, src.faces.copy(), process=False).export(out)
+        return out
     if link == "upper" and spring:
         gusset = (spring is not False and spring != "v1" and abs(ext - 140.0) < 1e-9)       # print-kit-split: ear with root gusset, 6 perimeters
         out = SCRATCH / "stl" / f"upper_ext{ext:g}_spring{'_gusset' if gusset else ''}_print.stl"

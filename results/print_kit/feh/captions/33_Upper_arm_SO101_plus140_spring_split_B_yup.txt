@@ -1,5 +1,0 @@
-Upper arm, two-piece: piece B standing on its cheek face (LEADER shoulder end with the spring ear, 6 perimeters, brim)
-ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (leader); shoulder-end horn-hole prong with the layers parallel to the arm plane (issue #67 structural fix); ear pin vertical; use instead of the flat piece B for the leader
-Printed as shown (z up), size 158 x 46 x 70 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 4h 57m 24s, 110 g (+30 g support); MK3S+ 11h 13m 49s, 104 g (+27 g support).
-File: stl/split/Upper_arm_SO101_plus140_spring_split_B_yup.stl
