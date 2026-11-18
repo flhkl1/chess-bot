@@ -13,7 +13,8 @@ from ik_chess.world import SimWorld
 
 arm, bd = sys.argv[1], float(sys.argv[2])
 do_exec = "--exec" in sys.argv
-L = layout_for(default_square(arm), arm, border=bd, two_robots=True)
+import os
+L = layout_for(default_square(arm), arm, border=bd, two_robots=True, **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
 w = SimWorld(L, seed=int(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3].isdigit() else 5, arm=arm, offset_frac=0.10)
 w.reset_arms()
 mos = [Skills(w, k) for k in range(2)]
@@ -54,6 +55,6 @@ if do_exec:
         ex.append(dict(move=mv, ok=r.ok, phase=r.phase, why=r.why, err_mm=r.err_mm, tilt=r.max_tilt, knocked=r.knocked, sim_s=r.sim_s))
         print(ex[-1], flush=True)
     res["exec"] = ex
-out = Path(__file__).resolve().parents[2] / "results" / "ik_chess" / f"verify_start_{arm.replace(':', '_').replace(',', '_')}_b{int(bd * 1000)}.json"
+out = Path(__file__).resolve().parents[2] / "results" / "ik_chess" / f"verify_start_{arm.replace(':', '_').replace(',', '_')}_b{int(bd * 1000)}_gap{os.environ.get('IK_GAP', 'default')}.json"
 json.dump(res, open(out, "w"), indent=1, default=float)
 print("planning ok", sum(r["ok"] for r in rows), "of", len(rows))
