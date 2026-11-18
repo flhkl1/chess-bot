@@ -17,7 +17,7 @@ python src/pieces/camera/overhead_pose.py --square 45 --border 25 --arm extended
 ```
 Frame: robot frame of `board_geometry.py`, origin on the shoulder-pan axis (Kripner's world frame has its origin 38.8 mm behind it), +x robot's right, +y toward the board, table z = 0.
 
-Inputs: board model (square size, border, thickness, corners), arm preset, base placement (default pan axis to playing area: short 75 mm = Kripner's 114 mm from his base origin, extended and long 70 mm), intrinsics
+Inputs: board model (square size, border, thickness, corners), arm preset, base placement (default pan axis to playing area = `layout.recommended_gap`: 100 mm for borders up to 40 mm, 113 mm for 41-51 mm, extended and long; short 75 mm = Kripner's 114 mm from his base origin), intrinsics
 (default 74.9 deg HFOV, 1280x720), keep-out: `keepout_regions` (clock, trays, mm rectangles), `keepout_points` (any arm swept volume), `occluder_points` or `imaging_q` (the arm in its IMAGING pose;
 defaults are the IK agent's `ik_chess/assets/imaging_poses.json`: pan -1.9 rad, the arm parked sideways), `include_points` (anything else that must be in frame).
 
@@ -51,7 +51,7 @@ are always steeper). Anything it cannot meet is printed as `TRADE-OFF` and retur
 
 ### How to mount (real robot)
 1. Measure the board (square, border, thickness) and the pan-axis-to-playing-area distance; run the CLI above; it prints the lens position, tilt, where the pole goes and the pixel positions of the board corners.
-2. Stand: table clamp + vertical pole + horizontal boom. The official SO-ARM100 overhead mounts are one fixed pose (lens about 116 mm right, 392 mm up) and only fit Kripner's 30.9 mm board.
+2. Stand: table clamp + vertical pole + horizontal boom. If the long arm and the board are screwed to one shared platform (the stability spec is still open), clamp or bolt the pole to that platform: the pole base position printed by the CLI (setback behind the lens) must then lie on the platform or its extension, and the tilt of the platform adds to the camera tilt, so re-check the corner pixels. The official SO-ARM100 overhead mounts are one fixed pose (lens about 116 mm right, 392 mm up) and only fit Kripner's 30.9 mm board.
 3. Lens at the printed (x, y, z); pole base at the printed setback behind the lens; tilt down by the printed angle; check the live undistorted view: border at least 5% inside, every square at least 40 px; fix focus.
 4. Park the arm in its imaging pose and check no square is covered; hand-jog the arm over a1, h1, a8, h8, the clock and the tray: lens 60 mm and stand 50 mm clear.
 5. Calibrate with ChArUco (#35): the calibration, not the numbers here, defines the exact pose. Detect the four playing-area corners once on the first snapshot and check them by eye: wide decorated borders broke the automatic detector on ChessQ (see the deck slide on wide borders).
