@@ -1,0 +1,83 @@
+{
+ "uci": "e2e4",
+ "ok": true,
+ "phase": "",
+ "err_mm": 1.3699931299204986,
+ "knocked": [],
+ "first_try_ok": false,
+ "eventual_ok_no_restore": true,
+ "state_restores": 0,
+ "n_7_4_events": 0,
+ "paused": false,
+ "retries": 1,
+ "attempts": [
+  {
+   "attempt": 0,
+   "phase": "forced",
+   "why": "scripted failure right after the grasp (piece in the jaws)",
+   "knocked": []
+  }
+ ],
+ "events": [
+  {
+   "type": "ply_start",
+   "frame": 110,
+   "t": 0.0,
+   "arm": 1,
+   "piece": null,
+   "sq": null,
+   "text": "e2e4",
+   "attempt": 1
+  },
+  {
+   "type": "grasp",
+   "frame": 142,
+   "t": 2.56,
+   "arm": 1,
+   "piece": "w_P_4",
+   "sq": "e2",
+   "text": "",
+   "attempt": 1
+  },
+  {
+   "type": "release",
+   "frame": 169,
+   "t": 4.74,
+   "arm": 1,
+   "piece": "w_P_4",
+   "sq": "e4",
+   "text": "",
+   "attempt": 1
+  },
+  {
+   "type": "press",
+   "frame": 206,
+   "t": 7.68,
+   "arm": 1,
+   "piece": null,
+   "sq": "button:w",
+   "text": "",
+   "attempt": 1
+  },
+  {
+   "type": "home",
+   "frame": 220,
+   "t": 8.8,
+   "arm": 1,
+   "piece": null,
+   "sq": null,
+   "text": "",
+   "attempt": 1
+  },
+  {
+   "type": "ply_end",
+   "frame": 220,
+   "t": 8.8,
+   "arm": 1,
+   "piece": null,
+   "sq": null,
+   "text": "e2e4 ok",
+   "attempt": 1
+  }
+ ]
+}

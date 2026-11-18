@@ -51,6 +51,19 @@ def _load_mesh_sets():
 
 MESH_SETS = _load_mesh_sets()        # real Staunton meshes (profiles for collision, the mesh itself as visual)
 PIECE_SETS.update(MESH_SETS)
+MAX_KING_HEIGHT = 0.095     # m: default cap (FIDE C.02 king 78-102 mm); the 116 mm king of the old 1.84x scale made castling infeasible near the robot base
+SET_KING_HEIGHT = {}      # set name -> absolute king height (m) at which the set is built; absent: scale with the square (square / DEFAULT.square)
+
+
+def register_piece_set(name, profiles, king_height_m=None):
+    """Registry hook for new piece sets. `profiles` = {king|queen|rook|bishop|knight|pawn: dict(h=height m at scale 1, mass=kg, r=[slice radii])}
+    in the Kripner format (5 mm slices from the base); `king_height_m` = the set's real king height (FIDE C.02: 78-102 mm): the piece scale is then
+    king_height_m / profiles['king']['h'], independent of the board's square size. Select it with layout_for(..., piece_set=name)."""
+    PIECE_SETS[name] = profiles
+    if king_height_m:
+        SET_KING_HEIGHT[name] = float(king_height_m)
+
+
 PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 
@@ -293,4 +306,9 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
                         border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs, button_dx=cl / 2 - 0.022, clock_yaw_deg=90.0,
                         yaw_deg=180.0 if robot_white else 0.0)
     lay = lay.with_(**kw) if kw else lay
+    ps = lay.piece_set
+    if ps in SET_KING_HEIGHT:                  # per-set piece scale from the set's real king height
+        lay = lay.with_(piece_scale=SET_KING_HEIGHT[ps] / PIECE_SETS[ps]["king"]["h"])
+    else:                                      # default: pieces scale with the square, but a king is never taller than a FIDE-like 95 mm
+        lay = lay.with_(piece_scale=min(lay.piece_scale, MAX_KING_HEIGHT / PIECE_SETS[ps]["king"]["h"]))
     return lay

@@ -89,7 +89,7 @@ def main():
             r, nre = pl.play_with_retries(b, mv, a.retries)
         else:
             r, nre = pl.play(b, mv), 0
-        rec = dict(tag=a.tag, arm=arm_name(a.arm), retries_allowed=a.retries, retries_used=nre, first_try_ok=bool(r.ok and nre == 0), mode=a.mode, adjust=a.adjust, rot=a.rot, trans=a.trans, trial=t, seed=a.seed, fen=b.fen(),
+        rec = dict(tag=a.tag, arm=arm_name(a.arm), retries_allowed=a.retries, retries_used=nre, n74=getattr(pl, 'n74', 0), paused=getattr(pl, 'paused', False), restore=False, state_restores=0, eventual_ok_no_restore=bool(r.ok), n_7_4_events=getattr(pl, 'n74', 0), first_try_ok=bool(r.ok and nre == 0), mode=a.mode, adjust=a.adjust, rot=a.rot, trans=a.trans, trial=t, seed=a.seed, fen=b.fen(),
                    cfg=cfg, sanity_bad=bad, refine=mo.refine_log, **r.__dict__)
         out.write(json.dumps(rec, default=float) + "\n")
         out.flush()

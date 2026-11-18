@@ -63,6 +63,9 @@ class Trace:
         self.w, self.every, self.n = world, every, 0
         self.q, self.cap, self.flag, self.ctrl, self.tau = [], [], [], [], []
         self.plans = []
+        self.events = []
+        self.plyarr = []
+        self.aborted = []
         self.ply = 0
         self.caption = ""
         self.special = False
@@ -77,6 +80,7 @@ class Trace:
             self.flag.append(self.special)
             self.ctrl.append(self._ctrl())
             self.tau.append(self._tau())
+            self.plyarr.append(self.ply)
 
     def _ctrl(self):
         out = np.zeros(12, np.float32)
@@ -112,12 +116,17 @@ class Trace:
             self.flag.append(False)
             self.ctrl.append(self.ctrl[-1].copy())
             self.tau.append(self.tau[-1].copy())
+            self.plyarr.append(self.ply)
 
     def mark(self):
         return len(self.q)
 
     def truncate(self, n):
-        del self.q[n:], self.cap[n:], self.flag[n:], self.ctrl[n:], self.tau[n:]
+        ev = [e for e in self.events if e["frame"] >= n]
+        self.aborted.append(dict(ply=self.ply, f0=n, frames=len(self.q) - n, attempt=(ev[0]["attempt"] if ev else None), events=ev,
+                                 q=np.array(self.q[n:], np.float32)))          # keep the aborted attempt (frames + events) for the arbiter
+        self.events = [e for e in self.events if e["frame"] < n]
+        del self.q[n:], self.cap[n:], self.flag[n:], self.ctrl[n:], self.tau[n:], self.plyarr[n:]
         self.plans = [p for p in self.plans if p["f1"] < n]
         self.n = n * self.every
 
@@ -125,7 +134,9 @@ class Trace:
         import pickle
         import json
         np.savez_compressed(path, q=np.array(self.q), cap=np.array(self.cap), flag=np.array(self.flag), ctrl=np.array(self.ctrl),
-                            qfrc_actuator=np.array(self.tau), plan=np.str_(json.dumps(self.plans)), frame_period_s=np.float32(self.every * self.w.srv.dt), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
+                            qfrc_actuator=np.array(self.tau), plan=np.str_(json.dumps(self.plans)), events=np.str_(json.dumps(self.events)), ply=np.array(self.plyarr, np.int32),
+                            aborted=np.str_(json.dumps([{k: v for k, v in a.items() if k != 'q'} for a in self.aborted])),
+                            aborted_q=(np.concatenate([a['q'] for a in self.aborted]) if self.aborted else np.zeros((0, 1), np.float32)), frame_period_s=np.float32(self.every * self.w.srv.dt), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
 
 
 def _render_chunk(args):

@@ -143,6 +143,8 @@ class Clearance:
 class Motion:
     def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
         self.min_clear = MIN_CLEAR
+        self.slide_in = False            # castling rook: also try a horizontal slide-in at the grasp height from beside the piece
+        self.lean_search = False         # castling rook: search the descent lean (deg, +-45) for the best clearance
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
         self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
@@ -153,7 +155,7 @@ class Motion:
         self.cl = Clearance(w, k)
         sc = max(1.0, w.L.piece_scale)
         self.z_top = Z_TOP * sc                        # transport / descent-start heights scale with the pieces
-        self.ladder = tuple(z * sc for z in TRAVEL_LADDER)
+        self.ladder = tuple(z * sc for z in TRAVEL_LADDER) + tuple(z * sc for z in LOW_LADDER)       # high first; low rungs are the fallback near the base / short hops
         self.speed = speed
         self.mode = mode
         self.log = log or (lambda *a: None)
@@ -163,11 +165,14 @@ class Motion:
         self.q_open = None
         self._pq, self._pc = [], []
         self.ev = []
+        self.log_ik = False
+        self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.plan_sink = None          # callable(dict) -> None: receives every executed trajectory (planned TCP polyline) for traces / viewers
         self._kind = "move"
         self._reach = {}
         self.gh_bump = 0.0
+        self.gh_bias = 0.0          # added to every grasp height: negative = grasp low on the piece (a lower carry height near the base)
         self.refine_log = []
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
@@ -202,7 +207,7 @@ class Motion:
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
-        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump
+        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
@@ -219,11 +224,13 @@ class Motion:
                 offs = near + sorted([o for o in offs if abs(o - drift) > 8.0], key=lambda o: abs(o - drift))
             for o in offs:
                 self.stats["ik_calls"] += 1
-                q5, e, te, he = self.kin.solve(p, y, t + o, q)
-                if e < 6e-4 and te < 2.0 and abs(he) < 0.03:
+                q5, e, te, he = self.kin.solve(p, y, t + o, q, iters=60)
+                if e < 6e-4 and te < 2.0 and abs(he) < 0.07:      # heading within 4 deg is plenty for the jaws
                     sol, drift = q5, o
                     break
             if sol is None:
+                if self.log_ik:
+                    self.log(f"    ik_path fail at point {len(qs)}/{len(pts)} p={np.round(p,3)} yaw={np.degrees(y):.0f} tilt={t:.1f}: last (err mm, tilt err, yaw err) = ({e*1000:.1f}, {te:.1f}, {he:.2f})")
                 return None
             q = sol
             qs.append(q)
@@ -256,7 +263,9 @@ class Motion:
         `path6` so that both stay on the same IK branch (no joint-space jump at the join). Falls back to `qs`."""
         pts = [self.kin.fk(q)[0] for q in qs]
         tilt_e, yaw_e = self.kin.tilt_yaw_deg(path6[-1][:5])      # the transport may have drifted the tilt: continue with it
-        new = self.ik_path(pts, [yaw_e] * len(pts), [tilt_e] * len(pts), path6[-1][:5])
+        n_ = len(pts)
+        tl_ = [tilt_e + (tilt - tilt_e) * i / max(n_ - 1, 1) for i in range(n_)]       # taper from the arrival tilt to the grasp tilt
+        new = self.ik_path(pts, [yaw_e] * n_, tl_, path6[-1][:5])
         if new is not None and np.abs(new[0] - path6[-1][:5]).max() < 0.05:
             cl = self.check(self.with_g(new, g), held, rel)
             if cl >= self.min_clear:
@@ -334,9 +343,9 @@ class Motion:
         return [p0 + (p1 - p0) * i / (n - 1) for i in range(n)]
 
     # ---- vertical column at (x, y) ---------------------------------------------------------------
-    def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed):
+    def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed, leans=None):
         """Vertical TCP column from z_hi (or the highest reachable top below it, in 12 mm steps) down to z_lo."""
-        for lean in LEANS:          # straight column first (lowering the start if needed); lean only as a fallback
+        for lean in (LEANS if leans is None else leans):          # straight column first (lowering the start if needed); lean only as a fallback
             zh = z_hi
             while zh > z_lo + 0.035:
                 pts = self.line([xy[0], xy[1], zh], [xy[0], xy[1], z_lo])
@@ -365,12 +374,31 @@ class Motion:
             cands = []
             for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
-                qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed)
-                if qs is None:
-                    continue
-                cl = self.check(self.with_g(qs, g_open), ignore=())
-                cands.append((cl, yaw, tilt, qs))
-                if cl >= GOOD_CLEAR:          # good enough: stop searching headings (planning time)
+                for lns in ([None] if not self.lean_search else [(l_,) for l_ in (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)]):
+                    qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed, leans=lns)
+                    if qs is None:
+                        continue
+                    cl = self.check(self.with_g(qs, g_open), ignore=())
+                    cands.append((cl, yaw, tilt, qs))
+                    if self.lean_search:
+                        self.log(f"    lean {lns[0]:+.0f} yaw {np.degrees(yaw):.0f} tilt {tilt}: clearance {cl*1000:.1f} mm")
+                    if cl >= GOOD_CLEAR:
+                        break
+                if self.slide_in and not (cands and cands[-1][0] >= GOOD_CLEAR):
+                    # horizontal approach: descend vertically OFF to the side (beyond the piece, along the jaw axis), then slide in at the grasp height
+                    j_ = np.array([np.cos(yaw), np.sin(yaw)])
+                    for D in (0.05, 0.08):
+                        x0 = tcp + D * j_
+                        pts = self.line([x0[0], x0[1], zb + z_top], [x0[0], x0[1], zb + gh]) + self.line([x0[0], x0[1], zb + gh], [tcp[0], tcp[1], zb + gh])[1:]
+                        qs = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q_seed)
+                        if qs is None:
+                            continue
+                        cl = self.check(self.with_g(qs, g_open), ignore=())
+                        cands.append((cl, yaw, tilt, qs))
+                        self.log(f"    slide D={D} yaw {np.degrees(yaw):.0f} tilt {tilt}: clearance {cl*1000:.1f} mm")
+                        if cl >= self.min_clear:
+                            break
+                if cands and cands[-1][0] >= GOOD_CLEAR:          # good enough: stop searching headings (planning time)
                     break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:
@@ -402,6 +430,10 @@ class Motion:
         if not defer:
             self.flush()
 
+    def _emit(self, typ, piece=None, sq=None, text=""):
+        if self.emit is not None:
+            self.emit(typ, piece, sq, text)
+
     def _ev(self, label):
         self.ev.append((label, round(self.srv.t, 2)))
 
@@ -428,7 +460,18 @@ class Motion:
     def current_hover(self):
         return self.srv.q()
 
-    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel"):
+    def travel_either(self, top_tcp, plan, qs, g, label, held=None, rel=None):
+        """travel() arriving with the grasp tilt first, then with the tilt of the column's actual (possibly leaning) top pose, then the
+        joint-space bridge to that pose."""
+        t_top = self.kin.tilt_yaw_deg(qs[0][:5])[0]
+        try:
+            return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label)
+        except Fail:
+            if abs(t_top - plan["tilt"]) < 2.0:
+                return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
+            return self.travel(top_tcp, plan["yaw"], t_top, g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
+
+    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
         zb = self.w.L.board_top
@@ -441,6 +484,19 @@ class Motion:
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
+        # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
+        cen = np.asarray(self.w.L.center, float)
+        for dvia in (0.08, 0.12):
+            for nm_, u in (("out", (p_dst_tcp[:2] - cen)), ("+x", np.array([1.0, 0.0])), ("-x", np.array([-1.0, 0.0]))):
+                u = np.asarray(u, float)
+                if np.linalg.norm(u) < 1e-6:
+                    continue
+                u = u / np.linalg.norm(u)
+                for zv in (0.12, 0.17):
+                    via = np.array([p_dst_tcp[0] + dvia * u[0], p_dst_tcp[1] + dvia * u[1], max(p_dst_tcp[2], zb + zv * max(1.0, self.w.L.piece_scale) * 0.6)])
+                    a1 = bezier_arc(p_now, via, zb + 0.05)
+                    a2 = bezier_slanted(via, p_dst_tcp, 0.0)
+                    arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
         for kind_, zr, arc in arcs:
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
@@ -460,11 +516,32 @@ class Motion:
             self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
             if cl >= self.min_clear:
                 return qs6
+        if q_goal is not None:       # last resort: joint-space bridge to the planned column-top configuration (always IK-feasible, collision-checked)
+            q0 = self.q_now()
+            qg = np.append(np.asarray(q_goal, float)[:5], g)
+            for mids in self._mids(q0, qg):
+                pts, prev = [], q0
+                for q in mids + [qg]:
+                    pts += self._joint_path(prev, np.asarray(q, float), n_per_rad=30)
+                    prev = q
+                pts = [np.append(p[:5], g) for p in pts]
+                cl = self.check_leaving(pts, held, rel)
+                if self.log_ik and cl < self.min_clear:
+                    worst = (1.0, None)
+                    for qq in self.densify(pts):
+                        dd, who = self.cl.min_dist(qq, held, rel, detail=True)
+                        if dd < worst[0]:
+                            worst = (dd, who)
+                    self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm")
+                self.log(f"{label}: joint bridge ({len(mids)} mids): clearance {cl*1000:.1f} mm")
+                if cl >= self.min_clear:
+                    return pts
         raise Fail(label, "no clear transport path")
 
 
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
+LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
 PLACE_LIFT = 0.0008      # m: piece base sits this far above the surface when released
 PRESS_SPEED = 0.35      # rad/s while pressing a button
 SLOW_FRAC = 0.25         # fraction of free-space speed near contact
@@ -548,6 +625,7 @@ class Skills(Motion):
                 self._go(pts)
                 self.at_home = True
                 self._kind = "park"
+                self._emit("home")
                 self._ev("home")
                 return True
         raise Fail("home", "no collision-free path home")
@@ -584,8 +662,9 @@ class Skills(Motion):
         top_tcp = self.kin.fk(qs[0])[0]
         self.srv.q_cmd = self.srv.q_cmd.copy()
         # open while travelling
-        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_open, self.ladder, label="travel_to_pick")
+        path = self.travel_either(top_tcp, plan, qs, g_open, label="travel_to_pick")
         self.est_xy = np.asarray(c_xy, float)
+        self.log(f"pick {name}: plan tilt {plan['tilt']} yaw {np.degrees(plan['yaw']):.0f} top tcp {np.round(top_tcp,3)} top tilt {self.kin.tilt_yaw_deg(qs[0][:5])[0]:.1f} q_top {np.round(qs[0][:5],2)} q_now {np.round(self.q_now()[:5],2)}")
         qs0 = qs
         g_hold = None
         for attempt in range(2 if self.refiner is not None else 1):
@@ -658,6 +737,7 @@ class Skills(Motion):
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
+        self._emit("grasp", name, self.w.L.square_of_xy(self.w.pos(name)[:2]))
         self._ev("grasped")
         return plan
 
@@ -771,14 +851,14 @@ class Skills(Motion):
         g_hold = self.grasp_plan["g_hold"]
         qs = plan["qs"]
         top_tcp = self.kin.fk(qs[0])[0]
-        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_hold, self.ladder, held=self.held, rel=self.rel,
-                           label="carry")
+        path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         self._open(plan["g_open"])
         self.srv.wait(0.1)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"
+        self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
@@ -842,6 +922,7 @@ def _press(self, xy, who):
     srv.wait(0.1)
     pressed = self.max_btn[who] >= 0.7 * L.button_travel
     self._ev("pressed")
+    self._emit("press", None, f"button:{who}")
     self._go(self.with_g(qs[::-1], closed), defer=True)     # lift off; deferred (blends into the next move / home)
     if not pressed:
         raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
