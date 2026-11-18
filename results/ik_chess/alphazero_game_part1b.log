@@ -1,0 +1,26 @@
+/tmp/dibs-fdc580e1-job-774/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-774/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-774/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-774/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 8
+9 Qc2 normal OK retries=0 err=8.6mm t=8.5s knocked=[] tilt=0 wall=22s
+10 c5 normal OK retries=0 err=0.2mm t=9.1s knocked=[] tilt=0 wall=27s
+11 d5 normal OK retries=0 err=0.5mm t=8.5s knocked=[] tilt=0 wall=33s
+12 exd5 capture OK retries=0 err=3.1mm t=14.8s knocked=[] tilt=0 wall=62s
+13 cxd5 capture OK retries=0 err=3.4mm t=14.7s knocked=[] tilt=0 wall=71s
+14 Bb7 normal OK retries=0 err=3.1mm t=9.0s knocked=[] tilt=0 wall=76s
+15 Bg2 normal OK retries=0 err=3.4mm t=9.9s knocked=[] tilt=0 wall=81s
+16 Nxd5 capture OK retries=0 err=9.1mm t=15.3s knocked=[] tilt=0 wall=97s
+Traceback (most recent call last):
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-ik/ik_chess/scripts/play_game.py", line 139, in <module>
+    main()
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-ik/ik_chess/scripts/play_game.py", line 98, in main
+    r, nre = pl.play_with_retries(board, mv, a.retries, on_restore)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-ik/ik_chess/ik_chess/player.py", line 254, in play_with_retries
+    r = self.play(board, mv)
+        ^^^^^^^^^^^^^^^^^^^^
+  File "/home/andrew/berkeley/cs180/final_project/chess-bot-ik/ik_chess/ik_chess/player.py", line 167, in play
+    rook = self.sq2name.pop(rf)
+           ^^^^^^^^^^^^^^^^^^^^
+KeyError: 'h1'

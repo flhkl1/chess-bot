@@ -55,7 +55,10 @@ def main():
     L = layout_for(sq, a.arm, two_robots=True, border=a.border, piece_set=a.piece_set, **({'near_gap': a.near_gap} if a.near_gap else {}))
     w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset, knight_tidy=not a.random_knights)
     w.reset_arms()
-    mos = [Skills(w, k) for k in range(2)]
+    import os as _os
+    mos = [Skills(w, k, log=(print if _os.environ.get('IK_VERBOSE') else None)) for k in range(2)]
+    for _m in mos:
+        _m.log_ik = bool(_os.environ.get('IK_VERBOSE'))
     ref = None
     if a.mode == "wrist":
         from ik_chess.vision import Refiner
@@ -99,7 +102,7 @@ def main():
         print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
               f"wall={time.time() - t_start:.0f}s", flush=True)
         log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
-                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, err_king_mm=r.err_king_mm, err_rook_mm=r.err_rook_mm, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
         if not r.ok:
             break
         board.push(mv)

@@ -30,6 +30,8 @@ class MoveResult:
     motion: dict = field(default_factory=dict)
     adjusts: list = field(default_factory=list)
     events: list = field(default_factory=list)
+    err_king_mm: float = float('nan')
+    err_rook_mm: float = float('nan')
     max_tilt: float = 0.0
 
 
@@ -107,17 +109,18 @@ class Player:
         last = None
         for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
-            self.mo.lean_search = True
+            self.mo.lean_search = False
+            self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search = 0.0, 0.0006, False
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in = 0.0, 0.0006, False, False
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search = 0.0, 0.0006, False
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in = 0.0, 0.0006, False, False
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
@@ -214,8 +217,8 @@ class Player:
                 if self._sq_of(rook) != rt:
                     self._relocate_low(rook, self._sq_of(rook) or rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
                 self.sq2name[rt] = rook
-                self.maybe_adjust(rook, rt)
-                self.maybe_adjust(mover, t)
+                # no adjusting after a castling: the freshly placed king and rook stand next to each other, and a re-centring grasp next to the
+                # neighbour knocked the king over in the demo (placement error 11-19 mm stays inside the square)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
@@ -251,7 +254,11 @@ class Player:
                 res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
                 if kind == "castle":                      # the rook too: error is the worse of the two pieces
                     rf, rt = self._rook_squares(board, mv)
-                    if rt in occ:
+                    res.err_king_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
+                    res.err_rook_mm = float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000) if rt in occ else float('nan')
+                    if occ.get(rt) != ctx.get("rook"):
+                        res.ok, res.phase, res.why = False, "verify_rook", f"rook is not on {rt} afterwards"
+                    elif rt in occ:
                         res.err_mm = max(res.err_mm, float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000))
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
@@ -372,7 +379,8 @@ class Player:
             if k < retries:
                 if not self.recover(board, mv):
                     self.paused = True
-                    r.phase, r.why = "paused_7.4", "piece displaced / toppled: robot paused and announced (FIDE 7.4)"
+                    r.why = f"paused_7.4 (piece displaced / toppled; announced) after {r.phase}: {r.why}"
+                    r.phase = "paused_7.4"
                     break
         self.ctx, self._retrying = None, False
         for s in self.skills:
