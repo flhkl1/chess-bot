@@ -6,19 +6,21 @@
 > (3) the measured spring rate (hang-weight test in the README section "Choosing and testing the spring").
 > (4) the splice FE for the two-piece links (structural agent, [#53](https://github.com/flhkl1/chess-bot/issues/53)) before printing the two-piece version;
 > (5) the anti-tip verification ([#61](https://github.com/flhkl1/chess-bot/issues/61)): the base hold-down below (4 corner M4 bolts into T-nuts/inserts; plain #8 screws are not enough, PR #66) is the current recommendation; a no-screw variant for demo tables and a free-base physics check are in progress, and the capacities are still assumptions until measured.
-> (6) **structural fixes of 2026-11-18 (issue #67):** the splice is now **bearing-type** (116 mm plates, 8 x 3 mm steel dowel pins per link reamed to 3.0 mm, 16 mm tenon, re-torque step) and the **leader forearm's elbow-end yoke is printed standing on its cheek face** (layers parallel to the arm plane; use the two-piece forearm for the leader); both need the structural agent's re-run FE before printing the two-piece links or the leader forearm;
+> (6) the bearing-type splice (8 x 3 mm steel dowel pins per link reamed to 3.0 mm; structural FE PASS if the holes are reamed to zero slop, issue #67) applies to the two-piece follower links; the leader-specific upright yoke pieces are **not used** (the leader stays stock).
 > **Until then, print only the fit gauges and ONE upper arm, and measure its fit and sag.**
+>
+> **THE LEADER STAYS STOCK (user decision, 2026-11-18): printing is for the FOLLOWER only**: two long links, the shoulder bracket with the spring strut, the spring and the base plate. The leader keeps its stock links, clamping and servos; teleoperation maps joint angles 1:1, as ALOHA and GELLO do with different-sized leaders (evidence and a simulation demo in [`docs/LEADER_STOCK.md`](../../docs/LEADER_STOCK.md), written by the evidence agent; it exists once its PR is merged). The leader-specific long and upright pieces are kept in `stl/candidates/leader_long_not_used/`; print times and grams below are for one arm, about half of the earlier both-arms numbers.
 >
 > **PRINTER CHOICE (issue #60): the one-piece long links (282.2 / 280.7 mm) fit only the Bambu X1C, diagonally. A TWO-PIECE version of both links exists (`stl/split/`): every piece fits a Prusa MK3S+ (250 x 210 mm) straight with at least 10 mm margin, and also a 180 x 180 mm bed.** One-piece on the X1C is stiffer and preferred if the structural FE says the splice costs too much; two-piece on any printer with a bed of at least 210 mm otherwise. The splice is now bearing-type (8 dowel pins per link) and the leader's forearm elbow end is printed upright (issue #67); the FE of both is pending (#53). See "Two-piece links" below.
 >
-> **FINAL size (57 mm study, #31 / PR #52, 2026-11-18): upper arm stock +140 mm (plate 282.2 mm), forearm stock +150 mm (plate 280.7 mm), one arm, the same 6 joints**, identical on the follower and the leader.
+> **FINAL size (57 mm study, #31 / PR #52, 2026-11-18): upper arm stock +140 mm (plate 282.2 mm), forearm stock +150 mm (plate 280.7 mm), one arm, the same 6 joints**, for the follower only (the leader stays stock).
 > Why: the minimum extension (290 mm in total) that keeps every square at 15 degrees tilt or less on 57 mm squares with a 51 mm board border (the USCF maximum), a base-position error of +-10 mm and a board yaw of +-1 degree. 140/150 was chosen from the tied window pairs so both plates are almost the same length. The +125 mm and +150/+150 files are kept in `stl/candidates/` as alternatives; the +50 mm "Extended" links are superseded.
-> **Print ONE link first** (the upper arm), check fit and sag, then the rest. Each arm also needs a spring, a reprinted shoulder bracket with the spring strut, and a base plate: see "Shoulder spring, printed anchors, base plate and shopping list" below, and `VERIFY.md`. **Both plates fit only the Bambu X1C, diagonally; neither fits the Prusa MK3S+ (limit about 262 mm).**
+> **Print ONE link first** (the upper arm), check fit and sag, then the rest. The follower also needs a spring, a reprinted shoulder bracket with the spring strut, and a base plate: see "Shoulder spring, printed anchors, base plate and shopping list" below, and `VERIFY.md`. **Both plates fit only the Bambu X1C, diagonally; neither fits the Prusa MK3S+ (limit about 262 mm).**
 
 Everything to print the long SO-101 at Supernode, Cory Hall. The 6-DoF parts stay in `upstream/` only.
 
-**The short version.** The long arm differs from the stock SO-101 in exactly **two printed parts per arm** (upper arm and forearm); the leader needs the same two. Print the fit gauges and one link first, then the rest, and reuse everything else from the current arm.
-On the Bambu X1C at Supernode that is about 12 h 14 m and 340 g of PLA per arm (three prints of 3.5-5.5 h: upper arm, forearm and shoulder bracket with the spring strut; the links are too long to share a bed, and the 282 mm upper arm does not fit the MK3S+).
+**The short version.** The long follower differs from the stock SO-101 in exactly **two printed links** (upper arm and forearm) plus the **shoulder bracket with the spring strut**; the leader stays stock and is not printed. Print the fit gauges and one link first, then the rest, and reuse everything else from the current arm.
+On the Bambu X1C at Supernode that is about 12 h 14 m and 340 g of PLA for the follower (354 g and 12 h 35 m with the fit gauges) (three prints of 3.5-5.5 h: upper arm, forearm and shoulder bracket with the spring strut; the links are too long to share a bed, and the 282 mm upper arm does not fit the MK3S+).
 
 | Start here | |
 | --- | --- |
@@ -29,7 +31,7 @@ On the Bambu X1C at Supernode that is about 12 h 14 m and 340 g of PLA per arm (
 | `BOM.md` | screws, servos (all 12 V, already owned), supplies, cables, torque margin, the "belts" claim (false), 6-DoF extras |
 | `stl/split/`, `tools/split_spec.json` | **two-piece links** (pieces A, B and the splice plates for each link), assembled versions for the FE, the splice numbers |
 | `LENGTHENING.md` | how the +140 / +150 mm links were made (mesh tool, validated against upstream) and how to change the length again |
-| `LEADER.md` | **the long leader (required)**: verified identical links, leader-only differences, droop and spring, stiffness, cables, calibration |
+| `LEADER.md` | **the leader stays stock** (user decision): what that means, links to `docs/LEADER_STOCK.md`, archive pointer for the unused long-leader work |
 | `VERIFY.md` | **"double check everything will work"**: scripted checks, bed fit, fasteners, cables, power, spring, order of operations |
 | `drawings/` | base plate drawing (PNG and SVG) |
 | `ASSEMBLY.md` | order of operations, differences from stock, calibration, software, checklist |
@@ -49,23 +51,21 @@ cd results/print_kit/feh && feh -F -Z --sort name --caption-path captions   # c 
 
 - **No CAD exists upstream for the links** (STL only); the +140 / +150 mm links are made from the upstream meshes by `tools/lengthen_link.py` (`LENGTHENING.md`). Closest real CAD: SO-ARM100's stock `Upper_arm_SO101.step` / `Under_arm_SO101.step`. See `SOURCES.md`. We did not fake a STEP file.
 - **Belts and idlers in rabhishek100's README are not real** for the SO-101 (direct-drive servos). Nothing to tension.
-- **The leader gets the same long links** and it is not a drop-in: its shoulder gravity torque is about 1.9-2.2 N*m at full stretch (stock about 0.85-0.97), so **both arms need a shoulder gravity spring** (`LEADER.md`, `BOM.md`).
+- **The leader stays stock** (user decision): no long links, no spring, stock clamping; joint angles map 1:1 (`docs/LEADER_STOCK.md`). Only the follower has the long links and the spring.
 - **The links are 150 mm longer each**: much more torque on the shoulder and elbow (12 V servos on shoulder_lift and elbow_flex, a spring), cables about +300 mm, a new URDF (`src/robot/arms/make_arm.py --preset long`), a base plate, and **the shared pi0.5 checkpoint was trained on a stock arm** (see `ASSEMBLY.md`).
 - **Nothing here has been test-printed.** Estimates and 3MFs come from OrcaSlicer 2.5.1; gauge-test before the real parts.
 - **Supernode does not state** its filament, booking or unattended-print rules. Bring PLA and ask (`SUPERNODE.md`).
 
 ## Two-piece (spliced) links: for printers with a bed smaller than 282 mm
 
-User: "remember there are 3d print bed limits!" The one-piece links sit on the X1C bed diagonally (12.5 / 16.8 mm to spare) and do not fit the MK3S+ at all, which ties the build to one printer and to long diagonal prints at the bed corners (warping, adhesion). So both long links (upper arm +140 mm, forearm +150 mm) also exist in two pieces, for the follower and the leader (same files). **Splice design v2 (issue #67, after the structural FE): bearing-type, not friction-grip.**
+User: "remember there are 3d print bed limits!" The one-piece links sit on the X1C bed diagonally (12.5 / 16.8 mm to spare) and do not fit the MK3S+ at all, which ties the build to one printer and to long diagonal prints at the bed corners (warping, adhesion). So both long links (upper arm +140 mm, forearm +150 mm) also exist in two pieces, for the follower. **Splice design v2 (issue #67, after the structural FE): bearing-type, not friction-grip.**
 
 | Piece | Plate (3MF) | X1C | MK3S+ |
 | --- | --- | --- | --- |
 | Upper arm A (elbow side) | `6_split_upper_A` | 2 h 36 m, 60 g | 6 h 12 m, 57 g |
 | Upper arm B (shoulder side, ear, 6 perimeters) | `6_split_upper_B` | 3 h 20 m, 89 g | 8 h 03 m, 85 g |
-| Upper arm B standing on its cheek face (LEADER shoulder end + ear, 6 perimeters, brim) | `6_split_upper_B_yup` | 4 h 57 m, 110 g | 11 h 14 m, 104 g |
 | Upper arm: 4 splice plates (one print) | `6_split_upper_plates` | 1 h 13 m, 30 g | 2 h 34 m, 29 g |
 | Forearm A (elbow end) flat | `6_split_forearm_A` | 2 h 06 m, 52 g | 5 h 05 m, 50 g |
-| Forearm A standing on its cheek face (LEADER yoke, 6 perimeters, brim) | `6_split_forearm_A_yup` | 3 h 19 m, 71 g | 7 h 16 m, 67 g |
 | Forearm B | `6_split_forearm_B` | 1 h 53 m, 50 g | 4 h 39 m, 48 g |
 | Forearm: 4 splice plates (one print) | `6_split_forearm_plates` | 0 h 53 m, 19 g | 1 h 54 m, 18 g |
 
@@ -84,18 +84,9 @@ Per link on the X1C: upper arm 7 h 09 m, 179 g (one-piece 5 h 19 m, 157 g with 6
 - **Not done:** the FE of this v2 splice (the structural agent has the geometry), a real printed test, any stiffness test: the one-piece link is stiffer than any spliced one.
 - Renders (assembled and exploded, bed fit): `results/print_kit/feh/40_split_*.png`, `41_split_*.png`, `42_split_bed_fit.png`.
 
-## Leader yokes: forearm elbow end and upper-arm shoulder end (structural findings, issue #67)
+## Leader yokes (archived, NOT USED: the leader stays stock)
 
-The weakest printed spot of the leader is the **elbow (horn) end of the forearm**, not the wrist end: hot spot at the outer face of the horn-side prong at the upper hole row of the four horn-screw holes (print frame x = 6, y = 0..1.5, z = 18; holes at x = 7 and 17, z = 6.6 and 16.8, hole axes along y). With the plate printed flat the hand load on the hole walls (a 20 N hand force at the handle, 0.46 m from the elbow, is 9.3 N*m on the horn pattern: 3 x the 2.94 N*m servo stall) acts **across the layers**: 9.2 MPa tension across layers against an allowable 15 MPa at a 50% layer knock-down, **safety factor 1.1; it fails above about 11 N**. In-plane stress at the same place is only 3-5 MPa (safety factor 9-13): it is purely layer adhesion.
-
-**Fix: print the elbow-end piece standing on its cheek face** so the layers are parallel to the arm plane and that load acts in the layer plane. The forearm is therefore used **in two pieces for the leader**, and piece A is printed upright: `stl/split/Under_arm_SO101_plus150_split_A_yup.stl`, plate `6_split_forearm_A_yup.3mf` (6 perimeters, 5 mm brim, supports under the far cheek): 3 h 19 m, 71 g on the X1C, 7 h 16 m on the MK3S+ (the flat piece A takes 2 h 06 m, 52 g). The holes become round vertical holes. The one-piece forearm cannot reasonably be printed upright (6 h 46 m, 134 g, 46 g of support on a 24 mm footprint), so the **leader should use the two-piece forearm**; the follower can keep the one-piece forearm (its worst load is the 2.94 N*m servo stall, a third of the hand case).
-No dimension changes: the kinematics, hole positions and servo pocket are identical to the follower's, so the leader's joint space matches.
-
-**Structural FE of the upright forearm piece (structural agent, #53, 2.4 mm bricks, material build axis along y for x < 140.4 mm, all 11 leader cases): PASS at 20 N hand force.** Layer safety factor 2.8 (20 N down, far pose), 3.0 (bent down), 3.5-3.7 (up), 3.3 (lateral hand force across the layers); in-plane at least 3.8, against 1.1-1.6 when printed flat. The allowable hand force is about 28 N at safety factor 2, so **30 N gives 1.6-1.9: below the requested SF 3 at 30 N**, and the remaining weak spot is the rail region next to the yoke, no longer the hole row (a 1.8 mm mesh run is queued). **Splice FE: PASS, provided the dowel holes are reamed to zero slop:** dowel bearing in PLA SF at least 14.7 (plate 5 mm, core 14 mm), 3 mm pin shear SF 55, embedment 0.004 mm = 0.4 mrad = 0.17 mm at the TCP at stall; a 0.1 mm loose fit would be 4 mrad = 1.9 mm at the TCP, so ream and press in every pin.
-
-**The leader's upper arm has the same problem at the shoulder end, and it is worse (flat print: layer SF 0.63, in-plane 2.0, allowable about 6 N at the hot spot in the horn-hole prong).** Same treatment: the shoulder-end piece of the two-piece upper arm (piece B, which also carries the spring ear) is printed **standing on its +y cheek face** (lift axis up, the ear pin pointing up): `stl/split/Upper_arm_SO101_plus140_spring_split_B_yup.stl`, plate `6_split_upper_B_yup.3mf` (6 perimeters, 5 mm brim, tree supports under the far prong): 4 h 57 m on the X1C, 11 h 14 m on the MK3S+, 110 g (30 g of support) against 3 h 20 m, 89 g flat. **The leader therefore uses the two-piece upper arm too, with piece B upright; the follower can keep the one-piece upper arm.** The gusseted spring ear still works in this orientation: the spring force lies in the arm plane, which is now the layer plane, so the ear root and plate carry it in-plane; the pin is vertical and its bending puts tension across the layers at the root: 2.2 MPa at the 31.7 N hard stop and 6.9 MPa at the 100 N design load against about 15 MPa across layers (hand calculation, 12 mm diamond pin, 7 mm lever). **FE of this geometry pending** (the structural agent has the STL path).
-
-What was **not** done: the structural agent also suggested thicker bosses around the holes, a root fillet or gusset, and a 2 mm aluminium doubler under the screw heads (friction capacity 3.6 N*m at 0.25 N*m tightening). The cheek is already as thick as the free space allows (24 mm plate depth, 12.5 mm cheek; there is no clearance data for the gap between the prongs), so no geometry was added; the aluminium doubler would shift the horn 2 mm outwards and is **not designed**. The reduction in risk comes from the layer orientation, the 6 perimeters and the brim. **Not verified:** a new FE with the layers turned (the structural agent has the STL and the orientation), and the lateral (y) loads, which now act across layers in the upright print. A realistic target is a safety factor of 3 at the leader's elbow holding torque (about 4.5 N*m, a 10 N hand force); 30 N (14 N*m) is beyond any servo or horn and is not claimed.
+The structural FE (#53) found that a long leader's yokes fail at a 20 N hand force when printed flat (forearm elbow end layer SF 1.1; upper-arm shoulder end layer SF 0.63), and the fix was to print those yoke pieces standing on their cheek faces (layers parallel to the arm plane; the upright forearm piece passes at 20 N, the upright upper-arm piece was never FE-checked). Since **the leader stays stock** (user decision, 2026-11-18), those pieces are not printed: `stl/candidates/leader_long_not_used/` keeps the two upright STLs and their 3MFs with a `NOTE.md`. The bearing splice (dowel pins reamed to zero slop: structural FE PASS, dowel bearing SF at least 14.7, 0.17 mm at the TCP at stall; a 0.1 mm loose fit would be 1.9 mm) is unaffected: it is for the follower's two-piece links.
 
 ## Shoulder spring, printed anchors, base plate and shopping list
 
@@ -103,7 +94,7 @@ Everything for the spring and the base lives here (and is repeated where needed 
 
 ### 1. The spring (spec from #31)
 
-One extension spring per arm, follower and leader identical, in the arm plane (shoulder_lift axis at the origin, r forward, z up, pan 0, lift 0).
+One extension spring for the follower, in the arm plane (shoulder_lift axis at the origin, r forward, z up, pan 0, lift 0).
 
 | Quantity | Value |
 | --- | --- |
@@ -113,7 +104,7 @@ One extension spring per arm, follower and leader identical, in the arm plane (s
 | At the hard stops of the lift range | 173 mm and 31.7 N, so rate the spring for **at least 40 N and 180 mm extended without set** (2.5 x free length). If one spring cannot, use two in series (0.61 N/mm and 35 mm free length each) |
 | Base hook point | **110 mm behind and 40 mm above** the lift axis, on the pan-rotating shoulder bracket (not on the plywood) |
 | Arm hook point | **58 mm along the upper arm and 25 mm behind its centreline** (the back face of the plate is 12.25 mm from the centreline, so the hook stands 13 mm clear) |
-| Effect (arm agent) | peak static shoulder torque, follower 2.23 to 1.09 N*m; leader 1.91 to 0.77 N*m |
+| Effect (arm agent) | peak static shoulder torque of the follower 2.23 to 1.09 N*m |
 
 Length of the spring between the two hook points as the shoulder moves (our geometry, hooks at the points above): 54 mm at -45 deg (arm leaning back), 87 mm vertical, 120 mm at +30 deg, 148 mm at +60 deg. With the spec rate the force is 0 below 70 mm, 4.7 N vertical, 13.7 N at +30 deg, 21.6 N at +60 deg.
 
@@ -161,10 +152,11 @@ Hang-weight test (5 minutes, a 1 kg bag of sugar and a ruler):
 
 - **Plate:** 250 x 250 x 12 mm ply, **pan axis 45 mm from the front edge**, centred left to right. Hold-down holes **O5.5 mm, 20 mm in from each edge** (one in each corner, countersunk). With the recommended gap the front edge is 55 mm from the playing area (board borders up to 40 mm) or 68 mm (51 mm border).
 - **Hold-down at each of the 4 corners (about 600 N capacity, an assumption): an M4 T-nut or threaded insert in an 18 mm ply bench board, an M4 x 40 bolt and an O12 washer.** Alternative (about 450 N): a #10 x 50 mm screw with at least 30 mm of thread in the bench. **Plain #8 screws are NOT enough**: they fail the assumed leader yank (269 N required against an allowable 250 N). Rear or front clamps alone are not allowed: the lever from the rear tipping edge is 20 mm and they would need 600-3000 N.
-- **Why:** the arm's wrench lifts the plate about its rear edge (the gripper pressing on the board, or the leader pulled by hand) and tips it about the front edge (arm hanging out); the plate weighs only about 4.4 N, so every restoring moment comes from the hold-downs.
+- **Why:** the arm's wrench lifts the plate about its rear edge (the gripper pressing on the board) and tips it about the front edge (arm hanging out); the plate weighs only about 4.4 N, so every restoring moment comes from the hold-downs.
 - **Required pull per fastener** (safety factor 2 operating, 1.5 faults): 6 N operating (e7-e5 and AlphaZero), 112 N blocked TCP, 150 N collision stall, 102 N human 30 N, 110 N leader hand 30 N, **269 N leader yank 90 N peak** (the simulated dynamic peak is 306 N); shear at most 59 N per fastener.
+- **The leader stays stock, so its cases (110 N leader hand 30 N, 269 N leader yank 90 N peak, and the leader half of the rule that plain #8 screws fail) do not apply to this plate**: the largest remaining requirement for the follower's plate is the 150 N collision stall (112 N blocked TCP, 102 N human 30 N). The M4 T-nut/insert spec below covers all of these with margin and stays the recommendation until the stability agent re-issues the spec for a follower-only plate; do not downgrade it to #8 screws on this note alone.
 - **Portable variant (no screws):** one 18 mm ply sheet, **700 x 800 mm per robot or 800 x 800 mm for two robots facing**, the board against 6 mm cleats, **4 screw C-clamps (jaw at least 100 mm, throat at least 50 mm) on the front AND the rear desk edge**, pads at y = +-250 mm: at most 106-123 N per clamp. No printed part is required (an optional edge hook of at most 120 x 60 mm would fit the bed).
-- **These capacities and loads are the structural agent's assumptions** (fastener withdrawal, clamp force, leader yank): run its luggage-scale test before trusting the arm to them.
+- **These capacities and loads are the structural agent's assumptions** (fastener withdrawal, clamp force): run its luggage-scale test before trusting the arm to them.
 - **Pan axis distance:** 100 mm from the nearest board edge (structural agent: all 128 grasp/carry poses at 15 degrees or less, shoulder torque of one sign, lowest lift -49.5 degrees; 70 mm needs -66.5 degrees).
 - **Spring strut sweep (checked here on the real STL):** the strut and pin reach at most **94.9 mm** from the pan axis (the pin tip corner at y = -34 mm), a little more than the 79.6 mm of the hook point alone. The nearest corner screw is **108 mm** from the pan axis (the front screws are 25 mm ahead of it and 105 mm to each side), so a washer of O12 (radius 6 mm) leaves about 7 mm: clear, but only just, and a spring hook wrapped on the pin adds a few millimetres. Keep the washers at O12 and put nothing else inside the 95 mm circle.
 - **Plate tilt under the screws:** at most 0.06 degrees (about 0.7 mm TCP error).
