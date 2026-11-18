@@ -23,8 +23,11 @@ CAP = 50  # a set counts at most like 50 rows: weight = min(1, CAP / n_set_rows)
 if os.path.exists(HV):
     H = [json.loads(l) for l in open(HV)]
     n_set = collections.Counter(r["set"] for r in H)
+    MASK = json.load(open(f"{D}/qatar_mask.json")) if os.path.exists(f"{D}/qatar_mask.json") else {}
     for r in H:
         r = {k: v for k, v in r.items() if k not in ("image", "note")}
+        if r["path"] in MASK:  # Qatar: static on-screen 2D-board strip blacked out in the Drive copy; squares >10% covered are ignored (no loss)
+            r["overlay_masked"] = True; r["ignore_squares"] = MASK[r["path"]]["ignore_squares"]
         r["store"] = "drive"; r["frame_kind"] = "official"; r["weight"] = round(min(1.0, CAP / n_set[r["set"]]), 3)
         sp = {"validation": "val"}.get(r["split"], r["split"])
         r["split"] = sp; out[sp].append(r); stats[("harvest:" + r["source"], sp, "drive")] += 1
