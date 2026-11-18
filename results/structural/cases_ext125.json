@@ -1,0 +1,484 @@
+{
+ "far_pose": {
+  "r_mm": 660,
+  "q_deg": {
+   "shoulder_lift": 72.2,
+   "elbow_flex": -67.6,
+   "wrist_flex": 25.3
+  }
+ },
+ "far_nospring": {
+  "upper": {
+   "T_prox": [
+    95.0,
+    1189.0,
+    -36.0
+   ],
+   "F_prox": [
+    0.2,
+    -0.1,
+    -4.1
+   ],
+   "F_dist": [
+    0.3,
+    0.1,
+    2.6
+   ],
+   "T_dist": [
+    -65.0,
+    -356.0,
+    28.0
+   ]
+  },
+  "fore": {
+   "T_prox": [
+    49.0,
+    -356.0,
+    50.0
+   ],
+   "F_prox": [
+    -1.2,
+    0.1,
+    2.3
+   ],
+   "F_dist": [
+    1.1,
+    -0.1,
+    -0.6
+   ],
+   "T_dist": [
+    -20.0,
+    -64.0,
+    -29.0
+   ]
+  },
+  "servo": {
+   "shoulder_pan": -0.047,
+   "shoulder_lift": -1.189,
+   "elbow_flex": -0.356,
+   "wrist_flex": 0.064
+  }
+ },
+ "scan_nospring": {
+  "upper": {
+   "val": 3038.7,
+   "q_deg": {
+    "shoulder_lift": 70.0,
+    "elbow_flex": -55.0,
+    "wrist_flex": -45.0
+   }
+  },
+  "fore": {
+   "val": 1543.3,
+   "q_deg": {
+    "shoulder_lift": 10.0,
+    "elbow_flex": -5.0,
+    "wrist_flex": -45.0
+   }
+  },
+  "shoulder_servo": {
+   "val": 3.0,
+   "q_deg": {
+    "shoulder_lift": 70.0,
+    "elbow_flex": -55.0,
+    "wrist_flex": -45.0
+   }
+  },
+  "elbow_servo": {
+   "val": 1.5,
+   "q_deg": {
+    "shoulder_lift": 10.0,
+    "elbow_flex": -5.0,
+    "wrist_flex": -45.0
+   }
+  }
+ },
+ "dyn_nospring": {
+  "scale": 0.0,
+  "required_torque_at_AMAX": 9.07,
+  "upper": {
+   "T_prox": [
+    125.0,
+    3039.0,
+    67.0
+   ],
+   "F_prox": [
+    1.7,
+    0.1,
+    -6.8
+   ],
+   "F_dist": [
+    -1.2,
+    -0.1,
+    5.3
+   ],
+   "T_dist": [
+    -98.0,
+    -1522.0,
+    -42.0
+   ]
+  },
+  "fore": {
+   "T_prox": [
+    105.0,
+    -1522.0,
+    22.0
+   ],
+   "F_prox": [
+    -2.1,
+    -0.1,
+    5.0
+   ],
+   "F_dist": [
+    1.7,
+    0.1,
+    -3.4
+   ],
+   "T_dist": [
+    -76.0,
+    384.0,
+    -30.0
+   ]
+  },
+  "servo": {
+   "shoulder_pan": 0.035,
+   "shoulder_lift": -3.039,
+   "elbow_flex": -1.522,
+   "wrist_flex": -0.384
+  }
+ },
+ "blocked_nospring": {
+  "down": {
+   "F": 2.79,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": -2.94,
+    "elbow_flex": -1.45,
+    "wrist_flex": -0.31
+   },
+   "T_prox_up": [
+    144.0,
+    2942.0,
+    -21.0
+   ],
+   "T_prox_fore": [
+    100.0,
+    -1454.0,
+    55.0
+   ]
+  },
+  "up": {
+   "F": 6.58,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": 2.94,
+    "elbow_flex": 2.23,
+    "wrist_flex": 0.94
+   },
+   "T_prox_up": [
+    -19.0,
+    -2942.0,
+    -73.0
+   ],
+   "T_prox_fore": [
+    -71.0,
+    2231.0,
+    41.0
+   ]
+  },
+  "push_in": {
+   "F": 25.25,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": -2.62,
+    "elbow_flex": -2.94,
+    "wrist_flex": -2.12
+   },
+   "T_prox_up": [
+    -45.0,
+    2620.0,
+    403.0
+   ],
+   "T_prox_fore": [
+    87.0,
+    -2942.0,
+    -409.0
+   ]
+  },
+  "push_out": {
+   "F": 32.2,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": 0.64,
+    "elbow_flex": 2.94,
+    "wrist_flex": 2.85
+   },
+   "T_prox_up": [
+    274.0,
+    -635.0,
+    -597.0
+   ],
+   "T_prox_fore": [
+    1.0,
+    2942.0,
+    637.0
+   ]
+  },
+  "lateral": {
+   "F": 4.54,
+   "servo": {
+    "shoulder_pan": 2.94,
+    "shoulder_lift": -1.19,
+    "elbow_flex": -0.36,
+    "wrist_flex": 0.06
+   },
+   "T_prox_up": [
+    -1019.0,
+    1189.0,
+    2600.0
+   ],
+   "T_prox_fore": [
+    -269.0,
+    -356.0,
+    -1767.0
+   ]
+  }
+ },
+ "far_spring": {
+  "upper": {
+   "T_prox": [
+    95.0,
+    193.0,
+    -37.0
+   ],
+   "F_prox": [
+    23.4,
+    -0.1,
+    3.1
+   ],
+   "F_dist": [
+    0.3,
+    0.1,
+    2.6
+   ],
+   "T_dist": [
+    -65.0,
+    -356.0,
+    28.0
+   ]
+  },
+  "fore": {
+   "T_prox": [
+    49.0,
+    -356.0,
+    50.0
+   ],
+   "F_prox": [
+    -1.2,
+    0.1,
+    2.3
+   ],
+   "F_dist": [
+    1.1,
+    -0.1,
+    -0.6
+   ],
+   "T_dist": [
+    -20.0,
+    -64.0,
+    -29.0
+   ]
+  },
+  "servo": {
+   "shoulder_pan": -0.047,
+   "shoulder_lift": -0.193,
+   "elbow_flex": -0.356,
+   "wrist_flex": 0.064
+  }
+ },
+ "scan_spring": {
+  "upper": {
+   "val": 2870.6,
+   "q_deg": {
+    "shoulder_lift": -80.0,
+    "elbow_flex": -95.0,
+    "wrist_flex": 45.0
+   }
+  },
+  "fore": {
+   "val": 1543.3,
+   "q_deg": {
+    "shoulder_lift": 10.0,
+    "elbow_flex": -5.0,
+    "wrist_flex": -45.0
+   }
+  },
+  "shoulder_servo": {
+   "val": 2.9,
+   "q_deg": {
+    "shoulder_lift": -80.0,
+    "elbow_flex": -95.0,
+    "wrist_flex": 45.0
+   }
+  },
+  "elbow_servo": {
+   "val": 1.5,
+   "q_deg": {
+    "shoulder_lift": 10.0,
+    "elbow_flex": -5.0,
+    "wrist_flex": -45.0
+   }
+  }
+ },
+ "dyn_spring": {
+  "scale": 0.012,
+  "required_torque_at_AMAX": 8.88,
+  "upper": {
+   "T_prox": [
+    -126.0,
+    -2942.0,
+    -79.0
+   ],
+   "F_prox": [
+    -0.9,
+    -0.1,
+    6.3
+   ],
+   "F_dist": [
+    0.5,
+    0.1,
+    -5.2
+   ],
+   "T_dist": [
+    100.0,
+    1504.0,
+    50.0
+   ]
+  },
+  "fore": {
+   "T_prox": [
+    -95.0,
+    1504.0,
+    59.0
+   ],
+   "F_prox": [
+    -0.9,
+    0.1,
+    -5.1
+   ],
+   "F_dist": [
+    1.1,
+    -0.1,
+    3.5
+   ],
+   "T_dist": [
+    64.0,
+    -350.0,
+    -28.0
+   ]
+  },
+  "servo": {
+   "shoulder_pan": 0.07,
+   "shoulder_lift": 2.942,
+   "elbow_flex": 1.504,
+   "wrist_flex": 0.35
+  }
+ },
+ "blocked_spring": {
+  "down": {
+   "F": 4.38,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": -2.94,
+    "elbow_flex": -2.08,
+    "wrist_flex": -0.52
+   },
+   "T_prox_up": [
+    171.0,
+    2942.0,
+    -12.0
+   ],
+   "T_prox_fore": [
+    129.0,
+    -2077.0,
+    57.0
+   ]
+  },
+  "up": {
+   "F": 4.99,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": 2.94,
+    "elbow_flex": 1.61,
+    "wrist_flex": 0.73
+   },
+   "T_prox_up": [
+    8.0,
+    -2942.0,
+    -64.0
+   ],
+   "T_prox_fore": [
+    -42.0,
+    1607.0,
+    43.0
+   ]
+  },
+  "push_in": {
+   "F": 25.25,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": -1.62,
+    "elbow_flex": -2.94,
+    "wrist_flex": -2.12
+   },
+   "T_prox_up": [
+    -46.0,
+    1624.0,
+    403.0
+   ],
+   "T_prox_fore": [
+    87.0,
+    -2942.0,
+    -409.0
+   ]
+  },
+  "push_out": {
+   "F": 32.2,
+   "servo": {
+    "shoulder_pan": -0.05,
+    "shoulder_lift": 1.63,
+    "elbow_flex": 2.94,
+    "wrist_flex": 2.85
+   },
+   "T_prox_up": [
+    274.0,
+    -1631.0,
+    -597.0
+   ],
+   "T_prox_fore": [
+    1.0,
+    2942.0,
+    637.0
+   ]
+  },
+  "lateral": {
+   "F": 4.54,
+   "servo": {
+    "shoulder_pan": 2.94,
+    "shoulder_lift": -0.19,
+    "elbow_flex": -0.36,
+    "wrist_flex": 0.06
+   },
+   "T_prox_up": [
+    -1019.0,
+    193.0,
+    2600.0
+   ],
+   "T_prox_fore": [
+    -269.0,
+    -356.0,
+    -1767.0
+   ]
+  }
+ }
+}

@@ -65,3 +65,29 @@ INFILL_E_FRAC = 0.20
 WALL_T = 4 * 0.42
 TOP_T = 1.0
 BOT_T = 0.6
+
+
+STL_NAME = {"upper": "Upper_arm_SO101_plus125.stl", "fore": "Under_arm_SO101_plus125.stl"}
+GAP_CUT_X = {"upper": 130.0, "fore": 130.0}      # print-frame x inside the constant-section gap of the +125 plates (62..187 mm): vertices beyond it move
+
+
+def stl_path(link: str, ext: float) -> Path:
+    """Final +125 STL from the print kit; any other extension is made from it by stretching the constant-section gap (same operation as
+    lengthen_stl.py, in the print frame: the proximal end at x=0 is fixed, vertices beyond GAP_CUT_X move by ext-125 mm)."""
+    base = STL_LONG / STL_NAME[link]
+    if abs(ext - 125.0) < 1e-9:
+        return base
+    out = SCRATCH / "stl" / f"{link}_ext{ext:g}.stl"
+    if not out.exists():
+        import trimesh
+        out.parent.mkdir(exist_ok=True, parents=True)
+        m = trimesh.load(base); v = m.vertices.copy(); v[v[:, 0] > GAP_CUT_X[link], 0] += ext - 125.0; m.vertices = v; m.export(out)
+    return out
+
+
+def servo_pose(link: str, ext: float):
+    """(pos, quat wxyz) of the carried servo in the link's body frame (m); x shifts with the extension."""
+    sx = {"upper": -0.11257, "fore": -0.1224}[link] - ext / 1000.0
+    pos = {"upper": (sx, -0.0155, 0.0187), "fore": (sx, 0.0052, 0.0187)}[link]
+    quat = {"upper": (4.56308e-16, -0.707107, 0.707107, -1.37383e-16), "fore": (7.21645e-16, 1.56949e-15, 1, -3.33067e-16)}[link]
+    return pos, quat

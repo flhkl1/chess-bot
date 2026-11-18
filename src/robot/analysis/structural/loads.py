@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from common import ARMS, BODY, G, STALL_NM, to_print
+from common import ARMS, BODY, G, STALL_NM, SCRATCH, to_print
 
 JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex")
 TCP_IN_GRIPPER = "-0.0079 -0.000218121 -0.0981274"
@@ -23,8 +23,23 @@ SPRING = dict(k=0.277, L0=70.0, base_body="shoulder", base_pt=(0.0796, -0.0183, 
 LEADER_HANDLE_FROM_TCP = None
 
 
+def model_xml(ext: float | str):
+    """Path of the MJCF for a symmetric extension (+ext on both links); generated (dynamics-only, stock meshes) in the scratch dir when absent."""
+    if isinstance(ext, str):
+        return ARMS / f"so101_{ext}.xml"
+    p = ARMS / f"so101_ext{ext:g}.xml"
+    if p.exists():
+        return p
+    q = SCRATCH / "models" / f"so101_ext{ext:g}.xml"
+    if q.exists():
+        return q
+    import make_arm
+    xml, _ = make_arm.build(ext, ext, name=f"ext{ext:g}", out_dir=SCRATCH / "models", dynamics_only=True)
+    return xml
+
+
 def build_model(arm="ext125", payload=0.06, damping=False):
-    root = ET.fromstring((ARMS / f"so101_{arm}.xml").read_text())
+    root = ET.fromstring(model_xml(arm).read_text())
     root.find("compiler").set("meshdir", str(ARMS / "assets"))
     for b in root.iter("body"):
         if b.get("name") == "gripper":
@@ -59,7 +74,12 @@ class State:
     handle_force: None = None
 
 
-def evaluate(m, d, st: State):
+def spring_for(ext):
+    """Spring spec by extension: k 0.277 N/mm at +125, 0.306 N/mm at +150 (arm agent; linear in between), same free length and anchors."""
+    return dict(SPRING, k=0.277 + (0.306 - 0.277) * (float(ext) - 125.0) / 25.0)
+
+
+def evaluate(m, d, st: State, spring=SPRING):
     """Set the state, run inverse dynamics and return per-link wrenches in the print frames plus joint torques."""
     d.qpos[:] = 0; d.qvel[:] = 0; d.qacc[:] = 0; d.xfrc_applied[:] = 0
     for j in JOINTS:
@@ -70,7 +90,7 @@ def evaluate(m, d, st: State):
         d.qacc[m.joint(j).dofadr[0]] = st.qdd.get(j, 0.0)
     Fs = None
     if st.spring:
-        Fs, pa, pb, L, T = spring_force(m, d)
+        Fs, pa, pb, L, T = spring_force(m, d, spring)
         ba = m.body(SPRING["arm_body"]).id; bb = m.body(SPRING["base_body"]).id
         for b, F, p in ((ba, Fs, pa), (bb, -Fs, pb)):
             d.xfrc_applied[b, :3] = F
@@ -81,7 +101,12 @@ def evaluate(m, d, st: State):
         d.xfrc_applied[b, :3] += st.tcp_force
         d.xfrc_applied[b, 3:] += np.cross(p - d.xipos[b], st.tcp_force)
     mujoco.mj_inverse(m, d); mujoco.mj_rnePostConstraint(m, d)
-    out = {"joint_torque": {j: float(d.qfrc_inverse[m.joint(j).dofadr[0]]) for j in JOINTS}}
+    qext = np.zeros(m.nv)
+    for b in range(1, m.nbody):                      # generalised force of the applied (spring / contact) forces: servo torque = qfrc_inverse - qext
+        if np.any(d.xfrc_applied[b]):
+            mujoco.mj_applyFT(m, d, d.xfrc_applied[b, :3], d.xfrc_applied[b, 3:], d.xipos[b], b, qext)
+    out = {"joint_torque": {j: float(d.qfrc_inverse[m.joint(j).dofadr[0]]) for j in JOINTS},
+           "servo_torque": {j: float(d.qfrc_inverse[m.joint(j).dofadr[0]] - qext[m.joint(j).dofadr[0]]) for j in JOINTS}}
     out["spring_force_N"] = None if Fs is None else float(np.linalg.norm(Fs)); out["spring_len_mm"] = None if Fs is None else float(L)
     # joint (axis) points
     def jpt(body):
@@ -142,3 +167,12 @@ def check_convention():
 
 if __name__ == "__main__":
     print("max |axis moment - qfrc_inverse| =", check_convention())
+
+
+def urdf_for(ext):
+    """Planar-IK URDF of the symmetric +ext arm (generated next to the dynamics-only MJCF when the repo has none)."""
+    p = ARMS / f"so101_ext{ext:g}.urdf"
+    if p.exists():
+        return p
+    model_xml(ext)
+    return SCRATCH / "models" / f"so101_ext{ext:g}.urdf"
