@@ -1,4 +1,4 @@
 Overview: everything to print for the extended SO-101, and what is optional.
-Must print (2 fit gauges + 2 extended links): X1C 5h 51m and 169 g of PLA; MK3S+ 14h 55m.
+Must print (2 fit gauges + 2 extended links x2 for follower AND leader): X1C 11h 20m and 324 g of PLA; MK3S+ 28h 45m.
 The wrist camera mount (#30) is a default print. Spare stock parts and the overhead mounts are not needed (existing overhead camera is kept).
 Estimates come from OrcaSlicer 2.5.1 and were not measured on the printers.

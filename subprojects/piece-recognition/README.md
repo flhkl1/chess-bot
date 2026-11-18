@@ -260,3 +260,19 @@ multi-angle photos (protocol above) are an extra test when they exist.
 | R3 + generative (ViewCrafter_25_512, Colab A100) | 4 clips per photo for about 200 photos; every 4th frame, only frames passing the corner-agreement check | about 800 clips x 50 s = about 11 h of A100 time, about 4.8k candidate views before filtering | depends on the Colab Pro compute-unit budget; first confirm on the phase-1 sample clips that frames follow the camera |
 Decisions needed from the user: Colab compute budget for R3 (and whether the DUSt3R weights' non-commercial licence is acceptable for course use), and whether the user's own photos arrive before phase 2 starts.
 Order: R1 first (cheapest, shows whether any view augmentation helps on the LAO tests), then R2, then R3 only if the Colab sample clips pass the label check.
+
+## Results & presentation (index)
+
+Later pieces of this subproject, newest work first. Numbers are in [RESULTS.md](../../RESULTS.md); all decks are listed in [docs/PRESENTATIONS.md](../../docs/PRESENTATIONS.md).
+
+| Part | Issue / PR | Deck (local-only unless noted) | Code |
+|---|---|---|---|
+| Real photos, stress tests, multiset ViT | [#9](https://github.com/flhkl1/chess-bot/issues/9), [#16](https://github.com/flhkl1/chess-bot/issues/16); PR #10, #17 | `results/pieces/real/stress/feh/` (19), `results/pieces/real/multiset/feh/` (14) | `src/pieces/real/`, `src/pieces/multiset/` |
+| Overhead / Kripner king test | [#13](https://github.com/flhkl1/chess-bot/issues/13); PR #18 | `results/pieces/real/overhead/feh/` (10) | `src/pieces/overhead/` |
+| Rules layer (read the move) | [#7](https://github.com/flhkl1/chess-bot/issues/7) | `results/pieces/real/rules/feh/` (6) | `src/pieces/rules/` |
+| Wrist probe and uncertainty | [#21](https://github.com/flhkl1/chess-bot/issues/21); PR #25 | committed: [results/pieces/probe/feh/](../../results/pieces/probe/feh/) | [src/pieces/probe/README.md](../../src/pieces/probe/README.md) |
+| Camera placement | [#20](https://github.com/flhkl1/chess-bot/issues/20); PR #23 | committed: [results/pieces/camera/feh/](../../results/pieces/camera/feh/) | [src/pieces/camera/README.md](../../src/pieces/camera/README.md) |
+| Dataset | [#22](https://github.com/flhkl1/chess-bot/issues/22); PR #26 | none | [dataset/README.md](../../dataset/README.md) |
+| In progress: YOLO (PR #19), F run (PR #24), harvest (PRs #29, #42) | [#27](https://github.com/flhkl1/chess-bot/issues/27) | see PRESENTATIONS.md | branches `yolo`, `f-run`, `harvest`, `harvest-scale` |
+
+Project index: [README](../../README.md#subprojects).

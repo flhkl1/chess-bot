@@ -1,0 +1,6 @@
+# "A B" means bead A is blocked by bead B (bd dep add A B). Edit, then run tools/bd_gh_sync.py.
+cb-32 cb-44   # print kit waits for the 57 mm study
+cb-4 cb-32    # real arm bring-up waits for the printed arm
+cb-6 cb-32    # full chess on the real arm waits for the printed arm
+cb-38 cb-33   # depends on #33
+cb-39 cb-44   # retrain pi0.5 uses the final #44 configuration

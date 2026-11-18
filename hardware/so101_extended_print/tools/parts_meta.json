@@ -23,9 +23,9 @@
   "key": "Upper_arm_SO101_extended",
   "file": "stl/new_extended/Upper_arm_SO101_extended.stl",
   "title": "Upper arm, +50 mm (192.2 mm long)",
-  "status": "NEW - needed now (replaces stock Upper_arm)",
-  "qty": "2 (follower + leader, per #31)",
-  "why": "shoulder-lift to elbow link, from rabhishek100 extended links",
+  "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
+  "qty": "2 (1 follower + 1 leader, both REQUIRED)",
+  "why": "shoulder-lift to elbow link, from rabhishek100 extended links; the leader uses the identical stock link, so the same file is printed twice",
   "color": "#c0504d",
   "n": 3
  },
@@ -33,9 +33,9 @@
   "key": "Under_arm_SO101_extended",
   "file": "stl/new_extended/Under_arm_SO101_extended.stl",
   "title": "Forearm (Under arm), +50 mm (180.9 mm long)",
-  "status": "NEW - needed now (replaces stock Under_arm)",
-  "qty": "2 (follower + leader, per #31)",
-  "why": "elbow to wrist link, from rabhishek100 extended links",
+  "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
+  "qty": "2 (1 follower + 1 leader, both REQUIRED)",
+  "why": "elbow to wrist link, from rabhishek100 extended links; the leader uses the identical stock link, so the same file is printed twice",
   "color": "#c0504d",
   "n": 4
  },
@@ -49,6 +49,36 @@
   "color": "#d99a2b",
   "n": 5
  },
+ "Handle_SO101": {
+  "key": "Handle_SO101",
+  "file": "stl/stock_oriented/Handle_SO101.stl",
+  "title": "Leader handle (stock, leader-only)",
+  "status": "LEADER STOCK - unchanged; reuse from the existing leader",
+  "qty": 1,
+  "why": "leader-only stock part; print only if the existing leader lacks it",
+  "color": "#6a9a6a",
+  "n": 6
+ },
+ "Trigger_SO101": {
+  "key": "Trigger_SO101",
+  "file": "stl/stock_oriented/Trigger_SO101.stl",
+  "title": "Leader trigger (stock, leader-only)",
+  "status": "LEADER STOCK - unchanged; reuse from the existing leader",
+  "qty": 1,
+  "why": "leader-only stock part; print only if the existing leader lacks it",
+  "color": "#6a9a6a",
+  "n": 7
+ },
+ "Wrist_Roll_SO101": {
+  "key": "Wrist_Roll_SO101",
+  "file": "stl/stock_oriented/Wrist_Roll_SO101.stl",
+  "title": "Leader wrist roll (holder) (stock, leader-only)",
+  "status": "LEADER STOCK - unchanged; reuse from the existing leader",
+  "qty": 1,
+  "why": "leader-only stock part; print only if the existing leader lacks it",
+  "color": "#6a9a6a",
+  "n": 8
+ },
  "Base_SO101": {
   "key": "Base_SO101",
   "file": "stl/stock_oriented/Base_SO101.stl",
@@ -57,7 +87,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 6
+  "n": 9
  },
  "Rotation_Pitch_SO101": {
   "key": "Rotation_Pitch_SO101",
@@ -67,7 +97,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 7
+  "n": 10
  },
  "Base_motor_holder_SO101": {
   "key": "Base_motor_holder_SO101",
@@ -77,7 +107,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 8
+  "n": 11
  },
  "Wrist_Roll_Follower_SO101": {
   "key": "Wrist_Roll_Follower_SO101",
@@ -87,7 +117,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 9
+  "n": 12
  },
  "Wrist_Roll_Pitch_SO101": {
   "key": "Wrist_Roll_Pitch_SO101",
@@ -97,7 +127,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 10
+  "n": 13
  },
  "Moving_Jaw_SO101": {
   "key": "Moving_Jaw_SO101",
@@ -107,7 +137,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 11
+  "n": 14
  },
  "Motor_holder_SO101_Base": {
   "key": "Motor_holder_SO101_Base",
@@ -117,7 +147,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 12
+  "n": 15
  },
  "Motor_holder_SO101_Wrist": {
   "key": "Motor_holder_SO101_Wrist",
@@ -127,7 +157,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 13
+  "n": 16
  },
  "WaveShare_Mounting_Plate_SO101": {
   "key": "WaveShare_Mounting_Plate_SO101",
@@ -137,7 +167,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 14
+  "n": 17
  },
  "Upper_arm_SO101": {
   "key": "Upper_arm_SO101",
@@ -147,7 +177,7 @@
   "qty": 1,
   "why": "only for a stock leader arm or to restore the old arm",
   "color": "#8c8c8c",
-  "n": 15
+  "n": 18
  },
  "Under_arm_SO101": {
   "key": "Under_arm_SO101",
@@ -157,7 +187,7 @@
   "qty": 1,
   "why": "only for a stock leader arm or to restore the old arm",
   "color": "#8c8c8c",
-  "n": 16
+  "n": 19
  },
  "overhead_uvc32_arm_base": {
   "key": "overhead_uvc32_arm_base",
@@ -167,7 +197,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 17
+  "n": 20
  },
  "overhead_uvc32_cam_mount_bottom": {
   "key": "overhead_uvc32_cam_mount_bottom",
@@ -177,7 +207,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 18
+  "n": 21
  },
  "overhead_uvc32_cam_mount_middle": {
   "key": "overhead_uvc32_cam_mount_middle",
@@ -187,7 +217,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 19
+  "n": 22
  },
  "overhead_uvc32_cam_mount_top": {
   "key": "overhead_uvc32_cam_mount_top",
@@ -197,7 +227,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 20
+  "n": 23
  },
  "overhead_webcam_cam_mount_top": {
   "key": "overhead_webcam_cam_mount_top",
@@ -207,6 +237,6 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 21
+  "n": 24
  }
 }

@@ -12,14 +12,14 @@ The **only physical difference** is that the old upper arm and forearm are repla
 5. **Swap the forearm** (elbow to wrist): same for the wrist-flex servo.
 6. **Re-route the cables.** Check each 3-pin cable has slack through the whole range of motion (move each joint to both ends by hand, motors off). Swap in longer cables if any is tight.
 7. **Wrist camera**: put the two M3 nuts in the hex recesses of the wrist-roll follower, remount the gripper servo, fit the mount with M3 x 8, attach the camera with 4 x M2 ([mount README](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module)). Set 640x480 at 30 fps and focus by hand.
-8. **Leader arm** (#31 recommends extending it the same way): swap its upper arm and forearm for the second pair of extended links, same procedure and same cable note, then recalibrate it too (`lerobot-calibrate --teleop.type=so101_leader ...`).
+8. **Leader arm (required)**: swap its upper arm and forearm for the second pair of extended links with the same procedure and cable note; keep its handle, trigger and servos. Follow `LEADER.md` (verification, droop test and mitigations, calibration). Do this before teleop.
 9. **Clamp the base** to the table with both clamps before powering up.
 
 ## Differences from stock
 
 - Links 50 mm longer (upper arm 142.2 to 192.2 mm, forearm 130.7 to 180.9 mm, measured from the STLs).
 - Longer cable runs.
-- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); 12 V servos on those two joints are recommended, see `BOM.md`. If you swap them, the whole bus must be 12 V (check the board) and IDs/gear ratio must stay 1/345.
+- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); all servos on both arms are 12 V STS3215 (30 kg*cm; user, 2026-11-17, see `BOM.md`): see "12 V buses" in `BOM.md` (board accepts 9-12.6 V, one 12 V 5 A+ supply per arm, never mix voltages on one bus, recalibrate after the swap).
 - **No change** to servo IDs (1 shoulder_pan, 2 shoulder_lift, 3 elbow_flex, 4 wrist_flex, 5 wrist_roll, 6 gripper), wiring, gear ratios, or LeRobot code: keep `--robot.type=so101_follower`.
 - Upstream's own wording: "re-run mechanical calibration to ensure the arm still zeros in a neutral pose" and "update any kinematic parameters in downstream planners (URDF)".
 
@@ -31,7 +31,7 @@ Daisy-chain the bus exactly as the stock guide shows.
 ## Recalibrate (everything below changes because the geometry changed)
 
 1. **LeRobot calibration** (our README section 4a): `source setup/env.sh; lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower`,
-   hold the middle pose from the LeRobot docs, sweep each joint, then commit `calib/lerobot/`. The leader can stay as it is unless you print an extended leader too.
+   hold the middle pose from the LeRobot docs, sweep each joint, then commit `calib/lerobot/`. Calibrate the extended leader the same way (`--teleop.type=so101_leader --teleop.id=leader`, same middle pose); see `LEADER.md`.
 2. **Update the kinematic model**: the sim/IK/FK URDF (`src/robot/assets/so101.urdf`, used by `src/robot/wrist_cam.py`) must get the +50 mm on the upper arm
    (shoulder-lift to elbow joint offset) and on the forearm (elbow to wrist-flex joint offset). **The arm-choice agent (#31) is producing the matching MJCF/URDF; use that one**, not a hand edit.
 3. **Camera lens calibration** (README 4b) is unaffected by the arm; re-run only if you moved the camera.
@@ -54,3 +54,5 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] URDF updated; `python src/robot/check_setup.py wrist` overlay lines up.
 - [ ] Touch test on the 4 board corners: error in mm written down (PLAN.md metric).
 - [ ] Servo temperature after 10 minutes of motion near full reach: warm, not hot to the touch.
+- [ ] **Leader:** extended links fitted, calibrated, stiffness check done and droop test passed (low-risk) (`LEADER.md`), and follower mirrors it joint for joint in a teleop check.
+- [ ] Both arms on their own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected.

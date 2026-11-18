@@ -1,0 +1,1 @@
+Mounting steps for the recommended diagonal camera, what to avoid (arm path, human, glare) and the pole/boom clearance rule. The pole is set back from the lens so the stand itself clears the arm. Assumption: same camera model as the overhead one.

@@ -1,0 +1,2 @@
+{"id":"int-9a4c901a","kind":"field_change","created_at":"2026-11-18T04:47:35.770191441Z","actor":"Andrew Boldi","issue_id":"cb-999","extra":{"field":"status","new_value":"blocked","old_value":"open"}}
+{"id":"int-58b3fdcb","kind":"field_change","created_at":"2026-11-18T04:47:35.770482961Z","actor":"Andrew Boldi","issue_id":"cb-999","extra":{"field":"assignee","new_value":"andrewboldi","old_value":""}}

@@ -3,7 +3,7 @@
 `bambu_x1c/` and `prusa_mk3s/` hold OrcaSlicer 2.5.1 3MF projects (orientation, supports, 4 walls, 20% gyroid, PLA, already arranged on the bed) for the three plates you need now:
 
 - `0_fit_gauges.3mf` : print this first.
-- `1_extended_links.3mf` : the two new links on one plate.
+- `1a_follower_links.3mf` and `1b_leader_links.3mf` : the two new links on one plate, one file per arm (identical contents; four links do not fit one bed). Print one per session.
 - `2_wrist_camera_mount.3mf` : default print (our wrist-camera code assumes it).
 
 `process_flattened.json` is the full process profile used. `estimates.json` = per plate, `estimates_per_part.json` = per part (all parts, both printers).

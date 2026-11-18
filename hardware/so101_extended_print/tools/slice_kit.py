@@ -2,14 +2,17 @@
 slicer/<printer>/<plate>.3mf plus slicer/estimates.json (print time, filament grams, support grams).
 Needs the OrcaSlicer AppImage extracted (see slicer/README.md) and a checkout of OrcaSlicer's resources/profiles.
 usage: slice_kit.py <orca AppRun> <orca resources/profiles dir> <work dir>"""
-import json, subprocess, sys, pathlib, re, shutil
+import json, subprocess, sys, pathlib, re, shutil, os
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 orca, prof, work = sys.argv[1], pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]); work.mkdir(parents=True, exist_ok=True)
 fl = str(ROOT/"tools/flatten_profile.py")
 ST, NE, OP, UP = ROOT/"stl/stock_oriented", ROOT/"stl/new_extended", ROOT/"stl/optional", ROOT/"upstream/SO-ARM100/STL/Gauges"
+# set LINKS_DIR to a folder made by tools/make_links.py (e.g. stl/candidates/plus110) to slice other link lengths
+LK = pathlib.Path(os.environ.get("LINKS_DIR", NE)); LINKS = sorted(LK.glob("Upper_arm*.stl")) + sorted(LK.glob("Under_arm*.stl"))
 # plate name -> list of STL files
 PLATES = {
- "1_extended_links": [NE/"Upper_arm_SO101_extended.stl", NE/"Under_arm_SO101_extended.stl"],
+ "1a_follower_links": LINKS,
+ "1b_leader_links": LINKS,  # identical plate, for the leader arm (X1C may need two plates per arm for links longer than ~250 mm)
  "0_fit_gauges": [UP/"Gauge_0.STL", UP/"Gauge_tight_1.STL"],
  "2_wrist_camera_mount": [OP/"wrist_hexnut_camera_mount.stl"],
  "3_stock_spare_a_base_and_pitch": [ST/"Base_SO101.stl", ST/"Rotation_Pitch_SO101.stl", ST/"Base_motor_holder_SO101.stl"],
