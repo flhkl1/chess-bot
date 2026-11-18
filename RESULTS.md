@@ -16,13 +16,13 @@ Result:
 | question | answer |
 |---|---|
 | links break? | No. Servo stall (largest load): shell stress 3-5 MPa vs 45 MPa; in-plane SF >= 9 on both plates, bracket >= 5.8, horn screws 100 N each (SF 8-16) |
-| weak printed spots | spring-ear root (first ear layer SF 2.2 sustained, target 3; gusseted ear 9.7 sustained / 7.3-8.2 stall, all 11 cases PASS), leader yokes at 20 N hand force (layer SF 1.1 forearm, 0.63 upper arm; allowable 11 N / 6 N), horn holes at stall (SF 1.8-3.3, target 2), splice friction grip (SF 1.1-1.3 after creep) |
+| weak printed spots | spring-ear root (first ear layer SF 2.2 sustained, target 3; gusseted ear 9.7 sustained / 7.3-8.2 stall, all 11 cases PASS), leader yokes at 20 N hand force (flat print: layer SF 1.1 forearm, 0.63 upper arm; allowable 11 N / 6 N; standing forearm piece 2.8), horn holes at stall (SF 1.8-3.3, target 2), splice friction grip (SF 1.1-1.3 after creep) |
 | stable? | No with the planned base: 250x250x12 plate free-standing or with 2 rear clamps fails every case (lifts about the REAR edge). 4 corner hold-downs pass: worst pull 6 N operating, 112-150 N blocked TCP / collision, 269 N leader yank; M4 inserts / T-nuts (600 N) pass, #8 screws (250 N) fail the yank; or 18 mm plywood sheet with 4 desk clamps <= 106 N each |
 | servo torque | far corner 2.41 N.m without spring (82% of stall), 1.33 with; IK AMAX (needs 9 N.m) not deliverable |
 | spring sign flips | gravity-driven; pan axis >= 100 mm from the board edge makes the shoulder torque one-sided at all 128 poses (lowest lift -49.5 deg) |
 | TCP budget | +-0.5 deg backlash: 13 mm worst case, 7 mm RSS (pan dominates), sag 3.3 mm, encoder 1.2 mm: fails "few mm" on paper; measure (procedure in the doc, `backlash_analyze.py`) |
 | credibility | CalculiX vs scikit-fem displacement 7e-7, stress +11%; rails converged (2.28 -> 2.29 MPa); hand beams median 10% of FE |
-Notes: stress hot spots at sharp inside corners (ear root v1, rail steps) are singular and do not converge; strengths are datasheet values (physical test plan in the doc); PENDING: print-kit reinforced leader yoke and bearing (dowel) splice.
+Notes: stress hot spots at sharp inside corners (ear root v1, rail steps) are singular and do not converge; strengths are datasheet values (physical test plan in the doc); Print-kit fixes checked: forearm elbow-end piece printed standing (leader layer SF 1.1 -> 2.8 at 20 N, 30 N gives 1.6-1.9), bearing splice with reamed 3 mm dowels (bearing SF >= 14.7, 0.17 mm at the TCP); STILL OPEN: the leader upper-arm yoke (layer SF 0.63 at 20 N, needs the same standing print).
 
 ## 2026-11-18: Long arm with board borders: final lengths +140 / +150, validated spring, 3D views, verification checklist (issue #31, PR #52; design first, then the numbers)
 Code: `src/robot/analysis/` (`robust.py`, `frontier.py --border`, `border_limit.py`, `spring_validate.py`, `torques_spring.py`, `heat_final.py`, `bed_fit.py`, `plots_long.py`), `src/robot/arms/` (`layout.py`, `make_arm.py` presets, `assembly/`, `media/`, `VERIFICATION.md`) · Data: `results/arm_long/` · Supersedes the +125/+125 `long` of the entry "57 mm squares" (it assumed a 10 mm border).
