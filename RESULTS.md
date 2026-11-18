@@ -3,6 +3,12 @@ One entry per experiment, newest first. Every number in the proposal must trace 
 
 Template:
 ```
+## YYYY-MM-DD: <experiment>
+Code: src/... @ <commit or date> · Data: ... · Command: ...
+Result: <table / numbers>
+Notes: what broke, what's next
+```
+
 ## 2026-11-17: WRIST PROBE (issue #21): per-square uncertainty + a second look with the arm's wrist camera: DESIGN (written before scoring)
 Code: src/pieces/probe/ (extract.py = run the overhead model once and store raw outputs; the rest is numpy on that file). Model: the multiset ViT-S, upright crops (results/pieces/multiset/cls/vits_upright), corners = ground truth, orientation known. No retraining.
 **Goal.** For every square a calibrated 13-class posterior (empty, PNBRQK, pnbrqk); an uncertainty per square (entropy, top-2 margin, most likely alternative); a policy that picks N squares per turn for the wrist camera to look at; a fusion rule that merges the wrist reading into the overhead posterior. Independent of where the overhead camera is: it only consumes the model's per-square outputs.
@@ -16,12 +22,6 @@ Metrics: ECE (15 equal-mass bins) of the top-1 probability, computed on occupied
 (b) CLASS-POOL SIMULATION (board-level, many probes): first look = every photo of an elevation bin, probe = the stored reading of a random square of the SAME true class from a pool of 30-60 deg photos of the same set (excluding the photo itself): this reproduces wrist accuracy with independent errors; reported as the optimistic bound for errors beyond what (a) can show.
 (c) KRIPNER wrist frames (the real robot, king): timeboxed. A close wrist view does not show the 4 board corners, so the pipeline's rectification does not apply; route = hand-mark the target square's corners (or a local lattice) on ~50 approach-stage frames, warp into the canvas, classify with the multiset model and with the ChessReD-only plain-crop ViT-S (T2). If not feasible it is reported as a feasibility finding, not a result.
 **Deliverable API** (src/pieces/probe/): posteriors(raw, calib) -> (64, 13) calibrated; uncertainty(post) -> dict(entropy, margin, alt, ...); plan_probes(post, budget, confusion, ...) -> squares (+ viewpoints); fuse(post_overhead, post_wrist, alpha, beta, prior). Deck in results/pieces/probe/feh/.
-
-## YYYY-MM-DD: <experiment>
-Code: src/... @ <commit or date> · Data: ... · Command: ...
-Result: <table / numbers>
-Notes: what broke, what's next
-```
 
 ## 2026-11-14: Phase 2 R1-full and R1-equal (homography views of the bulk-set photos / trajectories) (designs: entries below)
 Commands: `run_r1.sh full`, `run_r1eq.sh lao_elev|lao_az|full`. R1-full: +2,880 views (2.0 per photo); R1eq: views at the SAME 240 source photos / trajectories as the ViewCrafter bulk set (frames k=3..24 step 3), kept 1,116 (LAO-elev), 302 (LAO-az), 1,902 (full) after the 0.5-square check. Cells: per-square % / all-64 % with GT corners / all-64 % with detected corners (95% CIs), reference = the model without views.
