@@ -282,6 +282,7 @@ Every number below is quoted from [RESULTS.md](RESULTS.md).
 | Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | open | `harvest` PR #29, `harvest-scale` PR #42 (`tools/label_ui/README.md`, `src/pieces/harvest/README.md`) | local-only decks, [list](docs/PRESENTATIONS.md) |
 | 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
 | pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
+| Knocked-over piece recovery, FIDE Art. 7.4 ([#83](https://github.com/flhkl1/chess-bot/issues/83)) | restore displaced or toppled pieces on the robot's own time; compare IK with pose estimation against a VLA | planned (skeleton only) | [subprojects/knocked-piece-recovery/README.md](subprojects/knocked-piece-recovery/README.md) | none yet |
 
 Related: the arm choice leads to the print kit and the 57 mm study; the camera placement feeds the board geometry and the wrist probe; the piece-recognition
 models feed the rules layer. Check the links in this README with `python tools/check_readme_links.py`.
