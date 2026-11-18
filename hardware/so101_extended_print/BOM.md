@@ -91,11 +91,18 @@ Per the user, every servo on both arms is a 12 V STS3215 (30 kg*cm). What that n
 
 | Item | Qty | Needed? | Notes |
 | --- | --- | --- | --- |
-| Shoulder gravity spring, follower | 1 | **buy / design** | cancel at least 50% of the static torque near horizontal: about 0.9 N*m (for example about 18 N at a 50 mm lever). Anchors and brackets are **not designed in this kit** |
-| Shoulder gravity spring, leader | 1 | **buy / design** | leader gravity torque is about 1.86 N*m at full stretch (stock 0.85); size the spring for roughly half of that |
+| Shoulder gravity spring, follower | 1 | **buy** | first design from #31 (`src/robot/analysis/spring_design.py`, PR #44; a fit, untested on hardware): one **extension spring, rate 0.33 N/mm (332 N/m), free length about 93 mm**, stretched to about 169 mm at the extreme pose (about 25 N peak), preload about 10 mm stretched in the vertical pose, tune on the arm. Cancels about half the static shoulder torque (peak 1.92 to 1.03 N*m). Anchors/brackets are **not designed in this kit** (see below) |
+| Shoulder gravity spring, leader | 1 | **buy** | same spring and geometry as the follower (#31); roughly halves the load on the leader's 1/345 shoulder servo (1.86 N*m static at full stretch) |
 | Base plate | 1 | **make** | 250 x 250 x 12 mm plywood (about 0.7 kg), pan axis at the centre |
 | Clamps | 2 per arm | reuse / buy | two rear clamps of 100 N or more, **or** 4 x M4 bolts through the plate (bolt it if yaw matters) |
 | 12 V STS3215 1/345 on follower shoulder_lift and elbow_flex | 2+ | **already owned** (all servos are 12 V per the user) | 30 kg*cm = about 2.94 N*m stall; the follower's static load is about 1.8 N*m near horizontal before the spring |
 | Leader gears: 1/345 on shoulder and elbow | 2 | per #31 | if the leader is all 12 V 1/345 (assumption above) this is already so; if some leader servos are the old 7.4 V mixed set, swap shoulder and elbow to 1/345 (the follower's freed 7.4 V servos work, on a separate 7.4 V bus) |
 | Cables | +250 mm | buy | see above |
 | PETG filament | small | optional | only for small parts next to hot servos |
+
+### Spring geometry (from #31; measured from the shoulder_lift axis in the arm plane, r forward, z up)
+
+- **Base anchor:** 120 mm **behind** the axis and 96 mm **above** it (about 0.21 m above the table): a post or bracket. **Caution (ours): it must turn with the shoulder_pan.** A post fixed to the plywood base would leave the arm plane as soon as the arm pans; the post has to be on the pan-rotating shoulder part (the `Rotation_Pitch` / motor-holder side), 120 mm behind the lift axis, which is behind the servo stack and may need a taller bracket than a printed part can safely carry. Not designed here and not checked for clearance with the cables or the lift-servo body.
+- **Arm anchor:** on the upper arm, 40 mm out along the link from the axis: a printed or bolted eye on the plate edge.
+- The base anchor and the arm anchor sit at the study's fit bounds; if the post cannot reach 96 mm, a longer spring or a lower post works but #31's fit must be redone.
+- **Leader:** the same geometry, same spring. The leader's pan also rotates the arm, same caution.

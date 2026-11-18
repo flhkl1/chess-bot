@@ -18,7 +18,7 @@ The **only physical difference** is that the old upper arm and forearm are repla
 ## Differences from stock
 
 - Links 125 mm longer (upper arm 142.2 to 267.2 mm, forearm 130.7 to 255.7 mm; joint-to-joint 239.2 and 259.9 mm), identical on follower and leader (57 mm study, #31).
-- **Shoulder gravity spring on both arms**: follower cancels at least 50% of the static torque near horizontal (about 0.9 N*m, e.g. about 18 N at a 50 mm lever); leader gravity torque is about 1.86 N*m at full stretch (stock 0.85), fit one there too. The spring brackets are not designed in this kit.
+- **Shoulder gravity spring on both arms**: follower cancels at least 50% of the static torque near horizontal (about 0.9 N*m, e.g. about 18 N at a 50 mm lever); leader gravity torque is about 1.86 N*m at full stretch (stock 0.85), fit one there too. The spring (one extension spring, 0.33 N/mm, free length about 93 mm, anchors 120 mm behind and 96 mm above the lift axis and 40 mm out along the upper arm; `BOM.md`) is a first design from #31 and the brackets are not designed in this kit; the base anchor must rotate with the shoulder pan.
 - **Base:** 250 x 250 x 12 mm plywood (about 0.7 kg), pan axis at the centre, two rear clamps of 100 N or more, or 4 x M4 bolts (bolt it for yaw).
 - **Cables:** about +250 mm on the elbow and wrist-flex cables vs stock (the previous +100 mm figure was for +50 mm links).
 - Longer cable runs.
