@@ -9,6 +9,8 @@ export HF_LEROBOT_CALIBRATION="$CHESS_BOT_ROOT/calib/lerobot"     # arm calibrat
                                                                  # shares one robot
 export CHESS_CKPT="${CHESS_CKPT:-$CHESS_BOT_ROOT/checkpoints/pi05_king_reach_v1}"
 export PYTHONPATH="$VLA_CHESS${PYTHONPATH:+:$PYTHONPATH}"
+# guard: lerobot-teleoperate / lerobot-record refuse to run with the LONG follower (use teleop_long.py / record_long.py); see setup/long_arm_guard.sh
+. "$CHESS_BOT_ROOT/setup/long_arm_guard.sh"
 if [ -f "$CHESS_BOT_ROOT/.venv/bin/activate" ]; then
   . "$CHESS_BOT_ROOT/.venv/bin/activate"
 else

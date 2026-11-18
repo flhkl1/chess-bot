@@ -20,6 +20,7 @@ Design basis (set by the user's requirements): 57 mm squares, every square all-g
 | 10 | 12 V power | Waveshare adapter takes 9-12.6 V; all servos must be 12 V | **GAP** (supply and servos not bought) |
 | 11 | IK sim with the long arm | final preset: c7c5, d7d5, e7e5, f7f5 at 1.6-2.0 mm, tilt 0, no knocks (border 51 mm) | pass in sim |
 | 12 | Leader | stays STOCK: joint-for-joint teleop, no leader plates, spring or cables | pass (evidence and sim demo in docs/LEADER_STOCK.md, pending), **GAP** (operator feel not tested) |
+| 13 | Other board sizes (30.9-57 mm squares, king 42-105 mm) | 195/196 configurations pass with +-10 mm / +-1 deg; self clearance >= 39 mm | pass in kinematics, **GAP** (full IK games, jaw width on the smallest boards) |
 
 ## 1. Reach (all-green) and the design margin
 - Definition: grasp pawn (mid-height) and king (65% height) on all 64 squares at <= 15 deg tilt, carry a pawn over a king (<= 30 deg), tray and clock reachable. Code: [`src/robot/analysis/robust.py`](../analysis/robust.py), [`frontier.py`](../analysis/frontier.py), [`reach.py`](reach.py) (planar model, FK matches MuJoCo to 2 micrometres).
@@ -87,6 +88,9 @@ STS3215 12 V version (30 kg.cm); the [Waveshare Bus Servo Adapter (A)](https://w
 
 ## 12. Leader: stays stock
 User decision: the leader is the unmodified SO-101 leader (stock plates, stock gears 1/191, 1/345, 1/191, 1/147 x3, its own 7.4 V bus). Teleop maps leader joint angles to the follower 1:1, so the follower's end effector travels further than the leader's for the same joint motion (stretched reach 803 mm vs 513 mm, about 1.6x), the same effect as in ALOHA and GELLO with differently sized leaders. Evidence and a sim demo: [docs/LEADER_STOCK.md](https://github.com/flhkl1/chess-bot/blob/main/docs/LEADER_STOCK.md) (pending). What this removes: leader plates (+8 h of printing), leader spring and post, longer leader cables, leader gravity droop (stock leader 0.85 N.m at full stretch). What it keeps: the follower soft limit shoulder_lift >= -58 deg (item 7) is applied on the follower side of the mapping, not on the leader. **GAP:** whether an operator can teleoperate comfortably with the 1.6x motion scaling is not tested here; the LEADER_STOCK demo covers it in sim only.
+
+## 13. Other board sizes
+Sweep of 7 square sizes (30.9-57 mm) x 4 borders x 7 king heights with the final long arm (details, figures and the rule in the README section "Other board sizes", data `results/arm_long/board_sizes.json`, code `analysis/board_sizes.py`). Kinematics: pass everywhere except 57 mm squares / border 51 mm / 105 mm king (the 51 mm border needs a king <= 100 mm); near-square margin 43 mm (30.9 mm squares) to 16-18 mm (55-57 mm squares) at the nominal king and falling 0.5-1 mm per mm of king height; base-distance windows 100-330+ mm at 30.9 mm squares down to 100-115 mm at 57 mm. Self-collision: >= 39 mm over rank-1 and rank-2 grasps. Neighbour pieces: cylinder model with fixed roll blocks 0-6 squares on the start position and up to 22 on a full random board (central files next to tall back-rank pieces), informational; the mesh planner turns the jaw. **GAP:** phase 2, full IK games per size, and the gripper jaw width against 30.9-35 mm squares.
 
 ## Open items (all of them)
 1. Collision-free grasps: the cylinder model blocks c7-f7 but the mesh planner does not; kings need the pan axis >= 85 mm (item 3).

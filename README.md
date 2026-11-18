@@ -111,16 +111,25 @@ The pose every move starts and ends in, and the folded rest pose:
 ```bash
 source setup/env.sh                 # so the files land in calib/lerobot/ (shared, committed)
 lerobot-find-port                   # unplug/replug to see which /dev/ttyACM* is which arm
-lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower
-lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=leader
+lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=so101_long_follower   # the LONG arm: id so101_long_follower (see the warning below)
+lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=leader               # the leader stays STOCK
 git add calib/lerobot && git commit -m "calib: arm calibration" && git push
 ```
+
+> [!WARNING]
+> **The follower is the LONG arm (+140/+150 mm) and its LeRobot id is `so101_long_follower`** (calibration file `calib/lerobot/robots/so_follower/so101_long_follower.json`;
+> any id containing "long" is treated as long). Sweep its **shoulder_lift only down to the spring post**, never force it past, and never edit the calibration JSON by hand.
+> **Never use `lerobot-teleoperate`, `lerobot-record` or `src/policy/record_demos.py`'s stock path with it**: LeRobot centres each joint on the middle of its calibrated range, the post cuts the
+> long arm's shoulder range, and the stock chain drives that joint about 21 degrees off (in simulation: picks missed by 110 mm, pieces knocked over). Use
+> `src/robot/arms/leader_stock/teleop_long.py` (teleoperation) and `record_long.py` (recording) in three stages: `--dry-run` (the follower is never connected), `--check-only` (read-only),
+> then live with `--i-am-at-the-robot`. Steps and the reasons: [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md), "Teleop and calibration steps". After `source setup/env.sh`, the shell
+> functions `lerobot-teleoperate` and `lerobot-record` refuse the long follower and print the right command.
 
 - **Hold the middle pose carefully.** When it asks for "the middle of the range", hold the pose from the LeRobot
   SO-101 docs. Our code converts your joint numbers to Kripner's exactly (`src/robot/joint_bridge.py`), but only if
   both arms held the same middle pose. The overlay in 4c shows if they didn't.
 - **Already calibrated without `env.sh`?** Copy the files from
-  `~/.cache/huggingface/lerobot/calibration/robots/so_follower/follower.json` (and
+  `~/.cache/huggingface/lerobot/calibration/robots/so_follower/so101_long_follower.json` (and
   `teleoperators/so_leader/leader.json`) into `calib/lerobot/` at the same subpaths.
 
 ### 4b. The cameras (lens calibration, once per camera)
@@ -176,6 +185,15 @@ python src/robot/run_policy.py --robot real --port /dev/ttyACM0 --overhead 0 --w
 #   command> Move the king to b3
 ```
 
+> [!WARNING]
+> This step runs the POLICY. Do not teleoperate the long arm to "try it": for any teleoperation use the long-arm wrapper, not `lerobot-teleoperate`:
+> ```bash
+> python src/robot/arms/leader_stock/teleop_long.py --leader-port /dev/ttyACM1 --leader-id leader --follower-port /dev/ttyACM0 --dry-run                          # 1. the follower is never connected
+> python src/robot/arms/leader_stock/teleop_long.py --leader-port /dev/ttyACM1 --leader-id leader --follower-port /dev/ttyACM0 --check-only --i-am-at-the-robot      # 2. read-only start check at READY
+> python src/robot/arms/leader_stock/teleop_long.py --leader-port /dev/ttyACM1 --leader-id leader --follower-port /dev/ttyACM0 --i-am-at-the-robot                   # 3. live, you at the robot
+> ```
+> (follower id defaults to `so101_long_follower`; see [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md).)
+
 - **Dry run first.** `--dry-run` sends no motor commands. It checks the cameras, the joints and how long one plan
   takes; 0.3 s or less keeps up with the 15 Hz loop.
 - **Safety:** keep a hand on the power switch for the first moves. Steps are capped at 8° per tick.
@@ -184,6 +202,16 @@ python src/robot/run_policy.py --robot real --port /dev/ttyACM0 --overhead 0 --w
   "terrible in reality". That is what step 6 is for.
 
 ## 6. Fine-tune on real demos
+
+> [!WARNING]
+> **Recording your own demos with the long arm** goes through `record_long.py` (or `src/policy/record_demos.py`, which now routes the long arm through it), NEVER through `lerobot-record`:
+> the recorded `action` must be the corrected command that was sent to the follower (offset + shoulder_lift clip), not the raw leader reading. Same three stages, one move per call:
+> ```bash
+> python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2 --dry-run          # 1. nothing is sent or recorded
+> python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2 --check-only    # 2. read-only
+> python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2 --i-am-at-the-robot  # 3. live
+> ```
+> Clip events are stored per episode in `<dataset>/meta/teleop_long.json`. Details: [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md).
 
 ### 6a. Kripner's 261 real demos, first ([#3](https://github.com/flhkl1/chess-bot/issues/3))
 
@@ -283,6 +311,7 @@ Every number below is quoted from [RESULTS.md](RESULTS.md).
 | 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
 | pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
 | Knocked-over piece recovery, FIDE Art. 7.4 ([#83](https://github.com/flhkl1/chess-bot/issues/83)) | restore displaced or toppled pieces on the robot's own time; compare IK with pose estimation against a VLA | planned (skeleton only) | [subprojects/knocked-piece-recovery/README.md](subprojects/knocked-piece-recovery/README.md) | none yet |
+| IK engine teaches the VLA ([#91](https://github.com/flhkl1/chess-bot/issues/91)) | record the IK player's autonomous, FIDE-checked moves (sim, then real) as pi0.5 training data, with a conservative servo-heat duty cycle | spec | [subprojects/ik-teaches-vla/README.md](subprojects/ik-teaches-vla/README.md) | none yet |
 
 Related: the arm choice leads to the print kit and the 57 mm study; the camera placement feeds the board geometry and the wrist probe; the piece-recognition
 models feed the rules layer. Check the links in this README with `python tools/check_readme_links.py`.

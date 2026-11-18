@@ -186,6 +186,11 @@ Hang-weight test (5 minutes, a 1 kg bag of sugar and a ruler):
 
 The links come from search results and were not opened in a browser by us; check each page's size, rating and material before ordering.
 
+## Final assembly step: calibrate and teleoperate (read before the first teleop)
+
+The follower is the long arm, LeRobot id **`so101_long_follower`**. After the last screw: calibrate it (`lerobot-calibrate --robot.type=so101_follower --robot.id=so101_long_follower ...`, sweeping **shoulder_lift only down to the spring post**), calibrate the stock leader (`--teleop.id=leader`), then teleoperate or record ONLY with `src/robot/arms/leader_stock/teleop_long.py` / `record_long.py`
+(`--dry-run`, then `--check-only`, then live with `--i-am-at-the-robot`). **Never `lerobot-teleoperate` or `lerobot-record` with the long arm**: they drive its shoulder about 21 degrees off. Steps and reasons: [`docs/LEADER_STOCK.md`](../../docs/LEADER_STOCK.md), "Teleop and calibration steps".
+
 ## 6-DoF variant (not chosen)
 
 `upstream/rabhishek100/stl_files/so101_6dof/SO101_dof6_modified_links_mod.stl` is a single mesh of 4 bodies (not watertight). It has not been split, oriented or sliced

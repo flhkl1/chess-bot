@@ -108,7 +108,7 @@ def test_live_refuses_to_start_when_the_follower_is_far(tmp_path):
 
 def test_live_cli_needs_the_explicit_flag(capsys):
     with pytest.raises(SystemExit):
-        T.main(["--leader-port", "x", "--leader-id", "a", "--follower-id", "b", "--follower-port", "y"])
+        T.main(["--leader-port", "x", "--leader-id", "a", "--follower-id", "b_long", "--follower-port", "y"])
     assert "--i-am-at-the-robot" in capsys.readouterr().err
 
 
@@ -161,7 +161,7 @@ def test_cli_dry_run_never_touches_the_follower_class(tmp_path, monkeypatch, cap
     import types
     (tmp_path / "teleoperators" / "so_leader").mkdir(parents=True); (tmp_path / "robots" / "so_follower").mkdir(parents=True)
     (tmp_path / "teleoperators" / "so_leader" / "L.json").write_text(json.dumps(LEAD))
-    (tmp_path / "robots" / "so_follower" / "F.json").write_text(json.dumps(FOL))
+    (tmp_path / "robots" / "so_follower" / "F_long.json").write_text(json.dumps(FOL))
 
     class FakeLeader(B.MockLeader):
         is_calibrated = True
@@ -175,7 +175,14 @@ def test_cli_dry_run_never_touches_the_follower_class(tmp_path, monkeypatch, cap
     mods.update({"lerobot.utils.constants": const, "lerobot.teleoperators.so_leader": sl, "lerobot.robots": None, "lerobot.robots.so_follower": None})   # None: importing the follower raises
     for k, v in mods.items():
         monkeypatch.setitem(sys.modules, k, v)
-    T.main(["--leader-port", "x", "--leader-id", "L", "--follower-id", "F", "--dry-run", "--seconds", "0.02", "--fps", "500", "--clip-log", str(tmp_path / "c.jsonl")])
+    T.main(["--leader-port", "x", "--leader-id", "L", "--follower-id", "F_long", "--dry-run", "--seconds", "0.02", "--fps", "500", "--clip-log", str(tmp_path / "c.jsonl")])
     out = capsys.readouterr().out
     assert "offsets" in out and "CLIP shoulder_lift" in out
     assert (tmp_path / "c.jsonl").read_text().strip()
+
+
+def test_wrapper_refuses_a_follower_id_without_long(capsys):
+    with pytest.raises(SystemExit):
+        T.main(["--leader-port", "x", "--follower-id", "follower", "--dry-run"])
+    assert "does not contain 'long'" in capsys.readouterr().err
+    assert T.DEFAULT_FOLLOWER_ID == "so101_long_follower" and T.is_long_id(T.DEFAULT_FOLLOWER_ID)
