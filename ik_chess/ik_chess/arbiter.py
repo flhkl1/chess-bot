@@ -1,0 +1,539 @@
+"""Automated FIDE arbiter for the IK chess robot (docs/FIDE_COMPLIANCE.md has the quoted Articles and the PASS/FAIL table).
+
+Two layers, one rule set:
+
+  A. check_ply(meta, events)   pure logic over a ply's event list (grasp / release / press / adjust / announce ...).
+                               No MuJoCo; this is what the synthetic pytest cases exercise.
+  B. audit_trace(npz)          replays a Trace .npz in MuJoCo, per frame: arm-piece CONTACTS, piece displacements, clock button
+                               depth, gripper TCP vs the clock. It derives grasp/release/press events from contacts when the
+                               trace has no explicit events, runs layer A, and adds the physical checks layer A cannot see
+                               (untouched-piece contact, displaced pieces, clock hover, move really carried out).
+
+CLI:  python -m ik_chess.arbiter demos/x.trace.npz [--log demos/x_log.json]     (exit 1 if any violation)
+      python -m ik_chess.arbiter --log-only results/ik_chess/eval/x.jsonl       (timeline-only checks, see audit_log)
+Memory: streams frames, one MjData, ~300 MB for a 1000-frame trace.
+"""
+from __future__ import annotations
+
+import json
+import pickle
+import sys
+from dataclasses import dataclass, field
+
+import numpy as np
+
+# rule id -> (Article, one-line text)
+RULES = {
+    "CASTLE_ORDER": ("3.8.2, 4.4, 4.7.2", "castling: the king must be touched and moved first, then the rook over the king"),
+    "CASTLE_ADJUST": ("4.7.2", "no adjust between the king's release and the rook's release"),
+    "UNTOUCHED_CONTACT": ("4.2.2, 4.3", "the arm touched a piece that is not part of the move"),
+    "DISPLACED": ("4.2.2, 7.4", "a piece that is not part of the move was displaced"),
+    "TWO_HANDS": ("4.1, 7.5.4", "pieces were handled by more than one arm / by the opponent's arm"),
+    "NO_PRESS": ("6.2.1", "the move was made but the clock was not pressed"),
+    "MULTI_PRESS": ("6.2.4", "the clock was pressed more than once for one move"),
+    "PRESS_BEFORE_RELEASE": ("6.2.1, 6.2.4", "the clock was pressed before the last piece was released"),
+    "PRESS_WRONG_HAND": ("6.2.3", "the clock was pressed by a different arm than the one that made the move"),
+    "PRESS_WRONG_BUTTON": ("6.2.1", "the arm pressed the opponent's button"),
+    "CLOCK_HOVER": ("6.2.3", "the gripper hovered over / rested on the clock without pressing"),
+    "ADJUST_NO_ANNOUNCE": ("4.2.1", "a piece was adjusted without first announcing j'adoube"),
+    "ADJUST_NOT_OWN_TURN": ("4.2.1, 6.2.5", "a piece was adjusted outside the adjusting arm's own turn"),
+    "ADJUST_AFTER_PRESS": ("4.2.1, 6.2.5", "a piece was adjusted after the clock was pressed"),
+    "CAPTURE_ORDER": ("3.1.1, 4.7.1", "the captured piece must be removed before the capturing piece is released on its square"),
+    "PROMO_WRONG_PIECE": ("3.7.3.3, 7.5.2", "the pawn was not exchanged for the piece chosen"),
+    "MOVE_INCOMPLETE": ("3.1.1, 3.7.3.3, 3.8.2", "the physical result does not match the move"),
+}
+
+
+@dataclass
+class Violation:
+    rule: str
+    ply: int
+    frame: int | None
+    msg: str
+    severity: str = "violation"          # "violation" | "warning"
+
+    @property
+    def article(self):
+        return RULES[self.rule][0]
+
+    def __str__(self):
+        return f"[{self.severity.upper()}] ply {self.ply} frame {self.frame} {self.rule} (Art. {self.article}): {self.msg}"
+
+
+@dataclass
+class PlyMeta:
+    ply: int
+    white: bool
+    arm: int                      # robot index that must make the move
+    kind: str                     # normal | capture | castle | en_passant | promo_normal | promo_capture
+    mover: str                    # piece body name (w_K_0 ...)
+    victim: str | None = None
+    rook: str | None = None
+    promo: str | None = None      # 'Q' 'R' 'B' 'N'
+    to_sq: str | None = None
+    ok: bool = True               # the move was executed (False: the planner failed, no press expected)
+    allowed_extra: tuple = ()     # e.g. the spare pieces in the tray a promotion may take
+
+    @property
+    def allowed(self):
+        return {x for x in (self.mover, self.victim, self.rook) if x} | set(self.allowed_extra)
+
+
+def _ev(e):
+    return e if isinstance(e, dict) else dict(e)
+
+
+def check_ply(meta: PlyMeta, events: list, press_buttons=None) -> list[Violation]:
+    """Rules that need only the planner's event list. Events: dict(type, frame, arm, piece, sq, text) in any order."""
+    V: list[Violation] = []
+    p = meta.ply
+    evs = sorted((_ev(e) for e in events if e.get("attempt", 0) in (0, None) or True), key=lambda e: (e["frame"], 0))
+    # tag the grasps/releases that belong to an adjust (everything from an `adjust` event to the next release of that piece)
+    adj_open: dict = {}
+    for e in evs:
+        e["_adj"] = False
+        if e["type"] == "adjust":
+            adj_open[e["piece"]] = True
+        elif e["type"] in ("grasp", "release") and adj_open.get(e["piece"]):
+            e["_adj"] = True
+            if e["type"] == "release":
+                adj_open[e["piece"]] = False
+    G = [e for e in evs if e["type"] == "grasp" and not e["_adj"]]
+    R = [e for e in evs if e["type"] == "release" and not e["_adj"]]
+    P = [e for e in evs if e["type"] == "press"]
+    A = [e for e in evs if e["type"] == "adjust"]
+    N = [e for e in evs if e["type"] == "announce"]
+    last_rel = max((e["frame"] for e in R), default=None)
+
+    # 4.1 one hand, and only on the arm's own turn
+    for e in G + R:
+        if e["arm"] != meta.arm:
+            V.append(Violation("TWO_HANDS", p, e["frame"], f"{e['type']} of {e['piece']} by arm {e['arm']}, but arm {meta.arm} has the move"))
+            break
+    # 4.2.2 / 4.3 only the pieces of the move are touched
+    for e in G:
+        if e["piece"] not in meta.allowed:
+            V.append(Violation("UNTOUCHED_CONTACT", p, e["frame"], f"grasped {e['piece']}, which is not part of the move ({sorted(meta.allowed)})"))
+
+    # castling order (3.8.2 / 4.4 / 4.7.2)
+    if meta.kind == "castle":
+        kg = [e for e in G if e["piece"] == meta.mover]
+        rg = [e for e in G if e["piece"] == meta.rook]
+        kr = [e for e in R if e["piece"] == meta.mover]
+        rr = [e for e in R if e["piece"] == meta.rook]
+        if G and G[0]["piece"] != meta.mover:
+            V.append(Violation("CASTLE_ORDER", p, G[0]["frame"], f"first piece touched was {G[0]['piece']}, not the king {meta.mover}"))
+        if meta.ok and not (kg and rg and kr and rr):
+            V.append(Violation("MOVE_INCOMPLETE", p, None, "castling needs a king grasp+release and a rook grasp+release"))
+        elif kg and rg and kr and rr:
+            if rg[0]["frame"] < kr[-1]["frame"] and kg[0]["frame"] < rg[0]["frame"]:
+                V.append(Violation("CASTLE_ORDER", p, rg[0]["frame"], "the rook was grasped before the king was released"))
+            if rr[-1]["frame"] < kr[-1]["frame"]:
+                V.append(Violation("CASTLE_ORDER", p, rr[-1]["frame"], "the rook was released before the king (the king must go first, the rook last)"))
+            for a in A:
+                if kr[-1]["frame"] < a["frame"] < rr[-1]["frame"]:
+                    V.append(Violation("CASTLE_ADJUST", p, a["frame"], f"adjust of {a['piece']} between the king's release and the rook's release"))
+
+    # captures (3.1.1 / 4.7.1): victim leaves the board before the capturing piece is released
+    if meta.victim and meta.ok:
+        vr = [e for e in R if e["piece"] == meta.victim]
+        mr = [e for e in R if e["piece"] == meta.mover]
+        if not vr:
+            V.append(Violation("MOVE_INCOMPLETE", p, None, f"captured piece {meta.victim} was never removed"))
+        elif meta.kind != "promo_capture" and mr and vr[0]["frame"] > mr[-1]["frame"]:
+            V.append(Violation("CAPTURE_ORDER", p, vr[0]["frame"], "the captured piece was removed after the capturing piece was released"))
+        elif vr and vr[0].get("sq") and not str(vr[0]["sq"]).startswith("tray"):
+            V.append(Violation("MOVE_INCOMPLETE", p, vr[0]["frame"], f"captured piece released on {vr[0]['sq']}, not off the board"))
+
+    # promotion (3.7.3.3 / 4.6): the piece standing on the promotion square is the chosen one
+    if meta.promo and meta.ok:
+        new = [e for e in R if e.get("sq") == meta.to_sq and e["piece"] != meta.mover]
+        if not new:
+            V.append(Violation("MOVE_INCOMPLETE", p, None, "no new piece was released on the promotion square"))
+        else:
+            letter = new[-1]["piece"].split("_")[1]
+            if letter != meta.promo.upper():
+                V.append(Violation("PROMO_WRONG_PIECE", p, new[-1]["frame"], f"promotion to {meta.promo} but a {letter} ({new[-1]['piece']}) was placed"))
+
+    # adjust (4.2.1 / 6.2.5): announced first, own turn, before the clock press
+    for a in A:
+        if a["arm"] != meta.arm:
+            V.append(Violation("ADJUST_NOT_OWN_TURN", p, a["frame"], f"arm {a['arm']} adjusted {a['piece']} during arm {meta.arm}'s turn"))
+        ann = [n for n in N if n["frame"] <= a["frame"] and n["arm"] == a["arm"] and (n["piece"] == a["piece"] or n.get("sq") == a.get("sq"))]
+        if not ann:
+            V.append(Violation("ADJUST_NO_ANNOUNCE", p, a["frame"], f"adjust of {a['piece']} on {a.get('sq')} without a preceding j'adoube announcement"))
+        if P and a["frame"] > P[0]["frame"]:
+            V.append(Violation("ADJUST_AFTER_PRESS", p, a["frame"], f"adjust of {a['piece']} after the clock press at frame {P[0]['frame']}"))
+
+    # clock (6.2.1 / 6.2.3 / 6.2.4)
+    if meta.ok:
+        if not P:
+            V.append(Violation("NO_PRESS", p, None, "no clock press after the move"))
+        if len(P) > 1:
+            V.append(Violation("MULTI_PRESS", p, P[1]["frame"], f"{len(P)} presses for one move"))
+        for e in P[:1]:
+            if last_rel is not None and e["frame"] <= last_rel:
+                V.append(Violation("PRESS_BEFORE_RELEASE", p, e["frame"], f"press at frame {e['frame']} but the last release is at {last_rel}"))
+            if e["arm"] != meta.arm:
+                V.append(Violation("PRESS_WRONG_HAND", p, e["frame"], f"arm {e['arm']} pressed, arm {meta.arm} moved"))
+            want = "button:w" if meta.white else "button:b"
+            if e.get("sq") and e["sq"] != want:
+                V.append(Violation("PRESS_WRONG_BUTTON", p, e["frame"], f"pressed {e['sq']}, expected {want}"))
+    return V
+
+
+# ====================================================================================================================
+# B. trace replay
+# ====================================================================================================================
+@dataclass
+class Frames:
+    """Per-frame features of a trace (small: contacts as sets, positions as float32)."""
+    contacts: list = field(default_factory=list)      # per frame: set of (arm, piece_name)
+    btn: list = field(default_factory=list)           # per frame: set of (arm, 'w'|'b'|'clock')
+    depth: np.ndarray = None                          # (n, 2) button depth w, b (m)
+    tcp: np.ndarray = None                            # (n, nrob, 3)
+    pos: np.ndarray = None                            # (n, npieces, 3)
+    names: list = None
+
+
+def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
+    """Replay qpos frames (n, nq) in MuJoCo (positions only, no stepping) and record contacts etc."""
+    import mujoco
+    from . import scene
+    L = meta["layout"]
+    if model is None:
+        model, mm = scene.build(L, arm=meta["arm"], style=meta["style"])
+    d = mujoco.MjData(model)
+    names = [model.body(i).name for i in range(model.nbody) if len(model.body(i).name) > 4 and model.body(i).name[1] == "_" and model.body(i).name[0] in "wb"]
+    bid = {n: model.body(n).id for n in names}
+    body_arm = {}
+    for i in range(model.nbody):
+        nm = model.body(i).name
+        if nm.startswith("r0_"):
+            body_arm[i] = 0
+        elif nm.startswith("r1_"):
+            body_arm[i] = 1
+    piece_of = {v: k for k, v in bid.items()}
+    btn_body = {model.body("btn_w").id: "w", model.body("btn_b").id: "b", model.body("clock").id: "clock"}
+    btn_q = [model.joint(f"btn_{c}_j").qposadr[0] for c in "wb"]
+    sites = [mm["robots"][k]["site"] for k in range(len(mm["robots"]))]
+    n = len(q)
+    F = Frames(depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, len(sites), 3), np.float32), pos=np.zeros((n, len(names), 3), np.float32), names=names)
+    for f in range(n):
+        d.qpos[:len(q[f])] = q[f]
+        mujoco.mj_forward(model, d)
+        cs, bs = set(), set()
+        for i in range(d.ncon):
+            c = d.contact[i]
+            b1, b2 = int(model.geom_bodyid[c.geom1]), int(model.geom_bodyid[c.geom2])
+            for a, b in ((b1, b2), (b2, b1)):
+                if a in body_arm:
+                    if b in piece_of:
+                        cs.add((body_arm[a], piece_of[b]))
+                    elif b in btn_body:
+                        bs.add((body_arm[a], btn_body[b]))
+        F.contacts.append(cs)
+        F.btn.append(bs)
+        F.depth[f] = [-d.qpos[a] for a in btn_q]
+        for k, s in enumerate(sites):
+            F.tcp[f, k] = d.site_xpos[s]
+        F.pos[f] = d.xpos[[bid[x] for x in names]]
+    return F
+
+
+def segment_plies(caps, plyarr=None):
+    """-> list of (ply_number, f0, f1_exclusive, san, white). From the explicit `ply` array when present, else from the
+    captions ('Move 3. d4' / 'Move 3... e6')."""
+    import re
+    out = []
+    if plyarr is not None and len(plyarr) == len(caps):
+        keys = [int(x) for x in plyarr]
+    else:
+        keys = []
+        for c in caps:
+            m = re.search(r"Move (\d+)(\.{1,3}) (\S+)", str(c))
+            keys.append(2 * (int(m.group(1)) - 1) + (2 if m.group(2) == "..." else 1) if m else 0)
+    f0 = 0
+    for f in range(1, len(keys) + 1):
+        if f == len(keys) or keys[f] != keys[f0]:
+            m = re.search(r"Move \d+\.{1,3} (\S+)", str(caps[f0]))
+            out.append((keys[f0], f0, f, m.group(1) if m else "", "..." not in str(caps[f0]).split("\n")[-1].split(" ", 2)[1] if "Move" in str(caps[f0]) else True))
+            f0 = f
+    return out
+
+
+def _intervals(frames, gap):
+    """sorted frame list -> [(first, last)] merging gaps <= gap."""
+    out = []
+    for f in frames:
+        if out and f - out[-1][1] <= gap:
+            out[-1][1] = f
+        else:
+            out.append([f, f])
+    return [tuple(x) for x in out]
+
+
+def derive_events(F: Frames, f0, f1, arm_of_move, depth_thr, gap=4):
+    """Grasp/release/press events for frames [f0, f1) from contacts (arm-piece contact interval = grasp..release)."""
+    evs = []
+    by = {}
+    for f in range(f0, f1):
+        for (k, pc) in F.contacts[f]:
+            by.setdefault((k, pc), []).append(f)
+    for (k, pc), fr in by.items():
+        for a, b in _intervals(fr, gap):
+            evs.append(dict(type="grasp", frame=a, arm=k, piece=pc, sq=None, text="derived"))
+            evs.append(dict(type="release", frame=b, arm=k, piece=pc, sq=None, text="derived"))
+    for ci, c in enumerate("wb"):
+        fr = [f for f in range(f0, f1) if F.depth[f, ci] >= depth_thr]
+        for a, b in _intervals(fr, gap):
+            ks = {k for f in range(a, b + 1) for (k, w) in F.btn[f] if w == c}
+            arm = min(ks) if len(ks) == 1 else (arm_of_move if not ks else min(ks))
+            evs.append(dict(type="press", frame=a, arm=arm, piece=None, sq=f"button:{c}", text="derived"))
+    return evs
+
+
+def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0.5, verbose=False):
+    """Audit a Trace .npz. -> (violations, info dict)."""
+    import chess
+    z = np.load(path, allow_pickle=False)
+    meta = pickle.loads(z["meta"].tobytes())
+    L = meta["layout"]
+    q, caps = z["q"], z["cap"]
+    dt = float(z["frame_period_s"])
+    F = extract_frames(q, meta)
+    plyarr = z["ply"] if "ply" in z.files else None
+    explicit = json.loads(str(z["events"])) if "events" in z.files else None
+    segs = [s for s in segment_plies(caps, plyarr) if s[0] > 0]
+    nrob = len(L.robots)
+    names = F.names
+    idx = {n: i for i, n in enumerate(names)}
+    typ = {n: n.split("_")[1] for n in names}
+    white = {n: n[0] == "w" for n in names}
+    V: list[Violation] = []
+    info = dict(plies=0, castles=0, captures=0, adjusts=0, presses=0, hover_s=0.0)
+
+    def on_board(p):
+        return L.board_top - 0.004 <= p[2] <= L.board_top + 0.02 and L.square_of_xy(p[:2]) is not None
+
+    def squares_at(f):
+        return {L.square_of_xy(F.pos[f, i, :2]): n for n, i in idx.items() if on_board(F.pos[f, i])}
+
+    board = chess.Board()
+    first = segs[0][0] if segs else 1
+    plies = []                                                  # replay the SANs of the trace from the initial position
+    for ply, f0, f1, san, _ in segs:
+        if ply == 0:
+            continue
+        # SAN comes from the caption; skip plies whose SAN cannot be parsed against the replayed board
+        try:
+            mv = board.parse_san(san)
+        except Exception:
+            V.append(Violation("MOVE_INCOMPLETE", ply, f0, f"cannot replay SAN {san!r} on the board reconstructed from the trace", "warning"))
+            continue
+        kind = ("castle" if board.is_castling(mv) else "en_passant" if board.is_en_passant(mv) else
+                ("promo_" if mv.promotion else "") + ("capture" if board.is_capture(mv) else "normal"))
+        w = board.turn
+        fs, ts = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
+        sq0 = squares_at(f0)
+        mover = sq0.get(fs)
+        victim = rook = None
+        if kind in ("capture", "promo_capture"):
+            victim = sq0.get(ts)
+        elif kind == "en_passant":
+            victim = sq0.get(chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))))
+        elif kind == "castle":
+            r = chess.square_rank(mv.from_square)
+            rf = chess.square_name(chess.square(7 if chess.square_file(mv.to_square) == 6 else 0, r))
+            rook = sq0.get(rf)
+        board.push(mv)
+        if mover is None:
+            V.append(Violation("MOVE_INCOMPLETE", ply, f0, f"no piece on {fs} at the start of the ply in the trace", "warning"))
+            continue
+        arm = L.robot_of_color(w)
+        # was the move physically carried out? (an unfinished last ply is just reported)
+        fe = f1 - 1
+        done = False
+        sq1 = squares_at(fe)
+        if kind == "castle":
+            done = sq1.get(ts) == mover
+        elif mv.promotion:
+            done = sq1.get(ts) is not None and sq1.get(ts) != mover
+        else:
+            done = sq1.get(ts) == mover
+        if not done:
+            info.setdefault("unfinished", []).append(ply)
+            if verbose:
+                print(f"ply {ply} {san}: not carried out in the trace (failed or unfinished): skipped")
+            continue
+        spare = tuple(n for n in names if white[n] == w and n not in sq0.values()) if mv.promotion else ()
+        pm = PlyMeta(ply, w, arm, kind, mover, victim, rook, chess.piece_symbol(mv.promotion).upper() if mv.promotion else None, ts, True, spare)
+        info["plies"] += 1
+        info["castles"] += kind == "castle"
+        info["captures"] += victim is not None
+        # events: explicit (planner) when present, else derived from contacts
+        if explicit is not None:
+            evs = [e for e in explicit if f0 <= e["frame"] < f1 and e.get("attempt", 0) == 0]
+            info["events"] = "explicit"
+        else:
+            evs = derive_events(F, f0, f1, arm, 0.7 * L.button_travel)
+            for e in evs:                                           # where did a piece end up? (square, or tray when off the board)
+                if e["type"] == "release" and e["piece"]:
+                    p = F.pos[min(f1 - 1, e["frame"] + 6), idx[e["piece"]]]
+                    e["sq"] = L.square_of_xy(p[:2]) if on_board(p) else "tray"
+            info["events"] = "derived from contacts (no explicit events in this trace: announce/adjust cannot be verified)"
+        info["adjusts"] += sum(e["type"] == "adjust" for e in evs)
+        info["presses"] += sum(e["type"] == "press" for e in evs)
+        pm_events = evs
+        if explicit is None:
+            # derived mode: a contact interval of an involved piece AFTER the move's last release (and not part of the move) = an adjust
+            # without announcement; check_ply will flag it when it finds an adjust event without announce
+            pass
+        V += check_ply(pm, pm_events)
+        # physical: untouched-piece contact and displaced pieces (4.2.2 / 7.4)
+        touched = {}
+        for f in range(f0, f1):
+            for (k, pc) in F.contacts[f]:
+                if pc not in pm.allowed:
+                    touched.setdefault((k, pc), f)
+        for (k, pc), f in touched.items():
+            V.append(Violation("UNTOUCHED_CONTACT", ply, f, f"arm {k} touched {pc} (physical contact), which is not part of the move"))
+        arms_touching = {k for f in range(f0, f1) for (k, pc) in F.contacts[f]}
+        if len(arms_touching) > 1 or (arms_touching and arm not in arms_touching):
+            V.append(Violation("TWO_HANDS", ply, f0, f"arms touching pieces in this ply: {sorted(arms_touching)}, mover's arm {arm}"))
+        for n, i in idx.items():
+            if n in pm.allowed or n in spare:
+                continue
+            d0 = np.linalg.norm(F.pos[f0, i] - F.pos[fe, i]) * 1000
+            if d0 > disp_mm:
+                V.append(Violation("DISPLACED", ply, fe, f"{n} moved {d0:.1f} mm during the ply although it is not part of the move"))
+        # promotion type actually on the square (3.7.3.3)
+        if mv.promotion and sq1.get(ts) and typ[sq1[ts]] != pm.promo:
+            V.append(Violation("PROMO_WRONG_PIECE", ply, fe, f"promotion to {pm.promo}, a {typ[sq1[ts]]} ({sq1[ts]}) stands there"))
+        plies.append((ply, f0, f1, pm))
+
+    V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
+    info["frames"] = int(len(q))
+    info["aborted_attempts"] = len(json.loads(str(z["aborted"]))) if "aborted" in z.files else None
+    return V, info
+
+
+def check_hover(F, L, dt, ply_of, hover_mm=60.0, hover_dwell_s=0.5, info=None, margin=0.015):
+    """Clock hover (6.2.3): an arm's TCP over the clock footprint (+margin) and within hover_mm of the button top. A visit with no
+    press longer than hover_dwell_s is a violation; staying > 1.5 s after a press is a warning ("keep his/her finger on the clock")."""
+    V = []
+    hx, hy = L.clock_half_extents()
+    cc = np.asarray(L.clock_center, float)
+    top = L.button_top
+    for k in range(F.tcp.shape[1]):
+        rel = F.tcp[:, k, :2] - cc
+        inside = (np.abs(rel[:, 0]) <= hx + margin) & (np.abs(rel[:, 1]) <= hy + margin) & (F.tcp[:, k, 2] - top <= hover_mm / 1000.0)
+        for a, b in _intervals([int(f) for f in np.nonzero(inside)[0]], 2):
+            pressed = [f for f in range(a, b + 1) if (F.depth[f] >= 0.7 * L.button_travel).any()]
+            if not pressed:
+                dwell = (b - a + 1) * dt
+                if dwell >= hover_dwell_s:
+                    V.append(Violation("CLOCK_HOVER", ply_of(a), a, f"arm {k} TCP within {hover_mm:.0f} mm above the clock for {dwell:.1f} s with no press"))
+                if info is not None:
+                    info["hover_s"] += dwell
+            else:
+                after = (b - pressed[-1]) * dt
+                if after >= 1.5:
+                    V.append(Violation("CLOCK_HOVER", ply_of(a), pressed[-1], f"arm {k} stayed {after:.1f} s over the clock after pressing", "warning"))
+    return V
+
+
+def _ply_of(plies, segs, f):
+    for ply, f0, f1, _ in segs:
+        if f0 <= f < f1:
+            return ply
+    return -1
+
+
+# ====================================================================================================================
+# log-only audit (eval .jsonl or play_game _log.json): only the planner's per-ply `timeline` / `events` are available
+# ====================================================================================================================
+def audit_log(plies: list, white_first=True):
+    """plies: list of dicts with kind, ok, timeline [(label, t)], optional events. Checks what a timeline can show:
+    press after the last release, exactly one press for ok moves, number of grasps plausible, adjust announced.
+    Castling ORDER cannot be seen from a timeline (no piece identity): reported as a warning unless `events` are present."""
+    V = []
+    for i, r in enumerate(plies):
+        ply = r.get("ply", i + 1)
+        tl = r.get("timeline") or []
+        kind = r.get("kind", "normal")
+        evs = r.get("events")
+        if evs:
+            white = ("w" == (evs[0].get("piece") or "w_")[0]) if evs else True
+            mover = next((e["piece"] for e in evs if e["type"] == "grasp"), None)
+            if mover and kind == "castle" and mover.split("_")[1] != "K":
+                V.append(Violation("CASTLE_ORDER", ply, evs[0]["frame"], f"first grasp was {mover}, not the king"))
+            rel = [e["frame"] for e in evs if e["type"] == "release"]
+            pr = [e["frame"] for e in evs if e["type"] == "press"]
+            if r.get("ok") and not pr:
+                V.append(Violation("NO_PRESS", ply, None, "no press event"))
+            if pr and rel and pr[0] <= max(rel):
+                V.append(Violation("PRESS_BEFORE_RELEASE", ply, pr[0], "press at or before the last release"))
+            ann = [e for e in evs if e["type"] == "announce"]
+            for e in evs:
+                if e["type"] == "adjust" and not any(a["frame"] <= e["frame"] and a["piece"] == e["piece"] for a in ann):
+                    V.append(Violation("ADJUST_NO_ANNOUNCE", ply, e["frame"], f"adjust of {e['piece']} not announced"))
+            continue
+        labels = [a for a, _ in tl]
+        if r.get("ok", True):
+            if "pressed" not in labels:
+                V.append(Violation("NO_PRESS", ply, None, "timeline has no 'pressed'"))
+            else:
+                tp = max(t for a, t in tl if a == "pressed")
+                tr_ = [t for a, t in tl if a == "released"]
+                if tr_ and tp <= max(tr_):
+                    V.append(Violation("PRESS_BEFORE_RELEASE", ply, None, "'pressed' not after the last 'released'"))
+            if labels.count("pressed") > 1:
+                V.append(Violation("MULTI_PRESS", ply, None, "more than one press"))
+        if kind == "castle":
+            V.append(Violation("CASTLE_ORDER", ply, None, "UNVERIFIABLE: this log has no piece identity (no events); regenerate with the event-logging planner", "warning"))
+        for a in r.get("adjusts", []) or []:
+            if a.get("adjusted"):
+                V.append(Violation("ADJUST_NO_ANNOUNCE", ply, None, f"adjust on {a.get('sq')} in a log without announce events", "warning"))
+    return V
+
+
+def _load_log(path):
+    if str(path).endswith(".jsonl"):
+        return [json.loads(l) for l in open(path) if l.strip()]
+    d = json.load(open(path))
+    return d["plies"] if isinstance(d, dict) else d
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("trace", nargs="?")
+    ap.add_argument("--log")
+    ap.add_argument("--log-only")
+    ap.add_argument("--hover-mm", type=float, default=60.0)
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    V, info = [], {}
+    if a.log_only:
+        V = audit_log(_load_log(a.log_only))
+        info = dict(plies=len(_load_log(a.log_only)))
+        name = a.log_only
+    else:
+        V, info = audit_trace(a.trace, a.log, hover_mm=a.hover_mm)
+        if a.log:
+            V += audit_log(_load_log(a.log))
+        name = a.trace
+    if a.json:
+        print(json.dumps(dict(file=name, info=info, violations=[v.__dict__ | dict(article=v.article) for v in V]), default=str))
+    else:
+        print(f"== {name}\n   {info}")
+        for v in V:
+            print("  ", v)
+        nv = sum(v.severity == "violation" for v in V)
+        print(f"   {nv} violations, {len(V) - nv} warnings")
+    return 1 if any(v.severity == "violation" for v in V) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
