@@ -126,9 +126,11 @@ def slide_fits(recs, cases_dir, out, maxn=3):
             continue
         c = MS.load_case(str(f))
         ims = draw_fit(c.images, r["fit"], c.cams_est, c.size)
-        fig, axs = plt.subplots(1, 2, figsize=SIZE)
+        fig, axs = plt.subplots(1, 2, figsize=(23, 9.5))
         for ax, v in zip(axs, ("overhead", "diag")):
-            ax.imshow(ims[v])
+            ys, xs = np.nonzero(np.any(ims[v] != c.images[v], axis=2))
+            x0, x1, y0, y1 = max(xs.min() - 40, 0), min(xs.max() + 40, c.size[0]), max(ys.min() - 40, 0), min(ys.max() + 40, c.size[1])
+            ax.imshow(ims[v][y0:y1, x0:x1])
             ax.set_axis_off()
             ax.set_title(f"{v}: fitted silhouettes (orange)")
         fig.suptitle(f"{r['set']} on a {r['style']} board: fitted piece silhouettes over the image", fontsize=22)
@@ -150,24 +152,24 @@ def slide_uncertainty(recs, out):
                 fl = sg["floors"][d].get(t, 1.0)
                 E.append(v["err"][d])
                 S.append(v["sigma"][d])
-                Z.append(v["err"][d] / np.hypot(v["sigma"][d], fl))
+                Z.append(v["err"][d] / fl)
     E, S, Z = np.array(E), np.array(S), np.array(Z)
     fig, axs = plt.subplots(1, 3, figsize=SIZE)
     axs[0].scatter(S, np.abs(E), s=40, color=BLUE, alpha=0.6)
     axs[0].axhline(np.median(np.abs(E)), color=GREEN)
     axs[0].set_xlabel("raw fit sigma (mm)")
     axs[0].set_ylabel("|error| (mm)")
-    axs[0].set_title(f"raw Gauss-Newton sigma: inside 1 sigma {sg['raw']['c1']*100:.0f} %, 2 sigma {sg['raw']['c2']*100:.0f} %")
+    axs[0].set_title("fit sigma used in the profile (before the floor)", fontsize=16)
     fl = [(f"{d[:5]}/{t}", b) for d in MR.DIMS for t, b in sg["floors"][d].items()]
     axs[1].barh(range(len(fl)), [b for _, b in fl], color=ORANGE)
     axs[1].set_yticks(range(len(fl)))
     axs[1].set_yticklabels([n for n, _ in fl], fontsize=8)
-    axs[1].set_title("floor b(dimension, type) added in quadrature (mm)")
+    axs[1].set_title("floor b(dimension, type): held-out RMS error (mm)", fontsize=16)
     axs[2].hist(np.clip(Z, -5, 5), bins=40, color=BLUE, alpha=0.8)
     t_ = sg["test"]
-    axs[2].set_title(f"z = error / sigma_total, held-out halves\n1 sigma {t_['c1']*100:.0f} % (68 % ideal), 2 sigma {t_['c2']*100:.0f} % (95 %), rms z {t_['z_rms']:.2f}")
+    axs[2].set_title(f"z = error / floor, held-out halves: 1 sigma {t_['c1']*100:.0f} % (68 % ideal)\n2 sigma {t_['c2']*100:.0f} % (95 %), 95th percentile of |z| = {sg['k95']:.2f}", fontsize=16)
     fig.suptitle("Does the reported uncertainty mean what it says?", fontsize=22)
-    save(fig, out, "06_uncertainty", "Left: the raw fit sigma is about 0.5 mm everywhere while the real errors are larger and differ by type (occlusion, segmentation edges, calibration), so it is not usable alone. Middle: the floor b per dimension and type, the RMS error on a random half of the scenes. Right: z-scores on the OTHER half, averaged over 20 random splits; 68 % / 95 % would be perfect calibration.")
+    save(fig, out, "06_uncertainty", "Left: the Gauss-Newton sigma of the fit (as stored in the profile) is a constant ~0.5 mm or the 2 mm fallback while the real errors differ by type (occlusion, segmentation edges, calibration), so it is not usable alone. Middle: the floor b per dimension and type = the RMS error on a random half of the scenes. Right: z-scores on the OTHER half, averaged over 20 random splits; 68 % / 95 % would be perfect calibration.")
 
 
 def slide_methods(recs, out):
@@ -184,7 +186,7 @@ def slide_methods(recs, out):
     ax.set_xticklabels([TYPE_NAMES[t] for t in "KQRBNP"])
     ax.set_ylabel("|height error|, median (bar) and 95th percentile (whisker), mm")
     ax.set_title("Piece height: three estimators on the same scenes")
-    ax.legend(fontsize=16)
+    ax.legend(fontsize=16, loc="upper left")
     save(fig, out, "07_methods", "Height error of the three estimators. A reads the last piece pixel above the base along the vertical (biased high by the cap: r_cap tan(elevation)), B solves height and cap radius from the two camera elevations, the joint silhouette fit models the whole turned profile in both views.")
 
 
@@ -235,21 +237,124 @@ def slide_resolution(syn, out):
 
 
 def slide_wrist(wr, base, out):
-    if not wr:
+    """wr / base: eval records of the SAME scenes with and without the wrist close-up (K, Q, R)."""
+    if not wr or not base:
         return
+    fig, axs = plt.subplots(1, 2, figsize=SIZE)
+    for ax, (d, ttl) in zip(axs, (("crown_radius", "crown radius"), ("height", "height"))):
+        for k, t in enumerate("KQR"):
+            e0 = [abs(r["types"][t]["err"][d]) for r in base if t in r["types"]]
+            e1 = [abs(r["types"][t]["err"][d]) for r in wr if t in r["types"]]
+            ax.bar(k - 0.2, np.mean(e0), 0.35, color=BLUE, label="overhead + diagonal" if k == 0 else None)
+            ax.bar(k + 0.2, np.mean(e1), 0.35, color=GREEN, label="+ wrist close-up" if k == 0 else None)
+            ax.scatter(np.full(len(e0), k - 0.2), e0, color="k", s=25, zorder=3)
+            ax.scatter(np.full(len(e1), k + 0.2), e1, color="k", s=25, zorder=3)
+        ax.set_xticks(range(3))
+        ax.set_xticklabels(["king", "queen", "rook"])
+        ax.set_title(f"|{ttl} error| (mm), mean of {len(wr)} scenes, dots = scenes")
+    axs[0].axhline(1.0, color=RED, ls="--")
+    axs[1].axhline(3.0, color=RED, ls="--")
+    axs[0].legend(fontsize=15)
+    fig.suptitle("Wrist close-up (extra silhouette layers in the fit): first batch of views, same scenes with and without", fontsize=20)
+    save(fig, out, "10_wrist", "Same three scenes measured without and with the wrist-camera look at the king, queen and rook (640x360 wrist image at ~110-300 mm). Crown radius improves a little for the king and queen, nothing improves for the height, the rook gets worse. These first views came from a coarse pose search that allowed rolled cameras with the gripper jaws in view (see the example in the PR); the planner now requires <12 deg roll and a ray-cast line of sight to the target at three heights, re-rendering is queued. Treat this slide as a negative first result, not as the limit of the method.")
+
+
+def slide_overview(recs, out, summ):
+    fig = plt.figure(figsize=SIZE)
+    ax = fig.add_axes([0.02, 0.62, 0.96, 0.34])
+    ax.set_axis_off()
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 30)
+    boxes = [(1, "overhead + diagonal\nimages, calibration,\nstart FEN"), (21, "board: corners (#35),\nthickness from the wall,\nborder from plane-\nconsistent edges"),
+             (41, "pieces: colour\nsegmentation, joint\nsilhouette fit per type\n(+ wrist look)"), (61, "uncertainty:\nfit sigma + bench floor\nper dimension and type"),
+             (81, "scene_profile.json\n-> planner (collision,\ngrasp heights, margins)\n+ placement advice")]
+    for x, t in boxes:
+        ax.add_patch(plt.Rectangle((x, 7), 17, 14, fc="#eff6ff", ec=BLUE, lw=2))
+        ax.text(x + 8.5, 14, t, ha="center", va="center", fontsize=16)
+    for x in (18, 38, 58, 78):
+        ax.annotate("", xy=(x + 3, 15), xytext=(x, 15), arrowprops=dict(arrowstyle="->", lw=2.5, color=GREY))
+    ax.text(50, 27, "On-scene metrology: the robot measures the board and the pieces before it plays", ha="center", fontsize=24, weight="bold")
+    ax2 = fig.add_axes([0.04, 0.06, 0.92, 0.52])
+    ax2.set_axis_off()
+    D = summ["dims"]
+    rows = [["quantity", "median |err|", "95th pct", "planner needs"],
+            ["king height", f"{D['height/K']['median']:.1f} mm", f"{D['height/K']['p95']:.1f} mm", "3 mm"],
+            ["king crown radius", f"{D['crown_radius/K']['median']:.1f} mm", f"{D['crown_radius/K']['p95']:.1f} mm", "1 mm"],
+            ["queen crown radius", f"{D['crown_radius/Q']['median']:.1f} mm", f"{D['crown_radius/Q']['p95']:.1f} mm", "1 mm"],
+            ["rook max radius", f"{D['max_radius/R']['median']:.1f} mm", f"{D['max_radius/R']['p95']:.1f} mm", "1 mm"],
+            ["pawn height", f"{D['height/P']['median']:.1f} mm", f"{D['height/P']['p95']:.1f} mm", "-"],
+            ["board square / thickness / border", f"{summ['board']['square_err']['median']:.2f} / {summ['board']['thickness_err']['median']:.2f} / {summ['board']['border_err']['median']:.1f} mm",
+             f"{summ['board']['square_err']['p95']:.2f} / {summ['board']['thickness_err']['p95']:.1f} / {summ['board']['border_err']['p95']:.1f} mm", "-"]]
+    tb = ax2.table(cellText=rows[1:], colLabels=rows[0], loc="center", cellLoc="center")
+    tb.auto_set_font_size(False)
+    tb.set_fontsize(18)
+    tb.scale(1, 3.3)
+    fig.text(0.5, 0.01, f"{summ['n_cases']} sim scenes, estimated calibration (+-0.5 deg / 1.5 mm), sensor noise, lighting; raw errors (no bias correction); knight scored as its envelope", ha="center", fontsize=14)
+    save(fig, out, "01_overview", "Overview. Pipeline (top) and the headline errors over the sim bench (bottom). The king height 95th percentile misses the planner's 3 mm because a king's thin cross is ~3 px wide at 1 px/mm: the wrist close-up is for that. Detail slides: board, segmentation, fits, error per dimension, uncertainty calibration, methods, calibration error, resolution, wrist, placement.")
+
+
+def slide_segmentation(case_file, out):
+    import metrology_sim as MS
+    from board_geometry import fit_board
+    from scene_metrology import estimate as E
+    from scene_metrology.lathe import FastCam
+    from scene_metrology.segment import segment
+    c = MS.load_case(case_file)
+    bm = fit_board([(c.cams_est[v], c.corners_px[v]) for v in c.images], z_prior_mm=c.gt["top_z_mm"])
+    pcs = E.start_pieces(bm)
+    fig, axs = plt.subplots(1, 2, figsize=SIZE)
+    for ax, v in zip(axs, ("overhead", "diag")):
+        sg = segment(c.images[v], FastCam(c.cams_est[v], c.size), bm, [dict(name=p.name, letter=p.letter, white=p.white, square=p.square) for p in pcs])
+        im = c.images[v].copy()
+        for col, rgb in (("w", (0, 220, 0)), ("b", (230, 30, 30))):
+            m = sg["masks"][col]
+            im[m] = (0.45 * im[m] + 0.55 * np.array(rgb)).astype(np.uint8)
+        ax.imshow(im)
+        ax.set_axis_off()
+        ax.set_title(f"{v}: white pieces green, black red (separability w {sg['sep']['w']:.2f}, b {sg['sep']['b']:.2f})")
+    fig.suptitle("Self-supervised colour segmentation: trained per scene on pixels whose class is known from the start FEN and the board geometry", fontsize=20)
+    fig.tight_layout()
+    save(fig, out, "03_segmentation", "Piece masks from a per-scene nearest-neighbour colour classifier in Lab. Positives: pixels on the known vertical axis of every piece (3-18 mm above the base). Negatives: empty squares (ranks 3-6), frame and table beside them, and every pixel outside the piece region (arm, trays, clock, background). A colour class with leave-one-out accuracy < 0.9 is dropped and reported.")
+
+
+def slide_placement(profiles, out):
+    rows = []
+    for f in profiles:
+        p = json.load(open(f))
+        a = p["placement_advice"]
+        b = p["board"]
+        rows.append([Path(f).name[:34], f"{b['square']*1e3:.1f}", "unknown" if b["border"] is None else f"{b['border']*1e3:.0f}", f"{p['pieces']['K']['height']*1e3:.0f}",
+                     "-" if a.get("gap_mm") is None else f"{a['gap_mm']:.0f}", "-" if not a.get("window_mm") else f"{a['window_mm'][0]:.0f}-{a['window_mm'][1]:.0f}", a["note"].replace(" (within the measurement tolerance of its edge)", " (at its edge)").replace("move the board ", "move ")])
+    rows = [r for r in rows if not r[0].startswith("nw_")]
     fig, ax = plt.subplots(figsize=SIZE)
-    for k, t in enumerate("KQR"):
-        e0 = [abs(r["types"][t]["err"]["crown_radius"]) for r in base if t in r["types"]]
-        e1 = [abs(r["types"][t]["err"]["crown_radius"]) for r in wr if t in r["types"]]
-        ax.bar(k - 0.2, np.median(e0) if e0 else 0, 0.35, color=BLUE, label="overhead + diagonal" if k == 0 else None)
-        ax.bar(k + 0.2, np.median(e1) if e1 else 0, 0.35, color=GREEN, label="+ wrist close-up" if k == 0 else None)
-    ax.axhline(1.0, color=RED, ls="--")
-    ax.set_xticks(range(3))
-    ax.set_xticklabels(["king", "queen", "rook"])
-    ax.set_ylabel("median |crown radius error| (mm)")
-    ax.set_title("What the wrist close-up adds for the critical pieces")
-    ax.legend(fontsize=16)
-    save(fig, out, "10_wrist", "Crown radius error of the king, queen and rook with and without the wrist-camera side look (extra silhouette layers in the same fit). Red = 1 mm, the planner's need for the king crown.")
+    ax.set_axis_off()
+    tb = ax.table(cellText=rows, colLabels=["scene", "square mm", "border mm", "king mm (measured)", "gap mm", "reach window mm", "advice"], loc="upper center", cellLoc="left", colWidths=[0.27, 0.07, 0.07, 0.1, 0.07, 0.1, 0.3])
+    tb.auto_set_font_size(False)
+    tb.set_fontsize(13)
+    tb.scale(1, 2.0)
+    ax.set_title("Placement advice from the measured square, border and king height (sim boards stand at the recommended gap, so the advice is 'inside' up to calibration error)", fontsize=16)
+    save(fig, out, "11_placement", "For every scene: the measured board and king, the gap from the pan axis to the near playing edge, the arm agent's reach window for that square size, border and king height (a taller king needs more room), and the advice. The measured gap carries the 3-6 mm calibration error of the board frame, so advice is given only beyond a 5 mm tolerance.")
+
+
+def slide_calibration(cal_files, out):
+    import collections
+    levels = collections.defaultdict(list)
+    for lab, f in cal_files:
+        for r in json.load(open(f)):
+            if "types" in r:
+                levels[lab].append(r)
+    if len(levels) < 2:
+        return
+    labs = sorted(levels, key=lambda k: float(k.split(",")[0]))
+    fig, axs = plt.subplots(1, 3, figsize=SIZE)
+    for ax, (t, d, ttl) in zip(axs, (("K", "height", "king height"), ("K", "crown_radius", "king crown radius"), ("R", "max_radius", "rook max radius"))):
+        med = [np.median([abs(r["types"][t]["err"][d]) for r in levels[l]]) for l in labs]
+        ax.plot(range(len(labs)), med, "o-", color=BLUE, lw=3, ms=12)
+        ax.set_xticks(range(len(labs)))
+        ax.set_xticklabels([f"{l.split(',')[0]} deg\n{l.split(',')[1]} mm" for l in labs])
+        ax.set_title(ttl + ": median |err| (mm)")
+    fig.suptitle("Sensitivity to the calibration error of the two cameras (rotation, translation; same images, different calibration draw)", fontsize=20)
+    save(fig, out, "09b_calibration_error", "The same rendered scenes measured with different calibration errors in the two cameras: none, +-0.25 deg / 0.75 mm, +-0.5 deg / 1.5 mm (the bench default) and +-1 deg / 3 mm. Per-view pixel shifts are self-calibrated from the pieces and the corner offsets, so what is left is the inconsistency between views that a shift cannot remove.")
 
 
 def main():
@@ -272,6 +377,16 @@ def main():
     syn = [json.load(open(f)) for f in args("--syn")]
     wr = load_evals(args("--wrist"))
     if recs:
+        summ = json.load(open(args("--summary")[0])) if args("--summary") else None
+        if summ:
+            slide_overview(recs, out, summ)
+        if args("--segcase"):
+            slide_segmentation(args("--segcase")[0], out)
+        if args("--profiles"):
+            slide_placement(args("--profiles"), out)
+        cal = args("--cal")
+        if cal:
+            slide_calibration([(Path(f).stem.split("_")[-1], f) for f in cal], out)
         slide_board(recs, out)
         slide_errors(recs, out)
         slide_uncertainty(recs, out)
@@ -280,7 +395,7 @@ def main():
             slide_fits(recs, cases, out)
     slide_decisions(decs, out)
     slide_resolution(syn, out)
-    slide_wrist(wr, recs, out)
+    slide_wrist(wr, load_evals(args("--wrist-base")), out)
 
 
 if __name__ == "__main__":

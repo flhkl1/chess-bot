@@ -257,6 +257,21 @@ def apply_bias(profile, bias=None):
     return q
 
 
+def apply_floors(profile, floors=None, fit_sigma_mm=0.4):
+    """Replace the sigmas of a scene_profile by sigma_total = hypot(fit_sigma, floor(dim, type)) from the bench floors (sigma_floors.json)."""
+    import copy
+    fl = FLOORS if floors is None else floors
+    q = copy.deepcopy(profile)
+    for L, p in q["pieces"].items():
+        f = lambda d: float(np.hypot(fit_sigma_mm, fl.get(d, {}).get(L, 2.0))) * 1e-3
+        p["height_sigma"], p["base_radius_sigma"], p["max_radius_sigma"] = f("height"), f("base_radius"), f("max_radius")
+        if "crown_radius_sigma" in p:
+            p["crown_radius_sigma"] = f("crown_radius")
+        p["r_sigma"] = [f("max_radius")] * len(p["profile"])
+        p["margin"] = 2.0 * max(p["max_radius_sigma"], p.get("crown_radius_sigma", 0.0))
+    return q
+
+
 def knight_envelope(profile):
     """Idempotent: every knight slice inside the head's z range reaches the head tip (profiles written before the envelope export lacked it)."""
     import copy

@@ -1,0 +1,1 @@
+The same rendered scenes measured with different calibration errors in the two cameras: none, +-0.25 deg / 0.75 mm, +-0.5 deg / 1.5 mm (the bench default) and +-1 deg / 3 mm. Per-view pixel shifts are self-calibrated from the pieces and the corner offsets, so what is left is the inconsistency between views that a shift cannot remove.

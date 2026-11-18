@@ -70,18 +70,20 @@ def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=Fals
         pos["w" if p["white"] else "b"].append(s)
     pos = {c: _trim(np.concatenate(v, 0)) if v else np.zeros((0, 3), np.float32) for c, v in pos.items()}
     # ---- negatives: empty squares (ranks 3-6), frame and table beside ranks 3-6
-    sq_pts = []
+    sq_pts, parity = [], []
     for f in range(8):
-        for r in range(2, 6):
+        for r in range(8):
             cc = board.square_center("abcdefgh"[f] + str(r + 1))
-            for a in (-0.3, -0.15, 0, 0.15, 0.3):
-                for b in (-0.3, 0, 0.3):
-                    sq_pts.append(cc + (a * fd + b * rd) * S)
-    sqS, _ = _sample(lab, cam, np.array(sq_pts))
-    # light / dark squares separately (trim each)
-    parity = np.array([((f + r) % 2) for f in range(8) for r in range(2, 6) for _ in range(15)])
+            if 2 <= r <= 5:                                           # empty squares: the whole square
+                offs = [(a_, b_) for a_ in (-0.3, -0.15, 0, 0.15, 0.3) for b_ in (-0.3, 0, 0.3)]
+            else:                                                     # occupied squares: only the four corners, outside any piece's base
+                offs = [(a_, b_) for a_ in (-0.44, 0.44) for b_ in (-0.44, 0.44)]
+            for a_, b_ in offs:
+                sq_pts.append(cc + (a_ * fd + b_ * rd) * S)
+                parity.append((f + r) % 2)
+    sqS, sq_keep = _sample(lab, cam, np.array(sq_pts))
+    parity = np.array(parity)
     negs = []
-    sq_keep = _sample(lab, cam, np.array(sq_pts))[1]
     for par in (0, 1):
         negs.append(_trim(sqS[parity[sq_keep] == par]))
     border = board.border_mm if board.border_mm else 20.0

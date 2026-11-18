@@ -52,7 +52,7 @@ def board_table(recs):
 
 
 def calibrate_sigma(recs, seed=0, n_split=20):
-    """sigma_total(dim, type)^2 = sigma_fit^2 + b(dim, type)^2 with the floor b = RMS error (minus the fit sigma) on a random half of the scenes (the fit's own sigma
+    """sigma_total(dim, type)^2 = sigma_fit^2 + b(dim, type)^2 with the floor b = RMS error on a random half of the scenes (the fit's own sigma
     is ~0.5 mm everywhere and says nothing about occlusion, segmentation edges or calibration). Checked on the other half, averaged over `n_split`
     random splits: coverage of the 1- and 2-sigma intervals. Returns dict(floors={dim: {type: b}} fitted on ALL scenes, test coverage, raw coverage)."""
     def cells(ids):
@@ -66,7 +66,7 @@ def calibrate_sigma(recs, seed=0, n_split=20):
         return c
 
     def floors(c):
-        return {k: float(np.sqrt(max(np.mean([e * e for e, _ in v]) - np.mean([s * s for _, s in v]), 0.0))) for k, v in c.items()}
+        return {k: float(np.sqrt(np.mean([e * e for e, _ in v]))) for k, v in c.items()}       # RMS error: the fit's own sigma (~0.3-0.5 mm) is negligible next to it
 
     rng = np.random.default_rng(seed)
     cov = []
@@ -77,7 +77,7 @@ def calibrate_sigma(recs, seed=0, n_split=20):
             if k not in fl:
                 continue
             for e, s_ in v:
-                z = e / np.hypot(s_, fl[k])
+                z = e / fl[k]
                 cov.append((abs(z) < 1, abs(z) < 2, z * z, abs(z)))
     cov = np.array(cov, float)
     allc = cells(range(len(recs)))

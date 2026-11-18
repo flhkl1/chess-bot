@@ -1,0 +1,1 @@
+Height error of the three estimators. A reads the last piece pixel above the base along the vertical (biased high by the cap: r_cap tan(elevation)), B solves height and cap radius from the two camera elevations, the joint silhouette fit models the whole turned profile in both views.
