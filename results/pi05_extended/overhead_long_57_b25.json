@@ -1,0 +1,347 @@
+{
+ "eye_mm": [
+  239.7,
+  -117.2,
+  683.4
+ ],
+ "look_at_mm": [
+  0.0,
+  298.0,
+  -96.5
+ ],
+ "tilt_deg": 58.4,
+ "heading_deg": -30.0,
+ "elev_board_centre_deg": 54.0,
+ "azimuth_offset_deg": 30.0,
+ "dolly_factor": 1.0,
+ "hfov_deg": 74.9,
+ "image_size": [
+  1280,
+  720
+ ],
+ "fovy_deg": 46.62,
+ "eye_rel_board_centre_mm": [
+  239.7,
+  -415.2,
+  659.9
+ ],
+ "look_rel_board_centre_mm": [
+  0.0,
+  0.0,
+  -120.0
+ ],
+ "king_mm": 95.19,
+ "board": {
+  "square_mm": 57.0,
+  "border_mm": 25.0,
+  "top_mm": 23.5,
+  "centre_mm": [
+   0.0,
+   298.0,
+   23.5
+  ]
+ },
+ "metrics": {
+  "px_min": 42.7,
+  "px_mean": 54.1,
+  "margin_frac": 0.066,
+  "frac_in_band": 0.656,
+  "frac_over60": 0.172,
+  "frac_under45": 0.172,
+  "elev_min": 39.7,
+  "elev_max": 70.7
+ },
+ "elevation_map_deg": [
+  [
+   45.5,
+   45.2,
+   44.7,
+   44.0,
+   43.1,
+   42.0,
+   40.9,
+   39.7
+  ],
+  [
+   48.3,
+   47.9,
+   47.3,
+   46.4,
+   45.4,
+   44.1,
+   42.8,
+   41.4
+  ],
+  [
+   51.3,
+   50.9,
+   50.1,
+   49.1,
+   47.8,
+   46.4,
+   44.8,
+   43.3
+  ],
+  [
+   54.6,
+   54.1,
+   53.1,
+   51.9,
+   50.4,
+   48.7,
+   46.9,
+   45.1
+  ],
+  [
+   58.2,
+   57.5,
+   56.4,
+   54.9,
+   53.1,
+   51.1,
+   49.0,
+   47.0
+  ],
+  [
+   62.1,
+   61.3,
+   59.8,
+   58.0,
+   55.8,
+   53.5,
+   51.1,
+   48.8
+  ],
+  [
+   66.3,
+   65.2,
+   63.4,
+   61.2,
+   58.6,
+   55.9,
+   53.2,
+   50.5
+  ],
+  [
+   70.7,
+   69.3,
+   67.1,
+   64.3,
+   61.2,
+   58.1,
+   55.0,
+   52.0
+  ]
+ ],
+ "px_map": [
+  [
+   49.9,
+   48.7,
+   47.5,
+   46.4,
+   45.4,
+   44.5,
+   43.6,
+   42.7
+  ],
+  [
+   52.1,
+   50.8,
+   49.5,
+   48.4,
+   47.3,
+   46.3,
+   45.3,
+   44.4
+  ],
+  [
+   54.5,
+   53.1,
+   51.7,
+   50.5,
+   49.3,
+   48.2,
+   47.1,
+   46.2
+  ],
+  [
+   57.2,
+   55.6,
+   54.1,
+   52.7,
+   51.5,
+   50.3,
+   49.1,
+   48.1
+  ],
+  [
+   60.0,
+   58.3,
+   56.7,
+   55.2,
+   53.8,
+   52.5,
+   51.3,
+   50.2
+  ],
+  [
+   63.2,
+   61.3,
+   59.5,
+   57.9,
+   56.4,
+   55.0,
+   53.7,
+   52.4
+  ],
+  [
+   66.7,
+   64.6,
+   62.6,
+   60.9,
+   59.2,
+   57.7,
+   56.2,
+   54.9
+  ],
+  [
+   70.5,
+   68.2,
+   66.1,
+   64.1,
+   62.3,
+   60.6,
+   59.0,
+   57.5
+  ]
+ ],
+ "index": "[rank-1][file a=0..h=7]",
+ "checks": {
+  "whole_board_in_frame": true,
+  "tops_in_frame": true,
+  "include_in_frame": true,
+  "px_ok": true,
+  "arm": "not checked",
+  "arm_note": null,
+  "height_ok": true
+ },
+ "corners_px": {
+  "playing_area": {
+   "a1": [
+    943.7,
+    229.4
+   ],
+   "h1": [
+    568.6,
+    79.2
+   ],
+   "h8": [
+    301.8,
+    369.0
+   ],
+   "a8": [
+    747.2,
+    620.2
+   ]
+  },
+  "outer_border": {
+   "a1": [
+    975.1,
+    222.6
+   ],
+   "h1": [
+    562.2,
+    59.8
+   ],
+   "h8": [
+    262.4,
+    377.5
+   ],
+   "a8": [
+    762.4,
+    666.0
+   ]
+  }
+ },
+ "tradeoffs": [
+  "recognition angle: 17% of squares above 60 deg and 17% below 45 deg (range 40-71); the near squares are steep because the camera sits behind the robot",
+  "view differs from Kripner's: elevation 54 (57.2), offset 30 deg (29.3), dolly x1.00 of the closest fit; the pi0.5 input shifts accordingly"
+ ],
+ "mount": {
+  "text": "Lens at (240, -117, 683) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 240 mm to the robot's right of the base axis, -117 mm behind the board from it, 683 mm above the table.\nTilt the optical axis 58 deg below horizontal and point it at (0, 298, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 30 deg to the robot's left of straight ahead (+y).\nStand: arm clearance of the stand was not satisfied or not checked; see tradeoffs.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [975.1, 222.6], 'h1': [562.2, 59.8], 'h8': [262.4, 377.5], 'a8': [762.4, 666.0]}, playing-area corners at {'a1': [943.7, 229.4], 'h1': [568.6, 79.2], 'h8': [301.8, 369.0], 'a8': [747.2, 620.2]}; every square at least 43 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "pole_base_xy_mm": [
+   240.0,
+   -117.0
+  ],
+  "setback_mm": 0.0,
+  "lens_height_mm": 683.0
+ },
+ "reference": {
+  "elev_deg": 57.2,
+  "offset_deg": 29.3,
+  "band_deg": [
+   45.0,
+   60.0
+  ],
+  "min_px": 40.0,
+  "margin": 0.05
+ },
+ "generator_args": {
+  "overhead_pose_dir": "/tmp/claude-1000/-home-andrew-berkeley-cs180-final-project/93ebb4cf-780a-4c32-a40b-8d5f6888dcbc/scratchpad/op",
+  "arm": "long",
+  "square": 57.0,
+  "border": 25.0,
+  "base_dist": 70.0,
+  "no_arm_check": true,
+  "out": "results/pi05_extended/overhead_long_57_b25.json"
+ },
+ "board_model": {
+  "square_mm": 57.0,
+  "border_mm": 25.0,
+  "thickness_mm": 23.5,
+  "top_surface_z_mm": 23.5,
+  "center_mm": [
+   0.0,
+   298.0,
+   23.5
+  ],
+  "corners_mm": {
+   "a1": [
+    228.0,
+    526.0,
+    23.5
+   ],
+   "h1": [
+    -228.0,
+    526.0,
+    23.5
+   ],
+   "h8": [
+    -228.0,
+    70.0,
+    23.5
+   ],
+   "a8": [
+    228.0,
+    70.0,
+    23.5
+   ]
+  },
+  "files_dir": [
+   -1.0,
+   0.0,
+   0.0
+  ],
+  "ranks_dir": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "normal": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "frame": "robot_base"
+ }
+}

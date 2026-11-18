@@ -8,7 +8,7 @@ the two link meshes there (the same numbers as src/robot/arms/so101_extended.*),
 that bake in stock joint angles (the IK seeds and the READY stance; see PATCHES below).
 
   python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--arm short|extended|long | --upper-ext dU --fore-ext dF]
-        [--cell-mm 57] [--board-x 0.0] [--board-y 0.238]
+        [--cell-mm 57] [--border-mm 25] [--base-dist-mm 70] [--overhead-json cam.json] [--board-x 0.0] [--board-y 0.238]
 
 Parametric for the final configuration (#31/#44): arm link lengths (the elbow and wrist offsets; READY is
 re-solved by IK for each), board square size and board centre (= base placement relative to the board: a rail
@@ -18,6 +18,10 @@ kinematics exact and the plates approximate).
 collision parts, mass (s^3), every piece's height/radii/grip profile (resampled to the 5 mm slices the grasp planner
 indexes), grasp heights, hover heights (+63 mm * (s-1): the same 32 mm clearance over the crown), the intra-cell offset
 bound, the board border and the overhead camera rig (scaled about the board centre). Slab thickness (23.5 mm) and the gripper are physical and stay.
+
+--border-mm sets the board border (walnut band + 3 mm light strip, as in Kripner's board; his is 23.5 mm), --base-dist-mm the
+pan-axis-to-playing-area distance (board centre y = 38.8 mm + dist + 4 cells; overrides --board-y), --overhead-json an overhead camera
+pose from src/pieces/camera/overhead_pose.py (see place_overhead.py) replacing Kripner's fixed rig.
 
 Idempotent: a marker file stops a second application.
 """
@@ -137,7 +141,24 @@ def patch_text(root: Path, f: str, old: str, new: str):
     (root / f).write_text(s.replace(old, new))
 
 
-def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float):
+def re_patch(root: Path, f: str, pattern: str, new: str):
+    s = (root / f).read_text()
+    s2, n = re.subn(pattern, new, s)
+    if n != 1:
+        sys.exit(f"{f}: expected 1 match of {pattern!r}, found {n}")
+    (root / f).write_text(s2)
+
+
+def set_overhead(root: Path, t: str, look_at: str):
+    m = (root / "model.py").read_text()
+    m2, n1 = re.subn(r'"t": \(0\.116, 0\.031, 0\.392\),|"t": \([-0-9., ]+\),(?=\s*\n\s*"look_at": \(0\.2137)', f'"t": {t},', m, count=1)
+    m2, n2 = re.subn(r'"look_at": \(0\.116, 0\.220, -0\.034\),|"look_at": \(0\.2137[-0-9., ]*\),', f'"look_at": {look_at},', m2, count=1)
+    if (n1, n2) != (1, 1):
+        sys.exit(f"model.py: overhead camera lines not found ({n1}, {n2})")
+    (root / "model.py").write_text(m2)
+
+
+def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, overhead: bool = True):
     """Square size + piece scaling (see the module docstring)."""
     t = "chess/task.py"
     patch_text(root, t, "CELL = 0.2475 / N",
@@ -166,8 +187,9 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float):
     c0, c = (0.0, 0.238), (board_x, board_y)
     t0, la0 = (0.116, 0.031, 0.392), (0.116, 0.220, -0.034)
     fmt = lambda p: "(%.4f, %.4f, %.4f)" % (c[0] + sc_ * (p[0] - c0[0]), c[1] + sc_ * (p[1] - c0[1]), sc_ * p[2])
-    patch_text(root, "model.py", '"t": (0.116, 0.031, 0.392),', f'"t": {fmt(t0)},')
-    patch_text(root, "model.py", '"look_at": (0.116, 0.220, -0.034),', f'"look_at": {fmt(la0)},')
+    if overhead:
+        patch_text(root, "model.py", '"t": (0.116, 0.031, 0.392),', f'"t": {fmt(t0)},')
+        patch_text(root, "model.py", '"look_at": (0.116, 0.220, -0.034),', f'"look_at": {fmt(la0)},')
     sc = "chess/sim/scene.py"
     patch_text(root, sc, 'spec.add_mesh(name="king_mesh", file=str(KING_MESH))',
                'spec.add_mesh(name="king_mesh", file=str(KING_MESH), scale=[T.PIECE_SCALE] * 3)')
@@ -191,6 +213,10 @@ def main():
     ap.add_argument("--upper-ext", type=float, default=None, help="upper-arm extension over stock (mm)")
     ap.add_argument("--fore-ext", type=float, default=None, help="forearm extension over stock (mm)")
     ap.add_argument("--cell-mm", type=float, default=None, help="square size (default: Kripner 30.9375 mm, pieces unscaled)")
+    ap.add_argument("--border-mm", type=float, default=None, help="board border width (mm); default Kripner's 23.5")
+    ap.add_argument("--base-dist-mm", type=float, default=None,
+                    help="pan axis to the playing area's near edge (mm); sets --board-y = 0.0388 + dist + 4 cells")
+    ap.add_argument("--overhead-json", default=None, help="overhead_pose() output (place_overhead.py) for the overhead camera")
     ap.add_argument("--board-x", type=float, default=0.0, help="board centre x (m), base frame")
     ap.add_argument("--board-y", type=float, default=0.238, help="board centre y (m), base frame")
     a = ap.parse_args()
@@ -208,10 +234,25 @@ def main():
         sub(d / "so101.xml", xml_pairs)
         sub(d / "so101.urdf", urdf_pairs)
         make_plates(d / "assets", du, df)
+    cell = (a.cell_mm or 30.9375) / 1000.0
+    if a.base_dist_mm is not None:
+        a.board_y = 0.0388353 + a.base_dist_mm / 1000.0 + 4 * cell
     if (a.board_x, a.board_y) != (0.0, 0.238):
         patch_text(root, "chess/task.py", "BOARD_CENTER = (0.0, 0.238)", f"BOARD_CENTER = ({a.board_x!r}, {a.board_y!r})")
     if a.cell_mm is not None:
-        scale_pieces(root, a.cell_mm, a.board_x, a.board_y)
+        scale_pieces(root, a.cell_mm, a.board_x, a.board_y, overhead=a.overhead_json is None)
+    if a.border_mm is not None:
+        b = a.border_mm / 1000.0
+        light = min(0.003 * cell / 0.0309375, b / 4)
+        patch_text(root, "chess/task.py", "BORDER_LIGHT = 0.003", f"BORDER_LIGHT = {light!r}") if a.cell_mm is None else \
+            re_patch(root, "chess/task.py", r"BORDER_LIGHT = 0\.003 \* PIECE_SCALE", f"BORDER_LIGHT = {light!r}")
+        patch_text(root, "chess/task.py", "BORDER_DARK = 0.0205", f"BORDER_DARK = {b - light!r}") if a.cell_mm is None else \
+            re_patch(root, "chess/task.py", r"BORDER_DARK = 0\.0205 \* PIECE_SCALE", f"BORDER_DARK = {b - light!r}")
+    if a.overhead_json is not None:
+        cam = json.load(open(a.overhead_json))
+        # overhead_pose works in mm with the pan axis at the origin; vla-chess world has the pan axis at y = 38.8353 mm
+        fx = lambda p: "(%.4f, %.4f, %.4f)" % (p[0] / 1000.0 + a.board_x, p[1] / 1000.0 + 0.0388353, p[2] / 1000.0)
+        set_overhead(root, fx(cam["eye_mm"]), fx(cam["look_at_mm"]))
     t = None
     if not stock_arm:
         out = subprocess.run([sys.executable, "-I", "-c", SOLVE % (READY_P, READY_A)], cwd=root,
