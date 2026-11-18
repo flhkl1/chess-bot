@@ -63,6 +63,321 @@
      12.22
     ]
    ]
+  },
+  {
+   "ply": 2,
+   "san": "Nf6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.0315612481375727,
+   "sim_s": 13.719999999999708,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "f6",
+     "score": 0.9488899511416949,
+     "measured_mm": 3.0463092423455884,
+     "before_mm": 3.0315613430281707,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.86
+    ],
+    [
+     "released",
+     6.98
+    ],
+    [
+     "pressed",
+     10.26
+    ],
+    [
+     "home",
+     13.72
+    ]
+   ]
+  },
+  {
+   "ply": 3,
+   "san": "c4",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.8093373177265978,
+   "sim_s": 10.100000000000499,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c4",
+     "score": 0.8499140585086502,
+     "measured_mm": 1.3341664064126342,
+     "before_mm": 0.8093371797316422,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.4
+    ],
+    [
+     "released",
+     5.32
+    ],
+    [
+     "pressed",
+     7.78
+    ],
+    [
+     "home",
+     10.1
+    ]
+   ]
+  },
+  {
+   "ply": 4,
+   "san": "b6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.9514205428560378,
+   "sim_s": 10.060000000001573,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "b6",
+     "score": 0.870824432591775,
+     "measured_mm": 1.8027756377319963,
+     "before_mm": 0.9514206698640896,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.24
+    ],
+    [
+     "released",
+     5.2
+    ],
+    [
+     "pressed",
+     7.72
+    ],
+    [
+     "home",
+     10.06
+    ]
+   ]
+  },
+  {
+   "ply": 5,
+   "san": "d4",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.9706807659143346,
+   "sim_s": 10.500000000001641,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d4",
+     "score": 0.8454850482458653,
+     "measured_mm": 1.3928388277184327,
+     "before_mm": 0.9706807698620945,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.42
+    ],
+    [
+     "released",
+     5.66
+    ],
+    [
+     "pressed",
+     8.18
+    ],
+    [
+     "home",
+     10.5
+    ]
+   ]
+  },
+  {
+   "ply": 6,
+   "san": "e6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.516075866831153,
+   "sim_s": 10.580000000000524,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "e6",
+     "score": 0.14804053311278698,
+     "measured_mm": 0.5656854249492469,
+     "before_mm": 0.5160757975512089,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.3
+    ],
+    [
+     "released",
+     5.64
+    ],
+    [
+     "pressed",
+     8.24
+    ],
+    [
+     "home",
+     10.58
+    ]
+   ]
+  },
+  {
+   "ply": 7,
+   "san": "g3",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.7767551637480152,
+   "sim_s": 10.119999999997987,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "g3",
+     "score": 0.8235663521554709,
+     "measured_mm": 2.0223748416156737,
+     "before_mm": 1.7767553121060813,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.36
+    ],
+    [
+     "released",
+     5.06
+    ],
+    [
+     "pressed",
+     7.8
+    ],
+    [
+     "home",
+     10.12
+    ]
+   ]
+  },
+  {
+   "ply": 8,
+   "san": "Ba6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.4755433736278727,
+   "sim_s": 10.419999999997927,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "a6",
+     "score": 0.8707522282008713,
+     "measured_mm": 3.661966684720108,
+     "before_mm": 3.475543287052456,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.36
+    ],
+    [
+     "released",
+     5.72
+    ],
+    [
+     "pressed",
+     8.08
+    ],
+    [
+     "home",
+     10.42
+    ]
+   ]
   }
  ]
 }

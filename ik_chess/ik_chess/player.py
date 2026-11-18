@@ -161,14 +161,16 @@ class Player:
                 self._to_graveyard(victim, vsq)
                 del self.sq2name[vsq]
             if kind == "castle":
-                phase = "king"
-                self._relocate(mover, f, t)
+                # rook FIRST: the tall king never has to be crossed by a carried rook (near the base the arm cannot lift a rook over
+                # a king); the king then crosses the low rook, which is easy
                 rf, rt = self._rook_squares(board, mv)
                 rook = self.sq2name.pop(rf)
                 involved.add(rook)
                 phase = "rook"
                 self._relocate(rook, rf, rt)
                 self.sq2name[rt] = rook
+                phase = "king"
+                self._relocate(mover, f, t)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)

@@ -61,7 +61,9 @@ class Trace:
 
     def __init__(self, world, every=2, arm=None, style="walnut"):
         self.w, self.every, self.n = world, every, 0
-        self.q, self.cap, self.flag = [], [], []
+        self.q, self.cap, self.flag, self.ctrl, self.tau = [], [], [], [], []
+        self.plans = []
+        self.ply = 0
         self.caption = ""
         self.special = False
         self.meta = dict(layout=world.L, arm=arm or world.arm, style=style)
@@ -73,23 +75,57 @@ class Trace:
             self.q.append(self.w.d.qpos.astype(np.float32).copy())
             self.cap.append(self.caption)
             self.flag.append(self.special)
+            self.ctrl.append(self._ctrl())
+            self.tau.append(self._tau())
+
+    def _ctrl(self):
+        out = np.zeros(12, np.float32)
+        for k, rb in enumerate(self.w.meta["robots"][:2]):
+            out[6 * k:6 * k + 6] = [self.w.d.ctrl[i] for i in rb["act"]]
+        return out
+
+    def _tau(self):
+        out = np.zeros(12, np.float32)
+        for k, rb in enumerate(self.w.meta["robots"][:2]):
+            out[6 * k:6 * k + 6] = [self.w.d.qfrc_actuator[v] for v in rb["vadr"]]
+        return out
+
+    def attach_skills(self, skills):
+        """Record the planned TCP polylines (approach / carry / retreat / press / park) with their trace-frame ranges."""
+        for mo in skills:
+            mo.plan_sink = self._on_plan
+
+    def _on_plan(self, d):
+        d = dict(d)
+        d["f0"] = d.pop("t0_frame")
+        d["f1"] = len(self.q) - 1
+        d["ply"] = self.ply
+        self.plans.append(d)
+
+    def frames(self):
+        return len(self.q)
 
     def hold(self, frames=40):
         for _ in range(frames if self.q else 0):
             self.q.append(self.q[-1].copy())
             self.cap.append(self.caption)
             self.flag.append(False)
+            self.ctrl.append(self.ctrl[-1].copy())
+            self.tau.append(self.tau[-1].copy())
 
     def mark(self):
         return len(self.q)
 
     def truncate(self, n):
-        del self.q[n:], self.cap[n:], self.flag[n:]
+        del self.q[n:], self.cap[n:], self.flag[n:], self.ctrl[n:], self.tau[n:]
+        self.plans = [p for p in self.plans if p["f1"] < n]
         self.n = n * self.every
 
     def save(self, path):
         import pickle
-        np.savez_compressed(path, q=np.array(self.q), cap=np.array(self.cap), flag=np.array(self.flag), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
+        import json
+        np.savez_compressed(path, q=np.array(self.q), cap=np.array(self.cap), flag=np.array(self.flag), ctrl=np.array(self.ctrl),
+                            qfrc_actuator=np.array(self.tau), plan=np.str_(json.dumps(self.plans)), frame_period_s=np.float32(self.every * self.w.srv.dt), meta=np.frombuffer(pickle.dumps(self.meta), np.uint8))
 
 
 def _render_chunk(args):

@@ -30,7 +30,12 @@ class _spline:
         w[[0, -1]] = 1e3
         if n > 2:
             w[[1, -2]] = 3.0
-        self.sp = [UnivariateSpline(S, Q[:, j], w=w / jitter, k=3 if n > 3 else n - 1, s=n) for j in range(Q.shape[1])]
+        if n <= 3:                                   # too few points for a cubic: piecewise linear, no curvature
+            from scipy.interpolate import interp1d
+            self.sp = [interp1d(S, Q[:, j], kind="linear", fill_value="extrapolate") for j in range(Q.shape[1])]
+            self.sp2 = [(lambda s, f=None: np.zeros_like(np.asarray(s, float))) for _ in range(Q.shape[1])]
+            return
+        self.sp = [UnivariateSpline(S, Q[:, j], w=w / jitter, k=3, s=n) for j in range(Q.shape[1])]
         self.sp2 = [f.derivative(2) for f in self.sp]
 
     def __call__(self, s):

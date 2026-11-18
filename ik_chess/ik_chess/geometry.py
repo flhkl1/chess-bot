@@ -274,7 +274,7 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     from .scene import arm_name
     an = arm_name(arm)
     long_arm = an.startswith('ext:') and sum(float(x) for x in an[4:].split(',')) >= 250
-    near_gap = ARM_NEAR_GAP.get(an, 0.085 if long_arm else 0.080) if near_gap is None else near_gap   # long arms: 85 mm (verified: all 32 start squares plan, kings included)   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
+    near_gap = ARM_NEAR_GAP.get(an, (0.100 if border <= 0.040 else 0.113) if long_arm else 0.080) if near_gap is None else near_gap   # long arms: 100 mm (113 mm for borders 41-51 mm): arm agent #53, keeps the shoulder spring taut on rank 1   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
     near_gap = max(near_gap, border + 0.050)           # pan axis >= border + 50 mm from the PLAYING area (housing ~40 mm radius + margin, arm agent's rule)
     cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1

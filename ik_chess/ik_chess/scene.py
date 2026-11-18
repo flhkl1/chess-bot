@@ -123,8 +123,42 @@ def _camera(W, name, eye, look, fovy):
     W.add_camera(name=name, pos=list(eye), quat=list(q), fovy=fovy)
 
 
-def _tweak_arm(child):
+SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
+SPRING_BEHIND, SPRING_ABOVE, SPRING_B, SPRING_C = 0.110, 0.040, 0.058, 0.025
+
+
+def _add_spring(spec):
+    """Shoulder gravity spring of the long arm as a spatial tendon: base post on the pan-rotating `shoulder` body 110 mm behind and
+    40 mm above the lift axis, eye on `upper_arm` 58 mm along the link and 25 mm off its back edge (src/robot/analysis/spring_validate.py)."""
+    m = spec.compile()
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    S = d.xpos[m.body("upper_arm").id].copy()
+    Aw = S + np.array([-SPRING_BEHIND, 0.0, SPRING_ABOVE])
+    Bw = S + np.array([-SPRING_C, 0.0, SPRING_B])
+
+    def loc(body, P):
+        bid = m.body(body).id
+        return d.xmat[bid].reshape(3, 3).T @ (P - d.xpos[bid])
+
+    sh = next(b for b in spec.bodies if b.name == "shoulder")
+    ua = next(b for b in spec.bodies if b.name == "upper_arm")
+    sh.add_site(name="spring_base", pos=list(loc("shoulder", Aw)), size=[0.003, 0, 0], group=3)
+    ua.add_site(name="spring_arm", pos=list(loc("upper_arm", Bw)), size=[0.003, 0, 0], group=3)
+    t = spec.add_tendon()
+    t.name = "shoulder_spring"
+    t.stiffness = [SPRING_K, 0.0, 0.0]
+    t.springlength = [0.0, SPRING_L0]
+    t.width = 0.002
+    t.wrap_site("spring_base")
+    t.wrap_site("spring_arm")
+
+
+def _tweak_arm(child, arm="short"):
     spec = child
+    a_ = arm_name(arm)
+    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
+        _add_spring(spec)
     for body in ("moving_jaw_so101_v1", "gripper"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
@@ -164,7 +198,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child)
+        _tweak_arm(child, arm)
         cb = next(b for b in child.bodies if b.name == "base")
         fr = W.add_frame(pos=[rx, ry, ARM_RAISE], quat=_quat_z(np.pi / 2 + np.deg2rad(ryaw)))
         fr.attach_body(cb, f"r{k}_", "")

@@ -39,6 +39,8 @@ def run(name, workers=4, seed=11, mode="wrist"):
     pl.adjust = True
     pl.reset(b)
     tr = Trace(w, every=2)
+    tr.attach_skills([mo])
+    mo.trace = tr
     res = {}
     if name == "adjust":
         n = pl.sq2name["d7"]
