@@ -1,0 +1,54 @@
+{
+ "train": {
+  "images": 13551,
+  "boxes": 298671,
+  "boxes_dropped": 0,
+  "boxes_clipped_gt10pct": 12,
+  "kp_offframe": 30,
+  "per_class": [
+   77379,
+   12910,
+   14370,
+   21724,
+   9563,
+   13551,
+   77051,
+   12861,
+   14457,
+   21669,
+   9585,
+   13551
+  ],
+  "per_src": {
+   "chessflow": 1382,
+   "yunker": 10243,
+   "samryan": 484,
+   "chessred": 1442
+  }
+ },
+ "val": {
+  "images": 445,
+  "boxes": 8630,
+  "boxes_dropped": 0,
+  "boxes_clipped_gt10pct": 1,
+  "kp_offframe": 13,
+  "per_class": [
+   2273,
+   379,
+   452,
+   618,
+   214,
+   445,
+   2175,
+   294,
+   479,
+   643,
+   213,
+   445
+  ],
+  "per_src": {
+   "chessflow": 115,
+   "chessred": 330
+  }
+ }
+}
