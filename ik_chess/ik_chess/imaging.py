@@ -87,7 +87,7 @@ def lookup(L, arm):
         return None
     tab = _json.load(open(POSES_FILE))
     a = arm_name(arm)
-    cands = [(abs(v["square"] - L.square) * 1000 + abs(v["border"] - L.border) * 100, v) for v in tab.values() if v["arm"] == a]
+    cands = [(abs(v["square"] - L.square) * 1000 + abs(v["border"] - L.border) * 100, v) for v in tab.values() if arm_name(v["arm"]) == a]
     if not cands:
         return None
     v = min(cands, key=lambda c: c[0])[1]
