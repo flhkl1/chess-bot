@@ -28,7 +28,7 @@ are always steeper). Anything it cannot meet is printed as `TRADE-OFF` and retur
 `include_points` if you want them in view.
 
 ### Mounting table (border 25 mm; 10, 40 and 50 mm in `results/pieces/camera/overhead_validation.csv`)
-| arm (base distance) | square | lens (x, y, z) mm | tilt | stand setback | px/sq min | squares in 45-60 deg | lens to arm volume |
+| arm (gap to playing area) | square | lens (x, y, z) mm | tilt | stand setback | px/sq min | squares in 45-60 deg | lens to arm volume |
 |---|---|---|---|---|---|---|---|
 | short (75 mm) | 30.9 | (116, -51, 417) | 60 deg | 80 mm | 41 | 70% | 122 mm |
 | short (75 mm) | 35 | (176, -36, 461) | 59 deg | 100 mm | 41 | 69% | 153 mm |
@@ -36,18 +36,18 @@ are always steeper). Anything it cannot meet is printed as `TRADE-OFF` and retur
 | short (75 mm) | 45 | (236, -83, 551) | 56 deg | 40 mm | 40 | 59% | 262 mm |
 | short (75 mm) | 50 | (285, -10, 669) | 62 deg | 100 mm | 42 | 66% | 367 mm |
 | short (75 mm) | 57 | (389, 31, 702) | 59 deg | 20 mm | 42 | 69% | 431 mm |
-| extended (70 mm) | 30.9 | (116, -56, 417) | 60 deg | 100 mm | 41 | 70% | 105 mm |
-| extended (70 mm) | 35 | (124, -57, 444) | 60 deg | 80 mm | 42 | 66% | 127 mm |
-| extended (70 mm) | 40 | (140, -70, 496) | 59 deg | 60 mm | 43 | 66% | 177 mm |
-| extended (70 mm) | 45 | (157, -86, 554) | 59 deg | 40 mm | 43 | 66% | 234 mm |
-| extended (70 mm) | 50 | (246, -81, 635) | 60 deg | 60 mm | 42 | 69% | 316 mm |
-| extended (70 mm) | 57 | (288, -114, 666) | 57 deg | 0 mm | 42 | 58% | 362 mm |
-| long (70 mm) | 30.9 | (116, -56, 417) | 60 deg | 180 mm | 41 | 70% | 62 mm |
-| long (70 mm) | 35 | (124, -57, 444) | 60 deg | 160 mm | 42 | 66% | 88 mm |
-| long (70 mm) | 40 | (140, -70, 496) | 59 deg | 140 mm | 43 | 66% | 144 mm |
-| long (70 mm) | 45 | (157, -86, 554) | 59 deg | 120 mm | 43 | 66% | 205 mm |
-| long (70 mm) | 50 | (174, -103, 612) | 58 deg | 100 mm | 43 | 66% | 269 mm |
-| long (70 mm) | 57 | (196, -122, 684) | 59 deg | 60 mm | 44 | 62% | 347 mm |
+| extended (100 mm) | 30.9 | (116, -26, 417) | 60 deg | 120 mm | 41 | 70% | 70 mm |
+| extended (100 mm) | 35 | (124, -27, 444) | 60 deg | 100 mm | 42 | 66% | 65 mm |
+| extended (100 mm) | 40 | (140, -40, 496) | 59 deg | 80 mm | 43 | 66% | 84 mm |
+| extended (100 mm) | 45 | (224, -40, 582) | 58 deg | 60 mm | 41 | 69% | 170 mm |
+| extended (100 mm) | 50 | (246, -51, 635) | 60 deg | 40 mm | 42 | 69% | 218 mm |
+| extended (100 mm) | 57 | (273, -61, 702) | 59 deg | 40 mm | 42 | 69% | 284 mm |
+| long (100 mm) | 30.9 | (108, -8, 433) | 62 deg | 220 mm | 42 | 67% | 67 mm |
+| long (100 mm) | 35 | (124, -27, 444) | 60 deg | 180 mm | 42 | 66% | 86 mm |
+| long (100 mm) | 40 | (140, -40, 496) | 59 deg | 160 mm | 43 | 66% | 139 mm |
+| long (100 mm) | 45 | (157, -56, 554) | 59 deg | 140 mm | 43 | 66% | 202 mm |
+| long (100 mm) | 50 | (174, -73, 612) | 58 deg | 120 mm | 43 | 66% | 264 mm |
+| long (100 mm) | 57 | (196, -92, 684) | 59 deg | 80 mm | 44 | 62% | 341 mm |
 
 ### How to mount (real robot)
 1. Measure the board (square, border, thickness) and the pan-axis-to-playing-area distance; run the CLI above; it prints the lens position, tilt, where the pole goes and the pixel positions of the board corners.
@@ -56,8 +56,7 @@ are always steeper). Anything it cannot meet is printed as `TRADE-OFF` and retur
 4. Park the arm in its imaging pose and check no square is covered; hand-jog the arm over a1, h1, a8, h8, the clock and the tray: lens 60 mm and stand 50 mm clear.
 5. Calibrate with ChArUco (#35): the calibration, not the numbers here, defines the exact pose. Detect the four playing-area corners once on the first snapshot and check them by eye: wide decorated borders broke the automatic detector on ChessQ (see the deck slide on wide borders).
 
-Validation (72 configurations: squares 30.9, 35, 40, 45, 50, 57 mm x borders 10, 25, 40, 50 mm x arms short, extended, long; `overhead_pose_validate.py`): whole board plus border in frame in all, 0 squares hidden at the imaging pose in all,
-at least 40 px per square in all but two (39 px) and the mount height at most 700 mm in all but two (702, 700 rounded). Deck: [results/pieces/camera/feh/](../../../results/pieces/camera/feh/) (open with `feh -S name results/pieces/camera/feh/*.png`; overview first).
+Validation (72 configurations: squares 30.9, 35, 40, 45, 50, 57 mm x borders 10, 25, 40, 50 mm x arms short, extended, long; `overhead_pose_validate.py`): whole board plus border in frame in 72, squares hidden at the imaging pose in 0 configurations, at least 40 px per square in 71/72, mount height at most 700 mm in 69/72. Deck: [results/pieces/camera/feh/](../../../results/pieces/camera/feh/) (open with `feh -S name results/pieces/camera/feh/*.png`; overview first).
 
 ## Diagonal camera and earlier occlusion study
 (The numbers below, including Kripner's 392 mm lens height, belong to the diagonal-camera study and the old fixed-overhead assumption. The overhead camera spec is ONLY what `overhead_pose.py` prints; for the long arm / 57 mm board that is lens height 664-691 mm, pole base about (230, -165) mm from the pan axis.)
