@@ -1,10 +1,9 @@
 # Print kit: modified SO-101 for the chess robot (issue #32)
 
-Everything to print the **Extended SO-101** (upper arm and forearm +50 mm) at Supernode, Cory Hall. Which variant we build is being decided in #31/PR #34; this kit is
-built for the Extended arm first (the likely base) and keeps the 6-DoF parts as an add-on section.
+Everything to print the **Extended SO-101** (upper arm and forearm +50 mm) at Supernode, Cory Hall. #31 decided on the **Extended** arm (2026-11-17); the 6-DoF parts stay in `upstream/` only.
 
-**The short version.** The extended arm differs from the stock SO-101 in exactly **two printed parts**. Print those two (plus a fit gauge, and optionally the wrist-camera mount) and reuse everything else from the current arm.
-On the Bambu X1C at Supernode that is about 6 hours and under 200 g of PLA.
+**The short version.** The extended arm differs from the stock SO-101 in exactly **two printed parts**. Print those two (plus a fit gauge and the wrist-camera mount our code assumes) and reuse everything else from the current arm.
+On the Bambu X1C at Supernode that is about 6 hours and under 200 g of PLA per arm; #31 recommends an extended **leader** too (same two links again, +5.5 h, +155 g).
 
 | Start here | |
 | --- | --- |
@@ -34,7 +33,7 @@ cd results/print_kit/feh && feh -F -Z --sort name --caption-path captions   # c 
 - **Nothing here has been test-printed.** Estimates and 3MFs come from OrcaSlicer 2.5.1; gauge-test before the real parts.
 - **Supernode does not state** its filament, booking or unattended-print rules. Bring PLA and ask (`SUPERNODE.md`).
 
-## 6-DoF variant (not chosen yet)
+## 6-DoF variant (not chosen: #31 picked Extended)
 
 `upstream/rabhishek100/stl_files/so101_6dof/SO101_dof6_modified_links_mod.stl` is a single mesh of 4 bodies (not watertight). It has not been split, oriented or sliced
 for this kit because #31 leans Extended (the 6-DoF upper arm is stock length, so it does not reach further). It adds one STS3215 (bus ID 7) and needs rabhishek100's LeRobot plugin.

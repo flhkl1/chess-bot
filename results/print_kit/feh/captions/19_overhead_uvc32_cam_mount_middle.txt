@@ -1,5 +1,5 @@
 Overhead mount: middle (32x32 UVC)
-OPTIONAL - pending #20 (camera placement decides); quantity 1; official SO-ARM100 overhead mount; geometry fixes the camera relative to the arm base
+NOT NEEDED - appendix (user keeps the existing overhead camera and adds the existing diagonal camera); quantity 1; official SO-ARM100 overhead mount; kept only in case the camera plan changes
 Printed as shown (z up), size 163 x 37 x 25 mm.
 Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 10m 47s, 62 g (+1 g support); MK3S+ 5h 18m 6s, 59 g (+1 g support).
 File: stl/optional/overhead_uvc32_cam_mount_middle.stl

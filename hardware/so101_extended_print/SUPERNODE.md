@@ -40,7 +40,7 @@ Draft email (send before the first trip; it is also useful to ask for the traini
 | --- | --- | --- |
 | both extended links on one plate | **5 h 31 m, 155 g** | 13 h 52 m, 148 g |
 | fit gauges | 23 m | 1 h 07 m |
-| wrist camera mount | 31 m | 1 h 17 m |
+| wrist camera mount (default print) | 31 m | 1 h 17 m |
 
 The MK3S+ is a fallback (it has plenty of bed, 250 x 210 mm; the 192 mm link fits) but overnight-long prints do not fit the "nothing left overnight" rule.
 These are OrcaSlicer's estimates, not the printers' own; expect the real time to differ (we did not measure), most of all on the MK3S+.

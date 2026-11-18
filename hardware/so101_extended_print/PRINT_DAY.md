@@ -23,9 +23,10 @@ One page. Times are OrcaSlicer estimates for the **Bambu X1C** (not measured). D
 | --- | --- | --- | --- | --- |
 | 1 | `0_fit_gauges` | 23 m | 14 g | the servo fits `Gauge_0` snug (firm hand pressure, no rattle). If not, change hole compensation (`PRINT_SETTINGS.md`) and reprint. Do not continue until it fits. |
 | 2 | `1_extended_links` (upper arm + forearm) | **5 h 31 m** | 155 g | stay for the first layers (~10 min): corners down, no stringing; first layer not squished or lifting. |
-| 3 | `2_wrist_camera_mount` (optional, #30) | 31 m | 14 g | |
+| 3 | `2_wrist_camera_mount` (default print: our wrist-camera code #30 assumes it) | 31 m | 14 g | |
+| 4 | `1_extended_links` again, for the **leader arm** (#31 recommends an extended leader) | 5 h 31 m | 155 g | same checks; can be a second session. Skip if you decide to keep the leader stock. |
 
-Total with all three: about 6 h 25 m, ~185 g. If you want less risk of losing everything to one failure, print the two links as **two jobs**: upper arm 2 h 56 m, forearm 2 h 35 m.
+Total with all three (one arm): about 6 h 25 m, ~185 g; with the leader links about 11 h 56 m, ~340 g. If you want less risk of losing everything to one failure, print the two links as **two jobs**: upper arm 2 h 56 m, forearm 2 h 35 m.
 
 ## At the printer
 
@@ -45,8 +46,9 @@ Total with all three: about 6 h 25 m, ~185 g. If you want less risk of losing ev
 
 ## Decisions for you before print day
 
-1. **Arm choice (#31)**: this kit is for the **Extended** arm; the 6-DoF links have not been split or sliced (see `README.md`).
-2. **Print an extended leader too?** (+5.5 h, 155 g.) Default: no, leader stays stock.
-3. **Wrist camera mount now?** Our wrist-camera code (#30) assumes it. Default: yes, it is 31 minutes.
-4. **Overhead mount parts**: wait for #20.
-5. **Material**: PLA by default. Say so if you would rather have PETG (tougher, less stiff).
+1. **Arm choice (#31)**: decided, **Extended** (6-DoF keeps stock lengths and adds no reach). This kit is final for that arm; the 6-DoF files stay in `upstream/` only.
+2. **Extended leader too?** #31 recommends yes (the leader must match for joint-space teleop to feel right). It is the same two links again: +5 h 31 m, +155 g. Whole list for both arms is then about 11 h 50 m and 340 g on the X1C, so plan two sessions. Default in this kit: yes; tell us if you want to skip it.
+3. **Wrist camera mount**: default print (31 min); our wrist-camera code (#30) assumes the hex-nut mount.
+4. **Overhead mount parts**: not needed (the user keeps the existing overhead camera and adds the existing diagonal camera); STLs are in `stl/optional/` as an appendix only.
+5. **12 V servos** for shoulder_lift and elbow_flex (recommended by #31, see `BOM.md`): yes or no? Needs the board to accept 12 V.
+6. **Material**: PLA by default. Say so if you would rather have PETG (tougher, less stiff).

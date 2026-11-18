@@ -10,9 +10,9 @@ def fmt(m): return f"{m//60}h {m%60:02d}m"
 def row(k, pk):
     e = est[k][pk]; return mins(e["time"]), e["filament_g"] + 0, e["support_g"]
 groups = {"MUST PRINT (test + extended links)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_extended", "Under_arm_SO101_extended"],
-          "OPTIONAL: wrist camera (#30)": ["wrist_hexnut_camera_mount"],
-          "OPTIONAL: overhead camera (pending #20)": [k for k in meta if k.startswith("overhead_")],
-          "SPARE stock parts (reuse the current arm instead)": [k for k in meta if meta[k]["status"].startswith("SPARE")]}
+          "DEFAULT PRINT: wrist camera mount (#30)": ["wrist_hexnut_camera_mount"],
+          "SPARE stock parts (reuse the current arm instead)": [k for k in meta if meta[k]["status"].startswith("SPARE")],
+          "APPENDIX, NOT NEEDED: overhead mounts (existing overhead camera is kept)": [k for k in meta if k.startswith("overhead_")]}
 lines = ["| # | Part (print file) | Qty | New / replaced / reused | Needed? | Material | X1C time, g (support g) | MK3S+ time, g (support g) |", "|---|---|---|---|---|---|---|---|"]
 tot = {}
 for g, keys in groups.items():
@@ -20,7 +20,7 @@ for g, keys in groups.items():
         tot.setdefault(g, {})[pk] = [sum(row(k, pk)[i] for k in keys) for i in range(3)]
     for k in keys:
         m = meta[k]; a = est[k]["bambu_x1c"]; b = est[k]["prusa_mk3s"]
-        kind = ("NEW (replaces stock link)" if "extended" in k else "test print" if k.startswith("Gauge") else "optional add-on" if k.startswith(("wrist", "overhead")) else "stock, unchanged")
+        kind = ("NEW (replaces stock link)" if "extended" in k else "test print" if k.startswith("Gauge") else "default add-on" if k.startswith("wrist") else "appendix, not needed" if k.startswith("overhead") else "stock, unchanged")
         lines.append(f"| {m['n']} | `{m['file']}`<br>{m['title']} | {m['qty']} | {kind} | {m['status'].split(' - ')[0].title()} | PLA | {a['time']}, {a['filament_g']:.0f} g ({a['support_g']:.0f}) | {b['time']}, {b['filament_g']:.0f} g ({b['support_g']:.0f}) |")
 lines += ["", "| Group | X1C time | X1C filament | MK3S+ time | MK3S+ filament |", "|---|---|---|---|---|"]
 for g in groups:
@@ -34,18 +34,18 @@ ax.text(0.02, y, "Estimates: OrcaSlicer 2.5.1, PLA, 0.4 mm nozzle, 0.2 mm layers
 cols = [0.02, 0.07, 0.40, 0.46, 0.70, 0.85]
 for g, keys in groups.items():
     t = tot[g]
-    ax.text(0.02, y, g, fontsize=11.5, fontweight="bold", va="top", color={"M": "#a02020", "O": "#a06a00", "S": "#555555"}[g[0]])
+    ax.text(0.02, y, g, fontsize=11.5, fontweight="bold", va="top", color={"M": "#a02020", "D": "#a06a00", "S": "#555555", "A": "#888888"}[g[0]])
     ax.text(0.58, y, f"total  X1C {fmt(t['bambu_x1c'][0])}, {t['bambu_x1c'][1]:.0f} g   |   MK3S+ {fmt(t['prusa_mk3s'][0])}, {t['prusa_mk3s'][1]:.0f} g", fontsize=10, va="top", family="monospace"); y -= 0.033
     for k in keys:
         m = meta[k]; a = est[k]["bambu_x1c"]; b = est[k]["prusa_mk3s"]
         ax.text(0.04, y, f"{m['n']:02d}  {m['title']}", fontsize=8.8, va="top"); ax.text(0.58, y, f"X1C {a['time']:>9}, {a['filament_g']:4.0f} g   MK3S+ {b['time']:>9}, {b['filament_g']:4.0f} g", fontsize=8.8, va="top", family="monospace"); y -= 0.0235
     y -= 0.012
-ax.text(0.02, 0.02, "Reuse the current arm for everything else (servos, board, cables, stock printed parts). Files: hardware/so101_extended_print/  |  Slide numbers match the part renders that follow.", fontsize=9, va="bottom")
+ax.text(0.02, 0.02, "Print the two links twice (follower + leader, per #31): add 5h 31m and 155 g. Reuse the current arm for everything else. Files: hardware/so101_extended_print/", fontsize=9, va="bottom")
 out = REPO/"results/print_kit/feh"; out.mkdir(parents=True, exist_ok=True); fig.savefig(out/"00_overview.png"); (out/"captions").mkdir(exist_ok=True)
 mt = tot["MUST PRINT (test + extended links)"]
 (out/"captions/00_overview.txt").write_text(
  "Overview: everything to print for the extended SO-101, and what is optional.\n"
  f"Must print (2 fit gauges + 2 extended links): X1C {fmt(mt['bambu_x1c'][0])} and {mt['bambu_x1c'][1]:.0f} g of PLA; MK3S+ {fmt(mt['prusa_mk3s'][0])}.\n"
- "Wrist camera mount (#30) and overhead camera mount parts (pending #20) are optional. Spare stock parts are only for a second arm.\n"
+ "The wrist camera mount (#30) is a default print. Spare stock parts and the overhead mounts are not needed (existing overhead camera is kept).\n"
  "Estimates come from OrcaSlicer 2.5.1 and were not measured on the printers.\n")
 print("\n".join(lines))

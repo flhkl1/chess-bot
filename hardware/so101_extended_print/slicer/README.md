@@ -4,10 +4,10 @@
 
 - `0_fit_gauges.3mf` : print this first.
 - `1_extended_links.3mf` : the two new links on one plate.
-- `2_wrist_camera_mount.3mf` : optional.
+- `2_wrist_camera_mount.3mf` : default print (our wrist-camera code assumes it).
 
 `process_flattened.json` is the full process profile used. `estimates.json` = per plate, `estimates_per_part.json` = per part (all parts, both printers).
-The 3MFs for the spare stock parts and the overhead mounts were not kept (1-11 MB each); regenerate with the scripts in `../tools/`:
+The 3MFs for the spare stock parts and the (not needed) overhead mounts were not kept (1-11 MB each); regenerate with the scripts in `../tools/`:
 
 ```bash
 # one-time: OrcaSlicer AppImage (v2.5.1) extracted with `unsquashfs -o $(./x.AppImage --appimage-offset)`, and a sparse checkout of

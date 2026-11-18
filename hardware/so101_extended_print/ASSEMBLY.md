@@ -5,20 +5,21 @@ The **only physical difference** is that the old upper arm and forearm are repla
 
 ## Order of operations
 
-1. **Print first** (see `PRINT_DAY.md`): fit gauges, then both links, then the optional wrist-camera mount.
+1. **Print first** (see `PRINT_DAY.md`): fit gauges, then both links, then the wrist-camera mount (default print).
 2. **Dry-fit one servo** in each pocket of the new links (the gauge test should have settled this). Clean support material out of pockets and holes.
 3. **Power down and remove the cables** from the old upper arm and forearm. Keep the servos, horns and screws; write down which screw went where.
 4. **Swap the upper arm** (shoulder-lift to elbow): move the elbow servo and its horn assembly onto the new 192 mm link exactly as on the old one.
 5. **Swap the forearm** (elbow to wrist): same for the wrist-flex servo.
 6. **Re-route the cables.** Check each 3-pin cable has slack through the whole range of motion (move each joint to both ends by hand, motors off). Swap in longer cables if any is tight.
-7. **(Optional) wrist camera**: put the two M3 nuts in the hex recesses of the wrist-roll follower, remount the gripper servo, fit the mount with M3 x 8, attach the camera with 4 x M2 ([mount README](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module)). Set 640x480 at 30 fps and focus by hand.
-8. **Clamp the base** to the table with both clamps before powering up.
+7. **Wrist camera**: put the two M3 nuts in the hex recesses of the wrist-roll follower, remount the gripper servo, fit the mount with M3 x 8, attach the camera with 4 x M2 ([mount README](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module)). Set 640x480 at 30 fps and focus by hand.
+8. **Leader arm** (#31 recommends extending it the same way): swap its upper arm and forearm for the second pair of extended links, same procedure and same cable note, then recalibrate it too (`lerobot-calibrate --teleop.type=so101_leader ...`).
+9. **Clamp the base** to the table with both clamps before powering up.
 
 ## Differences from stock
 
 - Links 50 mm longer (upper arm 142.2 to 192.2 mm, forearm 130.7 to 180.9 mm, measured from the STLs).
 - Longer cable runs.
-- More torque on shoulder-lift and elbow; see `BOM.md`.
+- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); 12 V servos on those two joints are recommended, see `BOM.md`. If you swap them, the whole bus must be 12 V (check the board) and IDs/gear ratio must stay 1/345.
 - **No change** to servo IDs (1 shoulder_pan, 2 shoulder_lift, 3 elbow_flex, 4 wrist_flex, 5 wrist_roll, 6 gripper), wiring, gear ratios, or LeRobot code: keep `--robot.type=so101_follower`.
 - Upstream's own wording: "re-run mechanical calibration to ensure the arm still zeros in a neutral pose" and "update any kinematic parameters in downstream planners (URDF)".
 
