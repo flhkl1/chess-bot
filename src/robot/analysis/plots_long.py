@@ -39,6 +39,22 @@ def fig_frontier(res, out):
     fig.savefig(out, dpi=95, bbox_inches="tight"); plt.close(fig)
 
 
+def fig_margin(res, out):
+    R = load(res / "robust_border51.json"); g = sorted({r["dU"] for r in R})
+    fig, ax = plt.subplots(figsize=(8.5, 7))
+    for r in R:
+        col = "#2ca02c" if r["ok"] else "#d9d9d9"
+        ax.add_patch(Rectangle((r["dF"] - 2.5, r["dU"] - 2.5), 5, 5, color=col, ec="w"))
+        ax.text(r["dF"], r["dU"], str(r["n_d0"]) if r["ok"] else "", ha="center", va="center", fontsize=7)
+    mt = min(r["dU"] + r["dF"] for r in R if r["ok"])
+    ax.plot([mt - 160, mt - 110], [160, 110], "k--", lw=1)
+    ax.plot(150, 140, "r*", ms=15); ax.annotate("long = +140 / +150", (150, 140), (112, 156), arrowprops=dict(arrowstyle="->"), fontsize=9)
+    ax.plot(150, 150, "b*", ms=12); ax.annotate("long150", (150, 150), (152, 158), fontsize=8)
+    ax.set_xlim(107, 163); ax.set_ylim(107, 163); ax.set_aspect("equal"); ax.set_xlabel("forearm extension dF, mm"); ax.set_ylabel("upper-arm extension dU, mm")
+    ax.set_title("57 mm all-green under a 51 mm design border, base distance +-10 mm and board yaw +-1 deg\ngreen = robust; number = nominal base distances (1 mm steps) that work; minimum total %d mm" % mt, fontsize=9)
+    fig.savefig(out, dpi=100, bbox_inches="tight"); plt.close(fig)
+
+
 def fig_layout(out):
     s, b = 57.0, 25.0
     fig, ax = plt.subplots(figsize=(11, 8))
@@ -75,7 +91,7 @@ def fig_border_table(res, out):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--res", default="results/arm_long"); a = ap.parse_args()
     res = Path(a.res)
-    fig_frontier(res, res / "fig_border_frontier.png"); fig_layout(res / "fig_layout_border.png"); fig_border_table(res, res / "fig_border_limits.png")
+    fig_frontier(res, res / "fig_border_frontier.png"); fig_margin(res, res / "fig_margin_frontier.png"); fig_layout(res / "fig_layout_border.png"); fig_border_table(res, res / "fig_border_limits.png")
 
 
 if __name__ == "__main__":

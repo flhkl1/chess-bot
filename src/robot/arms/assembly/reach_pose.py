@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pose the long (+150/+150) SO-101 with its gripper tip hovering over a far square of a 57 mm board and write it as a coloured PLY.
+"""Pose the long (+140/+150) SO-101 with its gripper tip hovering over a far square of a 57 mm board and write it as a coloured PLY.
 
   python src/robot/arms/assembly/reach_pose.py [square=e8] [tip_height_mm=190]
 

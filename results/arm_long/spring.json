@@ -2,32 +2,32 @@
  "working_poses": {
   "n": 48,
   "q1_deg": [
-   -59.000042857567976,
-   61.249957142432024
+   -62.500042857567976,
+   68.99995714243202
   ],
   "follower": {
-   "peak_without": 2.23375168498527,
-   "peak_with": 1.090421700971819,
-   "mean_cancel": 0.41773258425930315
+   "peak_without": 2.233657531281149,
+   "peak_with": 1.1273853488165295,
+   "mean_cancel": 0.4131458349839289
   },
   "leader": {
-   "peak_without": 1.910919734742893,
-   "peak_with": 0.7675897507294418,
-   "mean_cancel": 0.500286372672993
+   "peak_without": 1.9109421556562347,
+   "peak_with": 0.8046699731916154,
+   "mean_cancel": 0.4951815526788198
   }
  },
  "tendon_full_range": {
-  "L_min_mm": 53.89499532306664,
+  "L_min_mm": 53.948946211543564,
   "L_max_mm": 173.33895271420005,
-  "F_max_N": 31.65821609285261
+  "F_max_N": 31.25506534477164
  },
  "tendon_working": {
-  "L_min_mm": 53.89499532306664,
-  "L_max_mm": 149.1489282018877,
-  "F_max_N": 24.247525320514704
+  "L_min_mm": 54.01382342971245,
+  "L_max_mm": 155.24344266613323,
+  "F_max_N": 25.782043467305073
  },
  "clearance": {
-  "min_distance_to_arm_geoms_mm": 7.591129463901392,
+  "min_distance_to_arm_geoms_mm": 7.591129473565429,
   "worst": [
    "geom13",
    "upper_arm",
@@ -39,31 +39,31 @@
  },
  "servo_tracking": {
   "with_spring": {
-   "max_tracking_error_deg": 0.14362658311129592,
+   "max_tracking_error_deg": 0.14363004943395563,
    "final_error_deg": {
-    "shoulder_pan": 4.662110304817028e-10,
-    "shoulder_lift": 0.05580924423174911,
-    "elbow_flex": 0.0618475496447297,
-    "wrist_flex": 0.009898348058336998
+    "shoulder_pan": 1.8331604939154947e-10,
+    "shoulder_lift": 0.05466000223977918,
+    "elbow_flex": 0.06184731875039066,
+    "wrist_flex": 0.009898483763095397
    },
-   "max_shoulder_ctrl_force": 0.9723213089345109
+   "max_shoulder_ctrl_force": 0.9522988528708538
   },
   "without_spring": {
-   "max_tracking_error_deg": 0.14362658311129592,
+   "max_tracking_error_deg": 0.14363004943395563,
    "final_error_deg": {
-    "shoulder_pan": 4.6460321250546696e-10,
-    "shoulder_lift": 0.11188958192551893,
-    "elbow_flex": 0.061857375973621474,
-    "wrist_flex": 0.00989153367955164
+    "shoulder_pan": 1.917753600268707e-10,
+    "shoulder_lift": 0.11002275090150956,
+    "elbow_flex": 0.061857021973655286,
+    "wrist_flex": 0.009891756973840773
    },
-   "max_shoulder_ctrl_force": 1.949365609964957
+   "max_shoulder_ctrl_force": 1.9168411551663667
   }
  },
  "spec": {
-  "rate_N_per_mm": 0.30635317333250256,
+  "rate_N_per_mm": 0.302451926634213,
   "effective_free_length_mm": 70.0,
   "preload": "none needed: spring slack below its 70 mm free length (the arm is then within ~30 deg of vertical); initial tension <= 2 N is fine",
-  "max_force_working_N": 24.247525320514704,
+  "max_force_working_N": 25.782043467305073,
   "base_anchor_local_shoulder_body_m": [
    0.07960080000000003,
    -0.018277799999999695,

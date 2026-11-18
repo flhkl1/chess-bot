@@ -51,21 +51,21 @@
    "clamp_force_fault_N_total": 33.5,
    "tips_free_standing_at_dynamic": true
   },
-  "ext150": {
+  "long": {
    "r_max_mm": 690,
    "tilt": 60,
    "q_deg": [
-    63.2,
-    -49.6,
-    16.3
+    66.7,
+    -56.8,
+    20.1
    ],
-   "arm_mass_kg": 0.695,
-   "com_forward_mm": 378.9,
-   "weight_moment_Nm": 2.58,
-   "dynamic_moment_Nm": 6.46,
-   "fault_moment_Nm": 5.53,
-   "clamp_force_dynamic_N_total": 65.3,
-   "clamp_force_fault_N_total": 34.8,
+   "arm_mass_kg": 0.69,
+   "com_forward_mm": 379.5,
+   "weight_moment_Nm": 2.57,
+   "dynamic_moment_Nm": 6.42,
+   "fault_moment_Nm": 5.51,
+   "clamp_force_dynamic_N_total": 64.9,
+   "clamp_force_fault_N_total": 34.7,
    "tips_free_standing_at_dynamic": true
   }
  },
@@ -106,14 +106,14 @@
     "wrist_flex": 0.11705243664551435
    }
   },
-  "ext150": {
+  "long": {
    "at_max_reach_pose": {
-    "shoulder_lift": 1.9878726340303197,
-    "elbow_flex": 0.8684389840949246,
-    "wrist_flex": 0.10259961587594335
+    "shoulder_lift": 1.9751598462653193,
+    "elbow_flex": 0.8779871909526183,
+    "wrist_flex": 0.10259961587594318
    },
    "horizontal_stretch": {
-    "shoulder_lift": 2.098415210950675,
+    "shoulder_lift": 2.047530643115545,
     "elbow_flex": 0.9016246025739545,
     "wrist_flex": 0.11705243664551424
    }

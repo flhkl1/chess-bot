@@ -1,4 +1,4 @@
-<mujoco model="so101_ext150">
+<mujoco model="so101_long150">
   <compiler angle="radian" meshdir="assets" autolimits="true" />
   <default>
     <default class="so101_new_calib">

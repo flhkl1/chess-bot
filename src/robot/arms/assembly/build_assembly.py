@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assembled single-mesh STLs (and coloured PLYs for rendering) of the stock and the long (+150/+150) SO-101, built with MuJoCo FK from the models' visual meshes.
+"""Assembled single-mesh STLs (and coloured PLYs for rendering) of the stock and the long (+140/+150) SO-101, built with MuJoCo FK from the models' visual meshes.
 
   python src/robot/arms/assembly/build_assembly.py           # writes next to this file
 

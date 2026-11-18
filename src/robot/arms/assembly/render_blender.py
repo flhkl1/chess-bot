@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Presentation renders of the stock vs long (+150/+150) SO-101 (Blender 4.2 Cycles on CPU + PIL annotation).
+"""Presentation renders of the stock vs long (+140/+150) SO-101 (Blender 4.2 Cycles on CPU + PIL annotation).
 
 Two stages per image: Blender renders a raw PNG and a JSON of projected anchor points; then plain Python (PIL) draws the labels.
-Run from the repo root (BL = blender 4.2.3, PY = python with numpy/PIL; TMP is any scratch dir):
+Run from the repo root (BL = blender 4.2.3, PY = python with numpy/PIL/mujoco/scipy; TMP is any scratch dir). Cycles CPU, 48 samples, 1600x1000 (top: 2000x1000):
 
   python src/robot/arms/assembly/reach_pose.py e8 190        # once: so101_long_reach_e8.ply
   python src/robot/arms/assembly/anchors.py                  # once: anchors_long_{ready,stretched}.json
+  # zsh: use $=M; modes: "compare stretched", "compare ready", "board", "labels stretched", "top" (top needs --res 2000x1000)
   for M in "compare stretched" "compare ready" "board" "labels stretched" "top"; do
     $BL -b -P src/robot/arms/assembly/render_blender.py -- $M --tmp $TMP --samples 48 --res 1600x1000
     $PY src/robot/arms/assembly/render_blender.py annotate $M --tmp $TMP
@@ -241,7 +242,7 @@ def annotate(a):
         d.polygon([tuple(q), (q[0] - r * math.cos(ang - .4), q[1] - r * math.sin(ang - .4)), (q[0] - r * math.cos(ang + .4), q[1] - r * math.sin(ang + .4))], fill=fill)
 
     if a["mode"] == "compare":
-        for key, title in (("stock", "Stock SO-101"), ("long", "Long SO-101 (upper arm +150, forearm +150 mm)")):
+        for key, title in (("stock", "Stock SO-101"), ("long", "Long SO-101 (upper arm +140, forearm +150 mm)")):
             p = pr[key]
             if a["pose"] == "stretched":
                 up = key == "stock"  # stock line goes above its arm, long line below its arm
@@ -252,12 +253,12 @@ def annotate(a):
                 text((p["x0"][0] + 2, y + (-78 if up else 78) * k), title, F(26, False), INK, anchor="lm")
             else:
                 x, ytop = p["top"][0], p["top"][1]
-                text((x, p["foot"][1] + 70 * k), title.split(" (")[0], F(30), INK)
-                text((x, p["foot"][1] + 112 * k), f"height {p['height_mm']:.0f} mm", F(24, False), INK)
+                text((x, p["foot"][1] + 46 * k), title.split(" (")[0], F(30), INK)
+                text((x, p["foot"][1] + 80 * k), f"height {p['height_mm']:.0f} mm", F(24, False), INK)
                 if key == "stock": line((p["top"][0] - 120 * k, ytop), (p["top"][0] + 120 * k, ytop), (120, 120, 120), 2)
                 else: line((p["top"][0] - 120 * k, ytop), (p["top"][0] + 120 * k, ytop), (120, 120, 120), 2)
         if a["pose"] == "ready":
-            text((W / 2, 60 * k), "Ready pose (every move starts and ends here); long arm: upper arm +150 mm, forearm +150 mm", F(26, False), INK)
+            text((W / 2, 60 * k), "Ready pose (every move starts and ends here); long arm: upper arm +140 mm, forearm +150 mm", F(26, False), INK)
         else:
             dr = pr["long"]["reach_mm"] - pr["stock"]["reach_mm"]; text((W / 2, 60 * k), f"Stretched pose: the long arm reaches {dr:.0f} mm further", F(30), INK)
         out = MEDIA / OUT[a["pose"]]
@@ -270,7 +271,7 @@ def annotate(a):
             d.text((box_xy[0], y0 + (22 if len(lines) > 1 else 22) * k), lines[0], font=f1, fill=colour, anchor="mm")
             if len(lines) > 1: d.text((box_xy[0], y0 + 48 * k), lines[1], font=f2, fill=INK, anchor="mm")
         xs = lambda key: pr[key][0]
-        callout("upper_arm", (xs("upper_arm") - 20 * k, 150 * k), ["Upper arm 292 mm", "stock 142 mm  (+150 mm)"], ORANGE)
+        callout("upper_arm", (xs("upper_arm") - 20 * k, 150 * k), ["Upper arm 282 mm", "stock 142 mm  (+140 mm)"], ORANGE)
         callout("forearm", (xs("forearm") + 20 * k, 150 * k), ["Forearm 281 mm", "stock 131 mm  (+150 mm)"], ORANGE)
         G = (60, 80, 100)
         callout("base", (xs("base") + 20 * k, H - 150 * k), ["Base + shoulder pan", "unchanged"], G)

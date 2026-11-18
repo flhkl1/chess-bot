@@ -10,7 +10,7 @@ reach.TAUS = [15, 30]
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_long"); a = ap.parse_args()
     R = {}
-    for du, df in ((125, 125), (137.5, 137.5), (150, 150), (175, 150), (150, 175), (200, 200)):
+    for du, df in ((125, 125), (140, 150), (145, 145), (150, 150), (175, 150)):
         cfg = chain.Cfg(f"bl_{du}_{df}", du=du / 1000, df=df / 1000)
         ok_b = None; ok_win = {}
         for b in np.arange(0, 91, 2.0):
