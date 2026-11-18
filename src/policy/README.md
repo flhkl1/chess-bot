@@ -26,3 +26,10 @@ Notes. Use `collect_mac.py` on Linux too when RAM is limited: the stock collecto
 
 ### Later: real teleop demos on the extended arm
 Part 2/3 of `train_pi05.ipynb` apply unchanged once the arm is built: start from the extended sim checkpoint (`pi05_king_reach_ext_v1`) instead of `pi05_king_reach_v1`. Record with `record_demos.py` driven by a leader arm; an EXTENDED leader (print the two longer plates for the leader as well, `hardware/so101_extended_print/`) makes joint-space teleop 1:1 with the follower, so the demonstrations are in the follower's joint angles; with a stock leader the follower would mimic angles but its fingertip would sweep a larger arc. Recalibrate both arms first, and use your own camera intrinsics as in Part 3.
+
+### Results & presentation (extended-arm retrain)
+- Deck (feh, captions per slide): `results/pi05_extended/feh/` (overview, demo frames, training curves, eval). View: `feh --scale-down --auto-zoom --draw-tinted -S filename -D 6 results/pi05_extended/feh/*.png` with each slide's caption in `results/pi05_extended/feh/captions/` (add `--info "cat results/pi05_extended/feh/captions/%n.txt"` for the overlay). Regenerate: `python src/policy/extended/make_deck.py`.
+- Rollout and demo videos: `results/pi05_extended/videos/`.
+- Numbers: `RESULTS.md`, entry "π0.5 retrained for the EXTENDED SO-101 (issue #39)". Discussion and progress: issue #39, draft PR #40.
+- Related: arm choice (issue #31, PR #44; `src/robot/arms/README.md`), IK player (issue #28).
+- Status: the 30.9 mm board / 165-185 mm arm run is a pipeline test; the full run follows the final all-green configuration.
