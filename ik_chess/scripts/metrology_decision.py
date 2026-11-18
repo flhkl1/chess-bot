@@ -1,0 +1,122 @@
+"""Do the planner's grasp and castling DECISIONS made from a measured scene_profile.json match those made from the true piece set?
+Plan-only (no execution): for the black arm (robot 0) of the set's matching board:
+  * castling: the rook next to the king after the king has castled (O-O: rook h8 with the king on g8, O-O-O: rook a8 with the king on c8):
+    the rook-grip ladder of player._relocate_low on plan_descent with the lean search;
+  * start-position grasps of K Q R B N P.
+Each is planned in a world built from the TRUE set (truth) and in a world built from the ESTIMATED profile (est). The estimated plan's joint path
+is then checked against the TRUE geometry (the clearance it really has): 'danger' = the estimated model says feasible but the true clearance is
+below MIN_CLEAR; 'false alarm' = the estimated model says infeasible although the true set is feasible.
+python metrology_decision.py OUT.json SET SCENE_PROFILE.json [--k 2.0]"""
+import json
+import sys
+from pathlib import Path
+
+import chess
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "ik_chess"))
+sys.path.insert(0, str(ROOT / "src" / "robot"))
+from ik_chess import piece_sets as PS                                # noqa: E402
+from ik_chess.geometry import register_piece_set                     # noqa: E402
+from ik_chess.motion import MIN_CLEAR, Skills                        # noqa: E402
+from ik_chess.player import Player                                   # noqa: E402
+from ik_chess.world import SimWorld                                  # noqa: E402
+from scene_metrology import profile as PR                            # noqa: E402
+
+FEN = "r3k2r/pppqbppp/2n1bn2/3pp3/3PP3/2N1BN2/PPPQBPPP/R3K2R b KQkq - 0 1"
+SEED_Q = np.array([0.0, 0.2, 0.6, 1.0, 0.0])
+LADDER = ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004))
+
+
+def make_world(L):
+    w = SimWorld(L, seed=3, arm="long", offset_frac=0.10)
+    w.reset_arms()
+    mos = [Skills(w, k) for k in range(2)]
+    p = Player(w, mos, "oracle")
+    return w, mos, p
+
+
+def castle_setup(w, p, king_to):
+    b = chess.Board(FEN)
+    p.reset(b)
+    kn = p.sq2name["e8"]
+    w.put(kn, w.L.square_xy(king_to), 0.0)
+    import mujoco
+    mujoco.mj_forward(w.m, w.d)
+    return kn
+
+
+def plan_rook(mo, p, w, rook_sq, sc):
+    nm = p.sq2name[rook_sq]
+    for bias, mc in LADDER:
+        mo.gh_bias, mo.lean_search, mo.min_clear = bias * sc, True, mc
+        plan = mo.plan_descent(nm, w.pos(nm)[:2], SEED_Q, mo.z_top)
+        if plan is not None and not plan.get("blocked"):
+            break
+        plan = None
+    mo.gh_bias, mo.lean_search, mo.min_clear = 0.0, False, MIN_CLEAR
+    return plan
+
+
+def plan_start(mo, p, w, sq):
+    nm = p.sq2name[sq]
+    for bump in (0.0, 0.003, 0.006):
+        mo.gh_bump = bump * max(1.0, w.L.piece_scale)
+        plan = mo.plan_descent(nm, w.pos(nm)[:2], SEED_Q, mo.z_top)
+        if plan is not None and not plan.get("blocked"):
+            break
+        plan = None
+    mo.gh_bump = 0.0
+    return plan
+
+
+def true_clear(mo_true, plan):
+    if plan is None:
+        return None
+    return float(mo_true.check(mo_true.with_g(plan["qs"], plan["g_open"])))
+
+
+def main():
+    out = Path(sys.argv[1])
+    name = sys.argv[2]
+    prof = json.load(open(sys.argv[3]))
+    k = float(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 2.0
+    border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025
+    L_gt = PS.layout_for_set(name, "long", border=border)
+    profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof)
+    ename = f"est_{name}_k{k:g}"
+    register_piece_set(ename, profiles, kh)
+    L_est = L_gt.with_(piece_set=ename, piece_scale=1.0)
+    res = dict(set=name, k=k, king_h_est_mm=kh * 1e3, king_h_true_mm=PS.SPECS[name]["pieces"]["K"]["h"], cases={})
+    wg, mg, pg = make_world(L_gt)
+    we, me, pe = make_world(L_est)
+    sc_g, sc_e = max(1.0, L_gt.piece_scale), max(1.0, L_est.piece_scale)
+    for key, (king_to, rook_sq) in {"B_O-O": ("g8", "h8"), "B_O-O-O": ("c8", "a8")}.items():
+        castle_setup(wg, pg, king_to)
+        castle_setup(we, pe, king_to)
+        plg = plan_rook(mg[0], pg, wg, rook_sq, sc_g)
+        ple = plan_rook(me[0], pe, we, rook_sq, sc_e)
+        res["cases"][key] = dict(truth_ok=plg is not None, truth_clear_mm=None if plg is None else plg["clear"] * 1e3,
+                                 est_ok=ple is not None, est_clear_mm=None if ple is None else ple["clear"] * 1e3,
+                                 est_plan_true_clear_mm=None if ple is None else true_clear(mg[0], ple) * 1e3)
+        print(name, key, res["cases"][key], flush=True)
+    pg.reset(chess.Board())
+    pe.reset(chess.Board())
+    for sq in ("e8", "d8", "a8", "c8", "b8", "e7"):
+        plg = plan_start(mg[0], pg, wg, sq)
+        ple = plan_start(me[0], pe, we, sq)
+        res["cases"]["grasp_" + sq] = dict(truth_ok=plg is not None, truth_clear_mm=None if plg is None else plg["clear"] * 1e3,
+                                           est_ok=ple is not None, est_clear_mm=None if ple is None else ple["clear"] * 1e3,
+                                           est_plan_true_clear_mm=None if ple is None else true_clear(mg[0], ple) * 1e3)
+        print(name, sq, res["cases"]["grasp_" + sq], flush=True)
+    for c in res["cases"].values():
+        c["danger"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < MIN_CLEAR * 1e3)
+        c["false_alarm"] = bool((not c["est_ok"]) and c["truth_ok"])
+        c["agree"] = bool(c["est_ok"] == c["truth_ok"] and not c["danger"])
+    json.dump(res, open(out, "w"), indent=1, default=float)
+
+
+if __name__ == "__main__":
+    main()
