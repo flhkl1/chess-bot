@@ -99,7 +99,7 @@ def main():
     va = list(idx.split("val")) + json.load(open(a.val_items))
     if a.limit_boards:
         tr = tr[:: max(1, len(tr) // a.limit_boards)]
-    print(f"{a.arch}: train {len(tr)} boards, val {len(va)}", flush=True)
+    print(f"{a.arch}: train {len(tr)} boards, val {len(va)}, cpus {os.cpu_count()}, workers {a.workers}", flush=True)
     os.makedirs(a.out, exist_ok=True)
     dl = DataLoader(RealSquareDataset(idx, tr, True), batch_size=a.bs, shuffle=True, drop_last=True, num_workers=a.workers, persistent_workers=True, prefetch_factor=4)
     dv = DataLoader(RealSquareDataset(idx, va, False), batch_size=4, num_workers=min(a.workers, 4))
