@@ -105,6 +105,8 @@ def main():
     ap.add_argument("border", type=float)
     ap.add_argument("--gap", type=float, default=None, help="pan axis to playing area, mm (default recommended_gap(border))")
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--verify", action="store_true", help="evaluate the stored pose of this layout (no search); exit 1 if a hard constraint fails")
+    ap.add_argument("--seeds", action="store_true", help="skip the grid search; only try the poses found at the other layouts of this arm")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     t0 = time.time()
@@ -154,6 +156,15 @@ def main():
     def good(r, k):
         return not any(s.startswith(f"r{k} ") for s in r["fails"]) and r["occlusion"]["hidden_points"] == 0 and r["occlusion"]["margin_px"] >= MARGIN_PX
 
+    if a.verify:
+        tab = json.load(open(Path(__file__).resolve().parents[1] / "ik_chess/assets/imaging_poses.json"))
+        e = tab.get(f"{arm_name(a.arm)}|{a.square*1000:.1f}|{a.border*1000:.0f}")
+        if e is None:
+            raise SystemExit("no stored pose for this layout")
+        qs = [np.array(e["poses"][str(k)][0]) for k in (0, 1)]
+        r = full(qs, "verify", limp=True)
+        print("VERIFY", json.dumps(summarize(r), default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
+        raise SystemExit(0 if r["ok"] else 1)
     rows = {}
     # ---- the old pose and the three templates, as pairs (robot 1 = mirror of robot 0 for the templates) ------------------
     try:
@@ -190,7 +201,7 @@ def main():
         print(name, np.round(qs[0][:4], 2).tolist(), {k: v for k, v in rows[name][1].items() if k in ("height", "tau_sum", "hidden", "limp_moved", "limp_touch", "fails")}, file=sys.stderr, flush=True)
 
     # ---- grid search of robot 0 (robot 1 parked as the mirror fold), mirror onto robot 1, refine, power-loss ranking ----------
-    step = (np.deg2rad(20), np.deg2rad(14), np.deg2rad(20), np.deg2rad(20)) if not a.quick else (np.deg2rad(30),) * 4
+    step = (np.deg2rad(20), np.deg2rad(14), np.deg2rad(20), np.deg2rad(20)) if not (a.quick or a.seeds) else (np.deg2rad(30 if a.quick else 200),) * 4
     grids = [np.arange(LO[i], HI[i] + 1e-9, step[i]) for i in range(4)]
     other = fold_standin(1)
     cand = []
@@ -289,6 +300,17 @@ def main():
         print(f"  cand q0={np.round(q0[:4], 3).tolist()} q1={np.round(q1[:4], 3).tolist()} cost {c:.3f} moved {s_.get('limp_moved', 0):.2f} ok={r['ok']} {r['fails'][:2]}", file=sys.stderr, flush=True)
         if r["ok"]:
             picks.append((tot, (q0, q1), s_))
+    if not picks:                                        # seed with the poses found at other layouts of this arm (robot 0 and robot 1 poses combined)
+        print("search found nothing: trying the poses of the other layouts", file=sys.stderr, flush=True)
+        tab = json.load(open(Path(__file__).resolve().parents[1] / "ik_chess/assets/imaging_poses.json"))
+        seeds = [[np.array(e["poses"][str(k)][0]) for e in tab.values() if arm_name(e["arm"]) == arm_name(a.arm)] for k in (0, 1)]
+        for q0, q1 in itertools.product(seeds[0], seeds[1]):
+            r = full([q0, q1], "seed", limp=False)
+            print("  seed", np.round(q0[:4], 2).tolist(), np.round(q1[:4], 2).tolist(), r["fails"][:4], file=sys.stderr, flush=True)
+            if r["ok"]:
+                r = full([q0, q1], "seed", limp=True)
+                if r["ok"]:
+                    picks.append((cost(r["robots"][0], r["robots"][0]["trip"]) + cost(r["robots"][1], r["robots"][1]["trip"]) + W_MOVE * summarize(r).get("limp_moved", 9), (q0, q1), summarize(r)))
     if not picks:
         raise SystemExit("no pose passes every hard constraint")
     picks.sort(key=lambda c: c[0])
