@@ -133,3 +133,18 @@ def refine_board_model(bm, touches: dict, hover_mm: float = 0.0):
                   shift_mm=(pred - P).mean(0).round(2).tolist(), scale_ratio=scale,
                   ok=bool(resid.max() < 2.0 and abs(scale - 1) < 0.01))
     return new, report
+
+
+def default_board_model():
+    """The team's nominal board (24.75 cm, 30.9 mm squares) 238 mm in front of the base, robot = Black. ONLY for dry
+    runs and tests: real modes refuse it, because nothing about it was measured."""
+    from board_geometry import load_board_model
+    s, c = 30.9, np.array([0.0, 238.0, 23.5])
+    f, r = np.array([-1.0, 0, 0]), np.array([0, -1.0, 0])
+    r = np.array([-f[1], f[0], 0.0])        # CCW 90 of files = (0, -1, 0)
+    a1 = c - 4 * s * f - 4 * s * r
+    corners = {"a1": a1, "h1": a1 + 8 * s * f, "h8": a1 + 8 * s * (f + r), "a8": a1 + 8 * s * r}
+    return load_board_model(dict(corners_mm={k: v.tolist() for k, v in corners.items()}, corner_sigma_mm={}, square_mm=s,
+                                 top_surface_z_mm=23.5, normal=[0, 0, 1], yaw_deg=180.0, center_mm=c.tolist(),
+                                 files_dir=f.tolist(), ranks_dir=r.tolist(), views_used=[], reproj_rms_px={},
+                                 method="NOMINAL-NOT-MEASURED"))

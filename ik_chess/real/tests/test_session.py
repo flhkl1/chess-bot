@@ -97,3 +97,24 @@ def test_game_loop_with_scripted_inputs():
     s = sess(DRY, input_fn=lambda p: next(it))
     board, reps = s.play_game()
     assert board.fullmove_number >= 2 and len(reps) == 1
+
+
+def test_touch_verification_with_mock_arm_recovers_the_jogs():
+    from real.touch import touch_verify
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0)
+    # the operator moves the jaw 2 mm in +x at every corner: the true board is 2 mm further in +x than the model says
+    it = iter(["x+2", "", "x+2", "", "x+2", ""])
+    s = sess(FULL, d, input_fn=lambda p: next(it))
+    new, rep = touch_verify(s, hover_mm=1.5)
+    assert new is not None, rep
+    assert abs(rep["shift_mm"][0] - 2.0) < 0.6 and abs(rep["shift_mm"][1]) < 0.6 and abs(rep["dz_mm"]) < 0.8
+    assert abs(new.square_center("e4")[0] - BM.square_center("e4")[0] - 2.0) < 0.6
+
+
+def test_touch_abort_returns_none():
+    from real.touch import touch_verify
+    d = MockDriver(sess(DRY).ready, lag=1.0)
+    s = sess(FULL, d, input_fn=lambda p: "abort")
+    new, rep = touch_verify(s)
+    assert new is None and rep["aborted"]
