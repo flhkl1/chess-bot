@@ -1,0 +1,354 @@
+[
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 0,
+  "tau": 30,
+  "smax": 0.0,
+  "d": null
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 0,
+  "tau": 45,
+  "smax": 33.0,
+  "d": 90.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 100,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 100,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 200,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 200,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 300,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 300,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 400,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "A",
+  "T": 400,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 0,
+  "tau": 30,
+  "smax": 0.0,
+  "d": null
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 0,
+  "tau": 45,
+  "smax": 33.0,
+  "d": 90.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 100,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 100,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 200,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 200,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 300,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 300,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 400,
+  "tau": 30,
+  "smax": 33.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "B",
+  "T": 400,
+  "tau": 45,
+  "smax": 39.0,
+  "d": 60.0
+ },
+ {
+  "arm": "stock",
+  "kind": "stations",
+  "T": null,
+  "tau": 30,
+  "smax": 39.0,
+  "d": 100.0
+ },
+ {
+  "arm": "stock",
+  "kind": "stations",
+  "T": null,
+  "tau": 45,
+  "smax": 48.0,
+  "d": 90.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 0,
+  "tau": 30,
+  "smax": 41.0,
+  "d": 70.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 0,
+  "tau": 45,
+  "smax": 47.0,
+  "d": 70.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 100,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 100,
+  "tau": 45,
+  "smax": 51.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 200,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 200,
+  "tau": 45,
+  "smax": 52.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 300,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 300,
+  "tau": 45,
+  "smax": 52.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 400,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "A",
+  "T": 400,
+  "tau": 45,
+  "smax": 52.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 0,
+  "tau": 30,
+  "smax": 41.0,
+  "d": 70.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 0,
+  "tau": 45,
+  "smax": 47.0,
+  "d": 70.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 100,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 100,
+  "tau": 45,
+  "smax": 51.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 200,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 200,
+  "tau": 45,
+  "smax": 52.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 300,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 300,
+  "tau": 45,
+  "smax": 52.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 400,
+  "tau": 30,
+  "smax": 46.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "B",
+  "T": 400,
+  "tau": 45,
+  "smax": 52.0,
+  "d": 60.0
+ },
+ {
+  "arm": "extended",
+  "kind": "stations",
+  "T": null,
+  "tau": 30,
+  "smax": 60.0,
+  "d": 80.0
+ },
+ {
+  "arm": "extended",
+  "kind": "stations",
+  "T": null,
+  "tau": 45,
+  "smax": 69.0,
+  "d": 60.0
+ }
+]

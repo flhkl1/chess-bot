@@ -17,10 +17,10 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-CHAIN = ["shoulder_pan", "shoulder_lift", "elbow_flex", "elbow_roll", "wrist_flex", "wrist_roll"]
+CHAIN = ["shoulder_pan", "shoulder_lift", "elbow_flex", "elbow_roll", "extra_flex", "wrist_flex", "wrist_roll"]
 # MJCF (= official so101_new_calib.xml) limits; the vendored URDF has wrist_flex +1.78, we use the tighter MJCF number.
 LIMITS = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 1.74533), "elbow_flex": (-1.69, 1.69),
-          "wrist_flex": (-1.65806, 1.65806), "wrist_roll": (-2.74385, 2.84121), "elbow_roll": (-3.14159, 3.14159)}
+          "wrist_flex": (-1.65806, 1.65806), "extra_flex": (-1.7, 1.7), "wrist_roll": (-2.74385, 2.84121), "elbow_roll": (-3.14159, 3.14159)}
 
 
 def _rpy(r, p, y):
