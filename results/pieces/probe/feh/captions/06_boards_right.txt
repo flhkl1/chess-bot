@@ -1,0 +1,1 @@
+Boards fully right (all shared squares correct) against the number of probes. ChessReD: 89% -> 94% (1 probe) -> 97% (4) -> 98% (8), random probing stays at 89%. Fenit: 38% -> 45% with one probe, and then it is stuck at 46-47% (the piece-type confusions are the same in both looks).

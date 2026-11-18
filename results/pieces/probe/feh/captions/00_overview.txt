@@ -1,0 +1,1 @@
+Overview: calibrated per-square uncertainty, probe policy and fusion for the wrist camera second look (issue #21, PR #25). Slides: 01 reliability, 02 ECE, 03 uncertainty predicts errors, 04 Kripner king, 05-06 real pairs, 07 class-pool simulation, 08 viewpoints.
