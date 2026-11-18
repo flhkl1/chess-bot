@@ -10,6 +10,7 @@ P = "data/harvest/probe"
 
 
 def fetch(lst):
+    """two dense windows per video (35 % and 65 % of the duration, 10 min each, 1 frame / 30 s): the board shots show up, studio shots do not"""
     import fetch as F
     os.makedirs(f"{P}/all", exist_ok=True)
     for l in open(lst):
@@ -18,19 +19,20 @@ def fetch(lst):
         if glob.glob(f"{P}/all/{v}_*.jpg"):
             continue
         try:
-            F.at(v, f"{P}/tmp_{v}", [dur * f for f in FR], h=720)
+            for f0 in (0.35, 0.65):
+                F.scan(v, int(dur * f0), 600, 30, f"{P}/tmp_{v}", h=720)
         except Exception as e:
             print(v, "fail", str(e)[:80], flush=True); time.sleep(10); continue
         for f in glob.glob(f"{P}/tmp_{v}/*.jpg"):
             os.replace(f, f"{P}/all/{v}_{os.path.basename(f)}")
-        os.rmdir(f"{P}/tmp_{v}"); print(v, "ok", flush=True); time.sleep(4)
+        os.rmdir(f"{P}/tmp_{v}"); print(v, "ok", flush=True); time.sleep(5)
 
 
 def score():
     from pose import focal_elev
     res = {}
     for l in open(f"{P}/reads.jsonl"):
-        r = json.loads(l); v = r["id"].split("_")[0]
+        r = json.loads(l); v = r["id"].rsplit("_", 1)[0]
         H, W = r["shape"]
         s = res.setdefault(v, {"video": v, "frames": 0, "board": 0, "overlay": 0, "elev": [], "inl": []})
         s["frames"] += 1

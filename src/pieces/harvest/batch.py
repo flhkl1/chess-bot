@@ -59,7 +59,7 @@ if __name__ == "__main__":
             continue
         n, r, rs = vs[k]
         v = r["video"]
-        if os.path.exists(f"data/harvest/reads/{v}_acc.jsonl") or os.path.isdir(f"data/harvest/scan/{v}"):
+        if os.path.exists(f"data/harvest/reads/{v}_acc.jsonl"):
             continue
         base = [PY, "src/pieces/harvest/run_video.py", "--video", v, "--rounds", ",".join(rs), "--source", ev["key"], "--split", "train", "--group", ev["key"], "--set", ev["label"], "--dur", str(r["dur"]), "--start", "120", "--step", "20", "--scan", "--note", f"{r['channel']}: {r['title'][:80]}"]
         jobs[:] = [j for j in jobs if j[1].poll() is None]
