@@ -9,7 +9,7 @@
   "adjust": true,
   "offset": 0.1,
   "seed": 7,
-  "max_plies": 60,
+  "max_plies": 40,
   "retries": 3,
   "out_prefix": "demos/alphazero_stockfish8",
   "render": false,
@@ -378,6 +378,402 @@
     [
      "home",
      8.94
+    ]
+   ]
+  },
+  {
+   "ply": 9,
+   "san": "Qc2",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 8.59964815782816,
+   "sim_s": 8.539999999999907,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c2",
+     "score": 0.8584202562290828,
+     "measured_mm": 8.79659024849974,
+     "before_mm": 8.599932975452187,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.0
+    ],
+    [
+     "released",
+     4.98
+    ],
+    [
+     "pressed",
+     7.38
+    ],
+    [
+     "home",
+     8.54
+    ]
+   ]
+  },
+  {
+   "ply": 10,
+   "san": "c5",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.23066124318394932,
+   "sim_s": 9.139999999999805,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c5",
+     "score": 0.7324118180042578,
+     "measured_mm": 1.1401754250991476,
+     "before_mm": 0.23066123380544037,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.46
+    ],
+    [
+     "released",
+     5.7
+    ],
+    [
+     "pressed",
+     7.94
+    ],
+    [
+     "home",
+     9.14
+    ]
+   ]
+  },
+  {
+   "ply": 11,
+   "san": "d5",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.5143122101423095,
+   "sim_s": 8.47999999999982,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.7865551577490667,
+     "measured_mm": 0.7071067811865457,
+     "before_mm": 0.5143122225974107,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     2.78
+    ],
+    [
+     "released",
+     5.14
+    ],
+    [
+     "pressed",
+     7.34
+    ],
+    [
+     "home",
+     8.48
+    ]
+   ]
+  },
+  {
+   "ply": 12,
+   "san": "exd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.130003050976979,
+   "sim_s": 14.800000000001273,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.6575858665046389,
+     "measured_mm": 2.385372088375327,
+     "before_mm": 3.1300029881005327,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     2.68
+    ],
+    [
+     "released",
+     5.06
+    ],
+    [
+     "pick_start",
+     5.06
+    ],
+    [
+     "grasped",
+     8.9
+    ],
+    [
+     "released",
+     11.42
+    ],
+    [
+     "pressed",
+     13.62
+    ],
+    [
+     "home",
+     14.8
+    ]
+   ]
+  },
+  {
+   "ply": 13,
+   "san": "cxd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.4011215673935613,
+   "sim_s": 14.700000000002298,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.7899446805999549,
+     "measured_mm": 3.1780497164141526,
+     "before_mm": 3.4011214852714087,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     2.76
+    ],
+    [
+     "released",
+     5.44
+    ],
+    [
+     "pick_start",
+     5.44
+    ],
+    [
+     "grasped",
+     9.12
+    ],
+    [
+     "released",
+     11.34
+    ],
+    [
+     "pressed",
+     13.54
+    ],
+    [
+     "home",
+     14.7
+    ]
+   ]
+  },
+  {
+   "ply": 14,
+   "san": "Bb7",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.0601348124666425,
+   "sim_s": 9.000000000001172,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "b7",
+     "score": 0.7718664476192875,
+     "measured_mm": 3.0265491900843156,
+     "before_mm": 3.059755286308325,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.32
+    ],
+    [
+     "released",
+     5.58
+    ],
+    [
+     "pressed",
+     7.8
+    ],
+    [
+     "home",
+     9.0
+    ]
+   ]
+  },
+  {
+   "ply": 15,
+   "san": "Bg2",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.3650012464095096,
+   "sim_s": 9.89999999999803,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "g2",
+     "score": 0.7630190401479825,
+     "measured_mm": 2.8999999999999946,
+     "before_mm": 3.3655701840181464,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.52
+    ],
+    [
+     "released",
+     5.68
+    ],
+    [
+     "pressed",
+     8.78
+    ],
+    [
+     "home",
+     9.9
+    ]
+   ]
+  },
+  {
+   "ply": 16,
+   "san": "Nxd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.09205306185117,
+   "sim_s": 15.27999999999696,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.11133714209087235,
+     "measured_mm": 8.287339742040277,
+     "before_mm": 9.092166211823116,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.58
+    ],
+    [
+     "released",
+     6.08
+    ],
+    [
+     "pick_start",
+     6.08
+    ],
+    [
+     "grasped",
+     9.72
+    ],
+    [
+     "released",
+     11.88
+    ],
+    [
+     "pressed",
+     14.1
+    ],
+    [
+     "home",
+     15.28
     ]
    ]
   }

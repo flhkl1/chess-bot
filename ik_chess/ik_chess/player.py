@@ -54,6 +54,7 @@ class Player:
         self.sq2name: dict[str, str] = {}
         self.adjust = False
         self.adjust_log = []
+        self.attempt_log = []
 
     def robot_for(self, white: bool) -> int:
         return self.w.L.robot_of_color(white)
@@ -233,9 +234,10 @@ class Player:
         mujoco.mj_resetData(w.m, w.d)            # clears warm-start / contact history (a plain copy of qpos gave NaNs after a retry)
         w.d.qpos[:], w.d.qvel[:], w.d.ctrl[:] = c["qpos"], c["qvel"], c["ctrl"]
         w.d.act[:] = c["act"]
-        w.where, w.tray_next, w.pressed, self.sq2name = c["where"], c["tray_next"], c["pressed"], c["sq2name"]
+        import copy
+        w.where, w.tray_next, w.pressed, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["pressed"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
         for s, (h, rel, ah, qc, gb, mb) in zip(self.skills, c["skills"]):
-            s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, mb
+            s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, dict(mb)
             s._pq, s._pc = [], []
             if qc is not None:
                 s.srv.q_cmd = qc
@@ -247,6 +249,7 @@ class Player:
         -> (MoveResult of the last attempt, number of failed attempts before it)."""
         c = self.checkpoint()
         r = None
+        self.attempt_log = []
         for k in range(retries + 1):
             for s in self.skills:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
@@ -254,6 +257,7 @@ class Player:
             r = self.play(board, mv)
             if r.ok:
                 break
+            self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
             if k < retries:
                 self.restore(c)
                 if on_restore:
