@@ -2,6 +2,7 @@
  "case": "e7e5",
  "variant": "nominal",
  "err_mm": 1.2870804903928745,
+ "moved_from_source_mm": 111.25547487159997,
  "tilt_deg": 2.831646840510158e-06,
  "displaced": [],
  "on_square": true,

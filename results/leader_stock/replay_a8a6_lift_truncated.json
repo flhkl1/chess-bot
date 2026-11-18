@@ -2,6 +2,7 @@
  "case": "a8a6",
  "variant": "lift_truncated",
  "err_mm": 46.50249351078178,
+ "moved_from_source_mm": 149.59136400194686,
  "tilt_deg": 0.031530405791158345,
  "displaced": [
   "b_P_0",

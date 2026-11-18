@@ -37,6 +37,8 @@ def follower_targets(qop, variant):
     if variant == "identity":
         return qop.copy(), None
     shift = np.full(6, float(variant[3:])) if variant.startswith("mid") else VARIANTS[variant]
+    if variant.startswith("mid"):
+        shift[5] = 0.0         # the gripper uses LeRobot's RANGE_0_100 (a different normalisation), so a midpoint error does not apply to it
     qf, raw, deg, goal = common.teleop_map(qop, shift)
     return qf, raw
 
@@ -73,11 +75,12 @@ def replay(case, variant, save_frames=False):
     cen = L.square_xy(uci[2:4])
     err = float(np.linalg.norm(w.pos(moved)[:2] - cen) * 1000)
     upright = float(w.tilt_deg(moved))
+    from_src_mm = float(np.linalg.norm(w.pos(moved)[:2] - pos0[moved]) * 1000)      # ~0: the piece never left its square (missed grasp)
     ts = w.truth_squares()
     others = [n for n in pl.sq2name.values() if n != moved]
     displaced = [n for n in others if np.linalg.norm(w.pos(n)[:2] - pos0[n]) > 0.002]
     after = chess.Board(fen); after.push(mv)
-    res = dict(case=case, variant=variant, err_mm=err, tilt_deg=upright, displaced=displaced, on_square=err < 0.4 * 57,
+    res = dict(case=case, variant=variant, err_mm=err, moved_from_source_mm=from_src_mm, tilt_deg=upright, displaced=displaced, on_square=err < 0.4 * 57,
                clock_btn_mm=bt, ticks=len(ach), n_squares_after=len(ts), expected_squares=len(after.piece_map()))
     out = common.REPO / "results" / "leader_stock"
     json.dump(res, open(out / f"replay_{case}_{variant}.json", "w"), indent=1, default=float)

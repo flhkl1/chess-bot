@@ -1,13 +1,14 @@
 {
  "case": "e7e5",
  "variant": "mid17",
- "err_mm": 110.17788318761447,
- "tilt_deg": 0.0,
+ "err_mm": 110.52915533904192,
+ "moved_from_source_mm": 0.3793978240077731,
+ "tilt_deg": 3.4150945850063763e-06,
  "displaced": [],
  "on_square": false,
  "clock_btn_mm": {
   "w": 0.00039240000000000005,
-  "b": 0.008528058913146433
+  "b": 0.007085424366919736
  },
  "ticks": 507,
  "n_squares_after": 32,

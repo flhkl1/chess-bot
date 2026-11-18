@@ -15,7 +15,7 @@ Everything below is reproducible from `src/robot/arms/leader_stock/` (commands a
 ## 1. Literature: leaders that are smaller than (or scaled copies of) the follower, driving it in joint space
 
 Every quote below was found verbatim in the paper's PDF text (arXiv PDFs fetched 2026-11-18; quotes may lose hyphenation at line breaks).
-Authors were checked on the arXiv abstract pages for ALOHA 2, AirExo and GELLO. Venue is given only where I could confirm it; the rest are cited as arXiv preprints.
+Titles and author lists were checked on the arXiv abstract pages of all seven. Venues are given only where the arXiv page or the paper states them; the rest are arXiv preprints.
 
 | # | System | Leader vs follower | Size difference |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Authors were checked on the arXiv abstract pages for ALOHA 2, AirExo and GELLO. 
 | 7 | Sujit et al. | GELLO with force; leader DH parameters a scaled version of the follower's | scaled |
 
 **1. ALOHA.** Tony Z. Zhao, Vikash Kumar, Sergey Levine, Chelsea Finn. *Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware.*
-Robotics: Science and Systems (RSS) 2023. arXiv:2304.13705. <https://arxiv.org/abs/2304.13705>
+Robotics: Science and Systems (RSS) 2023 (the arXiv page lists no venue; RSS 2023 is from the project's own citation). arXiv:2304.13705. <https://arxiv.org/abs/2304.13705>
 - "we use direct joint-space mapping from a smaller robot, WidowX"
 - "whose joints are synchronized with the larger ViperX"
 - "Joint space mapping, on the other hand, guarantees high-bandwidth control within the joint limits"
@@ -37,7 +37,7 @@ Robotics: Science and Systems (RSS) 2023. arXiv:2304.13705. <https://arxiv.org/a
   is from the vendor's WidowX 250 page <https://www.trossenrobotics.com/widowx-250> (that page describes the 250 S, so treat 650 mm as approximate).
 
 **2. ALOHA 2.** ALOHA 2 Team (J. Aldaco, T. Armstrong, ..., C. Finn, ..., T. Z. Zhao). *ALOHA 2: An Enhanced Low-Cost Hardware for Bimanual Teleoperation.* arXiv:2405.02292 (2024). <https://arxiv.org/abs/2405.02292>
-- "2 smaller WidowX arms"
+- "2 smaller WidowX arms (Trossen Robotics, b) (the \"leader\")" (after "two ViperX 6-DoF arms ... (the \"follower\")")
 - "The follower joints are synchronized with the leader arms"
 - "users teleoperate the follower arms by backdriving, or"
 - Size: "smaller" only.
@@ -54,18 +54,18 @@ Robotics: Science and Systems (RSS) 2023. arXiv:2304.13705. <https://arxiv.org/a
 - "while still allowing the user to operate full-scale robot arms"
 - Size: not stated.
 
-**5. FACTR.** Jason Jingzhou Liu et al. (Liu, Li, Shaw, Tao, Salakhutdinov, Pathak). *FACTR: Force-Attending Curriculum Training for Contact-Rich Policy Learning.* arXiv:2502.17432 (2025). <https://arxiv.org/abs/2502.17432>
+**5. FACTR.** Jason Jingzhou Liu, Yulong Li, Kenneth Shaw, Tony Tao, Ruslan Salakhutdinov, Deepak Pathak. *FACTR: Force-Attending Curriculum Training for Contact-Rich Policy Learning.* arXiv:2502.17432 (2025). <https://arxiv.org/abs/2502.17432>
 - "scaled-down but kinematically equivalent version of the follower arms"
 - "allowing intuitive control through joint space mapping, where the leader"  (the sentence continues "... joint positions are mirrored as targets for the follower")
 - Size: not stated.
 
-**6. PAPRLE.** Kwon et al. *PAPRLE (Plug-And-Play Robotic Limb Environment).* arXiv:2507.05555 (2025). <https://arxiv.org/abs/2507.05555>
+**6. PAPRLE.** Obin Kwon, Sankalp Yamsani, Noboru Myers, Sean Taylor, Jooyoung Hong, Kyungseo Park, Alex Alspach, Joohyung Kim. *PAPRLE (Plug-And-Play Robotic Limb Environment): A Modular Ecosystem for Robotic Limbs.* arXiv:2507.05555 (2025). <https://arxiv.org/abs/2507.05555>
 - "The puppeteer device is a low-cost, 3D-printed, scaled-down version of the robot"
 - "which are scaled replicas of different arms such as PAPRAS, UR5, and Unitree"
 - "the follower directly tracks the commanded joint positions"
 - Size: not stated.
 
-**7. Sujit et al.** Sujit, Nunziante, Lillrank, Dossa, Arulkumaran. *Improving Low-Cost Teleoperation: Augmenting GELLO with Force.* arXiv:2507.13602 (2025). <https://arxiv.org/abs/2507.13602>
+**7. Sujit et al.** Shivakanth Sujit, Luca Nunziante, Dan Ogawa Lillrank, Rousslan Fernand Julien Dossa, Kai Arulkumaran. *Improving Low-Cost Teleoperation: Augmenting GELLO with Force.* IEEE/SICE International Symposium on System Integration (SII) 2025 (as stated in the arXiv comments; DOI 10.1109/SII59315.2025.10871050). arXiv:2507.13602. <https://arxiv.org/abs/2507.13602>
 - "The GELLO leader robot is a kinematically-scaled version of the follower"
 - "are a scaled version of the follower" (the Denavit-Hartenberg parameters; the linear part of the leader's Jacobian is scaled, the angular part is not)
 - Why we care: with scaled links the joint ANGLES are the invariant, forces and Cartesian speeds are not. Ours is the same situation with a non-uniform scale.
@@ -116,7 +116,7 @@ under both. Stills are slides 10-11 of the deck.
   The IK sim uses -57 deg (`LIFT_LIMIT_LONG`); `src/robot/arms/VERIFICATION.md` (spring section) specifies a software limit of -58 deg with the hard stop at -60 deg: use -58 in the real follower.
 - **Encoder resolution.** One 12-bit tick (0.088 deg) of the leader moves the follower's tool tip by 0.2-0.86 mm (worst joint pan/lift, 0.43 mm for the stock arm); a 57 mm square is 66+ ticks. Follower backlash (+-0.5 deg) is the larger term: up to 4.9 mm at the long tool tip, and it does not depend on the leader (slide 05).
 - **Leader handling effort, no spring.** Gravity torques at the operator poses (model, stock masses): lift 0.7 N m, elbow 0.36 N m, wrist 0.1 N m, i.e. about **3 N at the handle** to hold the pose (2.7 N median). A hypothetical long leader would be 3.6 N: weight was never the problem, the structure was (10-14 N capacity). The model's gripper stands in for the leader's handle: weigh the real leader to confirm (slide 07). ALOHA reports the heavier leader helps (it "prevents the user from moving too fast"), so ~3 N of static load is not a defect.
-- **The leader's tool tip goes below its own base plane.** At near squares the same angles put the stock leader's TCP up to **16 mm below the plane of its base** (slide 04 note; operator poses: -19 mm). Clamp the leader at the edge of the table (overhang it) so its gripper can dip, or raise nothing: do not clamp it flat in the middle of a desk.
+- **Check the leader's clearance to its desk.** At the near squares the same angles put the follower-gripper model's tool-centre point on the STOCK arm up to 16 mm below the plane of the leader's base (-19 mm over the operator's poses); the wrist and gripper bodies stay at least 79 mm above it. The real leader has a trigger handle, not the follower's jaws, and I did not model it, so this is a flag, not a finding: when you first sit at the leader, check that its handle clears the desk at the near-square poses (rank 1-2) and, if not, clamp it at the table's edge so it can dip below the surface (slide 04).
 
 ### Real-data replay (stock leader to stock follower, then the same angles on the long arm)
 
@@ -131,9 +131,13 @@ Kripner's `Kripi/so101-chess-king-moves-real` (261 real teleop episodes, 30 fps;
 
 1. **Watch the follower's gripper, not your hand.** The leader's hand moves about half as far as the follower's tool tip (1.5-2.0 x, varying with pose) and its path is a squashed copy of the board (slide 04).
 2. **Soft limit.** Do not pull the leader's shoulder back past -57 deg; nothing on the board needs it. If the follower stops following in lift, bring the leader's shoulder forward until it does; nothing is damaged (the clip is in software, the post is at -60 deg).
-3. **Calibrate with matched range midpoints (the one real hazard).** LeRobot's degree normalisation subtracts the MIDPOINT of the recorded range. The long follower's shoulder_lift range is cut by the spring post at about -57/-60 deg, so a naive calibration moves its midpoint by 261 ticks (23 deg; 21 deg at the hard stop) and EVERY lift command is that far off:
-   the replay misses the pick (placement error 48 mm, a neighbouring pawn knocked). A small mismatch is already visible open-loop: e7e5 tolerates about 0.7 deg of midpoint error on every joint, the far a8a6 move fails at 0.18 deg (slide 09; open-loop replay is stricter than a person who corrects while watching, but a 0.2 deg offset is still 2 ticks, so check it).
-   After calibrating, compare the same physical pose on both arms (e.g. the READY pose, lift -39 deg) and edit `range_min` of the follower's lift in its calibration JSON so that its midpoint equals the leader's (`mid = (range_min + range_max) / 2`); check that the reading at READY agrees to within 1-2 ticks. Keep `use_degrees=True` on both arms (the LeRobot 0.6.1 default): the range mode maps each arm's recorded range to +-100, so the cut lift range of the long follower would also change the GAIN of the copy, not only its offset.
+3. **Calibrate so the two arms agree on the midpoint, without moving the follower's stop (the one real hazard).** LeRobot's degree normalisation subtracts the MIDPOINT of the recorded range, and `write_calibration` writes the same `range_min`/`range_max` into the servo's `Min_Position_Limit`/`Max_Position_Limit` registers (`lerobot/motors/feetech/feetech.py`). Two consequences for the long follower, whose shoulder_lift range is cut by the spring post at about -57/-60 deg:
+   - Its recorded `range_min` must stay at the post: it is the hardware stop that keeps the servo off the post. (Stock LeRobot has no software clip; our `soft_limit` in the sim stands for this register plus a clip in the teleop script.)
+   - But the cut range moves its midpoint by 261 ticks (23 deg at a -57 deg stop, 21 deg at the -60 deg hard stop) relative to the leader's, and EVERY lift command is then that far off: the replay misses the pick (placement error 48 mm, a neighbouring pawn knocked, slide 09).
+   - Do NOT fix it by lowering the follower's `range_min`: that also moves the stop past the post. Fix it where it belongs: keep both calibrations as recorded and add the constant `(mid_leader - mid_follower) * 360/4095` degrees to the follower's shoulder_lift command in the teleop script (a few lines in a custom loop around `leader.get_action()` / `follower.send_action()`), and clip that command to >= -58 deg. Stock `lerobot-teleoperate` does not do this: the offset and clip are the one piece of code the stock-leader choice needs.
+   - Verify with the arms in the same physical pose (READY, lift -39 deg): the follower's reading after the offset must equal the leader's within 1-2 ticks. Do it for every joint; sweep the other joints to their mechanical stops on both arms so their midpoints agree within a few ticks.
+   - Keep `use_degrees=True` on both arms (the LeRobot 0.6.1 default): in range mode each arm's recorded range maps to +-100, so the cut lift range would also change the GAIN of the copy, not only its offset.
+   How much midpoint error is tolerable is not a fixed number. Open-loop replay (no human, no vision, slide 09; gripper excluded from the shift, since LeRobot normalises it differently) of e7e5 still places the pawn (1-10 mm) with up to 8 ticks (0.7 deg) of midpoint error on every arm joint, and misses the pick at 12 ticks (1.05 deg; the pawn never leaves e7). The a8a6 corner grasp fails already at 1 tick: it is marginal even with perfect calibration (the planner alone places 9 mm off; ±1 tick flips whether the jaw catches the rook), so that curve is contact chaos, not a calibration tolerance. A person corrects while watching the follower, and Kripner's real stock pairs differ by 0.8-2.4 deg on average (leader action vs follower state) and still work. Aim for a few ticks, not 23 degrees.
 4. Keep the leader's calibration file under the same id between sessions; do not recalibrate the leader without recalibrating (and re-matching) the follower.
 5. Do not run teleop for the first time with the gripper near pieces: start from READY, move one joint at a time, compare the two arms' joint readings on the screen (LeRobot's teleoperate data display), then play.
    (Agents never command the real arm; this is for the person at the robot.)

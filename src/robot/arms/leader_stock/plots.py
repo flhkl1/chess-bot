@@ -64,10 +64,10 @@ def fig_overview():
 def fig_lit():
     rows = [
         ("ALOHA\nZhao et al., RSS 2023\narXiv 2304.13705", '"we use direct joint-space mapping from a smaller robot, WidowX"', "leader WidowX 250 (~650 mm reach, Trossen page)\nfollower ViperX 300 (750 mm, paper Fig. 3)"),
-        ("ALOHA 2\nALOHA 2 Team, 2024\narXiv 2405.02292", '"2 smaller WidowX arms (the \'leader\')" synchronised with the ViperX followers', "'smaller', no numbers"),
+        ("ALOHA 2\nALOHA 2 Team, 2024\narXiv 2405.02292", '"2 smaller WidowX arms (Trossen Robotics, b) (the "leader")"; "The follower joints are synchronized with the leader arms"', "'smaller', no numbers"),
         ("AirExo\nFang et al., 2023\narXiv 2309.14975", '"we dimension AirExo to be 80% of the robot\'s size"; "precise joint-level teleoperations"', "leader = 80 % of the robot's size"),
         ("GELLO\nWu et al., 2023\narXiv 2309.13037", '"a small-scale version of the target arm"; joint positions "directly sent as a joint command"', "scaled replica (UR5, Franka, xArm), ratio not stated"),
-        ("FACTR\nLiu et al., 2025\narXiv 2502.17432", '"a scaled-down but kinematically equivalent version of the follower arms", joint-space mirroring', "scaled down, ratio not stated"),
+        ("FACTR\nLiu et al., 2025\narXiv 2502.17432", '"scaled-down but kinematically equivalent version of the follower arms"; leader joints "mirrored" in joint space', "scaled down, ratio not stated"),
         ("PAPRLE\nKwon et al., 2025\narXiv 2507.05555", 'puppeteers "scaled replicas of different arms"; follower "directly tracks the commanded joint positions"', "scaled replicas, ratio not stated"),
         ("Sujit et al., 2025\narXiv 2507.13602", 'leader\'s DH parameters "a scaled version of the follower\'s"', "scaled; Jacobian scales, angles do not"),
     ]
@@ -136,7 +136,7 @@ def fig_board():
         ax[k].plot(0, 0, "k^", ms=10); ax[k].set_aspect("equal"); ax[k].set_title(ttl); ax[k].set_xlabel("lateral (mm)"); ax[k].set_xlim(-260, 260); ax[k].set_ylim(-20, 580)
     k = b["pawn"]
     ax[1].text(0.03, 0.03, f"best uniform scale fits to {k['similarity_fit_rms_mm_follower']:.0f} mm rms ({k['similarity_fit_max_mm_follower']:.0f} mm max)\nin follower units; leader TCP height {k['leader_tcp_height_mm']['min']:.0f} to {k['leader_tcp_height_mm']['max']:.0f} mm", transform=ax[1].transAxes, fontsize=13)
-    save(fig, "04_board_mapping", "Where the 64 squares sit in each arm's workspace (same angles, same mm scale). The leader's map is a squashed, non-uniform copy of the board (reach ratio 1.4-2.0x); it is not meant to look like the board. The leader's TCP goes up to 16 mm BELOW the plane of its base for near squares, so clamp the leader at a table edge.")
+    save(fig, "04_board_mapping", "Where the 64 squares sit in each arm's workspace (same angles, same mm scale). The leader's map is a squashed, non-uniform copy of the board (reach ratio 1.4-2.0x); it is not meant to look like the board. The model's tool-centre point on the leader goes up to 16 mm below the plane of its base at near squares: check that the real leader's handle clears the desk there.")
 
 
 def fig_resolution():
@@ -217,17 +217,18 @@ def fig_real():
 
 def fig_calib():
     fig, ax = plt.subplots(1, 2, figsize=(16, 7), gridspec_kw=dict(width_ratios=[1.4, 1]))
-    ticks = [0, 2, 4, 6, 8, 12, 17]
+    ticks = [0, 1, 2, 4, 6, 8, 12, 17]
     for c, col, mk in (("e7e5", FOL, "o"), ("a8a6", RED, "s")):
         y = [J(f"replay_{c}_{'nominal' if t == 0 else f'mid{t}'}.json")["err_mm"] for t in ticks]
         ax[0].plot(np.array(ticks) * 0.0879, y, marker=mk, color=col, lw=2.5, ms=9, label=c)
     ax[0].axhline(0.4 * 57, color=GREY, ls="--"); ax[0].text(0.05, 0.4 * 57 + 4, "piece leaves its square", color=GREY, fontsize=12)
     ax[0].set_xlabel("follower calibration midpoint error on every joint (deg)"); ax[0].set_ylabel("piece placement error (mm), OPEN-LOOP replay"); ax[0].set_yscale("log"); ax[0].legend(fontsize=13)
-    ax[0].set_title("a calibration mismatch moves every target; the pick is missed")
+    ax[0].set_title("open-loop replay with a calibration midpoint error on every arm joint")
+    ax[0].text(0.03, 0.55, transform=ax[0].transAxes, s="a8a6: the corner grasp is marginal even with a perfect\ncalibration (planner alone 9 mm), so 1 tick already flips it:\ncontact chaos, not a calibration tolerance", fontsize=11.5, color=RED, va="top")
     ax[1].axis("off")
     lt = [J(f"replay_{c}_lift_truncated.json")["err_mm"] for c in CASES]
-    ax[1].text(0, 0.95, "\n".join(["LeRobot DEGREES mode:", "  deg = (raw - (range_min + range_max)/2) * 360/4095", "", "Naive calibration of the LONG follower: the spring post", "stops shoulder_lift at -57 deg, so range_min is higher", "than the leader's and the midpoint moves 261 ticks", "= 23 deg (21 deg at the -60 deg hard stop). Every command is that far off.", f"Replay: e7e5 error {lt[0]:.0f} mm, a8a6 {lt[1]:.0f} mm, pieces knocked.", "", "Fix: after calibrating, edit the follower's JSON so", "range_min lowers by the amount the post cut off", "(midpoint = the leader's), or sweep to a symmetric range."]), fontsize=14.5, va="top")
-    save(fig, "09_calibration", "The one real hazard: calibration midpoints. Open-loop replay is stricter than a human (who corrects while watching): e7e5 tolerates about 0.7 deg, the far a8a6 move already fails at 0.18 deg (2 ticks). Match the two arms' range midpoints (compare the same pose on both arms) and check it before a session.")
+    ax[1].text(0, 0.95, "\n".join(["LeRobot DEGREES mode:", "  deg = (raw - (range_min + range_max)/2) * 360/4095", "", "Naive calibration of the LONG follower: the spring post", "stops shoulder_lift at -57 deg, so range_min is higher", "than the leader's and the midpoint moves 261 ticks", "= 23 deg (21 deg at the -60 deg hard stop). Every command is that far off.", f"Replay: e7e5 error {lt[0]:.0f} mm, a8a6 {lt[1]:.0f} mm, pieces knocked.", "", "Fix: keep range_min at the post (it is the servo's", "position limit) and add (mid_leader - mid_follower)", "to the lift command in the teleop script, clipped", "at -58 deg. Stock lerobot-teleoperate does not."]), fontsize=14.5, va="top")
+    save(fig, "09_calibration", "The one real hazard: calibration midpoints. Open-loop replay is stricter than a human (who corrects while watching): e7e5 survives up to 0.7 deg of midpoint error on every joint and misses its pick at 1.05 deg; the a8a6 corner grasp is marginal even with perfect calibration (planner alone 9 mm), so it flips at 1 tick: that is contact chaos, not a calibration tolerance. The real hazard is the 23 deg midpoint shift of a naive long-follower calibration; match the midpoints with an offset in the teleop script (not by lowering range_min, which is the servo's stop).")
 
 
 def main():
