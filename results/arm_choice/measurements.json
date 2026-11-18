@@ -1,0 +1,118 @@
+{
+ "stock_upper_arm_so101_v1_length_mm": 142.2,
+ "stock_under_arm_so101_v1_length_mm": 130.7,
+ "extended_links_part_lengths_mm": [
+  180.9,
+  192.2
+ ],
+ "so6dof_links_part_extents_mm": [
+  [
+   28.0,
+   36.9,
+   56.4
+  ],
+  [
+   24.5,
+   63.4,
+   142.2
+  ],
+  [
+   65.4,
+   83.7,
+   110.1
+  ],
+  [
+   33.2,
+   52.0,
+   85.9
+  ]
+ ],
+ "stretch_check": {
+  "upper_arm_so101_v1": {
+   "chamfer_stretched_mm": 2.39,
+   "chamfer_unstretched_mm": 5.51
+  },
+  "under_arm_so101_v1": {
+   "chamfer_stretched_mm": 1.86,
+   "chamfer_unstretched_mm": 5.25
+  }
+ },
+ "so6dof_upper_arm_vs_stock_chamfer_mm": 2.08,
+ "extended_horns_xyz": [
+  [
+   142.7,
+   400.8,
+   51.4
+  ],
+  [
+   190.0,
+   383.2,
+   41.6
+  ],
+  [
+   229.3,
+   390.0,
+   33.3
+  ],
+  [
+   14.2,
+   55.2,
+   48.4
+  ],
+  [
+   45.5,
+   120.2,
+   54.3
+  ],
+  [
+   3.3,
+   279.8,
+   52.2
+  ],
+  [
+   142.2,
+   400.8,
+   51.6
+  ]
+ ],
+ "extended_lift_elbow_mm": 165.0,
+ "extended_elbow_wrist_mm": 184.6,
+ "so6dof_horns_xyz": [
+  [
+   -0.1,
+   54.4,
+   120.1
+  ],
+  [
+   -6.0,
+   119.4,
+   151.4
+  ],
+  [
+   -2.4,
+   152.1,
+   173.2
+  ],
+  [
+   7.1,
+   151.8,
+   223.8
+  ],
+  [
+   15.1,
+   171.6,
+   258.3
+  ]
+ ],
+ "so6dof_elbow_case_centroid_z_mm": [
+  38.8
+ ],
+ "so6dof_elbow_from_plate_yz": [
+  147.4,
+  38.9
+ ],
+ "so6dof_lift_elbow_mm": 116.0,
+ "so6dof_elbow_wrist_mm": 134.4,
+ "stock_lift_elbow_mm": 116.0,
+ "stock_elbow_wrist_mm": 135.0
+}
