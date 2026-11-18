@@ -356,3 +356,25 @@ def resolve_corner_order(views, z_prior_mm=10.0):
 def board_model_from_snapshot(cameras_and_corners, **kw):
     """Alias for fit_board; cameras_and_corners may contain None corners for a blocked view."""
     return fit_board([(c, uv) for c, uv in cameras_and_corners if uv is not None], **kw)
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description="fit the board from one snapshot of each camera")
+    ap.add_argument("--cams", required=True, help="json list of Camera dicts (name, K, dist, T_rc, sigma_px)")
+    ap.add_argument("--corners", required=True, help='json {camera name: [[u,v] x4 in order a1,h1,h8,a8] or null}')
+    ap.add_argument("--z", type=float, default=None, help="top-surface height mm (needed if only one view)")
+    ap.add_argument("--border", type=float, default=None)
+    ap.add_argument("--thickness", type=float, default=None)
+    ap.add_argument("--out", default="board_model.json")
+    a = ap.parse_args()
+    cams = {c["name"]: Camera.from_dict(c) for c in json.load(open(a.cams))}
+    cs = json.load(open(a.corners))
+    m = fit_board([(cams[n], uv) for n, uv in cs.items() if uv is not None], z_prior_mm=a.z or a.thickness,
+                  border_mm=a.border, thickness_mm=a.thickness)
+    m.save(a.out)
+    print(f"{m.method}: square {m.square_mm:.2f} +- {m.square_sigma_mm:.2f} mm, z {m.top_surface_z_mm:.1f}, yaw {m.yaw_deg:.2f} deg, rms {m.reproj_rms_px}")
+
+
+if __name__ == "__main__":
+    main()
