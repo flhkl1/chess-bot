@@ -65,8 +65,13 @@ def fmt(s):
 
 
 def main(tag):
-    sc = json.load(open(f"{Y.OUT}/scores_{tag}.json"))
-    sets = sc["sets"]
+    import glob
+
+    sc, sets = None, {}
+    for f in sorted(glob.glob(f"{Y.OUT}/scores_{tag}.json") + glob.glob(f"{Y.OUT}/scores_{tag}__*.json")):
+        part = json.load(open(f))
+        sc = sc or part
+        sets.update(part["sets"])
     groups = {}  # group name -> report dict
     for sname, res in sets.items():
         for k, v in res.items():

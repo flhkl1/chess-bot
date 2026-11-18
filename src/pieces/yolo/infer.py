@@ -25,19 +25,8 @@ SETS = {
     "fenit": Y.load_fenit,
     "chessq": Y.load_chessq,
     "kripner": Y.prepare_kripner,
-    "video_train_fit": lambda: _train_fit(),
+    "video_train_fit": Y.train_fit,
 }
-
-
-def _train_fit():
-    """fit check (trained on): 400 random Yunker + 400 ChessFlow train frames + all samryan18"""
-    it = Y.load_video_items("items_cls_train_sam")
-    rng = np.random.default_rng(0)
-    out = []
-    for src, n in (("yunker", 400), ("chessflow", 400), ("samryan", 10**6)):
-        c = [x for x in it if x["src"] == src]
-        out += [c[i] for i in rng.choice(len(c), min(n, len(c)), replace=False)]
-    return out
 
 
 if __name__ == "__main__":

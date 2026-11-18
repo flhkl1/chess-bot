@@ -219,6 +219,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
     ap.add_argument("--thr", type=float, default=None)
+    ap.add_argument("--part", default="", help="suffix of the output file (parallel jobs): scores_<tag>__<part>.json")
     ap.add_argument("--sets", default="video_test,video_all_yunker,video_all_chessflow,chessred_test,chessred_val,fenit,chessq,video_val,video_train_fit,chessred_train")
     a = ap.parse_args()
     pd_ = f"{Y.WORK}/preds/{a.tag}"
@@ -226,8 +227,9 @@ if __name__ == "__main__":
     vit = vit_lookups()
     out = {"tag": a.tag, "thr": thr, "thr_search_val": thr_search, "sets": {}}
     os.makedirs(f"{Y.OUT}/rows_{a.tag}", exist_ok=True)
+    outname = f"scores_{a.tag}" + (f"__{a.part}" if a.part else "")
     GT = {"video_test": lambda: Y.load_video_items("items_test"), "video_val": lambda: Y.load_video_items("items_cls_val"), "chessred_test": lambda: Y.load_chessred("test"), "chessred_val": lambda: Y.load_chessred("val"),
-          "chessred_train": lambda: Y.load_chessred("train"), "fenit": Y.load_fenit, "video_train_fit": lambda: __import__("infer").SETS["video_train_fit"]()}
+          "chessred_train": lambda: Y.load_chessred("train"), "fenit": Y.load_fenit, "video_train_fit": Y.train_fit}
     for name in a.sets.split(","):
         if not os.path.exists(f"{pd_}/{name}.pkl"):
             print("skip", name)
@@ -266,4 +268,4 @@ if __name__ == "__main__":
             s = o["yolo_a"]["all"]
             print(g, "n", s["n"], "a:", s["squares"], s["pieces"], s["exact"], "| b:", o["yolo_b"]["all"]["squares"], o["yolo_b"]["all"]["exact"], "| vit:", o.get("vit", {}).get("all", {}).get("squares"), flush=True)
         out["sets"][name] = res
-    json.dump(out, open(f"{Y.OUT}/scores_{a.tag}.json", "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))
+    json.dump(out, open(f"{Y.OUT}/{outname}.json", "w"), indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else float(o))

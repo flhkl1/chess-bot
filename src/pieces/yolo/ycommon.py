@@ -17,7 +17,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.abspath(os.path.join(HERE, "..", ".."))
-for p in (os.path.join(SRC, "pieces"), os.path.join(SRC, "pieces", "real"), os.path.join(SRC, "pieces", "real", "stress"), os.path.join(SRC, "data"), os.path.join(SRC, "board"), os.path.join(SRC, "pieces", "multiset"), os.path.join(SRC, "pieces", "overhead")):
+for p in (os.path.join(SRC, "pieces"), os.path.join(SRC, "pieces", "real"), os.path.join(SRC, "pieces", "real", "stress"), os.path.join(SRC, "data"), os.path.join(SRC, "board"), os.path.join(SRC, "pieces", "multiset"), os.path.join(SRC, "pieces", "overhead"), os.path.join(SRC, "pieces", "rules")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -308,4 +308,15 @@ def prepare_kripner():
                 im = cv2.remap(cv2.imread(src), m1, m2, cv2.INTER_LINEAR)
                 cv2.imwrite(dst, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
             out.append({"id": f"kripner_{ep}_{kind}", "path": dst, "ep": ep, "kind": kind, "corners": co, "src": "kripner"})
+    return out
+
+
+def train_fit():
+    """fit check (trained on): 400 random Yunker + 400 ChessFlow train frames + all samryan18"""
+    it = load_video_items("items_cls_train_sam")
+    rng = np.random.default_rng(0)
+    out = []
+    for src, n in (("yunker", 400), ("chessflow", 400), ("samryan", 10**6)):
+        c = [x for x in it if x["src"] == src]
+        out += [c[i] for i in rng.choice(len(c), min(n, len(c)), replace=False)]
     return out
