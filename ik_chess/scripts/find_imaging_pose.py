@@ -276,6 +276,8 @@ def main():
             continue
         cand.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[0]), q))
     cand.sort(key=lambda c: c[0])
+    if a.seeds:
+        cand = []
     print(f"robot 0: {len(cand)} cheap-feasible, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
 
     def pair_ok(q):
@@ -331,6 +333,8 @@ def main():
                     continue
                 ck.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[k]), q))
             ck.sort(key=lambda c: c[0])
+            if a.seeds:
+                ck = []
             good_k = []
             for c0, q in ck[:3000]:
                 if not planner_ok(k, q):
