@@ -1,0 +1,5 @@
+Wrist roll (follower, gripper body) (stock)
+SPARE - stock, unchanged; reuse from current arm; quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 105 x 52 x 65 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 7m 19s, 47 g (+7 g support); MK3S+ 4h 50m 16s, 44 g (+6 g support).
+File: stl/stock_oriented/Wrist_Roll_Follower_SO101.stl

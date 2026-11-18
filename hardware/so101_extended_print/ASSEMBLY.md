@@ -1,0 +1,56 @@
+# Assembly and bring-up (Extended arm)
+
+Follow the [official SO-101 assembly guide](https://github.com/TheRobotStudio/SO-ARM100) (SO-ARM100 README, "Assembly") and the [LeRobot SO-101 docs](https://huggingface.co/docs/lerobot/so101).
+The **only physical difference** is that the old upper arm and forearm are replaced by the two longer printed links.
+
+## Order of operations
+
+1. **Print first** (see `PRINT_DAY.md`): fit gauges, then both links, then the wrist-camera mount (default print).
+2. **Dry-fit one servo** in each pocket of the new links (the gauge test should have settled this). Clean support material out of pockets and holes.
+3. **Power down and remove the cables** from the old upper arm and forearm. Keep the servos, horns and screws; write down which screw went where.
+4. **Swap the upper arm** (shoulder-lift to elbow): move the elbow servo and its horn assembly onto the new 192 mm link exactly as on the old one.
+5. **Swap the forearm** (elbow to wrist): same for the wrist-flex servo.
+6. **Re-route the cables.** Check each 3-pin cable has slack through the whole range of motion (move each joint to both ends by hand, motors off). Swap in longer cables if any is tight.
+7. **Wrist camera**: put the two M3 nuts in the hex recesses of the wrist-roll follower, remount the gripper servo, fit the mount with M3 x 8, attach the camera with 4 x M2 ([mount README](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module)). Set 640x480 at 30 fps and focus by hand.
+8. **Leader arm** (#31 recommends extending it the same way): swap its upper arm and forearm for the second pair of extended links, same procedure and same cable note, then recalibrate it too (`lerobot-calibrate --teleop.type=so101_leader ...`).
+9. **Clamp the base** to the table with both clamps before powering up.
+
+## Differences from stock
+
+- Links 50 mm longer (upper arm 142.2 to 192.2 mm, forearm 130.7 to 180.9 mm, measured from the STLs).
+- Longer cable runs.
+- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); 12 V servos on those two joints are recommended, see `BOM.md`. If you swap them, the whole bus must be 12 V (check the board) and IDs/gear ratio must stay 1/345.
+- **No change** to servo IDs (1 shoulder_pan, 2 shoulder_lift, 3 elbow_flex, 4 wrist_flex, 5 wrist_roll, 6 gripper), wiring, gear ratios, or LeRobot code: keep `--robot.type=so101_follower`.
+- Upstream's own wording: "re-run mechanical calibration to ensure the arm still zeros in a neutral pose" and "update any kinematic parameters in downstream planners (URDF)".
+
+## Servo IDs and wiring
+
+Unchanged. The existing servos already have IDs 1-6. If a servo is new, use `lerobot-setup-motors --robot.type=so101_follower --robot.port=/dev/ttyACM0` and connect one servo at a time.
+Daisy-chain the bus exactly as the stock guide shows.
+
+## Recalibrate (everything below changes because the geometry changed)
+
+1. **LeRobot calibration** (our README section 4a): `source setup/env.sh; lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower`,
+   hold the middle pose from the LeRobot docs, sweep each joint, then commit `calib/lerobot/`. The leader can stay as it is unless you print an extended leader too.
+2. **Update the kinematic model**: the sim/IK/FK URDF (`src/robot/assets/so101.urdf`, used by `src/robot/wrist_cam.py`) must get the +50 mm on the upper arm
+   (shoulder-lift to elbow joint offset) and on the forearm (elbow to wrist-flex joint offset). **The arm-choice agent (#31) is producing the matching MJCF/URDF; use that one**, not a hand edit.
+3. **Camera lens calibration** (README 4b) is unaffected by the arm; re-run only if you moved the camera.
+4. **Hand-eye / setup overlay** (README 4c, `src/robot/check_setup.py overhead|wrist`): rerun. The overhead overlay and the wrist FK both use the arm model, so they will be off until the URDF is updated.
+5. **Touch test** (PLAN.md): touch the 4 board corners with the gripper tip and record the error in mm. Longer links amplify backlash, so expect a larger error than on the stock arm; this is the number that tells you whether the extended arm is worth it.
+6. **The policy**: the shared checkpoint (Kripner's) was trained with a stock-length arm, and `src/robot/joint_bridge.py` only converts joint units, not link lengths. The same joint angles reach different places on a longer arm, so
+   zero-shot use of that checkpoint on the extended arm is not expected to work. **Decision for the user** (also raised in #31): fine-tune on real demos from the extended arm, or use the scripted IK player (#28) with the new URDF.
+
+## Software changes
+
+- **Extended arm: none** in LeRobot (upstream says so). The repo changes are the URDF/MJCF and anything that hard-codes link lengths.
+- **6-DoF**: install the plugins in `upstream/rabhishek100/lerobot_robot_so101e` (from the upstream repo, `pip install -e`), use `--robot.type=so101e_follower`, add servo 7 to the bus.
+
+## Post-assembly checklist
+
+- [ ] Each joint moves through its full range by hand with motors off, with no cable pulling.
+- [ ] All six servos answer on the bus (`lerobot-find-port`, then a calibration run reads all of them).
+- [ ] Base is clamped; the arm holds the READY pose for 60 s without sagging or buzzing (shoulder-lift and elbow are the ones that matter).
+- [ ] `lerobot-calibrate` finished and `calib/lerobot/` committed.
+- [ ] URDF updated; `python src/robot/check_setup.py wrist` overlay lines up.
+- [ ] Touch test on the 4 board corners: error in mm written down (PLAN.md metric).
+- [ ] Servo temperature after 10 minutes of motion near full reach: warm, not hot to the touch.

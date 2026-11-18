@@ -1,0 +1,278 @@
+{
+ "Under_arm_SO101_extended": {
+  "bambu_x1c": {
+   "time": "2h 34m 40s",
+   "filament_g": 72.36,
+   "support_g": 3.4
+  },
+  "prusa_mk3s": {
+   "time": "6h 28m 10s",
+   "filament_g": 69.2,
+   "support_g": 3.2
+  }
+ },
+ "Upper_arm_SO101_extended": {
+  "bambu_x1c": {
+   "time": "2h 55m 35s",
+   "filament_g": 82.87,
+   "support_g": 4.2
+  },
+  "prusa_mk3s": {
+   "time": "7h 22m 56s",
+   "filament_g": 79.36,
+   "support_g": 4.0
+  }
+ },
+ "overhead_uvc32_arm_base": {
+  "bambu_x1c": {
+   "time": "1h 25m 18s",
+   "filament_g": 43.17,
+   "support_g": 0.8
+  },
+  "prusa_mk3s": {
+   "time": "3h 24m 38s",
+   "filament_g": 40.23,
+   "support_g": 0.7
+  }
+ },
+ "overhead_uvc32_cam_mount_bottom": {
+  "bambu_x1c": {
+   "time": "4h 57m 46s",
+   "filament_g": 115.74,
+   "support_g": 18.8
+  },
+  "prusa_mk3s": {
+   "time": "11h 34m 22s",
+   "filament_g": 110.71,
+   "support_g": 17.2
+  }
+ },
+ "overhead_uvc32_cam_mount_middle": {
+  "bambu_x1c": {
+   "time": "2h 10m 47s",
+   "filament_g": 61.77,
+   "support_g": 1.2
+  },
+  "prusa_mk3s": {
+   "time": "5h 18m 6s",
+   "filament_g": 58.63,
+   "support_g": 1.0
+  }
+ },
+ "overhead_uvc32_cam_mount_top": {
+  "bambu_x1c": {
+   "time": "2h 29m 25s",
+   "filament_g": 72.92,
+   "support_g": 2.6
+  },
+  "prusa_mk3s": {
+   "time": "6h 19m 52s",
+   "filament_g": 70.05,
+   "support_g": 2.4
+  }
+ },
+ "overhead_webcam_arm_base": {
+  "bambu_x1c": {
+   "time": "1h 25m 18s",
+   "filament_g": 43.17,
+   "support_g": 0.8
+  },
+  "prusa_mk3s": {
+   "time": "3h 24m 38s",
+   "filament_g": 40.23,
+   "support_g": 0.7
+  }
+ },
+ "overhead_webcam_cam_mount_bottom": {
+  "bambu_x1c": {
+   "time": "4h 57m 46s",
+   "filament_g": 115.74,
+   "support_g": 18.8
+  },
+  "prusa_mk3s": {
+   "time": "11h 34m 22s",
+   "filament_g": 110.71,
+   "support_g": 17.2
+  }
+ },
+ "overhead_webcam_cam_mount_top": {
+  "bambu_x1c": {
+   "time": "3h 9m 34s",
+   "filament_g": 87.78,
+   "support_g": 2.4
+  },
+  "prusa_mk3s": {
+   "time": "7h 39m 23s",
+   "filament_g": 84.28,
+   "support_g": 2.1
+  }
+ },
+ "wrist_hexnut_camera_mount": {
+  "bambu_x1c": {
+   "time": "31m 27s",
+   "filament_g": 14.12,
+   "support_g": 1.8
+  },
+  "prusa_mk3s": {
+   "time": "1h 18m 18s",
+   "filament_g": 13.43,
+   "support_g": 1.5
+  }
+ },
+ "Base_SO101": {
+  "bambu_x1c": {
+   "time": "4h 2m 55s",
+   "filament_g": 109.89,
+   "support_g": 8.7
+  },
+  "prusa_mk3s": {
+   "time": "10h 40m 44s",
+   "filament_g": 104.35,
+   "support_g": 7.9
+  }
+ },
+ "Base_motor_holder_SO101": {
+  "bambu_x1c": {
+   "time": "41m 43s",
+   "filament_g": 25.1,
+   "support_g": 0.9
+  },
+  "prusa_mk3s": {
+   "time": "1h 59m 50s",
+   "filament_g": 24.14,
+   "support_g": 0.9
+  }
+ },
+ "Motor_holder_SO101_Base": {
+  "bambu_x1c": {
+   "time": "44m 3s",
+   "filament_g": 18.28,
+   "support_g": 3.0
+  },
+  "prusa_mk3s": {
+   "time": "1h 50m 8s",
+   "filament_g": 17.87,
+   "support_g": 2.7
+  }
+ },
+ "Motor_holder_SO101_Wrist": {
+  "bambu_x1c": {
+   "time": "45m 34s",
+   "filament_g": 18.6,
+   "support_g": 2.9
+  },
+  "prusa_mk3s": {
+   "time": "1h 53m 48s",
+   "filament_g": 18.22,
+   "support_g": 2.7
+  }
+ },
+ "Moving_Jaw_SO101": {
+  "bambu_x1c": {
+   "time": "58m 10s",
+   "filament_g": 19.51,
+   "support_g": 3.0
+  },
+  "prusa_mk3s": {
+   "time": "2h 12m 45s",
+   "filament_g": 18.59,
+   "support_g": 2.9
+  }
+ },
+ "Rotation_Pitch_SO101": {
+  "bambu_x1c": {
+   "time": "2h 16m 18s",
+   "filament_g": 51.57,
+   "support_g": 9.4
+  },
+  "prusa_mk3s": {
+   "time": "5h 26m 52s",
+   "filament_g": 49.3,
+   "support_g": 9.0
+  }
+ },
+ "Under_arm_SO101": {
+  "bambu_x1c": {
+   "time": "2h 3m 57s",
+   "filament_g": 55.65,
+   "support_g": 3.0
+  },
+  "prusa_mk3s": {
+   "time": "5h 6m 15s",
+   "filament_g": 52.97,
+   "support_g": 2.8
+  }
+ },
+ "Upper_arm_SO101": {
+  "bambu_x1c": {
+   "time": "2h 32m 40s",
+   "filament_g": 68.06,
+   "support_g": 3.0
+  },
+  "prusa_mk3s": {
+   "time": "6h 17m 49s",
+   "filament_g": 65.0,
+   "support_g": 2.8
+  }
+ },
+ "WaveShare_Mounting_Plate_SO101": {
+  "bambu_x1c": {
+   "time": "28m 58s",
+   "filament_g": 12.05,
+   "support_g": 2.4
+  },
+  "prusa_mk3s": {
+   "time": "1h 10m 1s",
+   "filament_g": 11.65,
+   "support_g": 2.2
+  }
+ },
+ "Wrist_Roll_Follower_SO101": {
+  "bambu_x1c": {
+   "time": "2h 7m 19s",
+   "filament_g": 47.07,
+   "support_g": 6.9
+  },
+  "prusa_mk3s": {
+   "time": "4h 50m 16s",
+   "filament_g": 44.39,
+   "support_g": 6.2
+  }
+ },
+ "Wrist_Roll_Pitch_SO101": {
+  "bambu_x1c": {
+   "time": "2h 4m 14s",
+   "filament_g": 42.48,
+   "support_g": 12.5
+  },
+  "prusa_mk3s": {
+   "time": "4h 44m 43s",
+   "filament_g": 41.14,
+   "support_g": 11.8
+  }
+ },
+ "Gauge_0": {
+  "bambu_x1c": {
+   "time": "11m 46s",
+   "filament_g": 6.86,
+   "support_g": 0.0
+  },
+  "prusa_mk3s": {
+   "time": "32m 33s",
+   "filament_g": 6.59,
+   "support_g": 0.0
+  }
+ },
+ "Gauge_tight_1": {
+  "bambu_x1c": {
+   "time": "11m 53s",
+   "filament_g": 6.94,
+   "support_g": 0.0
+  },
+  "prusa_mk3s": {
+   "time": "33m 38s",
+   "filament_g": 6.63,
+   "support_g": 0.0
+  }
+ }
+}

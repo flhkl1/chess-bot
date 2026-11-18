@@ -1,0 +1,5 @@
+Base motor holder (stock)
+SPARE - stock, unchanged; reuse from current arm; quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 80 x 48 x 31 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 41m 43s, 25 g (+1 g support); MK3S+ 1h 59m 50s, 24 g (+1 g support).
+File: stl/stock_oriented/Base_motor_holder_SO101.stl
