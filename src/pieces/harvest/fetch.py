@@ -22,7 +22,7 @@ def scan(video, start, dur, step, out, h=720):
     os.makedirs(out, exist_ok=True)
     u = stream_url(video, h)
     # name frames by absolute time: use -frame_pts via start offset in the file index
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(start), "-t", str(dur), "-i", u, "-vf", f"fps=1/{step}", "-pix_fmt", "yuvj420p", "-q:v", "3", f"{out}/n%05d.jpg"], check=False)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(start), "-t", str(dur), "-skip_frame", "nokey", "-i", u, "-vf", f"fps=1/{step}", "-pix_fmt", "yuvj420p", "-q:v", "3", f"{out}/n%05d.jpg"], check=False)
     fs = sorted(f for f in os.listdir(out) if f.startswith("n"))
     for i, f in enumerate(fs):
         os.replace(f"{out}/{f}", f"{out}/{int(start + i * step):06d}.jpg")
