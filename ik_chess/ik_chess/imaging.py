@@ -80,6 +80,21 @@ from pathlib import Path as _Path
 POSES_FILE = _Path(__file__).resolve().parent / "assets" / "imaging_poses.json"
 
 
+def lookup_cooldown(L, arm):
+    """-> [q_robot0, q_robot1] of the COOL-DOWN pose (power-off equilibrium: lift on its stop, forearm folded; torque can be switched off there
+    for breaks and long idles) for the nearest precomputed layout of this arm, or None."""
+    from .scene import arm_name
+    if not POSES_FILE.exists():
+        return None
+    tab = _json.load(open(POSES_FILE))
+    a = arm_name(arm)
+    cands = [(abs(v["square"] - L.square) * 1000 + abs(v["border"] - L.border) * 100, v) for v in tab.values() if arm_name(v["arm"]) == a and v.get("cooldown")]
+    if not cands:
+        return None
+    v = min(cands, key=lambda c: c[0])[1]
+    return [np.array(v["cooldown"][str(k)]) for k in (0, 1)]
+
+
 def lookup(L, arm):
     """-> [q_robot0, q_robot1] (6-vectors) for the nearest precomputed configuration of this arm, or None."""
     from .scene import arm_name
@@ -149,6 +164,7 @@ class BorderOcclusion:
         arm_pix = (typ == int(mujoco.mjtObj.mjOBJ_GEOM)) & (gid >= 0) & self.arm_g[np.clip(gid, 0, len(self.arm_g) - 1)]
         # depth buffer is the camera-axis distance (z-depth), as is `z`
         hidden = inside & arm_pix & (dep[v, u] < z - 0.002)
+        self.hidden_mask = hidden
         g = seg[:, :, 0]
         amask = (seg[:, :, 1] == int(mujoco.mjtObj.mjOBJ_GEOM)) & (g >= 0) & self.arm_g[np.clip(g, 0, len(self.arm_g) - 1)]
         margin = float("inf")
@@ -159,3 +175,45 @@ class BorderOcclusion:
             ins[self.n_surface:] = False
             margin = float(dist[v[ins], u[ins]].min()) if ins.any() else float("inf")
         return dict(hidden_points=int(hidden.sum()), n_points=int(len(self.pts)), margin_px=margin, arm_pixels=int(amask.sum()))
+
+
+def place_camera_like(world, dst="view2", src="overhead", mode="mirror_x"):
+    """Re-aim the spare scene camera `dst` as a copy of `src`: mode 'mirror_x' = reflected across the board's mid line (x -> -x about the board
+    centre; the lens switches to the other side of the robot), 'rot180' = rotated 180 deg about the board centre (the camera of the opposite
+    robot of a two-robot rig). Used to test the rule 'camera side follows the robot's fold side' and the second-camera rig without
+    changing the scene builder. -> (eye, look) of the new camera."""
+    m, d = world.m, world.d
+    mujoco.mj_forward(m, d)
+    sid, did = m.camera(src).id, m.camera(dst).id
+    eye = d.cam_xpos[sid].copy()
+    fwd = -d.cam_xmat[sid].reshape(3, 3)[:, 2]
+    cx, cy = world.L.center
+    if mode == "mirror_x":
+        eye[0] = 2 * cx - eye[0]
+        fwd[0] = -fwd[0]
+    elif mode == "rot180":
+        eye[0], eye[1] = 2 * cx - eye[0], 2 * cy - eye[1]
+        fwd[0], fwd[1] = -fwd[0], -fwd[1]
+    else:
+        raise ValueError(mode)
+    z = -fwd / np.linalg.norm(fwd)
+    x = np.cross([0, 0, 1], z)
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    q = np.zeros(4)
+    mujoco.mju_mat2Quat(q, np.stack([x, y, z], 1).flatten())
+    m.cam_pos[did], m.cam_quat[did], m.cam_fovy[did] = eye, q, m.cam_fovy[sid]
+    mujoco.mj_forward(m, d)
+    return eye, eye + fwd
+
+
+class UnionOcclusion:
+    """Two cameras: a sample point counts as hidden only when it is hidden in BOTH ('every square visible to at least one camera')."""
+
+    def __init__(self, a, b):
+        self.a, self.b = a, b
+
+    def measure(self, only=None):
+        ra, rb = self.a.measure(only), self.b.measure(only)
+        hid = int((self.a.hidden_mask & self.b.hidden_mask).sum())
+        return dict(hidden_points=hid, hidden_a=ra["hidden_points"], hidden_b=rb["hidden_points"], margin_px=max(ra["margin_px"], rb["margin_px"]), arm_pixels=ra["arm_pixels"] + rb["arm_pixels"])

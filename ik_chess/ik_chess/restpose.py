@@ -39,17 +39,21 @@ POLE_R, LENS_R = 0.015, 0.030                            # camera stand: vertica
 VMAX = np.array([3.0, 2.2, 2.6, 3.4, 3.4])               # rad/s joint speed limits used by the planner (arm.Servo.run)
 
 
-def gap_for(border_mm):
+def gap_for(border_mm, square_mm=None):
+    """recommended_gap(border[, square]) of src/robot/arms/layout.py (the square argument exists on newer versions of the rule)."""
     sys.path.insert(0, str(ARMS_DIR))
     import layout as arm_layout
-    return arm_layout.recommended_gap(border_mm) / 1000.0
+    try:
+        return arm_layout.recommended_gap(border_mm, square_mm) / 1000.0
+    except TypeError:
+        return arm_layout.recommended_gap(border_mm) / 1000.0
 
 
-def make_world(arm="long", square=0.057, border=0.025, gap=None, seed=3):
+def make_world(arm="long", square=0.057, border=0.025, gap=None, seed=3, two_robots=True):
     """Two-robot SimWorld; gap = pan axis to playing-area distance (default: the arm agent's recommended_gap(border))."""
     if gap is None:
-        gap = gap_for(border * 1000)
-    L = layout_for(square, arm, near_gap=gap, border=border, two_robots=True)
+        gap = gap_for(border * 1000, square * 1000)
+    L = layout_for(square, arm, near_gap=gap, border=border, two_robots=two_robots)
     w = SimWorld(L, seed=seed, arm=arm)
     w.setup(chess.Board())
     return w

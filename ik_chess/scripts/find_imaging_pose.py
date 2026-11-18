@@ -22,7 +22,7 @@ from ik_chess.imaging import BorderOcclusion           # noqa: E402
 from ik_chess.scene import arm_name                     # noqa: E402
 from ik_chess.motion import Skills                     # noqa: E402
 
-W_H, W_SUM, W_MAX, W_TRIP, W_MOVE, W_R = 1.0 / 0.40, 1.0, 1.5, 0.25, 0.6, 1.0 / 0.40      # cost: height, footprint radius,  (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
+W_H, W_SUM, W_MAX, W_TRIP, W_MOVE, W_R = 1.0 / 0.40, 4.0, 6.0, 0.25, 0.6, 1.0 / 0.40      # cost: height, footprint radius,  (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
 MARGIN_PX = 6.0                                              # arm at least this many pixels (960 px wide render) from the board in the camera: calibration slack
 W_TCP = 4.0                                                  # cost per metre of TCP height above 250 mm (anti-tip rule of PR 66: TCP <= 250 mm outside transit)
 SPRING_F_MAX = 20.0                                          # N: hold the spring well inside its 25.8 N rating (VERIFICATION.md item 7)
@@ -85,7 +85,8 @@ def fold_standin(k):
 
 def summarize(r):
     rs = r["robots"]
-    out = dict(tcp_z=max(x["tcp_z"] for x in rs), zmin=min(x["zmin"] for x in rs), height=max(x["height"] for x in rs), radius=max(x["radius"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
+    tj = np.abs(np.array([x["tau"] for x in rs])).max(0) / R.STALL if hasattr(R, "STALL") else None
+    out = dict(tau_joint=[round(float(v), 3) for v in np.abs(np.array([x["tau"] for x in rs])).max(0) / STALL], tcp_z=max(x["tcp_z"] for x in rs), zmin=min(x["zmin"] for x in rs), height=max(x["height"] for x in rs), radius=max(x["radius"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
                trip=max(x.get("trip", 0) for x in rs), clear=min(x["clear"] for x in rs), stand=min(x["stand"] for x in rs),
                spring_F=max(x["spring_F"] for x in rs), hidden=r["occlusion"]["hidden_points"], margin_px=r["occlusion"]["margin_px"],
                ok=r["ok"], fails=r["fails"])
@@ -105,6 +106,7 @@ def main():
     ap.add_argument("border", type=float)
     ap.add_argument("--gap", type=float, default=None, help="pan axis to playing area, mm (default recommended_gap(border))")
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--arcs", action="store_true", help="planner connectivity = direct path OR a leave_home arc (needs go_home to try the reversed arcs)")
     ap.add_argument("--verify", action="store_true", help="evaluate the stored pose of this layout (no search); exit 1 if a hard constraint fails")
     ap.add_argument("--seeds", action="store_true", help="skip the grid search; only try the poses found at the other layouts of this arm")
     ap.add_argument("--out", default=None)
@@ -135,8 +137,18 @@ def main():
         if key not in _pc:
             r = ready[k].copy()
             r[5], r[4] = q[5], q[4]
-            seg = mo._joint_path(q, r)
-            _pc[key] = bool(mo.cl.min_dist(q) >= 0.004 and mo.check([q] + seg) >= mo.min_clear)
+            ok = False
+            if mo.cl.min_dist(q) >= 0.004:
+                chains = [[]] + (mo._mids(q, r)[1:] if a.arcs else [])
+                for mid in chains:
+                    pts, prev = [q], q
+                    for qq in (mid + [r]) if mid else [r]:
+                        pts += mo._joint_path(prev, qq)
+                        prev = qq
+                    if mo.check(pts) >= mo.min_clear:
+                        ok = True
+                        break
+            _pc[key] = ok
         return _pc[key]
     print(f"world built {time.time()-t0:.0f}s; ready {np.round(ready[0][:4], 2)}", file=sys.stderr, flush=True)
 
@@ -317,7 +329,36 @@ def main():
     qbest = list(picks[0][1])
     rows["searched"] = (qbest, picks[0][2])
     final = full(qbest, "chosen", limp=True)
-    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, gap=float(w.L.center[1] - 0.0388 - 4 * a.square),
+    # ---- COOL-DOWN pose: the arm's power-off equilibrium (lift on its stop, forearm folded onto the upper arm), reached before a break /
+    # long idle, where the servos are switched OFF (zero holding heat). It may hide the board: nothing moves during a break.
+    EQ = [-0.995, 1.476, 0.782]
+    cool = {}
+    for k in (0, 1):
+        best = None
+        for pan in np.deg2rad(np.arange(-110, 111, 5.0)):
+            q = q6([pan] + EQ)
+            qs = [fold_standin(0), fold_standin(1)]
+            qs[k] = q
+            R.set_poses(w, qs)
+            c, _cls = R.clearance(w, k, geo)
+            if R.self_collision(w, k, geo) or geo.zmin(k) < -0.004 or c < R.CLEAR_MIN or R.stand_clearance(w, geo, k) < R.CLEAR_MIN or not planner_ok(k, q):
+                continue
+            tr = R.trip_time(q, ready[k])
+            if best is None or tr < best[0]:
+                best = (tr, q)
+        cool[k] = best
+    cool_row = None
+    if cool[0] and cool[1]:
+        cq = [cool[0][1], cool[1][1]]
+        lr = {f: R.limp_sim(w, cq, spring, geo, friction=f, T=8.0) for f in (0.0, 1.0)}
+        R.set_poses(w, cq)
+        cool_row = dict(q=[q.tolist() for q in cq], trip=max(cool[0][0], cool[1][0]), tau_joint_servo_on=[[round(float(v), 3) for v in np.abs(R.hold_torque(w, k, spring)) / STALL] for k in (0, 1)],
+                        limp_moved=max(max(v["moved"]) for v in lr.values()), limp_touch=sorted({str(t) for v in lr.values() for t in v["touches"]}), limp_min_clear=min(v["min_clear"] for v in lr.values()),
+                        limp_settled=all(v["settled"] for v in lr.values()), height=max(R.height(geo, k) for k in (0, 1)))
+        print("cool-down", cool_row, file=sys.stderr, flush=True)
+    else:
+        print("no cool-down pose found", cool, file=sys.stderr, flush=True)
+    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, cooldown=cool_row, gap=float(w.L.center[1] - 0.0388 - 4 * a.square),
                poses={str(k): [rows["searched"][0][k].tolist(), final["occlusion"]["hidden_points"], 0.0] for k in (0, 1)},
                partly=0.0, fully=0.0, final=final, rows={n: dict(q=[q.tolist() for q in qs], **sm) for n, (qs, sm) in rows.items()})
     line = json.dumps(out, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
