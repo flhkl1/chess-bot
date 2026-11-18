@@ -1,0 +1,1 @@
+Every option: 57 mm all-green or not, follower build, leader counterpart, mass and torque, accuracy/IK/software, collisions. Links +125 is the only one that keeps the 6-joint arm the VLA sees; the rail adds a 7th axis, two stations a second arm, the extra joint a servo for no extra reach.

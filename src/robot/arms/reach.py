@@ -27,6 +27,7 @@ import kin
 
 KING_RATIO = 1.67
 ZB = 23.5            # board top above the table (mm), the IK player's slab
+R_MIN = 0.0          # minimum radius from the pan axis a target may have (mm); 0 = no limit
 D_MIN = 60.0         # pan axis -> nearest playing-area edge (mm)
 PAN_LIM = 1.91986
 Z_TRAY = 70.0
@@ -82,7 +83,7 @@ def evaluate(arm, s, pos):
     """Boolean criteria arrays over base positions pos (N,2) for square size s (mm): keys G{tau}, TS{tau}, TA{tau}, TC{tau}, W{tau}, A{tau}, free."""
     Mp = maps(arm); h = heights(s); sq = squares(s)
     r, az = polar(pos, sq)
-    pan_ok = np.abs(az) <= PAN_LIM
+    pan_ok = (np.abs(az) <= PAN_LIM) & (r >= R_MIN)
 
     def all64(tilt, z):
         return (ok(Mp[tilt], r, z) & pan_ok).all(1)

@@ -1,0 +1,1 @@
+Recommendation: build 'long' = stock +125 / +125 for follower and leader (stock section upper arm, spring, 12 V shoulder and elbow servos), test-print ONE link, measure sag, backlash and servo temperature. Fallbacks: boom rail (keeps today's torques), two arms (scripted play), or stay at a 40 mm all-green board with the planned Extended arm.

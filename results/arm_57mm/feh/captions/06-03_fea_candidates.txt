@@ -1,0 +1,1 @@
+The print kit's +125 mm candidates: thin two-rail span vs stock section. Strength is fine (3.6 MPa, SF 12) but the thin-rail upper arm is 1.5x more compliant (2.0 mm vs 1.4 mm plate tip at 4 mm voxels, 3.2 mm at 3 mm), about 2.5 vs 1.7 mm of TCP droop at 1 g: cut the upper arm in the stock section.

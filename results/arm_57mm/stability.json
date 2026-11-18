@@ -1,0 +1,127 @@
+{
+ "follower": {
+  "stock": {
+   "r_max_mm": 410,
+   "tilt": 60,
+   "q_deg": [
+    56.7,
+    -51.1,
+    24.3
+   ],
+   "arm_mass_kg": 0.545,
+   "com_forward_mm": 225.7,
+   "weight_moment_Nm": 1.21,
+   "dynamic_moment_Nm": 3.02,
+   "fault_moment_Nm": 4.15,
+   "clamp_force_dynamic_N_total": 34.1,
+   "clamp_force_fault_N_total": 25.5,
+   "tips_free_standing_at_dynamic": true
+  },
+  "extended": {
+   "r_max_mm": 510,
+   "tilt": 60,
+   "q_deg": [
+    65.7,
+    -60.8,
+    25.1
+   ],
+   "arm_mass_kg": 0.595,
+   "com_forward_mm": 282.3,
+   "weight_moment_Nm": 1.65,
+   "dynamic_moment_Nm": 4.12,
+   "fault_moment_Nm": 4.59,
+   "clamp_force_dynamic_N_total": 44.1,
+   "clamp_force_fault_N_total": 28.5,
+   "tips_free_standing_at_dynamic": true
+  },
+  "ext100": {
+   "r_max_mm": 610,
+   "tilt": 60,
+   "q_deg": [
+    70.5,
+    -65.6,
+    25.1
+   ],
+   "arm_mass_kg": 0.645,
+   "com_forward_mm": 337.5,
+   "weight_moment_Nm": 2.14,
+   "dynamic_moment_Nm": 5.34,
+   "fault_moment_Nm": 5.08,
+   "clamp_force_dynamic_N_total": 55.1,
+   "clamp_force_fault_N_total": 31.8,
+   "tips_free_standing_at_dynamic": true
+  },
+  "ext125": {
+   "r_max_mm": 660,
+   "tilt": 60,
+   "q_deg": [
+    72.2,
+    -67.6,
+    25.3
+   ],
+   "arm_mass_kg": 0.67,
+   "com_forward_mm": 364.9,
+   "weight_moment_Nm": 2.4,
+   "dynamic_moment_Nm": 6.0,
+   "fault_moment_Nm": 5.34,
+   "clamp_force_dynamic_N_total": 61.0,
+   "clamp_force_fault_N_total": 33.5,
+   "tips_free_standing_at_dynamic": true
+  }
+ },
+ "leader": {
+  "stock": {
+   "at_max_reach_pose": {
+    "shoulder_lift": 0.8212675468892404,
+    "elbow_flex": 0.4377976816512663,
+    "wrist_flex": 0.10259961587594327
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 0.8548696898032145,
+    "elbow_flex": 0.4526684808385145,
+    "wrist_flex": 0.11705243664551432
+   }
+  },
+  "extended": {
+   "at_max_reach_pose": {
+    "shoulder_lift": 1.188613209807935,
+    "elbow_flex": 0.574993149344744,
+    "wrist_flex": 0.10259961587594318
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 1.2203348634797948,
+    "elbow_flex": 0.5900580212404147,
+    "wrist_flex": 0.1170524366455144
+   }
+  },
+  "ext100": {
+   "at_max_reach_pose": {
+    "shoulder_lift": 1.6025987948641718,
+    "elbow_flex": 0.7241619948612357,
+    "wrist_flex": 0.10259961587594302
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 1.6348500362832847,
+    "elbow_flex": 0.7397100620543344,
+    "wrist_flex": 0.11705243664551429
+   }
+  },
+  "ext125": {
+   "at_max_reach_pose": {
+    "shoulder_lift": 1.8283121927986006,
+    "elbow_flex": 0.8035214711198638,
+    "wrist_flex": 0.1025996158759433
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 1.8605013749315198,
+    "elbow_flex": 0.8191345201967346,
+    "wrist_flex": 0.11705243664551435
+   }
+  }
+ },
+ "plate": {
+  "depth_m": 0.25,
+  "width_m": 0.25,
+  "weight_kg": 0.7
+ }
+}
