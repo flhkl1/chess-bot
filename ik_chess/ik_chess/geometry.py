@@ -241,15 +241,19 @@ class Layout:
 DEFAULT = Layout()
 
 
-def layout_for(square: float, arm: str = "stock", near_gap: float | None = None, two_robots: bool = False,
+ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+
+
+def layout_for(square: float, arm="short", near_gap: float | None = None, two_robots: bool = False,
                robot_white: bool = False, border: float = 0.015, **kw) -> Layout:
     """Board of `square` metres with pieces scaled to match. The pan axis is 38.8 mm ahead of the arm origin and the board's
     near playing-area edge `near_gap` beyond it (centre y = 0.0388 + near_gap + 4 s). Trays sit beside the board; the
     clock sits between the two tray blocks on the +X side at the board's mid line, reachable from both sides.
     `robot_white`: colour of robot 0 (board yaw 180 when True so that rank 1 is nearest). two_robots: robot 1 opposite."""
     s = square / DEFAULT.square
-    near_gap = 0.080 if near_gap is None else near_gap   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
-    cy = DEFAULT.center[1] if arm == "stock" else 0.0388 + near_gap + 4 * square
+    from .scene import arm_name
+    near_gap = ARM_NEAR_GAP.get(arm_name(arm), 0.080) if near_gap is None else near_gap   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
+    cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1
     cols = 3
     xin = 4 * square + border + 0.02

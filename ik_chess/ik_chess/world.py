@@ -21,7 +21,7 @@ def quat_to_mat(q):
 
 
 class SimWorld:
-    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="stock",
+    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="short",
                  style="walnut"):
         self.L = layout
         self.rng = np.random.default_rng(seed)

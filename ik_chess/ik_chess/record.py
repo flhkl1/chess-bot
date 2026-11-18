@@ -56,11 +56,11 @@ class Trace:
     """Cheap recorder: stores qpos every `every` control ticks (+ caption) so the video can be rendered afterwards, in
     parallel and independently of planning (software GL rendering is the slow part). `save(path)`; render_trace() below."""
 
-    def __init__(self, world, every=2, arm="extended", style="walnut"):
+    def __init__(self, world, every=2, arm=None, style="walnut"):
         self.w, self.every, self.n = world, every, 0
         self.q, self.cap = [], []
         self.caption = ""
-        self.meta = dict(layout=world.L, arm=arm, style=style)
+        self.meta = dict(layout=world.L, arm=arm or world.arm, style=style)
         world.clock.hooks.append(self)
 
     def __call__(self, srv):

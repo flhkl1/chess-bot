@@ -1,0 +1,3 @@
+normal d3d4 OK err=5.0mm t=11s tilt=0
+normal e6d7 FAIL grasp: jaw closed on nothing err=nanmm t=7s tilt=15
+normal f3e5 OK err=1.0mm t=10s tilt=0

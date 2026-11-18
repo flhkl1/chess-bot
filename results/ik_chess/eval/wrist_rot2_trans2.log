@@ -1,0 +1,3 @@
+normal a3a2 OK err=11.0mm t=10s tilt=0
+normal g2h1 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+capture c5b6 FAIL verify_target: target b6 not occupied afterwards err=nanmm t=19s tilt=0

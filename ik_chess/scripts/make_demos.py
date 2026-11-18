@@ -23,10 +23,15 @@ CASES = {
 }
 
 
+ARM = os.environ.get("IK_ARM", "short")
+SQ = float(os.environ.get("IK_SQ", 0.030 if ARM in ("short", "stock") else 0.040))
+SUF = os.environ.get("IK_SUFFIX", "" if ARM in ("short", "stock") else "_long")
+
+
 def run(name, workers=4, seed=11, mode="wrist"):
     b = chess.Board(CASES[name][0]) if name in CASES else chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1")
-    L = layout_for(0.040, "extended", robot_white=b.turn)
-    w = SimWorld(L, seed=seed, arm="extended")
+    L = layout_for(SQ, ARM, robot_white=b.turn)
+    w = SimWorld(L, seed=seed, arm=ARM)
     w.reset_arms()
     mo = Skills(w, 0)
     ref = Refiner(w)
@@ -63,9 +68,9 @@ def run(name, workers=4, seed=11, mode="wrist"):
     DEMOS.mkdir(exist_ok=True)
     npz = f"/tmp/ik_demo_{name}.npz"
     tr.save(npz)
-    render_trace(npz, str(DEMOS / f"{name}.mp4"), size=(800, 450), workers=workers, crf=30)
+    render_trace(npz, str(DEMOS / f"{name}{SUF}.mp4"), size=(800, 450), workers=workers, crf=30)
     os.remove(npz)
-    json.dump(res, open(DEMOS / f"{name}.json", "w"), indent=1, default=float)
+    json.dump(res, open(DEMOS / f"{name}{SUF}.json", "w"), indent=1, default=float)
     print(name, json.dumps(res, default=float)[:300], flush=True)
 
 

@@ -1,0 +1,4 @@
+normal a3a2 OK err=15.5mm t=10s tilt=0
+normal g2h1 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+capture c5b6 OK err=7.6mm t=17s tilt=0
+normal b8c6 OK err=4.7mm t=14s tilt=0

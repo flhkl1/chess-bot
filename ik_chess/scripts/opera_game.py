@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.geometry import layout_for
 from ik_chess.motion import Skills
 from ik_chess.player import Player, move_kind
+from ik_chess.scene import arm_name
 from ik_chess.world import SimWorld
 
 PGN = """[Event "Paris"] [Site "Paris FRA"] [Date "1858.??.??"] [White "Paul Morphy"] [Black "Duke of Brunswick and Count Isouard"] [Result "1-0"]
@@ -28,8 +29,9 @@ def opera_moves():
 
 
 def play_game(moves, a, seed):
-    L = layout_for(a.square, "extended", two_robots=True, border=a.border)
-    w = SimWorld(L, seed=seed, arm="extended", offset_frac=a.offset)
+    sq = a.square or (0.030 if arm_name(a.arm) == "stock" else 0.040)
+    L = layout_for(sq, a.arm, two_robots=True, border=a.border)
+    w = SimWorld(L, seed=seed, arm=a.arm, offset_frac=a.offset)
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
     ref = None
@@ -62,7 +64,8 @@ def play_game(moves, a, seed):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", default=None)
-    ap.add_argument("--square", type=float, default=0.040)
+    ap.add_argument("--arm", default="short")
+    ap.add_argument("--square", type=float, default=None, help="default: 30 mm short arm, 40 mm long arm (all-green boards)")
     ap.add_argument("--border", type=float, default=0.015)
     ap.add_argument("--max-plies", type=int, default=99)
     ap.add_argument("--mode", default="oracle")
