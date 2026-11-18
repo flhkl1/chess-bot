@@ -7,7 +7,7 @@ forearm 135 -> 185 mm. Everything in vla-chess derives from assets/so101/so101.{
 the two link meshes there (the same numbers as src/robot/arms/so101_extended.*), and re-seeds the places
 that bake in stock joint angles (the IK seeds and the READY stance; see PATCHES below).
 
-  python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--arm short|long | --upper-ext dU --fore-ext dF]
+  python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--arm short|extended|long | --upper-ext dU --fore-ext dF]
         [--cell-mm 57] [--board-x 0.0] [--board-y 0.238]
 
 Parametric for the final configuration (#31/#44): arm link lengths (the elbow and wrist offsets; READY is
@@ -33,48 +33,75 @@ HERE = Path(__file__).resolve().parent
 ARMS = HERE.parents[1] / "robot" / "arms" / "assets"
 MARK = ".extended_arm_applied"
 
-# (old, new, expected count). Only numeric tokens: the files differ from the PR #34 variants in formatting.
-XML = [
-    ('pos="-0.0898471 -0.00838224 0.0184089" mass="0.103" fullinertia="4.08002e-05 0.000147318 0.000142487',
-     'pos="-0.113487094 -0.00838224 0.0184089" mass="0.12" fullinertia="4.08002e-05 0.000184818 0.000179987', 1),
-    ('pos="-0.0980701 0.00324376 0.0182831" mass="0.104" fullinertia="2.87438e-05 0.000159844 0.00014529',
-     'pos="-0.120544549 0.00324376 0.0182831" mass="0.121" fullinertia="2.87438e-05 0.0001976565 0.0001831025', 1),
-    ('pos="-0.11257 -0.0155 0.0187"', 'pos="-0.16257 -0.0155 0.0187"', 2),       # elbow servo (visual + collision)
-    ('pos="-0.11257 -0.028 ', 'pos="-0.16257 -0.028 ', 1),                       # lower_arm body: +50 mm upper arm
-    ('pos="-0.0648499 -0.032 0.018"', 'pos="-0.1148499 -0.032 0.018"', 2),       # wrist motor holder
-    ('pos="-0.1224 0.0052 0.0187"', 'pos="-0.1724 0.0052 0.0187"', 2),           # wrist servo
-    ('pos="-0.1349 0.0052 ', 'pos="-0.1849 0.0052 ', 1),                         # wrist body: +50 mm forearm
-    ('<mesh file="upper_arm_so101_v1.stl"/>', '<mesh name="upper_arm_so101_v1" file="upper_arm_so101_v1_ext50_lp.stl"/>', 1),
-    ('<mesh file="under_arm_so101_v1.stl"/>', '<mesh name="under_arm_so101_v1" file="under_arm_so101_v1_ext50_lp.stl"/>', 1),
-]
-URDF = [
-    ('xyz="-0.0898471 -0.00838224 0.0184089"', 'xyz="-0.116992933 -0.00838224 0.0184089"', 1),
-    ('xyz="-0.0980701 0.00324376 0.0182831"', 'xyz="-0.12521886 0.00324376 0.0182831"', 1),
-    ('iyy="0.000147318"', 'iyy="0.000184818"', 1), ('izz="0.000142487"', 'izz="0.000179987"', 1),
-    ('iyy="0.000159844"', 'iyy="0.000197657"', 1), ('izz="0.00014529"', 'izz="0.000183103"', 1),
-    ('value="0.103"', 'value="0.12"', 1), ('value="0.104"', 'value="0.121"', 1),
-    ('xyz="-0.11257 ', 'xyz="-0.16257 ', 3),                                     # elbow servo x2 + joint
-    ('xyz="-0.0648499 -0.032 0.018"', 'xyz="-0.1148499 -0.032 0.018"', 2),
-    ('xyz="-0.1224 0.0052 0.0187"', 'xyz="-0.1724 0.0052 0.0187"', 2),
-    ('xyz="-0.1349 0.0052 ', 'xyz="-0.1849 0.0052 ', 1),
-    ('assets/upper_arm_so101_v1_lp.stl', 'assets/upper_arm_so101_v1_ext50_lp.stl', 1),
-    ('assets/under_arm_so101_v1_lp.stl', 'assets/under_arm_so101_v1_ext50_lp.stl', 1),
-    ('assets/upper_arm_so101_v1.stl', 'assets/upper_arm_so101_v1_ext50_lp.stl', 1),
-    ('assets/under_arm_so101_v1.stl', 'assets/under_arm_so101_v1_ext50_lp.stl', 1),
-]
+def lerp(a, b, f):
+    """Stock value a -> PR #34 (+50 mm) value b, linearly, at f = extension / 50 mm (extrapolates beyond +50)."""
+    return a + (b - a) * f
 
 
-def retarget(pairs, upper_mm, fore_mm):
-    """The pairs above are written for +50/+50 mm; rewrite the x offsets for other lengths."""
-    du, df = (upper_mm - 165.0) / 1000.0, (fore_mm - 185.0) / 1000.0   # relative to the +50/+50 numbers
-    out = []
-    for old, new, n in pairs:
-        new = re.sub(r"-0\.16257", lambda m: f"-{0.16257 + du:.7g}", new)
-        new = re.sub(r"-0\.1148499", lambda m: f"-{0.1148499 + df:.7g}", new)
-        new = re.sub(r"-0\.1724", lambda m: f"-{0.1724 + df:.7g}", new)
-        new = re.sub(r"-0\.1849", lambda m: f"-{0.1849 + df:.7g}", new)
-        out.append((old, new, n))
-    return out
+def g(x):
+    return f"{x:.9g}"
+
+
+def arm_pairs(ue: float, fe: float):
+    """(xml pairs, urdf pairs) for upper-arm / forearm extensions ue, fe (mm of added elbow / wrist x offset beyond stock;
+    +50/+50 = PR #34's extended arm). Numeric tokens only: the files differ from the PR #34 variants in formatting.
+    Link mass/inertia/COM are the stock -> +50 mm values extrapolated linearly in the extension (about 0.34 g/mm)."""
+    fu, ff = ue / 50.0, fe / 50.0
+    xu, xf = ue / 1000.0, fe / 1000.0
+    up = dict(m=lerp(0.103, 0.12, fu), iyy=lerp(0.000147318, 0.000184818, fu), izz=lerp(0.000142487, 0.000179987, fu))
+    fo = dict(m=lerp(0.104, 0.121, ff), iyy=lerp(0.000159844, 0.0001976565, ff), izz=lerp(0.00014529, 0.0001831025, ff))
+    cu_xml, cu_urdf = lerp(-0.0898471, -0.113487094, fu), lerp(-0.0898471, -0.116992933, fu)
+    cf_xml, cf_urdf = lerp(-0.0980701, -0.120544549, ff), lerp(-0.0980701, -0.12521886, ff)
+    stl_u, stl_f = f"upper_arm_so101_v1_ext{round(ue)}_lp.stl", f"under_arm_so101_v1_ext{round(fe)}_lp.stl"
+    xml = [
+        ('pos="-0.0898471 -0.00838224 0.0184089" mass="0.103" fullinertia="4.08002e-05 0.000147318 0.000142487',
+         f'pos="{g(cu_xml)} -0.00838224 0.0184089" mass="{g(up["m"])}" fullinertia="4.08002e-05 {g(up["iyy"])} {g(up["izz"])}', 1),
+        ('pos="-0.0980701 0.00324376 0.0182831" mass="0.104" fullinertia="2.87438e-05 0.000159844 0.00014529',
+         f'pos="{g(cf_xml)} 0.00324376 0.0182831" mass="{g(fo["m"])}" fullinertia="2.87438e-05 {g(fo["iyy"])} {g(fo["izz"])}', 1),
+        ('pos="-0.11257 -0.0155 0.0187"', f'pos="{g(-0.11257 - xu)} -0.0155 0.0187"', 2),     # elbow servo (visual + collision)
+        ('pos="-0.11257 -0.028 ', f'pos="{g(-0.11257 - xu)} -0.028 ', 1),                     # lower_arm body
+        ('pos="-0.0648499 -0.032 0.018"', f'pos="{g(-0.0648499 - xf)} -0.032 0.018"', 2),     # wrist motor holder
+        ('pos="-0.1224 0.0052 0.0187"', f'pos="{g(-0.1224 - xf)} 0.0052 0.0187"', 2),         # wrist servo
+        ('pos="-0.1349 0.0052 ', f'pos="{g(-0.1349 - xf)} 0.0052 ', 1),                       # wrist body
+        ('<mesh file="upper_arm_so101_v1.stl"/>', f'<mesh name="upper_arm_so101_v1" file="{stl_u}"/>', 1),
+        ('<mesh file="under_arm_so101_v1.stl"/>', f'<mesh name="under_arm_so101_v1" file="{stl_f}"/>', 1),
+    ]
+    urdf = [
+        ('xyz="-0.0898471 -0.00838224 0.0184089"', f'xyz="{g(cu_urdf)} -0.00838224 0.0184089"', 1),
+        ('xyz="-0.0980701 0.00324376 0.0182831"', f'xyz="{g(cf_urdf)} 0.00324376 0.0182831"', 1),
+        ('iyy="0.000147318"', f'iyy="{g(up["iyy"])}"', 1), ('izz="0.000142487"', f'izz="{g(up["izz"])}"', 1),
+        ('iyy="0.000159844"', f'iyy="{g(fo["iyy"])}"', 1), ('izz="0.00014529"', f'izz="{g(fo["izz"])}"', 1),
+        ('value="0.103"', f'value="{g(up["m"])}"', 1), ('value="0.104"', f'value="{g(fo["m"])}"', 1),
+        ('xyz="-0.11257 ', f'xyz="{g(-0.11257 - xu)} ', 3),                                   # elbow servo x2 + joint
+        ('xyz="-0.0648499 -0.032 0.018"', f'xyz="{g(-0.0648499 - xf)} -0.032 0.018"', 2),
+        ('xyz="-0.1224 0.0052 0.0187"', f'xyz="{g(-0.1224 - xf)} 0.0052 0.0187"', 2),
+        ('xyz="-0.1349 0.0052 ', f'xyz="{g(-0.1349 - xf)} 0.0052 ', 1),
+        ('assets/upper_arm_so101_v1_lp.stl', f'assets/{stl_u}', 1),
+        ('assets/under_arm_so101_v1_lp.stl', f'assets/{stl_f}', 1),
+        ('assets/upper_arm_so101_v1.stl', f'assets/{stl_u}', 1),
+        ('assets/under_arm_so101_v1.stl', f'assets/{stl_f}', 1),
+    ]
+    return xml, urdf
+
+
+def make_plates(dst_dir: Path, ue: float, fe: float):
+    """Link plate meshes for the extensions: PR #44's stretch (src/robot/arms/build_variants.stretch_mesh, the stock
+    plates cut at their constant-section middle) when available; else the +50 mm plates (exact only at +50)."""
+    arms = ARMS.parent
+    sys.path.insert(0, str(arms))
+    try:
+        import build_variants as BV
+        cuts = BV.CUTS
+        stretch = BV.stretch_mesh
+    except Exception:
+        stretch = None
+    for stem, ext in (("upper_arm_so101_v1", ue), ("under_arm_so101_v1", fe)):
+        dst = dst_dir / f"{stem}_ext{round(ext)}_lp.stl"
+        if stretch is not None:
+            stretch(ARMS / f"{stem}_lp.stl", dst, cuts[stem], ext / 1000.0)
+        else:
+            print(f"WARNING: build_variants.stretch_mesh not found; using the +50 mm plate for {stem} (+{ext:g} mm)")
+            shutil.copy(ARMS / f"{stem}_ext50_lp.stl", dst)
 
 
 def sub(path: Path, pairs):
@@ -152,15 +179,15 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float):
                'density = float(kd["mass"]) * T.PIECE_SCALE ** 3 / sum(part_vols)')
 
 
-PRESETS = {"short": (0.0, 0.0), "long": (49.0, 50.0)}   # (upper, forearm) extension over stock, mm
+PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long": (125.0, 125.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vla_chess")
     ap.add_argument("--arm", choices=sorted(PRESETS), default="short",
-                    help="short = stock SO-101 (default, no link change); long = the extended arm (placeholder 49/50 mm "
-                         "until #31/#44 fixes the final point); or give --upper-ext/--fore-ext")
+                    help="short = stock SO-101 (default); extended = +50/+50 mm (PR #34); long = +125/+125 mm, the chosen "
+                         "57 mm all-green arm (#44); or give --upper-ext/--fore-ext (mm of added elbow/wrist x offset)")
     ap.add_argument("--upper-ext", type=float, default=None, help="upper-arm extension over stock (mm)")
     ap.add_argument("--fore-ext", type=float, default=None, help="forearm extension over stock (mm)")
     ap.add_argument("--cell-mm", type=float, default=None, help="square size (default: Kripner 30.9375 mm, pieces unscaled)")
@@ -177,10 +204,10 @@ def main():
     a.upper_ext, a.fore_ext = du, df
     stock_arm = (du, df) == (0.0, 0.0)
     if not stock_arm:
-        sub(d / "so101.xml", retarget(XML, 116.0 + du, 135.0 + df))
-        sub(d / "so101.urdf", retarget(URDF, 116.0 + du, 135.0 + df))
-        for f in ("upper_arm_so101_v1_ext50_lp.stl", "under_arm_so101_v1_ext50_lp.stl"):
-            shutil.copy(ARMS / f, d / "assets" / f)
+        xml_pairs, urdf_pairs = arm_pairs(du, df)
+        sub(d / "so101.xml", xml_pairs)
+        sub(d / "so101.urdf", urdf_pairs)
+        make_plates(d / "assets", du, df)
     if (a.board_x, a.board_y) != (0.0, 0.238):
         patch_text(root, "chess/task.py", "BOARD_CENTER = (0.0, 0.238)", f"BOARD_CENTER = ({a.board_x!r}, {a.board_y!r})")
     if a.cell_mm is not None:
