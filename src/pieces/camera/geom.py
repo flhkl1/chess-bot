@@ -92,3 +92,20 @@ if __name__ == "__main__":
     print("optical-axis tilt", cam.elev_tilt())
     print("pose() elev, az:", pose_from_corners(board_corners_px(cam), W, H, F))
     print("corners px", board_corners_px(cam).round(0).tolist())
+
+
+def cam_from_corners(c, w, h, f):
+    """World-frame Cam (mm, our board frame) reproducing a real photo's camera POSITION from oriented corners a1,h1,h8,a8.
+    Visible fractions depend only on the camera centre, so aim (board centre) and focal are free."""
+    c = np.asarray(c, float) - [w / 2, h / 2]
+    Hm = h_from_corners(c)
+    Hm = Hm / np.linalg.norm(Hm[:, 0])
+    M = np.diag([1 / f, 1 / f, 1]) @ Hm
+    lam = (np.linalg.norm(M[:, 0]) + np.linalg.norm(M[:, 1])) / 2
+    r1, r2, t = M[:, 0] / lam, M[:, 1] / lam, M[:, 2] / lam
+    if t[2] < 0:
+        r1, r2, t = -r1, -r2, -t
+    R = np.c_[r1, r2, np.cross(r1, r2)]
+    rel = -R.T @ t - [4, 4, 0]                  # camera centre, squares, a1-outer-corner frame minus (4,4,0)
+    C = np.array([-rel[0] * CELL, BOARD_CY - rel[1] * CELL, BOARD_TOP + abs(rel[2]) * CELL])
+    return Cam(C, [0.0, BOARD_CY, BOARD_TOP])
