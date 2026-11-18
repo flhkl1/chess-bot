@@ -26,7 +26,7 @@ The follower needs the long links, a **reprinted shoulder bracket with the sprin
 - [ ] Email supernode@lists.berkeley.edu (draft in `SUPERNODE.md`): filament available? booking? may a print run while you wait? Say it is four prints of 3.5-5.5 h each.
 - [ ] **One-piece long plates print only on the Bambu X1C** (neither fits the MK3S+); on the MK3S+ print the two-piece links (below). Ask whether the X1C can be booked for several sessions; otherwise use a print service (see "If a print fails").
 - [ ] Copy this folder to a USB stick: at minimum `stl/long_arm/`, `stl/springs/`, `stl/optional/wrist_hexnut_camera_mount.stl`, `upstream/SO-ARM100/STL/Gauges/`, `slicer/bambu_x1c/`, `PRINT_SETTINGS.md`.
-- [ ] Order the spring pack, the two 12 V 5 A supplies, plywood, M4 T-nuts/inserts with M4 x 40 bolts and O12 washers, and M5 bolts (shopping list in `README.md`) and **test the springs** (hang-weight test) before the arm is finished.
+- [ ] Order the spring pack, the two 12 V 5 A supplies, plywood, M4 x 40 bolts, O12 washers and nuts (or M4 T-nuts), M5 T-nuts and M5 x 30 bolts (shopping list in `README.md`) and **test the springs** (hang-weight test) before the arm is finished.
 
 ## Bring
 

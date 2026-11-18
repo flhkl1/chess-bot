@@ -37,7 +37,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 - **Spring anchors need no screws, holes or nuts.** They are printed into the shoulder bracket and the upper arm. The hooks go on printed pins.
 - Servo horn screws and servo screws are the stock ones (LeRobot SO-101 assembly guide: M3 x 6 mm for horns and links, M2 x 6 mm for servos). The long links have the same mounts, so the same screws; there is nothing to buy.
 - Base plate: 2 x M5 bolts (20 mm) with washers and nuts, or #10 wood screws, through the base's own slots. **TO CHECK:** mark through the printed base onto the plate; the slot size (about 9 x 17.5 mm) and position come from the STL, not from a measured part.
-- Plate hold-downs: four M4 x 40 bolts with O12 washers into T-nuts or inserts in an 18 mm bench board, 20 mm in from each edge (about 600 N each, an assumption of the stability study, PR #66); plain #8 screws fail the leader yank and clamps alone are not allowed. **TO CHECK:** the luggage-scale test of `docs/ANTI_TIP.md`; the strut (real STL, 94.9 mm sweep radius) clears the nearest corner screw (108 mm from the pan axis) by about 7 mm.
+- Plate hold-downs: four M4 bolts with O12 washers through a fixed, solid bench top with nuts below, or M4 T-nuts with the flange on the underside, 20 mm in from each edge (>= 1 kN each, an assumption of the stability study, PR #66 and its red-team follow-up); plain #8 screws fail the leader yank and clamps alone are not allowed. **TO CHECK:** the luggage-scale test of `docs/ANTI_TIP.md`; the strut (real STL, 94.9 mm sweep radius) clears the nearest corner screw (108 mm from the pan axis) by about 7 mm.
 
 ## E. Cables
 
@@ -61,7 +61,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 2. Print ONE long upper arm **with the spring ear** and test fit on a shoulder; measure sag.
 3. Print the other three links and the two shoulder brackets (one per arm).
 4. Assemble the follower: shoulder bracket on the pan servo, upper arm, forearm, cables, spring (arm resting leaning back, hook on the base pin first, then the arm pin).
-5. Base plate: hold the plate down at its four corners (M4 bolts, T-nuts/inserts), bolt the base to it, run the luggage-scale test.
+5. Base plate: hold the plate down at its four corners (M4 through-bolts or underside T-nuts into a fixed solid bench; never #8 screws), bolt the base to it, run the luggage-scale test.
 6. Calibrate (LeRobot) and update the URDF; run the sag, clearance and current checks above.
 7. The leader stays stock: calibrate it as before and check the follower mirrors it joint for joint (`docs/LEADER_STOCK.md`).
 
