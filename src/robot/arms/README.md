@@ -52,3 +52,11 @@ python src/robot/arms/tradeoffs.py --out results/arm_choice
 python src/robot/arms/plots.py --res results/arm_choice
 ```
 (`third_party/so101var` = `git clone --depth 1 https://github.com/rabhishek100/so101-6dof-and-extended-versions`.)
+
+## Results & presentation
+
+- Deck (committed, 11 slides, overview `01-01_overview.png`): [results/arm_choice/feh/](../../../results/arm_choice/feh/); open it with `cd results/arm_choice/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`.
+- Numbers: [RESULTS.md](../../../RESULTS.md), entry "Arm choice for the chess robot".
+- Issue [#31](https://github.com/flhkl1/chess-bot/issues/31) (closed), PR #34 (merged).
+- Related: the [print kit](../../../hardware/so101_extended_print/README.md) (how to build the chosen arm, #32), the 57 mm reach and statics/FEA study (branch `arm-57mm`, PR #44, in progress), [camera placement](../../pieces/camera/README.md) for this arm geometry, and the pi0.5 retrain for the extended arm (branch `pi05-extended`, PR #40, in progress).
+- All decks: [docs/PRESENTATIONS.md](../../../docs/PRESENTATIONS.md). Project index: [README](../../../README.md#subprojects).
