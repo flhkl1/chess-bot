@@ -11,11 +11,20 @@ import numpy as np
 
 from . import paths  # noqa: F401
 from .boardlayout import SeatLayout, layout_from_board_model
+from ik_chess import arm as _arm  # noqa: E402
 from ik_chess.motion import MIN_CLEAR, TRAVEL_LADDER, YAWS, Fail, Skills, Z_TOP  # noqa: E402
 from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
+_ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
+
+
+def narrow_planner_limits(lo5, hi5, margin_rad):
+    """The planner's IK clips to ik_chess.arm.LO/HI (shared arrays). Narrow them IN PLACE so planned poses stay inside
+    the arm's real range minus a margin (the safety layer would otherwise reject any plan that touches the stops)."""
+    _arm.LO[:] = np.maximum(_ORIG_LO, lo5) + margin_rad
+    _arm.HI[:] = np.minimum(_ORIG_HI, hi5) - margin_rad
 
 
 @dataclass
@@ -55,7 +64,7 @@ class RecSkills(Skills):
 
 
 class Twin:
-    def __init__(self, cfg, board_model, robot_color=None, seed=0):
+    def __init__(self, cfg, board_model, robot_color=None, seed=0, hw_limits=None):
         self.cfg = cfg
         self.bm = board_model
         self.color = robot_color or cfg.robot_color
@@ -72,6 +81,9 @@ class Twin:
         jn = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
         self.jlo = np.array([m.joint(j).range[0] for j in jn])
         self.jhi = np.array([m.joint(j).range[1] for j in jn])
+        if hw_limits is not None:
+            self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg) + 0.002)
 
     # -- helpers ---------------------------------------------------------------------------------
     def tcp_of(self, q5):
@@ -117,7 +129,8 @@ class Twin:
             for dy in (0.06, 0.09, 0.03, 0.12):
                 for seed in seeds:
                     q, e, *_ = self.kin.solve([c[0], y + dy, 0.16], 0.0, tilt, seed)
-                    if e < 6e-4:
+                    m = np.deg2rad(self.cfg.joint_margin_deg) + 0.03
+                    if e < 6e-4 and (q > self.jlo + m).all() and (q < self.jhi - m).all():
                         return np.append(q, G_CLOSED)
         raise Fail("ready", "no reachable ready pose; set ready_deg in the config")
 

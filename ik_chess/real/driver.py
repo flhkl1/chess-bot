@@ -37,6 +37,14 @@ class Units:
         load = lambda p: {k: v for k, v in json.loads(Path(p).read_text()).items() if not k.startswith("_")}  # noqa: E731
         return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None)
 
+    def joint_limits_rad(self):
+        """(lo5, hi5) in model radians of the arm's own LeRobot calibration range (what the servos can reach)."""
+        from model import MOTOR_NAMES
+        arm = MOTOR_NAMES[:5]
+        lo = self.J.q_mjcf_from_ticks({m: self.bridge.ours[m]["range_min"] for m in arm})
+        hi = self.J.q_mjcf_from_ticks({m: self.bridge.ours[m]["range_max"] for m in arm})
+        return np.minimum(lo, hi), np.maximum(lo, hi)
+
     def to_lerobot(self, q6) -> dict:
         wire = np.array(self.J.qpos_to_wire(np.asarray(q6, float)))
         return self.bridge.lerobot_from_array(self.bridge.from_kripner(wire))
