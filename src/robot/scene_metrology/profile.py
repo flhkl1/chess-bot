@@ -133,8 +133,7 @@ def piece_entry(fit: PC.Fit, letter, n_obs=None, cal=SIGMA_CAL):
     if letter == "N":
         hd = fit.head
         hs = sig["head"]
-        sq = {fit.pieces[i].square: dict(deg=float(np.degrees(fit.phi[i]) % 360.0), sigma=float(min(np.degrees(max(fit.phi_sigma.get(i, 1.0), 0.02)) * cal["a"], 180.0)))
-              for i in fit.types["N"]}
+        sq = {fit.pieces[i].square: dict(deg=float(np.degrees(fit.phi[i]) % 360.0), sigma=180.0) for i in fit.types["N"]}      # heading not measured: sigma 180
         hs = [float(np.hypot(x, 2.0)) for x in hs]          # head box: no bench floor yet, 2 mm
         e.update(head_length=hd[0] * 1e-3, head_length_sigma=hs[0] * 1e-3, head_half_width=hd[1] * 1e-3, head_z0=hd[2] * 1e-3, head_z1=min(hd[3], h) * 1e-3,
                  head_dir_deg_default=0.0, head_dir_by_square=sq,
@@ -167,6 +166,12 @@ def build_profile(info, reach=None, cal=SIGMA_CAL, source="overhead+diag"):
     for t in PC.LETTERS:
         if t in fit.params:
             prof["pieces"][t] = piece_entry(fit, t, cal=cal)
+    # corrections shipped with the code (sim bench): bench bias, king taller than queen (FIDE prior); sigmas = fit sigma + bench floors
+    if BIAS:
+        prof = apply_bias(prof)
+    if "K" in prof["pieces"] and "Q" in prof["pieces"]:
+        prof = king_floor(prof)
+    prof["meta"]["corrections"] = dict(bias=bool(BIAS), king_floor=("K" in prof["pieces"] and "Q" in prof["pieces"]), floors=bool(FLOORS))
     prof["placement_advice"] = placement_advice(bm, reach, king_h_mm=prof["pieces"]["K"]["height"] * 1e3 if "K" in prof["pieces"] else None)
     return prof
 
@@ -245,6 +250,8 @@ def apply_bias(profile, bias=None):
     import copy
     bias = BIAS if bias is None else bias
     q = copy.deepcopy(profile)
+    if q.get("meta", {}).get("bias_corrected"):
+        return q                                     # already corrected (build_profile does it)
     for L, p in q["pieces"].items():
         bh = bias.get("height", {}).get(L, 0.0) * 1e-3
         br = bias.get("max_radius", {}).get(L, 0.0) * 1e-3

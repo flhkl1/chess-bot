@@ -187,7 +187,7 @@ def slide_methods(recs, out):
     ax.set_ylabel("|height error|, median (bar) and 95th percentile (whisker), mm")
     ax.set_title("Piece height: three estimators on the same scenes")
     ax.legend(fontsize=16, loc="upper left")
-    save(fig, out, "07_methods", "Height error of the three estimators. A reads the last piece pixel above the base along the vertical (biased high by the cap: r_cap tan(elevation)), B solves height and cap radius from the two camera elevations, the joint silhouette fit models the whole turned profile in both views.")
+    save(fig, out, "07_methods", "Height error of the three estimators. A reads the last piece pixel above the base along the vertical (biased high by the cap: r_cap tan(elevation)), B solves height and cap radius from the two camera elevations, the joint silhouette fit models the whole turned profile in both views. Median: the joint fit wins for king, rook, pawn, loses for queen and knight (single-view axis top has the lower median there); 95th percentile (whiskers): the joint fit wins everywhere.")
 
 
 def slide_decisions(decs, out):
@@ -355,7 +355,7 @@ def slide_calibration(cal_files, out):
         ax.set_xticklabels([f"{l.split(',')[0]} deg\n{l.split(',')[1]} mm" for l in labs])
         ax.set_title(ttl + ": median |err| (mm)")
     fig.suptitle("Sensitivity to the calibration error of the two cameras (rotation, translation; same images, different calibration draw)", fontsize=20)
-    save(fig, out, "09b_calibration_error", "The same rendered scenes measured with different calibration errors in the two cameras: none, +-0.25 deg / 0.75 mm, +-0.5 deg / 1.5 mm (the bench default) and +-1 deg / 3 mm. Per-view pixel shifts are self-calibrated from the pieces and the corner offsets, so what is left is the inconsistency between views that a shift cannot remove.")
+    save(fig, out, "09b_calibration_error", "The same rendered scenes measured with different calibration errors in the two cameras: none, +-0.25 deg / 0.75 mm, +-0.5 deg / 1.5 mm (the bench default) and +-1 deg / 3 mm. Per-view pixel shifts are self-calibrated from the pieces and the corner offsets. Only 2 scenes: no trend is visible up to the largest error, nothing more can be claimed.")
 
 
 def main():
