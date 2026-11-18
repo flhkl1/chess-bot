@@ -1,13 +1,15 @@
 """Direct YouTube searches for long chess stream videos (>= 1.5 h), polite and sequential.
   python ytq.py "query1;query2;..." -> data/harvest/disc/cands2.jsonl  (query, video, title, channel, dur)"""
 import json, re, subprocess, sys, time, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fetch as F
 COOKIES = "chromium:/home/andrew/snap/chromium/common/chromium/Default"
 CH = re.compile(r"chess|ajedrez|xadrez|szach|šah|schach|échecs|echecs|scacchi|sakk|satranç|шахмат|schaken|象棋|mistrzostw|olympiad|open|blitz|rapid", re.I)
 f = "data/harvest/disc/cands2.jsonl"
 seen = {json.loads(l)["video"] for l in open(f)} if os.path.exists(f) else set()
 with open(f, "a") as fo:
     for q in sys.argv[1].split(";"):
-        r = subprocess.run(["yt-dlp", "--cookies-from-browser", COOKIES, "--no-update", "--flat-playlist", "--print", "%(id)s|%(duration)s|%(channel)s|%(title)s", f"ytsearch12:{q}"], capture_output=True, text=True)
+        r = F.ytdlp_locked(["yt-dlp", "--cookies-from-browser", COOKIES, "--no-update", "--flat-playlist", "--print", "%(id)s|%(duration)s|%(channel)s|%(title)s", f"ytsearch12:{q}"])
         n = 0
         for l in r.stdout.splitlines():
             p = l.split("|", 3)

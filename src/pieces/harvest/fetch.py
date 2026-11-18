@@ -9,8 +9,19 @@ import sys
 COOKIES = "chromium:/home/andrew/snap/chromium/common/chromium/Default"
 
 
+def ytdlp_locked(cmd):
+    """every yt-dlp call under the shared lock /tmp/yt.lock (agreed with the data-scale agent), 8-15 s pause inside the lock"""
+    import fcntl, random, time
+    with open("/tmp/yt.lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True)
+        finally:
+            time.sleep(random.uniform(8, 15))
+
+
 def stream_url(video, h=720):
-    r = subprocess.run(["yt-dlp", "--cookies-from-browser", COOKIES, "--no-update", "-f", f"bv*[height<={h}][ext=mp4]/bv*[height<={h}]", "-g", f"https://www.youtube.com/watch?v={video}"], capture_output=True, text=True)
+    r = ytdlp_locked(["yt-dlp", "--cookies-from-browser", COOKIES, "--no-update", "-f", f"bv*[height<={h}][ext=mp4]/bv*[height<={h}]", "-g", f"https://www.youtube.com/watch?v={video}"])
     u = r.stdout.strip().splitlines()
     if not u:
         err = r.stderr.lower()
