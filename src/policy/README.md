@@ -24,8 +24,12 @@ The arm is moving to the Extended SO-101 (upper arm 165 mm, forearm 185 mm, `src
 
 Notes. Use `collect_mac.py` on Linux too when RAM is limited: the stock collector's unbounded video queue grew past 5 GB. A real extended follower needs its own calibration JSON (`arm/so101_follower_calib.json`); the sim keeps the stock tick<->degree map, which is only a relabelling of the joint angle.
 
-### Later: real teleop demos on the extended arm
-Part 2/3 of `train_pi05.ipynb` apply unchanged once the arm is built: start from the extended sim checkpoint (`pi05_king_reach_ext_v1`) instead of `pi05_king_reach_v1`. Record with `record_demos.py` driven by a leader arm; an EXTENDED leader (print the two longer plates for the leader as well, `hardware/so101_extended_print/`) makes joint-space teleop 1:1 with the follower, so the demonstrations are in the follower's joint angles; with a stock leader the follower would mimic angles but its fingertip would sweep a larger arc. Recalibrate both arms first, and use your own camera intrinsics as in Part 3.
+### Later: real teleop demos on the long follower (user decision: the LEADER stays stock)
+Part 2/3 of `train_pi05.ipynb` apply unchanged once the arm is built: start from the long-arm sim checkpoint (`pi05_king_reach_long57_v1`, from the dataset `king_reach_long57`) instead of `pi05_king_reach_v1`. Record with `record_demos.py`. The leader is a STOCK SO-101 and teleoperation maps joint angles 1:1, so the recorded `action` and `observation.state` are in the follower's joint angles, the same quantities the sim demos use (the 6-dim action space is identical; only the same angles put the fingertip at different places on the long arm). Consequences for the plan:
+- A stock leader moved by hand sweeps the long follower's fingertip over a larger arc for the same hand motion, so teleoperate slowly and watch the follower, not the leader.
+- Clip the commanded shoulder_lift to the follower's soft limit, -58 deg to +100 deg (spring post behind the shoulder; hard stop -60 deg): in the recording loop and in any policy rollout. The sim generator applies the same clip (`--lift-limit-deg`).
+- Recalibrate the follower (its own calibration JSON) and use your own camera intrinsics as in Part 3; the sim keeps the stock tick-to-degree map, which only relabels the joint angle.
+- The grasp heights, hover heights and pieces of the sim are scaled to the 57 mm board; use the real board's dimensions when judging real demos.
 
 ### Results & presentation (extended-arm retrain)
 - Deck (feh, captions per slide): `results/pi05_extended/feh/` (overview, demo frames, training curves, eval). View: `feh --scale-down --auto-zoom --draw-tinted -S filename -D 6 results/pi05_extended/feh/*.png` with each slide's caption in `results/pi05_extended/feh/captions/` (add `--info "cat results/pi05_extended/feh/captions/%n.txt"` for the overlay). Regenerate: `python src/policy/extended/make_deck.py`.
