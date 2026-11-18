@@ -240,7 +240,15 @@ def _decide(cands, prior_k=None):
     if not ok:
         best = max(flat, key=lambda d: d["agree"])
         return "reject", best, "no rotation passes the dark-a1 / pawn checks"
-    best = max(ok, key=lambda d: (d["agree"], d["margin"]))
+    pawn_true = [d for d in ok if d["pawn"] is True]
+    pool, orient = pawn_true, "pawns"
+    if not pool and prior_k is not None:
+        pool, orient = [d for d in ok if d["k"] == prior_k and d["parity"]], "set_prior"
+    if not pool:
+        best = max(ok, key=lambda d: d["agree"])
+        return "reject", best, "orientation undecidable (no pawns of both colours, no set prior)"
+    best = max(pool, key=lambda d: d["agree"])
+    best["orient"] = orient
     info = best["info"]
     uncertain = []
     if best["agree"] < LF.MIN_AGREE:
@@ -253,17 +261,9 @@ def _decide(cands, prior_k=None):
         uncertain.append("box without colour")
     if len(info["ambig"]) >= 3:
         uncertain.append("box anchors near grid lines")
-    if (best["y"] < 0).any():
-        uncertain.append("colourless box")
     if uncertain:
         return "queue", best, "; ".join(uncertain)
-    if best["margin"] >= LF.MARGIN:
-        best["orient"] = "strict"
-        return "accept", best, ""
-    if prior_k is not None and best["k"] == prior_k and best["parity"]:
-        best["orient"] = "set_prior"
-        return "accept", best, ""
-    return "reject", best, f"rotation margin {best['margin']} < {LF.MARGIN} and no set prior"
+    return "accept", best, ""
 
 
 def prep(args):
@@ -323,10 +323,12 @@ def run(args):
     dec = [decide(c) if c else ("reject", None, "no board found") for *_, c in results]
     prior = None
     if args.fixed_cam:
-        ks = Counter(order_key(d[1]) for d in dec if d[0] == "accept" and d[1] is not None and d[1].get("orient") == "strict")
+        ks = Counter(order_key(d[1]) for d in dec if d[0] == "accept" and d[1] is not None and d[1].get("orient") == "pawns")
         if ks:
             prior, cnt = ks.most_common(1)[0]
             print("set prior orientation key", prior, ks, flush=True)
+            if cnt < 0.8 * sum(ks.values()):
+                prior = None  # the busy photos do not agree: no prior
     if prior is not None:
         dec = [decide(c, prior_k=None) if not c else decide_with_prior(c, prior) for *_, c in results]
     stat = Counter(d[0] for d in dec)
