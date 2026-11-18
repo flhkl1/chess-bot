@@ -28,6 +28,7 @@ class MoveResult:
     wall_s: float = 0.0
     timeline: list = field(default_factory=list)
     motion: dict = field(default_factory=dict)
+    max_tilt: float = 0.0
 
 
 def move_kind(board: chess.Board, mv: chess.Move) -> str:
@@ -45,6 +46,10 @@ class Player:
         self.w, self.mode, self.refiner = world, mode, refiner
         self.skills = skills if isinstance(skills, (list, tuple)) else [skills]
         self.mo = self.skills[0]
+        for s in self.skills:
+            s.mode = mode
+            if mode == "wrist" and refiner is not None:
+                s.refiner = refiner
         self.sq2name: dict[str, str] = {}
 
     def robot_for(self, white: bool) -> int:
@@ -67,20 +72,20 @@ class Player:
     def _to_graveyard(self, name, sq):
         rk = self.rk
         self.mo.pick(name, self.estimate(name, sq))
-        last = None
-        while True:           # reachability filter: skip graveyard slots the arm cannot reach / clear
+        while True:           # reachability filter: skip graveyard slots the arm cannot reach, then try the rest
             idx = self.w.tray_next[rk]
             try:
                 slot = self.w.L.tray_slot(rk, idx)
             except IndexError:
                 raise Fail("graveyard", "no free graveyard slot")
             self.w.tray_next[rk] += 1
+            if not self.mo.reachable(slot[:2], name):
+                continue
             try:
                 self.mo.place(slot[:2], where=("tray", rk, idx))
                 return
             except Fail as e:
-                last = e
-                if e.phase not in ("plan_place",) or self.w.tray_next[rk] >= 2 * self.w.L.tray_cols * self.w.L.tray_rows:
+                if e.phase not in ("plan_place",):
                     raise
 
     def _relocate(self, name, sq_from, sq_to):
@@ -99,6 +104,7 @@ class Player:
         res = MoveResult(mv.uci(), kind, False)
         before = w.snapshot()
         self.mo.ev = []
+        self.mo.tilt_used = []
         t0, s0 = time.time(), w.srv.t
         self.rk = self.robot_for(white)
         self.mo = self.skills[self.rk]
@@ -167,6 +173,7 @@ class Player:
             res.phase = res.phase or "knock"
             res.why = res.why or f"knocked {res.knocked}"
         res.sim_s, res.wall_s = w.srv.t - s0 , time.time() - t0
+        res.max_tilt = float(max(self.mo.tilt_used, default=0.0))
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         return res
 

@@ -11,7 +11,7 @@ from ik_chess.geometry import layout_for
 CASES = {
  "normal":   ("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1", "e7e5"),
  "capture":  ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", "d5e4"),
- "castle_k": ("r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4", "e8g8"),
+ "castle_k": ("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4", "e8g8"),
  "castle_q": ("r3kbnr/ppp1pppp/2nq4/3p1b2/3P1B2/2NQ4/PPP1PPPP/R3KBNR b KQkq - 0 1", "e8c8"),
  "ep":       ("rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3", "d4e3"),
  "promo":    ("4k3/8/8/8/8/8/p5K1/8 b - - 0 1", "a2a1q"),
@@ -24,6 +24,7 @@ ARM = os.environ.get('IK_ARM', 'extended'); SQ = float(os.environ.get('IK_SQ', '
 for nm in names:
     fen, uci = CASES[nm]
     b = chess.Board(fen); mv = chess.Move.from_uci(uci)
+    assert mv in b.legal_moves, (nm, 'illegal test move')
     L = layout_for(SQ, ARM, robot_white=b.turn)
     w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), arm=ARM)
     w.reset_arms()
