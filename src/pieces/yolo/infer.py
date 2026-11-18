@@ -36,6 +36,7 @@ if __name__ == "__main__":
     ap.add_argument("--tag", required=True)
     ap.add_argument("--sets", required=True)
     ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--pose_imgsz", type=int, default=None, help="default = --imgsz")
     ap.add_argument("--batch", type=int, default=8)
     a = ap.parse_args()
     from ultralytics import YOLO
@@ -49,7 +50,7 @@ if __name__ == "__main__":
         for k in range(0, len(items), a.batch):
             chunk = items[k : k + a.batch]
             paths = [it["path"] for it in chunk]
-            rp = pm.predict(paths, imgsz=a.imgsz, conf=0.01, verbose=False, half=True, max_det=3)
+            rp = pm.predict(paths, imgsz=a.pose_imgsz or a.imgsz, conf=0.01, verbose=False, half=True, max_det=3)
             rd = dm.predict(paths, imgsz=a.imgsz, conf=0.05, iou=0.6, verbose=False, half=True, max_det=150) if dm else [None] * len(chunk)
             for it, p, d in zip(chunk, rp, rd):
                 W, H = Image.open(it["path"]).size
