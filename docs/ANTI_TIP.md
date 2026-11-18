@@ -1,0 +1,105 @@
+# Anti-tip: holding the long-arm base down (issue #61, refs #53)
+
+Final arm: upper arm +140 mm, forearm +150 mm, shoulder spring k = 0.302 N/mm, STS3215 12 V (stall 2.94 N.m), 60 g king payload (follower), no payload
+(leader). Everything below is computed by `src/robot/analysis/structural/antitip_*.py` and `stability_*.py`; numbers in
+`results/structural/stability/` (`antitip_designs.json`, `freebase_*.json`). Slides: `antitip_slide1_candidates.png`, `antitip_slide2_pass.png`,
+`antitip_slide3_drawings.png` in the same folder.
+
+## Result in one paragraph
+
+A free-standing plate tips in the task itself: the e7-e5 move lifts it in 64% of its frames (quasi-static) / 66% of the time (MuJoCo free-base).
+Operating limits, ballast, lighter links and rear clamps cannot fix it (table below). The smallest change that passes every case, follower and leader, with margin is
+**4 hold-downs at the corners of the existing 250 x 250 x 12 mm plate**. Their loads are small (6 N per fastener operating, 112-150 N blocked TCP, 110 N leader hand,
+269 N leader yank) but the capacity of the fastener matters: #8 wood screws (250 N) fail the assumed 90 N leader yank, **M4 T-nuts / threaded inserts (600 N) pass with SF 2.0 on
+the dynamic yank peak**. Where nothing can be screwed (classroom table): **one 18 mm plywood sheet (700 x 800 mm per robot, or 800 x 800 mm shared by both robots) held by 4 C-clamps at the front AND rear desk edge**
+(needs <= 160 N per clamp even with the pads 220 mm inside the edge; hand-tight is 500 N).
+
+## Candidates (smallest change first)
+
+| # | candidate | parts / user steps | worst numbers (11 cases, follower + leader) | verdict |
+|---|---|---|---|---|
+| K0 | plate free-standing | none | static far reach SF 0.28-0.41, blocked TCP 0.00, e7-e5 SF 0.27 (tips) | FAIL |
+| K1 | operating limits only | software | static SF >= 2 only for TCP reach <= 270 mm (a far corner of a 57 mm board needs ~560 mm); to pass the fault case the servo torque limit would have to be <= 2% of stall, which cannot hold the arm's own gravity torque (1.2 N.m) | FAIL (proof) |
+| K2 | ballast on the plate | kg of metal | no ballast <= 200 kg passes (sliding at mu 0.3-0.5 and tipping), at the plate centre or at the corners | FAIL |
+| K3 | 2 rear clamps (61 N spring clamps / 500 N C-clamps) | 2 clamps | pull per clamp up to 3098 N (leader yank), 1286 N blocked TCP; the clamp lever from the rear tipping edge is 20 mm | FAIL |
+| K3c | 4 C-clamps at a desk corner (2 rear + 2 side) | 4 clamps | 605 N vs 500 N (leader yank), all else passes | FAIL (1 case) |
+| K4a | 4 corner #8 wood screws | 4 pilot holes + 4 screws | 269 N vs 250 N (yank); sim dynamic peak 250-306 N | FAIL (yank) |
+| K4b | **4 corner M4 T-nuts / inserts + M4 x 40 bolts** | 4 holes, 4 inserts, 4 bolts | worst 269 N quasi-static, 306 N dynamic (sim) vs 600 N: **SF 2.0** | **PASS** |
+| K4c | 4 corner #10 x 50 screws (30 mm thread) | 4 pilot holes + 4 screws | 306 N dynamic vs ~450 N (assumed): SF 1.5 | PASS (marginal) |
+| K5 | one ply sheet 700 x 800 x 18 + 4 desk-edge C-clamps | lay sheet, 4 clamps | <= 106 N per clamp vs 500 N (SF >= 4.7); sheet alone slides (SF 0.04-0.4) and tips in a fault | **PASS** |
+| K6 | shared sheet 800 x 800 x 18, 2 robots facing, 4 desk-edge C-clamps | lay sheet, 4 clamps | <= 123 N vs 500 N; 2 rear clamps only: 4598 N, FAIL | **PASS** |
+| K7 | lighter links | reprint | helps only the static case; stall, hand and yank loads are servo / human limited | FAIL |
+
+Hooks (a lip under the desk edge, printed or ply, assumed 800 N): same load as the clamps (106-123 N), so they are a slightly more robust replacement for the clamps, not a different geometry. **No hook or clamp at the rear edge alone can resist the base lifting about the rear edge**: the pad is 20 mm from that pivot. The fix is hold-downs at the far edge (or at the corners), which is what K4, K5 and K6 do.
+
+## PASS table, quasi-static wrench model (SF 2 static / operating / hand, 1.5 faults; pull per fastener / capacity, mu 0.3)
+
+Load cases, all within joint limits, full 9 x 9 x 9 x 7 grid, spring on, rotor inertia, only external forces on robot + plate: static (incl. far-reach pose), e7-e5 (the IK agent's torque-feasible path,
+50 Hz), AlphaZero trace (both robots), IK-limit accelerations (AMAX, torque capped), stall-bound accelerations, blocked TCP at servo stall in every direction (TCP >= 60 mm from the pan axis),
+collision stall, human 30 N (min of 30 N and the servo limit) push or pull, leader static, leader hand 30 N, leader yank 90 N peak.
+
+| case | plate free | plate + 2 rear 500 N clamps | plate + 4 #8 screws (250) | plate + 4 M4 inserts (600) | sheet 700x800 free | sheet + 4 edge clamps (500) |
+|---|---|---|---|---|---|---|
+| follower static far reach (2) | SF 0.28 | 23 | 9 | 9 | 14.0 | 0 |
+| follower e7-e5 (2) | 0.27 | 6 | 6 | 6 | 9.1 | 0 |
+| follower AlphaZero (2) | 0.21 | 6 | 6 | 6 | 7.5 | 0 |
+| follower IK-limit accel (2) | 0.01 | 313 | 30 | 30 | 0.65 | 0 |
+| follower stall-bound accel (2) | 0.01 | 372 | 37 | 37 | 0.61 | 0 |
+| follower blocked TCP (1.5) | 0.00 | 1286 FAIL | 112 | 112 | 0.09 | 32 |
+| follower collision stall (2) | 0.00 | 1721 FAIL | 150 | 150 | 0.09 | 49 |
+| follower human 30 N (2) | 0.00 | 1156 FAIL | 102 | 102 | 0.22 | 20 |
+| leader static (2) | 0.34 | 10 | 7 | 7 | 17.3 | 0 |
+| leader hand 30 N (2) | 0.00 | 1267 FAIL | 110 | 110 | 0.12 | 31 |
+| leader yank 90 N (1.5) | 0.00 | 3098 FAIL | **269 FAIL** | 269 | 0.00 | 106 |
+
+Two robots on one 800 x 800 sheet, both at their worst at the same time (summed per tipping edge): follower AlphaZero + leader hand 30 N 25 N per clamp; follower stall + leader hand 57 N; follower human 30 N + leader yank 90 N 123 N (cap 500 N); free-standing SF 0.00-0.14 (slides); with 2 rear clamps only 977-4598 N FAIL.
+A person pulling UP or pushing down 30 N anywhere on the sheet edge: tipping SF 34 with the clamps, 1.19 (single) / 1.35 (two-robot) without.
+
+## Second, independent method: MuJoCo free-base simulation
+
+`antitip_freebase.py`: the base + plate (or sheet + 1.5 kg board) is a free body on four corner feet, table mu 0.3; the long arm with the real spring (spatial tendon, 302 N/m, free length 70 mm), position servos with forcerange +-2.94 N.m, kp 998, kv 2.73, armature, damping, friction loss, joint limits; hold-downs are unilateral explicit springs (50 kN/m) saturating at the pull-out capacity and sliding at the shear capacity. Results (`freebase_ramp.json`, `freebase_traj.json`, `freebase_sheet.json`, `freebase_yank.json`):
+
+* Stall / hand force ramps at the worst sample per tipping edge (follower 50 N stall, leader 30 N), 0.9 x stall to stay off the point where the arm itself collapses:
+  fastener pull 60.1 / 62.7 / 62.7 / 61.4 N (follower, quasi-static 60 / 62 / 63 / 61) and 47.8 / 48.6 / 47.0 / 47.1 N (leader, quasi-static 47 / 48 / 46 / 46): **agree within 2% in 8 of 8**.
+  Lift-off scale of the free plate: sim 0.043 / 0.081 / 0.059 / 0.060 vs quasi-static 0.030 / 0.064 / 0.046 / 0.048 (the sim detects a 0.3 mm corner rise, so it is later by 0.01-0.02); leader front 0.028 vs 0.015, leader left / right 0.12 vs 0.11. One disagreement: leader rear, the sim already shows a corner > 0.3 mm at rest where the model predicts lift-off at 0.12 (not explained; the screws carry 48.6 N in both).
+* e7-e5 (50 Hz command): free plate lifts 66% of the time (model: SF < 1 in 64% of the frames, frame-by-frame agreement 97%), flips up to 242 mm and slides 390 mm; with 4 screws the pull is 2.3 N (model 2.3 N), slip 0.01 mm, corr. 0.92.
+* AlphaZero trace, robot 0 (frame time 0.08 s, calibrated so that peak speeds equal VMAX): free plate lifts 26% of the time (model 22%, agreement 89%); screws: sim 6.0 N vs model 2.1 N (the model sees accelerations smoothed at 12.5 Hz; both far below the capacity), slip 0.05 mm.
+* Power loss from the far-reach pose (servos off, arm collapses on its joint stops): free plate lifts 110 mm and slides 167 mm; with 4 screws 22 N pull, 1.5 N shear, 0.4 mm lift.
+* Leader yank, 90 N for 30 ms: sim peak pull 241-306 N vs 159-179 N quasi-static (dynamic factor 1.5-1.7; 10 ms: 95-110 N; 60 ms: 254-306 N). #8 screws (250 N) are pulled out, M4 inserts hold with margin 2.0.
+* Sheet 700 x 800 x 18 with 4 clamps (hold 500 N): no lift (< 0.2 mm), slip <= 0.3 mm, clamp pull <= 9 N and shear <= 15 N in the worst stall / hand samples (model 9 / 0 N); free-standing it slides 22-3060 mm and one stall sample lifts 47 mm.
+
+Differences to remember: the model treats the clamp as a dead preload (Model A), the sim as a stiff unilateral hold (Model B); both pass. The sim uses 4 corner feet (a 4-point support is statically indeterminate, so single feet can be unloaded without tipping, hence lift is measured as corner height).
+
+## What is assumed, and the 5-minute test for each (build checklist)
+
+All hardware capacities are ASSUMPTIONS (typical values for pine / birch ply), not measurements. Tools: a digital luggage scale with peak hold (50 kg), a bathroom scale, a 5 kg weight.
+
+1. **Fastener pull-out (assumed #8 250 N, #10 x 50 ~450 N, M4 insert 600 N).** Fit one fastener in the bench / sheet exactly as built, hook the luggage scale to the head with a loop, pull straight up smoothly to 40 kgf (392 N = 1.3 x the dynamic yank peak of 306 N). It must hold without creep; repeat on the weakest corner. If it fails: longer screw, epoxy the insert, or use a washer-plate.
+2. **C-clamp hand-tight force (assumed 500 N).** Put the clamp on the bathroom scale with a spacer, tighten it as you would at the desk (not with a tool): read kgf x 9.81. Needs >= 200 N (the model needs <= 160 N); also check the clamp does not slip off a rounded desk edge by pulling the sheet edge up with the luggage scale to 15 kgf.
+3. **Friction mu (assumed 0.3 bare ply on laminate, 0.5 rubber feet).** Put the 5 kg weight on the plate / sheet, pull horizontally with the luggage scale, read the slide force: mu = F / (m g). If mu < 0.2 add rubber feet.
+4. **Leader yank (assumed 90 N peak for 30 ms).** Tie a rope between the leader handle and the luggage scale (peak hold), have the operator yank the handle as hard as is plausible, read the peak. Redo the design check if the peak is above 90 N (loads scale linearly).
+5. **Servo stall force at the TCP (model: up to 50 N at the capped directions, 18 N pressing down at far reach).** At a pose, pull the TCP with the luggage scale until the arm yields; compare.
+6. **Desk edge.** Edge thickness <= the clamp throat (>= 50 mm) and the desk depth >= sheet depth minus the pad inset (pads 20-220 mm in cost only +50 N); no rounded or bevelled edge (use a printed hook or clamp pads otherwise).
+
+## Does the robot stay functional?
+
+* Reach: `reach.evaluate('long', ...)` with the pan axis at `layout.recommended_gap(border)` (100 mm for borders <= 40, 113 mm for 41-51 mm) gives **64/64 squares at <= 15 deg (G15, W15, A15 all true)** for 45, 51 and 57 mm squares and borders 10, 25, 40, 51 mm. The hold-down changes nothing about the pan-axis position, so reach is unchanged.
+* Plate placement with the pan axis 45 mm from the plate front edge: the front edge is 55 mm (borders <= 40) or 68 mm (border 51) from the playing area, clearing the border by 15 mm (40 mm border) to 45 mm (10 mm border); the front screw heads are 75-88 mm from the playing area. Back to the plate: 205 mm behind the pan axis.
+* Spring strut sweeps 80 mm behind the pan axis; the nearest screw is 108 mm (front screws at +25 mm, +-105 mm) and the rear ones 213 mm. The base housing is 87 x 110 mm (x -61 ... +26 mm, y +-55 mm from the pan axis) and does not touch the screws. The real strut STL has not been loaded: the print-kit agent should confirm with the STL.
+* Clock, trays, captures: they sit beside the board at >= border + 35 mm, in the range of the board, never over the plate (the plate ends 45 mm ahead of the pan axis). On the sheet they are on the same platform (sheet width 800 mm: board 456 + trays + clock on one side, robots offset 100 mm).
+* Board: pressing 50 N stall into the board exceeds the board's friction (4.4 N per kg), so the board needs locating stops (6 mm ply cleats) on the sheet; on a free board the pressing force is internal to the sheet only if the board is fixed to it.
+* Camera pole and `overhead_pose()`: not changed by the plate; if the pole stands on the plate or sheet its weight (not modelled) only helps the free-standing tipping margin, but it adds a lever for sway: please keep it on the sheet or independent. Camera agent to confirm.
+* Two robots: 800 x 800 sheet, robots 52 mm in from opposite edges, pan axes 682 mm apart at gap 113 mm.
+* Print bed: no printed part is needed; an optional printed hook <= 120 x 60 mm fits the 250 x 210 mm bed with margin.
+* Cables and leader workspace: cable drag (a few N) is negligible against the fastener shear (<= 59 N) and pad friction (150 N each); the leader workspace is unchanged (it is the same plate with the same pan axis).
+
+## What the user must do
+
+Bench: cut / use the 250 x 250 x 12 plate, drill 4 holes o5.5 mm 20 mm from the corners, fit 4 M4 T-nuts or threaded inserts in an 18 mm ply bench board, bolt the plate down (M4 x 40 + o12 washers), place the robot base (pan axis 45 mm from the front edge). Desk: cut the 700 x 800 x 18 mm sheet (or 800 x 800 for two robots), put the board against the cleats, clamp 4 C-clamps (>= 100 mm, throat >= 50 mm) to the front and rear desk edge, pads at y = +-250 mm. Then run the checklist.
+
+## Caveats
+
+* The 90 N leader yank, the 1.5 kg board + clock, the hardware capacities and mu are assumptions (tests above). Everything else is computed.
+* Stall forces are capped at 50 N in directions where the servos never reach stall (arm stretched along the force); 0.1% of the samples hit that cap.
+* The free-base sim covers one robot per plate; the two-robot case uses the quasi-static model with both robots at their worst on the same tipping edge (conservative), plus the real AlphaZero trace of both robots (no frame-wise sum of both robots was run in the sim).
+* The sim holds are explicit springs (dt 0.0005 s trajectories, 0.0002 s for the yank); at dt 1 ms they chatter, so those numbers were discarded.

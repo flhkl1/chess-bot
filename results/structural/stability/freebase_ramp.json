@@ -19,13 +19,13 @@
    "qs_lambda_lift": 0.03032211164471963,
    "qs_edge": "front",
    "qs_tension_N": 59.80985838988022,
-   "sim_free_lambda_lift": 0.04274999999994045,
+   "sim_free_lambda_lift": 0.042625000000056534,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 60.07054720005071,
-   "sim_screw_max_shear_N": 13.617410047714703,
+   "sim_screw_max_tension_N": 60.07415675381173,
+   "sim_screw_max_shear_N": 13.61751088231356,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.20019845940260383
+   "sim_screw_slip_mm": 0.20019227908765377
   },
   {
    "lam_end": 0.9,
@@ -46,13 +46,13 @@
    "qs_lambda_lift": 0.06402569905426672,
    "qs_edge": "rear",
    "qs_tension_N": 61.93118215869918,
-   "sim_free_lambda_lift": 0.08274999999993604,
+   "sim_free_lambda_lift": 0.08137500000006948,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 62.746299770990795,
-   "sim_screw_max_shear_N": 14.39345544808412,
+   "sim_screw_max_tension_N": 62.741480808449445,
+   "sim_screw_max_shear_N": 14.393540983785947,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.1960938709681315
+   "sim_screw_slip_mm": 0.19609285155857026
   },
   {
    "lam_end": 0.9,
@@ -73,13 +73,13 @@
    "qs_lambda_lift": 0.04644781126847207,
    "qs_edge": "left",
    "qs_tension_N": 62.742785319057575,
-   "sim_free_lambda_lift": 0.06024999999993852,
+   "sim_free_lambda_lift": 0.05887500000006196,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 62.72863736913787,
-   "sim_screw_max_shear_N": 18.866461715540908,
+   "sim_screw_max_tension_N": 62.72829418424861,
+   "sim_screw_max_shear_N": 18.866288662973247,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.2577462051024034
+   "sim_screw_slip_mm": 0.2577331195765417
   },
   {
    "lam_end": 0.9,
@@ -100,13 +100,13 @@
    "qs_lambda_lift": 0.04779534594199703,
    "qs_edge": "right",
    "qs_tension_N": 61.46851378779914,
-   "sim_free_lambda_lift": 0.06024999999993852,
+   "sim_free_lambda_lift": 0.06012500000006238,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 61.421179721367096,
-   "sim_screw_max_shear_N": 18.43742655267078,
+   "sim_screw_max_tension_N": 61.421026870153945,
+   "sim_screw_max_shear_N": 18.43748663475329,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.2500226685394852
+   "sim_screw_slip_mm": 0.2500097048824522
   },
   {
    "lam_end": 0.9,
@@ -127,13 +127,13 @@
    "qs_lambda_lift": 0.015406887897936724,
    "qs_edge": "front",
    "qs_tension_N": 47.09916891314208,
-   "sim_free_lambda_lift": 0.0277499999999421,
+   "sim_free_lambda_lift": 0.027625000000051525,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 47.745376317474125,
-   "sim_screw_max_shear_N": 6.962518925497131,
+   "sim_screw_max_tension_N": 47.75163333963118,
+   "sim_screw_max_shear_N": 6.961500829760366,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.13114897379820198
+   "sim_screw_slip_mm": 0.131146026218803
   },
   {
    "lam_end": 0.9,
@@ -154,13 +154,13 @@
    "qs_lambda_lift": 0.1214683104049002,
    "qs_edge": "rear",
    "qs_tension_N": 48.03815643109916,
-   "sim_free_lambda_lift": 0.00024999999994512745,
+   "sim_free_lambda_lift": 0.00012500000004234124,
    "sim_free_lift_at_rest": true,
-   "sim_screw_max_tension_N": 48.57208545034578,
-   "sim_screw_max_shear_N": 5.483223534584991,
+   "sim_screw_max_tension_N": 48.58544312597983,
+   "sim_screw_max_shear_N": 5.482218871406371,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.10200190321353513
+   "sim_screw_slip_mm": 0.10198925854395133
   },
   {
    "lam_end": 0.9,
@@ -181,13 +181,13 @@
    "qs_lambda_lift": 0.1072636033802872,
    "qs_edge": "left",
    "qs_tension_N": 45.973841675342726,
-   "sim_free_lambda_lift": 0.12274999999993164,
+   "sim_free_lambda_lift": 0.12137500000008283,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 46.97750850221184,
-   "sim_screw_max_shear_N": 8.030311569894875,
+   "sim_screw_max_tension_N": 46.99122889265356,
+   "sim_screw_max_shear_N": 8.028193605460586,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.11885022233500221
+   "sim_screw_slip_mm": 0.11884185531385986
   },
   {
    "lam_end": 0.9,
@@ -208,13 +208,13 @@
    "qs_lambda_lift": 0.10758149479486516,
    "qs_edge": "right",
    "qs_tension_N": 45.84941848922685,
-   "sim_free_lambda_lift": 0.12274999999993164,
+   "sim_free_lambda_lift": 0.12137500000008283,
    "sim_free_lift_at_rest": false,
-   "sim_screw_max_tension_N": 47.0703997083148,
-   "sim_screw_max_shear_N": 7.835634115796311,
+   "sim_screw_max_tension_N": 47.08467675632482,
+   "sim_screw_max_shear_N": 7.833471281497374,
    "sim_screw_min_foot_N": 0.0,
    "sim_screw_lift": true,
-   "sim_screw_slip_mm": 0.12091774689470565
+   "sim_screw_slip_mm": 0.12090941429719998
   }
  ],
  "traj": [],
