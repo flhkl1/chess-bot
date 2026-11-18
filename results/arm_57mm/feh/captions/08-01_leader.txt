@@ -1,0 +1,1 @@
+Leader counterpart: same plates as the follower (267 / 256 mm, +8 h and 232 g in the stock section), a shoulder spring (gravity torque 1.86 N.m at full stretch vs 0.85 stock, 1.22 Extended), 1/345 servos on shoulder and elbow. A rail or a second station would need no new leader plates; the extra joint needs a leader joint with an STS3215 encoder and a 7-joint config.

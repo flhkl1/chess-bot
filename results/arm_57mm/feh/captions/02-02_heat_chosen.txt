@@ -1,0 +1,1 @@
+The user's heat map for the chosen point. short (stock): 24/64 green, 18 squares unreachable; Extended +50/+50: 44/64 green; +112.5/+112.5: 62/64 (corners 30 deg); LONG +125/+125: 64/64 green, far rank 15 deg, the rest vertical. Base mid-side, pan axis 60-82 mm from the playing area.

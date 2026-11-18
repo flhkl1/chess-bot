@@ -1,0 +1,1 @@
+Bed fit of the split link pieces (one piece per print). Dashed = 10 mm margin. Upper arm A 140 x 52, B 158 x 70; forearm A 156 x 65, B 140 x 52 mm: all fit the MK3S+ (250 x 210) straight and a 180 x 180 bed with the margin; the one-piece links (282 / 281 mm) fit only the X1C, diagonally.

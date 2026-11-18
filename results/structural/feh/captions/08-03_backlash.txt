@@ -1,0 +1,1 @@
+Backlash measurement procedure for the real arm (dial gauge at the TCP, reversing loads per joint, then the analysis script); added to the build checklist.

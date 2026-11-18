@@ -1,0 +1,1 @@
+Appendix: the other routes at 57 mm. All green: longer links (+115 / +125), extra joint + 130 mm link (same reach, +1 servo), boom rail over the board (120 mm travel), two stations. Not green: Extended today, lateral rail, depth rail BESIDE the board (far files at 60 deg), table-level depth rail.

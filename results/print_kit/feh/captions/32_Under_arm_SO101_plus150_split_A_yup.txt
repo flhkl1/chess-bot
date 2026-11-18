@@ -1,0 +1,5 @@
+Forearm, two-piece: piece A standing on its cheek face (LEADER elbow end, 6 perimeters, brim)
+ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (leader); elbow-end horn-screw holes with the layers parallel to the arm plane (issue #67 structural fix); use instead of the flat piece A for the leader
+Printed as shown (z up), size 156 x 24 x 65 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 3h 19m 21s, 71 g (+21 g support); MK3S+ 7h 16m 29s, 67 g (+18 g support).
+File: stl/split/Under_arm_SO101_plus150_split_A_yup.stl
