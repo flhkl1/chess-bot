@@ -1,0 +1,83 @@
+[
+ {
+  "case": "e7-e5 (50 Hz command) / free",
+  "n_frames": 3202,
+  "qs_min_SF_free": 0.37929517165360294,
+  "qs_frac_frames_SF_lt_1": 0.6424109931292942,
+  "sim_max_lift_mm": 241.88919581682256,
+  "sim_frac_time_lifted": 0.6588654680719157,
+  "sim_slip_mm": 390.41654272594025,
+  "agree_frac_lift_vs_SFlt1": 0.9703967761934283
+ },
+ {
+  "case": "e7-e5 (50 Hz command) / 4 screws",
+  "n_frames": 3202,
+  "qs_min_SF_free": 0.37929517165360294,
+  "qs_frac_frames_SF_lt_1": 0.6424109931292942,
+  "qs_max_tension_N": 2.3228138429926886,
+  "sim_max_tension_N": 250.0,
+  "sim_max_shear_N": 250.00000000000006,
+  "sim_slip_mm": 857.3859997951646,
+  "corr_tension": 0.011394512855205187,
+  "sim_min_pull_margin_N": 0.0
+ },
+ {
+  "case": "AlphaZero trace, robot 0 / free",
+  "n_frames": 1064,
+  "qs_min_SF_free": 0.403231771997739,
+  "qs_frac_frames_SF_lt_1": 0.21710526315789475,
+  "sim_max_lift_mm": 242.00698656527823,
+  "sim_frac_time_lifted": 0.265139116202946,
+  "sim_slip_mm": 412.9264618430179,
+  "agree_frac_lift_vs_SFlt1": 0.8912789338321253
+ },
+ {
+  "case": "AlphaZero trace, robot 0 / 4 screws",
+  "n_frames": 1064,
+  "qs_min_SF_free": 0.403231771997739,
+  "qs_frac_frames_SF_lt_1": 0.21710526315789475,
+  "qs_max_tension_N": 2.100668605863782,
+  "sim_max_tension_N": 250.0,
+  "sim_max_shear_N": 250.00000000000009,
+  "sim_slip_mm": 358.404463452425,
+  "corr_tension": 0.05084756663596323,
+  "sim_min_pull_margin_N": 0.0
+ },
+ {
+  "case": "power loss from far reach / free",
+  "sim_max_lift_mm": 110.36888878699602,
+  "sim_slip_mm": 166.36861074897087,
+  "sim_min_foot_N": 0.0,
+  "sim_max_tension_N": null,
+  "sim_max_shear_N": null
+ },
+ {
+  "case": "power loss from far reach / 4 screws",
+  "sim_max_lift_mm": 0.3790104519908327,
+  "sim_slip_mm": 0.027278643115567432,
+  "sim_min_foot_N": 0.0,
+  "sim_max_tension_N": 18.89553700746855,
+  "sim_max_shear_N": 1.4856531037736052
+ },
+ {
+  "case": "leader yank 90 N / 30 ms, edge front",
+  "qs_tension_N": 158.9113154971938,
+  "sim_peak_tension_N": 250.0,
+  "sim_peak_shear_N": 250.00000000000009,
+  "sim_slip_mm": 73.75317522115233
+ },
+ {
+  "case": "leader yank 90 N / 30 ms, edge rear",
+  "qs_tension_N": 179.0144023371944,
+  "sim_peak_tension_N": 250.0,
+  "sim_peak_shear_N": 250.00000000000006,
+  "sim_slip_mm": 35.35148904543601
+ },
+ {
+  "case": "leader yank 90 N / 30 ms, edge left",
+  "qs_tension_N": 167.76094257028723,
+  "sim_peak_tension_N": 250.0,
+  "sim_peak_shear_N": 250.00000000000006,
+  "sim_slip_mm": 35.459572250240946
+ }
+]
