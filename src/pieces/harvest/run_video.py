@@ -35,4 +35,5 @@ if todo:
         print("fetch problem", r.stderr[-300:]); sys.exit(2)
 subprocess.run(["dibs", "run", "--cpus", "2", "--mem", "3G", "--vram", "2G", "--time", "10m", "--name", f"read-{V}", "--", PY, f"{H}/read_frames.py", "--frames", fd, "--out", rd, "--zooms", a.zooms] + (["--crops", a.crops] if a.crops else []), check=True)
 subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--out", ac] + (["--roi", a.roi] if a.roi else []), check=True)
+subprocess.run([PY, f"{H}/filters.py", "--acc", ac, "--out", ac], check=True)  # temporal / board identity / variation filters (rewrites ok flags)
 subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", V, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)

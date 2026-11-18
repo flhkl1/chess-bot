@@ -8,6 +8,7 @@ import cv2, numpy as np
 import chess
 sys.path.insert(0, "src/pieces/harvest")
 from align import pos_labels
+import filters
 
 def dedup_g(g):
     seen, out = set(), []
@@ -34,6 +35,11 @@ for acc, fd, v in zip(a.acc.split(","), a.frames.split(","), a.video.split(","))
         bad = np.nonzero(y != rd)[0]
         if not 1 <= len(bad) <= 8:
             continue
+        try:  # analysis / variation boards are not worth a human question
+            if filters.variation(r, filters.game_info(r["pgn"], r["gname"])):
+                continue
+        except Exception:
+            pass
         fid = f"{v}_{r['id']}"
         if fid in have:
             continue
