@@ -81,12 +81,13 @@ With the upper arm on the shoulder and the follower powered (or by hand), hold i
 
 Per link: piece A, piece B, one splice-plate print (`slicer/<printer>/6_split_{upper,forearm}_{A,B,plates}.3mf`); the shoulder bracket with the spring strut is unchanged (3 h 28 m on the X1C, 8 h 15 m on the MK3S+). Print piece B of the upper arm (the one with the spring ear) first, then fit the splice on that link before printing the rest. **The splice is bearing-type (issue #67): bring, per link, 8 x M3 x 20 mm socket cap screws, 8 M3 nyloc nuts and 8 x 3 mm steel dowel pins (32 of each for four links), a 2.5 mm hex key and a 3.0 mm drill bit in a pin vise** (shopping list in `BOM.md`; assembly, reaming and the re-torque step in `ASSEMBLY.md`).
 
-**Leader forearm: use the two-piece forearm and print piece A UPRIGHT** (`6_split_forearm_A_yup`, standing on its cheek face, 6 perimeters, 5 mm brim, supports under the far cheek): the elbow-end horn-screw holes see the hand load in the layer plane instead of across the layers (structural finding: the flat print failed at about 11 N). The follower may keep the one-piece forearm.
+**Leader upper arm AND forearm: use the two-piece links and print the yoke pieces UPRIGHT: upper-arm piece B (shoulder end, with the spring ear) as `6_split_upper_B_yup` (4 h 57 m, 110 g on the X1C, 11 h 14 m on the MK3S+) and forearm piece A (elbow end) as `6_split_forearm_A_yup`** (each standing on its cheek face, 6 perimeters, 5 mm brim, supports under the far prong): the horn-screw holes see the hand load in the layer plane instead of across the layers (structural finding: the flat print failed at about 11 N). The follower may keep the one-piece links (its worst case is the servo stall, a third of the hand case).
 
 | Plate (3MF) | X1C | MK3S+ |
 | --- | --- | --- |
 | `6_split_upper_A` | 2 h 36 m, 60 g | 6 h 12 m, 57 g |
 | `6_split_upper_B` | 3 h 20 m, 89 g | 8 h 03 m, 85 g |
+| `6_split_upper_B_yup` | 4 h 57 m, 110 g | 11 h 14 m, 104 g |
 | `6_split_upper_plates` | 1 h 13 m, 30 g | 2 h 34 m, 29 g |
 | `6_split_forearm_A` | 2 h 06 m, 52 g | 5 h 05 m, 50 g |
 | `6_split_forearm_A_yup` | 3 h 19 m, 71 g | 7 h 16 m, 67 g |
