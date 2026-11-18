@@ -120,6 +120,9 @@ Border unknown on 3 scenes (frame the colour of the table / black on black).
 ### Knight head (3 scenes, 12 knights)
 Head length error -6.8 to +7.0 mm; heading error 87 deg median |err| over 12 knights (individual errors 4, -137, 173, 40, 151, 14, 54, -120, 111, -63, 43, -170): indistinguishable from random. The head box length is only roughly right and the heading is NOT measured, which is why the exported knight is its envelope and `has_head_orientation` is false.
 
+### King height: the tail and the FIDE prior
+King height errors on the bench (mm, sorted): -14.6, -14.6, -6.5, -4.3 ... 0: two scenes lose the thin cross (the calibrated 1 sigma floor of 5 mm leaves 9 % of scenes beyond 2 sigma for this one cell, so the king height alone is NOT covered by the generic floor). The castling carry lifts the rook over the king, so an underestimated king is the dangerous direction. `profile.king_floor`: the king is always taller than the queen (FIDE C.02 95 vs 85 mm; 8-15 mm in all 11 library sets), so K height := max(K, Q + 7 mm), with the missing slices added at the last radius and sigma 2.2 mm. On the 22 scenes this gives median 1.5 mm, 95th percentile 3.3 mm, worst underestimate -3.0 mm (0 of 22 under by more than 3 mm; without it 2 of 22 were under by more than 6 mm). The direct measurement of the cross (a horizontal wrist side-look at the king top) is the planned fix for the 15 mm tail in the image itself; the prior covers it until then. Slide 05/10 show the raw (pre-prior) tail.
+
 ### Limits and open items
 - Sim only: no real photo has been measured yet; the segmentation is a per-scene colour classifier (a black set on a black board, or ivory on cream, will be flagged inseparable, not solved); the board corners are the #35 sim shortcut (projected true corners + 0.4 px).
 - The bench is 19-22 scenes, the calibration of sigma and the bias table are fitted on it; they should be refitted when a real set is available.

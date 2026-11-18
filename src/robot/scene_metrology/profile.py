@@ -285,6 +285,33 @@ def knight_envelope(profile):
     return q
 
 
+KING_OVER_QUEEN_MM = 7.0      # FIDE C.02: king 95, queen 85 mm; in the 11-set library the king is 8-15 mm taller than the queen
+
+
+def king_floor(profile, margin_mm=KING_OVER_QUEEN_MM):
+    """The king is always taller than the queen (FIDE; library gaps 8-15 mm): K height := max(K, Q + margin). The king's cross is 3 px wide at 1 px/mm and
+    the fit sometimes loses it (95th percentile error 11-15 mm), the queen is far more robust. Extra slices (radius of the last one) cover the added height.
+    On the bench this takes the worst king-height underestimate from -11 to -3 mm."""
+    import copy
+    q = copy.deepcopy(profile)
+    K, Qn = q["pieces"].get("K"), q["pieces"].get("Q")
+    if not K or not Qn:
+        return q
+    want = Qn["height"] + margin_mm * 1e-3
+    K["height_sigma"] = 2.2e-3          # RMS error of max(K, Q + 7 mm) on the 22-scene bench (median 1.5, 95th 3.3, worst -3.0 mm)
+    if K["height"] < want:
+        dz = K["profile_dz"]
+        z = K["profile"][-1][0]
+        r = K["profile"][-1][1]
+        while z + dz < want:
+            z += dz
+            K["profile"].append([z, r])
+            K["r_sigma"].append(K["r_sigma"][-1])
+        K["height"] = want
+        K["king_height_from_queen_prior"] = True
+    return q
+
+
 def inflate(profile, k=2.0):
     """Planning-safe copy: every slice radius + k * its sigma, every height + k * sigma (clearance margins grow with uncertainty)."""
     import copy

@@ -116,6 +116,7 @@ def main():
     prof = PR.apply_floors(PR.knight_envelope(prof))
     if "--bias" in sys.argv:
         prof = PR.apply_bias(prof, json.load(open(sys.argv[sys.argv.index("--bias") + 1])))
+    prof = PR.king_floor(prof)
     border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025
     L_gt = PS.layout_for_set(name, "long", border=border)
     profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof, native_scale=L_gt.piece_scale)

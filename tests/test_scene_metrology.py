@@ -120,3 +120,12 @@ def test_placement_advice_sign(ymin, expect_move, inside):
 def test_unknown_border_is_assumed_wide():
     a = PR.placement_advice(_BM(38.8 + 120.0, border=None))
     assert a["border_assumed"] is True
+
+
+def test_king_floor_lifts_a_truncated_king_only():
+    mk = lambda h: dict(height=h, height_sigma=0.001, profile=[[0.005 * (i + .5), 0.01] for i in range(int(h / 0.005))], profile_dz=0.005, r_sigma=[0.001] * int(h / 0.005))
+    prof = {"pieces": {"K": mk(0.070), "Q": mk(0.085)}}
+    q = PR.king_floor(prof)
+    assert abs(q["pieces"]["K"]["height"] - 0.092) < 1e-9 and q["pieces"]["K"]["profile"][-1][0] > 0.085
+    prof2 = {"pieces": {"K": mk(0.095), "Q": mk(0.085)}}
+    assert PR.king_floor(prof2)["pieces"]["K"]["height"] == 0.095
