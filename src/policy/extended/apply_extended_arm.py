@@ -7,12 +7,22 @@ forearm 135 -> 185 mm. Everything in vla-chess derives from assets/so101/so101.{
 the two link meshes there (the same numbers as src/robot/arms/so101_extended.*), and re-seeds the places
 that bake in stock joint angles (the IK seeds and the READY stance; see PATCHES below).
 
-  python src/policy/extended/apply_extended_arm.py <vla-chess dir>
+  python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--upper-mm 165] [--fore-mm 185]
+        [--cell-mm 30.9] [--board-x 0.0] [--board-y 0.238]
+
+Parametric for the final configuration (#31/#44): arm link lengths (the elbow and wrist offsets; READY is
+re-solved by IK for each), board square size and board centre (= base placement relative to the board: a rail
+position is a --board-x/--board-y shift). Caveats: the link meshes and masses are the PR #34 50 mm plates (exact
+only for 165/185; other lengths keep the kinematics exact and the plates approximate); the CHESS PIECES ARE NOT
+SCALED with --cell-mm (the 30.9 mm king stays 30.9 mm-board sized), so a bigger board here tests reach only.
 
 Idempotent: a marker file stops a second application.
 """
 import argparse
+import json
+import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -51,6 +61,19 @@ URDF = [
 ]
 
 
+def retarget(pairs, upper_mm, fore_mm):
+    """The pairs above are written for +50/+50 mm; rewrite the x offsets for other lengths."""
+    du, df = (upper_mm - 165.0) / 1000.0, (fore_mm - 185.0) / 1000.0   # relative to the +50/+50 numbers
+    out = []
+    for old, new, n in pairs:
+        new = re.sub(r"-0\.16257", lambda m: f"-{0.16257 + du:.7g}", new)
+        new = re.sub(r"-0\.1148499", lambda m: f"-{0.1148499 + df:.7g}", new)
+        new = re.sub(r"-0\.1724", lambda m: f"-{0.1724 + df:.7g}", new)
+        new = re.sub(r"-0\.1849", lambda m: f"-{0.1849 + df:.7g}", new)
+        out.append((old, new, n))
+    return out
+
+
 def sub(path: Path, pairs):
     s = path.read_text()
     for old, new, n in pairs:
@@ -60,36 +83,63 @@ def sub(path: Path, pairs):
     path.write_text(s)
 
 
-# Extra text patches (file, old, new).
-# READY: stock READY_TICKS put the extended gripper pointing up and out (TCP z 0.40 m). These ticks are the
-# extended arm's IK solution (unchanged pan, roll, gripper) for the SAME fingertip position and approach
-# direction as the stock READY, so the wrist camera sees what it saw before (TCP -17, 207, 257 mm).
-PATCHES = [
-    ("model.py",
-     '"wrist_flex": 3129, "wrist_roll": 2046, "gripper": 2128}',
-     '"wrist_flex": 2880, "wrist_roll": 2046, "gripper": 2128}'),
-    ("model.py", '"shoulder_lift": 1605, "elbow_flex": 1780,', '"shoulder_lift": 1355, "elbow_flex": 2280,'),
-]
+# Stock READY: fingertip (-17.2, 207.1, 257.0) mm, approach (-0.0878, 0.8386, -0.5376). For another arm the READY joint
+# angles are re-solved (IK) to the same fingertip point and approach, so the wrist camera starts with the same view
+# (the stock angles hold the extended gripper pointing up and out, TCP z 0.40 m). Pan, roll, gripper unchanged.
+READY_P = [-0.017243081557179237, 0.2071022972140255, 0.2570485559676616]
+READY_A = [-0.08780696499903895, 0.8386275816364236, -0.5375813577648506]
+SOLVE = """
+import sys, json, numpy as np
+sys.path.insert(0, '.')
+from arm import so101_kin as K, mapping as J
+import model as M
+q, pe, ae = K.ik(np.array(%s), approach=%s, q0=J.q_mjcf_from_ticks(M.READY_TICKS))
+assert pe < 1e-3 and ae < 0.02, (pe, ae)
+t = {m: int(round(2048 + (q[i] - J._CAL.offset[m]) / (2 * np.pi / 4096))) for i, m in enumerate(M.MOTOR_NAMES[:5])}
+print(json.dumps(t))
+"""
+
+
+def patch_text(root: Path, f: str, old: str, new: str):
+    s = (root / f).read_text()
+    if s.count(old) != 1:
+        sys.exit(f"{f}: expected 1 of {old!r}, found {s.count(old)}")
+    (root / f).write_text(s.replace(old, new))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vla_chess")
-    root = Path(ap.parse_args().vla_chess)
+    ap.add_argument("--upper-mm", type=float, default=165.0)
+    ap.add_argument("--fore-mm", type=float, default=185.0)
+    ap.add_argument("--cell-mm", type=float, default=30.9)
+    ap.add_argument("--board-x", type=float, default=0.0, help="board centre x (m), base frame")
+    ap.add_argument("--board-y", type=float, default=0.238, help="board centre y (m), base frame")
+    a = ap.parse_args()
+    root = Path(a.vla_chess)
     if (root / MARK).exists():
         print("already applied"); return
-    a = root / "assets" / "so101"
-    sub(a / "so101.xml", XML)
-    sub(a / "so101.urdf", URDF)
+    d = root / "assets" / "so101"
+    sub(d / "so101.xml", retarget(XML, a.upper_mm, a.fore_mm))
+    sub(d / "so101.urdf", retarget(URDF, a.upper_mm, a.fore_mm))
     for f in ("upper_arm_so101_v1_ext50_lp.stl", "under_arm_so101_v1_ext50_lp.stl"):
-        shutil.copy(ARMS / f, a / "assets" / f)
-    for f, old, new in PATCHES:
-        s = (root / f).read_text()
-        if s.count(old) != 1:
-            sys.exit(f"{f}: expected 1 of {old!r}, found {s.count(old)}")
-        (root / f).write_text(s.replace(old, new))
-    (root / MARK).write_text("extended SO-101 (165/185 mm)\n")
-    print("applied extended arm to", root)
+        shutil.copy(ARMS / f, d / "assets" / f)
+    if (a.cell_mm, a.board_x, a.board_y) != (30.9, 0.0, 0.238):
+        patch_text(root, "chess/task.py", "CELL = 0.2475 / N", f"CELL = {a.cell_mm / 1000.0!r}")
+        patch_text(root, "chess/task.py", "BOARD_CENTER = (0.0, 0.238)", f"BOARD_CENTER = ({a.board_x!r}, {a.board_y!r})")
+    out = subprocess.run([sys.executable, "-I", "-c", SOLVE % (READY_P, READY_A)], cwd=root,
+                         capture_output=True, text=True, env={"PYTHONPATH": str(root)})
+    if out.returncode:
+        sys.exit("READY solve failed:\n" + out.stderr[-800:])
+    t = json.loads(out.stdout.strip().splitlines()[-1])
+    m = (root / "model.py").read_text()
+    m2 = re.sub(r'READY_TICKS = \{[^}]*\}',
+                'READY_TICKS = {"shoulder_pan": 1980, "shoulder_lift": %d, "elbow_flex": %d,\n               "wrist_flex": %d, "wrist_roll": 2046, "gripper": 2128}'
+                % (t["shoulder_lift"], t["elbow_flex"], t["wrist_flex"]), m, count=1)
+    assert m2 != m
+    (root / "model.py").write_text(m2)
+    (root / MARK).write_text(json.dumps(vars(a)) + "\n")
+    print("applied to", root, "READY ticks", t)
 
 
 if __name__ == "__main__":
