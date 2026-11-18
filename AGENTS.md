@@ -15,3 +15,23 @@ Run `bd prime` for workflow context (after every compaction or new session).
 
 Do NOT run `bd github sync/push/pull` (it overwrites GitHub titles) and do NOT install bd git hooks
 (`.git/hooks` is shared by all worktrees). Do not hand-edit `.beads/issues.jsonl`.
+
+## HARD RULE: real teleop or recording with the LONG arm
+
+The robot (follower) arm is the long SO-101 (upper arm +140 mm, forearm +150 mm). The controller (leader) arm stays STOCK; see `docs/LEADER_STOCK.md`.
+
+**Never** run or recommend these with the long follower:
+- `lerobot-teleoperate` or `lerobot-record`;
+- `python -m lerobot...teleoperate` or `...record`;
+- `src/policy/record_demos.py`, until it is routed through the long-arm wrapper.
+
+LeRobot centres each joint on the middle of its calibrated range. The spring post cuts the long arm's shoulder range, so the stock chain drives the shoulder about 21° off. In simulation that made pickups miss by about 110 mm and knocked pieces over.
+
+**Always** use `src/robot/arms/leader_stock/teleop_long.py`, in three stages:
+1. `--dry-run`: the follower is never connected.
+2. `--check-only`: read-only.
+3. Live, with `--i-am-at-the-robot`.
+
+Use the recording counterpart of that wrapper once it exists. Calibrate the follower's shoulder_lift only down to the spring post, and never edit the calibration JSON by hand.
+
+If a user asks "how do I teleoperate or record with the long arm", point them to the "Teleop and calibration steps" section of `docs/LEADER_STOCK.md`. Agents never command the real robot themselves.
