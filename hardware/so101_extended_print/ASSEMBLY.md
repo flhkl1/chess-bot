@@ -72,7 +72,7 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] Horn screws tight; hang 1.5 kg at 0.2 m (2.94 N.m) for 10 min: no horn rotation, no cracks at the 4 holes.
 - [ ] **Backlash measured per joint** (dial gauge at the TCP, section 9 of the structural doc, `backlash_analyze.py`); far-square RSS error below 5 mm or compensate in software.
 - [ ] Splice (if the two-piece links are used): dowel holes reamed to zero slop (a loose 0.1 mm fit costs 1.9 mm at the TCP), M3 clamp bolts re-torqued after 1 h and 1 week.
-- [ ] Leader: forearm elbow-end piece printed standing (layer SF 2.8 at 20 N); the upper-arm shoulder-end piece is still printed flat (layer SF 0.63 at 20 N): do not pull the leader handle harder than about 6 N until the upper-arm fix exists.
+- [ ] (Archived: the leader stays stock, so this applies only to a long leader.) Leader: forearm elbow-end piece printed standing (layer SF 2.8 at 20 N); the upper-arm shoulder-end piece is still printed flat (layer SF 0.63 at 20 N): do not pull the leader handle harder than about 6 N until the upper-arm fix exists.
 
 ## Two-piece links: splice assembly, dowel pins and re-torque (issues #60, #67)
 
