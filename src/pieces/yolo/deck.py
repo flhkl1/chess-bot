@@ -19,7 +19,7 @@ import ycommon as Y  # noqa: E402
 
 FEH = f"{Y.OUT}/feh"
 C = {"vit": "#7a7a7a", "a": "#1b6ca8", "b": "#d9541e"}
-LAB = {"vit": "ViT-S pipeline (baseline)", "a": "YOLO-detect, same corners (a)", "b": "fully YOLO: pose + detect (b)"}
+LAB = {"vit": "ViT-S pipeline (baseline)", "a": "YOLO-detect, same corners (a)", "b": "fully YOLO: pose + refine + detect (b)"}
 SETNAMES = {"video_test": "held-out videos (1,906 validated)", "video_all_yunker": "Yunker test, all fetched", "video_all_chessflow": "ChessFlow test, all fetched", "chessred_test": "ChessReD test (306)", "fenit": "Fenit (299)", "fenit_auto": "Fenit, auto corners (299)", "chessred_test_auto": "ChessReD test, auto corners (306)",
             "chessq_ver30": "ChessQ verified corners (30)", "chessq_auto50": "ChessQ fully automatic (50)"}
 n_slide = [0]
@@ -37,7 +37,8 @@ def save(fig, name, caption):
 def text_slide(name, title, lines, caption):
     fig = plt.figure(figsize=(13, 7.5))
     fig.text(0.04, 0.94, title, fontsize=20, weight="bold", va="top")
-    fig.text(0.04, 0.86, "\n".join(lines), fontsize=12.5, va="top", family="monospace")
+    fs = min(12.5, 880 / (0.6 * max(len(x) for x in lines)))
+    fig.text(0.04, 0.86, "\n".join(lines), fontsize=fs, va="top", family="monospace")
     save(fig, name, caption)
 
 
@@ -77,17 +78,23 @@ def main(tag):
         for k, v in res.items():
             if isinstance(v, dict) and "yolo_a" in v:
                 groups[k] = v
+    for v in groups.values():  # headline "b" = pose-1 corners + the project's lattice refinement (raw pose kept as b_raw)
+        v["yolo_b_raw"] = v["yolo_b"]
+        if "yolo_b_refined" in v:
+            v["yolo_b"] = v["yolo_b_refined"]
+        if "paired_br_vs_vit" in v:
+            v["paired_b_vs_vit"] = v["paired_br_vs_vit"]
     order = [k for k in SETNAMES if k in groups]
     # --- headline table
     rows = []
     for k in order:
         v = groups[k]
-        rows.append([SETNAMES[k], str(g(v, "yolo_a", "all", "n")), fmt(g(v, "vit", "all")), fmt(g(v, "yolo_a", "all")), fmt(g(v, "yolo_b", "all"))])
+        rows.append([SETNAMES[k], str(g(v, "yolo_a", "all", "n")), fmt(g(v, "vit", "all")), fmt(g(v, "yolo_a", "all")), fmt(g(v, "yolo_b", "all")), fmt(g(v, "yolo_b_raw", "all"))])
     if "kripner" in sets:
         pass
     fig, ax = plt.subplots(figsize=(13, 0.55 * len(rows) + 1.6))
     ax.axis("off")
-    t = ax.table(cellText=rows, colLabels=["test set", "n", "ViT-S\nsquares / pieces / exact %", "YOLO-detect, same corners (a)", "fully YOLO (b)"], loc="center", cellLoc="center")
+    t = ax.table(cellText=rows, colLabels=["test set", "n", "ViT-S\nsquares / pieces / exact %", "YOLO-detect, same corners (a)", "fully YOLO,\npose + lattice refine (b)", "fully YOLO,\nraw pose corners"], loc="center", cellLoc="center")
     t.auto_set_font_size(False)
     t.set_fontsize(10.5)
     t.scale(1, 1.8)
@@ -96,9 +103,9 @@ def main(tag):
     # --- overview slide (first)
     ov = [f"YOLO11 as a base, scored on every test set against the multiset ViT-S pipeline (one seed each, confidence threshold {sc['thr']} chosen on validation).",
           "", "Models: yolo11s-pose (board: 4 corners + orientation) and yolo11s detect (12 piece classes, boxes from a documented cylinder rule).",
-          "Variants:  (a) YOLO-detect on the SAME corners as the ViT-S   (b) fully YOLO (pose corners + orientation, then detect).", "", "squares / pieces / exact boards (%):"]
+          "Variants:  (a) YOLO-detect on the SAME corners as the ViT-S   (b) fully YOLO (pose corners + orientation, lattice refinement, then detect; b-raw = without refinement).", "", "squares / pieces / exact boards (%):"]
     for r in rows:
-        ov.append(f"  {r[0][:38]:38s} ViT-S {r[2]:>20s}   a {r[3]:>20s}   b {r[4]:>20s}")
+        ov.append(f"  {r[0][:38]:38s} ViT-S {r[2]:>20s}   a {r[3]:>20s}   b {r[4]:>20s}   b-raw {r[5]:>20s}")
     ov += ["", "Slides: box rule QA, training, corners, headline table, accuracy by elevation / azimuth, per class, paired deltas,", "published baselines, Kripner robot frames, speed, fit checks.", "Confounds: samryan18 is in the YOLO train split but not the ViT-S one; one seed; labels of the piece boxes are rule-derived."]
     n_slide[0] = 0
     text_slide("overview", "YOLO11 vs ViT-S: overview", ov, "Overview: what was trained and scored, with the headline numbers per test set (squares / pieces / boards fully right). The following slides give the box rule, training, corners, and each comparison.")
@@ -172,7 +179,7 @@ def main(tag):
             ax.set_xlabel(ttl, fontsize=8)
         axs[0].set_ylabel("occupied squares read right, % (95% CI)")
         axs[0].legend(fontsize=6, loc="lower left")
-        save(fig, fn, f"Pieces right (occupied squares) by {ttl}, with 95% bootstrap CIs, all sets, ViT-S vs YOLO (a) and (b). Bins match the coordinator's angle study.")
+        save(fig, fn, f"Pieces right (occupied squares) by {ttl}, with 95% bootstrap CIs, all sets, ViT-S vs YOLO (a) and (b). Bins match the coordinator's angle study. Caution for the two all-fetched-frames sets: frames where the ViT-S pipeline found no board count as failures for it and for YOLO (a), and their elevation comes from the YOLO-pose corners, so the high-elevation bins there are mostly board-finding failures (n is small).")
     # --- per-class
     fig, axs = plt.subplots(1, len(order), figsize=(3.4 * len(order), 3.8), sharey=True)
     axs = np.atleast_1d(axs)
@@ -207,12 +214,12 @@ def main(tag):
     ax.axvline(0, color="k", lw=0.8)
     ax.set_yticks([p for p, _ in labels])
     ax.set_yticklabels([l for _, l in labels], fontsize=7)
-    ax.set_xlabel("YOLO minus ViT-S, percentage points (paired bootstrap 95% CI); per row top to bottom: squares, pieces, exact boards")
+    ax.set_xlabel("YOLO minus ViT-S, percentage points (paired bootstrap 95% CI); within each row group bottom to top: squares, pieces, exact boards")
     save(fig, "paired_delta", "Paired differences YOLO minus ViT-S on the same photos (blue: same corners; orange: fully YOLO). Right of 0 = YOLO better.")
     # --- published baselines: ChessQ and ChessReD
     q = g(groups, "chessq_auto50")
     if q:
-        fig, axs = plt.subplots(1, 2, figsize=(12, 4.3))
+        fig, axs = plt.subplots(1, 2, figsize=(12, 4.3), sharey=True)
         names = ["paper_large", "v4_lite", "v4_large", "ViT-S auto", "YOLO fully auto (b)", "YOLO-detect on ViT-S corners (a)"]
         sq = [83.4, 94.9, 96.8, g(q, "vit", "all", "squares"), g(q, "yolo_b", "all", "squares"), g(q, "yolo_a", "all", "squares")]
         ex = [18, 30, 52, g(q, "vit", "all", "exact"), g(q, "yolo_b", "all", "exact"), g(q, "yolo_a", "all", "exact")]

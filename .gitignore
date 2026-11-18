@@ -36,3 +36,4 @@ calib/photos/
 results/pieces/probe/*.pkl
 results/pieces/yolo/feh/
 results/pieces/yolo/qa/
+results/pieces/yolo/rows_*/
