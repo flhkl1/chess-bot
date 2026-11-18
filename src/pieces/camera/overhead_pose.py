@@ -42,7 +42,20 @@ KRIPNER_ELEV, KRIPNER_OFFSET = 57.2, 29.3        # deg: elevation at the board c
 IMAGING_Q = {"extended": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3], "long": [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3], "short": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3]}
 BAND = (45.0, 60.0)                               # good recognition band for the elevation of the camera seen from a square (deg)
 PAN_Y = 38.8                                     # pan axis is this far ahead of the arm-base origin (Kripner world frame / URDF base_link)
-BASE_DIST = {"short": 114.0 - PAN_Y, "extended": 70.0, "long": 70.0}   # recommended pan-axis to playing-area distance (mm): Kripner 114 from his base origin = 75.2 from the pan axis; arm-choice report 60-75
+BASE_DIST = {"short": 114.0 - PAN_Y, "extended": 100.0, "long": 100.0}   # pan-axis to playing-area distance (mm) for borders <= 40 mm; Kripner 114 from his base origin = 75.2 from the pan axis
+
+
+def recommended_gap(arm, border_mm):
+    """Pan axis to playing area (mm): arm agent's layout.recommended_gap (#53): 100 mm for borders <= 40 mm and 113 mm for 41-51 mm (extended, long);
+    the stock arm keeps Kripner's 75.2 mm."""
+    if arm == "short":
+        return BASE_DIST["short"]
+    try:                                            # the arm agent's single source of truth (src/robot/arms/layout.py)
+        sys.path.insert(0, str(HERE.parents[1] / "robot" / "arms"))
+        import layout
+        return float(layout.recommended_gap(border_mm))
+    except Exception:                               # noqa: BLE001
+        return 100.0 if border_mm <= 40 else 113.0
 
 
 # ----------------------------------------------------------------------------- board and camera
@@ -50,7 +63,7 @@ def default_board_model(square_mm=30.9, border_mm=12.0, thickness_mm=23.5, arm="
     """A board_model.json-style dict in Kripner's layout: board centred on the base x, near edge `base_dist` from the pan axis,
     rank 8 nearest the arm, file h on the robot's left (a1 far right)."""
     S = float(square_mm)
-    d = BASE_DIST.get(arm, 70.0) if base_dist_mm is None else float(base_dist_mm)
+    d = recommended_gap(arm, border_mm) if base_dist_mm is None else float(base_dist_mm)
     cx, cy = base_xy[0], base_xy[1] + d + 4 * S
     z = float(thickness_mm)
     a1 = [cx + 4 * S, cy + 4 * S, z]

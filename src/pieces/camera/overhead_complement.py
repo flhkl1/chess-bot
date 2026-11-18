@@ -12,7 +12,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from complement_analyze import analyse
-from overhead_pose import BASE_DIST, IMAGING_Q, PAN_Y
+from overhead_pose import IMAGING_Q, PAN_Y, recommended_gap
 
 PY = sys.executable
 URDF = {a: str(HERE.parents[1] / "robot" / "arms" / f) for a, f in (("short", "so101_stock.urdf"), ("extended", "so101_extended.urdf"), ("long", "so101_ext125.urdf"))}
@@ -25,7 +25,7 @@ def run(a):
     tag = f"{arm}_{s:g}_{b:g}"
     oj = Path(outdir) / f"pose_{tag}.json"
     json.dump(dict(eye_mm=[row["eye_mm"][0], row["eye_mm"][1] + PAN_Y, row["eye_mm"][2]], look_at_mm=[row["look_at_mm"][0], row["look_at_mm"][1] + PAN_Y, row["look_at_mm"][2]]), open(oj, "w"))   # geom frame: origin at the arm base
-    env = dict(os.environ, ARM="extended", ARM_EXT_URDF=URDF[arm], BOARD_CELL=str(s), BOARD_NEAR=str(BASE_DIST[arm] + PAN_Y), BOARD_BORDER=str(b), KING_MM=str(KING(s)),
+    env = dict(os.environ, ARM="extended", ARM_EXT_URDF=URDF[arm], BOARD_CELL=str(s), BOARD_NEAR=str(recommended_gap(arm, b) + PAN_Y), BOARD_BORDER=str(b), KING_MM=str(KING(s)),
                OVERHEAD_JSON=str(oj), IMAGING_Q=json.dumps(IMAGING_Q[arm]))
     npz = Path(outdir) / f"comp_{tag}.npz"
     subprocess.run([PY, str(HERE / "complement.py"), "--out", str(npz), "--elevs", "45:50:5", "--azs", "45,315", "--n-pos", "60", "--procs", "1"], env=env, check=True, stdout=subprocess.DEVNULL, cwd=os.getcwd())

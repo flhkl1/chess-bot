@@ -5,7 +5,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from overhead_pose import BASE_DIST, arm_keepout, default_board_model, overhead_pose
+from overhead_pose import arm_keepout, default_board_model, overhead_pose, recommended_gap
 
 SIZES = [30.9, 35, 40, 45, 50, 57]
 BORDERS = [10, 25, 40, 50]
@@ -21,7 +21,7 @@ def run(a):
     for b in BORDERS:
         bm = default_board_model(s, b, arm=arm)
         o = overhead_pose(bm, arm=arm, keepout_points=ko)
-        rows.append(dict(arm=arm, square_mm=s, border_mm=b, base_dist_mm=BASE_DIST[arm], **{k: o[k] for k in KEY}))
+        rows.append(dict(arm=arm, square_mm=s, border_mm=b, base_dist_mm=recommended_gap(arm, b), **{k: o[k] for k in KEY}))
     return rows
 
 

@@ -15,7 +15,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from deck import OUT, caption, table_slide, text_slide  # noqa: E402
-from overhead_pose import BASE_DIST  # noqa: E402
+from overhead_pose import recommended_gap  # noqa: E402
 
 R = Path("results/pieces/camera")
 V = json.load(open(R / "overhead_validation.json"))
@@ -35,7 +35,7 @@ def render(arm, s, b, tag):
     r = row(arm, s, b)
     pj = SP / f"pose_{tag}.json"
     json.dump(dict(eye_mm=r["eye_mm"], look_at_mm=r["look_at_mm"], tilt_deg=r["tilt_deg"], metrics=r["metrics"], mount=r["mount"]), open(pj, "w"))
-    env = dict(os.environ, BOARD_CELL=str(s), BOARD_NEAR=str(BASE_DIST[arm]), BOARD_BORDER=str(b), KING_MM=str(KING(s)))
+    env = dict(os.environ, BOARD_CELL=str(s), BOARD_NEAR=str(recommended_gap(arm, b)), BOARD_BORDER=str(b), KING_MM=str(KING(s)))
     sw = R / SWEPT.get(s, SWEPT[45])
     subprocess.run([sys.executable, str(HERE / "render_overhead.py"), str(pj), str(SP / tag), str(sw)], env=env, check=True)
     return SP / f"{tag}_view.png", SP / f"{tag}_layout.png"
@@ -56,14 +56,14 @@ def size_slide(arm, s, b, idx):
     ax2.set_xticks(range(8)); ax2.set_xticklabels(list("hgfedcba")); ax2.set_yticks(range(8)); ax2.set_yticklabels(range(1, 9))
     ax2.set_title("viewing elevation per square (deg); bold = 45-60", fontsize=9)
     m = r["metrics"]; c = r["checks"]["arm"]
-    fig.text(0.58, 0.9, f"{arm} arm, {s:g} mm squares, {b:g} mm border (base {BASE_DIST[arm]:.0f} mm from the board)", fontsize=12, fontweight="bold")
+    fig.text(0.58, 0.9, f"{arm} arm, {s:g} mm squares, {b:g} mm border (base {recommended_gap(arm, b):.0f} mm from the board)", fontsize=12, fontweight="bold")
     fig.text(0.58, 0.82, f"lens {tuple(round(x) for x in r['eye_mm'])} mm, tilt {r['tilt_deg']:.0f} deg; elevation {r['elev_board_centre_deg']:.0f} deg, offset {r['azimuth_offset_deg']:.0f} deg\n"
              f"px/square min {m['px_min']:.0f}, mean {m['px_mean']:.0f}; {100 * m['frac_in_band']:.0f}% of squares in 45-60 deg\n"
              f"whole board + border in frame: {r['checks']['whole_board_in_frame']}; arm-hidden squares at imaging pose: {(r['checks'].get('imaging_occlusion') or {}).get('hidden_squares')}\n"
              f"lens to arm volume {c['lens_to_keepout_mm']:.0f} mm; pole setback {c['setback_mm']} mm", fontsize=9, va="top")
     name = f"{idx:02d}_overhead_view_{s:g}mm"
     fig.savefig(OUT / f"{name}.png"); plt.close(fig)
-    caption(name, f"Simulated view from the overhead camera chosen by overhead_pose for {s:g} mm squares with a {b:g} mm border (extended arm, base {BASE_DIST[arm]:.0f} mm from the playing area); stylised board and one real game position, yellow box = the 5% frame margin that the whole board including its border must stay inside. Right: the elevation of the camera seen from each square, rank 8 at the bottom (arm side), file h on the left; 45-60 deg is the good recognition band, near squares are steeper. {'; '.join(r['tradeoffs']) if r['tradeoffs'] else 'No trade-offs.'}")
+    caption(name, f"Simulated view from the overhead camera chosen by overhead_pose for {s:g} mm squares with a {b:g} mm border (extended arm, base {recommended_gap(arm, b):.0f} mm from the playing area); stylised board and one real game position, yellow box = the 5% frame margin that the whole board including its border must stay inside. Right: the elevation of the camera seen from each square, rank 8 at the bottom (arm side), file h on the left; 45-60 deg is the good recognition band, near squares are steeper. {'; '.join(r['tradeoffs']) if r['tradeoffs'] else 'No trade-offs.'}")
     return lay
 
 
