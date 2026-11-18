@@ -258,9 +258,11 @@ def layout_for(square: float, arm: str = "stock", near_gap: float | None = None,
     if two_robots:
         robots = ((0.0, 0.0, 0.0), (0.0, 2 * cy, 180.0))
         rw = (robot_white, not robot_white)
-    cs = (0.100, min(0.040, 1.5 * square), 0.035)
+    cs = (0.100, min(0.040, square), 0.035)
     cc = (xin + cols * pitch / 2, cy)
     lay = DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=3,
                         border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs,
                         yaw_deg=180.0 if robot_white else 0.0)
-    return lay.with_(**kw) if kw else lay
+    lay = lay.with_(**kw) if kw else lay
+    cs = lay.clock_size
+    return lay.with_(clock_size=(cs[0], min(cs[1], square), cs[2]))     # the clock must fit between the two tray blocks

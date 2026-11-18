@@ -126,6 +126,7 @@ class Motion:
         self.ev = []
         self.refiner = None
         self._reach = {}
+        self.gh_bump = 0.0
         self.refine_log = []
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
@@ -160,7 +161,7 @@ class Motion:
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
-        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"]
+        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
@@ -478,7 +479,12 @@ class Skills(Motion):
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
         self.leave_home()
-        plan = self.plan_descent(name, c_xy, self.q_now()[:5], self.z_top)
+        sc_ = max(1.0, self.w.L.piece_scale)
+        for bump in (0.0, 0.003 * sc_, 0.006 * sc_):     # grasp a little higher when the gripper body is the obstacle
+            self.gh_bump = bump
+            plan = self.plan_descent(name, c_xy, self.q_now()[:5], self.z_top)
+            if plan is not None and not plan.get("blocked"):
+                break
         if plan is None:
             raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
@@ -497,6 +503,7 @@ class Skills(Motion):
             est, sc = self.refiner(self, name, c_xy)
             self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc)))
             if np.linalg.norm(est - c_xy) > 0.0007 and np.linalg.norm(est - c_xy) < 0.5 * self.w.L.square and sc > 0.1:
+                self.gh_bump = bump
                 plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
                 if plan2 is not None and not plan2.get("blocked"):
                     plan, qs, c_xy = plan2, plan2["qs"], est
