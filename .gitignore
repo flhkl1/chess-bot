@@ -34,3 +34,5 @@ checkpoints/
 # calibration photos (the calibration JSONs in calib/ are committed: the team shares one robot)
 calib/photos/
 results/pieces/probe/*.pkl
+results/pieces/yolo/feh/
+results/pieces/yolo/qa/
