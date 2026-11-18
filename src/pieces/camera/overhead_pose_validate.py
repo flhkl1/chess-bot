@@ -26,9 +26,14 @@ def run(a):
 
 
 if __name__ == "__main__":
-    tasks = [(a, s) for a in ARMS for s in SIZES]
+    import os
+    arms = os.environ.get("ARMS", ",".join(ARMS)).split(",")          # e.g. ARMS=extended,long to redo only some presets (merge into the JSON)
+    tasks = [(a, s) for a in arms for s in SIZES]
     with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 6) as p:
         rows = [r for rs in p.map(run, tasks, chunksize=1) for r in rs]
+    if os.environ.get("ARMS") and Path(sys.argv[1]).exists():        # merge: replace the redone arms, keep the others
+        old = [r for r in json.load(open(sys.argv[1])) if r["arm"] not in arms]
+        rows = old + rows
     json.dump(rows, open(sys.argv[1], "w"))
     bad = [r for r in rows if r["tradeoffs"]]
     print(len(rows), "combinations;", len(bad), "with trade-offs")
