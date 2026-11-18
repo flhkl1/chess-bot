@@ -412,6 +412,22 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             V.append(Violation("PROMO_WRONG_PIECE", ply, fe, f"promotion to {pm.promo}, a {typ[sq1[ts]]} ({sq1[ts]}) stands there"))
         plies.append((ply, f0, f1, pm))
 
+    # aborted attempts (retries): the planner keeps their frames; a failed attempt may have touched neighbours (4.2.2 / 7.4)
+    if "aborted" in z.files and "aborted_q" in z.files and z["aborted_q"].ndim == 2 and len(z["aborted_q"]):
+        ab, off = json.loads(str(z["aborted"])), 0
+        by_ply = {pl[0]: pl[3] for pl in plies}
+        for a in ab:
+            qa = z["aborted_q"][off:off + a["frames"]]
+            off += a["frames"]
+            pm = by_ply.get(a["ply"])
+            if pm is None or not len(qa):
+                continue
+            Fa = extract_frames(qa, meta)
+            for k, pc in sorted({c for cs in Fa.contacts for c in cs if c[1] not in pm.allowed}):
+                V.append(Violation("UNTOUCHED_CONTACT", a["ply"], None, f"aborted attempt {a['attempt']}: arm {k} touched {pc}", "violation"))
+            for n, i in idx.items():
+                if n not in pm.allowed and np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000 > disp_mm:
+                    V.append(Violation("DISPLACED", a["ply"], None, f"aborted attempt {a['attempt']}: {n} moved {np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000:.1f} mm"))
     V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
     info["frames"] = int(len(q))
     info["aborted_attempts"] = len(json.loads(str(z["aborted"]))) if "aborted" in z.files else None
