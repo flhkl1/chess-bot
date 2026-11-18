@@ -34,7 +34,7 @@ Daisy-chain the bus exactly as the stock guide shows.
 
 ## Recalibrate (everything below changes because the geometry changed)
 
-1. **LeRobot calibration** (our README section 4a): `source setup/env.sh; lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower`,
+1. **LeRobot calibration** (our README section 4a): `source setup/env.sh; lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=so101_long_follower` (the long follower's id; sweep shoulder_lift only down to the spring post),
    hold the middle pose from the LeRobot docs, sweep each joint, then commit `calib/lerobot/`. Calibrate the (stock) leader the same way (`--teleop.type=so101_leader --teleop.id=leader`, same middle pose); see `LEADER.md`.
 2. **Update the kinematic model**: the sim/IK/FK URDF (`src/robot/assets/so101.urdf`, used by `src/robot/wrist_cam.py`) must get +140 mm on the upper arm and +150 mm on the forearm
    (shoulder-lift to elbow joint offset) and on the forearm (elbow to wrist-flex joint offset). **The arm-choice agent (#31) generates the matching MJCF/URDF: `src/robot/arms/make_arm.py --preset long` (PR #44); use that, not a hand edit.**
@@ -58,7 +58,7 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] URDF updated; `python src/robot/check_setup.py wrist` overlay lines up.
 - [ ] Touch test on the 4 board corners: error in mm written down (PLAN.md metric).
 - [ ] Servo temperature after 10 minutes of motion near full reach: warm, not hot to the touch.
-- [ ] **Leader (stock):** calibrated with the same middle pose as the follower, and the follower mirrors it joint for joint in a teleop check (`docs/LEADER_STOCK.md`).
+- [ ] **Leader (stock):** calibrated with the same middle pose as the follower, and the follower mirrors it joint for joint in a teleop check done with `src/robot/arms/leader_stock/teleop_long.py` (`--dry-run`, `--check-only`, then live; NEVER `lerobot-teleoperate` / `lerobot-record` with the long arm) (`docs/LEADER_STOCK.md`).
 - [ ] The follower on its own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected to it. The leader keeps its stock board and 5 V supply.
 - [ ] Shoulder gravity spring fitted on the follower; the follower holds READY and a stretched pose without the shoulder servo buzzing.
 - [ ] First long link: servo fit checked and sag measured before the other three were printed.
