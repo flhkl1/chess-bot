@@ -1,0 +1,1 @@
+Answer: use the EXTENDED SO-101. Measured from the STLs it has 165/185 mm shoulder-elbow/elbow-wrist links (stock 116/135); the 6-DoF elbow-roll arm has stock lengths (116/134), so it does not reach further. With <= 40 deg gripper tilt the extended arm works on boards up to 46 mm squares (stock 31); 57 mm tournament squares are out of reach for every variant.

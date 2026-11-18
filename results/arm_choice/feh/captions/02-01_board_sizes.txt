@@ -1,0 +1,1 @@
+Board sizes: FIDE 50-60 mm squares with a 95 mm king, USCF 51-64 mm (standard 57 mm, king 95 mm). Target range for us: 45 mm (medium) to 57 mm (standard tournament), king = 1.67 x square. Our Amazon set B07LF51GRC could not be fetched (503/403): measure it and read the answer off slide 04-03.
