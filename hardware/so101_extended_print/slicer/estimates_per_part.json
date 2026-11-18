@@ -274,5 +274,41 @@
    "filament_g": 6.63,
    "support_g": 0.0
   }
+ },
+ "Handle_SO101": {
+  "bambu_x1c": {
+   "time": "1h 12m 58s",
+   "filament_g": 33.83,
+   "support_g": 0.3
+  },
+  "prusa_mk3s": {
+   "time": "2h 54m 42s",
+   "filament_g": 32.3,
+   "support_g": 0.3
+  }
+ },
+ "Trigger_SO101": {
+  "bambu_x1c": {
+   "time": "39m 29s",
+   "filament_g": 12.65,
+   "support_g": 2.7
+  },
+  "prusa_mk3s": {
+   "time": "1h 21m 16s",
+   "filament_g": 11.96,
+   "support_g": 2.5
+  }
+ },
+ "Wrist_Roll_SO101": {
+  "bambu_x1c": {
+   "time": "1h 17m 2s",
+   "filament_g": 33.07,
+   "support_g": 3.1
+  },
+  "prusa_mk3s": {
+   "time": "3h 9m 27s",
+   "filament_g": 31.5,
+   "support_g": 2.8
+  }
  }
 }
