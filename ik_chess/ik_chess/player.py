@@ -252,7 +252,9 @@ class Player:
                 res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
                 if kind == "castle":                      # the rook too: error is the worse of the two pieces
                     rf, rt = self._rook_squares(board, mv)
-                    if rt in occ:
+                    if occ.get(rt) != ctx.get("rook"):
+                        res.ok, res.phase, res.why = False, "verify_rook", f"rook is not on {rt} afterwards"
+                    elif rt in occ:
                         res.err_mm = max(res.err_mm, float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000))
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
