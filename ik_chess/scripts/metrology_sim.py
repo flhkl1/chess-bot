@@ -256,10 +256,24 @@ def render_wrist_views(case: Case, squares, rng, err=(0.7, 2.0), n_samples=40000
                 best.append((sc, q.copy()))
         best.sort(key=lambda a: -a[0])
         chosen = None
-        for sc, q in best[:60]:
+        tname = next(n for n, p_ in case.gt["pieces"].items() if p_["square"] == sq)
+        tbody = w.bid[tname]
+        for sc, q in best[:400]:
             w.servos[kr].set_pose(np.append(q, 0.3))
             mujoco.mj_forward(m, w.d)
             bad = False
+            # the target must be the first thing the camera sees along its axis at 3 heights (neighbours and the arm's own jaws must not hide it)
+            eye = w.d.cam_xpos[cid].copy()
+            gid = np.zeros(1, dtype=np.int32)
+            for zf in (0.12, 0.5, 0.9):
+                tgt = np.array([c[0] * 1e-3, c[1] * 1e-3, L.board_top + zf * hprior * 1e-3])
+                vec = tgt - eye
+                dd = mujoco.mj_ray(m, w.d, eye, vec / np.linalg.norm(vec), None, 1, -1, gid)
+                if gid[0] < 0 or m.geom_bodyid[gid[0]] != tbody:
+                    bad = True
+                    break
+            if bad:
+                continue
             for i in range(w.d.ncon):
                 ct_ = w.d.contact[i]
                 b1, b2 = m.geom_bodyid[ct_.geom1], m.geom_bodyid[ct_.geom2]

@@ -257,6 +257,19 @@ def apply_bias(profile, bias=None):
     return q
 
 
+def knight_envelope(profile):
+    """Idempotent: every knight slice inside the head's z range reaches the head tip (profiles written before the envelope export lacked it)."""
+    import copy
+    q = copy.deepcopy(profile)
+    p = q["pieces"].get("N")
+    if p and "head_length" in p:
+        p["profile"] = [[z, max(r, p["head_length"]) if p["head_z0"] <= z <= p["head_z1"] else r] for z, r in p["profile"]]
+        p["max_radius"] = max(p["max_radius"], p["head_length"])
+        p["crown_radius"] = max(p.get("crown_radius", 0.0), p["head_length"])
+        p["has_head_orientation"] = False
+    return q
+
+
 def inflate(profile, k=2.0):
     """Planning-safe copy: every slice radius + k * its sigma, every height + k * sigma (clearance margins grow with uncertainty)."""
     import copy

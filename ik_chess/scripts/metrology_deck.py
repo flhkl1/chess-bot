@@ -36,12 +36,7 @@ def save(fig, out: Path, name, caption):
 
 
 def load_evals(files):
-    recs = []
-    for f in files:
-        for r in json.load(open(f)):
-            if "types" in r:
-                recs.append(r)
-    return recs
+    return MR.load(files)
 
 
 # ------------------------------------------------------------------------------------------------------------------ slides

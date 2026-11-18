@@ -113,6 +113,7 @@ def main():
     prof = json.load(open(sys.argv[3]))
     phase = sys.argv[sys.argv.index("--phase") + 1] if "--phase" in sys.argv else "both"
     k = float(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 2.0
+    prof = PR.knight_envelope(prof)
     if "--bias" in sys.argv:
         prof = PR.apply_bias(prof, json.load(open(sys.argv[sys.argv.index("--bias") + 1])))
     border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025

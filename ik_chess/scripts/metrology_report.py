@@ -15,7 +15,16 @@ def load(files):
     recs = []
     for f in files:
         r = json.load(open(f))
-        recs += [x for x in r if "types" in x]
+        for x in r:
+            if "types" not in x:
+                continue
+            if "N" in x["types"] and "fit" in x:                 # the knight is scored as its ENVELOPE (body + head tip); idempotent for newer files
+                lh = x["fit"]["head"][0]
+                v = x["types"]["N"]
+                for k in ("max_radius", "crown_radius"):
+                    v["est"][k] = max(v["est"][k], lh)
+                    v["err"][k] = v["est"][k] - v["gt"][k]
+            recs.append(x)
     return recs
 
 
@@ -108,7 +117,7 @@ def bias_table(recs, seed=0, n_split=20):
 def methods(recs):
     out = {}
     for t in "KQRBNP":
-        A = [min(v["A_height"].values(), key=abs) for r in recs if t in r["types"] for v in [r["types"][t]] if v["A_height"]]
+        A = [float(np.mean(list(v["A_height"].values()))) for r in recs if t in r["types"] for v in [r["types"][t]] if v["A_height"]]       # mean of the two views' estimates (no peeking at the truth)
         B = [r["types"][t]["B_height_err"] for r in recs if t in r["types"] and r["types"][t]["B_height_err"] is not None]
         M = [r["types"][t]["err"]["height"] for r in recs if t in r["types"]]
         out[t] = dict(A_median=pct(A, 50), A_p95=pct(A, 95), B_median=pct(B, 50), B_p95=pct(B, 95), M_median=pct(M, 50), M_p95=pct(M, 95))

@@ -28,6 +28,11 @@ def view_score(cam: FastCam, c_xy, z0, h_prior=100.0, r_prior=22.0, max_elev_deg
     el = cam.elevation_deg(np.array([c_xy[0], c_xy[1], z0 + 0.5 * h_prior]))
     if el > max_elev_deg or el < -10:
         return -np.inf
+    if abs(cam.R[2, 0]) > np.sin(np.deg2rad(12.0)):          # image roll: the side look must keep the vertical vertical
+        return -np.inf
+    dist = float(np.linalg.norm(cam.centre - np.array([c_xy[0], c_xy[1], z0 + 0.5 * h_prior])))
+    if not 110.0 <= dist <= 300.0:
+        return -np.inf
     span = abs(px[1, 1] - px[0, 1]) / H                    # fraction of the image height the piece spans
     return float(span - 0.01 * abs(el - 12.0))
 
