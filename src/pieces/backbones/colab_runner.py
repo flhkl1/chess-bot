@@ -1,0 +1,72 @@
+"""Colab job-queue runner (issue #58). Reads Drive/chess_data/backbones/queue.json = [{"name": ..., "cmd": "shell command run from /content/repo"}], runs every job
+without a Drive/.../out/<name>/DONE marker (outputs under /content/out/<name> are copied to Drive when the job ends; log to Drive), polls for new jobs for
+IDLE_MIN minutes after the queue is empty, then unassigns the runtime so no units burn idle. GPU name, wall time and a unit estimate go into each DONE file."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+D = "/content/drive/MyDrive/chess_data/backbones"
+UNITS_H = {"A100": 11.77, "L4": 4.82, "T4": 1.84}
+IDLE_MIN = float(os.environ.get("IDLE_MIN", 8))
+
+
+def gpu():
+    try:
+        n = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
+    except Exception:  # noqa: BLE001
+        n = "none"
+    return n
+
+
+def run_job(job, g):
+    name = job["name"]
+    out, log = f"/content/out/{name}", f"{D}/logs/{name}.log"
+    os.makedirs(out, exist_ok=True)
+    os.makedirs(f"{D}/logs", exist_ok=True)
+    t0 = time.time()
+    env = dict(os.environ, OUT=out)
+    with open(log, "w") as f:
+        f.write(f"GPU {g}\n$ {job['cmd']}\n")
+        f.flush()
+        rc = subprocess.run(job["cmd"], shell=True, cwd="/content/repo", stdout=f, stderr=subprocess.STDOUT, env=env).returncode
+    h = (time.time() - t0) / 3600
+    key = next((k for k in UNITS_H if k in g), None)
+    info = {"name": name, "rc": rc, "gpu": g, "hours": h, "units_est": h * UNITS_H.get(key, 0)}
+    dst = f"{D}/out/{name}"
+    os.makedirs(dst, exist_ok=True)
+    for fn in os.listdir(out):
+        p = os.path.join(out, fn)
+        shutil.copy(p, dst) if os.path.isfile(p) else shutil.copytree(p, os.path.join(dst, fn), dirs_exist_ok=True)
+    json.dump(info, open(f"{dst}/DONE" if rc == 0 else f"{dst}/FAILED", "w"))
+    shutil.rmtree(out, ignore_errors=True)
+    print(info, flush=True)
+
+
+def main():
+    g = gpu()
+    print("GPU:", g, flush=True)
+    idle = time.time()
+    while True:
+        q = json.load(open(f"{D}/queue.json")) if os.path.exists(f"{D}/queue.json") else []
+        todo = [j for j in q if not (os.path.exists(f"{D}/out/{j['name']}/DONE") or os.path.exists(f"{D}/out/{j['name']}/FAILED"))]
+        if todo:
+            run_job(todo[0], g)
+            idle = time.time()
+            continue
+        if time.time() - idle > IDLE_MIN * 60:
+            break
+        time.sleep(20)
+    print("queue empty: releasing the runtime", flush=True)
+    try:
+        from google.colab import runtime
+
+        runtime.unassign()
+    except Exception as e:  # noqa: BLE001
+        print("unassign failed", e, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
