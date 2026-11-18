@@ -9,6 +9,21 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-18: Structural verification of the long arm +140 / +150: stable? stresses OK? (issue #53, PR #54)
+Code: `src/robot/analysis/structural/` (README there) · Doc with the PASS/FAIL/PENDING table: `docs/STRUCTURAL_VERIFICATION.md` · Deck: `results/structural/feh/` · Data: `results/structural/`
+Tools: CalculiX 2.23 (C3D8I bricks / C3D10 tets, FDM shell + 20% gyroid per element, 50% layer knock-down), scikit-fem P2 cross-check, MuJoCo interface wrenches, gmsh/pymeshfix voxel meshes (the print kit's forearm and ear STLs cannot be tetrahedralised).
+Result:
+| question | answer |
+|---|---|
+| links break? | No. Servo stall (largest load): shell stress 3-5 MPa vs 45 MPa; in-plane SF >= 9 on both plates, bracket >= 5.8, horn screws 100 N each (SF 8-16) |
+| weak printed spots | spring-ear root (first ear layer SF 2.2 sustained, target 3; gusseted ear 9.7 sustained / 7.3-8.2 stall, all 11 cases PASS), leader yokes at 20 N hand force (flat print: layer SF 1.1 forearm, 0.63 upper arm; allowable 11 N / 6 N; standing forearm piece 2.8), horn holes at stall (SF 1.8-3.3, target 2), splice friction grip (SF 1.1-1.3 after creep) |
+| stable? | No with the planned base: 250x250x12 plate free-standing or with 2 rear clamps fails every case (lifts about the REAR edge). 4 corner hold-downs pass: worst pull 6 N operating, 112-150 N blocked TCP / collision, 269 N leader yank; M4 inserts / T-nuts (600 N) pass, #8 screws (250 N) fail the yank; or 18 mm plywood sheet with 4 desk clamps <= 106 N each |
+| servo torque | far corner 2.41 N.m without spring (82% of stall), 1.33 with; IK AMAX (needs 9 N.m) not deliverable |
+| spring sign flips | gravity-driven; pan axis >= 100 mm from the board edge makes the shoulder torque one-sided at all 128 poses (lowest lift -49.5 deg) |
+| TCP budget | +-0.5 deg backlash: 13 mm worst case, 7 mm RSS (pan dominates), sag 3.3 mm, encoder 1.2 mm: fails "few mm" on paper; measure (procedure in the doc, `backlash_analyze.py`) |
+| credibility | CalculiX vs scikit-fem displacement 7e-7, stress +11%; rails converged (2.28 -> 2.29 MPa); hand beams median 10% of FE |
+Notes: stress hot spots at sharp inside corners (ear root v1, rail steps) are singular and do not converge; strengths are datasheet values (physical test plan in the doc); Print-kit fixes checked: forearm elbow-end piece printed standing (leader layer SF 1.1 -> 2.8 at 20 N, 30 N gives 1.6-1.9), bearing splice with reamed 3 mm dowels (bearing SF >= 14.7, 0.17 mm at the TCP); STILL OPEN: the leader upper-arm yoke (layer SF 0.63 at 20 N, needs the same standing print).
+
 ## 2026-11-18: Long arm with board borders: final lengths +140 / +150, validated spring, 3D views, verification checklist (issue #31, PR #52; design first, then the numbers)
 Code: `src/robot/analysis/` (`robust.py`, `frontier.py --border`, `border_limit.py`, `spring_validate.py`, `torques_spring.py`, `heat_final.py`, `bed_fit.py`, `plots_long.py`), `src/robot/arms/` (`layout.py`, `make_arm.py` presets, `assembly/`, `media/`, `VERIFICATION.md`) · Data: `results/arm_long/` · Supersedes the +125/+125 `long` of the entry "57 mm squares" (it assumed a 10 mm border).
 **Design.** Question: does the all-green long arm still work on real boards, whose playing area is surrounded by a border the arm base cannot stand on, and what is the smallest change that keeps it all-green? Rule: pan axis >= border + 40 mm housing + 10 mm margin from the PLAYING area; tray and clock centres >= border + 35 mm beyond it (`layout.py`). Design border = the realistic maximum, 51 mm (USCF 2 in); margin = base distance +-10 mm and board yaw +-1 deg (`reach.YAW_DEG`); (dU, dF) swept at 5 mm steps and accepted only if all 9 margin combinations are all-green (every square <= 15 deg for pawn AND king, carry over a king at <= 30 deg, tray and clock reachable). Border sources: House of Staunton / Chess House 2.25 in vinyl boards, 20 in overall (border ~25 mm, derived), uscfsales (USCF boards 20-22 in with 2.25 in squares: 25-51 mm, derived), DGT Smart Board 520 mm and wooden e-board 540 mm with 55 mm squares (~40 and ~50 mm, derived); the listings give overall sizes, not borders. Limits: planar static reach, cylinders for pieces, synthetic trajectories, voxel FEA, nothing printed.

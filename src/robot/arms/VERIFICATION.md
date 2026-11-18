@@ -94,3 +94,4 @@ Same plates (the leader uses the identical upper-arm and forearm STLs, kit `LEAD
 5. 12 V servos, supply and bus (item 10).
 6. Publish the IK player's final-preset log and a refreshed video (item 11).
 7. Measure our board's border (issue #5).
+- Structural verification of the final long arm (#53): PASS / FAIL / PENDING table with safety factors for the links, horns, screws, ear, bracket, splice, base designs and the TCP budget in [`docs/STRUCTURAL_VERIFICATION.md`](../../../docs/STRUCTURAL_VERIFICATION.md) (code `src/robot/analysis/structural/`, deck `results/structural/feh/`).

@@ -1,0 +1,1 @@
+Upper arm +140 (follower, CalculiX, PLA with shell + gyroid): max principal stress in the shell, top and side views, far-reach case with spring (1.2 MPa), servo stall down and TCP pushed in (3-4.6 MPa). Highest in the bottom skin around the yoke and at the rail-to-end steps, as beam theory says; the servo pocket end is nearly unloaded.

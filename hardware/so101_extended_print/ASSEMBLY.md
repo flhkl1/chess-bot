@@ -63,6 +63,17 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] Shoulder gravity springs fitted on both arms (not designed in this kit); the follower holds READY and a stretched pose without the shoulder servo buzzing.
 - [ ] First long link: servo fit checked and sag measured before the other three were printed.
 
+
+### Structural verification checklist (from `docs/STRUCTURAL_VERIFICATION.md`, issue #53)
+
+- [ ] **Base held down at its 4 corners** (#8 wood screws into an 18 mm board, or M4 inserts; two rear clamps are NOT enough: the base lifts about the rear edge). Pull the TCP with a 50 N scale up and sideways: no lift-off.
+- [ ] Pan axis at least `max(100 mm, border + 50 mm)` from the board edge.
+- [ ] Spring ear printed with 6 perimeters and the root gusset; spring rate measured (0.302 N/mm expected), never stretched beyond the lift hard stop (173 mm, 31 N).
+- [ ] Horn screws tight; hang 1.5 kg at 0.2 m (2.94 N.m) for 10 min: no horn rotation, no cracks at the 4 holes.
+- [ ] **Backlash measured per joint** (dial gauge at the TCP, section 9 of the structural doc, `backlash_analyze.py`); far-square RSS error below 5 mm or compensate in software.
+- [ ] Splice (if the two-piece links are used): dowel holes reamed to zero slop (a loose 0.1 mm fit costs 1.9 mm at the TCP), M3 clamp bolts re-torqued after 1 h and 1 week.
+- [ ] Leader: forearm elbow-end piece printed standing (layer SF 2.8 at 20 N); the upper-arm shoulder-end piece is still printed flat (layer SF 0.63 at 20 N): do not pull the leader handle harder than about 6 N until the upper-arm fix exists.
+
 ## Two-piece links: splice assembly, dowel pins and re-torque (issues #60, #67)
 
 For each split link (4 plates, 8 M3 x 20 screws, 8 nyloc nuts, 8 dowel pins of 3 mm):
