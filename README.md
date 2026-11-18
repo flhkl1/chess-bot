@@ -286,6 +286,10 @@ Every number below is quoted from [RESULTS.md](RESULTS.md).
 Related: the arm choice leads to the print kit and the 57 mm study; the camera placement feeds the board geometry and the wrist probe; the piece-recognition
 models feed the rules layer. Check the links in this README with `python tools/check_readme_links.py`.
 
+## Contributing
+
+Every piece of work has a GitHub issue and a bead (`bd`); see [CONTRIBUTING.md](CONTRIBUTING.md) for the rules (bd workflow, commits, PR labels, `dibs`, worktrees, safety).
+
 ## Layout
 
 | Path | What |
