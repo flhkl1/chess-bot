@@ -59,7 +59,7 @@ def rect_inside(cam, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
     return bool(ok1 and ok2)
 
 
-def place_rect(elev, az, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
+def place_rect(elev, az, top_mm=63.0, corner_margin=0.02, top_clip=0.0, scale=1.0):
     """Like place(), but fitted in the rectified pinhole image and re-aimed (aim point moved up/down the board-centre
     vertical) to the aim that allows the smallest distance. Returns (cam, dist, aim_dz) or None."""
     d_ = dir_from(elev, az)
@@ -80,4 +80,5 @@ def place_rect(elev, az, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
     if best is None:
         return None
     hi, dz = best
+    hi *= scale   # scale > 1 stands farther back along the same line (more arm clearance, fewer pixels)
     return Cam(CENTRE + hi * d_, CENTRE + [0, 0, dz]), hi, dz

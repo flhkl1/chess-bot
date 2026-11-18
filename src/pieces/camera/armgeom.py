@@ -186,13 +186,14 @@ def tcp_world(q, jaw=0.5):
     return Tf[:3, 3] * 1000.0, -Tg[:3, 2]
 
 
-def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160, keep=1.0):
+def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160, keep=1.0, margin=80.0):
     """World points (mm) covering the arm in every sampled pose whose gripper tip is over the board, pointing down,
     plus READY / AWAY / HOME. A conservative stand-in for 'where the arm goes while playing' (no IK).
     Returns (points, n_poses, n_board_poses)."""
     from geom import BOARD_CY, CELL
     if reach_xy is None:
-        reach_xy = ((-4.5 * CELL, 4.5 * CELL), (BOARD_CY - 4.5 * CELL, BOARD_CY + 4.5 * CELL))
+        # the tip also leaves the board: captured-piece tray and clock sit about 60 mm outside the playing area (arm team's criteria)
+        reach_xy = ((-4 * CELL - margin, 4 * CELL + margin), (BOARD_CY - 4 * CELL - margin, BOARD_CY + 4 * CELL + margin))
     rng = np.random.default_rng(seed)
     lo, hi = SK.Q_LO, SK.Q_HI
     pts = []

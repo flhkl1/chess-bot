@@ -16,8 +16,8 @@ if __name__ == "__main__":
     o = json.load(open(sys.argv[1]))
     P, n, nb = armgeom.swept_points(keep=0.35)
     tree = cKDTree(P)
-    ok = {k: v for k, v in o["diag"].items() if v["lens_clear"] >= 60}
-    top = sorted(ok.items(), key=lambda kv: -kv[1]["J"])[:4]
+    import figs3
+    top = figs3.best(o)[:4]
     res = {}
     for k, v in top:
         x, y, z = v["lens"]

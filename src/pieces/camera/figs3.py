@@ -17,15 +17,34 @@ OV, DG = "#718096", "#dd6b20"
 
 
 def best(o, min_clear=60.0):
-    ok = {k: v for k, v in o["diag"].items() if v["lens_clear"] >= min_clear}
-    return sorted(ok.items(), key=lambda kv: -kv[1]["J"])
+    """Feasible placements (lens >= 60 mm from the arm volume), recommended one first.
+    Preference: the far-RIGHT corner (azimuth 315: the human's left-hand side, away from a right-handed player's moving hand) unless the
+    far-left one scores more than 0.015 higher; within the preferred family take the placement nearest the board whose score is within
+    0.005 of that family's best (standing back raises clearance and costs pixels)."""
+    ok = sorted(((k, v) for k, v in o["diag"].items() if v["lens_clear"] >= min_clear), key=lambda kv: -kv[1]["J"])
+    if not ok:
+        return ok
+    cy = o["meta"]["board_cy"]
+    dist = lambda v: float(np.linalg.norm(np.array(v["lens"]) - [0, cy, 23.5]))  # noqa: E731
+    fam = lambda k: k.split("_")[2]  # noqa: E731
+    pref = fam(ok[0][0])
+    r315 = [kv for kv in ok if fam(kv[0]) == "315"]
+    if r315 and r315[0][1]["J"] >= ok[0][1]["J"] - 0.015:
+        pref = "315"
+    famL = [kv for kv in ok if fam(kv[0]) == pref]
+    top = famL[0][1]["J"]
+    pick = min((kv for kv in famL if kv[1]["J"] >= top - 0.005), key=lambda kv: dist(kv[1]))
+    ok.remove(pick); ok.insert(0, pick)
+    return ok
 
 
 def jmap(o, size, out):
     el = sorted({v["elev"] for v in o["diag"].values()}, key=float)
-    el = sorted({round(float(k.split("_")[1])) for k in o["diag"]})
+    el = sorted({round(float(k.split("_")[1])) for k in o["diag"] if k.count("_") == 2})
     M = np.full((len(el), 8), np.nan); X = np.zeros((len(el), 8), bool)
     for k, v in o["diag"].items():
+        if k.count("_") != 2:
+            continue
         _, e, a = k.split("_")
         i, j = el.index(round(float(e))), AZS.index(int(float(a)))
         M[i, j] = v["gain"] * 100; X[i, j] = v["lens_clear"] < 60

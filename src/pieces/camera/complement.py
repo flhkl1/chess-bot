@@ -62,11 +62,11 @@ def clearance(cam):
 
 
 def task(a):
-    kind, elev, az, king, n_pos = a
+    kind, elev, az, king, n_pos, scale = a
     if kind == "overhead":
         cam = Cam(KRIPNER["t"], KRIPNER["look_at"]); dist = np.nan
     else:
-        r = place_rect(elev, az, top_mm=king)
+        r = place_rect(elev, az, top_mm=king, scale=scale)
         if r is None:
             return None
         cam, dist, _ = r
@@ -76,7 +76,7 @@ def task(a):
     d.update({k: np.array(v) for k, v in clearance(cam).items()})
     d.update(lens=cam.C, aim=cam.C + cam.R[2] * 100, dist=np.array(dist), elev_pose=np.array(e), az_pose=np.array(az_),
              tilt=np.array(np.degrees(np.arcsin(-cam.R[2, 2]))), corners=board_corners_px(cam))
-    return (f"{kind}_{elev:g}_{az:g}", d)
+    return (f"{kind}_{elev:g}_{az:g}" + (f"_x{scale:g}" if scale != 1 else ""), d)
 
 
 def rng_(s):
@@ -89,6 +89,7 @@ if __name__ == "__main__":
     ap.add_argument("--out", required=True)
     ap.add_argument("--elevs", default="35:60:5")
     ap.add_argument("--azs", default="0,45,90,135,180,225,270,315")
+    ap.add_argument("--scales", default="1")
     ap.add_argument("--n-pos", type=int, default=150)
     ap.add_argument("--procs", type=int, default=6)
     a = ap.parse_args()
@@ -100,7 +101,7 @@ if __name__ == "__main__":
     P, npose, nb = armgeom.swept_points()
     TREE = cKDTree(P[::3])
     print("arm volume", P.shape, npose, nb, flush=True)
-    tasks = [("overhead", 0, 0, king, a.n_pos)] + [("diag", e, float(az), king, a.n_pos) for e in rng_(a.elevs) for az in a.azs.split(",")]
+    tasks = [("overhead", 0, 0, king, a.n_pos, 1.0)] + [("diag", e, float(az), king, a.n_pos, float(sc)) for e in rng_(a.elevs) for az in a.azs.split(",") for sc in a.scales.split(",")]
     res = {}
     with Pool(a.procs) as pool:
         for r in pool.imap_unordered(task, tasks):

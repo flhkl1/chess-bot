@@ -19,10 +19,20 @@ def rel(d, k):
     return d[f"{k}/inframe"] * (1 - d[f"{k}/arm_ready"]) * vis * acc_at(d[f"{k}/elev_loc"])
 
 
+def load(paths):
+    """Merge several complement.py outputs (same board); later files add keys, the overhead entry comes from the first."""
+    D = {}
+    for p in ([paths] if isinstance(paths, (str, Path)) else paths):
+        z = np.load(p, allow_pickle=False)
+        for k in z.files:
+            D.setdefault(k, z[k])
+    return D
+
+
 def analyse(path):
-    d = np.load(path, allow_pickle=False)
+    d = load(path)
     meta = json.loads(str(d["meta"]))
-    keys = sorted({k.split("/")[0] for k in d.files if "/" in k})
+    keys = sorted({k.split("/")[0] for k in d if "/" in k})
     ro = rel(d, "overhead_0_0")
     out = dict(meta=meta, overhead=dict(J=float(ro.mean()), inframe=float(d["overhead_0_0/inframe"].mean()), px=float(d["overhead_0_0/pxsq"].mean())), diag={})
     for k in keys:
@@ -40,7 +50,7 @@ def analyse(path):
 
 
 if __name__ == "__main__":
-    o = analyse(sys.argv[1])
+    o = analyse(sys.argv[1].split(","))
     json.dump(o, open(sys.argv[2], "w"), indent=1)
     print(o["meta"], "overhead alone J=%.3f inframe %.2f px/sq %.0f" % (o["overhead"]["J"], o["overhead"]["inframe"], o["overhead"]["px"]))
     rows = sorted(o["diag"].items(), key=lambda kv: -kv[1]["J"])
