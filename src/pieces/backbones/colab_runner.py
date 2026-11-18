@@ -10,7 +10,7 @@ import time
 
 D = "/content/drive/MyDrive/chess_data/backbones"
 UNITS_H = {"A100": 11.77, "L4": 4.82, "T4": 1.84}
-IDLE_MIN = float(os.environ.get("IDLE_MIN", 8))
+IDLE_MIN = float(os.environ.get("IDLE_MIN", 0))  # 0: exit as soon as no job is left (Drive FUSE caches queue.json, so polling for NEW jobs does not work: start a new runtime instead)
 
 
 def gpu():
@@ -45,7 +45,17 @@ def run_job(job, g):
     print(info, flush=True)
 
 
+def heartbeat(state):
+    while True:
+        time.sleep(180)
+        print(f"[heartbeat {time.strftime('%H:%M:%S')}] running {state['job']} for {(time.time() - state['t0']) / 60:.0f} min", flush=True)
+
+
 def main():
+    import threading
+
+    state = {"job": None, "t0": time.time()}
+    threading.Thread(target=heartbeat, args=(state,), daemon=True).start()
     g = gpu()
     print("GPU:", g, flush=True)
     idle = time.time()
@@ -53,7 +63,9 @@ def main():
         q = json.load(open(f"{D}/queue.json")) if os.path.exists(f"{D}/queue.json") else []
         todo = [j for j in q if not (os.path.exists(f"{D}/out/{j['name']}/DONE") or os.path.exists(f"{D}/out/{j['name']}/FAILED"))]
         if todo:
+            state.update(job=todo[0]["name"], t0=time.time())
             run_job(todo[0], g)
+            state["job"] = "(copying outputs done; next job or exit)"
             idle = time.time()
             continue
         if time.time() - idle > IDLE_MIN * 60:
