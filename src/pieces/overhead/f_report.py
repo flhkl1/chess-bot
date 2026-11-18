@@ -12,7 +12,7 @@ import deck_lib as L
 F = sys.argv[1]
 LAB = sys.argv[2] if len(sys.argv) > 2 else "F"
 RM, RS = "results/pieces/multiset", "results/pieces/real/stress"
-models = [("multiset_vits_upright", "multiset", "original multiset (upright crop)"), ("multiset_cr3", "cr3", "cr3 (ChessReD x3)"), (F, F.replace("multiset_", ""), LAB)]
+models = [("multiset_vits_upright", "multiset", "original multiset"), ("multiset_cr3", "cr3", "cr3 (ChessReD x3)"), (F, F, LAB)]
 
 
 def load(p):
@@ -45,7 +45,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 fig = L.new("F run: elevation-scaled crop + samryan18 overhead data vs the multiset model")
 ax = fig.add_axes([0.01, 0.05, 0.98, 0.8])
 ax.axis("off")
-t = ax.table(cellText=rows, colLabels=[h.replace(": ", ":\n").replace(" sq/", "\nsq/") for h in hdr], cellLoc="center", loc="upper center")
+t = ax.table(cellText=rows, colLabels=[h.replace(": ", ":\n").replace(" sq/", "\nsq/") for h in hdr], cellLoc="center", loc="upper center", colWidths=[0.16] + [0.093] * 9)
 t.auto_set_font_size(False)
 t.set_fontsize(11)
 t.scale(1, 3)
