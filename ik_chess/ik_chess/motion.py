@@ -112,6 +112,7 @@ class Motion:
         self.min_clear = MIN_CLEAR
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
+        self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
         self.yaw_offset = 0.0                           # rad; retry variants rotate the candidate grasp headings
         self.tilt_used = []
         self.w, self.k = w, k
@@ -298,7 +299,7 @@ class Motion:
         """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy."""
         typ, gh, rg, hh = self.spec(name)
         zb = self.w.L.board_top
-        gap = 2 * rg + OPEN_EXTRA
+        gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
         for tilt in self.tilts:
@@ -652,7 +653,7 @@ class Skills(Motion):
     def plan_place(self, target_xy, q_seed):
         name = self.held
         typ, gh, rg, hh = self.spec(name)
-        g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + OPEN_EXTRA)
+        g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + self.open_extra)
         best = None
         for tilt in self.tilts:
             good = []

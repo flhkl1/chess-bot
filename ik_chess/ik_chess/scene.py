@@ -140,6 +140,7 @@ def _tweak_arm(child):
         j.range = [lo, hi]
         a = next(a for a in spec.actuators if a.name == name)
         a.ctrlrange = [lo, hi]
+        a.forcerange = [-2.94, 2.94]          # real STS3215 12 V stall torque (the vendored model allowed 3.35): saturation shows up as tracking error
     from . import wristcam
     grip = next(b for b in spec.bodies if b.name == "gripper")
     wc = grip.add_camera(name="wrist")

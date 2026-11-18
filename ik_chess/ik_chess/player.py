@@ -248,6 +248,7 @@ class Player:
         for k in range(retries + 1):
             for s in self.skills:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
+                s.open_extra = (0.009, 0.006, 0.004, 0.0025, 0.0025, 0.0025)[min(k, 5)]     # retries also narrow the jaw opening
             r = self.play(board, mv)
             if r.ok:
                 break
@@ -257,6 +258,7 @@ class Player:
                     on_restore(k)
         for s in self.skills:
             s.yaw_offset = 0.0
+            s.open_extra = 0.009
         return r, k
 
     @staticmethod

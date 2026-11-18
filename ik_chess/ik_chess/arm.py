@@ -94,6 +94,57 @@ class Clock:
         self.hooks = []
 
 
+STALL = 2.94                 # N.m, STS3215 at 12 V (30 kg.cm)
+TORQUE_FRAC = 0.8            # planned |torque| (gravity + inertia + damping) <= 80 % of stall on every joint
+
+
+class TorqueModel:
+    """Inverse dynamics of the arm along a joint path (MuJoCo mj_inverse on a private copy of the model: armature, link inertia and
+    joint damping included; contacts disabled; every non-arm body parked far away). ratio(t, q) -> (N,) worst joint |tau| / limit.
+    The long arm's shoulder spring (passive tendon) is NOT in this model, so the shoulder torque is conservative."""
+
+    def __init__(self, model, meta, k=0, frac=TORQUE_FRAC, stall=STALL):
+        import os
+        import tempfile
+        f = os.path.join(tempfile.mkdtemp(), "m.mjb")
+        mujoco.mj_saveModel(model, f)
+        self.m = mujoco.MjModel.from_binary_path(f)
+        self.m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
+        self.d = mujoco.MjData(self.m)
+        self.rb = meta["robots"][k]
+        self.qa = self.rb["qadr"][:5]
+        self.va = self.rb["vadr"][:5]
+        self.limit = frac * stall
+        for j in range(self.m.njnt):                       # park every free body far away (no interaction anyway)
+            if self.m.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE:
+                a = self.m.jnt_qposadr[j]
+                self.d.qpos[a:a + 7] = [10 + 0.1 * j, 10, 5, 1, 0, 0, 0]
+
+    def tau(self, q5, v5, a5):
+        d = self.d
+        for i, qa in enumerate(self.qa):
+            d.qpos[qa] = q5[i]
+        d.qvel[:] = 0
+        d.qacc[:] = 0
+        for i, va in enumerate(self.va):
+            d.qvel[va] = v5[i]
+            d.qacc[va] = a5[i]
+        mujoco.mj_inverse(self.m, d)
+        return np.array([d.qfrc_inverse[va] for va in self.va])
+
+    def profile(self, t, q):
+        """(N,5) torque along the sampled path (finite-difference velocity / acceleration)."""
+        q5 = np.asarray(q)[:, :5]
+        dt = np.diff(t)
+        dt = np.concatenate([dt, dt[-1:]])[:, None] if len(dt) else np.ones((len(q5), 1)) * 0.02
+        v = np.gradient(q5, t, axis=0) if len(t) > 2 else np.zeros_like(q5)
+        a = np.gradient(v, t, axis=0) if len(t) > 2 else np.zeros_like(q5)
+        return np.array([self.tau(q5[i], v[i], a[i]) for i in range(len(q5))])
+
+    def ratio(self, t, q):
+        return np.abs(self.profile(t, q)).max(1) / self.limit
+
+
 class Servo:
     """Steps the physics while position-servoing arm + gripper to commanded targets. Optionally records frames."""
 
@@ -186,10 +237,21 @@ class Servo:
         import os
         if os.environ.get('IK_DUMP'):
             np.save(os.environ['IK_DUMP'] + f'_{len(os.listdir(os.path.dirname(os.environ["IK_DUMP"])))}.npy', np.column_stack([pts, np.ones(len(pts)) if cp is None else cp]))
-        t, q = retime(pts, cp, dt=self.dt, v_scale=v_scale)
+        tm = self._torque_model()
+        t, q = retime(pts, cp, dt=self.dt, v_scale=v_scale, torque_fn=(None if tm is None else tm.ratio))
+        self.last_torque_ratio = None if tm is None else float(tm.ratio(t, q).max())
         self.last_run = dict(T=float(t[-1]), L=float((np.abs(np.diff(pts, axis=0)) / np.array([3.0, 2.2, 2.6, 3.4, 3.4, 3.0])).max(1).sum()))
         for row in q[1:]:
             self.tick(row)
+
+    TORQUE_LIMITED = True
+
+    def _torque_model(self):
+        if not self.TORQUE_LIMITED:
+            return None
+        if getattr(self, "_tm", None) is None:
+            self._tm = TorqueModel(self.m, self.meta, self.k)
+        return self._tm
 
     def wait(self, secs):
         for _ in range(int(secs / self.dt)):
