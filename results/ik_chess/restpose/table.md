@@ -47,7 +47,7 @@
 | stock fold | 0.298 | 0.104 | 0.022 | 0.264 | 0.44 / 0.32 | 1.00 | 0 / 7 | 66 | 31 | 0.0 | none / 0.27 / True | PASS |
 | ready crane | 0.397 | 0.220 | 0.022 | 0.395 | 0.63 / 0.30 | 0.83 | 129 / 0 | 52 | 208 | 5.1 | ["(0, 'piece')", "(1, 'board')", "(1, 'piece')", "(1, 'tray')"] / 1.07 / False | FAIL: occluded 129 pts; limp(f=0.0) touches [(0, 'piece'), (1, 'board'), (1, 'piece'), (1, 'tray')] |
 | side tuck | 0.386 | 0.004 | -0.016 | 0.178 | 0.41 / 0.19 | 0.89 | 229 / 0 | 41 | 71 | 0.0 | none / 0.75 / True | FAIL: r0 underground: lowest point -16 mm; r1 underground: lowest point -16 mm |
-| searched | 0.293 | 0.076 | 0.022 | 0.252 | 0.44 / 0.31 | 0.95 | 0 / 11 | 63 | 50 | 0.0 | none / 0.27 / True | PASS |
+| searched | 0.297 | 0.073 | 0.022 | 0.252 | 0.44 / 0.31 | 1.00 | 0 / 11 | 66 | 37 | 0.0 | none / 0.27 / True | PASS |
 
 ### ext:140,150, 57 mm squares, 25 mm border, gap 100 mm
 
