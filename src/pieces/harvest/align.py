@@ -52,8 +52,8 @@ def emissions(frames, pos, roi=None):
         if not cs:
             out.append(None); continue
         R = np.array([r for c in cs for r in c["reads"]])
-        A = (R[:, None, :] == pos[None]).sum(-1)
-        O = ((R[:, None, :] > 0) == (pos[None] > 0)).sum(-1)
+        A = np.concatenate([(R[:, None, :] == pos[None, j:j + 8000]).sum(-1).astype(np.int16) for j in range(0, len(pos), 8000)], 1)  # chunked + int16: peak RAM stays small for 500-game PGNs
+        O = np.concatenate([((R[:, None, :] > 0) == (pos[None, j:j + 8000] > 0)).sum(-1).astype(np.int16) for j in range(0, len(pos), 8000)], 1)
         out.append((A, O, cs))
     return out
 
@@ -65,7 +65,7 @@ def viterbi(E, gid, flat=-22.0, lam=1.0, up1=0.4, upk=1.5, switch=10.0, maxj=12)
     for i, e in enumerate(E):
         if e is not None:
             ll[i] = np.maximum(-lam * (64 - e[0].max(0)), flat)
-    D = np.zeros((n, S)); B = np.zeros((n, S), int)
+    D = np.zeros((n, S), np.float32); B = np.zeros((n, S), np.int32)
     D[0] = ll[0]
     for i in range(1, n):
         prev = D[i - 1]
@@ -178,18 +178,19 @@ if __name__ == "__main__":
     games = load_games(a.pgn.split(","))
     pos, gid, ply, fen = flatten(games)
     roi = [float(x) for x in a.roi.split(",")] if a.roi else None
-    E = emissions(frames, pos, roi)
-    if len(games) > 40:  # many games (Olympiad, opens): keep the games that match some frame at >= 59 squares in >= 3 frames, then redo the Viterbi on those only (memory)
+    if len(games) > 40:  # many games (Olympiad, opens): screening pass WITHOUT storing the emissions: keep the games that match some frame at >= 54 squares in >= 5 frames (cap 150), redo on those only
         starts = np.r_[0, np.nonzero(np.diff(gid))[0] + 1]
         hits = np.zeros(len(games), int)
-        for e in E:
+        for fr in frames:
+            e = emissions([fr], pos, roi)[0]
             if e is not None:
                 hits += np.maximum.reduceat(e[0].max(0), starts) >= 54
-        keep = [k for k in range(len(games)) if hits[k] >= 5] or list(range(len(games)))
+        order = np.argsort(-hits)
+        keep = sorted(int(k) for k in order[:150] if hits[k] >= 5) or sorted(int(k) for k in order[:20])
         print("games kept for Viterbi:", len(keep), "of", len(games), file=sys.stderr)
         games = [games[k] for k in keep]
         pos, gid, ply, fen = flatten(games)
-        E = emissions(frames, pos, roi)
+    E = emissions(frames, pos, roi)
     path, sc = viterbi(E, gid)
     from collections import Counter
     use = Counter(int(gid[s]) for s, e in zip(path, E) if e is not None and e[0][:, s].max() >= 60)
