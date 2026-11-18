@@ -47,3 +47,11 @@ If #31 picks 6-DoF or the combination, this section gets the same treatment as t
 python -I hardware/so101_extended_print/tools/build_oriented.py     # needs trimesh numpy scipy
 ```
 (see `slicer/README.md` for the slicer steps).
+
+## Results & presentation
+
+- Deck (committed, 25 slides, overview `00_overview.png`): [results/print_kit/feh/](../../results/print_kit/feh/); open it with the command near the top of this page.
+- Why this arm: [arm choice](../../src/robot/arms/README.md) and [RESULTS.md](../../RESULTS.md) entry "Arm choice".
+- Issue [#32](https://github.com/flhkl1/chess-bot/issues/32), PRs #36, #41, #43 (merged).
+- Related: the 57 mm reach and statics/FEA study (branch `arm-57mm`, PR #44, in progress), the pi0.5 retrain for this arm (branch `pi05-extended`, PR #40, in progress), [board geometry](../../docs/board_geometry.md).
+- All decks: [docs/PRESENTATIONS.md](../../docs/PRESENTATIONS.md). Project index: [README](../../README.md#subprojects).
