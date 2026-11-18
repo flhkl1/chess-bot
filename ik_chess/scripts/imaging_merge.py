@@ -11,10 +11,14 @@ R = Path(__file__).resolve().parents[2]
 F = R / "ik_chess/ik_chess/assets/imaging_poses.json"
 tab = json.load(open(F)) if F.exists() else {}
 rows = {}
-for f in sorted(glob.glob(str(R / "results/ik_chess/imaging_raw/*.json"))) + sorted(glob.glob(str(R / "results/ik_chess/restpose/raw/*.json"))):
+cool_only = []
+for f in sorted(glob.glob(str(R / "results/ik_chess/imaging_raw/*.json"))) + sorted(glob.glob(str(R / "results/ik_chess/restpose/raw/*.json"))) + sorted(glob.glob(str(R / "results/ik_chess/restpose/cool/*.json"))):
     try:
         v = json.loads(open(f).read().strip().splitlines()[-1])
     except Exception:
+        continue
+    if v.get("cool_only"):
+        cool_only.append(v)
         continue
     for k in [k for k, e in tab.items() if arm_name(e["arm"]) == arm_name(v["arm"]) and abs(e["square"] - v["square"]) < 1e-6 and abs(e["border"] - v["border"]) < 1e-6]:
         del tab[k]
@@ -26,6 +30,11 @@ for f in sorted(glob.glob(str(R / "results/ik_chess/imaging_raw/*.json"))) + sor
     tab[f"{v['arm']}|{v['square']*1000:.1f}|{v['border']*1000:.0f}"] = ent
     if "rows" in v:
         rows[(v["arm"], v["square"], v["border"])] = v
+for v in cool_only:                      # cool-down poses are merged into the entry of the same layout (after the parking poses)
+    for e in tab.values():
+        if arm_name(e["arm"]) == arm_name(v["arm"]) and abs(e["square"] - v["square"]) < 1e-6 and abs(e["border"] - v["border"]) < 1e-6 and v.get("cooldown"):
+            e["cooldown"] = {"0": v["cooldown"]["q"][0], "1": v["cooldown"]["q"][1]}
+            e["cooldown_metrics"] = {k: v["cooldown"][k] for k in v["cooldown"] if k != "q"}
 json.dump(tab, open(F, "w"), indent=1)
 print("| arm | square mm | border mm | squares partly occluded | fully occluded |")
 print("|---|---|---|---|---|")

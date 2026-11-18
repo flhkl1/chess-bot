@@ -5,7 +5,6 @@
 | extended | 40.0 | 25 | 0.0% | 0.0% |
 | extended | 40.0 | 50 | 0.0% | 0.0% |
 | extended | 45.0 | 50 | 0.0% | 0.0% |
-| long | 57.0 | 51 | 0.0% | 0.0% |
 | short | 26.0 | 15 | 0.0% | 0.0% |
 | short | 30.9 | 50 | 0.0% | 0.0% |
 | short | 30.0 | 15 | 0.0% | 0.0% |
@@ -15,6 +14,7 @@
 | ext:140,150 | 57.0 | 15 | 0.0% | 0.0% |
 | ext:140,150 | 57.0 | 25 | 0.0% | 0.0% |
 | ext:140,150 | 57.0 | 35 | 0.0% | 0.0% |
+| ext:140,150 | 57.0 | 51 | 0.0% | 0.0% |
 
 ### ext:140,150, 45 mm squares, 25 mm border, gap 100 mm
 
@@ -70,3 +70,16 @@
 | ready crane | 0.397 | 0.220 | 0.022 | 0.395 | 0.63 / 0.30 | [0.005, 0.198, 0.303, 0.068, 0.061] | 0.83 | 411 / 0 | 33 | 234 | 5.1 | ["(0, 'piece')", "(1, 'board')"] / 1.01 / False | FAIL: occluded 411 pts; limp(f=0.0) touches [(0, 'piece'), (1, 'board')] |
 | side tuck | 0.386 | 0.004 | -0.016 | 0.178 | 0.41 / 0.19 | [0.005, 0.075, 0.191, 0.083, 0.061] | 1.00 | 649 / 0 | 46 | 82 | 0.0 | none / 0.75 / True | FAIL: r0 underground: lowest point -16 mm; r1 underground: lowest point -16 mm |
 | searched | 0.373 | 0.037 | 0.014 | 0.316 | 0.21 / 0.06 | [0.005, 0.054, 0.063, 0.032, 0.061] | 1.62 | 0 / 7 | 53 | 234 | 13.0 | none / 0.64 / False | PASS |
+
+### ext:140,150, 57 mm squares, 51 mm border, gap 113 mm
+
+| pose | height m | TCP z m | lowest m | radius m | holding tau sum / worst (x stall) | tau per joint pan,lift,elbow,wrist,roll (x stall) | trip s | occluded pts (hidden) / margin px | min clear mm | stand mm | spring N | limp: touches / travel rad / settled | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| old tower | 0.682 | 0.674 | 0.022 | 0.492 | 0.81 / 0.51 | [0.012, 0.511, 0.256, 0.032, 0.066] | 1.62 | 0 / 31 | 50 | 230 | 14.5 | none / 1.79 / False | PASS |
+| IK-agent pose | 0.613 | 0.516 | 0.022 | 0.426 | 0.44 / 0.23 | [0.012, 0.184, 0.226, 0.096, 0.066] | 0.90 | 53 / 5 | 18 | 182 | 5.1 | ["(0, 'robot1')", "(1, 'board')", "(1, 'robot0')"] / 1.33 / False | FAIL: r0 clear 18 mm to board; r1 clear 18 mm to board |
+| stock fold | 0.304 | 0.147 | 0.022 | 0.238 | 0.44 / 0.26 | [0.012, 0.024, 0.261, 0.083, 0.066] | 0.82 | 1117 / 0 | 30 | 156 | 0.0 | none / 0.45 / True | FAIL: occluded 1117 pts; limp(f=0.0) clear 4 mm |
+| ready crane | 0.397 | 0.220 | 0.022 | 0.395 | 0.57 / 0.24 | [0.012, 0.201, 0.243, 0.065, 0.066] | 0.82 | 345 / 0 | 30 | 230 | 5.1 | ["(0, 'board')", "(1, 'board')"] / 0.91 / False | FAIL: occluded 345 pts; limp(f=0.0) touches [(0, 'board'), (1, 'board')] |
+| side tuck | 0.386 | 0.004 | -0.016 | 0.178 | 0.32 / 0.13 | [0.012, 0.078, 0.13, 0.049, 0.066] | 1.00 | 543 / 0 | 43 | 101 | 0.0 | none / 0.75 / True | FAIL: r0 underground: lowest point -16 mm; r1 underground: lowest point -16 mm |
+| searched | 0.392 | 0.021 | 0.013 | 0.245 | 0.25 / 0.10 | [0.012, 0.061, 0.013, 0.098, 0.066] | 1.22 | 0 / 8 | 50 | 230 | 7.9 | none / 0.40 / False | PASS |
+
+Cool-down pose, 57 mm squares / 51 mm border: robot 0 [-1.396, -0.995, 1.376, 0.782], robot 1 [-1.396, -0.995, 1.376, 0.782]; height 0.297 m; servo-ON holding torque per joint (x stall) [[0.012, 0.048, 0.232, 0.077, 0.066], [0.005, 0.041, 0.238, 0.013, 0.003]] (servos OFF there: no heat); power-off travel 0.10 rad, touches none, min clearance 24 mm; trip to ready 0.89 s

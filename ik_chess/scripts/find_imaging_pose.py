@@ -38,8 +38,8 @@ def cost(r, trip):
 class Both:
     """Occlusion in two cameras behind one .measure()."""
 
-    def __init__(self, w):
-        self.cams = [BorderOcclusion(w, "overhead"), BorderOcclusion(w, "diag")]
+    def __init__(self, w, ring_ok=False):
+        self.cams = [BorderOcclusion(w, "overhead", ring_ok=ring_ok), BorderOcclusion(w, "diag", ring_ok=ring_ok)]
 
     def measure(self, only=None):
         a, b = (c.measure(only) for c in self.cams)
@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--gap", type=float, default=None, help="pan axis to playing area, mm (default recommended_gap(border))")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--arcs", action="store_true", help="planner connectivity = direct path OR a leave_home arc (needs go_home to try the reversed arcs)")
+    ap.add_argument("--ring-ok", action="store_true", help="allow the outer border ring (not the playing area, pieces or board outline) to be hidden; used where no fold passes otherwise (57 mm squares, 51 mm border)")
     ap.add_argument("--cool", action="store_true", help="only compute the cool-down pose of this layout")
     ap.add_argument("--verify", action="store_true", help="evaluate the stored pose of this layout (no search); exit 1 if a hard constraint fails")
     ap.add_argument("--seeds", action="store_true", help="skip the grid search; only try the poses found at the other layouts of this arm")
@@ -114,7 +115,7 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     w = R.make_world(a.arm, a.square, a.border, None if a.gap is None else a.gap / 1000.0)
-    geo, spring, occ = R.Geo(w), R.Spring(a.arm), Both(w)
+    geo, spring, occ = R.Geo(w), R.Spring(a.arm), Both(w, ring_ok=a.ring_ok)
     ready, mos = [], []
     for k in (0, 1):
         mo = Skills(w, k)
@@ -207,7 +208,11 @@ def main():
         return cool_row
 
     if a.cool:
-        print("COOL", json.dumps(cooldown_search(), default=lambda o: o.tolist() if hasattr(o, 'tolist') else str(o)))
+        row = cooldown_search()
+        line = json.dumps(dict(arm=arm_name(a.arm), square=a.square, border=a.border, cool_only=True, cooldown=row), default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+        print("COOL", line)
+        if a.out:
+            Path(a.out).write_text(line + "\n")
         raise SystemExit(0)
     if a.verify:
         tab = json.load(open(Path(__file__).resolve().parents[1] / "ik_chess/assets/imaging_poses.json"))
@@ -271,6 +276,8 @@ def main():
             continue
         cand.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[0]), q))
     cand.sort(key=lambda c: c[0])
+    if a.seeds:
+        cand = []
     print(f"robot 0: {len(cand)} cheap-feasible, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
 
     def pair_ok(q):
@@ -326,6 +333,8 @@ def main():
                     continue
                 ck.append((W_H * h + W_SUM * np.abs(tau).sum() / STALL + W_MAX * np.abs(tau).max() / STALL + W_TRIP * R.trip_time(q, ready[k]), q))
             ck.sort(key=lambda c: c[0])
+            if a.seeds:
+                ck = []
             good_k = []
             for c0, q in ck[:3000]:
                 if not planner_ok(k, q):

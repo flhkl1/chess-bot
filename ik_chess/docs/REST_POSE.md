@@ -12,6 +12,7 @@ Parking pose = an upright "tent" fold: pan at the side (|110 deg|), upper arm ne
 | 57 mm / 15 mm / 100 mm | [-1.920, 0.148, 1.504, -1.291] | see table.md | 0.20 / 0.06 |
 | 57 mm / 25 mm / 100 mm | [-1.920, 0.419, 1.207, -1.553] | 0.373 m | 0.21 / 0.06 |
 | 57 mm / 35 mm / 100 mm | [-1.920, 0.419, 1.207, -1.553] | 0.373 m | 0.21 / 0.06 |
+| 57 mm / 51 mm / 113 mm (border ring may be hidden, see below) | [-1.920, 0.148, 1.504, -1.291] (robot 1 [1.920, 0.052, 1.521, -1.187]) | 0.39 m | 0.25 / 0.10 |
 | 45 mm / 25 mm / 100 mm | [-1.920, 0.052, 1.521, -1.187] | 0.392 m | 0.16 / 0.05 |
 | 45 mm / 51 mm / 113 mm | [-1.920, 0.314, 1.338, -1.449] | 0.382 m | 0.17 / 0.06 |
 
@@ -24,15 +25,30 @@ Old tower: 0.68 m high, 0.81 / 0.51 x stall, fell onto the other robot when limp
 - Power-loss safe: MuJoCo with actuators off, the shoulder spring tendon (0.302 N/mm, 70 mm free length), damping and joint friction at 0 and at the model value: nothing touched, at least 10 mm clear.
 - The IK planner can leave and return: `Skills.leave_home` / `go_home` path (direct joint segment OR one of the arcs of `_mids`) is clear under the planner's own `Clearance`.
 
+### 57 mm squares with a 51 mm border
+
+With the overhead camera behind robot 0 the tent fold hides 37 of 18,777 sample points there, all of them in the OUTER BORDER RING (a 12 mm x 110 mm strip at the near-left board edge, x -0.279..-0.171 m, y 0.101..0.113 m); the playing area, the piece volume and the board outline stay fully visible (diagonal camera: 0 hidden). `find_imaging_pose.py --ring-ok` allows hidden points in that ring only (`imaging.BorderOcclusion(ring_ok=True)`) and was used for this layout alone. No relaxation of the squares was needed. The alternative that keeps the whole border visible is the camera rule below (move the lens to the side that keeps the fold clear).
+
 ## Cool-down pose (breaks and long idles)
 
-For rest breaks the arm goes to its power-off equilibrium (lift on its stop, forearm folded onto the upper arm, about 0.29 m high) and the servos are switched OFF there: no holding torque, no servo heat. It may hide the board (nothing moves during a break). Stored as `cooldown` in the JSON, read with `imaging.lookup_cooldown(L, arm)`. The parking pose above is meant for the waiting time between moves (0.05-0.06 x stall per joint, so about 1/5 of the old tower's heat), the cool-down pose for real breaks.
+For rest breaks the arm goes to its power-off equilibrium and the servos are switched OFF there: zero holding torque, zero servo heat. It may hide the board (nothing moves during a break). Shape: lift on its stop (commanded -0.995 rad, the stop is at -60 deg), elbow +79 deg, wrist +45 deg, about 0.30 m high, resting on the stop and on its own links; pan at the side (+-75..80 deg here, chosen as the pan nearest the equilibrium shape that clears every object and the planner). When the servos are cut the arm only sags 0.05-0.10 rad and nothing is touched (power-off sim, friction 0 and model value, at least 24 mm clear). If the servos stayed ON the same pose would still cost 0.30 x stall on the elbow, so use it with torque off.
+
+| layout | robot 0 | robot 1 |
+|---|---|---|
+| 57 mm / 15 mm | [1.309, -0.995, 1.476, 0.682] | [-1.309, -0.995, 1.476, 0.682] |
+| 57 mm / 25 mm | [1.309, -0.995, 1.376, 0.782] | [1.309, -0.995, 1.376, 0.782] |
+| 57 mm / 35 mm | [-1.396, -0.995, 1.376, 0.782] | [-1.396, -0.995, 1.376, 0.782] |
+| 45 mm / 25 mm | [1.309, -0.995, 1.376, 0.782] | [1.309, -0.995, 1.376, 0.782] |
+| 45 mm / 51 mm | [1.396, -0.995, 1.376, 0.782] | [-1.396, -0.995, 1.376, 0.782] |
+| 57 mm / 51 mm | [-1.396, -0.995, 1.376, 0.782] | [-1.396, -0.995, 1.376, 0.782] |
+
+Stored as `cooldown` in the JSON, read with `imaging.lookup_cooldown(L, arm)`. The parking pose above is for the waiting time between moves (0.05-0.06 x stall per joint, about 1/5 of the old tower's heat), the cool-down pose for real breaks.
 
 ## Camera rule
 
 If a robot's natural fold is ever hidden by the overhead camera, put the camera on the side that keeps the fold clear. Real robot-vs-robot uses a second camera if needed (the first rotated 180 deg about the board centre, behind the other robot; a point is hidden only when both cameras lose it, `imaging.UnionOcclusion`, `imaging.place_camera_like`). As of 2026-11-18 both robots fold naturally with the standard single camera, once `Skills.go_home` can return along arcs: the folded arm's direct joint-space return sweeps its gripper through the board slab (-20 mm), the arcs of `leave_home` (now also tried in reverse by `go_home`) avoid it. See also `src/pieces/camera/README.md`.
 
-Study (57 mm, 25 mm border; `scripts/restpose_cam2.py`): shapes x pan, 3,456 combinations; single robot with the standard camera: 4 pass (all the tent at pan -110 deg); two robots with a second camera (union of the two views, robot 1 with the same joint angles): 682 pass, including both pan signs. The extra camera gives freedom, it is not needed for the fold.
+Study (57 mm, 25 mm border; `scripts/restpose_cam2.py`): shapes x pan, 3,456 combinations; single robot with the standard camera: 4 pass (all the tent at pan -110 deg); two robots with a second camera (union of the two views, robot 1 with the same joint angles): 682 pass, including both pan signs. The extra camera gives freedom, it is not needed for the fold. The mirrored-lens single camera variant (`imaging.place_camera_like(mode='mirror_x')`) gave 0 passes in the same scan; I did not investigate why (the clock stands on the +x side, which breaks the left/right symmetry of the scene) because the standard camera already works.
 
 ## Reproduce
 
