@@ -1,0 +1,1 @@
+Left: share of a board's wrong squares that fall inside its k most uncertain squares (1 - p_max). With a budget of 4 looks, 45% of Fenit's errors (6% by chance), 79% on video and 70% on ChessReD are covered. Right: risk-coverage on occupied squares: dropping the 10% least confident squares cuts the Fenit error rate from 21% to 16%, and the video error rate from 2.2% to 0.3%.
