@@ -60,7 +60,7 @@ def boundary(tet10):
 
 class LinkModel:
     def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True, spring=False, vox_pitch=None):
-        self.spring = spring; self.link = link; self.h = h; self.ext = ext; self.ext_l = ext_of(link, ext); self.stl = stl_path(link, self.ext_l, spring); self.tag = f"{link}_e{ext_tag(ext)}{'_sp' if spring else ''}_{tag}"
+        self.spring = spring; self.link = link; self.h = h; self.ext = ext; self.ext_l = ext_of(link, ext); self.stl = stl_path(link, self.ext_l, spring); self.tag = f"{link}_e{ext_tag(ext)}{('_sp' + ('v1' if spring == 'v1' else '')) if spring else ''}_{tag}"
         self.vox = vox_pitch
         if vox_pitch:
             self.tag += f"_vox{vox_pitch:g}"

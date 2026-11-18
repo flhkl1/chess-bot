@@ -1,0 +1,648 @@
+{
+ "upper/static_far_spring": {
+  "demand": {
+   "My": 1681.6348541537684,
+   "Mz": 3.395137352426957,
+   "Vz": 4.857733710016605,
+   "Vy": 0.03949116908881962,
+   "N": 1.3971460219176883
+  },
+  "plate_force_N": 43.518057410155485,
+  "bolt_shear_N": 21.759028705077743,
+  "plate_net_tension_MPa": 0.6907628160342141,
+  "SF_plate": 65.1453711106695,
+  "bearing_plate_MPa": 1.4506019136718495,
+  "bearing_core_MPa": 1.036144224051321,
+  "SF_bearing": 31.021605290795,
+  "tenon_shear_MPa": 0.05060139281267297,
+  "SF_tenon_shear": 266.7910752966263,
+  "M3_shear_SF": 129.94299637883177,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 4.787284767097994,
+  "SF_slip_after_creep": 2.393642383548997,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/static_far_nospring": {
+  "demand": {
+   "My": 1681.6348541537689,
+   "Mz": 3.395137352427036,
+   "Vz": 4.857733710016607,
+   "Vy": 0.039491169088819715,
+   "N": 1.3971460219176874
+  },
+  "plate_force_N": 43.51805741015549,
+  "bolt_shear_N": 21.759028705077746,
+  "plate_net_tension_MPa": 0.6907628160342142,
+  "SF_plate": 65.14537111066949,
+  "bearing_plate_MPa": 1.4506019136718498,
+  "bearing_core_MPa": 1.0361442240513212,
+  "SF_bearing": 31.021605290794994,
+  "tenon_shear_MPa": 0.050601392812672986,
+  "SF_tenon_shear": 266.7910752966262,
+  "M3_shear_SF": 129.94299637883177,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 4.787284767097993,
+  "SF_slip_after_creep": 2.3936423835489964,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/static_horiz_spring": {
+  "demand": {
+   "My": 1699.2242445791956,
+   "Mz": 1.5916157281026244e-12,
+   "Vz": 5.054195682675939,
+   "Vy": 4.0202216555762504e-15,
+   "N": 3.552713678800501e-15
+  },
+  "plate_force_N": 43.5698524251076,
+  "bolt_shear_N": 21.7849262125538,
+  "plate_net_tension_MPa": 0.691584959128692,
+  "SF_plate": 65.06792752794134,
+  "bearing_plate_MPa": 1.4523284141702533,
+  "bearing_core_MPa": 1.0373774386930381,
+  "SF_bearing": 30.984727394257778,
+  "tenon_shear_MPa": 0.05264787169454103,
+  "SF_tenon_shear": 256.42062186912284,
+  "M3_shear_SF": 129.78852260704352,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 4.781593733681755,
+  "SF_slip_after_creep": 2.3907968668408777,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/static_scanworst_spring": {
+  "demand": {
+   "My": 1666.4942358423236,
+   "Mz": 2.045682106631755,
+   "Vz": 4.9665764895737805,
+   "Vy": 0.02379473040087324,
+   "N": 0.8418265067670085
+  },
+  "plate_force_N": 42.97116161893785,
+  "bolt_shear_N": 21.485580809468924,
+  "plate_net_tension_MPa": 0.682081930459331,
+  "SF_plate": 65.97447900385791,
+  "bearing_plate_MPa": 1.432372053964595,
+  "bearing_core_MPa": 1.0231228956889964,
+  "SF_bearing": 31.41641857326567,
+  "tenon_shear_MPa": 0.05173517176639355,
+  "SF_tenon_shear": 260.9443351412513,
+  "M3_shear_SF": 131.5967863891645,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 4.848212742787912,
+  "SF_slip_after_creep": 2.424106371393956,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/static_scanworst_fore_spring": {
+  "demand": {
+   "My": 1696.162168464019,
+   "Mz": 1.6058265828178264e-12,
+   "Vz": 5.054195682675939,
+   "Vy": 4.630193797816595e-15,
+   "N": 3.9968028886505635e-15
+  },
+  "plate_force_N": 43.49133765292358,
+  "bolt_shear_N": 21.74566882646179,
+  "plate_net_tension_MPa": 0.690338692903549,
+  "SF_plate": 65.18539444852934,
+  "bearing_plate_MPa": 1.4497112550974527,
+  "bearing_core_MPa": 1.0355080393553233,
+  "SF_bearing": 31.040664023109212,
+  "tenon_shear_MPa": 0.05264787169454103,
+  "SF_tenon_shear": 256.42062186912284,
+  "M3_shear_SF": 130.02282941006519,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 4.790225929492162,
+  "SF_slip_after_creep": 2.395112964746081,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/stall_down": {
+  "demand": {
+   "My": 2970.48479408371,
+   "Mz": 4.593025153940118,
+   "Vz": 7.167138181886884,
+   "Vy": 0.039491169088817495,
+   "N": 2.0921997606120257
+  },
+  "plate_force_N": 76.75687119908812,
+  "bolt_shear_N": 38.37843559954406,
+  "plate_net_tension_MPa": 1.2183630349061607,
+  "SF_plate": 36.93480408609568,
+  "bearing_plate_MPa": 2.5585623733029377,
+  "bearing_core_MPa": 1.827544552359241,
+  "SF_bearing": 17.588001945759846,
+  "tenon_shear_MPa": 0.07465768939465504,
+  "SF_tenon_shear": 180.8253122948445,
+  "M3_shear_SF": 73.67245027216283,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 2.714197831135779,
+  "SF_slip_after_creep": 1.3570989155678894,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/stall_up": {
+  "demand": {
+   "My": 1734.0310532556593,
+   "Mz": 0.2205361845425955,
+   "Vz": 1.2625708162147067,
+   "Vy": 0.039491169088825356,
+   "N": 0.44486155827023666
+  },
+  "plate_force_N": 44.576793267615066,
+  "bolt_shear_N": 22.288396633807533,
+  "plate_net_tension_MPa": 0.707568147105001,
+  "SF_plate": 63.598114448928314,
+  "bearing_plate_MPa": 1.4858931089205023,
+  "bearing_core_MPa": 1.0613522206575017,
+  "SF_bearing": 30.284816404251576,
+  "tenon_shear_MPa": 0.01315177933556986,
+  "SF_tenon_shear": 1026.4770762605751,
+  "M3_shear_SF": 126.85674230788321,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 4.673582778433885,
+  "SF_slip_after_creep": 2.3367913892169425,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/stall_push_in": {
+  "demand": {
+   "My": 3389.362098265831,
+   "Mz": 32.675773765587394,
+   "Vz": 0.25556465096288505,
+   "Vy": 0.03949116908886217,
+   "N": 18.386730342456243
+  },
+  "plate_force_N": 91.98392913875675,
+  "bolt_shear_N": 45.991964569378375,
+  "plate_net_tension_MPa": 1.4600623672818531,
+  "SF_plate": 30.82060123484651,
+  "bearing_plate_MPa": 3.0661309712918916,
+  "bearing_core_MPa": 2.19009355092278,
+  "SF_bearing": 14.676476778498337,
+  "tenon_shear_MPa": 0.002662131780863386,
+  "SF_tenon_shear": 5071.123862854626,
+  "M3_shear_SF": 61.476682170548756,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 2.2648883917435705,
+  "SF_slip_after_creep": 1.1324441958717852,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/stall_push_out": {
+  "demand": {
+   "My": 1795.6132503851081,
+   "Mz": 56.22564683216541,
+   "Vz": 15.269353653986382,
+   "Vy": 0.039491169088731834,
+   "N": 33.19678581303021
+  },
+  "plate_force_N": 55.16740959527935,
+  "bolt_shear_N": 27.583704797639676,
+  "plate_net_tension_MPa": 0.8756731681790373,
+  "SF_plate": 51.38903604135493,
+  "bearing_plate_MPa": 1.8389136531759784,
+  "bearing_core_MPa": 1.313509752268556,
+  "SF_bearing": 24.470969543502342,
+  "tenon_shear_MPa": 0.1590557672290248,
+  "SF_tenon_shear": 84.87589123732505,
+  "M3_shear_SF": 102.50375752544872,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 3.7763841888120897,
+  "SF_slip_after_creep": 1.8881920944060449,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/stall_lateral": {
+  "demand": {
+   "My": 1681.6348541537698,
+   "Mz": 2034.2852774754365,
+   "Vz": 4.857733710016612,
+   "Vy": 4.249619317131534,
+   "N": 1.3971460219176812
+  },
+  "plate_force_N": 73.3840888825527,
+  "bolt_shear_N": 36.69204444127635,
+  "plate_net_tension_MPa": 1.1648268076595667,
+  "SF_plate": 38.632352641691384,
+  "bearing_plate_MPa": 2.4461362960850903,
+  "bearing_core_MPa": 1.7472402114893502,
+  "SF_bearing": 18.39635840080542,
+  "tenon_shear_MPa": 0.05060139281267304,
+  "SF_tenon_shear": 266.79107529662593,
+  "M3_shear_SF": 77.05848587303358,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 2.8389441976551573,
+  "SF_slip_after_creep": 1.4194720988275786,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/stall_lateral_mid": {
+  "demand": {
+   "My": 1417.3679341872694,
+   "Mz": 1504.875090046647,
+   "Vz": 1.5532242151823796,
+   "Vy": 5.299525895240663,
+   "N": 4.631362046138083
+  },
+  "plate_force_N": 59.63112408489559,
+  "bolt_shear_N": 29.815562042447795,
+  "plate_net_tension_MPa": 0.9465257791253268,
+  "SF_plate": 47.54228674213603,
+  "bearing_plate_MPa": 1.9877041361631862,
+  "bearing_core_MPa": 1.4197886686879901,
+  "SF_bearing": 22.639184162921918,
+  "tenon_shear_MPa": 0.01617941890814979,
+  "SF_tenon_shear": 834.3933781948047,
+  "M3_shear_SF": 94.83079286600251,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 3.493701259710172,
+  "SF_slip_after_creep": 1.746850629855086,
+  "stiffness": {
+   "I_plates_mm4": 25857.0,
+   "I_link_at_cut_mm4": 19660.91889946908,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "upper/slip": {
+  "slip_rotation_mrad": 20.512820512820515,
+  "tcp_error_at_0p45m_mm": 9.230769230769232
+ },
+ "fore/static_far_spring": {
+  "demand": {
+   "My": 651.2260861445892,
+   "Mz": 0.5051223112999407,
+   "Vz": 3.4078553887570395,
+   "Vy": 0.007393469898201485,
+   "N": 0.239865701673958
+  },
+  "plate_force_N": 17.203437623597896,
+  "bolt_shear_N": 8.601718811798948,
+  "plate_net_tension_MPa": 0.5213162916241787,
+  "SF_plate": 86.3199572370949,
+  "bearing_plate_MPa": 0.5734479207865966,
+  "bearing_core_MPa": 0.4096056577047118,
+  "SF_bearing": 78.47268839735901,
+  "tenon_shear_MPa": 0.10649548089865749,
+  "SF_tenon_shear": 126.76594242385534,
+  "M3_shear_SF": 328.70562850211206,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 12.109982777370217,
+  "SF_slip_after_creep": 6.054991388685108,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/static_far_nospring": {
+  "demand": {
+   "My": 651.2260861445892,
+   "Mz": 0.5051223112999407,
+   "Vz": 3.4078553887570395,
+   "Vy": 0.007393469898201485,
+   "N": 0.239865701673958
+  },
+  "plate_force_N": 17.203437623597896,
+  "bolt_shear_N": 8.601718811798948,
+  "plate_net_tension_MPa": 0.5213162916241787,
+  "SF_plate": 86.3199572370949,
+  "bearing_plate_MPa": 0.5734479207865966,
+  "bearing_core_MPa": 0.4096056577047118,
+  "SF_bearing": 78.47268839735901,
+  "tenon_shear_MPa": 0.10649548089865749,
+  "SF_tenon_shear": 126.76594242385534,
+  "M3_shear_SF": 328.70562850211206,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 12.109982777370217,
+  "SF_slip_after_creep": 6.054991388685108,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/static_horiz_spring": {
+  "demand": {
+   "My": 680.6514820689184,
+   "Mz": 6.36870491537412e-13,
+   "Vz": 3.415586162038991,
+   "Vy": 3.3030716681741143e-15,
+   "N": 2.5895488290505963e-15
+  },
+  "plate_force_N": 17.91188110707681,
+  "bolt_shear_N": 8.955940553538404,
+  "plate_net_tension_MPa": 0.5427842759720245,
+  "SF_plate": 82.90586516975546,
+  "bearing_plate_MPa": 0.597062703569227,
+  "bearing_core_MPa": 0.426473359692305,
+  "SF_bearing": 75.36896833614132,
+  "tenon_shear_MPa": 0.10673706756371847,
+  "SF_tenon_shear": 126.4790227812934,
+  "M3_shear_SF": 315.70479631128444,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 11.631013632120574,
+  "SF_slip_after_creep": 5.815506816060287,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/static_scanworst_spring": {
+  "demand": {
+   "My": 679.2526232206219,
+   "Mz": 0.6054151434738367,
+   "Vz": 3.4041610114695797,
+   "Vy": 0.00886145501603045,
+   "N": 0.28749141533542144
+  },
+  "plate_force_N": 17.95406441705518,
+  "bolt_shear_N": 8.97703220852759,
+  "plate_net_tension_MPa": 0.5440625580925812,
+  "SF_plate": 82.71107675147627,
+  "bearing_plate_MPa": 0.5984688139018393,
+  "bearing_core_MPa": 0.4274777242155995,
+  "SF_bearing": 75.19188795588752,
+  "tenon_shear_MPa": 0.10638003160842437,
+  "SF_tenon_shear": 126.90351559296697,
+  "M3_shear_SF": 314.96304374901746,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 11.603686412945605,
+  "SF_slip_after_creep": 5.801843206472802,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/static_scanworst_fore_spring": {
+  "demand": {
+   "My": 679.2526232206227,
+   "Mz": 0.605415143473831,
+   "Vz": 3.40416101146958,
+   "Vy": 0.008861455016030466,
+   "N": 0.2874914153354215
+  },
+  "plate_force_N": 17.9540644170552,
+  "bolt_shear_N": 8.9770322085276,
+  "plate_net_tension_MPa": 0.5440625580925819,
+  "SF_plate": 82.71107675147617,
+  "bearing_plate_MPa": 0.59846881390184,
+  "bearing_core_MPa": 0.4274777242156,
+  "SF_bearing": 75.19188795588742,
+  "tenon_shear_MPa": 0.10638003160842438,
+  "SF_tenon_shear": 126.90351559296694,
+  "M3_shear_SF": 314.96304374901706,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 11.60368641294559,
+  "SF_slip_after_creep": 5.801843206472795,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/stall_down": {
+  "demand": {
+   "My": 1351.2717311231493,
+   "Mz": 0.8459546378207142,
+   "Vz": 5.813201984607165,
+   "Vy": 0.007393469898203514,
+   "N": 0.415240922841639
+  },
+  "plate_force_N": 35.6735450361918,
+  "bolt_shear_N": 17.8367725180959,
+  "plate_net_tension_MPa": 1.0810165162482364,
+  "SF_plate": 41.62748609630544,
+  "bearing_plate_MPa": 1.1891181678730598,
+  "bearing_core_MPa": 0.8493701199093285,
+  "SF_bearing": 37.8431691784595,
+  "tenon_shear_MPa": 0.1816625620189739,
+  "SF_tenon_shear": 74.31360567616558,
+  "M3_shear_SF": 158.51709637280536,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 5.839995243589427,
+  "SF_slip_after_creep": 2.9199976217947134,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/stall_up": {
+  "demand": {
+   "My": 1204.0108728715136,
+   "Mz": 0.39813983099672057,
+   "Vz": 2.966711663940495,
+   "Vy": 0.0073934698981961006,
+   "N": 0.22490769466060498
+  },
+  "plate_force_N": 31.745407576190395,
+  "bolt_shear_N": 15.872703788095198,
+  "plate_net_tension_MPa": 0.9619820477633453,
+  "SF_plate": 46.77841972688282,
+  "bearing_plate_MPa": 1.0581802525396797,
+  "bearing_core_MPa": 0.7558430375283427,
+  "SF_bearing": 42.52583611534802,
+  "tenon_shear_MPa": 0.09270973949814047,
+  "SF_tenon_shear": 145.61576888338442,
+  "M3_shear_SF": 178.1318057703211,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 6.562629030146298,
+  "SF_slip_after_creep": 3.281314515073149,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/stall_push_in": {
+  "demand": {
+   "My": 2298.465406146815,
+   "Mz": 33.88493998675144,
+   "Vz": 4.6980374006366725,
+   "Vy": 0.00739346989816015,
+   "N": 17.45553556219421
+  },
+  "plate_force_N": 65.24846198403952,
+  "bolt_shear_N": 32.62423099201976,
+  "plate_net_tension_MPa": 1.9772261207284705,
+  "SF_plate": 22.75915714861213,
+  "bearing_plate_MPa": 2.1749487328013175,
+  "bearing_core_MPa": 1.5535348091437982,
+  "SF_bearing": 20.690142862374664,
+  "tenon_shear_MPa": 0.14681366876989602,
+  "SF_tenon_shear": 91.95329095112267,
+  "M3_shear_SF": 86.66666775754605,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 3.192923281230658,
+  "SF_slip_after_creep": 1.596461640615329,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/stall_push_out": {
+  "demand": {
+   "My": 2702.8574321387214,
+   "Mz": 70.52964136325822,
+   "Vz": 0.7808065021233515,
+   "Vy": 0.007393469898285552,
+   "N": 36.27097120519587
+  },
+  "plate_force_N": 81.02533044947083,
+  "bolt_shear_N": 40.512665224735414,
+  "plate_net_tension_MPa": 2.4553130439233586,
+  "SF_plate": 18.327601896373363,
+  "bearing_plate_MPa": 2.700844348315694,
+  "bearing_core_MPa": 1.9291745345112101,
+  "SF_bearing": 16.66145626943033,
+  "tenon_shear_MPa": 0.024400203191354733,
+  "SF_tenon_shear": 553.2740811266359,
+  "M3_shear_SF": 69.79134481886656,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 2.571212387257767,
+  "SF_slip_after_creep": 1.2856061936288834,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/stall_lateral": {
+  "demand": {
+   "My": 651.2260861445893,
+   "Mz": 1247.7539827335108,
+   "Vz": 3.407855388757042,
+   "Vy": 4.2027346781445125,
+   "N": 0.239865701673968
+  },
+  "plate_force_N": 31.876953628565087,
+  "bolt_shear_N": 15.938476814282543,
+  "plate_net_tension_MPa": 0.9659682917746996,
+  "SF_plate": 46.585380061828886,
+  "bearing_plate_MPa": 1.0625651209521696,
+  "bearing_core_MPa": 0.7589750863944068,
+  "SF_bearing": 42.350345510753534,
+  "tenon_shear_MPa": 0.10649548089865757,
+  "SF_tenon_shear": 126.76594242385524,
+  "M3_shear_SF": 177.3967124447637,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 6.535547146721224,
+  "SF_slip_after_creep": 3.267773573360612,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/stall_lateral_mid": {
+  "demand": {
+   "My": 668.1345044471814,
+   "Mz": 1605.323023394388,
+   "Vz": 3.343918082642177,
+   "Vy": 5.188817137761463,
+   "N": 0.6553294744946254
+  },
+  "plate_force_N": 36.63247254416457,
+  "bolt_shear_N": 18.316236272082286,
+  "plate_net_tension_MPa": 1.1100749255807445,
+  "SF_plate": 40.53780421754675,
+  "bearing_plate_MPa": 1.2210824181388191,
+  "bearing_core_MPa": 0.8722017272420136,
+  "SF_bearing": 36.85254928867886,
+  "tenon_shear_MPa": 0.10449744008256803,
+  "SF_tenon_shear": 129.18976760897735,
+  "M3_shear_SF": 154.3675974818257,
+  "grip_capacity_N": 208.33333333333331,
+  "grip_after_creep_N": 104.16666666666666,
+  "SF_slip": 5.687121803808465,
+  "SF_slip_after_creep": 2.8435609019042327,
+  "stiffness": {
+   "I_plates_mm4": 15342.5,
+   "I_link_at_cut_mm4": 11370.828062486318,
+   "d_rot_mrad": 0.0,
+   "d_tip_mm": 0.0
+  }
+ },
+ "fore/slip": {
+  "slip_rotation_mrad": 21.05263157894737,
+  "tcp_error_at_0p45m_mm": 9.473684210526317
+ }
+}

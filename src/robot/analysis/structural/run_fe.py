@@ -90,14 +90,14 @@ def summarize_step(L, res, masks, mat, kd):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ext", type=float, default=125); ap.add_argument("--du", type=float); ap.add_argument("--df", type=float); ap.add_argument("--spring-stl", action="store_true"); ap.add_argument("--vox", type=float, default=None); ap.add_argument("--only", default=None); ap.add_argument("--link", choices=["upper", "fore"], required=True)
+    ap.add_argument("--ext", type=float, default=125); ap.add_argument("--du", type=float); ap.add_argument("--df", type=float); ap.add_argument("--spring-stl", action="store_true"); ap.add_argument("--ear-v1", action="store_true"); ap.add_argument("--vox", type=float, default=None); ap.add_argument("--only", default=None); ap.add_argument("--iterative", action="store_true"); ap.add_argument("--link", choices=["upper", "fore"], required=True)
     ap.add_argument("--mat", default="PLA"); ap.add_argument("--h", type=float, default=6.0); ap.add_argument("--hs", type=float, default=3.0)
     ap.add_argument("--hh", type=float, default=1.2); ap.add_argument("--tag", default="prod"); ap.add_argument("--leader", action="store_true")
     ap.add_argument("--threads", type=int, default=4); ap.add_argument("--kd", type=float, default=0.5)
     a = ap.parse_args()
     mat = MAT[a.mat]; t0 = time.time()
     ext = (a.du, a.df) if a.du is not None else a.ext
-    L = LM.LinkModel(a.link, ext, h=a.h, h_surface=a.hs, hs=a.hh, tag=a.tag, spring=a.spring_stl, vox_pitch=a.vox)
+    L = LM.LinkModel(a.link, ext, h=a.h, h_surface=a.hs, hs=a.hh, tag=a.tag, spring=("v1" if a.ear_v1 else a.spring_stl), vox_pitch=a.vox)
     W = wrench_cases(ext, a.leader)
     names = [n for n in W if (a.only is None or n in a.only.split(","))]; loads = []; diag = {}
     for n in names:
@@ -106,7 +106,7 @@ def main():
         tot = np.abs(f).sum() + 1e-9
         if diag[n]["resF"] > 1e-2 * tot + 0.2:        # loads lost on empty node sets (mesh too coarse for the hole pattern) or inconsistent wrench
             raise RuntimeError(f"load set of case {n} not in equilibrium: residual {dg['resF']} N (sum |f| = {tot:.1f}); {dg['n_horn']}, pocket {dg['n_pocket']}")
-    res, info = L.solve(loads, mat, f"{'ld' if a.leader else 'fo'}_{a.mat}", threads=a.threads)
+    res, info = L.solve(loads, mat, f"{'ld' if a.leader else 'fo'}_{a.mat}", threads=a.threads, iterative=a.iterative)
     masks = region_masks(L, W[names[0]][a.link])
     iface_pk = L.pocket_nodes(); Hh = LM.HORN[a.link]
     hole_idx = np.unique(np.concatenate([L.hole_nodes(x, z, *Hh["prongA"]) for (x, z) in Hh["holes"]]))
@@ -123,7 +123,8 @@ def main():
                 c1, t1, th1 = rigid_motion(L.nodes[iface_pk], np.array([idmap[int(i)] for i in iface_pk]))
                 c0, t0_, th0 = rigid_motion(L.nodes[hole_idx], np.array([idmap[int(i)] for i in hole_idx]))
                 entry["distal_rel_rotation_mrad"] = (1e3 * (th1 - th0)).round(3).tolist(); entry["distal_trans_mm"] = (t1 - t0_).round(4).tolist()
-                entry["distal_pt_rel_mm"] = (t1 - t0_ + np.cross(th1 - th0, np.asarray(Wl["P_dist"]) - c1) ).round(4).tolist()
+                Pd = np.asarray(Wl["P_dist"], float)                  # displacement of the distal axis point relative to the proximal rigid-body motion
+                entry["distal_pt_rel_mm"] = ((t1 + np.cross(th1, Pd - c1)) - (t0_ + np.cross(th0, Pd - c0))).round(4).tolist()
         out["cases"][n] = entry
     d = RESULTS / "fe"; d.mkdir(parents=True, exist_ok=True)
     (d / f"{a.link}_e{ext_tag(ext)}_{a.tag}_{a.mat}{'_leader' if a.leader else ''}.json").write_text(json.dumps(out, indent=1, default=float))

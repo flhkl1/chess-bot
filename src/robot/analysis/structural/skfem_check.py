@@ -33,7 +33,8 @@ def solve_skfem(L: LM.LinkModel, f, mat):
     from skfem import MeshTet, Basis, ElementVector, ElementTetP2, asm, BilinearForm
     from scipy.spatial import cKDTree
     import pyamg
-    mesh = MeshTet(np.ascontiguousarray(L.nodes.T), np.ascontiguousarray(L.tet4.T))
+    corner = np.unique(L.tet4); remap = -np.ones(len(L.nodes), int); remap[corner] = np.arange(len(corner))     # skfem wants corner nodes only
+    mesh = MeshTet(np.ascontiguousarray(L.nodes[corner].T), np.ascontiguousarray(remap[L.tet4].T))
     basis = Basis(mesh, ElementVector(ElementTetP2()))
     C = C_matrix(mat); s_el = fe.scale_of(L.f); nq = basis.X.shape[1]
 
