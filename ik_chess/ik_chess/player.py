@@ -26,6 +26,8 @@ class MoveResult:
     err_mm: float = float("nan")
     sim_s: float = 0.0
     wall_s: float = 0.0
+    timeline: list = field(default_factory=list)
+    motion: dict = field(default_factory=dict)
 
 
 def move_kind(board: chess.Board, mv: chess.Move) -> str:
@@ -93,6 +95,7 @@ class Player:
         white = board.turn
         res = MoveResult(mv.uci(), kind, False)
         before = w.snapshot()
+        self.mo.ev = []
         t0, s0 = time.time(), w.srv.t
         self.rk = self.robot_for(white)
         self.mo = self.skills[self.rk]
@@ -145,7 +148,7 @@ class Player:
             if clock:
                 phase = "clock"
                 self.press_clock(white)
-            w.srv.wait(0.3)
+            self.mo.go_home()
             res.ok = True
         except Fail as e:
             res.phase, res.why = e.phase, e.why
@@ -160,7 +163,8 @@ class Player:
             res.ok = False
             res.phase = res.phase or "knock"
             res.why = res.why or f"knocked {res.knocked}"
-        res.sim_s, res.wall_s = w.srv.t - s0, time.time() - t0
+        res.sim_s, res.wall_s = w.srv.t - s0 , time.time() - t0
+        res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         return res
 
     @staticmethod

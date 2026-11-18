@@ -7,7 +7,7 @@ import mujoco
 import numpy as np
 
 from . import scene
-from .arm import Clock, Kin, Servo
+from .arm import HOME_Q, Clock, Kin, Servo
 from .geometry import DEFAULT, Layout, PIECE_NAMES
 from .pieces import radius_at
 
@@ -45,6 +45,10 @@ class SimWorld:
         self.scatter(offset_frac)
         self._ready_q = None
         self.pressed = {"w": 0, "b": 0}
+
+    def reset_arms(self):
+        for s in self.servos:
+            s.set_pose(HOME_Q)
 
     # ---- placement with random offsets ---------------------------------------------------------
     def put(self, name, xy, yaw=0.0, z=None):

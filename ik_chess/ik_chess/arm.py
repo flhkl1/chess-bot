@@ -40,6 +40,13 @@ class Kin:
         j = -R[:, 0]
         return p, a, j
 
+    def tilt_yaw_deg(self, q5):
+        """(signed tilt deg, jaw heading rad) of the pose, tilt signed as in solve()."""
+        p, a, j = self.tilt_yaw(q5)
+        rad = p[:2] - self.pan_xy
+        rad = rad / max(np.linalg.norm(rad), 1e-6)
+        return float(np.degrees(np.arctan2(a[0] * rad[0] + a[1] * rad[1], -a[2]))), float(np.arctan2(j[1], j[0]))
+
     def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
         """Fast damped-LS IK from a seed (continuation use). Residual: TCP position, approach-axis elevation
         (tilt from vertical, the azimuth is fixed by the pan joint) and jaw-axis heading.
@@ -76,6 +83,9 @@ class Kin:
             else:
                 lam *= 4
         return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
+
+
+HOME_Q = np.array([-1.7, -1.7, 1.3, 1.5, 0.0, 0.3])   # folded, pointing sideways beside the arm's own base: clear of board, trays, clock
 
 
 class Clock:
@@ -157,6 +167,20 @@ class Servo:
             i = min(np.searchsorted(cum, t, side="right") - 1, len(dur) - 1)
             a = (t - cum[i]) / dur[i] if dur[i] > 0 else 1.0
             self.tick(pts[i] + (pts[i + 1] - pts[i]) * min(a, 1.0))
+
+    def run(self, Q6, cap=None, v_scale=1.0):
+        """Execute a joint path (list of 6-vectors, starting AFTER the current command) as ONE time-parameterised
+        trajectory (see traj.retime): smooth, speed/acceleration limited, slow where cap < 1."""
+        from .traj import retime
+        pts = np.vstack([self.q_cmd[None], np.asarray(Q6, float)])
+        cp = None if cap is None else np.concatenate([[cap[0]], np.asarray(cap, float)])
+        import os
+        if os.environ.get('IK_DUMP'):
+            np.save(os.environ['IK_DUMP'] + f'_{len(os.listdir(os.path.dirname(os.environ["IK_DUMP"])))}.npy', np.column_stack([pts, np.ones(len(pts)) if cp is None else cp]))
+        t, q = retime(pts, cp, dt=self.dt, v_scale=v_scale)
+        self.last_run = dict(T=float(t[-1]), L=float((np.abs(np.diff(pts, axis=0)) / np.array([3.0, 2.2, 2.6, 3.4, 3.4, 3.0])).max(1).sum()))
+        for row in q[1:]:
+            self.tick(row)
 
     def wait(self, secs):
         for _ in range(int(secs / self.dt)):
