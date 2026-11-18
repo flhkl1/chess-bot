@@ -66,12 +66,12 @@ def slide_errors(recs, out):
         ax.set_xticks(range(6))
         ax.set_xticklabels([TYPE_NAMES[t] for t in "KQRBNP"])
         ax.set_title(d.replace("_", " ") + " error (estimate - truth), mm")
-        ax.set_ylim(-max(12, ax.get_ylim()[1] * 0.0 + 12), 12)
+        ax.set_ylim(-16, 16)
     axs[0, 0].plot([], [], color=GREEN, lw=4, label="median |err|")
     axs[0, 0].plot([], [], color=ORANGE, lw=4, label="95th percentile |err|")
     axs[0, 0].plot([], [], color=RED, lw=2, ls="--", label="accuracy the planner needs")
     axs[0, 0].legend(loc="upper right", fontsize=14)
-    fig.suptitle(f"Error per dimension over {len(recs)} sim scenes (11 sets, 7 board styles; +-0.5 deg / 1.5 mm calibration error, sensor noise, lighting)", fontsize=22)
+    fig.suptitle(f"Error per dimension over {len(recs)} sim scenes ({len({r['set'] for r in recs})} sets, {len({r['style'] for r in recs})} board styles; +-0.5 deg / 1.5 mm calibration error, sensor noise, lighting)", fontsize=22)
     save(fig, out, "05_error_per_dimension", "One dot per scene and piece type: estimate minus truth. Green = median |error|, orange = 95th percentile, red dashed = accuracy the IK planner needs (king height 3 mm, crown radius 1 mm).")
 
 
@@ -144,34 +144,35 @@ def slide_fits(recs, cases_dir, out, maxn=3):
 
 def slide_uncertainty(recs, out):
     sg = MR.calibrate_sigma(recs) if len(recs) >= 4 else None
-    E, S, L = [], [], []
+    if not sg:
+        return
+    E, S, Z = [], [], []
     for r in recs:
         for t, v in r["types"].items():
-            if "sigma" in v:
-                for d in MR.DIMS:
-                    E.append(v["err"][d])
-                    S.append(v["sigma"][d])
-                    L.append(d)
-    if not E:
-        return
-    E, S = np.array(E), np.array(S)
-    fig, axs = plt.subplots(1, 2, figsize=SIZE)
+            if "sigma" not in v:
+                continue
+            for d in MR.DIMS:
+                fl = sg["floors"][d].get(t, 1.0)
+                E.append(v["err"][d])
+                S.append(v["sigma"][d])
+                Z.append(v["err"][d] / np.hypot(v["sigma"][d], fl))
+    E, S, Z = np.array(E), np.array(S), np.array(Z)
+    fig, axs = plt.subplots(1, 3, figsize=SIZE)
     axs[0].scatter(S, np.abs(E), s=40, color=BLUE, alpha=0.6)
-    xs = np.linspace(0, max(S.max(), 1), 50)
-    axs[0].plot(xs, xs, color=GREY, ls="--", label="|error| = sigma")
-    axs[0].plot(xs, 2 * xs, color=GREY, ls=":", label="|error| = 2 sigma")
-    axs[0].set_xlabel("reported sigma (mm)")
+    axs[0].axhline(np.median(np.abs(E)), color=GREEN)
+    axs[0].set_xlabel("raw fit sigma (mm)")
     axs[0].set_ylabel("|error| (mm)")
-    axs[0].set_title("raw fit sigma vs error")
-    axs[0].legend()
-    if sg:
-        s = np.sqrt(sg["scale"] ** 2 * S ** 2 + sg["floor_mm"] ** 2)
-        z = E / s
-        axs[1].hist(np.clip(z, -6, 6), bins=40, color=BLUE, alpha=0.8)
-        axs[1].set_title(f"calibrated z = error / sigma (scale {sg['scale']:.1f}, floor {sg['floor_mm']:.2f} mm)\nheld-out coverage: 1 sigma {sg['test']['c1']*100:.0f} %, 2 sigma {sg['test']['c2']*100:.0f} %")
-        axs[1].set_xlabel("z")
+    axs[0].set_title(f"raw Gauss-Newton sigma: inside 1 sigma {sg['raw']['c1']*100:.0f} %, 2 sigma {sg['raw']['c2']*100:.0f} %")
+    fl = [(f"{d[:5]}/{t}", b) for d in MR.DIMS for t, b in sg["floors"][d].items()]
+    axs[1].barh(range(len(fl)), [b for _, b in fl], color=ORANGE)
+    axs[1].set_yticks(range(len(fl)))
+    axs[1].set_yticklabels([n for n, _ in fl], fontsize=8)
+    axs[1].set_title("floor b(dimension, type) added in quadrature (mm)")
+    axs[2].hist(np.clip(Z, -5, 5), bins=40, color=BLUE, alpha=0.8)
+    t_ = sg["test"]
+    axs[2].set_title(f"z = error / sigma_total, held-out halves\n1 sigma {t_['c1']*100:.0f} % (68 % ideal), 2 sigma {t_['c2']*100:.0f} % (95 %), rms z {t_['z_rms']:.2f}")
     fig.suptitle("Does the reported uncertainty mean what it says?", fontsize=22)
-    save(fig, out, "06_uncertainty", "Left: the Gauss-Newton sigma of the silhouette fit against the actual error (every type and dimension). Right: z-scores after the calibration sigma_total^2 = (a sigma_fit)^2 + b^2 fitted on half of the scenes; the coverage numbers are on the other half. A well calibrated sigma gives 68 % / 95 %.")
+    save(fig, out, "06_uncertainty", "Left: the raw fit sigma is about 0.5 mm everywhere while the real errors are larger and differ by type (occlusion, segmentation edges, calibration), so it is not usable alone. Middle: the floor b per dimension and type, the RMS error on a random half of the scenes. Right: z-scores on the OTHER half, averaged over 20 random splits; 68 % / 95 % would be perfect calibration.")
 
 
 def slide_methods(recs, out):

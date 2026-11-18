@@ -59,6 +59,8 @@ def score(info, case):
         zz, rr = gt_arrays(g)
         e = np.interp(z, zs, rs) - np.interp(z, zz, rr)
         feats = PR._features(np.r_[h, r], t)
+        if t == "N":                                   # score the knight ENVELOPE (body + head), like the exported profile
+            feats = dict(feats, max_radius=max(feats["max_radius"], float(info["fit"].head[0])), crown_radius=max(feats["crown_radius"], float(info["fit"].head[0])))
         rec = dict(est={k: feats[k] for k in ("height", "base_radius", "max_radius", "crown_radius")}, gt=q,
                    err={k: feats[k] - q[k] for k in ("height", "base_radius", "max_radius", "crown_radius")},
                    profile_rms=float(np.sqrt(np.mean(e ** 2))), profile_max=float(np.abs(e).max()), profile_mean=float(e.mean()))

@@ -42,39 +42,67 @@ def board_table(recs):
     return out
 
 
-def calibrate_sigma(recs, seed=0):
-    """Fit sigma_total^2 = (a sigma_fit)^2 + b^2 on a random half of the cases (least squares on e^2 vs sigma^2), report coverage of the
-    1-, 2-sigma intervals on the other half. Returns dict(a, b, train, test)."""
-    rng = np.random.default_rng(seed)
-    idx = np.arange(len(recs))
-    rng.shuffle(idx)
-    tr, te = idx[: len(idx) // 2], idx[len(idx) // 2:]
-
-    def pairs(ids):
-        E, S = [], []
+def calibrate_sigma(recs, seed=0, n_split=20):
+    """sigma_total(dim, type)^2 = sigma_fit^2 + b(dim, type)^2 with the floor b = RMS error (minus the fit sigma) on a random half of the scenes (the fit's own sigma
+    is ~0.5 mm everywhere and says nothing about occlusion, segmentation edges or calibration). Checked on the other half, averaged over `n_split`
+    random splits: coverage of the 1- and 2-sigma intervals. Returns dict(floors={dim: {type: b}} fitted on ALL scenes, test coverage, raw coverage)."""
+    def cells(ids):
+        c = {}
         for i in ids:
             for t, v in recs[i]["types"].items():
                 if "sigma" not in v:
                     continue
                 for d in DIMS:
-                    E.append(v["err"][d])
-                    S.append(v["sigma"][d])
-        return np.array(E), np.array(S)
+                    c.setdefault((d, t), []).append((v["err"][d], v["sigma"][d]))
+        return c
 
-    Et, St = pairs(tr)
-    # model e^2 ~ a^2 s^2 + b^2 with s the CURRENT sigma (already contains a0, b0 = the defaults); solve by linear least squares on [s^2, 1]
-    A = np.c_[St ** 2, np.ones_like(St)]
-    coef, *_ = np.linalg.lstsq(A, Et ** 2, rcond=None)
-    a2, b2 = max(coef[0], 0.0), max(coef[1], 0.0)
+    def floors(c):
+        return {k: float(np.sqrt(max(np.mean([e * e for e, _ in v]) - np.mean([s * s for _, s in v]), 0.0))) for k, v in c.items()}
 
-    def cover(E, S):
-        s = np.sqrt(a2 * S ** 2 + b2)
-        z = E / s
-        return dict(n=int(len(E)), c1=float(np.mean(np.abs(z) < 1)), c2=float(np.mean(np.abs(z) < 2)), z_rms=float(np.sqrt(np.mean(z ** 2))))
+    rng = np.random.default_rng(seed)
+    cov = []
+    for _ in range(n_split):
+        idx = rng.permutation(len(recs))
+        fl = floors(cells(idx[: len(idx) // 2]))
+        for k, v in cells(idx[len(idx) // 2:]).items():
+            if k not in fl:
+                continue
+            for e, s_ in v:
+                z = e / np.hypot(s_, fl[k])
+                cov.append((abs(z) < 1, abs(z) < 2, z * z, abs(z)))
+    cov = np.array(cov, float)
+    allc = cells(range(len(recs)))
+    fl = floors(allc)
+    raw = [abs(e) / max(s_, 1e-6) for v in allc.values() for e, s_ in v]
+    out = dict(k95=float(np.percentile(cov[:, 3], 95)) if len(cov) else 2.0, floors={d: {t: fl[(d, t)] for t in "KQRBNP" if (d, t) in fl} for d in DIMS},
+               test=dict(n=int(len(cov)), c1=float(cov[:, 0].mean()), c2=float(cov[:, 1].mean()), z_rms=float(np.sqrt(cov[:, 2].mean()))) if len(cov) else None,
+               raw=dict(c1=float(np.mean(np.array(raw) < 1)), c2=float(np.mean(np.array(raw) < 2))))
+    return out
 
-    Ee, Se = pairs(te)
-    return dict(scale=float(np.sqrt(a2)), floor_mm=float(np.sqrt(b2)), train=cover(Et, St), test=cover(Ee, Se),
-                raw_test=dict(c1=float(np.mean(np.abs(Ee / np.maximum(Se, 1e-6)) < 1)), c2=float(np.mean(np.abs(Ee / np.maximum(Se, 1e-6)) < 2))))
+
+def bias_table(recs, seed=0, n_split=20):
+    """Mean error per (dimension, type) = the pipeline's systematic offset (tight colour masks, thin tops). Bias-corrected error on the held-out half
+    (bias estimated on the other half, 20 random splits): median and 95th percentile of |error| after the correction."""
+    cells = {}
+    for r in recs:
+        for t, v in r["types"].items():
+            for d in DIMS:
+                cells.setdefault((d, t), []).append(v["err"][d])
+    full = {d: {t: float(np.mean(cells[(d, t)])) for t in "KQRBNP" if (d, t) in cells} for d in DIMS}
+    rng = np.random.default_rng(seed)
+    raw, cor = {}, {}
+    for _ in range(n_split):
+        idx = rng.permutation(len(recs))
+        tr, te = idx[: len(idx) // 2], idx[len(idx) // 2:]
+        for d in DIMS:
+            for t in "KQRBNP":
+                a = [recs[i]["types"][t]["err"][d] for i in tr if t in recs[i]["types"]]
+                b = [recs[i]["types"][t]["err"][d] for i in te if t in recs[i]["types"]]
+                if a and b:
+                    raw.setdefault((d, t), []).extend(b)
+                    cor.setdefault((d, t), []).extend([x - np.mean(a) for x in b])
+    held = {f"{d}/{t}": dict(raw_median=pct(raw[(d, t)], 50), raw_p95=pct(raw[(d, t)], 95), corr_median=pct(cor[(d, t)], 50), corr_p95=pct(cor[(d, t)], 95)) for (d, t) in raw}
+    return dict(bias=full, held_out=held)
 
 
 def methods(recs):
@@ -93,7 +121,7 @@ def main():
     recs = load(sys.argv[2:])
     T = table(recs)
     summ = dict(n_cases=len(recs), dims={f"{d}/{t}": v for (d, t), v in T.items()}, board=board_table(recs), sigma=calibrate_sigma(recs) if len(recs) >= 4 else None,
-                methods=methods(recs))
+                methods=methods(recs), bias=bias_table(recs) if len(recs) >= 4 else None)
     json.dump(summ, open(out / "summary.json", "w"), indent=1)
     lines = ["| dimension | type | n | median |err| mm | 95th pct mm | bias mm | target mm |", "|---|---|---|---|---|---|---|"]
     for (d, t), v in sorted(T.items()):
@@ -103,6 +131,10 @@ def main():
     print("\n".join(lines))
     print(json.dumps(summ["board"], indent=1))
     print(json.dumps(summ["sigma"], indent=1))
+    if summ["sigma"]:
+        json.dump(summ["sigma"]["floors"], open(out / "sigma_floors.json", "w"), indent=1)
+    if summ["bias"]:
+        json.dump(summ["bias"]["bias"], open(out / "bias.json", "w"), indent=1)
 
 
 if __name__ == "__main__":

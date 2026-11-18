@@ -16,7 +16,27 @@ import numpy as np
 
 from . import pieces as PC
 
-SIGMA_CAL = {"a": 2.0, "b": 0.5}          # mm; replaced by the bench calibration (calibrate_sigma in metrology_eval.py)
+def _load_floors():
+    """sigma_total(dim, type)^2 = sigma_fit^2 + floor(dim, type)^2; the floors come from the sim bench (ik_chess/scripts/metrology_report.py writes sigma_floors.json,
+    copy it to src/robot/scene_metrology/sigma_floors.json). Without it: a conservative 2 mm."""
+    import pathlib
+    p = pathlib.Path(__file__).resolve().parent / "sigma_floors.json"
+    return json.load(open(p)) if p.exists() else {}
+
+
+FLOORS = _load_floors()
+
+
+def _load_bias():
+    """Systematic offsets of the pipeline per (dimension, type): mean error over the sim bench (bias.json from metrology_report.py). They are subtracted from
+    the heights and radii of the profile (a measuring instrument calibrated once against known pieces); {} = no correction."""
+    import pathlib
+    p = pathlib.Path(__file__).resolve().parent / "bias.json"
+    return json.load(open(p)) if p.exists() else {}
+
+
+BIAS = _load_bias()
+SIGMA_CAL = {"a": 1.0, "b": 2.0}          # fallback when a (dimension, type) has no floor
 DZ = 5.0
 NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 DENSITY = 0.55e3                           # kg/m3 of the solid volume, ESTIMATED (only the planner's inertia uses it)
@@ -69,7 +89,7 @@ def sigma_of(fit: PC.Fit, letter, cal=SIGMA_CAL):
         fj = _features(y, letter)
         G[:, j] = [(fj[n] - f0[n]) / 0.5 for n in names]
     sig = np.sqrt(np.clip(np.einsum("ij,jk,ik->i", G, C, G), 0, None))
-    cal_sig = {n: float(np.hypot(cal["a"] * s, cal["b"])) for n, s in zip(names, sig)}
+    cal_sig = {n: float(np.hypot(cal["a"] * s, FLOORS.get(n, {}).get(letter, cal["b"]))) for n, s in zip(names, sig)}
     dz, zm, rsl = _slices(h, r)
     Gs = np.zeros((len(zm), len(x0)))
     for j in range(len(x0)):
@@ -81,7 +101,7 @@ def sigma_of(fit: PC.Fit, letter, cal=SIGMA_CAL):
     ss = np.sqrt(np.clip(np.einsum("ij,jk,ik->i", Gs, C, Gs), 0, None))
     if head_C is not None:
         cal_sig["head"] = [float(np.hypot(cal["a"] * np.sqrt(max(v, 0)), cal["b"])) for v in np.diag(head_C)]
-    return cal_sig, np.hypot(cal["a"] * ss, cal["b"])
+    return cal_sig, np.hypot(cal["a"] * ss, FLOORS.get("max_radius", {}).get(letter, cal["b"]))
 
 
 def piece_entry(fit: PC.Fit, letter, n_obs=None, cal=SIGMA_CAL):
@@ -89,6 +109,10 @@ def piece_entry(fit: PC.Fit, letter, n_obs=None, cal=SIGMA_CAL):
     sig, ssl = sigma_of(fit, letter, cal)
     dz, zm, rsl = _slices(h, r)
     feat = _features(np.r_[h, r], letter)
+    if letter == "N":                                   # the head is a separate box in the fit: export the ENVELOPE (every slice in the head's z range reaches the head tip), conservative
+        hd = fit.head
+        rsl = np.where((zm >= hd[2]) & (zm <= min(hd[3], h)), np.maximum(rsl, hd[0]), rsl)
+        feat = dict(feat, max_radius=max(feat["max_radius"], float(hd[0])), crown_radius=max(feat["crown_radius"], float(hd[0])))
     e = dict(height=h * 1e-3, height_sigma=sig["height"] * 1e-3, base_radius=feat["base_radius"] * 1e-3, base_radius_sigma=sig["base_radius"] * 1e-3,
              max_radius=feat["max_radius"] * 1e-3, max_radius_sigma=sig["max_radius"] * 1e-3,
              profile=[[float(z * 1e-3), float(v * 1e-3)] for z, v in zip(zm, rsl)], profile_dz=float(dz * 1e-3),
@@ -111,9 +135,11 @@ def piece_entry(fit: PC.Fit, letter, n_obs=None, cal=SIGMA_CAL):
         hs = sig["head"]
         sq = {fit.pieces[i].square: dict(deg=float(np.degrees(fit.phi[i]) % 360.0), sigma=float(min(np.degrees(max(fit.phi_sigma.get(i, 1.0), 0.02)) * cal["a"], 180.0)))
               for i in fit.types["N"]}
+        hs = [float(np.hypot(x, 2.0)) for x in hs]          # head box: no bench floor yet, 2 mm
         e.update(head_length=hd[0] * 1e-3, head_length_sigma=hs[0] * 1e-3, head_half_width=hd[1] * 1e-3, head_z0=hd[2] * 1e-3, head_z1=min(hd[3], h) * 1e-3,
-                 head_dir_deg_default=0.0, head_dir_sigma_deg=float(np.median([v["sigma"] for v in sq.values()])) if sq else 180.0, head_dir_by_square=sq,
-                 has_head_orientation=True, note="knight = lathe body + head box (length from the axis, half-width, z range); heading per start square in the robot frame (deg, CCW from the robot-frame +x axis)")
+                 head_dir_deg_default=0.0, head_dir_by_square=sq,
+                 has_head_orientation=False, head_dir_sigma_deg=180.0,
+                 note="the exported `profile` is the knight ENVELOPE (slices in the head z-range reach the head tip). head_* describe the fitted head box; the heading is NOT trusted: the silhouette fit cannot yet tell front from back (180 deg flips), so treat the knight as a cylinder of the envelope radius")
     return e
 
 
@@ -128,7 +154,7 @@ def build_profile(info, reach=None, cal=SIGMA_CAL, source="overhead+diag"):
     if not (bi.get("thickness") or {}).get("reliable", False):
         tsig = max(tsig, 6.0)                                   # wall edges not consistent (dark frame): the thickness is only a hint
     cen = np.array(bm.center_mm) * 1e-3
-    prof = dict(schema="scene_profile/1", units="metres", frame="robot_base (z up, table z = 0)",
+    prof = dict(schema="scene_profile/1", units="metres", frame="robot-0 frame: origin = the arm origin (the pan axis is 38.8 mm ahead on +y), z up, table z = 0",
                 meta=dict(source=source, method="silhouette fit + board metrology", n_obs=dict(views=len(info["views"])), timestamp=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                           sep=info.get("sep")),
                 board=dict(square=bm.square_mm * 1e-3, square_sigma=max(sq_sig, 0.15) * 1e-3 * 1.0,
@@ -170,7 +196,7 @@ def reach_window(square_mm, border_mm, king_h_mm=None, table_path=None):
     return (near_gap(border_mm), recommended_gap(border_mm) + 15.0), "layout.py"
 
 
-def placement_advice(bm, reach=None, king_h_mm=None, pan_axis_xy_mm=(0.0, 38.8)):
+def placement_advice(bm, reach=None, king_h_mm=None, pan_axis_xy_mm=(0.0, 38.8), tol_mm=5.0):
     """Is the board inside the arm's reach window for its MEASURED size and border? The gap is the distance along the robot's forward axis
     (+y) from the pan axis to the nearest playing-area edge. Returns advice incl. 'move_toward_robot_mm' (negative = away)."""
     border = bm.border_mm if bm.border_mm is not None else 50.0           # unknown border: plan for the widest common one
@@ -180,16 +206,17 @@ def placement_advice(bm, reach=None, king_h_mm=None, pan_axis_xy_mm=(0.0, 38.8))
     ys = [p[1] for p in bm.corners_mm.values()]
     gap = min(ys) - pan_axis_xy_mm[1]
     xc = float(bm.center_mm[0]) - pan_axis_xy_mm[0]
-    if gap < lo:
+    # the measured gap itself has ~3-5 mm of calibration error (board frame vs arm frame): advise only beyond `tol_mm` of the window
+    if gap < lo - tol_mm:
         mv, msg = -(lo - gap), f"move the board {lo - gap:.0f} mm AWAY from the robot"
-    elif gap > hi:
+    elif gap > hi + tol_mm:
         mv, msg = gap - hi, f"move the board {gap - hi:.0f} mm TOWARD the robot"
     else:
-        mv, msg = 0.0, "board is inside the reach window"
+        mv, msg = 0.0, "board is inside the reach window" + (" (within the measurement tolerance of its edge)" if not lo <= gap <= hi else "")
     lat = f"; shift it {abs(xc):.0f} mm sideways to centre it on the arm" if abs(xc) > 15 else ""
     yaw = bm.yaw_deg % 90.0
     yaw = min(yaw, 90 - yaw)
-    return dict(in_reach_window=bool(lo <= gap <= hi), gap_mm=float(gap), window_mm=[float(lo), float(hi)], window_source=src, border_assumed=bm.border_mm is None,
+    return dict(in_reach_window=bool(lo - tol_mm <= gap <= hi + tol_mm), tolerance_mm=tol_mm, gap_mm=float(gap), window_mm=[float(lo), float(hi)], window_source=src, border_assumed=bm.border_mm is None,
                 move_toward_robot_mm=float(mv), lateral_offset_mm=float(xc), yaw_off_axis_deg=float(yaw), note=msg + lat)
 
 
@@ -213,6 +240,23 @@ def to_piece_set(profile, native_scale=1.0):
     return out, profile["pieces"]["K"]["height"]
 
 
+def apply_bias(profile, bias=None):
+    """Subtract the bench bias (bias.json: mean error per dimension and type, mm) from heights and slice radii of a scene_profile (metres). Returns a copy."""
+    import copy
+    bias = BIAS if bias is None else bias
+    q = copy.deepcopy(profile)
+    for L, p in q["pieces"].items():
+        bh = bias.get("height", {}).get(L, 0.0) * 1e-3
+        br = bias.get("max_radius", {}).get(L, 0.0) * 1e-3
+        p["height"] -= bh
+        p["profile"] = [[z, max(r - br, 1e-3)] for z, r in p["profile"]]
+        for k in ("base_radius", "max_radius", "crown_radius"):
+            if k in p:
+                p[k] -= br
+    q["meta"] = dict(q.get("meta", {}), bias_corrected=bool(bias))
+    return q
+
+
 def inflate(profile, k=2.0):
     """Planning-safe copy: every slice radius + k * its sigma, every height + k * sigma (clearance margins grow with uncertainty)."""
     import copy
@@ -228,3 +272,21 @@ def save(profile, path):
         return o.tolist() if hasattr(o, "tolist") else float(o)
     with open(path, "w") as f:
         json.dump(profile, f, indent=1, default=default)
+
+
+# ------------------------------------------------------------------------------------------------ wrist look trigger
+NEED_MM = {"K": dict(height=3.0, crown_radius=1.0), "Q": dict(crown_radius=1.0), "R": dict(max_radius=1.0)}      # accuracy the planner needs (IK agent, castling analysis)
+
+
+def wrist_needed(profile, k=2.0):
+    """Types whose k*sigma exceeds what the planner needs: those get a wrist-camera close-up (method C). -> {type: [reason, ...]}."""
+    out = {}
+    for L, need in NEED_MM.items():
+        p = profile["pieces"].get(L)
+        if not p:
+            continue
+        for dim, tol in need.items():
+            sig = p.get({"height": "height_sigma", "crown_radius": "crown_radius_sigma", "max_radius": "max_radius_sigma"}[dim] , None)
+            if sig is None or k * sig * 1e3 > tol:
+                out.setdefault(L, []).append(f"{dim}: {k} sigma = {'?' if sig is None else round(k * sig * 1e3, 1)} mm > {tol} mm")
+    return out

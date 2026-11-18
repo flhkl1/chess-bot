@@ -107,7 +107,7 @@ class _BM:
         self.corners_mm = {"a1": [x + 4 * sq, ymin, 20.0], "h1": [x - 4 * sq, ymin, 20.0], "h8": [x - 4 * sq, ymin + 8 * sq, 20.0], "a8": [x + 4 * sq, ymin + 8 * sq, 20.0]}
 
 
-@pytest.mark.parametrize("ymin,expect_move,inside", [(38.8 + 100.0 + 10, 0.0, True), (38.8 + 60.0, -40.0, False), (38.8 + 300.0, None, False)])
+@pytest.mark.parametrize("ymin,expect_move,inside", [(38.8 + 100.0 + 10, 0.0, True), (38.8 + 60.0, -40.0, False), (38.8 + 300.0, None, False), (38.8 + 97.0, 0.0, True)])
 def test_placement_advice_sign(ymin, expect_move, inside):
     a = PR.placement_advice(_BM(ymin, border=25.0))
     assert a["in_reach_window"] == inside

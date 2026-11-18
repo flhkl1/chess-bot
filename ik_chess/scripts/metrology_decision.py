@@ -31,7 +31,7 @@ LADDER = ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (
 
 
 def make_world(L):
-    w = SimWorld(L, seed=3, arm="long", offset_frac=0.10)
+    w = SimWorld(L, seed=3, arm="long", offset_frac=0.0)           # pieces exactly on the square centres: both worlds then hold identical positions (scatter's rejection sampling consumes the RNG stream by piece size)
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
     p = Player(w, mos, "oracle")
@@ -82,20 +82,25 @@ CASES = {"B_O-O": ("g8", "h8"), "B_O-O-O": ("c8", "a8")}
 STARTS = ("e8", "d8", "a8", "c8", "b8", "e7")
 
 
-def plans_for(L, p_name, castle_keys=True):
-    """Plan every decision case in a world built on layout L -> {case: plan or None}."""
+def plans_for(L, p_name, est_plans=None, mo_true_world=None):
+    """Plan every decision case in a world built on layout L -> {case: plan or None}. If `est_plans` is given (this is the TRUE world), each
+    case also records the clearance the ESTIMATED plan's joint path really has in THIS world, checked in the same scene state the plan was made for."""
     w, mos, p = make_world(L)
     sc = max(1.0, L.piece_scale)
-    out = {}
+    out, true = {}, {}
     for key, (king_to, rook_sq) in CASES.items():
         castle_setup(w, p, king_to)
         out[key] = plan_rook(mos[0], p, w, rook_sq, sc)
+        if est_plans is not None:
+            true[key] = None if est_plans[key] is None else true_clear(mos[0], est_plans[key])
         print(p_name, key, None if out[key] is None else round(out[key]["clear"] * 1e3, 2), flush=True)
     p.reset(chess.Board())
     for sq in STARTS:
         out["grasp_" + sq] = plan_start(mos[0], p, w, sq)
+        if est_plans is not None:
+            true["grasp_" + sq] = None if est_plans["grasp_" + sq] is None else true_clear(mos[0], est_plans["grasp_" + sq])
         print(p_name, sq, None if out["grasp_" + sq] is None else round(out["grasp_" + sq]["clear"] * 1e3, 2), flush=True)
-    return w, mos, p, out
+    return out, true
 
 
 def main():
@@ -108,6 +113,8 @@ def main():
     prof = json.load(open(sys.argv[3]))
     phase = sys.argv[sys.argv.index("--phase") + 1] if "--phase" in sys.argv else "both"
     k = float(sys.argv[sys.argv.index("--k") + 1]) if "--k" in sys.argv else 2.0
+    if "--bias" in sys.argv:
+        prof = PR.apply_bias(prof, json.load(open(sys.argv[sys.argv.index("--bias") + 1])))
     border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025
     L_gt = PS.layout_for_set(name, "long", border=border)
     profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof, native_scale=L_gt.piece_scale)
@@ -116,21 +123,22 @@ def main():
     L_est = L_gt.with_(piece_set=ename)                  # same piece_scale as the true set: ladders and transport heights scale alike
     pk = out.with_suffix(".est_plans.pkl")
     if phase in ("est", "both"):
-        _, _, _, ple = plans_for(L_est, "est")
+        ple, _ = plans_for(L_est, "est")
         pickle.dump(dict(plans=ple, king_h_est_mm=kh * 1e3), open(pk, "wb"))
         if phase == "est":
             return
     est = pickle.load(open(pk, "rb"))
     ple = est["plans"]
-    wg, mg, pg, plg = plans_for(L_gt, "truth")
+    plg, tcl = plans_for(L_gt, "truth", est_plans=ple)
     res = dict(set=name, k=k, king_h_est_mm=est["king_h_est_mm"], king_h_true_mm=PS.SPECS[name]["pieces"]["K"]["h"], cases={})
     for key in plg:
         a, b = plg[key], ple[key]
         res["cases"][key] = dict(truth_ok=a is not None, truth_clear_mm=None if a is None else a["clear"] * 1e3,
                                  est_ok=b is not None, est_clear_mm=None if b is None else b["clear"] * 1e3,
-                                 est_plan_true_clear_mm=None if b is None else true_clear(mg[0], b) * 1e3)
+                                 est_plan_true_clear_mm=None if tcl[key] is None else tcl[key] * 1e3)
     for c in res["cases"].values():
-        c["danger"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < MIN_CLEAR * 1e3)
+        c["danger"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < 0.0)                  # penetration of the true geometry
+        c["below_tier"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < 0.4)   # under the lowest clearance tier (0.4 mm) the rook ladder accepts
         c["false_alarm"] = bool((not c["est_ok"]) and c["truth_ok"])
         c["agree"] = bool(c["est_ok"] == c["truth_ok"] and not c["danger"])
     json.dump(res, open(out, "w"), indent=1, default=float)
