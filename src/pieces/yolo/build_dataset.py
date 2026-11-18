@@ -39,7 +39,9 @@ def build():
                 inside = 0 <= p[0] <= W and 0 <= p[1] <= H
                 s["kp_offframe"] += not inside
                 kp += [p[0] / W, p[1] / H, 2] if inside else [0, 0, 0]
-            open(f"{Y.WORK}/pose/labels/{sp}/{it['id']}.txt", "w").write("0 " + " ".join(f"{v:.6f}" if i % 3 != 2 else str(int(v)) for i, v in enumerate([(x0 + x1) / 2 / W, (y0 + y1) / 2 / H, (x1 - x0) / W, (y1 - y0) / H] + kp)) + "\n")
+            box = [(x0 + x1) / 2 / W, (y0 + y1) / 2 / H, (x1 - x0) / W, (y1 - y0) / H]
+            kps = " ".join(f"{kp[i]:.6f} {kp[i + 1]:.6f} {int(kp[i + 2])}" for i in range(0, 12, 3))
+            open(f"{Y.WORK}/pose/labels/{sp}/{it['id']}.txt", "w").write("0 " + " ".join(f"{v:.6f}" for v in box) + " " + kps + "\n")
             # detect
             cam = Y.camera(c, W, H, it.get("f"))
             lines = []
@@ -56,12 +58,12 @@ def build():
             s["per_src"][it["src"]] = s["per_src"].get(it["src"], 0) + 1
             open(f"{Y.WORK}/detect/labels/{sp}/{it['id']}.txt", "w").write("\n".join(lines) + ("\n" if lines else ""))
         stats[sp] = s
-        print(sp, json.dumps(s), flush=True)
+        print(sp, json.dumps(s, default=int), flush=True)
     names_pose = "names:\n  0: board\nkpt_shape: [4, 3]\nflip_idx: [0, 1, 2, 3]\n"
     open(f"{Y.WORK}/pose.yaml", "w").write(f"path: {Y.WORK}/pose\ntrain: images/train\nval: images/val\n{names_pose}")
     open(f"{Y.WORK}/detect.yaml", "w").write(f"path: {Y.WORK}/detect\ntrain: images/train\nval: images/val\nnames:\n" + "".join(f"  {i}: {n}\n" for i, n in enumerate(Y.NAMES[1:])))
     os.makedirs(Y.OUT, exist_ok=True)
-    json.dump(stats, open(f"{Y.OUT}/dataset_stats.json", "w"), indent=1)
+    json.dump(stats, open(f"{Y.OUT}/dataset_stats.json", "w"), indent=1, default=int)
 
 
 if __name__ == "__main__":

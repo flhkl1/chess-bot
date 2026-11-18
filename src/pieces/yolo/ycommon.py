@@ -17,7 +17,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.abspath(os.path.join(HERE, "..", ".."))
-for p in (os.path.join(SRC, "pieces"), os.path.join(SRC, "pieces", "real"), os.path.join(SRC, "pieces", "real", "stress"), os.path.join(SRC, "data"), os.path.join(SRC, "board"), os.path.join(SRC, "pieces", "multiset")):
+for p in (os.path.join(SRC, "pieces"), os.path.join(SRC, "pieces", "real"), os.path.join(SRC, "pieces", "real", "stress"), os.path.join(SRC, "data"), os.path.join(SRC, "board"), os.path.join(SRC, "pieces", "multiset"), os.path.join(SRC, "pieces", "overhead")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -192,3 +192,118 @@ def decode(cam, wh, boxes, cls, conf, min_iou=0.1):
             continue
         pred[s], score[s] = c13, conf[i]
     return pred, score
+
+
+# ------------------------------------------------------------------------------------------------
+# viewing angle (same function as the coordinator's angle_stats.pose, so bins compare directly)
+# ------------------------------------------------------------------------------------------------
+ELEV_BINS = [(0, 30), (30, 45), (45, 60), (60, 75), (75, 91)]
+
+
+def view_angles(c, w, h, f=None):
+    """elevation (90 = straight down), azimuth offset from oriented corners a1,h1,h8,a8 (px), image size, focal (solved when None)."""
+    from geometry import h_from_corners
+
+    c = np.asarray(c, float) - [w / 2, h / 2]
+    Hm = h_from_corners(c)
+    Hm = Hm / np.linalg.norm(Hm[:, 0])
+    h1, h2 = Hm[:, 0], Hm[:, 1]
+    if f is None or not np.isfinite(f):
+        f2 = []
+        den = h1[2] * h2[2]
+        if abs(den) > 1e-12:
+            f2.append(-(h1[0] * h2[0] + h1[1] * h2[1]) / den)
+        den = h1[2] ** 2 - h2[2] ** 2
+        if abs(den) > 1e-12:
+            f2.append(-(h1[0] ** 2 + h1[1] ** 2 - h2[0] ** 2 - h2[1] ** 2) / den)
+        f2 = [x for x in f2 if x > 0]
+        f = np.sqrt(np.median(f2)) if f2 else np.nan
+        if not np.isfinite(f) or not (0.4 * max(w, h) < f < 3 * max(w, h)):
+            f = 0.8 * max(w, h)
+    M = np.diag([1 / f, 1 / f, 1]) @ Hm
+    lam = (np.linalg.norm(M[:, 0]) + np.linalg.norm(M[:, 1])) / 2
+    r1, r2, t = M[:, 0] / lam, M[:, 1] / lam, M[:, 2] / lam
+    if t[2] < 0:
+        r1, r2, t = -r1, -r2, -t
+    R = np.c_[r1, r2, np.cross(r1, r2)]
+    rel = -R.T @ t - [4, 4, 0]
+    return float(np.degrees(np.arctan2(abs(rel[2]), np.hypot(rel[0], rel[1])))), float(np.degrees(np.arctan2(rel[0], -rel[1])) % 360)
+
+
+# ------------------------------------------------------------------------------------------------
+# more sets (image lists for inference; labels/corners attached where they exist)
+# ------------------------------------------------------------------------------------------------
+def load_video_all(src):
+    """ALL fetched frames of the test videos of one source ('yunker' | 'chessflow'): id, path, fen labels (FEN orientation: a1 unknown), video; `vit` = the stored fully automatic ViT-S record
+    (results/pieces/rules/<src>_test.pkl: {A (4,64,8), rolled corners}) or None when no board was found."""
+    import glob
+    import pickle
+
+    from label_frames import fen_labels
+
+    M = "data/pieces/multiset"
+    files = {}
+    for d in glob.glob(f"{M}/crops/{src}_test_s*"):
+        if os.path.isdir(f"{d}/test"):
+            files.update({f[:-4]: f"{d}/test/{f}" for f in os.listdir(f"{d}/test") if f.endswith(".jpg")})
+    vit = pickle.load(open(f"results/pieces/rules/{src}_test.pkl", "rb"))
+    out = []
+    for ln in open(f"{M}/rows/{src}/data/test.jsonl"):
+        r = json.loads(ln)
+        if r["id"] in files and r["id"] in vit:
+            out.append({"id": f"{src}all_{r['id']}", "path": files[r["id"]], "y": fen_labels(r["fen"]), "video": r["video_id"], "src": src, "vit": vit[r["id"]]})
+    return out
+
+
+def load_chessq():
+    """50 photos. Each item carries the ViT-S corner sources: verified (30; orientation k_best = optimistic) and auto r2 (+ k_auto of the ViT-S rule)."""
+    R = "results/pieces/real/stress"
+    meta = load_chessq_meta()
+    ver = json.load(open(f"{R}/chessq_corners_final_v2.json"))["verified"]
+    auto = json.load(open(f"{R}/chessq_auto_r2.json"))
+    from data import order_ccw_visual
+
+    vit = {(r["id"], r["scenario"]): r for r in json.load(open(f"{R}/chessq_multiset_vits_upright_v2b.json"))}
+    vit2 = {(r["id"], r["scenario"]): r for r in json.load(open(f"{R}/chessq_multiset_vits_upright_v2r2.json"))}
+    out = []
+    for pid in sorted(meta):
+        it = {"id": f"chessq_{pid}", "path": f"data/pieces/stress/chessq/img/{pid}.jpg", "y": chessq_labels(meta[pid]), "src": "chessq", "set": meta[pid]["chess_set_type"], "corners_ver": None, "corners_auto": None}
+        r = vit.get((pid, "verified"))
+        if pid in ver and r and r["detected"]:
+            it["corners_ver"] = np.roll(order_ccw_visual(np.asarray(ver[pid]["corners"], float)), -r["k_best"], axis=0)
+            it["vit_ver"] = np.asarray(r["pred_best"])
+        a = auto.get(pid)
+        r2 = vit2.get((pid, "auto"))
+        if a is not None and r2 and r2["detected"]:
+            c = a["corners"] if isinstance(a, dict) else a[0]["corners"]
+            it["corners_auto"] = np.roll(order_ccw_visual(np.asarray(c, float)), -r2["k_auto"], axis=0)
+            it["vit_auto"] = np.asarray(r2["pred_auto"])
+        out.append(it)
+    return out
+
+
+KRIPNER_KINDS = ["first", "last", "m25", "m50", "m75"]
+
+
+def prepare_kripner():
+    """Undistort the Kripner frames (first/last/m25/m50/m75 of every episode) once into WORK/kripner/; returns items with the fixed-camera consensus corners oriented by A1_HINT."""
+    from score import A1_HINT, load_calib, oriented
+
+    (m1, m2), hint = load_calib()
+    cons = np.asarray(json.load(open("data/kripner_real/consensus.json"))["consensus"], float)
+    co = oriented(cons, hint)
+    moves = json.load(open("data/kripner_real/meta/moves.json"))["moves"]
+    os.makedirs(f"{WORK}/kripner", exist_ok=True)
+    out = []
+    for ep in sorted(int(e) for e in moves):
+        for kind in KRIPNER_KINDS:
+            src = f"data/kripner_real/frames/ep{ep:03d}_{kind}.jpg"
+            if not os.path.exists(src):
+                continue
+            dst = f"{WORK}/kripner/ep{ep:03d}_{kind}.jpg"
+            im = None
+            if not os.path.exists(dst):
+                im = cv2.remap(cv2.imread(src), m1, m2, cv2.INTER_LINEAR)
+                cv2.imwrite(dst, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
+            out.append({"id": f"kripner_{ep}_{kind}", "path": dst, "ep": ep, "kind": kind, "corners": co, "src": "kripner"})
+    return out
