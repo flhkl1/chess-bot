@@ -31,8 +31,8 @@ for k, v in tab.items():
     print(f"| {v['arm']} | {v['square']*1000:.1f} | {v['border']*1000:.0f} | {v['partly']:.1f}% | {v['fully']:.1f}% |")
 for (arm, sq, bd), v in rows.items():
     print(f"\n### {arm}, {sq*1000:.0f} mm squares, {bd*1000:.0f} mm border, gap {v.get('gap', 0)*1000:.0f} mm\n")
-    print("| pose | height m | radius m | holding tau sum / worst (x stall) | trip s | occluded pts (hidden) / margin px | min clear mm | stand mm | spring N | limp: touches / travel rad / settled | verdict |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    print("| pose | height m | TCP z m | lowest m | radius m | holding tau sum / worst (x stall) | trip s | occluded pts (hidden) / margin px | min clear mm | stand mm | spring N | limp: touches / travel rad / settled | verdict |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for n, r in v["rows"].items():
-        print(f"| {n} | {r['height']:.3f} | {r.get('radius', 0):.3f} | {r['tau_sum']:.2f} / {r['tau_max']:.2f} | {r['trip']:.2f} | {r['hidden']} / {r['margin_px']:.0f} | {r['clear']*1000:.0f} | {r['stand']*1000:.0f} | {r['spring_F']:.1f} | "
+        print(f"| {n} | {r['height']:.3f} | {r.get('tcp_z', 0):.3f} | {r.get('zmin', 0):.3f} | {r.get('radius', 0):.3f} | {r['tau_sum']:.2f} / {r['tau_max']:.2f} | {r['trip']:.2f} | {r['hidden']} / {r['margin_px']:.0f} | {r['clear']*1000:.0f} | {r['stand']*1000:.0f} | {r['spring_F']:.1f} | "
               f"{r.get('limp_touch') or 'none'} / {r.get('limp_moved', 0):.2f} / {r.get('limp_settled')} | {'PASS' if r['ok'] else 'FAIL: ' + '; '.join(r['fails'][:2])} |")

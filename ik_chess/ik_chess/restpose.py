@@ -34,6 +34,7 @@ BEHIND, ABOVE, B_ALONG, C_OFF = 0.110, 0.040, 0.058, 0.025   # spring anchors (s
 LIFT_SOFT = np.deg2rad(-58.0)                            # software limit (spring post)
 LIFT_HARD = np.deg2rad(-60.0)                            # mechanical stop (no software limit without power)
 CLEAR_MIN = 0.030
+FLOOR_MIN = 0.012                                        # lowest arm point (above the base) at least this high above the table
 POLE_R, LENS_R = 0.015, 0.030                            # camera stand: vertical pole (radius) up to the lens (sphere)
 VMAX = np.array([3.0, 2.2, 2.6, 3.4, 3.4])               # rad/s joint speed limits used by the planner (arm.Servo.run)
 
@@ -172,6 +173,13 @@ class Geo:
         d = d or self.w.d
         out = [d.geom_xpos[g] + v @ d.geom_xmat[g].reshape(3, 3).T for g, v in self.verts[k]]
         return np.vstack(out)
+
+    def zmin(self, k, d=None):
+        """Lowest z of the arm above the base (floor clearance of the parked arm; the base itself stands on the table)."""
+        d = d or self.w.d
+        base = self.rb[k]["base"]
+        zs = [(d.geom_xpos[g] + v @ d.geom_xmat[g].reshape(3, 3).T)[:, 2].min() for g, v in self.verts[k] if self.w.m.geom_bodyid[g] != base]
+        return float(min(zs))
 
     def col_points(self, k, d=None):
         d = d or self.w.d
@@ -334,7 +342,7 @@ def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None
     occl = occ.measure(solo) if solo is not None else occ.measure()
     out["occlusion"] = occl
     for k, q in enumerate(qs):
-        r = dict(height=height(geo, k), radius=radius(w, geo, k), self_col=self_collision(w, k, geo))
+        r = dict(height=height(geo, k), radius=radius(w, geo, k), zmin=geo.zmin(k), tcp_z=float(w.d.site_xpos[w.meta["robots"][k]["site"]][2]), self_col=self_collision(w, k, geo))
         tau = hold_torque(w, k, spring)
         r["tau"] = tau.tolist()
         r["tau_sum"] = float(np.abs(tau).sum() / STALL)
@@ -350,6 +358,8 @@ def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None
             out["fails"].append(f"r{k} self-collision")
         if r["clear"] < CLEAR_MIN:
             out["fails"].append(f"r{k} clear {r['clear']*1000:.0f} mm to {r['clear_cls']}")
+        if r["zmin"] < FLOOR_MIN:
+            out["fails"].append(f"r{k} underground: lowest point {r['zmin']*1000:.0f} mm")
         if r["stand"] < CLEAR_MIN:
             out["fails"].append(f"r{k} stand {r['stand']*1000:.0f} mm")
         if not r["lift_ok"]:

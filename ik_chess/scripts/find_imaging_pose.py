@@ -24,6 +24,7 @@ from ik_chess.motion import Skills                     # noqa: E402
 
 W_H, W_SUM, W_MAX, W_TRIP, W_MOVE, W_R = 1.0 / 0.40, 1.0, 1.5, 0.25, 0.6, 1.0 / 0.40      # cost: height, footprint radius,  (per 0.4 m), sum |tau|/stall, worst |tau|/stall, trip seconds, limp travel (rad)
 MARGIN_PX = 6.0                                              # arm at least this many pixels (960 px wide render) from the board in the camera: calibration slack
+W_TCP = 4.0                                                  # cost per metre of TCP height above 250 mm (anti-tip rule of PR 66: TCP <= 250 mm outside transit)
 SPRING_F_MAX = 20.0                                          # N: hold the spring well inside its 25.8 N rating (VERIFICATION.md item 7)
 GRIP = 0.3
 LO = np.array([-1.91986, R.LIFT_SOFT, -1.69, -1.658])
@@ -31,7 +32,7 @@ HI = np.array([1.91986, 1.74533, 1.69, 1.658])
 
 
 def cost(r, trip):
-    return W_H * r["height"] + W_R * r["radius"] + W_SUM * r["tau_sum"] + W_MAX * r["tau_max"] + W_TRIP * trip
+    return W_TCP * max(0.0, r["tcp_z"] - 0.25) + W_H * r["height"] + W_R * r["radius"] + W_SUM * r["tau_sum"] + W_MAX * r["tau_max"] + W_TRIP * trip
 
 
 class Both:
@@ -57,7 +58,9 @@ def cheap(w, geo, spring, k, q, other_q):
     R.set_poses(w, [q if i == k else other_q[i] for i in range(2)])
     if R.self_collision(w, k, geo):
         return None
-    h = R.height(geo, k) + R.radius(w, geo, k) * W_R / W_H
+    if geo.zmin(k) < R.FLOOR_MIN:
+        return None
+    h = R.height(geo, k) + R.radius(w, geo, k) * W_R / W_H + W_TCP / W_H * max(0.0, float(w.d.site_xpos[w.meta["robots"][k]["site"]][2]) - 0.25)
     tau = R.hold_torque(w, k, spring)
     return h, tau
 
@@ -82,7 +85,7 @@ def fold_standin(k):
 
 def summarize(r):
     rs = r["robots"]
-    out = dict(height=max(x["height"] for x in rs), radius=max(x["radius"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
+    out = dict(tcp_z=max(x["tcp_z"] for x in rs), zmin=min(x["zmin"] for x in rs), height=max(x["height"] for x in rs), radius=max(x["radius"] for x in rs), tau_sum=max(x["tau_sum"] for x in rs), tau_max=max(x["tau_max"] for x in rs),
                trip=max(x.get("trip", 0) for x in rs), clear=min(x["clear"] for x in rs), stand=min(x["stand"] for x in rs),
                spring_F=max(x["spring_F"] for x in rs), hidden=r["occlusion"]["hidden_points"], margin_px=r["occlusion"]["margin_px"],
                ok=r["ok"], fails=r["fails"])
