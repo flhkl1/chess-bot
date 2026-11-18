@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 cv2 = pytest.importorskip("cv2")
-from real import handeye as H
 from real import refine as R
 from real.config import Config
 from real.tests.test_boardlayout import make_model

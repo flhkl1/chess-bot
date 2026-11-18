@@ -8,7 +8,6 @@ Abort policy: stop sending, re-send the present position once so the arm holds, 
 (a powered-off arm falls); the power switch is the real e-stop and the arm should be supported by hand when cut."""
 from __future__ import annotations
 
-import os
 import select
 import signal
 import sys

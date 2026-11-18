@@ -10,6 +10,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   move            one robot move                                         --fen F --move e7e5 [--hover | --execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
   touch           touch-verify and refine board_model.json               [--execute]
+  fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
   teach           teach clock buttons / graveyard tray positions         [--execute]
   handeye-capture hand-guide the arm and record wrist views              (torque OFF: you hold the arm)
   handeye-solve   solve and verify the wrist hand-eye
@@ -100,9 +101,9 @@ def build(args, need_arm=False) -> Session:
         if not args.no_cameras:
             from .cameras import open_rig
             rig = open_rig(cfg)
-        if cfg.record_dir:
-            from .recorder import Recorder
-            rec = Recorder(cfg.record_dir, rig, cfg.record_fps)
+        from .recorder import Recorder          # always record in real modes: an abort leaves joints.jsonl behind
+        rec = Recorder(cfg.record_dir or "runs", rig, cfg.record_fps)
+        print(f"recording to {rec.dir}")
     ext = Path(cfg.extrinsics_overhead)
     if ext.exists():
         from board_geometry import Camera
@@ -158,6 +159,9 @@ def cmd_move(args):
         mv = chess.Move.from_uci(args.move) if _is_uci(args.move) else board.parse_san(args.move)
         rep = s.robot_move(board, mv)
         print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
+        after = board.copy()
+        after.push(mv)
+        s.finish(after)
     finally:
         s.close()
 
@@ -171,9 +175,10 @@ def cmd_hover(args):
     if args.serpentine:
         sqs = [sq for r in range(1, 9) for sq in sorted([f + str(r) for f in "abcdefgh"], reverse=bool(r % 2 == 0))]
     try:
-        s.go_ready()
-        s.hover_squares(chess.Board(), sqs, args.height, args.empty_board)
-        s.go_ready()
+        b = chess.Board(None) if args.empty_board else chess.Board()
+        s.go_ready(b)
+        s.hover_squares(b, sqs, args.height, args.empty_board)
+        s.finish(b)
     finally:
         s.close()
 
@@ -191,6 +196,7 @@ def cmd_game(args):
         board, reps = s.play_game(chess.Board(args.fen) if args.fen else None, eng)
         print(board)
         print("result:", board.result(claim_draw=True))
+        s.finish(board)
     finally:
         if eng:
             eng.quit()
@@ -210,14 +216,14 @@ def cmd_touch(args):
                 p.rename(p.with_suffix(".json.bak"))
             new.save(p)
             print("saved", p)
+        s.finish()
     finally:
         s.close()
 
 
 def cmd_teach(args):
-    import numpy as np
     from .teach import setup_from_teach
-    from .touch import TIP_BELOW_TCP, goto
+    from .touch import goto
     s = build(args)
     pts = {}
     names = {"clock_white": "centre of the WHITE clock button", "clock_black": "centre of the BLACK clock button",
@@ -237,8 +243,12 @@ def cmd_teach(args):
                     break
                 m = __import__("re").match(r"^([xyz])\s*([+-]?\d+(?:\.\d+)?)$", cmd)
                 if m:
+                    step = float(m.group(2))
                     tgt = s.twin.tcp_of(s.q_now()[:5])
-                    tgt["xyz".index(m.group(1))] += float(m.group(2)) / 1000.0
+                    tgt["xyz".index(m.group(1))] += step / 1000.0
+                    if abs(step) > 5.0 or tgt[2] < TIP_BELOW_TCP + 0.002:
+                        print("  max 5 mm per command, and never below the table: NOT moved")
+                        continue
                     goto(s, tgt, "teach")
         out = setup_from_teach(pts)
         print(json.dumps(out, indent=1))
@@ -251,10 +261,39 @@ def cmd_teach(args):
         s.close()
 
 
+def cmd_fk(args):
+    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the EXTENDED twin's FK) to a CSV.
+    Needs no board model: used for the extrinsics touches (REAL_ROBOT 4.3)."""
+    from .driver import LeRobotDriver, Units
+    from .twin import Twin
+    cfg = Config.load(args.config)
+    print("The arm goes LIMP so you can move it by hand. Support it.")
+    if input("Type 'FREE DRIVE' to continue: ").strip() != "FREE DRIVE":
+        sys.exit("not confirmed")
+    units = Units.from_config(cfg)
+    drv = LeRobotDriver(cfg, units)
+    drv.connect()
+    drv.torque_off()
+    twin = Twin(cfg, default_board_model())      # kinematics only: any board will do
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        while True:
+            label = input("Enter a label for this point (e.g. the ChArUco corner id), empty = finish: ").strip()
+            if not label:
+                break
+            p = twin.tcp_of(drv.read_q()[:5]) * 1000.0
+            with open(out, "a") as f:
+                f.write(f"{label},{p[0]:.2f},{p[1]:.2f},{p[2]:.2f}\n")
+            print(f"  {label}: x {p[0]:.1f} y {p[1]:.1f} z {p[2]:.1f} mm -> {out}")
+    finally:
+        drv.close()
+        print("torque is still OFF: support the arm, then power down or re-run a command")
+
+
 def cmd_handeye_capture(args):
     import cv2
     import numpy as np
-    from . import handeye as H
     from .cameras import open_rig
     cfg = Config.load(args.config)
     out = Path(args.out)
@@ -347,6 +386,7 @@ def main(argv=None):
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
+    p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)
     p = sub.add_parser("teach"); common(p); p.set_defaults(f=cmd_teach)
     p = sub.add_parser("handeye-capture"); common(p); p.add_argument("--out", default="calib/wrist_handeye_samples")
     p.set_defaults(f=cmd_handeye_capture)

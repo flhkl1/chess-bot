@@ -7,7 +7,7 @@ import pytest
 from real.config import Config
 from real.driver import MockDriver
 from real.safety import EStop, SafetyAbort
-from real.session import DRY, FULL, HOVER, PlanFailed, Session
+from real.session import DRY, FULL, HOVER, Session
 from real.tests.test_boardlayout import make_model
 
 CFG = Config(arm="stock", clock=False)
@@ -118,3 +118,72 @@ def test_touch_abort_returns_none():
     s = sess(FULL, d, input_fn=lambda p: "abort")
     new, rep = touch_verify(s)
     assert new is None and rep["aborted"]
+
+
+def test_estop_pressed_while_planning_is_not_forgotten():
+    d = MockDriver(sess(DRY).ready, lag=1.0, piece_jaw=0.35)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    s.estop.trip()
+    with pytest.raises(SafetyAbort, match="E-STOP"):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert d.sent == []
+
+
+def test_abort_never_releases_torque_and_finish_asks_first():
+    d = MockDriver(sess(DRY).ready, lag=1.0)         # no piece: the grasp check aborts
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    with pytest.raises(SafetyAbort):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    s.close()
+    assert getattr(d, "released", 0) == 0 and d.holds == 1
+    d2 = MockDriver(sess(DRY).ready, lag=1.0)
+    ans = iter(["n"])
+    s2 = sess(FULL, d2, input_fn=lambda p: next(ans))
+    s2.finish()
+    assert getattr(d2, "released", 0) == 0
+    s3 = sess(FULL, MockDriver(sess(DRY).ready, lag=1.0), input_fn=lambda p: "y")
+    s3.finish()
+    assert s3.driver.released == 1
+
+
+@pytest.mark.parametrize("arm", ["stock", "extended"])
+def test_session_can_start_from_the_folded_rest_pose(arm):
+    from arm import mapping as J
+    cfg = Config(arm=arm, clock=False)
+    home = np.append(J.HOME_Q, J.grip_qpos_for_gap(J.HOME_GAP))
+    d = MockDriver(home, lag=1.0)
+    s = Session(cfg, BM, FULL, driver=d, out=lambda *a: None, sleep=NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False))
+    s.go_ready()
+    assert np.abs(d.read_q()[:5] - s.ready[:5]).max() < 0.05 and len(d.sent) > 50
+
+
+def test_touch_jog_caps():
+    from real.touch import touch_verify
+    d = MockDriver(sess(DRY).ready, lag=1.0)
+    it = iter(["x+9", "z-3", "z-0.5", "z-0.5", "abort"])
+    msgs = []
+    s = Session(CFG, BM, FULL, driver=d, out=msgs.append, sleep=NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False),
+                input_fn=lambda p: next(it))
+    touch_verify(s, hover_mm=1.5)
+    assert any("at most" in m for m in msgs) and any("z limit" in m or "refusing" in m for m in msgs)
+
+
+def test_wrist_refinement_is_wired_and_falls_back_when_rejected():
+    import cv2
+    from real import refine as R
+    from real.camera_mock import make_wrist_cam
+    from real.tests.test_handeye import true_mount
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.35)
+    K = np.array([[826.0, 0, 640], [0, 826.0, 360], [0, 0, 1]])
+    cfg = Config(arm="stock", clock=False, wrist_refine=True)
+    holder = {}
+    cam = make_wrist_cam(lambda: holder["s"], d, true_mount(), K, piece_xy_offset=(0.003, -0.004))
+    msgs = []
+    s = Session(cfg, BM, FULL, driver=d, rig={"wrist": cam}, wrist_mount=true_mount(), wrist_K=K, out=msgs.append,
+                sleep=NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False), input_fn=lambda p: "y")
+    holder["s"] = s
+    offs = s.wrist_offsets(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert any("wrist refine e7" in m for m in msgs), msgs          # the locator really ran on a frame
+    print([m for m in msgs if "wrist refine" in m])
+    assert offs is None or (set(offs) <= {"e7"} and all(np.isfinite(v).all() for v in offs.values()))

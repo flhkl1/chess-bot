@@ -12,7 +12,8 @@ import numpy as np
 from . import paths  # noqa: F401
 from .boardlayout import SeatLayout, layout_from_board_model
 from ik_chess import arm as _arm  # noqa: E402
-from ik_chess.motion import MIN_CLEAR, TRAVEL_LADDER, YAWS, Fail, Skills, Z_TOP  # noqa: E402
+from ik_chess.geometry import PROFILES  # noqa: E402,F401
+from ik_chess.motion import MIN_CLEAR, TRAVEL_LADDER, YAWS, Fail, Skills  # noqa: E402
 from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 

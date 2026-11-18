@@ -24,7 +24,7 @@ def goto(sess, xyz, label):
     return plan
 
 
-def touch_verify(sess, targets=("a1", "h8", "h1"), hover_mm=1.5, max_jog_mm=15.0):
+def touch_verify(sess, targets=("a1", "h8", "h1"), hover_mm=1.5, max_jog_mm=15.0, max_step_mm=5.0):
     """-> (refined BoardModel | None, report dict). Raises nothing on 'abort': returns (None, {...})."""
     bm = sess.bm
     touches, jogged = {}, {}
@@ -46,6 +46,12 @@ def touch_verify(sess, targets=("a1", "h8", "h1"), hover_mm=1.5, max_jog_mm=15.0
             if m:
                 d = np.zeros(3)
                 d["xyz".index(m.group(1))] = float(m.group(2)) / 1000.0
+                if np.abs(d).max() * 1000 > max_step_mm:
+                    sess.out(f"  at most {max_step_mm} mm per command")
+                    continue
+                if (total + d)[2] * 1000 < -(hover_mm - 0.5):
+                    sess.out("  refusing to go lower than 0.5 mm above the surface (the board is solid): z limit reached")
+                    continue
                 if np.abs(total + d).max() * 1000 > max_jog_mm:
                     sess.out(f"  that is more than {max_jog_mm} mm from the model: re-check the board model first")
                     continue

@@ -5,7 +5,6 @@ from __future__ import annotations
 import copy
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
 import chess
 import chess.engine  # noqa: F401
@@ -14,7 +13,7 @@ import numpy as np
 from . import perception as P
 from .replay import Replayer
 from .safety import EStop, Limits, SafetyAbort
-from .twin import G_CLOSED, Plan, Twin
+from .twin import Plan, Twin
 
 DRY, HOVER, FULL = "dry-run", "hover", "full"
 SLOW_SCALE = 0.25
@@ -36,7 +35,7 @@ class MoveReport:
 
 class Session:
     def __init__(self, cfg, board_model, mode=DRY, slow=False, driver=None, rig=None, recorder=None, estop=None,
-                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None):
+                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None, wrist_K=None):
         if mode != DRY and driver is None:
             raise ValueError("a real mode needs a driver; dry-run needs none")
         if mode == DRY and driver is not None:
@@ -59,6 +58,8 @@ class Session:
         if overhead_cam_model is not None:
             self.view = P.SquareView(overhead_cam_model, board_model)
         self.mount = wrist_mount
+        self._move_deadline = None
+        self.wrist_K = wrist_K
         self.event("session", mode=mode, scale=self.scale, color=cfg.robot_color)
 
     # ---- plumbing --------------------------------------------------------------------------------
@@ -73,6 +74,9 @@ class Session:
         """Dry-run: pretend. Otherwise: validate the WHOLE plan, then stream it."""
         self.out("  " + plan.summary())
         self.event("plan", name=plan.name, ok=plan.ok, ticks=len(plan.traj), why=plan.why)
+        self.estop.check()          # an e-stop pressed while planning must not be forgotten (re-arm explicitly)
+        if self._move_deadline is not None:
+            self._move_deadline.check()
         if not plan.ok:
             raise PlanFailed(plan.why)
         if self.mode == DRY:
@@ -81,7 +85,6 @@ class Session:
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
         self.replayer.lim = lim
-        self.estop.reset()
         return self.replayer.run(plan)
 
     def go_ready(self, board=None):
@@ -106,6 +109,8 @@ class Session:
 
     def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None) -> MoveReport:
         """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified."""
+        from .safety import Deadline
+        self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
         self.out(f"robot move {board.san(mv)} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
         if self.mode == HOVER:
             sqs = self.squares_of_move(board, mv)
@@ -113,6 +118,8 @@ class Session:
             self.hover_squares(board, sqs)
             return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
         self.go_ready(board)
+        if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
+            offsets = self.wrist_offsets(board, mv)
         plan = self.twin.plan_move(board, mv, self.q_now(), offsets)
         before = self._frame("overhead")
         try:
@@ -188,7 +195,63 @@ class Session:
                 board.push(mv)
         return board, reports
 
+    # ---- wrist-guided grasp refinement -------------------------------------------------------------
+    def pickup_squares(self, board, mv):
+        out = []
+        if board.is_capture(mv) and not board.is_en_passant(mv):
+            out.append(chess.square_name(mv.to_square))
+        if board.is_en_passant(mv):
+            out.append(chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))))
+        out.append(chess.square_name(mv.from_square))
+        if board.is_castling(mv):
+            rf, _ = self.twin.player._rook_squares(board, mv)
+            out.append(rf)
+        return out
+
+    def wrist_offsets(self, board, mv):
+        """Hover over every square we will pick from, look with the wrist camera and locate the piece. Returns
+        {square: (x, y)} for the squares where the locator was confident; others fall back to the model centre.
+        Placement is NOT refined (it relies on the board model)."""
+        from . import refine as R
+        from .twin import PROFILES
+        cam = self.rig.get("wrist")
+        if cam is None or self.mount is None or self.wrist_K is None and getattr(cam, "undistort", None) is None:
+            self.out("  wrist refinement requested but the wrist camera, hand-eye or K is missing: using the board model")
+            return None
+        K = self.wrist_K if self.wrist_K is not None else cam.undistort.newK
+        offsets = {}
+        for sq in self.pickup_squares(board, mv):
+            pc = board.piece_at(chess.parse_square(sq))
+            if pc is None:
+                continue
+            self.hover_squares(board, [sq])
+            self.estop.check()
+            q = self.q_now()
+            xy, info = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
+                                      self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
+                                      PROFILES[chess.piece_name(pc.piece_type)]["h"] * self.twin.L.piece_scale)
+            self.out(f"  wrist refine {sq}: {'offset %.1f mm' % info.get('offset_mm', 0) if xy is not None else 'rejected: ' + info.get('why', '?')}")
+            self.event("wrist_refine", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "why"})
+            if xy is not None:
+                offsets[sq] = xy
+        return offsets or None
+
+    # ---- end of session ----------------------------------------------------------------------------
+    def finish(self, board=None):
+        """Normal end: validated move back to the ready pose, then ask before releasing torque (the arm falls)."""
+        if self.driver is None:
+            return
+        try:
+            self.go_ready(board)
+        except Exception as e:           # never release after a problem
+            self.out(f"could not return to the ready pose ({e}); torque stays ON")
+            return
+        if self.input("Support the arm with your hand. Release torque now (arm goes limp)? [y/N] ").strip().lower().startswith("y"):
+            self.driver.torque_off()
+            self.out("torque released")
+
     def close(self):
+        """Disconnect. NEVER cuts torque (an aborted arm keeps holding its pose); see finish()."""
         self.estop.close()
         if self.driver is not None:
             self.driver.close()

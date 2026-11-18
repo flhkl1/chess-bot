@@ -8,7 +8,6 @@ radians + the jaw angle in radians (= MuJoCo qpos of the twin).
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 
 import numpy as np
@@ -87,7 +86,7 @@ class MockDriver:
         self.cmd = self.q.copy()
 
     def torque_off(self):
-        pass
+        self.released = getattr(self, "released", 0) + 1
 
     def close(self):
         self.connected = False
@@ -100,7 +99,8 @@ class LeRobotDriver:
         from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig   # lazy: real hardware only
         self.units = units
         self.robot = SO101Follower(SO101FollowerConfig(port=cfg.port, id=cfg.robot_id, use_degrees=True,
-                                                       max_relative_target=cfg.max_relative_target_deg, cameras={}))
+                                                       max_relative_target=cfg.max_relative_target_deg, cameras={},
+                                                       disable_torque_on_disconnect=False))   # default True would DROP the arm on every exit
         self.connected = False
 
     def connect(self):
@@ -122,10 +122,11 @@ class LeRobotDriver:
         self.robot.send_action(self._present())
 
     def torque_off(self):
-        """Free-drive for hand-guided calibration. The arm goes limp: support it."""
+        """Free-drive for hand-guided calibration, or the final release. The arm goes limp: support it."""
         self.robot.bus.disable_torque()
 
     def close(self):
+        """Disconnect WITHOUT cutting torque (the arm keeps holding its last goal); use torque_off() to release."""
         if self.connected:
             self.robot.disconnect()
             self.connected = False

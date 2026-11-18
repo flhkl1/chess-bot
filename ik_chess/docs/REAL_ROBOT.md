@@ -29,7 +29,7 @@ and a locked gripper. If any check fails nothing moves. While streaming it check
 closed on nothing = abort, the arm holds).
 
 **Honest status (what has and has not been verified)**
-- Verified without hardware (51 unit tests): layout from `board_model.json` for both robot colours, all 64 squares to 0.1 mm;
+- Verified without hardware (61 unit tests): layout from `board_model.json` for both robot colours, all 64 squares to 0.1 mm;
   touch refinement; safety checks; replay with a mock arm (e-stop, tracking error, missed grasp, timeouts); dry-run, hover
   and slow modes; reading the human's move and verifying the robot's move from synthetic overhead images; hand-eye solve
   on synthetic data; the wrist piece locator on a synthetic frame.
@@ -136,8 +136,10 @@ Follow `docs/board_geometry.md` section A.3 exactly: lay the ChArUco sheet flat 
 photograph with each camera (arm out of view), jog the gripper tip onto >= 4 ChArUco inner corners and record the arm FK
 for each, `rigid_fit`, then `camera_pose_from_points` per camera (RMS < 1 px). Save a camera as JSON in `board_geometry.Camera`
 form (`{"name","K","dist","T_rc","sigma_px"}`) to `calib/extrinsics_overhead.json` (a list of cameras is also accepted).
-Use `$PY ik_chess/real/run.py touch ...`-style jogging from section 5 to read the FK if you do not have a jog tool: the
-`touch` and `teach` commands print the TCP in the robot frame.
+To read the arm FK for those touches without a board model, use the free-drive tool (the arm goes LIMP, support it; type
+`FREE DRIVE`): `$PY ik_chess/real/run.py fk --out calib/touches.csv`. Move the closed jaw tip onto a ChArUco corner by hand, type
+the corner id, Enter: the tip position (mm, robot frame, the EXTENDED twin's FK) is appended to the CSV. Use this FK, not the
+stock-URDF tools, so that extrinsics, touch checks and planning share one frame.
 Redo whenever a camera or the arm base is touched.
 
 ### 4.4 Joint offsets: the hover check (issue #8) - 30 min
@@ -268,7 +270,8 @@ move); the robot replies, presses its clock and verifies the board. On a mismatc
 instead of continuing on a wrong position: fix the pieces by hand and restart from the FEN with `--fen`.
 
 ## 8. Wrist-guided refinement (optional, after 4.6 passes)
-Set `"wrist_refine": true`. Before a grasp the arm can hover over the source square, take a wrist frame, locate the piece
+Set `"wrist_refine": true` (full mode only). Before a grasp the arm hovers over each square it will pick from (source, victim, castling rook), takes an undistorted
+wrist frame, and `Session.wrist_offsets` passes the located piece positions to the planner. Before this, the arm can hover over the source square, take a wrist frame, locate the piece
 silhouette and correct the grasp point (`real/refine.py`: classical contrast segmentation with the calibrated camera pose;
 it rejects rather than guesses when contrast is low, e.g. a white piece on a light square, or the offset is over 0.4 square).
 Measure whether it helps: compare placement error with and without it on 10 moves before turning it on for the game. Placement
@@ -279,12 +282,15 @@ is not wrist-refined: it relies on the board model, so the touch test (5.3) matt
 - Joint limits = model range intersected with your arm's LeRobot calibration range, minus 1 deg; speed cap 1.6 rad/s x time scale;
   per-tick step cap 3 deg; LeRobot's own `max_relative_target` 6 deg as a second layer.
 - Workspace box for the tip (config `workspace_xy_m`, `workspace_z_m`).
-- `--slow` is time x4 (<= 25 % speed). Hover mode: height floor + locked gripper.
+- `--slow` is time x4 (<= 25 % speed). Hover mode: height floor + locked gripper. Touch jogs: 5 mm per command, never below 0.5 mm above the surface; teach jogs: 5 mm per command, never below the table (needs a clear surrounding: it has no collision check). Timeouts: segment 90 s, move 600 s.
 - Tracking error above 10 deg for 0.6 s aborts (blocked arm, collision, lost torque). Segment timeout 90 s, move timeout 600 s.
 - Gripper torque is limited by LeRobot (`Max_Torque_Limit` 500, `Protection_Current` 250 on the gripper motor): a 30 kg.cm servo
   will not crush a piece, but it can pinch a finger.
-- Abort = hold the present pose, torque stays on. Power switch = the real e-stop.
-- Each real run logs (`--record DIR`): `joints.jsonl` (command vs measured per tick), `events.jsonl`, one mp4 per camera. Recording stops by itself if
+- Abort = hold the present pose, torque stays ON (we construct LeRobot with `disable_torque_on_disconnect=False`; its default
+  would drop the arm on every exit). At the end of a command the runner moves back to the ready pose and ASKS before releasing
+  torque ("support the arm"); after an abort it never releases on its own. An e-stop pressed while the planner is thinking is
+  honoured (it aborts before the first command). Power switch = the real e-stop.
+- Every real run is recorded (default `runs/<time>/`, or `--record DIR`): `joints.jsonl` (command vs measured per tick), `events.jsonl`, one mp4 per camera. Recording stops by itself if
   free disk space falls below 2 GB.
 
 ## 10. Troubleshooting
