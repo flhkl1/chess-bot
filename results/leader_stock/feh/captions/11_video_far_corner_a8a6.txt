@@ -1,0 +1,1 @@
+Video frame: the far-corner move a8-a6 (the long follower reaches the a8 rook across the board; reach 444 mm against the leader's 235 mm, x1.9). Placement error 9.7 mm (the planner alone: 9.2 mm). The leader's hand stays small and close to its base.

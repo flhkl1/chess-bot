@@ -1,0 +1,1 @@
+Real recorded SO-101 teleop (Kripner episode 1, king a3 to g1): the recorded stock-leader angles drive a stock arm (left) and the long arm (right) over his 31 mm board. Same angles, 1.6-1.9 x the reach: the long arm overshoots the small board, so the operator re-aims by watching the follower. Kinematic replay, video: real_replay_stock_vs_long.mp4.

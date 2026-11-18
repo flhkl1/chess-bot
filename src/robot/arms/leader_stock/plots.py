@@ -58,7 +58,7 @@ def fig_overview():
         for ln in textwrap.wrap(t, 52):
             fig.text(0.04, y, ln, fontsize=14); y -= 0.03
         y -= 0.02
-    save(fig, "00_overview", "Overview: the leader stays stock. Slides: 01 literature, 02 joint angles identical, 03 TCP paths and scale, 04 board mapping, 05 resolution, 06 soft limit, 07 hand effort, 08 real SO-101 data on the long arm, 09 calibration pitfall, 10-11 video stills. Video: leader_stock_side_by_side.mp4. Doc: docs/LEADER_STOCK.md.")
+    save(fig, "00_overview", "Overview: the leader stays stock. Slides: 01 literature, 02 joint angles identical, 03 TCP paths and scale, 04 board mapping, 05 resolution, 06 soft limit, 07 hand effort, 08 real SO-101 data on the long arm, 09 calibration pitfall, 10-11 video frames, 12 real-data replay. Videos: leader_stock_side_by_side.mp4, real_replay_stock_vs_long.mp4. Doc: docs/LEADER_STOCK.md.")
 
 
 def fig_lit():
@@ -171,7 +171,7 @@ def fig_soft():
     ops = {c: J(f"ops_{c}.json") for c in CASES}
     ax[1].axis("off")
     t = [f"Kripner's 261 real episodes (stock leader):", f"  {ra['frac_frames_lift_below_soft_limit'] * 100:.1f} % of frames below -57 deg", f"  {ra['frac_episodes_with_any_clip'] * 100:.0f} % of episodes touch it", f"  deepest command {ra['lift_deg_min']:.0f} deg", "",
-         "Our long-arm plans on the 57 mm board:"] + [f"  {c}: min lift {o['lift_deg_min']:.1f} deg (margin {o['lift_margin_to_soft_limit_deg']:.1f} deg)" for c, o in ops.items()] + ["", "Operator: do not pull the leader's shoulder back past", "-57 deg; nothing on the board needs it. The follower", "stops at its post, the gripper tracks the leader again", "as soon as the leader returns past the limit."]
+         "Our long-arm plans on the 57 mm board:"] + [f"  {c}: min lift {o['lift_deg_min']:.1f} deg (margin {o['lift_margin_to_soft_limit_deg']:.1f} deg)" for c, o in ops.items()] + ["", "Operator: do not pull the leader's shoulder back past", "-57 deg; nothing on the board needs it. The follower", "holds at its stop (the servo position limit set by", "range_min) and tracks again once the leader is back."]
     ax[1].text(0, 0.95, "\n".join(t), fontsize=15, va="top")
     save(fig, "06_soft_limit", "Soft limit: the long follower's shoulder_lift cannot go below -57 deg (spring post). A stock-arm operator reaches that in 2 % of real frames (18 % of episodes); our planned board moves stay far from it (deepest -29 deg, a vertical grasp on any square needs -47 deg at most). The follower clips, the leader does not: if the follower stops following, watch the follower and bring the leader's shoulder forward.")
 
