@@ -32,6 +32,18 @@ def _running(jobs) -> bool:
     return False
 
 
+def gpu_stats() -> tuple[float, float, float]:
+    """(utilisation %, memory used GiB, memory total GiB) of GPU 0 from nvidia-smi; (-1, -1, -1) without one."""
+    import subprocess
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=20).stdout.strip().splitlines()[0]
+        u, mu, mt = [float(x) for x in out.split(",")]
+        return u, mu / 1024.0, mt / 1024.0
+    except Exception:
+        return -1.0, -1.0, -1.0
+
+
 def check_idle(state: dict, now: float, running: bool, idle_minutes: float, grace_minutes: float) -> bool:
     """True when the runtime should be released: no job for `idle_minutes` (the first job gets `grace_minutes` to appear)."""
     if running:
@@ -53,7 +65,9 @@ def start(jobs=("finetune_real", "eval_e2e", "collect_mac"), idle_minutes=8.0, h
             n += 1
             busy = _running(jobs)
             h = (time.time() - st["t0"]) / 3600
-            print(f"{time.strftime('%H:%M:%S')} heartbeat {n}: {h:.2f} h, ~{h * units_per_hour:.1f} units, job running: {busy}", flush=True)
+            u, mu, mt = gpu_stats()
+            print(f"{time.strftime('%H:%M:%S')} heartbeat {n}: {h:.2f} h, ~{h * units_per_hour:.1f} units, job running: {busy}, "
+                  f"GPU util {u:.0f}%, mem {mu:.1f}/{mt:.1f} GiB", flush=True)
             if check_idle(st, time.time(), busy, idle_minutes, grace_minutes):
                 print(f"{time.strftime('%H:%M:%S')} no job for {idle_minutes:g} min: releasing the runtime", flush=True)
                 release()

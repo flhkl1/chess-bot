@@ -29,3 +29,8 @@ def test_heartbeat_and_release(capsys):
     assert rel and "heartbeat" in capsys.readouterr().out
     G.finish(release=lambda: rel.append(2))
     assert rel[-1] == 2
+
+
+def test_gpu_stats_without_nvidia_smi(monkeypatch):
+    monkeypatch.setenv("PATH", "/nonexistent")
+    assert G.gpu_stats() == (-1.0, -1.0, -1.0)
