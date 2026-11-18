@@ -51,6 +51,8 @@ def _load_mesh_sets():
 
 MESH_SETS = _load_mesh_sets()        # real Staunton meshes (profiles for collision, the mesh itself as visual)
 PIECE_SETS.update(MESH_SETS)
+from . import piece_sets as _piece_sets      # realistic dimensioned sets (assets/piece_sets.json)
+_piece_sets.register(PIECE_SETS)
 PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 
