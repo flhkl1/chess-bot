@@ -65,7 +65,7 @@ def piece_mask(img, white: bool):
     im = img.astype(np.int16)
     mx, mn = im.max(2), im.min(2)
     if white:
-        return ((mn > 150) & (mx - mn < 38)).astype(np.uint8)
+        return ((mn > 80) & (mx - mn <= 18)).astype(np.uint8)
     return (mx < 58).astype(np.uint8)
 
 

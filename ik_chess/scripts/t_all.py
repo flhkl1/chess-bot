@@ -28,6 +28,11 @@ for nm in names:
     L = layout_for(SQ, ARM, robot_white=b.turn, **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
     w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), arm=ARM)
     w.reset_arms()
-    mo = Skills(w); p = Player(w, mo, os.environ.get("IK_MODE", "oracle")); p.reset(b)
+    mo = Skills(w); mode = os.environ.get("IK_MODE", "oracle")
+    ref = None
+    if mode == "wrist" or os.environ.get("IK_ADJUST"):
+        from ik_chess.vision import Refiner
+        ref = Refiner(w, float(os.environ.get("IK_ROT", 0)), float(os.environ.get("IK_TRANS", 0)))
+    p = Player(w, mo, mode, refiner=ref); p.adjust = bool(os.environ.get("IK_ADJUST")); p.reset(b)
     r = p.play(b, mv)
-    print(f"{nm:10s} {'OK ' if r.ok else 'FAIL'} {r.phase:14s} {r.why[:70]:70s} err={r.err_mm:5.1f}mm t={r.sim_s:5.1f}s wall={r.wall_s:4.0f}s knocked={r.knocked}", flush=True)
+    print(f"{nm:10s} {'OK ' if r.ok else 'FAIL'} {r.phase:14s} {r.why[:70]:70s} err={r.err_mm:5.1f}mm t={r.sim_s:5.1f}s wall={r.wall_s:4.0f}s knocked={r.knocked} tilt={r.max_tilt:.0f} adj={[(a['sq'], round(a['before_mm'],1), a.get('after_mm')) for a in r.adjusts]}", flush=True)

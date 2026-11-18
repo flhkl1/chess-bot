@@ -502,7 +502,7 @@ class Skills(Motion):
             self.srv.wait(0.12)
             est, sc = self.refiner(self, name, c_xy)
             self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc)))
-            if np.linalg.norm(est - c_xy) > 0.0007 and np.linalg.norm(est - c_xy) < 0.5 * self.w.L.square and sc > 0.1:
+            if np.linalg.norm(est - c_xy) > 0.0007 and np.linalg.norm(est - c_xy) < 0.5 * self.w.L.square and sc > 0.25:
                 self.gh_bump = bump
                 plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
                 if plan2 is not None and not plan2.get("blocked"):
