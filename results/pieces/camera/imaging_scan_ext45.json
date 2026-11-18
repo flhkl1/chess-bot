@@ -1,0 +1,91 @@
+[
+ {
+  "pan_deg": 0.0,
+  "eye": [
+   55.4,
+   43.1,
+   724.1
+  ],
+  "elev": 73.0,
+  "off": 15.0,
+  "hidden": {
+   "hidden_squares": 5,
+   "touched_squares": 7,
+   "note": "imaging pose from imaging_q"
+  },
+  "metrics": {
+   "px_min": 45.5,
+   "px_mean": 50.4,
+   "margin_frac": 0.115,
+   "frac_in_band": 0.031,
+   "frac_over60": 0.969,
+   "frac_under45": 0.0,
+   "elev_min": 58.0,
+   "elev_max": 85.7
+  },
+  "tradeoffs": [
+   "imaging-pose occlusion: the arm hides 5 squares (e4, e5, e6, e7, e8) in this pose: re-pose the arm for imaging or accept",
+   "mount height 724 mm > 700 mm",
+   "recognition angle: 97% of squares above 60 deg and 0% below 45 deg (range 58-86); the near squares are steep because the camera sits behind the robot",
+   "view differs from Kripner's: elevation 73 (57.2), offset 15 deg (29.3), dolly x1.15 of the closest fit; the pi0.5 input shifts accordingly"
+  ]
+ },
+ {
+  "pan_deg": 90.0,
+  "eye": [
+   336.5,
+   93.1,
+   553.8
+  ],
+  "elev": 55.0,
+  "off": 65.0,
+  "hidden": {
+   "hidden_squares": 0,
+   "touched_squares": 0,
+   "note": "imaging pose from imaging_q"
+  },
+  "metrics": {
+   "px_min": 42.9,
+   "px_mean": 53.9,
+   "margin_frac": 0.05,
+   "frac_in_band": 0.656,
+   "frac_over60": 0.219,
+   "frac_under45": 0.125,
+   "elev_min": 40.7,
+   "elev_max": 70.4
+  },
+  "tradeoffs": [
+   "recognition angle: 22% of squares above 60 deg and 12% below 45 deg (range 41-70); the near squares are steep because the camera sits behind the robot",
+   "view differs from Kripner's: elevation 55 (57.2), offset 65 deg (29.3), dolly x1.00 of the closest fit; the pi0.5 input shifts accordingly"
+  ]
+ },
+ {
+  "pan_deg": -90.0,
+  "eye": [
+   320.5,
+   25.6,
+   582.3
+  ],
+  "elev": 55.0,
+  "off": 55.0,
+  "hidden": {
+   "hidden_squares": 0,
+   "touched_squares": 0,
+   "note": "imaging pose from imaging_q"
+  },
+  "metrics": {
+   "px_min": 40.8,
+   "px_mean": 51.2,
+   "margin_frac": 0.05,
+   "frac_in_band": 0.688,
+   "frac_over60": 0.203,
+   "frac_under45": 0.109,
+   "elev_min": 41.0,
+   "elev_max": 71.7
+  },
+  "tradeoffs": [
+   "recognition angle: 20% of squares above 60 deg and 11% below 45 deg (range 41-72); the near squares are steep because the camera sits behind the robot",
+   "view differs from Kripner's: elevation 55 (57.2), offset 55 deg (29.3), dolly x1.00 of the closest fit; the pi0.5 input shifts accordingly"
+  ]
+ }
+]
