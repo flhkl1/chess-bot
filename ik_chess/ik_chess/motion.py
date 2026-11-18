@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from .arm import HI, LO
+from .arm import HI, HOME_Q, LO
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
@@ -118,6 +118,8 @@ class Motion:
         self.held = None
         self.rel = None
         self.q_open = None
+        self._pq, self._pc = [], []
+        self.ev = []
         self.max_btn = {"w": 0.0, "b": 0.0}
         self.srv.hooks.append(self._btn_hook)
         self.stats = {"ik_calls": 0}
@@ -162,8 +164,9 @@ class Motion:
         for p, y, t in zip(pts, yaws, tilts):
             sol = None
             offs = [0.0] if not adapt else [0.0] + [d for k in range(1, 12) for d in (4.0 * k, -4.0 * k)]
-            if adapt:
-                offs = sorted(offs, key=lambda o: abs(o - drift))
+            if adapt:       # prefer the scheduled tilt: allow the drift to change by at most 8 deg per step, smallest |drift| first
+                near = sorted([o for o in offs if abs(o - drift) <= 8.0], key=abs)
+                offs = near + sorted([o for o in offs if abs(o - drift) > 8.0], key=lambda o: abs(o - drift))
             for o in offs:
                 self.stats["ik_calls"] += 1
                 q5, e, te, he = self.kin.solve(p, y, t + o, q)
@@ -175,6 +178,21 @@ class Motion:
             q = sol
             qs.append(q)
         return qs
+
+    def join_column(self, path6, qs, yaw, tilt, g, held=None, rel=None):
+        """Descent column continuing the transport path: the column's TCP points are re-solved seeded from the end of
+        `path6` so that both stay on the same IK branch (no joint-space jump at the join). Falls back to `qs`."""
+        pts = [self.kin.fk(q)[0] for q in qs]
+        tilt_e, yaw_e = self.kin.tilt_yaw_deg(path6[-1][:5])      # the transport may have drifted the tilt: continue with it
+        new = self.ik_path(pts, [yaw_e] * len(pts), [tilt_e] * len(pts), path6[-1][:5])
+        if new is not None and np.abs(new[0] - path6[-1][:5]).max() < 0.05:
+            cl = self.check(self.with_g(new, g), held, rel)
+            if cl >= MIN_CLEAR:
+                return self.with_g(new[1:], g)
+            self.log(f"  join_column: re-solved column clearance {cl*1000:.1f} mm, fallback")
+        else:
+            self.log(f"  join_column: IK {'fail' if new is None else 'jump %.2f' % np.abs(new[0] - path6[-1][:5]).max()}, fallback (tilt_e {tilt_e:.1f})")
+        return self.with_g(qs[1:], g)
 
     def with_g(self, qs, g):
         return [np.append(q, g) for q in qs]
@@ -254,8 +272,37 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
-    def _go(self, qs6, speed=None):
-        self.srv.follow(qs6, (speed or self.speed))
+    def _go(self, qs6, defer=False):
+        """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
+        wherever the TCP is below `z_slow` (close to pieces), free-space speed above it. Deferred paths are merged with
+        the next one so the arm does not stop between a retreat and the following transport."""
+        sc = max(1.0, self.w.L.piece_scale)
+        z_slow = self.w.L.board_top + SLOW_ZONE * sc
+        L = self.w.L
+        x0, y0, yaw = L.robots[self.k]
+        fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
+        for q in qs6:
+            p = self.kin.fk(q[:5])[0]
+            # slow only near the work area (ahead of the base), not while folding back toward home
+            near_work = (p[:2] - np.array([x0, y0])) @ fwd > 0.085
+            self._pq.append(np.asarray(q, float))
+            self._pc.append(SLOW_FRAC if (p[2] < z_slow and near_work) else 1.0)
+        if not defer:
+            self.flush()
+
+    def _ev(self, label):
+        self.ev.append((label, round(self.srv.t, 2)))
+
+    def flush(self):
+        if self._pq:
+            t0 = self.srv.t
+            self.srv.run(self._pq, self._pc)
+            self.log(f'  traj {len(self._pq)} pts {self.srv.t - t0:.2f}s slow_frac={np.mean(np.array(self._pc) < 1):.2f} minT={self.srv.last_run["L"]:.2f}')
+            self._pq, self._pc = [], []
+
+    def q_now(self):
+        """Joint vector the arm will have once everything queued has run."""
+        return self._pq[-1].copy() if self._pq else (self.srv.q_cmd if self.srv.q_cmd is not None else self.srv.q()).copy()
 
     def tcp_z(self):
         return float(self.kin.fk(self.srv.q()[:5])[0][2])
@@ -267,7 +314,7 @@ class Motion:
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
         zb = self.w.L.board_top
-        q_now = self.srv.q()
+        q_now = self.q_now()
         p_now, _ = self.kin.fk(q_now[:5])
         # current heading/tilt -> assume vertical rise keeps them
         _, a, j = self.kin.tilt_yaw(q_now[:5])
@@ -282,7 +329,7 @@ class Motion:
                                 p_now[1] + (p_dst_tcp[1] - p_now[1]) * i / (nx - 1), zt]) for i in range(nx)]
             down = (self.line([p_dst_tcp[0], p_dst_tcp[1], zt], p_dst_tcp)[1:] if zt - p_dst_tcp[2] > 1e-3 else [])
             ya = [yaw_now] * len(up) + [yaw_now + (yaw_j - yaw_now) * i / (nx - 1) for i in range(nx)] + [yaw_j] * len(down)
-            ta = [tilt_now] * (len(up) + nx) + [tilt_now + (tilt - tilt_now) * (i + 1) / max(len(down), 1) for i in range(len(down))]
+            ta = [tilt_now] * len(up) + [tilt_now + (tilt - tilt_now) * i / (nx - 1) for i in range(nx)] + [tilt] * len(down)
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
             for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw):    # short way, then the long way
@@ -304,16 +351,41 @@ class Motion:
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 PLACE_LIFT = 0.0008      # m: piece base sits this far above the surface when released
-SLOW = 0.30              # rad/s joint speed inside the grasp zone
+PRESS_SPEED = 0.35      # rad/s while pressing a button
+SLOW_FRAC = 0.25         # fraction of free-space speed near contact
+SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
 
 
 class Skills(Motion):
+    def go_home(self):
+        """Return to HOME_Q. The pose is reached by a joint-space move that is checked against the model; a mid-way pose
+        is tried when the direct line collides. Queued (deferred) retreats are executed in the same trajectory."""
+        q0 = self.q_now()
+        goal = HOME_Q.copy()
+        goal[5] = q0[5]
+        cands = [[goal]]
+        for lift in (-0.6, -1.0, -0.2):
+            mid = goal.copy()
+            mid[:5] = [q0[0] * 0.5 + goal[0] * 0.5, lift, 1.0, 1.0, 0.0]
+            cands.append([mid, goal])
+        for c in cands:
+            pts, prev = [], q0
+            for q in c:
+                pts += [prev + (q - prev) * i / 12 for i in range(1, 13)]
+                prev = q
+            if self.check(pts, self.held, self.rel) >= 0.0005:
+                self._go(pts)
+                self._ev("home")
+                return True
+        raise Fail("home", "no collision-free path home")
+
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name."""
         w = self.w
         typ, gh, rg, hh = self.spec(name)
-        plan = self.plan_descent(name, c_xy, self.srv.q()[:5], self.z_top)
+        self._ev("pick_start")
+        plan = self.plan_descent(name, c_xy, self.q_now()[:5], self.z_top)
         if plan is None:
             raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
@@ -324,10 +396,8 @@ class Skills(Motion):
         self.srv.q_cmd = self.srv.q_cmd.copy()
         # open while travelling
         path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_open, self.ladder, label="travel_to_pick")
-        self._go(path, self.speed)
-        self.srv.wait(0.15)
-        self._go(self.with_g(qs, g_open), SLOW)
-        self.srv.wait(0.2)
+        self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory (slow only near the piece)
+        self.srv.wait(0.05)
         # close on the piece until the jaw stalls
         g_hold = self._close(g_open)
         if g_hold is None:
@@ -341,9 +411,11 @@ class Skills(Motion):
         self.held = name
         self.grasp_plan = dict(plan, g_hold=g_hold)
         w.where[name] = ("hand",)
+        self._ev("grasped")
         return plan
 
-    def _close(self, g_open, rate=0.6):
+    def _close(self, g_open, rate=1.2):
+        self.flush()
         srv = self.srv
         cmd = g_open
         base = srv.q_cmd.copy()
@@ -432,7 +504,7 @@ class Skills(Motion):
         w = self.w
         name = self.held
         assert name is not None
-        plan = self.plan_place(target_xy, self.srv.q()[:5])
+        plan = self.plan_place(target_xy, self.q_now()[:5])
         if plan is None:
             raise Fail("plan_place", "IK infeasible for every yaw/tilt")
         if plan.get("blocked"):
@@ -442,20 +514,19 @@ class Skills(Motion):
         top_tcp = self.kin.fk(qs[0])[0]
         path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_hold, self.ladder, held=self.held, rel=self.rel,
                            label="carry")
-        self._go(path, self.speed * 0.8)
-        self.srv.wait(0.1)
-        self._go(self.with_g(qs, g_hold), SLOW)
-        self.srv.wait(0.2)
+        self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
+        self.srv.wait(0.05)
         self._open(plan["g_open"])
-        self.srv.wait(0.35)
+        self.srv.wait(0.1)
+        self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
-        # retreat straight up, open
-        self._go(self.with_g(qs[::-1], plan["g_open"]), SLOW)
-        self.srv.wait(0.1)
+        # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
+        self._go(self.with_g(qs[::-1], plan["g_open"]), defer=True)
         return plan
 
-    def _open(self, g_open, rate=0.8):
+    def _open(self, g_open, rate=1.5):
+        self.flush()
         srv = self.srv
         q = srv.q_cmd.copy()
         while q[5] < g_open:
@@ -474,8 +545,7 @@ def _press(self, xy, who):
     best = None
     for tilt in TILTS:
         for yaw in YAWS[::3]:
-            qs = self.ik_path(self.line([xy[0], xy[1], z_hi], [xy[0], xy[1], z_lo]), [yaw] * 7, [tilt] * 7, self.srv.q()[:5], adapt=False) \
-                if False else self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.srv.q()[:5])
+            qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
             if qs is None:
                 continue
             upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
@@ -489,18 +559,24 @@ def _press(self, xy, who):
     yaw, tilt, qs = best
     top = self.kin.fk(qs[0])[0]
     path = self.travel(top, yaw, tilt, closed, self.ladder, label="travel_to_clock")
-    self._go(path, self.speed)
-    w.srv.wait(0.1)
-    base = self.max_btn[who]
+    z_touch = zt + 0.012
+    k_touch = next((i for i, q in enumerate(qs) if self.kin.fk(q)[0][2] <= z_touch), len(qs) - 1)
+    self._go(path + self.join_column(path, qs[:k_touch + 1], yaw, tilt, closed))
     self.max_btn[who] = 0.0
-    for q in qs[1:]:
-        self._go(self.with_g([q], closed), SLOW)
-        self.log(f'press tcp z {self.tcp_z()*1000:.1f} cmd z {self.kin.fk(q)[0][2]*1000:.1f} depth {w.button_depth(who)*1000:.2f} tilt {tilt} yaw {np.degrees(yaw):.0f}')
-        if w.button_depth(who) >= 0.85 * L.button_travel:
+    srv = self.srv
+    q_prev = srv.q_cmd.copy()
+    for q in qs[k_touch + 1:]:           # press: slow joint-space ramps with button-depth feedback
+        qn = np.append(q, closed)
+        n = max(1, int(np.ceil(np.abs(qn[:5] - q_prev[:5]).max() / (PRESS_SPEED * srv.dt))))
+        for s in range(1, n + 1):
+            srv.tick(q_prev + (qn - q_prev) * s / n)
+        q_prev = qn
+        if w.button_depth(who) >= 0.8 * L.button_travel:
             break
-    w.srv.wait(0.15)
+    srv.wait(0.1)
     pressed = self.max_btn[who] >= 0.7 * L.button_travel
-    self._go(self.with_g(qs[::-1], closed), SLOW)
+    self._ev("pressed")
+    self._go(self.with_g(qs[::-1], closed), defer=True)     # lift off; deferred (blends into the next move / home)
     if not pressed:
         raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
     w.pressed[who] += 1

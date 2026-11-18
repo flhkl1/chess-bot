@@ -15,7 +15,7 @@ ARM = os.environ.get('IK_ARM', 'extended'); SQ = float(os.environ.get('IK_SQ', '
 L = layout_for(SQ, ARM, robot_white=board.turn)
 w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), offset_frac=0.25, arm=ARM)
 q, *_ = w.kin.solve([0.0, 0.17, 0.15], 0.0, 20, np.array([0, 0.2, 0.6, 1.0, 0]))
-w.srv.set_pose(np.append(q, 0.6))
+w.reset_arms()
 mo = Skills(w, log=(print if "-v" in sys.argv else None))
 p = Player(w, mo, mode); p.reset(board)
 print("sanity", w.sanity())
