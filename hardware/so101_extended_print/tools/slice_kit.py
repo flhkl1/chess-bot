@@ -9,7 +9,8 @@ fl = str(ROOT/"tools/flatten_profile.py")
 ST, NE, OP, UP = ROOT/"stl/stock_oriented", ROOT/"stl/new_extended", ROOT/"stl/optional", ROOT/"upstream/SO-ARM100/STL/Gauges"
 # plate name -> list of STL files
 PLATES = {
- "1_extended_links": [NE/"Upper_arm_SO101_extended.stl", NE/"Under_arm_SO101_extended.stl"],
+ "1a_follower_links": [NE/"Upper_arm_SO101_extended.stl", NE/"Under_arm_SO101_extended.stl"],
+ "1b_leader_links": [NE/"Upper_arm_SO101_extended.stl", NE/"Under_arm_SO101_extended.stl"],  # identical plate, for the leader arm
  "0_fit_gauges": [UP/"Gauge_0.STL", UP/"Gauge_tight_1.STL"],
  "2_wrist_camera_mount": [OP/"wrist_hexnut_camera_mount.stl"],
  "3_stock_spare_a_base_and_pitch": [ST/"Base_SO101.stl", ST/"Rotation_Pitch_SO101.stl", ST/"Base_motor_holder_SO101.stl"],

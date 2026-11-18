@@ -98,6 +98,33 @@
   "overhang_mm2": 95,
   "vol_cm3": 9.1
  },
+ "Handle_SO101": {
+  "ext": [
+   60.1,
+   25.0,
+   88.1
+  ],
+  "overhang_mm2": 178,
+  "vol_cm3": 69.6
+ },
+ "Wrist_Roll_SO101": {
+  "ext": [
+   42.9,
+   52.0,
+   65.2
+  ],
+  "overhang_mm2": 275,
+  "vol_cm3": 39.8
+ },
+ "Trigger_SO101": {
+  "ext": [
+   65.0,
+   29.0,
+   32.0
+  ],
+  "overhang_mm2": 631,
+  "vol_cm3": 11.2
+ },
  "Upper_arm_SO101_extended": {
   "ext": [
    192.2,

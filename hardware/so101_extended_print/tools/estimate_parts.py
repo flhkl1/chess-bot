@@ -5,7 +5,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 orca, work = sys.argv[1], pathlib.Path(sys.argv[2])
 files = sorted(list((ROOT/"stl/stock_oriented").glob("*.stl")) + list((ROOT/"stl/new_extended").glob("*.stl")) + list((ROOT/"stl/optional").glob("*.stl"))
                + [ROOT/"upstream/SO-ARM100/STL/Gauges/Gauge_0.STL", ROOT/"upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL"])
-est = {}
+only = set(sys.argv[3:])  # optional: stems to (re)estimate; the rest of the existing JSON is kept
+out = ROOT/"slicer/estimates_per_part.json"
+est = json.load(open(out)) if only and out.exists() else {}
+if only: files = [f for f in files if f.stem in only]
 for pk in ("bambu_x1c", "prusa_mk3s"):
     d = work/pk
     for f in files:
@@ -21,4 +24,4 @@ for pk in ("bambu_x1c", "prusa_mk3s"):
         sup = json.load(open(o/"plate_1.statistics.json"))["objects"][0].get("support_weight", 0)
         est.setdefault(f.stem, {})[pk] = {"time": tm, "filament_g": gm, "support_g": round(sup, 1)}
         print(pk, f.stem, est[f.stem][pk]); g[0].unlink()
-json.dump(est, open(ROOT/"slicer/estimates_per_part.json", "w"), indent=1)
+json.dump(est, open(out, "w"), indent=1)
