@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Presentation renders of the stock vs long (+125/+125) SO-101 (Blender 4.2 Cycles on CPU + PIL annotation).
+"""Presentation renders of the stock vs long (+150/+150) SO-101 (Blender 4.2 Cycles on CPU + PIL annotation).
 
 Two stages per image: Blender renders a raw PNG and a JSON of projected anchor points; then plain Python (PIL) draws the labels.
 Run from the repo root (BL = blender 4.2.3, PY = python with numpy/PIL; TMP is any scratch dir):
@@ -117,10 +117,10 @@ def mode_compare(a):
     sc = setup(a); vc = mat_vc()
     if a["pose"] == "stretched":  # stock behind (+y), long in front; one side view
         stock = load_ply(ply("stock"), vc, (0, 0.34, 0)); long_ = load_ply(ply("long"), vc, (0, 0, 0))
-        cam = camera(sc, (0.36, 0.17, 0.10), 0, 32, 4, ortho=1.0)
+        cam = camera(sc, (0.39, 0.17, 0.11), 0, 32, 4, ortho=1.16)
     else:  # side by side
         stock = load_ply(ply("stock"), vc, (-0.22, 0, 0)); long_ = load_ply(ply("long"), vc, (0.22, 0, 0))
-        cam = camera(sc, (0.0, 0, 0.30), 0, 10, 4, ortho=1.15)
+        cam = camera(sc, (0.0, 0, 0.31), 0, 10, 4, ortho=1.32)
     proj = {}
     for k, o in (("stock", stock), ("long", long_)):
         lo, hi = world_bounds(o)
@@ -181,9 +181,14 @@ def make_piece(kind, mat, facing):
     return o
 
 
-def board_objects():
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, BOARD_TOP / 2)); s = bpy.context.object; s.scale = (8 * S + 0.04, 8 * S + 0.04, BOARD_TOP)
+def board_objects(border=0.025):
+    ext = 8 * S + 2 * border
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, BOARD_TOP / 2)); s = bpy.context.object; s.scale = (ext, ext, BOARD_TOP)
     s.data.materials.append(mat_flat("slab", (0.20, 0.11, 0.06), 0.5))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, BOARD_TOP + 0.0003)); fr = bpy.context.object; fr.scale = (ext, ext, 0.0006)  # border tone
+    fr.data.materials.append(mat_flat("border", (0.62, 0.45, 0.27), 0.45))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, BOARD_TOP + 0.0005)); ln = bpy.context.object; ln.scale = (8 * S + 0.003, 8 * S + 0.003, 0.0010)  # thin dark line at the playing-area edge
+    ln.data.materials.append(mat_flat("line", (0.12, 0.07, 0.04), 0.5))
     light, dark = mat_flat("light", (0.80, 0.68, 0.50), 0.35), mat_flat("dark", (0.30, 0.17, 0.09), 0.35)
     for i in range(8):
         for j in range(8):
@@ -199,7 +204,7 @@ def mode_board(a):
         for rank, kind, mat, fac in ((0, back[i], white, 0), (1, "p", white, 0), (7, back[i], black, math.pi), (6, "p", black, math.pi)):
             o = make_piece(kind, mat, fac); o.location = ((i - 3.5) * S, (rank - 3.5) * S, BOARD_TOP)
     load_ply(HERE / "so101_long_reach_e8.ply", mat_vc("arm"))
-    cam = camera(sc, (0.0, 0.03, 0.10), -38, 27, 1.15, lens=38)
+    cam = camera(sc, (0.0, 0.0, 0.08), -62, 30, 1.3, lens=38)
     render(sc, a, {"e8": project(sc, cam, (0.5 * S, 3.5 * S, 0.19)), "e8_board": project(sc, cam, (0.5 * S, 3.5 * S, BOARD_TOP))})
 
 
@@ -212,7 +217,7 @@ def mode_labels(a):
 
 def mode_top(a):
     sc = setup(a); load_ply(HERE / "compare_ready_57mm_board.ply", mat_vc("c", 0.5), flat_boxes=True)
-    camera(sc, (0, 0.0, 0.0), 0, 90, 4, ortho=1.45)  # use --res 1600x800
+    camera(sc, (0, -0.08, 0.0), 0, 90, 4, ortho=1.7)  # use --res 1600x800
     render(sc, a, {})
 
 
@@ -236,7 +241,7 @@ def annotate(a):
         d.polygon([tuple(q), (q[0] - r * math.cos(ang - .4), q[1] - r * math.sin(ang - .4)), (q[0] - r * math.cos(ang + .4), q[1] - r * math.sin(ang + .4))], fill=fill)
 
     if a["mode"] == "compare":
-        for key, title in (("stock", "Stock SO-101"), ("long", "Long SO-101 (upper arm +125, forearm +125 mm)")):
+        for key, title in (("stock", "Stock SO-101"), ("long", "Long SO-101 (upper arm +150, forearm +150 mm)")):
             p = pr[key]
             if a["pose"] == "stretched":
                 up = key == "stock"  # stock line goes above its arm, long line below its arm
@@ -252,7 +257,7 @@ def annotate(a):
                 if key == "stock": line((p["top"][0] - 120 * k, ytop), (p["top"][0] + 120 * k, ytop), (120, 120, 120), 2)
                 else: line((p["top"][0] - 120 * k, ytop), (p["top"][0] + 120 * k, ytop), (120, 120, 120), 2)
         if a["pose"] == "ready":
-            text((W / 2, 60 * k), "Ready pose (every move starts and ends here); long arm: upper arm +125 mm, forearm +125 mm", F(26, False), INK)
+            text((W / 2, 60 * k), "Ready pose (every move starts and ends here); long arm: upper arm +150 mm, forearm +150 mm", F(26, False), INK)
         else:
             dr = pr["long"]["reach_mm"] - pr["stock"]["reach_mm"]; text((W / 2, 60 * k), f"Stretched pose: the long arm reaches {dr:.0f} mm further", F(30), INK)
         out = MEDIA / OUT[a["pose"]]
@@ -265,8 +270,8 @@ def annotate(a):
             d.text((box_xy[0], y0 + (22 if len(lines) > 1 else 22) * k), lines[0], font=f1, fill=colour, anchor="mm")
             if len(lines) > 1: d.text((box_xy[0], y0 + 48 * k), lines[1], font=f2, fill=INK, anchor="mm")
         xs = lambda key: pr[key][0]
-        callout("upper_arm", (xs("upper_arm") - 20 * k, 150 * k), ["Upper arm 267 mm", "stock 142 mm  (+125 mm)"], ORANGE)
-        callout("forearm", (xs("forearm") + 20 * k, 150 * k), ["Forearm 256 mm", "stock 131 mm  (+125 mm)"], ORANGE)
+        callout("upper_arm", (xs("upper_arm") - 20 * k, 150 * k), ["Upper arm 292 mm", "stock 142 mm  (+150 mm)"], ORANGE)
+        callout("forearm", (xs("forearm") + 20 * k, 150 * k), ["Forearm 281 mm", "stock 131 mm  (+150 mm)"], ORANGE)
         G = (60, 80, 100)
         callout("base", (xs("base") + 20 * k, H - 150 * k), ["Base + shoulder pan", "unchanged"], G)
         callout("wrist", (xs("wrist") - 20 * k, H - 150 * k), ["Wrist (flex + roll)", "unchanged"], G)
@@ -274,7 +279,7 @@ def annotate(a):
         text((W / 2, 52 * k), "Long SO-101: only two printed links change (orange)", F(32), INK)
         out = MEDIA / "render_labelled_links.png"
     elif a["mode"] == "board":
-        text((W / 2, 52 * k), "Long SO-101 reaching e8 across a 57 mm board (pan axis 70 mm behind the near edge)", F(28), INK)
+        text((W / 2, 52 * k), "Long SO-101 reaching e8: 57 mm squares, 25 mm border, pan axis 75 mm behind the playing area", F(24), INK)
         out = MEDIA / "render_long_over_board.png"
     else:
         text((W * 0.25, 50 * k), "stock arm, 57 mm board", F(28), INK); text((W * 0.75, 50 * k), "long arm, 57 mm board", F(28), INK)

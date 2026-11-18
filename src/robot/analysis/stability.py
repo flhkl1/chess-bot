@@ -59,7 +59,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_57mm"); a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     R = {"follower": {}, "leader": {}}
-    for arm in ("stock", "extended", "ext100", "ext125"):
+    for arm in ("stock", "extended", "ext125", "ext150"):
         r, tau, q = farthest_pose(arm)
         mass, com, m, d = arm_com(arm, q)
         W = mass * G

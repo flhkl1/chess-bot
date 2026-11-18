@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Assembled single-mesh STLs (and coloured PLYs for rendering) of the stock and the long (+125/+125) SO-101, built with MuJoCo FK from the models' visual meshes.
+"""Assembled single-mesh STLs (and coloured PLYs for rendering) of the stock and the long (+150/+150) SO-101, built with MuJoCo FK from the models' visual meshes.
 
   python src/robot/arms/assembly/build_assembly.py           # writes next to this file
 
 Outputs (metres, z up, arm base at the origin, arm pointing +x):
   so101_<arm>_<pose>.stl   one arm, pose in {ready, stretched}; arm in {stock, long}
-  compare_<pose>_57mm_board.stl   both arms, each at its own 57 mm board (pan axis 70 mm behind the near edge, mid-side), side by side
+  compare_<pose>_57mm_board.stl   both arms, each at its own 57 mm board (pan axis border + 50 mm = 75 mm behind the playing area (25 mm board border), mid-side), side by side
   *.ply                    the same with vertex colours (printed parts yellow, servos black, the two links that change orange in the long arm)
 READY = Kripner's READY joint angles in model radians (docs/ready_pose.jpg): pan -0.1043, lift -0.6796, elbow -0.4111, wrist_flex 1.6582, roll 0.0456, jaw 0.35.
 STRETCHED = upper arm and forearm horizontal (lift +pi/2, elbow -pi/2, wrist 0), the worst case for gravity.
@@ -61,9 +61,12 @@ def arm_mesh(name, pose, highlight=False):
     return trimesh.util.concatenate(parts)
 
 
-def board_mesh(s=0.057, top=0.0235):
+BORDER = 0.025   # board border width, m (roll-up vinyl tournament board: ~25 mm); pan axis >= border + 0.05 m from the playing area (layout.py)
+
+
+def board_mesh(s=0.057, top=0.0235, border=BORDER):
     parts = []
-    slab = trimesh.creation.box(extents=[8 * s + 0.04, 8 * s + 0.04, top], transform=trimesh.transformations.translation_matrix([0, 0, top / 2]))
+    slab = trimesh.creation.box(extents=[8 * s + 2 * border, 8 * s + 2 * border, top], transform=trimesh.transformations.translation_matrix([0, 0, top / 2]))
     slab.visual.vertex_colors = np.tile(np.array((90, 60, 40, 255), np.uint8), (len(slab.vertices), 1)); parts.append(slab)
     for i in range(8):
         for j in range(8):
@@ -73,8 +76,9 @@ def board_mesh(s=0.057, top=0.0235):
     return trimesh.util.concatenate(parts)
 
 
-def place(mesh, board_centre_xy, d=0.070, s=0.057):
-    """Arm base so that the pan axis is d behind the near edge of a board centred at board_centre_xy (arm points +y)."""
+def place(mesh, board_centre_xy, d=None, s=0.057):
+    """Arm base so that the pan axis is d behind the near edge of the PLAYING AREA of a board centred at board_centre_xy (arm points +y); default d = border + 50 mm."""
+    d = BORDER + 0.050 if d is None else d
     pan = np.array([board_centre_xy[0], board_centre_xy[1] - (4 * s + d)])
     yaw = np.pi / 2
     R = trimesh.transformations.rotation_matrix(yaw, [0, 0, 1])

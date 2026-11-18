@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Pose the long (+125/+125) SO-101 with its gripper tip hovering over a far square of a 57 mm board and write it as a coloured PLY.
+"""Pose the long (+150/+150) SO-101 with its gripper tip hovering over a far square of a 57 mm board and write it as a coloured PLY.
 
   python src/robot/arms/assembly/reach_pose.py [square=e8] [tip_height_mm=190]
 
 Board frame (metres, z up): board centred on the origin, a-file at -x, rank 1 at -y (near the arm), board top at z=23.5 mm; the arm stands behind the near
-edge (pan axis 70 mm behind it, mid-side) and points +y. Output: so101_long_reach_<square>.ply (long links orange, as so101_long_*.ply).
+edge (pan axis border+50 mm = 75 mm behind the playing area, mid-side) and points +y. Output: so101_long_reach_<square>.ply (long links orange, as so101_long_*.ply).
 Joint angles come from a small numerical IK on (pan, lift, elbow, wrist_flex) for the TCP site `gripperframe`, gripper pitched ~75 deg downward.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ S = 0.057
 sq = sys.argv[1] if len(sys.argv) > 1 else "e8"
 tip_h = float(sys.argv[2]) / 1000 if len(sys.argv) > 2 else 0.19
 m = B.arm_model("long"); d = mujoco.MjData(m)
-pan_xy = np.array([0.0, -(4 * S + 0.070)])
+pan_xy = np.array([0.0, -(4 * S + B.BORDER + 0.050)])  # pan axis 75 mm behind the playing area (25 mm border + 50 mm)
 tgt = np.array([((ord(sq[0]) - 97) - 3.5) * S, ((int(sq[1]) - 1) - 3.5) * S, tip_h])
 names = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex"]
 # arm local frame: base at origin pointing +x; pan axis at x=0.0388. Rotate board target into it (arm points +y in board frame).

@@ -34,7 +34,7 @@ import torques as TQ  # noqa: E402
 
 BEHIND, ABOVE, B, C = 0.110, 0.040, 0.058, 0.025   # m: base anchor behind/above the lift axis; arm eye B along the upper arm, C off its back edge
 K, L0 = 277.0, 0.070                            # N/m, m: rate 0.277 N/mm, hook-to-hook free length 70 mm
-ARM = "ext125"                                   # = make_arm preset "long" (+125/+125)
+ARM = "ext150"                                   # = make_arm preset "long" (+150/+150); --arm ext125 for the +125 variant
 TCP_IN_GRIPPER = TQ.TCP_IN_GRIPPER
 
 
@@ -89,7 +89,7 @@ def hold_torque(m, d, name="shoulder_lift"):
 def working_poses():
     A = kin.Arm(ARM_URDF)
     P = []
-    for r in range(120, 540, 20):
+    for r in range(120, 600, 20):
         for z in (60.0, 160.0):
             q = kin.solve(A, float(r), z, 10.0) or kin.solve(A, float(r), z, 30.0)
             if q:
@@ -98,11 +98,23 @@ def working_poses():
 
 
 def main():
-    global ARM_URDF
-    ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_long"); a = ap.parse_args()
+    global ARM_URDF, ARM, K
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_long"); ap.add_argument("--arm", default=ARM); ap.add_argument("--k", type=float, default=0.0, help="N/m; 0 = fit to cancel 50% of the static shoulder torque")
+    a = ap.parse_args(); ARM = a.arm
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     ARM_URDF = ARMS / f"so101_{ARM}.urdf"
     S, a_loc, b_loc = anchors()
+    if a.k > 0:
+        K = a.k
+    else:                                   # torque is linear in the rate: fit K so that tau_N + K*s ~ 0.5 tau_N over the board-reaching poses
+        K = 1.0; m1 = model(True, 0.06); d1 = mujoco.MjData(m1); mn = model(False, 0.06); dn = mujoco.MjData(mn)
+        Pw = working_poses(); s_, tn_ = [], []
+        for r_, z_, q1_, q2_, q3_ in Pw:
+            set_q(m1, d1, 0.0, q1_, q2_, q3_); set_q(mn, dn, 0.0, q1_, q2_, q3_)
+            tn_.append(hold_torque(mn, dn)); s_.append(hold_torque(m1, d1) - tn_[-1])
+        s_, tn_ = np.array(s_), np.array(tn_)
+        K = float(max(20.0, np.sum(-0.5 * tn_ * s_) / np.sum(s_ * s_)))
+        print("fitted K", round(K, 1), "N/m")
     mF = model(True, 0.06); mL = model(True, 1e-6); mN = model(False, 0.06); mNL = model(False, 1e-6)
     dF, dL, dN, dNL = (mujoco.MjData(x) for x in (mF, mL, mN, mNL))
     P = working_poses(); res = {}
