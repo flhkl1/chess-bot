@@ -1,0 +1,133 @@
+"""The safety layer: independent of the planner, the last thing before a command reaches the arm.
+
+* `validate_trajectory`: joint limits (with margin), per-tick step, speed, TCP workspace box, hover z floor/lock.
+  A trajectory that fails ANY check is never started (nothing moves).
+* `EStop`: keyboard (space / Esc / q in a tty), SIGINT, or an `ESTOP` file; polled every tick.
+* `Deadline`: segment and move timeouts.
+Abort policy: stop sending, re-send the present position once so the arm holds, raise. Torque is NOT cut by default
+(a powered-off arm falls); the power switch is the real e-stop and the arm should be supported by hand when cut."""
+from __future__ import annotations
+
+import os
+import select
+import signal
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+
+class SafetyAbort(RuntimeError):
+    pass
+
+
+@dataclass
+class Limits:
+    lo: np.ndarray            # 6 (rad), inner joint limits incl. margin; gripper included
+    hi: np.ndarray
+    max_step: float           # rad per tick (arm joints)
+    max_speed: float          # rad/s at time_scale 1 (arm joints)
+    ws_xy: tuple              # x_min, x_max, y_min, y_max (m)
+    ws_z: tuple               # z_min, z_max (m)
+    z_floor: float | None = None      # hover mode: TCP never below this
+    lock_gripper: float | None = None  # hover mode: gripper command must stay within 0.02 rad of this
+
+    @staticmethod
+    def from_config(cfg, lo5, hi5, g_lo=-0.17, g_hi=1.74):
+        m = np.deg2rad(cfg.joint_margin_deg)
+        lo = np.append(np.asarray(lo5, float) + m, g_lo)
+        hi = np.append(np.asarray(hi5, float) - m, g_hi)
+        return Limits(lo, hi, np.deg2rad(cfg.max_step_deg), cfg.max_speed_rad_s, tuple(cfg.workspace_xy_m),
+                      tuple(cfg.workspace_z_m))
+
+
+def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float = 1.0, start_q=None, start_tol=0.06):
+    """Return a list of human-readable violations (empty = safe). traj: (N, 6) rad, one row per tick of `dt` s of
+    planner time; they are replayed at dt/time_scale. tcp_of(q5) -> xyz (m), robot frame."""
+    traj = np.asarray(traj, float)
+    bad: list[str] = []
+    if traj.ndim != 2 or traj.shape[1] != 6 or len(traj) == 0:
+        return ["empty or malformed trajectory"]
+    if not np.all(np.isfinite(traj)):
+        return ["non-finite joint values"]
+    if start_q is not None and np.abs(traj[0, :5] - np.asarray(start_q)[:5]).max() > start_tol:
+        bad.append(f"start pose is {np.degrees(np.abs(traj[0, :5] - np.asarray(start_q)[:5]).max()):.1f} deg from the arm")
+    below, above = traj < lim.lo - 1e-9, traj > lim.hi + 1e-9
+    for j in range(6):
+        if below[:, j].any() or above[:, j].any():
+            k = int(np.flatnonzero(below[:, j] | above[:, j])[0])
+            bad.append(f"joint {j} out of limits at tick {k}: {np.degrees(traj[k, j]):.1f} deg "
+                       f"(allowed {np.degrees(lim.lo[j]):.1f}..{np.degrees(lim.hi[j]):.1f})")
+    d = np.abs(np.diff(traj[:, :5], axis=0))
+    if len(d) and d.max() > lim.max_step + 1e-9:
+        bad.append(f"joint step {np.degrees(d.max()):.2f} deg/tick exceeds {np.degrees(lim.max_step):.2f}")
+    v = d.max() / (dt / time_scale) if len(d) else 0.0
+    if v > lim.max_speed + 1e-9:
+        bad.append(f"joint speed {v:.2f} rad/s exceeds {lim.max_speed:.2f} (time_scale {time_scale})")
+    if lim.lock_gripper is not None and np.abs(traj[:, 5] - lim.lock_gripper).max() > 0.02:
+        bad.append("hover mode: gripper command changes")
+    stride = max(1, len(traj) // 4000)
+    for k in range(0, len(traj), stride):
+        p = tcp_of(traj[k, :5])
+        if not (lim.ws_xy[0] <= p[0] <= lim.ws_xy[1] and lim.ws_xy[2] <= p[1] <= lim.ws_xy[3]
+                and lim.ws_z[0] <= p[2] <= lim.ws_z[1]):
+            bad.append(f"TCP {np.round(p, 3).tolist()} outside the workspace box at tick {k}")
+            break
+        if lim.z_floor is not None and p[2] < lim.z_floor - 1e-4:
+            bad.append(f"hover mode: TCP z {p[2]*1000:.0f} mm below the floor {lim.z_floor*1000:.0f} mm at tick {k}")
+            break
+    return bad
+
+
+class EStop:
+    """Polled every tick. Triggers: `trip()`, SIGINT (Ctrl-C), a file named ESTOP, or space/Esc/q on a tty."""
+
+    def __init__(self, flag_file: str | Path = "ESTOP", use_keyboard: bool = True, use_signal: bool = True):
+        self.flag_file, self._ev = Path(flag_file), threading.Event()
+        self._old = None
+        self._tty = None
+        if use_signal and threading.current_thread() is threading.main_thread():
+            self._old = signal.signal(signal.SIGINT, lambda *_: self._ev.set())
+        if use_keyboard and sys.stdin.isatty():
+            try:
+                import termios
+                import tty
+                self._tty = termios.tcgetattr(sys.stdin)
+                tty.setcbreak(sys.stdin.fileno())
+            except Exception:
+                self._tty = None
+
+    def trip(self):
+        self._ev.set()
+
+    def tripped(self) -> bool:
+        if self._ev.is_set() or self.flag_file.exists():
+            return True
+        if self._tty is not None and select.select([sys.stdin], [], [], 0)[0]:
+            if sys.stdin.read(1) in (" ", "\x1b", "q", "Q"):
+                self._ev.set()
+                return True
+        return False
+
+    def check(self):
+        if self.tripped():
+            raise SafetyAbort("E-STOP")
+
+    def close(self):
+        if self._tty is not None:
+            import termios
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self._tty)
+        if self._old is not None:
+            signal.signal(signal.SIGINT, self._old)
+
+
+class Deadline:
+    def __init__(self, seconds: float, what: str):
+        self.t_end, self.what = time.monotonic() + seconds, what
+
+    def check(self):
+        if time.monotonic() > self.t_end:
+            raise SafetyAbort(f"timeout: {self.what}")
