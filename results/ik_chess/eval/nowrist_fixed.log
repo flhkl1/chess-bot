@@ -16,3 +16,5 @@ normal f8e7 FAIL travel_to_pick: no clear transport path err=nanmm t=1s tilt=0
 capture f1g1 FAIL plan_place: no collision-free approach (best -0.4 mm) err=nanmm t=9s tilt=0
 normal c8a6 OK err=7.1mm t=13s tilt=0
 capture c5b4 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+normal c2a1 OK err=14.5mm t=11s tilt=0
+normal e7e5 OK err=3.0mm t=12s tilt=0

@@ -17,3 +17,4 @@ capture f1g1 OK err=0.3mm t=17s tilt=0
 normal c8a6 FAIL carry: no clear transport path err=nanmm t=3s tilt=0
 capture c5b4 OK err=3.0mm t=16s tilt=0
 normal c2a1 OK err=1.7mm t=11s tilt=0
+normal e7e5 OK err=2.7mm t=12s tilt=0

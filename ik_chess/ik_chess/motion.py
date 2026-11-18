@@ -413,17 +413,18 @@ class Skills(Motion):
             fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
             pan = L.robot_pan_axis(self.k)
             sc = max(1.0, L.piece_scale)
-            for z, d in itertools.product((0.21 * sc, 0.19 * sc, 0.17 * sc, 0.15 * sc, 0.13 * sc, 0.115 * sc, 0.105 * sc), (0.0, 0.03, -0.03, 0.06, -0.06)):
+            for tilt, z, d in itertools.product((0, 10, 20, 30), (0.21 * sc, 0.19 * sc, 0.17 * sc, 0.15 * sc, 0.13 * sc, 0.115 * sc, 0.105 * sc),
+                                                (0.0, 0.03, -0.03, 0.06, -0.06)):      # prefer an upright hover, then high, then central
                 c = np.asarray(L.center, float)
                 p = np.array([c[0] + fwd[0] * d, c[1] + fwd[1] * d, z])      # above the board centre
                 for seed in (HOME_Q[:5], np.array([0.0, -0.3, 0.9, 1.0, 0.0]), np.array([0.0, 0.2, 0.6, 1.0, 0.0])):
-                    for tilt, yw in itertools.product((0, 10, 20, 30), (np.arctan2(fwd[1], fwd[0]), np.arctan2(fwd[1], fwd[0]) + np.pi / 2)):
+                    for yw in (np.arctan2(fwd[1], fwd[0]), np.arctan2(fwd[1], fwd[0]) + np.pi / 2):
                         q5, e, te, he = self.kin.solve(p, yw, tilt, seed, iters=80)
                         if e < 1e-3 and te < 3 and abs(he) < 0.1:
                             q6 = np.append(q5, 0.3)
                             if self.cl.min_dist(q6) > 0.008:
                                 self._ready = q6
-                                self.log(f"ready pose z={z:.3f} d={d}")
+                                self.log(f"ready pose z={z:.3f} d={d} tilt={tilt}")
                                 return self._ready
             raise Fail("home", "no ready pose")
         return self._ready
