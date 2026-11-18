@@ -1,0 +1,122 @@
+[
+ {
+  "E": 90,
+  "share_u": 0.5,
+  "upper_total_mm": 95,
+  "fore_total_mm": 95,
+  "min_tilt_57": 45,
+  "smax_W15": 52.0,
+  "smax_W30": 54.0,
+  "smax_W45": 59.0
+ },
+ {
+  "E": 90,
+  "share_u": 0.75,
+  "upper_total_mm": 118,
+  "fore_total_mm": 73,
+  "min_tilt_57": 45,
+  "smax_W15": 52.0,
+  "smax_W30": 54.0,
+  "smax_W45": 59.0
+ },
+ {
+  "E": 90,
+  "share_u": 1.0,
+  "upper_total_mm": 140,
+  "fore_total_mm": 50,
+  "min_tilt_57": 45,
+  "smax_W15": 52.0,
+  "smax_W30": 54.0,
+  "smax_W45": 59.0
+ },
+ {
+  "E": 110,
+  "share_u": 0.5,
+  "upper_total_mm": 105,
+  "fore_total_mm": 105,
+  "min_tilt_57": 45,
+  "smax_W15": 54.0,
+  "smax_W30": 56.0,
+  "smax_W45": 61.0
+ },
+ {
+  "E": 110,
+  "share_u": 0.75,
+  "upper_total_mm": 132,
+  "fore_total_mm": 78,
+  "min_tilt_57": 45,
+  "smax_W15": 54.0,
+  "smax_W30": 56.0,
+  "smax_W45": 61.0
+ },
+ {
+  "E": 110,
+  "share_u": 1.0,
+  "upper_total_mm": 160,
+  "fore_total_mm": 50,
+  "min_tilt_57": 45,
+  "smax_W15": 54.0,
+  "smax_W30": 56.0,
+  "smax_W45": 61.0
+ },
+ {
+  "E": 130,
+  "share_u": 0.5,
+  "upper_total_mm": 115,
+  "fore_total_mm": 115,
+  "min_tilt_57": 15,
+  "smax_W15": 57.0,
+  "smax_W30": 58.0,
+  "smax_W45": 63.0
+ },
+ {
+  "E": 130,
+  "share_u": 0.75,
+  "upper_total_mm": 148,
+  "fore_total_mm": 82,
+  "min_tilt_57": 15,
+  "smax_W15": 57.0,
+  "smax_W30": 58.0,
+  "smax_W45": 63.0
+ },
+ {
+  "E": 130,
+  "share_u": 1.0,
+  "upper_total_mm": 180,
+  "fore_total_mm": 50,
+  "min_tilt_57": 15,
+  "smax_W15": 57.0,
+  "smax_W30": 58.0,
+  "smax_W45": 63.0
+ },
+ {
+  "E": 150,
+  "share_u": 0.5,
+  "upper_total_mm": 125,
+  "fore_total_mm": 125,
+  "min_tilt_57": 15,
+  "smax_W15": 59.0,
+  "smax_W30": 61.0,
+  "smax_W45": 66.0
+ },
+ {
+  "E": 150,
+  "share_u": 0.75,
+  "upper_total_mm": 162,
+  "fore_total_mm": 88,
+  "min_tilt_57": 15,
+  "smax_W15": 59.0,
+  "smax_W30": 61.0,
+  "smax_W45": 66.0
+ },
+ {
+  "E": 150,
+  "share_u": 1.0,
+  "upper_total_mm": 200,
+  "fore_total_mm": 50,
+  "min_tilt_57": 15,
+  "smax_W15": 59.0,
+  "smax_W30": 61.0,
+  "smax_W45": 66.0
+ }
+]

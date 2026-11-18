@@ -1,0 +1,1 @@
+Why the Extended arm falls short: at the carry height the far corner of a 57 mm board (527 mm from the pan axis) is outside its reach envelope; stock +100 / +125 per link enclose it. Grey lines: pawn and king grasp heights and carry heights.

@@ -1,0 +1,1 @@
+MuJoCo collision check of the +125 arm against a board of FIDE-proportioned cylinder pieces: 98% of squares have a collision-free grasp at <= 45 deg with the initial position, 87.5% with all 64 squares occupied (worst case). The base-over-board boom rail: 97% / 89% (<= 30 deg).
