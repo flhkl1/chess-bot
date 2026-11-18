@@ -8,7 +8,7 @@ import deck_lib as L
 L.OUT = "results/pieces/harvest2/feh"
 import matplotlib.pyplot as plt
 OUT = "data/harvest/out"
-rows = [json.loads(l) for f in sorted(glob.glob(f"{OUT}/*.jsonl")) for l in open(f)]
+rows = [json.loads(l) for f in sorted(glob.glob(f"{OUT}/*.jsonl")) if not f.endswith("harvest_manifest.jsonl") for l in open(f)]
 src = sorted({r["source"] for r in rows})
 BINS = [(0, 30), (30, 45), (45, 65), (65, 91)]
 def binof(e): return next((f"{a}-{b}" for a, b in BINS if a <= e < b), "?")
@@ -48,9 +48,16 @@ for s in src:
     h, _ = np.histogram([r["elev"] for r in rows if r["source"] == s], bins); ax.bar(bins[:-1], h, 5, bottom=bot, align="edge", label=s); bot += h
 ax.set_xlabel("elevation (deg)"); ax.set_ylabel("frames"); ax.legend()
 L.slide("90_elevation", fig, "Camera elevation per source. The weak regime of our recognizer is 60-90 deg; the robot camera sees the board centre at about 57 deg.")
+# angle x set heatmap
+fig = L.new("Angle x physical set: kept frames per elevation bin and source"); ax = fig.add_axes([0.2, 0.12, 0.7, 0.75])
+M = np.array([[sum(1 for r in rows if r["source"] == s and binof(r["elev"]) == f"{a}-{b}") for a, b in BINS] for s in src])
+im_ = ax.imshow(M, cmap="Blues", aspect="auto"); ax.set_yticks(range(len(src))); ax.set_yticklabels(src); ax.set_xticks(range(len(BINS))); ax.set_xticklabels([f"{a}-{b} deg" for a, b in BINS])
+for i in range(M.shape[0]):
+    for j in range(M.shape[1]): ax.text(j, i, M[i, j], ha="center", va="center", fontsize=11)
+L.slide("92_angle_x_set", fig, "Kept frames per camera elevation bin (columns) and physical set / event (rows). The robot cameras see the board at 45-65 degrees; broadcasts are mostly grazing (0-30) or overhead (65-91).")
 # acceptance
 fig = L.new("Frame acceptance per scanned video / window"); ax = fig.add_axes([0.2, 0.08, 0.75, 0.8])
-vs = sorted(acc); why = ["accepted", "dwell", "neighbour_ply", "ambiguous_rotation", "low_agree", "no_board"]
+vs = sorted(acc); why = ["accepted", "accepted_seg", "f_board", "f_clock", "f_variation", "dwell", "neighbour_ply", "ambiguous_rotation", "low_agree", "no_board"]
 left = np.zeros(len(vs))
 for w in why:
     v = np.array([acc[x][w] / max(sum(acc[x].values()), 1) for x in vs]); ax.barh(vs, v, left=left, label=w); left += v

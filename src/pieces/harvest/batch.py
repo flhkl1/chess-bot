@@ -35,6 +35,8 @@ def videos(ev):
         n = int(m.group(1) or m.group(2)) if m else None
         if ev.get("allrounds"):  # small events: give the aligner every round (game switching handles it)
             rs = [rid for tid in ev["tours"] for rid in TOURS[tid]["rounds"]]; n = n or len(vs) + 1
+        elif n is None and ev.get("allrounds_fallback"):
+            rs = [rid for tid in ev["tours"] for rid in TOURS[tid]["rounds"]]; n = len(vs) + 1
         elif n is None:
             continue
         else:
