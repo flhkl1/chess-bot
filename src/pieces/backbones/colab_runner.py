@@ -53,7 +53,7 @@ def run_job(job, g):
 
 def heartbeat(state):
     while True:
-        time.sleep(180)
+        time.sleep(120)
         try:
             g = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.used,memory.total", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
         except Exception:  # noqa: BLE001
@@ -68,8 +68,13 @@ def main():
     threading.Thread(target=heartbeat, args=(state,), daemon=True).start()
     g = gpu()
     print("GPU:", g, flush=True)
+    print("[phase] loading queue", flush=True)
     idle = time.time()
+    t_start = time.time()
     while True:
+        if time.time() - t_start > float(os.environ.get('MAX_HOURS', 3.5)) * 3600:
+            print('[deadline] MAX_HOURS reached: not starting new jobs', flush=True)
+            break
         q = json.load(open(f"{D}/queue.json")) if os.path.exists(f"{D}/queue.json") else []
         todo = [j for j in q if not (os.path.exists(f"{D}/out/{j['name']}/DONE") or os.path.exists(f"{D}/out/{j['name']}/FAILED"))]
         if todo:
