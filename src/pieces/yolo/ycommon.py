@@ -181,6 +181,8 @@ def decode(cam, wh, boxes, cls, conf, min_iou=0.1):
     T = templates(cam, wh)
     order = np.argsort(-np.asarray(conf))
     for i in order:
+        if int(cls[i]) > 11:
+            continue
         c13 = int(cls[i]) + 1
         t = (c13 - 1) % 6
         tb = T[:, t]
