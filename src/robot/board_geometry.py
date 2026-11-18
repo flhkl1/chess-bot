@@ -127,10 +127,13 @@ def corners_from_params(p):
     return loc @ _rot(*p[3:6]).T + p[:3]
 
 
-def _residuals(p, obs):
-    """obs: list of (Camera, normalized pts (4,2), weight). Residual in pixels / sigma."""
+def _residuals(p, obs, zprior=None):
+    """obs: list of (Camera, normalized pts (4,2), weight). Residual in pixels / sigma. zprior = (z_mm, sigma_mm)
+    adds a soft prior on the top-surface height (e.g. measured board thickness +- 2 mm)."""
     X = corners_from_params(p)
     out = []
+    if zprior is not None:
+        out.append(np.array([(p[2] - zprior[0]) / zprior[1]]))
     for cam, xy, w in obs:
         R, t = cam.T_rc[:3, :3], cam.T_rc[:3, 3]
         Xc = (X - t) @ R
@@ -139,7 +142,7 @@ def _residuals(p, obs):
     return np.concatenate(out)
 
 
-def _solve(obs, p0, free, iters=60):
+def _solve(obs, p0, free, iters=60, zprior=None):
     """Levenberg-Marquardt over the parameters in `free` (indices into p). Returns p, cov (free x free, in sigma
     units, i.e. (J^T J)^-1), final cost."""
     p = np.array(p0, float)
@@ -149,14 +152,14 @@ def _solve(obs, p0, free, iters=60):
     h = scale * 1e-4
 
     def jac(p):
-        r0 = _residuals(p, obs)
+        r0 = _residuals(p, obs, zprior)
         J = np.zeros((len(r0), len(free)))
         for k, i in enumerate(free):
             q = p.copy()
             q[i] += h[i]
             qm = p.copy()
             qm[i] -= h[i]
-            J[:, k] = (_residuals(q, obs) - _residuals(qm, obs)) / (2 * h[i])
+            J[:, k] = (_residuals(q, obs, zprior) - _residuals(qm, obs, zprior)) / (2 * h[i])
         return r0, J
 
     r, J = jac(p)
@@ -172,7 +175,7 @@ def _solve(obs, p0, free, iters=60):
                 continue
             q = p.copy()
             q[free] += dp
-            rq = _residuals(q, obs)
+            rq = _residuals(q, obs, zprior)
             cq = rq @ rq
             if cq < cost:
                 p, cost, lam = q, cq, max(lam / 5, 1e-9)
@@ -295,11 +298,13 @@ def _make_model(p, cov, free, obs, views, method, border_mm, thickness_mm):
 
 
 # ----------------------------------------------------------------------------------------------- public API
-def fit_board(views, z_prior_mm=None, tilt_prior=(0.0, 0.0), fit_tilt=False, border_mm=None, thickness_mm=None):
+def fit_board(views, z_prior_mm=None, z_sigma_mm=None, tilt_prior=(0.0, 0.0), fit_tilt=False, border_mm=None, thickness_mm=None):
     """views: list of (Camera, corners_px (4,2) in order a1,h1,h8,a8). One view -> single-view fallback.
 
     z_prior_mm: top-surface height used when only one view is usable (REQUIRED then; = board thickness if the
     board lies on the table z = 0). In the two-view fit it is only the starting value.
+    z_sigma_mm: if given with two views, z_prior_mm becomes a soft prior of that sigma instead of a free start; with
+    a measured board thickness (+- 1-2 mm) this makes the two-view fit robust to inconsistent camera extrinsics.
     fit_tilt: also fit the 2 tilt angles (needs two good views; the board then need not lie flat).
     Sigma of each corner (sigma_px per camera) is propagated through the fit covariance; this covers detector noise
     only, not calibration error (see RESULTS.md for that)."""
@@ -325,9 +330,10 @@ def fit_board(views, z_prior_mm=None, tilt_prior=(0.0, 0.0), fit_tilt=False, bor
         free, method = [0, 1, 3, 6], "single_view"
     else:
         free, method = ([0, 1, 2, 3, 6] + ([4, 5] if fit_tilt else [])), "two_view"
-    p, cov, cost, _ = _solve(obs, p0, free)
+    zp = (z0, z_sigma_mm) if (z_sigma_mm and len(obs) > 1) else None
+    p, cov, cost, _ = _solve(obs, p0, free, zprior=zp)
     if len(obs) > 1:  # a second pass from the joint solution (the plane-height prior can start far off)
-        p, cov, cost, _ = _solve(obs, p, free)
+        p, cov, cost, _ = _solve(obs, p, free, zprior=zp)
     return _make_model(p, cov, free, obs, names, method, border_mm, thickness_mm)
 
 

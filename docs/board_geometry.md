@@ -28,7 +28,7 @@ Nothing here moves the robot except the touch steps, which you do by hand-joggin
 - **Overlay:** project the fitted grid into both images (`Camera.project` of the 9x9 lattice points) and look: the lines must sit on the square edges in BOTH views. A one-pixel offset is normal.
 - **Touch test (preferred):** command nothing automatically. Jog the gripper tip, by hand, onto the a1 and h8 corners (and one square centre, e.g. `square_center('e4')`), read FK, compare with the model. Pass: within 2 mm (corners) and 1.5 mm (centre); the piece-grasp tolerance of a 30 mm square is about +-5 mm.
 - **Square-size sanity:** `square_mm` should equal the nominal size within 0.5 mm; if not, either the board is not the size you think, or the calibration scale is wrong (re-measure the ChArUco square).
-- The fit reports `corner_sigma_mm` (detector noise only). Real error adds the calibration error, see RESULTS.md (Monte Carlo): about 2-5 mm with a typical extrinsic calibration, so verify by touch once.
+- The fit reports `corner_sigma_mm` (detector noise only). Real error adds the calibration error, see RESULTS.md (Monte Carlo): about 2-3 mm with a good extrinsic calibration and 4-6 mm with a typical one, so verify by touch once. The fit's own sigma under-reports this.
 
 ## D. When to redo
 | event | redo |

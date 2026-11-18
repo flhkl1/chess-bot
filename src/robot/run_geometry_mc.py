@@ -5,7 +5,12 @@ import numpy as np
 from board_geometry_sim import *
 
 SQ = (30.9, 45.0, 50.0, 57.0)
-CAL = {"ideal": (0, 0, 0), "good (0.1deg, 1mm, 0.3%f)": (0.1, 1, 0.003), "typical (0.3deg, 3mm, 0.5%f)": (0.3, 3, 0.005), "poor (0.6deg, 6mm, 1%f)": (0.6, 6, 0.01)}
+# (common rot deg, common trans mm: shared touch error of the board->robot fit, applied to both cameras;
+#  independent rot deg, trans mm, focal fraction: PnP / intrinsics error per camera)
+CAL = {"ideal": (0, 0, 0, 0, 0), "good (touch 0.2deg 1mm; cam 0.05deg 0.5mm 0.2%f)": (0.2, 1, 0.05, 0.5, 0.002),
+       "typical (touch 0.35deg 1.5mm; cam 0.15deg 1.5mm 0.5%f)": (0.35, 1.5, 0.15, 1.5, 0.005),
+       "poor (touch 0.6deg 3mm; cam 0.3deg 3mm 1%f)": (0.6, 3, 0.3, 3, 0.01)}
+ZERR = 1.0  # sigma of the caliper-measured thickness used as z prior (mm)
 THICK = 15.0
 
 
@@ -28,7 +33,7 @@ def run(n, noise, seed=0):
     rows = []
     for sq in SQ:
         ov, dg = rig(sq)
-        for cal, (rd, tm, fr) in CAL.items():
+        for cal, (crd, ctm, rd, tm, fr) in CAL.items():
             done = tries = 0
             while done < n:
                 tries += 1
@@ -38,11 +43,13 @@ def run(n, noise, seed=0):
                     if tries > 50 * n: break
                     continue
                 done += 1
-                fit_cams = [perturb_extrinsics(c, rd, tm, rng, fr) for c in (ov, dg)]
-                for method, idx, zp in (("two_view", [0, 1], THICK), ("overhead_only", [0], THICK), ("diagonal_only", [1], THICK),
-                                         ("overhead_only z+5mm", [0], THICK + 5), ("diagonal_only z+5mm", [1], THICK + 5)):
+                fit_cams = common_perturb([perturb_extrinsics(c, rd, tm, rng, fr) for c in (ov, dg)], crd, ctm, rng)
+                zm = THICK + rng.normal(0, ZERR)
+                for method, idx, zp, zs in (("two_view free z", [0, 1], THICK, None), ("two_view z prior 2mm", [0, 1], zm, 2.0),
+                                            ("overhead_only", [0], zm, None), ("diagonal_only", [1], zm, None),
+                                            ("overhead_only z+5mm", [0], THICK + 5, None)):
                     r = evaluate(p, [ov, dg] if len(idx) == 2 else [ov, dg][idx[0]:idx[0] + 1],
-                                 [fit_cams[i] for i in idx], rng, noise, z_prior=zp)
+                                 [fit_cams[i] for i in idx], rng, noise, z_prior=zp, z_sigma_mm=zs)
                     rows.append(dict(sq=sq, cal=cal, method=method, noise=noise, corner=float(np.mean(r['corner_err'])),
                                      corner_max=float(np.max(r['corner_err'])), xy=float(np.mean(r['corner_xy'])),
                                      sq_err=float(r['sq_err']), yaw=float(abs(r['yaw_err'])), z=float(abs(r['z_err'])),

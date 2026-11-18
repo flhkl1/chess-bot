@@ -1,0 +1,1 @@
+Detector-noise sweep with a perfect calibration (4 sizes pooled). The fit's predicted sigma follows this; the sub-mm numbers need sub-pixel corners, which lattice refinement gives (see the render slide).

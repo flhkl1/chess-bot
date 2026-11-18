@@ -50,6 +50,21 @@ def perturb_extrinsics(cam, rot_deg, trans_mm, rng, f_rel=0.0):
     return Camera(cam.name, K, cam.dist, T, cam.sigma_px)
 
 
+def common_perturb(cams, rot_deg, trans_mm, rng, about=(116, 238, 0)):
+    """Same rigid error in the robot frame for all cameras (error of the touched board -> robot transform)."""
+    import cv2
+    R = cv2.Rodrigues(np.radians(rng.normal(0, rot_deg, 3)))[0]
+    t = rng.normal(0, trans_mm, 3)
+    a = np.array(about, float)
+    out = []
+    for c in cams:
+        T = c.T_rc.copy()
+        T[:3, :3] = R @ T[:3, :3]
+        T[:3, 3] = R @ (T[:3, 3] - a) + a + t
+        out.append(Camera(c.name, c.K, c.dist, T, c.sigma_px))
+    return out
+
+
 def random_board(rng, sq_mm, center=(116, 238), spread=(70, 50), yaw_spread=25, thick=15.0):
     c = np.array(center) + rng.uniform(-1, 1, 2) * spread
     yaw = np.radians(rng.uniform(-yaw_spread, yaw_spread))
