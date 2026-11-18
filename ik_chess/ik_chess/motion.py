@@ -19,8 +19,8 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
-RELAXED_CLEAR = 0.0004     # m, second-tier clearance (only after the strict one finds nothing)
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
+RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
 STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
@@ -274,16 +274,16 @@ class Motion:
     # ---- vertical column at (x, y) ---------------------------------------------------------------
     def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed):
         """Vertical TCP column from z_hi (or the highest reachable top below it, in 12 mm steps) down to z_lo."""
-        zh = z_hi
-        while zh > z_lo + 0.035:
-            pts = self.line([xy[0], xy[1], zh], [xy[0], xy[1], z_lo])
-            n = len(pts)
-            for lean in LEANS:        # the approach may lean at the top of the column (tall pieces near the base) and
-                tl = [tilt + lean * (1 - i / max(n - 1, 1)) for i in range(n)]      # straightens to `tilt` at the grasp
+        for lean in LEANS:          # straight column first (lowering the start if needed); lean only as a fallback
+            zh = z_hi
+            while zh > z_lo + 0.035:
+                pts = self.line([xy[0], xy[1], zh], [xy[0], xy[1], z_lo])
+                n = len(pts)
+                tl = [tilt + lean * (1 - i / max(n - 1, 1)) for i in range(n)]      # lean at the top, straight at the grasp
                 qs = self.ik_path(pts, [yaw_j] * n, tl, q_seed)
                 if qs is not None:
                     return qs
-            zh -= 0.012
+                zh -= 0.012
         return None
 
     def tcp_from_center(self, c_xy, r_g, yaw_j):
@@ -599,16 +599,16 @@ class Skills(Motion):
             q = qb[0]
             off = self._off(q)
             guess = np.array([target_xy[0], target_xy[1], zb]) - off
-        zh = guess[2] + (z_hi - zb)
-        while zh > guess[2] + 0.035:
-            pts = self.line([guess[0], guess[1], zh], guess)
-            n = len(pts)
-            for lean in LEANS:
+        for lean in LEANS:
+            zh = guess[2] + (z_hi - zb)
+            while zh > guess[2] + 0.035:
+                pts = self.line([guess[0], guess[1], zh], guess)
+                n = len(pts)
                 tl = [tilt + lean * (i / max(n - 1, 1)) for i in range(n)]       # bottom-up: leaning grows toward the top
                 qs = self.ik_path(pts[::-1], [yaw] * n, tl, qb[0])
                 if qs is not None:
                     return qs[::-1]
-            zh -= 0.012
+                zh -= 0.012
         return None
 
     def plan_place(self, target_xy, q_seed):

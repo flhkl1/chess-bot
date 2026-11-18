@@ -196,6 +196,10 @@ class Player:
                 res.ok, res.phase, res.why = False, "verify_target", f"target {t} not occupied afterwards"
             else:
                 res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
+                if kind == "castle":                      # the rook too: error is the worse of the two pieces
+                    rf, rt = self._rook_squares(board, mv)
+                    if rt in occ:
+                        res.err_mm = max(res.err_mm, float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000))
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
             res.ok = False
