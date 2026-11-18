@@ -163,7 +163,7 @@ def squares_hidden(depth, cam, step=4, heights=(5, 15, 25, 35, 45)):
 
 
 @lru_cache(None)
-def _link_pts(n=150, seed=0):
+def _link_pts(n=400, seed=0):
     links, _ = _urdf()
     rng = np.random.default_rng(seed)
     out = {}

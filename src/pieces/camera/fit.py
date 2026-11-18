@@ -43,3 +43,41 @@ def place(elev, az, top_mm=63.0, margin=0.04, dist=None, aim=CENTRE):
         dist = hi
     cam = Cam(aim + dist * d_, aim)
     return cam, dist, in_frame(cam, pts, margin)
+
+
+def rect_inside(cam, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
+    """The RECTIFIED 74.9 deg pinhole image (what the policy and the vision code use): board surface corners at least
+    corner_margin inside the frame, piece tops (board prism at king height) clipped by at most top_clip of the frame."""
+    uv = np.array([[0, 0], [8, 0], [8, 8], [0, 8]], float)
+    p, z = cam.proj(uv_to_world(uv[:, 0], uv[:, 1], BOARD_TOP))
+    q, zq = cam.proj(prism(top_mm))
+    if (z < 20).any() or (zq < 20).any():
+        return False
+    m = corner_margin
+    ok1 = (p[:, 0] > m * W).all() and (p[:, 0] < (1 - m) * W).all() and (p[:, 1] > m * H).all() and (p[:, 1] < (1 - m) * H).all()
+    ok2 = (q[:, 0] > -top_clip * W).all() and (q[:, 0] < (1 + top_clip) * W).all() and (q[:, 1] > -top_clip * H).all() and (q[:, 1] < (1 + top_clip) * H).all()
+    return bool(ok1 and ok2)
+
+
+def place_rect(elev, az, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
+    """Like place(), but fitted in the rectified pinhole image and re-aimed (aim point moved up/down the board-centre
+    vertical) to the aim that allows the smallest distance. Returns (cam, dist, aim_dz) or None."""
+    d_ = dir_from(elev, az)
+    best = None
+    for dz in np.arange(-160.0, 161.0, 10.0):
+        aim = CENTRE + [0, 0, dz]
+        if not rect_inside(Cam(CENTRE + 3000 * d_, aim), top_mm, corner_margin, top_clip):
+            continue
+        lo, hi = 50.0, 3000.0
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if rect_inside(Cam(CENTRE + mid * d_, aim), top_mm, corner_margin, top_clip):
+                hi = mid
+            else:
+                lo = mid
+        if best is None or hi < best[1]:
+            best = (hi, dz)
+    if best is None:
+        return None
+    hi, dz = best
+    return Cam(CENTRE + hi * d_, CENTRE + [0, 0, dz]), hi, dz

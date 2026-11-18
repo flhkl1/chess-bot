@@ -24,16 +24,9 @@ REF = board_corners_px(Cam(KC, KA))
 
 
 def rect_fit(cam):
-    """The policy sees the RECTIFIED 74.9 deg pinhole image: board surface corners inside with 1% margin, piece tops (king height)
-    may clip by at most 3% of the frame (Kripner's own view clips them by ~0%)."""
-    uv = np.array([[0, 0], [8, 0], [8, 8], [0, 8]], float)
-    p, z = cam.proj(uv_to_world(uv[:, 0], uv[:, 1], BOARD_TOP))
-    q, zq = cam.proj(prism(63.0))
-    if (z < 20).any() or (zq < 20).any():
-        return False
-    ok1 = (p[:, 0] > 0.01 * W).all() and (p[:, 0] < 0.99 * W).all() and (p[:, 1] > 0.01 * H).all() and (p[:, 1] < 0.99 * H).all()
-    ok2 = (q[:, 0] > -0.03 * W).all() and (q[:, 0] < 1.03 * W).all() and (q[:, 1] > -0.03 * H).all() and (q[:, 1] < 1.03 * H).all()
-    return bool(ok1 and ok2)
+    """Policy image = RECTIFIED 74.9 deg pinhole: board surface corners >= 2% inside, piece tops clipped by <= 3% (fit.rect_inside)."""
+    from fit import rect_inside
+    return rect_inside(cam, 63.0, 0.02, 0.03)
 
 
 def score(args):

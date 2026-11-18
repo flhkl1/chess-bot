@@ -17,6 +17,17 @@ SWEPT = None
 MESH = {}
 
 
+def min_dist(Q, chunk=1_000_000):
+    """Smallest distance (mm) from the query points to the sampled arm working volume (brute force, chunked)."""
+    Q = np.asarray(Q, np.float32)
+    best = np.inf
+    for i in range(0, len(SWEPT), chunk):
+        P = SWEPT[i:i + chunk]
+        for q in Q:
+            best = min(best, float(np.sqrt(((P - q) ** 2).sum(1).min())))
+    return best
+
+
 def arm_metrics(cam, occ_fr=None):
     """occ_fr: optional array (n,2) of (file, rank) of sampled pieces -> share of pieces >50% behind the arm."""
     out = {}
@@ -28,7 +39,10 @@ def arm_metrics(cam, occ_fr=None):
         if occ_fr is not None:
             out[name]["piece_arm_hidden_gt50"] = float((H[occ_fr[:, 1], occ_fr[:, 0]] > 0.5).mean())
         out[name]["lens_to_arm_mm"] = float(cKDTree(MESH[name][0]).query(cam.C)[0])
-    out["lens_to_swept_mm"] = float(SWEPT.query(cam.C)[0])
+    out["lens_to_swept_mm"] = float(min_dist(cam.C[None]))
+    # the stand under the lens: a vertical pole from the table to the lens (a boom sticking toward the board would be closer to the arm)
+    pole = np.c_[np.full(41, cam.C[0]), np.full(41, cam.C[1]), np.linspace(0, cam.C[2], 41)]
+    out["pole_to_swept_mm"] = float(min_dist(pole))
     return out
 
 
@@ -37,7 +51,7 @@ def init():
     for n in armgeom.POSES:
         q, j = armgeom.pose_q(n)
         MESH[n] = armgeom.arm_mesh(q, j)
-    SWEPT = cKDTree(armgeom.swept_points()[0][::4])
+    SWEPT = armgeom.swept_points()[0].astype(np.float32)
 
 
 def task(args):
