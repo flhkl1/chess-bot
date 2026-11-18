@@ -228,6 +228,7 @@ class Player:
     def restore(self, c):
         import mujoco
         w = self.w
+        mujoco.mj_resetData(w.m, w.d)            # clears warm-start / contact history (a plain copy of qpos gave NaNs after a retry)
         w.d.qpos[:], w.d.qvel[:], w.d.ctrl[:] = c["qpos"], c["qvel"], c["ctrl"]
         w.d.act[:] = c["act"]
         w.where, w.tray_next, w.pressed, self.sq2name = c["where"], c["tray_next"], c["pressed"], c["sq2name"]

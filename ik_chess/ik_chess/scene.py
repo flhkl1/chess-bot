@@ -39,8 +39,8 @@ def piece_body_name(color, typ_letter, k):
 ARMS_DIR = Path(__file__).resolve().parents[2] / "src" / "robot" / "arms"
 
 
-ARM_PRESETS = {"short": "stock"}    # short = stock SO-101 (the stable default); extended = +50/+50 mm (#31); long / long_fallback30 = +125/+125 / +112.5 mm (arm-57mm, make_arm.py)
-MAKE_ARM_PRESETS = ("long", "long_fallback30")
+ARM_PRESETS = {"short": "stock", "long": "ext:140,150", "long150": "ext:150,150", "long125": "ext:125,125"}    # short = stock SO-101 (the stable default); extended = +50/+50 mm (#31); long / long_fallback30 = +125/+125 / +112.5 mm (arm-57mm, make_arm.py)
+MAKE_ARM_PRESETS = ("long_fallback30",)
 
 
 def arm_name(arm) -> str:
@@ -48,6 +48,22 @@ def arm_name(arm) -> str:
     if isinstance(arm, (tuple, list)):
         return f"ext:{float(arm[0]):g},{float(arm[1]):g}"
     return ARM_PRESETS.get(arm, arm)
+
+
+LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
+
+
+def apply_joint_limits(arm):
+    """Set the module-wide joint limits for this arm (long arms: shoulder_lift >= -57 deg). Must run before building a world."""
+    from . import arm as _arm
+    a = arm_name(arm)
+    lo = -1.74533
+    if a.startswith("ext:"):
+        dU, dF = (float(x) for x in a[4:].split(","))
+        if dU + dF >= 250:
+            lo = LIFT_LIMIT_LONG
+    JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
+    _arm.LO[1] = lo
 
 
 def arm_xml(arm) -> Path:
@@ -138,6 +154,7 @@ def _tweak_arm(child):
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut"):
     """-> (MjModel, meta). One arm per entry of layout.robots (names prefixed r0_, r1_). meta['piece_start'] maps body
     name -> start square | None; meta['robots'][k] has the joint/actuator/body ids of robot k."""
+    apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC

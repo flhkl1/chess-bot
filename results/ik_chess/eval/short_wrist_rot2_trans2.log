@@ -1,8 +1,9 @@
-capture e5f4 OK err=8.0mm t=20s tilt=8
-normal e7e5 OK err=3.7mm t=13s tilt=8
-normal c1d2 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
-normal e3c5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
-normal e7e5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
-normal f5g4 FAIL carry: no clear transport path err=nanmm t=3s tilt=0
-normal a5a4 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
-normal h7h5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+normal d8c8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal e8d7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal a6c5 OK err=7.7mm t=13s tilt=0
+normal f6g8 OK err=6.4mm t=14s tilt=15
+normal a8a4 OK err=12.3mm t=14s tilt=0
+capture b5c4 FAIL grasp: jaw closed on nothing err=nanmm t=27s tilt=0
+capture g5h4 FAIL plan_place: no collision-free approach (best 0.2 mm) err=nanmm t=12s tilt=0
+
+dibs: killed: went over its 2.4G RAM reservation; retrying with --mem 4G (try 2 of 3)

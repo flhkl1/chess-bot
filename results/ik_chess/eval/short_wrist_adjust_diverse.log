@@ -1,10 +1,7 @@
-normal e2e4 FAIL home: no ready pose err=nanmm t=0s tilt=0
-normal e7f7 FAIL grasp: jaw closed on nothing err=nanmm t=4s tilt=0
-normal g2g1 FAIL carry: no clear transport path err=nanmm t=5s tilt=0
-normal g7g6 FAIL home: no ready pose err=nanmm t=0s tilt=0
-normal h2g4 FAIL home: no ready pose err=nanmm t=0s tilt=0
-capture g4h5 FAIL grasp: jaw closed on nothing err=nanmm t=4s tilt=0
-normal c3b4 FAIL home: no ready pose err=nanmm t=0s tilt=0
-normal d1d2 FAIL home: no ready pose err=nanmm t=0s tilt=0
-capture e5g4 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
-promo_normal a7a8n FAIL grasp: jaw closed on nothing err=nanmm t=4s tilt=0
+normal g1h3 OK err=2.1mm t=13s tilt=0
+normal a8a6 FAIL verify_target: target a6 not occupied afterwards err=nanmm t=11s tilt=0
+normal e3f3 FAIL verify_target: target f3 not occupied afterwards err=nanmm t=14s tilt=0
+normal c8c7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal e5e4 OK err=9.0mm t=11s tilt=0
+
+dibs: killed: went over its 2.4G RAM reservation; retrying with --mem 4G (try 2 of 3)

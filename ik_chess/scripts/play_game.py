@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--render", action="store_true")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
+    ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
@@ -59,7 +60,20 @@ def main():
     from ik_chess.record import Trace
     tr = Trace(w, every=4)
     log, t_start = [], time.time()
+    start = 0
+    import os, pickle
+    state_f = a.out_prefix + ".state.pkl"
+    if a.resume and os.path.exists(state_f):
+        st = pickle.load(open(state_f, "rb"))
+        pl.restore(st["ck"])
+        tr.q, tr.cap, tr.flag, tr.n = st["tr"]
+        log, start = st["log"], st["ply"]
+        for mv in moves[:start]:
+            board.push(mv)
+        print("resumed after ply", start, flush=True)
     for i, mv in enumerate(moves[:a.max_plies]):
+        if i < start:
+            continue
         san = board.san(mv)
         kind = move_kind(board, mv)
         tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})"
@@ -78,6 +92,8 @@ def main():
             break
         board.push(mv)
         json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
+        os.replace(state_f + ".tmp", state_f)
     tr.special = False
     tr.hold(60)
     npz = a.out_prefix + ".trace.npz"

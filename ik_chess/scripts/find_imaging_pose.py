@@ -41,12 +41,14 @@ def contacts_bad(k, ag):
 for s in w.servos:
     s.set_pose(HOME_Q)
 best_q = {}
-grid = list(itertools.product((-1.9, -1.5, -1.1, 0.0, 1.1, 1.5, 1.9), (-1.74, -1.4, -1.0, -0.5, 0.0, 0.5), (-1.5, -0.5, 0.3, 1.0, 1.69), (-1.5, -0.5, 0.5, 1.5)))
+grid = list(itertools.product((-1.9, -1.5, -1.1, 0.0, 1.1, 1.5, 1.9), (-1.74, -1.4, -0.9, -0.5, 0.0, 0.5), (-1.5, -0.5, 0.3, 1.0, 1.69), (-1.5, -0.5, 0.5, 1.5)))
 for k in (0, 1):
     ag = arm_geoms(k)
     res = []
     for pan, lift, el, wf in grid:
         q = np.array([pan, lift, el, wf, 0.0, 0.3])
+        if lift < m.jnt_range[m.joint(rbs[k]['prefix'] + 'shoulder_lift').id][0] - 1e-6:
+            continue                      # outside the arm's joint range (long arm: lift >= -57 deg)
         w.servos[k].set_pose(q)
         mujoco.mj_forward(m, d)
         if contacts_bad(k, ag):

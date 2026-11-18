@@ -20,6 +20,7 @@ from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
+GOOD_CLEAR = 0.003        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
@@ -309,6 +310,8 @@ class Motion:
                     continue
                 cl = self.check(self.with_g(qs, g_open), ignore=())
                 cands.append((cl, yaw, tilt, qs))
+                if cl >= GOOD_CLEAR:          # good enough: stop searching headings (planning time)
+                    break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:
                 b = max(good, key=lambda c: c[0])
@@ -660,6 +663,8 @@ class Skills(Motion):
                 c1 = self.check(self.with_g(qs, g_hold), name, self.rel)
                 c2 = self.check(self.with_g(qs, g_open), name, self.rel)
                 good.append((min(c1, c2), yaw, tilt, qs))
+                if min(c1, c2) >= GOOD_CLEAR:
+                    break
             ok = [c for c in good if c[0] >= self.min_clear]
             if ok:
                 b = max(ok, key=lambda c: c[0])

@@ -251,7 +251,7 @@ class Layout:
 DEFAULT = Layout()
 
 
-ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long": 0.070, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
 
 
 def default_square(arm) -> float:
