@@ -49,6 +49,11 @@ for e in (0, 5, 9):
     if p.exists():
         image_slide(f"02_demo_ep{e}", p, f"Sim demo {e} on the extended arm: overhead | wrist, 6 frames",
                     f"Pipeline-test demo {e} (165/185 mm arm, 30.9 mm board): for each frame the overhead view on the left and the wrist view on the right, start to end of the move.")
+for e in (0, 3):
+    p = R / f"long57_demo_frames_ep{e}.png"
+    if p.exists():
+        image_slide(f"02b_long57_ep{e}", p, f"Final config: long arm, 57 mm squares, 25 mm border, demo {e}",
+                    f"Scripted expert on the FINAL configuration (arm +140/+150 mm, 57 mm squares with scaled pieces, 25 mm border, overhead camera from overhead_pose.py): overhead | wrist, start to end of the move. 6 of 8 test demos strict-good, all 8 placed.")
 for b in (15, 25, 35, 51):
     p = R / f"overhead_long_57_b{b}.png"
     if p.exists():

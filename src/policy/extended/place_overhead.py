@@ -26,7 +26,7 @@ def main():
     sys.path.insert(0, a.overhead_pose_dir)
     from overhead_pose import default_board_model, overhead_pose
     if a.base_dist is None and a.arm in ("long", "long150", "long125", "extended"):
-        a.base_dist = a.border + 50.0          # arm-choice layout rule (#52)
+        a.base_dist = a.border + 50.0          # arm-choice rule (#52)
     bm = default_board_model(a.square, a.border, arm=a.arm, base_dist_mm=a.base_dist)
     out = overhead_pose(bm, arm=None if a.no_arm_check else a.arm, base_xy=(0.0, 0.0))
     out["generator_args"] = vars(a)

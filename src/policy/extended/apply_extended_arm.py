@@ -211,6 +211,9 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, ove
                'density = float(kd["mass"]) * T.PIECE_SCALE ** 3 / sum(part_vols)')
 
 
+# Pan axis to the playing area = border + BASE_CLEAR_MM: PR #52's layout rule (the base stands clear of the border's outer edge). In the sim the
+# shoulder housing then clears the 23.5 mm slab by 2.8 mm (12.8 mm at +60); the board MUST be placed through chess/sim/board_pose.json (below).
+BASE_CLEAR_MM = 50.0
 PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long125": (125.0, 125.0), "long150": (150.0, 150.0), "long": (140.0, 150.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
 
 
@@ -252,11 +255,19 @@ def main():
         make_plates(d / "assets", du, df)
     cell = (a.cell_mm or 30.9375) / 1000.0
     if a.base_dist_mm is None and a.border_mm is not None and a.arm in ("long", "long150", "long125", "extended"):
-        a.base_dist_mm = a.border_mm + 50.0      # arm-choice layout rule (#52): pan axis (border + 50) mm from the playing area
+        a.base_dist_mm = a.border_mm + BASE_CLEAR_MM   # arm-choice layout (#52) says border + 50; see BASE_CLEAR_MM
     if a.base_dist_mm is not None:
         a.board_y = 0.0388353 + a.base_dist_mm / 1000.0 + 4 * cell
     if (a.board_x, a.board_y) != (0.0, 0.238):
         patch_text(root, "chess/task.py", "BOARD_CENTER = (0.0, 0.238)", f"BOARD_CENTER = ({a.board_x!r}, {a.board_y!r})")
+    if (a.board_x, a.board_y) != (0.0, 0.238):
+        # the scene and the planner place the board from chess/sim/board_pose.json (T_base_board, center_m), NOT from T.BOARD_CENTER:
+        # without this the board stays at y = 0.238 (inside the long arm's base for a 57 mm board) and the pan joint is blocked by the slab
+        bp = root / "chess" / "sim" / "board_pose.json"
+        d = json.loads(bp.read_text())
+        d["T_base_board"][0][3], d["T_base_board"][1][3] = a.board_x, a.board_y
+        d["center_m"][0], d["center_m"][1] = a.board_x, a.board_y
+        bp.write_text(json.dumps(d, indent=1))
     if a.cell_mm is not None:
         scale_pieces(root, a.cell_mm, a.board_x, a.board_y, overhead=a.overhead_json is None)
     if a.border_mm is not None:
