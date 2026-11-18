@@ -28,6 +28,17 @@ def fetch(lst):
         os.rmdir(f"{P}/tmp_{v}"); print(v, "ok", flush=True); time.sleep(2)
 
 
+def axis_aligned(q, tol=4.0):
+    """digital screen boards: every edge within `tol` deg of the image axes"""
+    q = np.asarray(q, float)
+    for i in range(4):
+        d = q[(i + 1) % 4] - q[i]
+        a = abs(np.degrees(np.arctan2(d[1], d[0]))) % 90
+        if min(a, 90 - a) > tol:
+            return False
+    return True
+
+
 def score():
     from pose import focal_elev
     res = {}
@@ -36,7 +47,7 @@ def score():
         H, W = r["shape"]
         s = res.setdefault(v, {"video": v, "frames": 0, "board": 0, "overlay": 0, "elev": [], "inl": [], "side": [], "good": 0})
         s["frames"] += 1
-        cs = [c for c in r["cands"] if not c["overlay"] and c["inliers"] >= 25]
+        cs = [c for c in r["cands"] if not c["overlay"] and c["inliers"] >= 25 and not axis_aligned(c["quad"])]
         s["overlay"] += any(c["overlay"] for c in r["cands"])
         if cs:
             c = max(cs, key=lambda c: c["inliers"]); s["board"] += 1

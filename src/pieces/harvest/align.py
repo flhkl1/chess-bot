@@ -138,6 +138,17 @@ if __name__ == "__main__":
     pos, gid, ply, fen = flatten(games)
     roi = [float(x) for x in a.roi.split(",")] if a.roi else None
     E = emissions(frames, pos, roi)
+    if len(games) > 40:  # many games (Olympiad, opens): keep the games that match some frame at >= 59 squares in >= 3 frames, then redo the Viterbi on those only (memory)
+        starts = np.r_[0, np.nonzero(np.diff(gid))[0] + 1]
+        hits = np.zeros(len(games), int)
+        for e in E:
+            if e is not None:
+                hits += np.maximum.reduceat(e[0].max(0), starts) >= 59
+        keep = [k for k in range(len(games)) if hits[k] >= 3] or list(range(len(games)))
+        print("games kept for Viterbi:", len(keep), "of", len(games), file=sys.stderr)
+        games = [games[k] for k in keep]
+        pos, gid, ply, fen = flatten(games)
+        E = emissions(frames, pos, roi)
     path, sc = viterbi(E, gid)
     from collections import Counter
     use = Counter(int(gid[s]) for s, e in zip(path, E) if e is not None and e[0][:, s].max() >= 60)
