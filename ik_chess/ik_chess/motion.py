@@ -18,6 +18,7 @@ from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
+LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
@@ -274,9 +275,12 @@ class Motion:
         zh = z_hi
         while zh > z_lo + 0.035:
             pts = self.line([xy[0], xy[1], zh], [xy[0], xy[1], z_lo])
-            qs = self.ik_path(pts, [yaw_j] * len(pts), [tilt] * len(pts), q_seed)
-            if qs is not None:
-                return qs
+            n = len(pts)
+            for lean in LEANS:        # the approach may lean at the top of the column (tall pieces near the base) and
+                tl = [tilt + lean * (1 - i / max(n - 1, 1)) for i in range(n)]      # straightens to `tilt` at the grasp
+                qs = self.ik_path(pts, [yaw_j] * n, tl, q_seed)
+                if qs is not None:
+                    return qs
             zh -= 0.012
         return None
 
@@ -590,9 +594,12 @@ class Skills(Motion):
         zh = guess[2] + (z_hi - zb)
         while zh > guess[2] + 0.035:
             pts = self.line([guess[0], guess[1], zh], guess)
-            qs = self.ik_path(pts[::-1], [yaw] * len(pts), [tilt] * len(pts), qb[0])
-            if qs is not None:
-                return qs[::-1]
+            n = len(pts)
+            for lean in LEANS:
+                tl = [tilt + lean * (i / max(n - 1, 1)) for i in range(n)]       # bottom-up: leaning grows toward the top
+                qs = self.ik_path(pts[::-1], [yaw] * n, tl, qb[0])
+                if qs is not None:
+                    return qs[::-1]
             zh -= 0.012
         return None
 
