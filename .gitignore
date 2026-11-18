@@ -28,3 +28,8 @@ results/pieces/real/overhead/feh/
 results/pieces/overhead/probs_*.npz
 results/pieces/rules/*.pkl
 results/pieces/real/rules/feh/
+
+# checkpoints (download per README: scripts/get_checkpoint.sh)
+checkpoints/
+# calibration photos (the calibration JSONs in calib/ are committed: the team shares one robot)
+calib/photos/

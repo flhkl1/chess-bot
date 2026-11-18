@@ -406,6 +406,41 @@ Notes:
 - Occlusion ("covered by arm") is measured on synthetic validation only (99.4% head accuracy); no real image has an arm.
 - Not run: image-to-3D (see survey), the robot camera, Kripner's frames.
 
+## 2026-11-09: Automatic stage marks for our own demos (src/policy/prepare_demos.py)
+Code: `auto_marks`, `fit_board_pose` · Data: Kripner's simulated demos (8, seed 7000, true marks) and his 261 real teleoperated king moves
+(`Kripi/so101-chess-king-moves-real`, data/ tables only, his marks).
+
+The trainer needs 5 stage marks per episode. Kripner's sim finds them from where the piece is; a real recording only has the joints
+and the gripper command, so the same rules run on the FK fingertip and a held-piece estimate (TCP + grasp height along the approach
+axis: 5.5 mm mean error vs the true king position in sim).
+
+| Data | Board pose used | Marked | \|error\| frames at 30 fps, median / p90 (pick, transport, place, home) |
+|---|---|---|---|
+| sim, 8 demos | nominal | 8/8 | mean 0.8, 1.2, 5.2, 2.4 |
+| real (Kripner), 260 demos with marks | nominal | 104/260 | |
+| real (Kripner), 260 demos with marks | fitted from the demos | **250/260** | 2/5, 0/2, 4/15, 7/23 |
+
+Notes: on the real arm, FK puts the TCP ~28 mm (median) from the nominal source square when the jaw closes, so absolute square tests
+fail. Fitting the board pose to where the jaw closes and opens (least squares, x/y/yaw) absorbs that: it found x -19.5 mm,
+y 228.6 mm, yaw 4.3 deg for Kripner's arm, close to his touch calibration (yaw 5.6 deg). prepare_demos fits it on every dataset.
+
+## 2026-11-09: π0.5 fine-tune on 300 simulated king moves (pi05_king_reach_v1)
+Code: Kripner's `chess.train.finetune_real` via src/policy/train_pi05.ipynb (Jack, Colab) · Data: `local/king_reach`, 395 sim demos
+(seed 7000, his randomized expert), 300 train / 30 val · log: `My Drive/chess_pi05/pi05_king_reach_v1/train.log`.
+
+`lerobot/pi05_base`, 6,400 steps (1.31 epochs, effective batch 32), top 10 VLM layers unfrozen (paper: 18), cosine LR, ~10 h.
+
+| val (30 held-out sim demos) | step 250 | step 3,000 | step 6,250 |
+|---|---|---|---|
+| flow loss | 0.328 | 0.143 | 0.131 |
+| fingertip error, whole 50-action chunk (mm) | 90.0 | 35.6 | 32.6 |
+| same, fingertip within 5 cm of the board (mm) | 88.4 | 24.1 | 22.1 |
+| jaw gap error (mm) | 11.8 | 4.3 | 3.7 |
+| stage accuracy | 68% | 86% | 87% |
+
+Notes: validation flattened by ~step 3,000 while train loss kept falling to ~0.08. These are open-loop offline scores; the closed-loop
+sim eval was started but wrote nothing (`evals/` on Drive is empty): issue #2.
+
 ## 2026-11-07: Decomposed move with scripted skills over a board-pose grid (reference for E3)
 Code: src/policy/eval_moved.py, src/sim/moved_board.py · Command: `.venv-sim/bin/python src/policy/eval_moved.py --mode hybrid --skill scripted --pose-from {fixed,detected,true} --k 20` · Output: results/eval_moved_hybrid_scripted_*/
 
