@@ -3,6 +3,12 @@ One entry per experiment, newest first. Every number in the proposal must trace 
 
 Template:
 ```
+## YYYY-MM-DD: <experiment>
+Code: src/... @ <commit or date> · Data: ... · Command: ...
+Result: <table / numbers>
+Notes: what broke, what's next
+```
+
 ## 2026-11-17: Overhead camera placement by simulation (issue #20) - DESIGN (written before running)
 Code: src/pieces/camera/ · Data: Poly Haven Staunton meshes (CC0), 300 positions from real games · Status: design only, no results yet
 
@@ -31,11 +37,6 @@ Validation: the mask method is checked against a brute-force per-pixel z-buffer 
 
 **Decision rule.** Hard constraints first: whole board in view with margin; camera lens at least 60 mm from any arm point in the parked pose and outside the arm sweep volume; a mount that can be built (height 150-600 mm above table, camera within 400 mm of the arm base). Among the remaining, rank by expected piece-read accuracy under (A) with the lost-share as tie-breaker when A is within its CI; report the best at each azimuth family and keep the one nearest Kripner's pose as the "policy-safe" option, because moving the camera changes the pi0.5 input (the checkpoint was trained at the Kripner pose).
 
-## YYYY-MM-DD: <experiment>
-Code: src/... @ <commit or date> · Data: ... · Command: ...
-Result: <table / numbers>
-Notes: what broke, what's next
-```
 
 ## 2026-11-17: BOARD GEOMETRY from two calibrated cameras (issue #35): DESIGN
 Code: src/robot/board_geometry.py (module), board_geometry_sim.py + run_geometry_mc.py (Monte Carlo), board_geometry_render.py (MuJoCo renders + detector in the loop), tests/test_board_geometry.py. Output: board_model.json (schema agreed with the IK-player agent, #28).
