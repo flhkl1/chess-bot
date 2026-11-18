@@ -318,5 +318,15 @@
   "why": "elbow-end horn-screw holes with the layers parallel to the arm plane (issue #67 structural fix); use instead of the flat piece A for the leader",
   "color": "#3a9a5b",
   "n": 32
+ },
+ "Upper_arm_SO101_plus140_spring_split_B_yup": {
+  "key": "Upper_arm_SO101_plus140_spring_split_B_yup",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_split_B_yup.stl",
+  "title": "Upper arm, two-piece: piece B standing on its cheek face (LEADER shoulder end with the spring ear, 6 perimeters, brim)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "1 (leader)",
+  "why": "shoulder-end horn-hole prong with the layers parallel to the arm plane (issue #67 structural fix); ear pin vertical; use instead of the flat piece B for the leader",
+  "color": "#3a9a5b",
+  "n": 33
  }
 }

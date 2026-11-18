@@ -16,6 +16,9 @@ for key, c in LINKS.items():
     A.export(out/f"assembled/{key}_split_A_assembled.stl"); B.export(out/f"assembled/{key}_split_B_assembled.stl")
     trimesh.util.concatenate(tp + bp).export(out/f"assembled/{key}_splice_plates_assembled.stl"); asm.export(out/f"assembled/{key}_assembled_split.stl")
     to_bed(A, F).export(out/f"{key}_split_A.stl"); to_bed(B, F).export(out/f"{key}_split_B.stl")
+    if key.startswith("Upper_arm"):
+        # shoulder-end piece B (the horn-hole prong AND the spring ear) for the LEADER: standing on the +y cheek face (lift axis up, ear pin pointing up), same reason as the forearm piece
+        q = to_bed(B, F); q.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); q.apply_translation(-q.bounds[0]); q.export(out/f"{key}_split_B_yup.stl")
     if key.startswith("Under_arm"):
         # elbow-end piece for the LEADER (and optionally the follower): printed standing on its y = 0 face (the cheek plane flat on the bed) so the hand load on the horn-screw holes
         # lies in the layer plane instead of across the layers (structural finding, issue #67); round vertical holes, supports under the far cheek
