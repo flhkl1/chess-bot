@@ -52,7 +52,7 @@ def fig_overview(d, out):
            "  Minimum change: upper-arm + forearm extension\n"
            "    dU + dF >= 250 mm beyond stock (dU >= 100, dF >= 50)\n"
            "  CHOSEN 'long' = +125 / +125 (upper arm 267 mm, forearm 256 mm;\n"
-           "    joint spans 241 / 260 mm): all-green up to 59 mm squares,\n"
+           "    joint spans 239 / 260 mm): all-green up to 59 mm squares,\n"
            "    base 60-82 mm from the board, mid-side.\n"
            "  Fallback (<= 30 deg): dU + dF >= 225 mm, +112.5 / +112.5.\n"
            "  Today's Extended (+50/+50): 44/64 green; all-green <= 40 mm.\n\n"
