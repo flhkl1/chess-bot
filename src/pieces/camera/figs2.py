@@ -56,7 +56,7 @@ def topdown(cands, out, show, swept, title_extra=""):
 
 
 def views(cands, out, show, pos):
-    items = build_scene([tuple(p) for p in pos["pieces"]])
+    items = build_scene([tuple(p) for p in pos["pieces"]], cands[0].get("king_mm", 63.0))
     fig, axs = plt.subplots(2, 2, figsize=(12, 7))
     for ax, name in zip(axs.ravel(), show):
         g = next(c for c in cands if c["name"] == name)

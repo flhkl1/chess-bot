@@ -1,0 +1,1 @@
+The trade-off. Orange and blue: simulated occlusion falls steadily with elevation. Green: measured accuracy on unseen sets peaks at 35-50 deg and falls off above 55 deg (band = 95% CI); grey: seen styles stay flat at 97-99%. The current camera (red line) is just past the edge of the accuracy peak.

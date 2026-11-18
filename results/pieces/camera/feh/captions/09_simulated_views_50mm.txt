@@ -1,0 +1,1 @@
+Simulated views of one dense position for the 50 mm board, camera at 45 deg elevation: arm-side corners, far corner and side-on. Corner views keep about 4% of pieces under 80% visible against 8% side-on.

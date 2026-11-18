@@ -1,0 +1,1 @@
+Same plan for 50 mm squares and a 95 mm king (board near edge kept 114 mm from the arm base). The stock arm's tip reaches 430 mm and cannot cover the far rank (board far edge at 514 mm); the extended arm's 526 mm just does. The same 45 deg corner views scale to lens height 495 mm and 333 mm sideways.
