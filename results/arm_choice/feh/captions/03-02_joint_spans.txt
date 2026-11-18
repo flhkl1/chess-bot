@@ -1,0 +1,1 @@
+Joint-to-joint spans from servo horn centroids in the assembly STLs. Extended: 165 and 185 mm. 6-DoF: 116 and 134 mm, the same as stock (116 / 135); the elbow-roll servo is housed inside the forearm. The 6-DoF upper-arm plate also matches the stock plate (Chamfer 2.1 mm).

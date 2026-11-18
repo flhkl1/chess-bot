@@ -1,0 +1,1 @@
+Extended links, STL vs stock: upper-arm plate 142.2 -> 192.2 mm, forearm plate 130.7 -> 180.9 mm (+50 mm each). The stock plate cut in the middle and stretched +50 mm matches the variant STL to 2.4 / 1.9 mm mean surface distance (5.5 / 5.3 mm unstretched), so the stretched meshes in src/robot/arms/ are a faithful visual model.
