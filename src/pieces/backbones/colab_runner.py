@@ -10,6 +10,7 @@ import time
 
 D = "/content/drive/MyDrive/chess_data/backbones"
 UNITS_H = {"A100": 11.77, "L4": 4.82, "T4": 1.84}
+PAR = int(os.environ.get("PAR", 3))
 IDLE_MIN = float(os.environ.get("IDLE_MIN", 0))  # 0: exit as soon as no job is left (Drive FUSE caches queue.json, so polling for NEW jobs does not work: start a new runtime instead)
 
 
@@ -72,9 +73,17 @@ def main():
         q = json.load(open(f"{D}/queue.json")) if os.path.exists(f"{D}/queue.json") else []
         todo = [j for j in q if not (os.path.exists(f"{D}/out/{j['name']}/DONE") or os.path.exists(f"{D}/out/{j['name']}/FAILED"))]
         if todo:
-            state.update(job=todo[0]["name"], t0=time.time())
-            run_job(todo[0], g)
-            state["job"] = "(copying outputs done; next job or exit)"
+            if todo[0]["name"].startswith("eval_"):  # inference-only jobs: run up to PAR at once so the GPU stays busy
+                from concurrent.futures import ThreadPoolExecutor
+
+                evs = [j for j in todo if j["name"].startswith("eval_")]
+                state.update(job="evals " + ",".join(j["name"] for j in evs), t0=time.time())
+                with ThreadPoolExecutor(PAR) as ex:
+                    list(ex.map(lambda j: run_job(j, g), evs))
+            else:
+                state.update(job=todo[0]["name"], t0=time.time())
+                run_job(todo[0], g)
+            state["job"] = "(next job or exit)"
             idle = time.time()
             continue
         if time.time() - idle > IDLE_MIN * 60:
