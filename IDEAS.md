@@ -22,6 +22,16 @@ An LLM that talks to the human player during the game, out loud or on screen. Fo
 3. Play the reply through text-to-speech on the laptop speaker.
 4. Rate-limit the comments so it doesn't talk after every move. Set the difficulty and chattiness from the CLI.
 
+## Illegal-move "head shake" and text-to-speech
+*Added 2026-11-18.*
+
+When the referee flags an illegal move by the human (FIDE Art. 7.5; `ik_chess/referee.py`, #81), the arm makes a "no" gesture: it lifts to face the human and shakes its head with small pan or wrist-roll oscillations. It touches nothing, then waits for the position to be corrected. This part is being built in #28.
+
+Later, wire a text-to-speech voice to the same events:
+- "That's an illegal move" on `illegal_move`;
+- "J'adoube" / "I adjust" before the robot adjusts a piece (Art. 4.2);
+- "Check" and similar on the moves, or the LLM commentary above.
+
 ## Other parked ideas
 - **Colour calibration from the starting position.** At the start of a game every piece's colour is known. Learning the set's white/black appearance from that first frame should remove most colour-only errors. That's 30% of the errors on Fenit's wooden sets: a red "P" with a small "p" in the overlays.
 - **Chess960 start identification.** Read the back ranks once at the start, perhaps with wrist-camera looks (#21) for uncertain squares. Then lock that arrangement in as the known position for move tracking.

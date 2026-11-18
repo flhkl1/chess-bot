@@ -1,0 +1,1 @@
+Leader and follower joint angles are the same curves. The command difference is the 12-bit quantisation only (<0.1 deg); the dashed follower trace lags the command by the servo's response (at most 1.6 deg, 0.6 deg p95), the same lag any SO-101 follower has.
