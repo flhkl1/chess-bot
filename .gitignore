@@ -33,3 +33,4 @@ results/pieces/real/rules/feh/
 checkpoints/
 # calibration photos (the calibration JSONs in calib/ are committed: the team shares one robot)
 calib/photos/
+tools/

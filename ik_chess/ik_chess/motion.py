@@ -1,0 +1,423 @@
+"""IK motion primitives with collision checking: pick, place, remove-to-graveyard, press clock.
+
+Every motion is planned as Cartesian waypoints (vertical approach, vertical retreat, constant-height transport),
+solved by IK, and CHECKED against the MuJoCo model (arm links, jaws and the carried piece vs every other piece,
+board, trays, clock) before execution; a candidate (gripper yaw, approach tilt, transport height) that comes
+within `MIN_CLEAR` of anything is rejected. Gripper yaw is chosen for maximum clearance."""
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, field
+
+import mujoco
+import numpy as np
+
+from .arm import HI, LO
+from .geometry import PROFILES
+from .pieces import radius_at
+from .world import SimWorld, quat_to_mat
+
+MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
+TILTS = (0, 8, 16, 24, 32, 40)
+YAWS = np.deg2rad(np.arange(0, 180, 10))
+STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
+GRIP_MARGIN = 0.0015        # m, fixed pad stand-off from the piece before closing
+OPEN_EXTRA = 0.009          # m, jaw opening beyond the piece diameter
+
+# grasp (TCP) height above the piece base per type (pad span: TCP-6 mm .. TCP+33 mm), tuned in sim
+GRASP_H = {"king": 0.034, "queen": 0.036, "rook": 0.022, "bishop": 0.030, "knight": 0.030, "pawn": 0.022}
+
+
+@dataclass
+class Fail(Exception):
+    phase: str
+    why: str
+
+    def __str__(self):
+        return f"{self.phase}: {self.why}"
+
+
+class Clearance:
+    def __init__(self, w: SimWorld, margin=0.02):
+        self.w = w
+        self.pm = copy.copy(w.m)
+        m = self.pm
+        base = m.body("base").id
+        arm_bodies = set()
+        for b in range(m.nbody):
+            x = b
+            while x > 0:
+                if x == m.body("shoulder").id:
+                    arm_bodies.add(b)
+                x = m.body_parentid[x]
+        self.arm_g = np.flatnonzero(np.isin(m.geom_bodyid, list(arm_bodies)) & (m.geom_contype > 0))
+        m.geom_margin[self.arm_g] = margin
+        self.pd = mujoco.MjData(m)
+        self.piece_g = {n: np.flatnonzero(m.geom_bodyid == w.bid[n]) for n in w.names}
+        self.static_g = np.flatnonzero((m.geom_contype > 0) & ~np.isin(m.geom_bodyid, list(arm_bodies))
+                                       & ~np.isin(m.geom_bodyid, [w.bid[n] for n in w.names]))
+        self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith("tray")}
+        # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
+        self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
+
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False):
+        w, pd = self.w, self.pd
+        pd.qpos[:] = w.d.qpos
+        for a, v in zip(w.meta["arm_qadr"], q6):
+            pd.qpos[a] = v
+        if held is not None:
+            mujoco.mj_kinematics(self.pm, pd)
+            T = np.eye(4)
+            gb = self.pm.body("gripper").id
+            T[:3, :3] = pd.xmat[gb].reshape(3, 3)
+            T[:3, 3] = pd.xpos[gb]
+            Tp = T @ rel
+            a = w.qadr[held]
+            pd.qpos[a:a + 3] = Tp[:3, 3]
+            qq = np.zeros(4)
+            mujoco.mju_mat2Quat(qq, Tp[:3, :3].flatten())
+            pd.qpos[a + 3:a + 7] = qq
+        mujoco.mj_kinematics(self.pm, pd)
+        mujoco.mj_collision(self.pm, pd)
+        A = set(self.arm_g.tolist())
+        if held is not None:
+            A |= set(self.piece_g[held].tolist())
+        B = set(self.static_g.tolist())
+        for n, gs in self.piece_g.items():
+            if n != held and n not in ignore:
+                B |= set(gs.tolist())
+        best = 1.0
+        who = None
+        hg = set(self.piece_g[held].tolist()) if held is not None else set()
+        sg = self.surf_g
+        c = pd.contact
+        for i in range(pd.ncon):
+            g1, g2 = int(c.geom1[i]), int(c.geom2[i])
+            if (g1 in hg and g2 in sg) or (g2 in hg and g1 in sg):
+                continue          # the held piece resting on the board/tray surface is not a collision
+            if (g1 in A and g2 in B) or (g2 in A and g1 in B):
+                if float(c.dist[i]) < best:
+                    best = float(c.dist[i])
+                    who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
+                           self.pm.body(self.pm.geom_bodyid[g2]).name)
+        return (best, who) if detail else best
+
+
+class Motion:
+    def __init__(self, w: SimWorld, mode="oracle", speed=1.0, log=None):
+        self.w, self.srv, self.kin = w, w.srv, w.kin
+        self.cl = Clearance(w)
+        self.speed = speed
+        self.mode = mode
+        self.log = log or (lambda *a: None)
+        self._gap_tab()
+        self.held = None
+        self.rel = None
+        self.q_open = None
+        self.max_btn = {"w": 0.0, "b": 0.0}
+        self.srv.hooks.append(self._btn_hook)
+        self.stats = {"ik_calls": 0}
+
+    def _btn_hook(self, srv):
+        for k in "wb":
+            self.max_btn[k] = max(self.max_btn[k], self.w.button_depth(k))
+
+    # ---- gripper ---------------------------------------------------------------------------------
+    def _gap_tab(self):
+        m, d, meta = self.w.m, mujoco.MjData(self.w.m), self.w.meta
+        jb, gb = m.body("moving_jaw_so101_v1").id, m.body("gripper").id
+        P = np.array([-0.01229, -0.07917, -0.00016])
+        self._ga, self._gg = np.linspace(-0.17, 1.74, 120), []
+        for g in self._ga:
+            d.qpos[meta["arm_qadr"][5]] = g
+            mujoco.mj_kinematics(m, d)
+            pad = d.xpos[jb] + d.xmat[jb].reshape(3, 3) @ P
+            self._gg.append((d.xmat[gb].reshape(3, 3).T @ (pad - d.xpos[gb]))[0] + 0.0079)
+        self._gg = np.array(self._gg)
+
+    def g_for_gap(self, gap):
+        return float(np.interp(gap, self._gg, self._ga))
+
+    def gap_of(self, g):
+        return float(np.interp(g, self._ga, self._gg))
+
+    # ---- piece geometry --------------------------------------------------------------------------
+    def spec(self, n):
+        typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
+        s = self.w.L.piece_scale
+        gh = GRASP_H[typ] * s
+        return typ, gh, radius_at(typ, gh, s), PROFILES[typ]["h"] * s
+
+    # ---- IK paths --------------------------------------------------------------------------------
+    def ik_path(self, pts, yaws, tilts, q_seed):
+        qs, q = [], np.asarray(q_seed, float)[:5]
+        for p, y, t in zip(pts, yaws, tilts):
+            best = None
+            for yy in (y, y + np.pi):
+                self.stats["ik_calls"] += 1
+                q5, e, te, he = self.kin.solve(p, yy, t, q)
+                if e < 6e-4 and te < 2.0 and abs(he) < 0.03:
+                    dr = abs(q5[4] - q[4])
+                    if best is None or dr < best[0]:
+                        best = (dr, q5)
+            if best is None:
+                return None
+            q = best[1]
+            qs.append(q)
+        return qs
+
+    def with_g(self, qs, g):
+        return [np.append(q, g) for q in qs]
+
+    def check(self, qs6, held=None, rel=None, ignore=()):
+        worst = 1.0
+        for q in qs6:
+            worst = min(worst, self.cl.min_dist(q, held, rel, ignore))
+            if worst < MIN_CLEAR:
+                return worst
+        return worst
+
+    def line(self, p0, p1, n=None):
+        p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+        n = n or max(2, int(np.ceil(np.linalg.norm(p1 - p0) / STEP)) + 1)
+        return [p0 + (p1 - p0) * i / (n - 1) for i in range(n)]
+
+    # ---- vertical column at (x, y) ---------------------------------------------------------------
+    def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed):
+        pts = self.line([xy[0], xy[1], z_hi], [xy[0], xy[1], z_lo])
+        return self.ik_path(pts, [yaw_j] * len(pts), [tilt] * len(pts), q_seed)
+
+    def tcp_from_center(self, c_xy, r_g, yaw_j):
+        """TCP xy so the fixed pad stands GRIP_MARGIN off a piece centred at c_xy: TCP = c + (r_g+margin) j."""
+        j = np.array([np.cos(yaw_j), np.sin(yaw_j)])
+        return np.asarray(c_xy, float) + (r_g + GRIP_MARGIN) * j
+
+    # ---- grasp search ------------------------------------------------------------------------------
+    def plan_descent(self, name, c_xy, q_seed, z_top, held_check=None):
+        """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy."""
+        typ, gh, rg, hh = self.spec(name)
+        zb = self.w.L.board_top
+        gap = 2 * rg + OPEN_EXTRA
+        g_open = self.g_for_gap(gap)
+        best = None
+        for tilt in TILTS:
+            cands = []
+            for yaw in YAWS:
+                tcp = self.tcp_from_center(c_xy, rg, yaw)
+                qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed)
+                if qs is None:
+                    continue
+                cl = self.check(self.with_g(qs, g_open), ignore=())
+                cands.append((cl, yaw, tilt, qs))
+            good = [c for c in cands if c[0] >= MIN_CLEAR]
+            if good:
+                b = max(good, key=lambda c: c[0])
+                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
+            if cands:
+                self.log(f"  grasp tilt {tilt}: {len(cands)} IK-feasible yaws, best clearance {max(c[0] for c in cands)*1000:.1f} mm")
+            if cands and (best is None or max(c[0] for c in cands) > best["clear"]):
+                b = max(cands, key=lambda c: c[0])
+                best = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
+        return None if best is None else {**best, "blocked": True}
+
+    # ---- execution helpers --------------------------------------------------------------------------
+    def _go(self, qs6, speed=None):
+        self.srv.follow(qs6, (speed or self.speed))
+
+    def tcp_z(self):
+        return float(self.kin.fk(self.srv.q()[:5])[0][2])
+
+    def current_hover(self):
+        return self.srv.q()
+
+    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel"):
+        """Lift straight up to the travel height, move across at constant height, (caller descends).
+        Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
+        zb = self.w.L.board_top
+        q_now = self.srv.q()
+        p_now, _ = self.kin.fk(q_now[:5])
+        # current heading/tilt -> assume vertical rise keeps them
+        _, a, j = self.kin.tilt_yaw(q_now[:5])
+        yaw_now = np.arctan2(j[1], j[0])
+        tilt_now = float(np.degrees(np.arccos(np.clip(-a[2], -1, 1))))
+        self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
+        for zr in z_travel_rel:
+            zt = zb + zr
+            if zt < max(p_now[2], p_dst_tcp[2]) - 1e-4 and zr < 0:
+                continue
+            zt = max(zt, p_now[2])
+            up = self.line(p_now, [p_now[0], p_now[1], zt]) if zt - p_now[2] > 1e-3 else [p_now]
+            nx = max(2, int(np.ceil(np.linalg.norm(np.array(p_dst_tcp[:2]) - p_now[:2]) / STEP)) + 1)
+            across = [np.array([p_now[0] + (p_dst_tcp[0] - p_now[0]) * i / (nx - 1),
+                                p_now[1] + (p_dst_tcp[1] - p_now[1]) * i / (nx - 1), zt]) for i in range(nx)]
+            ya = [yaw_now] * len(up) + [yaw_now + (yaw_j - yaw_now) * i / (nx - 1) for i in range(nx)]
+            ta = [tilt_now] * len(up) + [tilt_now + (tilt - tilt_now) * i / (nx - 1) for i in range(nx)]
+            # wrap yaw difference to the shortest turn
+            ya = [yaw_now + ((y - yaw_now + np.pi) % (2 * np.pi) - np.pi) for y in ya]
+            qs = self.ik_path(up + across, ya, ta, q_now)
+            if qs is None:
+                self.log(f"{label}: zr={zr}: IK fail")
+                continue
+            qs6 = self.with_g(qs, g)
+            cl = self.check(qs6, held, rel)
+            self.log(f"{label}: zr={zr}: clearance {cl*1000:.1f} mm")
+            if cl >= MIN_CLEAR:
+                return qs6
+        raise Fail(label, "no clear transport path")
+
+
+Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
+TRAVEL_LADDER = (0.092, 0.105, 0.12, 0.135)
+PLACE_LIFT = 0.0008      # m: piece base sits this far above the surface when released
+SLOW = 0.30              # rad/s joint speed inside the grasp zone
+
+
+class Skills(Motion):
+    # ---- pick ------------------------------------------------------------------------------------
+    def pick(self, name, c_xy):
+        """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name."""
+        w = self.w
+        typ, gh, rg, hh = self.spec(name)
+        plan = self.plan_descent(name, c_xy, self.srv.q()[:5], Z_TOP)
+        if plan is None:
+            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
+        if plan.get("blocked"):
+            raise Fail("plan_grasp", f"no collision-free gripper yaw (best clearance {plan['clear']*1000:.1f} mm)")
+        qs = plan["qs"]
+        g_open = plan["g_open"]
+        top_tcp = self.kin.fk(qs[0])[0]
+        self.srv.q_cmd = self.srv.q_cmd.copy()
+        # open while travelling
+        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_open, TRAVEL_LADDER, label="travel_to_pick")
+        self._go(path, self.speed)
+        self.srv.wait(0.15)
+        self._go(self.with_g(qs, g_open), SLOW)
+        self.srv.wait(0.2)
+        # close on the piece until the jaw stalls
+        g_hold = self._close(g_open)
+        if g_hold is None:
+            raise Fail("grasp", "jaw closed on nothing")
+        gb = w.m.body("gripper").id
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
+        Tp = np.eye(4)
+        Tp[:3, :3], Tp[:3, 3] = w.mat(name), w.pos(name)
+        self.rel = np.linalg.inv(T) @ Tp
+        self.held = name
+        self.grasp_plan = dict(plan, g_hold=g_hold)
+        w.where[name] = ("hand",)
+        return plan
+
+    def _close(self, g_open, rate=0.6):
+        srv = self.srv
+        cmd = g_open
+        base = srv.q_cmd.copy()
+        prev = None
+        still = 0
+        gi = 5
+        while cmd > -0.17:
+            cmd = max(-0.17, cmd - rate * srv.dt)
+            q = base.copy()
+            q[gi] = cmd
+            srv.tick(q)
+            gm = srv.q()[gi]
+            if prev is not None and (cmd - gm) > 0.02 and abs(gm - prev) < 0.0015:
+                still += 1
+            else:
+                still = 0
+            prev = gm
+            if still >= 4:
+                hold = gm - 0.05
+                q[gi] = hold
+                for _ in range(int(0.25 / srv.dt)):
+                    srv.tick(q)
+                return hold
+        if srv.q()[gi] < self.g_for_gap(0.004):
+            return None
+        return srv.q()[gi]
+
+    # ---- place -----------------------------------------------------------------------------------
+    def _off(self, q5):
+        """World vector (piece base centre - TCP) for the held piece at arm pose q5."""
+        p, R = self.kin.fk(q5)
+        Tg = np.eye(4)
+        Tg[:3, :3] = R
+        Tg[:3, 3] = self.kin.d.xpos[self.kin.gbody]
+        return (Tg @ self.rel)[:3, 3] - p
+
+    def place_column(self, target_xy, yaw, tilt, z_hi, q_seed, base_z=None):
+        """TCP column that lands the HELD piece's base centre on target_xy; returns list of q5 (top first)."""
+        zb = self.w.L.board_top + PLACE_LIFT if base_z is None else base_z
+        q = np.asarray(q_seed, float)
+        off = np.array([0.0, 0.0, 0.0])
+        tcp_bot = None
+        # fixed-point iterate TCP so the held piece's base lands on target
+        guess = np.array([target_xy[0], target_xy[1], zb + self.spec(self.held)[1]])
+        for _ in range(4):
+            qb = self.ik_path([guess], [yaw], [tilt], q)
+            if qb is None:
+                return None
+            q = qb[0]
+            off = self._off(q)
+            guess = np.array([target_xy[0], target_xy[1], zb]) - off
+        pts = self.line([guess[0], guess[1], guess[2] + (z_hi - zb)], guess)
+        qs = self.ik_path(pts[::-1], [yaw] * len(pts), [tilt] * len(pts), qb[0])
+        return None if qs is None else qs[::-1]
+
+    def plan_place(self, target_xy, q_seed):
+        name = self.held
+        typ, gh, rg, hh = self.spec(name)
+        g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + OPEN_EXTRA)
+        best = None
+        for tilt in TILTS:
+            good = []
+            for yaw in YAWS:
+                qs = self.place_column(target_xy, yaw, tilt, Z_TOP, q_seed)
+                if qs is None:
+                    continue
+                c1 = self.check(self.with_g(qs, g_hold), name, self.rel)
+                c2 = self.check(self.with_g(qs, g_open), name, self.rel)
+                good.append((min(c1, c2), yaw, tilt, qs))
+            ok = [c for c in good if c[0] >= MIN_CLEAR]
+            if ok:
+                b = max(ok, key=lambda c: c[0])
+                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open)
+            if good and (best is None or max(c[0] for c in good) > best["clear"]):
+                b = max(good, key=lambda c: c[0])
+                best = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, blocked=True)
+        return best
+
+    def place(self, target_xy, where=None, target_label=None):
+        """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
+        w = self.w
+        name = self.held
+        assert name is not None
+        plan = self.plan_place(target_xy, self.srv.q()[:5])
+        if plan is None:
+            raise Fail("plan_place", "IK infeasible for every yaw/tilt")
+        if plan.get("blocked"):
+            raise Fail("plan_place", f"no collision-free approach (best {plan['clear']*1000:.1f} mm)")
+        g_hold = self.grasp_plan["g_hold"]
+        qs = plan["qs"]
+        top_tcp = self.kin.fk(qs[0])[0]
+        path = self.travel(top_tcp, plan["yaw"], plan["tilt"], g_hold, TRAVEL_LADDER, held=self.held, rel=self.rel,
+                           label="carry")
+        self._go(path, self.speed * 0.8)
+        self.srv.wait(0.1)
+        self._go(self.with_g(qs, g_hold), SLOW)
+        self.srv.wait(0.2)
+        self._open(plan["g_open"])
+        self.srv.wait(0.35)
+        w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
+        self.held = None
+        # retreat straight up, open
+        self._go(self.with_g(qs[::-1], plan["g_open"]), SLOW)
+        self.srv.wait(0.1)
+        return plan
+
+    def _open(self, g_open, rate=0.8):
+        srv = self.srv
+        q = srv.q_cmd.copy()
+        while q[5] < g_open:
+            q[5] = min(g_open, q[5] + rate * srv.dt)
+            srv.tick(q)
