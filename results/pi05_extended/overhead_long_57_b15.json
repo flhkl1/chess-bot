@@ -1,18 +1,18 @@
 {
  "eye_mm": [
-  226.5,
-  -99.4,
-  695.2
+  189.5,
+  -113.4,
+  664.0
  ],
  "look_at_mm": [
   0.0,
   293.0,
   -56.5
  ],
- "tilt_deg": 58.9,
- "heading_deg": -30.0,
- "elev_board_centre_deg": 56.0,
- "azimuth_offset_deg": 30.0,
+ "tilt_deg": 58.1,
+ "heading_deg": -25.0,
+ "elev_board_centre_deg": 55.0,
+ "azimuth_offset_deg": 25.0,
  "dolly_factor": 1.0,
  "hfov_deg": 74.9,
  "image_size": [
@@ -21,9 +21,9 @@
  ],
  "fovy_deg": 46.62,
  "eye_rel_board_centre_mm": [
-  226.5,
-  -392.4,
-  671.7
+  189.5,
+  -406.4,
+  640.5
  ],
  "look_rel_board_centre_mm": [
   0.0,
@@ -42,177 +42,177 @@
   ]
  },
  "metrics": {
-  "px_min": 43.4,
-  "px_mean": 54.9,
+  "px_min": 44.4,
+  "px_mean": 56.6,
   "margin_frac": 0.05,
-  "frac_in_band": 0.641,
-  "frac_over60": 0.25,
-  "frac_under45": 0.109,
-  "elev_min": 41.2,
-  "elev_max": 73.0
+  "frac_in_band": 0.609,
+  "frac_over60": 0.219,
+  "frac_under45": 0.172,
+  "elev_min": 40.1,
+  "elev_max": 71.2
  },
  "elevation_map_deg": [
   [
-   47.1,
-   46.9,
-   46.4,
-   45.6,
+   45.1,
+   45.0,
+   44.6,
+   44.1,
+   43.3,
+   42.4,
+   41.3,
+   40.1
+  ],
+  [
+   47.9,
+   47.8,
+   47.4,
+   46.7,
+   45.8,
    44.7,
-   43.7,
-   42.5,
-   41.2
+   43.4,
+   42.1
   ],
   [
-   50.0,
-   49.7,
-   49.1,
-   48.2,
-   47.1,
-   45.9,
-   44.5,
-   43.0
-  ],
-  [
-   53.1,
-   52.8,
-   52.0,
    51.0,
-   49.7,
-   48.2,
-   46.6,
-   44.9
-  ],
-  [
-   56.6,
-   56.1,
-   55.2,
-   53.9,
-   52.4,
-   50.6,
-   48.8,
-   46.8
-  ],
-  [
-   60.2,
-   59.7,
-   58.6,
-   57.0,
-   55.2,
-   53.1,
    50.9,
-   48.7
+   50.4,
+   49.6,
+   48.5,
+   47.1,
+   45.7,
+   44.1
   ],
   [
-   64.2,
-   63.5,
+   54.4,
+   54.2,
+   53.6,
+   52.6,
+   51.3,
+   49.7,
+   48.0,
+   46.1
+  ],
+  [
+   58.1,
+   57.9,
+   57.2,
+   55.9,
+   54.3,
+   52.4,
+   50.4,
+   48.2
+  ],
+  [
    62.1,
-   60.2,
-   58.0,
-   55.6,
-   53.1,
-   50.6
+   61.9,
+   60.9,
+   59.4,
+   57.4,
+   55.2,
+   52.7,
+   50.3
   ],
   [
-   68.5,
-   67.6,
-   65.8,
-   63.5,
-   60.8,
+   66.5,
+   66.2,
+   65.0,
+   63.0,
+   60.6,
    57.9,
    55.1,
-   52.3
+   52.2
   ],
   [
-   73.0,
-   71.8,
-   69.5,
+   71.2,
+   70.7,
+   69.1,
    66.6,
-   63.4,
-   60.1,
-   56.9,
-   53.8
+   63.7,
+   60.5,
+   57.2,
+   54.0
   ]
  ],
  "px_map": [
   [
-   50.7,
-   49.4,
-   48.2,
-   47.1,
-   46.1,
-   45.1,
-   44.2,
-   43.4
-  ],
-  [
-   52.9,
-   51.6,
-   50.3,
-   49.1,
-   48.0,
-   46.9,
-   46.0,
-   45.0
-  ],
-  [
-   55.4,
-   53.9,
-   52.5,
-   51.2,
-   50.0,
-   48.9,
+   50.9,
+   49.8,
+   48.7,
    47.8,
-   46.8
+   46.8,
+   46.0,
+   45.2,
+   44.4
   ],
   [
-   58.0,
-   56.4,
-   54.9,
-   53.5,
+   53.4,
    52.2,
    51.0,
    49.9,
-   48.8
+   48.9,
+   48.0,
+   47.2,
+   46.4
   ],
   [
-   60.9,
+   56.1,
+   54.7,
+   53.5,
+   52.3,
+   51.2,
+   50.2,
+   49.3,
+   48.4
+  ],
+  [
+   59.1,
+   57.6,
+   56.2,
+   54.9,
+   53.7,
+   52.7,
+   51.6,
+   50.7
+  ],
+  [
+   62.3,
+   60.7,
    59.2,
-   57.5,
-   56.0,
-   54.6,
-   53.3,
-   52.0,
-   50.9
+   57.8,
+   56.5,
+   55.3,
+   54.2,
+   53.1
   ],
   [
+   65.9,
    64.1,
-   62.2,
-   60.4,
-   58.7,
-   57.2,
-   55.8,
-   54.4,
-   53.2
+   62.5,
+   60.9,
+   59.5,
+   58.2,
+   56.9,
+   55.8
   ],
   [
-   67.6,
-   65.5,
-   63.5,
-   61.7,
-   60.0,
-   58.5,
-   57.0,
-   55.6
-  ],
-  [
-   71.5,
-   69.1,
-   67.0,
-   65.0,
-   63.2,
+   70.0,
+   68.0,
+   66.1,
+   64.4,
+   62.8,
    61.4,
-   59.8,
-   58.3
+   60.0,
+   58.7
+  ],
+  [
+   74.4,
+   72.2,
+   70.2,
+   68.3,
+   66.5,
+   64.9,
+   63.4,
+   62.0
   ]
  ],
  "index": "[rank-1][file a=0..h=7]",
@@ -221,60 +221,69 @@
   "tops_in_frame": true,
   "include_in_frame": true,
   "px_ok": true,
-  "arm": "not checked",
-  "arm_note": "arm keep-out not computed (ModuleNotFoundError: No module named 'geometry'); pass keepout_points",
+  "arm": {
+   "lens_to_keepout_mm": 324.0,
+   "pole_mm": 65.5,
+   "boom_mm": 324.0,
+   "setback_mm": 80.0
+  },
+  "arm_note": null,
   "height_ok": true,
-  "imaging_occlusion": null
+  "imaging_occlusion": {
+   "hidden_squares": 0,
+   "touched_squares": 0,
+   "note": "imaging pose = IK agent's first result [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3]; pass imaging_q to override"
+  }
  },
  "corners_px": {
   "playing_area": {
    "a1": [
-    945.4,
-    249.4
+    941.8,
+    224.7
    ],
    "h1": [
-    568.1,
-    94.6
+    542.1,
+    94.0
    ],
    "h8": [
-    300.3,
-    392.9
+    289.6,
+    419.4
    ],
    "a8": [
-    747.5,
-    650.5
+    788.5,
+    649.4
    ]
   },
   "outer_border": {
    "a1": [
-    964.4,
-    245.2
+    960.1,
+    219.2
    ],
    "h1": [
-    564.2,
-    82.5
+    536.8,
+    82.1
    ],
    "h8": [
-    276.6,
-    398.2
+    264.5,
+    426.9
    ],
    "a8": [
-    756.5,
-    678.3
+    801.0,
+    677.6
    ]
   }
  },
  "tradeoffs": [
-  "recognition angle: 25% of squares above 60 deg and 11% below 45 deg (range 41-73); the near squares are steep because the camera sits behind the robot"
+  "recognition angle: 22% of squares above 60 deg and 17% below 45 deg (range 40-71); the near squares are steep because the camera sits behind the robot"
  ],
  "mount": {
-  "text": "Lens at (227, -99, 695) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 227 mm to the robot's right of the base axis, -99 mm behind the board from it, 695 mm above the table.\nTilt the optical axis 59 deg below horizontal and point it at (0, 293, -56) mm (that is -80 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 30 deg to the robot's left of straight ahead (+y).\nStand: arm clearance of the stand was not satisfied or not checked; see tradeoffs.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [964.4, 245.2], 'h1': [564.2, 82.5], 'h8': [276.6, 398.2], 'a8': [756.5, 678.3]}, playing-area corners at {'a1': [945.4, 249.4], 'h1': [568.1, 94.6], 'h8': [300.3, 392.9], 'a8': [747.5, 650.5]}; every square at least 43 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "text": "Lens at (190, -113, 664) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 190 mm to the robot's right of the base axis, -113 mm behind the board from it, 664 mm above the table.\nTilt the optical axis 58 deg below horizontal and point it at (0, 293, -56) mm (that is -80 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: vertical pole at (223, -186) mm (set back 80 mm behind the lens along the view line) plus a horizontal boom to the lens; pole 66 mm and boom 324 mm from the arm volume.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [960.1, 219.2], 'h1': [536.8, 82.1], 'h8': [264.5, 426.9], 'a8': [801.0, 677.6]}, playing-area corners at {'a1': [941.8, 224.7], 'h1': [542.1, 94.0], 'h8': [289.6, 419.4], 'a8': [788.5, 649.4]}; every square at least 44 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
   "pole_base_xy_mm": [
-   227.0,
-   -99.0
+   223.0,
+   -186.0
   ],
-  "setback_mm": 0.0,
-  "lens_height_mm": 695.0
+  "setback_mm": 80.0,
+  "lens_height_mm": 664.0
  },
  "reference": {
   "elev_deg": 57.2,
@@ -285,63 +294,5 @@
   ],
   "min_px": 40.0,
   "margin": 0.05
- },
- "generator_args": {
-  "overhead_pose_dir": "/tmp/claude-1000/-home-andrew-berkeley-cs180-final-project/93ebb4cf-780a-4c32-a40b-8d5f6888dcbc/scratchpad/op2",
-  "arm": "long",
-  "square": 57.0,
-  "border": 15.0,
-  "base_dist": 65.0,
-  "no_arm_check": false,
-  "out": "results/pi05_extended/overhead_long_57_b15.json"
- },
- "board_model": {
-  "square_mm": 57.0,
-  "border_mm": 15.0,
-  "thickness_mm": 23.5,
-  "top_surface_z_mm": 23.5,
-  "center_mm": [
-   0.0,
-   293.0,
-   23.5
-  ],
-  "corners_mm": {
-   "a1": [
-    228.0,
-    521.0,
-    23.5
-   ],
-   "h1": [
-    -228.0,
-    521.0,
-    23.5
-   ],
-   "h8": [
-    -228.0,
-    65.0,
-    23.5
-   ],
-   "a8": [
-    228.0,
-    65.0,
-    23.5
-   ]
-  },
-  "files_dir": [
-   -1.0,
-   0.0,
-   0.0
-  ],
-  "ranks_dir": [
-   0.0,
-   -1.0,
-   0.0
-  ],
-  "normal": [
-   0.0,
-   0.0,
-   1.0
-  ],
-  "frame": "robot_base"
  }
 }

@@ -221,10 +221,19 @@
   "tops_in_frame": true,
   "include_in_frame": true,
   "px_ok": true,
-  "arm": "not checked",
-  "arm_note": "arm keep-out not computed (ModuleNotFoundError: No module named 'geometry'); pass keepout_points",
+  "arm": {
+   "lens_to_keepout_mm": 371.1,
+   "pole_mm": 55.2,
+   "boom_mm": 371.1,
+   "setback_mm": 20.0
+  },
+  "arm_note": null,
   "height_ok": true,
-  "imaging_occlusion": null
+  "imaging_occlusion": {
+   "hidden_squares": 0,
+   "touched_squares": 0,
+   "note": "imaging pose = IK agent's first result [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3]; pass imaging_q to override"
+  }
  },
  "corners_px": {
   "playing_area": {
@@ -269,12 +278,12 @@
   "view differs from Kripner's: elevation 52 (57.2), offset 25 deg (29.3), dolly x1.00 of the closest fit; the pi0.5 input shifts accordingly"
  ],
  "mount": {
-  "text": "Lens at (221, -144, 691) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 221 mm to the robot's right of the base axis, -144 mm behind the board from it, 691 mm above the table.\nTilt the optical axis 56 deg below horizontal and point it at (0, 329, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: arm clearance of the stand was not satisfied or not checked; see tradeoffs.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [977.0, 197.5], 'h1': [532.6, 61.2], 'h8': [237.9, 410.2], 'a8': [816.1, 677.0]}, playing-area corners at {'a1': [919.5, 214.1], 'h1': [549.0, 96.8], 'h8': [317.1, 387.4], 'a8': [776.0, 589.8]}; every square at least 41 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "text": "Lens at (221, -144, 691) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 221 mm to the robot's right of the base axis, -144 mm behind the board from it, 691 mm above the table.\nTilt the optical axis 56 deg below horizontal and point it at (0, 329, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: vertical pole at (229, -162) mm (set back 20 mm behind the lens along the view line) plus a horizontal boom to the lens; pole 55 mm and boom 371 mm from the arm volume.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [977.0, 197.5], 'h1': [532.6, 61.2], 'h8': [237.9, 410.2], 'a8': [816.1, 677.0]}, playing-area corners at {'a1': [919.5, 214.1], 'h1': [549.0, 96.8], 'h8': [317.1, 387.4], 'a8': [776.0, 589.8]}; every square at least 41 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
   "pole_base_xy_mm": [
-   221.0,
-   -144.0
+   229.0,
+   -162.0
   ],
-  "setback_mm": 0.0,
+  "setback_mm": 20.0,
   "lens_height_mm": 691.0
  },
  "reference": {
@@ -286,63 +295,5 @@
   ],
   "min_px": 40.0,
   "margin": 0.05
- },
- "generator_args": {
-  "overhead_pose_dir": "/tmp/claude-1000/-home-andrew-berkeley-cs180-final-project/93ebb4cf-780a-4c32-a40b-8d5f6888dcbc/scratchpad/op2",
-  "arm": "long",
-  "square": 57.0,
-  "border": 51.0,
-  "base_dist": 101.0,
-  "no_arm_check": false,
-  "out": "results/pi05_extended/overhead_long_57_b51.json"
- },
- "board_model": {
-  "square_mm": 57.0,
-  "border_mm": 51.0,
-  "thickness_mm": 23.5,
-  "top_surface_z_mm": 23.5,
-  "center_mm": [
-   0.0,
-   329.0,
-   23.5
-  ],
-  "corners_mm": {
-   "a1": [
-    228.0,
-    557.0,
-    23.5
-   ],
-   "h1": [
-    -228.0,
-    557.0,
-    23.5
-   ],
-   "h8": [
-    -228.0,
-    101.0,
-    23.5
-   ],
-   "a8": [
-    228.0,
-    101.0,
-    23.5
-   ]
-  },
-  "files_dir": [
-   -1.0,
-   0.0,
-   0.0
-  ],
-  "ranks_dir": [
-   0.0,
-   -1.0,
-   0.0
-  ],
-  "normal": [
-   0.0,
-   0.0,
-   1.0
-  ],
-  "frame": "robot_base"
  }
 }

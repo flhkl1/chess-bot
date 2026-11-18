@@ -257,6 +257,12 @@ def main():
     if a.cell_mm is not None:
         scale_pieces(root, a.cell_mm, a.board_x, a.board_y, overhead=a.overhead_json is None)
     if a.border_mm is not None:
+        # narrow borders (< ~16 mm): the 110 px coordinate glyphs overhang the texture; clip them instead of crashing
+        patch_text(root, "chess/board_tex.py",
+                   "        roi = tex[r0:r0 + sz, c0:c0 + sz]\n        m = patch.max(axis=2) > 0\n        roi[m] = patch[m]",
+                   "        ra, ca = max(r0, 0), max(c0, 0)\n        rb, cb = min(r0 + sz, tex.shape[0]), min(c0 + sz, tex.shape[1])\n"
+                   "        roi = tex[ra:rb, ca:cb]\n        patch = patch[ra - r0:rb - r0, ca - c0:cb - c0]\n"
+                   "        m = patch.max(axis=2) > 0\n        roi[m] = patch[m]")
         b = a.border_mm / 1000.0
         light = min(0.003 * cell / 0.0309375, b / 4)
         patch_text(root, "chess/task.py", "BORDER_LIGHT = 0.003", f"BORDER_LIGHT = {light!r}") if a.cell_mm is None else \
