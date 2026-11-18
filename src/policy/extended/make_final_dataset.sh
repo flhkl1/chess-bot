@@ -10,14 +10,18 @@ PY=${PY:-/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python}
 WORK=${WORK:-$ROOT/data/final_trees}; OUT=${OUT:-$ROOT/data/lerobot}
 mkdir -p "$WORK" "$OUT"
 SEED=7000; PARTS=()
+SPLIT=${SPLIT:-3}      # jobs per border: shorter jobs (est ~40 min) get through dibs' shortest-first queue sooner than one 2 h job
+NPART=$(( (N + SPLIT - 1) / SPLIT ))
 for B in 15 25 35 51; do
   T="$WORK/b$B"; rm -rf "$T"; cp -r "$V" "$T"; rm -rf "$T/__pycache__"
   $PY "$ROOT/src/policy/extended/apply_extended_arm.py" "$T" --arm long --cell-mm 57 --border-mm $B --smooth \
       --overhead-json "$ROOT/results/pi05_extended/overhead_long_57_b$B.json"
-  PART="${NAME}_b$B"
-  # distinct seeds per border (different move chains); 3 workers, ~5 GB
-  dibs submit --cpus 4 --mem 6G --time 50m --name "long57-b$B" -o "$WORK/collect_b$B.log" -- \
-     bash -c "cd '$T' && HF_LEROBOT_HOME='$OUT' MUJOCO_GL=egl PYTHONPATH=. '$PY' '$ROOT/src/policy/collect_mac.py' $PART --n $N --seed $((SEED + B)) --style $STYLE --workers 3"
-  PARTS+=("$OUT/local/$PART")
+  for K in $(seq 0 $((SPLIT - 1))); do
+    PART="${NAME}_b${B}_p$K"
+    # distinct seeds per border and part (different move chains); 2 workers + the main process: ~3 GB peak (5 workers peaked at 4.6 GB, job 438)
+    dibs submit --cpus "${CPUS:-3}" --mem "${MEM:-3500M}" --time "${TIME:-45m}" --name "long57-b${B}p$K" -o "$WORK/collect_b${B}_p$K.log" -- \
+       bash -c "cd '$T' && HF_LEROBOT_HOME='$OUT' MUJOCO_GL=egl PYTHONPATH=. '$PY' '$ROOT/src/policy/collect_mac.py' $PART --n $NPART --seed $((SEED + B + 1000 * K)) --style $STYLE --workers ${WORKERS:-2}"
+    PARTS+=("$OUT/local/$PART")
+  done
 done
-echo "after the four dibs jobs finish:  $PY $ROOT/src/policy/extended/merge_datasets.py --out $OUT/local/$NAME ${PARTS[*]}"
+echo "after all dibs jobs finish:  $PY $ROOT/src/policy/extended/merge_datasets.py --out $OUT/local/$NAME ${PARTS[*]}"
