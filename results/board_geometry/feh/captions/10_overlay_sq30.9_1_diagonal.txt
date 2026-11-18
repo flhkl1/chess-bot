@@ -1,0 +1,1 @@
+MuJoCo render sq30.9_1_diagonal: green = fitted 8x8 grid from the two-view fit (lattice-detected corners), red circles = true corners, yellow crosses = detected corners.

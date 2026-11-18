@@ -1,0 +1,1 @@
+Median corner error vs board size (30.9 to 57 mm squares) with ideal and typical calibration, 1 px detector noise. The rig scales with the board so both cameras see it; error grows with board size because the cameras are farther away.
