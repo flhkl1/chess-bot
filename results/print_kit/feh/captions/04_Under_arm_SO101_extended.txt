@@ -1,5 +1,0 @@
-Forearm (Under arm), +50 mm (180.9 mm long)
-NEW - REQUIRED x2, follower AND leader (replaces stock link); quantity 2 (1 follower + 1 leader, both REQUIRED); elbow to wrist link, from rabhishek100 extended links; the leader uses the identical stock link, so the same file is printed twice
-Printed as shown (z up), size 181 x 65 x 24 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 34m 40s, 72 g (+3 g support); MK3S+ 6h 28m 10s, 69 g (+3 g support).
-File: stl/new_extended/Under_arm_SO101_extended.stl

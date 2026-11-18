@@ -1,8 +1,8 @@
-# Changing the link length (STL swap, prepared; nothing is final)
+# Making and changing the link length
 
-**Status: on hold.** The robot size is not decided (see the banner in `README.md`). The 57 mm study (#31, PR #44) will pick longer links, a rail, or two stations.
-If it picks longer links, the kit needs **new link STLs at the exact chosen length for both the follower and the leader** (they share the same links, `LEADER.md`).
-The upstream links are STL only (no CAD), so the new links are made by editing the mesh. `tools/lengthen_link.py` does that; this page says how it works, how it was checked, and what it cannot do.
+**Status: final lengths chosen.** The 57 mm study (#31, PR #44) decided stock **+125 mm per link** (upper arm 267.2 mm, forearm 255.7 mm; follower and leader identical). The kit's links in `stl/long_arm/` were made with the tool below:
+the upper arm from the **stock** link (stock-section span: FEA 1.4 mm plate-tip deflection at 3 g vs 2.0 mm for thin rails) and the forearm from rabhishek100's Extended link (two-rail span; FEA says either section works, thin rails are lighter).
+The upstream links are STL only (no CAD), so the new links are made by editing the mesh. `tools/lengthen_link.py` does that; this page says how it works, how it was checked, and what it cannot do. The arm agent has its own helper (`lengthen_stl.py`, cuts at mesh x = 15 mm upper / 11 mm forearm) and says to print from this tool's output.
 
 ## The method
 
@@ -37,7 +37,7 @@ Reading it honestly:
 - Output is mesh, not CAD, and has not been test-fit: print the fit gauge first, then **one** long link before printing four.
 - Printing: links over about 250 mm no longer share an X1C plate (see below).
 
-## Candidates already generated (not final; for the 57 mm decision)
+## Candidates generated before the decision (history; the final choice is `stl/long_arm`)
 
 `stl/candidates/plus110/` (about +60 mm beyond Extended, 252 and 241 mm links) and `stl/candidates/plus125/` (267 and 256 mm). Orca estimates, X1C and MK3S+, PLA, same settings as `PRINT_SETTINGS.md`:
 
@@ -62,10 +62,8 @@ So the stock section costs about **+33 g per link at +125** (232 vs 199 g per ar
 
 Orca put the two longer links on separate X1C plates (the 252-267 mm parts do not leave room for a second one), so each arm is two prints of about 3.5 h. Only the plate/time numbers are estimates.
 
-## When the size is decided
+## To change the length again
 
-1. Get the exact per-link lengths (and the FEA verdict) from the 57 mm study.
-2. `python -I tools/make_links.py --upper-total U --under-total D --out stl/new_final` (rerun `tools/validate_lengthen.py` if the tool changed).
-3. `LINKS_DIR=stl/new_final python tools/slice_kit.py <orca AppRun> <orca profiles> <workdir>` and `tools/estimate_parts.py` (see `slicer/README.md`); replace `stl/new_extended/` and the `1a`/`1b` 3MFs, regenerate the tables and the feh deck (`tools/make_tables.py`, `tools/render_parts.py`).
-4. Update `PARTS.md`, `PRINT_DAY.md` (print plan, times, grams), the leader droop numbers in `LEADER.md`, and remove the ON HOLD banner.
-5. A rail or a second station needs no new links (the study says no new leader plates either); then the kit goes back to its stock-based files and the banner can come off.
+1. `python -I tools/make_links.py --upper-total U --under-total D --out stl/<dir> [--base stock]` (totals are mm beyond the stock link; `--base stock` cuts in the stock section).
+2. `python3 tools/slice_kit.py <orca AppRun> <orca profiles> <workdir> 1_` with `LINKS_DIR=stl/<dir>` and `tools/estimate_parts.py ...` (see `slicer/README.md`); regenerate tables and deck (`tools/make_tables.py`, `tools/render_parts.py`).
+3. Update `PARTS.md`, `PRINT_DAY.md`, `LEADER.md`.
