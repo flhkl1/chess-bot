@@ -1,0 +1,15 @@
+{
+ "case": "e7e5",
+ "variant": "mid6",
+ "err_mm": 5.968802085531742,
+ "tilt_deg": 0.0,
+ "displaced": [],
+ "on_square": true,
+ "clock_btn_mm": {
+  "w": 0.00039240000000000005,
+  "b": 0.01035975408323459
+ },
+ "ticks": 507,
+ "n_squares_after": 32,
+ "expected_squares": 32
+}
