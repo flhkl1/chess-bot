@@ -29,6 +29,7 @@ class MoveResult:
     timeline: list = field(default_factory=list)
     motion: dict = field(default_factory=dict)
     adjusts: list = field(default_factory=list)
+    events: list = field(default_factory=list)
     max_tilt: float = 0.0
 
 
@@ -55,6 +56,9 @@ class Player:
         self.adjust = False
         self.adjust_log = []
         self.attempt_log = []
+        self.events, self.attempt, self.t_ply = [], 0, 0.0
+        for _k, _s in enumerate(self.skills):
+            _s.emit = (lambda typ, piece=None, sq=None, text="", k=_k: self.emit(typ, k, piece, sq, text))
 
     def robot_for(self, white: bool) -> int:
         return self.w.L.robot_of_color(white)
@@ -90,10 +94,28 @@ class Player:
                 if e.phase not in ("plan_place",):
                     raise
 
-    def _relocate(self, name, sq_from, sq_to):
+    def _relocate(self, name, sq_from, sq_to, adjust=True):
         self.mo.pick(name, self.estimate(name, sq_from))
         self.mo.place(self.w.L.square_xy(sq_to), where=("sq", sq_to))
-        self.maybe_adjust(name, sq_to)
+        if adjust:
+            self.maybe_adjust(name, sq_to)
+
+    def _relocate_low(self, name, a, b, sc, adjust=True):
+        """relocate with a LOW grasp first (lowest carry height, what the arm can reach next to its own base), less low and finally the
+        normal grasp when the neighbours do not leave room for the low one (only failures before the grasp are retried)."""
+        last = None
+        for bias in (-0.016, -0.011, -0.006, 0.0):
+            self.mo.gh_bias = bias * sc
+            try:
+                self._relocate(name, a, b, adjust=adjust)
+                self.mo.gh_bias = 0.0
+                return
+            except Fail as e:
+                last = e
+                if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
+                    break
+        self.mo.gh_bias = 0.0
+        raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
     adjust_frac = 0.18            # re-centre when the wrist camera measures more than this fraction of a square
@@ -111,6 +133,8 @@ class Player:
         off = float(np.linalg.norm(est - c))
         rec = dict(sq=sq, score=float(sc), measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
         if (self.adjust_frac * w.L.square < off < 0.5 * w.L.square and sc > 0.45) or force:
+            self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")          # Art. 4.2: announce before touching a piece to adjust it
+            self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
             try:
                 mo.pick(name, est)
                 mo.place(c, where=("sq", sq))
@@ -141,6 +165,8 @@ class Player:
         self.mo.tilt_used = []
         t0, s0 = time.time(), w.srv.t
         self.rk = self.robot_for(white)
+        self.events, self.t_ply = [], w.clock.t
+        self.emit("ply_start", self.rk, None, None, mv.uci())
         self.mo = self.skills[self.rk]
         mover = self.sq2name.get(f)
         involved = {mover}
@@ -162,19 +188,24 @@ class Player:
                 self._to_graveyard(victim, vsq)
                 del self.sq2name[vsq]
             if kind == "castle":
-                # rook FIRST: the tall king never has to be crossed by a carried rook (near the base the arm cannot lift a rook over
-                # a king); the king then crosses the low rook, which is easy
+                # FIDE Art. 3.8.2 / 4.4(b): the KING moves first (two squares towards the rook, over the empty crossing square), THEN the rook
+                # is transferred to the square the king crossed (over the king). Never rook first.
                 rf, rt = self._rook_squares(board, mv)
+                sc_ = max(1.0, self.w.L.piece_scale)
+                phase = "king"
+                self._relocate(mover, f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's
                 rook = self.sq2name.pop(rf)
                 involved.add(rook)
                 phase = "rook"
-                self._relocate(rook, rf, rt)
+                self._relocate_low(rook, rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
                 self.sq2name[rt] = rook
-                phase = "king"
-                self._relocate(mover, f, t)
+                self.maybe_adjust(rook, rt)
+                self.maybe_adjust(mover, t)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
+                if mv.promotion != chess.QUEEN:             # only spare QUEENS exist in the scene: never play an under-promotion as a queen (Art. 3.7.3.3)
+                    raise Fail("promotion", f"no spare piece for under-promotion to {chess.piece_name(mv.promotion)}")
                 spare = f"{'w' if white else 'b'}_Q_1"
                 involved.add(spare)
                 phase = "promote_queen"
@@ -214,10 +245,21 @@ class Player:
             res.phase = res.phase or "knock"
             res.why = res.why or f"knocked {res.knocked}"
         res.sim_s, res.wall_s = w.srv.t - s0 , time.time() - t0
+        self.emit("ply_end", self.rk, None, None, mv.uci() + (" ok" if res.ok else " FAIL " + res.phase))
+        res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
         res.max_tilt = float(max(self.mo.tilt_used, default=0.0))
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         return res
+
+    def emit(self, typ, arm, piece=None, sq=None, text=""):
+        """FIDE-arbiter event: dict(type, frame, t, arm, piece, sq, text, attempt) (frame = absolute trace frame)."""
+        tr = getattr(self.skills[min(arm, len(self.skills) - 1)], "trace", None)
+        e = dict(type=typ, frame=(tr.frames() if tr is not None else -1), t=round(self.w.clock.t - self.t_ply, 3), arm=arm, piece=piece,
+                 sq=sq, text=text, attempt=self.attempt)
+        self.events.append(e)
+        if tr is not None:
+            tr.events.append(e)
 
     # ---- checkpoint / retry -----------------------------------------------------------------------------
     def checkpoint(self):
@@ -254,6 +296,7 @@ class Player:
             for s in self.skills:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
                 s.open_extra = (0.009, 0.006, 0.004, 0.0025, 0.0025, 0.0025)[min(k, 5)]     # retries also narrow the jaw opening
+            self.attempt = k
             r = self.play(board, mv)
             if r.ok:
                 break

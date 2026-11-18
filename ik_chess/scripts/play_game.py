@@ -42,6 +42,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
     ap.add_argument("--piece-set", default="polyhaven_staunton", help="kripner (lathe) | polyhaven_staunton | khronos_abeautifulgame (real Staunton meshes, asymmetric knights)")
+    ap.add_argument("--near-gap", type=float, default=None, help="pan axis to playing area (m); default = the arm rule")
     ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
@@ -51,7 +52,7 @@ def main():
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
     sq = a.square or default_square(a.arm)
-    L = layout_for(sq, a.arm, two_robots=True, border=a.border, piece_set=a.piece_set)
+    L = layout_for(sq, a.arm, two_robots=True, border=a.border, piece_set=a.piece_set, **({'near_gap': a.near_gap} if a.near_gap else {}))
     w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset, knight_tidy=not a.random_knights)
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
@@ -78,6 +79,8 @@ def main():
         tr.q, tr.cap, tr.flag, tr.n = st["tr"][:4]
         if len(st["tr"]) > 4:
             tr.ctrl, tr.tau, tr.plans = st["tr"][4:7]
+        if len(st["tr"]) > 7:
+            tr.events, tr.plyarr, tr.aborted = st["tr"][7:10]
         log, start = st["log"], st["ply"]
         for mv in moves[:start]:
             board.push(mv)
@@ -99,12 +102,12 @@ def main():
         print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
               f"wall={time.time() - t_start:.0f}s", flush=True)
         log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
-                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log)))
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events))
         if not r.ok:
             break
         board.push(mv)
         json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
-        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
     tr.hold(60)

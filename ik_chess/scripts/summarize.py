@@ -28,7 +28,7 @@ def wilson(k, n, z=1.96):
 
 
 def cond(r):
-    c = r["mode"] + ("+adjust" if r.get("adjust") else "")
+    c = r["mode"] + ("+adjust" if r.get("adjust") else "") + (f" retry{r['retries_allowed']}" if r.get("retries_allowed") else "")
     if r.get("rot") or r.get("trans"):
         c += f" rot{r['rot']:g}/tr{r['trans']:g}"
     if r["cfg"]["piece_set"] != "kripner" or r["cfg"]["style"] != "walnut":
@@ -40,14 +40,15 @@ out = []
 groups = defaultdict(list)
 for r in rows:
     groups[(r["arm_"], cond(r))].append(r)
-out.append("| arm | condition | n | success | 95% CI | knock | median err mm | mean time s | max tilt |")
-out.append("|---|---|---|---|---|---|---|---|---|")
+out.append("| arm | condition | n | success | 95% CI | first-try success | knock | median err mm | mean time s | max tilt |")
+out.append("|---|---|---|---|---|---|---|---|---|---|")
 for (arm, c), rs in sorted(groups.items()):
     k = sum(r["ok"] for r in rs)
     lo, hi = wilson(k, len(rs))
     errs = [r["err_mm"] for r in rs if r["ok"] and np.isfinite(r["err_mm"])]
     kn = sum(1 for r in rs if r["knocked"])
-    out.append(f"| {arm} | {c} | {len(rs)} | {k/len(rs)*100:.0f}% | {lo*100:.0f}-{hi*100:.0f}% | {kn} | {np.median(errs) if errs else float('nan'):.1f} | {np.mean([r['sim_s'] for r in rs]):.1f} | {max(r['max_tilt'] for r in rs):.0f} |")
+    ft = sum(r.get("first_try_ok", r["ok"]) for r in rs)
+    out.append(f"| {arm} | {c} | {len(rs)} | {k/len(rs)*100:.0f}% | {lo*100:.0f}-{hi*100:.0f}% | {ft/len(rs)*100:.0f}% | {kn} | {np.median(errs) if errs else float('nan'):.1f} | {np.mean([r['sim_s'] for r in rs]):.1f} | {max(r['max_tilt'] for r in rs):.0f} |")
 out.append("")
 out.append("Per move type (all conditions pooled, per arm):")
 out.append("| arm | kind | n | success |")

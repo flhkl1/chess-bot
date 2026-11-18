@@ -164,11 +164,13 @@ class Motion:
         self._pq, self._pc = [], []
         self.ev = []
         self.log_ik = False
+        self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.plan_sink = None          # callable(dict) -> None: receives every executed trajectory (planned TCP polyline) for traces / viewers
         self._kind = "move"
         self._reach = {}
         self.gh_bump = 0.0
+        self.gh_bias = 0.0          # added to every grasp height: negative = grasp low on the piece (a lower carry height near the base)
         self.refine_log = []
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
@@ -203,7 +205,7 @@ class Motion:
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
-        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump
+        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
@@ -407,6 +409,10 @@ class Motion:
         if not defer:
             self.flush()
 
+    def _emit(self, typ, piece=None, sq=None, text=""):
+        if self.emit is not None:
+            self.emit(typ, piece, sq, text)
+
     def _ev(self, label):
         self.ev.append((label, round(self.srv.t, 2)))
 
@@ -585,6 +591,7 @@ class Skills(Motion):
                 self._go(pts)
                 self.at_home = True
                 self._kind = "park"
+                self._emit("home")
                 self._ev("home")
                 return True
         raise Fail("home", "no collision-free path home")
@@ -696,6 +703,7 @@ class Skills(Motion):
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
+        self._emit("grasp", name, self.w.L.square_of_xy(self.w.pos(name)[:2]))
         self._ev("grasped")
         return plan
 
@@ -816,6 +824,7 @@ class Skills(Motion):
         self.srv.wait(0.1)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"
+        self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
@@ -879,6 +888,7 @@ def _press(self, xy, who):
     srv.wait(0.1)
     pressed = self.max_btn[who] >= 0.7 * L.button_travel
     self._ev("pressed")
+    self._emit("press", None, f"button:{who}")
     self._go(self.with_g(qs[::-1], closed), defer=True)     # lift off; deferred (blends into the next move / home)
     if not pressed:
         raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
