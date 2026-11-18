@@ -20,7 +20,7 @@ The **only physical difference** is that the old upper arm and forearm are repla
 
 - Links 125 mm longer (upper arm 142.2 to 282.2 mm, forearm 130.7 to 280.7 mm; joint-to-joint 254 and 285 mm), identical on follower and leader (57 mm study, #31).
 - **Shoulder gravity spring on both arms** (one extension spring each, 0.306 N/mm, 70 mm free length, rated for 40 N and 180 mm; spec, printed anchors, test and shopping list in `README.md`): peak static shoulder torque 2.23 to 1.09 N*m on the follower, 1.91 to 0.77 N*m on the leader. The anchors are printed into the shoulder bracket and the upper arm: no hardware.
-- **Base:** 250 x 250 x 12 mm plywood (about 0.7 kg) with the pan axis about 45 mm from the front edge (the plate must not overhang the board border; drawing `drawings/base_plate.png`); base bolted through its two slots (M5 x 20), plate held down at its four corners (#8 x 45 mm wood screws 20 mm in from each edge into a bench board).
+- **Base:** 250 x 250 x 12 mm plywood (about 0.7 kg) with the pan axis about 45 mm from the front edge (the plate must not overhang the board border; drawing `drawings/base_plate.png`); base bolted through its two slots (M5 x 20), plate held down at its four corners (M4 x 40 bolt, O12 washer, T-nut or insert in an 18 mm bench board, 20 mm in from each edge).
 - **Cables:** about +300 mm on the elbow and wrist-flex cables vs stock (the earlier +100 / +250 mm figures were for the +50 / +125 mm links).
 - Longer cable runs.
 - More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); all servos on both arms are 12 V STS3215 (30 kg*cm; user, 2026-11-17, see `BOM.md`): see "12 V buses" in `BOM.md` (board accepts 9-12.6 V, one 12 V 5 A+ supply per arm, never mix voltages on one bus, recalibrate after the swap).
@@ -53,7 +53,7 @@ Daisy-chain the bus exactly as the stock guide shows.
 
 - [ ] Each joint moves through its full range by hand with motors off, with no cable pulling.
 - [ ] All six servos answer on the bus (`lerobot-find-port`, then a calibration run reads all of them).
-- [ ] Base plate held down at its four corners (250 x 250 x 12 mm plate, #8 x 45 mm screws into a bench board); the arm holds the READY pose for 60 s without sagging or buzzing (shoulder-lift and elbow are the ones that matter).
+- [ ] Base plate held down at its four corners (250 x 250 x 12 mm plate, M4 bolts with O12 washers into T-nuts/inserts in an 18 mm bench board; luggage-scale test of `docs/ANTI_TIP.md` done); the arm holds the READY pose for 60 s without sagging or buzzing (shoulder-lift and elbow are the ones that matter).
 - [ ] `lerobot-calibrate` finished and `calib/lerobot/` committed.
 - [ ] URDF updated; `python src/robot/check_setup.py wrist` overlay lines up.
 - [ ] Touch test on the 4 board corners: error in mm written down (PLAN.md metric).
@@ -62,3 +62,15 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] Both arms on their own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected.
 - [ ] Shoulder gravity springs fitted on both arms (not designed in this kit); the follower holds READY and a stretched pose without the shoulder servo buzzing.
 - [ ] First long link: servo fit checked and sag measured before the other three were printed.
+
+## Two-piece links: splice assembly, dowel pins and re-torque (issues #60, #67)
+
+For each split link (4 plates, 8 M3 x 20 screws, 8 nyloc nuts, 8 dowel pins of 3 mm):
+1. Drop the 8 nyloc nuts into the hex pockets of the rail cores (from the bottom side, ring side toward the bottom plate) and lay the two bottom plates in their pockets.
+2. Turn the link over, push the tenon of piece A into the mortise of piece B, lay the two top plates in their pockets (the counterbores face up).
+3. Fit the 8 M3 x 20 screws from the top and tighten to firm (do not crush the PLA; the screws clamp the stack, they do not carry the shear).
+4. **Ream the 8 dowel holes (printed 2.85 mm) to 3.0 mm through the whole stack (plate, core, plate) with a 3.0 mm drill bit turned by hand, then press the 8 steel dowel pins in** (a light tap is enough; if a pin is loose the hole was reamed oversize: use that hole for a drop of cyanoacrylate or move on to a spare pin). The dowels carry the shear in bearing on the PLA hole walls.
+5. Check that the plates sit flush, that the link is straight against a ruler, and that nothing rocks.
+6. **Re-torque:** re-tighten the 8 screws after the first hour under load (or after the first hour of teleoperation) and again after one week; PLA creeps under the clamp load, the nyloc nuts keep their grip and the dowels keep the alignment. Mark each screw head with a dot of paint so a turned screw is visible.
+
+**Leader forearm:** use the two-piece forearm, with piece A printed upright (`6_split_forearm_A_yup`); the elbow-end hole pattern sees the hand load in the layer plane (README, "Leader forearm: elbow-end yoke").
