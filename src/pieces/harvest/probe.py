@@ -5,7 +5,7 @@ Run read_frames.py over data/harvest/probe/all through dibs between the two step
 import json, os, sys, time, glob
 import numpy as np
 sys.path[:0] = ["src/pieces/harvest", "src/pieces/real/stress", "src/pieces"]
-FR = [0.12, 0.28, 0.44, 0.6, 0.76]
+FR = [0.15, 0.35, 0.55, 0.75]
 P = "data/harvest/probe"
 
 

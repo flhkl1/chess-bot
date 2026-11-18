@@ -1,11 +1,11 @@
 # ruff: noqa
-"""feh deck of the harvest: results/pieces/harvest/feh/ (gitignored: YouTube frames). python src/pieces/harvest/deck.py"""
+"""feh deck of the harvest: results/pieces/harvest2/feh/ (gitignored: YouTube frames). python src/pieces/harvest/deck.py"""
 import glob, json, os, random, sys
 from collections import Counter
 import cv2, numpy as np
 sys.path.insert(0, "src/pieces/real/stress")
 import deck_lib as L
-L.OUT = "results/pieces/harvest/feh"
+L.OUT = "results/pieces/harvest2/feh"
 import matplotlib.pyplot as plt
 OUT = "data/harvest/out"
 rows = [json.loads(l) for f in sorted(glob.glob(f"{OUT}/*.jsonl")) for l in open(f)]

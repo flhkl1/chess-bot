@@ -16,3 +16,7 @@ Keys: `e`/`0`/space = empty; uppercase `P N B R Q K` = white; lowercase `p n b r
 `1`/`2`/`3` = accept guess; `x` = can't tell; `g` = bad grid/frame; `u`/Backspace = undo;
 arrows = back/forward. Endpoints: `/stats`, `/api/queue`, `/crop/<qid>.jpg`, `/frame/<qid>.jpg`.
 `export.py` writes `{frame,sq,label}` for numeric answers and prints bad frames.
+
+## Results & presentation
+
+The tool is used by the harvest (src/pieces/harvest/README.md, "Results & presentation"): launch `tools/label_ui/run.sh <queue.jsonl> <answers.jsonl>` (default queue `data/harvest/queue/`, scale-up queue `data/harvest/queue2/`), open http://localhost:8765. Results: RESULTS.md HARVEST entries, issue #27, PRs #29 and #42. Deck: `results/pieces/harvest2/feh/` (local only).
