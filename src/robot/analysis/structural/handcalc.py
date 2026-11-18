@@ -74,13 +74,14 @@ def beam(link, ext, w, mat=MAT["PLA"], tab=None, nx=400):
 if __name__ == "__main__":
     import sys
     from run_fe import wrench_cases
-    ext = float(sys.argv[1]) if len(sys.argv) > 1 else 125.0
+    from common import parse_ext, ext_tag, ext_of
+    ext = parse_ext(sys.argv[1]) if len(sys.argv) > 1 else 125.0
     W = wrench_cases(ext)
     out = {}
     for link in ("upper", "fore"):
-        tab = section_table(link, ext)
+        tab = section_table(link, ext_of(link, ext))
         for n, o in W.items():
-            r = beam(link, ext, o[link], tab=tab); out[f"{link}/{n}"] = r
+            r = beam(link, ext_of(link, ext), o[link], tab=tab); out[f"{link}/{n}"] = r
             print(f"{link:5s} {n:28s} sigma {r['sigma_max']:.2f} MPa (y {r['sigma_bend_y']:.2f} z {r['sigma_bend_z']:.2f}) tau {r['tau_max']:.2f} My {r['My_max']:.0f} Mz {r['Mz_max']:.0f} tip {r['tip_defl_mm']:.3f} mm rot {r['tip_rot_mrad']:.2f} mrad")
     from common import RESULTS
-    (RESULTS).mkdir(parents=True, exist_ok=True); (RESULTS / f"handcalc_ext{ext:g}.json").write_text(json.dumps(out, indent=1))
+    (RESULTS).mkdir(parents=True, exist_ok=True); (RESULTS / f"handcalc_ext{ext_tag(ext)}.json").write_text(json.dumps(out, indent=1))

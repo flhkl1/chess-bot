@@ -89,7 +89,8 @@ def evaluate(m, d, st: State, spring=SPRING):
         a = m.joint(j).qposadr[0]; k = m.joint(j).dofadr[0]
         d.qpos[a] = st.q.get(j, 0.0); d.qvel[k] = st.qd.get(j, 0.0); d.qacc[k] = st.qdd.get(j, 0.0)
     mujoco.mj_forward(m, d)
-    for j in JOINTS:                       # mj_forward overwrote qacc with the actuator-driven one: restore the prescribed motion
+    d.qacc[:] = 0.0                        # mj_forward overwrote qacc with the actuator-driven one (incl. wrist_roll / gripper dofs): restore the prescribed motion
+    for j in JOINTS:
         d.qacc[m.joint(j).dofadr[0]] = st.qdd.get(j, 0.0)
     Fs = None
     if st.spring:

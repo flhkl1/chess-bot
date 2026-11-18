@@ -77,6 +77,10 @@ class LinkModel:
             f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=spring)
             d = dict(M=M, f=f)
             pickle.dump(d, open(cf, "wb"))
+        self._setup(d)
+        self.A, self.c = to_print(link)
+
+    def _setup(self, d):
         self.nodes = d["M"]["nodes"]; self.tet10 = d["M"]["tet10"]; self.tet4 = d["M"]["tet4"]; self.f = d["f"]
         self.node_area = np.zeros(len(self.nodes))
         if self.tet10.shape[1] == 8:
@@ -92,7 +96,6 @@ class LinkModel:
                 np.add.at(self.node_area, self.bf[:, k], area / 3)
         self.bnodes = np.unique(self.bf)
         self.boundary_node = np.zeros(len(self.nodes), bool); self.boundary_node[self.bnodes] = True
-        self.A, self.c = to_print(link)
 
     # -- node sets -----------------------------------------------------
     def hole_nodes(self, x, z, y0, y1, r=HOLE_R):
@@ -100,7 +103,8 @@ class LinkModel:
         sel = self.boundary_node & (np.hypot(n[:, 0] - x, n[:, 2] - z) < r) & (n[:, 1] >= y0 - 0.01) & (n[:, 1] <= y1 + 0.01)
         return np.where(sel)[0]
 
-    def pocket_nodes(self, tol=0.7):
+    def pocket_nodes(self, tol=None):
+        tol = tol or (0.9 * self.vox if self.vox else 0.7)
         p, faces = servo_points(self.link, self.ext)
         S = trimesh.Trimesh(p, faces, process=False)
         d, _ = cKDTree(S.sample(300000)).query(self.nodes[self.bnodes])

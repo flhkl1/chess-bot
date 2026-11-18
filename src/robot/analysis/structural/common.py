@@ -140,3 +140,9 @@ def ext_of(link: str, ext) -> float:
 
 def ext_tag(ext) -> str:
     return f"{ext_of('upper', ext):g}_{ext_of('fore', ext):g}"
+
+
+def parse_ext(s: str):
+    """'125' -> 125.0 (both links); '140,150' -> (140.0, 150.0)."""
+    p = [float(x) for x in str(s).split(",")]
+    return p[0] if len(p) == 1 else (p[0], p[1])

@@ -118,7 +118,8 @@ def summarize(o):
 
 if __name__ == "__main__":
     import sys
-    ext = float(sys.argv[1]) if len(sys.argv) > 1 else 125.0
+    from common import parse_ext, ext_tag
+    ext = parse_ext(sys.argv[1]) if len(sys.argv) > 1 else 125.0
     c = Ctx(ext); R = {}
     r, qf = far_pose(ext); R["far_pose"] = dict(r_mm=r, q_deg={k: round(float(np.rad2deg(v)), 1) for k, v in qf.items()})
     for sp in (False, True):
@@ -131,4 +132,4 @@ if __name__ == "__main__":
         R[f"blocked_{tag}"] = {x["name"]: dict(F=round(x["F"], 2), servo={k: round(v, 2) for k, v in x["servo"].items()}, T_prox_up=np.round(x["o"]["upper"]["T_prox"], 0).tolist(),
                                               T_prox_fore=np.round(x["o"]["fore"]["T_prox"], 0).tolist()) for x in blocked_tcp(c, qf, sp)}
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / f"cases_ext{ext:g}.json").write_text(json.dumps(R, indent=1)); print(json.dumps(R, indent=1)[:6000])
+    (RESULTS / f"cases_ext{ext_tag(ext)}.json").write_text(json.dumps(R, indent=1)); print(json.dumps(R, indent=1)[:6000])

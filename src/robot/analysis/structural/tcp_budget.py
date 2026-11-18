@@ -64,7 +64,9 @@ def run(ext, s=57.0, d=70.0, link_tip_mm=0.0):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--ext", type=float, default=125); ap.add_argument("--square", type=float, default=57); ap.add_argument("--d", type=float, default=70)
-    a = ap.parse_args(); out, rows = run(a.ext, a.square, a.d)
-    RESULTS.mkdir(parents=True, exist_ok=True); (RESULTS / f"tcp_budget_ext{a.ext:g}.json").write_text(json.dumps(dict(summary=out, rows=rows), indent=1, default=float))
+    ap = argparse.ArgumentParser(); ap.add_argument("--ext", default="125"); ap.add_argument("--square", type=float, default=57); ap.add_argument("--d", type=float, default=70)
+    a = ap.parse_args()
+    from common import parse_ext, ext_tag
+    ext = parse_ext(a.ext); out, rows = run(ext, a.square, a.d)
+    RESULTS.mkdir(parents=True, exist_ok=True); (RESULTS / f"tcp_budget_ext{ext_tag(ext)}.json").write_text(json.dumps(dict(summary=out, rows=rows), indent=1, default=float))
     print(json.dumps(out, indent=1))

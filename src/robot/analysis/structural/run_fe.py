@@ -90,7 +90,7 @@ def summarize_step(L, res, masks, mat, kd):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ext", type=float, default=125); ap.add_argument("--du", type=float); ap.add_argument("--df", type=float); ap.add_argument("--spring-stl", action="store_true"); ap.add_argument("--vox", type=float, default=None); ap.add_argument("--link", choices=["upper", "fore"], required=True)
+    ap.add_argument("--ext", type=float, default=125); ap.add_argument("--du", type=float); ap.add_argument("--df", type=float); ap.add_argument("--spring-stl", action="store_true"); ap.add_argument("--vox", type=float, default=None); ap.add_argument("--only", default=None); ap.add_argument("--link", choices=["upper", "fore"], required=True)
     ap.add_argument("--mat", default="PLA"); ap.add_argument("--h", type=float, default=6.0); ap.add_argument("--hs", type=float, default=3.0)
     ap.add_argument("--hh", type=float, default=1.2); ap.add_argument("--tag", default="prod"); ap.add_argument("--leader", action="store_true")
     ap.add_argument("--threads", type=int, default=4); ap.add_argument("--kd", type=float, default=0.5)
@@ -99,10 +99,13 @@ def main():
     ext = (a.du, a.df) if a.du is not None else a.ext
     L = LM.LinkModel(a.link, ext, h=a.h, h_surface=a.hs, hs=a.hh, tag=a.tag, spring=a.spring_stl, vox_pitch=a.vox)
     W = wrench_cases(ext, a.leader)
-    names = list(W); loads = []; diag = {}
+    names = [n for n in W if (a.only is None or n in a.only.split(","))]; loads = []; diag = {}
     for n in names:
         f, dg = L.build_loads(W[n][a.link], mat); loads.append(f)
         diag[n] = dict(resF=np.abs(dg["resF"]).max(), resM=np.abs(dg["resM"]).max())
+        tot = np.abs(f).sum() + 1e-9
+        if diag[n]["resF"] > 1e-2 * tot + 0.2:        # loads lost on empty node sets (mesh too coarse for the hole pattern) or inconsistent wrench
+            raise RuntimeError(f"load set of case {n} not in equilibrium: residual {dg['resF']} N (sum |f| = {tot:.1f}); {dg['n_horn']}, pocket {dg['n_pocket']}")
     res, info = L.solve(loads, mat, f"{'ld' if a.leader else 'fo'}_{a.mat}", threads=a.threads)
     masks = region_masks(L, W[names[0]][a.link])
     iface_pk = L.pocket_nodes(); Hh = LM.HORN[a.link]
