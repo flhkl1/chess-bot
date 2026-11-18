@@ -216,3 +216,47 @@ Measure on games held out from training: never test on a game that was trained o
 | Code for this subproject | `src/pieces/` (new), reusing `src/board/` and `src/classifier/` |
 | Recorded frames and labels | `data/pieces/<session>/` (not in git), one PNG plus one JSON per frame (`{"fen": ..., "covered": [squares]}`); share sessions on the team Drive |
 | Results | new entries in `RESULTS.md`, as for every experiment |
+
+## Real photos from many angles (phase 1 of the real-photo direction, 2026-11-14)
+New direction: train on real photos only and test across camera angles (no renders, no synthetic-pretrained weights).
+Plan and checklist: the tracking issue for branch `real-photo-views`. Camera angles of the ChessReD2K photos come from their
+labelled corners (`src/pieces/real/angles_chessred.py`; histograms `results/pieces/real/angle_hist.png`; elevation 15-72 deg,
+median 39, nothing near overhead). Baselines and leave-angles-out runs: RESULTS.md (2026-11-14). View-synthesis survey and the
+generated-view samples: [survey_views.md](survey_views.md). Code: `src/pieces/real/`.
+
+### Capture protocol for your own multi-angle test set (Amazon board and pieces)
+Goal: a small real test set with known positions and many angles, so failure angles can be read off.
+1. **Three positions** (set them up exactly; FENs are checked with python-chess and built into the labelling tool):
+   - **P1**, the start position: `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR`.
+   - **P2**, an opening with castling (no captures): 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 ->
+     `r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1`.
+   - **P3**, a middlegame with captures (both queens still on, one white and one black piece of every other type present):
+     1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 c6 5.Nf3 Bg4 6.h3 Bxf3 7.Qxf3 e6 8.Bd2 Nf6 9.O-O-O Bb4 ->
+     `rn2k2r/pp3ppp/2p1pn2/q7/1b1P4/2N2Q1P/PPPB1PP1/2KR1B1R`.
+2. **Per position take 49 photos:** camera elevation about **15, 30, 45, 60, 75 deg** (angle between the line of sight and the
+   table; a protractor app or a stack of books of known height works) at **8 directions** around the board (direction 0 = behind
+   White, 1 = 45 deg clockwise seen from above, ... 7), plus **1 straight overhead**. 49 x 3 = 147 photos.
+3. **Rules:** phone at 1x zoom (no ultra-wide or telephoto), whole board and its frame in the picture, board roughly centred, about 2 to
+   3 board widths away (like ChessReD), no flash, normal room light, do not move the board or the pieces within a position, keep the
+   phone's default orientation (landscape or portrait, either, but consistent). Write down the real elevation if you can measure it;
+   the angle estimator will recompute it from the corners anyway.
+4. **File names:** `P<position>_e<elevation>_d<direction>.jpg`, overhead as `P1_e90.jpg`. Put them in `data/pieces/user_photos/`.
+5. **Labelling:** `python src/pieces/real/label_tool.py --photos data/pieces/user_photos --out data/pieces/user_photos/labels.json
+   --board <BoardNet checkpoint>`, open http://127.0.0.1:8765, drag the 4 suggested points onto the 4 outer corners of the 8x8 grid
+   (a1, h1, h8, a8; press R to rotate which point is a1), Enter to save. The FEN comes from the file name, once per position.
+   Not yet tried on real user photos (none exist yet).
+
+### Phase 2 proposal (not started): can generated views stand in for real angles?
+All arms train from ImageNet on real photos (+ generated views of those same TRAIN photos), never on renders. Each arm is evaluated once on the
+real test photos per angle bin (elevation 10 deg bins, azimuth 45 deg bins) and, as the main test, on the leave-angles-out sets: the LAO-elev
+version of an arm trains on photos < 45 deg **plus generated views toward >= 45 deg** and is tested on real test photos >= 45 deg (67; 39 at >= 48),
+the LAO-az version trains on White-half photos plus generated Black-half views and is tested on real Black-half photos (149). The user's own
+multi-angle photos (protocol above) are an extra test when they exist.
+| Arm | Extra training data | Generated-view budget | Rough time |
+|---|---|---|---|
+| R0 real only (= BASE / the two LAO baselines, done) | none | 0 | done |
+| R1 + homography views | 6 views per train photo (elevation +-10..25 deg, azimuth +-30..60 deg), exact labels, skewed pieces | 8.6k views (LAO: only toward the held-out range) | views about 15 min on CPU; training about 1-2 h per run |
+| R2 + depth reprojection | 3 views per photo, first fixing the pose problem seen on 2 of 10 photos (orthonormalise R / solve f) and filtering views with the corner-agreement check | 4.3k views | about 5 s per view = about 6 h of generation, then a normal training run |
+| R3 + generative (ViewCrafter_25_512, Colab A100) | 4 clips per photo for about 200 photos; every 4th frame, only frames passing the corner-agreement check | about 800 clips x 50 s = about 11 h of A100 time, about 4.8k candidate views before filtering | depends on the Colab Pro compute-unit budget; first confirm on the phase-1 sample clips that frames follow the camera |
+Decisions needed from the user: Colab compute budget for R3 (and whether the DUSt3R weights' non-commercial licence is acceptable for course use), and whether the user's own photos arrive before phase 2 starts.
+Order: R1 first (cheapest, shows whether any view augmentation helps on the LAO tests), then R2, then R3 only if the Colab sample clips pass the label check.

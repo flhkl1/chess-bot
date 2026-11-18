@@ -1,0 +1,28 @@
+{
+ "multiset": {
+  "king_called": {
+   "P": 36,
+   "N": 11,
+   "B": 224,
+   "R": 40,
+   "Q": 29,
+   "K": 21,
+   "E": 2
+  },
+  "mid_frames_occupied_squares_mean": 4.424710424710424,
+  "mid_frames_n": 777
+ },
+ "cr3": {
+  "king_called": {
+   "P": 24,
+   "N": 3,
+   "B": 228,
+   "R": 54,
+   "Q": 33,
+   "K": 16,
+   "E": 5
+  },
+  "mid_frames_occupied_squares_mean": 2.9665379665379668,
+  "mid_frames_n": 777
+ }
+}

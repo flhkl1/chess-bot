@@ -1,0 +1,710 @@
+{
+ "multiset|median|all259": {
+  "a-f": {
+   "n_frames": 363,
+   "king_called_occupied": "96.4% (94-98) [350/363]",
+   "most_occupied_is_king": "94.5% (92-96) [343/363]",
+   "false_occupied_per_frame_af": 0.028,
+   "false_occupied_per_frame_all": 1.152,
+   "king_type_recall": "7.4% (5-11) [27/363]",
+   "king_white": "98.6% (97-99) [358/363]"
+  },
+  "g-h": {
+   "n_frames": 155,
+   "king_called_occupied": "47.7% (40-56) [74/155]",
+   "most_occupied_is_king": "37.4% (30-45) [58/155]",
+   "false_occupied_per_frame_af": 0.006,
+   "false_occupied_per_frame_all": 1.329,
+   "king_type_recall": "16.1% (11-23) [25/155]",
+   "king_white": "69.0% (61-76) [107/155]"
+  },
+  "all": {
+   "n_frames": 518,
+   "king_called_occupied": "81.9% (78-85) [424/518]",
+   "most_occupied_is_king": "77.4% (74-81) [401/518]",
+   "false_occupied_per_frame_af": 0.021,
+   "false_occupied_per_frame_all": 1.205,
+   "king_type_recall": "10.0% (8-13) [52/518]",
+   "king_white": "89.8% (87-92) [465/518]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 127,
+    "a_known_source": "95.3% (90-98) [121/127]",
+    "b_no_prior": "96.1% (91-98) [122/127]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 54,
+    "a_known_source": "37.0% (25-50) [20/54]",
+    "b_no_prior": "44.4% (32-58) [24/54]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 55,
+    "a_known_source": "83.6% (72-91) [46/55]",
+    "b_no_prior": "47.3% (35-60) [26/55]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 23,
+    "a_known_source": "39.1% (22-59) [9/23]",
+    "b_no_prior": "26.1% (13-46) [6/23]"
+   }
+  },
+  "move": {
+   "n_episodes": 259,
+   "a_known_source_exact": "75.7% (70-81) [196/259]",
+   "a_target_only": "78.4% (73-83) [203/259]",
+   "b_no_prior_exact": "68.7% (63-74) [178/259]",
+   "b_source_only": "79.9% (75-84) [207/259]",
+   "b_target_only": "82.6% (78-87) [214/259]"
+  }
+ },
+ "multiset|median|old44": {
+  "a-f": {
+   "n_frames": 59,
+   "king_called_occupied": "93.2% (84-97) [55/59]",
+   "most_occupied_is_king": "89.8% (80-95) [53/59]",
+   "false_occupied_per_frame_af": 0.051,
+   "false_occupied_per_frame_all": 1.22,
+   "king_type_recall": "5.1% (2-14) [3/59]",
+   "king_white": "94.9% (86-98) [56/59]"
+  },
+  "g-h": {
+   "n_frames": 29,
+   "king_called_occupied": "48.3% (31-66) [14/29]",
+   "most_occupied_is_king": "37.9% (23-56) [11/29]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.448,
+   "king_type_recall": "17.2% (8-35) [5/29]",
+   "king_white": "72.4% (54-85) [21/29]"
+  },
+  "all": {
+   "n_frames": 88,
+   "king_called_occupied": "78.4% (69-86) [69/88]",
+   "most_occupied_is_king": "72.7% (63-81) [64/88]",
+   "false_occupied_per_frame_af": 0.034,
+   "false_occupied_per_frame_all": 1.295,
+   "king_type_recall": "9.1% (5-17) [8/88]",
+   "king_white": "87.5% (79-93) [77/88]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 19,
+    "a_known_source": "94.7% (75-99) [18/19]",
+    "b_no_prior": "94.7% (75-99) [18/19]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 11,
+    "a_known_source": "27.3% (10-57) [3/11]",
+    "b_no_prior": "36.4% (15-65) [4/11]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 10,
+    "a_known_source": "90.0% (60-98) [9/10]",
+    "b_no_prior": "70.0% (40-89) [7/10]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 4,
+    "a_known_source": "25.0% (5-70) [1/4]",
+    "b_no_prior": "25.0% (5-70) [1/4]"
+   }
+  },
+  "move": {
+   "n_episodes": 44,
+   "a_known_source_exact": "70.5% (56-82) [31/44]",
+   "a_target_only": "72.7% (58-84) [32/44]",
+   "b_no_prior_exact": "68.2% (53-80) [30/44]",
+   "b_source_only": "79.5% (65-89) [35/44]",
+   "b_target_only": "77.3% (63-87) [34/44]"
+  }
+ },
+ "multiset|frame|all259": {
+  "a-f": {
+   "n_frames": 363,
+   "king_called_occupied": "76.6% (72-81) [278/363]",
+   "most_occupied_is_king": "61.2% (56-66) [222/363]",
+   "false_occupied_per_frame_af": 0.369,
+   "false_occupied_per_frame_all": 1.163,
+   "king_type_recall": "19.0% (15-23) [69/363]",
+   "king_white": "96.7% (94-98) [351/363]"
+  },
+  "g-h": {
+   "n_frames": 155,
+   "king_called_occupied": "29.0% (22-37) [45/155]",
+   "most_occupied_is_king": "27.1% (21-35) [42/155]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 0.981,
+   "king_type_recall": "15.5% (11-22) [24/155]",
+   "king_white": "73.5% (66-80) [114/155]"
+  },
+  "all": {
+   "n_frames": 518,
+   "king_called_occupied": "62.4% (58-66) [323/518]",
+   "most_occupied_is_king": "51.0% (47-55) [264/518]",
+   "false_occupied_per_frame_af": 0.259,
+   "false_occupied_per_frame_all": 1.108,
+   "king_type_recall": "18.0% (15-21) [93/518]",
+   "king_white": "89.8% (87-92) [465/518]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 127,
+    "a_known_source": "57.5% (49-66) [73/127]",
+    "b_no_prior": "40.2% (32-49) [51/127]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 54,
+    "a_known_source": "20.4% (12-33) [11/54]",
+    "b_no_prior": "13.0% (6-24) [7/54]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 55,
+    "a_known_source": "65.5% (52-77) [36/55]",
+    "b_no_prior": "21.8% (13-34) [12/55]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 23,
+    "a_known_source": "43.5% (26-63) [10/23]",
+    "b_no_prior": "8.7% (2-27) [2/23]"
+   }
+  },
+  "move": {
+   "n_episodes": 259,
+   "a_known_source_exact": "50.2% (44-56) [130/259]",
+   "a_target_only": "51.4% (45-57) [133/259]",
+   "b_no_prior_exact": "27.8% (23-34) [72/259]",
+   "b_source_only": "51.7% (46-58) [134/259]",
+   "b_target_only": "52.5% (46-59) [136/259]"
+  }
+ },
+ "multiset|frame|old44": {
+  "a-f": {
+   "n_frames": 59,
+   "king_called_occupied": "78.0% (66-87) [46/59]",
+   "most_occupied_is_king": "62.7% (50-74) [37/59]",
+   "false_occupied_per_frame_af": 0.407,
+   "false_occupied_per_frame_all": 1.169,
+   "king_type_recall": "16.9% (9-28) [10/59]",
+   "king_white": "96.6% (88-99) [57/59]"
+  },
+  "g-h": {
+   "n_frames": 29,
+   "king_called_occupied": "24.1% (12-42) [7/29]",
+   "most_occupied_is_king": "27.6% (15-46) [8/29]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.0,
+   "king_type_recall": "13.8% (5-31) [4/29]",
+   "king_white": "82.8% (65-92) [24/29]"
+  },
+  "all": {
+   "n_frames": 88,
+   "king_called_occupied": "60.2% (50-70) [53/88]",
+   "most_occupied_is_king": "51.1% (41-61) [45/88]",
+   "false_occupied_per_frame_af": 0.273,
+   "false_occupied_per_frame_all": 1.114,
+   "king_type_recall": "15.9% (10-25) [14/88]",
+   "king_white": "92.0% (84-96) [81/88]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 19,
+    "a_known_source": "63.2% (41-81) [12/19]",
+    "b_no_prior": "47.4% (27-68) [9/19]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 11,
+    "a_known_source": "9.1% (2-38) [1/11]",
+    "b_no_prior": "0.0% (0-26) [0/11]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 10,
+    "a_known_source": "70.0% (40-89) [7/10]",
+    "b_no_prior": "20.0% (6-51) [2/10]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 4,
+    "a_known_source": "50.0% (15-85) [2/4]",
+    "b_no_prior": "25.0% (5-70) [1/4]"
+   }
+  },
+  "move": {
+   "n_episodes": 44,
+   "a_known_source_exact": "50.0% (36-64) [22/44]",
+   "a_target_only": "52.3% (38-66) [23/44]",
+   "b_no_prior_exact": "27.3% (16-42) [12/44]",
+   "b_source_only": "50.0% (36-64) [22/44]",
+   "b_target_only": "54.5% (40-68) [24/44]"
+  }
+ },
+ "multiset|cons|all259": {
+  "a-f": {
+   "n_frames": 363,
+   "king_called_occupied": "99.4% (98-100) [361/363]",
+   "most_occupied_is_king": "98.6% (97-99) [358/363]",
+   "false_occupied_per_frame_af": 0.025,
+   "false_occupied_per_frame_all": 1.165,
+   "king_type_recall": "5.8% (4-9) [21/363]",
+   "king_white": "99.4% (98-100) [361/363]"
+  },
+  "g-h": {
+   "n_frames": 155,
+   "king_called_occupied": "51.0% (43-59) [79/155]",
+   "most_occupied_is_king": "40.6% (33-49) [63/155]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.271,
+   "king_type_recall": "16.1% (11-23) [25/155]",
+   "king_white": "68.4% (61-75) [106/155]"
+  },
+  "all": {
+   "n_frames": 518,
+   "king_called_occupied": "84.9% (82-88) [440/518]",
+   "most_occupied_is_king": "81.3% (78-84) [421/518]",
+   "false_occupied_per_frame_af": 0.017,
+   "false_occupied_per_frame_all": 1.197,
+   "king_type_recall": "8.9% (7-12) [46/518]",
+   "king_white": "90.2% (87-92) [467/518]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 127,
+    "a_known_source": "99.2% (96-100) [126/127]",
+    "b_no_prior": "99.2% (96-100) [126/127]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 54,
+    "a_known_source": "42.6% (30-56) [23/54]",
+    "b_no_prior": "48.1% (35-61) [26/54]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 55,
+    "a_known_source": "89.1% (78-95) [49/55]",
+    "b_no_prior": "49.1% (36-62) [27/55]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 23,
+    "a_known_source": "34.8% (19-55) [8/23]",
+    "b_no_prior": "26.1% (13-46) [6/23]"
+   }
+  },
+  "move": {
+   "n_episodes": 259,
+   "a_known_source_exact": "79.5% (74-84) [206/259]",
+   "a_target_only": "81.9% (77-86) [212/259]",
+   "b_no_prior_exact": "71.4% (66-77) [185/259]",
+   "b_source_only": "83.4% (78-87) [216/259]",
+   "b_target_only": "86.5% (82-90) [224/259]"
+  }
+ },
+ "multiset|cons|old44": {
+  "a-f": {
+   "n_frames": 59,
+   "king_called_occupied": "100.0% (94-100) [59/59]",
+   "most_occupied_is_king": "98.3% (91-100) [58/59]",
+   "false_occupied_per_frame_af": 0.034,
+   "false_occupied_per_frame_all": 1.22,
+   "king_type_recall": "3.4% (1-12) [2/59]",
+   "king_white": "96.6% (88-99) [57/59]"
+  },
+  "g-h": {
+   "n_frames": 29,
+   "king_called_occupied": "51.7% (34-69) [15/29]",
+   "most_occupied_is_king": "41.4% (26-59) [12/29]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.448,
+   "king_type_recall": "10.3% (4-26) [3/29]",
+   "king_white": "75.9% (58-88) [22/29]"
+  },
+  "all": {
+   "n_frames": 88,
+   "king_called_occupied": "84.1% (75-90) [74/88]",
+   "most_occupied_is_king": "79.5% (70-87) [70/88]",
+   "false_occupied_per_frame_af": 0.023,
+   "false_occupied_per_frame_all": 1.295,
+   "king_type_recall": "5.7% (2-13) [5/88]",
+   "king_white": "89.8% (82-95) [79/88]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 19,
+    "a_known_source": "100.0% (83-100) [19/19]",
+    "b_no_prior": "100.0% (83-100) [19/19]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 11,
+    "a_known_source": "36.4% (15-65) [4/11]",
+    "b_no_prior": "36.4% (15-65) [4/11]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 10,
+    "a_known_source": "90.0% (60-98) [9/10]",
+    "b_no_prior": "70.0% (40-89) [7/10]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 4,
+    "a_known_source": "25.0% (5-70) [1/4]",
+    "b_no_prior": "0.0% (0-49) [0/4]"
+   }
+  },
+  "move": {
+   "n_episodes": 44,
+   "a_known_source_exact": "75.0% (61-85) [33/44]",
+   "a_target_only": "77.3% (63-87) [34/44]",
+   "b_no_prior_exact": "68.2% (53-80) [30/44]",
+   "b_source_only": "86.4% (73-94) [38/44]",
+   "b_target_only": "79.5% (65-89) [35/44]"
+  }
+ },
+ "cr3|median|all259": {
+  "a-f": {
+   "n_frames": 363,
+   "king_called_occupied": "95.6% (93-97) [347/363]",
+   "most_occupied_is_king": "94.5% (92-96) [343/363]",
+   "false_occupied_per_frame_af": 0.025,
+   "false_occupied_per_frame_all": 1.499,
+   "king_type_recall": "5.5% (4-8) [20/363]",
+   "king_white": "99.7% (98-100) [362/363]"
+  },
+  "g-h": {
+   "n_frames": 155,
+   "king_called_occupied": "48.4% (41-56) [75/155]",
+   "most_occupied_is_king": "41.3% (34-49) [64/155]",
+   "false_occupied_per_frame_af": 0.006,
+   "false_occupied_per_frame_all": 1.516,
+   "king_type_recall": "20.6% (15-28) [32/155]",
+   "king_white": "76.8% (70-83) [119/155]"
+  },
+  "all": {
+   "n_frames": 518,
+   "king_called_occupied": "81.5% (78-85) [422/518]",
+   "most_occupied_is_king": "78.6% (75-82) [407/518]",
+   "false_occupied_per_frame_af": 0.019,
+   "false_occupied_per_frame_all": 1.504,
+   "king_type_recall": "10.0% (8-13) [52/518]",
+   "king_white": "92.9% (90-95) [481/518]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 127,
+    "a_known_source": "96.1% (91-98) [122/127]",
+    "b_no_prior": "95.3% (90-98) [121/127]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 54,
+    "a_known_source": "42.6% (30-56) [23/54]",
+    "b_no_prior": "48.1% (35-61) [26/54]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 55,
+    "a_known_source": "83.6% (72-91) [46/55]",
+    "b_no_prior": "50.9% (38-64) [28/55]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 23,
+    "a_known_source": "34.8% (19-55) [8/23]",
+    "b_no_prior": "26.1% (13-46) [6/23]"
+   }
+  },
+  "move": {
+   "n_episodes": 259,
+   "a_known_source_exact": "76.8% (71-82) [199/259]",
+   "a_target_only": "79.9% (75-84) [207/259]",
+   "b_no_prior_exact": "69.9% (64-75) [181/259]",
+   "b_source_only": "81.9% (77-86) [212/259]",
+   "b_target_only": "83.0% (78-87) [215/259]"
+  }
+ },
+ "cr3|median|old44": {
+  "a-f": {
+   "n_frames": 59,
+   "king_called_occupied": "91.5% (82-96) [54/59]",
+   "most_occupied_is_king": "91.5% (82-96) [54/59]",
+   "false_occupied_per_frame_af": 0.017,
+   "false_occupied_per_frame_all": 1.559,
+   "king_type_recall": "6.8% (3-16) [4/59]",
+   "king_white": "100.0% (94-100) [59/59]"
+  },
+  "g-h": {
+   "n_frames": 29,
+   "king_called_occupied": "48.3% (31-66) [14/29]",
+   "most_occupied_is_king": "44.8% (28-62) [13/29]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.552,
+   "king_type_recall": "20.7% (10-38) [6/29]",
+   "king_white": "79.3% (62-90) [23/29]"
+  },
+  "all": {
+   "n_frames": 88,
+   "king_called_occupied": "77.3% (67-85) [68/88]",
+   "most_occupied_is_king": "76.1% (66-84) [67/88]",
+   "false_occupied_per_frame_af": 0.011,
+   "false_occupied_per_frame_all": 1.557,
+   "king_type_recall": "11.4% (6-20) [10/88]",
+   "king_white": "93.2% (86-97) [82/88]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 19,
+    "a_known_source": "94.7% (75-99) [18/19]",
+    "b_no_prior": "94.7% (75-99) [18/19]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 11,
+    "a_known_source": "36.4% (15-65) [4/11]",
+    "b_no_prior": "27.3% (10-57) [3/11]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 10,
+    "a_known_source": "100.0% (72-100) [10/10]",
+    "b_no_prior": "70.0% (40-89) [7/10]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 4,
+    "a_known_source": "25.0% (5-70) [1/4]",
+    "b_no_prior": "50.0% (15-85) [2/4]"
+   }
+  },
+  "move": {
+   "n_episodes": 44,
+   "a_known_source_exact": "75.0% (61-85) [33/44]",
+   "a_target_only": "77.3% (63-87) [34/44]",
+   "b_no_prior_exact": "68.2% (53-80) [30/44]",
+   "b_source_only": "81.8% (68-90) [36/44]",
+   "b_target_only": "77.3% (63-87) [34/44]"
+  }
+ },
+ "cr3|frame|all259": {
+  "a-f": {
+   "n_frames": 363,
+   "king_called_occupied": "71.1% (66-75) [258/363]",
+   "most_occupied_is_king": "55.6% (51-61) [202/363]",
+   "false_occupied_per_frame_af": 0.405,
+   "false_occupied_per_frame_all": 1.3,
+   "king_type_recall": "15.4% (12-20) [56/363]",
+   "king_white": "96.7% (94-98) [351/363]"
+  },
+  "g-h": {
+   "n_frames": 155,
+   "king_called_occupied": "26.5% (20-34) [41/155]",
+   "most_occupied_is_king": "25.2% (19-33) [39/155]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.0,
+   "king_type_recall": "37.4% (30-45) [58/155]",
+   "king_white": "77.4% (70-83) [120/155]"
+  },
+  "all": {
+   "n_frames": 518,
+   "king_called_occupied": "57.7% (53-62) [299/518]",
+   "most_occupied_is_king": "46.5% (42-51) [241/518]",
+   "false_occupied_per_frame_af": 0.284,
+   "false_occupied_per_frame_all": 1.21,
+   "king_type_recall": "22.0% (19-26) [114/518]",
+   "king_white": "90.9% (88-93) [471/518]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 127,
+    "a_known_source": "55.1% (46-63) [70/127]",
+    "b_no_prior": "38.6% (31-47) [49/127]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 54,
+    "a_known_source": "20.4% (12-33) [11/54]",
+    "b_no_prior": "11.1% (5-22) [6/54]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 55,
+    "a_known_source": "56.4% (43-69) [31/55]",
+    "b_no_prior": "16.4% (9-28) [9/55]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 23,
+    "a_known_source": "39.1% (22-59) [9/23]",
+    "b_no_prior": "8.7% (2-27) [2/23]"
+   }
+  },
+  "move": {
+   "n_episodes": 259,
+   "a_known_source_exact": "46.7% (41-53) [121/259]",
+   "a_target_only": "48.3% (42-54) [125/259]",
+   "b_no_prior_exact": "25.5% (21-31) [66/259]",
+   "b_source_only": "48.3% (42-54) [125/259]",
+   "b_target_only": "49.0% (43-55) [127/259]"
+  }
+ },
+ "cr3|frame|old44": {
+  "a-f": {
+   "n_frames": 59,
+   "king_called_occupied": "72.9% (60-83) [43/59]",
+   "most_occupied_is_king": "57.6% (45-69) [34/59]",
+   "false_occupied_per_frame_af": 0.39,
+   "false_occupied_per_frame_all": 1.254,
+   "king_type_recall": "16.9% (9-28) [10/59]",
+   "king_white": "96.6% (88-99) [57/59]"
+  },
+  "g-h": {
+   "n_frames": 29,
+   "king_called_occupied": "20.7% (10-38) [6/29]",
+   "most_occupied_is_king": "24.1% (12-42) [7/29]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.0,
+   "king_type_recall": "41.4% (26-59) [12/29]",
+   "king_white": "82.8% (65-92) [24/29]"
+  },
+  "all": {
+   "n_frames": 88,
+   "king_called_occupied": "55.7% (45-66) [49/88]",
+   "most_occupied_is_king": "46.6% (37-57) [41/88]",
+   "false_occupied_per_frame_af": 0.261,
+   "false_occupied_per_frame_all": 1.17,
+   "king_type_recall": "25.0% (17-35) [22/88]",
+   "king_white": "92.0% (84-96) [81/88]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 19,
+    "a_known_source": "68.4% (46-85) [13/19]",
+    "b_no_prior": "42.1% (23-64) [8/19]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 11,
+    "a_known_source": "9.1% (2-38) [1/11]",
+    "b_no_prior": "0.0% (0-26) [0/11]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 10,
+    "a_known_source": "60.0% (31-83) [6/10]",
+    "b_no_prior": "10.0% (2-40) [1/10]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 4,
+    "a_known_source": "50.0% (15-85) [2/4]",
+    "b_no_prior": "25.0% (5-70) [1/4]"
+   }
+  },
+  "move": {
+   "n_episodes": 44,
+   "a_known_source_exact": "50.0% (36-64) [22/44]",
+   "a_target_only": "52.3% (38-66) [23/44]",
+   "b_no_prior_exact": "22.7% (13-37) [10/44]",
+   "b_source_only": "47.7% (34-62) [21/44]",
+   "b_target_only": "47.7% (34-62) [21/44]"
+  }
+ },
+ "cr3|cons|all259": {
+  "a-f": {
+   "n_frames": 363,
+   "king_called_occupied": "98.6% (97-99) [358/363]",
+   "most_occupied_is_king": "97.8% (96-99) [355/363]",
+   "false_occupied_per_frame_af": 0.019,
+   "false_occupied_per_frame_all": 1.545,
+   "king_type_recall": "4.4% (3-7) [16/363]",
+   "king_white": "100.0% (99-100) [363/363]"
+  },
+  "g-h": {
+   "n_frames": 155,
+   "king_called_occupied": "54.2% (46-62) [84/155]",
+   "most_occupied_is_king": "45.2% (38-53) [70/155]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.51,
+   "king_type_recall": "19.4% (14-26) [30/155]",
+   "king_white": "74.2% (67-80) [115/155]"
+  },
+  "all": {
+   "n_frames": 518,
+   "king_called_occupied": "85.3% (82-88) [442/518]",
+   "most_occupied_is_king": "82.0% (79-85) [425/518]",
+   "false_occupied_per_frame_af": 0.014,
+   "false_occupied_per_frame_all": 1.535,
+   "king_type_recall": "8.9% (7-12) [46/518]",
+   "king_white": "92.3% (90-94) [478/518]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 127,
+    "a_known_source": "99.2% (96-100) [126/127]",
+    "b_no_prior": "99.2% (96-100) [126/127]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 54,
+    "a_known_source": "44.4% (32-58) [24/54]",
+    "b_no_prior": "53.7% (41-66) [29/54]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 55,
+    "a_known_source": "90.9% (80-96) [50/55]",
+    "b_no_prior": "52.7% (40-65) [29/55]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 23,
+    "a_known_source": "30.4% (16-51) [7/23]",
+    "b_no_prior": "21.7% (10-42) [5/23]"
+   }
+  },
+  "move": {
+   "n_episodes": 259,
+   "a_known_source_exact": "79.9% (75-84) [207/259]",
+   "a_target_only": "82.2% (77-86) [213/259]",
+   "b_no_prior_exact": "73.0% (67-78) [189/259]",
+   "b_source_only": "84.6% (80-88) [219/259]",
+   "b_target_only": "86.5% (82-90) [224/259]"
+  }
+ },
+ "cr3|cons|old44": {
+  "a-f": {
+   "n_frames": 59,
+   "king_called_occupied": "98.3% (91-100) [58/59]",
+   "most_occupied_is_king": "96.6% (88-99) [57/59]",
+   "false_occupied_per_frame_af": 0.017,
+   "false_occupied_per_frame_all": 1.525,
+   "king_type_recall": "8.5% (4-18) [5/59]",
+   "king_white": "100.0% (94-100) [59/59]"
+  },
+  "g-h": {
+   "n_frames": 29,
+   "king_called_occupied": "55.2% (38-72) [16/29]",
+   "most_occupied_is_king": "44.8% (28-62) [13/29]",
+   "false_occupied_per_frame_af": 0.0,
+   "false_occupied_per_frame_all": 1.586,
+   "king_type_recall": "20.7% (10-38) [6/29]",
+   "king_white": "79.3% (62-90) [23/29]"
+  },
+  "all": {
+   "n_frames": 88,
+   "king_called_occupied": "84.1% (75-90) [74/88]",
+   "most_occupied_is_king": "79.5% (70-87) [70/88]",
+   "false_occupied_per_frame_af": 0.011,
+   "false_occupied_per_frame_all": 1.545,
+   "king_type_recall": "12.5% (7-21) [11/88]",
+   "king_white": "93.2% (86-97) [82/88]"
+  },
+  "move_by_region": {
+   "src a-f / tgt a-f": {
+    "n": 19,
+    "a_known_source": "100.0% (83-100) [19/19]",
+    "b_no_prior": "100.0% (83-100) [19/19]"
+   },
+   "src a-f / tgt g-h": {
+    "n": 11,
+    "a_known_source": "36.4% (15-65) [4/11]",
+    "b_no_prior": "36.4% (15-65) [4/11]"
+   },
+   "src g-h / tgt a-f": {
+    "n": 10,
+    "a_known_source": "100.0% (72-100) [10/10]",
+    "b_no_prior": "70.0% (40-89) [7/10]"
+   },
+   "src g-h / tgt g-h": {
+    "n": 4,
+    "a_known_source": "25.0% (5-70) [1/4]",
+    "b_no_prior": "25.0% (5-70) [1/4]"
+   }
+  },
+  "move": {
+   "n_episodes": 44,
+   "a_known_source_exact": "77.3% (63-87) [34/44]",
+   "a_target_only": "79.5% (65-89) [35/44]",
+   "b_no_prior_exact": "70.5% (56-82) [31/44]",
+   "b_source_only": "86.4% (73-94) [38/44]",
+   "b_target_only": "84.1% (71-92) [37/44]"
+  }
+ }
+}

@@ -214,11 +214,11 @@ def heatmaps(pts81, corners4, sigma0=1.7, sigma1=2.2):
     return hm
 
 
-def letterbox_map(W, H, rng, train):
+def letterbox_map(W, H, rng, train, lo=-0.25, hi=0.45):
     """Affine A: source(distorted image) px -> 512 input px. Random scale/shift (board may be anywhere)."""
     s = IN / max(W, H)
     if train:
-        s *= np.exp(rng.uniform(-0.25, 0.45))
+        s *= np.exp(rng.uniform(lo, hi))
     cx = W / 2 + rng.uniform(-0.2, 0.2) * W * (1 if train else 0)
     cy = H / 2 + rng.uniform(-0.2, 0.2) * H * (1 if train else 0)
     A = np.array([[s, 0, IN / 2 - s * cx], [0, s, IN / 2 - s * cy]])

@@ -16,6 +16,18 @@ third_party/
 
 __pycache__/
 .DS_Store
+results/pieces/real/stress/chessq_*.json
+!results/pieces/real/stress/chessq_report*.json
+results/pieces/real/stress/fenit_*.json
+__pycache__/
+*.pyc
+results/pieces/real/stress/feh/
+results/pieces/real/multiset/feh/
+data/
+results/pieces/real/overhead/feh/
+results/pieces/overhead/probs_*.npz
+results/pieces/rules/*.pkl
+results/pieces/real/rules/feh/
 
 # checkpoints (download per README: scripts/get_checkpoint.sh)
 checkpoints/

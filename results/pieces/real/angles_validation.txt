@@ -1,0 +1,20 @@
+n 1500 f solvable 0.999
+true elev   10-30   n=  51  |f err| median   0.00%  |elev err| median 0.00 deg, p95 0.00 deg
+true elev   30-45   n= 146  |f err| median   0.00%  |elev err| median 0.00 deg, p95 0.00 deg
+true elev   45-60   n= 346  |f err| median   0.00%  |elev err| median 0.00 deg, p95 0.00 deg
+true elev   60-75   n= 588  |f err| median   0.00%  |elev err| median 0.00 deg, p95 0.00 deg
+true elev   75-85   n= 292  |f err| median   0.00%  |elev err| median 0.00 deg, p95 0.00 deg
+true elev   85-90   n=  77  |f err| median   0.00%  |elev err| median 0.00 deg, p95 0.01 deg
+check renderer elev_deg vs computed: 10.79
+noise 0.15% of width:
+   true elev  10-30   n=  38  |elev err| median 0.58, p95 4.65 deg, fallback f used 3%
+   true elev  30-45   n= 123  |elev err| median 0.40, p95 2.94 deg, fallback f used 0%
+   true elev  45-60   n= 267  |elev err| median 0.59, p95 5.35 deg, fallback f used 1%
+   true elev  60-75   n= 476  |elev err| median 0.78, p95 4.49 deg, fallback f used 4%
+   true elev  75-90   n= 296  |elev err| median 0.91, p95 3.83 deg, fallback f used 35%
+noise 0.50% of width:
+   true elev  10-30   n=  38  |elev err| median 1.06, p95 4.54 deg, fallback f used 0%
+   true elev  30-45   n= 123  |elev err| median 1.40, p95 7.99 deg, fallback f used 4%
+   true elev  45-60   n= 267  |elev err| median 1.80, p95 9.45 deg, fallback f used 8%
+   true elev  60-75   n= 476  |elev err| median 2.03, p95 8.13 deg, fallback f used 24%
+   true elev  75-90   n= 296  |elev err| median 2.36, p95 8.80 deg, fallback f used 65%
