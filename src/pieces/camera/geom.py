@@ -19,6 +19,7 @@ CELL = float(os.environ.get("BOARD_CELL", 30.9))
 # BOARD_NEAR (env, mm): distance from the arm's pan axis to the playing area's near edge; board centred on x = 0.
 BOARD_NEAR = float(os.environ["BOARD_NEAR"]) if "BOARD_NEAR" in os.environ else 114.0
 BOARD_CY = 238.0 if "BOARD_CELL" not in os.environ else BOARD_NEAR + 4 * CELL
+BORDER_MM = float(os.environ.get("BOARD_BORDER", 0.0))   # border width around the 8x8 playing area (mm); fits include it
 KING_MM = float(os.environ.get("KING_MM", 63.0))   # default king height for sweeps (63 mm at 30.9 mm squares; 95 mm for 50 mm squares)
 BOARD_TOP = 23.5          # z of the playing surface above the table
 W, H = 1280, 720

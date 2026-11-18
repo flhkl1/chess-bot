@@ -24,6 +24,16 @@ ARM_URDFS = {"stock": VLA / "assets/so101/so101.urdf",
              # extended arm (+50 mm upper arm and forearm) from branch arm-choice / PR #34: git show origin/arm-choice:src/robot/arms/so101_extended.urdf
              "extended": Path(os.environ.get("ARM_EXT_URDF", Path(__file__).resolve().parents[2] / "robot/arms/so101_extended.urdf"))}
 URDF = ARM_URDFS[os.environ.get("ARM", "stock")]
+ARM_DIR = Path(__file__).resolve().parents[2] / "robot" / "arms"
+PRESET_URDF = {"short": ARM_DIR / "so101_stock.urdf", "extended": ARM_DIR / "so101_extended.urdf", "long": ARM_DIR / "so101_ext125.urdf"}   # make_arm.PRESETS: (0,0), (50,50), (125,125)
+
+
+def use_urdf(path):
+    """Switch the arm model (a make_arm preset name or a URDF path); clears the cached meshes and transforms."""
+    global URDF
+    URDF = PRESET_URDF[path] if path in PRESET_URDF else Path(path)
+    for f in (_urdf, _mesh, _link_pts):
+        f.cache_clear()
 BASE = SK.BASE.copy()   # metres
 
 
@@ -186,7 +196,7 @@ def tcp_world(q, jaw=0.5):
     return Tf[:3, 3] * 1000.0, -Tg[:3, 2]
 
 
-def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160, keep=1.0, margin=80.0):
+def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160, keep=1.0, margin=80.0, regions=(), poses=("READY", "AWAY", "HOME")):
     """World points (mm) covering the arm in every sampled pose whose gripper tip is over the board, pointing down,
     plus READY / AWAY / HOME. A conservative stand-in for 'where the arm goes while playing' (no IK).
     Returns (points, n_poses, n_board_poses)."""
@@ -197,13 +207,14 @@ def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160, keep=1.0, mar
     rng = np.random.default_rng(seed)
     lo, hi = SK.Q_LO, SK.Q_HI
     pts = []
-    qs = [pose_q(n)[0] for n in POSES]
+    qs = [pose_q(n)[0] for n in poses]
     nb = 0
+    boxes = [reach_xy] + [((r[0], r[1]), (r[2], r[3])) for r in regions]   # (xmin, xmax, ymin, ymax) extra tip regions: clock, trays
     for _ in range(n_sample):
         q = rng.uniform(lo, hi)
         tcp, appr = tcp_world(q)
         x, y, z = tcp
-        if reach_xy[0][0] < x < reach_xy[0][1] and reach_xy[1][0] < y < reach_xy[1][1] and 0 < z < zmax and appr[2] < -0.7:
+        if 0 < z < zmax and appr[2] < -0.7 and any(b[0][0] < x < b[0][1] and b[1][0] < y < b[1][1] for b in boxes):
             qs.append(q)
             nb += 1
     lp = _link_pts()

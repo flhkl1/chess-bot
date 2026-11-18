@@ -64,7 +64,13 @@ def clearance(cam):
 def task(a):
     kind, elev, az, king, n_pos, scale = a
     if kind == "overhead":
-        cam = Cam(KRIPNER["t"], KRIPNER["look_at"]); dist = np.nan
+        import os
+        oj = os.environ.get("OVERHEAD_JSON")      # output of overhead_pose.py: the overhead camera is placed by the algorithm instead of Kripner's fixed pose
+        if oj:
+            o = json.load(open(oj)); cam = Cam(o["eye_mm"], o["look_at_mm"])
+        else:
+            cam = Cam(KRIPNER["t"], KRIPNER["look_at"])
+        dist = np.nan
     else:
         r = place_rect(elev, az, top_mm=king, scale=scale)
         if r is None:
@@ -98,8 +104,11 @@ if __name__ == "__main__":
     for nm in ("READY", "HOME"):
         q, j = armgeom.pose_q(nm)
         MESH[nm] = armgeom.arm_mesh(q, j)
-    P, npose, nb = armgeom.swept_points()
-    TREE = cKDTree(P[::3])
+    import os
+    if os.environ.get("IMAGING_Q"):                 # the arm is read in its imaging pose, not Kripner's READY
+        iq = json.loads(os.environ["IMAGING_Q"]); MESH["READY"] = armgeom.arm_mesh(np.array(iq[:5], float), float(iq[5]))
+    P, npose, nb = armgeom.swept_points(keep=0.3)
+    TREE = cKDTree(P)
     print("arm volume", P.shape, npose, nb, flush=True)
     tasks = [("overhead", 0, 0, king, a.n_pos, 1.0)] + [("diag", e, float(az), king, a.n_pos, float(sc)) for e in rng_(a.elevs) for az in a.azs.split(",") for sc in a.scales.split(",")]
     res = {}

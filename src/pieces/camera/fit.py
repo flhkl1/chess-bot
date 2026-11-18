@@ -1,7 +1,7 @@
 """Place a camera at (elevation, azimuth) about the board centre, at the smallest distance that keeps the board prism in frame."""
 import numpy as np
 
-from geom import BOARD_CY, BOARD_TOP, F, H, K, W, Cam, uv_to_world
+from geom import BORDER_MM, BOARD_CY, BOARD_TOP, CELL, F, H, K, W, Cam, uv_to_world
 
 CENTRE = np.array([0.0, BOARD_CY, BOARD_TOP])
 
@@ -12,7 +12,8 @@ def dir_from(elev, az):
 
 
 def prism(top_mm=63.0):
-    uv = np.array([[0, 0], [8, 0], [8, 8], [0, 8], [4, 0], [4, 8], [0, 4], [8, 4]], float)
+    b = BORDER_MM / CELL
+    uv = np.array([[-b, -b], [8 + b, -b], [8 + b, 8 + b], [-b, 8 + b], [4, -b], [4, 8 + b], [-b, 4], [8 + b, 4]], float)
     lo = uv_to_world(uv[:, 0], uv[:, 1], BOARD_TOP)
     hi = uv_to_world(uv[:, 0], uv[:, 1], BOARD_TOP + top_mm)
     return np.vstack([lo, hi])
@@ -48,7 +49,8 @@ def place(elev, az, top_mm=63.0, margin=0.04, dist=None, aim=CENTRE):
 def rect_inside(cam, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
     """The RECTIFIED 74.9 deg pinhole image (what the policy and the vision code use): board surface corners at least
     corner_margin inside the frame, piece tops (board prism at king height) clipped by at most top_clip of the frame."""
-    uv = np.array([[0, 0], [8, 0], [8, 8], [0, 8]], float)
+    b = BORDER_MM / CELL
+    uv = np.array([[-b, -b], [8 + b, -b], [8 + b, 8 + b], [-b, 8 + b]], float)   # outer edge of the border
     p, z = cam.proj(uv_to_world(uv[:, 0], uv[:, 1], BOARD_TOP))
     q, zq = cam.proj(prism(top_mm))
     if (z < 20).any() or (zq < 20).any():
