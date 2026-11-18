@@ -23,6 +23,14 @@ Scripts: `antitip_rt.py`, `antitip_rt_follower.py`, `antitip_rt_tiers.py`, `anti
 | 8 | T-nut orientation | Flange on the side the bolt tension pulls toward: UNDER the board (hold-down or robot-to-sheet), or a screw-in threaded insert with epoxy. Flange on top: 4 prongs only, 150-350 N. | spec; pull test below. |
 | 9 | leader | Leader stays stock (no spring, stock links): see "Stock leader". The 90 N yank is dropped as a design load (a printed yoke fails at ~6 N at the handle, PR 54, so it is not reachable); it stays only as an envelope in the JSONs. | `antitip_stock_leader.json`. |
 
+## Explicit compact rest pose (rest-pose agent, PR 70)
+
+Follower, 57 mm squares, 25 mm border, 100 mm gap: q = [-110, +14, +87, -83] deg (pan, lift, elbow, wrist), TCP 23 mm up, elbow 355 mm, footprint radius 0.24 m; servo holding torque 0.2 N.m worst joint. `antitip_restpose.py` / `antitip_restpose.json`: gravity + spring at rest plus a 30 N push in any horizontal direction (and up / down) at the TCP, the elbow, the wrist and the highest body: **max base moment 9.5 N.m** (the working-set number, vs 29 N.m for the old tower), SF 1.5 target:
+* bench plate + 4 corner bolts: 34 N per fastener;
+* free-standing 720 x 800 x 18 MDF platform on rubber feet: tipping SF 1.94 with no ballast (3.3 with 6.5 kg, 4.6 with 13 kg); sliding SF 0.81 (mu 0.8) / 0.50 (mu 0.5) with no ballast, 1.55 / 0.97 with 6.5 kg, 2.30 / 1.43 with 13 kg: the 13 kg ballast spec holds at mu >= 0.8 and is marginal at mu 0.5;
+* desk as ground (15 / 30 kg desk): ballast 11 / 0 kg at floor mu 0.3, 0 at 0.5, 44 / 29 kg at 0.15.
+The rest pose itself is inside the working set by a large margin. The planner's travel ladder reaches TCP 0.27 m and the transit arcs may exceed 250 mm: the rule should be a check on the commanded target (IK agent's `motion.py`, feasible and cheap per the rest-pose agent, not implemented); a limit of 0.27-0.30 m changes the moments by an estimated <= 10-20% (not computed).
+
 ## Recommendation, revision 2 (follower)
 
 1. **Demo day (portable, nothing to screw or clamp): FREE-STANDING heavy platform.** 720 x 800 x 18 mm MDF carrying robot, board, clock (pole independent or the platform 850 deep), 4 rubber feet tested to mu >= 0.8, 13 kg ballast on the platform corners (two 6.5 kg sandbags / water jugs), the compact rest pose and the software rule 'TCP <= 250 mm above the plate outside transit'. Requires a desk with floor friction mu >= 0.3 (non-slip mat under the desk legs) and mass >= 15 kg, or the desk against a wall. Fewer user steps than clamps: place, feet, ballast.
