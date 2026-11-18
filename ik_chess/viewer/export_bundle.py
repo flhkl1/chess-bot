@@ -68,6 +68,8 @@ def build_static(model, meta):
         rgba = model.mat_rgba[mat] if mat >= 0 else model.geom_rgba[g]
         d = dict(body=b, type=t, pos=r(model.geom_pos[g], 6), quat=r(model.geom_quat[g], 6), rgba=r(rgba, 3),
                  name=mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) or "")
+        if t == "mesh" and bodies[b]["jt"] == "free":
+            continue          # pieces are rebuilt in the viewer from piece_profiles (Staunton visuals), poses come from the trace
         if t == "mesh":
             mid = int(model.geom_dataid[g])
             smooth = bodies[b]["name"] in pieces or bodies[b]["jt"] == "free"
@@ -130,6 +132,15 @@ def main():
                              sitebody=int(model.site_bodyid[rb["site"]]), wrist_cam=rb["cam"]) for rb in mt["robots"]]
     static["layout"] = dict(square=L.square, border=L.border, board_thick=L.board_thick, center=list(L.center), yaw_deg=L.yaw_deg,
                             robots=[list(x) for x in L.robots], robot_white=list(L.robot_white), clock_center=list(L.clock_center))
+    from ik_chess import pieces as PC
+    from ik_chess.geometry import PIECE_NAMES
+    static["piece_profiles"] = {k: dict(name=v, pts=[[round(z_, 6), round(r_, 6)] for z_, r_ in PC.profile_points(v, L.piece_scale, L.piece_set)])
+                                for k, v in PIECE_NAMES.items()}
+    wi = [i for i, w_ in enumerate(L.robot_white) if w_][0]
+    bi = 1 - wi
+    dv = np.array(L.robots[bi][:2]) - np.array(L.robots[wi][:2])       # each side's pieces face the opposing robot
+    ang = float(np.arctan2(dv[1], dv[0]))
+    static["facing"] = dict(w=ang, b=ang + np.pi)
     static["arm"] = meta["arm"]
     static["pieces"] = {k: v for k, v in pieces.items()}
     # ---- per-frame pass ----------------------------------------------------------------------
@@ -142,9 +153,11 @@ def main():
     # torque estimate (inverse dynamics on smoothed trajectory, arm DoFs; contact not modelled beyond mj_inverse)
     from scipy.ndimage import gaussian_filter1d
     J = Q[:, jadr[:6 * nrob]]
-    Js = gaussian_filter1d(J, 2.5, axis=0, mode="nearest")
-    V = np.gradient(Js, a.dt, axis=0)
-    A = np.gradient(V, a.dt, axis=0)
+    from scipy.signal import savgol_filter
+    win = min(11, N - (1 - N % 2)) if N >= 5 else 3
+    Js = savgol_filter(J, win, 3, axis=0, mode="interp")
+    V = savgol_filter(J, win, 3, deriv=1, delta=a.dt, axis=0, mode="interp")
+    A = savgol_filter(J, win, 3, deriv=2, delta=a.dt, axis=0, mode="interp")
     tq = np.zeros((N, 6 * nrob), np.float32)
     for i in range(N):
         d.qpos[:] = Q[i]
@@ -155,7 +168,8 @@ def main():
         d.qacc[vadr] = A[i]
         mujoco.mj_inverse(model, d)
         tq[i] = d.qfrc_inverse[vadr]
-    pct_signed = tq / STALL * 100
+    pct_signed = np.clip(tq / STALL * 100, -100, 100)      # actuators cannot exceed stall: anything above is estimator noise
+    game_exact = False
     if "ctrl" in z.files:      # exact: the position actuators' own force (clamped to forcerange) given the recorded targets
         C = z["ctrl"].astype(np.float64)
         Vq = np.gradient(J, a.dt, axis=0)
@@ -167,6 +181,7 @@ def main():
             d.ctrl[acts] = C[i]
             mujoco.mj_forward(model, d)
             pct_signed[i] = d.actuator_force[acts] / STALL * 100
+        game_exact = True
     # ---- piece keyframes ---------------------------------------------------------------------
     pk = {}
     for nm, b in pieces.items():
@@ -243,14 +258,16 @@ def main():
                         kn.append(nm)
                 m["knocks"] = kn
             board.push(mv)
+        if m.get("err_mm", 0) > 20 or m.get("tilt", 0) > 20:
+            m["failed"] = True          # piece not on its square at the end of the ply: aborted / failed grasp, not a placement error
         lg = logs.get(ply)
         if lg:
-            m.update(retries=lg.get("retries"), sim_s=lg.get("sim_s"), log_err_mm=lg.get("err_mm"), log_knocked=lg.get("knocked"),
+            m.update(failed=(not lg.get("ok", True)) or m.get("failed", False), retries=lg.get("retries"), sim_s=lg.get("sim_s"), log_err_mm=lg.get("err_mm"), log_knocked=lg.get("knocked"),
                      log_tilt=lg.get("max_tilt"), ok=lg.get("ok"))
         moves_out.append(m)
     plan = json.loads(str(z["plan"])) if "plan" in z.files else []
     game = dict(title=a.title, players=a.players.split(","), dt=a.dt, n=N, nrob=nrob, jn=["pan", "lift", "elbow", "wrist", "roll", "grip"],
-                stall=STALL, jq=b64(Q[:, jadr].astype(np.float32)), ncj=len(jadr), tcp=b64(tcp),
+                stall=STALL, tq_exact=game_exact, jq=b64(Q[:, jadr].astype(np.float32)), ncj=len(jadr), tcp=b64(tcp),
                 tq=b64(np.clip(pct_signed, -127, 127).round().astype(np.int8)), moves=moves_out, pieces=pk, plan=plan)
     if "ctrl" in z.files:
         game["ctrl"] = b64(z["ctrl"].astype(np.float32))

@@ -98,7 +98,7 @@
     <div class="k">Move list (click to jump)</div>
     <div id="log"></div>
   </div>
-  <div class="sec k" style="font-size:11px">Torque is estimated by inverse dynamics on the recorded trajectory (gravity, shoulder spring, inertia; contact forces ignored) as a percentage of the STS3215 stall torque (2.94 N·m). Placement error is the moved piece's final position against its square centre; knocks count other pieces displaced more than 5 mm or tilted more than 15 degrees.</div>
+  <div class="sec k" style="font-size:11px">Torque (once the trace records actuator targets) is the position actuators' force as a percentage of the STS3215 stall torque (2.94 N·m). Pieces are Staunton visuals sized to the physical pieces; each side's knights face the opponent. Placement error is the moved piece's final position against its square centre; knocks count other pieces displaced more than 5 mm or tilted more than 15 degrees.</div>
 </div>
 
 <div id="plots">
@@ -108,7 +108,7 @@
     <canvas class="plot" id="plotJ"></canvas>
   </div>
   <div class="plotwrap">
-    <div class="t"><span>Joint torque, % of stall (dashed = 80 %)</span></div>
+    <div class="t"><span><span id="p2t">Joint torque, % of stall (dashed = 80 %)</span></div>
     <canvas class="plot" id="plotT"></canvas>
   </div>
 </div>
@@ -198,6 +198,76 @@ function material(rgba, kind){
   else m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 });
   return matCache[key] = m;
 }
+/* ---------------- Staunton piece visuals (procedural; physics poses come from the trace) ----------------
+   Profiles follow the reference simulator's lathe profiles (nominal mm units), rescaled per type to the physical
+   piece's height and base radius from the model, so the visual matches what the gripper really touches. */
+const REF = {
+  P: { H: 22, R: 8.5, pr: [[0,0],[8.5,0],[8.5,1.5],[7.5,2.5],[6,3.6],[4.5,5.2],[3.6,9],[3.2,12.5],[5,13.8],[5,15],[3.3,15.8],[4.6,17.4],[4.8,19],[4,20.9],[2.4,21.8],[0,22]] },
+  R: { H: 26, R: 8.6, pr: [[0,0],[8.6,0],[8.6,1.6],[7.4,2.7],[6.2,4.2],[5,8],[4.6,16],[5.5,19],[6.4,20.3],[6.4,24.4],[5,24.4],[5,22.8],[0,22.8]] },
+  N: { H: 28.6, R: 8.6, pr: [[0,0],[8.6,0],[8.6,1.6],[7.4,2.7],[6.4,4.2],[5.6,7],[6.3,9],[6.3,10.2],[0,10.2]] },
+  B: { H: 32.9, R: 8.6, pr: [[0,0],[8.6,0],[8.6,1.6],[7.4,2.7],[6,4.2],[4.2,8.5],[3.4,15.5],[3.1,19.5],[5.3,20.8],[5.3,22],[3.2,22.7],[4.5,24.6],[4.7,27],[3.7,29.5],[1.8,30.8],[1.5,31.3],[2,31.9],[1.2,32.7],[0,32.9]] },
+  Q: { H: 37, R: 8.9, pr: [[0,0],[8.9,0],[8.9,1.7],[7.7,2.9],[6.3,4.6],[4.5,10],[3.7,19.5],[3.5,23.5],[5.9,24.8],[5.9,26.1],[3.7,26.9],[4.3,30],[5.9,33],[5.5,34.1],[3.2,34.7],[2.6,35.5],[2.3,36.4],[0,37]] },
+  K: { H: 34.9, R: 9, pr: [[0,0],[9,0],[9,1.7],[7.8,2.9],[6.4,4.6],[4.6,10],[3.8,20],[3.5,25],[6,26.2],[6,27.4],[3.8,28.2],[4.4,31],[5.7,33.6],[5.7,34.7],[0,34.9]] },
+};
+const KNIGHT_HEAD = [[-5.4,10],[5.2,10],[5.0,12.6],[3.0,14.2],[3.4,16.6],[6.2,17.2],[8.2,18.4],[8.7,20.2],[7.8,22.2],[5.6,24.3],[3.4,26.2],[1.8,28.2],[0.4,29.2],[-1.2,28.0],[-3.4,26.0],[-5.6,22.4],[-6.4,17.0],[-6.2,12.5]];
+const pieceMat = {};
+function pmat(color){
+  return pieceMat[color] ||= new THREE.MeshPhysicalMaterial(color === 'w' ? { color: 0xf1ead8, roughness: 0.3, clearcoat: 0.45, clearcoatRoughness: 0.25 } : { color: 0x26262b, roughness: 0.26, clearcoat: 0.6, clearcoatRoughness: 0.2 });
+}
+function smoothProfile(pr){   // Catmull-Rom through the profile points (keeps the end caps sharp)
+  const out = [], n = pr.length;
+  for (let i = 0; i < n - 1; i++){
+    const p0 = pr[Math.max(i - 1, 0)], p1 = pr[i], p2 = pr[i + 1], p3 = pr[Math.min(i + 2, n - 1)];
+    for (let k = 0; k < 4; k++){ const t = k / 4, t2 = t * t, t3 = t2 * t;
+      out.push([0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+                0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]); }
+  }
+  out.push(pr[n - 1]); return out;
+}
+const pieceGeoCache = {};
+function pieceGeoms(letter, prof){
+  if (pieceGeoCache[letter]) return pieceGeoCache[letter];
+  const ref = REF[letter], h = prof.pts[prof.pts.length - 1][0], rb = Math.max(...prof.pts.map(p => p[1]));
+  const sy = h / (ref.H + (letter === 'K' ? 5.6 : 0)), sx = rb / ref.R;       // king: cross adds 5.6 mm
+  const geos = [], eyes = [];
+  const pts = smoothProfile(ref.pr).map(([r, y]) => new THREE.Vector2(Math.max(r * sx, 0), y * sy));
+  const lathe = new THREE.LatheGeometry(pts, 64); lathe.rotateX(Math.PI / 2); geos.push(lathe);
+  if (letter === 'N'){      // horse head: closed Catmull-Rom outline (u = forward, v = height), extruded with a bevel
+    const P = KNIGHT_HEAD.map(([u, v]) => new THREE.Vector3(u * sx, v * sy, 0));
+    const curve = new THREE.CatmullRomCurve3(P, true, 'centripetal');
+    const sh = new THREE.Shape(curve.getPoints(120).map(q => new THREE.Vector2(q.x, q.y)));
+    const th = 6.4 * sx;
+    const head = new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: true, bevelThickness: 1.6 * sx, bevelSize: 1.4 * sx, bevelSegments: 5, steps: 1, curveSegments: 4 });
+    head.translate(0, 0, -th / 2); head.rotateX(Math.PI / 2); geos.push(head);
+    // mane ridge on the back of the neck
+    const mane = new THREE.BoxGeometry(1.2 * sx, 1.0 * sx, 13 * sy); mane.translate(-5.6 * sx, 0, 20 * sy); mane.rotateY(0.18); geos.push(mane);
+    for (const sg of [-1, 1]){ const e = new THREE.SphereGeometry(0.75 * sx, 10, 8); e.translate(4.2 * sx, sg * (th / 2 + 1.5 * sx), 23.6 * sy); eyes.push(e); }
+  }
+  if (letter === 'K'){
+    const v = new THREE.BoxGeometry(1.9 * sx, 1.9 * sx, 5.6 * sy); v.translate(0, 0, 37.2 * sy);
+    const hb = new THREE.BoxGeometry(5.2 * sx, 1.9 * sx, 1.7 * sy); hb.translate(0, 0, 38.0 * sy); geos.push(v, hb);
+  }
+  if (letter === 'R'){          // battlements
+    for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, m = new THREE.BoxGeometry(2.6 * sx, 2.4 * sx, 2.6 * sy);
+      m.translate(5.7 * sx, 0, 25.7 * sy); m.rotateZ(a); geos.push(m); }
+  }
+  if (letter === 'Q'){          // crown balls
+    for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, b = new THREE.SphereGeometry(0.95 * sx, 10, 8); b.translate(5.3 * sx, 0, 26.1 * sy); b.rotateZ(a); geos.push(b); }
+  }
+  if (letter === 'B'){          // mitre slit
+    const sl = new THREE.BoxGeometry(0.5 * sx, 4.6 * sx, 0.6 * sy); sl.translate(1.9 * sx, 0, 28.2 * sy); sl.rotateY(-0.7); geos.push(sl);
+  }
+  geos.eyes = eyes;
+  return pieceGeoCache[letter] = geos;
+}
+function makePiece(bodyGroup, name){
+  const m = /^([wb])_([PNBRQK])_/.exec(name); if (!m) return;
+  const geos = pieceGeoms(m[2], S.piece_profiles[m[2]]);
+  for (const g of geos){ const mesh = new THREE.Mesh(g, pmat(m[1])); mesh.castShadow = mesh.receiveShadow = true; bodyGroup.add(mesh); }
+  for (const g of geos.eyes || []){ const e = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: m[1] === 'w' ? 0x222222 : 0xe8e2d0, roughness: 0.4 })); bodyGroup.add(e); }
+  bodyGroup.userData.face = S.facing[m[1]];
+}
+
 function buildScene(data){
   S = data;
   const rootW = new THREE.Group(); W.add(rootW);
@@ -208,7 +278,7 @@ function buildScene(data){
     if (b.jt === 'hinge' || b.jt === 'slide') dynBodies.push(i);
   });
   S.bodies.forEach((b, i) => { (b.parent >= 0 && S.bodies[b.parent].jt !== 'free' ? bodyObj[b.parent] : rootW).add(bodyObj[i]); });
-  S.bodies.forEach((b, i) => { if (b.jt === 'free') pieceObj[b.name] = bodyObj[i]; });
+  S.bodies.forEach((b, i) => { if (b.jt === 'free'){ pieceObj[b.name] = bodyObj[i]; makePiece(bodyObj[i], b.name); } });
   for (const g of S.geoms){
     const body = S.bodies[g.body]; let geo;
     const isPiece = body.jt === 'free';
@@ -272,8 +342,10 @@ function buildScene(data){
   controls.target.set(cx, 0.03, -cy);
   const tq = camHolder.threeq; tq.h.updateWorldMatrix(true, false);
   savedOrbit.pos.setFromMatrixPosition(tq.h.matrixWorld); savedOrbit.target.copy(controls.target);
-  savedOrbit.pos.sub(savedOrbit.target).multiplyScalar(1.55).add(savedOrbit.target); savedOrbit.pos.y = Math.max(savedOrbit.pos.y, 0.55); savedOrbit.fov = tq.fovy;
-  camera.position.copy(savedOrbit.pos); camera.fov = savedOrbit.fov; camera.updateProjectionMatrix(); controls.update();
+  savedOrbit.target.set(cx, 0.2, -cy); controls.target.copy(savedOrbit.target);
+  { const dir = savedOrbit.pos.clone().sub(new THREE.Vector3(cx, 0.03, -cy)); dir.y = 0; dir.normalize(); const el = 0.62;
+    savedOrbit.pos.copy(savedOrbit.target).addScaledVector(dir, Math.cos(el) * 1.25).add(new THREE.Vector3(0, Math.sin(el) * 1.25, 0)); savedOrbit.fov = 38; } savedOrbit.fov = tq.fovy;
+  camera.position.copy(savedOrbit.pos); camera.fov = savedOrbit.fov; viewOff(true); controls.update();
   applyTheme();
 }
 const savedOrbit = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 50 };
@@ -282,16 +354,20 @@ const savedOrbit = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov:
 let G = null, JQ, TCP, TQ, CTRL, PK = {}, plyEnd = [];
 const EV = { t: 0, playing: true, speed: 1 };
 const planGroup = new THREE.Group(); W.add(planGroup);
-const traceMax = 3000;
-const traceGeo = new THREE.BufferGeometry(); traceGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((traceMax + 2) * 3), 3)); traceGeo.setDrawRange(0, 0);
-const traceLine = new THREE.Line(traceGeo, new THREE.LineBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.8 })); traceLine.frustumCulled = false; W.add(traceLine);
-let traceKey = -1;
+const TR_N = 110, TR_JUMP = 0.025;       // frames of history (~9 s), break the line at jumps > 2.5 cm per frame
+const traces = [0, 1].map(k => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TR_N * 2 * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TR_N * 2 * 4), 4));
+  const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); l.frustumCulled = false; W.add(l); return l;
+});
+const TCOL = [[0.18, 0.49, 0.82], [0.88, 0.44, 0.16]];
 
 function loadGame(g){
   G = g; JQ = f32(g.jq); TCP = f32(g.tcp); TQ = new Int8Array(b64(g.tq)); CTRL = g.ctrl ? f32(g.ctrl) : null;
   PK = {};
   for (const [nm, p] of Object.entries(g.pieces)) PK[nm] = { f: Int32Array.from(p.f), p: f32(p.p), n: p.n };
-  EV.t = 0; traceKey = -1;
+  EV.t = 0; 
   $('ttl').textContent = g.title || 'Chess Robot Viewer';
   $('scrub').max = 1000;
   const dur = (g.n - 1) * g.dt;
@@ -300,15 +376,17 @@ function loadGame(g){
   const lg = $('log'); lg.innerHTML = '';
   g.moves.forEach((m, i) => {
     const t = document.createElement('i'); t.style.left = (m.f0 / (g.n - 1) * 100) + '%'; if (m.capture) t.className = 'cap'; tk.appendChild(t);
-    const d = document.createElement('div'); d.dataset.i = i;
+    const d = document.createElement('div'); d.dataset.i = i; if (m.failed) d.style.opacity = 0.7;
     const num = m.side === 'w' ? `${Math.floor(i / 2) + 1}.` : `${Math.floor(i / 2) + 1}...`;
-    d.innerHTML = `<span class="n">${num}</span><span class="m">${m.san}</span><span class="e">${m.err_mm != null ? m.err_mm.toFixed(1) + ' mm' : ''}${(m.knocks && m.knocks.length) ? ' · knock!' : ''}${m.retries ? ' · retry ' + m.retries : ''}</span>`;
+    d.innerHTML = `<span class="n">${num}</span><span class="m">${m.san}</span><span class="e">${m.failed ? 'aborted' : (m.err_mm != null ? m.err_mm.toFixed(1) + ' mm' : '')}${(m.knocks && m.knocks.length) ? ' · knock!' : ''}${m.retries ? ' · retry ' + m.retries : ''}</span>`;
     d.onclick = () => { EV.t = m.f0 * g.dt; sync(); };
     lg.appendChild(d);
   });
   const n = g.plan && g.plan.length;
   $('showPath').disabled = !n; $('showPath').parentElement.title = n ? '' : 'This trace carries no planned path (re-record with the Bezier planner)';
   buildPlan();
+  $('p2t').textContent = g.tq_exact ? 'Joint torque, % of stall (actuator force; dashed = 80 %)' : 'Joint torque, % of stall (not in this trace yet)';
+  $('jt').textContent = g.tq_exact ? 'torq %' : 'torq %';
   curPly = -2; sync();
 }
 function buildPlan(){
@@ -323,7 +401,7 @@ function buildPlan(){
 
 /* ---------------- pose update ---------------- */
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _tn = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _ax = new THREE.Vector3();
-const ONE = new THREE.Vector3(1, 1, 1);
+const ONE = new THREE.Vector3(1, 1, 1), ZAX = new THREE.Vector3(0, 0, 1);
 const JOINT_DEG = 180 / Math.PI;
 const jcur = new Float32Array(14);
 function frameInfo(){ const f = clamp(EV.t / G.dt, 0, G.n - 1), i = Math.min(Math.floor(f), G.n - 2), a = f - i; return [Math.max(i, 0), a, f]; }
@@ -349,6 +427,7 @@ function applyPose(){
     _p.set(P[lo * 7] * (1 - w) + P[hi * 7] * w, P[lo * 7 + 1] * (1 - w) + P[hi * 7 + 1] * w, P[lo * 7 + 2] * (1 - w) + P[hi * 7 + 2] * w);
     _q.set(P[lo * 7 + 4], P[lo * 7 + 5], P[lo * 7 + 6], P[lo * 7 + 3]); _q2.set(P[hi * 7 + 4], P[hi * 7 + 5], P[hi * 7 + 6], P[hi * 7 + 3]);
     if (w > 0) _q.slerp(_q2, w);
+    { const yw = Math.atan2(2 * (_q.w * _q.z + _q.x * _q.y), 1 - 2 * (_q.y * _q.y + _q.z * _q.z)); _q2.setFromAxisAngle(ZAX, (o.userData.face || 0) - yw); _q.premultiply(_q2); }
     o.matrixAutoUpdate = false; o.matrix.compose(_p, _q, ONE);
   }
 }
@@ -368,9 +447,10 @@ function setCam(mode){
   if (mode === camMode) return;
   if (camMode === 'orbit'){ savedOrbit.pos.copy(camera.position); savedOrbit.target.copy(controls.target); savedOrbit.fov = camera.fov; }
   blend = { on: true, t: 0, from: { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov } };
-  camMode = mode; controls.enabled = false;
+  camMode = mode; controls.enabled = false; if (mode !== 'orbit') viewOff(false);
   document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === mode));
 }
+function viewOff(on){ if (on && innerWidth > 760) camera.setViewOffset(innerWidth, innerHeight, -150, 0, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
 function updateCamera(dt){
   if (camMode === 'orbit' && !blend.on){ controls.update(); return; }
   targetPose(camMode, tgt);
@@ -378,7 +458,7 @@ function updateCamera(dt){
     blend.t = Math.min(1, blend.t + dt / 0.8); const e = blend.t * blend.t * (3 - 2 * blend.t);
     camera.position.lerpVectors(blend.from.pos, tgt.pos, e); camera.quaternion.slerpQuaternions(blend.from.quat, tgt.quat, e);
     camera.fov = blend.from.fov + (tgt.fov - blend.from.fov) * e; camera.updateProjectionMatrix();
-    if (blend.t >= 1){ blend.on = false; if (camMode === 'orbit'){ controls.enabled = true; controls.update(); } }
+    if (blend.t >= 1){ blend.on = false; if (camMode === 'orbit'){ controls.enabled = true; viewOff(true); controls.update(); } }
   } else { camera.position.copy(tgt.pos); camera.quaternion.copy(tgt.quat); if (camera.fov !== tgt.fov){ camera.fov = tgt.fov; camera.updateProjectionMatrix(); } }
 }
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => setCam(b.dataset.cam));
@@ -388,7 +468,7 @@ let curPly = -2;
 function plyAt(f){ const m = G.moves; let lo = 0, hi = m.length - 1; while (lo < hi){ const k = (lo + hi + 1) >> 1; if (m[k].f0 <= f) lo = k; else hi = k - 1; } return lo; }
 const JCOL = ['#e0702a', '#2f7dd1', '#2aa36b', '#9b59b6', '#999'];
 const jnames = ['pan', 'lift', 'elbow', 'wrist', 'roll', 'grip'];
-$('joints').innerHTML = '<div class="h">joint</div><div class="h"></div><div class="h r">cmd</div><div class="h r">act</div><div class="h r">torq %</div>' + jnames.map((n, i) => `<div>${n}</div><div></div><div class="r" id="jc${i}">–</div><div class="r" id="ja${i}">–</div><div class="r" id="jt${i}">–</div>`).join('');
+$('joints').innerHTML = '<div class="h">joint</div><div class="h"></div><div class="h r">cmd</div><div class="h r">act</div><div class="h r" id="jt">est. %</div>' + jnames.map((n, i) => `<div>${n}</div><div></div><div class="r" id="jc${i}">–</div><div class="r" id="ja${i}">–</div><div class="r" id="jt${i}">–</div>`).join('');
 function sync(){
   if (!G) return;
   applyPose();
@@ -404,30 +484,39 @@ function sync(){
     const who = m.robot != null ? `${G.robotNames ? G.robotNames[m.robot] : (m.side === 'w' ? 'White' : 'Black')} arm (r${m.robot})` : '';
     $('planinfo').textContent = `Ply ${m.ply} of ${G.moves.length}${m.frm ? ` · ${m.frm}→${m.to}${m.capture ? ' (capture)' : ''}` : ''} · ${who}`;
     for (const l of planGroup.children) l.visible = l.userData.ply === m.ply - 1 || l.userData.ply === m.ply;
-    traceKey = -1;
+    
   }
-  const phase = f >= m.f1 - 1 ? 'Done' : 'Moving';
+  const phase = f >= m.f1 - 1 ? (m.failed ? 'Aborted' : 'Done') : 'Moving';
   $('status').textContent = `${phase}: ${m.caption || ''}`;
   // accuracy over completed moves
-  let n = 0, sum = 0, mx = 0, kn = 0, rt = 0;
-  for (const mm of G.moves){ if (mm.f1 > f) break; if (mm.err_mm != null){ n++; sum += mm.err_mm; mx = Math.max(mx, mm.err_mm); } kn += (mm.knocks || []).length; rt += mm.retries || 0; }
-  $('stats').innerHTML = n ? `Placement error: mean <b>${(sum / n).toFixed(1)} mm</b> · max <b>${mx.toFixed(1)} mm</b> (${n} moves)<br>Pieces knocked over: <b class="${kn ? 'bad' : 'ok'}">${kn}</b> · Grasp retries: <b>${rt}</b>` : 'No completed moves yet<br>Pieces knocked over: <b class="ok">0</b> · Grasp retries: <b>0</b>';
+  let n = 0, sum = 0, mx = 0, kn = 0, rt = 0, fl = 0;
+  for (const mm of G.moves){ if (mm.f1 > f) break; if (mm.failed){ fl++; continue; } if (mm.err_mm != null){ n++; sum += mm.err_mm; mx = Math.max(mx, mm.err_mm); } kn += (mm.knocks || []).length; rt += mm.retries || 0; }
+  $('stats').innerHTML = n ? `Placement error: mean <b>${(sum / n).toFixed(1)} mm</b> · max <b>${mx.toFixed(1)} mm</b> (${n} moves)<br>Pieces knocked over: <b class="${kn ? 'bad' : 'ok'}">${kn}</b> · Grasp retries: <b>${rt}</b>${fl ? ` · Aborted: <b class="bad">${fl}</b>` : ''}` : 'No completed moves yet<br>Pieces knocked over: <b class="ok">0</b> · Grasp retries: <b>0</b>' + (fl ? ` · Aborted: <b class="bad">${fl}</b>` : '');
   // joints table
   const r = activeRobot();
   for (let k = 0; k < 6; k++){
     $('ja' + k).textContent = (jcur[r * 6 + k] * JOINT_DEG).toFixed(1);
     $('jc' + k).textContent = CTRL ? ((CTRL[Math.round(f) * 12 + r * 6 + k]) * JOINT_DEG).toFixed(1) : '–';
-    $('jt' + k).textContent = k < 5 ? Math.abs(TQ[Math.round(f) * 6 * G.nrob + r * 6 + k]) : '–';
+    $('jt' + k).textContent = k < 5 && G.tq_exact ? Math.abs(TQ[Math.round(f) * 6 * G.nrob + r * 6 + k]) : '–';
   }
-  // trace
+  // tool traces: one per arm, broken at jumps, faded with age
   const showT = $('showTrace').checked;
-  traceLine.visible = showT;
-  if (showT){
-    const rb = r, f0 = Math.max(m.f0, Math.floor(f) - 50), f1 = Math.min(m.f1, G.n - 1), pos = traceGeo.attributes.position.array;
-    if (traceKey !== p * 100000 + f0){ let c = 0; for (let k = f0; k <= f1 && c < traceMax; k++, c++){ const o = (k * G.nrob + rb) * 3; pos[c * 3] = TCP[o]; pos[c * 3 + 1] = TCP[o + 1]; pos[c * 3 + 2] = TCP[o + 2]; } traceKey = p * 100000 + f0; }
-    const last = clamp(Math.floor(f) - f0, 0, traceMax - 2), o = (Math.min(Math.floor(f) + 1, G.n - 1) * G.nrob + rb) * 3, o0 = (Math.floor(f) * G.nrob + rb) * 3;
-    pos[(last + 1) * 3] = TCP[o0] * (1 - a) + TCP[o] * a; pos[(last + 1) * 3 + 1] = TCP[o0 + 1] * (1 - a) + TCP[o + 1] * a; pos[(last + 1) * 3 + 2] = TCP[o0 + 2] * (1 - a) + TCP[o + 2] * a;
-    traceGeo.attributes.position.needsUpdate = true; traceGeo.setDrawRange(0, last + 2);
+  for (let k = 0; k < G.nrob; k++){
+    const tl = traces[k]; tl.visible = showT; if (!showT) continue;
+    const pos = tl.geometry.attributes.position.array, col = tl.geometry.attributes.color.array;
+    const fi = Math.floor(f), fs = Math.max(0, fi - TR_N + 2); let c = 0;
+    const P = (fr, out) => { const i0 = Math.min(fr, G.n - 1), i1 = Math.min(fr + 1, G.n - 1); for (let q = 0; q < 3; q++) out[q] = TCP[(i0 * G.nrob + k) * 3 + q]; };
+    const A = [0, 0, 0], B = [0, 0, 0];
+    for (let fr = fs; fr <= fi; fr++){
+      P(fr, A);
+      if (fr < fi) P(fr + 1, B); else { const i1 = Math.min(fi + 1, G.n - 1); for (let q = 0; q < 3; q++) B[q] = TCP[(fi * G.nrob + k) * 3 + q] * (1 - a) + TCP[(i1 * G.nrob + k) * 3 + q] * a; }
+      if (Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) > TR_JUMP || Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]) < 1e-6) continue;
+      const age = (fr + 1 - fs) / (fi + 1 - fs + 1e-9);
+      for (let e = 0; e < 2; e++){ const o = (c * 2 + e) * 3, oc = (c * 2 + e) * 4, al = Math.pow(age, 1.5) * (e ? 1 : 0.95); const Z = e ? B : A;
+        pos[o] = Z[0]; pos[o + 1] = Z[1]; pos[o + 2] = Z[2]; col[oc] = TCOL[k][0]; col[oc + 1] = TCOL[k][1]; col[oc + 2] = TCOL[k][2]; col[oc + 3] = Math.max(0.05, al); }
+      c++;
+    }
+    tl.geometry.attributes.position.needsUpdate = true; tl.geometry.attributes.color.needsUpdate = true; tl.geometry.setDrawRange(0, c * 2);
   }
   planGroup.visible = $('showPath').checked && !$('showPath').disabled;
   drawPlots();
@@ -463,6 +552,7 @@ function drawPlots(force){
   }
   { // torque
     const [g, w, h] = fit(plotT); g.clearRect(0, 0, w, h);
+    if (!G.tq_exact){ g.fillStyle = mute; g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText('Waiting for recorded actuator torques', w / 2, h / 2 - 4); g.fillText('(re-record the game with ctrl)', w / 2, h / 2 + 12); g.textAlign = 'left'; return; }
     const pad = 4, top = 110, Y = v => h - pad - clamp(v, 0, top) / top * (h - 2 * pad);
     g.strokeStyle = grid; g.lineWidth = 1; g.fillStyle = mute; g.font = '10px sans-serif';
     for (const v of [0, 50, 100]){ g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(w, Y(v)); g.stroke(); g.fillText(v + '%', 2, Y(v) - 2); }
@@ -487,7 +577,7 @@ $('btnNext').onclick = () => { const p = plyAt(EV.t / G.dt); EV.t = (p + 1 < G.m
 $('showPath').onchange = $('showTrace').onchange = sync;
 $('pbtn').onclick = () => $('panel').classList.toggle('show');
 addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.code === 'Space'){ e.preventDefault(); $('btnPlay').click(); } else if (e.key === 'ArrowRight') $('btnNext').click(); else if (e.key === 'ArrowLeft') $('btnPrev').click(); });
-addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.zoom = camera.aspect < 1 ? Math.max(0.45, camera.aspect * 1.2) : 1; camera.updateProjectionMatrix(); drawPlots(true); });
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.zoom = camera.aspect < 1 ? Math.max(0.45, camera.aspect * 1.2) : 1; if (camMode === 'orbit') viewOff(true); camera.updateProjectionMatrix(); drawPlots(true); });
 renderer.domElement.addEventListener('pointerdown', () => { $('hint').style.opacity = 0; if (camMode !== 'orbit') setCam('orbit'); });
 
 /* ---------------- main loop ---------------- */
