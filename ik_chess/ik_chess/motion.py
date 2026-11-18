@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from .arm import HI, HOME_Q, LO
+from .arm import HI, HOME_Q, LO, Servo
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
@@ -30,6 +30,24 @@ OPEN_EXTRA = 0.009          # m, jaw opening beyond the piece diameter
 
 # grasp (TCP) height above the piece base per type (pad span: TCP-6 mm .. TCP+33 mm), tuned in sim
 GRASP_H = {"king": 0.036, "queen": 0.046, "rook": 0.028, "bishop": 0.034, "knight": 0.030, "pawn": 0.028}
+
+
+def bezier_arc(p0, p3, clear_z, step=STEP):
+    """Cubic Bezier from p0 to p3 with VERTICAL end tangents (lift -> glide -> descend), as in the reference simulator: control points
+    (p0.xy, c) and (p3.xy, c); apex = max(p0.z, p3.z, clear_z) + 6 mm + 10 % of the horizontal travel. Returns (N,3) samples ~`step`
+    apart along the arc length (arc-length re-parameterised)."""
+    p0, p3 = np.asarray(p0, float), np.asarray(p3, float)
+    d = float(np.hypot(*(p3[:2] - p0[:2])))
+    base = max(p0[2], p3[2], clear_z)
+    peak = base + 0.006 + 0.10 * d
+    c = max((peak - (p0[2] + p3[2]) / 8) / 0.75, p0[2], p3[2])
+    P = [p0, np.array([p0[0], p0[1], c]), np.array([p3[0], p3[1], c]), p3]
+    u = np.linspace(0, 1, 400)[:, None]
+    B = ((1 - u) ** 3) * P[0] + 3 * ((1 - u) ** 2) * u * P[1] + 3 * (1 - u) * u ** 2 * P[2] + u ** 3 * P[3]
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(B, axis=0), axis=1))])
+    n = max(3, int(np.ceil(L[-1] / step)) + 1)
+    s = np.linspace(0, L[-1], n)
+    return np.stack([np.interp(s, L, B[:, i]) for i in range(3)], 1)
 
 
 @dataclass
@@ -131,6 +149,8 @@ class Motion:
         self._pq, self._pc = [], []
         self.ev = []
         self.refiner = None
+        self.plan_sink = None          # callable(dict) -> None: receives every executed trajectory (planned TCP polyline) for traces / viewers
+        self._kind = "move"
         self._reach = {}
         self.gh_bump = 0.0
         self.refine_log = []
@@ -231,6 +251,30 @@ class Motion:
             self.log(f"  join_column: IK {'fail' if new is None else 'jump %.2f' % np.abs(new[0] - path6[-1][:5]).max()}, fallback (tilt_e {tilt_e:.1f})")
         return self.with_g(qs[1:], g)
 
+    def pan_for(self, xy):
+        """Pan angle that points the arm at world point xy (pan 0 faces robot-forward; positive pan turns toward -x_local)."""
+        L = self.w.L
+        x0, y0, yaw = L.robots[self.k]
+        c, s = np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw))
+        d = np.asarray(xy[:2], float) - L.robot_pan_axis(self.k)
+        lx, ly = c * d[0] + s * d[1], -s * d[0] + c * d[1]
+        return -np.arctan2(lx, ly)
+
+    def yaw_order(self, yaws, xy=None):
+        """Candidate jaw headings sorted by wrist-roll travel to reach them at the target `xy` (the roll that keeps the CURRENT roll
+        while the pan turns toward the target gives heading = pan_target + roll_now + const). The search stops at the first heading with
+        enough clearance, so the roll swing (and its torque / time) stays small."""
+        q = self.q_now()
+        _, a, j = self.kin.tilt_yaw(q[:5])
+        h_now = np.arctan2(j[1], j[0])
+        y0 = h_now
+        if xy is not None:
+            const = h_now - q[0] - q[4]
+            y0 = self.pan_for(xy) + q[4] + const
+        yaws = np.asarray(yaws, float)
+        d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
+        return yaws[np.argsort(d)]
+
     def with_g(self, qs, g):
         return [np.append(q, g) for q in qs]
 
@@ -304,7 +348,7 @@ class Motion:
         best = None
         for tilt in self.tilts:
             cands = []
-            for yaw in YAWS + self.yaw_offset:
+            for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
                 qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed)
                 if qs is None:
@@ -349,7 +393,13 @@ class Motion:
     def flush(self):
         if self._pq:
             t0 = self.srv.t
-            self.srv.run(self._pq, self._pc)
+            sink_pts, sink_f0 = None, 0
+            if self.plan_sink is not None:
+                sink_pts = [self.kin.fk(q[:5])[0] for q in self._pq[:: max(1, len(self._pq) // 50)]]
+                sink_f0 = getattr(getattr(self, "trace", None), "frames", lambda: 0)()
+            (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
+            if self.plan_sink is not None:
+                self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))
             self.log(f'  traj {len(self._pq)} pts {self.srv.t - t0:.2f}s slow_frac={np.mean(np.array(self._pc) < 1):.2f} minT={self.srv.last_run["L"]:.2f}')
             self._pq, self._pc = [], []
 
@@ -375,19 +425,15 @@ class Motion:
         tilt_now = float(np.degrees(np.arccos(np.clip(-a[2], -1, 1))))
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         for zr in z_travel_rel:
-            zt = max(zb + zr, p_dst_tcp[2])
-            up = self.line(p_now, [p_now[0], p_now[1], zt]) if abs(zt - p_now[2]) > 1e-3 else [p_now]
-            nx = max(2, int(np.ceil(np.linalg.norm(np.array(p_dst_tcp[:2]) - p_now[:2]) / STEP)) + 1)
-            across = [np.array([p_now[0] + (p_dst_tcp[0] - p_now[0]) * i / (nx - 1),
-                                p_now[1] + (p_dst_tcp[1] - p_now[1]) * i / (nx - 1), zt]) for i in range(nx)]
-            down = (self.line([p_dst_tcp[0], p_dst_tcp[1], zt], p_dst_tcp)[1:] if zt - p_dst_tcp[2] > 1e-3 else [])
-            ya = [yaw_now] * len(up) + [yaw_now + (yaw_j - yaw_now) * i / (nx - 1) for i in range(nx)] + [yaw_j] * len(down)
-            ta = [tilt_now] * len(up) + [tilt_now + (tilt - tilt_now) * i / (nx - 1) for i in range(nx)] + [tilt] * len(down)
+            arc = bezier_arc(p_now, p_dst_tcp, zb + zr)
+            nx = len(arc)
+            fr = np.linspace(0, 1, nx)
+            ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
             for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw):    # short way, then the long way
-                ya = [yaw_now] * len(up) + [yaw_now + dd * i / (nx - 1) for i in range(nx)] + [yaw_now + dd] * len(down)
-                qs = self.ik_path(up + across + list(down), ya, ta, q_now, adapt=True)
+                ya = [yaw_now + dd * f for f in fr]
+                qs = self.ik_path(list(arc), ya, ta, q_now, adapt=True)
                 if qs is not None:
                     break
             if qs is None:
@@ -446,13 +492,14 @@ class Skills(Motion):
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
+        r[4] = q0[4]                       # roll is free at the hover pose: do not swing it
         for mid in self._mids(q0, r):
             pts, prev = [], q0
             for q in mid + [r]:
                 pts += self._joint_path(prev, q)
                 prev = q
             if self.check(pts, self.held, self.rel) >= self.min_clear:
-                self._go(pts)
+                self._go(pts, defer=True)      # merged with the next transport: no stop at the ready pose
                 self.at_home = False
                 return
         raise Fail("home", "no collision-free path home->ready")
@@ -471,16 +518,20 @@ class Skills(Motion):
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
+        r[4] = q0[4]
         goal = np.array(self.w.home_q[self.k], float).copy()
         goal[5] = q0[5]
-        for mids in self._mids(q0, r):
+        goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
+        chains = [[goal]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct first, then via the ready pose / lifted arcs
+        for chain in chains:
             pts, prev = [], q0
-            for q in (mids + [r, goal]):
+            for q in chain:
                 pts += self._joint_path(prev, q)
                 prev = q
             if self.check(pts, self.held, self.rel) >= 0.0005:
                 self._go(pts)
                 self.at_home = True
+                self._kind = "park"
                 self._ev("home")
                 return True
         raise Fail("home", "no collision-free path home")
@@ -491,6 +542,7 @@ class Skills(Motion):
         w = self.w
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
+        self._kind = "approach"
         self.leave_home()
         sc_ = max(1.0, self.w.L.piece_scale)
         keep = None
@@ -506,8 +558,11 @@ class Skills(Motion):
             bump = keep[1]
         if plan is None:
             raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
-        if plan.get("blocked"):
+        blocked0 = bool(plan.get("blocked"))
+        if blocked0 and self.refiner is None:
             raise Fail("plan_grasp", f"no collision-free gripper yaw (best clearance {plan['clear']*1000:.1f} mm)")
+        # (with the wrist camera a plan that is blocked at the believed square centre is not fatal: hover, look, and plan the
+        #  descent on the refined centre, where the clearance is the real one)
         qs = plan["qs"]
         g_open = plan["g_open"]
         top_tcp = self.kin.fk(qs[0])[0]
@@ -535,7 +590,7 @@ class Skills(Motion):
                     zs_ = [self.kin.fk(q)[0][2] for q in qs0]
                     pts = [np.array([tcp_n[0], tcp_n[1], z]) for z in zs_]
                     qn = self.ik_path(pts, [plan["yaw"]] * len(pts), [plan["tilt"]] * len(pts), self.q_now()[:5])
-                    if qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
+                    if (not blocked0) and qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
                             self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear:
                         qs = qdesc = qn
                         self.est_xy = np.asarray(est, float)
@@ -553,6 +608,10 @@ class Skills(Motion):
                                 self.refine_log[-1]["applied"] = "replan"
                                 self._go(bridge + self.with_g(q2[1:], g_open))
                                 qs = None
+                    if blocked0 and qs is not None:
+                        raise Fail("plan_grasp", "no collision-free grasp on the refined centre either")
+                if blocked0 and qs is not None and not (0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0)):
+                    raise Fail("plan_grasp", "blocked at the square centre and the wrist look gave no usable refinement")
                 if qs is not None:
                     self._go(self.join_column([self.q_now()], qs, plan["yaw"], plan["tilt"], g_open))
             else:
@@ -582,6 +641,7 @@ class Skills(Motion):
         self.grasp_plan = dict(plan, g_hold=g_hold)
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
+        self._kind = "carry"
         self._ev("grasped")
         return plan
 
@@ -610,9 +670,14 @@ class Skills(Motion):
                 for _ in range(int(0.25 / srv.dt)):
                     srv.tick(q)
                 return hold
-        if srv.q()[gi] < self.g_for_gap(0.004):
+        gm = srv.q()[gi]
+        if gm < self.g_for_gap(0.004):
             return None
-        return srv.q()[gi]
+        hold = gm - 0.05              # stall not detected on the way (heavy / large piece): still keep a squeeze command below the contact
+        q[gi] = hold
+        for _ in range(int(0.25 / srv.dt)):
+            srv.tick(q)
+        return hold
 
     # ---- place -----------------------------------------------------------------------------------
     def _off(self, q5):
@@ -657,7 +722,7 @@ class Skills(Motion):
         best = None
         for tilt in self.tilts:
             good = []
-            for yaw in YAWS + self.yaw_offset:
+            for yaw in self.yaw_order(YAWS + self.yaw_offset, target_xy):
                 qs = self.place_column(target_xy, yaw, tilt, self.z_top, q_seed)
                 if qs is None:
                     continue
@@ -697,6 +762,7 @@ class Skills(Motion):
         self._open(plan["g_open"])
         self.srv.wait(0.1)
         self.tilt_used.append(abs(plan["tilt"]))
+        self._kind = "retreat"
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
@@ -725,7 +791,7 @@ def _press(self, xy, who):
     z_hi = zt + 0.045
     best = None
     for tilt in self.tilts:
-        for yaw in YAWS[::3] + self.yaw_offset:
+        for yaw in self.yaw_order(YAWS[::3] + self.yaw_offset, xy):          # closed gripper: any heading works, take the nearest
             qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
             if qs is None:
                 continue
@@ -733,6 +799,7 @@ def _press(self, xy, who):
             cl = self.check(self.with_g(upper, closed)) if upper else 1.0
             if cl >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
                 best = (yaw, tilt, qs)
+                break
         if best:
             break
     if best is None:
@@ -745,6 +812,7 @@ def _press(self, xy, who):
     k_touch = next((i for i, q in enumerate(qs) if self.kin.fk(q)[0][2] <= z_touch), len(qs) - 1)
     self._go(path + self.join_column(path, qs[:k_touch + 1], yaw, tilt, closed))
     self.max_btn[who] = 0.0
+    self._kind = "press"
     srv = self.srv
     q_prev = srv.q_cmd.copy()
     for q in qs[k_touch + 1:]:           # press: slow joint-space ramps with button-depth feedback
