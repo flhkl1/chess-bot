@@ -28,7 +28,10 @@ def scale_of(f):
 
 
 def lumped_volume_weights(nodes, tet10):
-    """Consistent nodal shares of element volume for C3D10 (corners -1/20, mids 1/5): returns per-element (m,10) weights*volume."""
+    """Consistent nodal shares of element volume for C3D10 (corners -1/20, mids 1/5), or V/8 for 8-node bricks: per-element (m,k) weights*volume."""
+    if tet10.shape[1] == 8:
+        P = nodes[tet10]; V = np.abs((P[:, 6] - P[:, 0]).prod(axis=1))               # axis-aligned cubes
+        return V, np.repeat(V[:, None] / 8.0, 8, axis=1)
     p = nodes[tet10[:, :4]]
     V = np.abs(np.einsum("mi,mi->m", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), p[:, 3] - p[:, 0])) / 6.0
     w = np.array([-1 / 20] * 4 + [1 / 5] * 6)
@@ -46,7 +49,7 @@ def write_inp(path: Path, nodes, tet10, bins, fbins, mat, cases, fixes, name="jo
         if not len(sel):
             continue
         sets.append(f"M{k}")
-        L.append(f"*ELEMENT, TYPE=C3D10, ELSET=M{k}")
+        L.append(f"*ELEMENT, TYPE={'C3D8I' if tet10.shape[1] == 8 else 'C3D10'}, ELSET=M{k}")
         L += [f"{e + 1}," + ",".join(str(int(v) + 1) for v in tet10[e]) for e in sel]
     L.append("*ELSET, ELSET=EALL")
     L += [", ".join(sets[i:i + 8]) for i in range(0, len(sets), 8)]
@@ -99,9 +102,10 @@ def parse_dat(path: Path, nn, ne):
             if mode == "U":
                 a = a.reshape(-1, 4); cur["U"] = (a[:, 0].astype(int) - 1, a[:, 1:4])
             else:
-                a = a.reshape(-1, 8); S = np.zeros((ne, 4, 6), np.float32); S[a[:, 0].astype(int) - 1, a[:, 1].astype(int) - 1] = a[:, 2:8]; cur["S"] = S
+                a = a.reshape(-1, 8); nip = int(a[:, 1].max()); S = np.zeros((ne, nip, 6), np.float32); S[a[:, 0].astype(int) - 1, a[:, 1].astype(int) - 1] = a[:, 2:8]; cur["S"] = S
         buf = []
-    for line in path.read_text().splitlines():
+    fh = open(path)
+    for line in fh:
         s = line.strip()
         if s.startswith("displacements"):
             flush(); mode = "U"
@@ -117,7 +121,7 @@ def parse_dat(path: Path, nn, ne):
             cur["tot"] = np.array([float(v) for v in s.split()]); mode = None
         elif mode in ("U", "S") and s and (s[0].isdigit()):
             buf.append(s)
-    flush()
+    flush(); fh.close()
     return steps
 
 

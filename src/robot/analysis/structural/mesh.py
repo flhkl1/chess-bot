@@ -14,14 +14,15 @@ def _import_gmsh():
     return gmsh
 
 
-def mesh_stl(stl: Path, h: float, refine=(), h_surface: float | None = None, angle=np.pi / 4, curv=12, tag=None, verbose=False):
+def mesh_stl(stl: Path, h: float, refine=(), h_surface: float | None = None, angle=np.pi / 4, curv=12, tag=None, verbose=False, algo3d=1, reparam=True, curve_angle=np.pi):
     """Mesh an STL. h = global max size; refine = [(x,y,z,radius,h_local), ...] balls; h_surface = optional size near all surfaces (distance<2*h_surface).
     Returns dict(nodes (n,3) mm, tet4 (m,4), tet10 (m,10) in CalculiX/Abaqus order, seconds)."""
     gmsh = _import_gmsh(); t0 = time.time()
     gmsh.initialize(); gmsh.option.setNumber("General.Terminal", 1 if verbose else 0)
+    gmsh.option.setNumber("Mesh.StlRemoveDuplicateTriangles", 1)
     try:
         gmsh.model.add("m"); gmsh.merge(str(stl))
-        gmsh.model.mesh.classifySurfaces(angle, True, True, np.pi)
+        gmsh.model.mesh.classifySurfaces(angle, True, reparam, curve_angle)
         gmsh.model.mesh.createGeometry()
         s = gmsh.model.getEntities(2)
         sl = gmsh.model.geo.addSurfaceLoop([x[1] for x in s]); gmsh.model.geo.addVolume([sl]); gmsh.model.geo.synchronize()
@@ -43,7 +44,7 @@ def mesh_stl(stl: Path, h: float, refine=(), h_surface: float | None = None, ang
         gmsh.option.setNumber("Mesh.MeshSizeMax", h)
         gmsh.option.setNumber("Mesh.MeshSizeMin", min([h / 4] + [r[4] for r in refine] + ([h_surface] if h_surface else [])) * 0.8)
         gmsh.option.setNumber("Mesh.MeshSizeFromCurvature", curv)
-        gmsh.option.setNumber("Mesh.Algorithm3D", 1)
+        gmsh.option.setNumber("Mesh.Algorithm3D", algo3d)
         gmsh.option.setNumber("Mesh.SecondOrderLinear", 1)       # straight-sided tet10: curved mid-nodes gave inverted elements at holes
         gmsh.model.mesh.generate(3); gmsh.model.mesh.setOrder(2)
         ids, xyz, _ = gmsh.model.mesh.getNodes(); xyz = xyz.reshape(-1, 3)
@@ -86,7 +87,11 @@ def shell_fraction(mesh_stl_path: Path, nodes, tet4, wall=WALL_T, top=TOP_T, bot
     nrm = m.face_normals[fidx]
     tree = cKDTree(pts)
     rng = np.random.default_rng(seed)
-    w = rng.dirichlet(np.ones(4), size=(len(tet4), nsamp))                    # (m, ns, 4)
+    if tet4.shape[1] == 8:                                                     # bricks: trilinear shape functions at random points
+        xi = rng.random((len(tet4), nsamp, 3)); c = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]])
+        w = np.prod(np.where(c[None, None] == 1, xi[:, :, None, :], 1 - xi[:, :, None, :]), axis=3)       # (m, ns, 8)
+    else:
+        w = rng.dirichlet(np.ones(4), size=(len(tet4), nsamp))                # (m, ns, 4)
     P = np.einsum("mnk,mkd->mnd", w, nodes[tet4])
     d, i = tree.query(P.reshape(-1, 3)); n = nrm[i]
     if flip:                                    # part printed upside down relative to the frame of the nodes

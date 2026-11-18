@@ -49,6 +49,7 @@ PADS = np.array([[-PLATE_A / 2 + 0.020, -0.08], [-PLATE_A / 2 + 0.020, 0.08]])  
 BOLTS = np.array([[sx * 0.105, sy * 0.105] for sx in (-1, 1) for sy in (-1, 1)])  # 4x M4, 20 mm in from the edges
 EDGES = {"front": (1, 0), "rear": (-1, 0), "left": (0, 1), "right": (0, -1)}
 SF_STATIC, SF_DYN, SF_FAULT = 2.0, 2.0, 1.5
+RMIN = 0.15      # m: contact / hand forces only for TCP at least 150 mm (horizontal) from the pan axis (folded-in poses are not board work)
 
 
 # ------------------------------------------------------------------ robot side
@@ -328,7 +329,7 @@ def stall_data(arm, Q, U, spring=True, cap=50.0, drop_capped=True):
     Fs, Ms, meta, cls, scap, tcp = [], [], [], [], [], []
     for qi, q in enumerate(Q):
         F0, M0, t0, p = arm.eval(q, spring=spring)
-        if np.any(np.abs(t0) > TAU) or not arm.link_z_ok():
+        if np.any(np.abs(t0) > TAU) or not arm.link_z_ok() or np.hypot(*(p[:2] - arm.O[:2])) < RMIN:
             continue
         g = U @ arm.jac()
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -348,7 +349,7 @@ def hand_data(arm, Q, U, force=20.0, spring=True):
     Fs, Ms, meta = [], [], []
     for q in Q:
         F0, M0, _, p = arm.eval(q, spring=spring)
-        if not arm.link_z_ok():
+        if not arm.link_z_ok() or np.hypot(*(p[:2] - arm.O[:2])) < RMIN:
             continue
         Fv = force * U
         Fs.append(F0 + Fv); Ms.append(M0 + np.cross(p - arm.O, Fv)); meta += [(q, u) for u in U]

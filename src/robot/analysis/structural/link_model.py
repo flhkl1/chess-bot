@@ -38,6 +38,14 @@ def refine_balls(link, hs=1.0):
     return balls
 
 
+def boundary_hex(hexa):
+    faces_loc = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    F = np.concatenate([hexa[:, fl] for fl in faces_loc])
+    key = np.sort(F, axis=1)
+    _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    return F[cnt[inv] == 1]
+
+
 def boundary(tet10):
     """Boundary faces (corner idx) and node weights (area shares: P2 face corners 0, mids 1/3) -> boundary node set, per-node boundary normal-free area."""
     faces_loc = [(0, 1, 2, 4, 5, 6), (0, 1, 3, 4, 8, 7), (1, 2, 3, 5, 9, 8), (0, 2, 3, 6, 9, 7)]   # corner a,b,c, mids ab, bc, ca
@@ -51,23 +59,37 @@ def boundary(tet10):
 
 
 class LinkModel:
-    def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True, spring=False):
+    def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True, spring=False, vox_pitch=None):
         self.spring = spring; self.link = link; self.h = h; self.ext = ext; self.ext_l = ext_of(link, ext); self.stl = stl_path(link, self.ext_l, spring); self.tag = f"{link}_e{ext_tag(ext)}{'_sp' if spring else ''}_{tag}"
+        self.vox = vox_pitch
+        if vox_pitch:
+            self.tag += f"_vox{vox_pitch:g}"
         cf = SCRATCH / f"mesh_{self.tag}.pkl"
         if cache and cf.exists():
             d = pickle.load(open(cf, "rb"))
         else:
-            M = MS.mesh_stl(self.stl, h, refine=list(refine_balls(link, hs)) + list(extra_refine), h_surface=h_surface)
+            if vox_pitch:
+                import vox
+                V = vox.voxel_mesh(self.stl, vox_pitch)
+                M = dict(nodes=V["nodes"], tet4=V["hex8"], tet10=V["hex8"], seconds=0.0)
+            else:
+                M = MS.mesh_stl(self.stl, h, refine=list(refine_balls(link, hs)) + list(extra_refine), h_surface=h_surface)
             f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=spring)
             d = dict(M=M, f=f)
             pickle.dump(d, open(cf, "wb"))
         self.nodes = d["M"]["nodes"]; self.tet10 = d["M"]["tet10"]; self.tet4 = d["M"]["tet4"]; self.f = d["f"]
-        self.bf = boundary(self.tet10)                       # (nf,6)
-        P = self.nodes[self.bf[:, :3]]
-        area = 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
         self.node_area = np.zeros(len(self.nodes))
-        for k in (3, 4, 5):
-            np.add.at(self.node_area, self.bf[:, k], area / 3)
+        if self.tet10.shape[1] == 8:
+            self.bf = boundary_hex(self.tet10); P = self.nodes[self.bf[:, :3]]
+            area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
+            for k in range(4):
+                np.add.at(self.node_area, self.bf[:, k], area / 4)
+        else:
+            self.bf = boundary(self.tet10)                       # (nf,6)
+            P = self.nodes[self.bf[:, :3]]
+            area = 0.5 * np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1)
+            for k in (3, 4, 5):
+                np.add.at(self.node_area, self.bf[:, k], area / 3)
         self.bnodes = np.unique(self.bf)
         self.boundary_node = np.zeros(len(self.nodes), bool); self.boundary_node[self.bnodes] = True
         self.A, self.c = to_print(link)
@@ -194,6 +216,8 @@ class LinkModel:
         if not dat.exists():
             raise RuntimeError(out)
         steps = fe.parse_dat(dat, len(self.nodes), len(self.tet10))
+        if not steps:
+            raise RuntimeError('ccx produced no results: ' + out)
         s_el = fe.scale_of(self.f); res = []
         for st in steps:
             r = dict(st=fe.stresses(st["S"], s_el, self.f), U=st.get("U"), tot=st.get("tot"))
