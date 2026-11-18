@@ -1,5 +1,5 @@
 Forearm, two-piece: 4 splice fish plates (one print)
 ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 2 sets (follower + leader); 2 top plates with counterbores up, 2 bottom plates; inset flush
-Printed as shown (z up), size 96 x 58 x 5 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 39m 36s, 15 g (+1 g support); MK3S+ 1h 26m 52s, 14 g (+1 g support).
+Printed as shown (z up), size 116 x 58 x 5 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 53m 38s, 19 g (+2 g support); MK3S+ 1h 54m 55s, 18 g (+1 g support).
 File: stl/split/Under_arm_SO101_plus150_splice_plates.stl
