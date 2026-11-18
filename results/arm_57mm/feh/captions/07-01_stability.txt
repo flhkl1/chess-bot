@@ -1,0 +1,1 @@
+Base stability: at full reach every arm tips without hold-down (LONG: 6.0 N.m dynamic, 5.3 N.m servo-stall fault about the pan axis). 250 x 250 x 12 mm plate with two rear clamps >= 61 N total (SF 2 dynamic), bolted (4 x M4) because the pan servo can put 2.94 N.m of yaw into friction.

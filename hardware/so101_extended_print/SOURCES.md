@@ -8,7 +8,7 @@ asks us to say so: this is that statement.
 | Upstream | Commit we copied | Files used |
 | --- | --- | --- |
 | [rabhishek100/so101-6dof-and-extended-versions](https://github.com/rabhishek100/so101-6dof-and-extended-versions) | `4431247328acc333ab40fc4b202ffda1646660d0` (committed 2025-11-03) | `stl_files/so101_extended/SO101_extended_links_mod.stl` (+ its PNG render), `stl_files/so101_6dof/SO101_dof6_modified_links_mod.stl`, README, `lerobot_robot_so101e/README.md` |
-| [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100) | `a758567c3978dfeefe282ede0500085a48fe8f78` (2026-10-06) | `STL/SO101/Individual/*` (12 parts we use), `STL/SO101/Follower/Prusa_Follower_SO101.stl`, `STL/Gauges/*`, `STEP/SO101/*` (the 12 parts), `Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module`, `Optional/Overhead_Cam_Mount_32x32_UVC_Module`, `Optional/Overhead_Cam_Mount_Webcam`, README |
+| [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100) | `a758567c3978dfeefe282ede0500085a48fe8f78` (2026-10-06) | `STL/SO101/Individual/*` (15 parts we use, including the three leader-only parts), `STL/SO101/Leader/Prusa_Leader_SO101.stl`, `STL/SO101/Follower/Prusa_Follower_SO101.stl`, `STL/Gauges/*`, `STEP/SO101/*` (the 12 parts), `Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module`, `Optional/Overhead_Cam_Mount_32x32_UVC_Module`, `Optional/Overhead_Cam_Mount_Webcam`, README |
 
 Not copied because they are large (link instead): the rabhishek100 assembled reference STLs (`S101_extended_assembled_mod.stl` 61 MB,
 `SO101_dof6_assembled_mod.stl` 62 MB), SO-ARM100's `STEP/SO101/SO101 Assembly.step` (20 MB), `STL/SO101/Individual/SO101 Assembly.stl` (38 MB)
@@ -19,7 +19,7 @@ and the Ender follower plate (25 MB).
 | File(s) | From | Change |
 | --- | --- | --- |
 | `stl/new_extended/Upper_arm_SO101_extended.stl`, `Under_arm_SO101_extended.stl` | the two bodies of `SO101_extended_links_mod.stl` | split into one file per link; laid flat on the bed (face chosen for the least overhang area, see `tools/build_oriented.py`); no geometry change |
-| `stl/stock_oriented/*.stl` | the 11 bodies of `Prusa_Follower_SO101.stl` (already arranged for printing, z up, by TheRobotStudio) | split into one file per part, each moved to the origin |
+| `stl/stock_oriented/*.stl` | the 11 bodies of `Prusa_Follower_SO101.stl` and the 3 leader-only bodies of `Prusa_Leader_SO101.stl` (already arranged for printing, z up, by TheRobotStudio) | split into one file per part, each moved to the origin |
 | `stl/optional/wrist_hexnut_camera_mount.stl` | `Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module/stl/SO-ARM101_camera_wrist_mount.stl` | unchanged copy (upstream: "print as oriented in the STL") |
 | `stl/optional/overhead_*.stl` | `Optional/Overhead_Cam_Mount_*/stl/*.stl` | those STLs are in assembled pose, so laid flat the same way; the long side is along X |
 

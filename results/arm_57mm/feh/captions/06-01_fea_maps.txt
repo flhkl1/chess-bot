@@ -1,0 +1,1 @@
+FEA (scikit-fem voxel model, PLA, 3 g + peak torque, and servo stall 2.94 N.m): stress maps of the stretched stock plates, +125 mm (left) vs stock (right). Peak von Mises 1-6 MPa against 45 MPa yield: the plates are not the weak point.

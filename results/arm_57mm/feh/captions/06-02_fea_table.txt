@@ -1,0 +1,1 @@
+FEA numbers for the stretched stock plates (PLA and PETG scale by E): safety factors vs yield and layer strength, tip displacement. All SF >= 7 in the stall (fault) case.
