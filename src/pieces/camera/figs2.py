@@ -11,30 +11,32 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 import armgeom
-from geom import BOARD_CY, CELL, K, Cam, uv_to_world
+from geom import BOARD_CY, CELL, K, Cam, uv_to_world, BOARD_TOP
 from render import build_scene, occlusion
 
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 110})
-COL = {"kripner": "#718096", "B1": "#2b6cb0", "A": "#dd6b20", "C": "#2f855a"}
+COL = {"kripner": "#718096", "B": "#2b6cb0", "A": "#dd6b20", "C": "#2f855a", "S": "#805ad5"}
 
 
 def key(name):
     return "kripner" if name == "kripner" else name[0]
 
 
-def topdown(cands, out, show):
+def topdown(cands, out, show, swept, title_extra=""):
     fig, ax = plt.subplots(figsize=(8, 8.5))
-    sp, _ = armgeom.swept_points(n_sample=30000)
-    ax.scatter(sp[::40, 0], sp[::40, 1], s=2, color="#cbd5e0", label="arm working volume (sampled poses)", zorder=1)
+    for f, c, lab in swept:
+        d = np.load(f)
+        sp = d["pts"].astype(float)
+        ax.scatter(sp[::3, 0], sp[::3, 1], s=2, color=c, label=f"{lab} working volume (sampled poses), tip reach {float(d['reach_y']):.0f} mm", zorder=1)
     h = 4 * CELL
+    ex = 460 * CELL / 30.9
     for i in range(8):
         for j in range(8):
             ax.add_patch(plt.Rectangle((-h + i * CELL, BOARD_CY - h + j * CELL), CELL, CELL, color="#e2d6bf" if (i + j) % 2 else "#8a6d4b", zorder=2))
     for i, f in enumerate("hgfedcba"):
         ax.text(-h + (i + 0.5) * CELL, BOARD_CY - h - 10, f, ha="center", va="top", fontsize=8, zorder=3)
-    ax.text(0, BOARD_CY + h + 8, "rank 1 (White, human player)", ha="center", fontsize=8)
+    ax.text(0, BOARD_CY + h + 8 * CELL / 30.9, "rank 1 (White, human player)", ha="center", fontsize=8)
     ax.text(0, BOARD_CY - h - 28, "rank 8 (Black, robot side)", ha="center", va="top", fontsize=8)
-    ax.add_patch(plt.Circle((0, 0), 330, fill=False, ls="--", color="#4a5568", lw=1)); ax.text(-250, 255, "arm reach 330 mm", fontsize=8, color="#4a5568", rotation=-35)
     ax.add_patch(plt.Rectangle((-45, -45), 90, 90, color="#4a5568", zorder=4)); ax.text(0, -60, "arm base", ha="center", va="top", fontsize=9)
     for g in cands:
         if g["name"] not in show:
@@ -43,11 +45,12 @@ def topdown(cands, out, show):
         x, y, z = g["lens"]
         ax.scatter([x], [y], s=140, color=c, edgecolor="black", zorder=6, marker="*" if g["name"] == "kripner" else "o")
         ax.annotate("", xy=(0.45 * 0 + (x + (g["look_at"][0] - x) * 0.18), y + (g["look_at"][1] - y) * 0.18), xytext=(x, y), arrowprops=dict(arrowstyle="->", color=c, lw=1.8), zorder=5)
-        lab = {"kripner": "current (Kripner)", "B1_small_move_e47": "B", "A_corner225_e45": "A", "C_far315_e45": "C far corner", "C_corner135_e45": "C arm-side"}.get(g["name"], g["name"])
-        ax.text(x + 12, y + 14, f"{lab}\nlens z={z:.0f} mm\nelev {g['elev_pose']:.0f} deg", fontsize=8, color=c, zorder=7, fontweight="bold")
-    ax.set_xlim(-460, 460); ax.set_ylim(-110, 520); ax.set_aspect("equal"); ax.invert_xaxis()
-    ax.set_xlabel("x (mm, robot's left to right is right to left here: file h on the left of the arm's view)"); ax.set_ylabel("y (mm, away from the arm)")
-    ax.set_title("Top-down plan: camera lens positions (arrow = aim) relative to the board and arm", fontsize=11)
+        lab = {"kripner": "current (Kripner)", "B1_small_move_e47": "B", "B2_smaller_move_e52": "B-lite", "S_side90_e45": "side", "A_corner225_e45": "A", "C_far315_e45": "C far corner", "C_corner135_e45": "C arm-side"}.get(g["name"], g["name"])
+        off = {"kripner": (-14, -75), "A_corner225_e45": (14, 22), "B1_small_move_e47": (14, -20), "B2_smaller_move_e52": (14, -20)}.get(g["name"], (14, 14))
+        ax.text(x + off[0] * CELL / 30.9, y + off[1] * CELL / 30.9, f"{lab}\nlens z={z:.0f} mm\nelev {g['elev_pose']:.0f} deg", fontsize=8, color=c, zorder=7, fontweight="bold")
+    ax.set_xlim(-ex, ex); ax.set_ylim(-110 * CELL / 30.9, BOARD_CY + 4 * CELL + 200 * CELL / 30.9); ax.set_aspect("equal"); ax.invert_xaxis()
+    ax.set_xlabel("x (mm; +x = file a side, drawn on the left)"); ax.set_ylabel("y (mm, away from the arm)")
+    ax.set_title("Top-down plan: camera lens positions (arrow = aim), board and arm working volume" + title_extra, fontsize=10)
     ax.legend(loc="lower right", fontsize=8, markerscale=4)
     fig.tight_layout(); fig.savefig(out); plt.close(fig)
 
@@ -84,5 +87,8 @@ if __name__ == "__main__":
     out = Path(sys.argv[1]); cands = json.load(open(sys.argv[2]))
     P = json.load(open("results/pieces/camera/positions.json"))
     pos = next(p for p in P if len(p["pieces"]) >= 30)
-    topdown(cands, out / "fig_topdown.png", ["kripner", "B1_small_move_e47", "A_corner225_e45", "C_far315_e45", "C_corner135_e45"])
-    views(cands, out / "fig_views.png", ["kripner", "B1_small_move_e47", "A_corner225_e45", "C_far315_e45"], pos)
+    tag = sys.argv[3]
+    SW = [(f"results/pieces/camera/swept_stock_{tag}.npz", "#cbd5e0", "stock arm"), (f"results/pieces/camera/swept_extended_{tag}.npz", "#fbb6b6", "extended arm")]
+    shown = [n for n in ["kripner", "B1_small_move_e47", "A_corner225_e45", "C_far315_e45", "C_corner135_e45"] if any(c["name"] == n for c in cands)]
+    topdown(cands, out / f"fig_topdown_{tag}.png", shown, SW, f" ({'30.9' if tag == '30' else '50'} mm squares)")
+    views(cands, out / f"fig_views_{tag}.png", shown[:4], pos)
