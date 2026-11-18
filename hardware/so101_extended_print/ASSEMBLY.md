@@ -19,7 +19,7 @@ The **only physical difference** is that the old upper arm and forearm are repla
 
 - Links 50 mm longer (upper arm 142.2 to 192.2 mm, forearm 130.7 to 180.9 mm, measured from the STLs).
 - Longer cable runs.
-- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); the user owns 12 V servos (30 kg*cm) and the follower bus will run at 12 V: see "12 V follower bus" in `BOM.md` (board accepts 9-12.6 V, 12 V 5 A+ supply, never mix voltages on one bus, recalibrate after the swap).
+- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); all servos on both arms are 12 V STS3215 (30 kg*cm; user, 2026-11-17, see `BOM.md`): see "12 V buses" in `BOM.md` (board accepts 9-12.6 V, one 12 V 5 A+ supply per arm, never mix voltages on one bus, recalibrate after the swap).
 - **No change** to servo IDs (1 shoulder_pan, 2 shoulder_lift, 3 elbow_flex, 4 wrist_flex, 5 wrist_roll, 6 gripper), wiring, gear ratios, or LeRobot code: keep `--robot.type=so101_follower`.
 - Upstream's own wording: "re-run mechanical calibration to ensure the arm still zeros in a neutral pose" and "update any kinematic parameters in downstream planners (URDF)".
 
@@ -54,5 +54,5 @@ Daisy-chain the bus exactly as the stock guide shows.
 - [ ] URDF updated; `python src/robot/check_setup.py wrist` overlay lines up.
 - [ ] Touch test on the 4 board corners: error in mm written down (PLAN.md metric).
 - [ ] Servo temperature after 10 minutes of motion near full reach: warm, not hot to the touch.
-- [ ] **Leader:** extended links fitted, calibrated, **droop test passed** (`LEADER.md`), and follower mirrors it joint for joint in a teleop check.
-- [ ] Follower on 12 V only after checking the board model and the 12 V 5 A supply (`BOM.md`); leader still on its own 5 V supply.
+- [ ] **Leader:** extended links fitted, calibrated, stiffness check done and droop test passed (low-risk) (`LEADER.md`), and follower mirrors it joint for joint in a teleop check.
+- [ ] Both arms on their own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected.
