@@ -1,6 +1,6 @@
 """Colab job-queue runner (issue #58). Reads Drive/chess_data/backbones/queue.json = [{"name": ..., "cmd": "shell command run from /content/repo"}], runs every job
 without a Drive/.../out/<name>/DONE marker (outputs under /content/out/<name> are copied to Drive when the job ends; log to Drive), polls for new jobs for
-IDLE_MIN minutes after the queue is empty, then unassigns the runtime so no units burn idle. GPU name, wall time and a unit estimate go into each DONE file."""
+IDLE_MIN minutes after the queue is empty, then exits; the notebook's third cell calls google.colab.runtime.unassign() (it needs the kernel, so it cannot run inside this subprocess). GPU name, wall time and a unit estimate go into each DONE file."""
 import json
 import os
 import shutil
@@ -59,13 +59,7 @@ def main():
         if time.time() - idle > IDLE_MIN * 60:
             break
         time.sleep(20)
-    print("queue empty: releasing the runtime", flush=True)
-    try:
-        from google.colab import runtime
-
-        runtime.unassign()
-    except Exception as e:  # noqa: BLE001
-        print("unassign failed", e, file=sys.stderr)
+    print("queue empty: the notebook's last cell releases the runtime", flush=True)
 
 
 if __name__ == "__main__":
