@@ -29,8 +29,9 @@ Apache-2.0). Stockfish (GPL-3.0) is not used yet; it would be downloaded into th
 
 ## Results & presentation
 (kept up to date as results land; status of every item is in `docs/REPORT.md`)
-- Deck (feh): `results/ik_chess/feh/` (captions in `captions/<name>.txt`). View: `feh -F -D 6 results/ik_chess/feh/*.png`
-  (or `cd results/ik_chess/feh && ./show.sh`). Regenerate: `python ik_chess/scripts/make_deck.py` (planned; not built yet).
+- Deck (feh): `results/ik_chess/feh/` (slides `NN-MM_name.png`, one caption each in `captions/<name>.txt`).
+  View: `results/ik_chess/feh/show.sh` (= `feh -F -D 8 --info 'cat captions/$(basename %f .png).txt' *.png` from that folder).
+  Regenerate from the eval jsonl / demo files: `python ik_chess/scripts/make_deck.py` (repo root).
 - Demo videos (`ik_chess/demos/`, H.264): `pick_place_e7e5.mp4` (first, stock arm). The per-move-type clips and the two-robot
   Opera Game are listed in REPORT.md as they are produced.
 - Write-ups: `docs/REPORT.md` (status + measurements), `docs/REAL_ROBOT.md` (real-arm procedure), RESULTS.md entry "IK-only chess
