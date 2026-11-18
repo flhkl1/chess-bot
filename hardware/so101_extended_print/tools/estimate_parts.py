@@ -3,7 +3,7 @@ usage: estimate_parts.py <orca AppRun> <slice work dir (slice_kit.py's)> -> slic
 import json, subprocess, sys, pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 orca, work = sys.argv[1], pathlib.Path(sys.argv[2])
-files = sorted(list((ROOT/"stl/stock_oriented").glob("*.stl")) + list((ROOT/"stl/new_extended").glob("*.stl")) + list((ROOT/"stl/optional").glob("*.stl"))
+files = sorted(list((ROOT/"stl/stock_oriented").glob("*.stl")) + list((ROOT/"stl/long_arm").glob("*.stl")) + list((ROOT/"stl/superseded_extended_50mm").glob("*.stl")) + list((ROOT/"stl/optional").glob("*.stl"))
                + [ROOT/"upstream/SO-ARM100/STL/Gauges/Gauge_0.STL", ROOT/"upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL"])
 only = set(sys.argv[3:])  # optional: stems to (re)estimate; the rest of the existing JSON is kept
 out = ROOT/"slicer/estimates_per_part.json"

@@ -1,7 +1,7 @@
-# The extended leader arm (REQUIRED)
+# The long leader arm (REQUIRED, stock +125 mm links)
 
 Any change to the follower's geometry needs the same change on the leader, because LeRobot teleoperation copies **joint angles**, not tool positions
-(user, 2026-11-18). So the extended leader is **required**, not optional: print the two extended links a second time.
+(user, 2026-11-18). So the long leader is **required**, not optional: print the two long links (stock +125 mm, `LENGTHENING.md`) a second time.
 
 > **Assumption (user, 2026-11-17): "I have all 12V servos for everything", read as the leader too.** So the leader's six servos are taken to be 12 V STS3215, 30 kg*cm, magnetic encoder, metal gear (presumably 1/345; check the label), not the official mixed-ratio 7.4 V set. If that is wrong, tell us and the old droop analysis and the 7.4 V notes below apply.
 
@@ -17,7 +17,7 @@ individual part STLs by volume and surface area (`tools/` scripts; to 0.1 mm^3 a
 | `Base_SO101`, `Base_motor_holder_SO101`, `Motor_holder_SO101_Base`, `Rotation_Pitch_SO101`, `Wrist_Roll_Pitch_SO101`, `WaveShare_Mounting_Plate_SO101` | yes |
 | `Motor_holder_SO101_Wrist` | same part (same face count in both plates) |
 
-So **the extended links from rabhishek100 are identical for both arms**: `stl/new_extended/Upper_arm_SO101_extended.stl` and `Under_arm_SO101_extended.stl`.
+So **the long links are identical for both arms**: `stl/long_arm/Upper_arm_SO101_plus125.stl` and `Under_arm_SO101_plus125.stl` (the final 57 mm-study size, #31; print each file twice).
 
 Leader-specific differences (SO-ARM100 README, "Leader-Specific Parts", and the LeRobot SO-101 docs):
 
@@ -26,20 +26,23 @@ Leader-specific differences (SO-ARM100 README, "Leader-Specific Parts", and the 
 - **Voltage:** upstream says "the leader arm is always 7.4V for the SO101", but the user's leader servos are 12 V (assumption above), so the leader bus runs at **12 V** on its own Waveshare adapter and its own 12 V, 5 A+ supply (`BOM.md`, "12 V buses").
 - **No extra screws or horns:** same joints, same fasteners.
 
-## Will a longer leader droop? (now low-risk) and is it too stiff? (new risk)
+## Gravity on the long leader: a shoulder spring is needed (supersedes the earlier "droop is a non-issue")
 
 The leader runs with **torque off** during teleoperation, so its servos hold the pose only by gear friction. The LeRobot docs say the official leader uses mixed gear ratios "to make sure it can both sustain its own weight and it can be moved without requiring much force."
-A point-mass estimate with **assumed** masses (`tools/leader_droop.py`, fully stretched horizontally, the worst case) says the extended links add gravity load:
+The long links add a lot of gravity torque. Static torque with torque off, no payload, worst case (upper arm and forearm both horizontal):
 
 | | shoulder_lift | elbow_flex | wrist_flex |
 | --- | --- | --- | --- |
-| stock leader | 0.97 N*m | 0.52 N*m | 0.16 N*m |
-| extended leader | 1.33 N*m | 0.67 N*m | 0.16 N*m |
-| ratio | x1.38 | x1.29 | x1.0 |
+| stock leader (arm agent / mine) | 0.85 / 0.97 N*m | 0.45 / 0.52 N*m | 0.12 / 0.16 N*m |
+| Extended +50 (arm agent / mine) | 1.22 / 1.35 N*m | 0.58 / 0.67 N*m | 0.12 / 0.16 N*m |
+| **long +125 (arm agent / mine)** | **1.86 / 1.99 N*m** | **0.79 / 0.91 N*m** | 0.12 / 0.16 N*m |
 
-**With 12 V high-ratio servos on every leader joint, droop should be a non-issue.** The high gear ratio holds the arm by friction (the official leader already uses the highest ratio, 1/345, on the shoulder_lift that carries the most load, and only the elbow and wrist were lower), and the extended leader's added load is 30-40% at two joints. This is an expectation from the gear ratios, not something we measured, so the droop test below stays, marked **low-risk**.
+The first number in each pair is the 57 mm study's (#31, PR #44, +-10%); the second is my point-mass estimate with assumed masses (`tools/leader_droop.py`). They agree within about 8%.
+At +125 the leader shoulder carries about **2.2 times the stock leader's load**. The unpowered holding torque of an STS3215 by gear friction is not published, so we cannot promise gear friction alone holds it.
 
-**The trade-off is stiffness.** A high-ratio servo with torque off is hard to back-drive, and all-1/345 joints are stiffer than the official leader's 1/147 wrist and 1/191 elbow. In teleoperation a stiff leader feels heavy, tires the operator, and makes small precise motions (chess pieces) harder. **That, not droop, is the risk to check.**
+**Decision from #31: both arms get a shoulder gravity spring.** For the leader that means a spring from the upper arm to the base on shoulder_lift (design not included in this kit: it needs an anchor point and a spring sized to cancel roughly half of 1.86 N*m, about 0.9 N*m; for an extension spring about 18 N at a 50 mm lever, the follower's number). Leader gears: **1/345 on shoulder and elbow** (#31). With the user's 12 V servos assumed on the leader (assumption above) every joint is already high ratio.
+
+The **stiffness** trade-off remains: high-ratio joints are hard to back-drive, and a spring changes the feel too (it offsets the weight, which usually helps). Check it as below.
 
 ### Stiffness check (feel test, torque-off backdrive force)
 
@@ -50,29 +53,29 @@ A point-mass estimate with **assumed** masses (`tools/leader_droop.py`, fully st
 ### If it is too stiff (mitigation)
 
 - **Swap the stiffest leader joints to the official lower-ratio 7.4 V leader servos** (C046 1/147 for wrist_flex, wrist_roll and gripper, C044 1/191 for shoulder_pan and elbow_flex; the official shoulder_lift stays 1/345). Those are 7.4 V parts, so they **cannot share a bus with 12 V servos**: they need a **separate 7.4 V bus** with its own Waveshare adapter and 5 V supply (what the stock leader used), i.e. an all-7.4 V leader. Mixing a few 7.4 V servos into the 12 V leader bus is not possible (a 12 V bus would damage them). Cost: about $13.89 each on Alibaba per the SO-ARM100 BOM.
-- The extended links are still the same files, and the stock leader's calibration approach is unchanged; recalibrate after a swap.
+- The long links are the same files, and the stock leader's calibration approach is unchanged; recalibrate after a swap.
 - Cheaper first step: check that no cable pulls and that the horn screws are not over-tight (friction that does not come from the gears is the easiest stiffness to remove).
 
-### Droop mitigations (only if the droop test fails; unlikely with 12 V high-ratio servos)
+### Other droop mitigations (if the spring alone does not hold the stretched pose)
 
-1. **Friction or a small counterweight/spring** on the shoulder: a rubber band or small spring from the base to the upper arm, or a 30-60 g weight on a short arm behind the shoulder. Needs a place to mount it; not designed here.
+1. **Friction or a small counterweight** on the shoulder (a 30-60 g weight on a short arm behind the shoulder). Needs a place to mount it; not designed here.
 2. **Hold it by hand:** during teleop the operator is gripping the handle anyway.
 3. **Software (not in LeRobot):** a small holding torque (gravity compensation) would need a code change and makes the leader harder to move; not recommended.
 
-### Droop test (low-risk; do it once the leader is assembled and calibrated)
+### Droop test (do it once the leader is assembled, calibrated and the spring is fitted)
 
 1. Power the leader (torque off, as in teleop). Extend it horizontally by hand, let go, and watch for 10 s.
 2. **Pass:** it stays put or drifts less than a few degrees. **Fail:** any joint sinks to the stop.
 3. Repeat at 45 degrees up and in the folded READY pose (from the repo README): it must hold there.
-4. Record which joint sank first (if any). With 12 V high-ratio servos we expect none to; a sinking joint would be a surprise worth reporting.
+4. Record which joint sank first (if any). Expect the spring to be what holds the shoulder; adjust its preload until the stretched pose stays put.
 
 ## Leader cables
 
-Same issue as the follower: each link is 50 mm longer, so the cable run along each link needs about **+100 mm** on the elbow and wrist-flex cables (#31's figure; we could not verify the lengths in the stock kit, so measure after dry-fitting). Buy the same quantity as for the follower (see `BOM.md`).
+Same issue as the follower: each link is 125 mm longer, so the cable run along each link needs about **+250 mm** on the elbow and wrist-flex cables vs stock (#31's figure; we could not verify the lengths in the stock kit, so measure after dry-fitting). Buy the same quantity as for the follower (see `BOM.md`).
 
 ## Leader assembly and calibration
 
-1. Swap the leader's upper arm and forearm for the second pair of extended links; keep its servos, horns, handle, trigger, and board.
+1. Swap the leader's upper arm and forearm for the second pair of long links; keep its servos, horns, handle, trigger, and board.
 2. Keep the servo IDs 1-6 (gears: the user's 12 V servos, see the assumption above). For a fresh servo: `lerobot-setup-motors --teleop.type=so101_leader --teleop.port=/dev/ttyACM1`, one servo at a time.
 3. Calibrate (middle pose, then sweep every joint, as in the [LeRobot docs](https://huggingface.co/docs/lerobot/so101)):
    `source setup/env.sh; lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=leader`
@@ -83,11 +86,11 @@ Same issue as the follower: each link is 50 mm longer, so the cable run along ea
 
 ## Print plan: both arms in two sessions
 
-Four links do not fit on one plate (a 256 mm X1C bed fits only two of these 192 x 67 mm parts side by side), so print two plates, one per arm. The two plate files are identical copies of the same two-link plate, named for the arm:
+The long links are 256-267 mm, so each needs its own plate (one link per print, diagonal on the X1C bed). Print **one link first** and check it; the leader uses the same two plates again:
 
-| Session | Plate | X1C time | Filament |
+| Session | Plates (`slicer/bambu_x1c/`) | X1C time | Filament |
 | --- | --- | --- | --- |
-| 1 | `0_fit_gauges` + `1a_follower_links` (+ `2_wrist_camera_mount`) | 23 m + 5 h 31 m (+ 31 m) | 169 g (+14 g) |
-| 2 | `1b_leader_links` | 5 h 31 m | 155 g |
+| 1 (follower) | `0_fit_gauges`, `1_upper_arm_plus125`, `1_forearm_plus125` (+ `2_wrist_camera_mount`) | 24 m + 4 h 15 m + 3 h 10 m (+ 31 m) | 227 g (+14 g) |
+| 2 (leader) | `1_upper_arm_plus125`, `1_forearm_plus125` again | 4 h 15 m + 3 h 10 m = 7 h 25 m | 213 g |
 
-Both arms: about 11 h 20 m and 324 g of PLA on the X1C for the must-print list (2 gauges + 4 links), about 11 h 50 m and 338 g with the wrist mount. Do the fit gauge only once, in session 1, and reuse the same settings in session 2.
+Both arms: about 15 h 10 m and 441 g of PLA on the X1C for the must-print list (2 gauges + 4 links), about 15 h 45 m and 454 g with the wrist mount. Do the fit gauge only once, in session 1.

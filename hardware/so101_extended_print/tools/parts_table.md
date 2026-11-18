@@ -2,8 +2,8 @@
 |---|---|---|---|---|---|---|---|
 | 1 | `upstream/SO-ARM100/STL/Gauges/Gauge_0.STL`<br>Fit gauge 'zero' (test print, first) | 1 | test print | Test | PLA | 11m 46s, 7 g (0) | 32m 33s, 7 g (0) |
 | 2 | `upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL`<br>Fit gauge 'tight' (test print, first) | 1 | test print | Test | PLA | 11m 53s, 7 g (0) | 33m 38s, 7 g (0) |
-| 3 | `stl/new_extended/Upper_arm_SO101_extended.stl`<br>Upper arm, +50 mm (192.2 mm long) | 2 (1 follower + 1 leader, both REQUIRED) | NEW (replaces stock link) | New | PLA | 2h 55m 35s, 83 g (4) | 7h 22m 56s, 79 g (4) |
-| 4 | `stl/new_extended/Under_arm_SO101_extended.stl`<br>Forearm (Under arm), +50 mm (180.9 mm long) | 2 (1 follower + 1 leader, both REQUIRED) | NEW (replaces stock link) | New | PLA | 2h 34m 40s, 72 g (3) | 6h 28m 10s, 69 g (3) |
+| 3 | `stl/long_arm/Upper_arm_SO101_plus125.stl`<br>Upper arm, stock +125 mm (267.2 mm), stock-section span | 2 (1 follower + 1 leader) | NEW (replaces stock link) | New | PLA | 4h 15m 25s, 119 g (5) | 10h 46m 31s, 114 g (5) |
+| 4 | `stl/long_arm/Under_arm_SO101_plus125.stl`<br>Forearm (Under arm), stock +125 mm (255.7 mm), thin two-rail span | 2 (1 follower + 1 leader) | NEW (replaces stock link) | New | PLA | 3h 9m 50s, 94 g (4) | 8h 25m 22s, 91 g (5) |
 | 5 | `stl/optional/wrist_hexnut_camera_mount.stl`<br>Wrist camera mount (hex-nut, 32x32 UVC) | 1 | default add-on | Default Print | PLA | 31m 27s, 14 g (2) | 1h 18m 18s, 13 g (2) |
 | 6 | `stl/stock_oriented/Handle_SO101.stl`<br>Leader handle (stock, leader-only) | 1 | stock, unchanged | Leader Stock | PLA | 1h 12m 58s, 34 g (0) | 2h 54m 42s, 32 g (0) |
 | 7 | `stl/stock_oriented/Trigger_SO101.stl`<br>Leader trigger (stock, leader-only) | 1 | stock, unchanged | Leader Stock | PLA | 39m 29s, 13 g (3) | 1h 21m 16s, 12 g (2) |
@@ -27,7 +27,7 @@
 
 | Group | X1C time | X1C filament | MK3S+ time | MK3S+ filament |
 |---|---|---|---|---|
-| MUST PRINT (test + extended links, 2 arms) | 11h 20m | 324 g | 28h 45m | 310 g |
+| MUST PRINT (test + +125 mm links, 2 arms) | 15h 10m | 441 g | 39h 27m | 424 g |
 | DEFAULT PRINT: wrist camera mount (#30) | 0h 31m | 14 g | 1h 18m | 13 g |
 | LEADER-ONLY stock parts (reuse the existing leader) | 3h 08m | 80 g | 7h 24m | 76 g |
 | SPARE stock parts (reuse the current arm instead) | 18h 40m | 468 g | 46h 07m | 448 g |

@@ -9,7 +9,7 @@ def mins(t):
 def fmt(m): return f"{m//60}h {m%60:02d}m"
 def row(k, pk):
     e = est[k][pk]; return mins(e["time"]), e["filament_g"] + 0, e["support_g"]
-groups = {"MUST PRINT (test + extended links, 2 arms)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_extended", "Under_arm_SO101_extended"],
+groups = {"MUST PRINT (test + +125 mm links, 2 arms)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_plus125", "Under_arm_SO101_plus125"],
           "DEFAULT PRINT: wrist camera mount (#30)": ["wrist_hexnut_camera_mount"],
           "LEADER-ONLY stock parts (reuse the existing leader)": [k for k in meta if meta[k]["status"].startswith("LEADER")],
           "SPARE stock parts (reuse the current arm instead)": [k for k in meta if meta[k]["status"].startswith("SPARE")],
@@ -21,7 +21,7 @@ for g, keys in groups.items():
         tot.setdefault(g, {})[pk] = [sum(row(k, pk)[i] * int(str(meta[k]["qty"])[0]) for k in keys) for i in range(3)]
     for k in keys:
         m = meta[k]; a = est[k]["bambu_x1c"]; b = est[k]["prusa_mk3s"]
-        kind = ("NEW (replaces stock link)" if "extended" in k else "test print" if k.startswith("Gauge") else "default add-on" if k.startswith("wrist") else "appendix, not needed" if k.startswith("overhead") else "stock, unchanged")
+        kind = ("NEW (replaces stock link)" if "plus125" in k else "test print" if k.startswith("Gauge") else "default add-on" if k.startswith("wrist") else "appendix, not needed" if k.startswith("overhead") else "stock, unchanged")
         lines.append(f"| {m['n']} | `{m['file']}`<br>{m['title']} | {m['qty']} | {kind} | {m['status'].split(' - ')[0].title()} | PLA | {a['time']}, {a['filament_g']:.0f} g ({a['support_g']:.0f}) | {b['time']}, {b['filament_g']:.0f} g ({b['support_g']:.0f}) |")
 lines += ["", "| Group | X1C time | X1C filament | MK3S+ time | MK3S+ filament |", "|---|---|---|---|---|"]
 for g in groups:
@@ -29,7 +29,7 @@ for g in groups:
 (ROOT/"tools/parts_table.md").write_text("\n".join(lines)+"\n")
 # ---- overview slide
 fig = plt.figure(figsize=(14, 7.8), dpi=100); ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off")
-ax.text(0.02, 0.965, "Extended SO-101: what to print at Supernode (Cory 246)", fontsize=20, fontweight="bold", va="top")
+ax.text(0.02, 0.965, "Long SO-101 (+125 mm links): what to print at Supernode (Cory 246)", fontsize=20, fontweight="bold", va="top")
 y = 0.92
 ax.text(0.02, y, "Estimates: OrcaSlicer 2.5.1, PLA, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 20% gyroid, tree supports.  Printers at Supernode: Bambu X1C, Prusa MK3S+.", fontsize=9.5, va="top"); y -= 0.045
 cols = [0.02, 0.07, 0.40, 0.46, 0.70, 0.85]
@@ -41,12 +41,12 @@ for g, keys in groups.items():
         m = meta[k]; a = est[k]["bambu_x1c"]; b = est[k]["prusa_mk3s"]
         ax.text(0.04, y, f"{m['n']:02d}  {m['title']}", fontsize=8.8, va="top"); ax.text(0.58, y, f"X1C {a['time']:>9}, {a['filament_g']:4.0f} g   MK3S+ {b['time']:>9}, {b['filament_g']:4.0f} g", fontsize=8.8, va="top", family="monospace"); y -= 0.0212
     y -= 0.008
-ax.text(0.02, 0.02, "Totals count the two links twice (follower + leader, both required). Reuse the current arm and leader for everything else. Files: hardware/so101_extended_print/", fontsize=9, va="bottom")
+ax.text(0.02, 0.02, "Totals count the two links twice (follower + leader, both required). Print ONE link first and check it. Reuse the current arm and leader for the rest.", fontsize=9, va="bottom")
 out = REPO/"results/print_kit/feh"; out.mkdir(parents=True, exist_ok=True); fig.savefig(out/"00_overview.png"); (out/"captions").mkdir(exist_ok=True)
-mt = tot["MUST PRINT (test + extended links, 2 arms)"]
+mt = tot["MUST PRINT (test + +125 mm links, 2 arms)"]
 (out/"captions/00_overview.txt").write_text(
- "Overview: everything to print for the extended SO-101, and what is optional.\n"
- f"Must print (2 fit gauges + 2 extended links x2 for follower AND leader): X1C {fmt(mt['bambu_x1c'][0])} and {mt['bambu_x1c'][1]:.0f} g of PLA; MK3S+ {fmt(mt['prusa_mk3s'][0])}.\n"
+ "Overview: everything to print for the long (+125 mm) SO-101, and what is optional.\n"
+ f"Must print (2 fit gauges + 2 long links x2 for follower AND leader): X1C {fmt(mt['bambu_x1c'][0])} and {mt['bambu_x1c'][1]:.0f} g of PLA; MK3S+ {fmt(mt['prusa_mk3s'][0])}.\n"
  "The wrist camera mount (#30) is a default print. Spare stock parts and the overhead mounts are not needed (existing overhead camera is kept).\n"
  "Estimates come from OrcaSlicer 2.5.1 and were not measured on the printers.\n")
 print("\n".join(lines))
