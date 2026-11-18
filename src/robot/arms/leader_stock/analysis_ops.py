@@ -35,7 +35,8 @@ def case(name):
     st, lg = K.stock(), K.long_arm()
     d = np.load(OUT / f"replay_{name}_nominal.npz")
     ql, qf, qa = d["q_leader"], d["q_follower_cmd"], d["q_follower"]
-    n = len(qa)
+    n = len(qf) - 1
+    qa = qa[:n]
     ql, qf = ql[1:1 + n], qf[1:1 + n]
     di = np.degrees(np.abs(qf - ql))            # leader angle vs the angle the follower is told (the teleop chain only)
     track = np.degrees(np.abs(qa[:, :5] - qf[:, :5]))      # servo tracking of the follower (physics)

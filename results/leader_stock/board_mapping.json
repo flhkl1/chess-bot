@@ -124,10 +124,7 @@
    ],
    "worst_joint_max": 0.8604230282618196
   },
-  "stock_follower_mm_per_tick_worst": 0.43038946602342976,
-  "leader_mm_per_tick": {
-   "worst": 0.43038946602342976
-  },
+  "stock_arm_mm_per_tick_worst": 0.43038946602342976,
   "backlash_0p5deg_tcp_mm_follower_worst": 4.894851005222796
  },
  "king": {
@@ -187,14 +184,7 @@
    ],
    "worst_joint_max": 0.8572798232987762
   },
-  "stock_follower_mm_per_tick_worst": 0.4315956100971462,
-  "leader_mm_per_tick": {
-   "worst": 0.4315956100971462
-  },
+  "stock_arm_mm_per_tick_worst": 0.4315956100971462,
   "backlash_0p5deg_tcp_mm_follower_worst": 4.876969661433038
- },
- "stretched_reach_mm": {
-  "stock": 352.52660017939013,
-  "long": 502.5266001258438
  }
 }

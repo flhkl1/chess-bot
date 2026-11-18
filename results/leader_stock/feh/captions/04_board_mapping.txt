@@ -1,0 +1,1 @@
+Where the 64 squares sit in each arm's workspace (same angles, same mm scale). The leader's map is a squashed, non-uniform copy of the board (reach ratio 1.4-2.0x); it is not meant to look like the board. The leader's TCP goes up to 16 mm BELOW the plane of its base for near squares, so clamp the leader at a table edge.

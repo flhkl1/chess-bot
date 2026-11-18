@@ -1,0 +1,1 @@
+The one real hazard: calibration midpoints. Open-loop replay is stricter than a human (who corrects while watching): e7e5 tolerates about 0.7 deg, the far a8a6 move already fails at 0.18 deg (2 ticks). Match the two arms' range midpoints (compare the same pose on both arms) and check it before a session.

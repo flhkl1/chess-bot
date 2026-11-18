@@ -92,6 +92,12 @@ Only two printed links change; the servos, base, wrist and gripper are stock. St
 
 **Everything that has to work, with evidence and the open gaps:** [VERIFICATION.md](VERIFICATION.md). **How to build it** (STLs, print settings, BOM, spring, assembly): the print kit, [hardware/so101_extended_print/README.md](../../../hardware/so101_extended_print/README.md).
 
+## Leader arm: stock (decision 2026-11-18)
+
+The leader (the arm the operator moves) stays STOCK; only the follower is the long arm. LeRobot copies joint angles, so link lengths do not enter. Cited examples
+(ALOHA, ALOHA 2, AirExo, GELLO, FACTR, PAPRLE), sim demos (side-by-side video, replay through the LeRobot calibration chain, real teleop data on the long arm),
+operator guidance (soft limit, matched calibration midpoints) and build impact: [docs/LEADER_STOCK.md](../../../docs/LEADER_STOCK.md); code in [`leader_stock/`](leader_stock/); deck `results/leader_stock/feh/`.
+
 ## Results & presentation
 
 - Deck (committed, 11 slides, overview `01-01_overview.png`): [results/arm_choice/feh/](../../../results/arm_choice/feh/); open it with `cd results/arm_choice/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`.
