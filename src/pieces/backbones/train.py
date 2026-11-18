@@ -76,6 +76,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--root", default=".", help="repo root holding data/ (cwd is changed to it; Colab: /content/repo)")
     ap.add_argument("--items", nargs="*", default=["data/pieces/multiset/items_cls_train.json"], help="extra train frames (json lists); #59 scaled-up sets go here")
+    ap.add_argument("--manifest", nargs="*", default=None, help="#59 combined manifests (jsonl rows: path, corners, labels, f); REPLACES the ChessReD split + --items. Paths are relative to --image_root")
+    ap.add_argument("--val_manifest", default=None)
+    ap.add_argument("--image_root", default="data/chess_data", help="folder that holds images/... of the manifests (Drive chess_data/images copied to <image_root>/images)")
     ap.add_argument("--val_items", default="data/pieces/multiset/items_cls_val.json")
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--bs", type=int, default=8, help="boards per step")
@@ -96,8 +99,22 @@ def main():
 
     torch.manual_seed(0)
     idx = RealIndex()
-    tr = list(idx.split("train")) + [it for f in a.items for it in json.load(open(f))]
-    va = list(idx.split("val")) + json.load(open(a.val_items))
+    def rows(f):  # manifest jsonl -> the item dicts RealSquareDataset takes
+        out = []
+        for ln in open(f):
+            r = json.loads(ln)
+            it = {"id": r.get("crop_id", r["path"]), "path": os.path.join(a.image_root, r["path"]), "corners": r["corners"], "y": r["labels"]}
+            if r.get("f"):
+                it["f"] = r["f"]
+            out.append(it)
+        return out
+
+    if a.manifest:
+        tr = [it for f in a.manifest for it in rows(f)]
+        va = rows(a.val_manifest) if a.val_manifest else list(idx.split("val")) + json.load(open(a.val_items))
+    else:
+        tr = list(idx.split("train")) + [it for f in a.items for it in json.load(open(f))]
+        va = list(idx.split("val")) + json.load(open(a.val_items))
     if a.limit_boards:
         tr = tr[:: max(1, len(tr) // a.limit_boards)]
     print(f"{a.arch}: train {len(tr)} boards, val {len(va)}, cpus {os.cpu_count()}, workers {a.workers}", flush=True)
