@@ -8,6 +8,7 @@ variants (follower calibration mismatch, ticks of 0.088 deg, vs the leader):
   identity       no quantisation, no calibration chain (sanity: must reproduce the planner exactly)
   nominal        identical recorded ranges: only the 12-bit quantisation of the leader and the int() truncation of LeRobot
   midN           follower's range midpoints off by +N ticks (0.088 deg each) on every joint: a hand-calibration mismatch (mid17 = 1.5 deg)
+  post60_naive / post60_teleop_long   mocked bus (mock_bus.py), follower lift recorded to the -60 deg post: stock chain vs through teleop_long.py
   lift_truncated the naive calibration of the long follower: shoulder_lift range recorded only from the spring-post stop (-57 deg), so mid_F moves by 261 ticks
 """
 import json
@@ -33,9 +34,32 @@ VARIANTS = {
 }
 
 
+def _post60(qop, fixed):
+    """Mocked-bus chain (mock_bus.py) with the follower calibrated the way LeRobot would on the long arm (shoulder_lift swept only to the spring post at -60 deg):
+    fixed=False: leader.get_action() -> follower.send_action() as stock lerobot-teleoperate; fixed=True: through teleop_long.LongFollowerMap."""
+    import mock_bus as B
+    import teleop_long as T
+    lead, fol = B.stock_calibration(), B.long_follower_calibration(-60.0)
+    ld, fo = B.MockLeader(lead), B.MockFollower(fol)
+    mp = T.LongFollowerMap(lead, fol)
+    mid_rad = common.JOINT_MID_RAD[:5]
+    out = np.array(qop, float)
+    for i, q in enumerate(qop):
+        for j, v in zip(B.ARM, B.physical_deg_from_model_rad(q[:5])):
+            ld.physical[j] = v
+        act = ld.get_action()
+        if fixed:
+            act, _ = mp.map(act)
+        fo.send_action(act)
+        out[i, :5] = np.radians([fo.physical[j] for j in B.ARM]) + mid_rad
+    return out
+
+
 def follower_targets(qop, variant):
     if variant == "identity":
         return qop.copy(), None
+    if variant in ("post60_naive", "post60_teleop_long"):
+        return _post60(qop, variant == "post60_teleop_long"), None
     shift = np.full(6, float(variant[3:])) if variant.startswith("mid") else VARIANTS[variant]
     if variant.startswith("mid"):
         shift[5] = 0.0         # the gripper uses LeRobot's RANGE_0_100 (a different normalisation), so a midpoint error does not apply to it
