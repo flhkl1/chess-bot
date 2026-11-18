@@ -40,6 +40,8 @@ RULES = {
     "ADJUST_AFTER_PRESS": ("4.2.1, 6.2.5", "a piece was adjusted after the clock was pressed"),
     "CAPTURE_ORDER": ("3.1.1, 4.7.1", "the captured piece must be removed before the capturing piece is released on its square"),
     "PROMO_WRONG_PIECE": ("3.7.3.3, 7.5.2", "the pawn was not exchanged for the piece chosen"),
+    "PIECE_TOPPLED": ("7.4, 4.7", "a piece is left tilted/toppled at the end of the move (promoted piece included)"),
+    "DISPLACED_UNANNOUNCED": ("7.4.1-7.4.2", "a displaced piece was neither announced nor restored"),
     "MOVE_INCOMPLETE": ("3.1.1, 3.7.3.3, 3.8.2", "the physical result does not match the move"),
 }
 
@@ -155,6 +157,12 @@ def check_ply(meta: PlyMeta, events: list, press_buttons=None) -> list[Violation
             if letter != meta.promo.upper():
                 V.append(Violation("PROMO_WRONG_PIECE", p, new[-1]["frame"], f"promotion to {meta.promo} but a {letter} ({new[-1]['piece']}) was placed"))
 
+    # 7.4: a piece the robot displaced must be announced (and restored) on its own time
+    for e in evs:
+        if e["type"] == "displaced":
+            if not any(n["frame"] >= e["frame"] for n in N) and not any(r_["type"] == "restore" and r_["frame"] >= e["frame"] for r_ in evs):
+                V.append(Violation("DISPLACED_UNANNOUNCED", p, e["frame"], f"{e['piece']} displaced with no announcement or restore afterwards"))
+
     # adjust (4.2.1 / 6.2.5): announced first, own turn, before the clock press
     for a in A:
         if a["arm"] != meta.arm:
@@ -193,6 +201,7 @@ class Frames:
     depth: np.ndarray = None                          # (n, 2) button depth w, b (m)
     tcp: np.ndarray = None                            # (n, nrob, 3)
     pos: np.ndarray = None                            # (n, npieces, 3)
+    up: np.ndarray = None                             # (n, npieces) z-component of the piece's up axis (1 = upright)
     names: list = None
 
 
@@ -218,7 +227,7 @@ def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
     btn_q = [model.joint(f"btn_{c}_j").qposadr[0] for c in "wb"]
     sites = [mm["robots"][k]["site"] for k in range(len(mm["robots"]))]
     n = len(q)
-    F = Frames(depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, len(sites), 3), np.float32), pos=np.zeros((n, len(names), 3), np.float32), names=names)
+    F = Frames(depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, len(sites), 3), np.float32), pos=np.zeros((n, len(names), 3), np.float32), up=np.ones((n, len(names)), np.float32), names=names)
     for f in range(n):
         d.qpos[:len(q[f])] = q[f]
         mujoco.mj_forward(model, d)
@@ -238,6 +247,7 @@ def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
         for k, s in enumerate(sites):
             F.tcp[f, k] = d.site_xpos[s]
         F.pos[f] = d.xpos[[bid[x] for x in names]]
+        F.up[f] = d.xmat[[bid[x] for x in names], 8]
     return F
 
 
@@ -407,6 +417,9 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             d0 = np.linalg.norm(F.pos[f0, i] - F.pos[fe, i]) * 1000
             if d0 > disp_mm:
                 V.append(Violation("DISPLACED", ply, fe, f"{n} moved {d0:.1f} mm during the ply although it is not part of the move"))
+        for n, i in idx.items():
+            if on_board(F.pos[fe, i]) and F.up[fe, i] < np.cos(np.radians(10)) and F.up[f0, i] >= np.cos(np.radians(10)):
+                V.append(Violation("PIECE_TOPPLED", ply, fe, f"{n} ends the ply tilted {np.degrees(np.arccos(np.clip(F.up[fe, i], -1, 1))):.0f} deg"))
         # promotion type actually on the square (3.7.3.3)
         if mv.promotion and sq1.get(ts) and typ[sq1[ts]] != pm.promo:
             V.append(Violation("PROMO_WRONG_PIECE", ply, fe, f"promotion to {pm.promo}, a {typ[sq1[ts]]} ({sq1[ts]}) stands there"))

@@ -231,3 +231,10 @@ def test_alphazero_partial_trace_is_clean():
     V, info = A.audit_trace(str(DEMO))
     assert info["plies"] == 8 and info["presses"] == 8
     assert [v for v in V if v.severity == "violation"] == []
+
+
+def test_displaced_without_announce_fails_and_with_announce_passes():
+    e = normal_ok() + [ev("displaced", 12, "w_P_5", "f2")]
+    assert "DISPLACED_UNANNOUNCED" in rules(normal_meta(), e)
+    e2 = e + [ev("announce", 13, "w_P_5", "f2", text="piece displaced")]
+    assert "DISPLACED_UNANNOUNCED" not in rules(normal_meta(), e2)

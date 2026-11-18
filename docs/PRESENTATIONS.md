@@ -42,6 +42,7 @@ The local-only decks below currently exist in the `chess-bot-pieces` worktree
 | 57 mm reach + statics/FEA ([#31](https://github.com/flhkl1/chess-bot/issues/31), PR #44) | branch `arm-57mm`, worktree `chess-bot-arm57` | no new deck found yet (carries copies of the main decks) | | | | |
 | pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39), PR #40) | branch `pi05-extended` | no deck yet | | | | |
 | IK chess, real arm ([#28](https://github.com/flhkl1/chess-bot/issues/28), PR #38) | branch `ik-real` | no deck yet | | | | |
+| IK chess, FIDE Laws audit ([#81](https://github.com/flhkl1/chess-bot/issues/81), PR #82) | branch `fide-arbiter`; [docs/FIDE_COMPLIANCE.md](FIDE_COMPLIANCE.md) (PASS/FAIL table, verbatim Articles) | no deck | | | | |
 | Overhead-fix ViT run (PR #24) | branch `f-run` | adds slide 08 to the overhead deck above | | | | |
 
 Slide counts were taken from the folders on 2026-11-17 and drift as decks grow; `ls <deck>/*.png | wc -l` is the truth.
