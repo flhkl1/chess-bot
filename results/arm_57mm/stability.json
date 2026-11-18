@@ -1,20 +1,20 @@
 {
  "follower": {
   "stock": {
-   "r_max_mm": 415,
+   "r_max_mm": 410,
    "tilt": 60,
    "q_deg": [
-    68.0,
-    -71.6,
-    33.6
+    56.7,
+    -51.1,
+    24.3
    ],
    "arm_mass_kg": 0.545,
-   "com_forward_mm": 230.1,
-   "weight_moment_Nm": 1.23,
-   "dynamic_moment_Nm": 3.08,
-   "fault_moment_Nm": 4.17,
-   "clamp_force_dynamic_N_total": 34.5,
-   "clamp_force_fault_N_total": 25.6,
+   "com_forward_mm": 225.7,
+   "weight_moment_Nm": 1.21,
+   "dynamic_moment_Nm": 3.02,
+   "fault_moment_Nm": 4.15,
+   "clamp_force_dynamic_N_total": 34.1,
+   "clamp_force_fault_N_total": 25.5,
    "tips_free_standing_at_dynamic": true
   },
   "extended": {
@@ -25,13 +25,13 @@
     -60.8,
     25.1
    ],
-   "arm_mass_kg": 0.579,
-   "com_forward_mm": 284.7,
-   "weight_moment_Nm": 1.62,
-   "dynamic_moment_Nm": 4.04,
-   "fault_moment_Nm": 4.56,
-   "clamp_force_dynamic_N_total": 43.1,
-   "clamp_force_fault_N_total": 28.2,
+   "arm_mass_kg": 0.595,
+   "com_forward_mm": 282.3,
+   "weight_moment_Nm": 1.65,
+   "dynamic_moment_Nm": 4.12,
+   "fault_moment_Nm": 4.59,
+   "clamp_force_dynamic_N_total": 44.1,
+   "clamp_force_fault_N_total": 28.5,
    "tips_free_standing_at_dynamic": true
   },
   "ext100": {
@@ -42,13 +42,13 @@
     -65.6,
     25.1
    ],
-   "arm_mass_kg": 0.613,
-   "com_forward_mm": 342.2,
-   "weight_moment_Nm": 2.06,
-   "dynamic_moment_Nm": 5.14,
-   "fault_moment_Nm": 5.0,
-   "clamp_force_dynamic_N_total": 52.8,
-   "clamp_force_fault_N_total": 31.1,
+   "arm_mass_kg": 0.645,
+   "com_forward_mm": 337.5,
+   "weight_moment_Nm": 2.14,
+   "dynamic_moment_Nm": 5.34,
+   "fault_moment_Nm": 5.08,
+   "clamp_force_dynamic_N_total": 55.1,
+   "clamp_force_fault_N_total": 31.8,
    "tips_free_standing_at_dynamic": true
   },
   "ext125": {
@@ -59,36 +59,64 @@
     -67.6,
     25.3
    ],
-   "arm_mass_kg": 0.63,
-   "com_forward_mm": 370.7,
-   "weight_moment_Nm": 2.29,
-   "dynamic_moment_Nm": 5.73,
-   "fault_moment_Nm": 5.23,
-   "clamp_force_dynamic_N_total": 57.8,
-   "clamp_force_fault_N_total": 32.6,
+   "arm_mass_kg": 0.67,
+   "com_forward_mm": 364.9,
+   "weight_moment_Nm": 2.4,
+   "dynamic_moment_Nm": 6.0,
+   "fault_moment_Nm": 5.34,
+   "clamp_force_dynamic_N_total": 61.0,
+   "clamp_force_fault_N_total": 33.5,
    "tips_free_standing_at_dynamic": true
   }
  },
  "leader": {
   "stock": {
-   "shoulder_lift": 0.8418914000095743,
-   "elbow_flex": 0.4367871531438497,
-   "wrist_flex": 0.10259961587594332
+   "at_max_reach_pose": {
+    "shoulder_lift": 0.8212675468892404,
+    "elbow_flex": 0.4377976816512663,
+    "wrist_flex": 0.10259961587594327
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 0.8548696898032145,
+    "elbow_flex": 0.4526684808385145,
+    "wrist_flex": 0.11705243664551432
+   }
   },
   "extended": {
-   "shoulder_lift": 1.162317304448123,
-   "elbow_flex": 0.5679497802261709,
-   "wrist_flex": 0.10259961587594324
+   "at_max_reach_pose": {
+    "shoulder_lift": 1.188613209807935,
+    "elbow_flex": 0.574993149344744,
+    "wrist_flex": 0.10259961587594318
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 1.2203348634797948,
+    "elbow_flex": 0.5900580212404147,
+    "wrist_flex": 0.1170524366455144
+   }
   },
   "ext100": {
-   "shoulder_lift": 1.5342152283871116,
-   "elbow_flex": 0.7061657147616156,
-   "wrist_flex": 0.10259961587594318
+   "at_max_reach_pose": {
+    "shoulder_lift": 1.6025987948641718,
+    "elbow_flex": 0.7241619948612357,
+    "wrist_flex": 0.10259961587594302
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 1.6348500362832847,
+    "elbow_flex": 0.7397100620543344,
+    "wrist_flex": 0.11705243664551429
+   }
   },
   "ext125": {
-   "shoulder_lift": 1.7329551792909679,
-   "elbow_flex": 0.7785763150207822,
-   "wrist_flex": 0.10259961587594324
+   "at_max_reach_pose": {
+    "shoulder_lift": 1.8283121927986006,
+    "elbow_flex": 0.8035214711198638,
+    "wrist_flex": 0.1025996158759433
+   },
+   "horizontal_stretch": {
+    "shoulder_lift": 1.8605013749315198,
+    "elbow_flex": 0.8191345201967346,
+    "wrist_flex": 0.11705243664551435
+   }
   }
  },
  "plate": {

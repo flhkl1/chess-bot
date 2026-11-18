@@ -60,3 +60,25 @@ python src/robot/arms/plots.py --res results/arm_choice
 - Issue [#31](https://github.com/flhkl1/chess-bot/issues/31) (closed), PR #34 (merged).
 - Related: the [print kit](../../../hardware/so101_extended_print/README.md) (how to build the chosen arm, #32), the 57 mm reach and statics/FEA study (branch `arm-57mm`, PR #44, in progress), [camera placement](../../pieces/camera/README.md) for this arm geometry, and the pi0.5 retrain for the extended arm (branch `pi05-extended`, PR #40, in progress).
 - All decks: [docs/PRESENTATIONS.md](../../../docs/PRESENTATIONS.md). Project index: [README](../../../README.md#subprojects).
+
+### Decks, commands, regeneration (57 mm study added)
+| what | where |
+|---|---|
+| Arm choice (Extended vs 6-DoF), decision and numbers | `RESULTS.md` entry "2026-11-17: Arm choice ..." (issue [#31](https://github.com/flhkl1/chess-bot/issues/31), merged PR [#34](https://github.com/flhkl1/chess-bot/pull/34)) |
+| 57 mm study (options, all-green bar, torques, FEA, stability, leader) | `RESULTS.md` entry "57 mm squares ..." (PR [#44](https://github.com/flhkl1/chess-bot/pull/44)); analysis code and method notes in `../analysis/README.md` |
+| Deck: arm choice | `results/arm_choice/feh/` |
+| Deck: 57 mm study | `results/arm_57mm/feh/` |
+
+View a deck (story-ordered, one caption per slide in `captions/`):
+```
+cd results/arm_choice/feh && feh --caption-path captions --draw-filename --scale-down --auto-zoom --image-bg black -g 2300x1450 [0-9]*.png
+cd results/arm_57mm/feh   && feh --caption-path captions --draw-filename --scale-down --auto-zoom --image-bg black -g 2300x1450 [0-9]*.png
+```
+Regenerate the figures (needs the vendored SO-101 assets and `third_party/so101var`; heavy jobs through `dibs`):
+```
+# arm choice
+python src/robot/arms/measure_stls.py --variant-repo third_party/so101var --stock <so101/assets> --out results/arm_choice
+python src/robot/arms/reach.py --out results/arm_choice && python src/robot/arms/tradeoffs.py --out results/arm_choice && python src/robot/arms/plots.py --res results/arm_choice
+# 57 mm study: see src/robot/analysis/README.md (options57.py, rail.py, gantry.py, all_green.py, heat_options.py, collide*.py, torques.py, fea_links.py, stability.py, plots57.py)
+```
+Related subprojects: the print kit for the longer links and the leader ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.

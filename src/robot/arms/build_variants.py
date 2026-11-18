@@ -34,6 +34,7 @@ SPECS = {
     "extended6dof": dict(ue=0.05, fe=0.05, roll=True),
     "ext100": dict(ue=0.10, fe=0.10, roll=False),
     "ext125": dict(ue=0.125, fe=0.125, roll=False),
+    "extended_xj100": dict(ue=0.05, fe=0.05, roll=False, xlink=0.10),   # option (c): Extended + extra pitch joint and a 100 mm link
 }
 # Cut (mesh frame, mm) where the link section is constant; the part with x < cut moves by -extra (the lift axis of the upper arm
 # and the elbow axis of the forearm sit on the +x side of their meshes, so the child joint moves away by `extra`).
@@ -41,8 +42,8 @@ CUTS = {"upper_arm_so101_v1": 15.0, "under_arm_so101_v1": 11.0}
 # Roll axis of the elbow rotation servo: this far along the forearm from the elbow axis (m). From the 6-DoF
 # assembly the roll servo body occupies ~40-120 mm of the forearm; the exact axis position does not change reach.
 ROLL_AT = 0.06
-# Estimated PLA mass of the added 50 mm of each link (kg): plate ~48 g over 142 mm -> ~17 g per 50 mm.
-EXT_MASS = 0.017
+# Estimated PLA mass of 50 mm of added plate (kg): the print kit weighs the +50 plates at 83 g (192 mm) and 72 g (181 mm) vs ~60 g stock -> ~0.5 g per mm (stretched stock STL: ~1300 mm^3 per mm at ~35% fill).
+EXT_MASS = 0.025
 ROLL_SERVO_MASS = 0.055
 ROLL_RANGE = 3.14159
 

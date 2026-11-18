@@ -47,8 +47,8 @@ def arm_com(arm, q3, payload=0.06, pan=0.0):
 def farthest_pose(arm, z=60.0):
     A = kin.load(arm)
     best = None
-    for r in range(150, 700, 5):
-        for tau in (0, 15, 30, 45, 60):
+    for r in range(300, 700, 10):
+        for tau in (60,):
             q = kin.solve(A, float(r), z, float(tau))
             if q is not None:
                 best = (r, tau, q)

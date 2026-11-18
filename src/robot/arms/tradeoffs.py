@@ -58,11 +58,11 @@ def gravity_torques(arm_name, q3, payload_kg):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_choice"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_choice"); ap.add_argument("--arms", nargs="+", default=["stock", "extended", "so6dof"]); ap.add_argument("--rmax", type=int, default=481); a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     R = {"accuracy": {}, "torque": {}}
-    rs = list(range(100, 481, 20)); z = 60.0
-    for arm_name in ("stock", "extended", "so6dof"):
+    rs = list(range(100, a.rmax, 20)); z = 60.0
+    for arm_name in a.arms:
         arm = kin.load(arm_name); acc = []
         for r in rs:
             for tau in (0, 15, 30, 45):
@@ -86,8 +86,8 @@ def main():
                     tq.append(dict(r=r, tau=tau, payload_kg=pay, **g))
                 break
         R["torque"][arm_name] = tq
-    (out / "tradeoffs.json").write_text(json.dumps(R, indent=1))
-    for arm_name in ("stock", "extended"):
+    (out / ("tradeoffs.json" if a.arms == ["stock", "extended", "so6dof"] else "tradeoffs_" + "_".join(a.arms) + ".json")).write_text(json.dumps(R, indent=1))
+    for arm_name in a.arms[:0]:
         print(arm_name)
         for e in R["accuracy"][arm_name]:
             print("  r", e["r"], "tau", e["tau"], "worst(backlash+enc)", round(e["worst_backlash_mm"], 1), "rms", round(e["rms_backlash_mm"], 1), "enc-only worst", round(e["worst_enc_mm"], 2))

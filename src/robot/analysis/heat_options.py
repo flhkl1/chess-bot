@@ -61,8 +61,8 @@ def panel(ax, m, s, title, base_xy=None):
             ax.text((f - 3.5) * s, (r_ - 3.5) * s, "-" if np.isnan(m[r_, f]) else f"{int(m[r_, f])}", ha="center", va="center", fontsize=7)
     for b in (base_xy or []):
         ax.plot(*b, "k^", ms=10)
-    ax.set_xlim(-330, 330); ax.set_ylim(-420, 330); ax.set_aspect("equal")
-    ax.set_title(f"{title}: {int((~np.isnan(m)).sum())}/64", fontsize=9)
+    ax.set_xlim(-330, 330); ax.set_ylim(-430, 330); ax.set_aspect("equal")
+    ok15 = int(((~np.isnan(m)) & (m <= 15)).sum()); ax.set_title(f"{title}\n{int((~np.isnan(m)).sum())}/64 reachable, {ok15}/64 green (<= 15 deg)" + ("  ALL GREEN" if ok15 == 64 else ""), fontsize=9)
     return cmap, norm
 
 
@@ -72,28 +72,27 @@ def main():
     ext = chain.Cfg("extended", du=0.05, df=0.05)
     cases = []
     d, m = best_d(ext, S); cases.append(("today: Extended +50/+50", m, [(0, -(4 * S + d))]))
-    for E, nm in ((100, "a: links +100 beyond extended"), (125, "a: links +125 beyond extended")):
+    for E, nm in ((130, "a: links stock +115/link (E=130)"), (150, "a: links stock +125/link (E=150)")):
         cfg = chain.Cfg(f"a{E}", du=0.05 + E / 2000, df=0.05 + E / 2000)
         d, m = best_d(cfg, S); cases.append((nm, m, [(0, -(4 * S + d))]))
-    cfg = chain.Cfg("c100", du=0.05, df=0.05, xlink=0.1)
-    d, m = best_d(cfg, S); cases.append(("c: extra joint + 100 mm link", m, [(0, -(4 * S + d))]))
-    cfg = chain.Cfg("e80", du=0.05, df=0.05, dtool=0.08)
-    d, m = best_d(cfg, S); cases.append(("e: +80 mm tool", m, [(0, -(4 * S + d))]))
-    # b: rail along the near side, +-300 mm
+    cfg = chain.Cfg("c130", du=0.05, df=0.05, xlink=0.13)
+    d, m = best_d(cfg, S); cases.append(("c: extra joint + 130 mm link", m, [(0, -(4 * S + d))]))
     xs = np.arange(-300, 301, 10.0); stn = [[x, -(4 * S + 60)] for x in xs]
-    cases.append(("b: rail +-300 mm (near side)", square_tilt(ext, S, stn, [np.pi / 2] * len(stn)), [(-300, -(4 * S + 60)), (300, -(4 * S + 60))]))
-    # d2: 135 mm riser, pan axis overhanging 40 mm, min radius 80 mm
-    d, m = best_d(ext, S, delta=-135.0, rmin=80.0, ds=np.arange(-60, 100, 5.0)); cases.append(("d: 135 mm riser, base overhang (r>=80)", m, [(0, -(4 * S + d))]))
-    # f: two stations
+    cases.append(("b: lateral rail +-300 mm", square_tilt(ext, S, stn, [np.pi / 2] * len(stn)), [(-300, -(4 * S + 60)), (300, -(4 * S + 60))]))
+    ys = np.arange(-400, 401, 10.0); stn = [[-(4 * S + 60), y] for y in ys]
+    cases.append(("b: depth rail BESIDE the board +-400 mm", square_tilt(ext, S, stn, [0.0] * len(stn)), [(-(4 * S + 60), -400), (-(4 * S + 60), 400)]))
+    ys = np.arange(-280, -159, 10.0); stn = [[0, y] for y in ys]
+    cases.append(("b: boom rail over the board, 135 mm high, 120 mm travel", square_tilt(ext, S, stn, [np.pi / 2] * len(stn), delta=-135.0, rmin=80.0), [(0, -280), (0, -160)]))
     st = [[0, -(4 * S + 70)], [0, 4 * S + 70]]
-    cases.append(("f: two stations (near + far)", square_tilt(ext, S, st, [np.pi / 2, -np.pi / 2]), [tuple(p) for p in st]))
-    fig, axs = plt.subplots(2, 4, figsize=(19, 11))
-    for ax, (nm, m, base) in zip(axs.ravel(), cases):
+    cases.append(("f: two stations (near + far), Extended", square_tilt(ext, S, st, [np.pi / 2, -np.pi / 2]), [tuple(p) for p in st]))
+    fig, axs = plt.subplots(3, 3, figsize=(15, 16))
+    for ax, (nm, m, base) in zip(axs.ravel()[:-1], cases):
         cmap, norm = panel(ax, m, S, nm, base)
-    axs.ravel()[-1].axis("off")
-    cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap), ax=axs.ravel()[-1], ticks=[2.5, 11, 26, 41, 61, 87], shrink=0.8, location="left")
+    cax = axs.ravel()[-1]
+    cax.set_position([0.70, 0.08, 0.025, 0.2])
+    cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, ticks=[2.5, 11, 26, 41, 61, 87])
     cb.ax.set_yticklabels(["<=2 deg (vertical)", "<=15", "<=30", "<=45", "<=70", "unreachable"])
-    fig.suptitle("57 mm squares: smallest gripper tilt that grasps pawn AND king on each square (squares reachable / 64 in the title)", fontsize=12)
+    fig.suptitle("57 mm squares: smallest gripper tilt that grasps pawn AND king on each square. Bar: every square green (<= 15 deg)", fontsize=12)
     fig.savefig(out / "fig_heat_options.png", dpi=95); plt.close(fig)
     (out / "heat_options.json").write_text(json.dumps([dict(label=n, tilt=np.where(np.isnan(m), -1, m).tolist()) for n, m, _ in cases]))
 

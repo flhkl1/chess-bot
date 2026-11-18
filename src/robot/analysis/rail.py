@@ -29,11 +29,11 @@ def polar_yaw(pos, yaw, pts):
     return r, (az + np.pi) % (2 * np.pi) - np.pi
 
 
-def workable(cfg, s, stations, yaws, tau=30, delta=0.0):
+def workable(cfg, s, stations, yaws, tau=30, delta=0.0, need_tray=True):
     name = O.maps_for(cfg); O.set_env(delta)
     Mp = reach.maps(name); h = reach.heights(s); sq = reach.squares(s)
     r, az = polar_yaw(stations, yaws, sq)
-    pan = np.abs(az) <= reach.PAN_LIM
+    pan = (np.abs(az) <= reach.PAN_LIM) & (r >= reach.R_MIN)
     def per_square(tilt, z):
         return (reach.ok(Mp[tilt], r, z) & pan).any(0)            # any station reaches each square
     g = per_square(tau, h["g_pawn"]).all() and per_square(tau, h["g_king"]).all()
@@ -42,11 +42,11 @@ def workable(cfg, s, stations, yaws, tau=30, delta=0.0):
     half = 4 * s + reach.SIDE_OFFSET
     sides = np.array([[0, -half], [0, half], [-half, 0], [half, 0]], float)
     rs, azs = polar_yaw(stations, yaws, sides)
-    sg = (reach.ok(Mp[max(tau, 15)], rs, reach.Z_TRAY) & (np.abs(azs) <= reach.PAN_LIM)).any(0)
-    return bool(g and t and sg.sum() >= 2)
+    sg = (reach.ok(Mp[max(tau, 15)], rs, reach.Z_TRAY) & (np.abs(azs) <= reach.PAN_LIM) & (rs >= reach.R_MIN)).any(0)
+    return bool(g and t and (sg.sum() >= 2 or not need_tray))
 
 
-def smax_rail(cfg, kind, T, tau=30, d_list=(60, 70, 80, 90, 100, 120)):
+def smax_rail(cfg, kind, T, tau=30, d_list=(60, 70, 80, 90, 100, 120), need_tray=True):
     for s in np.arange(80, 28, -1.0):
         for d in d_list:
             if kind == "A":     # rail along the near side
@@ -57,7 +57,7 @@ def smax_rail(cfg, kind, T, tau=30, d_list=(60, 70, 80, 90, 100, 120)):
                 st = np.stack([np.full_like(ys, -(4 * s + d)), ys], -1); yaws = np.zeros(len(ys))
             else:               # two stations: near and far side centres
                 st = np.array([[0, -(4 * s + d)], [0, 4 * s + d]], float); yaws = np.array([np.pi / 2, -np.pi / 2])
-            if workable(cfg, s, st, yaws, tau):
+            if workable(cfg, s, st, yaws, tau, need_tray=need_tray):
                 return float(s), float(d)
     return 0.0, None
 

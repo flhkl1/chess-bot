@@ -71,9 +71,11 @@ def run_case(P, T, mat, which, ext, case, loads):
     nodes = mesh.p                                         # (3, nn)
     rp = np.hypot(nodes[0] - prox[0], nodes[1] - prox[1]) < RH
     rd = np.hypot(nodes[0] - dist[0], nodes[1] - dist[1]) < RH
-    if which == "fore":      # the wrist axis lies beyond the plate end (wrist holder bolts to the end face): load the last 8 mm slab
-        xmin = nodes[0].min(); rd = nodes[0] < xmin + 8.0
-        dist = (xmin + 4.0, dist[1]); loads = dict(loads); loads["M"] = loads["M"] + loads["F"] * 16.0
+    # the distal axis lies beyond the plate end (forearm) or off the plate in y (upper arm): the next servo / holder bolts to the end of the plate,
+    # so the distal interface is the last slab of the plate (8 mm forearm, 20 mm upper arm, where the elbow servo sits)
+    xmin = nodes[0].min(); slab = 8.0 if which == "fore" else 20.0
+    rd = nodes[0] < xmin + slab
+    dist = (xmin + slab / 2, dist[1]); loads = dict(loads); loads["M"] = loads["M"] + loads["F"] * (16.0 if which == "fore" else 15.0)
     nn = nodes.shape[1]
     dof = lambda comp, mask: basis.nodal_dofs[comp][mask]
     f = np.zeros(basis.N)
@@ -136,17 +138,18 @@ def main():
     ap.add_argument("--loads", default=None, help="json with F/M per plate: {'upper': {'F':..., 'M':...}, 'fore': {...}} in N and N.mm")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    loads = json.loads(a.loads) if a.loads else {"upper": dict(F=13.0, M=1200.0), "fore": dict(F=7.0, M=300.0)}
+    loads = json.loads(a.loads) if a.loads else {"upper": dict(F=12.0, M=1400.0), "fore": dict(F=7.0, M=300.0)}
     R = []
     for ext in a.ext:
         for which in ("upper", "fore"):
             for mat in a.mat:
                 r = analyse(Path(a.stock), which, ext, mat, out, a.h, loads[which]["F"], loads[which]["M"])
-                if not a.keep_fields:
-                    for k in [k for k in r if k.startswith("_")]:
-                        r.pop(k)
-                else:
-                    np.savez_compressed(out / f"field_{which}_{int(ext)}_{mat}.npz", **{k: np.array(r.pop(k)[0], dtype=object) for k in [k for k in r if k.startswith("_")]})
+                fields = {k: r.pop(k) for k in [k for k in r if k.startswith("_")]}
+                if a.keep_fields:
+                    for case in ("op", "stall"):
+                        cen, vm, U, nodes = fields[f"_{case}_field"]
+                        np.savez_compressed(out / f"field_{which}_{int(ext)}_{mat}_{case}.npz", cen=np.array(cen, np.float32), vm=np.array(vm, np.float32),
+                                            U=np.array(U, np.float32), nodes=np.array(nodes, np.float32))
                 R.append(r)
                 print(which, ext, mat, "op sf", round(r["op"]["sf_yield_xy"], 1), "tip", r["op"]["tip_defl_xyz_mm"], "stall sf", round(r["stall"]["sf_yield_xy"], 1), flush=True)
     (out / "fea.json").write_text(json.dumps(R, indent=1))
