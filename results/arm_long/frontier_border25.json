@@ -1,0 +1,2404 @@
+[
+ {
+  "dU": 0,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 0.0,
+  "smax30": 0.0
+ },
+ {
+  "dU": 0,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 0.0,
+  "smax30": 30.0
+ },
+ {
+  "dU": 0,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 0.0,
+  "smax30": 31.0
+ },
+ {
+  "dU": 0,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 29.0,
+  "smax30": 32.0
+ },
+ {
+  "dU": 0,
+  "dF": 100,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 30.0,
+  "smax30": 33.0
+ },
+ {
+  "dU": 0,
+  "dF": 125,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 31.0,
+  "smax30": 34.0
+ },
+ {
+  "dU": 0,
+  "dF": 150,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 31.0,
+  "smax30": 35.0
+ },
+ {
+  "dU": 0,
+  "dF": 175,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 32.0,
+  "smax30": 35.0
+ },
+ {
+  "dU": 0,
+  "dF": 200,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 32.0,
+  "smax30": 36.0
+ },
+ {
+  "dU": 0,
+  "dF": 225,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 33.0,
+  "smax30": 36.0
+ },
+ {
+  "dU": 0,
+  "dF": 250,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 33.0,
+  "smax30": 37.0
+ },
+ {
+  "dU": 0,
+  "dF": 275,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 33.0,
+  "smax30": 37.0
+ },
+ {
+  "dU": 0,
+  "dF": 300,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 34.0,
+  "smax30": 37.0
+ },
+ {
+  "dU": 25,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 30.0,
+  "smax30": 33.0
+ },
+ {
+  "dU": 25,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 33.0,
+  "smax30": 35.0
+ },
+ {
+  "dU": 25,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 34.0,
+  "smax30": 36.0
+ },
+ {
+  "dU": 25,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 35.0,
+  "smax30": 38.0
+ },
+ {
+  "dU": 25,
+  "dF": 100,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 36.0,
+  "smax30": 39.0
+ },
+ {
+  "dU": 25,
+  "dF": 125,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 37.0,
+  "smax30": 40.0
+ },
+ {
+  "dU": 25,
+  "dF": 150,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 37.0,
+  "smax30": 40.0
+ },
+ {
+  "dU": 25,
+  "dF": 175,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 38.0,
+  "smax30": 41.0
+ },
+ {
+  "dU": 25,
+  "dF": 200,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 38.0,
+  "smax30": 42.0
+ },
+ {
+  "dU": 25,
+  "dF": 225,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 39.0,
+  "smax30": 42.0
+ },
+ {
+  "dU": 25,
+  "dF": 250,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 39.0,
+  "smax30": 42.0
+ },
+ {
+  "dU": 25,
+  "dF": 275,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 40.0,
+  "smax30": 43.0
+ },
+ {
+  "dU": 25,
+  "dF": 300,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 40.0,
+  "smax30": 43.0
+ },
+ {
+  "dU": 50,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 33.0,
+  "smax30": 36.0
+ },
+ {
+  "dU": 50,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 36.0,
+  "smax30": 39.0
+ },
+ {
+  "dU": 50,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 39.0,
+  "smax30": 42.0
+ },
+ {
+  "dU": 50,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 41.0,
+  "smax30": 43.0
+ },
+ {
+  "dU": 50,
+  "dF": 100,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 42.0,
+  "smax30": 44.0
+ },
+ {
+  "dU": 50,
+  "dF": 125,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 43.0,
+  "smax30": 45.0
+ },
+ {
+  "dU": 50,
+  "dF": 150,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 43.0,
+  "smax30": 46.0
+ },
+ {
+  "dU": 50,
+  "dF": 175,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 44.0,
+  "smax30": 47.0
+ },
+ {
+  "dU": 50,
+  "dF": 200,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 45.0,
+  "smax30": 48.0
+ },
+ {
+  "dU": 50,
+  "dF": 225,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 45.0,
+  "smax30": 48.0
+ },
+ {
+  "dU": 50,
+  "dF": 250,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 46.0,
+  "smax30": 49.0
+ },
+ {
+  "dU": 50,
+  "dF": 275,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 46.0,
+  "smax30": 49.0
+ },
+ {
+  "dU": 50,
+  "dF": 300,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 46.0,
+  "smax30": 49.0
+ },
+ {
+  "dU": 75,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 36.0,
+  "smax30": 39.0
+ },
+ {
+  "dU": 75,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 39.0,
+  "smax30": 42.0
+ },
+ {
+  "dU": 75,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 42.0,
+  "smax30": 44.0
+ },
+ {
+  "dU": 75,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 45.0,
+  "smax30": 48.0
+ },
+ {
+  "dU": 75,
+  "dF": 100,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 48.0,
+  "smax30": 50.0
+ },
+ {
+  "dU": 75,
+  "dF": 125,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 49.0,
+  "smax30": 51.0
+ },
+ {
+  "dU": 75,
+  "dF": 150,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 50.0,
+  "smax30": 52.0
+ },
+ {
+  "dU": 75,
+  "dF": 175,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 50.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 75,
+  "dF": 200,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 51.0,
+  "smax30": 54.0
+ },
+ {
+  "dU": 75,
+  "dF": 225,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 51.0,
+  "smax30": 54.0
+ },
+ {
+  "dU": 75,
+  "dF": 250,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 52.0,
+  "smax30": 55.0
+ },
+ {
+  "dU": 75,
+  "dF": 275,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 52.0,
+  "smax30": 55.0
+ },
+ {
+  "dU": 75,
+  "dF": 300,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 53.0,
+  "smax30": 56.0
+ },
+ {
+  "dU": 100,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 39.0,
+  "smax30": 41.0
+ },
+ {
+  "dU": 100,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 42.0,
+  "smax30": 44.0
+ },
+ {
+  "dU": 100,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 45.0,
+  "smax30": 47.0
+ },
+ {
+  "dU": 100,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 48.0,
+  "smax30": 50.0
+ },
+ {
+  "dU": 100,
+  "dF": 100,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 51.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 100,
+  "dF": 125,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 54.0,
+  "smax30": 56.0
+ },
+ {
+  "dU": 100,
+  "dF": 150,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   89.0,
+   101.0
+  ],
+  "smax15": 56.0,
+  "smax30": 58.0
+ },
+ {
+  "dU": 100,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   109.0,
+   109.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   109.0,
+   131.0
+  ],
+  "smax15": 57.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 100,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   131.0,
+   137.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   131.0,
+   159.0
+  ],
+  "smax15": 58.0,
+  "smax30": 60.0
+ },
+ {
+  "dU": 100,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   153.0,
+   165.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   153.0,
+   187.0
+  ],
+  "smax15": 58.0,
+  "smax30": 60.0
+ },
+ {
+  "dU": 100,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   179.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   179.0,
+   213.0
+  ],
+  "smax15": 58.0,
+  "smax30": 61.0
+ },
+ {
+  "dU": 100,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   201.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   201.0,
+   241.0
+  ],
+  "smax15": 58.0,
+  "smax30": 61.0
+ },
+ {
+  "dU": 100,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   225.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   225.0,
+   269.0
+  ],
+  "smax15": 59.0,
+  "smax30": 62.0
+ },
+ {
+  "dU": 125,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 42.0,
+  "smax30": 44.0
+ },
+ {
+  "dU": 125,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 45.0,
+  "smax30": 47.0
+ },
+ {
+  "dU": 125,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 48.0,
+  "smax30": 50.0
+ },
+ {
+  "dU": 125,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 51.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 125,
+  "dF": 100,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 54.0,
+  "smax30": 56.0
+ },
+ {
+  "dU": 125,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   83.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   101.0
+  ],
+  "smax15": 57.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 125,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   109.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   131.0
+  ],
+  "smax15": 60.0,
+  "smax30": 62.0
+ },
+ {
+  "dU": 125,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   83.0,
+   137.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   83.0,
+   157.0
+  ],
+  "smax15": 63.0,
+  "smax30": 65.0
+ },
+ {
+  "dU": 125,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   105.0,
+   165.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   105.0,
+   187.0
+  ],
+  "smax15": 63.0,
+  "smax30": 66.0
+ },
+ {
+  "dU": 125,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   129.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   129.0,
+   213.0
+  ],
+  "smax15": 64.0,
+  "smax30": 66.0
+ },
+ {
+  "dU": 125,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   151.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   151.0,
+   241.0
+  ],
+  "smax15": 64.0,
+  "smax30": 67.0
+ },
+ {
+  "dU": 125,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   177.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   177.0,
+   269.0
+  ],
+  "smax15": 65.0,
+  "smax30": 67.0
+ },
+ {
+  "dU": 125,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   201.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   201.0,
+   297.0
+  ],
+  "smax15": 65.0,
+  "smax30": 67.0
+ },
+ {
+  "dU": 150,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 45.0,
+  "smax30": 47.0
+ },
+ {
+  "dU": 150,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 48.0,
+  "smax30": 50.0
+ },
+ {
+  "dU": 150,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 51.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 150,
+  "dF": 75,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 54.0,
+  "smax30": 56.0
+ },
+ {
+  "dU": 150,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   81.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   101.0
+  ],
+  "smax15": 57.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 150,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   109.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   131.0
+  ],
+  "smax15": 60.0,
+  "smax30": 62.0
+ },
+ {
+  "dU": 150,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   137.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   157.0
+  ],
+  "smax15": 63.0,
+  "smax30": 65.0
+ },
+ {
+  "dU": 150,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   163.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   187.0
+  ],
+  "smax15": 66.0,
+  "smax30": 68.0
+ },
+ {
+  "dU": 150,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   79.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   79.0,
+   213.0
+  ],
+  "smax15": 69.0,
+  "smax30": 71.0
+ },
+ {
+  "dU": 150,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   101.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   101.0,
+   241.0
+  ],
+  "smax15": 70.0,
+  "smax30": 72.0
+ },
+ {
+  "dU": 150,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   127.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   127.0,
+   269.0
+  ],
+  "smax15": 70.0,
+  "smax30": 72.0
+ },
+ {
+  "dU": 150,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   151.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   151.0,
+   297.0
+  ],
+  "smax15": 71.0,
+  "smax30": 73.0
+ },
+ {
+  "dU": 150,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   173.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   173.0,
+   323.0
+  ],
+  "smax15": 71.0,
+  "smax30": 73.0
+ },
+ {
+  "dU": 175,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 47.0,
+  "smax30": 50.0
+ },
+ {
+  "dU": 175,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 51.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 175,
+  "dF": 50,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 54.0,
+  "smax30": 56.0
+ },
+ {
+  "dU": 175,
+  "dF": 75,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   81.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   101.0
+  ],
+  "smax15": 57.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 175,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   109.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   131.0
+  ],
+  "smax15": 60.0,
+  "smax30": 62.0
+ },
+ {
+  "dU": 175,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   137.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   157.0
+  ],
+  "smax15": 63.0,
+  "smax30": 65.0
+ },
+ {
+  "dU": 175,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   163.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   185.0
+  ],
+  "smax15": 66.0,
+  "smax30": 68.0
+ },
+ {
+  "dU": 175,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   213.0
+  ],
+  "smax15": 69.0,
+  "smax30": 71.0
+ },
+ {
+  "dU": 175,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   241.0
+  ],
+  "smax15": 72.0,
+  "smax30": 74.0
+ },
+ {
+  "dU": 175,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   77.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   77.0,
+   269.0
+  ],
+  "smax15": 75.0,
+  "smax30": 77.0
+ },
+ {
+  "dU": 175,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   101.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   101.0,
+   297.0
+  ],
+  "smax15": 77.0,
+  "smax30": 78.0
+ },
+ {
+  "dU": 175,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   125.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   125.0,
+   323.0
+  ],
+  "smax15": 77.0,
+  "smax30": 79.0
+ },
+ {
+  "dU": 175,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   149.0,
+   323.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   149.0,
+   349.0
+  ],
+  "smax15": 77.0,
+  "smax30": 79.0
+ },
+ {
+  "dU": 200,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 47.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 200,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 53.0,
+  "smax30": 56.0
+ },
+ {
+  "dU": 200,
+  "dF": 50,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   81.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   101.0
+  ],
+  "smax15": 57.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 200,
+  "dF": 75,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   109.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   129.0
+  ],
+  "smax15": 60.0,
+  "smax30": 62.0
+ },
+ {
+  "dU": 200,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   137.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   157.0
+  ],
+  "smax15": 63.0,
+  "smax30": 65.0
+ },
+ {
+  "dU": 200,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   163.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   187.0
+  ],
+  "smax15": 66.0,
+  "smax30": 68.0
+ },
+ {
+  "dU": 200,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   213.0
+  ],
+  "smax15": 69.0,
+  "smax30": 71.0
+ },
+ {
+  "dU": 200,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   241.0
+  ],
+  "smax15": 72.0,
+  "smax30": 74.0
+ },
+ {
+  "dU": 200,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   267.0
+  ],
+  "smax15": 75.0,
+  "smax30": 77.0
+ },
+ {
+  "dU": 200,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   295.0
+  ],
+  "smax15": 78.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 200,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   321.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 200,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   99.0,
+   323.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   99.0,
+   349.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 200,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   123.0,
+   349.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   123.0,
+   375.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 225,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 47.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 225,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": true,
+  "d_window_30": [
+   79.0,
+   101.0
+  ],
+  "smax15": 53.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 225,
+  "dF": 50,
+  "W15_57": true,
+  "d_window_15": [
+   79.0,
+   109.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   129.0
+  ],
+  "smax15": 60.0,
+  "smax30": 62.0
+ },
+ {
+  "dU": 225,
+  "dF": 75,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   135.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   157.0
+  ],
+  "smax15": 63.0,
+  "smax30": 65.0
+ },
+ {
+  "dU": 225,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   163.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   185.0
+  ],
+  "smax15": 66.0,
+  "smax30": 68.0
+ },
+ {
+  "dU": 225,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   213.0
+  ],
+  "smax15": 69.0,
+  "smax30": 71.0
+ },
+ {
+  "dU": 225,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   241.0
+  ],
+  "smax15": 72.0,
+  "smax30": 74.0
+ },
+ {
+  "dU": 225,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   267.0
+  ],
+  "smax15": 75.0,
+  "smax30": 77.0
+ },
+ {
+  "dU": 225,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   295.0
+  ],
+  "smax15": 78.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 225,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   321.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 225,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   323.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   349.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 225,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   349.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   375.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 225,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   97.0,
+   375.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   97.0,
+   403.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 250,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 47.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 250,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": true,
+  "d_window_30": [
+   105.0,
+   129.0
+  ],
+  "smax15": 53.0,
+  "smax30": 59.0
+ },
+ {
+  "dU": 250,
+  "dF": 50,
+  "W15_57": true,
+  "d_window_15": [
+   109.0,
+   135.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   79.0,
+   157.0
+  ],
+  "smax15": 60.0,
+  "smax30": 65.0
+ },
+ {
+  "dU": 250,
+  "dF": 75,
+  "W15_57": true,
+  "d_window_15": [
+   79.0,
+   163.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   185.0
+  ],
+  "smax15": 66.0,
+  "smax30": 68.0
+ },
+ {
+  "dU": 250,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   191.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   213.0
+  ],
+  "smax15": 69.0,
+  "smax30": 71.0
+ },
+ {
+  "dU": 250,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   241.0
+  ],
+  "smax15": 72.0,
+  "smax30": 74.0
+ },
+ {
+  "dU": 250,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   267.0
+  ],
+  "smax15": 75.0,
+  "smax30": 77.0
+ },
+ {
+  "dU": 250,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   295.0
+  ],
+  "smax15": 78.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 250,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   321.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 250,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   323.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   349.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 250,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   349.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   375.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 250,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   375.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   403.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 250,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   401.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   419.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 47.0,
+  "smax30": 53.0
+ },
+ {
+  "dU": 275,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": true,
+  "d_window_30": [
+   133.0,
+   157.0
+  ],
+  "smax15": 53.0,
+  "smax30": 60.0
+ },
+ {
+  "dU": 275,
+  "dF": 50,
+  "W15_57": true,
+  "d_window_15": [
+   137.0,
+   163.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   105.0,
+   185.0
+  ],
+  "smax15": 60.0,
+  "smax30": 66.0
+ },
+ {
+  "dU": 275,
+  "dF": 75,
+  "W15_57": true,
+  "d_window_15": [
+   109.0,
+   189.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   79.0,
+   213.0
+  ],
+  "smax15": 67.0,
+  "smax30": 71.0
+ },
+ {
+  "dU": 275,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   79.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   241.0
+  ],
+  "smax15": 72.0,
+  "smax30": 74.0
+ },
+ {
+  "dU": 275,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   245.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   267.0
+  ],
+  "smax15": 75.0,
+  "smax30": 77.0
+ },
+ {
+  "dU": 275,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   295.0
+  ],
+  "smax15": 78.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   321.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   323.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   349.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   349.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   375.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   375.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   403.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   401.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   419.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 275,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   419.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   419.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 0,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": false,
+  "d_window_30": null,
+  "smax15": 47.0,
+  "smax30": 54.0
+ },
+ {
+  "dU": 300,
+  "dF": 25,
+  "W15_57": false,
+  "d_window_15": null,
+  "G15_57": false,
+  "W30_57": true,
+  "d_window_30": [
+   159.0,
+   185.0
+  ],
+  "smax15": 53.0,
+  "smax30": 60.0
+ },
+ {
+  "dU": 300,
+  "dF": 50,
+  "W15_57": true,
+  "d_window_15": [
+   163.0,
+   189.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   133.0,
+   213.0
+  ],
+  "smax15": 60.0,
+  "smax30": 66.0
+ },
+ {
+  "dU": 300,
+  "dF": 75,
+  "W15_57": true,
+  "d_window_15": [
+   137.0,
+   217.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   105.0,
+   241.0
+  ],
+  "smax15": 66.0,
+  "smax30": 72.0
+ },
+ {
+  "dU": 300,
+  "dF": 100,
+  "W15_57": true,
+  "d_window_15": [
+   109.0,
+   243.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   79.0,
+   267.0
+  ],
+  "smax15": 73.0,
+  "smax30": 77.0
+ },
+ {
+  "dU": 300,
+  "dF": 125,
+  "W15_57": true,
+  "d_window_15": [
+   79.0,
+   271.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   295.0
+  ],
+  "smax15": 78.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 150,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   297.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   321.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 175,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   323.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   349.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 200,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   349.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   375.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 225,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   375.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   401.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 250,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   401.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   419.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 275,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   419.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   419.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ },
+ {
+  "dU": 300,
+  "dF": 300,
+  "W15_57": true,
+  "d_window_15": [
+   75.0,
+   419.0
+  ],
+  "G15_57": true,
+  "W30_57": true,
+  "d_window_30": [
+   75.0,
+   419.0
+  ],
+  "smax15": 80.0,
+  "smax30": 80.0
+ }
+]

@@ -5,8 +5,10 @@
   python make_arm.py --preset short | long                                          # named presets (below)
   from make_arm import build, PRESETS; xml, urdf = build(*PRESETS["long"])           # from Python, returns the file paths
 
-`short` is the stock SO-101 (the stable default); `long` = (125, 125) is the chosen 57 mm all-green arm (on the minimal frontier dU + dF = 250 mm, all-green
-limit 59 mm; see RESULTS.md, entry "57 mm squares"); `long_fallback30` = (112.5, 112.5) is the smallest symmetric arm that reaches 57 mm at <= 30 deg. Joint names, axes, limits, servo dynamics and the TCP site `gripperframe` are those of the stock model, so IK/FK, policies and the camera
+`short` is the stock SO-101 (the stable default); `long` = (140, 150) is the chosen 57 mm all-green arm: the smallest extension (dU + dF = 290 mm) that stays all-green
+under a DESIGN board border of 51 mm (the USCF maximum) with +-10 mm of base-distance error and +-1 deg of board yaw (see RESULTS.md and src/robot/arms/VERIFICATION.md);
+`long150` = (150, 150) has 15 mm of extra placement slack instead of 5 mm; `long125` = (125, 125) is enough only for borders up to ~32 mm.
+Joint names, axes, limits, servo dynamics and the TCP site `gripperframe` are those of the stock model, so IK/FK, policies and the camera
 module work unchanged on any generated arm; only the shoulder-elbow and elbow-wrist spans grow (116 + dU, 135 + dF mm), the plate meshes are
 the stock plates cut at their constant-section middle and stretched (same operation as lengthen_stl.py), and link mass/inertia are corrected
 at 0.5 g per mm of added plate.
@@ -24,7 +26,7 @@ sys.path.insert(0, str(HERE))
 import build_variants as BV  # noqa: E402
 
 # name: (upper extension mm, forearm extension mm) beyond the stock links
-PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long": (125.0, 125.0), "long_fallback30": (112.5, 112.5)}
+PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long125": (125.0, 125.0), "long": (140.0, 150.0), "long150": (150.0, 150.0)}
 
 
 def build(upper_ext: float, fore_ext: float, name: str | None = None, out_dir: Path | None = None, dynamics_only: bool = False):
@@ -51,6 +53,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--upper-ext", type=float); ap.add_argument("--fore-ext", type=float); ap.add_argument("--preset", choices=sorted(PRESETS))
     ap.add_argument("--name"); ap.add_argument("--out"); ap.add_argument("--dynamics-only", action="store_true")
+    ap.add_argument("--border", type=float, help="board border width in mm: print the layout (pan axis and tray distances) for it")
     a = ap.parse_args()
     if a.preset:
         du, df = PRESETS[a.preset]; name = a.name or a.preset
@@ -60,6 +63,9 @@ def main():
         du, df = a.upper_ext, a.fore_ext; name = a.name
     xml, urdf = build(du, df, name, a.out, a.dynamics_only)
     print(xml); print(urdf)
+    if a.border is not None:
+        import layout
+        print(f"layout for a {a.border:g} mm border: pan axis >= {layout.near_gap(a.border):g} mm from the playing area, tray/clock >= {layout.tray_offset(a.border):g} mm")
 
 
 if __name__ == "__main__":

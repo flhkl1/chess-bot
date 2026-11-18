@@ -27,6 +27,12 @@ import reach  # noqa: E402
 
 S = 57.0
 TAUS = reach.TAUS
+BORDER = 10.0          # board border width, mm (set with --border); the pan axis stays >= layout.near_gap(BORDER) from the playing area
+
+
+def gap():
+    import layout
+    return layout.near_gap(BORDER)
 
 
 def square_tilt(cfg, s, stations, yaws, delta=0.0, rmin=0.0):
@@ -41,9 +47,9 @@ def square_tilt(cfg, s, stations, yaws, delta=0.0, rmin=0.0):
     return out.reshape(8, 8)
 
 
-def best_d(cfg, s, delta=0.0, rmin=0.0, ds=np.arange(60, 200, 5.0)):
+def best_d(cfg, s, delta=0.0, rmin=0.0, ds=None):
     best = None
-    for d in ds:
+    for d in (np.arange(gap(), gap() + 140, 5.0) if ds is None else ds):
         m = square_tilt(cfg, s, [[0, -(4 * s + d)]], [np.pi / 2], delta, rmin)
         key = (int(np.isnan(m).sum()), float(np.nanmax(m)) if (~np.isnan(m)).any() else 99.0)
         if best is None or key < best[0]:
@@ -52,6 +58,8 @@ def best_d(cfg, s, delta=0.0, rmin=0.0, ds=np.arange(60, 200, 5.0)):
 
 
 def panel(ax, m, s, title, base_xy=None):
+    b = BORDER
+    ax.add_patch(Rectangle((-4 * s - b, -4 * s - b), 8 * s + 2 * b, 8 * s + 2 * b, color="#c9a46a", ec="k", lw=0.8))   # board border
     cmap = ListedColormap(["#2ca02c", "#98df8a", "#ffdd57", "#ff9f40", "#d62728", "#7f7f7f"])
     norm = BoundaryNorm([0, 5, 17, 35, 47, 75, 100], cmap.N)
     img = np.where(np.isnan(m), 90, m)
@@ -77,13 +85,13 @@ def main():
         d, m = best_d(cfg, S); cases.append((nm, m, [(0, -(4 * S + d))]))
     cfg = chain.Cfg("c130", du=0.05, df=0.05, xlink=0.13)
     d, m = best_d(cfg, S); cases.append(("c: extra joint + 130 mm link", m, [(0, -(4 * S + d))]))
-    xs = np.arange(-300, 301, 10.0); stn = [[x, -(4 * S + 60)] for x in xs]
-    cases.append(("b: lateral rail +-300 mm", square_tilt(ext, S, stn, [np.pi / 2] * len(stn)), [(-300, -(4 * S + 60)), (300, -(4 * S + 60))]))
-    ys = np.arange(-400, 401, 10.0); stn = [[-(4 * S + 60), y] for y in ys]
-    cases.append(("b: depth rail BESIDE the board +-400 mm", square_tilt(ext, S, stn, [0.0] * len(stn)), [(-(4 * S + 60), -400), (-(4 * S + 60), 400)]))
+    xs = np.arange(-300, 301, 10.0); stn = [[x, -(4 * S + gap())] for x in xs]
+    cases.append(("b: lateral rail +-300 mm", square_tilt(ext, S, stn, [np.pi / 2] * len(stn)), [(-300, -(4 * S + gap())), (300, -(4 * S + gap()))]))
+    ys = np.arange(-400, 401, 10.0); stn = [[-(4 * S + gap()), y] for y in ys]
+    cases.append(("b: depth rail BESIDE the board +-400 mm", square_tilt(ext, S, stn, [0.0] * len(stn)), [(-(4 * S + gap()), -400), (-(4 * S + gap()), 400)]))
     ys = np.arange(-280, -159, 10.0); stn = [[0, y] for y in ys]
     cases.append(("b: boom rail over the board, 135 mm high, 120 mm travel", square_tilt(ext, S, stn, [np.pi / 2] * len(stn), delta=-135.0, rmin=80.0), [(0, -280), (0, -160)]))
-    st = [[0, -(4 * S + 70)], [0, 4 * S + 70]]
+    st = [[0, -(4 * S + gap() + 10)], [0, 4 * S + gap() + 10]]
     cases.append(("f: two stations (near + far), Extended", square_tilt(ext, S, st, [np.pi / 2, -np.pi / 2]), [tuple(p) for p in st]))
     fig, axs = plt.subplots(3, 3, figsize=(15, 16))
     for ax, (nm, m, base) in zip(axs.ravel()[:-1], cases):
@@ -101,7 +109,7 @@ def chosen_main(out):
     """Heat maps of the chosen point and its neighbours: short (stock), Extended, fallback (<= 30 deg) and long (all green)."""
     out = Path(out)
     cases = []
-    for nm, du, df in (("short = stock (default)", 0, 0), ("Extended +50/+50 (planned)", 50, 50), ("fallback: +112.5/+112.5 (57 mm at <= 30 deg)", 112.5, 112.5), ("LONG: +125/+125 (all green at 57 mm)", 125, 125)):
+    for nm, du, df in (("short = stock (default)", 0, 0), ("Extended +50/+50 (planned before)", 50, 50), ("long125: +125/+125 (borders <= 32 mm)", 125, 125), ("LONG: +150/+150 (all green, borders up to 85 mm)", 150, 150)):
         cfg = chain.Cfg(f"ch_{du}_{df}", du=du / 1000, df=df / 1000)
         d, m = best_d(cfg, S)
         cases.append((f"{nm}, base {d:.0f} mm from the board", m, [(0, -(4 * S + d))]))
@@ -111,13 +119,13 @@ def chosen_main(out):
     cax = fig.add_axes([0.93, 0.35, 0.015, 0.3])
     cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, ticks=[2.5, 11, 26, 41, 61, 87])
     cb.ax.set_yticklabels(["<=2 deg (vertical)", "<=15", "<=30", "<=45", "<=70", "unreachable"])
-    fig.suptitle("57 mm squares, link-length changes only: smallest tilt that grasps pawn AND king on each square (all green = every square <= 15 deg)", fontsize=11)
-    fig.savefig(out / "fig_heat_chosen.png", dpi=95, bbox_inches="tight"); plt.close(fig)
+    fig.suptitle(f"57 mm squares, board border {BORDER:g} mm (tan), pan axis >= {gap():g} mm from the playing area: smallest tilt that grasps pawn AND king (all green = every square <= 15 deg)", fontsize=10)
+    fig.savefig(out / f"fig_heat_chosen_border{int(BORDER)}.png", dpi=95, bbox_inches="tight"); plt.close(fig)
 
 
 if __name__ == "__main__":
     import sys as _s
     if "--chosen" in _s.argv:
-        _s.argv.remove("--chosen"); ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_57mm"); chosen_main(ap.parse_args().out)
+        _s.argv.remove("--chosen"); ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results/arm_57mm"); ap.add_argument("--border", type=float, default=10.0); a_ = ap.parse_args(); BORDER = a_.border; chosen_main(a_.out)
     else:
         main()

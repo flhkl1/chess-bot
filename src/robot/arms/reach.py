@@ -17,6 +17,7 @@ Geometry: Hk = KING_RATIO * s (FIDE 95 mm / 57 mm squares ~ USCF 3.75 in / 2.25 
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 from pathlib import Path
 
@@ -27,6 +28,7 @@ import kin
 
 KING_RATIO = 1.67
 ZB = 23.5            # board top above the table (mm), the IK player's slab
+YAW_DEG = 0.0        # board yaw error relative to the arm (deg): squares, tray and clock are rotated about the board centre
 R_MIN = 0.0          # minimum radius from the pan axis a target may have (mm); 0 = no limit
 D_MIN = 60.0         # pan axis -> nearest playing-area edge (mm)
 PAN_LIM = 1.91986
@@ -35,6 +37,12 @@ SIDE_OFFSET = 60.0
 TAUS = [2, 10, 15, 20, 30, 40, 45, 50, 60, 70]
 TILTS = {t: t for t in TAUS}
 ARMS = ["stock", "extended", "so6dof", "extended6dof"]
+
+
+def set_border(border_mm: float):
+    """Board border width (mm): pan axis >= border + 50 mm from the playing area, tray/clock centres border + 35 mm out (see layout.py)."""
+    import layout
+    layout.apply(sys.modules[__name__], border_mm)
 
 
 def heights(s):
@@ -79,9 +87,16 @@ def polar(pos, pts):
     return r, az
 
 
+def _rot(P):
+    if not YAW_DEG:
+        return P
+    a = np.deg2rad(YAW_DEG); c, s_ = np.cos(a), np.sin(a)
+    return P @ np.array([[c, s_], [-s_, c]])
+
+
 def evaluate(arm, s, pos):
     """Boolean criteria arrays over base positions pos (N,2) for square size s (mm): keys G{tau}, TS{tau}, TA{tau}, TC{tau}, W{tau}, A{tau}, free."""
-    Mp = maps(arm); h = heights(s); sq = squares(s)
+    Mp = maps(arm); h = heights(s); sq = _rot(squares(s))
     r, az = polar(pos, sq)
     pan_ok = (np.abs(az) <= PAN_LIM) & (r >= R_MIN)
 
@@ -90,7 +105,7 @@ def evaluate(arm, s, pos):
     res = {}
     half = 4 * s + SIDE_OFFSET
     sides = np.array([[0, -half], [0, half], [-half, 0], [half, 0]], float)   # near(-y), far(+y), left(-x), right(+x)
-    rs, azs = polar(pos, sides)
+    rs, azs = polar(pos, _rot(sides))
     dx = np.maximum(np.abs(pos[:, 0]) - 4 * s, 0); dy = np.maximum(np.abs(pos[:, 1]) - 4 * s, 0)
     res["free"] = np.hypot(dx, dy) >= D_MIN
     for tau in TAUS:

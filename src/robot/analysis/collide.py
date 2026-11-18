@@ -28,7 +28,7 @@ HK = {"K": 95, "Q": 85, "B": 70, "N": 60, "R": 55, "P": 50}
 START = {0: "RNBQKBNR", 1: "PPPPPPPP", 6: "PPPPPPPP", 7: "RNBQKBNR"}
 
 
-def build_scene(arm: str, s: float, d: float, pieces: dict, target=None, open_jaw=0.9, riser=0.0):
+def build_scene(arm: str, s: float, d: float, pieces: dict, target=None, open_jaw=0.9, riser=0.0, border=0.0):
     """MjModel with the arm base placed so the pan axis is at (0, -(4s+d)) mm facing +y, and the pieces. Returns (model, data, info)."""
     xml = (ARMS / f"so101_{arm}.xml").read_text()
     root = ET.fromstring(xml)
@@ -41,7 +41,7 @@ def build_scene(arm: str, s: float, d: float, pieces: dict, target=None, open_ja
     base.set("pos", f"{pan[0] - 0.0388353 * np.cos(yaw)} {pan[1] - 0.0388353 * np.sin(yaw)} {riser / 1000.0}")
     base.set("quat", f"{np.cos(yaw / 2)} 0 0 {np.sin(yaw / 2)}")
     sc = s / 57.0
-    ET.SubElement(wb, "geom", name="board", type="box", size=f"{4 * s / 1000 + 0.02} {4 * s / 1000 + 0.02} 0.01175", pos="0 0 0.01175", group="4")
+    ET.SubElement(wb, "geom", name="board", type="box", size=f"{4 * s / 1000 + border / 1000} {4 * s / 1000 + border / 1000} 0.01175", pos="0 0 0.01175", group="4")
     for (f, r), p in pieces.items():
         h = HK[p] * sc / 1000.0; rad = 0.225 * h
         ET.SubElement(wb, "geom", name=f"pc_{f}_{r}", type="cylinder", size=f"{rad} {h / 2}",
@@ -76,14 +76,14 @@ def pose_free(m, dd, arm_ids, q5, pan_ang, target_name, jaw=0.9):
     return sorted(set(bad))
 
 
-def run(arm, s, d, tau_max, scenario, seed=0, riser=0.0):
+def run(arm, s, d, tau_max, scenario, seed=0, riser=0.0, border=0.0):
     A = kin.load(arm)
     rng = np.random.default_rng(seed)
     if scenario == "start":
         pieces = {(f, r): row[f] for r, row in START.items() for f in range(8)}
     else:
         pieces = {(f, r): rng.choice(list("PPPPPPNNBBRRQK")) for f in range(8) for r in range(8)}
-    m, dd, pan = build_scene(arm, s, d, pieces, riser=riser)
+    m, dd, pan = build_scene(arm, s, d, pieces, riser=riser, border=border)
     ids = arm_geom_ids(m)
     sc = s / 57.0
     res = np.full((8, 8), np.nan); why = {}
@@ -131,13 +131,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--arm", required=True); ap.add_argument("--square", type=float, default=57.0)
     ap.add_argument("--d", type=float, default=70.0); ap.add_argument("--tau", type=float, default=45.0)
-    ap.add_argument("--riser", type=float, default=0.0); ap.add_argument("--tag", default="")
+    ap.add_argument("--riser", type=float, default=0.0); ap.add_argument("--tag", default=""); ap.add_argument("--border", type=float, default=0.0)
     ap.add_argument("--out", default="results/arm_57mm")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     R = {}
     for scen in ("start", "crowd"):
-        res, why = run(a.arm, a.square, a.d, a.tau, scen, riser=a.riser)
+        res, why = run(a.arm, a.square, a.d, a.tau, scen, riser=a.riser, border=a.border)
         R[scen] = dict(min_tilt=np.where(np.isnan(res), -1, res).tolist(), free_fraction=float((~np.isnan(res)).mean()))
         print(a.arm, scen, "squares collision-free:", R[scen]["free_fraction"], "worst tilt", np.nanmax(res) if (~np.isnan(res)).any() else None, flush=True)
     (out / f"collide_{a.arm}_{int(a.square)}{a.tag}.json").write_text(json.dumps(R))
