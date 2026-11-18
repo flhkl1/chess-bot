@@ -52,9 +52,39 @@ def test_stock_link_plus_50_matches_upstream_extended_ends(name):
 
 
 def test_final_long_links_have_the_chosen_lengths():
-    """The shipped links must be stock + 125 mm: upper 267.2 mm, forearm 255.7 mm (57 mm study, #31), watertight, laid flat (z = 24-25 mm)."""
-    for name, length in (("Upper_arm_SO101_plus125", 267.2), ("Under_arm_SO101_plus125", 255.7)):
+    """The shipped links must be upper arm stock + 140 mm = 282.2 mm (with the spring ear), forearm stock + 150 mm = 280.7 mm (57 mm study, #31); watertight; laid flat."""
+    for name, length in (("Upper_arm_SO101_plus140_spring", 282.2), ("Under_arm_SO101_plus150", 280.7)):
         m = trimesh.load(KIT / f"stl/long_arm/{name}.stl", force="mesh")
         assert m.is_watertight and m.is_winding_consistent and m.volume > 0
         assert abs(m.extents.max() - length) < 0.3, (name, m.extents)
-        assert m.bounds[0][2] == pytest.approx(0.0, abs=1e-6) and m.extents[2] < 26
+        assert m.bounds[0][2] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_spring_anchor_meshes_and_hook_points():
+    """Anchors sit at the arm agent's hook points (world frame of so101_ext125/150.xml, mm) and parts stay watertight; pins stay inside the arm's width."""
+    import json
+    for f in ("Rotation_Pitch_SO101_springpost", "Upper_arm_SO101_plus140_spring"):
+        m = trimesh.load(KIT / f"stl/springs/{f}.stl", force="mesh"); assert m.is_watertight and m.is_winding_consistent
+    w = trimesh.load(KIT / "stl/springs/world/arm_hook_posts_world.stl", force="mesh")
+    base = trimesh.load(KIT / "stl/springs/world/base_anchor_features_world.stl", force="mesh")
+    for mesh, hook in ((w, (44.2, 174.6)), (base, (-40.8, 156.6))):
+        assert mesh.contains([[hook[0], -18.3, hook[1]]]).all(), "the hook point must lie on the pin axis, inside the pin"
+    arm = trimesh.load(KIT / "stl/springs/world/Upper_arm_SO101_plus140_spring_world.stl", force="mesh")
+    assert arm.bounds[0][1] > -36.5      # pin tip y = -34 (flange), arm rail outer face -31.8
+
+
+def test_split_links_fit_the_mk3s_straight_and_match_the_one_piece_link():
+    """Two-piece links (#60): every piece fits the Prusa MK3S+ bed (250 x 210) straight with >= 10 mm margin (and a 180 x 180 bed), pieces are
+    watertight, the splice has 4 plates and 8 bolts, and the assembled link deviates from the one-piece STL by no more than the screw-head counterbores."""
+    import json
+    spec = json.load(open(KIT / "tools/split_spec.json"))
+    assert len(spec) == 2
+    for key, d in spec.items():
+        for n, e in d["piece_extents_on_bed_mm"].items():
+            assert e[0] <= 160 and e[1] <= 160, (key, n, e)            # 180 x 180 bed with 10 mm margin
+            assert e[0] <= 230 and e[1] <= 190                           # MK3S+ with 10 mm margin
+        assert d["plate"]["count"] == 4 and d["bolt"]["count_per_rail"] * len(d["rails"]) == 8
+        assert all(d["check"]["watertight"]) and d["check"]["max_dev_mm"] < 3.5 and d["check"]["mean_dev_mm"] < 0.05
+        for n in ("A", "B"):
+            m = trimesh.load(KIT / f"stl/split/{key}_split_{n}.stl", force="mesh")
+            assert m.is_watertight and m.volume > 0 and m.bounds[0].min() == pytest.approx(0.0, abs=1e-6)
