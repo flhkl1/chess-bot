@@ -230,6 +230,9 @@ def main():
     ap.add_argument("--lift-limit-deg", type=float, nargs=2, default=None, metavar=("LO", "HI"),
                     help="clip shoulder_lift to [LO, HI] deg in the IK and the sim joint range (default -58 100 for the lengthened "
                          "arms: the printed spring post behind the shoulder; PR #52 VERIFICATION.md; none for short)")
+    ap.add_argument("--ready-joints", type=float, nargs=5, default=None, metavar=("PAN", "LIFT", "ELBOW", "WFLEX", "ROLL"),
+                    help="start/end pose of every demo as model radians (so101_kin convention) instead of the re-solved READY stance, e.g. the "
+                         "IK agent's imaging pose (ik_chess assets/imaging_poses.json): -1.9 -0.9 -1.5 -1.5 0.0 keeps the arm out of the overhead view")
     ap.add_argument("--board-x", type=float, default=0.0, help="board centre x (m), base frame")
     ap.add_argument("--board-y", type=float, default=0.238, help="board centre y (m), base frame")
     a = ap.parse_args()
@@ -295,6 +298,16 @@ def main():
                     % (t["shoulder_lift"], t["elbow_flex"], t["wrist_flex"]), m, count=1)
         assert m2 != m
         (root / "model.py").write_text(m2)
+    if a.ready_joints is not None:
+        import math
+        off = [0.0, 0.0, 0.0, 0.0, (-2.74385 + 2.84121) / 2.0]           # model.JOINTS range midpoints (zero of the model radians)
+        tk = [int(round(2048 + (q - o) * 4096 / (2 * math.pi))) for q, o in zip(a.ready_joints, off)]
+        m = (root / "model.py").read_text()
+        m2 = re.sub(r'READY_TICKS = \{[^}]*\}',
+                    'READY_TICKS = {"shoulder_pan": %d, "shoulder_lift": %d, "elbow_flex": %d,\n               "wrist_flex": %d, "wrist_roll": %d, "gripper": 2128}' % tuple(tk), m, count=1)
+        assert m2 != m
+        (root / "model.py").write_text(m2)
+        print("READY replaced by the given joints, ticks", tk)
     (root / MARK).write_text(json.dumps(vars(a)) + "\n")
     print("applied to", root, f"arm +{du:g}/+{df:g} mm", "READY ticks", t)
 
