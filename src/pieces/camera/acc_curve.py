@@ -22,12 +22,15 @@ def _sel(group, elev, half=7.5):
 
 
 def curve(elev, group="hard", n_boot=400, seed=0):
+    """n_boot=0 skips the CI (lo, hi = nan)."""
     R, w = _sel(group, elev)
     if len(R) < 5:
         return (np.nan, np.nan, np.nan, len(R))
     ok = np.array([r["ok_pc"] for r in R], float)
     n = np.array([r["n_pc"] for r in R], float)
     est = 100 * (w * ok).sum() / (w * n).sum()
+    if n_boot == 0:
+        return (est, np.nan, np.nan, len(R))
     rng = np.random.default_rng(seed)
     b = []
     for _ in range(n_boot):
@@ -40,3 +43,18 @@ if __name__ == "__main__":
     for g in GROUPS:
         for e in range(20, 90, 5):
             print(g, e, [round(float(x), 1) for x in curve(e, g)])
+
+
+_TAB = {}
+
+
+def acc_at(elev, group="hard"):
+    """Point estimate (0-1) of the measured accuracy at an elevation, linearly interpolated from a 1 deg table; clamped to the
+    range with data (elevation 20-80 deg for 'hard', 20-62 for 'easy')."""
+    if group not in _TAB:
+        E = np.arange(15, 91)
+        v = np.array([curve(e, group, n_boot=0)[0] for e in E], float)
+        ok = ~np.isnan(v)
+        _TAB[group] = (E[ok], v[ok] / 100.0)
+    E, v = _TAB[group]
+    return np.interp(elev, E, v)

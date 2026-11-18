@@ -75,7 +75,7 @@ def place_rect(elev, az, top_mm=63.0, corner_margin=0.02, top_clip=0.03):
                 hi = mid
             else:
                 lo = mid
-        if best is None or hi < best[1]:
+        if best is None or hi < best[0]:
             best = (hi, dz)
     if best is None:
         return None

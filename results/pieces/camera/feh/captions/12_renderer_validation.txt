@@ -1,1 +1,0 @@
-The fast occlusion method (exact projected silhouettes, painter order by distance) against an independent per-pixel triangle z-buffer on three scenes: mean absolute difference 0.000-0.005 in visible fraction, worst piece 0.05.

@@ -1,1 +1,0 @@
-Sensitivity. Left: king 50, 63 and 75 mm on the same 30.9 mm squares (all pieces scaled uniformly, so base width scales too). At 45 deg a corner view has 3.0, 5.5 and 22.9% of pieces under 80% visible: our unmeasured set could matter a lot if it is fat. Right: standing back from the closest fit slightly increases occlusion.

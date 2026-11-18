@@ -186,7 +186,7 @@ def tcp_world(q, jaw=0.5):
     return Tf[:3, 3] * 1000.0, -Tg[:3, 2]
 
 
-def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160):
+def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160, keep=1.0):
     """World points (mm) covering the arm in every sampled pose whose gripper tip is over the board, pointing down,
     plus READY / AWAY / HOME. A conservative stand-in for 'where the arm goes while playing' (no IK).
     Returns (points, n_poses, n_board_poses)."""
@@ -210,7 +210,8 @@ def swept_points(n_sample=120000, seed=0, reach_xy=None, zmax=160):
         T = link_transforms(q, 0.5)
         for name, P in lp.items():
             if name in T:
-                pts.append((np.c_[P, np.ones(len(P))] @ T[name].T)[:, :3] * 1000.0)
+                W = (np.c_[P, np.ones(len(P))] @ T[name].T)[:, :3] * 1000.0
+                pts.append(W if keep >= 1 else W[rng.random(len(W)) < keep])
     return np.vstack(pts), len(qs), nb
 
 

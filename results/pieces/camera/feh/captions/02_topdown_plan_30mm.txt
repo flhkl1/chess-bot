@@ -1,1 +1,0 @@
-Top-down plan for the 30.9 mm board. Grey/pink dots: where the stock and extended arm sweep while its tip works over the board (sampled poses, no IK). Stars/circles: lens positions; arrows: aim. The official mount puts today's camera 116 mm to the robot's right. C1 sits on the other side, 206 mm out; C2 is behind the human's far corner.

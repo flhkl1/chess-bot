@@ -1,0 +1,1 @@
+Does the simulator line up with reality? On held-out video frames, pieces the simulator calls under 50% visible are misread 10% of the time against 1.4% when at least 95% visible; hidden heads 14.6% vs 2.0%. Fenit (unseen sets) shows no such relation: appearance dominates there.

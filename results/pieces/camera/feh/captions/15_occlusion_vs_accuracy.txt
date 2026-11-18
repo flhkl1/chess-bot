@@ -1,0 +1,1 @@
+Background: simulated occlusion falls with elevation; measured accuracy on unseen sets peaks at 35-50 deg and falls above 55 deg (bands = 95% CI).
