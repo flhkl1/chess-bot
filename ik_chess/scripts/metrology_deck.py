@@ -203,15 +203,15 @@ def slide_decisions(decs, out):
     for c in rows:
         col.append(RED if c["danger"] else (ORANGE if c["false_alarm"] else GREEN))
     y = np.arange(len(rows))
-    tc = [c["truth_clear_mm"] if c["truth_clear_mm"] is not None else -2 for c in rows]
-    ec = [c["est_plan_true_clear_mm"] if c["est_plan_true_clear_mm"] is not None else -2 for c in rows]
+    tc = [min(c["truth_clear_mm"], 15.0) if c["truth_clear_mm"] is not None else -2 for c in rows]
+    ec = [min(c["est_plan_true_clear_mm"], 15.0) if c["est_plan_true_clear_mm"] is not None else -2 for c in rows]
     ax.barh(y + 0.2, tc, 0.4, color=GREY, label="plan from the TRUE set: clearance")
     ax.barh(y - 0.2, ec, 0.4, color=col, label="plan from the ESTIMATED set, checked against the true set")
     ax.axvline(0.6, color="k", ls="--", lw=1.5)
-    ax.text(0.65, len(rows) - 0.3, "MIN_CLEAR 0.6 mm", fontsize=13)
+    ax.text(0.8, len(rows) - 0.3, "MIN_CLEAR 0.6 mm", fontsize=13)
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=10)
-    ax.set_xlabel("minimum clearance along the descent (mm); -2 = no plan")
+    ax.set_xlabel("minimum clearance along the descent (mm), clipped at 15 (nothing within reach); -2 = no plan")
     ax.set_title(f"Grasp and castling decisions from the estimated profile: {sum(c['agree'] for c in rows)}/{len(rows)} agree with the true set; {sum(c['danger'] for c in rows)} dangerous, {sum(c['false_alarm'] for c in rows)} false alarms")
     ax.legend(fontsize=15, loc="lower right")
     save(fig, out, "08_decisions", "For each case the planner plans the grasp (castling: the rook next to the king after the king moved, FIDE 3.8.2) in a world built from the true set and in one built from the estimated profile (+2 sigma). The estimated plan's joint path is then checked against the TRUE geometry. Green = same decision and safe, red = the estimate said feasible but the true clearance is below MIN_CLEAR (danger), orange = false alarm.")
