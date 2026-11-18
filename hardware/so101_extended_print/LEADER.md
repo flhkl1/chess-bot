@@ -90,8 +90,8 @@ The long parts are 281-282 mm, so each needs its own plate (one part per print, 
 
 | Session | Plates (`slicer/bambu_x1c/`) | X1C time | Filament |
 | --- | --- | --- | --- |
-| 1 (follower) | `0_fit_gauges`, `1_upper_arm_plus140` | 24 m + 5 h 07 m | 149 g |
+| 1 (follower) | `0_fit_gauges`, `1_upper_arm_plus140` | 24 m + 5 h 19 m | 149 g |
 | 2 (follower) | `1_forearm_plus150`, `1_shoulder_bracket_springpost` (+ `2_wrist_camera_mount`) | 3 h 27 m + 3 h 28 m (+ 31 m) | 183 g (+14 g) |
-| 3-4 (leader) | `1_upper_arm_plus140`; `1_forearm_plus150`, `1_shoulder_bracket_springpost` again | 5 h 07 m; 6 h 55 m | 135 g; 183 g |
+| 3-4 (leader) | `1_upper_arm_plus140`; `1_forearm_plus150`, `1_shoulder_bracket_springpost` again | 5 h 19 m; 6 h 55 m | 157 g; 183 g |
 
-Both arms: about 24 h 04 m and 636 g of PLA on the X1C for the must-print list, plus the gauges and the wrist mount. Do the fit gauge only once.
+Both arms: about 24 h 28 m and 680 g of PLA on the X1C for the must-print list, plus the gauges and the wrist mount. Do the fit gauge only once.
