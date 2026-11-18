@@ -117,6 +117,9 @@ def main():
             scaler.update()
             sched.step()
             tot += loss.item()
+            nb = locals().get("nb", 0) + 1
+            if nb % 300 == 0:
+                print(f"  ep {ep + 1} batch {nb % len(dl)}/{len(dl)} loss {tot / ((nb - 1) % len(dl) + 1):.3f} {time.time() - t0:.0f}s", flush=True)
         if a.net == "board":
             m.eval()
             with torch.no_grad():
