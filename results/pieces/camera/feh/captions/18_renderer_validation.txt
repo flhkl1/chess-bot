@@ -1,0 +1,1 @@
+The fast occlusion method against an independent per-pixel z-buffer on three scenes: mean absolute difference 0.000-0.005 in visible fraction.
