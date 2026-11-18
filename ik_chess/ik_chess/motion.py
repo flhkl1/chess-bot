@@ -143,6 +143,7 @@ class Clearance:
 class Motion:
     def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
         self.min_clear = MIN_CLEAR
+        self.lean_search = False         # castling rook: search the descent lean (deg, +-45) for the best clearance
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
         self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
@@ -341,9 +342,9 @@ class Motion:
         return [p0 + (p1 - p0) * i / (n - 1) for i in range(n)]
 
     # ---- vertical column at (x, y) ---------------------------------------------------------------
-    def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed):
+    def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed, leans=None):
         """Vertical TCP column from z_hi (or the highest reachable top below it, in 12 mm steps) down to z_lo."""
-        for lean in LEANS:          # straight column first (lowering the start if needed); lean only as a fallback
+        for lean in (LEANS if leans is None else leans):          # straight column first (lowering the start if needed); lean only as a fallback
             zh = z_hi
             while zh > z_lo + 0.035:
                 pts = self.line([xy[0], xy[1], zh], [xy[0], xy[1], z_lo])
@@ -372,12 +373,17 @@ class Motion:
             cands = []
             for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
-                qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed)
-                if qs is None:
-                    continue
-                cl = self.check(self.with_g(qs, g_open), ignore=())
-                cands.append((cl, yaw, tilt, qs))
-                if cl >= GOOD_CLEAR:          # good enough: stop searching headings (planning time)
+                for lns in ([None] if not self.lean_search else [(l_,) for l_ in (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)]):
+                    qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed, leans=lns)
+                    if qs is None:
+                        continue
+                    cl = self.check(self.with_g(qs, g_open), ignore=())
+                    cands.append((cl, yaw, tilt, qs))
+                    if self.lean_search:
+                        self.log(f"    lean {lns[0]:+.0f} yaw {np.degrees(yaw):.0f} tilt {tilt}: clearance {cl*1000:.1f} mm")
+                    if cl >= GOOD_CLEAR:
+                        break
+                if cands and cands[-1][0] >= GOOD_CLEAR:          # good enough: stop searching headings (planning time)
                     break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:

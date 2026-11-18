@@ -95,14 +95,11 @@ def main():
         mark = tr.mark()
         tr.ply = i + 1
         n_fail = []
-        def on_restore(k, mark=mark):
-            tr.truncate(mark)
-            n_fail.append(k)
-        r, nre = pl.play_with_retries(board, mv, a.retries, on_restore)
+        r, nre = pl.play_with_retries(board, mv, a.retries)          # no state restore: retries continue from the real state
         print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
               f"wall={time.time() - t_start:.0f}s", flush=True)
         log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
-                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events))
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, n74=pl.n74, paused=pl.paused))
         if not r.ok:
             break
         board.push(mv)
