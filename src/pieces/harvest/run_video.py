@@ -41,5 +41,6 @@ subprocess.run([PY, f"{H}/align.py", "--reads", rd, "--pgn", ",".join(pg), "--ou
 subprocess.run([PY, f"{H}/filters.py", "--acc", ac, "--out", ac], check=True)  # temporal / board identity / variation filters (rewrites ok flags)
 subprocess.run([PY, f"{H}/finalize.py", "--acc", ac, "--frames", fd, "--video", V, "--source", a.source, "--split", a.split, "--group", a.group, "--set", a.set, "--cap", a.cap, "--note", a.note], check=True)
 
+subprocess.run([PY, f"{H}/make_queue.py", "--acc", ac, "--frames", fd, "--video", V, "--out", "data/harvest/queue2", "--max", "12"])  # genuinely uncertain near-miss frames for the user's label queue
 if a.cleanup:
     import shutil; shutil.rmtree(fd, ignore_errors=True)

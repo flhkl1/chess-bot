@@ -25,7 +25,7 @@ def fetch(lst):
             print(v, "fail", str(e)[:80], flush=True); time.sleep(10); continue
         for f in glob.glob(f"{P}/tmp_{v}/*.jpg"):
             os.replace(f, f"{P}/all/{v}_{os.path.basename(f)}")
-        os.rmdir(f"{P}/tmp_{v}"); print(v, "ok", flush=True); time.sleep(5)
+        os.rmdir(f"{P}/tmp_{v}"); print(v, "ok", flush=True); time.sleep(2)
 
 
 def score():
