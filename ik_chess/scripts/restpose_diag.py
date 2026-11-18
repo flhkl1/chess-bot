@@ -116,3 +116,30 @@ if mode == "scan":
                 if pl is not None and pl[0] < 0.0006: bad.append("plan:" + (class_of(pl[1][1] or pl[1][0]) if pl[1] else "?"))
                 row.append(f"{pand}:{'OK' if not bad else ','.join(bad)}")
             print(nm, "robot", k, " | ".join(row), flush=True)
+if mode == "where":
+    # where do the hidden sample points of a pose lie? (usage: where SQUARE BORDER pan lift elbow wrist [robot])
+    p = [float(x) for x in sys.argv[4:8]]
+    k = int(sys.argv[8]) if len(sys.argv) > 8 else 0
+    q = F.q6(p)
+    qs = [F.fold_standin(0), F.fold_standin(1)]; qs[k] = q
+    R.set_poses(w, qs)
+    for cam in occ.cams:
+        o = cam.measure(k)
+        m = cam.hidden_mask
+        P = cam.pts
+        L = w.L
+        c = np.asarray(L.center)
+        half = 4 * L.square
+        inner = (np.abs(P[:, 0] - c[0]) <= half) & (np.abs(P[:, 1] - c[1]) <= half)
+        surf = np.arange(len(P)) < cam.n_surface
+        z = P[:, 2] - L.board_top
+        print(cam.cam, "hidden", int(m.sum()), "border ring surface", int((m & surf & ~inner).sum()), "playing-area surface", int((m & surf & inner).sum()),
+              "piece volume (mid/top)", int((m & ~surf).sum()), flush=True)
+        if m.any():
+            h = P[m]
+            print("   x range", np.round([h[:, 0].min(), h[:, 0].max()], 3), "y range", np.round([h[:, 1].min(), h[:, 1].max()], 3), "board centre", np.round(c, 3), "half", round(half + L.border, 3))
+            sqs = set()
+            for pt in h[inner[m]]:
+                f = int(np.clip(np.floor((pt[0] - (c[0] - half)) / L.square), 0, 7)); r = int(np.clip(np.floor((pt[1] - (c[1] - half)) / L.square), 0, 7))
+                sqs.add((f, r))
+            print("   playing-area cells touched (col,row in world axes)", sorted(sqs))
