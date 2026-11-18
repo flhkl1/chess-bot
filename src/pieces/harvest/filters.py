@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from align import pos_labels
 
 TOL = 75.0
+MARGIN = 2
 _G = {}
 
 
@@ -28,7 +29,7 @@ def game_info(pgn, name):
             b = g.board(); fens = [b.board_fen()]; moves = []; clk = []
             for nd in g.mainline():
                 moves.append(nd.move); clk.append(nd.clock())
-            tc = g.headers.get("TimeControl", ""); inc = float(tc.split("+")[1]) if re.fullmatch(r"\d+\+\d+", tc) else None  # unknown increment: elapsed time is not recoverable, skip the clock fit
+            tc = g.headers.get("TimeControl", ""); inc = float(tc.split("+")[1]) if re.fullmatch(r"\d+\+\d+", tc) else None
             el = None
             if inc is not None and len(clk) > 4 and sum(c is not None for c in clk) >= 0.8 * len(clk):
                 el = [0.0]; last = {}
@@ -73,14 +74,14 @@ def variation(r, gi):
                         f = b.board_fen()
                         if f not in gset and f not in seen:
                             seen.add(f)
-                            if int((R == pos_labels(b)).sum()) > base and int((R == pos_labels(b)).sum()) >= 60:
+                            if int((R == pos_labels(b)).sum()) >= base + MARGIN and int((R == pos_labels(b)).sum()) >= 60:
                                 b.pop(); b.pop(); return True
                         b.pop()
                 else:
                     f = b.board_fen()
                     if f not in gset and f not in seen:
                         seen.add(f)
-                        if int((R == pos_labels(b)).sum()) > base and int((R == pos_labels(b)).sum()) >= 60:
+                        if int((R == pos_labels(b)).sum()) >= base + MARGIN and int((R == pos_labels(b)).sum()) >= 60:
                             b.pop(); return True
             b.pop()
     return False
