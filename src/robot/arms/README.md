@@ -92,6 +92,20 @@ Only two printed links change; the servos, base, wrist and gripper are stock. St
 
 **Everything that has to work, with evidence and the open gaps:** [VERIFICATION.md](VERIFICATION.md). **How to build it** (STLs, print settings, BOM, spring, assembly): the print kit, [hardware/so101_extended_print/README.md](../../../hardware/so101_extended_print/README.md).
 
+## Other board sizes (30.9-57 mm squares; `analysis/board_sizes.py`)
+Does the FINAL long arm (+140/+150, shoulder_lift soft limit >= -58 deg) work on smaller boards, where the whole board sits close to the base? Kinematics plus MuJoCo, 7 square sizes (30.9, 35, 40, 45, 50, 55, 57 mm) x 4 borders (10, 25, 40, 51 mm) x 7 king heights per size (75-105 mm on 50-57 mm squares; FIDE C.02 ~95 mm; 1.35-1.95 x the square on smaller boards, i.e. 42-88 mm; other pieces proportional: Q 85, B 70, N 60, R 55 mm; to be swapped for the piece-set agent's table), every check with the +-10 mm base distance and +-1 deg board yaw margin. Checks: grasp pawn and king on all 64 squares at <= 15 deg; castling carry (rook foot clears the king + 10 mm over all of rank 1 and rank 8, <= 30 deg); clock press, capture tray and spare-queen holder on three different sites beside the board on the robot's side; near-square reach margin; arm self-collision clearance and neighbour-piece collisions (MuJoCo). Data: [board_sizes.json](../../../results/arm_long/board_sizes.json).
+
+![Heat maps per board size and border](../../../results/arm_long/fig_board_sizes_grid.png)
+![Checks per board](../../../results/arm_long/fig_board_sizes_checks.png)
+![Margins as a function of king height](../../../results/arm_long/fig_board_sizes_vs_king.png)
+
+- **Small boards are easier, not harder.** The near squares need the same reach but the pieces are shorter: the near-square margin is 43 mm at 30.9 mm squares (51 mm king) against 18 mm at 57 mm squares (95 mm king). Every board from 30.9 to 55 mm squares passes all kinematic checks for every king in the range at every border; the self-collision clearance is >= 39 mm everywhere.
+- **Margin falls with king height** (0.5-1 mm of near-square margin per mm of king); the usable base-distance window is [100 mm (111 at border 51), 330+ mm] at 30.9 mm squares, 307 at 35, 263 at 40, 220 at 45, 176 at 50, 133 at 55 and 115 at 57 mm squares. Far squares get closer on small boards, so the base can move back; it does not need to.
+- **Limits at 57 mm (as found before):** border 51 mm works with kings up to 100 mm; a 105 mm king (above FIDE's 95 mm +10% = 104.5) fails the grasp at 51 mm. 50 mm squares with a 100-105 mm king fail the castling carry at exactly 100 mm.
+- **Rule:** `layout.recommended_gap(border, square)`: 100 mm (borders <= 40 mm) / 113 mm (51 mm) for squares >= 55 mm, 110 / 113 mm for smaller squares. With it 195 of the 196 configurations pass; the one failure is 57 mm squares, border 51 mm, 105 mm king.
+- **Neighbour pieces (cylinder model, roll fixed):** 58-64 of 64 squares free on the start position and 42-64 on a full random board, worst for tall kings; the blocked squares are the central files next to the tall back-rank pieces (c7-f7, d6/e6), as at 57 mm. The IK player's mesh planner clears them by turning the jaw heading, so these two columns are informational; phase 2 (full IK games per size) decides.
+- **Not covered:** gripper jaw width against the squares of the smallest boards (phase 2), real piece sets.
+
 ## Leader arm: stock (decision 2026-11-18)
 
 The leader (the arm the operator moves) stays STOCK; only the follower is the long arm. LeRobot copies joint angles, so link lengths do not enter. Cited examples
