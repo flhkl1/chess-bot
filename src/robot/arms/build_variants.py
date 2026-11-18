@@ -94,9 +94,11 @@ def build_mjcf(src_xml: Path, name: str, spec: dict, out: Path):
     txt = re.sub(r'<mesh file="((?!collision/)[A-Za-z0-9_]+)\.stl"', lambda m: f'<mesh name="{m[1]}" file="{_lp(m[1])}.stl"', txt)
     root = ET.fromstring(txt)
     root.set("model", f"so101_{name}")
+    if spec.get("meshdir"):
+        root.find("compiler").set("meshdir", str(spec["meshdir"]))
     asset = root.find("asset")
     for tag in ("upper_arm_so101_v1", "under_arm_so101_v1"):
-        if (ue if tag.startswith("upper") else fe) > 0:
+        if (ue if tag.startswith("upper") else fe) > 0 and spec.get("swap_meshes", True):
             for m in asset.findall("mesh"):
                 if m.get("file") == f"{tag}_lp.stl":
                     m.set("file", f"{tag}_ext{round((ue if tag.startswith('upper') else fe) * 1000)}_lp.stl")
@@ -206,6 +208,8 @@ def build_urdf(src_urdf: Path, name: str, spec: dict, out: Path):
     txt = re.sub(r'filename="assets/((?!.*_lp)(?!.*_col)[A-Za-z0-9_]+)\.stl"', lambda m: f'filename="assets/{_lp(m[1])}.stl"', txt)
     txt = txt.replace("assets/wrist_roll_follower_so101_v1_col.obj", "assets/wrist_roll_follower_so101_v1_lp.stl")
     txt = txt.replace("assets/moving_jaw_so101_v1_col.obj", "assets/moving_jaw_so101_v1_lp.stl")
+    if spec.get("meshdir"):
+        txt = txt.replace('filename="assets/', f'filename="{spec["meshdir"]}/')
     root = ET.fromstring(txt)
     root.set("name", f"so101_{name}")
     links = {l.get("name"): l for l in root.findall("link")}
@@ -220,14 +224,14 @@ def build_urdf(src_urdf: Path, name: str, spec: dict, out: Path):
             for e in links["upper_arm_link"].findall(tag):
                 mesh = e.find("geometry/mesh"); fn = mesh.get("filename")
                 if "sts3215" in fn: shift_origin(e, -ue)
-                if "upper_arm_so101_v1" in fn: mesh.set("filename", fn.replace("upper_arm_so101_v1", f"upper_arm_so101_v1_ext{round(ue * 1000)}"))
+                if "upper_arm_so101_v1" in fn and spec.get("swap_meshes", True): mesh.set("filename", fn.replace("upper_arm_so101_v1", f"upper_arm_so101_v1_ext{round(ue * 1000)}"))
     if fe > 0:
         shift_origin(joints["wrist_flex"], -fe)
         for tag in ("visual", "collision"):
             for e in links["lower_arm_link"].findall(tag):
                 mesh = e.find("geometry/mesh"); fn = mesh.get("filename")
                 if "sts3215" in fn or "motor_holder_so101_wrist" in fn: shift_origin(e, -fe)
-                if "under_arm_so101_v1" in fn: mesh.set("filename", fn.replace("under_arm_so101_v1", f"under_arm_so101_v1_ext{round(fe * 1000)}"))
+                if "under_arm_so101_v1" in fn and spec.get("swap_meshes", True): mesh.set("filename", fn.replace("under_arm_so101_v1", f"under_arm_so101_v1_ext{round(fe * 1000)}"))
     for lk, sh in (("upper_arm_link", ue), ("lower_arm_link", fe)):
         if sh > 0:
             i = links[lk].find("inertial")
