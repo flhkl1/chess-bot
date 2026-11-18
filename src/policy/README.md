@@ -12,3 +12,17 @@ We do not write π0.5 code: everything runs Kripner's scripts in `third_party/vl
 
 Seed 7000 is the first part of the paper's training chain, so our 400 demos are the paper's first 400.
 The paper trains with 8 GPUs; one A100 for one night trains a smaller budget, so compare against the paper's curve at a similar demo count and step count, not its best number.
+
+## Extended SO-101 (issue #39)
+The arm is moving to the Extended SO-101 (upper arm 165 mm, forearm 185 mm, `src/robot/arms/`), so the stock-arm policy `pi05_king_reach_v1` is retrained. Kripner's code is untouched; `extended/apply_extended_arm.py <vla-chess dir>` turns a checkout into its extended-arm twin (link offsets, masses, link meshes, a re-solved READY stance). Run every vla-chess command below from that patched copy.
+
+| Step | Where | Command |
+|---|---|---|
+| 1. Sim demos on the extended arm | any Linux box, CPU (dibs: 3-4 cores, 5 GB) | `cp -r third_party/vla-chess /tmp/vla-ext && python src/policy/extended/apply_extended_arm.py /tmp/vla-ext && cd /tmp/vla-ext && HF_LEROBOT_HOME=<dir> MUJOCO_GL=egl PYTHONPATH=. python <repo>/src/policy/collect_mac.py king_reach_ext --n 400 --seed 7000 --style reach --workers 3` |
+| 2. Hand to Colab | | `(cd <dir>/local/king_reach_ext && zip -q -r -0 king_reach_ext.zip .)`, `git archive -o chess-bot-ext.zip HEAD src/policy src/robot/arms src/sim src/board`; both to `My Drive/chess_pi05/` |
+| 3. Fine-tune from v1 + eval | Colab A100 | `train_pi05_extended.ipynb` (clones Kripner twice: stock for the baseline, patched for the new arm) |
+
+Notes. Use `collect_mac.py` on Linux too when RAM is limited: the stock collector's unbounded video queue grew past 5 GB. A real extended follower needs its own calibration JSON (`arm/so101_follower_calib.json`); the sim keeps the stock tick<->degree map, which is only a relabelling of the joint angle.
+
+### Later: real teleop demos on the extended arm
+Part 2/3 of `train_pi05.ipynb` apply unchanged once the arm is built: start from the extended sim checkpoint (`pi05_king_reach_ext_v1`) instead of `pi05_king_reach_v1`. Record with `record_demos.py` driven by a leader arm; an EXTENDED leader (print the two longer plates for the leader as well, `hardware/so101_extended_print/`) makes joint-space teleop 1:1 with the follower, so the demonstrations are in the follower's joint angles; with a stock leader the follower would mimic angles but its fingertip would sweep a larger arc. Recalibrate both arms first, and use your own camera intrinsics as in Part 3.
