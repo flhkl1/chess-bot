@@ -17,7 +17,9 @@ Question: with real statics / FEA software, is the long-arm SO-101 (follower and
 | 9 | Servo spline / horn slip | not published | PENDING (test 2) |
 | 10 | Leader forearm, flat print, 20 N hand force | layer 1.1-1.6 (2); allowable 11 N | FAIL at 20 N |
 | 10b | Leader forearm, elbow-end piece printed standing on its cheek (print-kit-fixes `..._split_A_yup`, layers normal to y), 11 hand-force cases, 2.4 mm bricks | layer 2.8-3.5 down / up at the far and bent pose, 3.3 lateral (2); in-plane >= 3.8; allowable about 28 N at SF 2, 30 N gives 1.6-1.9 | PASS at 20 N; FAIL against the 30 N / SF 3 request (1.8 mm run queued) |
-| 11 | Leader upper arm yoke, 20 N hand force at the far pose (14 N.m at the shoulder) | in-plane 2.0-3.5, layer **0.63-1.2** (2); allowable about 6 N (4.5 N.m) | FAIL at 20 N; the standing-print fix has NOT been applied to the upper arm (requested) |
+| 11 | Leader upper arm, flat print, 20 N hand force at the far pose (14 N.m at the shoulder) | in-plane 2.0-3.5, layer **0.63-1.2** (2); allowable about 6 N (4.5 N.m) | FAIL at 20 N |
+| 11b | Leader upper arm, shoulder-end piece B printed standing (print-kit-fixes PR #72, layers normal to the lift axis), 11 hand-force cases, 2.4 mm bricks | layer 1.4-1.8 down / up (far and bent), 1.4-1.5 lateral; in-plane 1.9-2.5 down / up (2); allowable about 14 N down / up, 10 N lateral at SF 2; at 10 N all layer SF >= 2.8 | FAIL at 20 N (SF 1.4), PASS at a 10 N cap (1.8 mm re-run queued, #71) |
+| 11c | Follower upper arm with the standing piece B, 11 cases incl. servo stall and the vertical ear pin, 2.4 mm bricks | in-plane >= 8.2; layer >= 4.0 (ear root sustained 7.9) (3 / 2) | PASS |
 | 12 | Splice strength (plates, bolts, tenon) | >= 14 (2) | PASS |
 | 13 | Splice slip, friction-grip version (4 x M3) | 2.3-4.8 as tightened, 1.1-1.3 after creep at stall (1.5) | FAIL after creep (superseded) |
 | 13b | Splice, bearing version (print-kit-fixes: 4 x 3 mm reamed dowels per rail, bolts carry no shear) | dowel bearing in PLA >= 14.7, pin shear 55, embedment 0.004 mm = 0.4 mrad = 0.17 mm at the TCP at stall (3 / 2) | PASS if the holes are reamed to zero slop (a 0.1 mm loose fit would give 4 mrad = 1.9 mm); stiffness: splice zone has plates only, still stiffer than the cored rail |
@@ -169,7 +171,7 @@ Two robots facing each other on one 900 x 600 x 18 mm sheet (5.8 kg + 1.5 kg boa
 1. **Hold the base down at 4 corners** (plate: #8 wood screws into a 18 mm board or M4 inserts; or screw the plate into a large plywood sheet that carries the board and is itself screwed or clamped at four points). This is the only change that makes the robot stable.
 2. **Pan axis >= 100 mm from the board edge** (113 mm for a 41-51 mm border): fixes the shoulder torque sign flips and the -58 deg soft limit.
 3. **Spring ear:** gusset or fillet R >= 3 mm at the root and 6 perimeters (done in the print kit's branch `print-kit-split`, see 3.2); keep the spring below 45 N; or replace the printed ear by an eye bolt through the rail.
-4. **Leader:** print the horn-end piece of each link standing on its cheek face (forearm done in print-kit-fixes: layer SF 2.8-3.5 at 20 N; the upper-arm shoulder-end piece still needs it), and cap the hand force at about 10 N (stop or soft handle); PETG does not help (same stress).
+4. **Leader:** print the horn-end piece of each link standing on its cheek face (done in print-kit-fixes: forearm layer SF 2.8-3.5 at 20 N, upper arm 1.4-1.8 at 20 N and 2.8 at 10 N), and cap the hand force on the leader at about 10 N (stop or soft handle); PETG does not help (same stress).
 5. **Splice:** use the bearing version (3 mm reamed dowel pins, print-kit-fixes): bearing SF >= 14.7, no slip; ream to zero slop, re-torque the M3 clamp bolts after 1 h and 1 week.
 6. Do **not** command the IK player's accelerations as written: the servos cannot deliver them (9 N.m needed at the shoulder).
 7. Measure the servo backlash before accepting the placement budget (pan first).

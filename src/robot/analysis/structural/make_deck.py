@@ -47,7 +47,7 @@ def overview():
         ["Shoulder bracket + spring post", "stall, far reach, spring 31 N max", "in-plane SF >= 5.8, layer >= 3.9", "PASS (spring < 45 N)", "g"],
         ["Horn holes (yoke), layer adhesion", "servo stall 2.94 N.m", "layer SF 1.8 (tets) - 3.3 (bricks); operating 4.5", "MARGINAL at stall", "a"],
         ["Leader forearm: flat / standing elbow-end piece", "20 N hand force at the handle, far pose", "layer SF 1.1 -> 2.8 (target 2); 30 N gives 1.6-1.9", "PASS at 20 N standing", "g"],
-        ["Leader upper-arm yoke", "20 N hand force, far pose", "layer SF 0.63 (allowable about 6 N); standing print not yet applied", "FAIL at 20 N", "r"],
+        ["Leader upper-arm yoke: flat / standing piece B", "20 N hand force, far pose", "layer SF 0.63 -> 1.4 (allowable 6 -> 10-14 N); 10 N cap gives >= 2.8", "FAIL at 20 N, PASS at 10 N", "a"],
         ["Splice, bearing version (3 mm dowels)", "stall", "dowel bearing SF >= 14.7, pin shear 55, 0.17 mm at the TCP; (friction version: slip SF 1.1-1.3)", "PASS if reamed to zero slop", "g"],
         ["Servo torque", "far corner, with / without spring", "1.33 / 2.41 N.m of 2.94", "PASS only with spring", "a"],
         ["Base: plate free / 2 rear clamps", "static, stall, hand pull", "SF 0.0-0.4; clamps need 600-800 N", "FAIL", "r"],

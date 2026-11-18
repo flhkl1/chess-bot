@@ -76,7 +76,7 @@ class LinkModel:
                 M = dict(nodes=V["nodes"], tet4=V["hex8"], tet10=V["hex8"], seconds=0.0)
             else:
                 M = MS.mesh_stl(self.stl, h, refine=list(refine_balls(link, hs)) + list(extra_refine), h_surface=h_surface)
-            f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=bool(spring) and spring != "yup", build_y_below_x=build_y_below_x)
+            f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=bool(spring) and spring not in ("yup",) or (spring == "yup" and link == "upper"), build_y_below_x=build_y_below_x)
             d = dict(M=M, f=f)
             pickle.dump(d, open(cf, "wb"))
         self._setup(d)

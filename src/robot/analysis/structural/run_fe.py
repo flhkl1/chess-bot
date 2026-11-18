@@ -97,7 +97,7 @@ def main():
     a = ap.parse_args()
     mat = MAT[a.mat]; t0 = time.time()
     ext = (a.du, a.df) if a.du is not None else a.ext
-    L = LM.LinkModel(a.link, ext, h=a.h, h_surface=a.hs, hs=a.hh, tag=a.tag, spring=("yup" if a.yup else ("v1" if a.ear_v1 else a.spring_stl)), vox_pitch=a.vox, build_y_below_x=(140.4 if a.yup else None))
+    L = LM.LinkModel(a.link, ext, h=a.h, h_surface=a.hs, hs=a.hh, tag=a.tag, spring=("yup" if a.yup else ("v1" if a.ear_v1 else a.spring_stl)), vox_pitch=a.vox, build_y_below_x=((140.4 if a.link == "fore" else 158.0) if a.yup else None))
     W = wrench_cases(ext, a.leader)
     names = [n for n in W if (a.only is None or n in a.only.split(","))]; loads = []; diag = {}
     for n in names:
