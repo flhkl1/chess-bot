@@ -13,7 +13,7 @@ for f in sorted(glob.glob(str(ROOT / "results/ik_chess/eval/*.jsonl"))):
         except Exception:
             continue
         r["file"] = Path(f).stem
-        r["arm_"] = r.get("arm") or ("stock" if r["cfg"]["square"] < 0.0325 else "extended")
+        r["arm_"] = r.get("arm") or ("stock" if r["cfg"]["square"] < 0.0325 else ("extended" if r["cfg"]["square"] < 0.044 else "long"))
         rows.append(r)
 
 

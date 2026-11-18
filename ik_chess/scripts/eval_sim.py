@@ -12,7 +12,7 @@ import chess
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ik_chess.geometry import PIECE_SETS, layout_for  # noqa: E402
+from ik_chess.geometry import PIECE_SETS, default_square, layout_for  # noqa: E402
 from ik_chess.motion import Skills  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
 from ik_chess.reach import check_reach  # noqa: E402
@@ -39,7 +39,7 @@ def pick_move(b, rng, bias):
 
 
 def sample_config(rng, a):
-    sq = a.square or float(rng.choice([0.026, 0.028, 0.030] if arm_name(a.arm) == 'stock' else [0.0309, 0.035, 0.040]))
+    sq = a.square or float(rng.choice({'stock': [0.026, 0.028, 0.030], 'extended': [0.0309, 0.035, 0.040]}.get(arm_name(a.arm), [0.046, 0.050, 0.057])))
     return dict(square=sq, piece_set=str(rng.choice(list(PIECE_SETS))), style=str(rng.choice(list(STYLES))),
                 border=float(rng.choice([0.010, 0.015, 0.022])),
                 clock=(float(rng.uniform(0.085, 0.11)), float(rng.uniform(0.032, 0.040)), float(rng.uniform(0.03, 0.04))))
@@ -51,7 +51,7 @@ def main():
     ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--mode", default="wrist")
     ap.add_argument("--square", type=float, default=None)
-    ap.add_argument("--arm", default="short", help="short (stock, default) | long (extended) | (dU,dF) via 'ext:dU,dF'")
+    ap.add_argument("--arm", default="short", help="short (stock, default) | extended (+50/+50) | long (+125/+125, 57 mm boards) | ext:dU,dF")
     ap.add_argument("--offset", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--rare", type=float, default=10.0, help="weight of rare move types (castle, ep, promotion)")
@@ -68,7 +68,7 @@ def main():
         if b.is_game_over() or not list(b.legal_moves):
             continue
         mv = pick_move(b, rng, a.rare)
-        cfg = dict(square=a.square or (0.030 if arm_name(a.arm) == 'stock' else 0.040), piece_set="kripner", style="walnut", border=0.015, clock=(0.1, 0.04, 0.035)) \
+        cfg = dict(square=a.square or default_square(a.arm), piece_set="kripner", style="walnut", border=0.015, clock=(0.1, 0.04, 0.035)) \
             if a.fixed else sample_config(rng, a)
         L = layout_for(cfg["square"], a.arm, robot_white=b.turn, border=cfg["border"], piece_set=cfg["piece_set"],
                        clock_size=cfg["clock"])

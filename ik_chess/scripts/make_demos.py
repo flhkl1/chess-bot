@@ -5,7 +5,7 @@ import json, sys, os
 from pathlib import Path
 import numpy as np, chess
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ik_chess.geometry import layout_for
+from ik_chess.geometry import default_square, layout_for
 from ik_chess.motion import Skills
 from ik_chess.player import Player
 from ik_chess.record import Trace, render_trace
@@ -24,8 +24,8 @@ CASES = {
 
 
 ARM = os.environ.get("IK_ARM", "short")
-SQ = float(os.environ.get("IK_SQ", 0.030 if ARM in ("short", "stock") else 0.040))
-SUF = os.environ.get("IK_SUFFIX", "" if ARM in ("short", "stock") else "_long")
+SQ = float(os.environ.get("IK_SQ", default_square(ARM)))
+SUF = os.environ.get("IK_SUFFIX", {"short": "", "stock": "", "extended": "_ext"}.get(ARM, "_" + ARM))
 
 
 def run(name, workers=4, seed=11, mode="wrist"):

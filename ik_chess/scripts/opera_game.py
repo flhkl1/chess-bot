@@ -5,7 +5,7 @@ from pathlib import Path
 import chess, chess.pgn
 import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ik_chess.geometry import layout_for
+from ik_chess.geometry import default_square, layout_for
 from ik_chess.motion import Skills
 from ik_chess.player import Player, move_kind
 from ik_chess.scene import arm_name
@@ -29,7 +29,7 @@ def opera_moves():
 
 
 def play_game(moves, a, seed):
-    sq = a.square or (0.030 if arm_name(a.arm) == "stock" else 0.040)
+    sq = a.square or default_square(a.arm)
     L = layout_for(sq, a.arm, two_robots=True, border=a.border)
     w = SimWorld(L, seed=seed, arm=a.arm, offset_frac=a.offset)
     w.reset_arms()
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", default=None)
     ap.add_argument("--arm", default="short")
-    ap.add_argument("--square", type=float, default=None, help="default: 30 mm short arm, 40 mm long arm (all-green boards)")
+    ap.add_argument("--square", type=float, default=None, help="default: largest all-green board of the arm (short 30, extended 40, long 57 mm)")
     ap.add_argument("--border", type=float, default=0.015)
     ap.add_argument("--max-plies", type=int, default=99)
     ap.add_argument("--mode", default="oracle")

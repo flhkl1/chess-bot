@@ -5,3 +5,13 @@ normal b8c6 OK err=10.8mm t=14s tilt=0
 capture d7e6 FAIL carry: no clear transport path err=nanmm t=9s tilt=0
 normal c8b7 OK err=1.9mm t=13s tilt=0
 normal a4b6 OK err=19.9mm t=12s tilt=0
+normal b2b3 OK err=1.4mm t=10s tilt=0
+normal h1g1 OK err=14.9mm t=10s tilt=0
+normal a6a4 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=3s tilt=0
+normal c3b5 OK err=1.7mm t=11s tilt=0
+normal e4f3 OK err=1.9mm t=10s tilt=0
+normal e2d1 FAIL travel_to_clock: no clear transport path err=nanmm t=6s tilt=0
+normal g8h6 OK err=4.8mm t=12s tilt=0
+normal f8e7 FAIL travel_to_pick: no clear transport path err=nanmm t=1s tilt=0
+capture f1g1 OK err=8.9mm t=17s tilt=0
+normal c8a6 FAIL carry: no clear transport path err=nanmm t=4s tilt=0

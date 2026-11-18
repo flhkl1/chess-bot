@@ -241,7 +241,13 @@ class Layout:
 DEFAULT = Layout()
 
 
-ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long": 0.070, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+
+
+def default_square(arm) -> float:
+    """Largest all-green (every square <= 15 deg tilt) board for the arm, from the reach gate: short 30 mm, extended 40 mm, long 57 mm."""
+    from .scene import arm_name
+    return {"stock": 0.030, "extended": 0.040, "long": 0.057, "long_fallback30": 0.057}.get(arm_name(arm), 0.040)
 
 
 def layout_for(square: float, arm="short", near_gap: float | None = None, two_robots: bool = False,

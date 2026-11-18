@@ -1,0 +1,7 @@
+normal a3a2 OK err=9.8mm t=14s tilt=0
+normal g2h1 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+capture c5b6 OK err=0.7mm t=18s tilt=0
+normal b8c6 OK err=10.9mm t=16s tilt=0
+capture d7e6 FAIL carry: no clear transport path err=nanmm t=9s tilt=0
+normal c8b7 OK err=1.9mm t=13s tilt=0
+normal a4b6 OK err=1.4mm t=24s tilt=0
