@@ -19,25 +19,35 @@
   "color": "#6b8fb3",
   "n": 2
  },
- "Upper_arm_SO101_plus125": {
-  "key": "Upper_arm_SO101_plus125",
-  "file": "stl/long_arm/Upper_arm_SO101_plus125.stl",
-  "title": "Upper arm, stock +125 mm (267.2 mm), stock-section span",
+ "Upper_arm_SO101_plus140_spring": {
+  "key": "Upper_arm_SO101_plus140_spring",
+  "file": "stl/long_arm/Upper_arm_SO101_plus140_spring.stl",
+  "title": "Upper arm, stock +140 mm (282.2 mm), stock-section span, with spring ear + pin",
   "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
   "qty": "2 (1 follower + 1 leader)",
-  "why": "shoulder-lift to elbow link; stock link stretched in its stiff stock section (FEA #31: 1.4 mm tip deflection vs 2.0 mm thin rails); same file for both arms",
+  "why": "shoulder-lift to elbow link; stock link stretched in its stiff section (FEA #31), spring hook ear and pin on the -y rail back face; same file for both arms",
   "color": "#c0504d",
   "n": 3
  },
- "Under_arm_SO101_plus125": {
-  "key": "Under_arm_SO101_plus125",
-  "file": "stl/long_arm/Under_arm_SO101_plus125.stl",
-  "title": "Forearm (Under arm), stock +125 mm (255.7 mm), thin two-rail span",
+ "Under_arm_SO101_plus150": {
+  "key": "Under_arm_SO101_plus150",
+  "file": "stl/long_arm/Under_arm_SO101_plus150.stl",
+  "title": "Forearm (Under arm), stock +150 mm (280.7 mm), thin two-rail span",
   "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
   "qty": "2 (1 follower + 1 leader)",
   "why": "elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); same file for both arms",
   "color": "#c0504d",
   "n": 4
+ },
+ "Rotation_Pitch_SO101_springpost": {
+  "key": "Rotation_Pitch_SO101_springpost",
+  "file": "stl/springs/Rotation_Pitch_SO101_springpost.stl",
+  "title": "Shoulder bracket with spring strut + pin (replaces stock Rotation_Pitch)",
+  "status": "NEW - REQUIRED x2, follower AND leader (replaces stock part)",
+  "qty": "2 (1 follower + 1 leader)",
+  "why": "stock Rotation_Pitch plus a strut and pin carrying the base spring hook 110 mm behind / 40 mm above the lift axis; printed with the lift axis up",
+  "color": "#c0504d",
+  "n": 5
  },
  "wrist_hexnut_camera_mount": {
   "key": "wrist_hexnut_camera_mount",
@@ -47,7 +57,67 @@
   "qty": 1,
   "why": "official SO-101 mount; our wrist_cam.py assumes it",
   "color": "#d99a2b",
-  "n": 5
+  "n": 6
+ },
+ "Upper_arm_SO101_plus140_spring_split_A": {
+  "key": "Upper_arm_SO101_plus140_spring_split_A",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_split_A.stl",
+  "title": "Upper arm, two-piece: piece A (elbow side, with tenon)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "2 (follower + leader)",
+  "why": "splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates",
+  "color": "#3a9a5b",
+  "n": 7
+ },
+ "Upper_arm_SO101_plus140_spring_split_B": {
+  "key": "Upper_arm_SO101_plus140_spring_split_B",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_split_B.stl",
+  "title": "Upper arm, two-piece: piece B (mortise, spring ear)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "2 (follower + leader)",
+  "why": "as piece A; printed with 6 perimeters (ear root)",
+  "color": "#3a9a5b",
+  "n": 8
+ },
+ "Upper_arm_SO101_plus140_spring_splice_plates": {
+  "key": "Upper_arm_SO101_plus140_spring_splice_plates",
+  "file": "stl/split/Upper_arm_SO101_plus140_spring_splice_plates.stl",
+  "title": "Upper arm, two-piece: 4 splice fish plates (one print)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "2 sets (follower + leader)",
+  "why": "2 top plates with counterbores up, 2 bottom plates; inset flush",
+  "color": "#3a9a5b",
+  "n": 9
+ },
+ "Under_arm_SO101_plus150_split_A": {
+  "key": "Under_arm_SO101_plus150_split_A",
+  "file": "stl/split/Under_arm_SO101_plus150_split_A.stl",
+  "title": "Forearm, two-piece: piece A (elbow side, with tenon)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "2 (follower + leader)",
+  "why": "splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates",
+  "color": "#3a9a5b",
+  "n": 10
+ },
+ "Under_arm_SO101_plus150_split_B": {
+  "key": "Under_arm_SO101_plus150_split_B",
+  "file": "stl/split/Under_arm_SO101_plus150_split_B.stl",
+  "title": "Forearm, two-piece: piece B (mortise)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "2 (follower + leader)",
+  "why": "as piece A; ",
+  "color": "#3a9a5b",
+  "n": 11
+ },
+ "Under_arm_SO101_plus150_splice_plates": {
+  "key": "Under_arm_SO101_plus150_splice_plates",
+  "file": "stl/split/Under_arm_SO101_plus150_splice_plates.stl",
+  "title": "Forearm, two-piece: 4 splice fish plates (one print)",
+  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
+  "qty": "2 sets (follower + leader)",
+  "why": "2 top plates with counterbores up, 2 bottom plates; inset flush",
+  "color": "#3a9a5b",
+  "n": 12
  },
  "Handle_SO101": {
   "key": "Handle_SO101",
@@ -57,7 +127,7 @@
   "qty": 1,
   "why": "leader-only stock part; print only if the existing leader lacks it",
   "color": "#6a9a6a",
-  "n": 6
+  "n": 13
  },
  "Trigger_SO101": {
   "key": "Trigger_SO101",
@@ -67,7 +137,7 @@
   "qty": 1,
   "why": "leader-only stock part; print only if the existing leader lacks it",
   "color": "#6a9a6a",
-  "n": 7
+  "n": 14
  },
  "Wrist_Roll_SO101": {
   "key": "Wrist_Roll_SO101",
@@ -77,7 +147,7 @@
   "qty": 1,
   "why": "leader-only stock part; print only if the existing leader lacks it",
   "color": "#6a9a6a",
-  "n": 8
+  "n": 15
  },
  "Base_SO101": {
   "key": "Base_SO101",
@@ -87,17 +157,17 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 9
+  "n": 16
  },
  "Rotation_Pitch_SO101": {
   "key": "Rotation_Pitch_SO101",
   "file": "stl/stock_oriented/Rotation_Pitch_SO101.stl",
   "title": "Rotation / pitch bracket (shoulder) (stock)",
-  "status": "SPARE - stock, unchanged; reuse from current arm",
+  "status": "SPARE - replaced by the spring-post version (Rotation_Pitch_SO101_springpost)",
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 10
+  "n": 17
  },
  "Base_motor_holder_SO101": {
   "key": "Base_motor_holder_SO101",
@@ -107,7 +177,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 11
+  "n": 18
  },
  "Wrist_Roll_Follower_SO101": {
   "key": "Wrist_Roll_Follower_SO101",
@@ -117,7 +187,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 12
+  "n": 19
  },
  "Wrist_Roll_Pitch_SO101": {
   "key": "Wrist_Roll_Pitch_SO101",
@@ -127,7 +197,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 13
+  "n": 20
  },
  "Moving_Jaw_SO101": {
   "key": "Moving_Jaw_SO101",
@@ -137,7 +207,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 14
+  "n": 21
  },
  "Motor_holder_SO101_Base": {
   "key": "Motor_holder_SO101_Base",
@@ -147,7 +217,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 15
+  "n": 22
  },
  "Motor_holder_SO101_Wrist": {
   "key": "Motor_holder_SO101_Wrist",
@@ -157,7 +227,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 16
+  "n": 23
  },
  "WaveShare_Mounting_Plate_SO101": {
   "key": "WaveShare_Mounting_Plate_SO101",
@@ -167,7 +237,7 @@
   "qty": 1,
   "why": "identical to the stock SO-101 part; print only if the current arm lacks it or breaks",
   "color": "#8c8c8c",
-  "n": 17
+  "n": 24
  },
  "Upper_arm_SO101": {
   "key": "Upper_arm_SO101",
@@ -177,7 +247,7 @@
   "qty": 1,
   "why": "only for a stock leader arm or to restore the old arm",
   "color": "#8c8c8c",
-  "n": 18
+  "n": 25
  },
  "Under_arm_SO101": {
   "key": "Under_arm_SO101",
@@ -187,7 +257,7 @@
   "qty": 1,
   "why": "only for a stock leader arm or to restore the old arm",
   "color": "#8c8c8c",
-  "n": 19
+  "n": 26
  },
  "overhead_uvc32_arm_base": {
   "key": "overhead_uvc32_arm_base",
@@ -197,7 +267,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 20
+  "n": 27
  },
  "overhead_uvc32_cam_mount_bottom": {
   "key": "overhead_uvc32_cam_mount_bottom",
@@ -207,7 +277,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 21
+  "n": 28
  },
  "overhead_uvc32_cam_mount_middle": {
   "key": "overhead_uvc32_cam_mount_middle",
@@ -217,7 +287,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 22
+  "n": 29
  },
  "overhead_uvc32_cam_mount_top": {
   "key": "overhead_uvc32_cam_mount_top",
@@ -227,7 +297,7 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 23
+  "n": 30
  },
  "overhead_webcam_cam_mount_top": {
   "key": "overhead_webcam_cam_mount_top",
@@ -237,6 +307,6 @@
   "qty": 1,
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
-  "n": 24
+  "n": 31
  }
 }

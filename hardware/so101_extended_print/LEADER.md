@@ -1,7 +1,7 @@
-# The long leader arm (REQUIRED, stock +125 mm links)
+# The long leader arm (REQUIRED, upper arm +140 mm and forearm +150 mm links)
 
 Any change to the follower's geometry needs the same change on the leader, because LeRobot teleoperation copies **joint angles**, not tool positions
-(user, 2026-11-18). So the long leader is **required**, not optional: print the two long links (stock +125 mm, `LENGTHENING.md`) a second time.
+(user, 2026-11-18). So the long leader is **required**, not optional: print the two long links (upper arm +140 mm, forearm +150 mm, `LENGTHENING.md`) a second time.
 
 > **Assumption (user, 2026-11-17): "I have all 12V servos for everything", read as the leader too.** So the leader's six servos are taken to be 12 V STS3215, 30 kg*cm, magnetic encoder, metal gear (presumably 1/345; check the label), not the official mixed-ratio 7.4 V set. If that is wrong, tell us and the old droop analysis and the 7.4 V notes below apply.
 
@@ -17,7 +17,7 @@ individual part STLs by volume and surface area (`tools/` scripts; to 0.1 mm^3 a
 | `Base_SO101`, `Base_motor_holder_SO101`, `Motor_holder_SO101_Base`, `Rotation_Pitch_SO101`, `Wrist_Roll_Pitch_SO101`, `WaveShare_Mounting_Plate_SO101` | yes |
 | `Motor_holder_SO101_Wrist` | same part (same face count in both plates) |
 
-So **the long links are identical for both arms**: `stl/long_arm/Upper_arm_SO101_plus125.stl` and `Under_arm_SO101_plus125.stl` (the final 57 mm-study size, #31; print each file twice).
+So **the long links are identical for both arms**: `stl/long_arm/Upper_arm_SO101_plus140_spring.stl` and `Under_arm_SO101_plus150.stl` (the final 57 mm-study size, #31; print each file twice).
 
 Leader-specific differences (SO-ARM100 README, "Leader-Specific Parts", and the LeRobot SO-101 docs):
 
@@ -35,12 +35,12 @@ The long links add a lot of gravity torque. Static torque with torque off, no pa
 | --- | --- | --- | --- |
 | stock leader (arm agent / mine) | 0.85 / 0.97 N*m | 0.45 / 0.52 N*m | 0.12 / 0.16 N*m |
 | Extended +50 (arm agent / mine) | 1.22 / 1.35 N*m | 0.58 / 0.67 N*m | 0.12 / 0.16 N*m |
-| **long +125 (arm agent / mine)** | **1.86 / 1.99 N*m** | **0.79 / 0.91 N*m** | 0.12 / 0.16 N*m |
+| **long +140/+150 (arm agent / mine)** | **1.91 / 2.21 N*m** | **0.85 / 0.99 N*m** | 0.12 / 0.16 N*m |
 
 The first number in each pair is the 57 mm study's (#31, PR #44, +-10%); the second is my point-mass estimate with assumed masses (`tools/leader_droop.py`). They agree within about 8%.
-At +125 the leader shoulder carries about **2.2 times the stock leader's load**. The unpowered holding torque of an STS3215 by gear friction is not published, so we cannot promise gear friction alone holds it.
+At the final length the leader shoulder carries about **2.3 times the stock leader's load**. The unpowered holding torque of an STS3215 by gear friction is not published, so we cannot promise gear friction alone holds it.
 
-**Decision from #31: both arms get a shoulder gravity spring.** For the leader that means a spring from the upper arm to the base on shoulder_lift (design not included in this kit: it needs an anchor point and a spring sized to cancel roughly half of 1.86 N*m, about 0.9 N*m; for an extension spring about 18 N at a 50 mm lever, the follower's number). Leader gears: **1/345 on shoulder and elbow** (#31). With the user's 12 V servos assumed on the leader (assumption above) every joint is already high ratio.
+**Decision from #31: both arms get a shoulder gravity spring**, the same part and geometry on the leader: an extension spring (0.306 N/mm, 70 mm free length, rated for 40 N and 180 mm) from the base hook (110 mm behind, 40 mm above the lift axis, on the printed shoulder bracket) to the arm hook (58 mm along the upper arm, 25 mm behind its centreline, on the printed ear). The leader shoulder peak drops from 1.91 to 0.77 N*m (arm agent). Printed anchors and shopping list: `README.md`. Leader gears: **1/345 on shoulder and elbow** (#31); with the user's 12 V servos assumed on the leader (assumption above) every joint is already high ratio.
 
 The **stiffness** trade-off remains: high-ratio joints are hard to back-drive, and a spring changes the feel too (it offsets the weight, which usually helps). Check it as below.
 
@@ -71,7 +71,7 @@ The **stiffness** trade-off remains: high-ratio joints are hard to back-drive, a
 
 ## Leader cables
 
-Same issue as the follower: each link is 125 mm longer, so the cable run along each link needs about **+250 mm** on the elbow and wrist-flex cables vs stock (#31's figure; we could not verify the lengths in the stock kit, so measure after dry-fitting). Buy the same quantity as for the follower (see `BOM.md`).
+Same issue as the follower: each link is 125 mm longer, so the cable run along each link needs about **+300 mm** on the elbow and wrist-flex cables vs stock (#31's figure; we could not verify the lengths in the stock kit, so measure after dry-fitting). Buy the same quantity as for the follower (see `BOM.md`).
 
 ## Leader assembly and calibration
 
@@ -84,13 +84,14 @@ Same issue as the follower: each link is 125 mm longer, so the cable run along e
 5. Teleop check: move each leader joint slowly and confirm the follower matches in joint space (same angles), including the gripper trigger.
 6. `src/robot/joint_bridge.py` converts joint units for the checkpoint; the leader's longer links do not change it, since it works on joint angles.
 
-## Print plan: both arms in two sessions
+## Print plan: both arms
 
-The long links are 256-267 mm, so each needs its own plate (one link per print, diagonal on the X1C bed). Print **one link first** and check it; the leader uses the same two plates again:
+The long parts are 281-282 mm, so each needs its own plate (one part per print, diagonal on the X1C bed; neither fits the MK3S+). Print **one link first** and check it; the leader uses the same plates again:
 
 | Session | Plates (`slicer/bambu_x1c/`) | X1C time | Filament |
 | --- | --- | --- | --- |
-| 1 (follower) | `0_fit_gauges`, `1_upper_arm_plus125`, `1_forearm_plus125` (+ `2_wrist_camera_mount`) | 24 m + 4 h 15 m + 3 h 10 m (+ 31 m) | 227 g (+14 g) |
-| 2 (leader) | `1_upper_arm_plus125`, `1_forearm_plus125` again | 4 h 15 m + 3 h 10 m = 7 h 25 m | 213 g |
+| 1 (follower) | `0_fit_gauges`, `1_upper_arm_plus140` | 24 m + 5 h 19 m | 149 g |
+| 2 (follower) | `1_forearm_plus150`, `1_shoulder_bracket_springpost` (+ `2_wrist_camera_mount`) | 3 h 27 m + 3 h 28 m (+ 31 m) | 183 g (+14 g) |
+| 3-4 (leader) | `1_upper_arm_plus140`; `1_forearm_plus150`, `1_shoulder_bracket_springpost` again | 5 h 19 m; 6 h 55 m | 157 g; 183 g |
 
-Both arms: about 15 h 10 m and 441 g of PLA on the X1C for the must-print list (2 gauges + 4 links), about 15 h 45 m and 454 g with the wrist mount. Do the fit gauge only once, in session 1.
+Both arms: about 24 h 28 m and 680 g of PLA on the X1C for the must-print list, plus the gauges and the wrist mount. Do the fit gauge only once.
