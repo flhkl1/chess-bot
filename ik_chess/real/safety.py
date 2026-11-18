@@ -35,10 +35,14 @@ class Limits:
     lock_gripper: float | None = None  # hover mode: gripper command must stay within 0.02 rad of this
 
     @staticmethod
-    def from_config(cfg, lo5, hi5, g_lo=-0.17, g_hi=1.74):
+    def from_config(cfg, lo5, hi5, g_lo=-0.17, g_hi=1.74, keep_inside=None):
+        """keep_inside: a 5-joint pose (the parking pose HOME_Q, which sits on the stops) that must stay legal."""
         m = np.deg2rad(cfg.joint_margin_deg)
         lo = np.append(np.asarray(lo5, float) + m, g_lo)
         hi = np.append(np.asarray(hi5, float) - m, g_hi)
+        if keep_inside is not None:
+            k = np.asarray(keep_inside, float)[:5]
+            lo[:5], hi[:5] = np.minimum(lo[:5], k - 0.004), np.maximum(hi[:5], k + 0.004)
         return Limits(lo, hi, np.deg2rad(cfg.max_step_deg), cfg.max_speed_rad_s, tuple(cfg.workspace_xy_m),
                       tuple(cfg.workspace_z_m))
 
@@ -141,3 +145,23 @@ class Deadline:
     def check(self):
         if time.monotonic() > self.t_end:
             raise SafetyAbort(f"timeout: {self.what}")
+
+
+def retime(plan, lim: Limits, time_scale: float):
+    """Make a plan satisfy the speed and per-tick step caps WITHOUT changing its path: slow it down if its peak joint speed
+    exceeds `lim.max_speed` (time dilation), and subdivide ticks (linear interpolation, checkpoint indices remapped) if a
+    per-tick step exceeds `lim.max_step`. Returns (plan2, effective_time_scale)."""
+    from dataclasses import replace
+    traj = np.asarray(plan.traj, float)
+    if len(traj) < 2:
+        return plan, time_scale
+    d = np.abs(np.diff(traj[:, :5], axis=0)).max(1)
+    v = d.max() / plan.dt
+    scale = min(time_scale, lim.max_speed / v) if v > 0 else time_scale
+    k = max(1, int(np.ceil(d.max() / lim.max_step - 1e-9)))
+    if k > 1:
+        t = np.arange(len(traj))
+        tt = np.arange((len(traj) - 1) * k + 1) / k
+        traj = np.stack([np.interp(tt, t, traj[:, j]) for j in range(6)], 1)
+        plan = replace(plan, traj=traj, dt=plan.dt / k, checkpoints=[(i * k, h, lb) for i, h, lb in plan.checkpoints])
+    return plan, scale

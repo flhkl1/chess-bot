@@ -45,6 +45,7 @@ def common(p):
     p.add_argument("--port", default=None)
     p.add_argument("--record", default=None, metavar="DIR", help="save camera streams + joint log for the demo video")
     p.add_argument("--no-cameras", action="store_true")
+    p.add_argument("--no-recogniser", action="store_true", help="read the human move by image differencing + keyboard only")
     p.add_argument("--allow-nominal-board", action="store_true", help="dry-run only: use the nominal board")
 
 
@@ -114,7 +115,15 @@ def build(args, need_arm=False) -> Session:
     if Path(cfg.hand_eye).exists():
         from .handeye import load_mount
         mount = load_mount(cfg.hand_eye)
-    return Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount)
+    recog = None
+    if cam_model is not None and cfg.use_recogniser and not getattr(args, "no_recogniser", False) and mode != DRY:
+        try:
+            from .recogniser import PieceRecogniser
+            recog = PieceRecogniser.from_config(cfg)
+        except Exception as e:      # missing checkpoint / torch: fall back to image differencing + keyboard
+            print(f"piece recogniser unavailable ({e}); using image differencing + keyboard confirmation")
+    return Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount,
+                   recogniser=recog)
 
 
 def cmd_selfcheck(args):
@@ -175,7 +184,7 @@ def cmd_hover(args):
     if args.serpentine:
         sqs = [sq for r in range(1, 9) for sq in sorted([f + str(r) for f in "abcdefgh"], reverse=bool(r % 2 == 0))]
     try:
-        b = chess.Board(None) if args.empty_board else chess.Board()
+        b = chess.Board()
         s.go_ready(b)
         s.hover_squares(b, sqs, args.height, args.empty_board)
         s.finish(b)
@@ -230,6 +239,7 @@ def cmd_teach(args):
              "tray_r0": "RIGHT (+X) tray, first slot centre", "tray_r1": "RIGHT tray, second slot centre (next one along x)",
              "tray_l0": "LEFT (-X) tray, first slot centre"}
     try:
+        s.go_ready()
         q = s.q_now()
         for key, desc in names.items():
             if input(f"Teach {desc}? Enter = yes, 's' = skip: ").strip().lower() == "s":

@@ -47,6 +47,12 @@ class Config:
     # --- perception / refinement ---
     wrist_refine: bool = False             # needs the hand-eye calibration
     clock: bool = True
+    # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
+    #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
+    recogniser: dict = field(default_factory=dict)
+    use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
+    uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
+    max_wrist_looks: int = 6
     # --- recording ---
     record_dir: str | None = None
     record_fps: float = 15.0

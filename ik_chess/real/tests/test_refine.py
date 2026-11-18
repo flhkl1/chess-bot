@@ -12,7 +12,7 @@ from real.twin import Twin
 
 
 def test_locate_piece_recovers_offset():
-    tw = Twin(Config(arm="stock"), make_model("black", cx=0, cy=238.0, yaw_files=180.0, z=23.5))
+    tw = Twin(Config(arm="extended"), make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5))
     L = tw.L
     sq = "e5"
     c = L.square_xy(sq)
@@ -34,7 +34,7 @@ def test_locate_piece_recovers_offset():
 
 
 def test_rejects_empty_square_and_out_of_view():
-    tw = Twin(Config(arm="stock"), make_model("black", cx=0, cy=238.0, yaw_files=180.0, z=23.5))
+    tw = Twin(Config(arm="extended"), make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5))
     c = tw.L.square_xy("e5")
     q5, *_ = tw.kin.solve([c[0], c[1], 0.12], 0.0, 20, np.array([0, 0.2, 0.6, 1.0, 0]))
     Tbc = R.camera_pose_base(tw.kin, q5, true_mount())

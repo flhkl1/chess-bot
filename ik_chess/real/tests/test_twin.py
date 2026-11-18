@@ -11,8 +11,8 @@ from real.tests.test_boardlayout import make_model
 
 @pytest.fixture(scope="module")
 def twin():
-    cfg = Config(arm="stock")
-    bm = make_model("black", cx=0.0, cy=238.0, yaw_files=180.0, z=0.0235 * 1000)
+    cfg = Config(arm="extended")
+    bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 
 

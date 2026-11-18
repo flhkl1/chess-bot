@@ -10,8 +10,8 @@ from real.safety import EStop, SafetyAbort
 from real.session import DRY, FULL, HOVER, Session
 from real.tests.test_boardlayout import make_model
 
-CFG = Config(arm="stock", clock=False)
-BM = make_model("black", cx=0, cy=238.0, yaw_files=180.0, z=23.5)
+CFG = Config(arm="extended", clock=False)
+BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
 NOSLEEP = lambda s: None  # noqa: E731
 
@@ -42,7 +42,7 @@ def test_full_move_streams_to_mock_arm_and_verifies_by_operator():
     s = sess(FULL, d, input_fn=lambda p: "y")
     rep = s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
     assert rep.executed and rep.verified and len(d.sent) > 500
-    assert np.abs(d.read_q()[:5] - s.ready[:5]).max() < 0.1         # back at the ready pose
+    assert s.at_home(d.read_q())                                      # the planner parks the arm at HOME_Q after every move
 
 
 def test_full_move_aborts_when_jaw_closes_on_nothing():
@@ -72,7 +72,7 @@ def test_hover_mode_never_changes_gripper_and_stays_high():
     assert rep.executed and rep.plan is None
     assert np.abs(sent[:, 5] - s0.ready[5]).max() < 1e-6
     z = np.array([s.twin.tcp_of(q[:5])[2] for q in sent[::10]])
-    assert z.min() > s.twin.L.board_top + CFG.hover_height_m - 0.006
+    assert z.min() - 0.006 > s.twin.L.board_top + 0.063 * s.twin.L.piece_scale      # the jaw tip stays above a king
 
 
 def test_slow_mode_caps_speed_and_stretches_time():
@@ -83,8 +83,8 @@ def test_slow_mode_caps_speed_and_stretches_time():
     t = [0.0]
     s.replayer.sleep = lambda x: t.__setitem__(0, t[0] + x)
     s.replayer.clock = lambda: t[0]
-    s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
-    assert t[0] > 4 * 18.0 * 0.9           # the ~18 s plan took >= 4x as long
+    rep = s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert t[0] > 3.5 * rep.plan.duration_s           # slow mode: the plan took about 4x as long
 
 
 def test_hover_test_all_squares_dry():
@@ -146,7 +146,7 @@ def test_abort_never_releases_torque_and_finish_asks_first():
     assert s3.driver.released == 1
 
 
-@pytest.mark.parametrize("arm", ["stock", "extended"])
+@pytest.mark.parametrize("arm", ["extended"])
 def test_session_can_start_from_the_folded_rest_pose(arm):
     from arm import mapping as J
     cfg = Config(arm=arm, clock=False)
@@ -176,7 +176,7 @@ def test_wrist_refinement_is_wired_and_falls_back_when_rejected():
     s0 = sess(DRY)
     d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.35)
     K = np.array([[826.0, 0, 640], [0, 826.0, 360], [0, 0, 1]])
-    cfg = Config(arm="stock", clock=False, wrist_refine=True)
+    cfg = Config(arm="extended", clock=False, wrist_refine=True)
     holder = {}
     cam = make_wrist_cam(lambda: holder["s"], d, true_mount(), K, piece_xy_offset=(0.003, -0.004))
     msgs = []

@@ -12,7 +12,7 @@ import numpy as np
 
 from . import perception as P
 from .replay import Replayer
-from .safety import EStop, Limits, SafetyAbort
+from .safety import EStop, Limits, SafetyAbort, retime
 from .twin import Plan, Twin
 
 DRY, HOVER, FULL = "dry-run", "hover", "full"
@@ -35,7 +35,7 @@ class MoveReport:
 
 class Session:
     def __init__(self, cfg, board_model, mode=DRY, slow=False, driver=None, rig=None, recorder=None, estop=None,
-                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None, wrist_K=None):
+                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None, wrist_K=None, recogniser=None, board_corners_px=None):
         if mode != DRY and driver is None:
             raise ValueError("a real mode needs a driver; dry-run needs none")
         if mode == DRY and driver is not None:
@@ -44,7 +44,8 @@ class Session:
         self.out, self.input, self.driver, self.rig, self.rec = out, input_fn, driver, rig or {}, recorder
         self.scale = min(cfg.time_scale, SLOW_SCALE) if slow else cfg.time_scale
         self.twin = Twin(cfg, board_model, hw_limits=hw_limits)
-        self.base_lim = Limits.from_config(cfg, self.twin.jlo, self.twin.jhi)    # twin already merged the arm's range
+        from ik_chess.arm import HOME_Q as _H
+        self.base_lim = Limits.from_config(cfg, self.twin.jlo, self.twin.jhi, keep_inside=_H)    # twin already merged the arm's range
         self.estop = estop or EStop()
         self.replayer = None
         if driver is not None:
@@ -53,13 +54,18 @@ class Session:
                                      cfg.grip_stall_margin_rad, log=out, sleep=sleep,
                                      hooks=[recorder.on_replay] if recorder else [])
         self.ready = self.twin.ready_q()
-        self._sim_q = self.ready.copy()
+        from ik_chess.arm import HOME_Q
+        self.home = HOME_Q.copy()
+        self._sim_q = self.home.copy()      # the arm starts parked at the planner's HOME_Q (folded over its base)
         self.view = None
         if overhead_cam_model is not None:
             self.view = P.SquareView(overhead_cam_model, board_model)
         self.mount = wrist_mount
         self._move_deadline = None
         self.wrist_K = wrist_K
+        self.recogniser = recogniser
+        self.corners_px = board_corners_px if board_corners_px is not None else (
+            P.board_corners_px(overhead_cam_model, board_model) if overhead_cam_model is not None else None)
         self.event("session", mode=mode, scale=self.scale, color=cfg.robot_color)
 
     # ---- plumbing --------------------------------------------------------------------------------
@@ -85,23 +91,43 @@ class Session:
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
         self.replayer.lim = lim
-        return self.replayer.run(plan)
+        plan, scale = retime(plan, lim, self.scale)
+        if scale < self.scale - 1e-9:
+            self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
+        self.replayer.scale = scale
+        try:
+            return self.replayer.run(plan)
+        finally:
+            self.replayer.scale = self.scale
+
+    def at_home(self, q=None):
+        q = self.q_now() if q is None else q
+        return bool(np.abs(q[:5] - self.home[:5]).max() < 0.06)
 
     def go_ready(self, board=None):
+        """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
         q = self.q_now()
-        if np.abs(q[:5] - self.ready[:5]).max() < 0.05:
-            return
-        goal = self.ready.copy()
-        if self.mode == HOVER:
+        lock = q[5] if self.mode == HOVER else None
+        if self.at_home(q):
+            self.execute(self.twin.plan_leave_home(q, board), lock=lock)
+        elif np.abs(q[:5] - self.ready[:5]).max() > 0.2:
+            goal = self.ready.copy()
             goal[5] = q[5]
-        self.execute(self.twin.plan_joint_move(goal, q, board, "to ready pose"), lock=q[5] if self.mode == HOVER else None)
+            self.execute(self.twin.plan_joint_move(goal, q, board, "to ready pose"), lock=lock)
+
+    def go_home(self, board=None):
+        q = self.q_now()
+        if not self.at_home(q):
+            self.execute(self.twin.plan_go_home(q, board), lock=q[5] if self.mode == HOVER else None)
 
     # ---- verbs -----------------------------------------------------------------------------------
     def hover_squares(self, board, squares, height=None, empty=False):
+        self.go_ready(board)         # no-op unless parked at HOME_Q
         q = self.q_now()
         plan = self.twin.plan_hover(board, squares, q, height, empty)
         h = height or self.cfg.hover_height_m
-        floor = self.twin.L.board_top + h - 0.004
+        king_clear = 0.063 * self.twin.L.piece_scale + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
+        floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
     def squares_of_move(self, board, mv):
@@ -116,9 +142,10 @@ class Session:
             sqs = self.squares_of_move(board, mv)
             self.go_ready(board)
             self.hover_squares(board, sqs)
+            self.go_home(board)
             return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
-        self.go_ready(board)
         if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
+            self.go_ready(board)
             offsets = self.wrist_offsets(board, mv)
         plan = self.twin.plan_move(board, mv, self.q_now(), offsets)
         before = self._frame("overhead")
@@ -128,10 +155,7 @@ class Session:
             self.event("abort", move=mv.uci())
             raise
         rep = MoveReport(mv.uci(), self.mode, plan, self.mode == FULL)
-        if self.mode == FULL:
-            after_board = board.copy()
-            after_board.push(mv)
-            self.go_ready(after_board)
+        if self.mode == FULL:            # the planner ends every move parked at HOME_Q, out of the camera's way
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
 
@@ -151,19 +175,61 @@ class Session:
         return ok, note
 
     def read_human_move(self, board: chess.Board, before_img=None, confirm=True):
-        """After the human moved: wait until the board is still, infer the move, confirm at the keyboard."""
+        """After the human moved: wait until the board is still, read the move with the piece recogniser + rules layer
+        (fallback: image differencing), look at uncertain squares with the wrist camera, confirm at the keyboard."""
         kb = P.KeyboardMoves(self.input, self.out)
         guess = None
         cam = self.rig.get("overhead")
-        if cam is not None and self.view is not None and before_img is not None:
+        if cam is not None and (self.recogniser is not None and self.corners_px is not None
+                                or (self.view is not None and before_img is not None)):
             self.input("Make your move (and press your clock), take your hand away, then press Enter... ")
             frame = P.wait_still(lambda: cam.latest(raw=True))
-            mv, margin, ok = P.DiffMoveReader(self.view, before_img).read(board, frame)
-            self.out(f"  camera reads: {board.san(mv) if mv else '?'} (margin {margin:.1f}{'' if ok else ', UNSURE'})")
-            guess = mv
+            ok = False
+            if self.recogniser is not None and self.corners_px is not None:
+                rd = P.RecogniserMoveReader(self.recogniser, self.corners_px, thr=self.cfg.uncertain_thr,
+                                            limit=self.cfg.max_wrist_looks)
+                r = rd.read(board, frame)
+                self.out(f"  recogniser ({getattr(self.recogniser, 'last_seconds', 0):.1f} s) reads: "
+                         f"{board.san(r['move']) if r['move'] else '?'} (margin {r['margin']:.1f}); "
+                         f"uncertain squares {r['uncertain']}")
+                self.event("read_move", move=r["move"].uci() if r["move"] else None, margin=float(r["margin"]),
+                           uncertain=r["uncertain"])
+                if r["uncertain"] and self.mode != DRY and self.cfg.wrist_refine:
+                    occ = self.wrist_occupancy(board, r["uncertain"])
+                    if occ:
+                        r = rd.read(board, frame, P.apply_occupancy(r["post"], occ))
+                        self.out(f"  after wrist looks: {board.san(r['move']) if r['move'] else '?'} (margin {r['margin']:.1f})")
+                guess, ok = r["move"], r["ok"] and not r["uncertain"]
+            elif before_img is not None:
+                mv, margin, ok = P.DiffMoveReader(self.view, before_img).read(board, frame)
+                self.out(f"  camera reads: {board.san(mv) if mv else '?'} (margin {margin:.1f}{'' if ok else ', UNSURE'})")
+                guess = mv
             if ok and not confirm:
-                return mv
+                return guess
         return kb.ask(board, suggestion=guess)
+
+    def wrist_occupancy(self, board, squares):
+        """Hover over each uncertain square and look: occupied / empty / None. Needs hand-eye + wrist camera."""
+        from . import refine as R
+        from .twin import PROFILES
+        cam = self.rig.get("wrist")
+        if cam is None or self.mount is None or (self.wrist_K is None and getattr(cam, "undistort", None) is None):
+            self.out("  wrist looks unavailable (wrist camera / hand-eye missing): the operator confirms instead")
+            return {}
+        K = self.wrist_K if self.wrist_K is not None else cam.undistort.newK
+        self.go_ready(board)
+        out = {}
+        for sq in squares:
+            self.hover_squares(board, [sq])
+            self.estop.check()
+            q = self.q_now()
+            out[sq] = R.look_occupancy(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
+                                       self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
+                                       0.04 * self.twin.L.piece_scale)
+            self.out(f"  wrist look {sq}: {out[sq]}")
+            self.event("wrist_look", square=sq, occupied=out[sq])
+        self.go_home(board)
+        return out
 
     def pick_robot_move(self, board, engine=None):
         if engine is not None:
@@ -242,7 +308,7 @@ class Session:
         if self.driver is None:
             return
         try:
-            self.go_ready(board)
+            self.go_home(board)
         except Exception as e:           # never release after a problem
             self.out(f"could not return to the ready pose ({e}); torque stays ON")
             return

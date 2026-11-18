@@ -72,3 +72,14 @@ def locate_piece(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece
     if off > max_offset * square_m:
         return None, {**info, "why": f"offset {off*1000:.1f} mm > {max_offset} square"}
     return xy, info
+
+
+def look_occupancy(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece_h, empty_frac=0.03, occupied_frac=0.08):
+    """Wrist look at ONE square -> True (a piece stands there) / False (empty) / None (cannot tell). Uses the same
+    background-vs-foreground test as `locate_piece`; it measures occupancy only, not the piece type."""
+    xy, info = locate_piece(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece_h, min_frac=0.0, max_frac=1.0,
+                            max_offset=10.0)
+    if "fg_frac" not in info:
+        return None
+    f = info["fg_frac"]
+    return True if f >= occupied_frac else (False if f <= empty_frac else None)

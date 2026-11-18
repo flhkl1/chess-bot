@@ -150,6 +150,56 @@ class ProbsMoveReader:
         return mv, margin, margin >= self.min_margin
 
 
+def board_corners_px(cam, bm, distort=True) -> np.ndarray:
+    """(4, 2) pixels of the playing-area corners a1, h1, h8, a8 in the RAW camera image (board_geometry.Camera model)."""
+    X = np.array([bm.corners_mm[n] for n in ("a1", "h1", "h8", "a8")], float)
+    return cam.project(X, distort=distort)
+
+
+def expected_labels(board: chess.Board, mv: chess.Move) -> np.ndarray:
+    b2 = board.copy(stack=False)
+    b2.push(mv)
+    return board_labels(b2)
+
+
+def uncertain_squares(post, labels, thr=0.85, limit=6):
+    """Squares whose probability of the EXPECTED content is below `thr`, worst first (these get a wrist look). The
+    ranking is the calibrated-uncertainty one of src/pieces/probe/core.py applied to the expected board."""
+    p_exp = np.asarray(post)[np.arange(64), labels]
+    idx = [int(i) for i in np.argsort(p_exp) if p_exp[i] < thr][:limit]
+    return [SQ_NAMES[i] for i in idx]
+
+
+def apply_occupancy(post, occ: dict):
+    """Fold wrist-camera occupancy looks (square name -> True/False/None) into the posterior: occupied removes the
+    'empty' class, empty makes the square empty. Types are untouched (the wrist look measures occupancy only)."""
+    p = np.array(post, float)
+    for name, o in occ.items():
+        if o is None:
+            continue
+        i = chess.parse_square(name)
+        if o:
+            p[i, 0] = 1e-6
+        else:
+            p[i, :] = 1e-6
+            p[i, 0] = 1.0
+        p[i] /= p[i].sum()
+    return p
+
+
+class RecogniserMoveReader:
+    """The piece recogniser + rules layer. read(board, frame) -> dict(move, margin, ok, post, uncertain)."""
+
+    def __init__(self, recogniser, corners_px, min_margin=3.0, thr=0.85, limit=6):
+        self.rec, self.corners, self.min_margin, self.thr, self.limit = recogniser, corners_px, min_margin, thr, limit
+
+    def read(self, board, frame, post=None):
+        post = self.rec(frame, self.corners) if post is None else post
+        mv, margin, ranked = score_moves(board, post)
+        return dict(move=mv, margin=margin, ok=margin >= self.min_margin, post=post, ranked=ranked,
+                    uncertain=uncertain_squares(post, expected_labels(board, mv), self.thr, self.limit) if mv else [])
+
+
 class DiffMoveReader:
     def __init__(self, view: SquareView, before_frame, thr=10.0, min_margin=1.0):
         self.view, self.before, self.thr, self.min_margin = view, before_frame, thr, min_margin

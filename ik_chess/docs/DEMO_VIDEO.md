@@ -1,5 +1,7 @@
 # Filming the demo video (the user films it)
 
+Part of [`REAL_ROBOT.md`](REAL_ROBOT.md) (test ladder in its section 7); code map [`../real/README.md`](../real/README.md); issue [#28](https://github.com/flhkl1/chess-bot/issues/28), PR [#38](https://github.com/flhkl1/chess-bot/pull/38).
+
 Goal: one clear 60-90 s clip of the robot playing a full move sequence, plus the supporting shots that prove it is not a trick.
 
 ## Before you film (15 min)

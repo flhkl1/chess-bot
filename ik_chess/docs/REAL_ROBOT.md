@@ -3,8 +3,15 @@
 From an empty table to a filmed game. Written for someone who has not touched this project. Every command is run
 by YOU: no agent ever moves the arm. Read section 0 before anything else.
 
-Code: `ik_chess/real/` (entry point `ik_chess/real/run.py`). Tests that need no hardware: `ik_chess/real/tests/`.
-The sim planner and its limits are described in `ik_chess/README.md` and `docs/REPORT.md`.
+Code: `ik_chess/real/` (entry point `ik_chess/real/run.py`; file map in [`../real/README.md`](../real/README.md)). Tests that need no hardware: `ik_chess/real/tests/`.
+Tracking: issue [#28](https://github.com/flhkl1/chess-bot/issues/28), PR [#38](https://github.com/flhkl1/chess-bot/pull/38).
+
+Related and where to read more:
+- the **test ladder** is section 7 below; the **demo video** guide is [`DEMO_VIDEO.md`](DEMO_VIDEO.md);
+- the sim player and planner (#28, #33): [`../README.md`](../README.md), [`REPORT.md`](REPORT.md);
+- board geometry and `board_model.json` (#35): [`../../docs/board_geometry.md`](../../docs/board_geometry.md);
+- the wrist probe and calibrated uncertainty (#21, PR #25): `src/pieces/probe/`;
+- the extended arm (#31) and print kit (#32): [`../../hardware/so101_extended_print/README.md`](../../hardware/so101_extended_print/README.md), `src/robot/arms/README.md`.
 
 ## 0. Read first
 
@@ -29,18 +36,18 @@ and a locked gripper. If any check fails nothing moves. While streaming it check
 closed on nothing = abort, the arm holds).
 
 **Honest status (what has and has not been verified)**
-- Verified without hardware (61 unit tests): layout from `board_model.json` for both robot colours, all 64 squares to 0.1 mm;
+- Verified without hardware (63 unit tests, 4 of them on real photos): layout from `board_model.json` for both robot colours, all 64 squares to 0.1 mm;
   touch refinement; safety checks; replay with a mock arm (e-stop, tracking error, missed grasp, timeouts); dry-run, hover
   and slow modes; reading the human's move and verifying the robot's move from synthetic overhead images; hand-eye solve
   on synthetic data; the wrist piece locator on a synthetic frame.
 - NOT verified on a real arm, by anyone: everything in sections 4-8 is untested on hardware. The numbers you get on the
   test ladder are the first real measurements. Report them (issue #28).
-- Known limitation of the sim planner, not of this code: on the EXTENDED arm layout the planner currently fails some moves
-  in the twin (`carry: no clear transport path` for e7e5, the spare queen is knocked at start; see `docs/REPORT.md`). The
-  stock-arm twin plans e7e5. Until the planner fixes that, a dry run with `arm: "extended"` tells you honestly that the
-  move cannot be planned and nothing is sent. Check `python ik_chess/real/run.py plan ...` (section 7, rung 0) first.
-- Reading the human's move: the default is the keyboard with camera suggestion. The learned piece recogniser in
-  `src/pieces` runs on a GPU and is wired as a plug-in only (`perception.ProbsMoveReader`); it is not hooked up.
+- The extended-arm planner fix (commit cc0647f6 of the sim branch) is merged here: e7e5 plans on the extended arm. Other move
+  types (capture, castling, en passant, promotion) are only partly verified in the sim by the planner agent: rung 0 below
+  tells you per move; a failing plan sends nothing. Each planned move now starts from and ends at the planner's parking pose
+  `HOME_Q` (arm folded upright over its base); put the arm there (gently, by hand, power off) before the first run.
+- Reading the human's move: the overhead camera's piece recogniser (section 8.5) reads the position, the rules layer picks the
+  legal move, and you confirm. Image differencing + keyboard is the fallback.
 
 ## 1. Time budget (rough, first time)
 
@@ -277,8 +284,28 @@ it rejects rather than guesses when contrast is low, e.g. a white piece on a lig
 Measure whether it helps: compare placement error with and without it on 10 moves before turning it on for the game. Placement
 is not wrist-refined: it relies on the board model, so the touch test (5.3) matters.
 
+### 8.5 Piece recogniser for the human's move (overhead camera)
+The multiset DINOv2 ViT-S of `src/pieces` reads all 64 squares in ONE forward pass (corners come from `board_model.json` and the
+overhead extrinsics, so no board detector runs), the calibrated probabilities of the wrist-probe study (`results/pieces/probe/calib.json`,
+PR #25) turn the logits into 13-class posteriors, and the rules layer scores every legal move by the log-likelihood of the frame
+(`perception.score_moves`; a margin below 3 nats flags uncertainty). Squares whose probability of the expected content is below
+`uncertain_thr` (0.85) trigger WRIST LOOKS (needs the hand-eye calibration, `wrist_refine: true`): the arm hovers over the square and the
+wrist camera decides occupied / empty; this is folded into the posterior and the move re-scored. The wrist look measures occupancy only
+(a wrist-camera type classifier is not available: its accuracy is unmeasured, PR #25); a type doubt is settled by you at the keyboard.
+- **CPU (default).** `PieceRecogniser.from_config`; needs the checkpoint `results/pieces/multiset/cls/vits_upright/squares.pt` (not in git:
+  `IK_PIECE_CKPT=/path` or `recogniser.ckpt` in the config). Measured on this machine (4 CPU threads, real Fenit photos, `pytest ik_chess/real/tests/test_recogniser.py -s`):
+  4.2 s per frame (not the 1-2 s hoped for; your laptop will differ), 98.4 % of squares right on 3 frames, and the rules layer read 4 of 4 real moves
+  from real frame pairs with margins of 14-18 nats. Chess is slow enough for that; the runner waits for the board to be still first.
+- **Long-lived server, optional (GPU through dibs).** `dibs submit --cpus 4 --mem 8G --vram 3G --time 4h -- python ik_chess/real/piece_server.py --device cuda --port 8765`
+  then `"recogniser": {"remote": "http://127.0.0.1:8765"}` in `calib/ik_real.json`. The server binds to 127.0.0.1 only. A CPU server needs no dibs
+  GPU but should still be queued if it runs for long (`--device cpu`).
+- If the model or checkpoint cannot be loaded the runner prints why and falls back to image differencing + keyboard. `--no-recogniser` forces the fallback.
+- Calibrate per camera: the shipped calibration comes from public photos and the Fenit set (the robot's overhead view at about 66 degrees is the weakest regime);
+  check on the first game that confidences are plausible and use the keyboard confirmation (default) until you trust it.
+
 ## 9. Safety summary
 - Dry run by default; `--execute`/`--hover` plus typed confirmation required.
+- Planner speeds above the 1.6 rad/s cap are run slower (time dilation, path unchanged); large per-tick steps are subdivided. A plan that still violates a limit is rejected whole.
 - Joint limits = model range intersected with your arm's LeRobot calibration range, minus 1 deg; speed cap 1.6 rad/s x time scale;
   per-tick step cap 3 deg; LeRobot's own `max_relative_target` 6 deg as a second layer.
 - Workspace box for the tip (config `workspace_xy_m`, `workspace_z_m`).

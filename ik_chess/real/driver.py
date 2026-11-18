@@ -65,6 +65,7 @@ class MockDriver:
         self.sent: list[np.ndarray] = []
         self.holds = 0
         self.connected = True
+        self.released = 0
         self.stuck = False        # simulate a blocked/disconnected servo: measured never follows
 
     def read_q(self):

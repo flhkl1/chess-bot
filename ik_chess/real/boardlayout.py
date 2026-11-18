@@ -13,24 +13,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from . import paths  # noqa: F401
-from ik_chess.geometry import DEFAULT, Layout  # noqa: E402
-
-
-def flip_square(name: str) -> str:
-    return "abcdefgh"[7 - "abcdefgh".index(name[0])] + str(9 - int(name[1]))
-
-
-@dataclass(frozen=True)
-class SeatLayout(Layout):
-    """Layout whose square names are rotated 180 degrees when the robot plays White."""
-    flip: bool = False
-
-    def square_xy(self, name):
-        return Layout.square_xy(self, flip_square(name) if self.flip else name)
-
-    def square_of_xy(self, xy):
-        s = Layout.square_of_xy(self, xy)
-        return None if s is None else (flip_square(s) if self.flip else s)
+from ik_chess.geometry import DEFAULT, Layout, layout_for  # noqa: E402
 
 
 def load_model(path_or_dict):
@@ -62,30 +45,33 @@ def check_orientation(bm, robot_color: str) -> None:
         raise ValueError(f"board is tilted (normal z = {bm.normal[2]:.3f}); the planner assumes a flat board")
 
 
-def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> SeatLayout:
-    """`setup` overrides (metres): tray_x0, tray_y0, tray_pitch, tray_cols, tray_rows, clock_center [x, y],
-    clock_size [x, y, z], button_dx, button_travel, piece_scale."""
+def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
+    """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, clock_center [x, y],
+    clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set.
+    The board pose comes from the model; the default tray/clock placement is the planner's `layout_for`."""
     check_orientation(bm, robot_color)
     setup = dict(setup or {})
-    flip = robot_color == "white"
+    setup.pop("_warnings", None)
     sq = bm.square_mm / 1000.0
-    # The Black-from-near-side Layout has files running along -X at yaw 0: yaw = atan2(files_dir) - 180.
+    # Planner convention (yaw 0): files run towards -X. The model's files direction fixes the yaw for either colour.
     phi = np.degrees(np.arctan2(bm.files_dir[1], bm.files_dir[0]))
-    if flip:
-        phi += 180.0      # square names flipped: the file direction of the flipped naming is opposite
     yaw = float((phi - 180.0 + 180.0) % 360.0 - 180.0)
-    cx, cy = bm.center_mm[0] / 1000.0, bm.center_mm[1] / 1000.0
-    kw = dict(center=(cx, cy), yaw_deg=yaw, square=sq, board_thick=bm.top_surface_z_mm / 1000.0,
-              border=(bm.border_mm / 1000.0 if bm.border_mm else DEFAULT.border * sq / DEFAULT.square),
-              piece_scale=float(setup.pop("piece_scale", sq / DEFAULT.square)), tray_pitch=sq * 1.07,
-              tray_x0=4 * sq + 0.057, tray_y0=cy - 4 * sq)
-    for k in ("tray_x0", "tray_y0", "tray_pitch", "tray_cols", "tray_rows", "button_dx", "button_travel"):
+    base = layout_for(sq, arm, robot_white=(robot_color == "white"))
+    kw = dict(center=(bm.center_mm[0] / 1000.0, bm.center_mm[1] / 1000.0), yaw_deg=yaw,
+              board_thick=bm.top_surface_z_mm / 1000.0,
+              border=(bm.border_mm / 1000.0 if bm.border_mm else base.border),
+              piece_scale=float(setup.pop("piece_scale", base.piece_scale)))
+    for k in ("tray_gap", "tray_pitch", "tray_cols", "tray_rows", "button_dx", "button_travel", "button_protrude",
+              "clock_yaw_deg", "piece_set"):
         if k in setup:
             kw[k] = setup[k]
     for k in ("clock_center", "clock_size"):
         if k in setup:
             kw[k] = tuple(setup[k])
-    return SeatLayout(**{**DEFAULT.__dict__, **kw}, flip=flip)
+    if "clock_center" not in kw:      # the default clock position is relative to the board: follow the measured centre
+        dc = np.array(kw["center"]) - np.array(base.center)
+        kw["clock_center"] = tuple(np.array(base.clock_center) + dc)
+    return base.with_(**kw)
 
 
 # ------------------------------------------------------------------------------------------------ touch refinement

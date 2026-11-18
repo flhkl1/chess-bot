@@ -10,7 +10,7 @@ import chess
 import numpy as np
 
 from . import paths  # noqa: F401
-from .boardlayout import SeatLayout, layout_from_board_model
+from .boardlayout import layout_from_board_model
 from ik_chess import arm as _arm  # noqa: E402
 from ik_chess.geometry import PROFILES  # noqa: E402,F401
 from ik_chess.motion import MIN_CLEAR, TRAVEL_LADDER, YAWS, Fail, Skills  # noqa: E402
@@ -69,22 +69,30 @@ class Twin:
         self.cfg = cfg
         self.bm = board_model
         self.color = robot_color or cfg.robot_color
-        self.L: SeatLayout = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
+        self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
-        self.mo = RecSkills(self.w, speed=1.0)
+        self.mo = RecSkills(self.w, 0, speed=1.0)
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.srv.hooks.append(lambda s: self.rec.append(s.q_cmd.copy()))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m
         jn = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
-        self.jlo = np.array([m.joint(j).range[0] for j in jn])
-        self.jhi = np.array([m.joint(j).range[1] for j in jn])
+        def jnt(j):
+            try:
+                return m.joint(f"r0_{j}")           # the planner's model prefixes joints with the robot index
+            except KeyError:
+                return m.joint(j)
+        self.jlo = np.array([jnt(j).range[0] for j in jn])
+        self.jhi = np.array([jnt(j).range[1] for j in jn])
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg) + 0.002)
+        # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
+        self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
+        self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
 
     # -- helpers ---------------------------------------------------------------------------------
     def tcp_of(self, q5):
@@ -94,11 +102,14 @@ class Twin:
         sq = self.L.square_of_xy(c)
         return np.asarray(self._offsets.get(sq, c), float)
 
-    def _begin(self, q_start, board):
+    def _begin(self, q_start, board, stash=False):
         """Twin state := real state. Pieces at their square centres (or refined positions), arm at the measured pose."""
         q_start = np.asarray(q_start, float)
         self.srv.set_pose(q_start)
         self.player.reset(board)
+        if stash:          # empty-board hover tests: set the full position up (the planner's setup cannot park 30+ absent pieces), then move every body far away
+            for n, name in enumerate(self.w.names):
+                self.w.put(name, (2.0 + 0.1 * (n % 8), 2.0 + 0.1 * (n // 8)), 0.0)
         for sq, name in self.player.sq2name.items():
             if sq in self._offsets:
                 self.w.put(name, self._offsets[sq], 0.0)
@@ -109,6 +120,7 @@ class Twin:
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
         self.mo.held = None
+        self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
     def _finish(self, name, t0, ok=True, why="", result=None) -> Plan:
         return Plan(name, np.array(self.rec), self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
@@ -121,19 +133,7 @@ class Twin:
             from arm import mapping as J
             q5, jaw = J.urdf_from_deg(np.asarray(self.cfg.ready_deg, float))
             return np.append(q5, jaw)
-        c = self.L.center
-        y = c[1] - 4 * self.L.square
-        seeds = [np.array([0, 0.2, 0.6, 1.0, 0.0]), np.array([0, -0.5, 1.0, 1.4, 0.0]), np.array([0, 0.5, 0.7, 0.5, 0.0])]
-        if q_seed is not None:
-            seeds.insert(0, np.asarray(q_seed)[:5])
-        for tilt in (20, 10, 0, 30, 40):
-            for dy in (0.06, 0.09, 0.03, 0.12):
-                for seed in seeds:
-                    q, e, *_ = self.kin.solve([c[0], y + dy, 0.16], 0.0, tilt, seed)
-                    m = np.deg2rad(self.cfg.joint_margin_deg) + 0.03
-                    if e < 6e-4 and (q > self.jlo + m).all() and (q < self.jhi - m).all():
-                        return np.append(q, G_CLOSED)
-        raise Fail("ready", "no reachable ready pose; set ready_deg in the config")
+        return self.mo.ready_pose().copy()
 
     # -- plans -----------------------------------------------------------------------------------
     def plan_move(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None, clock=True) -> Plan:
@@ -157,7 +157,7 @@ class Twin:
         t0 = time.time()
         height = height or self.cfg.hover_height_m
         self._offsets = {}
-        self._begin(q_start, chess.Board(None) if empty else board)
+        self._begin(q_start, chess.Board() if empty else board, stash=empty)
         g = float(np.asarray(q_start)[5])
         zb = self.L.board_top
         try:
@@ -171,7 +171,7 @@ class Twin:
                             path = self.mo.travel(p, yaw, tilt, g, (height,) + TRAVEL_LADDER, label=f"hover {sq}")
                         except Fail:
                             continue
-                        self.mo._go(path, self.mo.speed)
+                        self.mo._go(path)
                         self.srv.wait(0.4)
                         done = True
                         break
@@ -183,11 +183,33 @@ class Twin:
             return self._finish("hover", t0, False, str(e))
         return self._finish(f"hover {' '.join(squares) if len(squares) < 6 else f'{len(squares)} squares'}", t0)
 
+    def plan_leave_home(self, q_start, board=None) -> Plan:
+        t0 = time.time()
+        self._offsets = {}
+        self._begin(q_start, board or chess.Board())
+        try:
+            self.mo.at_home = True
+            self.mo.leave_home()
+            self.srv.wait(0.2)
+        except Fail as e:
+            return self._finish("leave home", t0, False, str(e))
+        return self._finish("leave home", t0)
+
+    def plan_go_home(self, q_start, board=None) -> Plan:
+        t0 = time.time()
+        self._offsets = {}
+        self._begin(q_start, board or chess.Board())
+        try:
+            self.mo.go_home()
+        except Fail as e:
+            return self._finish("go home", t0, False, str(e))
+        return self._finish("go home", t0)
+
     def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5) -> Plan:
         """Straight joint-space move (rest <-> ready), collision-checked against the twin scene."""
         t0 = time.time()
         self._offsets = {}
-        self._begin(q_start, board or chess.Board(None))
+        self._begin(q_start, board or chess.Board())
         q0, q1 = np.asarray(q_start, float), np.asarray(q_goal, float)
         n = max(2, int(np.ceil(np.abs(q1[:5] - q0[:5]).max() / 0.03)))
         samples = [q0 + (q1 - q0) * i / n for i in range(1, n + 1)]

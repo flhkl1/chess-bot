@@ -28,6 +28,7 @@ def touch_verify(sess, targets=("a1", "h8", "h1"), hover_mm=1.5, max_jog_mm=15.0
     """-> (refined BoardModel | None, report dict). Raises nothing on 'abort': returns (None, {...})."""
     bm = sess.bm
     touches, jogged = {}, {}
+    sess.go_ready()
     for name in targets:
         p = (np.array(bm.corners_mm[name]) if name in bm.corners_mm else bm.square_center(name)) / 1000.0
         tgt = np.array([p[0], p[1], p[2] + TIP_BELOW_TCP + hover_mm / 1000.0])
