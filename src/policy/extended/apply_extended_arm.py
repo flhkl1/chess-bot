@@ -212,11 +212,12 @@ def set_overhead(root: Path, t: str, look_at: str):
     (root / "model.py").write_text(m2)
 
 
-def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, overhead: bool = True):
+def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, overhead: bool = True, piece_scale: float | None = None):
     """Square size + piece scaling (see the module docstring)."""
     t = "chess/task.py"
+    psc = "CELL / (0.2475 / 8)" if piece_scale is None else repr(float(piece_scale))
     patch_text(root, t, "CELL = 0.2475 / N",
-               f"CELL = {cell_mm / 1000.0!r}\nPIECE_SCALE = CELL / (0.2475 / 8)   # pieces scale with the square (ik_chess layout_for)")
+               f"CELL = {cell_mm / 1000.0!r}\nPIECE_SCALE = {psc}   # pieces scale with the square (ik_chess layout_for) unless --piece-scale is given")
     patch_text(root, t, "BORDER_LIGHT = 0.003", "BORDER_LIGHT = 0.003 * PIECE_SCALE")
     patch_text(root, t, "BORDER_DARK = 0.0205", "BORDER_DARK = 0.0205 * PIECE_SCALE")
     patch_text(root, t, "OFFSET_MAX_MM = 8.0", "OFFSET_MAX_MM = 8.0 * PIECE_SCALE")
@@ -246,7 +247,7 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, ove
         patch_text(root, "model.py", '"look_at": (0.116, 0.220, -0.034),', f'"look_at": {fmt(la0)},')
     # the validation metric "fingertip within low_m (5 cm) of the board" (policy/core.py val_action_error): the grasp height scales with the pieces
     # (1.84x at 57 mm squares -> the fingertip never gets within 5 cm: n_low = 0 of 12800, tcp_mm_low = nan), so the threshold scales too
-    patch_text(root, "policy/core.py", "low_m: float = 0.05, seed: int = 0) -> dict:", f"low_m: float = {0.05 * cell_mm / 1000.0 / (0.2475 / 8):.5f}, seed: int = 0) -> dict:")
+    patch_text(root, "policy/core.py", "low_m: float = 0.05, seed: int = 0) -> dict:", f"low_m: float = {0.05 * (cell_mm / 1000.0 / (0.2475 / 8) if piece_scale is None else piece_scale):.5f}, seed: int = 0) -> dict:")
     sc = "chess/sim/scene.py"
     patch_text(root, sc, 'spec.add_mesh(name="king_mesh", file=str(KING_MESH))',
                'spec.add_mesh(name="king_mesh", file=str(KING_MESH), scale=[T.PIECE_SCALE] * 3)')
@@ -275,6 +276,9 @@ def main():
     ap.add_argument("--upper-ext", type=float, default=None, help="upper-arm extension over stock (mm)")
     ap.add_argument("--fore-ext", type=float, default=None, help="forearm extension over stock (mm)")
     ap.add_argument("--cell-mm", type=float, default=None, help="square size (default: Kripner 30.9375 mm, pieces unscaled)")
+    ap.add_argument("--piece-scale", type=float, default=None,
+                    help="piece scale relative to Kripner's 63 mm king; default = cell/30.9375 (1.84 at 57 mm: a 116 mm king, 22%% over FIDE). "
+                         "FIDE-like kings of 85-105 mm on a 57 mm board are 1.35-1.67")
     ap.add_argument("--border-mm", type=float, default=None, help="board border width (mm); default Kripner's 23.5")
     ap.add_argument("--base-dist-mm", type=float, default=None,
                     help="pan axis to the playing area's near edge (mm); sets --board-y = 0.0388 + dist + 4 cells")
@@ -321,7 +325,7 @@ def main():
         d["center_m"][0], d["center_m"][1] = a.board_x, a.board_y
         bp.write_text(json.dumps(d, indent=1))
     if a.cell_mm is not None:
-        scale_pieces(root, a.cell_mm, a.board_x, a.board_y, overhead=a.overhead_json is None)
+        scale_pieces(root, a.cell_mm, a.board_x, a.board_y, overhead=a.overhead_json is None, piece_scale=a.piece_scale)
     if a.border_mm is not None:
         # narrow borders (< ~16 mm): the 110 px coordinate glyphs overhang the texture; clip them instead of crashing
         patch_text(root, "chess/board_tex.py",
