@@ -270,3 +270,79 @@ def test_contact_after_correction_is_not_a_wait_violation():
     fr = [[]] * 60
     fr[30] = [(1, "w_P_4")]
     assert A.check_illegal_windows(evs, _F(fr)) == []
+
+
+# ---- TELEPORT (issue #88): pose jumps with no contact = simulator state restore -------------------------------------------
+NAMES = ["w_P_0", "w_P_1", "b_P_0"]
+
+
+def _TF(n, rot_deg=None, contacts=None):
+    F = A.Frames(names=NAMES, contacts=[set(c) for c in (contacts or [[]] * n)], btn=[set() for _ in range(n)], pp=[set() for _ in range(n)],
+                 depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, 2, 3), np.float32), up=np.ones((n, 3), np.float32),
+                 pos=np.zeros((n, 3, 3), np.float32) + np.array([[0, 0, 0], [0.1, 0, 0], [0.2, 0, 0]], np.float32),
+                 rot=np.tile(np.eye(3, dtype=np.float32).reshape(1, 1, 9), (n, 3, 1)), armq=np.zeros((n, 2, 6), np.float32))
+    return F
+
+
+def test_still_scene_has_no_teleport():
+    assert A.check_teleport(_TF(30)) == []
+
+
+def test_single_piece_jump_without_contact_is_teleport():
+    F = _TF(30)
+    F.pos[15:, 0, 0] += 0.005                      # 5 mm jump, nobody touched it
+    v = A.check_teleport(F)
+    assert [x.rule for x in v] == ["TELEPORT"] and v[0].frame == 15
+
+
+def test_state_restore_several_pieces_together():
+    F = _TF(30)
+    F.pos[15:, 0, 1] += 0.02
+    F.pos[15:, 1, 1] -= 0.03
+    v = A.check_teleport(F)
+    assert len(v) == 1 and "state-restore signature" in v[0].msg
+
+
+def test_jump_while_gripper_holds_piece_is_physics():
+    F = _TF(30, contacts=[[]] * 10 + [[(1, "w_P_0")]] * 20)
+    F.pos[15:, 0, 0] += 0.03                       # carried: arm contact in the window
+    assert A.check_teleport(F) == []
+
+
+def test_settling_just_after_release_is_ok_but_late_jump_is_not():
+    F = _TF(60, contacts=[[(1, "w_P_0")]] * 10 + [[]] * 50)
+    F.pos[12:, 0, 2] -= 0.003                      # drops 3 mm two frames after release
+    assert A.check_teleport(F) == []
+    F.pos[40:, 0, 2] += 0.003                      # 30 frames later, no contact: not physics
+    assert [x.rule for x in A.check_teleport(F)] == ["TELEPORT"]
+
+
+def test_rotation_jump_over_2_degrees_without_contact():
+    F = _TF(30)
+    c, s_ = np.cos(np.radians(5)), np.sin(np.radians(5))
+    F.rot[15:, 1] = np.array([c, -s_, 0, s_, c, 0, 0, 0, 1], np.float32)
+    assert [x.rule for x in A.check_teleport(F)] == ["TELEPORT"]
+
+
+def test_arm_joint_jump_is_teleport_but_normal_motion_is_not():
+    F = _TF(30)
+    F.armq[:, 0, 0] = np.linspace(0, 0.18 * 29, 30)          # fastest real motion
+    assert A.check_teleport(F) == []
+    F.armq[15:, 0, 0] += 1.0
+    assert [x.rule for x in A.check_teleport(F)] == ["TELEPORT"]
+
+
+def test_knocked_neighbour_chain_is_caused():
+    F = _TF(30, contacts=[[]] * 10 + [[(1, "w_P_0")]] * 20)
+    F.pos[15:, 0, 0] += 0.01
+    F.pos[15:, 1, 0] += 0.01                       # w_P_1 pushed by w_P_0
+    for g in (14, 15):
+        F.pp[g] = {frozenset(("w_P_0", "w_P_1"))}
+    assert A.check_teleport(F) == []
+
+
+def test_legacy_log_retry_counts_as_restore_and_state_restores_zero_is_clean():
+    row = dict(ply=1, kind="normal", ok=True, retries_used=1, timeline=[("released", 5), ("pressed", 8)])
+    assert [v.rule for v in A.audit_log([row])] == ["TELEPORT"]
+    assert A.audit_log([dict(row, state_restores=0)]) == []
+    assert A.audit_log([dict(row, retries_used=0)]) == []

@@ -44,6 +44,7 @@ RULES = {
     "DISPLACED_UNANNOUNCED": ("7.4.1-7.4.2", "a displaced piece was neither announced nor restored"),
     "ILLEGAL_MOVE_ACT": ("7.5.1", "the robot touched a piece or the clock after announcing the opponent's illegal move and before the correction"),
     "GESTURE_TOUCH": ("4.2.2, 7.5.1", "the head-shake gesture touched a piece or the clock"),
+    "TELEPORT": ("4.2.2, 7.4 (issue #88)", "a piece or an arm changed pose between consecutive frames with no contact to cause it (a simulator state restore, not physics)"),
     "MOVE_INCOMPLETE": ("3.1.1, 3.7.3.3, 3.8.2", "the physical result does not match the move"),
 }
 
@@ -203,6 +204,9 @@ class Frames:
     depth: np.ndarray = None                          # (n, 2) button depth w, b (m)
     tcp: np.ndarray = None                            # (n, nrob, 3)
     pos: np.ndarray = None                            # (n, npieces, 3)
+    rot: np.ndarray = None                            # (n, npieces, 9) rotation matrices
+    pp: list = None                                   # per frame: set of frozenset({pieceA, pieceB}) in contact
+    armq: np.ndarray = None                           # (n, nrob, 6) arm joint angles
     up: np.ndarray = None                             # (n, npieces) z-component of the piece's up axis (1 = upright)
     names: list = None
 
@@ -229,11 +233,12 @@ def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
     btn_q = [model.joint(f"btn_{c}_j").qposadr[0] for c in "wb"]
     sites = [mm["robots"][k]["site"] for k in range(len(mm["robots"]))]
     n = len(q)
-    F = Frames(depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, len(sites), 3), np.float32), pos=np.zeros((n, len(names), 3), np.float32), up=np.ones((n, len(names)), np.float32), names=names)
+    F = Frames(depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, len(sites), 3), np.float32), pos=np.zeros((n, len(names), 3), np.float32), up=np.ones((n, len(names)), np.float32), names=names,
+               rot=np.tile(np.eye(3, dtype=np.float32).reshape(1, 1, 9), (n, len(names), 1)), pp=[], armq=np.zeros((n, len(sites), 6), np.float32))
     for f in range(n):
         d.qpos[:len(q[f])] = q[f]
         mujoco.mj_forward(model, d)
-        cs, bs = set(), set()
+        cs, bs, pp = set(), set(), set()
         for i in range(d.ncon):
             c = d.contact[i]
             b1, b2 = int(model.geom_bodyid[c.geom1]), int(model.geom_bodyid[c.geom2])
@@ -243,13 +248,19 @@ def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
                         cs.add((body_arm[a], piece_of[b]))
                     elif b in btn_body:
                         bs.add((body_arm[a], btn_body[b]))
+            if b1 in piece_of and b2 in piece_of and b1 != b2:
+                pp.add(frozenset((piece_of[b1], piece_of[b2])))
         F.contacts.append(cs)
+        F.pp.append(pp)
         F.btn.append(bs)
         F.depth[f] = [-d.qpos[a] for a in btn_q]
         for k, s in enumerate(sites):
             F.tcp[f, k] = d.site_xpos[s]
         F.pos[f] = d.xpos[[bid[x] for x in names]]
         F.up[f] = d.xmat[[bid[x] for x in names], 8]
+        F.rot[f] = d.xmat[[bid[x] for x in names]]
+        for k in range(len(sites)):
+            F.armq[f, k] = d.qpos[mm['robots'][k]['qadr']]
     return F
 
 
@@ -470,17 +481,82 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             if pm is None or not len(qa):
                 continue
             Fa = extract_frames(qa, meta)
+            f0m = int(a["f0"])
+            seq = [Fa] if f0m <= 0 or f0m >= len(F.pos) else [_slice_frames(F, f0m - 1, f0m), Fa, _slice_frames(F, f0m, f0m + 1)]
+            V += check_teleport(_cat_frames(seq), ply_of=lambda f, p=a["ply"]: p, offset=f0m - 1, tag=f"aborted attempt {a['attempt']} -> restore: ")
             for k, pc in sorted({c for cs in Fa.contacts for c in cs if c[1] not in pm.allowed}):
                 V.append(Violation("UNTOUCHED_CONTACT", a["ply"], None, f"aborted attempt {a['attempt']}: arm {k} touched {pc}", "violation"))
             for n, i in idx.items():
                 if n not in pm.allowed and np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000 > disp_mm:
                     V.append(Violation("DISPLACED", a["ply"], None, f"aborted attempt {a['attempt']}: {n} moved {np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000:.1f} mm"))
+    V += check_teleport(F, ply_of=lambda f: _ply_of(plies, segs, f))
+    info["teleports"] = sum(v.rule == "TELEPORT" for v in V)
     if explicit is not None:
         V += check_illegal_windows(explicit, F)
     V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
     info["frames"] = int(len(q))
     info["aborted_attempts"] = len(json.loads(str(z["aborted"]))) if "aborted" in z.files else None
     return V, info
+
+
+def _rot_deg(R0, R1):
+    """angle (deg) between rotation matrices given flat (..., 9)."""
+    c = np.clip((np.sum(R0 * R1, axis=-1) - 1.0) / 2.0, -1.0, 1.0)
+    return np.degrees(np.arccos(c))
+
+
+def check_teleport(F, jump_mm=1.0, jump_deg=2.0, cause_frames=6, arm_rad=0.5, ply_of=lambda f: -1, offset=0, tag=""):
+    """TELEPORT (issue #88): a piece whose pose jumps more than jump_mm / jump_deg between consecutive frames although no arm geometry touched it
+    in the last `cause_frames` frames (0.5 s: grasp, carry, release and settling) and no touching piece is itself moving for a cause; an arm whose
+    joints jump more than arm_rad (0.5 rad; real motion is <= 0.18 rad per frame). Several pieces jumping together with no contact is the
+    signature of a state restore. One violation per frame."""
+    V = []
+    n = len(F.pos)
+    for f in range(1, n):
+        dp = np.linalg.norm(F.pos[f] - F.pos[f - 1], axis=1) * 1000
+        dr = _rot_deg(F.rot[f - 1], F.rot[f])
+        jump = [i for i in range(len(F.names)) if dp[i] > jump_mm or dr[i] > jump_deg]
+        if jump:
+            touched = set()
+            for g in range(max(0, f - cause_frames), f + 1):
+                touched |= {pc for _, pc in F.contacts[g]}
+            caused = {i for i in jump if F.names[i] in touched}
+            for _ in range(2):                                   # a piece knocked by a moved piece is caused too (chain through piece-piece contact)
+                nm = {F.names[i] for i in caused}
+                for g in (f - 1, f):
+                    for pr in F.pp[g]:
+                        a, b = tuple(pr)
+                        for x, y in ((a, b), (b, a)):
+                            if x in nm and y in F.names:
+                                caused.add(F.names.index(y))
+            bad = [F.names[i] for i in jump if i not in caused]
+            if bad:
+                V.append(Violation("TELEPORT", ply_of(f + offset), f + offset,
+                                   f"{tag}{len(bad)} piece(s) jumped without contact between frames {f - 1} and {f}: {', '.join(bad[:6])} "
+                                   f"(max {dp.max():.1f} mm, {dr.max():.1f} deg){' = state-restore signature' if len(bad) > 1 else ''}"))
+        da = np.abs(F.armq[f] - F.armq[f - 1]).max(axis=1)
+        for k in range(len(da)):
+            if da[k] > arm_rad:
+                V.append(Violation("TELEPORT", ply_of(f + offset), f + offset, f"{tag}arm {k} joints jumped {da[k]:.2f} rad between frames {f - 1} and {f}"))
+    return V
+
+
+def _cat_frames(parts):
+    G = Frames(names=parts[0].names, contacts=[], btn=[], pp=[])
+    for P in parts:
+        G.contacts += P.contacts
+        G.btn += P.btn
+        G.pp += P.pp
+    for a in ("depth", "tcp", "pos", "up", "rot", "armq"):
+        setattr(G, a, np.concatenate([getattr(P, a) for P in parts]))
+    return G
+
+
+def _slice_frames(F, a, b):
+    G = Frames(names=F.names, contacts=F.contacts[a:b], btn=F.btn[a:b], pp=F.pp[a:b])
+    for k in ("depth", "tcp", "pos", "up", "rot", "armq"):
+        setattr(G, k, getattr(F, k)[a:b])
+    return G
 
 
 def check_hover(F, L, dt, ply_of, hover_mm=60.0, hover_dwell_s=0.5, info=None, margin=0.015):
@@ -525,6 +601,11 @@ def audit_log(plies: list, white_first=True):
     V = []
     for i, r in enumerate(plies):
         ply = r.get("ply", i + 1)
+        nre = r.get("retries_used", r.get("retries", 0)) or 0
+        rest = r.get("state_restores", nre if nre else 0)      # legacy logs carry no `state_restores`: every retry was a simulator state restore
+        if rest:
+            V.append(Violation("TELEPORT", ply, None, f"{rest} simulator state restore(s) for this move ({nre} retries; legacy log without `state_restores`)" if "state_restores" not in r
+                               else f"{rest} simulator state restore(s) for this move"))
         tl = r.get("timeline") or []
         kind = r.get("kind", "normal")
         evs = r.get("events")
