@@ -3,6 +3,34 @@ One entry per experiment, newest first. Every number in the proposal must trace 
 
 Template:
 ```
+## 2026-11-17: Overhead camera placement by simulation (issue #20) - DESIGN (written before running)
+Code: src/pieces/camera/ · Data: Poly Haven Staunton meshes (CC0), 300 positions from real games · Status: design only, no results yet
+
+**Question.** Where should the overhead camera sit (elevation, azimuth, height, offset) so pieces hide each other least, while the whole board stays in view and the arm stays clear?
+
+**World and assumptions (change them in `src/pieces/camera/geom.py`).**
+- Frame = Kripner's (`third_party/vla-chess/chess/task.py`, `model.py`): arm base at the origin facing +y, z up from the table. Board centre (0, 238 mm), 30.9 mm squares, top surface 23.5 mm. Rank 8 is nearest the arm, file a is on +x.
+- Reference camera: lens at (116, 31, 392) mm, looks at (116, 220, -34): elevation 66.1 deg, azimuth 0 (behind the arm side, looking along +y), rectified pinhole HFOV 74.9 deg, 1280x720 (f = 835 px). We use the same pinhole for every placement; the lens distortion is ignored except for the field-of-view check.
+- Pieces: Poly Haven Staunton meshes scaled to king 63 mm (Kripner's king), other heights by the ratios already in `blender_render.py` (P .52, N .70, B .78, R .58, Q .90 of the king). Lateral scale chosen so the king base is 0.67 of a square (Kripner's 20.6 mm). OUR set is not measured yet (issue #5), so we also sweep king height 50 / 63 / 75 mm.
+- Arm: parked pose from Kripner's FK (`arm/so101_kin.py`, READY ticks), drawn as capsules between joint origins. Approximate; we only use it to say which squares and which camera positions are blocked.
+
+**Placement grid.** Camera aims at the board centre. Elevation 15-90 deg in 5 deg steps (15-25 only to calibrate against real photos). Azimuth, measured around the board centre, 0 = arm side (Kripner's), 45/90/135 = corners and sides (both signs, since a chess position is not mirror symmetric), 180 = behind White across from the arm. For every (elevation, azimuth) the distance along the viewing ray is the smallest one that keeps the board prism (8x8 squares, height of the king) inside the 1280x720 image with a 4 percent margin, using the real lens distortion for the check. That gives height and offset. Then a handful of fixed larger distances to show what extra standoff costs.
+
+**Positions.** 300 positions from `data/pieces/pgn/games.pgn`, one random ply per game, stratified toward dense boards: 40 percent with 26+ pieces, 40 percent with 14-25, 20 percent with fewer. Fixed seed.
+
+**Occlusion metrics (per piece, then pooled).**
+1. Visible fraction = pixels of the piece's mask in the scene / pixels of its mask rendered alone. Masks are the exact projected triangle union at 640x360; pieces are depth-ordered by distance to the camera (pieces are disjoint, so this is exact for separate bodies). The flat board and the arm do not hide anything in the main run (arm handled separately).
+2. Share of pieces with visible fraction < 50 percent and < 80 percent.
+3. Head visibility: visible fraction of the top 35 percent of the piece (what tells a bishop from a pawn).
+4. Base visibility: visible fraction of the footprint disk (what tells which square it is on). A piece is "lost" if base < 50 percent or head < 50 percent.
+5. Pixels per square at the board centre and on the far row at full 1280x720.
+6. Arm: share of squares hidden by the parked arm, from the same camera.
+Validation: the mask method is checked against a brute-force per-pixel z-buffer (ray-triangle) on three scenes, and against real photos (per-photo errors vs predicted hidden share on ChessReD, Fenit).
+
+**Combining with measured accuracy.** The measured curve (multiset ViT-S, 2026-11-17) already contains occlusion of the real photos, so we do not multiply the two. We report (A) accuracy read off the measured curve for the placement's elevation (current model, with its CI), and (B) a "retrained with overhead data" scenario: error = base error + k x (share of pieces lost), k fitted on the real photos from simulated occlusion vs error. Where A and B disagree, that gap is the part of the overhead penalty that is a training-data issue, not geometry.
+
+**Decision rule.** Hard constraints first: whole board in view with margin; camera lens at least 60 mm from any arm point in the parked pose and outside the arm sweep volume; a mount that can be built (height 150-600 mm above table, camera within 400 mm of the arm base). Among the remaining, rank by expected piece-read accuracy under (A) with the lost-share as tie-breaker when A is within its CI; report the best at each azimuth family and keep the one nearest Kripner's pose as the "policy-safe" option, because moving the camera changes the pi0.5 input (the checkpoint was trained at the Kripner pose).
+
 ## YYYY-MM-DD: <experiment>
 Code: src/... @ <commit or date> · Data: ... · Command: ...
 Result: <table / numbers>
