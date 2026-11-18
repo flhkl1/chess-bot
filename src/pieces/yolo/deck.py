@@ -106,7 +106,7 @@ def main(tag):
           "Variants:  (a) YOLO-detect on the SAME corners as the ViT-S   (b) fully YOLO (pose corners + orientation, lattice refinement, then detect; b-raw = without refinement).", "", "squares / pieces / exact boards (%):"]
     for r in rows:
         ov.append(f"  {r[0][:38]:38s} ViT-S {r[2]:>20s}   a {r[3]:>20s}   b {r[4]:>20s}   b-raw {r[5]:>20s}")
-    ov += ["", "Slides: box rule QA, training, corners, headline table, accuracy by elevation / azimuth, per class, paired deltas,", "published baselines, Kripner robot frames, speed, fit checks.", "Confounds: samryan18 is in the YOLO train split but not the ViT-S one; one seed; labels of the piece boxes are rule-derived."]
+    ov += ["", "Bottom line: YOLO wins in-domain (held-out videos +5.7 points of fully right boards, ChessReD +5.2) and is about 9x faster (29 ms vs 256 ms per board),", "but the ViT-S generalises far better to unseen sets (Fenit and ChessQ: YOLO is 14-16 points worse on fully right boards, fully-YOLO with pose-1 reads 0% of ChessQ boards).", "", "Slides: box rule QA, training, corners, headline table, accuracy by elevation / azimuth, per class, paired deltas,", "published baselines, Kripner robot frames, speed, fit checks.", "Confounds: samryan18 is in the YOLO train split but not the ViT-S one; one seed; labels of the piece boxes are rule-derived."]
     n_slide[0] = 0
     text_slide("overview", "YOLO11 vs ViT-S: overview", ov, "Overview: what was trained and scored, with the headline numbers per test set (squares / pieces / boards fully right). The following slides give the box rule, training, corners, and each comparison.")
     # --- QA slides
@@ -284,18 +284,47 @@ def main(tag):
         vp = sp["vit_pipeline"]
         lines.append(f"ViT-S pipeline: BoardNet+refine {vp['boardnet_multiscale_refine_gpu']['ms_median']} ms + ViT-S {vp['vits_rectify_gpu']['ms_median']} ms = {vp['total_gpu_ms_median']} ms GPU; params {vp['boardnet_params_M']}M + {vp['vits_params_M']}M, {vp['disk_MB']} MB, peak VRAM {vp['peak_vram_MB']} MB")
         text_slide("speed", "Speed and deployability on this laptop", lines, "Latency, throughput, size and VRAM of the YOLO models and of the ViT-S pipeline (shared GPU, clocks not fixed; median of >= 100 runs after warm-up).")
-        r = g(groups, "video_test")
-        fig, ax = plt.subplots(figsize=(8.5, 5.2))
-        pts = [("ViT-S pipeline", vp["total_gpu_ms_median"], g(groups, "video_test", "vit", "all", "exact"), C["vit"], "o"), ("fully YOLO", sp["pipeline_yolo_gpu_fp16_ms_median"], g(groups, "video_test", "yolo_b", "all", "exact"), C["b"], "s")]
-        for nm, ms, acc, col, mk in pts:
-            if acc is not None:
-                ax.scatter(ms, acc, s=120, c=col, marker=mk)
-                ax.annotate(nm, (ms, acc), textcoords="offset points", xytext=(8, 4), fontsize=9)
-        ax.set_xscale("log")
-        ax.set_xlabel("latency per image, ms (GPU, batch 1; log)")
-        ax.set_ylabel("held-out videos (validated), boards fully right %")
-        ax.set_title("accuracy vs speed")
-        save(fig, "benchmark_accuracy_speed", "Accuracy against latency: held-out validated video frames, boards fully right, vs end-to-end GPU latency (pose + detect + decode for YOLO; BoardNet multi-scale + refinement + ViT-S for the baseline; the baseline's board stage uses its ground-truth-free detector on the frames, accuracy uses validated corners).")
+        vms = vp["vits_rectify_gpu"]["ms_median"]  # ViT-S per-board classifier only (corners given)
+        bms = vp["boardnet_multiscale_refine_gpu"]["ms_median"]
+        dms = sp["detect"]["gpu_fp16_640"]["ms_median"] + sp["decoder_cpu"]["ms_median"]  # YOLO detect + decoder (corners given)
+        full_y = sp["pipeline_yolo_gpu_fp16_ms_median"] + g(sp, "lattice_refine_cpu", "refine_cpu_ms_median", default=0)
+        fig, axs = plt.subplots(1, 3, figsize=(16, 5.2))
+        def pt(ax, x, y, nm, col, mk, filled=True, dy=6):
+            ax.scatter(x, y, s=110, c=col if filled else "none", edgecolors=col, linewidths=2, marker=mk)
+            ax.annotate(nm, (x, y), textcoords="offset points", xytext=(-8 if x > 120 else 8, dy), fontsize=8, ha="right" if x > 120 else "left")
+        ax = axs[0]
+        for nm, ms, key, col, mk in (("ViT-S (classifier, given corners)", vms, "vit", C["vit"], "o"), ("YOLO-detect (a, given corners)", dms, "yolo_a", C["a"], "s")):
+            v = g(groups, "video_test", key, "all", "exact")
+            if v is not None:
+                pt(ax, ms, v, nm, col, mk)
+        ax.set_title("held-out videos (1,906, validated corners)\nboards fully right %", fontsize=10)
+        ax = axs[1]
+        q = g(groups, "chessq_auto50")
+        if q:
+            for nm, ms, key, col, mk in (("ViT-S full pipeline", bms + vms, "vit", C["vit"], "o"), ("YOLO fully automatic (b)", full_y, "yolo_b", C["b"], "s"), ("YOLO-detect on ViT-S corners (a)", bms + dms, "yolo_a", C["a"], "^")):
+                pt(ax, ms, g(q, key, "all", "exact"), nm + " exact", col, mk, True, 6)
+                pt(ax, ms, g(q, key, "all", "squares"), nm + " squares", col, mk, False, -12)
+            for yv, nm in ((18, "paper_large exact 18"), (30, "v4_lite exact 30"), (83.4, "paper_large squares 83.4"), (94.9, "v4_lite squares 94.9")):
+                ax.axhline(yv, color="#bbbbbb", ls=":", lw=1)
+                ax.text(13, yv + 0.8, nm + " (published; latency unknown)", fontsize=7, color="#888888")
+        ax.set_title("ChessQ fully automatic (50 photos)\nfilled = boards fully right %, hollow = squares right %", fontsize=10)
+        ax = axs[2]
+        for nm, ms, key, col, mk in (("ViT-S (classifier, GT corners)", vms, "vit", C["vit"], "o"), ("YOLO-detect (a, GT corners)", dms, "yolo_a", C["a"], "s")):
+            v = g(groups, "fenit", key, "all", "exact")
+            if v is not None:
+                pt(ax, ms, v, nm, col, mk)
+        ax.set_title("Fenit (299, GT corners; unseen wooden sets)\nboards fully right %", fontsize=10)
+        for ax in axs:
+            ax.set_xscale("log")
+            ax.set_xlim(12, 450)
+            ax.set_xticks([20, 50, 100, 200, 400])
+            ax.set_xticklabels(["20", "50", "100", "200", "400"])
+            ax.minorticks_off()
+            ax.set_ylim(0, 105)
+            ax.set_xlabel("latency per board, ms (GPU, batch 1, log)")
+            ax.grid(alpha=0.25)
+        axs[0].set_ylabel("accuracy, %")
+        save(fig, "benchmark_accuracy_speed", "Accuracy against latency, three views. YOLO wins in-domain (held-out videos: 68.2% vs 62.5% boards fully right) and is about 9x faster end to end (29 ms vs 256 ms; with corners given 21 ms vs 55 ms), but the ViT-S generalises far better to unseen sets: on Fenit and ChessQ it is 14-16 points ahead on fully right boards, and fully-YOLO (pose-1) reads 0% of ChessQ boards fully right. Published ChessQ models are shown as reference lines because their latency is not known to us. Latencies: shared RTX 4060 laptop GPU, median of 100 runs, clocks not fixed.")
 
 
 if __name__ == "__main__":
