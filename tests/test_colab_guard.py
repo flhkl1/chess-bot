@@ -64,3 +64,14 @@ def test_guarded_interrupt_and_ok(tmp_path):
     except KeyboardInterrupt:
         pass
     assert rel == [3] and (tmp_path / "INTERRUPTED").exists()
+
+
+def test_guarded_prints_the_raw_traceback(tmp_path, capsys):
+    G._state.update(t0=0.0, units_per_hour=1.0, out_dir=str(tmp_path), stop=False)
+    try:
+        with G.guarded("probe", release=lambda: None, flush=lambda: None):
+            raise ValueError("wandb: no API key configured")
+    except ValueError:
+        pass
+    out = capsys.readouterr().out
+    assert "ValueError: wandb: no API key configured" in out and "[error in probe]" in out

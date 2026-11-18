@@ -118,6 +118,9 @@ class guarded:
     def __exit__(self, et, ev, tb):
         if et is None:
             return False
+        import traceback
+        tb_lines = "".join(traceback.format_exception(et, ev, tb)).splitlines()[-30:]     # the raw exception, visible in the cell at once
+        print(f"{time.strftime('%H:%M:%S')} [error in {self.phase}] last {len(tb_lines)} lines of the traceback:\n" + "\n".join(tb_lines), flush=True)
         status = "INTERRUPTED" if issubclass(et, KeyboardInterrupt) else f"FAILED {et.__name__}: {str(ev)[:120]}"
         finalize(f"{status} in {self.phase}", release=self.release, flush=self.flush)
         return False
