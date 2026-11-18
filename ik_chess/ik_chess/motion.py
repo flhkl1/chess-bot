@@ -18,14 +18,14 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
-TILTS = (0, 8, 16, 24, 32, 40)
-YAWS = np.deg2rad(np.arange(0, 180, 10))
+TILTS = (0, 8, -8, 16, -16, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
+YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
 STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
-GRIP_MARGIN = 0.0015        # m, fixed pad stand-off from the piece before closing
+GRIP_MARGIN = 0.0028        # m, fixed pad stand-off from the piece before closing
 OPEN_EXTRA = 0.009          # m, jaw opening beyond the piece diameter
 
 # grasp (TCP) height above the piece base per type (pad span: TCP-6 mm .. TCP+33 mm), tuned in sim
-GRASP_H = {"king": 0.034, "queen": 0.036, "rook": 0.022, "bishop": 0.030, "knight": 0.030, "pawn": 0.022}
+GRASP_H = {"king": 0.036, "queen": 0.046, "rook": 0.028, "bishop": 0.034, "knight": 0.030, "pawn": 0.028}
 
 
 @dataclass
@@ -149,20 +149,25 @@ class Motion:
         return typ, gh, radius_at(typ, gh, s), PROFILES[typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
-    def ik_path(self, pts, yaws, tilts, q_seed):
+    def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
+        """Sequential IK along waypoints. adapt=True lets the approach tilt drift (+-4 deg steps, up to 44 deg from
+        the schedule) where the scheduled tilt is unreachable (e.g. high near the base needs a leaning wrist)."""
         qs, q = [], np.asarray(q_seed, float)[:5]
+        drift = 0.0
         for p, y, t in zip(pts, yaws, tilts):
-            best = None
-            for yy in (y, y + np.pi):
+            sol = None
+            offs = [0.0] if not adapt else [0.0] + [d for k in range(1, 12) for d in (4.0 * k, -4.0 * k)]
+            if adapt:
+                offs = sorted(offs, key=lambda o: abs(o - drift))
+            for o in offs:
                 self.stats["ik_calls"] += 1
-                q5, e, te, he = self.kin.solve(p, yy, t, q)
+                q5, e, te, he = self.kin.solve(p, y, t + o, q)
                 if e < 6e-4 and te < 2.0 and abs(he) < 0.03:
-                    dr = abs(q5[4] - q[4])
-                    if best is None or dr < best[0]:
-                        best = (dr, q5)
-            if best is None:
+                    sol, drift = q5, o
+                    break
+            if sol is None:
                 return None
-            q = best[1]
+            q = sol
             qs.append(q)
         return qs
 
@@ -184,8 +189,15 @@ class Motion:
 
     # ---- vertical column at (x, y) ---------------------------------------------------------------
     def column(self, xy, z_hi, z_lo, yaw_j, tilt, q_seed):
-        pts = self.line([xy[0], xy[1], z_hi], [xy[0], xy[1], z_lo])
-        return self.ik_path(pts, [yaw_j] * len(pts), [tilt] * len(pts), q_seed)
+        """Vertical TCP column from z_hi (or the highest reachable top below it, in 12 mm steps) down to z_lo."""
+        zh = z_hi
+        while zh > z_lo + 0.035:
+            pts = self.line([xy[0], xy[1], zh], [xy[0], xy[1], z_lo])
+            qs = self.ik_path(pts, [yaw_j] * len(pts), [tilt] * len(pts), q_seed)
+            if qs is not None:
+                return qs
+            zh -= 0.012
+        return None
 
     def tcp_from_center(self, c_xy, r_g, yaw_j):
         """TCP xy so the fixed pad stands GRIP_MARGIN off a piece centred at c_xy: TCP = c + (r_g+margin) j."""
@@ -242,19 +254,21 @@ class Motion:
         tilt_now = float(np.degrees(np.arccos(np.clip(-a[2], -1, 1))))
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         for zr in z_travel_rel:
-            zt = zb + zr
-            if zt < max(p_now[2], p_dst_tcp[2]) - 1e-4 and zr < 0:
-                continue
-            zt = max(zt, p_now[2])
-            up = self.line(p_now, [p_now[0], p_now[1], zt]) if zt - p_now[2] > 1e-3 else [p_now]
+            zt = max(zb + zr, p_dst_tcp[2])
+            up = self.line(p_now, [p_now[0], p_now[1], zt]) if abs(zt - p_now[2]) > 1e-3 else [p_now]
             nx = max(2, int(np.ceil(np.linalg.norm(np.array(p_dst_tcp[:2]) - p_now[:2]) / STEP)) + 1)
             across = [np.array([p_now[0] + (p_dst_tcp[0] - p_now[0]) * i / (nx - 1),
                                 p_now[1] + (p_dst_tcp[1] - p_now[1]) * i / (nx - 1), zt]) for i in range(nx)]
-            ya = [yaw_now] * len(up) + [yaw_now + (yaw_j - yaw_now) * i / (nx - 1) for i in range(nx)]
-            ta = [tilt_now] * len(up) + [tilt_now + (tilt - tilt_now) * i / (nx - 1) for i in range(nx)]
-            # wrap yaw difference to the shortest turn
-            ya = [yaw_now + ((y - yaw_now + np.pi) % (2 * np.pi) - np.pi) for y in ya]
-            qs = self.ik_path(up + across, ya, ta, q_now)
+            down = (self.line([p_dst_tcp[0], p_dst_tcp[1], zt], p_dst_tcp)[1:] if zt - p_dst_tcp[2] > 1e-3 else [])
+            ya = [yaw_now] * len(up) + [yaw_now + (yaw_j - yaw_now) * i / (nx - 1) for i in range(nx)] + [yaw_j] * len(down)
+            ta = [tilt_now] * (len(up) + nx) + [tilt_now + (tilt - tilt_now) * (i + 1) / max(len(down), 1) for i in range(len(down))]
+            dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
+            qs = None
+            for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw):    # short way, then the long way
+                ya = [yaw_now] * len(up) + [yaw_now + dd * i / (nx - 1) for i in range(nx)] + [yaw_now + dd] * len(down)
+                qs = self.ik_path(up + across + list(down), ya, ta, q_now, adapt=True)
+                if qs is not None:
+                    break
             if qs is None:
                 self.log(f"{label}: zr={zr}: IK fail")
                 continue
@@ -267,7 +281,7 @@ class Motion:
 
 
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
-TRAVEL_LADDER = (0.092, 0.105, 0.12, 0.135)
+TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 PLACE_LIFT = 0.0008      # m: piece base sits this far above the surface when released
 SLOW = 0.30              # rad/s joint speed inside the grasp zone
 
@@ -360,9 +374,14 @@ class Skills(Motion):
             q = qb[0]
             off = self._off(q)
             guess = np.array([target_xy[0], target_xy[1], zb]) - off
-        pts = self.line([guess[0], guess[1], guess[2] + (z_hi - zb)], guess)
-        qs = self.ik_path(pts[::-1], [yaw] * len(pts), [tilt] * len(pts), qb[0])
-        return None if qs is None else qs[::-1]
+        zh = guess[2] + (z_hi - zb)
+        while zh > guess[2] + 0.035:
+            pts = self.line([guess[0], guess[1], zh], guess)
+            qs = self.ik_path(pts[::-1], [yaw] * len(pts), [tilt] * len(pts), qb[0])
+            if qs is not None:
+                return qs[::-1]
+            zh -= 0.012
+        return None
 
     def plan_place(self, target_xy, q_seed):
         name = self.held
