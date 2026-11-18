@@ -1,12 +1,12 @@
 {
  "eye_mm": [
   239.7,
-  -117.2,
+  -112.2,
   683.4
  ],
  "look_at_mm": [
   0.0,
-  298.0,
+  303.0,
   -96.5
  ],
  "tilt_deg": 58.4,
@@ -37,7 +37,7 @@
   "top_mm": 23.5,
   "centre_mm": [
    0.0,
-   298.0,
+   303.0,
    23.5
   ]
  },
@@ -268,10 +268,10 @@
   "view differs from Kripner's: elevation 54 (57.2), offset 30 deg (29.3), dolly x1.00 of the closest fit; the pi0.5 input shifts accordingly"
  ],
  "mount": {
-  "text": "Lens at (240, -117, 683) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 240 mm to the robot's right of the base axis, -117 mm behind the board from it, 683 mm above the table.\nTilt the optical axis 58 deg below horizontal and point it at (0, 298, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 30 deg to the robot's left of straight ahead (+y).\nStand: arm clearance of the stand was not satisfied or not checked; see tradeoffs.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [975.1, 222.6], 'h1': [562.2, 59.8], 'h8': [262.4, 377.5], 'a8': [762.4, 666.0]}, playing-area corners at {'a1': [943.7, 229.4], 'h1': [568.6, 79.2], 'h8': [301.8, 369.0], 'a8': [747.2, 620.2]}; every square at least 43 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "text": "Lens at (240, -112, 683) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 240 mm to the robot's right of the base axis, -112 mm behind the board from it, 683 mm above the table.\nTilt the optical axis 58 deg below horizontal and point it at (0, 303, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 30 deg to the robot's left of straight ahead (+y).\nStand: arm clearance of the stand was not satisfied or not checked; see tradeoffs.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [975.1, 222.6], 'h1': [562.2, 59.8], 'h8': [262.4, 377.5], 'a8': [762.4, 666.0]}, playing-area corners at {'a1': [943.7, 229.4], 'h1': [568.6, 79.2], 'h8': [301.8, 369.0], 'a8': [747.2, 620.2]}; every square at least 43 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
   "pole_base_xy_mm": [
    240.0,
-   -117.0
+   -112.0
   ],
   "setback_mm": 0.0,
   "lens_height_mm": 683.0
@@ -291,7 +291,7 @@
   "arm": "long",
   "square": 57.0,
   "border": 25.0,
-  "base_dist": 70.0,
+  "base_dist": 75.0,
   "no_arm_check": true,
   "out": "results/pi05_extended/overhead_long_57_b25.json"
  },
@@ -302,28 +302,28 @@
   "top_surface_z_mm": 23.5,
   "center_mm": [
    0.0,
-   298.0,
+   303.0,
    23.5
   ],
   "corners_mm": {
    "a1": [
     228.0,
-    526.0,
+    531.0,
     23.5
    ],
    "h1": [
     -228.0,
-    526.0,
+    531.0,
     23.5
    ],
    "h8": [
     -228.0,
-    70.0,
+    75.0,
     23.5
    ],
    "a8": [
     228.0,
-    70.0,
+    75.0,
     23.5
    ]
   },

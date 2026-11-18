@@ -20,7 +20,7 @@ indexes), grasp heights, hover heights (+63 mm * (s-1): the same 32 mm clearance
 bound, the board border and the overhead camera rig (scaled about the board centre). Slab thickness (23.5 mm) and the gripper are physical and stay.
 
 --border-mm sets the board border (walnut band + 3 mm light strip, as in Kripner's board; his is 23.5 mm), --base-dist-mm the
-pan-axis-to-playing-area distance (board centre y = 38.8 mm + dist + 4 cells; overrides --board-y), --overhead-json an overhead camera
+pan-axis-to-playing-area distance (board centre y = 38.8 mm + dist + 4 cells; overrides --board-y; default border + 50 mm for the long arms), --overhead-json an overhead camera
 pose from src/pieces/camera/overhead_pose.py (see place_overhead.py) replacing Kripner's fixed rig.
 
 Idempotent: a marker file stops a second application.
@@ -201,15 +201,15 @@ def scale_pieces(root: Path, cell_mm: float, board_x: float, board_y: float, ove
                'density = float(kd["mass"]) * T.PIECE_SCALE ** 3 / sum(part_vols)')
 
 
-PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long": (125.0, 125.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
+PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long125": (125.0, 125.0), "long": (150.0, 150.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vla_chess")
     ap.add_argument("--arm", choices=sorted(PRESETS), default="short",
-                    help="short = stock SO-101 (default); extended = +50/+50 mm (PR #34); long = +125/+125 mm, the chosen "
-                         "57 mm all-green arm (#44); or give --upper-ext/--fore-ext (mm of added elbow/wrist x offset)")
+                    help="short = stock SO-101 (default); extended = +50/+50 mm (PR #34); long = +150/+150 mm, the chosen "
+                         "57 mm all-green arm (#44/#52; long125 = the earlier +125/+125); or give --upper-ext/--fore-ext (mm of added elbow/wrist x offset)")
     ap.add_argument("--upper-ext", type=float, default=None, help="upper-arm extension over stock (mm)")
     ap.add_argument("--fore-ext", type=float, default=None, help="forearm extension over stock (mm)")
     ap.add_argument("--cell-mm", type=float, default=None, help="square size (default: Kripner 30.9375 mm, pieces unscaled)")
@@ -235,6 +235,8 @@ def main():
         sub(d / "so101.urdf", urdf_pairs)
         make_plates(d / "assets", du, df)
     cell = (a.cell_mm or 30.9375) / 1000.0
+    if a.base_dist_mm is None and a.border_mm is not None and a.arm in ("long", "long125", "extended"):
+        a.base_dist_mm = a.border_mm + 50.0      # arm-choice layout rule (#52): pan axis (border + 50) mm from the playing area
     if a.base_dist_mm is not None:
         a.board_y = 0.0388353 + a.base_dist_mm / 1000.0 + 4 * cell
     if (a.board_x, a.board_y) != (0.0, 0.238):
