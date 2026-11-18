@@ -50,7 +50,7 @@ If you want less risk of losing a whole plate to one failure, print each pair as
 
 1. **Arm choice (#31): decided, Extended.** The 6-DoF files stay in `upstream/` only.
 2. **Extended leader: decided, REQUIRED** (user, 2026-11-18). Details and droop risk in `LEADER.md`.
-3. **12 V servos: answered.** The user already owns 12 V STS3215 30 kg*cm servos for the follower. Follower bus board and supply: see `BOM.md` ("12 V follower bus"). **Still to confirm:** how many of them there are (all six, or only some): all servos on one bus must share a voltage.
+3. **12 V servos: answered, no servo purchase.** **Assumption (user, 2026-11-17): "I have all 12V servos for everything", read as the leader too, so all 12 servos are 12 V STS3215, 30 kg*cm, magnetic encoder, metal gear. If that is wrong for the leader, say so; the 7.4 V fallback is noted in `LEADER.md`.** Both buses run at 12 V: each arm needs its own **12 V, 5 A or higher supply**; the Waveshare adapter (9-12.6 V) works for both. See `BOM.md` ("12 V buses").
 4. **Wrist camera mount:** default print (31 min); our wrist-camera code (#30) assumes the hex-nut mount.
 5. **Overhead mount parts:** not needed (the user keeps the existing overhead camera and adds the existing diagonal camera); STLs are in `stl/optional/` as an appendix only.
 6. **Material:** PLA by default. Say so if you would rather have PETG (tougher, less stiff).

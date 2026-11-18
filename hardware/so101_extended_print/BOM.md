@@ -7,12 +7,13 @@ horns and fasteners as the stock links; only the length changes. Reuse everythin
 
 | Item | Qty | Needed? | Notes / source |
 | --- | --- | --- | --- |
-| STS3215 **12 V**, 1/345 gear, 30 kg*cm, magnetic encoder | follower: 6 (all on one 12 V bus) | **already owned by the user** (answered 2026-11-18) | #31 recommended C018/C047 on shoulder_lift and elbow_flex; since the user owns 12 V servos, the whole follower bus runs at 12 V (see "12 V follower bus"). **Confirm the count: all six, or only some?** |
-| STS3215 7.4 V servo, 1/345 gear (C001) | 6 | **reuse** from the current follower | stock follower BOM: 6 x C001 ([SO-ARM100 README](https://github.com/TheRobotStudio/SO-ARM100#sourcing-parts)), about $13.89 each on Alibaba |
+| STS3215 **12 V**, 30 kg*cm, magnetic encoder, metal gear | 12 (6 follower + 6 leader) | **already owned, no servo purchase needed** | all on 12 V buses (see "12 V buses" below). **Assumption (user, 2026-11-17): "I have all 12V servos for everything", read as the leader too, so all 12 servos are 12 V STS3215, 30 kg*cm, magnetic encoder, metal gear. If that is wrong for the leader, say so; the 7.4 V fallback is noted in `LEADER.md`.** |
+| STS3215 7.4 V servo, 1/345 gear (C001) (old follower servos) | 6 | not needed: replaced by the 12 V servos; keep as spares (7.4 V bus only) | stock follower BOM: 6 x C001 ([SO-ARM100 README](https://github.com/TheRobotStudio/SO-ARM100#sourcing-parts)), about $13.89 each on Alibaba |
 | Servo screws (M2 / M3, the bags that come with the servos) | as stock | **reuse** | the new links have the same servo mounts; upstream's BOM does not list screw lengths (they come in the servo bags), and neither does the extended repo |
 | Servo horns / "passive horn" | as stock | reuse | |
 | Servo 3-pin bus cables, **longer** | follower: 2 (elbow and wrist-flex), plus 1 spare; **leader: the same 2 + 1 spare** | **buy**, per #31: roughly +100 mm on the elbow and wrist-flex cables | The links are 50 mm longer each. We could not verify the lengths in the stock kit, so measure after dry-fitting; a 3-pin Feetech/STS cable is a few dollars (search "STS3215 3-pin cable 300 mm"). Never stretch a cable. The leader is extended too (required), so it needs the same cables. |
-| Motor control board (Waveshare), USB-C cable, 7.4 V supply | 1 each | reuse | |
+| Motor control board (Waveshare Bus Servo Adapter A), USB-C cable | 1 each per arm | reuse | board accepts 9-12.6 V |
+| **12 V, 5 A or higher DC supply**, 5.5 x 2.1 mm barrel | **2** (one per arm) | **check you have both**; the old 5 V / 7.4 V supply must not be used | see "12 V buses" |
 | Table clamps | 2 | reuse | longer arm = more tipping moment: clamp both sides of the base |
 | Printed parts | | **print** | see `PARTS.md` |
 | Filament, PLA | ~200 g must-print (links 155 g + gauges 14 g + wrist mount 14 g + failures) | bring a 1 kg spool | ~$15-20 a spool |
@@ -62,23 +63,26 @@ upper arm and forearm go to the **leader arm** if you want a second set, or into
 
 ## Leader arm (extended, REQUIRED; see `LEADER.md`)
 
+**Assumption (user, 2026-11-17): "I have all 12V servos for everything", read as the leader too, so all 12 servos are 12 V STS3215, 30 kg*cm, magnetic encoder, metal gear. If that is wrong for the leader, say so; the 7.4 V fallback is noted in `LEADER.md`.**
+
 | Item | Qty | Needed? | Notes |
 | --- | --- | --- | --- |
 | Printed links | 2 | **print** | the same two extended links, a second time |
-| Leader servos: 3 x C046 (1/147), 2 x C044 (1/191), 1 x C001 (1/345), 7.4 V | 6 | **reuse** the existing leader's | gear ratios per joint in `LEADER.md`; upstream: "the leader arm is always 7.4V" |
+| Leader servos | 6 | **already owned: 12 V STS3215 30 kg*cm (assumed, see above)** | all high-ratio (1/345, per the user's servos) instead of the official leader's mixed 1/147-1/345 set |
 | Leader handle, trigger, wrist-roll holder | 1 each | **reuse** | leader-only stock parts; oriented copies in `stl/stock_oriented/` if one breaks |
-| Leader board, 5 V supply, USB cable | 1 each | **reuse** | the leader keeps its own board and supply; never put the follower's 12 V on it |
+| Leader board, USB cable | 1 each | **reuse** | board accepts 9-12.6 V: it runs on 12 V |
+| 12 V, 5 A+ supply for the leader | 1 | check | each arm has its own board and supply |
 | Longer 3-pin cables (+100 mm class) | 2 + 1 spare | buy | as for the follower |
-| Spare STS3215 C001 (1/345), 7.4 V | 1-2 | **optional**, buy only if the droop test fails | swap into the leader's elbow (1/191 now) for more friction hold; about $13.89 each on Alibaba per the SO-ARM100 BOM |
-| Counterweight / spring / rubber foam | - | optional | droop mitigations in `LEADER.md` |
+| Official lower-ratio 7.4 V leader servos (C046 1/147, C044 1/191) | 0-3 | **only if the leader is too stiff** (fallback) | needs a separate 7.4 V bus (own board + 5 V supply); see `LEADER.md` |
+| Counterweight / spring / rubber foam | - | optional, droop is now low-risk | `LEADER.md` |
 
-## 12 V follower bus
+## 12 V buses (both arms)
 
-The user owns 12 V STS3215 (30 kg*cm) servos. What that needs:
+Per the user, every servo on both arms is a 12 V STS3215 (30 kg*cm). What that needs:
 
-- **Bus board:** the Waveshare Bus Servo Adapter (A) that the SO-101 BOM uses accepts **9-12.6 V**, and Waveshare says the input voltage "must match the servo voltage" ([Waveshare docs](https://docs.waveshare.com/Bus_Servo_Adapter_A)). So the same board works at 12 V. Keep the jumpers where LeRobot's guide says (both on `B`, the USB channel). Check the board you actually have is the (A) model.
-- **Supply:** a **12 V, 5 A or more** DC supply with a 5.5 x 2.1 mm barrel plug (SO-ARM100: "a 12V 5A+ power supply instead of a 5V one"; the BOM's current supply is 5 V). Do not power a 12 V bus from the old 5 V supply, and never plug the 12 V supply into the leader's board.
-- **One voltage per bus:** all follower servos must be 12 V. If the user owns fewer than six, either buy the rest or do not mix: 7.4 V servos on a 12 V bus can be damaged. Waveshare also warns against mixing ST and SC series servos on one bus.
-- **Leader stays 7.4 V** on its own board and 5 V supply: LeRobot reads a leader port and a follower port separately, so two boards and two supplies is the normal setup.
-- **Software:** no LeRobot change (same `so101_follower`, same IDs, same 4096-step encoders), but **recalibrate the follower** after swapping servos; the calibration JSON is per arm.
-- **Check when first powered:** servo temperature after 10 minutes; if the arm vibrates or buzzes, lower the P coefficient (LeRobot default for the SO-101 is 16) before assuming a fault.
+- **No servo purchase.** Nothing to buy for servos or gears.
+- **Bus boards:** the Waveshare Bus Servo Adapter (A) accepts **9-12.6 V**, and Waveshare says the input voltage "must match the servo voltage" ([Waveshare docs](https://docs.waveshare.com/Bus_Servo_Adapter_A)). The same board works for both arms at 12 V. Keep the jumpers where LeRobot's guide says (both on `B`, the USB channel).
+- **Supplies:** **each arm needs its own 12 V, 5 A or higher DC supply** (5.5 x 2.1 mm barrel; SO-ARM100: "a 12V 5A+ power supply"). Do not use the old 5 V supply on either bus (12 V servos will not behave at 5 V).
+- **One voltage per bus:** do not mix 12 V and 7.4 V servos on one bus (that is also why the 7.4 V leader fallback needs its own bus).
+- **Software:** no LeRobot change (same `so101_follower` and `so101_leader`, same IDs, same 4096-step encoders), but **recalibrate both arms** after any servo swap; calibration files are per arm.
+- **Check when first powered:** servo temperature after 10 minutes; if an arm vibrates or buzzes, lower the P coefficient (LeRobot default for the SO-101 is 16) before assuming a fault.
