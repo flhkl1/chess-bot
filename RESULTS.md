@@ -9,6 +9,116 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## 2026-11-13: Result of the piece-source comparison (A0 procedural, A1 Staunton meshes, A2 TripoSR-from-photos)
+Summary of the three arm entries above (ChessReD2K test, 306 boards, GT corners; detected-corner numbers are in each arm's entry; per-square 13-class accuracy / all-64 boards / wrong squares per board):
+| Arm | per square | all-64 boards | wrong / board | K recall | K->B | P->B |
+|---|---|---|---|---|---|---|
+| A0 procedural | 93.8% | 2.3% | 3.96 | 52% | 112 | 180 |
+| A1 Staunton meshes | 96.5% | 12.7% | 2.23 | 74% | 5 | 49 |
+| A2 TripoSR from photos | 96.6% | 15.4% | 2.17 | 70% | 16 | 35 |
+| Real-trained ResNet-18 (older entry, different pipeline) | 99.50% | 79.4% | 0.32 | | | |
+Paired bootstrap on per-square accuracy: A1-A0 +2.71 (CI +2.38..+3.02), A2-A0 +2.81 (+2.50..+3.13), A2-A1 +0.10 (-0.17..+0.37); same with detected corners (+2.56, +2.55, -0.01).
+Reading: real piece geometry (Staunton models or reconstructions from open photos) removes most of the K->B and P->B confusion that procedural pieces left, but the all-64 board rate is still 13-15% against 79% for the real-trained model, and K->Q (about 150 squares) is untouched by the piece source. ChessReD shows one Staunton-style set, so A1 partly matches the test set; A2 reaches the same level from photos, which supports "any pieces" for sets Staunton-like enough to be in the photo pool, but a second real test set with different pieces was not found, so wider generalisation is untested. Optional arm A3 (both pools) was not run. A0/A1/A2 each used 12 epochs (~75-90 min each on the shared GPU).
+
+## 2026-11-13: Arm A2 (TripoSR meshes reconstructed from open-licence photos)
+Train: `src/pieces/train_arms.sh A2` (12 epochs, ImageNet init, 4,803 procedural + 4,793 new renders whose pieces are the 30 gated TripoSR meshes) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A2/, results/pieces/arms.json
+
+| ChessReD2K test, 306 boards (95% bootstrap CI) | 13-class per square | all-64 boards | wrong squares / board | K recall | Q recall | B recall | N recall | K->Q / K->B / P->B counts |
+|---|---|---|---|---|---|---|---|---|
+| gt corners | 96.6% (96.3-96.9) | 15.4% (11.4-19.3) | 2.17 (1.97-2.37) | 70.3% (66.2-74.3) | 72.2% (66.8-77.3) | 83.5% (80.2-86.5) | 80.0% (76.2-83.7) | 156 / 16 / 35 |
+| det corners | 96.1% (95.6-96.5) | 14.1% (10.5-18.0) | 2.52 (2.26-2.79) | 68.6% (64.4-72.7) | 71.3% (66.1-76.4) | 81.7% (78.1-85.1) | 78.1% (74.1-82.1) | 157 / 19 / 33 |
+
+Notes: image-to-3D from real photos works and helps as much as real Staunton models here: A2 - A0 = +2.81 points per square (paired bootstrap 95% CI +2.50..+3.13, GT corners), A2 - A1 = +0.10 (CI -0.17..+0.37): no detectable difference between A1 and A2. A2 has the best queen recall (72%) and fewest P->B errors (35), A1 the best king recall (74% vs 70%) and K->B (5 vs 16). K->Q stays at ~150 for all three arms. CAVEATS: (1) ChessReD2K shows one printed board and one black/cream Staunton-style set in all 20 games (checked: one image per game); the TripoSR pool contains Staunton-style plastic and wooden pieces (set A, Sheesham, plastic_big) that look like ChessReD's set, so this does not show transfer to very different pieces; (2) only 30 meshes (3 pawns) from 14 set ids, fewer than the 60 meshes / 10 sets aimed for; post-hoc, `plastic_staunton_N0` was seen to be a garbled knight the gate missed; (3) one seed per arm.
+
+## 2026-11-13: Arm A1: real Staunton meshes (Poly Haven chess_set CC0 + Khronos ABeautifulGame CC BY 4.0)
+Train: `src/pieces/train_arms.sh A1` (12 epochs, ImageNet init, 4,803 + ~4,800 renders; design in the entry below) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A1/, results/pieces/arms_partial.json
+
+| ChessReD2K test, 306 boards (95% bootstrap CI) | 13-class per square | all-64 boards | wrong squares / board | K recall | Q recall | B recall | N recall | K->Q / K->B / P->B counts |
+|---|---|---|---|---|---|---|---|---|
+| gt corners | 96.5% (96.2-96.8) | 12.7% (8.8-16.7) | 2.23 (2.05-2.43) | 74.2% (70.6-77.8) | 65.9% (59.9-71.8) | 84.3% (81.3-87.1) | 83.6% (80.2-87.0) | 146 / 5 / 49 |
+| det corners | 96.1% (95.7-96.4) | 11.4% (8.2-15.4) | 2.52 (2.29-2.75) | 74.0% (70.1-77.6) | 64.0% (58.4-69.8) | 84.2% (81.0-87.0) | 81.5% (77.9-85.1) | 143 / 6 / 57 |
+
+Notes: same data, seeds, cameras and lights as A0; only the piece geometry differs. Big gains where the shapes are Staunton: K->B 112 -> 5, P->B 180 -> 49, K recall 52 -> 74%. K->Q is unchanged (146 vs 146). CAVEAT: ChessReD photographs one Staunton-style set, so a good part of this gain is A1 matching the test set; it does not by itself show generalisation to other pieces (see A2). 4,795 of 4,800 renders succeeded.
+
+## 2026-11-13: Arm A0: control, procedural pieces only
+Train: `src/pieces/train_arms.sh A0` (12 epochs, ImageNet init, 4,803 + ~4,800 renders; design in the entry below) · Eval: `src/pieces/eval_chessred.py` once, then `src/pieces/arm_report.py` · Output: results/pieces/eval_A0/, results/pieces/arms_partial.json
+
+| ChessReD2K test, 306 boards (95% bootstrap CI) | 13-class per square | all-64 boards | wrong squares / board | K recall | Q recall | B recall | N recall | K->Q / K->B / P->B counts |
+|---|---|---|---|---|---|---|---|---|
+| gt corners | 93.8% (93.4-94.2) | 2.3% (0.7-4.2) | 3.96 (3.71-4.23) | 52.1% (48.0-56.4) | 52.7% (46.9-58.5) | 83.0% (79.8-86.2) | 75.4% (71.5-79.2) | 146 / 112 / 180 |
+| det corners | 93.5% (93.0-94.0) | 2.3% (0.7-3.9) | 4.16 (3.86-4.46) | 52.6% (48.4-56.7) | 52.1% (46.5-57.4) | 81.3% (77.9-84.7) | 74.8% (70.7-78.8) | 137 / 114 / 152 |
+
+Notes: v2 (same procedural pieces, 4.8k renders, v1-trunk init) had 93.0% / 0.3% on the same split; doubling the procedural data with ImageNet init gives 93.8% (CI 93.4-94.2). The K/Q problem is not a data-quantity problem (K recall 52%, Q 53%). Side rule `lum` (deployable). Renders: 4,796 of 4,800 ids succeeded (4 GPU-memory errors from other jobs on the shared GPU).
+
+## 2026-11-13: Controlled comparison of piece sources: procedural vs Staunton meshes vs TripoSR meshes from real photos (DESIGN, written before any arm was trained)
+Code: src/pieces/ (tripo_batch.py, normalise_meshes.py, extract_staunton.py, blender_render.py `--piece_source/--meshlib`, mesh_sheet*.py) · Question: does swapping the procedural pieces for (A1) real Staunton models or (A2) meshes reconstructed by TripoSR from open-licence photos fix the K/Q/B/P confusion that v2 showed on real ChessReD2K photos?
+
+Arms (every arm = the same 4,803 procedural renders `part0-3` + 4,800 NEW renders; the new renders of all arms use the same ids 40000-44799, hence the same FENs, seeds, boards, colours, materials, cameras, lights and occluders; only the piece geometry source differs, enforced in code by a separate RNG stream for piece-source choices):
+| Arm | New 4,800 renders use | Mesh pool |
+|---|---|---|
+| A0 | procedural pieces (control for "more data") | none |
+| A1 | real Staunton meshes: Poly Haven `chess_set` (CC0) and Khronos ABeautifulGame (CC BY 4.0), 2 complete sets | 12 meshes |
+| A2 | TripoSR meshes from open-licence photos (Wikimedia Commons), after a manual quality gate | 30 accepted of 48 generated; 14 set ids = about 11 physical sets/objects (2 complete), 6 photographers/institutions |
+| A3 (optional) | 50/50 A1 and A2 pools | |
+Per image one set is chosen; types the set lacks are filled from another set of the pool, and 15% of types come from a random other set. Library knights get a random yaw (their facing is unknown). Colours come from the renderer's own randomised materials: all mesh colours are dropped.
+Training: `train_squares.py`, ImageNet init (NOT the v1 trunk that v2 used), same recipe and epochs for every arm; BoardNet fixed (results/pieces/board/board.pt). Hyper-parameters chosen on synthetic validation only (last 150 renders of each arm). Each arm is evaluated ONCE on the ChessReD2K test split (306 images), with ground-truth corners and with detected corners; metrics: 13-class per-square accuracy, boards all-64 right, mean wrong squares per board, recall of K/Q/B/N, counts of K->Q, K->B, P->B, bootstrap 95% CIs over boards (2,000 resamples).
+Caveats fixed in advance: (1) ChessReD photographs one Staunton-style set, so A1 gaining partly means matching that set; A2 is the arm that tests "any pieces", but its pool is small (30 meshes, only 3 pawns) and lower quality than A1's; (2) no second per-square-labelled real test set with a different piece set and a usable licence was found, so the "any pieces" claim stays untested on a real set other than ChessReD's; (3) results are one training seed per arm.
+
+## 2026-11-10: Piece recognition, v2 (wider crops, robust board fit), still zero-shot on ChessReD2K
+Code: src/pieces/ (this commit) · Data: same 4,803 renders as v1 · Commands: `src/pieces/train_squares.py --epochs 12 --init <v1 trunk>` (canvas S=56, 2.7 squares headroom, ROI 2.4 up / 0.9 sideways), board net unchanged (v1), `src/pieces/eval_chessred.py` (3.9 min for 2,078 images), `src/pieces/bench.py` · Output: results/pieces/eval_v2/
+
+Test split (3 games, 306 boards). v1 numbers in the entry below.
+
+| | occupancy | piece type | 13 classes | boards all-64 right | wrong squares / board |
+|---|---|---|---|---|---|
+| Real-trained ResNet-18 baseline | 99.97% | | 99.50% | 79.4% | 0.32 |
+| v1, GT corners | 99.46% | 92.17% | 92.14% | 0.0% | 5.03 |
+| **v2, GT corners** | 99.57% | 93.05% | 93.02% | 0.3% | 4.46 |
+| **v2, detected corners (end to end, orientation from labels)** | 99.02% | 92.62% | 92.58% | 0.3% | 4.75 |
+
+All annotated photos (2,078): v2 GT corners 92.90% (13 cls), 99.55% occupancy; detected corners 91.98%, 98.61%.
+Side rule (test, GT corners): lum 93.02%, oracle 93.02%, "nearer rank 1" 92.99%. Side wrong on 5 of 4,994 right-type squares.
+Per-class recall (test, GT corners): empty .995, P .902, N .719, B .767, R .736, Q .593, K .482 (v1: Q .379, K .356). Main confusions: K->Q (195), K->B (79), P->B (205), Q->B (72).
+Board detection, new corner-subset fit (all 2,078 / the 600-subset / test): within 0.1 sq 66.8% / 67.5% / 66.7%; within 0.25 sq 87.8% / 88.0% / 87.6%; within 0.5 sq 89.4% / 89.5% / 90.2%; gross errors (> 2 sq) 0.4% (v1 fit: 7.6%); median 0.08 sq. Classical detector, same 600: 65.3% (counts a 90 deg turn as failure).
+Speed: 39 ms per board (detect + rectify + 64 squares, fp16, RTX 4060 Laptop, 1536 px input; image decoding excluded).
+
+Notes:
+- The headroom change fixed part of the K/Q problem (Q recall .38 -> .59, K .36 -> .48) but boards are still never all right: the remaining K/Q/B/P confusions are probably shape realism of the procedural pieces (untested). Synthetic validation type accuracy is 96.3% (v2, visible squares), so the remaining gap is mostly domain gap, not under-training.
+- Crop geometry (headroom and side margin) was chosen from ChessReD2K TRAIN-split box statistics (`src/pieces/lean_stats.py`), never from the test split.
+- Gross board failures came from picking two corner peaks next to each other; fixed by scoring 4-subsets with the lattice evidence. The rest are ~0.5-0.7 sq outward errors at the printed border line, which synthetic boards lack.
+- Orientation (a1) is taken from the labels in every "corners" row, so 'end to end' means up to a 4-fold rotation of the board.
+
+## 2026-11-09: Piece recognition trained only on synthetic renders, tested zero-shot on real ChessReD2K photos (v1)
+Code: src/pieces/ @ commit "feat(pieces): Blender synthetic renderer ..." (canvas S=64 geometry) · Data: 4,803 Blender renders (`data/pieces/synth/part0-3`, seed 7, 16 samples + OptiX denoise, ~3 images/s with 4 processes), FENs from lichess 2013-01 PGNs, Poly Haven CC0 HDRIs/textures. NO real image used for training or tuning. Test: ChessReD2K (4TU, CC BY-NC-SA 4.0), official game-disjoint test split = 3 games / 306 images (same as the real-trained baselines), plus the 600-image board subset and all 2,078 annotated images · Commands: `blender -b -P src/pieces/blender_render.py -- ...`, `src/pieces/train_board.py --epochs 8`, `src/pieces/train_squares.py --epochs 10`, `src/pieces/eval_chessred.py` (2.7 min on the laptop for 2,078 images) · Output: results/pieces/eval_v1/
+
+Per-square recognition, ground-truth corners and orientation (so it is comparable with the real-trained classifier), test split, 306 boards:
+
+| Model | trained on | occupancy | piece type (7 classes) | 13 classes (type + side) | boards all-64 right | wrong squares / board |
+|---|---|---|---|---|---|---|
+| Real-trained ResNet-18 (RESULTS 13-class) | ChessReD2K train (real) | 99.97% | | 99.50% | 79.4% | 0.32 |
+| **This: SquareNet v1, zero-shot** | synthetic only | 99.46% | 92.17% | 92.14% | **0.0%** | 5.03 |
+| This, predicted corners (BoardNet) | synthetic only | 96.66% | 89.54% | 89.36% | 0.3% | 6.81 |
+
+Sides with arbitrary colours: squares with the right type that got the wrong side = 7 / 4,848 (99.86% right) using 2-means on learned embeddings. Single-image rule "lighter cluster is White" gives the same 13-class number as the oracle assignment; the "cluster nearer rank 1" rule is 0.02 points lower.
+Per-class recall of the type (test): empty .993, pawn .922, knight .651, bishop .778, rook .693, queen .379, king .356. Queens and kings are mostly called bishops (K->B 203, Q->B 135 of 3,000+).
+
+Board detection (BoardNet, heatmaps + RANSAC lattice fit; success = max corner error <= 0.1 square, scored up to a 4-fold rotation, so it is MORE lenient than the baseline, which counted a 90 deg error as a failure):
+
+| Subset | n | found | <= 0.1 sq | <= 0.25 sq | median error |
+|---|---|---|---|---|---|
+| 600-image subset used for the classical detector | 600 | 100% | 63.7% | 82.0% | 0.081 sq |
+| test split | 306 | 100% | 64.1% | 83.3% | 0.082 sq |
+| all annotated | 2,078 | 100% | 63.4% | 82.3% | 0.083 sq |
+| classical detector (src/board), same 600 | 600 | | 65.3% (86.5% when it reports confidence) | | |
+
+Notes:
+- First finding: sides and occupancy transfer from synthetic to real; piece type does not yet (K/Q/B). Two causes found by looking at failures: (1) tall pieces lean far past the crop: on real train-split boxes the top of a piece sits 1.18 squares above its square centre (median), 2.0 (p90), 3.3 (p99), while v1 only gave 1.5 squares of headroom; (2) procedural K/Q/B shapes are probably still too unlike real Staunton sets (untested).
+- Board failures: (a) 7.6% of images give a 7-8 square error because two nearby corner peaks were chosen (twisted quad); fixed in the v1b inference (see next entry). (b) the rest are ~0.5-0.7 square outward errors: ChessReD boards have a printed border line and coordinate letters, mine do not.
+- The peak height `score` carries no information about correctness (0.83-0.88 everywhere), so it cannot be used as a confidence.
+- The side/orientation rule needs the a1 corner, taken here from the labels. The real robot knows it from the fixed camera and the starting position.
+- Occlusion ("covered by arm") is measured on synthetic validation only (99.4% head accuracy); no real image has an arm.
+- Not run: image-to-3D (see survey), the robot camera, Kripner's frames.
+
 ## 2026-11-07: Decomposed move with scripted skills over a board-pose grid (reference for E3)
 Code: src/policy/eval_moved.py, src/sim/moved_board.py · Command: `.venv-sim/bin/python src/policy/eval_moved.py --mode hybrid --skill scripted --pose-from {fixed,detected,true} --k 20` · Output: results/eval_moved_hybrid_scripted_*/
 
