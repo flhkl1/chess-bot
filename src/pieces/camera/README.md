@@ -60,6 +60,8 @@ Validation (72 configurations: squares 30.9, 35, 40, 45, 50, 57 mm x borders 10,
 at least 40 px per square in all but two (39 px) and the mount height at most 700 mm in all but two (702, 700 rounded). Deck: [results/pieces/camera/feh/](../../../results/pieces/camera/feh/) (open with `feh -S name results/pieces/camera/feh/*.png`; overview first).
 
 ## Diagonal camera and earlier occlusion study
+(The numbers below, including Kripner's 392 mm lens height, belong to the diagonal-camera study and the old fixed-overhead assumption. The overhead camera spec is ONLY what `overhead_pose.py` prints; for the long arm / 57 mm board that is lens height 664-691 mm, pole base about (230, -165) mm from the pan axis.)
+
 
 Pipeline (all CPU; heavy steps go through `dibs`), run from the repo root with the chess-bot venv. Diagonal-camera study (final): `complement.py` -> `complement_analyze.py` -> `mount_check.py` -> `export_pose.py` -> `figs3.py` -> `deck2.py`; steps 1-6 below are the earlier occlusion study:
 
