@@ -7,9 +7,9 @@ Question: with real statics / FEA software, is the long-arm SO-101 (follower and
 | # | check | SF found (target) | status |
 |---|---|---|---|
 | 1 | Forearm plate, all loads incl. servo stall | in-plane >= 9.0, layer >= 3.6 (2-3) | PASS |
-| 2 | Upper-arm plate rails / yoke, all loads | in-plane >= 8.8, layer >= 3.8 away from the ear (2-3) | PASS |
+| 2 | Upper-arm plate (gusseted ear, 1.8 mm bricks), 11 cases incl. stall | in-plane >= 8.1, layer >= 4.1 sustained / >= 3.0 stall (3 / 2) | PASS |
 | 3 | Spring ear root, first ear (v1) | layer 2.2 sustained (3), 1.9-2.9 stall (2) | FAIL |
-| 4 | Spring ear root, print kit's gusseted ear (6 perimeters) | layer 8.7 sustained at 2.4 mm bricks (v1: 5.0 at the same mesh, 2.2 at 1.5 mm), 10.5 at 1.8 mm; stall 7.1 (target 3 / 2) | PASS (follower stall re-run at 1.8 mm pending) |
+| 4 | Spring ear root, print kit's gusseted ear (6 perimeters) | layer 9.7 sustained, 7.3-8.2 stall at 1.8 mm bricks (v1: 5.0 at 2.4 mm, 2.2 at 1.5 mm); target 3 / 2 | PASS |
 | 5 | Shoulder bracket + spring post (31 N max spring) | in-plane >= 5.8, layer >= 3.9 (2); 100 N design load layer 0.8 | PASS (spring < 45 N) |
 | 6 | Horn screws, 4 x M3 at stall | bearing SF 8-16 vs yield (2) | PASS |
 | 7 | Horn-hole layer adhesion in the yoke at stall | 1.8 (tets) - 3.3 (bricks) (2); operating 4.5 (3) | MARGINAL: 6 perimeters around the holes |
@@ -60,7 +60,7 @@ Targets: SF >= 3 for sustained loads (gravity, spring: PLA creeps), >= 2 for tra
 | Forearm plate | servo stall, 5 TCP directions + pan stall | rails 2.3-3.3 MPa, yoke 3.3-4.4 MPa | in-plane >= 9.0, layer >= 3.6 (2) | **PASS** |
 | Upper arm plate (follower), spring ear v1 | far reach + spring (sustained) | rails 1.2 MPa; ear root sigma_zz 3.1 + tau 3.6 MPa | in-plane 22.7; layer **2.2** (3) | **FAIL (ear root)** |
 | Upper arm plate, spring ear v1 | servo stall (5 directions + lateral) | yoke 3.4-4.6 MPa | in-plane >= 8.8; layer 1.9-2.9 (2) | marginal (stall_lateral 1.9) |
-| Upper arm plate, gusseted ear (print-kit-split) | far reach + spring, stall | ear root layer 8.7 / 7.1 (2.4 mm bricks), 10.5 (1.8 mm) | layer >= 7.1 (3 / 2) | **PASS** |
+| Upper arm plate, gusseted ear (print-kit-split) | far reach + spring, stall | ear root layer 9.7 sustained, 7.3-8.2 stall (1.8 mm bricks) | in-plane >= 8.1, layer >= 3.0 (3 / 2) | **PASS** |
 | Leader forearm plate, 20 N hand force at the handle | down / up at the far and bent pose | yoke 6-7 MPa | in-plane 3.1-3.5, layer **1.1-1.6** (2) | **FAIL at 20 N**, PASS up to about 11 N |
 | Leader upper arm (gusseted ear plate) | 20 N hand force, 5 directions, 2 poses | yoke 17-18 MPa at 20 N | in-plane 2.0-3.5, layer **0.63-1.2** (2) | **FAIL at 20 N**, PASS up to about 6 N (4.5 N.m joint torque) |
 | Shoulder bracket (Rotation_Pitch) + spring post | stall, far reach, spring working max 23.6 N / hard stop 31.2 N | post 2.7 MPa, pocket body 6-8 MPa, pan flange 2-6 MPa | in-plane >= 5.8, layer >= 3.9 (2), sustained layer 4.4 (3) | **PASS** |
@@ -109,11 +109,11 @@ Hot-spot stress is the 99.9th percentile of the max principal stress in the shel
 | upper arm, ear v1, 1.5 mm bricks | `stall_lateral` | transient | 2 | 17.4 (pocket_end) | 1.9 (rails) | **FAIL** |
 | upper arm, ear v1, 1.5 mm bricks | `stall_lateral_mid` | transient | 2 | 8.8 (pocket_end) | 2.1 (pocket_end) | **PASS** |
 
-With the gusseted ear (upper arm, 1.8 mm bricks) the `rails` layer SF at the ear root is 10.5 sustained instead of 2.2; the remaining upper-arm layer SF is at the yoke holes (3.3-4.1).
+With the gusseted ear (upper arm, 1.8 mm bricks, all 11 cases) the `rails` layer SF at the ear root is 9.7 sustained and 5.9-11.3 across the stall cases instead of 2.2; the weakest remaining spot is the yoke holes (layer SF 3.0 stall down, 3.7-6.6 otherwise).
 
 ### 3.2 Spring ear
 
-The first ear (v1) has a sharp inside corner where its I-section strut meets the rail (print x = 70, y = 66, z = -2 mm, ear printed pointing up): sigma_zz 3.1 MPa and tau_xz 3.6 MPa at the 25 N working load, interlayer SF 2.2 with 1.5 mm bricks, and the hot spot **grows as the mesh is refined** (SF 5.0 at 2.4 mm), the signature of a singular corner; beam theory gives a nominal strut stress below 1 MPa. The print kit's gusseted ear (root widened from +-9 to +-15 mm over the last 10 mm, 6 perimeters; branch `print-kit-split`) gains 1.5-1.7x at equal mesh (layer SF at the ear root, 2.4 mm bricks: far reach 5.0 -> 8.7, stall down 4.7 -> 7.1, push-in 4.8 -> 7.1) and has SF 10.5 at 1.8 mm for the sustained far-reach load, i.e. PASS for 3 sustained / 2 transient. A real root fillet R >= 3 mm is still advisable because a sharp inside corner never converges. Spring post on the shoulder bracket: SF 16 in-plane / 11 layer at 27 N, but at the 100 N design load the pan-flange layer SF falls to 0.8: the spring must stay below about 45 N (31 N at the hard stop).
+The first ear (v1) has a sharp inside corner where its I-section strut meets the rail (print x = 70, y = 66, z = -2 mm, ear printed pointing up): sigma_zz 3.1 MPa and tau_xz 3.6 MPa at the 25 N working load, interlayer SF 2.2 with 1.5 mm bricks, and the hot spot **grows as the mesh is refined** (SF 5.0 at 2.4 mm), the signature of a singular corner; beam theory gives a nominal strut stress below 1 MPa. The print kit's gusseted ear (root widened from +-9 to +-15 mm over the last 10 mm, 6 perimeters; branch `print-kit-split`) gains 1.5-1.7x at equal mesh (layer SF at the ear root, 2.4 mm bricks: far reach 5.0 -> 8.7, stall down 4.7 -> 7.1, push-in 4.8 -> 7.1) and with 1.8 mm bricks and all 11 follower cases (`results/structural/fe/upper_e140_150_g18_PLA.json`) the ear-root layer SF is 9.7 sustained and 7.3-8.2 at servo stall, the weakest layer SF anywhere on the upper arm is 3.0 (yoke holes, stall down), in-plane SF >= 8.1: PASS for 3 sustained / 2 transient. A real root fillet R >= 3 mm is still advisable because a sharp inside corner never converges. Spring post on the shoulder bracket: SF 16 in-plane / 11 layer at 27 N, but at the 100 N design load the pan-flange layer SF falls to 0.8: the spring must stay below about 45 N (31 N at the hard stop).
 
 ### 3.3 Credibility
 

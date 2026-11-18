@@ -16,7 +16,7 @@ Result:
 | question | answer |
 |---|---|
 | links break? | No. Servo stall (largest load): shell stress 3-5 MPa vs 45 MPa; in-plane SF >= 9 on both plates, bracket >= 5.8, horn screws 100 N each (SF 8-16) |
-| weak printed spots | spring-ear root (first ear layer SF 2.2 sustained, target 3; gusseted ear 8.7-10.5 PASS), leader yokes at 20 N hand force (layer SF 1.1 forearm, 0.63 upper arm; allowable 11 N / 6 N), horn holes at stall (SF 1.8-3.3, target 2), splice friction grip (SF 1.1-1.3 after creep) |
+| weak printed spots | spring-ear root (first ear layer SF 2.2 sustained, target 3; gusseted ear 9.7 sustained / 7.3-8.2 stall, all 11 cases PASS), leader yokes at 20 N hand force (layer SF 1.1 forearm, 0.63 upper arm; allowable 11 N / 6 N), horn holes at stall (SF 1.8-3.3, target 2), splice friction grip (SF 1.1-1.3 after creep) |
 | stable? | No with the planned base: 250x250x12 plate free-standing or with 2 rear clamps fails every case (lifts about the REAR edge). 4 corner hold-downs pass: worst pull 6 N operating, 112-150 N blocked TCP / collision, 269 N leader yank; M4 inserts / T-nuts (600 N) pass, #8 screws (250 N) fail the yank; or 18 mm plywood sheet with 4 desk clamps <= 106 N each |
 | servo torque | far corner 2.41 N.m without spring (82% of stall), 1.33 with; IK AMAX (needs 9 N.m) not deliverable |
 | spring sign flips | gravity-driven; pan axis >= 100 mm from the board edge makes the shoulder torque one-sided at all 128 poses (lowest lift -49.5 deg) |
