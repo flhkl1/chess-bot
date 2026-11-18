@@ -3,11 +3,12 @@
 Parametrised by Layout.piece_scale. Meshes are written to a cache dir at scene build time."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
 
-from .geometry import PIECE_SETS
+from .geometry import MESH_SETS, PIECE_SETS
 
 SEG = 28
 
@@ -94,6 +95,37 @@ def write_meshes(cache: Path, scale: float = 1.0, pset: str = "kripner") -> dict
             parts.append(f)
         out[typ] = dict(visual=vis, parts=parts, height=PIECE_SETS[pset][typ]["h"] * scale,
                         mass=PIECE_SETS[pset][typ]["mass"] * scale ** 3, pts=pts)
+    if pset in MESH_SETS:
+        _mesh_visuals(out, cache, scale, pset)
+    return out
+
+
+MESH_DIR = Path(os.environ.get("IK_PIECE_MESHES", "/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/data/pieces/meshes/lib_staunton"))
+
+
+def _mesh_visuals(out, cache, scale, pset):
+    """Replace the lathe visual by the real Staunton mesh (if the OBJ library is present), upright, centred, scaled."""
+    import json
+
+    import trimesh
+    info = json.load(open(Path(__file__).resolve().parent / "assets" / "mesh_profiles.json"))[pset]
+    for t, typ in zip("KQRBNP", ("king", "queen", "rook", "bishop", "knight", "pawn")):
+        src = MESH_DIR / f"{pset}_{t}0.obj"
+        dst = cache / f"{pset}_{typ}_s{scale:.3f}_realvis.obj"
+        if not src.exists():
+            continue
+        if not dst.exists():
+            m = trimesh.load(src, force="mesh")
+            up = info[t]["up"]
+            lat = [i for i in range(3) if i != up]
+            v = np.asarray(m.vertices, float) * info["scales"][t] * scale
+            c = np.array(info[t]["center"]) * scale
+            P = np.zeros_like(v)
+            P[:, 0], P[:, 1] = v[:, lat[0]] - c[0], v[:, lat[1]] - c[1]
+            P[:, 2] = v[:, up] - v[:, up].min()
+            m.vertices = P
+            m.export(dst)
+        out[typ]["visual"] = dst
     return out
 
 

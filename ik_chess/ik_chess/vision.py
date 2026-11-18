@@ -136,3 +136,18 @@ class WristLocator:
                         best = (s, c)
         self.last = dict(img=img, mask=mask, score=best[0])
         return best[1], best[0]
+
+
+class Refiner:
+    """refiner(motion, name, believed_xy, typ=None) -> (xy estimate, score): one WristLocator per robot."""
+    TYP = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
+
+    def __init__(self, world, rot_deg=0.0, trans_mm=0.0, seed=0):
+        self.w = world
+        self.loc = [WristLocator(world, k, rot_deg, trans_mm, seed + k) for k in range(world.nrob)]
+        self.rot_deg, self.trans_mm = rot_deg, trans_mm
+
+    def __call__(self, mo, name, c_xy, typ=None):
+        typ = typ or self.TYP[self.w.typ[name]]
+        est, sc = self.loc[mo.k].locate(typ, bool(self.w.white[name]), c_xy)
+        return est, sc

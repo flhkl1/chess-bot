@@ -36,6 +36,21 @@ PIECE_SETS = {
     "chunky": _variant(0.92, 1.1, 1.3),
     "tallking": _variant(1.0, 1.0, 1.0, tall={"king": 1.15, "queen": 1.08, "pawn": 0.92}),
 }
+def _load_mesh_sets():
+    import json
+    from pathlib import Path
+    f = Path(__file__).resolve().parent / "assets" / "mesh_profiles.json"
+    if not f.exists():
+        return {}
+    names = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
+    out = {}
+    for pre, ent in json.load(open(f)).items():
+        out[pre] = {names[t]: dict(h=ent[t]["h"], mass=ent[t]["mass"], r=ent[t]["r"]) for t in names}
+    return out
+
+
+MESH_SETS = _load_mesh_sets()        # real Staunton meshes (profiles for collision, the mesh itself as visual)
+PIECE_SETS.update(MESH_SETS)
 PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 
@@ -226,15 +241,15 @@ class Layout:
 DEFAULT = Layout()
 
 
-def layout_for(square: float, arm: str = "stock", near_gap: float = 0.080, two_robots: bool = False,
-               robot_white: bool = False, **kw) -> Layout:
+def layout_for(square: float, arm: str = "stock", near_gap: float | None = None, two_robots: bool = False,
+               robot_white: bool = False, border: float = 0.015, **kw) -> Layout:
     """Board of `square` metres with pieces scaled to match. The pan axis is 38.8 mm ahead of the arm origin and the board's
     near playing-area edge `near_gap` beyond it (centre y = 0.0388 + near_gap + 4 s). Trays sit beside the board; the
     clock sits between the two tray blocks on the +X side at the board's mid line, reachable from both sides.
     `robot_white`: colour of robot 0 (board yaw 180 when True so that rank 1 is nearest). two_robots: robot 1 opposite."""
     s = square / DEFAULT.square
+    near_gap = 0.080 if near_gap is None else near_gap   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
     cy = DEFAULT.center[1] if arm == "stock" else 0.0388 + near_gap + 4 * square
-    border = 0.0235 * s
     pitch = square * 1.1
     cols = 3
     xin = 4 * square + border + 0.02

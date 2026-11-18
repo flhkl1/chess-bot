@@ -25,7 +25,7 @@ for nm in names:
     fen, uci = CASES[nm]
     b = chess.Board(fen); mv = chess.Move.from_uci(uci)
     assert mv in b.legal_moves, (nm, 'illegal test move')
-    L = layout_for(SQ, ARM, robot_white=b.turn)
+    L = layout_for(SQ, ARM, robot_white=b.turn, **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
     w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), arm=ARM)
     w.reset_arms()
     mo = Skills(w); p = Player(w, mo, os.environ.get("IK_MODE", "oracle")); p.reset(b)
