@@ -9,35 +9,13 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from core import ebin, ece, fit_calibration, fit_recal, posteriors, uncertainty
+from core import stack, fit_full, ebin, ece, fenit_groups, fit_calibration, fit_colour_k, fit_recal, posteriors, pwhite, uncertainty
 
 OUT = "results/pieces/probe"
 R = pickle.load(open(f"{OUT}/raw.pkl", "rb"))
 S = {}
 for r in R:
     S.setdefault(r["set"], []).append(r)
-
-
-def stack(rs):
-    return np.concatenate([r["type"] for r in rs]), np.concatenate([r["lum"] for r in rs]), np.concatenate([r["y"] for r in rs]).astype(int), np.concatenate([[ebin(r["elev"])] * 64 for r in rs])
-
-
-def fenit_groups(rs, thr=12):
-    Y = np.array([r["y"] for r in rs])
-    d = (Y[:, None] != Y[None]).sum(-1)
-    lab = -np.ones(len(rs), int)
-    c = 0
-    for i in range(len(rs)):
-        if lab[i] < 0:
-            st = [i]
-            lab[i] = c
-            while st:
-                j = st.pop()
-                for k in np.where((d[j] <= thr) & (lab < 0))[0]:
-                    lab[k] = c
-                    st.append(k)
-            c += 1
-    return lab
 
 
 def metrics(P, Y, E):
@@ -66,7 +44,8 @@ def probs(rs, cal):
 
 # ---- calibrators
 Lv, lv, yv, ev = stack(S["vid_val"] + S["reds_val"])
-cal_val = fit_calibration(Lv, lv, yv)
+RAWC = {"T": 1.0, "a": 4.0, "b": 0.475}
+cal_val = fit_full(S["vid_val"] + S["reds_val"])
 fen = S["fenit"]
 grp = fenit_groups(fen)
 folds = np.array([hash(int(g)) % 5 for g in grp])
@@ -79,9 +58,8 @@ models = {"raw": None, "val_T": cal_val}
 
 def fit_regime(rs, base):
     L, l, y, e = stack(rs)
-    cb = fit_calibration(L, l, y, bins=e, init=(base["T"], base["a"], base["b"]))
-    cT = dict(cb)
-    cR = fit_calibration(L, l, y, init=(base["T"], base["a"], base["b"]))
+    cb = fit_full(rs, bins=True, init=(base["T"], base["a"], base["b"]))
+    cR = fit_full(rs, init=(base["T"], base["a"], base["b"]))
     cR["recal"] = fit_recal(L, y, e, cR["T"])
     return cb, cR
 
@@ -95,7 +73,7 @@ P_by = {}  # per set, per calibrator: (n,13) in the order of stack()
 for name in ("vid_val", "vid_test", "reds_val", "reds_test", "fenit"):
     rs = S[name]
     L, l, y, e = stack(rs)
-    P = {"raw": probs(rs, {"T": 1.0, "a": 4.0, "b": 0.475}), "val_T": probs(rs, cal_val)}
+    P = {"raw": probs(rs, RAWC), "val_T": probs(rs, cal_val)}
     if name == "fenit":  # grouped CV
         pb, pr = np.zeros((len(y), 13)), np.zeros((len(y), 13))
         for k in range(5):

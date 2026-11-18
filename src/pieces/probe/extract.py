@@ -1,6 +1,6 @@
 # ruff: noqa: SIM115
 """Step 1 of the probe pipeline (issue #21): run the overhead model (multiset DINOv2 ViT-S, upright crops) ONCE on every evaluation photo and store its raw outputs per square
-(logits of the 7 types, the occupancy logit, the luminance head), in chess square order (r*8+f), with the ground-truth labels and the camera elevation. Everything else
+(logits of the 7 types, the occupancy logit, the luminance head, the 8-d colour embedding), in chess square order (r*8+f), with the ground-truth labels and the camera elevation. Everything else
 (calibration, uncertainty, probing, fusion) is numpy on this file, so it needs no GPU.
 Sets (corners = ground truth, orientation known): vid_val / vid_test (items_cls_val / items_test: held-out YunkerChess+ChessFlow frames), reds_val / reds_test (ChessReD2K),
 fenit (299 photos, gt_all.json).
@@ -51,9 +51,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--ckpt", default=CKPT)
+    ap.add_argument("--arch", default="dinos-ft-upright")
+    ap.add_argument("--sets", default="vid_val,vid_test,reds_val,reds_test,fenit")
     a = ap.parse_args()
     items = items_video("val") + items_video("test") + items_reds() + items_fenit()
-    net = make_net("dinos-ft-upright").cuda().eval()
+    items = [it for it in items if it["set"] in a.sets.split(",")]
+    net = make_net(a.arch).cuda().eval()
     net.load_state_dict(torch.load(a.ckpt))
     rows = []
     for n, it in enumerate(items):
@@ -65,12 +68,12 @@ def main():
         f = it.get("f") or float(max(h, w))
         K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1.0]])
         with torch.autocast("cuda", dtype=torch.float16), torch.no_grad():
-            o = net(x, torch.from_numpy(nadir_canvas(c, K, q))[None].cuda())
+            o = net(x, torch.from_numpy(nadir_canvas(c, K, q))[None].cuda()) if getattr(net, "needs_nadir", False) else net(x)
         perm = canvas_perm(i)
         r = {k: it[k] for k in ("id", "set", "video", "move", "cam") if k in it}
         r["y"] = np.asarray(it["y"], np.int8)
         r["elev"] = float(focal_elev(c, w, h)[1])
-        for k in ("type", "occ", "lum"):
+        for k in ("type", "occ", "lum", "emb"):
             v = o[k].float().cpu().numpy()[0]
             z = np.zeros_like(v)
             z[perm] = v
