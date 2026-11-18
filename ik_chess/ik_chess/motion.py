@@ -168,6 +168,7 @@ class Motion:
         self.log_ik = False
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
+        self.place_log = []
         self.plan_sink = None          # callable(dict) -> None: receives every executed trajectory (planned TCP polyline) for traces / viewers
         self._kind = "move"
         self._reach = {}
@@ -706,6 +707,11 @@ class Skills(Motion):
                                 qs = None
                     if blocked0 and qs is not None:
                         raise Fail("plan_grasp", "no collision-free grasp on the refined centre either")
+                    if qs is not None and d_est > 0.005 and sc > 0.4:
+                        # the camera says the piece is >5 mm from where we would grasp, and no collision-free descent onto the refined centre exists:
+                        # descending anyway closes the jaws on nothing; fail now so the retry uses another heading
+                        self._open(g_open)
+                        raise Fail("plan_grasp", f"refined centre ({d_est*1000:.0f} mm off) not reachable collision-free at this heading")
                 if blocked0 and qs is not None and not (0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0)):
                     raise Fail("plan_grasp", "blocked at the square centre and the wrist look gave no usable refinement")
                 if qs is not None:
@@ -855,8 +861,11 @@ class Skills(Motion):
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
+        e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         self._open(plan["g_open"])
         self.srv.wait(0.1)
+        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
+                                   tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0)))
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"
         self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
