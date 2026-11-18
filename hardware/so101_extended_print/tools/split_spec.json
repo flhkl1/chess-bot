@@ -1,0 +1,176 @@
+{
+ "Upper_arm_SO101_plus140_spring": {
+  "link": "upper arm (+140 mm, with the spring ear)",
+  "source": "stl/long_arm/Upper_arm_SO101_plus140_spring.stl",
+  "cut_long_coordinate_mm": 130.2,
+  "long_axis": "y",
+  "width_axis": "x",
+  "rails": [
+   {
+    "rail_w": 18.080753326416016,
+    "rail_depth": 24.00118637084961,
+    "tenon_w": 12.0,
+    "tenon_h": 8.0,
+    "bolts_l": [
+     92.19999999999999,
+     110.19999999999999,
+     150.2,
+     168.2
+    ],
+    "bolt_w": 16.893949508666992
+   },
+   {
+    "rail_w": 18.076976776123047,
+    "rail_depth": 24.0013427734375,
+    "tenon_w": 12.0,
+    "tenon_h": 8.0,
+    "bolts_l": [
+     92.19999999999999,
+     110.19999999999999,
+     150.2,
+     168.2
+    ],
+    "bolt_w": 50.970441818237305
+   }
+  ],
+  "plate": {
+   "length": 96.0,
+   "thickness": 5.0,
+   "gap": 0.15,
+   "count": 4
+  },
+  "bolt": {
+   "size": "M3 x 20 socket cap, nyloc M3",
+   "hole": 3.4,
+   "counterbore": [
+    6.2,
+    3.0
+   ],
+   "nut_pocket_af": 6.1,
+   "nut_pocket_depth": 4.2,
+   "count_per_rail": 4,
+   "offsets_from_cut": [
+    -38.0,
+    -20.0,
+    20.0,
+    38.0
+   ]
+  },
+  "tenon": {
+   "length": 14.0,
+   "height": 8.0
+  },
+  "piece_extents_on_bed_mm": {
+   "A": [
+    144.2,
+    52.2,
+    24.5
+   ],
+   "B": [
+    152.0,
+    69.5,
+    46.0
+   ]
+  },
+  "check": {
+   "volume_one_piece": 232045.47086403018,
+   "volume_assembled": 228732.5560363005,
+   "max_dev_mm": 2.797447713670651,
+   "p99_dev_mm": 3.184512263866197e-06,
+   "p999_dev_mm": 1.47430629117902,
+   "mean_dev_mm": 0.005064283000090876,
+   "frac_points_over_0p3mm": 0.00455,
+   "watertight": [
+    true,
+    true
+   ]
+  }
+ },
+ "Under_arm_SO101_plus150": {
+  "link": "forearm (+150 mm)",
+  "source": "stl/long_arm/Under_arm_SO101_plus150.stl",
+  "cut_long_coordinate_mm": 140.4,
+  "long_axis": "x",
+  "width_axis": "y",
+  "rails": [
+   {
+    "rail_w": 10.0,
+    "rail_depth": 24.000050097703934,
+    "tenon_w": 4.0,
+    "tenon_h": 8.0,
+    "bolts_l": [
+     102.4,
+     120.4,
+     160.4,
+     178.4
+    ],
+    "bolt_w": 9.101158142089844
+   },
+   {
+    "rail_w": 9.999992370605469,
+    "rail_depth": 24.00000050663948,
+    "tenon_w": 3.9999923706054688,
+    "tenon_h": 8.0,
+    "bolts_l": [
+     102.4,
+     120.4,
+     160.4,
+     178.4
+    ],
+    "bolt_w": 51.10183334350586
+   }
+  ],
+  "plate": {
+   "length": 96.0,
+   "thickness": 5.0,
+   "gap": 0.15,
+   "count": 4
+  },
+  "bolt": {
+   "size": "M3 x 20 socket cap, nyloc M3",
+   "hole": 3.4,
+   "counterbore": [
+    6.2,
+    3.0
+   ],
+   "nut_pocket_af": 6.1,
+   "nut_pocket_depth": 4.2,
+   "count_per_rail": 4,
+   "offsets_from_cut": [
+    -38.0,
+    -20.0,
+    20.0,
+    38.0
+   ]
+  },
+  "tenon": {
+   "length": 14.0,
+   "height": 8.0
+  },
+  "piece_extents_on_bed_mm": {
+   "A": [
+    154.4,
+    64.5,
+    24.0
+   ],
+   "B": [
+    140.3,
+    52.4,
+    24.0
+   ]
+  },
+  "check": {
+   "volume_one_piece": 157987.25528558608,
+   "volume_assembled": 154872.89177710438,
+   "max_dev_mm": 2.977403558319705,
+   "p99_dev_mm": 6.185787985606194e-06,
+   "p999_dev_mm": 1.9563992352860369,
+   "mean_dev_mm": 0.0074282231127406955,
+   "frac_points_over_0p3mm": 0.006,
+   "watertight": [
+    true,
+    true
+   ]
+  }
+ }
+}

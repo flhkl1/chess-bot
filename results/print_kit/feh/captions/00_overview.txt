@@ -1,4 +1,4 @@
 Overview: everything to print for the long (+150 mm) SO-101, and what is optional.
-Must print (2 fit gauges + 3 long-arm parts x2 for follower AND leader): X1C 24h 24m and 649 g of PLA; MK3S+ 35h 31m.
+Must print (2 fit gauges + 3 long-arm parts x2 for follower AND leader): X1C 24h 48m and 694 g of PLA; MK3S+ 35h 31m.
 The wrist camera mount (#30) is a default print. Spare stock parts and the overhead mounts are not needed (existing overhead camera is kept).
 Estimates come from OrcaSlicer 2.5.1 and were not measured on the printers.

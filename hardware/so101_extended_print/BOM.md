@@ -14,7 +14,7 @@ horns and fasteners as the stock links; only the length changes. Reuse everythin
 | Servo 3-pin bus cables, **longer** | follower: 2 (elbow and wrist-flex), plus 1 spare; **leader: the same 2 + 1 spare** | **buy**, per #31: about +300 mm on the elbow and wrist-flex cables vs stock | The links are 125 mm longer each. We could not verify the lengths in the stock kit, so measure after dry-fitting; a 3-pin Feetech/STS cable is a few dollars (search "STS3215 3-pin cable 300 mm"). Never stretch a cable. The leader is extended too (required), so it needs the same cables. |
 | Motor control board (Waveshare Bus Servo Adapter A), USB-C cable | 1 each per arm | reuse | board accepts 9-12.6 V |
 | **12 V, 5 A or higher DC supply**, 5.5 x 2.1 mm barrel | **2** (one per arm) | **check you have both**; the old 5 V / 7.4 V supply must not be used | see "12 V buses" |
-| Table clamps | 2 | reuse | longer arm = more tipping moment: clamp both sides of the base |
+| Table clamps | optional | fallback only | the plate is held down by four corner screws (see below); rear clamps do not work |
 | Printed parts | | **print** | see `PARTS.md` |
 | Filament, PLA | ~200 g must-print (links 155 g + gauges 14 g + wrist mount 14 g + failures) | bring a 1 kg spool | ~$15-20 a spool |
 | Wrist camera mount: M3 x 8 mm screws | 2 | default (#30) | from the mount's README |
@@ -94,8 +94,7 @@ Per the user, every servo on both arms is a 12 V STS3215 (30 kg*cm). What that n
 | Extension spring, rate **at least 0.30 N/mm** (0.306 N/mm spec), 70 mm hook-to-hook free length, initial tension 2 N or less, rated for 40 N and 180 mm extended without set | 1 per arm (2) + spares | **buy and test** | spec from #31; a longer free length goes slack near vertical (cancellation 52% at 0.38 N/mm / 70 mm, 32% at 0.31 / 80 mm, 20% at 0.27 / 90 mm); take up excess free length with a non-stretch cord on the arm pin (cord = measured free length minus 70 mm). Amazon assortment (22 springs, 1.2 mm wire, 12 mm OD, 5-12 cm): https://www.amazon.com/clp/B0D1N3DKYJ . No listing states the rate, so measure it (hang-weight test in `README.md`) |
 | Printed spring anchors | 1 shoulder bracket + 1 upper arm with ear, per arm | **print** | `stl/springs/Rotation_Pitch_SO101_springpost.stl` (replaces the stock `Rotation_Pitch`) and `stl/long_arm/Upper_arm_SO101_plus140_spring.stl`; no screws or holes needed |
 | Base plate | 1 per arm | **make** | 250 x 250 x 12 mm plywood (about 0.7 kg), cut by hand; pan axis 45 mm from the front edge (front edge 68 mm from the playing area, 17 mm clear of a 51 mm border); Baltic birch 12 mm, 12 x 12 in: https://www.amazon.com/12mm-Baltic-Birch-Plywood-Sheets/dp/B07NQQNS7B |
-| C-clamps, 4 inch | 2 per arm (each at least 100 N) | reuse / buy | https://www.amazon.com/clp/B07ZWF1RQR (listed 1125 lb; the rear clamps must supply 54 N total, 31 N for a servo stall) |
-| M4 bolts | 4 per arm | buy | through the plate into the table or its underlay (yaw); any hardware store |
+| Hold-downs for the plate: **#8 x 45 mm wood screws, 4 per arm**, one in each corner, 20 mm in from the edges, into a sacrificial bench board (or M4 threaded inserts / T-nuts with M4 bolts and washers in an 18 mm ply bench) | 4 per arm | buy | clamps at the rear edge do NOT work (stability study); required pull at most 72 N per screw (follower), 68 N (leader); capacities are assumptions; links in `README.md` |
 | M5 x 20 bolts, nuts and washers | 2 per arm | buy | to bolt the base through its two slots: https://www.amazon.com/Screws-Assortment-Stainless-Washers-Combination/dp/B0F3XV8NYZ |
 | 12 V, 5 A or more DC supply, 5.5 x 2.1 mm, UL listed | **2** (one per arm) | check you have both | https://www.amazon.com/12V-5A-Universal-100-240V-Converter/dp/B0C464B3MH or https://www.amazon.com/100-240V-Supply-Adapter-Switching-5-5x2-1mm/dp/B014W2ZC68 |
 | 12 V STS3215 1/345, 30 kg*cm (about 2.94 N*m stall) | all servos | **already owned** (all 12 V per the user) | the follower holds about 2.2 N*m static at the shoulder before the spring (1.09 with it); leader gears 1/345 on shoulder and elbow |
@@ -108,3 +107,15 @@ Per the user, every servo on both arms is a 12 V STS3215 (30 kg*cm). What that n
 - **Arm hook:** 58 mm along the upper arm, 25 mm behind the plate centreline, on an ear on the back face of the -y rail; spring plane y = -18.3 mm (the middle of that rail).
 - Both pins ride inside the arm's width; the spring path stays at least 7.6 mm from every arm collision geom for shoulder_lift -60..+60 deg (arm agent); our mesh check is in `VERIFY.md`.
 - Same spring and geometry on the leader (leader peak static shoulder torque 1.91 to 0.77 N*m).
+
+## Two-piece (spliced) links: extra fasteners (only if you print the split version, issue #60)
+
+Per split link: 8 x M3 x 20 mm socket cap screws and 8 x M3 nylon-insert (nyloc) nuts (4 per rail, 2 rails). Four links (follower and leader, upper arm and forearm) need **32 screws and 32 nyloc nuts**; buy about 50 of each for spares and strip-outs.
+
+| Item | Qty | Link | Notes |
+| --- | --- | --- | --- |
+| M3 x 20 mm socket head cap screws, 304 stainless, 100 pcs | 1 pack | https://www.amazon.com/Socket-Screw-Thread-stainless-100pcs/dp/B078CXM81F | alternative pack: https://www.amazon.com/M3x20mm-Stainless-Steel-Socket-Screws/dp/B00XP4PX46 |
+| M3 nylon-insert (nyloc) nuts: kit of M3 cap screws, nyloc nuts, hex nuts and washers, 240 pcs | 1 kit | https://www.amazon.com/clp/B00R61A77C | the nuts are the item needed; check that the kit really contains nyloc nuts (the listing says so) and that the nut is the normal 4 mm high M3 |
+| Hex key 2.5 mm | 1 | any set | for the M3 socket heads |
+
+The hole is 3.4 mm, the head counterbore 6.2 x 3 mm, the nut pocket 6.1 mm across flats x 4.2 mm. Do not substitute countersunk or button heads without checking the counterbore.
