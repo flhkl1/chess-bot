@@ -1,0 +1,88 @@
+{
+ "working_poses": {
+  "n": 42,
+  "q1_deg": [
+   -57.25004285756798,
+   54.249957142432024
+  ],
+  "follower": {
+   "peak_without": 1.9199968020001936,
+   "peak_with": 0.8925213632303601,
+   "mean_cancel": 0.40371181370701625
+  },
+  "leader": {
+   "peak_without": 1.632398991086467,
+   "peak_with": 0.6049235523166334,
+   "mean_cancel": 0.4883051315109981
+  }
+ },
+ "tendon_full_range": {
+  "L_min_mm": 53.91172253806676,
+  "L_max_mm": 173.33895271420005,
+  "F_max_N": 28.624889901833413
+ },
+ "tendon_working": {
+  "L_min_mm": 53.91172253806676,
+  "L_max_mm": 143.16874856091047,
+  "F_max_N": 20.267743351372197
+ },
+ "clearance": {
+  "min_distance_to_arm_geoms_mm": 7.591129323427862,
+  "worst": [
+   "geom13",
+   "upper_arm",
+   -59.99999999999999,
+   -90.0
+  ],
+  "spring_path_min_height_mm": 125.5818966601196,
+  "note": "board top 23.5 mm, king top at 57 mm squares 118.5 mm: the path stays above that if min height > 130 mm"
+ },
+ "servo_tracking": {
+  "with_spring": {
+   "max_tracking_error_deg": 0.14367090296332805,
+   "final_error_deg": {
+    "shoulder_pan": 1.3182967776211676e-11,
+    "shoulder_lift": 0.050113067463774266,
+    "elbow_flex": 0.0565190465290447,
+    "wrist_flex": 0.0098996799988577
+   },
+   "max_shoulder_ctrl_force": 0.8730811573464052
+  },
+  "without_spring": {
+   "max_tracking_error_deg": 0.14367090296332805,
+   "final_error_deg": {
+    "shoulder_pan": 1.5192980086348808e-11,
+    "shoulder_lift": 0.1008077467342008,
+    "elbow_flex": 0.05652647484015425,
+    "wrist_flex": 0.009893522355035577
+   },
+   "max_shoulder_ctrl_force": 1.7562952996077001
+  }
+ },
+ "spec": {
+  "rate_N_per_mm": 0.277,
+  "effective_free_length_mm": 70.0,
+  "preload": "none needed: spring slack below its 70 mm free length (the arm is then within ~30 deg of vertical); initial tension <= 2 N is fine",
+  "max_force_working_N": 20.267743351372197,
+  "base_anchor_local_shoulder_body_m": [
+   0.07960080000000003,
+   -0.018277799999999695,
+   -0.09419999999999992
+  ],
+  "arm_anchor_local_upper_arm_body_m": [
+   -0.05799999999999998,
+   0.02500000000000004,
+   1.1257661469699087e-16
+  ],
+  "base_anchor_from_lift_axis_mm": {
+   "behind": 110.0,
+   "above": 40.0
+  },
+  "arm_anchor_along_upper_arm_mm": 58.0,
+  "lift_axis_world_m": [
+   0.06923450000000009,
+   -0.01827780897656997,
+   0.11659999999999995
+  ]
+ }
+}

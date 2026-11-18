@@ -17,6 +17,7 @@ Geometry: Hk = KING_RATIO * s (FIDE 95 mm / 57 mm squares ~ USCF 3.75 in / 2.25 
 from __future__ import annotations
 
 import argparse
+import sys
 import json
 from pathlib import Path
 
@@ -35,6 +36,12 @@ SIDE_OFFSET = 60.0
 TAUS = [2, 10, 15, 20, 30, 40, 45, 50, 60, 70]
 TILTS = {t: t for t in TAUS}
 ARMS = ["stock", "extended", "so6dof", "extended6dof"]
+
+
+def set_border(border_mm: float):
+    """Board border width (mm): pan axis >= border + 50 mm from the playing area, tray/clock centres border + 35 mm out (see layout.py)."""
+    import layout
+    layout.apply(sys.modules[__name__], border_mm)
 
 
 def heights(s):

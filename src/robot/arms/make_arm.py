@@ -51,6 +51,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--upper-ext", type=float); ap.add_argument("--fore-ext", type=float); ap.add_argument("--preset", choices=sorted(PRESETS))
     ap.add_argument("--name"); ap.add_argument("--out"); ap.add_argument("--dynamics-only", action="store_true")
+    ap.add_argument("--border", type=float, help="board border width in mm: print the layout (pan axis and tray distances) for it")
     a = ap.parse_args()
     if a.preset:
         du, df = PRESETS[a.preset]; name = a.name or a.preset
@@ -60,6 +61,9 @@ def main():
         du, df = a.upper_ext, a.fore_ext; name = a.name
     xml, urdf = build(du, df, name, a.out, a.dynamics_only)
     print(xml); print(urdf)
+    if a.border is not None:
+        import layout
+        print(f"layout for a {a.border:g} mm border: pan axis >= {layout.near_gap(a.border):g} mm from the playing area, tray/clock >= {layout.tray_offset(a.border):g} mm")
 
 
 if __name__ == "__main__":
