@@ -33,4 +33,93 @@ Schema (agreed with the IK agent, all metres): `board{square, border, thickness,
 ### Placement advice
 `placement_advice()` compares the gap from the pan axis to the playing-area near edge with the arm agent's reach window for the MEASURED square size, border and king height (`reach_windows.json`, from the board-size sweep of #31; a taller king needs more room at the near edge) and returns "move the board N mm toward / away from the robot", a lateral offset and the yaw.
 
-RESULTS_PLACEHOLDER
+## Results & presentation
+
+- Deck (committed, overview `01_overview.png`): [results/scene_metrology/feh/](../results/scene_metrology/feh/); open it with `cd results/scene_metrology/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`.
+- Issue [#90](https://github.com/flhkl1/chess-bot/issues/90), PR #98. Tests: `tests/test_scene_metrology.py` (geometry, no MuJoCo). Entry in [RESULTS.md](../RESULTS.md).
+- Reproduce: `ik_chess/scripts/metrology_render.py` (MuJoCo + EGL, through dibs) saves cases; `metrology_eval.py` estimates and scores them (CPU, dibs); `metrology_report.py` aggregates and calibrates sigma; `metrology_decision.py` compares planner decisions; `metrology_deck.py` builds the slides.
+
+**Bench**: 19 sim scenes (11 library sets x 7 board styles; two cameras rendered at 1280x720, estimated calibration +-0.5 deg / 1.5 mm, sensor noise 2.5/255, lighting varied, arm parked in its imaging pose). Errors are estimate minus truth, raw (no bias correction), the knight is scored as its envelope (body + head tip).
+
+| dimension | type | median abs err mm | 95th pct mm | bias mm | held-out median after bias correction | held-out 95th after correction |
+|---|---|---|---|---|---|---|
+| height | king | 2.91 | 14.59 | -3.83 | 2.14 | 11.47 |
+| height | queen | 4.54 | 9.73 | -5.05 | 3.12 | 5.74 |
+| height | rook | 1.29 | 2.45 | -1.00 | 0.74 | 2.04 |
+| height | bishop | 2.19 | 4.03 | -2.32 | 0.94 | 2.21 |
+| height | knight | 5.06 | 6.88 | -4.77 | 0.86 | 3.67 |
+| height | pawn | 3.61 | 5.04 | -2.22 | 1.53 | 7.90 |
+| base_radius | king | 1.86 | 4.38 | -2.15 | 0.66 | 3.75 |
+| base_radius | queen | 0.58 | 6.84 | -0.48 | 1.25 | 7.58 |
+| base_radius | rook | 1.86 | 4.03 | -2.21 | 0.71 | 3.08 |
+| base_radius | bishop | 0.91 | 3.01 | -1.29 | 0.60 | 3.21 |
+| base_radius | knight | 1.37 | 4.38 | -1.68 | 0.57 | 4.12 |
+| base_radius | pawn | 1.43 | 2.39 | -1.45 | 0.38 | 0.98 |
+| max_radius | king | 1.29 | 2.16 | -1.43 | 0.35 | 0.97 |
+| max_radius | queen | 0.82 | 1.74 | -0.22 | 0.46 | 7.69 |
+| max_radius | rook | 1.28 | 2.25 | -1.34 | 0.32 | 1.06 |
+| max_radius | bishop | 0.62 | 1.80 | -0.74 | 0.40 | 1.24 |
+| max_radius | knight | 3.35 | 4.85 | -2.12 | 1.87 | 5.30 |
+| max_radius | pawn | 1.05 | 1.89 | -1.19 | 0.38 | 0.78 |
+| crown_radius | king | 1.17 | 2.61 | -0.54 | 1.03 | 2.95 |
+| crown_radius | queen | 0.89 | 2.65 | -0.41 | 0.63 | 3.35 |
+| crown_radius | rook | 0.81 | 2.54 | -0.97 | 0.63 | 1.52 |
+| crown_radius | bishop | 1.07 | 2.94 | -1.32 | 0.40 | 1.79 |
+| crown_radius | knight | 1.77 | 5.79 | +0.40 | 2.10 | 7.32 |
+| crown_radius | pawn | 0.87 | 2.58 | -1.23 | 0.50 | 1.13 |
+
+| board quantity | n | median abs err mm | 95th pct mm |
+|---|---|---|---|
+| square size | 19 | 0.18 | 0.44 |
+| thickness | 19 | 0.13 | 6.03 |
+| border width | 16 | 1.00 | 2.15 |
+| surface height | 19 | 0.18 | 2.86 |
+| surface height, corners only (#35) | 19 | 1.74 | 4.00 |
+| a1 corner (frame error of the estimated calibration) | 19 | 3.54 | 6.29 |
+
+Border unknown on 3 scenes (frame the colour of the table / black on black).
+
+| height error, median / 95th pct mm | A single view | B two views | joint silhouette fit |
+|---|---|---|---|
+| king | 10.6 / 36.4 | 18.5 / 47.4 | 2.9 / 14.6 |
+| queen | 3.5 / 22.8 | 5.9 / 47.2 | 4.5 / 9.7 |
+| rook | 7.6 / 17.2 | 19.3 / 36.4 | 1.3 / 2.4 |
+| bishop | 2.6 / 14.3 | 10.5 / 35.8 | 2.2 / 4.0 |
+| knight | 2.6 / 13.6 | 11.5 / 33.9 | 5.1 / 6.9 |
+| pawn | 8.4 / 19.8 | 20.1 / 47.0 | 3.6 / 5.0 |
+
+**Uncertainty calibration**: sigma_total(dim, type) = hypot(fit sigma, floor(dim, type)), floor = RMS error on a random half of the scenes; on the other half (20 random splits) 67 % of errors are inside 1 sigma (68 % ideal) and 94 % inside 2 sigma (95 % ideal); the 95th percentile of |z| is 2.12, so k = 2.1 sigma gives 95 % coverage.
+
+### What the numbers say
+- **The board** is measured well on every board where the frame differs from the table: square size 0.2 mm, thickness 0.1 mm, surface height 0.2 mm (the wall measurement replaces the corner-only height, which is 1.7 mm median / 4 mm 95th with the estimated calibration), border 1.0 mm median. It fails, and says so, on a frame the colour of the table (border `null`, the planner and the advice assume 50 mm) and on a black wall under a black frame (thickness flagged unreliable, the corner height is kept).
+- **The joint silhouette fit beats the naive estimators by a wide margin** (heights: rook 1.3 vs 7.6 / 19 mm, pawn 3.6 vs 8 / 20 mm for A / B): the cap bias of method A and the merged neighbours of both views wreck a per-piece top, while shared per-type profiles over 32 pieces and two views absorb them. Method B (height and cap radius from the two elevations) is the worst: it solves a difference of two noisy numbers.
+- **Radii and heights are biased low by ~1-2 mm**, the UNSAFE direction for collision (a model thinner than the piece). The bias is the same sign in almost every cell, so a bias table fitted on half of the scenes and applied to the other half cuts the median error to 0.3-0.4 mm for the max radius of rook, bishop, king, pawn and to 0.7-0.9 mm for the rook / bishop / knight height (columns on the right). The bias file ships with the code (`bias.json`, `apply_bias`) and the decision test uses it.
+- **What is NOT good enough**: the king height 95th percentile (11-15 mm; the median is 2-3 mm) and the king / queen crown radius 95th percentile (3 mm). A king's cross is about 3 pixels wide at 1 px per mm and is lost by the colour segmentation in some scenes; the queen's finial likewise. That is exactly the case the wrist rule triggers on (`profile.wrist_needed`: k sigma above 3 mm for the king height or 1 mm for the crown radius). The wrist close-up as built here gives a small gain on the crown radius and none on the height (slide 10); the first batch of views was poor (rolled camera, gripper jaws in the picture), the view planner now inverts the view (distance, elevation, azimuth, upright image) and checks a ray-cast line of sight, and the re-render is queued.
+- **Knight**: modelled as a lathe body plus a head box; exported as its ENVELOPE (every slice in the head's height range reaches the head tip), which is conservative. The heading is not trusted (front and back are not separated; `has_head_orientation` is false), so the planner should treat the knight as a cylinder of the envelope radius. Its error is the largest of any piece (max radius 3.4 mm median).
+- **Uncertainty**: the fit's own sigma is 0.3-0.5 mm and meaningless next to the real errors, so sigma_total = hypot(fit sigma, floor(dimension, type)) with the floor the RMS error on a random half of the scenes. On the other half, over 20 random splits, 67 % of errors fall inside 1 sigma and 94 % inside 2 sigma, so MIN_CLEAR + 2 sigma is a calibrated 95 % margin. This calibrates the pipeline on THIS bench (sim, these sets, these boards); a real set needs one calibration run.
+
+### Planner decisions from the estimated profile
+**Decisions made from the estimated profile (8 cases): 8 agree with the true set, 0 dangerous, 0 false alarms.**
+
+| set | case | truth plan (clearance mm) | plan from the estimate (clearance mm, planned) | same plan checked on the TRUE set (mm) | verdict |
+|---|---|---|---|---|---|
+| fide_c02 | B_O-O | 2.61 | 2.07 | 5.82 | agree |
+| fide_c02 | B_O-O-O | 2.58 | 2.22 | 5.97 | agree |
+| fide_c02 | grasp_e8 | 1.49 | 0.63 | 4.72 | agree |
+| fide_c02 | grasp_d8 | 0.94 | 2.91 | 3.44 | agree |
+| fide_c02 | grasp_a8 | 2.72 | 2.28 | 6.25 | agree |
+| fide_c02 | grasp_c8 | 1.25 | 1.98 | 4.11 | agree |
+| fide_c02 | grasp_b8 | 11.87 | 2.12 | 1000.00 | agree |
+| fide_c02 | grasp_e7 | 2.87 | 2.74 | 5.41 | agree |
+
+### Real-camera resolution
+- The sim cameras are the real rig's (overhead 1280x720, 74.9 deg HFOV, f = 836 px; diagonal f = 869 px): the board centre is 0.93-1.3 px/mm (a 55 mm square is 53 px, a 44 mm square 50 px), a 95 mm king is 62 px tall in the overhead view (0.66 px/mm vertically at 54-56 deg elevation) and 122 px in the diagonal view (1.28 px/mm at 24 deg). So 1 mm is about 1 px: the 1-2 mm radius errors of the bench are 1-2 px edge errors (segmentation edge bias ~0.4 px on top of the AA threshold, the fit's own bias), and the thin cross (3 mm) is 3 px.
+- Closed loop (perfect classification, ideal calibration, 10 % boundary-pixel flips) the heights are within 0.3-0.8 mm and the radius profile rms 0.5-1.9 mm from 640 to 1920 px wide, i.e. the fit itself is not resolution-limited above ~960 px; the remaining error is the shape model and the part of the silhouette no camera sees. Doubling the resolution (1920x1080 = 1.5 px/mm) would halve the edge errors but does not remove the thin-cross loss; the wrist camera (640 px, HFOV 74.9 deg) at 15 cm gives ~2.8 px/mm, 3x the diagonal view, for the pieces that need it.
+- Sub-pixel accuracy: the chamfer residuals are continuous in the parameters (anti-aliased silhouette, signed-distance field), the fit reaches ~0.3 mm (0.3 px) in the closed loop and ~1 mm (1 px) on rendered images with segmentation, sensor noise and calibration error.
+
+### Limits and open items
+- Sim only: no real photo has been measured yet; the segmentation is a per-scene colour classifier (a black set on a black board, or ivory on cream, will be flagged inseparable, not solved); the board corners are the #35 sim shortcut (projected true corners + 0.4 px).
+- The bench is 19-22 scenes, the calibration of sigma and the bias table are fitted on it; they should be refitted when a real set is available.
+- The knight heading and the wrist planner need more work (above). The planner decisions are a plan-only test (castling rook next to the king, six start grasps) on 4 sets.
+- `load_scene_profile` in ik_chess is not built; `profile.to_piece_set` / `inflate` / `apply_bias` / `knight_envelope` / `apply_floors` give the `register_piece_set` arguments (native units, `dz`), see `ik_chess/scripts/metrology_decision.py` for the use.
+
