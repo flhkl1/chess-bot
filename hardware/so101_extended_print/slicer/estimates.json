@@ -329,64 +329,82 @@
    "overhead_webcam_cam_mount_top.stl"
   ]
  },
- "bambu_x1c/1_upper_arm_plus125": {
+ "bambu_x1c/1_forearm_plus150": {
   "plates": [
    {
-    "time": "4h 15m 25s",
-    "filament_g": 119.22,
-    "support_g": 5.1,
+    "time": "3h 26m 45s",
+    "filament_g": 102.6,
+    "support_g": 5.3,
     "objects": [
-     "Upper_arm_SO101_plus125.stl"
+     "Under_arm_SO101_plus150.stl"
     ]
    }
   ],
   "files": [
-   "Upper_arm_SO101_plus125.stl"
+   "Under_arm_SO101_plus150.stl"
   ]
  },
- "bambu_x1c/1_forearm_plus125": {
+ "bambu_x1c/1_shoulder_bracket_springpost": {
   "plates": [
    {
-    "time": "3h 9m 50s",
-    "filament_g": 94.21,
-    "support_g": 4.2,
+    "time": "3h 31m 43s",
+    "filament_g": 81.21,
+    "support_g": 14.7,
     "objects": [
-     "Under_arm_SO101_plus125.stl"
+     "Rotation_Pitch_SO101_springpost.stl"
     ]
    }
   ],
   "files": [
-   "Under_arm_SO101_plus125.stl"
+   "Rotation_Pitch_SO101_springpost.stl"
   ]
  },
- "prusa_mk3s/1_upper_arm_plus125": {
+ "prusa_mk3s/1_forearm_plus150": {
   "plates": [
    {
-    "time": "10h 46m 31s",
-    "filament_g": 114.41,
-    "support_g": 4.9,
+    "time": "8h 58m 7s",
+    "filament_g": 98.15,
+    "support_g": 5.0,
     "objects": [
-     "Upper_arm_SO101_plus125.stl"
+     "Under_arm_SO101_plus150.stl"
     ]
    }
   ],
   "files": [
-   "Upper_arm_SO101_plus125.stl"
+   "Under_arm_SO101_plus150.stl"
   ]
  },
- "prusa_mk3s/1_forearm_plus125": {
+ "prusa_mk3s/1_shoulder_bracket_springpost": {
   "plates": [
    {
-    "time": "8h 25m 22s",
-    "filament_g": 91.16,
-    "support_g": 4.7,
+    "time": "8h 26m 50s",
+    "filament_g": 77.56,
+    "support_g": 14.0,
     "objects": [
-     "Under_arm_SO101_plus125.stl"
+     "Rotation_Pitch_SO101_springpost.stl"
     ]
    }
   ],
   "files": [
-   "Under_arm_SO101_plus125.stl"
+   "Rotation_Pitch_SO101_springpost.stl"
   ]
+ },
+ "bambu_x1c/1_upper_arm_plus140": {
+  "plates": [
+   {
+    "time": "5h 7m 23s",
+    "filament_g": 134.9,
+    "support_g": 11.8,
+    "objects": [
+     "Upper_arm_SO101_plus140_spring.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus140_spring.stl"
+  ]
+ },
+ "prusa_mk3s/1_upper_arm_plus140": {
+  "error": "slice failed"
  }
 }
