@@ -1,5 +1,11 @@
 # Print day checklist (Supernode, 246 Cory Hall)
 
+> **STATUS: Design final. Pending before printing everything:**
+> (1) the structural FEA PASS table ([#53](https://github.com/flhkl1/chess-bot/issues/53), `docs/STRUCTURAL_VERIFICATION.md`);
+> (2) the real-mesh grasp check for c7-f7 in the start position (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28));
+> (3) the measured spring rate (hang-weight test in the README section "Choosing and testing the spring").
+> **Until then, print only the fit gauges and ONE upper arm, and measure its fit and sag.**
+>
 > **FINAL size (57 mm study with board borders, #31 / PR #52, 2026-11-18): the "long" arm, upper arm stock +140 mm and forearm stock +150 mm, one arm, the same 6 joints** (upper arm 282.2 mm, forearm 280.7 mm), follower and leader **identical**.
 > Reason: every square at 15 degrees tilt or less on 57 mm squares with a 40-50 mm board border (the pan axis must stand 75-100 mm from the playing area); +125 mm fell 1-2 mm short there. The +125 mm files are kept as `stl/candidates/long125/` for a border of 30 mm or less.
 > **Print ONE link first (the upper arm), check the servo fit and the spring ear, measure sag, then print the rest.**

@@ -1,5 +1,11 @@
 # Print kit: the long SO-101 for the chess robot (issue #32)
 
+> **STATUS: Design final. Pending before printing everything:**
+> (1) the structural FEA PASS table ([#53](https://github.com/flhkl1/chess-bot/issues/53), `docs/STRUCTURAL_VERIFICATION.md`);
+> (2) the real-mesh grasp check for c7-f7 in the start position (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28));
+> (3) the measured spring rate (hang-weight test in the README section "Choosing and testing the spring").
+> **Until then, print only the fit gauges and ONE upper arm, and measure its fit and sag.**
+>
 > **FINAL size (57 mm study, #31 / PR #52, 2026-11-18): upper arm stock +140 mm (plate 282.2 mm), forearm stock +150 mm (plate 280.7 mm), one arm, the same 6 joints**, identical on the follower and the leader.
 > Why: the minimum extension (290 mm in total) that keeps every square at 15 degrees tilt or less on 57 mm squares with a 51 mm board border (the USCF maximum), a base-position error of +-10 mm and a board yaw of +-1 degree. 140/150 was chosen from the tied window pairs so both plates are almost the same length. The +125 mm and +150/+150 files are kept in `stl/candidates/` as alternatives; the +50 mm "Extended" links are superseded.
 > **Print ONE link first** (the upper arm), check fit and sag, then the rest. Each arm also needs a spring, a reprinted shoulder bracket with the spring strut, and a base plate: see "Shoulder spring, printed anchors, base plate and shopping list" below, and `VERIFY.md`. **Both plates fit only the Bambu X1C, diagonally; neither fits the Prusa MK3S+ (limit about 262 mm).**
