@@ -81,3 +81,43 @@ def test_commanded_trajectory_never_leaves_the_waypoint_path():
     worst = max(float(np.abs(dense[:, :5] - c[:5]).max(1).min()) for c in cmd[::3])
     assert worst < 0.1, f"commanded trajectory left the waypoint path by {worst:.2f} rad"
     assert np.abs(cmd[:, 0]).max() < np.abs(P[:, 0]).max() + 0.1, "commanded pan beyond the waypoint range"
+
+
+def test_real_g004_gohome_waypoints():
+    """The exact 67 waypoints of the g004 ply-3 press flush (lift-off column + go-home chain; identical from the pinned code and from HEAD,
+    tests/fixtures/g004_gohome_*.npy). The OLD smoothing spline leaves the waypoint polyline by up to ~1 rad (wrist flex, 0.45 rad lift); the executor must not:
+    the commanded stream stays within 0.1 rad of the polyline and inside the joint limits."""
+    from ik_chess.traj import _spline
+    P = np.load(Path(__file__).parent / "fixtures" / "g004_gohome_pin.npy")
+    dq = np.abs(np.diff(P, axis=0))
+    S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
+    sdn = np.linspace(0, S[-1], 600)
+    lin = np.stack([np.interp(sdn, S, P[:, j]) for j in range(6)], -1)
+    old = np.abs(_spline(S, P)(sdn) - lin).max()
+    assert old > 0.3, f"the old smoother no longer reproduces the defect on the real waypoints (deviation {old:.2f} rad)"
+    L = layout_for(0.057, "long", two_robots=True, border=0.015, piece_set="dgt_plastic_95")
+    w = SimWorld(L, seed=4, arm="long", offset_frac=0.25, knight_tidy=True)
+    w.reset_arms()
+    mo = Skills(w, 1)
+    srv = mo.srv
+    srv.q_cmd = P[0].copy()
+    cmd = []
+    srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    srv.run_mj(list(P[1:]))
+    C = np.array(cmd)
+    dense = np.stack([np.interp(np.linspace(0, S[-1], 4000), S, P[:, j]) for j in range(6)], -1)
+    worst = max(float(np.abs(dense[:, :5] - c[:5]).max(1).min()) for c in C[::3])
+    assert worst < 0.1, f"commanded stream leaves the waypoint path by {worst:.2f} rad"
+    lo, hi = srv._joint_limits()
+    assert (C[:, :5] >= lo - 0.05).all() and (C[:, :5] <= hi + 0.05).all()
+
+
+def test_command_outside_joint_range_is_refused():
+    w, mo = _world()
+    q0 = mo.srv.q_cmd.copy()
+    q1 = q0.copy()
+    q1[0] = 7.4                                # a pan command of +7.4 rad (the g004 trace)
+    with pytest.raises(Fail) as e:
+        mo._go([q0, q1])
+    assert e.value.phase == "torque"
+    assert np.abs(mo.srv.q()[:5] - q0[:5]).max() < 0.02

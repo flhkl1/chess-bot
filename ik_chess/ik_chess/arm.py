@@ -155,7 +155,8 @@ class TorqueModel:
         return (np.abs(dyn) / room).max(1)
 
 
-SPLINE_MAX_DEV = 0.06      # rad: largest joint deviation of the smoothed trajectory from the waypoint polyline before falling back to PCHIP
+import os as _os0
+SPLINE_MAX_DEV = float(_os0.environ.get("IK_SPLINE_MAX_DEV", "0.06"))      # rad: largest joint deviation of the smoothed trajectory from the waypoint polyline before falling back to PCHIP
 
 
 class TrackingError(Exception):
@@ -207,6 +208,15 @@ class Servo:
     TRACK_LIMIT = float(_os.environ.get("IK_TRACK_LIMIT", "0.08"))         # rad: max joint lag behind the command before the executor freezes (4.6 deg)
     TRACK_TICKS = 5                                                       # consecutive 20 ms control ticks over the limit
     MAX_STRETCH = float(_os.environ.get("IK_MAX_STRETCH", "8.0"))         # retiming may stretch a move at most this many times its nominal duration
+
+    def _joint_limits(self):
+        if getattr(self, "_jl", None) is None:
+            lo, hi = [], []
+            for a in self.rb["qadr"][:5]:
+                j = int(np.flatnonzero(self.m.jnt_qposadr == a)[0])
+                lo.append(self.m.jnt_range[j][0]); hi.append(self.m.jnt_range[j][1])
+            self._jl = (np.array(lo), np.array(hi))
+        return self._jl
 
     def _monitor(self, q6):
         """Tracking-error monitor (every executed trajectory): a joint that lags its command by more than TRACK_LIMIT for TRACK_TICKS ticks means the arm
@@ -353,6 +363,19 @@ class Servo:
             self.last_spline_fallback = True
         else:
             self.last_spline_fallback = False
+        # the commanded stream must stay inside every joint's range (the sim / the real servo would clamp it silently and the arm would follow a path nobody planned)
+        qd_ = sp(sdn)
+        lo, hi = self._joint_limits()
+        over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
+        if (over > 0.05).any():
+            raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}): refused")
+        chk = getattr(self, "exec_check", None)
+        if chk is not None and len(pts) > 3:           # final dense clearance check of EXACTLY the stream that will be commanded (after any fallback)
+            cl_e = np.asarray(chk(sp(sdn)))
+            cl_p = np.asarray(chk(lin))
+            badf = (cl_e < cl_p - 0.0007) & (cl_e < 0.005) | (cl_e < -0.0003)
+            if badf.any():
+                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused")
         tm = self._torque_model()
         T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
         T_nom = T
