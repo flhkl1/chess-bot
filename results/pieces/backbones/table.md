@@ -1,5 +1,6 @@
 | model | params M | GPU ms/board | video sq/exact | ChessReD exact | ChessQ-50 sq/exact | ChessQ-30 sq/exact | Fenit sq/exact | Fenit type | Kripner king type / move(a) | unseen exact (ChessQ50+Fenit)/2 | gap |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| multiset_vits_upright | 22.5 | 31.6 | 99.1 / 62.5 | 88.6 | 87.2 / 20 | 93.8 / 20 | 95.3 / 27 | 86.3 | 6% / 80% | 23.5 | 38.9 |
 | dinov2_s | 22.5 | 31.6 | 99.1 / 61.7 | 84.0 | 87.4 / 10 | 94.7 / 10 | 95.8 / 28 | 89.2 | 30% / 85% | 18.9 | 42.8 |
 | dinov2_b | 87.4 | 98.4 | 99.3 / 71.7 | 92.5 | 88.2 / 32 | 96.2 / 30 | 95.3 / 32 | 91.3 | 12% / 81% | 31.9 | 39.8 |
 | dinov2_l | 305.4 | 311.2 | 99.6 / 79.2 | 95.1 | 89.4 / 36 | 96.7 / 43 | 95.7 / 42 | 93.8 | 26% / 85% | 39.1 | 40.1 |

@@ -19,4 +19,5 @@ Full table: `results/pieces/backbones/table.md` (all columns, one row per trunk)
 | ConvNeXt-V2-B | 17.8 | 5 (8) | 0 | 195 |
 
 Findings: DINOv2 scales (S < B < L). Paired cluster bootstrap on Fenit (`paired_fenit.json`): L vs B +10.4 boards-exact points (95% CI 6.7 to 16.8), +16.9 at 45-60 deg (10.0 to 24.3); SigLIP2-B and EVA02-B are worse than B; DINOv3-B and B are not distinguishable. ConvNeXt-V2-B fails under this recipe (val 95.9, ChessReD exact 18, first run FAILED): a recipe failure, not a ranking. Kripner king type is 12-30% for all trunks (noise-level, nobody solves the robot-camera king).
+Reproduction gate (reference row `multiset_vits_upright` in table.md, same scorers): the DINOv2-S control matches the shipped ViT-S on held-out videos (61.7 vs 62.5 exact) and Fenit (28 vs 27), but is lower on ChessReD exact (84.0 vs 88.6) and ChessQ-50 (10 vs 20, n=50) and differs on Kripner king type (30% vs 6%, noise-level on one set). So the recipe reproduces the ViT-S on videos and Fenit, not on every set; the S-vs-B-vs-L ordering is read within the shared recipe.
 Caveats: ChessQ-50 has n=50 (noisy); one seed each; ConvNeXt untuned.
