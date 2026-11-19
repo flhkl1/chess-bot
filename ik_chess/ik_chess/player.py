@@ -35,6 +35,7 @@ class MoveResult:
     grasps: list = field(default_factory=list)
     touches: dict = field(default_factory=dict)
     drag: dict = field(default_factory=dict)
+    tray_tilted: list = field(default_factory=list)
     nontarget_max_disp_mm: float = 0.0
     clear_violations: list = field(default_factory=list)
     err_rook_mm: float = float('nan')
@@ -65,6 +66,7 @@ class Player:
         self.adjust_log = []
         self.attempt_log = []
         self.ctx, self.paused, self.n74, self._retrying, self.attempt, self.t_ply = None, False, 0, False, 0, 0.0
+        self.tray_tilted = set()                       # captured pieces lying tilted in the tray (reported, not a violation)
         self.rel_pos = {}                              # piece -> xy at its release (drag metric: it must not move before it is grasped again)
         self.touch, self.handled = {}, set()          # touch metric: arm/gripper contacts with pieces that are not being handled (ticks per piece)
         self._arm_g, self._piece_of = None, None
@@ -328,6 +330,7 @@ class Player:
         res.adjusts = list(self.adjust_log)
         res.grasps = [g_ for s_ in self.skills for g_ in s_.grasp_log]
         res.touches = dict(self.touch)
+        res.tray_tilted = sorted(self.tray_tilted)
         res.drag = {n_: round(float(np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000), 2) for n_, xy_ in self.rel_pos.items() if np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000 > 0.5}
         if res.drag:                                    # a released piece that moved before its next grasp was dragged: a touch
             for n_ in res.drag:
@@ -442,6 +445,10 @@ class Player:
         L = w.L
         for n in w.names:
             if w.where.get(n, ("",))[0] == "off":
+                continue
+            if w.where.get(n, ("",))[0] == "tray":          # a captured piece lying in the tray is out of play (FIDE): it must not fail the move or pause the robot
+                if w.tilt_deg(n) > 3.0:
+                    self.tray_tilted.add(n)
                 continue
             p_ = w.pos(n)
             on_board = L.square_of_xy(p_[:2]) is not None
