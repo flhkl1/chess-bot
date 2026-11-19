@@ -254,12 +254,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     ckb = W.add_body(name="clock", pos=[0, 0, 0])
     ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
                  pos=[cx, cy, sz / 2], material="m_clock", priority=1)
-    # display plate on the OUTWARD side of the top (away from the board), buttons at the two ends
-    out_local = Rc.T @ np.array([1.0 if cx > L.center[0] else -1.0, 0.0])          # world +x (outward) in clock-local axes
-    fp = Rc @ (out_local * (sy / 2 - 0.009))
-    W.add_geom(name="clock_face", type=mujoco.mjtGeom.mjGEOM_BOX, size=[0.5 * abs(out_local[0]) * 0.016 + 0.5 * abs(out_local[1]) * 0.036 + 0.002,
-                                                                   0.5 * abs(out_local[0]) * 0.036 + 0.5 * abs(out_local[1]) * 0.016 + 0.002, 0.0006], quat=cq,
-               pos=[cx + fp[0], cy + fp[1], sz + 0.0007], rgba=[0.55, 0.75, 0.55, 1], contype=0, conaffinity=0)
+    from . import clock as _clock          # slanted display head behind the clock (two seven-segment readouts) + the `clockcam` camera
+    _clock.add_display(spec, L)
     bh = L.button_half
     for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
         bp = L.button_xy(who == "w") - np.array([cx, cy])

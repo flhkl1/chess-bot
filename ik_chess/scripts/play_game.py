@@ -44,6 +44,8 @@ def main():
     ap.add_argument("--piece-set", default="polyhaven_staunton", help="kripner (lathe) | polyhaven_staunton | khronos_abeautifulgame (real Staunton meshes, asymmetric knights)")
     ap.add_argument("--near-gap", type=float, default=None, help="pan axis to playing area (m); default = the arm rule")
     ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
+    ap.add_argument("--time-base", type=float, default=1500.0, help="chess clock: seconds per side (FIDE Art. 6), default 25 min")
+    ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
@@ -67,6 +69,8 @@ def main():
     pl.adjust = a.adjust
     board = chess.Board()
     pl.reset(board)
+    from ik_chess.clock import ChessClock, TimeControl
+    ChessClock(w, TimeControl(a.time_base, a.time_inc))      # counts the side to move down in sim time; presses come from physics contact
     from ik_chess.record import Trace
     tr = Trace(w, every=4)
     tr.attach_skills(mos)
@@ -85,6 +89,8 @@ def main():
             tr.ctrl, tr.tau, tr.plans = st["tr"][4:7]
         if len(st["tr"]) > 7:
             tr.events, tr.plyarr, tr.aborted = st["tr"][7:10]
+        if len(st["tr"]) > 10:
+            tr.clk = st["tr"][10]
         log, start = st["log"], st["ply"]
         for mv in moves[:start]:
             board.push(mv)
@@ -107,8 +113,8 @@ def main():
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
-        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
+        json.dump(dict(args=vars(a), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
     tr.hold(60)
