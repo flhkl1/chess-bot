@@ -502,6 +502,7 @@ class Motion:
         tilt_now = float(np.degrees(np.arccos(np.clip(-a[2], -1, 1))))
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         fallback = None
+        self._logged_pair = False
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
@@ -534,6 +535,15 @@ class Motion:
             qs6 = self.with_g(qs, g)
             cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
+            if self.log_ik and cl < self.min_clear and not getattr(self, "_logged_pair", False):
+                self._logged_pair = True
+                worst = (1.0, None, None)
+                for i_, qq in enumerate(self.densify(qs6)):
+                    dd, who = self.cl.min_dist(qq, held, rel, detail=True)
+                    if dd < worst[0]:
+                        worst = (dd, who, i_)
+                self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm (densified point {worst[2]}); tcp {np.round(self.kin.fk(qs6[0][:5])[0], 3)}, q0 {np.round(np.asarray(qs6[0], float), 2)}, piece positions of the pair: " +
+                         ", ".join(f"{n} {np.round(self.w.pos(n), 3)} tilt {self.w.tilt_deg(n):.0f}" for n in self.w.names if worst[1] and n == worst[1][3]) + f"; held {self.held}, focus {self.focus}")
             if cl >= PREF_CLEAR:
                 return qs6
             if cl >= self.min_clear and fallback is None:
@@ -911,6 +921,20 @@ class Skills(Motion):
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         self._open(plan["g_open"])
         self.srv.wait(0.1)
+        zb_ = w.L.board_top
+        if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
+            self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")
+            self._open(float(self._ga.max()))
+            self.srv.wait(0.3)
+            for dr in (0.12, -0.24, 0.12):
+                if w.pos(name)[2] <= zb_ + 0.006:
+                    break
+                qq = self.srv.q_cmd.copy()
+                qq[4] += dr
+                for _ in range(int(0.25 / self.srv.dt)):
+                    self.srv.tick(qq)
+        if w.pos(name)[2] > zb_ + 0.006:
+            raise Fail("release", f"{name} stuck in the gripper")
         self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
                                    tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0)))
         self.tilt_used.append(abs(plan["tilt"]))
