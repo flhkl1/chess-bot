@@ -25,7 +25,7 @@ BASE = ROOT/"upstream/SO-ARM100/STL/SO101/Individual/Base_SO101.stl"
 AXIS = np.array([0.0, 45.2])               # (x, z) of the pan axis in the base STL frame
 CLEAR, WALL, H_WALL = 0.3, 5.0, 14.0
 FLANGE_TOP = 17.5                           # y of the flat top of the base plate
-LIP_T, LIP_W, LIP_GAP, R_MIN = 3.0, 7.0, 0.3, 54.0
+LIP_T, LIP_W, LIP_GAP, R_MIN = 4.5, 7.0, 0.3, 54.0      # lip thickness 3 -> 4.5 mm (PR #119 hand check: bending stress ~ 1/t^2, envelope SF 1.05 -> 2.4; clearance to the bracket at r >= 54 mm is 75 mm)
 BOSS_R, BOSS_H, HOLE_D, CBORE_D, FLOOR = 9.0, 14.0, 5.5, 10.5, 5.0
 BOLTS = [(-35.0, -26.0), (35.0, -26.0), (-40.0, 76.0), (40.0, 76.0)]     # (x, z) in the base frame
 TOWER = box(-24.5, -20.0, 24.5, 32.0)        # the vertical tower of the base stands here (x +-22.4, z -16 .. 30)

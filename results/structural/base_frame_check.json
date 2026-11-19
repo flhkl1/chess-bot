@@ -1,0 +1,32 @@
+{
+ "working set 9.5 N.m": {
+  "dir_deg": 90.0,
+  "pressure_max_MPa": 0.9841111744026126,
+  "sigma_bend_MPa": 7.14391815492267,
+  "lip_force_total_N": 318.08176045243727,
+  "sf_inplane": 7.27891877710949,
+  "sf_interlayer_pressure": 17.78254373610082
+ },
+ "envelope 29.2 N.m": {
+  "dir_deg": 90.0,
+  "pressure_max_MPa": 3.0248469781638203,
+  "sigma_bend_MPa": 21.958148434078105,
+  "lip_force_total_N": 977.6828847590702,
+  "sf_inplane": 2.3681413829637035,
+  "sf_interlayer_pressure": 5.785416626471156
+ },
+ "lugs working set": {
+  "pull_per_bolt_N": 89.0625,
+  "shear_per_bolt_N": 37.5,
+  "floor_punch_SF": 44.021980425881395,
+  "bolt_M5_pull_SF": 89.82456140350877,
+  "wall_bearing_MPa": 0.35714285714285715
+ },
+ "lugs envelope": {
+  "pull_per_bolt_N": 273.75,
+  "shear_per_bolt_N": 75.0,
+  "floor_punch_SF": 14.322219659105249,
+  "bolt_M5_pull_SF": 29.22374429223744,
+  "wall_bearing_MPa": 0.7142857142857143
+ }
+}

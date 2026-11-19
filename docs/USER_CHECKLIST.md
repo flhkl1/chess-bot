@@ -45,7 +45,7 @@ and `slicer/prusa_mk3s_projects/<PLA|PETG>/` (MK3S+, open in PrusaSlicer); see s
 
 ## 2. Print (Supernode, 246 Cory Hall; bed limits: X1C 256 x 256 mm, MK3S+ 250 x 210 mm: every file below was checked against them)
 
-Open the 3MF in Bambu Studio (X1C) or PrusaSlicer (MK3S+), check the three things in the "check" column, slice, print. Times and grams are the slicer's estimates (listed in `slicer/projects_estimates.json`), not measured.
+**The slicer projects were sliced by the Orca and PrusaSlicer command lines (no errors) but nobody has opened them in the Bambu Studio or PrusaSlicer GUI.** Open every project you will print in Bambu Studio (X1C) or PrusaSlicer (MK3S+) **before print day** and check that the part sits on the plate, the "span stiffness" modifier box covers the long span (object list: right-click it to see or delete it), supports look sane (tree supports under the ear and pockets only) and, for ASA, the filament is Bambu ASA with a 5 mm brim; if a file does not load, import the STL from `hardware/so101_extended_print/stl/` and apply `PRINT_SETTINGS.md`. Then check the three things in the "check" column, slice, print. Times and grams are the slicer's estimates (listed in `slicer/projects_estimates.json`), not measured.
 
 | Order | Part | Printer | Project file | Settings already in the file | Check |
 | --- | --- | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ Open the 3MF in Bambu Studio (X1C) or PrusaSlicer (MK3S+), check the three thing
 | 2 | **Forearm +150 (one-piece): print this FIRST as the warp test** (shortest long plate, 3.5-4 h; if the 281 mm corners lift or the layers split, stop: fix the enclosure/brim/drying or switch to the PLA fallback before the 282 mm upper arm) | X1C | `bambu_x1c_projects/<mat>/1_forearm_plus150.3mf` | 40% infill over the long span (modifier volume), 5 mm brim (ASA) | no corner lift; no layer splitting; pockets and horn holes clean |
 | 3 | Upper arm +140 (one-piece, spring ear) | X1C | `bambu_x1c_projects/<mat>/1_upper_arm_plus140.3mf` | 40% infill over the long span by a modifier volume (stiffness, `MATERIALS.md` section 4), 5 walls, tree supports 45 deg, 5 mm brim (ASA) | stay for the first layers; no warping at the 282 mm corners; pockets and horn holes clean; the octagon pin is not stringy |
 | 4 | Shoulder bracket with the spring strut (replaces the stock `Rotation_Pitch`) | X1C | `bambu_x1c_projects/<mat>/1_shoulder_bracket_springpost.3mf` | 5 walls | strut lies in the layers; this part holds the shoulder servo continuously, so it is the one that most needs the heat-resistant material |
-| 5 | **Base capture frame** (the stock base has no mounting slots; the frame wraps its flange and bolts to the plate) | X1C or MK3S+ | `.../7_base_capture_frame.3mf` | printed lips-down, 6 walls | base drops in with 0.3 mm clearance; see `ANTI_TIP.md` / PR #66 |
+| 5 | **Base capture frame** (the stock base has no mounting slots; the frame wraps its flange and bolts to the plate through four M5 lugs; load check in `docs/ANTI_TIP.md` "CORRECTION") | X1C or MK3S+ | `.../7_base_capture_frame.3mf` | printed lips-down, 6 walls | base drops in with 0.3 mm clearance; see `ANTI_TIP.md` / PR #66 |
 | 6 | Wrist camera mount | X1C | `bambu_x1c_projects/PLA/2_wrist_camera_mount.3mf` (or the old `slicer/bambu_x1c/2_wrist_camera_mount.3mf`) | PLA | default print |
 | 7 | Fingertips (slim, tapered; optional until the IK agent confirms the numbers) | X1C or MK3S+ | PR on branch `hw-fingertips` | | `hardware/so101_extended_print/FINGERTIPS.md` once merged |
 

@@ -216,6 +216,7 @@ Stock `Base_SO101` (printed standing on a side face: the build direction is the 
 | envelope 29 N.m, 4 holes | hole ears | 3.9-4.6 | 1.4-2.1 | FAIL / marginal |
 
 * **Pan servo bearing:** Feetech does not publish a radial / axial load or overturning rating for the STS3215 output bearing, so this is PENDING a measurement. At 9 N.m the bearing pair sees roughly M / span: for an assumed 20 mm span, 450 N radial. Test: with the base screwed down and the arm straight out, hang 3 kg at 0.3 m from the shoulder (9 N.m about the pan bearing) for 10 min and read the tip play with a dial gauge before and after; any permanent play means the bearing is overloaded.
+* **Correction (PR #119): the stock base has no mounting slots or holes** (the 5 x 8.7 mm diamonds are lightening vents), so the 4 round stand-in holes above never existed; the load path from the base to the plate is the printed base capture frame, checked in `docs/ANTI_TIP.md` ("CORRECTION") and `src/robot/analysis/structural/base_frame_check.py`. The pocket / body numbers below remain valid for the pan-servo mount.
 * **Conclusion (to be redone with the real slot positions):** the pocket and body carry the work-set moment with layer SF >= 3.1; the bolt path must spread the pull over at least 4 holes (fore/aft ears of a 2-hole rear mount have layer SF 1.3-1.5 at 9 N.m because the pull acts across the layers of the standing-printed base).
 
 ## 12. Reproduce
