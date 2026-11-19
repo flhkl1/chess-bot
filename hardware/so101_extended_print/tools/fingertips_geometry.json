@@ -8,30 +8,32 @@
  },
  "parts": {
   "Wrist_Roll_Follower_SO101_slim": {
+   "stock_overhang_mm2": 1005,
    "vol_stock_mm3": 56618.4,
    "vol_new_mm3": 50661.5,
    "removed_mm3": 5957.0,
    "print_extents_mm": [
     105.4,
-    65.2,
-    52.0
+    52.0,
+    65.2
    ],
-   "overhang_mm2": 2460,
+   "overhang_mm2": 911,
    "watertight": true,
-   "print_up_mesh_axis": "y+"
+   "print_orientation": "stock (stl/stock_oriented), closing axis x up"
   },
   "Moving_Jaw_SO101_slim": {
+   "stock_overhang_mm2": 1207,
    "vol_stock_mm3": 20692.9,
    "vol_new_mm3": 15376.4,
    "removed_mm3": 5316.5,
    "print_extents_mm": [
-    22.3,
     92.0,
-    48.0
+    48.0,
+    22.3
    ],
-   "overhang_mm2": 953,
+   "overhang_mm2": 1190,
    "watertight": true,
-   "print_up_mesh_axis": "z+"
+   "print_orientation": "stock (stl/stock_oriented), closing axis x up"
   },
   "sim": {
    "remove_collision_pieces": {

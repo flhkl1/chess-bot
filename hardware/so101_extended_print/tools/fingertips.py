@@ -2,7 +2,7 @@
 
 The stock fixed jaw (part of Wrist_Roll_Follower_SO101) and Moving_Jaw_SO101 are solid wedges that are 7-9 mm thick at the pad and
 14-16 mm thick 45 mm up.  This script trims their OUTER faces (the pad faces, servo pockets and screw holes are untouched) to a thin
-linear taper and narrows the jaw width, and writes the trimmed parts in a print orientation where the layers lie in the bending plane.
+linear taper and narrows the jaw width, and writes the trimmed parts in the stock print orientation (closing axis up: the layers are parallel to the jaw axis, so the bending stress runs along the layers).
 
   python -I tools/fingertips.py            # writes stl/fingertips/*.stl and tools/fingertips_geometry.json
 
@@ -87,11 +87,32 @@ def trim(m, long_axis, tip_sign, tip_at, inner_sign, wide_axis):
     return out, dict(s=ss.tolist(), u_in=u_in.tolist(), u_out=u_out.tolist())
 
 
-def orient_print(m, up_axis, up_sign, name):
-    """rotate so that mesh axis `up_axis` (sign) points to +z, then drop to the bed"""
-    z = np.zeros(3); z[up_axis] = up_sign
-    T = trimesh.geometry.align_vectors(z, [0, 0, 1])
-    q = m.copy(); q.apply_transform(T); q.apply_translation(-q.bounds[0])
+def stock_rotation(m, name):
+    """the proper rotation (one of 24) plus drop-to-bed that maps the upstream individual STL onto the stock print orientation
+    (stl/stock_oriented/<name>.stl, TheRobotStudio's layout): the slim parts are printed exactly as the stock ones"""
+    import itertools
+    from scipy.spatial import cKDTree
+    ref = trimesh.load(ROOT / "stl/stock_oriented" / f"{name}.stl", force="mesh")
+    tree = cKDTree(ref.vertices); best = None; ds = []
+    for perm in itertools.permutations(range(3)):
+        for sg in itertools.product([1, -1], repeat=3):
+            Rm = np.zeros((3, 3))
+            for i, (pi, si) in enumerate(zip(perm, sg)): Rm[i, pi] = si
+            if np.linalg.det(Rm) < 0: continue
+            T = np.eye(4); T[:3, :3] = Rm
+            q = m.copy(); q.apply_transform(T); q.apply_translation(-q.bounds[0])
+            d = tree.query(q.vertices[:: max(1, len(q.vertices) // 600)])[0].mean()
+            ds.append(d)
+            if best is None or d < best[0]: best = (d, T)
+    ds.sort(); assert best[0] < 1.0 and ds[1] > 3 * ds[0], (name, ds[:3])
+    return best[1]
+
+
+def orient_print(m, stock_mesh, name):
+    T = stock_rotation(stock_mesh, name)
+    q = m.copy(); q.apply_transform(T)
+    q0 = stock_mesh.copy(); q0.apply_transform(T)
+    q.apply_translation(-q0.bounds[0])
     return q
 
 
@@ -144,11 +165,12 @@ def main():
                                      ("Moving_Jaw_SO101_slim", mov, m_new, m_prof, (2, +1))):
         assert new.is_watertight and new.is_winding_consistent, name + " not watertight"
         new.export(ROOT / "tools" / f"_{name}_meshframe.stl") if False else None
-        pr = orient_print(new, *up, name)
+        pr = orient_print(new, old, name.replace('_slim', ''))
         pr.export(OUT / f"{name}.stl")
-        info[name] = dict(vol_stock_mm3=round(old.volume, 1), vol_new_mm3=round(new.volume, 1), removed_mm3=round(old.volume - new.volume, 1),
+        so = trimesh.load(ROOT / "stl/stock_oriented" / (name.replace('_slim', '') + ".stl"), force="mesh")
+        info[name] = dict(stock_overhang_mm2=round(overhang(so)), vol_stock_mm3=round(old.volume, 1), vol_new_mm3=round(new.volume, 1), removed_mm3=round(old.volume - new.volume, 1),
                           print_extents_mm=[round(x, 1) for x in pr.extents], overhang_mm2=round(overhang(pr)), watertight=bool(pr.is_watertight),
-                          print_up_mesh_axis="xyz"[up[0]] + ("+" if up[1] > 0 else "-"))
+                          print_orientation="stock (stl/stock_oriented), closing axis x up")
         print(name, info[name])
     sim_export(fol, mov, f_new, m_new, info)
     json.dump(dict(params=dict(T_TIP=T_TIP, K_T=K_T, W_TIP=W_TIP, K_W=K_W, S_CUT=S_CUT), parts=info), open(ROOT / "tools/fingertips_geometry.json", "w"), indent=1)

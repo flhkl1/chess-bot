@@ -55,7 +55,12 @@ def mov_at(m, q):
 
 
 def inner_x(m, z, band=2.0):
-    v = m.vertices; s = v[np.abs(v[:, 2] - z) < band]; return s[:, 0].min()
+    v = m.vertices
+    while band < 40:                  # a widely opened jaw tip lifts above the TCP height: widen the band, then it is the tip inner corner
+        s = v[np.abs(v[:, 2] - z) < band]
+        if len(s): return s[:, 0].min()
+        band *= 1.5
+    return v[v[:, 2] < v[:, 2].min() + 3][:, 0].min()
 
 
 def close_q(mov, width, z=-98.1):
@@ -104,16 +109,21 @@ def sample(m, n, seed):
     p, _ = trimesh.sample.sample_surface(m, n, seed=seed); return np.asarray(p)
 
 
-def scan(G, name, pitch, L, tilt=0.0, margin=2.0, yaws=np.arange(0, 360, 15), npts=9000, dz_step=5.0):
+def scan(G, name, pitch, L, tilt=0.0, margin=2.0, planner=True, yaws=np.arange(0, 360, 15), npts=9000, dz_step=5.0):
     """-> dict(best, yaw_best, rank_axis, file_axis, worst, gh, w_open, rg)"""
     kind, i = ("pawn", 3) if L == "P" else ("back", dict(K=4, Q=3, B=2, N=1, R=0)[L])
     h, zc, r = piece(name, L)
     gh = GRASP_H[L] / KRIP_H[L] * h
     rg = float(np.interp(gh, zc, r)); rmax = float(r[zc >= gh - 6.2].max())
-    w_open = 2 * rmax + 2 * margin
+    if planner:      # as ik_chess/motion.py: opening = piece diameter at the grasp height + OPEN_EXTRA 9 mm; fixed pad stands off GRIP_MARGIN 2.8 mm
+        w_open = max(2 * rg + 9.0, 2 * rmax + 1.0)
+        poses_c = (-7.9 + 2.8 + rg, -7.9 + rg)
+    else:
+        w_open = 2 * rmax + 2 * margin
+        poses_c = (-7.9 + w_open / 2, -7.9 + rg)
     qo, qg = close_q(G["mov"], w_open), close_q(G["mov"], 2 * rg)
     zs = np.arange(gh, h + 25, dz_step)
-    poses = [(qo, -7.9 + w_open / 2, z) for z in zs] + [(qg, -7.9 + rg, gh)]
+    poses = [(qo, poses_c[0], z) for z in zs] + [(qg, poses_c[1], gh)]
     nbs = neighbours(kind, i, pitch)
     psis = (90, 270) if tilt else (90,)
     res = np.full((len(psis), len(yaws), len(poses)), 1e9)
@@ -136,6 +146,8 @@ def scan(G, name, pitch, L, tilt=0.0, margin=2.0, yaws=np.arange(0, 360, 15), np
                 Q[:, 2] += z
                 Q = Q[(Q[:, 2] > 0) & (Q[:, 2] < 160)]
                 m = 1e9
+                if len(Q) == 0:
+                    res[j, a, k] = m; continue
                 for (tt, dx, dy) in nbs:
                     rho = np.hypot(Q[:, 0] - dx, Q[:, 1] - dy)
                     m = min(m, float(sdf(name, tt)(np.stack([np.clip(rho, 0, 100), np.clip(Q[:, 2], -30, 150)], 1)).min()))

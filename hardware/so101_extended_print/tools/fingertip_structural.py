@@ -4,9 +4,11 @@ recommended torque cap, stock vs slim, per material, plus the grip force needed 
 Model: each jaw is a cantilever from s = S_ROOT (where the stock housing begins) to the tip; the pad force F (normal to the pad face,
 along the closing axis) acts at s = S_PAD from the tip; M(s) = F (s - S_PAD); section properties (area, second moment about the axis
 perpendicular to the load, extreme fibre) come from planar sections of the exact meshes every 1 mm; stress = M c / I on the tension
-(pad side) fibre; deflection by the unit-load method.  Layers are loaded in plane (print orientation of fingertips.py) so the
-in-plane strength applies; for the stock print orientation (layers normal to the closing axis) the 50 % inter-layer knock-down of
-docs/STRUCTURAL_VERIFICATION.md applies.
+(pad side) fibre; deflection by the unit-load method.  Both jaws print in the stock orientation (closing axis up): the layers are
+parallel to the jaw axis, so the bending stress runs ALONG the layers (in-plane strength) and only the transverse shear 1.5 F / A loads
+the layer interfaces (checked against 9 MPa = 18 MPa x the 50 % knock-down of docs/STRUCTURAL_VERIFICATION.md).
+Operating cap: LeRobot's SO follower sets Max_Torque_Limit 500/1000 (50 %), Protection_Current 250 (50 %), Overload_Torque 25 % on every motor
+(lerobot/robots/so_follower/so_follower.py), so the gripper cannot exceed 1.47 N m in normal use; stall (2.94 N m) is the fault case.
 """
 import json, pathlib, sys
 import numpy as np, trimesh
@@ -73,7 +75,7 @@ def main():
         secs[k] = sections(m, la, ts, m.bounds[1][la] if ts > 0 else m.bounds[0][la], wa, ss)
     res = {"inputs": dict(TAU_STALL=TAU_STALL, R_ARM=R_ARM, F_stall_N=TAU_STALL / (R_ARM / 1000), S_PAD=S_PAD, S_ROOT=S_ROOT)}
     F_stall = TAU_STALL / (R_ARM / 1000)
-    cases = {"stall (2.94 N m)": F_stall, "torque cap 25% (0.735 N m)": 0.25 * F_stall, "design grip 3 N": 3.0}
+    cases = {"stall (2.94 N m)": F_stall, "LeRobot cap 50% (1.47 N m)": 0.5 * F_stall, "design grip 3 N": 3.0}
     res["F_cases_N"] = cases
     res["thickness_mm"] = {k: {f"s={s}": round(secs[k][s]["xmax"] - secs[k][s]["xmin"], 1) for s in (0, 5, 10, 20, 30, 45, 58)} for k in secs}
     res["width_mm"] = {k: {f"s={s}": round(secs[k][s]["w"], 1) for s in (0, 5, 10, 20, 30, 45, 58)} for k in secs}
@@ -82,8 +84,8 @@ def main():
         for cname, Fn in cases.items():
             for k, (m, la, ts, isg, wa) in jaws.items():
                 r = analyse(secs[k], isg, Fn, p["E_xy"], p["sy_xy"])
-                r2 = analyse(secs[k], isg, Fn, p["E_z"], 0.5 * p["sy_z"])
-                res["stress"].setdefault(mat, {}).setdefault(cname, {})[k] = dict(inplane=r, layer_normal=r2)
+                r["SF_interlayer_shear"] = 9.0 / r["tau_max"]       # 18 MPa across layers x 50 % knock-down (docs/STRUCTURAL_VERIFICATION.md); the closing load is the transverse shear
+                res["stress"].setdefault(mat, {}).setdefault(cname, {})[k] = dict(inplane=r)
     # holding force
     prof = json.load(open(HERE / "fingertip_piece_profiles.json"))
     mmax = max(v["mass_g"] for n, d in prof.items() if not n.startswith("_") for v in d["pieces"].values())
@@ -104,6 +106,6 @@ if __name__ == "__main__":
     for mat in r["stress"]:
         for c in r["stress"][mat]:
             for k, v in r["stress"][mat][c].items():
-                a, b = v["inplane"], v["layer_normal"]
-                print(f"{mat:5s} {c:28s} {k:13s} sigma {a['sigma_max']:6.1f} MPa @s={a['at_s']:.0f} SF_inplane {a['SF']:.2f} SF_layer {b['SF']:.2f} defl {a['delta_mm']:.2f} mm")
+                a = v["inplane"]
+                print(f"{mat:5s} {c:28s} {k:13s} sigma {a['sigma_max']:6.1f} MPa @s={a['at_s']:.0f} SF_bend {a['SF']:.2f} tau {a['tau_max']:.2f} SF_shear {a['SF_interlayer_shear']:.1f} defl {a['delta_mm']:.2f} mm")
     print(json.dumps(r["holding"], indent=1))

@@ -99,3 +99,24 @@ def clearance_figure(path):
 if __name__ == "__main__":
     geometry_figure()
     if len(sys.argv) > 1: clearance_figure(sys.argv[1])
+
+
+def tables(path):
+    """markdown tables: per set and pitch, worst piece (min over K Q R B N P) of the file-axis, rank-axis and best-yaw clearance, stock -> slim"""
+    R = json.load(open(path)); out = []
+    sets = ["bauhaus_2in", "club_3in", "fide_c02", "uscf_regulation", "wood_war_admiral_44"]
+    for tilt in (0.0, 15.0):
+        for key, label in (("file_axis", "jaws close along the file (pawn row ahead, board edge behind)"), ("rank_axis", "jaws close along the rank (a back-rank piece on each side)"), ("best", "best of 24 headings")):
+            out.append(f"\n**Lean {tilt:.0f} deg, {label}; worst of the six piece types, mm, stock -> slim** (worst piece in brackets)\n")
+            out.append("| set | 35 mm | 45 mm | 50 mm | 57 mm |\n|---|---|---|---|---|")
+            for s in sets:
+                row = [s]
+                for p in (35, 45, 50, 57):
+                    d = {g: min(((r[key], r["piece"]) for r in R if r["set"] == s and r["pitch"] == p and r["tilt"] == tilt and r["grip"] == g)) for g in ("stock", "slim")}
+                    row.append(f"{d['stock'][0]:.1f} -> {d['slim'][0]:.1f} ({d['slim'][1]})")
+                out.append("| " + " | ".join(row) + " |")
+    return "\n".join(out)
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[2] == "tables":
+    print(tables(sys.argv[1]))
