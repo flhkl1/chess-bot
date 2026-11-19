@@ -327,6 +327,9 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                 specular=[0.10, 0.10, 0.10], castshadow=False)
     W.add_light(name="fill", pos=[-0.4, 0.1, 0.8], dir=[0.4, 0.1, -0.8], diffuse=[0.28, 0.28, 0.28],
                 castshadow=False)
+    from . import envscene
+    if envscene.enabled():
+        envscene.apply(spec, L)
     spec.visual.global_.offwidth = max(cam_w, 1280)
     spec.visual.global_.offheight = max(cam_h, 720)
     model = spec.compile()
