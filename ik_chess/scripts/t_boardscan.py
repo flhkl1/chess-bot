@@ -19,6 +19,7 @@ mos = [Skills(w, k) for k in range(2)]
 pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=seed)); pl.adjust = True
 b = chess.Board(); pl.reset(b)
 pl.scan = BoardScan(w, seed=seed)
+pl.scan_recentre = True                           # the test exercises the (opt-in) re-centring
 rng = np.random.default_rng(seed)
 knights = len(sys.argv) > 2 and sys.argv[2] == "knights"
 names = [n for n in w.names if w.where.get(n, ("",))[0] == "sq" and (w.typ[n] == "N") == knights]

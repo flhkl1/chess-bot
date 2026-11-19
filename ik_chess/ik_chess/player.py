@@ -70,7 +70,8 @@ class Player:
         self._arm_g, self._piece_of = None, None
         w_ = self.w
         w_.clock.hooks.append(self._touch_hook)
-        self.scan, self.scan_log = None, []          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
+        self.scan, self.scan_log = None, []
+        self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
             _s.emit = (lambda typ, piece=None, sq=None, text="", k=_k: self.emit(typ, k, piece, sq, text))
@@ -388,7 +389,12 @@ class Player:
 
     def start_of_turn_check(self, board):
         """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
-        piece, ours or the opponent's, more than 3 mm off its square centre, before the move."""
+        piece, ours or the opponent's, more than 3 mm off its square centre, before the move. Default: FLAG ONLY (log 'would re-centre'), see `scan_recentre`."""
+        if not self.scan_recentre:
+            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
+            self.scan_log.append(dict(tag="start_of_turn", mode="flag_only", flagged=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 1), conf=round(e["conf"], 2),
+                                                                                        note=f"would re-centre {sq}") for sq, e in flagged]))
+            return
         for rnd in range(3):               # closed loop: scan, re-centre what is flagged, scan again (a grasp-and-place is only good to a few mm without a lift-and-look)
             flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
             if not flagged:
@@ -402,7 +408,9 @@ class Player:
         after.push(mv)
         est = self.scan.scan(after)
         flagged = [(sq, est[sq]) for _n, sq in names_sqs if sq in est and est[sq].get("magnitude_mm", 0) > 3.0 and est[sq].get("conf", 0) >= 0.3]
-        if flagged:
+        if flagged and not self.scan_recentre:
+            self.scan_log.append(dict(tag="post_place", mode="flag_only", flagged=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 1), note=f"would re-centre {sq}") for sq, e in flagged]))
+        elif flagged:
             self._recentre_flagged(flagged, after, "post_place")
 
     def _pre_press_check(self, board, mv, kind, t, before, involved):

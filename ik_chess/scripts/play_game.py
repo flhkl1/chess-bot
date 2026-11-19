@@ -46,7 +46,8 @@ def main():
     ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
     ap.add_argument("--time-base", type=float, default=1500.0, help="chess clock: seconds per side (FIDE Art. 6), default 25 min")
     ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
-    ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place; re-centre pieces more than 3 mm off")
+    ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place: FLAGS pieces more than 3 mm off and logs would-re-centre (re-centring needs --boardscan-recentre)")
+    ap.add_argument("--boardscan-recentre", action="store_true", help="opt in: let the board scan re-centre flagged pieces (default: flag only, log would-re-centre)")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
@@ -75,6 +76,7 @@ def main():
     if a.boardscan:
         from ik_chess.boardscan import BoardScan
         pl.scan = BoardScan(w, seed=a.seed)
+        pl.scan_recentre = a.boardscan_recentre
     board = chess.Board()
     pl.reset(board)
     from ik_chess.clock import ChessClock, TimeControl
