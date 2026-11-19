@@ -919,7 +919,8 @@ class Skills(Motion):
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
-        self._open(plan["g_open"])
+        g_rel = plan["g_open"] + (0.30 if self.w.typ[name] == "N" else 0.0)      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        self._open(g_rel)
         self.srv.wait(0.1)
         zb_ = w.L.board_top
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
@@ -944,7 +945,7 @@ class Skills(Motion):
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
-        self._go(self.with_g(qs[::-1], plan["g_open"]), defer=True)
+        self._go(self.with_g(qs[::-1], g_rel), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
 
