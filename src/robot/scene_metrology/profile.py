@@ -163,6 +163,21 @@ def build_profile(info, reach=None, cal=SIGMA_CAL, source="overhead+diag"):
                            pose=dict(x=cen[0], y=cen[1], yaw_deg=bm.yaw_deg, sigma_xy=0.002, sigma_yaw_deg=0.3),
                            corners_mm=bm.corners_mm, files_dir=bm.files_dir, ranks_dir=bm.ranks_dir),
                 pieces={})
+    cons = bi.get("consistency")
+    if cons is not None:
+        b = prof["board"]
+        b["geometry_status"] = cons["status"]
+        b["geometry_checks"] = dict(reasons=cons["reasons"], z_candidates=cons["z_candidates_mm"])
+        if cons["status"] != "ok":                                 # never a confident wrong number: drop the thickness, widen the height, hand over the fallback
+            fb = cons["fallback"]
+            b["board_geometry_uncertain"] = True
+            b["thickness"], b["thickness_sigma"] = None, 15e-3
+            b["top_z"], b["top_z_sigma"] = fb["top_z_mm"] * 1e-3, max((fb["z_range_mm"][1] - fb["z_range_mm"][0]) * 1e-3, 3e-3)
+            if fb["border_mm"] is not None:
+                b["border"], b["border_sigma"] = fb["border_mm"] * 1e-3, max(bsig, 6.0) * 1e-3
+            b["fallback"] = dict(top_z=fb["top_z_mm"] * 1e-3, z_range=[x * 1e-3 for x in fb["z_range_mm"]], action=fb["action"])
+        else:
+            b["board_geometry_uncertain"] = False
     for t in PC.LETTERS:
         if t in fit.params:
             prof["pieces"][t] = piece_entry(fit, t, cal=cal)
@@ -327,6 +342,27 @@ def inflate(profile, k=2.0):
         p["profile"] = [[z, r + k * s] for (z, r), s in zip(p["profile"], p["r_sigma"])]
         p["height"] += k * p["height_sigma"]
     return q
+
+
+def jaw_opening(profile, letter, grip_height_m, k=2.1, margin_mm=2.0):
+    """Jaw OPENING for grasping piece type `letter` from above, from the scene profile (bias-corrected point estimate + per-slice sigma).
+    The jaws descend past EVERY slice from the piece top down to the grip height, so the opening must clear the widest of them (the crown!) at its
+    upper bound, not the radius at the grip height:  gap_open = 2 * (max_{z >= grip} (r(z) + k * sigma(z)) + margin) with sigma(z) = max(r_sigma(z), crown_radius_sigma): the slices above the grip are the crown, whose bench floor is larger than the generic slice sigma. `margin_mm` is per side.
+    The point estimate stays the source of the grip height and of the CLOSURE (`closure_radius_m` = radius at the grip height, as the planner's
+    `spec()` takes it); an under-estimated crown otherwise closes the jaws onto the target's crown on the way down.
+    -> dict(gap_open_m, closure_radius_m, descent_radius_upper_m, descent_radius_point_m, limiting_height_m)."""
+    p = profile["pieces"][letter]
+    z = np.array([q[0] for q in p["profile"]], float)
+    r = np.array([q[1] for q in p["profile"]], float)
+    sg = np.maximum(np.array(p["r_sigma"], float), float(p.get("crown_radius_sigma", 0.0)))
+    h = float(p["height"])
+    zs = np.unique(np.r_[z[z >= grip_height_m], grip_height_m, h])
+    zs = zs[(zs >= grip_height_m) & (zs <= h)]
+    up = np.interp(zs, z, r) + k * np.interp(zs, z, sg)
+    pt = np.interp(zs, z, r)
+    i = int(np.argmax(up))
+    return dict(gap_open_m=float(2 * (up[i] + margin_mm * 1e-3)), closure_radius_m=float(np.interp(grip_height_m, z, r)), descent_radius_upper_m=float(up[i]),
+                descent_radius_point_m=float(pt.max()), limiting_height_m=float(zs[i]))
 
 
 def save(profile, path):
