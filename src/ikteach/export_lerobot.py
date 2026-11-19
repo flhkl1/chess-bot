@@ -47,7 +47,7 @@ def instruction(ply: dict, events: list[dict], piece_letter: str) -> str:
 ERR_THRESHOLD_MM = 10.0       # placement error above this rejects a ply (waived only for a corrected injected perturbation)
 
 
-def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, err_thr: float = ERR_THRESHOLD_MM) -> list[str]:
+def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, err_thr: float = ERR_THRESHOLD_MM, touch: dict | None = None, touch_gate: float = 0.5) -> list[str]:
     """Why a ply must stay out of the training set ([] = accepted): planner failure, a knock, a simulator state restore, an
     arbiter 7.4 pause, any arbiter violation of the ply (rule TELEPORT included), or a placement error over `err_thr` (also
     when it is NaN). A perturbed ply that the planner then corrected keeps its (larger) placement error: it is the recovery data."""
@@ -61,6 +61,11 @@ def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, e
     if pl.get("paused") or pl.get("n74") or pl.get("n_7_4_events"):
         why.append("arbiter_7_4")
     why += ["arbiter:" + v["rule"] for v in violations if v.get("severity", "violation") == "violation"]
+    if touch is not None:                      # trace-based, valid for every pin (touch_games.py)
+        if touch.get("nontarget_max_mm", 0.0) > touch_gate:
+            why.append("nontarget_moved")
+        if touch.get("drag"):
+            why.append("drag")
     err = pl.get("err_mm")
     if not (err is not None and err == err and err <= err_thr) and not (perturbed and corrected and pl.get("ok")):
         why.append("placement_error")
@@ -238,6 +243,10 @@ def main():
             pj = json.load(open(pf)) if pf.exists() else {}
             pert = pj.get("plies", {})
             game_pin = pj.get("pin_commit") or (pin.read_text().strip() if pin.exists() else None)
+            tf = Path(str(prefix) + "_touch.json")
+            touch_all = json.load(open(tf))["plies"] if tf.exists() else None
+            if touch_all is None:
+                print(f"WARNING {prefix.name}: no touch metrics ({tf.name}); non-target displacement NOT checked", flush=True)
             af = Path(str(prefix) + "_arbiter.json")
             audit = json.load(open(af)) if af.exists() else {}
             viol = audit.get("violations") if af.exists() else None
@@ -250,7 +259,8 @@ def main():
                 n = p["ply"]
                 vs = [v for v in (viol or []) if v.get("ply") == n]
                 corr = bool(p["retries"] or any(x.get("adjusted") for x in p.get("adjusts", [])))
-                verdict[n] = accept(p, vs, str(n) in pert, corr)
+                tj = touch_all.get(str(n)) if touch_all is not None else None
+                verdict[n] = accept(p, vs, str(n) in pert, corr, touch=tj)
                 if verdict[n]:
                     rejected.append(dict(game=prefix.name, ply=n, san=p["san"], reasons=verdict[n]))
             plies = [p for p in plies if a.keep_rejected or not verdict[p["ply"]]]
