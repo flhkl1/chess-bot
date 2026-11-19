@@ -1,0 +1,1 @@
+Same models, only photos at elevation 45-65 deg, the band of the robot camera (about 57 deg). DINOv2-L vs DINOv2-B: videos 73 vs 70, Fenit 47 vs 31 exact boards. Fenit has only 88 photos in this band: read with the paired CIs on slide 02.

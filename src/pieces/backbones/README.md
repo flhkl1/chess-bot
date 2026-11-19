@@ -1,0 +1,22 @@
+# Foundation backbones (#58, cb-58)
+
+Which pretrained trunk, fine-tuned with ONE recipe (8 boards x K=24 crops, 3 epochs, layer-wise LR decay 0.85), generalises best to unseen chess sets.
+Trained on Colab (A100/L4, about 41 units for the seven runs), scored locally under dibs on the same scorers as the shipped ViT-S.
+
+## Results & presentation
+
+Deck: `results/pieces/backbones/feh/` (figures only, committed). Open: `cd results/pieces/backbones/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`. Regenerate: `aggregate.py`, `paired_fenit.py`, then `deck.py`.
+Full table: `results/pieces/backbones/table.md` (all columns, one row per trunk).
+
+| trunk | video exact % | Fenit exact % (45-65 deg) | ChessQ-50 exact % | ms/board (4060) |
+|---|---|---|---|---|
+| DINOv2-S (control, reproduces vits_upright: val 99.40 vs 99.4) | 61.7 | 28 (22) | 10 | 32 |
+| DINOv2-B | 71.7 | 32 (31) | 32 | 98 |
+| **DINOv2-L** | **79.2** | **42 (47)** | **36** | 311 |
+| DINOv3-B | 59.8 | 31 (28) | 24 | 94 |
+| SigLIP2-B | 52.9 | 24 (20) | 20 | 73 |
+| EVA02-B | 63.3 | 21 (16) | 18 | 147 |
+| ConvNeXt-V2-B | 17.8 | 5 (8) | 0 | 195 |
+
+Findings: DINOv2 scales (S < B < L). Paired cluster bootstrap on Fenit (`paired_fenit.json`): L vs B +10.4 boards-exact points (95% CI 6.7 to 16.8), +16.9 at 45-60 deg (10.0 to 24.3); SigLIP2-B and EVA02-B are worse than B; DINOv3-B and B are not distinguishable. ConvNeXt-V2-B fails under this recipe (val 95.9, ChessReD exact 18, first run FAILED): a recipe failure, not a ranking. Kripner king type is 12-30% for all trunks (noise-level, nobody solves the robot-camera king).
+Caveats: ChessQ-50 has n=50 (noisy); one seed each; ConvNeXt untuned.
