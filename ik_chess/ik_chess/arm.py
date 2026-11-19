@@ -155,6 +155,14 @@ class TorqueModel:
         return (np.abs(dyn) / room).max(1)
 
 
+class TrackingError(Exception):
+    """An arm joint lags its commanded trajectory by more than the limit: the executor froze the arm where it is."""
+
+
+class TorqueInfeasible(Exception):
+    """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
+
+
 class Servo:
     """Steps the physics while position-servoing arm + gripper to commanded targets. Optionally records frames."""
 
@@ -192,6 +200,23 @@ class Servo:
     SERVO_KP = float(_os.environ.get("IK_SERVO_KP", "20.0"))      # N.m/rad: stall torque at 0.15 rad error
     SERVO_KV = float(_os.environ.get("IK_SERVO_KV", "1.5"))       # N.m.s/rad
     KV_OVER_KP = 2.731 / 998.22        # actuator damping / stiffness of the STS3215 model (s)
+
+    TRACK_LIMIT = float(_os.environ.get("IK_TRACK_LIMIT", "0.08"))         # rad: max joint lag behind the command before the executor freezes (4.6 deg)
+    TRACK_TICKS = 5                                                       # consecutive 20 ms control ticks over the limit
+    MAX_STRETCH = float(_os.environ.get("IK_MAX_STRETCH", "8.0"))         # retiming may stretch a move at most this many times its nominal duration
+
+    def _monitor(self, q6):
+        """Tracking-error monitor (every executed trajectory): a joint that lags its command by more than TRACK_LIMIT for TRACK_TICKS ticks means the arm
+        is not following the plan (saturated, jammed, in contact). Freeze every joint where it is and fail loudly; never keep commanding the others."""
+        err = float(np.abs(self.q()[:5] - np.asarray(q6)[:5]).max())
+        self._lag_n = (getattr(self, "_lag_n", 0) + 1) if err > self.TRACK_LIMIT else 0
+        if self._lag_n >= self.TRACK_TICKS:
+            qn = self.q().copy()
+            self.q_cmd = qn
+            for i, v in zip(self.rb["act"], qn):
+                self.d.ctrl[i] = v
+            self._lag_n = 0
+            raise TrackingError(f"a joint lags its command by {err:.3f} rad (> {self.TRACK_LIMIT} rad) for {self.TRACK_TICKS} ticks: arm frozen at the current pose")
 
     def tick(self, q6):
         """One control tick (50 Hz). Velocity feedforward: the position actuator is force = kp (ctrl - q) - kv qdot, so
@@ -270,6 +295,7 @@ class Servo:
         self.last_run = dict(T=float(t[-1]), L=float((np.abs(np.diff(pts, axis=0)) / np.array([3.0, 2.2, 2.6, 3.4, 3.4, 3.0])).max(1).sum()))
         for row in q[1:]:
             self.tick(row)
+            self._monitor(row)
 
     TORQUE_LIMITED = True
     MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
@@ -313,6 +339,7 @@ class Servo:
                 self.last_tighten += 1
         tm = self._torque_model()
         T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
+        T_nom = T
         for _ in range(8):
             n = int(np.ceil(T / self.dt)) + 1
             tau = np.linspace(0, 1, n)
@@ -333,6 +360,8 @@ class Servo:
             if k <= 1.0:
                 break
             T *= min(k * 1.04, 1.6)
+            if T > self.MAX_STRETCH * T_nom:
+                raise TorqueInfeasible(f"retiming would need {T:.1f} s for a {T_nom:.1f} s move (> {self.MAX_STRETCH:g}x): the path is not feasible within the torque/speed limits")
         self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
         for row in q[1:]:
             self.tick(row)

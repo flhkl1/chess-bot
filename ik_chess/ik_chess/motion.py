@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from .arm import HI, HOME_Q, LO, Servo
+from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
@@ -518,7 +518,14 @@ class Motion:
                     pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
                 self.srv.exec_check = self._exec_clear
-            (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
+            try:
+                (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
+            except TrackingError as e:
+                self._pq, self._pc = [], []
+                raise Fail("tracking", str(e))
+            except TorqueInfeasible as e:
+                self._pq, self._pc = [], []
+                raise Fail("torque", str(e))
             if self._kind == "retreat" and self._placed:
                 nm_, self._placed = self._placed, None
                 if self.w.pos(nm_)[2] > self.w.L.board_top + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
