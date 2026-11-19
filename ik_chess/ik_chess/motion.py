@@ -957,6 +957,29 @@ class Skills(Motion):
             srv.tick(q)
 
 
+def _put_down(self):
+    """A grasp succeeded but the following place failed (a re-centring that cannot be completed): put the piece straight back where it was picked,
+    retracing the grasp column in reverse (it is the one descent known to be collision-free), open and retreat. Never leave a piece in the jaws."""
+    name = self.held
+    qs = self.grasp_plan["qs"]
+    g_hold, g_open = self.grasp_plan["g_hold"], self.grasp_plan["g_open"]
+    top = np.append(np.asarray(qs[0], float)[:5], g_hold)
+    pts = self._joint_path(self.q_now(), top, n_per_rad=30)
+    if self.check(pts, name, self.rel) < self.min_clear:
+        raise Fail("put_down", "no clear path back to the pick column")
+    self._go(pts + self.with_g(qs, g_hold))
+    self.srv.wait(0.05)
+    self._open(g_open)
+    self.srv.wait(0.1)
+    self._emit("release", name, self.w.L.square_of_xy(self.w.pos(name)[:2]), "put back after a failed re-centring")
+    self.w.where[name] = ("sq", self.w.L.square_of_xy(self.w.pos(name)[:2]))
+    self.held, self.rel = None, None
+    self._go(self.with_g(qs[::-1], g_open), defer=True)
+
+
+Skills.put_down = _put_down
+
+
 def _press(self, xy, who):
     """Press the clock button `who` ('w'/'b') with the closed gripper: vertical descent with button-depth feedback."""
     w, L = self.w, self.w.L

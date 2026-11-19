@@ -154,7 +154,14 @@ class Player:
             except Fail as e:               # a failed re-centring must not fail the (already completed) move
                 rec["adjusted"] = False
                 rec["failed"] = f"{e.phase}: {e.why}"
-                mo.held = None
+                if mo.held is not None:                    # grasped but could not be set down on the centre: put it back where it was picked, never leave it in the jaws
+                    try:
+                        mo.put_down()
+                        rec["put_back"] = True
+                    except Fail as e2:
+                        rec["put_back"] = f"failed: {e2.phase}: {e2.why}"
+                        mo.held = None
+                        raise
             finally:
                 mo.no_relax = False
         else:
