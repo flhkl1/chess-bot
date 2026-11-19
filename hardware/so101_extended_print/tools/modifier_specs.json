@@ -86,6 +86,15 @@
     "PLA"
    ],
    "boxes": []
+  },
+  "7_base_ring_hybrid": {
+   "stl": [
+    "stl/base_frame_hybrid/Base_capture_frame.stl"
+   ],
+   "process": {
+    "wall_loops": "6"
+   },
+   "boxes": []
   }
  },
  "prusa_plates": {
@@ -228,6 +237,15 @@
    "stl": [
     "stl/optional/wrist_hexnut_camera_mount.stl"
    ],
+   "boxes": []
+  },
+  "7_base_ring_hybrid": {
+   "stl": [
+    "stl/base_frame_hybrid/Base_capture_frame.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
    "boxes": []
   }
  }
