@@ -135,3 +135,45 @@ King height errors on the bench (mm, sorted): -14.6, -14.6, -6.5, -4.3 ... 0: tw
 - The bench is 19-22 scenes, the calibration of sigma and the bias table are fitted on it; they should be refitted when a real set is available.
 - The knight heading and the wrist planner need more work (above). The planner decisions are a plan-only test (castling rook next to the king, six start grasps) on 4 sets.
 - `load_scene_profile` in ik_chess is not built; `profile.to_piece_set` / `inflate` / `apply_bias` / `knight_envelope` / `apply_floors` give the `register_piece_set` arguments (native units, `dz`), see `ik_chess/scripts/metrology_decision.py` for the use.
+
+## Periodic board check: `locate_pieces` (where does each piece stand on its square?)
+
+`src/robot/scene_metrology/locate.py`, bench `ik_chess/scripts/metrology_locate_eval.py` (data: `results/scene_metrology/data/locate/`).
+
+```python
+est = locate_pieces(images, cams, board, profile, position=chess.Board(), size=(W, H), corner_px=None, common_mode=True)
+# images {view: RGB}, cams {view: board_geometry.Camera} (undistorted), board = BoardModel, profile = scene_profile dict (heights, radii),
+# position = the chess.Board being played (which squares are occupied, by what), corner_px = the board finder's corners (optional)
+est["e2"] == dict(dx_mm, dy_mm,            # base-centre offset from the square centre, robot-0 frame (x, y)
+                  dx_file_mm, dx_rank_mm,  # the same offset along the board's file / rank axes
+                  sigma_mm, conf,          # calibrated 1-sigma of the offset norm; 0..1 usable-silhouette confidence
+                  off_centre,              # True if |offset| > 3 mm and |offset| - 1.5 sigma > 0.5 mm
+                  magnitude_mm, letter, colour, valid_rays, resid_px)
+est["_meta"] -> common-mode offsets removed per colour, view shifts, colour separability
+```
+Method: the piece's turned profile (scene profile, knight = envelope) is projected into both views at the hypothesised base centre and matched to the piece silhouette (the same chamfer residuals as the metrology fit), so the parallax of an oblique view (the top is not above the base) is part of the model; occluded rays are dropped; per-view pixel shifts are initialised from the corner offsets and refined; the Gauss-Newton sigma is inflated by a floor (1.2 mm / confidence). Per-colour median offset (the calibration / mask-edge bias common to the pieces seen from the same side) is subtracted: valid while fewer than half of a colour's pieces are displaced. The wrist camera is not used (optional later).
+
+**Bench** (256 pieces: 8 sim scenes, 8 library sets and boards, 12 random pieces per scene pushed 0-10 mm off centre in a random direction, the rest within +-1.6 mm; the start position, which is the most crowded case; same calibration-error model, noise, lighting; the profile is the one measured at setup on ANOTHER scene of the same set, bias-corrected):
+
+| quantity | value |
+|---|---|
+| error of (dx, dy), median / 95th percentile / rms | 1.36 / 5.16 / 2.49 mm |
+| detection of true offsets > 3 mm (67 pieces), `off_centre` rule | 87 % |
+| false alarms for true offsets < 1.5 mm (117 pieces), `off_centre` rule | 6 % |
+| same with the plain rule  measured magnitude > 3.0 mm | 96 % detected, 14 % false alarms |
+| plain rule at 2.5 / 3.5 / 4.0 mm | 96 / 94 / 88 % detected, 21 / 12 / 9 % false alarms |
+| error by true offset 0-1.5 / 1.5-3 / 3-6 / 6-10 mm (median) | 1.2 / 1.5 / 1.4 / 1.7 mm |
+| sigma coverage (error within 1 / 2 sigma; median sigma) | 78 % / 96 % (2.2 mm) |
+
+| by piece | n | median / 95th pct error mm |
+|---|---|---|
+| B | 32 | 1.3 / 2.6 |
+| K | 16 | 1.1 / 2.7 |
+| N | 32 | 3.4 / 8.8 |
+| P | 128 | 1.2 / 3.0 |
+| Q | 16 | 1.8 / 3.4 |
+| R | 32 | 1.5 / 5.6 |
+
+Crowding (the diagonal view looks along the ranks, pieces hide each other): pawn rank 1.2 / 3.0 mm, back rank 1.5 / 7.4 mm; pieces with at most 3 neighbours within 1.6 squares 1.5 / 3.9, with 4-5: 1.4 / 5.9 mm. White (far side of the overhead view) 1.7 / 8.0 mm, black 1.2 / 3.7 mm.
+
+Reading it: the measurement noise is about 1.4 mm median and does not grow with the true offset, so offsets above ~4 mm are found reliably and offsets below ~2 mm cannot be told from centred; use the `off_centre` flag for 'adjust now' and the raw (dx, dy) for the move itself. Limits: knights (envelope model, asymmetric head) are 3-4 mm median / 9 mm 95th, rooks on the far back rank up to 6 mm 95th, so treat `conf` < 0.5 or letter N as 'recheck with the wrist camera'. Not tested: positions with fewer pieces (less crowding, expected better), pieces knocked over or tilted, a piece between squares, real photos. The true-profile variant (exact radii and heights) is not better (1.7 vs 1.7 mm median): the error floor is the segmentation edge and calibration, not the profile.
