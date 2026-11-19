@@ -78,6 +78,30 @@ We do this in simulation first, then on the real robot. pi0.5 learns from these 
 - The robot pauses on any anomaly: an unexplained piece change, a knock, a temperature limit or a perception doubt.
 - Agents never command the real robot. The user starts every real session.
 
+## S0 data plan: a FIDE-scale dataset (estimate, 2026-11-19)
+
+Goal: 1,000+ filtered episodes from IK-player games, FIDE-scale pieces (the IK sim's real piece sets, not the 1.84x lathe king), many games and sets, the held-piece oracle OFF, with recovery perturbations. Everything runs locally under dibs; no Colab units. Training waits for the user.
+
+**Measured so far** (az95c, az_t45h; `src/ikteach/export_lerobot.py`):
+- Play: 27 plies took 288 s of sim time (10.7 s per ply); the log shows about 14.6 s of wall time per ply with 4 workers. Yield: 27/27 plies ok (az95c); 47 of 56 (84%) with up to 3 retries on the long game az_t45h.
+- Export: 300 to 440 frames per ply at 30 fps (7,479 frames for 25 plies). Software rendering (osmesa) manages about 0.9 frames/s per worker, so 1,200 episodes would take about 30 hours with 3 workers: not usable. NVIDIA EGL rendered 80x faster on Colab; the local rate is unmeasured, so the first export job on a GPU doubles as the benchmark.
+- Disk: the stock king_reach is 218k frames in 2.8 GB; 372k frames should be about 4.8 GB. Local disk is tight (20 GB free), so export in parts and zip as we go.
+
+**Plan**
+| Item | Choice |
+|---|---|
+| Games | 30 games of about 45 plies from python-chess random-legal play biased towards captures, castling and promotions (no engine is installed; move quality does not matter to the VLA), plus the AlphaZero PGN already in `games/`. |
+| Piece sets | the 11 library sets (`piece_sets.json`) plus the polyhaven and khronos Staunton meshes, one set per game. |
+| Boards | 57 mm squares; borders 15/25/35/51 mm; camera pose within the calibration tolerance; lighting jitter. |
+| Perception | oracle OFF: `IK_HOLD_ORACLE=0` (the default) and `--mode wrist`. Recorded in every log as `hold_oracle`. |
+| Perturbations | not implemented in ik_chess yet. To add (about half a day): grasp-pose offset (0 to 8 mm), late gripper close (0.3 to 1 s), piece nudged off centre before the grasp; on 20% of plies, logged with their parameters; the corrective motion is the label. |
+| Filter | keep plies the arbiter and post-move perception confirm, with no state restore (#88); failed and aborted attempts stay labelled in `ply_labels.json`. |
+
+**Size and time** (about 1,200 filtered episodes from about 1,350 plies):
+- Play: 30 games x 45 plies x 14.6 s = 5.5 h of a 4-CPU slot; three games in parallel (3.5 GB each) is about 1.8 h wall, if dibs can place them. The machine's RAM is the limit: the queue has been 1 to 2 h long.
+- Export on an EGL GPU job (needs about 1 GB of VRAM): 372k frames at an assumed 60 frames/s is about 1.7 h; the AV1 encode overlaps. If the benchmark shows less than 30 frames/s, split across two jobs.
+- Total about 5 h of machine time, 0 units; to be shipped later as one zip (about 5 GB) to Drive `chess_pi05/`.
+
 ## Steps
 
 | Step | What | Done when |
