@@ -1,0 +1,234 @@
+{
+ "plates": {
+  "1_upper_arm_plus140": {
+   "stl": [
+    "stl/long_arm/Upper_arm_SO101_plus140_spring.stl"
+   ],
+   "process": {
+    "wall_loops": "5"
+   },
+   "boxes": [
+    {
+     "name": "span stiffness",
+     "min": [
+      -1,
+      46,
+      -1
+     ],
+     "max": [
+      75,
+      238,
+      26
+     ],
+     "settings": {
+      "sparse_infill_density": "40%"
+     }
+    }
+   ]
+  },
+  "1_forearm_plus150": {
+   "stl": [
+    "stl/long_arm/Under_arm_SO101_plus150.stl"
+   ],
+   "boxes": [
+    {
+     "name": "span stiffness",
+     "min": [
+      48,
+      -1,
+      -1
+     ],
+     "max": [
+      232,
+      66,
+      25
+     ],
+     "settings": {
+      "sparse_infill_density": "40%"
+     }
+    }
+   ]
+  },
+  "1_shoulder_bracket_springpost": {
+   "stl": [
+    "stl/springs/Rotation_Pitch_SO101_springpost.stl"
+   ],
+   "process": {
+    "wall_loops": "5"
+   },
+   "boxes": []
+  },
+  "7_base_capture_frame": {
+   "stl": [
+    "stl/base_frame/Base_capture_frame.stl"
+   ],
+   "process": {
+    "wall_loops": "6"
+   },
+   "boxes": []
+  },
+  "0_fit_gauges": {
+   "stl": [
+    "upstream/SO-ARM100/STL/Gauges/Gauge_0.STL",
+    "upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL"
+   ],
+   "materials": [
+    "PLA",
+    "ASA"
+   ],
+   "boxes": []
+  },
+  "2_wrist_camera_mount": {
+   "stl": [
+    "stl/optional/wrist_hexnut_camera_mount.stl"
+   ],
+   "materials": [
+    "PLA"
+   ],
+   "boxes": []
+  }
+ },
+ "prusa_plates": {
+  "6_split_upper_A": {
+   "stl": [
+    "stl/split/Upper_arm_SO101_plus140_spring_split_A.stl"
+   ],
+   "boxes": [
+    {
+     "name": "span stiffness",
+     "min": [
+      48,
+      -1,
+      -1
+     ],
+     "max": [
+      125,
+      53,
+      25.5
+     ],
+     "settings": {
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_upper_B": {
+   "stl": [
+    "stl/split/Upper_arm_SO101_plus140_spring_split_B.stl"
+   ],
+   "boxes": [
+    {
+     "name": "span stiffness",
+     "min": [
+      56,
+      -1,
+      -1
+     ],
+     "max": [
+      110,
+      68.5,
+      25
+     ],
+     "settings": {
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_upper_plates": {
+   "stl": [
+    "stl/split/Upper_arm_SO101_plus140_spring_splice_plates.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
+   "boxes": []
+  },
+  "6_split_forearm_A": {
+   "stl": [
+    "stl/split/Under_arm_SO101_plus150_split_A.stl"
+   ],
+   "boxes": [
+    {
+     "name": "span stiffness",
+     "min": [
+      48,
+      -1,
+      -1
+     ],
+     "max": [
+      125,
+      65.5,
+      25
+     ],
+     "settings": {
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_forearm_B": {
+   "stl": [
+    "stl/split/Under_arm_SO101_plus150_split_B.stl"
+   ],
+   "boxes": [
+    {
+     "name": "span stiffness",
+     "min": [
+      56,
+      -1,
+      -1
+     ],
+     "max": [
+      92,
+      53.5,
+      25
+     ],
+     "settings": {
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_forearm_plates": {
+   "stl": [
+    "stl/split/Under_arm_SO101_plus150_splice_plates.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
+   "boxes": []
+  },
+  "1_shoulder_bracket_springpost": {
+   "stl": [
+    "stl/springs/Rotation_Pitch_SO101_springpost.stl"
+   ],
+   "process": {
+    "perimeters": "5"
+   },
+   "boxes": []
+  },
+  "0_fit_gauges": {
+   "stl": [
+    "upstream/SO-ARM100/STL/Gauges/Gauge_0.STL",
+    "upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL"
+   ],
+   "boxes": []
+  },
+  "7_base_capture_frame": {
+   "stl": [
+    "stl/base_frame/Base_capture_frame.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
+   "boxes": []
+  },
+  "2_wrist_camera_mount": {
+   "stl": [
+    "stl/optional/wrist_hexnut_camera_mount.stl"
+   ],
+   "boxes": []
+  }
+ }
+}
