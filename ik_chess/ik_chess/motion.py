@@ -75,6 +75,13 @@ class Fail(Exception):
         return f"{self.phase}: {self.why}"
 
 
+import os as _os_mod
+
+
+def _os_env(k, d):
+    return _os_mod.environ.get(k, d)
+
+
 class Clearance:
     def __init__(self, w: SimWorld, k=0, margin=0.02):
         self.w = w
@@ -170,6 +177,8 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
+        self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
         import os as _os
         self.hold_oracle = _os.environ.get("IK_HOLD_ORACLE", "0") == "1"     # FLAGGED shortcut: the held piece's pose relative to the gripper is read from the simulator (wrist mode); the wrist camera cannot yet measure the transverse offset in the jaws (knights: 23 mm placement error)
         self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
@@ -219,6 +228,18 @@ class Motion:
         if typ == "knight":
             gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
+
+    def rg_plan(self, name):
+        """Radius for the pad stand-off AND the jaw opening (grasp contract, scene_metrology.md): the jaw column descends past the crown, so plan with the
+        upper bound of the radius over every height at or above the grip (+2 mm), not the radius at the grip. Knights are exempt (grip the base collar
+        and use the lathe body radius there: the head envelope does not fit between the neighbours)."""
+        typ, gh, rg, hh = self.spec(name)
+        if typ == "knight" or not self.rg_upper:
+            return rg
+        s, ps = self.w.L.piece_scale, self.w.L.piece_set
+        zs = np.arange(gh, hh, 0.003)
+        up = max([radius_at(typ, z, s, ps) for z in zs] + [rg])
+        return max(rg, up + 0.002)
 
     # ---- IK paths --------------------------------------------------------------------------------
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
@@ -377,6 +398,7 @@ class Motion:
         """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy."""
         typ, gh, rg, hh = self.spec(name)
         zb = self.w.L.board_top
+        rg = self.rg_plan(name)                     # stand-off and opening from the descent upper-bound radius (the closure/hold still use the radius at the grip)
         gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
@@ -708,6 +730,14 @@ class Skills(Motion):
         #  descent on the refined centre, where the clearance is the real one)
         qs = plan["qs"]
         g_open = plan["g_open"]
+        try:                                              # log the target margin and the neighbour clearance of this grasp SEPARATELY
+            others_ = tuple(n_ for n_ in self.w.names if n_ != name)
+            q_ = self.with_g(qs, g_open)
+            tm_, nb_ = self.check(q_, ignore=others_), self.check(q_, ignore=(name,))
+            self.grasp_log.append(dict(piece=name, target_margin_mm=round(min(tm_, 0.05) * 1000, 2), neighbour_mm=round(min(nb_, 0.05) * 1000, 2),
+                                       rg_plan_mm=round(plan["rg"] * 1000, 1), yaw=round(float(np.degrees(plan["yaw"]))), tilt=plan["tilt"]))
+        except Exception:
+            pass
         top_tcp = self.kin.fk(qs[0])[0]
         self.srv.q_cmd = self.srv.q_cmd.copy()
         # open while travelling
@@ -737,7 +767,7 @@ class Skills(Motion):
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
                     # keep the grasp heading/tilt, continue the IK from the hover pose (same branch, no joint jump); accepted
                     # only if the whole shifted column is collision-free
-                    tcp_n = self.tcp_from_center(est, rg, plan["yaw"])
+                    tcp_n = self.tcp_from_center(est, plan["rg"], plan["yaw"])
                     zs_ = [self.kin.fk(q)[0][2] for q in qs0]
                     pts = [np.array([tcp_n[0], tcp_n[1], z]) for z in zs_]
                     qn = self.ik_path(pts, [plan["yaw"]] * len(pts), [plan["tilt"]] * len(pts), self.q_now()[:5])
