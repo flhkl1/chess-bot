@@ -71,3 +71,14 @@ Job 2128, `polyhaven_staunton`, border 0.025, seed 113, oracle ON, scan OFF, per
 Paths: `data/ikteach/chunk05/g013_log.json`, `g013.trace.npz`, `g013_arbiter.json`; log via `dibs logs 2128`.
 
 Observation: of the 27 TELEPORT entries, 18 concern a king or queen (the tallest pieces); the jumps are small: at most 4.6 mm and 5.4 deg, 24 of 27 at or under 1.1 mm. That looks like tall pieces re-seating or rocking after release rather than a state restore (`state_restores` is 0 in every log), but the IK agent should classify them.
+
+## New-pin validation regressions (ik-chess 98dad42a8f9eecc4500f8009c69514a0d78a2360, 2026-11-19): same set, border, seeds as the old-pin runs
+
+Settings: `polyhaven_staunton`, border 0.025, seed 100+game number, oracle ON, scan OFF, perturbation wrapper ON (`--perturb-seed` = game number), 4 CPUs. Old pin = 23dd3023. Logs under `data/ikteach/chunk07v2/`.
+
+| game | ply | SAN | new pin result | old pin result | perturbation on this ply | failure text | job |
+|---|---|---|---|---|---|---|---|
+| g016 | 16 | Nd7 | FAIL after 15 plies ok | passed (43 plies ok, stopped at ply 44 on a tray topple) | offset, 3.84 mm (applied in both runs) | `grasp: jaw closed on nothing retries=3 err=nanmm t=7.4s knocked=[] tilt=0` | dibs 2210 (GPU render) |
+| g013 | 48 | Rae8 | FAIL after 47 plies ok (old pin stopped at ply 26, a tray topple) | n/a (ply not reached) | none | `paused_7.4: paused_7.4 (piece displaced / toppled; announced) after release: b_R_0 lifted with the retreat retries=1 err=nanmm t=9.6s knocked=[] tilt=0` | dibs 2209 (CPU render) |
+
+g010 (56 of 56, 54 first-try on both pins) is unchanged. Totals: old pin 124 plies ok over g010, g013, g016; new pin 118. The g016 row is a regression relative to the old pin on an injected 3.84 mm grasp-target offset; the g013 row is the same ride-up-on-release type seen with `club_3in` (job 2103).
