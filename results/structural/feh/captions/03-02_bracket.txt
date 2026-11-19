@@ -1,0 +1,1 @@
+Shoulder bracket with the spring post (CalculiX): in-plane SF >= 5.8 and layer SF >= 3.9 at servo stall, post SF 16 / 11 at the 27 N spring load; but at the 100 N design load the flange layer SF is 0.8: keep the spring below about 45 N (it peaks at 31 N at the lift hard stop).

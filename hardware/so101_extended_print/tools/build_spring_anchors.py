@@ -55,9 +55,14 @@ x_back = arm.ray.intersects_location([[xb + 40, -18.3, zh]], [[-1, 0, 0]])[0][:,
 y_out = arm.ray.intersects_location([[x_back + 6.0, -100, zh]], [[0, 1, 0]])[0][:, 1].min()        # outer -y face of that rail
 ear = box(xb - 7.0, x_back + 3.0, -12.5, -6.5, zh - 9.0, zh + 9.0)                                 # on the back face, 3 mm embedded, at the inner part of the rail
 apin = pin(xb, zh, -12.5)
-arm_sp = union([arm, ear, apin]); assert arm_sp.is_watertight
+# root gusset (structural agent, #53: sharp inside corner at the ear root): the ear widens in z from +-9 mm to +-15 mm over its last 10 mm before the rail face (a 6 x 10 mm chamfer-fillet),
+# kept inside y = -12.5..-6.5 so it does not reach the hook zone
+yg0, yg1 = -12.5, -6.5; xr = x_back + 2.0; xt = x_back - 8.0
+pts = np.array([[x, y, z] for x, hz in ((xr, 15.0), (xt, 9.0)) for y in (yg0, yg1) for z in (zh - hz, zh + hz)])
+gus = trimesh.convex.convex_hull(pts)
+arm_sp = union([arm, ear, gus, apin]); assert arm_sp.is_watertight
 arm_sp.export(out/"world/Upper_arm_SO101_plus140_spring_world.stl")
-trimesh.util.concatenate([ear, apin]).export(out/"world/arm_hook_posts_world.stl")
+trimesh.util.concatenate([ear, gus, apin]).export(out/"world/arm_hook_posts_world.stl")
 best = None
 for rx in (0, 90, 180, 270):
     for ry in (0, 90, 180, 270):

@@ -1,0 +1,93 @@
+== hand calc: SF against tipping / sliding of the whole desk under EXTERNAL hand loads (SF < 1: it moves)
+ desk 10 kg (system 19.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  1.78 tip(y)  3.91 | slide mu .15  0.97 .3  1.94 .5  3.23
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.05 tip(y)  2.31 | slide mu .15  0.97 .3  1.94 .5  3.23
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  0.79 tip(y)  1.75 | slide mu .15  0.73 .3  1.46 .5  2.44
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  1.53 tip(y)  3.36 | slide mu .15  0.97 .3  1.94 .5  3.23
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  0.76 tip(y)  1.68 | slide mu .15  0.48 .3  0.97 .5  1.61
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.51 tip(y)  1.12 | slide mu .15  0.32 .3  0.65 .5  1.08
+ desk 15 kg (system 24.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  2.23 tip(y)  4.90 | slide mu .15  1.21 .3  2.43 .5  4.05
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.32 tip(y)  2.89 | slide mu .15  1.21 .3  2.43 .5  4.05
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  0.99 tip(y)  2.19 | slide mu .15  0.92 .3  1.83 .5  3.06
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  1.91 tip(y)  4.21 | slide mu .15  1.21 .3  2.43 .5  4.05
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  0.96 tip(y)  2.10 | slide mu .15  0.61 .3  1.21 .5  2.02
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.64 tip(y)  1.40 | slide mu .15  0.40 .3  0.81 .5  1.35
+ desk 20 kg (system 29.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  2.68 tip(y)  5.89 | slide mu .15  1.46 .3  2.92 .5  4.86
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.58 tip(y)  3.48 | slide mu .15  1.46 .3  2.92 .5  4.86
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  1.19 tip(y)  2.63 | slide mu .15  1.10 .3  2.21 .5  3.68
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  2.30 tip(y)  5.06 | slide mu .15  1.46 .3  2.92 .5  4.86
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  1.15 tip(y)  2.53 | slide mu .15  0.73 .3  1.46 .5  2.43
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.77 tip(y)  1.69 | slide mu .15  0.49 .3  0.97 .5  1.62
+desk 10 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 35 N, max leg lift 713 mm flipped False | yank 90N/30ms: disp 6.2 mm lift 1.7 mm
+desk 10 kg mu 0.15 pull +y                          ramp: slide onset 32 N, max leg lift 619 mm flipped False | yank 90N/30ms: disp 5.7 mm lift 0.1 mm
+desk 10 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 59 N, max leg lift 501 mm flipped False | yank 90N/30ms: disp 2.6 mm lift 2.5 mm
+desk 10 kg mu 0.3 pull +y                          ramp: slide onset 55 N, max leg lift 763 mm flipped False | yank 90N/30ms: disp 2.0 mm lift 0.0 mm
+desk 10 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 59 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 2.9 mm
+desk 10 kg mu 0.5 pull +y                          ramp: slide onset 83 N, max leg lift 770 mm flipped False | yank 90N/30ms: disp 0.5 mm lift 0.0 mm
+desk 15 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 42 N, max leg lift 686 mm flipped False | yank 90N/30ms: disp 3.3 mm lift 0.8 mm
+desk 15 kg mu 0.15 pull +y                          ramp: slide onset 39 N, max leg lift 506 mm flipped False | yank 90N/30ms: disp 3.5 mm lift 0.0 mm
+desk 15 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 71 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 2.1 mm lift 1.3 mm
+desk 15 kg mu 0.3 pull +y                          ramp: slide onset 67 N, max leg lift 715 mm flipped False | yank 90N/30ms: disp 1.0 mm lift 0.0 mm
+desk 15 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 71 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 1.5 mm
+desk 15 kg mu 0.5 pull +y                          ramp: slide onset 102 N, max leg lift 695 mm flipped False | yank 90N/30ms: disp 0.1 mm lift 0.0 mm
+desk 20 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 49 N, max leg lift 659 mm flipped False | yank 90N/30ms: disp 1.8 mm lift 0.2 mm
+desk 20 kg mu 0.15 pull +y                          ramp: slide onset 45 N, max leg lift 732 mm flipped False | yank 90N/30ms: disp 2.2 mm lift 0.0 mm
+desk 20 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 83 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 1.1 mm lift 0.7 mm
+desk 20 kg mu 0.3 pull +y                          ramp: slide onset 79 N, max leg lift 684 mm flipped False | yank 90N/30ms: disp 0.5 mm lift 0.0 mm
+desk 20 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 83 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 0.7 mm
+desk 20 kg mu 0.5 pull +y                          ramp: slide onset 120 N, max leg lift 1 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 0.0 mm
+desk 10 kg mu 0.5 pull +y                          ramp: slide onset 83 N, max leg lift 770 mm flipped False | yank 90N/30ms: disp 0.5 mm lift 0.0 mm
+desk 15 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 42 N, max leg lift 686 mm flipped False | yank 90N/30ms: disp 3.3 mm lift 0.8 mm
+desk 15 kg mu 0.15 pull +y                          ramp: slide onset 39 N, max leg lift 506 mm flipped False | yank 90N/30ms: disp 3.5 mm lift 0.0 mm
+desk 15 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 71 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 2.1 mm lift 1.3 mm
+desk 15 kg mu 0.3 pull +y                          ramp: slide onset 67 N, max leg lift 715 mm flipped False | yank 90N/30ms: disp 1.0 mm lift 0.0 mm
+desk 15 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 71 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 1.5 mm
+desk 15 kg mu 0.5 pull +y                          ramp: slide onset 102 N, max leg lift 695 mm flipped False | yank 90N/30ms: disp 0.1 mm lift 0.0 mm
+desk 20 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 49 N, max leg lift 659 mm flipped False | yank 90N/30ms: disp 1.8 mm lift 0.2 mm
+desk 20 kg mu 0.15 pull +y                          ramp: slide onset 45 N, max leg lift 732 mm flipped False | yank 90N/30ms: disp 2.2 mm lift 0.0 mm
+desk 20 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 83 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 1.1 mm lift 0.7 mm
+desk 20 kg mu 0.3 pull +y                          ramp: slide onset 79 N, max leg lift 684 mm flipped False | yank 90N/30ms: disp 0.5 mm lift 0.0 mm
+desk 20 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 83 N, max leg lift 500 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 0.7 mm
+desk 20 kg mu 0.5 pull +y                          ramp: slide onset 120 N, max leg lift 1 mm flipped False | yank 90N/30ms: disp 0.0 mm lift 0.0 mm
+== hand calc: SF against tipping / sliding of the whole desk under EXTERNAL hand loads (SF < 1: it moves)
+ desk 10 kg (system 19.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  1.78 tip(y)  3.91 | slide mu .15  0.97 .3  1.94 .5  3.23
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.05 tip(y)  2.31 | slide mu .15  0.97 .3  1.94 .5  3.23
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  0.79 tip(y)  1.75 | slide mu .15  0.73 .3  1.46 .5  2.44
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  1.53 tip(y)  3.36 | slide mu .15  0.97 .3  1.94 .5  3.23
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  0.76 tip(y)  1.68 | slide mu .15  0.48 .3  0.97 .5  1.61
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.51 tip(y)  1.12 | slide mu .15  0.32 .3  0.65 .5  1.08
+ desk 15 kg (system 24.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  2.23 tip(y)  4.90 | slide mu .15  1.21 .3  2.43 .5  4.05
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.32 tip(y)  2.89 | slide mu .15  1.21 .3  2.43 .5  4.05
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  0.99 tip(y)  2.19 | slide mu .15  0.92 .3  1.83 .5  3.06
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  1.91 tip(y)  4.21 | slide mu .15  1.21 .3  2.43 .5  4.05
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  0.96 tip(y)  2.10 | slide mu .15  0.61 .3  1.21 .5  2.02
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.64 tip(y)  1.40 | slide mu .15  0.40 .3  0.81 .5  1.35
+ desk 20 kg (system 29.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  2.68 tip(y)  5.89 | slide mu .15  1.46 .3  2.92 .5  4.86
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.58 tip(y)  3.48 | slide mu .15  1.46 .3  2.92 .5  4.86
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  1.19 tip(y)  2.63 | slide mu .15  1.10 .3  2.21 .5  3.68
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  2.30 tip(y)  5.06 | slide mu .15  1.46 .3  2.92 .5  4.86
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  1.15 tip(y)  2.53 | slide mu .15  0.73 .3  1.46 .5  2.43
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.77 tip(y)  1.69 | slide mu .15  0.49 .3  0.97 .5  1.62
+desk 10 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 35 N, TIP onset (leg lift > 2 mm) 86 N, max tilt 180 deg | yank 90N/30ms: disp 6.2 mm lift 1.7 mm
+desk 10 kg mu 0.15 pull +y                          ramp: slide onset 32 N, TIP onset (leg lift > 2 mm) 67 N, max tilt 180 deg | yank 90N/30ms: disp 5.7 mm lift 0.1 mm
+desk 10 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 59 N, TIP onset (leg lift > 2 mm) 46 N, max tilt 180 deg | yank 90N/30ms: disp 2.6 mm lift 2.5 mm
+desk 10 kg mu 0.3 pull +y                          ramp: slide onset 55 N, TIP onset (leg lift > 2 mm) 85 N, max tilt 180 deg | yank 90N/30ms: disp 2.0 mm lift 0.0 mm
+desk 10 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 59 N, TIP onset (leg lift > 2 mm) 46 N, max tilt 180 deg | yank 90N/30ms: disp 0.0 mm lift 2.9 mm
+desk 10 kg mu 0.5 pull +y                          ramp: slide onset 83 N, TIP onset (leg lift > 2 mm) 102 N, max tilt 180 deg | yank 90N/30ms: disp 0.5 mm lift 0.0 mm
+desk 15 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 42 N, TIP onset (leg lift > 2 mm) 95 N, max tilt 180 deg | yank 90N/30ms: disp 3.3 mm lift 0.8 mm
+desk 15 kg mu 0.15 pull +y                          ramp: slide onset 39 N, TIP onset (leg lift > 2 mm) 77 N, max tilt 180 deg | yank 90N/30ms: disp 3.5 mm lift 0.0 mm
+desk 15 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 71 N, TIP onset (leg lift > 2 mm) 57 N, max tilt 180 deg | yank 90N/30ms: disp 2.1 mm lift 1.3 mm
+desk 15 kg mu 0.3 pull +y                          ramp: slide onset 67 N, TIP onset (leg lift > 2 mm) 99 N, max tilt 180 deg | yank 90N/30ms: disp 1.0 mm lift 0.0 mm
+desk 15 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 71 N, TIP onset (leg lift > 2 mm) 57 N, max tilt 180 deg | yank 90N/30ms: disp 0.0 mm lift 1.5 mm
+desk 15 kg mu 0.5 pull +y                          ramp: slide onset 102 N, TIP onset (leg lift > 2 mm) 120 N, max tilt 179 deg | yank 90N/30ms: disp 0.1 mm lift 0.0 mm
+desk 20 kg mu 0.15 pull toward -x (operator side)   ramp: slide onset 49 N, TIP onset (leg lift > 2 mm) 110 N, max tilt 180 deg | yank 90N/30ms: disp 1.8 mm lift 0.2 mm
+desk 20 kg mu 0.15 pull +y                          ramp: slide onset 45 N, TIP onset (leg lift > 2 mm) 89 N, max tilt 180 deg | yank 90N/30ms: disp 2.2 mm lift 0.0 mm
+desk 20 kg mu 0.3 pull toward -x (operator side)   ramp: slide onset 83 N, TIP onset (leg lift > 2 mm) 69 N, max tilt 180 deg | yank 90N/30ms: disp 1.1 mm lift 0.7 mm
+desk 20 kg mu 0.3 pull +y                          ramp: slide onset 79 N, TIP onset (leg lift > 2 mm) 113 N, max tilt 180 deg | yank 90N/30ms: disp 0.5 mm lift 0.0 mm
+desk 20 kg mu 0.5 pull toward -x (operator side)   ramp: slide onset 83 N, TIP onset (leg lift > 2 mm) 69 N, max tilt 180 deg | yank 90N/30ms: disp 0.0 mm lift 0.7 mm
+desk 20 kg mu 0.5 pull +y                          ramp: slide onset 120 N, TIP onset (leg lift > 2 mm) None N, max tilt 0 deg | yank 90N/30ms: disp 0.0 mm lift 0.0 mm

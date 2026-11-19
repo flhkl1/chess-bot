@@ -37,3 +37,6 @@ Question: what does it take to make 57 mm squares fully workable, with a "green"
 - Regenerate (each through `dibs submit --cpus 1 --mem 500M -- ...`; run from `src/robot/analysis`, outputs in `results/arm_57mm/`):
   `options57.py`, `refine_links.py`, `rail.py`, `gantry.py`, `riser_sweep.py`, `all_green.py`, `heat_options.py`, `collide.py` / `collide_stations.py`, `torques.py` then `spring.py`, `fea_links.py --stock <so101/assets> --h 2.5 --keep-fields --out ../../../results/arm_57mm/fea`, `stability.py`, then `plots57.py`.
 - Related: arm models and `lengthen_stl.py` in `../arms/`; the print kit for the longer links and leader ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`); the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28)).
+
+## Board sizes (30.9-57 mm squares, final long arm)
+`board_sizes.py` (kinematic sweep + MuJoCo self-collision and neighbour pieces; run through dibs, one job per square size: `python board_sizes.py --sizes 40 --tag _40 --out DIR`; `--rule new` evaluates at `layout.recommended_gap(border, square)`) and `plots_boards.py` (grid, checks matrix, margins vs king height). Results and the rule: the arms README section "Other board sizes"; data `results/arm_long/board_sizes.json`.

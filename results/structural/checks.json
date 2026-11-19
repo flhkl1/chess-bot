@@ -1,0 +1,65 @@
+{
+ "horn_stall_d3.0_t12.0": {
+  "F_per_screw_N": 102.5,
+  "bearing_MPa": 2.85,
+  "SF_vs_PLA_yield": 15.8,
+  "SF_vs_bearing": 23.7
+ },
+ "horn_stall_d3.0_t6.0": {
+  "F_per_screw_N": 102.5,
+  "bearing_MPa": 5.69,
+  "SF_vs_PLA_yield": 7.9,
+  "SF_vs_bearing": 11.9
+ },
+ "horn_stall_d5.6_t6.0": {
+  "F_per_screw_N": 102.5,
+  "bearing_MPa": 3.05,
+  "SF_vs_PLA_yield": 14.8,
+  "SF_vs_bearing": 22.1
+ },
+ "horn_stall_M3_shear_SF": 28.0,
+ "horn_operating_peak_1p63Nm_d3.0_t12.0": {
+  "F_per_screw_N": 56.8,
+  "bearing_MPa": 1.58,
+  "SF_vs_PLA_yield": 28.5,
+  "SF_vs_bearing": 42.8
+ },
+ "horn_operating_peak_1p63Nm_d3.0_t6.0": {
+  "F_per_screw_N": 56.8,
+  "bearing_MPa": 3.15,
+  "SF_vs_PLA_yield": 14.3,
+  "SF_vs_bearing": 21.4
+ },
+ "horn_operating_peak_1p63Nm_d5.6_t6.0": {
+  "F_per_screw_N": 56.8,
+  "bearing_MPa": 1.69,
+  "SF_vs_PLA_yield": 26.6,
+  "SF_vs_bearing": 39.9
+ },
+ "horn_operating_peak_1p63Nm_M3_shear_SF": 50.0,
+ "ear_screw_d2.0_t5.0": {
+  "F_N": 71.8,
+  "bearing_MPa": 7.18,
+  "SF_bearing": 6.3,
+  "thread_pullout_capacity_N": 212.0
+ },
+ "ear_screw_d2.5_t6.0": {
+  "F_N": 71.8,
+  "bearing_MPa": 4.78,
+  "SF_bearing": 9.4,
+  "thread_pullout_capacity_N": 265.0
+ },
+ "spline": {
+  "note": "metal horn, 25T spline; Feetech gives no slip torque; the stall torque 2.94 N.m is the operating limit, measured in the physical test (hang a weight at 0.2 m, 1.5 kg = 2.94 N.m)"
+ },
+ "creep_allowable_MPa": {
+  "PLA_23C": 15.7,
+  "PLA_45C": 9.0,
+  "PETG_23C": 18.0
+ },
+ "fatigue_allowable_MPa": {
+  "PLA_1e6": 13.5,
+  "note": "stress amplitude at 1e6 cycles ~0.3 x yield; pick-and-place cycle swings the lift torque by <= 1.2 N.m"
+ },
+ "M4_shear_capacity_N": 5027.0
+}

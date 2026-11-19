@@ -12,18 +12,18 @@ The **only physical difference** is that the old upper arm and forearm are repla
 5. **Swap the forearm** (elbow to wrist): same for the wrist-flex servo.
 6. **Re-route the cables.** Check each 3-pin cable has slack through the whole range of motion (move each joint to both ends by hand, motors off). Swap in longer cables if any is tight.
 7. **Wrist camera**: put the two M3 nuts in the hex recesses of the wrist-roll follower, remount the gripper servo, fit the mount with M3 x 8, attach the camera with 4 x M2 ([mount README](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module)). Set 640x480 at 30 fps and focus by hand.
-8. **Spring (each arm, after the arm is assembled):** (a) with the arm resting leaning back (shoulder_lift about -45 deg, torque off) the spring is at its shortest; (b) open one hook with needle-nose pliers, put it on the **shoulder bracket pin** between the strut and the flange, close it; (c) open the other hook, put it on the **upper-arm pin** between the ear and the flange, close it; (d) move shoulder_lift by hand through -60..+60 deg: the spring must not touch the plate, the cables or the servo; (e) check with the arm vertical that the spring is just slightly stretched (about 17 mm for a 70 mm spring; a longer spring from the pack will be slack there, which is fine); (f) there is no preload to tune, the anchors are fixed; if the measured free length is longer than 70 mm, loop a non-stretch cord on the arm pin (cord = free length minus 70 mm) and hook the spring to the cord; if the arm still sags, measure the real spring and tell the arm agent. Set the software limit **shoulder_lift >= -57 deg** on the follower and in the leader mapping (the base hook point is 7.4 mm from the plate at -60 deg and collides at -65 deg; do not tighten it, the nearest squares need -57.3 deg).
-9. **Leader arm (required)**: swap its upper arm and forearm for the second pair of long links with the same procedure and cable note; keep its handle, trigger and servos. Follow `LEADER.md` (verification, droop test and mitigations, calibration). Do this before teleop.
-10. **Base plate and clamps**: bolt the base to the plate through its slots, clamp the plate at its rear edge with two C-clamps, check that the pan axis is 75-100 mm from the playing area and the plate does not overhang the board border to the table with both clamps before powering up.
+8. **Spring (follower, after the arm is assembled):** (a) with the arm resting leaning back (shoulder_lift about -45 deg, torque off) the spring is at its shortest; (b) open one hook with needle-nose pliers, put it on the **shoulder bracket pin** between the strut and the flange, close it; (c) open the other hook, put it on the **upper-arm pin** between the ear and the flange, close it; (d) move shoulder_lift by hand through -60..+60 deg: the spring must not touch the plate, the cables or the servo; (e) check with the arm vertical that the spring is just slightly stretched (about 17 mm for a 70 mm spring; a longer spring from the pack will be slack there, which is fine); (f) there is no preload to tune, the anchors are fixed; if the measured free length is longer than 70 mm, loop a non-stretch cord on the arm pin (cord = free length minus 70 mm) and hook the spring to the cord; if the arm still sags, measure the real spring and tell the arm agent. Set the software limit **shoulder_lift >= -57 deg** on the follower and in the leader mapping (the base hook point is 7.4 mm from the plate at -60 deg and collides at -65 deg; do not tighten it, the nearest squares need -57.3 deg).
+9. **Leader arm: nothing to do.** The leader stays stock (user decision, 2026-11-18): no long links, no spring, stock clamping; teleoperation maps joint angles 1:1 (`docs/LEADER_STOCK.md`). Calibrate it as before (`lerobot-calibrate --teleop.type=so101_leader ...`), holding the same middle pose as the follower.
+10. **Base plate**: bolt the base to the plate through its slots, bolt the plate down at its four corners, 20 mm in, to a fixed, solid workbench top only (M4 bolt from above + O12 washer + washer and nut underneath, or an M4 T-nut with the flange on the UNDERSIDE; never #8 screws, never a T-nut flange on top; clamps alone do not work), check that the pan axis is 75-100 mm from the playing area and the plate does not overhang the board border before powering up.
 
 ## Differences from stock
 
-- Links 125 mm longer (upper arm 142.2 to 282.2 mm, forearm 130.7 to 280.7 mm; joint-to-joint 254 and 285 mm), identical on follower and leader (57 mm study, #31).
-- **Shoulder gravity spring on both arms** (one extension spring each, 0.306 N/mm, 70 mm free length, rated for 40 N and 180 mm; spec, printed anchors, test and shopping list in `README.md`): peak static shoulder torque 2.23 to 1.09 N*m on the follower, 1.91 to 0.77 N*m on the leader. The anchors are printed into the shoulder bracket and the upper arm: no hardware.
-- **Base:** 250 x 250 x 12 mm plywood (about 0.7 kg) with the pan axis about 45 mm from the front edge (the plate must not overhang the board border; drawing `drawings/base_plate.png`); base bolted through its two slots (M5 x 20), plate clamped with two 4 inch C-clamps (each at least 100 N), plus 4 x M4 bolts into the table or its underlay for yaw.
+- Links 125 mm longer (upper arm 142.2 to 282.2 mm, forearm 130.7 to 280.7 mm; joint-to-joint 254 and 285 mm), follower only (57 mm study, #31; the leader stays stock).
+- **Shoulder gravity spring on the follower** (one extension spring, 0.306 N/mm, 70 mm free length, rated for 40 N and 180 mm; spec, printed anchors, test and shopping list in `README.md`): peak static shoulder torque 2.23 to 1.09 N*m. The anchors are printed into the shoulder bracket and the upper arm: no hardware. The leader has no spring.
+- **Base:** 250 x 250 x 12 mm plywood (about 0.7 kg) with the pan axis about 45 mm from the front edge (the plate must not overhang the board border; drawing `drawings/base_plate.png`); base bolted through its two slots (M5 x 30), plate held down at its four corners (20 mm in) to a fixed, solid workbench top only: M4 bolt + O12 washer + nut and washer underneath, or an M4 T-nut with the flange on the underside (>= 1 kN); never #8 x 45 screws; a loose board tips. Robot-to-plate: 2 x M5 x 30 bolts into M5 T-nuts (flange under the plate) through the base's slots, at least 20 mm clear of the plate's rear edge.
 - **Cables:** about +300 mm on the elbow and wrist-flex cables vs stock (the earlier +100 / +250 mm figures were for the +50 / +125 mm links).
 - Longer cable runs.
-- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); all servos on both arms are 12 V STS3215 (30 kg*cm; user, 2026-11-17, see `BOM.md`): see "12 V buses" in `BOM.md` (board accepts 9-12.6 V, one 12 V 5 A+ supply per arm, never mix voltages on one bus, recalibrate after the swap).
+- More torque on shoulder-lift and elbow (~65% of 7.4 V stall at the far squares per #31); the follower's servos are 12 V STS3215 (30 kg*cm; user, 2026-11-17, see `BOM.md`): see "12 V bus" in `BOM.md` (board accepts 9-12.6 V, one 12 V 5 A+ supply for the follower, never mix voltages on one bus, recalibrate after the swap).
 - **No change** to servo IDs (1 shoulder_pan, 2 shoulder_lift, 3 elbow_flex, 4 wrist_flex, 5 wrist_roll, 6 gripper), wiring, gear ratios, or LeRobot code: keep `--robot.type=so101_follower`.
 - Upstream's own wording: "re-run mechanical calibration to ensure the arm still zeros in a neutral pose" and "update any kinematic parameters in downstream planners (URDF)".
 
@@ -34,8 +34,8 @@ Daisy-chain the bus exactly as the stock guide shows.
 
 ## Recalibrate (everything below changes because the geometry changed)
 
-1. **LeRobot calibration** (our README section 4a): `source setup/env.sh; lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower`,
-   hold the middle pose from the LeRobot docs, sweep each joint, then commit `calib/lerobot/`. Calibrate the long leader the same way (`--teleop.type=so101_leader --teleop.id=leader`, same middle pose); see `LEADER.md`.
+1. **LeRobot calibration** (our README section 4a): `source setup/env.sh; lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=so101_long_follower` (the long follower's id; sweep shoulder_lift only down to the spring post),
+   hold the middle pose from the LeRobot docs, sweep each joint, then commit `calib/lerobot/`. Calibrate the (stock) leader the same way (`--teleop.type=so101_leader --teleop.id=leader`, same middle pose); see `LEADER.md`.
 2. **Update the kinematic model**: the sim/IK/FK URDF (`src/robot/assets/so101.urdf`, used by `src/robot/wrist_cam.py`) must get +140 mm on the upper arm and +150 mm on the forearm
    (shoulder-lift to elbow joint offset) and on the forearm (elbow to wrist-flex joint offset). **The arm-choice agent (#31) generates the matching MJCF/URDF: `src/robot/arms/make_arm.py --preset long` (PR #44); use that, not a hand edit.**
 3. **Camera lens calibration** (README 4b) is unaffected by the arm; re-run only if you moved the camera.
@@ -53,12 +53,33 @@ Daisy-chain the bus exactly as the stock guide shows.
 
 - [ ] Each joint moves through its full range by hand with motors off, with no cable pulling.
 - [ ] All six servos answer on the bus (`lerobot-find-port`, then a calibration run reads all of them).
-- [ ] Base is clamped (250 x 250 x 12 mm plate, two clamps of 100 N or more, or 4 x M4 bolts); the arm holds the READY pose for 60 s without sagging or buzzing (shoulder-lift and elbow are the ones that matter).
+- [ ] Base plate held down at its four corners (250 x 250 x 12 mm plate, M4 bolts with O12 washers into T-nuts/inserts in an 18 mm bench board; luggage-scale test of `docs/ANTI_TIP.md` done); the arm holds the READY pose for 60 s without sagging or buzzing (shoulder-lift and elbow are the ones that matter).
 - [ ] `lerobot-calibrate` finished and `calib/lerobot/` committed.
 - [ ] URDF updated; `python src/robot/check_setup.py wrist` overlay lines up.
 - [ ] Touch test on the 4 board corners: error in mm written down (PLAN.md metric).
 - [ ] Servo temperature after 10 minutes of motion near full reach: warm, not hot to the touch.
-- [ ] **Leader:** long links fitted, calibrated, stiffness check done and droop test passed (low-risk) (`LEADER.md`), and follower mirrors it joint for joint in a teleop check.
-- [ ] Both arms on their own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected.
-- [ ] Shoulder gravity springs fitted on both arms (not designed in this kit); the follower holds READY and a stretched pose without the shoulder servo buzzing.
+- [ ] **Leader (stock):** calibrated with the same middle pose as the follower, and the follower mirrors it joint for joint in a teleop check done with `src/robot/arms/leader_stock/teleop_long.py` (`--dry-run`, `--check-only`, then live; NEVER `lerobot-teleoperate` / `lerobot-record` with the long arm) (`docs/LEADER_STOCK.md`).
+- [ ] The follower on its own 12 V, 5 A+ supply and Waveshare Bus Servo Adapter (A) (`BOM.md`); no 5 V supply left connected to it. The leader keeps its stock board and 5 V supply.
+- [ ] Shoulder gravity spring fitted on the follower; the follower holds READY and a stretched pose without the shoulder servo buzzing.
 - [ ] First long link: servo fit checked and sag measured before the other three were printed.
+
+
+### Structural verification checklist (from `docs/STRUCTURAL_VERIFICATION.md`, issue #53)
+
+- [ ] **Base held down at its 4 corners** (M4 through-bolts with nut, or M4 T-nuts with the flange on the underside, into a fixed solid workbench; never #8 screws; clamps alone are NOT enough: the base lifts about the rear edge). Pull the TCP with a 50 N scale up and sideways: no lift-off.
+- [ ] Pan axis at least `max(100 mm, border + 50 mm)` from the board edge.
+- [ ] Spring ear printed with 6 perimeters and the root gusset; spring rate measured (0.302 N/mm expected), never stretched beyond the lift hard stop (173 mm, 31 N).
+- [ ] Horn screws tight; hang 1.5 kg at 0.2 m (2.94 N.m) for 10 min: no horn rotation, no cracks at the 4 holes.
+- [ ] **Backlash measured per joint** (dial gauge at the TCP, section 9 of the structural doc, `backlash_analyze.py`); far-square RSS error below 5 mm or compensate in software.
+- [ ] Splice (if the two-piece links are used): dowel holes reamed to zero slop (a loose 0.1 mm fit costs 1.9 mm at the TCP), M3 clamp bolts re-torqued after 1 h and 1 week.
+
+## Two-piece links: splice assembly, dowel pins and re-torque (issues #60, #67)
+
+For each split follower link (4 plates, 8 M3 x 20 screws, 8 nyloc nuts, 8 dowel pins of 3 mm):
+1. Drop the 8 nyloc nuts into the hex pockets of the rail cores (from the bottom side, ring side toward the bottom plate) and lay the two bottom plates in their pockets.
+2. Turn the link over, push the tenon of piece A into the mortise of piece B, lay the two top plates in their pockets (the counterbores face up).
+3. Fit the 8 M3 x 20 screws from the top and tighten to firm (do not crush the PLA; the screws clamp the stack, they do not carry the shear).
+4. **Ream the 8 dowel holes (printed 2.85 mm) to 3.0 mm through the whole stack (plate, core, plate) with a 3.0 mm drill bit turned by hand, then press the 8 steel dowel pins in** (a light tap is enough; if a pin is loose the hole was reamed oversize: use that hole for a drop of cyanoacrylate or move on to a spare pin). The dowels carry the shear in bearing on the PLA hole walls.
+5. Check that the plates sit flush, that the link is straight against a ruler, and that nothing rocks.
+6. **Re-torque:** re-tighten the 8 screws after the first hour under load (or after the first hour of teleoperation) and again after one week; PLA creeps under the clamp load, the nyloc nuts keep their grip and the dowels keep the alignment. Mark each screw head with a dot of paint so a turned screw is visible.
+

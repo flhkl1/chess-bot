@@ -1,0 +1,1 @@
+Lens position (robot frame, pan axis at the origin, +x robot's right, +y toward the board), optical-axis tilt below horizontal, pole setback behind the lens along the view line, and checks, for border 25 mm. The official SO-ARM100 overhead mounts are one fixed pose (lens about 116 mm right, 392 mm up); anything else needs a clamp, pole and boom.
