@@ -190,6 +190,7 @@ class Fit:
             self.shift.setdefault(getattr(L, "view", L.cam.name), np.zeros(2))
         self._phi_done = set()
         self.phi_sigma = {}
+        self.off_sigma, self.off_rms, self.off_valid = {}, {}, {}
         for L in layers:
             L.prepare(pieces, z0, square)
 
@@ -301,7 +302,7 @@ class Fit:
         return sol.x, sol, res, jac
 
     # ---------------------------------------------------------------- piece step: centre offsets
-    def fit_offsets(self, i, prior_sigma=4.0, iters=8):
+    def fit_offsets(self, i, prior_sigma=4.0, iters=8, bound=9.0):
         h, r = self.params[self.pieces[i].letter]
         is_n = self.pieces[i].letter == "N"
         stuff = [self._ctx(L, [i]) for L in self.layers if i in L.ext]
@@ -336,9 +337,18 @@ class Fit:
             best = min(range(8), key=lambda k: float(np.sum(res(np.r_[self.off[i], k * np.pi / 4]) ** 2)))
             o0 = np.r_[self.off[i], best * np.pi / 4]
             self._phi_done.add(i)
-        bnd = (np.r_[-9, -9, -10 * np.pi][:npar], np.r_[9, 9, 10 * np.pi][:npar])
+        bnd = (np.r_[-bound, -bound, -10 * np.pi][:npar], np.r_[bound, bound, 10 * np.pi][:npar])
         sol = least_squares(res, o0, method="trf", x_scale=np.r_[1.0, 1.0, 0.2][:npar], max_nfev=iters, loss="soft_l1", f_scale=2.0, bounds=bnd, jac=jac)
         self.off[i] = sol.x[:2]
+        try:                                                              # Gauss-Newton sigma of the offset, residual rms, valid-ray fraction (for locate_pieces)
+            Jf = jac(sol.x)
+            cov = np.linalg.inv(Jf.T @ Jf + 1e-6 * np.eye(npar))
+            fin = res(sol.x)
+            self.off_sigma[i] = (float(np.sqrt(cov[0, 0])), float(np.sqrt(cov[1, 1])))
+            self.off_rms[i] = float(np.sqrt(np.mean(fin[:-2] ** 2)))
+            self.off_valid[i] = float(np.mean([ctx["ext"][i][2].mean() for ctx in stuff if i in ctx["ext"]]))
+        except np.linalg.LinAlgError:
+            pass
         if is_n:
             self.phi[i] = sol.x[2]
             J = jac(sol.x)

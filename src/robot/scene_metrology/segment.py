@@ -52,10 +52,11 @@ def roi_mask(cam: FastCam, centres_mm, z0):
     return cv2.dilate(m, np.ones((9, 9), np.uint8)).astype(bool)
 
 
-def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=False):
+def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=False, occupied=None):
     """img RGB uint8; board = BoardModel (mm); pieces = [dict(name, letter, white(bool), square)].
-    Returns dict(masks={'w': bool HxW, 'b': ...}, roi, sep={'w': acc, 'b': acc}, n_train={...})."""
+    `occupied` = set of occupied squares (default: the pieces' squares); empty squares are the background samples. Returns dict(masks={'w': bool HxW, 'b': ...}, roi, sep={'w': acc, 'b': acc}, n_train={...})."""
     lab = to_lab(img)
+    occ = set(occupied) if occupied is not None else {p["square"] for p in pieces}
     z0 = board.top_surface_z_mm
     fd, rd = np.array(board.files_dir), np.array(board.ranks_dir)
     S = board.square_mm
@@ -74,7 +75,7 @@ def segment(img, cam: FastCam, board, pieces, rng=None, k=5, return_samples=Fals
     for f in range(8):
         for r in range(8):
             cc = board.square_center("abcdefgh"[f] + str(r + 1))
-            if 2 <= r <= 5:                                           # empty squares: the whole square
+            if "abcdefgh"[f] + str(r + 1) not in occ:                # empty squares: the whole square
                 offs = [(a_, b_) for a_ in (-0.3, -0.15, 0, 0.15, 0.3) for b_ in (-0.3, 0, 0.3)]
             else:                                                     # occupied squares: only the four corners, outside any piece's base
                 offs = [(a_, b_) for a_ in (-0.44, 0.44) for b_ in (-0.44, 0.44)]

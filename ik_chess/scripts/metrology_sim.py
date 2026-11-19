@@ -120,7 +120,7 @@ def true_corners_mm(L):
 
 def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, size=(1280, 720), square_mm=None,
                piece_colours="default", light=1.0, cal_rot_deg=0.5, cal_trans_mm=1.5, noise_sigma=2.5, offset_frac=0.10,
-               corner_noise_px=0.4, render_oracle=False, arm="long", two_robots=True, wrist_squares=(), wrist_err=(0.7, 2.0)) -> Case:
+               corner_noise_px=0.4, render_oracle=False, arm="long", two_robots=True, wrist_squares=(), wrist_err=(0.7, 2.0), displace=None) -> Case:
     rng = np.random.default_rng(1000 + seed)
     L = PS.layout_for_set(set_name, arm, square_mm=square_mm, border=border_mm * 1e-3, two_robots=two_robots)
     L = L.with_(board_thick=thick_mm * 1e-3)
@@ -131,6 +131,25 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
     w.reset_arms()
     mujoco.mj_forward(w.m, w.d)
     case.world = w
+    if displace:                                         # periodic-check bench: push `n` random pieces up to `max_mm` off their square centre (no base overlap)
+        nsel, maxmm = displace
+        rngd = np.random.default_rng(5000 + seed)
+        names = [n for n in w.names if w.meta["piece_start"][n]]
+        gtS = PS.ground_truth(set_name)
+        rad = {n: gtS["pieces"][w.typ[n]]["slice_radii_m"][0] * 1000 for n in names}
+        pos = {n: w.pos(n)[:2] * 1000 for n in names}
+        for n in list(rngd.permutation(names))[:nsel]:
+            for _ in range(80):
+                mag, ang = rngd.uniform(0, maxmm), rngd.uniform(0, 2 * np.pi)
+                new = pos[n] + mag * np.array([np.cos(ang), np.sin(ang)])
+                if all(np.linalg.norm(new - pos[m]) >= rad[n] + rad[m] + 1.0 for m in names if m != n):
+                    break
+            else:
+                continue
+            yaw = float(np.arctan2(w.mat(n)[1, 0], w.mat(n)[0, 0]))
+            w.put(n, new / 1000.0, yaw)
+            pos[n] = new
+        mujoco.mj_forward(w.m, w.d)
     wc, bc = PIECE_COLOURS[piece_colours]
     w.m.mat_rgba[w.m.material("m_white").id] = wc
     w.m.mat_rgba[w.m.material("m_black").id] = bc
@@ -148,6 +167,7 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
                                       z0_mm=float(head[:, 2].min()), z1_mm=float(head[:, 2].max()))
     except Exception as e:                                   # noqa: BLE001
         case.gt["knight_head"] = dict(error=str(e))
+    case.gt["true_offsets_mm"] = {w.meta["piece_start"][n]: (w.pos(n)[:2] * 1000 - L.square_xy(w.meta["piece_start"][n]) * 1000).tolist() for n in w.names if w.meta["piece_start"][n]}
     r = mujoco.Renderer(w.m, size[1], size[0])
     for cn in ("overhead", "diag"):
         ct = mj_camera(w, cn, size)
