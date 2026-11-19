@@ -88,7 +88,9 @@ The follower's servos are 12 V STS3215 (30 kg*cm). What that needs:
 | 12 V, 5 A or more DC supply, 5.5 x 2.1 mm, UL listed | **1** (the follower's) | check you have it | https://www.amazon.com/12V-5A-Universal-100-240V-Converter/dp/B0C464B3MH or https://www.amazon.com/100-240V-Supply-Adapter-Switching-5-5x2-1mm/dp/B014W2ZC68 |
 | 12 V STS3215 1/345, 30 kg*cm (about 2.94 N*m stall) | the follower's 6 servos | **already owned** | the follower holds about 2.2 N*m static at the shoulder before the spring (1.09 with it); leader gears 1/345 on shoulder and elbow |
 | 3-pin servo cables, about +300 mm over stock (elbow and wrist-flex) | 2 + 1 spare (follower) | buy | **no confirmed Amazon listing** (STS3215 uses a 3-pin Molex 5264-style 2.54 mm connector, GND / VCC / signal; generic RC extensions will not fit). Buy from the servo seller or crimp 22 AWG pre-crimped cable, e.g. https://www.amazon.com/Keszoox-Connector-Assortment-Compatible-Pre-Crimped/dp/B0DCYYWZT7 (check length and housing first) |
-| PETG filament | small | optional | only for small parts next to hot servos |
+| **ASA filament, 1.75 mm, 1 kg (Bambu Lab ASA)** | 1 spool (about 340 g for the follower parts, plus failures) | **buy (user choice 2026-11-18: ASA on the X1C for both links, the shoulder bracket and the base capture frame)** | https://www.amazon.com/dp/B0HP64Z61P (title: "White - Bambu Lab ASA Filament - 1.75mm, 1kg"; fetched and resolves 2026-11-18; stock and price not checked). Same grade as the Bambu ASA data sheet V2.0 used in `MATERIALS.md` (HDT 92 C at 1.8 MPa, E 2450 MPa). Alternative grade: Polymaker ASA https://www.amazon.com/dp/B09DKPYYBP. **Dry 8 h at 80 C before printing.** Confirm with Supernode that ASA is allowed (styrene fumes) before print day |
+| PLA filament (fallback set, gauges, wrist mount) | 1 spool | buy | Bambu Lab PLA https://www.amazon.com/dp/B0C4GBJCSV |
+| PETG filament | small | optional | not needed any more (ASA covers the parts next to hot servos) |
 
 ### Spring geometry (from #31; shoulder_lift axis at the origin, r forward, z up)
 

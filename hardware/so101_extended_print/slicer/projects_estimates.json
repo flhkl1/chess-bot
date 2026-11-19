@@ -1,7 +1,94 @@
 {
+ "bambu_x1c/PLA/1_upper_arm_plus140": {
+  "time": "5h 46m 56s",
+  "filament_g": 174.34,
+  "support_g": 10.8,
+  "boxes": 3,
+  "walls": "5"
+ },
+ "bambu_x1c/PLA/1_forearm_plus150": {
+  "time": "3h 53m 8s",
+  "filament_g": 116.99,
+  "support_g": 5.3,
+  "boxes": 2,
+  "walls": "4"
+ },
+ "prusa_mk3s/PLA/6_split_upper_A": {
+  "time": "9h 10m 29s",
+  "filament_g": 76.7,
+  "boxes": 2
+ },
+ "bambu_x1c/PLA/1_shoulder_bracket_springpost": {
+  "time": "3h 7m 44s",
+  "filament_g": 81.38,
+  "support_g": 10.5,
+  "boxes": 0,
+  "walls": "5"
+ },
  "prusa_mk3s/PLA/6_split_upper_B": {
-  "time": "13h 41m 40s",
-  "filament_g": 120.2,
+  "time": "13h 24m 48s",
+  "filament_g": 116.8,
   "boxes": 3
+ },
+ "bambu_x1c/PLA/7_base_capture_frame": {
+  "time": "1h 43m 19s",
+  "filament_g": 49.34,
+  "support_g": 6.9,
+  "boxes": 0,
+  "walls": "6"
+ },
+ "prusa_mk3s/PLA/6_split_upper_plates": {
+  "time": "3h 49m 0s",
+  "filament_g": 36.1,
+  "boxes": 0
+ },
+ "bambu_x1c/PLA/0_fit_gauges": {
+  "time": "23m 2s",
+  "filament_g": 13.7,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "4"
+ },
+ "bambu_x1c/PLA/2_wrist_camera_mount": {
+  "time": "31m 28s",
+  "filament_g": 14.12,
+  "support_g": 1.8,
+  "boxes": 0,
+  "walls": "4"
+ },
+ "prusa_mk3s/PLA/6_split_forearm_A": {
+  "time": "7h 41m 21s",
+  "filament_g": 67.9,
+  "boxes": 2
+ },
+ "prusa_mk3s/PLA/6_split_forearm_B": {
+  "time": "6h 53m 59s",
+  "filament_g": 62.3,
+  "boxes": 2
+ },
+ "prusa_mk3s/PLA/6_split_forearm_plates": {
+  "time": "2h 41m 58s",
+  "filament_g": 20.5,
+  "boxes": 0
+ },
+ "prusa_mk3s/PLA/1_shoulder_bracket_springpost": {
+  "time": "9h 57m 45s",
+  "filament_g": 86.3,
+  "boxes": 0
+ },
+ "prusa_mk3s/PLA/0_fit_gauges": {
+  "time": "41m 41s",
+  "filament_g": 7.1,
+  "boxes": 0
+ },
+ "prusa_mk3s/PLA/7_base_capture_frame": {
+  "time": "5h 19m 7s",
+  "filament_g": 50.2,
+  "boxes": 0
+ },
+ "prusa_mk3s/PLA/2_wrist_camera_mount": {
+  "time": "1h 28m 55s",
+  "filament_g": 13.5,
+  "boxes": 0
  }
 }

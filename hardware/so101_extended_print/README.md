@@ -1,5 +1,7 @@
 # Print kit: the long SO-101 for the chess robot (issue #32)
 
+> **MATERIAL (user decision 2026-11-18): ASA on the Bambu X1C for the two long links, the shoulder bracket and the base capture frame** (study and numbers: [`MATERIALS.md`](MATERIALS.md); ready-to-slice Bambu Studio projects in `slicer/bambu_x1c_projects/ASA/`, PLA fallback sets for both printers in `slicer/bambu_x1c_projects/PLA/` and `slicer/prusa_mk3s_projects/PLA/`). **Before print day, confirm with Supernode that ASA may be printed on the X1C (styrene fumes; the site states no policy).** Print the FOREARM first as the warp test (door closed, 5 mm brim). Fallback: PLA, with the pocket-wall temperature logged (`docs/USER_CHECKLIST.md` T7); reprint in ASA if it exceeds 50 C. Everything to print, buy, build and test is in one ordered list: [`docs/USER_CHECKLIST.md`](../../docs/USER_CHECKLIST.md).
+>
 > **STATUS: Design final. Pending before printing everything:**
 > (1) the structural FEA PASS table ([#53](https://github.com/flhkl1/chess-bot/issues/53), `docs/STRUCTURAL_VERIFICATION.md`);
 > (2) ~~the real-mesh grasp check for c7-f7 in the start position~~ **DONE 2026-11-18**: all 32 start-position pieces plan collision-free on the long arm with the pan axis >= max(100 mm, border + 50 mm) (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28); `layout.recommended_gap()`, PR #62);

@@ -21,8 +21,8 @@
       26
      ],
      "settings": {
-      "wall_loops": "8",
-      "sparse_infill_density": "40%"
+      "wall_loops": "6",
+      "sparse_infill_density": "30%"
      }
     },
     {
@@ -38,20 +38,20 @@
       26
      ],
      "settings": {
-      "wall_loops": "8",
-      "sparse_infill_density": "40%"
+      "wall_loops": "6",
+      "sparse_infill_density": "30%"
      }
     },
     {
      "name": "spring ear root",
      "min": [
       -1,
-      195,
+      198,
       -1
      ],
      "max": [
       32,
-      230,
+      226,
       48
      ],
      "settings": {
@@ -79,8 +79,8 @@
       25
      ],
      "settings": {
-      "wall_loops": "8",
-      "sparse_infill_density": "40%"
+      "wall_loops": "6",
+      "sparse_infill_density": "30%"
      }
     },
     {
@@ -96,11 +96,49 @@
       25
      ],
      "settings": {
-      "wall_loops": "8",
-      "sparse_infill_density": "40%"
+      "wall_loops": "6",
+      "sparse_infill_density": "30%"
      }
     }
    ]
+  },
+  "1_shoulder_bracket_springpost": {
+   "stl": [
+    "stl/springs/Rotation_Pitch_SO101_springpost.stl"
+   ],
+   "process": {
+    "wall_loops": "5"
+   },
+   "boxes": []
+  },
+  "7_base_capture_frame": {
+   "stl": [
+    "stl/base_frame/Base_capture_frame.stl"
+   ],
+   "process": {
+    "wall_loops": "6"
+   },
+   "boxes": []
+  },
+  "0_fit_gauges": {
+   "stl": [
+    "upstream/SO-ARM100/STL/Gauges/Gauge_0.STL",
+    "upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL"
+   ],
+   "materials": [
+    "PLA",
+    "ASA"
+   ],
+   "boxes": []
+  },
+  "2_wrist_camera_mount": {
+   "stl": [
+    "stl/optional/wrist_hexnut_camera_mount.stl"
+   ],
+   "materials": [
+    "PLA"
+   ],
+   "boxes": []
   }
  },
  "prusa_plates": {
@@ -122,8 +160,8 @@
       25.5
      ],
      "settings": {
-      "perimeters": "8",
-      "fill_density": "40%"
+      "perimeters": "6",
+      "fill_density": "30%"
      }
     },
     {
@@ -163,8 +201,8 @@
       25
      ],
      "settings": {
-      "perimeters": "8",
-      "fill_density": "40%"
+      "perimeters": "6",
+      "fill_density": "30%"
      }
     },
     {
@@ -230,8 +268,8 @@
       25
      ],
      "settings": {
-      "perimeters": "8",
-      "fill_density": "40%"
+      "perimeters": "6",
+      "fill_density": "30%"
      }
     },
     {
@@ -271,8 +309,8 @@
       25
      ],
      "settings": {
-      "perimeters": "8",
-      "fill_density": "40%"
+      "perimeters": "6",
+      "fill_density": "30%"
      }
     },
     {
@@ -326,6 +364,12 @@
    "process": {
     "perimeters": "6"
    },
+   "boxes": []
+  },
+  "2_wrist_camera_mount": {
+   "stl": [
+    "stl/optional/wrist_hexnut_camera_mount.stl"
+   ],
    "boxes": []
   }
  }

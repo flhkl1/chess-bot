@@ -15,7 +15,7 @@
 >
 > **FINAL size (57 mm study with board borders, #31 / PR #52, 2026-11-18): the "long" arm, upper arm stock +140 mm and forearm stock +150 mm, one arm, the same 6 joints** (upper arm 282.2 mm, forearm 280.7 mm), **follower only**.
 > Reason: every square at 15 degrees tilt or less on 57 mm squares with a 40-50 mm board border (the pan axis must stand 75-100 mm from the playing area); +125 mm fell 1-2 mm short there. The +125 mm files are kept as `stl/candidates/long125/` for a border of 30 mm or less.
-> **Print ONE link first (the upper arm), check the servo fit and the spring ear, measure sag, then print the rest.**
+> **Print the FOREARM first, in ASA, as the warp test (shortest long plate); then the upper arm, check the servo fit and the spring ear, measure sag, then print the rest.** Material: ASA on the X1C (user decision 2026-11-18), see `MATERIALS.md` and `docs/USER_CHECKLIST.md`; confirm with Supernode that ASA is allowed (styrene fumes) before print day; PLA fallback sets exist for both printers (log the pocket-wall temperature, reprint in ASA if above 50 C).
 
 One page. Times are OrcaSlicer estimates for the **Bambu X1C** (not measured). Details: `PRINT_SETTINGS.md`, `SUPERNODE.md`, `LEADER.md` (the leader stays stock), `VERIFY.md`, and the spring/base-plate/shopping section of `README.md`.
 The follower needs the long links, a **reprinted shoulder bracket with the spring strut**, and a spring, so there are two print sessions (the leader is not printed).
