@@ -114,18 +114,19 @@ class Player:
         for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
             self.mo.open_extra = min(oe0, 0.004)        # open the jaws only as wide as the piece needs (+4 mm): the fingers stay away from the neighbour
+            self.mo.release_extra = 0.010               # ... but at the release open 10 mm wider, so the rook flange cannot catch the pad and ride up with the retreat
             self.mo.lean_search = False
             self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra = 0.0, 0.0006, False, False, oe0, 0.0
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra = 0.0, 0.0006, False, False, oe0, 0.0
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------

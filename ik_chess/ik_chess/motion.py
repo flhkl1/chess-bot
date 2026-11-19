@@ -178,6 +178,8 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
+        self._placed = None
         self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
         self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
         import os as _os
@@ -514,6 +516,10 @@ class Motion:
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
                 self.srv.exec_check = self._exec_clear
             (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
+            if self._kind == "retreat" and self._placed:
+                nm_, self._placed = self._placed, None
+                if self.w.pos(nm_)[2] > self.w.L.board_top + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
+                    raise Fail("release", f"{nm_} lifted with the retreat")
             if self.plan_sink is not None:
                 self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))
             self.log(f'  traj {len(self._pq)} pts {self.srv.t - t0:.2f}s slow_frac={np.mean(np.array(self._pc) < 1):.2f} minT={self.srv.last_run["L"]:.2f}')
@@ -981,7 +987,7 @@ class Skills(Motion):
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
-        g_rel = plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         self._open(g_rel)
         self.srv.wait(0.1)
         zb_ = w.L.board_top
@@ -1014,6 +1020,7 @@ class Skills(Motion):
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
+        self._placed = name
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
         self._go(self.with_g(qs[::-1], g_rel), defer=True)
         self.min_clear = MIN_CLEAR
