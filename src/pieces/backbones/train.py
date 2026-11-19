@@ -90,6 +90,7 @@ def main():
     ap.add_argument("--grad_ckpt", action="store_true")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--auto", action="store_true", help="probe at start: gradient checkpointing OFF if the step fits in <= 85%% of GPU memory (about 30%% faster), else ON; workers = vCPU count. The recipe (boards per step, K, lr) is NOT changed.")
+    ap.add_argument("--save_best", action="store_true", help="write squares_partial.pt whenever val improves (not for LoRA)")
     ap.add_argument("--max_steps", type=int, default=0, help="timing pilot: stop after this many steps")
     ap.add_argument("--limit_boards", type=int, default=0)
     a = ap.parse_args()
@@ -201,6 +202,8 @@ def main():
         if acc > best:
             best = acc
             best_state = {k: v.detach().to("cpu", copy=True) for k, v in net.state_dict().items()}
+            if a.save_best:  # preemption/deadline insurance: the best epoch so far is on disk (Drive) even if the run is stopped
+                torch.save({k: v.half() if v.is_floating_point() else v for k, v in best_state.items()}, os.path.join(a.out, "squares_partial.pt"))
     net.load_state_dict(best_state)
     if a.lora:
         net.bb = net.bb.merge_and_unload()
