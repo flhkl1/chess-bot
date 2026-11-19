@@ -14,7 +14,12 @@ for n in "$@"; do
   g=$(printf "g%03d" "$n")
   set_=${SETS[$((n % ${#SETS[@]}))]}
   border=${BORDERS[$((n % ${#BORDERS[@]}))]}
-  dibs submit --cpus 4 --mem 5G --time 25m --name "ikgame-$g" -- env IK_HOLD_ORACLE=0 $PY "$R/src/ikteach/gen_games.py" --pin "$PIN" --perturb-frac 0.2 --perturb-seed "$n" -- \
-    --pgn "$R/data/ikteach/plan/games/$g.pgn" --arm long --border "$border" --mode wrist --adjust --boardscan --piece-set "$set_" --seed "$n" \
-    --retries 3 --workers 4 --out-prefix "$R/data/ikteach/$CHUNK/$g" | grep -E "Job" || true
+  pfx="$R/data/ikteach/$CHUNK/$g"
+  # play the game, then audit its trace with the pinned arbiter (violations per ply feed the exporter's accept filter)
+  dibs submit --cpus 4 --mem 5G --time 25m --name "ikgame-$g" -- bash -c "set -e; export IK_HOLD_ORACLE=0; cd $PIN/ik_chess; \
+    $PY $R/src/ikteach/gen_games.py --pin $PIN --perturb-frac 0.2 --perturb-seed $n -- \
+      --pgn $R/data/ikteach/plan/games/$g.pgn --arm long --border $border --mode wrist --adjust --boardscan --piece-set $set_ --seed $n \
+      --retries 3 --workers 4 --out-prefix $pfx; \
+    $PY -m ik_chess.arbiter $pfx.trace.npz --log ${pfx}_log.json --json > ${pfx}_arbiter.raw || true; \
+    $PY -c \"import json,sys; d=json.loads(open('${pfx}_arbiter.raw').read().strip().splitlines()[-1]); json.dump(dict(violations=d['violations'], info=d['info']), open('${pfx}_arbiter.json','w'))\"" | grep -E "Job" || true
 done

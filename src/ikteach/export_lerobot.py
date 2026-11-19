@@ -40,6 +40,29 @@ def instruction(ply: dict, events: list[dict], piece_letter: str) -> str:
     return s
 
 
+ERR_THRESHOLD_MM = 10.0       # placement error above this rejects a ply (waived only for a corrected injected perturbation)
+
+
+def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, err_thr: float = ERR_THRESHOLD_MM) -> list[str]:
+    """Why a ply must stay out of the training set ([] = accepted): planner failure, a knock, a simulator state restore, an
+    arbiter 7.4 pause, any arbiter violation of the ply (rule TELEPORT included), or a placement error over `err_thr` (also
+    when it is NaN). A perturbed ply that the planner then corrected keeps its (larger) placement error: it is the recovery data."""
+    why = []
+    if not pl.get("ok"):
+        why.append("failed:" + str(pl.get("phase") or pl.get("why") or "?")[:40])
+    if pl.get("knocked"):
+        why.append("knock")
+    if pl.get("state_restores"):
+        why.append("state_restore")
+    if pl.get("paused") or pl.get("n74") or pl.get("n_7_4_events"):
+        why.append("arbiter_7_4")
+    why += ["arbiter:" + v["rule"] for v in violations if v.get("severity", "violation") == "violation"]
+    err = pl.get("err_mm")
+    if not (err is not None and err == err and err <= err_thr) and not (perturbed and corrected and pl.get("ok")):
+        why.append("placement_error")
+    return why
+
+
 def resample(a: np.ndarray, period_s: float, fps: int = FPS) -> np.ndarray:
     """Linear resample of a (T, D) trace sampled every `period_s` seconds to `fps` (the renderer does the same to qpos)."""
     T = len(a)
@@ -119,6 +142,7 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--size", type=int, nargs=2, default=(640, 360))
     a = ap.parse_args()
 
@@ -134,7 +158,7 @@ def main():
         raise SystemExit(f"{a.out} exists; refusing to overwrite")
     ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
                                use_videos=True, streaming_encoding=False)
-    labels, games = {}, {}
+    labels, games, rejected = {}, {}, []
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
 
     def ordered(ex, jobs, window):
@@ -157,6 +181,19 @@ def main():
             pf = Path(str(prefix) + "_perturb.json")
             pert = json.load(open(pf))["plies"] if pf.exists() else {}
             games[prefix.name] = dict(source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
+            af = Path(str(prefix) + "_arbiter.json")
+            viol = json.load(open(af))["violations"] if af.exists() else None
+            if viol is None:
+                print(f"WARNING {prefix.name}: no arbiter audit ({af.name}); arbiter violations NOT checked", flush=True)
+            verdict = {}
+            for p in plies:
+                n = p["ply"]
+                vs = [v for v in (viol or []) if v.get("ply") == n]
+                corr = bool(p["retries"] or any(x.get("adjusted") for x in p.get("adjusts", [])))
+                verdict[n] = accept(p, vs, str(n) in pert, corr)
+                if verdict[n]:
+                    rejected.append(dict(game=prefix.name, ply=n, san=p["san"], reasons=verdict[n]))
+            plies = [p for p in plies if a.keep_rejected or not verdict[p["ply"]]]
             jobs = [(str(a.ik_root), str(prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
             for ply_n, im in ordered(ex, jobs, a.workers):          # in game order, so episode_index follows the games
                 ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
@@ -169,11 +206,16 @@ def main():
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
                                            err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
                                            eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S),
+                                           accepted=not verdict[ply_n], reject_reasons=verdict[ply_n],
                                            perturbation=pert.get(str(ply_n)), recovery=str(ply_n) in pert,
                                            corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
                 print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
     ds.finalize()
-    json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, games=games, episodes=labels),
+    n_all = len(labels) + (0 if a.keep_rejected else len(rejected))
+    summary = dict(plies_total=n_all, exported=len(labels), rejected=len(rejected), rejection_rate=round(len(rejected) / max(1, n_all), 3),
+                   recovery_exported=sum(1 for e in labels.values() if e["recovery"]))
+    print("SUMMARY", json.dumps(summary), flush=True)
+    json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, summary=summary, rejected=rejected, games=games, episodes=labels),
               open(a.out / "meta" / "ply_labels.json", "w"), indent=1)
 
 

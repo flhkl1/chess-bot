@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "ikteach"))
-from export_lerobot import instruction, resample  # noqa: E402
+from export_lerobot import accept, instruction, resample  # noqa: E402
 
 
 def test_resample_endpoints_and_length():
@@ -22,3 +22,24 @@ def test_instruction_variants():
     assert instruction({"kind": "castle", "san": "O-O-O"}, ev, "K") == "Castle queenside"
     assert instruction({"kind": "castle", "san": "O-O"}, ev, "K") == "Castle kingside"
     assert "promote to a queen" in instruction({"kind": "normal", "san": "e8=Q"}, [{"type": "ply_start", "text": "e7e8"}], "P")
+
+
+def _ply(**k):
+    d = dict(ok=True, knocked=[], state_restores=0, err_mm=3.0, phase="", retries=0)
+    d.update(k)
+    return d
+
+
+def test_accept_rules():
+    assert accept(_ply(), [], False, False) == []
+    assert accept(_ply(ok=False, phase="grasp"), [], False, False)[0].startswith("failed")
+    assert "knock" in accept(_ply(knocked=["b_P_6"]), [], False, False)
+    assert "state_restore" in accept(_ply(state_restores=1), [], False, False)
+    assert "arbiter:TELEPORT" in accept(_ply(), [dict(rule="TELEPORT", severity="violation")], False, False)
+    assert accept(_ply(), [dict(rule="HOVER", severity="warning")], False, False) == []
+    assert "placement_error" in accept(_ply(err_mm=23.0), [], False, False)
+    assert "placement_error" in accept(_ply(err_mm=float("nan")), [], False, False)
+    # an injected perturbation that the planner corrected keeps its larger error
+    assert accept(_ply(err_mm=23.0, retries=1), [], True, True) == []
+    assert "placement_error" in accept(_ply(err_mm=23.0), [], True, False)
+    assert "knock" in accept(_ply(err_mm=23.0, knocked=["x"]), [], True, True)
