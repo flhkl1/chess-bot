@@ -6,7 +6,7 @@
 # and SCAN=0. Recovery games: ORACLE=1 SCAN=1 (the board scan re-centres what the perturbations displace).
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd)
-PIN=$R/data/ikteach/pin
+PIN=${PINDIR:-$R/data/ikteach/pin}
 PY=${PY:-/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python}
 CHUNK=$1; shift
 ORACLE=${ORACLE:-1}; SCAN=${SCAN:-0}
