@@ -74,7 +74,8 @@ def piece_mask(img, white: bool):
 
 BG_T = 9.0            # CIELab distance from the empty-board colour cloud of the square's class above which a pixel is "not board"
 SHADOW_K = (1.0, 0.8, 0.65, 0.55)
-PIECE_T = 26.0        # CIELab distance (L halved) from the target piece's own colour below which a non-board pixel counts as that piece
+PIECE_K = 3.5            # a non-board pixel is this piece if within PIECE_K robust standard deviations of its core colour (CIELab, per axis)
+PIECE_SD_MIN = np.array([4.0, 2.0, 2.0], np.float32)
 
 
 def _lab(img):
@@ -220,9 +221,8 @@ class WristLocator:
                 if core.sum() >= 40:
                     ct = np.median(lab[core], axis=0)
                     self._dbg = dict(nb=nb.copy(), ct=ct, core=core.copy())
-                    dd = lab - ct
-                    dd[..., 0] *= 0.5
-                    mask = (nb & (np.linalg.norm(dd, axis=-1) < PIECE_T)).astype(np.uint8)
+                    sd = np.maximum(1.4826 * np.median(np.abs(lab[core] - ct), axis=0), PIECE_SD_MIN)       # the piece's own colour spread (robust)
+                    mask = (nb & (np.linalg.norm((lab - ct) / sd, axis=-1) < PIECE_K)).astype(np.uint8)
                     mask |= piece_mask(img, white) * (~inside).astype(np.uint8)         # outside the playing area keep the colour rule
                     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 

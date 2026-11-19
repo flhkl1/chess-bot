@@ -3,6 +3,7 @@
 # usage: vision_regress.sh OUTDIR PLIES   (submits dibs jobs; compare the *_log.json with ik_chess/scripts/vision_summary.py)
 OUT=$1; N=${2:-6}; PY=${PY:-python}; mkdir -p "$OUT"
 run() {  # name scenery mask colours extra
+  [ -n "$ONLY" ] && [ "$3" != "$ONLY" ] && return   # ONLY=bg|legacy: run just one mask
   dibs submit --cpus 1 --mem 1800M --time 15m --name "vr-$1" -o "$OUT/$1.log" -- env VISION_EVAL_JSONL="$OUT/$1.locate.jsonl" IK_SCENERY=$2 VISION_MASK=$3 IK_PIECE_COLOURS="$4" MUJOCO_GL=osmesa \
     $PY ik_chess/scripts/vision_eval.py --pgn ik_chess/games/alphazero_stockfish8_2017_immortal_zugzwang.pgn --max-plies $N --mode wrist --adjust --out-prefix "$OUT/$1" $5 | head -1
 }
