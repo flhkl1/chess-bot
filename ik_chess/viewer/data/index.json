@@ -3,6 +3,10 @@
   {
    "file": "az95c.json",
    "label": "AlphaZero vs Stockfish 8, 2017"
+  },
+  {
+   "file": "clk6.json",
+   "label": "Clock test (6 plies)"
   }
  ],
  "jmap": {
