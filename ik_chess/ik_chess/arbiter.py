@@ -34,6 +34,7 @@ RULES = {
     "PRESS_BEFORE_RELEASE": ("6.2.1, 6.2.4", "the clock was pressed before the last piece was released"),
     "PRESS_WRONG_HAND": ("6.2.3", "the clock was pressed by a different arm than the one that made the move"),
     "PRESS_WRONG_BUTTON": ("6.2.1", "the arm pressed the opponent's button"),
+    "CLOCK_TOUCH": ("6.2.3", "an arm touched a clock button without registering a press (a hand resting on / brushing the clock)"),
     "CLOCK_HOVER": ("6.2.3", "the gripper hovered over / rested on the clock without pressing"),
     "ADJUST_NO_ANNOUNCE": ("4.2.1", "a piece was adjusted without first announcing j'adoube"),
     "ADJUST_NOT_OWN_TURN": ("4.2.1, 6.2.5", "a piece was adjusted outside the adjusting arm's own turn"),
@@ -493,6 +494,10 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             for n, i in idx.items():
                 if n not in pm.allowed and np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000 > disp_mm:
                     V.append(Violation("DISPLACED", a["ply"], None, f"aborted attempt {a['attempt']}: {n} moved {np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000:.1f} mm"))
+    if "clock_events" in z.files:
+        ce = json.loads(str(z["clock_events"]))
+        V += check_clock(ce, [(pl[0], pl[3].white) for pl in plies if pl[3].ok])
+        info["clock_episodes"] = len(ce)
     V += check_teleport(F, ply_of=lambda f: _ply_of(plies, segs, f))
     info["teleports"] = sum(v.rule == "TELEPORT" for v in V)
     if explicit is not None:
@@ -588,8 +593,50 @@ def check_hover(F, L, dt, ply_of, hover_mm=60.0, hover_dwell_s=0.5, info=None, m
     return V
 
 
+def check_clock(clock_events, plies):
+    """The working clock's own record (`clock.ChessClock.events`, saved as `clock_events` in the trace): one dict per button-contact episode,
+    {t, side, registered, effect ('switch' | 'ignored (not this side's turn)'), running_side, t_press}. plies: [(ply, mover_is_white)] of the plies
+    that were carried out, in order. The k-th switch must be made by the side that moved in ply k (6.2.1); an episode that registered nowhere
+    (touch without a press) is a warning (6.2.3); an ignored press is the wrong button or a second press for the same move (6.2.1, 6.2.4).
+    Episodes are attributed to the ply whose switch they precede."""
+    V = []
+    sw = [e for e in clock_events if e.get("registered") and e.get("effect") == "switch"]
+    for k, (ply, white) in enumerate(plies):
+        if k >= len(sw):
+            V.append(Violation("NO_PRESS", ply, None, "the clock never switched after this move (no registered press in the clock's record)"))
+        elif sw[k]["side"] != ("w" if white else "b"):
+            V.append(Violation("PRESS_WRONG_BUTTON", ply, None, f"the clock switched by pressing button {sw[k]['side']}, the mover was {'white' if white else 'black'}"))
+    if len(sw) > len(plies):
+        V.append(Violation("MULTI_PRESS", plies[-1][0] if plies else -1, None, f"{len(sw)} clock switches for {len(plies)} moves"))
+    tp = [e.get("t_press", e["t"]) for e in sw]
+    for e in clock_events:
+        k = sum(x <= e["t"] + 1e-9 for x in tp if e not in sw)              # number of switches before this episode -> the ply it belongs to
+        ply = plies[min(k, len(plies) - 1)][0] if plies else -1
+        if e in sw:
+            continue
+        if not e.get("registered"):
+            V.append(Violation("CLOCK_TOUCH", ply, None, f"t={e['t']:.1f}s: contact with button {e['side']} (max depth {e.get('max_depth_mm', 0):.1f} mm) that did not register a press", "warning"))
+        elif k > 0 and sw[k - 1]["side"] == e["side"]:               # the button that just switched is pressed again: a second press for that move
+            V.append(Violation("MULTI_PRESS", plies[min(k - 1, len(plies) - 1)][0], None, f"t={e['t']:.1f}s: second press of button {e['side']} for the same move (ignored by the clock)"))
+        else:
+            V.append(Violation("PRESS_WRONG_BUTTON", ply, None, f"t={e['t']:.1f}s: pressed the opponent's button {e['side']} ({e.get('effect')})"))
+    return V
+
+
+def audit_clock_summary(clock, n_ok_plies):
+    """Same checks from the `clock` summary of a play_game _log.json (counts only, no times): usable on logs without a trace."""
+    V = []
+    if clock.get("ignored"):
+        V.append(Violation("MULTI_PRESS", -1, None, f"{clock['ignored']} press(es) ignored by the clock (wrong button or second press)"))
+    if clock.get("missed"):
+        V.append(Violation("CLOCK_TOUCH", -1, None, f"{clock['missed']} button contact(s) that never registered a press", "warning"))
+    if clock.get("switches") is not None and clock["switches"] != n_ok_plies:
+        V.append(Violation("NO_PRESS" if clock["switches"] < n_ok_plies else "MULTI_PRESS", -1, None, f"{clock['switches']} clock switches for {n_ok_plies} completed moves"))
+    return V
+
+
 def _ply_of(plies, segs, f):
-    for ply, f0, f1, _ in segs:
+    for ply, f0, f1, *_ in segs:
         if f0 <= f < f1:
             return ply
     return -1
@@ -613,11 +660,22 @@ def audit_log(plies: list, white_first=True):
         tl = r.get("timeline") or []
         kind = r.get("kind", "normal")
         evs = r.get("events")
+        if r.get("paused") or r.get("phase") == "paused_7.4":
+            # the planner stopped after a failed attempt because it displaced / toppled a piece it cannot restore itself (7.4.1-7.4.2): it must
+            # have announced it, and a paused (unfinished) move has no press and no castle-order obligation
+            if evs is not None and not any(e["type"] == "announce" for e in evs):
+                V.append(Violation("DISPLACED_UNANNOUNCED", ply, None, "paused_7.4 without an announce event (the displaced piece was not announced)"))
+            continue
         if evs:
             white = ("w" == (evs[0].get("piece") or "w_")[0]) if evs else True
             mover = next((e["piece"] for e in evs if e["type"] == "grasp"), None)
             if mover and kind == "castle" and mover.split("_")[1] != "K":
-                V.append(Violation("CASTLE_ORDER", ply, evs[0]["frame"], f"first grasp was {mover}, not the king"))
+                if min((e.get("attempt") or 0) for e in evs) > 0:
+                    # a retry continues from the true state: the king may already have been moved by an earlier attempt whose events this log
+                    # does not keep (the trace npz has them: audit it with the trace)
+                    V.append(Violation("CASTLE_ORDER", ply, evs[0]["frame"], f"first logged grasp was {mover} in attempt {evs[0].get('attempt')}; earlier attempts' events are not in this log (king-first unverifiable, check the trace)", "warning"))
+                else:
+                    V.append(Violation("CASTLE_ORDER", ply, evs[0]["frame"], f"first grasp was {mover}, not the king"))
             rel = [e["frame"] for e in evs if e["type"] == "release"]
             pr = [e["frame"] for e in evs if e["type"] == "press"]
             if r.get("ok") and not pr:
@@ -667,12 +725,18 @@ def main(argv=None):
     V, info = [], {}
     if a.log_only:
         V = audit_log(_load_log(a.log_only))
+        raw = json.load(open(a.log_only)) if str(a.log_only).endswith(".json") else None
+        if isinstance(raw, dict) and raw.get("clock"):
+            V += audit_clock_summary(raw["clock"], sum(1 for r in _load_log(a.log_only) if r.get("ok") and not r.get("paused")))
         info = dict(plies=len(_load_log(a.log_only)))
         name = a.log_only
     else:
         V, info = audit_trace(a.trace, a.log, hover_mm=a.hover_mm)
         if a.log:
             V += audit_log(_load_log(a.log))
+            raw = json.load(open(a.log))
+            if isinstance(raw, dict) and raw.get("clock") and "clock_episodes" not in info:
+                V += audit_clock_summary(raw["clock"], sum(1 for r in _load_log(a.log) if r.get("ok") and not r.get("paused")))
         name = a.trace
     if a.json:
         print(json.dumps(dict(file=name, info=info, violations=[v.__dict__ | dict(article=v.article) for v in V]), default=str))

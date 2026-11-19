@@ -346,3 +346,62 @@ def test_legacy_log_retry_counts_as_restore_and_state_restores_zero_is_clean():
     assert [v.rule for v in A.audit_log([row])] == ["TELEPORT"]
     assert A.audit_log([dict(row, state_restores=0)]) == []
     assert A.audit_log([dict(row, retries_used=0)]) == []
+
+
+# ---- integration: current IK output (retries, paused_7.4, working clock, segments from real traces) -----------------
+def _sw(t, side, **kw):
+    return dict(t=t, side=side, max_depth_mm=4.0, registered=True, running_side=side, t_press=t + 0.1, effect="switch", **kw)
+
+
+def test_ply_of_accepts_segment_tuples_from_segment_plies():
+    # regression: audit_trace crashed with "too many values to unpack" on any trace with a TELEPORT/hover to attribute
+    caps = ["Move 1. e4"] * 3 + ["Move 1... e5"] * 2
+    segs = A.segment_plies(caps, np.array([1, 1, 1, 2, 2]))
+    assert A._ply_of(None, segs, 0) == 1 and A._ply_of(None, segs, 4) == 2 and A._ply_of(None, segs, 99) == -1
+
+
+def test_log_castle_after_a_retry_is_unverifiable_not_a_violation():
+    # the log keeps only the last attempt's events; attempt 0 already moved the king (the trace has it), the retry starts with the rook
+    evs = [dict(type="ply_start", frame=10, arm=1, piece=None, sq=None, text="e8g8", attempt=1),
+           dict(type="grasp", frame=20, arm=1, piece="b_R_1", sq="h8", text="", attempt=1),
+           dict(type="release", frame=30, arm=1, piece="b_R_1", sq="f8", text="", attempt=1),
+           dict(type="press", frame=40, arm=1, piece=None, sq="button:b", text="", attempt=1)]
+    v = A.audit_log([dict(ply=26, kind="castle", ok=True, retries=1, state_restores=0, events=evs)])
+    assert [(x.rule, x.severity) for x in v] == [("CASTLE_ORDER", "warning")]
+    evs0 = [dict(e, attempt=0) for e in evs]
+    v = A.audit_log([dict(ply=26, kind="castle", ok=True, retries=0, state_restores=0, events=evs0)])
+    assert [(x.rule, x.severity) for x in v] == [("CASTLE_ORDER", "violation")]
+
+
+def test_paused_7_4_needs_an_announcement_and_has_no_press_obligation():
+    base = dict(ply=5, kind="normal", ok=False, phase="paused_7.4", paused=True, retries=1, state_restores=0)
+    drop = dict(type="release", frame=5, arm=1, piece="w_P_4", sq=None, text="failed-attempt drop", attempt=0)
+    shown = [drop, dict(type="displaced", frame=9, arm=1, piece="w_P_5", sq="f2", text="", attempt=0), dict(type="announce", frame=10, arm=1, piece="w_P_5", sq="f2", text="", attempt=0)]
+    assert A.audit_log([dict(base, events=shown)]) == []
+    silent = [drop, dict(type="displaced", frame=9, arm=1, piece="w_P_5", sq="f2", text="", attempt=0)]
+    assert [x.rule for x in A.audit_log([dict(base, events=silent)])] == ["DISPLACED_UNANNOUNCED"]
+
+
+def test_clock_events_clean_game():
+    ce = [_sw(10, "w"), _sw(20, "b"), _sw(30, "w")]
+    assert A.check_clock(ce, [(1, True), (2, False), (3, True)]) == []
+
+
+def test_clock_events_wrong_button_double_press_and_touch():
+    plies = [(1, True), (2, False)]
+    wrong = [_sw(10, "b"), _sw(20, "w")]
+    assert {v.rule for v in A.check_clock(wrong, plies)} == {"PRESS_WRONG_BUTTON"}
+    dbl = [_sw(10, "w"), dict(t=11.0, side="w", registered=True, running_side="b", t_press=11.1, effect="ignored (not this side's turn)", max_depth_mm=4.0), _sw(20, "b")]
+    v = A.check_clock(dbl, plies)
+    assert [(x.rule, x.ply) for x in v] == [("MULTI_PRESS", 1)]
+    touch = [_sw(10, "w"), dict(t=15.0, side="b", registered=False, running_side="b", max_depth_mm=0.5), _sw(20, "b")]
+    v = A.check_clock(touch, plies)
+    assert [(x.rule, x.severity, x.ply) for x in v] == [("CLOCK_TOUCH", "warning", 2)]
+    assert [x.rule for x in A.check_clock([_sw(10, "w")], plies)] == ["NO_PRESS"]
+    assert [x.rule for x in A.check_clock([_sw(10, "w"), _sw(20, "b"), _sw(30, "w")], plies)] == ["MULTI_PRESS"]
+
+
+def test_clock_summary_counts():
+    ok = dict(episodes=9, registered=9, switches=9, ignored=0, missed=0)
+    assert A.audit_clock_summary(ok, 9) == []
+    assert [x.rule for x in A.audit_clock_summary(dict(ok, ignored=1, missed=2, switches=8), 9)] == ["MULTI_PRESS", "CLOCK_TOUCH", "NO_PRESS"]
