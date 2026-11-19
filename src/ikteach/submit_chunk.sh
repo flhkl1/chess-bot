@@ -10,6 +10,7 @@ PIN=$R/data/ikteach/pin
 PY=${PY:-/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python}
 CHUNK=$1; shift
 ORACLE=${ORACLE:-1}; SCAN=${SCAN:-0}
+GL=${GL:-osmesa}; VRAMFLAG=""; [ "$GL" = "egl" ] && VRAMFLAG="--vram 1G"
 SCANFLAG=""; [ "$SCAN" = "1" ] && SCANFLAG="--boardscan"
 SETS=(polyhaven_staunton khronos_abeautifulgame fide_c02 uscf_regulation dgt_plastic_95 triple_weight_375 wood_championship_375 wood_classic_409 club_3in dubrovnik_375 bauhaus_2in wood_war_admiral_44)
 BORDERS=(0.015 0.025 0.035 0.051)
@@ -22,7 +23,7 @@ for n in "$@"; do
   maxp=${MAXPLIES:-999}
   pfx="$R/data/ikteach/$CHUNK/$g"
   # play the game, then audit its trace with the pinned arbiter (violations per ply feed the exporter's accept filter)
-  dibs submit --cpus 4 --mem 5G --time 25m --name "ikgame-$g" -- bash -c "set -e; export IK_HOLD_ORACLE=$ORACLE; cd $PIN/ik_chess; \
+  dibs submit --cpus 4 --mem 5G $VRAMFLAG --time ${TIME:-25m} --name "ikgame-$g" -- bash -c "set -e; export MUJOCO_GL=$GL IK_HOLD_ORACLE=$ORACLE; cd $PIN/ik_chess; \
     $PY $R/src/ikteach/gen_games.py --pin $PIN --perturb-frac ${PERTURB:-0.2} --perturb-seed $n -- \
       --pgn $R/data/ikteach/plan/games/$g.pgn --arm long --border $border --mode wrist --adjust $SCANFLAG --piece-set $set_ --seed $seed --max-plies $maxp \
       --retries 3 --workers 4 --out-prefix $pfx; \

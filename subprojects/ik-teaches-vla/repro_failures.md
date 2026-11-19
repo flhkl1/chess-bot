@@ -14,3 +14,14 @@ Pin: ik-chess `23dd3023c17c2f4a90722dc07309cae3edba1b06` (extracted copy `data/i
 Notes: the failing ply is not in `_log.json` (play_game.py stops before writing it); its output is the dibs job log (`dibs logs <job>`). g008 failed at ply 1 so it wrote no log, trace or perturb file; its settings are the `submit_chunk.sh` cycle for game 8. g005 ply 11 (castle) directly follows a perturbed ply (10, nudge) and g006 ply 32 is itself a perturbed ply (nudge): treat those two as possibly confounded by my wrapper until reproduced unperturbed (chunk 03 runs with the same wrapper; a `--perturb-frac 0` rerun is the clean check). g004 ply 3 had no perturbation; g008 ply 1 WAS perturbed (an offset on the grasp target), so the g008 knock cannot be blamed on or cleared of the planner from this run alone. Both after-press knocks (g004 ply 3, g008 ply 1) are at border 0.015; the three other failures are at borders 0.025 to 0.051.
 
 Reproduce one: `IK_HOLD_ORACLE=<0|1> python ik_chess/scripts/play_game.py --pgn data/ikteach/plan/games/<game>.pgn --arm long --border <b> --mode wrist --adjust [--boardscan] --piece-set <set> --seed <seed> --retries 3 --workers 4 --out-prefix /somewhere/<game>` from the pin's `ik_chess/` directory (the wrapper only adds the perturbations).
+
+## Follow-up runs (2026-11-19, same pin 23dd3023, oracle ON, scan OFF, perturbation OFF unless noted)
+
+| job | game | set | border | seed | max plies | result |
+|---|---|---|---|---|---|---|
+| 2101 | g008 | club_3in | 0.015 | 8 | 3 | ply 1 Nc3 FAIL after_press: b_P_1 tilted 100.1 deg, b_P_2 not resting (the knock reproduces with NO perturbation) |
+| 2102 | g004 | dgt_plastic_95 | 0.015 | 4 | 3 | plies 1-2 ok, ply 3 d4 FAIL after_press: b_P_2 and b_P_4 tilted 99.4 deg (reproduces; IK agent: go-home sweep crosses the black back rank at about 46 mm) |
+| 2103 | g008 | club_3in | 0.025 | 8 | 3 | ply 1 Nc3 ok; ply 2 d5 FAIL paused_7.4 "after release: b_P_3 lifted with the retreat" (a 0.025 failure; piece-set dependent?) |
+| 2104 | g004 | dgt_plastic_95 | 0.025 | 4 | 3 | 3 of 3 ok (plies 1 and 2 needed one retry each, err 13.7 and 16.6 mm; ply 3 d4 first try, 5.6 mm) |
+| 2096 | g030 (AlphaZero) | polyhaven_staunton | 0.025 | 7 | 30 | 30 of 30 ok, 29 first-try, no knocks (perturbations ON, wrapper seed 30); wall 37 min = 74 s/ply, sim 17 s/ply |
+| 2097 | g007 | polyhaven_staunton | 0.025 | 7 | 30 | 22 ok (passes the O-O at ply 9 that failed on wood_classic_409 / 0.051); ply 23 Bxe7 capture FAIL paused_7.4: b_N_1 tilted 95.8 deg, not resting (perturbations ON) |
