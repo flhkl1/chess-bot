@@ -37,6 +37,8 @@ for p in plans:
         seg = np.linalg.norm(pts - e, axis=1)
         d.append(seg.min())
     d = np.array(d) * 1000
+    qq = np.array([q[f][qa] for f in range(f0, min(f1, len(q)))]); dtf = float(z['frame_period_s'])
+    jerk = float(np.sqrt(np.mean(np.diff(qq, 3, axis=0) ** 2)) / dtf ** 3) if len(qq) > 5 else 0.0
     cols = list(range(6 * k, 6 * k + 5))
     sat = (tau[f0:f1][:, cols] >= 0.99 * 2.94).any(axis=1).mean()
     near = ""
@@ -44,10 +46,10 @@ for p in plans:
         i = first_move - f0
         near = f"  <-- first contact in this segment: deviation at contact {d[max(0,i-2):i+3].max():.1f} mm"
     if allp:
-        ALL.append((d.max(), np.percentile(d, 95), sat)); continue
+        ALL.append((d.max(), np.percentile(d, 95), sat, jerk)); continue
     print(f"{p['kind']:9s} robot {k} frames {f0}-{f1}: planned pts {len(pts)}, max deviation {d.max():.1f} mm, median {np.median(d):.1f}, saturated {sat*100:.0f}% of frames{near}")
     tot_dev.append(d.max())
 
 if allp and ALL:
     A = np.array(ALL)
-    print(f"ALL SEGMENTS n={len(A)}: max deviation over the game {A[:,0].max():.1f} mm, median of segment maxima {np.median(A[:,0]):.1f} mm, p95 of deviation (median over segments) {np.median(A[:,1]):.1f} mm; frames saturated: mean {A[:,2].mean()*100:.1f}%, max {A[:,2].max()*100:.0f}%")
+    print(f"ALL SEGMENTS n={len(A)}: max deviation over the game {A[:,0].max():.1f} mm, median of segment maxima {np.median(A[:,0]):.1f} mm, p95 of deviation (median over segments) {np.median(A[:,1]):.1f} mm; frames saturated: mean {A[:,2].mean()*100:.1f}%, max {A[:,2].max()*100:.0f}%; rms jerk (median over segments) {np.median(A[:,3]):.0f} rad/s^3")

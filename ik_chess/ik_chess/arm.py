@@ -166,6 +166,7 @@ class Servo:
         self.dt = self.sub * model.opt.timestep
         self.clock = clock or Clock()     # shared by all robots of a world: time and per-tick hooks (recorders, monitors)
         self.q_cmd = None
+        self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)      # set by every run/run_mj, also for trivial paths (flush() logs it)
 
     @property
     def hooks(self):
@@ -283,6 +284,7 @@ class Servo:
         keep = [0] + [i for i in range(1, len(pts)) if np.abs(pts[i] - pts[i - 1]).max() > 1e-7]
         pts = pts[keep]
         if len(pts) < 2:
+            self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)
             return
         dq = np.abs(np.diff(pts, axis=0))
         S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])

@@ -503,7 +503,7 @@ class Motion:
             t0 = self.srv.t
             sink_pts, sink_f0 = None, 0
             if self.plan_sink is not None:
-                sink_pts = [self.kin.fk(q[:5])[0] for q in self._pq[:: max(1, len(self._pq) // 50)]]
+                sink_pts = [self.kin.fk(q[:5])[0] for q in (self._pq[:: max(1, len(self._pq) // 50)] + self._pq[-1:])]      # the END of the path included (it was dropped: the deviation measure then read several mm too high)
                 sink_f0 = getattr(getattr(self, "trace", None), "frames", lambda: 0)()
             if self._kind != "press":
                 try:
