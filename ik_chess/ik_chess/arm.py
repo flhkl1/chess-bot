@@ -215,7 +215,7 @@ class Servo:
     SERVO_KV = float(_os.environ.get("IK_SERVO_KV", "1.5"))       # N.m.s/rad
     KV_OVER_KP = 2.731 / 998.22        # actuator damping / stiffness of the STS3215 model (s)
 
-    TRACK_LIMIT = float(_os.environ.get("IK_TRACK_LIMIT", "0.08"))         # rad: max joint lag behind the command before the executor freezes (4.6 deg)
+    TRACK_LIMIT = float(_os.environ.get("IK_TRACK_LIMIT", "0.25"))         # rad: max joint lag behind the command before the executor freezes (14 deg; normal fast moves lag up to ~0.1, the runaway command lagged by metres of angle)
     TRACK_TICKS = 5                                                       # consecutive 20 ms control ticks over the limit
     MAX_STRETCH = float(_os.environ.get("IK_MAX_STRETCH", "16.0"))         # retiming may stretch a move at most this many times its nominal duration
 
@@ -351,6 +351,7 @@ class Servo:
             lin = np.stack([np.interp(ss, S, pts[:, j]) for j in range(pts.shape[1])], -1)
             cl_plan = np.asarray(chk(lin))
             tight = np.zeros(len(pts), bool)
+            self._last_tight = tight
             for it in range(3):
                 cl_exec = np.asarray(chk(sp(ss)))
                 bad = (cl_exec < cl_plan - 0.0007) & (cl_exec < 0.005)
@@ -369,7 +370,7 @@ class Servo:
         self.last_spline_dev = dev
         _dump = __import__("os").environ.get("IK_DUMP_WP")
         if _dump and dev > 0.5:                       # diagnostics: save the exact waypoints of an ill-conditioned smoothing (becomes a test fixture)
-            np.save(_dump.replace(".npy", f"_{int(dev * 100)}.npy"), pts)
+            np.savez(_dump.replace(".npy", f"_{int(dev * 100)}.npz"), pts=pts, tight=getattr(self, "_last_tight", np.zeros(len(pts), bool)))
         if dev > SPLINE_MAX_DEV:
             from scipy.interpolate import PchipInterpolator
             sp = PchipInterpolator(S, pts, axis=0)
