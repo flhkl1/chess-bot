@@ -395,10 +395,25 @@ class Motion:
 
     # ---- grasp search ------------------------------------------------------------------------------
     def plan_descent(self, name, c_xy, q_seed, z_top, held_check=None):
-        """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy."""
+        """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy. Grasp contract first (stand-off + opening from the
+        descent upper-bound radius); when that leaves less than 3 mm to the neighbours (crowded: castling, pawns beside the king), or does not fit at
+        all, the tight plan with the radius at the grip."""
+        if self.rg_upper and self.rg_plan(name) > self.spec(name)[2] + 1e-6:
+            p1 = self._plan_descent(name, c_xy, q_seed, z_top, upper=True)
+            if p1 is not None and not p1.get("blocked") and p1.get("nb", 1.0) >= 0.003:
+                return p1
+            p2 = self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
+            if p2 is not None and not p2.get("blocked"):
+                p2["contract"] = False
+                return p2
+            return p2 if p1 is None else (p1 if p2 is None else (p2 if p1.get("blocked") else p1))
+        return self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
+
+    def _plan_descent(self, name, c_xy, q_seed, z_top, upper=True):
         typ, gh, rg, hh = self.spec(name)
         zb = self.w.L.board_top
-        rg = self.rg_plan(name)                     # stand-off and opening from the descent upper-bound radius (the closure/hold still use the radius at the grip)
+        if upper:
+            rg = self.rg_plan(name)                 # stand-off and opening from the descent upper-bound radius (the closure/hold still use the radius at the grip)
         gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
@@ -438,11 +453,12 @@ class Motion:
                     # the clearance above includes the piece being grasped (always ~the pad margin); rank the headings by the clearance to
                     # everything ELSE (the neighbours): fingers go on the side away from the nearest neighbour
                     nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
-                    b = max(nb, key=lambda t: t[0])[1]
+                    bnb, b = max(nb, key=lambda t: t[0])
                     self.log(f"  grasp heading by neighbour clearance: yaw {np.degrees(b[1]):.0f} ({max(t[0] for t in nb)*1000:.1f} mm to the neighbours)")
                 else:
                     b = max(good, key=lambda c: c[0])
-                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
+                    bnb = self.check(self.with_g(b[3], g_open), ignore=(name,))
+                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
             if cands:
                 self.log(f"  grasp tilt {tilt}: {len(cands)} IK-feasible yaws, best clearance {max(c[0] for c in cands)*1000:.1f} mm")
             if cands and (best is None or max(c[0] for c in cands) > best["clear"]):
@@ -735,7 +751,7 @@ class Skills(Motion):
             q_ = self.with_g(qs, g_open)
             tm_, nb_ = self.check(q_, ignore=others_), self.check(q_, ignore=(name,))
             self.grasp_log.append(dict(piece=name, target_margin_mm=round(min(tm_, 0.05) * 1000, 2), neighbour_mm=round(min(nb_, 0.05) * 1000, 2),
-                                       rg_plan_mm=round(plan["rg"] * 1000, 1), yaw=round(float(np.degrees(plan["yaw"]))), tilt=plan["tilt"]))
+                                       rg_plan_mm=round(plan["rg"] * 1000, 1), contract=plan.get("contract"), yaw=round(float(np.degrees(plan["yaw"]))), tilt=plan["tilt"]))
         except Exception:
             pass
         top_tcp = self.kin.fk(qs[0])[0]
