@@ -1,0 +1,1 @@
+Encoder resolution: one 12-bit tick (0.088 deg) of the leader moves the long follower's tool tip by at most 0.86 mm (stock arm 0.43 mm). Resolution is not the limit on 57 mm squares; follower backlash is, as already budgeted in the arm choice.

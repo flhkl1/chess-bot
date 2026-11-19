@@ -1,5 +1,5 @@
 Forearm (Under arm), stock +150 mm (280.7 mm), thin two-rail span
-NEW - REQUIRED x2, follower AND leader (replaces stock link); quantity 2 (1 follower + 1 leader); elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); same file for both arms
+NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock link); quantity 1 (follower); elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); follower only; the leader stays stock
 Printed as shown (z up), size 281 x 65 x 24 mm.
 Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 3h 26m 45s, 103 g (+5 g support); MK3S+ 8h 58m 7s, 98 g (+5 g support).
 File: stl/long_arm/Under_arm_SO101_plus150.stl

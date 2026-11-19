@@ -93,14 +93,14 @@ def test_split_links_fit_the_mk3s_straight_and_match_the_one_piece_link():
 
 
 def test_leader_forearm_elbow_piece_has_a_layer_plane_orientation():
-    """#67: the elbow-end forearm piece (horn-screw holes) is also provided standing on its cheek face (y up), so the hand load on the horn holes lies in the layer plane."""
-    m = trimesh.load(KIT / "stl/split/Under_arm_SO101_plus150_split_A_yup.stl", force="mesh")
+    """NOT USED since the leader stays stock (kept in stl/candidates/leader_long_not_used/); #67: the elbow-end forearm piece (horn-screw holes) is also provided standing on its cheek face (y up), so the hand load on the horn holes lies in the layer plane."""
+    m = trimesh.load(KIT / "stl/candidates/leader_long_not_used/Under_arm_SO101_plus150_split_A_yup.stl", force="mesh")
     assert m.is_watertight and m.volume > 0 and m.bounds[0].min() == pytest.approx(0.0, abs=1e-6)
     assert abs(m.extents[2] - 64.5) < 0.6 and abs(m.extents[1] - 24.0) < 0.6 and m.extents[0] <= 160     # 64.5 mm tall (the cheek plane is the bed), footprint 156 x 24
 
 
 def test_leader_upper_arm_shoulder_piece_has_a_layer_plane_orientation():
-    """#67: the shoulder-end upper-arm piece B (horn-hole prong and spring ear) is also provided standing on its cheek face (lift axis up, ear pin pointing up)."""
-    m = trimesh.load(KIT / "stl/split/Upper_arm_SO101_plus140_spring_split_B_yup.stl", force="mesh")
+    """NOT USED since the leader stays stock (kept in stl/candidates/leader_long_not_used/); #67: the shoulder-end upper-arm piece B (horn-hole prong and spring ear) is also provided standing on its cheek face (lift axis up, ear pin pointing up)."""
+    m = trimesh.load(KIT / "stl/candidates/leader_long_not_used/Upper_arm_SO101_plus140_spring_split_B_yup.stl", force="mesh")
     assert m.is_watertight and m.volume > 0 and m.bounds[0].min() == pytest.approx(0.0, abs=1e-6)
     assert abs(m.extents[0] - 158.0) < 0.6 and abs(m.extents[2] - 69.5) < 0.6 and m.extents[0] <= 160     # lift axis (69.5 mm incl. the ear pin) is up

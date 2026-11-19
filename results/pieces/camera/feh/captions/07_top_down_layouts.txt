@@ -1,0 +1,1 @@
+Top-down layout for 30.9, 45 and 57 mm squares (25 mm border, extended arm, base centred behind the board): board with border, arm working volume (pink, sampled poses), the overhead lens with its boom and pole base, and Kripner's own lens position for comparison. Seen from above standing behind the robot, robot's left on the page's left.
