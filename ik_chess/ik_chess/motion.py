@@ -866,6 +866,10 @@ class Skills(Motion):
                     zs_ = [self.kin.fk(q)[0][2] for q in qs0]
                     pts = [np.array([tcp_n[0], tcp_n[1], z]) for z in zs_]
                     qn = self.ik_path(pts, [plan["yaw"]] * len(pts), [plan["tilt"]] * len(pts), self.q_now()[:5])
+                    if qn is not None:
+                        self.log(f"  refine {name}: shift {d_est*1000:.1f} mm (score {sc:.2f}); shifted column clearance {self.check(self.with_g(qn, g_open), ignore=())*1000:.1f} mm, to the neighbours {self.check(self.with_g(qn, g_open), ignore=(name,))*1000:.1f} mm (need {self.nb_min*1000:.1f}), blocked0 {blocked0}")
+                    else:
+                        self.log(f"  refine {name}: shift {d_est*1000:.1f} mm (score {sc:.2f}); shifted column IK infeasible")
                     if (not blocked0) and qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
                             self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear and \
                             self.check(self.with_g(qn, g_open), ignore=(name,)) >= self.nb_min:          # the shifted column keeps the neighbour clearance too
@@ -886,6 +890,7 @@ class Skills(Motion):
                                     plan2 = self.plan_descent(name, est_a, self.q_now()[:5], self.z_top)
                                 finally:
                                     self.min_clear, self.slide_in = mc0, si0
+                            self.log(f"  refine replan x{a_}: {'none' if plan2 is None else ('blocked' if plan2.get('blocked') else 'ok')}" + ("" if plan2 is None else f" (clear {plan2['clear']*1000:.1f} mm, nb {plan2.get('nb', -1)*1000:.1f} mm, yaw {np.degrees(plan2['yaw']):.0f} tilt {plan2['tilt']})"))
                             if plan2 is not None and not plan2.get("blocked"):
                                 q2 = plan2["qs"]
                                 bridge = self._joint_path(self.q_now(), np.append(q2[0], g_open))

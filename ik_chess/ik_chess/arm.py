@@ -403,9 +403,21 @@ class Servo:
             raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}): refused")
         chk = getattr(self, "exec_check", None)
         if chk is not None and len(pts) > 3:           # final dense clearance check of EXACTLY the stream that will be commanded (after any fallback)
-            cl_e = np.asarray(chk(sp(sdn)))
             cl_p = np.asarray(chk(lin))
-            badf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
+
+            def _bad(spl):
+                cl_e = np.asarray(chk(spl(sdn)))
+                bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
+                return cl_e, bf
+            cl_e, badf = _bad(sp)
+            if badf.any() and not self.last_spline_fallback:
+                # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
+                from scipy.interpolate import PchipInterpolator
+                sp2 = PchipInterpolator(S, pts, axis=0)
+                cl_e2, badf2 = _bad(sp2)
+                if not badf2.any():
+                    sp, cl_e, badf = sp2, cl_e2, badf2
+                    self.last_spline_fallback = True
             if badf.any():
                 raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused")
         tm = self._torque_model()
