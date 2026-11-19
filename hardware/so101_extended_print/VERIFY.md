@@ -17,9 +17,9 @@ Everything here is either **checked by a script in this repo** (with the command
 
 | Part (print orientation) | Size, mm | X1C | MK3S+ |
 | --- | --- | --- | --- |
-| Upper arm with spring ear + pin | 282 x 69 x 47 | fits diagonally (Orca arranges it; bounding box at 45 degrees about 255 mm, tight) | **does not fit** (Orca refuses) |
+| Upper arm with spring ear + pin | 282 x 67 x 44.5 | fits diagonally (Orca arranges it; bounding box at 45 degrees about 255 mm, tight) | **does not fit** (Orca refuses) |
 | Forearm | 281 x 65 x 24 | fits diagonally | fits (Orca) |
-| Shoulder bracket with spring strut | 138 x 151 x 57 | fits | fits |
+| Shoulder bracket with spring strut | 135 x 148 x 46 | fits | fits |
 | Fit gauges, wrist camera mount | under 70 x 45 x 35 | fits | fits |
 | A1 mini (180 mm bed), anything under 270 mm | | not possible | not possible |
 
@@ -28,7 +28,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 ## C. Spring hook clearance and motion (script + arm agent's tendon model)
 
 - `tools/check_anchor_clearance.py` moves shoulder_lift (-90..+90 deg) and elbow_flex (-90..+90 deg) of the arm model and measures the minimum distance of the base strut/pin to the arm and of the arm ear/pin to the shoulder parts. Its numbers are surface distances on low-poly, non-watertight meshes, so the arm agent's MuJoCo data is the reference (quoted in `README.md`); a run of this script was started but not finished, so no result file is committed.
-- The arm agent measured the base hook point against the arm geometry (clearance 13.4 mm at -57 deg, 7.4 mm at -60, -2.8 mm at -65) and asked for a 12 mm base pin (done: 12 mm diamond). It also validated the **spring path** (not our printed meshes): at least 7.6 mm from every arm collision geom for shoulder_lift -60..+60 deg (worst at -60 deg, elbow -90 deg), and it asked for our meshes to be run through the same check. **Please forward `stl/springs/world/*.stl` to it.**
+- The arm agent measured the base hook point against the arm geometry (clearance 13.4 mm at -57 deg, 7.4 mm at -60, -2.8 mm at -65) and asked for a 12 mm base pin; that diamond could not take the hook of the 12 mm OD spring (issue #104), so the pins are now octagons 6.49 mm across corners with a collar and flange (see README section 2; `python tools/spring_hook_fit.py` prints the hook fit, pin stress and bed check). It also validated the **spring path** (not our printed meshes): at least 7.6 mm from every arm collision geom for shoulder_lift -60..+60 deg (worst at -60 deg, elbow -90 deg), and it asked for our meshes to be run through the same check. **Please forward `stl/springs/world/*.stl` to it.**
 - Pan: the strut tip sweeps a circle of 79.6 mm radius behind the pan axis; that is why the base plate drawing shows it, and why nothing (cables, a screw) may sit behind the arm within 80 mm of the pan axis.
 - **TO CHECK ON THE REAL ARM:** with the arm powered off, move shoulder_lift through its whole range by hand with the spring fitted and watch for any rub, hook rubbing on the rails, or the spring touching the cables. Software limit shoulder_lift >= -57 deg (arm agent: -60 deg leaves 7.4 mm to the plate, -65 deg collides; the nearest squares need -57.3 deg) until this is done.
 
@@ -36,7 +36,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 - **Spring anchors need no screws, holes or nuts.** They are printed into the shoulder bracket and the upper arm. The hooks go on printed pins.
 - Servo horn screws and servo screws are the stock ones (LeRobot SO-101 assembly guide: M3 x 6 mm for horns and links, M2 x 6 mm for servos). The long links have the same mounts, so the same screws; there is nothing to buy.
-- Base plate: 2 x M5 bolts (20 mm) with washers and nuts, or #10 wood screws, through the base's own slots. **TO CHECK:** mark through the printed base onto the plate; the slot size (about 9 x 17.5 mm) and position come from the STL, not from a measured part.
+- Base plate: 2 x M5 bolts (20 mm) with washers and nuts, or #10 wood screws, through the base's own slots. **TO CHECK:** mark through the printed base onto the plate; the slot size (about 9 x 17.5 mm) and position come from the STL, not from a measured part. **Update (hardware agent, PR #119): do not rely on the base's slots.** The stock `Base_SO101` slots (5 x 8.7 mm diamonds in the STL) look like lightening vents, not mounting slots, and their positions were never measured on the real part (our STL registration was 6.8 mm loose). Use the printed **base capture frame** instead (`stl/base_frame/Base_capture_frame.stl`, `tools/build_base_frame.py`): it wraps the base flange with 0.3 mm clearance, presses it down with lips, and bolts to the plate through four M5 lugs outside the base outline; no measured slot needed.
 - Plate hold-downs: four M4 bolts with O12 washers through a fixed, solid bench top with nuts below, or M4 T-nuts with the flange on the underside, 20 mm in from each edge (>= 1 kN each, an assumption of the stability study, PR #66 and its red-team follow-up); plain #8 screws fail the leader yank and clamps alone are not allowed. **TO CHECK:** the luggage-scale test of `docs/ANTI_TIP.md`; the strut (real STL, 94.9 mm sweep radius) clears the nearest corner screw (108 mm from the pan axis) by about 7 mm.
 
 ## E. Cables

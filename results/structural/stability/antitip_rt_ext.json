@@ -1,0 +1,560 @@
+{
+ "720x800 1 robot MDF 18 mu 0.5": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 19.36",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 18.43",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 15.56",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.49",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 24.17",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": false,
+   "text": "SF 1.80",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.03",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.27",
+   "SF_target": 1.5
+  }
+ },
+ "720x800 1 robot ply 18 mu 0.5": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 16.20",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 15.39",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 12.99",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.38",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 20.22",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": false,
+   "text": "SF 1.50",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.86",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.21",
+   "SF_target": 1.5
+  }
+ },
+ "720x800 1 robot MDF 18 mu 0.8": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 19.36",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 29.49",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 24.90",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.78",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 24.17",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": true,
+   "text": "SF 2.87",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.65",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.43",
+   "SF_target": 1.5
+  }
+ },
+ "720x800 1 robot ply 18 mu 0.8": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 16.20",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 24.62",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 20.79",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.61",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 20.22",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": true,
+   "text": "SF 2.40",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.37",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.33",
+   "SF_target": 1.5
+  }
+ },
+ "850x800 1 robot + pole MDF 18 mu 0.5": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 25.27",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 24.15",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 19.09",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.60",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 31.55",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": true,
+   "text": "SF 2.21",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.28",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.35",
+   "SF_target": 1.5
+  }
+ },
+ "850x800 1 robot + pole ply 18 mu 0.5": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 20.87",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 20.27",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 16.03",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.48",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 26.05",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": false,
+   "text": "SF 1.86",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.07",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.28",
+   "SF_target": 1.5
+  }
+ },
+ "850x800 1 robot + pole MDF 18 mu 0.8": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 25.27",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 38.64",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 30.55",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.97",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 31.55",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": true,
+   "text": "SF 3.54",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": true,
+   "text": "SF 2.05",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 1.5
+  }
+ },
+ "850x800 1 robot + pole ply 18 mu 0.8": {
+  "fol static": {
+   "PASS": true,
+   "text": "SF 20.87",
+   "SF_target": 2.0
+  },
+  "fol e7-e5": {
+   "PASS": true,
+   "text": "SF 32.43",
+   "SF_target": 2.0
+  },
+  "fol AlphaZero": {
+   "PASS": true,
+   "text": "SF 25.64",
+   "SF_target": 2.0
+  },
+  "fol human 30 N [ws]": {
+   "PASS": false,
+   "text": "SF 0.77",
+   "SF_target": 2.0
+  },
+  "leader static": {
+   "PASS": true,
+   "text": "SF 26.05",
+   "SF_target": 2.0
+  },
+  "leader hand 6 N": {
+   "PASS": true,
+   "text": "SF 2.97",
+   "SF_target": 2.0
+  },
+  "leader hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.71",
+   "SF_target": 2.0
+  },
+  "leader hand 30 N [ws] (fault)": {
+   "PASS": false,
+   "text": "SF 0.44",
+   "SF_target": 1.5
+  }
+ },
+ "850x800 2 robots MDF 18 mu 0.5": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.17",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.35",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 30 N (fault)": {
+   "PASS": false,
+   "text": "SF 0.15",
+   "SF_target": 1.5
+  },
+  "static both": {
+   "PASS": true,
+   "text": "SF 26.24",
+   "SF_target": 2.0
+  }
+ },
+ "850x800 2 robots ply 18 mu 0.5": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.96",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.27",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 30 N (fault)": {
+   "PASS": false,
+   "text": "SF 0.11",
+   "SF_target": 1.5
+  },
+  "static both": {
+   "PASS": true,
+   "text": "SF 21.83",
+   "SF_target": 2.0
+  }
+ },
+ "850x800 2 robots MDF 18 mu 0.8": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.87",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.56",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 30 N (fault)": {
+   "PASS": false,
+   "text": "SF 0.24",
+   "SF_target": 1.5
+  },
+  "static both": {
+   "PASS": true,
+   "text": "SF 26.24",
+   "SF_target": 2.0
+  }
+ },
+ "850x800 2 robots ply 18 mu 0.8": {
+  "fol e7-e5 + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 1.54",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 10 N": {
+   "PASS": false,
+   "text": "SF 0.43",
+   "SF_target": 2.0
+  },
+  "fol human 30 N + led hand 30 N (fault)": {
+   "PASS": false,
+   "text": "SF 0.17",
+   "SF_target": 1.5
+  },
+  "static both": {
+   "PASS": true,
+   "text": "SF 21.83",
+   "SF_target": 2.0
+  }
+ },
+ "desk": {
+  "1 robot 720x800 MDF floor mu 0.15": [
+   [
+    10.0,
+    0.21,
+    105.3
+   ],
+   [
+    15.0,
+    0.27,
+    100.3
+   ],
+   [
+    20.0,
+    0.33,
+    95.3
+   ],
+   [
+    30.0,
+    0.45,
+    85.3
+   ]
+  ],
+  "1 robot 720x800 MDF floor mu 0.3": [
+   [
+    10.0,
+    0.42,
+    44.2
+   ],
+   [
+    15.0,
+    0.54,
+    39.2
+   ],
+   [
+    20.0,
+    0.66,
+    34.2
+   ],
+   [
+    30.0,
+    0.91,
+    24.2
+   ]
+  ],
+  "1 robot 720x800 MDF floor mu 0.5": [
+   [
+    10.0,
+    0.69,
+    19.7
+   ],
+   [
+    15.0,
+    0.9,
+    14.7
+   ],
+   [
+    20.0,
+    1.1,
+    9.7
+   ],
+   [
+    30.0,
+    1.51,
+    0.0
+   ]
+  ],
+  "2 robots 850x800 MDF floor mu 0.15": [
+   [
+    10.0,
+    0.12,
+    null
+   ],
+   [
+    15.0,
+    0.16,
+    null
+   ],
+   [
+    20.0,
+    0.19,
+    null
+   ],
+   [
+    30.0,
+    0.27,
+    null
+   ]
+  ],
+  "2 robots 850x800 MDF floor mu 0.3": [
+   [
+    10.0,
+    0.24,
+    85.1
+   ],
+   [
+    15.0,
+    0.31,
+    80.1
+   ],
+   [
+    20.0,
+    0.39,
+    75.1
+   ],
+   [
+    30.0,
+    0.54,
+    65.1
+   ]
+  ],
+  "2 robots 850x800 MDF floor mu 0.5": [
+   [
+    10.0,
+    0.4,
+    44.6
+   ],
+   [
+    15.0,
+    0.52,
+    39.6
+   ],
+   [
+    20.0,
+    0.65,
+    34.6
+   ],
+   [
+    30.0,
+    0.89,
+    24.6
+   ]
+  ]
+ }
+}

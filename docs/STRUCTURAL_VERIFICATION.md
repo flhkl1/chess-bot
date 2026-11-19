@@ -202,6 +202,31 @@ D. **Placement check:** move to each of the 4 board corners and the centre, 2 ti
 E. **Analysis:** `python src/robot/analysis/structural/backlash_analyze.py readings.csv` prints the lash per joint in mm and degrees, the repeatability, and the worst-case and RSS TCP error at the far square.
 F. **Accept** if the far-square RSS is below about 5 mm. If not: approach every target from the same side (software), raise the shoulder-spring preload only where the sign stays one-sided (see section 5), or use the pan servo at the lower-lash end of its range; record the numbers in `RESULTS.md`.
 
-## 10. Reproduce
+## 11. Printed base and pan-servo mount under the overturning moment (issue #61, red-team finding 4)
+
+Stock `Base_SO101` (printed standing on a side face: the build direction is the base's forward x axis; footprint 87 x 110 mm, pan axis 38.8 mm from the rear edge), CalculiX with 2.4 mm bricks (coarse: hot spots are rigid-load artefacts, treat the values as lower bounds on stress). Moment about the base's y axis (fore/aft tipping) and x axis (side), work-set 9 N.m and envelope 29 N.m (the envelope is excluded by the software rule), applied as a rigid distribution on the lining of the pan-servo pocket (389 nodes). Two support variants: all 4 round 5.2 mm holes of the stock base fixed (bolt-only load path), or only the 2 rear holes (the kit assumes 2 x M5 behind the axis; the real slots / ears / 4-bolt adapter are pending from the print kit, so the stock holes stand in). Layer SF = 1 / sqrt((sigma_n/15)^2 + (tau/9)^2), in-plane SF = 45 MPa / max principal.
+
+| load | region | in-plane SF | layer SF (target 2) | verdict |
+|---|---|---|---|---|
+| work-set 9 N.m, any direction | servo pocket walls | 7.3-19 | 3.1-5.6 | PASS |
+| work-set 9 N.m | body | 9.2-17 | 4.9-6.9 | PASS |
+| work-set 9 N.m, 4 holes fixed | hole ears | 12-15 | 4.5-6.7 | PASS |
+| work-set 9 N.m, 2 rear holes only (y = +-31.8 mm) | hole ears | 4.5-4.6 (fore/aft), 12-13 (side) | **1.3-1.5** (fore/aft), 4.3-4.9 (side) | **FAIL fore/aft**: add the front pair or an adapter |
+| envelope 29 N.m | pocket / body | 2.3-6 / 2.8-5.3 | **1.0-1.7** / 1.5-2.2 | FAIL (the envelope is software-excluded: no TCP above 250 mm outside transit) |
+| envelope 29 N.m, 4 holes | hole ears | 3.9-4.6 | 1.4-2.1 | FAIL / marginal |
+
+* **Pan servo bearing:** Feetech does not publish a radial / axial load or overturning rating for the STS3215 output bearing, so this is PENDING a measurement. At 9 N.m the bearing pair sees roughly M / span: for an assumed 20 mm span, 450 N radial. Test: with the base screwed down and the arm straight out, hang 3 kg at 0.3 m from the shoulder (9 N.m about the pan bearing) for 10 min and read the tip play with a dial gauge before and after; any permanent play means the bearing is overloaded.
+* **Correction (PR #119): the stock base has no mounting slots or holes** (the 5 x 8.7 mm diamonds are lightening vents), so the 4 round stand-in holes above never existed; the load path from the base to the plate is the printed base capture frame, checked in `docs/ANTI_TIP.md` ("CORRECTION") and `src/robot/analysis/structural/base_frame_check.py`. The pocket / body numbers below remain valid for the pan-servo mount.
+* **Conclusion (to be redone with the real slot positions):** the pocket and body carry the work-set moment with layer SF >= 3.1; the bolt path must spread the pull over at least 4 holes (fore/aft ears of a 2-hole rear mount have layer SF 1.3-1.5 at 9 N.m because the pull acts across the layers of the standing-printed base).
+
+## 12. Reproduce
 
 Code: `src/robot/analysis/structural/` (README there). Raw results: `results/structural/`. Deck: `cd results/structural/feh && feh --caption-path captions --draw-filename --scale-down --auto-zoom --image-bg black -g 2300x1450 [0-9]*.png`. Heavy runs go through `dibs` (3-4.5 GB each for the 1.5-1.8 mm brick meshes). Related: arm choice and layout rule `src/robot/arms/VERIFICATION.md`, print kit `hardware/so101_extended_print/README.md`.
+
+
+## 12. New octagon spring pins (PR #115 / hardware agent, PR #119)
+
+The #53 FE was run for the old 12 mm diamond pins; #115 replaced both pins with 6.0 mm A/F octagons (11 mm collar, 12 mm flange, 4.0 mm hook gap). Re-run (PLA allowables as in the rest of this document, voxel bricks, `src/robot/analysis/structural/bracket.py --vox 1.8 --tag octpin` and `run_fe.py --link upper --spring-stl`; results `results/structural/fe/bracket_e140_150_octpin.json`, `upper_e140_150_{mat,w4}_ASA_TDS.json` for the new upper-arm ear STL):
+* **Shoulder bracket with the new base pin and strut** (same 11 load cases): spring post and strut 2.3 MPa, in-plane SF 19 and layer SF 28-34 at working load and at the +100 deg hard stop (old pin: 2.7 MPa, SF 16 / 11); pan flange layer SF >= 3.4 (stall down), body and servo pocket >= 3.6 (stall down, as before); the 100 N overload design case still fails (pan flange layer SF 1.1), so keep the spring below about 45 N (the CREEYA spring peaks at 27.5 N in the working range and 36.7 N at the hard stop, `results/structural/spring_window.json`).
+* **Upper arm with the new ear and pin** (ASA, 2.4 mm bricks): the ear root lies in the "transitions" region: sustained SF 15.6, transient 8.8 at baseline settings (targets 3 / 2).
+* The pin itself (6 mm A/F, a small cross-section) is covered by the hand calculation of `hardware/so101_extended_print/README.md` (SF 3.0 across layers at 31.7 N, 2.0 at a 40 N jam); the bricks here are 1.8-2.4 mm, too coarse to resolve a 6 mm pin's own bending, so that hand calculation stays the pin's evidence. A printed test (T5, 24 h at 173 mm) is the check.

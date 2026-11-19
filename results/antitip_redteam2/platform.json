@@ -1,0 +1,920 @@
+{
+ "candidate": {
+  "spec": {
+   "depth": 0.8,
+   "width": 0.8,
+   "ballast": 20.0,
+   "bpos": "corners",
+   "inset": 0.04
+  },
+  "total_kg": 29.9,
+  "by_mu": {
+   "0.3": {
+    "rest pose static": {
+     "tip": null,
+     "slide": null,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 999.0
+    },
+    "operating e7-e5": {
+     "tip": 559.649,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 279.825
+    },
+    "operating AlphaZero": {
+     "tip": 92.348,
+     "slide": 178.644,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 46.174
+    },
+    "10 N touch [ws]": {
+     "tip": 20.701,
+     "slide": 6.284,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 3.142
+    },
+    "10 N touch [env]": {
+     "tip": 12.681,
+     "slide": 6.284,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 3.142
+    },
+    "30 N push, servo-limited [ws]": {
+     "tip": 6.131,
+     "slide": 2.332,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.555
+    },
+    "30 N push, servo-limited [env]": {
+     "tip": 3.898,
+     "slide": 2.332,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.555
+    },
+    "30 N push, UNLIMITED [ws]": {
+     "tip": 3.205,
+     "slide": 1.377,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 0.918
+    },
+    "rest pose + 30 N pushes": {
+     "tip": 6.093,
+     "slide": 2.333,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.555
+    },
+    "blocked TCP stall [ws]": {
+     "tip": 4.082,
+     "slide": 1.43,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 0.953
+    },
+    "blocked TCP stall [env]": {
+     "tip": 2.229,
+     "slide": 1.43,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 0.953
+    },
+    "collision stall [ws]": {
+     "tip": 4.082,
+     "slide": 1.43,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 0.953
+    },
+    "collision stall [env]": {
+     "tip": 2.229,
+     "slide": 1.43,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 0.953
+    },
+    "collision stall [ws] strict SF 2": {
+     "tip": 4.082,
+     "slide": 1.43,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 0.715
+    },
+    "collision stall [env] strict SF 2": {
+     "tip": 2.229,
+     "slide": 1.43,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 0.715
+    },
+    "_decoupled_slide_margin(design-agent style)": {
+     "10 N touch [ws]": 2.61,
+     "10 N touch [env]": 2.61,
+     "30 N push, servo-limited [ws]": 1.37,
+     "30 N push, servo-limited [env]": 1.37,
+     "30 N push, UNLIMITED [ws]": 0.73,
+     "rest pose + 30 N pushes": 1.17,
+     "blocked TCP stall [ws]": 0.9,
+     "blocked TCP stall [env]": 0.85,
+     "collision stall [ws]": 0.9,
+     "collision stall [env]": 0.85
+    }
+   },
+   "0.4": {
+    "rest pose static": {
+     "tip": null,
+     "slide": null,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 999.0
+    },
+    "operating e7-e5": {
+     "tip": 559.649,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 279.825
+    },
+    "operating AlphaZero": {
+     "tip": 92.348,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 46.174
+    },
+    "10 N touch [ws]": {
+     "tip": 20.701,
+     "slide": 8.636,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 4.318
+    },
+    "10 N touch [env]": {
+     "tip": 12.681,
+     "slide": 8.629,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 4.315
+    },
+    "30 N push, servo-limited [ws]": {
+     "tip": 6.131,
+     "slide": 3.107,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.071
+    },
+    "30 N push, servo-limited [env]": {
+     "tip": 3.898,
+     "slide": 3.107,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.071
+    },
+    "30 N push, UNLIMITED [ws]": {
+     "tip": 3.205,
+     "slide": 1.836,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.224
+    },
+    "rest pose + 30 N pushes": {
+     "tip": 6.093,
+     "slide": 3.167,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.111
+    },
+    "blocked TCP stall [ws]": {
+     "tip": 4.082,
+     "slide": 1.888,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.259
+    },
+    "blocked TCP stall [env]": {
+     "tip": 2.229,
+     "slide": 1.888,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.259
+    },
+    "collision stall [ws]": {
+     "tip": 4.082,
+     "slide": 1.888,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.259
+    },
+    "collision stall [env]": {
+     "tip": 2.229,
+     "slide": 1.888,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.259
+    },
+    "collision stall [ws] strict SF 2": {
+     "tip": 4.082,
+     "slide": 1.888,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 0.944
+    },
+    "collision stall [env] strict SF 2": {
+     "tip": 2.229,
+     "slide": 1.888,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 0.944
+    },
+    "_decoupled_slide_margin(design-agent style)": {
+     "10 N touch [ws]": 3.42,
+     "10 N touch [env]": 3.42,
+     "30 N push, servo-limited [ws]": 1.74,
+     "30 N push, servo-limited [env]": 1.73,
+     "30 N push, UNLIMITED [ws]": 0.95,
+     "rest pose + 30 N pushes": 1.49,
+     "blocked TCP stall [ws]": 1.15,
+     "blocked TCP stall [env]": 1.07,
+     "collision stall [ws]": 1.15,
+     "collision stall [env]": 1.07
+    }
+   },
+   "0.5": {
+    "rest pose static": {
+     "tip": null,
+     "slide": null,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 999.0
+    },
+    "operating e7-e5": {
+     "tip": 559.649,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 279.825
+    },
+    "operating AlphaZero": {
+     "tip": 92.348,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 46.174
+    },
+    "10 N touch [ws]": {
+     "tip": 20.701,
+     "slide": 10.999,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 5.499
+    },
+    "10 N touch [env]": {
+     "tip": 12.681,
+     "slide": 10.989,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 5.495
+    },
+    "30 N push, servo-limited [ws]": {
+     "tip": 6.131,
+     "slide": 3.827,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.552
+    },
+    "30 N push, servo-limited [env]": {
+     "tip": 3.898,
+     "slide": 3.827,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.551
+    },
+    "30 N push, UNLIMITED [ws]": {
+     "tip": 3.205,
+     "slide": 2.296,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.531
+    },
+    "rest pose + 30 N pushes": {
+     "tip": 6.093,
+     "slide": 4.032,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.688
+    },
+    "blocked TCP stall [ws]": {
+     "tip": 4.082,
+     "slide": 2.306,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.537
+    },
+    "blocked TCP stall [env]": {
+     "tip": 2.229,
+     "slide": 2.306,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.486
+    },
+    "collision stall [ws]": {
+     "tip": 4.082,
+     "slide": 2.306,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.537
+    },
+    "collision stall [env]": {
+     "tip": 2.229,
+     "slide": 2.306,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.486
+    },
+    "collision stall [ws] strict SF 2": {
+     "tip": 4.082,
+     "slide": 2.306,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 1.153
+    },
+    "collision stall [env] strict SF 2": {
+     "tip": 2.229,
+     "slide": 2.306,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 1.115
+    },
+    "_decoupled_slide_margin(design-agent style)": {
+     "10 N touch [ws]": 4.19,
+     "10 N touch [env]": 4.19,
+     "30 N push, servo-limited [ws]": 2.06,
+     "30 N push, servo-limited [env]": 2.06,
+     "30 N push, UNLIMITED [ws]": 1.15,
+     "rest pose + 30 N pushes": 1.79,
+     "blocked TCP stall [ws]": 1.37,
+     "blocked TCP stall [env]": 1.27,
+     "collision stall [ws]": 1.37,
+     "collision stall [env]": 1.27
+    }
+   },
+   "0.8": {
+    "rest pose static": {
+     "tip": null,
+     "slide": null,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 999.0
+    },
+    "operating e7-e5": {
+     "tip": 559.649,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 279.825
+    },
+    "operating AlphaZero": {
+     "tip": 92.348,
+     "slide": null,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 46.174
+    },
+    "10 N touch [ws]": {
+     "tip": 20.701,
+     "slide": 18.521,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 9.26
+    },
+    "10 N touch [env]": {
+     "tip": 12.681,
+     "slide": 18.356,
+     "target": 2.0,
+     "edge": 2,
+     "margin": 6.341
+    },
+    "30 N push, servo-limited [ws]": {
+     "tip": 6.131,
+     "slide": 5.815,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 3.877
+    },
+    "30 N push, servo-limited [env]": {
+     "tip": 3.898,
+     "slide": 5.796,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.598
+    },
+    "30 N push, UNLIMITED [ws]": {
+     "tip": 3.205,
+     "slide": 3.665,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.137
+    },
+    "rest pose + 30 N pushes": {
+     "tip": 6.093,
+     "slide": 6.832,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 4.062
+    },
+    "blocked TCP stall [ws]": {
+     "tip": 4.082,
+     "slide": 3.429,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.286
+    },
+    "blocked TCP stall [env]": {
+     "tip": 2.229,
+     "slide": 3.427,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.486
+    },
+    "collision stall [ws]": {
+     "tip": 4.082,
+     "slide": 3.429,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 2.286
+    },
+    "collision stall [env]": {
+     "tip": 2.229,
+     "slide": 3.427,
+     "target": 1.5,
+     "edge": 0,
+     "margin": 1.486
+    },
+    "collision stall [ws] strict SF 2": {
+     "tip": 4.082,
+     "slide": 3.429,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 1.714
+    },
+    "collision stall [env] strict SF 2": {
+     "tip": 2.229,
+     "slide": 3.427,
+     "target": 2.0,
+     "edge": 0,
+     "margin": 1.115
+    },
+    "_decoupled_slide_margin(design-agent style)": {
+     "10 N touch [ws]": 6.36,
+     "10 N touch [env]": 6.36,
+     "30 N push, servo-limited [ws]": 2.88,
+     "30 N push, servo-limited [env]": 2.87,
+     "30 N push, UNLIMITED [ws]": 1.7,
+     "rest pose + 30 N pushes": 2.54,
+     "blocked TCP stall [ws]": 1.94,
+     "blocked TCP stall [env]": 1.74,
+     "collision stall [ws]": 1.94,
+     "collision stall [env]": 1.74
+    }
+   }
+  }
+ },
+ "three_feet": {
+  "10 N touch [ws]": {
+   "worst_tip": -0.12,
+   "worst_slide": 8.64,
+   "target": 2.0,
+   "margin": -0.06
+  },
+  "10 N touch [env]": {
+   "worst_tip": -0.09,
+   "worst_slide": 8.63,
+   "target": 2.0,
+   "margin": -0.05
+  },
+  "30 N push, servo-limited [ws]": {
+   "worst_tip": -0.08,
+   "worst_slide": 3.11,
+   "target": 1.5,
+   "margin": -0.05
+  },
+  "30 N push, servo-limited [env]": {
+   "worst_tip": -0.04,
+   "worst_slide": 3.11,
+   "target": 1.5,
+   "margin": -0.02
+  },
+  "30 N push, UNLIMITED [ws]": {
+   "worst_tip": -0.03,
+   "worst_slide": 1.84,
+   "target": 1.5,
+   "margin": -0.02
+  },
+  "rest pose + 30 N pushes": {
+   "worst_tip": -0.07,
+   "worst_slide": 3.17,
+   "target": 1.5,
+   "margin": -0.05
+  },
+  "blocked TCP stall [ws]": {
+   "worst_tip": -0.06,
+   "worst_slide": 1.89,
+   "target": 1.5,
+   "margin": -0.04
+  },
+  "blocked TCP stall [env]": {
+   "worst_tip": -0.02,
+   "worst_slide": 1.89,
+   "target": 1.5,
+   "margin": -0.02
+  },
+  "collision stall [ws]": {
+   "worst_tip": -0.06,
+   "worst_slide": 1.89,
+   "target": 1.5,
+   "margin": -0.04
+  },
+  "collision stall [env]": {
+   "worst_tip": -0.02,
+   "worst_slide": 1.89,
+   "target": 1.5,
+   "margin": -0.02
+  },
+  "collision stall [ws] strict SF 2": {
+   "worst_tip": -0.06,
+   "worst_slide": 1.89,
+   "target": 2.0,
+   "margin": -0.03
+  },
+  "collision stall [env] strict SF 2": {
+   "worst_tip": -0.02,
+   "worst_slide": 1.89,
+   "target": 2.0,
+   "margin": -0.01
+  }
+ },
+ "foot_edge": {
+  "0.0": {
+   "rest pose static": 999.0,
+   "10 N touch [env]": 4.315,
+   "30 N push, servo-limited [env]": 2.071,
+   "rest pose + 30 N pushes": 2.111,
+   "blocked TCP stall [env]": 1.259,
+   "collision stall [env]": 1.259,
+   "collision stall [env] strict SF 2": 0.944
+  },
+  "0.02": {
+   "rest pose static": 999.0,
+   "10 N touch [env]": 4.315,
+   "30 N push, servo-limited [env]": 2.071,
+   "rest pose + 30 N pushes": 2.111,
+   "blocked TCP stall [env]": 1.259,
+   "collision stall [env]": 1.259,
+   "collision stall [env] strict SF 2": 0.944
+  }
+ },
+ "ballast_position": {
+  "corners 4x5kg": {
+   "worst_tip_margin_env": 1.49,
+   "worst_tip_margin_ws": 2.14,
+   "worst_slide_margin": 1.22
+  },
+  "centre": {
+   "worst_tip_margin_env": 1.49,
+   "worst_tip_margin_ws": 2.14,
+   "worst_slide_margin": 1.22
+  },
+  "front pair": {
+   "worst_tip_margin_env": 0.56,
+   "worst_tip_margin_ws": 0.81,
+   "worst_slide_margin": 1.22
+  },
+  "rear pair": {
+   "worst_tip_margin_env": 0.76,
+   "worst_tip_margin_ws": 1.19,
+   "worst_slide_margin": 1.22
+  },
+  "mid-front pair (x=+0.5)": {
+   "worst_tip_margin_env": 1.02,
+   "worst_tip_margin_ws": 1.47,
+   "worst_slide_margin": 1.22
+  }
+ },
+ "ballast_x_sweep": {
+  "-1.00": {
+   "tip_env": 0.76,
+   "tip_ws": 1.19
+  },
+  "-0.75": {
+   "tip_env": 1.1,
+   "tip_ws": 1.71
+  },
+  "-0.50": {
+   "tip_env": 1.44,
+   "tip_ws": 2.23
+  },
+  "-0.25": {
+   "tip_env": 1.72,
+   "tip_ws": 2.47
+  },
+  "+0.00": {
+   "tip_env": 1.49,
+   "tip_ws": 2.14
+  },
+  "+0.25": {
+   "tip_env": 1.25,
+   "tip_ws": 1.8
+  },
+  "+0.50": {
+   "tip_env": 1.02,
+   "tip_ws": 1.47
+  },
+  "+0.75": {
+   "tip_env": 0.79,
+   "tip_ws": 1.14
+  },
+  "+1.00": {
+   "tip_env": 0.56,
+   "tip_ws": 0.81
+  }
+ },
+ "min_ballast_kg": {
+  "WS (TCP<=250 mm), servo-limited 30 N | 800x800 | mu 0.3": 21.5,
+  "WS (TCP<=250 mm), servo-limited 30 N | 800x800 | mu 0.4": 13.9,
+  "WS (TCP<=250 mm), servo-limited 30 N | 800x800 | mu 0.5": 9.5,
+  "WS (TCP<=250 mm), servo-limited 30 N | 800x800 | mu 0.8": 3.2,
+  "WS (TCP<=250 mm), servo-limited 30 N | 700x700 | mu 0.3": 21.9,
+  "WS (TCP<=250 mm), servo-limited 30 N | 700x700 | mu 0.4": 14.7,
+  "WS (TCP<=250 mm), servo-limited 30 N | 700x700 | mu 0.5": 10.6,
+  "WS (TCP<=250 mm), servo-limited 30 N | 700x700 | mu 0.8": 4.5,
+  "WS (TCP<=250 mm), servo-limited 30 N | 600x600 | mu 0.3": 22.2,
+  "WS (TCP<=250 mm), servo-limited 30 N | 600x600 | mu 0.4": 15.4,
+  "WS (TCP<=250 mm), servo-limited 30 N | 600x600 | mu 0.5": 11.5,
+  "WS (TCP<=250 mm), servo-limited 30 N | 600x600 | mu 0.8": 5.7,
+  "WS (TCP<=250 mm), servo-limited 30 N | 720x800 | mu 0.3": 21.1,
+  "WS (TCP<=250 mm), servo-limited 30 N | 720x800 | mu 0.4": 13.8,
+  "WS (TCP<=250 mm), servo-limited 30 N | 720x800 | mu 0.5": 9.7,
+  "WS (TCP<=250 mm), servo-limited 30 N | 720x800 | mu 0.8": 3.6,
+  "WS (TCP<=250 mm), servo-limited 30 N | 900x900 | mu 0.3": 20.9,
+  "WS (TCP<=250 mm), servo-limited 30 N | 900x900 | mu 0.4": 12.8,
+  "WS (TCP<=250 mm), servo-limited 30 N | 900x900 | mu 0.5": 8.3,
+  "WS (TCP<=250 mm), servo-limited 30 N | 900x900 | mu 0.8": 1.6,
+  "ENV (any pose), servo-limited | 800x800 | mu 0.3": 21.5,
+  "ENV (any pose), servo-limited | 800x800 | mu 0.4": 13.9,
+  "ENV (any pose), servo-limited | 800x800 | mu 0.5": 10.1,
+  "ENV (any pose), servo-limited | 800x800 | mu 0.8": 10.1,
+  "ENV (any pose), servo-limited | 700x700 | mu 0.3": 21.9,
+  "ENV (any pose), servo-limited | 700x700 | mu 0.4": 14.7,
+  "ENV (any pose), servo-limited | 700x700 | mu 0.5": 14.3,
+  "ENV (any pose), servo-limited | 700x700 | mu 0.8": 14.3,
+  "ENV (any pose), servo-limited | 600x600 | mu 0.3": 22.2,
+  "ENV (any pose), servo-limited | 600x600 | mu 0.4": 18.4,
+  "ENV (any pose), servo-limited | 600x600 | mu 0.5": 18.4,
+  "ENV (any pose), servo-limited | 600x600 | mu 0.8": 18.4,
+  "ENV (any pose), servo-limited | 720x800 | mu 0.3": 21.1,
+  "ENV (any pose), servo-limited | 720x800 | mu 0.4": 13.8,
+  "ENV (any pose), servo-limited | 720x800 | mu 0.5": 12.7,
+  "ENV (any pose), servo-limited | 720x800 | mu 0.8": 12.7,
+  "ENV (any pose), servo-limited | 900x900 | mu 0.3": 20.9,
+  "ENV (any pose), servo-limited | 900x900 | mu 0.4": 12.8,
+  "ENV (any pose), servo-limited | 900x900 | mu 0.5": 8.3,
+  "ENV (any pose), servo-limited | 900x900 | mu 0.8": 6.2,
+  "WS with UNLIMITED 30 N push | 800x800 | mu 0.3": 22.7,
+  "WS with UNLIMITED 30 N push | 800x800 | mu 0.4": 14.5,
+  "WS with UNLIMITED 30 N push | 800x800 | mu 0.5": 9.6,
+  "WS with UNLIMITED 30 N push | 800x800 | mu 0.8": 3.9,
+  "WS with UNLIMITED 30 N push | 700x700 | mu 0.3": 23.2,
+  "WS with UNLIMITED 30 N push | 700x700 | mu 0.4": 15.4,
+  "WS with UNLIMITED 30 N push | 700x700 | mu 0.5": 10.7,
+  "WS with UNLIMITED 30 N push | 700x700 | mu 0.8": 7.2,
+  "WS with UNLIMITED 30 N push | 600x600 | mu 0.3": 23.5,
+  "WS with UNLIMITED 30 N push | 600x600 | mu 0.4": 16.0,
+  "WS with UNLIMITED 30 N push | 600x600 | mu 0.5": 11.5,
+  "WS with UNLIMITED 30 N push | 600x600 | mu 0.8": 10.3,
+  "WS with UNLIMITED 30 N push | 720x800 | mu 0.3": 22.4,
+  "WS with UNLIMITED 30 N push | 720x800 | mu 0.4": 14.5,
+  "WS with UNLIMITED 30 N push | 720x800 | mu 0.5": 9.8,
+  "WS with UNLIMITED 30 N push | 720x800 | mu 0.8": 5.8,
+  "WS with UNLIMITED 30 N push | 900x900 | mu 0.3": 21.9,
+  "WS with UNLIMITED 30 N push | 900x900 | mu 0.4": 13.4,
+  "WS with UNLIMITED 30 N push | 900x900 | mu 0.5": 8.3,
+  "WS with UNLIMITED 30 N push | 900x900 | mu 0.8": 1.6
+ },
+ "binding_cases_mu0.4": {
+  "ballast 0.0": [
+   [
+    "collision stall [ws] strict SF 2",
+    0.31
+   ],
+   [
+    "collision stall [env] strict SF 2",
+    0.31
+   ],
+   [
+    "30 N push, UNLIMITED [ws]",
+    0.41
+   ],
+   [
+    "blocked TCP stall [ws]",
+    0.42
+   ]
+  ],
+  "ballast 10.0": [
+   [
+    "collision stall [ws] strict SF 2",
+    0.63
+   ],
+   [
+    "collision stall [env] strict SF 2",
+    0.63
+   ],
+   [
+    "30 N push, UNLIMITED [ws]",
+    0.82
+   ],
+   [
+    "blocked TCP stall [ws]",
+    0.84
+   ]
+  ],
+  "ballast 20.0": [
+   [
+    "collision stall [ws] strict SF 2",
+    0.94
+   ],
+   [
+    "collision stall [env] strict SF 2",
+    0.94
+   ],
+   [
+    "30 N push, UNLIMITED [ws]",
+    1.22
+   ],
+   [
+    "blocked TCP stall [ws]",
+    1.26
+   ]
+  ]
+ },
+ "desk": {
+  "desk 15.0 kg legs 0.5 floor mu 0.15": {
+   "worst_margin": 0.68,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 1.02,
+   "desk_tip": 2.75,
+   "min_ballast_ws": 37.4
+  },
+  "desk 15.0 kg legs 0.5 floor mu 0.3": {
+   "worst_margin": 1.0,
+   "binding": "blocked TCP stall [env]",
+   "floor_slide": 2.15,
+   "desk_tip": 1.51,
+   "min_ballast_ws": 13.9
+  },
+  "desk 15.0 kg legs 0.5 floor mu 0.5": {
+   "worst_margin": 1.0,
+   "binding": "blocked TCP stall [env]",
+   "floor_slide": 3.46,
+   "desk_tip": 1.51,
+   "min_ballast_ws": 13.9
+  },
+  "desk 15.0 kg legs 0.7 floor mu 0.15": {
+   "worst_margin": 0.68,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 1.02,
+   "desk_tip": 3.71,
+   "min_ballast_ws": 37.4
+  },
+  "desk 15.0 kg legs 0.7 floor mu 0.3": {
+   "worst_margin": 1.22,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 2.07,
+   "desk_tip": 3.71,
+   "min_ballast_ws": 13.9
+  },
+  "desk 15.0 kg legs 0.7 floor mu 0.5": {
+   "worst_margin": 1.22,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 3.45,
+   "desk_tip": 3.71,
+   "min_ballast_ws": 13.9
+  },
+  "desk 30.0 kg legs 0.5 floor mu 0.15": {
+   "worst_margin": 0.91,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 1.36,
+   "desk_tip": 3.66,
+   "min_ballast_ws": 22.4
+  },
+  "desk 30.0 kg legs 0.5 floor mu 0.3": {
+   "worst_margin": 1.22,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 2.76,
+   "desk_tip": 3.66,
+   "min_ballast_ws": 13.9
+  },
+  "desk 30.0 kg legs 0.5 floor mu 0.5": {
+   "worst_margin": 1.22,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 4.6,
+   "desk_tip": 3.66,
+   "min_ballast_ws": 13.9
+  },
+  "desk 30.0 kg legs 0.7 floor mu 0.15": {
+   "worst_margin": 0.91,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 1.36,
+   "desk_tip": 4.94,
+   "min_ballast_ws": 22.4
+  },
+  "desk 30.0 kg legs 0.7 floor mu 0.3": {
+   "worst_margin": 1.22,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 2.76,
+   "desk_tip": 4.94,
+   "min_ballast_ws": 13.9
+  },
+  "desk 30.0 kg legs 0.7 floor mu 0.5": {
+   "worst_margin": 1.22,
+   "binding": "30 N push, UNLIMITED [ws]",
+   "floor_slide": 4.6,
+   "desk_tip": 4.94,
+   "min_ballast_ws": 13.9
+  }
+ },
+ "hand_bump_cable": {
+  "rigid ground": {
+   "hand leans 50 N down at the edge": 36.6,
+   "hand lifts 50 N up at the edge": 1.84,
+   "hand leans 200 N down": 8.81,
+   "person leans 600 N down at the edge": 2.91,
+   "force to tip/slide the whole system at 20 mm above the platform top (N)": 120,
+   "force to tip/slide the whole system at 100 mm above the platform top (N)": 120,
+   "force to tip/slide the whole system at 300 mm above the platform top (N)": 120,
+   "slide force of the platform on its feet (N) mu 0.4": 117,
+   "60 kg person at 0.5 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4": 64,
+   "60 kg person at 1.0 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4": 255,
+   "cable drag 5 N at the base: margin (lambda/1.5)": 34.16
+  },
+  "15 kg desk, floor mu 0.3, legs 0.5 x 1.1": {
+   "hand leans 50 N down at the edge": 8.91,
+   "hand lifts 50 N up at the edge": 2.19,
+   "hand leans 200 N down": 2.37,
+   "person leans 600 N down at the edge": 0.8,
+   "force to tip/slide the whole system at 20 mm above the platform top (N)": 134,
+   "force to tip/slide the whole system at 100 mm above the platform top (N)": 125,
+   "force to tip/slide the whole system at 300 mm above the platform top (N)": 102,
+   "slide force of the platform on its feet (N) mu 0.4": 117,
+   "60 kg person at 0.5 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4": 64,
+   "60 kg person at 1.0 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4": 255,
+   "cable drag 5 N at the base: margin (lambda/1.5)": 29.69
+  }
+ },
+ "ws_height": {
+  "0.25": {
+   "10 N touch [ws]": 4.32,
+   "30 N push, servo-limited [ws]": 2.07,
+   "30 N push, UNLIMITED [ws]": 1.22,
+   "blocked TCP stall [ws]": 1.26,
+   "collision stall [ws]": 1.26,
+   "collision stall [ws] strict SF 2": 0.94
+  },
+  "0.3": {
+   "10 N touch [ws]": 4.32,
+   "30 N push, servo-limited [ws]": 2.07,
+   "30 N push, UNLIMITED [ws]": 1.22,
+   "blocked TCP stall [ws]": 1.26,
+   "collision stall [ws]": 1.26,
+   "collision stall [ws] strict SF 2": 0.94
+  },
+  "0.35": {
+   "10 N touch [ws]": 4.32,
+   "30 N push, servo-limited [ws]": 2.07,
+   "30 N push, UNLIMITED [ws]": 1.22,
+   "blocked TCP stall [ws]": 1.26,
+   "collision stall [ws]": 1.26,
+   "collision stall [ws] strict SF 2": 0.94
+  },
+  "0.8": {
+   "10 N touch [ws]": 4.31,
+   "10 N touch [env]": 4.31,
+   "30 N push, servo-limited [ws]": 2.07,
+   "30 N push, servo-limited [env]": 2.07,
+   "30 N push, UNLIMITED [ws]": 1.22,
+   "blocked TCP stall [ws]": 1.26,
+   "blocked TCP stall [env]": 1.26,
+   "collision stall [ws]": 1.26,
+   "collision stall [env]": 1.26,
+   "collision stall [ws] strict SF 2": 0.94,
+   "collision stall [env] strict SF 2": 0.94
+  }
+ }
+}

@@ -7,7 +7,9 @@ The spring plane is y = -18.3, the middle of the -y rail, exactly as validated: 
 Parts (no screws, no holes; both are parts rebuilt for the long arm anyway):
   * Rotation_Pitch_SO101_springpost.stl : stock shoulder bracket + strut from its rear flange to the base hook + pin
   * Upper_arm_SO101_plus140_spring.stl  : stock upper arm stretched +140 mm in its stock section + an ear on the back face of the -y rail + pin
-Pins are 45-degree 'diamond' bars along y: printable without supports, with a flange at the tip that keeps the hook on.
+Pins are regular-OCTAGON bars along y (issue #104; they were 12 mm diamonds whose 12 mm diagonal a 12 mm OD / 9.6 mm ID hook could not close around):
+A/F 6.0 mm (corners 6.50 mm), a root collar (A/F 11, its outer face at y = -16.0) and a 2.5 mm flange (A/F 12) that keeps the hook on; the hook rides in the 4.0 mm gap between them. Octagon faces are never steeper than 45 degrees from the
+bed in any of the 90-degree print orientations, so the pins print without supports, like the diamonds did. Numbers: tools/spring_hook_fit.py.
 Run with the Python 3.12 venv (trimesh numpy scipy shapely manifold3d).  -> stl/springs/*.stl, stl/springs/world/*.stl, stl/long_arm/Upper_arm_SO101_plus140_spring.stl
 """
 import json, pathlib, sys, numpy as np, trimesh
@@ -18,13 +20,20 @@ AXIS = np.array(F["lift_axis_world_mm"])
 BASE_HOOK = np.array([AXIS[0] - 110.0, AXIS[1], AXIS[2] + 40.0])     # (-40.8, -18.3, 156.6)
 ARM_HOOK = np.array([AXIS[0] - 25.0, AXIS[1], AXIS[2] + 58.0])       # (44.2, -18.3, 174.6)
 DELTA = 140.0                                                         # mm added to the upper arm (stock 142.2 -> 282.2); FINAL from the 57 mm study: upper +140, forearm +150
-Y_TIP, FLANGE, DIAG, FLG = -34.0, 3.0, 12.0, 18.0   # pin tip (flange outer face), flange thickness, pin and flange diamond diagonals
-def diamond_bar(xc, zc, y0, y1, diag):                # y0 < y1
-    h = diag / 2; poly = Polygon([(xc - h, zc), (xc, zc + h), (xc + h, zc), (xc, zc - h)])
+Y_PLANE = AXIS[1]                                     # spring plane, y = -18.3 (hook centre)
+PIN_AF, COLLAR_AF, FLANGE_AF = 6.0, 11.0, 12.0        # octagon across-flats: pin, root collar, retaining flange (mm)
+Y_COLLAR_OUT, FLANGE_T, HOOK_ZONE = -16.0, 2.5, 1.7   # collar outer face (a short lever for the hook); flange thickness; flange inner face HOOK_ZONE beyond the hook plane (hook + first coil are ~2.4 mm wide)
+Y_FLANGE_IN = Y_PLANE - HOOK_ZONE                     # -21.3
+Y_TIP = Y_FLANGE_IN - FLANGE_T                        # -23.8: flange outer face
+def octagon_bar(xc, zc, y0, y1, af):                  # regular octagon, across-flats af, faces axis-aligned, along y; y0 < y1
+    R = af / 2 / np.cos(np.pi / 8); ang = np.pi / 8 + np.arange(8) * np.pi / 4
+    poly = Polygon([(xc + R * np.cos(a), zc + R * np.sin(a)) for a in ang])
     m = trimesh.creation.extrude_polygon(poly, y1 - y0)
     return trimesh.Trimesh(m.vertices[:, [0, 2, 1]] + [0, y0, 0], m.faces[:, ::-1], process=True)   # axes swapped (a reflection: flip winding)
 def box(x0, x1, y0, y1, z0, z1): return trimesh.creation.box(bounds=[[x0, y0, z0], [x1, y1, z1]])
-def pin(xc, zc, y_root): return trimesh.boolean.union([diamond_bar(xc, zc, Y_TIP + FLANGE, y_root, DIAG), diamond_bar(xc, zc, Y_TIP, Y_TIP + FLANGE, FLG)], engine="manifold")
+def pin(xc, zc, y_root):                              # root collar (y_root -> Y_COLLAR_OUT), pin, flange; the hook rides between collar and flange
+    return trimesh.boolean.union([octagon_bar(xc, zc, Y_FLANGE_IN, y_root, PIN_AF), octagon_bar(xc, zc, Y_COLLAR_OUT, y_root, COLLAR_AF),
+                                  octagon_bar(xc, zc, Y_TIP, Y_FLANGE_IN, FLANGE_AF)], engine="manifold")
 def union(parts): return trimesh.boolean.union(parts, engine="manifold")
 out = ROOT/"stl/springs"; (out/"world").mkdir(parents=True, exist_ok=True)
 # ---- 1. shoulder bracket + strut + base pin ---------------------------------------------------------------------
@@ -39,8 +48,8 @@ rp_post = union([rp, root, strut, tip, bar]); assert rp_post.is_watertight
 rp_post.export(out/"world/Rotation_Pitch_SO101_springpost_world.stl")
 trimesh.util.concatenate([root, strut, tip, bar]).export(out/"world/base_anchor_features_world.stl")
 best = None   # lift-axis direction (world y) up or down, so the strut lies in the layer plane (bending stress along the layers)
-for rx in (90, -90):
-    for rz in (0, 90, 180, 270):
+for rx in (90,):                                    # PINNED to the orientation of the first release (lift axis up, pin tip down on the bed): the pin geometry of #104 made another
+    for rz in (0,):                                 # candidate a hair better by the overhang rule, which would silently change the layer directions the structural FE assumed
         T = trimesh.transformations.concatenate_matrices(trimesh.transformations.rotation_matrix(np.radians(rz), [0, 0, 1]), trimesh.transformations.rotation_matrix(np.radians(rx), [1, 0, 0]))
         q = rp_post.copy(); q.apply_transform(T); q = orient.drop(q); key = (round(orient.overhang(q)), round(q.extents[2]))
         if best is None or key < best[0]: best = (key, q)
@@ -64,8 +73,8 @@ arm_sp = union([arm, ear, gus, apin]); assert arm_sp.is_watertight
 arm_sp.export(out/"world/Upper_arm_SO101_plus140_spring_world.stl")
 trimesh.util.concatenate([ear, gus, apin]).export(out/"world/arm_hook_posts_world.stl")
 best = None
-for rx in (0, 90, 180, 270):
-    for ry in (0, 90, 180, 270):
+for rx in (90,):                                    # PINNED likewise (long axis along bed y, ear and pin horizontal); two orientations tie within 1 % of overhang after #104
+    for ry in (90,):
         T = trimesh.transformations.concatenate_matrices(trimesh.transformations.rotation_matrix(np.radians(ry), [0, 1, 0]), trimesh.transformations.rotation_matrix(np.radians(rx), [1, 0, 0]))
         q = arm_sp.copy(); q.apply_transform(T); q = orient.drop(q)
         if q.extents[2] > 60: continue

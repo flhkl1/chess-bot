@@ -1,0 +1,298 @@
+{
+ "eye_mm": [
+  195.6,
+  -91.5,
+  684.5
+ ],
+ "look_at_mm": [
+  0.0,
+  328.0,
+  -96.5
+ ],
+ "tilt_deg": 59.3,
+ "heading_deg": -25.0,
+ "elev_board_centre_deg": 55.0,
+ "azimuth_offset_deg": 25.0,
+ "dolly_factor": 1.0,
+ "hfov_deg": 74.9,
+ "image_size": [
+  1280,
+  720
+ ],
+ "fovy_deg": 46.62,
+ "eye_rel_board_centre_mm": [
+  195.6,
+  -419.5,
+  661.0
+ ],
+ "look_rel_board_centre_mm": [
+  0.0,
+  0.0,
+  -120.0
+ ],
+ "king_mm": 95.19,
+ "board": {
+  "square_mm": 57.0,
+  "border_mm": 25.0,
+  "top_mm": 23.5,
+  "centre_mm": [
+   0.0,
+   328.0,
+   23.5
+  ]
+ },
+ "metrics": {
+  "px_min": 43.7,
+  "px_mean": 54.9,
+  "margin_frac": 0.074,
+  "frac_in_band": 0.625,
+  "frac_over60": 0.219,
+  "frac_under45": 0.156,
+  "elev_min": 40.5,
+  "elev_max": 70.7
+ },
+ "elevation_map_deg": [
+  [
+   45.4,
+   45.3,
+   45.0,
+   44.4,
+   43.6,
+   42.7,
+   41.7,
+   40.5
+  ],
+  [
+   48.2,
+   48.0,
+   47.6,
+   47.0,
+   46.1,
+   45.0,
+   43.7,
+   42.4
+  ],
+  [
+   51.2,
+   51.0,
+   50.5,
+   49.7,
+   48.6,
+   47.4,
+   45.9,
+   44.4
+  ],
+  [
+   54.5,
+   54.3,
+   53.7,
+   52.7,
+   51.4,
+   49.9,
+   48.2,
+   46.4
+  ],
+  [
+   58.1,
+   57.8,
+   57.1,
+   55.9,
+   54.3,
+   52.5,
+   50.5,
+   48.5
+  ],
+  [
+   62.0,
+   61.7,
+   60.7,
+   59.2,
+   57.3,
+   55.2,
+   52.9,
+   50.5
+  ],
+  [
+   66.2,
+   65.8,
+   64.6,
+   62.7,
+   60.4,
+   57.8,
+   55.1,
+   52.4
+  ],
+  [
+   70.7,
+   70.2,
+   68.6,
+   66.2,
+   63.4,
+   60.4,
+   57.3,
+   54.2
+  ]
+ ],
+ "px_map": [
+  [
+   49.7,
+   48.7,
+   47.7,
+   46.8,
+   45.9,
+   45.2,
+   44.4,
+   43.7
+  ],
+  [
+   52.0,
+   50.8,
+   49.8,
+   48.8,
+   47.9,
+   47.0,
+   46.2,
+   45.5
+  ],
+  [
+   54.4,
+   53.2,
+   52.1,
+   51.0,
+   50.0,
+   49.1,
+   48.2,
+   47.4
+  ],
+  [
+   57.1,
+   55.8,
+   54.5,
+   53.4,
+   52.3,
+   51.3,
+   50.4,
+   49.5
+  ],
+  [
+   60.0,
+   58.6,
+   57.2,
+   56.0,
+   54.8,
+   53.7,
+   52.7,
+   51.7
+  ],
+  [
+   63.3,
+   61.7,
+   60.2,
+   58.8,
+   57.5,
+   56.3,
+   55.2,
+   54.2
+  ],
+  [
+   66.8,
+   65.1,
+   63.4,
+   61.9,
+   60.5,
+   59.2,
+   58.0,
+   56.8
+  ],
+  [
+   70.8,
+   68.8,
+   67.0,
+   65.4,
+   63.8,
+   62.4,
+   61.0,
+   59.7
+  ]
+ ],
+ "index": "[rank-1][file a=0..h=7]",
+ "checks": {
+  "whole_board_in_frame": true,
+  "tops_in_frame": true,
+  "include_in_frame": true,
+  "px_ok": true,
+  "arm": {
+   "lens_to_keepout_mm": 327.7,
+   "pole_mm": 59.2,
+   "boom_mm": 327.7,
+   "setback_mm": 100.0
+  },
+  "arm_note": null,
+  "height_ok": true,
+  "imaging_occlusion": {
+   "hidden_squares": 0,
+   "touched_squares": 0,
+   "note": "imaging pose from imaging_q"
+  }
+ },
+ "corners_px": {
+  "playing_area": {
+   "a1": [
+    934.1,
+    208.5
+   ],
+   "h1": [
+    543.9,
+    79.6
+   ],
+   "h8": [
+    301.7,
+    397.6
+   ],
+   "a8": [
+    781.7,
+    616.4
+   ]
+  },
+  "outer_border": {
+   "a1": [
+    964.0,
+    199.6
+   ],
+   "h1": [
+    535.2,
+    60.0
+   ],
+   "h8": [
+    261.5,
+    409.6
+   ],
+   "a8": [
+    801.5,
+    661.0
+   ]
+  }
+ },
+ "tradeoffs": [
+  "recognition angle: 22% of squares above 60 deg and 16% below 45 deg (range 41-71); the near squares are steep because the camera sits behind the robot"
+ ],
+ "mount": {
+  "text": "Lens at (196, -91, 684) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 196 mm to the robot's right of the base axis, -91 mm behind the board from it, 684 mm above the table.\nTilt the optical axis 59 deg below horizontal and point it at (0, 328, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: vertical pole at (238, -182) mm (set back 100 mm behind the lens along the view line) plus a horizontal boom to the lens; pole 59 mm and boom 328 mm from the arm volume.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [964.0, 199.6], 'h1': [535.2, 60.0], 'h8': [261.5, 409.6], 'a8': [801.5, 661.0]}, playing-area corners at {'a1': [934.1, 208.5], 'h1': [543.9, 79.6], 'h8': [301.7, 397.6], 'a8': [781.7, 616.4]}; every square at least 44 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "pole_base_xy_mm": [
+   238.0,
+   -182.0
+  ],
+  "setback_mm": 100.0,
+  "lens_height_mm": 684.0
+ },
+ "reference": {
+  "elev_deg": 57.2,
+  "offset_deg": 29.3,
+  "band_deg": [
+   45.0,
+   60.0
+  ],
+  "min_px": 40.0,
+  "margin": 0.05
+ }
+}
