@@ -135,10 +135,10 @@ def test_jaw_opening_clears_the_crown_at_its_upper_bound():
     z = [0.0, 0.01, 0.02, 0.03, 0.04, 0.05]
     r = [0.012, 0.010, 0.009, 0.008, 0.013, 0.006]              # a crown at 40 mm wider than the grip slice
     prof = dict(pieces={"Q": dict(profile=[[a, b] for a, b in zip(z, r)], r_sigma=[0.001] * 6, height=0.05, height_sigma=0.002)})
-    j = PR.jaw_opening(prof, "Q", 0.02, k=2.0, margin_mm=3.0)
+    j = PR.jaw_opening(prof, "Q", 0.02, k=2.0, margin_mm=1.5)
     assert j["closure_radius_m"] == pytest.approx(0.009)
     assert j["descent_radius_upper_m"] == pytest.approx(0.013 + 0.002)
-    assert j["gap_open_m"] == pytest.approx(2 * 0.015 + 0.003)
+    assert j["gap_open_m"] == pytest.approx(2 * (0.015 + 0.0015))
     assert j["limiting_height_m"] == pytest.approx(0.04)
     assert j["gap_open_m"] > 2 * (j["closure_radius_m"] + 0.002)       # what a grip-height-only opening would give
 
@@ -148,7 +148,7 @@ def test_board_consistency_flags_a_consistent_wrong_wall_and_keeps_good_ones():
     # old-scenery black vinyl board on a black frame: wall reads 17.3 mm for a true 10 mm, 0.1 mm spread, no dark strip; the frame edge says border 13.2, the wall base 30.8
     th = dict(thickness_mm=17.3, strip_frac=0.0, per_view={"diag": dict(median=17.25, n=4), "overhead": dict(median=18.4, n=4)})
     bad = board_consistency(th, 11.6, 11.7, 30.8, 13.2)
-    assert bad["status"] == "board_geometry_uncertain" and bad["fallback"]["thickness_mm"] is None and bad["fallback"]["top_z_mm"] == pytest.approx(17.3)
+    assert bad["status"] == "board_geometry_uncertain" and bad["fallback"]["thickness_mm"] is None and bad["fallback"]["top_z_mm"] == pytest.approx(11.6) and bad["fallback"]["z_range_mm"] == pytest.approx([11.6, 17.3])
     # a good scene: dark strip, wall and frame agree, corner fit within 3 mm
     ok = board_consistency(dict(thickness_mm=20.1, strip_frac=1.0, per_view={"diag": dict(median=20.2, n=4), "overhead": dict(median=19.9, n=4)}), 16.7, 20.1, 25.6, 24.6)
     assert ok["status"] == "ok"

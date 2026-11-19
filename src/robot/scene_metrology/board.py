@@ -272,7 +272,7 @@ def board_consistency(thickness, z_two_view, z_final, border_wall, border_frame,
     """Do the independent height / border witnesses agree? Witnesses of the board-top height: the wall step (thickness), the corner-fit plane of the two
     views (`z_two_view`, 2.7 mm median / 5 mm p95 error alone), the piece bases (`plane_from_bases`, a diagnostic of the full piece fit), the per-view wall
     estimates; of the border: the wall base and the frame edge. A consistent-but-wrong wall (black wall on a black frame: 17.3 mm thick for 10 mm, border
-    +18 mm, spread 0.1 mm) must not pass: hard disagreements -> 'board_geometry_uncertain' with the candidate range and a conservative fallback.
+    +18 mm, spread 0.1 mm) must not pass: hard disagreements -> 'board_geometry_uncertain' with the candidate range and a fallback.
     Hard: |thickness - corner z| > 7.5; wall vs frame border > 4 mm unless the specific dark-strip cue AND the corner z both back the wall; piece
     bases vs the used height > 4. Soft (two needed): the two views' wall heights differ > 6 mm, only the generic colour-step cue, thickness vs corner z > 4.5.
     -> dict(status, reasons, z_candidates_mm, fallback)."""
@@ -305,9 +305,9 @@ def board_consistency(thickness, z_two_view, z_final, border_wall, border_frame,
     ok = not hard and len(soft) < 2
     v = [x for x in cands.values() if x is not None]
     return dict(status="ok" if ok else "board_geometry_uncertain", reasons=hard + soft, z_candidates_mm=cands,
-                fallback=None if ok else dict(top_z_mm=float(max(v)), z_range_mm=[float(min(v)), float(max(v))], thickness_mm=None,
+                fallback=None if ok else dict(top_z_mm=float(z_two_view), z_range_mm=[float(min(v)), float(max(v))], thickness_mm=None,
                                               border_mm=None if border_wall is None and border_frame is None else float(min(x for x in (border_wall, border_frame) if x is not None)),
-                                              action="wrist look at the board edge, or ask the user to confirm the board height; until then plan with the highest candidate height (jaws grip a little high, never into the board) and the smaller border"))
+                                              action="wrist look at the board edge, or ask the user to confirm the board height; until then plan on the corner-fit height (it does not depend on the wall's colour: 2.7 mm median error) with the candidate range as its sigma, and the smaller border"))
 
 
 def refine_board(images, cams, corner_px, size):

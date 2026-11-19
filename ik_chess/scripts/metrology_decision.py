@@ -30,6 +30,19 @@ SEED_Q = np.array([0.0, 0.2, 0.6, 1.0, 0.0])
 LADDER = ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004))
 
 
+JAW = {}      # --jaw-upper: the scene profile (floors, bias, king floor; NOT inflated) the jaw opening is taken from
+
+
+def set_jaw(mo, name):
+    """Contract of the jaw opening: gap >= 2 * (widest upper-bound radius from the grip height up + margin), whatever the radius AT the grip height says."""
+    if not JAW:
+        return
+    typ, gh, rg, _ = mo.spec(name)
+    letter = {'king': 'K', 'queen': 'Q', 'rook': 'R', 'bishop': 'B', 'knight': 'N', 'pawn': 'P'}[typ]
+    j = PR.jaw_opening(JAW['prof'], letter, gh, k=JAW['k'], margin_mm=JAW['margin'])
+    mo.open_extra = max(JAW['open_extra'], j['gap_open_m'] - 2 * rg)
+
+
 def make_world(L):
     w = SimWorld(L, seed=3, arm="long", offset_frac=0.0)           # pieces exactly on the square centres: both worlds then hold identical positions (scatter's rejection sampling consumes the RNG stream by piece size)
     w.reset_arms()
@@ -50,6 +63,7 @@ def castle_setup(w, p, king_to):
 
 def plan_rook(mo, p, w, rook_sq, sc):
     nm = p.sq2name[rook_sq]
+    set_jaw(mo, nm)
     for bias, mc in LADDER:
         mo.gh_bias, mo.lean_search, mo.min_clear = bias * sc, True, mc
         plan = mo.plan_descent(nm, w.pos(nm)[:2], SEED_Q, mo.z_top)
@@ -57,11 +71,13 @@ def plan_rook(mo, p, w, rook_sq, sc):
             break
         plan = None
     mo.gh_bias, mo.lean_search, mo.min_clear = 0.0, False, MIN_CLEAR
+    mo.open_extra = JAW.get('open_extra', mo.open_extra)
     return plan
 
 
 def plan_start(mo, p, w, sq):
     nm = p.sq2name[sq]
+    set_jaw(mo, nm)
     for bump in (0.0, 0.003, 0.006):
         mo.gh_bump = bump * max(1.0, w.L.piece_scale)
         plan = mo.plan_descent(nm, w.pos(nm)[:2], SEED_Q, mo.z_top)
@@ -69,6 +85,7 @@ def plan_start(mo, p, w, sq):
             break
         plan = None
     mo.gh_bump = 0.0
+    mo.open_extra = JAW.get('open_extra', mo.open_extra)
     return plan
 
 
@@ -137,6 +154,9 @@ def main():
     if "--bias" in sys.argv:
         prof = PR.apply_bias(prof, json.load(open(sys.argv[sys.argv.index("--bias") + 1])))
     prof = PR.king_floor(prof)
+    if "--jaw-upper" in sys.argv and phase in ("est", "both"):          # est world only: the true world plans with the true set's own opening
+        from ik_chess.motion import OPEN_EXTRA
+        JAW.update(prof=prof, k=k, margin=float(sys.argv[sys.argv.index("--jaw-upper") + 1]), open_extra=OPEN_EXTRA)
     border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025
     L_gt = PS.layout_for_set(name, "long", border=border)
     profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof, native_scale=L_gt.piece_scale)

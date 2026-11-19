@@ -344,24 +344,24 @@ def inflate(profile, k=2.0):
     return q
 
 
-def jaw_opening(profile, letter, grip_height_m, k=2.1, margin_mm=3.0):
+def jaw_opening(profile, letter, grip_height_m, k=2.1, margin_mm=2.0):
     """Jaw OPENING for grasping piece type `letter` from above, from the scene profile (bias-corrected point estimate + per-slice sigma).
     The jaws descend past EVERY slice from the piece top down to the grip height, so the opening must clear the widest of them (the crown!) at its
-    upper bound, not the radius at the grip height:  gap_open = 2 * max_{z >= grip} (r(z) + k * sigma_r(z)) + margin.
+    upper bound, not the radius at the grip height:  gap_open = 2 * (max_{z >= grip} (r(z) + k * sigma(z)) + margin) with sigma(z) = max(r_sigma(z), crown_radius_sigma): the slices above the grip are the crown, whose bench floor is larger than the generic slice sigma. `margin_mm` is per side.
     The point estimate stays the source of the grip height and of the CLOSURE (`closure_radius_m` = radius at the grip height, as the planner's
     `spec()` takes it); an under-estimated crown otherwise closes the jaws onto the target's crown on the way down.
     -> dict(gap_open_m, closure_radius_m, descent_radius_upper_m, descent_radius_point_m, limiting_height_m)."""
     p = profile["pieces"][letter]
     z = np.array([q[0] for q in p["profile"]], float)
     r = np.array([q[1] for q in p["profile"]], float)
-    sg = np.array(p["r_sigma"], float)
+    sg = np.maximum(np.array(p["r_sigma"], float), float(p.get("crown_radius_sigma", 0.0)))
     h = float(p["height"])
     zs = np.unique(np.r_[z[z >= grip_height_m], grip_height_m, h])
     zs = zs[(zs >= grip_height_m) & (zs <= h)]
     up = np.interp(zs, z, r) + k * np.interp(zs, z, sg)
     pt = np.interp(zs, z, r)
     i = int(np.argmax(up))
-    return dict(gap_open_m=float(2 * up[i] + margin_mm * 1e-3), closure_radius_m=float(np.interp(grip_height_m, z, r)), descent_radius_upper_m=float(up[i]),
+    return dict(gap_open_m=float(2 * (up[i] + margin_mm * 1e-3)), closure_radius_m=float(np.interp(grip_height_m, z, r)), descent_radius_upper_m=float(up[i]),
                 descent_radius_point_m=float(pt.max()), limiting_height_m=float(zs[i]))
 
 
