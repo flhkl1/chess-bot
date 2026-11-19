@@ -364,6 +364,10 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     from . import envscene
     if envscene.enabled():
         envscene.apply(spec, L)
+    pc = os.environ.get("IK_PIECE_COLOURS")      # test hook: "r,g,b;r,g,b" (white set; black set) overrides the piece colours, e.g. for the wrist-locator robustness runs
+    if pc and with_pieces:
+        for nm, c in zip(("m_white", "m_black"), pc.split(";")):
+            next(m_ for m_ in spec.materials if m_.name == nm).rgba = [float(x) for x in c.split(",")] + [1.0]
     spec.visual.global_.offwidth = max(cam_w, 1280)
     spec.visual.global_.offheight = max(cam_h, 720)
     model = spec.compile()
