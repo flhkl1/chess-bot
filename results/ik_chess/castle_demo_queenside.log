@@ -1,0 +1,15 @@
+/tmp/dibs-fdc580e1-job-1024/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1024/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1024/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1024/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 d4 normal OK retries=0 err=2.6mm t=8.1s knocked=[] tilt=0 wall=3s
+2 d5 normal OK retries=0 err=2.2mm t=8.6s knocked=[] tilt=0 wall=6s
+3 Nc3 normal OK retries=0 err=7.4mm t=9.2s knocked=[] tilt=0 wall=9s
+4 Nc6 normal OK retries=0 err=7.2mm t=10.0s knocked=[] tilt=0 wall=12s
+5 Bf4 normal OK retries=0 err=1.5mm t=9.3s knocked=[] tilt=0 wall=17s
+6 Bf5 normal OK retries=0 err=3.2mm t=9.6s knocked=[] tilt=0 wall=20s
+7 Qd2 normal OK retries=0 err=2.7mm t=8.9s knocked=[] tilt=0 wall=24s
+8 Qd7 normal OK retries=0 err=9.7mm t=14.1s knocked=[] tilt=0 wall=33s
+9 O-O-O castle OK retries=0 err=19.1mm t=19.9s knocked=[] tilt=8 wall=94s
+10 O-O-O castle FAIL paused_7.4: piece displaced / toppled: robot paused and announced (FIDE 7.4) retries=0 err=nanmm t=19.9s knocked=[] tilt=8 wall=188s
+plies ok 9 of 10 first-try ok 9 total sim time 118 s

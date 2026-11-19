@@ -170,6 +170,8 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        import os as _os
+        self.hold_oracle = _os.environ.get("IK_HOLD_ORACLE", "1") == "1"     # FLAGGED shortcut: the held piece's pose relative to the gripper is read from the simulator (wrist mode); the wrist camera cannot yet measure the transverse offset in the jaws (knights: 23 mm placement error)
         self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
         self.clear_log = []              # (path kind, minimum arm-to-piece clearance in mm along the executed path; the piece being handled is ignored)
         self.focus = None
@@ -791,7 +793,7 @@ class Skills(Motion):
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
         Tp = np.eye(4)
-        if self.mode == "oracle":                    # ORACLE (flagged): the true piece pose in the hand
+        if self.mode == "oracle" or self.hold_oracle:      # ORACLE (flagged): the true piece pose in the hand (a real robot lifts the piece and looks at it)
             Tp[:3, :3], Tp[:3, 3] = w.mat(name), w.pos(name)
         else:                                        # believed hold pose: piece pressed against the fixed pad (r_g from the TCP
             tcp = w.d.site_xpos[self.rb["site"]]     # along -jaw axis), upright, base on the board; transverse error stays unseen

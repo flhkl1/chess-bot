@@ -1,0 +1,11 @@
+/tmp/dibs-fdc580e1-job-1512/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1512/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1512/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1512/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 41
+42 Ng7 normal OK retries=0 err=7.9mm t=16.3s knocked=[] tilt=0 wall=16s
+43 Rf6 normal OK retries=0 err=3.6mm t=16.3s knocked=[] tilt=0 wall=28s
+44 Qb7 normal OK retries=0 err=9.4mm t=16.9s knocked=[] tilt=0 wall=115s
+45 Bh6 normal OK retries=0 err=3.1mm t=16.6s knocked=[] tilt=0 wall=126s
+46 Nd5 normal FAIL paused_7.4: paused_7.4 (piece displaced / toppled; announced) after travel_to_clock: no clear transport path retries=0 err=nanmm t=9.7s knocked=[] tilt=0 wall=177s
+plies ok 45 of 46 first-try ok 43 total sim time 1083 s

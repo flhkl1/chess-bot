@@ -1,0 +1,13 @@
+/tmp/dibs-fdc580e1-job-1455/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1455/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1455/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1455/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 e4 normal OK retries=0 err=2.5mm t=15.3s knocked=[] tilt=0 wall=13s
+2 e5 normal OK retries=0 err=2.5mm t=15.6s knocked=[] tilt=0 wall=25s
+3 Nf3 normal OK retries=0 err=3.9mm t=18.3s knocked=[] tilt=0 wall=34s
+4 Nf6 normal OK retries=0 err=15.4mm t=17.0s knocked=[] tilt=0 wall=48s
+5 Bc4 normal OK retries=0 err=5.7mm t=15.8s knocked=[] tilt=0 wall=62s
+6 Bc5 normal OK retries=0 err=4.6mm t=15.3s knocked=[] tilt=0 wall=79s
+7 O-O castle OK retries=0 err=15.5mm t=32.1s knocked=[] tilt=8 wall=203s
+8 O-O castle OK retries=1 err=14.0mm t=30.7s knocked=[] tilt=0 wall=902s
+plies ok 8 of 8 first-try ok 7 total sim time 160 s

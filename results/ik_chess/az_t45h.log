@@ -1,0 +1,9 @@
+/tmp/dibs-fdc580e1-job-1737/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1737/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1737/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1737/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 45
+46 Nd5 normal OK retries=0 err=2.6mm t=32.3s knocked=[] tilt=0 wall=25s
+47 Nxd5 capture OK retries=0 err=23.0mm t=21.3s knocked=[] tilt=15 wall=120s
+48 Bxd5 capture FAIL grasp: jaw closed on nothing retries=3 err=nanmm t=7.1s knocked=[] tilt=0 wall=153s
+plies ok 47 of 56 first-try ok 45 total sim time 1134 s
