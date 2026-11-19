@@ -48,7 +48,7 @@ ERR_THRESHOLD_MM = 10.0       # placement error above this rejects a ply (waived
 NONTARGET_GATE_MM = 0.5       # a piece not handled in the ply that moves more than this: reject
 DRAG_REJECT_MM = 2.0          # a released piece that moves more than this before its next grasp: reject (0.5 to 2 mm: a logged warning only)
 DRAG_WARN_MM = 0.5
-FILTER_RULE = dict(placement_error_mm=ERR_THRESHOLD_MM, nontarget_moved_mm=NONTARGET_GATE_MM, drag_reject_mm=DRAG_REJECT_MM, drag_warn_mm=DRAG_WARN_MM,
+FILTER_RULE = dict(placement_error_mm=ERR_THRESHOLD_MM, nontarget_moved_mm=NONTARGET_GATE_MM, drag_reject_mm=DRAG_REJECT_MM, drag_warn_mm=DRAG_WARN_MM, drag_counts="unintended drags only: (a) injected nudge and (b) the planner's own re-centring grasp of that piece are exempt",
                    rejects="planner failure, knock, state restore, arbiter 7.4 pause, any arbiter violation (warnings such as SETTLE do not reject), placement error over placement_error_mm (waived for a corrected injected perturbation), non-target displacement over nontarget_moved_mm, drag over drag_reject_mm")
 
 

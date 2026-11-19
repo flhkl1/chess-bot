@@ -111,9 +111,9 @@ Rejected:
 - any arbiter **violation** of the ply (warnings such as SETTLE do not reject);
 - **placement error over 10 mm** (or NaN), waived only for an injected perturbation the planner then corrected;
 - **non-target displacement over 0.5 mm**: a piece not handled in the ply moved (trace-based, `touch_games.py`, valid for every planner pin);
-- **drag over 2 mm**: a released piece moved more than 2 mm between 0.3 s after its release and its next grasp or the end of the ply.
+- **unintended drag over 2 mm**: a released piece moved more than 2 mm between 0.3 s after its release and its next grasp or the end of the ply. Each drag is classified (`touch_games.py`): (a) an injected nudge perturbation, (b) the planner's own deliberate re-centring ("j'adoube") grasp of that piece, or (c) unintended. Only (c) counts here; (a) and (b) are the recovery signal and are kept, with the rule that no OTHER piece moves more than 0.5 mm still applying to the whole ply.
 
-Kept with a logged warning (`warnings` in the label, e.g. `drag_1.4mm`): **drag from 0.5 to 2 mm**. Small king and rook drags of this size occur on every planner pin tried; rejecting them would remove a large share of the castles, which are already scarce, and the planner fix is the right place to remove the mechanism. The placement-error gate still applies to those plies.
+Kept with a logged warning (`warnings` in the label, e.g. `drag_1.4mm`): **unintended drag from 0.5 to 2 mm**. Small king and rook drags of this size occur on every planner pin tried; rejecting them would remove a large share of the castles, which are already scarce, and the planner fix is the right place to remove the mechanism. The placement-error gate still applies to those plies.
 
 Every episode also records its planner pin (`ik_pin_commit`), the arbiter commit that audited it, `hold_oracle`, whether the board scan was on, and whether it is a `recovery` episode (an injected, logged perturbation).
 
