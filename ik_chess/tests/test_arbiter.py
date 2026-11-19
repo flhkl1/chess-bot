@@ -407,15 +407,25 @@ def test_clock_summary_counts():
     assert [x.rule for x in A.audit_clock_summary(dict(ok, ignored=1, missed=2, switches=8), 9)] == ["MULTI_PRESS", "CLOCK_TOUCH", "NO_PRESS"]
 
 
-def test_single_piece_jump_is_a_warning_several_pieces_or_an_arm_jump_is_a_violation():
-    # real logs (az_full3 ply 26, 42): a king popping out of the jaws after release / a knight ejected from a squeeze are physics, not restores
+def test_isolated_jump_of_a_still_piece_is_a_violation_even_alone():
+    # the #88 signature can be ONE piece: the mover snapped back to its origin by a state restore after the arm went home
     F = _TF(30)
     F.pos[15:, 0, 0] += 0.012
-    assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("TELEPORT", "warning")]
-    F = _TF(30)
-    F.pos[15:, 0, 1] += 0.02
-    F.pos[15:, 1, 1] -= 0.03
     assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("TELEPORT", "violation")]
-    F = _TF(30)
-    F.armq[15:, 0, 0] += 1.0
-    assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("TELEPORT", "violation")]
+
+
+def test_piece_already_sliding_after_release_is_physics():
+    # real log az_full3 ply 26: the king pops out of the jaws and slides ~10 mm over 7 frames, starting 1 frame after the last arm contact + 6
+    F = _TF(60, contacts=[[(1, "w_P_0")]] * 10 + [[]] * 50)
+    for k, d in enumerate([1, 2, 3, 3, 2.4, 2.4, 2.4, 2.4, 2.4, 2.4]):
+        F.pos[20 + k:, 0, 1] += d / 1000
+    assert A.check_teleport(F) == []
+
+
+def test_piece_hit_by_a_piece_that_was_touched_a_few_frames_earlier():
+    # real log az_full3 ply 42: arm knocks the king, the king topples into the knight ~5 frames later
+    F = _TF(40, contacts=[[]] * 10 + [[(1, "w_P_0")]] * 20 + [[]] * 10)
+    F.pos[20:, 0, 0] += 0.01
+    F.pp[19] = {frozenset(("w_P_0", "w_P_1"))}
+    F.pos[24:, 1, 0] += 0.02                         # the neighbour is flung 4 frames after the contact frame
+    assert A.check_teleport(F) == []
