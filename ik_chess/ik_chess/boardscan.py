@@ -43,7 +43,13 @@ class BoardScan:
         for letter, typ in (("K", "king"), ("Q", "queen"), ("R", "rook"), ("B", "bishop"), ("N", "knight"), ("P", "pawn")):
             pts = profile_points(typ, L.piece_scale, L.piece_set)
             from .geometry import PIECE_SETS
-            pcs[letter] = dict(height=float(PIECE_SETS[L.piece_set][typ]["h"] * L.piece_scale), profile=[[float(z), float(r)] for z, r in pts[1:-1]])
+            prof = [[float(z), float(r)] for z, r in pts[1:-1]]
+            h = float(PIECE_SETS[L.piece_set][typ]["h"] * L.piece_scale)
+            if letter == "N":                      # knights: fit only the round base collar (a lathe shape); the asymmetric head is ignored
+                cut = 0.020 * L.piece_scale
+                prof = [p for p in prof if p[0] <= cut] or prof[:3]
+                h = float(prof[-1][0])
+            pcs[letter] = dict(height=h, profile=prof)
         return dict(pieces=pcs)
 
     def scan(self, position: chess.Board):

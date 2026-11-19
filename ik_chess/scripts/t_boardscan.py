@@ -20,8 +20,10 @@ pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=seed)); pl.adjust
 b = chess.Board(); pl.reset(b)
 pl.scan = BoardScan(w, seed=seed)
 rng = np.random.default_rng(seed)
-names = [n for n in w.names if w.where.get(n, ("",))[0] == "sq" and w.typ[n] != "N"]
-pick = list(rng.permutation(names))[:6]
+knights = len(sys.argv) > 2 and sys.argv[2] == "knights"
+names = [n for n in w.names if w.where.get(n, ("",))[0] == "sq" and (w.typ[n] == "N") == knights]
+print("pieces under test:", "knights" if knights else "non-knights")
+pick = list(rng.permutation(names))[:(4 if knights else 6)]
 true0 = {}
 for n in pick:
     mag, ang = rng.uniform(3, 8), rng.uniform(0, 2 * np.pi)
