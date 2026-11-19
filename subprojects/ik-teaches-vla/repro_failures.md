@@ -97,3 +97,18 @@ g010 (56 of 56, 54 first-try on both pins) is unchanged. Totals: old pin 124 pli
 | g016 | new | 15 | 3 | 0 | UNTOUCHED_CONTACT 3, DISPLACED 3 |
 
 Old pin: 5 of 124 plies rejected (4%), 119 usable. New pin: 46 of 118 plies rejected (39%), 72 usable. Nearly every rejected new-pin ply carries BOTH UNTOUCHED_CONTACT and DISPLACED (a non-target piece touched and moved), e.g. g010 plies 1, 7, 10, 12, 15, 20, ...; g013 plies 2, 4, 7, 8, ...; g016 plies 2, 3, 9. The same arbiter reports none of this on the old pin's traces of the same games, so this is not an arbiter change. Question for the IK agent: does 98dad42a drag or brush neighbouring pieces on release or retreat (IK_PLACE_LIFT / IK_RELEASE_RATE defaults)?
+
+### Like-for-like touch comparison from the TRACES (ik-chess HEAD `touch_report.py`, gate 0.5 mm; jobs 2231, 2026-11-19)
+
+Same script, same gate, same layout (long arm, polyhaven_staunton, border 0.025) on both pins' traces. Non-target displacement = a piece not handled in the ply that moved; drag = a released piece that moved more than 0.5 mm between 0.3 s after its release and its next grasp (or the end of the ply).
+
+| game | pin | plies | plies with non-target > 0.5 mm | drag events (plies) | settling in the first 0.3 s after release: median / p95 / max (mm) |
+|---|---|---|---|---|---|
+| g010 | old 23dd3023 | 56 | 0 | 6 (15, 20, 49) | 0.25 / 6.32 / 15.72 |
+| g010 | new 98dad42a | 56 | 0 | 3 (15, 20) | 0.04 / 3.60 / 7.35 |
+| g013 | old | 26 | 0 | 8 (7, 12, 26) incl. w_N_0 123.7 mm at ply 26 (the tray topple) | 0.48 / 8.05 / 14.87 |
+| g013 | new | 48 | 0 | 5 (7, 12, 48) incl. b_R_0 469.4 mm at ply 48 (the rook ride-up) | 0.41 / 6.16 / 12.67 |
+| g016 | old | 44 | 1 (ply 44, b_Q_1 0.8 mm, the tray-topple ply) | 5 (19, 21, 24, 34) incl. w_R_1 23.8 mm at ply 21 | 0.29 / 8.21 / 20.04 |
+| g016 | new | 16 | 0 | 0 | 0.14 / 0.58 / 0.67 |
+
+Reading: on trace-based measures the new pin is not worse than the old one: no neighbour moved in any game on either pin (the one 0.8 mm non-target value is on the old pin's tray-topple ply), drag is rarer on the new pin, and release settling is smaller. The earlier 39% rejection figure was an artefact of the new pin logging fields the old pin does not. The new pin's two real regressions remain the g016 Nd7 offset-grasp failure and the g013 Rae8 rook ride-up (b_R_0 dragged 469 mm). Small king and rook drags of 0.5 to 2 mm occur on both pins (plies 7, 12, 15, 20 in the games above): the 0.5 mm drag gate rejects those plies.
