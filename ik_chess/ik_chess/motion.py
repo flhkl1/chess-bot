@@ -21,7 +21,7 @@ from .world import SimWorld, quat_to_mat
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
-GOOD_CLEAR = 0.003        # m: stop the heading search at the first candidate with this much clearance
+GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
@@ -925,6 +925,14 @@ class Skills(Motion):
         zb_ = w.L.board_top
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
             self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")
+            if self.log_ik:
+                gs_ = set(int(g) for g in self.cl.piece_g[name])
+                cs_ = []
+                for i_ in range(w.d.ncon):
+                    c_ = w.d.contact[i_]
+                    if int(c_.geom1) in gs_ or int(c_.geom2) in gs_:
+                        cs_.append((w.m.geom(int(c_.geom1)).name or w.m.body(w.m.geom_bodyid[int(c_.geom1)]).name, w.m.geom(int(c_.geom2)).name or w.m.body(w.m.geom_bodyid[int(c_.geom2)]).name, round(float(c_.dist) * 1000, 1)))
+                self.log(f"   knight pos {np.round(w.pos(name), 4)} tilt {w.tilt_deg(name):.0f} target {np.round(target_xy, 4)} yaw {np.degrees(plan['yaw']):.0f} tilt_plan {plan['tilt']}; contacts {cs_[:8]}")
             self._open(float(self._ga.max()))
             self.srv.wait(0.3)
             for dr in (0.12, -0.24, 0.12):
