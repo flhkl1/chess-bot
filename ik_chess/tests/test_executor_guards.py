@@ -37,6 +37,7 @@ def test_tracking_error_freezes_and_fails(monkeypatch):
         if state["lag"]:
             q = q.copy()
             q[:5] -= 0.2                                 # the arm reads 0.2 rad behind where it is: it does not follow the planned trajectory
+        return q
     monkeypatch.setattr(Servo, "q", lagging_q)
     with pytest.raises(Fail) as e:
         mo._go([q0, q1])

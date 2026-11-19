@@ -390,30 +390,42 @@ class Servo:
             if badf.any():
                 raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused")
         tm = self._torque_model()
-        T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
-        T_nom = T
-        for _ in range(8):
-            n = int(np.ceil(T / self.dt)) + 1
-            tau = np.linspace(0, 1, n)
-            f = tau ** 3 * (10 - 15 * tau + 6 * tau ** 2)
-            q = sp(f * S[-1])
-            t = tau * T
-            v = np.gradient(q, t, axis=0)
-            rv = float((np.abs(v[:, :5]) / VMAX[:5]).max())
-            rt = float(tm.ratio(t, q).max()) if tm is not None else 0.0
-            self.last_torque_ratio = rt
-            if _ == 0 and tm is not None:
-                prof = tm.profile(t, q)
-                self.first_diag = dict(rv_joint=(np.abs(v[:, :5]) / VMAX[:5]).max(0).round(2).tolist(), tau_peak=np.abs(prof).max(0).round(2).tolist(), T0=float(T))
-            import os
-            if os.environ.get('IK_TDEBUG') and T > 1.5 and tm is not None and (rv > 1 or rt > 1):
-                prof = tm.profile(t, q); i = int(np.argmax(np.abs(prof).max(1))); print('TDEBUG T0=%.2f rv=%.2f rt=%.2f worst sample %d/%d joint tau %s q %s' % (T, rv, rt, i, len(t), np.round(prof[i], 2), np.round(q[i, :5], 2)), flush=True)
-            k = max(1.0, rv, np.sqrt(rt) if rt > 1.0 else 1.0)
-            if k <= 1.0:
-                break
-            T *= min(k * 1.04, 1.6)
-            if T > self.MAX_STRETCH * T_nom:
-                raise TorqueInfeasible(f"retiming would need {T:.1f} s for a {T_nom:.1f} s move (> {self.MAX_STRETCH:g}x): the path is not feasible within the torque/speed limits")
+        T_nom = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
+
+        def retime(spl):
+            """min-jerk time law on `spl`, stretched until the speed and 80 % torque limits hold; raises TorqueInfeasible past MAX_STRETCH x the nominal time."""
+            T = T_nom
+            for it in range(8):
+                n = int(np.ceil(T / self.dt)) + 1
+                tau = np.linspace(0, 1, n)
+                f = tau ** 3 * (10 - 15 * tau + 6 * tau ** 2)
+                q = spl(f * S[-1])
+                t = tau * T
+                v = np.gradient(q, t, axis=0)
+                rv = float((np.abs(v[:, :5]) / VMAX[:5]).max())
+                rt = float(tm.ratio(t, q).max()) if tm is not None else 0.0
+                self.last_torque_ratio = rt
+                if it == 0 and tm is not None:
+                    prof = tm.profile(t, q)
+                    self.first_diag = dict(rv_joint=(np.abs(v[:, :5]) / VMAX[:5]).max(0).round(2).tolist(), tau_peak=np.abs(prof).max(0).round(2).tolist(), T0=float(T))
+                k = max(1.0, rv, np.sqrt(rt) if rt > 1.0 else 1.0)
+                if k <= 1.0:
+                    return T, q
+                T *= min(k * 1.04, 1.6)
+                if T > self.MAX_STRETCH * T_nom:
+                    raise TorqueInfeasible(f"retiming would need {T:.1f} s for a {T_nom:.1f} s move (> {self.MAX_STRETCH:g}x): the path is not feasible within the torque/speed limits")
+            return T, q
+
+        try:
+            T, q = retime(sp)
+        except TorqueInfeasible:
+            if self.last_spline_fallback:
+                raise
+            # the smoothing spline's own accelerations may be what the torque check rejects: try the shape-preserving interpolant before refusing
+            from scipy.interpolate import PchipInterpolator
+            sp = PchipInterpolator(S, pts, axis=0)
+            self.last_spline_fallback = True
+            T, q = retime(sp)
         if __import__("os").environ.get("IK_STAGELOG"):
             print(f"STAGELOG run_mj: {len(pts)} waypoints, pan {pts[:, 0].min():.2f}..{pts[:, 0].max():.2f} | smoothed spline pan {sp(sdn)[:, 0].min():.2f}..{sp(sdn)[:, 0].max():.2f} "
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "
