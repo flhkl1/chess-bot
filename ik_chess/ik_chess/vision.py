@@ -13,9 +13,12 @@ OVERHEAD: classical colour/brightness detector on the rendered overhead image, b
 that is not in this repository, and was trained on real photos, so it is not used here."""
 from __future__ import annotations
 
+import os
+
 import cv2
 import mujoco
 import numpy as np
+from scipy.spatial import cKDTree
 
 from .geometry import PIECE_SETS
 from .pieces import profile_points
@@ -69,6 +72,94 @@ def piece_mask(img, white: bool):
     return (mx < 58).astype(np.uint8)
 
 
+BG_T = 9.0            # CIELab distance from the empty-board colour cloud of the square's class above which a pixel is "not board"
+PIECE_T = 26.0        # CIELab distance (L halved) from the target piece's own colour below which a non-board pixel counts as that piece
+
+
+def _lab(img):
+    return cv2.cvtColor(img.astype(np.float32) / 255.0, cv2.COLOR_RGB2LAB)
+
+
+def board_plane_xy(R, t, fovy, size, z):
+    """World (x, y) of the board-plane point seen by every pixel (H, W, 2) and a validity mask (the ray hits the plane in front of the camera)."""
+    W, H = size
+    f = 0.5 * H / np.tan(np.deg2rad(fovy) / 2)
+    u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
+    d_c = np.stack([(u - W / 2) / f, -(v - H / 2) / f, -np.ones_like(u)], -1)
+    d = d_c @ R.T
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s = (z - t[2]) / d[..., 2]
+    ok = np.isfinite(s) & (s > 0)
+    return t[:2] + s[..., None] * d[..., :2], ok
+
+
+class BoardBackground:
+    """Segmentation against the EXPECTED BACKGROUND per square instead of a global colour threshold (issue #105).
+    Calibration (once per view): the colours of the empty board, per square class (light / dark), as a cloud of CIELab samples taken from
+    an empty-board render of the board model at the hover pose (what a calibration photo of the empty board gives; the pieces are parked away
+    in a private copy of the state, ground truth is not read for the decision itself). Per frame: every pixel is projected through the ESTIMATED
+    camera pose onto the board plane, which gives its square and class; it is background if its colour is within BG_T of that class's cloud
+    (near a square edge: of either class). Everything else inside the playing area is "not board" = piece (or its shadow). The target
+    piece's own colour is then taken from the core of its predicted footprint at the believed position, so any piece colour works."""
+
+    def __init__(self, loc):
+        self.loc = loc
+
+    def _classes(self, R, t):
+        w, L = self.loc.w, self.loc.w.L
+        xy, ok = board_plane_xy(R, t, self.loc.fovy, self.loc.size, L.board_top)
+        th = np.deg2rad(L.yaw_deg)
+        c, s_ = np.cos(-th), np.sin(-th)
+        d = xy - np.asarray(L.center)
+        lx, ly = c * d[..., 0] - s_ * d[..., 1], s_ * d[..., 0] + c * d[..., 1]
+        fx, fy = lx / L.square + 4, ly / L.square + 4
+        col, row = np.floor(fx).astype(int), np.floor(fy).astype(int)
+        inside = ok & (col >= 0) & (col < 8) & (row >= 0) & (row < 8)
+        light = ((7 - col) + (7 - row)) % 2 == 1
+        edge = np.minimum(np.abs(fx - np.round(fx)), np.abs(fy - np.round(fy))) * L.square < 0.0025       # within 2.5 mm of a square edge
+        return inside, light, edge
+
+    def _empty_render(self):
+        loc, w = self.loc, self.loc.w
+        d2 = mujoco.MjData(w.m)
+        d2.qpos[:] = w.d.qpos
+        for n in w.names:
+            d2.qpos[w.qadr[n] + 2] = -5.0
+        mujoco.mj_forward(w.m, d2)
+        loc.r.update_scene(d2, camera=loc.cam)
+        return loc.r.render().copy()
+
+    def background(self, R, t):
+        """-> (inside, nonboard) boolean images for the current view (call BEFORE rendering anything else with loc.r)."""
+        loc = self.loc
+        inside, light, edge = self._classes(R, t)
+        ref = _lab(self._empty_render())
+        rng = np.random.default_rng(0)
+        trees = []
+        for cls in (False, True):
+            m = inside & ~edge & (light == cls)
+            pts = ref[m]
+            if len(pts) < 200:
+                return inside, None
+            if len(pts) > 6000:
+                pts = pts[rng.choice(len(pts), 6000, replace=False)]
+            trees.append(cKDTree(pts))
+        return inside, (trees, light, edge)
+
+    def nonboard(self, img, inside, bg):
+        trees, light, edge = bg
+        lab = _lab(img)
+        dist = np.full(img.shape[:2], np.inf, np.float32)
+        for cls in (False, True):
+            sel = inside & (light == cls)
+            dist[sel] = trees[int(cls)].query(lab[sel])[0]
+        sel = inside & edge
+        if sel.any():
+            dist[sel] = np.minimum(trees[0].query(lab[sel])[0], trees[1].query(lab[sel])[0])
+        return inside & (dist > BG_T), lab
+
+
+
 class WristLocator:
     def __init__(self, world, k=0, rot_deg=0.0, trans_mm=0.0, seed=0, size=(640, 360)):
         self.w, self.k, self.size = world, k, size
@@ -81,6 +172,7 @@ class WristLocator:
         R0 = np.eye(3)
         self._err = perturb(R0, np.zeros(3), rot_deg, trans_mm, self.rng)
         self.last = {}
+        self.bgm = BoardBackground(self)
 
     def _estimated_pose(self):
         R, t = cam_pose(self.w, self.cam)
@@ -98,16 +190,35 @@ class WristLocator:
     def locate(self, typ_name: str, white: bool, guess_xy, search=0.016):
         """typ_name: 'pawn'...; -> (xy estimate (2,), score). Renders the wrist camera NOW."""
         w = self.w
+        R, t = self._estimated_pose()
+        MODE = os.environ.get("VISION_MASK", "bg")
+        bg = None
+        if MODE == "bg":
+            inside, bg = self.bgm.background(R, t)             # renders the empty-board reference first (shares self.r)
         self.r.update_scene(w.d, camera=self.cam)
         img = self.r.render()
         mask = piece_mask(img, white)
-        R, t = self._estimated_pose()
         zb = w.L.board_top
         base = self._hull_points(typ_name, None, np.zeros(2), zb)
         g = np.asarray(guess_xy, float)
         best = (-1e9, g)
         W, H = self.size
         k5 = np.ones((7, 7), np.uint8)
+        if bg is not None:
+            nb, lab = self.bgm.nonboard(img, inside, bg)
+            P0 = base + np.array([g[0], g[1], 0.0])
+            px0, z0 = project(P0, R, t, self.fovy, self.size)
+            if (z0 > 0.02).all():
+                core = np.zeros((H, W), np.uint8)
+                cv2.fillConvexPoly(core, cv2.convexHull(px0.astype(np.float32)).astype(np.int32), 1)
+                core = cv2.erode(core, np.ones((9, 9), np.uint8)).astype(bool) & nb
+                if core.sum() >= 40:
+                    ct = np.median(lab[core], axis=0)
+                    dd = lab - ct
+                    dd[..., 0] *= 0.5
+                    mask = (nb & (np.linalg.norm(dd, axis=-1) < PIECE_T)).astype(np.uint8)
+                    mask |= piece_mask(img, white) * (~inside).astype(np.uint8)         # outside the playing area keep the colour rule
+                    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 
         def score(c):
             P = base + np.array([c[0], c[1], 0.0])
