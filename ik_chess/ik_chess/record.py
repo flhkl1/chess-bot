@@ -8,6 +8,8 @@ import cv2
 import mujoco
 import numpy as np
 
+from . import springviz
+
 
 class Recorder:
     def __init__(self, world, path, cam="threeq", size=(960, 540), fps=25, every=2, inset=None, inset_frac=0.30,
@@ -33,9 +35,11 @@ class Recorder:
 
     def frame(self):
         self.r.update_scene(self.w.d, camera=self.cam)
+        springviz.draw(self.r.scene, self.w.m, self.w.d)
         img = self.r.render().copy()
         if self.r2 is not None:
             self.r2.update_scene(self.w.d, camera=self.inset)
+            springviz.draw(self.r2.scene, self.w.m, self.w.d)
             ins = self.r2.render()
             h, wd = ins.shape[:2]
             img[8:8 + h, img.shape[1] - wd - 8:img.shape[1] - 8] = ins

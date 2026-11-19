@@ -152,6 +152,9 @@ def _add_spring(spec):
     t.width = 0.002
     t.wrap_site("spring_base")
     t.wrap_site("spring_arm")
+    from . import springviz            # rendering only: hide MuJoCo's tendon tube (a floating arc when slack), add the print kit's post and ear
+    t.group = springviz.HIDE_GROUP
+    springviz.add_print_features(spec, m, d)
 
 
 def _tweak_arm(child, arm="short"):
