@@ -146,3 +146,50 @@ def test_tracking_rule_catches_the_g004_runaway_command():
     assert i is not None, "the rule did not fire on the runaway command"
     assert d["ctrl"][:, 0].max() > 7.0 and d["q"][:, 0].max() < 2.0
     assert d["q"][i, 0] < 1.0, f"fired too late: the measured pan was already at {d['q'][i, 0]:.2f} rad"
+
+
+def test_real_ill_conditioned_waypoints_do_not_overshoot():
+    """The 67 waypoints that made the old smoother command pan to +7.5 rad (g004, border 0.015, press-flush go-home) WITH the pinned-weight mask the
+    smoother received (tests/fixtures/g004_real_wp_782.npz, dumped by IK_DUMP_WP). The old smoother must overshoot by > 1 rad on it (else the cause is
+    not understood), and the executor's commanded stream must stay within 0.1 rad of the waypoint path and the joint limits."""
+    from ik_chess.traj import _spline
+    z = np.load(Path(__file__).parent / "fixtures" / "g004_real_wp_782.npz")
+    P, tight = z["pts"], z["tight"]
+    dq = np.abs(np.diff(P, axis=0))
+    S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
+    sdn = np.linspace(0, S[-1], 4000)
+    lin = np.stack([np.interp(sdn, S, P[:, j]) for j in range(6)], -1)
+    old = np.abs(_spline(S, P, tight=tight)(sdn) - lin).max()
+    assert old > 1.0, f"the old smoother no longer reproduces the overshoot with the real mask (deviation {old:.2f} rad)"
+    L = layout_for(0.057, "long", two_robots=True, border=0.015, piece_set="dgt_plastic_95")
+    w = SimWorld(L, seed=4, arm="long", offset_frac=0.25, knight_tidy=True)
+    w.reset_arms()
+    srv = Skills(w, 1).srv
+    srv.q_cmd = P[0].copy()
+    cmd = []
+    srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    srv._monitor = lambda q6, clear=None: None
+    srv.run_mj(list(P[1:]))
+    C = np.array(cmd)
+    worst = max(float(np.abs(lin[:, :5] - c[:5]).max(1).min()) for c in C[::3])
+    assert worst < 0.1, f"commanded stream leaves the waypoint path by {worst:.2f} rad"
+    assert np.abs(C[:, 0]).max() < 1.95
+
+
+def test_tcp_monitor_is_cartesian_and_clearance_aware():
+    """A TCP deviation of a few mm passes in free space (cap 25 mm) but freezes the arm when the planned clearance is barely above it (cap = clearance - 2 mm)."""
+    from ik_chess.arm import TrackingError
+    w, mo = _world()
+    srv = mo.srv
+    q = srv.q().copy()
+    qp = q.copy()
+    qp[1] += 0.03                                   # planned row differs from the measured pose
+    d = float(np.linalg.norm(srv._fk_tcp(q[:5]) - srv._fk_tcp(qp[:5])))
+    assert 0.003 < d < 0.025, d
+    srv._lag_n = 0
+    for _ in range(10):
+        srv._monitor(qp, 0.5)                        # free space: passes
+    srv._lag_n = 0
+    with pytest.raises(TrackingError):
+        for _ in range(10):
+            srv._monitor(qp, d + 0.001)              # planned clearance 1 mm above the deviation: cap = clearance - 2 mm < deviation
