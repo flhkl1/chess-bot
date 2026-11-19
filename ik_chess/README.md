@@ -50,6 +50,15 @@ Licences: `ik_chess/assets/so101/LICENSE-vla-chess-Apache-2.0` (arm model and co
 - Deck (feh): `results/ik_chess/feh/` (slides `NN-MM_name.png`, one caption each in `captions/<name>.txt`).
   View: `results/ik_chess/feh/show.sh` (= `feh -F -D 8 --info 'cat captions/$(basename %F .png).txt' *.png` from that folder).
   Regenerate from the eval jsonl / demo files: `python ik_chess/scripts/make_deck.py` (repo root).
+- Demo videos (`ik_chess/demos/`, H.264): `pick_place_e7e5.mp4` (first, stock arm). The per-move-type clips and the two-robot
+  Opera Game are listed in REPORT.md as they are produced.
+- Interactive 3D viewer (`ik_chess/viewer/`, three.js 0.160.0, static folder, same look as the reference SO-101 simulator): smooth
+  60 fps replay of a recorded game with orbit / overhead / wrist / top-down cameras, planned path + actual tool trace, joint and
+  torque plots, move list and accuracy panel. Export a trace: `python ik_chess/viewer/export_bundle.py TRACE.npz --out ik_chess/viewer/data
+  --name NAME --pgn games/x.pgn --title ... --players A,B [--log x_log.json]` (reads layout/arm from the trace meta, rebuilds the MuJoCo
+  model for the meshes); view: `cd ik_chess/viewer && python -m http.server 8000`, then open http://localhost:8000/ (bundles of `az95c.trace.npz`, 27 plies, and `clk6`, a 6-ply game with the working clock, are committed in `viewer/data/`; `?game=clk6.json` picks a game; three.js loads from cdn.jsdelivr.net, so the page needs internet). The exporter carries the studio scenery (oak table, veneer squares, framed board with coordinates, cream backdrop) from the model's textures and, for traces that record the working clock (`clk`), drives the clock display live. Screenshots: `ik_chess/viewer/shots/`. Tracking: issue #64.
+- Write-ups: `docs/REPORT.md` (status + measurements), `docs/REAL_ROBOT.md` (real-arm procedure), RESULTS.md entry "IK-only chess
+  player" (repo root).
 - Demo videos (`ik_chess/demos/`, H.264): per-move-type clips (`normal`, `capture`, `castle_k`, `castle_q`, `ep`, `promo`, `adjust`; `_ext` = extended arm,
   `_long` = final long arm), the Opera Game, and the full AlphaZero vs Stockfish 8 game (`alphazero_stockfish8.mp4`, `_timelapse.mp4`, `_final.gif`).
 - Stills: `results/ik_chess/clockcheck/` (clock before/after, overhead camera for four board sizes in the imaging pose).
