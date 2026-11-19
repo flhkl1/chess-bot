@@ -1,0 +1,1001 @@
+{
+ "fide_c02": {
+  "name": "FIDE C.02 nominal (heights 95/85/70/60/55/50 mm, base = 45% of height, the middle of 40-50%)",
+  "design": "staunton",
+  "material": "wood",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 55,
+  "pieces": {
+   "K": {
+    "h": 95,
+    "base": 42.8,
+    "status": "PUBLISHED (height) / midpoint of the 40-50% rule (base)"
+   },
+   "Q": {
+    "h": 85,
+    "base": 38.2,
+    "status": "PUBLISHED (height) / midpoint of the 40-50% rule (base)"
+   },
+   "B": {
+    "h": 70,
+    "base": 31.5,
+    "status": "PUBLISHED (height) / midpoint of the 40-50% rule (base)"
+   },
+   "N": {
+    "h": 60,
+    "base": 27.0,
+    "status": "PUBLISHED (height) / midpoint of the 40-50% rule (base)"
+   },
+   "R": {
+    "h": 55,
+    "base": 24.8,
+    "status": "PUBLISHED (height) / midpoint of the 40-50% rule (base)"
+   },
+   "P": {
+    "h": 50,
+    "base": 22.5,
+    "status": "PUBLISHED (height) / midpoint of the 40-50% rule (base)"
+   }
+  },
+  "source": {
+   "url": "https://handbook.fide.com/chapter/StandardsOfChessEquipment2022",
+   "quote": "The height of the pieces, in descending height order, is as follows: King \u2013 9.5 cm, Queen \u2013 8.5 cm, Bishop \u2013 7 cm, Knight \u2013 6 cm, Rook \u2013 5.5 cm and Pawn \u2013 5 cm. ... The diameter of a piece's base should measure 40-50% of its height. ... The side of the square should measure 5-6 cm. Four pawns should fit on one square.",
+   "licence": "FIDE Handbook text, facts only"
+  },
+  "notes": "Square 55 mm = middle of the FIDE 5-6 cm range. Mass ESTIMATED from a boxwood density."
+ },
+ "uscf_regulation": {
+  "name": "US Chess regulation plastic, single weighted, 3.75in king",
+  "design": "staunton",
+  "material": "weighted plastic",
+  "material_class": "plastic",
+  "weighted": true,
+  "square_mm": 57.15,
+  "set_mass_g": null,
+  "pieces": {
+   "K": {
+    "h": 95.25,
+    "base": 38.1,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 85.2,
+    "base": 36.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights scaled by king/95; bases from the Chessbazaar 3.75in table scaled by the height ratio"
+   },
+   "R": {
+    "h": 55.1,
+    "base": 33.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights scaled by king/95; bases from the Chessbazaar 3.75in table scaled by the height ratio"
+   },
+   "B": {
+    "h": 70.2,
+    "base": 33.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights scaled by king/95; bases from the Chessbazaar 3.75in table scaled by the height ratio"
+   },
+   "N": {
+    "h": 60.2,
+    "base": 33.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights scaled by king/95; bases from the Chessbazaar 3.75in table scaled by the height ratio"
+   },
+   "P": {
+    "h": 50.1,
+    "base": 30.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights scaled by king/95; bases from the Chessbazaar 3.75in table scaled by the height ratio"
+   }
+  },
+  "source": {
+   "url": "https://www.uscfsales.com/",
+   "quote": "3.75\" King Height with 1.5\" King Base Diameter (USCF Sales single weighted regulation plastic chess pieces; found via search, page 403 on fetch)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "Only the king is published. Square 57.15 mm (2.25 in) = the USCF Sales guide's tournament-standard square."
+ },
+ "dgt_plastic_95": {
+  "name": "DGT plastic 95 mm king (weighted, felt bases)",
+  "design": "staunton",
+  "material": "weighted plastic",
+  "material_class": "plastic",
+  "weighted": true,
+  "square_mm": 55,
+  "set_mass_g": 800,
+  "pieces": {
+   "K": {
+    "h": 95,
+    "base": 42.5,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 85.0,
+    "base": 36.0,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights; bases from the Chessbazaar table"
+   },
+   "R": {
+    "h": 55.0,
+    "base": 33.0,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights; bases from the Chessbazaar table"
+   },
+   "B": {
+    "h": 70.0,
+    "base": 33.0,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights; bases from the Chessbazaar table"
+   },
+   "N": {
+    "h": 60.0,
+    "base": 33.0,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights; bases from the Chessbazaar table"
+   },
+   "P": {
+    "h": 50.0,
+    "base": 30.0,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal heights; bases from the Chessbazaar table"
+   }
+  },
+  "source": {
+   "url": "https://www.digitalgametechnology.com/",
+   "quote": "DGT: king 95 mm, 800 g set, 55 x 55 mm squares; ChessHouse: 'Base size: 1 11/16\" (42.5 mm)', king weight 2.1 oz (59.5 g) for the weighted electronic 3.75in set",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "King h/base/mass and the 800 g set mass published; the other pieces ESTIMATED."
+ },
+ "triple_weight_375": {
+  "name": "Triple-weighted regulation plastic, 3.75in king (US Chess / Wholesale Chess class)",
+  "design": "staunton",
+  "material": "triple-weighted plastic",
+  "material_class": "plastic",
+  "weighted": true,
+  "square_mm": 57.15,
+  "set_mass_g": 1128,
+  "pieces": {
+   "K": {
+    "h": 95.25,
+    "base": 38.1,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 85.2,
+    "base": 36.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: as uscf_regulation"
+   },
+   "R": {
+    "h": 55.1,
+    "base": 33.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: as uscf_regulation"
+   },
+   "B": {
+    "h": 70.2,
+    "base": 33.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: as uscf_regulation"
+   },
+   "N": {
+    "h": 60.2,
+    "base": 33.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: as uscf_regulation"
+   },
+   "P": {
+    "h": 50.1,
+    "base": 30.1,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: as uscf_regulation"
+   }
+  },
+  "source": {
+   "url": "https://www.wholesalechess.com/",
+   "quote": "triple weighted regulation 3.75\" king, 1.5\" base; the 1128 g set mass is the ChessHouse DGT FIDE weighted set (3 3/4\" king, 1.9 oz king, 39.8 oz for 34 pieces: https://www.chesshouse.com/products/dgt-fide-chess-pieces), used as the weight anchor",
+   "licence": "vendor listings, dimensions only"
+  },
+  "notes": "Same dimensions as uscf_regulation; mass 1128 g/34 pieces spread by volume (ESTIMATED), i.e. about twice a hollow plastic set."
+ },
+ "wood_championship_375": {
+  "name": "Wooden Championship Series 3.75in (ebonized/natural boxwood, weighted)",
+  "design": "staunton",
+  "material": "boxwood, weighted",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 57,
+  "set_mass_g": 1200,
+  "pieces": {
+   "K": {
+    "h": 95,
+    "base": 36,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 81,
+    "base": 36,
+    "status": "PUBLISHED"
+   },
+   "B": {
+    "h": 73,
+    "base": 33,
+    "status": "PUBLISHED"
+   },
+   "N": {
+    "h": 70,
+    "base": 33,
+    "status": "PUBLISHED"
+   },
+   "R": {
+    "h": 61,
+    "base": 33,
+    "status": "PUBLISHED"
+   },
+   "P": {
+    "h": 52,
+    "base": 30,
+    "status": "PUBLISHED"
+   }
+  },
+  "source": {
+   "url": "https://www.chessbazaar.com/the-championship-series-chess-pieces-in-ebonized-boxwood-3-75-king-with-board.html",
+   "quote": "King 3.75\" (95 mm) 1.41\" (36 mm) Queen 3.18\" (81 mm) 1.41\" (36 mm) Bishop 2.87\" (73 mm) 1.29\" (33 mm) Knight 2.75\" (70 mm) 1.29\" (33 mm) Rook 2.40\" (61 mm) 1.29\" (33 mm) Pawn 2.04\" (52 mm) 1.18\" (30 mm)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "All heights and bases PUBLISHED. 1200 g set mass published (page also says 4200 g, probably with board). Square 57 mm: House of Staunton lists 2.25 in for its 3.75in Championship (search snippet, ESTIMATED)."
+ },
+ "wood_classic_409": {
+  "name": "Wooden Classic Series cone-shaped 4.09in (boxwood, iron-stud weighted)",
+  "design": "staunton",
+  "material": "boxwood, weighted",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 55,
+  "set_mass_g": 940,
+  "pieces": {
+   "K": {
+    "h": 104,
+    "base": 36,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 89,
+    "base": 34,
+    "status": "PUBLISHED"
+   },
+   "B": {
+    "h": 73,
+    "base": 32,
+    "status": "PUBLISHED"
+   },
+   "N": {
+    "h": 66,
+    "base": 32,
+    "status": "PUBLISHED"
+   },
+   "R": {
+    "h": 56,
+    "base": 32,
+    "status": "PUBLISHED"
+   },
+   "P": {
+    "h": 50,
+    "base": 29,
+    "status": "PUBLISHED"
+   }
+  },
+  "source": {
+   "url": "https://www.chessbazaar.com/the-classic-series-cone-shaped-chess-pieces-in-ebonized-boxwood-natural-boxwood-4-09-king.html",
+   "quote": "King 104 mm / base 36 mm, Queen 89/34, Bishop 73/32, Knight 66/32, Rook 56/32, Pawn 50/29; 940 g approx.; recommended square 55 mm",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "All heights and bases published. Cone-shaped pieces have a narrow base for their height."
+ },
+ "wood_war_admiral_44": {
+  "name": "Wooden War Admiral 4.4in luxury (ebony / antiqued boxwood)",
+  "design": "staunton",
+  "material": "ebony / boxwood",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 57,
+  "set_mass_g": 1440,
+  "pieces": {
+   "K": {
+    "h": 112,
+    "base": 44,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 100,
+    "base": 41,
+    "status": "PUBLISHED"
+   },
+   "B": {
+    "h": 87,
+    "base": 38,
+    "status": "PUBLISHED"
+   },
+   "N": {
+    "h": 84,
+    "base": 38,
+    "status": "PUBLISHED"
+   },
+   "R": {
+    "h": 71,
+    "base": 37,
+    "status": "PUBLISHED"
+   },
+   "P": {
+    "h": 65,
+    "base": 32,
+    "status": "PUBLISHED"
+   }
+  },
+  "source": {
+   "url": "https://www.chessbazaar.com/products/war-admiral-luxury-chess-pieces-4-4-king-handcrafted-staunton-design-in-ebony-wood-antiqued-boxwood",
+   "quote": "King 112 mm / base 44 mm, Queen 100/41, Bishop 87/38, Knight 84/38, Rook 71/37, Pawn 65/32; 1440 g; recommended square 55 mm (from the vendor's catalogue data; page not opened directly)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "Oversize king (112 mm): the tall end of the range; 57 mm square used so four pawns (32 mm) fit and the king base (44 mm) fits with margin."
+ },
+ "club_3in": {
+  "name": "Club plastic 3in king (Chess House 3\" standard)",
+  "design": "staunton",
+  "material": "plastic",
+  "material_class": "plastic",
+  "weighted": false,
+  "square_mm": 44.45,
+  "pieces": {
+   "K": {
+    "h": 76.2,
+    "base": 31.75,
+    "status": "PUBLISHED"
+   },
+   "Q": {
+    "h": 68.2,
+    "base": 28.9,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal scaled by 76.2/95; bases from the Chessbazaar table scaled by the height ratio"
+   },
+   "R": {
+    "h": 44.1,
+    "base": 26.5,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal scaled by 76.2/95; bases from the Chessbazaar table scaled by the height ratio"
+   },
+   "B": {
+    "h": 56.1,
+    "base": 26.5,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal scaled by 76.2/95; bases from the Chessbazaar table scaled by the height ratio"
+   },
+   "N": {
+    "h": 48.1,
+    "base": 26.5,
+    "status": "ESTIMATED",
+    "note": "ESTIMATED: FIDE nominal scaled by 76.2/95; bases from the Chessbazaar table scaled by the height ratio"
+   },
+   "P": {
+    "h": 38.1,
+    "base": 24.1,
+    "status": "PUBLISHED",
+    "note": "ESTIMATED: FIDE nominal scaled by 76.2/95; bases from the Chessbazaar table scaled by the height ratio"
+   }
+  },
+  "source": {
+   "url": "https://www.chesshouse.com/products/3-plastic-standard-chess-pieces",
+   "quote": "3\" king, 1.25\" (31.75 mm) king base, 1.5\" (38.1 mm) pawn, 1.75\" (44.45 mm) square (search snippet; page 403 on fetch)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "King, king base, pawn and square published; Q/R/B/N ESTIMATED."
+ },
+ "dubrovnik_375": {
+  "name": "Dubrovnik (1950 Fischer) 3.7in king, ebonized boxwood, weighted (Chessbazaar reproduction)",
+  "design": "dubrovnik",
+  "material": "boxwood, weighted",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 55,
+  "pieces": {
+   "K": {
+    "h": 94,
+    "base": 39,
+    "status": "PUBLISHED",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.06,
+      1
+     ],
+     [
+      0.12,
+      0.78
+     ],
+     [
+      0.5,
+      0.45
+     ],
+     [
+      0.58,
+      0.52
+     ],
+     [
+      0.64,
+      0.78
+     ],
+     [
+      0.86,
+      0.86
+     ],
+     [
+      0.88,
+      0.55
+     ],
+     [
+      0.93,
+      0.25
+     ],
+     [
+      1,
+      0.22
+     ]
+    ]
+   },
+   "Q": {
+    "h": 79,
+    "base": 38,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.06,
+      1
+     ],
+     [
+      0.12,
+      0.78
+     ],
+     [
+      0.5,
+      0.42
+     ],
+     [
+      0.58,
+      0.5
+     ],
+     [
+      0.66,
+      0.82
+     ],
+     [
+      0.85,
+      0.88
+     ],
+     [
+      0.93,
+      0.5
+     ],
+     [
+      1,
+      0.12
+     ]
+    ]
+   },
+   "R": {
+    "h": 52,
+    "base": 34,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "note": "rook height looks short in the listing",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      1
+     ],
+     [
+      0.2,
+      0.72
+     ],
+     [
+      0.6,
+      0.62
+     ],
+     [
+      0.7,
+      0.9
+     ],
+     [
+      0.8,
+      0.92
+     ],
+     [
+      1,
+      0.92
+     ]
+    ]
+   },
+   "B": {
+    "h": 73,
+    "base": 34,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.07,
+      1
+     ],
+     [
+      0.18,
+      0.62
+     ],
+     [
+      0.55,
+      0.4
+     ],
+     [
+      0.62,
+      0.68
+     ],
+     [
+      0.8,
+      0.62
+     ],
+     [
+      0.92,
+      0.4
+     ],
+     [
+      1,
+      0.12
+     ]
+    ]
+   },
+   "N": {
+    "h": 64,
+    "base": 34,
+    "status": "PUBLISHED height / ESTIMATED base"
+   },
+   "P": {
+    "h": 47,
+    "base": 32,
+    "status": "PUBLISHED",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      1
+     ],
+     [
+      0.16,
+      0.72
+     ],
+     [
+      0.45,
+      0.42
+     ],
+     [
+      0.55,
+      0.55
+     ],
+     [
+      0.65,
+      0.85
+     ],
+     [
+      0.85,
+      0.8
+     ],
+     [
+      0.96,
+      0.45
+     ],
+     [
+      1,
+      0.15
+     ]
+    ]
+   }
+  },
+  "source": {
+   "url": "https://www.chessbazaar.com/1950-reproduced-dubrovnik-bobby-fischer-chessmen-version-3-0-in-ebonized-box-wood-3-75-king.html",
+   "quote": "Dubrovnik 3.7in: K 94, Q 79, R 52, B 73, N 64, P 47 mm; king base 39, pawn base 32 mm (from search-result summaries; page 429 on fetch)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "Stylised procedural lathe profile (proportions ESTIMATED from photos), knight = the Staunton mesh warped to these dimensions. Square 55 mm ESTIMATED (typical for a 3.75in king)."
+ },
+ "dubrovnik_380": {
+  "name": "Dubrovnik 3.8in king (Royal Chess Mall, antiqued boxwood)",
+  "design": "dubrovnik",
+  "material": "boxwood",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 57,
+  "pieces": {
+   "K": {
+    "h": 97,
+    "base": 41,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.06,
+      1
+     ],
+     [
+      0.12,
+      0.78
+     ],
+     [
+      0.5,
+      0.45
+     ],
+     [
+      0.58,
+      0.52
+     ],
+     [
+      0.64,
+      0.78
+     ],
+     [
+      0.86,
+      0.86
+     ],
+     [
+      0.88,
+      0.55
+     ],
+     [
+      0.93,
+      0.25
+     ],
+     [
+      1,
+      0.22
+     ]
+    ]
+   },
+   "Q": {
+    "h": 86.4,
+    "base": 39,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.06,
+      1
+     ],
+     [
+      0.12,
+      0.78
+     ],
+     [
+      0.5,
+      0.42
+     ],
+     [
+      0.58,
+      0.5
+     ],
+     [
+      0.66,
+      0.82
+     ],
+     [
+      0.85,
+      0.88
+     ],
+     [
+      0.93,
+      0.5
+     ],
+     [
+      1,
+      0.12
+     ]
+    ]
+   },
+   "R": {
+    "h": 55.9,
+    "base": 35,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      1
+     ],
+     [
+      0.2,
+      0.72
+     ],
+     [
+      0.6,
+      0.62
+     ],
+     [
+      0.7,
+      0.9
+     ],
+     [
+      0.8,
+      0.92
+     ],
+     [
+      1,
+      0.92
+     ]
+    ]
+   },
+   "B": {
+    "h": 76.2,
+    "base": 35,
+    "status": "PUBLISHED height / ESTIMATED base",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.07,
+      1
+     ],
+     [
+      0.18,
+      0.62
+     ],
+     [
+      0.55,
+      0.4
+     ],
+     [
+      0.62,
+      0.68
+     ],
+     [
+      0.8,
+      0.62
+     ],
+     [
+      0.92,
+      0.4
+     ],
+     [
+      1,
+      0.12
+     ]
+    ]
+   },
+   "N": {
+    "h": 71.1,
+    "base": 35,
+    "status": "PUBLISHED height / ESTIMATED base"
+   },
+   "P": {
+    "h": 48.3,
+    "base": 33,
+    "status": "PUBLISHED",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.08,
+      1
+     ],
+     [
+      0.16,
+      0.72
+     ],
+     [
+      0.45,
+      0.42
+     ],
+     [
+      0.55,
+      0.55
+     ],
+     [
+      0.65,
+      0.85
+     ],
+     [
+      0.85,
+      0.8
+     ],
+     [
+      0.96,
+      0.45
+     ],
+     [
+      1,
+      0.15
+     ]
+    ]
+   }
+  },
+  "source": {
+   "url": "https://royalchessmall.in/products/1950s-fischer-dubrovnik-chess-pieces-only-set-antiqued-boxwood-3-8-king",
+   "quote": "3.8in king Dubrovnik: K 97, Q 86.4, R 55.9, B 76.2, N 71.1, P 48.3 mm; pawn base 33 mm (from search-result summaries)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "Same design as dubrovnik_375, taller by about 3 mm; base diameters ESTIMATED (king 39 mm published for the 3.7in model, scaled)."
+ },
+ "bauhaus_2in": {
+  "name": "Bauhaus (1923 Hartwig) reproduction, 2in king, boxwood",
+  "design": "bauhaus",
+  "material": "boxwood",
+  "material_class": "wood",
+  "weighted": false,
+  "square_mm": 35,
+  "pieces": {
+   "K": {
+    "h": 50,
+    "base": 29,
+    "status": "PUBLISHED",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.7,
+      1
+     ],
+     [
+      0.7,
+      0.6
+     ],
+     [
+      1,
+      0.6
+     ]
+    ]
+   },
+   "Q": {
+    "h": 42,
+    "base": 29,
+    "status": "ESTIMATED (vendor lists 50)",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.75,
+      1
+     ],
+     [
+      0.78,
+      0.8
+     ],
+     [
+      0.95,
+      0.6
+     ],
+     [
+      1,
+      0.3
+     ]
+    ]
+   },
+   "R": {
+    "h": 30,
+    "base": 29,
+    "status": "ESTIMATED (vendor lists 29)",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.9,
+      1
+     ],
+     [
+      0.9,
+      0.8
+     ],
+     [
+      1,
+      0.8
+     ]
+    ]
+   },
+   "B": {
+    "h": 38,
+    "base": 29,
+    "status": "ESTIMATED (vendor lists 30)",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.65,
+      1
+     ],
+     [
+      0.65,
+      0.7
+     ],
+     [
+      0.9,
+      0.5
+     ],
+     [
+      1,
+      0.2
+     ]
+    ]
+   },
+   "N": {
+    "h": 34,
+    "base": 29,
+    "status": "ESTIMATED (vendor lists 29)"
+   },
+   "P": {
+    "h": 19,
+    "base": 19,
+    "status": "PUBLISHED",
+    "profile": [
+     [
+      0,
+      1
+     ],
+     [
+      0.55,
+      1
+     ],
+     [
+      0.6,
+      0.9
+     ],
+     [
+      0.9,
+      0.7
+     ],
+     [
+      1,
+      0.3
+     ]
+    ]
+   }
+  },
+  "source": {
+   "url": "https://royalchessmall.com/products/reproduced-1923-bauhaus-chess-pieces-only-set-bud-rosewood-boxwood-2-king",
+   "quote": "Bauhaus 2in king: K 50, Q 50, R 29, B 30, N 29, P 19 mm; king base 29 mm (search-result summaries; R/B/N heights equal the base width, probably mislabelled)",
+   "licence": "vendor listing, dimensions only"
+  },
+  "notes": "Replaced below: R/B/N/Q heights are ESTIMATED from the design's proportions (Hartwig: K 50, Q 42, B 38, N 34, R 30, P 19, where the vendor figures look wrong). Square 35 mm ESTIMATED (king/square 1.4)."
+ }
+}

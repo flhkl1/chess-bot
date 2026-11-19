@@ -1,0 +1,1 @@
+11 sets from a 50 mm Bauhaus king to a 112 mm luxury king. FIDE C.02 nominal is 95/85/70/60/55/50 mm. The sim's old x1.84 Kripner set (dashed) has a 116 mm king and a 71 mm rook: 22% over the FIDE king.

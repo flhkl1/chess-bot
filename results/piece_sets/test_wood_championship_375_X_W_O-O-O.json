@@ -1,0 +1,52 @@
+{
+ "set": "wood_championship_375",
+ "square_mm": 57.0,
+ "piece_scale": 1.8446601941747574,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_W_O-O-O",
+   "seed": 7,
+   "uci": "e1c1",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.17,
+    "tilt": 0,
+    "bump_mm": 5.5,
+    "limiting": {
+     "arm_body": "r1_gripper",
+     "pair": [
+      "",
+      "w_R_0_c15"
+     ],
+     "at_mm": 2.21
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.3012192956464594,
+   "knocked": [],
+   "wall_s": 70,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -0.1,
+   "n_clear_lines": 10,
+   "limiting_pairs": [],
+   "log_tail": [
+    "  traj 54 pts 1.98s slow_frac=0.41 minT=0.69",
+    "travel_to_clock: from tilt 0.0 yaw 70 p [0.035 0.581 0.159]",
+    "    ik_path fail at point 3/63 p=[0.039 0.579 0.182] yaw=74 tilt=0.0: last (err mm, tilt err, yaw err) = (23.1, 37.1, -0.00)",
+    "    ik_path fail at point 3/63 p=[0.039 0.579 0.182] yaw=56 tilt=0.0: last (err mm, tilt err, yaw err) = (23.3, 37.3, 0.10)",
+    "travel_to_clock: arc 0.170: IK fail",
+    "travel_to_clock: arc 0.148: clearance 1000.0 mm",
+    "  traj 81 pts 2.54s slow_frac=0.25 minT=0.62",
+    "  traj 24 pts 1.16s slow_frac=0.38 minT=0.50"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

@@ -1,0 +1,484 @@
+[
+ {
+  "king_mm": 85,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 85,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.74,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.78
+  }
+ },
+ {
+  "king_mm": 85,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 85,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 95,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 95,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.74,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.78
+  }
+ },
+ {
+  "king_mm": 95,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 95,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 105,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 105,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.74,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.78
+  }
+ },
+ {
+  "king_mm": 105,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 105,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 116,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 116,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.74,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": 14.12,
+  "nbr_arm": "r0_gripper",
+  "nbr_piece": "b_K_0_c24",
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.78
+  }
+ },
+ {
+  "king_mm": 116,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 116,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 126,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 126,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.74,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": 10.37,
+  "nbr_arm": "r0_gripper",
+  "nbr_piece": "b_K_0_c26",
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.78
+  }
+ },
+ {
+  "king_mm": 126,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 126,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 136,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 136,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.74,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.76
+  }
+ },
+ {
+  "king_mm": 136,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 136,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 146,
+  "case": "G17_W_O-O",
+  "ok": true,
+  "clear_mm": 2.64,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_1_c14"
+   ],
+   "at_mm": 2.67
+  }
+ },
+ {
+  "king_mm": 146,
+  "case": "G17_B_O-O",
+  "ok": true,
+  "clear_mm": 2.75,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": 13.52,
+  "nbr_arm": "r0_gripper",
+  "nbr_piece": "b_K_0_c28",
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_1_c14"
+   ],
+   "at_mm": 2.78
+  }
+ },
+ {
+  "king_mm": 146,
+  "case": "X_W_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r1_gripper",
+   "pair": [
+    "",
+    "w_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ },
+ {
+  "king_mm": 146,
+  "case": "X_B_O-O-O",
+  "ok": true,
+  "clear_mm": 2.72,
+  "tilt": 0,
+  "bump_mm": 5.5,
+  "nbr_mm": null,
+  "limiting": {
+   "arm_body": "r0_gripper",
+   "pair": [
+    "",
+    "b_R_0_c14"
+   ],
+   "at_mm": 2.75
+  }
+ }
+]
