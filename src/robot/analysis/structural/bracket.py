@@ -39,7 +39,7 @@ def frame():
 
 class Bracket(LM.LinkModel):
     def __init__(self, h=6.0, hs=3.0, vox_pitch=None, tag="b"):
-        self.link = "bracket"; self.vox = vox_pitch; self.stl = _kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl")
+        self.link = "bracket"; self.build_y_below_x = None; self.vox = vox_pitch; self.stl = _kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl")
         self.tag = f"bracket_{tag}" + (f"_vox{vox_pitch:g}" if vox_pitch else "")
         cf = SCRATCH / f"mesh_{self.tag}.pkl"
         if cf.exists():
