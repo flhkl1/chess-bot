@@ -90,11 +90,11 @@ Goal: 1,000+ filtered episodes from IK-player games, FIDE-scale pieces (the IK s
 **Plan**
 | Item | Choice |
 |---|---|
-| Games | 30 games of about 45 plies from python-chess random-legal play biased towards captures, castling and promotions (no engine is installed; move quality does not matter to the VLA), plus the AlphaZero PGN already in `games/`. |
+| Games | Real games, not random play: a few hundred master games from a CC0 source (the Lichess open or elite database; licence page to be checked before download) plus the famous-game PGNs in `ik_chess/games/`; about 30 sampled across openings with at least 2 castles, 1 promotion if one exists, and en passant if any. python-chess reads the PGNs; no engine is needed. |
 | Piece sets | the 11 library sets (`piece_sets.json`) plus the polyhaven and khronos Staunton meshes, one set per game. |
 | Boards | 57 mm squares; borders 15/25/35/51 mm; camera pose within the calibration tolerance; lighting jitter. |
 | Perception | oracle OFF: `IK_HOLD_ORACLE=0` (the default) and `--mode wrist`. Recorded in every log as `hold_oracle`. |
-| Perturbations | not implemented in ik_chess yet. To add (about half a day): grasp-pose offset (0 to 8 mm), late gripper close (0.3 to 1 s), piece nudged off centre before the grasp; on 20% of plies, logged with their parameters; the corrective motion is the label. |
+| Perturbations | A wrapper in the generation script, not in the IK planner (another agent is editing it): a logged offset on the grasp target (2 to 6 mm), a late gripper close, or a nudge of the placed piece, on about 20% of plies. The planner's own verify and re-centre logic (`--boardscan`) does the correcting; those episodes are labelled "recovery" with the perturbation parameters in `ply_labels.json`. About half a day to write. |
 | Filter | keep plies the arbiter and post-move perception confirm, with no state restore (#88); failed and aborted attempts stay labelled in `ply_labels.json`. |
 
 **Size and time** (about 1,200 filtered episodes from about 1,350 plies):
