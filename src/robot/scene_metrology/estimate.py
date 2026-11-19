@@ -101,6 +101,17 @@ def estimate_scene(images, cams, corner_px, size, oracle_masks=None, z_prior=Non
             if v in fit.shift:
                 fit.shift[v] = np.array(s_, float)
     fit.run(h_init, outer=outer, verbose=verbose)
+    try:                                                      # independent witness of the plane height: where the 32 piece bases say the board surface is (diagnostic, NOT applied)
+        z_used = fit.z0
+        shift = fit.fit_z0(iters=6, prior_mm=10.0)
+        fit.z0 = z_used
+        info["plane_from_bases_mm"] = float(z_used + shift)
+    except Exception:                                         # no witness: the consistency check then relies on the board cues alone
+        info["plane_from_bases_mm"] = None
+    if binfo is not None and binfo.get("consistency") is not None:      # re-run the board consistency check with the piece-base witness
+        from .board import board_consistency
+        binfo["consistency"] = board_consistency(binfo["thickness"], binfo["z_two_view_mm"], bm.top_surface_z_mm, binfo["thickness"].get("border_wall_mm"),
+                                                 (binfo.get("border_frame") or {}).get("border_mm"), info["plane_from_bases_mm"])
     if wrist:                                                  # method C: wrist close-ups of critical pieces (sq -> dict(image, cam_est))
         from board_geometry import Camera
         from .wrist import wrist_layer

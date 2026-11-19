@@ -78,6 +78,22 @@ def true_clear(mo_true, plan):
     return float(mo_true.check(mo_true.with_g(plan["qs"], plan["g_open"])))
 
 
+def split_clear(mo, w, plan, target):
+    """Minimum clearance along the plan's joint path, split by what it is to: `target` = the grasped piece alone (open-jaw-to-target margin, which
+    the planner's check(ignore=()) includes), `neigh` = everything else (the neighbouring pieces, the board). `body` names the limiting body of each."""
+    if plan is None:
+        return None
+    qs = mo.with_g(plan["qs"], plan["g_open"])
+    others = tuple(n for n in w.names if n != target)
+    best = {"full": (1.0, None), "target": (1.0, None), "neigh": (1.0, None)}
+    for q in mo.densify(qs):
+        for key, ign in (("full", ()), ("neigh", (target,)), ("target", others)):
+            d, who = mo.cl.min_dist(q, None, None, ign, detail=True)
+            if d < best[key][0]:
+                best[key] = (d, None if who is None else f"{who[2]}|{who[3]}")
+    return {k: dict(mm=1e3 * v[0], body=v[1]) for k, v in best.items()}
+
+
 CASES = {"B_O-O": ("g8", "h8"), "B_O-O-O": ("c8", "a8")}
 STARTS = ("e8", "d8", "a8", "c8", "b8", "e7")
 
@@ -87,20 +103,24 @@ def plans_for(L, p_name, est_plans=None, mo_true_world=None):
     case also records the clearance the ESTIMATED plan's joint path really has in THIS world, checked in the same scene state the plan was made for."""
     w, mos, p = make_world(L)
     sc = max(1.0, L.piece_scale)
-    out, true = {}, {}
+    out, true, split_t, split_e = {}, {}, {}, {}
     for key, (king_to, rook_sq) in CASES.items():
         castle_setup(w, p, king_to)
         out[key] = plan_rook(mos[0], p, w, rook_sq, sc)
         if est_plans is not None:
             true[key] = None if est_plans[key] is None else true_clear(mos[0], est_plans[key])
+            split_e[key] = split_clear(mos[0], w, est_plans[key], p.sq2name[rook_sq])
+            split_t[key] = split_clear(mos[0], w, out[key], p.sq2name[rook_sq])
         print(p_name, key, None if out[key] is None else round(out[key]["clear"] * 1e3, 2), flush=True)
     p.reset(chess.Board())
     for sq in STARTS:
         out["grasp_" + sq] = plan_start(mos[0], p, w, sq)
         if est_plans is not None:
             true["grasp_" + sq] = None if est_plans["grasp_" + sq] is None else true_clear(mos[0], est_plans["grasp_" + sq])
+            split_e["grasp_" + sq] = split_clear(mos[0], w, est_plans["grasp_" + sq], p.sq2name[sq])
+            split_t["grasp_" + sq] = split_clear(mos[0], w, out["grasp_" + sq], p.sq2name[sq])
         print(p_name, sq, None if out["grasp_" + sq] is None else round(out["grasp_" + sq]["clear"] * 1e3, 2), flush=True)
-    return out, true
+    return out, (true, split_t, split_e) if est_plans is not None else true
 
 
 def main():
@@ -131,13 +151,14 @@ def main():
             return
     est = pickle.load(open(pk, "rb"))
     ple = est["plans"]
-    plg, tcl = plans_for(L_gt, "truth", est_plans=ple)
+    plg, (tcl, spt, spe) = plans_for(L_gt, "truth", est_plans=ple)
     res = dict(set=name, k=k, king_h_est_mm=est["king_h_est_mm"], king_h_true_mm=PS.SPECS[name]["pieces"]["K"]["h"], cases={})
     for key in plg:
         a, b = plg[key], ple[key]
         res["cases"][key] = dict(truth_ok=a is not None, truth_clear_mm=None if a is None else a["clear"] * 1e3,
                                  est_ok=b is not None, est_clear_mm=None if b is None else b["clear"] * 1e3,
-                                 est_plan_true_clear_mm=None if tcl[key] is None else tcl[key] * 1e3)
+                                 est_plan_true_clear_mm=None if tcl[key] is None else tcl[key] * 1e3,
+                                 truth_plan_split=spt[key], est_plan_split=spe[key])
     for c in res["cases"].values():
         c["danger"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < 0.0)                  # penetration of the true geometry
         c["below_tier"] = bool(c["est_ok"] and c["est_plan_true_clear_mm"] is not None and c["est_plan_true_clear_mm"] < 0.4)   # under the lowest clearance tier (0.4 mm) the rook ladder accepts

@@ -168,7 +168,7 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
     the border estimate (it only places the scan) and of the two-view plane height."""
     S = bm.square_mm
     c, u, v = _axes(bm)
-    ests, bws, strips = [], [], []
+    ests, bws, strips, views_of = [], [], [], []
     fcs = _fcams(cams, size, images, shifts)
     for name, im in images.items():
         cam = fcs[name]
@@ -224,6 +224,7 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
                 mu = np.dot(n_out, B - cam.centre) / den
                 ests.append(float((cam.centre + mu * dt)[2] - table_z))
                 strips.append(used_strip)
+                views_of.append(name)
                 bws.append(float(np.dot(n_out, B - c) - 4 * S))              # the wall is vertical: its base point on the table IS the board's outer edge
     if not ests:
         return dict(thickness_mm=None, sigma_mm=15.0, n=0)
@@ -233,7 +234,8 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
     bw = np.array(bws)
     bmed = float(np.median(bw))
     bmad = float(1.4826 * np.median(np.abs(bw - bmed)))
-    return dict(thickness_mm=med, sigma_mm=float(max(0.7, mad / np.sqrt(max(len(e) / 2, 1)))), n=len(e), spread_mm=mad, border_wall_mm=bmed, border_wall_spread_mm=bmad, strip_frac=float(np.mean(strips)))
+    return dict(thickness_mm=med, sigma_mm=float(max(0.7, mad / np.sqrt(max(len(e) / 2, 1)))), n=len(e), spread_mm=mad, border_wall_mm=bmed, border_wall_spread_mm=bmad, strip_frac=float(np.mean(strips)),
+                per_view={v: dict(median=float(np.median([x for x, w in zip(e, views_of) if w == v])), n=int(sum(1 for w in views_of if w == v))) for v in set(views_of)})
 
 
 def corner_shifts(bm, cams, corner_px, size):
@@ -266,6 +268,48 @@ def _reliable(th, z_two_view=None):
     return bool(ok and (z_two_view is None or abs(th["thickness_mm"] - z_two_view) < tol))
 
 
+def board_consistency(thickness, z_two_view, z_final, border_wall, border_frame, plane_from_bases=None):
+    """Do the independent height / border witnesses agree? Witnesses of the board-top height: the wall step (thickness), the corner-fit plane of the two
+    views (`z_two_view`, 2.7 mm median / 5 mm p95 error alone), the piece bases (`plane_from_bases`, a diagnostic of the full piece fit), the per-view wall
+    estimates; of the border: the wall base and the frame edge. A consistent-but-wrong wall (black wall on a black frame: 17.3 mm thick for 10 mm, border
+    +18 mm, spread 0.1 mm) must not pass: hard disagreements -> 'board_geometry_uncertain' with the candidate range and a conservative fallback.
+    Hard: |thickness - corner z| > 7.5; wall vs frame border > 4 mm unless the specific dark-strip cue AND the corner z both back the wall; piece
+    bases vs the used height > 4. Soft (two needed): the two views' wall heights differ > 6 mm, only the generic colour-step cue, thickness vs corner z > 4.5.
+    -> dict(status, reasons, z_candidates_mm, fallback)."""
+    th = thickness or {}
+    t = th.get("thickness_mm")
+    hard, soft = [], []
+    cands = {"corner_fit": z_two_view}
+    if t is not None:
+        cands["wall_thickness"] = t
+    if plane_from_bases is not None:
+        cands["piece_bases"] = plane_from_bases
+    dt = None if t is None else abs(t - z_two_view)
+    strip = th.get("strip_frac", 0.0)
+    if dt is not None and dt > 7.5:
+        hard.append(f"wall thickness {t:.1f} mm vs corner-fit height {z_two_view:.1f} mm")
+    if border_wall is not None and border_frame is not None and abs(border_wall - border_frame) > 4.0:
+        if not (strip >= 0.6 and dt is not None and dt <= 4.5):
+            hard.append(f"wall-base border {border_wall:.1f} mm vs frame-edge border {border_frame:.1f} mm")
+    if plane_from_bases is not None and abs(plane_from_bases - z_final) > 4.0:
+        hard.append(f"piece bases put the board top at {plane_from_bases:.1f} mm, used {z_final:.1f} mm")
+    pv = th.get("per_view") or {}
+    if len(pv) >= 2 and all(v["n"] >= 3 for v in pv.values()):
+        m = [v["median"] for v in pv.values()]
+        if max(m) - min(m) > 6.0:
+            soft.append(f"views disagree on the wall height ({min(m):.1f} vs {max(m):.1f} mm)")
+    if t is not None and strip < 0.3:
+        soft.append("only the generic colour-step cue (no dark wall strip)")
+    if dt is not None and dt > 4.5:
+        soft.append(f"thickness differs from the corner-fit height by {dt:.1f} mm")
+    ok = not hard and len(soft) < 2
+    v = [x for x in cands.values() if x is not None]
+    return dict(status="ok" if ok else "board_geometry_uncertain", reasons=hard + soft, z_candidates_mm=cands,
+                fallback=None if ok else dict(top_z_mm=float(max(v)), z_range_mm=[float(min(v)), float(max(v))], thickness_mm=None,
+                                              border_mm=None if border_wall is None and border_frame is None else float(min(x for x in (border_wall, border_frame) if x is not None)),
+                                              action="wrist look at the board edge, or ask the user to confirm the board height; until then plan with the highest candidate height (jaws grip a little high, never into the board) and the smaller border"))
+
+
 def refine_board(images, cams, corner_px, size):
     """Playing-area fit (#35) + thickness + border, iterated so that the plane height used for rectification is the measured one and each
     view's corner offset is accounted for. Returns (BoardModel with border_mm / thickness_mm / z set, info dict with sigmas and view shifts)."""
@@ -288,11 +332,13 @@ def refine_board(images, cams, corner_px, size):
         br = measure_border(images, cams, bm, size, sh)
     elif th2["thickness_mm"] is not None and (th["thickness_mm"] is None or th2.get("spread_mm", 9) < th.get("spread_mm", 9)):
         th = th2
+    br_frame = dict(br)
     if th.get("border_wall_mm") is not None and _reliable(th, bm0.top_surface_z_mm) and th["n"] >= 4 and th.get("border_wall_spread_mm", 9.0) < 3.0 and 0.0 <= th["border_wall_mm"] <= 90.0:
         # the wall base on the table plane is the outer edge, whatever the frame looks like (printed coordinates, inlays, a table-coloured frame)
         br = dict(br, border_mm=float(th["border_wall_mm"]), sigma_mm=float(max(1.0, th["border_wall_spread_mm"] / np.sqrt(th["n"] / 2))), source="wall base")
     bm.border_mm = br["border_mm"]
     bm.thickness_mm = th["thickness_mm"]
     th["reliable"] = bool(_reliable(th, bm0.top_surface_z_mm))
-    info = dict(thickness=th, border=br, z_two_view_mm=bm0.top_surface_z_mm, shifts={v: s_.tolist() for v, s_ in sh.items()})
+    cons = board_consistency(th, bm0.top_surface_z_mm, bm.top_surface_z_mm, th.get("border_wall_mm"), br_frame.get("border_mm"))
+    info = dict(consistency=cons, thickness=th, border=br, border_frame=br_frame, z_two_view_mm=bm0.top_surface_z_mm, shifts={v: s_.tolist() for v, s_ in sh.items()})
     return bm, info
