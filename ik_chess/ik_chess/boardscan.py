@@ -70,6 +70,6 @@ class BoardScan:
     def flagged(self, position, min_conf=0.4, max_n=8, min_mag_mm=3.0):
         """Squares to re-centre, most displaced first: off_centre flag, conf >= min_conf (knights and low-confidence pieces are left to the wrist look)."""
         est = self.scan(position)
-        out = [(sq, e) for sq, e in est.items() if not sq.startswith("_") and e.get("off_centre") and e.get("conf", 0) >= min_conf and e.get("magnitude_mm", 0) >= min_mag_mm]
+        out = [(sq, e) for sq, e in est.items() if not sq.startswith("_") and e.get("off_centre") and e.get("conf", 0) >= (0.25 if e.get("letter") == "N" else min_conf) and e.get("magnitude_mm", 0) >= min_mag_mm]
         out.sort(key=lambda t: -t[1]["magnitude_mm"])
         return out[:max_n], est

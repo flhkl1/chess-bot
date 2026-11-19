@@ -862,7 +862,11 @@ class Skills(Motion):
         else:                                        # believed hold pose: piece pressed against the fixed pad (r_g from the TCP
             tcp = w.d.site_xpos[self.rb["site"]]     # along -jaw axis), upright, base on the board; transverse error stays unseen
             j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
-            Tp[:3, 3] = [tcp[0] - rg * j[0], tcp[1] - rg * j[1], w.L.board_top + 0.0003]
+            n_ = np.array([-j[1], j[0]])                  # transverse direction (along the pad): the jaws do not move the piece along it, so the refined estimate gives it
+            base_ = np.array([tcp[0] - rg * j[0], tcp[1] - rg * j[1]])
+            t_ = float(np.clip((np.asarray(self.est_xy, float) - base_) @ n_, -0.02, 0.02)) if getattr(self, "est_xy", None) is not None else 0.0
+            self.hold_transverse_mm = round(t_ * 1000, 1)
+            Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.board_top + 0.0003]
         self.rel = np.linalg.inv(T) @ Tp
         self.held = name
         self.grasp_plan = dict(plan, g_hold=g_hold)
