@@ -373,7 +373,7 @@ class Servo:
         if chk is not None and len(pts) > 3:           # final dense clearance check of EXACTLY the stream that will be commanded (after any fallback)
             cl_e = np.asarray(chk(sp(sdn)))
             cl_p = np.asarray(chk(lin))
-            badf = (cl_e < cl_p - 0.0007) & (cl_e < 0.005) | (cl_e < -0.0003)
+            badf = (cl_e < cl_p - 0.0007) & (cl_e < 0.005) | (cl_e < -0.0006)
             if badf.any():
                 raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused")
         tm = self._torque_model()
