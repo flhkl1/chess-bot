@@ -1,0 +1,98 @@
+[
+ {
+  "set": "follower stall",
+  "edge": "front",
+  "qs_free_SF_at_lam09": 0.6798361818097001,
+  "qs_clamp_pull_N": 9.091268254168892,
+  "sim_free_max_lift_mm": 46.5779745009507,
+  "sim_free_slip_mm": 1569.9956471424084,
+  "sim_clamps_max_lift_mm": 0.1859111780040815,
+  "sim_clamps_slip_mm": 0.10427534743681395,
+  "sim_clamp_max_pull_N": 9.057220320102791,
+  "sim_clamp_max_shear_N": 8.960928879998942
+ },
+ {
+  "set": "follower stall",
+  "edge": "rear",
+  "qs_free_SF_at_lam09": 0.9423570567652623,
+  "qs_clamp_pull_N": 1.1958326087448747,
+  "sim_free_max_lift_mm": 0.7332629419437184,
+  "sim_free_slip_mm": 1368.5867767104228,
+  "sim_clamps_max_lift_mm": 0.019609609584608778,
+  "sim_clamps_slip_mm": 0.21731367373151497,
+  "sim_clamp_max_pull_N": 0.9469658302887551,
+  "sim_clamp_max_shear_N": 12.59292187754966
+ },
+ {
+  "set": "follower stall",
+  "edge": "left",
+  "qs_free_SF_at_lam09": 0.9079598699357827,
+  "qs_clamp_pull_N": 2.4805273471884295,
+  "sim_free_max_lift_mm": 0.7461200519908112,
+  "sim_free_slip_mm": 1548.0366424906942,
+  "sim_clamps_max_lift_mm": 0.058158079852526495,
+  "sim_clamps_slip_mm": 0.15880273406154002,
+  "sim_clamp_max_pull_N": 2.3617453896159666,
+  "sim_clamp_max_shear_N": 8.254602966736776
+ },
+ {
+  "set": "follower stall",
+  "edge": "right",
+  "qs_free_SF_at_lam09": 0.8986586453657408,
+  "qs_clamp_pull_N": 2.4791435458367608,
+  "sim_free_max_lift_mm": 1.6441751056182323,
+  "sim_free_slip_mm": 3059.807787365139,
+  "sim_clamps_max_lift_mm": 0.05442772783990739,
+  "sim_clamps_slip_mm": 0.2895894049059948,
+  "sim_clamp_max_pull_N": 2.188873714108396,
+  "sim_clamp_max_shear_N": 15.049338978790402
+ },
+ {
+  "set": "leader hand 30 N",
+  "edge": "front",
+  "qs_free_SF_at_lam09": 0.8850026724161767,
+  "qs_clamp_pull_N": 2.508416578290213,
+  "sim_free_max_lift_mm": 141.7469132111786,
+  "sim_free_slip_mm": 18.046213499734844,
+  "sim_clamps_max_lift_mm": 0.05469838999733537,
+  "sim_clamps_slip_mm": 0.02891503430806242,
+  "sim_clamp_max_pull_N": 2.6639752142136945,
+  "sim_clamp_max_shear_N": 2.197338816067784
+ },
+ {
+  "set": "leader hand 30 N",
+  "edge": "rear",
+  "qs_free_SF_at_lam09": 1.2063793216126664,
+  "qs_clamp_pull_N": 0.0,
+  "sim_free_max_lift_mm": 0.09037992173705714,
+  "sim_free_slip_mm": 95.41276994052937,
+  "sim_clamps_max_lift_mm": 0.0,
+  "sim_clamps_slip_mm": 0.14080547728025278,
+  "sim_clamp_max_pull_N": 0.0,
+  "sim_clamp_max_shear_N": 7.7133151113465255
+ },
+ {
+  "set": "leader hand 30 N",
+  "edge": "left",
+  "qs_free_SF_at_lam09": 1.1327378615929482,
+  "qs_clamp_pull_N": 0.0,
+  "sim_free_max_lift_mm": 0.027975665255806567,
+  "sim_free_slip_mm": 26.18122574631536,
+  "sim_clamps_max_lift_mm": 2.560631508219391e-05,
+  "sim_clamps_slip_mm": 0.07373975863199768,
+  "sim_clamp_max_pull_N": 0.0,
+  "sim_clamp_max_shear_N": 3.978688196461778
+ },
+ {
+  "set": "leader hand 30 N",
+  "edge": "right",
+  "qs_free_SF_at_lam09": 1.1697053263980874,
+  "qs_clamp_pull_N": 0.0,
+  "sim_free_max_lift_mm": 0.02391156056767013,
+  "sim_free_slip_mm": 21.583962800405306,
+  "sim_clamps_max_lift_mm": 0.00011065298987332495,
+  "sim_clamps_slip_mm": 0.08349430012426122,
+  "sim_clamp_max_pull_N": 0.0,
+  "sim_clamp_max_shear_N": 4.253418251369947
+ }
+]
