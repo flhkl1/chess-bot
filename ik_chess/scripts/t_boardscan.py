@@ -36,13 +36,19 @@ pl.rk, pl.mo = 1, mos[1]; pl.events, pl.t_ply, pl.adjust_log, pl.ctx = [], 0.0, 
 import mujoco; mujoco.mj_forward(w.m, w.d)
 flagged, est = pl.scan.flagged(b)
 print("offset pieces:", {n: (sq, round(m, 1)) for n, (sq, m) in true0.items()})
+allest = pl.scan.scan(b)
+print("est at the offset squares:", {sq: (round(allest[sq]["magnitude_mm"], 1), round(allest[sq]["conf"], 2), bool(allest[sq]["off_centre"])) for n, (sq, m) in true0.items() if sq in allest})
+true_all = {L.square_of_xy(w.pos(n)[:2]): float(np.linalg.norm(w.pos(n)[:2] - L.square_xy(L.square_of_xy(w.pos(n)[:2]))) * 1000) for n in w.names if L.square_of_xy(w.pos(n)[:2])}
+print("true offsets over 3 mm (incl. the setup jitter):", {s: round(v, 1) for s, v in true_all.items() if v > 3})
 print("flagged:", [(sq, round(e["magnitude_mm"], 1), round(e["conf"], 2)) for sq, e in flagged])
-for rk in (1, 0):                                  # each robot re-centres the pieces on its half
-    pl.rk, pl.mo = rk, mos[rk]
-    pl._recentre_flagged([(sq, e) for sq, e in flagged if (int(sq[1]) <= 4) == (rk == 1)], b, "test")
-    mos[rk].go_home()
+pl.rk, pl.mo = 1, mos[1]
+pl.start_of_turn_check(b)
+mos[1].go_home()
 after = {n: round(float(np.linalg.norm(w.pos(n)[:2] - L.square_xy(L.square_of_xy(w.pos(n)[:2]))) * 1000), 1) for n in pick}
 print("log:", pl.scan_log)
+print("adjust_log:", [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in r.items()} for r in pl.adjust_log])
+print("true offset squares:", {L.square_of_xy(w.pos(n)[:2]) if False else sq: round(m, 1) for n, (sq, m) in true0.items()})
 print("offsets after (mm):", after)
 print("knocked:", w.knocked(before, set(pick)))
+print("worst offset after, offset pieces only (mm):", max(after.values()), "| pieces within 2 mm:", sum(1 for v in after.values() if v <= 2.0), "of", len(after))
 print("rescan flagged:", [(sq, round(e["magnitude_mm"], 1)) for sq, e in pl.scan.flagged(b)[0]])

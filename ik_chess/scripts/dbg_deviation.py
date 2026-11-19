@@ -24,6 +24,7 @@ if knocked:
     print(knocked, "first moves > 3 mm at frame", first_move)
 tot_dev = []
 ALL = []
+LOC = []
 for p in plans:
     k = p["robot"]; kin = w.kins[k]; qa = w.meta["robots"][k]["qadr"][:5]
     f0, f1 = p["f0"], p["f1"]
@@ -46,6 +47,7 @@ for p in plans:
         i = first_move - f0
         near = f"  <-- first contact in this segment: deviation at contact {d[max(0,i-2):i+3].max():.1f} mm"
     if allp:
+        n_ = len(d); LOC.append((d[: max(1, n_ // 5)].mean(), d[n_ // 5: max(n_ // 5 + 1, 4 * n_ // 5)].mean(), d[4 * n_ // 5:].mean(), float(np.argmax(d)) / n_, p['kind']))
         ALL.append((d.max(), np.percentile(d, 95), sat, jerk)); continue
     print(f"{p['kind']:9s} robot {k} frames {f0}-{f1}: planned pts {len(pts)}, max deviation {d.max():.1f} mm, median {np.median(d):.1f}, saturated {sat*100:.0f}% of frames{near}")
     tot_dev.append(d.max())
@@ -53,3 +55,12 @@ for p in plans:
 if allp and ALL:
     A = np.array(ALL)
     print(f"ALL SEGMENTS n={len(A)}: max deviation over the game {A[:,0].max():.1f} mm, median of segment maxima {np.median(A[:,0]):.1f} mm, p95 of deviation (median over segments) {np.median(A[:,1]):.1f} mm; frames saturated: mean {A[:,2].mean()*100:.1f}%, max {A[:,2].max()*100:.0f}%; rms jerk (median over segments) {np.median(A[:,3]):.0f} rad/s^3")
+
+if allp and LOC:
+    import collections
+    byk = collections.defaultdict(list)
+    for a, b, c, pos, k in LOC:
+        byk[k].append((a, b, c, pos))
+    for k, v in byk.items():
+        v = np.array(v)
+        print(f"{k:9s} n={len(v)}: mean deviation first 20% {v[:,0].mean():.1f} mm, middle {v[:,1].mean():.1f} mm, last 20% {v[:,2].mean():.1f} mm; position of the max along the segment (0-1) median {np.median(v[:,3]):.2f}")

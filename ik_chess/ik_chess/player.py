@@ -242,11 +242,10 @@ class Player:
                 self.sq2name[rt] = rook
                 # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
                 # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
-                for _round in range(2):          # at most two passes: a re-centring grasp can disturb the neighbour, and the second look fixes that
-                    a1 = self.maybe_adjust(mover, t, thresh=0.003)
-                    a2 = self.maybe_adjust(rook, rt, thresh=0.003)
-                    if not (a1 or a2):
-                        break
+                # rook first, king LAST: the logs show the king (centred to 1.6-1.9 mm by its own re-centring) being pushed 10 mm off again by the rook's
+                # look/grasp next to it, so whatever is handled last must be the piece that is hardest to leave alone. No second pass (it moves the neighbour again).
+                self.maybe_adjust(rook, rt, thresh=0.003)
+                self.maybe_adjust(mover, t, thresh=0.003)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
@@ -332,18 +331,49 @@ class Player:
             name = self.sq2name.get(sq)
             if name is None:
                 continue
-            ok = self.maybe_adjust(name, sq, thresh=0.003)
+            ok = self._recentre_one(name, sq, e)
             done.append(dict(sq=sq, piece=name, scan_mm=round(e["magnitude_mm"], 1), sigma_mm=round(e["sigma_mm"], 1), adjusted=bool(ok),
                              true_mm=round(float(np.linalg.norm(self.w.pos(name)[:2] - self.w.L.square_xy(sq)) * 1000), 1)))
         self.scan_log.append(dict(tag=tag, ply=self.ctx.get("ply") if self.ctx else None, flagged=done))
 
+    def _recentre_one(self, name, sq, e):
+        """j'adoube one piece found by the board scan: announce, grasp it where the scan puts it (the wrist camera refines that at the hover, as in any pick),
+        set it down on the square centre. (The old path measured with the wrist camera first, but from the parking pose the piece is not in view: score -1e9.)"""
+        mo, w = self.mo, self.w
+        c = w.L.square_xy(sq)
+        est = c + np.array([e["dx_mm"], e["dy_mm"]]) / 1000.0
+        rec = dict(sq=sq, score=float(e.get("conf", 0.0)), measured_mm=float(e["magnitude_mm"]), before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), source="scan")
+        self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
+        self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
+        mo.no_relax = True
+        try:
+            mo.pick(name, est)
+            mo.place(c, where=("sq", sq))
+            rec["after_mm"] = float(np.linalg.norm(w.pos(name)[:2] - c) * 1000)
+            rec["adjusted"] = True
+        except Fail as ex:
+            rec["adjusted"], rec["failed"] = False, f"{ex.phase}: {ex.why}"
+            if mo.held is not None:
+                try:
+                    mo.put_down()
+                    rec["put_back"] = True
+                except Fail:
+                    mo.held = None
+                    raise
+        finally:
+            mo.no_relax = False
+        self.adjust_log.append(rec)
+        return rec["adjusted"]
+
     def start_of_turn_check(self, board):
         """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
         piece, ours or the opponent's, more than 3 mm off its square centre, before the move."""
-        flagged, est = self.scan.flagged(board)
-        if flagged:
+        for rnd in range(3):               # closed loop: scan, re-centre what is flagged, scan again (a grasp-and-place is only good to a few mm without a lift-and-look)
+            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
+            if not flagged:
+                break
             self.mo.flush()
-            self._recentre_flagged(flagged, board, "start_of_turn")
+            self._recentre_flagged(flagged, board, f"start_of_turn_r{rnd}")
 
     def post_place_check(self, board, mv, names_sqs):
         """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off."""
