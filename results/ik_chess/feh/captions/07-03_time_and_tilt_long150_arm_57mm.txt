@@ -1,0 +1,1 @@
+Time per move (sim seconds, includes clock press and return home; captures and castling take two pick-and-places) and the maximum gripper tilt used per move: the planner is limited to 15 deg, as required by the all-squares-green reach criterion.

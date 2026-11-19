@@ -5,7 +5,8 @@
 > (2) ~~the real-mesh grasp check for c7-f7 in the start position~~ **DONE 2026-11-18**: all 32 start-position pieces plan collision-free on the long arm with the pan axis >= max(100 mm, border + 50 mm) (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28); `layout.recommended_gap()`, PR #62);
 > (3) the measured spring rate (hang-weight test in the README section "Choosing and testing the spring").
 > (4) the splice FE for the two-piece links (structural agent, [#53](https://github.com/flhkl1/chess-bot/issues/53)) before printing the two-piece version;
-> (5) the anti-tip verification ([#61](https://github.com/flhkl1/chess-bot/issues/61)): the base hold-down below (4 corner screws) is the current recommendation; a no-screw variant for demo tables and a free-base physics check are in progress, and the capacities are still assumptions until measured.
+> (5) the anti-tip verification ([#61](https://github.com/flhkl1/chess-bot/issues/61)): the base hold-down below (4 corner M4 bolts into T-nuts/inserts; plain #8 screws are not enough, PR #66) is the current recommendation; a no-screw variant for demo tables and a free-base physics check are in progress, and the capacities are still assumptions until measured.
+> (6) **structural fixes of 2026-11-18 (issue #67):** the splice is now **bearing-type** (116 mm plates, 8 x 3 mm steel dowel pins per link reamed to 3.0 mm, 16 mm tenon, re-torque step) and the **leader forearm's elbow-end yoke is printed standing on its cheek face** (layers parallel to the arm plane; use the two-piece forearm for the leader); both need the structural agent's re-run FE before printing the two-piece links or the leader forearm;
 > **Until then, print only the fit gauges and ONE upper arm, and measure its fit and sag.**
 >
 > **PRINTER CHOICE:** the one-piece long links fit only the Bambu X1C, diagonally. The **two-piece (spliced) links** (`slicer/<printer>/6_split_*.3mf`, `stl/split/`) fit a Prusa MK3S+ straight (and any bed of at least 180 mm), at the cost of 1 h 15 m and about 15 g more per link on the X1C and 8 bolts and 8 nyloc nuts per link (`README.md`, "Two-piece links"). Choose **one-piece on the X1C** (stiffer; preferred if the splice FE in #53 says so) **or two-piece on the MK3S+/any 210 mm bed**; do not mix: all four links of a robot pair should be the same kind.
@@ -23,7 +24,7 @@ Both arms need the long links, a **reprinted shoulder bracket with the spring st
 - [ ] Email supernode@lists.berkeley.edu (draft in `SUPERNODE.md`): filament available? booking? may a print run while you wait? Say it is eight prints of 3.5-5.5 h each.
 - [ ] **One-piece long plates print only on the Bambu X1C** (neither fits the MK3S+); on the MK3S+ print the two-piece links (below). Ask whether the X1C can be booked for several sessions; otherwise use a print service (see "If a print fails").
 - [ ] Copy this folder to a USB stick: at minimum `stl/long_arm/`, `stl/springs/`, `stl/optional/wrist_hexnut_camera_mount.stl`, `upstream/SO-ARM100/STL/Gauges/`, `slicer/bambu_x1c/`, `PRINT_SETTINGS.md`.
-- [ ] Order the spring pack, the two 12 V 5 A supplies, plywood, #8 wood screws and M5 bolts (shopping list in `README.md`) and **test the springs** (hang-weight test) before the arm is finished.
+- [ ] Order the spring pack, the two 12 V 5 A supplies, plywood, M4 T-nuts/inserts with M4 x 40 bolts and O12 washers, and M5 bolts (shopping list in `README.md`) and **test the springs** (hang-weight test) before the arm is finished.
 
 ## Bring
 
@@ -74,19 +75,22 @@ With the upper arm on the shoulder and the follower powered (or by hand), hold i
 4. **Springs:** one per arm, spec in `README.md` (0.306 N/mm, 70 mm free length, rated for 40 N and 180 mm extended); printed anchors included; the spring must be **tested** before use.
 5. **Wrist camera mount:** default print. **Overhead mount parts:** not needed.
 6. **Material:** PLA for the links (FEA: safety factor at least 12 on strength); PETG only for small parts near hot servos.
-7. **Base plate:** cut 250 x 250 x 12 mm plywood, pan axis 45 mm from its front edge (drawing in `drawings/`), **held down at its four corners with #8 x 45 mm wood screws into a bench board** (clamps at the rear edge do not work: stability study, PR #54); pan axis 100 mm from the nearest board edge (structural agent).
+7. **Base plate:** cut 250 x 250 x 12 mm plywood, pan axis 45 mm from its front edge (drawing in `drawings/`), **held down at its four corners: M4 T-nut or insert in an 18 mm bench board, M4 x 40 bolt, O12 washer (plain #8 screws are not enough; clamps alone are not allowed)**; pan axis 100 mm from the nearest board edge; stability spec in `README.md` section 4 and `docs/ANTI_TIP.md` (PR #66).
 
 ## If you print the two-piece links (MK3S+ or any bed of at least 180 mm)
 
-Per link: piece A, piece B, one splice-plate print (`slicer/<printer>/6_split_{upper,forearm}_{A,B,plates}.3mf`); the shoulder bracket with the spring strut is unchanged (3 h 28 m on the X1C, 8 h 15 m on the MK3S+). Print piece B of the upper arm (the one with the spring ear) first, then fit the splice on that link before printing the rest. Bring 8 x M3 x 20 mm socket cap screws and 8 M3 nyloc nuts per link (32 of each for four links; shopping list in `BOM.md`) and a 2.5 mm hex key.
+Per link: piece A, piece B, one splice-plate print (`slicer/<printer>/6_split_{upper,forearm}_{A,B,plates}.3mf`); the shoulder bracket with the spring strut is unchanged (3 h 28 m on the X1C, 8 h 15 m on the MK3S+). Print piece B of the upper arm (the one with the spring ear) first, then fit the splice on that link before printing the rest. **The splice is bearing-type (issue #67): bring, per link, 8 x M3 x 20 mm socket cap screws, 8 M3 nyloc nuts and 8 x 3 mm steel dowel pins (32 of each for four links), a 2.5 mm hex key and a 3.0 mm drill bit in a pin vise** (shopping list in `BOM.md`; assembly, reaming and the re-torque step in `ASSEMBLY.md`).
+
+**Leader forearm: use the two-piece forearm and print piece A UPRIGHT** (`6_split_forearm_A_yup`, standing on its cheek face, 6 perimeters, 5 mm brim, supports under the far cheek): the elbow-end horn-screw holes see the hand load in the layer plane instead of across the layers (structural finding: the flat print failed at about 11 N). The follower may keep the one-piece forearm.
 
 | Plate (3MF) | X1C | MK3S+ |
 | --- | --- | --- |
-| `6_split_upper_A` (144 x 52) | 2 h 33 m, 61 g | 6 h 10 m, 58 g |
-| `6_split_upper_B` (152 x 70, ear) | 3 h 06 m, 85 g | 7 h 38 m, 81 g |
-| `6_split_upper_plates` (4 plates) | 56 m, 25 g | 2 h 01 m, 23 g |
-| `6_split_forearm_A` (154 x 65) | 2 h 00 m, 51 g | 4 h 53 m, 49 g |
-| `6_split_forearm_B` (140 x 52) | 1 h 47 m, 50 g | 4 h 29 m, 47 g |
-| `6_split_forearm_plates` (4 plates) | 40 m, 15 g | 1 h 27 m, 14 g |
+| `6_split_upper_A` | 2 h 36 m, 60 g | 6 h 12 m, 57 g |
+| `6_split_upper_B` | 3 h 20 m, 89 g | 8 h 03 m, 85 g |
+| `6_split_upper_plates` | 1 h 13 m, 30 g | 2 h 34 m, 29 g |
+| `6_split_forearm_A` | 2 h 06 m, 52 g | 5 h 05 m, 50 g |
+| `6_split_forearm_A_yup` | 3 h 19 m, 71 g | 7 h 16 m, 67 g |
+| `6_split_forearm_B` | 1 h 53 m, 50 g | 4 h 39 m, 48 g |
+| `6_split_forearm_plates` | 0 h 53 m, 19 g | 1 h 54 m, 18 g |
 
-Per arm (upper arm + forearm + bracket): X1C 6 h 35 m + 4 h 26 m + 3 h 28 m = 14 h 29 m, 367 g; MK3S+ 15 h 49 m + 10 h 49 m + 8 h 15 m = 34 h 53 m, 349 g. OrcaSlicer estimates, not measured. If a splice FE or a real test says the splice is too soft, print the one-piece links on the X1C.
+Per link: upper arm X1C 7 h 09 m, 179 g, MK3S+ 16 h 49 m, 171 g; forearm X1C 4 h 52 m, 121 g, MK3S+ 11 h 38 m, 116 g (the leader forearm with piece A upright costs about 1 h and 20 g more on the X1C). OrcaSlicer estimates, not measured. If the splice FE or a real test says the splice is too soft, print the one-piece links on the X1C.

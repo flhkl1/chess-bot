@@ -1,0 +1,1 @@
+Placement error of the moved piece (distance from the square centre, mm) for successful moves; dotted line = the adjust threshold. Wrist refinement removes the 5-10 mm piece-offset error that the square-centre-only mode leaves.

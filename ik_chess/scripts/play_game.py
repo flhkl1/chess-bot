@@ -41,6 +41,11 @@ def main():
     ap.add_argument("--render-only", action="store_true", help="render <prefix>.trace.npz and exit")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
+    ap.add_argument("--piece-set", default="polyhaven_staunton", help="kripner (lathe) | polyhaven_staunton | khronos_abeautifulgame (real Staunton meshes, asymmetric knights)")
+    ap.add_argument("--near-gap", type=float, default=None, help="pan axis to playing area (m); default = the arm rule")
+    ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
+    ap.add_argument("--time-base", type=float, default=1500.0, help="chess clock: seconds per side (FIDE Art. 6), default 25 min")
+    ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
@@ -49,10 +54,13 @@ def main():
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
     sq = a.square or default_square(a.arm)
-    L = layout_for(sq, a.arm, two_robots=True, border=a.border)
-    w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset)
+    L = layout_for(sq, a.arm, two_robots=True, border=a.border, piece_set=a.piece_set, **({'near_gap': a.near_gap} if a.near_gap else {}))
+    w = SimWorld(L, seed=a.seed, arm=a.arm, offset_frac=a.offset, knight_tidy=not a.random_knights)
     w.reset_arms()
-    mos = [Skills(w, k) for k in range(2)]
+    import os as _os
+    mos = [Skills(w, k, log=(print if _os.environ.get('IK_VERBOSE') else None)) for k in range(2)]
+    for _m in mos:
+        _m.log_ik = bool(_os.environ.get('IK_VERBOSE'))
     ref = None
     if a.mode == "wrist":
         from ik_chess.vision import Refiner
@@ -61,6 +69,8 @@ def main():
     pl.adjust = a.adjust
     board = chess.Board()
     pl.reset(board)
+    from ik_chess.clock import ChessClock, TimeControl
+    ChessClock(w, TimeControl(a.time_base, a.time_inc))      # counts the side to move down in sim time; presses come from physics contact
     from ik_chess.record import Trace
     tr = Trace(w, every=4)
     tr.attach_skills(mos)
@@ -73,9 +83,14 @@ def main():
     if a.resume and os.path.exists(state_f):
         st = pickle.load(open(state_f, "rb"))
         pl.restore(st["ck"])
+        a.title = a.title or st.get("title", "")          # a resumed run keeps the title of the first run (the overlay must not change mid-game)
         tr.q, tr.cap, tr.flag, tr.n = st["tr"][:4]
         if len(st["tr"]) > 4:
             tr.ctrl, tr.tau, tr.plans = st["tr"][4:7]
+        if len(st["tr"]) > 7:
+            tr.events, tr.plyarr, tr.aborted = st["tr"][7:10]
+        if len(st["tr"]) > 10:
+            tr.clk = st["tr"][10]
         log, start = st["log"], st["ply"]
         for mv in moves[:start]:
             board.push(mv)
@@ -90,19 +105,16 @@ def main():
         mark = tr.mark()
         tr.ply = i + 1
         n_fail = []
-        def on_restore(k, mark=mark):
-            tr.truncate(mark)
-            n_fail.append(k)
-        r, nre = pl.play_with_retries(board, mv, a.retries, on_restore)
+        r, nre = pl.play_with_retries(board, mv, a.retries)          # no state restore: retries continue from the real state
         print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
               f"wall={time.time() - t_start:.0f}s", flush=True)
         log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
-                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline))
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, min_clear_mm=r.min_clear_mm, clear_violations=r.clear_violations, err_king_mm=r.err_king_mm, err_rook_mm=r.err_rook_mm, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
-        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
+        json.dump(dict(args=vars(a), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
     tr.hold(60)

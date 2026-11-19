@@ -1,0 +1,14 @@
+/tmp/dibs-fdc580e1-job-760/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-760/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-760/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-760/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 Nf3 normal OK retries=0 err=9.0mm t=11.3s knocked=[] tilt=0 wall=17s
+2 Nf6 normal OK retries=0 err=9.5mm t=11.4s knocked=[] tilt=0 wall=33s
+3 c4 normal OK retries=0 err=1.4mm t=8.8s knocked=[] tilt=0 wall=42s
+4 b6 normal OK retries=0 err=1.1mm t=8.9s knocked=[] tilt=0 wall=49s
+5 d4 normal OK retries=0 err=2.1mm t=8.7s knocked=[] tilt=0 wall=54s
+6 e6 normal OK retries=0 err=0.3mm t=9.4s knocked=[] tilt=0 wall=61s
+7 g3 normal OK retries=0 err=4.0mm t=9.3s knocked=[] tilt=0 wall=68s
+8 Ba6 normal OK retries=0 err=2.2mm t=8.9s knocked=[] tilt=0 wall=79s
+9 Qc2 normal FAIL travel_to_pick: no clear transport path retries=3 err=nanmm t=0.0s knocked=[] tilt=0 wall=390s
+plies ok 8 of 60 first-try ok 8 total sim time 77 s

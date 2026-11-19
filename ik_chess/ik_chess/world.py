@@ -22,10 +22,11 @@ def quat_to_mat(q):
 
 class SimWorld:
     def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="short",
-                 style="walnut"):
+                 style="walnut", knight_tidy=False):
         self.L = layout
         self.rng = np.random.default_rng(seed)
         self.offset_frac = offset_frac
+        self.knight_tidy = knight_tidy            # knights face the opponent (+-15 deg) instead of a random yaw (the other pieces are lathes)
         self.arm = arm
         self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style)
         self.d = mujoco.MjData(self.m)
@@ -60,6 +61,12 @@ class SimWorld:
             s.set_pose(self.home_q[k])
 
     # ---- placement with random offsets ---------------------------------------------------------
+    def start_yaw(self, name):
+        if self.knight_tidy and self.typ[name] == "N":
+            face = 1.0 if self.white[name] == self.L.robot_white[0] else -1.0     # robot 0's colour sits on the near side and faces away from the robot
+            return np.deg2rad(self.L.yaw_deg) + face * np.pi / 2 + self.rng.uniform(-0.26, 0.26)
+        return self.rng.uniform(0, 2 * np.pi)
+
     def put(self, name, xy, yaw=0.0, z=None):
         a = self.qadr[name]
         self.d.qpos[a:a + 3] = [xy[0], xy[1], (self.L.board_top if z is None else z) + 0.0005]
@@ -188,7 +195,7 @@ def _setup(self, board: "chess.Board", frac=None):
             if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
                 xy = cand
                 break
-        self.put(n, xy, self.rng.uniform(0, 2 * np.pi))
+        self.put(n, xy, self.start_yaw(n))
         placed.append((xy, rad))
         sq2name[sqn] = n
         self.where[n] = ("sq", sqn)
