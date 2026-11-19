@@ -2,6 +2,7 @@
 Optional inset (a second camera, e.g. the overhead view, in a corner) and a caption line (set `rec.caption`)."""
 from __future__ import annotations
 
+import os
 import subprocess
 
 import cv2
@@ -12,9 +13,23 @@ from . import clock as ckmod
 from . import springviz
 
 
+NVENC_CQ_OFFSET = 6
+
+
+def video_codec_args(crf=18, encoder=None):
+    """ffmpeg encoder arguments. `encoder` (default: $IK_ENCODER, else libx264): 'libx264' = CPU, CRF `crf`, preset veryfast;
+    'nvenc' = h264_nvenc on the GPU, constant-quality VBR at cq = crf + NVENC_CQ_OFFSET. Measured on az95c (scripts/encode_quality.py, 3 clips):
+    cq 24 beats libx264 CRF 18 on PSNR (+2 dB) and SSIM (+0.003) at ~25% more bytes; cq 26 ties it."""
+    encoder = encoder or os.environ.get("IK_ENCODER", "libx264")
+    if encoder == "nvenc":
+        return ["-vcodec", "h264_nvenc", "-pix_fmt", "yuv420p", "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-cq", str(crf + NVENC_CQ_OFFSET), "-b:v", "0",
+                "-spatial-aq", "1", "-temporal-aq", "1", "-rc-lookahead", "20"]
+    return ["-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", "veryfast"]
+
+
 class Recorder:
     def __init__(self, world, path, cam="threeq", size=(960, 540), fps=25, every=2, inset=None, inset_frac=0.30,
-                 crf=28, clock_inset=True):
+                 crf=28, clock_inset=True, encoder=None):
         self.w, self.cam, self.size, self.every, self.n = world, cam, size, every, 0
         self.inset, self.inset_frac = inset, inset_frac
         self.caption = ""
@@ -31,8 +46,7 @@ class Recorder:
             self.r2 = mujoco.Renderer(world.m, isz[1], isz[0])
         self.proc = subprocess.Popen(
             ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{size[0]}x{size[1]}",
-             "-r", str(fps), "-i", "-", "-an", "-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf),
-             "-preset", "veryfast", str(path)], stdin=subprocess.PIPE)
+             "-r", str(fps), "-i", "-", "-an", *video_codec_args(crf, encoder), str(path)], stdin=subprocess.PIPE)
         world.clock.hooks.append(self)
 
     def __call__(self, srv):
@@ -180,7 +194,7 @@ class Trace:
 
 
 def _render_chunk(args):
-    path, idx, out, cam, size, inset, crf, fps, hq, interp = args
+    path, idx, out, cam, size, inset, crf, fps, hq, interp, encoder = args
     import pickle
 
     from . import scene
@@ -198,7 +212,7 @@ def _render_chunk(args):
         pass
     w = _W()
     w.m, w.d, w.clock = model, d, type("C", (), {"hooks": []})()
-    rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf)
+    rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf, encoder=encoder)
     Q, CAP = z["q"], z["cap"]
     CLK = z["clk"] if "clk" in z.files else None
     n = len(Q)
@@ -224,28 +238,26 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
     return out
 
 
-def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=6, crf=18, indices=None, fps=25, hq=True, interp=1):
+def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
     `indices`: frames to render (time-lapse), default all."""
-    import concurrent.futures as cf
-    import os
     import tempfile
     n = len(np.load(path)["q"])
     idx = np.arange(n) if indices is None else np.asarray(indices)
     import shutil
     tmp = tempfile.mkdtemp()
     try:
-        return _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out)
+        return _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder or os.environ.get("IK_ENCODER", "libx264"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)       # /tmp is RAM: never leave the chunk parts behind
 
 
-def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out):
+def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder):
     import concurrent.futures as cf
     import os
     k = max(1, workers)
     chunks = [c for c in np.array_split(idx, k) if len(c)]
-    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp) for j, c in enumerate(chunks)]
+    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp, encoder) for j, c in enumerate(chunks)]
     with cf.ProcessPoolExecutor(max_workers=k) as ex:
         parts = list(ex.map(_render_chunk, jobs))
     lst = os.path.join(tmp, "list.txt")

@@ -34,7 +34,7 @@ trays and clock outside the border, border 15-50 mm (optional raised lip). The r
 
 ## Run
 ```
-export MUJOCO_GL=osmesa            # EGL on the GPU for the final renders (through dibs)
+export MUJOCO_GL=osmesa            # game sims: osmesa is fine (perception renders are 1.4% of wall); EGL on the GPU for the video renders
 PY=/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python
 $PY ik_chess/scripts/t_all.py normal capture castle_q ep promo              # IK_ARM=short|extended|long  IK_MODE=oracle|nowrist|wrist
 $PY ik_chess/scripts/eval_sim.py --out r.jsonl --trials 20 --arm long --mode wrist --adjust --retries 3
@@ -67,3 +67,12 @@ Licences: `ik_chess/assets/so101/LICENSE-vla-chess-Apache-2.0` (arm model and co
 - Related subprojects: arm choice #31 / #44 / #52 (`src/robot/arms/`), board geometry #35 / PR #37 (`board_model.json`,
   `src/robot/board_geometry.py`), overhead camera placement #20 / PR #57 (`src/pieces/camera/`), wrist probe #21, wrist camera module #30,
   real-arm runner #38.
+
+## GPU / speed notes (issue #107, measured on the RTX 4060 laptop, 8 GB)
+- Game sims: rendering for perception is 1.4% of wall (2 renders per ply); EGL gives identical results (scores differ in the 3rd decimal). Keep osmesa.
+  IK was ~70% of the wall: `IK_SOLVER=closed` (default off) switches `Kin.solve` to the closed form in `ik_closed.py`
+  (6-ply game 205 s -> 81 s; solutions differ from damped-LS at mm level, all plies ok).
+- Video render (`render_trace`): CPU-bound (Python spring/clock geoms + GL), linear in workers, and each worker holds ~1.7-2 GB of VRAM at 1080p/8xMSAA/8192 shadow map.
+  Use workers = cpus = 4 with libx264 (--vram 8G), or 3 workers with `IK_ENCODER=nvenc` (NVENC needs VRAM headroom for its CUDA context: 4 workers + nvenc ran out of memory).
+  NVENC (h264_nvenc, cq = crf+6 = 24) beats libx264 CRF 18 on PSNR/SSIM but gave no wall-clock win (<1%).
+  `dibs submit --cpus 4 --mem 3G --vram 8G --time 10m -- env MUJOCO_GL=egl TMPDIR=$HOME/.cache/claude-scratch/gpu/tmp $PY scripts/play_game.py ... --render-only --workers 4`
