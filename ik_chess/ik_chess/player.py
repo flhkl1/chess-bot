@@ -142,6 +142,7 @@ class Player:
         if (lo_ < off < 0.5 * w.L.square and sc > (0.45 if thresh is None else 0.3)) or force:
             self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")          # Art. 4.2: announce before touching a piece to adjust it
             self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
+            mo.no_relax = True
             try:
                 mo.pick(name, est)
                 mo.place(c, where=("sq", sq))
@@ -151,6 +152,8 @@ class Player:
                 rec["adjusted"] = False
                 rec["failed"] = f"{e.phase}: {e.why}"
                 mo.held = None
+            finally:
+                mo.no_relax = False
         else:
             rec["adjusted"] = False
         self.adjust_log.append(rec)

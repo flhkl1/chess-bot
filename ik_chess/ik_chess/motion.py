@@ -169,6 +169,7 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.no_relax = False            # re-centring grasps (j'adoube) never use the relaxed/slide-in tiers: they must not touch neighbours
         self.plan_sink = None          # callable(dict) -> None: receives every executed trajectory (planned TCP polyline) for traces / viewers
         self._kind = "move"
         self._reach = {}
@@ -618,18 +619,24 @@ class Skills(Motion):
         goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
         chains = [[goal]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct first, then via the ready pose / lifted arcs
         chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
+        paths = []
         for chain in chains:
             pts, prev = [], q0
             for q in chain:
                 pts += self._joint_path(prev, q)
                 prev = q
-            if self.check(pts, self.held, self.rel) >= 0.0005:
-                self._go(pts)
-                self.at_home = True
-                self._kind = "park"
-                self._emit("home")
-                self._ev("home")
-                return True
+            paths.append((pts, self.check(pts, self.held, self.rel)))
+        # the servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: take the chain with the most
+        # clearance, preferring >= 4 mm, then >= 1.5 mm, then the old 0.5 mm floor (first chain wins within a tier: direct first)
+        for thr in (0.004, 0.0015, 0.0005):
+            for pts, cl in paths:
+                if cl >= thr:
+                    self._go(pts)
+                    self.at_home = True
+                    self._kind = "park"
+                    self._emit("home")
+                    self._ev("home")
+                    return True
         raise Fail("home", "no collision-free path home")
 
     # ---- pick ------------------------------------------------------------------------------------
@@ -696,7 +703,7 @@ class Skills(Motion):
                         qs = None
                     else:                      # shifted column blocked: re-plan the descent on the refined centre, bridge checked
                         plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
-                        if plan2 is None or plan2.get("blocked"):      # other headings did not clear: horizontal slide-in at the grasp height, 0.4 mm margin
+                        if (plan2 is None or plan2.get("blocked")) and not self.no_relax:      # other headings did not clear: horizontal slide-in at the grasp height, 0.4 mm margin
                             mc0, si0 = self.min_clear, self.slide_in
                             self.min_clear, self.slide_in = min(mc0, 0.0004), True
                             try:

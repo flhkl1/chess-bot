@@ -79,6 +79,7 @@ def main():
     if a.resume and os.path.exists(state_f):
         st = pickle.load(open(state_f, "rb"))
         pl.restore(st["ck"])
+        a.title = a.title or st.get("title", "")          # a resumed run keeps the title of the first run (the overlay must not change mid-game)
         tr.q, tr.cap, tr.flag, tr.n = st["tr"][:4]
         if len(st["tr"]) > 4:
             tr.ctrl, tr.tau, tr.plans = st["tr"][4:7]
@@ -107,7 +108,7 @@ def main():
             break
         board.push(mv)
         json.dump(dict(args=vars(a), plies=log), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
-        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted), log=log, ply=i + 1), open(state_f + ".tmp", "wb"))
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
     tr.hold(60)
