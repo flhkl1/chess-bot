@@ -19,6 +19,7 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
+PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.003        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
@@ -169,6 +170,9 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
+        self.clear_log = []              # (path kind, minimum arm-to-piece clearance in mm along the executed path; the piece being handled is ignored)
+        self.focus = None
         self.no_relax = False            # re-centring grasps (j'adoube) never use the relaxed/slide-in tiers: they must not touch neighbours
         self.plan_sink = None          # callable(dict) -> None: receives every executed trajectory (planned TCP polyline) for traces / viewers
         self._kind = "move"
@@ -337,7 +341,7 @@ class Motion:
         k = next((i for i, d in enumerate(ds) if d >= self.min_clear), len(ds))
         if k == len(ds) or min(ds[k:]) < self.min_clear or min(ds[:k] or [1]) < -0.0003:
             return min(ds)
-        return 1.0
+        return min(ds[k:])          # >= min_clear: the real minimum clearance after the leaving stretch
 
     def line(self, p0, p1, n=None):
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
@@ -404,7 +408,14 @@ class Motion:
                     break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:
-                b = max(good, key=lambda c: c[0])
+                if self.rank_neighbours and len(good) > 1:
+                    # the clearance above includes the piece being grasped (always ~the pad margin); rank the headings by the clearance to
+                    # everything ELSE (the neighbours): fingers go on the side away from the nearest neighbour
+                    nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
+                    b = max(nb, key=lambda t: t[0])[1]
+                    self.log(f"  grasp heading by neighbour clearance: yaw {np.degrees(b[1]):.0f} ({max(t[0] for t in nb)*1000:.1f} mm to the neighbours)")
+                else:
+                    b = max(good, key=lambda c: c[0])
                 return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
             if cands:
                 self.log(f"  grasp tilt {tilt}: {len(cands)} IK-feasible yaws, best clearance {max(c[0] for c in cands)*1000:.1f} mm")
@@ -446,6 +457,12 @@ class Motion:
             if self.plan_sink is not None:
                 sink_pts = [self.kin.fk(q[:5])[0] for q in self._pq[:: max(1, len(self._pq) // 50)]]
                 sink_f0 = getattr(getattr(self, "trace", None), "frames", lambda: 0)()
+            if self._kind != "press":
+                try:
+                    ds_ = [self.cl.min_dist(q, self.held, self.rel, ignore=(self.focus,) if self.focus else ()) for q in self.densify(self._pq)[::3]]
+                    self.clear_log.append((self._kind, round(float(min(ds_)) * 1000, 2)))
+                except Exception:
+                    pass
             (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
             if self.plan_sink is not None:
                 self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))
@@ -484,6 +501,7 @@ class Motion:
         yaw_now = np.arctan2(j[1], j[0])
         tilt_now = float(np.degrees(np.arccos(np.clip(-a[2], -1, 1))))
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
+        fallback = None
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
@@ -516,8 +534,13 @@ class Motion:
             qs6 = self.with_g(qs, g)
             cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
-            if cl >= self.min_clear:
+            if cl >= PREF_CLEAR:
                 return qs6
+            if cl >= self.min_clear and fallback is None:
+                fallback = qs6                  # acceptable but tight: keep looking for a path with the preferred clearance first
+        if fallback is not None:
+            self.log(f"{label}: no path with {PREF_CLEAR*1000:.0f} mm clearance, using the best tight one")
+            return fallback
         if q_goal is not None:       # last resort: joint-space bridge to the planned column-top configuration (always IK-feasible, collision-checked)
             q0 = self.q_now()
             qg = np.append(np.asarray(q_goal, float)[:5], g)
@@ -580,9 +603,10 @@ class Skills(Motion):
         n = max(2, int(np.ceil(np.abs(b[:5] - a[:5]).max() * n_per_rad)))
         return [a + (b - a) * i / n for i in range(1, n + 1)]
 
-    def leave_home(self):
-        """home -> ready (joint-space, checked). No-op unless the arm is parked at home."""
-        if not getattr(self, "at_home", True):
+    def leave_home(self, lazy=False):
+        """home -> ready (joint-space, checked). No-op unless the arm is parked at home. lazy=True: do not move at all; the caller plans its
+        transport straight from the parking pose (no detour over the board centre) and calls leave_home() itself if that fails."""
+        if not getattr(self, "at_home", True) or lazy:
             return
         q0 = self.q_now()
         r = self.ready_pose().copy()
@@ -617,7 +641,7 @@ class Skills(Motion):
         goal = np.array(self.w.home_q[self.k], float).copy()
         goal[5] = q0[5]
         goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
-        chains = [[goal]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct first, then via the ready pose / lifted arcs
+        chains = [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct, lifted arcs straight home, then via the ready pose
         chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
         paths = []
         for chain in chains:
@@ -628,7 +652,7 @@ class Skills(Motion):
             paths.append((pts, self.check(pts, self.held, self.rel)))
         # the servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: take the chain with the most
         # clearance, preferring >= 4 mm, then >= 1.5 mm, then the old 0.5 mm floor (first chain wins within a tier: direct first)
-        for thr in (0.004, 0.0015, 0.0005):
+        for thr in (PREF_CLEAR, 0.002, 0.0005):
             for pts, cl in paths:
                 if cl >= thr:
                     self._go(pts)
@@ -645,13 +669,15 @@ class Skills(Motion):
         w = self.w
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
+        self.focus = name
         self._kind = "approach"
-        self.leave_home()
+        self.leave_home(lazy=True)
+        seed = self.ready_pose()[:5] if getattr(self, "at_home", True) else self.q_now()[:5]       # IK seed: a board-side pose when parked
         sc_ = max(1.0, self.w.L.piece_scale)
         keep = None
         for bump in (0.0, 0.003 * sc_, 0.006 * sc_):     # grasp a little higher when the gripper body is the obstacle
             self.gh_bump = bump
-            plan = self.plan_descent(name, c_xy, self.q_now()[:5], self.z_top)
+            plan = self.plan_descent(name, c_xy, seed, self.z_top)
             if plan is not None and not plan.get("blocked"):
                 break
             if plan is not None and (keep is None or plan["clear"] > keep[0]["clear"]):
@@ -671,7 +697,14 @@ class Skills(Motion):
         top_tcp = self.kin.fk(qs[0])[0]
         self.srv.q_cmd = self.srv.q_cmd.copy()
         # open while travelling
-        path = self.travel_either(top_tcp, plan, qs, g_open, label="travel_to_pick")
+        try:
+            path = self.travel_either(top_tcp, plan, qs, g_open, label="travel_to_pick")          # straight from wherever the arm is
+        except Fail:
+            if not getattr(self, "at_home", True):
+                raise
+            self.leave_home()                                                                       # fall back: via the ready pose
+            path = self.travel_either(top_tcp, plan, qs, g_open, label="travel_to_pick")
+        self.at_home = False
         self.est_xy = np.asarray(c_xy, float)
         self.log(f"pick {name}: plan tilt {plan['tilt']} yaw {np.degrees(plan['yaw']):.0f} top tcp {np.round(top_tcp,3)} top tilt {self.kin.tilt_yaw_deg(qs[0][:5])[0]:.1f} q_top {np.round(qs[0][:5],2)} q_now {np.round(self.q_now()[:5],2)}")
         qs0 = qs

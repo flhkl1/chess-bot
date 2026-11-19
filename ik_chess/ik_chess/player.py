@@ -31,6 +31,8 @@ class MoveResult:
     adjusts: list = field(default_factory=list)
     events: list = field(default_factory=list)
     err_king_mm: float = float('nan')
+    min_clear_mm: float = float('nan')
+    clear_violations: list = field(default_factory=list)
     err_rook_mm: float = float('nan')
     max_tilt: float = 0.0
 
@@ -106,21 +108,22 @@ class Player:
     def _relocate_low(self, name, a, b, sc, adjust=True):
         """relocate with a LOW grasp first (lowest carry height, what the arm can reach next to its own base), less low and finally the
         normal grasp when the neighbours do not leave room for the low one (only failures before the grasp are retried)."""
-        last = None
+        last, oe0 = None, self.mo.open_extra
         for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
+            self.mo.open_extra = min(oe0, 0.004)        # open the jaws only as wide as the piece needs (+4 mm): the fingers stay away from the neighbour
             self.mo.lean_search = False
             self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in = 0.0, 0.0006, False, False
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in = 0.0, 0.0006, False, False
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
@@ -174,6 +177,8 @@ class Player:
         if "before" not in ctx:
             ctx["before"] = w.snapshot()
         before = ctx["before"]            # knocks are judged against the state at the START of the ply (a retry continues from the real state)
+        for s_ in self.skills:
+            s_.clear_log = []
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -275,6 +280,9 @@ class Player:
         self.emit("ply_end", self.rk, None, None, mv.uci() + (" ok" if res.ok else " FAIL " + res.phase))
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
+        cl_ = [x for s_ in self.skills for x in s_.clear_log]
+        res.min_clear_mm = min([x[1] for x in cl_], default=float('nan'))
+        res.clear_violations = [x for x in cl_ if x[1] < 5.0]
         res.max_tilt = float(max(self.mo.tilt_used, default=0.0))
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         if not self._retrying:
