@@ -726,8 +726,9 @@ class Skills(Motion):
         # the servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: take the chain with the most
         # clearance, preferring >= 4 mm, then >= 1.5 mm, then the old 0.5 mm floor (first chain wins within a tier: direct first)
         for thr in (PREF_CLEAR, 0.002, 0.0005):
-            for pts, cl in paths:
+            for ci, (pts, cl) in enumerate(paths):
                 if cl >= thr:
+                    self.log(f"go_home: chain {ci}/{len(paths)} chosen at tier {thr*1000:.1f} mm (clearance {cl*1000:.1f} mm), {len(pts)} pts, q0 {np.round(q0, 2)}")
                     self._go(pts)
                     self.at_home = True
                     self._kind = "park"
@@ -1001,7 +1002,7 @@ class Skills(Motion):
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         self._open(g_rel, rate=RELEASE_RATE)
-        self.srv.wait(0.1)
+        self.srv.wait(0.4)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
         zb_ = w.L.board_top
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
             self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")

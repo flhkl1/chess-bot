@@ -24,7 +24,8 @@ print("q0", np.round(q0, 2), "TCP", np.round(mo.kin.fk(q0[:5])[0], 3))
 r = mo.ready_pose().copy(); r[5] = q0[5]; r[4] = q0[4]
 goal = np.array(w.home_q[k], float).copy(); goal[5] = q0[5]; goal[4] = q0[4]
 print("goal", np.round(goal, 2), "ready", np.round(r, 2))
-chains = {"direct": [goal]}
+fold = np.array([q0[0], goal[1], goal[2], goal[3], q0[4], q0[5]])
+chains = {"fold": [fold, goal], "direct": [goal]}
 for i, mids in enumerate(mo._mids(q0, goal)[1:]):
     chains[f"lifted{i}"] = mids + [goal]
 for i, mids in enumerate(mo._mids(q0, r)):
@@ -44,3 +45,27 @@ for nm, chain in chains.items():
             worst = (d, who)
     zmin = min(mo.kin.fk(qq[:5])[0][2] for qq in pts)
     print(f"{nm:10s} check {cl*1000:7.1f} mm  true min {worst[0]*1000:7.1f} mm {worst[1][3] if worst[1] else ''}/{worst[1][2] if worst[1] else ''}  lowest TCP z {zmin:.3f}  npts {len(pts)}")
+
+import sys as _s
+nm = "lifted0"
+pts, prev = [], q0
+for qq in chains[nm]:
+    pts += mo._joint_path(prev, qq); prev = qq
+rb = w.meta["robots"][k]
+print("\nTCP (world) along", nm, "(every 6th sample):")
+for i, qq in enumerate(pts[::6]):
+    for a, v in zip(rb["qadr"], qq):
+        w.d.qpos[a] = v
+    mujoco.mj_kinematics(w.m, w.d)
+    print("  ", i * 6, np.round(w.d.site_xpos[rb["site"]], 3), "joints", np.round(qq[:5], 2))
+print("\nchosen by go_home (tiers 5 mm, 2 mm, 0.5 mm; first chain in this order wins within a tier):")
+for thr in (0.005, 0.002, 0.0005):
+    for nm, chain in chains.items():
+        pts, prev = [], q0
+        for qq in chain:
+            pts += mo._joint_path(prev, qq)
+            prev = qq
+        if mo.check(pts, mo.held, mo.rel) >= thr:
+            print("  tier", thr * 1000, "mm ->", nm)
+            raise SystemExit
+

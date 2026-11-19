@@ -37,7 +37,7 @@ def test_press_and_go_home_at_the_narrow_border():
     w.clock.hooks.append(hook)
     r = pl.play(b, chess.Move.from_uci("e2e4"))
     assert r.ok, (r.phase, r.why)
-    assert not r.touches and r.nontarget_max_disp_mm <= 0.5, (r.touches, r.nontarget_max_disp_mm)
+    assert not any(v > 0 for v in r.touches.values()) and not r.drag and r.nontarget_max_disp_mm <= 0.5, (r.touches, r.drag, r.nontarget_max_disp_mm)   # a zero count is a drag entry, not a touch
     low = [s for s in samples if s[1] < L.board_top + tallest + 0.010 and s[0] == pl.rk]
     # while parking or leaving the clock the gripper may be over the board footprint only above the tallest piece
     assert not low, f"{len(low)} samples of the {pl.rk}-arm gripper over the board below {1000*(L.board_top+tallest+0.010):.0f} mm during park/press/retreat; lowest {min(s[1] for s in low):.3f}"
