@@ -115,6 +115,7 @@ def render_episode(args):
     ep = g.episode(next(p for p in g.plies() if p["ply"] == ply_n))
     Q = resample(ep["q"], g.period)
     d = mujoco.MjData(g.model)
+    g.model.vis.quality.offsamples = 0            # no MSAA for training frames (the stock dataset's renders have none either)
     rend = mujoco.Renderer(g.model, size[1], size[0])
     rend.scene.flags[mujoco.mjtRndFlag.mjRND_FOG] = True
     out = {"overhead": [], "wrist": []}
@@ -204,7 +205,7 @@ def main():
                     ds.add_frame({"observation.state": S[t], "action": A[t], "observation.images.overhead": im["overhead"][t],
                                   "observation.images.wrist": im["wrist"][t], "task": ep["task"]})
                 ds.save_episode()
-                labels[len(labels)] = dict(game=prefix.name, ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
+                labels[len(labels)] = dict(game=prefix.name, hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")), ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
                                            err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
                                            eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S),
