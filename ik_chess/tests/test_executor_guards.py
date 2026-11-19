@@ -132,3 +132,15 @@ def test_command_outside_joint_range_is_refused():
         mo._go([q0, q1])
     assert e.value.phase == "torque"
     assert np.abs(mo.srv.q()[:5] - q0[:5]).max() < 0.02
+
+
+def test_tracking_rule_catches_the_g004_runaway_command():
+    """Replay of the old pin trace (frames 640-760, white arm after the clock press): the measured pan stops at its limit (1.94 rad) while the command runs to +7.48 rad.
+    The tracking-monitor rule (measured angle vs command lagging by more than 0.08 rad for consecutive samples) must fire early in the swing."""
+    from ik_chess.arm import first_lag_violation
+    d = np.load(Path(__file__).parent / "fixtures" / "g004_pin_ctrl_q.npz")
+    err = np.abs(d["q"] - d["ctrl"]).max(1)
+    i = first_lag_violation(err, limit=0.08, ticks=2)            # trace samples are 4 control ticks apart: 2 samples = 8 ticks > the monitor's 5
+    assert i is not None, "the rule did not fire on the runaway command"
+    assert d["ctrl"][:, 0].max() > 7.0 and d["q"][:, 0].max() < 2.0
+    assert d["q"][i, 0] < 1.0, f"fired too late: the measured pan was already at {d['q'][i, 0]:.2f} rad"
