@@ -5300,16 +5300,133 @@
    "paused": false,
    "state_restores": 0,
    "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 44,
+   "san": "Qb7",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.429263069122033,
+   "sim_s": 16.900000000002642,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "b7",
+     "score": 0.7951511030099634,
+     "measured_mm": 9.513148795220232,
+     "before_mm": 9.429263188335105,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     5.14
+    ],
+    [
+     "released",
+     7.02
+    ],
+    [
+     "pressed",
+     9.34
+    ],
+    [
+     "home",
+     16.9
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 13589,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "c8b7",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 13653,
+     "t": 5.14,
+     "arm": 0,
+     "piece": "b_Q_0",
+     "sq": "c8",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 13677,
+     "t": 7.02,
+     "arm": 0,
+     "piece": "b_Q_0",
+     "sq": "b7",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 13706,
+     "t": 9.34,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 13800,
+     "t": 16.9,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 13800,
+     "t": 16.9,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "c8b7 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 1000.0,
+   "clear_violations": [],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
   }
  ],
  "clock": {
-  "episodes": 2,
-  "registered": 2,
-  "switches": 1,
+  "episodes": 3,
+  "registered": 3,
+  "switches": 2,
   "ignored": 1,
   "missed": 0,
-  "rem_w": 1485.3200000000224,
-  "rem_b": 1492.240000000007,
+  "rem_w": 1477.6400000000294,
+  "rem_b": 1493.0200000000154,
   "flag": {
    "w": false,
    "b": false
