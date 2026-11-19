@@ -20,7 +20,7 @@ BORDER = 0.025
 def layout():
     if "@" in name:            # an existing planner set scaled to a board: e.g. polyhaven_staunton@57 (the sim's current x1.84 pieces)
         base, sq = name.split("@")
-        return layout_for(float(sq) * 1e-3, "long", border=BORDER, two_robots=True, near_gap=0.100, piece_set=base)
+        return layout_for(float(sq) * 1e-3, "long", border=BORDER, two_robots=True, near_gap=0.100, piece_set=base).with_(piece_scale=float(sq) * 1e-3 / 0.0309)   # uncapped: the old x(square/30.9 mm) scale (layout_for now caps the king at 95 mm)
     return ps.layout_for_set(name, "long", square_mm=sq_over, border=BORDER)
 
 

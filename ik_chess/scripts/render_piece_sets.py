@@ -17,7 +17,7 @@ W, H = 1920, 1080
 def layout(n):
     if "@" in n:
         b, s = n.split("@")
-        return layout_for(float(s) * 1e-3, "long", border=0.025, two_robots=True, near_gap=0.100, piece_set=b)
+        return layout_for(float(s) * 1e-3, "long", border=0.025, two_robots=True, near_gap=0.100, piece_set=b).with_(piece_scale=float(s) * 1e-3 / 0.0309)   # uncapped: the old x(square/30.9 mm) scale (layout_for now caps the king at 95 mm)
     return ps.layout_for_set(n)
 
 
