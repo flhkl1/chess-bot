@@ -110,12 +110,12 @@ def apply(spec, L, seed=11):
     sk.content_type = "image/png"
     spec.visual.rgba.fog = [0.93, 0.89, 0.80, 1.0]
     spec.visual.map.fogstart, spec.visual.map.fogend = 1.6, 5.5
-    spec.visual.headlight.ambient = [0.24, 0.236, 0.228]
-    spec.visual.headlight.diffuse = [0.14, 0.14, 0.135]
+    spec.visual.headlight.ambient = [0.27, 0.265, 0.255]
+    spec.visual.headlight.diffuse = [0.16, 0.16, 0.155]
     spec.visual.headlight.specular = [0.05, 0.05, 0.05]
     # ---- board: veneer squares, cherry frame with coordinates ---------------------------------------------------------
     light_src, dark_src = rd("square_light.jpg"), rd("square_dark.jpg")
-    pl = _patches(light_src, N_PATCH, (140, 184, 214), rng)           # BGR means: maple / boxwood veneer
+    pl = _patches(light_src, N_PATCH, (112, 168, 212), rng)           # BGR means: maple / boxwood veneer
     pd = _patches(dark_src, N_PATCH, (58, 80, 112), rng)               # walnut / cherry veneer
     names = {"l": [], "d": []}
     for kind, pp in (("l", pl), ("d", pd)):
@@ -158,7 +158,7 @@ def apply(spec, L, seed=11):
         W.add_light(name=name, pos=list(pos), dir=list(d / np.linalg.norm(d)), type=typ, cutoff=cutoff, exponent=2.0, diffuse=list(diffuse),
                     specular=[specular] * 3, ambient=list(ambient), castshadow=shadow)
 
-    light("env_key_a", c + [-0.30, -0.35, 1.85], True, [0.27, 0.263, 0.255], 0.30)
-    light("env_key_b", c + [-0.42, -0.25, 1.85], True, [0.27, 0.263, 0.255], 0.30)
-    light("env_fill", c + [0.65, -0.1, 0.9], False, [0.13, 0.137, 0.15], 0.1, cutoff=90)
-    light("env_rim", c + [0.45, 0.75, 0.55], False, [0.16, 0.152, 0.14], 0.3, cutoff=80)
+    light("env_key_a", c + [-0.30, -0.35, 1.85], True, [0.35, 0.34, 0.328], 0.30)
+    light("env_key_b", c + [-0.42, -0.25, 1.85], True, [0.35, 0.34, 0.328], 0.30)
+    light("env_fill", c + [0.65, -0.1, 0.9], False, [0.20, 0.21, 0.23], 0.1, cutoff=90)
+    light("env_rim", c + [0.45, 0.75, 0.55], False, [0.24, 0.228, 0.21], 0.3, cutoff=80)
