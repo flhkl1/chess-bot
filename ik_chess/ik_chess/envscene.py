@@ -110,12 +110,12 @@ def apply(spec, L, seed=11):
     sk.content_type = "image/png"
     spec.visual.rgba.fog = [0.93, 0.89, 0.80, 1.0]
     spec.visual.map.fogstart, spec.visual.map.fogend = 1.6, 5.5
-    spec.visual.headlight.ambient = [0.30, 0.29, 0.27]
-    spec.visual.headlight.diffuse = [0.20, 0.20, 0.19]
+    spec.visual.headlight.ambient = [0.24, 0.236, 0.228]
+    spec.visual.headlight.diffuse = [0.14, 0.14, 0.135]
     spec.visual.headlight.specular = [0.05, 0.05, 0.05]
     # ---- board: veneer squares, cherry frame with coordinates ---------------------------------------------------------
     light_src, dark_src = rd("square_light.jpg"), rd("square_dark.jpg")
-    pl = _patches(light_src, N_PATCH, (160, 199, 224), rng)           # BGR means: maple / boxwood veneer
+    pl = _patches(light_src, N_PATCH, (140, 184, 214), rng)           # BGR means: maple / boxwood veneer
     pd = _patches(dark_src, N_PATCH, (58, 80, 112), rng)               # walnut / cherry veneer
     names = {"l": [], "d": []}
     for kind, pp in (("l", pl), ("d", pd)):
@@ -141,7 +141,7 @@ def apply(spec, L, seed=11):
     board.add_geom(name="frame_top", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, 0.00015], pos=[0, 0, L.board_thick + 0.00015],
                    material="m_frame_top", contype=0, conaffinity=0)
     # ---- pieces: lacquered boxwood / ebony (white kept near-neutral: the wrist locator masks pieces by chroma) ---------
-    _set_mat(spec, "m_white", rgba=[0.95, 0.93, 0.89, 1], specular=0.75, shininess=0.85, reflectance=0.03)
+    _set_mat(spec, "m_white", rgba=[0.94, 0.935, 0.925, 1], specular=0.6, shininess=0.8, reflectance=0.02)
     _set_mat(spec, "m_black", rgba=[0.075, 0.07, 0.065, 1], specular=0.9, shininess=0.9, reflectance=0.05)
     # ---- trays, clock --------------------------------------------------------------------------------------------------
     _set_mat(spec, "m_tray", rgba=[0.15, 0.25, 0.21, 1], specular=0.05, shininess=0.1)
@@ -158,7 +158,7 @@ def apply(spec, L, seed=11):
         W.add_light(name=name, pos=list(pos), dir=list(d / np.linalg.norm(d)), type=typ, cutoff=cutoff, exponent=2.0, diffuse=list(diffuse),
                     specular=[specular] * 3, ambient=list(ambient), castshadow=shadow)
 
-    light("env_key_a", c + [-0.30, -0.35, 1.85], True, [0.40, 0.375, 0.34], 0.35)
-    light("env_key_b", c + [-0.42, -0.25, 1.85], True, [0.40, 0.375, 0.34], 0.35)
-    light("env_fill", c + [0.65, -0.1, 0.9], False, [0.26, 0.275, 0.30], 0.1, cutoff=90)
-    light("env_rim", c + [0.45, 0.75, 0.55], False, [0.30, 0.27, 0.22], 0.4, cutoff=80)
+    light("env_key_a", c + [-0.30, -0.35, 1.85], True, [0.27, 0.263, 0.255], 0.30)
+    light("env_key_b", c + [-0.42, -0.25, 1.85], True, [0.27, 0.263, 0.255], 0.30)
+    light("env_fill", c + [0.65, -0.1, 0.9], False, [0.13, 0.137, 0.15], 0.1, cutoff=90)
+    light("env_rim", c + [0.45, 0.75, 0.55], False, [0.16, 0.152, 0.14], 0.3, cutoff=80)
