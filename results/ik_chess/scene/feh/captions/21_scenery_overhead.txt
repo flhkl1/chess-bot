@@ -1,0 +1,1 @@
+Overhead camera (the one the perception uses): the board, labels and the clock head are visible; white pieces stay near-neutral so the wrist locator's chroma mask is unchanged.

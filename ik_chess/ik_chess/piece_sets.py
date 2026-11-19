@@ -161,9 +161,11 @@ def profiles_native(name: str) -> dict:
     return out
 
 
-def register(piece_sets: dict):
+def register(piece_sets: dict, king_heights: dict | None = None):
     for name in SPECS:
         piece_sets[name] = profiles_native(name)
+        if king_heights is not None:
+            king_heights[name] = SPECS[name]["pieces"]["K"]["h"] * 1e-3
 
 
 def is_custom(pset: str) -> bool:

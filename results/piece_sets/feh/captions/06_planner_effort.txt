@@ -1,0 +1,1 @@
+The tall king shows up as planner effort, not as failure: the 116/112 mm kings and the wide-crowned Dubrovnik need 3-5x the wall time (median 220-320 s vs 60-95 s for 95 mm Staunton) and reject routes that penetrate 2-6 mm. The final grasp itself never touches the king (static sweep up to a 146 mm king).

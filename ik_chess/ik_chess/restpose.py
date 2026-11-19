@@ -332,7 +332,10 @@ def _dump(m):
     import tempfile
     key = id(m)
     if key not in _dump_cache:
-        f = tempfile.mktemp(suffix=".mjb")
+        import atexit, os
+        fd, f = tempfile.mkstemp(suffix=".mjb")
+        os.close(fd)
+        atexit.register(lambda p=f: os.path.exists(p) and os.remove(p))          # /tmp is RAM: remove at exit
         mujoco.mj_saveModel(m, f)
         _dump_cache[key] = f
     return _dump_cache[key]
