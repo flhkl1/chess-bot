@@ -77,6 +77,7 @@ SHADOW_K = (1.0, 0.8, 0.65, 0.55)
 PIECE_K = 3.5            # a non-board pixel is this piece if within PIECE_K robust standard deviations of its core colour (CIELab, per axis)
 PIECE_SD_MIN = np.array([4.0, 2.0, 2.0], np.float32)
 PIECE_L_FRAC = 0.22
+AUTO_COVERAGE = 0.10     # 'auto' keeps the colour rule when it marks at least this fraction of the footprint area around the believed position
 
 
 def _lab(img):
@@ -198,12 +199,9 @@ class WristLocator:
         """typ_name: 'pawn'...; -> (xy estimate (2,), score). Renders the wrist camera NOW."""
         w = self.w
         R, t = self._estimated_pose()
-        MODE = os.environ.get("VISION_MASK", "bg")
-        bg = None
-        if MODE == "bg":
-            inside, bg = self.bgm.background(R, t)             # renders the empty-board reference first (shares self.r)
+        MODE = os.environ.get("VISION_MASK", "auto")          # auto: colour rule when it explains the target's footprint, else the board model | bg | legacy
         self.r.update_scene(w.d, camera=self.cam)
-        img = self.r.render()
+        img = self.r.render().copy()
         mask = piece_mask(img, white)
         zb = w.L.board_top
         base = self._hull_points(typ_name, None, np.zeros(2), zb)
@@ -211,14 +209,24 @@ class WristLocator:
         best = (-1e9, g)
         W, H = self.size
         k5 = np.ones((7, 7), np.uint8)
-        if bg is not None:
-            nb, lab = self.bgm.nonboard(img, inside, bg)
-            P0 = base + np.array([g[0], g[1], 0.0])
-            px0, z0 = project(P0, R, t, self.fovy, self.size)
-            if (z0 > 0.02).all():
-                core = np.zeros((H, W), np.uint8)
-                cv2.fillConvexPoly(core, cv2.convexHull(px0.astype(np.float32)).astype(np.int32), 1)
-                core = cv2.erode(core, np.ones((9, 9), np.uint8)).astype(bool) & nb
+        core_fp, roi = None, None
+        px0, z0 = project(base + np.array([g[0], g[1], 0.0]), R, t, self.fovy, self.size)
+        if (z0 > 0.02).all():
+            core_fp = np.zeros((H, W), np.uint8)
+            cv2.fillConvexPoly(core_fp, cv2.convexHull(px0.astype(np.float32)).astype(np.int32), 1)
+            core_fp = cv2.erode(core_fp, np.ones((9, 9), np.uint8)).astype(bool)
+            roi = np.zeros((H, W), np.uint8)                   # the footprint hull at the believed position and at +-search around it
+            for dx, dy in ((0, 0), (search, 0), (-search, 0), (0, search), (0, -search)):
+                pxs, zs = project(base + np.array([g[0] + dx, g[1] + dy, 0.0]), R, t, self.fovy, self.size)
+                if (zs > 0.02).all():
+                    cv2.fillConvexPoly(roi, cv2.convexHull(pxs.astype(np.float32)).astype(np.int32), 1)
+            roi = roi.astype(bool)
+        use_bg = MODE == "bg" or (MODE == "auto" and (roi is None or mask[roi].mean() < AUTO_COVERAGE))
+        if use_bg and core_fp is not None:
+            inside, bg = self.bgm.background(R, t)             # renders the empty-board reference (shares self.r; img is a copy)
+            if bg is not None:
+                nb, lab = self.bgm.nonboard(img, inside, bg)
+                core = core_fp & nb
                 if core.sum() >= 40:
                     ct = np.median(lab[core], axis=0)
                     self._dbg = dict(nb=nb.copy(), ct=ct, core=core.copy())
