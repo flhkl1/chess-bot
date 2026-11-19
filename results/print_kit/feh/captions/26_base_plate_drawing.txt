@@ -1,3 +1,0 @@
-Base plate drawing: 250 x 250 x 12 mm plywood, cut by hand (not printed).
-Pan axis 45 mm from the front edge: the plate front edge is 68 mm from the playing area, 17 mm clear of a 51 mm board border.
-Two clamps of at least 100 N each plus 4 x M4 bolts; base bolted through its two slots. Keep the dashed 79.6 mm circle clear: the spring post sweeps it.

@@ -1,0 +1,84 @@
+{
+ "frames": 61547,
+ "episodes": 261,
+ "fps": 30,
+ "leader_vs_follower_state_mean_abs_deg": [
+  0.9103651143255664,
+  1.9961494546041214,
+  2.1225326581311337,
+  1.17274301292693,
+  0.7814230050382056,
+  2.383075751221991
+ ],
+ "stock_tcp_forward_mm": [
+  59.180242933624115,
+  319.20821129716205
+ ],
+ "stock_tcp_radial_mm_p5_p95": [
+  110.35014132042657,
+  299.6664234874805
+ ],
+ "long_tcp_radial_mm_p5_p95": [
+  123.00321731434002,
+  543.3821002032456
+ ],
+ "radial_scale_median": 1.5734988163615045,
+ "long_tcp_height_mm_p5_p95": [
+  151.65083850806465,
+  477.5962711031588
+ ],
+ "stock_tcp_height_mm_p5_p95": [
+  48.8888500239998,
+  239.01152119620667
+ ],
+ "frac_long_tcp_below_table": 0.0,
+ "frac_stock_tcp_below_table": 0.0,
+ "soft_limit_lift_rad": -0.995,
+ "frac_frames_lift_below_soft_limit": 0.021950704339772857,
+ "frac_episodes_with_any_clip": 0.18007662835249041,
+ "lift_deg_p1_p50_p99": [
+  -60.77636655885726,
+  -14.018554938957095,
+  58.31543132197111
+ ],
+ "lift_deg_min": -74.48730133473873,
+ "joint_range_deg": {
+  "shoulder_pan": [
+   -59.28222735878081,
+   45.57128726039082
+  ],
+  "shoulder_lift": [
+   -74.48730133473873,
+   62.79785340651868
+  ],
+  "elbow_flex": [
+   -97.07519623450935,
+   58.842775616794825
+  ],
+  "wrist_flex": [
+   69.2138671875,
+   104.28222304210067
+  ],
+  "wrist_roll": [
+   -90.63857574448414,
+   35.9239243393349
+  ]
+ },
+ "fk_check_grasp_to_source_cell_mm_median_p90": [
+  23.930959088319,
+  33.18871949155337
+ ],
+ "fk_check_release_to_target_cell_mm_median_p90": [
+  23.425371417844687,
+  33.26733131979607
+ ],
+ "fk_check_grasp_offset_mean_mm_arm_xy": [
+  -6.880826801609381,
+  19.233807994638305
+ ],
+ "fk_check_grasp_scatter_about_mean_mm_rms": 23.420053424787813,
+ "fk_check_n": [
+  258,
+  258
+ ]
+}

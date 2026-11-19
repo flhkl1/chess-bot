@@ -10,6 +10,7 @@ kept (board: val heatmap loss; squares: val per-square 13-class accuracy with gr
 
 import argparse
 import json
+import shutil
 import os
 import sys
 import time
@@ -59,6 +60,8 @@ def main():
     ap.add_argument("--arch", default="squares", help="squares | r18-current | r18-tight | dinos-frozen-current | dinos-ft-current | ... (stress/crop_models.py)")
     ap.add_argument("--bs_sq", type=int, default=0)
     ap.add_argument("--extra", default=None, help="JSON list of multi-style frames [{path, corners}] added to the TRAIN set (board net)")
+    ap.add_argument("--resume", action="store_true", help="continue from <out>/ckpt.pt (model, optimizer, scheduler, scaler, epoch, batch)")
+    ap.add_argument("--ckpt_every", type=int, default=1000, help="batches between full checkpoints")
     ap.add_argument("--save_last", action="store_true", help="also save the final-epoch weights as <net>_last.pt (selection by ChessReD val alone can pick a barely-adapted epoch in self-training)")
     ap.add_argument("--init", default=None, help="state_dict to start from (self-training rounds start from the previous BoardNet)")
     ap.add_argument("--extra_val", default=None, help="JSON list of multi-style val frames (square net monitoring)")
@@ -81,7 +84,25 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     DS = RealBoardDataset if a.net == "board" else RealSquareDataset
     bs = (a.bs_sq or a.bs) if a.net == "squares" else 16
-    dl = DataLoader(DS(idx, tr, True), batch_size=bs, shuffle=True, num_workers=a.workers, drop_last=True, persistent_workers=True)
+    class EpochSampler(torch.utils.data.Sampler):
+        """batches of indices for one epoch, a permutation seeded by the epoch; skip = batches already trained before a resume (skipped without loading any data)"""
+
+        def __init__(self, n, bs_):
+            self.n, self.bs, self.epoch, self.skip = n, bs_, 0, 0
+
+        def __len__(self):
+            return self.n // self.bs
+
+        def __iter__(self):
+            g = torch.Generator()
+            g.manual_seed(1234 + self.epoch)
+            perm = torch.randperm(self.n, generator=g).tolist()
+            for k in range(self.skip, self.n // self.bs):
+                yield perm[k * self.bs : (k + 1) * self.bs]
+
+    train_ds = DS(idx, tr, True)
+    sampler = EpochSampler(len(train_ds), bs)
+    dl = DataLoader(train_ds, batch_sampler=sampler, num_workers=a.workers, persistent_workers=True)
     dv = DataLoader(DS(idx, va, False), batch_size=bs, num_workers=4)
     from crop_models import make_net, param_groups
 
@@ -95,10 +116,32 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, [g["lr"] for g in opt.param_groups], total_steps=a.epochs * len(dl))
     scaler = torch.amp.GradScaler()
     best, hist = -1e9, []
-    for ep in range(a.epochs):
+    ck_path = os.path.join(a.out, "ckpt.pt")
+    ep0, bi0, tot0 = 0, 0, 0.0
+
+    def save_ckpt(ep_, bi_, tot_):
+        if shutil.disk_usage(a.out).free < 2e9:
+            print("  WARNING: < 2 GB free, checkpoint skipped", flush=True)
+            return
+        torch.save({"m": m.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "scaler": scaler.state_dict(), "scale": scale.data, "bias": bias.data, "ep": ep_, "bi": bi_, "tot": tot_, "best": best, "hist": hist}, ck_path + ".tmp")
+        os.replace(ck_path + ".tmp", ck_path)
+
+    if a.resume and os.path.exists(ck_path):
+        ck = torch.load(ck_path, map_location="cuda", weights_only=False)
+        m.load_state_dict(ck["m"])
+        opt.load_state_dict(ck["opt"])
+        sched.load_state_dict(ck["sched"])
+        scaler.load_state_dict(ck["scaler"])
+        scale.data.copy_(ck["scale"])
+        bias.data.copy_(ck["bias"])
+        ep0, bi0, tot0, best, hist = ck["ep"], ck["bi"], ck["tot"], ck["best"], ck["hist"]
+        print(f"RESUMED from epoch {ep0 + 1} batch {bi0} ({time.strftime('%H:%M:%S')})", flush=True)
+    for ep in range(ep0, a.epochs):
         m.train()
-        t0, tot = time.time(), 0.0
-        for b in dl:
+        t0, tot = time.time(), (tot0 if ep == ep0 else 0.0)
+        skip = bi0 if ep == ep0 else 0
+        sampler.epoch, sampler.skip = ep, skip  # same shuffle order after a resume; the first `skip` batches are not loaded again
+        for bi, b in enumerate(dl, start=skip):
             if a.net == "board":
                 x, hm = b[0].cuda(non_blocking=True), b[1].cuda(non_blocking=True)
                 with torch.autocast("cuda", dtype=torch.float16):
@@ -117,9 +160,10 @@ def main():
             scaler.update()
             sched.step()
             tot += loss.item()
-            nb = locals().get("nb", 0) + 1
-            if nb % 300 == 0:
-                print(f"  ep {ep + 1} batch {nb % len(dl)}/{len(dl)} loss {tot / ((nb - 1) % len(dl) + 1):.3f} {time.time() - t0:.0f}s", flush=True)
+            if (bi + 1) % 300 == 0:
+                print(f"  ep {ep + 1} batch {bi + 1}/{len(sampler)} loss {tot / (bi + 1):.3f} {time.time() - t0:.0f}s", flush=True)
+            if (bi + 1) % a.ckpt_every == 0:
+                save_ckpt(ep, bi + 1, tot)
         if a.net == "board":
             m.eval()
             with torch.no_grad():
@@ -137,6 +181,7 @@ def main():
         if score > best:
             best = score
             torch.save(m.state_dict(), os.path.join(a.out, f"{a.net}.pt"))
+        save_ckpt(ep + 1, 0, 0.0)
     json.dump({"args": vars(a), "n_train": len(tr), "n_train_real": n_real, "n_val": len(va), "history": hist, "best_val": float(best)}, open(os.path.join(a.out, "history.json"), "w"), indent=1)
 
 

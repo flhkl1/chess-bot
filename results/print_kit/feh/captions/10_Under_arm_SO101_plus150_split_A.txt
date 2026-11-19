@@ -1,0 +1,5 @@
+Forearm, two-piece: piece A (elbow side, with tenon)
+ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (follower); splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates
+Printed as shown (z up), size 156 x 65 x 24 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 6m 23s, 52 g (+6 g support); MK3S+ 5h 5m 3s, 50 g (+5 g support).
+File: stl/split/Under_arm_SO101_plus150_split_A.stl

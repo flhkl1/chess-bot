@@ -1,5 +1,0 @@
-Leader handle (stock, leader-only)
-LEADER STOCK - unchanged; reuse from the existing leader; quantity 1; leader-only stock part; print only if the existing leader lacks it
-Printed as shown (z up), size 60 x 25 x 88 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 1h 12m 58s, 34 g (+0 g support); MK3S+ 2h 54m 42s, 32 g (+0 g support).
-File: stl/stock_oriented/Handle_SO101.stl

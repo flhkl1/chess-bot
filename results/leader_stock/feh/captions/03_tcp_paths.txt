@@ -1,0 +1,1 @@
+Same angles, different hand paths: the follower's tool tip covers about 1.5-2.1 times the leader's radial distance (not a constant: the wrist-to-tip segment is not lengthened). The operator watches the follower's gripper, not the leader's hand.

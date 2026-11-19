@@ -42,7 +42,7 @@ Assumptions: Hk = 1.67 s (FIDE 95/57, USCF 3.75/2.25 in), board top zb = 23.5 mm
 - Software: extended needs none (standard `so101_follower`, re-run calibration, update the two lengths in IK/URDF). The 6-DoF arm needs the `so101e_follower` plugin, a 7th Feetech servo with ID 7 and a new calibration.
 - pi0.5: Kripner's checkpoint was trained on the stock arm's joint-space actions; the longer links move the TCP differently for the same joint angles, so re-fine-tune on demos from the new arm (the wrist camera view of the gripper is unchanged). Our IK player can use the extended model directly.
 - Wrist camera: the hex-nut mount sits on the gripper, which neither variant touches.
-- Build: extended = print two plates (the variant's `SO101_extended_links_mod.stl`) for the follower, plus two for the leader if you want joint-space teleop to feel natural, longer servo cables (+~100 mm); the variant README mentions belts, but the SO-101 is direct-geared, so there are none to re-tension.
+- Build: extended = print two plates (the variant's `SO101_extended_links_mod.stl`) for the follower, longer servo cables; the leader stays stock (user decision, see [docs/LEADER_STOCK.md](https://github.com/flhkl1/chess-bot/blob/main/docs/LEADER_STOCK.md)) (+~100 mm); the variant README mentions belts, but the SO-101 is direct-geared, so there are none to re-tension.
 
 ## Run
 ```
@@ -86,11 +86,33 @@ Only two printed links change; the servos, base, wrist and gripper are stock. St
 ![All-green frontier by border](../../../results/arm_long/fig_border_frontier.png)
 ![Heat maps of the chosen point](../../../results/arm_long/fig_heat_final.png)
 
-**Shoulder spring (required).** Without it the 12 V shoulder peaks at 2.87 N.m (stall 2.94); with it 1.63 N.m (SF 1.8). One extension spring per arm, follower and leader identical: 0.30 N/mm, 70 mm free length, <= 26 N working (31 N at the lift stops); base post on the pan-rotating shoulder part 110 mm behind and 40 mm above the lift axis; eye on the upper arm 58 mm along the link and 25 mm off its back edge. Validated in MuJoCo as a tendon ([`spring_validate.py`](../analysis/spring_validate.py), [spring.json](../../../results/arm_long/spring.json)); the print kit designs the printed post and lug and picks the Amazon spring (see below).
+**Shoulder spring (required).** Without it the 12 V shoulder peaks at 2.87 N.m (stall 2.94); with it 1.63 N.m (SF 1.8). One extension spring on the follower (the leader stays stock and needs none): 0.30 N/mm, 70 mm free length, <= 26 N working (31 N at the lift stops); base post on the pan-rotating shoulder part 110 mm behind and 40 mm above the lift axis; eye on the upper arm 58 mm along the link and 25 mm off its back edge. Validated in MuJoCo as a tendon ([`spring_validate.py`](../analysis/spring_validate.py), [spring.json](../../../results/arm_long/spring.json)); the print kit designs the printed post and lug and picks the Amazon spring (see below).
 
 ![Shoulder torque with and without the spring](../../../results/arm_long/fig_spring_torque.png)
 
 **Everything that has to work, with evidence and the open gaps:** [VERIFICATION.md](VERIFICATION.md). **How to build it** (STLs, print settings, BOM, spring, assembly): the print kit, [hardware/so101_extended_print/README.md](../../../hardware/so101_extended_print/README.md).
+
+## Other board sizes (30.9-57 mm squares; `analysis/board_sizes.py`)
+Does the FINAL long arm (+140/+150, shoulder_lift soft limit >= -58 deg) work on smaller boards, where the whole board sits close to the base? Kinematics plus MuJoCo, 7 square sizes (30.9, 35, 40, 45, 50, 55, 57 mm) x 4 borders (10, 25, 40, 51 mm) x 7 king heights per size (75-105 mm on 50-57 mm squares; FIDE C.02 ~95 mm; 1.35-1.95 x the square on smaller boards, i.e. 42-88 mm; other pieces proportional: Q 85, B 70, N 60, R 55 mm; to be swapped for the piece-set agent's table), every check with the +-10 mm base distance and +-1 deg board yaw margin. Checks: grasp pawn and king on all 64 squares at <= 15 deg; castling carry (rook foot clears the king + 10 mm over all of rank 1 and rank 8, <= 30 deg); clock press, capture tray and spare-queen holder on three different sites beside the board on the robot's side; near-square reach margin; arm self-collision clearance and neighbour-piece collisions (MuJoCo). Data: [board_sizes.json](../../../results/arm_long/board_sizes.json).
+
+![Heat maps per board size and border](../../../results/arm_long/fig_board_sizes_grid.png)
+![Checks per board](../../../results/arm_long/fig_board_sizes_checks.png)
+![Margins as a function of king height](../../../results/arm_long/fig_board_sizes_vs_king.png)
+
+- **Small boards are easier, not harder.** The near squares need the same reach but the pieces are shorter: the near-square margin is 43 mm at 30.9 mm squares (51 mm king) against 18 mm at 57 mm squares (95 mm king). Every board from 30.9 to 55 mm squares passes all kinematic checks for every king in the range at every border; the self-collision clearance is >= 39 mm everywhere.
+- **Margin falls with king height** (0.5-1 mm of near-square margin per mm of king); the usable base-distance window is [100 mm (111 at border 51), 330+ mm] at 30.9 mm squares, 307 at 35, 263 at 40, 220 at 45, 176 at 50, 133 at 55 and 115 at 57 mm squares. Far squares get closer on small boards, so the base can move back; it does not need to.
+- **Limits at 57 mm (as found before):** border 51 mm works with kings up to 100 mm; a 105 mm king (above FIDE's 95 mm +10% = 104.5) fails the grasp at 51 mm. 50 mm squares with a 100-105 mm king fail the castling carry at exactly 100 mm.
+- **Rule:** `layout.recommended_gap(border, square)`: 100 mm (borders <= 40 mm) / 113 mm (51 mm) for squares >= 55 mm, 110 / 113 mm for smaller squares. With it 195 of the 196 configurations pass; the one failure is 57 mm squares, border 51 mm, 105 mm king.
+- **Neighbour pieces (cylinder model, roll fixed):** 58-64 of 64 squares free on the start position and 42-64 on a full random board, worst for tall kings; the blocked squares are the central files next to the tall back-rank pieces (c7-f7, d6/e6), as at 57 mm. The IK player's mesh planner clears them by turning the jaw heading, so these two columns are informational; phase 2 (full IK games per size) decides.
+- **Not covered:** gripper jaw width against the squares of the smallest boards (phase 2), real piece sets.
+
+## Leader arm: stock (decision 2026-11-18)
+
+The leader (the arm the operator moves) stays STOCK; only the follower is the long arm. LeRobot copies joint angles, so link lengths do not enter. Cited examples
+(ALOHA, ALOHA 2, AirExo, GELLO, FACTR, PAPRLE), sim demos (side-by-side video, replay through the LeRobot calibration chain, real teleop data on the long arm),
+operator guidance (soft limit, matched calibration midpoints) and build impact: [docs/LEADER_STOCK.md](../../../docs/LEADER_STOCK.md); code in [`leader_stock/`](leader_stock/); deck `results/leader_stock/feh/`.
+
+**Teleoperating or recording with the long arm: use `leader_stock/teleop_long.py` / `leader_stock/record_long.py` (follower id `so101_long_follower`), never `lerobot-teleoperate` or `lerobot-record`** (they drive the long shoulder ~21 deg off); `--dry-run`, then `--check-only`, then live with `--i-am-at-the-robot`. After `source setup/env.sh` the shell refuses the stock commands for the long follower. See [docs/LEADER_STOCK.md](../../../docs/LEADER_STOCK.md).
 
 ## Results & presentation
 
@@ -120,4 +142,4 @@ python src/robot/arms/measure_stls.py --variant-repo third_party/so101var --stoc
 python src/robot/arms/reach.py --out results/arm_choice && python src/robot/arms/tradeoffs.py --out results/arm_choice && python src/robot/arms/plots.py --res results/arm_choice
 # 57 mm study: see src/robot/analysis/README.md (options57.py, rail.py, gantry.py, all_green.py, heat_options.py, collide*.py, torques.py, fea_links.py, stability.py, plots57.py)
 ```
-Related subprojects: the print kit for the longer links and the leader ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.
+Related subprojects: the print kit for the longer follower links ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.

@@ -1,0 +1,1 @@
+Overview: the overhead-camera placement algorithm (overhead_pose.py), its rules, validation over 72 configurations, typical poses, and two pictures: a simulated view for 45 mm squares and the top-down layout.
