@@ -26,6 +26,8 @@ from ik_chess import scene  # noqa: E402
 
 for pre in a.prefix:
     z = np.load(str(pre) + ".trace.npz", allow_pickle=False)
+    pf = Path(str(pre) + "_perturb.json")
+    pert = json.load(open(pf))["plies"] if pf.exists() else {}
     meta = pickle.loads(z["meta"].tobytes())
     model, mm = scene.build(meta["layout"], arm=meta["arm"], style=meta["style"])
     adr = {n: model.joint(model.body(n).jntadr[0]).qposadr[0] for n in mm["piece_start"]}
@@ -35,7 +37,8 @@ for pre in a.prefix:
     for p in sorted(set(int(x) for x in plyarr if x > 0)):
         fr = np.flatnonzero(plyarr == p)
         f0, f1 = int(fr[0]), int(fr[-1])
-        evp = [e for e in ev if f0 <= e["frame"] <= f1 and e["piece"] and e["type"] in ("grasp", "release")]
+        evp_all = [e for e in ev if f0 <= e["frame"] <= f1]
+        evp = [e for e in evp_all if e["piece"] and e["type"] in ("grasp", "release")]
         handled = {e["piece"] for e in evp}
         worst, worst_n = 0.0, None
         for n, ad in adr.items():
@@ -55,9 +58,19 @@ for pre in a.prefix:
             if fb > e["frame"]:
                 settle.append(float(np.linalg.norm(q[e["frame"] + 1:fb + 1, ad:ad + 2] - q[e["frame"]][ad:ad + 2], axis=1).max() * 1000))
             if d > a.gate:
-                drag.append([e["piece"], round(d, 2)])
+                adjust = [x for x in evp_all if x["type"] == "adjust" and x["piece"] == e["piece"] and e["frame"] <= x["frame"] <= nxt]
+                nxt_is_grasp = any(x["piece"] == e["piece"] and x["type"] == "grasp" and x["frame"] == nxt for x in evp[i + 1:])
+                pj = pert.get(str(p))
+                if pj and pj["type"] == "nudge" and not adjust and abs(d - pj["mm"]) < 2.5:
+                    cls = "a"                                   # the injected nudge perturbation itself
+                elif adjust and nxt_is_grasp:
+                    cls = "b"                                   # the board scan's own re-centring of this piece (deliberate, corrective)
+                else:
+                    cls = "c"                                   # unintended: neighbour pushed / dragged by the retreating jaw
+                drag.append([e["piece"], round(d, 2), cls])
         out[p] = dict(nontarget_max_mm=round(worst, 3), nontarget_piece=worst_n, drag=drag)
     json.dump(dict(gate=a.gate, plies=out, settle_median_mm=float(np.median(settle)) if settle else None), open(str(pre) + "_touch.json", "w"))
     bad = [p for p, v in out.items() if v["nontarget_max_mm"] > a.gate]
     dr = [p for p, v in out.items() if v["drag"]]
-    print(f"{Path(pre).parent.name}/{Path(pre).name}: {len(out)} plies; non-target moved > {a.gate} mm in {len(bad)} ({bad[:12]}); drag in {len(dr)} ({dr[:12]})", flush=True)
+    cls = {c: sum(1 for v in out.values() for d in v["drag"] if d[2] == c) for c in "abc"}
+    print(f"{Path(pre).parent.name}/{Path(pre).name}: {len(out)} plies; non-target moved > {a.gate} mm in {len(bad)} ({bad[:12]}); drag in {len(dr)} ({dr[:12]}); classes {cls}", flush=True)

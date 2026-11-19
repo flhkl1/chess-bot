@@ -67,3 +67,11 @@ def test_trace_based_touch_metrics_reject_nontarget_motion_and_large_drag_only()
     assert accept(_ply(), [], False, False, touch=None) == []                    # no touch file: not checked (the exporter warns)
     # the placement-error gate still applies on top of a tolerated small drag
     assert "placement_error" in accept(_ply(err_mm=23.0), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["w_K_0", 1.0]]))
+
+
+def test_drag_of_the_scan_recentre_or_an_injected_nudge_is_exempt_but_unintended_drag_is_not():
+    rec = dict(nontarget_max_mm=0.0, drag=[["w_K_0", 5.2, "b"], ["b_P_3", 3.1, "a"]])
+    assert accept(_ply(), [], False, False, touch=rec) == []
+    assert accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["w_K_0", 5.2, "b"], ["w_N_0", 2.6, "c"]])) == ["drag"]
+    assert accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["b_K_0", 1.2, "c"]])) == []       # 0.5-2 mm unintended: warning only
+    assert "nontarget_moved" in accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.9, drag=[["w_K_0", 5.2, "b"]]))

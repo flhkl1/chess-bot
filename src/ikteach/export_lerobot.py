@@ -53,8 +53,9 @@ FILTER_RULE = dict(placement_error_mm=ERR_THRESHOLD_MM, nontarget_moved_mm=NONTA
 
 
 def drag_mm(touch: dict | None) -> float:
-    """Largest drag (mm) of a released piece in the ply, from touch_games.py (0 when none above its gate)."""
-    return max((d[1] for d in (touch or {}).get("drag", [])), default=0.0)
+    """Largest UNINTENDED drag (mm) of a released piece in the ply, from touch_games.py. Drags classed (a) an injected nudge or (b) the board
+    scan's own re-centring are the recovery signal and do not count; entries without a class count as unintended."""
+    return max((d[1] for d in (touch or {}).get("drag", []) if len(d) < 3 or d[2] == "c"), default=0.0)
 
 
 def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, err_thr: float = ERR_THRESHOLD_MM, touch: dict | None = None, touch_gate: float = NONTARGET_GATE_MM) -> list[str]:
