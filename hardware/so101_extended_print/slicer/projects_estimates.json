@@ -125,5 +125,19 @@
   "time": "1h 28m 55s",
   "filament_g": 13.5,
   "boxes": 0
+ },
+ "bambu_x1c/ASA/7_base_ring_hybrid": {
+  "time": "1h 45m 20s",
+  "filament_g": 51.2,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "6"
+ },
+ "bambu_x1c/PLA/7_base_ring_hybrid": {
+  "time": "1h 43m 44s",
+  "filament_g": 63.38,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "6"
  }
 }
