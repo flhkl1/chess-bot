@@ -60,12 +60,13 @@ def test_normal_move_touches_nothing():
 
 
 def test_blocked_pick_refuses_and_touches_nothing():
-    """A pick whose every heading would pass within 5 cm of a neighbour (nb_min = 50 mm: impossible in the start position) must raise, not grasp."""
+    """A pick for which no heading can keep the neighbour clearance (nb_min = 2 m: impossible, every plan is blocked) must raise, not grasp.
+    (The clearance model reports 1.0 m when nothing is within its 20 mm margin, so a limit like 50 mm can be met by an open position.)"""
     from ik_chess.motion import Fail
     L, w, mos, pl, b = _setup(seed=5)
     name = pl.sq2name["d1"]
     mo = mos[1]
-    mo.nb_min = 0.05
+    mo.nb_min = 2.0
     pl.rk, pl.mo = 1, mo
     pl.touch, pl.handled, pl.ctx = {}, set(), {}
     p0 = w.pos(name).copy()
