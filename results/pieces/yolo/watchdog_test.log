@@ -1,0 +1,10 @@
+[watchdog] 2026-11-17 18:47:16 started pid 220885 (restart 0)
+[train_yolo] FRESH wdtest
+[watchdog] 2026-11-17 18:49:36 started pid 232292 (restart 0)
+[train_yolo] FRESH wdtest
+[watchdog] 2026-11-17 18:52:43 started pid 247313 (restart 0)
+[train_yolo] FRESH wdtest
+[watchdog] 2026-11-17 18:53:48 RESTART 1/5: heartbeat stale > 45s
+[watchdog] 2026-11-17 18:53:48 started pid 252210 (restart 1)
+[train_yolo] RESUME wdtest
+[watchdog] 2026-11-17 18:54:33 trainer finished OK
