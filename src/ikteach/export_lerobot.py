@@ -149,6 +149,7 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--stream", action="store_true", help="lerobot streaming (background-thread) encoding: no PNG round trip per frame (Linux only; the stock macOS collector turned it off)")
     ap.add_argument("--crf", type=float, default=None, help="AV1 CRF (lerobot default and the stock dataset: 30); higher = smaller files")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--size", type=int, nargs=2, default=(640, 360))
@@ -165,7 +166,7 @@ def main():
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; refusing to overwrite")
     ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
-                               use_videos=True, streaming_encoding=False,
+                               use_videos=True, streaming_encoding=a.stream,
                                **({"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}))
     labels, games, rejected = {}, {}, []
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"

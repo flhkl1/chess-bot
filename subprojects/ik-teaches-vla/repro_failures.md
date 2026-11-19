@@ -25,3 +25,49 @@ Reproduce one: `IK_HOLD_ORACLE=<0|1> python ik_chess/scripts/play_game.py --pgn 
 | 2104 | g004 | dgt_plastic_95 | 0.025 | 4 | 3 | 3 of 3 ok (plies 1 and 2 needed one retry each, err 13.7 and 16.6 mm; ply 3 d4 first try, 5.6 mm) |
 | 2096 | g030 (AlphaZero) | polyhaven_staunton | 0.025 | 7 | 30 | 30 of 30 ok, 29 first-try, no knocks (perturbations ON, wrapper seed 30); wall 37 min = 74 s/ply, sim 17 s/ply |
 | 2097 | g007 | polyhaven_staunton | 0.025 | 7 | 30 | 22 ok (passes the O-O at ply 9 that failed on wood_classic_409 / 0.051); ply 23 Bxe7 capture FAIL paused_7.4: b_N_1 tilted 95.8 deg, not resting (perturbations ON) |
+
+## TELEPORT flags in chunk 05 (polyhaven_staunton, border 0.025, oracle ON, scan OFF, seeds 100+game number, perturbation wrapper ON at 20%)
+
+The arbiter (`python -m ik_chess.arbiter`) flagged TELEPORT on 22 plies of 5 games; the exporter rejects every flagged ply. 6 of the 22 coincide with a perturbation on the same or the previous ply, 16 do not. The chunk-01 games (oracle OFF) had TELEPORTs too (g006 plies 22, 24, 26). Question for the IK agent: real simulator state restores, or arbiter false positives (e.g. a piece settling or a release re-seat)?
+
+| game | ply | SAN | kind | perturbation on this ply | on the previous ply | arbiter message |
+|---|---|---|---|---|---|---|
+| g010 | 3 | Nc3 | normal | - | - | 1 piece(s) jumped without contact between frames 425 and 426: w_N_0 (max 4.0 mm, 5.0 deg) |
+| g010 | 12 | Qc7 | normal | - | - | 1 piece(s) jumped without contact between frames 2246 and 2247: b_Q_0 (max 0.5 mm, 2.3 deg) |
+| g010 | 20 | O-O | castle | - | - | 1 piece(s) jumped without contact between frames 4214 and 4215: b_K_0 (max 1.1 mm, 3.7 deg) |
+| g010 | 20 | O-O | castle | - | - | 1 piece(s) jumped without contact between frames 4341 and 4342: b_K_0 (max 0.4 mm, 2.2 deg) |
+| g010 | 33 | Bxc7 | capture | late_close | - | 1 piece(s) jumped without contact between frames 7335 and 7336: b_Q_0 (max 0.5 mm, 2.5 deg) |
+| g010 | 39 | Bd4 | normal | offset | - | 1 piece(s) jumped without contact between frames 8557 and 8558: w_B_0 (max 0.1 mm, 5.4 deg) |
+| g011 | 13 | O-O | castle | - | offset | 1 piece(s) jumped without contact between frames 2379 and 2380: w_K_0 (max 1.1 mm, 4.0 deg) |
+| g011 | 28 | Qxd2 | capture | - | - | 1 piece(s) jumped without contact between frames 6334 and 6335: b_Q_0 (max 0.6 mm, 2.4 deg) |
+| g011 | 35 | Kh1 | normal | - | - | 1 piece(s) jumped without contact between frames 7720 and 7721: w_K_0 (max 1.1 mm, 3.9 deg) |
+| g011 | 37 | Nxg3 | capture | nudge | - | 1 piece(s) jumped without contact between frames 8509 and 8510: b_N_1 (max 3.5 mm, 0.4 deg) |
+| g011 | 55 | Kg1 | normal | - | - | 1 piece(s) jumped without contact between frames 12593 and 12594: w_K_0 (max 0.5 mm, 2.0 deg) |
+| g012 | 26 | O-O-O | castle | - | - | 1 piece(s) jumped without contact between frames 5280 and 5281: b_K_0 (max 0.4 mm, 2.2 deg) |
+| g012 | 26 | O-O-O | castle | - | - | 1 piece(s) jumped without contact between frames 5470 and 5471: b_K_0 (max 1.0 mm, 3.6 deg) |
+| g012 | 36 | Qe6 | normal | - | - | 1 piece(s) jumped without contact between frames 7833 and 7834: b_Q_0 (max 0.6 mm, 2.4 deg) |
+| g012 | 44 | Nd4 | normal | - | late_close | 1 piece(s) jumped without contact between frames 9610 and 9611: b_N_0 (max 0.8 mm, 3.5 deg) |
+| g013 | 7 | O-O | castle | - | - | 1 piece(s) jumped without contact between frames 1725 and 1726: w_K_0 (max 0.5 mm, 2.2 deg) |
+| g013 | 9 | Re1 | normal | - | nudge | 1 piece(s) jumped without contact between frames 2274 and 2275: w_R_1 (max 0.4 mm, 4.3 deg) |
+| g013 | 12 | O-O | castle | nudge | - | 1 piece(s) jumped without contact between frames 3064 and 3065: b_K_0 (max 0.8 mm, 3.6 deg) |
+| g013 | 25 | Nh4 | normal | - | - | 1 piece(s) jumped without contact between frames 5907 and 5908: w_N_1 (max 0.5 mm, 2.1 deg) |
+| g013 | 26 | ? | ? | - | - | 1 piece(s) jumped without contact between frames 6155 and 6156: w_N_0 (max 0.6 mm, 2.1 deg) |
+| g014 | 23 | O-O | castle | nudge | - | 1 piece(s) jumped without contact between frames 4600 and 4601: w_K_0 (max 0.3 mm, 2.2 deg) |
+| g014 | 23 | O-O | castle | nudge | - | 1 piece(s) jumped without contact between frames 4742 and 4743: w_K_0 (max 1.1 mm, 3.7 deg) |
+| g014 | 25 | Qe2 | normal | - | - | 1 piece(s) jumped without contact between frames 5277 and 5278: w_Q_0 (max 0.4 mm, 2.1 deg) |
+| g014 | 30 | O-O | castle | - | - | 1 piece(s) jumped without contact between frames 6606 and 6607: b_K_0 (max 1.0 mm, 3.8 deg) |
+| g014 | 38 | hxg5 | capture | - | - | 1 piece(s) jumped without contact between frames 8121 and 8122: w_N_1 (max 4.6 mm, 0.6 deg) |
+| g014 | 44 | Kh8 | normal | - | - | 1 piece(s) jumped without contact between frames 9379 and 9380: b_K_0 (max 1.0 mm, 3.3 deg) |
+| g014 | 49 | Rxc6 | capture | - | - | 1 piece(s) jumped without contact between frames 10523 and 10524: b_N_0 (max 0.3 mm, 2.3 deg) |
+
+## g013 ply 26 (Nxc3, capture): the knight tilt
+
+Job 2128, `polyhaven_staunton`, border 0.025, seed 113, oracle ON, scan OFF, perturbation wrapper ON (perturbed plies of g013: 8(nudge), 12(nudge), 17(late_close), 19(late_close); ply 26 itself was not perturbed). 25 plies ok, then:
+
+```
+26 Nxc3 capture FAIL paused_7.4: paused_7.4 (piece displaced / toppled; announced) after invariant: (b) w_N_0 base z 51.4 mm is not resting on a surface; (b) w_N_0 tilted 128.6 deg retries=0 err=nanmm t=12.5s knocked=[] tilt=0 wall=2546s
+```
+
+Paths: `data/ikteach/chunk05/g013_log.json`, `g013.trace.npz`, `g013_arbiter.json`; log via `dibs logs 2128`.
+
+Observation: of the 27 TELEPORT entries, 18 concern a king or queen (the tallest pieces); the jumps are small: at most 4.6 mm and 5.4 deg, 24 of 27 at or under 1.1 mm. That looks like tall pieces re-seating or rocking after release rather than a state restore (`state_restores` is 0 in every log), but the IK agent should classify them.
