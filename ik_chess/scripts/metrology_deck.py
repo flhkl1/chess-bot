@@ -198,7 +198,7 @@ def slide_decisions(decs, out):
     for d in decs:
         for k, c in d["cases"].items():
             rows.append(c)
-            labels.append(f"{d['set'][:14]}  {k}")
+            labels.append(f"{d['set'][:14]}{d.get('_var', '')}  {k}")
     col = []
     for c in rows:
         col.append(RED if c["danger"] else (ORANGE if c["false_alarm"] else GREEN))
@@ -214,7 +214,7 @@ def slide_decisions(decs, out):
     ax.set_xlabel("minimum clearance along the descent (mm), clipped at 15 (nothing within reach); -2 = no plan")
     ax.set_title(f"Grasp and castling decisions from the estimated profile: {sum(c['agree'] for c in rows)}/{len(rows)} agree with the true set; {sum(c['danger'] for c in rows)} dangerous, {sum(c['false_alarm'] for c in rows)} false alarms")
     ax.legend(fontsize=15, loc="lower right")
-    save(fig, out, "08_decisions", "For each case the planner plans the grasp (castling: the rook next to the king after the king moved, FIDE 3.8.2) in a world built from the true set and in one built from the estimated profile (+2 sigma). The estimated plan's joint path is then checked against the TRUE geometry. Green = same decision and safe, red = the estimate said feasible but the true clearance is below MIN_CLEAR (danger), orange = false alarm.")
+    save(fig, out, "08_decisions", "For each case the planner plans the grasp (castling: the rook next to the king after the king moved, FIDE 3.8.2) in a world built from the true set and in one built from the estimated profile (+2 sigma). The estimated plan's joint path is then checked against the TRUE geometry. Green = same decision and safe, red = the estimate said feasible but the true clearance is below MIN_CLEAR (danger), orange = false alarm. Rows marked k0 use the un-inflated point estimate (an under-sized model): the two red bars are there, on the queen grasp.")
 
 
 def slide_resolution(syn, out):
@@ -358,6 +358,24 @@ def slide_calibration(cal_files, out):
     save(fig, out, "09b_calibration_error", "The same rendered scenes measured with different calibration errors in the two cameras: none, +-0.25 deg / 0.75 mm, +-0.5 deg / 1.5 mm (the bench default) and +-1 deg / 3 mm. Per-view pixel shifts are self-calibrated from the pieces and the corner offsets. Only 2 scenes: no trend is visible up to the largest error, nothing more can be claimed.")
 
 
+def slide_scenery(delta, out):
+    d = json.load(open(delta))
+    keys = [f"{dim}/{t}" for dim in ("height", "max_radius", "crown_radius") for t in "KQRP" if f"{dim}/{t}" in d["dims"]]
+    fig, axs = plt.subplots(1, 2, figsize=SIZE)
+    x = np.arange(len(keys))
+    for ax, (what, ttl) in zip(axs, (("median", "median |error| (mm)"), ("p95", "95th percentile |error| (mm)"))):
+        ax.bar(x - 0.2, [d["dims"][k][f"old_{what}"] for k in keys], 0.38, color=BLUE, label="old look (grey floor, flat squares)")
+        ax.bar(x + 0.2, [d["dims"][k][f"new_{what}"] for k in keys], 0.38, color=ORANGE, label="PR #102 scenery (oak, veneer, gloss, soft shadows)")
+        ax.set_xticks(x)
+        ax.set_xticklabels(keys, rotation=70, fontsize=12)
+        ax.set_title(ttl)
+    axs[0].legend(fontsize=14)
+    B = d["board"]
+    fig.suptitle(f"Size metrology, same {d['n_scenes']} scenes and seeds, old look vs new scenery: thickness measurable on 11 of 14 (was 14), surface height median {B['z_err']['old']['median']:.2f} -> {B['z_err']['new']['median']:.1f} mm", fontsize=18)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    save(fig, out, "12_scenery", "The same 14 scenes (same sets, seeds, calibration draws) rendered with the old look and with the new scenery, measured by the same pipeline. Max radius improves (the glossy pieces have a cleaner contrast against the veneer); king and queen crown radius and pawn / rook height get slightly worse in the median; the king height tail improves (14.6 -> 8.3 mm at the 95th percentile). The board thickness cannot be measured when the wall has the colour of the oak table, so the surface height falls back on the corner fit (median 2.7 mm, mostly the calibration frame error).")
+
+
 def main():
     a = sys.argv[1:]
     out = Path(a[0])
@@ -374,7 +392,11 @@ def main():
 
     recs = load_evals(args("--evals"))
     cases = (args("--cases") or [None])[0]
-    decs = [json.load(open(f)) for f in args("--decisions")]
+    decs = []
+    for f in args("--decisions"):
+        dj = json.load(open(f))
+        dj["_var"] = " k0" if f.endswith("_k0.json") else (" kf" if f.endswith("_kf.json") else "")
+        decs.append(dj)
     syn = [json.load(open(f)) for f in args("--syn")]
     wr = load_evals(args("--wrist"))
     if recs:
@@ -394,6 +416,8 @@ def main():
         slide_methods(recs, out)
         if cases:
             slide_fits(recs, cases, out)
+    if args("--delta"):
+        slide_scenery(args("--delta")[0], out)
     slide_decisions(decs, out)
     slide_resolution(syn, out)
     slide_wrist(wr, load_evals(args("--wrist-base")), out)
