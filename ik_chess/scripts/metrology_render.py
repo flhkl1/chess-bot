@@ -16,7 +16,7 @@ for spec in sys.argv[2:]:
     p = out / (spec.replace(":", "_") + ".pkl.gz")
     if p.exists():
         continue
-    ws = tuple(f[7].split(",")) if len(f) > 7 else ()
+    ws = tuple(x for x in f[7].split(",") if x) if len(f) > 7 else ()
     disp = (int(f[8]), 10.0) if len(f) > 8 and f[8] else None
     c = MS.build_case(name, style, border, thick, seed, size=size, piece_colours=colours, render_oracle=disp is None, wrist_squares=ws, displace=disp, offset_frac=0.03 if disp else 0.10)
     MS.save_case(c, p)

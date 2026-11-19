@@ -57,9 +57,11 @@ def _layers(images, fcs, bm, pcs, occupied):
 
 
 def locate_pieces(images, cams, board, profile, position=None, size=None, corner_px=None, sweeps=2, prior_sigma=15.0, floor_mm=SIGMA_FLOOR_MM,
-                  off_centre_mm=OFF_CENTRE_MM):
+                  off_centre_mm=OFF_CENTRE_MM, common_mode=True):
     """images {view: RGB}, cams {view: board_geometry.Camera (undistorted)}, board = BoardModel, profile = scene_profile dict, position = chess.Board
     (default: the start position), size = (W, H), corner_px {view: 4x2} (optional: the board finder's corners, used for the view's pixel offset).
+    common_mode: subtract, per colour, the median offset of all pieces of that colour (calibration / mask-edge bias common to the pieces seen from the same side);
+    valid while fewer than half of a colour's pieces are displaced (a periodic check, not a re-setup).
     -> {square: dict(dx_mm, dy_mm, sigma_mm, conf, off_centre, letter, colour, ...)}; plus the key "_meta"."""
     position = position or chess.Board()
     views = list(images)
@@ -89,9 +91,14 @@ def locate_pieces(images, cams, board, profile, position=None, size=None, corner
             fit.fit_shifts()
     fd = np.array(board.files_dir[:2], float)
     rd = np.array(board.ranks_dir[:2], float)
+    cm = {}
+    for col in (True, False):
+        idx = [i for i, p in enumerate(pcs) if p.white == col]
+        cm["w" if col else "b"] = np.median(fit.off[idx], axis=0) if (idx and common_mode) else np.zeros(2)
     out = {}
     for i, p in enumerate(pcs):
-        dx, dy = float(fit.off[i, 0]), float(fit.off[i, 1])
+        c_ = cm["w" if p.white else "b"]
+        dx, dy = float(fit.off[i, 0] - c_[0]), float(fit.off[i, 1] - c_[1])
         sg = fit.off_sigma.get(i)
         s_gn = float(np.hypot(*sg)) if sg else 5.0
         valid = fit.off_valid.get(i, 0.0)
@@ -104,5 +111,5 @@ def locate_pieces(images, cams, board, profile, position=None, size=None, corner
         out[p.square] = dict(dx_mm=dx, dy_mm=dy, dx_file_mm=float(dx * fd[0] + dy * fd[1]), dx_rank_mm=float(dx * rd[0] + dy * rd[1]), sigma_mm=sigma, conf=conf,
                              off_centre=bool(mag > off_centre_mm and mag - 1.5 * sigma > 0.5), magnitude_mm=mag, letter=p.letter, colour="w" if p.white else "b",
                              valid_rays=valid, resid_px=rms)
-    out["_meta"] = dict(sep=sep, shifts={v: s_.tolist() for v, s_ in fit.shift.items()}, off_centre_mm=off_centre_mm)
+    out["_meta"] = dict(common_mode_mm={k: v.tolist() for k, v in cm.items()}, sep=sep, shifts={v: s_.tolist() for v, s_ in fit.shift.items()}, off_centre_mm=off_centre_mm)
     return out
