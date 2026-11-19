@@ -22,6 +22,10 @@ for g in (lip.geoms if hasattr(lip, "geoms") else [lip]):
     from shapely import contains_xy
     X, Z = np.meshgrid(xs, zs); m = contains_xy(g, X.ravel(), Z.ravel()); pts += list(zip(X.ravel()[m], Z.ravel()[m]))
 P = np.array(pts); dA = 1.0                                    # 1 mm2 per sample
+# contact: the lip bears on the flange only where it overlaps the flat top of the base flange (the flat top is narrower than the 7 mm lip: red team 2, PR #66)
+from shapely import contains_xy as _cxy
+flat_top = O.buffer(-2.6); P_all = P; P = P[_cxy(flat_top, P[:, 0], P[:, 1])]
+print('lip plan samples', len(P_all), 'in contact with the flat top', len(P), 'mm2')
 outline = np.array(O.exterior.coords)
 T_LIP, W_LIP = B.LIP_T, B.LIP_W
 SIG_IP, SIG_Z = 52.0, 17.5
