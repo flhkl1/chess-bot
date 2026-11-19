@@ -170,6 +170,7 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
         self.clear_log = []              # (path kind, minimum arm-to-piece clearance in mm along the executed path; the piece being handled is ignored)
         self.focus = None
         self.no_relax = False            # re-centring grasps (j'adoube) never use the relaxed/slide-in tiers: they must not touch neighbours
@@ -407,7 +408,14 @@ class Motion:
                     break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:
-                b = max(good, key=lambda c: c[0])
+                if self.rank_neighbours and len(good) > 1:
+                    # the clearance above includes the piece being grasped (always ~the pad margin); rank the headings by the clearance to
+                    # everything ELSE (the neighbours): fingers go on the side away from the nearest neighbour
+                    nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
+                    b = max(nb, key=lambda t: t[0])[1]
+                    self.log(f"  grasp heading by neighbour clearance: yaw {np.degrees(b[1]):.0f} ({max(t[0] for t in nb)*1000:.1f} mm to the neighbours)")
+                else:
+                    b = max(good, key=lambda c: c[0])
                 return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
             if cands:
                 self.log(f"  grasp tilt {tilt}: {len(cands)} IK-feasible yaws, best clearance {max(c[0] for c in cands)*1000:.1f} mm")
