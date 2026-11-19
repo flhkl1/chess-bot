@@ -23,8 +23,10 @@ class _spline:
     """Per-joint smoothing spline through the waypoints (residual ~2.5 mrad rms: removes IK jitter, keeps the path;
     the end points are pinned). `.second(s)` is the analytic second derivative used for the curvature cap."""
 
-    def __init__(self, S, Q, jitter=2.5e-3):
+    def __init__(self, S, Q, jitter=None):
+        import os
         from scipy.interpolate import UnivariateSpline
+        jitter = float(os.environ.get("IK_SPLINE_JITTER", "2.5e-3")) if jitter is None else jitter     # rad rms: the executed path leaves the collision-checked waypoints by about this (x reach = mm of TCP error)
         n = len(S)
         w = np.ones(n)
         w[[0, -1]] = 1e3
