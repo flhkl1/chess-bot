@@ -20,14 +20,16 @@ H = "| set | square mm | king mm | castle runs ok | failures (case, seed: phase)
 lines = [H, "|" + "---|" * 8]
 summ = []
 for k in keys:
-    cs = runs.get(k, [])
+    allc = runs.get(k, [])
+    nhome = sum(c["phase"] == "home" for c in allc)          # black arm could not leave home (board-size / ready-pose limit, not castling): not counted
+    cs = [c for c in allc if c["phase"] != "home"]
     ok = sum(c["ok"] for c in cs)
     fails = "; ".join(f"{c['case']} s{c['seed']}: {c['phase']}" for c in cs if not c["ok"])
     gr = [c["rook_grasp"]["clear_mm"] for c in cs if c.get("rook_grasp", {}).get("clear_mm") is not None]
     sw = sweeps.get(k, [])
     mn = min((x for x in sw if x["clear_mm"] is not None), key=lambda x: x["clear_mm"], default=None)
     lim = "" if mn is None else f"{mn['clear_mm']} ({mn['piece']}, {(mn['limiting'] or {}).get('arm_body', '')})"
-    lines.append(f"| {k[0]} | {k[1]:g} | {meta[k]['king_h_mm']:.0f} | {ok}/{len(cs)} | {fails or '-'} | {min(gr) if gr else '-'}..{max(gr) if gr else '-'} | {sum(x['ok'] for x in sw)}/{len(sw)} | {lim} |")
+    lines.append(f"| {k[0]} | {k[1]:g} | {meta[k]['king_h_mm']:.0f} | {ok}/{len(cs)}{f' (+{nhome} home-fail)' if nhome else ''} | {fails or '-'} | {min(gr) if gr else '-'}..{max(gr) if gr else '-'} | {sum(x['ok'] for x in sw)}/{len(sw)} | {lim} |")
     summ.append(dict(set=k[0], square_mm=k[1], king_mm=meta[k]["king_h_mm"], castle_ok=ok, castle_n=len(cs), fails=[dict(case=c["case"], seed=c["seed"], phase=c["phase"], why=c["why"]) for c in cs if not c["ok"]],
                      rook_grasp_clear_mm=gr, sweep_ok=sum(x["ok"] for x in sw), sweep_n=len(sw), sweep_min=mn))
 (R / "summary.md").write_text("\n".join(lines) + "\n")
@@ -36,7 +38,7 @@ print("\n".join(lines))
 # chart 1: castling success rate vs king height; chart 2: rook-grasp margin vs king height
 fig, ax = plt.subplots(1, 2, figsize=(13, 5))
 for k in keys:
-    cs = runs.get(k, [])
+    cs = [c for c in runs.get(k, []) if c["phase"] != "home"]
     if not cs:
         continue
     kh = meta[k]["king_h_mm"]

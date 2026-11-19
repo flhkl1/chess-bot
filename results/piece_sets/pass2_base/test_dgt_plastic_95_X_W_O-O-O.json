@@ -1,0 +1,52 @@
+{
+ "set": "dgt_plastic_95",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_W_O-O-O",
+   "seed": 7,
+   "uci": "e1c1",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.63,
+    "tilt": 0,
+    "bump_mm": 5.3,
+    "limiting": {
+     "arm_body": "r1_gripper",
+     "pair": [
+      "",
+      "w_R_0_c13"
+     ],
+     "at_mm": 2.67
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.9103547229059799,
+   "knocked": [],
+   "wall_s": 107,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -0.7,
+   "n_clear_lines": 10,
+   "limiting_pairs": [],
+   "log_tail": [
+    "  traj 48 pts 2.46s slow_frac=0.46 minT=0.70",
+    "travel_to_clock: from tilt 0.4 yaw 90 p [0.028 0.567 0.162]",
+    "    ik_path fail at point 2/61 p=[0.031 0.565 0.177] yaw=92 tilt=0.3: last (err mm, tilt err, yaw err) = (23.5, 35.9, -0.00)",
+    "    ik_path fail at point 2/61 p=[0.031 0.565 0.177] yaw=80 tilt=0.3: last (err mm, tilt err, yaw err) = (23.5, 35.9, 0.10)",
+    "travel_to_clock: arc 0.164: IK fail",
+    "travel_to_clock: arc 0.142: clearance 1000.0 mm",
+    "  traj 79 pts 2.88s slow_frac=0.23 minT=0.61",
+    "  traj 24 pts 1.12s slow_frac=0.38 minT=0.49"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

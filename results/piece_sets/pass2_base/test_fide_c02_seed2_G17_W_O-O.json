@@ -1,0 +1,52 @@
+{
+ "set": "fide_c02",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_W_O-O",
+   "seed": 2,
+   "uci": "e1g1",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.65,
+    "tilt": 0,
+    "bump_mm": 5.3,
+    "limiting": {
+     "arm_body": "r1_gripper",
+     "pair": [
+      "",
+      "w_R_1_c14"
+     ],
+     "at_mm": 2.68
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.7006005884999502,
+   "knocked": [],
+   "wall_s": 67,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -0.7,
+   "n_clear_lines": 9,
+   "limiting_pairs": [],
+   "log_tail": [
+    "  traj 51 pts 2.46s slow_frac=0.29 minT=0.62",
+    "carry: from tilt 0.0 yaw 110 p [-0.193  0.569  0.035]",
+    "carry: arc 0.164: clearance 1000.0 mm",
+    "  traj 54 pts 2.04s slow_frac=0.37 minT=0.71",
+    "travel_to_clock: from tilt 0.0 yaw 20 p [-0.072  0.555  0.175]",
+    "travel_to_clock: arc 0.164: clearance 1000.0 mm",
+    "  traj 95 pts 2.68s slow_frac=0.19 minT=0.73",
+    "  traj 23 pts 1.08s slow_frac=0.39 minT=0.48"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

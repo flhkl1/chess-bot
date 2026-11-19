@@ -1,0 +1,1 @@
+76 castling executions (O-O/O-O-O, both colours, FIDE order, oracle poses): 66 ok. All 8 Staunton/Dubrovnik failures are 'travel_to_clock: IK fail' AFTER the rook is placed (arm cannot reach the clock), at every king height, 95 mm included: not a crown collision. Bauhaus (35 mm board) fails 0/2.

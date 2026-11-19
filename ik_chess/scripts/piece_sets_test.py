@@ -55,6 +55,18 @@ def fix_ready(mos, L):
         kd["h"] = h0
 
 
+def nbr_margin(mo, plan, target):
+    """Min distance over the whole planned descent between the arm and everything EXCEPT the target piece (neighbours, king crown, board), with the limiting pair."""
+    best, who = None, None
+    for q in mo.with_g(plan["qs"], plan["g_open"]):
+        d, wh = mo.cl.min_dist(q, ignore=(target,), detail=True)
+        if best is None or d < best:
+            best, who = d, wh
+    if who is None:
+        return dict(nbr_mm=None)
+    return dict(nbr_mm=round(best * 1000, 2), nbr_arm=next((x for x in (who[2], who[3]) if x.startswith("r")), None), nbr_piece=next((x for x in (who[0], who[1], who[2], who[3]) if x[:2] in ("w_", "b_")), None))
+
+
 def rook_grasp(L, key, seed):
     """Static margin: king teleported to its castled square, then the planner's best grasp of the rook on its start square (clearance, tilt, limiting arm part and king/neighbour geom)."""
     fen, uci = CASTLES[key]
@@ -88,7 +100,7 @@ def rook_grasp(L, key, seed):
         d, wh = mo.cl.min_dist(q, detail=True)
         if dmin is None or d < dmin:
             dmin, who = d, wh
-    return dict(ok=not best.get("blocked", False), clear_mm=round(best["clear"] * 1000, 2), tilt=best["tilt"], bump_mm=round(bump * 1000, 1),
+    return dict(ok=not best.get("blocked", False), clear_mm=round(best["clear"] * 1000, 2), tilt=best["tilt"], bump_mm=round(bump * 1000, 1), **nbr_margin(mo, best, rname),
                 limiting=None if who is None else dict(arm_body=next((x for x in (who[2], who[3]) if x.startswith("r")), None), pair=[who[0], who[1]], at_mm=round(dmin * 1000, 2)))
 
 
@@ -118,7 +130,7 @@ def castle(L, key, seed=SEED):
     return dict(case=key, seed=seed, uci=uci, rook_grasp=grasp, ready_workaround=True, ok=bool(r.ok), phase=r.phase, why=r.why[:120], err_mm=r.err_mm, knocked=list(r.knocked), wall_s=round(time.time() - t0),
                 best_clearance_mm=max([c for c in cl if c < 900], default=None), worst_clearance_mm=min(cl) if cl else None, n_clear_lines=len(cl),
                 limiting_pairs=sorted(({"arm": k[0], "piece_geom": k[1], "worst_mm": min(v), "n": len(v)} for k, v in worst.items()), key=lambda x: x["worst_mm"])[:6],
-                log_tail=lines[-8:])
+                log_tail=lines[-8:], log_full=(lines if not r.ok else None))
 
 
 def sweep(L):
@@ -147,7 +159,8 @@ def sweep(L):
                 d, wh = mo.cl.min_dist(q, detail=True)
                 if dmin is None or d < dmin:
                     dmin, who = d, wh
-        rows.append(dict(sq=sq, piece=nm, arm=k, ok=bool(ok), clear_mm=None if plan is None else round(plan["clear"] * 1000, 2), tilt=None if plan is None else plan["tilt"],
+        nb = nbr_margin(mo, plan, nm) if plan is not None else {}
+        rows.append(dict(sq=sq, piece=nm, arm=k, ok=bool(ok), **nb, clear_mm=None if plan is None else round(plan["clear"] * 1000, 2), tilt=None if plan is None else plan["tilt"],
                          limiting=None if who is None else dict(arm_body=next((x for x in (who[2], who[3]) if x.startswith("r")), None), pair=[who[0], who[1]], at_mm=round(dmin * 1000, 2)),
                          bump_mm=round(mo.gh_bump * 1000, 1)))
         print(rows[-1], flush=True)
@@ -163,6 +176,12 @@ else:
     from ik_chess.geometry import PIECE_SETS
     res["king_h_mm"] = PIECE_SETS[L.piece_set]["king"]["h"] * L.piece_scale * 1e3
 cases = [a for a in args if a in CASTLES] or DEFAULT_CASES
+if "--static" in args:       # no execution: the planner's grasp margins only (sweep + rook grasp beside the castled king for the 4 tight cases)
+    res["static_rook_grasp"] = [dict(case=k, seed=SEED, **rook_grasp(L, k, SEED)) for k in DEFAULT_CASES]
+    res["sweep"] = sweep(L)
+    out = Path(__file__).resolve().parents[2] / "results" / "piece_sets"
+    json.dump(res, open(out / f"static_{name.replace('@', '_')}{'_sq%g' % sq_over if sq_over else ''}.json", "w"), indent=1, default=float)
+    sys.exit(0)
 if "--sweep-only" not in args:
     for key in cases:
         res["castles"].append(castle(L, key))
@@ -173,5 +192,5 @@ if "--castle-only" not in args:
     print(name, "sweep ok", sum(r["ok"] for r in res["sweep"]), "of", len(res["sweep"]))
 out = Path(__file__).resolve().parents[2] / "results" / "piece_sets"
 out.mkdir(parents=True, exist_ok=True)
-tag = name.replace("@", "_") + (f"_sq{sq_over:g}" if sq_over else "") + (f"_seed{SEED}" if "--seed" in args else "") + ("_" + "_".join(a for a in args if a in CASTLES) if any(a in CASTLES for a in args) else "") + ("_sweep" if "--sweep-only" in args else "")
+tag = name.replace("@", "_") + (f"_sq{sq_over:g}" if sq_over else "") + (f"_seed{SEED}" if "--seed" in args else "") + ("_log" if "--log" in args else "") + ("_" + "_".join(a for a in args if a in CASTLES) if any(a in CASTLES for a in args) else "") + ("_sweep" if "--sweep-only" in args else "")
 json.dump(res, open(out / f"test_{tag}.json", "w"), indent=1, default=float)
