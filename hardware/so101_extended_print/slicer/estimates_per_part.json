@@ -428,5 +428,17 @@
    "filament_g": 66.75,
    "support_g": 18.1
   }
+ },
+ "Upper_arm_SO101_plus140_spring_split_B_yup": {
+  "bambu_x1c": {
+   "time": "4h 57m 24s",
+   "filament_g": 110.09,
+   "support_g": 30.2
+  },
+  "prusa_mk3s": {
+   "time": "11h 13m 49s",
+   "filament_g": 104.09,
+   "support_g": 27.1
+  }
  }
 }

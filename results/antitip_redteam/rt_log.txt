@@ -1,0 +1,131 @@
+worst base moment sample: |M_h| 29.2 N.m, F=[-38.6  13.8 -32.9], tcp=[ 0.029 -0.073  0.781], q(deg)=[-82.   0. -97. -32.], force dir=[-0.79  0.28 -0.54], s=48.6 N
+  r_h=50 mm: lateral stall force 58.8 N (capped 50), base moment F*H = 35.9 N.m
+  r_h=74 mm: lateral stall force 39.7 N (capped 50), base moment F*H = 28.6 N.m
+  r_h=100 mm: lateral stall force 29.4 N (capped 50), base moment F*H = 21.1 N.m
+  -> dataset 29.2 N.m is reproduced by tau_pan / r_h * H (pan lever only) = 28.8 N.m
+percentiles of base horizontal moment over the 545k stall samples (N.m): 50%=3.1 90%=5.2 99%=12.1 99.9%=23.0 max=29.2
+TCP height of the samples with M_h > 20 N.m: min 0.64 max 0.80 m (only the near-vertical arm)
+moment at board-work heights (TCP z <= 0.25 m): max 9.1 N.m
+== K5 as specified (4 pads) - reproduces the design agent's 'at most 106 N per clamp'
+   follower blocked TCP (stall)   free tipSF    0.56  req pull/pad     32.2 N (front)  vs cap 500: OK
+   follower human 30 N            free tipSF    0.98  req pull/pad     20.0 N (front)  vs cap 500: OK
+   leader hand 30 N               free tipSF    0.77  req pull/pad     30.6 N (front)  vs cap 500: OK
+   leader yank 90 N               free tipSF    0.23  req pull/pad    105.7 N (front)  vs cap 500: OK
+   follower e7-e5                 free tipSF  162.38  req pull/pad      0.0 N (front)  vs cap 500: OK
+== K5 N-1: rear-left clamp missing
+   follower blocked TCP (stall)   free tipSF    0.56  req pull/pad     64.5 N (front)  vs cap 500: OK
+   follower human 30 N            free tipSF    0.98  req pull/pad     40.0 N (front)  vs cap 500: OK
+   leader hand 30 N               free tipSF    0.77  req pull/pad     61.1 N (front)  vs cap 500: OK
+   leader yank 90 N               free tipSF    0.23  req pull/pad    211.3 N (front)  vs cap 500: OK
+   follower e7-e5                 free tipSF  162.38  req pull/pad      0.0 N (front)  vs cap 500: OK
+== K5 N-1: front-left clamp missing
+   follower blocked TCP (stall)   free tipSF    0.56  req pull/pad     46.3 N (left)  vs cap 500: OK
+   follower human 30 N            free tipSF    0.98  req pull/pad     31.2 N (rear)  vs cap 500: OK
+   leader hand 30 N               free tipSF    0.77  req pull/pad     48.8 N (left)  vs cap 500: OK
+   leader yank 90 N               free tipSF    0.23  req pull/pad    194.7 N (left)  vs cap 500: OK
+   follower e7-e5                 free tipSF  162.38  req pull/pad      0.0 N (front)  vs cap 500: OK
+== K5 with NO rear access (wall): 2 front clamps only
+   follower blocked TCP (stall)   free tipSF    0.56  req pull/pad   1095.7 N (front)  vs cap 500: FAIL
+   follower human 30 N            free tipSF    0.98  req pull/pad    680.3 N (front)  vs cap 500: FAIL
+   leader hand 30 N               free tipSF    0.77  req pull/pad   1039.5 N (front)  vs cap 500: FAIL
+   leader yank 90 N               free tipSF    0.23  req pull/pad   3592.4 N (front)  vs cap 500: FAIL
+   follower e7-e5                 free tipSF  162.38  req pull/pad      0.0 N (front)  vs cap 500: OK
+== K5 with front clamps missing (rear only)
+   follower blocked TCP (stall)   free tipSF    0.56  req pull/pad    539.4 N (rear)  vs cap 500: FAIL
+   follower human 30 N            free tipSF    0.98  req pull/pad    531.2 N (rear)  vs cap 500: FAIL
+   leader hand 30 N               free tipSF    0.77  req pull/pad    558.8 N (rear)  vs cap 500: FAIL
+   leader yank 90 N               free tipSF    0.23  req pull/pad   2150.9 N (rear)  vs cap 500: FAIL
+   follower e7-e5                 free tipSF  162.38  req pull/pad      0.0 N (front)  vs cap 500: OK
+== K4b plate bolted to a bench board that is NOT fixed (free tipping SF of plate+board, sets as design agent; SF 1 = lift-off)
+   board 300 x 300 mm (1.4 kg): follower blocked TCP  0.07  follower human 30 N 0.09  leader hand 30 N 0.09  leader yank 90 N 0.03  follower e7-e5 1.45
+   board 600 x 400 mm (3.0 kg): follower blocked TCP  0.17  follower human 30 N 0.26  leader hand 30 N 0.24  leader yank 90 N 0.08  follower e7-e5 11.24
+   board 600 x 600 mm (4.3 kg): follower blocked TCP  0.33  follower human 30 N 0.54  leader hand 30 N 0.45  leader yank 90 N 0.14  follower e7-e5 30.00
+   board 800 x 800 mm (7.4 kg): follower blocked TCP  0.69  follower human 30 N 1.17  leader hand 30 N 0.93  leader yank 90 N 0.28  follower e7-e5 inf
+   board 1200 x 600 mm (8.2 kg): follower blocked TCP  0.64  follower human 30 N 1.02  leader hand 30 N 0.89  leader yank 90 N 0.27  follower e7-e5 inf
+== base-to-plate chain (2 x M5 at x=-14 mm, y=+-39.6 mm; footprint x -61..+26, y +-55 mm; arm weight inside the wrench; base 0.147 kg)
+   follower blocked TCP (stall)   worst edge front  overturning  31.2 N.m -> tension per M5 bolt    390 N (SF 1: no safety factor applied)
+   follower human 30 N            worst edge front  overturning  23.6 N.m -> tension per M5 bolt    295 N (SF 1: no safety factor applied)
+   leader hand 30 N               worst edge front  overturning  25.0 N.m -> tension per M5 bolt    311 N (SF 1: no safety factor applied)
+   leader yank 90 N               worst edge front  overturning  73.2 N.m -> tension per M5 bolt    915 N (SF 1: no safety factor applied)
+   follower e7-e5                 worst edge front  overturning   1.9 N.m -> tension per M5 bolt     23 N (SF 1: no safety factor applied)
+######## K4b / K6
+== K4b plate on a fixed bench, all 4 inserts (cap 600 N assumed)
+   follower blocked TCP (stall)   req pull per insert   111.7 N (rear)  OK
+   follower human 30 N            req pull per insert   102.5 N (front)  OK
+   leader hand 30 N               req pull per insert   110.1 N (rear)  OK
+   leader yank 90 N               req pull per insert   269.3 N (rear)  OK
+   follower e7-e5                 req pull per insert     6.1 N (front)  OK
+== K4b plate on a fixed bench, one FAR-edge insert lost (N-1) (cap 600 N assumed)
+   follower blocked TCP (stall)   req pull per insert   211.9 N (left)  OK
+   follower human 30 N            req pull per insert   205.0 N (front)  OK
+   leader hand 30 N               req pull per insert   214.0 N (front)  OK
+   leader yank 90 N               req pull per insert   504.9 N (left)  OK
+   follower e7-e5                 req pull per insert    12.3 N (front)  OK
+== collision at speed: rotor KE 0.068 J stopped in 1 deg -> 3.9 N.m peak vs stall 2.94 (x1.3); the stall wrench scales roughly with it for the in-plane joints
+== K6 800x800 sheet, 4 clamps (cap 500 N hand-tight): worst sample of each robot summed per edge
+   follower stall + follower stall (play, both blocked)    all 4 clamps     : req    69.8 N (left)  OK
+   follower stall + follower stall (play, both blocked)    one rear clamp lost: req   139.6 N (left)  OK
+   follower stall + leader hand 30 N                       all 4 clamps     : req    56.6 N (left)  OK
+   follower stall + leader hand 30 N                       one rear clamp lost: req   113.2 N (left)  OK
+   follower human 30 N + leader yank 90 N                  all 4 clamps     : req   122.7 N (left)  OK
+   follower human 30 N + leader yank 90 N                  one rear clamp lost: req   245.5 N (left)  OK
+   follower stall + leader yank 90 N                       all 4 clamps     : req   141.4 N (left)  OK
+   follower stall + leader yank 90 N                       one rear clamp lost: req   282.7 N (left)  OK
+== sheet sliding: utilisation = SF*(Fh + Mz/rh) / (mu*(N + sumP) + mu_pad*sumP)   (their formula; > 1 = slides)  N = 82 N, rh = 0.41 m
+   mu 0.15  P  50 N/clamp  foll.blocke= 2.06  foll.human = 1.73  lead.hand 3= 2.98  lead.yank 9= 6.71  foll.e7-e5= 0.10
+   mu 0.15  P 100 N/clamp  foll.blocke= 1.13  foll.human = 0.94  lead.hand 3= 1.63  lead.yank 9= 3.67  foll.e7-e5= 0.06
+   mu 0.15  P 150 N/clamp  foll.blocke= 0.77  foll.human = 0.65  lead.hand 3= 1.12  lead.yank 9= 2.52  foll.e7-e5= 0.04
+   mu 0.15  P 200 N/clamp  foll.blocke= 0.59  foll.human = 0.50  lead.hand 3= 0.86  lead.yank 9= 1.92  foll.e7-e5= 0.03
+   mu 0.15  P 500 N/clamp  foll.blocke= 0.24  foll.human = 0.20  lead.hand 3= 0.35  lead.yank 9= 0.79  foll.e7-e5= 0.01
+   mu 0.3  P  50 N/clamp  foll.blocke= 1.03  foll.human = 0.86  lead.hand 3= 1.49  lead.yank 9= 3.36  foll.e7-e5= 0.05
+   mu 0.3  P 100 N/clamp  foll.blocke= 0.56  foll.human = 0.47  lead.hand 3= 0.82  lead.yank 9= 1.83  foll.e7-e5= 0.03
+   mu 0.3  P 150 N/clamp  foll.blocke= 0.39  foll.human = 0.32  lead.hand 3= 0.56  lead.yank 9= 1.26  foll.e7-e5= 0.02
+   mu 0.3  P 200 N/clamp  foll.blocke= 0.30  foll.human = 0.25  lead.hand 3= 0.43  lead.yank 9= 0.96  foll.e7-e5= 0.01
+   mu 0.3  P 500 N/clamp  foll.blocke= 0.12  foll.human = 0.10  lead.hand 3= 0.18  lead.yank 9= 0.40  foll.e7-e5= 0.01
+== desk-depth window (sheet depth 700, board 456 = 8 x 57 mm, pan axis 52 mm from the rear edge, gap 113 mm)
+   minimum sheet/desk depth that holds the 57 mm board in reach: 621 mm (pan axis at rear edge + 52, far board edge at 621 mm)
+   board of 8 x 45 mm squares: far board edge 525 mm from the rear sheet edge
+   board of 8 x 51 mm squares: far board edge 573 mm from the rear sheet edge
+   board of 8 x 57 mm squares: far board edge 621 mm from the rear sheet edge
+   a C-clamp spine sits OUTSIDE the desk edge and its jaws reach in by the throat (typ. 50-65 mm for a 100 mm clamp): the sheet edge must lie within
+   [desk edge - throat, desk edge]: sheet 700 needs a desk 700..700+2*50 mm deep; a 600 mm student desk (sheet overhangs 100 mm) blocks the spine at both edges
+   desk depth 450 mm: sheet overhang +250 mm -> both-edge clamps NOT possible; board does not fit in reach at all
+   desk depth 500 mm: sheet overhang +200 mm -> both-edge clamps NOT possible; board does not fit in reach at all
+   desk depth 600 mm: sheet overhang +100 mm -> both-edge clamps NOT possible; board does not fit in reach at all
+   desk depth 650 mm: sheet overhang  +50 mm -> both-edge clamps NOT possible
+   desk depth 700 mm: sheet overhang   +0 mm -> both-edge clamps possible
+   desk depth 750 mm: sheet overhang  -50 mm -> both-edge clamps possible
+   desk depth 800 mm: sheet overhang -100 mm -> both-edge clamps possible
+== camera pole
+   pole base is 165 mm behind the pan axis; the sheet's rear edge (and the desk edge the rear clamps grip) is 52 mm behind -> pole 113 mm BEYOND the sheet/desk edge
+   pole radius from the pan axis 283 mm vs upper-arm length 282 mm (elbow circle at lift 0): bearing 126 deg from forward vs pan limit 110 deg
+   free-standing pole with a 0.10 m base radius tips with a 0.85 N sideways nudge at the 0.69 m lens (restoring 0.59 N.m)
+   10 N bump at the lens = 6.9 N.m; on a desk-edge clamp with jaws 40 mm apart that is 172 N couple
+== fastener bearing / pull-through (hand calc)
+   M4 x o12 washer on 12 mm ply at 150 N: 1.7 MPa vs ply compression perp. to grain ~4-8 MPa (creeps at sustained load)
+   M4 x o12 washer on 12 mm ply at 306 N: 3.4 MPa vs ply compression perp. to grain ~4-8 MPa (creeps at sustained load)
+   M4 x o12 washer on 12 mm ply at 600 N: 6.7 MPa vs ply compression perp. to grain ~4-8 MPa (creeps at sustained load)
+   pronged T-nut with the flange on the TOP face (the usual way round) resists pull-out by its 4 prongs only: ~150-350 N typical, not 600 N;
+   flange on the UNDERSIDE (bolt tension pulls the flange into the board) is the strong way round - the doc does not say which.
+== hand calc: SF against tipping / sliding of the whole desk under EXTERNAL hand loads (SF < 1: it moves)
+ desk 10 kg (system 19.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  1.78 tip(y)  3.91 | slide mu .15  0.97 .3  1.94 .5  3.23
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.05 tip(y)  2.31 | slide mu .15  0.97 .3  1.94 .5  3.23
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  0.79 tip(y)  1.75 | slide mu .15  0.73 .3  1.46 .5  2.44
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  1.53 tip(y)  3.36 | slide mu .15  0.97 .3  1.94 .5  3.23
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  0.76 tip(y)  1.68 | slide mu .15  0.48 .3  0.97 .5  1.61
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.51 tip(y)  1.12 | slide mu .15  0.32 .3  0.65 .5  1.08
+ desk 15 kg (system 24.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  2.23 tip(y)  4.90 | slide mu .15  1.21 .3  2.43 .5  4.05
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.32 tip(y)  2.89 | slide mu .15  1.21 .3  2.43 .5  4.05
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  0.99 tip(y)  2.19 | slide mu .15  0.92 .3  1.83 .5  3.06
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  1.91 tip(y)  4.21 | slide mu .15  1.21 .3  2.43 .5  4.05
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  0.96 tip(y)  2.10 | slide mu .15  0.61 .3  1.21 .5  2.02
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.64 tip(y)  1.40 | slide mu .15  0.40 .3  0.81 .5  1.35
+ desk 20 kg (system 29.8 kg)
+   follower human push 30 N at board height (z 0.15 m)                      tip(x)  2.68 tip(y)  5.89 | slide mu .15  1.46 .3  2.92 .5  4.86
+   follower human push 30 N, arm upright (z 0.78 m)                         tip(x)  1.58 tip(y)  3.48 | slide mu .15  1.46 .3  2.92 .5  4.86
+   follower pan stall against a fixed object, arm upright (40 N, z 0.78)    tip(x)  1.19 tip(y)  2.63 | slide mu .15  1.10 .3  2.21 .5  3.68
+   leader hand pull 30 N (handle z 0.30 m)                                  tip(x)  2.30 tip(y)  5.06 | slide mu .15  1.46 .3  2.92 .5  4.86
+   leader sustained 60 N pull (two-hand, z 0.30 m)                          tip(x)  1.15 tip(y)  2.53 | slide mu .15  0.73 .3  1.46 .5  2.43
+   leader yank 90 N sustained (z 0.30 m)                                    tip(x)  0.77 tip(y)  1.69 | slide mu .15  0.49 .3  0.97 .5  1.62

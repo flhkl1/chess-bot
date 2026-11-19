@@ -1,0 +1,112 @@
+{
+ "upper/w4": {
+  "sustained_horn_end": 4.169941837659546,
+  "sustained_pocket_end": 25.35868285324117,
+  "sustained_rails": 12.503867615962607,
+  "sustained_transition": 15.577321769252901,
+  "transient_horn_end": 2.993190045203949,
+  "transient_pocket_end": 4.623109164736508,
+  "transient_rails": 7.558794391400851,
+  "transient_transition": 8.778331975945175,
+  "sag_rot_mrad": -6.79
+ },
+ "upper/w6": {
+  "sustained_horn_end": 4.257812569205618,
+  "sustained_pocket_end": 31.09968440270574,
+  "sustained_rails": 13.197384542635726,
+  "sustained_transition": 17.651680097221533,
+  "transient_horn_end": 3.003382252554077,
+  "transient_pocket_end": 5.0186200663079035,
+  "transient_rails": 8.724931508855004,
+  "transient_transition": 9.476187865122832,
+  "sag_rot_mrad": -6.298
+ },
+ "upper/w8": {
+  "sustained_horn_end": 4.267074123315506,
+  "sustained_pocket_end": 32.067123885377,
+  "sustained_rails": 13.487661268322874,
+  "sustained_transition": 18.295581171865145,
+  "transient_horn_end": 2.9797238146707223,
+  "transient_pocket_end": 5.1064332947471645,
+  "transient_rails": 9.050225693066896,
+  "transient_transition": 9.773092355973871,
+  "sag_rot_mrad": -6.072
+ },
+ "upper/i40": {
+  "sustained_horn_end": 4.334538105085496,
+  "sustained_pocket_end": 28.509823704666974,
+  "sustained_rails": 14.321172061275112,
+  "sustained_transition": 21.193315235596504,
+  "transient_horn_end": 3.130868079316379,
+  "transient_pocket_end": 4.956235755599967,
+  "transient_rails": 8.922031037211285,
+  "transient_transition": 9.357804926700643,
+  "sag_rot_mrad": -5.457
+ },
+ "upper/w6i40": {
+  "sustained_horn_end": 4.399404543271357,
+  "sustained_pocket_end": 32.79516904100311,
+  "sustained_rails": 14.844470266921633,
+  "sustained_transition": 24.506695286009755,
+  "transient_horn_end": 3.144032716174379,
+  "transient_pocket_end": 5.21781679786895,
+  "transient_rails": 10.00104269247892,
+  "transient_transition": 9.86441115098004,
+  "sag_rot_mrad": -5.211
+ },
+ "fore/w4": {
+  "sustained_horn_end": 12.04186766051289,
+  "sustained_pocket_end": 114.16773318850294,
+  "sustained_rails": 26.96466062734625,
+  "sustained_transition": 35.60446552098937,
+  "transient_horn_end": 4.8210859191434405,
+  "transient_pocket_end": 16.849335166258054,
+  "transient_rails": 10.861257834024707,
+  "transient_transition": 13.907034121743383,
+  "sag_rot_mrad": 5.166
+ },
+ "fore/w6": {
+  "sustained_horn_end": 12.110324950548089,
+  "sustained_pocket_end": 118.94093112023111,
+  "sustained_rails": 27.904035881703106,
+  "sustained_transition": 36.69425215721806,
+  "transient_horn_end": 4.848202748445055,
+  "transient_pocket_end": 14.094673291081,
+  "transient_rails": 11.14577489116087,
+  "transient_transition": 14.231487936282083,
+  "sag_rot_mrad": 4.731
+ },
+ "fore/w8": {
+  "sustained_horn_end": 12.121435946272603,
+  "sustained_pocket_end": 121.08678983172834,
+  "sustained_rails": 29.198771988315393,
+  "sustained_transition": 37.33810392486399,
+  "transient_horn_end": 4.852865257199566,
+  "transient_pocket_end": 21.5563699798999,
+  "transient_rails": 11.678714258164382,
+  "transient_transition": 14.47770826266206,
+  "sag_rot_mrad": 4.494
+ },
+ "fore/i40": {
+  "sustained_horn_end": 13.850444427736202,
+  "sustained_pocket_end": 117.88408944207971,
+  "sustained_rails": 29.575374662514676,
+  "sustained_transition": 44.3087017110494,
+  "transient_horn_end": 5.569410819284076,
+  "transient_pocket_end": 20.352927376031552,
+  "transient_rails": 11.883185076360396,
+  "transient_transition": 17.16649473855441,
+  "sag_rot_mrad": 4.227
+ },
+ "fore/w6i40": {
+  "sustained_horn_end": 13.905138031444435,
+  "sustained_pocket_end": 121.70507395362173,
+  "sustained_rails": 31.025618584979014,
+  "sustained_transition": 45.185266308155946,
+  "transient_horn_end": 5.566415234565399,
+  "transient_pocket_end": 19.82649453049103,
+  "transient_rails": 12.481270771472515,
+  "transient_transition": 17.681176163513303,
+  "sag_rot_mrad": 4.001
+ }
+}

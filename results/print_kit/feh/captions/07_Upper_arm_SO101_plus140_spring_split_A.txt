@@ -1,5 +1,5 @@
 Upper arm, two-piece: piece A (elbow side, with tenon)
-ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 2 (follower + leader); splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates
+ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (follower); splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates
 Printed as shown (z up), size 140 x 52 x 25 mm.
 Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 36m 17s, 60 g (+10 g support); MK3S+ 6h 12m 14s, 57 g (+10 g support).
 File: stl/split/Upper_arm_SO101_plus140_spring_split_A.stl

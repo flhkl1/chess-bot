@@ -1,0 +1,1 @@
+Two-piece links. Friction-grip version (shown): bolts, plates, tenon SF >= 14 but slip SF 2.3-4.8 as tightened and half of that after PLA relaxation, 20 mrad (9 mm at the TCP) if it slips: superseded. Bearing version (print-kit-fixes, 3 mm reamed dowels): bearing SF >= 14.7, pin shear 55, 0.4 mrad / 0.17 mm at the TCP at stall, PASS if reamed to zero slop.

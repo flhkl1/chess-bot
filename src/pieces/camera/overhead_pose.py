@@ -2,7 +2,8 @@
 """Overhead-camera placement for any board and arm (issue #20).
 
 Keeps Kripner's overhead view as far as the layout allows and adjusts it so the WHOLE board, border included, is in frame.
-Frame: robot base frame of src/robot/board_geometry.py (mm, pan axis at the origin, +y toward the board, table z = 0, z up).
+Frame: PAN-AXIS frame (mm): origin on the shoulder-pan axis, +x = robot's right, +y toward the board, table z = 0, z up. (Kripner's world frame has its origin at the
+arm base, 38.8 mm behind the pan axis: subtract 38.8 mm from his y to get this frame; his lens (116, 31, 392) is (116, -7.8, 392) here.)
 
     from overhead_pose import overhead_pose, default_board_model
     bm  = default_board_model(square_mm=45, border_mm=25, arm="extended")          # or json.load(open("board_model.json"))
@@ -36,8 +37,25 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 KRIPNER_ELEV, KRIPNER_OFFSET = 57.2, 29.3        # deg: elevation at the board centre; lens offset to the robot's right of the base-board line
+# Imaging pose (arm parked out of the camera's way): first results from the IK agent (ik_chess/assets/imaging_poses.json): shoulder_pan -1.9 rad swings the arm sideways
+# over the left tray, so the camera sees an empty board. `short` is a PLACEHOLDER (the extended pose). Replace via imaging_q / occluder_points.
+IMAGING_Q = {"extended": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3], "long": [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3], "short": [-1.9, 0.0, -1.5, -1.5, 0.0, 0.3]}
 BAND = (45.0, 60.0)                               # good recognition band for the elevation of the camera seen from a square (deg)
-BASE_DIST = {"short": 114.0, "extended": 70.0, "long": 70.0}   # recommended pan-axis to playing-area distance (mm): Kripner 114; arm-choice report 60-75
+PAN_Y = 38.8                                     # pan axis is this far ahead of the arm-base origin (Kripner world frame / URDF base_link)
+BASE_DIST = {"short": 114.0 - PAN_Y, "extended": 100.0, "long": 100.0}   # pan-axis to playing-area distance (mm) for borders <= 40 mm; Kripner 114 from his base origin = 75.2 from the pan axis
+
+
+def recommended_gap(arm, border_mm):
+    """Pan axis to playing area (mm): arm agent's layout.recommended_gap (#53): 100 mm for borders <= 40 mm and 113 mm for 41-51 mm (extended, long);
+    the stock arm keeps Kripner's 75.2 mm."""
+    if arm == "short":
+        return BASE_DIST["short"]
+    try:                                            # the arm agent's single source of truth (src/robot/arms/layout.py)
+        sys.path.insert(0, str(HERE.parents[1] / "robot" / "arms"))
+        import layout
+        return float(layout.recommended_gap(border_mm))
+    except Exception:                               # noqa: BLE001
+        return 100.0 if border_mm <= 40 else 113.0
 
 
 # ----------------------------------------------------------------------------- board and camera
@@ -45,7 +63,7 @@ def default_board_model(square_mm=30.9, border_mm=12.0, thickness_mm=23.5, arm="
     """A board_model.json-style dict in Kripner's layout: board centred on the base x, near edge `base_dist` from the pan axis,
     rank 8 nearest the arm, file h on the robot's left (a1 far right)."""
     S = float(square_mm)
-    d = BASE_DIST.get(arm, 70.0) if base_dist_mm is None else float(base_dist_mm)
+    d = recommended_gap(arm, border_mm) if base_dist_mm is None else float(base_dist_mm)
     cx, cy = base_xy[0], base_xy[1] + d + 4 * S
     z = float(thickness_mm)
     a1 = [cx + 4 * S, cy + 4 * S, z]
@@ -132,13 +150,80 @@ def arm_keepout(arm, bm, base_xy=(0.0, 0.0), regions=(), n_sample=100000, keep=0
     (clock press, trays: (xmin, xmax, ymin, ymax) mm, tip z below 160) and the parked pose. Needs armgeom (Kripner checkout)."""
     sys.path.insert(0, str(HERE))
     import armgeom
-    armgeom.use_urdf(arm)
+    armgeom.use_urdf(_arm_model(arm))
     bd = _Board(bm)
     xs = [bd.pt(u, v)[0] for u in (0, 8) for v in (0, 8)]; ys = [bd.pt(u, v)[1] for u in (0, 8) for v in (0, 8)]
     m = 80.0
     reach = ((min(xs) - m - base_xy[0], max(xs) + m - base_xy[0]), (min(ys) - m - base_xy[1], max(ys) + m - base_xy[1]))
-    P, n, nb = armgeom.swept_points(n_sample=n_sample, reach_xy=reach, regions=[(a - base_xy[0], b - base_xy[0], c - base_xy[1], d - base_xy[1]) for a, b, c, d in regions], keep=keep, poses=("HOME",))
-    return P + np.array([base_xy[0], base_xy[1], 0.0])
+    reach = (reach[0], (reach[1][0] + PAN_Y, reach[1][1] + PAN_Y))             # armgeom's frame has its origin at the arm base, PAN_Y behind the pan axis
+    P, n, nb = armgeom.swept_points(n_sample=n_sample, reach_xy=reach, regions=[(a - base_xy[0], b - base_xy[0], c - base_xy[1] + PAN_Y, d - base_xy[1] + PAN_Y) for a, b, c, d in regions], keep=keep, poses=("HOME",))
+    return P + np.array([base_xy[0], base_xy[1] - PAN_Y, 0.0])
+
+
+def _arm_model(arm):
+    """Preset name (short/extended/long) or a custom arm "ext:U,F" (upper and forearm extensions in mm beyond stock, e.g. ext:140,150 = the pi0.5 long arm):
+    returns what armgeom.use_urdf accepts. Custom URDFs are generated with src/robot/arms/make_arm.py next to the other arm files (untracked)."""
+    if not str(arm).startswith("ext:"):
+        return arm
+    u, f = (float(v) for v in str(arm)[4:].split(","))
+    urdf = HERE.parents[1] / "robot" / "arms" / f"so101_ext{u:g}_{f:g}.urdf"
+    if not urdf.exists():
+        sys.path.insert(0, str(HERE.parents[1] / "robot" / "arms"))
+        import make_arm
+        make_arm.build(u, f, name=f"ext{u:g}_{f:g}")
+    return urdf
+
+
+def load_imaging_pose(path, arm, square_mm, border_mm, robot="0"):
+    """Joint values (6, rad) of the parked/imaging pose for this layout from the IK agent's imaging_poses.json (key "arm|square|border"), or None."""
+    d = json.load(open(path))
+    k = f"{arm}|{float(square_mm):.1f}|{border_mm:g}"
+    return d[k]["poses"][robot][0] if k in d else None
+
+
+def arm_surface_points(arm, imaging_q=None, base_xy=(0.0, 0.0), n=30000, seed=0):
+    """Dense surface points (mm, robot frame) of the arm mesh in its imaging pose. imaging_q = 6 joint values (rad; shoulder_pan, shoulder_lift,
+    elbow_flex, wrist_flex, wrist_roll, gripper) in the make_arm URDF convention; None = HOME from Kripner's tick calibration (PLACEHOLDER).
+    Returns (points, note)."""
+    sys.path.insert(0, str(HERE))
+    import armgeom
+    armgeom.use_urdf(_arm_model(arm))
+    if isinstance(imaging_q, str) and imaging_q.lower() == "home":
+        q5, jaw = armgeom.pose_q("HOME"); note = "imaging pose = folded HOME (Kripner ticks)"
+    elif imaging_q is None:
+        imaging_q = IMAGING_Q.get(arm, IMAGING_Q["long"]); q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5])
+        note = "imaging pose = " + ("PLACEHOLDER (extended pose)" if arm == "short" else "IK agent's first result") + f" {imaging_q}; pass imaging_q to override"
+    else:
+        q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5]) if len(imaging_q) > 5 else 0.5; note = "imaging pose from imaging_q"
+    V, F = armgeom.arm_mesh(q5, jaw)
+    A, B, C = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    area = 0.5 * np.linalg.norm(np.cross(B - A, C - A), axis=1)
+    rng = np.random.default_rng(seed)
+    idx = rng.choice(len(F), n, p=area / area.sum())
+    r1, r2 = rng.random(n), rng.random(n)
+    sq = np.sqrt(r1)
+    P = (1 - sq)[:, None] * A[idx] + (sq * (1 - r2))[:, None] * B[idx] + (sq * r2)[:, None] * C[idx]
+    return P + np.array([base_xy[0], base_xy[1] - PAN_Y, 0.0]), note
+
+
+def occluded_squares(bd, cam, occ_pts, king, radius_px=4.0, tol_mm=3.0):
+    """8x8 bool [rank-1][file]: a square is hidden when the arm (surface points) lies between the camera and at least 2 of 3 points of its piece column
+    (heights 0.15/0.5/0.85 of the king). `hits` counts the squares touched at all."""
+    from scipy.spatial import cKDTree
+    pa, za = cam.proj(occ_pts)
+    ok = za > 20
+    tree = cKDTree(pa[ok]); zs = za[ok]
+    hid = np.zeros((8, 8), bool); touched = np.zeros((8, 8), bool)
+    for r in range(8):
+        for f in range(8):
+            cnt = 0
+            for hz in (0.15, 0.5, 0.85):
+                p, z = cam.proj(bd.square_centre(f, r, hz * king))
+                near = tree.query_ball_point(p[0], radius_px)
+                if near and (zs[near] < z[0] - tol_mm).any():
+                    cnt += 1
+            hid[r, f] = cnt >= 2; touched[r, f] = cnt >= 1
+    return hid, touched
 
 
 def _tree(P):
@@ -186,7 +271,7 @@ def _fit_distance(bd, eye_dir, aim, king, hfov, w, h, include, margin, top_margi
 
 def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, image_size=(1280, 720), king_mm=None, margin=0.05, top_margin=0.01,
                   min_px=40.0, lens_clear=60.0, pole_clear=50.0, max_height=700.0, max_setback=250.0, keepout_points=None, keepout_regions=(),
-                  include_points=None, max_dist_factor=1.5, search=None):
+                  include_points=None, max_dist_factor=1.5, search=None, imaging_q=None, occluder_points=None):
     """Return the overhead camera pose for a board model. See the module docstring. `keepout_points`: (N,3) mm or None (then built from `arm` if armgeom is available,
     else no arm check is made and out["checks"]["arm"] says so)."""
     bd = _Board(board_model)
@@ -196,17 +281,32 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
     inc = None if include_points is None else np.asarray(include_points, float).reshape(-1, 3)
     arm_note = None
     tree = None
+    occ_pts, occ_note = occluder_points, ("imaging pose from occluder_points" if occluder_points is not None else None)
+    if occ_pts is None and arm:
+        try:
+            occ_pts, occ_note = arm_surface_points(arm, imaging_q, base_xy)
+        except Exception as e:                      # noqa: BLE001
+            occ_note = f"imaging-pose occlusion not checked ({type(e).__name__}: {e})"
+    if occ_pts is not None:
+        occ_pts = np.asarray(occ_pts, float)
+        max_dist_factor = max(max_dist_factor, 2.0)
     if keepout_points is None and arm:
         try:
             keepout_points = arm_keepout(arm, board_model, base_xy, keepout_regions)
         except Exception as e:                      # noqa: BLE001
             arm_note = f"arm keep-out not computed ({type(e).__name__}: {e}); pass keepout_points"
     if keepout_points is not None and len(keepout_points):
-        tree = _tree(np.asarray(keepout_points, float))
+        kp = np.asarray(keepout_points, float)
+        if occ_pts is not None:          # the parked arm itself (a ~500 mm tower beside the base) is also a keep-out for the lens and the stand
+            kp = np.vstack([kp, np.asarray(occ_pts, float)])
+        tree = _tree(kp)
+    elif occ_pts is not None:
+        tree = _tree(np.asarray(occ_pts, float))
     # reference view direction: board centre -> lens, horizontal bearing = base direction rotated toward the robot's right by 29.3 deg
     to_base = base[:2] - bd.centre[:2]
     to_base /= np.linalg.norm(to_base)
-    sp = search or dict(elev=np.arange(46, 65, 2.0), off=np.arange(10, 46, 5.0), dz=np.arange(-120, 161, 40.0), dist=(1.0, 1.1, 1.2, 1.35, 1.5))
+    sp = search or (dict(elev=np.arange(46, 65, 2.0), off=np.arange(10, 46, 5.0), dz=np.arange(-120, 161, 40.0), dist=(1.0, 1.1, 1.2, 1.35, 1.5)) if occ_pts is None else
+                    dict(elev=np.arange(46, 77, 3.0), off=np.arange(5, 66, 10.0), dz=np.arange(-120, 161, 40.0), dist=(1.0, 1.15, 1.3, 1.5, 1.75, 2.0)))
     fp = _frame_points(bd, king, inc)
     cands = []
     for e in sp["elev"]:
@@ -234,7 +334,7 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
                 if not (ev["in_board"] and ev["in_tops"] and ev["in_include"]):
                     continue
                 lc = float(tree.query(eye)[0]) if tree is not None else np.inf
-                cands.append(dict(elev=float(e), off=float(off), dz=float(dz), fct=float(fct), eye=eye, aim=aim, cam=cam, ev=ev, lens_clear=lc, dirv=dirv))
+                cands.append(dict(hid=None, touched=None, elev=float(e), off=float(off), dz=float(dz), fct=float(fct), eye=eye, aim=aim, cam=cam, ev=ev, lens_clear=lc, dirv=dirv))
     if not cands:
         raise RuntimeError("no placement keeps the whole board in frame with this lens; widen the lens or reduce the board")
     # pole setback: smallest setback (along the view line away from the board, horizontal) with pole and boom clear of the keep-out volume
@@ -256,9 +356,21 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
         ev = c["ev"]
         c["dev"] = abs(c["elev"] - KRIPNER_ELEV) / 10 + abs(c["off"] - KRIPNER_OFFSET) / 30 + (c["fct"] - 1) * 0.5
         c["viol"] = dict(px=max(0.0, min_px - ev["px_min"]) / min_px, lens=0.0 if c["lens_clear"] >= lens_clear else (lens_clear - c["lens_clear"]) / lens_clear,
-                         height=max(0.0, c["eye"][2] - max_height) / max_height)
-        c["cost"] = c["dev"] + 3.0 * ev["mean_out_deg"] / 15 + 1.0 * ev["frac_over60"] + 50 * sum(c["viol"].values())
+                         height=max(0.0, c["eye"][2] - max_height) / max_height, hidden=(0.0 if c["hid"] is None else float(c["hid"].sum()) / 8))
+        c["cost"] = c["dev"] + 3.0 * ev["mean_out_deg"] / 15 + 1.0 * ev["frac_over60"] + 50 * sum(c["viol"].values()) + 500 * c["viol"]["px"]
     cands.sort(key=lambda c: c["cost"])
+    if occ_pts is not None:      # imaging-pose occlusion, evaluated lazily on the cheapest candidates until one has no hidden square
+        done = 0
+        while done < len(cands):
+            for c in cands[done:done + 60]:
+                c["hid"], c["touched"] = occluded_squares(bd, c["cam"], occ_pts, king)
+                c["viol"]["hidden"] = float(c["hid"].sum()) / 8
+                c["cost"] += 50 * c["viol"]["hidden"]
+            done += 60
+            cands[:done] = sorted(cands[:done], key=lambda c: c["cost"])
+            if any(not c["hid"].any() for c in cands[:done]) and cands[0]["cost"] <= cands[min(done, len(cands)) - 1]["cost"]:
+                break
+        cands = cands[:done]
     top = None
     for c in cands[:40]:
         sb, dp, db = stand(c)
@@ -278,6 +390,8 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
                "outer_border": {n: [round(float(v), 1) for v in cam.proj(bd.pt(u, vv, 0.0))[0][0]] for n, (u, vv) in dict(a1=(-b, -b), h1=(8 + b, -b), h8=(8 + b, 8 + b), a8=(-b, 8 + b)).items()}}
     viol = {k: v for k, v in c["viol"].items() if v > 0}
     tradeoffs = []
+    if c["hid"] is not None and c["hid"].any():
+        tradeoffs.append(f"imaging-pose occlusion: the arm hides {int(c['hid'].sum())} squares ({', '.join('abcdefgh'[f] + str(r + 1) for r in range(8) for f in range(8) if c['hid'][r, f])}) in this pose: re-pose the arm for imaging or accept")
     if ev["px_min"] < min_px:
         tradeoffs.append(f"pixels per square: smallest {ev['px_min']:.0f} px < {min_px:.0f} (board too large for this lens at a distance that fits it; use a wider lens or accept)")
     if tree is not None and c["lens_clear"] < lens_clear:
@@ -310,7 +424,8 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
                 elevation_map_deg=np.round(ev["elev"], 1).tolist(), px_map=np.round(ev["px"], 1).tolist(), index="[rank-1][file a=0..h=7]",
                 checks=dict(whole_board_in_frame=bool(ev["in_board"]), tops_in_frame=bool(ev["in_tops"]), include_in_frame=bool(ev["in_include"]), px_ok=bool(ev["px_min"] >= min_px),
                             arm=("not checked" if tree is None else dict(lens_to_keepout_mm=round(c["lens_clear"], 1), pole_mm=round(c["pole"], 1), boom_mm=round(c["boom"], 1), setback_mm=sb)),
-                            arm_note=arm_note, height_ok=bool(eye[2] <= max_height)),
+                            arm_note=arm_note, height_ok=bool(eye[2] <= max_height),
+                            imaging_occlusion=(None if c["hid"] is None else dict(hidden_squares=int(c["hid"].sum()), touched_squares=int(c["touched"].sum()), note=occ_note))),
                 corners_px=corners, tradeoffs=tradeoffs, mount=dict(text=text, pole_base_xy_mm=pole_base, setback_mm=sb, lens_height_mm=round(float(eye[2]), 0)),
                 reference=dict(elev_deg=KRIPNER_ELEV, offset_deg=KRIPNER_OFFSET, band_deg=list(BAND), min_px=min_px, margin=margin))
 
@@ -318,15 +433,18 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--board-model"); ap.add_argument("--square", type=float, default=30.9); ap.add_argument("--border", type=float, default=12.0)
-    ap.add_argument("--thickness", type=float, default=23.5); ap.add_argument("--arm", default="short", choices=["short", "extended", "long", "none"])
+    ap.add_argument("--thickness", type=float, default=23.5); ap.add_argument("--arm", default="short", help="short | extended | long | ext:U,F (e.g. ext:140,150) | none")
     ap.add_argument("--base-dist", type=float, help="pan axis to playing-area near edge (mm); default per arm"); ap.add_argument("--base-x", type=float, default=0.0)
     ap.add_argument("--hfov", type=float, default=74.9); ap.add_argument("--size", default="1280x720"); ap.add_argument("--min-px", type=float, default=40.0)
-    ap.add_argument("--margin", type=float, default=0.05); ap.add_argument("--no-arm-check", action="store_true"); ap.add_argument("--json")
+    ap.add_argument("--margin", type=float, default=0.05); ap.add_argument("--no-arm-check", action="store_true"); ap.add_argument("--json"); ap.add_argument("--imaging-poses", help="imaging_poses.json of the IK agent (key arm|square|border, robot 0)")
     a = ap.parse_args()
     arm = None if a.arm == "none" or a.no_arm_check else a.arm
     bm = json.load(open(a.board_model)) if a.board_model else default_board_model(a.square, a.border, a.thickness, a.arm if a.arm != "none" else "short", a.base_dist, (a.base_x, 0.0))
     w, h = (int(v) for v in a.size.split("x"))
-    out = overhead_pose(bm, arm=arm, base_xy=(a.base_x, 0.0), hfov_deg=a.hfov, image_size=(w, h), min_px=a.min_px, margin=a.margin)
+    iq = load_imaging_pose(a.imaging_poses, a.arm, a.square, a.border) if a.imaging_poses and arm else None
+    if a.imaging_poses and arm and iq is None:
+        print(f"note: no imaging pose for {a.arm}|{a.square:.1f}|{a.border:g} in {a.imaging_poses}; using the default for the preset")
+    out = overhead_pose(bm, arm=arm, base_xy=(a.base_x, 0.0), hfov_deg=a.hfov, image_size=(w, h), min_px=a.min_px, margin=a.margin, imaging_q=iq)
     print(out["mount"]["text"])
     print(f"\nelevation at board centre {out['elev_board_centre_deg']} deg (Kripner 57.2), offset {out['azimuth_offset_deg']} deg (29.3), dolly x{out['dolly_factor']}; metrics {out['metrics']}")
     for t in out["tradeoffs"]:

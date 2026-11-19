@@ -1,0 +1,146 @@
+{
+ "note": "torch 2.11.0+cu130, GPU NVIDIA GeForce RTX 4060 Laptop GPU, shared with other jobs, 4 CPU threads; 100 distinct held-out video frames (median 640x270 crops) cycled; clocks not fixed",
+ "big_image_hw": [
+  1600,
+  1200
+ ],
+ "pose": {
+  "params_M": 9.72,
+  "disk_MB": 19.8,
+  "gpu_fp16_640": {
+   "ms_median": 8.07,
+   "ms_p90": 10.8,
+   "fps": 124.0,
+   "runs": 100,
+   "peak_vram_MB": 69
+  },
+  "gpu_fp32_640": {
+   "ms_median": 7.82,
+   "ms_p90": 10.35,
+   "fps": 127.9,
+   "runs": 100
+  },
+  "cpu_fp32_640": {
+   "ms_median": 107.12,
+   "ms_p90": 123.12,
+   "fps": 9.3,
+   "runs": 30
+  },
+  "gpu_fp16_640_12MP_photo": {
+   "ms_median": 9.46,
+   "ms_p90": 10.13,
+   "fps": 105.8,
+   "runs": 30
+  },
+  "gpu_fp16_960": {
+   "ms_median": 12.0,
+   "ms_p90": 38.85,
+   "fps": 83.3,
+   "runs": 100,
+   "peak_vram_MB": 127
+  },
+  "gpu_fp32_960": {
+   "ms_median": 9.98,
+   "ms_p90": 30.09,
+   "fps": 100.2,
+   "runs": 100
+  },
+  "cpu_fp32_960": {
+   "ms_median": 246.91,
+   "ms_p90": 279.87,
+   "fps": 4.0,
+   "runs": 30
+  },
+  "gpu_fp16_960_12MP_photo": {
+   "ms_median": 10.26,
+   "ms_p90": 19.01,
+   "fps": 97.4,
+   "runs": 30
+  }
+ },
+ "detect": {
+  "params_M": 9.43,
+  "disk_MB": 19.2,
+  "gpu_fp16_640": {
+   "ms_median": 5.9,
+   "ms_p90": 20.47,
+   "fps": 169.6,
+   "runs": 100,
+   "peak_vram_MB": 189
+  },
+  "gpu_fp32_640": {
+   "ms_median": 5.87,
+   "ms_p90": 33.42,
+   "fps": 170.2,
+   "runs": 100
+  },
+  "cpu_fp32_640": {
+   "ms_median": 94.46,
+   "ms_p90": 105.59,
+   "fps": 10.6,
+   "runs": 30
+  },
+  "gpu_fp16_640_12MP_photo": {
+   "ms_median": 5.6,
+   "ms_p90": 19.52,
+   "fps": 178.5,
+   "runs": 30
+  },
+  "gpu_fp16_960": {
+   "ms_median": 6.18,
+   "ms_p90": 10.7,
+   "fps": 161.8,
+   "runs": 100,
+   "peak_vram_MB": 262
+  },
+  "gpu_fp32_960": {
+   "ms_median": 9.05,
+   "ms_p90": 29.62,
+   "fps": 110.5,
+   "runs": 100
+  },
+  "cpu_fp32_960": {
+   "ms_median": 201.43,
+   "ms_p90": 226.35,
+   "fps": 5.0,
+   "runs": 30
+  },
+  "gpu_fp16_960_12MP_photo": {
+   "ms_median": 10.02,
+   "ms_p90": 23.39,
+   "fps": 99.8,
+   "runs": 30
+  }
+ },
+ "decoder_cpu": {
+  "ms_median": 15.31,
+  "ms_p90": 23.96,
+  "fps": 65.3,
+  "runs": 100
+ },
+ "pipeline_yolo_gpu_fp16_ms_median": 29.28,
+ "pipeline_yolo_cpu_ms_median": 216.89,
+ "vit_pipeline": {
+  "boardnet_params_M": 11.45,
+  "vits_params_M": 22.46,
+  "disk_MB": 135.8,
+  "boardnet_multiscale_refine_gpu": {
+   "ms_median": 200.85,
+   "ms_p90": 298.51,
+   "fps": 5.0,
+   "runs": 40
+  },
+  "vits_rectify_gpu": {
+   "ms_median": 54.78,
+   "ms_p90": 82.56,
+   "fps": 18.3,
+   "runs": 100
+  },
+  "peak_vram_MB": 399,
+  "total_gpu_ms_median": 255.63
+ },
+ "lattice_refine_cpu": {
+  "refine_cpu_ms_median": 3.5,
+  "n": 20
+ }
+}

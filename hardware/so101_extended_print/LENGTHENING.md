@@ -1,6 +1,6 @@
 # Making and changing the link length
 
-**Status: final lengths chosen.** The 57 mm study with board borders (#31, PR #52) decided stock **+150 mm per link** (upper arm 282.2 mm, forearm 280.7 mm; follower and leader identical). It replaced the earlier +125 mm (kept in `stl/candidates/long125/`, enough for a border of 30 mm or less).
+**Status: final lengths chosen.** The 57 mm study with board borders (#31, PR #52) decided stock **+150 mm per link** (upper arm 282.2 mm, forearm 280.7 mm; for the follower (the leader stays stock)). It replaced the earlier +125 mm (kept in `stl/candidates/long125/`, enough for a border of 30 mm or less).
 - **Upper arm:** `tools/build_spring_anchors.py` stretches the **stock** link by 150 mm in its stock-section span (FEA: 1.4 mm plate-tip deflection at 3 g vs 2.0 mm for thin rails), in the arm agent's world frame, then adds the spring ear and pin: `stl/long_arm/Upper_arm_SO101_plus140_spring.stl`.
 - **Forearm:** `tools/make_links.py --upper-total 150 --under-total 150` stretches rabhishek100's Extended forearm in its two-rail span (FEA: either section works, thin rails lighter): `stl/long_arm/Under_arm_SO101_plus150.stl`.
 The upstream links are STL only (no CAD), so the new links are made by editing the mesh. `tools/lengthen_link.py` does that; this page says how it works, how it was checked, and what it cannot do. The arm agent has its own helper (`lengthen_stl.py`) and says to print from this tool's output.
@@ -14,7 +14,7 @@ It refuses to write a file unless the result is watertight, consistently wound, 
 
 `tools/make_links.py --upper-total 110 --under-total 110 --out stl/candidates/plus110` makes both links, laid flat for printing. Totals are the extra length beyond the **stock** link, per link.
 Up to +50 mm it stretches the stock link; beyond that it stretches rabhishek100's Extended link further, in the middle of his straight two-rail span, so his lighter design is kept.
-The same two files serve the follower and the leader.
+The files serve the follower only (the leader stays stock).
 
 ## Validation: regenerate the Extended links from stock and compare (`tools/validate_lengthen.py`)
 
@@ -28,7 +28,7 @@ Stock links stretched by the exact upstream difference (upper +50.02 mm, forearm
 Reading it honestly:
 - **The ends match upstream to under 1 mm** (the residual is the bounding-box alignment): the interfaces really are the stock ones, and the tool preserves them. All the tool's results pass the watertight and volume checks.
 - **The middle does not match, by design.** rabhishek100's extension is not a plain stretch. He **redesigned the span** into two thin straight rails (about 10 mm wide, 384 mm2 upper / 436 mm2 forearm), whereas stock sections there are 700-1400 mm2. The tool, cutting stock, copies the stock section, so its +50 mm links are **about 35 cm3 (30%) more volume (roughly +15-20 g printed)** than upstream's. That is why `make_links.py` stretches the Extended links beyond +50 mm: it keeps his lighter rails.
-- Weight matters for the leader (droop and stiffness, `LEADER.md`) and for follower torque; strength of thin rails over a long span is **not** verified by the tool. The arm agent's FEA (#31) must clear the chosen lengths.
+- Weight matters for the follower's torque; strength of thin rails over a long span is **not** verified by the tool. The arm agent's FEA (#31) must clear the chosen lengths.
 - Tested in `tests/test_lengthen_link.py` (box stretch exact; ends are rigid copies; stock +50 matches upstream ends within 1 mm).
 
 ## Limits
@@ -59,7 +59,7 @@ Reading it honestly:
 | **+125 stock section** | 216 / 214 cm3 | 4 h 15 m + 3 h 59 m = **8 h 15 m**, 232 g | ~16 h 30 m, ~464 g | slicing failed in Orca (arrangement); not confirmed |
 | +125 thin rails (above) | 149 / 147 cm3 | 6 h 45 m, 199 g | ~13 h 30 m, ~398 g | 17 h 45 m, 191 g |
 
-So the stock section costs about **+33 g per link at +125** (232 vs 199 g per arm, two links) and, for the leader, more weight at the far end (droop and the shoulder spring in `LEADER.md`). The arm agent's hand estimate says the thin-rail span is about 3x less stiff than the stock section; its FEA decides which one to use. Orca estimates only.
+So the stock section costs about **+33 g per link at +125** (232 vs 199 g per arm, two links) and more weight at the far end. The arm agent's hand estimate says the thin-rail span is about 3x less stiff than the stock section; its FEA decides which one to use. Orca estimates only.
 
 Orca put the two longer links on separate X1C plates (the 252-267 mm parts do not leave room for a second one), so each arm is two prints of about 3.5 h. Only the plate/time numbers are estimates.
 
@@ -67,4 +67,4 @@ Orca put the two longer links on separate X1C plates (the 252-267 mm parts do no
 
 1. `python -I tools/make_links.py --upper-total U --under-total D --out stl/<dir> [--base stock]` (totals are mm beyond the stock link; `--base stock` cuts in the stock section).
 2. `python3 tools/slice_kit.py <orca AppRun> <orca profiles> <workdir> 1_` with `LINKS_DIR=stl/<dir>` and `tools/estimate_parts.py ...` (see `slicer/README.md`); regenerate tables and deck (`tools/make_tables.py`, `tools/render_parts.py`).
-3. Update `PARTS.md`, `PRINT_DAY.md`, `LEADER.md`.
+3. Update `PARTS.md` and `PRINT_DAY.md`.

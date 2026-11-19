@@ -616,5 +616,35 @@
   "files": [
    "Under_arm_SO101_plus150_split_A_yup.stl"
   ]
+ },
+ "bambu_x1c/6_split_upper_B_yup": {
+  "plates": [
+   {
+    "time": "4h 57m 24s",
+    "filament_g": 110.09,
+    "support_g": 30.2,
+    "objects": [
+     "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+  ]
+ },
+ "prusa_mk3s/6_split_upper_B_yup": {
+  "plates": [
+   {
+    "time": "11h 13m 49s",
+    "filament_g": 104.09,
+    "support_g": 27.1,
+    "objects": [
+     "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+  ]
  }
 }

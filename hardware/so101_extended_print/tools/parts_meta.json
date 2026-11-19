@@ -23,9 +23,9 @@
   "key": "Upper_arm_SO101_plus140_spring",
   "file": "stl/long_arm/Upper_arm_SO101_plus140_spring.stl",
   "title": "Upper arm, stock +140 mm (282.2 mm), stock-section span, with spring ear + pin",
-  "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
-  "qty": "2 (1 follower + 1 leader)",
-  "why": "shoulder-lift to elbow link; stock link stretched in its stiff section (FEA #31), spring hook ear and pin on the -y rail back face; same file for both arms",
+  "status": "NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock link)",
+  "qty": "1 (follower)",
+  "why": "shoulder-lift to elbow link; stock link stretched in its stiff section (FEA #31), spring hook ear and pin on the -y rail back face; follower only; the leader stays stock",
   "color": "#c0504d",
   "n": 3
  },
@@ -33,9 +33,9 @@
   "key": "Under_arm_SO101_plus150",
   "file": "stl/long_arm/Under_arm_SO101_plus150.stl",
   "title": "Forearm (Under arm), stock +150 mm (280.7 mm), thin two-rail span",
-  "status": "NEW - REQUIRED x2, follower AND leader (replaces stock link)",
-  "qty": "2 (1 follower + 1 leader)",
-  "why": "elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); same file for both arms",
+  "status": "NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock link)",
+  "qty": "1 (follower)",
+  "why": "elbow to wrist link; Extended link stretched in its two-rail span (FEA #31: either section works, thin rails lighter); follower only; the leader stays stock",
   "color": "#c0504d",
   "n": 4
  },
@@ -43,8 +43,8 @@
   "key": "Rotation_Pitch_SO101_springpost",
   "file": "stl/springs/Rotation_Pitch_SO101_springpost.stl",
   "title": "Shoulder bracket with spring strut + pin (replaces stock Rotation_Pitch)",
-  "status": "NEW - REQUIRED x2, follower AND leader (replaces stock part)",
-  "qty": "2 (1 follower + 1 leader)",
+  "status": "NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock part)",
+  "qty": "1 (follower)",
   "why": "stock Rotation_Pitch plus a strut and pin carrying the base spring hook 110 mm behind / 40 mm above the lift axis; printed with the lift axis up",
   "color": "#c0504d",
   "n": 5
@@ -64,7 +64,7 @@
   "file": "stl/split/Upper_arm_SO101_plus140_spring_split_A.stl",
   "title": "Upper arm, two-piece: piece A (elbow side, with tenon)",
   "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "2 (follower + leader)",
+  "qty": "1 (follower)",
   "why": "splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates",
   "color": "#3a9a5b",
   "n": 7
@@ -74,7 +74,7 @@
   "file": "stl/split/Upper_arm_SO101_plus140_spring_split_B.stl",
   "title": "Upper arm, two-piece: piece B (mortise, spring ear)",
   "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "2 (follower + leader)",
+  "qty": "1 (follower)",
   "why": "as piece A; printed with 6 perimeters (ear root)",
   "color": "#3a9a5b",
   "n": 8
@@ -84,7 +84,7 @@
   "file": "stl/split/Upper_arm_SO101_plus140_spring_splice_plates.stl",
   "title": "Upper arm, two-piece: 4 splice fish plates (one print)",
   "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "2 sets (follower + leader)",
+  "qty": "1 (follower)",
   "why": "2 top plates with counterbores up, 2 bottom plates; inset flush",
   "color": "#3a9a5b",
   "n": 9
@@ -94,7 +94,7 @@
   "file": "stl/split/Under_arm_SO101_plus150_split_A.stl",
   "title": "Forearm, two-piece: piece A (elbow side, with tenon)",
   "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "2 (follower + leader)",
+  "qty": "1 (follower)",
   "why": "splice at the constant-section span; M3 x 20 + nyloc bolts, 4 fish plates",
   "color": "#3a9a5b",
   "n": 10
@@ -104,7 +104,7 @@
   "file": "stl/split/Under_arm_SO101_plus150_split_B.stl",
   "title": "Forearm, two-piece: piece B (mortise)",
   "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "2 (follower + leader)",
+  "qty": "1 (follower)",
   "why": "as piece A; ",
   "color": "#3a9a5b",
   "n": 11
@@ -114,7 +114,7 @@
   "file": "stl/split/Under_arm_SO101_plus150_splice_plates.stl",
   "title": "Forearm, two-piece: 4 splice fish plates (one print)",
   "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "2 sets (follower + leader)",
+  "qty": "1 (follower)",
   "why": "2 top plates with counterbores up, 2 bottom plates; inset flush",
   "color": "#3a9a5b",
   "n": 12
@@ -123,7 +123,7 @@
   "key": "Handle_SO101",
   "file": "stl/stock_oriented/Handle_SO101.stl",
   "title": "Leader handle (stock, leader-only)",
-  "status": "LEADER STOCK - unchanged; reuse from the existing leader",
+  "status": "SPARE - stock leader part, reuse the existing leader (the leader stays stock, not printed)",
   "qty": 1,
   "why": "leader-only stock part; print only if the existing leader lacks it",
   "color": "#6a9a6a",
@@ -133,7 +133,7 @@
   "key": "Trigger_SO101",
   "file": "stl/stock_oriented/Trigger_SO101.stl",
   "title": "Leader trigger (stock, leader-only)",
-  "status": "LEADER STOCK - unchanged; reuse from the existing leader",
+  "status": "SPARE - stock leader part, reuse the existing leader (the leader stays stock, not printed)",
   "qty": 1,
   "why": "leader-only stock part; print only if the existing leader lacks it",
   "color": "#6a9a6a",
@@ -143,7 +143,7 @@
   "key": "Wrist_Roll_SO101",
   "file": "stl/stock_oriented/Wrist_Roll_SO101.stl",
   "title": "Leader wrist roll (holder) (stock, leader-only)",
-  "status": "LEADER STOCK - unchanged; reuse from the existing leader",
+  "status": "SPARE - stock leader part, reuse the existing leader (the leader stays stock, not printed)",
   "qty": 1,
   "why": "leader-only stock part; print only if the existing leader lacks it",
   "color": "#6a9a6a",
@@ -308,15 +308,5 @@
   "why": "official SO-ARM100 overhead mount; kept only in case the camera plan changes",
   "color": "#7f6fa8",
   "n": 31
- },
- "Under_arm_SO101_plus150_split_A_yup": {
-  "key": "Under_arm_SO101_plus150_split_A_yup",
-  "file": "stl/split/Under_arm_SO101_plus150_split_A_yup.stl",
-  "title": "Forearm, two-piece: piece A standing on its cheek face (LEADER elbow end, 6 perimeters, brim)",
-  "status": "ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece)",
-  "qty": "1 (leader)",
-  "why": "elbow-end horn-screw holes with the layers parallel to the arm plane (issue #67 structural fix); use instead of the flat piece A for the leader",
-  "color": "#3a9a5b",
-  "n": 32
  }
 }
