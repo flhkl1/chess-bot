@@ -1,0 +1,1 @@
+Board square size, thickness, border width and surface height versus truth, per scene. Red 'unknown' = the border could not be found (frame the colour of the table); the planner then assumes 50 mm.

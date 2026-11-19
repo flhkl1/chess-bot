@@ -280,6 +280,7 @@ Every number below is quoted from [RESULTS.md](RESULTS.md).
 | IK-only chess player, sim ([#28](https://github.com/flhkl1/chess-bot/issues/28)) | no learned policy: IK with collision-checked paths | open, work in progress | `ik-chess`, PR #33 (`ik_chess/README.md` on that branch) | planned |
 | IK-only chess player, real arm | real-robot runner and safety layer | open | `ik-real`, PR #38 (`ik_chess/docs/REAL_ROBOT.md` on that branch) | none yet |
 | Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | open | `harvest` PR #29, `harvest-scale` PR #42 (`tools/label_ui/README.md`, `src/pieces/harvest/README.md`) | local-only decks, [list](docs/PRESENTATIONS.md) |
+| On-scene metrology ([#90](https://github.com/flhkl1/chess-bot/issues/90)) | the robot measures board and piece sizes (with uncertainty) from its own cameras before it plays, no manual measuring | open | `scene-metrology`, PR #98 ([docs/scene_metrology.md](docs/scene_metrology.md)) | [results/scene_metrology/feh/](results/scene_metrology/feh/) |
 | 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
 | pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
 

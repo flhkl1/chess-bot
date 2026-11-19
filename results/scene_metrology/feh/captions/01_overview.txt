@@ -1,0 +1,1 @@
+Overview. Pipeline (top) and the headline errors over the sim bench (bottom). The king height 95th percentile misses the planner's 3 mm because a king's thin cross is ~3 px wide at 1 px/mm: the wrist close-up is for that. Detail slides: board, segmentation, fits, error per dimension, uncertainty calibration, methods, calibration error, resolution, wrist, placement.
