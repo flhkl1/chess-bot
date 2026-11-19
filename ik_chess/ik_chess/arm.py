@@ -106,9 +106,10 @@ class TorqueModel:
     def __init__(self, model, meta, k=0, frac=TORQUE_FRAC, stall=STALL):
         import os
         import tempfile
-        f = os.path.join(tempfile.mkdtemp(), "m.mjb")
-        mujoco.mj_saveModel(model, f)
-        self.m = mujoco.MjModel.from_binary_path(f)
+        with tempfile.TemporaryDirectory() as td:          # /tmp is RAM: the compiled copy is removed as soon as it is loaded
+            f = os.path.join(td, "m.mjb")
+            mujoco.mj_saveModel(model, f)
+            self.m = mujoco.MjModel.from_binary_path(f)
         self.m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT) | int(mujoco.mjtDisableBit.mjDSBL_LIMIT)   # a path grazing a joint limit would add huge constraint forces
         self.d = mujoco.MjData(self.m)
         self.rb = meta["robots"][k]

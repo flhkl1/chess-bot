@@ -190,7 +190,17 @@ def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", w
     import tempfile
     n = len(np.load(path)["q"])
     idx = np.arange(n) if indices is None else np.asarray(indices)
+    import shutil
     tmp = tempfile.mkdtemp()
+    try:
+        return _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)       # /tmp is RAM: never leave the chunk parts behind
+
+
+def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out):
+    import concurrent.futures as cf
+    import os
     k = max(1, workers)
     chunks = [c for c in np.array_split(idx, k) if len(c)]
     jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp) for j, c in enumerate(chunks)]
