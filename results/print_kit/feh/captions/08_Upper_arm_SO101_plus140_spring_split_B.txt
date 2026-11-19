@@ -1,5 +1,5 @@
 Upper arm, two-piece: piece B (mortise, spring ear)
-ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 2 (follower + leader); as piece A; printed with 6 perimeters (ear root)
-Printed as shown (z up), size 152 x 70 x 46 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 3h 6m 2s, 85 g (+8 g support); MK3S+ 7h 38m 8s, 81 g (+8 g support).
+ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (follower); as piece A; printed with 6 perimeters (ear root)
+Printed as shown (z up), size 158 x 70 x 46 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 3h 20m 21s, 89 g (+9 g support); MK3S+ 8h 3m 17s, 85 g (+8 g support).
 File: stl/split/Upper_arm_SO101_plus140_spring_split_B.stl

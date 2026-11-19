@@ -84,7 +84,23 @@ def test_split_links_fit_the_mk3s_straight_and_match_the_one_piece_link():
             assert e[0] <= 160 and e[1] <= 160, (key, n, e)            # 180 x 180 bed with 10 mm margin
             assert e[0] <= 230 and e[1] <= 190                           # MK3S+ with 10 mm margin
         assert d["plate"]["count"] == 4 and d["bolt"]["count_per_rail"] * len(d["rails"]) == 8
+        # bearing-type splice (#67): 8 steel dowel pins per link, printed 2.85 mm, reamed to 3.0 mm
+        assert d["dowel"]["count_per_rail"] * len(d["rails"]) == 8 and d["dowel"]["printed_hole"] < 3.0 <= d["dowel"]["ream_to"] and d["plate"]["length"] >= 116 and d["tenon"]["length"] >= 16
         assert all(d["check"]["watertight"]) and d["check"]["max_dev_mm"] < 3.5 and d["check"]["mean_dev_mm"] < 0.05
         for n in ("A", "B"):
             m = trimesh.load(KIT / f"stl/split/{key}_split_{n}.stl", force="mesh")
             assert m.is_watertight and m.volume > 0 and m.bounds[0].min() == pytest.approx(0.0, abs=1e-6)
+
+
+def test_leader_forearm_elbow_piece_has_a_layer_plane_orientation():
+    """NOT USED since the leader stays stock (kept in stl/candidates/leader_long_not_used/); #67: the elbow-end forearm piece (horn-screw holes) is also provided standing on its cheek face (y up), so the hand load on the horn holes lies in the layer plane."""
+    m = trimesh.load(KIT / "stl/candidates/leader_long_not_used/Under_arm_SO101_plus150_split_A_yup.stl", force="mesh")
+    assert m.is_watertight and m.volume > 0 and m.bounds[0].min() == pytest.approx(0.0, abs=1e-6)
+    assert abs(m.extents[2] - 64.5) < 0.6 and abs(m.extents[1] - 24.0) < 0.6 and m.extents[0] <= 160     # 64.5 mm tall (the cheek plane is the bed), footprint 156 x 24
+
+
+def test_leader_upper_arm_shoulder_piece_has_a_layer_plane_orientation():
+    """NOT USED since the leader stays stock (kept in stl/candidates/leader_long_not_used/); #67: the shoulder-end upper-arm piece B (horn-hole prong and spring ear) is also provided standing on its cheek face (lift axis up, ear pin pointing up)."""
+    m = trimesh.load(KIT / "stl/candidates/leader_long_not_used/Upper_arm_SO101_plus140_spring_split_B_yup.stl", force="mesh")
+    assert m.is_watertight and m.volume > 0 and m.bounds[0].min() == pytest.approx(0.0, abs=1e-6)
+    assert abs(m.extents[0] - 158.0) < 0.6 and abs(m.extents[2] - 69.5) < 0.6 and m.extents[0] <= 160     # lift axis (69.5 mm incl. the ear pin) is up

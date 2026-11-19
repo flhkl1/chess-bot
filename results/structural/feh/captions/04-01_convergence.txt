@@ -1,0 +1,1 @@
+Mesh convergence on the forearm with three brick sizes: rail stress is converged (2.28 -> 2.29 MPa), the yoke hole hot spot scatters +-12% (staircase), the distal rotation approaches the hand-beam value.

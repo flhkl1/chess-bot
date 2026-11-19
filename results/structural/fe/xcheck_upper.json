@@ -1,0 +1,16 @@
+{
+ "case": "stall_down",
+ "nodes": 72186,
+ "tets": 36743,
+ "ccx_s": 15.3,
+ "skfem_s": 916.1,
+ "cg_info": 0,
+ "max_disp_ccx": 0.7630983081476723,
+ "max_disp_skfem": 0.7630979203650412,
+ "max_rel_diff_disp": 7.089631122024581e-07,
+ "rms_rel_diff_disp": 6.33928087222065e-07,
+ "vm_p999_ccx_MPa": 6.86111302683565,
+ "vm_p999_skfem_MPa": 7.589272305603012,
+ "vm_p99_ccx_MPa": 5.0624134022519165,
+ "vm_p99_skfem_MPa": 5.6142429890537855
+}

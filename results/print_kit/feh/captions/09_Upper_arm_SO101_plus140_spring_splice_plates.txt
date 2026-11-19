@@ -1,5 +1,5 @@
 Upper arm, two-piece: 4 splice fish plates (one print)
-ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 2 sets (follower + leader); 2 top plates with counterbores up, 2 bottom plates; inset flush
-Printed as shown (z up), size 96 x 88 x 5 mm.
-Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 55m 46s, 25 g (+1 g support); MK3S+ 2h 1m 18s, 23 g (+1 g support).
+ALTERNATIVE - two-piece link for printers with a bed of 180 mm or more (replaces the one-piece link; print one of each piece); quantity 1 (follower); 2 top plates with counterbores up, 2 bottom plates; inset flush
+Printed as shown (z up), size 116 x 88 x 5 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 1h 13m 0s, 30 g (+1 g support); MK3S+ 2h 34m 38s, 29 g (+1 g support).
 File: stl/split/Upper_arm_SO101_plus140_spring_splice_plates.stl

@@ -59,9 +59,11 @@ def boundary(tet10):
 
 
 class LinkModel:
-    def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True, spring=False, vox_pitch=None):
-        self.spring = spring; self.link = link; self.h = h; self.ext = ext; self.ext_l = ext_of(link, ext); self.stl = stl_path(link, self.ext_l, spring); self.tag = f"{link}_e{ext_tag(ext)}{'_sp' if spring else ''}_{tag}"
-        self.vox = vox_pitch
+    def __init__(self, link, ext=125.0, h=4.0, h_surface=2.0, hs=1.0, tag="base", extra_refine=(), cache=True, spring=False, vox_pitch=None, build_y_below_x=None):
+        self.spring = spring; self.link = link; self.h = h; self.ext = ext; self.ext_l = ext_of(link, ext); self.stl = stl_path(link, self.ext_l, spring); self.tag = f"{link}_e{ext_tag(ext)}{('_sp' + ('v1' if spring == 'v1' else '')) if spring else ''}_{tag}"
+        self.vox = vox_pitch; self.build_y_below_x = build_y_below_x
+        if build_y_below_x:
+            self.tag += "_yup"
         if vox_pitch:
             self.tag += f"_vox{vox_pitch:g}"
         cf = SCRATCH / f"mesh_{self.tag}.pkl"
@@ -70,11 +72,11 @@ class LinkModel:
         else:
             if vox_pitch:
                 import vox
-                V = vox.voxel_mesh(self.stl, vox_pitch)
+                V = vox.voxel_mesh(self.stl, vox_pitch, repair=(spring != 'yup'))
                 M = dict(nodes=V["nodes"], tet4=V["hex8"], tet10=V["hex8"], seconds=0.0)
             else:
                 M = MS.mesh_stl(self.stl, h, refine=list(refine_balls(link, hs)) + list(extra_refine), h_surface=h_surface)
-            f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=spring)
+            f = MS.shell_fraction(self.stl, M["nodes"], M["tet4"], flip=bool(spring) and spring not in ("yup",) or (spring == "yup" and link == "upper"), build_y_below_x=build_y_below_x)
             d = dict(M=M, f=f)
             pickle.dump(d, open(cf, "wb"))
         self._setup(d)
@@ -217,7 +219,10 @@ class LinkModel:
         fixes, nodes3 = self.supports()
         iface = self.iface_nodes()
         d = SCRATCH / "runs"; d.mkdir(exist_ok=True); inp = d / f"{self.tag}_{name}.inp"
-        fe.write_inp(inp, self.nodes, self.tet10, bins, fb, mat, loadlist, fixes, name=name, iface_nodes=iface, full_u=full_u, iterative=iterative)
+        om = None
+        if self.build_y_below_x:
+            om = self.nodes[self.tet4].mean(1)[:, 0] < self.build_y_below_x
+        fe.write_inp(inp, self.nodes, self.tet10, bins, fb, mat, loadlist, fixes, name=name, iface_nodes=iface, full_u=full_u, iterative=iterative, orient_mask=om)
         t, out = fe.run_ccx(inp, threads=threads)
         dat = inp.with_suffix(".dat")
         if not dat.exists():
@@ -227,9 +232,13 @@ class LinkModel:
             raise RuntimeError('ccx produced no results: ' + out)
         s_el = fe.scale_of(self.f); res = []
         for st in steps:
-            r = dict(st=fe.stresses(st["S"], s_el, self.f), U=st.get("U"), tot=st.get("tot"))
+            sst = fe.stresses(st["S"], s_el, self.f)
+            if om is not None:                       # layer normal is y in the A pieces: map sigma_yy -> 'szz', tau_xy -> 'txz', tau_yz -> 'tyz'
+                sst["szz"] = np.where(om, sst["syy_signed"], sst["szz"]); sst["txz"] = np.where(om, sst["txy"], sst["txz"]); sst["tyz"] = np.where(om, sst["tyz"], sst["tyz"])
+            r = dict(st=sst, U=st.get("U"), tot=st.get("tot"))
             res.append(r)
-        for ext in (".dat", ".frd", ".sta", ".cvg", ".12d", ".inp"):
+        import os
+        for ext in ((".frd", ".sta", ".cvg", ".12d") if os.environ.get("KEEP") else (".dat", ".frd", ".sta", ".cvg", ".12d", ".inp")):
             try:
                 inp.with_suffix(ext).unlink()
             except FileNotFoundError:

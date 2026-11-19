@@ -410,9 +410,9 @@
  "bambu_x1c/6_split_upper_A": {
   "plates": [
    {
-    "time": "2h 32m 56s",
-    "filament_g": 61.44,
-    "support_g": 9.5,
+    "time": "2h 36m 17s",
+    "filament_g": 59.91,
+    "support_g": 10.2,
     "objects": [
      "Upper_arm_SO101_plus140_spring_split_A.stl"
     ]
@@ -425,9 +425,9 @@
  "bambu_x1c/6_split_upper_B": {
   "plates": [
    {
-    "time": "3h 6m 2s",
-    "filament_g": 85.25,
-    "support_g": 8.3,
+    "time": "3h 20m 21s",
+    "filament_g": 89.02,
+    "support_g": 9.1,
     "objects": [
      "Upper_arm_SO101_plus140_spring_split_B.stl"
     ]
@@ -440,9 +440,9 @@
  "bambu_x1c/6_split_upper_plates": {
   "plates": [
    {
-    "time": "55m 46s",
-    "filament_g": 24.7,
-    "support_g": 1.0,
+    "time": "1h 13m 0s",
+    "filament_g": 30.5,
+    "support_g": 1.2,
     "objects": [
      "Upper_arm_SO101_plus140_spring_splice_plates.stl"
     ]
@@ -455,9 +455,9 @@
  "bambu_x1c/6_split_forearm_A": {
   "plates": [
    {
-    "time": "2h 0m 7s",
-    "filament_g": 51.04,
-    "support_g": 5.2,
+    "time": "2h 6m 23s",
+    "filament_g": 51.74,
+    "support_g": 5.6,
     "objects": [
      "Under_arm_SO101_plus150_split_A.stl"
     ]
@@ -470,9 +470,9 @@
  "bambu_x1c/6_split_forearm_B": {
   "plates": [
    {
-    "time": "1h 46m 53s",
-    "filament_g": 49.83,
-    "support_g": 3.5,
+    "time": "1h 53m 9s",
+    "filament_g": 50.42,
+    "support_g": 3.8,
     "objects": [
      "Under_arm_SO101_plus150_split_B.stl"
     ]
@@ -485,9 +485,9 @@
  "bambu_x1c/6_split_forearm_plates": {
   "plates": [
    {
-    "time": "39m 36s",
-    "filament_g": 15.03,
-    "support_g": 1.3,
+    "time": "53m 38s",
+    "filament_g": 18.54,
+    "support_g": 1.6,
     "objects": [
      "Under_arm_SO101_plus150_splice_plates.stl"
     ]
@@ -500,9 +500,9 @@
  "prusa_mk3s/6_split_upper_A": {
   "plates": [
    {
-    "time": "6h 10m 25s",
-    "filament_g": 58.16,
-    "support_g": 8.7,
+    "time": "6h 12m 14s",
+    "filament_g": 56.89,
+    "support_g": 9.5,
     "objects": [
      "Upper_arm_SO101_plus140_spring_split_A.stl"
     ]
@@ -515,9 +515,9 @@
  "prusa_mk3s/6_split_upper_B": {
   "plates": [
    {
-    "time": "7h 38m 8s",
-    "filament_g": 81.35,
-    "support_g": 7.7,
+    "time": "8h 3m 17s",
+    "filament_g": 84.97,
+    "support_g": 8.3,
     "objects": [
      "Upper_arm_SO101_plus140_spring_split_B.stl"
     ]
@@ -530,9 +530,9 @@
  "prusa_mk3s/6_split_upper_plates": {
   "plates": [
    {
-    "time": "2h 1m 18s",
-    "filament_g": 23.16,
-    "support_g": 1.0,
+    "time": "2h 34m 38s",
+    "filament_g": 28.67,
+    "support_g": 1.2,
     "objects": [
      "Upper_arm_SO101_plus140_spring_splice_plates.stl"
     ]
@@ -545,9 +545,9 @@
  "prusa_mk3s/6_split_forearm_A": {
   "plates": [
    {
-    "time": "4h 53m 9s",
-    "filament_g": 48.9,
-    "support_g": 4.8,
+    "time": "5h 5m 3s",
+    "filament_g": 49.84,
+    "support_g": 5.2,
     "objects": [
      "Under_arm_SO101_plus150_split_A.stl"
     ]
@@ -560,9 +560,9 @@
  "prusa_mk3s/6_split_forearm_B": {
   "plates": [
    {
-    "time": "4h 29m 27s",
-    "filament_g": 47.46,
-    "support_g": 3.2,
+    "time": "4h 39m 44s",
+    "filament_g": 48.15,
+    "support_g": 3.5,
     "objects": [
      "Under_arm_SO101_plus150_split_B.stl"
     ]
@@ -575,9 +575,9 @@
  "prusa_mk3s/6_split_forearm_plates": {
   "plates": [
    {
-    "time": "1h 26m 52s",
-    "filament_g": 14.16,
-    "support_g": 1.2,
+    "time": "1h 54m 55s",
+    "filament_g": 17.74,
+    "support_g": 1.4,
     "objects": [
      "Under_arm_SO101_plus150_splice_plates.stl"
     ]
@@ -585,6 +585,66 @@
   ],
   "files": [
    "Under_arm_SO101_plus150_splice_plates.stl"
+  ]
+ },
+ "bambu_x1c/6_split_forearm_A_yup": {
+  "plates": [
+   {
+    "time": "3h 19m 21s",
+    "filament_g": 71.02,
+    "support_g": 20.6,
+    "objects": [
+     "Under_arm_SO101_plus150_split_A_yup.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Under_arm_SO101_plus150_split_A_yup.stl"
+  ]
+ },
+ "prusa_mk3s/6_split_forearm_A_yup": {
+  "plates": [
+   {
+    "time": "7h 16m 29s",
+    "filament_g": 66.75,
+    "support_g": 18.1,
+    "objects": [
+     "Under_arm_SO101_plus150_split_A_yup.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Under_arm_SO101_plus150_split_A_yup.stl"
+  ]
+ },
+ "bambu_x1c/6_split_upper_B_yup": {
+  "plates": [
+   {
+    "time": "4h 57m 24s",
+    "filament_g": 110.09,
+    "support_g": 30.2,
+    "objects": [
+     "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+  ]
+ },
+ "prusa_mk3s/6_split_upper_B_yup": {
+  "plates": [
+   {
+    "time": "11h 13m 49s",
+    "filament_g": 104.09,
+    "support_g": 27.1,
+    "objects": [
+     "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
+    ]
+   }
+  ],
+  "files": [
+   "Upper_arm_SO101_plus140_spring_split_B_yup.stl"
   ]
  }
 }

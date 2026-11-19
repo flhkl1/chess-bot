@@ -68,7 +68,8 @@ def beam(link, ext, w, mat=MAT["PLA"], tab=None, nx=400):
     k = int(np.argmax(sig_tot))
     return dict(sigma_max=float(sig_tot[k]), x_at_max=float(x[k]), sigma_bend_y=float(sig_y.max()), sigma_bend_z=float(sig_z.max()), tau_max=float(tau.max()),
                 My_max=float(np.abs(My).max()), Mz_max=float(np.abs(Mz).max()), tip_rot_mrad=float(1e3 * th[-1]), tip_defl_mm=float(defl[-1]),
-                min_Iy=float(Iyx.min()), x_min_Iy=float(x[np.argmin(Iyx)]))
+                min_Iy=float(Iyx.min()), x_min_Iy=float(x[np.argmin(Iyx)]),
+                _arr=dict(x=x, My=My, Mz=Mz, Vz=Vz, Vy=Vy, N=N, Iy=Iyx, Iz=Izx, Ae=Aex, dx=dx))
 
 
 if __name__ == "__main__":
@@ -81,7 +82,7 @@ if __name__ == "__main__":
     for link in ("upper", "fore"):
         tab = section_table(link, ext_of(link, ext))
         for n, o in W.items():
-            r = beam(link, ext_of(link, ext), o[link], tab=tab); out[f"{link}/{n}"] = r
+            r = beam(link, ext_of(link, ext), o[link], tab=tab); r.pop('_arr'); out[f"{link}/{n}"] = r
             print(f"{link:5s} {n:28s} sigma {r['sigma_max']:.2f} MPa (y {r['sigma_bend_y']:.2f} z {r['sigma_bend_z']:.2f}) tau {r['tau_max']:.2f} My {r['My_max']:.0f} Mz {r['Mz_max']:.0f} tip {r['tip_defl_mm']:.3f} mm rot {r['tip_rot_mrad']:.2f} mrad")
     from common import RESULTS
     (RESULTS).mkdir(parents=True, exist_ok=True); (RESULTS / f"handcalc_ext{ext_tag(ext)}.json").write_text(json.dumps(out, indent=1))

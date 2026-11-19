@@ -1,5 +1,5 @@
 Shoulder bracket with spring strut + pin (replaces stock Rotation_Pitch)
-NEW - REQUIRED x2, follower AND leader (replaces stock part); quantity 2 (1 follower + 1 leader); stock Rotation_Pitch plus a strut and pin carrying the base spring hook 110 mm behind / 40 mm above the lift axis; printed with the lift axis up
+NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock part); quantity 1 (follower); stock Rotation_Pitch plus a strut and pin carrying the base spring hook 110 mm behind / 40 mm above the lift axis; printed with the lift axis up
 Printed as shown (z up), size 136 x 149 x 57 mm.
 Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 3h 28m 7s, 80 g (+14 g support); MK3S+ 8h 15m 22s, 76 g (+13 g support).
 File: stl/springs/Rotation_Pitch_SO101_springpost.stl

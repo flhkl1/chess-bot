@@ -38,30 +38,36 @@ def lumped_volume_weights(nodes, tet10):
     return V, V[:, None] * w[None, :]
 
 
-def write_inp(path: Path, nodes, tet10, bins, fbins, mat, cases, fixes, name="job", iface_nodes=(), full_u=(0,), iterative=False):
+def write_inp(path: Path, nodes, tet10, bins, fbins, mat, cases, fixes, name="job", iface_nodes=(), full_u=(0,), iterative=False, orient_mask=None):
     """cases: list of (n_nodes,3) nodal force arrays (N), one *STEP each (the factorisation is reused); fixes: list of (node, dof 1..3) set to zero.
     Output per step: integration-point stresses of all elements, displacements of `iface_nodes` (and of all nodes in steps listed in `full_u`), RF at the supports."""
     L = ["*HEADING", name, "*NODE, NSET=NALL"]
     L += [f"{i + 1},{x:.5f},{y:.5f},{z:.5f}" for i, (x, y, z) in enumerate(nodes)]
-    sets = []
+    sets = []; etype = 'C3D8I' if tet10.shape[1] == 8 else 'C3D10'
     for k in range(len(fbins)):
-        sel = np.where(bins == k)[0]
-        if not len(sel):
-            continue
-        sets.append(f"M{k}")
-        L.append(f"*ELEMENT, TYPE={'C3D8I' if tet10.shape[1] == 8 else 'C3D10'}, ELSET=M{k}")
-        L += [f"{e + 1}," + ",".join(str(int(v) + 1) for v in tet10[e]) for e in sel]
-    L.append("*ELSET, ELSET=EALL")
-    L += [", ".join(sets[i:i + 8]) for i in range(0, len(sets), 8)]
+        for tag, mk in (("", None),) if orient_mask is None else (("A", orient_mask), ("B", ~orient_mask)):
+            sel = np.where((bins == k) & (mk if mk is not None else True))[0]
+            if not len(sel):
+                continue
+            sets.append(f"M{k}{tag}")
+            L.append(f"*ELEMENT, TYPE={etype}, ELSET=M{k}{tag}")
+            L += [f"{e + 1}," + ",".join(str(int(v) + 1) for v in tet10[e]) for e in sel]
+
+    L += ["*ELSET, ELSET=EALL, GENERATE", f"1, {len(tet10)}, 1"]
     for k, f in enumerate(fbins):
-        if f"M{k}" not in sets:
+        if not any(x in sets for x in (f"M{k}", f"M{k}A", f"M{k}B")):
             continue
         s = scale_of(f)
         Exy, Ez, nu, Gxz = mat["E_xy"] * s, mat["E_z"] * s, mat["nu"], mat["G_xz"] * s
         Gxy = Exy / (2 * (1 + nu)); nz = nu * Ez / Exy
         L += [f"*MATERIAL, NAME=P{k}", "*ELASTIC, TYPE=ENGINEERING CONSTANTS",
-              f"{Exy:.3f},{Exy:.3f},{Ez:.3f},{nu:.4f},{nz:.4f},{nz:.4f},{Gxy:.3f},{Gxz:.3f}", f"{Gxz:.3f}",
-              f"*SOLID SECTION, ELSET=M{k}, MATERIAL=P{k}"]
+              f"{Exy:.3f},{Exy:.3f},{Ez:.3f},{nu:.4f},{nz:.4f},{nz:.4f},{Gxy:.3f},{Gxz:.3f}", f"{Gxz:.3f}"]
+        if any(x in sets for x in (f"M{k}A",)):               # build axis = y: engineering constants permuted (x, y=build, z in plane)
+            L += [f"*MATERIAL, NAME=P{k}A", "*ELASTIC, TYPE=ENGINEERING CONSTANTS",
+                  f"{Exy:.3f},{Ez:.3f},{Exy:.3f},{nz:.4f},{nu:.4f},{nz * Ez / Exy:.4f},{Gxz:.3f},{Gxy:.3f}", f"{Gxz:.3f}"]
+        for tag in ("", "A", "B"):
+            if f"M{k}{tag}" in sets:
+                L.append(f"*SOLID SECTION, ELSET=M{k}{tag}, MATERIAL=P{k}{'A' if tag == 'A' else ''}")
     L.append("*NSET, NSET=FIXN")
     L += [str(n + 1) for n in sorted({n for n, _ in fixes})]
     if len(iface_nodes):
@@ -136,4 +142,4 @@ def stresses(S, s_el, f_el):
     T[..., 0, 0] = sxx; T[..., 1, 1] = syy; T[..., 2, 2] = szz; T[..., 0, 1] = T[..., 1, 0] = sxy; T[..., 0, 2] = T[..., 2, 0] = sxz; T[..., 1, 2] = T[..., 2, 1] = syz
     ev = np.linalg.eigvalsh(T)
     return dict(vm=vm.max(1), p1=ev[..., 2].max(1), p3=ev[..., 0].min(1), szz=szz.max(1), szz_min=szz.min(1), txz=np.abs(sxz).max(1), tyz=np.abs(syz).max(1),
-                sxx=np.abs(sxx).max(1), syy=np.abs(syy).max(1))
+                sxx=np.abs(sxx).max(1), syy=np.abs(syy).max(1), syy_signed=syy.max(1), txy=np.abs(sxy).max(1))

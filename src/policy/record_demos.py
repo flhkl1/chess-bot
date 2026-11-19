@@ -3,6 +3,11 @@
   python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 \\
       --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2
 
+LONG ARM: with the long follower (--follower-id so101_long_follower, the default; any id containing "long") the recording goes through
+src/robot/arms/leader_stock/record_long.py (offset + shoulder_lift clip, see docs/LEADER_STOCK.md), NEVER through lerobot-record, and needs one stage flag:
+--dry-run (leader only, nothing sent or recorded), --check-only (read-only start check at READY) or --i-am-at-the-robot (live, a person at the robot).
+A stock follower (--follower-id follower) still uses lerobot-record.
+
 Each episode is one `lerobot-record` call with its own instruction ("Move the king from e2 to b3"), the
 same chain Kripner recorded: each move starts where the last one ended. Every episode must start and end
 at READY (the pose in docs/ready_pose.jpg): move the leader there before you press Enter, do the move,
@@ -44,7 +49,35 @@ def cameras(overhead, wrist):
     return f"{{overhead: {one(overhead)}, wrist: {one(wrist)}}}"
 
 
+LONG_WRAPPER = ROOT / "src" / "robot" / "arms" / "leader_stock" / "record_long.py"
+DEFAULT_LONG_ID = "so101_long_follower"
+
+
+def is_long(follower_id):
+    return "long" in follower_id.lower()
+
+
+def long_command(a, task=None, resume=False):
+    """The record_long.py command for the long follower (stage flags passed through). Refuses (SystemExit) without a stage flag."""
+    stage = [f for f, on in (("--dry-run", a.dry_run), ("--check-only", a.check_only), ("--i-am-at-the-robot", a.i_am_at_the_robot)) if on]
+    if not stage:
+        sys.exit("the follower is the LONG arm: stock lerobot-record would drive its shoulder ~21 deg off. Recording goes through record_long.py and needs a stage flag: "
+                 "--dry-run (nothing is sent), then --check-only (read-only), then --i-am-at-the-robot (live, a person at the robot). See docs/LEADER_STOCK.md.")
+    cmd = [sys.executable, str(LONG_WRAPPER), "--leader-port", a.leader_port, "--leader-id", a.leader_id, "--follower-port", a.follower_port, "--follower-id", a.follower_id,
+           "--overhead", str(a.overhead), "--wrist", str(a.wrist)] + stage
+    if task is not None:
+        cmd += ["--dataset-repo-id", a.dataset, "--task", task, "--num-episodes", "1", "--episode-time-s", str(a.seconds), "--reset-time-s", "0"]
+        if resume:
+            cmd += ["--resume"]
+    return cmd
+
+
 def record_one(a, task, resume):
+    if is_long(a.follower_id):
+        cmd = long_command(a, task, resume)
+        print(" ".join(cmd[:2]) + " ...")
+        subprocess.run(cmd, check=True)
+        return
     cmd = ["lerobot-record",
            "--robot.type=so101_follower", f"--robot.port={a.follower_port}", f"--robot.id={a.follower_id}",
            f"--robot.cameras={cameras(a.overhead, a.wrist)}",
@@ -64,12 +97,19 @@ def main():
     ap.add_argument("--seconds", type=float, default=20.0, help="episode length (Kripner's run 5-13 s)")
     ap.add_argument("--follower-port", default="/dev/ttyACM0")
     ap.add_argument("--leader-port", default="/dev/ttyACM1")
-    ap.add_argument("--follower-id", default="follower")
+    ap.add_argument("--follower-id", default=DEFAULT_LONG_ID, help=f"default {DEFAULT_LONG_ID} (the long arm: goes through record_long.py); a stock arm: e.g. 'follower'")
     ap.add_argument("--leader-id", default="leader")
     ap.add_argument("--overhead", default="0")
     ap.add_argument("--wrist", default="2")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--dry-run", action="store_true", help="long arm: leader only, nothing is sent or recorded")
+    ap.add_argument("--check-only", action="store_true", help="long arm: read-only start check at READY")
+    ap.add_argument("--i-am-at-the-robot", action="store_true", help="long arm: live recording, a person at the robot")
     a = ap.parse_args()
+    if is_long(a.follower_id):
+        cmd = long_command(a)                              # refuses without a stage flag
+        if a.dry_run or a.check_only:
+            print(" ".join(cmd)); subprocess.run(cmd, check=True); return
 
     from chess import task as T
 

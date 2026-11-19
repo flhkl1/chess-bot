@@ -1,4 +1,5 @@
-"""Write results/pieces/camera/diag_pose_reliability.json from comp_<size>.json + npz. python export_pose.py SCRATCH_DIR [prefix=compB]"""
+"""DIAGONAL-camera study only (the lens heights, e.g. 392 mm = Kripner's overhead lens, are NOT the overhead camera spec: use overhead_pose.py for that).
+Write results/pieces/camera/diag_pose_reliability.json from comp_<size>.json + npz. python export_pose.py SCRATCH_DIR [prefix=compB]"""
 import json
 import sys
 from pathlib import Path

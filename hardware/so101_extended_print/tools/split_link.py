@@ -5,22 +5,25 @@ Prusa MK3S+ (250 x 210 mm) straight with 10 mm of margin, and also a 180 x 180 m
 
 Splice (per rail, the link has two parallel rails; all dimensions in mm, rail = 18 or 10 wide, 24 deep):
   * butt cut across the long axis at LC, in the constant-section span, away from the servo pockets and the spring ear
-  * tenon (on the low half) / mortise (high half): 14 long, 12 or 4 wide, 8 high, with a 45-degree underside so it prints without support
-  * fish plates 96 long x 5 thick, inset flush into a pocket on BOTH thickness faces of each rail (4 plates per link), carrying the bending
+  * tenon (on the low half) / mortise (high half): 16 long, 12 or 4 wide, 8 high, with a 45-degree underside so it prints without support
+  * fish plates 116 long x 5 thick, inset flush into a pocket on BOTH thickness faces of each rail (4 plates per link), carrying the bending
     as flange cover plates; plate gap 0.15
   * 4 x M3 x 20 socket cap screws per rail (8 per link) at +-20 and +-38 mm from the cut, hole 3.4, counterbore 6.2 x 3 in the top plate,
     a hex pocket (6.0 across flats x 4.2) in the rail core for an M3 nyloc nut, ring side toward the bottom plate
+BEARING-type shear transfer (issue #67): 4 x 3 mm steel dowel pins per rail (8 per link) at +-30 and +-46 mm, between the bolts, through plate+core+plate, printed hole 2.85 mm reamed to 3.0 mm after assembly, so the shear is carried in bearing, not by friction.
 Assembled = A + B + plates reproduces the one-piece link except bolt holes, the 0.15 mm gaps and the hex pockets (checked by --check).
 usage: split_link.py in.stl out_prefix --lc 130.2   (lc in the part's own coordinates along its long axis)
 Needs trimesh numpy scipy shapely manifold3d.
 """
 import argparse, itertools, numpy as np, trimesh
 from shapely.geometry import Polygon
-PL, TP, G = 96.0, 5.0, 0.15           # plate length, plate thickness (= pocket depth), clearance
+PL, TP, G = 116.0, 5.0, 0.15          # plate length, plate thickness (= pocket depth), clearance
 HOLE_D, CB_D, CB_H = 3.4, 6.2, 3.0
 NUT_AF, NUT_H = 6.0, 4.2
-BOLT_DX = (-38.0, -20.0, 20.0, 38.0)
-TEN_L, TEN_H = 14.0, 8.0
+BOLT_DX = (-38.0, -22.0, 22.0, 38.0)      # M3 clamp bolts (clearance holes)
+DOWEL_DX = (-46.0, -30.0, 30.0, 46.0)     # 3 mm steel dowel pins, bearing-type shear transfer: printed hole 2.85, reamed to 3.0 through the assembled stack
+DOWEL_HOLE_D = 2.85
+TEN_L, TEN_H = 16.0, 8.0
 
 def union(p): return trimesh.boolean.union(p, engine="manifold")
 def diff(a, tools): return trimesh.boolean.difference([a] + tools, engine="manifold") if tools else a
@@ -70,6 +73,8 @@ def split(mesh, lc):
         core0, core1 = z0 + TP, z1 - TP
         pockets += [F.box(lc - PL / 2, lc + PL / 2, w0 - 0.02, w1 + 0.02, z1 - TP, z1 + 1.0), F.box(lc - PL / 2, lc + PL / 2, w0 - 0.02, w1 + 0.02, z0 - 1.0, z0 + TP)]
         bolts = [lc + dx for dx in BOLT_DX]
+        dowels = [lc + dx for dx in DOWEL_DX]
+        for ld in dowels: holes.append(F.cyl(ld, wc, z0 - 2.0, z1 + 2.0, DOWEL_HOLE_D / 2))
         for lb in bolts:
             holes.append(F.cyl(lb, wc, z0 - 2.0, z1 + 2.0, HOLE_D / 2))
             nutp.append(F.prism_z(hexagon(lb, wc, NUT_AF + 0.1), core0 - 0.01, core0 + NUT_H))
@@ -82,9 +87,9 @@ def split(mesh, lc):
         # the plate is the removed material itself (rail outline included, so rounded edges match), shortened by the gap at both ends
         pt = inter(mesh, F.box(lc - PL / 2 + G, lc + PL / 2 - G, w0 - 0.5, w1 + 0.5, z1 - TP, z1 + 1.0))
         pb = inter(mesh, F.box(lc - PL / 2 + G, lc + PL / 2 - G, w0 - 0.5, w1 + 0.5, z0 - 1.0, z0 + TP))
-        cbs = [F.cyl(lb, wc, z1 - CB_H, z1 + 1.0, CB_D / 2) for lb in bolts]; hs = [F.cyl(lb, wc, z0 - 2.0, z1 + 2.0, HOLE_D / 2) for lb in bolts]
+        cbs = [F.cyl(lb, wc, z1 - CB_H, z1 + 1.0, CB_D / 2) for lb in bolts]; hs = [F.cyl(lb, wc, z0 - 2.0, z1 + 2.0, HOLE_D / 2) for lb in bolts] + [F.cyl(ld, wc, z0 - 2.0, z1 + 2.0, DOWEL_HOLE_D / 2) for ld in dowels]
         top_plates.append(diff(pt, hs + cbs)); bot_plates.append(diff(pb, hs))
-        spec.append(dict(rail_w=float(rw), rail_depth=float(depth), tenon_w=float(tw), tenon_h=float(th), bolts_l=[float(b) for b in bolts], bolt_w=float(wc)))
+        spec.append(dict(rail_w=float(rw), rail_depth=float(depth), tenon_w=float(tw), tenon_h=float(th), bolts_l=[float(b) for b in bolts], dowels_l=[float(d) for d in dowels], bolt_w=float(wc)))
     lowbox = F.box(F.lo[F.a] - 5, lc, F.lo[F.w] - 5, F.hi[F.w] + 5, -5, F.hi[2] + 5); highbox = F.box(lc, F.hi[F.a] + 5, F.lo[F.w] - 5, F.hi[F.w] + 5, -5, F.hi[2] + 5)
     A = union([diff(inter(mesh, lowbox), pockets + holes + nutp)] + tenons)
     B = diff(inter(mesh, highbox), pockets + holes + nutp + mortises)
