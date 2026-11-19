@@ -7,6 +7,7 @@ within `MIN_CLEAR` of anything is rejected. Gripper yaw is chosen for maximum cl
 from __future__ import annotations
 
 import copy
+import os
 import itertools
 from dataclasses import dataclass, field
 
@@ -467,6 +468,11 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
+    def _exec_clear(self, qs):
+        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays."""
+        ig = (self.focus,) if self.focus else ()
+        return [self.cl.min_dist(q, self.held, self.rel, ignore=ig) for q in qs]
+
     def _go(self, qs6, defer=False):
         """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
         wherever the TCP is below `z_slow` (close to pieces), free-space speed above it. Deferred paths are merged with
@@ -505,6 +511,8 @@ class Motion:
                     self.clear_log.append((self._kind, round(float(min(ds_)) * 1000, 2)))
                 except Exception:
                     pass
+            if os.environ.get("IK_EXEC_CHECK", "1") == "1":
+                self.srv.exec_check = self._exec_clear
             (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
             if self.plan_sink is not None:
                 self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))

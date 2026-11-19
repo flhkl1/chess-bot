@@ -292,6 +292,23 @@ class Servo:
             tcp_len = float(np.linalg.norm(np.diff(tcp, axis=0), axis=1).sum()) if len(tcp) > 1 else 0.0
         L = max(tcp_len, 0.35 * float(dq[:, :5].sum(0).max() if False else np.abs(pts[-1, :5] - pts[0, :5]).max()))
         sp = _spline(S, pts)
+        self.last_tighten = 0
+        chk = getattr(self, "exec_check", None)
+        if chk is not None and len(pts) > 3:
+            # collision-check the EXECUTED (smoothed) path densely; where it is closer to something than the waypoint path was, pin the waypoints there
+            ss = np.linspace(0, S[-1], int(max(60, min(400, (S[-1] / 0.01)))))
+            lin = np.stack([np.interp(ss, S, pts[:, j]) for j in range(pts.shape[1])], -1)
+            cl_plan = np.asarray(chk(lin))
+            tight = np.zeros(len(pts), bool)
+            for it in range(3):
+                cl_exec = np.asarray(chk(sp(ss)))
+                bad = (cl_exec < cl_plan - 0.0007) & (cl_exec < 0.005)
+                if not bad.any():
+                    break
+                for s_bad in ss[bad]:
+                    tight |= np.abs(S - s_bad) <= 3 * max(np.median(np.diff(S)), 1e-6)
+                sp = _spline(S, pts, tight=tight)
+                self.last_tighten += 1
         tm = self._torque_model()
         T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
         for _ in range(8):
@@ -314,7 +331,7 @@ class Servo:
             if k <= 1.0:
                 break
             T *= min(k * 1.04, 1.6)
-        self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len))
+        self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
         for row in q[1:]:
             self.tick(row)
 
