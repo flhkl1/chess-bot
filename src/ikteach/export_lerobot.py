@@ -150,6 +150,7 @@ def main():
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--stream", action="store_true", help="lerobot streaming (background-thread) encoding: no PNG round trip per frame (Linux only; the stock macOS collector turned it off)")
+    ap.add_argument("--writer-threads", type=int, default=4, help="PNG writer threads when not streaming (the add_frame image round trip was the slow part)")
     ap.add_argument("--queue", type=int, default=1500, help="streaming encoder queue (frames): lerobot DROPS frames when it is full; the export fails if any were dropped")
     ap.add_argument("--crf", type=float, default=None, help="AV1 CRF (lerobot default and the stock dataset: 30); higher = smaller files")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
@@ -176,7 +177,7 @@ def main():
                 _Drop.n += 1
     logging.getLogger("lerobot.datasets.video_utils").addHandler(_Drop())
     ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
-                               use_videos=True, streaming_encoding=a.stream, encoder_queue_maxsize=a.queue,
+                               use_videos=True, streaming_encoding=a.stream, encoder_queue_maxsize=a.queue, image_writer_threads=0 if a.stream else a.writer_threads,
                                **({"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}))
     labels, games, rejected = {}, {}, []
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
