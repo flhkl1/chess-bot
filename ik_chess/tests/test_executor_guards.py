@@ -21,20 +21,31 @@ def _world():
     return w, Skills(w, 0, log=lambda *a: None)
 
 
-def test_tracking_error_freezes_and_fails():
+def test_tracking_error_freezes_and_fails(monkeypatch):
+    """The arm does not follow its command (here: the measured joints are held 0.2 rad behind): after 5 ticks every joint is frozen where it is and the move fails loudly."""
+    from ik_chess.arm import Servo
     w, mo = _world()
-    pan_act = w.meta["robots"][0]["act"][0]
-    w.m.actuator_forcerange[pan_act] = [-0.005, 0.005]           # the pan (no gravity load) cannot move: it saturates at ~0
     q0 = mo.srv.q_cmd.copy()
     q1 = q0.copy()
     q1[0] += 0.9
     q1[2] += 0.2
+    real_q = Servo.q
+    state = {"lag": True}
+
+    def lagging_q(self):
+        q = real_q(self)
+        if state["lag"] and self.q_cmd is not None:
+            q = q.copy()
+            q[:5] = self.q_cmd[:5] - 0.2                 # reads 0.2 rad behind the command
+        return q
+    monkeypatch.setattr(Servo, "q", lagging_q)
     with pytest.raises(Fail) as e:
         mo._go([q0, q1])
     assert e.value.phase == "tracking"
-    # frozen: the command equals where the arm is, so the pan (which could move) is not driven on
-    assert np.abs(mo.srv.q_cmd[:5] - mo.srv.q()[:5]).max() < 1e-6
-    assert all(abs(w.d.ctrl[a] - mo.srv.q()[i]) < 1e-6 for i, a in enumerate(w.meta["robots"][0]["act"][:5]))
+    state["lag"] = False
+    # frozen: the command equals where the arm really is, so no joint keeps being driven on
+    assert np.abs(mo.srv.q_cmd[:5] - real_q(mo.srv)[:5]).max() < 1e-6
+    assert all(abs(w.d.ctrl[a] - real_q(mo.srv)[i]) < 1e-6 for i, a in enumerate(w.meta["robots"][0]["act"][:5]))
 
 
 def test_infeasible_torque_is_refused_not_stretched(monkeypatch):

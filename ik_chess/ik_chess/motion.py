@@ -476,7 +476,13 @@ class Motion:
     def _exec_clear(self, qs):
         """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays."""
         ig = (self.focus,) if self.focus else ()
-        return [self.cl.min_dist(q, self.held, self.rel, ignore=ig) for q in qs]
+        out = []
+        for q in qs:
+            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True)
+            if who is not None and d < 0.0 and ("btn" in (who[2] + who[3])):      # the clock button is pressed (and released) by design: leaving it is not a collision
+                d = 1.0
+            out.append(d)
+        return out
 
     def _go(self, qs6, defer=False):
         """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
