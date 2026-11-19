@@ -1,0 +1,7 @@
+/tmp/dibs-fdc580e1-job-1355/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1355/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1355/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1355/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 18
+19 Rd1 normal FAIL plan_grasp: refined centre (10 mm off) not reachable collision-free at this heading retries=3 err=nanmm t=9.6s knocked=[] tilt=0 wall=300s
+plies ok 18 of 22 first-try ok 18 total sim time 434 s

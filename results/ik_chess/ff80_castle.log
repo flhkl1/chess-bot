@@ -1,0 +1,11 @@
+/tmp/dibs-fdc580e1-job-1743/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1743/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1743/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1743/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 e4 normal OK retries=0 err=2.0mm t=15.7s knocked=[] tilt=0 wall=20s
+2 e5 normal OK retries=0 err=2.2mm t=15.6s knocked=[] tilt=0 wall=34s
+3 Nf3 normal OK retries=0 err=4.7mm t=16.7s knocked=[] tilt=0 wall=69s
+4 Nf6 normal OK retries=0 err=7.4mm t=15.7s knocked=[] tilt=0 wall=86s
+5 Bc4 normal OK retries=0 err=5.2mm t=15.9s knocked=[] tilt=0 wall=94s
+6 Bc5 normal OK retries=0 err=2.4mm t=15.4s knocked=[] tilt=0 wall=105s
+7 O-O castle OK retries=0 err=17.7mm t=37.7s knocked=[] tilt=0 wall=801s

@@ -51,6 +51,10 @@ def main():
     if a.render_only:
         render(a.out_prefix + ".trace.npz", a)
         return
+    import os as _os2
+    hold_oracle = _os2.environ.get("IK_HOLD_ORACLE", "0") == "1"
+    ORACLE_NOTE = "\nInterim: held-piece pose read from the simulator (oracle)" if hold_oracle else ""
+    print("RUN META: hold_oracle =", hold_oracle, "(held-piece pose in the gripper read from the simulator, interim shortcut)" if hold_oracle else "", flush=True)
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
     sq = a.square or default_square(a.arm)
@@ -100,7 +104,7 @@ def main():
             continue
         san = board.san(mv)
         kind = move_kind(board, mv)
-        tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})"
+        tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})" + ORACLE_NOTE
         tr.special = kind != "normal" or "+" in san or "#" in san
         mark = tr.mark()
         tr.ply = i + 1
@@ -113,7 +117,7 @@ def main():
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=vars(a), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
         pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False

@@ -1,0 +1,16 @@
+RUN META: hold_oracle = True (held-piece pose in the gripper read from the simulator, interim shortcut)
+/tmp/dibs-fdc580e1-job-1811/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1811/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1811/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1811/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 Nf3 normal OK retries=0 err=1.1mm t=16.1s knocked=[] tilt=0 wall=43s
+2 Nf6 normal OK retries=0 err=3.4mm t=15.4s knocked=[] tilt=0 wall=72s
+3 c4 normal OK retries=0 err=1.7mm t=16.3s knocked=[] tilt=0 wall=139s
+4 b6 normal OK retries=0 err=2.4mm t=16.2s knocked=[] tilt=0 wall=261s
+5 d4 normal OK retries=0 err=2.8mm t=16.4s knocked=[] tilt=0 wall=282s
+6 e6 normal OK retries=0 err=2.6mm t=15.7s knocked=[] tilt=0 wall=289s
+7 g3 normal OK retries=0 err=1.4mm t=16.3s knocked=[] tilt=0 wall=300s
+8 Ba6 normal OK retries=0 err=0.2mm t=16.4s knocked=[] tilt=0 wall=359s
+9 Qc2 normal OK retries=0 err=8.0mm t=17.0s knocked=[] tilt=0 wall=413s
+10 c5 normal OK retries=0 err=3.2mm t=16.8s knocked=[] tilt=0 wall=449s
+11 d5 normal OK retries=0 err=1.8mm t=16.6s knocked=[] tilt=0 wall=456s

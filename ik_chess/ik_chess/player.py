@@ -260,9 +260,16 @@ class Player:
             self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping follows what is really on the board (oracle: flagged in REPORT)
             if kind == "castle":
                 self.sq2name[t] = mover
+            # verify BEFORE the clock press (FIDE 6.2: the clock is pressed once, only after the move is complete; a failed move must never have pressed):
+            # let the deferred retreat run, then check the target squares, knocks and the physical invariants
+            self.mo.flush()
+            pre = self._pre_press_check(board, mv, kind, t, before, involved)
+            if pre:
+                raise Fail(*pre)
             if clock:
                 phase = "clock"
                 self.press_clock(white)
+                ctx["pressed"] = True
             self.mo.go_home()
             res.ok = True
         except Fail as e:
@@ -303,6 +310,24 @@ class Player:
         if not self._retrying:
             self.ctx = None
         return res
+
+    def _pre_press_check(self, board, mv, kind, t, before, involved):
+        """Checks that must hold before the clock is pressed. -> None, or (phase, why)."""
+        w = self.w
+        occ = w.truth_squares()
+        if t not in occ:
+            return "verify_target", f"target {t} not occupied afterwards"
+        if kind == "castle":
+            rf, rt = self._rook_squares(board, mv)
+            if occ.get(rt) != (self.ctx or {}).get("rook"):
+                return "verify_rook", f"rook is not on {rt} afterwards"
+        kn = w.knocked(before, {n for n in involved if n})
+        if kn:
+            return "knock", f"knocked {kn}"
+        viol = self.check_invariants(board, mv)
+        if viol:
+            return "invariant", "; ".join(viol[:4])
+        return None
 
     def check_invariants(self, board, mv):
         """Physical invariants after every ply (sim ground truth; on the real robot the same checks run on the overhead/diagonal cameras and the
@@ -455,6 +480,11 @@ class Player:
             if r.ok:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
+            if (self.ctx or {}).get("pressed"):          # the clock was already pressed for this move: never retry (a second press would be a second move)
+                self.paused = True
+                r.why = f"after the clock press ({r.phase}: {r.why}); not retried"
+                r.phase = "after_press"
+                break
             if k < retries:
                 if not self.recover(board, mv):
                     self.paused = True

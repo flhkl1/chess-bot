@@ -21,7 +21,7 @@ from .world import SimWorld, quat_to_mat
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
-GOOD_CLEAR = 0.003        # m: stop the heading search at the first candidate with this much clearance
+GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
@@ -170,6 +170,8 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        import os as _os
+        self.hold_oracle = _os.environ.get("IK_HOLD_ORACLE", "0") == "1"     # FLAGGED shortcut: the held piece's pose relative to the gripper is read from the simulator (wrist mode); the wrist camera cannot yet measure the transverse offset in the jaws (knights: 23 mm placement error)
         self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
         self.clear_log = []              # (path kind, minimum arm-to-piece clearance in mm along the executed path; the piece being handled is ignored)
         self.focus = None
@@ -214,6 +216,8 @@ class Motion:
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
         gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
+        if typ == "knight":
+            gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
@@ -789,7 +793,7 @@ class Skills(Motion):
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
         Tp = np.eye(4)
-        if self.mode == "oracle":                    # ORACLE (flagged): the true piece pose in the hand
+        if self.mode == "oracle" or self.hold_oracle:      # ORACLE (flagged): the true piece pose in the hand (a real robot lifts the piece and looks at it)
             Tp[:3, :3], Tp[:3, 3] = w.mat(name), w.pos(name)
         else:                                        # believed hold pose: piece pressed against the fixed pad (r_g from the TCP
             tcp = w.d.site_xpos[self.rb["site"]]     # along -jaw axis), upright, base on the board; transverse error stays unseen
@@ -919,12 +923,20 @@ class Skills(Motion):
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
-        g_rel = plan["g_open"] + (0.30 if self.w.typ[name] == "N" else 0.0)      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        g_rel = plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         self._open(g_rel)
         self.srv.wait(0.1)
         zb_ = w.L.board_top
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
             self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")
+            if self.log_ik:
+                gs_ = set(int(g) for g in self.cl.piece_g[name])
+                cs_ = []
+                for i_ in range(w.d.ncon):
+                    c_ = w.d.contact[i_]
+                    if int(c_.geom1) in gs_ or int(c_.geom2) in gs_:
+                        cs_.append((w.m.geom(int(c_.geom1)).name or w.m.body(w.m.geom_bodyid[int(c_.geom1)]).name, w.m.geom(int(c_.geom2)).name or w.m.body(w.m.geom_bodyid[int(c_.geom2)]).name, round(float(c_.dist) * 1000, 1)))
+                self.log(f"   knight pos {np.round(w.pos(name), 4)} tilt {w.tilt_deg(name):.0f} target {np.round(target_xy, 4)} yaw {np.degrees(plan['yaw']):.0f} tilt_plan {plan['tilt']}; contacts {cs_[:8]}")
             self._open(float(self._ga.max()))
             self.srv.wait(0.3)
             for dr in (0.12, -0.24, 0.12):
