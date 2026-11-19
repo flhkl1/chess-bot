@@ -6,6 +6,6 @@ R=$(cd "$(dirname "$0")/../.." && pwd)
 MAXJOBS=${MAXJOBS:-4}
 for n in "$@"; do
   while [ "$(dibs queue | grep -E 'ikgame' | grep -cE '(running|queued)')" -ge "$MAXJOBS" ]; do sleep 120; done
-  SEED=$((100+n)) ORACLE=1 SCAN=0 MAXPLIES=${MAXPLIES:-60} TIME=${TIME:-60m} "$R/src/ikteach/submit_chunk.sh" "${CHUNK:-chunk07}" "$n"
+  SEED=$((${SEEDBASE:-100}+n)) ORACLE=1 SCAN=0 MAXPLIES=${MAXPLIES:-60} TIME=${TIME:-60m} "$R/src/ikteach/submit_chunk.sh" "${CHUNK:-chunk07}" "$n"
   sleep 20
 done
