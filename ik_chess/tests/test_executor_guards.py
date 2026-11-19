@@ -34,18 +34,17 @@ def test_tracking_error_freezes_and_fails(monkeypatch):
 
     def lagging_q(self):
         q = real_q(self)
-        if state["lag"] and self.q_cmd is not None:
+        if state["lag"]:
             q = q.copy()
-            q[:5] = self.q_cmd[:5] - 0.2                 # reads 0.2 rad behind the command
-        return q
+            q[:5] -= 0.2                                 # the arm reads 0.2 rad behind where it is: it does not follow the planned trajectory
     monkeypatch.setattr(Servo, "q", lagging_q)
     with pytest.raises(Fail) as e:
         mo._go([q0, q1])
     assert e.value.phase == "tracking"
-    state["lag"] = False
-    # frozen: the command equals where the arm really is, so no joint keeps being driven on
-    assert np.abs(mo.srv.q_cmd[:5] - real_q(mo.srv)[:5]).max() < 1e-6
-    assert all(abs(w.d.ctrl[a] - real_q(mo.srv)[i]) < 1e-6 for i, a in enumerate(w.meta["robots"][0]["act"][:5]))
+    # frozen: the command equals the pose the arm was measured at, and the actuator targets equal it too, so no joint keeps being driven on
+    meas = mo.srv.q()
+    assert np.abs(mo.srv.q_cmd[:5] - meas[:5]).max() < 1e-6
+    assert all(abs(w.d.ctrl[a] - meas[i]) < 1e-6 for i, a in enumerate(w.meta["robots"][0]["act"][:5]))
 
 
 def test_infeasible_torque_is_refused_not_stretched(monkeypatch):
@@ -79,6 +78,7 @@ def test_commanded_trajectory_never_leaves_the_waypoint_path():
         pts.append(q)
     cmd = []
     mo.srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    mo.srv._monitor = lambda q6: None
     mo.srv.q_cmd = q0.copy()
     try:
         mo.srv.run_mj(pts)
@@ -114,6 +114,7 @@ def test_real_g004_gohome_waypoints():
     srv.q_cmd = P[0].copy()
     cmd = []
     srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    srv._monitor = lambda q6: None                # tick is stubbed: the arm does not move, so the tracking monitor has nothing to measure
     srv.run_mj(list(P[1:]))
     C = np.array(cmd)
     dense = np.stack([np.interp(np.linspace(0, S[-1], 4000), S, P[:, j]) for j in range(6)], -1)
