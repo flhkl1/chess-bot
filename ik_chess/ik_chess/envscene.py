@@ -109,7 +109,7 @@ def apply(spec, L, seed=11):
     sk = spec.add_texture(name="sky", type=mujoco.mjtTexture.mjTEXTURE_SKYBOX, cubefiles=faces)
     sk.content_type = "image/png"
     spec.visual.rgba.fog = [0.93, 0.89, 0.80, 1.0]
-    spec.visual.map.fogstart, spec.visual.map.fogend = 1.6, 5.5
+    spec.visual.map.fogstart, spec.visual.map.fogend = 0.7, 2.3
     spec.visual.headlight.ambient = [0.27, 0.265, 0.255]
     spec.visual.headlight.diffuse = [0.16, 0.16, 0.155]
     spec.visual.headlight.specular = [0.05, 0.05, 0.05]

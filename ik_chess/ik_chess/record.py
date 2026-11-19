@@ -40,7 +40,14 @@ class Recorder:
         if self.n % self.every == 0:
             self.frame()
 
+    @staticmethod
+    def _fog(*rs):
+        for r_ in rs:
+            if r_ is not None:
+                r_.scene.flags[mujoco.mjtRndFlag.mjRND_FOG] = True        # the cream studio fog (envscene); a no-op when the model has none
+
     def frame(self):
+        self._fog(self.r, self.r2, self.r3)
         row = self.clk_row
         if row is None and hasattr(self.w, "chess_clock"):
             row = self.w.chess_clock.row()
