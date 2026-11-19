@@ -1,0 +1,52 @@
+{
+ "set": "wood_championship_375",
+ "square_mm": 57.0,
+ "piece_scale": 1.8446601941747574,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_B_O-O",
+   "seed": 3,
+   "uci": "e8g8",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.24,
+    "tilt": 0,
+    "bump_mm": 5.5,
+    "limiting": {
+     "arm_body": "r0_gripper",
+     "pair": [
+      "",
+      "b_R_1_c15"
+     ],
+     "at_mm": 2.28
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.0802142808829742,
+   "knocked": [],
+   "wall_s": 73,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -0.2,
+   "n_clear_lines": 10,
+   "limiting_pairs": [],
+   "log_tail": [
+    "  traj 54 pts 3.72s slow_frac=0.28 minT=1.05",
+    "carry: from tilt 8.0 yaw -170 p [-0.222  0.162  0.039]",
+    "carry: arc 0.170: clearance 1000.0 mm",
+    "  traj 57 pts 2.14s slow_frac=0.37 minT=0.70",
+    "travel_to_clock: from tilt 0.0 yaw -80 p [-0.083  0.151  0.183]",
+    "travel_to_clock: arc 0.170: clearance 1000.0 mm",
+    "  traj 100 pts 2.80s slow_frac=0.20 minT=0.77",
+    "  traj 24 pts 1.18s slow_frac=0.33 minT=0.69"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

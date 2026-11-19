@@ -1,0 +1,1 @@
+Below 60 s the running side's digits turn red; Black's lamp is lit (Black to move).

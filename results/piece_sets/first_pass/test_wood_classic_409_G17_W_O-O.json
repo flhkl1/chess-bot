@@ -1,0 +1,37 @@
+{
+ "set": "wood_classic_409",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_W_O-O",
+   "seed": 7,
+   "uci": "e1g1",
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.8423735841420976,
+   "knocked": [],
+   "wall_s": 47,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": 0.6,
+   "n_clear_lines": 10,
+   "limiting_pairs": [],
+   "log_tail": [
+    "  traj 53 pts 2.90s slow_frac=0.25 minT=1.06",
+    "carry: from tilt 8.0 yaw 160 p [-0.214  0.56   0.036]",
+    "carry: arc 0.164: clearance 1000.0 mm",
+    "  traj 55 pts 2.18s slow_frac=0.36 minT=0.71",
+    "travel_to_clock: from tilt 0.0 yaw 70 p [-0.078  0.566  0.175]",
+    "travel_to_clock: arc 0.164: clearance 1000.0 mm",
+    "  traj 96 pts 2.78s slow_frac=0.19 minT=0.74",
+    "  traj 23 pts 1.10s slow_frac=0.39 minT=0.48"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 104
+}
