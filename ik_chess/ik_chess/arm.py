@@ -367,6 +367,9 @@ class Servo:
         lin = np.stack([np.interp(sdn, S, pts[:, j]) for j in range(pts.shape[1])], -1)
         dev = float(np.abs(sp(sdn)[:, :5] - lin[:, :5]).max())
         self.last_spline_dev = dev
+        _dump = __import__("os").environ.get("IK_DUMP_WP")
+        if _dump and dev > 0.5:                       # diagnostics: save the exact waypoints of an ill-conditioned smoothing (becomes a test fixture)
+            np.save(_dump.replace(".npy", f"_{int(dev * 100)}.npy"), pts)
         if dev > SPLINE_MAX_DEV:
             from scipy.interpolate import PchipInterpolator
             sp = PchipInterpolator(S, pts, axis=0)
