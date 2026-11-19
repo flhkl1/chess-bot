@@ -90,5 +90,40 @@
   "time": "1h 28m 55s",
   "filament_g": 13.5,
   "boxes": 0
+ },
+ "bambu_x1c/ASA/1_upper_arm_plus140": {
+  "time": "6h 2m 31s",
+  "filament_g": 140.88,
+  "support_g": 8.7,
+  "boxes": 3,
+  "walls": "5"
+ },
+ "bambu_x1c/ASA/1_forearm_plus150": {
+  "time": "3h 52m 52s",
+  "filament_g": 94.14,
+  "support_g": 4.3,
+  "boxes": 2,
+  "walls": "4"
+ },
+ "bambu_x1c/ASA/1_shoulder_bracket_springpost": {
+  "time": "3h 10m 53s",
+  "filament_g": 65.75,
+  "support_g": 8.5,
+  "boxes": 0,
+  "walls": "5"
+ },
+ "bambu_x1c/ASA/7_base_capture_frame": {
+  "time": "1h 44m 46s",
+  "filament_g": 39.98,
+  "support_g": 5.6,
+  "boxes": 0,
+  "walls": "6"
+ },
+ "bambu_x1c/ASA/0_fit_gauges": {
+  "time": "24m 46s",
+  "filament_g": 11.39,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "4"
  }
 }

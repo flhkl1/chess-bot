@@ -35,17 +35,20 @@ The follower needs the long links, a **reprinted shoulder bracket with the sprin
 - [ ] **One STS3215 servo** (for the fit gauge), flush cutters, hobby knife, pliers, 2.0 / 2.5 / 3.0 mm drill bits (or a pin vise), sandpaper, isopropyl wipes, a ruler or calipers.
 - [ ] A bag for parts (nothing may stay on tables overnight). Label parts as you go.
 
-## Print order (X1C, one plate each; the long links are 281-282 mm and sit diagonally on the bed)
+## Print order (X1C, ASA, one plate each; the long links are 281-282 mm and sit diagonally on the bed)
 
-| Session | # | Plate (3MF, `slicer/bambu_x1c/`) | Time | Filament | Check before moving on |
+Projects: `slicer/bambu_x1c_projects/ASA/` (open in Bambu Studio or OrcaSlicer; Bambu ASA profile, textured PEI, **door closed**, 5 mm brim, per-region modifier volumes, tree supports 45 deg). Times and grams are OrcaSlicer estimates (`slicer/projects_estimates.json`), not measured. **Get Supernode's OK for ASA first** (`docs/USER_CHECKLIST.md` section 0). Dry the spool 8 h at 80 C.
+
+| Session | # | Plate | Time | Filament | Check before moving on |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 1 | `0_fit_gauges` | 24 m | 14 g | servo fits `Gauge_0` snug (firm hand pressure, no rattle); if not, change hole compensation (`PRINT_SETTINGS.md`) |
-| 1 | 2 | `1_upper_arm_plus140` (follower upper arm **with the spring ear**, 282 mm) | **5 h 19 m** | 157 g | **print this first.** Stay for the first layers. Check the servo pockets, the horn holes, the ear (no stringing in the pin), then dry-fit and measure sag |
-| 2 | 3 | `1_forearm_plus150` (follower forearm, 281 mm, thin two-rail span) | 3 h 27 m | 103 g | fit checks |
-| 2 | 4 | `1_shoulder_bracket_springpost` (follower shoulder bracket with the spring strut) | 3 h 28 m | 80 g | replaces the stock `Rotation_Pitch`; strut flat in the layers, pin vertical |
-| 2 | 5 | `2_wrist_camera_mount` (default print: our code #30 assumes it) | 31 m | 14 g | |
+| 1 | 1 | `0_fit_gauges` (ASA; ASA shrinks more than PLA) | 25 m | 11 g | servo fits `Gauge_0` snug (firm hand pressure, no rattle); if not, change hole compensation (`PRINT_SETTINGS.md`) |
+| 1 | 2 | `1_forearm_plus150` (follower forearm, 281 mm) **the warp test: print this first** | 3 h 53 m | 94 g | no corner lift, no layer splitting, pockets and horn holes clean. If it warps: stop, fix drying / brim / door, or fall back to the PLA set |
+| 2 | 3 | `1_upper_arm_plus140` (follower upper arm **with the spring ear**, 282 mm) | 6 h 02 m | 141 g | stay for the first layers; pockets, horn holes, the octagon pins (not stringy), then dry-fit and measure sag (T1) |
+| 2 | 4 | `1_shoulder_bracket_springpost` (replaces the stock `Rotation_Pitch`; holds the shoulder servo continuously) | 3 h 11 m | 66 g | strut flat in the layers, pin vertical |
+| 2 | 5 | `7_base_capture_frame` | 1 h 45 m | 40 g | the stock base drops in with 0.3 mm clearance |
+| 2 | 6 | `2_wrist_camera_mount` (PLA, default print: our code #30 assumes it) | 31 m | 14 g | |
 
-Totals (follower only): 12 h 14 m and 340 g for the upper arm, forearm and shoulder bracket, 12 h 35 m and 354 g with the fit gauges, 13 h 06 m and 368 g with the wrist camera mount too. The leader is not printed. If the first upper arm does not fit or sags too much, **stop**, change the settings (or the cut, `LENGTHENING.md`) and reprint before printing the others.
+Totals (follower, ASA): 15 h 16 m and 352 g for gauges, forearm, upper arm, bracket and frame; 15 h 47 m and 366 g with the wrist mount. **PLA fallback (bring-up, X1C):** `slicer/bambu_x1c_projects/PLA/` (forearm 3 h 53 m / 117 g, upper arm 5 h 47 m / 174 g, bracket 3 h 08 m / 81 g, frame 1 h 43 m / 49 g); **log the pocket-wall temperature (T7) and reprint in ASA if it exceeds 50 C.** **MK3S+ (PLA, two-piece links):** `slicer/prusa_mk3s_projects/PLA/` (see `slicer/projects_estimates.json`; piece B of the upper arm is 13 h 25 m with the modifiers: expect to print one piece per session).
 
 ## Sag check on the first link
 
