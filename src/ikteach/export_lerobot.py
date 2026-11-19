@@ -146,29 +146,23 @@ def _worker_game(ik_root, prefix):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ik-root", required=True, type=Path)
-    ap.add_argument("--prefix", required=True, type=Path, nargs="+", help="game prefixes, each without .trace.npz / _log.json (one dataset, in order)")
-    ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--prefix", required=True, type=Path, nargs="+", help="game prefixes, each without .trace.npz / _log.json (in order)")
+    ap.add_argument("--out", required=True, type=Path, help="output dataset root; written as PARTS <out>_pNN of --part-size episodes each")
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--stream", action="store_true", help="lerobot streaming (background-thread) encoding: no PNG round trip per frame (Linux only; the stock macOS collector turned it off)")
-    ap.add_argument("--writer-threads", type=int, default=4, help="PNG writer threads when not streaming (the add_frame image round trip was the slow part)")
+    ap.add_argument("--part-size", type=int, default=25, help="episodes per dataset part: lerobot's RAM grows by about 0.08 GB per episode written to one dataset (65 episodes hit 9 GB), so parts are merged later with merge_datasets.py")
+    ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
+    ap.add_argument("--stream", action="store_true", help="lerobot streaming encoding (needs a large --queue and RAM; the PNG writer threads were safer)")
+    ap.add_argument("--writer-threads", type=int, default=4, help="PNG writer threads when not streaming")
     ap.add_argument("--queue", type=int, default=1500, help="streaming encoder queue (frames): lerobot DROPS frames when it is full; the export fails if any were dropped")
     ap.add_argument("--crf", type=float, default=None, help="AV1 CRF (lerobot default and the stock dataset: 30); higher = smaller files")
-    ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--size", type=int, nargs=2, default=(640, 360))
     a = ap.parse_args()
 
     import concurrent.futures as cf
+    import logging
 
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
-
-    img = {"dtype": "video", "shape": [a.size[1], a.size[0], 3], "names": ["height", "width", "channels"]}
-    feats = {"observation.state": {"dtype": "float32", "shape": [6], "names": JOINTS},
-             "action": {"dtype": "float32", "shape": [6], "names": JOINTS},
-             "observation.images.overhead": img, "observation.images.wrist": img}
-    if a.out.exists():
-        raise SystemExit(f"{a.out} exists; refusing to overwrite")
-    import logging
 
     class _Drop(logging.Handler):
         n = 0
@@ -177,15 +171,34 @@ def main():
             if "dropped" in rec.getMessage():
                 _Drop.n += 1
     logging.getLogger("lerobot.datasets.video_utils").addHandler(_Drop())
-    ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
-                               use_videos=True, streaming_encoding=a.stream, encoder_queue_maxsize=a.queue, image_writer_threads=0 if a.stream else a.writer_threads,
-                               **({"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}))
-    labels, games, rejected = {}, {}, []
+    img = {"dtype": "video", "shape": [a.size[1], a.size[0], 3], "names": ["height", "width", "channels"]}
+    feats = {"observation.state": {"dtype": "float32", "shape": [6], "names": JOINTS},
+             "action": {"dtype": "float32", "shape": [6], "names": JOINTS},
+             "observation.images.overhead": img, "observation.images.wrist": img}
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
+    parts_done = []
+
+    def new_part(k):
+        root = a.out.parent / f"{a.out.name}_p{k:02d}"
+        if root.exists():
+            raise SystemExit(f"{root} exists; refusing to overwrite")
+        kw = {"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}
+        return root, LeRobotDataset.create(repo_id=f"local/{root.name}", fps=FPS, features=feats, root=root, robot_type="so_follower", use_videos=True,
+                                           streaming_encoding=a.stream, encoder_queue_maxsize=a.queue, image_writer_threads=0 if a.stream else a.writer_threads, **kw)
+
+    def close_part(root, ds, labels, games, rejected):
+        ds.finalize()
+        n_frames = sum(e["frames"] for e in labels.values())
+        info = json.load(open(root / "meta" / "info.json"))
+        if _Drop.n or info["total_frames"] != n_frames or info["total_episodes"] != len(labels):
+            raise SystemExit(f"EXPORT CORRUPT in {root.name}: {_Drop.n} dropped-frame warnings, info says {info['total_episodes']} episodes / {info['total_frames']} frames, expected {len(labels)} / {n_frames}")
+        summary = dict(episodes=len(labels), frames=n_frames, recovery=sum(1 for e in labels.values() if e["recovery"]))
+        json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, summary=summary, games=games, episodes=labels), open(root / "meta" / "ply_labels.json", "w"), indent=1)
+        parts_done.append(root.name)
+        print(f"PART {root.name} {json.dumps(summary)}", flush=True)
 
     def ordered(ex, jobs, window):
-        """Like ex.map but with at most `window` episodes in flight: renders are far faster than encoding, and ex.map would
-        queue every rendered episode (~400 MB each) in RAM."""
+        """Like ex.map but with at most `window` episodes in flight (ex.map would queue every rendered episode in RAM)."""
         import collections
         q = collections.deque()
         for j in jobs:
@@ -195,6 +208,10 @@ def main():
         while q:
             yield q.popleft().result()
 
+    part = 0
+    root, ds = new_part(part)
+    labels, games, rejected_all, rejected = {}, {}, [], []
+    n_total = 0
     with cf.ProcessPoolExecutor(max_workers=a.workers) as ex:
         for prefix in a.prefix:
             g = Game(a.ik_root, prefix)
@@ -204,13 +221,13 @@ def main():
             pj = json.load(open(pf)) if pf.exists() else {}
             pert = pj.get("plies", {})
             game_pin = pj.get("pin_commit") or (pin.read_text().strip() if pin.exists() else None)
-            games[prefix.name] = dict(ik_pin_commit=game_pin, arbiter_commit=None, source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
             af = Path(str(prefix) + "_arbiter.json")
             audit = json.load(open(af)) if af.exists() else {}
             viol = audit.get("violations") if af.exists() else None
-            games[prefix.name]["arbiter_commit"] = audit.get("arbiter_commit")
             if viol is None:
                 print(f"WARNING {prefix.name}: no arbiter audit ({af.name}); arbiter violations NOT checked", flush=True)
+            games[prefix.name] = dict(ik_pin_commit=game_pin, arbiter_commit=audit.get("arbiter_commit"), source=str(prefix), args=g.log.get("args"),
+                                      hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
             verdict = {}
             for p in plies:
                 n = p["ply"]
@@ -221,7 +238,7 @@ def main():
                     rejected.append(dict(game=prefix.name, ply=n, san=p["san"], reasons=verdict[n]))
             plies = [p for p in plies if a.keep_rejected or not verdict[p["ply"]]]
             jobs = [(str(a.ik_root), str(prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
-            for ply_n, im, t_render in ordered(ex, jobs, a.workers):          # in game order, so episode_index follows the games
+            for ply_n, im, t_render in ordered(ex, jobs, a.workers):
                 ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
                 S, A = resample(ep["state"], g.period), resample(ep["action"], g.period)
                 t1 = time.time()
@@ -231,28 +248,33 @@ def main():
                 t2 = time.time()
                 ds.save_episode()
                 T_ACC.append((len(S), t_render, t2 - t1, time.time() - t2))
-                labels[len(labels)] = dict(game=prefix.name, ik_pin_commit=game_pin, arbiter_commit=games[prefix.name]["arbiter_commit"], hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")), ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
+                labels[len(labels)] = dict(game=prefix.name, ik_pin_commit=game_pin, arbiter_commit=games[prefix.name]["arbiter_commit"],
+                                           hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")),
+                                           ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
                                            err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
                                            eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S),
                                            accepted=not verdict[ply_n], reject_reasons=verdict[ply_n],
                                            perturbation=pert.get(str(ply_n)), recovery=str(ply_n) in pert,
                                            corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
+                n_total += 1
                 print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
-    ds.finalize()
-    n_frames = sum(e["frames"] for e in labels.values())
-    info = json.load(open(a.out / "meta" / "info.json"))
-    if _Drop.n or info["total_frames"] != n_frames or info["total_episodes"] != len(labels):
-        raise SystemExit(f"EXPORT CORRUPT: {_Drop.n} dropped-frame warnings, info says {info['total_episodes']} episodes / {info['total_frames']} frames, expected {len(labels)} / {n_frames}")
+                if len(labels) >= a.part_size:
+                    close_part(root, ds, labels, games, rejected)
+                    part += 1
+                    root, ds = new_part(part)
+                    labels, games = {}, {k: v for k, v in games.items() if k == prefix.name}
+    if labels:
+        close_part(root, ds, labels, games, rejected)
+    else:
+        import shutil
+        shutil.rmtree(root, ignore_errors=True)
+    json.dump(dict(parts=parts_done, rejected=rejected, episodes=n_total), open(a.out.parent / f"{a.out.name}_rejected.json", "w"), indent=1)
+    n_all = n_total + (0 if a.keep_rejected else len(rejected))
+    print("SUMMARY", json.dumps(dict(plies_total=n_all, exported=n_total, rejected=len(rejected), rejection_rate=round(len(rejected) / max(1, n_all), 3), parts=parts_done)), flush=True)
     if T_ACC:
         fr = sum(t[0] for t in T_ACC)
         print(f"TIMING frames {fr}: render {sum(t[1] for t in T_ACC):.0f} s (worker cpu, {fr / max(1e-9, sum(t[1] for t in T_ACC)):.1f} f/s per worker), add_frame {sum(t[2] for t in T_ACC):.0f} s, save_episode/encode {sum(t[3] for t in T_ACC):.0f} s ({fr / max(1e-9, sum(t[3] for t in T_ACC)):.1f} f/s)", flush=True)
-    n_all = len(labels) + (0 if a.keep_rejected else len(rejected))
-    summary = dict(plies_total=n_all, exported=len(labels), rejected=len(rejected), rejection_rate=round(len(rejected) / max(1, n_all), 3),
-                   recovery_exported=sum(1 for e in labels.values() if e["recovery"]))
-    print("SUMMARY", json.dumps(summary), flush=True)
-    json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, summary=summary, rejected=rejected, games=games, episodes=labels),
-              open(a.out / "meta" / "ply_labels.json", "w"), indent=1)
 
 
 if __name__ == "__main__":
