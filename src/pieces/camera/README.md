@@ -21,6 +21,8 @@ Inputs: board model (square size, border, thickness, corners), arm preset, base 
 (default 74.9 deg HFOV, 1280x720), keep-out: `keepout_regions` (clock, trays, mm rectangles), `keepout_points` (any arm swept volume), `occluder_points` or `imaging_q` (the arm in its IMAGING pose;
 defaults are the IK agent's `ik_chess/assets/imaging_poses.json`: pan -1.9 rad, the arm parked sideways), `include_points` (anything else that must be in frame).
 
+Per-layout parked poses: `overhead_pose.py --imaging-poses ik_chess/ik_chess/assets/imaging_poses.json --arm ext:140,150` reads the IK/rest-pose agent's pose for that layout (key `arm|square|border`, robot 0); `--arm ext:U,F` builds a custom arm with make_arm. The default imaging poses (a 520 mm tower, conservative) remain the fallback; the new low sideways rest poses (PR 70) keep the stand and lens far from the arm, so they do not move the camera, only shorten the pole setback.
+
 Hard rules: the outer edge of the border and the slab at least 5% inside the frame; the king-height volume over the playing area inside; at least 40 px per square (the smallest, farthest square);
 lens at least 60 mm and the stand (pole and boom) at least 50 mm from the arm's working volume; lens height at most 700 mm; no square hidden by the arm in its imaging pose (squares whose piece column is covered).
 Soft: stay close to Kripner's view (elevation 57.2 deg, offset 29.3 deg, no extra dolly) and keep every square's viewing elevation in 45-60 deg (the measured accuracy peaks at 35-50 deg; the near squares
