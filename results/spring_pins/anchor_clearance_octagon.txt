@@ -1,0 +1,7 @@
+minimum surface distance (mm; 0 = touching; the low-poly collision meshes are not watertight, so penetration cannot be told apart) over shoulder_lift -100..100 deg, elbow -95..95 deg:
+  base anchor  vs upper_arm             :     0.0 mm at q_lift= -75, q_elbow= -90
+  base anchor  vs lower_arm             :     0.0 mm at q_lift= -75, q_elbow=  90
+  arm posts    vs shoulder              :    32.8 mm at q_lift= -75, q_elbow= -90
+base anchor (strut + pin) distance to the arm plates, minimum over the elbow angles, by shoulder_lift (deg):
+   upper_arm -75:0  -70:0  -65:0  -60:0  -55:8  -50:17  -45:27  -40:35  -35:35  -30:35  -25:35  -20:35  -15:35  -10:35  -5:35  0:35  5:35  10:35  15:35  20:35  25:35  30:35  35:35  40:35  45:35  50:35  55:35  60:35
+   lower_arm -75:0  -70:6  -65:16  -60:26  -55:36  -50:45  -45:55  -40:59  -35:58  -30:57  -25:56  -20:55  -15:53  -10:52  -5:50  0:48  5:47  10:43  15:40  20:36  25:32  30:28  35:24  40:21  45:17  50:13  55:9  60:5

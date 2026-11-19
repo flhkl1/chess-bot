@@ -1,0 +1,555 @@
+{
+ "PLA_TDS": {
+  "label": "PLA",
+  "E_xy": 2680.0,
+  "E_z": 2160.0,
+  "sy_xy": 39.0,
+  "sy_z": 35.0,
+  "tg": 60,
+  "hdt18": 54,
+  "hdt045": 57,
+  "rho": 1.24,
+  "sag_beam_mm": 3.93,
+  "fore_transient_cold": [
+   4.880205562803388,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   12.192106016045498,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   22.993585470509004,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   6.96691772345457,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   4.644611815636381,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   3.4834588617272857,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 1.2,
+  "upper_transient_cold": [
+   3.30476495955254,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   4.210020402897081,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   8.844292887449482,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   2.405725944512618,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   1.6038172963417456,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   1.202862972256309,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 1.196,
+  "bracket_sustained_sf": [
+   5.182432399174213,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   2.871538078483032,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   1.974259961590177,
+   ""
+  ],
+  "service_limit_C": 44,
+  "hdt_margin_55C_K": -1,
+  "E_retention_55C": 0.41
+ },
+ "PETG_TDS": {
+  "label": "PETG",
+  "E_xy": 1460.0,
+  "E_z": 1120.0,
+  "sy_xy": 48.0,
+  "sy_z": 39.0,
+  "tg": 68,
+  "hdt18": 65,
+  "hdt045": 69,
+  "rho": 1.25,
+  "sag_beam_mm": 7.21,
+  "fore_transient_cold": [
+   5.518382365436958,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   13.788913826764208,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   28.409072193260837,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   9.455255195495457,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   7.354087374274246,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   4.727627597747729,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 2.215,
+  "upper_transient_cold": [
+   3.6698775130245207,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   4.742022883575452,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   10.313311511469916,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   3.251672834451739,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   2.5290788712402414,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   1.6258364172258695,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 2.204,
+  "bracket_sustained_sf": [
+   5.7747103876512655,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   3.199713858881093,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   3.079845540080675,
+   ""
+  ],
+  "service_limit_C": 55,
+  "hdt_margin_55C_K": 10,
+  "E_retention_55C": 0.73
+ },
+ "ABS_TDS": {
+  "label": "ABS",
+  "E_xy": 2200.0,
+  "E_z": 1960.0,
+  "sy_xy": 41.0,
+  "sy_z": 32.0,
+  "tg": 102,
+  "hdt18": 84,
+  "hdt045": 87,
+  "rho": 1.05,
+  "sag_beam_mm": 4.79,
+  "fore_transient_cold": [
+   4.389016905865652,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   10.961682386471283,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   23.225085355866163,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   9.346791677750067,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   8.61275044651315,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   7.878709215276234,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 1.446,
+  "upper_transient_cold": [
+   3.003838898169773,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   3.8066425313066725,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   8.53875326957932,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   3.2458425155338144,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   2.990933417455243,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   2.736024319376671,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 1.45,
+  "bracket_sustained_sf": [
+   4.738223907816423,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   2.6254062431844867,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   3.7228902132843325,
+   ""
+  ],
+  "service_limit_C": 74,
+  "hdt_margin_55C_K": 29,
+  "E_retention_55C": 1.0
+ },
+ "ASA_TDS": {
+  "label": "ASA",
+  "E_xy": 2450.0,
+  "E_z": 2120.0,
+  "sy_xy": 52.0,
+  "sy_z": 35.0,
+  "tg": 115,
+  "hdt18": 92,
+  "hdt045": 100,
+  "rho": 1.05,
+  "sag_beam_mm": 4.3,
+  "fore_transient_cold": [
+   4.8210859191434405,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   12.04186766051289,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   25.91408943407302,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   10.567353253103148,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   9.897119431553264,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   9.226885610003384,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 1.303,
+  "upper_transient_cold": [
+   3.2921174197225676,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   4.174917243541834,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   9.564229674728237,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   3.6637028871897717,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   3.431332725211562,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   3.198962563233353,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 1.301,
+  "bracket_sustained_sf": [
+   5.182432399174213,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   2.871538078483032,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   4.259401767781403,
+   ""
+  ],
+  "service_limit_C": 82,
+  "hdt_margin_55C_K": 37,
+  "E_retention_55C": 1.0
+ },
+ "PETGCF_TDS": {
+  "label": "PETG-CF",
+  "E_xy": 2460.0,
+  "E_z": 1340.0,
+  "sy_xy": 59.0,
+  "sy_z": 38.0,
+  "tg": 68,
+  "hdt18": 68,
+  "hdt045": 74,
+  "rho": 1.25,
+  "sag_beam_mm": 4.28,
+  "fore_transient_cold": [
+   5.721842358313657,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   14.3104264306315,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   31.78000502175602,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   9.812863838147313,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   7.632227429670134,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   4.906431919073657,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 1.368,
+  "upper_transient_cold": [
+   3.6260429033044175,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   4.844863089207549,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   11.035466558263868,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   3.3221918325994624,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   2.583926980910693,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   1.6610959162997312,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 1.349,
+  "bracket_sustained_sf": [
+   5.626640890532002,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   3.1176699137815778,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   3.000875141617068,
+   ""
+  ],
+  "service_limit_C": 58,
+  "hdt_margin_55C_K": 13,
+  "E_retention_55C": 0.73
+ },
+ "PAHTCF_TDS": {
+  "label": "PAHT-CF",
+  "E_xy": 3860.0,
+  "E_z": 2180.0,
+  "sy_xy": 88.0,
+  "sy_z": 64.0,
+  "tg": 70,
+  "hdt18": 170,
+  "hdt045": 194,
+  "rho": 1.06,
+  "sag_beam_mm": 2.73,
+  "fore_transient_cold": [
+   9.618298725358567,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   24.052759084349198,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   53.40735941221884,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   16.965785425567738,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   13.744433762485256,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   13.744433762485256,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 0.869,
+  "upper_transient_cold": [
+   6.095191013922442,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   8.14575410722746,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   18.6949140958276,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   5.745665843490798,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   4.654716632701406,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   4.6547166327014065,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 0.858,
+  "bracket_sustained_sf": [
+   9.476447815632847,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   5.250812486368973,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   5.415113037504484,
+   ""
+  ],
+  "service_limit_C": 160,
+  "hdt_margin_55C_K": 115,
+  "E_retention_55C": 0.9
+ },
+ "PA6CF_TDS": {
+  "label": "PA6-CF",
+  "E_xy": 4430.0,
+  "E_z": 2170.0,
+  "sy_xy": 102.0,
+  "sy_z": 48.0,
+  "tg": 68,
+  "hdt18": 164,
+  "hdt045": 186,
+  "rho": 1.0899999999999999,
+  "sag_beam_mm": 2.38,
+  "fore_transient_cold": [
+   7.422555335566576,
+   "stall_push_in/horn_end/layer"
+  ],
+  "fore_sustained_cold_short": [
+   18.56889338352457,
+   "static_horiz_spring/horn_end/layer"
+  ],
+  "fore_sustained_creep_rails_23C": [
+   42.16681531949355,
+   ""
+  ],
+  "fore_sustained_hot_45C": [
+   12.732955462988276,
+   ""
+  ],
+  "fore_sustained_hot_55C": [
+   10.6107962191569,
+   ""
+  ],
+  "fore_sustained_hot_65C": [
+   10.6107962191569,
+   ""
+  ],
+  "fore_rot_ratio_vs_docPLA": 0.771,
+  "upper_transient_cold": [
+   4.583452077239271,
+   "stall_down/horn_end/layer"
+  ],
+  "upper_sustained_cold_short": [
+   6.247047174087321,
+   "static_scanworst_spring/horn_end/layer"
+  ],
+  "upper_sustained_creep_rails_23C": [
+   14.255799862070148,
+   ""
+  ],
+  "upper_sustained_hot_45C": [
+   4.283689490802734,
+   ""
+  ],
+  "upper_sustained_hot_55C": [
+   3.5697412423356125,
+   ""
+  ],
+  "upper_sustained_hot_65C": [
+   3.5697412423356125,
+   ""
+  ],
+  "upper_rot_ratio_vs_docPLA": 0.758,
+  "bracket_sustained_sf": [
+   7.107335861724635,
+   "operating_far_spring",
+   "body_and_servo_pocket"
+  ],
+  "bracket_transient_sf": [
+   3.93810936477673,
+   "stall_lateral",
+   "pan_flange"
+  ],
+  "bracket_sustained_hot_55C": [
+   4.061334778128363,
+   ""
+  ],
+  "service_limit_C": 154,
+  "hdt_margin_55C_K": 109,
+  "E_retention_55C": 0.87
+ }
+}

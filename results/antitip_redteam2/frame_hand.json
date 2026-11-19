@@ -1,0 +1,411 @@
+{
+ "assumptions": {
+  "lip_t": 3.0,
+  "lever_a": 4.9,
+  "wall": 5.0,
+  "contact_len_per_lip": 67.0,
+  "note": "layer strengths include the 50% knock-down used in docs/STRUCTURAL_VERIFICATION.md; ASA numbers assumed 0.8x"
+ },
+ "cases": {
+  "working set | blocked TCP stall [ws] | LP spread | uniform": {
+   "one_lip_N": 358,
+   "q_N_per_mm": 5.35,
+   "lip_sigma_MPa": 17.5,
+   "wall_sigma_zz_MPa": 5.8,
+   "PLA": {
+    "lip_bending_SF": 2.58,
+    "lip_shear_SF": 6.73,
+    "wall_layer_SF": 2.05,
+    "wall_layer_SF_K2": 1.02
+   },
+   "ASA": {
+    "lip_bending_SF": 2.29,
+    "lip_shear_SF": 5.23,
+    "wall_layer_SF": 1.62,
+    "wall_layer_SF_K2": 0.81
+   }
+  },
+  "working set | blocked TCP stall [ws] | LP spread | peak x3": {
+   "one_lip_N": 358,
+   "q_N_per_mm": 16.05,
+   "lip_sigma_MPa": 52.4,
+   "wall_sigma_zz_MPa": 17.5,
+   "PLA": {
+    "lip_bending_SF": 0.86,
+    "lip_shear_SF": 2.24,
+    "wall_layer_SF": 0.68,
+    "wall_layer_SF_K2": 0.34
+   },
+   "ASA": {
+    "lip_bending_SF": 0.76,
+    "lip_shear_SF": 1.74,
+    "wall_layer_SF": 0.54,
+    "wall_layer_SF_K2": 0.27
+   }
+  },
+  "working set | blocked TCP stall [ws] | rigid-tilt spread | uniform": {
+   "one_lip_N": 381,
+   "q_N_per_mm": 5.69,
+   "lip_sigma_MPa": 18.6,
+   "wall_sigma_zz_MPa": 6.2,
+   "PLA": {
+    "lip_bending_SF": 2.42,
+    "lip_shear_SF": 6.33,
+    "wall_layer_SF": 1.92,
+    "wall_layer_SF_K2": 0.96
+   },
+   "ASA": {
+    "lip_bending_SF": 2.15,
+    "lip_shear_SF": 4.92,
+    "wall_layer_SF": 1.52,
+    "wall_layer_SF_K2": 0.76
+   }
+  },
+  "working set | blocked TCP stall [ws] | rigid-tilt spread | peak x3": {
+   "one_lip_N": 381,
+   "q_N_per_mm": 17.07,
+   "lip_sigma_MPa": 55.8,
+   "wall_sigma_zz_MPa": 18.6,
+   "PLA": {
+    "lip_bending_SF": 0.81,
+    "lip_shear_SF": 2.11,
+    "wall_layer_SF": 0.64,
+    "wall_layer_SF_K2": 0.32
+   },
+   "ASA": {
+    "lip_bending_SF": 0.72,
+    "lip_shear_SF": 1.64,
+    "wall_layer_SF": 0.51,
+    "wall_layer_SF_K2": 0.25
+   }
+  },
+  "working set | human 30 N [ws] | LP spread | uniform": {
+   "one_lip_N": 230,
+   "q_N_per_mm": 3.44,
+   "lip_sigma_MPa": 11.2,
+   "wall_sigma_zz_MPa": 3.7,
+   "PLA": {
+    "lip_bending_SF": 4.01,
+    "lip_shear_SF": 10.47,
+    "wall_layer_SF": 3.18,
+    "wall_layer_SF_K2": 1.59
+   },
+   "ASA": {
+    "lip_bending_SF": 3.56,
+    "lip_shear_SF": 8.14,
+    "wall_layer_SF": 2.52,
+    "wall_layer_SF_K2": 1.26
+   }
+  },
+  "working set | human 30 N [ws] | LP spread | peak x3": {
+   "one_lip_N": 230,
+   "q_N_per_mm": 10.32,
+   "lip_sigma_MPa": 33.7,
+   "wall_sigma_zz_MPa": 11.2,
+   "PLA": {
+    "lip_bending_SF": 1.34,
+    "lip_shear_SF": 3.49,
+    "wall_layer_SF": 1.06,
+    "wall_layer_SF_K2": 0.53
+   },
+   "ASA": {
+    "lip_bending_SF": 1.19,
+    "lip_shear_SF": 2.71,
+    "wall_layer_SF": 0.84,
+    "wall_layer_SF_K2": 0.42
+   }
+  },
+  "working set | human 30 N [ws] | rigid-tilt spread | uniform": {
+   "one_lip_N": 236,
+   "q_N_per_mm": 3.52,
+   "lip_sigma_MPa": 11.5,
+   "wall_sigma_zz_MPa": 3.8,
+   "PLA": {
+    "lip_bending_SF": 3.91,
+    "lip_shear_SF": 10.22,
+    "wall_layer_SF": 3.11,
+    "wall_layer_SF_K2": 1.55
+   },
+   "ASA": {
+    "lip_bending_SF": 3.48,
+    "lip_shear_SF": 7.95,
+    "wall_layer_SF": 2.46,
+    "wall_layer_SF_K2": 1.23
+   }
+  },
+  "working set | human 30 N [ws] | rigid-tilt spread | peak x3": {
+   "one_lip_N": 236,
+   "q_N_per_mm": 10.56,
+   "lip_sigma_MPa": 34.5,
+   "wall_sigma_zz_MPa": 11.5,
+   "PLA": {
+    "lip_bending_SF": 1.3,
+    "lip_shear_SF": 3.41,
+    "wall_layer_SF": 1.04,
+    "wall_layer_SF_K2": 0.52
+   },
+   "ASA": {
+    "lip_bending_SF": 1.16,
+    "lip_shear_SF": 2.65,
+    "wall_layer_SF": 0.82,
+    "wall_layer_SF_K2": 0.41
+   }
+  },
+  "working set | rest pose + 30 N pushes | LP spread | uniform": {
+   "one_lip_N": 316,
+   "q_N_per_mm": 4.71,
+   "lip_sigma_MPa": 15.4,
+   "wall_sigma_zz_MPa": 5.1,
+   "PLA": {
+    "lip_bending_SF": 2.93,
+    "lip_shear_SF": 7.64,
+    "wall_layer_SF": 2.32,
+    "wall_layer_SF_K2": 1.16
+   },
+   "ASA": {
+    "lip_bending_SF": 2.6,
+    "lip_shear_SF": 5.95,
+    "wall_layer_SF": 1.84,
+    "wall_layer_SF_K2": 0.92
+   }
+  },
+  "working set | rest pose + 30 N pushes | LP spread | peak x3": {
+   "one_lip_N": 316,
+   "q_N_per_mm": 14.13,
+   "lip_sigma_MPa": 46.1,
+   "wall_sigma_zz_MPa": 15.4,
+   "PLA": {
+    "lip_bending_SF": 0.98,
+    "lip_shear_SF": 2.55,
+    "wall_layer_SF": 0.77,
+    "wall_layer_SF_K2": 0.39
+   },
+   "ASA": {
+    "lip_bending_SF": 0.87,
+    "lip_shear_SF": 1.98,
+    "wall_layer_SF": 0.61,
+    "wall_layer_SF_K2": 0.31
+   }
+  },
+  "working set | rest pose + 30 N pushes | rigid-tilt spread | uniform": {
+   "one_lip_N": 332,
+   "q_N_per_mm": 4.96,
+   "lip_sigma_MPa": 16.2,
+   "wall_sigma_zz_MPa": 5.4,
+   "PLA": {
+    "lip_bending_SF": 2.78,
+    "lip_shear_SF": 7.26,
+    "wall_layer_SF": 2.21,
+    "wall_layer_SF_K2": 1.1
+   },
+   "ASA": {
+    "lip_bending_SF": 2.47,
+    "lip_shear_SF": 5.64,
+    "wall_layer_SF": 1.75,
+    "wall_layer_SF_K2": 0.87
+   }
+  },
+  "working set | rest pose + 30 N pushes | rigid-tilt spread | peak x3": {
+   "one_lip_N": 332,
+   "q_N_per_mm": 14.89,
+   "lip_sigma_MPa": 48.6,
+   "wall_sigma_zz_MPa": 16.2,
+   "PLA": {
+    "lip_bending_SF": 0.93,
+    "lip_shear_SF": 2.42,
+    "wall_layer_SF": 0.74,
+    "wall_layer_SF_K2": 0.37
+   },
+   "ASA": {
+    "lip_bending_SF": 0.82,
+    "lip_shear_SF": 1.88,
+    "wall_layer_SF": 0.58,
+    "wall_layer_SF_K2": 0.29
+   }
+  },
+  "envelope | blocked TCP stall [ws] | LP spread | uniform": {
+   "one_lip_N": 979,
+   "q_N_per_mm": 14.62,
+   "lip_sigma_MPa": 47.8,
+   "wall_sigma_zz_MPa": 15.9,
+   "PLA": {
+    "lip_bending_SF": 0.94,
+    "lip_shear_SF": 2.46,
+    "wall_layer_SF": 0.75,
+    "wall_layer_SF_K2": 0.37
+   },
+   "ASA": {
+    "lip_bending_SF": 0.84,
+    "lip_shear_SF": 1.92,
+    "wall_layer_SF": 0.59,
+    "wall_layer_SF_K2": 0.3
+   }
+  },
+  "envelope | blocked TCP stall [ws] | LP spread | peak x3": {
+   "one_lip_N": 979,
+   "q_N_per_mm": 43.86,
+   "lip_sigma_MPa": 143.3,
+   "wall_sigma_zz_MPa": 47.7,
+   "PLA": {
+    "lip_bending_SF": 0.31,
+    "lip_shear_SF": 0.82,
+    "wall_layer_SF": 0.25,
+    "wall_layer_SF_K2": 0.12
+   },
+   "ASA": {
+    "lip_bending_SF": 0.28,
+    "lip_shear_SF": 0.64,
+    "wall_layer_SF": 0.2,
+    "wall_layer_SF_K2": 0.1
+   }
+  },
+  "envelope | blocked TCP stall [ws] | rigid-tilt spread | uniform": {
+   "one_lip_N": 1010,
+   "q_N_per_mm": 15.07,
+   "lip_sigma_MPa": 49.2,
+   "wall_sigma_zz_MPa": 16.4,
+   "PLA": {
+    "lip_bending_SF": 0.91,
+    "lip_shear_SF": 2.39,
+    "wall_layer_SF": 0.73,
+    "wall_layer_SF_K2": 0.36
+   },
+   "ASA": {
+    "lip_bending_SF": 0.81,
+    "lip_shear_SF": 1.86,
+    "wall_layer_SF": 0.57,
+    "wall_layer_SF_K2": 0.29
+   }
+  },
+  "envelope | blocked TCP stall [ws] | rigid-tilt spread | peak x3": {
+   "one_lip_N": 1010,
+   "q_N_per_mm": 45.22,
+   "lip_sigma_MPa": 147.7,
+   "wall_sigma_zz_MPa": 49.2,
+   "PLA": {
+    "lip_bending_SF": 0.3,
+    "lip_shear_SF": 0.8,
+    "wall_layer_SF": 0.24,
+    "wall_layer_SF_K2": 0.12
+   },
+   "ASA": {
+    "lip_bending_SF": 0.27,
+    "lip_shear_SF": 0.62,
+    "wall_layer_SF": 0.19,
+    "wall_layer_SF_K2": 0.1
+   }
+  },
+  "envelope | human 30 N [ws] | LP spread | uniform": {
+   "one_lip_N": 709,
+   "q_N_per_mm": 10.59,
+   "lip_sigma_MPa": 34.6,
+   "wall_sigma_zz_MPa": 11.5,
+   "PLA": {
+    "lip_bending_SF": 1.3,
+    "lip_shear_SF": 3.4,
+    "wall_layer_SF": 1.03,
+    "wall_layer_SF_K2": 0.52
+   },
+   "ASA": {
+    "lip_bending_SF": 1.16,
+    "lip_shear_SF": 2.64,
+    "wall_layer_SF": 0.82,
+    "wall_layer_SF_K2": 0.41
+   }
+  },
+  "envelope | human 30 N [ws] | LP spread | peak x3": {
+   "one_lip_N": 709,
+   "q_N_per_mm": 31.77,
+   "lip_sigma_MPa": 103.8,
+   "wall_sigma_zz_MPa": 34.6,
+   "PLA": {
+    "lip_bending_SF": 0.43,
+    "lip_shear_SF": 1.13,
+    "wall_layer_SF": 0.34,
+    "wall_layer_SF_K2": 0.17
+   },
+   "ASA": {
+    "lip_bending_SF": 0.39,
+    "lip_shear_SF": 0.88,
+    "wall_layer_SF": 0.27,
+    "wall_layer_SF_K2": 0.14
+   }
+  },
+  "envelope | human 30 N [ws] | rigid-tilt spread | uniform": {
+   "one_lip_N": 728,
+   "q_N_per_mm": 10.87,
+   "lip_sigma_MPa": 35.5,
+   "wall_sigma_zz_MPa": 11.8,
+   "PLA": {
+    "lip_bending_SF": 1.27,
+    "lip_shear_SF": 3.31,
+    "wall_layer_SF": 1.01,
+    "wall_layer_SF_K2": 0.5
+   },
+   "ASA": {
+    "lip_bending_SF": 1.13,
+    "lip_shear_SF": 2.58,
+    "wall_layer_SF": 0.8,
+    "wall_layer_SF_K2": 0.4
+   }
+  },
+  "envelope | human 30 N [ws] | rigid-tilt spread | peak x3": {
+   "one_lip_N": 728,
+   "q_N_per_mm": 32.61,
+   "lip_sigma_MPa": 106.5,
+   "wall_sigma_zz_MPa": 35.5,
+   "PLA": {
+    "lip_bending_SF": 0.42,
+    "lip_shear_SF": 1.1,
+    "wall_layer_SF": 0.34,
+    "wall_layer_SF_K2": 0.17
+   },
+   "ASA": {
+    "lip_bending_SF": 0.38,
+    "lip_shear_SF": 0.86,
+    "wall_layer_SF": 0.27,
+    "wall_layer_SF_K2": 0.13
+   }
+  }
+ },
+ "lug": {
+  "working set": {
+   "bolt_pull_N": 227,
+   "floor_punch_capacity_N": {
+    "PLA": 1484,
+    "ASA": 1155
+   },
+   "plywood_washer_capacity_N_assumed": 1100
+  },
+  "envelope": {
+   "bolt_pull_N": 604,
+   "floor_punch_capacity_N": {
+    "PLA": 1484,
+    "ASA": 1155
+   },
+   "plywood_washer_capacity_N_assumed": 1100
+  }
+ },
+ "lip_gap_tilt": {
+  "gap 0.1 mm": {
+   "tilt_mrad_front": 1.5,
+   "tcp_shift_mm_at_0p65m": 1.0,
+   "tcp_shift_mm_side": 0.8
+  },
+  "gap 0.3 mm": {
+   "tilt_mrad_front": 4.5,
+   "tcp_shift_mm_at_0p65m": 2.9,
+   "tcp_shift_mm_side": 2.4
+  },
+  "gap 0.5 mm": {
+   "tilt_mrad_front": 7.5,
+   "tcp_shift_mm_at_0p65m": 4.9,
+   "tcp_shift_mm_side": 4.1
+  },
+  "gap 0.7 mm": {
+   "tilt_mrad_front": 10.4,
+   "tcp_shift_mm_at_0p65m": 6.8,
+   "tcp_shift_mm_side": 5.7
+  }
+ }
+}

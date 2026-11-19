@@ -22,7 +22,7 @@ STL_STOCK = KIT / "stl/stock_oriented"
 sys.path.insert(0, str(ARMS)); sys.path.insert(0, str(HERE.parent))
 sys.path.append(str(Path.home() / ".local/opt/fea"))
 CCX = str(Path.home() / ".local/opt/ccx/bin/ccx")
-SCRATCH = Path("/tmp/claude-1000/structural")          # big meshes / .frd files (never committed)
+SCRATCH = Path.home() / ".cache/claude-scratch/hw/structural"          # big meshes / .frd files (never committed; on disk, /tmp is RAM)
 SCRATCH.mkdir(parents=True, exist_ok=True)
 RESULTS = REPO / "results/structural"
 
@@ -55,14 +55,23 @@ AXIS_XZ = {"upper": {"prox": (11.95, 11.75)}, "fore": {"prox": (12.0, 11.8)}}
 # Orthotropic in the print frame: in-plane (x, y) vs build direction z.  E_z / E_xy ~ 0.8-0.9 and a much lower tensile strength across layers.
 MAT = {
     "PLA": dict(E_xy=3200.0, E_z=2700.0, nu=0.35, G_xz=1000.0, sy_xy=45.0, sy_z_nom=30.0, tau_z_nom=18.0, rho=1.24e-9, name="PLA / PLA+"),
+    # --- Bambu Lab technical data sheets (issue #32 materials study; dry, 100% infill specimens, ISO 527): E (X-Y / Z), tensile strength (X-Y / Z).
+    # G_xz = 0.37 E_z and tau_z = 0.6 sy_z follow the PLA row above. The 50% inter-layer knock-down (LAYER_KD) is applied on top, as for PLA.
+    "PLA_TDS": dict(E_xy=2680.0, E_z=2160.0, nu=0.35, G_xz=800.0, sy_xy=39.0, sy_z_nom=35.0, tau_z_nom=21.0, rho=1.24e-9, name="PLA Basic (Bambu TDS V2.0)"),
+    "PETG_TDS": dict(E_xy=1460.0, E_z=1120.0, nu=0.38, G_xz=415.0, sy_xy=48.0, sy_z_nom=39.0, tau_z_nom=23.4, rho=1.25e-9, name="PETG Basic (Bambu TDS V2.0)"),
+    "ABS_TDS": dict(E_xy=2200.0, E_z=1960.0, nu=0.35, G_xz=725.0, sy_xy=41.0, sy_z_nom=32.0, tau_z_nom=19.2, rho=1.05e-9, name="ABS (Bambu TDS V2.0)"),
+    "ASA_TDS": dict(E_xy=2450.0, E_z=2120.0, nu=0.35, G_xz=785.0, sy_xy=52.0, sy_z_nom=35.0, tau_z_nom=21.0, rho=1.05e-9, name="ASA (Bambu TDS V2.0)"),
+    "PETGCF_TDS": dict(E_xy=2460.0, E_z=1340.0, nu=0.36, G_xz=500.0, sy_xy=59.0, sy_z_nom=38.0, tau_z_nom=22.8, rho=1.25e-9, name="PETG-CF (Bambu TDS V2.0)"),
+    "PAHTCF_TDS": dict(E_xy=3860.0, E_z=2180.0, nu=0.35, G_xz=800.0, sy_xy=88.0, sy_z_nom=64.0, tau_z_nom=38.4, rho=1.06e-9, name="PAHT-CF (Bambu TDS V2.0, dry, annealed)"),
+    "PA6CF_TDS": dict(E_xy=4430.0, E_z=2170.0, nu=0.35, G_xz=800.0, sy_xy=102.0, sy_z_nom=48.0, tau_z_nom=28.8, rho=1.09e-9, name="PA6-CF (Bambu TDS V3.0, dry, annealed)"),
     "PETG": dict(E_xy=2000.0, E_z=1800.0, nu=0.38, G_xz=650.0, sy_xy=45.0, sy_z_nom=28.0, tau_z_nom=17.0, rho=1.27e-9, name="PETG"),
 }
 # Inter-layer strength knock-down (task: 40-60 %): the strength across layers = (1 - KD) x nominal
 LAYER_KD = {"base": 0.5, "low": 0.4, "high": 0.6}
 # 20% gyroid infill: effective modulus ~ 0.20-0.25 of solid (gyroid is near-isotropic, E ~ rho^1.3..1.5); we use 0.20 (stress in the core is not critical)
-INFILL_E_FRAC = 0.20
+INFILL_E_FRAC = float(__import__('os').environ.get('STRUCT_INFILL_E', '0.20'))      # env STRUCT_INFILL_E: infill stiffness fraction (= infill density, Voigt upper bound) for the per-region strength study
 # Print kit slicer settings (slicer/*/process_flattened.json): 4 walls x 0.42 mm, 5 top / 3 bottom layers at 0.2 mm, 20% gyroid
-WALL_T = 4 * 0.42
+WALL_T = int(__import__('os').environ.get('STRUCT_WALLS', '4')) * 0.42          # env STRUCT_WALLS: perimeter count for the per-region strength study
 TOP_T = 1.0
 BOT_T = 0.6
 
@@ -91,6 +100,8 @@ def _kit_file(rel: str) -> Path:
 
 def _stretched(link: str, ext: float) -> Path:
     base = STL_LONG / STL_NAME[link]
+    if not base.exists():                      # the +125 plates moved to stl/candidates/long125 (byte-identical to the old stl/long_arm file)
+        base = KIT / "stl/candidates/long125" / STL_NAME[link]
     if abs(ext - 125.0) < 1e-9:
         return base
     out = SCRATCH / "stl" / f"{link}_ext{ext:g}.stl"
