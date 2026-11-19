@@ -125,5 +125,24 @@
   "time": "5h 38m 27s",
   "filament_g": 64.2,
   "boxes": 0
+ },
+ "bambu_x1c/ASA/8_cclamp_shoes": {
+  "time": "42m 1s",
+  "filament_g": 24.48,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "6"
+ },
+ "bambu_x1c/PLA/8_cclamp_shoes": {
+  "time": "38m 56s",
+  "filament_g": 29.97,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "6"
+ },
+ "prusa_mk3s/PLA/8_cclamp_shoes": {
+  "time": "1h 13m 28s",
+  "filament_g": 15.3,
+  "boxes": 0
  }
 }

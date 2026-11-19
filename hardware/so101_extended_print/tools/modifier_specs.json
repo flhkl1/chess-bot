@@ -95,6 +95,17 @@
     "wall_loops": "6"
    },
    "boxes": []
+  },
+  "8_cclamp_shoes": {
+   "stl": [
+    "stl/cclamp_shoe/Cclamp_shoe.stl",
+    "stl/cclamp_shoe/Cclamp_shoe.stl"
+   ],
+   "process": {
+    "wall_loops": "6",
+    "sparse_infill_density": "100%"
+   },
+   "boxes": []
   }
  },
  "prusa_plates": {
@@ -245,6 +256,18 @@
    ],
    "process": {
     "perimeters": "6"
+   },
+   "boxes": []
+  },
+  "8_cclamp_shoes": {
+   "stl": [
+    "stl/cclamp_shoe/Cclamp_shoe.stl",
+    "stl/cclamp_shoe/Cclamp_shoe.stl"
+   ],
+   "process": {
+    "perimeters": "6",
+    "fill_density": "100%",
+    "fill_pattern": "rectilinear"
    },
    "boxes": []
   }
