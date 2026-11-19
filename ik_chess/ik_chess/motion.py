@@ -506,6 +506,43 @@ class Motion:
         if self.emit is not None:
             self.emit(typ, piece, sq, text)
 
+    def _robot_touches(self, name):
+        """Names of this robot's MOVING-jaw geoms the piece is in contact with (empty = clear)."""
+        w = self.w
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        out = set()
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            if g1 in gs or g2 in gs:
+                o = g2 if g1 in gs else g1
+                if o in gs:
+                    continue
+                bn = w.m.body(w.m.geom_bodyid[o]).name
+                if len(bn) > 2 and bn[0] == "r" and bn[1].isdigit() and "moving_jaw" in bn:          # the fixed jaw cannot be opened away from
+                    out.add(f"{bn}/{o}")
+        return sorted(out)
+
+    def _retreat_diag(self, name):
+        """IK_RETREAT_DIAG: per control tick of the retreat, the released piece's height above the board and every contact it has (geom names, gap mm)."""
+        w = self.w
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        n0 = [0]
+
+        def hook(srv):
+            cs = []
+            for i in range(w.d.ncon):
+                c = w.d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if g1 in gs or g2 in gs:
+                    o = g2 if g1 in gs else g1
+                    if o in gs or w.m.geom_bodyid[o] == 0:
+                        continue
+                    cs.append(w.m.body(w.m.geom_bodyid[o]).name + "/" + (w.m.geom(o).name or str(o)))
+            self.log(f"RETREAT_DIAG tick {n0[0]} piece z {1000 * (w.pos(name)[2] - w.L.board_top):.1f} mm tilt {w.tilt_deg(name):.0f} grip {srv.q()[5]:.3f} contacts {sorted(set(cs))[:6]}")
+            n0[0] += 1
+        return hook
+
     def _ev(self, label):
         self.ev.append((label, round(self.srv.t, 2)))
 
@@ -524,6 +561,10 @@ class Motion:
                     pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
                 self.srv.exec_check = self._exec_clear
+            _diag = None
+            if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
+                _diag = self._retreat_diag(self._placed)
+                self.srv.hooks.append(_diag)
             try:
                 (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
             except TrackingError as e:
@@ -532,6 +573,9 @@ class Motion:
             except TorqueInfeasible as e:
                 self._pq, self._pc = [], []
                 raise Fail("torque", str(e))
+            finally:
+                if _diag is not None:
+                    self.srv.hooks.remove(_diag)
             if self._kind == "retreat" and self._placed:
                 nm_, self._placed = self._placed, None
                 if self.w.pos(nm_)[2] > self.w.L.board_top + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
@@ -1017,6 +1061,14 @@ class Skills(Motion):
         self._open(g_rel, rate=RELEASE_RATE)
         self.srv.wait(0.4)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
         zb_ = w.L.board_top
+        # the open moving jaw still touches the released piece (g_open is only just wider than it): the retreat would drag it up and over (h6 pawn, ply 16).
+        # Open further, step by step, until the jaw is clear of it (or fully open).
+        for _ in range(8):
+            if not self._robot_touches(name) or self.srv.q_cmd[5] >= float(self._ga.max()) - 1e-3:
+                break
+            self._open(min(float(self._ga.max()), float(self.srv.q_cmd[5]) + 0.08), rate=RELEASE_RATE)
+            self.srv.wait(0.15)
+            self.log(f"release: {name} still touches the open jaw {self._robot_touches(name)}: opened to {self.srv.q_cmd[5]:.3f}")
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
             self.log(f"release: {name} still {1000*(w.pos(name)[2]-zb_):.0f} mm above the board after opening: opening fully and wiggling")
             if self.log_ik:
