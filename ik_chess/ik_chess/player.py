@@ -281,6 +281,11 @@ class Player:
                         res.ok, res.phase, res.why = False, "verify_rook", f"rook is not on {rt} afterwards"
                     elif rt in occ:
                         res.err_mm = max(res.err_mm, float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000))
+        if res.ok:
+            viol = self.check_invariants(board, mv)
+            if viol:
+                res.ok, res.phase, res.why = False, "invariant", "; ".join(viol[:4])
+                self.emit("invariant_violation", self.rk, None, None, res.why)
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
             res.ok = False
@@ -298,6 +303,53 @@ class Player:
         if not self._retrying:
             self.ctx = None
         return res
+
+    def check_invariants(self, board, mv):
+        """Physical invariants after every ply (sim ground truth; on the real robot the same checks run on the overhead/diagonal cameras and the
+        gripper encoder): (a) no arm geometry touches any piece once the arm has retreated (nothing stuck in the jaws), (b) every piece rests on the
+        board/tray surface (base z within 1.5 mm, tilt <= 3 deg), (c) every piece on the board is within 0.5 square of the centre of its square,
+        (d) the logical position equals the physical one: same occupied squares, same piece type and colour on each.  -> list of violations."""
+        import mujoco
+        w = self.w
+        bad = []
+        L = w.L
+        for n in w.names:
+            if w.where.get(n, ("",))[0] == "off":
+                continue
+            p_ = w.pos(n)
+            on_board = L.square_of_xy(p_[:2]) is not None
+            if abs(p_[2] - L.board_top) > 0.0015:
+                bad.append(f"(b) {n} base z {1000*p_[2]:.1f} mm is not resting on a surface")
+            if w.tilt_deg(n) > 3.0:
+                bad.append(f"(b) {n} tilted {w.tilt_deg(n):.1f} deg")
+            if on_board:
+                sq_ = L.square_of_xy(p_[:2])
+                if np.linalg.norm(p_[:2] - L.square_xy(sq_)) > 0.5 * L.square:
+                    bad.append(f"(c) {n} is {1000*np.linalg.norm(p_[:2]-L.square_xy(sq_)):.0f} mm from the centre of {sq_}")
+        # (a) arm-vs-piece contacts
+        arm_g = set()
+        for s_ in self.skills:
+            arm_g |= set(int(g) for g in s_.cl.arm_g)
+        piece_g = {int(g): n for s_ in self.skills[:1] for n, gs in s_.cl.piece_g.items() for g in gs}
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            if (g1 in arm_g and g2 in piece_g) or (g2 in arm_g and g1 in piece_g):
+                bad.append(f"(a) arm touches {piece_g.get(g1) or piece_g.get(g2)} after the ply")
+                break
+        # (d) logical vs physical
+        after = board.copy()
+        after.push(mv)
+        truth = w.truth_squares()
+        want = {chess.square_name(s_): pc.symbol() for s_, pc in after.piece_map().items()}
+        got = {sq_: ("P" if False else w.typ[n]) for sq_, n in truth.items()}
+        if set(want) != set(got):
+            bad.append(f"(d) occupied squares differ: logical-only {sorted(set(want) - set(got))}, physical-only {sorted(set(got) - set(want))}")
+        else:
+            for sq_, sym in want.items():
+                if sym.upper() != got[sq_] or (sym.isupper() != truth[sq_].startswith("w")):
+                    bad.append(f"(d) {sq_}: logical {sym}, physical {truth[sq_]}")
+        return bad
 
     def emit(self, typ, arm, piece=None, sq=None, text=""):
         """FIDE-arbiter event: dict(type, frame, t, arm, piece, sq, text, attempt) (frame = absolute trace frame)."""
