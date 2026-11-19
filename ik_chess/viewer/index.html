@@ -158,10 +158,11 @@ sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.002; scene.add(sun, sun.tar
 const fill = new THREE.DirectionalLight(0xfff1e0, 0.5); scene.add(fill);
 // robot convention: x forward, y left, z up (table at z = 0)
 const W = new THREE.Group(); W.rotation.x = -Math.PI / 2; scene.add(W); W.updateMatrixWorld(true);
-let tableMat, tableTex;
+let tableMat, tableTex, studio = null;
 function applyTheme(){
   const d = isDark();
-  scene.background.set(css('--sky') || (d ? '#1b1a18' : '#e8e4dc'));
+  scene.background.set(studio && !d ? studio : (css('--sky') || (d ? '#1b1a18' : '#e8e4dc')));
+  if (scene.fog) scene.fog.color.copy(scene.background);
   hemi.intensity = d ? 0.7 : 1.1; sun.intensity = d ? 1.9 : 2.4; renderer.toneMappingExposure = d ? 0.95 : 1.05;
   if (tableMat) tableMat.color.set(d ? 0x8a7b66 : 0xffffff);
 }
@@ -195,7 +196,7 @@ function material(rgba, kind){
   if (kind === 'piece') m = new THREE.MeshStandardMaterial({ color: c, roughness: rgba[0] > 0.5 ? 0.32 : 0.28 });
   else if (kind === 'servo') m = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.45, metalness: 0.15 });
   else if (kind === 'print') m = new THREE.MeshStandardMaterial({ color: 0xf5c533, roughness: 0.55 });
-  else m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 });
+  else m = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(rgba[0], rgba[1], rgba[2], THREE.SRGBColorSpace), roughness: 0.55 });
   return matCache[key] = m;
 }
 /* ---------------- Staunton piece visuals (procedural; physics poses come from the trace) ----------------
@@ -268,6 +269,34 @@ function makePiece(bodyGroup, name){
   bodyGroup.userData.face = S.facing[m[1]];
 }
 
+const texLoader = new THREE.TextureLoader(), sceneMats = {}, clockMats = {};
+function sceneMat(key, url, opt){
+  if (sceneMats[key]) return sceneMats[key];
+  const t = texLoader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return sceneMats[key] = new THREE.MeshStandardMaterial(Object.assign({ map: t }, opt));
+}
+/* the working clock (clock.py Display): seven-segment mm:ss for each side, colon blink, turn lamp, flag lamp */
+const SEG7 = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+const CK_ON = new THREE.Color(1.0, 0.52, 0.06), CK_OFF = new THREE.Color(0.055, 0.028, 0.016), CK_WARN = new THREE.Color(1.0, 0.10, 0.05),
+      CK_GREEN = new THREE.Color(0.2, 1.0, 0.25), CK_LAMP = new THREE.Color(0.05, 0.10, 0.05), CK_RED = new THREE.Color(1.0, 0.05, 0.05);
+let ckKey = '';
+function applyClock(f){
+  if (!clockMats['ck_w_0_a']) return;
+  const CLK = G.clkArr, nc = G.clk_n || 8;
+  const row = CLK ? CLK.subarray(Math.round(f) * nc, Math.round(f) * nc + nc) : [1500, 1500, 0, 0, 0];
+  const key = [Math.ceil(row[0] - 1e-9), Math.ceil(row[1] - 1e-9), row[2], row[3], row[4], row[2] ? Math.floor(row[row[2] === 1 ? 0 : 1] * 2) % 2 : 0].join();
+  if (key === ckKey) return; ckKey = key;
+  ['w', 'b'].forEach((who, k) => {
+    const rem = row[k], sec = Math.min(5999, Math.ceil(Math.max(rem, 0) - 1e-9)), txt = String(Math.floor(sec / 60)).padStart(2, '0') + String(sec % 60).padStart(2, '0');
+    const col = (row[3 + k] || rem < 60) ? CK_WARN : CK_ON;
+    for (let i = 0; i < 4; i++) for (const sg of 'abcdefg') clockMats[`ck_${who}_${i}_${sg}`].color.copy(SEG7[txt[i]].includes(sg) ? col : CK_OFF);
+    const blink = row[2] !== k + 1 ? true : (Math.floor(rem * 2) % 2 === 0);
+    for (const j of [0, 1]) clockMats[`ck_${who}_colon${j}`].color.copy(blink ? col : CK_OFF);
+    clockMats[`ck_${who}_turn`].color.copy(row[2] === k + 1 ? CK_GREEN : CK_LAMP);
+    clockMats[`ck_${who}_flag`].color.copy(row[3 + k] ? CK_RED : CK_LAMP);
+  });
+}
+
 function buildScene(data){
   S = data;
   const rootW = new THREE.Group(); W.add(rootW);
@@ -290,7 +319,13 @@ function buildScene(data){
     let kind = 'plain';
     if (isPiece) kind = 'piece';
     else if (g.type === 'mesh' && /^r\d_/.test(body.name)) kind = g.rgba[0] < 0.3 ? 'servo' : 'print';
-    const m = new THREE.Mesh(geo, material(g.rgba, kind));
+    let mat = material(g.rgba, kind);
+    const SC = S.scenery || {};
+    if (SC.sq && g.name in SC.sq){ mat = sceneMat('sq' + SC.sq[g.name], SC.sq_tex[SC.sq[g.name]], { roughness: 0.55 }); }
+    else if (g.name === 'frame_top' && SC.frame_top){ mat = sceneMat('frame_top', SC.frame_top, { roughness: 0.4 }); }
+    else if (g.name === 'board_slab' && SC.slab){ mat = sceneMat('slab', SC.slab, { roughness: 0.5, color: 0xd9b89c }); }
+    else if (/^ck_[wb]_(\d_[a-g]|colon\d|turn|flag)$/.test(g.name)){ mat = new THREE.MeshBasicMaterial({ color: 0x0e0704, toneMapped: false }); clockMats[g.name] = mat; }
+    const m = new THREE.Mesh(geo, mat);
     m.position.set(...g.pos); m.quaternion.copy(quatMJ(g.quat));
     const thin = g.type === 'cylinder' || (g.type === 'box' && g.size[2] < 0.001);
     m.castShadow = !thin; m.receiveShadow = true;
@@ -305,7 +340,15 @@ function buildScene(data){
   const L = S.layout, half = 4 * L.square + L.border, cx = L.center[0], cy = L.center[1];
   boardInfo = { cx, cy, half, top: L.board_thick };
   // table
-  {
+  const SC0 = S.scenery || {};
+  if (SC0.table){
+    const t = texLoader.load(SC0.table); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const SZ = 16; t.repeat.set(SZ * SC0.table_repeat[0] / 1.6, SZ * SC0.table_repeat[1] / 1.6);
+    tableTex = t; tableMat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0 });
+    const table = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SZ), tableMat); table.position.set(cx, cy, -0.0005); table.receiveShadow = true; W.add(table);
+    studio = new THREE.Color(...SC0.fog);
+    scene.fog = new THREE.Fog(studio, 2.0, 6.0);
+  } else {
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
     g.fillStyle = '#c9b292'; g.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 180; i++){ g.strokeStyle = `rgba(110,80,50,${0.03 + Math.random() * 0.05})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * 512; g.moveTo(0, y); for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + i) * 3); g.stroke(); }
@@ -316,7 +359,7 @@ function buildScene(data){
   // coordinate labels on the border: axes from the sq_ geoms
   const sq = n => { const g = S.geoms.find(x => x.name === 'sq_' + n); return g ? new THREE.Vector3(g.pos[0] + cx, g.pos[1] + cy, 0) : null; };
   const a1 = sq('a1'), h1 = sq('h1'), a8 = sq('a8');
-  if (a1 && h1 && a8){
+  if (a1 && h1 && a8 && !SC0.frame_top){
     const fx = h1.clone().sub(a1).normalize(), ry = a8.clone().sub(a1).normalize(), z = L.board_thick + 0.0009;
     const mk = (txt, p, ang) => {
       const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -364,7 +407,7 @@ const traces = [0, 1].map(k => {
 const TCOL = [[0.18, 0.49, 0.82], [0.88, 0.44, 0.16]];
 
 function loadGame(g){
-  G = g; JQ = f32(g.jq); TCP = f32(g.tcp); TQ = new Int8Array(b64(g.tq)); CTRL = g.ctrl ? f32(g.ctrl) : null;
+  G = g; JQ = f32(g.jq); TCP = f32(g.tcp); TQ = new Int8Array(b64(g.tq)); CTRL = g.ctrl ? f32(g.ctrl) : null; g.clkArr = g.clk ? f32(g.clk) : null; ckKey = '';
   PK = {};
   for (const [nm, p] of Object.entries(g.pieces)) PK[nm] = { f: Int32Array.from(p.f), p: f32(p.p), n: p.n };
   EV.t = 0; 
@@ -473,6 +516,7 @@ function sync(){
   if (!G) return;
   applyPose();
   const [i, a, f] = frameInfo();
+  applyClock(f);
   $('scrub').value = Math.round(f / (G.n - 1) * 1000);
   $('time').textContent = `${EV.t.toFixed(1)} / ${((G.n - 1) * G.dt).toFixed(1)} s`;
   const p = plyAt(f), m = G.moves[p];

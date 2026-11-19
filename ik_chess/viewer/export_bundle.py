@@ -85,7 +85,53 @@ def build_static(model, meta):
     for c in range(model.ncam):
         cams.append(dict(name=mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, c), body=int(model.cam_bodyid[c]),
                          pos=r(model.cam_pos[c], 6), quat=r(model.cam_quat[c], 6), fovy=float(model.cam_fovy[c])))
-    return dict(meshes=meshes, bodies=bodies, geoms=geoms, cams=cams), pieces
+    return dict(meshes=meshes, bodies=bodies, geoms=geoms, cams=cams, scenery=build_scenery(model)), pieces
+
+
+def _tex_url(model, texid, max_px=None, quality=88):
+    """MuJoCo 2D texture -> JPEG data URL (optionally downscaled so the longest side is max_px)."""
+    import cv2
+    w, h, c, adr = int(model.tex_width[texid]), int(model.tex_height[texid]), int(model.tex_nchannel[texid]), int(model.tex_adr[texid])
+    img = np.asarray(model.tex_data[adr:adr + w * h * c], np.uint8).reshape(h, w, c)
+    if max_px and max(w, h) > max_px:
+        k = max_px / max(w, h)
+        img = cv2.resize(img, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", np.ascontiguousarray(img[:, :, ::-1] if c == 3 else img), [cv2.IMWRITE_JPEG_QUALITY, quality])
+    return "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode()
+
+
+def build_scenery(model):
+    """The studio look of envscene.py (issue #101) as data the viewer can use: oak table texture, per-square veneer patches, the frame-top
+    texture (cherry veneer with the file letters / rank numbers baked in), fog / backdrop colour. Empty dict when the model has no textures
+    (IK_SCENERY=0 or an older scene): the viewer then falls back to its procedural look."""
+    def tex_of(matname):
+        mid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_MATERIAL, matname)
+        if mid < 0:
+            return None, None
+        t = int(model.mat_texid[mid][1])           # mjTEXROLE_RGB
+        return (t if t >= 0 else None), mid
+
+    tt, mt_ = tex_of("m_floor")
+    ft, _ = tex_of("m_frame_top")
+    if tt is None or ft is None:
+        return {}
+    sc = dict(table=_tex_url(model, tt, 512), table_repeat=[float(x) for x in model.mat_texrepeat[mt_]],
+              frame_top=_tex_url(model, ft, 1024), fog=r(model.vis.rgba.fog[:3], 3), sq={}, sq_tex=[])
+    mid_of = {}
+    for g in range(model.ngeom):
+        nm = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
+        if nm.startswith("sq_") and model.geom_matid[g] >= 0:
+            m = int(model.geom_matid[g])
+            t = int(model.mat_texid[m][1])
+            if t >= 0:
+                if m not in mid_of:
+                    mid_of[m] = len(sc["sq_tex"])
+                    sc["sq_tex"].append(_tex_url(model, t, 96, 85))
+                sc["sq"][nm] = mid_of[m]
+    st, _ = tex_of("m_slab")
+    if st is not None:
+        sc["slab"] = _tex_url(model, st, 256)
+    return sc
 
 
 def tilt_deg(q):
@@ -274,6 +320,11 @@ def main():
     game = dict(title=a.title, players=a.players.split(","), dt=a.dt, n=N, nrob=nrob, jn=["pan", "lift", "elbow", "wrist", "roll", "grip"],
                 stall=STALL, tq_exact=game_exact, jq=b64(Q[:, jadr].astype(np.float32)), ncj=len(jadr), tcp=b64(tcp),
                 tq=b64(np.clip(pct_signed, -127, 127).round().astype(np.int8)), moves=moves_out, pieces=pk, plan=plan)
+    if "clk" in z.files and len(z["clk"]) == N:       # the working clock's state per frame (clock.ChessClock.row): remaining w/b, turn, flags, depths, presses
+        game["clk"] = b64(z["clk"].astype(np.float32))
+        game["clk_n"] = int(z["clk"].shape[1])
+    if "clock_events" in z.files:
+        game["clock_events"] = json.loads(str(z["clock_events"]))
     if "ctrl" in z.files:
         game["ctrl"] = b64(z["ctrl"].astype(np.float32))
     out = Path(a.out)
