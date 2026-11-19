@@ -1,0 +1,37 @@
+{
+ "params": {
+  "T_TIP": 3.0,
+  "K_T": 0.11,
+  "W_TIP": 3.5,
+  "K_W": 0.12,
+  "S_CUT": 58.0
+ },
+ "parts": {
+  "Wrist_Roll_Follower_SO101_slim": {
+   "vol_stock_mm3": 56618.4,
+   "vol_new_mm3": 50661.5,
+   "removed_mm3": 5957.0,
+   "print_extents_mm": [
+    105.4,
+    65.2,
+    52.0
+   ],
+   "overhang_mm2": 2460,
+   "watertight": true,
+   "print_up_mesh_axis": "y+"
+  },
+  "Moving_Jaw_SO101_slim": {
+   "vol_stock_mm3": 20692.9,
+   "vol_new_mm3": 15376.4,
+   "removed_mm3": 5316.5,
+   "print_extents_mm": [
+    22.3,
+    92.0,
+    48.0
+   ],
+   "overhang_mm2": 953,
+   "watertight": true,
+   "print_up_mesh_axis": "z+"
+  }
+ }
+}
