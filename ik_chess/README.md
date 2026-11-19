@@ -3,7 +3,7 @@
 No learned policy. Pieces are located from cameras, moved with inverse kinematics, and every path is checked against the MuJoCo
 model before it runs, so that no other piece is knocked over. One or two arms, one shared chess clock that each arm presses after its move.
 
-Status and measurements: `docs/REPORT.md`. Real-arm procedure: `docs/REAL_ROBOT.md` (maintained on branch `ik-real`).
+Status and measurements: `docs/REPORT.md`. FIDE Laws compliance (castling king first, one hand, clock, adjust) and the automated arbiter `ik_chess/arbiter.py`: [`docs/FIDE_COMPLIANCE.md`](../docs/FIDE_COMPLIANCE.md). Real-arm procedure: `docs/REAL_ROBOT.md` (maintained on branch `ik-real`).
 
 ## Arms (the user's names) and boards
 | preset | arm | board that is all-green (every square <= 15 deg tilt) |
