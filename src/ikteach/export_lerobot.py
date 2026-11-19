@@ -28,8 +28,10 @@ def instruction(ply: dict, events: list[dict], piece_letter: str) -> str:
     ps = next((e for e in events if e["type"] == "ply_start"), None)
     uci = (ps or {}).get("text", "")
     src, dst = uci[:2], uci[2:4]
-    name = PIECE.get(piece_letter, "piece")
     kind, san = ply.get("kind", "normal"), ply.get("san", "")
+    if san:                                   # the MOVING piece, from the SAN: the first grasp of a capture is the captured piece
+        piece_letter = san[0] if san[0] in "KQRBN" else "P"
+    name = PIECE.get(piece_letter, "piece")
     if kind == "castle":
         return "Castle " + ("queenside" if san.count("-") == 2 else "kingside")
     s = f"Move the {name} from {src} to {dst}"

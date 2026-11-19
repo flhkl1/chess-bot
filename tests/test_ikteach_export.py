@@ -43,3 +43,9 @@ def test_accept_rules():
     assert accept(_ply(err_mm=23.0, retries=1), [], True, True) == []
     assert "placement_error" in accept(_ply(err_mm=23.0), [], True, False)
     assert "knock" in accept(_ply(err_mm=23.0, knocked=["x"]), [], True, True)
+
+
+def test_capture_names_the_moving_piece_not_the_captured_one():
+    ev = [{"type": "ply_start", "text": "f3d5"}]
+    assert instruction({"kind": "capture", "san": "Nxd5"}, ev, "P") == "Capture on d5 with the knight from f3"
+    assert instruction({"kind": "capture", "san": "exd5"}, [{"type": "ply_start", "text": "e4d5"}], "N") == "Capture on d5 with the pawn from e4"
