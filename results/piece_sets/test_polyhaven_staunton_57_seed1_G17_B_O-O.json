@@ -1,0 +1,52 @@
+{
+ "set": "polyhaven_staunton@57",
+ "square_mm": 57.0,
+ "piece_scale": 1.8446601941747574,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_B_O-O",
+   "seed": 1,
+   "uci": "e8g8",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 1.95,
+    "tilt": 0,
+    "bump_mm": 5.5,
+    "limiting": {
+     "arm_body": "r0_gripper",
+     "pair": [
+      "",
+      "b_R_1_c7"
+     ],
+     "at_mm": 1.98
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.830756921626147,
+   "knocked": [],
+   "wall_s": 407,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -4.0,
+   "n_clear_lines": 58,
+   "limiting_pairs": [],
+   "log_tail": [
+    "carry: arc 0.170: clearance -3.0 mm",
+    "carry: arc 0.148: clearance -4.0 mm",
+    "carry: arc 0.194: clearance 1000.0 mm",
+    "  traj 48 pts 1.98s slow_frac=0.21 minT=0.73",
+    "travel_to_clock: from tilt 0.2 yaw 30 p [-0.069  0.177  0.191]",
+    "travel_to_clock: arc 0.170: clearance 1000.0 mm",
+    "  traj 91 pts 2.54s slow_frac=0.15 minT=0.71",
+    "  traj 24 pts 1.18s slow_frac=0.33 minT=0.70"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 116.21359223300972
+}

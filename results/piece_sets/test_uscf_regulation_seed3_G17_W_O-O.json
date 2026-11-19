@@ -1,0 +1,52 @@
+{
+ "set": "uscf_regulation",
+ "square_mm": 57.15,
+ "piece_scale": 1.8495145631067962,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_W_O-O",
+   "seed": 3,
+   "uci": "e1g1",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.63,
+    "tilt": 0,
+    "bump_mm": 5.5,
+    "limiting": {
+     "arm_body": "r1_gripper",
+     "pair": [
+      "",
+      "w_R_1_c13"
+     ],
+     "at_mm": 2.67
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 8.73696383172329,
+   "knocked": [],
+   "wall_s": 92,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -0.3,
+   "n_clear_lines": 12,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 5/72 p=[-0.063  0.544  0.209] yaw=-100 tilt=0.0: last (err mm, tilt err, yaw err) = (18.3, 42.2, 0.11)",
+    "travel_to_clock: arc 0.092: IK fail",
+    "    ik_path fail at point 27/72 p=[0.098 0.488 0.236] yaw=-50 tilt=0.0: last (err mm, tilt err, yaw err) = (12.5, 42.3, 0.08)",
+    "    ik_path fail at point 5/72 p=[-0.063  0.544  0.209] yaw=-100 tilt=0.0: last (err mm, tilt err, yaw err) = (18.3, 42.2, 0.11)",
+    "travel_to_clock: arc 0.074: IK fail",
+    "travel_to_clock: slant 0.020: clearance 1000.0 mm",
+    "  traj 89 pts 2.52s slow_frac=0.24 minT=0.68",
+    "  traj 24 pts 1.12s slow_frac=0.38 minT=0.50"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95.25
+}

@@ -1,0 +1,52 @@
+{
+ "set": "dubrovnik_380",
+ "square_mm": 57.0,
+ "piece_scale": 1.8446601941747574,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_B_O-O",
+   "seed": 1,
+   "uci": "e8g8",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.47,
+    "tilt": 0,
+    "bump_mm": 0.0,
+    "limiting": {
+     "arm_body": "r0_gripper",
+     "pair": [
+      "",
+      "b_R_1_c14"
+     ],
+     "at_mm": 2.5
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 2.7782872560772516,
+   "knocked": [],
+   "wall_s": 479,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -3.4,
+   "n_clear_lines": 59,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 17/18 p=[-0.071  0.176  0.199] yaw=30 tilt=0.0: last (err mm, tilt err, yaw err) = (1.2, 2.2, -0.00)",
+    "carry: from tilt 0.0 yaw -60 p [-0.184  0.149  0.064]",
+    "carry: arc 0.170: clearance 1000.0 mm",
+    "  traj 48 pts 2.32s slow_frac=0.29 minT=0.72",
+    "travel_to_clock: from tilt 0.0 yaw 30 p [-0.071  0.176  0.187]",
+    "travel_to_clock: arc 0.170: clearance 1000.0 mm",
+    "  traj 94 pts 2.62s slow_frac=0.17 minT=0.72",
+    "  traj 24 pts 1.18s slow_frac=0.33 minT=0.70"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 97
+}

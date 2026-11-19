@@ -30,6 +30,10 @@ class MoveResult:
     motion: dict = field(default_factory=dict)
     adjusts: list = field(default_factory=list)
     events: list = field(default_factory=list)
+    err_king_mm: float = float('nan')
+    min_clear_mm: float = float('nan')
+    clear_violations: list = field(default_factory=list)
+    err_rook_mm: float = float('nan')
     max_tilt: float = 0.0
 
 
@@ -56,6 +60,7 @@ class Player:
         self.adjust = False
         self.adjust_log = []
         self.attempt_log = []
+        self.ctx, self.paused, self.n74, self._retrying, self.attempt, self.t_ply = None, False, 0, False, 0, 0.0
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
             _s.emit = (lambda typ, piece=None, sq=None, text="", k=_k: self.emit(typ, k, piece, sq, text))
@@ -103,25 +108,28 @@ class Player:
     def _relocate_low(self, name, a, b, sc, adjust=True):
         """relocate with a LOW grasp first (lowest carry height, what the arm can reach next to its own base), less low and finally the
         normal grasp when the neighbours do not leave room for the low one (only failures before the grasp are retried)."""
-        last = None
+        last, oe0 = None, self.mo.open_extra
         for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
+            self.mo.open_extra = min(oe0, 0.004)        # open the jaws only as wide as the piece needs (+4 mm): the fingers stay away from the neighbour
+            self.mo.lean_search = False
+            self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear = 0.0, 0.0006
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear = 0.0, 0.0006
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
     adjust_frac = 0.18            # re-centre when the wrist camera measures more than this fraction of a square
 
-    def maybe_adjust(self, name, sq, force=False):
+    def maybe_adjust(self, name, sq, force=False, thresh=None):
         """Look at the piece on `sq` from the hover pose with the wrist camera; if it is more than `adjust_frac` of a
         square off-centre (or `force`), grasp it and set it down on the square centre (a small grasp-lift-place)."""
         if not getattr(self, "adjust", False) or self.refiner is None:
@@ -133,9 +141,11 @@ class Player:
         est, sc = self.refiner(mo, name, c, typ=typ)
         off = float(np.linalg.norm(est - c))
         rec = dict(sq=sq, score=float(sc), measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
-        if (self.adjust_frac * w.L.square < off < 0.5 * w.L.square and sc > 0.45) or force:
+        lo_ = self.adjust_frac * w.L.square if thresh is None else thresh
+        if (lo_ < off < 0.5 * w.L.square and sc > (0.45 if thresh is None else 0.1)) or force:
             self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")          # Art. 4.2: announce before touching a piece to adjust it
             self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
+            mo.no_relax = True
             try:
                 mo.pick(name, est)
                 mo.place(c, where=("sq", sq))
@@ -145,6 +155,8 @@ class Player:
                 rec["adjusted"] = False
                 rec["failed"] = f"{e.phase}: {e.why}"
                 mo.held = None
+            finally:
+                mo.no_relax = False
         else:
             rec["adjusted"] = False
         self.adjust_log.append(rec)
@@ -160,7 +172,13 @@ class Player:
         f, t = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
         white = board.turn
         res = MoveResult(mv.uci(), kind, False)
-        before = w.snapshot()
+        ctx = self.ctx if self.ctx is not None else {}
+        self.ctx = ctx
+        if "before" not in ctx:
+            ctx["before"] = w.snapshot()
+        before = ctx["before"]            # knocks are judged against the state at the START of the ply (a retry continues from the real state)
+        for s_ in self.skills:
+            s_.clear_log = []
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -169,39 +187,52 @@ class Player:
         self.events, self.t_ply = [], w.clock.t
         self.emit("ply_start", self.rk, None, None, mv.uci())
         self.mo = self.skills[self.rk]
-        mover = self.sq2name.get(f)
+        mover = ctx.get("mover") or self.sq2name.get(f)
+        ctx["mover"] = mover
         involved = {mover}
         phase = "start"
         try:
-            if mover is None or f not in w.truth_squares():
+            if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
                 raise Fail("verify_source", f"source square {f} not occupied")
             if kind in ("capture", "promo_capture"):
-                victim = self.sq2name[t]
+                victim = ctx.get("victim") or self.sq2name[t]
+                ctx["victim"] = victim
                 involved.add(victim)
                 phase = "remove_victim"
-                self._to_graveyard(victim, t)
-                del self.sq2name[t]
+                if self._sq_of(victim) is not None:          # not yet removed (a retry may find it already in the tray)
+                    self._to_graveyard(victim, self._sq_of(victim))
+                self.sq2name.pop(t, None)
             elif kind == "en_passant":
                 vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-                victim = self.sq2name[vsq]
+                victim = ctx.get("victim") or self.sq2name[vsq]
+                ctx["victim"] = victim
                 involved.add(victim)
                 phase = "remove_victim"
-                self._to_graveyard(victim, vsq)
-                del self.sq2name[vsq]
+                if self._sq_of(victim) is not None:
+                    self._to_graveyard(victim, self._sq_of(victim))
+                self.sq2name.pop(vsq, None)
             if kind == "castle":
                 # FIDE Art. 3.8.2 / 4.4(b): the KING moves first (two squares towards the rook, over the empty crossing square), THEN the rook
                 # is transferred to the square the king crossed (over the king). Never rook first.
                 rf, rt = self._rook_squares(board, mv)
                 sc_ = max(1.0, self.w.L.piece_scale)
                 phase = "king"
-                self._relocate(mover, f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's
-                rook = self.sq2name.pop(rf)
+                if self._sq_of(mover) != t:
+                    self._relocate(mover, self._sq_of(mover) or f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's
+                rook = ctx.get("rook") or self.sq2name.get(rf)
+                ctx["rook"] = rook
                 involved.add(rook)
                 phase = "rook"
-                self._relocate_low(rook, rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
+                if self._sq_of(rook) != rt:
+                    self._relocate_low(rook, self._sq_of(rook) or rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
                 self.sq2name[rt] = rook
-                self.maybe_adjust(rook, rt)
-                self.maybe_adjust(mover, t)
+                # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
+                # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
+                for _round in range(2):          # at most two passes: a re-centring grasp can disturb the neighbour, and the second look fixes that
+                    a1 = self.maybe_adjust(mover, t, thresh=0.003)
+                    a2 = self.maybe_adjust(rook, rt, thresh=0.003)
+                    if not (a1 or a2):
+                        break
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
@@ -217,11 +248,10 @@ class Player:
                 self.sq2name[t] = spare
             else:
                 phase = "move"
-                self._relocate(mover, f, t)
-            self.sq2name.pop(f, None) if kind != "castle" or True else None
-            if kind not in ("castle",) and not mv.promotion:
-                self.sq2name[t] = mover
-            elif kind == "castle":
+                if self._sq_of(mover) != t:
+                    self._relocate(mover, self._sq_of(mover) or f, t)
+            self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping follows what is really on the board (oracle: flagged in REPORT)
+            if kind == "castle":
                 self.sq2name[t] = mover
             if clock:
                 phase = "clock"
@@ -238,7 +268,11 @@ class Player:
                 res.err_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
                 if kind == "castle":                      # the rook too: error is the worse of the two pieces
                     rf, rt = self._rook_squares(board, mv)
-                    if rt in occ:
+                    res.err_king_mm = float(np.linalg.norm(w.pos(occ[t])[:2] - w.L.square_xy(t)) * 1000)
+                    res.err_rook_mm = float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000) if rt in occ else float('nan')
+                    if occ.get(rt) != ctx.get("rook"):
+                        res.ok, res.phase, res.why = False, "verify_rook", f"rook is not on {rt} afterwards"
+                    elif rt in occ:
                         res.err_mm = max(res.err_mm, float(np.linalg.norm(w.pos(occ[rt])[:2] - w.L.square_xy(rt)) * 1000))
         res.knocked = w.knocked(before, {n for n in involved if n})
         if res.knocked:
@@ -249,8 +283,13 @@ class Player:
         self.emit("ply_end", self.rk, None, None, mv.uci() + (" ok" if res.ok else " FAIL " + res.phase))
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
+        cl_ = [x for s_ in self.skills for x in s_.clear_log]
+        res.min_clear_mm = min([x[1] for x in cl_], default=float('nan'))
+        res.clear_violations = [x for x in cl_ if x[1] < 5.0]
         res.max_tilt = float(max(self.mo.tilt_used, default=0.0))
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
+        if not self._retrying:
+            self.ctx = None
         return res
 
     def emit(self, typ, arm, piece=None, sq=None, text=""):
@@ -268,6 +307,7 @@ class Player:
         w = self.w
         return dict(qpos=w.d.qpos.copy(), qvel=w.d.qvel.copy(), ctrl=w.d.ctrl.copy(), act=w.d.act.copy(), where=copy.deepcopy(w.where),
                     tray_next=list(w.tray_next), pressed=dict(w.pressed), sq2name=dict(self.sq2name), t=w.clock.t,
+                    chess_clock=(w.chess_clock.state() if hasattr(w, "chess_clock") else None),
                     skills=[(s.held, s.rel, s.at_home if hasattr(s, "at_home") else True, None if s.srv.q_cmd is None else s.srv.q_cmd.copy(),
                              s.gh_bump, dict(s.max_btn)) for s in self.skills])
 
@@ -279,6 +319,8 @@ class Player:
         w.d.act[:] = c["act"]
         import copy
         w.where, w.tray_next, w.pressed, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["pressed"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
+        if c.get("chess_clock") is not None and hasattr(w, "chess_clock"):
+            w.chess_clock.restore(c["chess_clock"])
         for s, (h, rel, ah, qc, gb, mb) in zip(self.skills, c["skills"]):
             s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, dict(mb)
             s._pq, s._pc = [], []
@@ -286,13 +328,65 @@ class Player:
                 s.srv.q_cmd = qc
         mujoco.mj_forward(w.m, w.d)
 
+    def _sq_of(self, name):
+        """Square the piece really stands on (ground truth, flagged), None when it is off the board squares (tray, floor, toppled)."""
+        for s_, n_ in self.w.truth_squares().items():
+            if n_ == name:
+                return s_
+        return None
+
+    def recover(self, board, mv):
+        """After a failed attempt, WITHOUT any simulator restore: let go of whatever is held, go home, let things settle, then look at
+        the board (FIDE 7.4). Pieces the arm displaced: upright and shifted < half a square -> announce and restore them (own move,
+        `displaced`/`announce`/`restore` events); toppled or shifted further -> announce and PAUSE (return False: the robot stops and
+        waits for a person). -> True when the retry may continue."""
+        import mujoco
+        w, mo = self.w, self.mo
+        try:
+            if mo.held is not None:
+                mo._emit("release", mo.held, None, "failed-attempt drop")
+                mo._open(mo.g_for_gap(2 * mo.spec(mo.held)[2] + 0.02))
+                mo.held, mo.rel = None, None
+            mo.go_home()
+        except Fail:
+            pass
+        for _ in range(int(0.6 / w.srv.dt)):
+            w.srv.tick(w.srv.q_cmd)
+        ctx, ok = self.ctx, True
+        transit = {ctx.get("mover"), ctx.get("victim"), ctx.get("rook")}
+        for n, (p0, t0) in ctx["before"].items():
+            p, t = w.pos(n), w.tilt_deg(n)
+            fell = p[2] < w.L.board_top - 0.004 and w.where.get(n, ("",))[0] == "sq"
+            toppled = t > 25.0 or fell
+            moved = float(np.linalg.norm(p[:2] - p0[:2]))
+            if n in transit and not toppled:
+                continue
+            if not toppled and moved < 0.005:
+                continue
+            sq = w.L.square_of_xy(p[:2]) or w.where.get(n, ("", ""))[1]
+            self.n74 += 1
+            self.emit("displaced", self.rk, n, sq, f"{n} displaced ({moved * 1000:.0f} mm, tilt {t:.0f} deg)")
+            self.emit("announce", self.rk, n, sq, f"piece {n} displaced, please restore")
+            home_sq = w.L.square_of_xy(p0[:2])
+            if toppled or moved > 0.5 * w.L.square or home_sq is None:
+                ok = False
+                continue
+            self.emit("restore", self.rk, n, home_sq, f"restore {n} to {home_sq}")
+            try:
+                self._relocate(n, sq or home_sq, home_sq, adjust=False)
+                mo.go_home()
+            except Fail:
+                ok = False
+        self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}
+        return ok
+
     def play_with_retries(self, board, mv, retries=3, on_restore=None):
-        """play(); on failure restore the pre-move state and retry with other grasp headings (a real robot aborts, homes and
-        retries; here the physical state is restored, so retries are reported separately from first-try success).
-        -> (MoveResult of the last attempt, number of failed attempts before it)."""
-        c = self.checkpoint()
+        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo). Between attempts the
+        arm lets go, homes, and checks for displaced pieces (FIDE 7.4: restore upright shifted ones, announce + pause on toppled ones).
+        Other grasp headings / narrower jaws on retries. -> (MoveResult of the last attempt, number of failed attempts before it);
+        self.paused is True when a 7.4 pause ended the retries; self.n74 counts 7.4 events."""
         r = None
-        self.attempt_log = []
+        self.attempt_log, self.ctx, self.paused, self.n74, self._retrying = [], None, False, 0, True
         for k in range(retries + 1):
             for s in self.skills:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
@@ -303,9 +397,12 @@ class Player:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
             if k < retries:
-                self.restore(c)
-                if on_restore:
-                    on_restore(k)
+                if not self.recover(board, mv):
+                    self.paused = True
+                    r.why = f"paused_7.4 (piece displaced / toppled; announced) after {r.phase}: {r.why}"
+                    r.phase = "paused_7.4"
+                    break
+        self.ctx, self._retrying = None, False
         for s in self.skills:
             s.yaw_offset = 0.0
             s.open_extra = 0.009

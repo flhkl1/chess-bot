@@ -81,7 +81,7 @@ if __name__ == "__main__":
     a = ap.parse_args()
     moves = opera_moves()
     if a.attempts > 1:           # each attempt in its own process (frees renderers/models); first complete game wins
-        import subprocess, tempfile
+        import os, subprocess, tempfile
         attempts = []
         for k in range(a.attempts):
             outk = tempfile.mktemp(suffix=".json")
@@ -96,6 +96,7 @@ if __name__ == "__main__":
                 cmd += ["--video", a.video]
             rc = subprocess.run(cmd).returncode
             attempts += json.load(open(outk))
+            os.remove(outk)
             if rc == 0:
                 break
         if a.out:

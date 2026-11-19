@@ -6,6 +6,8 @@ tournament boards 20-22 in with 2.25 in squares have 25-51 mm, the DGT wooden e-
     near_gap = max(100 mm, border + HOUSING_R + MARGIN)  (HOUSING_R = 40 mm: pan housing / base radius, MARGIN = 10 mm; 100 mm so the kings next to the base can be
     grasped and the shoulder spring never goes slack under gravity-balance on rank 1), nominal placement `recommended_gap(border)`
 from the PLAYING AREA, and the tray and clock centres at least `tray_offset = border + TRAY_GAP` (TRAY_GAP = 35 mm beyond the board edge).
+Parked arm vs camera: the arm's resting pose must not hide the board from the overhead camera, which stands behind robot 0 (lens to its right). Rule: if a robot's natural fold is ever
+hidden by the camera, put the camera on the side that keeps the fold clear (real robot-vs-robot play can add a second camera); see ik_chess/docs/REST_POSE.md.
 The reach tools (reach.py, options57.py, frontier.py, heat_options.py, collide.py) take these numbers: `python layout.py --border 25` prints them;
 `apply(reach_module, border)` sets reach.D_MIN and reach.SIDE_OFFSET.
 """
