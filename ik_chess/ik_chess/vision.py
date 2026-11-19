@@ -142,6 +142,9 @@ class BoardBackground:
             rgb = ref_rgb[m]
             if len(rgb) < 200:
                 return inside, None
+            lab0 = _lab(rgb[None])[0]
+            dm = np.linalg.norm(lab0 - np.median(lab0, axis=0), axis=1)
+            rgb = rgb[dm <= np.percentile(dm, 80)]          # the arm and its shadow also cover board pixels of the reference: keep the dominant board colours only
             if len(rgb) > 3000:
                 rgb = rgb[rng.choice(len(rgb), 3000, replace=False)]
             # the shadows of the pieces and of the arm are part of the expected background: the same colours at 80 / 65 / 55 % brightness
@@ -216,6 +219,7 @@ class WristLocator:
                 core = cv2.erode(core, np.ones((9, 9), np.uint8)).astype(bool) & nb
                 if core.sum() >= 40:
                     ct = np.median(lab[core], axis=0)
+                    self._dbg = dict(nb=nb.copy(), ct=ct, core=core.copy())
                     dd = lab - ct
                     dd[..., 0] *= 0.5
                     mask = (nb & (np.linalg.norm(dd, axis=-1) < PIECE_T)).astype(np.uint8)
