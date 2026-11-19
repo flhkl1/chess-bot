@@ -95,6 +95,7 @@ def estimate_scene(images, cams, corner_px, size, oracle_masks=None, z_prior=Non
         allh = [a[0] for v in views for a in hA[t][v]]
         h_init[t] = float(np.clip(np.percentile(allh, 70) * 0.97, 25, 130)) if allh else 55.0
     fit = PC.Fit(pcs, layers, z0, square=bm.square_mm)
+    fit.fit_plane = not (binfo and binfo.get("thickness", {}).get("reliable"))      # no trustworthy wall measurement: let the piece bases pin the plane
     if binfo and binfo.get("shifts"):                                  # start the per-view self-calibration from the corner offsets
         for v, s_ in binfo["shifts"].items():
             if v in fit.shift:
@@ -117,6 +118,9 @@ def estimate_scene(images, cams, corner_px, size, oracle_masks=None, z_prior=Non
         info["wrist_types"] = sorted(used)
         fit.refine(sorted(used), outer=2, verbose=verbose)
     info["fit"] = fit
+    if fit.fit_plane:
+        bm.top_surface_z_mm = float(fit.z0)
+        info["z_plane_shift_mm"] = float(fit.z0_shift)
     info["shifts"] = {v: s_.tolist() for v, s_ in fit.shift.items()}
     info["params"] = {t: (fit.params[t][0], fit.params[t][1].copy()) for t in fit.params}
     info["offsets"] = fit.off.copy()

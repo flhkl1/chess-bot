@@ -184,6 +184,8 @@ class Fit:
         self.head = np.array([20.0, 7.0, 25.0, 50.0])       # knight head box [length, half-width, z0, z1] (mm)
         self.use_head = True
         self.self_cal = True
+        self.fit_plane = False
+        self.z0_shift = 0.0
         self.grid_init = True
         self.shift = {}                                      # view name -> (dx, dy) pixels
         for L in layers:
@@ -409,6 +411,38 @@ class Fit:
                     best = (c, (h, r))
         return best[1]
 
+    # ---------------------------------------------------------------- board plane height from the pieces' own bases
+    def fit_z0(self, iters=6, prior_mm=3.0):
+        """The bases of 32 pieces in two views pin the plane they stand on: one parameter dz (board plane height correction), used when the wall
+        measurement of #35's thickness is unavailable (wall the colour of the table)."""
+        base = self.z0
+        stuff = [(L, [i for i in L.idx if i in L.ext]) for L in self.layers]
+        stuff = [(L, ids) for L, ids in stuff if ids]
+        if not stuff:
+            return 0.0
+
+        def res(x):
+            self.z0 = base + x[0]
+            out = []
+            for L, ids in stuff:
+                ctx = self._ctx(L, ids)
+                cv = np.zeros_like(ctx["base"])
+                for i in L.idx:
+                    h, r = self.params[self.pieces[i].letter]
+                    self._draw(cv, ctx["cam"], i, h, r)
+                out += self._ray_res(ctx, cv, ids)
+            out.append(np.array([3.0 * x[0] / prior_mm]))
+            return np.concatenate(out)
+
+        def jac(x):
+            f0 = res(x)
+            y = x + 0.5
+            return ((res(y) - f0) / 0.5)[:, None]
+
+        sol = least_squares(res, np.zeros(1), jac=jac, method="trf", max_nfev=iters, loss="soft_l1", f_scale=1.5, bounds=(-10, 10), x_scale=2.0)
+        self.z0 = base + float(sol.x[0])
+        return float(sol.x[0])
+
     # ---------------------------------------------------------------- driver
     def run(self, h_init: dict, outer=3, verbose=False):
         for t in LETTERS:
@@ -433,6 +467,8 @@ class Fit:
                     print(f"  it{it} {t}: h {x[0]:.1f}  cost {sol.cost:.1f}")
             if self.self_cal:
                 self.fit_shifts()
+                if self.fit_plane:
+                    self.z0_shift = self.fit_z0()
                 if verbose:
                     print("  shifts px", {v: np.round(s_, 1).tolist() for v, s_ in self.shift.items()})
         return self.params
