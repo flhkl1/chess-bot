@@ -82,3 +82,16 @@ Settings: `polyhaven_staunton`, border 0.025, seed 100+game number, oracle ON, s
 | g013 | 48 | Rae8 | FAIL after 47 plies ok (old pin stopped at ply 26, a tray topple) | n/a (ply not reached) | none | `paused_7.4: paused_7.4 (piece displaced / toppled; announced) after release: b_R_0 lifted with the retreat retries=1 err=nanmm t=9.6s knocked=[] tilt=0` | dibs 2209 (CPU render) |
 
 g010 (56 of 56, 54 first-try on both pins) is unchanged. Totals: old pin 124 plies ok over g010, g013, g016; new pin 118. The g016 row is a regression relative to the old pin on an injected 3.84 mm grasp-target offset; the g013 row is the same ride-up-on-release type seen with `club_3in` (job 2103).
+
+### Arbiter audit of the new-pin games (HEAD arbiter 92560a3e on both pins' traces)
+
+| game | pin | plies logged | rejected by the accept filter | SETTLE warnings | violations |
+|---|---|---|---|---|---|
+| g010 | old 23dd3023 | 56 | 2 (placement error) | 6 | none |
+| g010 | new 98dad42a | 56 | 21 | 3 | UNTOUCHED_CONTACT 21, DISPLACED 22 |
+| g013 | old | 25 | 2 | 5 | NO_PRESS 2 |
+| g013 | new | 47 | 22 | 2 | UNTOUCHED_CONTACT 22, DISPLACED 24, TELEPORT 1 |
+| g016 | old | 43 | 1 | 2 | NO_PRESS 2, DISPLACED 1 |
+| g016 | new | 15 | 3 | 0 | UNTOUCHED_CONTACT 3, DISPLACED 3 |
+
+Old pin: 5 of 124 plies rejected (4%), 119 usable. New pin: 46 of 118 plies rejected (39%), 72 usable. Nearly every rejected new-pin ply carries BOTH UNTOUCHED_CONTACT and DISPLACED (a non-target piece touched and moved), e.g. g010 plies 1, 7, 10, 12, 15, 20, ...; g013 plies 2, 4, 7, 8, ...; g016 plies 2, 3, 9. The same arbiter reports none of this on the old pin's traces of the same games, so this is not an arbiter change. Question for the IK agent: does 98dad42a drag or brush neighbouring pieces on release or retreat (IK_PLACE_LIFT / IK_RELEASE_RATE defaults)?
