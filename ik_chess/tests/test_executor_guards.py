@@ -146,3 +146,31 @@ def test_tracking_rule_catches_the_g004_runaway_command():
     assert i is not None, "the rule did not fire on the runaway command"
     assert d["ctrl"][:, 0].max() > 7.0 and d["q"][:, 0].max() < 2.0
     assert d["q"][i, 0] < 1.0, f"fired too late: the measured pan was already at {d['q'][i, 0]:.2f} rad"
+
+
+def test_real_ill_conditioned_waypoints_do_not_overshoot():
+    """The exact waypoints captured from the failing g004 ply-3 press flush (tests/fixtures/g004_real_wp_782.npy): the OLD smoothing spline leaves the waypoint polyline by
+    ~7.8 rad (the pan is commanded to -3 .. +7 rad while the waypoints span -0.86 .. 1.92). The executor's commanded stream must stay on the waypoint path."""
+    from ik_chess.traj import _spline
+    P = np.load(Path(__file__).parent / "fixtures" / "g004_real_wp_782.npy")
+    dq = np.abs(np.diff(P, axis=0))
+    S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
+    sdn = np.linspace(0, S[-1], 800)
+    lin = np.stack([np.interp(sdn, S, P[:, j]) for j in range(6)], -1)
+    old = np.abs(_spline(S, P)(sdn) - lin).max()
+    assert old > 2.0, f"the old smoother no longer reproduces the overshoot on the real waypoints (deviation {old:.2f} rad)"
+    L = layout_for(0.057, "long", two_robots=True, border=0.015, piece_set="dgt_plastic_95")
+    w = SimWorld(L, seed=4, arm="long", offset_frac=0.25, knight_tidy=True)
+    w.reset_arms()
+    mo = Skills(w, 1)
+    srv = mo.srv
+    srv.q_cmd = P[0].copy()
+    cmd = []
+    srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    srv._monitor = lambda q6: None
+    srv.run_mj(list(P[1:]))
+    C = np.array(cmd)
+    dense = np.stack([np.interp(np.linspace(0, S[-1], 4000), S, P[:, j]) for j in range(6)], -1)
+    worst = max(float(np.abs(dense[:, :5] - c[:5]).max(1).min()) for c in C[::3])
+    assert worst < 0.1, f"commanded stream leaves the waypoint path by {worst:.2f} rad"
+    assert C[:, 0].min() > -1.95 and C[:, 0].max() < 1.95, (C[:, 0].min(), C[:, 0].max())

@@ -217,7 +217,7 @@ class Servo:
 
     TRACK_LIMIT = float(_os.environ.get("IK_TRACK_LIMIT", "0.08"))         # rad: max joint lag behind the command before the executor freezes (4.6 deg)
     TRACK_TICKS = 5                                                       # consecutive 20 ms control ticks over the limit
-    MAX_STRETCH = float(_os.environ.get("IK_MAX_STRETCH", "8.0"))         # retiming may stretch a move at most this many times its nominal duration
+    MAX_STRETCH = float(_os.environ.get("IK_MAX_STRETCH", "16.0"))         # retiming may stretch a move at most this many times its nominal duration
 
     def _joint_limits(self):
         if getattr(self, "_jl", None) is None:
