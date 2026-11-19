@@ -34,6 +34,7 @@ class MoveResult:
     min_clear_mm: float = float('nan')
     grasps: list = field(default_factory=list)
     touches: dict = field(default_factory=dict)
+    drag: dict = field(default_factory=dict)
     nontarget_max_disp_mm: float = 0.0
     clear_violations: list = field(default_factory=list)
     err_rook_mm: float = float('nan')
@@ -64,6 +65,7 @@ class Player:
         self.adjust_log = []
         self.attempt_log = []
         self.ctx, self.paused, self.n74, self._retrying, self.attempt, self.t_ply = None, False, 0, False, 0, 0.0
+        self.rel_pos = {}                              # piece -> xy at its release (drag metric: it must not move before it is grasped again)
         self.touch, self.handled = {}, set()          # touch metric: arm/gripper contacts with pieces that are not being handled (ticks per piece)
         self._arm_g, self._piece_of = None, None
         w_ = self.w
@@ -198,7 +200,7 @@ class Player:
             s_.clear_log = []
             s_.grasp_log = []
         if self.attempt == 0:
-            self.touch, self.handled = {}, set()
+            self.touch, self.handled, self.rel_pos = {}, set(), {}
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -325,6 +327,10 @@ class Player:
         res.adjusts = list(self.adjust_log)
         res.grasps = [g_ for s_ in self.skills for g_ in s_.grasp_log]
         res.touches = dict(self.touch)
+        res.drag = {n_: round(float(np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000), 2) for n_, xy_ in self.rel_pos.items() if np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000 > 0.5}
+        if res.drag:                                    # a released piece that moved before its next grasp was dragged: a touch
+            for n_ in res.drag:
+                res.touches.setdefault(n_, 0)
         res.nontarget_max_disp_mm = float(max([np.linalg.norm(w.pos(n_)[:2] - before[n_][0][:2]) * 1000 for n_ in before if n_ not in self.handled and n_ not in {x for x in ctx.values() if isinstance(x, str)}] or [0.0]))
         cl_ = [x for s_ in self.skills for x in s_.clear_log]
         res.min_clear_mm = min([x[1] for x in cl_], default=float('nan'))
@@ -488,6 +494,9 @@ class Player:
         tr = getattr(self.skills[min(arm, len(self.skills) - 1)], "trace", None)
         if typ == "grasp" and piece:
             self.handled.add(piece)
+            self.rel_pos.pop(piece, None)                  # grasped again on purpose (re-centring): no longer 'released'
+        if typ == "release" and piece:
+            self.rel_pos[piece] = self.w.pos(piece)[:2].copy()      # drag metric: where the piece stands when the jaws let go
         e = dict(type=typ, frame=(tr.frames() if tr is not None else -1), t=round(self.w.clock.t - self.t_ply, 3), arm=arm, piece=piece,
                  sq=sq, text=text, attempt=self.attempt)
         self.events.append(e)

@@ -664,6 +664,8 @@ def audit_log(plies: list, white_first=True):
                                else f"{rest} simulator state restore(s) for this move"))
         if r.get("touches"):                                   # touch metric from the run (MuJoCo contacts, arm/gripper vs a piece that was not being handled)
             V.append(Violation("UNTOUCHED_CONTACT", ply, None, f"arm touched {r['touches']} (ticks per piece)"))
+        for n_, mm_ in (r.get("drag") or {}).items():
+            V.append(Violation("DISPLACED", ply, None, f"{n_} moved {mm_} mm after its release, before it was grasped again (dragged by the arm; gate 0.5 mm)"))
         if (r.get("nontarget_max_disp_mm") or 0.0) > 0.5:
             V.append(Violation("DISPLACED", ply, None, f"a non-target piece moved {r['nontarget_max_disp_mm']:.1f} mm (gate 0.5 mm)"))
         tl = r.get("timeline") or []
