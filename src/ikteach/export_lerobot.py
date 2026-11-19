@@ -109,6 +109,15 @@ class Game:
                     task=instruction(ply, ev, piece.split("_")[1] if "_" in piece else ""))
 
 
+def rss_mb(pid=None):
+    """Resident set size of this process (or `pid`) in MB, from /proc."""
+    with open(f"/proc/{pid or 'self'}/status") as f:
+        for line in f:
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1]) / 1024.0
+    return -1.0
+
+
 def render_episode(args):
     """Worker: render overhead + wrist frames for one episode's resampled qpos -> uint8 (T,360,640,3) x2."""
     import mujoco
@@ -131,7 +140,10 @@ def render_episode(args):
         for key, cam in (("overhead", "overhead"), ("wrist", g.mmeta["robots"][ep["arm"]]["cam"])):
             rend.update_scene(d, camera=cam)
             out[key].append(rend.render().copy())
-    return ply_n, {k: np.stack(v) for k, v in out.items()}, time.time() - t0
+    import gc
+    n_rend = sum(1 for o in gc.get_objects() if isinstance(o, mujoco.Renderer))
+    import os
+    return ply_n, {k: np.stack(v) for k, v in out.items()}, time.time() - t0, dict(pid=os.getpid(), rss=rss_mb(), renderers=n_rend)
 
 
 _G = {}
@@ -243,7 +255,7 @@ def main():
                     rejected.append(dict(game=prefix.name, ply=n, san=p["san"], reasons=verdict[n]))
             plies = [p for p in plies if a.keep_rejected or not verdict[p["ply"]]]
             jobs = [(str(a.ik_root), str(prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
-            for ply_n, im, t_render in ordered(ex, jobs, a.workers):
+            for ply_n, im, t_render, wstat in ordered(ex, jobs, a.workers):
                 ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
                 S, A = resample(ep["state"], g.period), resample(ep["action"], g.period)
                 t1 = time.time()
@@ -264,6 +276,7 @@ def main():
                                            corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
                 n_total += 1
                 print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
+                print(f"MEM episode {n_total} main_rss_mb {rss_mb():.0f} worker_pid {wstat['pid']} worker_rss_mb {wstat['rss']:.0f} live_renderers {wstat['renderers']}", flush=True)
                 if len(labels) >= a.part_size:
                     close_part(root, ds, labels, games, rejected)
                     part += 1
