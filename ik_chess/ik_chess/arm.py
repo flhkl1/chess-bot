@@ -159,6 +159,16 @@ import os as _os0
 SPLINE_MAX_DEV = float(_os0.environ.get("IK_SPLINE_MAX_DEV", "0.06"))      # rad: largest joint deviation of the smoothed trajectory from the waypoint polyline before falling back to PCHIP
 
 
+def first_lag_violation(err, limit=0.08, ticks=5):
+    """Index of the sample that completes `ticks` consecutive samples with err > limit (None if there is none): the tracking-monitor rule, usable on a recorded trace."""
+    n = 0
+    for i, e in enumerate(np.asarray(err, float)):
+        n = n + 1 if e > limit else 0
+        if n >= ticks:
+            return i
+    return None
+
+
 class TrackingError(Exception):
     """An arm joint lags its commanded trajectory by more than the limit: the executor froze the arm where it is."""
 
@@ -221,7 +231,7 @@ class Servo:
     def _monitor(self, q6):
         """Tracking-error monitor (every executed trajectory): a joint that lags its command by more than TRACK_LIMIT for TRACK_TICKS ticks means the arm
         is not following the plan (saturated, jammed, in contact). Freeze every joint where it is and fail loudly; never keep commanding the others."""
-        err = float(np.abs(self.q()[:5] - np.asarray(q6)[:5]).max())
+        err = float(np.abs(self.q()[:5] - np.asarray(q6)[:5]).max())          # measured angle vs the PLANNED trajectory row (not the feed-forward-augmented ctrl: a runaway ctrl must not define its own reference)
         self._lag_n = (getattr(self, "_lag_n", 0) + 1) if err > self.TRACK_LIMIT else 0
         if self._lag_n >= self.TRACK_TICKS:
             qn = self.q().copy()
@@ -408,6 +418,7 @@ class Servo:
         self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
         for row in q[1:]:
             self.tick(row)
+            self._monitor(row)           # (this call was missing: the monitor had only been wired into the old run(), not run_mj)
 
     def _fk_tcp(self, q6):
         for a_, v in zip(self.rb["qadr"][:5], q6[:5]):
