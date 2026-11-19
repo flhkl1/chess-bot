@@ -1,0 +1,43 @@
+/home/andrew/berkeley/cs180/final_project/chess-bot-hw-rt2/src/robot/analysis/antitip_redteam2/rt2_platform.py:86: RuntimeWarning: divide by zero encountered in scalar divide
+  self.last_decoupled = self.mu * self.W / cdec
+candidate 29.9 kg; margin (lambda/target) by case at mu 0.4:
+   rest pose static                   tip None slide None target 2.0 margin 999.0
+   operating e7-e5                    tip 559.649 slide None target 2.0 margin 279.825
+   operating AlphaZero                tip 92.348 slide None target 2.0 margin 46.174
+   10 N touch [ws]                    tip 20.701 slide 8.636 target 2.0 margin 4.318
+   10 N touch [env]                   tip 12.681 slide 8.629 target 2.0 margin 4.315
+   30 N push, servo-limited [ws]      tip 6.131 slide 3.107 target 1.5 margin 2.071
+   30 N push, servo-limited [env]     tip 3.898 slide 3.107 target 1.5 margin 2.071
+   30 N push, UNLIMITED [ws]          tip 3.205 slide 1.836 target 1.5 margin 1.224
+   rest pose + 30 N pushes            tip 6.093 slide 3.167 target 1.5 margin 2.111
+   blocked TCP stall [ws]             tip 4.082 slide 1.888 target 1.5 margin 1.259
+   blocked TCP stall [env]            tip 2.229 slide 1.888 target 1.5 margin 1.259
+   collision stall [ws]               tip 4.082 slide 1.888 target 1.5 margin 1.259
+   collision stall [env]              tip 2.229 slide 1.888 target 1.5 margin 1.259
+   collision stall [ws] strict SF 2   tip 4.082 slide 1.888 target 2.0 margin 0.944
+   collision stall [env] strict SF 2  tip 2.229 slide 1.888 target 2.0 margin 0.944
+3-foot rocking (one foot floating), margins: {'10 N touch [ws]': -0.06, '10 N touch [env]': -0.05, '30 N push, servo-limited [ws]': -0.05, '30 N push, servo-limited [env]': -0.02, '30 N push, UNLIMITED [ws]': -0.02, 'rest pose + 30 N pushes': -0.05, 'blocked TCP stall [ws]': -0.04, 'blocked TCP stall [env]': -0.02, 'collision stall [ws]': -0.04, 'collision stall [env]': -0.02, 'collision stall [ws] strict SF 2': -0.03, 'collision stall [env] strict SF 2': -0.01}
+ballast corners 4x5kg {'worst_tip_margin_env': 1.49, 'worst_tip_margin_ws': 2.14, 'worst_slide_margin': 1.22}
+ballast centre {'worst_tip_margin_env': 1.49, 'worst_tip_margin_ws': 2.14, 'worst_slide_margin': 1.22}
+ballast front pair {'worst_tip_margin_env': 0.56, 'worst_tip_margin_ws': 0.81, 'worst_slide_margin': 1.22}
+ballast rear pair {'worst_tip_margin_env': 0.76, 'worst_tip_margin_ws': 1.19, 'worst_slide_margin': 1.22}
+ballast mid-front pair (x=+0.5) {'worst_tip_margin_env': 1.02, 'worst_tip_margin_ws': 1.47, 'worst_slide_margin': 1.22}
+ballast x sweep {'-1.00': {'tip_env': 0.76, 'tip_ws': 1.19}, '-0.75': {'tip_env': 1.1, 'tip_ws': 1.71}, '-0.50': {'tip_env': 1.44, 'tip_ws': 2.23}, '-0.25': {'tip_env': 1.72, 'tip_ws': 2.47}, '+0.00': {'tip_env': 1.49, 'tip_ws': 2.14}, '+0.25': {'tip_env': 1.25, 'tip_ws': 1.8}, '+0.50': {'tip_env': 1.02, 'tip_ws': 1.47}, '+0.75': {'tip_env': 0.79, 'tip_ws': 1.14}, '+1.00': {'tip_env': 0.56, 'tip_ws': 0.81}}
+WS (TCP<=250 mm), servo-limited 30 N {' 800x800 | mu 0.4': 13.9, ' 700x700 | mu 0.4': 14.7, ' 600x600 | mu 0.4': 15.4, ' 720x800 | mu 0.4': 13.8, ' 900x900 | mu 0.4': 12.8}
+ENV (any pose), servo-limited {' 800x800 | mu 0.4': 13.9, ' 700x700 | mu 0.4': 14.7, ' 600x600 | mu 0.4': 18.4, ' 720x800 | mu 0.4': 13.8, ' 900x900 | mu 0.4': 12.8}
+WS with UNLIMITED 30 N push {' 800x800 | mu 0.4': 14.5, ' 700x700 | mu 0.4': 15.4, ' 600x600 | mu 0.4': 16.0, ' 720x800 | mu 0.4': 14.5, ' 900x900 | mu 0.4': 13.4}
+desk   15 kg legs 0.5 floor mu 0.15: worst margin 0.68 (30 N push, UNLIMITED [ws]); min ballast ws 37.4
+desk   15 kg legs 0.5 floor mu 0.3: worst margin 1.00 (blocked TCP stall [env]); min ballast ws 13.9
+desk   15 kg legs 0.5 floor mu 0.5: worst margin 1.00 (blocked TCP stall [env]); min ballast ws 13.9
+desk   15 kg legs 0.7 floor mu 0.15: worst margin 0.68 (30 N push, UNLIMITED [ws]); min ballast ws 37.4
+desk   15 kg legs 0.7 floor mu 0.3: worst margin 1.22 (30 N push, UNLIMITED [ws]); min ballast ws 13.9
+desk   15 kg legs 0.7 floor mu 0.5: worst margin 1.22 (30 N push, UNLIMITED [ws]); min ballast ws 13.9
+desk   30 kg legs 0.5 floor mu 0.15: worst margin 0.91 (30 N push, UNLIMITED [ws]); min ballast ws 22.4
+desk   30 kg legs 0.5 floor mu 0.3: worst margin 1.22 (30 N push, UNLIMITED [ws]); min ballast ws 13.9
+desk   30 kg legs 0.5 floor mu 0.5: worst margin 1.22 (30 N push, UNLIMITED [ws]); min ballast ws 13.9
+desk   30 kg legs 0.7 floor mu 0.15: worst margin 0.91 (30 N push, UNLIMITED [ws]); min ballast ws 22.4
+desk   30 kg legs 0.7 floor mu 0.3: worst margin 1.22 (30 N push, UNLIMITED [ws]); min ballast ws 13.9
+desk   30 kg legs 0.7 floor mu 0.5: worst margin 1.22 (30 N push, UNLIMITED [ws]); min ballast ws 13.9
+rigid ground {'hand leans 50 N down at the edge': 36.6, 'hand lifts 50 N up at the edge': 1.84, 'hand leans 200 N down': 8.81, 'person leans 600 N down at the edge': 2.91, 'force to tip/slide the whole system at 20 mm above the platform top (N)': 120, 'force to tip/slide the whole system at 100 mm above the platform top (N)': 120, 'force to tip/slide the whole system at 300 mm above the platform top (N)': 120, 'slide force of the platform on its feet (N) mu 0.4': 117, '60 kg person at 0.5 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4': 64, '60 kg person at 1.0 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4': 255, 'cable drag 5 N at the base: margin (lambda/1.5)': 34.16}
+15 kg desk, floor mu 0.3, legs 0.5 x 1.1 {'hand leans 50 N down at the edge': 8.91, 'hand lifts 50 N up at the edge': 2.19, 'hand leans 200 N down': 2.37, 'person leans 600 N down at the edge': 0.8, 'force to tip/slide the whole system at 20 mm above the platform top (N)': 134, 'force to tip/slide the whole system at 100 mm above the platform top (N)': 125, 'force to tip/slide the whole system at 300 mm above the platform top (N)': 102, 'slide force of the platform on its feet (N) mu 0.4': 117, '60 kg person at 0.5 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4': 64, '60 kg person at 1.0 m/s fully stopped by friction on the platform: slide distance (mm), mu 0.4': 255, 'cable drag 5 N at the base: margin (lambda/1.5)': 29.69}
+saved

@@ -1,0 +1,12 @@
+voxels occupied 317528 volume cm3 39.691 (build_base_frame body volume cm3 = 39.7) 0s
+moving geoms 13 ['shoulder', 'shoulder', 'shoulder', 'upper_arm', 'upper_arm', 'lower_arm', 'lower_arm', 'lower_arm', 'wrist', 'wrist', 'gripper', 'gripper', 'moving_jaw_so101_v1']
+static base-body parts vs the frame (mm; 0.3 = the pocket clearance; <0.3 touching; 0 = overlapping):
+   base_motor_holder_so101_v1 {'min_mm': 99.0, 'n_points_inside_frame': 0, 'n_points_within_0p3': 0, 'at_body_xyz_mm': [-23.4, -5.7, 52.7], 'bounds_mm': [[-27.2, -22.4, 35.7], [53.0, 25.1, 67.1]]}
+   base_so101_v2 {'min_mm': 0.5, 'n_points_inside_frame': 0, 'n_points_within_0p3': 0, 'at_body_xyz_mm': [16.8, 51.7, 14.9], 'bounds_mm': [[-22.3, -55.2, -2.4], [64.0, 55.2, 69.6]]}
+   sts3215_03a_v1 {'min_mm': 99.0, 'n_points_inside_frame': 0, 'n_points_within_0p3': 0, 'at_body_xyz_mm': [19.6, 6.2, 26.4], 'bounds_mm': [[3.6, -12.4, 24.3], [49.0, 12.4, 63.8]]}
+   waveshare_mounting_plate_so101_v2 {'min_mm': 99.0, 'n_points_inside_frame': 0, 'n_points_within_0p3': 0, 'at_body_xyz_mm': [-31.0, -10.1, 54.5], 'bounds_mm': [[-31.0, -25.7, 26.4], [-23.4, 25.3, 68.4]]}
+poses 3573
+min clearance (mm), mujoco arm (stock meshes) vs frame: {'all moving geoms': (0.0, [-1.92, -0.873, 1.689, 1.658]), 'spring centreline': (99.0, [-1.92, -1.745, -1.267, -1.105])} 6s
+by body {'shoulder': (6.041522986797286, [-0.48, -1.745, -1.267, -1.105]), 'upper_arm': (99.0, [-1.92, -1.745, -1.267, -1.105]), 'lower_arm': (99.0, [-1.92, -1.745, -1.267, -1.105]), 'wrist': (9.617692030835672, [-1.92, 0.436, 1.267, 1.105]), 'gripper': (0.0, [-1.92, 0.436, 1.267, 1.105]), 'moving_jaw_so101_v1': (0.0, [-1.92, -0.873, 1.689, 1.658])}
+printed bracket + spring post vs frame, min over pan (deg step 2): clearance 5.74 mm at pan 70 deg; max 17.56
+tilted bracket clearance (deg: mm): {'0.5': 5.43, '1.0': 4.97, '2.0': 4.39}
