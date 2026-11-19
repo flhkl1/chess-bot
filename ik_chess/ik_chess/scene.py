@@ -82,7 +82,7 @@ def _slim_tips(xml: Path, out: Path) -> Path:
     import patch_sim_gripper as PG
     src = sd / "src"
     src.mkdir(parents=True, exist_ok=True)
-    (src / "arm.xml").write_text(Path(xml).read_text())
+    (src / "arm.xml").write_text(re.sub(r'meshdir="[^"]*"', f'meshdir="{sd / "assets"}"', Path(xml).read_text(), count=1))      # the patch tool copies the slim meshes next to the originals there
     if not (src / "assets").exists():
         (src / "assets").symlink_to(ARMS_DIR / "assets")
     d, _model = PG.patch(src / "arm.xml", sd)
