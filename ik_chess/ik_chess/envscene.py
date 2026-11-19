@@ -32,7 +32,9 @@ def _tex2d(spec, name, img):
 
 
 def _set_mat(spec, name, tex=None, **kw):
-    m = next(x for x in spec.materials if x.name == name)
+    m = next((x for x in spec.materials if x.name == name), None)
+    if m is None:                       # e.g. no pieces in this build
+        return None
     if tex:
         m.textures = ["", tex, "", "", "", "", "", "", "", ""]
     for k, v in kw.items():
@@ -76,15 +78,19 @@ def _border_texture(L, src, size=2048):
         tile = np.rot90(tile, rot)
         h, w = tile.shape
         x0, y0 = int(cx - w / 2), int(cy - h / 2)
-        a = (tile.astype(np.float32) / 255)[..., None]
-        img[y0:y0 + h, x0:x0 + w] = (img[y0:y0 + h, x0:x0 + w] * (1 - a) + np.array(cream, np.float32) * a).astype(np.uint8)
+        xa, ya, xb, yb = max(x0, 0), max(y0, 0), min(x0 + w, size), min(y0 + h, size)       # clip at the image edge
+        if xb <= xa or yb <= ya:
+            return
+        a = (tile[ya - y0:yb - y0, xa - x0:xb - x0].astype(np.float32) / 255)[..., None]
+        img[ya:yb, xa:xb] = (img[ya:yb, xa:xb] * (1 - a) + np.array(cream, np.float32) * a).astype(np.uint8)
 
     bm = L.border / 2 + 4 * L.square
-    for i, f in enumerate("abcdefgh"):
+    labels = L.border >= 0.012                                   # no room for coordinates on a hairline border
+    for i, f in enumerate("abcdefgh" if labels else ""):
         xm = (3.5 - i) * L.square
         put(f, size / 2 + xm * ppm, size / 2 + bm * ppm, 0)        # image v down = -y: near strip (y<0) is at the bottom of the image
         put(f, size / 2 + xm * ppm, size / 2 - bm * ppm, 2)
-    for r in range(8):
+    for r in range(8 if labels else 0):
         ym = (3.5 - r) * L.square                              # rank 1 at +y
         for xs, rot in ((-1, 1), (1, 1)):
             put(str(r + 1), size / 2 + xs * bm * ppm, size / 2 - ym * ppm, rot)
