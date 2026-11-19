@@ -23,7 +23,7 @@ The robot (follower) arm is the long SO-101 (upper arm +140 mm, forearm +150 mm)
 **Never** run or recommend these with the long follower:
 - `lerobot-teleoperate` or `lerobot-record`;
 - `python -m lerobot...teleoperate` or `...record`;
-- `src/policy/record_demos.py`, until it is routed through the long-arm wrapper.
+- the stock path of `src/policy/record_demos.py` (it now routes the long follower id through `record_long.py` itself, and needs a stage flag).
 
 LeRobot centres each joint on the middle of its calibrated range. The spring post cuts the long arm's shoulder range, so the stock chain drives the shoulder about 21° off. In simulation that made pickups miss by about 110 mm and knocked pieces over.
 
@@ -32,6 +32,6 @@ LeRobot centres each joint on the middle of its calibrated range. The spring pos
 2. `--check-only`: read-only.
 3. Live, with `--i-am-at-the-robot`.
 
-Use the recording counterpart of that wrapper once it exists. Calibrate the follower's shoulder_lift only down to the spring post, and never edit the calibration JSON by hand.
+For recording use `src/robot/arms/leader_stock/record_long.py` (same three stages). The long follower's LeRobot id is `so101_long_follower` (any id containing "long" counts); `setup/env.sh` makes `lerobot-teleoperate` / `lerobot-record` refuse it in interactive shells, but that is a convenience, not a substitute for this rule. Calibrate the follower's shoulder_lift only down to the spring post, and never edit the calibration JSON by hand.
 
 If a user asks "how do I teleoperate or record with the long arm", point them to the "Teleop and calibration steps" section of `docs/LEADER_STOCK.md`. Agents never command the real robot themselves.
