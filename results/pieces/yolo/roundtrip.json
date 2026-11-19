@@ -1,4 +1,33 @@
 {
+ "video_train": {
+  "n_boards": 3000,
+  "n_boxes": 65718,
+  "squares_recovered_pct": 100.0,
+  "exact_boards_pct": 100.0,
+  "camera_sign_bad": 0,
+  "worst": [
+   [
+    0,
+    "yunker_zptAregeSoI_021322"
+   ],
+   [
+    0,
+    "yunker_zptAregeSoI_010780"
+   ],
+   [
+    0,
+    "yunker_zptAregeSoI_010336"
+   ],
+   [
+    0,
+    "yunker_zptAregeSoI_010178"
+   ],
+   [
+    0,
+    "yunker_zptAregeSoI_008773"
+   ]
+  ]
+ },
  "video_val": {
   "n_boards": 115,
   "n_boxes": 2498,
@@ -28,32 +57,61 @@
    ]
   ]
  },
- "fenit": {
-  "n_boards": 299,
-  "n_boxes": 4074,
+ "video_test": {
+  "n_boards": 1906,
+  "n_boxes": 41659,
   "squares_recovered_pct": 100.0,
   "exact_boards_pct": 100.0,
   "camera_sign_bad": 0,
   "worst": [
    [
     0,
-    "fenit_rnbqkbnr_pppppppp_8_8_8_8_PPPPPPPP_RNBQKBNR"
+    "yunker_woFFzNqdzI8_012639"
    ],
    [
     0,
-    "fenit_rnbqkbnr_pppppppp_8_8_4P3_8_PPPP1PPP_RNBQKBNR"
+    "yunker_woFFzNqdzI8_012406"
    ],
    [
     0,
-    "fenit_rnbqkbnr_pppp1p1p_6p1_4p2Q_4P3_8_PPPP1PPP_RNB1KBNR"
+    "yunker_woFFzNqdzI8_012231"
    ],
    [
     0,
-    "fenit_rnbqkbnr_pp4pp_2p2p2_3pp3_3P1B2_2N2N2_PPP1PPPP_R2QKB1R"
+    "yunker_woFFzNqdzI8_011946"
    ],
    [
     0,
-    "fenit_rnbqkbnr_pp3ppp_2p1p3_3p2B1_3P4_2N2N2_PPP1PPPP_R2QKB1R"
+    "yunker_woFFzNqdzI8_011709"
+   ]
+  ]
+ },
+ "chessred_train": {
+  "n_boards": 1442,
+  "n_boxes": 30723,
+  "squares_recovered_pct": 100.0,
+  "exact_boards_pct": 100.0,
+  "camera_sign_bad": 0,
+  "worst": [
+   [
+    0,
+    "chessred_9989"
+   ],
+   [
+    0,
+    "chessred_9988"
+   ],
+   [
+    0,
+    "chessred_9987"
+   ],
+   [
+    0,
+    "chessred_9986"
+   ],
+   [
+    0,
+    "chessred_9985"
    ]
   ]
  },
@@ -83,6 +141,35 @@
    [
     0,
     "chessred_95"
+   ]
+  ]
+ },
+ "fenit": {
+  "n_boards": 299,
+  "n_boxes": 4074,
+  "squares_recovered_pct": 100.0,
+  "exact_boards_pct": 100.0,
+  "camera_sign_bad": 0,
+  "worst": [
+   [
+    0,
+    "fenit_rnbqkbnr_pppppppp_8_8_8_8_PPPPPPPP_RNBQKBNR"
+   ],
+   [
+    0,
+    "fenit_rnbqkbnr_pppppppp_8_8_4P3_8_PPPP1PPP_RNBQKBNR"
+   ],
+   [
+    0,
+    "fenit_rnbqkbnr_pppp1p1p_6p1_4p2Q_4P3_8_PPPP1PPP_RNB1KBNR"
+   ],
+   [
+    0,
+    "fenit_rnbqkbnr_pp4pp_2p2p2_3pp3_3P1B2_2N2N2_PPP1PPPP_R2QKB1R"
+   ],
+   [
+    0,
+    "fenit_rnbqkbnr_pp3ppp_2p1p3_3p2B1_3P4_2N2N2_PPP1PPPP_R2QKB1R"
    ]
   ]
  }
