@@ -79,7 +79,7 @@ def test_commanded_trajectory_never_leaves_the_waypoint_path():
         pts.append(q)
     cmd = []
     mo.srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
-    mo.srv._monitor = lambda q6: None
+    mo.srv._monitor = lambda q6, clear=None: None
     mo.srv.q_cmd = q0.copy()
     try:
         mo.srv.run_mj(pts)
@@ -115,7 +115,7 @@ def test_real_g004_gohome_waypoints():
     srv.q_cmd = P[0].copy()
     cmd = []
     srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
-    srv._monitor = lambda q6: None                # tick is stubbed: the arm does not move, so the tracking monitor has nothing to measure
+    srv._monitor = lambda q6, clear=None: None                # tick is stubbed: the arm does not move, so the tracking monitor has nothing to measure
     srv.run_mj(list(P[1:]))
     C = np.array(cmd)
     dense = np.stack([np.interp(np.linspace(0, S[-1], 4000), S, P[:, j]) for j in range(6)], -1)

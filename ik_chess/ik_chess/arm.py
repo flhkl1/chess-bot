@@ -188,6 +188,11 @@ class Servo:
         self.dt = self.sub * model.opt.timestep
         self.clock = clock or Clock()     # shared by all robots of a world: time and per-tick hooks (recorders, monitors)
         self.q_cmd = None
+        _tl = __import__("os").environ.get("IK_TRACKLOG")           # data for the tracking thresholds: per-tick (joint lag, TCP deviation, planned clearance), saved at exit
+        self.track_log = [] if _tl else None
+        if _tl:
+            import atexit
+            atexit.register(lambda: np.save(_tl, np.array(self.track_log, float)))
         self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)      # set by every run/run_mj, also for trivial paths (flush() logs it)
 
     @property
@@ -228,18 +233,31 @@ class Servo:
             self._jl = (np.array(lo), np.array(hi))
         return self._jl
 
-    def _monitor(self, q6):
-        """Tracking-error monitor (every executed trajectory): a joint that lags its command by more than TRACK_LIMIT for TRACK_TICKS ticks means the arm
-        is not following the plan (saturated, jammed, in contact). Freeze every joint where it is and fail loudly; never keep commanding the others."""
-        err = float(np.abs(self.q()[:5] - np.asarray(q6)[:5]).max())          # measured angle vs the PLANNED trajectory row (not the feed-forward-augmented ctrl: a runaway ctrl must not define its own reference)
-        self._lag_n = (getattr(self, "_lag_n", 0) + 1) if err > self.TRACK_LIMIT else 0
+    TCP_DEV_MAX = float(_os.environ.get("IK_TCP_DEV_MAX", "0.025"))        # m: free-space cap on the TCP's deviation from the planned TCP
+    TCP_CLEAR_MARGIN = 0.002                                               # m: near a piece the cap is (planned clearance - this)
+    TCP_DEV_FLOOR = float(_os.environ.get("IK_TCP_DEV_FLOOR", "0.003"))    # m: never tighter than this (grasping/pressing are in contact by design)
+
+    def _monitor(self, q6, clear=None):
+        """Tracking monitor (every executed trajectory). Cartesian and clearance-aware: freeze when the TCP deviates from the PLANNED TCP by more than
+        max(TCP_DEV_FLOOR, min(TCP_DEV_MAX, planned clearance at that instant - TCP_CLEAR_MARGIN)) for TRACK_TICKS ticks; a loose per-joint cap
+        (TRACK_LIMIT) is only a backstop. Freeze every joint where it is and fail loudly; never keep commanding the others."""
+        qm = self.q()[:5]
+        qp = np.asarray(q6)[:5]
+        err = float(np.abs(qm - qp).max())          # measured angle vs the PLANNED trajectory row (not the feed-forward-augmented ctrl: a runaway ctrl must not define its own reference)
+        dev = float(np.linalg.norm(self._fk_tcp(qm) - self._fk_tcp(qp)))
+        cap = self.TCP_DEV_MAX if clear is None else max(self.TCP_DEV_FLOOR, min(self.TCP_DEV_MAX, float(clear) - self.TCP_CLEAR_MARGIN))
+        lg = getattr(self, "track_log", None)
+        if lg is not None:
+            lg.append((err, dev, np.inf if clear is None else float(clear)))
+        bad = err > self.TRACK_LIMIT or dev > cap
+        self._lag_n = (getattr(self, "_lag_n", 0) + 1) if bad else 0
         if self._lag_n >= self.TRACK_TICKS:
             qn = self.q().copy()
             self.q_cmd = qn
             for i, v in zip(self.rb["act"], qn):
                 self.d.ctrl[i] = v
             self._lag_n = 0
-            raise TrackingError(f"a joint lags its command by {err:.3f} rad (> {self.TRACK_LIMIT} rad) for {self.TRACK_TICKS} ticks: arm frozen at the current pose")
+            raise TrackingError(f"the tool tip is {dev * 1000:.1f} mm off the planned path (limit {cap * 1000:.1f} mm; joint lag {err:.3f} rad, backstop {self.TRACK_LIMIT}) for {self.TRACK_TICKS} ticks: arm frozen at the current pose")
 
     def tick(self, q6):
         """One control tick (50 Hz). Velocity feedforward: the position actuator is force = kp (ctrl - q) - kv qdot, so
@@ -432,9 +450,15 @@ class Servo:
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "
                   f"| T {T:.1f}s (nominal {T_nom:.1f}s) S {S[-1]:.2f} rows {len(q)}", flush=True)
         self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
-        for row in q[1:]:
+        clr = None
+        if chk is not None:
+            try:
+                clr = np.asarray(chk(q))
+            except Exception:
+                clr = None
+        for i, row in enumerate(q[1:], 1):
             self.tick(row)
-            self._monitor(row)           # (this call was missing: the monitor had only been wired into the old run(), not run_mj)
+            self._monitor(row, None if clr is None else clr[i])
 
     def _fk_tcp(self, q6):
         for a_, v in zip(self.rb["qadr"][:5], q6[:5]):
