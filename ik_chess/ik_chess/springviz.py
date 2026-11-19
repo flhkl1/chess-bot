@@ -21,7 +21,7 @@ HIDE_GROUP = 4                       # tendon group that the default visualisati
 WIRE_D = 0.0012                      # m: wire diameter of the Amazon 12 mm OD stainless spring (print kit README, "Choosing and testing")
 OD = 0.012                           # m: coil outer diameter
 L0 = 0.070                           # m: hook-to-hook free length
-HOOK_R = 0.0068                      # m: centreline radius of the end loop (wraps the 12 mm diamond pin: 6 mm radius + wire)
+HOOK_R = 0.0054                      # m: centreline radius of the end loop: hook ID ~8.5 mm + wire 1.2 mm (CREEYA 1.2 x 12 x 70, print kit README), round the 6.49 mm-across-corners octagon pin
 SEGS = 14                            # capsules per coil turn
 LOOP_SEGS = 28
 STEEL = dict(rgba=(0.80, 0.82, 0.85, 1.0), specular=0.9, shininess=0.95, reflectance=0.12)
