@@ -33,6 +33,8 @@ class MoveResult:
     err_king_mm: float = float('nan')
     min_clear_mm: float = float('nan')
     grasps: list = field(default_factory=list)
+    touches: dict = field(default_factory=dict)
+    nontarget_max_disp_mm: float = 0.0
     clear_violations: list = field(default_factory=list)
     err_rook_mm: float = float('nan')
     max_tilt: float = 0.0
@@ -62,6 +64,10 @@ class Player:
         self.adjust_log = []
         self.attempt_log = []
         self.ctx, self.paused, self.n74, self._retrying, self.attempt, self.t_ply = None, False, 0, False, 0, 0.0
+        self.touch, self.handled = {}, set()          # touch metric: arm/gripper contacts with pieces that are not being handled (ticks per piece)
+        self._arm_g, self._piece_of = None, None
+        w_ = self.w
+        w_.clock.hooks.append(self._touch_hook)
         self.scan, self.scan_log = None, []          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
@@ -190,6 +196,8 @@ class Player:
         for s_ in self.skills:
             s_.clear_log = []
             s_.grasp_log = []
+        if self.attempt == 0:
+            self.touch, self.handled = {}, set()
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -315,6 +323,8 @@ class Player:
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
         res.grasps = [g_ for s_ in self.skills for g_ in s_.grasp_log]
+        res.touches = dict(self.touch)
+        res.nontarget_max_disp_mm = float(max([np.linalg.norm(w.pos(n_)[:2] - before[n_][0][:2]) * 1000 for n_ in before if n_ not in self.handled and n_ not in {x for x in ctx.values() if isinstance(x, str)}] or [0.0]))
         cl_ = [x for s_ in self.skills for x in s_.clear_log]
         res.min_clear_mm = min([x[1] for x in cl_], default=float('nan'))
         res.clear_violations = [x for x in cl_ if x[1] < 5.0]
@@ -346,7 +356,7 @@ class Player:
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
         mo.no_relax = True
-        mc0, mo.min_clear = mo.min_clear, max(mo.min_clear, 0.0025)       # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
+        nb0, mo.nb_min = mo.nb_min, 0.0025                  # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
         try:
             mo.pick(name, est)
             mo.place(c, where=("sq", sq))
@@ -354,6 +364,8 @@ class Player:
             rec["adjusted"] = True
         except Fail as ex:
             rec["adjusted"], rec["failed"] = False, f"{ex.phase}: {ex.why}"
+            if ex.phase in ("plan_grasp", "travel_to_pick"):
+                rec["note"] = "left off-centre, no safe grasp"
             if mo.held is not None:
                 try:
                     mo.put_down()
@@ -363,7 +375,7 @@ class Player:
                     raise
         finally:
             mo.no_relax = False
-            mo.min_clear = mc0
+            mo.nb_min = nb0
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
@@ -451,9 +463,30 @@ class Player:
                     bad.append(f"(d) {sq_}: logical {sym}, physical {truth[sq_]}")
         return bad
 
+    def _touch_hook(self, srv):
+        """Per control tick: any MuJoCo contact between an arm/gripper geom and a piece that is neither being handled nor the one just placed counts as a touch."""
+        w = self.w
+        if self._arm_g is None:
+            ag = set()
+            for s_ in self.skills:
+                ag |= set(int(g) for g in s_.cl.arm_g)
+            self._arm_g = ag
+            self._piece_of = {int(g): n for n, gs in self.skills[0].cl.piece_g.items() for g in gs}
+        if w.d.ncon == 0:
+            return
+        ok = self.handled | {s_.focus for s_ in self.skills if s_.focus} | {s_.held for s_ in self.skills if s_.held} | {x for x in (self.ctx or {}).values() if isinstance(x, str)}
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            n = self._piece_of.get(g2) if g1 in self._arm_g else (self._piece_of.get(g1) if g2 in self._arm_g else None)
+            if n is not None and n not in ok and c.dist < 0.0005:
+                self.touch[n] = self.touch.get(n, 0) + 1
+
     def emit(self, typ, arm, piece=None, sq=None, text=""):
         """FIDE-arbiter event: dict(type, frame, t, arm, piece, sq, text, attempt) (frame = absolute trace frame)."""
         tr = getattr(self.skills[min(arm, len(self.skills) - 1)], "trace", None)
+        if typ == "grasp" and piece:
+            self.handled.add(piece)
         e = dict(type=typ, frame=(tr.frames() if tr is not None else -1), t=round(self.w.clock.t - self.t_ply, 3), arm=arm, piece=piece,
                  sq=sq, text=text, attempt=self.attempt)
         self.events.append(e)

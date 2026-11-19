@@ -178,6 +178,7 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
         self._placed = None
         self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
@@ -452,16 +453,18 @@ class Motion:
                     break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:
-                if self.rank_neighbours and len(good) > 1:
-                    # the clearance above includes the piece being grasped (always ~the pad margin); rank the headings by the clearance to
-                    # everything ELSE (the neighbours): fingers go on the side away from the nearest neighbour
-                    nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
-                    bnb, b = max(nb, key=lambda t: t[0])
-                    self.log(f"  grasp heading by neighbour clearance: yaw {np.degrees(b[1]):.0f} ({max(t[0] for t in nb)*1000:.1f} mm to the neighbours)")
-                else:
-                    b = max(good, key=lambda c: c[0])
-                    bnb = self.check(self.with_g(b[3], g_open), ignore=(name,))
-                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
+                # the clearance above includes the piece being grasped (always ~the pad margin). A grasp must ALSO keep nb_min to everything else: the
+                # headings are ranked by the clearance to the neighbours, and when none keeps nb_min the plan is BLOCKED (never a grasp into the neighbours)
+                nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
+                okn = [t for t in nb if t[0] >= self.nb_min]
+                if okn:
+                    bnb, b = max(okn, key=lambda t: t[0]) if self.rank_neighbours else (okn[0][0], max((t[1] for t in okn), key=lambda c: c[0]))
+                    return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
+                self.log(f"  grasp tilt {tilt}: {len(good)} headings clear the target but none keeps {self.nb_min*1000:.1f} mm to the neighbours (best {max(t[0] for t in nb)*1000:.1f} mm)")
+                bnb, b = max(nb, key=lambda t: t[0])
+                if best is None or bnb > best.get("nb", -1.0):
+                    best = dict(clear=min(b[0], bnb), yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb)
+                continue
             if cands:
                 self.log(f"  grasp tilt {tilt}: {len(cands)} IK-feasible yaws, best clearance {max(c[0] for c in cands)*1000:.1f} mm")
             if cands and (best is None or max(c[0] for c in cands) > best["clear"]):
@@ -748,7 +751,7 @@ class Skills(Motion):
                 break
             if plan is not None and (keep is None or plan["clear"] > keep[0]["clear"]):
                 keep = (plan, bump)
-        if (plan is None or plan.get("blocked")) and keep is not None and keep[0]["clear"] >= RELAXED_CLEAR:
+        if (plan is None or plan.get("blocked")) and keep is not None and keep[0]["clear"] >= RELAXED_CLEAR and keep[0].get("nb", 1.0) >= self.nb_min:
             plan, self.gh_bump = {k: v for k, v in keep[0].items() if k != "blocked"}, keep[1]      # relaxed second tier
             bump = keep[1]
         if plan is None:
