@@ -396,11 +396,11 @@ class Motion:
     # ---- grasp search ------------------------------------------------------------------------------
     def plan_descent(self, name, c_xy, q_seed, z_top, held_check=None):
         """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy. Grasp contract first (stand-off + opening from the
-        descent upper-bound radius); when that leaves less than 3 mm to the neighbours (crowded: castling, pawns beside the king), or does not fit at
+        descent upper-bound radius); when that leaves less than 5 mm to the neighbours (crowded: castling, pawns beside the king), or does not fit at
         all, the tight plan with the radius at the grip."""
         if self.rg_upper and self.rg_plan(name) > self.spec(name)[2] + 1e-6:
             p1 = self._plan_descent(name, c_xy, q_seed, z_top, upper=True)
-            if p1 is not None and not p1.get("blocked") and p1.get("nb", 1.0) >= 0.003:
+            if p1 is not None and not p1.get("blocked") and p1.get("nb", 1.0) >= PREF_CLEAR:
                 return p1
             p2 = self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
             if p2 is not None and not p2.get("blocked"):
