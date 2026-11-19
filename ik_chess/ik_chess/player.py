@@ -126,7 +126,7 @@ class Player:
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
     adjust_frac = 0.18            # re-centre when the wrist camera measures more than this fraction of a square
 
-    def maybe_adjust(self, name, sq, force=False):
+    def maybe_adjust(self, name, sq, force=False, thresh=None):
         """Look at the piece on `sq` from the hover pose with the wrist camera; if it is more than `adjust_frac` of a
         square off-centre (or `force`), grasp it and set it down on the square centre (a small grasp-lift-place)."""
         if not getattr(self, "adjust", False) or self.refiner is None:
@@ -138,7 +138,8 @@ class Player:
         est, sc = self.refiner(mo, name, c, typ=typ)
         off = float(np.linalg.norm(est - c))
         rec = dict(sq=sq, score=float(sc), measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
-        if (self.adjust_frac * w.L.square < off < 0.5 * w.L.square and sc > 0.45) or force:
+        lo_ = self.adjust_frac * w.L.square if thresh is None else thresh
+        if (lo_ < off < 0.5 * w.L.square and sc > (0.45 if thresh is None else 0.3)) or force:
             self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")          # Art. 4.2: announce before touching a piece to adjust it
             self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
             try:
@@ -217,8 +218,10 @@ class Player:
                 if self._sq_of(rook) != rt:
                     self._relocate_low(rook, self._sq_of(rook) or rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
                 self.sq2name[rt] = rook
-                # no adjusting after a castling: the freshly placed king and rook stand next to each other, and a re-centring grasp next to the
-                # neighbour knocked the king over in the demo (placement error 11-19 mm stays inside the square)
+                # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
+                # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
+                self.maybe_adjust(mover, t, thresh=0.003)
+                self.maybe_adjust(rook, rt, thresh=0.003)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
