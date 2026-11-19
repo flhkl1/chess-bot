@@ -99,20 +99,24 @@ Border unknown on 3 scenes (frame the colour of the table / black on black).
 - **Uncertainty**: the fit's own sigma is 0.3-0.5 mm and meaningless next to the real errors, so sigma_total = hypot(fit sigma, floor(dimension, type)) with the floor the RMS error on a random half of the scenes. On the other half, over 20 random splits, 67 % of errors fall inside 1 sigma and 94 % inside 2 sigma, so MIN_CLEAR + 2 sigma is a calibrated 95 % margin. This calibrates the pipeline on THIS bench (sim, these sets, these boards); a real set needs one calibration run.
 
 ### Planner decisions from the estimated profile
-**Decisions made from the estimated profile (8 cases): 8 agree with the true set, 0 dangerous, 0 false alarms.**
+**56 decisions over 7 runs (castling rook grip O-O and O-O-O, six start grasps each): 54 agree with the true set, 2 dangerous.** Each case is planned from the estimated profile and the joint path is then checked against the TRUE geometry.
 
-| set | case | truth plan (clearance mm) | plan from the estimate (clearance mm, planned) | same plan checked on the TRUE set (mm) | verdict |
-|---|---|---|---|---|---|
-| fide_c02 | B_O-O | 2.61 | 2.05 | 4.56 | agree |
-| fide_c02 | B_O-O-O | 2.58 | 2.11 | 4.68 | agree |
-| fide_c02 | grasp_e8 | 1.49 | 0.90 | 3.67 | agree |
-| fide_c02 | grasp_d8 | 0.94 | 0.78 | 0.34 | agree |
-| fide_c02 | grasp_a8 | 2.72 | 2.97 | 5.94 | agree |
-| fide_c02 | grasp_c8 | 1.25 | 2.50 | 3.82 | agree |
-| fide_c02 | grasp_b8 | 11.87 | 2.47 | 1000.00 | agree |
-| fide_c02 | grasp_e7 | 2.87 | 2.57 | 4.90 | agree |
+| set | variant | cases | agree | dangerous | false alarms | king est / true mm | min true clearance of the estimated plans (mm) |
+|---|---|---|---|---|---|---|---|
+| dgt_plastic_95 | k = 2.1 (collision AND grasp inflated) | 8 | 8 | 0 | 0 | 100 / 95 | 0.72 |
+| dubrovnik_375 | k = 2.1 (collision AND grasp inflated) | 8 | 8 | 0 | 0 | 100 / 94 | 1.89 |
+| fide_c02 | k = 2.1 (collision AND grasp inflated) | 8 | 8 | 0 | 0 | 106 / 95 | 0.34 |
+| fide_c02 | k = 0: point estimate, bias-corrected, NOT inflated (under-sized model) | 8 | 7 | 1 | 0 | 95 / 95 | -0.59 |
+| fide_c02 | k = 2.1 + king floor | 8 | 8 | 0 | 0 | 99 / 95 | 0.34 |
+| uscf_regulation | k = 2.1 (collision AND grasp inflated) | 8 | 8 | 0 | 0 | 100 / 95 | 2.18 |
+| uscf_regulation | k = 0: point estimate, bias-corrected, NOT inflated (under-sized model) | 8 | 7 | 1 | 0 | 95 / 95 | -0.11 |
 
-Only fide_c02 finished (its run predates the king floor; a re-run with the king floor is queued as fide_c02_kf): uscf_regulation, dubrovnik_375 and dgt_plastic_95 (and a k = 0 variant) are queued on dibs behind other agents' planner jobs (start estimates 16:30-18:20); run `metrology_decision.py` (two phases, one MuJoCo world each, 1.6 GB) to add them. The estimate was inflated by 2.1 sigma and bias-corrected, so it is conservative (king 114 mm vs 95 true): agreement says the inflation does not make the planner refuse, and the true clearance of the estimated plan (3.4-6.3 mm) says it is safe. It does NOT yet say what happens on sets where the true castling is marginal.
+- fide_c02 / k = 2.1 (collision AND grasp inflated) / grasp_d8: truth plan 0.94 mm, estimated plan 0.78 mm planned, 0.34 mm on the TRUE set (below the 0.4 mm lowest tier)
+- fide_c02 / k = 0 / grasp_d8: truth plan 0.94 mm, estimated plan 2.46 mm planned, -0.59 mm on the TRUE set -> DANGER (penetration)
+- fide_c02 / k = 2.1 + king floor / grasp_d8: truth plan 0.94 mm, estimated plan 0.78 mm planned, 0.34 mm on the TRUE set (below the 0.4 mm lowest tier)
+- uscf_regulation / k = 0 / grasp_d8: truth plan 1.07 mm, estimated plan 2.35 mm planned, -0.11 mm on the TRUE set -> DANGER (penetration)
+
+The k = 0 rows are the only test of an UNDER-sized model (the estimate is the bias-corrected point value, king 95 mm vs 95 true): there the planner is wrong once per set, on the queen grasp (d8), where the estimated plan penetrates the true queen's collision hull by 0.1-0.6 mm. With the k = 2.1 inflation (the margin the calibration says gives 95 % coverage) every case agrees and none is dangerous, at the price of a king modelled 5-11 mm too tall (the inflated profile must be used for collision hulls only, see the interface contract). dgt_plastic_95 has no k = 0 run, and its first job failed in the second phase with no traceback in the log (exit 1, cause unknown); a rerun of that phase alone succeeded.
 
 ### Real-camera resolution
 - The sim cameras are the real rig's (overhead 1280x720, 74.9 deg HFOV, f = 836 px; diagonal f = 869 px): the board centre is 0.93-1.3 px/mm (a 55 mm square is 53 px, a 44 mm square 50 px), a 95 mm king is 62 px tall in the overhead view (0.66 px/mm vertically at 54-56 deg elevation) and 122 px in the diagonal view (1.28 px/mm at 24 deg). So 1 mm is about 1 px: the 1-2 mm radius errors of the bench are 1-2 px edge errors (segmentation edge bias ~0.4 px on top of the AA threshold, the fit's own bias), and the thin cross (3 mm) is 3 px.
@@ -135,45 +139,3 @@ King height errors on the bench (mm, sorted): -14.6, -14.6, -6.5, -4.3 ... 0: tw
 - The bench is 19-22 scenes, the calibration of sigma and the bias table are fitted on it; they should be refitted when a real set is available.
 - The knight heading and the wrist planner need more work (above). The planner decisions are a plan-only test (castling rook next to the king, six start grasps) on 4 sets.
 - `load_scene_profile` in ik_chess is not built; `profile.to_piece_set` / `inflate` / `apply_bias` / `knight_envelope` / `apply_floors` give the `register_piece_set` arguments (native units, `dz`), see `ik_chess/scripts/metrology_decision.py` for the use.
-
-## Periodic board check: `locate_pieces` (where does each piece stand on its square?)
-
-`src/robot/scene_metrology/locate.py`, bench `ik_chess/scripts/metrology_locate_eval.py` (data: `results/scene_metrology/data/locate/`).
-
-```python
-est = locate_pieces(images, cams, board, profile, position=chess.Board(), size=(W, H), corner_px=None, common_mode=True)
-# images {view: RGB}, cams {view: board_geometry.Camera} (undistorted), board = BoardModel, profile = scene_profile dict (heights, radii),
-# position = the chess.Board being played (which squares are occupied, by what), corner_px = the board finder's corners (optional)
-est["e2"] == dict(dx_mm, dy_mm,            # base-centre offset from the square centre, robot-0 frame (x, y)
-                  dx_file_mm, dx_rank_mm,  # the same offset along the board's file / rank axes
-                  sigma_mm, conf,          # calibrated 1-sigma of the offset norm; 0..1 usable-silhouette confidence
-                  off_centre,              # True if |offset| > 3 mm and |offset| - 1.5 sigma > 0.5 mm
-                  magnitude_mm, letter, colour, valid_rays, resid_px)
-est["_meta"] -> common-mode offsets removed per colour, view shifts, colour separability
-```
-Method: the piece's turned profile (scene profile, knight = envelope) is projected into both views at the hypothesised base centre and matched to the piece silhouette (the same chamfer residuals as the metrology fit), so the parallax of an oblique view (the top is not above the base) is part of the model; occluded rays are dropped; per-view pixel shifts are initialised from the corner offsets and refined; the Gauss-Newton sigma is inflated by a floor (1.2 mm / confidence). Per-colour median offset (the calibration / mask-edge bias common to the pieces seen from the same side) is subtracted: valid while fewer than half of a colour's pieces are displaced. The wrist camera is not used (optional later).
-
-**Bench** (256 pieces: 8 sim scenes, 8 library sets and boards, 12 random pieces per scene pushed 0-10 mm off centre in a random direction, the rest within +-1.6 mm; the start position, which is the most crowded case; same calibration-error model, noise, lighting; the profile is the one measured at setup on ANOTHER scene of the same set, bias-corrected):
-
-| quantity | value |
-|---|---|
-| error of (dx, dy), median / 95th percentile / rms | 1.36 / 5.16 / 2.49 mm |
-| detection of true offsets > 3 mm (67 pieces), `off_centre` rule | 87 % |
-| false alarms for true offsets < 1.5 mm (117 pieces), `off_centre` rule | 6 % |
-| same with the plain rule  measured magnitude > 3.0 mm | 96 % detected, 14 % false alarms |
-| plain rule at 2.5 / 3.5 / 4.0 mm | 96 / 94 / 88 % detected, 21 / 12 / 9 % false alarms |
-| error by true offset 0-1.5 / 1.5-3 / 3-6 / 6-10 mm (median) | 1.2 / 1.5 / 1.4 / 1.7 mm |
-| sigma coverage (error within 1 / 2 sigma; median sigma) | 78 % / 96 % (2.2 mm) |
-
-| by piece | n | median / 95th pct error mm |
-|---|---|---|
-| B | 32 | 1.3 / 2.6 |
-| K | 16 | 1.1 / 2.7 |
-| N | 32 | 3.4 / 8.8 |
-| P | 128 | 1.2 / 3.0 |
-| Q | 16 | 1.8 / 3.4 |
-| R | 32 | 1.5 / 5.6 |
-
-Crowding (the diagonal view looks along the ranks, pieces hide each other): pawn rank 1.2 / 3.0 mm, back rank 1.5 / 7.4 mm; pieces with at most 3 neighbours within 1.6 squares 1.5 / 3.9, with 4-5: 1.4 / 5.9 mm. White (far side of the overhead view) 1.7 / 8.0 mm, black 1.2 / 3.7 mm.
-
-Reading it: the measurement noise is about 1.4 mm median and does not grow with the true offset, so offsets above ~4 mm are found reliably and offsets below ~2 mm cannot be told from centred; use the `off_centre` flag for 'adjust now' and the raw (dx, dy) for the move itself. Limits: knights (envelope model, asymmetric head) are 3-4 mm median / 9 mm 95th, rooks on the far back rank up to 6 mm 95th, so treat `conf` < 0.5 or letter N as 'recheck with the wrist camera'. Not tested: positions with fewer pieces (less crowding, expected better), pieces knocked over or tilted, a piece between squares, real photos. The true-profile variant (exact radii and heights) is not better (1.7 vs 1.7 mm median): the error floor is the segmentation edge and calibration, not the profile.

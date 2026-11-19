@@ -194,6 +194,14 @@ def corner_shifts(bm, cams, corner_px, size):
     return out
 
 
+def _plausible(th, z_two_view, tol=8.0):
+    """A thickness more than `tol` mm away from the corner-only height is not a measurement (the wall has the table's colour: glossy veneer board on an
+    oak table, a wall in shadow): drop it instead of letting it drag the plane."""
+    if th["thickness_mm"] is not None and abs(th["thickness_mm"] - z_two_view) > tol:
+        return dict(thickness_mm=None, sigma_mm=15.0, n=th.get("n", 0), rejected_mm=th["thickness_mm"])
+    return th
+
+
 def _reliable(th, z_two_view=None):
     """>= 4 scans within 1 mm of each other, and (when given) consistent with the corner-only two-view height to 5 mm: a wrong but consistent edge
     (black wall on a black frame) must not become a hard prior."""
@@ -209,12 +217,13 @@ def refine_board(images, cams, corner_px, size):
     views_px = [(cams[v], corner_px[v]) for v in views]
     bm0 = fit_board(views_px, z_prior_mm=10.0)
     th = measure_thickness(images, cams, bm0, size, 25.0, shifts=corner_shifts(bm0, cams, corner_px, size))
+    th = _plausible(th, bm0.top_surface_z_mm)
     # first pass: a soft prior from the rough thickness; second pass (border known): the wall measurement is independent of the pose errors that
     # make the corner-only z drift, so when it is consistent (>= 4 scans within 1 mm) it becomes a nearly hard prior
     bm = fit_board(views_px, z_prior_mm=th["thickness_mm"], z_sigma_mm=(0.01 if _reliable(th, bm0.top_surface_z_mm) else 1.0)) if th["thickness_mm"] is not None else bm0
     sh = corner_shifts(bm, cams, corner_px, size)
     br = measure_border(images, cams, bm, size, sh)
-    th2 = measure_thickness(images, cams, bm, size, br["border_mm"] if br["border_mm"] is not None else 25.0, shifts=sh)
+    th2 = _plausible(measure_thickness(images, cams, bm, size, br["border_mm"] if br["border_mm"] is not None else 25.0, shifts=sh), bm0.top_surface_z_mm)
     if _reliable(th2, bm0.top_surface_z_mm):
         th = th2
         bm = fit_board(views_px, z_prior_mm=th["thickness_mm"], z_sigma_mm=0.01)
