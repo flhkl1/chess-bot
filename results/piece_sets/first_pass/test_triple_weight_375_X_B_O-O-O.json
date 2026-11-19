@@ -1,0 +1,30 @@
+{
+ "set": "triple_weight_375",
+ "square_mm": 57.15,
+ "piece_scale": 1.8495145631067962,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_B_O-O-O",
+   "seed": 7,
+   "uci": "e8c8",
+   "ok": false,
+   "phase": "home",
+   "why": "no collision-free path home->ready",
+   "err_mm": NaN,
+   "knocked": [],
+   "wall_s": 1,
+   "best_clearance_mm": null,
+   "worst_clearance_mm": null,
+   "n_clear_lines": 0,
+   "limiting_pairs": [],
+   "log_tail": [
+    "ready pose z=0.239 d=0.0 tilt=0"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95.25
+}

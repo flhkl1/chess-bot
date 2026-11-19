@@ -10,13 +10,14 @@ from ik_chess.world import SimWorld
 from ik_chess.geometry import layout_for
 
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-names = sys.argv[2:] or ["kripner@57"] + list(ps.SPECS)
+names = sys.argv[2:] or ["polyhaven_staunton@57"] + list(ps.SPECS)
 W, H = 1920, 1080
 
 
 def layout(n):
-    if n == "kripner@57":
-        return layout_for(0.057, "long", border=0.025, two_robots=True, near_gap=0.100)
+    if "@" in n:
+        b, s = n.split("@")
+        return layout_for(float(s) * 1e-3, "long", border=0.025, two_robots=True, near_gap=0.100, piece_set=b)
     return ps.layout_for_set(n)
 
 
@@ -47,8 +48,11 @@ for n in names:
     for k, nm in enumerate(order):
         d.qpos[w.qadr[nm]:w.qadr[nm] + 7] = [0.0 + (k - 3) * 0.055, L.center[1], L.board_top + 0.0005, 1, 0, 0, 0]
     mujoco.mj_forward(m, d)
+    for g in range(m.ngeom):            # hide both arms in the lineup (visual only)
+        if m.body(m.geom_bodyid[g]).name.startswith(("r0_", "r1_")):
+            m.geom_rgba[g, 3] = 0
     cam = mujoco.MjvCamera(); cam.type = mujoco.mjtCamera.mjCAMERA_FREE
-    cam.lookat = [0.0, L.center[1], L.board_top + 0.045]; cam.distance = 0.50; cam.azimuth = 90; cam.elevation = -8
+    cam.lookat = [0.0, L.center[1], L.board_top + 0.045]; cam.distance = 0.55; cam.azimuth = 90; cam.elevation = -6
     r.update_scene(d, camera=cam)
     cv2.imwrite(str(out / f"{n.replace('@','_')}_lineup.png"), caption(cv2.cvtColor(r.render(), cv2.COLOR_RGB2BGR), f"{n}: K Q R B N P + black K", sub))
     r.close(); print(n, "done", flush=True)
