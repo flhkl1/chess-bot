@@ -14,10 +14,13 @@ w = SimWorld(L, seed=4, arm="long", offset_frac=0.25, knight_tidy=True)
 rb = w.meta["robots"][k]
 tau = np.abs(z["qfrc_actuator"])
 print("board_top", round(L.board_top, 4), "board y range", round(L.center[1] - 4 * L.square, 3), round(L.center[1] + 4 * L.square, 3))
+prev = None
 for f in range(f0, f1, st):
     q = z["q"][f]
     w.d.qpos[:len(q)] = q
     mujoco.mj_kinematics(w.m, w.d)
     tcp = w.d.site_xpos[rb["site"]].copy()
     ql = [round(float(q[a]), 2) for a in rb["qadr"][:5]]
-    print(f, "TCP world", np.round(tcp, 3), "joints", ql, "tau%stall", np.round(tau[f][6 * k:6 * k + 5] / 2.94 * 100).astype(int).tolist())
+    spd = (np.linalg.norm(tcp - prev) / (st * float(z["frame_period_s"]))) if prev is not None else 0.0
+    prev = tcp
+    print(f, "TCP world", np.round(tcp, 3), "speed %.2f m/s" % spd, "joints", ql, "tau%stall", np.round(tau[f][6 * k:6 * k + 5] / 2.94 * 100).astype(int).tolist())

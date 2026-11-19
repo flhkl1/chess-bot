@@ -711,7 +711,10 @@ class Skills(Motion):
         goal = np.array(self.w.home_q[self.k], float).copy()
         goal[5] = q0[5]
         goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
-        chains = [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct, lifted arcs straight home, then via the ready pose
+        # fold first, then pan: raise/fold the arm to the parking shape at the CURRENT pan (it leaves the board's height first), then swing the folded arm to the
+        # parked pan. A pan swing with the arm still stretched at 2 cm above the board sweeps every piece in its arc (g004 ply 3: the whole black back rank).
+        fold = np.array([q0[0], goal[1], goal[2], goal[3], q0[4], q0[5]])
+        chains = [[fold, goal]] + [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct, lifted arcs straight home, then via the ready pose
         chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
         paths = []
         for chain in chains:
