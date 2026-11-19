@@ -107,6 +107,50 @@ def _scan(lab, q0, dr, s):
     return cv2.remap(lab, pts[:, 0].astype(np.float32)[None], pts[:, 1].astype(np.float32)[None], cv2.INTER_LINEAR)[0]
 
 
+def _dark_strip_edges(col, s, max_px=120.0):
+    """Edges (s_top, s_base) of a wall that is DARKER than both the board top and the table (black / dark-stained wall seen between a bright frame and the table,
+    also when it is only a few pixels wide): half-way crossings of the lightness on both sides of the lightness minimum. None if no such strip."""
+    L = cv2.GaussianBlur(col[:, 0][None].astype(np.float32), (0, 0), 2.0)[0]
+    m = (s > -6) & (s < max_px)
+    if not m.any():
+        return None
+    im = int(np.flatnonzero(m)[np.argmin(L[m])])
+    lmin = float(L[im])
+    lf = float(np.median(col[(s > -30) & (s < -12), 0]))
+    t = (s > s[im] + 10) & (s < s[im] + 25)
+    if not t.any():
+        return None
+    lt = float(np.median(col[t, 0]))
+    if not (lmin < 0.5 * min(lf, lt) and lf - lmin > 25 and lt - lmin > 25):
+        return None
+    lo, hi = 0.5 * (lf + lmin), 0.5 * (lmin + lt)
+    k = im
+    while k > 0 and L[k] < lo:
+        k -= 1
+    if k == 0:
+        return None
+    den = L[k + 1] - L[k]
+    sa = float(s[k] + (s[k + 1] - s[k]) * (lo - L[k]) / (den if abs(den) > 1e-6 else -1e-6))
+    k = im
+    while k < len(s) - 1 and L[k] < hi:
+        k += 1
+    if k == len(s) - 1:
+        return None
+    sb = float(s[k - 1] + (s[k] - s[k - 1]) * (hi - L[k - 1]) / max(L[k] - L[k - 1], 1e-6))
+    # the wall's step is sharp, the contact shadow and the frame's bevel are soft: snap each half-level crossing to the steepest point of the lightness within +-3 px
+    g = np.gradient(L, s)
+    for name in ("sa", "sb"):
+        c0 = sa if name == "sa" else sb
+        w = (s > c0 - 3.0) & (s < c0 + 3.0)
+        if w.any():
+            j = np.flatnonzero(w)[np.argmax(np.abs(g[w]))]
+            if name == "sa":
+                sa = float(s[j])
+            else:
+                sb = float(s[j])
+    return (sa, sb) if sb - sa >= 1.5 else None
+
+
 def _cross(dist, s, level, start):
     j = np.flatnonzero(dist[start:] > level)
     if len(j) == 0:
@@ -124,7 +168,7 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
     the border estimate (it only places the scan) and of the two-view plane height."""
     S = bm.square_mm
     c, u, v = _axes(bm)
-    ests = []
+    ests, bws, strips = [], [], []
     fcs = _fcams(cams, size, images, shifts)
     for name, im in images.items():
         cam = fcs[name]
@@ -146,23 +190,30 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
                 col = _scan(lab, p0[0], dr, s)
                 if col is None:
                     continue
+                edges = _dark_strip_edges(col, s)
+                used_strip = edges is not None
+                if edges is not None:
+                    sa, sb = edges
+                else:
+                    sa = sb = None
                 ctop = np.median(col[(s > -30) & (s < -12)], axis=0)
-                dtop = cv2.GaussianBlur(np.linalg.norm(col - ctop, axis=1)[None].astype(np.float32), (0, 0), 3.0)[0]
-                i0 = _cross(dtop, s, 8.0, int(np.searchsorted(s, -8.0)))
-                if i0 is None:
-                    continue
-                wall = np.median(col[(s > i0 + 6) & (s < i0 + 10)], axis=0)
-                Dw = float(np.linalg.norm(wall - ctop))
-                if Dw < 20.0:
-                    continue
-                sa = _cross(dtop, s, 0.5 * Dw, int(np.searchsorted(s, i0 - 6)))
-                dw = cv2.GaussianBlur(np.linalg.norm(col - wall, axis=1)[None].astype(np.float32), (0, 0), 3.0)[0]
-                plate = float(np.median(dw[s > 70]))
-                if plate < 20.0 or sa is None:
-                    continue
-                sb = _cross(dw, s, 0.5 * plate, int(np.searchsorted(s, i0 + 8)))
-                if sb is None:
-                    continue
+                if sa is None:
+                    dtop = cv2.GaussianBlur(np.linalg.norm(col - ctop, axis=1)[None].astype(np.float32), (0, 0), 3.0)[0]
+                    i0 = _cross(dtop, s, 8.0, int(np.searchsorted(s, -8.0)))
+                    if i0 is None:
+                        continue
+                    wall = np.median(col[(s > i0 + 6) & (s < i0 + 10)], axis=0)
+                    Dw = float(np.linalg.norm(wall - ctop))
+                    if Dw < 20.0:
+                        continue
+                    sa = _cross(dtop, s, 0.5 * Dw, int(np.searchsorted(s, i0 - 6)))
+                    dw = cv2.GaussianBlur(np.linalg.norm(col - wall, axis=1)[None].astype(np.float32), (0, 0), 3.0)[0]
+                    plate = float(np.median(dw[s > 70]))
+                    if plate < 20.0 or sa is None:
+                        continue
+                    sb = _cross(dw, s, 0.5 * plate, int(np.searchsorted(s, i0 + 8)))
+                    if sb is None:
+                        continue
                 db = cam.ray_dir(p0[0] + sb * dr)
                 dt = cam.ray_dir(p0[0] + sa * dr)
                 lam = (table_z - cam.centre[2]) / db[2]
@@ -172,12 +223,17 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
                     continue
                 mu = np.dot(n_out, B - cam.centre) / den
                 ests.append(float((cam.centre + mu * dt)[2] - table_z))
+                strips.append(used_strip)
+                bws.append(float(np.dot(n_out, B - c) - 4 * S))              # the wall is vertical: its base point on the table IS the board's outer edge
     if not ests:
         return dict(thickness_mm=None, sigma_mm=15.0, n=0)
     e = np.array(ests)
     med = float(np.median(e))
     mad = float(1.4826 * np.median(np.abs(e - med)))
-    return dict(thickness_mm=med, sigma_mm=float(max(0.7, mad / np.sqrt(max(len(e) / 2, 1)))), n=len(e), spread_mm=mad)
+    bw = np.array(bws)
+    bmed = float(np.median(bw))
+    bmad = float(1.4826 * np.median(np.abs(bw - bmed)))
+    return dict(thickness_mm=med, sigma_mm=float(max(0.7, mad / np.sqrt(max(len(e) / 2, 1)))), n=len(e), spread_mm=mad, border_wall_mm=bmed, border_wall_spread_mm=bmad, strip_frac=float(np.mean(strips)))
 
 
 def corner_shifts(bm, cams, corner_px, size):
@@ -205,8 +261,9 @@ def _plausible(th, z_two_view, tol=8.0):
 def _reliable(th, z_two_view=None):
     """>= 4 scans within 1 mm of each other, and (when given) consistent with the corner-only two-view height to 5 mm: a wrong but consistent edge
     (black wall on a black frame) must not become a hard prior."""
-    ok = th["thickness_mm"] is not None and th["n"] >= 4 and th.get("spread_mm", 9.0) < 1.0
-    return bool(ok and (z_two_view is None or abs(th["thickness_mm"] - z_two_view) < 5.0))
+    ok = th["thickness_mm"] is not None and th["n"] >= 4 and th.get("spread_mm", 9.0) < 3.0
+    tol = 8.0 if th.get("strip_frac", 0.0) >= 0.6 else 5.0           # a dark wall strip between a bright frame and the table is specific; the generic colour step is not
+    return bool(ok and (z_two_view is None or abs(th["thickness_mm"] - z_two_view) < tol))
 
 
 def refine_board(images, cams, corner_px, size):
@@ -231,6 +288,9 @@ def refine_board(images, cams, corner_px, size):
         br = measure_border(images, cams, bm, size, sh)
     elif th2["thickness_mm"] is not None and (th["thickness_mm"] is None or th2.get("spread_mm", 9) < th.get("spread_mm", 9)):
         th = th2
+    if th.get("border_wall_mm") is not None and _reliable(th, bm0.top_surface_z_mm) and th["n"] >= 4 and th.get("border_wall_spread_mm", 9.0) < 3.0 and 0.0 <= th["border_wall_mm"] <= 90.0:
+        # the wall base on the table plane is the outer edge, whatever the frame looks like (printed coordinates, inlays, a table-coloured frame)
+        br = dict(br, border_mm=float(th["border_wall_mm"]), sigma_mm=float(max(1.0, th["border_wall_spread_mm"] / np.sqrt(th["n"] / 2))), source="wall base")
     bm.border_mm = br["border_mm"]
     bm.thickness_mm = th["thickness_mm"]
     th["reliable"] = bool(_reliable(th, bm0.top_surface_z_mm))
