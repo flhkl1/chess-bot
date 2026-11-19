@@ -238,7 +238,7 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
     return out
 
 
-def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=6, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None):
+def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
     `indices`: frames to render (time-lapse), default all."""
     import tempfile
