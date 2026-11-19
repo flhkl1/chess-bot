@@ -73,6 +73,7 @@ def piece_mask(img, white: bool):
 
 
 BG_T = 9.0            # CIELab distance from the empty-board colour cloud of the square's class above which a pixel is "not board"
+SHADOW_K = (1.0, 0.8, 0.65, 0.55)
 PIECE_T = 26.0        # CIELab distance (L halved) from the target piece's own colour below which a non-board pixel counts as that piece
 
 
@@ -133,17 +134,18 @@ class BoardBackground:
         """-> (inside, nonboard) boolean images for the current view (call BEFORE rendering anything else with loc.r)."""
         loc = self.loc
         inside, light, edge = self._classes(R, t)
-        ref = _lab(self._empty_render())
+        ref_rgb = self._empty_render().astype(np.float32)
         rng = np.random.default_rng(0)
         trees = []
         for cls in (False, True):
             m = inside & ~edge & (light == cls)
-            pts = ref[m]
-            if len(pts) < 200:
+            rgb = ref_rgb[m]
+            if len(rgb) < 200:
                 return inside, None
-            if len(pts) > 6000:
-                pts = pts[rng.choice(len(pts), 6000, replace=False)]
-            trees.append(cKDTree(pts))
+            if len(rgb) > 3000:
+                rgb = rgb[rng.choice(len(rgb), 3000, replace=False)]
+            # the shadows of the pieces and of the arm are part of the expected background: the same colours at 80 / 65 / 55 % brightness
+            trees.append(cKDTree(np.concatenate([_lab(np.clip(rgb * k, 0, 255)[None])[0] for k in SHADOW_K])))
         return inside, (trees, light, edge)
 
     def nonboard(self, img, inside, bg):
