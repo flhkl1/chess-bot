@@ -43,9 +43,10 @@ for a, (k, t) in zip(ax, (("fenit", "Fenit (unseen sets, 299 photos)"), ("chessq
     a.set_xticks(x, [n for n, _ in S])
     a.set_title(t, fontsize=13)
     a.set_ylabel("boards fully right, %")
+ax[0].set_ylim(0, 72)
 ax[0].legend(loc="upper left", fontsize=11)
-f.suptitle("00 Twice the data helps every trunk on unseen sets; DINOv2-L on combined data reads 55% of Fenit boards exactly", fontsize=15)
-save(f, "00_overview", "Same recipe, three trunks, trained on the old data (13k boards) and on the #59 combined data (26k boards: full ChessReD, YunkerChess, ChessFlow, samryan18, harvest). Exact boards, %. Fenit gains +5 (S), +16 (B), +12 (L) points; ChessQ-50 (only 50 photos, automatic corners) is flat. DINOv2-L combined is the recommended reader.")
+f.suptitle("00 Twice the data: large gains on Fenit for every trunk; ChessQ-50 (50 photos) flat. DINOv2-L reads 55% of Fenit boards", fontsize=15)
+save(f, "00_overview", "Same recipe, three trunks, trained on the old data (13k boards) and on the #59 combined data (26k boards: full ChessReD, YunkerChess, ChessFlow, samryan18, harvest). Exact boards, %. Fenit gains +5 (S), +16 (B), +12 (L) points; ChessQ-50 (only 50 photos, automatic corners) is flat: B 32 to 30, L 36 to 32, S 10 to 24. DINOv2-L combined is the recommended reader.")
 
 f, ax = plt.subplots(figsize=(13, 3.6))
 ax.axis("off")
@@ -79,7 +80,7 @@ ax.axvline(0, color="k", lw=1)
 ax.set_yticks(range(3), [n for n, _ in rows_p[:3]])
 ax.set_xlabel("Fenit boards fully right, points gained from the combined data (95% CI, cluster bootstrap)")
 ax.legend(loc="lower right", fontsize=11)
-ax.set_title("02 Fenit: the gain from more data is real for all three trunks", fontsize=15)
+ax.set_title("02 Fenit: the gain holds for all three on all 299 photos (S only just);\nthe 45-60 deg robot band is wider and includes 0 for L", fontsize=15)
 save(f, "02_paired_fenit", "Paired difference combined minus old data on Fenit, bootstrap over 133 clusters of near-identical photos. S +5.7 (0.4 to 11.1), B +15.7 (11.5 to 22.3), L +12.4 (6.7 to 17.2). At 45-60 deg (the robot camera band, 83 photos) the intervals are wider: L +9.6 (0 to 22). DINOv2-L combined is +5.4 points over DINOv2-B combined (0.4 to 10.0).")
 
 # worst boards
