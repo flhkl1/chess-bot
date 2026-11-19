@@ -851,16 +851,1199 @@
    "paused": false,
    "state_restores": 0,
    "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 8,
+   "san": "Ba6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.3759107450961507,
+   "sim_s": 16.41999999999733,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "a6",
+     "score": 0.7357309862153018,
+     "measured_mm": 3.046309242345552,
+     "before_mm": 3.375910845806949,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     5.14
+    ],
+    [
+     "released",
+     6.74
+    ],
+    [
+     "pressed",
+     8.76
+    ],
+    [
+     "home",
+     16.42
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 1405,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "c8a6",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 1469,
+     "t": 5.14,
+     "arm": 0,
+     "piece": "b_B_0",
+     "sq": "c8",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 1489,
+     "t": 6.74,
+     "arm": 0,
+     "piece": "b_B_0",
+     "sq": "a6",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 1514,
+     "t": 8.76,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 1610,
+     "t": 16.42,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 1610,
+     "t": 16.42,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "c8a6 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 2.19,
+   "clear_violations": [
+    [
+     "retreat",
+     2.19
+    ]
+   ],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 9,
+   "san": "Qc2",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.24073326070713,
+   "sim_s": 17.020000000008707,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c2",
+     "score": 0.8762611297405205,
+     "measured_mm": 9.265527507918724,
+     "before_mm": 9.24073331196782,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     5.14
+    ],
+    [
+     "released",
+     6.98
+    ],
+    [
+     "pressed",
+     9.4
+    ],
+    [
+     "home",
+     17.02
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 1610,
+     "t": 0.0,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "d1c2",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 1674,
+     "t": 5.14,
+     "arm": 1,
+     "piece": "w_Q_0",
+     "sq": "d1",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 1697,
+     "t": 6.98,
+     "arm": 1,
+     "piece": "w_Q_0",
+     "sq": "c2",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 1728,
+     "t": 9.4,
+     "arm": 1,
+     "piece": null,
+     "sq": "button:w",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 1823,
+     "t": 17.02,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 1823,
+     "t": 17.02,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "d1c2 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 1000.0,
+   "clear_violations": [],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 10,
+   "san": "c5",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.701986671121667,
+   "sim_s": 16.780000000008584,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c5",
+     "score": 0.6820366214491967,
+     "measured_mm": 2.9427877939124323,
+     "before_mm": 3.702802013548128,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     5.24
+    ],
+    [
+     "released",
+     7.02
+    ],
+    [
+     "pressed",
+     9.04
+    ],
+    [
+     "home",
+     16.78
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 1823,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "c7c5",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 1888,
+     "t": 5.24,
+     "arm": 0,
+     "piece": "b_P_2",
+     "sq": "c7",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 1911,
+     "t": 7.02,
+     "arm": 0,
+     "piece": "b_P_2",
+     "sq": "c5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 1936,
+     "t": 9.04,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 2033,
+     "t": 16.78,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 2033,
+     "t": 16.78,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "c7c5 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 2.18,
+   "clear_violations": [
+    [
+     "retreat",
+     2.18
+    ]
+   ],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 11,
+   "san": "d5",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.7290415332052085,
+   "sim_s": 16.50000000000844,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.7162185227691759,
+     "measured_mm": 1.76918060129543,
+     "before_mm": 1.7272656306792449,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     5.08
+    ],
+    [
+     "released",
+     6.92
+    ],
+    [
+     "pressed",
+     8.86
+    ],
+    [
+     "home",
+     16.5
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 2033,
+     "t": 0.0,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "d4d5",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 2096,
+     "t": 5.08,
+     "arm": 1,
+     "piece": "w_P_3",
+     "sq": "d4",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 2119,
+     "t": 6.92,
+     "arm": 1,
+     "piece": "w_P_3",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 2143,
+     "t": 8.86,
+     "arm": 1,
+     "piece": null,
+     "sq": "button:w",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 2239,
+     "t": 16.5,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 2239,
+     "t": 16.5,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "d4d5 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 1000.0,
+   "clear_violations": [],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 12,
+   "san": "exd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.3827373828802583,
+   "sim_s": 19.84000000001015,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.6700706011659276,
+     "measured_mm": 2.9274562336608874,
+     "before_mm": 3.384305648780979,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     4.36
+    ],
+    [
+     "released",
+     6.02
+    ],
+    [
+     "pick_start",
+     6.02
+    ],
+    [
+     "grasped",
+     8.9
+    ],
+    [
+     "released",
+     10.72
+    ],
+    [
+     "pressed",
+     12.76
+    ],
+    [
+     "home",
+     19.84
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 2239,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "e6d5",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 2293,
+     "t": 4.36,
+     "arm": 0,
+     "piece": "w_P_3",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 2314,
+     "t": 6.02,
+     "arm": 0,
+     "piece": "w_P_3",
+     "sq": "tray:0:1",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 2350,
+     "t": 8.9,
+     "arm": 0,
+     "piece": "b_P_4",
+     "sq": "e6",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 2373,
+     "t": 10.72,
+     "arm": 0,
+     "piece": "b_P_4",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 2398,
+     "t": 12.76,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 2487,
+     "t": 19.84,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 2487,
+     "t": 19.84,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "e6d5 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": -0.2,
+   "clear_violations": [
+    [
+     "approach",
+     -0.2
+    ]
+   ],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 13,
+   "san": "cxd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.5608076843834087,
+   "sim_s": 20.420000000010447,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.7225474248703894,
+     "measured_mm": 2.900000000000002,
+     "before_mm": 3.5600989790819706,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     5.02
+    ],
+    [
+     "released",
+     6.6
+    ],
+    [
+     "pick_start",
+     6.6
+    ],
+    [
+     "grasped",
+     9.32
+    ],
+    [
+     "released",
+     10.84
+    ],
+    [
+     "pressed",
+     12.78
+    ],
+    [
+     "home",
+     20.42
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 2487,
+     "t": 0.0,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "c4d5",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 2550,
+     "t": 5.02,
+     "arm": 1,
+     "piece": "b_P_4",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 2569,
+     "t": 6.6,
+     "arm": 1,
+     "piece": "b_P_4",
+     "sq": "tray:1:1",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 2603,
+     "t": 9.32,
+     "arm": 1,
+     "piece": "w_P_2",
+     "sq": "c4",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 2622,
+     "t": 10.84,
+     "arm": 1,
+     "piece": "w_P_2",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 2647,
+     "t": 12.78,
+     "arm": 1,
+     "piece": null,
+     "sq": "button:w",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 2742,
+     "t": 20.42,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 2742,
+     "t": 20.42,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "c4d5 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": -0.4,
+   "clear_violations": [
+    [
+     "approach",
+     -0.4
+    ]
+   ],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 14,
+   "san": "Bb7",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.8816464526195522,
+   "sim_s": 18.92000000000968,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "b7",
+     "score": 0.7531231814045934,
+     "measured_mm": 1.2649110640673615,
+     "before_mm": 1.8816464619497313,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     7.28
+    ],
+    [
+     "released",
+     8.8
+    ],
+    [
+     "pressed",
+     11.08
+    ],
+    [
+     "home",
+     18.92
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 2742,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "a6b7",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 2833,
+     "t": 7.28,
+     "arm": 0,
+     "piece": "b_B_0",
+     "sq": "a6",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 2852,
+     "t": 8.8,
+     "arm": 0,
+     "piece": "b_B_0",
+     "sq": "b7",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 2881,
+     "t": 11.08,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 2979,
+     "t": 18.92,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 2979,
+     "t": 18.92,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "a6b7 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 1000.0,
+   "clear_violations": [],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 15,
+   "san": "Bg2",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.4321218993070666,
+   "sim_s": 16.020000000008196,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "g2",
+     "score": 0.7441605188510093,
+     "measured_mm": 1.392838827718382,
+     "before_mm": 1.4321219330844652,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.62
+    ],
+    [
+     "released",
+     5.48
+    ],
+    [
+     "pressed",
+     8.4
+    ],
+    [
+     "home",
+     16.02
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 2979,
+     "t": 0.0,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "f1g2",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 3024,
+     "t": 3.62,
+     "arm": 1,
+     "piece": "w_B_1",
+     "sq": "f1",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 3047,
+     "t": 5.48,
+     "arm": 1,
+     "piece": "w_B_1",
+     "sq": "g2",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 3084,
+     "t": 8.4,
+     "arm": 1,
+     "piece": null,
+     "sq": "button:w",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 3179,
+     "t": 16.02,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 3179,
+     "t": 16.02,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "f1g2 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": 2.19,
+   "clear_violations": [
+    [
+     "retreat",
+     2.19
+    ]
+   ],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 16,
+   "san": "Nxd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 7.417939064288933,
+   "sim_s": 21.21999999998303,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": -0.0048591127073521305,
+     "measured_mm": 7.026378868236474,
+     "before_mm": 7.417206068269375,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     4.94
+    ],
+    [
+     "released",
+     6.7
+    ],
+    [
+     "pick_start",
+     6.7
+    ],
+    [
+     "grasped",
+     9.82
+    ],
+    [
+     "released",
+     11.4
+    ],
+    [
+     "pressed",
+     13.52
+    ],
+    [
+     "home",
+     21.22
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 3179,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "f6d5",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 3241,
+     "t": 4.94,
+     "arm": 0,
+     "piece": "w_P_2",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 3263,
+     "t": 6.7,
+     "arm": 0,
+     "piece": "w_P_2",
+     "sq": "tray:0:2",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 3302,
+     "t": 9.82,
+     "arm": 0,
+     "piece": "b_N_1",
+     "sq": "f6",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 3321,
+     "t": 11.4,
+     "arm": 0,
+     "piece": "b_N_1",
+     "sq": "d5",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 3348,
+     "t": 13.52,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 3444,
+     "t": 21.22,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 3444,
+     "t": 21.22,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "f6d5 ok",
+     "attempt": 0
+    }
+   ],
+   "min_clear_mm": -0.24,
+   "clear_violations": [
+    [
+     "approach",
+     -0.24
+    ],
+    [
+     "retreat",
+     2.18
+    ]
+   ],
+   "err_king_mm": NaN,
+   "err_rook_mm": NaN,
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
   }
  ],
  "clock": {
-  "episodes": 7,
-  "registered": 7,
-  "switches": 7,
+  "episodes": 16,
+  "registered": 16,
+  "switches": 16,
   "ignored": 0,
   "missed": 0,
-  "rem_w": 1483.2000000000517,
-  "rem_b": 1474.3800000000506,
+  "rem_w": 1445.6200000001222,
+  "rem_b": 1438.8200000001284,
   "flag": {
    "w": false,
    "b": false
