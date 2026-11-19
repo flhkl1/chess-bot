@@ -346,6 +346,7 @@ class Player:
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
         mo.no_relax = True
+        mc0, mo.min_clear = mo.min_clear, max(mo.min_clear, 0.0025)       # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
         try:
             mo.pick(name, est)
             mo.place(c, where=("sq", sq))
@@ -362,6 +363,7 @@ class Player:
                     raise
         finally:
             mo.no_relax = False
+            mo.min_clear = mc0
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
