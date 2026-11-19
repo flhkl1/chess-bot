@@ -177,7 +177,7 @@ def test_real_ill_conditioned_waypoints_do_not_overshoot():
 
 
 def test_tcp_monitor_is_cartesian_and_clearance_aware():
-    """A TCP deviation of a few mm passes in free space (cap 25 mm) but freezes the arm when the planned clearance is barely above it (cap = clearance - 2 mm)."""
+    """A TCP deviation of a few mm passes in free space (cap 60 mm) but freezes the arm when the planned clearance is barely above it (cap = clearance - 2 mm)."""
     from ik_chess.arm import TrackingError
     w, mo = _world()
     srv = mo.srv

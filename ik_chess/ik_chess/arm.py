@@ -233,7 +233,7 @@ class Servo:
             self._jl = (np.array(lo), np.array(hi))
         return self._jl
 
-    TCP_DEV_MAX = float(_os.environ.get("IK_TCP_DEV_MAX", "0.025"))        # m: free-space cap on the TCP's deviation from the planned TCP
+    TCP_DEV_MAX = float(_os.environ.get("IK_TCP_DEV_MAX", "0.060"))        # m: free-space cap on the TCP deviation from the planned TCP (clean 15-ply game: p99 22 mm, max 47.5 mm in free space)
     TCP_CLEAR_MARGIN = 0.002                                               # m: near a piece the cap is (planned clearance - this)
     TCP_DEV_FLOOR = float(_os.environ.get("IK_TCP_DEV_FLOOR", "0.003"))    # m: never tighter than this (grasping/pressing are in contact by design)
 
