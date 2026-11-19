@@ -1,7 +1,7 @@
 """Build the feh deck results/ik_chess/feh/ (PNG slides + captions/<name>.txt) from results/ik_chess/eval/*.jsonl,
 ik_chess/demos/*.json|mp4, results/ik_chess/opera/*.json and the motion json files. Re-run after new data lands:
   python ik_chess/scripts/make_deck.py        (from the repo root)
-View: feh -F -D 8 --info 'cat results/ik_chess/feh/captions/$(basename %f .png).txt' results/ik_chess/feh/*.png  (see feh/show.sh)"""
+View: feh -F -D 8 --info 'cat results/ik_chess/feh/captions/$(basename %F .png).txt' results/ik_chess/feh/*.png  (see feh/show.sh)"""
 import glob, json, os, sys
 from pathlib import Path
 import cv2
@@ -238,7 +238,7 @@ def main():
         if rs:
             eval_slides(rs, tag, n)
             n += 1
-    (OUT / "show.sh").write_text("#!/bin/sh\ncd \"$(dirname \"$0\")\" && feh -F -D 8 --info 'cat captions/$(basename %f .png).txt' *.png\n")
+    (OUT / "show.sh").write_text("#!/bin/sh\ncd \"$(dirname \"$0\")\" && feh -F -D 8 --info 'cat captions/$(basename %F .png).txt' *.png\n")
     os.chmod(OUT / "show.sh", 0o755)
 
 

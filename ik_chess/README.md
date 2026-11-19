@@ -48,7 +48,7 @@ Licences: `ik_chess/assets/so101/LICENSE-vla-chess-Apache-2.0` (arm model and co
 ## Results & presentation
 (kept up to date as results land; status of every item is in `docs/REPORT.md`)
 - Deck (feh): `results/ik_chess/feh/` (slides `NN-MM_name.png`, one caption each in `captions/<name>.txt`).
-  View: `results/ik_chess/feh/show.sh` (= `feh -F -D 8 --info 'cat captions/$(basename %f .png).txt' *.png` from that folder).
+  View: `results/ik_chess/feh/show.sh` (= `feh -F -D 8 --info 'cat captions/$(basename %F .png).txt' *.png` from that folder).
   Regenerate from the eval jsonl / demo files: `python ik_chess/scripts/make_deck.py` (repo root).
 - Demo videos (`ik_chess/demos/`, H.264): per-move-type clips (`normal`, `capture`, `castle_k`, `castle_q`, `ep`, `promo`, `adjust`; `_ext` = extended arm,
   `_long` = final long arm), the Opera Game, and the full AlphaZero vs Stockfish 8 game (`alphazero_stockfish8.mp4`, `_timelapse.mp4`, `_final.gif`).
