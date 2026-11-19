@@ -201,8 +201,10 @@ def main():
             plies = [p for p in g.plies() if not a.plies or p["ply"] in a.plies]
             eps = {p["ply"]: g.episode(p) for p in plies}
             pf = Path(str(prefix) + "_perturb.json")
-            pert = json.load(open(pf))["plies"] if pf.exists() else {}
-            games[prefix.name] = dict(arbiter_commit=None, source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
+            pj = json.load(open(pf)) if pf.exists() else {}
+            pert = pj.get("plies", {})
+            game_pin = pj.get("pin_commit") or (pin.read_text().strip() if pin.exists() else None)
+            games[prefix.name] = dict(ik_pin_commit=game_pin, arbiter_commit=None, source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
             af = Path(str(prefix) + "_arbiter.json")
             audit = json.load(open(af)) if af.exists() else {}
             viol = audit.get("violations") if af.exists() else None
@@ -229,7 +231,7 @@ def main():
                 t2 = time.time()
                 ds.save_episode()
                 T_ACC.append((len(S), t_render, t2 - t1, time.time() - t2))
-                labels[len(labels)] = dict(game=prefix.name, hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")), ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
+                labels[len(labels)] = dict(game=prefix.name, ik_pin_commit=game_pin, arbiter_commit=games[prefix.name]["arbiter_commit"], hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")), ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
                                            err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
                                            eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S),

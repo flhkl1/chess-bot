@@ -1,6 +1,6 @@
 # Repro table: IK-player failures in the IK-teaches-VLA smoke chunks (2026-11-19)
 
-Pin: ik-chess `23dd3023c17c2f4a90722dc07309cae3edba1b06` (extracted copy `data/ikteach/pin`; chunk 01 ran on an EARLIER pin a87d64a2 only for its first export attempt, all six games below ran on 23dd3023). Long arm, `--mode wrist --adjust --retries 3`, 57 mm squares. Games are Lichess CC0 prefixes (`data/ikteach/plan/games/gNNN.pgn`). My wrapper `gen_games.py` perturbs ~20% of plies from outside the planner (offset / late_close / nudge, logged in `<prefix>_perturb.json`); a perturbed ply near a failure is flagged below.
+Pin: ik-chess `23dd3023c17c2f4a90722dc07309cae3edba1b06` (extracted copy `data/ikteach/pin`).. The g004 knock was reproduced by the IK agent and by my reruns (jobs 2101, 2102) on 23dd3023. Long arm, `--mode wrist --adjust --retries 3`, 57 mm squares. Games are Lichess CC0 prefixes (`data/ikteach/plan/games/gNNN.pgn`). My wrapper `gen_games.py` perturbs ~20% of plies from outside the planner (offset / late_close / nudge, logged in `<prefix>_perturb.json`); a perturbed ply near a failure is flagged below.
 
 | game | ply | SAN | kind | piece set | border | seed | oracle | scan | perturbed plies (type) | failure text | job / log |
 |---|---|---|---|---|---|---|---|---|---|---|---|
