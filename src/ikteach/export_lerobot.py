@@ -150,6 +150,7 @@ def main():
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--stream", action="store_true", help="lerobot streaming (background-thread) encoding: no PNG round trip per frame (Linux only; the stock macOS collector turned it off)")
+    ap.add_argument("--queue", type=int, default=1500, help="streaming encoder queue (frames): lerobot DROPS frames when it is full; the export fails if any were dropped")
     ap.add_argument("--crf", type=float, default=None, help="AV1 CRF (lerobot default and the stock dataset: 30); higher = smaller files")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--size", type=int, nargs=2, default=(640, 360))
@@ -165,8 +166,17 @@ def main():
              "observation.images.overhead": img, "observation.images.wrist": img}
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; refusing to overwrite")
+    import logging
+
+    class _Drop(logging.Handler):
+        n = 0
+
+        def emit(self, rec):
+            if "dropped" in rec.getMessage():
+                _Drop.n += 1
+    logging.getLogger("lerobot.datasets.video_utils").addHandler(_Drop())
     ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
-                               use_videos=True, streaming_encoding=a.stream,
+                               use_videos=True, streaming_encoding=a.stream, encoder_queue_maxsize=a.queue,
                                **({"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}))
     labels, games, rejected = {}, {}, []
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
@@ -224,6 +234,10 @@ def main():
                                            corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
                 print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
     ds.finalize()
+    n_frames = sum(e["frames"] for e in labels.values())
+    info = json.load(open(a.out / "meta" / "info.json"))
+    if _Drop.n or info["total_frames"] != n_frames or info["total_episodes"] != len(labels):
+        raise SystemExit(f"EXPORT CORRUPT: {_Drop.n} dropped-frame warnings, info says {info['total_episodes']} episodes / {info['total_frames']} frames, expected {len(labels)} / {n_frames}")
     if T_ACC:
         fr = sum(t[0] for t in T_ACC)
         print(f"TIMING frames {fr}: render {sum(t[1] for t in T_ACC):.0f} s (worker cpu, {fr / max(1e-9, sum(t[1] for t in T_ACC)):.1f} f/s per worker), add_frame {sum(t[2] for t in T_ACC):.0f} s, save_episode/encode {sum(t[3] for t in T_ACC):.0f} s ({fr / max(1e-9, sum(t[3] for t in T_ACC)):.1f} f/s)", flush=True)
