@@ -257,6 +257,7 @@ def render_wrist_views(case: Case, squares, rng, err=(0.7, 2.0), n_samples=40000
         d = mujoco.MjData(m)
         d.qpos[:] = w.d.qpos
         best = []
+        stats = {}
         from scipy.optimize import least_squares
         pan_xy = L.robot_pan_axis(kr)
         pan0 = np.arctan2(c[0] - pan_xy[0] * 1000, c[1] - pan_xy[1] * 1000)
@@ -277,31 +278,33 @@ def render_wrist_views(case: Case, squares, rng, err=(0.7, 2.0), n_samples=40000
             f_ = 0.5 * wsize[1] / np.tan(np.deg2rad(m.cam_fovy[cid]) / 2)
             return Camera("wrist", [[f_, 0, wsize[0] / 2 - 0.5], [0, f_, wsize[1] / 2 - 0.5], [0, 0, 1]], np.zeros(5), T_)
 
-        # inverse kinematics of the VIEW: eye 12-22 cm from the piece at 8-25 deg elevation, from the robot side and 40-80 deg to either side, looking
-        # at the piece's mid height with the image vertical vertical; several joint seeds each
-        for az in np.deg2rad([0, 35, -35, 70, -70, 110, -110]):
-            rot = np.array([[np.cos(az), -np.sin(az)], [np.sin(az), np.cos(az)]])
-            hdir = rot @ out_dir
-            for dist_, el in ((0.16, 10.0), (0.20, 18.0), (0.14, 25.0)):
-                eye = mid + dist_ * np.r_[np.cos(np.deg2rad(el)) * hdir, np.sin(np.deg2rad(el))]
-                want = (mid - eye) / np.linalg.norm(mid - eye)
-
-                def res(q):
-                    p_, R_ = cam_state(q)
-                    return np.r_[(p_ - eye) * 25.0, (-R_[:, 2] - want) * 4.0, R_[2, 0] * 3.0]
-
-                for _ in range(4):
-                    q0 = rng.uniform(ARM.LO, ARM.HI)
-                    q0[0] = np.clip(pan0 + rng.normal(0, 0.3), ARM.LO[0], ARM.HI[0])
-                    try:
-                        sol = least_squares(res, q0, bounds=(ARM.LO, ARM.HI), max_nfev=40)
-                    except Exception:      # noqa: BLE001
-                        continue
-                    if sol.cost < 0.02:
-                        p_, R_ = cam_state(sol.x)
-                        scv = view_score(FastCam(to_cam(R_, p_), wsize), c[:2], L.board_top * 1000.0, hprior)
-                        if np.isfinite(scv):
-                            best.append((scv, sol.x.copy()))
+        # inverse kinematics of the VIEW (a 5-joint arm cannot hit an arbitrary 6-DoF camera pose, so only what the look needs is constrained): the piece's
+        # mid-height point on the optical axis (2 residuals), at 14-25 cm (1), image vertical vertical (1), camera not looking down steeper than 28 deg (1)
+        for dist_ in (0.16, 0.20, 0.25):
+            def res(q, dist_=dist_):
+                p_, R_ = cam_state(q)
+                pc = R_.T @ (mid - p_)                       # MuJoCo camera frame: x right, y up, z backward
+                d_ = -pc[2]
+                el = np.arctan2(mid[2] - p_[2], np.linalg.norm(mid[:2] - p_[:2]))        # > 0: the camera is below the point (looks up)
+                steep = max(0.0, -el - np.deg2rad(55.0))
+                return np.r_[5.0 * pc[0] / max(d_, 0.02), 5.0 * pc[1] / max(d_, 0.02), 25.0 * (d_ - dist_), 3.0 * R_[2, 0], 6.0 * steep]
+            for _ in range(25):
+                q0 = rng.uniform(ARM.LO, ARM.HI)
+                q0[0] = np.clip(pan0 + rng.normal(0, 0.3), ARM.LO[0], ARM.HI[0])
+                try:
+                    sol = least_squares(res, q0, bounds=(ARM.LO, ARM.HI), max_nfev=60)
+                except Exception:      # noqa: BLE001
+                    continue
+                if sol.cost < stats.get("min_cost", 1e9):
+                    stats["min_cost"] = float(sol.cost)
+                    stats["best_res"] = [round(float(x), 2) for x in res(sol.x)]
+                    stats["best_q"] = [round(float(x), 2) for x in sol.x]
+                if sol.cost < 0.15:
+                    stats["n_sol"] = stats.get("n_sol", 0) + 1
+                    p_, R_ = cam_state(sol.x)
+                    scv = view_score(FastCam(to_cam(R_, p_), wsize), c[:2], L.board_top * 1000.0, hprior)
+                    if np.isfinite(scv):
+                        best.append((scv, sol.x.copy()))
         # fallback: random joint samples scored by view_score
         for _ in range(0 if best else n_samples // 4):
             q = rng.uniform(ARM.LO, ARM.HI)
@@ -311,6 +314,7 @@ def render_wrist_views(case: Case, squares, rng, err=(0.7, 2.0), n_samples=40000
             if np.isfinite(sc):
                 best.append((sc, q.copy()))
         best.sort(key=lambda a: -a[0])
+        print(f"wrist {sq}: {len(best)} candidate views from the view IK / random search; IK stats {stats}", flush=True)
         chosen = None
         tname = next(n for n, p_ in case.gt["pieces"].items() if p_["square"] == sq)
         tbody = w.bid[tname]
@@ -340,6 +344,7 @@ def render_wrist_views(case: Case, squares, rng, err=(0.7, 2.0), n_samples=40000
                 chosen = (sc, q)
                 break
         if chosen is None:
+            print(f"wrist {sq}: no view passes the line-of-sight / contact checks", flush=True)
             continue
         sc, q = chosen
         w.servos[kr].set_pose(np.append(q, 0.3))

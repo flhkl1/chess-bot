@@ -15,7 +15,7 @@ from .lathe import FastCam
 from .segment import segment
 
 
-def view_score(cam: FastCam, c_xy, z0, h_prior=100.0, r_prior=22.0, max_elev_deg=30.0):
+def view_score(cam: FastCam, c_xy, z0, h_prior=100.0, r_prior=22.0, max_elev_deg=60.0):
     """Higher is better; -inf if the piece's base and top points are not both inside the image with a margin or the camera looks down too steeply."""
     W, H = cam.size
     P = np.array([[c_xy[0], c_xy[1], z0 + 2.0], [c_xy[0], c_xy[1], z0 + h_prior]])
