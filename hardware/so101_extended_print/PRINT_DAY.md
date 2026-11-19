@@ -42,13 +42,13 @@ Projects: `slicer/bambu_x1c_projects/ASA/` (open in Bambu Studio or OrcaSlicer; 
 | Session | # | Plate | Time | Filament | Check before moving on |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 1 | `0_fit_gauges` (ASA; ASA shrinks more than PLA) | 25 m | 11 g | servo fits `Gauge_0` snug (firm hand pressure, no rattle); if not, change hole compensation (`PRINT_SETTINGS.md`) |
-| 1 | 2 | `1_forearm_plus150` (follower forearm, 281 mm) **the warp test: print this first** | 3 h 53 m | 94 g | no corner lift, no layer splitting, pockets and horn holes clean. If it warps: stop, fix drying / brim / door, or fall back to the PLA set |
-| 2 | 3 | `1_upper_arm_plus140` (follower upper arm **with the spring ear**, 282 mm) | 6 h 02 m | 141 g | stay for the first layers; pockets, horn holes, the octagon pins (not stringy), then dry-fit and measure sag (T1) |
+| 1 | 2 | `1_forearm_plus150` (follower forearm, 281 mm) **the warp test: print this first** | 4 h 38 m | 95 g | no corner lift, no layer splitting, pockets and horn holes clean. If it warps: stop, fix drying / brim / door, or fall back to the PLA set |
+| 2 | 3 | `1_upper_arm_plus140` (follower upper arm **with the spring ear**, 282 mm) | 7 h 39 m | 141 g | stay for the first layers; pockets, horn holes, the octagon pins (not stringy), then dry-fit and measure sag (T1) |
 | 2 | 4 | `1_shoulder_bracket_springpost` (replaces the stock `Rotation_Pitch`; holds the shoulder servo continuously) | 3 h 11 m | 66 g | strut flat in the layers, pin vertical |
 | 2 | 5 | `7_base_capture_frame` | 1 h 45 m | 40 g | the stock base drops in with 0.3 mm clearance |
 | 2 | 6 | `2_wrist_camera_mount` (PLA, default print: our code #30 assumes it) | 31 m | 14 g | |
 
-Totals (follower, ASA): 15 h 16 m and 352 g for gauges, forearm, upper arm, bracket and frame; 15 h 47 m and 366 g with the wrist mount. **PLA fallback (bring-up, X1C):** `slicer/bambu_x1c_projects/PLA/` (forearm 3 h 53 m / 117 g, upper arm 5 h 47 m / 174 g, bracket 3 h 08 m / 81 g, frame 1 h 43 m / 49 g); **log the pocket-wall temperature (T7) and reprint in ASA if it exceeds 50 C.** **MK3S+ (PLA, two-piece links):** `slicer/prusa_mk3s_projects/PLA/` (see `slicer/projects_estimates.json`; piece B of the upper arm is 13 h 25 m with the modifiers: expect to print one piece per session).
+Totals (follower, ASA): 17 h 37 m and 353 g for gauges, forearm, upper arm, bracket and frame; 18 h 08 m and 367 g with the wrist mount. (The 40% infill modifier over the long spans adds about 1 h 10 m and 8 g to the forearm and 2 h 20 m and 8 g to the upper arm for 18-20% less link rotation, see `MATERIALS.md` section 4; to skip it, delete the "span stiffness" modifier in Bambu Studio's object list.) **PLA fallback (bring-up, X1C):** `slicer/bambu_x1c_projects/PLA/` (forearm 4 h 38 m / 118 g, upper arm 7 h 24 m / 174 g, bracket 3 h 08 m / 81 g, frame 1 h 43 m / 49 g); **log the pocket-wall temperature (T7) and reprint in ASA if it exceeds 50 C.** **MK3S+ (PLA, two-piece links):** `slicer/prusa_mk3s_projects/PLA/` (see `slicer/projects_estimates.json`; piece B of the upper arm is 13 h 25 m with the modifiers: expect to print one piece per session).
 
 ## Sag check on the first link
 

@@ -54,20 +54,43 @@ How to read it:
 
 The long one-piece links (282 / 281 mm) fit only the X1C. The MK3S+ files in `slicer/prusa_mk3s_projects/PLA/` are the two-piece fallback (PLA only, see `README.md` "Two-piece links").
 
-## 4. Per-region strength: modifiers, not a different plastic
+## 4. Per-region strength: what the FE says about perimeters and infill
 
-The slicer lets you raise perimeters and infill inside a modifier volume while the rest of the part keeps its cheap settings. The FE model has a per-element shell fraction, so it can quantify the effect (run: `STRUCT_WALLS=n STRUCT_INFILL_E=x python run_fe.py ... --mat ASA_TDS --tag ...`; the tag table below). Where: the places the structural study found weakest.
+The slicer can raise perimeters and infill inside a modifier volume while the rest of the part keeps cheap settings. The FE model has a per-element shell fraction, so the effect can be measured (ASA, 2.4 mm bricks, same load cases; run with `STRUCT_WALLS=n STRUCT_INFILL_E=x run_fe.py ... --mat ASA_TDS --tag ...`, aggregated by `region_study.py`, results in `results/structural/materials/region_study.json`). Minimum safety factor in the region, sustained / transient (targets 3 / 2); rotation = distal rotation of the link at the far pose, proportional to the TCP sag it causes:
 
-| region | why | modifier in the project files |
+Upper arm (with the spring ear):
+
+| variant | yoke / horn holes | servo-pocket end | long span | transitions incl. spring-ear root | rotation (mrad) |
+| --- | --- | --- | --- | --- | --- |
+| 4 walls, 20% (baseline) | 4.2 / 3.0 | 25.4 / 4.6 | 12.5 / 7.6 | 15.6 / 8.8 | 6.79 |
+| 6 walls, 20% | 4.3 / 3.0 | 31.1 / 5.0 | 13.2 / 8.7 | 17.7 / 9.5 | 6.30 (-7%) |
+| 8 walls, 20% | 4.3 / 3.0 | 32.1 / 5.1 | 13.5 / 9.1 | 18.3 / 9.8 | 6.07 (-11%) |
+| 4 walls, 40% | 4.3 / 3.1 | 28.5 / 5.0 | 14.3 / 8.9 | 21.2 / 9.4 | 5.46 (-20%) |
+| 6 walls, 40% | 4.4 / 3.1 | 32.8 / 5.2 | 14.8 / 10.0 | 24.5 / 9.9 | 5.21 (-23%) |
+
+Forearm:
+
+| variant | yoke / horn holes | servo-pocket end | long span | transitions | rotation (mrad) |
+| --- | --- | --- | --- | --- | --- |
+| 4 walls, 20% (baseline) | 12.0 / 4.8 | 114 / 16.8 | 27.0 / 10.9 | 35.6 / 13.9 | 5.17 |
+| 6 walls, 20% | 12.1 / 4.8 | 119 / 14.1 | 27.9 / 11.1 | 36.7 / 14.2 | 4.73 (-8%) |
+| 8 walls, 20% | 12.1 / 4.9 | 121 / 21.6 | 29.2 / 11.7 | 37.3 / 14.5 | 4.49 (-13%) |
+| 4 walls, 40% | 13.9 / 5.6 | 118 / 20.4 | 29.6 / 11.9 | 44.3 / 17.2 | 4.23 (-18%) |
+| 6 walls, 40% | 13.9 / 5.6 | 122 / 19.8 | 31.0 / 12.5 | 45.2 / 17.7 | 4.00 (-23%) |
+
+Findings (this refutes the folk rule "more perimeters at the weak spots"):
+1. **The weak spot is not helped by perimeters or infill.** The yoke (horn holes) interlayer SF is 4.2 sustained / 3.0 transient on the upper arm in every variant (+-5%): the prongs are already solid shell, so the limit is the layer adhesion of the material and the print orientation, not the wall count. The cures for that spot are the material (ASA's heat and creep margin: section 2) and, if the T2 horn-torque test shows cracks, printing the yoke piece standing on its cheek (as was done for the old leader pieces; the splice makes this possible).
+2. **Every region already meets the targets** with the baseline (4 walls, 20%): upper-arm minimum 4.2 sustained (3 target) and 3.0 transient (2). The spring-ear root is inside "transitions": 15.6 / 8.8 (the 6 mm octagon pin itself is a hand calculation in `README.md`, SF 3.0 across layers at 31.7 N).
+3. **Infill is the stiffness lever, not strength**: 40% gyroid instead of 20% cuts the link rotation (and so the sag it causes) by 18-20%, and 6 walls on top add 3-5% more. The long spans carry the bending, which is why the modifiers in the project files sit on the **long spans**, not on the ends: 40% infill over the span of both links. Estimated effect on the TCP sag with ASA: 4.3 mm -> about 3.5 mm (rotation ratio 0.80-0.82). Cost (Orca estimates, ASA): the forearm goes from about 3 h 27 m / 87 g to 4 h 38 m / 95 g and the upper arm from about 5 h 19 m / 133 g to 7 h 39 m / 141 g (baselines scaled from the earlier PLA kit estimates by density); delete the modifier if the time matters more than 0.8 mm of sag.
+4. Walls are cheap strength at the servo-pocket end (SF x1.2) but that region is at 25-120 sustained, nowhere near limiting.
+
+| region | modifier in the project files | why |
 | --- | --- | --- |
-| yoke ends of both links (horn holes, servo pockets) | layer adhesion at the horn holes, the hottest zone (touches the servo) | box over the last 46-50 mm: 6 perimeters, 30% infill |
-| spring-ear root on the upper arm | layer adhesion, sharp-corner hot spot | box over the ear root: 8 perimeters, 100% infill |
-| splice dowel zone (two-piece links only) | dowel bearing on the hole walls | box around the dowel holes: 6 perimeters, 40% infill |
-| everything else | long spans are never limiting (stress SFs 5-24) | 4 perimeters, 20% gyroid (5 on the bracket, 6 on the frame) |
-
-FE of the effect (ASA, 2.4 mm bricks, minimum safety factor in the region over the sustained / stall cases): see section 6 (filled when the runs finish).
+| long span of each link (upper arm y 46-238 mm, forearm x 48-232 mm in the STL frame) | 40% gyroid infill | stiffness: -18..-20% link rotation (FE) |
+| yoke ends, pocket ends, spring-ear root | none (baseline 4 walls, 5 on the upper arm) | FE: more walls or infill change the yoke SF by less than 5% |
+| splice zone (two-piece links on the MK3S+) | none; reaming to 3.0 mm and the dowels carry it (bearing SF >= 14.7) | |
 
 ## 5. Project files (Bambu Studio for the X1C, PrusaSlicer for the MK3S+)
 
-`slicer/bambu_x1c_projects/<ASA|PLA>/*.3mf` (open in Bambu Studio or OrcaSlicer): filament preset (Bambu ASA / Bambu PLA Basic), textured PEI plate, 0.2 mm, tree supports at 45 degrees, brim 5 mm (ASA), modifier volumes visible in the object list ("yoke end", "spring ear root"), plate arranged diagonally for the long links. G-code is not embedded (re-slice with one click; the estimates are in `slicer/projects_estimates.json` and in the table in `PRINT_DAY.md`).
+`slicer/bambu_x1c_projects/<ASA|PLA>/*.3mf` (open in Bambu Studio or OrcaSlicer): filament preset (Bambu ASA / Bambu PLA Basic), textured PEI plate, 0.2 mm, tree supports at 45 degrees, brim 5 mm (ASA), a modifier volume "span stiffness" (40% infill) visible in the object list, plate arranged diagonally for the long links. G-code is not embedded (re-slice with one click; the estimates are in `slicer/projects_estimates.json` and in the table in `PRINT_DAY.md`).
 `slicer/prusa_mk3s_projects/PLA/*.3mf` (PrusaSlicer 2.8): Prusament PLA, MK3S+ preset, 0.2 mm QUALITY, gyroid 20%, organic supports, modifier volumes, embedded print config. Generated by `tools/build_project_3mfs.py` (Orca CLI, validated by slicing every project: no error) and `tools/build_prusa_projects.py` (PrusaSlicer 2.8.1 CLI, validated by slicing every project). **Not opened in the GUI of either slicer by us** (no display here): if a file does not load, import the STLs in `stl/` and apply `PRINT_SETTINGS.md`.

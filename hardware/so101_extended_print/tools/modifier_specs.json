@@ -9,54 +9,19 @@
    },
    "boxes": [
     {
-     "name": "yoke end near",
+     "name": "span stiffness",
      "min": [
       -1,
-      -1,
-      -1
-     ],
-     "max": [
-      75,
       46,
-      26
-     ],
-     "settings": {
-      "wall_loops": "6",
-      "sparse_infill_density": "30%"
-     }
-    },
-    {
-     "name": "yoke end far",
-     "min": [
-      -1,
-      238,
       -1
      ],
      "max": [
       75,
-      283,
+      238,
       26
      ],
      "settings": {
-      "wall_loops": "6",
-      "sparse_infill_density": "30%"
-     }
-    },
-    {
-     "name": "spring ear root",
-     "min": [
-      -1,
-      198,
-      -1
-     ],
-     "max": [
-      32,
-      226,
-      48
-     ],
-     "settings": {
-      "wall_loops": "8",
-      "sparse_infill_density": "100%"
+      "sparse_infill_density": "40%"
      }
     }
    ]
@@ -67,37 +32,19 @@
    ],
    "boxes": [
     {
-     "name": "elbow horn end",
+     "name": "span stiffness",
      "min": [
-      -1,
-      -1,
-      -1
-     ],
-     "max": [
       48,
-      66,
-      25
-     ],
-     "settings": {
-      "wall_loops": "6",
-      "sparse_infill_density": "30%"
-     }
-    },
-    {
-     "name": "wrist pocket end",
-     "min": [
-      232,
       -1,
       -1
      ],
      "max": [
-      282,
+      232,
       66,
       25
      ],
      "settings": {
-      "wall_loops": "6",
-      "sparse_infill_density": "30%"
+      "sparse_infill_density": "40%"
      }
     }
    ]
@@ -148,36 +95,18 @@
    ],
    "boxes": [
     {
-     "name": "horn end",
+     "name": "span stiffness",
      "min": [
-      -1,
-      -1,
-      -1
-     ],
-     "max": [
       48,
-      53,
-      25.5
-     ],
-     "settings": {
-      "perimeters": "6",
-      "fill_density": "30%"
-     }
-    },
-    {
-     "name": "splice dowel zone",
-     "min": [
-      68,
       -1,
       -1
      ],
      "max": [
-      141,
+      125,
       53,
       25.5
      ],
      "settings": {
-      "perimeters": "6",
       "fill_density": "40%"
      }
     }
@@ -189,54 +118,19 @@
    ],
    "boxes": [
     {
-     "name": "horn end",
+     "name": "span stiffness",
      "min": [
-      110,
-      -1,
-      -1
-     ],
-     "max": [
-      159,
-      68.5,
-      25
-     ],
-     "settings": {
-      "perimeters": "6",
-      "fill_density": "30%"
-     }
-    },
-    {
-     "name": "splice dowel zone",
-     "min": [
-      -1,
-      -1,
-      -1
-     ],
-     "max": [
       56,
+      -1,
+      -1
+     ],
+     "max": [
+      110,
       68.5,
       25
      ],
      "settings": {
-      "perimeters": "6",
       "fill_density": "40%"
-     }
-    },
-    {
-     "name": "spring ear root",
-     "min": [
-      70,
-      28,
-      -1
-     ],
-     "max": [
-      106,
-      68,
-      46
-     ],
-     "settings": {
-      "perimeters": "8",
-      "fill_density": "100%"
      }
     }
    ]
@@ -256,36 +150,18 @@
    ],
    "boxes": [
     {
-     "name": "elbow horn end",
+     "name": "span stiffness",
      "min": [
-      -1,
-      -1,
-      -1
-     ],
-     "max": [
       48,
-      65.5,
-      25
-     ],
-     "settings": {
-      "perimeters": "6",
-      "fill_density": "30%"
-     }
-    },
-    {
-     "name": "splice dowel zone",
-     "min": [
-      68,
       -1,
       -1
      ],
      "max": [
-      157,
+      125,
       65.5,
       25
      ],
      "settings": {
-      "perimeters": "6",
       "fill_density": "40%"
      }
     }
@@ -297,36 +173,18 @@
    ],
    "boxes": [
     {
-     "name": "wrist pocket end",
+     "name": "span stiffness",
      "min": [
-      92,
-      -1,
-      -1
-     ],
-     "max": [
-      141.3,
-      53.5,
-      25
-     ],
-     "settings": {
-      "perimeters": "6",
-      "fill_density": "30%"
-     }
-    },
-    {
-     "name": "splice dowel zone",
-     "min": [
-      -1,
-      -1,
-      -1
-     ],
-     "max": [
       56,
+      -1,
+      -1
+     ],
+     "max": [
+      92,
       53.5,
       25
      ],
      "settings": {
-      "perimeters": "6",
       "fill_density": "40%"
      }
     }
