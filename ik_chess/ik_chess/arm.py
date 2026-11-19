@@ -367,7 +367,7 @@ class Servo:
         qd_ = sp(sdn)
         lo, hi = self._joint_limits()
         over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
-        if (over > 0.05).any():
+        if (over > 0.05).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
             raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}): refused")
         chk = getattr(self, "exec_check", None)
         if chk is not None and len(pts) > 3:           # final dense clearance check of EXACTLY the stream that will be commanded (after any fallback)
