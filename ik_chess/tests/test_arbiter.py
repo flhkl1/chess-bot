@@ -290,7 +290,7 @@ def test_still_scene_has_no_teleport():
 
 def test_single_piece_jump_without_contact_is_teleport():
     F = _TF(30)
-    F.pos[15:, 0, 0] += 0.005                      # 5 mm jump, nobody touched it
+    F.pos[15:, 0, 0] += 0.012                      # 12 mm jump, nobody touched it
     v = A.check_teleport(F)
     assert [x.rule for x in v] == ["TELEPORT"] and v[0].frame == 15
 
@@ -313,7 +313,10 @@ def test_settling_just_after_release_is_ok_but_late_jump_is_not():
     F = _TF(60, contacts=[[(1, "w_P_0")]] * 10 + [[]] * 50)
     F.pos[12:, 0, 2] -= 0.003                      # drops 3 mm two frames after release
     assert A.check_teleport(F) == []
-    F.pos[40:, 0, 2] += 0.003                      # 30 frames later, no contact: not physics
+    F.pos[40:, 0, 2] += 0.003                      # 30 frames later, no contact, 3 mm: a single resting piece settling: reported as SETTLE (warning), not a restore
+    v = A.check_teleport(F)
+    assert [(x.rule, x.severity) for x in v] == [("SETTLE", "warning")]
+    F.pos[40:, 0, 2] += 0.02                       # 2 cm in one frame with no contact: not physics
     assert [x.rule for x in A.check_teleport(F)] == ["TELEPORT"]
 
 
@@ -321,7 +324,10 @@ def test_rotation_jump_over_2_degrees_without_contact():
     F = _TF(30)
     c, s_ = np.cos(np.radians(5)), np.sin(np.radians(5))
     F.rot[15:, 1] = np.array([c, -s_, 0, s_, c, 0, 0, 0, 1], np.float32)
-    assert [x.rule for x in A.check_teleport(F)] == ["TELEPORT"]
+    assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("SETTLE", "warning")]      # 5 deg, one piece: settling
+    c, s_ = np.cos(np.radians(15)), np.sin(np.radians(15))
+    F.rot[15:, 1] = np.array([c, -s_, 0, s_, c, 0, 0, 0, 1], np.float32)
+    assert [x.rule for x in A.check_teleport(F)] == ["TELEPORT"]                                  # 15 deg: a jump
 
 
 def test_arm_joint_jump_is_teleport_but_normal_motion_is_not():

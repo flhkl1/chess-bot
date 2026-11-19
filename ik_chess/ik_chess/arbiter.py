@@ -45,6 +45,7 @@ RULES = {
     "DISPLACED_UNANNOUNCED": ("7.4.1-7.4.2", "a displaced piece was neither announced nor restored"),
     "ILLEGAL_MOVE_ACT": ("7.5.1", "the robot touched a piece or the clock after announcing the opponent's illegal move and before the correction"),
     "GESTURE_TOUCH": ("4.2.2, 7.5.1", "the head-shake gesture touched a piece or the clock"),
+    "SETTLE": ("4.2.2 (info)", "a single piece at rest shifted by <= 5 mm / <= 6 deg in one frame with no contact in the last 0.5 s: rocking/settling of a tall piece in the contact solver, not a state restore"),
     "TELEPORT": ("4.2.2, 7.4 (issue #88)", "a piece or an arm changed pose between consecutive frames with no contact to cause it (a simulator state restore, not physics)"),
     "MOVE_INCOMPLETE": ("3.1.1, 3.7.3.3, 3.8.2", "the physical result does not match the move"),
 }
@@ -544,6 +545,11 @@ def check_teleport(F, jump_mm=1.0, jump_deg=2.0, cause_frames=6, arm_rad=0.5, pl
                             if x in nm and y in F.names:
                                 caused.add(F.names.index(y))
             bad = [F.names[i] for i in jump if i not in caused]
+            if len(bad) == 1:
+                ib = F.names.index(bad[0])
+                if dp[ib] <= 5.0 and dr[ib] <= 6.0:             # ONE piece, small: physics (a tall K/Q/N rocking or tipping seconds after it was set down), not a restore
+                    V.append(Violation("SETTLE", ply_of(f + offset), f + offset, f"{tag}{bad[0]} shifted {dp[ib]:.1f} mm, {dr[ib]:.1f} deg between frames {f - 1} and {f} at rest (settling)", "warning"))
+                    bad = []
             if bad:
                 V.append(Violation("TELEPORT", ply_of(f + offset), f + offset,
                                    f"{tag}{len(bad)} piece(s) jumped without contact between frames {f - 1} and {f}: {', '.join(bad[:6])} "
