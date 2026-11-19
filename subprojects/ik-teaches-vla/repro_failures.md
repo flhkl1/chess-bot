@@ -85,6 +85,8 @@ g010 (56 of 56, 54 first-try on both pins) is unchanged. Totals: old pin 124 pli
 
 ### Arbiter audit of the new-pin games (HEAD arbiter 92560a3e on both pins' traces)
 
+> **CORRECTION (2026-11-19, found by the coordinator): this comparison is CONFOUNDED and must not be read as 39% vs 4%.** The arbiter's UNTOUCHED_CONTACT and DISPLACED rules read the per-ply log fields `touches`, `nontarget_max_disp_mm` and `drag`. The old pin's logs (23dd3023) do not have those fields, so the arbiter cannot flag those rules there: 'none' on the old pin means NOT MEASURED. The new pin's logs (98dad42a) have them in all 56 plies; for g010 `nontarget_max_disp_mm` is at most 0.007 mm in every ply, so no neighbour moved, and the 21 touch plies and the DISPLACED flags from `drag` may be the just-released piece (the moving-jaw contact the IK agent is fixing) or its release settle. The like-for-like table below is computed from the TRACES of both pins (ik-chess `touch_report.py` and `src/ikteach/touch_games.py`); the g016 Nd7 offset-grasp regression stands on its own.
+
 | game | pin | plies logged | rejected by the accept filter | SETTLE warnings | violations |
 |---|---|---|---|---|---|
 | g010 | old 23dd3023 | 56 | 2 (placement error) | 6 | none |
