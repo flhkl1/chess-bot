@@ -155,6 +155,9 @@ class TorqueModel:
         return (np.abs(dyn) / room).max(1)
 
 
+SPLINE_MAX_DEV = 0.06      # rad: largest joint deviation of the smoothed trajectory from the waypoint polyline before falling back to PCHIP
+
+
 class TrackingError(Exception):
     """An arm joint lags its commanded trajectory by more than the limit: the executor froze the arm where it is."""
 
@@ -337,6 +340,19 @@ class Servo:
                     tight |= np.abs(S - s_bad) <= 3 * max(np.median(np.diff(S)), 1e-6)
                 sp = _spline(S, pts, tight=tight)
                 self.last_tighten += 1
+        # spline fidelity guard: the smoothing spline may leave the waypoint polyline by IK jitter only. On an ill-conditioned path (very uneven spacing, dense
+        # runs next to long jumps) it overshoots wildly (g004 ply 3: the commanded pan swung to +7.4 rad and back while the planned path was a safe arc).
+        # Detect that against the piecewise-linear path and fall back to the shape-preserving PCHIP interpolant (no overshoot).
+        sdn = np.linspace(0, S[-1], max(120, int(S[-1] / 0.01)))
+        lin = np.stack([np.interp(sdn, S, pts[:, j]) for j in range(pts.shape[1])], -1)
+        dev = float(np.abs(sp(sdn)[:, :5] - lin[:, :5]).max())
+        self.last_spline_dev = dev
+        if dev > SPLINE_MAX_DEV:
+            from scipy.interpolate import PchipInterpolator
+            sp = PchipInterpolator(S, pts, axis=0)
+            self.last_spline_fallback = True
+        else:
+            self.last_spline_fallback = False
         tm = self._torque_model()
         T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
         T_nom = T

@@ -49,3 +49,35 @@ def test_infeasible_torque_is_refused_not_stretched(monkeypatch):
     assert e.value.phase == "torque"
     assert w.clock.t - t0 < 0.5, "the arm moved although the trajectory was refused"
     assert np.abs(mo.srv.q()[:5] - q0[:5]).max() < 0.02
+
+
+def test_commanded_trajectory_never_leaves_the_waypoint_path():
+    """g004 ply 3: the commanded pan swung to +7.4 rad and back while the planned path was a safe arc (the smoothing spline overshoots on an ill-conditioned path:
+    dense runs next to a long jump). Whatever the path, the commanded joints stay within 0.1 rad of the piecewise-linear waypoint path."""
+    w, mo = _world()
+    q0 = mo.srv.q_cmd.copy()
+    pts = [q0.copy()]
+    for i in range(30):                       # a dense cluster: tiny steps (the lift-off column)
+        q = pts[-1].copy(); q[1] -= 1e-4
+        pts.append(q)
+    for lift in np.linspace(0, 1, 3)[1:]:     # then a long, nearly pan-only jump
+        q = pts[-1].copy(); q[0] += 1.4; q[1] += 0.02 * lift
+        pts.append(q)
+    for i in range(25):                       # and another dense cluster
+        q = pts[-1].copy(); q[2] += 1e-4
+        pts.append(q)
+    cmd = []
+    mo.srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    mo.srv.q_cmd = q0.copy()
+    try:
+        mo.srv.run_mj(pts)
+    except Exception:
+        pass
+    cmd = np.array(cmd)
+    P = np.array(pts)
+    S = np.concatenate([[0], np.cumsum(np.abs(np.diff(P, axis=0))[:, :5].max(1))])
+    # every commanded sample lies near the waypoint path: distance to the nearest point of the dense piecewise-linear path
+    dense = np.stack([np.interp(np.linspace(0, S[-1], 4000), S, P[:, j]) for j in range(6)], -1)
+    worst = max(float(np.abs(dense[:, :5] - c[:5]).max(1).min()) for c in cmd[::3])
+    assert worst < 0.1, f"commanded trajectory left the waypoint path by {worst:.2f} rad"
+    assert np.abs(cmd[:, 0]).max() < np.abs(P[:, 0]).max() + 0.1, "commanded pan beyond the waypoint range"
