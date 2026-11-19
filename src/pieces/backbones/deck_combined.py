@@ -45,8 +45,8 @@ for a, (k, t) in zip(ax, (("fenit", "Fenit (unseen sets, 299 photos)"), ("chessq
     a.set_ylabel("boards fully right, %")
 ax[0].set_ylim(0, 72)
 ax[0].legend(loc="upper left", fontsize=11)
-f.suptitle("00 Twice the data: large gains on Fenit for every trunk; ChessQ-50 (50 photos) flat. DINOv2-L reads 55% of Fenit boards", fontsize=15)
-save(f, "00_overview", "Same recipe, three trunks, trained on the old data (13k boards) and on the #59 combined data (26k boards: full ChessReD, YunkerChess, ChessFlow, samryan18, harvest). Exact boards, %. Fenit gains +5 (S), +16 (B), +12 (L) points; ChessQ-50 (only 50 photos, automatic corners) is flat: B 32 to 30, L 36 to 32, S 10 to 24. DINOv2-L combined is the recommended reader.")
+f.suptitle("00 Twice the data: large gains on Fenit for every trunk; ChessQ-50 (50 photos) mixed (S up, B and L slightly down)", fontsize=15)
+save(f, "00_overview", "Same recipe, three trunks, trained on the old data (13k boards) and on the #59 combined data (26k boards: full ChessReD, YunkerChess, ChessFlow, samryan18, harvest). Exact boards, %. Fenit gains +5 (S), +16 (B), +12 (L) points; ChessQ-50 (only 50 photos, automatic corners) is mixed: S 10 to 24, B 32 to 30, L 36 to 32 (within its noise). DINOv2-L combined is the recommended reader.")
 
 f, ax = plt.subplots(figsize=(13, 3.6))
 ax.axis("off")
