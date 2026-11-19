@@ -9,3 +9,5 @@
 5 Bc4 normal OK retries=0 err=5.2mm t=15.9s knocked=[] tilt=0 wall=94s
 6 Bc5 normal OK retries=0 err=2.4mm t=15.4s knocked=[] tilt=0 wall=105s
 7 O-O castle OK retries=0 err=17.7mm t=37.7s knocked=[] tilt=0 wall=801s
+8 O-O castle FAIL plan_grasp: no collision-free grasp on the refined centre either retries=3 err=nanmm t=8.9s knocked=[] tilt=0 wall=4158s
+plies ok 7 of 8 first-try ok 7 total sim time 141 s

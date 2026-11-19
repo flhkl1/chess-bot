@@ -1,0 +1,8 @@
+RUN META: hold_oracle = False 
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 41
+42 Ng7 normal OK retries=0 err=8.7mm t=16.1s knocked=[] tilt=0 wall=55s
+43 Rf6 normal OK retries=0 err=3.6mm t=16.3s knocked=[] tilt=0 wall=82s
