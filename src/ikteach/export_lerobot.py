@@ -115,7 +115,7 @@ def _worker_game(ik_root, prefix):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ik-root", required=True, type=Path)
-    ap.add_argument("--prefix", required=True, type=Path, help="path without .trace.npz / _log.json")
+    ap.add_argument("--prefix", required=True, type=Path, nargs="+", help="game prefixes, each without .trace.npz / _log.json (one dataset, in order)")
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
@@ -126,9 +126,6 @@ def main():
 
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    g = Game(a.ik_root, a.prefix)
-    plies = [p for p in g.plies() if not a.plies or p["ply"] in a.plies]
-    eps = {p["ply"]: g.episode(p) for p in plies}
     img = {"dtype": "video", "shape": [a.size[1], a.size[0], 3], "names": ["height", "width", "channels"]}
     feats = {"observation.state": {"dtype": "float32", "shape": [6], "names": JOINTS},
              "action": {"dtype": "float32", "shape": [6], "names": JOINTS},
@@ -137,23 +134,47 @@ def main():
         raise SystemExit(f"{a.out} exists; refusing to overwrite")
     ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
                                use_videos=True, streaming_encoding=False)
-    labels = {}
-    jobs = [(str(a.ik_root), str(a.prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
+    labels, games = {}, {}
+    pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
+
+    def ordered(ex, jobs, window):
+        """Like ex.map but with at most `window` episodes in flight: renders are far faster than encoding, and ex.map would
+        queue every rendered episode (~400 MB each) in RAM."""
+        import collections
+        q = collections.deque()
+        for j in jobs:
+            q.append(ex.submit(render_episode, j))
+            if len(q) >= window:
+                yield q.popleft().result()
+        while q:
+            yield q.popleft().result()
+
     with cf.ProcessPoolExecutor(max_workers=a.workers) as ex:
-        for ply_n, im in ex.map(render_episode, jobs):          # ordered, so episode_index follows the game
-            ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
-            S, A = resample(ep["state"], g.period), resample(ep["action"], g.period)
-            for t in range(len(S)):
-                ds.add_frame({"observation.state": S[t], "action": A[t], "observation.images.overhead": im["overhead"][t],
-                              "observation.images.wrist": im["wrist"][t], "task": ep["task"]})
-            ds.save_episode()
-            labels[len(labels)] = dict(ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
-                                       success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
-                                       err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
-                                       eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S))
-            print(f"ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
+        for prefix in a.prefix:
+            g = Game(a.ik_root, prefix)
+            plies = [p for p in g.plies() if not a.plies or p["ply"] in a.plies]
+            eps = {p["ply"]: g.episode(p) for p in plies}
+            pf = Path(str(prefix) + "_perturb.json")
+            pert = json.load(open(pf))["plies"] if pf.exists() else {}
+            games[prefix.name] = dict(source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
+            jobs = [(str(a.ik_root), str(prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
+            for ply_n, im in ordered(ex, jobs, a.workers):          # in game order, so episode_index follows the games
+                ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
+                S, A = resample(ep["state"], g.period), resample(ep["action"], g.period)
+                for t in range(len(S)):
+                    ds.add_frame({"observation.state": S[t], "action": A[t], "observation.images.overhead": im["overhead"][t],
+                                  "observation.images.wrist": im["wrist"][t], "task": ep["task"]})
+                ds.save_episode()
+                labels[len(labels)] = dict(game=prefix.name, ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
+                                           success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
+                                           err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
+                                           eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S),
+                                           perturbation=pert.get(str(ply_n)), recovery=str(ply_n) in pert,
+                                           corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
+                print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
     ds.finalize()
-    json.dump(dict(source=str(a.prefix), fps=FPS, episodes=labels), open(a.out / "meta" / "ply_labels.json", "w"), indent=1)
+    json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, games=games, episodes=labels),
+              open(a.out / "meta" / "ply_labels.json", "w"), indent=1)
 
 
 if __name__ == "__main__":
