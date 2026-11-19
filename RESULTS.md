@@ -20,6 +20,95 @@ Result: <table / numbers>
 Notes: what broke, what's next
 ```
 
+## Index by subproject (2026-11-18)
+
+Entries below are newest first. This index groups them by subproject, and the project README ([README.md](README.md#subprojects)) links the subprojects to their issues, PRs and decks.
+Results that are **not in this file** because their work is not merged into main: the IK-only chess player, piece-set library, scene/clock/springs, FIDE arbiter,
+metrology (PR #98, merged into that branch) and viewer (branch `ik-chess` and the PRs that target it; their entries are in that branch's RESULTS.md and the PR comments), the π0.5 long-arm retrain
+(`pi05-extended`, PR #40), YOLO (`yolo`, PR #19), backbones (`backbones`, PR #96) and the first harvest (`harvest`, PR #29).
+
+**Robot arm: reach, long arm, structure**
+
+- [2026-11-18: Structural verification of the long arm +140 / +150: stable? stresses OK? (issue #53, PR #54)](#2026-11-18-structural-verification-of-the-long-arm-140--150-stable-stresses-ok-issue-53-pr-54)
+- [2026-11-18: Long arm with board borders: final lengths +140 / +150, validated spring, 3D views, verification checklist (issue #31, PR #52; design first, then the numbers)](#2026-11-18-long-arm-with-board-borders-final-lengths-140--150-validated-spring-3d-views-verification-checklist-issue-31-pr-52-design-first-then-the-numbers)
+- [2026-11-17: 57 mm squares: what it takes, with the "all green" bar (issue #31, PR #44; design first, then the numbers)](#2026-11-17-57-mm-squares-what-it-takes-with-the-all-green-bar-issue-31-pr-44-design-first-then-the-numbers)
+- [2026-11-17: Arm choice for the chess robot: Extended SO-101 vs 6-DoF elbow-roll SO-101 (issue #31; design first, then the numbers)](#2026-11-17-arm-choice-for-the-chess-robot-extended-so-101-vs-6-dof-elbow-roll-so-101-issue-31-design-first-then-the-numbers)
+
+**Cameras and board geometry**
+
+- [2026-11-17: Overhead-camera placement algorithm for any board and arm (issue #20, PR #57, bead cb-57)](#2026-11-17-overhead-camera-placement-algorithm-for-any-board-and-arm-issue-20-pr-57-bead-cb-57)
+- [2026-11-17: Diagonal-camera pose to complement the fixed overhead camera (issue #20) - RESULTS](#2026-11-17-diagonal-camera-pose-to-complement-the-fixed-overhead-camera-issue-20---results)
+- [2026-11-17: Overhead camera placement by simulation (issue #20) - RESULTS](#2026-11-17-overhead-camera-placement-by-simulation-issue-20---results)
+- [2026-11-17: Overhead camera placement by simulation (issue #20) - DESIGN (written before running)](#2026-11-17-overhead-camera-placement-by-simulation-issue-20---design-written-before-running)
+- [2026-11-17: BOARD GEOMETRY from two calibrated cameras (issue #35): DESIGN](#2026-11-17-board-geometry-from-two-calibrated-cameras-issue-35-design)
+- [2026-11-17: WRIST PROBE (issue #21): per-square uncertainty + a second look with the arm's wrist camera: DESIGN (written before scoring)](#2026-11-17-wrist-probe-issue-21-per-square-uncertainty--a-second-look-with-the-arms-wrist-camera-design-written-before-scoring)
+
+**Piece recognition: synthetic start, real-photo angles**
+
+- [2026-11-14: Phase 2 R1-full and R1-equal (homography views of the bulk-set photos / trajectories) (designs: entries below)](#2026-11-14-phase-2-r1-full-and-r1-equal-homography-views-of-the-bulk-set-photos--trajectories-designs-entries-below)
+- [2026-11-15: PHASE 2 SUMMARY: do generated views close the leave-angles-out gap? (arms: real only / R1 homography / R1-equal / R3 ViewCrafter)](#2026-11-15-phase-2-summary-do-generated-views-close-the-leave-angles-out-gap-arms-real-only--r1-homography--r1-equal--r3-viewcrafter)
+- [2026-11-15: Phase 2 R3, ViewCrafter bulk set: label check, and R3-LAO-elev (design: entry below)](#2026-11-15-phase-2-r3-viewcrafter-bulk-set-label-check-and-r3-lao-elev-design-entry-below)
+- [2026-11-14: Phase 2 R3 (ViewCrafter frames) and R1-equal (DESIGN, written before the R3 and R1-equal runs)](#2026-11-14-phase-2-r3-viewcrafter-frames-and-r1-equal-design-written-before-the-r3-and-r1-equal-runs)
+- [2026-11-14: Phase 2 R1 results (homography views), LAO-elev and LAO-az (design: entry below)](#2026-11-14-phase-2-r1-results-homography-views-lao-elev-and-lao-az-design-entry-below)
+- [2026-11-14: Phase 2, R1 = BASE/LAO recipes plus homography views of TRAIN photos (DESIGN, written before any R1 run)](#2026-11-14-phase-2-r1--baselao-recipes-plus-homography-views-of-train-photos-design-written-before-any-r1-run)
+- [2026-11-14: LAO-az, trained only on photos from the White half (azimuth < 90 or >= 270), tested on the held-out Black half (design: entry below)](#2026-11-14-lao-az-trained-only-on-photos-from-the-white-half-azimuth--90-or--270-tested-on-the-held-out-black-half-design-entry-below)
+- [2026-11-14: Generated views of 10 real TRAINING photos: homography control vs depth reprojection, label agreement](#2026-11-14-generated-views-of-10-real-training-photos-homography-control-vs-depth-reprojection-label-agreement)
+- [2026-11-14: LAO-elev, trained only on photos with elevation < 45 deg, tested on held-out steeper photos (design: entry below)](#2026-11-14-lao-elev-trained-only-on-photos-with-elevation--45-deg-tested-on-held-out-steeper-photos-design-entry-below)
+- [2026-11-14: BASE, real-photo-only BoardNet + SquareNet on ChessReD2K, overall and per angle (design: entry below)](#2026-11-14-base-real-photo-only-boardnet--squarenet-on-chessred2k-overall-and-per-angle-design-entry-below)
+- [2026-11-14: Real-photo-only baselines on ChessReD2K, overall and per camera angle (DESIGN, written before any run)](#2026-11-14-real-photo-only-baselines-on-chessred2k-overall-and-per-camera-angle-design-written-before-any-run)
+- [2026-11-13: Result of the piece-source comparison (A0 procedural, A1 Staunton meshes, A2 TripoSR-from-photos)](#2026-11-13-result-of-the-piece-source-comparison-a0-procedural-a1-staunton-meshes-a2-triposr-from-photos)
+- [2026-11-13: Arm A2 (TripoSR meshes reconstructed from open-licence photos)](#2026-11-13-arm-a2-triposr-meshes-reconstructed-from-open-licence-photos)
+- [2026-11-13: Arm A1: real Staunton meshes (Poly Haven chess_set CC0 + Khronos ABeautifulGame CC BY 4.0)](#2026-11-13-arm-a1-real-staunton-meshes-poly-haven-chess_set-cc0--khronos-abeautifulgame-cc-by-40)
+- [2026-11-13: Arm A0: control, procedural pieces only](#2026-11-13-arm-a0-control-procedural-pieces-only)
+- [2026-11-13: Controlled comparison of piece sources: procedural vs Staunton meshes vs TripoSR meshes from real photos (DESIGN, written before any arm was trained)](#2026-11-13-controlled-comparison-of-piece-sources-procedural-vs-staunton-meshes-vs-triposr-meshes-from-real-photos-design-written-before-any-arm-was-trained)
+- [2026-11-10: Piece recognition, v2 (wider crops, robust board fit), still zero-shot on ChessReD2K](#2026-11-10-piece-recognition-v2-wider-crops-robust-board-fit-still-zero-shot-on-chessred2k)
+- [2026-11-09: Piece recognition trained only on synthetic renders, tested zero-shot on real ChessReD2K photos (v1)](#2026-11-09-piece-recognition-trained-only-on-synthetic-renders-tested-zero-shot-on-real-chessred2k-photos-v1)
+
+**Piece recognition: stress tests and the multiset ViT**
+
+- [2026-11-15: STRESS T5 Fenit (DESIGN, written before scoring)](#2026-11-15-stress-t5-fenit-design-written-before-scoring)
+- [2026-11-15: STRESS T3 crop shape by camera angle (DESIGN, written before the runs)](#2026-11-15-stress-t3-crop-shape-by-camera-angle-design-written-before-the-runs)
+- [2026-11-15: STRESS T2 backbone: ImageNet ResNet-18 vs pretrained DINOv2 ViT-S on the SAME crops and training data (DESIGN, written before the runs)](#2026-11-15-stress-t2-backbone-imagenet-resnet-18-vs-pretrained-dinov2-vit-s-on-the-same-crops-and-training-data-design-written-before-the-runs)
+- [2026-11-16: STRESS T4b lattice refinement vs corner error (result; design in the T4 entry; src/pieces/real/stress/t4b_refine.py)](#2026-11-16-stress-t4b-lattice-refinement-vs-corner-error-result-design-in-the-t4-entry-srcpiecesrealstresst4b_refinepy)
+- [2026-11-16: STRESS T2 / T3 / T5 RESULTS (designs above; ChessReD2K test, 306 photos, GT corners, orientation known, side rule lum; one seed per arm)](#2026-11-16-stress-t2--t3--t5-results-designs-above-chessred2k-test-306-photos-gt-corners-orientation-known-side-rule-lum-one-seed-per-arm)
+- [2026-11-16: STRESS T1 follow-up: why the corners fail on ChessQ, and how far off the detector is](#2026-11-16-stress-t1-follow-up-why-the-corners-fail-on-chessq-and-how-far-off-the-detector-is)
+- [2026-11-15: STRESS T4 corner jitter and T6 hidden squares (BASE model, ChessReD2K test, GT corners)](#2026-11-15-stress-t4-corner-jitter-and-t6-hidden-squares-base-model-chessred2k-test-gt-corners)
+- [2026-11-15: STRESS TESTS of the core approach (corners -> homography -> per-square classifier): T1 unseen sets (ChessQ Test)  (design + result; T2-T6 below)](#2026-11-15-stress-tests-of-the-core-approach-corners---homography---per-square-classifier-t1-unseen-sets-chessq-test--design--result-t2-t6-below)
+- [2026-11-16: MULTISET dataset + ViT (user-approved plan "build the dataset and train the ViT"): PHASE A, frame fetch (design, written before the full run)](#2026-11-16-multiset-dataset--vit-user-approved-plan-build-the-dataset-and-train-the-vit-phase-a-frame-fetch-design-written-before-the-full-run)
+- [2026-11-16: MULTISET PHASE B: well-defined labels (design, written before the labelling run)](#2026-11-16-multiset-phase-b-well-defined-labels-design-written-before-the-labelling-run)
+- [2026-11-16: MULTISET PHASE C/D designs (written before the training / evaluation runs)](#2026-11-16-multiset-phase-cd-designs-written-before-the-training--evaluation-runs)
+- [2026-11-16: MULTISET PHASE D RESULTS (new multiset ViT-S upright vs the old models; designs above)](#2026-11-16-multiset-phase-d-results-new-multiset-vit-s-upright-vs-the-old-models-designs-above)
+- [2026-11-16: OPTIONAL RETRAIN: ChessReD up-weighted x3 (design before the run)](#2026-11-16-optional-retrain-chessred-up-weighted-x3-design-before-the-run)
+- [2026-11-16: CONFOUND CHECK (part 3B): is the overhead king -> bishop collapse the crop or the data? (design before scoring)](#2026-11-16-confound-check-part-3b-is-the-overhead-king---bishop-collapse-the-crop-or-the-data-design-before-scoring)
+- [2026-11-16: PART 3F design (one GPU run after cr3; written before the run)](#2026-11-16-part-3f-design-one-gpu-run-after-cr3-written-before-the-run)
+
+**Reading the human's move (#7, #13)**
+
+- [2026-11-16: OVERHEAD (issue #13): can the multiset pipeline READ THE MOVE from the robot's overhead camera? PART 1 (design, written before scoring)](#2026-11-16-overhead-issue-13-can-the-multiset-pipeline-read-the-move-from-the-robots-overhead-camera-part-1-design-written-before-scoring)
+- [2026-11-16: RULES LAYER (issue #7, "read the human's move"): PART 2 design (written before scoring)](#2026-11-16-rules-layer-issue-7-read-the-humans-move-part-2-design-written-before-scoring)
+- [2026-11-16: ILLEGAL-MOVE FLAG v2 (part 3E; design before scoring; CPU on the stored frame probabilities)](#2026-11-16-illegal-move-flag-v2-part-3e-design-before-scoring-cpu-on-the-stored-frame-probabilities)
+
+**Data scale and harvest (#59, #27)**
+
+- [2026-11-18: HARVEST AT SCALE, broadcasts and board cams (issue #27, PR #42)](#2026-11-18-harvest-at-scale-broadcasts-and-board-cams-issue-27-pr-42)
+- [2026-11-17: HARVEST (issue #27): lots of robust, automatically labelled real board images from online video (design, written before the bulk run)](#2026-11-17-harvest-issue-27-lots-of-robust-automatically-labelled-real-board-images-from-online-video-design-written-before-the-bulk-run)
+- [2026-11-17: DATA SCALE design (#59, cb-59; written before the runs)](#2026-11-17-data-scale-design-59-cb-59-written-before-the-runs)
+
+**Original robot and policy pipeline (π0.5, Kripner's twin)**
+
+- [2026-11-09: Automatic stage marks for our own demos (src/policy/prepare_demos.py)](#2026-11-09-automatic-stage-marks-for-our-own-demos-srcpolicyprepare_demospy)
+- [2026-11-09: π0.5 fine-tune on 300 simulated king moves (pi05_king_reach_v1)](#2026-11-09-π05-fine-tune-on-300-simulated-king-moves-pi05_king_reach_v1)
+- [2026-11-07: Decomposed move with scripted skills over a board-pose grid (reference for E3)](#2026-11-07-decomposed-move-with-scripted-skills-over-a-board-pose-grid-reference-for-e3)
+- [2026-11-06: Experiment 1, moved board in Kripner's MuJoCo twin (scripted IK expert)](#2026-11-06-experiment-1-moved-board-in-kripners-mujoco-twin-scripted-ik-expert)
+- [2026-11-06: Piece classifier (13 classes) on ChessReD2K (real photos)](#2026-11-06-piece-classifier-13-classes-on-chessred2k-real-photos)
+- [2026-11-06: King check on Kripner's frames (detector + occupancy CNN, end to end)](#2026-11-06-king-check-on-kripners-frames-detector--occupancy-cnn-end-to-end)
+- [2026-11-06: Occupancy CNN on ChessReD2K (real photos)](#2026-11-06-occupancy-cnn-on-chessred2k-real-photos)
+- [2026-11-06: Board detection on Kripner's overhead camera (real frames)](#2026-11-06-board-detection-on-kripners-overhead-camera-real-frames)
+- [2026-11-06: Board detection on ChessReD2K (real phone photos, hand-labelled corners)](#2026-11-06-board-detection-on-chessred2k-real-phone-photos-hand-labelled-corners)
+- [2026-11-06: Board detection under true board motion (synthetic)](#2026-11-06-board-detection-under-true-board-motion-synthetic)
+- [2026-11-06: Calibration, synthetic end to end (src/robot/test_calib.py)](#2026-11-06-calibration-synthetic-end-to-end-srcrobottest_calibpy)
+- [2026-11-16: housekeeping note (disk)](#2026-11-16-housekeeping-note-disk)
+
 ## 2026-11-18: Structural verification of the long arm +140 / +150: stable? stresses OK? (issue #53, PR #54)
 Code: `src/robot/analysis/structural/` (README there) · Doc with the PASS/FAIL/PENDING table: `docs/STRUCTURAL_VERIFICATION.md` · Deck: `results/structural/feh/` · Data: `results/structural/`
 Tools: CalculiX 2.23 (C3D8I bricks / C3D10 tets, FDM shell + 20% gyroid per element, 50% layer knock-down), scikit-fem P2 cross-check, MuJoCo interface wrenches, gmsh/pymeshfix voxel meshes (the print kit's forearm and ear STLs cannot be tetrahedralised).
