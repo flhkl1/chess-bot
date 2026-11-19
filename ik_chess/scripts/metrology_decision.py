@@ -40,6 +40,8 @@ def set_jaw(mo, name):
     typ, gh, rg, _ = mo.spec(name)
     letter = {'king': 'K', 'queen': 'Q', 'rook': 'R', 'bishop': 'B', 'knight': 'N', 'pawn': 'P'}[typ]
     j = PR.jaw_opening(JAW['prof'], letter, gh, k=JAW['k'], margin_mm=JAW['margin'])
+    if JAW.get('standoff'):
+        return                                          # the stand-off AND the opening both come from the upper bound (spec() is wrapped in make_world)
     mo.open_extra = max(JAW['open_extra'], j['gap_open_m'] - 2 * rg)
 
 
@@ -47,6 +49,14 @@ def make_world(L):
     w = SimWorld(L, seed=3, arm="long", offset_frac=0.0)           # pieces exactly on the square centres: both worlds then hold identical positions (scatter's rejection sampling consumes the RNG stream by piece size)
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
+    if JAW.get('standoff'):
+        for mo in mos:
+            def spec(n, _o=mo.spec):
+                typ, gh, rg, hh = _o(n)
+                letter = {'king': 'K', 'queen': 'Q', 'rook': 'R', 'bishop': 'B', 'knight': 'N', 'pawn': 'P'}[typ]
+                j = PR.jaw_opening(JAW['prof'], letter, gh, k=JAW['k'], margin_mm=JAW['margin'])
+                return typ, gh, max(rg, j['descent_radius_upper_m'] + JAW['margin'] * 1e-3), hh
+            mo.spec = spec
     p = Player(w, mos, "oracle")
     return w, mos, p
 
@@ -156,7 +166,7 @@ def main():
     prof = PR.king_floor(prof)
     if "--jaw-upper" in sys.argv and phase in ("est", "both"):          # est world only: the true world plans with the true set's own opening
         from ik_chess.motion import OPEN_EXTRA
-        JAW.update(prof=prof, k=k, margin=float(sys.argv[sys.argv.index("--jaw-upper") + 1]), open_extra=OPEN_EXTRA)
+        JAW.update(prof=prof, k=k, margin=float(sys.argv[sys.argv.index("--jaw-upper") + 1]), open_extra=OPEN_EXTRA, standoff="--standoff" in sys.argv)
     border = prof["board"]["border"] if prof["board"]["border"] is not None else 0.025
     L_gt = PS.layout_for_set(name, "long", border=border)
     profiles, kh = PR.to_piece_set(PR.inflate(prof, k) if k else prof, native_scale=L_gt.piece_scale)
