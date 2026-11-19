@@ -24,8 +24,8 @@ Notes: what broke, what's next
 
 Entries below are newest first. This index groups them by subproject, and the project README ([README.md](README.md#subprojects)) links the subprojects to their issues, PRs and decks.
 Results that are **not in this file** because their work is not merged into main: the IK-only chess player, piece-set library, scene/clock/springs, FIDE arbiter,
-metrology and viewer (branch `ik-chess` and the PRs that target it; their entries are in that branch's RESULTS.md and the PR comments), the π0.5 long-arm retrain
-(`pi05-extended`, PR #40), YOLO (`yolo`, PR #19), backbones (`backbones`, PR #96), harvest (`harvest`, `harvest-scale`) and the anti-tip design (`anti-tip`, PR #66).
+metrology (PR #98, merged into that branch) and viewer (branch `ik-chess` and the PRs that target it; their entries are in that branch's RESULTS.md and the PR comments), the π0.5 long-arm retrain
+(`pi05-extended`, PR #40), YOLO (`yolo`, PR #19), backbones (`backbones`, PR #96) and the first harvest (`harvest`, PR #29).
 
 **Robot arm: reach, long arm, structure**
 
@@ -88,8 +88,10 @@ metrology and viewer (branch `ik-chess` and the PRs that target it; their entrie
 - [2026-11-16: RULES LAYER (issue #7, "read the human's move"): PART 2 design (written before scoring)](#2026-11-16-rules-layer-issue-7-read-the-humans-move-part-2-design-written-before-scoring)
 - [2026-11-16: ILLEGAL-MOVE FLAG v2 (part 3E; design before scoring; CPU on the stored frame probabilities)](#2026-11-16-illegal-move-flag-v2-part-3e-design-before-scoring-cpu-on-the-stored-frame-probabilities)
 
-**Data scale (#59, #22)**
+**Data scale and harvest (#59, #27)**
 
+- [2026-11-18: HARVEST AT SCALE, broadcasts and board cams (issue #27, PR #42)](#2026-11-18-harvest-at-scale-broadcasts-and-board-cams-issue-27-pr-42)
+- [2026-11-17: HARVEST (issue #27): lots of robust, automatically labelled real board images from online video (design, written before the bulk run)](#2026-11-17-harvest-issue-27-lots-of-robust-automatically-labelled-real-board-images-from-online-video-design-written-before-the-bulk-run)
 - [2026-11-17: DATA SCALE design (#59, cb-59; written before the runs)](#2026-11-17-data-scale-design-59-cb-59-written-before-the-runs)
 
 **Original robot and policy pipeline (π0.5, Kripner's twin)**
