@@ -101,6 +101,36 @@ def overhang(m, ang=45.0):
     return float(a[(n[:, 2] < -np.cos(np.radians(ang))) & low].sum())
 
 
+SLABS = [(0.0, 20.0), (20.0, 40.0), (40.0, 62.0)]      # convex collision slabs of the trimmed tip (distance from the tip, mm)
+
+
+def sim_export(fol, mov, f_new, m_new, info):
+    """Meshes for the MuJoCo gripper, in the mesh frames of the stock lp assets (metres): visual = the trimmed jaw, collision = convex
+    hulls of three slabs (20, 20 and 22 mm) of the trimmed tip; removes the stock collision pieces (assets/collision/*_cN.stl) that lie entirely within 62 mm of the tip."""
+    import re
+    sim = OUT / "sim"; sim.mkdir(exist_ok=True)
+    A = ROOT.parents[1] / "src/robot/arms/assets/collision"
+    rm = {}
+    for tag, new, old, la, ts, nm, lp in (("fixed", f_new, fol, 2, +1, "wrist_roll_follower_so101_v1", "Wrist_Roll_Follower_SO101"),
+                                          ("moving", m_new, mov, 1, -1, "moving_jaw_so101_v1", "Moving_Jaw_SO101")):
+        tip = old.bounds[1][la] if ts > 0 else old.bounds[0][la]
+        v = new.copy(); v.apply_scale(1e-3); v.export(sim / f"{nm}_slim.stl")
+        for k, (a, b) in enumerate(SLABS):
+            lo, hi = sorted([tip - ts * a, tip - ts * b])
+            box = trimesh.creation.box(extents=[400, 400, 400]); T = np.eye(4)
+            c = np.zeros(3); c[la] = 0.5 * (lo + hi); box.apply_translation(c)
+            box.vertices[:, la] = np.where(box.vertices[:, la] > c[la], hi, lo)
+            h = trimesh.boolean.intersection([new, box], engine="manifold").convex_hull
+            h.apply_scale(1e-3); h.export(sim / f"{nm}_slim_tip{k}_collision.stl")
+        gone = []
+        for f in sorted(A.glob(f"{nm}_c*.stl"), key=lambda q: int(re.findall(r"_c(\d+)", q.name)[0])):
+            vv = trimesh.load(f).vertices * 1e3
+            s = (tip - vv[:, la]) * ts
+            if s.max() <= 62.0: gone.append(int(re.findall(r"_c(\d+)", f.name)[0]))
+        rm[tag] = gone
+    info["sim"] = dict(remove_collision_pieces=rm, slabs_mm=SLABS, units="m, stock lp mesh frames")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     fol = trimesh.load(UP / "Wrist_Roll_Follower_SO101.stl", force="mesh")
@@ -120,6 +150,7 @@ def main():
                           print_extents_mm=[round(x, 1) for x in pr.extents], overhang_mm2=round(overhang(pr)), watertight=bool(pr.is_watertight),
                           print_up_mesh_axis="xyz"[up[0]] + ("+" if up[1] > 0 else "-"))
         print(name, info[name])
+    sim_export(fol, mov, f_new, m_new, info)
     json.dump(dict(params=dict(T_TIP=T_TIP, K_T=K_T, W_TIP=W_TIP, K_W=K_W, S_CUT=S_CUT), parts=info), open(ROOT / "tools/fingertips_geometry.json", "w"), indent=1)
     return f_new, m_new
 
