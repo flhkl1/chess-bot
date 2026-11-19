@@ -16,13 +16,15 @@ BORDERS=(0.015 0.025 0.035 0.051)
 mkdir -p "$R/data/ikteach/$CHUNK"
 for n in "$@"; do
   g=$(printf "g%03d" "$n")
-  set_=${SETS[$((n % ${#SETS[@]}))]}
-  border=${BORDERS[$((n % ${#BORDERS[@]}))]}
+  set_=${SET:-${SETS[$((n % ${#SETS[@]}))]}}            # SET / BORDER / SEED / MAXPLIES override the per-game cycle
+  border=${BORDER:-${BORDERS[$((n % ${#BORDERS[@]}))]}}
+  seed=${SEED:-$n}
+  maxp=${MAXPLIES:-999}
   pfx="$R/data/ikteach/$CHUNK/$g"
   # play the game, then audit its trace with the pinned arbiter (violations per ply feed the exporter's accept filter)
   dibs submit --cpus 4 --mem 5G --time 25m --name "ikgame-$g" -- bash -c "set -e; export IK_HOLD_ORACLE=$ORACLE; cd $PIN/ik_chess; \
-    $PY $R/src/ikteach/gen_games.py --pin $PIN --perturb-frac 0.2 --perturb-seed $n -- \
-      --pgn $R/data/ikteach/plan/games/$g.pgn --arm long --border $border --mode wrist --adjust $SCANFLAG --piece-set $set_ --seed $n \
+    $PY $R/src/ikteach/gen_games.py --pin $PIN --perturb-frac ${PERTURB:-0.2} --perturb-seed $n -- \
+      --pgn $R/data/ikteach/plan/games/$g.pgn --arm long --border $border --mode wrist --adjust $SCANFLAG --piece-set $set_ --seed $seed --max-plies $maxp \
       --retries 3 --workers 4 --out-prefix $pfx; \
     $PY -m ik_chess.arbiter $pfx.trace.npz --log ${pfx}_log.json --json > ${pfx}_arbiter.raw || true; \
     $PY -c \"import json,sys; d=json.loads(open('${pfx}_arbiter.raw').read().strip().splitlines()[-1]); json.dump(dict(violations=d['violations'], info=d['info']), open('${pfx}_arbiter.json','w'))\"" | grep -E "Job" || true

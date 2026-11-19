@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 import pickle
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 FPS = 30
+T_ACC = []                    # (frames, render s in the worker, add_frame s, save_episode s=encode) per episode
 JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
 PIECE = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
@@ -118,6 +120,8 @@ def render_episode(args):
     g.model.vis.quality.offsamples = 0            # no MSAA for training frames (the stock dataset's renders have none either)
     rend = mujoco.Renderer(g.model, size[1], size[0])
     rend.scene.flags[mujoco.mjtRndFlag.mjRND_FOG] = True
+    import time
+    t0 = time.time()
     out = {"overhead": [], "wrist": []}
     for q in Q:
         d.qpos[:] = q
@@ -125,7 +129,7 @@ def render_episode(args):
         for key, cam in (("overhead", "overhead"), ("wrist", g.mmeta["robots"][ep["arm"]]["cam"])):
             rend.update_scene(d, camera=cam)
             out[key].append(rend.render().copy())
-    return ply_n, {k: np.stack(v) for k, v in out.items()}
+    return ply_n, {k: np.stack(v) for k, v in out.items()}, time.time() - t0
 
 
 _G = {}
@@ -145,6 +149,7 @@ def main():
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--crf", type=float, default=None, help="AV1 CRF (lerobot default and the stock dataset: 30); higher = smaller files")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--size", type=int, nargs=2, default=(640, 360))
     a = ap.parse_args()
@@ -160,7 +165,8 @@ def main():
     if a.out.exists():
         raise SystemExit(f"{a.out} exists; refusing to overwrite")
     ds = LeRobotDataset.create(repo_id=f"local/{a.out.name}", fps=FPS, features=feats, root=a.out, robot_type="so_follower",
-                               use_videos=True, streaming_encoding=False)
+                               use_videos=True, streaming_encoding=False,
+                               **({"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}))
     labels, games, rejected = {}, {}, []
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
 
@@ -198,13 +204,16 @@ def main():
                     rejected.append(dict(game=prefix.name, ply=n, san=p["san"], reasons=verdict[n]))
             plies = [p for p in plies if a.keep_rejected or not verdict[p["ply"]]]
             jobs = [(str(a.ik_root), str(prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
-            for ply_n, im in ordered(ex, jobs, a.workers):          # in game order, so episode_index follows the games
+            for ply_n, im, t_render in ordered(ex, jobs, a.workers):          # in game order, so episode_index follows the games
                 ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
                 S, A = resample(ep["state"], g.period), resample(ep["action"], g.period)
+                t1 = time.time()
                 for t in range(len(S)):
                     ds.add_frame({"observation.state": S[t], "action": A[t], "observation.images.overhead": im["overhead"][t],
                                   "observation.images.wrist": im["wrist"][t], "task": ep["task"]})
+                t2 = time.time()
                 ds.save_episode()
+                T_ACC.append((len(S), t_render, t2 - t1, time.time() - t2))
                 labels[len(labels)] = dict(game=prefix.name, hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")), ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
                                            err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
@@ -214,6 +223,9 @@ def main():
                                            corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
                 print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
     ds.finalize()
+    if T_ACC:
+        fr = sum(t[0] for t in T_ACC)
+        print(f"TIMING frames {fr}: render {sum(t[1] for t in T_ACC):.0f} s (worker cpu, {fr / max(1e-9, sum(t[1] for t in T_ACC)):.1f} f/s per worker), add_frame {sum(t[2] for t in T_ACC):.0f} s, save_episode/encode {sum(t[3] for t in T_ACC):.0f} s ({fr / max(1e-9, sum(t[3] for t in T_ACC)):.1f} f/s)", flush=True)
     n_all = len(labels) + (0 if a.keep_rejected else len(rejected))
     summary = dict(plies_total=n_all, exported=len(labels), rejected=len(rejected), rejection_rate=round(len(rejected) / max(1, n_all), 3),
                    recovery_exported=sum(1 for e in labels.values() if e["recovery"]))
