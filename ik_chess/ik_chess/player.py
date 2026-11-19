@@ -124,15 +124,16 @@ class Player:
             self.mo.lean_search = False
             self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
+            self.mo.nb_min = 0.0004         # castling rook beside the king: positive clearance only (the stock jaws leave 0.3-0.6 mm there; slim tips 8 mm)
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra = 0.0, 0.0006, False, False, oe0, 0.0
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra, self.mo.nb_min = 0.0, 0.0006, False, False, oe0, 0.0, 0.0006
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra = 0.0, 0.0006, False, False, oe0, 0.0
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra, self.mo.nb_min = 0.0, 0.0006, False, False, oe0, 0.0, 0.0006
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------

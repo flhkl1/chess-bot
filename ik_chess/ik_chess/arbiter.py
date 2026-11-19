@@ -662,6 +662,10 @@ def audit_log(plies: list, white_first=True):
         if rest:
             V.append(Violation("TELEPORT", ply, None, f"{rest} simulator state restore(s) for this move ({nre} retries; legacy log without `state_restores`)" if "state_restores" not in r
                                else f"{rest} simulator state restore(s) for this move"))
+        if r.get("touches"):                                   # touch metric from the run (MuJoCo contacts, arm/gripper vs a piece that was not being handled)
+            V.append(Violation("UNTOUCHED_CONTACT", ply, None, f"arm touched {r['touches']} (ticks per piece)"))
+        if (r.get("nontarget_max_disp_mm") or 0.0) > 0.5:
+            V.append(Violation("DISPLACED", ply, None, f"a non-target piece moved {r['nontarget_max_disp_mm']:.1f} mm (gate 0.5 mm)"))
         tl = r.get("timeline") or []
         kind = r.get("kind", "normal")
         evs = r.get("events")

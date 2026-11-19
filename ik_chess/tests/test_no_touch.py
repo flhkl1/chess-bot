@@ -57,3 +57,28 @@ def test_normal_move_touches_nothing():
     assert r.ok, (r.phase, r.why)
     assert not r.touches, f"touches {r.touches}"
     assert r.nontarget_max_disp_mm <= 0.5, r.nontarget_max_disp_mm
+
+
+def test_blocked_pick_refuses_and_touches_nothing():
+    """A pick whose every heading would pass within 5 cm of a neighbour (nb_min = 50 mm: impossible in the start position) must raise, not grasp."""
+    from ik_chess.motion import Fail
+    L, w, mos, pl, b = _setup(seed=5)
+    name = pl.sq2name["d1"]
+    mo = mos[1]
+    mo.nb_min = 0.05
+    pl.rk, pl.mo = 1, mo
+    pl.touch, pl.handled, pl.ctx = {}, set(), {}
+    p0 = w.pos(name).copy()
+    before = w.snapshot()
+    refused = False
+    try:
+        mo.pick(name, w.pos(name)[:2])
+    except Fail:
+        refused = True
+    finally:
+        mo.nb_min = 0.0006
+    assert refused, "a blocked pick went ahead"
+    assert mo.held is None
+    assert np.linalg.norm(w.pos(name) - p0) * 1000 < 0.5
+    assert not pl.touch
+    assert not _others_moved(w, before, set())
