@@ -1,0 +1,8 @@
+min clearance (mm), mujoco arm (stock meshes) vs frame: {'all moving geoms': (0.0, [-1.92, -0.873, 1.689, 1.658]), 'spring centreline': (99.0, [-1.92, -1.745, -1.267, -1.105])} 696s
+by body {'shoulder': (6.041522986797286, [-0.48, -1.745, -1.267, -1.105]), 'upper_arm': (99.0, [-1.92, -1.745, -1.267, -1.105]), 'lower_arm': (99.0, [-1.92, -1.745, -1.267, -1.105]), 'wrist': (9.617692030835672, [-1.92, 0.436, 1.267, 1.105]), 'gripper': (0.0, [-1.92, 0.436, 1.267, 1.105]), 'moving_jaw_so101_v1': (0.0, [-1.92, -0.873, 1.689, 1.658])}
+printed bracket + spring post vs frame, min over pan (deg step 2): clearance 5.74 mm at pan 70 deg; max 17.56
+tilted bracket clearance (deg: mm): {'0.5': 5.43, '1.0': 4.97, '2.0': 4.39}
+poses with arm-frame clearance < 2 mm: 42 of 3573 ; of which the same pose also within 2 mm of the STOCK base: 42 ; only the frame (new conflicts): 0
+new-conflict poses (first 10): []
+
+[exited with code 0]
