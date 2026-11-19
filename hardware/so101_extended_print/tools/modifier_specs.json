@@ -1,0 +1,11 @@
+{"plates": {
+ "1_upper_arm_plus140": {"stl": ["stl/long_arm/Upper_arm_SO101_plus140_spring.stl"], "process": {"wall_loops": "5"},
+   "boxes": [
+     {"name": "yoke end near", "min": [-1, -1, -1], "max": [75, 46, 26], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}},
+     {"name": "yoke end far", "min": [-1, 238, -1], "max": [75, 283, 26], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}},
+     {"name": "spring ear root", "min": [-1, 195, -1], "max": [32, 230, 48], "settings": {"wall_loops": "8", "sparse_infill_density": "100%"}}]},
+ "1_forearm_plus150": {"stl": ["stl/long_arm/Under_arm_SO101_plus150.stl"],
+   "boxes": [
+     {"name": "elbow horn end", "min": [-1, -1, -1], "max": [48, 66, 25], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}},
+     {"name": "wrist pocket end", "min": [232, -1, -1], "max": [282, 66, 25], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}}]}
+}}

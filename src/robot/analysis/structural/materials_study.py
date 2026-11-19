@@ -92,10 +92,10 @@ def main():
             row[f"{l}_transient_cold"] = min_sf(d, stall)
             row[f"{l}_sustained_cold_short"] = min_sf(d, SUSTAINED)
             # sustained with creep: allowable x creep fraction (strengths are short term; f anchors at PLA's 0.35 = 15.7 / 45 MPa)
-            row[f"{l}_sustained_creep_rails_23C"] = (min_sf(d, SUSTAINED, regions=("rails", "transition"))[0] * creep_fraction(mid, 30) / 0.35 * 0.35 / 1.0, "")
+            row[f"{l}_sustained_creep_rails_23C"] = (min_sf(d, SUSTAINED, regions=("rails", "transition"))[0] * creep_fraction(mid, 30) / 0.35, "")
             for T in POCKET_T:
                 f = creep_fraction(mid, T)
-                row[f"{l}_sustained_hot_{T}C"] = (min_sf(d, SUSTAINED, regions=HOT_REGIONS)[0] * f, "")
+                row[f"{l}_sustained_hot_{T}C"] = (min_sf(d, SUSTAINED, regions=HOT_REGIONS)[0] * f / 0.35, "")      # target 3: the doc's SF 3 on short-term strength IS the creep margin at 23 C (1/0.35 = 2.9), so the hot index rescales by f(T)/0.35
             # FE rotation ratio at the far static case (cross-check of the sag scaling)
             c = d["cases"]["static_far_spring"]; c0 = doc_pla[l]["cases"]["static_far_spring"]
             if c.get("distal_rel_rotation_mrad") and c0.get("distal_rel_rotation_mrad"):
@@ -110,7 +110,7 @@ def main():
                 sf = min(m["sy_xy"] / max(rg["p1_p999"], 1e-9), ratio_z / max(rg["layer_index_max"], 1e-9))
                 (sus if n.startswith("operating") or n.startswith("static") else tra).append((sf, n, rn))
         row["bracket_sustained_sf"] = min(sus) if sus else None; row["bracket_transient_sf"] = min(tra) if tra else None
-        row["bracket_sustained_hot_55C"] = (min(sus)[0] * creep_fraction(mid, 55) if sus else None, "")
+        row["bracket_sustained_hot_55C"] = (min(sus)[0] * creep_fraction(mid, 55) / 0.35 if sus else None, "")
         row["service_limit_C"] = th["hdt18"] - 10
         row["hdt_margin_55C_K"] = th["hdt18"] - 55
         row["E_retention_55C"] = round(e_retention(mid, 55), 2)
