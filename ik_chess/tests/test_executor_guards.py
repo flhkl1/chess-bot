@@ -23,12 +23,12 @@ def _world():
 
 def test_tracking_error_freezes_and_fails():
     w, mo = _world()
-    lift_act = w.meta["robots"][0]["act"][1]
-    w.m.actuator_forcerange[lift_act] = [-0.005, 0.005]          # the shoulder lift cannot move: it saturates at ~0
+    pan_act = w.meta["robots"][0]["act"][0]
+    w.m.actuator_forcerange[pan_act] = [-0.005, 0.005]           # the pan (no gravity load) cannot move: it saturates at ~0
     q0 = mo.srv.q_cmd.copy()
     q1 = q0.copy()
-    q1[1] += 0.9
-    q1[0] += 0.6
+    q1[0] += 0.9
+    q1[2] += 0.2
     with pytest.raises(Fail) as e:
         mo._go([q0, q1])
     assert e.value.phase == "tracking"
@@ -61,7 +61,7 @@ def test_commanded_trajectory_never_leaves_the_waypoint_path():
         q = pts[-1].copy(); q[1] -= 1e-4
         pts.append(q)
     for lift in np.linspace(0, 1, 3)[1:]:     # then a long, nearly pan-only jump
-        q = pts[-1].copy(); q[0] += 1.4; q[1] += 0.02 * lift
+        q = pts[-1].copy(); q[0] += 0.7; q[1] += 0.02 * lift
         pts.append(q)
     for i in range(25):                       # and another dense cluster
         q = pts[-1].copy(); q[2] += 1e-4
