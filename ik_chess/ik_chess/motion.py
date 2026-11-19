@@ -214,6 +214,8 @@ class Motion:
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
         gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
+        if typ == "knight":
+            gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     # ---- IK paths --------------------------------------------------------------------------------
@@ -919,7 +921,7 @@ class Skills(Motion):
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
-        g_rel = plan["g_open"] + (0.30 if self.w.typ[name] == "N" else 0.0)      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        g_rel = plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         self._open(g_rel)
         self.srv.wait(0.1)
         zb_ = w.L.board_top

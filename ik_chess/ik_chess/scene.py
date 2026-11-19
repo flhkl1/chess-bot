@@ -5,6 +5,7 @@ Contact tuning for grasping follows Kripner's vla-chess twin (Apache-2.0): ellip
 foam-like jaw friction. Everything else (board, pieces, trays, clock) is ours."""
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 
@@ -177,7 +178,8 @@ def _tweak_arm(child, arm="short"):
         j.range = [lo, hi]
         a = next(a for a in spec.actuators if a.name == name)
         a.ctrlrange = [lo, hi]
-        a.forcerange = [-2.94, 2.94]          # real STS3215 12 V stall torque (the vendored model allowed 3.35): saturation shows up as tracking error
+        _ff = float(os.environ.get("IK_FORCE_FRAC", "1.0"))
+        a.forcerange = [-2.94 * _ff, 2.94 * _ff]          # real STS3215 12 V stall torque (the vendored model allowed 3.35); IK_FORCE_FRAC=0.8 makes 80 % of stall the hard ceiling of the executed motion
     from . import wristcam
     grip = next(b for b in spec.bodies if b.name == "gripper")
     wc = grip.add_camera(name="wrist")
