@@ -1,11 +1,332 @@
-{"plates": {
- "1_upper_arm_plus140": {"stl": ["stl/long_arm/Upper_arm_SO101_plus140_spring.stl"], "process": {"wall_loops": "5"},
+{
+ "plates": {
+  "1_upper_arm_plus140": {
+   "stl": [
+    "stl/long_arm/Upper_arm_SO101_plus140_spring.stl"
+   ],
+   "process": {
+    "wall_loops": "5"
+   },
    "boxes": [
-     {"name": "yoke end near", "min": [-1, -1, -1], "max": [75, 46, 26], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}},
-     {"name": "yoke end far", "min": [-1, 238, -1], "max": [75, 283, 26], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}},
-     {"name": "spring ear root", "min": [-1, 195, -1], "max": [32, 230, 48], "settings": {"wall_loops": "8", "sparse_infill_density": "100%"}}]},
- "1_forearm_plus150": {"stl": ["stl/long_arm/Under_arm_SO101_plus150.stl"],
+    {
+     "name": "yoke end near",
+     "min": [
+      -1,
+      -1,
+      -1
+     ],
+     "max": [
+      75,
+      46,
+      26
+     ],
+     "settings": {
+      "wall_loops": "8",
+      "sparse_infill_density": "40%"
+     }
+    },
+    {
+     "name": "yoke end far",
+     "min": [
+      -1,
+      238,
+      -1
+     ],
+     "max": [
+      75,
+      283,
+      26
+     ],
+     "settings": {
+      "wall_loops": "8",
+      "sparse_infill_density": "40%"
+     }
+    },
+    {
+     "name": "spring ear root",
+     "min": [
+      -1,
+      195,
+      -1
+     ],
+     "max": [
+      32,
+      230,
+      48
+     ],
+     "settings": {
+      "wall_loops": "8",
+      "sparse_infill_density": "100%"
+     }
+    }
+   ]
+  },
+  "1_forearm_plus150": {
+   "stl": [
+    "stl/long_arm/Under_arm_SO101_plus150.stl"
+   ],
    "boxes": [
-     {"name": "elbow horn end", "min": [-1, -1, -1], "max": [48, 66, 25], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}},
-     {"name": "wrist pocket end", "min": [232, -1, -1], "max": [282, 66, 25], "settings": {"wall_loops": "8", "sparse_infill_density": "40%"}}]}
-}}
+    {
+     "name": "elbow horn end",
+     "min": [
+      -1,
+      -1,
+      -1
+     ],
+     "max": [
+      48,
+      66,
+      25
+     ],
+     "settings": {
+      "wall_loops": "8",
+      "sparse_infill_density": "40%"
+     }
+    },
+    {
+     "name": "wrist pocket end",
+     "min": [
+      232,
+      -1,
+      -1
+     ],
+     "max": [
+      282,
+      66,
+      25
+     ],
+     "settings": {
+      "wall_loops": "8",
+      "sparse_infill_density": "40%"
+     }
+    }
+   ]
+  }
+ },
+ "prusa_plates": {
+  "6_split_upper_A": {
+   "stl": [
+    "stl/split/Upper_arm_SO101_plus140_spring_split_A.stl"
+   ],
+   "boxes": [
+    {
+     "name": "horn end",
+     "min": [
+      -1,
+      -1,
+      -1
+     ],
+     "max": [
+      48,
+      53,
+      25.5
+     ],
+     "settings": {
+      "perimeters": "8",
+      "fill_density": "40%"
+     }
+    },
+    {
+     "name": "splice dowel zone",
+     "min": [
+      68,
+      -1,
+      -1
+     ],
+     "max": [
+      141,
+      53,
+      25.5
+     ],
+     "settings": {
+      "perimeters": "6",
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_upper_B": {
+   "stl": [
+    "stl/split/Upper_arm_SO101_plus140_spring_split_B.stl"
+   ],
+   "boxes": [
+    {
+     "name": "horn end",
+     "min": [
+      110,
+      -1,
+      -1
+     ],
+     "max": [
+      159,
+      68.5,
+      25
+     ],
+     "settings": {
+      "perimeters": "8",
+      "fill_density": "40%"
+     }
+    },
+    {
+     "name": "splice dowel zone",
+     "min": [
+      -1,
+      -1,
+      -1
+     ],
+     "max": [
+      56,
+      68.5,
+      25
+     ],
+     "settings": {
+      "perimeters": "6",
+      "fill_density": "40%"
+     }
+    },
+    {
+     "name": "spring ear root",
+     "min": [
+      70,
+      28,
+      -1
+     ],
+     "max": [
+      106,
+      68,
+      46
+     ],
+     "settings": {
+      "perimeters": "8",
+      "fill_density": "100%"
+     }
+    }
+   ]
+  },
+  "6_split_upper_plates": {
+   "stl": [
+    "stl/split/Upper_arm_SO101_plus140_spring_splice_plates.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
+   "boxes": []
+  },
+  "6_split_forearm_A": {
+   "stl": [
+    "stl/split/Under_arm_SO101_plus150_split_A.stl"
+   ],
+   "boxes": [
+    {
+     "name": "elbow horn end",
+     "min": [
+      -1,
+      -1,
+      -1
+     ],
+     "max": [
+      48,
+      65.5,
+      25
+     ],
+     "settings": {
+      "perimeters": "8",
+      "fill_density": "40%"
+     }
+    },
+    {
+     "name": "splice dowel zone",
+     "min": [
+      68,
+      -1,
+      -1
+     ],
+     "max": [
+      157,
+      65.5,
+      25
+     ],
+     "settings": {
+      "perimeters": "6",
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_forearm_B": {
+   "stl": [
+    "stl/split/Under_arm_SO101_plus150_split_B.stl"
+   ],
+   "boxes": [
+    {
+     "name": "wrist pocket end",
+     "min": [
+      92,
+      -1,
+      -1
+     ],
+     "max": [
+      141.3,
+      53.5,
+      25
+     ],
+     "settings": {
+      "perimeters": "8",
+      "fill_density": "40%"
+     }
+    },
+    {
+     "name": "splice dowel zone",
+     "min": [
+      -1,
+      -1,
+      -1
+     ],
+     "max": [
+      56,
+      53.5,
+      25
+     ],
+     "settings": {
+      "perimeters": "6",
+      "fill_density": "40%"
+     }
+    }
+   ]
+  },
+  "6_split_forearm_plates": {
+   "stl": [
+    "stl/split/Under_arm_SO101_plus150_splice_plates.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
+   "boxes": []
+  },
+  "1_shoulder_bracket_springpost": {
+   "stl": [
+    "stl/springs/Rotation_Pitch_SO101_springpost.stl"
+   ],
+   "process": {
+    "perimeters": "5"
+   },
+   "boxes": []
+  },
+  "0_fit_gauges": {
+   "stl": [
+    "upstream/SO-ARM100/STL/Gauges/Gauge_0.STL",
+    "upstream/SO-ARM100/STL/Gauges/Gauge_tight_1.STL"
+   ],
+   "boxes": []
+  },
+  "7_base_capture_frame": {
+   "stl": [
+    "stl/base_frame/Base_capture_frame.stl"
+   ],
+   "process": {
+    "perimeters": "6"
+   },
+   "boxes": []
+  }
+ }
+}
