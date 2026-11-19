@@ -325,3 +325,10 @@ class Servo:
     def wait(self, secs):
         for _ in range(int(secs / self.dt)):
             self.tick(self.q_cmd)
+
+
+# Optional closed-form IK (issue #107): IK_SOLVER=closed makes Kin.solve try ik_closed.solve_closed_form first (numeric fallback).
+import os as _os_ik  # noqa: E402
+if _os_ik.environ.get("IK_SOLVER", "") == "closed":
+    from . import ik_closed as _ik_closed  # noqa: E402
+    _ik_closed.install(Kin)

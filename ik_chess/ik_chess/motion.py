@@ -749,23 +749,27 @@ class Skills(Motion):
                         self._go(self.with_g(qs, g_open))
                         qs = None
                     else:                      # shifted column blocked: re-plan the descent on the refined centre, bridge checked
-                        plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
-                        if (plan2 is None or plan2.get("blocked")) and not self.no_relax:      # other headings did not clear: horizontal slide-in at the grasp height, 0.4 mm margin
-                            mc0, si0 = self.min_clear, self.slide_in
-                            self.min_clear, self.slide_in = min(mc0, 0.0004), True
-                            try:
-                                plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
-                            finally:
-                                self.min_clear, self.slide_in = mc0, si0
-                        if plan2 is not None and not plan2.get("blocked"):
-                            q2 = plan2["qs"]
-                            bridge = self._joint_path(self.q_now(), np.append(q2[0], g_open))
-                            if np.abs(q2[0] - self.q_now()[:5]).max() < 0.6 and self.check(bridge, ignore=()) >= self.min_clear:
-                                plan, qs0, qdesc = plan2, q2, q2
-                                self.est_xy = np.asarray(est, float)
-                                self.refine_log[-1]["applied"] = "replan"
-                                self._go(bridge + self.with_g(q2[1:], g_open))
-                                qs = None
+                        c0_ = np.asarray(c_xy, float)
+                        for a_ in (1.0, 0.7, 0.45, 0.2):          # the full refined shift may not fit between the neighbours: take the largest partial shift that does
+                            est_a = c0_ + a_ * (np.asarray(est, float) - c0_)
+                            plan2 = self.plan_descent(name, est_a, self.q_now()[:5], self.z_top)
+                            if (plan2 is None or plan2.get("blocked")) and not self.no_relax:      # other headings did not clear: horizontal slide-in at the grasp height, 0.4 mm margin
+                                mc0, si0 = self.min_clear, self.slide_in
+                                self.min_clear, self.slide_in = min(mc0, 0.0004), True
+                                try:
+                                    plan2 = self.plan_descent(name, est_a, self.q_now()[:5], self.z_top)
+                                finally:
+                                    self.min_clear, self.slide_in = mc0, si0
+                            if plan2 is not None and not plan2.get("blocked"):
+                                q2 = plan2["qs"]
+                                bridge = self._joint_path(self.q_now(), np.append(q2[0], g_open))
+                                if np.abs(q2[0] - self.q_now()[:5]).max() < 0.6 and self.check(bridge, ignore=()) >= self.min_clear:
+                                    plan, qs0, qdesc = plan2, q2, q2
+                                    self.est_xy = np.asarray(est_a, float)
+                                    self.refine_log[-1]["applied"] = "replan" if a_ == 1.0 else f"replan x{a_}"
+                                    self._go(bridge + self.with_g(q2[1:], g_open))
+                                    qs = None
+                                    break
                     if blocked0 and qs is not None:
                         raise Fail("plan_grasp", "no collision-free grasp on the refined centre either")
                     if qs is not None and d_est > 0.005 and sc > 0.4:
