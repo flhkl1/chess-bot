@@ -1,0 +1,58 @@
+{
+ "10 N | free base only (0.15 kg)": {
+  "free_tip_SF": 0.01253266746688797,
+  "free_slide_SF": 2.2910072200109267e-12
+ },
+ "10 N | 2 clamps on the base flanges 250 N (y +-50, x -20 behind the axis)": {
+  "free_tip_SF": 0.01253266746688797,
+  "free_slide_SF": 2.2910072200109267e-12,
+  "req_pull_N": 121.10133633447181,
+  "cap_N": 250.0,
+  "SF_at_cap": 4.1131733313563155,
+  "PASS": true
+ },
+ "10 N | 2 clamps 100 N": {
+  "free_tip_SF": 0.01253266746688797,
+  "free_slide_SF": 2.2910072200109267e-12,
+  "req_pull_N": 121.10133633447181,
+  "cap_N": 100.0,
+  "SF_at_cap": 1.6540632778498623,
+  "PASS": false
+ },
+ "10 N | base on the 250x250x12 plate + 2 rear clamps 250 N": {
+  "free_tip_SF": 0.11884187344622638,
+  "free_slide_SF": 0.0028631818397436637,
+  "req_pull_N": 229.45867862917143,
+  "cap_N": 250.0,
+  "SF_at_cap": 2.1645022628642434,
+  "PASS": true
+ },
+ "30 N | free base only (0.15 kg)": {
+  "free_tip_SF": 0.0038152146867013806,
+  "free_slide_SF": 7.636690733369756e-13
+ },
+ "30 N | 2 clamps on the base flanges 250 N (y +-50, x -20 behind the axis)": {
+  "free_tip_SF": 0.0038152146867013806,
+  "free_slide_SF": 7.636690733369756e-13,
+  "req_pull_N": 384.62772118628374,
+  "cap_N": 250.0,
+  "SF_at_cap": 1.301293708408233,
+  "PASS": false
+ },
+ "30 N | 2 clamps 100 N": {
+  "free_tip_SF": 0.0038152146867013806,
+  "free_slide_SF": 7.636690733369756e-13,
+  "req_pull_N": 384.62772118628374,
+  "cap_N": 100.0,
+  "SF_at_cap": 0.522806612175314,
+  "PASS": false
+ },
+ "30 N | base on the 250x250x12 plate + 2 rear clamps 250 N": {
+  "free_tip_SF": 0.04114168051314855,
+  "free_slide_SF": 1.5531514138108075e-12,
+  "req_pull_N": 899.313533241974,
+  "cap_N": 250.0,
+  "SF_at_cap": 0.5878255319367772,
+  "PASS": false
+ }
+}

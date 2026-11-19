@@ -1,0 +1,156 @@
+{
+ "kit: 2 x M5, 14 mm behind the pan axis, y +-40 (positions unverified)": {
+  "follower: static": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 60.88646577514135,
+   "shear_per_bolt_N": 2.2119944043022264e-14
+  },
+  "follower: operating e7-e5": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 45.81147863003804,
+   "shear_per_bolt_N": 12.171056311174452
+  },
+  "follower: operating AlphaZero": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 42.59687841717556,
+   "shear_per_bolt_N": 16.051874065082373
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "SF_target": 1.5,
+   "pull_per_bolt_N": 224.79664746496306,
+   "shear_per_bolt_N": 108.29654112157944
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "SF_target": 1.5,
+   "pull_per_bolt_N": 585.680038602913,
+   "shear_per_bolt_N": 108.29654112157944
+  },
+  "follower: collision stall [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 300.0715698241924,
+   "shear_per_bolt_N": 144.39538816210592
+  },
+  "follower: collision stall [envelope]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 781.2494246747924,
+   "shear_per_bolt_N": 144.39538816210592
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 191.31099502771178,
+   "shear_per_bolt_N": 116.34108765765482
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 591.6702993710252,
+   "shear_per_bolt_N": 116.34108765765482
+  },
+  "leader: static": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 50.59739825191526,
+   "shear_per_bolt_N": 2.7649930053777832e-14
+  },
+  "leader: hand 6 N [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 157.07890893655065,
+   "shear_per_bolt_N": 116.98615034834201
+  },
+  "leader: hand 10 N [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 228.33564938255984,
+   "shear_per_bolt_N": 194.97691724723668
+  },
+  "leader: hand 30 N [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 584.6193516126058,
+   "shear_per_bolt_N": 584.93075174171
+  },
+  "leader: hand 30 N [envelope]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 623.90327112173,
+   "shear_per_bolt_N": 584.93075174171
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "SF_target": 1.5,
+   "pull_per_bolt_N": 1374.9302908462262,
+   "shear_per_bolt_N": 1316.0941914188477
+  }
+ },
+ "4 bolts at the footprint corners (x +-35.5, y +-47 about its centre)": {
+  "follower: static": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 30.828590265894356,
+   "shear_per_bolt_N": 7.539671471941426e-15
+  },
+  "follower: operating e7-e5": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 23.195685382297743,
+   "shear_per_bolt_N": 4.391113313620138
+  },
+  "follower: operating AlphaZero": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 21.568039704899018,
+   "shear_per_bolt_N": 5.7047005436220095
+  },
+  "follower: blocked TCP / stall (fault) [work set]": {
+   "SF_target": 1.5,
+   "pull_per_bolt_N": 118.3151044895583,
+   "shear_per_bolt_N": 42.88128443581584
+  },
+  "follower: blocked TCP / stall (fault) [envelope]": {
+   "SF_target": 1.5,
+   "pull_per_bolt_N": 298.8559658245865,
+   "shear_per_bolt_N": 42.88128443581584
+  },
+  "follower: collision stall [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 157.88064548182035,
+   "shear_per_bolt_N": 57.175045914421126
+  },
+  "follower: collision stall [envelope]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 398.60179392852456,
+   "shear_per_bolt_N": 57.175045914421126
+  },
+  "follower: human 30 N push/pull [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 96.86632659630976,
+   "shear_per_bolt_N": 44.42970534657236
+  },
+  "follower: human 30 N push/pull [envelope]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 299.57989841570895,
+   "shear_per_bolt_N": 44.42970534657236
+  },
+  "leader: static": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 25.618935823754562,
+   "shear_per_bolt_N": 9.42458933992678e-15
+  },
+  "leader: hand 6 N [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 79.53362477800032,
+   "shear_per_bolt_N": 40.83007361747664
+  },
+  "leader: hand 10 N [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 115.61298702914422,
+   "shear_per_bolt_N": 68.0501226957944
+  },
+  "leader: hand 30 N [work set]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 296.0097982848637,
+   "shear_per_bolt_N": 204.15036808738319
+  },
+  "leader: hand 30 N [envelope]": {
+   "SF_target": 2.0,
+   "pull_per_bolt_N": 315.9003904413822,
+   "shear_per_bolt_N": 204.15036808738319
+  },
+  "leader: yank 90 N [envelope, not reachable: yoke breaks at ~6 N]": {
+   "SF_target": 1.5,
+   "pull_per_bolt_N": 703.7529113958012,
+   "shear_per_bolt_N": 459.3383281966122
+  }
+ }
+}

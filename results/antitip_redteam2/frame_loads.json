@@ -1,0 +1,152 @@
+{
+ "feet_nodes": 518,
+ "lip_nodes": 363,
+ "lip_area_mm2": 360.1162419753542,
+ "lip_polygon_area_mm2": 815.6758432183784,
+ "results": {
+  "working set": {
+   "e7-e5 trace": {
+    "n_samples": 3202,
+    "n_lp": 1553,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 44.07051309282874,
+    "lip_total_rigid_max_N": 61.32464796761337,
+    "lip_peak_node_rigid_N": 0.2693868614801529,
+    "p99_total_LP_N": 37.92778615637026,
+    "worst_b": [
+     16.07362173463731,
+     4827.538218212273,
+     -439.2013266627157
+    ],
+    "worst_lip_cz": -13.27645683288574,
+    "one_lip_max_LP_N": 41.682079957947906,
+    "one_lip_max_rigid_N": 40.127107888776514,
+    "bolt_pull_max_LP_N": 36.48263149088851,
+    "bolt_pull_max_rigid_N": 29.63131401389984,
+    "shear": 3.5664325240976296
+   },
+   "AlphaZero trace": {
+    "n_samples": 2128,
+    "n_lp": 1691,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 54.63655745524283,
+    "lip_total_rigid_max_N": 72.51048170511469,
+    "lip_peak_node_rigid_N": 0.7090944519791395,
+    "p99_total_LP_N": 47.48015626519998,
+    "worst_b": [
+     17.837372753532023,
+     3662.3976931727784,
+     -5790.876068040964
+    ],
+    "worst_lip_cz": -13.276456832885742,
+    "one_lip_max_LP_N": 54.63655745524283,
+    "one_lip_max_rigid_N": 60.39935924748147,
+    "bolt_pull_max_LP_N": 47.82115944265165,
+    "bolt_pull_max_rigid_N": 42.78638562628035,
+    "shear": 7.118560033862439
+   },
+   "blocked TCP stall [ws]": {
+    "n_samples": 185976,
+    "n_lp": 1654,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 423.3404749028874,
+    "lip_total_rigid_max_N": 681.5800362452648,
+    "lip_peak_node_rigid_N": 6.337869615304341,
+    "p99_total_LP_N": 374.70900003462685,
+    "worst_b": [
+     -6.460047265555551,
+     -18618.626254633396,
+     592.7412065401845
+    ],
+    "worst_lip_cz": 30.723543167114258,
+    "one_lip_max_LP_N": 358.40838167071826,
+    "one_lip_max_rigid_N": 381.2614639312285,
+    "bolt_pull_max_LP_N": 199.31562067798578,
+    "bolt_pull_max_rigid_N": 226.8916706860224,
+    "shear": 38.22831638070119
+   },
+   "human 30 N [ws]": {
+    "n_samples": 185976,
+    "n_lp": 1751,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 255.34188425177365,
+    "lip_total_rigid_max_N": 411.3525879510146,
+    "lip_peak_node_rigid_N": 3.8515080381042415,
+    "p99_total_LP_N": 239.83593478167757,
+    "worst_b": [
+     0.76217495666667,
+     -11292.718694970597,
+     845.6816890924982
+    ],
+    "worst_lip_cz": 30.723543167114258,
+    "one_lip_max_LP_N": 230.3692741669344,
+    "one_lip_max_rigid_N": 235.89441290542038,
+    "bolt_pull_max_LP_N": 128.1113869371067,
+    "bolt_pull_max_rigid_N": 141.2359970804456,
+    "shear": 30.96738099567994
+   },
+   "rest pose + 30 N pushes": {
+    "n_samples": 153,
+    "n_lp": 153,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 357.2005961951455,
+    "lip_total_rigid_max_N": 575.8511635497163,
+    "lip_peak_node_rigid_N": 5.433091411331297,
+    "p99_total_LP_N": 354.3259682041458,
+    "worst_b": [
+     11.59550829,
+     -15939.256459323045,
+     954.311427110422
+    ],
+    "worst_lip_cz": 30.723543167114254,
+    "one_lip_max_LP_N": 315.5060980576591,
+    "one_lip_max_rigid_N": 332.4335620241459,
+    "bolt_pull_max_LP_N": 175.45709581040597,
+    "bolt_pull_max_rigid_N": 198.4417012876784,
+    "shear": 53.13424160641267
+   }
+  },
+  "envelope": {
+   "blocked TCP stall [ws]": {
+    "n_samples": 545832,
+    "n_lp": 1772,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 1068.9727104505885,
+    "lip_total_rigid_max_N": 1721.594705336663,
+    "lip_peak_node_rigid_N": 16.339442365455497,
+    "p99_total_LP_N": 1003.7314808857867,
+    "worst_b": [
+     -3.3660355532080786,
+     -47187.98624193422,
+     -3895.909430990285
+    ],
+    "worst_lip_cz": 30.72354316711426,
+    "one_lip_max_LP_N": 979.4472246860076,
+    "one_lip_max_rigid_N": 1009.8583911565355,
+    "bolt_pull_max_LP_N": 544.6834993077158,
+    "bolt_pull_max_rigid_N": 603.9865439601354,
+    "shear": 38.22831638070119
+   },
+   "human 30 N [ws]": {
+    "n_samples": 545832,
+    "n_lp": 1751,
+    "infeasible_lp": 0,
+    "lip_total_LP_max_N": 793.7788058768685,
+    "lip_total_rigid_max_N": 1278.881373560133,
+    "lip_peak_node_rigid_N": 11.959559608675484,
+    "p99_total_LP_N": 755.1533797113864,
+    "worst_b": [
+     11.59550829,
+     -35229.767328810936,
+     440.29438715498236
+    ],
+    "worst_lip_cz": 30.72354316711426,
+    "one_lip_max_LP_N": 709.4831051705069,
+    "one_lip_max_rigid_N": 728.2462755370425,
+    "bolt_pull_max_LP_N": 394.55289747526973,
+    "bolt_pull_max_rigid_N": 435.30430985009696,
+    "shear": 30.96738099567994
+   }
+  }
+ }
+}
