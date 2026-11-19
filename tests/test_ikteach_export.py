@@ -49,3 +49,10 @@ def test_capture_names_the_moving_piece_not_the_captured_one():
     ev = [{"type": "ply_start", "text": "f3d5"}]
     assert instruction({"kind": "capture", "san": "Nxd5"}, ev, "P") == "Capture on d5 with the knight from f3"
     assert instruction({"kind": "capture", "san": "exd5"}, [{"type": "ply_start", "text": "e4d5"}], "N") == "Capture on d5 with the pawn from e4"
+
+
+def test_settle_warning_alone_is_accepted_but_a_violation_is_not():
+    settle = dict(rule="SETTLE", severity="warning", ply=5)
+    assert accept(_ply(), [settle], False, False) == []
+    tele = dict(rule="TELEPORT", severity="violation", ply=5)
+    assert accept(_ply(), [settle, tele], False, False) == ["arbiter:TELEPORT"]

@@ -200,9 +200,11 @@ def main():
             eps = {p["ply"]: g.episode(p) for p in plies}
             pf = Path(str(prefix) + "_perturb.json")
             pert = json.load(open(pf))["plies"] if pf.exists() else {}
-            games[prefix.name] = dict(source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
+            games[prefix.name] = dict(arbiter_commit=None, source=str(prefix), args=g.log.get("args"), hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
             af = Path(str(prefix) + "_arbiter.json")
-            viol = json.load(open(af))["violations"] if af.exists() else None
+            audit = json.load(open(af)) if af.exists() else {}
+            viol = audit.get("violations") if af.exists() else None
+            games[prefix.name]["arbiter_commit"] = audit.get("arbiter_commit")
             if viol is None:
                 print(f"WARNING {prefix.name}: no arbiter audit ({af.name}); arbiter violations NOT checked", flush=True)
             verdict = {}
