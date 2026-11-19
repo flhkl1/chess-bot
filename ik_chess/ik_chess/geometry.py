@@ -64,6 +64,8 @@ def register_piece_set(name, profiles, king_height_m=None):
         SET_KING_HEIGHT[name] = float(king_height_m)
 
 
+from . import piece_sets as _piece_sets      # realistic dimensioned sets (assets/piece_sets.json)
+_piece_sets.register(PIECE_SETS, SET_KING_HEIGHT)   # also pins each set to its real king height (layout_for then never rescales it)
 PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 

@@ -18,7 +18,7 @@ def profile_points(typ: str, scale: float = 1.0, pset: str = "kripner"):
     p = PIECE_SETS[pset][typ]
     r = np.array(p["r"]) * 1e-3 * scale
     h = p["h"] * scale
-    z = (np.arange(len(r)) + 0.5) * 0.005 * scale
+    z = (np.arange(len(r)) + 0.5) * p.get("dz", 0.005) * scale
     z = np.minimum(z, h)
     pts = [(0.0, r[0])] + list(zip(z, r)) + [(h, r[-1])]
     # drop duplicate z
@@ -81,6 +81,9 @@ def _lathe(pts, dz=0.001):
 def write_meshes(cache: Path, scale: float = 1.0, pset: str = "kripner") -> dict:
     """-> {typ: dict(visual=path, parts=[paths], height, mass)}; writes OBJs (idempotent)."""
     cache.mkdir(parents=True, exist_ok=True)
+    from . import piece_sets as _ps
+    if _ps.is_custom(pset):
+        _ps.ensure_fresh(cache, pset)
     out = {}
     for typ in PIECE_SETS[pset]:
         pts = profile_points(typ, scale, pset)
@@ -97,6 +100,8 @@ def write_meshes(cache: Path, scale: float = 1.0, pset: str = "kripner") -> dict
                         mass=PIECE_SETS[pset][typ]["mass"] * scale ** 3, pts=pts)
     if pset in MESH_SETS:
         _mesh_visuals(out, cache, scale, pset)
+    if _ps.is_custom(pset):
+        _ps.apply_meshes(out, cache, scale, pset)
     return out
 
 
