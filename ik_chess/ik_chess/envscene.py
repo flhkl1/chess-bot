@@ -158,7 +158,7 @@ def apply(spec, L, seed=11):
         W.add_light(name=name, pos=list(pos), dir=list(d / np.linalg.norm(d)), type=typ, cutoff=cutoff, exponent=2.0, diffuse=list(diffuse),
                     specular=[specular] * 3, ambient=list(ambient), castshadow=shadow)
 
-    light("env_key_a", c + [-0.55, -0.55, 1.35], True, [0.42, 0.395, 0.355], 0.35)
-    light("env_key_b", c + [-0.67, -0.42, 1.35], True, [0.42, 0.395, 0.355], 0.35)
-    light("env_fill", c + [0.65, -0.1, 0.75], False, [0.20, 0.215, 0.24], 0.1, cutoff=90)
+    light("env_key_a", c + [-0.30, -0.35, 1.85], True, [0.40, 0.375, 0.34], 0.35)
+    light("env_key_b", c + [-0.42, -0.25, 1.85], True, [0.40, 0.375, 0.34], 0.35)
+    light("env_fill", c + [0.65, -0.1, 0.9], False, [0.26, 0.275, 0.30], 0.1, cutoff=90)
     light("env_rim", c + [0.45, 0.75, 0.55], False, [0.30, 0.27, 0.22], 0.4, cutoff=80)
