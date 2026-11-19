@@ -46,6 +46,7 @@ def main():
     ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
     ap.add_argument("--time-base", type=float, default=1500.0, help="chess clock: seconds per side (FIDE Art. 6), default 25 min")
     ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
+    ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place; re-centre pieces more than 3 mm off")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
@@ -71,6 +72,9 @@ def main():
         ref = Refiner(w, 0.0, 0.0, seed=a.seed)
     pl = Player(w, mos, a.mode, refiner=ref)
     pl.adjust = a.adjust
+    if a.boardscan:
+        from ik_chess.boardscan import BoardScan
+        pl.scan = BoardScan(w, seed=a.seed)
     board = chess.Board()
     pl.reset(board)
     from ik_chess.clock import ChessClock, TimeControl
@@ -113,7 +117,7 @@ def main():
         print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
               f"wall={time.time() - t_start:.0f}s", flush=True)
         log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
-                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, min_clear_mm=r.min_clear_mm, grasps=r.grasps, clear_violations=r.clear_violations, err_king_mm=r.err_king_mm, err_rook_mm=r.err_rook_mm, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, min_clear_mm=r.min_clear_mm, grasps=r.grasps, scan=list(pl.scan_log),  clear_violations=r.clear_violations, err_king_mm=r.err_king_mm, err_rook_mm=r.err_rook_mm, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
         if not r.ok:
             break
         board.push(mv)

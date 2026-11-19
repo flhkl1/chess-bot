@@ -62,6 +62,7 @@ class Player:
         self.adjust_log = []
         self.attempt_log = []
         self.ctx, self.paused, self.n74, self._retrying, self.attempt, self.t_ply = None, False, 0, False, 0, 0.0
+        self.scan, self.scan_log = None, []          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
             _s.emit = (lambda typ, piece=None, sq=None, text="", k=_k: self.emit(typ, k, piece, sq, text))
@@ -196,6 +197,9 @@ class Player:
         self.events, self.t_ply = [], w.clock.t
         self.emit("ply_start", self.rk, None, None, mv.uci())
         self.mo = self.skills[self.rk]
+        if self.scan is not None and self.attempt == 0 and not ctx.get("scanned"):
+            ctx["scanned"] = True
+            self.start_of_turn_check(board)
         mover = ctx.get("mover") or self.sq2name.get(f)
         ctx["mover"] = mover
         involved = {mover}
@@ -268,6 +272,12 @@ class Player:
             pre = self._pre_press_check(board, mv, kind, t, before, involved)
             if pre:
                 raise Fail(*pre)
+            if self.scan is not None:
+                moved = [(mover, t)]
+                if kind == "castle":
+                    moved.append((ctx.get("rook"), self._rook_squares(board, mv)[1]))
+                self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping after the move (oracle flagged)
+                self.post_place_check(board, mv, moved)
             if clock:
                 phase = "clock"
                 self.press_clock(white)
@@ -313,6 +323,35 @@ class Player:
         if not self._retrying:
             self.ctx = None
         return res
+
+    def _recentre_flagged(self, flagged, board, tag):
+        """j'adoube every flagged square (announced and logged by maybe_adjust), wrist-measured before the grasp; then one re-scan to record the result."""
+        done = []
+        for sq, e in flagged:
+            name = self.sq2name.get(sq)
+            if name is None:
+                continue
+            ok = self.maybe_adjust(name, sq, thresh=0.003)
+            done.append(dict(sq=sq, piece=name, scan_mm=round(e["magnitude_mm"], 1), sigma_mm=round(e["sigma_mm"], 1), adjusted=bool(ok),
+                             true_mm=round(float(np.linalg.norm(self.w.pos(name)[:2] - self.w.L.square_xy(sq)) * 1000), 1)))
+        self.scan_log.append(dict(tag=tag, ply=self.ctx.get("ply") if self.ctx else None, flagged=done))
+
+    def start_of_turn_check(self, board):
+        """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
+        piece, ours or the opponent's, more than 3 mm off its square centre, before the move."""
+        flagged, est = self.scan.flagged(board)
+        if flagged:
+            self.mo.flush()
+            self._recentre_flagged(flagged, board, "start_of_turn")
+
+    def post_place_check(self, board, mv, names_sqs):
+        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off."""
+        after = board.copy()
+        after.push(mv)
+        est = self.scan.scan(after)
+        flagged = [(sq, est[sq]) for _n, sq in names_sqs if sq in est and est[sq].get("magnitude_mm", 0) > 3.0 and est[sq].get("conf", 0) >= 0.3]
+        if flagged:
+            self._recentre_flagged(flagged, after, "post_place")
 
     def _pre_press_check(self, board, mv, kind, t, before, involved):
         """Checks that must hold before the clock is pressed. -> None, or (phase, why)."""
