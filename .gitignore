@@ -41,3 +41,7 @@ results/pieces/yolo/rows_*/
 # harvest (YouTube frames, never committed)
 results/pieces/harvest/feh/
 data/harvest/
+
+# local per-user approval markers (never committed: each user approves for themselves)
+.dinov3_licence_ok
+.colab_dialogs_ok
