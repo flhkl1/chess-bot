@@ -1,0 +1,47 @@
+capture f5g4 OK err=9.2mm t=22s tilt=0
+normal b3b4 OK err=5.4mm t=17s tilt=0
+capture b6c7 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=12s tilt=0
+normal c8d7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal c8e8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal f8e8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal e2d3 OK err=1.7mm t=13s tilt=0
+normal e7e6 OK err=4.6mm t=18s tilt=0
+
+dibs: killed: went over its 3.5G RAM reservation; retrying with --mem 5G (try 2 of 3)
+capture f5g4 OK err=9.2mm t=22s tilt=0
+normal b3b4 OK err=5.4mm t=17s tilt=0
+capture b6c7 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=12s tilt=0
+normal c8d7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal c8e8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal f8e8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal e2d3 OK err=1.7mm t=13s tilt=0
+normal e7e6 OK err=4.6mm t=18s tilt=0
+castle e8c8 FAIL plan_place: IK infeasible for every yaw/tilt err=nanmm t=6s tilt=0
+normal e1d2 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal g4e5 OK err=1.3mm t=12s tilt=0
+normal a6c8 FAIL plan_place: IK infeasible for every yaw/tilt err=nanmm t=4s tilt=0
+normal c1b1 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal b1c3 OK err=0.1mm t=19s tilt=0
+normal a6b6 OK err=3.3mm t=13s tilt=0
+
+dibs: killed: went over its 5G RAM reservation; retrying with --mem 7G (try 3 of 3)
+capture f5g4 OK err=9.2mm t=22s tilt=0
+normal b3b4 OK err=5.4mm t=17s tilt=0
+capture b6c7 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=12s tilt=0
+normal c8d7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal c8e8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal f8e8 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal e2d3 OK err=1.7mm t=13s tilt=0
+normal e7e6 OK err=4.6mm t=18s tilt=0
+castle e8c8 FAIL plan_place: IK infeasible for every yaw/tilt err=nanmm t=6s tilt=0
+normal e1d2 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal g4e5 OK err=1.3mm t=12s tilt=0
+normal a6c8 FAIL plan_place: IK infeasible for every yaw/tilt err=nanmm t=4s tilt=0
+normal c1b1 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=0s tilt=0
+normal b1c3 OK err=0.1mm t=19s tilt=0
+normal a6b6 OK err=3.3mm t=13s tilt=0
+normal e7e5 FAIL verify_target: target e5 not occupied afterwards err=nanmm t=13s tilt=0
+normal e6f7 OK err=3.6mm t=13s tilt=0
+normal e2e1 FAIL plan_place: IK infeasible for every yaw/tilt err=nanmm t=6s tilt=0
+normal h7h5 OK err=4.4mm t=18s tilt=0
+normal c2d2 OK err=0.9mm t=14s tilt=0

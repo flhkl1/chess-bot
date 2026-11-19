@@ -46,11 +46,16 @@ def main():
     ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
     ap.add_argument("--time-base", type=float, default=1500.0, help="chess clock: seconds per side (FIDE Art. 6), default 25 min")
     ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
+    ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place; re-centre pieces more than 3 mm off")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
         render(a.out_prefix + ".trace.npz", a)
         return
+    import os as _os2
+    hold_oracle = _os2.environ.get("IK_HOLD_ORACLE", "0") == "1"
+    ORACLE_NOTE = "\nInterim: held-piece pose read from the simulator (oracle)" if hold_oracle else ""
+    print("RUN META: hold_oracle =", hold_oracle, "(held-piece pose in the gripper read from the simulator, interim shortcut)" if hold_oracle else "", flush=True)
     g, moves, final = load_pgn(a.pgn)
     names = a.names.split(",")
     sq = a.square or default_square(a.arm)
@@ -67,6 +72,9 @@ def main():
         ref = Refiner(w, 0.0, 0.0, seed=a.seed)
     pl = Player(w, mos, a.mode, refiner=ref)
     pl.adjust = a.adjust
+    if a.boardscan:
+        from ik_chess.boardscan import BoardScan
+        pl.scan = BoardScan(w, seed=a.seed)
     board = chess.Board()
     pl.reset(board)
     from ik_chess.clock import ChessClock, TimeControl
@@ -100,7 +108,7 @@ def main():
             continue
         san = board.san(mv)
         kind = move_kind(board, mv)
-        tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})"
+        tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})" + ORACLE_NOTE
         tr.special = kind != "normal" or "+" in san or "#" in san
         mark = tr.mark()
         tr.ply = i + 1
@@ -109,11 +117,11 @@ def main():
         print(i + 1, san, kind, "OK" if r.ok else f"FAIL {r.phase}: {r.why}", f"retries={nre} err={r.err_mm:.1f}mm t={r.sim_s:.1f}s knocked={r.knocked} tilt={r.max_tilt:.0f}",
               f"wall={time.time() - t_start:.0f}s", flush=True)
         log.append(dict(ply=i + 1, san=san, kind=kind, ok=r.ok, retries=nre, first_try_ok=(r.ok and nre == 0), phase=r.phase, why=r.why,
-                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, min_clear_mm=r.min_clear_mm, clear_violations=r.clear_violations, err_king_mm=r.err_king_mm, err_rook_mm=r.err_rook_mm, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
+                        err_mm=r.err_mm, sim_s=r.sim_s, knocked=r.knocked, max_tilt=r.max_tilt, adjusts=r.adjusts, timeline=r.timeline, failed_attempts=list(pl.attempt_log), events=r.events, min_clear_mm=r.min_clear_mm, grasps=r.grasps, touches=r.touches, nontarget_max_disp_mm=r.nontarget_max_disp_mm, scan=list(pl.scan_log),  clear_violations=r.clear_violations, err_king_mm=r.err_king_mm, err_rook_mm=r.err_rook_mm, n74=pl.n74, n_7_4_events=pl.n74, paused=pl.paused, state_restores=0, eventual_ok_no_restore=bool(r.ok)))
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=vars(a), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
         pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False

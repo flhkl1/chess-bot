@@ -1,0 +1,118 @@
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture d5a2 OK err=5.1mm t=15s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g8h6 OK err=0.7mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal f8h6 OK err=2.2mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal a5a4 OK err=3.1mm t=8s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b8a8 OK err=8.0mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal d1c2 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=5s tilt=15
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c3b1 OK err=15.1mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g1h1 OK err=10.9mm t=17s tilt=8
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g8f6 OK err=0.8mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g2g3 OK err=1.5mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b8a6 OK err=0.2mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g7g5 OK err=1.9mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture d6d5 OK err=13.3mm t=14s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture g4h5 OK err=1.5mm t=16s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal f1g1 OK err=3.3mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal d1f3 FAIL grasp: jaw closed on nothing err=nanmm t=5s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c1d2 OK err=2.8mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g2d2 FAIL verify_target: target d2 not occupied afterwards err=nanmm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+
+dibs: killed: went over its 3.5G RAM reservation; retrying with --mem 5G (try 2 of 3)
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture d5a2 OK err=5.1mm t=15s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g8h6 OK err=0.7mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal f8h6 OK err=2.2mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal a5a4 OK err=3.1mm t=8s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b8a8 OK err=8.0mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal d1c2 FAIL plan_place: no collision-free approach (best -0.0 mm) err=nanmm t=5s tilt=15
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c3b1 OK err=15.1mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g1h1 OK err=10.9mm t=17s tilt=8
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g8f6 OK err=0.8mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g2g3 OK err=1.5mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b8a6 OK err=0.2mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g7g5 OK err=1.9mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture d6d5 OK err=13.3mm t=14s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture g4h5 OK err=1.5mm t=16s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal f1g1 OK err=3.3mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal d1f3 FAIL grasp: jaw closed on nothing err=nanmm t=5s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c1d2 OK err=2.8mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g2d2 FAIL verify_target: target d2 not occupied afterwards err=nanmm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal d8a8 OK err=8.3mm t=16s tilt=0
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-664/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b8c6 OK err=0.3mm t=10s tilt=0

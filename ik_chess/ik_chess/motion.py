@@ -7,6 +7,7 @@ within `MIN_CLEAR` of anything is rejected. Gripper yaw is chosen for maximum cl
 from __future__ import annotations
 
 import copy
+import os
 import itertools
 from dataclasses import dataclass, field
 
@@ -73,6 +74,13 @@ class Fail(Exception):
 
     def __str__(self):
         return f"{self.phase}: {self.why}"
+
+
+import os as _os_mod
+
+
+def _os_env(k, d):
+    return _os_mod.environ.get(k, d)
 
 
 class Clearance:
@@ -170,6 +178,13 @@ class Motion:
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
         self.place_log = []
+        self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
+        self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
+        self._placed = None
+        self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
+        self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
+        import os as _os
+        self.hold_oracle = _os.environ.get("IK_HOLD_ORACLE", "0") == "1"     # FLAGGED shortcut: the held piece's pose relative to the gripper is read from the simulator (wrist mode); the wrist camera cannot yet measure the transverse offset in the jaws (knights: 23 mm placement error)
         self.rank_neighbours = True      # choose the grasp heading by the clearance to the neighbours, not to the grasped piece itself
         self.clear_log = []              # (path kind, minimum arm-to-piece clearance in mm along the executed path; the piece being handled is ignored)
         self.focus = None
@@ -214,7 +229,21 @@ class Motion:
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
         gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
+        if typ == "knight":
+            gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
+
+    def rg_plan(self, name):
+        """Radius for the pad stand-off AND the jaw opening (grasp contract, scene_metrology.md): the jaw column descends past the crown, so plan with the
+        upper bound of the radius over every height at or above the grip (+2 mm), not the radius at the grip. Knights are exempt (grip the base collar
+        and use the lathe body radius there: the head envelope does not fit between the neighbours)."""
+        typ, gh, rg, hh = self.spec(name)
+        if typ == "knight" or not self.rg_upper:
+            return rg
+        s, ps = self.w.L.piece_scale, self.w.L.piece_set
+        zs = np.arange(gh, hh, 0.003)
+        up = max([radius_at(typ, z, s, ps) for z in zs] + [rg])
+        return max(rg, up + 0.002)
 
     # ---- IK paths --------------------------------------------------------------------------------
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
@@ -370,9 +399,25 @@ class Motion:
 
     # ---- grasp search ------------------------------------------------------------------------------
     def plan_descent(self, name, c_xy, q_seed, z_top, held_check=None):
-        """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy."""
+        """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy. Grasp contract first (stand-off + opening from the
+        descent upper-bound radius); when that leaves less than 5 mm to the neighbours (crowded: castling, pawns beside the king), or does not fit at
+        all, the tight plan with the radius at the grip."""
+        if self.rg_upper and self.rg_plan(name) > self.spec(name)[2] + 1e-6:
+            p1 = self._plan_descent(name, c_xy, q_seed, z_top, upper=True)
+            if p1 is not None and not p1.get("blocked") and p1.get("nb", 1.0) >= PREF_CLEAR:
+                return p1
+            p2 = self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
+            if p2 is not None and not p2.get("blocked"):
+                p2["contract"] = False
+                return p2
+            return p2 if p1 is None else (p1 if p2 is None else (p2 if p1.get("blocked") else p1))
+        return self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
+
+    def _plan_descent(self, name, c_xy, q_seed, z_top, upper=True):
         typ, gh, rg, hh = self.spec(name)
         zb = self.w.L.board_top
+        if upper:
+            rg = self.rg_plan(name)                 # stand-off and opening from the descent upper-bound radius (the closure/hold still use the radius at the grip)
         gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
@@ -408,15 +453,18 @@ class Motion:
                     break
             good = [c for c in cands if c[0] >= self.min_clear]
             if good:
-                if self.rank_neighbours and len(good) > 1:
-                    # the clearance above includes the piece being grasped (always ~the pad margin); rank the headings by the clearance to
-                    # everything ELSE (the neighbours): fingers go on the side away from the nearest neighbour
-                    nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
-                    b = max(nb, key=lambda t: t[0])[1]
-                    self.log(f"  grasp heading by neighbour clearance: yaw {np.degrees(b[1]):.0f} ({max(t[0] for t in nb)*1000:.1f} mm to the neighbours)")
-                else:
-                    b = max(good, key=lambda c: c[0])
-                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
+                # the clearance above includes the piece being grasped (always ~the pad margin). A grasp must ALSO keep nb_min to everything else: the
+                # headings are ranked by the clearance to the neighbours, and when none keeps nb_min the plan is BLOCKED (never a grasp into the neighbours)
+                nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
+                okn = [t for t in nb if t[0] >= self.nb_min]
+                if okn:
+                    bnb, b = max(okn, key=lambda t: t[0]) if self.rank_neighbours else (okn[0][0], max((t[1] for t in okn), key=lambda c: c[0]))
+                    return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
+                self.log(f"  grasp tilt {tilt}: {len(good)} headings clear the target but none keeps {self.nb_min*1000:.1f} mm to the neighbours (best {max(t[0] for t in nb)*1000:.1f} mm)")
+                bnb, b = max(nb, key=lambda t: t[0])
+                if best is None or bnb > best.get("nb", -1.0):
+                    best = dict(clear=min(b[0], bnb), yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb)
+                continue
             if cands:
                 self.log(f"  grasp tilt {tilt}: {len(cands)} IK-feasible yaws, best clearance {max(c[0] for c in cands)*1000:.1f} mm")
             if cands and (best is None or max(c[0] for c in cands) > best["clear"]):
@@ -425,6 +473,11 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
+    def _exec_clear(self, qs):
+        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays."""
+        ig = (self.focus,) if self.focus else ()
+        return [self.cl.min_dist(q, self.held, self.rel, ignore=ig) for q in qs]
+
     def _go(self, qs6, defer=False):
         """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
         wherever the TCP is below `z_slow` (close to pieces), free-space speed above it. Deferred paths are merged with
@@ -455,7 +508,7 @@ class Motion:
             t0 = self.srv.t
             sink_pts, sink_f0 = None, 0
             if self.plan_sink is not None:
-                sink_pts = [self.kin.fk(q[:5])[0] for q in self._pq[:: max(1, len(self._pq) // 50)]]
+                sink_pts = [self.kin.fk(q[:5])[0] for q in (self._pq[:: max(1, len(self._pq) // 50)] + self._pq[-1:])]      # the END of the path included (it was dropped: the deviation measure then read several mm too high)
                 sink_f0 = getattr(getattr(self, "trace", None), "frames", lambda: 0)()
             if self._kind != "press":
                 try:
@@ -463,7 +516,13 @@ class Motion:
                     self.clear_log.append((self._kind, round(float(min(ds_)) * 1000, 2)))
                 except Exception:
                     pass
+            if os.environ.get("IK_EXEC_CHECK", "1") == "1":
+                self.srv.exec_check = self._exec_clear
             (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
+            if self._kind == "retreat" and self._placed:
+                nm_, self._placed = self._placed, None
+                if self.w.pos(nm_)[2] > self.w.L.board_top + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
+                    raise Fail("release", f"{nm_} lifted with the retreat")
             if self.plan_sink is not None:
                 self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))
             self.log(f'  traj {len(self._pq)} pts {self.srv.t - t0:.2f}s slow_frac={np.mean(np.array(self._pc) < 1):.2f} minT={self.srv.last_run["L"]:.2f}')
@@ -692,7 +751,7 @@ class Skills(Motion):
                 break
             if plan is not None and (keep is None or plan["clear"] > keep[0]["clear"]):
                 keep = (plan, bump)
-        if (plan is None or plan.get("blocked")) and keep is not None and keep[0]["clear"] >= RELAXED_CLEAR:
+        if (plan is None or plan.get("blocked")) and keep is not None and keep[0]["clear"] >= RELAXED_CLEAR and keep[0].get("nb", 1.0) >= self.nb_min:
             plan, self.gh_bump = {k: v for k, v in keep[0].items() if k != "blocked"}, keep[1]      # relaxed second tier
             bump = keep[1]
         if plan is None:
@@ -704,6 +763,14 @@ class Skills(Motion):
         #  descent on the refined centre, where the clearance is the real one)
         qs = plan["qs"]
         g_open = plan["g_open"]
+        try:                                              # log the target margin and the neighbour clearance of this grasp SEPARATELY
+            others_ = tuple(n_ for n_ in self.w.names if n_ != name)
+            q_ = self.with_g(qs, g_open)
+            tm_, nb_ = self.check(q_, ignore=others_), self.check(q_, ignore=(name,))
+            self.grasp_log.append(dict(piece=name, target_margin_mm=round(min(tm_, 0.05) * 1000, 2), neighbour_mm=round(min(nb_, 0.05) * 1000, 2),
+                                       rg_plan_mm=round(plan["rg"] * 1000, 1), contract=plan.get("contract"), yaw=round(float(np.degrees(plan["yaw"]))), tilt=plan["tilt"]))
+        except Exception:
+            pass
         top_tcp = self.kin.fk(qs[0])[0]
         self.srv.q_cmd = self.srv.q_cmd.copy()
         # open while travelling
@@ -733,35 +800,40 @@ class Skills(Motion):
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
                     # keep the grasp heading/tilt, continue the IK from the hover pose (same branch, no joint jump); accepted
                     # only if the whole shifted column is collision-free
-                    tcp_n = self.tcp_from_center(est, rg, plan["yaw"])
+                    tcp_n = self.tcp_from_center(est, plan["rg"], plan["yaw"])
                     zs_ = [self.kin.fk(q)[0][2] for q in qs0]
                     pts = [np.array([tcp_n[0], tcp_n[1], z]) for z in zs_]
                     qn = self.ik_path(pts, [plan["yaw"]] * len(pts), [plan["tilt"]] * len(pts), self.q_now()[:5])
                     if (not blocked0) and qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
-                            self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear:
+                            self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear and \
+                            self.check(self.with_g(qn, g_open), ignore=(name,)) >= self.nb_min:          # the shifted column keeps the neighbour clearance too
                         qs = qdesc = qn
                         self.est_xy = np.asarray(est, float)
                         self.refine_log[-1]["applied"] = True
                         self._go(self.with_g(qs, g_open))
                         qs = None
                     else:                      # shifted column blocked: re-plan the descent on the refined centre, bridge checked
-                        plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
-                        if (plan2 is None or plan2.get("blocked")) and not self.no_relax:      # other headings did not clear: horizontal slide-in at the grasp height, 0.4 mm margin
-                            mc0, si0 = self.min_clear, self.slide_in
-                            self.min_clear, self.slide_in = min(mc0, 0.0004), True
-                            try:
-                                plan2 = self.plan_descent(name, est, self.q_now()[:5], self.z_top)
-                            finally:
-                                self.min_clear, self.slide_in = mc0, si0
-                        if plan2 is not None and not plan2.get("blocked"):
-                            q2 = plan2["qs"]
-                            bridge = self._joint_path(self.q_now(), np.append(q2[0], g_open))
-                            if np.abs(q2[0] - self.q_now()[:5]).max() < 0.6 and self.check(bridge, ignore=()) >= self.min_clear:
-                                plan, qs0, qdesc = plan2, q2, q2
-                                self.est_xy = np.asarray(est, float)
-                                self.refine_log[-1]["applied"] = "replan"
-                                self._go(bridge + self.with_g(q2[1:], g_open))
-                                qs = None
+                        c0_ = np.asarray(c_xy, float)
+                        for a_ in (1.0, 0.7, 0.45, 0.2):          # the full refined shift may not fit between the neighbours: take the largest partial shift that does
+                            est_a = c0_ + a_ * (np.asarray(est, float) - c0_)
+                            plan2 = self.plan_descent(name, est_a, self.q_now()[:5], self.z_top)
+                            if (plan2 is None or plan2.get("blocked")) and not self.no_relax:      # other headings did not clear: horizontal slide-in at the grasp height, 0.4 mm margin
+                                mc0, si0 = self.min_clear, self.slide_in
+                                self.min_clear, self.slide_in = min(mc0, 0.0004), True
+                                try:
+                                    plan2 = self.plan_descent(name, est_a, self.q_now()[:5], self.z_top)
+                                finally:
+                                    self.min_clear, self.slide_in = mc0, si0
+                            if plan2 is not None and not plan2.get("blocked"):
+                                q2 = plan2["qs"]
+                                bridge = self._joint_path(self.q_now(), np.append(q2[0], g_open))
+                                if np.abs(q2[0] - self.q_now()[:5]).max() < 0.6 and self.check(bridge, ignore=()) >= self.min_clear:
+                                    plan, qs0, qdesc = plan2, q2, q2
+                                    self.est_xy = np.asarray(est_a, float)
+                                    self.refine_log[-1]["applied"] = "replan" if a_ == 1.0 else f"replan x{a_}"
+                                    self._go(bridge + self.with_g(q2[1:], g_open))
+                                    qs = None
+                                    break
                     if blocked0 and qs is not None:
                         raise Fail("plan_grasp", "no collision-free grasp on the refined centre either")
                     if qs is not None and d_est > 0.005 and sc > 0.4:
@@ -789,12 +861,16 @@ class Skills(Motion):
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
         Tp = np.eye(4)
-        if self.mode == "oracle":                    # ORACLE (flagged): the true piece pose in the hand
+        if self.mode == "oracle" or self.hold_oracle:      # ORACLE (flagged): the true piece pose in the hand (a real robot lifts the piece and looks at it)
             Tp[:3, :3], Tp[:3, 3] = w.mat(name), w.pos(name)
         else:                                        # believed hold pose: piece pressed against the fixed pad (r_g from the TCP
             tcp = w.d.site_xpos[self.rb["site"]]     # along -jaw axis), upright, base on the board; transverse error stays unseen
             j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
-            Tp[:3, 3] = [tcp[0] - rg * j[0], tcp[1] - rg * j[1], w.L.board_top + 0.0003]
+            n_ = np.array([-j[1], j[0]])                  # transverse direction (along the pad): the jaws do not move the piece along it, so the refined estimate gives it
+            base_ = np.array([tcp[0] - rg * j[0], tcp[1] - rg * j[1]])
+            t_ = float(np.clip((np.asarray(self.est_xy, float) - base_) @ n_, -0.02, 0.02)) if getattr(self, "est_xy", None) is not None else 0.0
+            self.hold_transverse_mm = round(t_ * 1000, 1)
+            Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.board_top + 0.0003]
         self.rel = np.linalg.inv(T) @ Tp
         self.held = name
         self.grasp_plan = dict(plan, g_hold=g_hold)
@@ -919,7 +995,7 @@ class Skills(Motion):
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
-        g_rel = plan["g_open"] + (0.30 if self.w.typ[name] == "N" else 0.0)      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         self._open(g_rel)
         self.srv.wait(0.1)
         zb_ = w.L.board_top
@@ -952,6 +1028,7 @@ class Skills(Motion):
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
         self.held = None
+        self._placed = name
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
         self._go(self.with_g(qs[::-1], g_rel), defer=True)
         self.min_clear = MIN_CLEAR

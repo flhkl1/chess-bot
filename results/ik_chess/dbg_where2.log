@@ -1,0 +1,12 @@
+/tmp/dibs-fdc580e1-job-1552/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1552/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1552/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1552/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+ply 45
+b_N_0 [-0.0314  0.2266  0.0234] tilt 0.0 sq e7 centre [-0.0285  0.2243] where ('sq', 'e7')
+b_N_1 [-0.1403  0.2319  0.0234] tilt 0.0 sq g7 centre [-0.1425  0.2243] where ('sq', 'g7')
+w_N_0 [-0.0285  0.4445  0.0234] tilt 0.0 sq e3 centre [-0.0285  0.4523] where ('sq', 'e3')
+w_N_1 [-0.0806  0.4498  0.0234] tilt 0.0 sq f3 centre [-0.0855  0.4523] where ('sq', 'f3')
+b_K_0 [-0.1472  0.1814  0.0234] tilt 0.0 sq g8 centre [-0.1425  0.1673] where ('sq', 'g8')
+truth f8 b_B_1 g8 b_K_0 h8 None e8 b_R_1
+{'a8': 'b_R_0', 'g8': 'b_K_0', 'f8': 'b_B_1', 'e8': 'b_R_1'}

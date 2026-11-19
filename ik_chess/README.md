@@ -3,7 +3,7 @@
 No learned policy. Pieces are located from cameras, moved with inverse kinematics, and every path is checked against the MuJoCo
 model before it runs, so that no other piece is knocked over. One or two arms, one shared chess clock that each arm presses after its move.
 
-Status and measurements: `docs/REPORT.md`. Real-arm procedure: `docs/REAL_ROBOT.md` (maintained on branch `ik-real`).
+Status and measurements: `docs/REPORT.md`. FIDE Laws compliance (castling king first, one hand, clock, adjust) and the automated arbiter `ik_chess/arbiter.py`: [`docs/FIDE_COMPLIANCE.md`](../docs/FIDE_COMPLIANCE.md). Real-arm procedure: `docs/REAL_ROBOT.md` (maintained on branch `ik-real`).
 
 ## Arms (the user's names) and boards
 | preset | arm | board that is all-green (every square <= 15 deg tilt) |
@@ -34,7 +34,7 @@ trays and clock outside the border, border 15-50 mm (optional raised lip). The r
 
 ## Run
 ```
-export MUJOCO_GL=osmesa            # EGL on the GPU for the final renders (through dibs)
+export MUJOCO_GL=osmesa            # game sims: osmesa is fine (perception renders are 1.4% of wall); EGL on the GPU for the video renders
 PY=/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python
 $PY ik_chess/scripts/t_all.py normal capture castle_q ep promo              # IK_ARM=short|extended|long  IK_MODE=oracle|nowrist|wrist
 $PY ik_chess/scripts/eval_sim.py --out r.jsonl --trials 20 --arm long --mode wrist --adjust --retries 3
@@ -50,6 +50,15 @@ Licences: `ik_chess/assets/so101/LICENSE-vla-chess-Apache-2.0` (arm model and co
 - Deck (feh): `results/ik_chess/feh/` (slides `NN-MM_name.png`, one caption each in `captions/<name>.txt`).
   View: `results/ik_chess/feh/show.sh` (= `feh -F -D 8 --info 'cat captions/$(basename %F .png).txt' *.png` from that folder).
   Regenerate from the eval jsonl / demo files: `python ik_chess/scripts/make_deck.py` (repo root).
+- Demo videos (`ik_chess/demos/`, H.264): `pick_place_e7e5.mp4` (first, stock arm). The per-move-type clips and the two-robot
+  Opera Game are listed in REPORT.md as they are produced.
+- Interactive 3D viewer (`ik_chess/viewer/`, three.js 0.160.0, static folder, same look as the reference SO-101 simulator): smooth
+  60 fps replay of a recorded game with orbit / overhead / wrist / top-down cameras, planned path + actual tool trace, joint and
+  torque plots, move list and accuracy panel. Export a trace: `python ik_chess/viewer/export_bundle.py TRACE.npz --out ik_chess/viewer/data
+  --name NAME --pgn games/x.pgn --title ... --players A,B [--log x_log.json]` (reads layout/arm from the trace meta, rebuilds the MuJoCo
+  model for the meshes); view: `cd ik_chess/viewer && python -m http.server 8000`, then open http://localhost:8000/ (bundles of `az95c.trace.npz`, 27 plies, and `clk6`, a 6-ply game with the working clock, are committed in `viewer/data/`; `?game=clk6.json` picks a game; three.js loads from cdn.jsdelivr.net, so the page needs internet). The exporter carries the studio scenery (oak table, veneer squares, framed board with coordinates, cream backdrop) from the model's textures and, for traces that record the working clock (`clk`), drives the clock display live. Screenshots: `ik_chess/viewer/shots/`. Tracking: issue #64.
+- Write-ups: `docs/REPORT.md` (status + measurements), `docs/REAL_ROBOT.md` (real-arm procedure), RESULTS.md entry "IK-only chess
+  player" (repo root).
 - Demo videos (`ik_chess/demos/`, H.264): per-move-type clips (`normal`, `capture`, `castle_k`, `castle_q`, `ep`, `promo`, `adjust`; `_ext` = extended arm,
   `_long` = final long arm), the Opera Game, and the full AlphaZero vs Stockfish 8 game (`alphazero_stockfish8.mp4`, `_timelapse.mp4`, `_final.gif`).
 - Stills: `results/ik_chess/clockcheck/` (clock before/after, overhead camera for four board sizes in the imaging pose).
@@ -58,3 +67,12 @@ Licences: `ik_chess/assets/so101/LICENSE-vla-chess-Apache-2.0` (arm model and co
 - Related subprojects: arm choice #31 / #44 / #52 (`src/robot/arms/`), board geometry #35 / PR #37 (`board_model.json`,
   `src/robot/board_geometry.py`), overhead camera placement #20 / PR #57 (`src/pieces/camera/`), wrist probe #21, wrist camera module #30,
   real-arm runner #38.
+
+## GPU / speed notes (issue #107, measured on the RTX 4060 laptop, 8 GB)
+- Game sims: rendering for perception is 1.4% of wall (2 renders per ply); EGL gives identical results (scores differ in the 3rd decimal). Keep osmesa.
+  IK was ~70% of the wall: `IK_SOLVER=closed` (default off) switches `Kin.solve` to the closed form in `ik_closed.py`
+  (6-ply game 205 s -> 81 s; solutions differ from damped-LS at mm level, all plies ok).
+- Video render (`render_trace`): CPU-bound (Python spring/clock geoms + GL), linear in workers, and each worker holds ~1.7-2 GB of VRAM at 1080p/8xMSAA/8192 shadow map.
+  Use workers = cpus = 4 with libx264 (--vram 8G), or 3 workers with `IK_ENCODER=nvenc` (NVENC needs VRAM headroom for its CUDA context: 4 workers + nvenc ran out of memory).
+  NVENC (h264_nvenc, cq = crf+6 = 24) beats libx264 CRF 18 on PSNR/SSIM but gave no wall-clock win (<1%).
+  `dibs submit --cpus 4 --mem 3G --vram 8G --time 10m -- env MUJOCO_GL=egl TMPDIR=$HOME/.cache/claude-scratch/gpu/tmp $PY scripts/play_game.py ... --render-only --workers 4`

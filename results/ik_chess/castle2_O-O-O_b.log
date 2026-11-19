@@ -1,0 +1,18 @@
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+PLACES 1 [{'piece': 'b_K_0', 'err_in_jaws_mm': 5.2, 'err_released_mm': 9.8, 'tilt': 0, 'yaw_deg': 180.0}, {'piece': 'b_R_0', 'err_in_jaws_mm': 0.4, 'err_released_mm': 5.7, 'tilt': 0, 'yaw_deg': 100.0}]
+RUN O-O-O b seed 1: ok=True retries=0  err_king=18.2 err_rook=5.7 adjusts=0 rook_refine(shift mm, score, applied)=[([6.2, 0.4], 0.67, True)]
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+PLACES 2 [{'piece': 'b_K_0', 'err_in_jaws_mm': 5.9, 'err_released_mm': 9.7, 'tilt': 0, 'yaw_deg': 320.0}]
+RUN O-O-O b seed 2: ok=False retries=3 plan_grasp err_king=nan err_rook=nan adjusts=0 rook_refine(shift mm, score, applied)=[([-7.2, -9.7], 0.69, None), ([-7.1, -10.4], 0.68, None), ([-6.3, -9.6], 0.68, None), ([-7.1, -9.6], 0.7, None), ([-7.2, -9.7], 0.69, None), ([-8.0, -9.7], 0.7, None), ([-7.2, -9.7], 0.64, None), ([-7.1, -8.8], 0.68, None), ([-7.1, -9.6], 0.66, None), ([-7.1, -9.6], 0.68, None), ([-7.2, -9.7], 0.7, None), ([-7.1, -8.8], 0.68, None), ([-7.1, -8.8], 0.67, None), ([-7.2, -8.8], 0.72, None), ([-6.4, -9.6], 0.67, None), ([-7.1, -9.6], 0.67, None), ([-6.3, -9.6], 0.67, None), ([-7.1, -10.5], 0.71, None), ([-7.1, -8.8], 0.67, None), ([-7.2, -9.7], 0.63, None), ([-8.0, -9.6], 0.67, None), ([-7.1, -9.6], 0.68, None), ([-7.1, -9.6], 0.67, None), ([-8.0, -0.5], 0.84, None)]
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1316/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+PLACES 3 [{'piece': 'b_K_0', 'err_in_jaws_mm': 5.4, 'err_released_mm': 9.0, 'tilt': 0, 'yaw_deg': 210.0}, {'piece': 'b_R_0', 'err_in_jaws_mm': 2.0, 'err_released_mm': 4.9, 'tilt': 0, 'yaw_deg': 150.0}]
+RUN O-O-O b seed 3: ok=True retries=0  err_king=17.1 err_rook=4.9 adjusts=0 rook_refine(shift mm, score, applied)=[([11.2, -13.0], 0.66, None), ([10.4, -13.0], 0.67, None), ([10.4, -12.2], 0.68, None), ([10.4, -13.0], 0.67, True)]

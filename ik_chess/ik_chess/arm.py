@@ -166,6 +166,7 @@ class Servo:
         self.dt = self.sub * model.opt.timestep
         self.clock = clock or Clock()     # shared by all robots of a world: time and per-tick hooks (recorders, monitors)
         self.q_cmd = None
+        self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)      # set by every run/run_mj, also for trivial paths (flush() logs it)
 
     @property
     def hooks(self):
@@ -186,6 +187,10 @@ class Servo:
             self.d.ctrl[i] = v
         mujoco.mj_forward(self.m, self.d)
 
+    import os as _os
+    SERVO_FF = _os.environ.get("IK_SERVO", "") == "ff"          # #111: soft position loop + inverse-dynamics torque feed-forward (scene.py sets the actuator gains)
+    SERVO_KP = float(_os.environ.get("IK_SERVO_KP", "20.0"))      # N.m/rad: stall torque at 0.15 rad error
+    SERVO_KV = float(_os.environ.get("IK_SERVO_KV", "1.5"))       # N.m.s/rad
     KV_OVER_KP = 2.731 / 998.22        # actuator damping / stiffness of the STS3215 model (s)
 
     def tick(self, q6):
@@ -194,8 +199,20 @@ class Servo:
         speed the same way); the torque limit still applies."""
         q6 = np.asarray(q6, float)
         prev = self.q_cmd if self.q_cmd is not None else q6
-        ff = (q6 - prev) / self.dt * self.KV_OVER_KP
-        ff[5] = 0.0
+        if self.SERVO_FF:
+            # realistic STS3215-like position loop (soft kp, damped) + the trajectory's inverse-dynamics torque fed forward (gravity, inertia, spring,
+            # damping from mj_inverse): the actuator force is kp (q_ref - q) + kv (qd_ref - qd) + tau_ff, so the feedback only corrects the error
+            qd = (q6 - prev) / self.dt
+            qdd = (qd - getattr(self, "_qd_prev", np.zeros(6))) / self.dt
+            self._qd_prev = qd
+            tm = self._torque_model()
+            tau = tm.tau(q6[:5], qd[:5], qdd[:5]) if tm is not None else np.zeros(5)
+            self.last_tau_ff = tau
+            ff = np.zeros(6)
+            ff[:5] = (tau + self.SERVO_KV * qd[:5]) / self.SERVO_KP
+        else:
+            ff = (q6 - prev) / self.dt * self.KV_OVER_KP
+            ff[5] = 0.0
         self.q_cmd = q6
         for i, v, f in zip(self.rb["act"], q6, ff):
             self.d.ctrl[i] = v + f
@@ -267,6 +284,7 @@ class Servo:
         keep = [0] + [i for i in range(1, len(pts)) if np.abs(pts[i] - pts[i - 1]).max() > 1e-7]
         pts = pts[keep]
         if len(pts) < 2:
+            self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)
             return
         dq = np.abs(np.diff(pts, axis=0))
         S = np.concatenate([[0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
@@ -276,6 +294,23 @@ class Servo:
             tcp_len = float(np.linalg.norm(np.diff(tcp, axis=0), axis=1).sum()) if len(tcp) > 1 else 0.0
         L = max(tcp_len, 0.35 * float(dq[:, :5].sum(0).max() if False else np.abs(pts[-1, :5] - pts[0, :5]).max()))
         sp = _spline(S, pts)
+        self.last_tighten = 0
+        chk = getattr(self, "exec_check", None)
+        if chk is not None and len(pts) > 3:
+            # collision-check the EXECUTED (smoothed) path densely; where it is closer to something than the waypoint path was, pin the waypoints there
+            ss = np.linspace(0, S[-1], int(max(60, min(400, (S[-1] / 0.01)))))
+            lin = np.stack([np.interp(ss, S, pts[:, j]) for j in range(pts.shape[1])], -1)
+            cl_plan = np.asarray(chk(lin))
+            tight = np.zeros(len(pts), bool)
+            for it in range(3):
+                cl_exec = np.asarray(chk(sp(ss)))
+                bad = (cl_exec < cl_plan - 0.0007) & (cl_exec < 0.005)
+                if not bad.any():
+                    break
+                for s_bad in ss[bad]:
+                    tight |= np.abs(S - s_bad) <= 3 * max(np.median(np.diff(S)), 1e-6)
+                sp = _spline(S, pts, tight=tight)
+                self.last_tighten += 1
         tm = self._torque_model()
         T = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
         for _ in range(8):
@@ -298,7 +333,7 @@ class Servo:
             if k <= 1.0:
                 break
             T *= min(k * 1.04, 1.6)
-        self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len))
+        self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
         for row in q[1:]:
             self.tick(row)
 
@@ -325,3 +360,10 @@ class Servo:
     def wait(self, secs):
         for _ in range(int(secs / self.dt)):
             self.tick(self.q_cmd)
+
+
+# Optional closed-form IK (issue #107): IK_SOLVER=closed makes Kin.solve try ik_closed.solve_closed_form first (numeric fallback).
+import os as _os_ik  # noqa: E402
+if _os_ik.environ.get("IK_SOLVER", "") == "closed":
+    from . import ik_closed as _ik_closed  # noqa: E402
+    _ik_closed.install(Kin)

@@ -32,6 +32,9 @@ class MoveResult:
     events: list = field(default_factory=list)
     err_king_mm: float = float('nan')
     min_clear_mm: float = float('nan')
+    grasps: list = field(default_factory=list)
+    touches: dict = field(default_factory=dict)
+    nontarget_max_disp_mm: float = 0.0
     clear_violations: list = field(default_factory=list)
     err_rook_mm: float = float('nan')
     max_tilt: float = 0.0
@@ -61,6 +64,11 @@ class Player:
         self.adjust_log = []
         self.attempt_log = []
         self.ctx, self.paused, self.n74, self._retrying, self.attempt, self.t_ply = None, False, 0, False, 0, 0.0
+        self.touch, self.handled = {}, set()          # touch metric: arm/gripper contacts with pieces that are not being handled (ticks per piece)
+        self._arm_g, self._piece_of = None, None
+        w_ = self.w
+        w_.clock.hooks.append(self._touch_hook)
+        self.scan, self.scan_log = None, []          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
             _s.emit = (lambda typ, piece=None, sq=None, text="", k=_k: self.emit(typ, k, piece, sq, text))
@@ -112,18 +120,20 @@ class Player:
         for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
             self.mo.gh_bias = bias * sc
             self.mo.open_extra = min(oe0, 0.004)        # open the jaws only as wide as the piece needs (+4 mm): the fingers stay away from the neighbour
+            self.mo.release_extra = 0.010               # ... but at the release open 10 mm wider, so the rook flange cannot catch the pad and ride up with the retreat
             self.mo.lean_search = False
             self.mo.slide_in = True
             self.mo.min_clear = mc          # the rook next to the king leaves ~0.5 mm of jaw clearance: still no contact
+            self.mo.nb_min = 0.0004         # castling rook beside the king: positive clearance only (the stock jaws leave 0.3-0.6 mm there; slim tips 8 mm)
             try:
                 self._relocate(name, a, b, adjust=adjust)
-                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
+                self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra, self.mo.nb_min = 0.0, 0.0006, False, False, oe0, 0.0, 0.0006
                 return
             except Fail as e:
                 last = e
                 if self.mo.held is not None or e.phase not in ("plan_grasp", "travel_to_pick"):
                     break
-        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra = 0.0, 0.0006, False, False, oe0
+        self.mo.gh_bias, self.mo.min_clear, self.mo.lean_search, self.mo.slide_in, self.mo.open_extra, self.mo.release_extra, self.mo.nb_min = 0.0, 0.0006, False, False, oe0, 0.0, 0.0006
         raise last
 
     # ---- adjust: re-centre a piece that is notably off-centre ------------------------------------------
@@ -186,6 +196,9 @@ class Player:
         before = ctx["before"]            # knocks are judged against the state at the START of the ply (a retry continues from the real state)
         for s_ in self.skills:
             s_.clear_log = []
+            s_.grasp_log = []
+        if self.attempt == 0:
+            self.touch, self.handled = {}, set()
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -194,6 +207,9 @@ class Player:
         self.events, self.t_ply = [], w.clock.t
         self.emit("ply_start", self.rk, None, None, mv.uci())
         self.mo = self.skills[self.rk]
+        if self.scan is not None and self.attempt == 0 and not ctx.get("scanned"):
+            ctx["scanned"] = True
+            self.start_of_turn_check(board)
         mover = ctx.get("mover") or self.sq2name.get(f)
         ctx["mover"] = mover
         involved = {mover}
@@ -235,11 +251,10 @@ class Player:
                 self.sq2name[rt] = rook
                 # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
                 # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
-                for _round in range(2):          # at most two passes: a re-centring grasp can disturb the neighbour, and the second look fixes that
-                    a1 = self.maybe_adjust(mover, t, thresh=0.003)
-                    a2 = self.maybe_adjust(rook, rt, thresh=0.003)
-                    if not (a1 or a2):
-                        break
+                # rook first, king LAST: the logs show the king (centred to 1.6-1.9 mm by its own re-centring) being pushed 10 mm off again by the rook's
+                # look/grasp next to it, so whatever is handled last must be the piece that is hardest to leave alone. No second pass (it moves the neighbour again).
+                self.maybe_adjust(rook, rt, thresh=0.003)
+                self.maybe_adjust(mover, t, thresh=0.003)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
@@ -260,9 +275,22 @@ class Player:
             self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping follows what is really on the board (oracle: flagged in REPORT)
             if kind == "castle":
                 self.sq2name[t] = mover
+            # verify BEFORE the clock press (FIDE 6.2: the clock is pressed once, only after the move is complete; a failed move must never have pressed):
+            # let the deferred retreat run, then check the target squares, knocks and the physical invariants
+            self.mo.flush()
+            pre = self._pre_press_check(board, mv, kind, t, before, involved)
+            if pre:
+                raise Fail(*pre)
+            if self.scan is not None:
+                moved = [(mover, t)]
+                if kind == "castle":
+                    moved.append((ctx.get("rook"), self._rook_squares(board, mv)[1]))
+                self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping after the move (oracle flagged)
+                self.post_place_check(board, mv, moved)
             if clock:
                 phase = "clock"
                 self.press_clock(white)
+                ctx["pressed"] = True
             self.mo.go_home()
             res.ok = True
         except Fail as e:
@@ -295,6 +323,9 @@ class Player:
         self.emit("ply_end", self.rk, None, None, mv.uci() + (" ok" if res.ok else " FAIL " + res.phase))
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
+        res.grasps = [g_ for s_ in self.skills for g_ in s_.grasp_log]
+        res.touches = dict(self.touch)
+        res.nontarget_max_disp_mm = float(max([np.linalg.norm(w.pos(n_)[:2] - before[n_][0][:2]) * 1000 for n_ in before if n_ not in self.handled and n_ not in {x for x in ctx.values() if isinstance(x, str)}] or [0.0]))
         cl_ = [x for s_ in self.skills for x in s_.clear_log]
         res.min_clear_mm = min([x[1] for x in cl_], default=float('nan'))
         res.clear_violations = [x for x in cl_ if x[1] < 5.0]
@@ -303,6 +334,88 @@ class Player:
         if not self._retrying:
             self.ctx = None
         return res
+
+    def _recentre_flagged(self, flagged, board, tag):
+        """j'adoube every flagged square (announced and logged by maybe_adjust), wrist-measured before the grasp; then one re-scan to record the result."""
+        done = []
+        for sq, e in flagged:
+            name = self.sq2name.get(sq)
+            if name is None:
+                continue
+            ok = self._recentre_one(name, sq, e)
+            done.append(dict(sq=sq, piece=name, scan_mm=round(e["magnitude_mm"], 1), sigma_mm=round(e["sigma_mm"], 1), adjusted=bool(ok),
+                             true_mm=round(float(np.linalg.norm(self.w.pos(name)[:2] - self.w.L.square_xy(sq)) * 1000), 1)))
+        self.scan_log.append(dict(tag=tag, ply=self.ctx.get("ply") if self.ctx else None, flagged=done))
+
+    def _recentre_one(self, name, sq, e):
+        """j'adoube one piece found by the board scan: announce, grasp it where the scan puts it (the wrist camera refines that at the hover, as in any pick),
+        set it down on the square centre. (The old path measured with the wrist camera first, but from the parking pose the piece is not in view: score -1e9.)"""
+        mo, w = self.mo, self.w
+        c = w.L.square_xy(sq)
+        est = c + np.array([e["dx_mm"], e["dy_mm"]]) / 1000.0
+        rec = dict(sq=sq, score=float(e.get("conf", 0.0)), measured_mm=float(e["magnitude_mm"]), before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), source="scan")
+        self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
+        self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
+        mo.no_relax = True
+        nb0, mo.nb_min = mo.nb_min, 0.0025                  # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
+        try:
+            mo.pick(name, est)
+            mo.place(c, where=("sq", sq))
+            rec["after_mm"] = float(np.linalg.norm(w.pos(name)[:2] - c) * 1000)
+            rec["adjusted"] = True
+        except Fail as ex:
+            rec["adjusted"], rec["failed"] = False, f"{ex.phase}: {ex.why}"
+            if ex.phase in ("plan_grasp", "travel_to_pick"):
+                rec["note"] = "left off-centre, no safe grasp"
+            if mo.held is not None:
+                try:
+                    mo.put_down()
+                    rec["put_back"] = True
+                except Fail:
+                    mo.held = None
+                    raise
+        finally:
+            mo.no_relax = False
+            mo.nb_min = nb0
+        self.adjust_log.append(rec)
+        return rec["adjusted"]
+
+    def start_of_turn_check(self, board):
+        """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
+        piece, ours or the opponent's, more than 3 mm off its square centre, before the move."""
+        for rnd in range(3):               # closed loop: scan, re-centre what is flagged, scan again (a grasp-and-place is only good to a few mm without a lift-and-look)
+            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
+            if not flagged:
+                break
+            self.mo.flush()
+            self._recentre_flagged(flagged, board, f"start_of_turn_r{rnd}")
+
+    def post_place_check(self, board, mv, names_sqs):
+        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off."""
+        after = board.copy()
+        after.push(mv)
+        est = self.scan.scan(after)
+        flagged = [(sq, est[sq]) for _n, sq in names_sqs if sq in est and est[sq].get("magnitude_mm", 0) > 3.0 and est[sq].get("conf", 0) >= 0.3]
+        if flagged:
+            self._recentre_flagged(flagged, after, "post_place")
+
+    def _pre_press_check(self, board, mv, kind, t, before, involved):
+        """Checks that must hold before the clock is pressed. -> None, or (phase, why)."""
+        w = self.w
+        occ = w.truth_squares()
+        if t not in occ:
+            return "verify_target", f"target {t} not occupied afterwards"
+        if kind == "castle":
+            rf, rt = self._rook_squares(board, mv)
+            if occ.get(rt) != (self.ctx or {}).get("rook"):
+                return "verify_rook", f"rook is not on {rt} afterwards"
+        kn = w.knocked(before, {n for n in involved if n})
+        if kn:
+            return "knock", f"knocked {kn}"
+        viol = self.check_invariants(board, mv)
+        if viol:
+            return "invariant", "; ".join(viol[:4])
+        return None
 
     def check_invariants(self, board, mv):
         """Physical invariants after every ply (sim ground truth; on the real robot the same checks run on the overhead/diagonal cameras and the
@@ -351,9 +464,30 @@ class Player:
                     bad.append(f"(d) {sq_}: logical {sym}, physical {truth[sq_]}")
         return bad
 
+    def _touch_hook(self, srv):
+        """Per control tick: any MuJoCo contact between an arm/gripper geom and a piece that is neither being handled nor the one just placed counts as a touch."""
+        w = self.w
+        if self._arm_g is None:
+            ag = set()
+            for s_ in self.skills:
+                ag |= set(int(g) for g in s_.cl.arm_g)
+            self._arm_g = ag
+            self._piece_of = {int(g): n for n, gs in self.skills[0].cl.piece_g.items() for g in gs}
+        if w.d.ncon == 0:
+            return
+        ok = self.handled | {s_.focus for s_ in self.skills if s_.focus} | {s_.held for s_ in self.skills if s_.held} | {x for x in (self.ctx or {}).values() if isinstance(x, str)}
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            n = self._piece_of.get(g2) if g1 in self._arm_g else (self._piece_of.get(g1) if g2 in self._arm_g else None)
+            if n is not None and n not in ok and c.dist < 0.0005:
+                self.touch[n] = self.touch.get(n, 0) + 1
+
     def emit(self, typ, arm, piece=None, sq=None, text=""):
         """FIDE-arbiter event: dict(type, frame, t, arm, piece, sq, text, attempt) (frame = absolute trace frame)."""
         tr = getattr(self.skills[min(arm, len(self.skills) - 1)], "trace", None)
+        if typ == "grasp" and piece:
+            self.handled.add(piece)
         e = dict(type=typ, frame=(tr.frames() if tr is not None else -1), t=round(self.w.clock.t - self.t_ply, 3), arm=arm, piece=piece,
                  sq=sq, text=text, attempt=self.attempt)
         self.events.append(e)
@@ -455,6 +589,11 @@ class Player:
             if r.ok:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
+            if (self.ctx or {}).get("pressed"):          # the clock was already pressed for this move: never retry (a second press would be a second move)
+                self.paused = True
+                r.why = f"after the clock press ({r.phase}: {r.why}); not retried"
+                r.phase = "after_press"
+                break
             if k < retries:
                 if not self.recover(board, mv):
                     self.paused = True
