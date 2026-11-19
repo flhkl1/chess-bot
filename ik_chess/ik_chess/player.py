@@ -31,6 +31,8 @@ class MoveResult:
     adjusts: list = field(default_factory=list)
     events: list = field(default_factory=list)
     err_king_mm: float = float('nan')
+    min_clear_mm: float = float('nan')
+    clear_violations: list = field(default_factory=list)
     err_rook_mm: float = float('nan')
     max_tilt: float = 0.0
 
@@ -174,6 +176,8 @@ class Player:
         if "before" not in ctx:
             ctx["before"] = w.snapshot()
         before = ctx["before"]            # knocks are judged against the state at the START of the ply (a retry continues from the real state)
+        for s_ in self.skills:
+            s_.clear_log = []
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -275,6 +279,9 @@ class Player:
         self.emit("ply_end", self.rk, None, None, mv.uci() + (" ok" if res.ok else " FAIL " + res.phase))
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
+        cl_ = [x for s_ in self.skills for x in s_.clear_log]
+        res.min_clear_mm = min([x[1] for x in cl_], default=float('nan'))
+        res.clear_violations = [x for x in cl_ if x[1] < 5.0]
         res.max_tilt = float(max(self.mo.tilt_used, default=0.0))
         res.timeline = [(a, round(t - s0, 2)) for a, t in self.mo.ev]
         if not self._retrying:
