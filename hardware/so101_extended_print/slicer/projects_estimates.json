@@ -21,9 +21,9 @@
   "walls": "5"
  },
  "bambu_x1c/ASA/7_base_capture_frame": {
-  "time": "1h 44m 46s",
-  "filament_g": 39.98,
-  "support_g": 5.6,
+  "time": "1h 51m 44s",
+  "filament_g": 41.56,
+  "support_g": 5.9,
   "boxes": 0,
   "walls": "6"
  },
@@ -56,9 +56,9 @@
   "walls": "5"
  },
  "bambu_x1c/PLA/7_base_capture_frame": {
-  "time": "1h 43m 19s",
-  "filament_g": 49.34,
-  "support_g": 6.9,
+  "time": "1h 50m 15s",
+  "filament_g": 51.29,
+  "support_g": 7.3,
   "boxes": 0,
   "walls": "6"
  },
@@ -117,8 +117,8 @@
   "boxes": 0
  },
  "prusa_mk3s/PLA/7_base_capture_frame": {
-  "time": "5h 19m 7s",
-  "filament_g": 50.2,
+  "time": "5h 36m 36s",
+  "filament_g": 52.1,
   "boxes": 0
  },
  "prusa_mk3s/PLA/2_wrist_camera_mount": {
