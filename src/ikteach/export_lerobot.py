@@ -45,9 +45,19 @@ def instruction(ply: dict, events: list[dict], piece_letter: str) -> str:
 
 
 ERR_THRESHOLD_MM = 10.0       # placement error above this rejects a ply (waived only for a corrected injected perturbation)
+NONTARGET_GATE_MM = 0.5       # a piece not handled in the ply that moves more than this: reject
+DRAG_REJECT_MM = 2.0          # a released piece that moves more than this before its next grasp: reject (0.5 to 2 mm: a logged warning only)
+DRAG_WARN_MM = 0.5
+FILTER_RULE = dict(placement_error_mm=ERR_THRESHOLD_MM, nontarget_moved_mm=NONTARGET_GATE_MM, drag_reject_mm=DRAG_REJECT_MM, drag_warn_mm=DRAG_WARN_MM,
+                   rejects="planner failure, knock, state restore, arbiter 7.4 pause, any arbiter violation (warnings such as SETTLE do not reject), placement error over placement_error_mm (waived for a corrected injected perturbation), non-target displacement over nontarget_moved_mm, drag over drag_reject_mm")
 
 
-def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, err_thr: float = ERR_THRESHOLD_MM, touch: dict | None = None, touch_gate: float = 0.5) -> list[str]:
+def drag_mm(touch: dict | None) -> float:
+    """Largest drag (mm) of a released piece in the ply, from touch_games.py (0 when none above its gate)."""
+    return max((d[1] for d in (touch or {}).get("drag", [])), default=0.0)
+
+
+def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, err_thr: float = ERR_THRESHOLD_MM, touch: dict | None = None, touch_gate: float = NONTARGET_GATE_MM) -> list[str]:
     """Why a ply must stay out of the training set ([] = accepted): planner failure, a knock, a simulator state restore, an
     arbiter 7.4 pause, any arbiter violation of the ply (rule TELEPORT included), or a placement error over `err_thr` (also
     when it is NaN). A perturbed ply that the planner then corrected keeps its (larger) placement error: it is the recovery data."""
@@ -64,7 +74,7 @@ def accept(pl: dict, violations: list[dict], perturbed: bool, corrected: bool, e
     if touch is not None:                      # trace-based, valid for every pin (touch_games.py)
         if touch.get("nontarget_max_mm", 0.0) > touch_gate:
             why.append("nontarget_moved")
-        if touch.get("drag"):
+        if drag_mm(touch) > DRAG_REJECT_MM:
             why.append("drag")
     err = pl.get("err_mm")
     if not (err is not None and err == err and err <= err_thr) and not (perturbed and corrected and pl.get("ok")):
@@ -215,7 +225,7 @@ def main():
         if _Drop.n or info["total_frames"] != n_frames or info["total_episodes"] != len(labels):
             raise SystemExit(f"EXPORT CORRUPT in {root.name}: {_Drop.n} dropped-frame warnings, info says {info['total_episodes']} episodes / {info['total_frames']} frames, expected {len(labels)} / {n_frames}")
         summary = dict(episodes=len(labels), frames=n_frames, recovery=sum(1 for e in labels.values() if e["recovery"]))
-        json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, summary=summary, games=games, episodes=labels), open(root / "meta" / "ply_labels.json", "w"), indent=1)
+        json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, filter=FILTER_RULE, summary=summary, games=games, episodes=labels), open(root / "meta" / "ply_labels.json", "w"), indent=1)
         parts_done.append(root.name)
         print(f"PART {root.name} {json.dumps(summary)}", flush=True)
 
@@ -282,6 +292,7 @@ def main():
                                            err_mm=pl["err_mm"], knocked=pl["knocked"], state_restores=pl.get("state_restores"),
                                            eventual_ok_no_restore=pl.get("eventual_ok_no_restore"), events=ep["events"], frames=len(S),
                                            accepted=not verdict[ply_n], reject_reasons=verdict[ply_n],
+                                           warnings=(["drag_%.1fmm" % drag_mm(touch_all.get(str(ply_n)))] if touch_all and DRAG_WARN_MM < drag_mm(touch_all.get(str(ply_n))) <= DRAG_REJECT_MM else []),
                                            perturbation=pert.get(str(ply_n)), recovery=str(ply_n) in pert,
                                            corrected=bool(pl["retries"] or any(x.get("adjusted") for x in pl.get("adjusts", []))))
                 n_total += 1

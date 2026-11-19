@@ -58,8 +58,12 @@ def test_settle_warning_alone_is_accepted_but_a_violation_is_not():
     assert accept(_ply(), [settle, tele], False, False) == ["arbiter:TELEPORT"]
 
 
-def test_trace_based_touch_metrics_reject_nontarget_motion_and_drag():
+def test_trace_based_touch_metrics_reject_nontarget_motion_and_large_drag_only():
     assert accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.2, drag=[])) == []
     assert "nontarget_moved" in accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.9, drag=[]))
-    assert "drag" in accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["w_P_1", 1.4]]))
+    assert "drag" in accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["w_P_1", 2.4]]))
+    # 0.5 to 2 mm of drag is a warning, not a rejection
+    assert accept(_ply(), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["w_K_0", 0.86], ["w_R_1", 1.9]])) == []
     assert accept(_ply(), [], False, False, touch=None) == []                    # no touch file: not checked (the exporter warns)
+    # the placement-error gate still applies on top of a tolerated small drag
+    assert "placement_error" in accept(_ply(err_mm=23.0), [], False, False, touch=dict(nontarget_max_mm=0.0, drag=[["w_K_0", 1.0]]))

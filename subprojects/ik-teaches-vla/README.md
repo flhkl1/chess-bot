@@ -102,6 +102,21 @@ Goal: 1,000+ filtered episodes from IK-player games, FIDE-scale pieces (the IK s
 - Export on an EGL GPU job (needs about 1 GB of VRAM): 372k frames at an assumed 60 frames/s is about 1.7 h; the AV1 encode overlaps. If the benchmark shows less than 30 frames/s, split across two jobs.
 - Total about 5 h of machine time, 0 units; to be shipped later as one zip (about 5 GB) to Drive `chess_pi05/`.
 
+## Dataset filter (which episodes are kept)
+
+Applied by `src/ikteach/export_lerobot.py` to every ply of every game (one ply = one episode); the rule and thresholds are also written into each part's `meta/ply_labels.json` under `filter`. A rejected ply is not exported; its reasons are listed in `ds_<chunk>_<game>_rejected.json`.
+
+Rejected:
+- planner failure or exception, a knock, a simulator state restore, an arbiter FIDE 7.4 pause;
+- any arbiter **violation** of the ply (warnings such as SETTLE do not reject);
+- **placement error over 10 mm** (or NaN), waived only for an injected perturbation the planner then corrected;
+- **non-target displacement over 0.5 mm**: a piece not handled in the ply moved (trace-based, `touch_games.py`, valid for every planner pin);
+- **drag over 2 mm**: a released piece moved more than 2 mm between 0.3 s after its release and its next grasp or the end of the ply.
+
+Kept with a logged warning (`warnings` in the label, e.g. `drag_1.4mm`): **drag from 0.5 to 2 mm**. Small king and rook drags of this size occur on every planner pin tried; rejecting them would remove a large share of the castles, which are already scarce, and the planner fix is the right place to remove the mechanism. The placement-error gate still applies to those plies.
+
+Every episode also records its planner pin (`ik_pin_commit`), the arbiter commit that audited it, `hold_oracle`, whether the board scan was on, and whether it is a `recovery` episode (an injected, logged perturbation).
+
 ## Steps
 
 | Step | What | Done when |
