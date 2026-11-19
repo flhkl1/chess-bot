@@ -405,3 +405,17 @@ def test_clock_summary_counts():
     ok = dict(episodes=9, registered=9, switches=9, ignored=0, missed=0)
     assert A.audit_clock_summary(ok, 9) == []
     assert [x.rule for x in A.audit_clock_summary(dict(ok, ignored=1, missed=2, switches=8), 9)] == ["MULTI_PRESS", "CLOCK_TOUCH", "NO_PRESS"]
+
+
+def test_single_piece_jump_is_a_warning_several_pieces_or_an_arm_jump_is_a_violation():
+    # real logs (az_full3 ply 26, 42): a king popping out of the jaws after release / a knight ejected from a squeeze are physics, not restores
+    F = _TF(30)
+    F.pos[15:, 0, 0] += 0.012
+    assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("TELEPORT", "warning")]
+    F = _TF(30)
+    F.pos[15:, 0, 1] += 0.02
+    F.pos[15:, 1, 1] -= 0.03
+    assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("TELEPORT", "violation")]
+    F = _TF(30)
+    F.armq[15:, 0, 0] += 1.0
+    assert [(x.rule, x.severity) for x in A.check_teleport(F)] == [("TELEPORT", "violation")]

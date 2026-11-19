@@ -499,7 +499,8 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
         V += check_clock(ce, [(pl[0], pl[3].white) for pl in plies if pl[3].ok])
         info["clock_episodes"] = len(ce)
     V += check_teleport(F, ply_of=lambda f: _ply_of(plies, segs, f))
-    info["teleports"] = sum(v.rule == "TELEPORT" for v in V)
+    info["teleports"] = sum(v.rule == "TELEPORT" and v.severity == "violation" for v in V)
+    info["teleport_warnings"] = sum(v.rule == "TELEPORT" and v.severity == "warning" for v in V)
     if explicit is not None:
         V += check_illegal_windows(explicit, F)
     V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
@@ -540,9 +541,13 @@ def check_teleport(F, jump_mm=1.0, jump_deg=2.0, cause_frames=6, arm_rad=0.5, pl
                                 caused.add(F.names.index(y))
             bad = [F.names[i] for i in jump if i not in caused]
             if bad:
+                # a state restore resets every arm AND many pieces at once: several pieces jumping together, or an arm jump (below), is the
+                # signature. ONE piece moving on its own is physics (popping out of the jaws after release, rocking, being ejected from a squeeze,
+                # a toppled piece rolling): reported as a warning so it is still visible (real logs: az_full3 ply 26 and 42).
                 V.append(Violation("TELEPORT", ply_of(f + offset), f + offset,
                                    f"{tag}{len(bad)} piece(s) jumped without contact between frames {f - 1} and {f}: {', '.join(bad[:6])} "
-                                   f"(max {dp.max():.1f} mm, {dr.max():.1f} deg){' = state-restore signature' if len(bad) > 1 else ''}"))
+                                   f"(max {dp.max():.1f} mm, {dr.max():.1f} deg){' = state-restore signature' if len(bad) > 1 else ' (single piece, no arm jump: physics, not a restore)'}",
+                                   "violation" if len(bad) > 1 else "warning"))
         da = np.abs(F.armq[f] - F.armq[f - 1]).max(axis=1)
         for k in range(len(da)):
             if da[k] > arm_rad:
