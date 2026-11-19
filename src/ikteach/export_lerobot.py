@@ -117,8 +117,10 @@ def render_episode(args):
     ep = g.episode(next(p for p in g.plies() if p["ply"] == ply_n))
     Q = resample(ep["q"], g.period)
     d = mujoco.MjData(g.model)
-    g.model.vis.quality.offsamples = 0            # no MSAA for training frames (the stock dataset's renders have none either)
-    rend = mujoco.Renderer(g.model, size[1], size[0])
+    if not hasattr(g, "rend"):                    # ONE renderer per worker and game: a new mujoco.Renderer per episode was never freed (~0.1 GB each)
+        g.model.vis.quality.offsamples = 0        # no MSAA for training frames (the stock dataset's renders have none either)
+        g.rend = mujoco.Renderer(g.model, size[1], size[0])
+    rend = g.rend
     rend.scene.flags[mujoco.mjtRndFlag.mjRND_FOG] = True
     import time
     t0 = time.time()
@@ -138,6 +140,9 @@ _G = {}
 def _worker_game(ik_root, prefix):
     key = (str(ik_root), str(prefix))
     if key not in _G:
+        for old in _G.values():
+            if hasattr(old, "rend"):
+                old.rend.close()
         _G.clear()                      # one game's MjModel per worker: caching every game of a multi-game export used ~1 GB each and hit the RAM limit
         _G[key] = Game(Path(ik_root), Path(prefix))
     return _G[key]
