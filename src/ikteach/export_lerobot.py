@@ -138,6 +138,7 @@ _G = {}
 def _worker_game(ik_root, prefix):
     key = (str(ik_root), str(prefix))
     if key not in _G:
+        _G.clear()                      # one game's MjModel per worker: caching every game of a multi-game export used ~1 GB each and hit the RAM limit
         _G[key] = Game(Path(ik_root), Path(prefix))
     return _G[key]
 
