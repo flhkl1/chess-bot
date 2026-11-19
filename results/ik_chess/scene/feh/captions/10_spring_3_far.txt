@@ -1,0 +1,1 @@
+Spring at far reach (lift +40 deg): 129 mm, about 18 N, coils spread. It is drawn from the live anchor sites every frame, so it stretches and compresses with the lift (spec range 54-148 mm over -45..+60 deg).

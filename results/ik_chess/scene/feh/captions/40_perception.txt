@@ -1,0 +1,1 @@
+Before = origin/ik-chess 5e50af2f; after = sim-scene with scenery. Lights and light squares were tuned until the white-piece chroma mask matched (a first, warmer version had 17 mm on ply 1).

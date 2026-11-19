@@ -304,6 +304,7 @@ class Player:
         w = self.w
         return dict(qpos=w.d.qpos.copy(), qvel=w.d.qvel.copy(), ctrl=w.d.ctrl.copy(), act=w.d.act.copy(), where=copy.deepcopy(w.where),
                     tray_next=list(w.tray_next), pressed=dict(w.pressed), sq2name=dict(self.sq2name), t=w.clock.t,
+                    chess_clock=(w.chess_clock.state() if hasattr(w, "chess_clock") else None),
                     skills=[(s.held, s.rel, s.at_home if hasattr(s, "at_home") else True, None if s.srv.q_cmd is None else s.srv.q_cmd.copy(),
                              s.gh_bump, dict(s.max_btn)) for s in self.skills])
 
@@ -315,6 +316,8 @@ class Player:
         w.d.act[:] = c["act"]
         import copy
         w.where, w.tray_next, w.pressed, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["pressed"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
+        if c.get("chess_clock") is not None and hasattr(w, "chess_clock"):
+            w.chess_clock.restore(c["chess_clock"])
         for s, (h, rel, ah, qc, gb, mb) in zip(self.skills, c["skills"]):
             s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, dict(mb)
             s._pq, s._pc = [], []
