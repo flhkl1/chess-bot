@@ -5,7 +5,7 @@ from ik_chess import vision
 
 
 def test_board_plane_xy_matches_unproject():
-    R = np.array([[1.0, 0, 0], [0, -1.0, 0], [0, 0, -1.0]])          # looking straight down
+    R = np.eye(3)                                                      # MuJoCo camera looks along its -z: with R = I it looks straight down
     t = np.array([0.1, 0.2, 0.3])
     size, fovy = (640, 360), 60.0
     xy, ok = vision.board_plane_xy(R, t, fovy, size, 0.0235)

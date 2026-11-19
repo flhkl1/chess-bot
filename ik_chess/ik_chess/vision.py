@@ -76,6 +76,7 @@ BG_T = 9.0            # CIELab distance from the empty-board colour cloud of the
 SHADOW_K = (1.0, 0.8, 0.65, 0.55)
 PIECE_K = 3.5            # a non-board pixel is this piece if within PIECE_K robust standard deviations of its core colour (CIELab, per axis)
 PIECE_SD_MIN = np.array([4.0, 2.0, 2.0], np.float32)
+PIECE_L_FRAC = 0.22
 
 
 def _lab(img):
@@ -222,6 +223,7 @@ class WristLocator:
                     ct = np.median(lab[core], axis=0)
                     self._dbg = dict(nb=nb.copy(), ct=ct, core=core.copy())
                     sd = np.maximum(1.4826 * np.median(np.abs(lab[core] - ct), axis=0), PIECE_SD_MIN)       # the piece's own colour spread (robust)
+                    sd[0] = max(sd[0], PIECE_L_FRAC * ct[0])        # glossy light pieces shade over a wide L range, ebony over a narrow one
                     mask = (nb & (np.linalg.norm((lab - ct) / sd, axis=-1) < PIECE_K)).astype(np.uint8)
                     mask |= piece_mask(img, white) * (~inside).astype(np.uint8)         # outside the playing area keep the colour rule
                     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
