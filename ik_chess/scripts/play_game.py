@@ -52,7 +52,7 @@ def main():
         render(a.out_prefix + ".trace.npz", a)
         return
     import os as _os2
-    hold_oracle = _os2.environ.get("IK_HOLD_ORACLE", "1") == "1"
+    hold_oracle = _os2.environ.get("IK_HOLD_ORACLE", "0") == "1"
     ORACLE_NOTE = "\nInterim: held-piece pose read from the simulator (oracle)" if hold_oracle else ""
     print("RUN META: hold_oracle =", hold_oracle, "(held-piece pose in the gripper read from the simulator, interim shortcut)" if hold_oracle else "", flush=True)
     g, moves, final = load_pgn(a.pgn)
