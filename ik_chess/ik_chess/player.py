@@ -142,7 +142,7 @@ class Player:
         off = float(np.linalg.norm(est - c))
         rec = dict(sq=sq, score=float(sc), measured_mm=off * 1000, before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000))
         lo_ = self.adjust_frac * w.L.square if thresh is None else thresh
-        if (lo_ < off < 0.5 * w.L.square and sc > (0.45 if thresh is None else 0.3)) or force:
+        if (lo_ < off < 0.5 * w.L.square and sc > (0.45 if thresh is None else 0.1)) or force:
             self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")          # Art. 4.2: announce before touching a piece to adjust it
             self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
             mo.no_relax = True
@@ -228,8 +228,11 @@ class Player:
                 self.sq2name[rt] = rook
                 # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
                 # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
-                self.maybe_adjust(mover, t, thresh=0.003)
-                self.maybe_adjust(rook, rt, thresh=0.003)
+                for _round in range(2):          # at most two passes: a re-centring grasp can disturb the neighbour, and the second look fixes that
+                    a1 = self.maybe_adjust(mover, t, thresh=0.003)
+                    a2 = self.maybe_adjust(rook, rt, thresh=0.003)
+                    if not (a1 or a2):
+                        break
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
