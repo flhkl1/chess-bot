@@ -150,7 +150,7 @@ def arm_keepout(arm, bm, base_xy=(0.0, 0.0), regions=(), n_sample=100000, keep=0
     (clock press, trays: (xmin, xmax, ymin, ymax) mm, tip z below 160) and the parked pose. Needs armgeom (Kripner checkout)."""
     sys.path.insert(0, str(HERE))
     import armgeom
-    armgeom.use_urdf(arm)
+    armgeom.use_urdf(_arm_model(arm))
     bd = _Board(bm)
     xs = [bd.pt(u, v)[0] for u in (0, 8) for v in (0, 8)]; ys = [bd.pt(u, v)[1] for u in (0, 8) for v in (0, 8)]
     m = 80.0
@@ -160,17 +160,38 @@ def arm_keepout(arm, bm, base_xy=(0.0, 0.0), regions=(), n_sample=100000, keep=0
     return P + np.array([base_xy[0], base_xy[1] - PAN_Y, 0.0])
 
 
+def _arm_model(arm):
+    """Preset name (short/extended/long) or a custom arm "ext:U,F" (upper and forearm extensions in mm beyond stock, e.g. ext:140,150 = the pi0.5 long arm):
+    returns what armgeom.use_urdf accepts. Custom URDFs are generated with src/robot/arms/make_arm.py next to the other arm files (untracked)."""
+    if not str(arm).startswith("ext:"):
+        return arm
+    u, f = (float(v) for v in str(arm)[4:].split(","))
+    urdf = HERE.parents[1] / "robot" / "arms" / f"so101_ext{u:g}_{f:g}.urdf"
+    if not urdf.exists():
+        sys.path.insert(0, str(HERE.parents[1] / "robot" / "arms"))
+        import make_arm
+        make_arm.build(u, f, name=f"ext{u:g}_{f:g}")
+    return urdf
+
+
+def load_imaging_pose(path, arm, square_mm, border_mm, robot="0"):
+    """Joint values (6, rad) of the parked/imaging pose for this layout from the IK agent's imaging_poses.json (key "arm|square|border"), or None."""
+    d = json.load(open(path))
+    k = f"{arm}|{float(square_mm):.1f}|{border_mm:g}"
+    return d[k]["poses"][robot][0] if k in d else None
+
+
 def arm_surface_points(arm, imaging_q=None, base_xy=(0.0, 0.0), n=30000, seed=0):
     """Dense surface points (mm, robot frame) of the arm mesh in its imaging pose. imaging_q = 6 joint values (rad; shoulder_pan, shoulder_lift,
     elbow_flex, wrist_flex, wrist_roll, gripper) in the make_arm URDF convention; None = HOME from Kripner's tick calibration (PLACEHOLDER).
     Returns (points, note)."""
     sys.path.insert(0, str(HERE))
     import armgeom
-    armgeom.use_urdf(arm)
+    armgeom.use_urdf(_arm_model(arm))
     if isinstance(imaging_q, str) and imaging_q.lower() == "home":
         q5, jaw = armgeom.pose_q("HOME"); note = "imaging pose = folded HOME (Kripner ticks)"
     elif imaging_q is None:
-        imaging_q = IMAGING_Q[arm]; q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5])
+        imaging_q = IMAGING_Q.get(arm, IMAGING_Q["long"]); q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5])
         note = "imaging pose = " + ("PLACEHOLDER (extended pose)" if arm == "short" else "IK agent's first result") + f" {imaging_q}; pass imaging_q to override"
     else:
         q5, jaw = np.asarray(imaging_q[:5], float), float(imaging_q[5]) if len(imaging_q) > 5 else 0.5; note = "imaging pose from imaging_q"
@@ -412,15 +433,18 @@ def overhead_pose(board_model, arm="short", base_xy=(0.0, 0.0), hfov_deg=74.9, i
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--board-model"); ap.add_argument("--square", type=float, default=30.9); ap.add_argument("--border", type=float, default=12.0)
-    ap.add_argument("--thickness", type=float, default=23.5); ap.add_argument("--arm", default="short", choices=["short", "extended", "long", "none"])
+    ap.add_argument("--thickness", type=float, default=23.5); ap.add_argument("--arm", default="short", help="short | extended | long | ext:U,F (e.g. ext:140,150) | none")
     ap.add_argument("--base-dist", type=float, help="pan axis to playing-area near edge (mm); default per arm"); ap.add_argument("--base-x", type=float, default=0.0)
     ap.add_argument("--hfov", type=float, default=74.9); ap.add_argument("--size", default="1280x720"); ap.add_argument("--min-px", type=float, default=40.0)
-    ap.add_argument("--margin", type=float, default=0.05); ap.add_argument("--no-arm-check", action="store_true"); ap.add_argument("--json")
+    ap.add_argument("--margin", type=float, default=0.05); ap.add_argument("--no-arm-check", action="store_true"); ap.add_argument("--json"); ap.add_argument("--imaging-poses", help="imaging_poses.json of the IK agent (key arm|square|border, robot 0)")
     a = ap.parse_args()
     arm = None if a.arm == "none" or a.no_arm_check else a.arm
     bm = json.load(open(a.board_model)) if a.board_model else default_board_model(a.square, a.border, a.thickness, a.arm if a.arm != "none" else "short", a.base_dist, (a.base_x, 0.0))
     w, h = (int(v) for v in a.size.split("x"))
-    out = overhead_pose(bm, arm=arm, base_xy=(a.base_x, 0.0), hfov_deg=a.hfov, image_size=(w, h), min_px=a.min_px, margin=a.margin)
+    iq = load_imaging_pose(a.imaging_poses, a.arm, a.square, a.border) if a.imaging_poses and arm else None
+    if a.imaging_poses and arm and iq is None:
+        print(f"note: no imaging pose for {a.arm}|{a.square:.1f}|{a.border:g} in {a.imaging_poses}; using the default for the preset")
+    out = overhead_pose(bm, arm=arm, base_xy=(a.base_x, 0.0), hfov_deg=a.hfov, image_size=(w, h), min_px=a.min_px, margin=a.margin, imaging_q=iq)
     print(out["mount"]["text"])
     print(f"\nelevation at board centre {out['elev_board_centre_deg']} deg (Kripner 57.2), offset {out['azimuth_offset_deg']} deg (29.3), dolly x{out['dolly_factor']}; metrics {out['metrics']}")
     for t in out["tradeoffs"]:
