@@ -186,6 +186,10 @@ class Servo:
             self.d.ctrl[i] = v
         mujoco.mj_forward(self.m, self.d)
 
+    import os as _os
+    SERVO_FF = _os.environ.get("IK_SERVO", "") == "ff"          # #111: soft position loop + inverse-dynamics torque feed-forward (scene.py sets the actuator gains)
+    SERVO_KP = float(_os.environ.get("IK_SERVO_KP", "20.0"))      # N.m/rad: stall torque at 0.15 rad error
+    SERVO_KV = float(_os.environ.get("IK_SERVO_KV", "1.5"))       # N.m.s/rad
     KV_OVER_KP = 2.731 / 998.22        # actuator damping / stiffness of the STS3215 model (s)
 
     def tick(self, q6):
@@ -194,8 +198,20 @@ class Servo:
         speed the same way); the torque limit still applies."""
         q6 = np.asarray(q6, float)
         prev = self.q_cmd if self.q_cmd is not None else q6
-        ff = (q6 - prev) / self.dt * self.KV_OVER_KP
-        ff[5] = 0.0
+        if self.SERVO_FF:
+            # realistic STS3215-like position loop (soft kp, damped) + the trajectory's inverse-dynamics torque fed forward (gravity, inertia, spring,
+            # damping from mj_inverse): the actuator force is kp (q_ref - q) + kv (qd_ref - qd) + tau_ff, so the feedback only corrects the error
+            qd = (q6 - prev) / self.dt
+            qdd = (qd - getattr(self, "_qd_prev", np.zeros(6))) / self.dt
+            self._qd_prev = qd
+            tm = self._torque_model()
+            tau = tm.tau(q6[:5], qd[:5], qdd[:5]) if tm is not None else np.zeros(5)
+            self.last_tau_ff = tau
+            ff = np.zeros(6)
+            ff[:5] = (tau + self.SERVO_KV * qd[:5]) / self.SERVO_KP
+        else:
+            ff = (q6 - prev) / self.dt * self.KV_OVER_KP
+            ff[5] = 0.0
         self.q_cmd = q6
         for i, v, f in zip(self.rb["act"], q6, ff):
             self.d.ctrl[i] = v + f
