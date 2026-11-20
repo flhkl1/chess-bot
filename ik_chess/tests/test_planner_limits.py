@@ -52,3 +52,20 @@ def test_ik_solutions_and_paths_inside_the_executor_limits(arm):
     P = np.array(path)
     assert (P[:, :5] >= lo - TOL).all() and (P[:, :5] <= hi + TOL).all()
     assert n == 12
+
+
+def test_one_friction_setting_drives_the_sim_jaws_and_the_slip_limit(monkeypatch):
+    """IK_JAW_MU is read through scene.jaw_mu() by the scene's jaw geoms AND by the time law's pad limits (timelaw.HeldPiece)."""
+    import mujoco
+    from ik_chess import scene
+    from ik_chess.timelaw import HeldPiece
+    res = {}
+    for mu in (0.3, 0.8):
+        monkeypatch.setenv("IK_JAW_MU", str(mu))
+        w = SimWorld(layout_for(0.057, "long", two_robots=True, border=0.025), seed=3, arm="long")
+        jaw = [w.m.geom_friction[g][0] for g in range(w.m.ngeom) if "moving_jaw" in w.m.body(w.m.geom_bodyid[g]).name and w.m.geom_contype[g]]
+        hp = HeldPiece(mass=0.03, cog_local=np.zeros(3), r_base=0.011, h_cog=0.02)
+        res[mu] = (set(np.round(jaw, 6)), hp.c_pivot, hp.a_shear)
+        assert scene.jaw_mu() == mu and hp.mu == mu
+        assert res[mu][0] == {mu}, res[mu][0]
+    assert res[0.8][1] / res[0.3][1] == pytest.approx(0.8 / 0.3) and res[0.8][2] / res[0.3][2] == pytest.approx(0.8 / 0.3)

@@ -5,6 +5,8 @@ axis = local -X (fixed pad at x ~ -8 mm, moving pad swings to +X). IK solves 5 j
 approach tilt and jaw yaw (damped least squares, several seeds, nearest-to-current solution)."""
 from __future__ import annotations
 
+import os
+
 import mujoco
 import numpy as np
 from scipy.optimize import least_squares
@@ -101,7 +103,8 @@ TORQUE_FRAC = 0.8            # planned |torque| (gravity + inertia + damping) <=
 class TorqueModel:
     """Inverse dynamics of the arm along a joint path (MuJoCo mj_inverse on a private copy of the model: armature, link inertia and
     joint damping included; contacts disabled; every non-arm body parked far away). ratio(t, q) -> (N,) worst joint |tau| / limit.
-    The long arm's shoulder spring (passive tendon) is NOT in this model, so the shoulder torque is conservative."""
+    The long arm's shoulder spring (passive tendon) IS in this model (mj_inverse includes the tendon stiffness): checked with scripts/spring_in_tm.py, the shoulder
+    torque differs by up to 0.96 N.m with the stiffness zeroed (the spring is slack at shoulder lifts below about -0.3 rad, so the grid there shows no difference)."""
 
     def __init__(self, model, meta, k=0, frac=TORQUE_FRAC, stall=STALL):
         import os
@@ -194,6 +197,9 @@ class Servo:
             import atexit
             atexit.register(lambda: np.save(_tl, np.array(self.track_log, float)))
         self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)      # set by every run/run_mj, also for trivial paths (flush() logs it)
+        self.run_log = []                  # per executed trajectory: kind, duration, jerk (both laws)
+        self.law_log = []                  # per executed trajectory: the time-law report (binding limits, times)
+        self.held_info = None              # timelaw.HeldPiece of the piece in the jaws (set by Motion before a flush), else None
 
     @property
     def hooks(self):
@@ -339,6 +345,7 @@ class Servo:
             self.tick(row)
             self._monitor(row)
 
+    TIME_LAW = os.environ.get("IK_TIME_LAW", "minjerk")          # "minjerk" (default) | "topp" (#111, timelaw.py)
     TORQUE_LIMITED = True
     MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
 
@@ -467,8 +474,33 @@ class Servo:
                     raise TorqueInfeasible(f"retiming would need {T:.1f} s for a {T_nom:.1f} s move (> {self.MAX_STRETCH:g}x): the path is not feasible within the torque/speed limits")
             return T, q
 
+        self.last_law = None
+        if self.TIME_LAW == "topp":
+            # #111: time-optimal parameterisation under torque / speed / slip / tip-over / near-contact limits (timelaw.py), jerk-smoothed; falls back to the min-jerk law on any failure
+            try:
+                from . import timelaw
+                from .traj import VMAX as _VM
+                t_old = None
+                if os.environ.get("IK_LAW_COMPARE") == "1":
+                    try:
+                        t_old = float(retime(sp)[0])
+                    except TorqueInfeasible:
+                        t_old = None
+                t_, q_, info = timelaw.plan(sp, S[-1], self._torque_model(), self._fk_pr, _VM, held=getattr(self, "held_info", None),
+                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt)
+                info.update(T_minjerk=t_old, kind=getattr(self, "run_kind", "?"), tcp_len=float(tcp_len), held=getattr(self, "held_info", None) is not None)
+                self.last_law = info
+                self.law_log.append(info)
+                self.last_torque_ratio = info["torque_util"]
+                T, q = float(t_[-1]), q_
+            except Exception as e:                                   # never let the new law make a move fail: the proven one
+                self.law_log.append(dict(error=repr(e)[:200], kind=getattr(self, "run_kind", "?")))
+                T, q = retime(sp)
+        else:
+            T, q = None, None
         try:
-            T, q = retime(sp)
+            if T is None:
+                T, q = retime(sp)
         except TorqueInfeasible:
             if self.last_spline_fallback:
                 raise
@@ -481,6 +513,10 @@ class Servo:
             print(f"STAGELOG run_mj: {len(pts)} waypoints, pan {pts[:, 0].min():.2f}..{pts[:, 0].max():.2f} | smoothed spline pan {sp(sdn)[:, 0].min():.2f}..{sp(sdn)[:, 0].max():.2f} "
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "
                   f"| T {T:.1f}s (nominal {T_nom:.1f}s) S {S[-1]:.2f} rows {len(q)}", flush=True)
+        if len(q) > 4:                      # smoothness of the commanded stream (rad/s^3 over the five arm joints), logged for every executed trajectory under either time law
+            jk = np.diff(q[:, :5], 3, axis=0) / self.dt ** 3
+            self.run_log.append(dict(kind=getattr(self, "run_kind", "?"), T=float(T), tcp_len=float(tcp_len), rms_jerk=float(np.sqrt((jk ** 2).mean())), max_jerk=float(np.abs(jk).max()),
+                                     law=self.TIME_LAW, held=getattr(self, "held_info", None) is not None, binding=(self.last_law or {}).get("binding")))
         Servo.stats["runs"] += 1
         Servo.stats["pchip"] += int(bool(self.last_spline_fallback))
         self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
@@ -493,6 +529,12 @@ class Servo:
         for i, row in enumerate(q[1:], 1):
             self.tick(row)
             self._monitor(row, None if clr is None else clr[i])
+
+    def _fk_pr(self, q5):
+        for a_, v in zip(self.rb["qadr"][:5], q5):
+            self._kin_d.qpos[a_] = v
+        mujoco.mj_kinematics(self.m, self._kin_d)
+        return self._kin_d.site_xpos[self.rb["site"]].copy(), self._kin_d.xmat[self.rb["gbody"]].reshape(3, 3).copy()
 
     def _fk_tcp(self, q6):
         for a_, v in zip(self.rb["qadr"][:5], q6[:5]):

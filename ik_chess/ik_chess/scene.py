@@ -151,6 +151,22 @@ def _camera(W, name, eye, look, fovy):
     W.add_camera(name=name, pos=list(eye), quat=list(q), fovy=fovy)
 
 
+def jaw_mu():
+    """THE jaw (pad) friction coefficient: the scene's jaw geoms AND every friction-dependent limit of the time law (timelaw.HeldPiece) read it from here.
+    Set it with IK_JAW_MU (the measured pad value goes into this one setting). Read at call time, never cached."""
+    return float(os.environ.get("IK_JAW_MU", JAW_MU_DEFAULT))
+
+
+def grip_n():
+    """THE squeeze force per pad (N) the time law's slip limits assume (IK_GRIP_N). In the sim the pad force is set by the gripper actuator (forcerange 1 N.m, hold command 0.05 rad
+    inside the contact); `scripts/grip_probe.py` measures the real contact normal force per pad. On the real arm it is set by the gripper servo's current limit (test T12)."""
+    return float(os.environ.get("IK_GRIP_N", GRIP_N_DEFAULT))
+
+
+GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
+JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
+
+
 SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
 SPRING_BEHIND, SPRING_ABOVE, SPRING_B, SPRING_C = 0.110, 0.040, 0.058, 0.025
 
@@ -194,7 +210,7 @@ def _tweak_arm(child, arm="short"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
             if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
-                gm.friction = [float(os.environ.get("IK_JAW_MU", "0.3")), 0.08, 0.002]  # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); was 2.2
+                gm.friction = [jaw_mu(), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
