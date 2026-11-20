@@ -671,6 +671,11 @@ class Motion:
 
 
     # ---- carry height from the corridor (#109) ----------------------------------------------------
+    def _corridor_on(self):
+        """The corridor carry applies to ordinary carries only. A castling rook (slide-in / lean search / the low grasp on the flared base, `gh_bias` < -8 mm) is carried right past the king with
+        under 1 cm of clearance: there the low carry tripped the tracking monitor (17-ply corridor-only run, O-O: tool tip 5.9 mm off a path planned with 3 mm of allowance) and dragged the king, so it keeps the old ladder."""
+        return CARRY_CORRIDOR and not (self.slide_in or self.lean_search or self.gh_bias < -0.008)
+
     def piece_dims(self, n):
         """(max radius m, height m) of piece n (scaled set)."""
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
@@ -697,7 +702,7 @@ class Motion:
     def place_top(self, target_xy):
         """z_hi for place_column: the top of the descent / retreat column. Fixed (z_top) unless CARRY_CORRIDOR: then the column is as tall as the RETREAT needs
         (the open jaws' lower edge, TCP - 6 mm, must clear the top of the piece just put down by CARRY_MARGIN) and at least the entry height, at most z_top."""
-        if not CARRY_CORRIDOR or self.held is None:
+        if not self._corridor_on() or self.held is None:
             return self.z_top
         _typ, gh, _rg, hh = self.spec(self.held)
         zb = self.w.L.board_top + PLACE_LIFT
@@ -852,10 +857,10 @@ class Motion:
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         fallback = None
         self._logged_pair = False
-        if CARRY_CORRIDOR and held is not None:
+        if self._corridor_on() and held is not None:
             z_travel_rel = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label)) + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
-        if CARRY_CORRIDOR and CARRY_SLIDE and held is not None and self.carry_log and self.carry_log[-1].get("corridor_piece") is None and self.carry_log[-1].get("label") == label:
+        if self._corridor_on() and CARRY_SLIDE and held is not None and self.carry_log and self.carry_log[-1].get("corridor_piece") is None and self.carry_log[-1].get("label") == label:
             p0, p1 = np.asarray(p_now, float), np.asarray(p_dst_tcp, float)
             z_s = p0[2] + SLIDE_H          # the piece sits on the board at p_now: rise SLIDE_H, glide level, then up to the entry point
             a_, b_ = np.array([p0[0], p0[1], z_s]), np.array([p1[0], p1[1], z_s])
@@ -1442,7 +1447,7 @@ class Skills(Motion):
             raise Fail("plan_place", f"no collision-free approach (best {plan['clear']*1000:.1f} mm)")
         g_hold = self.grasp_plan["g_hold"]
         qs_full = qs = plan["qs"]
-        if CARRY_CORRIDOR:          # the carry joins the column at the entry height (low); the retreat after the release still climbs the whole column
+        if self._corridor_on():          # the carry joins the column at the entry height (low); the retreat after the release still climbs the whole column
             zs_ = [float(self.kin.fk(q)[0][2]) for q in qs]
             need = zs_[-1] + self.entry_len(target_xy)
             ia = max([i for i, z in enumerate(zs_) if z >= need - 1e-9] or [0])
