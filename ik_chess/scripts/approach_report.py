@@ -78,31 +78,28 @@ for sq in chess.SQUARES:
         d_, w_ = mo.cl.min_dist(qq, None, None, detail=True)
         if d_ < dcl:
             dcl, who = d_, w_
-    # fairer baseline (#108, main's rule): the shortest clearance-respecting path = the straight joint line with ONE via pose, searched in joint space, shortest first, >= PREF_CLEAR
-    from ik_chess.motion import PREF_CLEAR
+    # fairer baselines (#108): the shortest clearance-respecting path = the straight joint line, else the shortest one-via joint path, at 15 mm and at 5 mm
+    from ik_chess.motion import PREF_CLEAR, DIRECT_CLEAR
     qg6 = np.append(path[-1][:5], q0[5])
-    cands = []
-    for tt in (0.3, 0.5, 0.7):
-        base = q0[:5] + tt * (qg6[:5] - q0[:5])
-        for d1 in np.linspace(-0.8, 0.8, 9):
-            for d2 in np.linspace(-0.8, 0.8, 9):
-                for d0 in (0.0, -0.3, 0.3):
-                    m5 = base + np.array([d0, d1, d2, 0.0, 0.0])
-                    ln = float(np.linalg.norm(m5 - q0[:5]) + np.linalg.norm(qg6[:5] - m5))
-                    cands.append((ln, m5))
-    cands.sort(key=lambda c: c[0])
-    best = None
-    lo_, hi_ = mo.srv._joint_limits()
-    for ln, m5 in cands[:400]:
-        if (m5 < lo_).any() or (m5 > hi_).any():
-            continue
-        pts_v = mo._joint_path(q0, np.append(m5, q0[5]), n_per_rad=30) + mo._joint_path(np.append(m5, q0[5]), qg6, n_per_rad=30)
-        if mo.check_leaving(pts_v) >= PREF_CLEAR:
-            best = ln
-            break
-    shortest = min(straight, best) if (best is not None and pts_clear_straight(mo, q0, qg6)) else best
-    rows.append(dict(shortest_feasible_l2=shortest, ratio_to_shortest=(plen / shortest if shortest else None), direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
+    def l2(pts_):
+        a_ = np.vstack([q0[:5]] + [np.asarray(p_)[:5] for p_ in pts_])
+        return float(np.linalg.norm(np.diff(a_, axis=0), axis=1).sum())
+    short = {}
+    for thr in (DIRECT_CLEAR, PREF_CLEAR):
+        st = mo._joint_path(q0, qg6, n_per_rad=30)
+        if mo.check_leaving(st) >= thr:
+            short[thr] = l2(st)
+        else:
+            vv = mo._shortest_via(q0, qg6, None, None, clear=thr, max_cands=400)
+            short[thr] = None if vv is None else l2(vv)
+    chosen_cl = mo.check_leaving([np.asarray(p_) for p_ in path]) * 1000
+    shortest = short[PREF_CLEAR]
+    rows.append(dict(chosen_min_clear_mm=chosen_cl, shortest15=short[DIRECT_CLEAR], shortest5=short[PREF_CLEAR], ratio_to_shortest15=(plen / short[DIRECT_CLEAR] if short[DIRECT_CLEAR] else None), ratio_to_shortest5=(plen / short[PREF_CLEAR] if short[PREF_CLEAR] else None), fell_back_to_5mm=bool(short[DIRECT_CLEAR] is None), shortest_feasible_l2=shortest, ratio_to_shortest=(plen / shortest if shortest else None), direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
 ok = [r for r in rows if "ratio_l2" in r]
+r15 = np.array([r["ratio_to_shortest15"] for r in ok if r.get("ratio_to_shortest15")])
+if len(r15):
+    print(f"ratio of the CHOSEN approach to the shortest path at 15 mm clearance: median {np.median(r15):.2f} max {r15.max():.2f}, within 15%: {(r15 <= 1.15).sum()}/{len(r15)}; squares with no 15 mm path (fell back to 5 mm): {[r['sq'] for r in ok if r['fell_back_to_5mm']]}")
+print("chosen path min clearance mm: min %.1f, median %.1f" % (min(r["chosen_min_clear_mm"] for r in ok), np.median([r["chosen_min_clear_mm"] for r in ok])))
 rs = np.array([r["ratio_to_shortest"] for r in ok if r.get("ratio_to_shortest")])
 if len(rs):
     print(f"ratio of the current approach to the shortest feasible (one via pose, >= 5 mm): median {np.median(rs):.2f} max {rs.max():.2f}, within 15%: {(rs <= 1.15).sum()}/{len(rs)}; no feasible via found for {len(ok) - len(rs)} squares")
