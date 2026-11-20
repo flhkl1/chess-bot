@@ -112,6 +112,7 @@ def main():
     ap.add_argument("border", type=float)
     ap.add_argument("--gap", type=float, default=None)
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--step", type=float, default=None, help="grid step in rad for lift (elbow, wrist use 2x); default 0.1, 0.3 with --quick")
     ap.add_argument("--top", type=int, default=40, help="candidates that get the full evaluation (renders, antitip, limp)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -132,11 +133,15 @@ def main():
     print(f"world built {time.time()-t0:.0f}s ready {np.round(ready[0][:4], 3)}", file=sys.stderr, flush=True)
 
     def fk_check():
-        q = np.array([0.3, -0.4, 0.9, 0.7])
-        _, _, _, tcp_sw = at.arm.eval(q)
-        p_w = w.kin.fk(q)[0] if hasattr(w, "kin") else mos[0].kin.fk(q)[0]
+        out = []
         pan = np.asarray(w.L.robot_pan_axis(0))
-        return dict(sw_rel=np.round(tcp_sw - at.arm.O, 4).tolist(), sim_rel=np.round(np.array([p_w[0] - pan[0], p_w[1] - pan[1], p_w[2]]), 4).tolist())
+        for q in ([0.3, -0.4, 0.9, 0.7], [0.0, 0.2, 1.2, -0.5], [0.0, -0.9, 1.4, 0.3]):
+            q = np.array(q)
+            _, _, _, tcp_sw = at.arm.eval(q)
+            p_w = mos[0].kin.fk(q)[0]
+            rs, rm = np.hypot(*(tcp_sw - at.arm.O)[:2]), float(np.hypot(p_w[0] - pan[0], p_w[1] - pan[1]))
+            out.append(dict(q=q.tolist(), radius_sw=round(float(rs), 4), radius_sim=round(rm, 4), z_sw=round(float((tcp_sw - at.arm.O)[2]), 4), z_sim=round(float(p_w[2]), 4)))
+        return out
 
     def hard(qs):
         """-> list of hard-constraint failures of the pose pair (no occlusion)."""
@@ -214,14 +219,17 @@ def main():
         print("old", json.dumps(rows["old (stored)"], default=float)[:600], file=sys.stderr, flush=True)
 
     # ---- grid at pan 0 -----------------------------------------------------------------------------------------------------------------
-    st = 0.3 if a.quick else 0.1
+    st = a.step or (0.3 if a.quick else 0.1)
     lifts = np.arange(LO[1] + np.deg2rad(MARGIN_DEG), 1.2, st)
     elbs = np.arange(LO[2] + np.deg2rad(MARGIN_DEG), HI[2] - np.deg2rad(MARGIN_DEG) + 1e-9, 2 * st)
     wrs = np.arange(LO[3] + np.deg2rad(MARGIN_DEG), HI[3] - np.deg2rad(MARGIN_DEG) + 1e-9, 2 * st)
-    cand = []
+    cand, why = [], {}
     for lift, el, wr in itertools.product(lifts, elbs, wrs):
         q = q6([0.0, lift, el, wr])
-        if hard([q, q]):
+        hf = hard([q, q])
+        if hf:
+            key = hf[0][3:] if not hf[0][3:].startswith('clear') else 'clear ' + hf[0].split(' to ')[-1]
+            why[key] = why.get(key, 0) + 1
             continue
         k = 0
         tau = R.hold_torque(w, k, spring)
@@ -229,7 +237,7 @@ def main():
         c = h / 0.4 + 4 * np.abs(tau).sum() / STALL + 6 * np.abs(tau).max() / STALL + 0.25 * R.trip_time(q, ready[k]) + 4 * max(0, float(w.d.site_xpos[w.meta["robots"][k]["site"]][2]) - 0.25)
         cand.append((c, q))
     cand.sort(key=lambda t: t[0])
-    print(f"{len(cand)} cheap-feasible of {len(lifts)*len(elbs)*len(wrs)}, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
+    print(f"{len(cand)} cheap-feasible of {len(lifts)*len(elbs)*len(wrs)}, {time.time()-t0:.0f}s; first-failure histogram {why}", file=sys.stderr, flush=True)
     picks = []
     for c0, q in cand[: a.top]:
         if planner_chains(0, q)[0] < mos[0].min_clear or planner_chains(1, q)[0] < mos[1].min_clear:
