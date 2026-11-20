@@ -188,6 +188,7 @@ def main():
     ap.add_argument("--part-size", type=int, default=25, help="episodes per dataset part: lerobot's RAM grows by about 0.08 GB per episode written to one dataset (65 episodes hit 9 GB), so parts are merged later with merge_datasets.py")
     ap.add_argument("--episodes", type=int, nargs=2, metavar=("A", "B"), help="export only the accepted episodes A..B-1 of the game list (a PART job); the filter, the numbering and the provenance are the same as in a whole-game job")
     ap.add_argument("--exact-out", action="store_true", help="write the dataset to --out itself (no _pNN suffix): one part per job")
+    ap.add_argument("--inproc", action="store_true", help="render in a thread of the main process instead of a worker process: no second copy of the baseline (torch, scene model)")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--stream", action="store_true", help="lerobot streaming encoding (needs a large --queue and RAM; the PNG writer threads were safer)")
     ap.add_argument("--writer-threads", type=int, default=4, help="PNG writer threads when not streaming")
@@ -251,7 +252,7 @@ def main():
     root, ds = new_part(part)
     labels, games, rejected_all, rejected = {}, {}, [], []
     n_total = 0
-    with cf.ProcessPoolExecutor(max_workers=a.workers) as ex:
+    with (cf.ThreadPoolExecutor(max_workers=1) if a.inproc else cf.ProcessPoolExecutor(max_workers=a.workers)) as ex:
         for prefix in a.prefix:
             g = Game(a.ik_root, prefix)
             plies = [p for p in g.plies() if not a.plies or p["ply"] in a.plies]

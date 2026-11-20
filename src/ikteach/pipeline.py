@@ -20,7 +20,7 @@ D = R / "data" / "ikteach"
 PY = "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python"
 STATE = D / "pipeline_state.json"
 PART_EPISODES = 10          # episodes per export job (per-part jobs: every process starts fresh and stays small)
-EXPORT_MEM = "6G"             # per-part request: set from the measured per-part peak plus about 50% (see RESULTS notes in the README)
+EXPORT_MEM = "5250M"           # measured in-process peak 3.5 GB on the longest episodes (10 per part) plus 50%
 SKIP = {"chunk05/g010", "chunk05/g012", "chunk05/g014"}   # exported and shipped by hand (g011, g013, g015 failed and go through the pipeline)
 
 
@@ -126,7 +126,7 @@ def main():
                         shutil.rmtree(out, ignore_errors=True)                # partial output of a failed attempt
                         p["job"] = submit(["-p", "2", "--cpus", "1", "--mem", EXPORT_MEM, "--vram", "700M", "--time", "30m", "--name", f"export-{ch}-{g}-p{p['k']:02d}", "--", "env", "MUJOCO_GL=egl",
                                            f"IK_WRIST_HW={wrist_hw(pre)}", PY, str(R / "src/ikteach/export_lerobot.py"), "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre),
-                                           "--out", str(out), "--exact-out", "--episodes", str(p["k"] * PART_EPISODES), str((p["k"] + 1) * PART_EPISODES), "--workers", "1", "--crf", "38"])
+                                           "--out", str(out), "--exact-out", "--inproc", "--episodes", str(p["k"] * PART_EPISODES), str((p["k"] + 1) * PART_EPISODES), "--workers", "1", "--crf", "38"])
                         p["state"] = "run"
                         changed = True
                         print(f"{time.strftime('%H:%M')} {key}: part {p['k']} submitted job {p['job']}", flush=True)
