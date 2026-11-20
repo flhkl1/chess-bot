@@ -65,7 +65,13 @@ for sq in chess.SQUARES:
     plen_inf = float(np.abs(np.diff(np.vstack([q0[:5], path[:, :5]]), axis=0)).max(1).sum())
     tcp = np.array([mo.kin.fk(q[:5])[0] for q in path])
     dcen = np.linalg.norm(tcp[:, :2] - cen, axis=1).min()
-    rows.append(dict(sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
+    pts_ = mo._joint_path(q0, np.append(path[-1][:5], q0[5]), n_per_rad=30)
+    dcl, who = 1.0, None
+    for qq in mo.densify(pts_):
+        d_, w_ = mo.cl.min_dist(qq, None, None, detail=True)
+        if d_ < dcl:
+            dcl, who = d_, w_
+    rows.append(dict(direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
 ok = [r for r in rows if "ratio_l2" in r]
 print(f"LAZY_HOME={LAZY_HOME}  squares {len(rows)}, planned {len(ok)}, failed {len(rows) - len(ok)}")
 for r in rows:
