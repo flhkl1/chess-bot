@@ -28,9 +28,9 @@ def video_codec_args(crf=18, encoder=None):
     return ["-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", "veryfast"]
 
 
-def draw_caption(img, lines):
+def draw_caption(img, lines, height_ref=None):
     """Small caption (in place): font height 2 % of the frame, white fill, 1 px-wide dark outline ring, soft blurred drop shadow, no box."""
-    H = img.shape[0]
+    H = height_ref or img.shape[0]                      # `height_ref`: size the text for a frame of this height (e.g. labels on a tile of a larger canvas)
     font = cv2.FONT_HERSHEY_DUPLEX
     th = 0.02 * H
     scale = th / cv2.getTextSize("Hg", font, 1.0, 1)[0][1]
