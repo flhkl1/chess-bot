@@ -377,6 +377,9 @@ class Player:
         if hasattr(self, "recentred"):
             self.recentred.add(name)
         mo.no_relax = True
+        loc_ = self.refiner.loc[mo.k] if self.refiner is not None and hasattr(self.refiner, "loc") else None
+        if loc_ is not None:
+            loc_.fill_holes = True                          # glare holes in a dark piece's mask must not sink the look's score (issue #112, a8)
         pol = self.scan_policy
         if pol is not None and pol.confirm_mm is not None:
             def gate(nm, est_, sc_, c=c, rec=rec, pol=pol):
@@ -409,6 +412,8 @@ class Player:
                     raise
         finally:
             mo.no_relax = False
+            if loc_ is not None:
+                loc_.fill_holes = False
             mo.hover_gate = None
             mo.nb_min = nb0
         try:
