@@ -867,6 +867,13 @@ class Motion:
                 return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
             return self.travel(top_tcp, plan["yaw"], t_top, g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
 
+    def _held_margin(self, held):
+        """Extra clearance (m) required on a carry path for the held piece: its in-jaw tilt envelope (knights 7.3 degrees on average in the jaws against about 1 for the other types) is not in the
+        believed hold pose, which models the piece upright, and 1.3 mm of planned clearance grazed the c1 bishop (b1c3 +x from the centred home)."""
+        if held is None:
+            return 0.0
+        return HELD_MARGIN_MM.get(self.w.typ[held], 0.0) / 1000.0
+
     def _bridge(self, q0, mids, qg, g, held, rel):
         """Joint-space bridge q0 -> mids -> qg with its clearance checked over the WHOLE path, the CURRENT pose included (it was left out, so a bridge that starts in contact with a
         neighbour and swings away reported 1000 mm), held piece included, at 0.03 rad. Returns (pts with pts[0] = q0, clearance)."""
@@ -890,6 +897,7 @@ class Motion:
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         fallback = None
         self._logged_pair = False
+        extra = self._held_margin(held)           # a held knight leans 7 degrees in the jaws (the model has it upright): require that much more clearance before a tight route is accepted
         if CARRY_CORRIDOR and held is not None:
             z_travel_rel = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label)) + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
@@ -941,7 +949,7 @@ class Motion:
                          ", ".join(f"{n} {np.round(self.w.pos(n), 3)} tilt {self.w.tilt_deg(n):.0f}" for n in self.w.names if worst[1] and n == worst[1][3]) + f"; held {self.held}, focus {self.focus}")
             if cl >= PREF_CLEAR:
                 return qs6
-            if cl >= self.min_clear and fallback is None:
+            if cl >= self.min_clear + extra and fallback is None:
                 fallback = qs6                  # acceptable but tight: keep looking for a path with the preferred clearance first
         if fallback is not None:
             self.log(f"{label}: no path with {PREF_CLEAR*1000:.0f} mm clearance, using the best tight one")
@@ -959,7 +967,7 @@ class Motion:
                             worst = (dd, who)
                     self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm")
                 self.log(f"{label}: joint bridge ({len(mids)} mids): clearance {cl*1000:.1f} mm")
-                if cl >= self.min_clear:
+                if cl >= self.min_clear + extra:
                     return pts[1:]          # (pts[0] is the current pose, included only so that the check covers the START of the path)
         raise Fail(label, "no clear transport path")
 
@@ -986,6 +994,7 @@ HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knig
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
 FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clearance includes the floor plane for the distal arm geoms (gripper, jaws, wrist housing, camera)
 PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
+HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
