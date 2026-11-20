@@ -105,6 +105,28 @@ class Clearance:
         self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith("tray")}
         # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
         self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
+        # the floor / table plane IS in the model for the DISTAL arm geoms (gripper, jaws, wrist housing, camera: everything from the wrist-roll body down): a parked wrist roll can put the housing
+        # through the table, and a model that excludes the floor reports 1000 mm there. (The base slab sits on the floor, so the proximal links are not checked against it.)
+        self.floor_g = [int(g) for g in range(m.ngeom) if m.geom(g).name == "floor"]
+        roll_b = int(m.body_parentid[self.rb["gbody"]])                  # the wrist-roll body that carries the gripper
+        self.distal_g = []
+        for g in self.arm_g:
+            b = int(m.geom_bodyid[g])
+            while b > 0 and b != roll_b:
+                b = int(m.body_parentid[b])
+            if b == roll_b:
+                self.distal_g.append(int(g))
+        self._fdist = np.zeros(6)
+
+    def floor_clear(self, pd_data, detail=False):
+        """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
+        best, who = 1.0, None
+        for fg in self.floor_g:
+            for g in self.distal_g:
+                d = mujoco.mj_geomDistance(self.pm, pd_data, g, fg, 0.05, None)
+                if d < best:
+                    best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
+        return (best, who) if detail else best
 
     def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False):
         w, pd = self.w, self.pd
@@ -146,6 +168,10 @@ class Clearance:
                     best = float(c.dist[i])
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
+        if FLOOR_IN_MODEL:
+            fd, fwho = self.floor_clear(pd, detail=True)
+            if fd < best:
+                best, who = fd, ("floor", "", fwho or "", "floor")
         return (best, who) if detail else best
 
 
@@ -750,6 +776,8 @@ FIXED_PAD_TYPES = tuple(t for t in _os_mod.environ.get("IK_FIXED_PAD_TYPES", "pa
 FIXED_PAD_TOUCH = float(_os_mod.environ.get("IK_FIXED_PAD_TOUCH_MM", "0.4")) / 1000.0     # m: gap left between the fixed pad and the piece after the slide
 HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knight").split(",") if t)     # believed hold pose from the measured jaw gap, for these types (refit at jaw mu 0.3, noslip 5, fixed-pad-first)
 HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
+FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clearance includes the floor plane for the distal arm geoms (gripper, jaws, wrist housing, camera)
+PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
@@ -836,7 +864,9 @@ class Skills(Motion):
         r[4] = q0[4]
         goal = np.array(self.w.home_q[self.k], float).copy()
         goal[5] = q0[5]
-        goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
+        if not PARK_AT_HOME_ROLL:
+            goal[4] = q0[4]              # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
+        # PARK_AT_HOME_ROLL: with a side-mounted wrist housing the roll DOES matter (at roll 0.9 rad the housing sits 17 mm into the floor, at roll 0 it is 13.6 mm above): park at the home pose's roll
         # fold first, then pan: raise/fold the arm to the parking shape at the CURRENT pan (it leaves the board's height first), then swing the folded arm to the
         # parked pan. A pan swing with the arm still stretched at 2 cm above the board sweeps every piece in its arc (g004 ply 3: the whole black back rank).
         fold = np.array([q0[0], goal[1], goal[2], goal[3], q0[4], q0[5]])
