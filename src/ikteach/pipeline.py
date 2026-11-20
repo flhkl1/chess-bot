@@ -46,6 +46,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chunks", nargs="+", default=["chunk03", "chunk05", "chunk06", "chunk08", "chunk09"])
     ap.add_argument("--every", type=int, default=60)
+    ap.add_argument("--max-exports", type=int, default=3)
     a = ap.parse_args()
     st = json.load(open(STATE)) if STATE.exists() else {}
     while True:
@@ -87,6 +88,8 @@ def main():
                                        "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre)])
                     s["stage"] = "touch"
                 elif s["stage"] == "touched":
+                    if sum(1 for v in st.values() if v["stage"] == "export") >= a.max_exports:
+                        continue                                              # throttle: exports ask for 8 GB each
                     for p in D.glob(f"ds_{ch}_{g}_p*"):
                         shutil.rmtree(p, ignore_errors=True)                  # partial output of a failed export
                     s["job"] = submit(["--cpus", "2", "--mem", "8G", "--vram", "1G", "--time", "60m", "--name", f"export-{ch}-{g}", "--", "env", "MUJOCO_GL=egl", PY,
