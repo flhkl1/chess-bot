@@ -38,8 +38,14 @@ def job_state(jid):
 
 
 def pin_root(pre):
+    """The extracted pin directory (data/ikteach/pin*) whose PIN_COMMIT.txt starts with the game's recorded pin commit."""
     pj = json.load(open(str(pre) + "_perturb.json")) if Path(str(pre) + "_perturb.json").exists() else {}
-    return D / ("pin2" if (pj.get("pin_commit") or "").startswith("98dad42a") else "pin")
+    want = (pj.get("pin_commit") or "")[:8]
+    for d in sorted(D.glob("pin*")):
+        f = d / "PIN_COMMIT.txt"
+        if want and f.exists() and f.read_text().startswith(want):
+            return d
+    return D / "pin"
 
 
 def main():
