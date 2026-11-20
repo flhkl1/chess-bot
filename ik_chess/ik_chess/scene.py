@@ -246,7 +246,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
-    spec.option.impratio = 10.0
+    spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
+    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
     W = spec.worldbody
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):

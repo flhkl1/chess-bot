@@ -3,7 +3,7 @@
 and take the force at which the piece first moves more than 1 mm (or turns more than 3 deg) relative to the gripper. a_slip = F / m  (extra acceleration on top of gravity at the hold pose).
 Also logs, per piece, every pad contact: the normal's angle theta to the closing axis, the normal force, the contact count.
 python scripts/grip_probe.py --out table_mu0.3.json   (mu = IK_JAW_MU / scene.jaw_mu()); the law reads the merged table (timelaw.slip_table)."""
-import argparse, json, sys
+import argparse, json, sys, time
 from pathlib import Path
 import chess, mujoco
 import numpy as np
@@ -29,6 +29,7 @@ G = 9.81
 mu = jaw_mu()
 DIRS = {"close": 0, "face": 1, "tips": 2}
 table = {}
+T_WALL0, T_SIM0 = time.time(), w.srv.t
 
 
 def frame(mo):
@@ -67,6 +68,8 @@ for sq in a.pieces.split(","):
                 mujoco.mj_contactForce(w.m, w.d, i, f6)
                 n = np.asarray(c.frame[:3])
                 cons.append((bn.split("_")[0] if "moving" not in bn else "moving", float(f6[0]), float(np.degrees(np.arccos(np.clip(abs(n @ R[:, 0]), 0, 1))))))
+    n_flat = sum(c[1] for c in cons if c[2] < 5.0)
+    n_all = sum(c[1] for c in cons)
     snap = mujoco.MjData(w.m)
     mujoco.mj_copyData(snap, w.m, w.d)
     qc = mo.srv.q_cmd.copy()
@@ -108,9 +111,10 @@ for sq in a.pieces.split(","):
     mujoco.mj_copyData(w.d, w.m, snap)
     w.d.xfrc_applied[:] = 0
     tabl = {d: (min(v for v in vs if v is not None) if any(v is not None for v in vs) else None) for d, vs in res.items()}
-    table[typ] = dict(mass=m, a_slip=tabl, creep_mm_per_7s=creep_mm, signed=res, contacts=cons)
+    coul = None if n_flat <= 0 else max(0.0, (mu * n_flat) / m - G)        # Coulomb along the jaw axis: friction mu * (sum of flat-contact normals over BOTH pads) vs m (a + g); sum already counts both pads
+    table[typ] = dict(n_flat=n_flat, n_all=n_all, coulomb_a=coul, mass=m, a_slip=tabl, creep_mm_per_7s=creep_mm, signed=res, contacts=cons)
     print(f"mu {mu} {sq} {typ:7s} {m*1000:.1f} g  a_slip m/s2 (+/-): " + "  ".join(f"{d} {vs[0] if vs[0] is None else round(vs[0], 1)}/{vs[1] if vs[1] is None else round(vs[1], 1)}" for d, vs in res.items())
-          + f"  creep {creep_mm:.2f} mm/7 s | contacts {len(cons)}: " + ", ".join(f"{c[0]} N={c[1]:.1f} theta={c[2]:.0f}deg" for c in cons[:8]), flush=True)
+          + f"  creep {creep_mm:.2f} mm/7 s  sumN(all) {n_all:.1f} sumN(theta<5) {n_flat:.1f} N  Coulomb a = mu sumN/m - g = {coul if coul is None else round(coul, 1)} m/s2 | contacts {len(cons)}: " + ", ".join(f"{c[0]} N={c[1]:.1f} theta={c[2]:.0f}deg" for c in cons[:8]), flush=True)
     mo._open(mo.grasp_plan["g_open"])
     mo.held = None
     mo.go_home()
@@ -118,5 +122,7 @@ for sq in a.pieces.split(","):
     pl.reset(b)
     for m_ in mos:
         m_.held = None
+rtf = (w.srv.t - T_SIM0) / max(time.time() - T_WALL0, 1e-9)
+print(f"realtime factor (sim s per wall s, whole probe incl. planning): {rtf:.2f}  IK_NOSLIP={__import__('os').environ.get('IK_NOSLIP', '0')} IK_IMPRATIO={__import__('os').environ.get('IK_IMPRATIO', '10')}", flush=True)
 if a.out:
     json.dump({str(mu): table}, open(a.out, "w"), indent=1, default=float)
