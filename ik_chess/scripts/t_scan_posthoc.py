@@ -25,7 +25,6 @@ w = SimWorld(L, seed=a["seed"], arm=a["arm"], offset_frac=a["offset"], knight_ti
 assert w.m.nq == q.shape[1], (w.m.nq, q.shape)
 sc = BoardScan(w, seed=a["seed"])
 pol = ScanPolicy(every_n_plies=every, max_n=99)
-end_frame = {e["ply"] if "ply" in e else None: e["frame"] for e in []}
 ends = [e["frame"] for e in ev if e["type"] == "ply_end" and str(e["text"]).endswith("ok 0")]
 plies = d["plies"]
 board = chess.Board()
@@ -60,7 +59,7 @@ for i, p in enumerate(plies):
     rows.append(dict(ply=n, why=why, compute_s=round(sc.last_compute_s, 2), tp=tp, fp=fp, fp_lt2mm=fp2, fn=fn, n_over3=sum(1 for r in nk if r["true_mm"] > 3.0),
                      scan_err_mm=[round(r["err_mm"], 2) for r in nk], per=per))
     print(f"ply {n:>2} {why:<13} compute {sc.last_compute_s:5.1f}s  true>3mm {rows[-1]['n_over3']:>2}  tp {tp:>2} fp {fp} (true<2mm: {fp2}) fn {fn:>2}", flush=True)
-TP, FP, FN, FP2 = (sum(r[k] for r in rows) for k in ("tp", "fp", "fp_lt2mm" if False else "fp", "fn")) if False else (sum(r["tp"] for r in rows), sum(r["fp"] for r in rows), None, sum(r["fp_lt2mm"] for r in rows))
+TP, FP, FP2 = sum(r["tp"] for r in rows), sum(r["fp"] for r in rows), sum(r["fp_lt2mm"] for r in rows)
 FN = sum(r["fn"] for r in rows)
 errs = np.array([x for r in rows for x in r["scan_err_mm"]])
 prec = TP / (TP + FP) if TP + FP else float("nan"); rec = TP / (TP + FN) if TP + FN else float("nan")
