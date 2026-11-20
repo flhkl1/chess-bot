@@ -48,3 +48,15 @@ def test_trigger_scales_with_the_square(tmp_path):
     rows = [row("a2", 5.0, 4.5, worsened=False)]                # 5 mm is displaced on a 40 mm square (trigger 4.0) and ended 4.5 > 3.5 -> fail; on 57 mm (5.7) it is not displaced -> pass
     assert run(tmp_path, rows, "--square-mm", "40")[0] == 1
     assert run(tmp_path, rows)[0] == 0
+
+
+def test_nothing_adjusted_but_pieces_displaced_fails(tmp_path):
+    f = tmp_path / "l.json"
+    f.write_text(json.dumps(dict(plies=[dict(ply=3, adjusts=[])], displaced=[dict(sq="e2", piece="w_P_4", start_mm=9.0, final_mm=9.0)])))
+    assert subprocess.run([sys.executable, str(GATE), str(f)], capture_output=True, text=True).returncode == 1          # the vacuous pass that hid a robot doing nothing
+
+
+def test_displaced_record_decides_recall(tmp_path):
+    f = tmp_path / "l.json"
+    f.write_text(json.dumps(dict(plies=[dict(ply=3, adjusts=[row()])], displaced=[dict(sq="e2", piece="a", start_mm=9.0, final_mm=1.0), dict(sq="d2", piece="b", start_mm=12.0, final_mm=2.0)])))
+    assert subprocess.run([sys.executable, str(GATE), str(f)], capture_output=True, text=True).returncode == 0

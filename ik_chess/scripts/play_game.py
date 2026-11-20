@@ -54,7 +54,7 @@ def main():
     ap.add_argument("--displace", default="", help="TEST (issue #112): 'e2:5:30,d7:6:200' = square:mm:deg, nudge those pieces off-centre before ply --displace-at (a stand-in for setup jitter / a bumped piece)")
     ap.add_argument("--misalign", default="", help="TEST (issue #128): 'N[:seed[:min_mm:max_mm]]' misaligned start: N random pieces of BOTH colours (no knights unless --misalign-knights) displaced min..max mm (default 8..15: visible on video) with a random yaw, seeded, applied before ply --displace-at")
     ap.add_argument("--misalign-knights", action="store_true")
-    ap.add_argument("--scan-robot", type=int, default=None, help="issue #128: only this arm (0 = White's) checks the board and adjusts, BOTH colours' pieces (FIDE 4.2: the player on the move may adjust any piece, announced); checks run on that arm's own turns")
+    ap.add_argument("--scan-robot", default=None, help="issue #128: white | black | arm index. Only this arm checks the board and adjusts, BOTH colours' pieces (FIDE 4.2: the player on the move may adjust any piece, announced); checks run on its own turns")
     ap.add_argument("--displace-at", type=int, default=2, help="0-based ply before which --displace is applied")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
@@ -85,7 +85,7 @@ def main():
         from ik_chess.boardscan import BoardScan
         pl.scan = BoardScan(w, seed=a.seed)
         pl.scan_recentre = a.boardscan_recentre
-        pl.scan_robot = a.scan_robot
+        pl.scan_robot = {None: None, "white": pl.robot_for(True), "black": pl.robot_for(False)}.get(a.scan_robot, None if a.scan_robot is None else int(a.scan_robot))
         if a.scan_every is not None:
             from ik_chess.boardscan import ScanPolicy
             pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, square_mm=L.square * 1000, trigger_frac=a.scan_trigger_frac, k_sigma=a.scan_k_sigma)
@@ -117,6 +117,7 @@ def main():
         for mv in moves[:start]:
             board.push(mv)
         print("resumed after ply", start, flush=True)
+    disp_log = []
     for i, mv in enumerate(moves[:a.max_plies]):
         if i < start:
             continue
@@ -134,6 +135,7 @@ def main():
                 qa = w.qadr[dn]
                 yaw = np.radians(float(dyaw)) if dyaw is not None else 2 * np.arctan2(w.d.qpos[qa + 6], w.d.qpos[qa + 3])
                 w.put(dn, w.L.square_xy(dsq) + float(dmm) / 1000 * np.array([np.cos(np.radians(float(ddeg))), np.sin(np.radians(float(ddeg)))]), yaw)
+                disp_log.append(dict(sq=dsq, piece=str(dn), start_mm=float(dmm)))
                 print(f"DISPLACED {dn} on {dsq} by {dmm} mm at {ddeg} deg (before ply {i})", flush=True)
             import mujoco as _mj
             _mj.mj_forward(w.m, w.d)
@@ -152,7 +154,7 @@ def main():
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary(), displaced=[dict(x, final_mm=round(float(np.linalg.norm(w.pos(x['piece'])[:2] - w.L.square_xy(w.L.square_of_xy(w.pos(x['piece'])[:2]) or x['sq'])) * 1000), 2)) for x in disp_log]), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
         pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False

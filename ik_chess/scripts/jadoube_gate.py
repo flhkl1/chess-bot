@@ -17,9 +17,10 @@ def main():
     sq_mm, frac, target = arg("--square-mm", 57.0), arg("--trigger-frac", 0.10), arg("--target-mm", 3.5)
     trig = frac * sq_mm
     files = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and not sys.argv[i - 1].startswith("--")]
-    rows = []
+    rows, dlog = [], []
     for f in files:
         d = json.load(open(f))
+        dlog += d.get("displaced", []) if isinstance(d, dict) else []
         for p in (d["plies"] if isinstance(d, dict) else d):
             for a in p.get("adjusts", []):
                 if "err_before_mm" in a:
@@ -41,8 +42,12 @@ def main():
     for r in rows:                                    # a piece re-centred more than once counts by its FIRST error before and LAST error after
         first.setdefault((r["ply"], r["sq"]), r["err_before_mm"])
         last[(r["ply"], r["sq"])] = r["err_after_mm"]
-    disp = [k for k, v in first.items() if v >= trig]
-    ok_ = [k for k in disp if last[k] <= target]
+    if dlog:                                          # the scenario's own record of what it displaced (start mm, final true mm): a robot that adjusts nothing must FAIL, not pass vacuously
+        disp = [x for x in dlog if x["start_mm"] >= trig]
+        ok_ = [x for x in disp if x["final_mm"] <= target]
+    else:
+        disp = [k for k, v in first.items() if v >= trig]
+        ok_ = [k for k in disp if last[k] <= target]
     frac_ok = len(ok_) / len(disp) if disp else float("nan")
     print(f"\nj'adoubes {len(rows)} | toppled {top} | worsened {wor} | with bystanders moved {by} | truly displaced (>= {trig:.1f} mm) {len(disp)}, ending within {target:g} mm {len(ok_)} ({frac_ok:.0%})")
     ok = top == 0 and by == 0 and wor == 0 and (not disp or frac_ok >= 0.8)

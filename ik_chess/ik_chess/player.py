@@ -206,6 +206,7 @@ class Player:
             s_.grasp_log = []
         if self.attempt == 0:
             self.touch, self.handled, self.rel_pos = {}, set(), {}
+            self.recentred = set()                    # pieces re-centred (j'adoube) by this ply's board check: they moved on purpose
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -219,7 +220,7 @@ class Player:
             self.start_of_turn_check(board)
         mover = ctx.get("mover") or self.sq2name.get(f)
         ctx["mover"] = mover
-        involved = {mover}
+        involved = {mover} | set(getattr(self, "recentred", ()))      # a j'adoube'd piece is not a knock victim of the move check (the tilt / centring invariants still apply to it)
         phase = "start"
         try:
             if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
@@ -370,6 +371,8 @@ class Player:
         snap0 = w.snapshot()                                # SCORING ONLY (never a decision): per-piece before/after, tilt, bystanders
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
+        if hasattr(self, "recentred"):
+            self.recentred.add(name)
         mo.no_relax = True
         pol = self.scan_policy
         if pol is not None and pol.confirm_mm is not None:
