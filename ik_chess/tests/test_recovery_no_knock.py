@@ -26,7 +26,7 @@ def test_failed_grasp_recovery_knocks_nothing_at_25_percent_scatter():
     pl.reset(b)
     before = w.snapshot()
     pl.touch, pl.handled = {}, set()
-    r = pl.play_with_retries(b, chess.Move.from_uci("g1f3"), retries=3)
+    r, failed_before = pl.play_with_retries(b, chess.Move.from_uci("g1f3"), retries=3)          # (result of the last attempt, failed attempts before it)
     assert not r.knocked, f"recovery knocked {r.knocked} ({r.phase}: {r.why})"
     moved = {n: round(float(np.linalg.norm(w.pos(n)[:2] - p0[:2]) * 1000), 1) for n, (p0, _t) in before.items()
              if n not in ("w_N_1",) and np.linalg.norm(w.pos(n)[:2] - p0[:2]) * 1000 > 1.0}
