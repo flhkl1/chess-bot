@@ -3,8 +3,9 @@
 For a joint path q(s) (s = the executor's path parameter, `Servo.run_mj`), the state is (s, sdot) and the control is sddot. Every limit is a bound on sddot at (s, sdot):
   speed ......... |q'_i| sdot <= VMAX_i                                                    (joint speed, traj.VMAX)
   torque ........ |tau_i| <= 80 % of the 2.94 N.m stall, tau = c + A sddot + E sdot + Q sdot^2 from MuJoCo inverse dynamics (gravity, the shoulder spring, inertia, Coriolis, joint damping)
-  slip (pivot) .. the held piece must not turn in the pinch: |axis . (r x m (a_cog + g))| <= C_t, the torsional friction capacity of the two pads, C_t = 2 (2/3) mu rho N
-  slip (shear) .. m |a_cog + g| <= 2 mu N / SAFETY
+  slip .......... MEASURED capacity of the pinch, not computed from the squeeze: scripts/grip_probe.py ramps an external force on the held piece along each gripper axis (closing, pad face, toward the tips)
+                  and finds the acceleration a_slip at which it first moves 1 mm / turns 3 deg; the law limits the CoG acceleration along each gripper axis to a_slip / SAFETY (assets/slip_table.json,
+                  per piece type, interpolated in the jaw friction mu = scene.jaw_mu()). No table for the type -> the law refuses (the executor keeps the old time law).
   tip-over ...... while the piece's base is within TIP_ZONE of the board, horizontal |a| <= g r_base / h_cog / SAFETY (stopping acceleration against base width and height)
   neighbours .... TCP speed <= V_NEAR wherever the planned clearance is under NEAR_CLEAR (a tracking error must not reach a neighbour; the executor's Cartesian monitor stays on)
 The maximum-velocity curve and the forward / backward passes give the bang-bang time-optimal profile; its velocity is then smoothed in time (two moving averages), which makes the
@@ -30,6 +31,8 @@ class HeldPiece:
     cog_local: np.ndarray     # m, centre of gravity relative to the TCP, in the gripper frame
     r_base: float             # m, base radius (tip-over)
     h_cog: float              # m, CoG height above the base
+    typ: str = "pawn"
+    axis_a: object = None     # (3,) m/s2 per gripper axis (close, face, tips): measured a_slip / SAFETY; None = no measured table -> the law refuses
     mu: float = field(default_factory=lambda: __import__("ik_chess.scene", fromlist=["jaw_mu"]).jaw_mu())      # pad friction: scene.jaw_mu() (IK_JAW_MU), the SAME value the sim's jaws use; 0.3 bare printed pad, ~0.8 TPU skin (FINGERTIPS.md)
     grip_n: float = field(default_factory=lambda: __import__("ik_chess.scene", fromlist=["grip_n"]).grip_n())      # N per pad: scene.grip_n() (IK_GRIP_N), measured in the sim by scripts/grip_probe.py; on the real arm the servo current limit (T12)
     rho: float = 0.003        # m: radius of the pad / round-piece contact patch (assumed, 3 mm)
@@ -83,8 +86,8 @@ class PathLimits:
     """Everything that depends on the geometric path only (not on the time law), on a grid of n points."""
 
     def __init__(self, sp, S, tm, fk, vmax, held: HeldPiece = None, clear_fn=None, n=None, tau_frac=1.0):
-        if held is not None and held.a_shear <= G:
-            raise ValueError(f"squeeze too weak to hold the piece even at rest: 2 mu N / (m SAFETY) = {held.a_shear:.1f} m/s2 <= g (mu {held.mu}, N {held.grip_n} N per pad, {held.mass * 1000:.0f} g)")
+        if held is not None and held.axis_a is None:
+            raise ValueError(f"no measured slip limit for a {held.typ} at jaw mu {held.mu}: run scripts/grip_probe.py and merge it into assets/slip_table.json")
         n = int(n or np.clip(S / 0.004, 120, 400))
         self.S, self.n = S, n
         self.s = np.linspace(0.0, S, n)
@@ -131,9 +134,8 @@ class PathLimits:
             r = cog - P
             ax = Rm[:, :, 0]
             m = held.mass
-            self.sl_alpha = m * np.einsum("ki,ki->k", ax, np.cross(r, c1))
-            self.sl_beta = m * np.einsum("ki,ki->k", ax, np.cross(r, c2))
-            self.sl_gamma = m * np.einsum("ki,ki->k", ax, np.cross(r, np.broadcast_to(g0, r.shape)))
+            self.ax_alpha = np.einsum("kji,kj->ki", Rm, c1)          # CoG acceleration component along each gripper axis = alpha s'' + beta s'^2
+            self.ax_beta = np.einsum("kji,kj->ki", Rm, c2)
             self.c1, self.c2, self.g0 = c1, c2, g0
             base_z = cog[:, 2] - held.h_cog
             self.tip_mask = (base_z - held.board_top) < TIP_ZONE
@@ -161,13 +163,10 @@ class PathLimits:
             lo, hi = np.maximum(lo, l_), np.minimum(hi, h_)
         hp = self.held
         if hp is not None:
-            C = hp.c_pivot / SAFETY * frac
-            base = self.sl_beta[sl] * sd ** 2 + self.sl_gamma[sl]
-            l_, h_ = _interval_lin(self.sl_alpha[sl], -C - base, C - base)
-            lo, hi = np.maximum(lo, l_), np.minimum(hi, h_)
-            h3 = self.c2[sl] * (sd ** 2)[:, None] + self.g0
-            l_, h_ = _interval_norm(self.c1[sl], h3, hp.a_shear * frac)
-            lo, hi = np.maximum(lo, l_), np.minimum(hi, h_)
+            for ai in range(3):
+                A_ = hp.axis_a[ai] * frac
+                l_, h_ = _interval_lin(self.ax_alpha[sl][:, ai], -A_ - self.ax_beta[sl][:, ai] * sd ** 2, A_ - self.ax_beta[sl][:, ai] * sd ** 2)
+                lo, hi = np.maximum(lo, l_), np.minimum(hi, h_)
             if self.tip_mask[sl].any():
                 u = self.c1[sl].copy(); u[:, 2] = 0
                 h2 = self.c2[sl] * (sd ** 2)[:, None]; h2[:, 2] = 0
@@ -228,10 +227,9 @@ def binding(pl: PathLimits, t, s, q=None):
     util["torque"] = (np.abs(tau) / pl.lim[k]).max(1)
     util["speed"] = sd / np.maximum(pl.vcap[k], 1e-9)
     if pl.held is not None:
-        C = pl.held.c_pivot / SAFETY
-        util["slip_pivot"] = np.abs(pl.sl_alpha[k] * sdd + pl.sl_beta[k] * sd ** 2 + pl.sl_gamma[k]) / C
+        for ai, nm in enumerate(("slip_close", "slip_face", "slip_tips")):
+            util[nm] = np.abs(pl.ax_alpha[k][:, ai] * sdd + pl.ax_beta[k][:, ai] * sd ** 2) / pl.held.axis_a[ai]
         a3 = pl.c1[k] * sdd[:, None] + pl.c2[k] * (sd ** 2)[:, None] + pl.g0
-        util["slip_shear"] = np.linalg.norm(a3, axis=1) / pl.held.a_shear
         a2 = a3[:, :2] - pl.g0[:2]
         util["tip"] = np.where(pl.tip_mask[k], np.linalg.norm(a2, axis=1) / pl.held.a_tip, 0.0)
     names = list(util)
@@ -287,3 +285,34 @@ def allowed_accel(held: HeldPiece):
     """The law's own horizontal acceleration limit for the shear slip (the SAFETY-reduced threshold)."""
     r = held.a_shear ** 2 - G * G
     return float(np.sqrt(r)) if r > 0 else 0.0
+
+
+import json as _json
+import os as _os
+from pathlib import Path as _Path
+
+TABLE_PATH = _Path(_os.environ.get("IK_SLIP_TABLE", str(_Path(__file__).resolve().parent / "assets" / "slip_table.json")))
+
+
+def slip_limits(typ, mu, table=None):
+    """(3,) measured a_slip / SAFETY per gripper axis (close, face, tips) for piece type `typ` at jaw friction `mu`, or None when there is no table / no entry.
+    The table maps mu -> type -> a_slip per axis; between tabulated mu values the capacity is interpolated linearly (the tapered-contact capacity mu cos(theta) - sin(theta) is affine in mu);
+    below the lowest tabulated mu it is scaled down proportionally, above the highest it is held at the highest value (conservative both ways)."""
+    if table is None:
+        try:
+            table = _json.load(open(TABLE_PATH))
+        except (OSError, ValueError):
+            return None
+    rows = sorted((float(k), v[typ]["a_slip"]) for k, v in table.items() if typ in v)
+    if not rows:
+        return None
+    ax = ("close", "face", "tips")
+    vals = np.array([[np.inf if r[1].get(a) is None else r[1][a] for a in ax] for r in rows])
+    mus = np.array([r[0] for r in rows])
+    if mu <= mus[0]:
+        out = vals[0] * mu / mus[0]
+    elif mu >= mus[-1]:
+        out = vals[-1]
+    else:
+        out = np.array([np.interp(mu, mus, vals[:, i]) for i in range(3)])
+    return np.minimum(out, 50.0) / SAFETY             # an axis that never slipped in the probe (inf) is capped at 50 m/s2 before the safety factor
