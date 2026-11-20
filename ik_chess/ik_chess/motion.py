@@ -818,6 +818,7 @@ class Motion:
         raise Fail(label, "no clear transport path")
 
 
+LAZY_HOME = os.environ.get("IK_LAZY_HOME", "1") == "1"     # #108: approach straight from the parking pose (default); 0 = the old detour via the ready pose over the board centre (before/after comparisons)
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
@@ -948,7 +949,7 @@ class Skills(Motion):
         self._ev("pick_start")
         self.focus = name
         self._kind = "approach"
-        self.leave_home(lazy=True)
+        self.leave_home(lazy=LAZY_HOME)
         seed = self.ready_pose()[:5] if getattr(self, "at_home", True) else self.q_now()[:5]       # IK seed: a board-side pose when parked
         sc_ = max(1.0, self.w.L.piece_scale)
         keep = None
