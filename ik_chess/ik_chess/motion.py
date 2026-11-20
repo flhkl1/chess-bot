@@ -823,13 +823,14 @@ class Skills(Motion):
             out.append([np.array([b[0], lift, elb, wf, b[4], a[5]])])
         return out
 
-    def go_home(self):
-        """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory."""
+    def go_home(self, park=False):
+        """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
+        between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
         r[4] = q0[4]
-        goal = np.array(self.w.home_q[self.k], float).copy()
+        goal = np.array((self.w.park_q if park else self.w.home_q)[self.k], float).copy()
         goal[5] = q0[5]
         goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
         # fold first, then pan: raise/fold the arm to the parking shape at the CURRENT pan (it leaves the board's height first), then swing the folded arm to the
@@ -857,6 +858,26 @@ class Skills(Motion):
                     self._ev("home")
                     return True
         raise Fail("home", "no collision-free path home")
+
+    def park(self):
+        """Move to the power-down pose (w.park_q): the only place where the servos may be switched off when the between-moves home is `powered_only`."""
+        return self.go_home(park=True)
+
+    powered = True              # False only after power_down() (the sim's single torque-off path)
+    POWER_DOWN_TOL = 0.03       # rad: every joint within this of the park pose before torque goes off
+
+    def power_down(self):
+        """The ONLY torque-off path of the sim: park first, verify the arm is at the park pose, then mark the servo unpowered. Raises Fail('park') and leaves the arm
+        powered if parking is impossible (never cut torque in the centred home: the arm would fall onto the near rank, issue #113)."""
+        if self.held is not None:
+            raise Fail("park", "cannot power down with a piece in the jaws")
+        self.park()
+        q = self.q_now()
+        err = float(np.abs(q[:4] - np.asarray(self.w.park_q[self.k], float)[:4]).max())
+        if err > self.POWER_DOWN_TOL:
+            raise Fail("park", f"not at the park pose before power-down (off by {err:.3f} rad)")
+        self.powered = False
+        return True
 
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
