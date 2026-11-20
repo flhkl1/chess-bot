@@ -8,6 +8,6 @@ PY=${PY:-/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python}
 PIN=${PINDIR:-$R/data/ikteach/pin}
 CH=$1; shift
 for g in "$@"; do
-  dibs submit --retry --cpus 2 --mem 8G --vram 1G --time 60m --name "export-$CH-$g" -- env MUJOCO_GL=egl $PY "$R/src/ikteach/export_lerobot.py" \
+  dibs submit --retry --cpus 2 --mem 7500M --vram 1G --time 60m --name "export-$CH-$g" -- env MUJOCO_GL=egl $PY "$R/src/ikteach/export_lerobot.py" \
     --ik-root "$PIN/ik_chess" --prefix "$R/data/ikteach/$CH/$g" --out "$R/data/ikteach/ds_${CH}_$g" --workers 1 --crf ${CRF:-38} --part-size 25 | grep Job
 done
