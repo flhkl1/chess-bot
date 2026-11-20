@@ -227,6 +227,7 @@ def main():
             raise SystemExit(f"EXPORT CORRUPT in {root.name}: {_Drop.n} dropped-frame warnings, info says {info['total_episodes']} episodes / {info['total_frames']} frames, expected {len(labels)} / {n_frames}")
         summary = dict(episodes=len(labels), frames=n_frames, recovery=sum(1 for e in labels.values() if e["recovery"]))
         json.dump(dict(fps=FPS, ik_pin_commit=pin.read_text().strip() if pin.exists() else None, filter=FILTER_RULE, summary=summary, games=games, episodes=labels), open(root / "meta" / "ply_labels.json", "w"), indent=1)
+        json.dump(dict(ik_pin_commit=pin.read_text().strip() if pin.exists() else None, jaw_mu=sorted({e["jaw_mu"] for e in labels.values()}), hold_oracle=sorted({str(e["hold_oracle"]) for e in labels.values()}), filter=FILTER_RULE), open(root / "meta" / "provenance.json", "w"), indent=1)
         parts_done.append(root.name)
         print(f"PART {root.name} {json.dumps(summary)}", flush=True)
 
@@ -253,6 +254,7 @@ def main():
             pf = Path(str(prefix) + "_perturb.json")
             pj = json.load(open(pf)) if pf.exists() else {}
             pert = pj.get("plies", {})
+            jaw_mu = pj.get("jaw_mu", 2.2)                       # sim jaw friction of the run (2.2 = the original foam jaws); training can include, exclude or weight by it
             game_pin = pj.get("pin_commit") or (pin.read_text().strip() if pin.exists() else None)
             tf = Path(str(prefix) + "_touch.json")
             touch_all = json.load(open(tf))["plies"] if tf.exists() else None
@@ -263,7 +265,7 @@ def main():
             viol = audit.get("violations") if af.exists() else None
             if viol is None:
                 print(f"WARNING {prefix.name}: no arbiter audit ({af.name}); arbiter violations NOT checked", flush=True)
-            games[prefix.name] = dict(ik_pin_commit=game_pin, arbiter_commit=audit.get("arbiter_commit"), source=str(prefix), args=g.log.get("args"),
+            games[prefix.name] = dict(ik_pin_commit=game_pin, jaw_mu=jaw_mu, arbiter_commit=audit.get("arbiter_commit"), source=str(prefix), args=g.log.get("args"),
                                       hold_oracle=g.log.get("args", {}).get("hold_oracle"), plies=len(plies))
             verdict = {}
             for p in plies:
@@ -286,7 +288,7 @@ def main():
                 t2 = time.time()
                 ds.save_episode()
                 T_ACC.append((len(S), t_render, t2 - t1, time.time() - t2))
-                labels[len(labels)] = dict(game=prefix.name, ik_pin_commit=game_pin, arbiter_commit=games[prefix.name]["arbiter_commit"],
+                labels[len(labels)] = dict(game=prefix.name, ik_pin_commit=game_pin, jaw_mu=jaw_mu, arbiter_commit=games[prefix.name]["arbiter_commit"],
                                            hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")),
                                            ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],

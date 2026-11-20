@@ -102,7 +102,7 @@ def place(self, *args, **kw):
 
 motion.Skills.pick, motion.Skills._close, motion.Skills.place = pick, close, place
 PIN_COMMIT = (a.pin / "PIN_COMMIT.txt").read_text().strip() if (a.pin / "PIN_COMMIT.txt").exists() else None
-atexit.register(lambda: json.dump(dict(frac=a.perturb_frac, seed=a.perturb_seed, plies=LOG, pin_commit=PIN_COMMIT), open(out_prefix + "_perturb.json", "w"), indent=1))
+atexit.register(lambda: json.dump(dict(frac=a.perturb_frac, seed=a.perturb_seed, plies=LOG, pin_commit=PIN_COMMIT, jaw_mu=float(__import__("os").environ.get("IK_JAW_MU", "2.2"))), open(out_prefix + "_perturb.json", "w"), indent=1))
 sys.argv = [str(a.pin / "ik_chess" / "scripts" / "play_game.py")] + rest
 sys.path.insert(0, str(a.pin / "ik_chess" / "scripts"))
 runpy.run_path(sys.argv[0], run_name="__main__")
