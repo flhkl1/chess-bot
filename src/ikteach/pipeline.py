@@ -19,7 +19,7 @@ R = Path(__file__).resolve().parents[2]
 D = R / "data" / "ikteach"
 PY = "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python"
 STATE = D / "pipeline_state.json"
-SKIP = {"chunk05/g010", "chunk05/g011", "chunk05/g012", "chunk05/g013", "chunk05/g014", "chunk05/g015"}   # exported and shipped (or exported) by hand
+SKIP = {"chunk05/g010", "chunk05/g012", "chunk05/g014"}   # exported and shipped by hand (g011, g013, g015 failed and go through the pipeline)
 
 
 def sh(cmd):
