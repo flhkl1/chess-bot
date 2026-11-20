@@ -233,7 +233,7 @@ def main():
     lifts = np.arange(LO[1] + np.deg2rad(MARGIN_DEG), 1.2, st)
     elbs = np.arange(LO[2] + np.deg2rad(MARGIN_DEG), HI[2] - np.deg2rad(MARGIN_DEG) + 1e-9, 2 * st)
     wrs = np.arange(LO[3] + np.deg2rad(MARGIN_DEG), HI[3] - np.deg2rad(MARGIN_DEG) + 1e-9, 2 * st)
-    cand, why, closest = [], {}, None
+    cand, why, closest, infeas = [], {}, None, []
     for lift, el, wr in itertools.product(lifts, elbs, wrs):
         q = q6([0.0, lift, el, wr])
         hf = hard([q, q])
@@ -242,6 +242,7 @@ def main():
             why[key] = why.get(key, 0) + 1
             v = hard.viol
             score = max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000), max(v.get('stand_mm', 0), 0) / (R.CLEAR_MIN * 1000), v.get('self', 0))
+            infeas.append((score, q))
             if closest is None or score < closest[0]:
                 closest = (score, q[:4].tolist(), {k_: round(x_, 2) for k_, x_ in v.items() if x_ > 0}, hf)
             continue
@@ -250,6 +251,45 @@ def main():
         h = R.height(geo, k)
         c = h / 0.4 + 4 * np.abs(tau).sum() / STALL + 6 * np.abs(tau).max() / STALL + 0.25 * R.trip_time(q, ready[k]) + 4 * max(0, float(w.d.site_xpos[w.meta["robots"][k]["site"]][2]) - 0.25)
         cand.append((c, q))
+    def viol_score(q):
+        hf = hard([q, q])
+        v = hard.viol
+        return (0.0 if not hf else max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000),
+                                       max(v.get('stand_mm', 0), 0) / (R.CLEAR_MIN * 1000), v.get('self', 0), 1e-6)), hf
+
+    lo4, hi4 = LO + np.deg2rad(MARGIN_DEG), HI - np.deg2rad(MARGIN_DEG)
+    refined_from = []
+    if len(cand) < 10:           # coarse grid found (almost) nothing: local descent on the violation from the closest infeasible poses (pan stays 0, margins stay >= MARGIN_DEG)
+        infeas.sort(key=lambda t: t[0])
+        for sc0, q in infeas[:12]:
+            q, sc, step = q.copy(), sc0, 0.1
+            for it in range(60):
+                best = (sc, q)
+                for j in (1, 2, 3):
+                    for sg in (-1, 1):
+                        qn = q.copy()
+                        qn[j] = np.clip(qn[j] + sg * step, lo4[j], hi4[j])
+                        sn, hfn = viol_score(qn)
+                        if sn < best[0] - 1e-9 or (sn <= 1e-6 and not hfn):
+                            best = (sn, qn)
+                if best[0] >= sc - 1e-9 and sc > 1e-6:
+                    step /= 2
+                    if step < 0.005:
+                        break
+                    continue
+                q, sc = best[1], best[0]
+                if sc <= 1e-6:
+                    break
+            refined_from.append(dict(start=sc0, end=round(sc, 4), q4=np.round(q[:4], 4).tolist()))
+            if sc <= 1e-6:       # feasible: explore its neighbourhood for more feasible poses (cost choice)
+                for d in itertools.product((-0.1, 0.0, 0.1), repeat=3):
+                    qn = q.copy()
+                    qn[1:4] = np.clip(qn[1:4] + np.array(d), lo4[1:], hi4[1:])
+                    if not hard([qn, qn]):
+                        tau = R.hold_torque(w, 0, spring)
+                        h = R.height(geo, 0)
+                        cand.append((h / 0.4 + 4 * np.abs(tau).sum() / STALL + 6 * np.abs(tau).max() / STALL + 0.25 * R.trip_time(qn, ready[0]) + 4 * max(0, float(w.d.site_xpos[w.meta["robots"][0]["site"]][2]) - 0.25), qn))
+        print("local descent:", refined_from, file=sys.stderr, flush=True)
     cand.sort(key=lambda t: t[0])
     print(f"{len(cand)} cheap-feasible of {len(lifts)*len(elbs)*len(wrs)}, {time.time()-t0:.0f}s; first-failure histogram {why}", file=sys.stderr, flush=True)
     picks = []
@@ -274,7 +314,7 @@ def main():
     rows["chosen (centred)"] = chosen
     if not cand:
         print("NO FEASIBLE POSE. closest (normalised worst violation, q4, violations, fails):", closest, file=sys.stderr, flush=True)
-    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4]) for r in picks[:8]],
+    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, local_descent=refined_from, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4]) for r in picks[:8]],
                ready=[np.round(x, 3).tolist() for x in ready], seconds=round(time.time() - t0))
     line = json.dumps(out, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
     if a.out:
