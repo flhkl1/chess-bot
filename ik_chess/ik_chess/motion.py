@@ -745,6 +745,8 @@ KNIGHT_FACING_GUARD = _os_mod.environ.get("IK_KNIGHT_FACING_GUARD", "0") == "1" 
 KNIGHT_COLLAR_GAP = float(_os_mod.environ.get("IK_KNIGHT_COLLAR_GAP", "0.0245"))     # m: where the jaws stop on a knight grasped inside the facing prior (g016 probes: 23.2-25.9 mm over 8 grasps; 27.6-31.3 mm for knights turned 60-180 deg)
 KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
 PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
+FIXED_PAD_TYPES = tuple(t for t in _os_mod.environ.get("IK_FIXED_PAD_TYPES", "pawn,bishop,rook").split(",") if t)     # piece types gripped fixed-pad-first (queen and king stay off until their short/over slide is explained)
+FIXED_PAD_TOUCH = float(_os_mod.environ.get("IK_FIXED_PAD_TOUCH_MM", "0.4")) / 1000.0     # m: gap left between the fixed pad and the piece after the slide
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
@@ -980,6 +982,8 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
+            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
+                self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
             if g_hold is not None:
                 break
@@ -1022,6 +1026,32 @@ class Skills(Motion):
         self._emit("grasp", name, self.w.L.square_of_xy(self.w.pos(name)[:2]))
         self._ev("grasped")
         return plan
+
+    def _seat_fixed_pad(self, name, plan, rg, g_open):
+        """Fixed-pad-first: the descent stands the fixed pad off the piece by (upper-bound radius - radius at the grip) + GRIP_MARGIN (the jaw column passes the crown); before closing, slide the
+        TCP horizontally toward the piece until the fixed pad is FIXED_PAD_TOUCH from it, so the moving jaw does not push the piece (up to 12 mm per close at the old stand-off, which became
+        the in-jaw offset and tilt, hence 5-10 mm placement errors for bishops and rooks)."""
+        w = self.w
+        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+        c = np.asarray(self.est_xy if getattr(self, "est_xy", None) is not None else w.pos(name)[:2], float)
+        tcp = np.asarray(w.d.site_xpos[self.rb["site"]], float).copy()
+        stand = float((tcp[:2] - c) @ j) - rg                       # fixed-pad face to the piece surface along the closing axis (m), from the ESTIMATED centre
+        move = stand - FIXED_PAD_TOUCH                              # stop a hair short of contact
+        if move < 5e-4 or move > 0.02:
+            self.log(f"  fixed-pad-first: stand-off {stand*1000:.1f} mm, no slide")
+            return
+        tcp_n = tcp.copy()
+        tcp_n[:2] -= move * j
+        qn = self.ik_path([tcp_n], [plan["yaw"]], [plan["tilt"]], self.q_now()[:5])
+        if qn is None:
+            self.log("  fixed-pad-first: IK failed, no slide")
+            return
+        if self.check(self.with_g(qn, g_open), ignore=(name,)) < max(self.nb_min, 0.0006):
+            self.log("  fixed-pad-first: the slide would meet a neighbour, no slide")
+            return
+        self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm)")
+        self._go([np.append(qn[0], g_open)])
+        self.srv.wait(0.1)
 
     def _close(self, g_open, rate=1.2):
         self.flush()
