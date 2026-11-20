@@ -97,6 +97,20 @@ def board_plane_xy(R, t, fovy, size, z):
     return t[:2] + s[..., None] * d[..., :2], ok
 
 
+def fill_small_holes(mask, max_area):
+    """Fill the holes of a 0/1 mask that do not touch the image border and are smaller than max_area px (a specular glare on the top face of a dark piece seen from above
+    leaves a hole in the colour mask; the footprint score then punishes the correct hull as 'hole')."""
+    inv = (1 - mask).astype(np.uint8)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(inv, connectivity=4)
+    out = mask.copy()
+    H, W = mask.shape
+    for i in range(1, n):
+        x, y, w_, h_, a = stats[i]
+        if a < max_area and x > 0 and y > 0 and x + w_ < W and y + h_ < H:
+            out[lab == i] = 1
+    return out
+
+
 class BoardBackground:
     """Segmentation against the EXPECTED BACKGROUND per square instead of a global colour threshold (issue #105).
     Calibration (once per view): the colours of the empty board, per square class (light / dark), as a cloud of CIELab samples taken from
@@ -180,6 +194,7 @@ class WristLocator:
         R0 = np.eye(3)
         self._err = perturb(R0, np.zeros(3), rot_deg, trans_mm, self.rng)
         self.last = {}
+        self.fill_holes = False        # issue #112: fill enclosed holes of the piece mask (glare on a dark piece's top face); off unless a caller turns it on
         self.bgm = BoardBackground(self)
 
     def _estimated_pose(self):
@@ -235,6 +250,10 @@ class WristLocator:
                     mask = (nb & (np.linalg.norm((lab - ct) / sd, axis=-1) < PIECE_K)).astype(np.uint8)
                     mask |= piece_mask(img, white) * (~inside).astype(np.uint8)         # outside the playing area keep the colour rule
                     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+
+        if self.fill_holes:
+            foot_a = cv2.contourArea(cv2.convexHull(px0.astype(np.float32))) if (z0 > 0.02).all() else 4000.0
+            mask = fill_small_holes(mask, 0.4 * foot_a)
 
         def score(c):
             P = base + np.array([c[0], c[1], 0.0])
