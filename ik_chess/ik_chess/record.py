@@ -220,7 +220,7 @@ class Trace:
 
 
 def _render_chunk(args):
-    path, idx, out, cam, size, inset, crf, fps, hq, interp, encoder, small_text, arm_colors = args
+    path, idx, out, cam, size, inset, crf, fps, hq, interp, encoder, small_text, arm_colors, caption = args
     import pickle
 
     from . import scene
@@ -248,7 +248,7 @@ def _render_chunk(args):
             tt = k / interp
             d.qpos[:] = Q[i] if (k == 0 or i + 1 >= n) else (1 - tt) * Q[i] + tt * Q[i + 1]
             mujoco.mj_forward(model, d)
-            rec.caption = str(CAP[i])
+            rec.caption = caption if caption is not None else str(CAP[i])
             rec.clk_row = None if CLK is None else CLK[i]
             rec.frame()
     rec.close()
@@ -266,7 +266,7 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
 
 
 def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None,
-                 small_text=True, arm_colors=armcolors.DEFAULT, audio=True, music=True, effects=True):
+                 small_text=True, arm_colors=armcolors.DEFAULT, audio=True, music=True, effects=True, caption=None):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
     `indices`: frames to render (time-lapse), default all. Defaults: small caption band (`small_text`), pearl/graphite arms (`arm_colors`, None = stock),
     soundtrack (`audio`; `music` = faint Chopin guitar bed, `effects` = event-driven sound effects; see ik_chess/audio/CREDITS.md)."""
@@ -278,7 +278,7 @@ def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", w
     try:
         silent = os.path.join(tmp, "silent.mp4") if audio else out
         _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, silent, encoder or os.environ.get("IK_ENCODER", "libx264"),
-                             small_text, arm_colors)
+                             small_text, arm_colors, caption)
         if audio:
             from .audio import mix
             mix.add_audio(silent, mix.soundtrack(path, idx, interp, fps, music=music, effects=effects), out)
@@ -287,12 +287,12 @@ def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", w
         shutil.rmtree(tmp, ignore_errors=True)       # /tmp is RAM: never leave the chunk parts behind
 
 
-def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder, small_text=True, arm_colors=armcolors.DEFAULT):
+def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder, small_text=True, arm_colors=armcolors.DEFAULT, caption=None):
     import concurrent.futures as cf
     import os
     k = max(1, workers)
     chunks = [c for c in np.array_split(idx, k) if len(c)]
-    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp, encoder, small_text, arm_colors) for j, c in enumerate(chunks)]
+    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp, encoder, small_text, arm_colors, caption) for j, c in enumerate(chunks)]
     with cf.ProcessPoolExecutor(max_workers=k) as ex:
         parts = list(ex.map(_render_chunk, jobs))
     lst = os.path.join(tmp, "list.txt")
