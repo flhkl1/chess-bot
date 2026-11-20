@@ -410,16 +410,24 @@ class Servo:
                 bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
                 return cl_e, bf
             cl_e, badf = _bad(sp)
-            if badf.any() and not self.last_spline_fallback:
+            if badf.any():
                 # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
                 from scipy.interpolate import PchipInterpolator
-                sp2 = PchipInterpolator(S, pts, axis=0)
-                cl_e2, badf2 = _bad(sp2)
-                if not badf2.any():
-                    sp, cl_e, badf = sp2, cl_e2, badf2
-                    self.last_spline_fallback = True
+                cand = [] if self.last_spline_fallback else [PchipInterpolator(S, pts, axis=0)]
+                # PCHIP alone still cuts the corner where a LONG straight segment (a slide-in at constant height) meets the short ones of a lift column: its end tangent
+                # leans into the lift and the long segment dips 8 mm (castling rook carry next to the king: the jaw dipped into the board). Subdivide every segment to
+                # at most 0.05 of the path parameter first: the interpolant then follows the polyline everywhere and only rounds the corners.
+                Ssub = np.unique(np.concatenate([S, np.linspace(0, S[-1], int(np.ceil(S[-1] / 0.05)) + 1)]))
+                cand.append(PchipInterpolator(Ssub, np.stack([np.interp(Ssub, S, pts[:, j]) for j in range(pts.shape[1])], -1), axis=0))
+                for sp_c in cand:
+                    cl_c, bad_c = _bad(sp_c)
+                    if not bad_c.any():
+                        sp, cl_e, badf = sp_c, cl_c, bad_c
+                        self.last_spline_fallback = True
+                        break
             if badf.any():
-                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused")
+                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
+                                       f" (worst at {float(np.argmax(badf * (cl_p - cl_e))) / len(cl_e):.2f} of the path, {int(badf.sum())} of {len(cl_e)} samples, plan {float(cl_p[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} vs executed {float(cl_e[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} mm)")
         tm = self._torque_model()
         T_nom = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale
 

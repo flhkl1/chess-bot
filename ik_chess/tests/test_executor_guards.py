@@ -193,3 +193,27 @@ def test_tcp_monitor_is_cartesian_and_clearance_aware():
     with pytest.raises(TrackingError):
         for _ in range(10):
             srv._monitor(qp, d + 0.001)              # planned clearance 1 mm above the deviation: cap = clearance - 2 mm < deviation
+
+
+def test_castle_rook_carry_does_not_dip_into_the_board():
+    """O-O, rook carried to f1 next to the king (tests/fixtures/castle_rook_carry_wp.npz, the 47 waypoints run_mj received): a long slide-in segment at constant
+    height (TCP 18 mm above the board) followed by the 8 mm steps of the lift column. The smoothing spline dips the TCP to 6 mm (the jaw touches the board at 6.9 mm)
+    and the PCHIP interpolant to 10 mm; the executor refused the carry ('executed path is 2.6 mm from ...'). With a clearance check that is the jaw-to-board
+    distance, the executor must find a stream that follows the polyline and does not refuse."""
+    z = np.load(Path(__file__).parent / "fixtures" / "castle_rook_carry_wp.npz")
+    P = z["pts"]
+    L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
+    w = SimWorld(L, seed=7, arm="long", offset_frac=0.10, knight_tidy=True)
+    w.reset_arms()
+    mo = Skills(w, 1, log=lambda *a: None)
+    srv = mo.srv
+    srv.q_cmd = P[0].copy()
+    zb = w.L.board_top
+    JAW_BOTTOM = 0.0069                                           # TCP height at which the moving jaw touches the board (debug run of the refused carry)
+    srv.exec_check = lambda qs: [min(1.0, float(srv._fk_tcp(np.asarray(q))[2]) - zb - JAW_BOTTOM) for q in qs]
+    cmd = []
+    srv.tick = lambda q6: cmd.append(np.asarray(q6, float).copy())
+    srv._monitor = lambda q6, clear=None: None
+    srv.run_mj(list(P[1:]))                                       # must not raise TorqueInfeasible
+    zs = np.array([float(srv._fk_tcp(c)[2]) - zb for c in cmd])
+    assert zs.min() > JAW_BOTTOM + 0.0006, f"the commanded stream dips to {1000 * zs.min():.1f} mm above the board (jaw touches at {1000 * JAW_BOTTOM:.1f})"
