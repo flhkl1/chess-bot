@@ -650,6 +650,7 @@ class Motion:
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)
                 self.srv.hooks.append(_diag)
+            self.srv.run_kind = self._kind
             try:
                 (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
             except TrackingError as e:
@@ -850,7 +851,13 @@ class Skills(Motion):
     def _mids(a, b):
         """Candidate via-poses between two arm poses: direct first, then arcs that lift the upper arm first."""
         out = [[]]
+        seen = []
         for lift, elb, wf in ((-1.0, 0.0, 1.2), (-0.6, 0.3, 1.2), (-1.3, 0.2, 1.4), (-0.3, 0.0, 1.0)):
+            # every via-pose inside THIS arm's joint range (the long arm's shoulder_lift stops at -0.995 rad, the spring post: -1.0 / -1.3 were outside it)
+            lift, elb, wf = (float(np.clip(v, LO[j] + 0.005, HI[j] - 0.005)) for v, j in ((lift, 1), (elb, 2), (wf, 3)))
+            if (lift, elb, wf) in seen:
+                continue
+            seen.append((lift, elb, wf))
             out.append([np.array([a[0] * 0.5 + b[0] * 0.5, lift, elb, wf, b[4], a[5]])])
             out.append([np.array([b[0], lift, elb, wf, b[4], a[5]])])
         return out

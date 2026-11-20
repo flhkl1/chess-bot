@@ -6,6 +6,7 @@ from pathlib import Path
 
 import chess
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.geometry import layout_for  # noqa: E402
@@ -55,8 +56,17 @@ def test_normal_move_touches_nothing():
     pl.touch, pl.handled = {}, set()
     r = pl.play(b, chess.Move.from_uci("e2e4"))
     assert r.ok, (r.phase, r.why)
-    assert not r.touches, f"touches {r.touches}"
+    real = {k: v for k, v in r.touches.items() if v > 0}          # a zero count is the moved piece's own drag entry, not a touch
+    assert not real, f"touches {real}"
     assert r.nontarget_max_disp_mm <= 0.5, r.nontarget_max_disp_mm
+
+
+def test_normal_move_does_not_drag_the_released_piece():
+    L, w, mos, pl, b = _setup(seed=4)
+    pl.touch, pl.handled = {}, set()
+    r = pl.play(b, chess.Move.from_uci("e2e4"))
+    assert r.ok, (r.phase, r.why)
+    assert not r.drag, r.drag
 
 
 def test_blocked_pick_refuses_and_touches_nothing():

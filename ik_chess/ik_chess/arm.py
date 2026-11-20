@@ -410,7 +410,9 @@ class Servo:
             over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
         if (over > 0.01).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
             wi, wj = np.unravel_index(int(np.argmax(wp_over)), wp_over.shape)
-            raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}); waypoint {wi} of {len(pts)} is {float(wp_over.max()):.2f} rad outside on joint {wj} (value {float(pts[wi, wj]):.2f}, range {float(lo[wj]):.2f}..{float(hi[wj]):.2f}): refused")
+            if __import__("os").environ.get("IK_DUMP_REFUSED"):
+                np.save(__import__("os").environ["IK_DUMP_REFUSED"], pts)
+            raise TorqueInfeasible(f"[{getattr(self, 'run_kind', '?')}] commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}); waypoint {wi} of {len(pts)} is {float(wp_over.max()):.2f} rad outside on joint {wj} (value {float(pts[wi, wj]):.2f}, range {float(lo[wj]):.2f}..{float(hi[wj]):.2f}): refused")
         chk = getattr(self, "exec_check", None)
         if chk is not None and len(pts) > 3:           # final dense clearance check of EXACTLY the stream that will be commanded (after any fallback)
             cl_p = np.asarray(chk(lin))
