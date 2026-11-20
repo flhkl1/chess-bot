@@ -55,3 +55,11 @@ def test_knights_never_selected_on_scan_alone_and_exclude():
     assert [sq for sq, _ in ScanPolicy().select(est, exclude={"b2"})] == ["a2"]      # already tried this check: never again
     est["a2"]["found"] = False
     assert ScanPolicy().select(est, exclude={"b2"}) == []
+
+
+def test_hover_confirm_gate():
+    p = ScanPolicy(confirm_mm=2.0)
+    assert p.hover_confirms(3.1, 0.6)
+    assert not p.hover_confirms(1.4, 0.6)            # the wrist look measures the piece within the target: a false trigger of the scan, do not grasp
+    assert not p.hover_confirms(5.0, 0.05)           # an unusable look confirms nothing
+    assert ScanPolicy(confirm_mm=None).hover_confirms(0.0, 0.0)

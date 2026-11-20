@@ -208,6 +208,7 @@ class Motion:
         self.log_ik = False
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
+        self.hover_gate = None           # issue #112: callable(name, est_xy, score) run after the first wrist look at the hover; may raise Fail('hover_confirm', ...) to cancel the grasp
         self.place_log = []
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
@@ -922,6 +923,8 @@ class Skills(Motion):
                 est, sc = self.refiner(self, name, c_xy)
                 self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc),
                                             attempt=attempt))
+                if self.hover_gate is not None and attempt == 0:
+                    self.hover_gate(name, est, sc)
                 d_est = np.linalg.norm(est - c_xy)
                 self.log(f"  refine call {name} attempt {attempt}: aim {np.round(np.asarray(c_xy, float), 4)} est {np.round(est, 4)} shift {d_est*1000:.1f} mm score {sc:.2f} (accept {'>0.12' if attempt == 0 else '>0'}, range 0.7..{0.5*self.w.L.square*1000:.0f} mm)")
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):

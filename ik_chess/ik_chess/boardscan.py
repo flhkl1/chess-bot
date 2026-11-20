@@ -39,6 +39,7 @@ class ScanPolicy:
     min_conf: float = 0.4
     min_conf_knight: float = 0.25
     max_n: int = 4
+    confirm_mm: float | None = 2.0        # the wrist look at the hover must MEASURE at least this offset before the arm grasps (scan sigma about 2 mm vs the 3 mm threshold gives false triggers); None = no gate
     recentre_knights: bool = False        # a knight's offset from the base-collar fit is unreliable (g1 reads 9-14 mm off when it is 3 mm): never grasp one on the scan alone
 
     def due(self, ply: int, prev_kind: str | None) -> str | None:
@@ -52,6 +53,10 @@ class ScanPolicy:
         if self.every_n_plies > 0 and ply % self.every_n_plies == 0:
             return "periodic"
         return None
+
+    def hover_confirms(self, off_mm: float, score: float, min_score: float = 0.12) -> bool:
+        """Does the wrist look at the hover justify the grasp? Needs a usable look (score) and a measured offset of at least `confirm_mm`."""
+        return self.confirm_mm is None or (score > min_score and off_mm >= self.confirm_mm)
 
     def select(self, est: dict, exclude=()) -> list:
         """[(square, estimate)] to re-centre, most displaced first, from a locate_pieces result."""

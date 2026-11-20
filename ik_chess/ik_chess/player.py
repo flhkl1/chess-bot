@@ -371,6 +371,14 @@ class Player:
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
         mo.no_relax = True
+        pol = self.scan_policy
+        if pol is not None and pol.confirm_mm is not None:
+            def gate(nm, est_, sc_, c=c, rec=rec, pol=pol):
+                off = float(np.linalg.norm(np.asarray(est_) - c) * 1000)
+                rec["hover_off_mm"] = round(off, 2)
+                if not pol.hover_confirms(off, sc_):
+                    raise Fail("hover_confirm", f"wrist look: {off:.1f} mm from the square centre (score {sc_:.2f}), under the {pol.confirm_mm} mm confirm gate: not grasped")
+            mo.hover_gate = gate
         nb0, mo.nb_min = mo.nb_min, 0.0025                  # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
         try:
             mo.pick(name, est)
@@ -381,6 +389,8 @@ class Player:
             rec["adjusted"], rec["failed"] = False, f"{ex.phase}: {ex.why}"
             if ex.phase in ("plan_grasp", "travel_to_pick"):
                 rec["note"] = "left off-centre, no safe grasp"
+            if ex.phase == "hover_confirm":
+                rec["note"] = "false trigger averted by the wrist look (not grasped)"
             if mo.held is not None:
                 try:
                     mo.put_down()
@@ -390,6 +400,7 @@ class Player:
                     raise
         finally:
             mo.no_relax = False
+            mo.hover_gate = None
             mo.nb_min = nb0
         try:
             mo.flush()                                      # the deferred retreat belongs to this j'adoube: score after it (a retreat that knocks a bystander counts)
