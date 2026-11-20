@@ -33,6 +33,7 @@ class MoveResult:
     err_king_mm: float = float('nan')
     min_clear_mm: float = float('nan')
     grasps: list = field(default_factory=list)
+    place: list = field(default_factory=list)          # per release: error in the jaws before it, error after it, in-jaw tilt (deg), height, open shift
     touches: dict = field(default_factory=dict)
     drag: dict = field(default_factory=dict)
     tray_tilted: list = field(default_factory=list)
@@ -212,6 +213,7 @@ class Player:
         for s_ in self.skills:
             s_.clear_log = []
             s_.grasp_log = []
+            s_.place_log = []
         if self.attempt == 0:
             self.touch, self.handled, self.rel_pos = {}, set(), {}
             self.recentred = set()                    # pieces re-centred (j'adoube) by this ply's board check: they moved on purpose
@@ -340,6 +342,7 @@ class Player:
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
         res.grasps = [g_ for s_ in self.skills for g_ in s_.grasp_log]
+        res.place = [dict(p_) for s_ in self.skills for p_ in s_.place_log]
         res.touches = dict(self.touch)
         res.tray_tilted = sorted(self.tray_tilted)
         res.drag = {n_: round(float(np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000), 2) for n_, xy_ in self.rel_pos.items() if np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000 > 0.5}
