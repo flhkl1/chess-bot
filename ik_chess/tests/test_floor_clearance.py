@@ -87,7 +87,12 @@ def test_parking_from_every_leftover_roll_clears_the_floor(monkeypatch, housing,
         assert fc >= gate, f"parked from leftover roll {roll:.2f}: distal geoms {fc * 1000:.1f} mm from the floor (gate {gate * 1000:.1f} mm)"
 
 
-def test_a_ply_never_commands_a_stream_through_the_floor():
+@pytest.mark.parametrize("housing", [False, True])
+def test_a_ply_never_commands_a_stream_through_the_floor(monkeypatch, housing):
+    if housing:
+        if not _flag_exists("IK_WRIST_HW"):
+            pytest.skip("the wrist housing (IK_WRIST_HW) is not in this tree")
+        monkeypatch.setenv("IK_WRIST_HW", "1")           # set BEFORE the world is built
     w, mos = _world()
     pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=3))
     pl.adjust = False
@@ -99,7 +104,7 @@ def test_a_ply_never_commands_a_stream_through_the_floor():
         for mo in mos:
             low[0] = min(low[0], _floor_clear_world(w, mo))
     w.clock.hooks.append(hook)
-    for uci in ("e2e4", "e7e5"):
+    for uci in ("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6"):          # several plies by both arms, each ending at whatever wrist roll the move leaves
         mv = chess.Move.from_uci(uci)
         r = pl.play(b, mv)
         assert r.ok, (uci, r.phase, r.why)
