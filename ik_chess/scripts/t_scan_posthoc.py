@@ -25,7 +25,8 @@ w = SimWorld(L, seed=a["seed"], arm=a["arm"], offset_frac=a["offset"], knight_ti
 assert w.m.nq == q.shape[1], (w.m.nq, q.shape)
 sc = BoardScan(w, seed=a["seed"])
 pol = ScanPolicy(every_n_plies=every, max_n=99)
-ends = [e["frame"] for e in ev if e["type"] == "ply_end" and str(e["text"]).endswith("ok 0")]
+ends = [e["frame"] for e in ev if e["type"] == "ply_end" and str(e["text"]).endswith(" ok")]
+assert len(ends) >= 1, "no successful ply_end events in the trace"
 plies = d["plies"]
 board = chess.Board()
 rows, kinds = [], []
@@ -61,6 +62,7 @@ for i, p in enumerate(plies):
     print(f"ply {n:>2} {why:<13} compute {sc.last_compute_s:5.1f}s  true>3mm {rows[-1]['n_over3']:>2}  tp {tp:>2} fp {fp} (true<2mm: {fp2}) fn {fn:>2}", flush=True)
 TP, FP, FP2 = sum(r["tp"] for r in rows), sum(r["fp"] for r in rows), sum(r["fp_lt2mm"] for r in rows)
 FN = sum(r["fn"] for r in rows)
+assert rows, "no check ran"
 errs = np.array([x for r in rows for x in r["scan_err_mm"]])
 prec = TP / (TP + FP) if TP + FP else float("nan"); rec = TP / (TP + FN) if TP + FN else float("nan")
 print(f"\nchecks {len(rows)} | false triggers (selected, true <= 3 mm) {FP}, of which truly within 2 mm {FP2} | precision {prec:.2f} recall {rec:.2f} (3 mm threshold, non-knights, no cap)")
