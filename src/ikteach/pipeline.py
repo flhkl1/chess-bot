@@ -92,13 +92,15 @@ def main():
                                        "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre)])
                     s["stage"] = "touch"
                 elif s["stage"] == "touched":
+                    if (D / "HOLD_EXPORTS").exists():
+                        continue                                              # exports of jaw-mu 2.2 games are on hold; audit and touch go on
                     n_exp = sum(1 for v in st.values() if v["stage"] == "export")
                     others_waiting = any(" queued " in l and "chess-bot-ikvla" not in l for l in sh(["dibs", "queue"]).splitlines())
                     if n_exp >= (a.max_exports if others_waiting else a.max_exports + 1):
                         continue                                              # throttle: exports ask for 8 GB each
                     for p in D.glob(f"ds_{ch}_{g}_p*"):
                         shutil.rmtree(p, ignore_errors=True)                  # partial output of a failed export
-                    s["job"] = submit(["--cpus", "2", "--mem", "7500M", "--vram", "700M", "--time", "60m", "--name", f"export-{ch}-{g}", "--", "env", "MUJOCO_GL=egl", PY,
+                    s["job"] = submit(["-p", "2", "--cpus", "2", "--mem", "7500M", "--vram", "700M", "--time", "60m", "--name", f"export-{ch}-{g}", "--", "env", "MUJOCO_GL=egl", PY,
                                        str(R / "src/ikteach/export_lerobot.py"), "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre),
                                        "--out", str(D / f"ds_{ch}_{g}"), "--workers", "1", "--crf", "38", "--part-size", "25"])
                     s["stage"] = "export"
