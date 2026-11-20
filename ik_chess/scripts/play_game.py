@@ -48,6 +48,11 @@ def main():
     ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
     ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place: FLAGS pieces more than 3 mm off and logs would-re-centre (re-centring needs --boardscan-recentre)")
     ap.add_argument("--boardscan-recentre", action="store_true", help="opt in: let the board scan re-centre flagged pieces (default: flag only, log would-re-centre)")
+    ap.add_argument("--scan-every", type=int, default=None, help="issue #112: scheduled board check instead of every turn: every N plies and after a capture or castling (implies --boardscan)")
+    ap.add_argument("--scan-thresh-mm", type=float, default=3.0, help="re-centre only pieces whose perceived offset exceeds this (and k_sigma x its sigma)")
+    ap.add_argument("--scan-k-sigma", type=float, default=2.0)
+    ap.add_argument("--displace", default="", help="TEST (issue #112): 'e2:5:30,d7:6:200' = square:mm:deg, nudge those pieces off-centre before ply --displace-at (a stand-in for setup jitter / a bumped piece)")
+    ap.add_argument("--displace-at", type=int, default=2, help="0-based ply before which --displace is applied")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
     if a.render_only:
@@ -73,10 +78,13 @@ def main():
         ref = Refiner(w, 0.0, 0.0, seed=a.seed)
     pl = Player(w, mos, a.mode, refiner=ref)
     pl.adjust = a.adjust
-    if a.boardscan:
+    if a.boardscan or a.scan_every is not None:
         from ik_chess.boardscan import BoardScan
         pl.scan = BoardScan(w, seed=a.seed)
         pl.scan_recentre = a.boardscan_recentre
+        if a.scan_every is not None:
+            from ik_chess.boardscan import ScanPolicy
+            pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, thresh_mm=a.scan_thresh_mm, k_sigma=a.scan_k_sigma)
     board = chess.Board()
     pl.reset(board)
     from ik_chess.clock import ChessClock, TimeControl
@@ -108,6 +116,16 @@ def main():
     for i, mv in enumerate(moves[:a.max_plies]):
         if i < start:
             continue
+        if a.displace and i == a.displace_at:
+            for item in a.displace.split(","):
+                dsq, dmm, ddeg = item.split(":")
+                dn = pl.sq2name[dsq]
+                qa = w.qadr[dn]
+                yaw = 2 * np.arctan2(w.d.qpos[qa + 6], w.d.qpos[qa + 3])
+                w.put(dn, w.L.square_xy(dsq) + float(dmm) / 1000 * np.array([np.cos(np.radians(float(ddeg))), np.sin(np.radians(float(ddeg)))]), yaw)
+                print(f"DISPLACED {dn} on {dsq} by {dmm} mm at {ddeg} deg (before ply {i})", flush=True)
+            import mujoco as _mj
+            _mj.mj_forward(w.m, w.d)
         san = board.san(mv)
         kind = move_kind(board, mv)
         tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})" + ORACLE_NOTE

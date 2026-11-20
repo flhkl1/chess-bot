@@ -73,6 +73,7 @@ class Player:
         w_ = self.w
         w_.clock.hooks.append(self._touch_hook)
         self.scan, self.scan_log = None, []
+        self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
@@ -390,23 +391,65 @@ class Player:
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
+    CAPTURE_S = 0.2        # assumed real-camera cost of one check besides compute: two exposures + transfer (ASSUMPTION, no hardware measurement yet)
+
+    def _prev_kind(self, board):
+        if not board.move_stack:
+            return None
+        b0 = board.copy()
+        mv0 = b0.pop()
+        return move_kind(b0, mv0)
+
+    def _check(self, board, tag):
+        """One board check -> (selected [(sq, est)], est, record). The record carries the check's cost and, for SCORING ONLY (never a decision), the true
+        offset of every selected piece: a selected piece whose true offset is under the threshold is a false trigger, a piece over it that was not selected a miss."""
+        w, pol = self.w, self.scan_policy
+        if pol is not None:
+            est = self.scan.scan(board)
+            sel = pol.select(est)
+        else:
+            sel, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
+        thr = pol.thresh_mm if pol is not None else 3.0
+        true_ = lambda sq: (lambda n: None if n is None else round(float(np.linalg.norm(w.pos(n)[:2] - w.L.square_xy(sq)) * 1000), 2))(self.sq2name.get(sq))
+        rec = dict(tag=tag, ply=len(board.move_stack), compute_s=round(self.scan.last_compute_s, 2), cost_s=round(self.scan.last_compute_s + self.CAPTURE_S, 2),
+                   selected=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 2), sigma_mm=round(e["sigma_mm"], 2), conf=round(e["conf"], 2), true_mm=true_(sq)) for sq, e in sel])
+        sel_sq = {sq for sq, _ in sel}
+        rec["false_triggers"] = [d["sq"] for d in rec["selected"] if d["true_mm"] is not None and d["true_mm"] < thr]
+        rec["missed"] = [sq for sq in self.sq2name if sq not in sel_sq and (true_(sq) or 0.0) > thr + 1.0]      # +1 mm: a piece right at the threshold is not a clear miss
+        return sel, est, rec
+
     def start_of_turn_check(self, board):
         """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
-        piece, ours or the opponent's, more than 3 mm off its square centre, before the move. Default: FLAG ONLY (log 'would re-centre'), see `scan_recentre`."""
+        piece, ours or the opponent's, more than 3 mm off its square centre, before the move. Default: FLAG ONLY (log 'would re-centre'), see `scan_recentre`.
+        With a `scan_policy` the check runs only when due (every N plies, after a capture or castling) and decides with the threshold and sigma."""
+        if self.scan_policy is not None:
+            why = self.scan_policy.due(len(board.move_stack), self._prev_kind(board))
+            if why is None:
+                return
+        else:
+            why = "every_turn"
+        sel, est, rec = self._check(board, f"start_of_turn:{why}")
+        rec["why"] = why
         if not self.scan_recentre:
-            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
-            self.scan_log.append(dict(tag="start_of_turn", mode="flag_only", flagged=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 1), conf=round(e["conf"], 2),
-                                                                                        note=f"would re-centre {sq}") for sq, e in flagged]))
+            rec["mode"] = "flag_only"
+            rec["flagged"] = [dict(sq=d["sq"], scan_mm=d["scan_mm"], conf=d["conf"], note=f"would re-centre {d['sq']}") for d in rec["selected"]]
+            self.scan_log.append(rec)
             return
+        self.scan_log.append(rec)
         for rnd in range(3):               # closed loop: scan, re-centre what is flagged, scan again (a grasp-and-place is only good to a few mm without a lift-and-look)
-            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
-            if not flagged:
+            if rnd:
+                sel, est, rec = self._check(board, f"start_of_turn:{why}:rescan{rnd}")
+                self.scan_log.append(rec)
+            if not sel:
                 break
             self.mo.flush()
-            self._recentre_flagged(flagged, board, f"start_of_turn_r{rnd}")
+            self._recentre_flagged(sel, board, f"start_of_turn_r{rnd}")
 
     def post_place_check(self, board, mv, names_sqs):
-        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off."""
+        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
+        scheduled start-of-turn check replaces this one.)"""
+        if self.scan_policy is not None:
+            return
         after = board.copy()
         after.push(mv)
         est = self.scan.scan(after)
