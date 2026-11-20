@@ -20,10 +20,8 @@ def test_resolver(spec, want):
     assert play_game.resolve_scan_robot(spec, FakePl()) == want
 
 
-def test_main_setup_path_accepts_white_black_and_index():
-    got = {}
-    for spec in ("white", "black", "1"):
-        pl = play_game.main(["--pgn", PGN, "--out-prefix", "/nonexistent/x", "--mode", "wrist", "--boardscan", "--scan-every", "2", "--scan-robot", spec, "--setup-only"])
-        got[spec] = pl.scan_robot
-        assert pl.scan_policy is not None and pl.scan is not None
-    assert got["white"] == 1 and got["black"] == 0 and got["1"] == 1
+def test_main_setup_path_accepts_scan_robot_white():
+    """The crash (eager int('white')) was in main()'s own setup path. One world only (each one costs about 1 GB); black and the index go through the same resolver, tested above."""
+    pl = play_game.main(["--pgn", PGN, "--out-prefix", "/nonexistent/x", "--mode", "wrist", "--boardscan", "--scan-every", "2", "--scan-robot", "white", "--setup-only"])
+    assert pl.scan_robot == pl.robot_for(True)
+    assert pl.scan_policy is not None and pl.scan is not None
