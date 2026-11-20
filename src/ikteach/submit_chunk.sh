@@ -24,7 +24,7 @@ for n in "$@"; do
   maxp=${MAXPLIES:-999}
   pfx="$R/data/ikteach/$CHUNK/$g"
   # play the game, then audit its trace with the pinned arbiter (violations per ply feed the exporter's accept filter)
-  dibs submit --cpus ${CPUS:-4} --mem ${MEM:-1500M} $VRAMFLAG --time ${TIME:-25m} --name "ikgame-$g" -- bash -c "set -e; export MUJOCO_GL=$GL IK_HOLD_ORACLE=$ORACLE IK_JAW_MU=${JAWMU:-2.2}; cd $PIN/ik_chess; \
+  dibs submit --cpus ${CPUS:-4} --mem ${MEM:-1500M} $VRAMFLAG --time ${TIME:-25m} --name "ikgame-$g" -- bash -c "set -e; export MUJOCO_GL=$GL IK_HOLD_ORACLE=$ORACLE IK_JAW_MU=${JAWMU:-0.3} IK_NOSLIP=${NOSLIP:-0}; cd $PIN/ik_chess; \
     $PY $R/src/ikteach/gen_games.py --pin $PIN --perturb-frac ${PERTURB:-0.2} --perturb-seed $n -- \
       --pgn $R/data/ikteach/plan/games/$g.pgn --arm long --border $border --mode wrist --adjust $SCANFLAG --piece-set $set_ --seed $seed --max-plies $maxp \
       --retries 3 --workers ${CPUS:-4} --out-prefix $pfx; \
