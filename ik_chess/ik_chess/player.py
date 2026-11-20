@@ -54,7 +54,7 @@ def move_kind(board: chess.Board, mv: chess.Move) -> str:
 CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))      # m: re-centre a castled piece only when the wrist camera measures MORE than this (the castle gate; the camera's own error is of this order, and a re-centre onto a noisy estimate turned a 2.6 mm king into 8.3 mm)
 
 
-CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "0") == "1"     # castle rook: try the standard grasp height first (default off until its regression test passes)
+CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "1") == "1"     # castle rook: try the standard grasp height first (default ON: the low grasp loses the black O-O-O rook at jaw mu 0.3; all four castles pass high-first)
 
 class Player:
     def __init__(self, world, skills, mode="oracle", refiner=None):
