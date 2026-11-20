@@ -12,7 +12,7 @@ Source: TheRobotStudio/SO-ARM100 Simulation/SO101/so101_new_calib_camera.xml (Ap
 Geoms are added directly to the gripper body (not to child bodies) so MuJoCo's parent/child filter skips them against the wrist and the moving jaw, and the planner's
 Clearance / touch hook (every contype>0 geom under the shoulder) include them without any list. Names: wristhw_mount_c0..7, wristhw_mount_vis, wristhw_cam_col, wristhw_cam_vis.
 
-Switches (read at call time): IK_WRIST_HW=1 turns the geometry and the `hexnut_official` camera pose on (the planned end state is ON everywhere);
+Switches (read at call time): the geometry and the `hexnut_official` camera pose are ON by default; IK_WRIST_HW=0 turns them off;
 IK_WRIST_MOUNT=kripner_fit|hexnut_official overrides the pose either way (kripner_fit = the pose fitted to Kripner's robot, kept for comparisons with his data)."""
 from __future__ import annotations
 
@@ -36,7 +36,8 @@ LENS_FRONT_Z = 0.0263                                          # lens front face
 
 
 def enabled() -> bool:
-    return os.environ.get("IK_WRIST_HW", "0").lower() in ("1", "true", "yes", "on")
+    """ON by default (the print kit's default build carries the mount and camera). IK_WRIST_HW=0 builds the bare gripper (for comparisons with older runs)."""
+    return os.environ.get("IK_WRIST_HW", "1").lower() in ("1", "true", "yes", "on")
 
 
 def mount_name() -> str:
