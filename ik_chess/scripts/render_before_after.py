@@ -27,7 +27,7 @@ try:
     for p, npz, idx in ((vb, a.before, ib), (va, a.after, ia)):
         render_trace(npz, p, workers=a.workers, indices=idx, fps=FPS, interp=INTERP, audio=False, caption="")
     vzb, vza = os.path.join(tmp, "zb.mp4"), os.path.join(tmp, "za.mp4")
-    if a.zoom:                                                      # a top-down 1080p render per half; the bottom-bar zoom is cut from it
+    if a.zoom:                                                      # an overhead-camera 1080p render per half; the bottom-bar zoom is cut from it
         for p, npz, idx in ((vzb, a.before, ib), (vza, a.after, ia)):
             render_trace(npz, p, cam="overhead", inset=None, workers=a.workers, indices=idx, fps=FPS, interp=INTERP, audio=False, caption="")
     T = max(len(ib), len(ia)) * INTERP / FPS
@@ -64,7 +64,7 @@ try:
             cv2.circle(ring, (cx, cy), rpx, (0, 255, 0, 255), 2, cv2.LINE_AA)
             cv2.circle(ring, (cx, cy), 2, (0, 255, 0, 255), -1, cv2.LINE_AA)
             tile = np.zeros((270, 460, 3), np.uint8)
-            draw_caption(tile, [f"top view of {a.zoom}", "green ring = nominal", "base position"], height_ref=1080)
+            draw_caption(tile, [f"overhead-camera view of {a.zoom}", "green ring = nominal", "base position"], height_ref=1080)
             lab[810:1080, x0 + 500:x0 + 960] = tile
     cv2.imwrite(os.path.join(tmp, "ring.png"), cv2.cvtColor(ring, cv2.COLOR_RGBA2BGRA))
     cv2.imwrite(os.path.join(tmp, "lab.png"), lab)
