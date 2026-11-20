@@ -29,4 +29,4 @@ def test_every_square_finite_or_not_found():
                 assert all(np.isfinite(e[k]) for k in ("dx_mm", "dy_mm", "magnitude_mm", "sigma_mm", "conf")), (s, e)
             else:
                 assert e["conf"] == 0.0 and not e["off_centre"]
-    print("RuntimeWarnings during scans:", seen)
+    assert not seen, f"numpy RuntimeWarnings during scans (empty slice in the fit?): {seen}"      # was: board.py measure_thickness median of an empty strip range
