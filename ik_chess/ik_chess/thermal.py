@@ -97,6 +97,7 @@ class Governor:
         self.breaks = []              # (session t, seconds, hottest joint temperature before the break, joint index)
         self.peak = self.T.copy()
         self.busy_s = 0.0
+        self.infeasible = 0           # moves whose predicted peak exceeds the limit even from a cooled start (the move itself is too hot: slow it down / split it)
 
     def record(self, tau_hist, dt):
         tau_hist = np.asarray(tau_hist, float)
@@ -126,6 +127,8 @@ class Governor:
                 hi = mid
             else:
                 lo = mid
+        if hi >= 3599.0:
+            self.infeasible += 1
         self.breaks.append((round(self.t, 1), round(hi, 1), round(float(self.T.max()), 1), j))
         self.idle(hi, np.full_like(self.T, 0.1 * self.p.tau_stall))
         return float(hi)
