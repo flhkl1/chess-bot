@@ -213,10 +213,12 @@ def _tweak_arm(child, arm="short"):
             a.biasprm[1] = -_kp
             a.biasprm[2] = -_kv          # real STS3215 12 V stall torque (the vendored model allowed 3.35); IK_FORCE_FRAC=0.8 makes 80 % of stall the hard ceiling of the executed motion
     from . import wristcam
+    if wristcam.wrist_hw.enabled():          # IK_WRIST_HW=1: official hex-nut mount + camera module (visual + collision + mass) on every gripper
+        wristcam.wrist_hw.add(spec)
     grip = next(b for b in spec.bodies if b.name == "gripper")
     wc = grip.add_camera(name="wrist")
-    wc.pos = list(wristcam.W.mount_pose(wristcam.MOUNT)[:3, 3])
-    Rm = wristcam.W.mount_pose(wristcam.MOUNT)[:3, :3] * np.array([1, -1, -1])
+    wc.pos = list(wristcam.W.mount_pose(wristcam.mount())[:3, 3])
+    Rm = wristcam.W.mount_pose(wristcam.mount())[:3, :3] * np.array([1, -1, -1])
     qq = np.zeros(4)
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
