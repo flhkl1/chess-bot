@@ -114,7 +114,8 @@ def castle(L, key, seed=SEED):
     mos = [Skills(w, k, log=lines.append) for k in range(2)]
     for m in mos:
         m.log_ik = True
-    fix_ready(mos, L)
+    if "--native-ready" not in args:           # #113: --native-ready = the planner's own ready pose (no 116 mm-king hover workaround)
+        fix_ready(mos, L)
     grasp = rook_grasp(L, key, seed)
     p = Player(w, mos, "oracle")
     p.reset(b)
@@ -127,7 +128,7 @@ def castle(L, key, seed=SEED):
         arm_part = g2 if g2.startswith("r") and "_" in g2 and not re.match(r"[wb]_", g2) else g1
         pc = g1 if arm_part == g2 else g2
         worst.setdefault((arm_part.split("_", 1)[-1], pc), []).append(float(d))
-    return dict(case=key, seed=seed, uci=uci, rook_grasp=grasp, ready_workaround=True, ok=bool(r.ok), phase=r.phase, why=r.why[:120], err_mm=r.err_mm, knocked=list(r.knocked), wall_s=round(time.time() - t0),
+    return dict(case=key, seed=seed, uci=uci, rook_grasp=grasp, ready_workaround="--native-ready" not in args, ok=bool(r.ok), phase=r.phase, why=r.why[:120], err_mm=r.err_mm, knocked=list(r.knocked), wall_s=round(time.time() - t0),
                 best_clearance_mm=max([c for c in cl if c < 900], default=None), worst_clearance_mm=min(cl) if cl else None, n_clear_lines=len(cl),
                 limiting_pairs=sorted(({"arm": k[0], "piece_geom": k[1], "worst_mm": min(v), "n": len(v)} for k, v in worst.items()), key=lambda x: x["worst_mm"])[:6],
                 log_tail=lines[-8:], log_full=(lines if not r.ok else None))
@@ -192,5 +193,5 @@ if "--castle-only" not in args:
     print(name, "sweep ok", sum(r["ok"] for r in res["sweep"]), "of", len(res["sweep"]))
 out = Path(__file__).resolve().parents[2] / "results" / "piece_sets"
 out.mkdir(parents=True, exist_ok=True)
-tag = name.replace("@", "_") + (f"_sq{sq_over:g}" if sq_over else "") + (f"_seed{SEED}" if "--seed" in args else "") + ("_log" if "--log" in args else "") + ("_" + "_".join(a for a in args if a in CASTLES) if any(a in CASTLES for a in args) else "") + ("_sweep" if "--sweep-only" in args else "")
+tag = name.replace("@", "_") + (f"_sq{sq_over:g}" if sq_over else "") + (f"_seed{SEED}" if "--seed" in args else "") + ("_native" if "--native-ready" in args else "") + ("_log" if "--log" in args else "") + ("_" + "_".join(a for a in args if a in CASTLES) if any(a in CASTLES for a in args) else "") + ("_sweep" if "--sweep-only" in args else "")
 json.dump(res, open(out / f"test_{tag}.json", "w"), indent=1, default=float)
