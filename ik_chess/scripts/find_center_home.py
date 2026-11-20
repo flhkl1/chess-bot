@@ -31,6 +31,7 @@ LO = np.array([-1.91986, R.LIFT_SOFT, -1.69, -1.658])
 HI = np.array([1.91986, 1.74533, 1.69, 1.658])
 GRIP = 0.3
 SPRING_F_MAX = 20.0
+from ik_chess.motion import MIN_CLEAR as MOTION_GATE      # 0.6 mm: the clearance the planner requires of every move
 
 
 def q6(p4):
@@ -156,7 +157,10 @@ def main():
                 fails.append(f"r{k} joint margin {m_.min():.1f} deg")
             if R.self_collision(w, k, geo):
                 fails.append(f"r{k} self-collision")
-            c, cls = R.clearance(w, k, geo)
+            c, cls, hb = R.clearance_scoped(w, k, geo)       # moving links (and housings vs everything but the slab): 30 mm; housings vs the slab: the motion gate (#113)
+            viol["housing_board_mm"] = max(viol.get("housing_board_mm", 0.0), (MOTION_GATE - hb) * 1000)
+            if hb < MOTION_GATE:
+                fails.append(f"r{k} housing {hb*1000:.1f} mm to the board slab")
             viol["clear_mm"] = max(viol.get("clear_mm", 0.0), (R.CLEAR_MIN - c) * 1000)
             viol["floor_mm"] = max(viol.get("floor_mm", 0.0), (R.FLOOR_MIN - geo.zmin(k)) * 1000)
             viol["stand_mm"] = max(viol.get("stand_mm", 0.0), (R.CLEAR_MIN - R.stand_clearance(w, geo, k)) * 1000)
@@ -255,7 +259,7 @@ def main():
             key = hf[0][3:] if not hf[0][3:].startswith('clear') else 'clear ' + hf[0].split(' to ')[-1]
             why[key] = why.get(key, 0) + 1
             v = hard.viol
-            score = max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000), max(v.get('stand_mm', 0), 0) / (R.CLEAR_MIN * 1000), v.get('self', 0))
+            score = max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('housing_board_mm', 0), 0) / (MOTION_GATE * 1000), max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000), max(v.get('stand_mm', 0), 0) / (R.CLEAR_MIN * 1000), v.get('self', 0))
             infeas.append((score, q))
             if closest is None or score < closest[0]:
                 closest = (score, q[:4].tolist(), {k_: round(x_, 2) for k_, x_ in v.items() if x_ > 0}, hf)
@@ -268,7 +272,7 @@ def main():
     def viol_score(q):
         hf = hard([q, q])
         v = hard.viol
-        return (0.0 if not hf else max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000),
+        return (0.0 if not hf else max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('housing_board_mm', 0), 0) / (MOTION_GATE * 1000), max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000),
                                        max(v.get('stand_mm', 0), 0) / (R.CLEAR_MIN * 1000), v.get('self', 0), 1e-6)), hf
 
     lo4, hi4 = LO + np.deg2rad(MARGIN_DEG), HI - np.deg2rad(MARGIN_DEG)
