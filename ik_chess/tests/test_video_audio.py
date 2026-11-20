@@ -66,3 +66,30 @@ def test_master_true_peak_and_music_under_effects():
     mus = mix.soundtrack(npz, idx, 2, 25, effects=False, master=False)
     fx = mix.soundtrack(npz, idx, 2, 25, music=False, master=False)
     assert 20 * np.log10(np.abs(mus).max()) <= 20 * np.log10(np.abs(fx).max()) - 15       # music bed peak >= 15 dB under the effects peak
+
+
+def _lum(c):
+    c = np.asarray(c, float) / 255.0
+    c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+
+
+def test_caption_legible_without_a_box():
+    """1080p caption over light wood and over the pearl arm: the text fill stays >= 7:1 against its own dark outline ring, there is no
+    background box (pixels away from the text are untouched), and the font is ~2 % of the frame height."""
+    import cv2
+    from ik_chess.record import draw_caption
+    lines = ["AlphaZero - Stockfish 8, 2017  |  Move 9. O-O   (White: AlphaZero)", "Gripper friction 0.3 (realistic)"]
+    blank = np.zeros((1080, 1920, 3), np.uint8)
+    draw_caption(blank, lines)
+    fill = blank.min(2) >= 200
+    ys = np.flatnonzero(fill.any(1))
+    assert 0.015 * 1080 < (ys.max() - ys.min()) / 2 < 0.04 * 1080       # two lines, each about 2 % of the frame
+    ring = cv2.dilate(fill.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool) & ~fill
+    for name, bg in (("light wood", (222, 184, 135)), ("pearl arm", (236, 232, 222)), ("pale wood", (240, 215, 170))):
+        img = np.full((1080, 1920, 3), bg, np.uint8)
+        draw_caption(img, lines)
+        far = np.ones(img.shape[:2], bool); far[:200, :1400] = False
+        assert (img[far] == np.array(bg)).all(), "no box: nothing may change away from the text"
+        lf, lr = _lum(img[fill]).mean(), np.median(_lum(img[ring]))
+        assert (lf + 0.05) / (lr + 0.05) >= 7, (name, lf, lr)

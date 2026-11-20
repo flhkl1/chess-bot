@@ -28,6 +28,25 @@ def video_codec_args(crf=18, encoder=None):
     return ["-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", "veryfast"]
 
 
+def draw_caption(img, lines):
+    """Small caption (in place): font height 2 % of the frame, white fill, 1 px-wide dark outline ring, soft blurred drop shadow, no box."""
+    H = img.shape[0]
+    font = cv2.FONT_HERSHEY_DUPLEX
+    th = 0.02 * H
+    scale = th / cv2.getTextSize("Hg", font, 1.0, 1)[0][1]
+    lh = int(th * 1.35)
+    pad = int(th * 0.4)
+    pos = [(int(th * 0.7), pad + int(th) + i * lh) for i in range(len(lines))]
+    sh = np.zeros(img.shape[:2], np.float32)
+    for l, p in zip(lines, pos):
+        cv2.putText(sh, l, p, font, scale, 1.0, 5, cv2.LINE_AA)
+    sh = cv2.GaussianBlur(sh, (0, 0), th * 0.3)
+    img[:] = (img * (1 - 0.6 * np.clip(sh, 0, 1))[..., None]).astype(np.uint8)
+    for l, p in zip(lines, pos):
+        cv2.putText(img, l, p, font, scale, (10, 10, 10), 3, cv2.LINE_AA)
+        cv2.putText(img, l, p, font, scale, (245, 245, 245), 1, cv2.LINE_AA)
+
+
 class Recorder:
     def __init__(self, world, path, cam="threeq", size=(960, 540), fps=25, every=2, inset=None, inset_frac=0.30,
                  crf=28, clock_inset=True, encoder=None, small_text=True, arm_colors=armcolors.DEFAULT):
@@ -92,8 +111,8 @@ class Recorder:
         self.proc.stdin.write(img.tobytes())
 
     def _caption(self, img):
-        """Caption: `small_text` (default) = at most two short lines, font ~2 % of the frame height, on a thin semi-transparent band across
-        the top edge left of the overhead inset; `small_text=False` = the old large outlined text."""
+        """Caption: `small_text` (default) = at most two short lines, font ~2 % of the frame height, top left, white with a dark outline and a soft
+        shadow and NO background box (a raised arm stays visible behind it); `small_text=False` = the old large outlined text."""
         lines = [l for l in self.caption.split("\n") if l]
         if not lines:
             return
@@ -107,17 +126,7 @@ class Recorder:
             return
         if len(lines) > 2:                                  # game | move on the first line, the status on the second
             lines = ["  |  ".join(lines[:2])] + lines[2:3]
-        font = cv2.FONT_HERSHEY_DUPLEX
-        th = 0.02 * H                                       # text height ~2 % of the frame
-        scale = th / cv2.getTextSize("Hg", font, 1.0, 1)[0][1]
-        lh = int(th * 1.35)
-        pad = int(th * 0.4)
-        x1 = W - (int(W * self.inset_frac) + 16) if self.r2 is not None else W
-        bh = pad * 2 + lh * len(lines) - int(th * 0.4)
-        roi = img[0:bh, 0:x1]
-        roi[:] = (roi * 0.45).astype(np.uint8)              # 55 % black veil
-        for i, l in enumerate(lines):
-            cv2.putText(img, l, (int(th * 0.7), pad + int(th) + i * lh), font, scale, (240, 240, 240), 1, cv2.LINE_AA)
+        draw_caption(img, lines)
 
     def close(self):
         if self in self.w.clock.hooks:
