@@ -15,6 +15,7 @@ import mujoco
 import numpy as np
 
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError
+from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
@@ -226,6 +227,7 @@ class Motion:
         self.gh_bump = 0.0
         self.gh_bias = 0.0          # added to every grasp height: negative = grasp low on the piece (a lower carry height near the base)
         self.refine_log = []
+        self.carry_log = []              # #109: per carry, the corridor (tallest piece on it) and the chosen/peak carry height
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
         self.srv.hooks.append(self._btn_hook)
@@ -642,6 +644,65 @@ class Motion:
     def current_hover(self):
         return self.srv.q()
 
+
+    # ---- carry height from the corridor (#109) ----------------------------------------------------
+    def piece_dims(self, n):
+        """(max radius m, height m) of piece n (scaled set)."""
+        typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
+        s, ps = self.w.L.piece_scale, self.w.L.piece_set
+        return float(max(PIECE_SETS[ps][typ]["r"])) * 1e-3 * s, float(PIECE_SETS[ps][typ]["h"]) * s
+
+    def obstacles(self, exclude=()):
+        """(name, xy, r, h) of every piece standing on a board square, except `exclude` (and the piece in the hand)."""
+        out = []
+        for n in self.w.names:
+            if n in exclude or self.w.where.get(n, ("",))[0] != "sq":
+                continue
+            r, h = self.piece_dims(n)
+            out.append((n, np.asarray(self.w.pos(n)[:2], float).copy(), r, h))
+        return out
+
+    def entry_len(self, target_xy):
+        """Height of the point where the carry joins the descent column, above the landing TCP: the carried piece's base must clear the tallest
+        neighbour of the target square by CARRY_MARGIN (and 12 mm at least: it comes down vertically from there)."""
+        r_h, _ = self.piece_dims(self.held)
+        h, _nm = _carry.corridor_height(np.asarray(target_xy, float)[None, :2], r_h, self.obstacles(exclude=(self.held,)))
+        return max(h + _carry.CARRY_MARGIN, 0.012)
+
+    def place_top(self, target_xy):
+        """z_hi for place_column: the top of the descent / retreat column. Fixed (z_top) unless CARRY_CORRIDOR: then the column is as tall as the RETREAT needs
+        (the open jaws' lower edge, TCP - 6 mm, must clear the top of the piece just put down by CARRY_MARGIN) and at least the entry height, at most z_top."""
+        if not CARRY_CORRIDOR or self.held is None:
+            return self.z_top
+        _typ, gh, _rg, hh = self.spec(self.held)
+        zb = self.w.L.board_top + PLACE_LIFT
+        length = min(max(hh - gh + 0.006 + _carry.CARRY_MARGIN, self.entry_len(target_xy), _carry.MIN_COLUMN), self.z_top - zb)
+        return zb + length
+
+    def _corridor_ladder(self, p_now, p_dst, held, z_travel_rel, label):
+        """Arc apex heights (above the board, ascending, distinct arcs only) at which the carried piece clears every piece it overlaps in plan view.
+        Logged with the tallest piece on the straight corridor."""
+        zb = self.w.L.board_top
+        r_h, _ = self.piece_dims(held)
+        obs = self.obstacles(exclude=(held,))
+        off_z = float(self._off(self.q_now()[:5])[2])
+        poly = np.array([np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2]])
+        h_c, nm_c = _carry.corridor_height(poly, r_h, obs)
+        out, seen = [], []
+        for zr in np.arange(0.0, max(z_travel_rel) + 1e-9, 0.004):
+            arc = bezier_arc(p_now, p_dst, zb + zr)
+            key = round(float(arc[:, 2].max()), 4)
+            if key in seen:
+                continue
+            seen.append(key)
+            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs)
+            if ok:
+                out.append(float(zr))
+                if len(out) >= 4:
+                    break
+        self.carry_log.append(dict(label=label, held=held, corridor_h_mm=round(h_c * 1000, 1), corridor_piece=nm_c, rungs_mm=[round(z * 1000, 1) for z in out]))
+        return out
+
     def travel_either(self, top_tcp, plan, qs, g, label, held=None, rel=None):
         """travel() arriving with the grasp tilt first, then with the tilt of the column's actual (possibly leaning) top pose, then the
         joint-space bridge to that pose."""
@@ -666,6 +727,8 @@ class Motion:
         self.log(f'{label}: from tilt {tilt_now:.1f} yaw {np.degrees(yaw_now):.0f} p {np.round(p_now,3)}')
         fallback = None
         self._logged_pair = False
+        if CARRY_CORRIDOR and held is not None:
+            z_travel_rel = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label)) + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
@@ -737,6 +800,7 @@ class Motion:
         raise Fail(label, "no clear transport path")
 
 
+CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
@@ -1121,7 +1185,7 @@ class Skills(Motion):
         for tilt in self.tilts:
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
-                qs = self.place_column(target_xy, yaw, tilt, self.z_top, q_seed)
+                qs = self.place_column(target_xy, yaw, tilt, self.place_top(target_xy), q_seed)
                 if qs is None:
                     continue
                 c1 = self.check(self.with_g(qs, g_hold), name, self.rel)
@@ -1157,7 +1221,7 @@ class Skills(Motion):
             return False
         if seated():
             return
-        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.z_top, np.asarray(qs[-1], float)[:5], base_z=w.L.board_top + PLACE_LIFT - SEAT_MAX)
+        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=w.L.board_top + PLACE_LIFT - SEAT_MAX)
         if qd is None:
             return
         q0 = srv.q_cmd.copy()
@@ -1185,7 +1249,7 @@ class Skills(Motion):
         s = min(STEP_OFF_MAX, 0.45 * slack)
         if s < 0.0008:
             return qs
-        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s * j, plan["yaw"], plan["tilt"], self.z_top, np.asarray(qs[-1], float)[:5])
+        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s * j, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
         if qs2 is None:
             return qs
         rows = self.with_g([qs2[-1]], g_ret)
@@ -1211,10 +1275,18 @@ class Skills(Motion):
         if plan.get("blocked"):
             raise Fail("plan_place", f"no collision-free approach (best {plan['clear']*1000:.1f} mm)")
         g_hold = self.grasp_plan["g_hold"]
-        qs = plan["qs"]
+        qs_full = qs = plan["qs"]
+        if CARRY_CORRIDOR:          # the carry joins the column at the entry height (low); the retreat after the release still climbs the whole column
+            zs_ = [float(self.kin.fk(q)[0][2]) for q in qs]
+            need = zs_[-1] + self.entry_len(target_xy)
+            ia = max([i for i, z in enumerate(zs_) if z >= need - 1e-9] or [0])
+            qs = qs[ia:]
         top_tcp = self.kin.fk(qs[0])[0]
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
+        if self.carry_log and self.carry_log[-1].get("label") == "carry":
+            self.carry_log[-1]["peak_tcp_mm"] = round(float(max(self.kin.fk(q[:5])[0][2] for q in path) - self.w.L.board_top) * 1000, 1)
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
+        qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
         self._seat(name, plan, target_xy, qs)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
