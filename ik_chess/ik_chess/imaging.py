@@ -95,6 +95,22 @@ def lookup_cooldown(L, arm):
     return [np.array(v["cooldown"][str(k)]) for k in (0, 1)]
 
 
+HOME_CENTER_FILE = _Path(__file__).resolve().parent / "assets" / "home_center.json"
+
+
+def lookup_center(L, arm):
+    """-> dict(q=[6 joints], powered_only=bool, ...) of the CENTRED, retracted home pose (scripts/find_center_home.py) for this exact layout (square within 0.5 mm, border within 1 mm,
+    same arm), or None. Never the nearest layout: the pose was validated (clearances, power-off fall, anti-tip) at its own layout only (issue #113)."""
+    from .scene import arm_name
+    if not HOME_CENTER_FILE.exists():
+        return None
+    a = arm_name(arm)
+    for v in _json.load(open(HOME_CENTER_FILE)).values():
+        if arm_name(v["arm"]) == a and abs(v["square"] - L.square) < 0.0005 and abs(v["border"] - L.border) < 0.001:
+            return v
+    return None
+
+
 def lookup(L, arm):
     """-> [q_robot0, q_robot1] (6-vectors) for the nearest precomputed configuration of this arm, or None."""
     from .scene import arm_name

@@ -23,7 +23,13 @@ def load_pgn(path):
     return g, mv, b
 
 
-def main():
+def resolve_scan_robot(s, pl):
+    """--scan-robot: None | white | black | arm index -> arm index (or None)."""
+    m = {"white": pl.robot_for(True), "black": pl.robot_for(False)}
+    return None if s is None else (m[s] if s in m else int(s))
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--pgn", required=True)
     ap.add_argument("--title", default="")
@@ -38,6 +44,7 @@ def main():
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--out-prefix", required=True)
     ap.add_argument("--render", action="store_true")
+    ap.add_argument("--power-down", action="store_true", help="after the last ply park both arms at the power-down pose (w.park_q) and mark them unpowered: the only torque-off path (issue #113)")
     ap.add_argument("--render-only", action="store_true", help="render <prefix>.trace.npz and exit")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
@@ -48,8 +55,17 @@ def main():
     ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
     ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place: FLAGS pieces more than 3 mm off and logs would-re-centre (re-centring needs --boardscan-recentre)")
     ap.add_argument("--boardscan-recentre", action="store_true", help="opt in: let the board scan re-centre flagged pieces (default: flag only, log would-re-centre)")
+    ap.add_argument("--scan-every", type=int, default=None, help="issue #112: scheduled board check instead of every turn: every N plies and after a capture or castling (implies --boardscan)")
+    ap.add_argument("--scan-trigger-frac", type=float, default=0.10, help="re-centre only pieces whose perceived offset is at least this fraction of the square side (and k_sigma x its sigma); the wrist look at the hover must measure 70 %% of it")
+    ap.add_argument("--scan-k-sigma", type=float, default=2.0)
+    ap.add_argument("--displace", default="", help="TEST (issue #112): 'e2:5:30,d7:6:200' = square:mm:deg, nudge those pieces off-centre before ply --displace-at (a stand-in for setup jitter / a bumped piece)")
+    ap.add_argument("--misalign", default="", help="TEST (issue #128): 'N[:seed[:min_mm:max_mm]]' misaligned start: N random pieces of BOTH colours (no knights unless --misalign-knights) displaced min..max mm (default 8..15: visible on video) with a random yaw, seeded, applied before ply --displace-at")
+    ap.add_argument("--misalign-knights", action="store_true")
+    ap.add_argument("--scan-robot", default=None, help="issue #128: white | black | arm index. Only this arm checks the board and adjusts, BOTH colours' pieces (FIDE 4.2: the player on the move may adjust any piece, announced); checks run on its own turns")
+    ap.add_argument("--displace-at", type=int, default=2, help="0-based ply before which --displace is applied")
+    ap.add_argument("--setup-only", action="store_true", help="TEST: build the world, player and scan from the arguments, then return the player (no game)")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.render_only:
         render(a.out_prefix + ".trace.npz", a)
         return
@@ -73,12 +89,18 @@ def main():
         ref = Refiner(w, 0.0, 0.0, seed=a.seed)
     pl = Player(w, mos, a.mode, refiner=ref)
     pl.adjust = a.adjust
-    if a.boardscan:
+    if a.boardscan or a.scan_every is not None:
         from ik_chess.boardscan import BoardScan
         pl.scan = BoardScan(w, seed=a.seed)
         pl.scan_recentre = a.boardscan_recentre
+        pl.scan_robot = resolve_scan_robot(a.scan_robot, pl)
+        if a.scan_every is not None:
+            from ik_chess.boardscan import ScanPolicy
+            pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, square_mm=L.square * 1000, trigger_frac=a.scan_trigger_frac, k_sigma=a.scan_k_sigma)
     board = chess.Board()
     pl.reset(board)
+    if a.setup_only:
+        return pl
     from ik_chess.clock import ChessClock, TimeControl
     ChessClock(w, TimeControl(a.time_base, a.time_inc))      # counts the side to move down in sim time; presses come from physics contact
     from ik_chess.record import Trace
@@ -105,9 +127,28 @@ def main():
         for mv in moves[:start]:
             board.push(mv)
         print("resumed after ply", start, flush=True)
+    disp_log = []
     for i, mv in enumerate(moves[:a.max_plies]):
         if i < start:
             continue
+        if (a.displace or a.misalign) and i == a.displace_at:
+            items = [(x.split(":") + [None])[:4] for x in a.displace.split(",") if x]
+            if a.misalign:
+                mp = a.misalign.split(":") + ["0", "8", "15"][len(a.misalign.split(":")) - 1:]
+                n_m, sd, lo_m, hi_m = int(mp[0]), int(mp[1]), float(mp[2]), float(mp[3])
+                rg = np.random.default_rng(sd)
+                cand = sorted(sq_ for sq_, n_ in pl.sq2name.items() if a.misalign_knights or w.typ[n_] != "N")
+                for sq_ in rg.permutation(cand)[:n_m]:
+                    items.append([str(sq_), f"{rg.uniform(lo_m, hi_m):.2f}", f"{rg.uniform(0, 360):.1f}", f"{rg.uniform(0, 360):.1f}"])
+            for dsq, dmm, ddeg, dyaw in items:
+                dn = pl.sq2name[dsq]
+                qa = w.qadr[dn]
+                yaw = np.radians(float(dyaw)) if dyaw is not None else 2 * np.arctan2(w.d.qpos[qa + 6], w.d.qpos[qa + 3])
+                w.put(dn, w.L.square_xy(dsq) + float(dmm) / 1000 * np.array([np.cos(np.radians(float(ddeg))), np.sin(np.radians(float(ddeg)))]), yaw)
+                disp_log.append(dict(sq=dsq, piece=str(dn), start_mm=float(dmm)))
+                print(f"DISPLACED {dn} on {dsq} by {dmm} mm at {ddeg} deg (before ply {i})", flush=True)
+            import mujoco as _mj
+            _mj.mj_forward(w.m, w.d)
         san = board.san(mv)
         kind = move_kind(board, mv)
         tr.caption = f"{a.title}\nMove {i // 2 + 1}{'.' if i % 2 == 0 else '...'} {san}   ({'White' if board.turn else 'Black'}: {names[0 if board.turn else 1]})" + ORACLE_NOTE
@@ -123,13 +164,24 @@ def main():
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary()), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary(), displaced=[dict(x, final_mm=round(float(np.linalg.norm(w.pos(x['piece'])[:2] - w.L.square_xy(w.L.square_of_xy(w.pos(x['piece'])[:2]) or x['sq'])) * 1000), 2)) for x in disp_log]), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
         pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
+    if a.power_down:
+        for _m in mos:
+            try:
+                _m.power_down()
+            except Exception as e_:        # a failed ply can leave a piece in the jaws: report it, never lose the trace
+                print(f"POWER-DOWN REFUSED robot {_m.k}: {e_}", flush=True)
     tr.hold(60)
     npz = a.out_prefix + ".trace.npz"
     tr.save(npz)
+    try:                       # #109/#111: carry heights, per-trajectory times / jerk / binding limits (empty lists when the old code paths ran)
+        json.dump(dict(runs=[sv.run_log for sv in w.servos], law=[sv.law_log for sv in w.servos], carry=[m.carry_log for m in mos], place=[m.place_log for m in mos], direct=[(m.direct_log, m.direct_times) for m in mos],
+                       env={k: v for k, v in os.environ.items() if k.startswith("IK_")}), open(a.out_prefix + "_runs.json", "w"), default=float)
+    except Exception as e_:
+        print("runs dump failed:", e_, flush=True)
     ok = sum(x["ok"] for x in log)
     print("plies ok", ok, "of", len(moves[:a.max_plies]), "first-try ok", sum(x["first_try_ok"] for x in log),
           "total sim time %.0f s" % sum(x["sim_s"] for x in log), flush=True)
