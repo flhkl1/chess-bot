@@ -63,6 +63,8 @@ for sq in chess.SQUARES:
     except Fail as e:
         rows.append(dict(sq=chess.square_name(sq), robot=k, fail=str(e)[:80]))
         continue
+    tier_ = mo.direct_log[-1] if mo.direct_log else None
+    t_plan = mo.direct_times[-1] if mo.direct_times else None
     mo.at_home = True
     mo._pq, mo._pc = [], []
     q0, path = cap["q0"], np.array(cap["path"])
@@ -94,11 +96,15 @@ for sq in chess.SQUARES:
             short[thr] = None if vv is None else l2(vv)
     chosen_cl = mo.check_leaving([np.asarray(p_) for p_ in path]) * 1000
     shortest = short[PREF_CLEAR]
-    rows.append(dict(chosen_min_clear_mm=chosen_cl, shortest15=short[DIRECT_CLEAR], shortest5=short[PREF_CLEAR], ratio_to_shortest15=(plen / short[DIRECT_CLEAR] if short[DIRECT_CLEAR] else None), ratio_to_shortest5=(plen / short[PREF_CLEAR] if short[PREF_CLEAR] else None), fell_back_to_5mm=bool(short[DIRECT_CLEAR] is None), shortest_feasible_l2=shortest, ratio_to_shortest=(plen / shortest if shortest else None), direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
+    rows.append(dict(tier=tier_, plan_s=t_plan, chosen_min_clear_mm=chosen_cl, shortest15=short[DIRECT_CLEAR], shortest5=short[PREF_CLEAR], ratio_to_shortest15=(plen / short[DIRECT_CLEAR] if short[DIRECT_CLEAR] else None), ratio_to_shortest5=(plen / short[PREF_CLEAR] if short[PREF_CLEAR] else None), fell_back_to_5mm=bool(short[DIRECT_CLEAR] is None), shortest_feasible_l2=shortest, ratio_to_shortest=(plen / shortest if shortest else None), direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
 ok = [r for r in rows if "ratio_l2" in r]
 r15 = np.array([r["ratio_to_shortest15"] for r in ok if r.get("ratio_to_shortest15")])
 if len(r15):
     print(f"ratio of the CHOSEN approach to the shortest path at 15 mm clearance: median {np.median(r15):.2f} max {r15.max():.2f}, within 15%: {(r15 <= 1.15).sum()}/{len(r15)}; squares with no 15 mm path (fell back to 5 mm): {[r['sq'] for r in ok if r['fell_back_to_5mm']]}")
+pt = np.array([r["plan_s"] for r in ok if r.get("plan_s") is not None])
+if len(pt):
+    print(f"direct/via planning time per approach: median {np.median(pt):.2f} s, max {pt.max():.2f} s")
+print("tiers:", sorted(set(str(r.get("tier")).split(":")[-1] for r in ok)), "not at the 15 mm tier:", [r["sq"] for r in ok if r.get("tier") and not str(r["tier"]).endswith("@15")])
 print("chosen path min clearance mm: min %.1f, median %.1f" % (min(r["chosen_min_clear_mm"] for r in ok), np.median([r["chosen_min_clear_mm"] for r in ok])))
 rs = np.array([r["ratio_to_shortest"] for r in ok if r.get("ratio_to_shortest")])
 if len(rs):

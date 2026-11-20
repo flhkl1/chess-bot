@@ -227,6 +227,7 @@ class Motion:
         self.gh_bump = 0.0
         self.gh_bias = 0.0          # added to every grasp height: negative = grasp low on the piece (a lower carry height near the base)
         self.refine_log = []
+        self.direct_times = []           # seconds spent planning each direct/via approach
         self.direct_log = []             # #108: approaches that took the straight joint line from the parking pose
         self.carry_log = []              # #109: per carry, the corridor (tallest piece on it) and the chosen/peak carry height
         self.est_xy = None
@@ -737,7 +738,7 @@ class Motion:
                 return False
         return True
 
-    def _shortest_via(self, q0, qg, held, rel, clear=None, max_cands=150):
+    def _shortest_via(self, q0, qg, held, rel, clear=None, max_cands=400):
         """The shortest clearance-respecting joint-space path from q0 to qg with ONE via pose (candidates sorted by length, first one that keeps PREF_CLEAR all the way), or None.
         Same search as scripts/approach_report.py's 'shortest feasible' baseline (#108)."""
         lo_, hi_ = self.srv._joint_limits()
@@ -768,6 +769,8 @@ class Motion:
         joint-space bridge to that pose."""
         t_top = self.kin.tilt_yaw_deg(qs[0][:5])[0]
         if DIRECT_APPROACH and held is None and getattr(self, "at_home", False):
+            import time as _t
+            _t0 = _t.perf_counter()
             q0 = self.q_now()
             pts = self._joint_path(q0, np.append(np.asarray(qs[0], float)[:5], g), n_per_rad=30)
             cl = self.check_leaving(pts, held, rel)
@@ -776,10 +779,12 @@ class Motion:
             for thr in (DIRECT_CLEAR, PREF_CLEAR):            # comfortable clearance first (the real arm's calibration/backlash error is several mm), the 5 mm gate only where no such path exists
                 if cl >= thr and self._centre_ok(pts, qg_):
                     self.direct_log.append(f"{label}:straight@{thr*1000:.0f}")
+                    self.direct_times.append(_t.perf_counter() - _t0)
                     return pts
                 via = self._shortest_via(q0, qg_, held, rel, clear=thr)
                 if via is not None:
                     self.direct_log.append(f"{label}:via@{thr*1000:.0f}")
+                    self.direct_times.append(_t.perf_counter() - _t0)
                     return via
         try:
             return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label)
