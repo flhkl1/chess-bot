@@ -47,6 +47,10 @@ for u in a.moves:
             print(f"  robot {k} {e['kind']:8s} held={int(e['held'])} T={e['T']:.2f}s (min-jerk {e['T_minjerk'] if e['T_minjerk'] is None else round(e['T_minjerk'],2)}) tcp {e['tcp_len']:.2f}m iters {e['iters']} tq {e['torque_util']:.2f} "
                   f"bind {json.dumps({k_: round(v_, 2) for k_, v_ in e['binding'].items() if k_ != '_peak_util'})} peak {json.dumps({k_: round(v_, 2) for k_, v_ in e['binding']['_peak_util'].items()})}", flush=True)
             rows.append(e)
+    for k, m in enumerate(mos):
+        if m.place_log:
+            print(f"  SLIP robot {k} {m.place_log[-1]['piece']} tilt_in_jaws {m.place_log[-1]['tilt_in_jaws']} err_in_jaws_mm {m.place_log[-1]['err_in_jaws_mm']} err_released_mm {m.place_log[-1]['err_released_mm']}", flush=True)
+            m.place_log.clear()
     if r.ok:
         b.push(mv)
 if a.out:
