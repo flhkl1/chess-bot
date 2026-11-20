@@ -11,7 +11,7 @@ The maximum-velocity curve and the forward / backward passes give the bang-bang 
 acceleration continuous (bounded jerk) at the price of about SMOOTH_S seconds per move, and the exact torque of the smoothed stream is checked again (budget shrinks until it holds)."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -30,7 +30,7 @@ class HeldPiece:
     cog_local: np.ndarray     # m, centre of gravity relative to the TCP, in the gripper frame
     r_base: float             # m, base radius (tip-over)
     h_cog: float              # m, CoG height above the base
-    mu: float = 0.3           # pad friction coefficient (the CONSERVATIVE case: bare printed pad, FINGERTIPS.md); 0.8 with a TPU skin
+    mu: float = field(default_factory=lambda: __import__("ik_chess.scene", fromlist=["jaw_mu"]).jaw_mu())      # pad friction: scene.jaw_mu() (IK_JAW_MU), the SAME value the sim's jaws use; 0.3 bare printed pad, ~0.8 TPU skin (FINGERTIPS.md)
     grip_n: float = 6.0       # N per pad: half of the sim gripper's 1 N.m force range over its 0.08 m lever (the real servo's grip torque is a register: to be measured)
     rho: float = 0.003        # m: radius of the pad / round-piece contact patch (assumed, 3 mm)
     board_top: float = 0.0

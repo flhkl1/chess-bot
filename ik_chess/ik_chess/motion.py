@@ -563,7 +563,7 @@ class Motion:
         Tg = np.eye(4)
         Tg[:3, :3], Tg[:3, 3] = self.kin.d.xmat[gb].reshape(3, 3), self.kin.d.xpos[gb]
         cog_w = (Tg @ self.rel @ cog_p)[:3]
-        return HeldPiece(mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, mu=float(os.environ.get("IK_LAW_MU", "0.3")),
+        return HeldPiece(mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, 
                          grip_n=float(os.environ.get("IK_LAW_GRIP_N", "6.0")), board_top=self.w.L.board_top)
 
     def _emit(self, typ, piece=None, sq=None, text=""):
