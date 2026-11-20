@@ -48,6 +48,12 @@ def pin_root(pre):
     return D / "pin"
 
 
+def wrist_hw(pre):
+    """IK_WRIST_HW the game was played with: its wrist frames must be rendered with the same camera mount."""
+    pj = json.load(open(str(pre) + "_perturb.json")) if Path(str(pre) + "_perturb.json").exists() else {}
+    return str((pj.get("wrist_mount") or {}).get("ik_wrist_hw", "0"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chunks", nargs="+", default=["chunk03", "chunk05", "chunk06", "chunk08", "chunk09"])
@@ -106,7 +112,7 @@ def main():
                         continue                                              # throttle: exports ask for 8 GB each
                     for p in D.glob(f"ds_{ch}_{g}_p*"):
                         shutil.rmtree(p, ignore_errors=True)                  # partial output of a failed export
-                    s["job"] = submit(["-p", "2", "--cpus", "2", "--mem", "7500M", "--vram", "700M", "--time", "60m", "--name", f"export-{ch}-{g}", "--", "env", "MUJOCO_GL=egl", PY,
+                    s["job"] = submit(["-p", "2", "--cpus", "2", "--mem", "7500M", "--vram", "700M", "--time", "60m", "--name", f"export-{ch}-{g}", "--", "env", "MUJOCO_GL=egl", f"IK_WRIST_HW={wrist_hw(pre)}", PY,
                                        str(R / "src/ikteach/export_lerobot.py"), "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre),
                                        "--out", str(D / f"ds_{ch}_{g}"), "--workers", "1", "--crf", "38", "--part-size", "25"])
                     s["stage"] = "export"

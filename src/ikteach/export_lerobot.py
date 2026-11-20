@@ -255,6 +255,9 @@ def main():
             pj = json.load(open(pf)) if pf.exists() else {}
             pert = pj.get("plies", {})
             wrist_mount = pj.get("wrist_mount") or dict(pose="kripner_fit", ik_wrist_hw="0")   # games before the field existed used the original mount
+            import os as _os
+            if _os.environ.get("IK_WRIST_HW", "0") != str(wrist_mount.get("ik_wrist_hw", "0")):
+                raise SystemExit(f"{prefix.name} was played with IK_WRIST_HW={wrist_mount.get('ik_wrist_hw')} but this export has IK_WRIST_HW={_os.environ.get('IK_WRIST_HW', '0')}: the wrist frames would be rendered with the wrong camera mount")
             noslip = pj.get("noslip_iterations", 0)               # IK_NOSLIP: MuJoCo no-slip iterations (0 = off: soft-contact creep present)
             jaw_mu = pj.get("jaw_mu", 2.2)                       # sim jaw friction of the run (2.2 = the original foam jaws); training can include, exclude or weight by it
             game_pin = pj.get("pin_commit") or (pin.read_text().strip() if pin.exists() else None)
