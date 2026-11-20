@@ -738,6 +738,45 @@ class Motion:
                 return False
         return True
 
+    def _via_seeds(self, q0, qg, held, rel, thr, max_seeds=14):
+        """Obstacle-aware via poses (#108): find the pieces the straight joint line is blocked by (clearance < thr), and for each put the TCP just above it (its height + thr + 30 mm for
+        the wrist/jaws) at the point of the line where it blocks, straight above and offset to both sides by (r + thr + 20 mm); IK keeps the tilt and jaw heading of the line there.
+        Also the line's ends (15 % / 85 %) lifted over the tallest blocker. Returns [(joint-space length, via q5)] sorted by length. Trays and other non-piece blockers give no seed."""
+        pts = self._joint_path(q0, qg, n_per_rad=10)
+        blockers = {}
+        for i, q in enumerate(pts):
+            d, who = self.cl.min_dist(q, held, rel, detail=True)
+            if who is None or d >= thr + 0.01:
+                continue
+            nm = next((x for x in (who[2], who[3]) if x in self.w.names), None)
+            if nm is not None and (nm not in blockers or d < blockers[nm][1]):
+                blockers[nm] = (i / max(len(pts) - 1, 1), d)
+        if not blockers:
+            return []
+        p0, p1 = self.kin.fk(q0[:5])[0], self.kin.fk(qg[:5])[0]
+        u = (p1 - p0)[:2]
+        u = u / max(np.linalg.norm(u), 1e-6)
+        perp = np.array([-u[1], u[0]])
+        hmax = max(self.piece_dims(n)[1] for n in blockers)
+        spots = [(f, n) for n, (f, d) in blockers.items()] + [(0.15, None), (0.85, None)]
+        lo_, hi_ = self.srv._joint_limits()
+        out = []
+        for f, nm in spots:
+            qt = np.asarray(q0, float) + f * (np.asarray(qg, float) - np.asarray(q0, float))
+            pt = self.kin.fk(qt[:5])[0]
+            tilt, yaw = self.kin.tilt_yaw_deg(qt[:5])
+            r_p, h_p = self.piece_dims(nm) if nm else (0.02, hmax)
+            for lat in (0.0, r_p + thr + 0.02, -(r_p + thr + 0.02)):
+                tgt = pt + np.array([perp[0] * lat, perp[1] * lat, 0.0])
+                tgt[2] = max(pt[2], self.w.L.board_top + h_p + thr + 0.03)
+                q5, e, te, he = self.kin.solve(tgt, yaw, tilt, qt[:5], iters=60)
+                if e < 1e-3 and not ((q5 < lo_).any() or (q5 > hi_).any()):
+                    out.append((float(np.linalg.norm(q5 - q0[:5]) + np.linalg.norm(qg[:5] - q5)), q5))
+                if len(out) >= max_seeds:
+                    break
+        out.sort(key=lambda c: c[0])
+        return out
+
     def _shortest_via(self, q0, qg, held, rel, clear=None, max_cands=400):
         """The shortest clearance-respecting joint-space path from q0 to qg with ONE via pose (candidates sorted by length, first one that keeps PREF_CLEAR all the way), or None.
         Same search as scripts/approach_report.py's 'shortest feasible' baseline (#108)."""
@@ -751,6 +790,8 @@ class Motion:
                         m5 = base + np.array([d0, d1, d2, 0.0, 0.0])
                         cands.append((float(np.linalg.norm(m5 - q0[:5]) + np.linalg.norm(qg[:5] - m5)), m5))
         cands.sort(key=lambda c: c[0])
+        seeds = self._via_seeds(q0, qg, held, rel, PREF_CLEAR if clear is None else clear)
+        cands = seeds + cands                 # obstacle-aware via poses first (shortest of those first), then the grid
         import time as _t
         t0, n = _t.perf_counter(), 0
         thr = PREF_CLEAR if clear is None else clear
@@ -892,7 +933,7 @@ class Motion:
 
 LAZY_HOME = os.environ.get("IK_LAZY_HOME", "1") == "1"     # #108: approach straight from the parking pose (default); 0 = the old detour via the ready pose over the board centre (before/after comparisons)
 DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (default OFF): from the parking pose first try the straight joint-space line to the pre-grasp pose (checked), before any arc
-DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "3.0"))       # s: planning-time cap of one via search (then the arc planner takes over)
+DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "8.0"))       # s: planning-time cap of one via search (then the arc planner takes over)
 CENTRE_KEEP = float(os.environ.get("IK_CENTRE_KEEP", "0.06"))        # m: the approach keeps the TCP at least this far (plan view) from the board centre unless the goal is nearer (#108)
 DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: clearance the direct / via approach looks for first (then PREF_CLEAR)
 CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
