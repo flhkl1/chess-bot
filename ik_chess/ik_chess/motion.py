@@ -1142,6 +1142,8 @@ class Skills(Motion):
         surf = self.cl.surf_g
 
         def seated():
+            if w.pos(name)[2] > w.L.board_top + 0.0003:          # a tilted piece touches the board with one edge while its centre still hangs 2 mm high: not seated yet
+                return False
             for i in range(w.d.ncon):
                 c = w.d.contact[i]
                 g1, g2 = int(c.geom1), int(c.geom2)
