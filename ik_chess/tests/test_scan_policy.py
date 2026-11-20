@@ -32,3 +32,17 @@ def test_confidence_floors():
 def test_most_displaced_first_and_capped():
     est = {f"a{i}": e(4 + i) for i in range(1, 8)}
     assert [sq for sq, _ in ScanPolicy(max_n=3).select(est)] == ["a7", "a6", "a5"]
+
+
+def test_mark_not_found_makes_every_square_finite_or_explicit():
+    import numpy as np
+    from ik_chess.boardscan import BoardScan
+    nan = float("nan")
+    est = {"e2": dict(dx_mm=1.0, dy_mm=0.0, magnitude_mm=1.0, sigma_mm=0.5, conf=0.9, off_centre=False),
+           "d2": dict(dx_mm=5.0, dy_mm=0.0, magnitude_mm=5.0, sigma_mm=0.5, conf=nan, off_centre=False),
+           "c2": dict(dx_mm=nan, dy_mm=nan, magnitude_mm=nan, sigma_mm=nan, conf=0.9, off_centre=True), "_meta": {}}
+    out = BoardScan.mark_not_found(est)
+    assert out["e2"]["found"] and not out["d2"]["found"] and not out["c2"]["found"]
+    assert out["_meta"]["not_found"] == ["d2", "c2"]
+    assert not out["c2"]["off_centre"] and out["c2"]["conf"] == 0.0 and np.isinf(out["c2"]["sigma_mm"])
+    assert ScanPolicy().select(out) == []              # a not-found square is never re-centred

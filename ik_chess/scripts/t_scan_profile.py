@@ -11,12 +11,14 @@ w = SimWorld(L, seed=3, arm="long", offset_frac=0.05, knight_tidy=True)
 w.reset_arms()
 sc = BoardScan(w, seed=3)
 b = chess.Board()
-with warnings.catch_warnings():
-    warnings.simplefilter("error", RuntimeWarning)
-    try:
-        est = sc.scan(b)
-    except Exception:
-        print("WARNING-AS-ERROR traceback:"); traceback.print_exc()
+for k in range(4):                         # several noise draws; each under warnings-as-errors to get the origin of the numpy warning
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        try:
+            est = sc.scan(b)
+            print(f"scan {k}: no warning")
+        except Exception:
+            print(f"scan {k}: WARNING-AS-ERROR traceback:", flush=True); traceback.print_exc(); est = None
 est = sc.scan(b)
 bad = {sq: e for sq, e in est.items() if not sq.startswith("_") and not all(np.isfinite(float(e[k])) for k in ("dx_mm", "dy_mm", "sigma_mm", "conf", "magnitude_mm"))}
 print("squares:", sum(1 for s in est if not s.startswith("_")), "non-finite:", {k: {kk: v for kk, v in e.items() if kk in ("dx_mm", "dy_mm", "sigma_mm", "conf")} for k, e in bad.items()})

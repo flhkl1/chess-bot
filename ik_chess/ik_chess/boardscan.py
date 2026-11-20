@@ -113,6 +113,22 @@ class BoardScan:
         est = self.LC.locate_pieces(images, self.cams_est, bm, self.profile, position, self.size, corner_px=corners)
         self.last_compute_s = time.perf_counter() - t0          # perception compute only (the sim render is not part of the real cost)
         self.n_scans += 1
+        return self.mark_not_found(est)
+
+    @staticmethod
+    def mark_not_found(est):
+        """Every square gets a finite estimate or an explicit not-found: a NaN offset/sigma/conf (an empty ray set in the fit) must neither pass nor
+        silently fail a comparison. Not-found squares: found=False, conf 0, sigma inf, never off_centre; their squares are listed in est['_meta']['not_found']."""
+        nf = []
+        for sq, e in est.items():
+            if sq.startswith("_"):
+                continue
+            ok = all(np.isfinite(float(e.get(k, np.nan))) for k in ("dx_mm", "dy_mm", "magnitude_mm", "sigma_mm", "conf"))
+            e["found"] = bool(ok)
+            if not ok:
+                e.update(conf=0.0, off_centre=False, magnitude_mm=0.0, dx_mm=0.0, dy_mm=0.0, sigma_mm=float("inf"))
+                nf.append(sq)
+        est.setdefault("_meta", {})["not_found"] = nf
         return est
 
     def flagged(self, position, min_conf=0.4, max_n=8, min_mag_mm=3.0):

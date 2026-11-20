@@ -415,6 +415,7 @@ class Player:
         rec = dict(tag=tag, ply=len(board.move_stack), compute_s=round(self.scan.last_compute_s, 2), cost_s=round(self.scan.last_compute_s + self.CAPTURE_S, 2),
                    selected=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 2), sigma_mm=round(e["sigma_mm"], 2), conf=round(e["conf"], 2), true_mm=true_(sq)) for sq, e in sel])
         sel_sq = {sq for sq, _ in sel}
+        rec["not_found"] = list(est.get("_meta", {}).get("not_found", []))
         rec["false_triggers"] = [d["sq"] for d in rec["selected"] if d["true_mm"] is not None and d["true_mm"] < thr]
         rec["missed"] = [sq for sq in self.sq2name if sq not in sel_sq and (true_(sq) or 0.0) > thr + 1.0]      # +1 mm: a piece right at the threshold is not a clear miss
         return sel, est, rec
