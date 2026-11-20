@@ -196,6 +196,7 @@ class Servo:
             import atexit
             atexit.register(lambda: np.save(_tl, np.array(self.track_log, float)))
         self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)      # set by every run/run_mj, also for trivial paths (flush() logs it)
+        self.run_log = []                  # per executed trajectory: kind, duration, jerk (both laws)
         self.law_log = []                  # per executed trajectory: the time-law report (binding limits, times)
         self.held_info = None              # timelaw.HeldPiece of the piece in the jaws (set by Motion before a flush), else None
 
@@ -511,6 +512,10 @@ class Servo:
             print(f"STAGELOG run_mj: {len(pts)} waypoints, pan {pts[:, 0].min():.2f}..{pts[:, 0].max():.2f} | smoothed spline pan {sp(sdn)[:, 0].min():.2f}..{sp(sdn)[:, 0].max():.2f} "
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "
                   f"| T {T:.1f}s (nominal {T_nom:.1f}s) S {S[-1]:.2f} rows {len(q)}", flush=True)
+        if len(q) > 4:                      # smoothness of the commanded stream (rad/s^3 over the five arm joints), logged for every executed trajectory under either time law
+            jk = np.diff(q[:, :5], 3, axis=0) / self.dt ** 3
+            self.run_log.append(dict(kind=getattr(self, "run_kind", "?"), T=float(T), tcp_len=float(tcp_len), rms_jerk=float(np.sqrt((jk ** 2).mean())), max_jerk=float(np.abs(jk).max()),
+                                     law=self.TIME_LAW, held=getattr(self, "held_info", None) is not None, binding=(self.last_law or {}).get("binding")))
         Servo.stats["runs"] += 1
         Servo.stats["pchip"] += int(bool(self.last_spline_fallback))
         self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
