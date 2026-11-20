@@ -29,6 +29,13 @@ class Stop(Exception):
 
 
 cap = {}
+
+
+def pts_clear_straight(mo, q0, qg6):
+    from ik_chess.motion import PREF_CLEAR
+    return mo.check_leaving(mo._joint_path(q0, qg6, n_per_rad=30)) >= PREF_CLEAR
+
+
 orig = Skills.travel_either
 
 
@@ -71,8 +78,34 @@ for sq in chess.SQUARES:
         d_, w_ = mo.cl.min_dist(qq, None, None, detail=True)
         if d_ < dcl:
             dcl, who = d_, w_
-    rows.append(dict(direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
+    # fairer baseline (#108, main's rule): the shortest clearance-respecting path = the straight joint line with ONE via pose, searched in joint space, shortest first, >= PREF_CLEAR
+    from ik_chess.motion import PREF_CLEAR
+    qg6 = np.append(path[-1][:5], q0[5])
+    cands = []
+    for tt in (0.3, 0.5, 0.7):
+        base = q0[:5] + tt * (qg6[:5] - q0[:5])
+        for d1 in np.linspace(-0.8, 0.8, 9):
+            for d2 in np.linspace(-0.8, 0.8, 9):
+                for d0 in (0.0, -0.3, 0.3):
+                    m5 = base + np.array([d0, d1, d2, 0.0, 0.0])
+                    ln = float(np.linalg.norm(m5 - q0[:5]) + np.linalg.norm(qg6[:5] - m5))
+                    cands.append((ln, m5))
+    cands.sort(key=lambda c: c[0])
+    best = None
+    lo_, hi_ = mo.srv._joint_limits()
+    for ln, m5 in cands[:400]:
+        if (m5 < lo_).any() or (m5 > hi_).any():
+            continue
+        pts_v = mo._joint_path(q0, np.append(m5, q0[5]), n_per_rad=30) + mo._joint_path(np.append(m5, q0[5]), qg6, n_per_rad=30)
+        if mo.check_leaving(pts_v) >= PREF_CLEAR:
+            best = ln
+            break
+    shortest = min(straight, best) if (best is not None and pts_clear_straight(mo, q0, qg6)) else best
+    rows.append(dict(shortest_feasible_l2=shortest, ratio_to_shortest=(plen / shortest if shortest else None), direct_clear_mm=float(dcl * 1000), direct_worst=str(who), sq=chess.square_name(sq), robot=k, ratio_l2=plen / max(straight, 1e-9), ratio_inf=plen_inf / max(straight_inf, 1e-9), min_dist_to_centre_mm=float(dcen * 1000)))
 ok = [r for r in rows if "ratio_l2" in r]
+rs = np.array([r["ratio_to_shortest"] for r in ok if r.get("ratio_to_shortest")])
+if len(rs):
+    print(f"ratio of the current approach to the shortest feasible (one via pose, >= 5 mm): median {np.median(rs):.2f} max {rs.max():.2f}, within 15%: {(rs <= 1.15).sum()}/{len(rs)}; no feasible via found for {len(ok) - len(rs)} squares")
 print(f"LAZY_HOME={LAZY_HOME}  squares {len(rows)}, planned {len(ok)}, failed {len(rows) - len(ok)}")
 for r in rows:
     print(r)
