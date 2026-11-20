@@ -1430,8 +1430,14 @@ class Skills(Motion):
             if np.linalg.norm(d_) > np.linalg.norm(_m[0]):
                 _m[0] = d_.copy()
         self.srv.hooks.append(_tcp_hook)
+        _post = []                                         # #111/#109: the piece's motion in the 40 control ticks (0.8 s) after the opening starts: displacement from the in-jaw position, height above the board, tilt
+        def _post_hook(srv, _n=name, _xy=xy_pre, _post=_post):
+            if len(_post) < 40:
+                _post.append((float(np.linalg.norm(w.pos(_n)[:2] - _xy) * 1000), float(w.pos(_n)[2] - w.L.board_top) * 1000, float(w.tilt_deg(_n))))
+        self.srv.hooks.append(_post_hook)
         self._open(g_rel, rate=RELEASE_RATE)
         self.srv.wait(0.4)
+        self.srv.hooks.remove(_post_hook)
         self.srv.hooks.remove(_tcp_hook)
         _jv = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
         _tcp_open = (round(float(_tcpmax[0][:2] @ _jv) * 1000, 2), round(float(_tcpmax[0][2]) * 1000, 2))      # (along the jaw axis, vertical) mm
@@ -1471,7 +1477,8 @@ class Skills(Motion):
         if self.spec(name)[0] != "knight":                   # the knight release is handled above (wedged head); no step-off there
             qs = self._step_off(name, plan, target_xy, qs, g_ret)
         self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), tcp_move_open_mm=_tcp_open, open_shift_mm=(round(float((w.pos(name)[:2] - xy_pre) @ np.array([np.cos(plan['yaw']), np.sin(plan['yaw'])]) * 1000), 1), round(float((w.pos(name)[:2] - xy_pre) @ np.array([-np.sin(plan['yaw']), np.cos(plan['yaw'])]) * 1000), 1)), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
-                                   tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0)))
+                                   tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0),
+                                   post_mm=[round(p_[0], 2) for p_ in _post[::5]], post_z_mm=[round(p_[1], 2) for p_ in _post[::5]], post_tilt=[round(p_[2], 1) for p_ in _post[::5]]))
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"
         self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
