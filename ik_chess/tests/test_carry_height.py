@@ -42,7 +42,7 @@ def test_arc_must_pass_above_the_obstacle_by_the_margin():
     assert carry.arc_clears(low, off, 0.0, 0.011, [("far", np.array([0.3, 0.0]), 0.012, 0.095)])[0]      # not overlapped in plan view: no constraint
 
 
-def _carry_of(fen, uci):
+def _carry_of(fen, uci, slide=False):
     from ik_chess import motion
     from ik_chess.geometry import layout_for
     from ik_chess.motion import Skills
@@ -50,6 +50,7 @@ def _carry_of(fen, uci):
     from ik_chess.vision import Refiner
     from ik_chess.world import SimWorld
     motion.CARRY_CORRIDOR = True
+    motion.CARRY_SLIDE = slide
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
     w = SimWorld(L, seed=4, arm="long", offset_frac=0.02, knight_tidy=True)
     w.reset_arms()
@@ -68,9 +69,9 @@ def _carry_of(fen, uci):
 @pytest.fixture(autouse=True)
 def _restore_flag():
     from ik_chess import motion
-    old = motion.CARRY_CORRIDOR
+    old = (motion.CARRY_CORRIDOR, motion.CARRY_SLIDE)
     yield
-    motion.CARRY_CORRIDOR = old
+    motion.CARRY_CORRIDOR, motion.CARRY_SLIDE = old
 
 
 def test_king_in_the_corridor_lifts_high_and_an_empty_corridor_stays_low():
@@ -80,3 +81,10 @@ def test_king_in_the_corridor_lifts_high_and_an_empty_corridor_stays_low():
     assert lo["corridor_piece"] is None, lo
     assert hi["peak_tcp_mm"] >= lo["peak_tcp_mm"] + 30, (hi, lo)
     assert not any(v > 0 for v in r_hi.touches.values()) and not any(v > 0 for v in r_lo.touches.values())
+
+
+def test_slide_mode_on_a_clear_corridor_is_lower_than_the_arc_and_touches_nothing():
+    arc, _ = _carry_of("4k3/8/8/8/8/8/8/1N2K3 w - - 0 1", "b1d2")
+    sl, r = _carry_of("4k3/8/8/8/8/8/8/1N2K3 w - - 0 1", "b1d2", slide=True)
+    assert sl["peak_tcp_mm"] <= arc["peak_tcp_mm"] - 5, (sl, arc)
+    assert not any(v > 0 for v in r.touches.values())
