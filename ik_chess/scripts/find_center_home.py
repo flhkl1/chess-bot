@@ -113,6 +113,7 @@ def main():
     ap.add_argument("--gap", type=float, default=None)
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--step", type=float, default=None, help="grid step in rad for lift (elbow, wrist use 2x); default 0.1, 0.3 with --quick")
+    ap.add_argument("--pan-max", type=float, default=0.35, help="local descent may swing the pan up to +-this many rad (0.35 = 20 deg) to find a feasible pose; the grid itself is at pan 0")
     ap.add_argument("--top", type=int, default=40, help="candidates that get the full evaluation (renders, antitip, limp)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -170,6 +171,19 @@ def main():
                 fails.append(f"r{k} spring")
         hard.viol = viol
         return fails
+
+    def limiting_pair(k, q):
+        """Nearest (arm geom, obstacle geom) pair at pose q for robot k: names and distance (mm)."""
+        import mujoco
+        R.set_poses(w, [q, q])
+        m, d = w.m, w.d
+        best, ft = (9.0, None), np.zeros(6)
+        for ga in geo.arm_col[k]:
+            for go in geo.obst[k]:
+                dist = mujoco.mj_geomDistance(m, d, int(ga), int(go), 0.06, ft)
+                if dist < best[0]:
+                    best = (dist, (m.geom(int(ga)).name or m.body(m.geom_bodyid[ga]).name, m.body(m.geom_bodyid[ga]).name, m.geom(int(go)).name or m.body(m.geom_bodyid[go]).name, m.body(m.geom_bodyid[go]).name))
+        return dict(mm=round(best[0] * 1000, 2), pair=best[1])
 
     def planner_chains(k, q):
         """Skills.leave_home / go_home connectivity between the parked pose q and the ready pose: best chain clearance (m)."""
@@ -265,10 +279,10 @@ def main():
             q, sc, step = q.copy(), sc0, 0.1
             for it in range(60):
                 best = (sc, q)
-                for j in (1, 2, 3):
+                for j in (0, 1, 2, 3):
                     for sg in (-1, 1):
                         qn = q.copy()
-                        qn[j] = np.clip(qn[j] + sg * step, lo4[j], hi4[j])
+                        qn[j] = np.clip(qn[j] + sg * step, lo4[j], hi4[j]) if j else np.clip(qn[0] + sg * step, -a.pan_max, a.pan_max)
                         sn, hfn = viol_score(qn)
                         if sn < best[0] - 1e-9 or (sn <= 1e-6 and not hfn):
                             best = (sn, qn)
@@ -282,9 +296,10 @@ def main():
                     break
             refined_from.append(dict(start=sc0, end=round(sc, 4), q4=np.round(q[:4], 4).tolist()))
             if sc <= 1e-6:       # feasible: explore its neighbourhood for more feasible poses (cost choice)
-                for d in itertools.product((-0.1, 0.0, 0.1), repeat=3):
+                for d in itertools.product((-0.1, 0.0, 0.1), repeat=4):
                     qn = q.copy()
-                    qn[1:4] = np.clip(qn[1:4] + np.array(d), lo4[1:], hi4[1:])
+                    qn[0] = np.clip(qn[0] + 0.5 * d[0], -a.pan_max, a.pan_max)
+                    qn[1:4] = np.clip(qn[1:4] + np.array(d[1:]), lo4[1:], hi4[1:])
                     if not hard([qn, qn]):
                         tau = R.hold_torque(w, 0, spring)
                         h = R.height(geo, 0)
@@ -313,6 +328,8 @@ def main():
     chosen = next((r for r in picks[:5] if r["limp_ok"]), None)
     rows["chosen (centred)"] = chosen
     if not cand:
+        cq = q6(closest[1])
+        closest = closest + (limiting_pair(0, cq),)
         print("NO FEASIBLE POSE. closest (normalised worst violation, q4, violations, fails):", closest, file=sys.stderr, flush=True)
     out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, local_descent=refined_from, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4]) for r in picks[:8]],
                ready=[np.round(x, 3).tolist() for x in ready], seconds=round(time.time() - t0))
