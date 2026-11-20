@@ -131,7 +131,7 @@ def main():
     npz = a.out_prefix + ".trace.npz"
     tr.save(npz)
     try:                       # #109/#111: carry heights, per-trajectory times / jerk / binding limits (empty lists when the old code paths ran)
-        json.dump(dict(runs=[sv.run_log for sv in w.servos], law=[sv.law_log for sv in w.servos], carry=[m.carry_log for m in mos],
+        json.dump(dict(runs=[sv.run_log for sv in w.servos], law=[sv.law_log for sv in w.servos], carry=[m.carry_log for m in mos], place=[m.place_log for m in mos], direct=[(m.direct_log, m.direct_times) for m in mos],
                        env={k: v for k, v in os.environ.items() if k.startswith("IK_")}), open(a.out_prefix + "_runs.json", "w"), default=float)
     except Exception as e_:
         print("runs dump failed:", e_, flush=True)
