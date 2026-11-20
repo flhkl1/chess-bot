@@ -490,6 +490,7 @@ class Player:
                         rec.setdefault("verify", []).append(dict(sq=sq, scan_before_mm=round(prev[sq], 2), scan_after_mm=round(e1["magnitude_mm"], 2),
                                                                  worse=bool(e1["magnitude_mm"] > prev[sq] + 1.0)))
                 self.scan_log.append(rec)
+                break                      # the verifying scan only RECORDS: at most max_n (3) pieces are touched per check
             if not sel:
                 break
             tried |= {sq for sq, _ in sel}
