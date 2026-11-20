@@ -194,7 +194,7 @@ def _tweak_arm(child, arm="short"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
             if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
-                gm.friction = [2.2, 0.08, 0.002]
+                gm.friction = [float(os.environ.get("IK_JAW_MU", "0.3")), 0.08, 0.002]  # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); was 2.2
                 gm.condim = 6
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
@@ -230,7 +230,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
-    spec.option.impratio = 10.0
+    spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
+    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
     W = spec.worldbody
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):

@@ -61,7 +61,6 @@ def test_normal_move_touches_nothing():
     assert r.nontarget_max_disp_mm <= 0.5, r.nontarget_max_disp_mm
 
 
-@pytest.mark.xfail(strict=True, reason="pawn e2e4 release drag 2.14 mm, pre-existing since <=98dad42a; owned by ik-release (remove this marker when fixed)")
 def test_normal_move_does_not_drag_the_released_piece():
     L, w, mos, pl, b = _setup(seed=4)
     pl.touch, pl.handled = {}, set()
