@@ -312,7 +312,14 @@ def main():
     cand.sort(key=lambda t: t[0])
     print(f"{len(cand)} cheap-feasible of {len(lifts)*len(elbs)*len(wrs)}, {time.time()-t0:.0f}s; first-failure histogram {why}", file=sys.stderr, flush=True)
     picks = []
-    for c0, q in cand[: a.top]:
+    EQ = np.array([-0.995, 1.476, 0.782])      # the arm's power-off equilibrium (lift on its stop, forearm folded): poses near it barely move when the servos are switched off
+    pool = list(cand[: a.top]) + sorted(cand, key=lambda t: float(np.linalg.norm(t[1][1:4] - EQ)))[: a.top]
+    seen = set()
+    for c0, q in pool:
+        key = tuple(np.round(q[:4], 4))
+        if key in seen:
+            continue
+        seen.add(key)
         if planner_chains(0, q)[0] < mos[0].min_clear or planner_chains(1, q)[0] < mos[1].min_clear:
             continue
         r = full([q, q], "grid")
@@ -323,19 +330,24 @@ def main():
         picks.append(r)
         print(f"  q={np.round(q[:4], 3).tolist()} score {r['score']:.3f} Mpush {r['robots'][0]['antitip']['M_push30']} retreat {r['robots'][0]['retreat']['M_peak']} occl {r['occlusion']['fused_all_cams']}", file=sys.stderr, flush=True)
     picks.sort(key=lambda r: r["score"])
-    for i, r in enumerate(picks[:5]):                      # power-loss safety for the best few; take the first that passes
+    n_ok = 0
+    for i, r in enumerate(picks[:40]):                     # power-loss safety, best score first, until 3 pass
         qs = [np.array(x) for x in r["q"]]
         lr = {f: R.limp_sim(w, qs, spring, geo, friction=f) for f in (0.0, 1.0)}
         r["limp"] = dict(touches=sorted({str(t) for v in lr.values() for t in v["touches"]}), moved=max(max(v["moved"]) for v in lr.values()),
                          min_clear=min(v["min_clear"] for v in lr.values()), settled=all(v["settled"] for v in lr.values()))
         r["limp_ok"] = not r["limp"]["touches"] and r["limp"]["min_clear"] >= R.CLEAR_MIN / 3
-    chosen = next((r for r in picks[:5] if r["limp_ok"]), None)
+        print(f"  limp q={np.round(r['q'][0][:4], 3).tolist()} ok={r['limp_ok']} {r['limp']}", file=sys.stderr, flush=True)
+        n_ok += bool(r["limp_ok"])
+        if n_ok >= 3:
+            break
+    chosen = next((r for r in picks[:40] if r.get("limp_ok")), None)
     rows["chosen (centred)"] = chosen
     if not cand:
         cq = q6(closest[1])
         closest = closest + (limiting_pair(0, cq),)
         print("NO FEASIBLE POSE. closest (normalised worst violation, q4, violations, fails):", closest, file=sys.stderr, flush=True)
-    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, local_descent=refined_from, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4]) for r in picks[:8]],
+    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, local_descent=refined_from, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4], robots=r["robots"][:1]) for r in picks[:40] if "limp" in r],
                ready=[np.round(x, 3).tolist() for x in ready], seconds=round(time.time() - t0))
     line = json.dumps(out, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
     if a.out:
