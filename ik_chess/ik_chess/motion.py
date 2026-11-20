@@ -867,6 +867,16 @@ class Motion:
                 return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
             return self.travel(top_tcp, plan["yaw"], t_top, g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
 
+    def _bridge(self, q0, mids, qg, g, held, rel):
+        """Joint-space bridge q0 -> mids -> qg with its clearance checked over the WHOLE path, the CURRENT pose included (it was left out, so a bridge that starts in contact with a
+        neighbour and swings away reported 1000 mm), held piece included, at 0.03 rad. Returns (pts with pts[0] = q0, clearance)."""
+        pts, prev = [np.append(np.asarray(q0, float)[:5], g)], q0
+        for q in mids + [qg]:
+            pts += self._joint_path(prev, np.asarray(q, float), n_per_rad=30)
+            prev = q
+        pts = [np.append(p[:5], g) for p in pts]
+        return pts, self.check_leaving(pts, held, rel)
+
     def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
@@ -940,12 +950,7 @@ class Motion:
             q0 = self.q_now()
             qg = np.append(np.asarray(q_goal, float)[:5], g)
             for mids in self._mids(q0, qg):
-                pts, prev = [], q0
-                for q in mids + [qg]:
-                    pts += self._joint_path(prev, np.asarray(q, float), n_per_rad=30)
-                    prev = q
-                pts = [np.append(p[:5], g) for p in pts]
-                cl = self.check_leaving(pts, held, rel)
+                pts, cl = self._bridge(q0, mids, qg, g, held, rel)
                 if self.log_ik and cl < self.min_clear:
                     worst = (1.0, None)
                     for qq in self.densify(pts):
@@ -955,7 +960,7 @@ class Motion:
                     self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm")
                 self.log(f"{label}: joint bridge ({len(mids)} mids): clearance {cl*1000:.1f} mm")
                 if cl >= self.min_clear:
-                    return pts
+                    return pts[1:]          # (pts[0] is the current pose, included only so that the check covers the START of the path)
         raise Fail(label, "no clear transport path")
 
 

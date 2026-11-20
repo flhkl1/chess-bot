@@ -428,6 +428,8 @@ class Servo:
                 cl_e = np.asarray(chk(spl(sdn)))
                 bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
                 return cl_e, bf
+            if float(cl_p[0]) < -0.0006:
+                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused")
             cl_e, badf = _bad(sp)
             if badf.any():
                 # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
