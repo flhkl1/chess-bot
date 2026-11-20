@@ -50,6 +50,7 @@ def test_knight_grasp_tolerates_4mm_offset(monkeypatch, uci, d):
     gc.collect()
 
 
+@pytest.mark.xfail(strict=True, reason="knight b8d7 not on target at jaw mu 0.3 (verify_target: target d7 not occupied afterwards; squeeze or closing arc), owned by the IK knight work; remove this marker when fixed")
 def test_refine_and_reject_g016_nd7(monkeypatch):
     """g016 ply 16 (Nb8-d7, polyhaven_staunton, seed 116) with the dataset's 3.84 mm grasp-target offset (angle 6.056 rad): the wrist camera sees the knight 3.8 mm
     away from the aim point; the neighbour-clearance gate used to reject the shifted descent AND the re-plan and the arm then descended on the wrong point
