@@ -310,7 +310,7 @@ def main():
                         cand.append((h / 0.4 + 4 * np.abs(tau).sum() / STALL + 6 * np.abs(tau).max() / STALL + 0.25 * R.trip_time(qn, ready[0]) + 4 * max(0, float(w.d.site_xpos[w.meta["robots"][0]["site"]][2]) - 0.25), qn))
         print("local descent:", refined_from, file=sys.stderr, flush=True)
     # fine seed grid around the power-off equilibrium (lift on its stop, forearm folded): at pan 0 a pose far from it falls onto the board/pieces when the servos lose power (limp test)
-    for lift, el, wr in itertools.product((lo4[1], lo4[1] + 0.05), np.arange(1.2, hi4[2] + 1e-9, 0.05), np.arange(0.2, 1.3, 0.1)):
+    for lift, el, wr in itertools.product((lo4[1], lo4[1] + 0.05), np.arange(1.2, hi4[2] + 1e-9, 0.05), np.r_[np.arange(-1.57, -1.1, 0.1), np.arange(0.2, 1.3, 0.1)]):      # wrist -1.57..-1.2: gripper curled back (limp_scan.py: the only family that does not land on the pieces)
         q = q6([0.0, lift, el, wr])
         if hard([q, q]):
             continue
@@ -321,7 +321,8 @@ def main():
     print(f"{len(cand)} cheap-feasible of {len(lifts)*len(elbs)*len(wrs)}, {time.time()-t0:.0f}s; first-failure histogram {why}", file=sys.stderr, flush=True)
     picks = []
     EQ = np.array([-0.995, 1.476, 0.782])      # the arm's power-off equilibrium (lift on its stop, forearm folded): poses near it barely move when the servos are switched off
-    pool = list(cand[: a.top]) + sorted(cand, key=lambda t: float(np.linalg.norm(t[1][1:4] - EQ)))[: a.top]
+    curled = [t for t in cand if t[1][3] <= -1.1 and t[1][2] >= 1.2 and t[1][1] <= lo4[1] + 0.06]
+    pool = list(cand[: a.top]) + curled + sorted(cand, key=lambda t: float(np.linalg.norm(t[1][1:4] - EQ)))[: a.top]
     seen = set()
     for c0, q in pool:
         key = tuple(np.round(q[:4], 4))
@@ -339,7 +340,7 @@ def main():
         print(f"  q={np.round(q[:4], 3).tolist()} score {r['score']:.3f} Mpush {r['robots'][0]['antitip']['M_push30']} retreat {r['robots'][0]['retreat']['M_peak']} occl {r['occlusion']['fused_all_cams']}", file=sys.stderr, flush=True)
     picks.sort(key=lambda r: r["score"])
     n_ok = 0
-    for i, r in enumerate(picks[:40]):                     # power-loss safety, best score first, until 3 pass
+    for i, r in enumerate(picks[:60]):                     # power-loss safety, best score first, until 3 pass
         qs = [np.array(x) for x in r["q"]]
         lr = {f: R.limp_sim(w, qs, spring, geo, friction=f) for f in (0.0, 1.0)}
         r["limp"] = dict(touches=sorted({str(t) for v in lr.values() for t in v["touches"]}), moved=max(max(v["moved"]) for v in lr.values()),
@@ -349,13 +350,13 @@ def main():
         n_ok += bool(r["limp_ok"])
         if n_ok >= 3:
             break
-    chosen = next((r for r in picks[:40] if r.get("limp_ok")), None)
+    chosen = next((r for r in picks[:60] if r.get("limp_ok")), None)
     rows["chosen (centred)"] = chosen
     if not cand:
         cq = q6(closest[1])
         closest = closest + (limiting_pair(0, cq),)
         print("NO FEASIBLE POSE. closest (normalised worst violation, q4, violations, fails):", closest, file=sys.stderr, flush=True)
-    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, local_descent=refined_from, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4], robots=r["robots"][:1]) for r in picks[:40] if "limp" in r],
+    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, local_descent=refined_from, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4], robots=r["robots"][:1]) for r in picks[:60] if "limp" in r],
                ready=[np.round(x, 3).tolist() for x in ready], seconds=round(time.time() - t0))
     line = json.dumps(out, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
     if a.out:
