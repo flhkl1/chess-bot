@@ -48,7 +48,6 @@ for sq in ("e2", "a1", "e1", "d1", "g1"):                                   # pa
     mo._open(mo.grasp_plan["g_open"])
     mo.held = None
     mo.go_home()
-    break if False else None
     # reset the world so the next piece starts from the standard setup
     w.setup(b)
     pl.reset(b)
