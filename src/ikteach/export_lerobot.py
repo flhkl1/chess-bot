@@ -157,9 +157,11 @@ def render_episode(args):
             rend.update_scene(d, camera=cam)
             out[key].append(rend.render().copy())
     import gc
+    import hashlib
+    hh = [hashlib.sha256(np.concatenate([out['overhead'][i], out['wrist'][i]]).tobytes()).hexdigest()[:16] for i in (0, len(Q) - 1)]
     n_rend = sum(1 for o in gc.get_objects() if isinstance(o, mujoco.Renderer))
     import os
-    return ply_n, {k: np.stack(v) for k, v in out.items()}, time.time() - t0, dict(pid=os.getpid(), rss=rss_mb(), renderers=n_rend)
+    return ply_n, {k: np.stack(v) for k, v in out.items()}, time.time() - t0, dict(pid=os.getpid(), rss=rss_mb(), renderers=n_rend, frame_sha=hh)
 
 
 _G = {}
@@ -184,6 +186,8 @@ def main():
     ap.add_argument("--plies", type=int, nargs="*", help="only these ply numbers (default all)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--part-size", type=int, default=25, help="episodes per dataset part: lerobot's RAM grows by about 0.08 GB per episode written to one dataset (65 episodes hit 9 GB), so parts are merged later with merge_datasets.py")
+    ap.add_argument("--episodes", type=int, nargs=2, metavar=("A", "B"), help="export only the accepted episodes A..B-1 of the game list (a PART job); the filter, the numbering and the provenance are the same as in a whole-game job")
+    ap.add_argument("--exact-out", action="store_true", help="write the dataset to --out itself (no _pNN suffix): one part per job")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--stream", action="store_true", help="lerobot streaming encoding (needs a large --queue and RAM; the PNG writer threads were safer)")
     ap.add_argument("--writer-threads", type=int, default=4, help="PNG writer threads when not streaming")
@@ -212,7 +216,7 @@ def main():
     parts_done = []
 
     def new_part(k):
-        root = a.out.parent / f"{a.out.name}_p{k:02d}"
+        root = a.out if a.exact_out else a.out.parent / f"{a.out.name}_p{k:02d}"
         if root.exists():
             raise SystemExit(f"{root} exists; refusing to overwrite")
         kw = {"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}
@@ -243,6 +247,7 @@ def main():
             yield q.popleft().result()
 
     part = 0
+    acc_i = 0                                           # accepted episodes seen so far, over all games of this job
     root, ds = new_part(part)
     labels, games, rejected_all, rejected = {}, {}, [], []
     n_total = 0
@@ -282,8 +287,13 @@ def main():
                 if verdict[n]:
                     rejected.append(dict(game=prefix.name, ply=n, san=p["san"], reasons=verdict[n]))
             plies = [p for p in plies if a.keep_rejected or not verdict[p["ply"]]]
+            n_acc_game = len(plies)
+            if a.episodes:
+                plies = plies[max(0, a.episodes[0] - acc_i):max(0, a.episodes[1] - acc_i)]
+            first_idx = max(0, (a.episodes[0] - acc_i) if a.episodes else 0)
+            acc_i += n_acc_game
             jobs = [(str(a.ik_root), str(prefix), p["ply"], eps[p["ply"]]["arm"], tuple(a.size)) for p in plies]
-            for ply_n, im, t_render, wstat in ordered(ex, jobs, a.workers):
+            for k_in_game, (ply_n, im, t_render, wstat) in enumerate(ordered(ex, jobs, a.workers)):
                 ep, pl = eps[ply_n], next(p for p in plies if p["ply"] == ply_n)
                 S, A = resample(ep["state"], g.period), resample(ep["action"], g.period)
                 t1 = time.time()
@@ -293,7 +303,7 @@ def main():
                 t2 = time.time()
                 ds.save_episode()
                 T_ACC.append((len(S), t_render, t2 - t1, time.time() - t2))
-                labels[len(labels)] = dict(game=prefix.name, ik_pin_commit=game_pin, jaw_mu=jaw_mu, noslip_iterations=noslip, wrist_mount=wrist_mount, arbiter_commit=games[prefix.name]["arbiter_commit"],
+                labels[len(labels)] = dict(game_episode_index=first_idx + k_in_game, frame_sha256=wstat["frame_sha"], game=prefix.name, ik_pin_commit=game_pin, jaw_mu=jaw_mu, noslip_iterations=noslip, wrist_mount=wrist_mount, arbiter_commit=games[prefix.name]["arbiter_commit"],
                                            hold_oracle=games[prefix.name]["hold_oracle"], boardscan=bool((g.log.get("args") or {}).get("boardscan")),
                                            ply=ply_n, san=pl["san"], kind=pl["kind"], task=ep["task"], arm=ep["arm"], piece=ep["piece"],
                                            success=bool(pl["ok"]), first_try=bool(pl["first_try_ok"]), retries=pl["retries"],
@@ -306,7 +316,7 @@ def main():
                 n_total += 1
                 print(f"{prefix.name} ply {ply_n} {pl['san']}: {len(S)} frames, ok={pl['ok']}", flush=True)
                 print(f"MEM episode {n_total} main_rss_mb {rss_mb():.0f} worker_pid {wstat['pid']} worker_rss_mb {wstat['rss']:.0f} live_renderers {wstat['renderers']}", flush=True)
-                if len(labels) >= a.part_size:
+                if not a.exact_out and len(labels) >= a.part_size:
                     close_part(root, ds, labels, games, rejected)
                     part += 1
                     root, ds = new_part(part)

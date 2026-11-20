@@ -19,6 +19,8 @@ R = Path(__file__).resolve().parents[2]
 D = R / "data" / "ikteach"
 PY = "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python"
 STATE = D / "pipeline_state.json"
+PART_EPISODES = 10          # episodes per export job (per-part jobs: every process starts fresh and stays small)
+EXPORT_MEM = "6G"             # per-part request: set from the measured per-part peak plus about 50% (see RESULTS notes in the README)
 SKIP = {"chunk05/g010", "chunk05/g012", "chunk05/g014"}   # exported and shipped by hand (g011, g013, g015 failed and go through the pipeline)
 
 
@@ -48,6 +50,22 @@ def pin_root(pre):
     return D / "pin"
 
 
+def n_accepted(pre):
+    """How many episodes the exporter will write for this game: the same accept filter over the same audit, touch and perturbation files."""
+    sys.path.insert(0, str(R / "src" / "ikteach"))
+    from export_lerobot import accept
+    L = json.load(open(str(pre) + "_log.json"))["plies"]
+    v = json.load(open(str(pre) + "_arbiter.json"))["violations"]
+    t = json.load(open(str(pre) + "_touch.json"))["plies"]
+    pert = json.load(open(str(pre) + "_perturb.json"))["plies"]
+    n = 0
+    for pl in L:
+        vs = [x for x in v if x.get("ply") == pl["ply"]]
+        corr = bool(pl["retries"] or any(z.get("adjusted") for z in pl.get("adjusts", [])))
+        n += 0 if accept(pl, vs, str(pl["ply"]) in pert, corr, touch=t.get(str(pl["ply"]))) else 1
+    return n
+
+
 def wrist_hw(pre):
     """IK_WRIST_HW the game was played with: its wrist frames must be rendered with the same camera mount."""
     pj = json.load(open(str(pre) + "_perturb.json")) if Path(str(pre) + "_perturb.json").exists() else {}
@@ -72,20 +90,59 @@ def main():
                 if key in SKIP or time.time() - tr.stat().st_mtime < 90 or not Path(str(pre) + "_log.json").exists():
                     continue
                 s = st.setdefault(key, dict(stage="new", job=None, tries=0))
-                if s["stage"] == "complete" or s["stage"] == "gave_up":
+                if s["stage"] in ("complete", "gave_up", "raw_only"):
                     continue
-                if s["stage"] in ("audit", "touch", "export"):          # a job is in flight: poll it (audited / touched games are waiting for a free slot)
+                if s["stage"] == "export":                              # per-part export jobs
+                    parts = s["parts"]
+                    for p in parts:
+                        if p["state"] == "run":
+                            stt = job_state(p["job"])
+                            if stt == "done":
+                                p["state"] = "done"
+                                changed = True
+                            elif stt in ("failed", "cancelled"):
+                                p["tries"] += 1
+                                p["state"], p["job"] = "todo", None
+                                changed = True
+                                print(f"{time.strftime('%H:%M')} {key}: part {p['k']} job {stt}, retry {p['tries']}", flush=True)
+                                if p["tries"] > 3:
+                                    s["stage"] = "gave_up"
+                                    print(f"{time.strftime('%H:%M')} {key}: GAVE UP", flush=True)
+                    if s["stage"] == "gave_up":
+                        continue
+                    if all(p["state"] == "done" for p in parts):
+                        s["stage"] = "complete"
+                        changed = True
+                        print(f"{time.strftime('%H:%M')} {key}: complete ({len(parts)} parts)", flush=True)
+                        continue
+                    for p in parts:
+                        if p["state"] != "todo":
+                            continue
+                        n_run = sum(1 for v in st.values() if v["stage"] == "export" for q in v["parts"] if q["state"] == "run")
+                        others_waiting = any(" queued " in l and "chess-bot-ikvla" not in l for l in sh(["dibs", "queue"]).splitlines())
+                        if n_run >= (a.max_exports if others_waiting else a.max_exports + 1):
+                            break                                             # throttle: part jobs in flight
+                        out = D / f"ds_{ch}_{g}_p{p['k']:02d}"
+                        shutil.rmtree(out, ignore_errors=True)                # partial output of a failed attempt
+                        p["job"] = submit(["-p", "2", "--cpus", "1", "--mem", EXPORT_MEM, "--vram", "700M", "--time", "30m", "--name", f"export-{ch}-{g}-p{p['k']:02d}", "--", "env", "MUJOCO_GL=egl",
+                                           f"IK_WRIST_HW={wrist_hw(pre)}", PY, str(R / "src/ikteach/export_lerobot.py"), "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre),
+                                           "--out", str(out), "--exact-out", "--episodes", str(p["k"] * PART_EPISODES), str((p["k"] + 1) * PART_EPISODES), "--workers", "1", "--crf", "38"])
+                        p["state"] = "run"
+                        changed = True
+                        print(f"{time.strftime('%H:%M')} {key}: part {p['k']} submitted job {p['job']}", flush=True)
+                    continue
+                if s["stage"] in ("audit", "touch"):          # a job is in flight: poll it (audited / touched games are waiting for a free slot)
                     stt = job_state(s["job"])
                     if stt in ("queued", "running", "unknown"):
                         continue
                     if stt == "done":
-                        s["stage"] = {"audit": "audited", "touch": "touched", "export": "complete"}[s["stage"]]
+                        s["stage"] = {"audit": "audited", "touch": "touched"}[s["stage"]]
                         s["tries"] = 0
                         changed = True
                         print(f"{time.strftime('%H:%M')} {key}: {s['stage']}", flush=True)
                         continue
                     s["tries"] += 1                                         # failed / cancelled: resubmit the same stage
-                    s["stage"] = {"audit": "new", "touch": "audited", "export": "touched"}[s["stage"]]
+                    s["stage"] = {"audit": "new", "touch": "audited"}[s["stage"]]
                     print(f"{time.strftime('%H:%M')} {key}: job {s['job']} {stt}, retry {s['tries']}", flush=True)
                     if s["tries"] > 3:
                         s["stage"] = "gave_up"
@@ -106,16 +163,11 @@ def main():
                 elif s["stage"] == "touched":
                     if (D / "HOLD_EXPORTS").exists():
                         continue                                              # exports of jaw-mu 2.2 games are on hold; audit and touch go on
-                    n_exp = sum(1 for v in st.values() if v["stage"] == "export")
-                    others_waiting = any(" queued " in l and "chess-bot-ikvla" not in l for l in sh(["dibs", "queue"]).splitlines())
-                    if n_exp >= (a.max_exports if others_waiting else a.max_exports + 1):
-                        continue                                              # throttle: exports ask for 8 GB each
-                    for p in D.glob(f"ds_{ch}_{g}_p*"):
-                        shutil.rmtree(p, ignore_errors=True)                  # partial output of a failed export
-                    s["job"] = submit(["-p", "2", "--cpus", "2", "--mem", "10G", "--vram", "700M", "--time", "60m", "--name", f"export-{ch}-{g}", "--", "env", "MUJOCO_GL=egl", f"IK_WRIST_HW={wrist_hw(pre)}", PY,
-                                       str(R / "src/ikteach/export_lerobot.py"), "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre),
-                                       "--out", str(D / f"ds_{ch}_{g}"), "--workers", "1", "--crf", "38", "--part-size", "25"])
+                    n = n_accepted(pre)
+                    s["parts"] = [dict(k=k, job=None, state="todo", tries=0) for k in range((n + PART_EPISODES - 1) // PART_EPISODES)]
                     s["stage"] = "export"
+                    s["job"] = None
+                    print(f"{time.strftime('%H:%M')} {key}: {n} accepted episodes -> {len(s['parts'])} part jobs of {PART_EPISODES}", flush=True)
                 changed = True
                 print(f"{time.strftime('%H:%M')} {key}: submitted {s['stage']} job {s['job']}", flush=True)
         if changed:

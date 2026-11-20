@@ -9,7 +9,7 @@ while true; do
   for m in "$D"/ds_*_rejected.json; do
     [ -e "$m" ] || continue
     base=$(basename "$m" _rejected.json)
-    parts=$(ls -d "$D/${base}"_p* 2>/dev/null)
+    if [ -d "$D/$base" ]; then parts="$D/$base"; else parts=$(ls -d "$D/${base}"_p* 2>/dev/null); fi
     [ -n "$parts" ] || continue
     ok=1
     for p in $parts; do
