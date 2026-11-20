@@ -22,6 +22,9 @@ V_NEAR = 0.25             # m/s TCP speed near neighbours
 NEAR_CLEAR = 0.015        # m planned clearance below which V_NEAR applies
 TIP_ZONE = 0.010          # m: base height above the board below which the tip-over limit applies
 SMOOTH_S = 0.05           # s, length of each of the two moving-average passes
+RETREAT_V = float(__import__("os").environ.get("IK_RETREAT_V", "0.10"))     # m/s: TCP speed cap while the open gripper leaves a just-released piece (first RETREAT_H of the retreat); 0 = off
+PRESS_V = float(__import__("os").environ.get("IK_PRESS_V", "0.08"))       # m/s: TCP speed cap over the last RETREAT_H of the approach to the clock button; 0 = off
+RETREAT_H = 0.03          # m above the release pose
 NV = 40                   # velocity grid per path point
 
 
@@ -85,7 +88,7 @@ def _interval_norm(u, h, A):
 class PathLimits:
     """Everything that depends on the geometric path only (not on the time law), on a grid of n points."""
 
-    def __init__(self, sp, S, tm, fk, vmax, held: HeldPiece = None, clear_fn=None, n=None, tau_frac=1.0):
+    def __init__(self, sp, S, tm, fk, vmax, held: HeldPiece = None, clear_fn=None, n=None, tau_frac=1.0, kind=None):
         if held is not None and held.axis_a is None:
             raise ValueError(f"no measured slip limit for a {held.typ} at jaw mu {held.mu}: run scripts/grip_probe.py and merge it into assets/slip_table.json")
         n = int(n or np.clip(S / 0.004, 120, 400))
@@ -125,6 +128,12 @@ class PathLimits:
         if clear_fn is not None:
             self.near = np.asarray(clear_fn(q), float) < NEAR_CLEAR
             self.vcap = np.where(self.near, np.minimum(self.vcap, V_NEAR / np.maximum(spd_tcp, 1e-9)), self.vcap)
+        if kind == "retreat" and RETREAT_V > 0:        # the open jaws are still beside the piece just put down (0.5 mm drags in the final 20-ply game): leave it slowly
+            lift = (P[:, 2] - P[0, 2]) < RETREAT_H
+            self.vcap = np.where(lift, np.minimum(self.vcap, RETREAT_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
+        if kind == "press" and PRESS_V > 0:           # the last 3 cm onto the clock button: arrive slowly (a 0.7 mm brush that did not register a press in the final 20-ply game)
+            near_end = (P[:, 2] - P[-1, 2]) < RETREAT_H
+            self.vcap = np.where(near_end, np.minimum(self.vcap, PRESS_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
         self.held = held
         if held is not None:
             cog = P + np.einsum("kij,j->ki", Rm, held.cog_local)
@@ -241,9 +250,9 @@ def binding(pl: PathLimits, t, s, q=None):
     return out
 
 
-def plan(sp, S, tm, fk, vmax, held=None, clear_fn=None, dt=0.02, tau_frac=1.0, max_iter=6):
+def plan(sp, S, tm, fk, vmax, held=None, clear_fn=None, dt=0.02, tau_frac=1.0, max_iter=6, kind=None):
     """-> (t (M,), q (M,6), info dict). Shrinks the budget until the smoothed stream passes the exact check (torque from finite differences of the stream)."""
-    pl = PathLimits(sp, S, tm, fk, vmax, held, clear_fn, tau_frac=tau_frac)
+    pl = PathLimits(sp, S, tm, fk, vmax, held, clear_fn, tau_frac=tau_frac, kind=kind)
     frac = 1.0
     for it in range(max_iter):
         v, t = pl.profile() if frac == 1.0 else _scaled_profile(pl, frac)

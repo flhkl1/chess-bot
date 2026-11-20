@@ -488,7 +488,7 @@ class Servo:
                     except TorqueInfeasible:
                         t_old = None
                 t_, q_, info = timelaw.plan(sp, S[-1], self._torque_model(), self._fk_pr, _VM, held=getattr(self, "held_info", None),
-                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt)
+                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt, kind=getattr(self, "run_kind", None))
                 info.update(T_minjerk=t_old, kind=getattr(self, "run_kind", "?"), tcp_len=float(tcp_len), held=getattr(self, "held_info", None) is not None)
                 if float(t_[-1]) > self.TOPP_MAX_X_NOM * T_nom:       # a path whose gravity torque alone is near the budget leaves ~0.25 N.m of room: the profile crawls (87-126 s approaches seen in the 17-ply TOPP-only run): use the proven law, which refuses past MAX_STRETCH
                     raise RuntimeError(f"time law {float(t_[-1]):.1f} s is over {self.TOPP_MAX_X_NOM:g}x the nominal {T_nom:.1f} s")
