@@ -696,6 +696,12 @@ TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
+SEAT = _os_mod.environ.get("IK_SEAT", "1") == "1"                         # lower the held piece onto the board (contact) before the release
+SEAT_MAX = float(_os_mod.environ.get("IK_SEAT_MAX", "0.005"))             # m: furthest below the planned height
+SEAT_SPEED = float(_os_mod.environ.get("IK_SEAT_SPEED", "0.004"))         # m/s
+SEAT_PRESS = float(_os_mod.environ.get("IK_SEAT_PRESS", "0.0005"))        # m: further after the first contact
+STEP_OFF = _os_mod.environ.get("IK_STEP_OFF", "1") == "1"                # after the release, move the open gripper off the fixed pad before the retreat
+STEP_OFF_MAX = float(_os_mod.environ.get("IK_STEP_OFF_MAX", "0.0035"))   # m
 PRESS_SPEED = 0.35      # rad/s while pressing a button
 SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
@@ -1044,6 +1050,66 @@ class Skills(Motion):
                 best = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, blocked=True)
         return best
 
+    def _seat(self, name, plan, target_xy, qs):
+        """The held piece hangs a few mm above the board (it slides up in the foam pads while the jaws close and the arm lifts it; the planned height assumes it did not: queen 3.7 mm,
+        king 2-3.4 mm in the 30-ply audit), so the release is a drop that tilts it and shifts it 3-4 mm. Lower the gripper slowly (SEAT_SPEED) until the piece's base touches
+        the board (the sim's piece-board contact stands for the load / joint-error rise a real servo shows), press SEAT_PRESS further so a tilted base sits flat, then release."""
+        if not SEAT:
+            return
+        w, srv = self.w, self.srv
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        surf = self.cl.surf_g
+
+        def seated():
+            for i in range(w.d.ncon):
+                c = w.d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if (g1 in gs and g2 in surf) or (g2 in gs and g1 in surf):
+                    return True
+            return False
+        if seated():
+            return
+        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.z_top, np.asarray(qs[-1], float)[:5], base_z=w.L.board_top + PLACE_LIFT - SEAT_MAX)
+        if qd is None:
+            return
+        q0 = srv.q_cmd.copy()
+        q1 = np.append(np.asarray(qd[-1], float)[:5], q0[5])
+        n = max(1, int(SEAT_MAX / SEAT_SPEED / srv.dt))
+        extra = None
+        for k in range(1, n + 1):
+            srv.tick(q0 + (q1 - q0) * (k / n))
+            if extra is None and seated():
+                extra = k + max(1, int(SEAT_PRESS / SEAT_SPEED / srv.dt))
+            if extra is not None and k >= extra:
+                break
+        self.log(f"release: {name} seated after {k} of {n} steps ({1000 * SEAT_MAX * k / n:.1f} mm below the planned height){'' if extra is not None else ' WITHOUT contact'}")
+        srv.wait(0.1)
+
+    def _step_off(self, name, plan, target_xy, qs, g_ret):
+        """Release done, jaws open: slide the whole gripper along the jaw axis, AWAY from the fixed pad, by about half the open slack, so that neither pad touches the
+        piece. A tilted king/queen leans on the fixed pad (foam, friction 2.2) after the opening; the straight retreat then rubs it, tilts it to 12 deg and slides it
+        up to 9 mm. Returns the (shifted) place column to retreat along, or the unshifted one when there is no room or the shifted pose is not clear."""
+        if not STEP_OFF:
+            return qs
+        typ, gh, rg, hh = self.spec(name)
+        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])          # from the piece towards the fixed pad (tcp_from_center)
+        slack = self.gap_of(g_ret) - 2 * rg
+        s = min(STEP_OFF_MAX, 0.45 * slack)
+        if s < 0.0008:
+            return qs
+        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s * j, plan["yaw"], plan["tilt"], self.z_top, np.asarray(qs[-1], float)[:5])
+        if qs2 is None:
+            return qs
+        rows = self.with_g([qs2[-1]], g_ret)
+        c = self.check(self.with_g(qs2, g_ret), None, None, (name,))
+        if c < self.min_clear:
+            self.log(f"release: step-off of {1000 * s:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
+            return qs
+        self._go(rows)                                                      # one small rest-to-rest move on the board, then the settle
+        self.srv.wait(0.3)
+        self.log(f"release: {name}: gripper stepped {1000 * s:.1f} mm off the fixed pad")
+        return qs2
+
     def place(self, target_xy, where=None, target_label=None):
         """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
         w = self.w
@@ -1062,7 +1128,9 @@ class Skills(Motion):
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
+        self._seat(name, plan, target_xy, qs)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
+        xy_pre = w.pos(name)[:2].copy()
         z_pre, tilt_pre = float(w.pos(name)[2] - w.L.board_top) * 1000, float(w.tilt_deg(name))      # diagnostics: height of the piece above the board and its tilt in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
@@ -1103,7 +1171,10 @@ class Skills(Motion):
                     self.srv.tick(qq)
         if w.pos(name)[2] > zb_ + 0.006:
             raise Fail("release", f"{name} stuck in the gripper")
-        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
+        g_ret = max(g_rel, float(self.srv.q_cmd[5]))
+        if self.spec(name)[0] != "knight":                   # the knight release is handled above (wedged head); no step-off there
+            qs = self._step_off(name, plan, target_xy, qs, g_ret)
+        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), open_shift_mm=(round(float((w.pos(name)[:2] - xy_pre) @ np.array([np.cos(plan['yaw']), np.sin(plan['yaw'])]) * 1000), 1), round(float((w.pos(name)[:2] - xy_pre) @ np.array([-np.sin(plan['yaw']), np.cos(plan['yaw'])]) * 1000), 1)), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
                                    tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0)))
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"
@@ -1115,7 +1186,7 @@ class Skills(Motion):
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
         # the retreat keeps the jaw as wide as it is NOW: the touch loop above may have opened it beyond g_rel, and a retreat row at g_rel would close it
         # again onto the piece (king ply 37: grip 0.335 -> 0.153 in 0.2 s, the jaw tilted the king to 10 deg and slid it 5-6 mm)
-        self._go(self.with_g(qs[::-1], max(g_rel, float(self.srv.q_cmd[5]))), defer=True)
+        self._go(self.with_g(qs[::-1], g_ret), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
 
