@@ -746,11 +746,11 @@ KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
 PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
-SEAT = _os_mod.environ.get("IK_SEAT", "1") == "1"                         # lower the held piece onto the board (contact) before the release
+SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_MAX = float(_os_mod.environ.get("IK_SEAT_MAX", "0.005"))             # m: furthest below the planned height
 SEAT_SPEED = float(_os_mod.environ.get("IK_SEAT_SPEED", "0.004"))         # m/s
 SEAT_PRESS = float(_os_mod.environ.get("IK_SEAT_PRESS", "0.0005"))        # m: further after the first contact
-STEP_OFF = _os_mod.environ.get("IK_STEP_OFF", "1") == "1"                # after the release, move the open gripper off the fixed pad before the retreat
+STEP_OFF = _os_mod.environ.get("IK_STEP_OFF", "0") == "1"                # after the release, move the open gripper off the fixed pad before the retreat
 STEP_OFF_MAX = float(_os_mod.environ.get("IK_STEP_OFF_MAX", "0.0035"))   # m
 PRESS_SPEED = 0.35      # rad/s while pressing a button
 SLOW_FRAC = 0.25         # fraction of free-space speed near contact
