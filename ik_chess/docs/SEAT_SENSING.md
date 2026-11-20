@@ -40,3 +40,12 @@ the free-descent drift is under 0.2 % (2 units). Real `Present_Load` noise is un
 about 6-8 units on the real arm.
 **To measure on the bench** (Phase after the build): log `Present_Load` and `Present_Position` of shoulder_lift and elbow_flex at 50 Hz while descending at 4 mm/s onto the board with a piece held, pressing 2 mm
 past contact; report free-descent mean and spread, the step at contact, and the load at the 2 mm press. Set `IK_SEAT_F_THR` (converted to units) to half the step, above 5 sigma of the free-descent spread.
+
+## Status: parked, default off (2026-11-20)
+
+- **Ke2 drag (dcc3feba, `release_cases king_e2`, mu 0.3):** without the seat the king is released 4.2 mm above the board; the pad (`r1_gripper/295`) lifts it to 3.0 mm and drops it during the retreat (ticks 10-13), 3.98 mm drag, final error 5.7 mm.
+  With `IK_SEAT=1 IK_SEAT_SENSE=load IK_SEAT_PRESS=0.002` the king is released pressed to the board: drag 0.15 mm, final error 2.9 mm. The drag is in the retreat, not the jaw opening (the opening shift is 1.3 mm, the retreat adds the rest).
+- **8-ply AlphaZero runs, load against oracle (frozen 623522b7, mu 0.3):** placement per ply, load vs oracle (mm): 2.3/2.1, 1.3/1.0, 4.3/4.2, 3.5/2.7, 3.8/3.6, 1.5/0.9, 3.0/2.7, 0.6/0.6 (means 2.54 vs 2.22); no drag in either run.
+  Per-ply differences are 0.0-0.8 mm (plies 4 and 6 exceed 0.5 mm; the runs diverge physically after the first differing release, so single plies are not a like-for-like comparison).
+- **Integrated tip (motion agent, 20-ply, mu 0.3, fixed-pad-first):** oracle seat adds little (mean placement 1.7 vs 1.8 mm, max 6.4 vs 5.5, 11 % more time); it fixes the Nxd5 knight (5.5 -> 1.4 mm).
+- Decision: not in the default configuration; keep the option for drags that remain (kings). Tests: `tests/test_seat_sense.py`.
