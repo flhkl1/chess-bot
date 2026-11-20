@@ -83,6 +83,8 @@ class PathLimits:
     """Everything that depends on the geometric path only (not on the time law), on a grid of n points."""
 
     def __init__(self, sp, S, tm, fk, vmax, held: HeldPiece = None, clear_fn=None, n=None, tau_frac=1.0):
+        if held is not None and held.a_shear <= G:
+            raise ValueError(f"squeeze too weak to hold the piece even at rest: 2 mu N / (m SAFETY) = {held.a_shear:.1f} m/s2 <= g (mu {held.mu}, N {held.grip_n} N per pad, {held.mass * 1000:.0f} g)")
         n = int(n or np.clip(S / 0.004, 120, 400))
         self.S, self.n = S, n
         self.s = np.linspace(0.0, S, n)
@@ -273,3 +275,15 @@ def _scaled_profile(pl, frac):
         return pl.profile()
     finally:
         pl.LO, pl.HI, pl.mvc = LO0, HI0, mvc0
+
+
+def slip_threshold(mass, mu, grip_n):
+    """Horizontal acceleration (m/s2) at which a pinch of squeeze grip_n per pad and friction mu lets go: 2 mu N = m sqrt(g^2 + a^2). 0.0 if it cannot hold at rest."""
+    r = (2.0 * mu * grip_n / mass) ** 2 - G * G
+    return float(np.sqrt(r)) if r > 0 else 0.0
+
+
+def allowed_accel(held: HeldPiece):
+    """The law's own horizontal acceleration limit for the shear slip (the SAFETY-reduced threshold)."""
+    r = held.a_shear ** 2 - G * G
+    return float(np.sqrt(r)) if r > 0 else 0.0
