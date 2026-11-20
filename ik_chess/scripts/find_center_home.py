@@ -309,6 +309,14 @@ def main():
                         h = R.height(geo, 0)
                         cand.append((h / 0.4 + 4 * np.abs(tau).sum() / STALL + 6 * np.abs(tau).max() / STALL + 0.25 * R.trip_time(qn, ready[0]) + 4 * max(0, float(w.d.site_xpos[w.meta["robots"][0]["site"]][2]) - 0.25), qn))
         print("local descent:", refined_from, file=sys.stderr, flush=True)
+    # fine seed grid around the power-off equilibrium (lift on its stop, forearm folded): at pan 0 a pose far from it falls onto the board/pieces when the servos lose power (limp test)
+    for lift, el, wr in itertools.product((lo4[1], lo4[1] + 0.05), np.arange(1.2, hi4[2] + 1e-9, 0.05), np.arange(0.2, 1.3, 0.1)):
+        q = q6([0.0, lift, el, wr])
+        if hard([q, q]):
+            continue
+        tau = R.hold_torque(w, 0, spring)
+        h = R.height(geo, 0)
+        cand.append((h / 0.4 + 4 * np.abs(tau).sum() / STALL + 6 * np.abs(tau).max() / STALL + 0.25 * R.trip_time(q, ready[0]) + 4 * max(0, float(w.d.site_xpos[w.meta["robots"][0]["site"]][2]) - 0.25), q))
     cand.sort(key=lambda t: t[0])
     print(f"{len(cand)} cheap-feasible of {len(lifts)*len(elbs)*len(wrs)}, {time.time()-t0:.0f}s; first-failure histogram {why}", file=sys.stderr, flush=True)
     picks = []
