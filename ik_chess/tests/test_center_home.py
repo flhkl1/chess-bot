@@ -61,23 +61,22 @@ def test_home_is_centred_and_park_is_the_side_pose(center_world):
     assert not np.allclose(w.home_q[0], w.park_q[0])
 
 
-def test_side_flag_gives_the_park_pose_as_home():
-    old = os.environ.get("IK_HOME")
-    os.environ["IK_HOME"] = "side"
+def test_default_home_is_the_park_pose():
+    """Default IK_HOME=side: the centred home is opt-in (IK_HOME=center) until the knight carry out of b1 is fixed (b1c3 +x touches the c1 bishop from the centred home, issue #113)."""
+    old = os.environ.pop("IK_HOME", None)
     try:
         w = SimWorld(_layout(), seed=3, arm="long")
         assert not w.home_powered_only
         for k in (0, 1):
             assert np.allclose(w.home_q[k], w.park_q[k])
     finally:
-        if old is None:
-            os.environ.pop("IK_HOME")
-        else:
+        if old is not None:
             os.environ["IK_HOME"] = old
 
 
-def test_default_is_centred_on_the_validated_layout_and_side_elsewhere():
-    old = os.environ.pop("IK_HOME", None)
+def test_center_flag_is_centred_on_the_validated_layout_and_side_elsewhere():
+    old = os.environ.get("IK_HOME")
+    os.environ["IK_HOME"] = "center"
     try:
         w = SimWorld(_layout(), seed=3, arm="long")
         assert w.home_powered_only and abs(w.home_q[0][0]) < 1e-9
@@ -85,7 +84,9 @@ def test_default_is_centred_on_the_validated_layout_and_side_elsewhere():
         assert not w2.home_powered_only
         assert np.allclose(w2.home_q[0], w2.park_q[0])
     finally:
-        if old is not None:
+        if old is None:
+            os.environ.pop("IK_HOME")
+        else:
             os.environ["IK_HOME"] = old
 
 
