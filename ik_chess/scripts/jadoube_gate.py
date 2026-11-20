@@ -13,6 +13,11 @@ print(f"{'ply':>3} {'sq':>3} {'before':>7} {'after':>6} {'tilt':>5}  flags")
 for r in rows:
     fl = [k for k in ("toppled", "worsened") if r[k]] + ([f"bystanders {r['bystanders']}"] if r["bystanders"] else []) + ([r["failed"][:50]] if r.get("failed") else [])
     print(f"{r['ply']:>3} {r['sq']:>3} {r['err_before_mm']:>7.1f} {r['err_after_mm']:>6.1f} {r['tilt_after_deg']:>5.1f}  {', '.join(fl)}")
+hv = [r["hover"] for r in rows if r.get("hover")]
+if hv:
+    import statistics as st
+    print(f"\nwrist hover look before the grasp ({len(hv)} looks; camera {hv[0]['wrist_cam']} at {hv[0]['wrist_cam_pos_in_body']} in its body: the MOUNT these numbers used): "
+          f"estimate error before (the scan's aim) median {st.median(h['aim_err_mm'] for h in hv):.2f} mm, after (wrist) median {st.median(h['wrist_err_mm'] for h in hv):.2f} mm; applied {sum(bool(h['applied']) for h in hv)}/{len(hv)}")
 top = sum(r["toppled"] for r in rows); wor = sum(r["worsened"] for r in rows); by = sum(1 for r in rows if r["bystanders"])
 disp = [r for r in rows if r["err_before_mm"] >= 3.0]
 # a piece re-centred more than once counts by its FIRST error before and LAST error after

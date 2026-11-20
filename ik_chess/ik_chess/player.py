@@ -366,6 +366,7 @@ class Player:
         c = w.L.square_xy(sq)
         est = c + np.array([e["dx_mm"], e["dy_mm"]]) / 1000.0
         rec = dict(sq=sq, score=float(e.get("conf", 0.0)), measured_mm=float(e["magnitude_mm"]), before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), source="scan")
+        n_ref0 = len(getattr(mo, "refine_log", []))
         snap0 = w.snapshot()                                # SCORING ONLY (never a decision): per-piece before/after, tilt, bystanders
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
@@ -394,7 +395,7 @@ class Player:
             mo.flush()                                      # the deferred retreat belongs to this j'adoube: score after it (a retreat that knocks a bystander counts)
         except Fail as ex:
             rec["retreat_failed"] = f"{ex.phase}: {ex.why}"
-        self._score_adjust(rec, name, c, snap0)
+        self._score_adjust(rec, name, c, snap0, getattr(mo, "refine_log", [])[n_ref0:], mo.k)
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
@@ -407,7 +408,7 @@ class Player:
         mv0 = b0.pop()
         return move_kind(b0, mv0)
 
-    def _score_adjust(self, rec, name, c, snap0):
+    def _score_adjust(self, rec, name, c, snap0, looks=(), arm_k=0):
         """Gate metrics of one j'adoube (issue #112/#128), from the simulator's true poses (scoring only): error before/after in mm, toppled (tilt > 10 deg at rest),
         worsened (error after > error before + 0.5 mm), and the bystanders (non-target pieces that moved > 0.5 mm)."""
         w = self.w
@@ -416,6 +417,13 @@ class Player:
         rec["tilt_after_deg"] = round(float(w.tilt_deg(name)), 1)
         rec["toppled"] = bool(rec["tilt_after_deg"] > 10.0)
         rec["worsened"] = bool(rec["err_after_mm"] > rec["err_before_mm"] + 0.5)
+        true_xy = snap0[name][0][:2]
+        if looks:                                           # the wrist look at the hover (in Skills.pick): error of the aim (scan estimate) and of the wrist estimate, vs the true pose before the grasp
+            lk = looks[0]
+            rec["hover"] = dict(aim_err_mm=round(float(np.linalg.norm(np.asarray(lk["guess"]) - true_xy) * 1000), 2),
+                                wrist_err_mm=round(float(np.linalg.norm(np.asarray(lk["est"]) - true_xy) * 1000), 2), score=round(lk["score"], 2),
+                                applied=lk.get("applied", False), looks=len(looks), wrist_cam=f"r{arm_k}_wrist",
+                                wrist_cam_pos_in_body=[round(float(x), 4) for x in w.m.camera(f"r{arm_k}_wrist").pos])
         rec["bystanders"] = {n: round(float(np.linalg.norm(w.pos(n)[:2] - v[0][:2]) * 1000), 1) for n, v in snap0.items()
                              if n != name and np.linalg.norm(w.pos(n)[:2] - v[0][:2]) * 1000 > 0.5}
 
