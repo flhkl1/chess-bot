@@ -71,6 +71,16 @@ for sq in a.pieces.split(","):
     mujoco.mj_copyData(snap, w.m, w.d)
     qc = mo.srv.q_cmd.copy()
     p0, M0 = rel(mo, name)
+    # control run: the same ticks with NO external force. The hold creeps by itself (the g010 rook crept > 1 mm before it let go); the ramp is judged against this
+    # trajectory step by step (offset and turn relative to the control at the same elapsed time), so only the effect of the applied force counts.
+    mujoco.mj_copyData(w.d, w.m, snap)
+    mo.srv.q_cmd = qc.copy()
+    ctrl = []
+    for _ in range(60):
+        for _ in range(int(0.12 / mo.srv.dt)):
+            mo.srv.tick(qc)
+        ctrl.append(rel(mo, name))
+    creep_mm = float(np.linalg.norm(ctrl[-1][0] - p0) * 1000)
     res = {}
     for dn, ax in DIRS.items():
         vals = []
@@ -78,14 +88,17 @@ for sq in a.pieces.split(","):
             mujoco.mj_copyData(w.d, w.m, snap)
             mo.srv.q_cmd = qc.copy()
             d_w = sgn * (-R[:, 2] if ax == 2 else R[:, ax])
-            F, hit = 0.25 * m * G, None
-            while F < 80 * m * G:
+            F, hit, step = 0.25 * m * G, None, 0
+            while F < 80 * m * G and step < len(ctrl):
                 w.d.xfrc_applied[w.bid[name], :3] = F * d_w
                 for _ in range(int(0.12 / mo.srv.dt)):
                     mo.srv.tick(qc)
                 p1, M1 = rel(mo, name)
                 rot = np.degrees(np.arccos(np.clip((np.trace(M0.T @ M1) - 1) / 2, -1, 1)))
-                if np.linalg.norm(p1 - p0) > 0.001 or rot > 3.0:
+                pc, Mc = ctrl[step]
+                rot = np.degrees(np.arccos(np.clip((np.trace(Mc.T @ M1) - 1) / 2, -1, 1)))
+                step += 1
+                if np.linalg.norm(p1 - pc) > 0.001 or rot > 3.0:
                     hit = F
                     break
                 F *= 1.12
@@ -95,9 +108,9 @@ for sq in a.pieces.split(","):
     mujoco.mj_copyData(w.d, w.m, snap)
     w.d.xfrc_applied[:] = 0
     tabl = {d: (min(v for v in vs if v is not None) if any(v is not None for v in vs) else None) for d, vs in res.items()}
-    table[typ] = dict(mass=m, a_slip=tabl, signed=res, contacts=cons)
+    table[typ] = dict(mass=m, a_slip=tabl, creep_mm_per_7s=creep_mm, signed=res, contacts=cons)
     print(f"mu {mu} {sq} {typ:7s} {m*1000:.1f} g  a_slip m/s2 (+/-): " + "  ".join(f"{d} {vs[0] if vs[0] is None else round(vs[0], 1)}/{vs[1] if vs[1] is None else round(vs[1], 1)}" for d, vs in res.items())
-          + f"  | contacts {len(cons)}: " + ", ".join(f"{c[0]} N={c[1]:.1f} theta={c[2]:.0f}deg" for c in cons[:8]), flush=True)
+          + f"  creep {creep_mm:.2f} mm/7 s | contacts {len(cons)}: " + ", ".join(f"{c[0]} N={c[1]:.1f} theta={c[2]:.0f}deg" for c in cons[:8]), flush=True)
     mo._open(mo.grasp_plan["g_open"])
     mo.held = None
     mo.go_home()
