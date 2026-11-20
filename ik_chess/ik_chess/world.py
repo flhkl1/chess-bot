@@ -60,10 +60,10 @@ class SimWorld:
 
     @property
     def home_centered(self):
-        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None."""
+        """The centred home entry (imaging.lookup_center) when IK_HOME=center (the default) and this layout has one, else None. IK_HOME=side restores the old side home."""
         if getattr(self, "_home_c", False) is False:
             from .imaging import lookup_center
-            self._home_c = lookup_center(self.L, self.arm) if os.environ.get("IK_HOME", "side") == "center" else None
+            self._home_c = lookup_center(self.L, self.arm) if os.environ.get("IK_HOME", "center") == "center" else None
         return self._home_c
 
     @property
@@ -73,7 +73,7 @@ class SimWorld:
 
     @property
     def home_q(self):
-        """Per-robot between-moves parking pose. IK_HOME=center: the centred, retracted pose (pan 0, folded back; `powered_only`); default: the park pose."""
+        """Per-robot between-moves parking pose. default (IK_HOME=center) on a layout with a validated pose: the centred, retracted pose (pan 0, folded back; `powered_only`); IK_HOME=side or any other layout: the park pose."""
         if getattr(self, "_home_q", None) is None:
             hc = self.home_centered
             self._home_q = [np.array(hc["q"], float) for _ in range(self.nrob)] if hc else list(self.park_q)
