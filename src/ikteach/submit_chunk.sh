@@ -10,7 +10,7 @@ PIN=${PINDIR:-$R/data/ikteach/pin}
 PY=${PY:-/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python}
 CHUNK=$1; shift
 ORACLE=${ORACLE:-1}; SCAN=${SCAN:-0}
-GL=${GL:-osmesa}; VRAMFLAG=""; [ "$GL" = "egl" ] && VRAMFLAG="--vram 1G"
+GL=${GL:-osmesa}; VRAMFLAG=""; [ "$GL" = "egl" ] && VRAMFLAG="--vram 256M"
 SCANFLAG=""; [ "$SCAN" = "1" ] && SCANFLAG="--boardscan"
 SETS=(polyhaven_staunton khronos_abeautifulgame fide_c02 uscf_regulation dgt_plastic_95 triple_weight_375 wood_championship_375 wood_classic_409 club_3in dubrovnik_375 bauhaus_2in wood_war_admiral_44)
 BORDERS=(0.015 0.025 0.035 0.051)
