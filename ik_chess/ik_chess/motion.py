@@ -789,8 +789,8 @@ PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: pie
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
-SEAT_F_THR = float(_os_mod.environ.get("IK_SEAT_F_THR", "0.05"))          # N.m: load rise over the free-descent baseline that means board contact
-SEAT_E_THR = float(_os_mod.environ.get("IK_SEAT_E_THR", "0.004"))         # rad: tracking-error rise that means board contact
+SEAT_F_THR = float(_os_mod.environ.get("IK_SEAT_F_THR", "0.02"))          # N.m: load rise over the free-descent baseline that means board contact
+SEAT_E_THR = float(_os_mod.environ.get("IK_SEAT_E_THR", "0.0005"))         # rad: tracking-error rise that means board contact
 SEAT_BASE_TICKS = (3, 9)                                                   # ticks of the descent that define the free-descent baseline
 SEAT_MAX = float(_os_mod.environ.get("IK_SEAT_MAX", "0.005"))             # m: furthest below the planned height
 SEAT_SPEED = float(_os_mod.environ.get("IK_SEAT_SPEED", "0.004"))         # m/s
