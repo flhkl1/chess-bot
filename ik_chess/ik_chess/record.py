@@ -9,6 +9,7 @@ import cv2
 import mujoco
 import numpy as np
 
+from . import armcolors
 from . import clock as ckmod
 from . import springviz
 
@@ -29,7 +30,9 @@ def video_codec_args(crf=18, encoder=None):
 
 class Recorder:
     def __init__(self, world, path, cam="threeq", size=(960, 540), fps=25, every=2, inset=None, inset_frac=0.30,
-                 crf=28, clock_inset=True, encoder=None):
+                 crf=28, clock_inset=True, encoder=None, small_text=True, arm_colors=armcolors.DEFAULT):
+        self.small_text = small_text
+        armcolors.apply(world.m, arm_colors)
         self.w, self.cam, self.size, self.every, self.n = world, cam, size, every, 0
         self.inset, self.inset_frac = inset, inset_frac
         self.caption = ""
@@ -85,13 +88,36 @@ class Recorder:
             y0, x0 = img.shape[0] - h - 8, img.shape[1] - wd - 8
             img[y0:y0 + h, x0:x0 + wd] = cc
             cv2.rectangle(img, (x0, y0), (x0 + wd, y0 + h), (255, 255, 255), 1)
-        lines = [l for l in self.caption.split("\n") if l]
-        sc = img.shape[1] / 960.0
-        for i, l in enumerate(lines):
-            y = int(26 * sc) + int(i * 26 * sc)
-            cv2.putText(img, l, (12, y), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * sc, (0, 0, 0), 3, cv2.LINE_AA)
-            cv2.putText(img, l, (12, y), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * sc, (255, 255, 255), 1, cv2.LINE_AA)
+        self._caption(img)
         self.proc.stdin.write(img.tobytes())
+
+    def _caption(self, img):
+        """Caption: `small_text` (default) = at most two short lines, font ~2 % of the frame height, on a thin semi-transparent band across
+        the top edge left of the overhead inset; `small_text=False` = the old large outlined text."""
+        lines = [l for l in self.caption.split("\n") if l]
+        if not lines:
+            return
+        H, W = img.shape[:2]
+        if not self.small_text:
+            sc = W / 960.0
+            for i, l in enumerate(lines):
+                y = int(26 * sc) + int(i * 26 * sc)
+                cv2.putText(img, l, (12, y), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * sc, (0, 0, 0), 3, cv2.LINE_AA)
+                cv2.putText(img, l, (12, y), cv2.FONT_HERSHEY_SIMPLEX, 0.62 * sc, (255, 255, 255), 1, cv2.LINE_AA)
+            return
+        if len(lines) > 2:                                  # game | move on the first line, the status on the second
+            lines = ["  |  ".join(lines[:2])] + lines[2:3]
+        font = cv2.FONT_HERSHEY_DUPLEX
+        th = 0.02 * H                                       # text height ~2 % of the frame
+        scale = th / cv2.getTextSize("Hg", font, 1.0, 1)[0][1]
+        lh = int(th * 1.35)
+        pad = int(th * 0.4)
+        x1 = W - (int(W * self.inset_frac) + 16) if self.r2 is not None else W
+        bh = pad * 2 + lh * len(lines) - int(th * 0.4)
+        roi = img[0:bh, 0:x1]
+        roi[:] = (roi * 0.45).astype(np.uint8)              # 55 % black veil
+        for i, l in enumerate(lines):
+            cv2.putText(img, l, (int(th * 0.7), pad + int(th) + i * lh), font, scale, (240, 240, 240), 1, cv2.LINE_AA)
 
     def close(self):
         if self in self.w.clock.hooks:
@@ -194,7 +220,7 @@ class Trace:
 
 
 def _render_chunk(args):
-    path, idx, out, cam, size, inset, crf, fps, hq, interp, encoder = args
+    path, idx, out, cam, size, inset, crf, fps, hq, interp, encoder, small_text, arm_colors = args
     import pickle
 
     from . import scene
@@ -212,7 +238,8 @@ def _render_chunk(args):
         pass
     w = _W()
     w.m, w.d, w.clock = model, d, type("C", (), {"hooks": []})()
-    rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf, encoder=encoder)
+    rec = Recorder(w, out, cam=cam, size=size, fps=fps, every=1, inset=inset, crf=crf, encoder=encoder,
+               small_text=small_text, arm_colors=arm_colors)
     Q, CAP = z["q"], z["cap"]
     CLK = z["clk"] if "clk" in z.files else None
     n = len(Q)
@@ -238,26 +265,34 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
     return out
 
 
-def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None):
+def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None,
+                 small_text=True, arm_colors=armcolors.DEFAULT, audio=True, music=True, effects=True):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
-    `indices`: frames to render (time-lapse), default all."""
+    `indices`: frames to render (time-lapse), default all. Defaults: small caption band (`small_text`), pearl/graphite arms (`arm_colors`, None = stock),
+    soundtrack (`audio`; `music` = faint Chopin guitar bed, `effects` = event-driven sound effects; see ik_chess/audio/CREDITS.md)."""
     import tempfile
     n = len(np.load(path)["q"])
     idx = np.arange(n) if indices is None else np.asarray(indices)
     import shutil
     tmp = tempfile.mkdtemp()
     try:
-        return _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder or os.environ.get("IK_ENCODER", "libx264"))
+        silent = os.path.join(tmp, "silent.mp4") if audio else out
+        _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, silent, encoder or os.environ.get("IK_ENCODER", "libx264"),
+                             small_text, arm_colors)
+        if audio:
+            from .audio import mix
+            mix.add_audio(silent, mix.soundtrack(path, idx, interp, fps, music=music, effects=effects), out)
+        return out
     finally:
         shutil.rmtree(tmp, ignore_errors=True)       # /tmp is RAM: never leave the chunk parts behind
 
 
-def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder):
+def _render_parallel_tmp(tmp, idx, path, workers, cam, size, inset, crf, fps, hq, interp, out, encoder, small_text=True, arm_colors=armcolors.DEFAULT):
     import concurrent.futures as cf
     import os
     k = max(1, workers)
     chunks = [c for c in np.array_split(idx, k) if len(c)]
-    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp, encoder) for j, c in enumerate(chunks)]
+    jobs = [(path, [int(i) for i in c], os.path.join(tmp, f"p{j}.mp4"), cam, size, inset, crf, fps, hq, interp, encoder, small_text, arm_colors) for j, c in enumerate(chunks)]
     with cf.ProcessPoolExecutor(max_workers=k) as ex:
         parts = list(ex.map(_render_chunk, jobs))
     lst = os.path.join(tmp, "list.txt")
