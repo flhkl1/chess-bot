@@ -130,7 +130,10 @@ def main():
     tr.special = False
     if a.power_down:
         for _m in mos:
-            _m.power_down()
+            try:
+                _m.power_down()
+            except Exception as e_:        # a failed ply can leave a piece in the jaws: report it, never lose the trace
+                print(f"POWER-DOWN REFUSED robot {_m.k}: {e_}", flush=True)
     tr.hold(60)
     npz = a.out_prefix + ".trace.npz"
     tr.save(npz)
