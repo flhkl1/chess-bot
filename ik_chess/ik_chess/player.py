@@ -54,6 +54,8 @@ def move_kind(board: chess.Board, mv: chess.Move) -> str:
 CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))      # m: re-centre a castled piece only when the wrist camera measures MORE than this (the castle gate; the camera's own error is of this order, and a re-centre onto a noisy estimate turned a 2.6 mm king into 8.3 mm)
 
 
+CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "1") == "1"     # castle rook: try the standard grasp height first (default ON: the low grasp loses the black O-O-O rook at jaw mu 0.3; all four castles pass high-first)
+
 class Player:
     def __init__(self, world, skills, mode="oracle", refiner=None):
         """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
@@ -127,7 +129,10 @@ class Player:
         """relocate with a LOW grasp first (lowest carry height, what the arm can reach next to its own base), less low and finally the
         normal grasp when the neighbours do not leave room for the low one (only failures before the grasp are retried)."""
         last, oe0 = None, self.mo.open_extra
-        for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
+        order = ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004))
+        if CASTLE_GRASP_HIGH_FIRST:      # at jaw mu 0.3 a low grasp puts the pads on the rook's flared base (contact normals 20-22 deg > atan(mu)) and the rook squeezes out of the jaws during the lift:
+            order = ((0.0, 0.0006), (-0.006, 0.0006), (-0.011, 0.0006), (-0.016, 0.0006), (0.0, 0.0004), (-0.006, 0.0004), (-0.011, 0.0004))      # the highest grasp the arm can reach first, lower only when planning fails
+        for bias, mc in order:
             self.mo.gh_bias = bias * sc
             self.mo.open_extra = min(oe0, 0.004)        # open the jaws only as wide as the piece needs (+4 mm): the fingers stay away from the neighbour
             self.mo.release_extra = 0.010               # ... but at the release open 10 mm wider, so the rook flange cannot catch the pad and ride up with the retreat

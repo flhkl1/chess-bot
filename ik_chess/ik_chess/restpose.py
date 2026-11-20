@@ -253,6 +253,33 @@ def clearance(w, k, geo, distmax=0.08):
     return best, cls
 
 
+def housing_geoms(w, geo, k):
+    """Arm geoms of the PAN-INVARIANT housings: the base and the shoulder (pan) body. Their pose depends only on the pan angle and the layout, never on lift,
+    elbow, wrist or gripper (test_rest_gate.py). Issue #113: at pan 0 the shoulder is 29.44 mm from the board slab at the recommended 100 mm gap / 25 mm border,
+    the same clearance every normal move toward the centre files has during play, so it is gated at the motion gate, not the 30 mm rest margin."""
+    rb = geo.rb[k]
+    bodies = {rb["base"], rb["shoulder"]}
+    return [int(g) for g in geo.arm_col[k] if w.m.geom_bodyid[g] in bodies]
+
+
+def clearance_scoped(w, k, geo, distmax=0.08):
+    """-> (min distance of every OTHER (arm geom, obstacle) pair, class of the nearest, min distance housing-vs-board). The only pair class taken out of the
+    first number is housing x board; every link that moves with lift/elbow/wrist/gripper keeps the full rest margin against the board too."""
+    m, d = w.m, w.d
+    hs = set(housing_geoms(w, geo, k))
+    best, cls, hb = distmax, None, distmax
+    fromto = np.zeros(6)
+    for g in geo.arm_col[k]:
+        for o in geo.obst[k]:
+            c = geo.cls[int(o)]
+            dist = mujoco.mj_geomDistance(m, d, int(g), int(o), distmax, fromto)
+            if int(g) in hs and c == "board":
+                hb = min(hb, dist)
+            elif dist < best:
+                best, cls = dist, c
+    return best, cls, hb
+
+
 def stand_clearance(w, geo, k):
     """Distance from the arm's collision geometry to the camera stand (capsule pole + lens sphere), metres."""
     cid = w.m.camera("overhead").id
