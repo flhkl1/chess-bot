@@ -29,6 +29,10 @@ W, H = 960, 1080
 def model_for(ue, fe, name):
     xml, _ = make_arm.build(ue, fe, name, Path(tempfile.gettempdir()) / "leader_stock_vis", dynamics_only=False)
     spec = mujoco.MjSpec.from_file(str(xml))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    import wrist_hw  # noqa: E402
+    if wrist_hw.enabled():                      # IK_WRIST_HW=1: the follower carries the hex-nut mount + camera module
+        wrist_hw.add(spec)
     next(b for b in spec.bodies if b.name == "base").pos = [0, 0, 0.0055]
     Wd = spec.worldbody
     spec.add_material(name="floor", rgba=[0.55, 0.52, 0.47, 1]); spec.add_material(name="lt", rgba=[0.90, 0.80, 0.62, 1]); spec.add_material(name="dk", rgba=[0.42, 0.27, 0.16, 1])

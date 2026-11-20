@@ -54,6 +54,8 @@ def move_kind(board: chess.Board, mv: chess.Move) -> str:
 CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))      # m: re-centre a castled piece only when the wrist camera measures MORE than this (the castle gate; the camera's own error is of this order, and a re-centre onto a noisy estimate turned a 2.6 mm king into 8.3 mm)
 
 
+CASTLE_GRASP_HIGH_FIRST = __import__("os").environ.get("IK_CASTLE_HIGH_FIRST", "1") == "1"     # castle rook: try the standard grasp height first (default ON: the low grasp loses the black O-O-O rook at jaw mu 0.3; all four castles pass high-first)
+
 class Player:
     def __init__(self, world, skills, mode="oracle", refiner=None):
         """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
@@ -76,6 +78,8 @@ class Player:
         w_ = self.w
         w_.clock.hooks.append(self._touch_hook)
         self.scan, self.scan_log = None, []
+        self.scan_robot = None                       # issue #128: when set, only this arm checks/adjusts (both colours' pieces), on its own turns
+        self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
         for _k, _s in enumerate(self.skills):
@@ -125,7 +129,10 @@ class Player:
         """relocate with a LOW grasp first (lowest carry height, what the arm can reach next to its own base), less low and finally the
         normal grasp when the neighbours do not leave room for the low one (only failures before the grasp are retried)."""
         last, oe0 = None, self.mo.open_extra
-        for bias, mc in ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004)):
+        order = ((-0.016, 0.0006), (-0.011, 0.0006), (-0.006, 0.0006), (0.0, 0.0006), (-0.016, 0.0004), (-0.011, 0.0004))
+        if CASTLE_GRASP_HIGH_FIRST:      # at jaw mu 0.3 a low grasp puts the pads on the rook's flared base (contact normals 20-22 deg > atan(mu)) and the rook squeezes out of the jaws during the lift:
+            order = ((0.0, 0.0006), (-0.006, 0.0006), (-0.011, 0.0006), (-0.016, 0.0006), (0.0, 0.0004), (-0.006, 0.0004), (-0.011, 0.0004))      # the highest grasp the arm can reach first, lower only when planning fails
+        for bias, mc in order:
             self.mo.gh_bias = bias * sc
             self.mo.open_extra = min(oe0, 0.004)        # open the jaws only as wide as the piece needs (+4 mm): the fingers stay away from the neighbour
             self.mo.release_extra = 0.010               # ... but at the release open 10 mm wider, so the rook flange cannot catch the pad and ride up with the retreat
@@ -207,6 +214,7 @@ class Player:
             s_.grasp_log = []
         if self.attempt == 0:
             self.touch, self.handled, self.rel_pos = {}, set(), {}
+            self.recentred = set()                    # pieces re-centred (j'adoube) by this ply's board check: they moved on purpose
         self.mo.ev = []
         self.adjust_log = []
         self.mo.tilt_used = []
@@ -220,7 +228,7 @@ class Player:
             self.start_of_turn_check(board)
         mover = ctx.get("mover") or self.sq2name.get(f)
         ctx["mover"] = mover
-        involved = {mover}
+        involved = {mover} | set(getattr(self, "recentred", ()))      # a j'adoube'd piece is not a knock victim of the move check (the tilt / centring invariants still apply to it)
         phase = "start"
         try:
             if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
@@ -367,9 +375,21 @@ class Player:
         c = w.L.square_xy(sq)
         est = c + np.array([e["dx_mm"], e["dy_mm"]]) / 1000.0
         rec = dict(sq=sq, score=float(e.get("conf", 0.0)), measured_mm=float(e["magnitude_mm"]), before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), source="scan")
+        n_ref0 = len(getattr(mo, "refine_log", []))
+        snap0 = w.snapshot()                                # SCORING ONLY (never a decision): per-piece before/after, tilt, bystanders
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
+        if hasattr(self, "recentred"):
+            self.recentred.add(name)
         mo.no_relax = True
+        pol = self.scan_policy
+        if pol is not None and pol.confirm_mm is not None:
+            def gate(nm, est_, sc_, c=c, rec=rec, pol=pol):
+                off = float(np.linalg.norm(np.asarray(est_) - c) * 1000)
+                rec["hover_off_mm"] = round(off, 2)
+                if not pol.hover_confirms(off, sc_):
+                    raise Fail("hover_confirm", f"wrist look: {off:.1f} mm from the square centre (score {sc_:.2f}), under the {pol.confirm_mm} mm confirm gate: not grasped")
+            mo.hover_gate = gate
         nb0, mo.nb_min = mo.nb_min, 0.0025                  # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
         try:
             mo.pick(name, est)
@@ -380,6 +400,8 @@ class Player:
             rec["adjusted"], rec["failed"] = False, f"{ex.phase}: {ex.why}"
             if ex.phase in ("plan_grasp", "travel_to_pick"):
                 rec["note"] = "left off-centre, no safe grasp"
+            if ex.phase == "hover_confirm":
+                rec["note"] = "false trigger averted by the wrist look (not grasped)"
             if mo.held is not None:
                 try:
                     mo.put_down()
@@ -389,27 +411,106 @@ class Player:
                     raise
         finally:
             mo.no_relax = False
+            mo.hover_gate = None
             mo.nb_min = nb0
+        try:
+            mo.flush()                                      # the deferred retreat belongs to this j'adoube: score after it (a retreat that knocks a bystander counts)
+        except Fail as ex:
+            rec["retreat_failed"] = f"{ex.phase}: {ex.why}"
+        self._score_adjust(rec, name, c, snap0, getattr(mo, "refine_log", [])[n_ref0:], mo.k)
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
+    CAPTURE_S = 0.2        # assumed real-camera cost of one check besides compute: two exposures + transfer (ASSUMPTION, no hardware measurement yet)
+
+    def _prev_kind(self, board):
+        if not board.move_stack:
+            return None
+        b0 = board.copy()
+        mv0 = b0.pop()
+        return move_kind(b0, mv0)
+
+    def _score_adjust(self, rec, name, c, snap0, looks=(), arm_k=0):
+        """Gate metrics of one j'adoube (issue #112/#128), from the simulator's true poses (scoring only): error before/after in mm, toppled (tilt > 10 deg at rest),
+        worsened (error after > error before + 0.5 mm), and the bystanders (non-target pieces that moved > 0.5 mm)."""
+        w = self.w
+        rec["err_before_mm"] = round(float(np.linalg.norm(snap0[name][0][:2] - c) * 1000), 2)
+        rec["err_after_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), 2)
+        rec["tilt_after_deg"] = round(float(w.tilt_deg(name)), 1)
+        rec["toppled"] = bool(rec["tilt_after_deg"] > 10.0)
+        rec["worsened"] = bool(rec["err_after_mm"] > rec["err_before_mm"] + 0.5)
+        true_xy = snap0[name][0][:2]
+        if looks:                                           # the wrist look at the hover (in Skills.pick): error of the aim (scan estimate) and of the wrist estimate, vs the true pose before the grasp
+            lk = looks[0]
+            rec["hover"] = dict(aim_err_mm=round(float(np.linalg.norm(np.asarray(lk["guess"]) - true_xy) * 1000), 2),
+                                wrist_err_mm=round(float(np.linalg.norm(np.asarray(lk["est"]) - true_xy) * 1000), 2), score=round(lk["score"], 2),
+                                applied=lk.get("applied", False), looks=len(looks), wrist_cam=f"r{arm_k}_wrist",
+                                wrist_cam_pos_in_body=[round(float(x), 4) for x in w.m.camera(f"r{arm_k}_wrist").pos])
+        rec["bystanders"] = {n: round(float(np.linalg.norm(w.pos(n)[:2] - v[0][:2]) * 1000), 1) for n, v in snap0.items()
+                             if n != name and np.linalg.norm(w.pos(n)[:2] - v[0][:2]) * 1000 > 0.5}
+
+    def _check(self, board, tag, exclude=()):
+        """One board check -> (selected [(sq, est)], est, record). The record carries the check's cost and, for SCORING ONLY (never a decision), the true
+        offset of every selected piece: a selected piece whose true offset is under the threshold is a false trigger, a piece over it that was not selected a miss."""
+        w, pol = self.w, self.scan_policy
+        if pol is not None:
+            est = self.scan.scan(board)
+            sel = pol.select(est, exclude)
+        else:
+            sel, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
+        thr = pol.thresh_mm if pol is not None else 3.0           # (legacy every-turn check keeps its fixed 3 mm)
+        true_ = lambda sq: (lambda n: None if n is None else round(float(np.linalg.norm(w.pos(n)[:2] - w.L.square_xy(sq)) * 1000), 2))(self.sq2name.get(sq))
+        rec = dict(tag=tag, ply=len(board.move_stack), compute_s=round(self.scan.last_compute_s, 2), cost_s=round(self.scan.last_compute_s + self.CAPTURE_S, 2),
+                   selected=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 2), sigma_mm=round(e["sigma_mm"], 2), conf=round(e["conf"], 2), true_mm=true_(sq)) for sq, e in sel])
+        sel_sq = {sq for sq, _ in sel}
+        rec["not_found"] = list(est.get("_meta", {}).get("not_found", []))
+        rec["false_triggers"] = [d["sq"] for d in rec["selected"] if d["true_mm"] is not None and d["true_mm"] < thr]
+        rec["missed"] = [sq for sq in self.sq2name if sq not in sel_sq and (true_(sq) or 0.0) > thr + 1.0]      # +1 mm: a piece right at the threshold is not a clear miss
+        return sel, est, rec
+
     def start_of_turn_check(self, board):
         """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
-        piece, ours or the opponent's, more than 3 mm off its square centre, before the move. Default: FLAG ONLY (log 'would re-centre'), see `scan_recentre`."""
-        if not self.scan_recentre:
-            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
-            self.scan_log.append(dict(tag="start_of_turn", mode="flag_only", flagged=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 1), conf=round(e["conf"], 2),
-                                                                                        note=f"would re-centre {sq}") for sq, e in flagged]))
+        piece, ours or the opponent's, more than 3 mm off its square centre, before the move. Default: FLAG ONLY (log 'would re-centre'), see `scan_recentre`.
+        With a `scan_policy` the check runs only when due (every N plies, after a capture or castling) and decides with the threshold and sigma."""
+        if self.scan_robot is not None and self.rk != self.scan_robot:
             return
-        for rnd in range(3):               # closed loop: scan, re-centre what is flagged, scan again (a grasp-and-place is only good to a few mm without a lift-and-look)
-            flagged, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
-            if not flagged:
+        if self.scan_policy is not None:
+            why = self.scan_policy.due(len(board.move_stack), self._prev_kind(board))
+            if why is None:
+                return
+        else:
+            why = "every_turn"
+        sel, est, rec = self._check(board, f"start_of_turn:{why}")
+        rec["why"] = why
+        if not self.scan_recentre:
+            rec["mode"] = "flag_only"
+            rec["flagged"] = [dict(sq=d["sq"], scan_mm=d["scan_mm"], conf=d["conf"], note=f"would re-centre {d['sq']}") for d in rec["selected"]]
+            self.scan_log.append(rec)
+            return
+        self.scan_log.append(rec)
+        tried, prev = set(), {}
+        for rnd in range(2):               # round 0: re-centre what is selected; round 1: re-scan to VERIFY (and re-centre only pieces not yet tried, e.g. beyond max_n)
+            if rnd:
+                sel, est, rec = self._check(board, f"start_of_turn:{why}:verify", exclude=tried)
+                for sq in tried:           # per-piece verdict: a piece that got worse is never touched again by this check
+                    e1 = est.get(sq)
+                    if e1 is not None:
+                        rec.setdefault("verify", []).append(dict(sq=sq, scan_before_mm=round(prev[sq], 2), scan_after_mm=round(e1["magnitude_mm"], 2),
+                                                                 worse=bool(e1["magnitude_mm"] > prev[sq] + 1.0)))
+                self.scan_log.append(rec)
+                break                      # the verifying scan only RECORDS: at most max_n (3) pieces are touched per check
+            if not sel:
                 break
+            tried |= {sq for sq, _ in sel}
+            prev.update({sq: e["magnitude_mm"] for sq, e in sel})
             self.mo.flush()
-            self._recentre_flagged(flagged, board, f"start_of_turn_r{rnd}")
+            self._recentre_flagged(sel, board, f"start_of_turn_r{rnd}")
 
     def post_place_check(self, board, mv, names_sqs):
-        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off."""
+        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
+        scheduled start-of-turn check replaces this one.)"""
+        if self.scan_policy is not None:
+            return
         after = board.copy()
         after.push(mv)
         est = self.scan.scan(after)

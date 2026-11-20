@@ -1,0 +1,25 @@
+{
+ "ext:140,150|57.0|25": {
+  "arm": "ext:140,150",
+  "square": 0.057,
+  "border": 0.025,
+  "q": [
+   0.0,
+   -0.9077335374002835,
+   1.45,
+   -1.5707335374002835,
+   0.0,
+   0.3
+  ],
+  "powered_only": true,
+  "housing_on": true,
+  "source": "scripts/find_center_home.py job 3045 (IK_WRIST_HW=1, frozen hw_2b73fc29_d19403bc); issue #113",
+  "margin_deg": {
+   "pan": 110.0,
+   "lift": 5.0,
+   "elbow": 13.8,
+   "wrist": 5.0
+  },
+  "note": "centred (pan 0), folded back, wrist curled to -1.57. NOT power-off safe: the fall reaches 3.3 mm clearance (gate 10 mm), swings 0.83 rad and has not settled; torque may only go off at the park pose (world.park_q)."
+ }
+}
