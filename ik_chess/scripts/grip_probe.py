@@ -1,7 +1,9 @@
-"""Measured squeeze: grasp a pawn, rook, king and queen (oracle perception, one robot), hold still, and read the contact normal force per pad from MuJoCo
-(mj_contactForce on every contact between the piece's geoms and the robot's jaw geoms), then the slip margin 2 mu N / (m sqrt(g^2 + a^2)) at the given accelerations.
-python scripts/grip_probe.py [--sq e2 ...] ; mu from IK_JAW_MU / scene.jaw_mu(), also printed for 0.3 / 0.5 / 0.8."""
-import sys
+"""Measured slip capacity of the pinch (not computed from the squeeze): grasp a piece (oracle perception), let the hold settle, then ramp an external force on the piece
+(data.xfrc_applied at its centre of mass) along one of six directions of the GRIPPER frame (+-closing axis x, +-pad-face axis y, +-approach axis = toward the tips) with the arm held still,
+and take the force at which the piece first moves more than 1 mm (or turns more than 3 deg) relative to the gripper. a_slip = F / m  (extra acceleration on top of gravity at the hold pose).
+Also logs, per piece, every pad contact: the normal's angle theta to the closing axis, the normal force, the contact count.
+python scripts/grip_probe.py --out table_mu0.3.json   (mu = IK_JAW_MU / scene.jaw_mu()); the law reads the merged table (timelaw.slip_table)."""
+import argparse, json, sys
 from pathlib import Path
 import chess, mujoco
 import numpy as np
@@ -9,8 +11,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.geometry import layout_for
 from ik_chess.motion import Skills
 from ik_chess.player import Player
+from ik_chess.scene import jaw_mu
 from ik_chess.world import SimWorld
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--out", default=None)
+ap.add_argument("--pieces", default="e2,a1,e1,d1,g1,c1")
+a = ap.parse_args()
 L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
 w = SimWorld(L, seed=4, arm="long", offset_frac=0.02, knight_tidy=True)
 w.reset_arms()
@@ -19,14 +26,35 @@ pl = Player(w, mos, "oracle")
 b = chess.Board()
 pl.reset(b)
 G = 9.81
-for sq in ("e2", "a1", "e1", "d1", "g1"):                                   # pawn, rook, king, queen, knight (white, robot_for)
+mu = jaw_mu()
+DIRS = {"close": 0, "face": 1, "tips": 2}
+table = {}
+
+
+def frame(mo):
+    R = w.d.xmat[mo.rb["gbody"]].reshape(3, 3)
+    return R
+
+
+def rel(mo, name):
+    R = frame(mo)
+    p = w.d.site_xpos[mo.rb["site"]]
+    return R.T @ (w.pos(name) - p), R.T @ w.mat(name)
+
+
+for sq in a.pieces.split(","):
     name = pl.sq2name[sq]
-    mo = mos[pl.robot_for(True)]
+    k = pl.robot_for(b.piece_at(chess.parse_square(sq)).color)
+    mo = mos[k]
     mo.pick(name, w.pos(name)[:2])
-    mo.srv.wait(1.0)
+    for _ in range(int(1.0 / mo.srv.dt)):
+        mo.srv.tick(mo.srv.q_cmd)
+    typ = mo.spec(name)[0]
+    m = float(w.m.body_mass[w.bid[name]])
+    R = frame(mo)
     gs = set(int(g) for g in mo.cl.piece_g[name])
+    cons = []
     f6 = np.zeros(6)
-    per = {}
     for i in range(w.d.ncon):
         c = w.d.contact[i]
         g1, g2 = int(c.geom1), int(c.geom2)
@@ -37,19 +65,45 @@ for sq in ("e2", "a1", "e1", "d1", "g1"):                                   # pa
             bn = w.m.body(w.m.geom_bodyid[o]).name
             if "jaw" in bn or "gripper" in bn:
                 mujoco.mj_contactForce(w.m, w.d, i, f6)
-                per[bn] = per.get(bn, 0.0) + float(f6[0])
-    m = float(w.m.body_mass[w.bid[name]])
-    ns = sorted(per.values())
-    n_pad = min(ns) if len(ns) >= 2 else (ns[0] if ns else 0.0)
-    out = f"{sq} {mo.spec(name)[0]:7s} mass {m*1000:.1f} g  pad normal force per body {({k: round(v, 2) for k, v in per.items()})} N  (min pad {n_pad:.2f} N)"
-    for mu in (0.3, 0.5, 0.8):
-        out += "  | mu %.1f margin(a=0 / 3.1 / 6 m/s2) %s" % (mu, " / ".join(f"{2 * mu * n_pad / (m * np.hypot(G, a)):.1f}" for a in (0.0, 3.1, 6.0)))
-    print(out, flush=True)
+                n = np.asarray(c.frame[:3])
+                cons.append((bn.split("_")[0] if "moving" not in bn else "moving", float(f6[0]), float(np.degrees(np.arccos(np.clip(abs(n @ R[:, 0]), 0, 1))))))
+    snap = mujoco.MjData(w.m)
+    mujoco.mj_copyData(snap, w.m, w.d)
+    qc = mo.srv.q_cmd.copy()
+    p0, M0 = rel(mo, name)
+    res = {}
+    for dn, ax in DIRS.items():
+        vals = []
+        for sgn in (1, -1):
+            mujoco.mj_copyData(w.d, w.m, snap)
+            mo.srv.q_cmd = qc.copy()
+            d_w = sgn * (-R[:, 2] if ax == 2 else R[:, ax])
+            F, hit = 0.25 * m * G, None
+            while F < 80 * m * G:
+                w.d.xfrc_applied[w.bid[name], :3] = F * d_w
+                for _ in range(int(0.12 / mo.srv.dt)):
+                    mo.srv.tick(qc)
+                p1, M1 = rel(mo, name)
+                rot = np.degrees(np.arccos(np.clip((np.trace(M0.T @ M1) - 1) / 2, -1, 1)))
+                if np.linalg.norm(p1 - p0) > 0.001 or rot > 3.0:
+                    hit = F
+                    break
+                F *= 1.12
+            w.d.xfrc_applied[:] = 0
+            vals.append(None if hit is None else hit / m)
+        res[dn] = vals
+    mujoco.mj_copyData(w.d, w.m, snap)
+    w.d.xfrc_applied[:] = 0
+    tabl = {d: (min(v for v in vs if v is not None) if any(v is not None for v in vs) else None) for d, vs in res.items()}
+    table[typ] = dict(mass=m, a_slip=tabl, signed=res, contacts=cons)
+    print(f"mu {mu} {sq} {typ:7s} {m*1000:.1f} g  a_slip m/s2 (+/-): " + "  ".join(f"{d} {vs[0] if vs[0] is None else round(vs[0], 1)}/{vs[1] if vs[1] is None else round(vs[1], 1)}" for d, vs in res.items())
+          + f"  | contacts {len(cons)}: " + ", ".join(f"{c[0]} N={c[1]:.1f} theta={c[2]:.0f}deg" for c in cons[:8]), flush=True)
     mo._open(mo.grasp_plan["g_open"])
     mo.held = None
     mo.go_home()
-    # reset the world so the next piece starts from the standard setup
     w.setup(b)
     pl.reset(b)
     for m_ in mos:
         m_.held = None
+if a.out:
+    json.dump({str(mu): table}, open(a.out, "w"), indent=1, default=float)

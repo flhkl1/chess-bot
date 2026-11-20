@@ -227,6 +227,7 @@ class Motion:
         self.gh_bump = 0.0
         self.gh_bias = 0.0          # added to every grasp height: negative = grasp low on the piece (a lower carry height near the base)
         self.refine_log = []
+        self.direct_log = []             # #108: approaches that took the straight joint line from the parking pose
         self.carry_log = []              # #109: per carry, the corridor (tallest piece on it) and the chosen/peak carry height
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
@@ -725,6 +726,14 @@ class Motion:
         """travel() arriving with the grasp tilt first, then with the tilt of the column's actual (possibly leaning) top pose, then the
         joint-space bridge to that pose."""
         t_top = self.kin.tilt_yaw_deg(qs[0][:5])[0]
+        if DIRECT_APPROACH and held is None and getattr(self, "at_home", False):
+            q0 = self.q_now()
+            pts = self._joint_path(q0, np.append(np.asarray(qs[0], float)[:5], g), n_per_rad=30)
+            cl = self.check_leaving(pts, held, rel)
+            self.log(f"{label}: direct joint line from the parking pose: clearance {cl*1000:.1f} mm")
+            if cl >= PREF_CLEAR:
+                self.direct_log.append(label)
+                return pts
         try:
             return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label)
         except Fail:
@@ -825,6 +834,7 @@ class Motion:
 
 
 LAZY_HOME = os.environ.get("IK_LAZY_HOME", "1") == "1"     # #108: approach straight from the parking pose (default); 0 = the old detour via the ready pose over the board centre (before/after comparisons)
+DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (default OFF): from the parking pose first try the straight joint-space line to the pre-grasp pose (checked), before any arc
 CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
 SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base height above the board during the slide (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
