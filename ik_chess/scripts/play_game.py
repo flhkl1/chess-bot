@@ -52,6 +52,9 @@ def main():
     ap.add_argument("--scan-thresh-mm", type=float, default=3.0, help="re-centre only pieces whose perceived offset exceeds this (and k_sigma x its sigma)")
     ap.add_argument("--scan-k-sigma", type=float, default=2.0)
     ap.add_argument("--displace", default="", help="TEST (issue #112): 'e2:5:30,d7:6:200' = square:mm:deg, nudge those pieces off-centre before ply --displace-at (a stand-in for setup jitter / a bumped piece)")
+    ap.add_argument("--misalign", default="", help="TEST (issue #128): 'N[:seed[:min_mm:max_mm]]' misaligned start: N random pieces of BOTH colours (no knights unless --misalign-knights) displaced min..max mm (default 3..10) with a random yaw, seeded, applied before ply --displace-at")
+    ap.add_argument("--misalign-knights", action="store_true")
+    ap.add_argument("--scan-robot", type=int, default=None, help="issue #128: only this arm (0 = White's) checks the board and adjusts, BOTH colours' pieces (FIDE 4.2: the player on the move may adjust any piece, announced); checks run on that arm's own turns")
     ap.add_argument("--displace-at", type=int, default=2, help="0-based ply before which --displace is applied")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
     a = ap.parse_args()
@@ -82,6 +85,7 @@ def main():
         from ik_chess.boardscan import BoardScan
         pl.scan = BoardScan(w, seed=a.seed)
         pl.scan_recentre = a.boardscan_recentre
+        pl.scan_robot = a.scan_robot
         if a.scan_every is not None:
             from ik_chess.boardscan import ScanPolicy
             pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, thresh_mm=a.scan_thresh_mm, k_sigma=a.scan_k_sigma)
@@ -116,12 +120,19 @@ def main():
     for i, mv in enumerate(moves[:a.max_plies]):
         if i < start:
             continue
-        if a.displace and i == a.displace_at:
-            for item in a.displace.split(","):
-                dsq, dmm, ddeg = item.split(":")
+        if (a.displace or a.misalign) and i == a.displace_at:
+            items = [(x.split(":") + [None])[:4] for x in a.displace.split(",") if x]
+            if a.misalign:
+                mp = a.misalign.split(":") + ["0", "3", "10"][len(a.misalign.split(":")) - 1:]
+                n_m, sd, lo_m, hi_m = int(mp[0]), int(mp[1]), float(mp[2]), float(mp[3])
+                rg = np.random.default_rng(sd)
+                cand = sorted(sq_ for sq_, n_ in pl.sq2name.items() if a.misalign_knights or w.typ[n_] != "N")
+                for sq_ in rg.permutation(cand)[:n_m]:
+                    items.append([str(sq_), f"{rg.uniform(lo_m, hi_m):.2f}", f"{rg.uniform(0, 360):.1f}", f"{rg.uniform(0, 360):.1f}"])
+            for dsq, dmm, ddeg, dyaw in items:
                 dn = pl.sq2name[dsq]
                 qa = w.qadr[dn]
-                yaw = 2 * np.arctan2(w.d.qpos[qa + 6], w.d.qpos[qa + 3])
+                yaw = np.radians(float(dyaw)) if dyaw is not None else 2 * np.arctan2(w.d.qpos[qa + 6], w.d.qpos[qa + 3])
                 w.put(dn, w.L.square_xy(dsq) + float(dmm) / 1000 * np.array([np.cos(np.radians(float(ddeg))), np.sin(np.radians(float(ddeg)))]), yaw)
                 print(f"DISPLACED {dn} on {dsq} by {dmm} mm at {ddeg} deg (before ply {i})", flush=True)
             import mujoco as _mj

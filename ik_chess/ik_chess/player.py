@@ -73,6 +73,7 @@ class Player:
         w_ = self.w
         w_.clock.hooks.append(self._touch_hook)
         self.scan, self.scan_log = None, []
+        self.scan_robot = None                       # issue #128: when set, only this arm checks/adjusts (both colours' pieces), on its own turns
         self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
@@ -422,6 +423,8 @@ class Player:
         """FIDE 4.2.1: only the player on the move may adjust, announced (j'adoube). Scan the board with the overhead + diagonal cameras and re-centre any
         piece, ours or the opponent's, more than 3 mm off its square centre, before the move. Default: FLAG ONLY (log 'would re-centre'), see `scan_recentre`.
         With a `scan_policy` the check runs only when due (every N plies, after a capture or castling) and decides with the threshold and sigma."""
+        if self.scan_robot is not None and self.rk != self.scan_robot:
+            return
         if self.scan_policy is not None:
             why = self.scan_policy.due(len(board.move_stack), self._prev_kind(board))
             if why is None:
