@@ -399,6 +399,7 @@ class Servo:
         # the commanded stream must stay inside every joint's range (the sim / the real servo would clamp it silently and the arm would follow a path nobody planned)
         qd_ = sp(sdn)
         lo, hi = self._joint_limits()
+        lo, hi = np.minimum(lo, pts[:, :5].min(0)), np.maximum(hi, pts[:, :5].max(0))      # a waypoint the path itself starts from or goes through (the parking pose is outside the servo range) is not an excursion
         over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
         if (over > 0.05).any() and not self.last_spline_fallback:
             # the smoother's overshoot left the joint range although the waypoints are inside it: the shape-preserving interpolant cannot overshoot them
