@@ -112,6 +112,7 @@ def main():
     ap.add_argument("--verify", action="store_true", help="evaluate the stored pose of this layout (no search); exit 1 if a hard constraint fails")
     ap.add_argument("--seeds", action="store_true", help="skip the grid search; only try the poses found at the other layouts of this arm")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--pan-max", type=float, default=110.0, help="largest |pan| (deg) the search may use (default 110 = the joint limit; the real servo needs a margin)")
     a = ap.parse_args()
     t0 = time.time()
     w = R.make_world(a.arm, a.square, a.border, None if a.gap is None else a.gap / 1000.0)
@@ -178,7 +179,7 @@ def main():
         reasons = {}
         for k in (0, 1):
             best = None
-            for pan, de, dw in itertools.product(np.deg2rad(np.arange(-110, 111, 5.0)), (0.0, -0.1, -0.2, -0.3, -0.45), (0.0, 0.1, 0.2, 0.35, 0.5, -0.1, -0.25, -0.4)):
+            for pan, de, dw in itertools.product(np.deg2rad(np.arange(-a.pan_max, a.pan_max + 1, 5.0)), (0.0, -0.1, -0.2, -0.3, -0.45), (0.0, 0.1, 0.2, 0.35, 0.5, -0.1, -0.25, -0.4)):
                 q = q6([pan, EQ[0], EQ[1] + de, EQ[2] + dw])
                 qs = [fold_standin(0), fold_standin(1)]
                 qs[k] = q
@@ -241,7 +242,7 @@ def main():
         print("ikagent", rows["IK-agent pose"][1], file=sys.stderr, flush=True)
     except Exception as e:                              # noqa: BLE001
         print("no ik-agent pose:", e, file=sys.stderr)
-    pans = np.deg2rad(np.arange(-110, 111, 10.0))
+    pans = np.deg2rad(np.arange(-a.pan_max, a.pan_max + 1, 10.0))
     for name, shapes in TEMPLATES.items():
         best = None
         for pan, shape in itertools.product(pans, shapes):

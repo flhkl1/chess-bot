@@ -399,17 +399,18 @@ class Servo:
         # the commanded stream must stay inside every joint's range (the sim / the real servo would clamp it silently and the arm would follow a path nobody planned)
         qd_ = sp(sdn)
         lo, hi = self._joint_limits()
-        lo, hi = np.minimum(lo, pts[:, :5].min(0)), np.maximum(hi, pts[:, :5].max(0))      # a waypoint the path itself starts from or goes through (the parking pose is outside the servo range) is not an excursion
+        wp_over = np.maximum(lo - pts[:, :5], pts[:, :5] - hi)          # the WAYPOINTS themselves outside the range: the plan is infeasible on the real arm, never exempt
         over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
-        if (over > 0.05).any() and not self.last_spline_fallback:
+        if (over > 0.01).any() and not self.last_spline_fallback:
             # the smoother's overshoot left the joint range although the waypoints are inside it: the shape-preserving interpolant cannot overshoot them
             from scipy.interpolate import PchipInterpolator
             sp = PchipInterpolator(S, pts, axis=0)
             self.last_spline_fallback = True
             qd_ = sp(sdn)
             over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
-        if (over > 0.05).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
-            raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}): refused")
+        if (over > 0.01).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
+            wi, wj = np.unravel_index(int(np.argmax(wp_over)), wp_over.shape)
+            raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}); waypoint {wi} of {len(pts)} is {float(wp_over.max()):.2f} rad outside on joint {wj} (value {float(pts[wi, wj]):.2f}, range {float(lo[wj]):.2f}..{float(hi[wj]):.2f}): refused")
         chk = getattr(self, "exec_check", None)
         if chk is not None and len(pts) > 3:           # final dense clearance check of EXACTLY the stream that will be commanded (after any fallback)
             cl_p = np.asarray(chk(lin))
