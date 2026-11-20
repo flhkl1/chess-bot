@@ -618,7 +618,7 @@ class Player:
                 r.why = f"after the clock press ({r.phase}: {r.why}); not retried"
                 r.phase = "after_press"
                 break
-            if r.phase in ("tracking", "torque"):          # the arm froze / the trajectory is infeasible: do NOT keep moving (no recovery, no retry): pause and announce
+            if r.phase in ("tracking", "torque", "facing"):          # the arm froze / the trajectory is infeasible: do NOT keep moving (no recovery, no retry): pause and announce
                 self.paused = True
                 self.emit("announce", self.rk, None, None, f"robot stopped: {r.phase} fault ({r.why[:80]})")
                 break

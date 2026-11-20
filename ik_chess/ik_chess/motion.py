@@ -149,6 +149,37 @@ class Clearance:
         return (best, who) if detail else best
 
 
+    def head_min(self, q6, name, z_max, yaws):
+        """Grasp quality for a knight whose facing is only known up to a prior (it faces the opponent, +-tolerance; never the simulator's true yaw): the worst case over the
+        candidate facings `yaws` of the smallest distance between the arm and the piece at contact points ABOVE z_max (the pads touch
+        the collar below it; anything above is the head or neck on the gripper body, which pushes the knight off its seat when the jaws close)."""
+        w, pd = self.w, self.pd
+        pd.qpos[:] = w.d.qpos
+        for a, v in zip(self.rb["qadr"], q6):
+            pd.qpos[a] = v
+        a0 = w.qadr[name]
+        A = set(self.arm_g.tolist())
+        P = set(self.piece_g[name].tolist())
+        worst = 1.0
+        self.last_head = None
+        per = []
+        for j, th in enumerate(yaws):
+            per.append(1.0)
+            pd.qpos[a0 + 3:a0 + 7] = [np.cos(th / 2), 0.0, 0.0, np.sin(th / 2)]       # upright piece facing `th`
+            mujoco.mj_kinematics(self.pm, pd)
+            mujoco.mj_collision(self.pm, pd)
+            c = pd.contact
+            for i in range(pd.ncon):
+                g1, g2 = int(c.geom1[i]), int(c.geom2[i])
+                if ((g1 in A and g2 in P) or (g2 in A and g1 in P)) and float(c.pos[i][2]) > z_max:
+                    per[j] = min(per[j], float(c.dist[i]))
+                    if float(c.dist[i]) < worst:
+                        worst = float(c.dist[i])
+                        self.last_head = (j, self.pm.geom(g1 if g1 in A else g2).name or (g1 if g1 in A else g2), round(float(c.pos[i][2] - w.L.board_top) * 1000, 1))
+        self.last_per = [round(p * 1000, 1) for p in per]
+        return worst
+
+
 class Motion:
     def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
         self.min_clear = MIN_CLEAR
@@ -232,6 +263,15 @@ class Motion:
         if typ == "knight":
             gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
+
+    KNIGHT_FACING_TOL = (-0.4, -0.2, 0.0, 0.2, 0.4)      # rad: the knight facing is known only up to +-23 deg (the convention "knights face the opponent"; a wrist-image estimate would narrow it)
+
+    def knight_facings(self, name):
+        """Candidate facings (world yaw, rad) of a knight: the opponent-facing convention plus the tolerance. Not read from the simulator."""
+        L = self.w.L
+        face = 1.0 if self.w.white[name] == L.robot_white[0] else -1.0
+        y0 = np.deg2rad(L.yaw_deg) + face * np.pi / 2
+        return [y0 + d for d in self.KNIGHT_FACING_TOL]
 
     def rg_plan(self, name):
         """Radius for the pad stand-off AND the jaw opening (grasp contract, scene_metrology.md): the jaw column descends past the crown, so plan with the
@@ -430,6 +470,11 @@ class Motion:
                     if qs is None:
                         continue
                     cl = self.check(self.with_g(qs, g_open), ignore=())
+                    if typ == "knight" and KNIGHT_HEAD_CHECK and cl >= self.min_clear:
+                        hc = self.cl.head_min(np.append(qs[-1], self.g_for_gap(2 * radius_at(typ, gh, self.w.L.piece_scale, self.w.L.piece_set) * 0.97)), name, zb + gh + 0.008, self.knight_facings(name))
+                        self.log(f"    knight head check yaw {np.degrees(yaw):.0f} tilt {tilt}: worst {hc*1000:.2f} mm {self.cl.last_head} per-facing {self.cl.last_per} (z_max {(gh + 0.008)*1000:.1f} mm over the board)")
+                        if hc < 0.0005:
+                            cl = min(cl, hc)          # the gripper body would meet the head/neck of the knight at the closed jaws, whichever way it faces
                     cands.append((cl, yaw, tilt, qs))
                     if self.lean_search:
                         self.log(f"    lean {lns[0]:+.0f} yaw {np.degrees(yaw):.0f} tilt {tilt}: clearance {cl*1000:.1f} mm")
@@ -694,6 +739,11 @@ class Motion:
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
+KNIGHT_HEAD_CHECK = _os_mod.environ.get("IK_KNIGHT_HEAD", "1") == "1"     # knights: reject headings whose gripper body would touch the head/neck at the closed jaws, for every possible facing
+KNIGHT_FACING_GUARD = _os_mod.environ.get("IK_KNIGHT_FACING_GUARD", "0") == "1"     # refuse a knight grasp whose jaws stop wider than the collar (facing outside the planning range)
+KNIGHT_COLLAR_GAP = float(_os_mod.environ.get("IK_KNIGHT_COLLAR_GAP", "0.0245"))     # m: where the jaws stop on a knight grasped inside the facing prior (g016 probes: 23.2-25.9 mm over 8 grasps; 27.6-31.3 mm for knights turned 60-180 deg)
+KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
+PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "1") == "1"                         # lower the held piece onto the board (contact) before the release
@@ -866,6 +916,7 @@ class Skills(Motion):
                 self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc),
                                             attempt=attempt))
                 d_est = np.linalg.norm(est - c_xy)
+                self.log(f"  refine call {name} attempt {attempt}: aim {np.round(np.asarray(c_xy, float), 4)} est {np.round(est, 4)} shift {d_est*1000:.1f} mm score {sc:.2f} (accept {'>0.12' if attempt == 0 else '>0'}, range 0.7..{0.5*self.w.L.square*1000:.0f} mm)")
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
                     # keep the grasp heading/tilt, continue the IK from the hover pose (same branch, no joint jump); accepted
                     # only if the whole shifted column is collision-free
@@ -931,6 +982,16 @@ class Skills(Motion):
                 c_xy = self.est_xy
         if g_hold is None:
             raise Fail("grasp", "jaw closed on nothing")
+        if KNIGHT_FACING_GUARD and typ == "knight":
+            # the jaws stopped wider than the collar: the head or neck is on the gripper body (the knight faces outside the range the grasp was planned for).
+            # Never lift it: open, back out and refuse (the player pauses; a retry would push the knight again).
+            held_gap, want_gap = self.gap_of(g_hold + 0.05), KNIGHT_COLLAR_GAP * self.w.L.square / 0.057
+            self.log(f"  knight grip: jaws stopped at a {held_gap*1000:.1f} mm gap, collar {want_gap*1000:.1f} mm")
+            if held_gap > want_gap + KNIGHT_GAP_TOL:
+                self._open(g_open)
+                self._go(self.with_g(qdesc[::-1], g_open))
+                self.flush()
+                raise Fail("facing", f"knight facing outside the known range ({name}: jaws stopped {1000*(held_gap-want_gap):.1f} mm wider than the collar)")
         gb = self.rb["gbody"]
         T = np.eye(4)
         T[:3, :3], T[:3, 3] = w.d.xmat[gb].reshape(3, 3), w.d.xpos[gb]
@@ -1030,9 +1091,29 @@ class Skills(Motion):
         typ, gh, rg, hh = self.spec(name)
         g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + self.open_extra)
         best = None
+        yl = np.asarray(YAWS + self.yaw_offset, float)
+        if PLACE_FACING and typ == "knight" and not getattr(self, "_place_any_yaw", False):
+            yg = float(self.grasp_plan["yaw"])                 # the facing rides with the jaw heading: keep it (inside the prior) unless nothing is reachable
+            near = yl[np.abs((yl - yg + np.pi) % (2 * np.pi) - np.pi) <= 0.45]
+            if len(near):
+                self._place_any_yaw = True
+                try:
+                    p_near = self.plan_place_yaws(target_xy, q_seed, near)
+                finally:
+                    self._place_any_yaw = False
+                if p_near is not None and not p_near.get("blocked"):
+                    return p_near
+                self.log("  knight cannot be put down facing as picked: using any heading")
+        return self.plan_place_yaws(target_xy, q_seed, yl)
+
+    def plan_place_yaws(self, target_xy, q_seed, yaws):
+        name = self.held
+        typ, gh, rg, hh = self.spec(name)
+        g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + self.open_extra)
+        best = None
         for tilt in self.tilts:
             good = []
-            for yaw in self.yaw_order(YAWS + self.yaw_offset, target_xy):
+            for yaw in self.yaw_order(yaws, target_xy):
                 qs = self.place_column(target_xy, yaw, tilt, self.z_top, q_seed)
                 if qs is None:
                     continue
