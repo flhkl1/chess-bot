@@ -751,16 +751,21 @@ class Motion:
                         m5 = base + np.array([d0, d1, d2, 0.0, 0.0])
                         cands.append((float(np.linalg.norm(m5 - q0[:5]) + np.linalg.norm(qg[:5] - m5)), m5))
         cands.sort(key=lambda c: c[0])
-        n = 0
+        import time as _t
+        t0, n = _t.perf_counter(), 0
+        thr = PREF_CLEAR if clear is None else clear
         for ln, m5 in cands:
             if (m5 < lo_).any() or (m5 > hi_).any():
                 continue
             n += 1
-            if n > max_cands:
+            if n > max_cands or _t.perf_counter() - t0 > DIRECT_BUDGET_S:
                 break
             qm = np.append(m5, q0[5])
+            coarse = self._joint_path(q0, qm, n_per_rad=8) + self._joint_path(qm, qg, n_per_rad=8)
+            if not self._centre_ok(coarse, qg) or self.check_leaving(coarse, held, rel) < thr:          # cheap rejects first: the centre rule (forward kinematics only), then a coarse clearance check
+                continue
             pts = self._joint_path(q0, qm, n_per_rad=30) + self._joint_path(qm, qg, n_per_rad=30)
-            if self.check_leaving(pts, held, rel) >= (PREF_CLEAR if clear is None else clear) and self._centre_ok(pts, qg):
+            if self.check_leaving(pts, held, rel) >= thr and self._centre_ok(pts, qg):
                 return pts
         return None
 
@@ -887,6 +892,7 @@ class Motion:
 
 LAZY_HOME = os.environ.get("IK_LAZY_HOME", "1") == "1"     # #108: approach straight from the parking pose (default); 0 = the old detour via the ready pose over the board centre (before/after comparisons)
 DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (default OFF): from the parking pose first try the straight joint-space line to the pre-grasp pose (checked), before any arc
+DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "3.0"))       # s: planning-time cap of one via search (then the arc planner takes over)
 CENTRE_KEEP = float(os.environ.get("IK_CENTRE_KEEP", "0.06"))        # m: the approach keeps the TCP at least this far (plan view) from the board centre unless the goal is nearer (#108)
 DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: clearance the direct / via approach looks for first (then PREF_CLEAR)
 CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
