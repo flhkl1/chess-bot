@@ -38,6 +38,7 @@ def main():
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--out-prefix", required=True)
     ap.add_argument("--render", action="store_true")
+    ap.add_argument("--power-down", action="store_true", help="after the last ply park both arms at the power-down pose (w.park_q) and mark them unpowered: the only torque-off path (issue #113)")
     ap.add_argument("--render-only", action="store_true", help="render <prefix>.trace.npz and exit")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--names", default="White,Black")
@@ -127,6 +128,12 @@ def main():
         pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
+    if a.power_down:
+        for _m in mos:
+            try:
+                _m.power_down()
+            except Exception as e_:        # a failed ply can leave a piece in the jaws: report it, never lose the trace
+                print(f"POWER-DOWN REFUSED robot {_m.k}: {e_}", flush=True)
     tr.hold(60)
     npz = a.out_prefix + ".trace.npz"
     tr.save(npz)
