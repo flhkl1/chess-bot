@@ -144,5 +144,12 @@
   "time": "1h 13m 28s",
   "filament_g": 15.3,
   "boxes": 0
+ },
+ "bambu_x1c/TPU/9_fingertip_skin": {
+  "time": "2m 9s",
+  "filament_g": 0.57,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "2"
  }
 }
