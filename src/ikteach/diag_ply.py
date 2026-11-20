@@ -17,6 +17,7 @@ ap.add_argument("--ik-root", type=Path, required=True)
 ap.add_argument("--prefix", type=Path, required=True)
 ap.add_argument("--ply", type=int, required=True)
 ap.add_argument("--pieces", nargs="+", required=True, help="<piece name>:<its square at the start of the ply>")
+ap.add_argument("--targets", nargs="*", default=[], help="<piece name>:<square it should end on>")
 a = ap.parse_args()
 sys.path.insert(0, str(a.ik_root))
 from ik_chess import scene  # noqa: E402
@@ -50,3 +51,10 @@ for spec in a.pieces:
         d = np.linalg.norm(Q[:, ad:ad + 2] - Q[0][ad:ad + 2], axis=1) * 1000
         first = int(np.argmax(d > 0.5)) if (d > 0.5).any() else None
         print(f"   {label}: {len(Q)} frames; {name} moved at most {d.max():.1f} mm during the attempt (first > 0.5 mm at frame {first} of {len(Q)}); events: {[(e['type'], e.get('piece'), e.get('text')) for e in evs][:8]}")
+
+for spec in a.targets:
+    name, sq = spec.split(":")
+    ad = model.joint(model.body(name).jntadr[0]).qposadr[0]
+    nom = np.asarray(L.square_xy(sq), float)[:2]
+    end = q[fr[-1]][ad:ad + 2]
+    print(f"{name}: at the end of the ply it sits {np.linalg.norm(end - nom) * 1000:.1f} mm from the centre of {sq} (offset {np.round((end - nom) * 1000, 1).tolist()} mm)")
