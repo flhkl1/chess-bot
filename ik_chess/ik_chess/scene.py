@@ -157,6 +157,13 @@ def jaw_mu():
     return float(os.environ.get("IK_JAW_MU", JAW_MU_DEFAULT))
 
 
+def grip_n():
+    """THE squeeze force per pad (N) the time law's slip limits assume (IK_GRIP_N). In the sim the pad force is set by the gripper actuator (forcerange 1 N.m, hold command 0.05 rad
+    inside the contact); `scripts/grip_probe.py` measures the real contact normal force per pad. On the real arm it is set by the gripper servo's current limit (test T12)."""
+    return float(os.environ.get("IK_GRIP_N", GRIP_N_DEFAULT))
+
+
+GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
 JAW_MU_DEFAULT = "2.2"        # the sim's historical foam pad; the user's decision is 0.3 (cautious, realistic): flip this one string when the ik-release default lands
 
 
