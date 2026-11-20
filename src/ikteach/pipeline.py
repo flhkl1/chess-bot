@@ -62,7 +62,7 @@ def main():
                 s = st.setdefault(key, dict(stage="new", job=None, tries=0))
                 if s["stage"] == "complete" or s["stage"] == "gave_up":
                     continue
-                if s["stage"] != "new":
+                if s["stage"] in ("audit", "touch", "export"):          # a job is in flight: poll it (audited / touched games are waiting for a free slot)
                     stt = job_state(s["job"])
                     if stt in ("queued", "running", "unknown"):
                         continue
