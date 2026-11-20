@@ -528,6 +528,7 @@ class Motion:
         w = self.w
         gs = set(int(g) for g in self.cl.piece_g[name])
         n0 = [0]
+        xy0 = [w.pos(name)[:2].copy()]
 
         def hook(srv):
             cs = []
@@ -539,7 +540,7 @@ class Motion:
                     if o in gs or w.m.geom_bodyid[o] == 0:
                         continue
                     cs.append(w.m.body(w.m.geom_bodyid[o]).name + "/" + (w.m.geom(o).name or str(o)))
-            self.log(f"RETREAT_DIAG tick {n0[0]} piece z {1000 * (w.pos(name)[2] - w.L.board_top):.1f} mm tilt {w.tilt_deg(name):.0f} grip {srv.q()[5]:.3f} contacts {sorted(set(cs))[:6]}")
+            self.log(f"RETREAT_DIAG tick {n0[0]} piece z {1000 * (w.pos(name)[2] - w.L.board_top):.1f} mm tilt {w.tilt_deg(name):.0f} shift {1000 * np.linalg.norm(w.pos(name)[:2] - xy0[0]):.1f} mm grip {srv.q()[5]:.3f} cmd {srv.q_cmd[5]:.3f} contacts {sorted(set(cs))[:6]}")
             n0[0] += 1
         return hook
 
@@ -1062,9 +1063,16 @@ class Skills(Motion):
         self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
         self.srv.wait(0.05)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
+        z_pre, tilt_pre = float(w.pos(name)[2] - w.L.board_top) * 1000, float(w.tilt_deg(name))      # diagnostics: height of the piece above the board and its tilt in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
+        if _rd is not None:
+            self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
+            self.srv.hooks.append(_rd)
         self._open(g_rel, rate=RELEASE_RATE)
-        self.srv.wait(0.4)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
+        self.srv.wait(0.4)
+        if _rd is not None:
+            self.srv.hooks.remove(_rd)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
         zb_ = w.L.board_top
         # the open moving jaw still touches the released piece (g_open is only just wider than it): the retreat would drag it up and over (h6 pawn, ply 16).
         # Open further, step by step, until the jaw is clear of it (or fully open).
@@ -1095,7 +1103,7 @@ class Skills(Motion):
                     self.srv.tick(qq)
         if w.pos(name)[2] > zb_ + 0.006:
             raise Fail("release", f"{name} stuck in the gripper")
-        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
+        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
                                    tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0)))
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"
@@ -1105,7 +1113,9 @@ class Skills(Motion):
         self.held = None
         self._placed = name
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
-        self._go(self.with_g(qs[::-1], g_rel), defer=True)
+        # the retreat keeps the jaw as wide as it is NOW: the touch loop above may have opened it beyond g_rel, and a retreat row at g_rel would close it
+        # again onto the piece (king ply 37: grip 0.335 -> 0.153 in 0.2 s, the jaw tilted the king to 10 deg and slid it 5-6 mm)
+        self._go(self.with_g(qs[::-1], max(g_rel, float(self.srv.q_cmd[5]))), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
 
