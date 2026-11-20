@@ -46,7 +46,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--chunks", nargs="+", default=["chunk03", "chunk05", "chunk06", "chunk08", "chunk09"])
     ap.add_argument("--every", type=int, default=60)
-    ap.add_argument("--max-exports", type=int, default=3)
+    ap.add_argument("--max-exports", type=int, default=1, help="exports in flight; 2 only while nothing of anyone else is waiting in dibs")
+    ap.add_argument("--max-small", type=int, default=4, help="audit + touch jobs in flight")
     a = ap.parse_args()
     st = json.load(open(STATE)) if STATE.exists() else {}
     while True:
@@ -79,16 +80,21 @@ def main():
                         print(f"{time.strftime('%H:%M')} {key}: GAVE UP", flush=True)
                         changed = True
                         continue
+                small = sum(1 for v in st.values() if v["stage"] in ("audit", "touch"))
+                if s["stage"] in ("new", "audited") and small >= a.max_small:
+                    continue                                                  # at most a few small jobs in the queue at once
                 if s["stage"] == "new":
-                    s["job"] = submit(["--cpus", "1", "--mem", "2G", "--time", "20m", "--name", f"audit-{ch}-{g}", "--", PY, str(R / "src/ikteach/audit_games.py"),
+                    s["job"] = submit(["--cpus", "1", "--mem", "1800M", "--time", "5m", "--name", f"audit-{ch}-{g}", "--", PY, str(R / "src/ikteach/audit_games.py"),
                                        "--arbiter-root", str(D / "arbiter_head"), "--prefix", str(pre)])
                     s["stage"] = "audit"
                 elif s["stage"] == "audited":
-                    s["job"] = submit(["--cpus", "1", "--mem", "2G", "--time", "20m", "--name", f"touch-{ch}-{g}", "--", PY, str(R / "src/ikteach/touch_games.py"),
+                    s["job"] = submit(["--cpus", "1", "--mem", "1200M", "--time", "5m", "--name", f"touch-{ch}-{g}", "--", PY, str(R / "src/ikteach/touch_games.py"),
                                        "--ik-root", str(pin_root(pre) / "ik_chess"), "--prefix", str(pre)])
                     s["stage"] = "touch"
                 elif s["stage"] == "touched":
-                    if sum(1 for v in st.values() if v["stage"] == "export") >= a.max_exports:
+                    n_exp = sum(1 for v in st.values() if v["stage"] == "export")
+                    others_waiting = any(" queued " in l and "chess-bot-ikvla" not in l for l in sh(["dibs", "queue"]).splitlines())
+                    if n_exp >= (a.max_exports if others_waiting else a.max_exports + 1):
                         continue                                              # throttle: exports ask for 8 GB each
                     for p in D.glob(f"ds_{ch}_{g}_p*"):
                         shutil.rmtree(p, ignore_errors=True)                  # partial output of a failed export
