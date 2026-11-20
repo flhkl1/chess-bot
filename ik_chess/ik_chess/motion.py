@@ -727,6 +727,32 @@ class Motion:
         self.carry_log.append(dict(label=label, held=held, corridor_h_mm=round(h_c * 1000, 1), corridor_piece=nm_c, rungs_mm=[round(z * 1000, 1) for z in out]))
         return out
 
+    def _shortest_via(self, q0, qg, held, rel, max_cands=150):
+        """The shortest clearance-respecting joint-space path from q0 to qg with ONE via pose (candidates sorted by length, first one that keeps PREF_CLEAR all the way), or None.
+        Same search as scripts/approach_report.py's 'shortest feasible' baseline (#108)."""
+        lo_, hi_ = self.srv._joint_limits()
+        cands = []
+        for tt in (0.3, 0.5, 0.7):
+            base = q0[:5] + tt * (qg[:5] - q0[:5])
+            for d1 in np.linspace(-0.8, 0.8, 9):
+                for d2 in np.linspace(-0.8, 0.8, 9):
+                    for d0 in (0.0, -0.3, 0.3):
+                        m5 = base + np.array([d0, d1, d2, 0.0, 0.0])
+                        cands.append((float(np.linalg.norm(m5 - q0[:5]) + np.linalg.norm(qg[:5] - m5)), m5))
+        cands.sort(key=lambda c: c[0])
+        n = 0
+        for ln, m5 in cands:
+            if (m5 < lo_).any() or (m5 > hi_).any():
+                continue
+            n += 1
+            if n > max_cands:
+                break
+            qm = np.append(m5, q0[5])
+            pts = self._joint_path(q0, qm, n_per_rad=30) + self._joint_path(qm, qg, n_per_rad=30)
+            if self.check_leaving(pts, held, rel) >= PREF_CLEAR:
+                return pts
+        return None
+
     def travel_either(self, top_tcp, plan, qs, g, label, held=None, rel=None):
         """travel() arriving with the grasp tilt first, then with the tilt of the column's actual (possibly leaning) top pose, then the
         joint-space bridge to that pose."""
@@ -739,6 +765,10 @@ class Motion:
             if cl >= PREF_CLEAR:
                 self.direct_log.append(label)
                 return pts
+            via = self._shortest_via(q0, np.append(np.asarray(qs[0], float)[:5], g), held, rel)
+            if via is not None:
+                self.direct_log.append(label + "+via")
+                return via
         try:
             return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label)
         except Fail:
