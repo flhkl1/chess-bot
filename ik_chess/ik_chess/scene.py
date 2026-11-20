@@ -194,7 +194,7 @@ def _tweak_arm(child, arm="short"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
             if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
-                gm.friction = [2.2, 0.08, 0.002]
+                gm.friction = [float(os.environ.get("IK_JAW_MU", "2.2")), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]

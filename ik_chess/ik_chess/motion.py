@@ -1169,28 +1169,54 @@ class Skills(Motion):
         srv.wait(0.1)
 
     def _step_off(self, name, plan, target_xy, qs, g_ret):
-        """Release done, jaws open: slide the whole gripper along the jaw axis, AWAY from the fixed pad, by about half the open slack, so that neither pad touches the
-        piece. A tilted king/queen leans on the fixed pad (foam, friction 2.2) after the opening; the straight retreat then rubs it, tilts it to 12 deg and slides it
-        up to 9 mm. Returns the (shifted) place column to retreat along, or the unshifted one when there is no room or the shifted pose is not clear."""
+        """Release done, jaws open, but a piece that leans on a pad (a pawn tilts 4 deg onto the fixed pad as the jaws open) is lifted by the retreat: the foam pad (friction 2.2)
+        carries it up 8 mm and drops it 2 mm off (e2e4 at border 0.015). Where the sim reports a pad touching the piece, slide the open gripper horizontally AWAY from the
+        touching side (contact normal, not an assumed jaw axis) until the contact is gone, then retreat along the shifted column. Returns the column to retreat along."""
         if not STEP_OFF:
             return qs
-        typ, gh, rg, hh = self.spec(name)
-        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])          # from the piece towards the fixed pad (tcp_from_center)
-        slack = self.gap_of(g_ret) - 2 * rg
-        s = min(STEP_OFF_MAX, 0.45 * slack)
-        if s < 0.0008:
+        w, srv = self.w, self.srv
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        skip = set(int(g) for g in self.cl.surf_g)
+
+        def touch_dir():
+            d, n = np.zeros(2), 0
+            for i in range(w.d.ncon):
+                c = w.d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if (g1 in gs) == (g2 in gs) or float(c.dist) > 0.0002:
+                    continue
+                o = g2 if g1 in gs else g1
+                if o in skip or w.m.geom_bodyid[o] == 0:
+                    continue
+                nrm = np.array(c.frame[:3], float) * (1.0 if g1 in gs else -1.0)           # from the piece towards the gripper
+                d += nrm[:2]
+                n += 1
+            return (d / np.linalg.norm(d)) if n and np.linalg.norm(d) > 1e-6 else None
+        d0 = touch_dir()
+        if d0 is None:
             return qs
-        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s * j, plan["yaw"], plan["tilt"], self.z_top, np.asarray(qs[-1], float)[:5])
+        _j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+        self.log(f"release: STEP_OFF_DIAG {name}: contact normal (piece->pad) . jaw axis j = {float(d0 @ _j):+.2f} (+1: fixed pad on the +j side as the geometric model assumes), along transverse {float(d0 @ np.array([-_j[1], _j[0]])):+.2f}")
+        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + STEP_OFF_MAX * d0, plan["yaw"], plan["tilt"], self.z_top, np.asarray(qs[-1], float)[:5])
         if qs2 is None:
             return qs
-        rows = self.with_g([qs2[-1]], g_ret)
         c = self.check(self.with_g(qs2, g_ret), None, None, (name,))
         if c < self.min_clear:
-            self.log(f"release: step-off of {1000 * s:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
+            self.log(f"release: step-off of {1000 * STEP_OFF_MAX:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
             return qs
-        self._go(rows)                                                      # one small rest-to-rest move on the board, then the settle
-        self.srv.wait(0.3)
-        self.log(f"release: {name}: gripper stepped {1000 * s:.1f} mm off the fixed pad")
+        q0 = srv.q_cmd.copy()
+        q1 = np.append(np.asarray(qs2[-1], float)[:5], q0[5])
+        n = max(1, int(STEP_OFF_MAX / 0.004 / srv.dt))
+        k_end = n
+        for k in range(1, n + 1):
+            srv.tick(q0 + (q1 - q0) * (k / n))
+            if touch_dir() is None:
+                k_end = min(n, k + 3)
+                break
+        for k in range(k + 1, k_end + 1):
+            srv.tick(q0 + (q1 - q0) * (k / n))
+        srv.wait(0.15)
+        self.log(f"release: {name}: gripper stepped {1000 * STEP_OFF_MAX * k_end / n:.1f} mm off the touching pad; contact {'gone' if touch_dir() is None else 'STILL THERE'}")
         return qs2
 
     def place(self, target_xy, where=None, target_label=None):
