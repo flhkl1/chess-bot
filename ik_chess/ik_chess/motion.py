@@ -129,7 +129,7 @@ class Clearance:
                     best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
         return (best, who) if detail else best
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True):
         w, pd = self.w, self.pd
         pd.qpos[:] = w.d.qpos
         for a, v in zip(self.rb["qadr"], q6):
@@ -169,7 +169,7 @@ class Clearance:
                     best = float(c.dist[i])
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
-        if FLOOR_IN_MODEL:
+        if FLOOR_IN_MODEL and floor:
             fd, fwho = self.floor_clear(pd, detail=True)
             if fd < best:
                 best, who = fd, ("floor", "", fwho or "", "floor")
@@ -550,12 +550,12 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
-    def _exec_clear(self, qs):
-        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays."""
+    def _exec_clear(self, qs, floor=True):
+        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays (and the floor, unless floor=False)."""
         ig = (self.focus,) if self.focus else ()
         out = []
         for q in qs:
-            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True)
+            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor)
             if who is not None and d < 0.0 and ("btn" in (who[2] + who[3])):      # the clock button is pressed (and released) by design: leaving it is not a collision
                 d = 1.0
             out.append(d)
@@ -700,6 +700,7 @@ class Motion:
                     pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
                 self.srv.exec_check = self._exec_clear
+                self.srv.exec_check_pieces = lambda qs: self._exec_clear(qs, floor=False)        # the tracking monitor's clearance-aware cap: pieces, clock, trays only (a gripper 40 mm above the floor must not tighten the cap to 38 mm)
             _diag = None
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)

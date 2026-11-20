@@ -523,7 +523,7 @@ class Servo:
         clr = None
         if chk is not None:
             try:
-                clr = np.asarray(chk(q))
+                clr = np.asarray((getattr(self, "exec_check_pieces", None) or chk)(q))
             except Exception:
                 clr = None
         for i, row in enumerate(q[1:], 1):
