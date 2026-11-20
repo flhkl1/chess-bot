@@ -622,6 +622,45 @@ class Motion:
                     out.add(f"{bn}/{o}")
         return sorted(out)
 
+    def _grasp_diag(self, name, plan):
+        """IK_GRASP_DIAG: while the piece is held, every 5th tick: its offset from the TCP (along the jaw axis / vertical, mm), tilt, and every gripper contact with it:
+        the contact normal's elevation angle theta above the horizontal (squeeze-out needs tan(theta) >= mu), the contact height above the board (mm) and the normal force."""
+        w = self.w
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        n0 = [0]
+        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+
+        hist = []
+        act = self.rb["act"][5]
+        jq = self.rb["qadr"][5]
+        dof = int(w.m.jnt_dofadr[int(np.flatnonzero(w.m.jnt_qposadr == jq)[0])])
+
+        def hook(srv):
+            n0[0] += 1
+            hist.append(srv.d.site_xpos[self.rb["site"]].copy())
+            if self.held != name or n0[0] % 5:
+                return
+            acc = ((hist[-1] - 2 * hist[-2] + hist[-3]) / srv.dt ** 2) if len(hist) >= 3 else np.zeros(3)
+            tcp = srv.d.site_xpos[self.rb["site"]]
+            off = w.pos(name) - tcp
+            cs = []
+            f6 = np.zeros(6)
+            for i in range(w.d.ncon):
+                c = w.d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if (g1 in gs) == (g2 in gs):
+                    continue
+                o = g2 if g1 in gs else g1
+                if w.m.geom_bodyid[o] == 0 or not (w.m.body(w.m.geom_bodyid[o]).name.startswith("r%d_" % self.k)):
+                    continue
+                mujoco.mj_contactForce(w.m, w.d, i, f6)
+                th = float(np.degrees(np.arcsin(np.clip(abs(c.frame[2]), 0, 1))))
+                cs.append((f"{th:.0f}deg", f"h{1000 * (c.pos[2] - w.L.board_top):.0f}mm", f"N{f6[0]:.2f}"))
+            self.log(f"GRASP_SERVO {name} t{n0[0]}: gripper ctrl {w.d.ctrl[act]:.3f} rad, actuator force {w.d.actuator_force[act]:+.3f} N.m (cap 1.0), jaw q {w.d.qpos[jq]:.3f} rad qd {w.d.qvel[dof]:+.3f} rad/s, TCP accel {np.linalg.norm(acc):.2f} m/s2 (z {acc[2]:+.2f})")
+            self.log(f"GRASP_DIAG {name} t{n0[0]}: offset along jaw {1000 * float(off[:2] @ j):+.1f} mm, vertical {1000 * float(off[2]):+.1f} mm, tilt {w.tilt_deg(name):.1f}, contacts {cs}")
+        self.srv.hooks.append(hook)
+        self._grasp_hook = hook
+
     def _retreat_diag(self, name):
         """IK_RETREAT_DIAG: per control tick of the retreat, the released piece's height above the board and every contact it has (geom names, gap mm)."""
         w = self.w
@@ -1252,6 +1291,9 @@ class Skills(Motion):
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
+        self.log(f"grasp {name}: piece {np.round(w.pos(name) * 1000, 1)} mm after the close, TCP {np.round(w.d.site_xpos[self.rb['site']] * 1000, 1)} mm, g_hold {g_hold:.3f}, jaw gap {1000 * self.gap_of(g_hold):.1f} mm, tilt {w.tilt_deg(name):.1f}")
+        if os.environ.get("IK_GRASP_DIAG"):
+            self._grasp_diag(name, plan)
         self._emit("grasp", name, self.w.L.square_of_xy(self.w.pos(name)[:2]))
         self._ev("grasped")
         return plan
@@ -1514,6 +1556,7 @@ class Skills(Motion):
         self._seat(name, plan, target_xy, qs)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         xy_pre = w.pos(name)[:2].copy()
+        self.log(f"place {name}: piece {np.round(w.pos(name) * 1000, 1)} mm, TCP {np.round(self.srv.d.site_xpos[self.rb['site']] * 1000, 1)} mm, grip q {self.srv.q()[5]:.3f}, target {np.round(np.asarray(target_xy) * 1000, 1)}")
         z_pre, tilt_pre = float(w.pos(name)[2] - w.L.board_top) * 1000, float(w.tilt_deg(name))      # diagnostics: height of the piece above the board and its tilt in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
@@ -1575,6 +1618,8 @@ class Skills(Motion):
         self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
+        if getattr(self, '_grasp_hook', None) in self.srv.hooks:
+            self.srv.hooks.remove(self._grasp_hook)
         self.held = None
         self._placed = name
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)
