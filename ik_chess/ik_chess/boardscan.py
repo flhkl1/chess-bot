@@ -39,6 +39,7 @@ class ScanPolicy:
     min_conf: float = 0.4
     min_conf_knight: float = 0.25
     max_n: int = 4
+    recentre_knights: bool = False        # a knight's offset from the base-collar fit is unreliable (g1 reads 9-14 mm off when it is 3 mm): never grasp one on the scan alone
 
     def due(self, ply: int, prev_kind: str | None) -> str | None:
         """Why a check is due at the start of the turn at `ply` (0-based count of plies already played), or None."""
@@ -52,11 +53,13 @@ class ScanPolicy:
             return "periodic"
         return None
 
-    def select(self, est: dict) -> list:
+    def select(self, est: dict, exclude=()) -> list:
         """[(square, estimate)] to re-centre, most displaced first, from a locate_pieces result."""
         out = []
         for sq, e in est.items():
-            if sq.startswith("_"):
+            if sq.startswith("_") or sq in exclude or e.get("found") is False:
+                continue
+            if e.get("letter") == "N" and not self.recentre_knights:
                 continue
             mag, sig = float(e.get("magnitude_mm", 0.0)), float(e.get("sigma_mm", 0.0))
             floor = self.min_conf_knight if e.get("letter") == "N" else self.min_conf

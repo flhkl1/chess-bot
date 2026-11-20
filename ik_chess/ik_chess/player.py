@@ -401,13 +401,13 @@ class Player:
         mv0 = b0.pop()
         return move_kind(b0, mv0)
 
-    def _check(self, board, tag):
+    def _check(self, board, tag, exclude=()):
         """One board check -> (selected [(sq, est)], est, record). The record carries the check's cost and, for SCORING ONLY (never a decision), the true
         offset of every selected piece: a selected piece whose true offset is under the threshold is a false trigger, a piece over it that was not selected a miss."""
         w, pol = self.w, self.scan_policy
         if pol is not None:
             est = self.scan.scan(board)
-            sel = pol.select(est)
+            sel = pol.select(est, exclude)
         else:
             sel, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
         thr = pol.thresh_mm if pol is not None else 3.0
@@ -440,12 +440,20 @@ class Player:
             self.scan_log.append(rec)
             return
         self.scan_log.append(rec)
-        for rnd in range(3):               # closed loop: scan, re-centre what is flagged, scan again (a grasp-and-place is only good to a few mm without a lift-and-look)
+        tried, prev = set(), {}
+        for rnd in range(2):               # round 0: re-centre what is selected; round 1: re-scan to VERIFY (and re-centre only pieces not yet tried, e.g. beyond max_n)
             if rnd:
-                sel, est, rec = self._check(board, f"start_of_turn:{why}:rescan{rnd}")
+                sel, est, rec = self._check(board, f"start_of_turn:{why}:verify", exclude=tried)
+                for sq in tried:           # per-piece verdict: a piece that got worse is never touched again by this check
+                    e1 = est.get(sq)
+                    if e1 is not None:
+                        rec.setdefault("verify", []).append(dict(sq=sq, scan_before_mm=round(prev[sq], 2), scan_after_mm=round(e1["magnitude_mm"], 2),
+                                                                 worse=bool(e1["magnitude_mm"] > prev[sq] + 1.0)))
                 self.scan_log.append(rec)
             if not sel:
                 break
+            tried |= {sq for sq, _ in sel}
+            prev.update({sq: e["magnitude_mm"] for sq, e in sel})
             self.mo.flush()
             self._recentre_flagged(sel, board, f"start_of_turn_r{rnd}")
 

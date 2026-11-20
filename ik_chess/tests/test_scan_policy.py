@@ -24,7 +24,7 @@ def test_threshold_and_sigma():
 
 
 def test_confidence_floors():
-    p = ScanPolicy()
+    p = ScanPolicy(recentre_knights=True)         # knights are off by default; with them on, their confidence floor is lower
     est = {"a2": e(5, conf=0.3), "b1": e(5, conf=0.3, letter="N"), "c1": e(5, conf=0.2, letter="N")}
     assert [sq for sq, _ in p.select(est)] == ["b1"]
 
@@ -46,3 +46,12 @@ def test_mark_not_found_makes_every_square_finite_or_explicit():
     assert out["_meta"]["not_found"] == ["d2", "c2"]
     assert not out["c2"]["off_centre"] and out["c2"]["conf"] == 0.0 and np.isinf(out["c2"]["sigma_mm"])
     assert ScanPolicy().select(out) == []              # a not-found square is never re-centred
+
+
+def test_knights_never_selected_on_scan_alone_and_exclude():
+    est = {"g1": e(10, conf=0.9, letter="N"), "a2": e(5), "b2": e(6)}
+    assert [sq for sq, _ in ScanPolicy().select(est)] == ["b2", "a2"]
+    assert [sq for sq, _ in ScanPolicy(recentre_knights=True).select(est)][0] == "g1"
+    assert [sq for sq, _ in ScanPolicy().select(est, exclude={"b2"})] == ["a2"]      # already tried this check: never again
+    est["a2"]["found"] = False
+    assert ScanPolicy().select(est, exclude={"b2"}) == []
