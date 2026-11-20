@@ -576,10 +576,17 @@ class Motion:
         n0 = [0]
         j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
 
+        hist = []
+        act = self.rb["act"][5]
+        jq = self.rb["qadr"][5]
+        dof = int(w.m.jnt_dofadr[int(np.flatnonzero(w.m.jnt_qposadr == jq)[0])])
+
         def hook(srv):
             n0[0] += 1
+            hist.append(srv.d.site_xpos[self.rb["site"]].copy())
             if self.held != name or n0[0] % 5:
                 return
+            acc = ((hist[-1] - 2 * hist[-2] + hist[-3]) / srv.dt ** 2) if len(hist) >= 3 else np.zeros(3)
             tcp = srv.d.site_xpos[self.rb["site"]]
             off = w.pos(name) - tcp
             cs = []
@@ -595,6 +602,7 @@ class Motion:
                 mujoco.mj_contactForce(w.m, w.d, i, f6)
                 th = float(np.degrees(np.arcsin(np.clip(abs(c.frame[2]), 0, 1))))
                 cs.append((f"{th:.0f}deg", f"h{1000 * (c.pos[2] - w.L.board_top):.0f}mm", f"N{f6[0]:.2f}"))
+            self.log(f"GRASP_SERVO {name} t{n0[0]}: gripper ctrl {w.d.ctrl[act]:.3f} rad, actuator force {w.d.actuator_force[act]:+.3f} N.m (cap 1.0), jaw q {w.d.qpos[jq]:.3f} rad qd {w.d.qvel[dof]:+.3f} rad/s, TCP accel {np.linalg.norm(acc):.2f} m/s2 (z {acc[2]:+.2f})")
             self.log(f"GRASP_DIAG {name} t{n0[0]}: offset along jaw {1000 * float(off[:2] @ j):+.1f} mm, vertical {1000 * float(off[2]):+.1f} mm, tilt {w.tilt_deg(name):.1f}, contacts {cs}")
         self.srv.hooks.append(hook)
         self._grasp_hook = hook

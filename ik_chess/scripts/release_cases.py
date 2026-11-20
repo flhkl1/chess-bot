@@ -34,6 +34,7 @@ def _az(n):
     return (None, mv[:n], mv[n])
 
 
+CASES["az19"] = _az(18)           # ply 19 = white Rd1 (a normal rook move, the control for az26)
 CASES["az26"] = _az(25)           # ply 26 = black O-O (the rook was 'not on f8 afterwards' twice at jaw mu 0.3)
 
 
