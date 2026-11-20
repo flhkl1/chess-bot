@@ -5,6 +5,8 @@ axis = local -X (fixed pad at x ~ -8 mm, moving pad swings to +X). IK solves 5 j
 approach tilt and jaw yaw (damped least squares, several seeds, nearest-to-current solution)."""
 from __future__ import annotations
 
+import os
+
 import mujoco
 import numpy as np
 from scipy.optimize import least_squares
@@ -194,6 +196,8 @@ class Servo:
             import atexit
             atexit.register(lambda: np.save(_tl, np.array(self.track_log, float)))
         self.last_run = dict(T=0.0, L=0.0, tcp_len=0.0, tightened=0)      # set by every run/run_mj, also for trivial paths (flush() logs it)
+        self.law_log = []                  # per executed trajectory: the time-law report (binding limits, times)
+        self.held_info = None              # timelaw.HeldPiece of the piece in the jaws (set by Motion before a flush), else None
 
     @property
     def hooks(self):
@@ -339,6 +343,7 @@ class Servo:
             self.tick(row)
             self._monitor(row)
 
+    TIME_LAW = os.environ.get("IK_TIME_LAW", "minjerk")          # "minjerk" (default) | "topp" (#111, timelaw.py)
     TORQUE_LIMITED = True
     MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
 
@@ -467,8 +472,33 @@ class Servo:
                     raise TorqueInfeasible(f"retiming would need {T:.1f} s for a {T_nom:.1f} s move (> {self.MAX_STRETCH:g}x): the path is not feasible within the torque/speed limits")
             return T, q
 
+        self.last_law = None
+        if self.TIME_LAW == "topp":
+            # #111: time-optimal parameterisation under torque / speed / slip / tip-over / near-contact limits (timelaw.py), jerk-smoothed; falls back to the min-jerk law on any failure
+            try:
+                from . import timelaw
+                from .traj import VMAX as _VM
+                t_old = None
+                if os.environ.get("IK_LAW_COMPARE") == "1":
+                    try:
+                        t_old = float(retime(sp)[0])
+                    except TorqueInfeasible:
+                        t_old = None
+                t_, q_, info = timelaw.plan(sp, S[-1], self._torque_model(), self._fk_pr, _VM, held=getattr(self, "held_info", None),
+                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt)
+                info.update(T_minjerk=t_old, kind=getattr(self, "run_kind", "?"), tcp_len=float(tcp_len), held=getattr(self, "held_info", None) is not None)
+                self.last_law = info
+                self.law_log.append(info)
+                self.last_torque_ratio = info["torque_util"]
+                T, q = float(t_[-1]), q_
+            except Exception as e:                                   # never let the new law make a move fail: the proven one
+                self.law_log.append(dict(error=repr(e)[:200], kind=getattr(self, "run_kind", "?")))
+                T, q = retime(sp)
+        else:
+            T, q = None, None
         try:
-            T, q = retime(sp)
+            if T is None:
+                T, q = retime(sp)
         except TorqueInfeasible:
             if self.last_spline_fallback:
                 raise
@@ -493,6 +523,12 @@ class Servo:
         for i, row in enumerate(q[1:], 1):
             self.tick(row)
             self._monitor(row, None if clr is None else clr[i])
+
+    def _fk_pr(self, q5):
+        for a_, v in zip(self.rb["qadr"][:5], q5):
+            self._kin_d.qpos[a_] = v
+        mujoco.mj_kinematics(self.m, self._kin_d)
+        return self._kin_d.site_xpos[self.rb["site"]].copy(), self._kin_d.xmat[self.rb["gbody"]].reshape(3, 3).copy()
 
     def _fk_tcp(self, q6):
         for a_, v in zip(self.rb["qadr"][:5], q6[:5]):

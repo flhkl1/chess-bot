@@ -549,6 +549,23 @@ class Motion:
         if not defer:
             self.flush()
 
+    def _held_info(self):
+        """timelaw.HeldPiece for the piece in the jaws (mass from the model, CoG in the gripper frame from the believed hold pose `rel`)."""
+        from .timelaw import HeldPiece
+        w, n = self.w, self.held
+        typ, gh, rg, hh = self.spec(n)
+        r_b, _h = self.piece_dims(n)
+        m = float(w.m.body_mass[w.bid[n]])
+        Tp = np.eye(4)
+        cog_p = np.array([0.0, 0.0, 0.4 * hh, 1.0])                                # piece frame: origin = base centre
+        p, R = self.kin.fk(self.q_now()[:5])
+        gb = self.rb["gbody"]
+        Tg = np.eye(4)
+        Tg[:3, :3], Tg[:3, 3] = self.kin.d.xmat[gb].reshape(3, 3), self.kin.d.xpos[gb]
+        cog_w = (Tg @ self.rel @ cog_p)[:3]
+        return HeldPiece(mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, mu=float(os.environ.get("IK_LAW_MU", "0.3")),
+                         grip_n=float(os.environ.get("IK_LAW_GRIP_N", "6.0")), board_top=self.w.L.board_top)
+
     def _emit(self, typ, piece=None, sq=None, text=""):
         if self.emit is not None:
             self.emit(typ, piece, sq, text)
@@ -614,6 +631,7 @@ class Motion:
                 _diag = self._retreat_diag(self._placed)
                 self.srv.hooks.append(_diag)
             self.srv.run_kind = self._kind
+            self.srv.held_info = self._held_info() if (self.held is not None and Servo.TIME_LAW == "topp") else None
             try:
                 (self.srv.run_mj(self._pq) if Servo.MINJERK else self.srv.run(self._pq, self._pc))
             except TrackingError as e:
