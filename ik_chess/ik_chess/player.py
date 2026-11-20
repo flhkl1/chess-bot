@@ -383,7 +383,10 @@ class Player:
                 off = float(np.linalg.norm(np.asarray(est_) - c) * 1000)
                 rec["hover_off_mm"] = round(off, 2)
                 if not pol.hover_confirms(off, sc_):
-                    raise Fail("hover_confirm", f"wrist look: {off:.1f} mm from the square centre (score {sc_:.2f}), under the {pol.confirm_mm} mm confirm gate: not grasped")
+                    why = (f"wrist look unusable (score {sc_:.2f}); it reads {off:.1f} mm from the centre" if sc_ <= 0.12 else
+                           f"wrist look: {off:.1f} mm from the square centre, under the {pol.confirm_mm:.1f} mm confirm gate")
+                    rec["hover_blocked"] = "unusable_look" if sc_ <= 0.12 else "within_confirm"
+                    raise Fail("hover_confirm", why + ": not grasped")
             mo.hover_gate = gate
         nb0, mo.nb_min = mo.nb_min, 0.0025                  # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
         try:
@@ -396,7 +399,7 @@ class Player:
             if ex.phase in ("plan_grasp", "travel_to_pick"):
                 rec["note"] = "left off-centre, no safe grasp"
             if ex.phase == "hover_confirm":
-                rec["note"] = "false trigger averted by the wrist look (not grasped)"
+                rec["note"] = "false trigger averted by the wrist look (not grasped)" if rec.get("hover_blocked") == "within_confirm" else "not grasped: the wrist look was unusable (low score), piece left as it is"
             if mo.held is not None:
                 try:
                     mo.put_down()
