@@ -237,8 +237,8 @@ class Motion:
         self.refiner = None
         self.hover_gate = None           # issue #112: callable(name, est_xy, score) run after the first wrist look at the hover; may raise Fail('hover_confirm', ...) to cancel the grasp
         self.place_log = []
-        self.seat_log = []
         self.hold_log = []
+        self.seat_log = []
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
         self._placed = None
