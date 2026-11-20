@@ -1299,6 +1299,8 @@ class Skills(Motion):
         surf = self.cl.surf_g
 
         def seated():
+            if w.pos(name)[2] > w.L.board_top + 0.0003:          # a tilted piece touches the board with one edge while its centre still hangs 2 mm high: not seated yet
+                return False
             for i in range(w.d.ncon):
                 c = w.d.contact[i]
                 g1, g2 = int(c.geom1), int(c.geom2)
@@ -1324,28 +1326,54 @@ class Skills(Motion):
         srv.wait(0.1)
 
     def _step_off(self, name, plan, target_xy, qs, g_ret):
-        """Release done, jaws open: slide the whole gripper along the jaw axis, AWAY from the fixed pad, by about half the open slack, so that neither pad touches the
-        piece. A tilted king/queen leans on the fixed pad (foam, friction 2.2) after the opening; the straight retreat then rubs it, tilts it to 12 deg and slides it
-        up to 9 mm. Returns the (shifted) place column to retreat along, or the unshifted one when there is no room or the shifted pose is not clear."""
+        """Release done, jaws open, but a piece that leans on a pad (a pawn tilts 4 deg onto the fixed pad as the jaws open) is lifted by the retreat: the foam pad (friction 2.2)
+        carries it up 8 mm and drops it 2 mm off (e2e4 at border 0.015). Where the sim reports a pad touching the piece, slide the open gripper horizontally AWAY from the
+        touching side (contact normal, not an assumed jaw axis) until the contact is gone, then retreat along the shifted column. Returns the column to retreat along."""
         if not STEP_OFF:
             return qs
-        typ, gh, rg, hh = self.spec(name)
-        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])          # from the piece towards the fixed pad (tcp_from_center)
-        slack = self.gap_of(g_ret) - 2 * rg
-        s = min(STEP_OFF_MAX, 0.45 * slack)
-        if s < 0.0008:
+        w, srv = self.w, self.srv
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        skip = set(int(g) for g in self.cl.surf_g)
+
+        def touch_dir():
+            d, n = np.zeros(2), 0
+            for i in range(w.d.ncon):
+                c = w.d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if (g1 in gs) == (g2 in gs) or float(c.dist) > 0.0002:
+                    continue
+                o = g2 if g1 in gs else g1
+                if o in skip or w.m.geom_bodyid[o] == 0:
+                    continue
+                nrm = np.array(c.frame[:3], float) * (1.0 if g1 in gs else -1.0)           # from the piece towards the gripper
+                d += nrm[:2]
+                n += 1
+            return (d / np.linalg.norm(d)) if n and np.linalg.norm(d) > 1e-6 else None
+        d0 = touch_dir()
+        if d0 is None:
             return qs
-        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s * j, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
+        _j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+        self.log(f"release: STEP_OFF_DIAG {name}: contact normal (piece->pad) . jaw axis j = {float(d0 @ _j):+.2f} (+1: fixed pad on the +j side as the geometric model assumes), along transverse {float(d0 @ np.array([-_j[1], _j[0]])):+.2f}")
+        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + STEP_OFF_MAX * d0, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
         if qs2 is None:
             return qs
-        rows = self.with_g([qs2[-1]], g_ret)
         c = self.check(self.with_g(qs2, g_ret), None, None, (name,))
         if c < self.min_clear:
-            self.log(f"release: step-off of {1000 * s:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
+            self.log(f"release: step-off of {1000 * STEP_OFF_MAX:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
             return qs
-        self._go(rows)                                                      # one small rest-to-rest move on the board, then the settle
-        self.srv.wait(0.3)
-        self.log(f"release: {name}: gripper stepped {1000 * s:.1f} mm off the fixed pad")
+        q0 = srv.q_cmd.copy()
+        q1 = np.append(np.asarray(qs2[-1], float)[:5], q0[5])
+        n = max(1, int(STEP_OFF_MAX / 0.004 / srv.dt))
+        k_end = n
+        for k in range(1, n + 1):
+            srv.tick(q0 + (q1 - q0) * (k / n))
+            if touch_dir() is None:
+                k_end = min(n, k + 3)
+                break
+        for k in range(k + 1, k_end + 1):
+            srv.tick(q0 + (q1 - q0) * (k / n))
+        srv.wait(0.15)
+        self.log(f"release: {name}: gripper stepped {1000 * STEP_OFF_MAX * k_end / n:.1f} mm off the touching pad; contact {'gone' if touch_dir() is None else 'STILL THERE'}")
         return qs2
 
     def place(self, target_xy, where=None, target_label=None):
@@ -1383,8 +1411,19 @@ class Skills(Motion):
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
             self.srv.hooks.append(_rd)
+        _tcp0 = self.srv.d.site_xpos[self.rb["site"]].copy()          # diagnostics: how far the pad/TCP moves while the jaw opens (arm relaxing after the squeeze)
+        _tcpmax = [np.zeros(3)]
+
+        def _tcp_hook(srv, _t0=_tcp0, _m=_tcpmax):
+            d_ = srv.d.site_xpos[self.rb["site"]] - _t0
+            if np.linalg.norm(d_) > np.linalg.norm(_m[0]):
+                _m[0] = d_.copy()
+        self.srv.hooks.append(_tcp_hook)
         self._open(g_rel, rate=RELEASE_RATE)
         self.srv.wait(0.4)
+        self.srv.hooks.remove(_tcp_hook)
+        _jv = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+        _tcp_open = (round(float(_tcpmax[0][:2] @ _jv) * 1000, 2), round(float(_tcpmax[0][2]) * 1000, 2))      # (along the jaw axis, vertical) mm
         if _rd is not None:
             self.srv.hooks.remove(_rd)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
         zb_ = w.L.board_top
@@ -1420,7 +1459,7 @@ class Skills(Motion):
         g_ret = max(g_rel, float(self.srv.q_cmd[5]))
         if self.spec(name)[0] != "knight":                   # the knight release is handled above (wedged head); no step-off there
             qs = self._step_off(name, plan, target_xy, qs, g_ret)
-        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), open_shift_mm=(round(float((w.pos(name)[:2] - xy_pre) @ np.array([np.cos(plan['yaw']), np.sin(plan['yaw'])]) * 1000), 1), round(float((w.pos(name)[:2] - xy_pre) @ np.array([-np.sin(plan['yaw']), np.cos(plan['yaw'])]) * 1000), 1)), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
+        self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), tcp_move_open_mm=_tcp_open, open_shift_mm=(round(float((w.pos(name)[:2] - xy_pre) @ np.array([np.cos(plan['yaw']), np.sin(plan['yaw'])]) * 1000), 1), round(float((w.pos(name)[:2] - xy_pre) @ np.array([-np.sin(plan['yaw']), np.cos(plan['yaw'])]) * 1000), 1)), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
                                    tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0)))
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "retreat"

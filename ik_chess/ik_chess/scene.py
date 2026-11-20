@@ -164,7 +164,7 @@ def grip_n():
 
 
 GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
-JAW_MU_DEFAULT = "2.2"        # the sim's historical foam pad; the user's decision is 0.3 (cautious, realistic): flip this one string when the ik-release default lands
+JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
 
 
 SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
