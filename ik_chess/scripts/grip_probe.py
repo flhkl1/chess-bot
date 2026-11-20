@@ -17,6 +17,7 @@ from ik_chess.world import SimWorld
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", default=None)
 ap.add_argument("--pieces", default="e2,a1,e1,d1,g1,c1")
+ap.add_argument("--g-hold", type=float, default=None, help="override the hold command of the gripper joint (rad) after the grasp, e.g. 0.141 = the ply-26 castle replay (job 2962)")
 ap.add_argument("--gh-bias", type=float, default=0.0, help="grasp height bias (m): -0.016 = the castle rook's _relocate_low grasp on the flared base; the table row is then named <type>_low")
 a = ap.parse_args()
 L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
@@ -52,6 +53,14 @@ for sq in a.pieces.split(","):
     mo.pick(name, w.pos(name)[:2])
     for _ in range(int(1.0 / mo.srv.dt)):
         mo.srv.tick(mo.srv.q_cmd)
+    if a.g_hold is not None:
+        qh = mo.srv.q_cmd.copy()
+        qh[5] = a.g_hold
+        for _ in range(int(1.0 / mo.srv.dt)):
+            mo.srv.tick(qh)
+    ia = mo.rb["act"][5]
+    hold_log = dict(g_hold_planned=float(mo.grasp_plan["g_hold"]), ctrl_target=float(w.d.ctrl[ia]), q_cmd=float(mo.srv.q_cmd[5]), actuator_force=float(w.d.actuator_force[ia]),
+                    jaw_qpos=float(mo.srv.q()[5]), jaw_gap_mm=float(mo.gap_of(mo.srv.q()[5]) * 1000))
     typ = mo.spec(name)[0] + ("_low" if a.gh_bias < -0.008 else "")
     m = float(w.m.body_mass[w.bid[name]])
     R = frame(mo)
@@ -114,8 +123,8 @@ for sq in a.pieces.split(","):
     w.d.xfrc_applied[:] = 0
     tabl = {d: (min(v for v in vs if v is not None) if any(v is not None for v in vs) else None) for d, vs in res.items()}
     coul = None if n_flat <= 0 else max(0.0, (mu * n_flat) / m - G)        # Coulomb along the jaw axis: friction mu * (sum of flat-contact normals over BOTH pads) vs m (a + g); sum already counts both pads
-    table[typ] = dict(n_flat=n_flat, n_all=n_all, coulomb_a=coul, mass=m, a_slip=tabl, creep_mm_per_7s=creep_mm, signed=res, contacts=cons)
-    print(f"mu {mu} {sq} {typ:9s} {m*1000:.1f} g  a_slip m/s2 (+/-): " + "  ".join(f"{d} {vs[0] if vs[0] is None else round(vs[0], 1)}/{vs[1] if vs[1] is None else round(vs[1], 1)}" for d, vs in res.items())
+    table[typ] = dict(hold=hold_log, n_flat=n_flat, n_all=n_all, coulomb_a=coul, mass=m, a_slip=tabl, creep_mm_per_7s=creep_mm, signed=res, contacts=cons)
+    print(f"HOLD {hold_log} " + f"mu {mu} {sq} {typ:9s} {m*1000:.1f} g  a_slip m/s2 (+/-): " + "  ".join(f"{d} {vs[0] if vs[0] is None else round(vs[0], 1)}/{vs[1] if vs[1] is None else round(vs[1], 1)}" for d, vs in res.items())
           + f"  creep {creep_mm:.2f} mm/7 s  sumN(all) {n_all:.1f} sumN(theta<5) {n_flat:.1f} N  Coulomb a = mu sumN/m - g = {coul if coul is None else round(coul, 1)} m/s2 | contacts {len(cons)}: " + ", ".join(f"{c[0]} N={c[1]:.1f} theta={c[2]:.0f}deg" for c in cons[:8]), flush=True)
     mo._open(mo.grasp_plan["g_open"])
     mo.held = None
