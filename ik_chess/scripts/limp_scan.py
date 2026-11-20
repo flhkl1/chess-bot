@@ -1,0 +1,21 @@
+"""Power-off test of a grid of parked poses (both robots at the same pose).  python limp_scan.py SQUARE_M BORDER_M pan lift "elbows" "wrists"
+e.g. limp_scan.py 0.057 0.025 0.0 -0.908 "1.3 1.45 1.6" "-1.5 -1.0 -0.5 0 0.5 1.0 1.5"   One JSON line per pose: touches, travel, final pose, min clearance (issue #113)."""
+import json, sys
+from pathlib import Path
+import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ik_chess import restpose as R
+
+sq, bd, pan, lift = (float(x) for x in sys.argv[1:5])
+els = [float(x) for x in sys.argv[5].split()]
+wrs = [float(x) for x in sys.argv[6].split()]
+w = R.make_world("long", sq, bd)
+geo, spring = R.Geo(w), R.Spring("long")
+for el in els:
+    for wr in wrs:
+        q = np.array([pan, lift, el, wr, 0.0, 0.3])
+        R.set_poses(w, [q, q])
+        c, cls, hb = R.clearance_scoped(w, 0, geo)
+        r = R.limp_sim(w, [q, q], spring, geo, friction=1.0, T=4.0)
+        print(json.dumps(dict(q=q[:4].tolist(), start_clear_mm=round(c * 1000, 1), start_cls=cls, touches=[str(t) for t in r["touches"]], moved=round(max(r["moved"]), 2),
+                              final=[np.round(f[:4], 2).tolist() for f in r["final"]], min_clear_mm=round(r["min_clear"] * 1000, 1), settled=r["settled"])), flush=True)
