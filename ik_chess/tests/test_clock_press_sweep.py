@@ -56,7 +56,6 @@ def test_press_and_go_home_at_the_narrow_border():
     assert not low, f"{len(low)} samples of the {pl.rk}-arm gripper over the board below {1000*(L.board_top+tallest+0.010):.0f} mm after the clock press (lift-off, go-home, park); lowest {min(s[1] for s in low):.3f}"
 
 
-@pytest.mark.xfail(strict=True, reason="pawn e2e4 release drag 2.14 mm, pre-existing since <=98dad42a; owned by ik-release (remove this marker when fixed)")
 def test_released_pawn_does_not_drag():
     L, r, samples, tallest, pl, retreat = _play_e2e4()
     assert not r.drag, r.drag

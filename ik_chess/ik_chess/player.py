@@ -51,6 +51,9 @@ def move_kind(board: chess.Board, mv: chess.Move) -> str:
     return "promo_" + k if mv.promotion else k
 
 
+CASTLE_ADJUST = float(__import__("os").environ.get("IK_CASTLE_ADJUST", "0.005"))      # m: re-centre a castled piece only when the wrist camera measures MORE than this (the castle gate; the camera's own error is of this order, and a re-centre onto a noisy estimate turned a 2.6 mm king into 8.3 mm)
+
+
 class Player:
     def __init__(self, world, skills, mode="oracle", refiner=None):
         """skills: one Skills (single robot) or a list, one per robot (index = robot k of the layout)."""
@@ -258,8 +261,8 @@ class Player:
                 # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
                 # rook first, king LAST: the logs show the king (centred to 1.6-1.9 mm by its own re-centring) being pushed 10 mm off again by the rook's
                 # look/grasp next to it, so whatever is handled last must be the piece that is hardest to leave alone. No second pass (it moves the neighbour again).
-                self.maybe_adjust(rook, rt, thresh=0.003)
-                self.maybe_adjust(mover, t, thresh=0.003)
+                self.maybe_adjust(rook, rt, thresh=CASTLE_ADJUST)
+                self.maybe_adjust(mover, t, thresh=CASTLE_ADJUST)
             elif mv.promotion:
                 phase = "promote_pawn"
                 self._to_graveyard(mover, f)
