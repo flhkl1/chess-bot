@@ -106,8 +106,30 @@ class Clearance:
         self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith("tray")}
         # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
         self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
+        # the floor / table plane IS in the model for the DISTAL arm geoms (gripper, jaws, wrist housing, camera: everything from the wrist-roll body down): a parked wrist roll can put the housing
+        # through the table, and a model that excludes the floor reports 1000 mm there. (The base slab sits on the floor, so the proximal links are not checked against it.)
+        self.floor_g = [int(g) for g in range(m.ngeom) if m.geom(g).name == "floor"]
+        roll_b = int(m.body_parentid[self.rb["gbody"]])                  # the wrist-roll body that carries the gripper
+        self.distal_g = []
+        for g in self.arm_g:
+            b = int(m.geom_bodyid[g])
+            while b > 0 and b != roll_b:
+                b = int(m.body_parentid[b])
+            if b == roll_b:
+                self.distal_g.append(int(g))
+        self._fdist = np.zeros(6)
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False):
+    def floor_clear(self, pd_data, detail=False):
+        """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
+        best, who = 1.0, None
+        for fg in self.floor_g:
+            for g in self.distal_g:
+                d = mujoco.mj_geomDistance(self.pm, pd_data, g, fg, 0.05, None)
+                if d < best:
+                    best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
+        return (best, who) if detail else best
+
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True):
         w, pd = self.w, self.pd
         pd.qpos[:] = w.d.qpos
         for a, v in zip(self.rb["qadr"], q6):
@@ -147,6 +169,10 @@ class Clearance:
                     best = float(c.dist[i])
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
+        if FLOOR_IN_MODEL and floor:
+            fd, fwho = self.floor_clear(pd, detail=True)
+            if fd < best:
+                best, who = fd, ("floor", "", fwho or "", "floor")
         return (best, who) if detail else best
 
 
@@ -209,7 +235,9 @@ class Motion:
         self.log_ik = False
         self.emit = None                # callable(type, piece, sq, text): FIDE-arbiter events (grasp / release / press / home), set by the Player
         self.refiner = None
+        self.hover_gate = None           # issue #112: callable(name, est_xy, score) run after the first wrist look at the hover; may raise Fail('hover_confirm', ...) to cancel the grasp
         self.place_log = []
+        self.hold_log = []
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
         self._placed = None
@@ -522,12 +550,12 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
-    def _exec_clear(self, qs):
-        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays."""
+    def _exec_clear(self, qs, floor=True):
+        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays (and the floor, unless floor=False)."""
         ig = (self.focus,) if self.focus else ()
         out = []
         for q in qs:
-            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True)
+            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor)
             if who is not None and d < 0.0 and ("btn" in (who[2] + who[3])):      # the clock button is pressed (and released) by design: leaving it is not a collision
                 d = 1.0
             out.append(d)
@@ -594,6 +622,45 @@ class Motion:
                     out.add(f"{bn}/{o}")
         return sorted(out)
 
+    def _grasp_diag(self, name, plan):
+        """IK_GRASP_DIAG: while the piece is held, every 5th tick: its offset from the TCP (along the jaw axis / vertical, mm), tilt, and every gripper contact with it:
+        the contact normal's elevation angle theta above the horizontal (squeeze-out needs tan(theta) >= mu), the contact height above the board (mm) and the normal force."""
+        w = self.w
+        gs = set(int(g) for g in self.cl.piece_g[name])
+        n0 = [0]
+        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+
+        hist = []
+        act = self.rb["act"][5]
+        jq = self.rb["qadr"][5]
+        dof = int(w.m.jnt_dofadr[int(np.flatnonzero(w.m.jnt_qposadr == jq)[0])])
+
+        def hook(srv):
+            n0[0] += 1
+            hist.append(srv.d.site_xpos[self.rb["site"]].copy())
+            if self.held != name or n0[0] % 5:
+                return
+            acc = ((hist[-1] - 2 * hist[-2] + hist[-3]) / srv.dt ** 2) if len(hist) >= 3 else np.zeros(3)
+            tcp = srv.d.site_xpos[self.rb["site"]]
+            off = w.pos(name) - tcp
+            cs = []
+            f6 = np.zeros(6)
+            for i in range(w.d.ncon):
+                c = w.d.contact[i]
+                g1, g2 = int(c.geom1), int(c.geom2)
+                if (g1 in gs) == (g2 in gs):
+                    continue
+                o = g2 if g1 in gs else g1
+                if w.m.geom_bodyid[o] == 0 or not (w.m.body(w.m.geom_bodyid[o]).name.startswith("r%d_" % self.k)):
+                    continue
+                mujoco.mj_contactForce(w.m, w.d, i, f6)
+                th = float(np.degrees(np.arcsin(np.clip(abs(c.frame[2]), 0, 1))))
+                cs.append((f"{th:.0f}deg", f"h{1000 * (c.pos[2] - w.L.board_top):.0f}mm", f"N{f6[0]:.2f}"))
+            self.log(f"GRASP_SERVO {name} t{n0[0]}: gripper ctrl {w.d.ctrl[act]:.3f} rad, actuator force {w.d.actuator_force[act]:+.3f} N.m (cap 1.0), jaw q {w.d.qpos[jq]:.3f} rad qd {w.d.qvel[dof]:+.3f} rad/s, TCP accel {np.linalg.norm(acc):.2f} m/s2 (z {acc[2]:+.2f})")
+            self.log(f"GRASP_DIAG {name} t{n0[0]}: offset along jaw {1000 * float(off[:2] @ j):+.1f} mm, vertical {1000 * float(off[2]):+.1f} mm, tilt {w.tilt_deg(name):.1f}, contacts {cs}")
+        self.srv.hooks.append(hook)
+        self._grasp_hook = hook
+
     def _retreat_diag(self, name):
         """IK_RETREAT_DIAG: per control tick of the retreat, the released piece's height above the board and every contact it has (geom names, gap mm)."""
         w = self.w
@@ -633,6 +700,7 @@ class Motion:
                     pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
                 self.srv.exec_check = self._exec_clear
+                self.srv.exec_check_pieces = lambda qs: self._exec_clear(qs, floor=False)        # the tracking monitor's clearance-aware cap: pieces, clock, trays only (a gripper 40 mm above the floor must not tighten the cap to 38 mm)
             _diag = None
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)
@@ -952,6 +1020,12 @@ KNIGHT_FACING_GUARD = _os_mod.environ.get("IK_KNIGHT_FACING_GUARD", "0") == "1" 
 KNIGHT_COLLAR_GAP = float(_os_mod.environ.get("IK_KNIGHT_COLLAR_GAP", "0.0245"))     # m: where the jaws stop on a knight grasped inside the facing prior (g016 probes: 23.2-25.9 mm over 8 grasps; 27.6-31.3 mm for knights turned 60-180 deg)
 KNIGHT_GAP_TOL = float(_os_mod.environ.get("IK_KNIGHT_GAP_TOL", "0.003"))
 PLACE_FACING = _os_mod.environ.get("IK_KNIGHT_PLACE_FACING", "0") == "1"     # a robot-moved knight is put down facing the way it was picked (inside the prior)
+FIXED_PAD_TYPES = tuple(t for t in _os_mod.environ.get("IK_FIXED_PAD_TYPES", "pawn,bishop,rook").split(",") if t)     # piece types gripped fixed-pad-first (queen and king stay off until their short/over slide is explained)
+FIXED_PAD_TOUCH = float(_os_mod.environ.get("IK_FIXED_PAD_TOUCH_MM", "0.4")) / 1000.0     # m: gap left between the fixed pad and the piece after the slide
+HOLD_GAP_TYPES = tuple(t for t in _os_mod.environ.get("IK_HOLD_GAP_TYPES", "knight").split(",") if t)     # believed hold pose from the measured jaw gap, for these types (refit at jaw mu 0.3, noslip 5, fixed-pad-first)
+HOLD_AXIAL_OFFSET_MM = {"knight": 1.1}     # mm, mean (true - measured-gap estimate) along the jaw axis, mu 0.3 noslip 5, seeds 1-4 (the earlier offsets were fitted at mu 2.2 and are not used)
+FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clearance includes the floor plane for the distal arm geoms (gripper, jaws, wrist housing, camera)
+PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
@@ -1030,15 +1104,18 @@ class Skills(Motion):
             out.append([np.array([b[0], lift, elb, wf, b[4], a[5]])])
         return out
 
-    def go_home(self):
-        """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory."""
+    def go_home(self, park=False):
+        """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
+        between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
         r[4] = q0[4]
-        goal = np.array(self.w.home_q[self.k], float).copy()
+        goal = np.array((self.w.park_q if park else self.w.home_q)[self.k], float).copy()
         goal[5] = q0[5]
-        goal[4] = q0[4]                  # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
+        if not PARK_AT_HOME_ROLL:
+            goal[4] = q0[4]              # the parked wrist roll does not matter: keep it (saves up to 2.5 rad of roll swing)
+        # PARK_AT_HOME_ROLL: with a side-mounted wrist housing the roll DOES matter (at roll 0.9 rad the housing sits 17 mm into the floor, at roll 0 it is 13.6 mm above): park at the home pose's roll
         # fold first, then pan: raise/fold the arm to the parking shape at the CURRENT pan (it leaves the board's height first), then swing the folded arm to the
         # parked pan. A pan swing with the arm still stretched at 2 cm above the board sweeps every piece in its arc (g004 ply 3: the whole black back rank).
         fold = np.array([q0[0], goal[1], goal[2], goal[3], q0[4], q0[5]])
@@ -1064,6 +1141,26 @@ class Skills(Motion):
                     self._ev("home")
                     return True
         raise Fail("home", "no collision-free path home")
+
+    def park(self):
+        """Move to the power-down pose (w.park_q): the only place where the servos may be switched off when the between-moves home is `powered_only`."""
+        return self.go_home(park=True)
+
+    powered = True              # False only after power_down() (the sim's single torque-off path)
+    POWER_DOWN_TOL = 0.03       # rad: every joint within this of the park pose before torque goes off
+
+    def power_down(self):
+        """The ONLY torque-off path of the sim: park first, verify the arm is at the park pose, then mark the servo unpowered. Raises Fail('park') and leaves the arm
+        powered if parking is impossible (never cut torque in the centred home: the arm would fall onto the near rank, issue #113)."""
+        if self.held is not None:
+            raise Fail("park", "cannot power down with a piece in the jaws")
+        self.park()
+        q = self.q_now()
+        err = float(np.abs(q[:4] - np.asarray(self.w.park_q[self.k], float)[:4]).max())
+        if err > self.POWER_DOWN_TOL:
+            raise Fail("park", f"not at the park pose before power-down (off by {err:.3f} rad)")
+        self.powered = False
+        return True
 
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
@@ -1129,6 +1226,8 @@ class Skills(Motion):
                 est, sc = self.refiner(self, name, c_xy)
                 self.refine_log.append(dict(name=name, guess=np.asarray(c_xy, float).tolist(), est=est.tolist(), score=float(sc),
                                             attempt=attempt))
+                if self.hover_gate is not None and attempt == 0:
+                    self.hover_gate(name, est, sc)
                 d_est = np.linalg.norm(est - c_xy)
                 self.log(f"  refine call {name} attempt {attempt}: aim {np.round(np.asarray(c_xy, float), 4)} est {np.round(est, 4)} shift {d_est*1000:.1f} mm score {sc:.2f} (accept {'>0.12' if attempt == 0 else '>0'}, range 0.7..{0.5*self.w.L.square*1000:.0f} mm)")
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
@@ -1187,6 +1286,8 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
+            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
+                self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
             if g_hold is not None:
                 break
@@ -1216,19 +1317,59 @@ class Skills(Motion):
             tcp = w.d.site_xpos[self.rb["site"]]     # along -jaw axis), upright, base on the board; transverse error stays unseen
             j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
             n_ = np.array([-j[1], j[0]])                  # transverse direction (along the pad): the jaws do not move the piece along it, so the refined estimate gives it
-            base_ = np.array([tcp[0] - rg * j[0], tcp[1] - rg * j[1]])
+            half_gap = 0.5 * self.gap_of(g_hold + 0.05)       # the jaws' own reading: pad-to-pad gap where they stalled (g_hold is the stall angle - 0.05)
+            r_axial = (half_gap - HOLD_AXIAL_OFFSET_MM.get(typ, 0.0) / 1000.0) if typ in HOLD_GAP_TYPES else rg      # knights: the collar is narrower than the nominal radius, so the centre sits half the MEASURED gap from the fixed pad
+            base_ = np.array([tcp[0] - r_axial * j[0], tcp[1] - r_axial * j[1]])
             t_ = float(np.clip((np.asarray(self.est_xy, float) - base_) @ n_, -0.02, 0.02)) if getattr(self, "est_xy", None) is not None else 0.0
             self.hold_transverse_mm = round(t_ * 1000, 1)
             Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.board_top + 0.0003]
+            try:                                           # DIAGNOSTIC ONLY (reads the simulator's true pose): the believed-vs-true in-jaw offset, per piece
+                tru = w.pos(name)
+                self.hold_log.append(dict(piece=name, typ=typ, half_gap_mm=round(half_gap * 1000, 1), rg_mm=round(rg * 1000, 1),
+                                          axial_nominal_mm=round(float((tru[:2] - np.array([tcp[0] - rg * j[0], tcp[1] - rg * j[1]])) @ j) * 1000, 1),
+                                          axial_gap_mm=round(float((tru[:2] - np.array([tcp[0] - half_gap * j[0], tcp[1] - half_gap * j[1]])) @ j) * 1000, 1),
+                                          axial_used_mm=round(float((tru[:2] - base_) @ j) * 1000, 1), trans_mm=round(float((tru[:2] - Tp[:2, 3]) @ n_) * 1000, 1),
+                                          z_mm=round(float(tru[2] - Tp[2, 3]) * 1000, 1), tilt_deg=round(float(w.tilt_deg(name)), 1), plan_tilt=plan["tilt"], gh_mm=round(gh * 1000, 1)))
+            except Exception:
+                pass
         self.rel = np.linalg.inv(T) @ Tp
         self.held = name
         self.grasp_plan = dict(plan, g_hold=g_hold)
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
+        self.log(f"grasp {name}: piece {np.round(w.pos(name) * 1000, 1)} mm after the close, TCP {np.round(w.d.site_xpos[self.rb['site']] * 1000, 1)} mm, g_hold {g_hold:.3f}, jaw gap {1000 * self.gap_of(g_hold):.1f} mm, tilt {w.tilt_deg(name):.1f}")
+        if os.environ.get("IK_GRASP_DIAG"):
+            self._grasp_diag(name, plan)
         self._emit("grasp", name, self.w.L.square_of_xy(self.w.pos(name)[:2]))
         self._ev("grasped")
         return plan
+
+    def _seat_fixed_pad(self, name, plan, rg, g_open):
+        """Fixed-pad-first: the descent stands the fixed pad off the piece by (upper-bound radius - radius at the grip) + GRIP_MARGIN (the jaw column passes the crown); before closing, slide the
+        TCP horizontally toward the piece until the fixed pad is FIXED_PAD_TOUCH from it, so the moving jaw does not push the piece (up to 12 mm per close at the old stand-off, which became
+        the in-jaw offset and tilt, hence 5-10 mm placement errors for bishops and rooks)."""
+        w = self.w
+        j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+        c = np.asarray(self.est_xy if getattr(self, "est_xy", None) is not None else w.pos(name)[:2], float)
+        tcp = np.asarray(w.d.site_xpos[self.rb["site"]], float).copy()
+        stand = float((tcp[:2] - c) @ j) - rg                       # fixed-pad face to the piece surface along the closing axis (m), from the ESTIMATED centre
+        move = stand - FIXED_PAD_TOUCH                              # stop a hair short of contact
+        if move < 5e-4 or move > 0.02:
+            self.log(f"  fixed-pad-first: stand-off {stand*1000:.1f} mm, no slide")
+            return
+        tcp_n = tcp.copy()
+        tcp_n[:2] -= move * j
+        qn = self.ik_path([tcp_n], [plan["yaw"]], [plan["tilt"]], self.q_now()[:5])
+        if qn is None:
+            self.log("  fixed-pad-first: IK failed, no slide")
+            return
+        if self.check(self.with_g(qn, g_open), ignore=(name,)) < max(self.nb_min, 0.0006):
+            self.log("  fixed-pad-first: the slide would meet a neighbour, no slide")
+            return
+        self.log(f"  fixed-pad-first: sliding {move*1000:.1f} mm toward the piece (stand-off {stand*1000:.1f} mm)")
+        self._go([np.append(qn[0], g_open)])
+        self.srv.wait(0.1)
 
     def _close(self, g_open, rate=1.2):
         self.flush()
@@ -1462,6 +1603,7 @@ class Skills(Motion):
         self._seat(name, plan, target_xy, qs)
         e_pre = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000)          # diagnostics: in the jaws, before the release
         xy_pre = w.pos(name)[:2].copy()
+        self.log(f"place {name}: piece {np.round(w.pos(name) * 1000, 1)} mm, TCP {np.round(self.srv.d.site_xpos[self.rb['site']] * 1000, 1)} mm, grip q {self.srv.q()[5]:.3f}, target {np.round(np.asarray(target_xy) * 1000, 1)}")
         z_pre, tilt_pre = float(w.pos(name)[2] - w.L.board_top) * 1000, float(w.tilt_deg(name))      # diagnostics: height of the piece above the board and its tilt in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
         _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
@@ -1530,6 +1672,8 @@ class Skills(Motion):
         self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
+        if getattr(self, '_grasp_hook', None) in self.srv.hooks:
+            self.srv.hooks.remove(self._grasp_hook)
         self.held = None
         self._placed = name
         # retreat straight up; DEFERRED so it blends into the next transport (the next primitive flushes)

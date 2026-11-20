@@ -202,7 +202,10 @@ def measure_thickness(images, cams, bm, size, border_mm, table_z=0.0, shifts=Non
                     i0 = _cross(dtop, s, 8.0, int(np.searchsorted(s, -8.0)))
                     if i0 is None:
                         continue
-                    wall = np.median(col[(s > i0 + 6) & (s < i0 + 10)], axis=0)
+                    wsel = (s > i0 + 6) & (s < i0 + 10)
+                    if not wsel.any():                      # empty strip range (strip too short): skip it, do not take the median of nothing (NaN + numpy warnings)
+                        continue
+                    wall = np.median(col[wsel], axis=0)
                     Dw = float(np.linalg.norm(wall - ctop))
                     if Dw < 20.0:
                         continue
