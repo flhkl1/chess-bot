@@ -11,10 +11,19 @@ from scipy.io import wavfile
 
 from . import sfx
 
+MASTER_DBTP = -1.5          # final master: one gain on the whole mix so its true peak lands here (no limiting, no compression)
 MUSIC_GAIN_DB = 0.0          # the bed is already at -35 LUFS (music.TARGET_LUFS); SFX peak at sfx.SFX_PEAK_DB
 
 
-def soundtrack(npz, idx, interp, fps, music=True, effects=True, whir=True):
+def true_peak_dbtp(x):
+    """True peak (dBTP, ffmpeg ebur128 peak=true) of a float (n, 2) array at 48 kHz."""
+    import re
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-f", "f32le", "-ar", str(sfx.SR), "-ac", "2", "-i", "-", "-af", "ebur128=peak=true",
+                        "-f", "null", "-"], input=np.ascontiguousarray(x, np.float32).tobytes(), capture_output=True)
+    return float(re.findall(r"Peak:\s+(-?[\d.]+) dBFS", r.stderr.decode())[-1])
+
+
+def soundtrack(npz, idx, interp, fps, music=True, effects=True, whir=True, master=True):
     """-> float32 (n, 2) at 48 kHz covering the video (len(idx) * interp / fps seconds)."""
     dur = len(idx) * interp / fps
     n = int(dur * sfx.SR)
@@ -26,7 +35,9 @@ def soundtrack(npz, idx, interp, fps, music=True, effects=True, whir=True):
         z = np.load(npz)
         ev = json.loads(str(z["events"]))
         mix += sfx.render_sfx(ev, z["ctrl"], idx, interp, fps, dur, whir=whir)[:n]
-    return np.clip(mix, -0.98, 0.98)
+    if master and np.abs(mix).max() > 0:                       # YouTube never turns quiet videos up: one gain, relative balance untouched
+        mix = mix * np.float32(10 ** ((MASTER_DBTP - true_peak_dbtp(mix)) / 20))
+    return mix
 
 
 def add_audio(video, mix, out):

@@ -46,3 +46,23 @@ def test_midi_and_ks_tuning():
     fr = np.fft.rfftfreq(len(x), 1 / 48000)
     best = max(np.arange(198, 242, 0.1), key=lambda f: sum(X[np.argmin(abs(fr - f * h))] for h in range(1, 6)))
     assert abs(1200 * np.log2(best / 220)) < 10
+
+
+def _sample_inputs():
+    import pytest
+    from ik_chess.audio import mix
+    if not all((music.CACHE / f"{n}.wav").exists() for n in music.PLAYLIST[:1]):
+        pytest.skip("music cache not built (python -m ik_chess.audio.music build, through dibs)")
+    npz = music.HERE.parents[1] / "demos" / "az_full.trace.npz"
+    if not npz.exists():
+        pytest.skip("demo trace missing")
+    return mix, str(npz), np.arange(3179, 3179 + 250)
+
+
+def test_master_true_peak_and_music_under_effects():
+    mix, npz, idx = _sample_inputs()
+    m = mix.soundtrack(npz, idx, 2, 25)
+    assert -2.0 <= mix.true_peak_dbtp(m) <= -1.0
+    mus = mix.soundtrack(npz, idx, 2, 25, effects=False, master=False)
+    fx = mix.soundtrack(npz, idx, 2, 25, music=False, master=False)
+    assert 20 * np.log10(np.abs(mus).max()) <= 20 * np.log10(np.abs(fx).max()) - 15       # music bed peak >= 15 dB under the effects peak
