@@ -233,6 +233,7 @@ class Servo:
             self._jl = (np.array(lo), np.array(hi))
         return self._jl
 
+    stats = {"runs": 0, "pchip": 0}          # run_mj calls / calls executed on the PCHIP fallback instead of the smoothing spline (IK_SPLINE_STATS prints them at exit)
     TCP_DEV_MAX = float(_os.environ.get("IK_TCP_DEV_MAX", "0.060"))        # m: free-space cap on the TCP deviation from the planned TCP (clean 15-ply game: p99 22 mm, max 47.5 mm in free space)
     TCP_CLEAR_MARGIN = 0.002                                               # m: near a piece the cap is (planned clearance - this)
     TCP_DEV_FLOOR = float(_os.environ.get("IK_TCP_DEV_FLOOR", "0.003"))    # m: never tighter than this (grasping/pressing are in contact by design)
@@ -399,6 +400,13 @@ class Servo:
         qd_ = sp(sdn)
         lo, hi = self._joint_limits()
         over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
+        if (over > 0.05).any() and not self.last_spline_fallback:
+            # the smoother's overshoot left the joint range although the waypoints are inside it: the shape-preserving interpolant cannot overshoot them
+            from scipy.interpolate import PchipInterpolator
+            sp = PchipInterpolator(S, pts, axis=0)
+            self.last_spline_fallback = True
+            qd_ = sp(sdn)
+            over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
         if (over > 0.05).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
             raise TorqueInfeasible(f"commanded trajectory leaves the joint range by up to {float(over.max()):.2f} rad (joint {int(np.argmax(over))}): refused")
         chk = getattr(self, "exec_check", None)
@@ -461,6 +469,8 @@ class Servo:
             print(f"STAGELOG run_mj: {len(pts)} waypoints, pan {pts[:, 0].min():.2f}..{pts[:, 0].max():.2f} | smoothed spline pan {sp(sdn)[:, 0].min():.2f}..{sp(sdn)[:, 0].max():.2f} "
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "
                   f"| T {T:.1f}s (nominal {T_nom:.1f}s) S {S[-1]:.2f} rows {len(q)}", flush=True)
+        Servo.stats["runs"] += 1
+        Servo.stats["pchip"] += int(bool(self.last_spline_fallback))
         self.last_run = dict(T=float(T), L=float(L), tcp_len=float(tcp_len), tightened=int(getattr(self, 'last_tighten', 0)))
         clr = None
         if chk is not None:
@@ -502,3 +512,8 @@ import os as _os_ik  # noqa: E402
 if _os_ik.environ.get("IK_SOLVER", "") == "closed":
     from . import ik_closed as _ik_closed  # noqa: E402
     _ik_closed.install(Kin)
+
+
+if __import__("os").environ.get("IK_SPLINE_STATS"):
+    import atexit as _ax
+    _ax.register(lambda: print(f"SPLINE_STATS run_mj {Servo.stats['runs']} calls, {Servo.stats['pchip']} on the PCHIP fallback ({100.0 * Servo.stats['pchip'] / max(1, Servo.stats['runs']):.1f} %)", flush=True))
