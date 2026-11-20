@@ -26,6 +26,17 @@ CASES = {
 }
 
 
+def _az(n):
+    """the first n plies of the AlphaZero game (games/alphazero_stockfish8_...pgn) as the prelude, then ply n+1"""
+    import chess.pgn
+    g = chess.pgn.read_game(open(Path(__file__).resolve().parents[1] / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn"))
+    mv = [m.uci() for m in g.mainline_moves()]
+    return (None, mv[:n], mv[n])
+
+
+CASES["az26"] = _az(25)           # ply 26 = black O-O (the rook was 'not on f8 afterwards' twice at jaw mu 0.3)
+
+
 def run(names, seed=7, offset=0.10, retries=3, verbose=False, cache=False):
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
     out = []
