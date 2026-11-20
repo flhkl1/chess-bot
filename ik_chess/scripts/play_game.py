@@ -49,10 +49,10 @@ def main():
     ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place: FLAGS pieces more than 3 mm off and logs would-re-centre (re-centring needs --boardscan-recentre)")
     ap.add_argument("--boardscan-recentre", action="store_true", help="opt in: let the board scan re-centre flagged pieces (default: flag only, log would-re-centre)")
     ap.add_argument("--scan-every", type=int, default=None, help="issue #112: scheduled board check instead of every turn: every N plies and after a capture or castling (implies --boardscan)")
-    ap.add_argument("--scan-thresh-mm", type=float, default=3.0, help="re-centre only pieces whose perceived offset exceeds this (and k_sigma x its sigma)")
+    ap.add_argument("--scan-trigger-frac", type=float, default=0.10, help="re-centre only pieces whose perceived offset is at least this fraction of the square side (and k_sigma x its sigma); the wrist look at the hover must measure 70 %% of it")
     ap.add_argument("--scan-k-sigma", type=float, default=2.0)
     ap.add_argument("--displace", default="", help="TEST (issue #112): 'e2:5:30,d7:6:200' = square:mm:deg, nudge those pieces off-centre before ply --displace-at (a stand-in for setup jitter / a bumped piece)")
-    ap.add_argument("--misalign", default="", help="TEST (issue #128): 'N[:seed[:min_mm:max_mm]]' misaligned start: N random pieces of BOTH colours (no knights unless --misalign-knights) displaced min..max mm (default 3..10) with a random yaw, seeded, applied before ply --displace-at")
+    ap.add_argument("--misalign", default="", help="TEST (issue #128): 'N[:seed[:min_mm:max_mm]]' misaligned start: N random pieces of BOTH colours (no knights unless --misalign-knights) displaced min..max mm (default 8..15: visible on video) with a random yaw, seeded, applied before ply --displace-at")
     ap.add_argument("--misalign-knights", action="store_true")
     ap.add_argument("--scan-robot", type=int, default=None, help="issue #128: only this arm (0 = White's) checks the board and adjusts, BOTH colours' pieces (FIDE 4.2: the player on the move may adjust any piece, announced); checks run on that arm's own turns")
     ap.add_argument("--displace-at", type=int, default=2, help="0-based ply before which --displace is applied")
@@ -88,7 +88,7 @@ def main():
         pl.scan_robot = a.scan_robot
         if a.scan_every is not None:
             from ik_chess.boardscan import ScanPolicy
-            pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, thresh_mm=a.scan_thresh_mm, k_sigma=a.scan_k_sigma)
+            pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, square_mm=L.square * 1000, trigger_frac=a.scan_trigger_frac, k_sigma=a.scan_k_sigma)
     board = chess.Board()
     pl.reset(board)
     from ik_chess.clock import ChessClock, TimeControl
@@ -123,7 +123,7 @@ def main():
         if (a.displace or a.misalign) and i == a.displace_at:
             items = [(x.split(":") + [None])[:4] for x in a.displace.split(",") if x]
             if a.misalign:
-                mp = a.misalign.split(":") + ["0", "3", "10"][len(a.misalign.split(":")) - 1:]
+                mp = a.misalign.split(":") + ["0", "8", "15"][len(a.misalign.split(":")) - 1:]
                 n_m, sd, lo_m, hi_m = int(mp[0]), int(mp[1]), float(mp[2]), float(mp[3])
                 rg = np.random.default_rng(sd)
                 cand = sorted(sq_ for sq_, n_ in pl.sq2name.items() if a.misalign_knights or w.typ[n_] != "N")

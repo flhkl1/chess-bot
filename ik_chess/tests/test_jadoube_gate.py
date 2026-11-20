@@ -1,25 +1,25 @@
-"""jadoube_gate.py (issues #112/#128): the acceptance gate catches each failure kind. Pure logic on synthetic play_game logs."""
+"""jadoube_gate.py (issues #112/#128): the revised acceptance gate (trigger 10 % of the square, target 3.5 mm) catches each failure kind. Pure logic on synthetic logs."""
 import json, subprocess, sys
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[1] / "scripts" / "jadoube_gate.py"
 
 
-def run(tmp_path, rows):
+def run(tmp_path, rows, *extra):
     f = tmp_path / "l.json"
     f.write_text(json.dumps(dict(plies=[dict(ply=3, adjusts=rows)])))
-    r = subprocess.run([sys.executable, str(GATE), str(f)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(GATE), str(f), *extra], capture_output=True, text=True)
     return r.returncode, r.stdout
 
 
-def row(sq="e2", before=5.0, after=1.0, tilt=0.5, **kw):
+def row(sq="e2", before=9.0, after=1.0, tilt=0.5, **kw):
     d = dict(sq=sq, err_before_mm=before, err_after_mm=after, tilt_after_deg=tilt, toppled=tilt > 10, worsened=after > before + 0.5, bystanders={})
     d.update(kw)
     return d
 
 
 def test_pass(tmp_path):
-    assert run(tmp_path, [row("e2"), row("d2", 6.0, 1.9)])[0] == 0
+    assert run(tmp_path, [row("e2"), row("d2", 12.0, 3.4)])[0] == 0           # 3.4 mm is within the 3.5 mm target
 
 
 def test_toppled_fails(tmp_path):
@@ -27,7 +27,7 @@ def test_toppled_fails(tmp_path):
 
 
 def test_worsened_fails(tmp_path):
-    assert run(tmp_path, [row(before=3.5, after=4.1)])[0] == 1
+    assert run(tmp_path, [row(before=6.0, after=6.6)])[0] == 1
 
 
 def test_bystander_fails(tmp_path):
@@ -35,5 +35,16 @@ def test_bystander_fails(tmp_path):
 
 
 def test_recall_under_80_percent_fails(tmp_path):
-    rows = [row("a2", 5, 1.0), row("b2", 5, 1.5), row("c2", 5, 2.5), row("d2", 5, 2.9), row("e2", 5, 1.0)]       # 3 of 5 within 2 mm = 60 %
+    rows = [row("a2", 9, 1.0), row("b2", 9, 2.0), row("c2", 9, 4.0), row("d2", 9, 5.0), row("e2", 9, 1.0)]       # 3 of 5 within 3.5 mm = 60 %
     assert run(tmp_path, rows)[0] == 1
+
+
+def test_pieces_under_the_trigger_are_not_counted_as_displaced(tmp_path):
+    rows = [row("a2", 9, 1.0), row("b2", 4.0, 4.0)]            # b2 started under the 5.7 mm trigger and ended 4.0 mm: not part of the recall
+    assert run(tmp_path, rows)[0] == 0
+
+
+def test_trigger_scales_with_the_square(tmp_path):
+    rows = [row("a2", 5.0, 4.5, worsened=False)]                # 5 mm is displaced on a 40 mm square (trigger 4.0) and ended 4.5 > 3.5 -> fail; on 57 mm (5.7) it is not displaced -> pass
+    assert run(tmp_path, rows, "--square-mm", "40")[0] == 1
+    assert run(tmp_path, rows)[0] == 0

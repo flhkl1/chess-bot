@@ -24,7 +24,8 @@ L = layout_for(a.get("square") or default_square(a["arm"]), a["arm"], two_robots
 w = SimWorld(L, seed=a["seed"], arm=a["arm"], offset_frac=a["offset"], knight_tidy=not a.get("random_knights", False))
 assert w.m.nq == q.shape[1], (w.m.nq, q.shape)
 sc = BoardScan(w, seed=a["seed"])
-pol = ScanPolicy(every_n_plies=every, max_n=99)
+pol = ScanPolicy(every_n_plies=every, max_n=99, square_mm=L.square * 1000)        # no cap: recall/precision of the detector itself
+THR = pol.thresh_mm
 ends = [e["frame"] for e in ev if e["type"] == "ply_end" and str(e["text"]).endswith(" ok")]
 assert len(ends) >= 1, "no successful ply_end events in the trace"
 plies = d["plies"]
@@ -54,10 +55,10 @@ for i, p in enumerate(plies):
         per.append(dict(sq=sq, piece=nm, letter=w.typ[nm], true_mm=tmag, scan_mm=e["magnitude_mm"], sigma=e["sigma_mm"], conf=e["conf"],
                         err_mm=float(np.hypot(e["dx_mm"] - tv[0], e["dy_mm"] - tv[1])), selected=sq in sel, found=e.get("found", True)))
     nk = [r for r in per if r["letter"] != "N"]               # knights are never re-centred on the scan alone
-    tp = sum(1 for r in nk if r["selected"] and r["true_mm"] > 3.0); fp = sum(1 for r in nk if r["selected"] and r["true_mm"] <= 3.0)
-    fn = sum(1 for r in nk if not r["selected"] and r["true_mm"] > 3.0)
-    fp2 = sum(1 for r in nk if r["selected"] and r["true_mm"] < 2.0)         # an unambiguous false trigger: selected although truly within 2 mm
-    rows.append(dict(ply=n, why=why, compute_s=round(sc.last_compute_s, 2), tp=tp, fp=fp, fp_lt2mm=fp2, fn=fn, n_over3=sum(1 for r in nk if r["true_mm"] > 3.0),
+    tp = sum(1 for r in nk if r["selected"] and r["true_mm"] > THR); fp = sum(1 for r in nk if r["selected"] and r["true_mm"] <= THR)
+    fn = sum(1 for r in nk if not r["selected"] and r["true_mm"] > THR)
+    fp2 = sum(1 for r in nk if r["selected"] and r["true_mm"] < 0.7 * THR)         # an unambiguous false trigger: selected although truly within 2 mm
+    rows.append(dict(ply=n, why=why, compute_s=round(sc.last_compute_s, 2), tp=tp, fp=fp, fp_lt2mm=fp2, fn=fn, n_over3=sum(1 for r in nk if r["true_mm"] > THR),
                      scan_err_mm=[round(r["err_mm"], 2) for r in nk], per=per))
     print(f"ply {n:>2} {why:<13} compute {sc.last_compute_s:5.1f}s  true>3mm {rows[-1]['n_over3']:>2}  tp {tp:>2} fp {fp} (true<2mm: {fp2}) fn {fn:>2}", flush=True)
 TP, FP, FP2 = sum(r["tp"] for r in rows), sum(r["fp"] for r in rows), sum(r["fp_lt2mm"] for r in rows)

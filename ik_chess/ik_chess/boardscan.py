@@ -34,13 +34,22 @@ class ScanPolicy:
     every_n_plies: int = 6
     after_capture: bool = True
     after_castle: bool = True
-    thresh_mm: float = 3.0
+    square_mm: float = 57.0               # the board's square side: every threshold SCALES with it (never fixed mm)
+    trigger_frac: float = 0.10            # re-centre pieces off by at least this fraction of the square (5.7 mm at 57 mm): visibly off-centre, above the scan error (median 2.0, p95 4.5 mm) and the normal placement p95 (3.3-4.3 mm at mu 0.3)
+    confirm_frac: float | None = 0.70     # the wrist look must measure at least this fraction of the trigger before the arm grasps (about 4 mm at 57 mm squares); None = no gate
     k_sigma: float = 2.0
     min_conf: float = 0.4
     min_conf_knight: float = 0.25
-    max_n: int = 4
-    confirm_mm: float | None = 2.0        # the wrist look at the hover must MEASURE at least this offset before the arm grasps (scan sigma about 2 mm vs the 3 mm threshold gives false triggers); None = no gate
+    max_n: int = 3
     recentre_knights: bool = False        # a knight's offset from the base-collar fit is unreliable (g1 reads 9-14 mm off when it is 3 mm): never grasp one on the scan alone
+
+    @property
+    def thresh_mm(self) -> float:
+        return self.trigger_frac * self.square_mm
+
+    @property
+    def confirm_mm(self):
+        return None if self.confirm_frac is None else self.confirm_frac * self.thresh_mm
 
     def due(self, ply: int, prev_kind: str | None) -> str | None:
         """Why a check is due at the start of the turn at `ply` (0-based count of plies already played), or None."""

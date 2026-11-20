@@ -447,7 +447,7 @@ class Player:
             sel = pol.select(est, exclude)
         else:
             sel, est = self.scan.flagged(board, min_conf=0.4, max_n=8)
-        thr = pol.thresh_mm if pol is not None else 3.0
+        thr = pol.thresh_mm if pol is not None else 3.0           # (legacy every-turn check keeps its fixed 3 mm)
         true_ = lambda sq: (lambda n: None if n is None else round(float(np.linalg.norm(w.pos(n)[:2] - w.L.square_xy(sq)) * 1000), 2))(self.sq2name.get(sq))
         rec = dict(tag=tag, ply=len(board.move_stack), compute_s=round(self.scan.last_compute_s, 2), cost_s=round(self.scan.last_compute_s + self.CAPTURE_S, 2),
                    selected=[dict(sq=sq, scan_mm=round(e["magnitude_mm"], 2), sigma_mm=round(e["sigma_mm"], 2), conf=round(e["conf"], 2), true_mm=true_(sq)) for sq, e in sel])
