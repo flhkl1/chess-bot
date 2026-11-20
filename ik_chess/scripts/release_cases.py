@@ -102,6 +102,7 @@ def run(names, seed=7, offset=0.10, retries=3, verbose=False, cache=False):
             first = next((t_ - T0 for t_, v in d if v > 0.5), None)
             row["slides"].append((e["piece"], round(T0, 1), round(max(v for _, v in d), 2), None if first is None else round(first, 2)))
         row["places"] = [x for m in mos for x in m.place_log][-4:]
+        row["seat"] = [x for m in mos for x in m.seat_log][-4:]
         out.append(row)
         print(row, flush=True)
         del pl, mos, w
