@@ -23,7 +23,13 @@ def load_pgn(path):
     return g, mv, b
 
 
-def main():
+def resolve_scan_robot(s, pl):
+    """--scan-robot: None | white | black | arm index -> arm index (or None)."""
+    m = {"white": pl.robot_for(True), "black": pl.robot_for(False)}
+    return None if s is None else (m[s] if s in m else int(s))
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--pgn", required=True)
     ap.add_argument("--title", default="")
@@ -56,8 +62,9 @@ def main():
     ap.add_argument("--misalign-knights", action="store_true")
     ap.add_argument("--scan-robot", default=None, help="issue #128: white | black | arm index. Only this arm checks the board and adjusts, BOTH colours' pieces (FIDE 4.2: the player on the move may adjust any piece, announced); checks run on its own turns")
     ap.add_argument("--displace-at", type=int, default=2, help="0-based ply before which --displace is applied")
+    ap.add_argument("--setup-only", action="store_true", help="TEST: build the world, player and scan from the arguments, then return the player (no game)")
     ap.add_argument("--resume", action="store_true", help="continue from <prefix>.state.pkl (saved after every ply)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     if a.render_only:
         render(a.out_prefix + ".trace.npz", a)
         return
@@ -85,12 +92,14 @@ def main():
         from ik_chess.boardscan import BoardScan
         pl.scan = BoardScan(w, seed=a.seed)
         pl.scan_recentre = a.boardscan_recentre
-        pl.scan_robot = {None: None, "white": pl.robot_for(True), "black": pl.robot_for(False)}.get(a.scan_robot, None if a.scan_robot is None else int(a.scan_robot))
+        pl.scan_robot = resolve_scan_robot(a.scan_robot, pl)
         if a.scan_every is not None:
             from ik_chess.boardscan import ScanPolicy
             pl.scan_policy = ScanPolicy(every_n_plies=a.scan_every, square_mm=L.square * 1000, trigger_frac=a.scan_trigger_frac, k_sigma=a.scan_k_sigma)
     board = chess.Board()
     pl.reset(board)
+    if a.setup_only:
+        return pl
     from ik_chess.clock import ChessClock, TimeControl
     ChessClock(w, TimeControl(a.time_base, a.time_inc))      # counts the side to move down in sim time; presses come from physics contact
     from ik_chess.record import Trace
