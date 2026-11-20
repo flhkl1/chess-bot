@@ -366,6 +366,7 @@ class Player:
         c = w.L.square_xy(sq)
         est = c + np.array([e["dx_mm"], e["dy_mm"]]) / 1000.0
         rec = dict(sq=sq, score=float(e.get("conf", 0.0)), measured_mm=float(e["magnitude_mm"]), before_mm=float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), source="scan")
+        snap0 = w.snapshot()                                # SCORING ONLY (never a decision): per-piece before/after, tilt, bystanders
         self.emit("announce", self.rk, name, sq, f"j'adoube {sq}")
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
         mo.no_relax = True
@@ -389,6 +390,11 @@ class Player:
         finally:
             mo.no_relax = False
             mo.nb_min = nb0
+        try:
+            mo.flush()                                      # the deferred retreat belongs to this j'adoube: score after it (a retreat that knocks a bystander counts)
+        except Fail as ex:
+            rec["retreat_failed"] = f"{ex.phase}: {ex.why}"
+        self._score_adjust(rec, name, c, snap0)
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
@@ -400,6 +406,18 @@ class Player:
         b0 = board.copy()
         mv0 = b0.pop()
         return move_kind(b0, mv0)
+
+    def _score_adjust(self, rec, name, c, snap0):
+        """Gate metrics of one j'adoube (issue #112/#128), from the simulator's true poses (scoring only): error before/after in mm, toppled (tilt > 10 deg at rest),
+        worsened (error after > error before + 0.5 mm), and the bystanders (non-target pieces that moved > 0.5 mm)."""
+        w = self.w
+        rec["err_before_mm"] = round(float(np.linalg.norm(snap0[name][0][:2] - c) * 1000), 2)
+        rec["err_after_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - c) * 1000), 2)
+        rec["tilt_after_deg"] = round(float(w.tilt_deg(name)), 1)
+        rec["toppled"] = bool(rec["tilt_after_deg"] > 10.0)
+        rec["worsened"] = bool(rec["err_after_mm"] > rec["err_before_mm"] + 0.5)
+        rec["bystanders"] = {n: round(float(np.linalg.norm(w.pos(n)[:2] - v[0][:2]) * 1000), 1) for n, v in snap0.items()
+                             if n != name and np.linalg.norm(w.pos(n)[:2] - v[0][:2]) * 1000 > 0.5}
 
     def _check(self, board, tag, exclude=()):
         """One board check -> (selected [(sq, est)], est, record). The record carries the check's cost and, for SCORING ONLY (never a decision), the true
