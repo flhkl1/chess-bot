@@ -87,7 +87,7 @@ for sq in chess.SQUARES:
     short = {}
     for thr in (DIRECT_CLEAR, PREF_CLEAR):
         st = mo._joint_path(q0, qg6, n_per_rad=30)
-        if mo.check_leaving(st) >= thr:
+        if mo.check_leaving(st) >= thr and mo._centre_ok(st, qg6):
             short[thr] = l2(st)
         else:
             vv = mo._shortest_via(q0, qg6, None, None, clear=thr, max_cands=400)

@@ -727,6 +727,16 @@ class Motion:
         self.carry_log.append(dict(label=label, held=held, corridor_h_mm=round(h_c * 1000, 1), corridor_piece=nm_c, rungs_mm=[round(z * 1000, 1) for z in out]))
         return out
 
+    def _centre_ok(self, pts, q_goal):
+        """#108 acceptance 2: no point of the approach has the TCP over the board centre (plan view within CENTRE_KEEP of it) unless the goal itself is that near it."""
+        c = np.asarray(self.w.L.center, float)[:2]
+        goal_d = float(np.linalg.norm(self.kin.fk(np.asarray(q_goal, float)[:5])[0][:2] - c))
+        lim = min(CENTRE_KEEP, 0.8 * goal_d)
+        for q in pts[::4] + pts[-1:]:
+            if float(np.linalg.norm(self.kin.fk(np.asarray(q, float)[:5])[0][:2] - c)) < lim:
+                return False
+        return True
+
     def _shortest_via(self, q0, qg, held, rel, clear=None, max_cands=150):
         """The shortest clearance-respecting joint-space path from q0 to qg with ONE via pose (candidates sorted by length, first one that keeps PREF_CLEAR all the way), or None.
         Same search as scripts/approach_report.py's 'shortest feasible' baseline (#108)."""
@@ -749,7 +759,7 @@ class Motion:
                 break
             qm = np.append(m5, q0[5])
             pts = self._joint_path(q0, qm, n_per_rad=30) + self._joint_path(qm, qg, n_per_rad=30)
-            if self.check_leaving(pts, held, rel) >= (PREF_CLEAR if clear is None else clear):
+            if self.check_leaving(pts, held, rel) >= (PREF_CLEAR if clear is None else clear) and self._centre_ok(pts, qg):
                 return pts
         return None
 
@@ -764,7 +774,7 @@ class Motion:
             self.log(f"{label}: direct joint line from the parking pose: clearance {cl*1000:.1f} mm")
             qg_ = np.append(np.asarray(qs[0], float)[:5], g)
             for thr in (DIRECT_CLEAR, PREF_CLEAR):            # comfortable clearance first (the real arm's calibration/backlash error is several mm), the 5 mm gate only where no such path exists
-                if cl >= thr:
+                if cl >= thr and self._centre_ok(pts, qg_):
                     self.direct_log.append(f"{label}:straight@{thr*1000:.0f}")
                     return pts
                 via = self._shortest_via(q0, qg_, held, rel, clear=thr)
@@ -872,6 +882,7 @@ class Motion:
 
 LAZY_HOME = os.environ.get("IK_LAZY_HOME", "1") == "1"     # #108: approach straight from the parking pose (default); 0 = the old detour via the ready pose over the board centre (before/after comparisons)
 DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (default OFF): from the parking pose first try the straight joint-space line to the pre-grasp pose (checked), before any arc
+CENTRE_KEEP = float(os.environ.get("IK_CENTRE_KEEP", "0.06"))        # m: the approach keeps the TCP at least this far (plan view) from the board centre unless the goal is nearer (#108)
 DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: clearance the direct / via approach looks for first (then PREF_CLEAR)
 CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
 SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base height above the board during the slide (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
