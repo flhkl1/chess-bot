@@ -17,7 +17,8 @@ from ik_chess.vision import Refiner  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 
-def _play_e4(monkeypatch, f_thr, e_thr):
+def _play_e4(monkeypatch, f_thr, e_thr, types=("pawn",)):
+    monkeypatch.setattr(motion, "SEAT_TYPES", types)
     monkeypatch.setattr(motion, "SEAT", True)
     monkeypatch.setattr(motion, "SEAT_SENSE", "load")
     monkeypatch.setattr(motion, "SEAT_PRESS", 0.002)
@@ -50,3 +51,10 @@ def test_load_seat_without_sensed_contact_aborts_at_the_cap(monkeypatch):
     r, seats = _play_e4(monkeypatch, 1e6, 1e6)                       # nothing can exceed these thresholds
     assert r.ok, (r.phase, r.why)
     assert seats and all(not s["sensed"] and s["ticks"] == s["of"] and s["below_mm"] <= 5.0 for s in seats), seats
+
+
+def test_seat_types_default_is_king_only(monkeypatch):
+    """With IK_SEAT_TYPES at its default (king) a pawn move runs no seat at all."""
+    r, seats = _play_e4(monkeypatch, motion.SEAT_F_THR, motion.SEAT_E_THR, types=motion.SEAT_TYPES)
+    assert r.ok, (r.phase, r.why)
+    assert motion.SEAT_TYPES == ("king",) and not seats, seats

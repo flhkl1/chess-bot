@@ -6,7 +6,7 @@ With the seat the pieces are released 0.9-1.7 mm pressed into the board, post-re
 
 **What it does** (`Skills._seat`, called in `place` after the carry and before the release). The gripper descends from the planned height at `IK_SEAT_SPEED` (4 mm/s) towards 5 mm below it
 (`IK_SEAT_MAX`, never exceeded), stops when board contact is sensed, presses `IK_SEAT_PRESS` further under position command, waits 0.1 s, then the release proceeds.
-Proposed settings: `IK_SEAT=1 IK_SEAT_SENSE=load IK_SEAT_PRESS=0.002`. Knights are seated too; the step-off (`IK_STEP_OFF`) stays off (not needed at realistic friction).
+Proposed settings: `IK_SEAT=1 IK_SEAT_SENSE=load IK_SEAT_PRESS=0.002`; `IK_SEAT_TYPES` (comma list, default `king`) limits it to those piece types. Knights are seated too; the step-off (`IK_STEP_OFF`) stays off (not needed at realistic friction).
 
 **Sensing** (`IK_SEAT_SENSE`):
 - `oracle` (comparison only): the simulator's piece height (<= 0.3 mm above the board) and piece-board contact. Not available on the real arm.
