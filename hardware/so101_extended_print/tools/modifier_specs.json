@@ -106,6 +106,22 @@
     "sparse_infill_density": "100%"
    },
    "boxes": []
+  },
+  "9_fingertip_skin": {
+   "stl": [
+    "stl/fingertips/Fingertip_skin_TPU_0.8mm.stl"
+   ],
+   "materials": [
+    "TPU"
+   ],
+   "process": {
+    "wall_loops": "2",
+    "sparse_infill_density": "100%",
+    "enable_support": "0",
+    "top_shell_layers": "2",
+    "bottom_shell_layers": "2"
+   },
+   "boxes": []
   }
  },
  "prusa_plates": {
