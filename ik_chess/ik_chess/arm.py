@@ -103,7 +103,8 @@ TORQUE_FRAC = 0.8            # planned |torque| (gravity + inertia + damping) <=
 class TorqueModel:
     """Inverse dynamics of the arm along a joint path (MuJoCo mj_inverse on a private copy of the model: armature, link inertia and
     joint damping included; contacts disabled; every non-arm body parked far away). ratio(t, q) -> (N,) worst joint |tau| / limit.
-    The long arm's shoulder spring (passive tendon) is NOT in this model, so the shoulder torque is conservative."""
+    The long arm's shoulder spring (passive tendon) IS in this model (mj_inverse includes the tendon stiffness): checked with scripts/spring_in_tm.py, the shoulder
+    torque differs by up to 0.96 N.m with the stiffness zeroed (the spring is slack at shoulder lifts below about -0.3 rad, so the grid there shows no difference)."""
 
     def __init__(self, model, meta, k=0, frac=TORQUE_FRAC, stall=STALL):
         import os
