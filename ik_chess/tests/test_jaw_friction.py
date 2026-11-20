@@ -27,7 +27,7 @@ def test_applied_jaw_piece_friction_equals_the_jaw_setting(monkeypatch, mu):
     coll = lambda g: bool(m.geom_contype[g] or m.geom_conaffinity[g])
     # the PAD/JAW collision geoms only: the wrist housing (IK_WRIST_HW=1: hex-nut mount, camera) is added after the friction loop to the same bodies and keeps default friction/priority
     jaw = [g for g in range(m.ngeom) if coll(g) and B(m.geom_bodyid[g]).endswith(("moving_jaw_so101_v1", "gripper"))
-           and not (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("wristhw")]
+           and "wristhw" not in (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "")]
     assert jaw, "no jaw collision geoms found"
     pieces = list(meta["piece_start"].keys())
     want = _expected_mu(mu)
@@ -78,7 +78,7 @@ def test_housing_geoms_never_contact_pieces_in_a_ply(monkeypatch, housing):
     b = chess.Board()
     pl.reset(b)
     m = w.m
-    hw = {g for g in range(m.ngeom) if (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "").startswith("wristhw")}
+    hw = {g for g in range(m.ngeom) if "wristhw" in (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "")}
     if housing:
         assert hw, "the housing geoms (wristhw*) were not found with IK_WRIST_HW=1"
     piece_g = {int(g) for gs in mos[0].cl.piece_g.values() for g in gs}
