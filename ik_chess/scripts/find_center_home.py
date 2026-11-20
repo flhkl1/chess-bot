@@ -147,13 +147,19 @@ def main():
         """-> list of hard-constraint failures of the pose pair (no occlusion)."""
         R.set_poses(w, qs)
         fails = []
+        viol = {}
         for k, q in enumerate(qs):
             m_ = margins_deg(q)
+            viol["margin_deg"] = max(viol.get("margin_deg", 0.0), MARGIN_DEG - float(m_.min()))
             if m_.min() < MARGIN_DEG - 1e-6:
                 fails.append(f"r{k} joint margin {m_.min():.1f} deg")
             if R.self_collision(w, k, geo):
                 fails.append(f"r{k} self-collision")
             c, cls = R.clearance(w, k, geo)
+            viol["clear_mm"] = max(viol.get("clear_mm", 0.0), (R.CLEAR_MIN - c) * 1000)
+            viol["floor_mm"] = max(viol.get("floor_mm", 0.0), (R.FLOOR_MIN - geo.zmin(k)) * 1000)
+            viol["stand_mm"] = max(viol.get("stand_mm", 0.0), (R.CLEAR_MIN - R.stand_clearance(w, geo, k)) * 1000)
+            viol["self"] = max(viol.get("self", 0.0), 1.0 if R.self_collision(w, k, geo) else 0.0)
             if c < R.CLEAR_MIN:
                 fails.append(f"r{k} clear {c*1000:.0f} mm to {cls}")
             if geo.zmin(k) < R.FLOOR_MIN:
@@ -162,6 +168,7 @@ def main():
                 fails.append(f"r{k} stand")
             if spring.tendon(q[1])[1] > SPRING_F_MAX:
                 fails.append(f"r{k} spring")
+        hard.viol = viol
         return fails
 
     def planner_chains(k, q):
@@ -210,6 +217,9 @@ def main():
         r["occlusion"] = occl(qs)
         return r
 
+    fkc = fk_check()
+    print("FK CHECK (anti-tip model vs sim; z differs by the pan-axis height):", json.dumps(fkc), file=sys.stderr, flush=True)
+
     # ---- the stored (old) pose of this layout, evaluated the same way -----------------------------------------------------------------
     from ik_chess.imaging import lookup
     lk = lookup(w.L, a.arm)
@@ -223,13 +233,17 @@ def main():
     lifts = np.arange(LO[1] + np.deg2rad(MARGIN_DEG), 1.2, st)
     elbs = np.arange(LO[2] + np.deg2rad(MARGIN_DEG), HI[2] - np.deg2rad(MARGIN_DEG) + 1e-9, 2 * st)
     wrs = np.arange(LO[3] + np.deg2rad(MARGIN_DEG), HI[3] - np.deg2rad(MARGIN_DEG) + 1e-9, 2 * st)
-    cand, why = [], {}
+    cand, why, closest = [], {}, None
     for lift, el, wr in itertools.product(lifts, elbs, wrs):
         q = q6([0.0, lift, el, wr])
         hf = hard([q, q])
         if hf:
             key = hf[0][3:] if not hf[0][3:].startswith('clear') else 'clear ' + hf[0].split(' to ')[-1]
             why[key] = why.get(key, 0) + 1
+            v = hard.viol
+            score = max(max(v.get('margin_deg', 0), 0) / MARGIN_DEG, max(v.get('clear_mm', 0), 0) / (R.CLEAR_MIN * 1000), max(v.get('floor_mm', 0), 0) / (R.FLOOR_MIN * 1000), max(v.get('stand_mm', 0), 0) / (R.CLEAR_MIN * 1000), v.get('self', 0))
+            if closest is None or score < closest[0]:
+                closest = (score, q[:4].tolist(), {k_: round(x_, 2) for k_, x_ in v.items() if x_ > 0}, hf)
             continue
         k = 0
         tau = R.hold_torque(w, k, spring)
@@ -258,7 +272,9 @@ def main():
         r["limp_ok"] = not r["limp"]["touches"] and r["limp"]["min_clear"] >= R.CLEAR_MIN / 3
     chosen = next((r for r in picks[:5] if r["limp_ok"]), None)
     rows["chosen (centred)"] = chosen
-    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fk_check(), margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4]) for r in picks[:8]],
+    if not cand:
+        print("NO FEASIBLE POSE. closest (normalised worst violation, q4, violations, fails):", closest, file=sys.stderr, flush=True)
+    out = dict(arm=arm_name(a.arm), square=a.square, border=a.border, fk_check=fkc, closest_infeasible=closest, rejected_by=why, margin_deg=MARGIN_DEG, rows=rows, top=[{k: v for k, v in r.items() if k != "robots"} | dict(q4=r["q"][0][:4]) for r in picks[:8]],
                ready=[np.round(x, 3).tolist() for x in ready], seconds=round(time.time() - t0))
     line = json.dumps(out, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
     if a.out:
