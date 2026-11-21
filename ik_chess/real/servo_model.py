@@ -1,0 +1,63 @@
+"""Empirical model of the real STS3215 joints (stock SO-101, P 16, D 32, LeRobot `max_relative_target` 6 deg), fitted on the team's runs in runs/ (#141).
+
+Fit (runs/test_20261121_131921, _132533, _133422; elbow and shoulder-lift, 0.5 s smoothed commanded speed v in deg/s, Present_Load in % of max):
+    lag (cmd - present, deg) = -0.19 * load% + tau * v          tau = 0.09 s (elbow), 0.055 s (lift); rms residual 0.12-0.25 deg
+i.e. about 5 % load costs 1 deg (the P gain) plus a velocity lag, flat with speed over 2.8-11.4 deg/s (the team's sweep: 4.0-4.3 deg).
+The failed run (runs/20261121_130855, 23.8 deg/s commanded): the elbow followed to a lag of ~5 deg, then its speed collapsed to ~5.5 deg/s while the lag ran away to 21 deg. `stall_lag_deg` and
+`stall_speed_dps` reproduce that; they come from ONE failing run, so they are a hypothesis (the team's 16.9 and 22.5 deg/s runs will confirm or move them), not a measurement of the mechanism.
+
+NOT validated: any speed above the team's measured-pass speed (11.4 deg/s on the elbow). The model is for rehearsing the replayer and for sizing caps, not a licence to go faster."""
+from __future__ import annotations
+
+import numpy as np
+
+
+class ServoModel:
+    def __init__(self, tau=(0.04, 0.055, 0.09, 0.06, 0.06), lead_deg=6.0, deg_per_load=0.19, stall_lag_deg=5.0, stall_speed_dps=5.5, stall_release_deg=3.0, accel_tau=0.05):
+        self.tau, self.lead = np.asarray(tau, float), np.deg2rad(lead_deg)
+        self.k_load = np.deg2rad(deg_per_load)           # rad of standing lag per percent of load
+        self.stall_lag, self.stall_v, self.stall_release = np.deg2rad(stall_lag_deg), np.deg2rad(stall_speed_dps), np.deg2rad(stall_release_deg)
+        self.accel_tau = accel_tau
+        self.reset(np.zeros(5))
+
+    def reset(self, q5):
+        self.q = np.asarray(q5, float)[:5].copy()
+        self.v = np.zeros(5)
+        self.stalled = np.zeros(5, bool)
+
+    def step(self, cmd5, dt, load_pct=None):
+        """Advance dt seconds towards the command (rad, 5 arm joints). load_pct: Present_Load in % of max per joint, signed as the servo reports it (the standing lag is -0.19 deg per %); 0 if unknown."""
+        cmd5 = np.asarray(cmd5, float)[:5]
+        load = np.zeros(5) if load_pct is None else np.asarray(load_pct, float)[:5]
+        goal = self.q + np.clip(cmd5 - self.q, -self.lead, self.lead)        # LeRobot's lead clamp
+        net = (goal - self.q) + self.k_load * load                           # the lag the servo must overcome to move: the commanded lead minus what gravity eats
+        v_t = net / self.tau
+        lag = np.abs(cmd5 - self.q)
+        self.stalled = np.where(lag > self.stall_lag, True, np.where(lag < self.stall_release, False, self.stalled))
+        v_t = np.where(self.stalled, np.sign(cmd5 - self.q) * np.minimum(np.abs(v_t), self.stall_v), v_t)
+        a = 1.0 - np.exp(-dt / self.accel_tau)
+        self.v += a * (v_t - self.v)
+        self.q = self.q + self.v * dt
+        return self.q.copy()
+
+
+def model_driver(q0, load_pct=None, **kw):
+    """A MockDriver whose joints follow ServoModel (lag, lead clamp, the stall) instead of an ideal first-order lag: for rehearsing the replayer and the pacing on the twin. Jaw: ideal."""
+    from .driver import MockDriver
+
+    class ModelDriver(MockDriver):
+        def __init__(self):
+            super().__init__(q0, lag=1.0, **kw)
+            self.model = ServoModel(**({} if load_pct is None else {}))
+            self.model.reset(np.asarray(q0, float)[:5])
+            self.load = load_pct
+            self.dt = 0.02
+
+        def send_q(self, q6):
+            q6 = np.asarray(q6, float)
+            self.sent.append(q6.copy())
+            self.cmd = q6
+            qn = self.model.step(q6[:5], self.dt, self.load)
+            self.q = np.append(qn, q6[5] if self.piece_jaw is None else max(q6[5], self.piece_jaw))
+
+    return ModelDriver()

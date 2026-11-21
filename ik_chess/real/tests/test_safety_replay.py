@@ -231,7 +231,7 @@ def test_pacing_is_continuous_not_hold_and_resume():
 def test_pacing_gives_up_to_the_tracking_abort_when_a_joint_never_follows():
     traj = _two_joint_ramp(n=300, dq=1.0)
     d = MockDriver(traj[0], fail_after=30)
-    with pytest.raises(SafetyAbort, match="(tracking|does not follow)"):
+    with pytest.raises(SafetyAbort, match="(tracking|does not follow|cross-track)"):
         make(d, points_of=pts, pace_mm=3.0, pace_giveup=1.0).run(plan_of(traj))
     assert d.holds == 1
 
@@ -247,3 +247,27 @@ def test_bound_is_half_the_planned_clearance():
     mid = plan_of(traj)
     mid.clear_m = np.full(60, 0.005)
     assert abs(r._bound_mm(mid, 10.0) - 2.5) < 1e-9
+
+
+def test_per_joint_speed_cap_rejects_and_retime_slows_the_whole_plan():
+    """The team's elbow sweep (#141): 2.8-11.4 deg/s passes, 23.8 deg/s stalled. A per-joint cap rejects a faster plan, and retime slows the WHOLE plan (path unchanged) until the elbow is inside it."""
+    from real.safety import retime
+    traj = _two_joint_ramp(n=100, dq=0.5)          # 0.5 rad in 1.98 s = 14.5 deg/s on joints 1 and 2
+    l = lim()
+    l.joint_speed = np.deg2rad(np.array([0, 0, 11.4, 0, 0.0]))
+    assert any("joint 2 speed" in b for b in validate_trajectory(traj, DT, l, tcp))
+    assert not any("joint 1 speed" in b for b in validate_trajectory(traj, DT, l, tcp))
+    plan2, scale = retime(plan_of(traj), l, 1.0)
+    assert scale < 0.82 and np.array_equal(plan2.traj, traj)
+    assert validate_trajectory(traj, DT, l, tcp, time_scale=scale) == []
+    l.joint_speed = None
+    assert validate_trajectory(traj, DT, l, tcp) == []
+
+
+def test_cross_track_backstop_aborts_and_holds():
+    """A joint that stops following while pacing is still slowing the schedule: the deviation passes the hard limit before the give-up timer and the arm holds (never cuts torque)."""
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    d = MockDriver(traj[0], fail_after=30)
+    with pytest.raises(SafetyAbort, match="cross-track"):
+        make(d, points_of=pts, pace_mm=3.0, pace_giveup=60.0, cross_track_mm=10.0).run(plan_of(traj))
+    assert d.holds == 1

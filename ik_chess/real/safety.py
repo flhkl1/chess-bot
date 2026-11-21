@@ -33,6 +33,7 @@ class Limits:
     ws_z: tuple               # z_min, z_max (m)
     z_floor: float | None = None      # hover mode: TCP never below this
     lock_gripper: float | None = None  # hover mode: gripper command must stay within 0.02 rad of this
+    joint_speed: np.ndarray | None = None   # per-joint speed caps (rad/s at time_scale 1, 0 = no cap): the speeds the team has MEASURED the real joints to follow (#141)
 
     @staticmethod
     def from_config(cfg, lo5, hi5, g_lo=-0.17, g_hi=1.74, keep_inside=None):
@@ -43,8 +44,9 @@ class Limits:
         if keep_inside is not None:
             k = np.asarray(keep_inside, float)[:5]
             lo[:5], hi[:5] = np.minimum(lo[:5], k - 0.004), np.maximum(hi[:5], k + 0.004)
+        js = np.deg2rad(np.asarray(cfg.joint_speed_dps, float)) if len(cfg.joint_speed_dps) == 5 else None
         return Limits(lo, hi, np.deg2rad(cfg.max_step_deg), cfg.max_speed_rad_s, tuple(cfg.workspace_xy_m),
-                      tuple(cfg.workspace_z_m))
+                      tuple(cfg.workspace_z_m), joint_speed=js)
 
 
 def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float = 1.0, start_q=None, start_tol=0.06):
@@ -81,6 +83,11 @@ def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float 
     v = d.max() / (dt / time_scale) if len(d) else 0.0
     if v > lim.max_speed + 1e-9:
         bad.append(f"joint speed {v:.2f} rad/s exceeds {lim.max_speed:.2f} (time_scale {time_scale})")
+    if lim.joint_speed is not None and len(d):
+        vj = d.max(0) / (dt / time_scale)
+        for j in range(5):
+            if lim.joint_speed[j] > 0 and vj[j] > lim.joint_speed[j] + 1e-9:
+                bad.append(f"joint {j} speed {np.degrees(vj[j]):.1f} deg/s exceeds the measured-safe {np.degrees(lim.joint_speed[j]):.1f} deg/s (time_scale {time_scale})")
     if lim.lock_gripper is not None and np.abs(traj[:, 5] - lim.lock_gripper).max() > 0.02:
         bad.append("hover mode: gripper command changes")
     stride = max(1, len(traj) // 4000)
@@ -187,6 +194,11 @@ def retime(plan, lim: Limits, time_scale: float):
     d = np.abs(np.diff(traj[:, :5], axis=0)).max(1)
     v = d.max() / plan.dt
     scale = min(time_scale, lim.max_speed / v) if v > 0 else time_scale
+    if lim.joint_speed is not None:                  # per-joint caps: the whole plan slows together (the path is unchanged), so no joint outruns its measured limit
+        vj = np.abs(np.diff(traj[:, :5], axis=0)).max(0) / plan.dt
+        for j in range(5):
+            if lim.joint_speed[j] > 0 and vj[j] > 0:
+                scale = min(scale, lim.joint_speed[j] / vj[j])
     k = max(1, int(np.ceil(d.max() / lim.max_step - 1e-9)))
     if k > 1:
         t = np.arange(len(traj))

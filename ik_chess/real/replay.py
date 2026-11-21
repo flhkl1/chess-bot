@@ -12,10 +12,11 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
+        self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
         self.paced_s = 0.0                            # seconds of schedule delay added by pacing
         self.last_dev_mm = self.max_dev_mm = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
@@ -114,6 +115,8 @@ class Replayer:
                 # stays on the collision-checked path; the commanded stream is still the planned path, only later. The tracking abort above stays the backstop.
                 dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(q[:5] - base), axis=1).max())
                 bound = self._bound_mm(plan, s)
+                if dev > self.cross_track_mm:
+                    self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")
                 self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
                 if dev > bound:
                     target = max(self.pace_min_rate, bound / dev)

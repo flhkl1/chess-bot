@@ -52,7 +52,7 @@ class Session:
             self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
                                      cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
-                                     pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s,
+                                     pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm,
                                      hooks=[recorder.on_replay] if recorder else [])
         self.ready = self.twin.ready_q()
         from ik_chess.arm import HOME_Q
