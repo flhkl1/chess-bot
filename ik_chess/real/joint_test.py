@@ -54,8 +54,10 @@ def gravity_torque(tw, q5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--path", choices=["leave_home", "home"], default=None,
-                    help="leave_home: stages of the planner's path out of the parking pose (and back); home: straight back to the parking pose from wherever the arm is")
+    ap.add_argument("--path", choices=["leave_home", "home", "pose"], default=None,
+                    help="leave_home: stages of the planner's path out of the parking pose (and back); home: straight back to "
+                         "the parking pose from wherever the arm is; pose: straight to --target_deg and stay there")
+    ap.add_argument("--target_deg", default=None, help="with --path pose: the target (6 model deg)")
     ap.add_argument("--fractions", default="0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0")
     ap.add_argument("--joint", choices=JOINTS, default=None)
     ap.add_argument("--steps", default="-5,-10,-15,-20", help="deg relative to the start pose (with --joint)")
@@ -99,6 +101,8 @@ def main():
     # waypoints (full 6-joint poses)
     if a.path == "home":
         out_wp, out_lab = [A.HOME_Q.copy()], ["parking pose"]
+    elif a.path == "pose":
+        out_wp, out_lab = [np.radians([float(v) for v in a.target_deg.split(",")])], ["target"]
     elif a.path == "leave_home":
         plan = tw.plan_leave_home(q0)
         if not plan.ok:
@@ -112,7 +116,7 @@ def main():
         out_wp, out_lab = [], []
         for s in (float(x) for x in a.steps.split(",") if x.strip()):
             q = q0.copy(); q[j] += np.radians(s); out_wp.append(q); out_lab.append(f"{s:+.0f}deg")
-    if a.path == "home":
+    if a.path in ("home", "pose"):
         waypoints, labels = out_wp, out_lab
     else:
         # back to the start pose, nudged inside the limits: the arm rests ON its stops, a hair beyond the limits, and a
