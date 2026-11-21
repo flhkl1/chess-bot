@@ -66,3 +66,21 @@ if __name__ == "__main__":
         dxy = 1000 * np.linalg.norm(tip_meas[:, :2] - tip_cmd[:, :2], axis=1)
         dxy_p = 1000 * np.linalg.norm(tip_pred[:, :2] - tip_cmd[:, :2], axis=1)
         print(f"   sideways: measured {dxy.mean():.1f} mm mean, predicted {dxy_p.mean():.1f}")
+
+        # three cases on every checked run, per axis (mm): compensation off / full / height-only. d = FK(measured) - FK(planned) at the static samples.
+        d_meas = tip_meas - tip_cmd
+        d_pred = tip_pred - tip_cmd
+        # the real sag (d_meas) acts on any command; the correction is what the model removes: full removes d_pred, height-only removes only the z part of d_pred (the horizontal part stays)
+        def axes(res, c):
+            base = np.array([tw.tcp_of(x)[:2] for x in c])
+            rr = base / np.linalg.norm(base, axis=1, keepdims=True)
+            radial = (res[:, :2] * rr).sum(1)
+            tang = res[:, 0] * -rr[:, 1] + res[:, 1] * rr[:, 0]
+            return 1000 * radial, 1000 * tang, 1000 * res[:, 2]
+        off_r = axes(d_meas, cmd[ok])
+        full_r = axes(d_meas - d_pred, cmd[ok])
+        hz = d_pred.copy(); hz[:, :2] = 0.0
+        ho_r = axes(d_meas - hz, cmd[ok])
+        for nm, (r_, t_, z_) in (("off", off_r), ("full", full_r), ("height-only", ho_r)):
+            worst = max(np.abs(r_).max(), np.abs(t_).max(), np.abs(z_).max())
+            print(f"   {run} {nm:12s} height mean {z_.mean():6.1f} max|.| {np.abs(z_).max():4.1f} | radial mean {r_.mean():5.1f} max|.| {np.abs(r_).max():4.1f} | tangential max|.| {np.abs(t_).max():4.1f} mm | worst axis {worst:4.1f}")

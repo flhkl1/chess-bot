@@ -53,7 +53,7 @@ class Session:
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
                                      cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
                                      pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
-                                     comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi)) if len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
+                                     comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
@@ -141,7 +141,8 @@ class Session:
         """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified."""
         from .safety import Deadline
         self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
-        self.out(f"robot move {board.san(mv)} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
+        name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
+        self.out(f"robot move {name} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
         if self.mode == HOVER:
             sqs = self.squares_of_move(board, mv)
             self.go_ready(board)
@@ -229,7 +230,7 @@ class Session:
             q = self.q_now()
             out[sq] = R.look_occupancy(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
                                        self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
-                                       0.04 * self.twin.L.piece_scale)
+                                       self._piece_h("pawn"))
             self.out(f"  wrist look {sq}: {out[sq]}")
             self.event("wrist_look", square=sq, occupied=out[sq])
         self.go_home(board)
@@ -278,6 +279,12 @@ class Session:
             out.append(rf)
         return out
 
+    def _piece_h(self, typ):
+        """Piece height (m) from the layout's own piece set: the camera-measured one on this rig, not the default."""
+        from ik_chess.geometry import PIECE_SETS
+        L = self.twin.L
+        return PIECE_SETS[L.piece_set][typ]["h"] * L.piece_scale
+
     def wrist_offsets(self, board, mv):
         """Hover over every square we will pick from, look with the wrist camera and locate the piece. Returns
         {square: (x, y)} for the squares where the locator was confident; others fall back to the model centre.
@@ -299,7 +306,7 @@ class Session:
             q = self.q_now()
             xy, info = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
                                       self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
-                                      PROFILES[chess.piece_name(pc.piece_type)]["h"] * self.twin.L.piece_scale)
+                                      self._piece_h(chess.piece_name(pc.piece_type)))
             self.out(f"  wrist refine {sq}: {'offset %.1f mm' % info.get('offset_mm', 0) if xy is not None else 'rejected: ' + info.get('why', '?')}")
             self.event("wrist_refine", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "why"})
             if xy is not None:

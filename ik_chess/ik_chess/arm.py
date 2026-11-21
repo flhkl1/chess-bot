@@ -183,9 +183,9 @@ class TorqueInfeasible(Exception):
     """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
 
 
-def band_violation(X, slo, shi, tol=0.01, mono=1e-3):
+def band_violation(X, slo, shi, tol=0.01, ovs=0.02):
     """How far (rad) the samples X (N, 5) go outside the STRICT joint range [slo, shi] where that is not allowed. The widened band beyond the range (the parking pose rests ON the hard stop; pushing into a stop under
-    P-control saturates the load) may be used only at the start (moving monotonically inward until the first re-entry) and at the end (the last stretch, moving monotonically outward): the team's start-outside rule."""
+    P-control saturates the load) may be used only at the start (leaving it until the first re-entry, never deeper than the start + `ovs` rad of smoothing overshoot) and at the end (the last stretch, never deeper than the end pose + `ovs`): the team's start-outside rule."""
     X = np.asarray(X, float)
     worst = 0.0
     for j in range(X.shape[1]):
@@ -196,11 +196,11 @@ def band_violation(X, slo, shi, tol=0.01, mono=1e-3):
             continue
         if out[0]:
             k = int(np.argmin(out)) if not out.all() else len(x)
-            if (np.diff(d[:k]) <= mono).all():
+            if d[:k].max() <= d[0] + ovs:
                 out[:k] = False
         if out.any() and out[-1]:
             m = len(x) - 1 - (int(np.argmin(out[::-1])) if not out.all() else len(x))
-            if (np.diff(d[m + 1:]) >= -mono).all():
+            if d[m + 1:].max() <= d[-1] + ovs:
                 out[m + 1:] = False
         if out.any():
             worst = max(worst, float(d[out].max()))

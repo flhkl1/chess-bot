@@ -64,7 +64,10 @@ class Recorder:
             i, q, qm = x
             self._joint.write(json.dumps({"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(),
                                           "meas": np.round(qm, 4).tolist()}) + "\n")
+            if i % 10 == 0:
+                self._joint.flush()
         else:
+            self._joint.flush()       # an abort can end in a hard crash (2026-11-21: core dump): keep the log up to it
             self.event(kind, why=x)
 
     def close(self):

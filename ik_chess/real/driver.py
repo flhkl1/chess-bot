@@ -8,6 +8,7 @@ radians + the jaw angle in radians (= MuJoCo qpos of the twin).
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -135,7 +136,16 @@ class LeRobotDriver:
             if off:
                 r.bus.enable_torque(off, num_retry=3)
         else:
-            r.configure()
+            # the arm is limp, so LeRobot's torque-off/rewrite/torque-on is harmless; its writes are not retried and
+            # single packets get lost on this bus (2026-11-21: "no status packet" from the shoulder once), so retry
+            for attempt in range(3):
+                try:
+                    r.configure()
+                    break
+                except ConnectionError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(0.2)
             self.hold()
 
     def _present(self):

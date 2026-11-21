@@ -44,6 +44,8 @@ class Config:
     track_time_s: float = 0.6
     joint_speed_dps: tuple = ()            # 5 per-joint speed caps in deg/s (0 = none), from the speeds the team MEASURED the real joints to follow; () = off (NOT validated: any speed above these is untested on the arm)
     sag_gain_rad_per_nm: tuple = ()        # sag pre-compensation (#141/#142): command = planned + gain * gravity torque at the planned pose, 5 joints; () = off. Fitted on runs/20261121_134027 (scripts/nov21_sag_fit.py)
+    sag_mode: str = "height"               # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
+    sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
     pace_floor_mm: float = 1.0             # the bound never drops below this (a grasp is planned at ~0 clearance to its own piece)
@@ -69,6 +71,10 @@ class Config:
     # --- recording ---
     record_dir: str | None = None
     record_fps: float = 15.0
+
+    def __post_init__(self):
+        if self.arm == "stock" and self.max_speed_rad_s == 1.6:
+            self.max_speed_rad_s = 0.8      # the long arm's 1.6 rad/s default asked the stock wrist for 92 deg/s: overload, torque OFF (2026-11-21). A stock arm never runs at it.
 
     @staticmethod
     def load(path: str | Path | None) -> "Config":

@@ -18,6 +18,7 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
+PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
 
 
@@ -59,6 +60,9 @@ class RecSkills(Skills):
     ckpts: list
 
     def _close(self, g_open, rate=0.6):
+        # hold still before closing: the real servos trail the plan (2-3 mm at x0.25 on 2026-11-21, more at full
+        # speed), and the planner itself waits only 50 ms; the jaw must close where the arm IS, not where it is going
+        self.srv.wait(PRE_CLOSE_S)
         hold = super()._close(g_open, rate)
         if hold is not None:
             self.ckpts.append((len(self.rec) - 1, float(hold), f"grasp {self.held or ''}".strip()))
@@ -75,9 +79,13 @@ class Twin:
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
+        if cfg.arm == "stock":
+            # real stock servos: overload (80 % of stall for 200 ms) switches that joint's torque OFF (Unloading_Condition includes overload), so the time law plans to at most 0.6 of stall, never at the 0.8 threshold
+            self.w.srv._tm = _arm.TorqueModel(self.w.m, self.w.meta, 0, frac=min(_arm.TORQUE_FRAC, 0.6))
         # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
-        self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
-        self.w._home_q = None
+        if cfg.home_q_deg is not None:                  # only a rig that names its own parking pose (the team's stock arm); the long-arm configs keep the planner's imaging pose
+            self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
+            self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
@@ -97,13 +105,14 @@ class Twin:
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
-        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg - cfg.joint_margin_deg - cfg.planner_margin_deg))      # wrist_flex: at least wrist_stop_margin_deg from the stop in total (IK clips to these arrays)
+        wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
+        wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
         _arm.LO[3] += wm
         _arm.HI[3] -= wm
         lo0, hi0 = self.w.srv.strict_range
         lo0, hi0 = lo0.copy(), hi0.copy()
-        lo0[3] = max(lo0[3], self.jlo[3]) + np.deg2rad(cfg.wrist_stop_margin_deg)
-        hi0[3] = min(hi0[3], self.jhi[3]) - np.deg2rad(cfg.wrist_stop_margin_deg)
+        lo0[3] = max(lo0[3], self.jlo[3]) + np.deg2rad(wsm)
+        hi0[3] = min(hi0[3], self.jhi[3]) - np.deg2rad(wsm)
         self.w.srv.strict_range = (lo0, hi0)       # the executor refuses a stream that goes nearer than this to the wrist stop (except the parking start / end)
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
@@ -122,7 +131,8 @@ class Twin:
             lo, hi = m.jnt_range[j.id]
             lo0.append(float(lo)); hi0.append(float(hi))
             h = float(_arm.HOME_Q[k])
-            m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
+            if self.cfg.home_q_deg is not None:         # widen only for a rig with its own parking pose
+                m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
         self.w.srv.strict_range = (np.array(lo0), np.array(hi0))      # the widened band is for the parking start / end only (arm.band_violation)
 
     # -- helpers ---------------------------------------------------------------------------------
@@ -179,7 +189,10 @@ class Twin:
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
     def _finish(self, name, t0, ok=True, why="", result=None) -> Plan:
-        return Plan(name, np.array(self.rec), self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
+        traj = np.array(self.rec)
+        if len(traj):
+            traj[:, 5] = np.clip(traj[:, 5], G_CLOSED, 1.74)      # the smoothing spline overshoots the closed jaw by ~0.15 deg: the safety layer's jaw limit would refuse every move that closes it
+        return Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
 
     # -- poses -----------------------------------------------------------------------------------
@@ -273,11 +286,12 @@ class Twin:
             return self._finish("go home", t0, False, str(e))
         return self._finish("go home", t0)
 
-    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5) -> Plan:
-        """Straight joint-space move (rest <-> ready), collision-checked against the twin scene."""
+    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
+        """Straight joint-space move (rest <-> ready), collision-checked against the twin scene. `empty=True`: no
+        pieces on the board (they are parked far away, as in plan_hover)."""
         t0 = time.time()
         self._offsets = {}
-        self._begin(q_start, board or chess.Board())
+        self._begin(q_start, board or chess.Board(), stash=empty)
         q0, q1 = np.asarray(q_start, float), np.asarray(q_goal, float)
         n = max(2, int(np.ceil(np.abs(q1[:5] - q0[:5]).max() / 0.03)))
         samples = [q0 + (q1 - q0) * i / n for i in range(1, n + 1)]
