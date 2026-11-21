@@ -57,7 +57,12 @@ def run(rig, pacing, step_frac=0.30):
         err = str(e)
     assert d.history, f"nothing was sent: {err}"
     h = np.array(d.history)
-    clr = [1000.0 * tw.mo.cl.min_dist(q, ignore=(mover,)) for q in h[::5]]      # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here)
+    clr = []
+    for q in h[::5]:                                  # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here; the planned clock-button press is not a collision)
+        d_, who = tw.mo.cl.min_dist(q, ignore=(mover,), detail=True)
+        if who is not None and "btn" in "".join(who):
+            continue
+        clr.append(1000.0 * d_)
     return rep, err, h, min(clr)
 
 
