@@ -192,3 +192,23 @@ def test_tilted_scene_gravity_and_base_follow_the_rotation_and_flat_is_the_basel
     assert np.allclose(tw.w.m.opt.gravity, R @ np.array([0, 0, -9.81]), atol=1e-6)
     flat, _ = _twin_with("flat")
     assert np.allclose(flat.w.m.opt.gravity, [0, 0, -9.81])
+
+
+@pytest.mark.parametrize("tilt", ["model", "flat"])
+def test_free_space_hold_on_a_real_hover_plan_converges_with_ff_and_trim_at_both_tilts(tilt):
+    """A real hover plan (d4 then e4, free space) replayed on an arm that settles 2.3 deg short on the lift: with the sag feed-forward and the hold trim on, every hold ends within 0.5 deg of the plan."""
+    from real.tests.test_safety_replay import DroopDriver
+    s_, bm = None, None
+    tw, bm = _twin_with(tilt)
+    board = chess.Board(FEN)
+    cfg = tw.cfg
+    plan = tw.plan_hover(board, ["d4", "e4"], tw.ready_q().copy() if False else np.asarray(tw.ready_q()), height=0.035, empty=True)
+    assert plan.ok, plan.why
+    from real.safety import Limits
+    lim_ = Limits.from_config(cfg, tw.jlo, tw.jhi, keep_inside=plan.traj[0][:5])
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(2.3))
+    t = [0.0]
+    rep = Replayer(d, lim_, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+                   hold_correction=np.deg2rad(4.0), comp=lambda q: np.asarray(q, float) + np.array([0, np.deg2rad(1.5), 0, 0, 0, 0]))
+    rep.run(plan)
+    assert abs(np.degrees(plan.traj[-1, 1] - d.history[-1][1])) < 0.5
