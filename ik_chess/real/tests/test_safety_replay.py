@@ -159,3 +159,22 @@ def test_start_outside_workspace_box_may_only_approach_and_must_end_inside():
     assert any("workspace" in b for b in validate_trajectory(_path(1.0, 2.0), DT, lim(**box), tcp))   # moves away (> 5 mm)
     assert any("workspace" in b for b in validate_trajectory(_path(1.5, 0.8), DT, lim(**box), tcp))   # never reaches it
     assert any("workspace" in b for b in validate_trajectory(_path(0.0, 1.0), DT, lim(**box), tcp))   # starts inside, leaves
+
+
+def test_grip_squeeze_limited_after_contact():
+    """The plan closes the jaw to fully shut; once the real jaw stops on the piece, it is squeezed only grip_squeeze
+    past contact, the grasp still checks as holding, and the jaw opens again when the plan opens it."""
+    n = 120
+    traj = ramp(n=n)
+    traj[:, :5] = traj[0, :5]
+    jaw = np.r_[np.linspace(0.10, -0.17, 60), np.full(30, -0.17), np.linspace(-0.17, 0.2, 30)]
+    traj[:, 5] = jaw
+    ck = [(70, -0.04, "grasp Q")]                       # the twin's stall angle
+    d = MockDriver(traj[0], piece_jaw=-0.05)            # the real piece stops the jaw at -0.05
+    r = make(d)
+    r.grip_squeeze = np.radians(2.0)
+    checks = r.run(plan_of(traj, ck))
+    assert checks[0][1] is True
+    sent = np.array(d.sent)[:, 5]
+    assert sent[60:90].min() > -0.05 - np.radians(2.0) - 1e-6      # never squeezed further than 2 deg past contact
+    assert sent[-1] > 0.15                                          # released when the plan opens the jaw

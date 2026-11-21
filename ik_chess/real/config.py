@@ -40,10 +40,11 @@ class Config:
     workspace_z_m: tuple = (0.002, 0.30)   # TCP z above the table
     track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
     track_time_s: float = 0.6
+    grip_squeeze_deg: float = 2.0          # replay: once the jaw stops on a piece, squeeze only this far past contact
     hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose (0 = off)
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
-    grip_stall_margin_rad: float = 0.025   # real jaw must stop this far above the planned squeeze, else "closed on nothing"
+    grip_stall_margin_rad: float = 0.025   # grasp check: holding if the jaw stops above min(planned squeeze + this, halfway to the closing command)
     time_scale: float = 1.0                # 1 = planner speed; --slow forces <= 0.25
     hover_height_m: float = 0.092          # TCP height above the board for --hover (clears a king)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
