@@ -28,7 +28,8 @@ cameras, not assumed.
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
 | Elbow speed sweep | 2.8 to 23.0 deg/s all PASS (lag 4.0 -> 5.5 deg): speed is not the cause (`scripts/nov21/lag_vs_speed.py`) |
 | Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |
-| Low hover (tip ~2-3 cm above the board) | first try refused by the safety floor (planner dip); planner fixed, all heights pass in the twin; to run |
+| Low hover (TCP 35 mm) | PASS twice (`runs/20261121_135134`, `_135316`): servo tracking at the holds <= 3.1 mm sideways, <= 2.3 mm toward/away, 1.2-3.1 mm low; runs agree to ~1 mm |
+| First pick (e7e5, pawn + two kings) | next: `planner_margin_deg` 2.5 (wrist kept <= 94 deg), clock off |
 
 ---
 
@@ -202,6 +203,10 @@ layer.
   care about the jaw heading).
 - Also: `planner_margin_deg` (new config key, ours 0.8; was a fixed 0.11 deg) keeps the planner's paths further
   inside the safety limits; the wrist flex sits within ~1 deg of its stop for vertical grasps here.
+- `planner_margin_deg` 2.5 (0.8 was not enough): with 0.8/1.5 a full pawn move still took the wrist to 94.5-95.2 deg
+  (vertical grasps next to the arm need more wrist flex than the hover); at 2.5 the planner tilts the jaw a few
+  degrees where vertical does not fit and e7e5, a7a5, h7h5, g8f6, leave home and the low hover all pass (wrist
+  <= 93.9). `clock` set false (no chess clock on the table; the long-arm config pressed one after every move).
 - After both fixes, in the twin with the runner's own floor: low hovers at 35 / 25 / 15 mm reach exactly their
   height, wrist flex <= 94.0, roll stays -95..-88 deg; every check passes.
 
