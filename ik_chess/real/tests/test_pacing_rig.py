@@ -149,4 +149,5 @@ def test_low_hover_has_no_corner_dip_and_no_wrist_spin(rig, height_mm):
 
 def test_the_stock_arm_time_law_plans_to_at_most_0_6_of_stall(rig):
     _, tw, _, _ = rig
-    assert tw.srv._torque_model().frac <= 0.6 + 1e-9
+    from ik_chess.arm import STALL
+    assert np.all(np.asarray(tw.srv._torque_model().limit) <= 0.6 * np.asarray(STALL) + 1e-9)
