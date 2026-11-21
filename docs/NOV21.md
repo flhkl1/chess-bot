@@ -174,6 +174,10 @@ layer.
 - Fix, `LeRobotDriver.connect()`: if any servo already has torque on, skip LeRobot's settings rewrite (they live in
   the servos' EEPROM), set every goal to the present position, then turn torque on only where it is off. A fully limp
   arm still gets `configure()`, with the goals set to the present position first. Affects the runner and every tool.
+  First use on the arm (13:4x): connected with base/shoulder/elbow holding and the wrist limp; nothing moved.
+- `joint_test.py` then refused its own plan: the return leg ended at the start pose, which sits ~0.3 deg beyond the
+  shoulder's lower limit (the arm rests ON its stop: -104.2 vs limit -103.9). A move may start outside the limits but
+  must end inside, so the return leg now ends at the start pose clipped into the limits.
 - Bus quality (read-only): 200/200 pings per servo at 12.2-12.4 V; `ik_chess/real/bus_stress.py` (30 s, ~55 000
   reads at 61 Hz, 3 servos holding): 0 failed reads, 8 odd values (temperature/voltage jumps on the two limp servos).
   The bus is clean at rest; the garbled packets (the 103 C read, the elbow's bad status packet) came while motors

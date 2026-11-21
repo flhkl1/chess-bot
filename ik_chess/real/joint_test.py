@@ -115,8 +115,13 @@ def main():
     if a.path == "home":
         waypoints, labels = out_wp, out_lab
     else:
-        waypoints = out_wp + out_wp[-2::-1] + [q0]
+        # back to the start pose, nudged inside the limits: the arm rests ON its stops, a hair beyond the limits, and a
+        # trajectory may start outside them but must end inside
+        q_end = np.clip(q0, lim.lo, lim.hi)
+        waypoints = out_wp + out_wp[-2::-1] + [q_end]
         labels = out_lab + [lb + " (back)" for lb in out_lab[-2::-1]] + ["start"]
+        if np.abs(q_end - q0).max() > 1e-6:
+            print(f"return pose nudged inside the limits by up to {np.degrees(np.abs(q_end - q0).max()):.2f} deg")
     for w in waypoints:
         w[5] = q0[5]                                     # the gripper never moves
 
