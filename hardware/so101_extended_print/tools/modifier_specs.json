@@ -122,6 +122,20 @@
     "bottom_shell_layers": "2"
    },
    "boxes": []
+  },
+  "9_fingertips_slim": {
+   "stl": [
+    "stl/fingertips/Wrist_Roll_Follower_SO101_slim.stl",
+    "stl/fingertips/Moving_Jaw_SO101_slim.stl"
+   ],
+   "materials": [
+    "PLA"
+   ],
+   "process": {
+    "wall_loops": "6",
+    "sparse_infill_density": "30%"
+   },
+   "boxes": []
   }
  },
  "prusa_plates": {
