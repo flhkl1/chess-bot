@@ -1,10 +1,12 @@
 """Hands-free wrist-camera hand-eye capture (headless OpenCV: no window, the preview goes to a JPEG for a browser).
 
-The ChArUco sheet lies FIXED on the board. The arm goes limp; you hold it so the wrist camera sees the sheet and keep it
-still for about a second: the view is saved by itself when
+The ChArUco sheet lies FIXED on the board (taped down: it must not move at all). The arm goes limp; you MOVE THE ARM
+so the wrist camera sees the sheet and keep it still for about a second: the view is saved by itself when
   * at least MIN_CORNERS ChArUco corners are detected,
   * the joints have not moved more than 0.3 deg for HOLD_S seconds,
-  * the camera pose (PnP on the sheet) is NEW: > 25 mm or > 8 deg from every saved view.
+  * the camera pose (PnP on the sheet) is NEW: > 25 mm or > 8 deg from every saved view,
+  * AND the ARM moved: some joint differs by > MIN_JOINT_DEG from every saved view. (2026-11-21, first try: the
+    sheet was carried around in front of a still arm; 25 views, identical joints, useless for hand-eye.)
 The preview shows the corners, the count and what is still missing (heights, tilts, wrist rolls). Before the arm goes
 limp both fixed cameras photograph the sheet (fixed/overhead.jpg, fixed/diagonal.jpg) for the fixed-camera <-> robot
 fit. 'q' + Enter finishes; the arm stays LIMP at the end: put it back on its rest by hand.
@@ -27,6 +29,7 @@ from real.config import Config  # noqa: E402
 
 MIN_CORNERS = 12
 HOLD_S = 0.8
+MIN_JOINT_DEG = 4.0
 SQUARE_MM = 28.43        # our printed sheet: 199 mm over 7 squares (not the nominal 30)
 PREVIEW = Path.home() / "Desktop/chess/chess-bot/calib/photos/preview_wrist.jpg"   # live.html?cam=wrist (port 8765)
 
@@ -49,11 +52,15 @@ def main():
     a = ap.parse_args()
     cfg = Config.load(a.config)
     out = Path(a.out)
+    if out.exists() and any(out.iterdir()):                 # keep an earlier capture, never mix two
+        old = out.with_name(out.name + time.strftime("_old_%H%M%S"))
+        out.rename(old)
+        print(f"earlier capture moved to {old}")
     out.mkdir(parents=True, exist_ok=True)
     from calib_charuco import detect, make_board
     board = make_board(a.square_mm)
 
-    print("The ChArUco sheet must lie flat and FIXED on the board for the whole capture.")
+    print("The ChArUco sheet must lie flat and FIXED (taped down) for the whole capture. MOVE THE ARM, never the sheet.")
     print("The arm goes LIMP (torque off). Hold it before you confirm.")
     if input("Type 'FREE DRIVE' to continue: ").strip() != "FREE DRIVE":
         sys.exit("not confirmed; nothing changed")
@@ -70,10 +77,10 @@ def main():
     cam = CvCamera(cfg.cam_wrist, cfg.cam_size, undistort=und)
     K, D0 = und.newK, np.zeros(5)
     say("free drive")
-    print(f"LIMP. Hold the arm so the wrist camera sees the sheet, then keep still ~1 s; views save themselves.\n"
+    print(f"LIMP. Move the ARM (not the sheet) so the wrist camera sees the sheet, keep still ~1 s; views save themselves.\n"
           f"Preview: http://127.0.0.1:8765/live.html?cam=wrist   |   'q' + Enter = finish ({a.n} views max)\n"
-          "Vary: height (low ~10 cm to high ~25 cm above the sheet), tilt (straight down to ~45 deg), wrist roll,\n"
-          "and position (all four sides of the sheet).")
+          "Vary: height (low ~10 cm to high ~25 cm above the sheet), tilt (straight down to ~45 deg), wrist ROLL\n"
+          "(turn the gripper +-45 deg), base rotation left/right, and position (all four sides of the sheet).")
     samples, poses = [], []
     hist = []                                   # (t, q5)
     last_prev = 0.0
@@ -94,7 +101,7 @@ def main():
             bgr = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
             c, ids = detect(bgr, board)
             n = 0 if ids is None else len(ids)
-            pose_txt, new = "", False
+            pose_txt, new, sheet_moved = "", False, False
             if n >= 6:
                 obj, im = board.matchImagePoints(c, ids)
                 ok, rv, tv = cv2.solvePnP(obj, im, K, D0)
@@ -106,6 +113,9 @@ def main():
                     new = all(np.linalg.norm(cam_pos - p) > 25 or
                               np.degrees(np.arccos(np.clip((np.trace(R @ Rp.T) - 1) / 2, -1, 1))) > 8
                               for p, Rp in poses)
+                    arm_moved = all(np.degrees(np.abs(q[:5] - np.asarray(sm["q5"]))).max() > MIN_JOINT_DEG for sm in samples)
+                    sheet_moved = new and not arm_moved
+                    new = new and arm_moved
                     if n >= MIN_CORNERS and still and new:
                         name = f"view_{len(samples):02d}.png"
                         cv2.imwrite(str(out / name), bgr)
@@ -123,7 +133,8 @@ def main():
                     cv2.aruco.drawDetectedCornersCharuco(vis, c, ids, (0, 255, 0))
                 hs = [abs(s["cam_in_sheet_mm"][2]) for s in samples]
                 ts = [s["tilt_deg"] for s in samples]
-                state = ("SAVED - move to a new pose" if not new and n >= MIN_CORNERS and still else
+                state = ("SHEET MOVED? keep the sheet fixed, move the ARM" if n >= 6 and sheet_moved else
+                         "SAVED - move the arm to a new pose" if not new and n >= MIN_CORNERS and still else
                          "hold still..." if n >= MIN_CORNERS and new else
                          f"need >= {MIN_CORNERS} corners" if n < MIN_CORNERS else "moving")
                 lines = [f"saved {len(samples)}/{a.n}   corners {n}   {state}", pose_txt,
