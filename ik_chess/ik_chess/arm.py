@@ -183,6 +183,30 @@ class TorqueInfeasible(Exception):
     """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
 
 
+def band_violation(X, slo, shi, tol=0.01, mono=1e-3):
+    """How far (rad) the samples X (N, 5) go outside the STRICT joint range [slo, shi] where that is not allowed. The widened band beyond the range (the parking pose rests ON the hard stop; pushing into a stop under
+    P-control saturates the load) may be used only at the start (moving monotonically inward until the first re-entry) and at the end (the last stretch, moving monotonically outward): the team's start-outside rule."""
+    X = np.asarray(X, float)
+    worst = 0.0
+    for j in range(X.shape[1]):
+        x = X[:, j]
+        d = np.maximum(slo[j] - x, x - shi[j])
+        out = d > tol
+        if not out.any():
+            continue
+        if out[0]:
+            k = int(np.argmin(out)) if not out.all() else len(x)
+            if (np.diff(d[:k]) <= mono).all():
+                out[:k] = False
+        if out.any() and out[-1]:
+            m = len(x) - 1 - (int(np.argmin(out[::-1])) if not out.all() else len(x))
+            if (np.diff(d[m + 1:]) >= -mono).all():
+                out[m + 1:] = False
+        if out.any():
+            worst = max(worst, float(d[out].max()))
+    return worst
+
+
 class Servo:
     """Steps the physics while position-servoing arm + gripper to commanded targets. Optionally records frames."""
 
@@ -418,6 +442,11 @@ class Servo:
             self.last_spline_fallback = True
             qd_ = sp(sdn)
             over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
+        sr = getattr(self, "strict_range", None)
+        if sr is not None and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
+            bv = max(band_violation(qd_[:, :5], *sr), band_violation(pts[:, :5], *sr))
+            if bv > 0:
+                raise TorqueInfeasible(f"[{getattr(self, 'run_kind', '?')}] the plan goes {bv:.2f} rad into the widened parking band mid-move (the band beyond the joint range is for the parking start and end only: refused)")
         if (over > 0.01).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
             wi, wj = np.unravel_index(int(np.argmax(wp_over)), wp_over.shape)
             if __import__("os").environ.get("IK_DUMP_REFUSED"):

@@ -82,3 +82,10 @@ def test_the_same_case_without_pacing_fails(rig):
     _, _, plan, _ = rig
     planned_min = 1000 * np.nanmin(plan.clear_m)
     assert err is not None or cmin < min(planned_min, GATE_MM) - 2.0, "the unpaced rate-limited elbow did not fail: the test cannot catch a pacing regression"
+
+
+def test_no_waypoint_of_a_real_plan_uses_the_parking_band_mid_move(rig):
+    """The widened band (wrist_flex beyond the URDF +-95.1 deg) is for the parking start and end: the rest of the planned stream stays inside the model range."""
+    from ik_chess.arm import band_violation
+    s, tw, plan, _ = rig
+    assert band_violation(np.asarray(plan.traj)[:, :5], *tw.srv.strict_range) == 0.0

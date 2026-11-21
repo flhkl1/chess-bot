@@ -103,14 +103,17 @@ class Twin:
         """The team's parking pose (calib home_q_deg: wrist_flex -105.2 deg) lies beyond the URDF range of the sim's joints (+-95.1 deg): the arm really rests there, so a plan that STARTS there is legal.
         Widen the model's joint range just enough to contain HOME_Q (+0.004 rad) before the planner and its collision copy are built; no other limit moves."""
         m = self.w.m
+        lo0, hi0 = [], []
         for k, name in enumerate(["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]):
             try:
                 j = m.joint(f"r0_{name}")
             except KeyError:
                 j = m.joint(name)
             lo, hi = m.jnt_range[j.id]
+            lo0.append(float(lo)); hi0.append(float(hi))
             h = float(_arm.HOME_Q[k])
             m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
+        self.w.srv.strict_range = (np.array(lo0), np.array(hi0))      # the widened band is for the parking start / end only (arm.band_violation)
 
     # -- helpers ---------------------------------------------------------------------------------
     def tcp_of(self, q5):
