@@ -1,0 +1,80 @@
+"""Run configuration, one JSON file (default calib/ik_real.json). Every field has a safe default."""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from .paths import ROOT
+
+
+@dataclass
+class Config:
+    # --- robot ---
+    port: str = "/dev/ttyACM0"
+    robot_id: str = "follower"             # lerobot calibration id (lerobot-calibrate)
+    arm: str = "extended"                  # MJCF variant of the twin: stock | extended
+    robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
+    max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
+    gripper_map: str = "raw"               # joint_bridge: "raw" ticks, or "percent" (closed->closed) if the jaw was homed elsewhere
+    # --- cameras (index or path); the diagonal camera is optional ---
+    cam_overhead: str | None = "0"
+    cam_diagonal: str | None = None
+    cam_wrist: str | None = "2"
+    cam_size: tuple = (1280, 720)
+    # --- files ---
+    board_model: str = str(ROOT / "calib" / "board_model.json")
+    intrinsics_dir: str = str(ROOT / "calib")
+    extrinsics_overhead: str = str(ROOT / "calib" / "extrinsics_overhead.json")
+    hand_eye: str = str(ROOT / "calib" / "wrist_hand_eye.json")
+    joint_residual: str = str(ROOT / "calib" / "joint_residual_deg.json")
+    vla_calib: str | None = None           # Kripner's so101_follower_calib.json (default: inside vla-chess)
+    # --- scene (metres); trays/clock are TAUGHT (`teach`) or measured, defaults come from Layout ---
+    setup: dict = field(default_factory=dict)   # see boardlayout.layout_from_board_model
+    # --- limits (the independent safety layer) ---
+    joint_margin_deg: float = 1.0          # keep this far inside the model joint range AND the arm's calibrated range
+    max_step_deg: float = 3.0              # max joint change per 20 ms tick
+    max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
+    workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP
+    workspace_z_m: tuple = (0.002, 0.30)   # TCP z above the table
+    track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
+    track_time_s: float = 0.6
+    segment_timeout_s: float = 90.0
+    move_timeout_s: float = 600.0
+    grip_stall_margin_rad: float = 0.025   # real jaw must stop this far above the planned squeeze, else "closed on nothing"
+    time_scale: float = 1.0                # 1 = planner speed; --slow forces <= 0.25
+    hover_height_m: float = 0.092          # TCP height above the board for --hover (clears a king)
+    ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
+    home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
+                                           # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
+    # --- perception / refinement ---
+    wrist_refine: bool = False             # needs the hand-eye calibration
+    clock: bool = True
+    # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
+    #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
+    recogniser: dict = field(default_factory=dict)
+    use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
+    uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
+    max_wrist_looks: int = 6
+    # --- recording ---
+    record_dir: str | None = None
+    record_fps: float = 15.0
+
+    @staticmethod
+    def load(path: str | Path | None) -> "Config":
+        p = Path(path) if path else ROOT / "calib" / "ik_real.json"
+        if not p.exists():
+            return Config()
+        d = json.loads(p.read_text())
+        known = Config.__dataclass_fields__
+        bad = sorted(set(d) - set(known) - {"_comment"})
+        if bad:
+            raise ValueError(f"unknown config keys {bad} in {p}")
+        for k in ("cam_size", "workspace_xy_m", "workspace_z_m"):
+            if k in d:
+                d[k] = tuple(d[k])
+        return Config(**{k: v for k, v in d.items() if k in known})
+
+    def save(self, path: str | Path) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(json.dumps(asdict(self), indent=1) + "\n")

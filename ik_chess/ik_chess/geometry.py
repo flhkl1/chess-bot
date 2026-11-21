@@ -66,6 +66,23 @@ def register_piece_set(name, profiles, king_height_m=None):
 
 from . import piece_sets as _piece_sets      # realistic dimensioned sets (assets/piece_sets.json)
 _piece_sets.register(PIECE_SETS, SET_KING_HEIGHT)   # also pins each set to its real king height (layout_for then never rescales it)
+
+
+def register_piece_profiles(path) -> str:
+    """Add a camera-measured piece set (real/measure_pieces.py: {"measured": {typ: {h, r, mass}}}) to PIECE_SETS and
+    return its name. The name carries a hash of the profiles, because piece meshes are cached by set name."""
+    import hashlib
+    import json
+    from pathlib import Path
+    prof = json.loads(Path(path).read_text())["measured"]
+    missing = [t for t in PROFILES if t not in prof]
+    if missing:
+        raise ValueError(f"{path}: no measured profile for {missing}")
+    ps = {t: dict(h=float(prof[t]["h"]), mass=float(prof[t].get("mass", PROFILES[t]["mass"])), r=[float(x) for x in prof[t]["r"]])
+          for t in PROFILES}
+    name = "measured_" + hashlib.sha1(json.dumps(ps, sort_keys=True).encode()).hexdigest()[:8]
+    PIECE_SETS[name] = ps
+    return name
 PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 
@@ -82,12 +99,14 @@ class Layout:
     center: tuple = (0.0, 0.238)       # board centre (x, y)
     yaw_deg: float = 0.0               # board yaw about +Z; 0: rank 8 nearest robot 0, a-file toward +X
     square: float = 0.0309
+    hinge_gap: float = 0.0             # folding board: extra gap between ranks 4 and 5 (each half moves out by half of it)
     board_thick: float = 0.0235
     border: float = 0.0235             # slab margin outside the 8x8 (real boards: ~15-50 mm; 25 mm on 57 mm tournament vinyl)
     border_lip: float = 0.0            # height of the border above the playing surface (0 = flush; wooden boards ~2-4 mm)
     piece_scale: float = 1.0
     piece_set: str = "kripner"
     robots: tuple = ((0.0, 0.0, 0.0),)
+    arm_raise: float = 0.0055          # height of the arm's base above the table the board stands on (Kripner: cam-stand plate)
     robot_white: tuple = (False,)
     # graveyard trays: per robot, 2 sides x tray_cols x tray_rows slots (slot 0 = spare queen)
     tray_pitch: float = 0.033
@@ -115,7 +134,7 @@ class Layout:
         f = ord(name[0]) - ord("a")
         r = int(name[1]) - 1
         col, row = 7 - f, 7 - r
-        l = np.array([(col - 3.5) * self.square, (row - 3.5) * self.square])
+        l = np.array([(col - 3.5) * self.square, (row - 3.5) * self.square + np.sign(row - 3.5) * 0.5 * self.hinge_gap])
         return np.asarray(self.center, float) + _rot2(self.yaw_deg) @ l
 
     def square_xyz(self, name: str) -> np.ndarray:
@@ -123,6 +142,8 @@ class Layout:
 
     def square_of_xy(self, xy) -> str | None:
         d = _rot2(-self.yaw_deg) @ (np.asarray(xy[:2]) - np.asarray(self.center))
+        if self.hinge_gap and abs(d[1]) > 0.5 * self.hinge_gap:      # undo the hinge shift (a point inside the gap rounds to a side)
+            d = np.array([d[0], d[1] - np.sign(d[1]) * 0.5 * self.hinge_gap])
         col, row = int(np.floor(d[0] / self.square + 4)), int(np.floor(d[1] / self.square + 4))
         if not (0 <= col < 8 and 0 <= row < 8):
             return None
