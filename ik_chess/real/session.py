@@ -105,8 +105,19 @@ class Session:
         q = self.q_now() if q is None else q
         return bool(np.abs(q[:5] - self.home[:5]).max() < 0.06)
 
+    def snap_home(self, board=None):
+        """Near the parking pose but not on it (the base turned a few degrees when the arm was put back by hand:
+        2026-11-21, pan 4.4 deg off, and the planner found no path out of the folded pose): a small checked joint move
+        onto HOME_Q, so every run leaves through the tested leave-home path."""
+        q = self.q_now()
+        if not self.at_home(q) and np.abs(q[:5] - self.home[:5]).max() < np.radians(12):
+            goal = np.r_[self.home[:5], q[5]]
+            self.execute(self.twin.plan_joint_move(goal, q, board, "onto the parking pose", speed=0.3),
+                         lock=q[5] if self.mode == HOVER else None)
+
     def go_ready(self, board=None):
         """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
+        self.snap_home(board)
         q = self.q_now()
         lock = q[5] if self.mode == HOVER else None
         if self.at_home(q):
@@ -149,6 +160,7 @@ class Session:
         if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
             self.go_ready(board)
             offsets = self.wrist_offsets(board, mv)
+        self.snap_home(board)
         plan = self.twin.plan_move(board, mv, self.q_now(), offsets)
         before = self._frame("overhead")
         try:
