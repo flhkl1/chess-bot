@@ -85,7 +85,7 @@ def table(name, F, M, zO, target, mask=None):
 
 def fall_case(arm, q0, cap_nm, friction_nm, t_end=1.5, dt=0.002, tag=""):
     """Forward dynamics of the arm (servos off, or the joints held at most cap_nm), the spring on, joint friction friction_nm; returns the peak base wrench until a link reaches the table."""
-    m = arm.m; m.opt.disableflags &= ~mujoco.mjtDisableBit.mjDSBL_LIMIT; m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_ACTUATION
+    m = arm.m; m.opt.disableflags &= ~int(mujoco.mjtDisableBit.mjDSBL_LIMIT); m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_ACTUATION)
     for k in arm.dof:
         m.dof_frictionloss[k] = friction_nm
     d = mujoco.MjData(m); d.qpos[arm.qadr] = q0
@@ -105,7 +105,7 @@ def fall_case(arm, q0, cap_nm, friction_nm, t_end=1.5, dt=0.002, tag=""):
         if min(float(d.xpos[m.body(b).id][2]) for b in arm.names) < 0.012 or float(d.site_xpos[arm.sid][2]) < 0.005:
             break
         F, M, _, _ = arm.eval(q, qd, qdd); seq.append((F, M))
-    m.opt.disableflags &= ~mujoco.mjtDisableBit.mjDSBL_ACTUATION
+    m.opt.disableflags &= ~int(mujoco.mjtDisableBit.mjDSBL_ACTUATION)
     return (np.array([s[0] for s in seq]), np.array([s[1] for s in seq]), t) if seq else (np.zeros((1, 3)), np.zeros((1, 3)), 0.0)
 
 

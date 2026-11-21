@@ -23,22 +23,23 @@ named = {"READY (lift -39)": [0, -39, 0, 0], "rest pose": [-110, 14, 87, -83]}
 for spk, sp_k, L0 in (("k0.30", 0.30, 70.0), ("k0.37", 0.37, 73.8)):
     arm = sw.Arm(0.06, ext=EXT); arm.spring_spec = dict(spring_for(EXT), k=sp_k, L0=L0)
     res = {}
-    for gap in (100.0, 113.0):
-        poses = squares(A, s=57.0, d=gap)
-        Q = np.array([[p["q"]["shoulder_pan"], p["q"]["shoulder_lift"], p["q"]["elbow_flex"], p["q"]["wrist_flex"]] for p in poses])
-        Q = np.vstack([Q, np.radians(list(named.values())), sw.far_q(EXT)[1][None]])
-        tau = np.array([arm.eval(q)[2] for q in Q])                                    # static servo torque (N.m) incl. spring and the 60 g payload
-        dyn = np.zeros_like(tau)
+    nm = np.radians(list(named.values())); far = sw.far_q(EXT)[1][None]
+    def stats(Q):
+        tau = np.array([arm.eval(q)[2] for q in Q]); dyn = np.zeros_like(tau)
         for j in range(4):
             for sgn in (1, -1):
                 e = np.zeros(4); e[j] = sgn * AMAX[j]
                 dyn[:, j] = np.maximum(dyn[:, j], np.array([abs(arm.eval(q, qdd=e)[2][j]) for q in Q]))
-        res[f"gap{gap:g}"] = dict(n_poses=int(len(Q)), static_max_Nm=np.abs(tau).max(0).round(3).tolist(), static_pct=(100 * np.abs(tau).max(0) / STALL_NM).round(1).tolist(),
-                                  with_amax_Nm=dyn.max(0).round(3).tolist(), with_amax_pct=(100 * dyn.max(0) / STALL_NM).round(1).tolist(),
-                                  argmax_pose_deg=[np.degrees(Q[int(np.abs(tau[:, j]).argmax())]).round(0).tolist() for j in range(4)])
+        return dict(n_poses=int(len(Q)), static_max_Nm=np.abs(tau).max(0).round(3).tolist(), static_pct=(100 * np.abs(tau).max(0) / STALL_NM).round(1).tolist(),
+                    with_amax_pct=(100 * dyn.max(0) / STALL_NM).round(1).tolist(), argmax_pose_deg=[np.degrees(Q[int(np.abs(tau[:, j]).argmax())]).round(0).tolist() for j in range(4)])
+    for gap in (100.0, 113.0):
+        poses = squares(A, s=57.0, d=gap)
+        Q = np.array([[p["q"]["shoulder_pan"], p["q"]["shoulder_lift"], p["q"]["elbow_flex"], p["q"]["wrist_flex"]] for p in poses])
+        res[f"board poses, pan axis {gap:g} mm from the board"] = stats(Q)
+    res["READY + rest pose"] = stats(nm); res["far static pose (envelope)"] = stats(far)
     out[spk] = res
 for spk, res in out.items():
     for g, r in res.items():
-        print(spk, g, "static %:", dict(zip(NAMES, r["static_pct"])), "| lag@P16 (deg):", dict(zip(NAMES, [round(LAG_PER_PCT * x, 1) for x in r["static_pct"]])), "| with AMAX %:", dict(zip(NAMES, r["with_amax_pct"])))
+        print(spk, g[:40], "static %:", dict(zip(NAMES, r["static_pct"])), "| lag@P16 (deg):", dict(zip(NAMES, [round(LAG_PER_PCT * x, 1) for x in r["static_pct"]])), "| with AMAX %:", dict(zip(NAMES, r["with_amax_pct"])))
 out["_model"] = dict(lag_deg_per_pct=LAG_PER_PCT, cap_deg=6.0, stall_Nm=STALL_NM, overload_pct=80.0, source="docs/NOV21.md (stock arm), lag model = hypothesis")
 (RESULTS / "joint_load_margins.json").write_text(json.dumps(out, indent=1))
