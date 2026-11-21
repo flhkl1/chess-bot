@@ -25,7 +25,7 @@ cameras, not assumed.
 | Dry-run plans (rung 0) | every move type except promotion |
 | Parking pose = the arm's own upright rest | done |
 | First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
-| Elbow load test | written (`ik_chess/real/joint_test.py`), dry run passes, not run yet |
+| Elbow load test | written (`ik_chess/real/joint_test.py`), dry run passes, not run yet. Start check covers only lift / elbow / wrist flex (the loaded joints); `--start_deg` for dry runs from a given pose |
 
 ---
 
@@ -104,9 +104,10 @@ another in either camera, fresh empty-board frame, locked exposure):
 Board-scaled defaults would have been king 56, pawn 30 with Kripner's proportions, and pawn grasps failed in the
 sim at that size. Measuring the full start position fails: pieces overlap in both views.
 
-**Parking pose** (`home_q_deg`, read read-only from the servos with torque off): LeRobot deg pan 6.29,
-lift -102.42, elbow 96.26, wflex -99.78, wroll 1.67, gripper 0.55 % (model deg 8.79, -103.71, 87.62, -105.46, 11.93,
--9.4). Leaving it swings the wrist ~200 deg over the top: `workspace_z_m` = [0.002, 0.42], `workspace_xy_m` y_min
+**Parking pose** (`home_q_deg`, model degrees): the arm's own upright rest on its stops, read read-only from the
+servos. First set to [8.79, -103.71, 87.62, -105.46, 11.93, -9.4]; after the power cut the wrist roll sat 92.5 deg
+away and Jack declared that pose the parking pose: now [2.0, -103.7, 87.8, -105.2, -80.5, -9.5] (leave 6.4 s,
+hover d4-e5 16.8 s, back 9.6 s, e7e5: all plan and pass the safety layer). Leaving it swings the wrist ~200 deg over the top: `workspace_z_m` = [0.002, 0.42], `workspace_xy_m` y_min
 = -0.03 (the parked TCP sits 5 mm in front of the robot origin).
 
 ---

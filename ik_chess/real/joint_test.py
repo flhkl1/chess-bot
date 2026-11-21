@@ -62,6 +62,7 @@ def main():
     ap.add_argument("--hold", type=float, default=2.0, help="s to hold at each waypoint")
     ap.add_argument("--track_tol", type=float, default=8.0, help="deg; abort if any joint exceeds it for 0.5 s")
     ap.add_argument("--max_temp", type=float, default=60.0, help="deg C; abort above")
+    ap.add_argument("--start_deg", default=None, help="dry run only: start pose (6 model deg) instead of the parking pose")
     ap.add_argument("--config", default=None)
     ap.add_argument("--execute", action="store_true", help="REAL ARM. Asks for a typed confirmation.")
     a = ap.parse_args()
@@ -81,13 +82,16 @@ def main():
         drv = LeRobotDriver(cfg, units)
         drv.connect()                                    # torque on, goal = present: no jump
         q0 = drv.read_q()
-        if a.path == "leave_home" and np.abs(q0[:5] - A.HOME_Q[:5]).max() > 0.06:
-            drv.close()
-            sys.exit(f"the arm is {np.degrees(np.abs(q0[:5] - A.HOME_Q[:5]).max()):.1f} deg from the parking pose; "
-                     "--path leave_home must start there. Nothing was moved.")
     else:
-        q0 = A.HOME_Q.copy()
-        print("DRY RUN from the parking pose (pass --execute to run on the arm)")
+        q0 = np.radians([float(v) for v in a.start_deg.split(",")]) if a.start_deg else A.HOME_Q.copy()
+        print(f"DRY RUN from {'the given pose' if a.start_deg else 'the parking pose'} (pass --execute to run on the arm)")
+    # the load on lift/elbow/wrist flex is what this test is about: those must start at the parking pose; pan and
+    # wrist roll may differ (the planner plans the path out from the actual pose and it is checked below)
+    if a.path == "leave_home" and np.abs(q0[1:4] - A.HOME_Q[1:4]).max() > 0.06:
+        if drv:
+            drv.close()
+        sys.exit(f"lift/elbow/wrist flex are {np.degrees(np.abs(q0[1:4] - A.HOME_Q[1:4]).max()):.1f} deg from the "
+                 "parking pose; --path leave_home must start there. Nothing was moved.")
 
     # waypoints (full 6-joint poses)
     if a.path == "leave_home":
