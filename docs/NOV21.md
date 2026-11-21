@@ -152,7 +152,12 @@ layer.
   |---|---|---|---|---|
   | test_20261121_131921 | 2.8 deg/s | 4.0 deg | 196 | ok |
   | test_20261121_132533 | 5.6 deg/s | 4.2 deg | 192 | ok |
+  | test_20261121_132715 | 11.2 deg/s | 3.5 deg (at 25 %) | 152 | false abort: one-tick wrist_flex temperature read of 103 C |
   | failed hover run 20261121_130855 | 23.8 deg/s (runner) | 21.4 deg | (not logged) | aborted |
+
+  Register reads on this bus glitch: single-tick temperature spikes (34 -> 44, 34 -> 103 C) with everything else
+  normal. `joint_test.py` now aborts on the median of the last 5 temperatures and on an error status seen 3 ticks in a
+  row. New `--path home`: one checked joint-space move back to the parking pose from wherever the arm holds.
 
 ---
 

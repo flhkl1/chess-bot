@@ -54,7 +54,8 @@ def gravity_torque(tw, q5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--path", choices=["leave_home"], default=None)
+    ap.add_argument("--path", choices=["leave_home", "home"], default=None,
+                    help="leave_home: stages of the planner's path out of the parking pose (and back); home: straight back to the parking pose from wherever the arm is")
     ap.add_argument("--fractions", default="0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0")
     ap.add_argument("--joint", choices=JOINTS, default=None)
     ap.add_argument("--steps", default="-5,-10,-15,-20", help="deg relative to the start pose (with --joint)")
@@ -94,7 +95,9 @@ def main():
                  "parking pose; --path leave_home must start there. Nothing was moved.")
 
     # waypoints (full 6-joint poses)
-    if a.path == "leave_home":
+    if a.path == "home":
+        out_wp, out_lab = [A.HOME_Q.copy()], ["parking pose"]
+    elif a.path == "leave_home":
         plan = tw.plan_leave_home(q0)
         if not plan.ok:
             sys.exit(f"leave-home plan failed: {plan.why}")
@@ -107,8 +110,11 @@ def main():
         out_wp, out_lab = [], []
         for s in (float(x) for x in a.steps.split(",") if x.strip()):
             q = q0.copy(); q[j] += np.radians(s); out_wp.append(q); out_lab.append(f"{s:+.0f}deg")
-    waypoints = out_wp + out_wp[-2::-1] + [q0]
-    labels = out_lab + [lb + " (back)" for lb in out_lab[-2::-1]] + ["start"]
+    if a.path == "home":
+        waypoints, labels = out_wp, out_lab
+    else:
+        waypoints = out_wp + out_wp[-2::-1] + [q0]
+        labels = out_lab + [lb + " (back)" for lb in out_lab[-2::-1]] + ["start"]
     for w in waypoints:
         w[5] = q0[5]                                     # the gripper never moves
 
@@ -168,6 +174,9 @@ def main():
         log.write(json.dumps(rec) + "\n")
         return rec, err
 
+    from collections import deque
+    temp_hist = {jn: deque(maxlen=5) for jn in JOINTS + ["gripper"]}
+    status_run = {jn: 0 for jn in JOINTS + ["gripper"]}
     try:
         bad_since, prev = None, q0.copy()
         for lb, w in zip(labels, waypoints):
@@ -182,13 +191,18 @@ def main():
                 rec, err = tick(qc, lb)
                 if k >= n_move:
                     held.append(rec)
+                # single-sample register glitches happen on this bus (a 34 C servo once read 103 C for one tick):
+                # act on a status that repeats 3 ticks in a row and on the median of the last 5 temperatures
                 for jn in JOINTS + ["gripper"]:
                     st = rec["Status"].get(jn) if isinstance(rec["Status"], dict) else None
-                    if st:
-                        raise RuntimeError(f"servo error status {st} on {jn}")
-                    tp = rec["Present_Temperature"].get(jn, 0) if isinstance(rec["Present_Temperature"], dict) else 0
-                    if tp > a.max_temp:
-                        raise RuntimeError(f"{jn} temperature {tp} C > {a.max_temp}")
+                    status_run[jn] = status_run[jn] + 1 if st else 0
+                    if status_run[jn] >= 3:
+                        raise RuntimeError(f"servo error status {st} on {jn} for 3 ticks")
+                    tp = rec["Present_Temperature"].get(jn) if isinstance(rec["Present_Temperature"], dict) else None
+                    if tp is not None:
+                        temp_hist[jn].append(tp)
+                    if len(temp_hist[jn]) == 5 and float(np.median(temp_hist[jn])) > a.max_temp:
+                        raise RuntimeError(f"{jn} temperature {np.median(temp_hist[jn]):.0f} C (median of 5) > {a.max_temp}")
                 worst = int(np.argmax(np.abs(err)))
                 if abs(err[worst]) > a.track_tol:
                     bad_since = bad_since or time.time()
