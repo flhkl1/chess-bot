@@ -95,10 +95,16 @@ def breakdown(tw, board, mv, plan, q0, stride=5):
     tw._begin(q0, board)
     mover = tw.player.sq2name.get(chess.square_name(mv.from_square))
     victim = tw.player.sq2name.get(chess.square_name(mv.to_square))
+    extra = []
+    if board.is_en_passant(mv):                                  # the captured pawn is not on the target square
+        extra.append(tw.player.sq2name.get(chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))))
+    if board.is_castling(mv):                                    # the rook is a second mover
+        rk = chess.square(7 if chess.square_file(mv.to_square) == 6 else 0, chess.square_rank(mv.from_square))
+        extra.append(tw.player.sq2name.get(chess.square_name(rk)))
     out = {"neighbour": 1e3, "board": 1e3, "table": 1e3, "housing": 1e3, "other": 1e3}
     pieces = set(tw.w.names)
     for q in np.asarray(plan.traj)[::stride]:
-        d, who = tw.mo.cl.min_dist(q, ignore=tuple(x for x in (mover, victim) if x), detail=True)
+        d, who = tw.mo.cl.min_dist(q, ignore=tuple(x for x in (mover, victim, *extra) if x), detail=True)
         if who is None:
             continue
         g1, g2, b1, b2 = who

@@ -206,9 +206,11 @@ def test_free_space_hold_on_a_real_hover_plan_converges_with_ff_and_trim_at_both
     assert plan.ok, plan.why
     from real.safety import Limits
     lim_ = Limits.from_config(cfg, tw.jlo, tw.jhi, keep_inside=plan.traj[0][:5])
+    from real.safety import retime
+    plan, scale = retime(plan, lim_, 1.0)
     d = DroopDriver(plan.traj[0], droop=np.deg2rad(2.3))
     t = [0.0]
-    rep = Replayer(d, lim_, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+    rep = Replayer(d, lim_, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None, time_scale=scale,
                    hold_correction=np.deg2rad(4.0), comp=lambda q: np.asarray(q, float) + np.array([0, np.deg2rad(1.5), 0, 0, 0, 0]))
     rep.run(plan)
     assert abs(np.degrees(plan.traj[-1, 1] - d.history[-1][1])) < 0.5

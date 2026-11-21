@@ -40,8 +40,8 @@ class Plan:
     result: MoveResult | None = None
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
-    kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
+    kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
     @property
     def duration_s(self):
