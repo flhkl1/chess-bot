@@ -28,6 +28,11 @@ CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 SPARE = {chess.WHITE: "spare_Q_white", chess.BLACK: "spare_Q_black"}
 
 
+def _rot_z(a):
+    c, s_ = np.cos(a), np.sin(a)
+    return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
+
+
 def _quat_z(yaw):
     h = yaw / 2
     return [float(np.cos(h)), 0, 0, float(np.sin(h))]
@@ -250,13 +255,21 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
+    if layout.scene_tilt:                        # gravity along the ARM's own -z (the board is the tilted thing in the real frame)
+        spec.option.gravity = [float(v) for v in np.asarray(layout.scene_tilt, float).reshape(3, 3) @ np.array([0.0, 0.0, -9.81])]
     W = spec.worldbody
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
         _tweak_arm(child, arm)
         cb = next(b for b in child.bodies if b.name == "base")
-        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=_quat_z(np.pi / 2 + np.deg2rad(ryaw)))
+        q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
+        if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz
+            Rb = np.asarray(L.scene_tilt, float).reshape(3, 3) @ _rot_z(np.pi / 2 + np.deg2rad(ryaw))
+            q_base = np.zeros(4)
+            mujoco.mju_mat2Quat(q_base, Rb.flatten())
+            q_base = [float(v) for v in q_base]
+        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
     W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")

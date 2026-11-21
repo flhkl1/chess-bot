@@ -108,6 +108,8 @@ class Layout:
     robots: tuple = ((0.0, 0.0, 0.0),)
     arm_raise: float = 0.0055          # height of the arm's base above the table the board stands on (Kripner: cam-stand plate)
     robot_white: tuple = (False,)
+    scene_tilt: tuple = ()             # 9 numbers (row-major 3x3 R): the scene is the REAL frame rotated by R about `tilt_center`, so the (tilted) board is flat here; the ARM is mounted tilted by R (empty = flat board)
+    tilt_center: tuple = (0.0, 0.0, 0.0)
     # graveyard trays: per robot, 2 sides x tray_cols x tray_rows slots (slot 0 = spare queen)
     tray_pitch: float = 0.033
     tray_cols: int = 3

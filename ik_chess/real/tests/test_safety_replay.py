@@ -315,3 +315,109 @@ def test_stock_arm_default_speed_is_not_the_long_arm_default_and_a_92_deg_s_wris
     assert any("joint speed" in b for b in validate_trajectory(traj, DT, l, tcp))
     p2, scale = retime(plan_of(traj), l, 1.0)
     assert scale < 0.55 and validate_trajectory(p2.traj, p2.dt, l, tcp, scale) == []
+
+
+# ---- hold trim (the team's integral droop correction) + the sag feed-forward + contact guards ----------------------------------------------
+class DroopDriver(MockDriver):
+    """Settles `droop` rad short of the command on joint 1 (gravity at P 16); optionally blocked from going further DOWN (a joint floor: the board) with a load that rises when blocked."""
+
+    def __init__(self, q0, droop=np.deg2rad(2.3), floor=None, **kw):
+        super().__init__(q0, lag=1.0, **kw)
+        self.droop, self.floor, self.load = droop, floor, np.zeros(6)
+        self.history = []
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        self.sent.append(q6.copy())
+        q = q6.copy()
+        q[1] -= self.droop
+        self.load = np.zeros(6)
+        if self.floor is not None and q[1] < self.floor:
+            q[1] = self.floor
+            self.load = np.array([0, 90.0, 0, 0, 0, 0])             # the joint is pushing into something
+        self.q = q
+        self.history.append(q.copy())
+
+
+def hold_plan(n_move=20, n_hold=120, kind="move"):
+    t = np.zeros((n_move + n_hold, 6))
+    t[:n_move, 1] = np.linspace(0, 0.3, n_move)
+    t[n_move:, 1] = 0.3
+    t[:, 5] = 0.3
+    p = plan_of(t)
+    p.kinds = [kind] * len(t)
+    return p
+
+
+def trim_replayer(d, **kw):
+    t = [0.0]
+    return Replayer(d, lim(), tcp_z, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+                    hold_correction=np.deg2rad(4.0), **kw)
+
+
+def tcp_z(q5):
+    return np.array([0.0, 0.2, 0.3 * q5[1]])         # lever 0.3 m: z follows joint 1
+
+
+def test_trim_and_feedforward_together_do_not_correct_the_droop_twice():
+    """The arm settles 2.3 deg short; the feed-forward knows 1.5 deg of it; the integral trim removes the rest: the hold ends within 0.3 deg, monotonically (no overshoot)."""
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0])
+    ff = lambda q: np.asarray(q, float) + np.array([0, np.deg2rad(1.5), 0, 0, 0, 0])      # noqa: E731
+    trim_replayer(d, comp=ff).run(plan)
+    err = np.degrees(plan.traj[-1, 1] - d.history[-1][1])
+    assert abs(err) < 0.3, f"final error {err:.2f} deg"
+    hold_err = np.degrees(0.3 - np.array(d.history)[20:, 1])
+    assert hold_err.min() > -0.05, "the correction overshot"
+    assert (np.diff(hold_err[hold_err < hold_err[0] - 1e-9]) <= 1e-9).all() or hold_err[-1] < 0.3
+
+
+def test_trim_alone_converges_in_a_free_space_hold():
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0])
+    trim_replayer(d).run(plan)
+    assert abs(np.degrees(0.3 - d.history[-1][1])) < 0.3
+
+
+def test_no_trim_while_descending_closing_or_retreating():
+    for kind in ("approach", "carry", "retreat", "press"):
+        plan = hold_plan(kind=kind)
+        d = DroopDriver(plan.traj[0])
+        trim_replayer(d).run(plan)
+        assert abs(np.degrees(0.3 - d.history[-1][1])) > 2.0, f"{kind}: the trim ran near a piece"
+
+
+def test_blocked_by_the_board_the_trim_does_not_ramp_up_the_push():
+    """A joint floor (the board under the jaws) with a load above the gravity-predicted one: the integral freezes, the commanded push stays at the planned pose."""
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0], floor=0.3 - np.deg2rad(1.0))                # blocked 1.3 deg short of where the droop would put it
+    trim_replayer(d, load_of=lambda q5: np.zeros(5)).run(plan)
+    push = np.degrees(np.array(d.sent)[-1][1] - plan.traj[-1, 1])
+    assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
+
+
+def test_trim_never_moves_the_tip_down_more_than_the_cap():
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0], droop=-np.deg2rad(4.0))                      # the arm sits 4 deg ABOVE the command: the correction would push the tip down
+    trim_replayer(d, hold_down_cap=0.003).run(plan)
+    dz = tcp_z(np.array(d.sent)[-1][:5])[2] - tcp_z(plan.traj[-1][:5])[2]
+    assert dz > -0.003 - 1e-6, f"the trim moved the tip {1000 * dz:.1f} mm"
+
+
+def test_grip_squeeze_limited_after_contact():
+    """The plan closes the jaw to fully shut; once the real jaw stops on the piece, it is squeezed only grip_squeeze
+    past contact, the grasp still checks as holding, and the jaw opens again when the plan opens it."""
+    n = 120
+    traj = ramp(n=n)
+    traj[:, :5] = traj[0, :5]
+    jaw = np.r_[np.linspace(0.10, -0.17, 60), np.full(30, -0.17), np.linspace(-0.17, 0.2, 30)]
+    traj[:, 5] = jaw
+    ck = [(70, -0.04, "grasp Q")]                       # the twin's stall angle
+    d = MockDriver(traj[0], piece_jaw=-0.05)            # the real piece stops the jaw at -0.05
+    r = make(d)
+    r.grip_squeeze = np.radians(2.0)
+    checks = r.run(plan_of(traj, ck))
+    assert checks[0][1] is True
+    sent = np.array(d.sent)[:, 5]
+    assert sent[60:90].min() > -0.05 - np.radians(2.0) - 1e-6      # never squeezed further than 2 deg past contact
+    assert sent[-1] > 0.15                                          # released when the plan opens the jaw

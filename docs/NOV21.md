@@ -36,6 +36,9 @@ cameras, not assumed.
 | Relocate the found piece (`run.py relocate --to a2`) | real run 14:18 (`runs/20261121_141803/`): MISSED the queen, aborted safely (see "First real grasp") |
 | Wrist-camera grasp refinement | code exists (`refine.py`, `Session.wrist_offsets`), OFF: no hand-eye calibration for this rig yet |
 | Wrist hand-eye calibration | hand-held capture too noisy (2 deg/view); self-driven capture 1 (24 views) solved: joint corrections + a 21 mm / 3.5 deg camera-registration error; capture 2 next |
+| Calibration applied | joint corrections + camera/board correction + wrist mount (`apply_handeye.py`, 15:01) |
+| Hover check d5 a1 a8 h8 g2 at 30 mm (`runs/20261121_150703/`) | PASS by eye; wrist frames: the model's squares sit on the real ones at every stop |
+| Droop at full reach | a1 / g2 TCP 13 mm low and short (elbow / lift settle 2.3-2.4 deg short, P=16): replayer hold correction |
 | Full speed (x1) | first ever x1 run aborted at leave home: wrist flex asked for 92 deg/s, overload unloaded it; `max_speed_rad_s` 0.8 for this arm |
 
 ---
@@ -345,6 +348,42 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 - `max_speed_rad_s` 0.8 (46 deg/s) in `calib/ik_real.json`: x1 leave home now peaks at 46 deg/s on the wrist flex,
   what x0.25 runs did all day.
 
+## Applied, checked by a hover, and the droop it showed (15:01-15:12)
+
+- `apply_handeye.py runs/handeye_20261121_150056/fit.json` (50 self-driven views): joint corrections lift +2.97, elbow
+  +2.14, wrist flex +5.16 deg; both fixed cameras and the board model moved by one rigid correction (26.6 mm, 5.9 deg,
+  mostly a tilt); mount saved; `home_q_deg` shifted by the same joint corrections (the same physical rest now reads
+  differently). The board is ~23 mm closer to the arm than the touch calibration said: rank 1 (a1, b1, h1) plans now.
+- The tilt was the weak part of the solve (shoulder-lift offset and sheet tilt are nearly degenerate when the base only
+  swings -30..+17 deg), so a 30 mm hover over d5, a1, a8, h8, g2 checked it on the arm: it "looked great", and in the
+  wrist frames the model's square lattice (calibrated mount + corrected FK) sits on the real squares at every stop.
+- The log of that hover shows the arm itself settling short at full reach: TCP 13 mm low and 7 mm short at a1 and g2
+  (elbow / shoulder lift 2.3-2.4 deg below the command), 3 mm at d5, < 1 mm on the near side. The servos run P=16 and
+  settle short under gravity. `Replayer` now adds an integral correction while the plan holds a pose (gain 0.05 per
+  tick, at most `hold_correction_deg` 4 deg per joint, fading x0.9 per tick once the plan moves): on a mock arm that
+  settles 2.3 deg short, the error goes from -2.30 to -0.03 deg.
+- The jaw now holds still 0.5 s (plan time) at the grasp pose before closing (`twin.PRE_CLOSE_S`).
+- Live detection after the colour fix: white queen on d5, YOLO says Q from BOTH cameras (overhead 0.82, side 0.78).
+
+## Grasping the queen (15:17-15:30)
+
+- 15:17 (`runs/20261121_151732/`): snap onto the parking pose, plan, execution all fine; the jaw arrived where planned
+  (measured TCP 0.6 mm from the command; fixed pad 11.6 mm from the queen's centre = crown radius 8.3 + 2.8 mm
+  stand-off) but at 40 mm up: the planner's grasp-height table (tuned on the simulator's pieces) put the pads on the
+  rounded crown; it slipped out and the queen fell. `setup.grasp_h_frac {"queen": 0.6}`: TCP 30 mm above the base
+  (twin: grasp holds, nothing knocked, best placement of 0.35-0.8).
+- 15:24 (`runs/20261121_152400/`): the jaw met the queen at -2.8 deg and stalled at -3.1 (the queen in the jaw in the
+  wrist and side videos), but the check called it "closed on nothing": it wanted the real jaw >= 1.4 deg MORE OPEN than
+  the twin's stall (-2.3); the real jaw closes a little further (pads, percent gripper mapping). Misses close to -9.4.
+  The check is now: holding if the jaw stops above halfway between the twin's stall and the closing command.
+- The same log: the plan kept closing the jaw to -9.7 deg after contact, 6-7 deg of squeeze, i.e. the gripper at its
+  50 % torque limit with its overload trip at 25 % for 200 ms (Jack's call: "you only need a LITTLE bit of force").
+  The replayer now detects the stop (measured jaw still for 4 ticks while the command is past it) and holds the jaw
+  command at contact - 2 deg (`grip_squeeze_deg`) until the plan opens it.
+- Near-misses on the way: the arm put back on its rest by hand sat 4.4 / 3.2 deg off the parking pose (base); the
+  planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
+  off (a small checked joint move).
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -369,5 +408,9 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 14. Calibrate with the arm holding its own poses, not hand-guided: hand forces bend a plastic arm by degrees.
 15. A touch calibration with the jaw vertical can fit its own touches to 4-5 mm and still be 2 cm off elsewhere;
     check it from a different direction (here: the wrist camera on a fixed sheet).
+17. Grasp heights and grasp checks tuned in simulation need a real-piece check: the real jaw grips a little tighter
+    than the twin's, and a rounded crown is not a grip.
+18. Position-controlled grippers squeeze in proportion to how far the command is past the piece: stop the command a
+    little past contact instead of driving it to fully closed.
 16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
     under load, and its servos turn torque OFF on overload.

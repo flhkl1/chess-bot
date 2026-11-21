@@ -1,0 +1,5 @@
+{"t": 1.106, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 1.196, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 26, "why": ""}
+{"t": 6.402, "event": "plan", "name": "move d5a2", "ok": true, "ticks": 458, "why": ""}
+{"t": 22.312, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 22.312, "event": "abort", "move": "d5a2"}

@@ -54,6 +54,9 @@ class Session:
                                      cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
                                      pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
                                      comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
+                                     hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
+                                     load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
+                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
@@ -94,6 +97,7 @@ class Session:
             return []
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
+        lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
         plan, scale = retime(plan, lim, self.scale)
         if scale < self.scale - 1e-9:
@@ -108,8 +112,22 @@ class Session:
         q = self.q_now() if q is None else q
         return bool(np.abs(q[:5] - self.home[:5]).max() < 0.06)
 
+    def snap_home(self, board=None):
+        """Near the parking pose but not on it (the base turned a few degrees when the arm was put back by hand:
+        2026-11-21, pan 4.4 deg off, and the planner found no path out of the folded pose): a small checked joint move
+        onto HOME_Q, so every run leaves through the tested leave-home path."""
+        q = self.q_now()
+        # tighter than at_home (0.06 rad) AND than the planner's own parked test (0.05 rad, Twin._begin): 15:14, pan
+        # 3.2 deg off passed at_home here, the planner did not count it as parked and again found no path
+        off = np.abs(q[:5] - self.home[:5]).max()
+        if 0.02 < off < np.radians(12):
+            goal = np.r_[self.home[:5], q[5]]
+            self.execute(self.twin.plan_joint_move(goal, q, board, "onto the parking pose", speed=0.3),
+                         lock=q[5] if self.mode == HOVER else None)
+
     def go_ready(self, board=None):
         """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
+        self.snap_home(board)
         q = self.q_now()
         lock = q[5] if self.mode == HOVER else None
         if self.at_home(q):
@@ -152,6 +170,7 @@ class Session:
         if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
             self.go_ready(board)
             offsets = self.wrist_offsets(board, mv)
+        self.snap_home(board)
         plan = self.twin.plan_move(board, mv, self.q_now(), offsets)
         before = self._frame("overhead")
         try:

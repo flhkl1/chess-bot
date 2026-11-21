@@ -42,9 +42,11 @@ RUNG0 = [  # (name, fen, uci): the robot plays Black (rank 8 nearest the arm)
 ZERR_MM = 0.0
 
 
-def build(mode, seed, config):
+def build(mode, seed, config, board_tilt="model", tilt_extra_deg=0.0):
     cfg = Config.load(config)
     cfg.setup = dict(cfg.setup)
+    cfg.setup["board_tilt"] = board_tilt
+    cfg.setup["tilt_extra_deg"] = tilt_extra_deg
     cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
     cfg.board_model = str(ROOT / "calib" / "board_model.json")
     bm = load_model(cfg.board_model)
@@ -93,10 +95,16 @@ def breakdown(tw, board, mv, plan, q0, stride=5):
     tw._begin(q0, board)
     mover = tw.player.sq2name.get(chess.square_name(mv.from_square))
     victim = tw.player.sq2name.get(chess.square_name(mv.to_square))
+    extra = []
+    if board.is_en_passant(mv):                                  # the captured pawn is not on the target square
+        extra.append(tw.player.sq2name.get(chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))))
+    if board.is_castling(mv):                                    # the rook is a second mover
+        rk = chess.square(7 if chess.square_file(mv.to_square) == 6 else 0, chess.square_rank(mv.from_square))
+        extra.append(tw.player.sq2name.get(chess.square_name(rk)))
     out = {"neighbour": 1e3, "board": 1e3, "table": 1e3, "housing": 1e3, "other": 1e3}
     pieces = set(tw.w.names)
     for q in np.asarray(plan.traj)[::stride]:
-        d, who = tw.mo.cl.min_dist(q, ignore=tuple(x for x in (mover, victim) if x), detail=True)
+        d, who = tw.mo.cl.min_dist(q, ignore=tuple(x for x in (mover, victim, *extra) if x), detail=True)
         if who is None:
             continue
         g1, g2, b1, b2 = who
@@ -202,12 +210,14 @@ if __name__ == "__main__":
     ap.add_argument("--mode", default="clean")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=int, default=30)
+    ap.add_argument("--board_tilt", default="model", help="model: the tilted board plane of board_model.json; flat: the flat baseline")
+    ap.add_argument("--tilt_extra_deg", type=float, default=0.0, help="the TRUE board tilt differs from the model by this much about the x axis (+-3 deg: the tilt is not well pinned down)")
     ap.add_argument("--zerr_mm", type=float, default=0.0, help="executed tip this many mm LOWER than commanded (negative = higher): the residual of the sag pre-compensation")
     ap.add_argument("--config", default=str(ROOT / "calib" / "ik_real.json"))
     ap.add_argument("--pgn", default=str(ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn"))
     a = ap.parse_args()
     ZERR_MM = a.zerr_mm
-    cfg, bm, s, rng = build(a.mode, a.seed, a.config)
+    cfg, bm, s, rng = build(a.mode, a.seed, a.config, a.board_tilt, a.tilt_extra_deg)
     rows = {"moves": suite_moves, "game": suite_game, "grasps": suite_grasps}[a.suite](a, s, rng, s.twin)
     for r in rows:
         print("ROW", json.dumps(r, default=str), flush=True)

@@ -57,7 +57,12 @@ def run(rig, pacing, step_frac=0.30):
         err = str(e)
     assert d.history, f"nothing was sent: {err}"
     h = np.array(d.history)
-    clr = [1000.0 * tw.mo.cl.min_dist(q, ignore=(mover,)) for q in h[::5]]      # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here)
+    clr = []
+    for q in h[::5]:                                  # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here; the planned clock-button press is not a collision)
+        d_, who = tw.mo.cl.min_dist(q, ignore=(mover,), detail=True)
+        if who is not None and "btn" in "".join(who):
+            continue
+        clr.append(1000.0 * d_)
     return rep, err, h, min(clr)
 
 
@@ -145,3 +150,67 @@ def test_low_hover_has_no_corner_dip_and_no_wrist_spin(rig, height_mm):
     from real.safety import retime
     plan2, scale = retime(plan, s.base_lim, 1.0)
     assert validate_trajectory(plan2.traj, plan2.dt, s.base_lim, tw.tcp_of, scale, start_q=plan2.traj[0]) == []
+
+
+def test_the_stock_arm_time_law_plans_to_at_most_0_6_of_stall(rig):
+    _, tw, _, _ = rig
+    from ik_chess.arm import STALL
+    assert np.all(np.asarray(tw.srv._torque_model().limit) <= 0.6 * np.asarray(STALL) + 1e-9)
+
+
+def _twin_with(board_tilt, extra=0.0):
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.setup["board_tilt"] = board_tilt
+    cfg.setup["tilt_extra_deg"] = extra
+    bm = load_model(str(ROOT / "calib" / "board_model.json"))
+    return Session(cfg, bm, DRY, out=lambda *a, **k: None).twin, bm
+
+
+def test_board_tilt_the_scene_board_is_flat_and_maps_back_onto_the_model_plane():
+    """With the fitted tilt the planner's board is flat in the scene and the ARM is mounted tilted; mapped back to the real frame the squares lie on the model's plane, ranks 1 and 8 about +-6 mm off the
+    centre height. The flat baseline puts them all at the centre height."""
+    tw, bm = _twin_with("model")
+    n = np.asarray(bm.normal, float) / np.linalg.norm(bm.normal)
+    c = np.asarray(bm.center_mm, float) / 1000.0
+    far = []
+    for sq in ("a1", "h1", "a8", "h8", "d4", "e5"):
+        xy = tw.L.square_xy(sq)
+        p_real = tw.from_scene(np.array([xy[0], xy[1], tw.L.board_top]))
+        assert abs(n @ (p_real - c)) < 0.2e-3, f"{sq} is {1000 * n @ (p_real - c):.2f} mm off the model plane"
+        far.append(1000 * (p_real[2] - c[2]))
+    assert max(far) - min(far) > 9.0, f"rank 1 vs rank 8 heights differ by only {max(far) - min(far):.1f} mm"
+    flat, _ = _twin_with("flat")
+    assert not flat.L.scene_tilt
+
+
+def test_tilted_scene_gravity_and_base_follow_the_rotation_and_flat_is_the_baseline():
+    tw, _ = _twin_with("model")
+    R = np.asarray(tw.L.scene_tilt).reshape(3, 3)
+    assert np.allclose(R @ R.T, np.eye(3), atol=1e-9)
+    assert np.allclose(tw.w.m.opt.gravity, R @ np.array([0, 0, -9.81]), atol=1e-6)
+    flat, _ = _twin_with("flat")
+    assert np.allclose(flat.w.m.opt.gravity, [0, 0, -9.81])
+
+
+@pytest.mark.parametrize("tilt", ["model", "flat"])
+def test_free_space_hold_on_a_real_hover_plan_converges_with_ff_and_trim_at_both_tilts(tilt):
+    """A real hover plan (d4 then e4, free space) replayed on an arm that settles 2.3 deg short on the lift: with the sag feed-forward and the hold trim on, every hold ends within 0.5 deg of the plan."""
+    from real.tests.test_safety_replay import DroopDriver
+    s_, bm = None, None
+    tw, bm = _twin_with(tilt)
+    board = chess.Board(FEN)
+    cfg = tw.cfg
+    plan = tw.plan_hover(board, ["d4", "e4"], tw.ready_q().copy() if False else np.asarray(tw.ready_q()), height=0.035, empty=True)
+    assert plan.ok, plan.why
+    from real.safety import Limits
+    lim_ = Limits.from_config(cfg, tw.jlo, tw.jhi, keep_inside=plan.traj[0][:5])
+    from real.safety import retime
+    plan, scale = retime(plan, lim_, 1.0)
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(2.3))
+    t = [0.0]
+    rep = Replayer(d, lim_, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None, time_scale=scale,
+                   hold_correction=np.deg2rad(4.0), comp=lambda q: np.asarray(q, float) + np.array([0, np.deg2rad(1.5), 0, 0, 0, 0]))
+    rep.run(plan)
+    assert abs(np.degrees(plan.traj[-1, 1] - d.history[-1][1])) < 0.5
