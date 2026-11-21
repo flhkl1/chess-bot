@@ -45,6 +45,10 @@ if __name__ == "__main__":
     for j in (1, 2, 3):
         gain[j] = float((tau[:, j] * err[:, j]).sum() / (tau[:, j] ** 2).sum())
         r = err[:, j] - gain[j] * tau[:, j]
+        if j == 3:
+            print(f"  wflex  fitted gain {np.degrees(gain[j]):.1f} deg per N m is ill-conditioned (its gravity torque is ~0.05 N m): NOT used, gain 0")
+            gain[j] = 0.0
+            continue
         print(f"  {['pan','lift','elbow','wflex','roll'][j]:6s} gain {np.degrees(gain[j]):6.2f} deg per N m  (stiffness {1 / abs(gain[j]) if gain[j] else 0:6.2f} N m/rad)  rms lag {np.degrees(np.sqrt((err[:, j] ** 2).mean())):.2f} -> residual {np.degrees(np.sqrt((r ** 2).mean())):.2f} deg")
     sag.gain = gain
     print("GAIN_RAD_PER_NM", json.dumps(gain.tolist()))
