@@ -27,7 +27,8 @@ cameras, not assumed.
 | First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
 | Elbow speed sweep | 2.8 to 23.0 deg/s all PASS (lag 4.0 -> 5.5 deg): speed is not the cause (`scripts/nov21/lag_vs_speed.py`) |
-| Hover test, second attempt | next (after a power cycle cleared the servos) |
+| Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |
+| Low hover (tip ~2-3 cm above the board) | next: `--empty-board --height 0.035`, then 0.025 |
 
 ---
 
@@ -171,6 +172,13 @@ layer.
   passed 94.0 vs an allowed 93.9. Even so, a full e7e5 still touches the wrist's upper limit (94.4 vs 94.4): with the
   fitted -11.7 deg wrist offset every vertical grasp here sits within ~1 deg of the wrist's stop. Open: verify the
   wrist offset (the hover test: does the jaw hang vertical?) before adding headroom.
+- 13:40, the runner's hover test (92 mm, slow) after the power cycle: COMPLETE, out of parking, over d4 e4 d5 e5 and
+  back; elbow lag <= 4.3 deg, wrist flex <= 6.7 deg on the fast swing home (LeRobot's 6 deg clamp). Same runner, path
+  and speed as the 13:08 failure: supports the latched overload-protection explanation.
+- Accuracy from the run's own data and cameras: FK of the measured joints puts the tip 7-12 mm from the targets,
+  mostly LOW (7-11 mm: shoulder/elbow sag a few deg under gravity with P = 16), 1-7 mm sideways. In the side camera
+  the jaw tip sits on the projected target for d4, e4, d5, and the FK gripper axis lies along the real jaw, 2-3 deg
+  from vertical: the -11.7 deg wrist offset is right.
   | failed hover run 20261121_130855 | 23.8 deg/s (runner) | 21.4 deg | (not logged) | aborted |
 
   Register reads on this bus glitch: single-tick temperature spikes (34 -> 44, 34 -> 103 C) with everything else
