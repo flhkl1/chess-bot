@@ -1,7 +1,7 @@
 """Radial reach band of the team's STOCK SO-101 (nov21 rig) per base height and piece type: for which distances r from the pan axis (and pan angles) can the TCP stand at the grasp height AND at the
-descent-start height with the jaws vertical within 15 degrees, with the wrist at least `wrist_stop_margin_deg` from its measured stop (the Twin narrows the planner's joint limits).
+lowest descent start (grasp height + 35 mm) with the jaws vertical within 15 degrees, with the wrist at least `wrist_stop_margin_deg` from its measured stop (the Twin narrows the planner's joint limits).
     python stock_reach_band.py OUT.json [--raise-mm 5.5,15,25,35,43.1,55,65] [--r-step 5]
-Point IK only (grasp height and descent start, 6 headings x 5 tilts): the screening stage of stock_placement.py; the full planner check (clearances, descent column, start position) is stage B.
+Point IK only (grasp height and 35 mm above it, 6 headings x 5 tilts): the screening stage of stock_placement.py; the full planner check (clearances, descent column, start position) is stage B.
 Run from the repo root with PYTHONPATH=: MUJOCO_GL=osmesa python ik_chess/scripts/stock_reach_band.py ... (issue #142)."""
 import argparse
 import json
@@ -47,7 +47,7 @@ def feasible_point(tw, r, phi_deg, name, tilts=(0.0, 15.0, -15.0, 8.0, -8.0), ya
             tcp = mo.tcp_from_center(c, rg, yaw)
             okk = True
             q = seed
-            for z in (zb + mo.z_top, zb + gh):
+            for z in (zb + gh + 0.035, zb + gh):          # the planner lowers the descent start until a column fits (down to 35 mm above the grasp height): that is the real requirement
                 q5, e, te, he = kin.solve([tcp[0], tcp[1], z], yaw, tilt, q, iters=60)
                 if not (e < 6e-4 and te < 2.0 and abs(he) < 0.07):
                     okk = False
@@ -61,7 +61,7 @@ def feasible_point(tw, r, phi_deg, name, tilts=(0.0, 15.0, -15.0, 8.0, -8.0), ya
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--raise-mm", default="5.5,15,25,35,43.1,55,65")
+    ap.add_argument("--raise-mm", default="-20,0,5.5,15,25,35,43.1,55,65")
     ap.add_argument("--r-step", type=float, default=5.0)
     ap.add_argument("--r-min", type=float, default=50.0)
     ap.add_argument("--r-max", type=float, default=430.0)
@@ -73,7 +73,7 @@ def main():
         row = {"board_top_mm": tw.L.board_top * 1000, "pan_xy_mm": [float(v) * 1000 for v in tw.kin.pan_xy], "bands": {}}
         for t, nm in types.items():
             row["bands"][t] = {}
-            for phi in (-60, -40, -20, 0, 20, 40, 60):
+            for phi in (-60, -30, 0, 30, 60):
                 ok = []
                 for r in np.arange(a.r_min, a.r_max + 1e-9, a.r_step):
                     f, tilt, wr = feasible_point(tw, r * 1e-3, phi, nm)
