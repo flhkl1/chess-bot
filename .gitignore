@@ -33,6 +33,8 @@ results/pieces/real/rules/feh/
 checkpoints/
 # calibration photos (the calibration JSONs in calib/ are committed: the team shares one robot)
 calib/photos/
+# hand-eye capture views (~1.2 MB PNG each); samples.json and fixed/*.jpg are committed
+calib/wrist_handeye_samples*/view_*.png
 tools/
 results/pieces/probe/*.pkl
 .yolo_pkgs/
