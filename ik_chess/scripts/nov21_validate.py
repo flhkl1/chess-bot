@@ -101,8 +101,12 @@ def breakdown(tw, board, mv, plan, q0, stride=5):
             continue
         g1, g2, b1, b2 = who
         k = "table" if g1 == "floor" else "housing" if ("wristhw" in g1 or "wristhw" in g2) else "neighbour" if (b1 in pieces or b2 in pieces) else "board" if ("board" in g1 + g2 or "slab" in g1 + g2) else "other"
-        out[k] = min(out[k], 1000.0 * d)
-    return {k: (None if v >= 1e3 else round(v, 2)) for k, v in out.items()}
+        if 1000.0 * d < out[k]:
+            out[k] = 1000.0 * d
+            if k == "other":
+                out["other_pair"] = f"{g1}|{g2}|{b1}|{b2}"
+
+    return {k: (v if isinstance(v, str) else None if v >= 1e3 else round(v, 2)) for k, v in out.items()}
 
 
 def row_of(label, plan, s):
@@ -110,7 +114,11 @@ def row_of(label, plan, s):
     r = dict(case=label, ok=bool(plan.ok), why=plan.why, plan_s=round(plan.plan_s, 1), dur_s=round(plan.duration_s, 1))
     if plan.ok and len(plan.traj):
         try:
-            bad = validate_trajectory(plan.traj, plan.dt, s.base_lim, s.twin.tcp_of, 1.0, start_q=s._sim_q)
+            from real.safety import retime
+            plan2, scale = retime(plan, s.base_lim, 1.0)                  # as the session does: per-joint speed caps slow the plan, over-fine steps are subdivided
+            r["retime_scale"] = round(float(scale), 3)
+            r["slow_dur_s"] = round(plan2.duration_s / max(scale, 1e-3), 1)
+            bad = validate_trajectory(plan2.traj, plan2.dt, s.base_lim, s.twin.tcp_of, scale, start_q=s._sim_q)
             r["safety"] = "pass" if not bad else "REJECT: " + "; ".join(bad)[:160]
         except Exception as e:
             r["safety"] = f"ERROR: {str(e)[:100]}"

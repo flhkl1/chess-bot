@@ -97,7 +97,7 @@ class Twin:
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
-        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg - cfg.joint_margin_deg - cfg.planner_margin_deg))      # wrist_flex: at least wrist_stop_margin_deg from the stop in total (IK clips to these arrays)
+        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
         _arm.LO[3] += wm
         _arm.HI[3] -= wm
         lo0, hi0 = self.w.srv.strict_range
