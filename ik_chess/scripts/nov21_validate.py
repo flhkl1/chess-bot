@@ -1,0 +1,154 @@
+"""Sim validation on the team's measured rig (branch nov21: STOCK SO-101, 27.25 mm squares, 2.1 mm hinge gap between ranks 4 and 5, 2.7 deg tilt, piece_profiles.json, parking home_q_deg),
+jaw mu from IK_JAW_MU (default 0.3). Dry-run plans only (the real runner's Session in DRY mode: no hardware is ever opened).
+  python nov21_validate.py --suite moves|game|grasps [--mode clean|refined|raw] [--seed N] [--max N] [--pgn P]
+Modes (camera-to-arm calibration is ~4-5 mm): clean = pieces at the nominal square centres; refined = pieces 4.5 mm off, the wrist look returns the truth + 1 mm noise;
+raw = pieces 4.5 mm off and NO wrist correction (the planner aims at the nominal centre: the pessimistic bound).
+Reports, per planned move: ok / why, min clearance and every sample under the gate, grasp neighbour clearance and target margin, touches / knocks, duration, safety-layer verdict."""
+import argparse, json, sys
+from pathlib import Path
+
+import chess
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "ik_chess"))
+sys.path.insert(0, str(ROOT / "src"))
+from real.config import Config  # noqa: E402
+from real.session import DRY, Session  # noqa: E402
+from real.boardlayout import load_model  # noqa: E402
+from real.safety import validate_trajectory  # noqa: E402
+
+RUNG0 = [  # (name, fen, uci): the robot plays Black (rank 8 nearest the arm)
+    ("a-pawn", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "a7a5"),
+    ("d-pawn two", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "d7d5"),
+    ("h-pawn two", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "h7h5"),
+    ("e-pawn", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "e7e5"),
+    ("pawn across the hinge", "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", "d5d4"),
+    ("knight b8", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "b8c6"),
+    ("knight g8", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "g8f6"),
+    ("bishop f8", "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "f8c5"),
+    ("queen d8", "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "d8f6"),
+    ("king e8", "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2", "e8e7"),
+    ("rook a8", "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "a8a5"),
+    ("rook h8", "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "h8h5"),
+    ("O-O", "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8g8"),
+    ("O-O-O", "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8c8"),
+    ("capture to tray", "rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", "d8d5"),
+    ("en passant", "rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 2", "d4e3"),
+    ("promotion", "8/8/8/8/8/8/p6k/4K3 b - - 0 1", "a2a1q"),
+]
+
+
+def build(mode, seed, config):
+    cfg = Config.load(config)
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.board_model = str(ROOT / "calib" / "board_model.json")
+    bm = load_model(cfg.board_model)
+    s = Session(cfg, bm, DRY, out=lambda *a, **k: None)
+    rng = np.random.default_rng(seed)
+    tw = s.twin
+    if mode == "raw":
+        tw.mo.refiner = tw.player.refiner = (lambda player, name, c: np.asarray(c, float))
+    elif mode == "refined":
+        def ref(player, name, c):
+            sq = tw.L.square_of_xy(c)
+            return np.asarray(tw._offsets.get(sq, c), float) + rng.normal(0, 0.001 / np.sqrt(2), 2)
+        tw.mo.refiner = tw.player.refiner = ref
+    return cfg, bm, s, rng
+
+
+def offsets_for(mode, board, tw, rng, sigma=0.0045):
+    if mode == "clean":
+        return None
+    off = {}
+    for sq, pc in board.piece_map().items():
+        name = chess.square_name(sq)
+        c = np.asarray(tw.L.square_xy(name), float)
+        d = rng.normal(0, sigma / np.sqrt(2), 2)
+        off[name] = c + d
+    return off
+
+
+def row_of(label, plan, s):
+    res = plan.result
+    r = dict(case=label, ok=bool(plan.ok), why=plan.why, plan_s=round(plan.plan_s, 1), dur_s=round(plan.duration_s, 1))
+    if plan.ok and len(plan.traj):
+        try:
+            bad = validate_trajectory(plan.traj, plan.dt, s.base_lim, s.twin.tcp_of, 1.0, start_q=s._sim_q)
+            r["safety"] = "pass" if not bad else "REJECT: " + "; ".join(bad)[:160]
+        except Exception as e:
+            r["safety"] = f"ERROR: {str(e)[:100]}"
+    if res is not None:
+        r.update(min_clear_mm=None if res.min_clear_mm != res.min_clear_mm else round(float(res.min_clear_mm), 2),
+                 under_gate=[(k, v) for k, v in (res.clear_violations or [])], touches={k: v for k, v in res.touches.items() if v > 0}, drag=dict(res.drag),
+                 knocked=list(res.knocked), err_mm=None if res.err_mm != res.err_mm else round(float(res.err_mm), 1),
+                 grasp_nb_mm=[g.get("neighbour_mm") for g in res.grasps], grasp_margin_mm=[g.get("target_margin_mm") for g in res.grasps],
+                 retries=getattr(res, "retries", None), nontarget_mm=round(float(res.nontarget_max_disp_mm), 3))
+    return r
+
+
+def suite_moves(a, s, rng, tw):
+    rows = []
+    for label, fen, uci in RUNG0:
+        board = chess.Board(fen)
+        mv = chess.Move.from_uci(uci)
+        plan = tw.plan_move(board, mv, s._sim_q.copy(), offsets_for(a.mode, board, tw, rng))
+        rows.append(row_of(label, plan, s))
+    return rows
+
+
+def suite_game(a, s, rng, tw):
+    import chess.pgn
+    g = chess.pgn.read_game(open(a.pgn))
+    board, rows, n = g.board(), [], 0
+    for mv in g.mainline_moves():
+        if board.turn == chess.BLACK:                       # the robot plays Black
+            plan = tw.plan_move(board, mv, s._sim_q.copy(), offsets_for(a.mode, board, tw, rng))
+            rows.append(row_of(f"ply {board.ply() + 1} {board.san(mv)}", plan, s))
+            n += 1
+            if n >= a.max:
+                break
+        board.push(mv)
+    return rows
+
+
+def suite_grasps(a, s, rng, tw):
+    """Stock jaws against neighbours on every square: plan the descent for every piece of the full start position (both colours) at its square centre."""
+    from ik_chess.motion import Fail
+    board = chess.Board()
+    tw._offsets = {}
+    tw._begin(s._sim_q.copy(), board)
+    rows = []
+    for sq, name in sorted(tw.player.sq2name.items()):
+        c = np.asarray(tw.L.square_xy(sq), float)
+        try:
+            tw.mo.at_home = False
+            seed = tw.mo.ready_pose()[:5]
+            plan = tw.mo.plan_descent(name, c, seed, tw.mo.z_top)
+        except Exception as e:
+            rows.append(dict(case=f"{sq} {name}", ok=False, why=f"{type(e).__name__}: {e}"))
+            continue
+        if plan is None:
+            rows.append(dict(case=f"{sq} {name}", ok=False, why="no IK-feasible grasp"))
+        else:
+            rows.append(dict(case=f"{sq} {name}", ok=not plan.get("blocked"), blocked=bool(plan.get("blocked")), clear_mm=round(plan["clear"] * 1000, 2),
+                             nb_mm=round(min(plan.get("nb", 1.0), 1.0) * 1000, 2), yaw=round(float(np.degrees(plan["yaw"]))), tilt=plan["tilt"], rg_mm=round(plan["rg"] * 1000, 1)))
+    return rows
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--suite", default="moves")
+    ap.add_argument("--mode", default="clean")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--max", type=int, default=30)
+    ap.add_argument("--config", default=str(ROOT / "calib" / "ik_real.json"))
+    ap.add_argument("--pgn", default=str(ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn"))
+    a = ap.parse_args()
+    cfg, bm, s, rng = build(a.mode, a.seed, a.config)
+    rows = {"moves": suite_moves, "game": suite_game, "grasps": suite_grasps}[a.suite](a, s, rng, s.twin)
+    for r in rows:
+        print("ROW", json.dumps(r, default=str), flush=True)
+    bad = [r for r in rows if not r["ok"]]
+    print(f"SUMMARY suite={a.suite} mode={a.mode} seed={a.seed}: {len(rows)} cases, {len(bad)} failed: {[r['case'] for r in bad]}")

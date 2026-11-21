@@ -97,7 +97,10 @@ class Clock:
 
 
 STALL = 2.94                 # N.m, STS3215 at 12 V (30 kg.cm)
-TORQUE_FRAC = 0.8            # planned |torque| (gravity + inertia + damping) <= 80 % of stall on every joint
+TORQUE_FRAC = float(__import__("os").environ.get("IK_TORQUE_FRAC", "0.8"))      # planned |torque| (gravity + inertia + damping) <= this fraction of stall on every joint.
+# REAL SERVO NOTE (#141, nov21 rig): the STS3215's protection is Overload_Torque 80 % then Protective_Torque 20 %: a SUSTAINED load above 80 % of the stall torque drops the servo to 20 %
+# (the real elbow stalled leaving the parking pose). A plan that sits at 0.8 of stall is AT the trip threshold, not safely below it: for the real arm set IK_TORQUE_FRAC to 0.6 or less, so the
+# sustained load keeps a margin to the 80 % trip. (The sim default stays 0.8: it is the sim's own limit and changes the retimed durations of every game.)
 
 
 class TorqueModel:
