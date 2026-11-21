@@ -109,9 +109,26 @@ class LeRobotDriver:
         self.connected = False
 
     def connect(self):
-        self.robot.connect()
+        """LeRobot's connect() turns torque OFF on every servo while it rewrites their settings ("we assume the arm is
+        at rest"): an arm holding a pose away from its rest FALLS (2026-11-21: it did, and the falling motors' noise
+        garbled the elbow's reply so torque was only partly restored). So: if any servo already has torque on, keep it
+        on and skip the rewrite (the settings live in the servos' EEPROM); set every goal to the present position, then
+        turn torque on where it is off. A fully limp arm gets LeRobot's configure(), with the goals set first."""
+        r = self.robot
+        r.bus.connect()
+        if not r.is_calibrated:
+            r.bus.disconnect(disable_torque=False)
+            raise RuntimeError("the servos' calibration does not match the LeRobot calibration file: run lerobot-calibrate")
+        on = {m: int(v) for m, v in r.bus.sync_read("Torque_Enable", normalize=False, num_retry=3).items()}
         self.connected = True
-        self.hold()       # goal = present: no jump when torque comes on
+        self.hold()       # goal = present before any torque comes on: no jump
+        if any(on.values()):
+            off = [m for m, v in on.items() if not v]
+            if off:
+                r.bus.enable_torque(off, num_retry=3)
+        else:
+            r.configure()
+            self.hold()
 
     def _present(self):
         p = self.robot.bus.sync_read("Present_Position")

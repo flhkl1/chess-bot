@@ -26,7 +26,7 @@ cameras, not assumed.
 | Parking pose = the arm's own upright rest | done |
 | First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
-| Elbow speed sweep | 2.8 and 5.6 deg/s PASS; 11.2, 16.9, 22.5 deg/s to do (`scripts/nov21/lag_vs_speed.py` summarises runs) |
+| Elbow speed sweep | 2.8, 5.6, 11.4 deg/s PASS, lag flat at 4.0-4.3 deg; 16.9 and 22.5 deg/s to do (`scripts/nov21/lag_vs_speed.py`) |
 
 ---
 
@@ -153,6 +153,7 @@ layer.
   | test_20261121_131921 | 2.8 deg/s | 4.0 deg | 196 | ok |
   | test_20261121_132533 | 5.6 deg/s | 4.2 deg | 192 | ok |
   | test_20261121_132715 | 11.2 deg/s | 3.5 deg (at 25 %) | 152 | false abort: one-tick wrist_flex temperature read of 103 C |
+  | test_20261121_133422 | 11.4 deg/s | 4.3 deg | 188 | ok (rerun, with the safe connect) |
   | failed hover run 20261121_130855 | 23.8 deg/s (runner) | 21.4 deg | (not logged) | aborted |
 
   Register reads on this bus glitch: single-tick temperature spikes (34 -> 44, 34 -> 103 C) with everything else
@@ -162,6 +163,27 @@ layer.
   (`--max_temp` to re-enable); temperatures are still logged.
 
 ---
+
+## The connect hazard and the bus
+
+- 13:3x: after run 2's false abort the arm held at the 25 % stage (torque on). The next tool's connect ran LeRobot's
+  `SOFollower.connect()`, whose `configure()` turns torque OFF on every servo while it rewrites their settings
+  (its docstring: "we assume that at connection time, arm is in a rest position"). The arm went limp and fell back
+  onto its stops; re-enabling torque then failed at the elbow (`Failed to write 'Lock' on id_=3 ... Incorrect status
+  packet`), leaving base/shoulder/elbow on and wrist/roll/gripper off. A read-only check found it resting at the
+  parking pose, no error status.
+- Fix, `LeRobotDriver.connect()`: if any servo already has torque on, skip LeRobot's settings rewrite (they live in
+  the servos' EEPROM), set every goal to the present position, then turn torque on only where it is off. A fully limp
+  arm still gets `configure()`, with the goals set to the present position first. Affects the runner and every tool.
+  First use on the arm (13:4x): connected with base/shoulder/elbow holding and the wrist limp; nothing moved.
+- `joint_test.py` then refused its own plan: the return leg ended at the start pose, which sits ~0.3 deg beyond the
+  shoulder's lower limit (the arm rests ON its stop: -104.2 vs limit -103.9). A move may start outside the limits but
+  must end inside, so the return leg now ends at the start pose clipped into the limits.
+- Bus quality (read-only): 200/200 pings per servo at 12.2-12.4 V; `ik_chess/real/bus_stress.py` (30 s, ~55 000
+  reads at 61 Hz, 3 servos holding): 0 failed reads, 8 odd values (temperature/voltage jumps on the two limp servos).
+  The bus is clean at rest; the garbled packets (the 103 C read, the elbow's bad status packet) came while motors
+  moved or fell: motor-current noise on the data line or a connector that misbehaves when the arm moves. Worth
+  checking the 3-pin cables at the elbow and wrist.
 
 ## Learnings
 
@@ -176,3 +198,6 @@ layer.
    settings, not constants.
 8. Weak joints show up as tracking aborts; the safety layer did its job (hold, torque on). Check the servo's own
    registers (read-only) before changing anything.
+9. LeRobot's connect assumes the arm is at rest and drops torque: never reconnect while the arm holds a pose
+   elsewhere unless the driver keeps torque on (fixed in `LeRobotDriver.connect`).
+10. Register reads can glitch while motors work; act only on repeated readings.
