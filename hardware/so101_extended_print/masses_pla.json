@@ -63,13 +63,13 @@
  },
  "slim_jaws": {
   "Wrist_Roll_Follower_SO101_slim": {
-   "net_g": 36.0,
-   "source": "stock net x volume ratio 50.7/56.6 (estimate)",
+   "net_g": 47.3,
+   "source": "PLA project 9_fingertips_slim (both jaws, 6 walls, 30% infill), net of supports, split by volume (estimate)",
    "measured_g": null
   },
   "Moving_Jaw_SO101_slim": {
-   "net_g": 12.3,
-   "source": "stock net x volume ratio 15.4/20.7 (estimate)",
+   "net_g": 14.4,
+   "source": "PLA project 9_fingertips_slim, split by volume (estimate)",
    "measured_g": null
   }
  },
@@ -83,8 +83,8 @@
   "upper_arm": 98.2,
   "forearm": 59.9,
   "shoulder_bracket": 28.7,
-  "slim_fixed_jaw": -4.2,
-  "slim_moving_jaw": -4.2
+  "slim_fixed_jaw": 7.1,
+  "slim_moving_jaw": -2.1
  },
  "sim_body_masses_kg": {
   "stock_jaws": {
@@ -102,8 +102,8 @@
    "upper_arm": 0.2077,
    "lower_arm": 0.1639,
    "wrist": 0.079,
-   "gripper": 0.0828,
-   "moving_jaw_so101_v1": 0.0078
+   "gripper": 0.0941,
+   "moving_jaw_so101_v1": 0.0099
   }
  },
  "sim_stock_body_masses_kg": {

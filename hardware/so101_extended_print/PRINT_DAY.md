@@ -16,7 +16,7 @@ One page. Times and grams are OrcaSlicer estimates for the **Bambu X1C** (`slice
 
 ## Bring
 
-- [ ] **1 kg spool of PLA** (dry; PLA+ is what upstream tested). The prototype list below needs about 480 g; one spool is enough with margin. Do not count on Supernode having filament.
+- [ ] **1 kg spool of PLA** (dry; PLA+ is what upstream tested). The prototype list below needs about 430 g (about 500 g with the fingertips); one spool is enough only if nothing fails, bring a second. Do not count on Supernode having filament.
 - [ ] USB stick; a laptop with Bambu Studio or OrcaSlicer; your CalNet login and keycard.
 - [ ] **One STS3215 servo** (for the fit gauge), flush cutters, hobby knife, pliers, 2.0 / 2.5 / 3.0 mm drill bits (or a pin vise), sandpaper, isopropyl wipes, calipers or ruler, a **kitchen scale to weigh every part**, a marker for the creep reference lines.
 - [ ] A bag for parts (nothing may stay on tables overnight). Label parts as you go.
@@ -33,9 +33,9 @@ Projects: `slicer/bambu_x1c_projects/PLA/` (Bambu PLA Basic profile, textured PE
 | 4 | `1_shoulder_bracket_springpost` | 3 h 08 m | 81 g | post strength, heat | **creep** at the post; **heat** (T7: pocket wall must stay below 45 C). Weigh it |
 | 5 | `8_cclamp_shoes` (two shoes) | 39 m | 30 g | anti-tip hold-down | cracking under clamp force (PLA is brittle), base rocking or slipping: **highest safety risk, T11 is the gate** |
 | 6 | `2_wrist_camera_mount` | 31 m | 14 g | fit, camera view | the camera on its side can hit the table at wrist rolls of about +0.5 to +2.7 rad when parked: keep the parked roll near 0 |
-| 7 | slim fingertips (`9_fingertips_slim`), optional for the prototype | see `slicer/projects_estimates.json` | | fit, stiffness, clearance (#137) | thin tips flex under grip force; fit on the stock gripper; pad friction (T12) |
+| 7 | slim fingertips (`9_fingertips_slim`: both jaws on one plate, 6 walls, 30% infill), optional for the prototype | 3 h 15 m | 72 g | fit, stiffness, clearance (#137) | thin tips flex under grip force; fit on the stock gripper; pad friction (T12) |
 
-Prototype total, rows 1-6: 17 h 21 m and 380 g; with the fingertips see the estimates file. The 40% infill modifier over the long spans (stiffness) is part of rows 2 and 3; to skip it, delete the "span stiffness" modifier in Bambu Studio's object list (+8 g and +1-2 h each; sag +about 20%).
+Prototype total, rows 1-6: 16 h 43 m and 431 g; with the fingertips (row 7) 19 h 58 m and 503 g. The 40% infill modifier over the long spans (stiffness) is part of rows 2 and 3; to skip it, delete the "span stiffness" modifier in Bambu Studio's object list (+8 g and +1-2 h each; sag +about 20%).
 
 ## Measurements to bring back (they feed #136, #61 and #137)
 

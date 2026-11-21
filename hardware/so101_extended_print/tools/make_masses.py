@@ -21,9 +21,10 @@ parts = {
 }
 for k in parts: parts[k]["measured_g"] = meas.get(k)
 stock_ref = {k: dict(net_g=net(stock(k)), source="slicer/estimates_per_part.json, Orca estimate (4 walls, 20% gyroid, Bambu PLA Basic)") for k in ("Upper_arm_SO101", "Under_arm_SO101", "Rotation_Pitch_SO101", "Wrist_Roll_Follower_SO101", "Moving_Jaw_SO101")}
-# slim fingertips: same fill as stock scaled by the STL volume (50.7 / 56.6 and 15.4 / 20.7 cm3, FINGERTIPS.md), until a slice exists
-slim = {"Wrist_Roll_Follower_SO101_slim": dict(net_g=round(stock_ref["Wrist_Roll_Follower_SO101"]["net_g"] * 50.7 / 56.6, 1), source="stock net x volume ratio 50.7/56.6 (estimate)", measured_g=(old.get("slim_jaws", {}).get("Wrist_Roll_Follower_SO101_slim", {}) or {}).get("measured_g")),
-        "Moving_Jaw_SO101_slim": dict(net_g=round(stock_ref["Moving_Jaw_SO101"]["net_g"] * 15.4 / 20.7, 1), source="stock net x volume ratio 15.4/20.7 (estimate)", measured_g=(old.get("slim_jaws", {}).get("Moving_Jaw_SO101_slim", {}) or {}).get("measured_g"))}
+# slim fingertips: the PLA project 9_fingertips_slim slices both jaws on one plate (6 walls, 30% infill); split its net mass by the STL volumes (50.7 and 15.4 cm3, FINGERTIPS.md)
+fp = net(proj("9_fingertips_slim")); vf, vm = 50.7, 15.4
+slim = {"Wrist_Roll_Follower_SO101_slim": dict(net_g=round(fp * vf / (vf + vm), 1), source="PLA project 9_fingertips_slim (both jaws, 6 walls, 30% infill), net of supports, split by volume (estimate)", measured_g=(old.get("slim_jaws", {}).get("Wrist_Roll_Follower_SO101_slim", {}) or {}).get("measured_g")),
+        "Moving_Jaw_SO101_slim": dict(net_g=round(fp * vm / (vf + vm), 1), source="PLA project 9_fingertips_slim, split by volume (estimate)", measured_g=(old.get("slim_jaws", {}).get("Moving_Jaw_SO101_slim", {}) or {}).get("measured_g"))}
 g = lambda d: d["measured_g"] if d.get("measured_g") is not None else d["net_g"]
 STOCK_SIM = {"base": 0.147, "shoulder": 0.100006, "upper_arm": 0.103, "lower_arm": 0.104, "wrist": 0.079, "gripper": 0.087, "moving_jaw_so101_v1": 0.012}     # src/robot/arms/so101_stock.xml
 SPRING_G = 13.0       # CREEYA 1.2 x 12 x 70 mm: wire length pi x 10.8 x 43 coils = 1459 mm x 1.131 mm2 x 7.9 g/cm3 (estimate)
