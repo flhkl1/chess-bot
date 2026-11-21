@@ -38,3 +38,6 @@ calib/wrist_handeye_samples*/view_*.png
 tools/
 results/pieces/probe/*.pkl
 .yolo_pkgs/
+
+# lerobot-train runs (ACT grasp checkpoints, src/policy/act_grasp/train_act.sh)
+outputs/
