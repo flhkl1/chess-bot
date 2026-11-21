@@ -30,10 +30,10 @@ def load_masses(slim_jaws: bool = False, path: Path = MASSES) -> dict:
     return {k: round(v, 5) for k, v in m.items()}
 
 
-def patch_xml(xml_in, xml_out, masses: dict) -> dict:
-    """Write xml_out with the body masses replaced (inertia scaled by the same factor); returns {body: (old, new)}."""
-    tree = ET.parse(xml_in); changed = {}
-    for b in tree.getroot().iter("body"):
+def scale_masses(root, masses: dict) -> dict:
+    """In place on an MJCF element tree: set each listed body's inertial mass and scale its inertia by the same factor; returns {body: (old, new)}."""
+    changed = {}
+    for b in root.iter("body"):
         n = b.get("name")
         if n in masses and b.find("inertial") is not None:
             i = b.find("inertial"); old = float(i.get("mass")); f = masses[n] / old; i.set("mass", f"{masses[n]:.6g}")
@@ -41,6 +41,12 @@ def patch_xml(xml_in, xml_out, masses: dict) -> dict:
                 if i.get(key):
                     i.set(key, " ".join(f"{float(x) * f:.6g}" for x in i.get(key).split()))
             changed[n] = (old, masses[n])
+    return changed
+
+
+def patch_xml(xml_in, xml_out, masses: dict) -> dict:
+    """Write xml_out with the body masses replaced (inertia scaled by the same factor); returns {body: (old, new)}."""
+    tree = ET.parse(xml_in); changed = scale_masses(tree.getroot(), masses)
     tree.write(xml_out)
     return changed
 
