@@ -70,6 +70,23 @@ def offsets_for(mode, board, tw, rng, sigma=0.0045):
     return off
 
 
+def breakdown(tw, board, mv, plan, q0, stride=5):
+    """Planned clearance split by what the arm is near (mm, min over the stream): neighbour pieces, board, table, wrist housing (the grasped piece is ignored here; its pad margin is reported separately)."""
+    tw._begin(q0, board)
+    mover = tw.player.sq2name.get(chess.square_name(mv.from_square))
+    victim = tw.player.sq2name.get(chess.square_name(mv.to_square))
+    out = {"neighbour": 1e3, "board": 1e3, "table": 1e3, "housing": 1e3, "other": 1e3}
+    pieces = set(tw.w.names)
+    for q in np.asarray(plan.traj)[::stride]:
+        d, who = tw.mo.cl.min_dist(q, ignore=tuple(x for x in (mover, victim) if x), detail=True)
+        if who is None:
+            continue
+        g1, g2, b1, b2 = who
+        k = "table" if g1 == "floor" else "housing" if ("wristhw" in g1 or "wristhw" in g2) else "neighbour" if (b1 in pieces or b2 in pieces) else "board" if ("board" in g1 + g2 or "slab" in g1 + g2) else "other"
+        out[k] = min(out[k], 1000.0 * d)
+    return {k: (None if v >= 1e3 else round(v, 2)) for k, v in out.items()}
+
+
 def row_of(label, plan, s):
     res = plan.result
     r = dict(case=label, ok=bool(plan.ok), why=plan.why, plan_s=round(plan.plan_s, 1), dur_s=round(plan.duration_s, 1))
@@ -79,6 +96,17 @@ def row_of(label, plan, s):
             r["safety"] = "pass" if not bad else "REJECT: " + "; ".join(bad)[:160]
         except Exception as e:
             r["safety"] = f"ERROR: {str(e)[:100]}"
+    if plan.ok and len(plan.traj):
+        from ik_chess.arm import band_violation
+        lo, hi = s.twin.srv.strict_range                       # the model range, the wrist narrowed by the stop margin
+        tr = np.asarray(plan.traj)[:, :5]
+        mid = tr[int(0.02 * len(tr)):int(0.98 * len(tr)) + 1]                              # ignore the parking start / end
+        wm = np.degrees(np.minimum(hi[3] - mid[:, 3], mid[:, 3] - lo[3])).min() + np.degrees(0.0)
+        stop_hi = float(np.degrees(s.twin.jhi[3]))
+        r["wrist_margin_to_stop_deg"] = round(float(np.degrees(s.twin.jhi[3] - mid[:, 3].max())), 1)       # nearest approach to the wrist's upper stop over the move (>= wrist_stop_margin_deg wanted)
+        r["wrist_margin_at_grasp_deg"] = [round(float(np.degrees(s.twin.jhi[3] - tr[i, 3])), 1) for i, _, _ in plan.checkpoints]
+        r["band_violation_rad"] = round(band_violation(tr, lo, hi), 3)
+        r["max_tilt_deg"] = None if res is None else round(float(np.degrees(res.max_tilt)), 1) if hasattr(res, "max_tilt") and res.max_tilt == res.max_tilt else None
     if res is not None:
         r.update(min_clear_mm=None if res.min_clear_mm != res.min_clear_mm else round(float(res.min_clear_mm), 2),
                  under_gate=[(k, v) for k, v in (res.clear_violations or [])], touches={k: v for k, v in res.touches.items() if v > 0}, drag=dict(res.drag),
@@ -95,6 +123,8 @@ def suite_moves(a, s, rng, tw):
         mv = chess.Move.from_uci(uci)
         plan = tw.plan_move(board, mv, s._sim_q.copy(), offsets_for(a.mode, board, tw, rng))
         rows.append(row_of(label, plan, s))
+        if plan.ok:
+            rows[-1]["clear_breakdown_mm"] = breakdown(tw, board, mv, plan, s._sim_q.copy())
     return rows
 
 
@@ -106,6 +136,8 @@ def suite_game(a, s, rng, tw):
         if board.turn == chess.BLACK:                       # the robot plays Black
             plan = tw.plan_move(board, mv, s._sim_q.copy(), offsets_for(a.mode, board, tw, rng))
             rows.append(row_of(f"ply {board.ply() + 1} {board.san(mv)}", plan, s))
+            if plan.ok:
+                rows[-1]["clear_breakdown_mm"] = breakdown(tw, board, mv, plan, s._sim_q.copy())
             n += 1
             if n >= a.max:
                 break

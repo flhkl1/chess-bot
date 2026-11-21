@@ -206,3 +206,21 @@ def retime(plan, lim: Limits, time_scale: float):
         traj = np.stack([np.interp(tt, t, traj[:, j]) for j in range(6)], 1)
         plan = replace(plan, traj=traj, dt=plan.dt / k, checkpoints=[(i * k, h, lb) for i, h, lb in plan.checkpoints])
     return plan, scale
+
+
+def preflight(driver, expected_torque_limit: dict | None = None):
+    """Refuse to move unless every servo reports Status 0 AND its Torque_Limit is at the configured value. A servo whose overload protection has tripped runs on Protective_Torque (20 %) and may stay
+    there (latched) until a power cycle (#141): moving then looks like a stall. Call before every session, every move and after any abort. Raises SafetyAbort naming the servos; returns the readings."""
+    h = driver.read_health()
+    exp = expected_torque_limit or {}
+    bad = []
+    for j, st in h["Status"].items():
+        if st:
+            bad.append(f"{j}: Status {st:#x} (error flag set)")
+    for j, v in h["Torque_Limit"].items():
+        e = exp.get(j)
+        if e is not None and v != e:
+            bad.append(f"{j}: Torque_Limit {v} is not the configured {e} (protection tripped / latched?)")
+    if bad:
+        raise SafetyAbort("pre-flight refused, nothing moved: " + "; ".join(bad) + ". Check the load, then power-cycle the arm if a Torque_Limit stays low.")
+    return h

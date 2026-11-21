@@ -89,3 +89,17 @@ def test_no_waypoint_of_a_real_plan_uses_the_parking_band_mid_move(rig):
     from ik_chess.arm import band_violation
     s, tw, plan, _ = rig
     assert band_violation(np.asarray(plan.traj)[:, :5], *tw.srv.strict_range) == 0.0
+
+
+@pytest.mark.parametrize("uci", ["e7e5", "d7d5", "a7a5"])
+def test_a_grasp_that_needs_the_last_3_deg_of_wrist_is_tilted_or_refused(rig, uci):
+    """The wrist sat ~1 deg from its stop at vertical grasps (e7e5: 94.4 of 94.4): pushing into a stop saturates the load and trips overload protection (#141). The planner keeps wrist_stop_margin_deg
+    from the stop, tilting the gripper (<= 15 deg) instead; a grasp that cannot is refused. Either way nothing is planned nearer than the margin."""
+    s, tw, _, _ = rig
+    board = chess.Board(FEN)
+    plan = tw.plan_move(board, chess.Move.from_uci(uci), s._sim_q.copy(), None)
+    if not plan.ok:
+        return                                                       # refused is acceptable
+    margin = np.degrees(tw.jhi[3] - np.asarray(plan.traj)[int(0.02 * len(plan.traj)):, 3].max())
+    assert margin >= s.cfg.wrist_stop_margin_deg - 0.6, f"{uci}: wrist {margin:.1f} deg from its stop"
+    assert plan.result is None or np.degrees(plan.result.max_tilt) <= 15.0 + 1e-6

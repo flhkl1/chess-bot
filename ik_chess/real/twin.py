@@ -95,6 +95,14 @@ class Twin:
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg) + 0.002)
+        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg - cfg.joint_margin_deg))      # wrist_flex: at least wrist_stop_margin_deg from the stop in total (IK clips to these arrays)
+        _arm.LO[3] += wm
+        _arm.HI[3] -= wm
+        lo0, hi0 = self.w.srv.strict_range
+        lo0, hi0 = lo0.copy(), hi0.copy()
+        lo0[3] = max(lo0[3], self.jlo[3]) + np.deg2rad(cfg.wrist_stop_margin_deg)
+        hi0[3] = min(hi0[3], self.jhi[3]) - np.deg2rad(cfg.wrist_stop_margin_deg)
+        self.w.srv.strict_range = (lo0, hi0)       # the executor refuses a stream that goes nearer than this to the wrist stop (except the parking start / end)
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)

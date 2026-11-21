@@ -12,11 +12,12 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
+        self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
         self.paced_s = 0.0                            # seconds of schedule delay added by pacing
         self.last_dev_mm = self.max_dev_mm = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
@@ -42,6 +43,8 @@ class Replayer:
             raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
         if check_only:
             return []
+        if self.preflight is not None:
+            self.preflight()
         self.estop.arm()
         try:
             return self._stream(plan)

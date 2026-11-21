@@ -12,7 +12,7 @@ import numpy as np
 
 from . import perception as P
 from .replay import Replayer
-from .safety import EStop, Limits, SafetyAbort, retime
+from .safety import EStop, Limits, SafetyAbort, preflight, retime
 from .twin import Plan, Twin
 
 DRY, HOVER, FULL = "dry-run", "hover", "full"
@@ -52,8 +52,10 @@ class Session:
             self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
                                      cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
-                                     pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm,
+                                     pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
                                      hooks=[recorder.on_replay] if recorder else [])
+        if driver is not None and mode == FULL:
+            preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
         self.ready = self.twin.ready_q()
         from ik_chess.arm import HOME_Q
         self.home = HOME_Q.copy()

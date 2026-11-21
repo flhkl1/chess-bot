@@ -271,3 +271,25 @@ def test_cross_track_backstop_aborts_and_holds():
     with pytest.raises(SafetyAbort, match="cross-track"):
         make(d, points_of=pts, pace_mm=3.0, pace_giveup=60.0, cross_track_mm=10.0).run(plan_of(traj))
     assert d.holds == 1
+
+
+def test_preflight_refuses_on_status_or_a_dropped_torque_limit_and_nothing_moves():
+    from real.safety import preflight
+    traj = ramp()
+    exp = {"elbow_flex": 1000, "shoulder_lift": 1000}
+    d = MockDriver(traj[0])
+    preflight(d, exp)                                              # healthy: passes
+    d.status["elbow_flex"] = 0x20
+    with pytest.raises(SafetyAbort, match="Status"):
+        preflight(d, exp)
+    d.status["elbow_flex"] = 0
+    d.torque_limit["elbow_flex"] = 200                             # Protective_Torque 20 %: tripped (latched)
+    with pytest.raises(SafetyAbort, match="Torque_Limit 200"):
+        preflight(d, exp)
+    r = make(d, preflight=lambda: preflight(d, exp))
+    with pytest.raises(SafetyAbort, match="pre-flight"):
+        r.run(plan_of(traj))
+    assert d.sent == [] and d.holds == 0 or d.sent == []          # not a single command was sent
+    d.torque_limit["elbow_flex"] = 1000
+    make(d, preflight=lambda: preflight(d, exp)).run(plan_of(traj))
+    assert len(d.sent) == len(traj)
