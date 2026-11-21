@@ -151,5 +151,12 @@
   "support_g": 0.0,
   "boxes": 0,
   "walls": "2"
+ },
+ "bambu_x1c/PLA/9_fingertips_slim": {
+  "time": "3h 15m 0s",
+  "filament_g": 72.14,
+  "support_g": 10.4,
+  "boxes": 0,
+  "walls": "6"
  }
 }
