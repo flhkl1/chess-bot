@@ -76,8 +76,9 @@ class Twin:
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
         # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
-        self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
-        self.w._home_q = None
+        if cfg.home_q_deg is not None:                  # only a rig that names its own parking pose (the team's stock arm); the long-arm configs keep the planner's imaging pose
+            self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
+            self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
@@ -97,13 +98,14 @@ class Twin:
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
-        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
+        wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
+        wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
         _arm.LO[3] += wm
         _arm.HI[3] -= wm
         lo0, hi0 = self.w.srv.strict_range
         lo0, hi0 = lo0.copy(), hi0.copy()
-        lo0[3] = max(lo0[3], self.jlo[3]) + np.deg2rad(cfg.wrist_stop_margin_deg)
-        hi0[3] = min(hi0[3], self.jhi[3]) - np.deg2rad(cfg.wrist_stop_margin_deg)
+        lo0[3] = max(lo0[3], self.jlo[3]) + np.deg2rad(wsm)
+        hi0[3] = min(hi0[3], self.jhi[3]) - np.deg2rad(wsm)
         self.w.srv.strict_range = (lo0, hi0)       # the executor refuses a stream that goes nearer than this to the wrist stop (except the parking start / end)
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
@@ -122,7 +124,8 @@ class Twin:
             lo, hi = m.jnt_range[j.id]
             lo0.append(float(lo)); hi0.append(float(hi))
             h = float(_arm.HOME_Q[k])
-            m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
+            if self.cfg.home_q_deg is not None:         # widen only for a rig with its own parking pose
+                m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
         self.w.srv.strict_range = (np.array(lo0), np.array(hi0))      # the widened band is for the parking start / end only (arm.band_violation)
 
     # -- helpers ---------------------------------------------------------------------------------
