@@ -39,6 +39,9 @@ RUNG0 = [  # (name, fen, uci): the robot plays Black (rank 8 nearest the arm)
 ]
 
 
+ZERR_MM = 0.0
+
+
 def build(mode, seed, config):
     cfg = Config.load(config)
     cfg.setup = dict(cfg.setup)
@@ -48,6 +51,21 @@ def build(mode, seed, config):
     s = Session(cfg, bm, DRY, out=lambda *a, **k: None)
     rng = np.random.default_rng(seed)
     tw = s.twin
+    if ZERR_MM:
+        import mujoco
+
+        def bias(q6, k=tw.kin):
+            """Joint offsets that put the executed tip ZERR_MM lower than commanded (a pose-height error: the real arm's residual sag), by the Jacobian pseudo-inverse of the tip's z."""
+            for a_, v in zip(k.qa, q6[:5]):
+                k.d.qpos[a_] = v
+            mujoco.mj_kinematics(k.m, k.d)
+            mujoco.mj_comPos(k.m, k.d)
+            jp = np.zeros((3, k.m.nv))
+            mujoco.mj_jacSite(k.m, k.d, jp, None, k.site)
+            dofs = [int(k.m.jnt_dofadr[int(np.flatnonzero(k.m.jnt_qposadr == a_)[0])]) for a_ in k.qa[:5]]
+            J = jp[:, dofs]
+            return np.linalg.pinv(J) @ np.array([0.0, 0.0, -ZERR_MM / 1000.0])
+        tw.srv.ctrl_bias_fn = bias
     if mode == "raw":
         tw.mo.refiner = tw.player.refiner = (lambda player, name, c: np.asarray(c, float))
     elif mode == "refined":
@@ -176,9 +194,11 @@ if __name__ == "__main__":
     ap.add_argument("--mode", default="clean")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=int, default=30)
+    ap.add_argument("--zerr_mm", type=float, default=0.0, help="executed tip this many mm LOWER than commanded (negative = higher): the residual of the sag pre-compensation")
     ap.add_argument("--config", default=str(ROOT / "calib" / "ik_real.json"))
     ap.add_argument("--pgn", default=str(ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn"))
     a = ap.parse_args()
+    ZERR_MM = a.zerr_mm
     cfg, bm, s, rng = build(a.mode, a.seed, a.config)
     rows = {"moves": suite_moves, "game": suite_game, "grasps": suite_grasps}[a.suite](a, s, rng, s.twin)
     for r in rows:

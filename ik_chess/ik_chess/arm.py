@@ -314,8 +314,9 @@ class Servo:
             ff = (q6 - prev) / self.dt * self.KV_OVER_KP
             ff[5] = 0.0
         self.q_cmd = q6
-        for i, v, f in zip(self.rb["act"], q6, ff):
-            self.d.ctrl[i] = v + f
+        bias = None if getattr(self, "ctrl_bias_fn", None) is None else np.asarray(self.ctrl_bias_fn(q6), float)       # validation only: a systematic servo offset (the real arm's residual sag)
+        for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
+            self.d.ctrl[i] = v + f + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
         for _ in range(self.sub):
             mujoco.mj_step(self.m, self.d)
         self.clock.t += self.dt
