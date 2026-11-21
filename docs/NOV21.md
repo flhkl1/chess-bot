@@ -163,6 +163,23 @@ layer.
 
 ---
 
+## The connect hazard and the bus
+
+- 13:3x: after run 2's false abort the arm held at the 25 % stage (torque on). The next tool's connect ran LeRobot's
+  `SOFollower.connect()`, whose `configure()` turns torque OFF on every servo while it rewrites their settings
+  (its docstring: "we assume that at connection time, arm is in a rest position"). The arm went limp and fell back
+  onto its stops; re-enabling torque then failed at the elbow (`Failed to write 'Lock' on id_=3 ... Incorrect status
+  packet`), leaving base/shoulder/elbow on and wrist/roll/gripper off. A read-only check found it resting at the
+  parking pose, no error status.
+- Fix, `LeRobotDriver.connect()`: if any servo already has torque on, skip LeRobot's settings rewrite (they live in
+  the servos' EEPROM), set every goal to the present position, then turn torque on only where it is off. A fully limp
+  arm still gets `configure()`, with the goals set to the present position first. Affects the runner and every tool.
+- Bus quality (read-only): 200/200 pings per servo at 12.2-12.4 V; `ik_chess/real/bus_stress.py` (30 s, ~55 000
+  reads at 61 Hz, 3 servos holding): 0 failed reads, 8 odd values (temperature/voltage jumps on the two limp servos).
+  The bus is clean at rest; the garbled packets (the 103 C read, the elbow's bad status packet) came while motors
+  moved or fell: motor-current noise on the data line or a connector that misbehaves when the arm moves. Worth
+  checking the 3-pin cables at the elbow and wrist.
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -176,3 +193,6 @@ layer.
    settings, not constants.
 8. Weak joints show up as tracking aborts; the safety layer did its job (hold, torque on). Check the servo's own
    registers (read-only) before changing anything.
+9. LeRobot's connect assumes the arm is at rest and drops torque: never reconnect while the arm holds a pose
+   elsewhere unless the driver keeps torque on (fixed in `LeRobotDriver.connect`).
+10. Register reads can glitch while motors work; act only on repeated readings.
