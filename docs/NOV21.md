@@ -26,7 +26,7 @@ cameras, not assumed.
 | Parking pose = the arm's own upright rest | done |
 | First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
-| Elbow speed test | next: the same path at increasing speed |
+| Elbow speed sweep | 2.8 and 5.6 deg/s PASS; 11.2, 16.9, 22.5 deg/s to do (`scripts/nov21/lag_vs_speed.py` summarises runs) |
 
 ---
 
@@ -145,6 +145,21 @@ layer.
   and with P_Coefficient 16 a 15 % gravity load already costs ~3 deg of lag at rest; at speed the elbow needs more
   than a 6 deg lead gives, falls behind and never catches up. Next: the same path at increasing speeds to find the
   threshold, then decide between slower joint speeds, a larger `max_relative_target_deg`, or a higher elbow P gain.
+- Speed sweep (same path, stages 25/50/75/100 %, 1 s holds; along this path the elbow moves at 0.56x the wrist flex,
+  the fastest joint):
+
+  | Run | Elbow speed | Elbow lag max | Elbow load max | Result |
+  |---|---|---|---|---|
+  | test_20261121_131921 | 2.8 deg/s | 4.0 deg | 196 | ok |
+  | test_20261121_132533 | 5.6 deg/s | 4.2 deg | 192 | ok |
+  | test_20261121_132715 | 11.2 deg/s | 3.5 deg (at 25 %) | 152 | false abort: one-tick wrist_flex temperature read of 103 C |
+  | failed hover run 20261121_130855 | 23.8 deg/s (runner) | 21.4 deg | (not logged) | aborted |
+
+  Register reads on this bus glitch: single-tick temperature spikes (34 -> 44, 34 -> 103 C) with everything else
+  normal. `joint_test.py` now aborts on the median of the last 5 temperatures and on an error status seen 3 ticks in a
+  row. New `--path home`: one checked joint-space move back to the parking pose from wherever the arm holds.
+  Jack: the motors are cool, the temperature sensor reads are faulty: the temperature check is OFF by default
+  (`--max_temp` to re-enable); temperatures are still logged.
 
 ---
 
