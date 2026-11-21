@@ -164,8 +164,8 @@ def test_start_outside_workspace_box_may_only_approach_and_must_end_inside():
 class RateLimitedDriver(MockDriver):
     """One joint (the elbow) can only move `step` rad per command: it falls behind a fast schedule, the others follow."""
 
-    def __init__(self, q0, joint=2, step=0.002, **kw):
-        super().__init__(q0, lag=0.9, **kw)
+    def __init__(self, q0, joint=2, step=0.002, lag=0.9, **kw):
+        super().__init__(q0, lag=lag, **kw)
         self.joint, self.step = joint, step
         self.history = []
 
@@ -176,6 +176,8 @@ class RateLimitedDriver(MockDriver):
         new = self.q + self.lag * (q6 - self.q)
         j = self.joint
         new[j] = self.q[j] + np.clip(q6[j] - self.q[j], -self.step, self.step)
+        if self.piece_jaw is not None:
+            new[5] = max(new[5], self.piece_jaw)
         self.q = new
         self.history.append(self.q.copy())
 
@@ -188,6 +190,11 @@ def _two_joint_ramp(n=100, dq=0.5):
     return t
 
 
+def pts(q5):
+    """A stand-in for twin.points_of: two points, one carried by the shoulder-lift joint and one by the elbow (0.3 m lever each)."""
+    return np.array([[0.3 * q5[1], 0.0, 0.0], [0.0, 0.3 * q5[2], 0.0]])
+
+
 def test_one_slow_joint_aborts_without_pacing():
     traj = _two_joint_ramp()
     d = RateLimitedDriver(traj[0])
@@ -196,22 +203,47 @@ def test_one_slow_joint_aborts_without_pacing():
 
 
 def test_pacing_slows_every_joint_together_and_stays_on_the_path():
-    """The failed elbow run: one joint far behind while the others kept to schedule (the arm left the collision-checked path). With the synchronised slowdown the schedule waits for the slow joint,
-    so the joints' progress along the path stays together, the move completes and nothing aborts."""
+    """The failed elbow run: one joint far behind while the others kept to schedule (the arm left the collision-checked path). With the synchronised slowdown the schedule slows for the
+    slow joint, the joints' progress along the path stays together (deviation under the bound), the move completes and nothing aborts."""
     traj = _two_joint_ramp()
     d = RateLimitedDriver(traj[0])
-    r = make(d, pace_lead=np.deg2rad(4.0), pace_hold=30.0)
+    r = make(d, points_of=pts, pace_mm=3.0)
     r.run(plan_of(traj))
     h = np.array(d.history)
     frac1, frac2 = h[:, 1] / 0.5, h[:, 2] / 0.5
     assert np.abs(frac1 - frac2).max() < 0.12, f"joint progress differs by {np.abs(frac1 - frac2).max():.2f}: the arm left the planned path"
     assert abs(h[-1, 2] - 0.5) < 0.02 and abs(h[-1, 1] - 0.5) < 0.02
-    assert r.paced_s > 0.5, "the schedule never waited"
+    assert r.paced_s > 0.5, "the schedule never slowed"
+    assert r.max_dev_mm < 3.0 + 9.0, f"deviation {r.max_dev_mm:.1f} mm"     # the bound plus what one tick of the slowest joint adds
+
+
+def test_pacing_is_continuous_not_hold_and_resume():
+    """The schedule rate changes by small steps (no stop-go): the commanded index never repeats and never jumps by more than one tick."""
+    traj = _two_joint_ramp()
+    d = RateLimitedDriver(traj[0])
+    make(d, points_of=pts, pace_mm=3.0).run(plan_of(traj))
+    sent = np.array(d.sent)[:, 1]
+    steps = np.diff(sent[:int(np.argmax(sent >= sent.max() - 1e-12)) + 1])      # up to the end of the schedule (after it the last pose is simply held while the arm settles)
+    assert (steps > 0).all(), "the command stopped (hold-and-resume)"
+    assert steps.max() <= (traj[1, 1] - traj[0, 1]) * 1.001
 
 
 def test_pacing_gives_up_to_the_tracking_abort_when_a_joint_never_follows():
     traj = _two_joint_ramp(n=300, dq=1.0)
     d = MockDriver(traj[0], fail_after=30)
-    with pytest.raises(SafetyAbort, match="tracking"):
-        make(d, pace_lead=np.deg2rad(4.0), pace_hold=1.0).run(plan_of(traj))
+    with pytest.raises(SafetyAbort, match="(tracking|does not follow)"):
+        make(d, points_of=pts, pace_mm=3.0, pace_giveup=1.0).run(plan_of(traj))
     assert d.holds == 1
+
+
+def test_bound_is_half_the_planned_clearance():
+    """A plan that is tight (2 mm clearance) paces at 1 mm deviation (the floor); a roomy one at the 3 mm cap."""
+    traj = _two_joint_ramp(n=60, dq=0.1)
+    tight, roomy = plan_of(traj), plan_of(traj)
+    tight.clear_m, roomy.clear_m = np.full(60, 0.002), np.full(60, 0.05)
+    r = make(MockDriver(traj[0]), points_of=pts, pace_mm=3.0)
+    assert r._bound_mm(tight, 10.0) == 1.0
+    assert r._bound_mm(roomy, 10.0) == 3.0
+    mid = plan_of(traj)
+    mid.clear_m = np.full(60, 0.005)
+    assert abs(r._bound_mm(mid, 10.0) - 2.5) < 1e-9

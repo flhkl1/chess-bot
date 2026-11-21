@@ -531,9 +531,17 @@ class Servo:
                 clr = np.asarray((getattr(self, "exec_check_pieces", None) or chk)(q))
             except Exception:
                 clr = None
+        clr_full = clr                      # per-tick planned clearance INCLUDING the floor (the real runner's pacing bound reads it through `cur_clr`)
+        if clr is not None and getattr(self, "exec_check_pieces", None) is not None:
+            try:
+                clr_full = np.asarray(chk(q))
+            except Exception:
+                clr_full = None
         for i, row in enumerate(q[1:], 1):
+            self.cur_clr = np.nan if clr_full is None else float(clr_full[i])
             self.tick(row)
             self._monitor(row, None if clr is None else clr[i])
+        self.cur_clr = np.nan
 
     def _fk_pr(self, q5):
         for a_, v in zip(self.rb["qadr"][:5], q5):

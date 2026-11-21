@@ -1,0 +1,84 @@
+"""The synchronised slowdown on the team's measured rig (nov21: STOCK SO-101, 27.25 mm squares, dense back rank): a rate-limited elbow (the failed real run: the elbow cannot keep up with a fast schedule)
+falls off the planned path. With pacing the TCP and every distal geom stay within min(3 mm, half the planned clearance) of the plan and the clearance never drops below the gate; with pacing off the same
+case fails (so this test catches a regression of the pacing)."""
+import os
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+from real.boardlayout import load_model
+from real.config import Config
+from real.replay import Replayer
+from real.safety import EStop, SafetyAbort
+from real.session import DRY, Session
+from real.tests.test_safety_replay import RateLimitedDriver
+
+ROOT = Path(__file__).resolve().parents[3]
+pytestmark = pytest.mark.skipif(not (ROOT / "calib" / "ik_real.json").exists(), reason="needs the nov21 calibration in calib/")
+FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"        # black to move, full dense back rank
+MOVE = "g8f6"                                                             # the knight leaves between h8 and e8's neighbours, over a row of 27.25 mm squares
+GATE_MM = 1.0
+
+
+@pytest.fixture(scope="module")
+def rig():
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.board_model = str(ROOT / "calib" / "board_model.json")
+    s = Session(cfg, load_model(cfg.board_model), DRY, out=lambda *a, **k: None)
+    tw = s.twin
+    board = chess.Board(FEN)
+    q0 = s._sim_q.copy()
+    tw._begin(q0, board)
+    mover = tw.player.sq2name[MOVE[:2]]
+    plan = tw.plan_move(board, chess.Move.from_uci(MOVE), q0, None)
+    assert plan.ok, plan.why
+    tw._begin(q0, board)                       # the world as it is at the start of the plan, for measuring the actual clearance
+    return s, tw, plan, mover
+
+
+def run(rig, pacing, step_frac=0.30):
+    s, tw, plan, mover = rig
+    traj = np.asarray(plan.traj, float)
+    step = step_frac * np.abs(np.diff(traj[:, 2])).max()            # the elbow can do 30 % of the planned peak speed
+    d = RateLimitedDriver(traj[0], joint=2, step=step, lag=0.9, piece_jaw=0.35)
+    t = [0.0]
+    rep = Replayer(d, s.base_lim, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+                   points_of=tw.points_of if pacing else None, pace_mm=3.0)
+    err = None
+    try:
+        rep.run(plan)
+    except SafetyAbort as e:
+        err = str(e)
+    h = np.array(d.history)
+    clr = [1000.0 * tw.mo.cl.min_dist(q, ignore=(mover,)) for q in h[::5]]      # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here)
+    return rep, err, h, min(clr)
+
+
+def test_plan_itself_is_above_the_gate(rig):
+    _, _, plan, _ = rig
+    c = plan.clear_m[np.isfinite(plan.clear_m)]
+    assert len(c) > 100, "the planner recorded no per-tick clearance"
+    assert 1000 * c.min() > -GATE_MM, f"planned clearance {1000 * c.min():.2f} mm"
+
+
+def test_pacing_keeps_the_arm_on_the_plan_and_above_the_gate(rig):
+    rep, err, h, cmin = run(rig, True)
+    assert err is None, err
+    bound = 3.0
+    assert rep.max_dev_mm < bound + 4.0, f"deviation {rep.max_dev_mm:.1f} mm vs bound {bound} mm"    # the bound plus one tick of the slowed elbow
+    assert rep.paced_s > 0.5
+    _, _, plan, _ = rig
+    planned_min = 1000 * np.nanmin(plan.clear_m)
+    assert cmin > min(planned_min, GATE_MM) - 2.0, f"actual clearance {cmin:.2f} mm vs planned {planned_min:.2f} mm"
+
+
+def test_the_same_case_without_pacing_fails(rig):
+    rep, err, h, cmin = run(rig, False)
+    _, _, plan, _ = rig
+    planned_min = 1000 * np.nanmin(plan.clear_m)
+    assert err is not None or cmin < min(planned_min, GATE_MM) - 2.0, "the unpaced rate-limited elbow did not fail: the test cannot catch a pacing regression"

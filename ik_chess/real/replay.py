@@ -12,10 +12,12 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, pace_lead=0.0, pace_hold=3.0):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
-        self.pace_lead, self.pace_hold = float(pace_lead), float(pace_hold)       # rad; 0 = off (the command index never waits)
-        self.paced_s = 0.0
+        self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
+        self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
+        self.paced_s = 0.0                            # seconds of schedule delay added by pacing
+        self.last_dev_mm = self.max_dev_mm = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
         self.scale, self.track_tol, self.track_time = time_scale, track_tol, track_time
         self.seg_timeout, self.grip_margin = segment_timeout, grip_margin
@@ -45,37 +47,39 @@ class Replayer:
         finally:
             self.estop.disarm()
 
+    def _bound_mm(self, plan, s):
+        """Allowed deviation (mm) off the planned configuration at schedule time s: min(pace_mm, half the PLANNED clearance there), never below pace_floor_mm
+        (a grasp is planned at ~0 clearance to the piece it takes; the floor keeps the pacing from stalling the arm there)."""
+        c = getattr(plan, "clear_m", None)
+        if c is None:
+            return self.pace_mm
+        i = int(s)
+        w = c[max(0, i - 10):i + 11]                  # the tightest planned clearance within +-0.2 s of this point of the schedule
+        w = w[np.isfinite(w)]
+        if not len(w):
+            return self.pace_mm
+        return float(max(self.pace_floor_mm, min(self.pace_mm, 0.5 * 1000.0 * w.min())))
+
     def _stream(self, plan):
         dl = Deadline(self.seg_timeout / max(self.scale, 1e-3) if self.scale < 1 else self.seg_timeout, plan.name)
         dt = plan.dt / self.scale
         ck = {c[0]: c for c in plan.checkpoints}
         checks = []
         t_next, bad_since = self.clock(), None
-        base = None
-        if self.pace_lead > 0:
-            q_first = np.asarray(plan.traj[0], float)
-            base = q_first[:5] - self.d.read_q()[:5]          # the standing offset of each joint (gravity against P control) at rest: not a lag
-        held = 0.0
-        for i, q in enumerate(plan.traj):
+        traj = np.asarray(plan.traj, float)
+        n = len(traj)
+        pace = self.points_of is not None and self.pace_mm > 0
+        base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
+        s, rate, at_min = 0.0, 1.0, 0.0
+        pending = sorted(ck)
+        while True:
             try:
                 self.estop.check()
                 dl.check()
             except SafetyAbort as e:
                 self.abort(str(e))
-            if base is not None and i > 0:
-                # synchronised slowdown: while any joint is more than pace_lead behind (beyond its standing offset) the schedule WAITS (the arm keeps its last command): every joint slows together
-                # and the arm stays on the collision-checked path (the failed elbow run: one joint 21 deg behind while the others kept to schedule).
-                while held < self.pace_hold and np.abs((q[:5] - base) - self.d.read_q()[:5]).max() > self.pace_lead:
-                    self.d.send_q(plan.traj[i - 1])
-                    self.commanded += 1
-                    t_next += dt
-                    self.sleep(max(0.0, t_next - self.clock()))
-                    held += dt
-                    self.paced_s += dt
-                    try:
-                        self.estop.check()
-                    except SafetyAbort as e:
-                        self.abort(str(e))
+            i = int(s)
+            q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
             self.d.send_q(q)
             self.commanded += 1
             t_next += dt
@@ -91,8 +95,8 @@ class Replayer:
                                f"(blocked, collision or lost torque?)")
             else:
                 bad_since = None
-            if i in ck:
-                _, hold, label = ck[i]
+            if pending and s >= pending[0]:
+                _, hold, label = ck[pending.pop(0)]
                 self.sleep(0.4)
                 jaw = float(self.d.read_q()[5])
                 ok = jaw > hold + self.grip_margin
@@ -101,4 +105,28 @@ class Replayer:
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
                 if not ok:
                     self.abort(f"{label}: the jaw closed on nothing (miss). Re-seat the piece and retry.")
+            if s >= n - 1 and not pace:
+                break
+            target = 1.0
+            if pace:
+                # continuous time-scaling: the deviation (mm) of the TCP and every distal geom off the planned configuration AT THIS SCHEDULE TIME (standing offset removed), against
+                # min(pace_mm, half the planned clearance here). Over the bound, the schedule slows in proportion (rate = bound / deviation), so every joint slows together and the arm
+                # stays on the collision-checked path; the commanded stream is still the planned path, only later. The tracking abort above stays the backstop.
+                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(q[:5] - base), axis=1).max())
+                bound = self._bound_mm(plan, s)
+                self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
+                if dev > bound:
+                    target = max(self.pace_min_rate, bound / dev)
+                rate = min(target, rate + 0.1)          # slow at once, recover gradually
+                if rate < 1.0:
+                    self.paced_s += dt * (1.0 - rate)
+                at_min = at_min + dt if (dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
+                if s >= n - 1 and dev <= bound:
+                    break                          # the plan is over AND the arm has arrived (within the bound) at its end: the next step starts from the planned pose
+                if at_min > self.pace_giveup:
+                    self.abort(f"the arm does not follow even at {self.pace_min_rate:.0%} speed: {dev:.1f} mm off the plan for {at_min:.1f} s (bound {bound:.1f} mm)")
+            nxt = s + rate
+            for c_ in pending[:1]:
+                nxt = min(nxt, float(c_))         # land exactly on a grasp checkpoint
+            s = min(nxt, n - 1.0)
         return checks

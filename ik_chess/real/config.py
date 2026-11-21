@@ -39,8 +39,10 @@ class Config:
     workspace_z_m: tuple = (0.002, 0.30)   # TCP z above the table
     track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
     track_time_s: float = 0.6
-    pace_lead_deg: float = 4.0             # synchronised slowdown: the command index waits while any joint is further than this behind (beyond its standing offset), so ALL joints slow together and the arm stays on the checked path; 0 = off
-    pace_hold_s: float = 3.0               # longest total wait per segment before the tracking abort takes over
+    pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
+    pace_floor_mm: float = 1.0             # the bound never drops below this (a grasp is planned at ~0 clearance to its own piece)
+    pace_min_rate: float = 0.1             # the schedule never runs slower than this fraction of the plan
+    pace_giveup_s: float = 3.0             # still over the bound after this long at the minimum rate: abort (the arm is blocked, not slow)
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
     grip_stall_margin_rad: float = 0.025   # real jaw must stop this far above the planned squeeze, else "closed on nothing"

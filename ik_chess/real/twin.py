@@ -39,6 +39,7 @@ class Plan:
     result: MoveResult | None = None
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
+    clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
 
     @property
     def duration_s(self):
@@ -77,7 +78,8 @@ class Twin:
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
         self.mo.rec, self.mo.ckpts = self.rec, []
-        self.srv.hooks.append(lambda s: self.rec.append(s.q_cmd.copy()))
+        self.rec_clr: list = [np.nan]
+        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan))))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m
@@ -100,6 +102,20 @@ class Twin:
     def tcp_of(self, q5):
         return self.kin.fk(np.asarray(q5, float)[:5])[0].copy()
 
+    def points_of(self, q5):
+        """(K, 3) m: the TCP and the centre of every distal geom (jaws, wrist, housing, camera: everything from the wrist-roll body down) at joint angles q5. The replayer's
+        pacing deviation is the largest distance any of these points is from where the plan puts it."""
+        import mujoco
+        cl = self.mo.cl
+        if not hasattr(self, "_pd"):
+            self._pd = mujoco.MjData(cl.pm)
+            self._pd.qpos[:] = self.w.d.qpos
+        rb = cl.rb
+        for a, v in zip(rb["qadr"][:5], np.asarray(q5, float)[:5]):
+            self._pd.qpos[a] = v
+        mujoco.mj_kinematics(cl.pm, self._pd)
+        return np.vstack([self._pd.site_xpos[rb["site"]][None], self._pd.geom_xpos[cl.distal_g]])
+
     def _refiner(self, player, name, c):
         sq = self.L.square_of_xy(c)
         return np.asarray(self._offsets.get(sq, c), float)
@@ -119,14 +135,16 @@ class Twin:
         mujoco.mj_forward(self.w.m, self.w.d)
         self.srv.set_pose(q_start)
         self.rec.clear()
+        self.rec_clr[:] = []
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
+        self.rec_clr.append(np.nan)
         self.mo.held = None
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
     def _finish(self, name, t0, ok=True, why="", result=None) -> Plan:
         return Plan(name, np.array(self.rec), self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
-                    dict(self._offsets))
+                    dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
 
     # -- poses -----------------------------------------------------------------------------------
     def ready_q(self, q_seed=None) -> np.ndarray:
@@ -229,7 +247,9 @@ class Twin:
         q0 = np.asarray(q_start, float)
         self.srv.set_pose(q0)
         self.rec.clear()
+        self.rec_clr[:] = []
         self.rec.append(self.srv.q_cmd.copy())
+        self.rec_clr.append(np.nan)
         p0, _, j = self.kin.tilt_yaw(q0[:5])
         yaw = float(np.arctan2(j[1], j[0])) if yaw is None else yaw
         pts = self.mo.line(p0, target_xyz)
