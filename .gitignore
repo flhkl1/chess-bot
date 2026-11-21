@@ -43,3 +43,4 @@ results/pieces/yolo/rows_*/
 # harvest (YouTube frames, never committed)
 results/pieces/harvest/feh/
 data/harvest/
+.yolo_pkgs/

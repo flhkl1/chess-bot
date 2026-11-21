@@ -28,7 +28,15 @@ cameras, not assumed.
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
 | Elbow speed sweep | 2.8 to 23.0 deg/s all PASS (lag 4.0 -> 5.5 deg): speed is not the cause (`scripts/nov21/lag_vs_speed.py`) |
 | Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |
-| Low hover (tip ~2-3 cm above the board) | first try refused by the safety floor (planner dip); planner fixed, all heights pass in the twin; to run |
+| Low hover (TCP 35 mm) | PASS twice (`runs/20261121_135134`, `_135316`): servo tracking at the holds <= 3.1 mm sideways, <= 2.3 mm toward/away, 1.2-3.1 mm low; runs agree to ~1 mm |
+| First pick (e7e5, pawn + two kings) | next: `planner_margin_deg` 2.5 (wrist kept <= 94 deg), clock off |
+| Camera colour: white balance + brightness | done (`white_balance.py`, `calib/camera_color.json`) |
+| Find a piece with YOLO + both cameras | done: white queen on d5, 1.0 / 1.3 mm off centre (`yolo_pieces.py`) |
+| Reach map (queen from d5) | rank 1 unreachable (372-388 mm from the base); rank 2 except c2, d2; b6 fails in the twin |
+| Relocate the found piece (`run.py relocate --to a2`) | real run 14:18 (`runs/20261121_141803/`): MISSED the queen, aborted safely (see "First real grasp") |
+| Wrist-camera grasp refinement | code exists (`refine.py`, `Session.wrist_offsets`), OFF: no hand-eye calibration for this rig yet |
+| Wrist hand-eye calibration | hand-held capture too noisy (2 deg/view); self-driven capture 1 (24 views) solved: joint corrections + a 21 mm / 3.5 deg camera-registration error; capture 2 next |
+| Full speed (x1) | first ever x1 run aborted at leave home: wrist flex asked for 92 deg/s, overload unloaded it; `max_speed_rad_s` 0.8 for this arm |
 
 ---
 
@@ -56,6 +64,10 @@ New tools (all in `ik_chess/real/`, run from the repo root with the env prelude 
 | `servo_scan.py` | READ-ONLY dump of every servo's protection/torque registers and status |
 | `joint_test.py` | staged load test (planner path stages or single-joint steps), logs load/current/temp/status per servo |
 | `src/robot/calib_autocapture.py` | hands-free ChArUco capture; `--max_per_cell` forces coverage of the whole image |
+
+| `yolo_pieces.py` | Andrew's YOLO11s detector (release `yolo11s-pieces-v1`) on both fixed cameras; each piece's (x, y) and type fitted from the boxes with the measured piece profiles (see "Finding a piece") |
+| `white_balance.py` | brightness + white balance per fixed camera from the board's light squares -> `calib/camera_color.json`, applied on every grab and in the session cameras |
+| `run.py relocate --to SQ` | find the piece with the cameras, then plan and run the move from where it actually stands |
 
 `scripts/nov21/` holds the one-off helpers used today (camera snapshots, focus sweep, exposure lock, the two-view
 ChArUco pose, board and hinge measurement, layout picker for the piece measurement, live browser views). Several have
@@ -202,6 +214,10 @@ layer.
   care about the jaw heading).
 - Also: `planner_margin_deg` (new config key, ours 0.8; was a fixed 0.11 deg) keeps the planner's paths further
   inside the safety limits; the wrist flex sits within ~1 deg of its stop for vertical grasps here.
+- `planner_margin_deg` 2.5 (0.8 was not enough): with 0.8/1.5 a full pawn move still took the wrist to 94.5-95.2 deg
+  (vertical grasps next to the arm need more wrist flex than the hover); at 2.5 the planner tilts the jaw a few
+  degrees where vertical does not fit and e7e5, a7a5, h7h5, g8f6, leave home and the low hover all pass (wrist
+  <= 93.9). `clock` set false (no chess clock on the table; the long-arm config pressed one after every move).
 - After both fixes, in the twin with the runner's own floor: low hovers at 35 / 25 / 15 mm reach exactly their
   height, wrist flex <= 94.0, roll stays -95..-88 deg; every check passes.
 
@@ -220,11 +236,114 @@ layer.
 - `joint_test.py` then refused its own plan: the return leg ended at the start pose, which sits ~0.3 deg beyond the
   shoulder's lower limit (the arm rests ON its stop: -104.2 vs limit -103.9). A move may start outside the limits but
   must end inside, so the return leg now ends at the start pose clipped into the limits.
+- 13:5x: the next low-hover attempt found the arm limp at the parking pose (torque off on all six: power cycled or
+  LeLab between runs), so connect took the limp path into LeRobot's `configure()`; its first torque-off write got
+  "no status packet" from the shoulder (id 2) and aborted (LeRobot writes are tried once). Pings right after: 50/50 on
+  every servo. The limp path now retries `configure()` up to 3 times (safe: the arm is already limp).
 - Bus quality (read-only): 200/200 pings per servo at 12.2-12.4 V; `ik_chess/real/bus_stress.py` (30 s, ~55 000
   reads at 61 Hz, 3 servos holding): 0 failed reads, 8 odd values (temperature/voltage jumps on the two limp servos).
   The bus is clean at rest; the garbled packets (the 103 C read, the elbow's bad status packet) came while motors
   moved or fell: motor-current noise on the data line or a connector that misbehaves when the arm moves. Worth
   checking the 3-pin cables at the elbow and wrist.
+
+## Finding a piece: silhouettes vs YOLO (14:00-14:15)
+
+- The silhouette finder (`find_pieces.py`, empty-board reference + two-view hull + axis fit) said "white PAWN on d5,
+  23.5 mm tall, 7.8 / 10.4 mm off centre". The piece was a QUEEN (50 mm). The empty reference was an hour old and the
+  light had drifted (difference thresholds 62 / 39 vs 18 / 19 when fresh): the top of the white queen on light squares
+  vanished from the overhead silhouette, so height and centre were both wrong.
+- Andrew's YOLO11s release (`gh release download yolo11s-pieces-v1`; Ultralytics installed `--no-deps` into
+  `.yolo_pkgs/`, AGPL, not in the venv). On the full 1280 px frames: tight boxes, wrong classes (overhead K 0.21, side
+  Q 0.32). On a crop around the board (pieces twice as large at imgsz 640) and with the side camera rotated upright
+  (rotation chosen from the extrinsics: world up points up): side Q 0.82-0.88 (right), overhead N 0.86 / K 0.71
+  (wrong: it never saw a straight-down view).
+- Location from the boxes: the box of a piece standing at (x, y) is predictable from the MEASURED profile (radius per
+  5 mm slice + height) and the calibrated cameras, so (x, y) is fitted until the predicted boxes match the detected
+  ones in both views (rms 2.4-2.8 mm). Type = the measured profile with the best box fit, minus a vote of 2.0 mm x
+  confidence for the side camera's YOLO class (0.3 mm for the overhead's). d5 queen: queen, margin 2.1 mm over king.
+  No empty-board reference needed, so lighting drift does not matter.
+- Result (`runs/yolo_20261121_141404/`): white queen on d5, 1.0 / 1.3 mm from the square centre; the overlays put the
+  fitted base on the piece in both views.
+
+## Camera colour (14:12)
+
+- The overhead C920 was locked at white_balance_temperature 2000 K (its minimum: blue/cyan) with gain 255 (maximum):
+  the light squares clipped at 255 in all channels. The side Sonix: 4600 K under green-tinted room light (BGR of the
+  light squares 195 / 247 / 187).
+- `white_balance.py`: per camera, bisect brightness (overhead gain 127 at exposure 156; side exposure 229 at gain 0)
+  until the light squares' brightest channel is 200, sweep the white-balance temperature (overhead 4300 K, side
+  3300 K were the most neutral), then per-channel gains make the light squares neutral grey (side: R x1.37, G x0.86:
+  the green tint a temperature cannot remove). Saved in `calib/camera_color.json`; `find_pieces.grab` and the
+  session's cameras (`cameras.open_rig`) set the controls on open and apply the gains to every frame.
+- The silhouette finder's empty-board reference must be retaken after this (`find_pieces.py --save_empty`).
+
+## Reach (14:10, `scripts/nov21/reach_map.py`, `runs/reach_queen_d5.txt`)
+
+Queen from d5 to every square, planned on the twin and checked by the safety layer:
+```
+1 x x x x x x x x      rank 1: 372-388 mm from the arm base, no IK for any heading/tilt
+2 O O x ! O O O O      c2: placed but the twin's check found it not standing on c2; d2: wrist flex 94.4 deg (limit)
+3 O O O O O O O O
+4 O O O O O O O O
+5 O O O . O O O O
+6 O x O O O O O O      b6: same twin check as c2
+7 O O O O O O O O
+8 O O O O O O O O
+  a b c d e f g h
+```
+For a game the robot (black) must reach every square: rank 1 needs the board ~25 mm closer to the arm, or the arm
+moved toward the board, or a longer reach (tilted grasps already tried).
+
+## First real grasp: Qd5-a2 missed (14:18, `runs/20261121_141803/`)
+
+- Detection was right (queen on d5, 1.3 / 0.7 mm off centre; the measured position's rings sit on the real queen in
+  both camera videos). The plan was right in the twin: the planner's TCP is the FIXED pad, placed 2.8 mm off the
+  piece surface (TCP 13 mm from the queen's centre), and the arm got there (measured vs commanded TCP 2-3 mm).
+- The jaw closed to -9.2 deg (fully closed) instead of stalling at the planned -2.5 deg: "closed on nothing", abort,
+  torque held. The queen was not touched. Side camera: the jaws came down beside the queen.
+- Drawing the twin's gripper (FK of the logged joints) into the recorded overhead and side frames shows the model
+  gripper visibly offset from the real one at the hover above d5 and at the grasp, so the arm <-> camera model is off
+  by more than the grasp tolerance at this pose (far reach 260 mm, tilted jaw, wrist roll -155 deg); the touch fit was
+  ~4-5 mm near the vertical poses it was measured in.
+- Not a moved arm: the arm base and the side camera are where they were since 12:53 (phase correlation of the base
+  region in every run's first side frame: < 0.4 px).
+- Grasp tolerance (fixed pad 2.8 mm off the piece, jaw opened 9 mm beyond the diameter): about -2.8 / +6 mm along the
+  jaw axis, roughly the piece radius (6-8 mm at a queen's grasp height) across it. An open-loop arm with a 4-5 mm
+  model needs a closer look before closing: the wrist camera (it sees the queen clearly between the jaws in the
+  recording) measures the piece relative to the gripper, which cancels most of the arm model error.
+
+## Wrist hand-eye calibration (14:30-15:00)
+
+- Tools: `handeye_capture.py` (hands-free, headless: views save themselves when the arm is still and the pose is new;
+  browser preview), `run.py handeye-auto` (the ARM replays the most varied hand-held poses itself: straight joint
+  moves, twin collision check, >= 40 mm above the sheet, via the ready pose when blocked, safety-validated),
+  `handeye_fit.py` (bundle adjustment of the camera mount, the sheet pose and shoulder-lift / elbow / wrist-flex
+  corrections; then the fixed cameras' photos of the same sheet measure their registration against the arm),
+  `apply_handeye.py` (joint corrections + ONE rigid correction for both fixed cameras and the board model + mount).
+- First try: the sheet was carried in front of a still arm (25 views, identical joints). The tool now saves a view
+  only if the ARM moved.
+- Hand-held free drive (100 views): every view carries ~2 deg of noise (relative rotations from FK vs from the camera
+  disagree by 2.2 deg median, not tied to any joint; ratio 1.000, so no scale or sign error); split halves put the
+  mount 10-18 mm apart. Hand forces bend the plastic links. Not usable for a grasp-grade calibration.
+- Checked and ruled out on the way: the sheet moving (side camera: 0.1 mm), the camera riding on the moving jaw (the
+  jaw opening 15 deg does not move the view: the camera is on the fixed jaw), joint sign flips, sheet scale, link
+  lengths (+-10 mm free: no improvement).
+- Self-driven capture 1 (24 views, x0.25): per-view noise 0.8 deg. Fit: 22.7 px rms with the arm model as it is,
+  7.4 px (~3 mm) with corrections shoulder lift +0.3, elbow +2.8, wrist flex +4.6 deg. Both fixed cameras put the
+  sheet ~21 mm (13.5, -16.2 mm, 3.5 deg) from where the arm puts it, agreeing with each other to 1.5 mm.
+- Check on the failed Qa2 recording: projected into the wrist frames, the fixed-camera queen sits a queen-width
+  beside the real one; after the correction (computed from the sheet only) it sits on it. That is the grasp miss.
+
+## Full speed broke the wrist (14:53, `runs/20261121_145314/`)
+
+- Every run before was x0.25. The first x1 run aborted 1.2 s into leave home: "tracking error 25.6 deg". At x1 leave
+  home asks the wrist flex for 92 deg/s (the 1.6 rad/s cap, a long-arm default) while it lifts the gripper; the
+  servo overloaded (80 % torque for 200 ms), and `Unloading_Condition` 44 includes overload, so it switched its torque
+  OFF. Read-only scan afterwards: all servos torque off, status 0, 33-36 C.
+- The process then crashed (core dump) and lost the joint log: the recorder now flushes it every 10 ticks and at an
+  abort.
+- `max_speed_rad_s` 0.8 (46 deg/s) in `calib/ik_real.json`: x1 leave home now peaks at 46 deg/s on the wrist flex,
+  what x0.25 runs did all day.
 
 ## Learnings
 
@@ -242,3 +361,13 @@ layer.
 9. LeRobot's connect assumes the arm is at rest and drops torque: never reconnect while the arm holds a pose
    elsewhere unless the driver keeps torque on (fixed in `LeRobotDriver.connect`).
 10. Register reads can glitch while motors work; act only on repeated readings.
+11. A silhouette method that needs an empty-board reference breaks within an hour of lighting drift; a learned
+    detector's boxes plus the measured piece sizes give the 3D position without one.
+12. Off-the-shelf piece detectors: trust their boxes more than their classes on a new rig; crop to the board and
+    rotate the views upright before trusting either. The view closest to the training angle votes on the type.
+13. Check the cameras' white balance and gain, not just exposure: "locked" settings can be locked at a bad value.
+14. Calibrate with the arm holding its own poses, not hand-guided: hand forces bend a plastic arm by degrees.
+15. A touch calibration with the jaw vertical can fit its own touches to 4-5 mm and still be 2 cm off elsewhere;
+    check it from a different direction (here: the wrist camera on a fixed sheet).
+16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
+    under load, and its servos turn torque OFF on overload.

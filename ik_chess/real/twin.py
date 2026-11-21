@@ -18,6 +18,7 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
+PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
 
 
@@ -59,6 +60,9 @@ class RecSkills(Skills):
     ckpts: list
 
     def _close(self, g_open, rate=0.6):
+        # hold still before closing: the real servos trail the plan (2-3 mm at x0.25 on 2026-11-21, more at full
+        # speed), and the planner itself waits only 50 ms; the jaw must close where the arm IS, not where it is going
+        self.srv.wait(PRE_CLOSE_S)
         hold = super()._close(g_open, rate)
         if hold is not None:
             self.ckpts.append((len(self.rec) - 1, float(hold), f"grasp {self.held or ''}".strip()))
@@ -279,11 +283,12 @@ class Twin:
             return self._finish("go home", t0, False, str(e))
         return self._finish("go home", t0)
 
-    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5) -> Plan:
-        """Straight joint-space move (rest <-> ready), collision-checked against the twin scene."""
+    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
+        """Straight joint-space move (rest <-> ready), collision-checked against the twin scene. `empty=True`: no
+        pieces on the board (they are parked far away, as in plan_hover)."""
         t0 = time.time()
         self._offsets = {}
-        self._begin(q_start, board or chess.Board())
+        self._begin(q_start, board or chess.Board(), stash=empty)
         q0, q1 = np.asarray(q_start, float), np.asarray(q_goal, float)
         n = max(2, int(np.ceil(np.abs(q1[:5] - q0[:5]).max() / 0.03)))
         samples = [q0 + (q1 - q0) * i / n for i in range(1, n + 1)]

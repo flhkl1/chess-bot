@@ -1,0 +1,34 @@
+[
+ {
+  "square": "d5",
+  "piece": "pawn",
+  "colour": "white",
+  "height_mm": 23.5,
+  "offset_mm": [
+   7.8,
+   10.4
+  ],
+  "centre_mm": [
+   -3.5,
+   269.8
+  ],
+  "brightness": 253.0,
+  "axis_fit_rms_mm": 1.86,
+  "radii_mm": [
+   null,
+   3.6,
+   8.0,
+   3.8,
+   1.8
+  ],
+  "margin": 3.57,
+  "scores": {
+   "pawn": 4.51,
+   "knight": 11.92,
+   "bishop": 9.26,
+   "rook": 8.08,
+   "queen": 16.36,
+   "king": 17.92
+  }
+ }
+]
