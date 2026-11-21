@@ -388,6 +388,13 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   follows the closing command at < 40 % of its speed for 2 ticks; from then the jaw command is held at contact - 1 deg
   (`grip_squeeze_deg` 1.0) for the whole carry, until the plan opens it. On the 15:32 log: contact at t 22.38, -1.6 deg,
   held at -2.6.
+- 15:36 (`runs/20261121_153648/`): the first contact detector was broken: the servo starts moving the jaw a tick or
+  two late, so at the very start of the closing the jaw "followed at < 40 %" and it declared contact at 5.8 deg (open)
+  and held the jaw open; the queen was never gripped, and the grasp check passed an open jaw. Fixed: contact only
+  counts after the jaw has closed >= 1.5 deg; the grasp check also needs the jaw to have closed >= 2 deg. Checked
+  this time BEFORE the arm: the detector on the 15:24 / 15:32 / 15:36 logs (contact -1.25 / -1.55 / none), and the
+  real Qa2 plan streamed through the replayer to a mock gripper fitted to the logs (late start, lag, contact -1.4,
+  pad compression 0.22 deg/deg): contact -1.5, held at -2.5 for the carry, released at a2; with no piece it aborts.
 - Near-misses on the way: the arm put back on its rest by hand sat 4.4 / 3.2 deg off the parking pose (base); the
   planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
   off (a small checked joint move).

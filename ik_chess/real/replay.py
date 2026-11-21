@@ -60,7 +60,7 @@ class Replayer:
         checks = []
         t_next, bad_since = self.clock(), None
         corr, prev, qm = np.zeros(6), None, None
-        jaw_cap, jaw_hist, contact = None, [], None
+        jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         for i, q in enumerate(plan.traj):
             try:
                 self.estop.check()
@@ -75,9 +75,17 @@ class Replayer:
                 elif not holding:
                     corr *= 0.9
                 q_send = np.clip(q + corr, self.lim.lo, self.lim.hi)
+            if qm is not None and prev is not None:
+                if q[5] < prev[5] - 1e-6 and close_from is None:
+                    close_from = float(qm[5])                        # where the jaw was when the plan began to close
+                elif q[5] > prev[5] + 1e-6 and jaw_cap is None:
+                    close_from = None                                # the plan opens the jaw again
             if self.grip_squeeze is not None and qm is not None:
                 jaw_hist = (jaw_hist + [(float(q[5]), float(qm[5]))])[-3:]
-                if jaw_cap is None and len(jaw_hist) == 3:
+                # only after the jaw has really moved (>= 1.5 deg): 15:36 the servo's start-up lag at the open jaw
+                # (5.8 deg) looked like contact and the jaw was held open
+                moved = close_from is not None and close_from - float(qm[5]) >= np.radians(1.5)
+                if jaw_cap is None and moved and len(jaw_hist) == 3:
                     dc = [jaw_hist[k + 1][0] - jaw_hist[k][0] for k in range(2)]     # commanded jaw steps
                     dm = [jaw_hist[k + 1][1] - jaw_hist[k][1] for k in range(2)]     # measured jaw steps
                     # contact: the plan is closing but the jaw follows at < 40 % of the commanded speed for 2 ticks
@@ -121,7 +129,10 @@ class Replayer:
                 thr = hold + self.grip_margin
                 if hold - float(q[5]) > 2 * self.grip_margin:          # the plan squeezes well past the stall
                     thr = min(thr, 0.5 * (hold + float(q[5])))
-                ok = jaw > thr
+                # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the
+                # plan began to close (15:36: a false contact held it at 4.8 deg, 1 deg from open, and that passed;
+                # real grasps of the queen closed 7-9 deg)
+                ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 checks.append((label, ok, jaw))
                 self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
