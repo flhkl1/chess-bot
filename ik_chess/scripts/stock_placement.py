@@ -71,6 +71,42 @@ def square_polar(L, pan_xy, fwd):
     return out
 
 
+def class_clearances(mo, qs6, target):
+    """Smallest distance (m, capped at the 20 mm collision margin) along the descent `qs6` (joint paths incl. jaw) split by what the arm is near:
+    (a) the grasped piece (pad margin), (b) every OTHER piece (neighbours), (c) the board slab / trays / clock and the table (floor for the distal geoms)."""
+    import mujoco
+    cl, w = mo.cl, mo.w
+    A = set(cl.arm_g.tolist())
+    T = set(cl.piece_g[target].tolist())
+    N = set()
+    for n, gs in cl.piece_g.items():
+        if n != target:
+            N |= set(gs.tolist())
+    S = set(cl.static_g.tolist())
+    best = dict(target=0.02, neighbours=0.02, static=0.02, floor=1.0)
+    for q in mo.densify(qs6):
+        pd = cl.pd
+        pd.qpos[:] = w.d.qpos
+        for a_, v in zip(cl.rb["qadr"], q):
+            pd.qpos[a_] = v
+        mujoco.mj_kinematics(cl.pm, pd)
+        mujoco.mj_collision(cl.pm, pd)
+        c = pd.contact
+        for i in range(pd.ncon):
+            g1, g2 = int(c.geom1[i]), int(c.geom2[i])
+            for ga, go in ((g1, g2), (g2, g1)):
+                if ga in A:
+                    d = float(c.dist[i])
+                    if go in T:
+                        best["target"] = min(best["target"], d)
+                    elif go in N:
+                        best["neighbours"] = min(best["neighbours"], d)
+                    elif go in S:
+                        best["static"] = min(best["static"], d)
+        best["floor"] = min(best["floor"], cl.floor_clear(pd))
+    return {k: round(v * 1000, 2) for k, v in best.items()}
+
+
 # ---------------------------------------------------------------- stage A: screening with the radial bands -------------------------------------------------
 def run_screen(a):
     band = json.loads(Path(a.band).read_text())
@@ -133,6 +169,17 @@ def run_verify(a):
     tw, cfg = make_twin(a.raise_mm * 1e-3, bm)
     w, mo, L = tw.w, tw.mo, tw.L
     mo.tilts = tuple(t for t in mo.tilts if abs(t) <= 15.0)
+    if a.knight_gh_mm:                       # grasp the knight at this height above the board (mm) instead of the planner's choice
+        from ik_chess.motion import radius_at
+        _spec = mo.spec
+
+        def spec(n, _s=_spec):
+            typ, gh, rg, hh = _s(n)
+            if typ == "knight":
+                gh = a.knight_gh_mm * 1e-3
+                rg = radius_at(typ, gh, L.piece_scale, L.piece_set)
+            return typ, gh, rg, hh
+        mo.spec = spec
     board = chess.Board()
     tw.player.reset(board)
     pan = np.asarray(tw.kin.pan_xy, float)
@@ -189,6 +236,11 @@ def run_verify(a):
                     lowp = P[P[:, 2] < book_top]
                     if len(lowp):
                         keepout = min(keepout, float(np.linalg.norm(lowp[:, :2] - pan, axis=1).min()) * 1000)
+                try:
+                    cell["classes_mm"] = class_clearances(mo, mo.with_g(qs, plan["g_open"]), name)
+                except Exception as e_:
+                    cell["classes_mm"] = {"err": str(e_)[:60]}
+                cell["gh_mm"] = round(float(plan.get("gh", 0.0)) * 1000, 2)
                 cell["ok"] = (not cell["blocked"]) and abs(cell["tilt"]) <= 15.0 + 1e-9 and cell["wrist_margin_deg"] >= cfg.wrist_stop_margin_deg - 0.25 and cell["clear_mm"] >= mo.min_clear * 1000 - 1e-6 and cell["nb_mm"] >= mo.nb_min * 1000 - 1e-6
             out["cells"][f"{typ}:{s}"] = cell
             w.put(name, start_xy[name][:2], 0.0)
@@ -202,6 +254,15 @@ def run_verify(a):
                           min_wrist_margin_deg=min((c["wrist_margin_deg"] for c in cells), default=None), max_tilt=max((abs(c["tilt"]) for c in cells), default=None),
                           r_range_mm=[min((c["r_mm"] for c in cells), default=None), max((c["r_mm"] for c in cells), default=None)],
                           failing=[k for k, v in out["cells"].items() if not v.get("ok")])
+    nb = [(k, v["classes_mm"]["neighbours"]) for k, v in out["cells"].items() if v.get("ok") and "neighbours" in v.get("classes_mm", {})]
+    st = [(k, v["classes_mm"]["static"]) for k, v in out["cells"].items() if v.get("ok") and "static" in v.get("classes_mm", {})]
+    tg = [(k, v["classes_mm"]["target"]) for k, v in out["cells"].items() if v.get("ok") and "target" in v.get("classes_mm", {})]
+    fl = [(k, v["classes_mm"]["floor"]) for k, v in out["cells"].items() if v.get("ok") and "floor" in v.get("classes_mm", {})]
+    out["summary"]["real_world"] = dict(
+        n=len(nb), neighbours_ge3=round(sum(1 for k, x in nb if x >= 3) / max(len(nb), 1), 3), neighbours_ge5=round(sum(1 for k, x in nb if x >= 5) / max(len(nb), 1), 3),
+        neighbours_min=min((x for k, x in nb), default=None), worst_neighbours=sorted(nb, key=lambda t: t[1])[:12],
+        target_pad_min=min((x for k, x in tg), default=None), worst_target=sorted(tg, key=lambda t: t[1])[:8],
+        static_min=min((x for k, x in st), default=None), worst_static=sorted(st, key=lambda t: t[1])[:8], floor_min=min((x for k, x in fl), default=None))
     Path(a.out).write_text(json.dumps(out, default=float))
     print(json.dumps(out["summary"]), json.dumps(out["park"]), "book_keepout_mm", out["book_keepout_mm"])
 
@@ -216,7 +277,7 @@ def main():
     v = sub.add_parser("verify")
     v.add_argument("out")
     v.add_argument("--raise-mm", type=float, default=43.1), v.add_argument("--dx", type=float, default=0.0), v.add_argument("--dy", type=float, default=0.0), v.add_argument("--yaw", type=float, default=0.0)
-    v.add_argument("--types", default="KQRBNP"), v.add_argument("--squares", default=None)
+    v.add_argument("--types", default="KQRBNP"), v.add_argument("--squares", default=None), v.add_argument("--knight-gh-mm", type=float, default=None)
     a = ap.parse_args()
     (run_screen if a.cmd == "screen" else run_verify)(a)
 
