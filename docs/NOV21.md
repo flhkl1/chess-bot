@@ -25,7 +25,8 @@ cameras, not assumed.
 | Dry-run plans (rung 0) | every move type except promotion |
 | Parking pose = the arm's own upright rest | done |
 | First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
-| Elbow load test | written (`ik_chess/real/joint_test.py`), dry run passes, not run yet. Start check covers only lift / elbow / wrist flex (the loaded joints); `--start_deg` for dry runs from a given pose |
+| Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
+| Elbow speed test | next: the same path at increasing speed |
 
 ---
 
@@ -134,9 +135,16 @@ layer.
   (Max_Torque_Limit 1000, Protection_Current 310, Overload_Torque 80 %, Protective_Torque 20 %, Protection_Time 200);
   status 0, 30 C, 12.3 V. So it is not a leftover gripper limit. The registers do explain "straight up failed":
   sustained load above 80 % drops the servo to 20 % torque.
-- Open question: is the real elbow load far above the model (wrist camera, cables, gearbox friction after the
-  earlier failure) or is the servo degraded? Next: `joint_test.py --path leave_home` (stages of the failing path,
-  holds, per-servo load/current/temperature/status).
+- 13:19, `joint_test.py --path leave_home` (the failing path in 10 % stages, fastest joint 5 deg/s, 2 s holds,
+  elbow ~3 deg/s): PASS out and back. Elbow lag 2.0-3.1 deg at the end of each hold, <= 4.0 deg while moving;
+  Present_Load 104-164 (10-16 % of max) going out, matching the twin's 0.33-0.44 N.m (15 % of 2.94 N.m = 0.44);
+  coming back the elbow load drops to 2-4 % (gravity helps) while the shoulder's rises to ~15 %. 32-33 C, Torque_Limit
+  1000 throughout, status 0. So the elbow servo delivers its torque and the model's load is right.
+- What differs from the failed run is SPEED: there the runner's slow mode (x0.25 of 1.6 rad/s) commanded the elbow at
+  ~23 deg/s. Hypothesis: LeRobot's `max_relative_target` (6 deg) caps how far the goal may lead the measured position,
+  and with P_Coefficient 16 a 15 % gravity load already costs ~3 deg of lag at rest; at speed the elbow needs more
+  than a 6 deg lead gives, falls behind and never catches up. Next: the same path at increasing speeds to find the
+  threshold, then decide between slower joint speeds, a larger `max_relative_target_deg`, or a higher elbow P gain.
 
 ---
 
