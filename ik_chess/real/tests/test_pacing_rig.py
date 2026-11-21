@@ -145,3 +145,8 @@ def test_low_hover_has_no_corner_dip_and_no_wrist_spin(rig, height_mm):
     from real.safety import retime
     plan2, scale = retime(plan, s.base_lim, 1.0)
     assert validate_trajectory(plan2.traj, plan2.dt, s.base_lim, tw.tcp_of, scale, start_q=plan2.traj[0]) == []
+
+
+def test_the_stock_arm_time_law_plans_to_at_most_0_6_of_stall(rig):
+    _, tw, _, _ = rig
+    assert tw.srv._torque_model().frac <= 0.6 + 1e-9
