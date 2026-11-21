@@ -59,6 +59,17 @@ def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float 
     if start_q is not None and np.abs(traj[0, :5] - np.asarray(start_q)[:5]).max() > start_tol:
         bad.append(f"start pose is {np.degrees(np.abs(traj[0, :5] - np.asarray(start_q)[:5]).max()):.1f} deg from the arm")
     below, above = traj < lim.lo - 1e-9, traj > lim.hi + 1e-9
+    # Starting outside the limits (the arm rests on its own stops, beyond the planner model's range) is allowed while
+    # that joint only moves back towards the range: a leading run of out-of-range ticks that never moves further out.
+    for j in range(6):
+        for mask, sign in ((below, 1.0), (above, -1.0)):
+            if not mask[0, j]:
+                continue
+            if mask[:, j].all():
+                continue                     # never gets back into range: rejected below
+            n = int(np.argmin(mask[:, j]))   # first tick back inside
+            if np.all(sign * np.diff(traj[:n + 1, j]) >= -1e-9):
+                mask[:n, j] = False          # recovering into range: fine; anything after re-entry is checked as usual
     for j in range(6):
         if below[:, j].any() or above[:, j].any():
             k = int(np.flatnonzero(below[:, j] | above[:, j])[0])
@@ -73,12 +84,30 @@ def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float 
     if lim.lock_gripper is not None and np.abs(traj[:, 5] - lim.lock_gripper).max() > 0.02:
         bad.append("hover mode: gripper command changes")
     stride = max(1, len(traj) // 4000)
-    for k in range(0, len(traj), stride):
+    lo_b = np.array([lim.ws_xy[0], lim.ws_xy[2], lim.ws_z[0]]); hi_b = np.array([lim.ws_xy[1], lim.ws_xy[3], lim.ws_z[1]])
+    box_dist = lambda p: float(np.linalg.norm(np.maximum(lo_b - p, 0) + np.maximum(p - hi_b, 0)))   # noqa: E731
+    # A start outside the box (the arm parked upright above it) is allowed while the TCP gets no more than 5 mm further
+    # outside than where it started (a joint-space move off a stop can rise a little first), and it must end inside.
+    entering, d0 = None, None
+    ticks = list(range(0, len(traj), stride))
+    if ticks[-1] != len(traj) - 1:
+        ticks.append(len(traj) - 1)          # always check the last tick: a trajectory must END inside the box
+    box_bad = False
+    for k in ticks:
         p = tcp_of(traj[k, :5])
-        if not (lim.ws_xy[0] <= p[0] <= lim.ws_xy[1] and lim.ws_xy[2] <= p[1] <= lim.ws_xy[3]
-                and lim.ws_z[0] <= p[2] <= lim.ws_z[1]):
-            bad.append(f"TCP {np.round(p, 3).tolist()} outside the workspace box at tick {k}")
-            break
+        dist = box_dist(np.asarray(p, float))
+        if k == 0:
+            entering, d0 = dist > 0, dist
+        if dist > 0 and not box_bad:
+            if not (entering and dist <= d0 + 0.005):
+                bad.append(f"TCP {np.round(p, 3).tolist()} outside the workspace box at tick {k}"
+                           + (" (moving away from it)" if entering else ""))
+                box_bad = True
+            elif k == len(traj) - 1:
+                bad.append(f"TCP {np.round(p, 3).tolist()} outside the workspace box at the end of the trajectory")
+                box_bad = True
+        elif dist == 0:
+            entering = False
         if lim.z_floor is not None and p[2] < lim.z_floor - 1e-4:
             bad.append(f"hover mode: TCP z {p[2]*1000:.0f} mm below the floor {lim.z_floor*1000:.0f} mm at tick {k}")
             break

@@ -16,13 +16,14 @@ from . import paths  # noqa: F401
 
 
 class Units:
-    def __init__(self, ours_calib: dict | None = None, theirs_calib: dict | None = None, residual: dict | None = None):
+    def __init__(self, ours_calib: dict | None = None, theirs_calib: dict | None = None, residual: dict | None = None,
+                 gripper_map: str = "raw"):
         from arm import mapping as J          # Kripner's (model, so101_follower_calib.json)
         from joint_bridge import JointBridge
         self.J = J
         if theirs_calib is None:
             theirs_calib = json.loads(Path(J.CALIB_PATH).read_text())
-        self.bridge = JointBridge(ours_calib if ours_calib is not None else theirs_calib, theirs_calib, residual)
+        self.bridge = JointBridge(ours_calib if ours_calib is not None else theirs_calib, theirs_calib, residual, gripper_map)
 
     @classmethod
     def from_config(cls, cfg):
@@ -34,14 +35,17 @@ class Units:
             raise FileNotFoundError(f"{ours} is missing: run lerobot-calibrate for the follower first")
         res = Path(cfg.joint_residual)
         load = lambda p: {k: v for k, v in json.loads(Path(p).read_text()).items() if not k.startswith("_")}  # noqa: E731
-        return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None)
+        return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None, cfg.gripper_map)
 
     def joint_limits_rad(self):
         """(lo5, hi5) in model radians of the arm's own LeRobot calibration range (what the servos can reach)."""
-        from model import MOTOR_NAMES
-        arm = MOTOR_NAMES[:5]
-        lo = self.J.q_mjcf_from_ticks({m: self.bridge.ours[m]["range_min"] for m in arm})
-        hi = self.J.q_mjcf_from_ticks({m: self.bridge.ours[m]["range_max"] for m in arm})
+        # Through the same conversion as the joint readings (from_lerobot), so the joint offsets (residual_deg) shift the
+        # limits exactly as they shift the readings: a joint resting on its stop reads as on the limit, not beyond it.
+        from joint_bridge import ARM, MAX_RES
+        ours = self.bridge.ours
+        deg = lambda m, t: (t - (ours[m]["range_min"] + ours[m]["range_max"]) / 2.0) * 360.0 / MAX_RES   # noqa: E731
+        obs = lambda key: {**{f"{m}.pos": deg(m, ours[m][key]) for m in ARM}, "gripper.pos": 0.0}         # noqa: E731
+        lo, hi = self.from_lerobot(obs("range_min"))[:5], self.from_lerobot(obs("range_max"))[:5]
         return np.minimum(lo, hi), np.maximum(lo, hi)
 
     def to_lerobot(self, q6) -> dict:

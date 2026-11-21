@@ -47,11 +47,19 @@ def check_orientation(bm, robot_color: str) -> None:
 
 def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
     """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, clock_center [x, y],
-    clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set.
+    clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set,
+    hinge_gap (folding board: extra gap between ranks 4 and 5, metres; board_model.square_mm must then be the true square),
+    arm_raise (the arm's base height above the table, metres; every calibration file must be in the frame it defines),
+    piece_profiles (path of measure_pieces.py output: plan with the measured set at scale 1 instead of a board-scaled one).
     The board pose comes from the model; the default tray/clock placement is the planner's `layout_for`."""
     check_orientation(bm, robot_color)
     setup = dict(setup or {})
     setup.pop("_warnings", None)
+    prof = setup.pop("piece_profiles", None)
+    if prof:                       # camera-measured pieces: true size, independent of the board
+        from ik_chess.geometry import register_piece_profiles
+        setup["piece_set"] = register_piece_profiles(prof)
+        setup.setdefault("piece_scale", 1.0)
     sq = bm.square_mm / 1000.0
     # Planner convention (yaw 0): files run towards -X. The model's files direction fixes the yaw for either colour.
     phi = np.degrees(np.arctan2(bm.files_dir[1], bm.files_dir[0]))
@@ -62,7 +70,7 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
               border=(bm.border_mm / 1000.0 if bm.border_mm else base.border),
               piece_scale=float(setup.pop("piece_scale", base.piece_scale)))
     for k in ("tray_gap", "tray_pitch", "tray_cols", "tray_rows", "button_dx", "button_travel", "button_protrude",
-              "clock_yaw_deg", "piece_set"):
+              "clock_yaw_deg", "piece_set", "hinge_gap", "arm_raise"):
         if k in setup:
             kw[k] = setup[k]
     for k in ("clock_center", "clock_size"):

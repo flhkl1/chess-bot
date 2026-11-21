@@ -1,0 +1,154 @@
+# 2026-11-21: IK-only chess on the STOCK SO-101 with a small folding board
+
+Branch `nov21`, started from `origin/ik-real` (d4da652d). This file is the running record of what changed and what we
+learned; it is updated as the work goes on. Jack's untracked lab notebook (`chess-bot/docs/LOG.md` on his PC) has the
+minute-by-minute version.
+
+**Rig (not the one main's docs assume).** Stock SO-101 follower (LeRobot id `New`, 12 V STS3215) + stock leader,
+a small folding magnetic board with a hinge between ranks 4 and 5, the arm standing on a ~43 mm book beside the board.
+Cameras: Logitech C920 (overhead), Sonix USB2.0_CAM1 (side, mounted rotated 90 deg, used as the runner's `diagonal`
+camera), global-shutter wrist camera. No long arm: main's long-arm (+140/+150 mm) choices do not apply.
+
+**Goal.** Play chess with the IK-only runner (`ik_chess/real/run.py`), with the board and pieces measured from the
+cameras, not assumed.
+
+---
+
+## Status
+
+| Step | State |
+|---|---|
+| Lens calibration, all three cameras | done |
+| Cameras <-> arm (ChArUco + jaw-tip touches + joint offsets) | done, ~4-5 mm |
+| Board model from two views (square, hinge gap, height, tilt) | done |
+| Piece set measured from the cameras | done |
+| Dry-run plans (rung 0) | every move type except promotion |
+| Parking pose = the arm's own upright rest | done |
+| First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
+| Elbow load test | written (`ik_chess/real/joint_test.py`), dry run passes, not run yet |
+
+---
+
+## What changed in the code
+
+| File | Change | Why |
+|---|---|---|
+| `src/robot/joint_bridge.py`, `ik_chess/real/driver.py`, `ik_chess/real/config.py` | `gripper_map: "percent"` (closed->closed, open->open) next to the default raw-tick passthrough | our gripper was homed ~758 ticks away from Kripner's: raw passthrough made "closed" = 52 % open |
+| `ik_chess/real/driver.py` `Units.joint_limits_rad` | LeRobot-range limits now go through `from_lerobot` | the joint offsets (`joint_residual_deg`) shifted readings but not limits: a joint on its stop looked out of range |
+| `ik_chess/real/safety.py` `validate_trajectory` | a trajectory may START outside the joint limits / TCP box if it only moves back toward them (joints monotonic; TCP never > 5 mm further out) and ENDS inside | the arm rests on its stops, beyond the sim model's joint ranges; the old check refused to move it at all |
+| `ik_chess/ik_chess/geometry.py` `Layout` | `hinge_gap` (folding board: ranks 5-8 shifted by the gap), `arm_raise` (arm base height above the table; was a fixed 5.5 mm), `register_piece_profiles` | small folding board; arm on a book (board top 21 mm BELOW the arm base); camera-measured pieces |
+| `ik_chess/ik_chess/scene.py` | robot frame placed at `L.arm_raise` | same |
+| `ik_chess/real/boardlayout.py` | setup keys `hinge_gap`, `arm_raise`, `piece_profiles` | same |
+| `ik_chess/real/config.py`, `ik_chess/real/twin.py` | `home_q_deg`: the parking pose (every run starts/ends there) is configurable; Twin sets `arm.HOME_Q` in place | the sideways-rotated HOME_Q only existed to keep the LONG arm out of the overhead camera |
+| `ik_chess/real/tests/test_safety_replay.py` | tests for the start-outside rules | |
+
+New tools (all in `ik_chess/real/`, run from the repo root with the env prelude below):
+
+| Tool | What it does |
+|---|---|
+| `touch_live.py` | free-drive touch logger: live tip position, typed corner labels, logs joint angles too |
+| `fit_touch_offsets.py` | fits the ChArUco sheet pose AND joint offsets (lift, elbow, wrist flex, tool length) to the touches, with flat-sheet / vertical-jaw priors, leave-one-out errors |
+| `measure_pieces.py` | piece heights + radius profile from the two fixed cameras (empty vs pieces frames, visual hull, per-view silhouette widths) -> `calib/piece_profiles.json` |
+| `park_guide.py` | free-drive guide into the parking pose with a live render (now vs target) |
+| `servo_scan.py` | READ-ONLY dump of every servo's protection/torque registers and status |
+| `joint_test.py` | staged load test (planner path stages or single-joint steps), logs load/current/temp/status per servo |
+| `src/robot/calib_autocapture.py` | hands-free ChArUco capture; `--max_per_cell` forces coverage of the whole image |
+
+`scripts/nov21/` holds the one-off helpers used today (camera snapshots, focus sweep, exposure lock, the two-view
+ChArUco pose, board and hinge measurement, layout picker for the piece measurement, live browser views). Several have
+paths of this PC and session hard-coded; they are kept as a record of how the numbers were made.
+
+Shell prelude for the runner on this PC: `cd chess-bot-ik-real && source setup/env.sh && export MUJOCO_GL=egl PYTHONPATH=`
+(EGL, not osmesa; PYTHONPATH emptied because Kripner's `chess` package shadows python-chess).
+
+---
+
+## Calibration results (files in `calib/`)
+
+**Cameras (1280x720).** Autofocus OFF and exposure/white balance MANUAL on the fixed cameras (C920 focus 40, exposure
+156; Sonix exposure 300). The C920 forgets its manual exposure VALUE across opens (keeps manual mode): set it on every
+open (`scripts/nov21/grab.py`).
+
+| Camera | RMS | fx | FOV | Distortion model |
+|---|---|---|---|---|
+| C920 overhead | 0.33 px | 939 | 69 x 42 deg | k1 only (views were central; the full model blew up at the edges) |
+| Sonix side (`diagonal`) | 0.47 px | 517 | 102 x 70 deg | full (best held-out error) |
+| wrist (global shutter) | 0.37 px | 493 | 105 x 73 deg | full |
+
+**ChArUco print is scaled:** 7 squares = 199 mm -> 28.43 mm squares (not 30). Measure the print; every metric
+number scales with it.
+
+**Cameras <-> arm.** One ChArUco snapshot from both fixed cameras (two-view check: 0.2 mm on shared corners), then
+12 free-drive jaw-tip touches. Joint offsets fitted (`calib/joint_residual_deg.json`): shoulder_lift +4.31,
+elbow_flex +3.77, wrist_flex -11.68 deg; 3.9 mm rms, 5 mm leave-one-out. With the offsets, the arm's upright rest
+reads exactly on its calibrated stops, which supports them. When a camera is bumped, re-locate it through the other
+(unmoved) camera with one shared ChArUco snapshot: no new touches.
+
+**Board** (`calib/board_model.json`, both views, all 81 lattice points + 49 individually refined inner corners):
+square 27.25 mm, hinge gap 2.1 mm between ranks 4 and 5 (`setup.hinge_gap`), flat to 0.18 mm (the halves are 0.3 deg
+apart), top 16.8 mm above the table, tilted 2.7 deg in the arm's frame (far edge ~10 mm higher; the arm stands on a
+book; not compensated yet). Rank 8 nearest the arm (robot plays Black); the labels match the board's printing.
+
+**Pieces** (`calib/piece_profiles.json`, one isolated white piece per type on squares chosen so no piece overlaps
+another in either camera, fresh empty-board frame, locked exposure):
+
+| Piece | Height (mm) | Narrowest radius (mm) |
+|---|---|---|
+| King | 53 | 6.1 |
+| Queen | 50 | 6.6 |
+| Knight | 40 | 5.1 |
+| Bishop | 36 | 4.5 |
+| Rook | 33 | 6.8 |
+| Pawn | 28 | 4.1 |
+
+Board-scaled defaults would have been king 56, pawn 30 with Kripner's proportions, and pawn grasps failed in the
+sim at that size. Measuring the full start position fails: pieces overlap in both views.
+
+**Parking pose** (`home_q_deg`, read read-only from the servos with torque off): LeRobot deg pan 6.29,
+lift -102.42, elbow 96.26, wflex -99.78, wroll 1.67, gripper 0.55 % (model deg 8.79, -103.71, 87.62, -105.46, 11.93,
+-9.4). Leaving it swings the wrist ~200 deg over the top: `workspace_z_m` = [0.002, 0.42], `workspace_xy_m` y_min
+= -0.03 (the parked TCP sits 5 mm in front of the robot origin).
+
+---
+
+## Dry-run plans (stock arm, measured board + pieces)
+
+OK: pawns on the a, d (across the hinge) and h files, knight, bishop, both rooks, queen, king, capture to the tray,
+en passant, O-O and O-O-O (11.6-20.1 s each). FAILS: promotion (`carry: no clear transport path`; trays and spare
+queen not taught yet). Leave parking pose 6.4 s, hover d4-e5 16.8 s, back 9.6 s at slow speed: all pass the safety
+layer.
+
+---
+
+## Elbow
+
+- 2026-11-21 13:09, first motion: during leave-home (slow) every joint tracked within 2-3 deg except the ELBOW, which
+  followed to ~75 deg then crawled (~7 deg/s vs 23 deg/s commanded); at 21 deg behind the tracking monitor aborted
+  and held. Log: `runs/20261121_130855/`.
+- The twin's gravity torque at the elbow along that path is only 0.33-0.44 N.m (a healthy STS3215 is ~2.9 N.m at
+  12 V); the shoulder carries up to 0.6 N.m in the same moves and tracked fine with the same gains.
+- Earlier, during teleop, the elbow "failed outright" under a large moment arm (Jack).
+- With power and torque off the elbow moves freely (no jam, no snag).
+- `servo_scan.py`: the elbow's protection and torque registers are IDENTICAL to the other arm joints
+  (Max_Torque_Limit 1000, Protection_Current 310, Overload_Torque 80 %, Protective_Torque 20 %, Protection_Time 200);
+  status 0, 30 C, 12.3 V. So it is not a leftover gripper limit. The registers do explain "straight up failed":
+  sustained load above 80 % drops the servo to 20 % torque.
+- Open question: is the real elbow load far above the model (wrist camera, cables, gearbox friction after the
+  earlier failure) or is the servo degraded? Next: `joint_test.py --path leave_home` (stages of the failing path,
+  holds, per-servo load/current/temperature/status).
+
+---
+
+## Learnings
+
+1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
+2. Lock autofocus, exposure and white balance before any photo you will compare; set them on every open.
+3. A dense start position is not measurable by silhouettes from two oblique cameras; isolate one piece per type.
+4. Print scale matters: measure the ChArUco across many squares (199 mm / 7), not one square.
+5. Limp free-drive touches are good to ~4-5 mm; joint offsets need varied poses and priors (flat sheet, vertical
+   jaw) to be stable.
+6. The sim model's joint ranges are not the real arm's; joint offsets must shift limits and readings alike.
+7. The runner's design choices for the long arm (rotated parking pose, 5.5 mm arm raise, 0.30 m box) are rig
+   settings, not constants.
+8. Weak joints show up as tracking aborts; the safety layer did its job (hold, torque on). Check the servo's own
+   registers (read-only) before changing anything.

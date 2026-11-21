@@ -66,6 +66,8 @@ class RecSkills(Skills):
 
 class Twin:
     def __init__(self, cfg, board_model, robot_color=None, seed=0, hw_limits=None):
+        if cfg.home_q_deg is not None:   # the parking pose is shared by planner, session and safety: set it in place, first
+            _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
         self.cfg = cfg
         self.bm = board_model
         self.color = robot_color or cfg.robot_color

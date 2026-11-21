@@ -31,10 +31,15 @@ def _check(calib, who):
 class JointBridge:
     """Arrays of 6 in MOTORS order: 5 arm joints in degrees, then the gripper in 0..100."""
 
-    def __init__(self, ours: dict, theirs: dict, residual_deg: dict | None = None):
+    def __init__(self, ours: dict, theirs: dict, residual_deg: dict | None = None, gripper_map: str = "raw"):
+        """gripper_map: "raw" passes raw ticks through (same physical jaw opening when both arms held the jaw alike
+        while calibrating); "percent" maps closed->closed and open->open (0..100 of each arm's own range), for arms
+        whose gripper was homed at a different jaw opening but whose range sweep went fully closed to fully open."""
         _check(ours, "your")
         _check(theirs, "Kripner's")
-        self.ours, self.theirs = ours, theirs
+        if gripper_map not in ("raw", "percent"):
+            raise ValueError(f"gripper_map must be 'raw' or 'percent', not {gripper_map!r}")
+        self.ours, self.theirs, self.gripper_map = ours, theirs, gripper_map
         self.residual = np.array([float((residual_deg or {}).get(m, 0.0)) for m in ARM])
 
     @classmethod
@@ -55,6 +60,9 @@ class JointBridge:
         for i, m in enumerate(ARM):
             raw = x[i] * MAX_RES / 360.0 + self._mid(src[m])
             out[i] = (raw - self._mid(dst[m])) * 360.0 / MAX_RES
+        if self.gripper_map == "percent":
+            out[5] = x[5]
+            return out
         s, d = src["gripper"], dst["gripper"]
         raw = s["range_min"] + x[5] / 100.0 * (s["range_max"] - s["range_min"])
         out[5] = (raw - d["range_min"]) / (d["range_max"] - d["range_min"]) * 100.0

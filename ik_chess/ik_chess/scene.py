@@ -21,7 +21,7 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
-ARM_RAISE = 0.0055
+ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
 SPARE = {chess.WHITE: "spare_Q_white", chess.BLACK: "spare_Q_black"}
@@ -107,7 +107,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
         _tweak_arm(child)
         cb = next(b for b in child.bodies if b.name == "base")
-        fr = W.add_frame(pos=[rx, ry, ARM_RAISE], quat=_quat_z(np.pi / 2 + np.deg2rad(ryaw)))
+        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=_quat_z(np.pi / 2 + np.deg2rad(ryaw)))
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
     W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")

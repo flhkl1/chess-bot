@@ -136,3 +136,26 @@ def test_timeout():
     r.sleep = lambda s: _t.sleep(0.01)
     with pytest.raises(SafetyAbort, match="timeout"):
         r.run(plan_of(traj))
+
+
+def _path(a, b, n=400):
+    t = np.zeros((n, 6)); t[:, 5] = 0.3
+    t[:, 1] = np.linspace(a, b, n)
+    return t
+
+
+def test_start_outside_joint_range_may_only_move_back_in():
+    lo = lim().lo[1]                                         # -1.9 + margin
+    assert validate_trajectory(_path(lo - 0.15, 0.0), DT, lim(), tcp) == []                       # recovers into range
+    assert any("out of limits" in b for b in validate_trajectory(_path(lo - 0.15, lo - 0.25), DT, lim(), tcp))   # further out
+    assert any("out of limits" in b for b in validate_trajectory(_path(lo - 0.15, lo - 0.05), DT, lim(), tcp))   # never gets in
+    back_out = np.vstack([_path(lo - 0.15, 0.0), _path(0.0, lo - 0.05)])
+    assert any("out of limits" in b for b in validate_trajectory(back_out, DT, lim(), tcp))      # in, then out again
+
+
+def test_start_outside_workspace_box_may_only_approach_and_must_end_inside():
+    box = dict(ws_z=(0.095, 0.105))                          # tcp z = 0.1 + 0.01 * q1: inside for |q1| <= 0.5
+    assert validate_trajectory(_path(1.0, 0.0), DT, lim(**box), tcp) == []                       # comes into the box
+    assert any("workspace" in b for b in validate_trajectory(_path(1.0, 2.0), DT, lim(**box), tcp))   # moves away (> 5 mm)
+    assert any("workspace" in b for b in validate_trajectory(_path(1.5, 0.8), DT, lim(**box), tcp))   # never reaches it
+    assert any("workspace" in b for b in validate_trajectory(_path(0.0, 1.0), DT, lim(**box), tcp))   # starts inside, leaves

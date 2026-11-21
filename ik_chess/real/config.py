@@ -16,6 +16,7 @@ class Config:
     arm: str = "extended"                  # MJCF variant of the twin: stock | extended
     robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
     max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
+    gripper_map: str = "raw"               # joint_bridge: "raw" ticks, or "percent" (closed->closed) if the jaw was homed elsewhere
     # --- cameras (index or path); the diagonal camera is optional ---
     cam_overhead: str | None = "0"
     cam_diagonal: str | None = None
@@ -44,6 +45,8 @@ class Config:
     time_scale: float = 1.0                # 1 = planner speed; --slow forces <= 0.25
     hover_height_m: float = 0.092          # TCP height above the board for --hover (clears a king)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
+    home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
+                                           # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
     # --- perception / refinement ---
     wrist_refine: bool = False             # needs the hand-eye calibration
     clock: bool = True
