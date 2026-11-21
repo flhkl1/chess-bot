@@ -110,7 +110,10 @@ class Session:
         2026-11-21, pan 4.4 deg off, and the planner found no path out of the folded pose): a small checked joint move
         onto HOME_Q, so every run leaves through the tested leave-home path."""
         q = self.q_now()
-        if not self.at_home(q) and np.abs(q[:5] - self.home[:5]).max() < np.radians(12):
+        # tighter than at_home (0.06 rad) AND than the planner's own parked test (0.05 rad, Twin._begin): 15:14, pan
+        # 3.2 deg off passed at_home here, the planner did not count it as parked and again found no path
+        off = np.abs(q[:5] - self.home[:5]).max()
+        if 0.02 < off < np.radians(12):
             goal = np.r_[self.home[:5], q[5]]
             self.execute(self.twin.plan_joint_move(goal, q, board, "onto the parking pose", speed=0.3),
                          lock=q[5] if self.mode == HOVER else None)
