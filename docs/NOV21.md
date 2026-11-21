@@ -158,6 +158,8 @@ layer.
   Register reads on this bus glitch: single-tick temperature spikes (34 -> 44, 34 -> 103 C) with everything else
   normal. `joint_test.py` now aborts on the median of the last 5 temperatures and on an error status seen 3 ticks in a
   row. New `--path home`: one checked joint-space move back to the parking pose from wherever the arm holds.
+  Jack: the motors are cool, the temperature sensor reads are faulty: the temperature check is OFF by default
+  (`--max_temp` to re-enable); temperatures are still logged.
 
 ---
 

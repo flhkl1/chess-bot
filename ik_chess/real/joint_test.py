@@ -12,8 +12,8 @@ Waypoints, one of:
   python ik_chess/real/joint_test.py --path leave_home --execute      # real arm (typed confirmation)
 
 The arm goes back to the start pose at the end (the same waypoints in reverse). Aborts (arm HOLDS its present pose,
-torque stays on): tracking error > --track_tol on any joint for 0.5 s, any servo error status, a temperature above
---max_temp, e-stop (space / Esc / q, Ctrl-C, or a file named ESTOP). Log: runs/test_<time>/log.jsonl + summary.json.
+torque stays on): tracking error > --track_tol on any joint for 0.5 s, a servo error status 3 ticks in a row,
+(only with --max_temp) a temperature above it, e-stop (space / Esc / q, Ctrl-C, or a file named ESTOP). Log: runs/test_<time>/log.jsonl + summary.json.
 """
 import argparse
 import json
@@ -62,7 +62,9 @@ def main():
     ap.add_argument("--speed", type=float, default=5.0, help="deg/s of the fastest joint while moving")
     ap.add_argument("--hold", type=float, default=2.0, help="s to hold at each waypoint")
     ap.add_argument("--track_tol", type=float, default=8.0, help="deg; abort if any joint exceeds it for 0.5 s")
-    ap.add_argument("--max_temp", type=float, default=60.0, help="deg C; abort above")
+    ap.add_argument("--max_temp", type=float, default=None,
+                    help="deg C; abort if the median of 5 readings is above. Default OFF: the temperature reads on this "
+                         "bus glitch (single-tick 44 / 103 C on a 34 C servo); temperatures are still logged")
     ap.add_argument("--start_deg", default=None, help="dry run only: start pose (6 model deg) instead of the parking pose")
     ap.add_argument("--config", default=None)
     ap.add_argument("--execute", action="store_true", help="REAL ARM. Asks for a typed confirmation.")
@@ -201,7 +203,7 @@ def main():
                     tp = rec["Present_Temperature"].get(jn) if isinstance(rec["Present_Temperature"], dict) else None
                     if tp is not None:
                         temp_hist[jn].append(tp)
-                    if len(temp_hist[jn]) == 5 and float(np.median(temp_hist[jn])) > a.max_temp:
+                    if a.max_temp is not None and len(temp_hist[jn]) == 5 and float(np.median(temp_hist[jn])) > a.max_temp:
                         raise RuntimeError(f"{jn} temperature {np.median(temp_hist[jn]):.0f} C (median of 5) > {a.max_temp}")
                 worst = int(np.argmax(np.abs(err)))
                 if abs(err[worst]) > a.track_tol:
