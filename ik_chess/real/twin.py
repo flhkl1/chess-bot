@@ -74,6 +74,7 @@ class Twin:
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
+        self._widen_ranges_to_parking()
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
@@ -97,6 +98,19 @@ class Twin:
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
+
+    def _widen_ranges_to_parking(self):
+        """The team's parking pose (calib home_q_deg: wrist_flex -105.2 deg) lies beyond the URDF range of the sim's joints (+-95.1 deg): the arm really rests there, so a plan that STARTS there is legal.
+        Widen the model's joint range just enough to contain HOME_Q (+0.004 rad) before the planner and its collision copy are built; no other limit moves."""
+        m = self.w.m
+        for k, name in enumerate(["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]):
+            try:
+                j = m.joint(f"r0_{name}")
+            except KeyError:
+                j = m.joint(name)
+            lo, hi = m.jnt_range[j.id]
+            h = float(_arm.HOME_Q[k])
+            m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
 
     # -- helpers ---------------------------------------------------------------------------------
     def tcp_of(self, q5):
