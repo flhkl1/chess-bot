@@ -1,6 +1,8 @@
 # Print day checklist (Supernode, 246 Cory Hall)
 
-> **STATUS: Design final. Pending before printing everything:**
+> **NOT READY TO PRINT (2026-11-20).** The material is now **PLA only on the Bambu X1 Carbon** (user decision), so every ASA-based number in this kit is out of date until #136 is done. Open problems are tracked in **#138**: the PLA recompute (#136), anti-tip finalised with margins (#61), fingertips (#137), the measured spring rate, the real board's dimensions (#5), structural follow-ups (#71) and document consistency. Nothing in this kit is final until those are closed with evidence.
+
+> **STATUS: NOT final (see the warning above). Earlier pending items:**
 > (1) the structural FEA PASS table ([#53](https://github.com/flhkl1/chess-bot/issues/53), `docs/STRUCTURAL_VERIFICATION.md`);
 > (2) ~~the real-mesh grasp check for c7-f7 in the start position~~ **DONE 2026-11-18**: all 32 start-position pieces plan collision-free on the long arm with the pan axis >= max(100 mm, border + 50 mm) (IK sim, [#28](https://github.com/flhkl1/chess-bot/issues/28); `layout.recommended_gap()`, PR #62);
 > (3) the measured spring rate (hang-weight test in the README section "Choosing and testing the spring").
