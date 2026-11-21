@@ -92,6 +92,9 @@ class MockDriver:
             if self.piece_jaw is not None:
                 self.q[5] = max(self.q[5], self.piece_jaw)
 
+    def read_load(self):
+        return np.zeros(6) if getattr(self, "load", None) is None else np.asarray(self.load, float)
+
     def read_health(self):
         return {"Status": dict(self.status), "Torque_Limit": dict(self.torque_limit)}
 
@@ -160,6 +163,11 @@ class LeRobotDriver:
 
     def hold(self):
         self.robot.send_action(self._present())
+
+    def read_load(self):
+        """Present_Load (%, signed) of the six servos."""
+        v = self.robot.bus.sync_read("Present_Load", normalize=False, num_retry=3)
+        return np.array([float(v[m]) / 10.0 for m in JOINT_NAMES])
 
     def read_health(self):
         """{'Status': {joint: int}, 'Torque_Limit': {joint: int}} read live from every servo (retried: reads can glitch while motors work)."""

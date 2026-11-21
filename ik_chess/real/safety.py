@@ -206,7 +206,10 @@ def retime(plan, lim: Limits, time_scale: float):
         t = np.arange(len(traj))
         tt = np.arange((len(traj) - 1) * k + 1) / k
         traj = np.stack([np.interp(tt, t, traj[:, j]) for j in range(6)], 1)
-        plan = replace(plan, traj=traj, dt=plan.dt / k, checkpoints=[(i * k, h, lb) for i, h, lb in plan.checkpoints])
+        idx = np.minimum((tt + 0.5).astype(int), len(plan.traj) - 1)          # each subdivided tick keeps the nearest original tick's clearance / segment kind
+        plan = replace(plan, traj=traj, dt=plan.dt / k, checkpoints=[(i * k, h, lb) for i, h, lb in plan.checkpoints],
+                       clear_m=None if getattr(plan, "clear_m", None) is None else np.asarray(plan.clear_m)[idx],
+                       kinds=None if getattr(plan, "kinds", None) is None else [plan.kinds[j] for j in idx])
     return plan, scale
 
 
@@ -226,3 +229,18 @@ def preflight(driver, expected_torque_limit: dict | None = None):
     if bad:
         raise SafetyAbort("pre-flight refused, nothing moved: " + "; ".join(bad) + ". Check the load, then power-cycle the arm if a Torque_Limit stays low.")
     return h
+
+
+def command_ok(q6, lim: Limits, tcp_of) -> bool:
+    """One commanded pose (a trimmed hold command) against the same limits the plan was validated with: joint limits, the workspace box, the hover floor / board plane."""
+    q6 = np.asarray(q6, float)
+    if (q6[:6] < lim.lo - 1e-9).any() or (q6[:6] > lim.hi + 1e-9).any():
+        return False
+    p = np.asarray(tcp_of(q6[:5]), float)
+    if not (lim.ws_xy[0] <= p[0] <= lim.ws_xy[1] and lim.ws_xy[2] <= p[1] <= lim.ws_xy[3] and lim.ws_z[0] <= p[2] <= lim.ws_z[1]):
+        return False
+    if lim.z_floor is not None:
+        zf = lim.z_floor + (0.0 if lim.plane is None else lim.plane[0] * (p[0] - lim.plane[2]) + lim.plane[1] * (p[1] - lim.plane[3]))
+        if p[2] < zf - 1e-4:
+            return False
+    return True

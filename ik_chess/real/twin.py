@@ -40,6 +40,7 @@ class Plan:
     result: MoveResult | None = None
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
+    kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
 
     @property
@@ -91,7 +92,8 @@ class Twin:
         self.mo = RecSkills(self.w, 0, speed=1.0)
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.rec_clr: list = [np.nan]
-        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan))))
+        self.rec_kind: list = ["move"]
+        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move"))))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m
@@ -198,10 +200,12 @@ class Twin:
         self.srv.set_pose(q_start)
         self.rec.clear()
         self.rec_clr[:] = []
+        self.rec_kind[:] = []
         self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
         self.rec_clr.append(np.nan)
+        self.rec_kind.append("move")
         self.mo.held = None
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
@@ -209,8 +213,11 @@ class Twin:
         traj = np.array(self.rec)
         if len(traj):
             traj[:, 5] = np.clip(traj[:, 5], G_CLOSED, 1.74)      # the smoothing spline overshoots the closed jaw by ~0.15 deg: the safety layer's jaw limit would refuse every move that closes it
-        return Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
+        plan_ = Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
+        if len(self.rec_kind) == len(self.rec):
+            plan_.kinds = list(self.rec_kind)
+        return plan_
 
     # -- poses -----------------------------------------------------------------------------------
     def ready_q(self, q_seed=None) -> np.ndarray:
