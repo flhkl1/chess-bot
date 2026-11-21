@@ -85,6 +85,7 @@ class Twin:
             _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
+        self.grasp_report = self._choose_grasp_heights(cfg)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
         if cfg.arm == "stock":
@@ -126,6 +127,26 @@ class Twin:
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
+
+    def _choose_grasp_heights(self, cfg):
+        """Per-type grasp height from the measured radius profile (real/grasp_height.py): the whole pad contact inside a band of |slope| < 8 deg, nearest the planner's preferred height. `setup.grasp_h_frac` entries (the team's per-type fractions) only set the PREFERRED height (the choice is the feasible band nearest to it);
+        `setup.grasp_height: "table"` keeps the planner's table. Needs measured profiles (`setup.piece_profiles`)."""
+        setup = cfg.setup or {}
+        if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
+            return {}
+        from ik_chess import motion as _mo
+        from ik_chess.geometry import PIECE_SETS as _PS
+        from .grasp_height import choose_all
+        pset = self.L.piece_set
+        kr = _PS["kripner"]
+        pref = {}
+        for t in kr:
+            g = _mo.GRASP_H[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
+            pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
+        rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 5.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
+        for t, r in rep.items():
+            _mo.GRASP_H[t] = (r["height_m"] + (0.013 if t == "knight" else 0.0)) * kr[t]["h"] / _PS[pset][t]["h"]
+        return rep
 
     def _widen_ranges_to_parking(self):
         """The team's parking pose (calib home_q_deg: wrist_flex -105.2 deg) lies beyond the URDF range of the sim's joints (+-95.1 deg): the arm really rests there, so a plan that STARTS there is legal.
