@@ -105,6 +105,7 @@ def row_of(label, plan, s):
         stop_hi = float(np.degrees(s.twin.jhi[3]))
         r["wrist_margin_to_stop_deg"] = round(float(np.degrees(s.twin.jhi[3] - mid[:, 3].max())), 1)       # nearest approach to the wrist's upper stop over the move (>= wrist_stop_margin_deg wanted)
         r["wrist_margin_at_grasp_deg"] = [round(float(np.degrees(s.twin.jhi[3] - tr[i, 3])), 1) for i, _, _ in plan.checkpoints]
+        r["roll_travel_deg"] = round(float(np.degrees(np.abs(np.diff(tr[:, 4])).sum())), 0)          # heading continuity: total wrist-roll swing over the move
         r["band_violation_rad"] = round(band_violation(tr, lo, hi), 3)
         r["max_tilt_deg"] = None if res is None else round(float(np.degrees(res.max_tilt)), 1) if hasattr(res, "max_tilt") and res.max_tilt == res.max_tilt else None
     if res is not None:

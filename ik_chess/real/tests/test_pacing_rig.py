@@ -121,3 +121,25 @@ def test_sag_compensation_removes_the_measured_hover_sag(rig, run, max_resid_mm)
     pred = 1000 * np.array([tw.tcp_of(c - tw.sag.lag(c))[2] - tw.tcp_of(c)[2] for c in cmd[ok]])
     assert dz.mean() < -5.0, f"the logged sag is only {dz.mean():.1f} mm"
     assert np.abs(dz - pred).max() < max_resid_mm, f"residual after compensation up to {np.abs(dz - pred).max():.1f} mm"
+
+
+@pytest.mark.parametrize("height_mm", [35, 25, 15])
+def test_low_hover_has_no_corner_dip_and_no_wrist_spin(rig, height_mm):
+    """The team's two low-hover planner bugs (a37f0e53): (1) a sharp corner at hover height made the smoothed path dip ~18 mm (25 mm hover went to 5.8 mm); (2) a 180 deg roll on a 15 mm move bulged the joint path
+    (TCP 16 mm off, wrist flex 98.7 deg past its limit). Checked on the FINAL smoothed stream: the TCP never nearer to the board than the hover height minus 3 mm, the wrist within the model range minus the stop
+    margin, the roll never swinging more than 100 deg in total, and the safety layer accepts the stream."""
+    from real.safety import validate_trajectory
+    from ik_chess.arm import band_violation
+    s, tw, _, _ = rig
+    board = chess.Board(FEN)
+    q0 = s._sim_q.copy()
+    plan = tw.plan_hover(board, ["d4", "e4", "d5", "e5"], s.ready.copy(), height=height_mm / 1000.0, empty=True)
+    assert plan.ok, plan.why
+    traj = np.asarray(plan.traj, float)
+    z = np.array([tw.tcp_of(q)[2] for q in traj[::3]]) - tw.L.board_top
+    hov = z[len(z) // 5:]                                         # after the transit down from the ready pose
+    assert hov.min() > (height_mm - 3) / 1000.0, f"TCP dipped to {1000 * hov.min():.1f} mm above the board (hover {height_mm} mm)"
+    assert band_violation(traj[:, :5], *tw.srv.strict_range) == 0.0
+    roll = np.degrees(traj[:, 4])
+    assert np.abs(np.diff(roll)).sum() < 100.0, f"the wrist roll swung {np.abs(np.diff(roll)).sum():.0f} deg"
+    assert validate_trajectory(plan.traj, plan.dt, s.base_lim, tw.tcp_of, 1.0, start_q=plan.traj[0]) == []
