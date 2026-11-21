@@ -72,6 +72,10 @@ class Config:
     record_dir: str | None = None
     record_fps: float = 15.0
 
+    def __post_init__(self):
+        if self.arm == "stock" and self.max_speed_rad_s == 1.6:
+            self.max_speed_rad_s = 0.8      # the long arm's 1.6 rad/s default asked the stock wrist for 92 deg/s: overload, torque OFF (2026-11-21). A stock arm never runs at it.
+
     @staticmethod
     def load(path: str | Path | None) -> "Config":
         p = Path(path) if path else ROOT / "calib" / "ik_real.json"

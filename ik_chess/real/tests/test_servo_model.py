@@ -55,3 +55,25 @@ def test_the_team_validated_elbow_speed_does_not_stall_and_the_failed_one_does()
     assert not stalled and lag < 5.0, (lag, stalled)
     lag, stalled = lag_after(-25.0)
     assert stalled and lag > 15.0, (lag, stalled)
+
+
+def test_overload_switches_the_joint_off_it_does_not_drop_to_20_percent():
+    """80 % of stall for 200 ms: Unloading_Condition includes overload, the joint's torque goes OFF and it falls (stock wrist at 92 deg/s, 2026-11-21)."""
+    m = ServoModel()
+    m.reset(np.zeros(5))
+    load = np.array([0, 0, 0, 85.0, 0])
+    for _ in range(9):                                            # 0.18 s: not yet
+        m.step(np.zeros(5), 0.02, load)
+    assert not m.unloaded.any()
+    for _ in range(3):
+        m.step(np.zeros(5), 0.02, load)
+    assert m.unloaded[3] and not m.unloaded[[0, 1, 2, 4]].any()
+    q0 = m.q[3]
+    for _ in range(25):
+        m.step(np.zeros(5), 0.02, np.zeros(5))
+    assert abs(m.q[3] - q0) > np.radians(10), "a free joint must fall, not hold"
+    m2 = ServoModel()
+    m2.reset(np.zeros(5))
+    for _ in range(50):                                           # a brief spike under 200 ms never trips it
+        m2.step(np.zeros(5), 0.02, np.array([0, 0, 0, 85.0 if _ % 8 < 3 else 10.0, 0]))
+    assert not m2.unloaded.any()

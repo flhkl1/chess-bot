@@ -79,6 +79,9 @@ class Twin:
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
+        if cfg.arm == "stock":
+            # real stock servos: overload (80 % of stall for 200 ms) switches that joint's torque OFF (Unloading_Condition includes overload), so the time law plans to at most 0.6 of stall, never at the 0.8 threshold
+            self.w.srv._tm = _arm.TorqueModel(self.w.m, self.w.meta, 0, frac=min(_arm.TORQUE_FRAC, 0.6))
         # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
         if cfg.home_q_deg is not None:                  # only a rig that names its own parking pose (the team's stock arm); the long-arm configs keep the planner's imaging pose
             self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]

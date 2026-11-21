@@ -302,3 +302,16 @@ def test_sag_compensation_changes_only_the_command():
     make(d, comp=comp).run(plan_of(traj))
     sent = np.array(d.sent)
     assert np.allclose(sent[:, 1] - traj[:, 1], 0.01) and np.allclose(sent[:, 2], traj[:, 2])
+
+
+def test_stock_arm_default_speed_is_not_the_long_arm_default_and_a_92_deg_s_wrist_plan_is_slowed():
+    """The first full-speed run asked the stock wrist for 92 deg/s (the long arm's 1.6 rad/s): overload, torque OFF. A stock config caps every joint at 0.8 rad/s; retime slows such a plan, validate refuses it."""
+    from real.safety import retime
+    cfg = Config(arm="stock")
+    assert cfg.max_speed_rad_s == 0.8 and Config(arm="extended").max_speed_rad_s == 1.6
+    l = Limits.from_config(cfg, LO5, HI5)
+    traj = np.zeros((40, 6))
+    traj[:, 3] = np.linspace(0, np.radians(92.0) * 39 * DT, 40)           # wrist flex at 92 deg/s
+    assert any("joint speed" in b for b in validate_trajectory(traj, DT, l, tcp))
+    p2, scale = retime(plan_of(traj), l, 1.0)
+    assert scale < 0.55 and validate_trajectory(p2.traj, p2.dt, l, tcp, scale) == []

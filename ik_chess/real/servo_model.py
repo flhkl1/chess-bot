@@ -13,22 +13,29 @@ import numpy as np
 
 
 class ServoModel:
-    def __init__(self, tau=(0.04, 0.055, 0.09, 0.06, 0.06), lead_deg=6.0, deg_per_load=0.19, stall_lag_deg=5.0, stall_speed_dps=5.5, stall_release_deg=3.0, accel_tau=0.05):
+    def __init__(self, tau=(0.04, 0.055, 0.09, 0.06, 0.06), lead_deg=6.0, deg_per_load=0.19, stall_lag_deg=5.0, stall_speed_dps=5.5, stall_release_deg=3.0, accel_tau=0.05, overload_pct=80.0, overload_s=0.2, fall_dps=60.0):
         self.tau, self.lead = np.asarray(tau, float), np.deg2rad(lead_deg)
         self.k_load = np.deg2rad(deg_per_load)           # rad of standing lag per percent of load
         self.stall_lag, self.stall_v, self.stall_release = np.deg2rad(stall_lag_deg), np.deg2rad(stall_speed_dps), np.deg2rad(stall_release_deg)
         self.accel_tau = accel_tau
+        self.overload_pct, self.overload_s, self.fall = overload_pct, overload_s, np.deg2rad(fall_dps)
         self.reset(np.zeros(5))
 
     def reset(self, q5):
         self.q = np.asarray(q5, float)[:5].copy()
         self.v = np.zeros(5)
         self.stalled = np.zeros(5, bool)
+        self.over_t = np.zeros(5)                 # time each joint has spent above the overload threshold
+        self.unloaded = np.zeros(5, bool)         # torque switched OFF by overload (stays off until a power cycle / re-enable)
 
     def step(self, cmd5, dt, load_pct=None):
         """Advance dt seconds towards the command (rad, 5 arm joints). load_pct: Present_Load in % of max per joint, signed as the servo reports it (the standing lag is -0.19 deg per %); 0 if unknown."""
         cmd5 = np.asarray(cmd5, float)[:5]
         load = np.zeros(5) if load_pct is None else np.asarray(load_pct, float)[:5]
+        # overload: |load| >= overload_pct for overload_s switches that joint's torque OFF (Unloading_Condition includes overload; seen on the stock wrist at 92 deg/s, 2026-11-21): NOT a 20 % torque
+        self._last_load = np.where(np.abs(load) > 0, load, getattr(self, '_last_load', np.zeros(5)))
+        self.over_t = np.where(np.abs(load) >= self.overload_pct, self.over_t + dt, 0.0)
+        self.unloaded |= self.over_t >= self.overload_s
         goal = self.q + np.clip(cmd5 - self.q, -self.lead, self.lead)        # LeRobot's lead clamp
         net = (goal - self.q) + self.k_load * load                           # the lag the servo must overcome to move: the commanded lead minus what gravity eats
         v_t = net / self.tau
@@ -37,6 +44,8 @@ class ServoModel:
         v_t = np.where(self.stalled, np.sign(cmd5 - self.q) * np.minimum(np.abs(v_t), self.stall_v), v_t)
         a = 1.0 - np.exp(-dt / self.accel_tau)
         self.v += a * (v_t - self.v)
+        if self.unloaded.any():          # a free joint falls with gravity (sign of the load: the load is the torque the servo was holding against)
+            self.v = np.where(self.unloaded, -self.fall * np.sign(np.where(self._last_load == 0, 1.0, self._last_load)), self.v)
         self.q = self.q + self.v * dt
         return self.q.copy()
 
