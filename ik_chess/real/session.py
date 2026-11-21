@@ -94,6 +94,7 @@ class Session:
             return []
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
+        lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
         plan, scale = retime(plan, lim, self.scale)
         if scale < self.scale - 1e-9:

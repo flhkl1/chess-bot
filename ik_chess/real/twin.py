@@ -137,7 +137,24 @@ class Twin:
 
     # -- helpers ---------------------------------------------------------------------------------
     def tcp_of(self, q5):
-        return self.kin.fk(np.asarray(q5, float)[:5])[0].copy()
+        """TCP in the REAL robot frame (the safety layer's workspace box and floors are defined there): the scene is rotated by the board tilt, so map back."""
+        p = self.kin.fk(np.asarray(q5, float)[:5])[0].copy()
+        return self.from_scene(p)
+
+    def plane_slope(self):
+        """(slope_x, slope_y, cx, cy) of the board plane in the real frame (None for a flat board or the flat baseline mode): height change per metre."""
+        if not self.L.scene_tilt:
+            return None
+        n = np.asarray(self.bm.normal, float)
+        return (float(-n[0] / n[2]), float(-n[1] / n[2]), float(self.L.center[0]), float(self.L.center[1]))
+
+    def from_scene(self, p):
+        L = self.L
+        if not L.scene_tilt:
+            return p
+        R = np.asarray(L.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(L.tilt_center, float)
+        return C + R.T @ (np.asarray(p, float) - C)
 
     @property
     def sag(self):

@@ -151,3 +151,39 @@ def test_the_stock_arm_time_law_plans_to_at_most_0_6_of_stall(rig):
     _, tw, _, _ = rig
     from ik_chess.arm import STALL
     assert np.all(np.asarray(tw.srv._torque_model().limit) <= 0.6 * np.asarray(STALL) + 1e-9)
+
+
+def _twin_with(board_tilt, extra=0.0):
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.setup["board_tilt"] = board_tilt
+    cfg.setup["tilt_extra_deg"] = extra
+    bm = load_model(str(ROOT / "calib" / "board_model.json"))
+    return Session(cfg, bm, DRY, out=lambda *a, **k: None).twin, bm
+
+
+def test_board_tilt_the_scene_board_is_flat_and_maps_back_onto_the_model_plane():
+    """With the fitted tilt the planner's board is flat in the scene and the ARM is mounted tilted; mapped back to the real frame the squares lie on the model's plane, ranks 1 and 8 about +-6 mm off the
+    centre height. The flat baseline puts them all at the centre height."""
+    tw, bm = _twin_with("model")
+    n = np.asarray(bm.normal, float) / np.linalg.norm(bm.normal)
+    c = np.asarray(bm.center_mm, float) / 1000.0
+    far = []
+    for sq in ("a1", "h1", "a8", "h8", "d4", "e5"):
+        xy = tw.L.square_xy(sq)
+        p_real = tw.from_scene(np.array([xy[0], xy[1], tw.L.board_top]))
+        assert abs(n @ (p_real - c)) < 0.2e-3, f"{sq} is {1000 * n @ (p_real - c):.2f} mm off the model plane"
+        far.append(1000 * (p_real[2] - c[2]))
+    assert max(far) - min(far) > 9.0, f"rank 1 vs rank 8 heights differ by only {max(far) - min(far):.1f} mm"
+    flat, _ = _twin_with("flat")
+    assert not flat.L.scene_tilt
+
+
+def test_tilted_scene_gravity_and_base_follow_the_rotation_and_flat_is_the_baseline():
+    tw, _ = _twin_with("model")
+    R = np.asarray(tw.L.scene_tilt).reshape(3, 3)
+    assert np.allclose(R @ R.T, np.eye(3), atol=1e-9)
+    assert np.allclose(tw.w.m.opt.gravity, R @ np.array([0, 0, -9.81]), atol=1e-6)
+    flat, _ = _twin_with("flat")
+    assert np.allclose(flat.w.m.opt.gravity, [0, 0, -9.81])

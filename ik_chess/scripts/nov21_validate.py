@@ -42,9 +42,11 @@ RUNG0 = [  # (name, fen, uci): the robot plays Black (rank 8 nearest the arm)
 ZERR_MM = 0.0
 
 
-def build(mode, seed, config):
+def build(mode, seed, config, board_tilt="model", tilt_extra_deg=0.0):
     cfg = Config.load(config)
     cfg.setup = dict(cfg.setup)
+    cfg.setup["board_tilt"] = board_tilt
+    cfg.setup["tilt_extra_deg"] = tilt_extra_deg
     cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
     cfg.board_model = str(ROOT / "calib" / "board_model.json")
     bm = load_model(cfg.board_model)
@@ -202,12 +204,14 @@ if __name__ == "__main__":
     ap.add_argument("--mode", default="clean")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=int, default=30)
+    ap.add_argument("--board_tilt", default="model", help="model: the tilted board plane of board_model.json; flat: the flat baseline")
+    ap.add_argument("--tilt_extra_deg", type=float, default=0.0, help="the TRUE board tilt differs from the model by this much about the x axis (+-3 deg: the tilt is not well pinned down)")
     ap.add_argument("--zerr_mm", type=float, default=0.0, help="executed tip this many mm LOWER than commanded (negative = higher): the residual of the sag pre-compensation")
     ap.add_argument("--config", default=str(ROOT / "calib" / "ik_real.json"))
     ap.add_argument("--pgn", default=str(ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn"))
     a = ap.parse_args()
     ZERR_MM = a.zerr_mm
-    cfg, bm, s, rng = build(a.mode, a.seed, a.config)
+    cfg, bm, s, rng = build(a.mode, a.seed, a.config, a.board_tilt, a.tilt_extra_deg)
     rows = {"moves": suite_moves, "game": suite_game, "grasps": suite_grasps}[a.suite](a, s, rng, s.twin)
     for r in rows:
         print("ROW", json.dumps(r, default=str), flush=True)
