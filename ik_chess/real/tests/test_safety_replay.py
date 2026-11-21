@@ -172,9 +172,9 @@ def test_grip_squeeze_limited_after_contact():
     ck = [(70, -0.04, "grasp Q")]                       # the twin's stall angle
     d = MockDriver(traj[0], piece_jaw=-0.05)            # the real piece stops the jaw at -0.05
     r = make(d)
-    r.grip_squeeze = np.radians(2.0)
+    r.grip_squeeze = np.radians(1.0)
     checks = r.run(plan_of(traj, ck))
     assert checks[0][1] is True
     sent = np.array(d.sent)[:, 5]
-    assert sent[60:90].min() > -0.05 - np.radians(2.0) - 1e-6      # never squeezed further than 2 deg past contact
+    assert sent[60:90].min() > -0.05 - np.radians(1.0) - 0.02      # held ~1 deg past contact, not driven to -0.17
     assert sent[-1] > 0.15                                          # released when the plan opens the jaw

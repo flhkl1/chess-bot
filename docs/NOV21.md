@@ -380,6 +380,14 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   50 % torque limit with its overload trip at 25 % for 200 ms (Jack's call: "you only need a LITTLE bit of force").
   The replayer now detects the stop (measured jaw still for 4 ticks while the command is past it) and holds the jaw
   command at contact - 2 deg (`grip_squeeze_deg`) until the plan opens it.
+- 15:32 (`runs/20261121_153226/`): "holding a piece", but the squeeze limit never engaged (it waited for the jaw to be
+  still; under the rising force the pads compressed and the jaw crept 0.2 deg/tick). Log: contact at -1.4 deg (t 22.25),
+  command driven to -9.6 while the jaw crept to -3.2 (6.4 deg squeeze), held 0.5 s through the grasp check, then at
+  t 23.68 the jaw snapped to -5.4 and the TCP dipped 3 mm: the queen squirted out ("it flew out of your hands"). The
+  plan's carry angle (-2.4, the twin's stall) would also have been looser than the real grip. Now: contact = the jaw
+  follows the closing command at < 40 % of its speed for 2 ticks; from then the jaw command is held at contact - 1 deg
+  (`grip_squeeze_deg` 1.0) for the whole carry, until the plan opens it. On the 15:32 log: contact at t 22.38, -1.6 deg,
+  held at -2.6.
 - Near-misses on the way: the arm put back on its rest by hand sat 4.4 / 3.2 deg off the parking pose (base); the
   planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
   off (a small checked joint move).

@@ -24,10 +24,10 @@ class Replayer:
         # arm command gets an integral term (gain per tick, at most `hold_correction` rad per joint) so the MEASURED pose
         # reaches the planned, validated one; when the plan moves again the term fades out (x0.9 per tick).
         self.hold_correction, self.hold_gain = hold_correction, hold_gain
-        # squeeze limit: once the closing jaw has stopped on a piece (measured jaw still for 3 ticks while the command is
-        # past it), the jaw command is held at contact - grip_squeeze until the plan opens the jaw again. The plan
-        # itself keeps closing to fully shut (-9.7 deg): 2026-11-21 15:24 the jaw met the queen at -2.8 deg and was
-        # driven 6-7 deg further, i.e. the gripper squeezed at its torque limit (50 %, overload trip at 25 %).
+        # gentle grip: the plan closes the jaw towards fully shut (-9.7 deg) and then carries at the TWIN's stall angle.
+        # On the real gripper that squeezed 6.4 deg past contact (15:32: the queen squirted out after 0.5 s) and then
+        # carried 0.7 deg looser than the real contact. Once the closing jaw meets the piece (it falls behind the
+        # command), the jaw command is held at contact - grip_squeeze for the whole carry, until the plan opens it.
         self.grip_squeeze = grip_squeeze
 
     def abort(self, why: str):
@@ -60,7 +60,7 @@ class Replayer:
         checks = []
         t_next, bad_since = self.clock(), None
         corr, prev, qm = np.zeros(6), None, None
-        jaw_cap, jaw_hist = None, []
+        jaw_cap, jaw_hist, contact = None, [], None
         for i, q in enumerate(plan.traj):
             try:
                 self.estop.check()
@@ -76,18 +76,24 @@ class Replayer:
                     corr *= 0.9
                 q_send = np.clip(q + corr, self.lim.lo, self.lim.hi)
             if self.grip_squeeze is not None and qm is not None:
-                closing = prev is not None and q[5] < prev[5] - 1e-6
-                jaw_hist = (jaw_hist + [float(qm[5])])[-4:]
-                if jaw_cap is None and closing and len(jaw_hist) == 4 and np.ptp(jaw_hist) < np.radians(0.15) \
-                        and q[5] < qm[5] - np.radians(1.0):
-                    jaw_cap = float(qm[5]) - self.grip_squeeze
-                    self.log(f"  jaw stopped on the piece at {np.degrees(qm[5]):.1f} deg: squeeze held at "
-                             f"{np.degrees(jaw_cap):.1f} deg (plan: {np.degrees(q[5]):.1f} and closing)")
-                elif jaw_cap is not None and q[5] > jaw_cap + np.radians(0.5):
-                    jaw_cap = None                                   # the plan opens the jaw (release)
-                if jaw_cap is not None:
+                jaw_hist = (jaw_hist + [(float(q[5]), float(qm[5]))])[-3:]
+                if jaw_cap is None and len(jaw_hist) == 3:
+                    dc = [jaw_hist[k + 1][0] - jaw_hist[k][0] for k in range(2)]     # commanded jaw steps
+                    dm = [jaw_hist[k + 1][1] - jaw_hist[k][1] for k in range(2)]     # measured jaw steps
+                    # contact: the plan is closing but the jaw follows at < 40 % of the commanded speed for 2 ticks
+                    # (15:32: it met the queen at -1.4 deg and then crept 0.2 deg/tick as the pads compressed, so a
+                    # "jaw is still" test never fired)
+                    if all(c < -np.radians(0.05) and m > 0.4 * c for c, m in zip(dc, dm)) \
+                            and q[5] < qm[5] - np.radians(0.5):
+                        contact = jaw_hist[0][1]
+                        jaw_cap = contact - self.grip_squeeze
+                        self.log(f"  jaw met the piece at {np.degrees(contact):.1f} deg: holding it at "
+                                 f"{np.degrees(jaw_cap):.1f} deg (plan: {np.degrees(q[5]):.1f} and closing)")
+                elif jaw_cap is not None and q[5] > contact + np.radians(2.5):
+                    jaw_cap = None                                   # the plan opens the jaw: release
+                if jaw_cap is not None:                              # hold the piece gently, tighter or looser than plan
                     q_send = np.array(q_send, float)
-                    q_send[5] = max(q_send[5], jaw_cap)
+                    q_send[5] = jaw_cap
             prev = q
             self.d.send_q(q_send)
             self.commanded += 1
