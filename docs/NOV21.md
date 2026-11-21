@@ -36,6 +36,9 @@ cameras, not assumed.
 | Relocate the found piece (`run.py relocate --to a2`) | real run 14:18 (`runs/20261121_141803/`): MISSED the queen, aborted safely (see "First real grasp") |
 | Wrist-camera grasp refinement | code exists (`refine.py`, `Session.wrist_offsets`), OFF: no hand-eye calibration for this rig yet |
 | Wrist hand-eye calibration | hand-held capture too noisy (2 deg/view); self-driven capture 1 (24 views) solved: joint corrections + a 21 mm / 3.5 deg camera-registration error; capture 2 next |
+| Calibration applied | joint corrections + camera/board correction + wrist mount (`apply_handeye.py`, 15:01) |
+| Hover check d5 a1 a8 h8 g2 at 30 mm (`runs/20261121_150703/`) | PASS by eye; wrist frames: the model's squares sit on the real ones at every stop |
+| Droop at full reach | a1 / g2 TCP 13 mm low and short (elbow / lift settle 2.3-2.4 deg short, P=16): replayer hold correction |
 | Full speed (x1) | first ever x1 run aborted at leave home: wrist flex asked for 92 deg/s, overload unloaded it; `max_speed_rad_s` 0.8 for this arm |
 
 ---
@@ -344,6 +347,23 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   abort.
 - `max_speed_rad_s` 0.8 (46 deg/s) in `calib/ik_real.json`: x1 leave home now peaks at 46 deg/s on the wrist flex,
   what x0.25 runs did all day.
+
+## Applied, checked by a hover, and the droop it showed (15:01-15:12)
+
+- `apply_handeye.py runs/handeye_20261121_150056/fit.json` (50 self-driven views): joint corrections lift +2.97, elbow
+  +2.14, wrist flex +5.16 deg; both fixed cameras and the board model moved by one rigid correction (26.6 mm, 5.9 deg,
+  mostly a tilt); mount saved; `home_q_deg` shifted by the same joint corrections (the same physical rest now reads
+  differently). The board is ~23 mm closer to the arm than the touch calibration said: rank 1 (a1, b1, h1) plans now.
+- The tilt was the weak part of the solve (shoulder-lift offset and sheet tilt are nearly degenerate when the base only
+  swings -30..+17 deg), so a 30 mm hover over d5, a1, a8, h8, g2 checked it on the arm: it "looked great", and in the
+  wrist frames the model's square lattice (calibrated mount + corrected FK) sits on the real squares at every stop.
+- The log of that hover shows the arm itself settling short at full reach: TCP 13 mm low and 7 mm short at a1 and g2
+  (elbow / shoulder lift 2.3-2.4 deg below the command), 3 mm at d5, < 1 mm on the near side. The servos run P=16 and
+  settle short under gravity. `Replayer` now adds an integral correction while the plan holds a pose (gain 0.05 per
+  tick, at most `hold_correction_deg` 4 deg per joint, fading x0.9 per tick once the plan moves): on a mock arm that
+  settles 2.3 deg short, the error goes from -2.30 to -0.03 deg.
+- The jaw now holds still 0.5 s (plan time) at the grasp pose before closing (`twin.PRE_CLOSE_S`).
+- Live detection after the colour fix: white queen on d5, YOLO says Q from BOTH cameras (overhead 0.82, side 0.78).
 
 ## Learnings
 

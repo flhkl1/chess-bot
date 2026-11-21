@@ -52,7 +52,8 @@ class Session:
             self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
                                      cfg.grip_stall_margin_rad, log=out, sleep=sleep,
-                                     hooks=[recorder.on_replay] if recorder else [])
+                                     hooks=[recorder.on_replay] if recorder else [],
+                                     hold_correction=np.deg2rad(cfg.hold_correction_deg))
         self.ready = self.twin.ready_q()
         from ik_chess.arm import HOME_Q
         self.home = HOME_Q.copy()

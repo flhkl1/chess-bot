@@ -40,6 +40,7 @@ class Config:
     workspace_z_m: tuple = (0.002, 0.30)   # TCP z above the table
     track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
     track_time_s: float = 0.6
+    hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose (0 = off)
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
     grip_stall_margin_rad: float = 0.025   # real jaw must stop this far above the planned squeeze, else "closed on nothing"
