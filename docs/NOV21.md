@@ -35,6 +35,8 @@ cameras, not assumed.
 | Reach map (queen from d5) | rank 1 unreachable (372-388 mm from the base); rank 2 except c2, d2; b6 fails in the twin |
 | Relocate the found piece (`run.py relocate --to a2`) | real run 14:18 (`runs/20261121_141803/`): MISSED the queen, aborted safely (see "First real grasp") |
 | Wrist-camera grasp refinement | code exists (`refine.py`, `Session.wrist_offsets`), OFF: no hand-eye calibration for this rig yet |
+| Wrist hand-eye calibration | hand-held capture too noisy (2 deg/view); self-driven capture 1 (24 views) solved: joint corrections + a 21 mm / 3.5 deg camera-registration error; capture 2 next |
+| Full speed (x1) | first ever x1 run aborted at leave home: wrist flex asked for 92 deg/s, overload unloaded it; `max_speed_rad_s` 0.8 for this arm |
 
 ---
 
@@ -310,6 +312,39 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   model needs a closer look before closing: the wrist camera (it sees the queen clearly between the jaws in the
   recording) measures the piece relative to the gripper, which cancels most of the arm model error.
 
+## Wrist hand-eye calibration (14:30-15:00)
+
+- Tools: `handeye_capture.py` (hands-free, headless: views save themselves when the arm is still and the pose is new;
+  browser preview), `run.py handeye-auto` (the ARM replays the most varied hand-held poses itself: straight joint
+  moves, twin collision check, >= 40 mm above the sheet, via the ready pose when blocked, safety-validated),
+  `handeye_fit.py` (bundle adjustment of the camera mount, the sheet pose and shoulder-lift / elbow / wrist-flex
+  corrections; then the fixed cameras' photos of the same sheet measure their registration against the arm),
+  `apply_handeye.py` (joint corrections + ONE rigid correction for both fixed cameras and the board model + mount).
+- First try: the sheet was carried in front of a still arm (25 views, identical joints). The tool now saves a view
+  only if the ARM moved.
+- Hand-held free drive (100 views): every view carries ~2 deg of noise (relative rotations from FK vs from the camera
+  disagree by 2.2 deg median, not tied to any joint; ratio 1.000, so no scale or sign error); split halves put the
+  mount 10-18 mm apart. Hand forces bend the plastic links. Not usable for a grasp-grade calibration.
+- Checked and ruled out on the way: the sheet moving (side camera: 0.1 mm), the camera riding on the moving jaw (the
+  jaw opening 15 deg does not move the view: the camera is on the fixed jaw), joint sign flips, sheet scale, link
+  lengths (+-10 mm free: no improvement).
+- Self-driven capture 1 (24 views, x0.25): per-view noise 0.8 deg. Fit: 22.7 px rms with the arm model as it is,
+  7.4 px (~3 mm) with corrections shoulder lift +0.3, elbow +2.8, wrist flex +4.6 deg. Both fixed cameras put the
+  sheet ~21 mm (13.5, -16.2 mm, 3.5 deg) from where the arm puts it, agreeing with each other to 1.5 mm.
+- Check on the failed Qa2 recording: projected into the wrist frames, the fixed-camera queen sits a queen-width
+  beside the real one; after the correction (computed from the sheet only) it sits on it. That is the grasp miss.
+
+## Full speed broke the wrist (14:53, `runs/20261121_145314/`)
+
+- Every run before was x0.25. The first x1 run aborted 1.2 s into leave home: "tracking error 25.6 deg". At x1 leave
+  home asks the wrist flex for 92 deg/s (the 1.6 rad/s cap, a long-arm default) while it lifts the gripper; the
+  servo overloaded (80 % torque for 200 ms), and `Unloading_Condition` 44 includes overload, so it switched its torque
+  OFF. Read-only scan afterwards: all servos torque off, status 0, 33-36 C.
+- The process then crashed (core dump) and lost the joint log: the recorder now flushes it every 10 ticks and at an
+  abort.
+- `max_speed_rad_s` 0.8 (46 deg/s) in `calib/ik_real.json`: x1 leave home now peaks at 46 deg/s on the wrist flex,
+  what x0.25 runs did all day.
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -331,3 +366,8 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 12. Off-the-shelf piece detectors: trust their boxes more than their classes on a new rig; crop to the board and
     rotate the views upright before trusting either. The view closest to the training angle votes on the type.
 13. Check the cameras' white balance and gain, not just exposure: "locked" settings can be locked at a bad value.
+14. Calibrate with the arm holding its own poses, not hand-guided: hand forces bend a plastic arm by degrees.
+15. A touch calibration with the jaw vertical can fit its own touches to 4-5 mm and still be 2 cm off elsewhere;
+    check it from a different direction (here: the wrist camera on a fixed sheet).
+16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
+    under load, and its servos turn torque OFF on overload.

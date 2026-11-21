@@ -24,11 +24,11 @@
   "Homing_Offset": -1851,
   "Torque_Enable": 0,
   "Status": 0,
-  "Present_Voltage": 123,
-  "Present_Temperature": 30,
+  "Present_Voltage": 124,
+  "Present_Temperature": 33,
   "Present_Load": 0,
   "Present_Current": 0,
-  "Present_Position": 2072
+  "Present_Position": 2011
  },
  "shoulder_lift": {
   "Model_Number": 777,
@@ -55,11 +55,11 @@
   "Homing_Offset": -1962,
   "Torque_Enable": 0,
   "Status": 0,
-  "Present_Voltage": 123,
-  "Present_Temperature": 31,
+  "Present_Voltage": 124,
+  "Present_Temperature": 34,
   "Present_Load": 0,
   "Present_Current": 0,
-  "Present_Position": 821
+  "Present_Position": 813
  },
  "elbow_flex": {
   "Model_Number": 777,
@@ -86,11 +86,11 @@
   "Homing_Offset": -1155,
   "Torque_Enable": 0,
   "Status": 0,
-  "Present_Voltage": 123,
-  "Present_Temperature": 30,
+  "Present_Voltage": 124,
+  "Present_Temperature": 34,
   "Present_Load": 0,
   "Present_Current": 0,
-  "Present_Position": 3004
+  "Present_Position": 3002
  },
  "wrist_flex": {
   "Model_Number": 777,
@@ -118,10 +118,10 @@
   "Torque_Enable": 0,
   "Status": 0,
   "Present_Voltage": 123,
-  "Present_Temperature": 31,
+  "Present_Temperature": 34,
   "Present_Load": 0,
   "Present_Current": 0,
-  "Present_Position": 983
+  "Present_Position": 1004
  },
  "wrist_roll": {
   "Model_Number": 777,
@@ -148,11 +148,11 @@
   "Homing_Offset": 873,
   "Torque_Enable": 0,
   "Status": 0,
-  "Present_Voltage": 122,
-  "Present_Temperature": 32,
+  "Present_Voltage": 123,
+  "Present_Temperature": 34,
   "Present_Load": 0,
   "Present_Current": 0,
-  "Present_Position": 1099
+  "Present_Position": 2136
  },
  "gripper": {
   "Model_Number": 777,
@@ -179,10 +179,10 @@
   "Homing_Offset": 1388,
   "Torque_Enable": 0,
   "Status": 0,
-  "Present_Voltage": 124,
-  "Present_Temperature": 32,
+  "Present_Voltage": 123,
+  "Present_Temperature": 36,
   "Present_Load": 0,
   "Present_Current": 0,
-  "Present_Position": 1282
+  "Present_Position": 1283
  }
 }

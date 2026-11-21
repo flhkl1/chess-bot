@@ -85,12 +85,16 @@ def main():
     from board_geometry import Camera, load_board_model
     from calib_charuco import detect, make_board
     from real.twin import Twin
-    d = Path(a.samples)
-    meta = json.loads((d / "samples.json").read_text())
-    K, sq = np.array(meta["K"]), meta.get("square_mm", 30.0)
-    board = make_board(sq)
-    frames = [(cv2.cvtColor(cv2.imread(str(d / s["image"])), cv2.COLOR_BGR2RGB), s["q5"]) for s in meta["samples"]]
-    obs = H.observations_from_frames(frames, board)
+    dirs = [Path(x) for x in a.samples.split(",")]             # several captures of the same, unmoved sheet
+    d = dirs[0]
+    obs, frames = [], []
+    for dd in dirs:
+        meta = json.loads((dd / "samples.json").read_text())
+        K, sq = np.array(meta["K"]), meta.get("square_mm", 30.0)
+        board = make_board(sq)
+        fr = [(cv2.cvtColor(cv2.imread(str(dd / s["image"])), cv2.COLOR_BGR2RGB), s["q5"]) for s in meta["samples"]]
+        frames += fr
+        obs += H.observations_from_frames(fr, board)
     q = np.degrees(np.array([o["q5"] for o in obs]))
     print(f"{len(obs)} views; joint ranges (deg): " + ", ".join(f"{j} {q[:, i].min():.0f}..{q[:, i].max():.0f}"
                                                                 for i, j in enumerate(JOINTS)))
@@ -126,7 +130,8 @@ def main():
     # the fixed cameras' view of the same sheet
     cams = {c["name"]: Camera.from_dict(c) for c in json.load(open(cfg.extrinsics_overhead))}
     corners = board.getChessboardCorners().astype(float)          # sheet frame, mm
-    out = dict(n=len(obs), rms_px_model=float(np.sqrt(np.mean(per_a ** 2))), rms_px=float(np.sqrt(np.mean(per ** 2))),
+    out = dict(n=len(obs), samples=a.samples, K=K.tolist(), rms_mm=float(np.sqrt(np.mean(per ** 2)) * np.median(zc) / K[0, 0] * 1000),
+               rms_px_model=float(np.sqrt(np.mean(per_a ** 2))), rms_px=float(np.sqrt(np.mean(per ** 2))),
                joint_corrections_deg={JOINTS[j]: float(np.degrees(dq[j])) for j in FIT_J},
                T_gripper_cam=Tgc.tolist(), T_base_sheet=Tbt.tolist(), fixed={})
     sheet_he = (Tbt[:3, :3] @ (corners / 1000).T).T * 1000 + Tbt[:3, 3] * 1000          # robot frame, mm, via the arm
