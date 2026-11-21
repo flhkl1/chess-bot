@@ -46,3 +46,6 @@ data/harvest/
 .dinov3_licence_ok
 .colab_dialogs_ok
 results/pieces/backbones/feh_local/
+
+# lerobot-train runs (ACT grasp checkpoints, src/policy/act_grasp/train_act.sh)
+outputs/
