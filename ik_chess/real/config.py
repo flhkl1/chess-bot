@@ -44,7 +44,7 @@ class Config:
     track_time_s: float = 0.6
     joint_speed_dps: tuple = ()            # 5 per-joint speed caps in deg/s (0 = none), from the speeds the team MEASURED the real joints to follow; () = off (NOT validated: any speed above these is untested on the arm)
     sag_gain_rad_per_nm: tuple = ()        # sag pre-compensation (#141/#142): command = planned + gain * gravity torque at the planned pose, 5 joints; () = off. Fitted on runs/20261121_134027 (scripts/nov21_sag_fit.py)
-    sag_mode: str = "full"                 # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
+    sag_mode: str = "height"               # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
