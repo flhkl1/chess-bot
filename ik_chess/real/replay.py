@@ -12,11 +12,12 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
+        self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
         self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
         self.paced_s = 0.0                            # seconds of schedule delay added by pacing
         self.last_dev_mm = self.max_dev_mm = 0.0
@@ -84,7 +85,7 @@ class Replayer:
                 self.abort(str(e))
             i = int(s)
             q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
-            self.d.send_q(q)
+            self.d.send_q(q if self.comp is None else self.comp(q))
             self.commanded += 1
             t_next += dt
             self.sleep(max(0.0, t_next - self.clock()))

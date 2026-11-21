@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
-from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError
+from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
 from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
@@ -1092,6 +1092,7 @@ class Skills(Motion):
         # fold first, then pan: raise/fold the arm to the parking shape at the CURRENT pan (it leaves the board's height first), then swing the folded arm to the
         # parked pan. A pan swing with the arm still stretched at 2 cm above the board sweeps every piece in its arc (g004 ply 3: the whole black back rank).
         fold = np.array([q0[0], goal[1], goal[2], goal[3], q0[4], q0[5]])
+        fold[1:4] = np.clip(fold[1:4], LO[1:4], HI[1:4])        # a parking pose that rests ON a stop (outside the planning range) is reached only by the LAST leg: the fold-then-pan must not pan with a joint in the stop band
         chains = [[fold, goal]] + [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct, lifted arcs straight home, then via the ready pose
         chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
         paths = []
@@ -1100,6 +1101,9 @@ class Skills(Motion):
             for q in chain:
                 pts += self._joint_path(prev, q)
                 prev = q
+            sr = getattr(self.srv, "strict_range", None)
+            if sr is not None and band_violation(np.asarray(pts, float)[:, :5], *sr) > 0:
+                continue          # the executor would refuse it: the stop band beyond the joint range is for the parking start / end only
             paths.append((pts, self.check(pts, self.held, self.rel)))
         # the servo tracks the joint path with a few mm of error and the folded arm sweeps past the king/trays: take the chain with the most
         # clearance, preferring >= 4 mm, then >= 1.5 mm, then the old 0.5 mm floor (first chain wins within a tier: direct first)

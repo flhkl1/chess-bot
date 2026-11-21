@@ -293,3 +293,12 @@ def test_preflight_refuses_on_status_or_a_dropped_torque_limit_and_nothing_moves
     d.torque_limit["elbow_flex"] = 1000
     make(d, preflight=lambda: preflight(d, exp)).run(plan_of(traj))
     assert len(d.sent) == len(traj)
+
+
+def test_sag_compensation_changes_only_the_command():
+    traj = ramp(n=40, dq=0.2)
+    d = MockDriver(traj[0], lag=1.0)
+    comp = lambda q: np.asarray(q, float) + np.array([0, 0.01, 0, 0, 0, 0])      # noqa: E731
+    make(d, comp=comp).run(plan_of(traj))
+    sent = np.array(d.sent)
+    assert np.allclose(sent[:, 1] - traj[:, 1], 0.01) and np.allclose(sent[:, 2], traj[:, 2])

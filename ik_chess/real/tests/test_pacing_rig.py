@@ -105,3 +105,19 @@ def test_a_grasp_that_needs_the_last_3_deg_of_wrist_is_tilted_or_refused(rig, uc
     margin = np.degrees(tw.jhi[3] - np.asarray(plan.traj)[int(0.02 * len(plan.traj)):, 3].max())
     assert margin >= s.cfg.wrist_stop_margin_deg - 0.6, f"{uci}: wrist {margin:.1f} deg from its stop"
     assert plan.result is None or np.degrees(plan.result.max_tilt) <= 15.0 + 1e-6
+
+
+@pytest.mark.parametrize("run,max_resid_mm", [("20261121_134027", 3.5), ("20261121_134416", 2.0)])
+def test_sag_compensation_removes_the_measured_hover_sag(rig, run, max_resid_mm):
+    """The real tip hung 7-11 mm LOW at hover (shoulder / elbow sag under gravity at P 16). Where the plan holds still, FK(measured joints) vs FK(planned): the fitted pre-compensation predicts the sag to within
+    a few mm (the second run was NOT used in the fit)."""
+    import json
+    _, tw, _, _ = rig
+    rows = [json.loads(l) for l in open(ROOT / "runs" / run / "joints.jsonl")]
+    t = np.array([r["t"] for r in rows]); cmd = np.array([r["cmd"][:5] for r in rows]); meas = np.array([r["meas"][:5] for r in rows])
+    ok = np.array([i >= 8 and np.abs(cmd[i] - cmd[i - 8]).max() < np.radians(0.8) * (t[i] - t[i - 8]) for i in range(len(t))])
+    assert ok.sum() > 20
+    dz = 1000 * np.array([tw.tcp_of(m)[2] - tw.tcp_of(c)[2] for m, c in zip(meas[ok], cmd[ok])])
+    pred = 1000 * np.array([tw.tcp_of(c - tw.sag.lag(c))[2] - tw.tcp_of(c)[2] for c in cmd[ok]])
+    assert dz.mean() < -5.0, f"the logged sag is only {dz.mean():.1f} mm"
+    assert np.abs(dz - pred).max() < max_resid_mm, f"residual after compensation up to {np.abs(dz - pred).max():.1f} mm"

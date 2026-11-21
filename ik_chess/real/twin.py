@@ -75,6 +75,9 @@ class Twin:
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
+        # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
+        self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
+        self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
@@ -90,8 +93,7 @@ class Twin:
                 return m.joint(f"r0_{j}")           # the planner's model prefixes joints with the robot index
             except KeyError:
                 return m.joint(j)
-        self.jlo = np.array([jnt(j).range[0] for j in jn])
-        self.jhi = np.array([jnt(j).range[1] for j in jn])
+        self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
@@ -127,6 +129,14 @@ class Twin:
     def tcp_of(self, q5):
         return self.kin.fk(np.asarray(q5, float)[:5])[0].copy()
 
+    @property
+    def sag(self):
+        from .sag import SagModel
+        if getattr(self, "_sag", None) is None:
+            g = self.cfg.sag_gain_rad_per_nm
+            self._sag = SagModel(self, g if len(g) == 5 else (0.0,) * 5)
+        return self._sag
+
     def points_of(self, q5):
         """(K, 3) m: the TCP and the centre of every distal geom (jaws, wrist, housing, camera: everything from the wrist-roll body down) at joint angles q5. The replayer's
         pacing deviation is the largest distance any of these points is from where the plan puts it."""
@@ -161,6 +171,7 @@ class Twin:
         self.srv.set_pose(q_start)
         self.rec.clear()
         self.rec_clr[:] = []
+        self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
         self.rec_clr.append(np.nan)
@@ -246,6 +257,7 @@ class Twin:
         try:
             self.mo.at_home = True
             self.mo.leave_home()
+            self.mo.flush()            # leave_home defers its path to merge it with the next transport; as a plan of its own it must move NOW (else the path stays queued and is prepended to the next plan)
             self.srv.wait(0.2)
         except Fail as e:
             return self._finish("leave home", t0, False, str(e))
