@@ -24,24 +24,27 @@ from real.measure_pieces import masks  # noqa: E402
 from board_geometry import Camera, load_board_model  # noqa: E402
 
 VIEWS = ("overhead", "diagonal")
-EXPOSURE = {"overhead": 156, "diagonal": 300}        # locked values the empty reference was taken with
+from real.white_balance import EXPOSURE  # noqa: E402,F401  (locked values the empty reference was taken with)
 
 
 def grab(cfg, out: Path):
-    """Average 8 frames per fixed camera with exposure + white balance set explicitly (the C920 forgets its value)."""
+    """Average 8 frames per fixed camera with exposure + white balance set explicitly (the C920 forgets its value),
+    colour-corrected with calib/camera_color.json (white_balance.py)."""
+    from real import white_balance as WB
     out.mkdir(parents=True, exist_ok=True)
+    wb = WB.load(cfg)
     for v, dev in (("overhead", cfg.cam_overhead), ("diagonal", cfg.cam_diagonal)):
         cap = cv2.VideoCapture(dev, cv2.CAP_V4L2)
         cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, cfg.cam_size[0]); cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cfg.cam_size[1])
         for _ in range(3):
             cap.read()
-        cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1); cap.set(cv2.CAP_PROP_EXPOSURE, EXPOSURE[v]); cap.set(cv2.CAP_PROP_AUTO_WB, 0)
+        WB.apply_controls(cap, v, wb)
         for _ in range(20):
             cap.read()
         fr = [cap.read()[1].astype(np.float32) for _ in range(8)]
         cap.release()
-        cv2.imwrite(str(out / f"{v}.jpg"), np.mean(fr, 0).round().astype(np.uint8))
+        cv2.imwrite(str(out / f"{v}.jpg"), WB.correct(np.mean(fr, 0).round().astype(np.uint8), v, wb))
 
 
 def classify(height, radii, prof):

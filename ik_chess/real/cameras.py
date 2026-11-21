@@ -32,7 +32,7 @@ class Undistort:
 
 
 class CvCamera:
-    def __init__(self, source, size=(1280, 720), fps=30, undistort: Undistort | None = None):
+    def __init__(self, source, size=(1280, 720), fps=30, undistort: Undistort | None = None, view=None, colour=None):
         import cv2
         src = int(source) if str(source).isdigit() else source
         self.cap = cv2.VideoCapture(src, cv2.CAP_V4L2) if isinstance(src, int) else cv2.VideoCapture(src)
@@ -42,6 +42,10 @@ class CvCamera:
         self.cap.set(cv2.CAP_PROP_FPS, fps)
         if not self.cap.isOpened():
             raise RuntimeError(f"cannot open camera {source!r}")
+        self.view, self.colour = view, colour or {}
+        if view in self.colour:                 # locked exposure + white balance (white_balance.py)
+            from .white_balance import apply_controls
+            apply_controls(self.cap, view, self.colour)
         self.undistort, self._frame, self._t = undistort, None, 0.0
         self._lock, self._stop = threading.Lock(), False
         self._th = threading.Thread(target=self._loop, daemon=True)
@@ -52,6 +56,9 @@ class CvCamera:
         while not self._stop:
             ok, bgr = self.cap.read()
             if ok:
+                if self.view in self.colour:
+                    from .white_balance import correct
+                    bgr = correct(bgr, self.view, self.colour)
                 with self._lock:
                     self._frame, self._t = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), time.time()
             else:
@@ -88,11 +95,13 @@ class ReplayCamera:
 
 
 def open_rig(cfg, undistort=True) -> dict:
+    from .white_balance import load
+    colour = load(cfg)
     rig = {}
     for name, src in (("overhead", cfg.cam_overhead), ("diagonal", cfg.cam_diagonal), ("wrist", cfg.cam_wrist)):
         if src is None:
             continue
         p = Path(cfg.intrinsics_dir) / f"camera_intrinsics_{name}.json"
         und = Undistort(p) if undistort and p.exists() else None
-        rig[name] = CvCamera(src, cfg.cam_size, undistort=und)
+        rig[name] = CvCamera(src, cfg.cam_size, undistort=und, view=name, colour=colour)
     return rig

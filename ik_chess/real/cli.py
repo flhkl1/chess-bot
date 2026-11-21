@@ -8,6 +8,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   plan            plan one move on the twin and print it                 --fen F --move e7e5
   hover-test      hover over squares (all 64 by default), never descending   [--execute]
   move            one robot move                                         --fen F --move e7e5 [--hover | --execute]
+  relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
   touch           touch-verify and refine board_model.json               [--execute]
   fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
@@ -170,6 +171,55 @@ def cmd_move(args):
         print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
         after = board.copy()
         after.push(mv)
+        s.finish(after)
+    finally:
+        s.close()
+
+
+def cmd_relocate(args):
+    """Find a piece on the board with the two fixed cameras (YOLO boxes + the measured piece sizes, yolo_pieces.py)
+    and move it to --to, grasping it where it actually stands (not at the square centre)."""
+    import time
+    import chess
+    import cv2
+    import numpy as np
+    from .find_pieces import VIEWS, grab
+    from .yolo_pieces import PieceFinder
+    cfg, _ = load(args)
+    out = Path("runs") / f"relocate_{time.strftime('%Y%m%d_%H%M%S')}"
+    if args.frames:
+        src = Path(args.frames)
+    else:
+        grab(cfg, out)          # before the session opens the cameras for recording
+        src = out
+    pf = PieceFinder(cfg)
+    pieces, dets = pf.find({v: cv2.imread(str(src / f"{v}.jpg")) for v in VIEWS})
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "pieces.json").write_text(json.dumps(pieces, indent=1))
+    pf.overlay({v: cv2.imread(str(src / f"{v}.jpg")) for v in VIEWS}, pieces, dets, out)
+    for p in pieces:
+        print(f"found {p['colour']} {p['piece']} on {p['square']}, {abs(p['offset_mm'][0]):.1f} / {abs(p['offset_mm'][1]):.1f} mm "
+              f"off the square centre (YOLO side camera: {p['yolo']['diagonal'][0]} {p['yolo']['diagonal'][1]})")
+    cand = [p for p in pieces if args.frm in (None, p["square"])]
+    if len(cand) != 1:
+        sys.exit(f"{len(cand)} pieces match{' --from ' + args.frm if args.frm else ''}; overlays in {out}. "
+                 "Use --from SQUARE when several pieces are on the board.")
+    p = cand[0]
+    frm, to = chess.parse_square(p["square"]), chess.parse_square(args.to)
+    if frm == to:
+        sys.exit(f"the {p['piece']} is already on {args.to}")
+    colour = chess.WHITE if p["colour"] == "white" else chess.BLACK
+    piece = chess.Piece(chess.PIECE_NAMES.index(p["piece"]), colour)
+    board = chess.Board(None)
+    board.set_piece_at(frm, piece)
+    board.turn = colour
+    offsets = {p["square"]: np.array(p["centre_mm"], float) / 1000.0}
+    s = build(args)
+    try:
+        rep = s.robot_move(board, chess.Move(frm, to), offsets)
+        print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
+        after = chess.Board(None)
+        after.set_piece_at(to, piece)
         s.finish(after)
     finally:
         s.close()
@@ -388,6 +438,10 @@ def main(argv=None):
     p.add_argument("--save", default=None); p.set_defaults(f=cmd_plan)
     p = sub.add_parser("move"); common(p); p.add_argument("--fen", required=True); p.add_argument("--move", required=True)
     p.set_defaults(f=cmd_move)
+    p = sub.add_parser("relocate"); common(p); p.add_argument("--to", required=True)
+    p.add_argument("--from", dest="frm", default=None, help="the piece's square when several are on the board")
+    p.add_argument("--frames", default=None, help="saved overhead.jpg / diagonal.jpg instead of grabbing")
+    p.set_defaults(f=cmd_relocate)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
     p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")

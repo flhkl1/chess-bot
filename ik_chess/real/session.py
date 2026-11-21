@@ -137,7 +137,8 @@ class Session:
         """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified."""
         from .safety import Deadline
         self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
-        self.out(f"robot move {board.san(mv)} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
+        name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
+        self.out(f"robot move {name} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
         if self.mode == HOVER:
             sqs = self.squares_of_move(board, mv)
             self.go_ready(board)

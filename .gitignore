@@ -35,3 +35,4 @@ checkpoints/
 calib/photos/
 tools/
 results/pieces/probe/*.pkl
+.yolo_pkgs/

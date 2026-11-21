@@ -30,6 +30,10 @@ cameras, not assumed.
 | Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |
 | Low hover (TCP 35 mm) | PASS twice (`runs/20261121_135134`, `_135316`): servo tracking at the holds <= 3.1 mm sideways, <= 2.3 mm toward/away, 1.2-3.1 mm low; runs agree to ~1 mm |
 | First pick (e7e5, pawn + two kings) | next: `planner_margin_deg` 2.5 (wrist kept <= 94 deg), clock off |
+| Camera colour: white balance + brightness | done (`white_balance.py`, `calib/camera_color.json`) |
+| Find a piece with YOLO + both cameras | done: white queen on d5, 1.0 / 1.3 mm off centre (`yolo_pieces.py`) |
+| Reach map (queen from d5) | rank 1 unreachable (372-388 mm from the base); rank 2 except c2, d2; b6 fails in the twin |
+| Relocate the found piece (`run.py relocate --to a2`) | dry run + safety PASS; real run next |
 
 ---
 
@@ -57,6 +61,10 @@ New tools (all in `ik_chess/real/`, run from the repo root with the env prelude 
 | `servo_scan.py` | READ-ONLY dump of every servo's protection/torque registers and status |
 | `joint_test.py` | staged load test (planner path stages or single-joint steps), logs load/current/temp/status per servo |
 | `src/robot/calib_autocapture.py` | hands-free ChArUco capture; `--max_per_cell` forces coverage of the whole image |
+
+| `yolo_pieces.py` | Andrew's YOLO11s detector (release `yolo11s-pieces-v1`) on both fixed cameras; each piece's (x, y) and type fitted from the boxes with the measured piece profiles (see "Finding a piece") |
+| `white_balance.py` | brightness + white balance per fixed camera from the board's light squares -> `calib/camera_color.json`, applied on every grab and in the session cameras |
+| `run.py relocate --to SQ` | find the piece with the cameras, then plan and run the move from where it actually stands |
 
 `scripts/nov21/` holds the one-off helpers used today (camera snapshots, focus sweep, exposure lock, the two-view
 ChArUco pose, board and hinge measurement, layout picker for the piece measurement, live browser views). Several have
@@ -235,6 +243,54 @@ layer.
   moved or fell: motor-current noise on the data line or a connector that misbehaves when the arm moves. Worth
   checking the 3-pin cables at the elbow and wrist.
 
+## Finding a piece: silhouettes vs YOLO (14:00-14:15)
+
+- The silhouette finder (`find_pieces.py`, empty-board reference + two-view hull + axis fit) said "white PAWN on d5,
+  23.5 mm tall, 7.8 / 10.4 mm off centre". The piece was a QUEEN (50 mm). The empty reference was an hour old and the
+  light had drifted (difference thresholds 62 / 39 vs 18 / 19 when fresh): the top of the white queen on light squares
+  vanished from the overhead silhouette, so height and centre were both wrong.
+- Andrew's YOLO11s release (`gh release download yolo11s-pieces-v1`; Ultralytics installed `--no-deps` into
+  `.yolo_pkgs/`, AGPL, not in the venv). On the full 1280 px frames: tight boxes, wrong classes (overhead K 0.21, side
+  Q 0.32). On a crop around the board (pieces twice as large at imgsz 640) and with the side camera rotated upright
+  (rotation chosen from the extrinsics: world up points up): side Q 0.82-0.88 (right), overhead N 0.86 / K 0.71
+  (wrong: it never saw a straight-down view).
+- Location from the boxes: the box of a piece standing at (x, y) is predictable from the MEASURED profile (radius per
+  5 mm slice + height) and the calibrated cameras, so (x, y) is fitted until the predicted boxes match the detected
+  ones in both views (rms 2.4-2.8 mm). Type = the measured profile with the best box fit, minus a vote of 2.0 mm x
+  confidence for the side camera's YOLO class (0.3 mm for the overhead's). d5 queen: queen, margin 2.1 mm over king.
+  No empty-board reference needed, so lighting drift does not matter.
+- Result (`runs/yolo_20261121_141404/`): white queen on d5, 1.0 / 1.3 mm from the square centre; the overlays put the
+  fitted base on the piece in both views.
+
+## Camera colour (14:12)
+
+- The overhead C920 was locked at white_balance_temperature 2000 K (its minimum: blue/cyan) with gain 255 (maximum):
+  the light squares clipped at 255 in all channels. The side Sonix: 4600 K under green-tinted room light (BGR of the
+  light squares 195 / 247 / 187).
+- `white_balance.py`: per camera, bisect brightness (overhead gain 127 at exposure 156; side exposure 229 at gain 0)
+  until the light squares' brightest channel is 200, sweep the white-balance temperature (overhead 4300 K, side
+  3300 K were the most neutral), then per-channel gains make the light squares neutral grey (side: R x1.37, G x0.86:
+  the green tint a temperature cannot remove). Saved in `calib/camera_color.json`; `find_pieces.grab` and the
+  session's cameras (`cameras.open_rig`) set the controls on open and apply the gains to every frame.
+- The silhouette finder's empty-board reference must be retaken after this (`find_pieces.py --save_empty`).
+
+## Reach (14:10, `scripts/nov21/reach_map.py`, `runs/reach_queen_d5.txt`)
+
+Queen from d5 to every square, planned on the twin and checked by the safety layer:
+```
+1 x x x x x x x x      rank 1: 372-388 mm from the arm base, no IK for any heading/tilt
+2 O O x ! O O O O      c2: placed but the twin's check found it not standing on c2; d2: wrist flex 94.4 deg (limit)
+3 O O O O O O O O
+4 O O O O O O O O
+5 O O O . O O O O
+6 O x O O O O O O      b6: same twin check as c2
+7 O O O O O O O O
+8 O O O O O O O O
+  a b c d e f g h
+```
+For a game the robot (black) must reach every square: rank 1 needs the board ~25 mm closer to the arm, or the arm
+moved toward the board, or a longer reach (tilted grasps already tried).
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -251,3 +307,8 @@ layer.
 9. LeRobot's connect assumes the arm is at rest and drops torque: never reconnect while the arm holds a pose
    elsewhere unless the driver keeps torque on (fixed in `LeRobotDriver.connect`).
 10. Register reads can glitch while motors work; act only on repeated readings.
+11. A silhouette method that needs an empty-board reference breaks within an hour of lighting drift; a learned
+    detector's boxes plus the measured piece sizes give the 3D position without one.
+12. Off-the-shelf piece detectors: trust their boxes more than their classes on a new rig; crop to the board and
+    rotate the views upright before trusting either. The view closest to the training angle votes on the type.
+13. Check the cameras' white balance and gain, not just exposure: "locked" settings can be locked at a bad value.
