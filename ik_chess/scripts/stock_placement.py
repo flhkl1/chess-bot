@@ -182,7 +182,7 @@ def run_verify(a):
                 qs = np.asarray(plan["qs"], float)
                 wf = np.degrees(qs[:, 3])
                 cell.update(tilt=float(plan["tilt"]), clear_mm=round(plan["clear"] * 1000, 2), nb_mm=round(plan.get("nb", -1) * 1000, 2), blocked=bool(plan.get("blocked")),
-                            wrist_margin_deg=round(float(min(np.degrees(hi3) - wf.max(), wf.min() - np.degrees(lo3))), 2), r_mm=round(float(np.linalg.norm(c - pan)) * 1000, 1))
+                            wrist_margin_deg=round(float(min(np.degrees(hi3) - wf.max(), wf.min() - np.degrees(lo3))) + cfg.wrist_stop_margin_deg, 2), r_mm=round(float(np.linalg.norm(c - pan)) * 1000, 1))
                 # keep-out of the book: horizontal distance from the pan axis of distal points below the book-top plane
                 for q in qs:
                     P = tw.points_of(q)
