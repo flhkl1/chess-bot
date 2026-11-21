@@ -12,7 +12,7 @@ import pytest
 from real.boardlayout import load_model
 from real.config import Config
 from real.replay import Replayer
-from real.safety import EStop, SafetyAbort
+from real.safety import EStop, SafetyAbort, retime
 from real.session import DRY, Session
 from real.tests.test_safety_replay import RateLimitedDriver
 
@@ -43,17 +43,19 @@ def rig():
 
 def run(rig, pacing, step_frac=0.30):
     s, tw, plan, mover = rig
+    plan, scale = retime(plan, s.base_lim, 1.0)                    # as the session does: the per-joint caps slow the whole plan (path unchanged)
     traj = np.asarray(plan.traj, float)
     step = step_frac * np.abs(np.diff(traj[:, 2])).max()            # the elbow can do 30 % of the planned peak speed
     d = RateLimitedDriver(traj[0], joint=2, step=step, lag=0.9, piece_jaw=0.35)
     t = [0.0]
-    rep = Replayer(d, s.base_lim, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+    rep = Replayer(d, s.base_lim, tw.tcp_of, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None, time_scale=scale,
                    points_of=tw.points_of if pacing else None, pace_mm=3.0)
     err = None
     try:
         rep.run(plan)
     except SafetyAbort as e:
         err = str(e)
+    assert d.history, f"nothing was sent: {err}"
     h = np.array(d.history)
     clr = [1000.0 * tw.mo.cl.min_dist(q, ignore=(mover,)) for q in h[::5]]      # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here)
     return rep, err, h, min(clr)
