@@ -365,6 +365,25 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 - The jaw now holds still 0.5 s (plan time) at the grasp pose before closing (`twin.PRE_CLOSE_S`).
 - Live detection after the colour fix: white queen on d5, YOLO says Q from BOTH cameras (overhead 0.82, side 0.78).
 
+## Grasping the queen (15:17-15:30)
+
+- 15:17 (`runs/20261121_151732/`): snap onto the parking pose, plan, execution all fine; the jaw arrived where planned
+  (measured TCP 0.6 mm from the command; fixed pad 11.6 mm from the queen's centre = crown radius 8.3 + 2.8 mm
+  stand-off) but at 40 mm up: the planner's grasp-height table (tuned on the simulator's pieces) put the pads on the
+  rounded crown; it slipped out and the queen fell. `setup.grasp_h_frac {"queen": 0.6}`: TCP 30 mm above the base
+  (twin: grasp holds, nothing knocked, best placement of 0.35-0.8).
+- 15:24 (`runs/20261121_152400/`): the jaw met the queen at -2.8 deg and stalled at -3.1 (the queen in the jaw in the
+  wrist and side videos), but the check called it "closed on nothing": it wanted the real jaw >= 1.4 deg MORE OPEN than
+  the twin's stall (-2.3); the real jaw closes a little further (pads, percent gripper mapping). Misses close to -9.4.
+  The check is now: holding if the jaw stops above halfway between the twin's stall and the closing command.
+- The same log: the plan kept closing the jaw to -9.7 deg after contact, 6-7 deg of squeeze, i.e. the gripper at its
+  50 % torque limit with its overload trip at 25 % for 200 ms (Jack's call: "you only need a LITTLE bit of force").
+  The replayer now detects the stop (measured jaw still for 4 ticks while the command is past it) and holds the jaw
+  command at contact - 2 deg (`grip_squeeze_deg`) until the plan opens it.
+- Near-misses on the way: the arm put back on its rest by hand sat 4.4 / 3.2 deg off the parking pose (base); the
+  planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
+  off (a small checked joint move).
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -389,5 +408,9 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 14. Calibrate with the arm holding its own poses, not hand-guided: hand forces bend a plastic arm by degrees.
 15. A touch calibration with the jaw vertical can fit its own touches to 4-5 mm and still be 2 cm off elsewhere;
     check it from a different direction (here: the wrist camera on a fixed sheet).
+17. Grasp heights and grasp checks tuned in simulation need a real-piece check: the real jaw grips a little tighter
+    than the twin's, and a rounded crown is not a grip.
+18. Position-controlled grippers squeeze in proportion to how far the command is past the piece: stop the command a
+    little past contact instead of driving it to fully closed.
 16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
     under load, and its servos turn torque OFF on overload.

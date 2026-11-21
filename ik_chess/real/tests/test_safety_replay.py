@@ -402,3 +402,22 @@ def test_trim_never_moves_the_tip_down_more_than_the_cap():
     trim_replayer(d, hold_down_cap=0.003).run(plan)
     dz = tcp_z(np.array(d.sent)[-1][:5])[2] - tcp_z(plan.traj[-1][:5])[2]
     assert dz > -0.003 - 1e-6, f"the trim moved the tip {1000 * dz:.1f} mm"
+
+
+def test_grip_squeeze_limited_after_contact():
+    """The plan closes the jaw to fully shut; once the real jaw stops on the piece, it is squeezed only grip_squeeze
+    past contact, the grasp still checks as holding, and the jaw opens again when the plan opens it."""
+    n = 120
+    traj = ramp(n=n)
+    traj[:, :5] = traj[0, :5]
+    jaw = np.r_[np.linspace(0.10, -0.17, 60), np.full(30, -0.17), np.linspace(-0.17, 0.2, 30)]
+    traj[:, 5] = jaw
+    ck = [(70, -0.04, "grasp Q")]                       # the twin's stall angle
+    d = MockDriver(traj[0], piece_jaw=-0.05)            # the real piece stops the jaw at -0.05
+    r = make(d)
+    r.grip_squeeze = np.radians(2.0)
+    checks = r.run(plan_of(traj, ck))
+    assert checks[0][1] is True
+    sent = np.array(d.sent)[:, 5]
+    assert sent[60:90].min() > -0.05 - np.radians(2.0) - 1e-6      # never squeezed further than 2 deg past contact
+    assert sent[-1] > 0.15                                          # released when the plan opens the jaw

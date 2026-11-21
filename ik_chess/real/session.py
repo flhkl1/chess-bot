@@ -56,6 +56,7 @@ class Session:
                                      comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
                                      hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
                                      load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
+                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection

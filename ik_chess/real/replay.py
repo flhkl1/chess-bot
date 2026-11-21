@@ -12,12 +12,13 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
         self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
+        self.grip_squeeze = grip_squeeze
         self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
         self.trim_log = []
         self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
@@ -33,6 +34,11 @@ class Replayer:
         # arm command gets an integral term (gain per tick, at most `hold_correction` rad per joint) so the MEASURED pose
         # reaches the planned, validated one; when the plan moves again the term fades out (x0.9 per tick).
         self.hold_correction, self.hold_gain = hold_correction, hold_gain
+        # squeeze limit: once the closing jaw has stopped on a piece (measured jaw still for 3 ticks while the command is
+        # past it), the jaw command is held at contact - grip_squeeze until the plan opens the jaw again. The plan
+        # itself keeps closing to fully shut (-9.7 deg): 2026-11-21 15:24 the jaw met the queen at -2.8 deg and was
+        # driven 6-7 deg further, i.e. the gripper squeezed at its torque limit (50 %, overload trip at 25 %).
+        self.grip_squeeze = grip_squeeze
 
     def abort(self, why: str):
         """Hold position (goal := present), never cut torque, then raise."""
@@ -122,6 +128,7 @@ class Replayer:
         s, rate, at_min = 0.0, 1.0, 0.0
         pending = sorted(ck)
         corr, prev_q, qm = np.zeros(6), None, None
+        jaw_cap, jaw_hist = None, []
         kinds = getattr(plan, "kinds", None)
         err_hist = []
         while True:
@@ -134,6 +141,17 @@ class Replayer:
             q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
             q_send = q if self.comp is None else self.comp(q)        # the sag feed-forward: part of the plan, validated with it
             q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist)
+            if self.grip_squeeze is not None and qm is not None:      # once the jaw stops on a piece, squeeze only grip_squeeze past contact (the team's, 81ca48c7)
+                closing = prev_q is not None and q[5] < prev_q[5] - 1e-6
+                jaw_hist = (jaw_hist + [float(qm[5])])[-4:]
+                if jaw_cap is None and closing and len(jaw_hist) == 4 and np.ptp(jaw_hist) < np.radians(0.15) and q[5] < qm[5] - np.radians(1.0):
+                    jaw_cap = float(qm[5]) - self.grip_squeeze
+                    self.log(f"  jaw stopped on the piece at {np.degrees(qm[5]):.1f} deg: squeeze held at {np.degrees(jaw_cap):.1f} deg (plan: {np.degrees(q[5]):.1f} and closing)")
+                elif jaw_cap is not None and q[5] > jaw_cap + np.radians(0.5):
+                    jaw_cap = None                                   # the plan opens the jaw (release)
+                if jaw_cap is not None:
+                    q_send = np.array(q_send, float)
+                    q_send[5] = max(q_send[5], jaw_cap)
             prev_q = q
             self.d.send_q(q_send)
             self.commanded += 1
@@ -154,7 +172,14 @@ class Replayer:
                 _, hold, label = ck[pending.pop(0)]
                 self.sleep(0.4)
                 jaw = float(self.d.read_q()[5])
-                ok = jaw > hold + self.grip_margin
+                # holding = the jaw stalled clearly short of where it was told to close. The twin's stall angle `hold`
+                # alone is not a reliable reference: on 2026-11-21 15:24 the real jaw held the queen at -3.1 deg, 0.8 deg
+                # PAST the twin's -2.3 (pads, percent gripper mapping), and "hold + margin" called it a miss. Misses
+                # closed to -9.4 (the command). Threshold: halfway between the twin's stall and the closing command.
+                thr = hold + self.grip_margin
+                if hold - float(q[5]) > 2 * self.grip_margin:          # the plan squeezes well past the stall
+                    thr = min(thr, 0.5 * (hold + float(q[5])))
+                ok = jaw > thr
                 checks.append((label, ok, jaw))
                 self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
