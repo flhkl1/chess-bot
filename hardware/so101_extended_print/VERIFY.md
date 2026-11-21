@@ -11,7 +11,7 @@ Everything here is either **checked by a script in this repo** (with the command
 | Link lengths are stock +140/+150 mm | same test: 282.2 mm upper arm, 280.7 mm forearm | pass |
 | Link ends (servo pockets and screw holes) are the stock geometry | `tools/validate_lengthen.py`: end zones within 0.4-0.5 mm mean of upstream | pass |
 | Spring anchors are in the right place | `tools/build_spring_anchors.py` places the hook points at world (-40.8, y, 156.6) and (44.2, y, 174.6) = the arm agent's spec (110 mm behind / 40 mm above, and 58 mm out / 25 mm behind the plate) | pass |
-| Anchors do not hit the arm or the shoulder | `tools/check_anchor_clearance.py <so101_ext125.xml>` (shoulder end identical to the final model)`` (below) | see section C |
+| Anchors do not hit the arm or the shoulder | `tools/check_anchor_clearance.py <so101_ext125.xml>` (shoulder end identical to the current model)`` (below) | see section C |
 
 ## B. Bed fit (X1C 256 x 256 x 256; MK3S+ 250 x 210 x 210)
 
@@ -36,8 +36,8 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 - **Spring anchors need no screws, holes or nuts.** They are printed into the shoulder bracket and the upper arm. The hooks go on printed pins.
 - Servo horn screws and servo screws are the stock ones (LeRobot SO-101 assembly guide: M3 x 6 mm for horns and links, M2 x 6 mm for servos). The long links have the same mounts, so the same screws; there is nothing to buy.
-- Base plate: 2 x M5 bolts (20 mm) with washers and nuts, or #10 wood screws, through the base's own slots. **TO CHECK:** mark through the printed base onto the plate; the slot size (about 9 x 17.5 mm) and position come from the STL, not from a measured part. **Update (hardware agent, PR #119): do not rely on the base's slots.** The stock `Base_SO101` slots (5 x 8.7 mm diamonds in the STL) look like lightening vents, not mounting slots, and their positions were never measured on the real part (our STL registration was 6.8 mm loose). Use the printed **base capture frame** instead (`stl/base_frame/Base_capture_frame.stl`, `tools/build_base_frame.py`): it wraps the base flange with 0.3 mm clearance, presses it down with lips, and bolts to the plate through four M5 lugs outside the base outline; no measured slot needed.
-- Plate hold-downs: four M4 bolts with O12 washers through a fixed, solid bench top with nuts below, or M4 T-nuts with the flange on the underside, 20 mm in from each edge (>= 1 kN each, an assumption of the stability study, PR #66 and its red-team follow-up); plain #8 screws fail the leader yank and clamps alone are not allowed. **TO CHECK:** the luggage-scale test of `docs/ANTI_TIP.md`; the strut (real STL, 94.9 mm sweep radius) clears the nearest corner screw (108 mm from the pan axis) by about 7 mm.
+- Base: **no mounting slots exist** (superseded: the earlier text here bolted the base through them); the base is held by two C-clamps on its rear side ears with printed shoes (`docs/ANTI_TIP.md`, PROVISIONAL until T11).
+- Plate hold-downs (BENCH ALTERNATIVE ONLY): four M4 bolts with O12 washers through a fixed, solid bench top with nuts below, or M4 T-nuts with the flange on the underside, 20 mm in from each edge (>= 1 kN each).
 
 ## E. Cables
 
@@ -61,7 +61,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 2. Print ONE long upper arm **with the spring ear** and test fit on a shoulder; measure sag.
 3. Print the other three links and the two shoulder brackets (one per arm).
 4. Assemble the follower: shoulder bracket on the pan servo, upper arm, forearm, cables, spring (arm resting leaning back, hook on the base pin first, then the arm pin).
-5. Base plate: hold the plate down at its four corners (M4 through-bolts or underside T-nuts into a fixed solid bench; never #8 screws), bolt the base to it, run the luggage-scale test.
+5. Base hold-down: two C-clamps on the base's rear side ears with the printed shoes, about 80 kgf each, then test T11 (the luggage-scale pull test) before the arm runs unattended.
 6. Calibrate (LeRobot) and update the URDF; run the sag, clearance and current checks above.
 7. The leader stays stock: calibrate it as before and check the follower mirrors it joint for joint (`docs/LEADER_STOCK.md`).
 
