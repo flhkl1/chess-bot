@@ -220,6 +220,10 @@ layer.
 - `joint_test.py` then refused its own plan: the return leg ended at the start pose, which sits ~0.3 deg beyond the
   shoulder's lower limit (the arm rests ON its stop: -104.2 vs limit -103.9). A move may start outside the limits but
   must end inside, so the return leg now ends at the start pose clipped into the limits.
+- 13:5x: the next low-hover attempt found the arm limp at the parking pose (torque off on all six: power cycled or
+  LeLab between runs), so connect took the limp path into LeRobot's `configure()`; its first torque-off write got
+  "no status packet" from the shoulder (id 2) and aborted (LeRobot writes are tried once). Pings right after: 50/50 on
+  every servo. The limp path now retries `configure()` up to 3 times (safe: the arm is already limp).
 - Bus quality (read-only): 200/200 pings per servo at 12.2-12.4 V; `ik_chess/real/bus_stress.py` (30 s, ~55 000
   reads at 61 Hz, 3 servos holding): 0 failed reads, 8 odd values (temperature/voltage jumps on the two limp servos).
   The bus is clean at rest; the garbled packets (the 103 C read, the elbow's bad status packet) came while motors
