@@ -406,6 +406,113 @@ def cmd_handeye_capture(args):
         drv.close()
 
 
+def cmd_handeye_auto(args):
+    """The ARM drives itself through wrist views of the ChArUco sheet (hand-held free-drive views carried ~2 deg of
+    noise per view: hand forces bend the links; the self-driven poses are still and repeatable). The poses are taken
+    from a hand-held capture (they are known to see the sheet), the most varied --n of them, each reached by a
+    straight joint-space move that is collision-checked on the twin, kept --clear_mm above the sheet, and validated by
+    the safety layer like every other move. At each pose: settle, read the joints, save one wrist frame."""
+    import time
+    import chess
+    import cv2
+    import numpy as np
+    import mujoco
+    src = json.loads((Path(args.poses) / "samples.json").read_text())
+    s = build(args)
+    out = Path(args.out)
+    if s.mode != DRY:
+        if out.exists() and any(out.iterdir()):
+            out.rename(out.with_name(out.name + time.strftime("_old_%H%M%S")))
+        out.mkdir(parents=True, exist_ok=True)
+    tw, m = s.twin, s.twin.w.m
+    d = mujoco.MjData(m)
+    names = [m.body(i).name for i in range(m.nbody)]
+    low_bodies = {i for i, n in enumerate(names) if any(k in n for k in ("wrist", "gripper", "moving_jaw", "lower_arm"))}
+    geoms = [g for g in range(m.ngeom) if m.geom_bodyid[g] in low_bodies and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH]
+    z_min = args.sheet_z_mm / 1000.0 + args.clear_mm / 1000.0
+
+    def lowest(q5):
+        """Lowest point (m) of the forearm, wrist, gripper and jaw meshes at joint angles q5 (twin FK)."""
+        d.qpos[:] = tw.w.d.qpos
+        tw.srv.set_pose(np.r_[q5, -0.15])
+        d.qpos[:] = tw.w.d.qpos
+        mujoco.mj_kinematics(m, d)
+        zs = []
+        for g in geoms:
+            mid = m.geom_dataid[g]
+            V = m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
+            zs.append(float(((d.geom_xmat[g].reshape(3, 3) @ V.T).T + d.geom_xpos[g])[:, 2].min()))
+        return min(zs)
+
+    Q = np.array([x["q5"] for x in src["samples"]], float)
+    ok = [i for i, q in enumerate(Q) if np.all(q >= tw.jlo) and np.all(q <= tw.jhi) and lowest(q) >= z_min]
+    print(f"{len(Q)} hand-held poses; {len(ok)} inside the planner limits and >= {z_min * 1000:.0f} mm above the table")
+    if len(ok) < 12:
+        sys.exit("too few usable poses; capture more hand-held views higher above the sheet")
+    Qd = np.degrees(Q[ok])
+    pick = [int(np.argmin(np.abs(Qd - np.degrees(s.ready[:5])).max(1)))]       # most varied subset (farthest points)
+    while len(pick) < min(args.n, len(ok)):
+        dist = np.min([np.abs(Qd - Qd[k]).max(1) for k in pick], 0)
+        pick.append(int(np.argmax(dist)))
+    board = chess.Board()
+    s.go_ready(board)
+    q = s.q_now()
+    jaw = q[5]
+    todo = [ok[k] for k in pick]
+    samples = []
+    K = s.rig["wrist"].undistort.newK if s.rig and "wrist" in s.rig and s.rig["wrist"].undistort else None
+    while todo:
+        todo.sort(key=lambda i: np.abs(Q[i] - q[:5]).max())                    # nearest next
+        for i in list(todo):
+            goal = np.r_[Q[i], jaw]
+            path = [q + (goal - q) * k / 40 for k in range(41)]
+            if min(lowest(x[:5]) for x in path[::4]) < z_min:
+                continue
+            plan = tw.plan_joint_move(goal, q, board, f"view pose {len(samples)}", speed=0.4, empty=True)
+            if plan.ok:
+                break
+        else:
+            print(f"no clear path to the remaining {len(todo)} poses; stopping here")
+            break
+        todo.remove(i)
+        if s.mode == DRY:                         # the dry run checks what the real run's replayer will check
+            from .safety import retime, validate_trajectory
+            r, sc = retime(plan, s.base_lim, s.scale)
+            bad = validate_trajectory(r.traj, r.dt, s.base_lim, tw.tcp_of, sc, start_q=q)
+            if bad:
+                sys.exit(f"dry run: {plan.name} fails the safety check: {bad}")
+        s.execute(plan)
+        if s.mode == DRY:
+            q = goal
+            samples.append({"q5": goal[:5].tolist()})
+            continue
+        time.sleep(1.2)                                                       # settle (servo + plastic)
+        reads = [s.q_now() for _ in range(5)]
+        q = np.median(np.array(reads), 0)
+        time.sleep(0.2)
+        img = s.rig["wrist"].latest()
+        name = f"view_{len(samples):02d}.png"
+        cv2.imwrite(str(out / name), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+        samples.append({"image": name, "q5": q[:5].tolist(), "from_pose": int(i),
+                        "read_spread_deg": float(np.degrees(np.ptp(np.array(reads)[:, :5], 0)).max())})
+        (out / "samples.json").write_text(json.dumps({"samples": samples, "K": None if K is None else K.tolist(),
+                                                       "square_mm": src.get("square_mm", 28.43),
+                                                       "note": "self-driven; frames undistorted with newK; dist = 0"}, indent=1))
+        print(f"  {name}: pose {i}, joints read spread {samples[-1]['read_spread_deg']:.2f} deg")
+    print(f"{len(samples)} views{'' if s.mode == DRY else ' in ' + str(out)}")
+    back = np.r_[s.ready[:5], jaw]
+    plan = tw.plan_joint_move(back, q, board, "back to the ready pose", speed=0.4, empty=True)
+    if s.mode == DRY:
+        from .safety import retime, validate_trajectory
+        r, sc = retime(plan, s.base_lim, s.scale)
+        bad = validate_trajectory(r.traj, r.dt, s.base_lim, tw.tcp_of, sc, start_q=q) if plan.ok else plan.why
+        print("back to the ready pose:", bad or "OK, safety PASS")
+    else:
+        s.execute(plan)
+        s.finish(board)
+    s.close()
+
+
 def cmd_handeye_solve(args):
     import cv2
     import numpy as np
@@ -456,6 +563,10 @@ def main(argv=None):
     p = sub.add_parser("teach"); common(p); p.set_defaults(f=cmd_teach)
     p = sub.add_parser("handeye-capture"); common(p); p.add_argument("--out", default="calib/wrist_handeye_samples")
     p.set_defaults(f=cmd_handeye_capture)
+    p = sub.add_parser("handeye-auto"); common(p); p.add_argument("--poses", default="calib/wrist_handeye_samples")
+    p.add_argument("--out", default="calib/wrist_handeye_auto"); p.add_argument("--n", type=int, default=40)
+    p.add_argument("--sheet_z_mm", type=float, default=40.0, help="top of the sheet on its cutting board, robot frame")
+    p.add_argument("--clear_mm", type=float, default=40.0); p.set_defaults(f=cmd_handeye_auto)
     p = sub.add_parser("handeye-solve"); common(p); p.add_argument("--samples", default="calib/wrist_handeye_samples")
     p.set_defaults(f=cmd_handeye_solve)
     args = ap.parse_args(argv)

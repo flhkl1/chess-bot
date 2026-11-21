@@ -218,11 +218,12 @@ class Twin:
             return self._finish("go home", t0, False, str(e))
         return self._finish("go home", t0)
 
-    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5) -> Plan:
-        """Straight joint-space move (rest <-> ready), collision-checked against the twin scene."""
+    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
+        """Straight joint-space move (rest <-> ready), collision-checked against the twin scene. `empty=True`: no
+        pieces on the board (they are parked far away, as in plan_hover)."""
         t0 = time.time()
         self._offsets = {}
-        self._begin(q_start, board or chess.Board())
+        self._begin(q_start, board or chess.Board(), stash=empty)
         q0, q1 = np.asarray(q_start, float), np.asarray(q_goal, float)
         n = max(2, int(np.ceil(np.abs(q1[:5] - q0[:5]).max() / 0.03)))
         samples = [q0 + (q1 - q0) * i / n for i in range(1, n + 1)]
