@@ -121,9 +121,10 @@ class Replayer:
                 bound = self._bound_mm(plan, s)
                 if dev > self.cross_track_mm:
                     self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")
+                dev_eff = dev + 3.0 * max(0.0, dev - self.last_dev_mm)         # look 3 ticks ahead along the growth of the deviation: a lagging joint keeps falling behind for a few ticks after the rate drops
+                if dev_eff > bound:
+                    target = max(self.pace_min_rate, (bound / dev_eff) ** 2)       # quadratic: twice the bound runs the schedule at a quarter rate
                 self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
-                if dev > bound:
-                    target = max(self.pace_min_rate, bound / dev)
                 rate = min(target, rate + 0.1)          # slow at once, recover gradually
                 if rate < 1.0:
                     self.paced_s += dt * (1.0 - rate)
