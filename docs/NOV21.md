@@ -26,7 +26,9 @@ cameras, not assumed.
 | Parking pose = the arm's own upright rest | done |
 | First powered run (hover over d4, e4, d5, e5) | FAILED: the elbow stalls leaving the parking pose (see Elbow) |
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
-| Elbow speed sweep | 2.8, 5.6, 11.4 deg/s PASS, lag flat at 4.0-4.3 deg; 16.9 and 22.5 deg/s to do (`scripts/nov21/lag_vs_speed.py`) |
+| Elbow speed sweep | 2.8 to 23.0 deg/s all PASS (lag 4.0 -> 5.5 deg): speed is not the cause (`scripts/nov21/lag_vs_speed.py`) |
+| Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |
+| Low hover (tip ~2-3 cm above the board) | next: `--empty-board --height 0.035`, then 0.025 |
 
 ---
 
@@ -154,6 +156,29 @@ layer.
   | test_20261121_132533 | 5.6 deg/s | 4.2 deg | 192 | ok |
   | test_20261121_132715 | 11.2 deg/s | 3.5 deg (at 25 %) | 152 | false abort: one-tick wrist_flex temperature read of 103 C |
   | test_20261121_133422 | 11.4 deg/s | 4.3 deg | 188 | ok (rerun, with the safe connect) |
+  | test_20261121_133540 | 17.0 deg/s | 4.8 deg (moving median 3.6) | 208 | ok |
+  | test_20261121_133657 | 23.0 deg/s | 5.5 deg | 232 | ok |
+
+  Speed is NOT the cause: at the failed run's elbow speed the elbow lags 5.5 deg, not 21. Every test also started with
+  the wrist roll at +8..+13 deg and turned it ~100 deg (to -93) like the failed run, so a cable wound by the roll is
+  ruled out too. What differs is TIME: the failed run came before the power cut, every passing run after it.
+  Hypothesis (unproven, the failed run logged no torque limit): the elbow was still in the servo's overload
+  protection from the earlier teleop failure (load > Overload_Torque 80 % for Protection_Time -> output limited to
+  Protective_Torque 20 % = ~0.59 N.m, just above the 0.44 N.m gravity load: it could hold and creep at ~7 deg/s but
+  not follow), and the power cycle cleared it. Check: rerun the runner's hover test now.
+- The arm actually rests with the wrist roll at ~+12 deg (the -80.5 read was a glitch or a hand turn):
+  `home_q_deg` = [-2.9, -102.8, 87.5, -105.1, 11.8, -9.5] so the runner recognises the parking pose.
+- `joint_margin_deg` 1.0 -> 0.5: the planner's ready pose has the wrist flex at 93.8 deg and the return to parking
+  passed 94.0 vs an allowed 93.9. Even so, a full e7e5 still touches the wrist's upper limit (94.4 vs 94.4): with the
+  fitted -11.7 deg wrist offset every vertical grasp here sits within ~1 deg of the wrist's stop. Open: verify the
+  wrist offset (the hover test: does the jaw hang vertical?) before adding headroom.
+- 13:40, the runner's hover test (92 mm, slow) after the power cycle: COMPLETE, out of parking, over d4 e4 d5 e5 and
+  back; elbow lag <= 4.3 deg, wrist flex <= 6.7 deg on the fast swing home (LeRobot's 6 deg clamp). Same runner, path
+  and speed as the 13:08 failure: supports the latched overload-protection explanation.
+- Accuracy from the run's own data and cameras: FK of the measured joints puts the tip 7-12 mm from the targets,
+  mostly LOW (7-11 mm: shoulder/elbow sag a few deg under gravity with P = 16), 1-7 mm sideways. In the side camera
+  the jaw tip sits on the projected target for d4, e4, d5, and the FK gripper axis lies along the real jaw, 2-3 deg
+  from vertical: the -11.7 deg wrist offset is right.
   | failed hover run 20261121_130855 | 23.8 deg/s (runner) | 21.4 deg | (not logged) | aborted |
 
   Register reads on this bus glitch: single-tick temperature spikes (34 -> 44, 34 -> 103 C) with everything else
