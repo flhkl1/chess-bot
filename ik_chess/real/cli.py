@@ -352,6 +352,7 @@ def cmd_fk(args):
 
 
 def cmd_handeye_capture(args):
+    """Old interactive capture (needs an OpenCV GUI build); on this PC use ik_chess/real/handeye_capture.py."""
     import cv2
     import numpy as np
     from .cameras import open_rig
@@ -415,7 +416,8 @@ def cmd_handeye_solve(args):
     meta = json.loads((d / "samples.json").read_text())
     K = np.array(meta["K"])
     frames = [(cv2.cvtColor(cv2.imread(str(d / s["image"])), cv2.COLOR_BGR2RGB), s["q5"]) for s in meta["samples"]]
-    obs = H.observations_from_frames(frames)
+    from calib_charuco import make_board
+    obs = H.observations_from_frames(frames, make_board(meta.get("square_mm", 30.0)))   # our sheet: 28.43 mm
     twin = Twin(cfg, bm)
     res = H.solve_hand_eye(obs, twin.kin, K, np.zeros(5))
     print(f"{res['n']} views used; reprojection RMS {res['rms_px']:.2f} px = {res['rms_mm']:.2f} mm (accept < 3 px, 2.5 mm)")
