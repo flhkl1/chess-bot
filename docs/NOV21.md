@@ -33,7 +33,8 @@ cameras, not assumed.
 | Camera colour: white balance + brightness | done (`white_balance.py`, `calib/camera_color.json`) |
 | Find a piece with YOLO + both cameras | done: white queen on d5, 1.0 / 1.3 mm off centre (`yolo_pieces.py`) |
 | Reach map (queen from d5) | rank 1 unreachable (372-388 mm from the base); rank 2 except c2, d2; b6 fails in the twin |
-| Relocate the found piece (`run.py relocate --to a2`) | dry run + safety PASS; real run next |
+| Relocate the found piece (`run.py relocate --to a2`) | real run 14:18 (`runs/20261121_141803/`): MISSED the queen, aborted safely (see "First real grasp") |
+| Wrist-camera grasp refinement | code exists (`refine.py`, `Session.wrist_offsets`), OFF: no hand-eye calibration for this rig yet |
 
 ---
 
@@ -290,6 +291,24 @@ Queen from d5 to every square, planned on the twin and checked by the safety lay
 ```
 For a game the robot (black) must reach every square: rank 1 needs the board ~25 mm closer to the arm, or the arm
 moved toward the board, or a longer reach (tilted grasps already tried).
+
+## First real grasp: Qd5-a2 missed (14:18, `runs/20261121_141803/`)
+
+- Detection was right (queen on d5, 1.3 / 0.7 mm off centre; the measured position's rings sit on the real queen in
+  both camera videos). The plan was right in the twin: the planner's TCP is the FIXED pad, placed 2.8 mm off the
+  piece surface (TCP 13 mm from the queen's centre), and the arm got there (measured vs commanded TCP 2-3 mm).
+- The jaw closed to -9.2 deg (fully closed) instead of stalling at the planned -2.5 deg: "closed on nothing", abort,
+  torque held. The queen was not touched. Side camera: the jaws came down beside the queen.
+- Drawing the twin's gripper (FK of the logged joints) into the recorded overhead and side frames shows the model
+  gripper visibly offset from the real one at the hover above d5 and at the grasp, so the arm <-> camera model is off
+  by more than the grasp tolerance at this pose (far reach 260 mm, tilted jaw, wrist roll -155 deg); the touch fit was
+  ~4-5 mm near the vertical poses it was measured in.
+- Not a moved arm: the arm base and the side camera are where they were since 12:53 (phase correlation of the base
+  region in every run's first side frame: < 0.4 px).
+- Grasp tolerance (fixed pad 2.8 mm off the piece, jaw opened 9 mm beyond the diameter): about -2.8 / +6 mm along the
+  jaw axis, roughly the piece radius (6-8 mm at a queen's grasp height) across it. An open-loop arm with a 4-5 mm
+  model needs a closer look before closing: the wrist camera (it sees the queen clearly between the jaws in the
+  recording) measures the piece relative to the gripper, which cancels most of the arm model error.
 
 ## Learnings
 
