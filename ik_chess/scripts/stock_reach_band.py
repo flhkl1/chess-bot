@@ -63,6 +63,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--raise-mm", default="-20,0,5.5,15,25,35,43.1,55,65")
     ap.add_argument("--r-step", type=float, default=5.0)
+    ap.add_argument("--phis", default="-60,-30,0,30,60", help="azimuths (deg) to scan")
     ap.add_argument("--r-min", type=float, default=50.0)
     ap.add_argument("--r-max", type=float, default=430.0)
     a = ap.parse_args()
@@ -73,7 +74,7 @@ def main():
         row = {"board_top_mm": tw.L.board_top * 1000, "pan_xy_mm": [float(v) * 1000 for v in tw.kin.pan_xy], "bands": {}}
         for t, nm in types.items():
             row["bands"][t] = {}
-            for phi in (-60, -30, 0, 30, 60):
+            for phi in [int(x) for x in a.phis.split(',')]:
                 ok = []
                 for r in np.arange(a.r_min, a.r_max + 1e-9, a.r_step):
                     f, tilt, wr = feasible_point(tw, r * 1e-3, phi, nm)

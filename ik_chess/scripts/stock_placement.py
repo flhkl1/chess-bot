@@ -80,6 +80,7 @@ def run_screen(a):
         tabs = {}
         for t, per_phi in row["bands"].items():
             tabs[t] = {int(phi): [(r, f) for r, f, _, _ in ok] for phi, ok in per_phi.items()}
+        tab_phis = sorted(next(iter(tabs.values())).keys())
         pan = np.array(row["pan_xy_mm"], float) * 1e-3
         for dy in np.arange(a.dy_min, a.dy_max + 1e-9, a.step):
             for dx in np.arange(-a.dx_max, a.dx_max + 1e-9, 10.0):
@@ -89,7 +90,7 @@ def run_screen(a):
                     pol = square_polar(L, pan, fwd)
                     worst, worst_sq, nbad = 1e9, None, 0
                     for s, (r, phi) in pol.items():
-                        ph = int(np.clip(round(phi / 30.0) * 30, -60, 60))
+                        ph = min(tab_phis, key=lambda x: abs(x - phi))
                         m_sq = 1e9
                         for t, tab in tabs.items():
                             rs = tab[ph]
