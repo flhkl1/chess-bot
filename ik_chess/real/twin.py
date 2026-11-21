@@ -179,7 +179,10 @@ class Twin:
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
     def _finish(self, name, t0, ok=True, why="", result=None) -> Plan:
-        return Plan(name, np.array(self.rec), self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
+        traj = np.array(self.rec)
+        if len(traj):
+            traj[:, 5] = np.clip(traj[:, 5], G_CLOSED, 1.74)      # the smoothing spline overshoots the closed jaw by ~0.15 deg: the safety layer's jaw limit would refuse every move that closes it
+        return Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
 
     # -- poses -----------------------------------------------------------------------------------
