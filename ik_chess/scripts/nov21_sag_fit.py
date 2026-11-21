@@ -1,0 +1,64 @@
+"""Fit the sag gain per joint (standing lag = gain * gravity torque) on the team's hover log, then check the predicted tip height against the measured one at the hover squares.
+usage: nov21_sag_fit.py FIT_RUN [CHECK_RUN ...]   (runs/<dir>/joints.jsonl: cmd / meas in rad, 25 Hz)"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "ik_chess"))
+sys.path.insert(0, str(ROOT / "src"))
+from real.boardlayout import load_model  # noqa: E402
+from real.config import Config  # noqa: E402
+from real.sag import SagModel  # noqa: E402
+from real.session import DRY, Session  # noqa: E402
+
+
+def load(run):
+    rows = [json.loads(l) for l in open(ROOT / "runs" / run / "joints.jsonl")]
+    t = np.array([r["t"] for r in rows])
+    return t, np.array([r["cmd"][:5] for r in rows]), np.array([r["meas"][:5] for r in rows])
+
+
+def static(t, cmd, win=8, v_max=np.radians(0.8)):
+    """Samples where every joint's command has been (nearly) still for `win` ticks: the standing lag, no velocity lag."""
+    ok = np.zeros(len(t), bool)
+    for i in range(win, len(t)):
+        ok[i] = np.abs(cmd[i] - cmd[i - win]).max() < v_max * (t[i] - t[i - win])
+    return ok
+
+
+if __name__ == "__main__":
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    tw = s.twin
+    sag = SagModel(tw)
+    t, cmd, meas = load(sys.argv[1])
+    ok = static(t, cmd)
+    print(f"{sys.argv[1]}: {ok.sum()} static samples of {len(t)}")
+    tau = np.array([sag.gravity_torque(m) for m in meas[ok]])
+    err = (cmd - meas)[ok]
+    gain = np.zeros(5)
+    for j in (1, 2, 3):
+        gain[j] = float((tau[:, j] * err[:, j]).sum() / (tau[:, j] ** 2).sum())
+        r = err[:, j] - gain[j] * tau[:, j]
+        print(f"  {['pan','lift','elbow','wflex','roll'][j]:6s} gain {np.degrees(gain[j]):6.2f} deg per N m  (stiffness {1 / abs(gain[j]) if gain[j] else 0:6.2f} N m/rad)  rms lag {np.degrees(np.sqrt((err[:, j] ** 2).mean())):.2f} -> residual {np.degrees(np.sqrt((r ** 2).mean())):.2f} deg")
+    sag.gain = gain
+    print("GAIN_RAD_PER_NM", json.dumps(gain.tolist()))
+    for run in sys.argv[1:]:
+        t, cmd, meas = load(run)
+        ok = static(t, cmd)
+        tip_meas = np.array([tw.tcp_of(m) for m in meas[ok]])
+        tip_cmd = np.array([tw.tcp_of(c) for c in cmd[ok]])
+        tip_pred = np.array([tw.tcp_of(c - sag.lag(c)) for c in cmd[ok]])            # where the sagged tip should be: the command minus its predicted lag
+        # compensated command: command at the planned pose  c  becomes c + lag(c); its tip should settle on FK(c)
+        dz_unc = 1000 * (tip_meas[:, 2] - tip_cmd[:, 2])
+        dz_pred = 1000 * (tip_pred[:, 2] - tip_cmd[:, 2])
+        res = dz_unc - dz_pred
+        print(f"{run}: tip height error vs the plan (measured FK - planned FK), mm: mean {dz_unc.mean():.1f} min {dz_unc.min():.1f} max {dz_unc.max():.1f}; predicted mean {dz_pred.mean():.1f}; residual after compensation rms {np.sqrt((res ** 2).mean()):.1f} max {np.abs(res).max():.1f}")
+        dxy = 1000 * np.linalg.norm(tip_meas[:, :2] - tip_cmd[:, :2], axis=1)
+        dxy_p = 1000 * np.linalg.norm(tip_pred[:, :2] - tip_cmd[:, :2], axis=1)
+        print(f"   sideways: measured {dxy.mean():.1f} mm mean, predicted {dxy_p.mean():.1f}")
