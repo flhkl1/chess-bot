@@ -39,6 +39,8 @@ class Config:
     workspace_z_m: tuple = (0.002, 0.30)   # TCP z above the table
     track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
     track_time_s: float = 0.6
+    pace_lead_deg: float = 4.0             # synchronised slowdown: the command index waits while any joint is further than this behind (beyond its standing offset), so ALL joints slow together and the arm stays on the checked path; 0 = off
+    pace_hold_s: float = 3.0               # longest total wait per segment before the tracking abort takes over
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
     grip_stall_margin_rad: float = 0.025   # real jaw must stop this far above the planned squeeze, else "closed on nothing"

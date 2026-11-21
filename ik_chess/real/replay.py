@@ -12,8 +12,10 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print):
+                 log=print, pace_lead=0.0, pace_hold=3.0):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
+        self.pace_lead, self.pace_hold = float(pace_lead), float(pace_hold)       # rad; 0 = off (the command index never waits)
+        self.paced_s = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
         self.scale, self.track_tol, self.track_time = time_scale, track_tol, track_time
         self.seg_timeout, self.grip_margin = segment_timeout, grip_margin
@@ -49,12 +51,31 @@ class Replayer:
         ck = {c[0]: c for c in plan.checkpoints}
         checks = []
         t_next, bad_since = self.clock(), None
+        base = None
+        if self.pace_lead > 0:
+            q_first = np.asarray(plan.traj[0], float)
+            base = q_first[:5] - self.d.read_q()[:5]          # the standing offset of each joint (gravity against P control) at rest: not a lag
+        held = 0.0
         for i, q in enumerate(plan.traj):
             try:
                 self.estop.check()
                 dl.check()
             except SafetyAbort as e:
                 self.abort(str(e))
+            if base is not None and i > 0:
+                # synchronised slowdown: while any joint is more than pace_lead behind (beyond its standing offset) the schedule WAITS (the arm keeps its last command): every joint slows together
+                # and the arm stays on the collision-checked path (the failed elbow run: one joint 21 deg behind while the others kept to schedule).
+                while held < self.pace_hold and np.abs((q[:5] - base) - self.d.read_q()[:5]).max() > self.pace_lead:
+                    self.d.send_q(plan.traj[i - 1])
+                    self.commanded += 1
+                    t_next += dt
+                    self.sleep(max(0.0, t_next - self.clock()))
+                    held += dt
+                    self.paced_s += dt
+                    try:
+                        self.estop.check()
+                    except SafetyAbort as e:
+                        self.abort(str(e))
             self.d.send_q(q)
             self.commanded += 1
             t_next += dt

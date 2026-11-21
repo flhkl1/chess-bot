@@ -51,7 +51,7 @@ class Session:
         if driver is not None:
             self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
-                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep,
+                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep, pace_lead=np.deg2rad(cfg.pace_lead_deg), pace_hold=cfg.pace_hold_s,
                                      hooks=[recorder.on_replay] if recorder else [])
         self.ready = self.twin.ready_q()
         from ik_chess.arm import HOME_Q

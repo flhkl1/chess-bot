@@ -159,3 +159,59 @@ def test_start_outside_workspace_box_may_only_approach_and_must_end_inside():
     assert any("workspace" in b for b in validate_trajectory(_path(1.0, 2.0), DT, lim(**box), tcp))   # moves away (> 5 mm)
     assert any("workspace" in b for b in validate_trajectory(_path(1.5, 0.8), DT, lim(**box), tcp))   # never reaches it
     assert any("workspace" in b for b in validate_trajectory(_path(0.0, 1.0), DT, lim(**box), tcp))   # starts inside, leaves
+
+
+class RateLimitedDriver(MockDriver):
+    """One joint (the elbow) can only move `step` rad per command: it falls behind a fast schedule, the others follow."""
+
+    def __init__(self, q0, joint=2, step=0.002, **kw):
+        super().__init__(q0, lag=0.9, **kw)
+        self.joint, self.step = joint, step
+        self.history = []
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        self.sent.append(q6.copy())
+        self.cmd = q6
+        new = self.q + self.lag * (q6 - self.q)
+        j = self.joint
+        new[j] = self.q[j] + np.clip(q6[j] - self.q[j], -self.step, self.step)
+        self.q = new
+        self.history.append(self.q.copy())
+
+
+def _two_joint_ramp(n=100, dq=0.5):
+    t = np.zeros((n, 6))
+    t[:, 1] = np.linspace(0, dq, n)
+    t[:, 2] = np.linspace(0, dq, n)
+    t[:, 5] = 0.3
+    return t
+
+
+def test_one_slow_joint_aborts_without_pacing():
+    traj = _two_joint_ramp()
+    d = RateLimitedDriver(traj[0])
+    with pytest.raises(SafetyAbort, match="tracking"):
+        make(d).run(plan_of(traj))
+
+
+def test_pacing_slows_every_joint_together_and_stays_on_the_path():
+    """The failed elbow run: one joint far behind while the others kept to schedule (the arm left the collision-checked path). With the synchronised slowdown the schedule waits for the slow joint,
+    so the joints' progress along the path stays together, the move completes and nothing aborts."""
+    traj = _two_joint_ramp()
+    d = RateLimitedDriver(traj[0])
+    r = make(d, pace_lead=np.deg2rad(4.0), pace_hold=30.0)
+    r.run(plan_of(traj))
+    h = np.array(d.history)
+    frac1, frac2 = h[:, 1] / 0.5, h[:, 2] / 0.5
+    assert np.abs(frac1 - frac2).max() < 0.12, f"joint progress differs by {np.abs(frac1 - frac2).max():.2f}: the arm left the planned path"
+    assert abs(h[-1, 2] - 0.5) < 0.02 and abs(h[-1, 1] - 0.5) < 0.02
+    assert r.paced_s > 0.5, "the schedule never waited"
+
+
+def test_pacing_gives_up_to_the_tracking_abort_when_a_joint_never_follows():
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    d = MockDriver(traj[0], fail_after=30)
+    with pytest.raises(SafetyAbort, match="tracking"):
+        make(d, pace_lead=np.deg2rad(4.0), pace_hold=1.0).run(plan_of(traj))
+    assert d.holds == 1
