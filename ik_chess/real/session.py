@@ -226,7 +226,7 @@ class Session:
             q = self.q_now()
             out[sq] = R.look_occupancy(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
                                        self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
-                                       0.04 * self.twin.L.piece_scale)
+                                       self._piece_h("pawn"))
             self.out(f"  wrist look {sq}: {out[sq]}")
             self.event("wrist_look", square=sq, occupied=out[sq])
         self.go_home(board)
@@ -275,6 +275,12 @@ class Session:
             out.append(rf)
         return out
 
+    def _piece_h(self, typ):
+        """Piece height (m) from the layout's own piece set: the camera-measured one on this rig, not the default."""
+        from ik_chess.geometry import PIECE_SETS
+        L = self.twin.L
+        return PIECE_SETS[L.piece_set][typ]["h"] * L.piece_scale
+
     def wrist_offsets(self, board, mv):
         """Hover over every square we will pick from, look with the wrist camera and locate the piece. Returns
         {square: (x, y)} for the squares where the locator was confident; others fall back to the model centre.
@@ -296,7 +302,7 @@ class Session:
             q = self.q_now()
             xy, info = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
                                       self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
-                                      PROFILES[chess.piece_name(pc.piece_type)]["h"] * self.twin.L.piece_scale)
+                                      self._piece_h(chess.piece_name(pc.piece_type)))
             self.out(f"  wrist refine {sq}: {'offset %.1f mm' % info.get('offset_mm', 0) if xy is not None else 'rejected: ' + info.get('why', '?')}")
             self.event("wrist_refine", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "why"})
             if xy is not None:

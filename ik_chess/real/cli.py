@@ -445,7 +445,11 @@ def cmd_handeye_auto(args):
         return min(zs)
 
     Q = np.array([x["q5"] for x in src["samples"]], float)
-    ok = [i for i, q in enumerate(Q) if np.all(q >= tw.jlo) and np.all(q <= tw.jhi) and lowest(q) >= z_min]
+    done = set()
+    for prev in (args.skip or "").split(","):                 # poses an earlier self-driven run already captured
+        if prev and (Path(prev) / "samples.json").exists():
+            done |= {x.get("from_pose") for x in json.loads((Path(prev) / "samples.json").read_text())["samples"]}
+    ok = [i for i, q in enumerate(Q) if i not in done and np.all(q >= tw.jlo) and np.all(q <= tw.jhi) and lowest(q) >= z_min]
     print(f"{len(Q)} hand-held poses; {len(ok)} inside the planner limits and >= {z_min * 1000:.0f} mm above the table")
     if len(ok) < 12:
         sys.exit("too few usable poses; capture more hand-held views higher above the sheet")
@@ -461,17 +465,35 @@ def cmd_handeye_auto(args):
     todo = [ok[k] for k in pick]
     samples = []
     K = s.rig["wrist"].undistort.newK if s.rig and "wrist" in s.rig and s.rig["wrist"].undistort else None
+    ready = np.r_[s.ready[:5], jaw]
+
+    def clear(a, b):
+        return min(lowest((a + (b - a) * k / 40)[:5]) for k in range(0, 41, 4)) >= z_min
+
     while todo:
         todo.sort(key=lambda i: np.abs(Q[i] - q[:5]).max())                    # nearest next
+        plan = None
         for i in list(todo):
             goal = np.r_[Q[i], jaw]
-            path = [q + (goal - q) * k / 40 for k in range(41)]
-            if min(lowest(x[:5]) for x in path[::4]) < z_min:
+            if not clear(q, goal):
                 continue
             plan = tw.plan_joint_move(goal, q, board, f"view pose {len(samples)}", speed=0.4, empty=True)
             if plan.ok:
                 break
-        else:
+            plan = None
+        if plan is None and np.abs(q[:5] - ready[:5]).max() > 0.05:          # no straight path: go via the ready pose
+            via = tw.plan_joint_move(ready, q, board, "via the ready pose", speed=0.4, empty=True)
+            if via.ok and clear(q, ready):
+                if s.mode == DRY:
+                    from .safety import retime, validate_trajectory
+                    r, sc = retime(via, s.base_lim, s.scale)
+                    bad = validate_trajectory(r.traj, r.dt, s.base_lim, tw.tcp_of, sc, start_q=q)
+                    if bad:
+                        sys.exit(f"dry run: {via.name} fails the safety check: {bad}")
+                s.execute(via)
+                q = ready.copy() if s.mode == DRY else s.q_now()
+                continue
+        if plan is None:
             print(f"no clear path to the remaining {len(todo)} poses; stopping here")
             break
         todo.remove(i)
@@ -566,7 +588,9 @@ def main(argv=None):
     p = sub.add_parser("handeye-auto"); common(p); p.add_argument("--poses", default="calib/wrist_handeye_samples")
     p.add_argument("--out", default="calib/wrist_handeye_auto"); p.add_argument("--n", type=int, default=40)
     p.add_argument("--sheet_z_mm", type=float, default=40.0, help="top of the sheet on its cutting board, robot frame")
-    p.add_argument("--clear_mm", type=float, default=40.0); p.set_defaults(f=cmd_handeye_auto)
+    p.add_argument("--clear_mm", type=float, default=40.0)
+    p.add_argument("--skip", default=None, help="comma-separated earlier self-driven capture dirs: skip their poses")
+    p.set_defaults(f=cmd_handeye_auto)
     p = sub.add_parser("handeye-solve"); common(p); p.add_argument("--samples", default="calib/wrist_handeye_samples")
     p.set_defaults(f=cmd_handeye_solve)
     args = ap.parse_args(argv)

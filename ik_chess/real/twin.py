@@ -18,6 +18,7 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
+PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
 
 
@@ -58,6 +59,9 @@ class RecSkills(Skills):
     ckpts: list
 
     def _close(self, g_open, rate=0.6):
+        # hold still before closing: the real servos trail the plan (2-3 mm at x0.25 on 2026-11-21, more at full
+        # speed), and the planner itself waits only 50 ms; the jaw must close where the arm IS, not where it is going
+        self.srv.wait(PRE_CLOSE_S)
         hold = super()._close(g_open, rate)
         if hold is not None:
             self.ckpts.append((len(self.rec) - 1, float(hold), f"grasp {self.held or ''}".strip()))
