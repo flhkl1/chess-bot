@@ -94,8 +94,8 @@ class Twin:
         self.jhi = np.array([jnt(j).range[1] for j in jn])
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
-        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg) + 0.002)
-        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg - cfg.joint_margin_deg))      # wrist_flex: at least wrist_stop_margin_deg from the stop in total (IK clips to these arrays)
+        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
+        wm = np.deg2rad(max(0.0, cfg.wrist_stop_margin_deg - cfg.joint_margin_deg - cfg.planner_margin_deg))      # wrist_flex: at least wrist_stop_margin_deg from the stop in total (IK clips to these arrays)
         _arm.LO[3] += wm
         _arm.HI[3] -= wm
         lo0, hi0 = self.w.srv.strict_range
@@ -209,11 +209,22 @@ class Twin:
             for sq in squares:
                 xy = self.L.square_xy(sq)
                 p = np.array([xy[0], xy[1], zb + height])
+                # try the jaw headings closest to the present one first: starting from heading 0 made the first short
+                # move from the ready pose (heading ~180) spin the wrist roll 180 deg, and the joint-space path between
+                # those poses bulged (TCP +16 mm, wrist flex 98.7 deg, past its limit)
+                _, _, jx = self.kin.tilt_yaw(self.mo.q_now()[:5])
+                yaw_now = np.arctan2(jx[1], jx[0])
+                yaws = sorted(YAWS[::6], key=lambda y: abs((y - yaw_now + np.pi) % (2 * np.pi) - np.pi))
                 for tilt in (0, 8, -8, 16, 24):
                     done = False
-                    for yaw in YAWS[::6]:
+                    for yaw in yaws:
+                        # low hovers transit at the normal ladder heights and descend vertically onto the square: transiting
+                        # AT a low height makes the move from the ready pose drop straight down and turn a sharp corner,
+                        # which the trajectory smoothing overshoots by ~18 mm downward (2026-11-21: a 25 mm hover dipped
+                        # to 5.8 mm above the board; the safety floor refused it)
+                        ladder = TRAVEL_LADDER if height < TRAVEL_LADDER[0] else (height,) + TRAVEL_LADDER
                         try:
-                            path = self.mo.travel(p, yaw, tilt, g, (height,) + TRAVEL_LADDER, label=f"hover {sq}")
+                            path = self.mo.travel(p, yaw, tilt, g, ladder, label=f"hover {sq}")
                         except Fail:
                             continue
                         self.mo._go(path)

@@ -33,5 +33,6 @@
   -0.03,
   0.42
  ],
- "joint_margin_deg": 0.5
+ "joint_margin_deg": 0.5,
+ "planner_margin_deg": 0.8
 }

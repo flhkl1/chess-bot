@@ -28,7 +28,7 @@ cameras, not assumed.
 | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |
 | Elbow speed sweep | 2.8 to 23.0 deg/s all PASS (lag 4.0 -> 5.5 deg): speed is not the cause (`scripts/nov21/lag_vs_speed.py`) |
 | Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |
-| Low hover (tip ~2-3 cm above the board) | next: `--empty-board --height 0.035`, then 0.025 |
+| Low hover (tip ~2-3 cm above the board) | first try refused by the safety floor (planner dip); planner fixed, all heights pass in the twin; to run |
 
 ---
 
@@ -188,6 +188,22 @@ layer.
   (`--max_temp` to re-enable); temperatures are still logged.
 
 ---
+
+## Low hover: two planner bugs found by the safety layer
+
+- 13:44, `hover-test --empty-board --height 0.035`: left parking fine, then the hover plan was REFUSED ("TCP z 36 mm
+  below the floor 37 mm"); the arm held at the ready pose. Cause 1: with a low hover the planner transited AT the
+  hover height, so the move from the ready pose (150 mm) dropped straight down at the board centre and turned a sharp
+  corner; the smoothing overshot ~18 mm downward (a 25 mm hover dipped to 5.8 mm). Fix (`Twin.plan_hover`): low
+  hovers transit at the normal ladder heights (92 mm) and descend vertically onto each square.
+- Cause 2, then exposed: the ready pose has the jaw heading ~180 deg and the hover tried headings from 0 first, so the
+  first 15 mm move spun the wrist roll 180 deg; the joint-space path between those poses bulged (TCP +16 mm, wrist
+  flex 98.7 deg, past its 94.4 limit). Fix: try the headings closest to the present one first (the hover does not
+  care about the jaw heading).
+- Also: `planner_margin_deg` (new config key, ours 0.8; was a fixed 0.11 deg) keeps the planner's paths further
+  inside the safety limits; the wrist flex sits within ~1 deg of its stop for vertical grasps here.
+- After both fixes, in the twin with the runner's own floor: low hovers at 35 / 25 / 15 mm reach exactly their
+  height, wrist flex <= 94.0, roll stays -95..-88 deg; every check passes.
 
 ## The connect hazard and the bus
 
