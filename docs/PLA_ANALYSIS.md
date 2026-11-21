@@ -12,7 +12,7 @@ Constants: Bambu PLA Basic data sheet (E 2680 / 2160 MPa, tensile 39 / 35 MPa, 5
 
 ## 3. Creep under the spring preload -- DONE as a model; the creep model is an ESTIMATE
 
-**The spring is not slack at the rest pose.** Spring force (`/tmp` scripts replaced by `spring_window.py` and the rest-pose evaluation, k 0.33-0.37 N/mm, pull start 73.8 mm): at the centred rest pose q = [-110, 14, 87, -83] deg **9.4-10.5 N permanently**; at READY (lift -39 deg) 0 N; at lift 0: 4.3-5.1 N; far static pose 27.9-31.3 N; peak over the working range 27.5 N (k 0.37), 36.7 N at the hard stop. Any statement that the parked spring load is about 0 N is wrong (README corrected).
+**The spring is not slack at the rest pose.** Spring force (`src/robot/analysis/structural/spring_rest_load.py`, k 0.33-0.37 N/mm, pull start 73.8 mm): at the centred rest pose q = [-110, 14, 87, -83] deg **9.4-10.5 N permanently**; at READY (lift -39 deg) 0 N; at lift 0: 4.3-5.1 N; far static pose 27.9-31.3 N; peak over the working range 27.5 N (k 0.37), 36.7 N at the hard stop. Any statement that the parked spring load is about 0 N is wrong (README corrected).
 Pin stress (hand calculation of `tools/spring_hook_fit.py`: cantilever on its collar, Kt 2, lever 2.3 mm, pin printed standing so it bends across the layers): sigma = 0.21 MPa per N. Sustained allowable across layers = 17.5 MPa (35 MPa z strength x the 50 % knock-down) x f(T), with the 1-year creep-rupture fraction f = 0.35 at 23 C falling to 0.20 at 45 C (PLA Tg - 15 K) and 0.10 at Tg (`materials_study.py`; the PLA anchors come from `docs/STRUCTURAL_VERIFICATION.md` section 6, the shape for other temperatures is an estimate):
 
 | spring force on the pin | sigma (MPa) | SF at 23 C | 30 C | 38 C | 45 C | where it occurs |
