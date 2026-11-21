@@ -74,6 +74,13 @@ class Twin:
             _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
         self.cfg = cfg
         self.bm = board_model
+        # grasp height per piece type as a fraction of the (measured) height: the planner's table was tuned on the
+        # simulator's pieces; on the real queen its 80 % closed the pads on the rounded crown, which slipped out and the
+        # queen fell (2026-11-21 15:17). setup.grasp_h_frac {"queen": 0.6} -> TCP 30 mm above the base of a 50 mm queen
+        from ik_chess import motion as _mo
+        from ik_chess.geometry import PIECE_SETS as _PS
+        for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items():
+            _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
