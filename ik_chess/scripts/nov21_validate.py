@@ -133,10 +133,13 @@ def release_check(tw, plan, mover, flag_mm=3.0):
     rb = cl.rb
     out = []
     for i0, i1 in release_windows(tw, plan):
-        res = {}
+        z_all = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
+        lift = next((k for k in range(len(z_all)) if z_all[k] > z_all[0] + 0.001), 0)       # the retreat proper starts when the TCP has risen 1 mm: before it the pads still touch the piece (opening, slide)
+        i0_ = i0 + lift
+        res = {"lift_starts_tick": i0_}
         for nm, tr in (("planned", traj), ("predicted", pred)):
             best = 1.0
-            for q in tr[i0:i1 + 1:2]:
+            for q in tr[i0_:i1 + 1:2]:
                 cl.pd.qpos[:] = tw.w.d.qpos
                 for a_, v in zip(rb["qadr"], q):
                     cl.pd.qpos[a_] = v
