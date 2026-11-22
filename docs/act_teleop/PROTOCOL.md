@@ -4,8 +4,8 @@ Goal: teleoperated demos of one skill, **"from the IK hover over a piece, grasp 
 grasp policy (ACT, or SmolVLA, from the same dataset) for every piece type and position in the square.
 
 **Why ACT is only the grasp.** On 2026-11-21 the IK runner (branch `nov21`, `docs/NOV21.md`) found the piece with the
-fixed cameras (YOLO + the measured piece sizes), hovered over it, re-centred with the wrist camera, and picked and
-placed the queen cleanly. Where IK failed was the grasp itself on the other piece types and on pieces off the square
+fixed cameras (YOLO + the measured piece sizes), aimed at where it actually stands, and picked and placed the queen
+cleanly. Where IK failed was the grasp itself on the other piece types and on pieces off the square
 centre. So IK does everything up to the hover, the learned policy does the grasp from there, and IK carries and places.
 
 The episode-by-episode plan is in [episode_schedule.csv](episode_schedule.csv): round 1 = episodes 1 to 120,
@@ -43,13 +43,13 @@ exposure and white balance on every open and apply the colour correction in `cal
 
 ```
  IK (automatic, not recorded)        | hand-over  | episode (recorded)                        | reset (not recorded)
- find the piece, hover over it,      | leader     | open, descend, grip, lift ~5 cm,          | put it down, open,
- re-centre with the wrist camera     | matched    | hold 1 s, Enter                           | lift clear, Enter
+ find the piece (YOLO), hover       | leader     | open, descend, grip, lift ~5 cm,          | put it down, open,
+ over where it stands                | matched    | hold 1 s, Enter                           | lift clear, Enter
 ```
 
 | | Definition |
 |---|---|
-| **Start** | Wherever IK leaves the arm: the closed jaw 92 mm above the board, centred over the piece by the YOLO position and then the wrist camera, at the jaw heading IK chose. Exactly the pose the policy will start from at test time |
+| **Start** | Wherever IK leaves the arm: the closed jaw 92 mm above the board, over the piece's YOLO position (the point the runner's `relocate` grasps at), at the jaw heading IK chose. The runner's wrist re-centring is added only if `wrist_refine` is true in `calib/ik_real.json` (it is false now). Exactly the pose the policy will start from at test time |
 | **Hand-over** | The arm holds. The operator moves the leader until it matches the follower; the screen shows the gap per joint. Teleop starts only when every joint is within 6 deg (gripper 15 units) for half a second, so the follower never jumps |
 | **Motion** | Open the jaw, descend to the piece's grip height (rule 4), shift sideways as needed, close **until the jaws touch, no further**, lift straight up. Slow and smooth. Same strategy every episode |
 | **End** | Piece about 5 cm above the board, held still for about 1 s, then **Enter**. **No placing**: the episode ends with the piece in the air |
@@ -72,9 +72,9 @@ less precision. If IK placement turns out sloppy, train a separate place skill l
 the end of every demo teaches the policy to stay still there. Once the jaw touches, the rollout also holds the gripper
 command just past the contact point, so the policy can't squeeze.
 
-**Offsets still matter with the wrist re-centring.** The hover is centred over the piece, but where the piece sits in its
-square changes how close the jaws come to the neighbouring squares and the arm's pose for the descent, and the
-re-centring leaves a residual of a millimetre or two. Off-centre pieces were where IK's grasp failed.
+**Offsets still matter even though IK aims at the piece.** The hover is over the piece's YOLO position, but that is
+1 to 4 mm off on this rig, and where the piece sits in its square changes how close the jaws come to the neighbouring
+squares and the arm's pose for the descent. Off-centre pieces were where IK's grasp failed.
 
 ## 3. What varies, and how much
 
@@ -140,7 +140,8 @@ python src/policy/act_grasp/record_from_hover.py --leader-port /dev/serial/by-id
   "place it" prompt) and restarting later is fine.
 - If the cameras call the piece something else, it uses the schedule's type and says so. If they find nothing on the
   square, it hovers over the square centre and warns you: check the piece is placed, then `r` if needed.
-- `--no-wrist` skips the wrist re-centring (YOLO position only), `--slow` runs the IK moves at x0.25.
+- The hover follows the runner's config. `--wrist` forces the wrist re-centring on; if you use it, use it for every
+  demo and every test try, so the start is always the same. `--slow` runs the IK moves at x0.25.
 
 **Pilot first:** the same command with `--dataset local/act_grasp_pilot`, 5 episodes (`q` after the fifth), then
 `python src/policy/act_grasp/check_dataset.py local/act_grasp_pilot --no-schedule` and check:
@@ -159,7 +160,7 @@ python src/policy/act_grasp/grasp_rollout.py --policy $P --trial 1 --dry-run    
 python src/policy/act_grasp/grasp_rollout.py --policy $P --trial 1 --closed-is low --i-am-at-the-robot
 ```
 
-- Each try: the setter places the piece as `eval_schedule.csv` row N says, IK finds it, hovers and re-centres, then the
+- Each try: the setter places the piece as `eval_schedule.csv` row N says, IK finds it and hovers over it, then the
   policy grasps. It stops by itself once the piece is grasped, lifted and still, then asks success / failure type and
   appends to `results/act_grasp/eval_log.csv`. The arm keeps holding the piece (IK carrying it on is not wired up yet).
 - 30 tries: 15 on the held-out squares (e7, c5, f3) and 15 on training squares, every piece type, both colours,
@@ -215,7 +216,7 @@ Sources: [Gao et al. 2024](https://arxiv.org/abs/2403.05110) · [Lin, Hu et al. 
 
 ## 10. Order of the day
 
-1. `hover_piece.py --square d5` on a few pieces: the hover and the wrist re-centring work on this branch.
+1. `hover_piece.py --square d5` on a few pieces: the hover over the found piece works on this branch.
 2. Pilot (5 demos), `check_dataset.py`, look at the videos.
 3. Round 1 (120 demos), operators switching every block of 10.
 4. Train ACT on all 120 and on the 60-episode subset (`train_act.sh`, `train_act.sh --half`).

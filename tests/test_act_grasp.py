@@ -261,3 +261,26 @@ def test_find_holds_returns_settled_means_of_constant_commands():
     assert len(holds) == 2
     assert holds[0][2][0] == pytest.approx(0.0)
     assert holds[1][2][0] == pytest.approx(0.6)   # second half of the hold only: already settled
+
+
+def test_hover_follows_the_runner_config_unless_forced():
+    import types
+
+    import ikbridge as B
+
+    calls = []
+
+    class FakeSession:
+        def __init__(self, wrist_refine):
+            self.cfg = types.SimpleNamespace(wrist_refine=wrist_refine)
+
+        def hover_piece(self, board, sq, xy, piece, height=None, wrist=True):
+            calls.append(wrist)
+            return xy, {"looks": []}
+
+    pytest.importorskip("chess")
+    p = {"square": "d5", "piece": "queen", "colour": "white", "centre_mm": [10.0, 200.0]}
+    B.hover_over(FakeSession(False), p, log=lambda *_: None)
+    B.hover_over(FakeSession(True), p, log=lambda *_: None)
+    B.hover_over(FakeSession(False), p, wrist=True, log=lambda *_: None)
+    assert calls == [False, True, True]

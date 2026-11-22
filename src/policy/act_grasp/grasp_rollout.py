@@ -1,5 +1,5 @@
 """Run the trained grasp policy (ACT or SmolVLA) on the real arm, starting from the IK hover: the fixed cameras find
-the piece (YOLO + measured sizes), IK hovers the closed jaw over it and re-centres with the wrist camera, then the
+the piece (YOLO + measured sizes), IK hovers the closed jaw over it (re-centring with the wrist camera only if wrist_refine is on), then the
 policy grasps and lifts. It stops when the piece is grasped, lifted and held still, and the arm keeps holding (torque
 on). Logs each test try for PROTOCOL.md section 7. Uses the same session, cameras and image size as
 record_from_hover.py, so the policy sees what the demos saw.
@@ -186,7 +186,7 @@ def run(a):
     rec = None
     try:
         p = B.find_piece(s, square, piece)
-        B.hover_over(s, p, wrist=not a.no_wrist)
+        B.hover_over(s, p, wrist=True if a.wrist else None)
         follower = B.Follower(s, a.max_step_deg)
         follower.hold()
         det = GraspDoneDetector(a.fps, closed_is=a.closed_is, squeeze=a.squeeze)
@@ -250,7 +250,8 @@ def main(argv=None):
     ap.add_argument("--squeeze", type=float, default=2.0,
                     help="gripper units (0..100) past the contact reading to hold while carrying; small = gentle")
     ap.add_argument("--max-s", type=float, default=20.0)
-    ap.add_argument("--no-wrist", action="store_true", help="hover over the YOLO position without the wrist re-centring")
+    ap.add_argument("--wrist", action="store_true",
+                    help="also re-centre with the wrist camera (default: wrist_refine in calib/ik_real.json, false now)")
     ap.add_argument("--slow", action="store_true", help="IK moves at x0.25")
     ap.add_argument("--log", default=str(EVAL_LOG))
     stage = ap.add_mutually_exclusive_group(required=True)

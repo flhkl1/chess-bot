@@ -1,8 +1,9 @@
 """Bridge from the ACT grasp tools to the IK runner on this branch (ik_chess/real, branch nov21).
 
 The grasp policy starts where IK leaves the arm: the piece is found by the fixed cameras (YOLO boxes + the measured
-piece sizes, yolo_pieces.py), the closed jaw hovers over where the piece actually stands, and the wrist camera
-re-centres it (refine.locate_piece through the wrist hand-eye calibration). This module opens one runner session on the
+piece sizes, yolo_pieces.py) and the closed jaw hovers over where the piece actually stands, as the runner's
+`relocate` aims. A wrist-camera re-centring (refine.locate_piece) follows only if the config asks for it
+(`wrist_refine` in calib/ik_real.json, false on 2026-11-21) or --wrist is given. This module opens one runner session on the
 real arm and exposes exactly those steps, plus the follower's joints and the camera frames, so that the teleop recorder
 (record_from_hover.py) and the policy rollout (grasp_rollout.py) see the SAME start pose and the SAME images.
 
@@ -125,9 +126,12 @@ def find_piece(session, square, piece=None, log=print):
     return {"square": square, "piece": piece or "pawn", "colour": "white", "centre_mm": [float(c[0]), float(c[1])]}
 
 
-def hover_over(session, p, height=None, wrist=True, log=print):
-    """Closed jaw over the piece at the hover height, re-centred with the wrist camera; the arm then HOLDS there.
+def hover_over(session, p, height=None, wrist=None, log=print):
+    """Closed jaw over the piece (its YOLO position) at the hover height; the arm then HOLDS there. wrist=None follows
+    the config's wrist_refine (the runner's own switch); True / False forces the wrist re-centring on / off.
     Returns (xy metres, info)."""
+    if wrist is None:
+        wrist = bool(getattr(session.cfg, "wrist_refine", False))
     import chess
 
     board = chess.Board(None)

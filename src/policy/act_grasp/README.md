@@ -1,7 +1,8 @@
 # ACT grasp: learned grasp from the IK hover
 
-IK (the runner in `ik_chess/real`) finds the piece with the fixed cameras (YOLO + the measured piece sizes), hovers the
-closed jaw over it and re-centres with the wrist camera. A small learned policy (ACT, or SmolVLA as the fallback) does
+IK (the runner in `ik_chess/real`) finds the piece with the fixed cameras (YOLO + the measured piece sizes) and hovers
+the closed jaw over where it stands (plus the runner's wrist re-centring if `wrist_refine` is on in
+`calib/ik_real.json`; it is off now). A small learned policy (ACT, or SmolVLA as the fallback) does
 the grasp from there: open, descend, grip, lift. On 2026-11-21 IK picked and placed the queen cleanly; its grasp failed
 on the other piece types and on off-centre pieces, which is what the policy is for. How to record the demos is in
 [docs/act_teleop/PROTOCOL.md](../../../docs/act_teleop/PROTOCOL.md).
@@ -14,8 +15,8 @@ hardware-free parts are tested (`tests/test_act_grasp.py`).
 
 | File | What |
 |---|---|
-| [ikbridge.py](ikbridge.py) | one runner session on the real arm: find the piece, hover + wrist re-centre, follower joints (LeRobot units) in, rate-limited commands out, the camera frames (runner's colour-corrected cameras, 640x480). Shared by the recorder and the rollout so both see the same start and images |
-| [hover_piece.py](hover_piece.py) | find + hover + re-centre one piece and stop there holding: check the start pose on its own |
+| [ikbridge.py](ikbridge.py) | one runner session on the real arm: find the piece, hover over it (wrist re-centre per the config), follower joints (LeRobot units) in, rate-limited commands out, the camera frames (runner's colour-corrected cameras, 640x480). Shared by the recorder and the rollout so both see the same start and images |
+| [hover_piece.py](hover_piece.py) | find + hover over one piece and stop there holding: check the start pose on its own |
 | [record_from_hover.py](record_from_hover.py) | the demo recorder: per CSV row, IK hover, leader hand-over (no jump), record the grasp, keep / redo, reset |
 | [schedule.py](schedule.py) | the 240-demo schedule and the 30 test tries (`docs/act_teleop/*.csv`), recording blocks, episode subsets |
 | [check_dataset.py](check_dataset.py) | checks a recorded dataset: length, hold at the end, gripper closed, start poses, gripper direction |

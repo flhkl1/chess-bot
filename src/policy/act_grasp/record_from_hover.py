@@ -2,8 +2,8 @@
 
 Per episode, in one session on the real arm:
   1. the setter places the piece as the schedule row says, Enter;
-  2. IK finds it with the fixed cameras (YOLO + measured sizes), hovers the closed jaw over it and re-centres with the
-     wrist camera, then HOLDS there (the same start the policy will get);
+  2. IK finds it with the fixed cameras (YOLO + measured sizes), hovers the closed jaw over it (wrist re-centring only if
+     wrist_refine is on), then HOLDS there (the same start the policy will get);
   3. hand-over: the operator moves the leader until it matches the follower (live gaps printed); teleop starts only
      when every joint is within tolerance, so the follower never jumps;
   4. recording: the operator opens, descends, grips (close to contact only), lifts ~5 cm, holds still, then Enter;
@@ -91,7 +91,8 @@ def main(argv=None):
     ap.add_argument("--max-step-deg", type=float, default=1.5)
     ap.add_argument("--tol-deg", type=float, default=6.0, help="hand-over: leader within this of the follower, per joint")
     ap.add_argument("--tol-grip", type=float, default=15.0, help="hand-over tolerance for the gripper (0..100 units)")
-    ap.add_argument("--no-wrist", action="store_true", help="hover over the YOLO position without the wrist re-centring")
+    ap.add_argument("--wrist", action="store_true",
+                    help="also re-centre with the wrist camera (default: wrist_refine in calib/ik_real.json, false now)")
     ap.add_argument("--slow", action="store_true", help="IK moves at x0.25")
     ap.add_argument("--episode", type=int, help="CSV episode to start at (default: the dataset's next one)")
     stage = ap.add_mutually_exclusive_group(required=True)
@@ -122,7 +123,7 @@ def main(argv=None):
                 break
             while True:                       # a redo starts again from the IK hover, so every demo starts the same way
                 p = B.find_piece(s, row["square"], row["piece"])
-                B.hover_over(s, p, wrist=not a.no_wrist)
+                B.hover_over(s, p, wrist=True if a.wrist else None)
                 follower.hold()
                 if a.dry_run:
                     input("  dry run: the arm holds at the hover. Enter for the next row ")
