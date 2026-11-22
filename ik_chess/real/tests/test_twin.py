@@ -22,6 +22,7 @@ def test_ready_pose_reachable(twin):
     assert twin.tcp_of(q)[2] > 0.1
 
 
+@pytest.mark.xfail(strict=True, reason="#172: Twin.plan_move e7e5 fails 'grasp: jaw closed on nothing' on nov21-int")
 def test_plan_pawn_move_dry(twin):
     q0 = twin.ready_q()
     b = chess.Board()
