@@ -186,8 +186,9 @@ def run(a):
     rec = None
     try:
         p = B.find_piece(s, square, piece)
-        B.hover_over(s, p, wrist=True if a.wrist else None)
         follower = B.Follower(s, a.max_step_deg)
+        follower.close_jaw(a.fps)          # the hover keeps the jaw where it is; the demos all start closed
+        B.hover_over(s, p, wrist=True if a.wrist else None)
         follower.hold()
         det = GraspDoneDetector(a.fps, closed_is=a.closed_is, squeeze=a.squeeze)
         device = torch.device(a.device)

@@ -13,6 +13,7 @@ readings (degrees, gripper 0..100), the units lerobot-train expects.
 """
 
 import argparse
+import contextlib
 import sys
 import threading
 import time
@@ -22,7 +23,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 MOTORS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
-CAMS = ("wrist", "overhead")
+CAMS = {"wrist": "wrist", "overhead": "overhead", "side": "diagonal"}   # dataset name -> the runner's camera name
 IMG_W, IMG_H = 640, 480
 
 
@@ -43,8 +44,8 @@ def matched(gaps, tol_deg=6.0, tol_grip=15.0):
 
 
 def features():
-    """Dataset features: the follower's 6 joints as state and action, two 640x480 cameras, as lerobot-record builds
-    them for an SO-101 with cameras named wrist and overhead."""
+    """Dataset features: the follower's 6 joints as state and action, three 640x480 cameras, as lerobot-record builds
+    them for an SO-101 with cameras named wrist, overhead and side."""
     from lerobot.utils.feature_utils import combine_feature_dicts, hw_to_dataset_features
 
     act = {f"{m}.pos": float for m in MOTORS}
@@ -80,14 +81,32 @@ def _ik_path():
 
 def open_session(slow=False, config=None):
     """A FULL-mode runner session on the real arm, cameras open. The driver's connect keeps torque on if the arm holds a
-    pose (LeRobotDriver.connect). Close it with session.close(): torque stays on."""
+    pose (LeRobotDriver.connect). Close it with session.close(): torque stays on. A running live view (live_view.py)
+    hands the cameras over for the whole session and takes them back on close, or when this process dies (camlock)."""
     _ik_path()
     from real import cli
+    from real.camlock import cameras_for_run
 
     p = argparse.ArgumentParser()
     cli.common(p)
     argv = ["--execute"] + (["--slow"] if slow else []) + (["--config", config] if config else [])
-    return cli.build(p.parse_args(argv))
+    lock = contextlib.ExitStack()
+    lock.enter_context(cameras_for_run())
+    try:
+        s = cli.build(p.parse_args(argv))
+    except BaseException:
+        lock.close()
+        raise
+    close = s.close
+
+    def close_and_release():
+        try:
+            close()
+        finally:
+            lock.close()
+
+    s.close = close_and_release
+    return s
 
 
 def grab_bgr(session, views=("overhead", "diagonal"), n=8, gap_s=0.035):
@@ -150,6 +169,7 @@ class Follower:
 
     def __init__(self, session, max_step_deg=1.5):
         self.robot = session.driver.robot
+        self.units = session.driver.units
         self.max_step = max_step_deg
         self.last = self.read()
 
@@ -167,9 +187,24 @@ class Follower:
         self.last = self.read()
         self.robot.send_action(self.last)
 
+    def close_jaw(self, fps=30.0):
+        """Close the jaw (the runner's closed value, twin.G_CLOSED), rate-limited. Call it before the IK hover: the hover
+        keeps the gripper where it is, and every demo and policy try starts with the jaw closed (PROTOCOL.md section 1)."""
+        _ik_path()
+        from real.twin import G_CLOSED
+
+        q = np.zeros(6)
+        q[5] = G_CLOSED
+        closed = float(self.units.to_lerobot(q)["gripper.pos"])
+        while abs(self.last["gripper.pos"] - closed) > 1e-6:
+            self.send({**self.last, "gripper.pos": closed})
+            time.sleep(1.0 / fps)
+
 
 def frames(session):
-    """{'wrist': HxWx3 RGB uint8, 'overhead': ...} at 640x480, from the runner's cameras (colour-corrected, raw)."""
+    """{'wrist': HxWx3 RGB uint8, 'overhead': ..., 'side': ...} at 640x480, from the runner's cameras (colour-corrected,
+    raw; 'side' is the runner's 'diagonal')."""
     import cv2
 
-    return {c: cv2.resize(session.rig[c].latest(raw=True), (IMG_W, IMG_H), interpolation=cv2.INTER_AREA) for c in CAMS}
+    return {c: cv2.resize(session.rig[v].latest(raw=True), (IMG_W, IMG_H), interpolation=cv2.INTER_AREA)
+            for c, v in CAMS.items()}

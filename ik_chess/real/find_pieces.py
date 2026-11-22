@@ -31,6 +31,12 @@ def grab(cfg, out: Path):
     """Average 8 frames per fixed camera with exposure + white balance set explicitly (the C920 forgets its value),
     colour-corrected with calib/camera_color.json (white_balance.py)."""
     from real import white_balance as WB
+    from real.camlock import cameras_for_run
+    with cameras_for_run():
+        _grab(cfg, out, WB)
+
+
+def _grab(cfg, out, WB):
     out.mkdir(parents=True, exist_ok=True)
     wb = WB.load(cfg)
     for v, dev in (("overhead", cfg.cam_overhead), ("diagonal", cfg.cam_diagonal)):

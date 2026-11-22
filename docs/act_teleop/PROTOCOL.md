@@ -50,7 +50,7 @@ exposure and white balance on every open and apply the colour correction in `cal
 | | Definition |
 |---|---|
 | **Start** | Wherever IK leaves the arm: the closed jaw 92 mm above the board, over the piece's YOLO position (the point the runner's `relocate` grasps at), at the jaw heading IK chose. The runner's wrist re-centring is added only if `wrist_refine` is true in `calib/ik_real.json` (it is false now). Exactly the pose the policy will start from at test time |
-| **Hand-over** | The arm holds. The operator moves the leader until it matches the follower; the screen shows the gap per joint. Teleop starts only when every joint is within 6 deg (gripper 15 units) for half a second, so the follower never jumps |
+| **Hand-over** | The leader moves with the arm during the IK hover (its own servos, hands off it meanwhile) and holds at the follower's pose. The operator takes it in hand, Enter: once every joint is within 6 deg (gripper 15 units) for half a second, it goes limp and teleop starts at once, so the follower never jumps (`--manual-match`: the operator matches it by hand, gaps on screen) |
 | **Motion** | Open the jaw, descend to the piece's grip height (rule 4), shift sideways as needed, close **until the jaws touch, no further**, lift straight up. Slow and smooth. Same strategy every episode |
 | **End** | Piece about 5 cm above the board, held still for about 1 s, then **Enter**. **No placing**: the episode ends with the piece in the air |
 | **Keep** | Successful grasps only (`Y`). Anything else: `r` (redo), which starts the same row again from the IK hover |
@@ -84,7 +84,7 @@ squares and the arm's pose for the descent. Off-centre pieces were where IK's gr
 | Colour | white, black: 10 each per piece | The wrist camera sees them very differently |
 | Offset inside the square | centre, or about 5 mm (1/5 of a 27.25 mm square) toward the arm, away, left, right | Matches IK error. Teaches it to centre |
 | Neighbours | pieces (pawns are fine) on the left and right squares, or none | Fingers must not hit pieces next to it |
-| Square | 6 training squares: **b7, g7** (near), **d4, e5** (middle), **b2, g2** (far) | Covers the reach and the base rotation. Corners and centre, so the test squares fall in between |
+| Square | 6 training squares: **b7, g7** (near), **d4, e5** (middle), **b3, g2** (far; b3 replaced b2, whose hover is out of reach) | Covers the reach and the base rotation. Corners and centre, so the test squares fall in between |
 | Knight facing | toward the arm, away, left, right | The grasp changes with direction |
 
 **Held-out squares, never recorded:** e7, c5, f3. Use them only for testing (section 7).
@@ -146,7 +146,7 @@ python src/policy/act_grasp/record_from_hover.py --leader-port /dev/serial/by-id
 **Pilot first:** the same command with `--dataset local/act_grasp_pilot`, 5 episodes (`q` after the fifth), then
 `python src/policy/act_grasp/check_dataset.py local/act_grasp_pilot --no-schedule` and check:
 - the flags it prints (an episode that never held still, a gripper that never closed);
-- the videos (`lerobot-dataset-viz --repo-id local/act_grasp_pilot --episode-index 0`): both cameras, not frozen, the
+- the videos (`lerobot-dataset-viz --repo-id local/act_grasp_pilot --episode-index 0`): all three cameras, not frozen, the
   first frame at the hover over the piece, the last with the piece lifted and still.
 
 Only then start `act_grasp_v1`. Pace: IK's find and hover add about 20 to 30 s per episode, so plan about 1 minute per
@@ -211,7 +211,7 @@ Sources: [Gao et al. 2024](https://arxiv.org/abs/2403.05110) · [Lin, Hu et al. 
 | Piece heights (mm) | K 53, Q 50, N 40, B 36, R 33, P 28 (piece_profiles.json) |
 | Follower calibration | `calib/lerobot/robots/so_follower/New.json` (never recalibrated) |
 | Leader port and id | |
-| Squares swapped for reach | |
+| Squares swapped for reach | b2 -> b3 (the hover over b2 passed a joint limit and the workspace box, 2026-11-21) |
 | Gripper direction (check_dataset.py: closing goes low / high) | |
 
 ## 10. Order of the day

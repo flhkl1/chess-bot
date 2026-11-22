@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SCHEDULE = ROOT / "docs" / "act_teleop" / "episode_schedule.csv"
 EVAL_SCHEDULE = ROOT / "docs" / "act_teleop" / "eval_schedule.csv"
 
-TRAIN_SQUARES = ["b7", "g7", "d4", "e5", "b2", "g2"]
+TRAIN_SQUARES = ["b7", "g7", "d4", "e5", "b3", "g2"]   # b3 was b2: its IK hover is out of reach (2026-11-21)
 HELDOUT_SQUARES = ["e7", "c5", "f3"]
 OFFSETS = ["center", "toward arm", "away from arm", "left", "right"]
 FACING = ["toward arm", "away from arm", "left", "right"]

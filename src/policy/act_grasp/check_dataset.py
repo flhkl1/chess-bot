@@ -28,7 +28,7 @@ import schedule as S  # noqa: E402
 
 STILL_S, STILL_DEG = 0.7, 1.5        # the protocol's ~1 s hold: every arm joint within 1.5 deg over the last 0.7 s
 MIN_S, CAP_S = 3.0, 20.0              # shorter than 3 s is suspicious; at the 20 s cap means Right was never pressed
-MIN_CLOSE = 10.0                      # gripper must move at least this much (0..100 units) from open to closed
+MIN_CLOSE = 5.0                       # gripper must close at least this much (0..100 units) from its widest (pawn ~9)
 START_GRIP_TOL = 15.0                 # start gripper width must match the dataset's usual width within this
 START_POSE_TOL = 15.0                 # deg from the median start pose of the same square
 SHORT = {"shoulder_pan.pos": "pan", "shoulder_lift.pos": "lift", "elbow_flex.pos": "elbow", "wrist_flex.pos": "wflex",
@@ -53,14 +53,17 @@ def analyse_episode(state, fps, names, still_s=STILL_S, still_deg=STILL_DEG):
     arm = [i for i in range(len(names)) if i != g]
     n_still = max(2, int(round(still_s * fps)))
     tail = state[-n_still:, arm]
+    grip = state[:, g]
+    i_open = int(np.argmax(np.abs(grip - grip[-1])))   # the jaw's widest during the grasp (demos start closed)
     return {
         "frames": len(state),
         "seconds": len(state) / fps,
         "start": state[0].tolist(),
         "end": state[-1].tolist(),
         "grip_start": float(state[0, g]),
+        "grip_open": float(grip[i_open]),
         "grip_end": float(state[-1, g]),
-        "grip_delta": float(state[-1, g] - state[0, g]),
+        "grip_delta": float(state[-1, g] - grip[i_open]),
         "end_motion_deg": float((tail.max(0) - tail.min(0)).max()),
         "still_end": bool((tail.max(0) - tail.min(0)).max() <= still_deg),
     }
@@ -78,7 +81,7 @@ def flag_episodes(results, cap_s=CAP_S):
         if r["seconds"] < MIN_S:
             f.append(f"short ({r['seconds']:.1f} s)")
         if r["seconds"] >= cap_s - 0.5:
-            f.append("hit the time cap (Right never pressed?)")
+            f.append("hit the time cap (Enter never pressed?)")
         if not r["still_end"]:
             f.append(f"not still at the end (moved {r['end_motion_deg']:.1f} deg in the last {STILL_S} s)")
         if abs(r["grip_delta"]) < MIN_CLOSE:
@@ -171,9 +174,9 @@ def main(argv=None):
     flag_episodes(results, a.cap_s)
 
     g = gripper_index(names)
-    g0 = np.median([r["grip_start"] for r in results])
+    g0 = np.median([r["grip_open"] for r in results])
     g1 = np.median([r["grip_end"] for r in results])
-    print(f"gripper: median start {g0:.1f}, median end {g1:.1f} -> closing makes the reading go "
+    print(f"gripper: median widest {g0:.1f}, median end {g1:.1f} -> closing makes the reading go "
           f"{'DOWN' if g1 < g0 else 'UP'} (grasp_rollout.py --closed-is {'low' if g1 < g0 else 'high'})")
     print(f"length: median {np.median([r['seconds'] for r in results]):.1f} s")
 

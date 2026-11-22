@@ -102,6 +102,15 @@ def test_good_episode_has_no_flags():
     assert rs[0]["grip_delta"] == pytest.approx(-25.0)
 
 
+def test_grasp_measured_from_the_widest_opening_when_the_demo_starts_closed():
+    st = episode(grip_open=13.0, grip_closed=4.0)          # the pilot's pawn: closed 1 -> open 13 -> on the pawn 4
+    st[:15, 5] = 1.0
+    r = C.analyse_episode(st, 30, NAMES)
+    assert r["grip_open"] == pytest.approx(13.0) and r["grip_delta"] == pytest.approx(-9.0)
+    C.flag_episodes([r])
+    assert not any("barely moved" in f for f in r["flags"])
+
+
 def test_flags_moving_end_short_episode_and_open_gripper():
     rs = [C.analyse_episode(episode(), 30, NAMES) for _ in range(3)]
     rs.append(C.analyse_episode(episode(still_tail=False), 30, NAMES))
@@ -284,3 +293,114 @@ def test_hover_follows_the_runner_config_unless_forced():
     B.hover_over(FakeSession(True), p, log=lambda *_: None)
     B.hover_over(FakeSession(False), p, wrist=True, log=lambda *_: None)
     assert calls == [False, True, True]
+
+
+# ---------------------------------------------------------------- the live view hands the cameras over (camlock)
+def test_session_holds_the_cameras_until_closed(tmp_path, monkeypatch):
+    import os
+
+    import ikbridge as B
+
+    B._ik_path()
+    from real import camlock, cli
+
+    monkeypatch.setattr(camlock, "PREVIEW_DIR", tmp_path)
+    for name in ("LOCK", "LIVE_PID", "PAUSED"):
+        monkeypatch.setattr(camlock, name, tmp_path / name)
+    held_at_close = []
+
+    class FakeSession:
+        def close(self):
+            held_at_close.append(camlock.LOCK.exists())
+
+    monkeypatch.setattr(cli, "build", lambda args: FakeSession())
+    s = B.open_session()
+    assert camlock.LOCK.read_text().split()[0] == str(os.getpid())
+    s.close()
+    assert held_at_close == [True] and not camlock.LOCK.exists()
+
+    def cannot_open(args):
+        raise RuntimeError("cannot open camera")
+
+    monkeypatch.setattr(cli, "build", cannot_open)
+    with pytest.raises(RuntimeError):
+        B.open_session()
+    assert not camlock.LOCK.exists()
+
+
+
+# ---------------------------------------------------------------- the leader moves with the arm, then hands over
+class FakeLeaderBus:
+    def __init__(self, start):
+        self.torque, self.goal, self.log = False, dict(start), []
+
+    def sync_write(self, reg, values):
+        assert reg == "Goal_Position"
+        self.goal = {f"{k}.pos": v for k, v in values.items()}
+        self.log.append(("goal", self.torque, dict(self.goal)))
+
+    def enable_torque(self):
+        self.torque = True
+
+    def disable_torque(self):
+        self.torque = False
+        self.log.append(("limp",))
+
+
+class FakeLeader:
+    """A perfect servo: it is wherever its goal is."""
+
+    def __init__(self, start):
+        self.bus = FakeLeaderBus(start)
+
+    def get_action(self):
+        return dict(self.bus.goal)
+
+
+def _steps_ok(goals, max_step):
+    return all(max(abs(a[k] - b[k]) for k in NAMES) <= max_step + 1e-9 for a, b in zip(goals, goals[1:]))
+
+
+def test_leader_mirrors_the_ik_commands_rate_limited():
+    import types
+
+    from record_from_hover import leader_mirrors_ik
+
+    start = dict(zip(NAMES, [0.0, 150.0, -140.0, 20.0, 5.0, 40.0]))
+    leader, sent = FakeLeader(start), []
+
+    class Robot:
+        def send_action(self, action):
+            sent.append(action)
+            return dict(action)
+
+    robot = Robot()
+    session = types.SimpleNamespace(driver=types.SimpleNamespace(robot=robot))
+    path = [dict(zip(NAMES, [0.5 * i, 150.0 - 2 * i, -140.0 + 3 * i, 20.0, 5.0, 40.0])) for i in range(40)]
+    with leader_mirrors_ik(session, leader, max_step_deg=1.0):
+        for q in path:
+            assert robot.send_action(q) == q                  # the follower still gets exactly what IK sends
+    assert sent == path and "send_action" not in vars(robot)  # unhooked afterwards
+    log = leader.bus.log
+    assert log[0] == ("goal", False, start)                    # torque on where it stands: no jump
+    assert _steps_ok([g for _, _, g in log], 1.0) and leader.bus.torque
+
+
+def test_match_leader_checks_the_match_before_it_goes_limp():
+    from record_from_hover import match_leader
+
+    start = dict(zip(NAMES, [0.0, 150.0, -140.0, 20.0, 5.0, 40.0]))
+    target = dict(zip(NAMES, [6.0, 10.0, 25.0, 70.0, -3.0, 2.0]))
+    leader, asked = FakeLeader(start), []
+
+    class Follower:
+        def read(self):
+            return dict(target)
+
+    match_leader(leader, Follower(), fps=1000, max_step_deg=1.0, tol_deg=6.0, tol_grip=15.0,
+                 out=lambda *_, **__: None, ask=lambda *_: asked.append(leader.bus.torque), settle_s=0)
+    log = leader.bus.log
+    goals = [g for kind, *rest in log if kind == "goal" for g in [rest[1]]]
+    assert log[0] == ("goal", False, start) and _steps_ok(goals, 1.0)
+    assert goals[-1] == pytest.approx(target)
+    assert asked == [True] and log[-1] == ("limp",) and not leader.bus.torque   # held until matched, then limp
