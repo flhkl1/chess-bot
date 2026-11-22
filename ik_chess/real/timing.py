@@ -40,7 +40,9 @@ class TimingParams:
     jaw_scale: float = 0.25
     hold_scale: float = 1.0
     min_hold_s: float = 0.3
-    speed_margin: float = 0.97            # the commanded peak stays this fraction under the cap
+    speed_margin: float = 0.97            # the commanded peak stays this fraction under the cap (the per-tick check after the smoothing tightens it further)
+    refine_iters: int = 4                 # closed-loop passes: predict the guards on the new stream, slow the stretches that would exceed guard_target of their limit, repeat
+    guard_target: float = 0.85
 
 
 def _segments(traj, eps_arm=1e-6, eps_jaw=1e-6, join_gap=3):
@@ -86,6 +88,31 @@ def _servo_dev_fn(points_of, tau, bound_m_at, pace_safety, unc_m):
                 cap[k] = allow / dp
         return cap
     return fn
+
+
+def guard_trace(traj, dt, kinds, clear, twin, prm: TimingParams, i0=0):
+    """Predicted (tick index, hp_mm, limit_mm) of the replayer's stall / near-piece guards for a stream of rows at `dt` (servo model: direction-dependent droop + lag, high-passed with 1 s), the same
+    quantities as nov21_timing_suite.guards. kinds / clear are indexed like traj."""
+    from .servo_model import predicted_measured
+    traj = np.asarray(traj, float)
+    pm = predicted_measured(traj, dt, twin.sag.gravity_torque)
+    base = traj[0, :5] - pm[0, :5]
+    ref = traj[:, :5] - base
+    e = pm[:, :5] - ref
+    a = dt / (1.0 + dt)
+    ema = e[0].copy()
+    idx, hp, lim = [], [], []
+    for i in range(len(traj)):
+        ema = ema + a * (e[i] - ema)
+        if i % 2:
+            continue
+        h = 1000.0 * float(np.linalg.norm(twin.points_of(ref[i] + (e[i] - ema)) - twin.points_of(ref[i]), axis=1).max())
+        l_ = prm.stall_mm
+        if kinds is not None and kinds[i] not in ("move", "park"):
+            c = 1000.0 * clear[i] if clear is not None and np.isfinite(clear[i]) else 1e3
+            l_ = min(prm.stall_mm, max(prm.near_floor_mm, 0.5 * c))
+        idx.append(i); hp.append(h); lim.append(l_)
+    return np.array(idx), np.array(hp), np.array(lim)
 
 
 def retime_plan(plan, twin, prm: TimingParams, log=None):
@@ -145,7 +172,38 @@ def retime_plan(plan, twin, prm: TimingParams, log=None):
                         c = 1000.0 * float(w.min())
                 return prm.near_safety * min(prm.stall_mm, max(prm.near_floor_mm, 0.5 * c)) / 1000.0
             fn = _servo_dev_fn(twin.points_of, prm.tau, bound_m_at, 1.0, prm.uncertainty_mm / 1000.0)
-            t, q, info = timelaw.plan(sp, float(S[-1]), tm, fk, vmax6, held=None, clear_fn=None, dt=dt, kind=kd, acc_max=prm.acc_max, vcap_fn=fn)
+            caps = np.append(np.where(np.asarray(prm.vmax, float) > 0, np.asarray(prm.vmax, float), prm.max_speed), 3.0)
+            mult = np.ones(len(S))
+            v6 = vmax6.copy()
+            refine = []
+            for it in range(prm.refine_iters + 1):
+                fn_it = (lambda qq, dq_, P_, s_, fn=fn, mult=mult: fn(qq, dq_, P_, s_) * np.interp(s_, S, mult))
+                t, q, info = timelaw.plan(sp, float(S[-1]), tm, fk, v6, held=None, clear_fn=None, dt=dt, kind=kd, acc_max=prm.acc_max, vcap_fn=fn_it)
+                q = np.asarray(q, float)
+                dn_ = np.abs(np.diff(q, axis=0))
+                Sn_ = np.concatenate([[0.0], np.cumsum(dn_[:, :5].max(1) + 0.3 * dn_[:, 5])])
+                Sn_ = Sn_ * (S[-1] / max(Sn_[-1], 1e-12))
+                done = True
+                pk = dn_[:, :5].max(0) / dt                                  # the per-tick speed the safety layer will measure: never above the cap (the smoothing overshoots the target a little)
+                over = pk > caps[:5] * 0.9995
+                if over.any():
+                    v6[:5] = np.where(over, v6[:5] * caps[:5] / pk * 0.99, v6[:5]); done = False
+                src_ = i0 + np.interp(Sn_, S, np.arange(len(S)))
+                ix_ = np.clip(np.round(src_).astype(int), 0, len(traj) - 1)
+                kinds_n = None if kinds is None else [kinds[j] for j in ix_]
+                clear_n = None if clear is None else np.asarray(clear)[ix_]
+                gi, hp_, lim_ = guard_trace(q, dt, kinds_n, clear_n, twin, prm)
+                bad = hp_ > prm.guard_target * lim_
+                refine.append(dict(it=it, over_ticks=int(bad.sum()), worst_margin_mm=round(float((lim_ - hp_).min()), 1), T=round(float(t[-1]), 2)))
+                if bad.any():
+                    done = False
+                    w = max(0.05 * float(S[-1]), 0.03)
+                    for k_ in np.flatnonzero(bad):
+                        r_ = float(np.clip(prm.guard_target * lim_[k_] / hp_[k_], 0.3, 1.0))
+                        m_ = np.abs(S - Sn_[gi[k_]]) <= w
+                        mult[m_] = np.minimum(mult[m_], r_)
+                if done:
+                    break
             # new rows: q at t = dt, 2dt, ...; the old (continuous) row index of each: invert s(t) through the arclength
             q = np.asarray(q, float)
             rows_new.extend(q[m] for m in range(1, len(q)))
@@ -153,7 +211,7 @@ def retime_plan(plan, twin, prm: TimingParams, log=None):
             Sn = np.concatenate([[0.0], np.cumsum(dn[:, :5].max(1) + 0.3 * dn[:, 5])])           # arclength of the new rows, to find where on the old rows each came from
             Sn = Sn * (S[-1] / max(Sn[-1], 1e-12))
             src_old.extend(list(i0 + np.interp(Sn[1:], S, np.arange(len(S)))))
-            report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=float(t[-1]), binding=info.get("binding"), rec_kind=kd, torque_util=info.get("torque_util"), T_bangbang=info.get("T_bangbang")))
+            report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=float(t[-1]), binding=info.get("binding"), refine=refine, rec_kind=kd, torque_util=info.get("torque_util"), T_bangbang=info.get("T_bangbang")))
     new = np.asarray(rows_new)
     src = np.asarray(src_old)
     idx = np.clip(np.round(src).astype(int), 0, len(traj) - 1)
