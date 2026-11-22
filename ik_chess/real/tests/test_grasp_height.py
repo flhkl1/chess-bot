@@ -96,11 +96,29 @@ def test_the_runner_and_the_twin_pick_identical_grasp_heights_from_the_one_repo_
         s = Session(cfg, bm, DRY, out=lambda *a, **k: None)
         for tw in (t, s.twin):
             seen.append({k: round(v["height_m"], 6) for k, v in tw.grasp_report.items()})
-            assert tw.grasp_heights_line.startswith("grasp heights (mm")
+            assert tw.grasp_heights_line.startswith("grasp heights (mm; source")
         assert seen[-1] == seen[-2], "runner and twin disagree"
     assert all(x == seen[0] for x in seen), seen
     # the table the planner actually reads (GRASP_H x measured/kripner height) reproduces the chosen heights
     pset = s.twin.L.piece_set
     for typ, r in s.twin.grasp_report.items():
+        if "team override" in r["source"]:                    # the team's grasp_h_frac wins: the planner's spec() uses f x h, and the log says so
+            assert abs(r["height_m"] - float(cfg.setup["grasp_h_frac"][typ]) * PIECE_SETS[pset][typ]["h"]) < 1e-9
+            continue
         gh = mo.GRASP_H[typ] * PIECE_SETS[pset][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] - (0.013 if typ == "knight" else 0.0)
         assert abs(gh - r["height_m"]) < 1e-9, (typ, gh, r["height_m"])
+
+
+def test_team_override_wins_and_the_log_names_each_source():
+    from real.boardlayout import load_model
+    from real.twin import Twin
+    cfg = _cfg_with_profile_path(str(PROFILES))
+    bm = load_model(str(ROOT / "calib" / "board_model.json"))
+    tw = Twin(cfg, bm)
+    rep = tw.grasp_report
+    for typ, f in (cfg.setup.get("grasp_h_frac") or {}).items():
+        assert "team override" in rep[typ]["source"], typ
+        assert rep[typ]["height_m"] > 0
+    others = [t for t in rep if t not in (cfg.setup.get("grasp_h_frac") or {})]
+    assert others and all(rep[t]["source"] == "profile band" for t in others)
+    assert "team override" in tw.grasp_heights_line and "profile band" in tw.grasp_heights_line

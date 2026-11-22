@@ -137,7 +137,7 @@ class Twin:
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.grasp_report = self._choose_grasp_heights(cfg)
-        self.grasp_heights_line = "grasp heights (mm, from the measured profile): " + ", ".join(f"{t} {1000 * r['height_m']:.1f}{'' if r['ok'] else '!'}" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
+        self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
         if cfg.arm == "stock":
@@ -200,7 +200,19 @@ class Twin:
             g = _mo.GRASP_H[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
             pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
         rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
+        explicit = {t: float(f) for t, f in (setup.get("grasp_h_frac") or {}).items()}        # the team's per-type fractions of the piece height: RecSkills.spec uses them, they win wherever set
+        from .grasp_height import overlap_slope, profile_samples, segment_slopes
         for t, r in rep.items():
+            r["source"] = "profile band"
+            if t in explicit:
+                pts, h_m = profile_samples(pset, t)
+                used = explicit[t] * _PS[pset][t]["h"]
+                e = float(setup.get("pad_extent_mm", 4.0)) / 2000.0
+                r.update(source=f"team override grasp_h_frac {explicit[t]:g} x h", profile_choice_m=r["height_m"], height_m=used,
+                         slope_deg=overlap_slope(segment_slopes(pts), used - e, used + e))
+                r["ok"] = r["slope_deg"] < float(setup.get("max_grasp_slope_deg", 8.0))
+                r["friction_margin_deg"] = float(np.degrees(np.arctan(float(setup.get("jaw_mu", 0.3))))) - r["slope_deg"]
+                continue
             _mo.GRASP_H[t] = (r["height_m"] + (0.013 if t == "knight" else 0.0)) * kr[t]["h"] / _PS[pset][t]["h"]
         return rep
 
