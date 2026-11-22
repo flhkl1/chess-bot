@@ -441,6 +441,22 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 - Known failure inherited from `nov21-int`: `test_session.py::test_dry_run_never_builds_or_needs_a_driver` (long-arm
   config, e7e5: "jaw closed on nothing"); it fails identically on a clean `nov21-int` checkout.
 
+## Wrist camera recentres the grasp (17:40)
+
+- `relocate` on the real arm now hovers over the piece's square (92 mm, `wrist_look_height_m`), looks with the
+  wrist camera and measures where the piece stands (`wrist_look.py`), then grasps there (`--no-wrist` skips it).
+  Camera pose: the twin's FK at the measured joints, mapped from the merged twin's tilted scene frame back to the real
+  frame (checked: identical to the pre-merge poses to 0.01 mm), times the hand-eye mount. Position: YOLO boxes on the
+  whole frame in all four orientations (class ignored: the wrist view is far from YOLO's training views; tight crops
+  found nothing), the one overlapping the measured piece's predicted outline (IoU >= 0.3), and (x, y) fitted so the
+  measured solid's box matches it. Accepted if the box fit is <= 3.5 mm and the answer is <= 12 mm from the fixed
+  cameras' estimate; otherwise the fixed cameras' estimate is kept. The annotated frame goes to the run folder.
+- Offline check on the 16:20 pawn recording: from the fixed cameras' estimate AND from a guess 5 mm off on purpose,
+  the same answer: (8.2-8.7, 239.5-239.8) mm from the 92 mm hover (box fit 0.8-0.9 mm), (6.7-7.0, 239.2-239.5) mm
+  close up (2.2 mm); the fixed cameras said (5.2, 239.5).
+- (A wrong video-frame offset of 1.1 s in my own analysis scripts made earlier overlays look misaligned: the joint
+  log and the videos share the recorder's clock, frame = t x fps.)
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.

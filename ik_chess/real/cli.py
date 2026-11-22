@@ -257,7 +257,13 @@ def cmd_relocate(args):
     offsets = {p["square"]: np.array(p["centre_mm"], float) / 1000.0}
     s = build(args)
     try:
-        rep = s.robot_move(board, chess.Move(frm, to), offsets)
+        looked = False
+        if s.mode == FULL and not args.no_wrist:          # recentre on the piece with the wrist camera first
+            looked = True
+            xy_w = s.wrist_recenter(board, p["square"], offsets[p["square"]], p["piece"])
+            if xy_w is not None:
+                offsets = {p["square"]: np.asarray(xy_w, float)}
+        rep = s.robot_move(board, chess.Move(frm, to), offsets, from_here=looked)
         print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
         after = chess.Board(None)
         after.set_piece_at(to, piece)
@@ -617,6 +623,8 @@ def main(argv=None):
                    help="which piece: queen, 'black pawn', or a FEN letter (Q = white queen, q = black); with --from it "
                         "overrides the detected type, and lets an undetected piece be grasped at the square centre")
     p.add_argument("--frames", default=None, help="saved overhead.jpg / diagonal.jpg instead of grabbing")
+    p.add_argument("--no-wrist", dest="no_wrist", action="store_true",
+                   help="skip the wrist-camera look that recentres the grasp on the piece (real runs only)")
     p.set_defaults(f=cmd_relocate)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
