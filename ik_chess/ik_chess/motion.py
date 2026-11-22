@@ -238,6 +238,7 @@ class Motion:
         self.hover_gate = None           # issue #112: callable(name, est_xy, score) run after the first wrist look at the hover; may raise Fail('hover_confirm', ...) to cancel the grasp
         self.place_log = []
         self.hold_log = []
+        self.seat_log = []
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
         self._placed = None
@@ -983,6 +984,10 @@ PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # g
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
+SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
+SEAT_F_THR = float(_os_mod.environ.get("IK_SEAT_F_THR", "0.02"))          # N.m: load rise over the free-descent baseline that means board contact
+SEAT_E_THR = float(_os_mod.environ.get("IK_SEAT_E_THR", "0.0005"))         # rad: tracking-error rise that means board contact
+SEAT_BASE_TICKS = (3, 9)                                                   # ticks of the descent that define the free-descent baseline
 SEAT_MAX = float(_os_mod.environ.get("IK_SEAT_MAX", "0.005"))             # m: furthest below the planned height
 SEAT_SPEED = float(_os_mod.environ.get("IK_SEAT_SPEED", "0.004"))         # m/s
 SEAT_PRESS = float(_os_mod.environ.get("IK_SEAT_PRESS", "0.0005"))        # m: further after the first contact
@@ -1459,7 +1464,8 @@ class Skills(Motion):
                 if (g1 in gs and g2 in surf) or (g2 in gs and g1 in surf):
                     return True
             return False
-        if seated():
+        load = SEAT_SENSE == "load"
+        if not load and seated():
             return
         qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=w.L.board_top + PLACE_LIFT - SEAT_MAX)
         if qd is None:
@@ -1467,14 +1473,32 @@ class Skills(Motion):
         q0 = srv.q_cmd.copy()
         q1 = np.append(np.asarray(qd[-1], float)[:5], q0[5])
         n = max(1, int(SEAT_MAX / SEAT_SPEED / srv.dt))
-        extra = None
+        act = list(self.rb["act"][:5])
+        f_hist, e_hist = [], []
+        extra, k_or, nbad = None, None, 0
         for k in range(1, n + 1):
             srv.tick(q0 + (q1 - q0) * (k / n))
-            if extra is None and seated():
+            if k_or is None and seated():
+                k_or = k                                           # where the simulator's piece/board contact says it is seated (comparison / diagnostics only in load mode)
+            f_hist.append(np.array([w.d.actuator_force[a_] for a_ in act]))
+            e_hist.append(srv.q()[:5] - srv.q_cmd[:5])
+            if load:
+                if extra is None and k > SEAT_BASE_TICKS[1]:
+                    f0 = np.mean(f_hist[SEAT_BASE_TICKS[0]:SEAT_BASE_TICKS[1]], axis=0)
+                    e0 = np.mean(e_hist[SEAT_BASE_TICKS[0]:SEAT_BASE_TICKS[1]], axis=0)
+                    dF = float(np.abs(f_hist[-1] - f0).max())
+                    dE = float(np.abs(e_hist[-1] - e0).max())
+                    nbad = nbad + 1 if (dF > SEAT_F_THR or dE > SEAT_E_THR) else 0
+                    if os.environ.get("IK_SEAT_DIAG"):
+                        self.log(f"SEAT_SIGNAL {name} k{k}: dLoad {dF:.4f} N.m dErr {dE:.5f} rad oracle_seated {k_or is not None}")
+                    if nbad >= 2:
+                        extra = k + max(1, int(SEAT_PRESS / SEAT_SPEED / srv.dt))
+            elif extra is None and k_or is not None:
                 extra = k + max(1, int(SEAT_PRESS / SEAT_SPEED / srv.dt))
             if extra is not None and k >= extra:
                 break
-        self.log(f"release: {name} seated after {k} of {n} steps ({1000 * SEAT_MAX * k / n:.1f} mm below the planned height){'' if extra is not None else ' WITHOUT contact'}")
+        self.seat_log.append(dict(piece=name, mode=SEAT_SENSE, ticks=k, of=n, sensed=extra is not None, oracle_tick=k_or, below_mm=round(1000 * SEAT_MAX * k / n, 2)))
+        self.log(f"release: {name} seated ({SEAT_SENSE}) after {k} of {n} steps ({1000 * SEAT_MAX * k / n:.1f} mm below the planned height; oracle contact at step {k_or}){'' if extra is not None else ' WITHOUT contact (capped)'}")
         srv.wait(0.1)
 
     def _step_off(self, name, plan, target_xy, qs, g_ret):
