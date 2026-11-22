@@ -399,6 +399,16 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
   off (a small checked joint move).
 
+## One queen found twice: per-class NMS (16:08, `runs/relocate_20261121_160815/`)
+
+- `relocate --to a2` stopped with "2 pieces match": the d5 queen came out twice, 1 mm apart. YOLO's NMS is per
+  class, so one piece left two near-identical boxes with different guesses in each camera (overhead Q 0.68 + K 0.52,
+  side Q 0.79 + B 0.55, IoU 0.94 / 0.93), and the pairing made two pieces of them. Of today's 19 saved frame pairs,
+  12 had a second overhead box; it became a second piece when the side camera doubled too (16:06, 16:07, 16:08).
+- `yolo_pieces.py` now runs class-agnostic NMS (one box per object, its most confident guess). On all 19 frame pairs
+  the duplicates are gone and every piece keeps its square and type; the 16:08 frames give one white queen on d5,
+  3.8 / 3.4 mm off centre.
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -429,3 +439,4 @@ moved toward the board, or a longer reach (tilted grasps already tried).
     little past contact instead of driving it to fully closed.
 16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
     under load, and its servos turn torque OFF on overload.
+19. A detector unsure of its classes needs class-agnostic NMS, or one object comes out once per guessed class.
