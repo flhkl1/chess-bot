@@ -62,6 +62,8 @@ class Config:
     grip_stall_margin_rad: float = 0.025   # grasp check: holding if the jaw stops above min(planned squeeze + this, halfway to the closing command)
     time_scale: float = 1.0                # 1 = planner speed; --slow forces <= 0.25
     hover_height_m: float = 0.092          # TCP height above the board for --hover (clears a king)
+    adopt_rest_deg: float = 8.0            # a resting arm this close to home_q_deg parks where it is for the run (no snap into the stops)
+    wrist_look_height_m: float = 0.092     # TCP height of the hover the wrist camera looks at a piece from (relocate)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
     home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.

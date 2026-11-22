@@ -166,8 +166,38 @@ class Session:
     def squares_of_move(self, board, mv):
         return [chess.square_name(s) for s in sorted(P.expected_changed(board, mv))]
 
-    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None) -> MoveReport:
-        """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified."""
+    def wrist_recenter(self, board, sq, xy_guess, typ):
+        """Hover over `sq`, look with the wrist camera and measure where the piece really stands (wrist_look.py), so
+        the grasp closes around the piece and not around the fixed cameras' estimate. -> xy (m), or None: then the
+        caller keeps xy_guess. Leaves the arm hovering (plan the move with robot_move(..., from_here=True))."""
+        import time
+        from pathlib import Path
+        cam = self.rig.get("wrist")
+        if self.mode != FULL or cam is None or not Path(self.cfg.hand_eye).exists():
+            self.out("  wrist recentring skipped (needs the real arm, the wrist camera and the hand-eye calibration)")
+            return None
+        from .wrist_look import WristLocator
+        if getattr(self, "_wloc", None) is None:
+            self._wloc = WristLocator(self.twin, self.cfg)
+        self.out(f"  wrist look: hovering over {sq}")
+        self.hover_squares(board, [sq], self.cfg.wrist_look_height_m)
+        time.sleep(0.6)                                    # still arm: the frame must show where the arm IS
+        q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
+        xy, info = self._wloc.locate(cam.latest(), q[:5], typ, xy_guess)
+        if self.rec is not None and info.get("vis") is not None:
+            import cv2
+            cv2.imwrite(str(self.rec.dir / f"wrist_look_{sq}.jpg"), info["vis"])
+        self.event("wrist_look", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "vis"})
+        if xy is None:
+            self.out(f"  wrist look: {info.get('why')}: keeping the fixed cameras' position")
+        else:
+            self.out(f"  wrist look: the {typ} stands {info['shift_mm']:.1f} mm from the fixed cameras' estimate "
+                     f"(box fit {info['fit_rms_mm']:.1f} mm): grasping there")
+        return xy
+
+    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False) -> MoveReport:
+        """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified.
+        from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home."""
         from .safety import Deadline
         self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
         name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
@@ -181,7 +211,7 @@ class Session:
         if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
             self.go_ready(board)
             offsets = self.wrist_offsets(board, mv)
-        rest = self.plan_to_rest(board)                     # plan the move from where that ends, then move:
+        rest = None if from_here else self.plan_to_rest(board)     # plan the move from where that ends, then move:
         q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
         plan = self.twin.plan_move(board, mv, q0, offsets)
         if rest is not None and plan.ok:                    # an impossible move moves nothing, not even home

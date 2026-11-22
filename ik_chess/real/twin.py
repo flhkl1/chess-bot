@@ -144,8 +144,32 @@ class Twin:
         # friction (scene geoms AND the time law's slip limits) from IK_JAW_MU at build time; the default 0.3 is for bare
         # printed pads, and at 0.3 the twin lost the pawn during the lift while the real rubber pads hold it
         mu = (cfg.setup or {}).get("jaw_mu")
-        if mu is not None:
-            os.environ["IK_JAW_MU"] = str(float(mu))
+        self._jaw_mu = None if mu is None else str(float(mu))
+        with self._own_jaw_mu():                     # scoped: another twin (a test, another rig) keeps its own value
+            self._build(cfg, board_model, robot_color, seed, hw_limits)
+
+    def _own_jaw_mu(self):
+        """This twin's pad friction in IK_JAW_MU while it builds its scene or plans (the time law reads it at call
+        time), and the previous value back afterwards: the setting must not leak into other twins in the process."""
+        import contextlib
+
+        @contextlib.contextmanager
+        def ctx():
+            if self._jaw_mu is None:
+                yield
+                return
+            prev = os.environ.get("IK_JAW_MU")
+            os.environ["IK_JAW_MU"] = self._jaw_mu
+            try:
+                yield
+            finally:
+                if prev is None:
+                    os.environ.pop("IK_JAW_MU", None)
+                else:
+                    os.environ["IK_JAW_MU"] = prev
+        return ctx()
+
+    def _build(self, cfg, board_model, robot_color, seed, hw_limits):
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.grasp_report = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
@@ -346,7 +370,7 @@ class Twin:
         return self.mo.ready_pose().copy()
 
     # -- plans -----------------------------------------------------------------------------------
-    def plan_move(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None, clock=True) -> Plan:
+    def _plan_move_impl(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None, clock=True) -> Plan:
         """Plan one full move (pick/place, capture, castling, en passant, promotion, clock) on the twin."""
         t0 = time.time()
         self._offsets = dict(offsets or {})
@@ -361,7 +385,7 @@ class Twin:
         # the twin's `ok` also demands a clean knock check; surface its verdict
         return self._finish(name, t0, res.ok, f"{res.phase}: {res.why}" if not res.ok else "", res)
 
-    def plan_hover(self, board: chess.Board, squares, q_start, height=None, empty=False) -> Plan:
+    def _plan_hover_impl(self, board: chess.Board, squares, q_start, height=None, empty=False) -> Plan:
         """Move the closed jaw above each square at `height` (TCP above the board surface), never descending
         below it and never changing the gripper. `empty=True` plans against an empty board (so a low height is allowed)."""
         t0 = time.time()
@@ -404,7 +428,7 @@ class Twin:
             return self._finish("hover", t0, False, str(e))
         return self._finish(f"hover {' '.join(squares) if len(squares) < 6 else f'{len(squares)} squares'}", t0)
 
-    def plan_leave_home(self, q_start, board=None) -> Plan:
+    def _plan_leave_home_impl(self, q_start, board=None) -> Plan:
         t0 = time.time()
         self._offsets = {}
         self._begin(q_start, board or chess.Board())
@@ -417,7 +441,7 @@ class Twin:
             return self._finish("leave home", t0, False, str(e))
         return self._finish("leave home", t0)
 
-    def plan_go_home(self, q_start, board=None) -> Plan:
+    def _plan_go_home_impl(self, q_start, board=None) -> Plan:
         t0 = time.time()
         self._offsets = {}
         self._begin(q_start, board or chess.Board())
@@ -427,7 +451,7 @@ class Twin:
             return self._finish("go home", t0, False, str(e))
         return self._finish("go home", t0)
 
-    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
+    def _plan_joint_move_impl(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
         """Straight joint-space move (rest <-> ready), collision-checked against the twin scene. `empty=True`: no
         pieces on the board (they are parked far away, as in plan_hover)."""
         t0 = time.time()
@@ -443,7 +467,7 @@ class Twin:
         self.srv.wait(0.3)
         return self._finish(name, t0)
 
-    def plan_tcp_jog(self, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15) -> Plan:
+    def _plan_tcp_jog_impl(self, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15) -> Plan:
         """Small straight Cartesian move to target_xyz (touch / teach steps). IK-checked, no collision check:
         only used by the operator-driven touch steps, in slow mode, with the workspace box active."""
         t0 = time.time()
@@ -462,3 +486,51 @@ class Twin:
         self.srv.follow(self.mo.with_g(qs, q0[5]), speed)
         self.srv.wait(0.2)
         return self._finish("jog", t0)
+
+
+def _plan_move_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_move_impl(*a, **k)
+
+
+Twin.plan_move = _plan_move_scoped
+
+
+def _plan_hover_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_hover_impl(*a, **k)
+
+
+Twin.plan_hover = _plan_hover_scoped
+
+
+def _plan_leave_home_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_leave_home_impl(*a, **k)
+
+
+Twin.plan_leave_home = _plan_leave_home_scoped
+
+
+def _plan_go_home_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_go_home_impl(*a, **k)
+
+
+Twin.plan_go_home = _plan_go_home_scoped
+
+
+def _plan_joint_move_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_joint_move_impl(*a, **k)
+
+
+Twin.plan_joint_move = _plan_joint_move_scoped
+
+
+def _plan_tcp_jog_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_tcp_jog_impl(*a, **k)
+
+
+Twin.plan_tcp_jog = _plan_tcp_jog_scoped

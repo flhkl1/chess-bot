@@ -113,6 +113,8 @@ def test_team_override_wins_and_the_log_names_each_source():
     from real.boardlayout import load_model
     from real.twin import Twin
     cfg = _cfg_with_profile_path(str(PROFILES))
+    if not cfg.setup.get("grasp_h_frac"):         # the rig's config may carry only preferences (grasp_h_pref): test the
+        cfg.setup["grasp_h_frac"] = {"queen": 0.6}  # override mechanism with an override of its own
     bm = load_model(str(ROOT / "calib" / "board_model.json"))
     tw = Twin(cfg, bm)
     rep = tw.grasp_report
