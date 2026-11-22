@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Local CI: run the fast tier (the 4 shards of .github/workflows/tests.yml) for one commit through dibs and post the commit status `local/fast-tier`.
+
+    tools/ci/local_fast_tier.sh <sha|ref> [--force]
+
+* resolves the sha (fetching origin if needed); skips it when it already has a FINAL `local/fast-tier` status (success/failure/error), or a pending one younger than 3 h (--force overrides)
+* checks the commit out in a throwaway detached worktree under ~/.cache/claude-scratch/localci (sparse, like the CI checkout) and removes it afterwards
+* submits `ci/run_fast.py --shard i/N` as N dibs jobs (N from that commit's tests.yml; 4 GB each: measured peaks 1-2.4 GB, test_session 4.2 GB), waits for them, copies the logs to ~/.cache/claude-scratch/localci/logs/<sha12>/
+* posts the status pending (with the job ids) then success / failure via `gh api repos/flhkl1/chess-bot/statuses/<sha>`
+No daemon: run it by hand, or from the nightly script, once per commit. Exit code 0 only when all shards pass."""
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = "flhkl1/chess-bot"
+CONTEXT = "local/fast-tier"
+BASE = Path.home() / ".cache" / "claude-scratch" / "localci"
+SPARSE = ["ik_chess", "src", "tests", "calib", "ci", "tools", "/conftest.py", "pyproject.toml", "hardware/so101_extended_print"]
+HERE = Path(__file__).resolve().parents[2]
+PY = os.environ.get("LOCALCI_PYTHON", "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python")
+
+
+def sh(*a, cwd=None, check=True):
+    r = subprocess.run(a, cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode:
+        raise SystemExit(f"{' '.join(a)}\n{r.stdout}{r.stderr}")
+    return r
+
+
+def resolve(ref):
+    r = sh("git", "rev-parse", "--verify", f"{ref}^{{commit}}", cwd=HERE, check=False)
+    if r.returncode:
+        sh("git", "fetch", "-q", "origin", cwd=HERE)
+        r = sh("git", "rev-parse", "--verify", f"origin/{ref}^{{commit}}", cwd=HERE, check=False)
+        if r.returncode:
+            r = sh("git", "rev-parse", "--verify", f"{ref}^{{commit}}", cwd=HERE)
+    return r.stdout.strip()
+
+
+def existing_status(sha):
+    r = sh("gh", "api", f"repos/{REPO}/commits/{sha}/statuses", check=False)
+    if r.returncode:
+        return None
+    for s in json.loads(r.stdout):                                   # newest first
+        if s["context"] == CONTEXT:
+            return s
+    return None
+
+
+def post(sha, state, desc):
+    sh("gh", "api", f"repos/{REPO}/statuses/{sha}", "-f", f"state={state}", "-f", f"context={CONTEXT}", "-f", f"description={desc[:138]}", check=False)
+    print(f"[{CONTEXT}] {state}: {desc}", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("ref")
+    ap.add_argument("--force", action="store_true")
+    a = ap.parse_args()
+    sha = resolve(a.ref)
+    short = sha[:12]
+    st = existing_status(sha)
+    if st and not a.force:
+        age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(st["updated_at"].replace("Z", "+00:00"))
+        if st["state"] != "pending" or age < dt.timedelta(hours=3):
+            print(f"{short}: already has {CONTEXT} = {st['state']} ({st['description']}); skipping (--force to rerun)")
+            return 0
+    wt = BASE / short
+    logs = BASE / "logs" / short
+    logs.mkdir(parents=True, exist_ok=True)
+    post(sha, "pending", "starting: checking out and submitting the dibs shards")
+    ids = []
+    try:
+        BASE.mkdir(parents=True, exist_ok=True)
+        if wt.exists():
+            sh("git", "worktree", "remove", "--force", str(wt), cwd=HERE, check=False)
+            shutil.rmtree(wt, ignore_errors=True)
+        sh("git", "worktree", "add", "--no-checkout", "--detach", str(wt), sha, cwd=HERE)
+        sh("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=wt)
+        sh("git", "checkout", "-q", cwd=wt)
+        if not (wt / "ci" / "run_fast.py").exists():
+            post(sha, "error", "no ci/run_fast.py at this commit (the fast tier is not on this branch yet)")
+            return 2
+        m = re.search(r"shard:\s*\[([0-9,\s]+)\]", (wt / ".github" / "workflows" / "tests.yml").read_text())
+        SHARDS = len(m.group(1).split(",")) if m else 4                     # the shard count of THAT commit's workflow
+        for i in range(SHARDS):
+            log = logs / f"shard{i}.log"
+            r = sh("dibs", "submit", "--cpus", "2", "--mem", "4G", "--time", "8m", "--priority", "6", "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
+                   "MUJOCO_GL=egl", "PYTHONPATH=", "PYTHONHASHSEED=0", PY, "ci/run_fast.py", "--shard", f"{i}/{SHARDS}", cwd=wt)
+            ids.append(int(re.search(r"Job (\d+)", r.stdout).group(1)))
+        post(sha, "pending", f"running {SHARDS} shards as dibs jobs {','.join(map(str, ids))}")
+        rcs = [sh("dibs", "wait", str(j), check=False).returncode for j in ids]
+        ok = all(rc == 0 for rc in rcs)
+        bad = [i for i, rc in enumerate(rcs) if rc]
+        post(sha, "success" if ok else "failure", f"{'all shards pass' if ok else 'shards ' + ','.join(map(str, bad)) + ' FAILED'}; dibs jobs {','.join(map(str, ids))}; logs {logs}")
+        return 0 if ok else 1
+    except BaseException as e:                         # never leave a status pending forever
+        if not isinstance(e, SystemExit) or e.code not in (0, None):
+            post(sha, "error", f"local runner crashed: {str(e)[:90]}")
+        raise
+    finally:
+        sh("git", "worktree", "remove", "--force", str(wt), cwd=HERE, check=False)
+        shutil.rmtree(wt, ignore_errors=True)
+        sh("git", "worktree", "prune", cwd=HERE, check=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
