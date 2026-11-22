@@ -1705,6 +1705,9 @@ class Skills(Motion):
         self.log(f"place {name}: piece {np.round(w.pos(name) * 1000, 1)} mm, TCP {np.round(self.srv.d.site_xpos[self.rb['site']] * 1000, 1)} mm, grip q {self.srv.q()[5]:.3f}, target {np.round(np.asarray(target_xy) * 1000, 1)}")
         z_pre, tilt_pre = float(w.pos(name)[2] - w.L.board_top) * 1000, float(w.tilt_deg(name))      # diagnostics: height of the piece above the board and its tilt in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        if g_rel > plan["g_open"] and self._open_clear(name, g_rel) < MIN_CLEAR:           # the wider release opening would meet a neighbour: open only as far as the planned (checked) g_open
+            self.log(f"release: {name}: the wider opening ({self._open_clear(name, g_rel) * 1000:.1f} mm to a neighbour) is refused, opening to the planned gap only")
+            g_rel = plan["g_open"]
         _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
@@ -1730,7 +1733,10 @@ class Skills(Motion):
         for _ in range(8):
             if not self._robot_touches(name) or self.srv.q_cmd[5] >= float(self._ga.max()) - 1e-3:
                 break
-            self._open(min(float(self._ga.max()), float(self.srv.q_cmd[5]) + 0.08), rate=RELEASE_RATE)
+            g_next = min(float(self._ga.max()), float(self.srv.q_cmd[5]) + 0.08)
+            if self._open_clear(name, g_next) < MIN_CLEAR:
+                raise Fail("release", f"{name} still touches the open jaw and a wider opening would meet a neighbour ({self._open_clear(name, g_next) * 1000:.1f} mm)")
+            self._open(g_next, rate=RELEASE_RATE)
             self.srv.wait(0.15)
             self.log(f"release: {name} still touches the open jaw {self._robot_touches(name)}: opened to {self.srv.q_cmd[5]:.3f}")
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
@@ -1743,6 +1749,8 @@ class Skills(Motion):
                     if int(c_.geom1) in gs_ or int(c_.geom2) in gs_:
                         cs_.append((w.m.geom(int(c_.geom1)).name or w.m.body(w.m.geom_bodyid[int(c_.geom1)]).name, w.m.geom(int(c_.geom2)).name or w.m.body(w.m.geom_bodyid[int(c_.geom2)]).name, round(float(c_.dist) * 1000, 1)))
                 self.log(f"   knight pos {np.round(w.pos(name), 4)} tilt {w.tilt_deg(name):.0f} target {np.round(target_xy, 4)} yaw {np.degrees(plan['yaw']):.0f} tilt_plan {plan['tilt']}; contacts {cs_[:8]}")
+            if self._open_clear(name, float(self._ga.max())) < MIN_CLEAR:
+                raise Fail("release", f"{name} stuck in the gripper and opening fully would meet a neighbour ({self._open_clear(name, float(self._ga.max())) * 1000:.1f} mm)")
             self._open(float(self._ga.max()))
             self.srv.wait(0.3)
             for dr in (0.12, -0.24, 0.12):
@@ -1774,6 +1782,11 @@ class Skills(Motion):
         self._go(self.with_g(qs[::-1], g_ret), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
+
+    def _open_clear(self, name, g):
+        """Clearance (m) of the gripper AT THE CURRENT POSE with the jaw opened to `g`, against everything but the piece being released: the opening widths the release adds beyond the planned
+        g_open (castling rook, knight, 'open further until clear of the piece') were not checked, and the opened jaw went into a neighbour (game 1 O-O: -0.26 mm into the g7 bishop)."""
+        return self.cl.min_dist(np.append(np.asarray(self.srv.q_cmd, float)[:5], g), None, None, (name,))
 
     def _open(self, g_open, rate=1.5):
         self.flush()
