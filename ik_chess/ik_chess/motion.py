@@ -221,7 +221,7 @@ class Motion:
         self.srv, self.kin, self.rb = w.servos[k], w.kins[k], w.meta["robots"][k]
         self.cl = Clearance(w, k)
         sc = max(1.0, w.L.piece_scale)
-        self.z_top = Z_TOP * sc                        # transport / descent-start heights scale with the pieces
+        self.z_top = Z_TOP * sc * float(_os_mod.environ.get("IK_Z_TOP_SCALE", "1.0"))                        # transport / descent-start heights scale with the pieces
         self.ladder = tuple(z * sc for z in TRAVEL_LADDER) + tuple(z * sc for z in LOW_LADDER)       # high first; low rungs are the fallback near the base / short hops
         self.speed = speed
         self.mode = mode
