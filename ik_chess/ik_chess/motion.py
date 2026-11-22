@@ -890,6 +890,13 @@ class Motion:
             pts_ = self.line(p0, a_) + self.line(a_, b_)[1:] + self.line(b_, p1)[1:]
             arcs.insert(0, ("slide", SLIDE_H, np.array(pts_)))
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in ((0.0,) if TRAVEL_FLAT else ()) + (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach (IK_TRAVEL_FLAT: also a flat route that never rises above the higher end, #113)
+        if TRAVEL_DESCEND and p_now[2] > zb + 0.09:        # #113: the arm can stand AT its vertical ceiling near the base (a retreat top at z 0.2 m, 0.22 m from the base) where every route that starts by going up or sideways at that height fails IK: go DOWN first, then glide
+            for zt in (zb + 0.12, zb + 0.10, zb + 0.14):
+                if p_now[2] > zt + 0.02:
+                    top = np.array([p_now[0], p_now[1], zt])
+                    leg1 = np.linspace(p_now, top, max(3, int(np.ceil((p_now[2] - zt) / STEP)) + 1))
+                    leg2 = bezier_arc(top, p_dst_tcp, zt)
+                    arcs.append((f"descend-first-{zt - zb:.2f}", zt, np.vstack([leg1, leg2[1:]])))
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
         cen = np.asarray(self.w.L.center, float)
         for dvia in (0.08, 0.12):
@@ -969,6 +976,7 @@ SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base heig
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_FLAT = _os_mod.environ.get("IK_TRAVEL_FLAT", "0") == "1"      # #113: add a constant-height route to travel() (the arm held at its vertical ceiling near the base cannot rise: every arc/slant/via needs a higher point and fails IK)
+TRAVEL_DESCEND = _os_mod.environ.get("IK_TRAVEL_DESCEND", "0") == "1"      # #113: travel() also tries going down first when the arm stands high near the base (default off)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
 KNIGHT_HEAD_CHECK = _os_mod.environ.get("IK_KNIGHT_HEAD", "1") == "1"     # knights: reject headings whose gripper body would touch the head/neck at the closed jaws, for every possible facing
