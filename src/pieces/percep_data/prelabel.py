@@ -75,7 +75,7 @@ def read(oc, perm):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--images', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--board', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/multiset/board_r2/board_last.pt')
-    ap.add_argument('--detect-only', action='store_true'); ap.add_argument('--device', default='cuda'); ap.add_argument('--reader-l', default=None); ap.add_argument('--reader-s', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/real/stress/t2/vitft_full/squares/squares.pt')
+    ap.add_argument('--detect-only', action='store_true'); ap.add_argument('--fast', action='store_true', help='ViT-S only (reader L := S): cheap piece-count screening, not a label'); ap.add_argument('--device', default='cuda'); ap.add_argument('--reader-l', default=None); ap.add_argument('--reader-s', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/real/stress/t2/vitft_full/squares/squares.pt')
     ap.add_argument('--arch-l', default='bb:dinov2_l'); ap.add_argument('--arch-s', default='dinos-ft-current'); ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
     DEV = a.device
@@ -86,7 +86,7 @@ if __name__ == '__main__':
     bn = BoardNet().to(DEV).eval(); bn.load_state_dict(torch.load(a.board, map_location='cpu'))
     def mk(arch, ck):
         n = make_net(arch); n.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in torch.load(ck, map_location='cpu').items()}); return n.to(DEV).eval()
-    nl, ns = (None, None) if a.detect_only else (mk(a.arch_l, a.reader_l), mk(a.arch_s, a.reader_s))
+    nl, ns = (None, None) if a.detect_only else ((lambda n: (n, n))(mk(a.arch_s, a.reader_s)) if a.fast else (mk(a.arch_l, a.reader_l), mk(a.arch_s, a.reader_s)))
     t0 = time.time()
     with open(a.out, 'a') as f:
         for n, r in enumerate(rows):
