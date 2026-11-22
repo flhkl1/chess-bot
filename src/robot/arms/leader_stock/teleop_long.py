@@ -7,7 +7,7 @@ follower's range_min would remove the stop (write_calibration writes range_min/m
 as recorded (range_min AT the post) and this wrapper, between `leader.get_action()` and `follower.send_action()`, does what stock `lerobot-teleoperate` does not:
 
   1. adds the per-joint offset (mid_leader - mid_follower) ticks, in degrees (+ optional manual trims), so the same physical pose reads the same;
-  2. clips shoulder_lift to [-58, +100] deg (model frame: 0 = the middle pose both arms were homed in; the post is at -60 deg) and every other joint to the follower's
+  2. clips shoulder_lift to [-55, +100] deg (model frame: 0 = the middle pose both arms were homed in; the post is at -60 deg) and every other joint to the follower's
      calibrated [range_min, range_max];
   3. logs every clip (a JSONL file, one line per frame that clips; a console line when a joint starts/stops clipping) and prints a summary at exit;
   4. never writes the follower's calibration: range_min stays at the post.
@@ -34,7 +34,7 @@ MAX_RES = 4095              # LeRobot DEGREES normalisation: model_resolution - 
 TICKS = 4096                # physical STS3215 encoder resolution (ticks per turn)
 DEFAULT_FOLLOWER_ID = "so101_long_follower"   # the long follower's LeRobot id and calibration file name (calib/lerobot/robots/so_follower/<id>.json); anything containing "long" counts as long
 DEFAULT_LEADER_ID = "leader"
-LIFT_MODEL_LIMITS_DEG = (-58.0, 100.0)    # spring post at -60 deg (VERIFICATION.md), software limit -58; +100 = the arm's upper limit with margin
+LIFT_MODEL_LIMITS_DEG = (-55.0, 100.0)    # was -58 (spring post at -60 deg, VERIFICATION.md). -55 since #151: the steel-pin anchor stack (bolt head, washer, nut) leaves 7 mm at -55 and touches the upper-arm plates at -60, so the lower limit moves up; +100 = the arm's upper limit with margin
 START_TOL_DEG = 20.0        # live mode refuses to start if the follower is farther than this from its first command
 
 
@@ -66,7 +66,7 @@ class LongFollowerMap:
                     raise KeyError(f"{who} calibration has no '{m}'")
         self.offset_deg = {m: (_mid(self.leader_cal[m]) - _mid(self.follower_cal[m])) * 360.0 / MAX_RES + float(self.trim_deg.get(m, 0.0)) for m in ARM}
         self.bounds_raw = {m: (float(self.follower_cal[m]["range_min"]), float(self.follower_cal[m]["range_max"])) for m in ARM}
-        lo_post = 2048.0 + self.lift_model_limits_deg[0] * TICKS / 360.0      # raw tick of the -58 deg soft limit (homing puts the middle pose at raw 2048)
+        lo_post = 2048.0 + self.lift_model_limits_deg[0] * TICKS / 360.0      # raw tick of the -55 deg soft limit (homing puts the middle pose at raw 2048)
         hi_post = 2048.0 + self.lift_model_limits_deg[1] * TICKS / 360.0
         lo, hi = self.bounds_raw["shoulder_lift"]
         self.bounds_raw["shoulder_lift"] = (max(lo, lo_post), min(hi, hi_post))
@@ -187,7 +187,7 @@ def resolve(a, ap):
     if a.check_only:
         a.dry_run = False
     if not is_long_id(a.follower_id) and not a.allow_any_id:
-        ap.error(f"--follower-id {a.follower_id!r} does not contain 'long': this wrapper is for the LONG follower only (clips shoulder_lift at -58 deg and adds the long arm's offset). "
+        ap.error(f"--follower-id {a.follower_id!r} does not contain 'long': this wrapper is for the LONG follower only (clips shoulder_lift at -55 deg and adds the long arm's offset). "
                  f"For a stock follower use plain lerobot-teleoperate / lerobot-record. The long follower's id is {DEFAULT_FOLLOWER_ID}.")
     if not a.dry_run and not a.i_am_at_the_robot:
         ap.error("live mode needs --i-am-at-the-robot (a person at the robot); use --dry-run to only read the leader")

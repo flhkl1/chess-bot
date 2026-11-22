@@ -66,7 +66,7 @@ def test_the_action_returned_by_send_action_is_what_gets_recorded():
 
 
 def test_clip_events_in_the_episode_metadata(tmp_path):
-    ld, fo, m = kit(-75.0)                                                          # the leader's shoulder is pulled back past -58 deg
+    ld, fo, m = kit(-75.0)                                                          # the leader's shoulder is pulled back past -55 deg
     ds = FakeDataset()
     lines = []
     saved = R.run_session(ld, fo, m, ds, make_frame, "t", 2, 1000, 0.01, 0.0, T.ClipLog(None, lines.append), tmp_path, dict(follower_id="so101_long_follower"), echo=lines.append, sleep=lambda s: None, check_start=False)
@@ -76,7 +76,7 @@ def test_clip_events_in_the_episode_metadata(tmp_path):
     e = meta["episodes"]["0"]
     assert e["clip_frames_per_joint"]["shoulder_lift"] == e["frames"] and e["clip_events"][0]["joint"] == "shoulder_lift"
     assert e["clip_events"][0]["sent_deg"] > e["clip_events"][0]["requested_deg"] and "soft limit" in e["clip_events"][0]["reason"]
-    assert e["offsets_deg"]["shoulder_lift"] == pytest.approx(-21.45, abs=0.1) and e["lift_model_limits_deg"] == [-58.0, 100.0]
+    assert e["offsets_deg"]["shoulder_lift"] == pytest.approx(-21.45, abs=0.1) and e["lift_model_limits_deg"] == [-55.0, 100.0]
     assert any("[clip]" in l for l in lines)
 
 
