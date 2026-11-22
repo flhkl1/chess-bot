@@ -241,7 +241,16 @@ class Clearance:
 
 
 class Motion:
-    def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
+    def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0, grasp_heights="auto"):
+        # grasp heights (TCP above the piece base, m), per world: "table" = the planner's GRASP_H (tuned on kripner); a dict {type: m} = explicit (the real runner passes its own, team convention); "auto" = chosen from the radius
+        # profile of a real-size set (ik_chess.grasp_height: the whole pad contact inside a flat band, within 8 mm of the table's tuned height), the table for scaled sets (their validated heights). No process-global state.
+        if isinstance(grasp_heights, dict):
+            self.gh_override = dict(grasp_heights)
+        elif grasp_heights == "auto" and abs(w.L.piece_scale - 1.0) < 1e-9 and w.L.piece_set in PIECE_SETS:
+            from .grasp_height import sim_overrides
+            self.gh_override = sim_overrides(w.L.piece_set, GRASP_H)
+        else:
+            self.gh_override = {}
         self.min_clear = MIN_CLEAR
         self.slide_in = False            # castling rook: also try a horizontal slide-in at the grasp height from beside the piece
         self.lean_search = False         # castling rook: search the descent lean (deg, +-45) for the best clearance
@@ -326,9 +335,12 @@ class Motion:
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
-        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
-        if typ == "knight":
-            gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
+        if typ in self.gh_override and abs(s - 1.0) < 1e-9:
+            gh = self.gh_override[typ] + self.gh_bump + self.gh_bias           # chosen from the profile (already on the body, the knight's collar included)
+        else:
+            gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
+            if typ == "knight":
+                gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     KNIGHT_FACING_TOL = (-0.4, -0.2, 0.0, 0.2, 0.4)      # rad: the knight facing is known only up to +-23 deg (the convention "knights face the opponent"; a wrist-image estimate would narrow it)

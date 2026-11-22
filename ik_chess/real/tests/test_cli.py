@@ -28,7 +28,7 @@ def test_selfcheck_and_dry_run_plan_open_no_hardware(tmp_path):
 
 def test_execute_without_confirmation_does_not_move(tmp_path):
     r = run("move", "--execute", "--allow-nominal-board", "--fen", "8/8/8/8/8/8/8/8 w - - 0 1", "--move", "e7e5",
-            "--config", str(tmp_path / "none.json"), input_="no\n")
+            "--config", str(tmp_path / "none.json"), "--board-model", str(tmp_path / "no_board_model.json"), input_="no\n")
     assert r.returncode != 0 and "not found" in (r.stdout + r.stderr)      # real modes refuse the unmeasured board
 
 
