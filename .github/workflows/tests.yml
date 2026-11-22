@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cell: [stock-team27-measured, stock-b35-bauhaus, long-b57-uscf, long-b57-warAdmiral, long-b45-club3in]
+        cell: [stock-team27-measured, stock-team27-black, long-b57-uscf, long-b57-warAdmiral, long-b45-club3in]
     env:
       MUJOCO_GL: osmesa
       PYOPENGL_PLATFORM: osmesa

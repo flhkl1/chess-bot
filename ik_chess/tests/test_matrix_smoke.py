@@ -17,12 +17,18 @@ BOARDS = {   # square, border, hinge gap, board thickness (m)
 # cell: (arm, board, piece set, near gap m, base riser m)
 CELLS = {
     "stock-team27-measured": ("stock", "team27", "measured", 0.080, 0.0431),
-    "stock-b35-bauhaus": ("stock", "b35", "bauhaus_2in", 0.080, 0.0055),
+    "stock-team27-black": ("stock", "team27", "measured", 0.080, 0.0431),      # same board and set, the robot plays BLACK (the team's seat); no library set fits 27.25 mm
     "long-b57-uscf": ("ext:140,150", "b57", "uscf_regulation", 0.100, 0.060),
     "long-b57-warAdmiral": ("ext:140,150", "b57", "wood_war_admiral_44", 0.100, 0.060),
     "long-b45-club3in": ("ext:140,150", "b45", "club_3in", 0.150, 0.0055),
 }
 START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+BLACK_MOVES = {
+    "pawn_e5": ("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "e7e5"),
+    "knight_c6": ("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", "b8c6"),
+    "capture_dxe4": ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2", "d5e4"),
+    "castle_O-O": ("rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R b KQkq - 0 5", "e8g8"),
+}
 MOVES = {
     "pawn_e4": (START, "e2e4"),
     "knight_f3": (START, "g1f3"),
@@ -35,7 +41,7 @@ KNOWN = {}      # (cell, move) -> "#issue: reason"  (strict xfail)
 def _params():
     out = []
     for c in CELLS:
-        for m in MOVES:
+        for m in (BLACK_MOVES if c.endswith("black") else MOVES):
             marks = [pytest.mark.xfail(strict=True, reason=KNOWN[(c, m)])] if (c, m) in KNOWN else []
             out.append(pytest.param(c, m, id=f"{c}-{m}", marks=marks))
     return out
@@ -62,7 +68,7 @@ def test_cell_move_keeps_every_invariant(cell, move, monkeypatch):
     else:
         monkeypatch.delenv("IK_WRIST_HW", raising=False)
     sq, border, hinge, thick = BOARDS[board]
-    fen, uci = MOVES[move]
+    fen, uci = (BLACK_MOVES if cell.endswith("black") else MOVES)[move]
     case = Case(seed=11, arm=arm, square=sq, border=border, piece_set=pset, offset_frac=0.10, fen=fen, uci=uci,
                 extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True, measured_housing=not long_arm))
     res = run_case(case, pre_play=lambda w, sk, pl: _camera_hardware_present(w, long_arm))
