@@ -25,6 +25,7 @@ PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (t
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
+MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
@@ -209,6 +210,13 @@ class Clearance:
             fd, fwho = self.floor_clear(pd, detail=True)
             if fd < best:
                 best, who = fd, ("floor", "", fwho or "", "floor")
+        if self.mount_g:
+            # the housing solids are NOT in the contact list: MuJoCo builds a body's collision tree at compile time from the geoms that can collide, and these were added with
+            # contype 0 (no contacts in the physics), so setting contype on the planner's copy does not bring them in (measured: 0.76 mm to the h7 pawn, no contact, the planner
+            # saw 5.5 mm). Explicit signed distances to the pieces, the board/trays and the arm's own links instead.
+            hd, hw = self._mount_dist(pd, B)
+            if hd < hbest:
+                hbest, hwho = hd, hw
         # the measured wrist camera housing only VETOES: closer than HOUSING_VETO it counts like any collision; farther it does not steer the
         # max-clearance choices of yaw / tilt / height the twin was validated with (as a plain minimum it did: Qd7 then took another jaw heading,
         # 3.7 mm from b8 being "worse", and the twin's queen fell out of that grasp; nov21-old 52056ec6)
@@ -216,6 +224,22 @@ class Clearance:
             best, who = hbest, hwho
         return (best, who) if detail else best
 
+
+    def _mount_dist(self, pd, B):
+        """Smallest signed distance (m) of the housing solids to `B` (static geoms and the pieces that count) and, minus the self margin, to the proximal links; (1.0, None) when nothing is within MOUNT_REACH."""
+        m = self.pm
+        best, who = 1.0, None
+        for part, margin in ((np.fromiter(B, int, len(B)), 0.0), (np.asarray(self.proximal_g, int), self.self_margin)):
+            if not len(part):
+                continue
+            rb = m.geom_rbound[part]
+            for g1 in self.mount_g:
+                near = part[np.linalg.norm(pd.geom_xpos[part] - pd.geom_xpos[g1], axis=1) - rb - m.geom_rbound[g1] < MOUNT_REACH]
+                for g2 in near:
+                    d = float(mujoco.mj_geomDistance(m, pd, g1, int(g2), MOUNT_REACH, None)) - margin
+                    if d < best:
+                        best, who = d, (m.geom(g1).name, m.geom(int(g2)).name, m.body(m.geom_bodyid[g1]).name, m.body(m.geom_bodyid[int(g2)]).name)
+        return best, who
 
     def self_dist(self, q6):
         """Smallest arm-vs-arm distance (m): distal geoms (housing with its extra margin) against the proximal links, at joint angles q6; 1.0 when nothing is within the collision margin."""
@@ -231,6 +255,8 @@ class Clearance:
             g1, g2 = int(c.geom1[i]), int(c.geom2[i])
             if (g1 in self._dist_s and g2 in self._prox_s) or (g2 in self._dist_s and g1 in self._prox_s):
                 best = min(best, float(c.dist[i]) - (self.self_margin if (g1 in self.housing_g or g2 in self.housing_g) else 0.0))
+        if self.mount_g:                                  # the housing is not in the contact list (see _mount_dist)
+            best = min(best, self._mount_dist(pd, ())[0])
         return best
 
     def head_min(self, q6, name, z_max, yaws):
@@ -1679,6 +1705,9 @@ class Skills(Motion):
         self.log(f"place {name}: piece {np.round(w.pos(name) * 1000, 1)} mm, TCP {np.round(self.srv.d.site_xpos[self.rb['site']] * 1000, 1)} mm, grip q {self.srv.q()[5]:.3f}, target {np.round(np.asarray(target_xy) * 1000, 1)}")
         z_pre, tilt_pre = float(w.pos(name)[2] - w.L.board_top) * 1000, float(w.tilt_deg(name))      # diagnostics: height of the piece above the board and its tilt in the jaws, before the release
         g_rel = max(plan["g_open"], self.g_for_gap(self.gap_of(plan["g_open"]) + self.release_extra)) if self.release_extra > 0 else plan["g_open"]      # knights: open wider, the asymmetric head wedged in the jaws and was lifted away with the retreat (ply 46)
+        if g_rel > plan["g_open"] and self._open_clear(name, g_rel) < MIN_CLEAR:           # the wider release opening would meet a neighbour: open only as far as the planned (checked) g_open
+            self.log(f"release: {name}: the wider opening ({self._open_clear(name, g_rel) * 1000:.1f} mm to a neighbour) is refused, opening to the planned gap only")
+            g_rel = plan["g_open"]
         _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
@@ -1704,7 +1733,10 @@ class Skills(Motion):
         for _ in range(8):
             if not self._robot_touches(name) or self.srv.q_cmd[5] >= float(self._ga.max()) - 1e-3:
                 break
-            self._open(min(float(self._ga.max()), float(self.srv.q_cmd[5]) + 0.08), rate=RELEASE_RATE)
+            g_next = min(float(self._ga.max()), float(self.srv.q_cmd[5]) + 0.08)
+            if self._open_clear(name, g_next) < MIN_CLEAR:
+                raise Fail("release", f"{name} still touches the open jaw and a wider opening would meet a neighbour ({self._open_clear(name, g_next) * 1000:.1f} mm)")
+            self._open(g_next, rate=RELEASE_RATE)
             self.srv.wait(0.15)
             self.log(f"release: {name} still touches the open jaw {self._robot_touches(name)}: opened to {self.srv.q_cmd[5]:.3f}")
         if w.pos(name)[2] > zb_ + 0.006:                 # still hanging in the jaws (a wedged knight head): open fully, then wiggle the wrist roll
@@ -1717,6 +1749,8 @@ class Skills(Motion):
                     if int(c_.geom1) in gs_ or int(c_.geom2) in gs_:
                         cs_.append((w.m.geom(int(c_.geom1)).name or w.m.body(w.m.geom_bodyid[int(c_.geom1)]).name, w.m.geom(int(c_.geom2)).name or w.m.body(w.m.geom_bodyid[int(c_.geom2)]).name, round(float(c_.dist) * 1000, 1)))
                 self.log(f"   knight pos {np.round(w.pos(name), 4)} tilt {w.tilt_deg(name):.0f} target {np.round(target_xy, 4)} yaw {np.degrees(plan['yaw']):.0f} tilt_plan {plan['tilt']}; contacts {cs_[:8]}")
+            if self._open_clear(name, float(self._ga.max())) < MIN_CLEAR:
+                raise Fail("release", f"{name} stuck in the gripper and opening fully would meet a neighbour ({self._open_clear(name, float(self._ga.max())) * 1000:.1f} mm)")
             self._open(float(self._ga.max()))
             self.srv.wait(0.3)
             for dr in (0.12, -0.24, 0.12):
@@ -1748,6 +1782,11 @@ class Skills(Motion):
         self._go(self.with_g(qs[::-1], g_ret), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
+
+    def _open_clear(self, name, g):
+        """Clearance (m) of the gripper AT THE CURRENT POSE with the jaw opened to `g`, against everything but the piece being released: the opening widths the release adds beyond the planned
+        g_open (castling rook, knight, 'open further until clear of the piece') were not checked, and the opened jaw went into a neighbour (game 1 O-O: -0.26 mm into the g7 bishop)."""
+        return self.cl.min_dist(np.append(np.asarray(self.srv.q_cmd, float)[:5], g), None, None, (name,))
 
     def _open(self, g_open, rate=1.5):
         self.flush()

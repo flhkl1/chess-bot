@@ -178,6 +178,9 @@ def cmd_selfcheck(args):
     from .preflight_checks import calibration_files, hardware_check
     problems, lines = calibration_files(cfg)
     print("calibration files:"); print("\n".join(lines))
+    if not getattr(args, "hardware", False) and problems:      # a dry selfcheck (CI, a laptop without the YOLO weights) only reports; the real-robot stage 1 (--hardware) refuses
+        print("WARNING (fatal with --hardware): " + "; ".join(problems))
+        problems = []
     if getattr(args, "hardware", False):
         # READ-ONLY: opens the serial port and reads registers. No goal, no torque write, no configure(); torque is left as found.
         from .driver import LeRobotDriver, Units
