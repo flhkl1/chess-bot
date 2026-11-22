@@ -1,0 +1,3 @@
+# Fast CI tier: one pytest path per line (file or file::test). Blank lines and # comments ignored.
+# Chosen from the measured per-file times in ci/README.md; keep the whole tier under ~10 minutes.
+ik_chess/tests/test_planner_limits.py

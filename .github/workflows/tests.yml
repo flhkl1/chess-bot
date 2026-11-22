@@ -1,0 +1,46 @@
+name: tests
+# Fast tier: unit tests plus key MuJoCo tests (planner collision gates, grasp-height chooser,
+# safety layer, replay guards, no-dip release). No GPU. The heavy tier (full suites, sim games)
+# runs nightly through dibs: see ci/README.md.
+on:
+  pull_request:
+    branches: [nov21-int, main]
+  push:
+    branches: [nov21-int, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ik_chess
+            src
+            tests
+            calib
+            ci
+            pyproject.toml
+            hardware/so101_extended_print/tools
+            hardware/so101_extended_print/stl/springs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements-ci.txt
+      - name: System libraries for software OpenGL (OSMesa)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+      - run: pip install -r ci/requirements-ci.txt
+      - name: Fast tier
+        run: python ci/run_fast.py
