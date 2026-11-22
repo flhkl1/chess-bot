@@ -455,41 +455,6 @@ def test_a_sagging_arm_is_not_a_cross_track_deviation_with_the_servo_model_refer
     assert abs(d.q[1] - traj[-1, 1]) < np.radians(1.5), "with the compensation on the sagging arm ends on the plan"
 
 
-def _dev_plan(n=200, dq=0.6, tight=(80, 120), tight_mm=6.0, free_mm=50.0):
-    traj = _two_joint_ramp(n=n, dq=dq)
-    plan = plan_of(traj)
-    c = np.full(n, free_mm / 1000.0)
-    c[tight[0]:tight[1]] = tight_mm / 1000.0
-    plan.clear_m = c
-    plan.kinds = ["move"] * n
-    return plan
-
-
-def test_clearance_aware_speed_slows_only_where_the_planned_clearance_is_small():
-    from real.speedlaw import clearance_aware_retime, predicted_deviation_mm
-    gt = lambda q5: np.array([0.0, 0.05, 0.03, 0.0, 0.0])      # noqa: E731  small gravity torque: the droop alone fits the budget
-    plan = _dev_plan()
-    new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
-    assert rep.unsafe_static_ticks == 0 and rep.min_rate < 0.6 and rep.duration_after_s > rep.duration_before_s
-    # free space stays at full speed: the first ticks are spaced exactly like the original
-    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(plan.traj[:20, 1]), atol=1e-9)
-    # inside the tight stretch the predicted deviation now fits half the clearance (3 mm)
-    stat, dyn = predicted_deviation_mm(new.traj, new.dt, gt, pts, 1.5)
-    mid = slice(int(0.35 * len(new.traj)), int(0.55 * len(new.traj)))
-    c_new = 1000 * np.asarray(new.clear_m)
-    tight = c_new[mid] < 10
-    assert tight.any() and ((stat + dyn)[mid][tight] <= 0.5 * c_new[mid][tight] + 0.3).all()
-    assert new.clear_m is not None and len(new.clear_m) == len(new.traj) == len(new.kinds)
-
-
-def test_when_the_droop_alone_exceeds_half_the_clearance_no_slowdown_is_claimed_to_help():
-    from real.speedlaw import clearance_aware_retime
-    gt = lambda q5: np.array([0.0, 40.0, 30.0, 0.0, 0.0])      # noqa: E731  a large droop (static)
-    plan = _dev_plan(tight_mm=4.0)
-    new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
-    assert rep.unsafe_static_ticks > 0 and rep.worst_static_mm > 2.0, "the speed law must REPORT the ticks it cannot make safe"
-
-
 def test_stall_guard_aborts_a_stalled_joint_but_not_a_drooping_arm():
     """Calibrated on the team's logs: clean runs <= 25 mm of high-passed deviation, the 130855 elbow stall 56 mm+. A sagging arm (slow droop) does not trip it; a joint that stops following does, with the pacing off."""
     from real.servo_model import sagging_driver
@@ -521,25 +486,6 @@ def test_grip_check_rule_from_the_real_game(jaw_deg, holds):
     else:
         with pytest.raises(SafetyAbort, match="closed on nothing"):
             r.run(plan)
-
-
-def test_per_segment_timing_slows_only_the_fast_stretch_and_respects_every_cap():
-    """The first real game: one stretch over the 0.8 rad/s cap slowed the whole plan to x0.24. Per-segment scaling keeps the slow parts at full speed; no joint ever exceeds its cap."""
-    from real.safety import retime_per_segment
-    n = 300
-    traj = np.zeros((n, 6))
-    traj[:, 1] = np.concatenate([np.linspace(0, 0.2, 100), np.linspace(0.2, 1.4, 50), np.linspace(1.4, 1.5, 150)])      # one fast stretch in the middle
-    traj[:, 5] = 0.3
-    l = lim()
-    l.max_speed = 0.8
-    plan = plan_of(traj)
-    new, uniform_s, seg_s = retime_per_segment(plan, l)
-    assert seg_s < 0.75 * uniform_s, (seg_s, uniform_s)
-    v = np.abs(np.diff(new.traj[:, :5], axis=0)).max() / DT
-    assert v <= 0.8 + 1e-6, v
-    # the slow parts are untouched: the first ticks are spaced exactly as planned
-    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(traj[:20, 1]), atol=1e-9)
-    assert abs(new.traj[-1, 1] - 1.5) < 1e-9
 
 
 def test_near_piece_guard_is_tighter_than_the_free_space_guard():

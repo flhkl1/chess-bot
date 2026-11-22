@@ -48,17 +48,12 @@ class Config:
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     timing: str = "off"                    # "topp": per-segment time-optimal timing under the real limits (real/timing.py, #147); "off": the planner's plan, slowed as a whole by retime(). Default OFF until validated.
     timing_acc_rad_s2: float = 4.0         # per-joint acceleration cap of the timing (assumed)
-    timing_dev_safety: float = 0.8         # the timing plans the servo-lag deviation to this fraction of the pacing bound
     timing_uncertainty_mm: float = 1.0
     timing_jaw_scale: float = 0.25         # gripper-only stretches keep the planner's duration / this (the scale the grasp logic was fitted at)
     expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
     predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
-    per_segment_timing: bool = False       # time-scale each stretch under the per-joint caps instead of the whole plan (default OFF until validated)
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
-    clearance_aware_speed: bool = False    # time-scale each stretch so the PREDICTED real deviation (servo model x uncertainty) stays under half the planned clearance (real/speedlaw.py); default OFF until validated on the arm
-    speed_uncertainty: float = 1.5         # multiplier on the predicted deviation (the model is a fit to two sessions)
-    speed_refuse_unsafe: bool = False      # refuse a plan whose droop alone exceeds half its clearance somewhere (no slowdown helps there)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
     pace_floor_mm: float = 1.0             # the bound never drops below this (a grasp is planned at ~0 clearance to its own piece)

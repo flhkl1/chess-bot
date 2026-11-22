@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ik_chess")); sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 from nov21_validate import RUNG0, build  # noqa: E402
-from real.safety import retime, retime_per_segment, validate_trajectory  # noqa: E402
+from real.safety import retime, validate_trajectory  # noqa: E402
 from real.servo_model import predicted_measured  # noqa: E402
 
 
@@ -75,23 +75,22 @@ def run_moves(a):
             rows.append(dict(case=label, ok=False, why=plan.why)); print(label, "PLAN FAILED", plan.why[:80], flush=True); continue
         p_u, sc = retime(plan, s.base_lim, 1.0)
         uni = slowed(plan, sc)
-        ik, _, seg_s = retime_per_segment(plan, s.base_lim)
         mine, rep = s.timed(plan)
-        r = dict(case=label, ok=True, planner_s=round(plan.duration_s, 1), uniform_scale=round(float(sc), 3), T_uniform=round(len(uni.traj) * uni.dt, 1), T_ik_segment=round(len(ik.traj) * ik.dt, 1), T_topp=round(len(mine.traj) * mine.dt, 1))
+        r = dict(case=label, ok=True, planner_s=round(plan.duration_s, 1), uniform_scale=round(float(sc), 3), T_uniform=round(len(uni.traj) * uni.dt, 1), T_topp=round(len(mine.traj) * mine.dt, 1))
         r["safety_topp"] = validate_trajectory(mine.traj, mine.dt, s.base_lim, tw.tcp_of, 1.0, start_q=s._sim_q) or "pass"
         _, sc2 = retime(mine, s.base_lim, 1.0)
         r["cap_scale_after_topp"] = round(float(sc2), 3)
-        for nm, p in (("uniform", uni), ("ik_segment", ik), ("topp", mine)):
+        for nm, p in (("uniform", uni), ("topp", mine)):
             r["guards_" + nm] = guards(p, tw)
         r["binding"] = [dict(kind=x["kind"], T_old=round(x["T_old"], 2), T_new=round(x["T_new"], 2), b={k: round(v, 2) for k, v in (x.get("binding") or {}).items() if k != "_peak_util"}) for x in rep]
         rows.append(r)
         g = r["guards_topp"]
-        print(f"{label:24s} planner {r['planner_s']:5.1f}s | uniform x{sc:.2f} {r['T_uniform']:5.1f}s | ik per-segment {r['T_ik_segment']:5.1f}s | topp {r['T_topp']:5.1f}s | safety {r['safety_topp'] if r['safety_topp']=='pass' else 'REJECT'} | "
+        print(f"{label:24s} planner {r['planner_s']:5.1f}s | uniform x{sc:.2f} {r['T_uniform']:5.1f}s | topp {r['T_topp']:5.1f}s | safety {r['safety_topp'] if r['safety_topp']=='pass' else 'REJECT'} | "
               f"topp guards: max hp {g['max_hp_mm']} mm, min margin {g['min_margin_mm']} mm, over {g['n_over']}/{g['n_ticks']} | uniform min margin {r['guards_uniform']['min_margin_mm']}", flush=True)
     ok = [r for r in rows if r.get("ok")]
     if ok:
-        tu, ti, tt = (sum(r[k] for r in ok) for k in ("T_uniform", "T_ik_segment", "T_topp"))
-        print(f"TOTAL over {len(ok)} moves: uniform {tu:.0f} s, ik per-segment {ti:.0f} s, topp {tt:.0f} s (x{tu / tt:.2f} vs uniform); topp guard trips: {sum(r['guards_topp']['n_over'] > 0 for r in ok)} moves, safety rejects: {sum(r['safety_topp'] != 'pass' for r in ok)}")
+        tu, tt = (sum(r[k] for r in ok) for k in ("T_uniform", "T_topp"))
+        print(f"TOTAL over {len(ok)} moves: uniform {tu:.0f} s, topp {tt:.0f} s (x{tu / tt:.2f} vs uniform); topp guard trips: {sum(r['guards_topp']['n_over'] > 0 for r in ok)} moves, safety rejects: {sum(r['safety_topp'] != 'pass' for r in ok)}")
     return rows
 
 
