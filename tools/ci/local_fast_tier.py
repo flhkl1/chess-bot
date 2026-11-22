@@ -91,7 +91,7 @@ def main():
         SHARDS = len(m.group(1).split(",")) if m else 4                     # the shard count of THAT commit's workflow
         for i in range(SHARDS):
             log = logs / f"shard{i}.log"
-            r = sh("dibs", "submit", "--cpus", "2", "--mem", "5G", "--time", "8m", "--priority", "6", "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
+            r = sh("dibs", "submit", "--cpus", "2", "--mem", "5G", "--time", "8m", "--priority", os.environ.get("LOCALCI_PRIORITY", "9"), "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
                    "MUJOCO_GL=egl", "PYTHONPATH=", "PYTHONHASHSEED=0", PY, "ci/run_fast.py", "--shard", f"{i}/{SHARDS}", cwd=wt)
             ids.append(int(re.search(r"Job (\d+)", r.stdout).group(1)))
         post(sha, "pending", f"running {SHARDS} shards as dibs jobs {','.join(map(str, ids))}")
