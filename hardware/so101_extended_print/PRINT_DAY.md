@@ -28,6 +28,8 @@ One page. Times and grams are OrcaSlicer estimates for the **Bambu X1C** (`slice
 
 Projects: `slicer/bambu_x1c_projects/PLA_packed/` (built by `tools/build_packed_3mfs.py` from the packing of `tools/pack_plates.py`: parts placed by their top-view hulls, bed margin 3 mm, 8 mm between parts, the X1C's 18 x 28 mm front-left exclusion respected; per-object settings and the infill modifier on the long spans are inside the 3MF; sliced with the Orca command line, **never opened in the Bambu Studio GUI: open each one first and check every part sits on the plate**). Top-view figures: `drawings/packing/`. Each long link needs the bed diagonal (about 247 mm of the 256), so two long links can never share a plate: **2 plates is the minimum**.
 
+**Times below are Orca's; the Bambu Studio 2.09 CLI slice of the same files (the printer's own slicer, `slicer/packing/bambu_estimates.json`) is shorter: MIN 14 h 41 m, 457 g; SAFE 14 h 42 m, 457 g. The upper-arm plates were nudged +4 mm in y (brim was off the bed); `tools/verify_packed_plates.py` checks the G-code of both slicers stays inside the bed.**
+
 **Option MIN (2 plates, 17 h 10 m, 468 g):**
 
 | plate | file | parts | Est. time | Est. filament | What it tests / check |

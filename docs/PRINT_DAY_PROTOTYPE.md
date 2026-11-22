@@ -1,8 +1,8 @@
 # PRINT DAY, Monday 2026-11-23: long-arm PROTOTYPE (Bambu X1C, PLA)
 
-> **PROTOTYPE. NOT PRINT-READY. NOT VERIFIED.** You are printing a learning prototype on purpose (#140). Open problems are in #138 and listed at the bottom. Nothing printed from this sheet is "final". Times and grams are **Orca CLI slicer estimates from the plates BEFORE the 4 mm upper-arm nudge (re-slice queued in dibs; expect the same within a few minutes and grams), not measured** (no Bambu Studio GUI run, nothing printed yet).
+> **PROTOTYPE. NOT PRINT-READY. NOT VERIFIED.** You are printing a learning prototype on purpose (#140). Open problems are in #138 and listed at the bottom. Nothing printed from this sheet is "final". Times and grams are **slicer estimates, not measured**: Bambu Studio 2.09 CLI first (the printer's own slicer), Orca 2.5.1 CLI second (it is slower and more conservative) (no Bambu Studio GUI run, nothing printed yet).
 
-> **DO NOT USE `A_upper_arm.3mf` / `A2_upper_arm_no_gauges.3mf` FROM THE BRANCH until this line is removed** (their tree-support brim is 1.8 mm off the bed edge; regenerated plates pending in dibs job 3898). Or load them and **nudge the upper arm +4 mm in y in Bambu Studio** and check no brim or support crosses the edge. `B_forearm` and `G_gauges` are fine.
+> **A/A2 brim fix applied (2026-11-22):** the upper arm is nudged +4 mm in y; all four plates re-sliced with Orca AND with the real Bambu Studio 2.09 CLI: every move, brim and supports included, stays inside the bed (`tools/verify_packed_plates.py`). Still open the files in Bambu Studio and check before you slice.
 >
 > **#1 STRUCTURAL RISK TO WATCH: the upper-arm ear boss under the steel pin (FE SF 2.0 at the 27.5 N working peak, 1.5 at the 36.7 N hard stop, target 3).** Details and inspection criteria in section 5. Cheap print-time options if you want margin (design NOT changed; your call): more walls or 100% infill around the boss (delete the modifier or add one, 6 walls on the upper arm), and a larger washer under the bolt head and nut to spread the load.
 
@@ -10,20 +10,22 @@
 
 Each long link needs the bed diagonal (about 247 of 256 mm), so 2 long plates is the minimum. All parts fit 256 x 256 with at least 8 mm between parts (checked by `tools/verify_packed_plates.py`, mesh by mesh against the current STLs: steel-pin holes in, no fingertips).
 
-| Order | Plate (file) | Parts | Est. time | Est. filament (incl. supports) |
+| Order | Plate (file) | Parts | Bambu Studio est. | Orca est. |
 | --- | --- | --- | --- | --- |
-| 1 | `G_gauges.3mf` | both fit gauges | 23 m | 14 g |
-| 2 | `B_forearm.3mf` | forearm +150, shoulder bracket (steel-pin hole), 2 C-clamp shoes | 9 h 35 m | 261 g |
-| 3 | `A2_upper_arm_no_gauges.3mf` | upper arm +140 (spring ear, steel-pin hole), wrist camera mount | 7 h 13 m | 193 g |
-| total | SAFE (3 plates) | all 8 parts | 17 h 11 m | 468 g |
+| 1 | `G_gauges.3mf` | both fit gauges | 24 m, 14 g | 23 m, 14 g |
+| 2 | `B_forearm.3mf` | forearm +150, shoulder bracket (steel-pin hole), 2 C-clamp shoes | 8 h 31 m, 255 g | 9 h 35 m, 261 g |
+| 3 | `A2_upper_arm_no_gauges.3mf` | upper arm +140 (spring ear, steel-pin hole), wrist camera mount | 5 h 47 m, 189 g | 7 h 13 m, 193 g |
+| total | SAFE (3 plates) | all 8 parts | **14 h 42 m, 457 g** | 17 h 11 m, 468 g |
 
-**SAFE (above) is the recommendation:** the gauges are the only check of the XY hole compensation, which was tuned for ASA and is untested in PLA; a 0.1 mm error ruins a 7-9 h plate. **MIN (2 plates, no gauge pre-check):** `A_upper_arm.3mf` (upper arm + camera mount + both gauges, 7 h 36 m, 207 g) and `B_forearm.3mf`. Bring a second spool: 1 kg covers the list only if nothing fails.
+**SAFE (above) is the recommendation:** the gauges are the only check of the XY hole compensation, which was tuned for ASA and is untested in PLA; a 0.1 mm error ruins a 7-9 h plate. **MIN (2 plates, no gauge pre-check):** `A_upper_arm.3mf` (upper arm + camera mount + both gauges, Bambu 6 h 10 m, 202 g; Orca 7 h 36 m, 207 g) and `B_forearm.3mf`. Bring a second spool: 1 kg covers the list only if nothing fails.
 Order rationale: forearm plate first (warp at the bed edge, and it carries the bracket and the C-clamp shoes: the T11 safety gate and the steel-pin boss), then the upper arm (sag, spring ear).
 
 ## 2. X1C settings (already inside the 3MFs; confirm in Bambu Studio)
 
 Printer X1 Carbon 0.4 nozzle, **Bambu PLA Basic**, textured PEI, door open / lid off. **0.20 mm layers**; walls 4 (upper arm and bracket 5; shoes 6 walls, 100% infill); 5 top / 3 bottom layers; **20% gyroid**, plus a 40% "span stiffness" modifier box on the long span of both links (delete it to save 8 g and 1-2 h; sag +20%); **tree(auto) supports, 45 degrees, everywhere**; auto brim 5 mm (the tree supports get a brim); no wipe tower, one filament, AMS not needed.
 **Orientation: leave the links diagonal exactly as arranged** (the layer direction was chosen for the stress: do not rotate or lay them differently). After loading in Bambu Studio check that **nothing, brim and supports included, crosses the bed edge** (the first release did: brim at y = -1.8 mm on the upper-arm plate, fixed by a 4 mm nudge; the forearm plate's brim comes within about 2 mm of the right edge, x = 254). If Bambu Studio flags anything, move that part away from the edge, not the other parts.
+
+**Look at the first layers:** the X1C start G-code draws a purge line along x = 10 mm (y 20 to 200); on B and A/A2 the supports of the bracket and the upper-arm tip sit right next to it. Toolpath pictures: `drawings/packing/*toolpath.png`.
 
 ## 3. After each plate
 
