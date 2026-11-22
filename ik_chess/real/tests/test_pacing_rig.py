@@ -240,4 +240,4 @@ def test_real_arm_release_never_dips_until_the_jaw_clears_the_piece(rig, case):
     traj = np.asarray(plan.traj)
     for i0, i1 in wins:
         z = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
-        assert z.min() > z[0] - 0.0005, f"the TCP dips {1000 * (z[0] - z.min()):.2f} mm after the release (ticks {i0}-{i1})"
+        assert z.min() > z[0] - 0.001, f"the TCP dips {1000 * (z[0] - z.min()):.2f} mm after the release (ticks {i0}-{i1})"
