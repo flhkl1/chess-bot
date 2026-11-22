@@ -1,0 +1,2 @@
+ik_chess/tests/test_determinism.py
+ik_chess/tests/test_property_sample.py

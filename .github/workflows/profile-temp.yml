@@ -14,10 +14,12 @@ jobs:
           sparse-checkout: |
             ik_chess
             tests
+            ci
           sparse-checkout-cone-mode: false
       - id: l
         run: |
-          echo "files=$(ls ik_chess/tests/test_*.py ik_chess/real/tests/test_*.py tests/test_*.py | python3 -c 'import sys,json;print(json.dumps(sys.stdin.read().split()))')" >> $GITHUB_OUTPUT
+          if [ -f ci/profile_files.list ]; then L=$(cat ci/profile_files.list); else L=$(ls ik_chess/tests/test_*.py ik_chess/real/tests/test_*.py tests/test_*.py); fi
+          echo "files=$(echo "$L" | python3 -c 'import sys,json;print(json.dumps(sys.stdin.read().split()))')" >> $GITHUB_OUTPUT
   profile:
     needs: list
     runs-on: ubuntu-latest
