@@ -66,7 +66,7 @@ def _camera(W, name, eye, look, fovy):
     W.add_camera(name=name, pos=list(eye), quat=list(q), fovy=fovy)
 
 
-def _tweak_arm(child):
+def _tweak_arm(child, layout=None):
     spec = child
     for body in ("moving_jaw_so101_v1", "gripper"):
         b = next(bb for bb in spec.bodies if bb.name == body)
@@ -92,6 +92,16 @@ def _tweak_arm(child):
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
     wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
+    # solids that stick out of the gripper (the real wrist camera's housing and bracket): collide like the gripper does,
+    # no mass (the twin's dynamics were tuned without them), names r<k>_wristmount_<i> (motion.Clearance self-check)
+    ref = next(gm for gm in grip.geoms if gm.contype or gm.conaffinity)
+    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
+        kw = dict(name=f"wristmount_{i}", contype=ref.contype, conaffinity=ref.conaffinity, density=0,
+                  rgba=[0.95, 0.95, 0.92, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "capsule":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
 
 
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="stock", style="walnut"):
@@ -105,7 +115,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child)
+        _tweak_arm(child, L)
         cb = next(b for b in child.bodies if b.name == "base")
         fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=_quat_z(np.pi / 2 + np.deg2rad(ryaw)))
         fr.attach_body(cb, f"r{k}_", "")

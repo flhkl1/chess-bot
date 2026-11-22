@@ -34,6 +34,8 @@ class Config:
     # --- limits (the independent safety layer) ---
     joint_margin_deg: float = 1.0          # keep this far inside the model joint range AND the arm's calibrated range
     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
+    wrist_roll_max_deg: float | None = None  # upper wrist-roll limit for planner AND safety (planner frame, deg): a backstop
+                                           # for the wrist camera housing (real/wrist_housing.py); None = the model's range
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP

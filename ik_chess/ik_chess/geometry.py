@@ -100,6 +100,8 @@ class Layout:
     tray_sides: tuple = (-1, 1)        # which sides of the board get a tray (robot 0's -X / +X); (-1,) = left only
     human_keeps_captures: bool = False # a person plays against the robot and keeps the robot's pieces they capture:
                                        # those are not in the robot's tray (its slots hold only what it captured)
+    wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
+                                       # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 0.0

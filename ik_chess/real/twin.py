@@ -131,7 +131,12 @@ class Twin:
         self.bm = board_model
 
         self.color = robot_color or cfg.robot_color
-        self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
+        setup = dict(cfg.setup or {})
+        wh = setup.pop("wrist_housing", None)
+        if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
+            from .wrist_housing import housing_geoms
+            setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
+        self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
@@ -152,6 +157,8 @@ class Twin:
         self.jhi = np.array([jnt(j).range[1] for j in jn])
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+        if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
+            self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)

@@ -20,6 +20,8 @@ from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
+SELF_MARGIN = 0.005         # m, extra clearance kept between the gripper's add-on solids (wrist camera housing) and the arm
+SELF_REACH = 0.03           # m, self-distances beyond this are not computed (reported as far)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
 STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
@@ -61,6 +63,30 @@ class Clearance:
         self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith("tray")}
         # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
         self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
+        # self-collision: the solids that stick out of the gripper (the real wrist camera's housing + bracket, layout
+        # wrist_geoms) against the base, shoulder, upper and lower arm. The arm-vs-arm pairs are not in the contact
+        # loop below (both sides are arm geoms); 2026-11-21 18:49 the housing hit the shoulder carrying a rook h8-f8.
+        self.mount_g = [int(g) for g in self.arm_g if "wristmount_" in m.geom(g).name]
+        prox_b = {int(m.body_parentid[self.rb["shoulder"]]), int(self.rb["shoulder"])}
+        b = int(m.body_parentid[m.body_parentid[self.rb["gbody"]]])          # the lower arm (above the wrist body)
+        while b > 0 and b != self.rb["shoulder"]:
+            prox_b.add(b)
+            b = int(m.body_parentid[b])
+        self.prox_g = [g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in prox_b and m.geom_contype[g] > 0]
+
+    def self_dist(self, pd, detail=False):
+        """Smallest distance (m) of the gripper's add-on solids to the proximal arm (kinematics already in `pd`), minus
+        SELF_MARGIN (the housing model is a box around a measured outline); 1.0 when nothing is near."""
+        m, best, who = self.pm, 1.0, None
+        for g1 in self.mount_g:
+            for g2 in self.prox_g:
+                if np.linalg.norm(pd.geom_xpos[g1] - pd.geom_xpos[g2]) - m.geom_rbound[g1] - m.geom_rbound[g2] > SELF_REACH:
+                    continue
+                d = mujoco.mj_geomDistance(m, pd, g1, g2, SELF_REACH, None) - SELF_MARGIN
+                if d < best:
+                    best, who = float(d), (m.geom(g1).name, m.geom(g2).name, m.body(m.geom_bodyid[g1]).name,
+                                           m.body(m.geom_bodyid[g2]).name)
+        return (best, who) if detail else best
 
     def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False):
         w, pd = self.w, self.pd
@@ -102,6 +128,10 @@ class Clearance:
                     best = float(c.dist[i])
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
+        if self.mount_g:
+            d, w2 = self.self_dist(pd, detail=True)
+            if d < best:
+                best, who = d, w2
         return (best, who) if detail else best
 
 

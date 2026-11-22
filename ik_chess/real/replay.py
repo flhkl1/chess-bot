@@ -8,6 +8,9 @@ import numpy as np
 
 from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
 
+EMPTY_STOP = np.radians(0.5)      # an empty jaw stops this far short of its closing command (4 real misses: -9.25 at -9.74)
+EMPTY_TOL = np.radians(1.5)       # a jaw stopped more than STOP + TOL short of the command holds something
+
 
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
@@ -60,7 +63,7 @@ class Replayer:
         checks = []
         t_next, bad_since = self.clock(), None
         corr, prev, qm = np.zeros(6), None, None
-        jaw_cap, jaw_hist, contact, close_from = None, [], None, None
+        jaw_cap, jaw_hist, contact, close_from, close_cmd = None, [], None, None, None
         for i, q in enumerate(plan.traj):
             try:
                 self.estop.check()
@@ -79,7 +82,9 @@ class Replayer:
                 if q[5] < prev[5] - 1e-6 and close_from is None:
                     close_from = float(qm[5])                        # where the jaw was when the plan began to close
                 elif q[5] > prev[5] + 1e-6 and jaw_cap is None:
-                    close_from = None                                # the plan opens the jaw again
+                    close_from, close_cmd = None, None               # the plan opens the jaw again
+                if close_from is not None:
+                    close_cmd = float(q[5]) if close_cmd is None else min(close_cmd, float(q[5]))   # most-closed command
             if self.grip_squeeze is not None and qm is not None:
                 jaw_hist = (jaw_hist + [(float(q[5]), float(qm[5]))])[-3:]
                 # only after the jaw has really moved (>= 1.5 deg): 15:36 the servo's start-up lag at the open jaw
@@ -129,6 +134,12 @@ class Replayer:
                 thr = hold + self.grip_margin
                 if hold - float(q[5]) > 2 * self.grip_margin:          # the plan squeezes well past the stall
                     thr = min(thr, 0.5 * (hold + float(q[5])))
+                # ...or measured against where an EMPTY jaw ends: every real miss on 2026-11-21 stopped at -9.25 deg with
+                # the plan closing to -9.74 (14:18, 15:17, 16:06, 16:20), every real hold at -1.9 .. -4.9. The midpoint
+                # above called the 18:48 knight a miss: gripped across its thin head (turned sideways by the earlier g6)
+                # it stopped at -6.4, under the midpoint of the twin's -0.8 (a round knight) and -9.7.
+                if close_cmd is not None:
+                    thr = min(thr, close_cmd + EMPTY_STOP + EMPTY_TOL)
                 # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the
                 # plan began to close (15:36: a false contact held it at 4.8 deg, 1 deg from open, and that passed;
                 # real grasps of the queen closed 7-9 deg)

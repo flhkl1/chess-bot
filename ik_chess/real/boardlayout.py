@@ -78,6 +78,8 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
     for k in ("clock_center", "clock_size", "tray_sides"):
         if k in setup:
             kw[k] = tuple(setup[k])
+    if setup.get("wrist_geoms"):           # computed by the twin from the hand-eye (real/wrist_housing.py); hashable tuples
+        kw["wrist_geoms"] = tuple(tuple(tuple(x) if isinstance(x, (list, tuple)) else x for x in g) for g in setup["wrist_geoms"])
     if "clock_center" not in kw:      # the default clock position is relative to the board: follow the measured centre
         dc = np.array(kw["center"]) - np.array(base.center)
         kw["clock_center"] = tuple(np.array(base.clock_center) + dc)

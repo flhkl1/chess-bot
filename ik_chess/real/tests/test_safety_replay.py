@@ -125,6 +125,23 @@ def test_grasp_checkpoint_miss_aborts_hit_passes():
     assert miss.holds == 1
 
 
+def test_grasp_check_uses_where_an_empty_jaw_ends():
+    """Game 1 (2026-11-21 18:48): the knight, turned sideways, stopped the jaw at -6.4 deg; the twin expected -0.8 (a round
+    knight) and the plan closed to -9.74, so the old midpoint (-5.3) called it a miss. Real empty closes ended at -9.25."""
+    traj = ramp(n=80)
+    traj[:, :5] = traj[0, :5]
+    traj[:, 5] = np.r_[np.linspace(np.radians(4.4), np.radians(-9.74), 50), np.full(30, np.radians(-9.74))]
+    ck = [(70, np.radians(-0.8), "grasp N")]
+    held = MockDriver(traj[0], piece_jaw=np.radians(-6.4))
+    assert make(held).run(plan_of(traj, ck))[0][1] is True
+    empty = MockDriver(traj[0])                                  # follows the command to -9.74
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        make(empty).run(plan_of(traj, ck))
+    nearly = MockDriver(traj[0], piece_jaw=np.radians(-8.5))    # 1.2 deg short of fully closed: not a hold
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        make(nearly).run(plan_of(traj, ck))
+
+
 def test_timeout():
     traj = ramp(n=300)
     d = MockDriver(traj[0])

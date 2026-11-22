@@ -17,6 +17,10 @@
    "queen": 0.6,
    "pawn": 0.7
   },
+  "wrist_housing": {
+   "box_cam_mm": [-16, 36, -33, 25, -26, 6],
+   "bracket_mm": [[[0, 20, -10], [10, 40, -38], 6]]
+  },
   "tray_sides": [-1],
   "tray_cols": 3,
   "tray_rows": 4,
@@ -44,5 +48,6 @@
  "planner_margin_deg": 2.5,
  "clock": false,
  "max_speed_rad_s": 0.8,
- "confirm_real": false
+ "confirm_real": false,
+ "wrist_roll_max_deg": 57.0
 }
