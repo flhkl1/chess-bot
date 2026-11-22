@@ -33,6 +33,7 @@ class Recorder:
     def _video(self, name, cam):
         import cv2
         w = None
+        last_prev = 0.0
         period = 1.0 / self.fps
         nxt = time.time()
         while not self._stop.is_set():
@@ -48,7 +49,20 @@ class Recorder:
             if w is None:
                 h, wd = rgb.shape[:2]
                 w = cv2.VideoWriter(str(self.dir / f"{name}.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), self.fps, (wd, h))
-            w.write(cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR))
+            bgr = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR)
+            w.write(bgr)
+            if time.time() - last_prev > 0.3:              # the live view page (camlock.py) keeps updating during a run
+                last_prev = time.time()
+                try:
+                    from .camlock import PREVIEW_DIR
+                    vis = cv2.resize(bgr, (960, 540))
+                    cv2.putText(vis, f"{name} (run in progress)", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 255), 2)
+                    view = {"diagonal": "side"}.get(name, name)
+                    tmp = PREVIEW_DIR / f"preview_{view}.run.tmp.jpg"
+                    cv2.imwrite(str(tmp), vis)
+                    tmp.replace(PREVIEW_DIR / f"preview_{view}.jpg")
+                except Exception:      # noqa: BLE001  (a preview must never disturb the recording)
+                    pass
             nxt += period
             time.sleep(max(0.0, nxt - time.time()))
         if w is not None:
