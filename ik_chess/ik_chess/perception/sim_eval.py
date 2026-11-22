@@ -184,9 +184,10 @@ def main():
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--mitigate", choices=("no", "yes", "both"), default="no")
     ap.add_argument("--eta-fixed", type=float, nargs="+", default=[0.05])
+    ap.add_argument("--rhos", type=float, nargs="+", default=[0.0, 0.3, 0.6])
     a = ap.parse_args()
     if a.grid:
-        cfgs = [dict(eta_fixed=ef, eta_wrist=ew, rho=rho, beta=0.7) for ef in a.eta_fixed for ew in (0.005, 0.01, 0.02, 0.05) for rho in (0.0, 0.3, 0.6)]
+        cfgs = [dict(eta_fixed=ef, eta_wrist=ew, rho=rho, beta=0.7) for ef in a.eta_fixed for ew in (0.005, 0.01, 0.02, 0.05) for rho in a.rhos]
     else:
         cfgs = [dict(eta_fixed=a.eta_fixed[0], eta_wrist=0.01, rho=0.0, beta=0.7)]
     mits = {"no": [False], "yes": [True], "both": [False, True]}[a.mitigate]

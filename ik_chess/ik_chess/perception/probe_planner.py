@@ -29,7 +29,20 @@ class ObsModel:
     el_min: float = 30.0        # viewing elevation (deg) below which errors double (low, grazing views)
     beta: float = 0.7           # tempering of the fusion of correlated looks
 
+    table: tuple | None = None  # (px_edges, el_edges, eta[len(px_edges)+1, len(el_edges)+1]): MEASURED wrist error rates per pixel-size / elevation bin; overrides the formula
+
+    @staticmethod
+    def from_table(px_edges, el_edges, eta, **kw):
+        """Drop in the measured wrist reliability: eta[i, k] = error rate for px in bin i of px_edges and elevation in bin k of el_edges (np.digitize bins)."""
+        eta = np.asarray(eta, float)
+        assert eta.shape == (len(px_edges) + 1, len(el_edges) + 1)
+        return ObsModel(table=(tuple(px_edges), tuple(el_edges), eta), **kw)
+
     def eta(self, px, el):
+        if self.table is not None:
+            pe, ee, tab = self.table
+            e = tab[np.digitize(px, pe), np.digitize(el, ee)]
+            return np.where(px >= self.px_min, np.clip(e, 1e-6, 0.5), 1.0)
         e = self.eta0 * np.maximum(1.0, (self.px_ref / np.maximum(px, 1e-6)) ** 2) * np.where(el < self.el_min, 2.0, 1.0)
         return np.where(px >= self.px_min, np.minimum(e, 0.5), 1.0)
 
@@ -123,9 +136,10 @@ def board_conf(P):
 
 
 class ProbePlanner:
-    def __init__(self, rig: Rig, lib: Library, obs: ObsModel | None = None, vmax_rad_s=None, dwell_s=0.7, target=0.99):
+    def __init__(self, rig: Rig, lib: Library, obs: ObsModel | None = None, vmax_rad_s=None, dwell_s=0.7, target=0.99, shared_error_floor=0.0, prefer_profile=False, profile_bonus=2.0):
         self.rig, self.lib, self.obs, self.dwell, self.target = rig, lib, obs or ObsModel(), dwell_s, target
         self.leg, self._legs = None, {}
+        self.floor, self.prefer_profile, self.profile_bonus = shared_error_floor, prefer_profile, profile_bonus
         dps = np.asarray(rig.cfg.joint_speed_dps, float) if len(rig.cfg.joint_speed_dps) == 5 else np.zeros(5)
         v = np.where(dps > 0, np.radians(dps), rig.cfg.max_speed_rad_s)
         self.vmax = np.asarray(vmax_rad_s, float) if vmax_rad_s is not None else np.minimum(v, rig.cfg.max_speed_rad_s)
@@ -144,6 +158,18 @@ class ProbePlanner:
 
     def _eta_vis(self):
         return self.obs.eta(self.lib.px, self.lib.el), (self.lib.vis if self.lib.vis is not None else (self.lib.px >= self.obs.px_min).astype(float))
+
+    def _profile_weights(self, P):
+        """(n,64) gain multipliers (HYPOTHESIS, off by default): for TYPE-ambiguous squares (the two likeliest classes are both occupied, different types) low-elevation
+        PROFILE views separate bishop / pawn / queen by silhouette and are likely less correlated with the top-down fixed reads, so they get `profile_bonus` x the gain and
+        top-down views (>65 deg) half of it. Whether this lowers the shared-error rate f is for real paired data to show."""
+        top2 = np.argsort(P, 1)[:, -2:]
+        typ = lambda c: np.where(c == 0, -1, (c - 1) % 6)   # noqa: E731
+        amb = (top2 > 0).all(1) & (typ(top2[:, 0]) != typ(top2[:, 1]))
+        el = self.lib.el
+        w = np.ones_like(el)
+        w = np.where(el <= 35, self.profile_bonus, np.where(el > 65, 0.5, 1.0))
+        return np.where(amb[None, :], w, 1.0)
 
     def _leg_time(self, qa, qb, key):
         """Seconds for the leg qa -> qb (None = no collision-free leg). Without a `leg` hook: straight joint interpolation (ONLY for the sim-logic evaluation;
@@ -169,7 +195,10 @@ class ProbePlanner:
         chosen, gains, covered = [], [], []
         q0 = np.asarray(q_now, float)
         cur, cur_key = q0, "start"
-        while board_conf(P) < self.target and len(chosen) < max_views:
+        if (1.0 - self.floor) ** 64 < self.target:
+            return Plan([], [], 0.0, certified_conf(P, self.floor), [], [], f"cannot certify: with shared_error_floor {self.floor:g} the best possible board_conf is {(1.0 - self.floor) ** 64:.3f} < {self.target}")
+        pw = self._profile_weights(P) if self.prefer_profile else None
+        while certified_conf(P, self.floor) < self.target and len(chosen) < max_views:
             cand = []
             for j in range(n):
                 if j in chosen:
@@ -178,7 +207,8 @@ class ProbePlanner:
                 if len(m) == 0:
                     continue
                 after = expected_accuracy_after(P[m], eta[j, m], vis[j, m], self.obs.beta)
-                g = float((after - P[m].max(1)).sum())
+                gv = after - P[m].max(1)
+                g = float((gv * pw[j, m]).sum()) if pw is not None else float(gv.sum())
                 if g > 1e-7:
                     cand.append((g / (joint_time(cur, self.lib.q[j], self.vmax) + self.dwell), j, g, m, after))
             cand.sort(key=lambda c: -c[0])

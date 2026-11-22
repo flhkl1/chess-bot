@@ -103,3 +103,54 @@ def test_certified_conf_is_capped_by_shared_error_floor():
     assert PP.certified_conf(P, 0.0) > 0.999
     assert PP.certified_conf(P, 1e-3) == pytest.approx((1 - 1e-3) ** 64)
     assert PP.certified_conf(P, 1e-3) < 0.99
+
+
+# ---- runner API: the shared-error floor is required --------------------------------------------------------------
+class _StubReader:
+    def read_views(self, views):
+        return np.full((64, 13), 1 / 13)
+
+
+def test_api_refuses_without_a_floor(rig):
+    from ik_chess.perception.api import ProbeSession
+    lib = _toy_lib(rig)
+    with pytest.raises(TypeError):
+        ProbeSession(rig, lib, _StubReader())                                   # no floor at all
+    for bad in (0, 0.0, None, 1.0, -1e-3, "0.01"):
+        with pytest.raises(ValueError):
+            ProbeSession(rig, lib, _StubReader(), shared_error_floor=bad)
+
+
+def test_cannot_certify_lists_unresolved_by_risk(rig):
+    from ik_chess.perception.api import ProbeSession
+    s = ProbeSession(rig, _toy_lib(rig), _StubReader(), shared_error_floor=1e-2, prune=None)
+    P = np.full((64, 13), 1e-9); P[:, 0] = 1 - 12e-9
+    P[10] = 1 / 13
+    s.P = P
+    c = s.certify()
+    assert not c["certified"] and "cannot certify" in c["reason"] and c["attainable"] < 0.99
+    assert c["unresolved"][0][0] == "c2" and c["unresolved"][0][1] > c["unresolved"][1][1]       # square 10 = c2, the riskiest first
+    assert s.pl.plan(P, np.zeros(5)).views == []                                # no probing chases an unattainable target
+    ok = ProbeSession(rig, _toy_lib(rig), _StubReader(), shared_error_floor=1e-5, prune=None)
+    ok.P = np.where(np.arange(13)[None, :] == 0, 1 - 12e-9, 1e-9) * np.ones((64, 1))
+    assert ok.certify()["certified"]
+
+
+def test_profile_flag_prefers_low_elevation_for_type_ambiguous_squares(rig):
+    n = 2
+    px = np.full((n, 64), 100.0)
+    el = np.array([np.full(64, 80.0), np.full(64, 25.0)])
+    lib = PP.Library(np.zeros((n, 5)), np.tile(np.eye(4), (n, 1, 1)), px, el, np.full((n, 64), 150.0), np.ones((n, 64)))
+    P = np.full((64, 13), 1e-6); P[:, 3] = 0.5; P[:, 5] = 0.5 - 12e-6          # bishop vs queen on every square
+    P /= P.sum(1, keepdims=True)
+    off = PP.ProbePlanner(rig, lib, target=0.99999)
+    on = PP.ProbePlanner(rig, lib, target=0.99999, prefer_profile=True)
+    assert on.plan(P, np.zeros(5), max_views=1).views == [1]                   # the profile view first
+    assert off.plan(P, np.zeros(5), max_views=1).views == [0]                  # without the flag the two views tie on gain (equal px and visibility): the flag breaks the tie
+    assert on._profile_weights(P)[1, 0] > on._profile_weights(P)[0, 0]
+
+
+def test_measured_table_drops_in():
+    tab = PP.ObsModel.from_table([50, 100], [30, 60], np.array([[.2, .1, .05], [.1, .05, .02], [.05, .02, .01]]))
+    e = tab.eta(np.array([40.0, 120.0]), np.array([20.0, 70.0]))
+    assert e[0] == pytest.approx(0.2) and e[1] == pytest.approx(0.01)
