@@ -21,6 +21,7 @@ never descend or grasp), --robot-color black|white. Space / Esc / q or Ctrl-C = 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -640,8 +641,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     from .safety import SafetyAbort
     from .session import PlanFailed
+    uses_cams = not getattr(args, "no_cameras", False) and (
+        (args.f is cmd_relocate and not args.frames) or getattr(args, "execute", False) or getattr(args, "hover", False))
+    from .camlock import cameras_for_run
     try:
-        args.f(args)
+        with (cameras_for_run() if uses_cams else contextlib.nullcontext()):
+            args.f(args)
     except PlanFailed as e:
         sys.exit(f"PLAN FAILED, nothing was moved: {e}")
     except SafetyAbort as e:
