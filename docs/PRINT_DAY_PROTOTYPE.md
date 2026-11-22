@@ -1,6 +1,6 @@
 # PRINT DAY, Monday 2026-11-23: long-arm PROTOTYPE (Bambu X1C, PLA)
 
-> **PROTOTYPE. NOT PRINT-READY. NOT VERIFIED.** You are printing a learning prototype on purpose (#140). Open problems are in #138 and listed at the bottom. Nothing printed from this sheet is "final". Times and grams are **Orca CLI slicer estimates, not measured** (no Bambu Studio GUI run, nothing printed yet).
+> **PROTOTYPE. NOT PRINT-READY. NOT VERIFIED.** You are printing a learning prototype on purpose (#140). Open problems are in #138 and listed at the bottom. Nothing printed from this sheet is "final". Times and grams are **Orca CLI slicer estimates from the plates BEFORE the 4 mm upper-arm nudge (re-slice queued in dibs; expect the same within a few minutes and grams), not measured** (no Bambu Studio GUI run, nothing printed yet).
 
 ## 1. Plates (files in `hardware/so101_extended_print/slicer/bambu_x1c_projects/PLA_packed/`)
 
@@ -8,12 +8,12 @@ Each long link needs the bed diagonal (about 247 of 256 mm), so 2 long plates is
 
 | Order | Plate (file) | Parts | Est. time | Est. filament (incl. supports) |
 | --- | --- | --- | --- | --- |
-| 1 | `G_gauges.3mf` | both fit gauges | TIME_G | G_G g |
-| 2 | `B_forearm.3mf` | forearm +150, shoulder bracket (steel-pin hole), 2 C-clamp shoes | TIME_B | G_B g |
-| 3 | `A2_upper_arm_no_gauges.3mf` | upper arm +140 (spring ear, steel-pin hole), wrist camera mount | TIME_A2 | G_A2 g |
-| total | SAFE (3 plates) | all 8 parts | TIME_SAFE | G_SAFE g |
+| 1 | `G_gauges.3mf` | both fit gauges | 23 m | 14 g |
+| 2 | `B_forearm.3mf` | forearm +150, shoulder bracket (steel-pin hole), 2 C-clamp shoes | 9 h 35 m | 261 g |
+| 3 | `A2_upper_arm_no_gauges.3mf` | upper arm +140 (spring ear, steel-pin hole), wrist camera mount | 7 h 13 m | 193 g |
+| total | SAFE (3 plates) | all 8 parts | 17 h 11 m | 468 g |
 
-**SAFE (above) is the recommendation:** the gauges are the only check of the XY hole compensation, which was tuned for ASA and is untested in PLA; a 0.1 mm error ruins a 7-9 h plate. **MIN (2 plates, no gauge pre-check):** `A_upper_arm.3mf` (upper arm + camera mount + both gauges, TIME_A, G_A g) and `B_forearm.3mf`. Bring a second spool: 1 kg covers the list only if nothing fails.
+**SAFE (above) is the recommendation:** the gauges are the only check of the XY hole compensation, which was tuned for ASA and is untested in PLA; a 0.1 mm error ruins a 7-9 h plate. **MIN (2 plates, no gauge pre-check):** `A_upper_arm.3mf` (upper arm + camera mount + both gauges, 7 h 36 m, 207 g) and `B_forearm.3mf`. Bring a second spool: 1 kg covers the list only if nothing fails.
 Order rationale: forearm plate first (warp at the bed edge, and it carries the bracket and the C-clamp shoes: the T11 safety gate and the steel-pin boss), then the upper arm (sag, spring ear).
 
 ## 2. X1C settings (already inside the 3MFs; confirm in Bambu Studio)
@@ -32,7 +32,7 @@ Let it cool, remove with a spatula, **weigh every part and write the mass on it*
 - Extension spring: CREEYA 22-pack, **the 1.2 mm wire x 12 mm OD x 70 mm size** (Amazon B0D1N3DKYJ); a 7.0 mm drill bit must pass through both hooks; hang-weight test (T4) before hooking it.
 - Wrist camera mount: 2 x M3 x 8 + 2 M3 hex nuts + 4 M2 screws (from the servo bags). **No heat-set inserts anywhere in this kit.** Longer 3-pin servo cables (+300 mm, elbow and wrist-flex).
 - 12 V 5 A supply; **two C-clamps** (your own) with the printed shoes; cork-rubber mat, 1 mm EPDM strip, bathroom scale and luggage scale (T11).
-- **Riser (not printed):** plywood/MDF block, 54.5 mm for 60 mm total height or about 34.5 mm for 40 mm total (#166). **Rule: 60 mm if each C-clamp opens at least 80 mm + desk thickness t (about 120 mm for a 40 mm desk), otherwise 40 mm.** Measure the clamp opening and t first. Reach agent's clearance jobs (3764-3771) say: RIDER_RESULT
+- **Riser (not printed):** plywood/MDF block, 54.5 mm for 60 mm total height or about 34.5 mm for 40 mm total (#166). **Rule: 60 mm if each C-clamp opens at least 80 mm + desk thickness t (about 120 mm for a 40 mm desk), otherwise 40 mm.** Measure the clamp opening and t first. Reach agent's clearance jobs (3764-3771) say: **NOT confirmed.** Reach (57 mm board, 60 mm riser) passes with margin 47-57 mm for the 95 mm-king sets, but the planner clearance check fails every knight square (64/64) for `uscf_regulation` (knight grasp 18 mm) and `wood_war_admiral_44` (grasp 6 mm; also at 40 mm), and 8 squares for `wood_classic_409`; `fide_c02` passes 384/384 at 5.5 and 60 mm. No no-riser run exists for the failing sets, so the cause (riser or the low knight grasp) is unknown. War Admiral margin is 16.7 mm at 40 mm (under the 20 mm wanted) and 26.7 at 60 mm. Use 60 mm only with a clamp opening that allows it; knights are the open item (#146).
 
 ## 5. What each part tests and where it is expected to fail (#140)
 
@@ -45,7 +45,7 @@ Let it cool, remove with a spatula, **weigh every part and write the mass on it*
 | Upper arm +140 + spring ear | sag, ear, pin hole | sag (FE: about 1.4 mm plate-tip drop at 3 g; several mm = stop and report); layer splitting at the ear root; **ear boss under the steel pin**; creep over hours/days under the spring |
 | Wrist camera mount | fit, view | camera hits the table at wrist roll +0.5 to +2.7 rad when parked: keep the parked roll near 0 |
 
-**Steel-pin boss (open, #151/#138):** the hand calculation gives SF 4.3 (arm ear, parked, 23 C) down to 2.5 at 45 C, 2.6 at the working peak, against a target of 3; the FE does not resolve the 5.3 mm hole. BOSS_FE
+**Steel-pin boss (open, #151/#138):** the hand calculation gives SF 4.3 (arm ear, parked, 23 C) down to 2.5 at 45 C, 2.6 at the working peak, against a target of 3; the FE does not resolve the 5.3 mm hole. **Local FE done (2026-11-22, `tools/boss_local_fe.py`; still NOT verified):** bracket boss SF 3.2 or more up to 40 N. **Upper-arm ear boss: SF 5.1 parked at 23 C, 2.9 at 45 C, but only 2.0 at the 27.5 N working peak and 1.5 at the 36.7 N hard stop (target 3; 1.4 / 1.1 if the bolt contact is a tight 60 deg arc).** Governing stress is across-layer tension and shear at the hole wall just inside the outer collar face (the hand calculation was optimistic). Not modelled: nut pretension, hole staircase, layer notches, 0.5 mm mesh. **Inspect the ear after the first powered hour and after T5:** whitening, a crack from the hole edge toward the rail, or an oval hole = FAIL, reprint with a thicker ear (or the layers parallel to the load). Pass: none of those, the hook position creeps under 1 mm. Do not drop the arm onto the spring-post stop before T5 passes.
 **Anchor clearance (#151, #152):** the bracket's steel stack touches the upper-arm plates at shoulder_lift -60 deg and below (7 mm clear at -55, rerun with the shorter stack NOT done). **Powered limit: shoulder_lift >= -55 deg.** Hand check before ANY power: fold the elbow, lean the arm back by hand with no force to -55 deg, gap at the stack at least 2 mm, else file or print a relief and recheck.
 
 ## 5b. Wrist camera: the printed mount is NOT the camera the team uses
@@ -63,5 +63,5 @@ Let it cool, remove with a spatula, **weigh every part and write the mass on it*
 ## 7. After assembly (stop rules: both clamps on, slow, small motions, E-stop in reach, never unattended; teleop only through `teleop_long.py`: `--dry-run`, `--check-only`, then live `--i-am-at-the-robot`; never connect while the arm holds a pose)
 
 - [ ] **T11 clamp pull test (#61, gate before any fast or full-range motion).** Each clamp reads at least **86 kgf** on the bathroom scale (91 / 93 with the 40 / 60 mm riser; 34-85 kgf = LIMITED pass, TCP <= 250 mm rule mandatory; under 34 kgf FAIL, use toe clamps). Torch on shoes and ear: no whitening or cracks. Pull UP 20 kgf at the base rear edge and at one rear corner, 10 min: lift under 0.3 mm, creep under 0.1 mm. Slide 5 kgf: under 0.5 mm. Rock by hand: none. Repeat the lift with the pan servo powered. Post numbers on #61.
-- [ ] **Elbow servo-settings test (#141, `docs/LONG_ARM_JOINT_MARGINS.md`).** Record the current registers first. Joint by joint, at most 3 deg/s: P 16 baseline, then **P 24, then P 32 with D raised in step (D 48 / 64), lead cap kept at 6 deg**. PASS: holds the target within 6 deg in every board pose; peak-to-peak at standstill under 0.3 deg over 10 s, no buzz, current ripple under 15%, temperature rise under 10 C in a 2 min hold; peak Present_Load on a 6 deg step under 70% (latch at 80%). Any oscillation or buzz or overload flag: back to the previous P, stop.
+- [ ] **Elbow servo-settings test (#141, `docs/LON207RM_JOINT_MARGINS.md`).** Record the current registers first. Joint by joint, at most 3 deg/s: P 16 baseline, then **P 24, then P 32 with D raised in step (D 48 / 64), lead cap kept at 6 deg**. PASS: holds the target within 6 deg in every board pose; peak-to-peak at standstill under 0.3 deg over 10 s, no buzz, current ripple under 15%, temperature rise under 10 C in a 2 min hold; peak Present_Load on a 6 deg step under 70% (latch at 80%). Any oscillation or buzz or overload flag: back to the previous P, stop.
 - [ ] T7 temperature: pocket wall under 45 C always, steady value at or below 38 C. T5: spring at the 173 mm hard-stop length for 24 h, no crack, pin distance change under 0.5 mm.
