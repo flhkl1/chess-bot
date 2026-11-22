@@ -93,6 +93,9 @@ def resample(a: np.ndarray, period_s: float, fps: int = FPS) -> np.ndarray:
     return (1 - w) * a[i0] + w * a[i1]
 
 
+RIG_UNITS = None          # real.driver.Units of the rig checkout (set by --rig-root): state and action are then written in the real robot's LeRobot degrees
+
+
 class Game:
     """One trace + log; per-ply slices of the active arm's joint states / commanded targets and the qpos to render."""
 
@@ -104,6 +107,8 @@ class Game:
         self.period = float(self.z["frame_period_s"])
         self.events = json.loads(str(self.z["events"]))
         self.prefix = prefix
+        from rigsupport import register_for
+        register_for(prefix)                                  # a game on the real rig names measured piece profiles that must be registered before the scene is rebuilt
         from ik_chess import scene
         self.model, self.mmeta = scene.build(self.meta["layout"], arm=self.meta["arm"], style=self.meta["style"])
 
@@ -119,8 +124,12 @@ class Game:
         piece = (grasp or {}).get("piece") or ""
         rb = self.mmeta["robots"][arm]
         q = self.z["q"][idx]
-        state = np.rad2deg(q[:, rb["qadr"]]).astype(np.float32)
-        act = np.rad2deg(self.z["ctrl"][idx][:, 6 * arm:6 * arm + 6]).astype(np.float32)
+        qs, qa = q[:, rb["qadr"]], self.z["ctrl"][idx][:, 6 * arm:6 * arm + 6]
+        if RIG_UNITS is not None:
+            conv = lambda M: np.array([[RIG_UNITS.to_lerobot(r)[f"{j}.pos"] for j in JOINTS] for r in M], np.float32)   # noqa: E731
+            state, act = conv(qs), conv(qa)
+        else:
+            state, act = np.rad2deg(qs).astype(np.float32), np.rad2deg(qa).astype(np.float32)
         return dict(ply=n, arm=arm, piece=piece, q=q, state=state, action=act, events=ev,
                     task=instruction(ply, ev, piece.split("_")[1] if "_" in piece else ""))
 
@@ -189,6 +198,7 @@ def main():
     ap.add_argument("--episodes", type=int, nargs=2, metavar=("A", "B"), help="export only the accepted episodes A..B-1 of the game list (a PART job); the filter, the numbering and the provenance are the same as in a whole-game job")
     ap.add_argument("--exact-out", action="store_true", help="write the dataset to --out itself (no _pNN suffix): one part per job")
     ap.add_argument("--inproc", action="store_true", help="render in a thread of the main process instead of a worker process: no second copy of the baseline (torch, scene model)")
+    ap.add_argument("--rig-root", type=Path, help="the real-rig checkout (nov21-int): joints are exported in the real robot's LeRobot degrees with names *.pos, robot_type so101_follower")
     ap.add_argument("--keep-rejected", action="store_true", help="also write rejected plies (labelled accepted=false); default drops them")
     ap.add_argument("--stream", action="store_true", help="lerobot streaming encoding (needs a large --queue and RAM; the PNG writer threads were safer)")
     ap.add_argument("--writer-threads", type=int, default=4, help="PNG writer threads when not streaming")
@@ -209,9 +219,14 @@ def main():
             if "dropped" in rec.getMessage():
                 _Drop.n += 1
     logging.getLogger("lerobot.datasets.video_utils").addHandler(_Drop())
+    global RIG_UNITS
+    if a.rig_root:
+        import rigsupport
+        RIG_UNITS = rigsupport.units_for(a.rig_root)
+    jn = [f"{j}.pos" for j in JOINTS] if a.rig_root else JOINTS
     img = {"dtype": "video", "shape": [a.size[1], a.size[0], 3], "names": ["height", "width", "channels"]}
-    feats = {"observation.state": {"dtype": "float32", "shape": [6], "names": JOINTS},
-             "action": {"dtype": "float32", "shape": [6], "names": JOINTS},
+    feats = {"observation.state": {"dtype": "float32", "shape": [6], "names": jn},
+             "action": {"dtype": "float32", "shape": [6], "names": jn},
              "observation.images.overhead": img, "observation.images.wrist": img}
     pin = Path(a.ik_root).parent / "PIN_COMMIT.txt"
     parts_done = []
@@ -221,7 +236,7 @@ def main():
         if root.exists():
             raise SystemExit(f"{root} exists; refusing to overwrite")
         kw = {"rgb_encoder": __import__("lerobot.configs.video", fromlist=["x"]).RGBEncoderConfig(crf=a.crf)} if a.crf else {}
-        return root, LeRobotDataset.create(repo_id=f"local/{root.name}", fps=FPS, features=feats, root=root, robot_type="so_follower", use_videos=True,
+        return root, LeRobotDataset.create(repo_id=f"local/{root.name}", fps=FPS, features=feats, root=root, robot_type="so101_follower" if a.rig_root else "so_follower", use_videos=True,
                                            streaming_encoding=a.stream, encoder_queue_maxsize=a.queue, image_writer_threads=0 if a.stream else a.writer_threads, **kw)
 
     def close_part(root, ds, labels, games, rejected):

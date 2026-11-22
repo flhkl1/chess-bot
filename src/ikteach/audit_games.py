@@ -14,9 +14,12 @@ ap.add_argument("--prefix", type=Path, nargs="+", required=True)
 a = ap.parse_args()
 sys.path.insert(0, str(a.arbiter_root / "ik_chess"))
 from ik_chess import arbiter  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rigsupport  # noqa: E402
 
 commit = (a.arbiter_root / "ARBITER_COMMIT.txt").read_text().strip()
 for pre in a.prefix:
+    rigsupport.register_for(pre)
     V, info = arbiter.audit_trace(str(pre) + ".trace.npz", str(pre) + "_log.json")
     V += arbiter.audit_log(arbiter._load_log(str(pre) + "_log.json"))
     vs = [v.__dict__ | dict(article=v.article) for v in V]

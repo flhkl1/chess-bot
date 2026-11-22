@@ -23,8 +23,11 @@ ap.add_argument("--prefix", type=Path, nargs="+", required=True)
 a = ap.parse_args()
 sys.path.insert(0, str(a.ik_root))
 from ik_chess import scene  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 for pre in a.prefix:
+    import rigsupport
+    rigsupport.register_for(pre)
     z = np.load(str(pre) + ".trace.npz", allow_pickle=False)
     pf = Path(str(pre) + "_perturb.json")
     pert = json.load(open(pf))["plies"] if pf.exists() else {}
