@@ -56,6 +56,7 @@ def arm_name(arm) -> str:
     return ARM_PRESETS.get(arm, arm)
 
 
+LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
 
 
@@ -69,7 +70,7 @@ def apply_joint_limits(arm):
         if dU + dF >= 250:
             lo = LIFT_LIMIT_LONG
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
-    _arm.LO[1] = lo
+    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
 def _slim_tips(xml: Path, out: Path) -> Path:
@@ -224,7 +225,7 @@ def _add_spring(spec):
     springviz.add_print_features(spec, m, d)
 
 
-def _tweak_arm(child, arm="short"):
+def _tweak_arm(child, arm="short", mu=None, layout=None):
     spec = child
     a_ = arm_name(arm)
     if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
@@ -233,7 +234,7 @@ def _tweak_arm(child, arm="short"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
             if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
-                gm.friction = [jaw_mu(), 0.08, 0.002]
+                gm.friction = [jaw_mu() if mu is None else float(mu), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
@@ -262,9 +263,18 @@ def _tweak_arm(child, arm="short"):
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
     wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
+    # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
+    # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
+    # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
+    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
+        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "capsule":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
 
 
-def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut"):
+def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
     """-> (MjModel, meta). One arm per entry of layout.robots (names prefixed r0_, r1_). meta['piece_start'] maps body
     name -> start square | None; meta['robots'][k] has the joint/actuator/body ids of robot k."""
     apply_joint_limits(arm)
@@ -279,7 +289,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child, arm)
+        _tweak_arm(child, arm, jaw_mu_, L)
         cb = next(b for b in child.bodies if b.name == "base")
         q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
         if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz
@@ -431,5 +441,5 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            gbody=model.body(pf + "gripper").id, jbody=model.body(pf + "moving_jaw_so101_v1").id,
                            site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
                            shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist"))
-    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm)
+    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta

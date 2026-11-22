@@ -256,7 +256,7 @@ class Player:
                 # FIDE Art. 3.8.2 / 4.4(b): the KING moves first (two squares towards the rook, over the empty crossing square), THEN the rook
                 # is transferred to the square the king crossed (over the king). Never rook first.
                 rf, rt = self._rook_squares(board, mv)
-                sc_ = max(1.0, self.w.L.piece_scale)
+                sc_ = self.w.L.tallest / 0.063          # relative to the tallest real piece (the reference king the constants were tuned on)
                 phase = "king"
                 if self._sq_of(mover) != t:
                     self._relocate(mover, self._sq_of(mover) or f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's

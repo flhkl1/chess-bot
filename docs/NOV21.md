@@ -419,6 +419,134 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   the duplicates are gone and every piece keeps its square and type; the 16:08 frames give one white queen on d5,
   3.8 / 3.4 mm off centre.
 
+## Merged with the newer simulator (17:00-17:30)
+
+- `nov21` was built on `ik-real` from Nov 17; its simulator/planner core was 220-237 commits behind `ik-chess`,
+  `ik-release`, `ik-motion`, `ik-reach`. Andrew's `nov21-int` already merged all of `nov21` (to 80e107af) with the newer
+  simulator plus his rig work (grasp heights from the measured profiles, release diagnosis switch, servo/sag models,
+  release tests). Merged `origin/nov21-int` into `nov21` (1614a72f, no conflicts).
+- `run.py --old`: runs the pre-merge code exactly (branch `nov21-old` = 7b7384e7, checked out in
+  `../chess-bot-ik-old` with its own calib/; YOLO weights, `.yolo_pkgs`, `third_party`, `.venv` linked from here).
+- The refiner bug (pre-merge too): the planner unpacks `est, score = refiner(...)` and our twin returned just the xy,
+  so est = x and score = y: a "238 mm shift" the planner rejected. EVERY grasp was planned at the square centre and
+  the cameras' measured positions were never used. The queen (2-4 mm off centre) still worked; the 16:51 pawn (6 mm
+  off) could not be planned. Now (xy, 1) for a measured piece: the twin refines onto it (pawn d5-d4/e4 from 6.2 mm
+  off: placed 1.7 mm; queen d5-a2: 0.9 mm, was 11.1). `--old` keeps the bug (it is the old code).
+- Adapted to this rig: `setup.jaw_mu` 0.8 (rubber band over the pads; the simulator's 0.3 is for bare printed pads and
+  the twin lost the pawn during the lift at 0.3), sets IK_JAW_MU before the scene is built; `setup.grasp_h_pref`
+  {queen 0.6, pawn 0.7}: PREFERRED heights, the merged grasp-height chooser picks the flat contact band nearest to
+  them (queen 27.5 mm, pawn 17.5 mm; our exact 0.6 / 0.7 were "steep contact!"); `grasp_h_frac` stays for exact overrides.
+- Twin check, merged + adapted: pawn d5-d4 / d5-e4 / centred / other offset, e2e4 and e7e5 in the full start
+  position, queen d5-a2 and a2-d5: all plan, all pass the safety check.
+- Known failure inherited from `nov21-int`: `test_session.py::test_dry_run_never_builds_or_needs_a_driver` (long-arm
+  config, e7e5: "jaw closed on nothing"); it fails identically on a clean `nov21-int` checkout.
+
+## Wrist camera recentres the grasp (17:40)
+
+- `relocate` on the real arm now hovers over the piece's square (92 mm, `wrist_look_height_m`), looks with the
+  wrist camera and measures where the piece stands (`wrist_look.py`), then grasps there (`--no-wrist` skips it).
+  Camera pose: the twin's FK at the measured joints, mapped from the merged twin's tilted scene frame back to the real
+  frame (checked: identical to the pre-merge poses to 0.01 mm), times the hand-eye mount. Position: YOLO boxes on the
+  whole frame in all four orientations (class ignored: the wrist view is far from YOLO's training views; tight crops
+  found nothing), the one overlapping the measured piece's predicted outline (IoU >= 0.3), and (x, y) fitted so the
+  measured solid's box matches it. Accepted if the box fit is <= 3.5 mm and the answer is <= 12 mm from the fixed
+  cameras' estimate; otherwise the fixed cameras' estimate is kept. The annotated frame goes to the run folder.
+- Offline check on the 16:20 pawn recording: from the fixed cameras' estimate AND from a guess 5 mm off on purpose,
+  the same answer: (8.2-8.7, 239.5-239.8) mm from the 92 mm hover (box fit 0.8-0.9 mm), (6.7-7.0, 239.2-239.5) mm
+  close up (2.2 mm); the fixed cameras said (5.2, 239.5).
+- (A wrong video-frame offset of 1.1 s in my own analysis scripts made earlier overlays look misaligned: the joint
+  log and the videos share the recorder's clock, frame = t x fps.)
+
+## The merged replayer's cross-track check stopped the snap (17:55, `runs/20261121_175505/`)
+
+- First real run on the merged code: the snap onto the stored parking pose (a 0.6 s joint move at the rest) was
+  aborted by the new cross-track backstop ("10.0 mm off the planned configuration"): the elbow rested at 85.45 deg,
+  4.2 deg short of the stored 89.64, was commanded toward it, moved 0.7 deg and stopped (a stop, a cable or the book
+  edge). The pre-merge replayer had no such check and would have kept pushing the elbow against it.
+- Fix (`cli.adopt_measured_rest`): a resting arm within `adopt_rest_deg` (8 deg) of `home_q_deg` parks where it is for
+  that run (the twin is built around the measured rest: widened ranges, park pose, limits), so the planner leaves from
+  and returns to it and nothing pushes into a stop. Farther away (an aborted run) the session still goes home first.
+  Mock run from the logged 17:55 rest: leave home, hover, wrist look, pawn d5-d4, back to the same rest, all through the
+  new replayer's pacing and cross-track checks.
+- 18:15 (`runs/20261121_181559/`): leave home aborted at 10.2 mm cross-track. The pan rested 9.05 deg off (over the
+  8 deg adopt limit) and the droop in leave home (elbow -2.5..-3 deg, lift ~1.2, flex ~0.8) is more than the fitted
+  sag model predicts (elbow -1.5..-1.85, lift 0.1-0.27, flex 0). Turning `sag_compensation` on was tried and NOT
+  validated: the MockDriver follows the feed-forward exactly, so the mock reports the full feed-forward as cross-track
+  (it needs a droop model before it can judge this). Left off; open item.
+- 18:17 (`runs/20261121_181755/`): the same pawn d5-d4 with `--old` (pre-merge code, no `--slow`): clean.
+
+## A whole game: `run.py play --old --execute` (18:30-18:45, branch nov21-old, local)
+
+The game runs on the pre-merge code (`--old`, `../chess-bot-ik-old`, branch `nov21-old` at 1c83835f, not pushed):
+that is the code that moved this arm cleanly all afternoon. `ik_chess/real/play.py` there:
+- You play White on the board, the robot Black: Stockfish 16 (`chess-bot/third_party/stockfish`), `--elo` (UCI_Elo,
+  1320-3190, default 1500), `--think` s per move. Enter hands the turn over (or type the move); q stops (the arm
+  stays, torque ON) and prints a `--fen` to go on from.
+- Reading the board: the overhead camera only, Andrew's YOLO11s boxes (class-agnostic, board crop) put on squares by
+  fitting the measured piece solids through the calibrated camera. Occupancy + colour only, never the type (the game
+  knows the types). The colour is the brightness of the middle of the box (Lab L), with the threshold calibrated on
+  positions the game knows (the start, after each robot move). Checked on the reset start position (18:30): all 32
+  pieces on the right squares, colour 32/32 (white 108-208, black 21-70, threshold 89); YOLO's own letters had the
+  colour of 4 wrong and the two-camera pairing found only 24 of 32 (its types were mostly wrong).
+- Your move = the legal move whose resulting position matches the read on all 64 squares; two legal moves always
+  differ on >= 2 squares, so a clean read is taken without asking, anything else lists the closest fits.
+- After every robot move the board is read and compared; a mismatch waits for a fix by hand.
+- Handed to you: a move the planner finds no safe way to do, the rest of a move an abort stopped (then the arm goes
+  home on Enter), a capture once the graveyard is full, the queen swap of a promotion.
+- Graveyard: the right-hand tray slots fell on the cutting board with the ChArUco target, so only the grey mat left
+  of the h-file is used (`setup.tray_sides [-1]`, 3 x 4 slots, all reachable); the twin's tray holds only the
+  robot's own captures (`setup.human_keeps_captures`: you keep the pieces you take). The robot can make 9 captures.
+- Dry runs on the twin (full board): every Black move of a Ruy Lopez (incl. O-O), a Scandinavian (Qxd5, Qa5) and a
+  QGA (dxc4) planned, 4-10 s each, 8-15 s of motion. `run.py play --old` without `--execute`: you type both sides'
+  moves, the twin plans the robot's.
+
+## Game 1 and what it showed (18:45-18:50, `runs/20261121_184503/`; fixes on nov21-old 6cff2f67 + 52056ec6)
+
+1. Nf3 g6 2. d4 Bg7 3. c4 Nf6 4. Nc3 O-O (stopped in O-O). Every robot move ran at x0.24 (35-60 s): one stretch of
+each plan is over the 0.8 rad/s cap and the whole plan is slowed. Analysed from the three videos and `joints.jsonl`
+(frame = t x 15 on the recorder clock):
+- **The wrist camera housing hit the robot itself**, twice: t = 269.5-272 s (placing the king on g8, wrist roll 1.9:
+  the bracket leaned on the base, someone pointed at it) and t = 289.7-292 s (carrying the rook h8 -> f8, roll
+  0 -> +2.08: the housing pressed into the shoulder housing; elbow 0.73 rad measured against 0.93 commanded, abort
+  "tracking error 17.1 deg"). Rank 8 is right in front of the base, the arm is folded tight there, and the planner
+  treats wrist roll and roll + pi as the same jaw heading: true for the jaw, not for a housing on one side of it. The
+  old twin had no housing, and its clearance never checks the arm against itself.
+- Jack's camera is not the official hex-nut mount the new simulator models (`src/robot/wrist_hw.py`): the hand-eye
+  puts the camera centre at (3, 49, -68) mm in the gripper frame, 52 mm from the official lens and 14 deg off its
+  axis, beside the fingers about 30 mm above the tips. The housing's outline, back-projected from the overhead frame at
+  t = 43.5 onto its back plane: about 50 x 44 mm, the lens off-centre in it.
+- Fix: `setup.wrist_housing` (a box in the camera's own axes around the measured outline + 3 mm, a bracket capsule)
+  becomes collision solids on the twin's gripper (`real/wrist_housing.py`, scene geoms `wristmount_*`).
+  `motion.Clearance` checks them against the base, shoulder, upper and lower arm (5 mm extra margin) on every path,
+  and against pieces and board like the rest of the gripper. Checked against the video: at the real stall poses the
+  model reads -6 to -19 mm (contact), at t = 271.4 -10.5 mm (the bracket on the base), parked and through the whole
+  g6 move >= 30 mm. Re-planned game 1 + Ruy Lopez + Scandinavian + QGA: 21/21 Black moves plan, the housing stays
+  >= 29 mm from the arm along every tick, the wrist roll now stays in -2.69..+0.59 (it went to +2.08).
+- Backstop joint limit, as Jack asked: `wrist_roll_max_deg` 57 caps the roll in the planner's IK and in the safety
+  limits (plans past it are refused before anything moves).
+- **False grasp miss** (Nf6, t = 181): the knight, turned sideways during g6, stopped the jaw at -6.4 deg; the twin
+  expected -0.8 (a round knight) and the plan closed to -9.74, so the midpoint rule (-5.3) called it a miss. Every real
+  miss today ended at -9.25 with the command at -9.74 (14:18, 15:17, 16:06, 16:20); every real hold at -1.9 .. -4.9.
+  Fix: a jaw that stopped more than 2 deg short of the closing command holds something.
+- **The g8 knight was turned during g6** by a loose servo-cable loop hanging from the arm onto g8/h8 (overhead t = 40-46).
+  Hardware: tie it up along the forearm.
+- **Board-check false alarms**: (1) hands over the board while it was read (t = 20, 136, 207; after the Nf6 abort the
+  board was read while the knight was still being put on f6 by hand); (2) the sideways knight: YOLO on the upright crop
+  boxes nothing there even at confidence 0.05, the crop turned 90 deg finds it (0.63); (3) the colour from the middle of
+  the YOLO box mixed in the board behind small pieces (the f7 pawn read L = 214, "white"). Fixes: colour sampled on the
+  piece's projected axis (30-75 % of a pawn's height): white >= 202, black <= 117 over 95 pieces of three frames (the
+  box middle overlapped by 90); a read that disagrees is repeated on a fresh frame with YOLO in all four rotations; after
+  an abort the board is read only once the person says the move is finished. Replayed on game 1's quiet frames: 14/16
+  match the position (the other two: a hand on the board, Nc3 being played).
+- Follow-up 52056ec6 (found by a 3-game simulated check of 6cff2f67: most queen moves failed verify_target): the housing
+  had the gripper's contact flags, so the twin's physics pushed the held queen, and as a plain minimum in the clearance
+  it changed which jaw heading "had most clearance" (Qd7: 3.7 mm from b8 made another heading win, and the twin's queen
+  fell out of that grasp). Now the housing has no contacts in the physics and only vetoes: it counts when closer than
+  2 mm to a piece or the board (7 mm to the arm, with the 5 mm self-margin). Qa5 and Qd7 plan again; the four lines
+  above 21/21, housing >= 30 mm from the arm, roll <= +0.76. Qd7 after e5 d6 Bg4 planned in one session fails with the
+  pre-fix configuration too: an existing twin queen problem, handed to the player in a game.
+- Not done: per-segment retiming (the x0.24 slow-down of whole plans).
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -450,3 +578,9 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
     under load, and its servos turn torque OFF on overload.
 19. A detector unsure of its classes needs class-agnostic NMS, or one object comes out once per guessed class.
+20. An add-on on one side of a symmetric gripper (a camera housing) makes wrist roll and roll + pi different moves:
+    model it in the twin and check the arm against itself, not only against the world.
+21. Judge a grasp against where an empty jaw actually ends on the real arm, not against the twin's stall for a round
+    model of a piece that is not round.
+22. Read a piece's colour where only the piece can be (its projected axis), not in the middle of its detection box; and
+    never read the board while a hand may still be on it.

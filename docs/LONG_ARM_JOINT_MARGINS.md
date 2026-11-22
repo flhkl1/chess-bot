@@ -1,0 +1,66 @@
+# Long arm: sustained joint loads against the real servo limits (#141, #138)
+
+> **Can a servo-settings change fix the elbow? Yes, on paper; the elbow item stays OPEN until the low-speed test of section "Settings fix" below passes on the stock arm and then the long arm.** The binding limit is not `Max_Torque_Limit` (already 1000 = 100 %); it is position stiffness: P 16 x LeRobot's 6 deg lead cap holds about 27-31 % of stall, against the 32-33 % the elbow needs.
+
+> **STATUS (2026-11-21): the long arm's ELBOW (and the shoulder with the weaker spring) does NOT fit inside the 6 degree lead cap with margin at P 16. This is a model result with PLA masses, not a measurement on the long arm. Open: confirm on the real arm, choose a fix.**
+Numbers: `src/robot/analysis/structural/joint_load_margins.py` -> `results/structural/joint_load_margins.json` (PLA masses, spring k 0.30 and 0.37 N/mm, 60 g payload, the 128 grasp/carry poses of the 57 mm board with the pan axis 100 and 113 mm from the board, plus READY, the rest pose and the far static pose).
+
+## Servo facts used (stock SO-101 on the team's rig, `docs/NOV21.md`, `ik_chess/real/servo_model.py` on `nov21-int`)
+STS3215 12 V stall 2.94 N.m = 100 % Present_Load. Overload protection: a SUSTAINED load above Overload_Torque 80 % (2.35 N.m) latches the servo at Protective_Torque 20 % (0.59 N.m) until a power cycle (#141). LeRobot's `max_relative_target` = 6 deg clamps the goal to at most 6 deg ahead of the present position, so the torque the position loop can ever apply is about P x 6 deg.
+
+## Lag calibration (my fit on the team's logs, `runs/test_20261121_13*`, elbow, shoulder lift, wrist flex; 4709 samples)
+Lag (command minus position) against Present_Load, slow segments (commanded speed under 4 deg/s): slope **0.196 deg per % (shoulder lift), 0.198 (elbow), 0.168 (wrist flex)** through zero; with an offset the slope is 0.21-0.23 deg/% and the intercept -0.14 to -0.34 deg, so the deadband is small (about 0.2-0.3 deg, about 1 % of load); bins are linear up to the largest load seen (lift: 7.5 % -> 1.5 deg, 12.5 % -> 2.5, 17.5 % -> 3.3). All speeds together give 0.213-0.218 deg/% (a velocity lag adds). The IK agent's fit (`servo_model.py`): lag = 0.19 deg/% x load + tau x v, tau 0.09 s (elbow), 0.055 s (lift): consistent with mine (0.19 vs 0.196-0.198). **Measured loads reach only 24 %, so everything above is extrapolation; the stall branch of their model is a hypothesis.**
+Consequence for the cap: 6 deg / 0.19 = **31.6 % static (0.93 N.m)**; the commanded-speed term costs 0.5-1 deg at the planner's speeds (tau x v = 0.09 s x 5-10 deg/s), so the usable sustained load is about **27 %** (0.79 N.m), matching the coordinator's 27 % from the sweep (4.5 % per deg). Hold limit: 80 % overload (2.35 N.m) is a further 2.5 times away, so **the 6 deg cap binds first**; the cap also limits the acceleration torque to the same budget (cap torque minus gravity).
+
+## Sustained gravity load over the working set (PLA masses; % of 2.94 N.m; lag at P 16 = 0.19-0.2 deg per %)
+
+| joint, group | spring k 0.30 | spring k 0.37 | lag at P 16 (deg, k 0.37) | inside the 6 deg cap with margin? |
+| --- | --- | --- | --- | --- |
+| elbow, board poses (pan axis 100 / 113 mm) | 32.2 / 32.9 % | 32.2 / 32.9 % | 6.1-6.3 | **NO: at or above the 31.6 % static limit, no acceleration budget** |
+| elbow, READY pose (lift -39, elbow 0) | 29.8 % | 29.8 % | 5.7 | NO (above the 27 % working limit); parked and powered at READY it sits at the cap |
+| elbow, far static pose (envelope) | 37.7 % | 37.7 % | 7.2 | NO |
+| shoulder lift, board poses | 35.6 / 35.8 % | 28.9 / 29.2 % | 5.5-5.6 (k 0.37), 6.8 (k 0.30) | **NO with k 0.30; borderline (above the 27 % working limit) with k 0.37** |
+| shoulder lift, far static (envelope) | 45.1 % | 38.5 % | 7.3 | NO |
+| wrist flex, any | 1.8-6.8 % | same | 0.3-1.3 | yes |
+| shoulder pan | 0 % | 0 % | 0 | yes |
+
+"Forearm +150 mm" is the elbow row: the elbow carries the whole forearm, gripper and payload. The elbow torque is dominated by the forearm's reach, and it does not depend on the shoulder spring. Load with the planner's maximum joint accelerations added (AMAX, one joint at a time, on top of gravity): elbow 110-127 %, shoulder 163-200 %: the planner's own torque cap (IK_TORQUE_FRAC 0.8 sim default, 0.6 recommended for the real arm) cuts this, but **even 0.6 is above the 6 deg-cap budget of about 27-31 %**: the cap, not the planner, would decide, and the result is a lagging, sagging elbow.
+
+## What must change (options, with their costs)
+1. **Higher P_Coefficient** (16 -> 24 or 32): torque per degree up by 1.5-2x, so the cap holds 47-63 % static: fixes both joints with margin. Cost: shakiness / oscillation risk with the long, flexible links (the factory STS3215 default is 32; LeRobot lowered it for the stock arm); needs a slow test on the real arm with D raised in step (D 32 now); a stronger position loop also pushes harder into any obstruction (before the cap clamps), and into a collision.
+2. **Larger lead cap** (6 -> 10 deg): holds 52 %, or 8 deg 42 %. Cost: weakens the safety the cap gives against a bad command (a wrong or wild target can then pull the arm 10 deg, with 1.7x the torque, into a piece, the board or a person; the stall and overload protection are the remaining guards); it is a LeRobot configuration change on a path we do not control (`teleop_long.py` and the IK runner would have to set it).
+3. **Elbow counter-spring** (extension spring across the elbow from an upper-arm lug to a forearm lug, lever about 25 mm): to bring the board-pose maximum from 0.95 to about 0.6 N.m (20 %) it must give about 0.35 N.m at the worst poses (about 14 N at 25 mm), a second spring like the shoulder one (27 N). Cost: a permanent preload on two more printed lugs (the shoulder spring already shows 10 N permanent at the rest pose and a failing creep SF; see `docs/PLA_ANALYSIS.md`), force that varies with elbow angle (cannot cancel the whole range), added mass, new parts, a new FE and creep case, and a second thing that can unhook. Not sized in detail yet.
+4. **Counterweight behind the elbow**: to cancel 0.3 N.m with a 60 mm lever it needs about 0.5 kg. Cost: far too heavy (shoulder load, tip demand, sag); not recommended.
+5. **Lighter forearm / shorter reach**: the forearm printed part is 112 g, the rest of the forearm load is servo, gripper and payload; saving 30 g at about 0.2 m is about 0.06 N.m (2 % of stall), i.e. little. Cost: stiffness (the FE shows the forearm has SF 4.9 transient, 12 sustained, so there is room, but it is a small gain). A shorter forearm (less than +150 mm) gives the most, but reverses the reach decision of #31 (every square at <= 15 deg).
+6. **Shoulder only: spring k 0.37 rather than 0.30** takes the shoulder from 35.6 % to 28.9 %; the creep and the permanent rest load grow with it.
+**Recommendation (hardware agent, to be tested):** first test option 1 on the real arm at low speed (P 24, then 32 with D up), together with a check of the Present_Load against these tables at READY and the rest pose; keep the lead cap 6 deg and the planner's torque cap at 0.6; if shakiness appears, option 3 for the elbow (design needs a day). The 80 % overload threshold is NOT the binding limit; its fault is the latched weak joint after an overload, which `docs/ANTI_TIP.md` now counts as a fault case (SF >= 5.9 for the base).
+**Not done:** nothing here is measured on the long arm; the lag model is the stock arm's; the lag at loads above 24 % is extrapolated; READY and rest-pose joint values are the repository's, to be checked against the IK runner's; counter-spring and P changes are not designed or tested.
+
+
+## Settings fix: holding capacity for P and the lead cap (#141, user question 2026-11-21) -- model, NOT tested
+
+Model (fitted on the stock arm at P 16, D 32): lag = 0.19 deg per % load at P 16, so the torque the position loop can apply is capacity = lead cap x P / (0.19 x 16) in % of stall; the usable sustained value ("working") takes 0.9 deg off the lead for the speed lag (tau x v). Loads above 24 % are extrapolated.
+
+| P | lead cap | static capacity (% / N.m) | working capacity (%) | bad-command torque (cap x P, the most a wild target can apply) | holds elbow 33 % + 30 % spare? (needs a working capacity of 47 %) |
+| --- | --- | --- | --- | --- | --- |
+| 16 | 6 deg (now) | 31.6 / 0.93 | 26.8 | 32 % | NO |
+| 16 | 8 | 42.1 / 1.24 | 37.4 | 42 % | NO |
+| 16 | 10 | 52.6 / 1.55 | 47.9 | 53 % | marginal |
+| 24 | 6 | 47.4 / 1.39 | 40.3 | 47 % | NO (holds, little spare) |
+| **24** | **8** | 63.2 / 1.86 | 56.1 | 63 % | **YES** |
+| 24 | 10 | 78.9 / 2.32 | 71.8 | 79 % (at the 80 % latch) | yes, but a bad command can trip the overload latch: avoid |
+| **32** | **6** | 63.2 / 1.86 | 53.7 | 63 % | **YES (keeps the 6 deg cap)** |
+| 32 | 8 | 84.2 / 2.48 | 74.7 | 84 % (above the 80 % latch) | no: a bad command can trip the latch |
+| 32 | 10 | 105 / 3.09 | 95.8 | 105 % | no |
+
+The far static pose (elbow 37.7 %, shoulder 38.5-45 %) needs about 54-64 % working: P 32 with 6 deg (53.7) or P 24 with 8 deg (56.1) just reach it; it is an envelope pose, not a playing pose. The shoulder with k 0.30 spring (35.6 % in the board poses) is covered by the same two options.
+**Recommended, to be tested: P 32 with the lead cap kept at 6 deg, D raised in step (D 64, ratio kept), I 0.** Its bad-command torque is 63 %, below the 80 % overload latch, so the cap still does its job and no command can trip the latch by position error alone (a gravity + dynamic load can still exceed 80 %: the planner's torque limit of 0.6 stays). Second choice: P 24, lead cap 8 deg, D 48. P 16 with the cap raised to 10 deg is the weakest choice (the cap's protection is mostly gone and the margin is thin).
+**Trade-offs.** Higher P: the position loop is stiffer, so the long, flexible links with a 60-110 ms servo lag can ring or buzz (the stock SO-101 runs P 32 in the Feetech factory map and LeRobot lowers it to 16 to calm the stock arm; the long arm's lower resonance makes it unknown); a stiffer loop also pushes harder into any obstruction before the cap clamps it. Larger lead cap: weakens the safety the cap gives against a bad command (the arm may jump 8-10 deg per control step into a piece, the board or a person, at proportionally higher force); the overload latch (80 %) stays the last guard and must not be reachable by command error. Both: the heat in the servo rises with the holding current (33 % of stall at 12 V is about 1.2 A for the elbow, so check temperature at READY and the rest pose).
+
+### Low-speed test procedure (runnable on the STOCK arm first: same STS3215, same registers; then on the long arm). NOT run yet.
+Safety: arm clamped (T11 for the long arm), E-stop in reach, nobody near the arm, one joint at a time, slow commands only (at most 3 deg/s), the team's registers recorded first (P, I, D, Max_Torque_Limit 1000, Overload_Torque 80 %, Protective_Torque 20 %, Protection_Current 310, Protection_Time 200). Never connect while the arm holds a pose (LeRobot's connect() drops the torque, #143). Use the team's real-arm driver and `scripts/nov21/lag_vs_speed.py` (stock arm) or `teleop_long.py` in its three stages (long arm); a P/D/lead change is made in the driver configuration, one step at a time, and reverted on exit.
+1. **Baseline at P 16, D 32, cap 6 deg:** ramp the elbow (stock arm: hang a known mass on the gripper to raise Present_Load to 15, 25 and 35 % of stall; mass = torque / (9.81 x 0.2 m): 0.25 kg adds about 0.5 N.m = 17 %) at 2 deg/s over +-20 deg. Record Present_Load, Present_Position, lag (command - present), temperature, every 20 ms. PASS (baseline understood) = the lag-vs-load line matches 0.19 deg per % within 0.05 and the lag stays under 6 deg up to 25 %; the load at which the lag first reaches 6 deg or the joint sags is the **measured holding capacity** (compare 31.6 %).
+2. **Raise P to 24, then 32, with D 48 / 64** (cap 6 deg), repeat step 1 at 15, 25, 35, 45 % (long arm: the board poses themselves, which load the elbow to 32-33 %). PASS = the joint holds the target within 6 deg at 35 % (stock) / in every board pose (long arm) with the lag shrinking by about P16/P; no oscillation: position peak-to-peak at standstill under 0.3 deg over 10 s, no audible buzz, current ripple under 15 %; the temperature after a 2 minute hold at 33 % rises under 10 C; no Protection status flag. FAIL = any oscillation, buzz, overload flag or temperature rise above 10 C in 2 minutes: stop, go back to the last setting, record on #141.
+3. **Overload margin:** with the chosen setting command a 6 deg step on the held elbow in free air and read the peak Present_Load: it must stay under 70 % (the latch is at 80 %). FAIL otherwise: lower P or the cap.
+4. **Long arm only, after 1-3 pass on the stock arm:** the same sequence with the arm powered, clamped and the spring on, elbow, then shoulder lift, one board pose at a time at 2 deg/s, never a game. PASS = holds with a lag under 4 deg (margin 2 deg to the cap) in the worst board pose (lift 62 deg, elbow -68, wrist +89 on the 100 mm layout), at READY and at the rest pose, with the numeric limits of step 2. Record the numbers on #141.
+**The elbow item (#141) is closed only when steps 1-4 pass on the long arm.**

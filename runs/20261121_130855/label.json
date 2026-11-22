@@ -1,0 +1,70 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_130855",
+ "kind": "session",
+ "started": "2026-11-21 13:08:55",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "hover",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 3.6,
+ "activity": "arm_moves",
+ "plans": [
+  {
+   "t": 1.472,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [
+  {
+   "t": 3.64,
+   "why": "tracking error 21.4 deg for 0.6s (blocked, collision or lost torque?)"
+  }
+ ],
+ "outcome": "aborted: tracking error 21.4 deg for 0.6s (blocked, collision or lost torque?)",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 1426254,
+   "frames": 61,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 281
+  },
+  "joints.jsonl": {
+   "bytes": 7600
+  },
+  "overhead.mp4": {
+   "bytes": 2275321,
+   "frames": 61,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 1317827,
+   "frames": 61,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": [
+  "[Elbow] and held. Log: `runs/20261121_130855/`.",
+  "[Elbow] | failed hover run 20261121_130855 | 23.8 deg/s (runner) | 21.4 deg | (not logged) | aborted |"
+ ]
+}

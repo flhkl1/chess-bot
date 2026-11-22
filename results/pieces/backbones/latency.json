@@ -1,0 +1,118 @@
+{
+ "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+ "threads": 8,
+ "rows": [
+  {
+   "name": "dinov2_s",
+   "params_M": 22.5,
+   "fp16_MB": 45,
+   "cpu_ms_per_board": 1026.4,
+   "gpu_ms_per_board": 31.6,
+   "gpu_peak_GB": 0.29
+  },
+  {
+   "name": "dinov2_b",
+   "params_M": 87.4,
+   "fp16_MB": 175,
+   "cpu_ms_per_board": 3537.1,
+   "gpu_ms_per_board": 98.4,
+   "gpu_peak_GB": 0.78
+  },
+  {
+   "name": "dinov2_l",
+   "params_M": 305.4,
+   "fp16_MB": 611,
+   "cpu_ms_per_board": 12234.9,
+   "gpu_ms_per_board": 311.2,
+   "gpu_peak_GB": 2.15
+  },
+  {
+   "name": "dinov2_g",
+   "params_M": 1138.1,
+   "fp16_MB": 2276,
+   "cpu_ms_per_board": 44366.8,
+   "gpu_ms_per_board": 1055.5,
+   "gpu_peak_GB": 7.4
+  },
+  {
+   "name": "dinov3_s",
+   "params_M": 22.0,
+   "fp16_MB": 44,
+   "cpu_ms_per_board": 716.5,
+   "gpu_ms_per_board": 31.5,
+   "gpu_peak_GB": 4.62
+  },
+  {
+   "name": "dinov3_b",
+   "params_M": 86.4,
+   "fp16_MB": 173,
+   "cpu_ms_per_board": 2600.9,
+   "gpu_ms_per_board": 93.8,
+   "gpu_peak_GB": 0.74
+  },
+  {
+   "name": "dinov3_l",
+   "params_M": 304.1,
+   "fp16_MB": 608,
+   "cpu_ms_per_board": 10060.4,
+   "gpu_ms_per_board": 299.5,
+   "gpu_peak_GB": 2.08
+  },
+  {
+   "name": "siglip2_b",
+   "params_M": 93.7,
+   "fp16_MB": 187,
+   "cpu_ms_per_board": 2433.7,
+   "gpu_ms_per_board": 73.2,
+   "gpu_peak_GB": 1.25
+  },
+  {
+   "name": "siglip2_l",
+   "params_M": 317.0,
+   "fp16_MB": 634,
+   "cpu_ms_per_board": 9136.9,
+   "gpu_ms_per_board": 233.8,
+   "gpu_peak_GB": 2.13
+  },
+  {
+   "name": "clip_l",
+   "params_M": 304.2,
+   "fp16_MB": 608,
+   "cpu_ms_per_board": 12182.5,
+   "gpu_ms_per_board": 295.2,
+   "gpu_peak_GB": 2.14
+  },
+  {
+   "name": "eva02_b",
+   "params_M": 86.6,
+   "fp16_MB": 173,
+   "cpu_ms_per_board": 3438.1,
+   "gpu_ms_per_board": 147.1,
+   "gpu_peak_GB": 1.25
+  },
+  {
+   "name": "eva02_l",
+   "params_M": 304.3,
+   "fp16_MB": 609,
+   "cpu_ms_per_board": 14271.7,
+   "gpu_ms_per_board": 475.6,
+   "gpu_peak_GB": 2.27
+  },
+  {
+   "name": "convnextv2_b",
+   "params_M": 88.2,
+   "fp16_MB": 176,
+   "cpu_ms_per_board": 3796.8,
+   "gpu_ms_per_board": 194.7,
+   "gpu_peak_GB": 1.25
+  },
+  {
+   "name": "convnextv2_l",
+   "params_M": 197.2,
+   "fp16_MB": 394,
+   "cpu_ms_per_board": 9056.7,
+   "gpu_ms_per_board": 335.1,
+   "gpu_peak_GB": 2.07
+  }
+ ]
+}

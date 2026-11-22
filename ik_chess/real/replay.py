@@ -12,18 +12,21 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
         self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
         self.grip_squeeze = grip_squeeze
+        self.near_floor_mm = float(near_floor_mm)      # near-piece phases (kinds other than move / park): abort when the high-passed deviation exceeds max(this, half the planned clearance there); 0 = OFF. OFF by default: on the 33 logged real runs the high-passed deviation in the near-board / jaw-active windows is 12-17 mm on every clean full run (5 mm trips them all), see scripts/nov21_replay_check.py
+        self.stall_guard_mm, self.stall_t = float(stall_guard_mm), float(stall_t)      # stall guard: |high-passed joint error| (EMA time constant stall_t) mapped to mm above this = hold and abort (0 = off). Calibrated on the team's logs: clean runs <= 25 mm, the 130855 elbow stall 56 mm+
+        self.expected_lag = expected_lag               # () -> callable(q5) -> expected standing lag (rad) of the 5 arm joints at the PLANNED pose (servo model), or None: the pacing / cross-track reference is the EXPECTED measured pose
         self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
         self.trim_log = []
         self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
         self.paced_s = 0.0                            # seconds of schedule delay added by pacing
-        self.last_dev_mm = self.max_dev_mm = 0.0
+        self.last_dev_mm = self.max_dev_mm = self.max_hp_mm = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
         self.scale, self.track_tol, self.track_time = time_scale, track_tol, track_time
         self.seg_timeout, self.grip_margin = segment_timeout, grip_margin
@@ -102,6 +105,15 @@ class Replayer:
             out = q_send
         return out
 
+    def _clear_mm(self, plan, s):
+        c = getattr(plan, "clear_m", None)
+        if c is None:
+            return 0.0
+        i = int(s)
+        w = np.asarray(c)[max(0, i - 10):i + 11]
+        w = w[np.isfinite(w)]
+        return 1000.0 * float(w.min()) if len(w) else 0.0
+
     def _bound_mm(self, plan, s):
         """Allowed deviation (mm) off the planned configuration at schedule time s: min(pace_mm, half the PLANNED clearance there), never below pace_floor_mm
         (a grasp is planned at ~0 clearance to the piece it takes; the floor keeps the pacing from stalling the arm there)."""
@@ -123,11 +135,15 @@ class Replayer:
         t_next, bad_since = self.clock(), None
         traj = np.asarray(plan.traj, float)
         n = len(traj)
-        pace = self.points_of is not None and self.pace_mm > 0
+        pace = self.points_of is not None and (self.pace_mm > 0 or self.stall_guard_mm > 0)
         base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
         s, rate, at_min = 0.0, 1.0, 0.0
         pending = sorted(ck)
+        from .phases import plan_phases
+        phases = plan_phases(plan, lambda q5: float(self.tcp_of(q5)[2]))             # phase tag of every tick, written into the log on every tick (no flag)
         corr, prev_q, qm = np.zeros(6), None, None
+        ema = None
+        lagp = None if self.expected_lag is None else self.expected_lag()
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         kinds = getattr(plan, "kinds", None)
         err_hist = []
@@ -175,7 +191,7 @@ class Replayer:
             self.sleep(max(0.0, t_next - self.clock()))
             qm = self.d.read_q()
             for h in self.hooks:
-                h("tick", (i, q, qm))
+                h("tick", (i, q, qm, phases[min(i, len(phases) - 1)]))
             err = np.abs(qm[:5] - q[:5]).max()
             if err > self.track_tol:
                 bad_since = bad_since or self.clock()
@@ -188,16 +204,10 @@ class Replayer:
                 _, hold, label = ck[pending.pop(0)]
                 self.sleep(0.4)
                 jaw = float(self.d.read_q()[5])
-                # holding = the jaw stalled clearly short of where it was told to close. The twin's stall angle `hold`
-                # alone is not a reliable reference: on 2026-11-21 15:24 the real jaw held the queen at -3.1 deg, 0.8 deg
-                # PAST the twin's -2.3 (pads, percent gripper mapping), and "hold + margin" called it a miss. Misses
-                # closed to -9.4 (the command). Threshold: halfway between the twin's stall and the closing command.
-                thr = hold + self.grip_margin
-                if hold - float(q[5]) > 2 * self.grip_margin:          # the plan squeezes well past the stall
-                    thr = min(thr, 0.5 * (hold + float(q[5])))
-                # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the
-                # plan began to close (15:36: a false contact held it at 4.8 deg, 1 deg from open, and that passed;
-                # real grasps of the queen closed 7-9 deg)
+                # holding = the jaw stopped MORE THAN 2 deg SHORT of the closing command. Real data (game 1, 2026-11-21): every miss ended at -9.25 deg with the command at -9.74; every hold ended between -1.9 and -4.9. The older
+                # midpoint-between-stall-and-command rule called a round knight a miss, and the twin's own stall angle is no reference (the real jaw held the queen 0.8 deg PAST it, pads and percent gripper mapping).
+                thr = float(q[5]) + np.radians(2.0)
+                # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 checks.append((label, ok, jaw))
                 self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "
@@ -211,19 +221,33 @@ class Replayer:
                 # continuous time-scaling: the deviation (mm) of the TCP and every distal geom off the planned configuration AT THIS SCHEDULE TIME (standing offset removed), against
                 # min(pace_mm, half the planned clearance here). Over the bound, the schedule slows in proportion (rate = bound / deviation), so every joint slows together and the arm
                 # stays on the collision-checked path; the commanded stream is still the planned path, only later. The tracking abort above stays the backstop.
-                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(q[:5] - base), axis=1).max())
+                ref = q[:5] - base if self.expected_lag is None else q[:5] - (0.0 if lagp is None else lagp.lag(q[:5]) * (0.0 if self.comp is not None else 1.0))      # compensated command: the plan IS the expected measured pose; otherwise plan minus the model's lag
+                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(ref), axis=1).max())
                 bound = self._bound_mm(plan, s)
-                if dev > self.cross_track_mm:
+                if self.cross_track_mm > 0 and dev > self.cross_track_mm:
                     self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")
                 dev_eff = dev + 3.0 * max(0.0, dev - self.last_dev_mm)         # look 3 ticks ahead along the growth of the deviation: a lagging joint keeps falling behind for a few ticks after the rate drops
-                if dev_eff > bound:
+                if self.pace_mm > 0 and dev_eff > bound:
                     target = max(self.pace_min_rate, (bound / dev_eff) ** 2)       # quadratic: twice the bound runs the schedule at a quarter rate
+                if self.stall_guard_mm > 0:
+                    e_ = qm[:5] - ref
+                    a_ = dt / (self.stall_t + dt)
+                    ema = e_.copy() if ema is None else ema + a_ * (e_ - ema)
+                    hp_mm = 1000.0 * float(np.linalg.norm(self.points_of(ref + (e_ - ema)) - self.points_of(ref), axis=1).max())
+                    self.max_hp_mm = max(self.max_hp_mm, hp_mm)
+                    near = kinds is not None and kinds[min(i, len(kinds) - 1)] not in ("move", "park")
+                    lim_mm = self.stall_guard_mm
+                    if near and self.near_floor_mm > 0:         # tighter near pieces (only when enabled): a real block during a descent or release must not be pushed through for 40 mm of command
+                        lim_mm = min(lim_mm, max(self.near_floor_mm, 0.5 * self._clear_mm(plan, s)))
+                    self.last_hp_limit_mm = lim_mm
+                    if hp_mm > lim_mm:
+                        self.abort(f"stall: the arm is {hp_mm:.0f} mm off its expected pose beyond the slow droop (limit {lim_mm:.0f} mm{' near a piece' if near else ''}): a joint is not following (blocked, protection, overload)")
                 self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
                 rate = min(target, rate + 0.1)          # slow at once, recover gradually
                 if rate < 1.0:
                     self.paced_s += dt * (1.0 - rate)
-                at_min = at_min + dt if (dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
-                if s >= n - 1 and dev <= bound:
+                at_min = at_min + dt if (self.pace_mm > 0 and dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
+                if s >= n - 1 and (self.pace_mm <= 0 or dev <= bound):
                     break                          # the plan is over AND the arm has arrived (within the bound) at its end: the next step starts from the planned pose
                 if at_min > self.pace_giveup:
                     self.abort(f"the arm does not follow even at {self.pace_min_rate:.0%} speed: {dev:.1f} mm off the plan for {at_min:.1f} s (bound {bound:.1f} mm)")

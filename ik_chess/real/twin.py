@@ -19,8 +19,6 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
-from ik_chess import motion as _mo0  # noqa: E402
-_GRASP_H0 = dict(_mo0.GRASP_H)        # the planner's own table, before any Twin rewrote it (the grasp heights are global state: derive every Twin's preferred height from THIS, not from the previous Twin's choice)
 PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece before the arm goes up
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
@@ -45,6 +43,7 @@ class Plan:
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
+    clear_pred_m: np.ndarray | None = None  # planned clearance of the servo-model-PREDICTED path (droop + lag), per tick; None unless cfg.predicted_clearance
     kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
     @property
@@ -122,7 +121,8 @@ class RecSkills(Skills):
         steps = np.abs(np.diff(np.array([q_bot] + (side or []) + (up or [])), axis=0)).max(1) if up is not None else None
         smooth = steps is not None and steps[0] < 0.05 and steps.max() < 0.25
         if smooth and self.check_leaving(self.with_g(side + up, g)) >= MIN_CLEAR:
-            self._go(self.with_g(side + up, g))
+            self._go(self.with_g(side, g))               # TWO segments, each rest-to-rest: one blended trajectory rounded the corner between the slide and the lift and dipped the TCP (0.5 mm in the sim, amplified ~3x on the real arm by gravity)
+            self._go(self.with_g(up, g))
             self.release_retreat = "slide + straight up"
         else:
             self._go(self.with_g(qs[::-1], g))               # fallback: the place column reversed, not blended
@@ -139,10 +139,45 @@ class Twin:
         self.bm = board_model
 
         self.color = robot_color or cfg.robot_color
-        self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
-        self.grasp_report = self._choose_grasp_heights(cfg)
+        # this rig's jaw pads (rubber band over the printed pads since 2026-11-21 16:00): the simulator reads its pad
+        # friction (scene geoms AND the time law's slip limits) from IK_JAW_MU at build time; the default 0.3 is for bare
+        # printed pads, and at 0.3 the twin lost the pawn during the lift while the real rubber pads hold it
+        mu = (cfg.setup or {}).get("jaw_mu")
+        self._jaw_mu = None if mu is None else str(float(mu))
+        with self._own_jaw_mu():                     # scoped: another twin (a test, another rig) keeps its own value
+            self._build(cfg, board_model, robot_color, seed, hw_limits)
+
+    def _own_jaw_mu(self):
+        """This twin's pad friction in IK_JAW_MU while it builds its scene or plans (the time law reads it at call
+        time), and the previous value back afterwards: the setting must not leak into other twins in the process."""
+        import contextlib
+
+        @contextlib.contextmanager
+        def ctx():
+            if self._jaw_mu is None:
+                yield
+                return
+            prev = os.environ.get("IK_JAW_MU")
+            os.environ["IK_JAW_MU"] = self._jaw_mu
+            try:
+                yield
+            finally:
+                if prev is None:
+                    os.environ.pop("IK_JAW_MU", None)
+                else:
+                    os.environ["IK_JAW_MU"] = prev
+        return ctx()
+
+    def _build(self, cfg, board_model, robot_color, seed, hw_limits):
+        setup = dict(cfg.setup or {})
+        wh = setup.pop("wrist_housing", None)
+        if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
+            from .wrist_housing import housing_geoms
+            setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
+        self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
+        self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
-        self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
+        self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm, jaw_mu=(None if self._jaw_mu is None else float(self._jaw_mu)))      # per-world friction: the jaw geoms and the time law read THIS value
         self._widen_ranges_to_parking()
         if cfg.arm == "stock":
             # real stock servos: overload (80 % of stall for 200 ms) switches that joint's torque OFF (Unloading_Condition includes overload), so the time law plans to at most 0.6 of stall, never at the 0.8 threshold
@@ -152,13 +187,17 @@ class Twin:
             self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
             self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
+        if getattr(cfg, "predicted_clearance", False):
+            from .servo_model import predicted_measured
+            self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque)
         self.rec: list = []
-        self.mo = RecSkills(self.w, 0, speed=1.0)
+        self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=(self._gh_override if (self._gh_override or self.cfg.setup.get("grasp_height") == "table" or self.grasp_report) else "auto"))      # no profile chooser result and no table request: the core chooser's own "auto" (real-size sets); an empty dict would silently mean the table
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.rec_clr: list = [np.nan]
+        self.rec_clr_pred: list = [np.nan]
         self.rec_kind: list = ["move"]
-        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move"))))
+        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move")), self.rec_clr_pred.append(getattr(s, "cur_clr_pred", np.nan))))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m
@@ -171,6 +210,8 @@ class Twin:
         self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+        if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
+            self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
@@ -186,26 +227,28 @@ class Twin:
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
 
     def _choose_grasp_heights(self, cfg):
-        """Per-type grasp height from the measured radius profile (real/grasp_height.py): the whole pad contact inside a band of |slope| < 8 deg, nearest the planner's preferred height. `setup.grasp_h_frac` entries (the team's per-type fractions) only set the PREFERRED height (the choice is the feasible band nearest to it);
-        `setup.grasp_height: "table"` keeps the planner's table. Needs measured profiles (`setup.piece_profiles`)."""
+        """Per-type grasp height from the measured radius profile (ONE chooser, `ik_chess.grasp_height`; the real profile convention): the whole pad contact inside a band of |slope| < 8 deg, nearest the preferred height.
+        `setup.grasp_h_pref` (this rig's preferred fraction of the piece height per type) only steers the choice; an explicit `setup.grasp_h_frac` wins for its type (RecSkills.spec); `setup.grasp_height: "table"` keeps the
+        planner's table. Needs measured profiles (`setup.piece_profiles`). Returns (report, {type: height_m}); nothing process-global is touched: the heights go to this world's planner (`Motion.gh_override`)."""
         setup = cfg.setup or {}
         from ik_chess import motion as _mo
         from ik_chess.geometry import PIECE_SETS as _PS
-        _mo.GRASP_H.update(_GRASP_H0)
-        for t, f in (setup.get("grasp_h_frac") or {}).items():
-            _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
+        table = dict(_mo.GRASP_H)
+        for t, f in {**(setup.get("grasp_h_pref") or {}), **(setup.get("grasp_h_frac") or {})}.items():
+            table[t] = float(f) * _PS["kripner"][t]["h"]
         if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
-            return {}
-        from .grasp_height import choose_all
+            fr = {**(setup.get("grasp_h_pref") or {}), **(setup.get("grasp_h_frac") or {})}      # the planner's table, with the rig's fractions of the piece height where it names them (no profile chooser)
+            return {}, {t: float(f) * _PS[self.L.piece_set][t]["h"] for t, f in fr.items()}
+        from ik_chess.grasp_height import choose_all, overlap_slope, profile_samples, segment_slopes
         pset = self.L.piece_set
         kr = _PS["kripner"]
         pref = {}
         for t in kr:
-            g = _mo.GRASP_H[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
+            g = table[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
             pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
         rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
         explicit = {t: float(f) for t, f in (setup.get("grasp_h_frac") or {}).items()}        # the team's per-type fractions of the piece height: RecSkills.spec uses them, they win wherever set
-        from .grasp_height import overlap_slope, profile_samples, segment_slopes
+        out = {}
         for t, r in rep.items():
             r["source"] = "profile band"
             if t in explicit:
@@ -217,8 +260,8 @@ class Twin:
                 r["ok"] = r["slope_deg"] < float(setup.get("max_grasp_slope_deg", 8.0))
                 r["friction_margin_deg"] = float(np.degrees(np.arctan(float(setup.get("jaw_mu", 0.3))))) - r["slope_deg"]
                 continue
-            _mo.GRASP_H[t] = (r["height_m"] + (0.013 if t == "knight" else 0.0)) * kr[t]["h"] / _PS[pset][t]["h"]
-        return rep
+            out[t] = r["height_m"]
+        return rep, out
 
     def _widen_ranges_to_parking(self):
         """The team's parking pose (calib home_q_deg: wrist_flex -105.2 deg) lies beyond the URDF range of the sim's joints (+-95.1 deg): the arm really rests there, so a plan that STARTS there is legal.
@@ -281,8 +324,15 @@ class Twin:
         return np.vstack([self._pd.site_xpos[rb["site"]][None], self._pd.geom_xpos[cl.distal_g]])
 
     def _refiner(self, player, name, c):
+        """The planner's 'where does the piece really stand' hook: it unpacks (xy, score) and re-plans the descent on xy
+        when the score passes its threshold. Until 2026-11-21 17:20 this returned the bare xy, which unpacked as
+        est = x, score = y: a '238 mm shift' that the planner rejected, so EVERY grasp was planned at the square centre
+        and the cameras' measured positions were never used (the queen, 2-4 mm off centre, still worked; a pawn 6 mm
+        off was missed). Measured position -> score 1; none -> the believed centre with score 0 (no refinement)."""
         sq = self.L.square_of_xy(c)
-        return np.asarray(self._offsets.get(sq, c), float)
+        if sq in self._offsets:
+            return np.asarray(self._offsets[sq], float), 1.0
+        return np.asarray(c, float), 0.0
 
     def _begin(self, q_start, board, stash=False):
         """Twin state := real state. Pieces at their square centres (or refined positions), arm at the measured pose."""
@@ -300,11 +350,13 @@ class Twin:
         self.srv.set_pose(q_start)
         self.rec.clear()
         self.rec_clr[:] = []
+        self.rec_clr_pred[:] = []
         self.rec_kind[:] = []
         self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
         self.rec_clr.append(np.nan)
+        self.rec_clr_pred.append(np.nan)
         self.rec_kind.append("move")
         self.mo.held = None
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
@@ -317,6 +369,8 @@ class Twin:
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
         if len(self.rec_kind) == len(self.rec):
             plan_.kinds = list(self.rec_kind)
+        if getattr(self.cfg, "predicted_clearance", False) and len(self.rec_clr_pred) == len(self.rec):
+            plan_.clear_pred_m = np.array(self.rec_clr_pred, float)
         return plan_
 
     # -- poses -----------------------------------------------------------------------------------
@@ -329,7 +383,7 @@ class Twin:
         return self.mo.ready_pose().copy()
 
     # -- plans -----------------------------------------------------------------------------------
-    def plan_move(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None, clock=True) -> Plan:
+    def _plan_move_impl(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None, clock=True) -> Plan:
         """Plan one full move (pick/place, capture, castling, en passant, promotion, clock) on the twin."""
         t0 = time.time()
         self._offsets = dict(offsets or {})
@@ -344,7 +398,7 @@ class Twin:
         # the twin's `ok` also demands a clean knock check; surface its verdict
         return self._finish(name, t0, res.ok, f"{res.phase}: {res.why}" if not res.ok else "", res)
 
-    def plan_hover(self, board: chess.Board, squares, q_start, height=None, empty=False) -> Plan:
+    def _plan_hover_impl(self, board: chess.Board, squares, q_start, height=None, empty=False) -> Plan:
         """Move the closed jaw above each square at `height` (TCP above the board surface), never descending
         below it and never changing the gripper. `empty=True` plans against an empty board (so a low height is allowed)."""
         t0 = time.time()
@@ -387,7 +441,7 @@ class Twin:
             return self._finish("hover", t0, False, str(e))
         return self._finish(f"hover {' '.join(squares) if len(squares) < 6 else f'{len(squares)} squares'}", t0)
 
-    def plan_leave_home(self, q_start, board=None) -> Plan:
+    def _plan_leave_home_impl(self, q_start, board=None) -> Plan:
         t0 = time.time()
         self._offsets = {}
         self._begin(q_start, board or chess.Board())
@@ -400,7 +454,7 @@ class Twin:
             return self._finish("leave home", t0, False, str(e))
         return self._finish("leave home", t0)
 
-    def plan_go_home(self, q_start, board=None) -> Plan:
+    def _plan_go_home_impl(self, q_start, board=None) -> Plan:
         t0 = time.time()
         self._offsets = {}
         self._begin(q_start, board or chess.Board())
@@ -410,7 +464,7 @@ class Twin:
             return self._finish("go home", t0, False, str(e))
         return self._finish("go home", t0)
 
-    def plan_joint_move(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
+    def _plan_joint_move_impl(self, q_goal, q_start, board=None, name="joint move", speed=0.5, empty=False) -> Plan:
         """Straight joint-space move (rest <-> ready), collision-checked against the twin scene. `empty=True`: no
         pieces on the board (they are parked far away, as in plan_hover)."""
         t0 = time.time()
@@ -426,7 +480,7 @@ class Twin:
         self.srv.wait(0.3)
         return self._finish(name, t0)
 
-    def plan_tcp_jog(self, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15) -> Plan:
+    def _plan_tcp_jog_impl(self, q_start, target_xyz, tilt=0.0, yaw=None, speed=0.15) -> Plan:
         """Small straight Cartesian move to target_xyz (touch / teach steps). IK-checked, no collision check:
         only used by the operator-driven touch steps, in slow mode, with the workspace box active."""
         t0 = time.time()
@@ -445,3 +499,51 @@ class Twin:
         self.srv.follow(self.mo.with_g(qs, q0[5]), speed)
         self.srv.wait(0.2)
         return self._finish("jog", t0)
+
+
+def _plan_move_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_move_impl(*a, **k)
+
+
+Twin.plan_move = _plan_move_scoped
+
+
+def _plan_hover_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_hover_impl(*a, **k)
+
+
+Twin.plan_hover = _plan_hover_scoped
+
+
+def _plan_leave_home_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_leave_home_impl(*a, **k)
+
+
+Twin.plan_leave_home = _plan_leave_home_scoped
+
+
+def _plan_go_home_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_go_home_impl(*a, **k)
+
+
+Twin.plan_go_home = _plan_go_home_scoped
+
+
+def _plan_joint_move_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_joint_move_impl(*a, **k)
+
+
+Twin.plan_joint_move = _plan_joint_move_scoped
+
+
+def _plan_tcp_jog_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_tcp_jog_impl(*a, **k)
+
+
+Twin.plan_tcp_jog = _plan_tcp_jog_scoped

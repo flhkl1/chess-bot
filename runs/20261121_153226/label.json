@@ -1,0 +1,88 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_153226",
+ "kind": "session",
+ "started": "2026-11-21 15:32:26",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 44.6,
+ "activity": "relocate",
+ "plans": [
+  {
+   "t": 1.141,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 7.493,
+   "name": "move d5a2",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [],
+ "outcome": "completed",
+ "verify": [
+  {
+   "t": 44.646,
+   "ok": false,
+   "unexpected": [
+    "d4",
+    "e6",
+    "d7",
+    "e7",
+    "d8",
+    "e8",
+    "f8"
+   ],
+   "missing": [
+    "a2"
+   ]
+  }
+ ],
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 16077580,
+   "frames": 758,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 392
+  },
+  "joints.jsonl": {
+   "bytes": 130371
+  },
+  "overhead.mp4": {
+   "bytes": 24984707,
+   "frames": 758,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 31352223,
+   "frames": 758,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": [
+  "[Grasping the queen (15:17-15:30)] 15:32 (`runs/20261121_153226/`): \"holding a piece\", but the squeeze limit never engaged (it waited for the jaw to be"
+ ]
+}

@@ -36,6 +36,8 @@ class Config:
     wrist_stop_margin_deg: float = 3.0     # the planner keeps wrist_flex at least this far from its stop (pushing into a stop saturates the load: overload protection, which may LATCH, #141); tilts the gripper instead
     torque_limit_expected: dict = field(default_factory=lambda: {"shoulder_pan": 1000, "shoulder_lift": 1000, "elbow_flex": 1000, "wrist_flex": 1000, "wrist_roll": 1000})   # pre-flight: live Torque_Limit per servo (the gripper is not checked)
     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
+    wrist_roll_max_deg: float | None = None  # upper wrist-roll limit for planner AND safety (planner frame, deg): a backstop
+                                           # for the wrist camera housing (real/wrist_housing.py); None = the model's range
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP
@@ -46,6 +48,14 @@ class Config:
     sag_gain_rad_per_nm: tuple = ()        # sag pre-compensation (#141/#142): command = planned + gain * gravity torque at the planned pose, 5 joints; () = off. Fitted on runs/20261121_134027 (scripts/nov21_sag_fit.py)
     sag_mode: str = "height"               # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
+    expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
+    predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
+    stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
+    per_segment_timing: bool = False       # time-scale each stretch under the per-joint caps instead of the whole plan (default OFF until validated)
+    near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
+    clearance_aware_speed: bool = False    # time-scale each stretch so the PREDICTED real deviation (servo model x uncertainty) stays under half the planned clearance (real/speedlaw.py); default OFF until validated on the arm
+    speed_uncertainty: float = 1.5         # multiplier on the predicted deviation (the model is a fit to two sessions)
+    speed_refuse_unsafe: bool = False      # refuse a plan whose droop alone exceeds half its clearance somewhere (no slowdown helps there)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
     cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
     pace_floor_mm: float = 1.0             # the bound never drops below this (a grasp is planned at ~0 clearance to its own piece)
@@ -62,6 +72,8 @@ class Config:
     grip_stall_margin_rad: float = 0.025   # grasp check: holding if the jaw stops above min(planned squeeze + this, halfway to the closing command)
     time_scale: float = 1.0                # 1 = planner speed; --slow forces <= 0.25
     hover_height_m: float = 0.092          # TCP height above the board for --hover (clears a king)
+    adopt_rest_deg: float = 8.0            # a resting arm this close to home_q_deg parks where it is for the run (no snap into the stops)
+    wrist_look_height_m: float = 0.092     # TCP height of the hover the wrist camera looks at a piece from (relocate)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
     home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
@@ -80,7 +92,11 @@ class Config:
 
     def __post_init__(self):
         if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
-            self.workspace_z_m = (0.002, 0.34)     # the long-arm planner transits at 0.303 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+            self.workspace_z_m = (0.002, 0.40)     # the extended/long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+        if self.arm == "stock" and self.stall_guard_mm == 0.0 and self.pace_mm == 3.0 and self.cross_track_mm == 10.0:
+            # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
+            # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.
+            self.stall_guard_mm, self.pace_mm, self.cross_track_mm = 40.0, 0.0, 0.0
         if self.arm == "stock" and self.max_speed_rad_s == 1.6:
             self.max_speed_rad_s = 0.8      # the long arm's 1.6 rad/s default asked the stock wrist for 92 deg/s: overload, torque OFF (2026-11-21). A stock arm never runs at it.
 

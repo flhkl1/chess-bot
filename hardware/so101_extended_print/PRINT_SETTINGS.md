@@ -7,7 +7,7 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 
 | Setting | Value | Why / source |
 | --- | --- | --- |
-| Material | **PLA (PLA+ is what upstream tested)** | Upstream: "Material: PLA+". PLA is stiffer than PETG, which matters for 260 mm levers; the arm sits indoors, so heat creep is not an issue. PETG is a fallback if PLA is unavailable, but it strings, and it shrinks the servo pockets more, so re-run the fit gauge first. |
+| Material | **PLA only (user decision 2026-11-20; PLA+ is what upstream tested)** | PLA is stiffer than PETG, which matters for 280 mm levers. **Heat is NOT a non-issue:** a servo case reaches 60-70 C near stall and PLA softens at 54-57 C, so the pocket wall must stay below 45 C (test T7, hard gate, `docs/USER_CHECKLIST.md`), and PLA creeps under the constant spring load (T5). No fallback plastic. |
 | Nozzle | 0.4 mm (both Supernode printers) | Upstream: 0.4 mm at 0.2 mm layers, or 0.6 mm at 0.4 mm |
 | Layer height | **0.20 mm** | upstream |
 | Walls / perimeters | **4** (upstream does not say; Orca default is 2) | Our addition. The screw bosses and servo pockets are thin; 4 walls make them solid. Costs a little filament. |
@@ -16,7 +16,7 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 | Supports | **Yes, tree (Orca "tree(auto)"), overhang threshold 45 degrees, support everywhere (not just build plate)**. In PrusaSlicer: Supports on, "Everywhere", threshold 45 | Upstream: "supports everywhere but ignore slopes greater than 45 degrees to the horizontal" |
 | Supports in screw holes | **None in the horizontal screw holes** | Upstream: "no supports in the screw holes with horizontal axes". The CLI cannot do this for you. In the slicer paint a support blocker over each small horizontal hole, or clear the holes afterwards with a 2.5 mm drill bit by hand. |
 | Brim | none | big flat first layer. If a corner lifts (PLA, cold bed, draught), add a 5 mm brim. |
-| PETG | only for small parts that sit next to hot servos (a servo case reaches 60-70 C near stall; PLA softens at about 55-60 C), not for the links | PETG has E of about 1.9 GPa and deflects about 1.6x more than PLA, so it is the wrong choice for the long plates (57 mm study, #31) |
+| PETG / ASA / CF-nylon | **not used** (user decision 2026-11-20: PLA only); the study that compared them is `MATERIALS.md` (history) | - |
 | Orientation | as in `stl/` (the renders in `results/print_kit/feh/`), already on the bed | Stock parts: orientation taken from upstream's own print file. Long links: laid flat on the 24.5 mm face; our script picked the face with the least overhang. |
 | Bed adhesion | X1C textured PEI: nothing. MK3S+ smooth sheet: thin glue stick (upstream suggests it) | |
 | Cooling / speed | printer defaults for PLA | |

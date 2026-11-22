@@ -125,6 +125,23 @@ def test_grasp_checkpoint_miss_aborts_hit_passes():
     assert miss.holds == 1
 
 
+def test_grasp_check_uses_where_an_empty_jaw_ends():
+    """Game 1 (2026-11-21 18:48): the knight, turned sideways, stopped the jaw at -6.4 deg; the twin expected -0.8 (a round
+    knight) and the plan closed to -9.74, so the old midpoint (-5.3) called it a miss. Real empty closes ended at -9.25."""
+    traj = ramp(n=80)
+    traj[:, :5] = traj[0, :5]
+    traj[:, 5] = np.r_[np.linspace(np.radians(4.4), np.radians(-9.74), 50), np.full(30, np.radians(-9.74))]
+    ck = [(70, np.radians(-0.8), "grasp N")]
+    held = MockDriver(traj[0], piece_jaw=np.radians(-6.4))
+    assert make(held).run(plan_of(traj, ck))[0][1] is True
+    empty = MockDriver(traj[0])                                  # follows the command to -9.74
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        make(empty).run(plan_of(traj, ck))
+    nearly = MockDriver(traj[0], piece_jaw=np.radians(-8.5))    # 1.2 deg short of fully closed: not a hold
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        make(nearly).run(plan_of(traj, ck))
+
+
 def test_timeout():
     traj = ramp(n=300)
     d = MockDriver(traj[0])
@@ -421,3 +438,186 @@ def test_grip_squeeze_limited_after_contact():
     sent = np.array(d.sent)[:, 5]
     assert sent[60:90].min() > -0.05 - np.radians(1.0) - 0.02      # held ~1 deg past contact, not driven to -0.17
     assert sent[-1] > 0.15                                          # released when the plan opens the jaw
+
+
+def _gt(q5):
+    return np.array([0.0, 3.0, 2.0, 0.4, 0.0])            # a stand-in gravity torque (N m)
+
+
+def test_a_sagging_arm_is_not_a_cross_track_deviation_with_the_servo_model_reference_compensation_on_or_off():
+    """The team could not validate the sag feed-forward on the mock: it followed the command exactly, so the whole feed-forward showed up as deviation. With a mock that sags like the real arm (servo model) the reference is the
+    EXPECTED measured pose: no false cross-track abort with the compensation off or on; without the model reference the droop (13 deg on joint 1 here) IS flagged (the check still catches a real deviation)."""
+    from real.servo_model import LagPredictor, sagging_driver
+    traj = _two_joint_ramp(n=120, dq=0.4)
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * len(traj)
+
+    def run(expected, comp_on):
+        d = sagging_driver(traj[0], _gt)
+        comp = None
+        if comp_on:
+            lp = LagPredictor(_gt, DT)
+            comp = lambda q: np.asarray(q, float) + np.r_[lp.lag(np.asarray(q, float)[:5]), 0.0]      # noqa: E731
+        r = make(d, points_of=pts, pace_mm=3.0, cross_track_mm=10.0, comp=comp,
+                 expected_lag=(lambda: LagPredictor(_gt, DT)) if expected else None)
+        r.run(plan)
+        return r, d
+    with pytest.raises(SafetyAbort, match="cross-track|tracking"):
+        run(False, False)                                    # the droop alone trips the check when the reference ignores it
+    r, d = run(True, False)
+    assert r.max_dev_mm < 10.0 and r.paced_s < 1.0, (r.max_dev_mm, r.paced_s)
+    r, d = run(True, True)
+    assert r.max_dev_mm < 10.0 and r.paced_s < 1.0, (r.max_dev_mm, r.paced_s)
+    end = np.array(d.history[-1] if hasattr(d, "history") and d.history else d.q)
+    assert abs(d.q[1] - traj[-1, 1]) < np.radians(1.5), "with the compensation on the sagging arm ends on the plan"
+
+
+def _dev_plan(n=200, dq=0.6, tight=(80, 120), tight_mm=6.0, free_mm=50.0):
+    traj = _two_joint_ramp(n=n, dq=dq)
+    plan = plan_of(traj)
+    c = np.full(n, free_mm / 1000.0)
+    c[tight[0]:tight[1]] = tight_mm / 1000.0
+    plan.clear_m = c
+    plan.kinds = ["move"] * n
+    return plan
+
+
+def test_clearance_aware_speed_slows_only_where_the_planned_clearance_is_small():
+    from real.speedlaw import clearance_aware_retime, predicted_deviation_mm
+    gt = lambda q5: np.array([0.0, 0.05, 0.03, 0.0, 0.0])      # noqa: E731  small gravity torque: the droop alone fits the budget
+    plan = _dev_plan()
+    new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
+    assert rep.unsafe_static_ticks == 0 and rep.min_rate < 0.6 and rep.duration_after_s > rep.duration_before_s
+    # free space stays at full speed: the first ticks are spaced exactly like the original
+    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(plan.traj[:20, 1]), atol=1e-9)
+    # inside the tight stretch the predicted deviation now fits half the clearance (3 mm)
+    stat, dyn = predicted_deviation_mm(new.traj, new.dt, gt, pts, 1.5)
+    mid = slice(int(0.35 * len(new.traj)), int(0.55 * len(new.traj)))
+    c_new = 1000 * np.asarray(new.clear_m)
+    tight = c_new[mid] < 10
+    assert tight.any() and ((stat + dyn)[mid][tight] <= 0.5 * c_new[mid][tight] + 0.3).all()
+    assert new.clear_m is not None and len(new.clear_m) == len(new.traj) == len(new.kinds)
+
+
+def test_when_the_droop_alone_exceeds_half_the_clearance_no_slowdown_is_claimed_to_help():
+    from real.speedlaw import clearance_aware_retime
+    gt = lambda q5: np.array([0.0, 40.0, 30.0, 0.0, 0.0])      # noqa: E731  a large droop (static)
+    plan = _dev_plan(tight_mm=4.0)
+    new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
+    assert rep.unsafe_static_ticks > 0 and rep.worst_static_mm > 2.0, "the speed law must REPORT the ticks it cannot make safe"
+
+
+def test_stall_guard_aborts_a_stalled_joint_but_not_a_drooping_arm():
+    """Calibrated on the team's logs: clean runs <= 25 mm of high-passed deviation, the 130855 elbow stall 56 mm+. A sagging arm (slow droop) does not trip it; a joint that stops following does, with the pacing off."""
+    from real.servo_model import sagging_driver
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * len(traj)
+    d = sagging_driver(traj[0], lambda q5: np.array([0.0, 1.0, 0.8, 0.1, 0.0]))
+    r = make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0)
+    r.run(plan)
+    assert r.max_hp_mm < 40.0
+    d2 = MockDriver(traj[0], fail_after=60)                  # a joint stops following at tick 60
+    with pytest.raises(SafetyAbort, match="stall"):
+        make(d2, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0).run(plan)
+    assert d2.holds == 1
+
+
+@pytest.mark.parametrize("jaw_deg,holds", [(-9.25, False), (-9.4, False), (-1.9, True), (-3.1, True), (-4.9, True), (-7.8, False), (-7.6, True)])
+def test_grip_check_rule_from_the_real_game(jaw_deg, holds):
+    """Real data: every miss ended at -9.25 deg with the command at -9.74; every hold between -1.9 and -4.9; a round knight was falsely called a miss by the midpoint rule. A jaw that stopped more than 2 deg short of the
+    closing command is holding something."""
+    n = 60
+    traj = np.zeros((n, 6))
+    traj[:, 5] = np.linspace(0.6, np.radians(-9.74), n)                # the jaw closes to the command
+    plan = plan_of(traj, ck=[(n - 1, np.radians(-2.3), "grasp knight")])
+    d = MockDriver(traj[0], lag=1.0, piece_jaw=np.radians(jaw_deg))
+    r = make(d)
+    if holds:
+        r.run(plan)
+    else:
+        with pytest.raises(SafetyAbort, match="closed on nothing"):
+            r.run(plan)
+
+
+def test_per_segment_timing_slows_only_the_fast_stretch_and_respects_every_cap():
+    """The first real game: one stretch over the 0.8 rad/s cap slowed the whole plan to x0.24. Per-segment scaling keeps the slow parts at full speed; no joint ever exceeds its cap."""
+    from real.safety import retime_per_segment
+    n = 300
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.concatenate([np.linspace(0, 0.2, 100), np.linspace(0.2, 1.4, 50), np.linspace(1.4, 1.5, 150)])      # one fast stretch in the middle
+    traj[:, 5] = 0.3
+    l = lim()
+    l.max_speed = 0.8
+    plan = plan_of(traj)
+    new, uniform_s, seg_s = retime_per_segment(plan, l)
+    assert seg_s < 0.75 * uniform_s, (seg_s, uniform_s)
+    v = np.abs(np.diff(new.traj[:, :5], axis=0)).max() / DT
+    assert v <= 0.8 + 1e-6, v
+    # the slow parts are untouched: the first ticks are spaced exactly as planned
+    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(traj[:20, 1]), atol=1e-9)
+    assert abs(new.traj[-1, 1] - 1.5) < 1e-9
+
+
+def test_near_piece_guard_is_tighter_than_the_free_space_guard():
+    """A real block during a descent / release must not be pushed through for 40 mm of command: near pieces the limit is max(5 mm, half the planned clearance); in free space it stays 40 mm. A deviation of 15 mm trips it
+    near a piece and not in free space."""
+    def run(kind):
+        n = 200
+        traj = _two_joint_ramp(n=n, dq=0.5)
+        plan = plan_of(traj)
+        plan.kinds = [kind] * n
+        plan.clear_m = np.full(n, 0.004)                        # 4 mm planned clearance: the floor (5 mm) applies
+        d = MockDriver(traj[0], fail_after=70)                   # a joint stops following at tick 70
+        make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0, near_floor_mm=5.0).run(plan)
+    with pytest.raises(SafetyAbort, match="near a piece"):
+        run("approach")
+    try:
+        run("move")
+    except SafetyAbort as e:
+        assert "near a piece" not in str(e)
+
+
+def test_real_arm_safety_defaults_stall_guard_on_absolute_pacing_and_cross_track_off():
+    """Decided on the 33 logged real runs: on a stock arm the stall guard (40 mm high-passed) is ON; the 3 mm pacing bound and the 10 mm absolute cross-track abort are OFF (they trip on clean real runs). Other arms keep the old defaults."""
+    c = Config(arm="stock")
+    assert c.stall_guard_mm == 40.0 and c.pace_mm == 0.0 and c.cross_track_mm == 0.0
+    e = Config(arm="extended")
+    assert e.stall_guard_mm == 0.0 and e.pace_mm == 3.0 and e.cross_track_mm == 10.0
+    rig = Config.load(None)
+    assert rig.stall_guard_mm == 40.0 and rig.pace_mm == 0.0 and rig.cross_track_mm == 0.0
+
+
+def test_every_tick_is_tagged_with_a_phase_and_the_hook_receives_it():
+    """Phase-tagged logging (no flag): the replayer hands (i, q_cmd, q_meas, phase) to the hooks on every tick; the recorder writes it into joints.jsonl."""
+    from real.phases import PHASES
+    n = 100
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.linspace(0, 0.3, n)
+    traj[:, 5] = 0.6
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * 40 + ["approach"] * 60
+    seen = []
+    d = MockDriver(traj[0], lag=1.0)
+    r = make(d)
+    r.hooks.append(lambda kind, x: seen.append(x) if kind == "tick" else None)
+    r.run(plan)
+    assert len(seen) == n and all(len(x) == 4 and x[3] in PHASES for x in seen)
+    assert {x[3] for x in seen} >= {"transit", "approach"}
+
+
+def test_plan_phases_synthetic_pick_and_place_covers_close_lift_carry_place_release_retreat():
+    from real.phases import plan_phases
+    n = 300
+    traj = np.zeros((n, 6))
+    z = np.concatenate([np.linspace(0.12, 0.02, 60), np.full(30, 0.02), np.linspace(0.02, 0.10, 40), np.full(40, 0.10), np.linspace(0.10, 0.02, 50), np.full(30, 0.02), np.linspace(0.02, 0.12, 50)])
+    traj[:, 1] = z                                                                   # the stub FK below reads the TCP height from joint 1
+    jaw = np.concatenate([np.full(60, 0.6), np.linspace(0.6, -0.17, 30), np.full(160, -0.17), np.linspace(-0.17, 0.6, 20), np.full(30, 0.6)])
+    traj[:, 5] = jaw
+    kinds = ["approach"] * 90 + ["carry"] * 120 + ["carry"] * 30 + ["retreat"] * 60
+    plan = plan_of(traj, ck=[(89, -0.17, "grasp pawn")])
+    plan.kinds = kinds
+    ph = plan_phases(plan, lambda q5: float(q5[1]))
+    got = set(ph)
+    assert {"approach", "descent", "close", "lift", "carry", "place", "release", "retreat"} <= got, got
+    assert ph[0] == "approach" and ph[-1] == "retreat"

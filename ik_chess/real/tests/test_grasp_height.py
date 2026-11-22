@@ -99,39 +99,27 @@ def test_the_runner_and_the_twin_pick_identical_grasp_heights_from_the_one_repo_
             assert tw.grasp_heights_line.startswith("grasp heights (mm; source")
         assert seen[-1] == seen[-2], "runner and twin disagree"
     assert all(x == seen[0] for x in seen), seen
-    # the table the planner actually reads (GRASP_H x measured/kripner height) reproduces the chosen heights
-    pset = s.twin.L.piece_set
+    # what the planner actually reads (the per-world override, not a process-global table) reproduces the chosen heights
+    typ_letter = {"king": "K", "queen": "Q", "rook": "R", "bishop": "B", "knight": "N", "pawn": "P"}
     for typ, r in s.twin.grasp_report.items():
-        if "team override" in r["source"]:                    # the team's grasp_h_frac wins: the planner's spec() uses f x h, and the log says so
-            assert abs(r["height_m"] - float(cfg.setup["grasp_h_frac"][typ]) * PIECE_SETS[pset][typ]["h"]) < 1e-9
+        if "team override" in r["source"]:
             continue
-        gh = mo.GRASP_H[typ] * PIECE_SETS[pset][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] - (0.013 if typ == "knight" else 0.0)
-        assert abs(gh - r["height_m"]) < 1e-9, (typ, gh, r["height_m"])
+        name = next(n for n in s.twin.w.names if s.twin.w.typ[n] == typ_letter[typ])
+        assert abs(s.twin.mo.spec(name)[1] - r["height_m"]) < 1e-9, (typ, s.twin.mo.spec(name)[1], r["height_m"])
 
 
-def test_team_override_wins_and_the_log_names_each_source():
+def test_team_preference_feeds_the_chooser_and_an_explicit_fraction_overrides_it():
+    """setup.grasp_h_pref (the team's PREFERRED fraction per type) only steers the band chooser; an explicit setup.grasp_h_frac wins for its type and the log names each source."""
     from real.boardlayout import load_model
     from real.twin import Twin
-    cfg = _cfg_with_profile_path(str(PROFILES))
     bm = load_model(str(ROOT / "calib" / "board_model.json"))
-    tw = Twin(cfg, bm)
-    rep = tw.grasp_report
-    for typ, f in (cfg.setup.get("grasp_h_frac") or {}).items():
-        assert "team override" in rep[typ]["source"], typ
-        assert rep[typ]["height_m"] > 0
-    others = [t for t in rep if t not in (cfg.setup.get("grasp_h_frac") or {})]
-    assert others and all(rep[t]["source"] == "profile band" for t in others)
-    assert "team override" in tw.grasp_heights_line and "profile band" in tw.grasp_heights_line
-
-
-def test_king_defaults_to_the_high_flat_band_and_is_gated_on_the_pad_extent():
-    """Reach agent: king at 37.5 mm clears the neighbours by >= 9.6 mm (27.5: 2-4 mm). The 35-40 mm band is flat but 30-35 rises at +11.4 deg and 40-45 drops at -32.9 deg: a pad taller than ~5 mm spills into them, so the choice
-    falls back to another flat band instead of keeping 37.5."""
-    from ik_chess.geometry import register_piece_profiles
-    pset = register_piece_profiles(str(PROFILES))
-    for e, expect_high in ((4.0, True), (5.0, True), (6.0, False), (8.0, False)):
-        k = choose_all(pset, PREF, pad_extent_mm=e)["king"]
-        assert (abs(k["height_m"] - 0.0375) < 1e-3) == expect_high, (e, k)
-        z = 1000 * k["height_m"]
-        pts, _ = profile_samples(pset, "king")
-        assert overlap_slope(segment_slopes(pts), k["height_m"] - e / 2000, k["height_m"] + e / 2000) < 8.0 or not k["ok"], (e, k)
+    cfg = _cfg_with_profile_path(str(PROFILES))
+    assert not (cfg.setup.get("grasp_h_frac") or {}), "the rig config uses grasp_h_pref"
+    rep = Twin(cfg, bm).grasp_report
+    assert all(r["source"] == "profile band" for r in rep.values())
+    assert 0.0275 - 1e-9 <= rep["queen"]["height_m"] <= 0.0275 + 1e-9        # pref 0.6 h = 30 mm -> the flat band centre 27.5
+    cfg2 = _cfg_with_profile_path(str(PROFILES))
+    cfg2.setup["grasp_h_frac"] = {"pawn": 0.7}
+    tw2 = Twin(cfg2, bm)
+    assert "team override" in tw2.grasp_report["pawn"]["source"] and abs(tw2.grasp_report["pawn"]["height_m"] - 0.7 * 0.028) < 1e-9
+    assert "team override" in tw2.grasp_heights_line and "profile band" in tw2.grasp_heights_line

@@ -12,7 +12,7 @@ import numpy as np
 
 
 class Recorder:
-    def __init__(self, out_dir, cameras: dict | None = None, fps=15.0, min_free_gb=2.0, session=None):
+    def __init__(self, out_dir, cameras: dict | None = None, fps=15.0, min_free_gb=2.0, session=None, driver=None, telemetry_every=5):
         self.dir = Path(out_dir) / (session or time.strftime("%Y%m%d_%H%M%S"))
         self.dir.mkdir(parents=True, exist_ok=True)
         self.cams, self.fps, self.min_free = cameras or {}, fps, min_free_gb * 1e9
@@ -22,6 +22,7 @@ class Recorder:
         self._threads = []
         self.stopped_for_disk = False
         self.t0 = time.time()
+        self.driver, self.telemetry_every = driver, max(1, int(telemetry_every))      # Present_Load / Torque_Enable / Status per joint every `telemetry_every` ticks (read-only bus reads; 3 packets, so not every 20 ms tick)
         for name, cam in self.cams.items():
             th = threading.Thread(target=self._video, args=(name, cam), daemon=True)
             th.start()
@@ -33,6 +34,7 @@ class Recorder:
     def _video(self, name, cam):
         import cv2
         w = None
+        last_prev = 0.0
         period = 1.0 / self.fps
         nxt = time.time()
         while not self._stop.is_set():
@@ -48,7 +50,20 @@ class Recorder:
             if w is None:
                 h, wd = rgb.shape[:2]
                 w = cv2.VideoWriter(str(self.dir / f"{name}.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), self.fps, (wd, h))
-            w.write(cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR))
+            bgr = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR)
+            w.write(bgr)
+            if time.time() - last_prev > 0.3:              # the live view page (camlock.py) keeps updating during a run
+                last_prev = time.time()
+                try:
+                    from .camlock import PREVIEW_DIR
+                    vis = cv2.resize(bgr, (960, 540))
+                    cv2.putText(vis, f"{name} (run in progress)", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 255), 2)
+                    view = {"diagonal": "side"}.get(name, name)
+                    tmp = PREVIEW_DIR / f"preview_{view}.run.tmp.jpg"
+                    cv2.imwrite(str(tmp), vis)
+                    tmp.replace(PREVIEW_DIR / f"preview_{view}.jpg")
+                except Exception:      # noqa: BLE001  (a preview must never disturb the recording)
+                    pass
             nxt += period
             time.sleep(max(0.0, nxt - time.time()))
         if w is not None:
@@ -59,11 +74,18 @@ class Recorder:
         self._events.flush()
 
     def on_replay(self, kind, x):
-        """Replayer hook: ('tick', (i, q_cmd, q_meas)) or ('abort', why)."""
+        """Replayer hook: ('tick', (i, q_cmd, q_meas[, phase])) or ('abort', why)."""
         if kind == "tick":
-            i, q, qm = x
-            self._joint.write(json.dumps({"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(),
-                                          "meas": np.round(qm, 4).tolist()}) + "\n")
+            i, q, qm = x[:3]
+            rec = {"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(), "meas": np.round(qm, 4).tolist()}
+            if len(x) > 3:
+                rec["phase"] = x[3]
+            if self.driver is not None and hasattr(self.driver, "read_telemetry") and i % self.telemetry_every == 0:
+                try:
+                    rec.update(self.driver.read_telemetry())          # {"load": [%], "torque": [0/1], "status": [flags]} per joint (JOINT_NAMES order)
+                except Exception as e:                                # a glitching read must never stop the run or the log
+                    rec["telemetry_error"] = str(e)[:80]
+            self._joint.write(json.dumps(rec) + "\n")
             if i % 10 == 0:
                 self._joint.flush()
         else:

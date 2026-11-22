@@ -56,7 +56,8 @@ class Session:
                                      comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
                                      hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
                                      load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
-                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg),
+                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
+                                     expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02)) if cfg.expect_servo_lag else None),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
@@ -101,7 +102,19 @@ class Session:
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
+        if self.cfg.per_segment_timing:
+            from .safety import retime_per_segment
+            plan, uni_s, seg_s = retime_per_segment(plan, lim)
+            self.out(f"  per-segment timing: {seg_s:.0f} s (uniform scaling would take {uni_s:.0f} s)")
         plan, scale = retime(plan, lim, self.scale)
+        if self.cfg.clearance_aware_speed:
+            from .speedlaw import clearance_aware_retime
+            plan, rep_ = clearance_aware_retime(plan, self.twin.sag.gravity_torque, self.twin.points_of, self.cfg.speed_uncertainty)
+            self.out(f"  clearance-aware speed: slowest {rep_.min_rate:.2f}x, {100 * rep_.slowed_fraction:.0f}% of the plan slowed, {rep_.duration_before_s:.0f} s -> {rep_.duration_after_s:.0f} s; "
+                     f"{rep_.unsafe_static_ticks} ticks where the predicted droop alone (worst {rep_.worst_static_mm:.1f} mm) exceeds half the clearance")
+            self.event("speed_law", **{k: round(float(v), 3) for k, v in vars(rep_).items()})
+            if rep_.unsafe_static_ticks and self.cfg.speed_refuse_unsafe:
+                raise PlanFailed(f"predicted real droop exceeds half the planned clearance at {rep_.unsafe_static_ticks} ticks (worst {rep_.worst_static_mm:.1f} mm): no slowdown makes it safe")
         if scale < self.scale - 1e-9:
             self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
         self.replayer.scale = scale
@@ -159,15 +172,47 @@ class Session:
         q = self.q_now()
         plan = self.twin.plan_hover(board, squares, q, height, empty)
         h = height or self.cfg.hover_height_m
-        king_clear = 0.063 * self.twin.L.piece_scale + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
+        king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
         floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
     def squares_of_move(self, board, mv):
         return [chess.square_name(s) for s in sorted(P.expected_changed(board, mv))]
 
-    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None) -> MoveReport:
-        """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified."""
+    def wrist_recenter(self, board, sq, xy_guess, typ):
+        """Hover over `sq`, look with the wrist camera and measure where the piece really stands (wrist_look.py), so
+        the grasp closes around the piece and not around the fixed cameras' estimate. -> xy (m), or None: then the
+        caller keeps xy_guess. Leaves the arm hovering (plan the move with robot_move(..., from_here=True))."""
+        import time
+        from pathlib import Path
+        cam = self.rig.get("wrist")
+        if self.mode != FULL or cam is None or not Path(self.cfg.hand_eye).exists():
+            self.out("  wrist recentring skipped (needs the real arm, the wrist camera and the hand-eye calibration)")
+            return None
+        from .wrist_look import WristLocator
+        if getattr(self, "_wloc", None) is None:
+            self._wloc = WristLocator(self.twin, self.cfg)
+        self.out(f"  wrist look: hovering over {sq}")
+        self.hover_squares(board, [sq], self.cfg.wrist_look_height_m)
+        time.sleep(0.6)                                    # still arm: the frame must show where the arm IS
+        q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
+        xy, info = self._wloc.locate(cam.latest(), q[:5], typ, xy_guess)
+        if self.rec is not None and info.get("vis") is not None:
+            import cv2
+            cv2.imwrite(str(self.rec.dir / f"wrist_look_{sq}.jpg"), info["vis"])
+        self.event("wrist_look", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "vis"})
+        if xy is None:
+            self.out(f"  wrist look: {info.get('why')}: keeping the fixed cameras' position")
+        else:
+            self.out(f"  wrist look: the {typ} stands {info['shift_mm']:.1f} mm from the fixed cameras' estimate "
+                     f"(box fit {info['fit_rms_mm']:.1f} mm): grasping there")
+        return xy
+
+    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False, verify=True) -> MoveReport:
+        """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified.
+        from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home.
+        verify=False: the caller checks the board itself (play.py reads it with YOLO; the image-difference check here
+        flagged the parked arm's squares e8 / f8 at 18:17)."""
         from .safety import Deadline
         self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
         name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
@@ -181,7 +226,7 @@ class Session:
         if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
             self.go_ready(board)
             offsets = self.wrist_offsets(board, mv)
-        rest = self.plan_to_rest(board)                     # plan the move from where that ends, then move:
+        rest = None if from_here else self.plan_to_rest(board)     # plan the move from where that ends, then move:
         q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
         plan = self.twin.plan_move(board, mv, q0, offsets)
         if rest is not None and plan.ok:                    # an impossible move moves nothing, not even home
@@ -193,7 +238,7 @@ class Session:
             self.event("abort", move=mv.uci())
             raise
         rep = MoveReport(mv.uci(), self.mode, plan, self.mode == FULL)
-        if self.mode == FULL:            # the planner ends every move parked at HOME_Q, out of the camera's way
+        if self.mode == FULL and verify:     # the planner ends every move parked at HOME_Q, out of the camera's way
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
 
