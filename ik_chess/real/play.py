@@ -306,7 +306,7 @@ def play(s, args, ask=input, out=print):
         g.run()
         over = True
     except Stop:            # q: the arm stays where it is (normally parked: every prompt comes with the arm at rest)
-        out(f"\nstopped; the arm stays where it is, torque ON. To go on later from here: run.py play --old --execute "
+        out(f"\nstopped; the arm stays where it is, torque ON. To go on later from here: run.py play --execute "
             f"--fen '{board.fen()}'")
     finally:
         g.save()
