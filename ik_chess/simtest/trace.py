@@ -17,6 +17,7 @@ class StreamTrace:
     held: list = field(default_factory=list)           # piece in the jaws of that arm (name or None)
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
+    clear_who: dict = field(default_factory=dict)      # tick -> (geom1, geom2, body1, body2) of the closest pair, for samples below 2 mm
     limits: tuple = None                               # (lo, hi) of joints 0-4
 
     def arrays(self):
@@ -58,7 +59,10 @@ def attach(world, skills, clear_every=3):
         cnt[k] += 1
         if clear_every and mo is not None and cnt[k] % clear_every == 0:
             ig = (mo.focus,) if mo.focus else ()
-            c = float(mo.cl.min_dist(np.array(srv.q_cmd, float), held, mo.rel if held else None, ignore=ig))
+            c, who = mo.cl.min_dist(np.array(srv.q_cmd, float), held, mo.rel if held else None, ignore=ig, detail=True)
+            c = float(c)
+            if c < 0.002:
+                tr.clear_who[len(tr.t) - 1] = (who, held, mo.focus)
         tr.clear.append(c)
 
     tr.limits = world.servos[0]._joint_limits()

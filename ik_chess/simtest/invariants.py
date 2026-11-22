@@ -23,7 +23,7 @@ class Violation:
 
 @dataclass
 class Gates:
-    joint_tol: float = 1e-6             # rad outside the arm's own range on joints 0-4
+    joint_tol: float = 0.01             # rad outside the arm's own range on joints 0-4: the executor's own refusal threshold (arm.py: `over > 0.01`); the metric max_joint_over_rad reports the actual overshoot
     clear_gate: float = 0.0006          # m: motion.MIN_CLEAR, the hard planner gate; arm/held piece vs everything else (the chosen piece being handled excepted)
     release_dip: float = 0.0001         # m: the TCP may not go down by more than this while the jaw opens after a release
     release_window: float = 0.012       # m: ... until the jaw is this high above the release height
@@ -53,6 +53,7 @@ def joint_limits(tr, ctx):
     lo, hi = tr.limits
     over = np.maximum(lo - a["q_cmd"][:, :5], a["q_cmd"][:, :5] - hi).max(1)
     i = int(np.argmax(over))
+    ctx.metrics["max_joint_over_rad"] = max(0.0, float(over[i]))
     return [Violation("joint_limits", f"commanded joint outside the range by {over[i]:.4f} rad", i, float(over[i]))] if over[i] > ctx.gates.joint_tol else []
 
 
@@ -66,7 +67,10 @@ def no_collision(tr, ctx):
         return []
     i = int(np.nanargmin(c))
     ctx.metrics["min_clear_mm"] = 1000 * float(c[i])
-    return [Violation("no_collision", f"arm/held-piece clearance {1000 * c[i]:.2f} mm below the {1000 * ctx.gates.clear_gate:.2f} mm gate", i, float(c[i]))] if c[i] < ctx.gates.clear_gate else []
+    if c[i] >= ctx.gates.clear_gate:
+        return []
+    who = tr.clear_who.get(i)
+    return [Violation("no_collision", f"arm/held-piece clearance {1000 * c[i]:.2f} mm below the {1000 * ctx.gates.clear_gate:.2f} mm gate; closest pair, held, focus: {who}", i, float(c[i]))]
 
 
 @invariant("neighbour_clearance")
