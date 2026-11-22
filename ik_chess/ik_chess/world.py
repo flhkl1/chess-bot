@@ -235,7 +235,9 @@ def _setup(self, board: "chess.Board", frac=None):
         else:
             rk = self.L.robot_of_color(not self.white[n])
             idx = self.tray_next[rk]
-            if idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
+            if self.L.human_keeps_captures and self.white[n] in self.L.robot_white:
+                idx = 10 ** 6                               # the person took it off the board: not in the robot's tray
+            elif idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
                 self.tray_next[rk] += 1
             else:
                 idx = 10 ** 6                               # overflow: parked on the floor below
