@@ -41,6 +41,7 @@ results/scene_metrology/scratch/
 results/pieces/yolo/feh/
 results/pieces/yolo/qa/
 results/pieces/yolo/rows_*/
+results/pieces/yolo/feh_examples_*/
 
 # harvest (YouTube frames, never committed)
 results/pieces/harvest/feh/
