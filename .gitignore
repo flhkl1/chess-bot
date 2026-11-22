@@ -41,8 +41,14 @@ results/scene_metrology/scratch/
 results/pieces/yolo/feh/
 results/pieces/yolo/qa/
 results/pieces/yolo/rows_*/
+results/pieces/yolo/feh_examples_*/
 
 # harvest (YouTube frames, never committed)
 results/pieces/harvest/feh/
 data/harvest/
 .yolo_pkgs/
+
+# local per-user approval markers (never committed: each user approves for themselves)
+.dinov3_licence_ok
+.colab_dialogs_ok
+results/pieces/backbones/feh_local/

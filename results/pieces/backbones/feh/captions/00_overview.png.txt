@@ -1,0 +1,1 @@
+Seven pretrained trunks fine-tuned with ONE recipe (8 boards x K=24 crops, 3 epochs, layer-wise LR decay 0.85), scored on the held-out videos and on sets never trained on. Bottom line: DINOv2 wins and scales (S < B < L); the newer DINOv3 / SigLIP2 / EVA02 are not better than DINOv2-B; ConvNeXt-V2 fails under this recipe (not a ranking). Exact boards, %. ChessQ n=50 is noisy.

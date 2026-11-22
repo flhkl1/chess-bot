@@ -12,7 +12,7 @@ orca, prof, work = args[0], pathlib.Path(args[1]), pathlib.Path(args[2]); mats =
 only = next((a.split("=", 1)[1].split(",") for a in sys.argv[1:] if a.startswith("--plates=")), None)
 fl = str(ROOT / "tools/flatten_profile.py"); mod = str(ROOT / "tools/add_modifiers_3mf.py")
 V, M, P = "BBL", "Bambu Lab X1 Carbon 0.4 nozzle", "0.20mm Standard @BBL X1C"
-FILAMENT = {"PLA": "Bambu PLA Basic @BBL X1C", "ASA": "Bambu ASA @BBL X1C", "PAHT-CF": "Bambu PAHT-CF @BBL X1C", "PETG": "Bambu PETG HF @BBL X1C"}
+FILAMENT = {"PLA": "Bambu PLA Basic @BBL X1C", "ASA": "Bambu ASA @BBL X1C", "PAHT-CF": "Bambu PAHT-CF @BBL X1C", "PETG": "Bambu PETG HF @BBL X1C", "TPU": "Bambu TPU 95A HF @BBL X1C"}
 # base process: 4 walls, 20% gyroid, tree supports at 45 deg (PRINT_SETTINGS.md); modifiers add walls / infill where the FE says layer adhesion governs
 OV = {"wall_loops": "4", "sparse_infill_density": "20%", "sparse_infill_pattern": "gyroid", "enable_support": "1", "support_type": "tree(auto)", "support_threshold_angle": "45", "layer_height": "0.2", "curr_bed_type": "Textured PEI Plate"}      # Supernode X1C: textured PEI (SUPERNODE.md); ASA refuses the Cool Plate
 MAT_OV = {"ASA": {"brim_type": "outer_only", "brim_width": "5"}, "PAHT-CF": {"brim_type": "outer_only", "brim_width": "5"}}      # warping on the 282 mm parts
