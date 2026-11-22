@@ -35,18 +35,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import matrix_check as MC  # noqa: E402  (boards, arms, fit check, chooser heights)
 from ik_chess import arm as A  # noqa: E402
-from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, layout_for, radius_at  # noqa: E402,F401
-from ik_chess.motion import Skills  # noqa: E402
+from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, layout_for  # noqa: E402
+from ik_chess.motion import Skills, radius_at  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 GAMES = {"tour_k": ROOT / "ik_chess" / "games" / "tour_k.pgn", "tour_q": ROOT / "ik_chess" / "games" / "tour_q.pgn",
          "az": ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn",
-         "castle_k": ROOT / "ik_chess" / "games" / "castle_kingside.pgn", "castle_q": ROOT / "ik_chess" / "games" / "castle_queenside.pgn"}
+         "promo": ROOT / "ik_chess" / "games" / "promo.pgn", "castle_k": ROOT / "ik_chess" / "games" / "castle_kingside.pgn", "castle_q": ROOT / "ik_chess" / "games" / "castle_queenside.pgn"}
 # near gap (pan axis -> near board edge, m) per board, from the #146 placement study (long arm; the stock arm only has the team board)
 NEAR_GAP = {("long", "team27"): 0.230, ("long", "b35"): 0.195, ("long", "b45"): 0.150, ("long", "b50"): 0.130, ("long", "b57"): 0.100, ("stock", "team27"): 0.080}
 RISER_MM = {("stock", "team27"): 43.1, ("long", "b57"): 60.0}          # base height above the table; 5.5 mm (the base plate) elsewhere
-GATE = dict(collision_mm=0.2, joint_limit_track_deg=3.0, release_dip_mm=0.6, neighbour_mm=5.0, displaced_mm=2.0)
+GATE = dict(collision_mm=0.2, joint_limit_track_deg=3.0, release_dip_mm=0.6, neighbour_mm=5.0, displaced_mm=2.0, release_lift_dip_mm=0.1)
+CLEAR_BINS_MM = (0.6, 2.0, 3.0, 5.0)         # per-move minimum neighbour distance is reported in these bins (< 0.6 is the planner's hard floor)
 PLAN_PHASES = ("plan", "travel", "ik", "no_")
 GUARD_WORDS = ("refused", "guard", "slip", "torque", "tracking", "stall", "freeze")
 
@@ -113,14 +114,15 @@ class Tap:
         self.piece_of = {int(w.bid[n]): n for n in w.names}
         self.jr = [[self.m.jnt_range[int(self.m.dof_jntid[v])] for v in r["vadr"][:5]] for r in self.rb]
         self.tick = 0
+        self.prev_held = [None] * len(mos)
+        self.win = [None] * len(mos)
         w.clock.hooks.append(self)
         self.begin_ply(set())
 
     def begin_ply(self, own):
         self.own = set(own)
         self.coll, self.jl, self.min_cl, self.bad_ticks = {}, {}, defaultdict(lambda: 1.0), 0
-        self.rel_t0 = None
-        self.dip = 1.0
+        self.lift_dips = []                                       # per release: TCP height lost after the jaw opened, until the jaw clears the piece top
         self.n_ticks = 0
 
     def __call__(self, srv):
@@ -137,6 +139,7 @@ class Tap:
                     self.jl[(k, i, "cmd")] = max(self.jl.get((k, i, "cmd"), 0.0), float(max(lo - qc[i], qc[i] - hi)))
                 if abs(qc[i] - q[i]) > np.deg2rad(GATE["joint_limit_track_deg"]) and (q[i] < lo + np.deg2rad(0.5) or q[i] > hi - np.deg2rad(0.5)):
                     self.jl[(k, i, "stop")] = max(self.jl.get((k, i, "stop"), 0.0), float(abs(qc[i] - q[i])))
+        self._release_lift(k, srv)
         d, m = self.d, self.m
         for c in range(d.ncon):
             con = d.contact[c]
@@ -160,6 +163,22 @@ class Tap:
                 self.coll[key] = max(self.coll.get(key, 0.0), float(-con.dist))
         if self.tick % 4 == 0:
             self._clearance(k)
+
+    def _release_lift(self, k, srv):
+        """release_lift_dip: after a piece is let go (Skills.held -> None) the TCP must not go DOWN by more than release_lift_dip_mm until it has risen above the piece top."""
+        held = self.mos[k].held
+        z = float(self.d.site_xpos[self.rb[k]["site"]][2])
+        if self.prev_held[k] is not None and held is None:
+            typ = MC.TYPES[self.w.typ[self.prev_held[k]]]
+            self.win[k] = dict(piece=self.prev_held[k], z0=z, zmin=z, top=float(self.w.L.piece_height(typ)), n=0)
+        self.prev_held[k] = held
+        wn = self.win[k]
+        if wn is not None:
+            wn["zmin"] = min(wn["zmin"], z)
+            wn["n"] += 1
+            if z - wn["z0"] > wn["top"] or wn["n"] > 150:        # cleared the piece top, or 3 s
+                self.lift_dips.append(dict(piece=wn["piece"], dip_mm=round((wn["z0"] - wn["zmin"]) * 1000, 3), cleared=bool(z - wn["z0"] > wn["top"])))
+                self.win[k] = None
 
     def _clearance(self, k):
         """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface / clock, on the live state."""
@@ -208,7 +227,7 @@ class Tap:
     def end_ply(self):
         out = dict(collisions=[dict(cat=c, arm_body=a, other=o, depth_mm=round(v * 1000, 2)) for (c, a, o), v in sorted(self.coll.items())],
                    joint_limit=[dict(arm=k, joint=i, kind=kind, excess_deg=round(float(np.rad2deg(v)), 2)) for (k, i, kind), v in sorted(self.jl.items())],
-                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, ticks=self.n_ticks)
+                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks)
         return out
 
 
@@ -320,6 +339,9 @@ def run_game(a):
         mc = st["min_clear_mm"]
         viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"]) + int(mc.get("clock", 99) < GATE["neighbour_mm"])
         viol["release_dip"] = int(mc.get("board", 99) < GATE["release_dip_mm"])
+        viol["release_lift_dip"] = sum(1 for x in st["lift_dips"] if x["dip_mm"] > GATE["release_lift_dip_mm"])
+        near = min(mc.get("piece", 99), mc.get("clock", 99), mc.get("other", 99))
+        clear_bin = next((i for i, b in enumerate(CLEAR_BINS_MM) if near < b), len(CLEAR_BINS_MM))
         viol["guard_trip"] = sum(1 for x in attempts if any(wd in (x or "").lower() for wd in GUARD_WORDS)) + int(outcome == "fail_guard")
         viol["plan_failure"] = int(outcome == "fail_plan") + sum(1 for x in attempts if any((x or "").lower().startswith(p) for p in PLAN_PHASES))
         viol["displaced"] = len(disp) + len(res.knocked)
@@ -327,7 +349,7 @@ def run_game(a):
             outcome = "ok_violation"
         row = dict(key=key, ply=i + 1, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                    violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                   min_clear_mm=mc, err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                   min_clear_mm=mc, neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                    wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
         if i == 0:
             row["config"] = cfg
@@ -345,27 +367,47 @@ def summarize(d):
     rows = [json.loads(x) for x in (Path(d) / "rows.jsonl").read_text().splitlines() if x]
     by = defaultdict(list)
     for r in rows:
-        if r.get("ply", 0) > 0:
+        if r.get("ply", 0) > 0 and r["outcome"] != "unsupported_noise":
             by[tuple(r["key"].values())].append(r)
     hdr = list(rows[0]["key"].keys()) if rows else []
+    vcls = ("collision", "joint_limit", "neighbour_clearance", "release_dip", "release_lift_dip", "guard_trip", "plan_failure", "displaced")
+    nb = len(CLEAR_BINS_MM) + 1
     with open(Path(d) / "cells.csv", "w", newline="") as f:
         wr = csv.writer(f)
-        wr.writerow(hdr + ["moves", "ok", "clean", "ok_retry", "ok_violation", "failed", "collision", "joint_limit", "neighbour_clearance", "release_dip", "guard_trip", "plan_failure", "displaced", "min_piece_clear_mm"])
+        wr.writerow(hdr + ["moves", "clean_rate", "ok_rate", "clean", "ok_retry", "ok_violation", "failed"] + list(vcls) + ["min_neighbour_mm"] + [f"bin_lt_{b}mm" for b in CLEAR_BINS_MM] + ["bin_ge_5mm"])
         for k, rs in sorted(by.items(), key=str):
             c = Counter(r["outcome"] for r in rs)
             v = Counter()
             for r in rs:
                 v.update(r.get("violations", {}))
-            mcp = min([r["min_clear_mm"].get("piece", 99) for r in rs if r.get("min_clear_mm")] or [99])
-            wr.writerow(list(k) + [len(rs), sum(r["ok"] for r in rs), c["clean"], c["ok_retry"], c["ok_violation"], sum(x for o, x in c.items() if o.startswith("fail") or o == "unsupported_noise")] +
-                        [v[x] for x in ("collision", "joint_limit", "neighbour_clearance", "release_dip", "guard_trip", "plan_failure", "displaced")] + [mcp])
+            bins = Counter(r.get("clear_bin", nb - 1) for r in rs)
+            wr.writerow(list(k) + [len(rs), round(c["clean"] / len(rs), 3), round(sum(r["ok"] for r in rs) / len(rs), 3), c["clean"], c["ok_retry"], c["ok_violation"], sum(x for o, x in c.items() if o.startswith("fail"))] +
+                        [v[x] for x in vcls] + [min([r.get("neighbour_min_mm", 99) for r in rs] or [99])] + [bins[i] for i in range(nb)])
+    allr = [r for rs in by.values() for r in rs]
+    tot = Counter(r["outcome"] for r in allr)
+    n = max(1, len(allr))
+    unsup = sum(1 for r in rows if r.get("outcome") == "unsupported_noise")
+    lines = ["# Scorecard summary", f"{len(by)} runs, {len(allr)} moves ({unsup} runs unsupported: board tilt noise)", "",
+             "## Headline (per move)",
+             f"- **strict clean rate (first try, zero invariant violations): {tot['clean']}/{len(allr)} = {100 * tot['clean'] / n:.1f} %**",
+             f"- ok rate (including retries): {sum(r['ok'] for r in allr)}/{len(allr)} = {100 * sum(r['ok'] for r in allr) / n:.1f} %",
+             f"- ok after a retry (ok_retry): {tot['ok_retry']};  ok with a violation (ok_violation): {tot['ok_violation']};  failed: {sum(x for o, x in tot.items() if o.startswith('fail'))}", "",
+             "## Invariant violations (moves with at least one)"]
+    for x in vcls:
+        lines.append(f"- {x}: {sum(1 for r in allr if r.get('violations', {}).get(x, 0))} moves, {sum(r.get('violations', {}).get(x, 0) for r in allr)} events")
+    bins = Counter(r.get("clear_bin", nb - 1) for r in allr)
+    lines += ["", "## Per-move minimum neighbour distance (pieces, clock, other; the board surface is the release-dip check)"]
+    lo = 0.0
+    for i, b in enumerate(CLEAR_BINS_MM):
+        lines.append(f"- {lo:g} to {b:g} mm: {bins[i]} moves" + ("   (below the planner's hard floor)" if i == 0 else ""))
+        lo = b
+    lines.append(f"- >= {CLEAR_BINS_MM[-1]:g} mm: {bins[nb - 1]} moves")
     classes = Counter()
-    for rs in by.values():
-        for r in rs:
-            if r["outcome"].startswith("fail"):
-                classes[(r["outcome"], r["kind"], (r.get("why") or "")[:70])] += 1
-    lines = ["# Scorecard summary", f"{len(by)} runs, {sum(len(x) for x in by.values())} moves", "", "## Failure classes (outcome, move kind, why)"]
-    lines += [f"- {n}x {o} / {k} / {w}" for (o, k, w), n in classes.most_common(40)]
+    for r in allr:
+        if r["outcome"].startswith("fail"):
+            classes[(r["outcome"], r["kind"], (r.get("why") or "")[:70])] += 1
+    lines += ["", "## Failure classes (outcome, move kind, why)"]
+    lines += [f"- {n_}x {o} / {kd} / {wy}" for (o, kd, wy), n_ in classes.most_common(40)]
     (Path(d) / "SUMMARY.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
