@@ -34,6 +34,20 @@ class Reader:
     def calibrate(self, board, seen):
         pass
 
+    def more(self, seen):
+        self.rereads = getattr(self, "rereads", 0) + 1
+        return {**self.read(), **seen}
+
+
+def test_a_weak_box_covers_an_expected_piece_but_does_not_invent_one():
+    r = Reader(chess.Board())
+    b = chess.Board()
+    seen = {n: dict(o) for n, o in r.read().items()}
+    seen["g8"]["conf"] = 0.08                         # the turned knight: only a weak box
+    seen["e4"] = dict(L=180.0, conf=0.07)             # a weak phantom on an empty square
+    mm = G.compare(b, seen, r)
+    assert [m[0] for m in mm] == ["e4"] and mm[0][2] == 0.25 and G.real(mm) == []
+
 
 def test_calibrate_puts_the_threshold_between_the_darkest_white_and_the_lightest_black():
     r = G.BoardReader.__new__(G.BoardReader)

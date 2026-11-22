@@ -33,6 +33,8 @@ from .session import PlanFailed
 STOCKFISH = ("stockfish", "/usr/games/stockfish", str(Path.home() / "Desktop/chess/chess-bot/third_party/stockfish/usr/games/stockfish"))
 ELO_RANGE = (1320, 3190)          # Stockfish 16's UCI_Elo range
 SURE_MARGIN = 2.0                 # two different legal moves differ on >= 2 squares; a clean read fits one of them exactly
+WEAK, SURE = 0.05, 0.15           # YOLO confidence: boxes from WEAK count as "maybe a piece", from SURE as a piece
+REREADS = 2                       # more frames when the first read disagrees with the position (misses are per frame)
 
 
 class Stop(Exception):
@@ -50,16 +52,42 @@ def rig_grab(cam, n=6):
 
 
 class BoardReader:
-    """Which squares hold a piece, and its colour, from one overhead frame. {square: {L, conf, xy_mm}}."""
+    """Which squares hold a piece, and its colour, from overhead frames. {square: {L, conf, xy_mm}}.
+    A single frame missed pieces next to the one the robot had just moved (18:46 the knight on g8, turned sideways by
+    the gripper; 18:48 the pawn on f7): YOLO runs down to WEAK confidence, a box under SURE only says "maybe a piece",
+    and a read that disagrees with the expected position is repeated on fresh frames (best box per square wins)."""
 
-    def __init__(self, cfg, grab):
+    def __init__(self, cfg, grab, save_dir=None):
         from .yolo_pieces import PieceFinder
-        self.pf = PieceFinder(cfg)
+        self.pf = PieceFinder(cfg, conf=WEAK)
         self.grab = grab
         self.thr = 90.0                     # Lab L between the black and the white pieces (see calibrate)
+        self.save_dir, self.n = (Path(save_dir) if save_dir else None), 0
 
-    def read(self, img=None):
-        img = self.grab() if img is None else img
+    def read(self, img=None, frames=1):
+        """One read: the union of `frames` fresh frames (or the given image)."""
+        imgs = [img] if img is not None else [self.grab() for _ in range(frames)]
+        seen = {}
+        for im in imgs:
+            for sq, o in self.read1(im).items():
+                if sq not in seen or o["conf"] > seen[sq]["conf"]:
+                    seen[sq] = o
+        if self.save_dir is not None and img is None:       # every frame the game judged the board on
+            self.save_dir.mkdir(parents=True, exist_ok=True)
+            for im in imgs:
+                self.n += 1
+                cv2.imwrite(str(self.save_dir / f"read_{self.n:03d}.jpg"), im)
+        return seen
+
+    def more(self, seen):
+        """`seen` plus REREADS fresh frames."""
+        out = dict(seen)
+        for sq, o in self.read(frames=REREADS).items():
+            if sq not in out or o["conf"] > out[sq]["conf"]:
+                out[sq] = o
+        return out
+
+    def read1(self, img):
         lum = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)[..., 0]
         pf, seen = self.pf, {}
         for d in pf.detect("overhead", img):
@@ -98,19 +126,26 @@ def _colour(c):
 
 
 def compare(board, seen, reader):
-    """[(square, what is wrong, cost)]: the position `board` against a read."""
+    """[(square, what is wrong, cost)]: the position `board` against a read. A weak box (YOLO under SURE) is enough
+    for an expected piece, and only a small cost where the square should be empty."""
     exp = {chess.square_name(s): p.color for s, p in board.piece_map().items()}
     out = []
     for sq in sorted(set(exp) | set(seen)):
         e, o = exp.get(sq), seen.get(sq)
+        weak = o is not None and o.get("conf", 1.0) < SURE
         if o is None:
             out.append((sq, f"no piece seen (expected {_colour(e)})", 1.0))
         elif e is None:
-            out.append((sq, f"a {_colour(reader.white(o))} piece seen (expected empty)", 1.0))
+            out.append((sq, f"a {_colour(reader.white(o))} piece seen (expected empty)", 0.25 if weak else 1.0))
         elif reader.white(o) != e:
             near = abs(o["L"] - reader.thr) < 20
-            out.append((sq, f"the piece looks {_colour(not e)} (expected {_colour(e)})", 0.5 if near else 1.0))
+            out.append((sq, f"the piece looks {_colour(not e)} (expected {_colour(e)})", 0.5 if near or weak else 1.0))
     return out
+
+
+def real(mm):
+    """The mismatches worth a person's attention (not a weak box on an empty square)."""
+    return [m for m in mm if m[2] >= 0.5]
 
 
 def rank_moves(board, seen, reader):
@@ -183,8 +218,10 @@ class Game:
             return
         while True:
             seen = self.reader.read()
+            if real(compare(self.board, seen, self.reader)):
+                seen = self.reader.more(seen)
             self.reader.calibrate(self.board, seen)
-            mm = compare(self.board, seen, self.reader)
+            mm = real(compare(self.board, seen, self.reader))
             self.event("board_check", what=what, ok=not mm, mismatch=[m[:2] for m in mm], thr=round(self.reader.thr, 1))
             if not mm:
                 self.out(f"  board check ({what}): all {len(seen)} pieces where they should be")
@@ -211,6 +248,9 @@ class Game:
                 continue
             seen = self.reader.read()
             ranked = rank_moves(board, seen, self.reader)
+            if ranked[0][0] > 0:                    # not a clean fit: look at more frames before judging
+                seen = self.reader.more(seen)
+                ranked = rank_moves(board, seen, self.reader)
             still = sum(c for *_, c in compare(board, seen, self.reader))
             best_cost, best, mm = ranked[0]
             second = ranked[1][0] if len(ranked) > 1 else float("inf")
@@ -342,7 +382,7 @@ def play(s, args, ask=input, out=print):
     reader = None
     cam = s.rig.get("overhead")
     if cam is not None and not args.no_read:
-        reader = BoardReader(s.cfg, lambda: rig_grab(cam))
+        reader = BoardReader(s.cfg, lambda: rig_grab(cam), (s.rec.dir / "reads") if s.rec else None)
     elif not args.no_read:
         out("no overhead camera in this mode: you type every move (and the robot's moves are only planned)")
     log_dir = s.rec.dir if s.rec else Path("runs") / f"play_{time.strftime('%Y%m%d_%H%M%S')}"
