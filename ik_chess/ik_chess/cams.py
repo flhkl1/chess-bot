@@ -26,7 +26,7 @@ def board_corners(L, with_pieces=True):
     h = 4 * L.square + L.border
     c = np.asarray(L.center, float)
     top = L.board_top
-    tall = 0.075 * L.piece_scale if with_pieces else 0.0       # include the piece heights so tall pieces stay in frame
+    tall = (L.tallest + 0.012) if with_pieces else 0.0       # include the piece heights so tall pieces stay in frame
     return np.array([[c[0] + sx * h, c[1] + sy * h, z] for sx in (-1, 1) for sy in (-1, 1) for z in (top, top + tall)])
 
 
