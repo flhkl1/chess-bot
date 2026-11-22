@@ -61,8 +61,8 @@ def attach(world, skills, clear_every=3):
             ig = (mo.focus,) if mo.focus else ()
             c, who = mo.cl.min_dist(np.array(srv.q_cmd, float), held, mo.rel if held else None, ignore=ig, detail=True)
             c = float(c)
-            if who and any("btn_" in str(x) for x in who):
-                c = np.nan            # the clock press: the gripper touches the button by design
+            if who and any(("btn_" in str(x) or str(x).startswith("clock")) for x in who):
+                c = np.nan            # the clock press: the gripper touches the button and the clock body by design
             elif c < 0.002:
                 tr.clear_who[len(tr.t) - 1] = (who, held, mo.focus)
         tr.clear.append(c)
