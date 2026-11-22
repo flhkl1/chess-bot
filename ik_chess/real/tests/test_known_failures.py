@@ -109,3 +109,10 @@ GAME1_CASES = [
 def test_game1_no_other_piece_comes_within_the_planners_floor(san):
     res = _game1_clearance(san)
     assert res["non_min_mm"] >= NON_TARGET_FLOOR_MM, (res["non_min_mm"], res["non_piece"], res["non_part"], res["non_phase"], res["ticks_non_below_0p6"])
+
+
+def test_game1_castle_housing_stays_5mm_from_the_shoulder_the_whole_stream():
+    """The team's game 1 e8g8 stopped with 'tracking error 17.1 deg' (#189, #190): the wrist-camera housing against the shoulder housing, torque still on (a mechanical block, not #141's overload).
+    Re-planned on this planner: the housing's distance to the base/shoulder/upper/lower arm, every tick of the executed stream, must stay >= 5 mm (the planner's own self margin)."""
+    res = _game1_clearance("O-O")
+    assert res["housing_arm_mm"] >= 5.0, res["housing_arm_mm"]

@@ -63,3 +63,35 @@ def test_the_read_is_shown_against_the_expected_position_and_disagreement_fails(
     seen["e5"] = dict(L=180.0, conf=0.9)
     problems, _ = P.describe_read(b, seen, Reader())
     assert any(p.startswith("e2") for p in problems) and any(p.startswith("e5") for p in problems)
+
+
+def test_the_run_log_carries_load_torque_and_status_at_a_lower_rate(tmp_path):
+    import json
+    import numpy as np
+    from real.driver import MockDriver
+    from real.recorder import Recorder
+    d = MockDriver(np.zeros(6))
+    rec = Recorder(tmp_path, None, driver=d, telemetry_every=5, session="t")
+    for i in range(12):
+        rec.on_replay("tick", (i, np.zeros(6), np.zeros(6)))
+    rec.close()
+    rows = [json.loads(l) for l in open(tmp_path / "t" / "joints.jsonl")]
+    with_t = [r["i"] for r in rows if "load" in r]
+    assert with_t == [0, 5, 10]
+    r = rows[0]
+    assert len(r["load"]) == len(r["torque"]) == len(r["status"]) == 6
+
+
+def test_a_glitching_telemetry_read_does_not_stop_the_log(tmp_path):
+    import json
+    import numpy as np
+    from real.recorder import Recorder
+
+    class Bad:
+        def read_telemetry(self):
+            raise ConnectionError("no status packet")
+    rec = Recorder(tmp_path, None, driver=Bad(), telemetry_every=1, session="t")
+    rec.on_replay("tick", (0, np.zeros(6), np.zeros(6)))
+    rec.close()
+    r = json.loads(open(tmp_path / "t" / "joints.jsonl").readline())
+    assert "telemetry_error" in r and "cmd" in r
