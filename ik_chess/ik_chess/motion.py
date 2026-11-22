@@ -241,7 +241,16 @@ class Clearance:
 
 
 class Motion:
-    def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0):
+    def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0, grasp_heights="auto"):
+        # grasp heights (TCP above the piece base, m), per world: "table" = the planner's GRASP_H (tuned on kripner); a dict {type: m} = explicit (the real runner passes its own, team convention); "auto" = chosen from the radius
+        # profile of a real-size set (ik_chess.grasp_height: the whole pad contact inside a flat band, within 8 mm of the table's tuned height), the table for scaled sets (their validated heights). No process-global state.
+        if isinstance(grasp_heights, dict):
+            self.gh_override = dict(grasp_heights)
+        elif grasp_heights == "auto" and abs(w.L.piece_scale - 1.0) < 1e-9 and w.L.piece_set in PIECE_SETS:
+            from .grasp_height import sim_overrides
+            self.gh_override = sim_overrides(w.L.piece_set, GRASP_H)
+        else:
+            self.gh_override = {}
         self.min_clear = MIN_CLEAR
         self.slide_in = False            # castling rook: also try a horizontal slide-in at the grasp height from beside the piece
         self.lean_search = False         # castling rook: search the descent lean (deg, +-45) for the best clearance
@@ -253,9 +262,10 @@ class Motion:
         self.w, self.k = w, k
         self.srv, self.kin, self.rb = w.servos[k], w.kins[k], w.meta["robots"][k]
         self.cl = Clearance(w, k)
-        sc = max(1.0, w.L.piece_scale)
-        self.z_top = Z_TOP * sc                        # transport / descent-start heights scale with the pieces
-        self.ladder = tuple(z * sc for z in TRAVEL_LADDER) + tuple(z * sc for z in LOW_LADDER)       # high first; low rungs are the fallback near the base / short hops
+        tall = w.L.tallest                             # the real tallest piece of the layout's set (#146: never `piece_scale x constant`)
+        self.tall = tall
+        self.z_top = tall + (Z_TOP - REF_KING_H)       # transport / descent-start height: the jaw bottoms clear the tallest piece by the margin the constants were tuned for (29 mm over Kripner's 63 mm king)
+        self.ladder = tuple(tall + (z - REF_KING_H) for z in TRAVEL_LADDER) + tuple(LOW_LADDER)       # high first; low rungs (absolute heights) are the fallback near the base / short hops
         self.speed = speed
         self.mode = mode
         self.log = log or (lambda *a: None)
@@ -325,9 +335,12 @@ class Motion:
         typ = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}[self.w.typ[n]]
         s = self.w.L.piece_scale
         ps = self.w.L.piece_set
-        gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
-        if typ == "knight":
-            gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
+        if typ in self.gh_override and abs(s - 1.0) < 1e-9:
+            gh = self.gh_override[typ] + self.gh_bump + self.gh_bias           # chosen from the profile (already on the body, the knight's collar included)
+        else:
+            gh = GRASP_H[typ] * s * PIECE_SETS[ps][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] + self.gh_bump + self.gh_bias
+            if typ == "knight":
+                gh -= 0.013 * s          # grip the round base collar, not the asymmetric neck/head: no wedge on release, and the grip is symmetric
         return typ, gh, radius_at(typ, gh, s, ps), PIECE_SETS[ps][typ]["h"] * s
 
     KNIGHT_FACING_TOL = (-0.4, -0.2, 0.0, 0.2, 0.4)      # rad: the knight facing is known only up to +-23 deg (the convention "knights face the opponent"; a wrist-image estimate would narrow it)
@@ -599,8 +612,7 @@ class Motion:
         """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
         wherever the TCP is below `z_slow` (close to pieces), free-space speed above it. Deferred paths are merged with
         the next one so the arm does not stop between a retreat and the following transport."""
-        sc = max(1.0, self.w.L.piece_scale)
-        z_slow = self.w.L.board_top + SLOW_ZONE * sc
+        z_slow = self.w.L.board_top + SLOW_ZONE * (self.tall / REF_KING_H)        # slow near the pieces: the zone follows the actual tallest piece
         L = self.w.L
         x0, y0, yaw = L.robots[self.k]
         fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
@@ -950,7 +962,7 @@ class Motion:
                     continue
                 u = u / np.linalg.norm(u)
                 for zv in (0.12, 0.17):
-                    via = np.array([p_dst_tcp[0] + dvia * u[0], p_dst_tcp[1] + dvia * u[1], max(p_dst_tcp[2], zb + zv * max(1.0, self.w.L.piece_scale) * 0.6)])
+                    via = np.array([p_dst_tcp[0] + dvia * u[0], p_dst_tcp[1] + dvia * u[1], max(p_dst_tcp[2], zb + zv * (self.tall / REF_KING_H) * 0.6)])
                     a1 = bezier_arc(p_now, via, zb + 0.05)
                     a2 = bezier_slanted(via, p_dst_tcp, 0.0)
                     arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
@@ -1013,6 +1025,7 @@ DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: cleara
 CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
 SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base height above the board during the slide (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
+REF_KING_H = 0.063          # m: the king (Kripner's measured set) the transport constants below were tuned against; heights are now tallest piece + (constant - REF_KING_H)
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
@@ -1053,8 +1066,7 @@ class Skills(Motion):
             x0, y0, yaw = L.robots[self.k]
             fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
             pan = L.robot_pan_axis(self.k)
-            sc = max(1.0, L.piece_scale)
-            kh = PIECE_SETS[L.piece_set]["king"]["h"] * L.piece_scale        # hover above the tallest piece
+            kh = L.tallest        # hover above the tallest piece (the real one)
             for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.board_top + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
                                                 (0.0, 0.03, -0.03, 0.06, -0.06)):      # prefer an upright hover, then high, then central
                 c = np.asarray(L.center, float)
@@ -1190,7 +1202,7 @@ class Skills(Motion):
         self._kind = "approach"
         self.leave_home(lazy=LAZY_HOME)
         seed = self.ready_pose()[:5] if getattr(self, "at_home", True) else self.q_now()[:5]       # IK seed: a board-side pose when parked
-        sc_ = max(1.0, self.w.L.piece_scale)
+        sc_ = self.tall / REF_KING_H
         keep = None
         for bump in (0.0, 0.003 * sc_, 0.006 * sc_):     # grasp a little higher when the gripper body is the obstacle
             self.gh_bump = bump

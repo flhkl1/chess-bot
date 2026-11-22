@@ -172,7 +172,7 @@ class Session:
         q = self.q_now()
         plan = self.twin.plan_hover(board, squares, q, height, empty)
         h = height or self.cfg.hover_height_m
-        king_clear = 0.063 * self.twin.L.piece_scale + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
+        king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
         floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
