@@ -122,3 +122,16 @@ def test_team_override_wins_and_the_log_names_each_source():
     others = [t for t in rep if t not in (cfg.setup.get("grasp_h_frac") or {})]
     assert others and all(rep[t]["source"] == "profile band" for t in others)
     assert "team override" in tw.grasp_heights_line and "profile band" in tw.grasp_heights_line
+
+
+def test_king_defaults_to_the_high_flat_band_and_is_gated_on_the_pad_extent():
+    """Reach agent: king at 37.5 mm clears the neighbours by >= 9.6 mm (27.5: 2-4 mm). The 35-40 mm band is flat but 30-35 rises at +11.4 deg and 40-45 drops at -32.9 deg: a pad taller than ~5 mm spills into them, so the choice
+    falls back to another flat band instead of keeping 37.5."""
+    from ik_chess.geometry import register_piece_profiles
+    pset = register_piece_profiles(str(PROFILES))
+    for e, expect_high in ((4.0, True), (5.0, True), (6.0, False), (8.0, False)):
+        k = choose_all(pset, PREF, pad_extent_mm=e)["king"]
+        assert (abs(k["height_m"] - 0.0375) < 1e-3) == expect_high, (e, k)
+        z = 1000 * k["height_m"]
+        pts, _ = profile_samples(pset, "king")
+        assert overlap_slope(segment_slopes(pts), k["height_m"] - e / 2000, k["height_m"] + e / 2000) < 8.0 or not k["ok"], (e, k)

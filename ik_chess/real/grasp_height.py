@@ -51,10 +51,11 @@ def overlap_slope(segs, lo, hi, eps=1e-4):
     return max([abs(sl) for z0, z1, sl in segs if z1 > lo + eps and z0 < hi - eps] + [0.0])
 
 
+PREFER_HIGH = ("king",)               # grip the HIGHEST flat band: the jaws then sit above the (shorter) neighbours. Reach agent, 64 of 64 squares: king 37.5 mm -> pad margin >= 4.08 mm, neighbour >= 9.6 mm; 27.5 mm -> neighbour about 2-4 mm
 MAX_Z_FRAC = {"knight": 0.6}          # the knight is grasped on its round body, never on the head (not round)
 
 
-def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z_lo_mm=3.0, max_z_frac=1.0):
+def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z_lo_mm=3.0, max_z_frac=1.0, prefer_high=False):
     """The pad contact [c - e/2, c + e/2] must overlap no segment steeper than `max_slope_deg`. Feasible centres form runs (flat bands); the height is the CENTRE of the run nearest the preferred height (a slice boundary
     is a slope change: never centre on one). If nothing is feasible: the least steep centre nearest the preferred height (ok False). Returns (height_m, steepest overlapped segment deg, ok)."""
     segs = segment_slopes(pts)
@@ -69,7 +70,7 @@ def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z
         idx = np.flatnonzero(ok)
         runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
         centres = [0.5 * (cands[r[0]] + cands[r[-1]]) for r in runs]
-        k = int(np.argmin([abs(c - preferred_m) for c in centres]))
+        k = int(np.argmax(centres)) if prefer_high else int(np.argmin([abs(c - preferred_m) for c in centres]))
         c = centres[k]
         j = int(np.argmin(np.abs(cands - c)))
         return float(c), float(sl[j]), True
@@ -86,7 +87,7 @@ def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3):
     for t, pref in preferred.items():
         pts, h_m = profile_samples(pset, t)
         segs = segment_slopes(pts)
-        h, sl, ok = choose_height(pts, h_m, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0))
+        h, sl, ok = choose_height(pts, h_m, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0), prefer_high=t in PREFER_HIGH)
         out[t] = dict(height_m=h, slope_deg=sl, ok=ok, friction_margin_deg=fa - sl, preferred_m=pref,
                       preferred_slope_deg=overlap_slope(segs, pref - pad_extent_mm / 2000.0, pref + pad_extent_mm / 2000.0),
                       contact_m=(h - pad_extent_mm / 2000.0, h + pad_extent_mm / 2000.0))
