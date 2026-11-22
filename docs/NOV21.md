@@ -500,6 +500,46 @@ that is the code that moved this arm cleanly all afternoon. `ik_chess/real/play.
   QGA (dxc4) planned, 4-10 s each, 8-15 s of motion. `run.py play --old` without `--execute`: you type both sides'
   moves, the twin plans the robot's.
 
+## Game 1 and what it showed (18:45-18:50, `runs/20261121_184503/`; fixes on nov21-old 6cff2f67)
+
+1. Nf3 g6 2. d4 Bg7 3. c4 Nf6 4. Nc3 O-O (stopped in O-O). Every robot move ran at x0.24 (35-60 s): one stretch of
+each plan is over the 0.8 rad/s cap and the whole plan is slowed. Analysed from the three videos and `joints.jsonl`
+(frame = t x 15 on the recorder clock):
+- **The wrist camera housing hit the robot itself**, twice: t = 269.5-272 s (placing the king on g8, wrist roll 1.9:
+  the bracket leaned on the base, someone pointed at it) and t = 289.7-292 s (carrying the rook h8 -> f8, roll
+  0 -> +2.08: the housing pressed into the shoulder housing; elbow 0.73 rad measured against 0.93 commanded, abort
+  "tracking error 17.1 deg"). Rank 8 is right in front of the base, the arm is folded tight there, and the planner
+  treats wrist roll and roll + pi as the same jaw heading: true for the jaw, not for a housing on one side of it. The
+  old twin had no housing, and its clearance never checks the arm against itself.
+- Jack's camera is not the official hex-nut mount the new simulator models (`src/robot/wrist_hw.py`): the hand-eye
+  puts the camera centre at (3, 49, -68) mm in the gripper frame, 52 mm from the official lens and 14 deg off its
+  axis, beside the fingers about 30 mm above the tips. The housing's outline, back-projected from the overhead frame at
+  t = 43.5 onto its back plane: about 50 x 44 mm, the lens off-centre in it.
+- Fix: `setup.wrist_housing` (a box in the camera's own axes around the measured outline + 3 mm, a bracket capsule)
+  becomes collision solids on the twin's gripper (`real/wrist_housing.py`, scene geoms `wristmount_*`).
+  `motion.Clearance` checks them against the base, shoulder, upper and lower arm (5 mm extra margin) on every path,
+  and against pieces and board like the rest of the gripper. Checked against the video: at the real stall poses the
+  model reads -6 to -19 mm (contact), at t = 271.4 -10.5 mm (the bracket on the base), parked and through the whole
+  g6 move >= 30 mm. Re-planned game 1 + Ruy Lopez + Scandinavian + QGA: 21/21 Black moves plan, the housing stays
+  >= 29 mm from the arm along every tick, the wrist roll now stays in -2.69..+0.59 (it went to +2.08).
+- Backstop joint limit, as Jack asked: `wrist_roll_max_deg` 57 caps the roll in the planner's IK and in the safety
+  limits (plans past it are refused before anything moves).
+- **False grasp miss** (Nf6, t = 181): the knight, turned sideways during g6, stopped the jaw at -6.4 deg; the twin
+  expected -0.8 (a round knight) and the plan closed to -9.74, so the midpoint rule (-5.3) called it a miss. Every real
+  miss today ended at -9.25 with the command at -9.74 (14:18, 15:17, 16:06, 16:20); every real hold at -1.9 .. -4.9.
+  Fix: a jaw that stopped more than 2 deg short of the closing command holds something.
+- **The g8 knight was turned during g6** by a loose servo-cable loop hanging from the arm onto g8/h8 (overhead t = 40-46).
+  Hardware: tie it up along the forearm.
+- **Board-check false alarms**: (1) hands over the board while it was read (t = 20, 136, 207; after the Nf6 abort the
+  board was read while the knight was still being put on f6 by hand); (2) the sideways knight: YOLO on the upright crop
+  boxes nothing there even at confidence 0.05, the crop turned 90 deg finds it (0.63); (3) the colour from the middle of
+  the YOLO box mixed in the board behind small pieces (the f7 pawn read L = 214, "white"). Fixes: colour sampled on the
+  piece's projected axis (30-75 % of a pawn's height): white >= 202, black <= 117 over 95 pieces of three frames (the
+  box middle overlapped by 90); a read that disagrees is repeated on a fresh frame with YOLO in all four rotations; after
+  an abort the board is read only once the person says the move is finished. Replayed on game 1's quiet frames: 14/16
+  match the position (the other two: a hand on the board, Nc3 being played).
+- Not done: per-segment retiming (the x0.24 slow-down of whole plans).
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
@@ -531,3 +571,9 @@ that is the code that moved this arm cleanly all afternoon. `ik_chess/real/play.
 16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
     under load, and its servos turn torque OFF on overload.
 19. A detector unsure of its classes needs class-agnostic NMS, or one object comes out once per guessed class.
+20. An add-on on one side of a symmetric gripper (a camera housing) makes wrist roll and roll + pi different moves:
+    model it in the twin and check the arm against itself, not only against the world.
+21. Judge a grasp against where an empty jaw actually ends on the real arm, not against the twin's stall for a round
+    model of a piece that is not round.
+22. Read a piece's colour where only the piece can be (its projected axis), not in the middle of its detection box; and
+    never read the board while a hand may still be on it.
