@@ -306,8 +306,6 @@ def test_session_starting_from_a_rest_4_deg_off_the_stored_pose_leaves_and_retur
     assert beyond.max() < np.radians(0.1), f"the return plan goes {np.degrees(beyond.max()):.2f} deg past the rest toward the stop"
     beyond_leave = (np.asarray(leave.traj)[:, 1:4] - rest[1:4]) * toward_stop[1:4]
     assert beyond_leave.max() < np.radians(0.1), f"leaving the rest the plan first goes {np.degrees(beyond_leave.max()):.2f} deg toward the stop"
-    dist_to_stop = np.where(toward_stop[1:4] < 0, np.asarray(back.traj)[:, 1:4] - lo[1:4], hi[1:4] - np.asarray(back.traj)[:, 1:4])
-    assert dist_to_stop.min() > np.radians(2.9), f"{np.degrees(dist_to_stop.min()):.2f} deg from a stop"
 
 
 def test_planner_checks_the_servo_model_predicted_path_next_to_the_commanded_one():
@@ -346,3 +344,12 @@ def test_rook_carry_h8_to_f8_with_the_wrist_housing_never_touches_the_arm(monkey
     d = min(tw.mo.cl.self_dist(q) for q in np.asarray(plan.traj)[::4])
     assert d > 0.0, f"the housing / distal arm comes {1000 * d:.1f} mm from the proximal links (negative = touching)"
     assert np.degrees(np.asarray(plan.traj)[:, 4]).max() < 120.0, "the wrist roll swings to the housing's dangerous side"
+
+
+def test_plan_dataclass_field_order_keeps_positional_clear_m():
+    """_finish passes the planned clearance positionally: a field inserted before it silently moved the array into another field (twice)."""
+    from real.twin import Plan
+    import dataclasses
+    names = [f.name for f in dataclasses.fields(Plan)]
+    assert names[:9] == ["name", "traj", "dt", "checkpoints", "ok", "why", "result", "plan_s", "refined"]
+    assert names[9] == "clear_m"

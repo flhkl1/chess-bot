@@ -44,8 +44,8 @@ class Plan:
     result: MoveResult | None = None
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
-    clear_pred_m: np.ndarray | None = None  # planned clearance of the servo-model-PREDICTED path (droop + lag), per tick; None unless cfg.predicted_clearance
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
+    clear_pred_m: np.ndarray | None = None  # planned clearance of the servo-model-PREDICTED path (droop + lag), per tick; None unless cfg.predicted_clearance
     kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
     @property
