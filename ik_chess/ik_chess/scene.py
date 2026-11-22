@@ -207,7 +207,7 @@ def _add_spring(spec):
     springviz.add_print_features(spec, m, d)
 
 
-def _tweak_arm(child, arm="short", mu=None):
+def _tweak_arm(child, arm="short", mu=None, layout=None):
     spec = child
     a_ = arm_name(arm)
     if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
@@ -245,6 +245,15 @@ def _tweak_arm(child, arm="short", mu=None):
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
     wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
+    # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
+    # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
+    # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
+    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
+        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "capsule":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
 
 
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
@@ -262,7 +271,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child, arm, jaw_mu_)
+        _tweak_arm(child, arm, jaw_mu_, L)
         cb = next(b for b in child.bodies if b.name == "base")
         q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
         if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz

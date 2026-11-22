@@ -208,9 +208,11 @@ class Session:
                      f"(box fit {info['fit_rms_mm']:.1f} mm): grasping there")
         return xy
 
-    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False) -> MoveReport:
+    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False, verify=True) -> MoveReport:
         """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified.
-        from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home."""
+        from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home.
+        verify=False: the caller checks the board itself (play.py reads it with YOLO; the image-difference check here
+        flagged the parked arm's squares e8 / f8 at 18:17)."""
         from .safety import Deadline
         self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
         name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
@@ -236,7 +238,7 @@ class Session:
             self.event("abort", move=mv.uci())
             raise
         rep = MoveReport(mv.uci(), self.mode, plan, self.mode == FULL)
-        if self.mode == FULL:            # the planner ends every move parked at HOME_Q, out of the camera's way
+        if self.mode == FULL and verify:     # the planner ends every move parked at HOME_Q, out of the camera's way
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
 

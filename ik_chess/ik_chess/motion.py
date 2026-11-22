@@ -25,6 +25,7 @@ PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (t
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
+HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
 STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
@@ -93,6 +94,12 @@ class Clearance:
         self.rb = w.meta["robots"][k]
         self.pm = copy.copy(w.m)
         m = self.pm
+        # the gripper's add-on solids (wrist camera housing, scene wristmount_*) have no contacts in the physics model;
+        # in this copy they collide like the gripper's own geoms, so the checks below see them (the held piece excluded)
+        ref = next(g for g in range(m.ngeom) if m.geom_bodyid[g] == self.rb["gbody"] and m.geom_contype[g] > 0)
+        for g in range(m.ngeom):
+            if "wristmount_" in m.geom(g).name:
+                m.geom_contype[g], m.geom_conaffinity[g] = m.geom_contype[ref], m.geom_conaffinity[ref]
         arm_bodies = set()
         for b in range(m.nbody):
             x = b
@@ -129,6 +136,8 @@ class Clearance:
         self.housing_g = {g for g in self.distal_g if any(k in (m.geom(g).name or "") for k in ("wristhw", "wristmount", "camera", "cam"))}
         self.self_margin = float(__import__("os").environ.get("IK_SELF_EXTRA_MM", "5")) / 1000.0        # extra margin on the housing (a camera on one side of the jaws: bigger than its box)
         self._fdist = np.zeros(6)
+        self.mount_g = [int(g) for g in self.arm_g if "wristmount_" in m.geom(g).name]      # the measured wrist camera housing + bracket (real rig layout.wrist_geoms); none in the sim
+        self.mount_set = set(self.mount_g)
 
     def floor_clear(self, pd_data, detail=False):
         """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
@@ -168,6 +177,8 @@ class Clearance:
                 B |= set(gs.tolist())
         best = 1.0
         who = None
+        hbest, hwho = 1.0, None                            # the measured wrist camera housing: it only VETOES (below)
+        mount = self.mount_set
         hg = set(self.piece_g[held].tolist()) if held is not None else set()
         sg = self.surf_g
         c = pd.contact
@@ -177,19 +188,32 @@ class Clearance:
                 continue          # the held piece resting on the board/tray surface is not a collision
             if SELF_COLLISION and ((g1 in self._dist_s and g2 in self._prox_s) or (g2 in self._dist_s and g1 in self._prox_s)):
                 dd = float(c.dist[i]) - (self.self_margin if (g1 in self.housing_g or g2 in self.housing_g) else 0.0)
-                if dd < best:
-                    best = dd
-                    who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name, self.pm.body(self.pm.geom_bodyid[g2]).name)
+                w4 = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name, self.pm.body(self.pm.geom_bodyid[g2]).name)
+                if g1 in mount or g2 in mount:
+                    if dd < hbest:
+                        hbest, hwho = dd, w4
+                elif dd < best:
+                    best, who = dd, w4
                 continue
             if (g1 in A and g2 in B) or (g2 in A and g1 in B):
-                if float(c.dist[i]) < best:
-                    best = float(c.dist[i])
+                d = float(c.dist[i])
+                if g1 in mount or g2 in mount:
+                    if d < hbest:
+                        hbest, hwho = d, (self.pm.geom(g1).name, self.pm.geom(g2).name,
+                                          self.pm.body(self.pm.geom_bodyid[g1]).name, self.pm.body(self.pm.geom_bodyid[g2]).name)
+                elif d < best:
+                    best = d
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
         if FLOOR_IN_MODEL and floor:
             fd, fwho = self.floor_clear(pd, detail=True)
             if fd < best:
                 best, who = fd, ("floor", "", fwho or "", "floor")
+        # the measured wrist camera housing only VETOES: closer than HOUSING_VETO it counts like any collision; farther it does not steer the
+        # max-clearance choices of yaw / tilt / height the twin was validated with (as a plain minimum it did: Qd7 then took another jaw heading,
+        # 3.7 mm from b8 being "worse", and the twin's queen fell out of that grasp; nov21-old 52056ec6)
+        if hbest < HOUSING_VETO and hbest < best:
+            best, who = hbest, hwho
         return (best, who) if detail else best
 
 
