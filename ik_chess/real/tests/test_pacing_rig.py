@@ -219,3 +219,25 @@ def test_free_space_hold_on_a_real_hover_plan_converges_with_ff_and_trim_at_both
                    hold_correction=np.deg2rad(4.0), comp=lambda q: np.asarray(q, float) + np.array([0, np.deg2rad(1.5), 0, 0, 0, 0]))
     rep.run(plan)
     assert abs(np.degrees(plan.traj[-1, 1] - d.history[-1][1])) < 0.5
+
+
+@pytest.mark.parametrize("case", ["a-pawn", "queen d8", "capture to tray"])
+def test_real_arm_release_never_dips_until_the_jaw_clears_the_piece(rig, case):
+    """After a release (the jaw starts opening after a grasp) the planned TCP height must never go down until the jaw is a piece height above: no blended dip into the piece just placed (15:47 and 16:01 relocate runs:
+    the old retreat dipped 7 mm and gravity added 10 mm). The team's release (slide the fixed pad 3 mm off, then straight up) must survive the merge."""
+    import importlib
+    import sys
+    sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))
+    V = importlib.import_module("nov21_validate")
+    from real.release import release_windows
+    s, tw, _, _ = rig
+    lab, fen, uci = [c for c in V.RUNG0 if c[0] == case][0]
+    board = chess.Board(fen)
+    plan = tw.plan_move(board, chess.Move.from_uci(uci), s._sim_q.copy(), None)
+    assert plan.ok, plan.why
+    wins = release_windows(tw, plan)
+    assert wins, "no release found in the plan"
+    traj = np.asarray(plan.traj)
+    for i0, i1 in wins:
+        z = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
+        assert z.min() > z[0] - 0.0005, f"the TCP dips {1000 * (z[0] - z.min()):.2f} mm after the release (ticks {i0}-{i1})"

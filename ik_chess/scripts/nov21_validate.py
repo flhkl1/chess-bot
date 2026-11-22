@@ -117,6 +117,43 @@ def breakdown(tw, board, mv, plan, q0, stride=5):
     return {k: (v if isinstance(v, str) else None if v >= 1e3 else round(v, 2)) for k, v in out.items()}
 
 
+from real.release import release_windows  # noqa: E402
+
+
+def release_check(tw, plan, mover, flag_mm=3.0):
+    """Through each retreat after a release: the PREDICTED real arm (planned joints + the direction-dependent servo lag, real/servo_model.predicted_measured) against the piece that was just placed, mm; planned for comparison.
+    Also the TCP height change after the release (planned): it must not go down."""
+    import mujoco
+    from real.servo_model import predicted_measured
+    cl = tw.mo.cl
+    if mover not in cl.piece_g:
+        return {}
+    traj = np.asarray(plan.traj, float)
+    pred = predicted_measured(traj, plan.dt, tw.sag.gravity_torque)
+    rb = cl.rb
+    out = []
+    for i0, i1 in release_windows(tw, plan):
+        res = {}
+        for nm, tr in (("planned", traj), ("predicted", pred)):
+            best = 1.0
+            for q in tr[i0:i1 + 1:2]:
+                cl.pd.qpos[:] = tw.w.d.qpos
+                for a_, v in zip(rb["qadr"], q):
+                    cl.pd.qpos[a_] = v
+                mujoco.mj_kinematics(cl.pm, cl.pd)
+                for ga in cl.arm_g:
+                    for gp in cl.piece_g[mover]:
+                        d_ = mujoco.mj_geomDistance(cl.pm, cl.pd, int(ga), int(gp), 0.05, None)
+                        best = min(best, d_)
+            res[nm] = round(1000.0 * best, 2)
+        z = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
+        res["tcp_dip_after_release_mm"] = round(1000.0 * max(0.0, z[0] - z.min()), 2)
+        res["flag"] = res["predicted"] < flag_mm
+        res["window"] = (i0, i1)
+        out.append(res)
+    return {"release": out}
+
+
 def row_of(label, plan, s):
     res = plan.result
     r = dict(case=label, ok=bool(plan.ok), why=plan.why, plan_s=round(plan.plan_s, 1), dur_s=round(plan.duration_s, 1))
@@ -160,6 +197,13 @@ def suite_moves(a, s, rng, tw):
         rows.append(row_of(label, plan, s))
         if plan.ok:
             rows[-1]["clear_breakdown_mm"] = breakdown(tw, board, mv, plan, s._sim_q.copy())
+            try:
+                tw._begin(s._sim_q.copy(), board)
+                mover = tw.player.sq2name.get(chess.square_name(mv.from_square))
+                tw.plan_move(board, mv, s._sim_q.copy(), None)         # re-plan to leave the world at its END state (the placed piece where it landed)
+                rows[-1].update(release_check(tw, plan, mover))
+            except Exception as e:
+                rows[-1]["release_check_error"] = str(e)[:80]
     return rows
 
 

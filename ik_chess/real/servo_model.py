@@ -70,3 +70,31 @@ def model_driver(q0, load_pct=None, **kw):
             self.q = np.append(qn, q6[5] if self.piece_jaw is None else max(q6[5], self.piece_jaw))
 
     return ModelDriver()
+
+
+# ---- direction-dependent standing lag (fitted on the team's 15:47 and 16:01 relocate runs, scripts/nov21_servo_dyn_fit.py) -------------------------------------------------------------------------------
+# lag = cmd - measured, per joint: lag = g_dir * tau_gravity + a_dir * v. Moving DOWN (v < 0) the gravity gain is 2-2.4x the one for moving UP (lift 4.5 vs 2.0, elbow 4.7 vs 1.9, wrist 3.7 vs 2.0 deg per N m) and the mean
+# lag is -3.0 deg (lift, elbow): the arm sits BEYOND the command on the gravity side after a downward move (the overshoot that dragged the queen), while after an upward move it sits at the command.
+DIR_GAIN = {1: (2.01, 4.54), 2: (1.88, 4.70), 3: (2.03, 3.68)}          # joint -> (up, down) deg per N m
+DIR_TAU = {1: (0.081, 0.105), 2: (0.067, 0.091), 3: (0.080, 0.080)}       # joint -> (up, down) s
+
+
+def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
+    """Predicted MEASURED joint trajectory for a planned/commanded one (rad, (N, 6)): the lag of each of lift / elbow / wrist-flex from the direction-dependent model above. `gravity_torque(q5)` -> 5 joint torques (N m).
+    The direction state is the sign of the last commanded motion beyond a dead band (a hold keeps the direction it arrived with). Fit on two runs of one session: a hypothesis for flagging, not a calibration."""
+    traj = np.asarray(traj, float)
+    n = len(traj)
+    k = max(3, int(0.4 / dt)) | 1
+    v = np.gradient(traj[:, :5], dt, axis=0)
+    v = np.apply_along_axis(lambda a: np.convolve(a, np.ones(k) / k, "same"), 0, v)
+    out = traj.copy()
+    d = np.ones(5)
+    for i in range(n):
+        tau = gravity_torque(traj[i, :5])
+        for j, (gu, gd) in DIR_GAIN.items():
+            if abs(v[i, j]) > np.radians(v_dead_dps):
+                d[j] = 1.0 if v[i, j] > 0 else -1.0
+            g = np.radians(gu if d[j] > 0 else gd)
+            a = DIR_TAU[j][0 if d[j] > 0 else 1]
+            out[i, j] = traj[i, j] - (g * tau[j] + a * v[i, j])
+    return out
