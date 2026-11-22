@@ -39,9 +39,9 @@ def _session(mu, dy_mm=0.0):
 
 CASES = [
     pytest.param("promotion", 0.8, id="promotion-mu0.8-IK-infeasible", marks=pytest.mark.xfail(strict=True, reason="out of reach at the current placement; fixed by moving the board 35 mm (#142): plan_place IK infeasible for every yaw/tilt")),
-    pytest.param("d-pawn two", 0.3, id="d-pawn-two-mu0.3-target-not-occupied", marks=pytest.mark.xfail(strict=True, reason="verify_target: the pawn is not on d5 afterwards at mu 0.3 (#167)")),
-    pytest.param("e-pawn", 0.3, id="e-pawn-mu0.3-target-not-occupied", marks=pytest.mark.xfail(strict=True, reason="verify_target: the pawn is not on e5 afterwards at mu 0.3 (#167)")),
-    pytest.param("bishop f8", 0.3, id="bishop-f8-mu0.3-smoothed-path", marks=pytest.mark.xfail(strict=True, reason="executed (smoothed) path 3.5 mm from a piece where the waypoint path was clearer (#167)")),
+    pytest.param("d-pawn two", 0.3, id="d-pawn-two-mu0.3-target-not-occupied"),
+    pytest.param("e-pawn", 0.3, id="e-pawn-mu0.3-target-not-occupied"),
+    pytest.param("bishop f8", 0.3, id="bishop-f8-mu0.3-smoothed-path"),
     pytest.param("pawn across the hinge", 0.8, id="pawn-across-the-hinge-mu0.8"),
     pytest.param("capture to tray", 0.8, id="capture-to-tray-mu0.8"),
     pytest.param("en passant", 0.8, id="en-passant-mu0.8"),

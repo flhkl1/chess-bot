@@ -95,6 +95,9 @@ def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, co
     return out
 
 
+SIM_PAWN_PREF = 0.55            # fraction of a pawn's height: the simulated real-size pawn's preferred grasp height (the chooser then picks the flat band nearest it)
+
+
 def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
     """Per-type grasp heights (TCP height above the piece base, m) for a SIMULATED real-size set, chosen from its radius profile with the simulator's convention (radii at slice mid-heights). `table` is the planner's
     GRASP_H (tuned on the kripner set): its height scaled to this set is each type's PREFERRED height (the knight's collar offset removed). Types whose profile cannot give a flat band within `max_shift_mm` of the tuned height keep the table height."""
@@ -104,5 +107,6 @@ def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_d
     for t in kr:
         g = table[t] * ps[t]["h"] / kr[t]["h"]
         pref[t] = g - (collar_m if t == "knight" else 0.0)
+    pref["pawn"] = min(pref["pawn"], SIM_PAWN_PREF * ps["pawn"]["h"])          # the table (tuned on pieces scaled up 1.84x) is on the HEAD of a real-size pawn: grasps at <= 20 mm of the 33.9 mm kripner pawn hold, at >= 23 mm the jaws close on nothing (#188)
     rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim", prefer_high=())          # PREFER_HIGH (the real king) is a real-piece finding, not for simulated sets
     return {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}          # a band far from the tuned height is not trusted: that type keeps the table
