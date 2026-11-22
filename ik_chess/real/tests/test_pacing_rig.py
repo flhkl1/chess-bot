@@ -58,6 +58,9 @@ def run(rig, pacing, step_frac=0.30):
     assert d.history, f"nothing was sent: {err}"
     h = np.array(d.history)
     clr = []
+    jaw = np.interp(np.linspace(0, 1, len(h)), np.linspace(0, 1, len(traj)), traj[:, 5])        # the mock's piece-jaw floor (0.35 rad) would hold the jaws open while nothing is gripped: use the planned jaw
+    h = h.copy()
+    h[:, 5] = jaw
     for q in h[::5]:                                  # actual clearance of the arm that was really driven (the piece it moves is the planner's job, ignored here; the planned clock-button press is not a collision)
         d_, who = tw.mo.cl.min_dist(q, ignore=(mover,), detail=True)
         if who is not None and "btn" in "".join(who):
