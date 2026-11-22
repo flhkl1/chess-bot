@@ -16,7 +16,14 @@ from real.session import DRY, Session  # noqa: E402
 cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
 cfg.setup = dict(cfg.setup); cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
 tw = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None).twin
-for run in sys.argv[1:]:
+import csv
+OUT = {}
+try:
+    for r in csv.DictReader(open(ROOT / "runs" / "INDEX_20261121.csv")):
+        OUT[r["run"]] = (r["outcome"], r["speed"], r["mode"])
+except Exception:
+    pass
+for run in (sys.argv[1:] or sorted(k for k, v in OUT.items() if (ROOT / "runs" / k / "joints.jsonl").exists())):
     p = ROOT / "runs" / run / "joints.jsonl"
     if not p.exists():
         print(run, "no joints.jsonl"); continue
@@ -47,4 +54,5 @@ for run in sys.argv[1:]:
                 dd.append(1000 * np.linalg.norm(tw.points_of(c[i] - base + eh) - tw.points_of(c[i] - base), axis=1).max())
         hp[T] = np.array(dd)
     hps = " | ".join(f"hp T={T:g}s max {v.max():4.1f} >3mm {100 * (v > 3).mean():3.0f}%" for T, v in hp.items())
-    print(f"{run}: {len(t)} rows, dt {dt:.3f}s | ref=start offset: max {d_a.max():5.1f} mm, >3 mm {100 * (d_a > 3).mean():4.0f}% of ticks, >10 mm {100 * (d_a > 10).mean():4.0f}% | ref=servo model: max {d_b.max():5.1f}, >3 {100 * (d_b > 3).mean():4.0f}%, >10 {100 * (d_b > 10).mean():4.0f}% | {hps}", flush=True)
+    oc = OUT.get(run, ("?", "?", "?"))
+    print(f"{run} [{oc[0][:28]} | {oc[2]} x{oc[1]}]: {len(t)} rows, dt {dt:.3f}s | ref=start offset: max {d_a.max():5.1f} mm, >3 mm {100 * (d_a > 3).mean():4.0f}% of ticks, >10 mm {100 * (d_a > 10).mean():4.0f}% | ref=servo model: max {d_b.max():5.1f}, >3 {100 * (d_b > 3).mean():4.0f}%, >10 {100 * (d_b > 10).mean():4.0f}% | {hps}", flush=True)
