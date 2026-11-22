@@ -43,7 +43,7 @@ def dibs_submit(name, mem, est, cmd, out_file, cpus=1, priority=4):
 def run(a):
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    env = ["env", "MUJOCO_GL=" + os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH=", "PYTHONHASHSEED=0"]
+    env = ["env", "MUJOCO_GL=" + os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH=", "PYTHONHASHSEED=0", "SIMTESTS_HEAVY=1"]
     bud = budget()
     jobs = []
     files = sorted(str(p.relative_to(ROOT)) for d in DIRS for p in (ROOT / d).glob("test_*.py"))
