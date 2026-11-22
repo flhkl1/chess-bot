@@ -11,7 +11,7 @@ def grab(path, which, ss):
     with av.open(path) as c:
         s = c.streams.video[0]
         dur = float(s.duration * s.time_base) if s.duration else float(c.duration) / 1e6
-        t = ss if which == 'first' else max(dur - ss, 0)
+        t = ss if which == 'first' else max(dur - ss, 0) if which == 'last' else float(which) * dur  # which: first | last | fraction
         c.seek(int(t / s.time_base), stream=s, backward=True)
         best = None
         for fr in c.decode(s):
@@ -21,12 +21,13 @@ def grab(path, which, ss):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('dslist')
-    ap.add_argument('--n-episodes', type=int, default=3); ap.add_argument('--ss', type=float, default=0.3)
+    ap.add_argument('--n-episodes', type=int, default=3); ap.add_argument('--shard', default='0/1'); ap.add_argument('--fracs', default='first,0.25,0.5,0.75,last'); ap.add_argument('--ss', type=float, default=0.3)
     a = ap.parse_args()
     import cv2
+    global FRACS; FRACS = a.fracs.split(','); sh, nsh = map(int, a.shard.split('/'))
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    api = HfApi(); log = open(out / 'frames.jsonl', 'a')
-    for rid in [l.strip() for l in open(a.dslist) if l.strip()]:
+    api = HfApi(); log = open(out / f'frames_{sh}.jsonl', 'a')
+    for rid in [l.strip() for i, l in enumerate(x for x in open(a.dslist) if x.strip()) if i % nsh == sh]:
         d = out / rid.replace('/', '__')
         if (d / '.done').exists(): continue
         try:
@@ -46,7 +47,7 @@ def main():
                     tmp = tempfile.mkdtemp(dir=os.path.expanduser('~/.cache/claude-scratch/percep-data'))
                     try:
                         lp = hf_hub_download(rid, p, repo_type='dataset', local_dir=tmp)
-                        for which in ('first', 'last'):
+                        for which in FRACS:
                             im = grab(lp, which, a.ss)
                             if im is None: continue
                             fn = f'{cam}__ep{j:04d}_{which}.jpg'
