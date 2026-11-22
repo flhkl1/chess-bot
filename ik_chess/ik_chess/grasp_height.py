@@ -95,7 +95,7 @@ def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, co
     return out
 
 
-SIM_PAWN_PREF = 0.55            # fraction of a pawn's height: the simulated real-size pawn's preferred grasp height (the chooser then picks the flat band nearest it)
+SIM_PAWN_PREF = 0.50            # fraction of a pawn's height: the simulated real-size pawn's preferred grasp height (the chooser then picks the flat band nearest it)
 
 
 def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
@@ -109,4 +109,6 @@ def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_d
         pref[t] = g - (collar_m if t == "knight" else 0.0)
     pref["pawn"] = min(pref["pawn"], SIM_PAWN_PREF * ps["pawn"]["h"])          # the table (tuned on pieces scaled up 1.84x) is on the HEAD of a real-size pawn: grasps at <= 20 mm of the 33.9 mm kripner pawn hold, at >= 23 mm the jaws close on nothing (#188)
     rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim", prefer_high=())          # PREFER_HIGH (the real king) is a real-piece finding, not for simulated sets
-    return {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}          # a band far from the tuned height is not trusted: that type keeps the table
+    out = {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}
+    out.setdefault("pawn", pref["pawn"])          # no trusted flat band: the pawn must still not fall back to the table height (the head of a real-size pawn: 12-18 mm hold, 21+ mm 'closed on nothing' in the determinism world)
+    return out          # a band far from the tuned height is not trusted: that type keeps the table
