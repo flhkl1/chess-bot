@@ -90,7 +90,7 @@ class Config:
 
     def __post_init__(self):
         if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
-            self.workspace_z_m = (0.002, 0.40)     # the extended/long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+            self.workspace_z_m = (0.002, 0.45)     # the extended/long-arm planner transits at 0.30-0.41 m (the bezier apex adds 10 % of the travel, real-size kripner pieces are taller): a box top of 0.30 (and 0.40: TCP z 0.409 at tick 77 of test_session) refused its own plans. Non-stock arms only (the sim long arm, not a real rig). The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
         if self.arm == "stock" and self.stall_guard_mm == 0.0 and self.pace_mm == 3.0 and self.cross_track_mm == 10.0:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.
