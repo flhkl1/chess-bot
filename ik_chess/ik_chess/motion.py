@@ -1096,11 +1096,14 @@ class Skills(Motion):
         chains = [[fold, goal]] + [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]] + [mids + [r, goal] for mids in self._mids(q0, r)]       # direct, lifted arcs straight home, then via the ready pose
         chains += [[r] + list(reversed(mid)) + [goal] for mid in self._mids(goal, r)]       # ... and the reversed arcs leave_home uses (parking pose reachable by direct OR arc)
         paths = []
+        bounds = []
         for chain in chains:
-            pts, prev = [], q0
+            pts, prev, bnd = [], q0, []
             for q in chain:
                 pts += self._joint_path(prev, q)
+                bnd.append(len(pts))
                 prev = q
+            bounds.append(bnd)
             sr = getattr(self.srv, "strict_range", None)
             if sr is not None and band_violation(np.asarray(pts, float)[:, :5], *sr) > 0:
                 continue          # the executor would refuse it: the stop band beyond the joint range is for the parking start / end only
@@ -1111,7 +1114,12 @@ class Skills(Motion):
             for ci, (pts, cl) in enumerate(paths):
                 if cl >= thr:
                     self.log(f"go_home: chain {ci}/{len(paths)} chosen at tier {thr*1000:.1f} mm (clearance {cl*1000:.1f} mm), {len(pts)} pts, q0 {np.round(q0, 2)}")
-                    self._go(pts)
+                    if len(bounds[ci]) == 2 and ci == 0:
+                        # fold, then pan/settle: TWO rest-to-rest segments, so the arm reaches the parking shape (the measured rest) monotonically and one smoothed trajectory cannot round the corner past it toward the stop
+                        self._go(pts[:bounds[ci][0]])
+                        self._go(pts[bounds[ci][0]:])
+                    else:
+                        self._go(pts)
                     self.at_home = True
                     self._kind = "park"
                     self._emit("home")
