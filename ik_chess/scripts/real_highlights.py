@@ -28,13 +28,14 @@ def drawtext(lines, size=22, y0=12):
 
 
 def seg_filter(s):
+    blur = BLUR if s.get('blur', True) else []
     v = f"[0:v]trim=start={s['t0']}:end={s['t1']},setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS},"
-    split = "split=" + str(1 + len(BLUR))
-    names = "".join(f"[b{i}]" for i in range(len(BLUR)))
-    v += f"{split}[m]{names};"
-    chain = "[m]"
-    for i, (x, y, w, h) in enumerate(BLUR):
-        v += f"[b{i}]crop={w}:{h}:{x}:{y},boxblur=22:3[bl{i}];{chain}[bl{i}]overlay={x}:{y}[o{i}];"
+    split = "split=" + str(1 + len(blur))
+    names = "".join(f"[b{i}]" for i in range(len(blur)))
+    v += f"{split}[m]{names};" if blur else ""
+    chain = "[m]" if blur else ""
+    for i, (x, y, w, h) in enumerate(blur):
+        v += f"[b{i}]crop={w}:{h}:{x}:{y},boxblur=20:2:8:2[bl{i}];{chain}[bl{i}]overlay={x}:{y}[o{i}];"
         chain = f"[o{i}]"
     v += f"{chain}scale=1920:1080:flags=lanczos,{drawtext(s['lines'])},format=yuv420p[v]"
     return v
