@@ -49,11 +49,11 @@ def build_world(pset, arm="long", seed=5):
     try:
         from ik_chess import piece_sets as ps
         if pset in ps.SPECS:
-            L = ps.layout_for_set(pset, arm)
+            L = ps.layout_for_set(pset, arm, robot_white=True)
         else:
-            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset)
+            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True)
     except ImportError:
-        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset)
+        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True)
     w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True)
     w.setup(chess.Board())
     w.reset_arms()
