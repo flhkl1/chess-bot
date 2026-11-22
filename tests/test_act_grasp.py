@@ -224,68 +224,27 @@ def test_detector_high_closed_direction():
     assert det.grasped and sent == 32.0
 
 
-# ---------------------------------------------------------------- safe connect (fake LeRobot robot)
-class FakeBus:
-    def __init__(self, torque):
-        self.torque, self.log = dict(torque), []
+# ---------------------------------------------------------------- IK bridge (hardware-free parts)
+def test_clamp_step_limits_each_joint():
+    from ikbridge import clamp_step
 
-    def connect(self):
-        self.log.append("connect")
-
-    def disconnect(self, disable_torque=True):
-        self.log.append(("disconnect", disable_torque))
-
-    def sync_read(self, name, normalize=True, num_retry=0):
-        return dict(self.torque) if name == "Torque_Enable" else {m: 1.0 for m in self.torque}
-
-    def sync_write(self, name, values):
-        self.log.append(("write", name))
-
-    def enable_torque(self, motors, num_retry=0):
-        self.log.append(("enable", tuple(motors)))
+    last = {"a.pos": 0.0, "b.pos": 10.0}
+    out = clamp_step({"a.pos": 5.0, "b.pos": 9.5}, last, 1.5)
+    assert out == {"a.pos": 1.5, "b.pos": 9.5}
+    assert clamp_step({"a.pos": -9.0}, last, 1.5)["a.pos"] == -1.5
 
 
-class FakeCam:
-    connected = False
+def test_handover_match_needs_every_joint_close():
+    from ikbridge import joint_gaps, matched
 
-    def connect(self):
-        self.connected = True
-
-
-class FakeRobot:
-    def __init__(self, torque, calibrated=True):
-        self.bus, self.is_calibrated, self.cameras = FakeBus(torque), calibrated, {"wrist": FakeCam()}
-        self.configured = 0
-
-    def configure(self):
-        self.configured += 1   # in LeRobot this turns torque OFF on every servo first
-
-
-def test_safe_connect_keeps_a_holding_arm_holding():
-    from grasp_rollout import safe_connect
-
-    r = FakeRobot({"shoulder_pan": 1, "elbow_flex": 1, "gripper": 0})
-    safe_connect(r)
-    assert r.configured == 0                                         # never the torque-off rewrite
-    assert r.bus.log.index(("write", "Goal_Position")) < r.bus.log.index(("enable", ("gripper",)))
-    assert r.cameras["wrist"].connected
-
-
-def test_safe_connect_configures_only_a_limp_arm():
-    from grasp_rollout import safe_connect
-
-    r = FakeRobot({"shoulder_pan": 0, "elbow_flex": 0, "gripper": 0})
-    safe_connect(r)
-    assert r.configured == 1
-
-
-def test_safe_connect_refuses_a_calibration_mismatch():
-    from grasp_rollout import safe_connect
-
-    r = FakeRobot({"shoulder_pan": 1}, calibrated=False)
-    with pytest.raises(SystemExit):
-        safe_connect(r)
-    assert ("disconnect", False) in r.bus.log                        # torque left as it was
+    f = {f"{m}.pos": 0.0 for m in ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper")}
+    lead = dict(f)
+    assert matched(joint_gaps(lead, f))
+    lead["elbow_flex.pos"] = 7.0
+    assert not matched(joint_gaps(lead, f))
+    lead["elbow_flex.pos"] = 0.0
+    lead["gripper.pos"] = 12.0                     # the gripper gets a wider tolerance
+    assert matched(joint_gaps(lead, f))
 
 
 # ---------------------------------------------------------------- IK hover log -> holds

@@ -1,26 +1,18 @@
-"""Run the trained grasp policy (ACT or SmolVLA) on the real follower from where it stands now: the hover above a
-square, left there by IK or by teleop. Stops when the piece is grasped and lifted, then holds the pose (torque stays on)
-so IK can take over. Logs each test try for PROTOCOL.md section 7.
+"""Run the trained grasp policy (ACT or SmolVLA) on the real arm, starting from the IK hover: the fixed cameras find
+the piece (YOLO + measured sizes), IK hovers the closed jaw over it and re-centres with the wrist camera, then the
+policy grasps and lifts. It stops when the piece is grasped, lifted and held still, and the arm keeps holding (torque
+on). Logs each test try for PROTOCOL.md section 7. Uses the same session, cameras and image size as
+record_from_hover.py, so the policy sees what the demos saw.
 
-Three stages, like the repo's other real-arm tools (a person must be at the robot for the live one). The camera paths
-and id below are Jack's rig of 2026-11-21 (calib/ik_real.json on branch nov21):
-  W=/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0
-  O=/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0
   python src/policy/act_grasp/grasp_rollout.py --policy outputs/act_grasp/full/checkpoints/last/pretrained_model \
-      --port /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00 --id New --wrist $W --overhead $O --dry-run
-  ... --i-am-at-the-robot --trial 7                                                # live, logs eval trial 7
---dry-run connects (torque stays or goes on, the arm holds where it is), runs the policy, prints, sends nothing.
+      --trial 7 --dry-run               # find + hover, then the policy runs but nothing is sent
+  ... --trial 7 --i-am-at-the-robot     # live; the trial's square and piece come from eval_schedule.csv
+  ... --square d5 --piece queen --i-am-at-the-robot
 
-STOCK follower only. The long follower (id containing "long") is refused: LeRobot's stock joint centring drives its
-shoulder ~21 deg off (AGENTS.md).
+Run from the repo root of this branch after `source setup/env.sh`. STOCK follower only (the runner's config).
 
-Connecting never drops the arm. LeRobot's own connect() turns torque OFF on every servo while it rewrites their
-settings, so an arm holding the hover would fall (it happened on 2026-11-21, docs/NOV21.md on branch nov21). This script
-connects the way the IK runner's LeRobotDriver does: if any servo has torque on, keep it on and skip the rewrite; goals
-are set to the present position before any torque comes on.
-
-Speed: LeRobot's max_relative_target caps each tick's step (default 1.5 deg at 30 Hz = 45 deg/s). The stock arm's wrist
-overloads and switches its torque off at ~92 deg/s under load (NOV21.md "Full speed broke the wrist").
+Speed: every command moves each joint at most --max-step-deg per tick (1.5 at 30 Hz = 45 deg/s); the stock arm's
+wrist overloads and switches its torque off at ~92 deg/s under load (docs/NOV21.md "Full speed broke the wrist").
 
 Squeeze: the gripper is position controlled, so it squeezes in proportion to how far the command is past the piece
 (the queen shot out of the jaws on 2026-11-21). Once the jaw meets the piece (it stops following the closing command:
@@ -35,9 +27,8 @@ Otherwise it stops at --max-s (timeout) or Ctrl-C (stopped). In every case the a
 
 Which way is "closed" depends on the calibration: check_dataset.py prints it from the demos (--closed-is low|high).
 
-Hand-off with IK: only one program can own the serial port. With `confirm_real: false` (calib/ik_real.json on nov21)
-the IK runner exits with torque on. Note it ends its moves at the parking pose, not at a hover: a hover-and-exit
-command for the hand-off does not exist yet.
+Not done yet: IK carrying the grasped piece on to its target square (the runner's planner starts every move from the
+parking pose with an empty jaw). For now the try ends with the piece held in the air.
 """
 
 import argparse
@@ -135,55 +126,6 @@ def load_policy(path, device, temporal_ensemble):
     return policy, pre, post, cfg
 
 
-def make_robot(a):
-    from lerobot.cameras.opencv import OpenCVCameraConfig
-    from lerobot.robots.so_follower.config_so_follower import SO101FollowerConfig
-    from lerobot.robots.utils import make_robot_from_config
-
-    def cam(src):
-        return OpenCVCameraConfig(index_or_path=int(src) if str(src).isdigit() else src,
-                                  width=a.cam_width, height=a.cam_height, fps=a.cam_fps)
-    cams = {"wrist": cam(a.wrist), "overhead": cam(a.overhead)}
-    cfg = SO101FollowerConfig(port=a.port, id=a.id, cameras=cams, max_relative_target=a.max_step_deg,
-                              disable_torque_on_disconnect=False)   # keep holding the pose for the IK hand-off
-    return make_robot_from_config(cfg)
-
-
-def safe_connect(robot, retries=3):
-    """Connect without dropping a holding arm (copied from the IK runner's LeRobotDriver.connect on branch nov21).
-    LeRobot's robot.connect() runs configure(), which turns torque OFF on every servo first. Instead: open the bus, set
-    every goal to the present position, keep torque where it is on and turn it on elsewhere; only a fully limp arm
-    gets configure() (harmless then), retried because single packets get lost on this bus. Then the cameras."""
-    bus = robot.bus
-    bus.connect()
-    if not robot.is_calibrated:
-        bus.disconnect(disable_torque=False)
-        raise SystemExit("the servos' calibration does not match the LeRobot calibration file for this --id")
-
-    def hold():
-        bus.sync_write("Goal_Position", bus.sync_read("Present_Position"))
-
-    on = {m: int(v) for m, v in bus.sync_read("Torque_Enable", normalize=False, num_retry=retries).items()}
-    hold()
-    if any(on.values()):
-        off = [m for m, v in on.items() if not v]
-        if off:
-            bus.enable_torque(off, num_retry=retries)
-    else:
-        for attempt in range(retries):
-            try:
-                robot.configure()
-                break
-            except ConnectionError:
-                if attempt == retries - 1:
-                    raise
-                time.sleep(0.2)
-        hold()
-    for cam in robot.cameras.values():
-        cam.connect()
-    return on
-
-
 def eval_row(trial):
     if trial is None:
         return {}
@@ -222,80 +164,81 @@ def ask_result(row, outcome, seconds, policy, log_path, ask=input):
 
 
 def run(a):
+    import ikbridge as B
     import torch
     from lerobot.common.control_utils import predict_action
     from lerobot.policies.utils import make_robot_action
-    from lerobot.utils.feature_utils import build_dataset_frame, combine_feature_dicts, hw_to_dataset_features
-    from lerobot.utils.robot_utils import precise_sleep
+    from lerobot.utils.feature_utils import build_dataset_frame
 
     row = eval_row(a.trial)
+    square = a.square or row.get("square")
+    piece = a.piece or row.get("piece")
+    if not square:
+        raise SystemExit("give --trial N (eval_schedule.csv) or --square SQ [--piece TYPE]")
     if row:
         print(f"trial {row['trial']} ({row['kind']} square): {row['color']} {row['piece']} on {row['square']}, "
               f"offset {row['offset_5mm']}, neighbours {row['neighbors']}"
               + (f", knight faces {row['knight_faces']}" if row.get("knight_faces") else ""))
     print("loading the policy ...", flush=True)
     policy, pre, post, cfg = load_policy(a.policy, a.device, a.temporal_ensemble)
-    robot = make_robot(a)
-    on = safe_connect(robot)
-    print("connected; torque was " + ("on: kept, arm holding" if any(on.values()) else "off: arm was limp, now on"))
-    feats = combine_feature_dicts(hw_to_dataset_features(robot.action_features, "action", True),
-                                  hw_to_dataset_features(robot.observation_features, "observation", True))
-    det = GraspDoneDetector(a.fps, closed_is=a.closed_is, squeeze=a.squeeze)
-    device = torch.device(a.device)
-    policy.reset()
-    pre.reset()
-    post.reset()
-    if a.i_am_at_the_robot:
-        input("arm at the hover, hand on the power switch. Enter to start (Ctrl-C stops and holds) ")
-    t0, outcome, ticks = time.perf_counter(), "timeout", 0
-    try:
-        while time.perf_counter() - t0 < a.max_s:
-            t_tick = time.perf_counter()
-            obs = robot.get_observation()
-            frame = build_dataset_frame(feats, obs, prefix="observation")
-            act_t = predict_action(frame, policy, device, pre, post, cfg.use_amp, task=a.task, robot_type=robot.name)
-            action = make_robot_action(act_t, feats)
-            state = {k: float(v) for k, v in obs.items() if k.endswith(".pos")}
-            if a.dry_run:
-                if ticks % max(1, int(a.fps // 2)) == 0:
-                    print("  " + " ".join(f"{k.split('.')[0][:6]} {state[k]:6.1f}->{action[k]:6.1f}" for k in action))
-            else:
-                status, action["gripper.pos"] = det.update(state, action)   # holds the jaw at contact + squeeze
-                robot.send_action(action)
-                if status == "done":
-                    outcome = "grasped"
-                    break
-            ticks += 1
-            precise_sleep(max(0.0, 1.0 / a.fps - (time.perf_counter() - t_tick)))
-    except KeyboardInterrupt:
-        outcome = "stopped"
-    seconds = time.perf_counter() - t0
-    hz = ticks / max(seconds, 1e-6)
-    if hz < 0.8 * a.fps:
-        print(f"WARNING: ran at {hz:.1f} Hz, below {a.fps:g}: the policy is too slow for this device "
-              "(try --temporal-ensemble 0 for ACT, or a GPU)")
+    feats = B.features()
+    s = B.open_session(slow=a.slow)
     rec = None
-    if a.dry_run:
-        print(f"dry run: {ticks} ticks at {hz:.1f} Hz, nothing sent")
-    else:
-        rec = ask_result(row, outcome, seconds, a.policy, a.log)
-    if a.limp_after:
-        input("support the arm with your hand (it goes LIMP, the piece drops), then Enter to switch torque off ")
-        robot.bus.disable_torque(num_retry=3)
-    robot.disconnect()   # otherwise torque stays on: disable_torque_on_disconnect=False
+    try:
+        p = B.find_piece(s, square, piece)
+        B.hover_over(s, p, wrist=not a.no_wrist)
+        follower = B.Follower(s, a.max_step_deg)
+        follower.hold()
+        det = GraspDoneDetector(a.fps, closed_is=a.closed_is, squeeze=a.squeeze)
+        device = torch.device(a.device)
+        policy.reset()
+        pre.reset()
+        post.reset()
+        if a.i_am_at_the_robot:
+            input("at the hover. Hand on the power switch. Enter to start the policy (Ctrl-C stops and holds) ")
+        t0, outcome, ticks = time.perf_counter(), "timeout", 0
+        try:
+            while time.perf_counter() - t0 < a.max_s:
+                t_tick = time.perf_counter()
+                state = follower.read()
+                frame = build_dataset_frame(feats, {**state, **B.frames(s)}, prefix="observation")
+                act_t = predict_action(frame, policy, device, pre, post, cfg.use_amp, task=a.task,
+                                       robot_type="so101_follower")
+                action = make_robot_action(act_t, feats)
+                if a.dry_run:
+                    if ticks % max(1, int(a.fps // 2)) == 0:
+                        print("  " + " ".join(f"{k.split('.')[0][:6]} {state[k]:6.1f}->{action[k]:6.1f}" for k in action))
+                else:
+                    status, action["gripper.pos"] = det.update(state, action)   # holds the jaw at contact + squeeze
+                    follower.send(action)
+                    if status == "done":
+                        outcome = "grasped"
+                        break
+                ticks += 1
+                time.sleep(max(0.0, 1.0 / a.fps - (time.perf_counter() - t_tick)))
+        except KeyboardInterrupt:
+            outcome = "stopped"
+            follower.hold()
+        seconds = time.perf_counter() - t0
+        hz = ticks / max(seconds, 1e-6)
+        if hz < 0.8 * a.fps:
+            print(f"WARNING: ran at {hz:.1f} Hz, below {a.fps:g}: the policy is too slow for this device "
+                  "(try --temporal-ensemble 0 for ACT, or a GPU)")
+        if a.dry_run:
+            print(f"dry run: {ticks} ticks at {hz:.1f} Hz, nothing sent")
+        else:
+            rec = ask_result(row, outcome, seconds, a.policy, a.log)
+    finally:
+        s.close()     # torque stays on
     return rec
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--policy", required=True, help="a checkpoint's pretrained_model folder")
-    ap.add_argument("--port", required=True, help="the follower's serial port (Jack's rig: /dev/serial/by-id/...)")
-    ap.add_argument("--id", required=True, help="the follower's LeRobot calibration id used to record (Jack's rig: New)")
-    ap.add_argument("--wrist", required=True, help="wrist camera index or /dev/v4l/by-id/... path, as recorded")
-    ap.add_argument("--overhead", required=True, help="overhead camera index or path, as recorded")
-    ap.add_argument("--cam-width", type=int, default=640, help="must match the recording")
-    ap.add_argument("--cam-height", type=int, default=480)
-    ap.add_argument("--cam-fps", type=int, default=30)
+    ap.add_argument("--trial", type=int, help="eval trial number from docs/act_teleop/eval_schedule.csv")
+    ap.add_argument("--square", help="pick from this square (overrides the trial's)")
+    ap.add_argument("--piece", help="piece type on it, e.g. queen (overrides the trial's / the detector's)")
     ap.add_argument("--fps", type=float, default=30.0, help="control rate; the dataset's fps")
     ap.add_argument("--task", default="Pick up the piece", help="the dataset's task string (SmolVLA reads it)")
     ap.add_argument("--device", default="cuda")
@@ -303,22 +246,17 @@ def main(argv=None):
                     help="ACT only: temporal ensembling coefficient (ACT paper: 0.01); 0 = run chunks open loop")
     ap.add_argument("--closed-is", choices=["low", "high"], default="low", help="see check_dataset.py's output")
     ap.add_argument("--max-step-deg", type=float, default=1.5,
-                    help="LeRobot max_relative_target per tick (1.5 at 30 Hz = 45 deg/s; the wrist overloads at ~92)")
+                    help="per joint per tick (1.5 at 30 Hz = 45 deg/s; the wrist overloads at ~92)")
     ap.add_argument("--squeeze", type=float, default=2.0,
                     help="gripper units (0..100) past the contact reading to hold while carrying; small = gentle")
     ap.add_argument("--max-s", type=float, default=20.0)
-    ap.add_argument("--limp-after", action="store_true",
-                    help="after the try, switch torque off (you support the arm) so the next try can start from a "
-                         "hand-held hover")
-    ap.add_argument("--trial", type=int, help="eval trial number from docs/act_teleop/eval_schedule.csv")
+    ap.add_argument("--no-wrist", action="store_true", help="hover over the YOLO position without the wrist re-centring")
+    ap.add_argument("--slow", action="store_true", help="IK moves at x0.25")
     ap.add_argument("--log", default=str(EVAL_LOG))
     stage = ap.add_mutually_exclusive_group(required=True)
-    stage.add_argument("--dry-run", action="store_true", help="connect and run the policy, send nothing")
+    stage.add_argument("--dry-run", action="store_true", help="find + hover, run the policy, send nothing")
     stage.add_argument("--i-am-at-the-robot", action="store_true", help="live: the arm moves")
-    a = ap.parse_args(argv)
-    if "long" in a.id.lower():
-        raise SystemExit(f"refusing --id {a.id}: this tool is for the STOCK follower only (AGENTS.md hard rule)")
-    run(a)
+    run(ap.parse_args(argv))
 
 
 if __name__ == "__main__":
