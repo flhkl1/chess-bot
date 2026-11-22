@@ -36,3 +36,22 @@ def test_by_splits():
     y = np.array([0, 0, 1, 1]); a = np.array([0, 2, 1, 1]); b = np.array([0, 2, 1, 3])
     r = by(y, a, b, key=y)
     assert set(r) == {"0", "1"} and r["0"]["n_shared"] == 1 and r["1"]["n_shared"] == 0
+
+
+def test_capture_format_roundtrip():
+    from capture_format import fen_to_labels, pairs, validate
+
+    fen = "8/8/3Q4/8/8/8/8/4k3"
+    y = fen_to_labels(fen)
+    assert y[5 * 8 + 3] == 5 and y[4] == 12 and sum(v > 0 for v in y) == 2
+    R, t = np.eye(3).tolist(), [0, 0, 1]
+    mk = lambda cam, **kw: {"camera": cam, "image": "x.jpg", "calib_version": "c", "pose": {"R": R, "t": t}, **kw}  # noqa: E731
+    d = {"format": "chess-bot paired capture v1", "board_id": "b1", "session": "s1", "fen": fen, "labels": y, "label_source": "human",
+         "views": [mk("overhead"), mk("wrist", wrist={"elevation_deg": 50, "range_cm": 8})]}
+    validate(d)
+    Y, A, B, G, E, _ = pairs([d], {("b1", 0): y, ("b1", 1): y})
+    assert len(Y) == 64 and set(E) == {"45-60"} and shared_error(Y, A, B, G)["f"] == 0
+    d["labels"] = [0] * 64
+    import pytest
+    with pytest.raises(ValueError):
+        validate(d)
