@@ -49,7 +49,7 @@ def multi_cmd(s, p):
     """Overhead (1312x738) + side camera rotated to portrait (608x1080, right column) + wrist camera (608x342, bottom left); captions over the overhead pane."""
     d = (s["t1"] - s["t0"]) / s["speed"]
     tr = f"trim=start={s['t0']}:end={s['t1']},setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS}"
-    fc = (f"[0:v]{tr},scale=1312:738:flags=lanczos[ov];[1:v]{tr},transpose=1,scale=608:1080:flags=lanczos[sd];[2:v]{tr},scale=608:342:flags=lanczos[wr];"
+    fc = (f"[0:v]{tr},scale=1312:738:flags=lanczos[ov];[1:v]{tr},transpose=1,scale=608:1080:flags=lanczos[sd];[2:v]{tr},hflip,vflip,scale=608:342:flags=lanczos[wr];"
           f"[3:v][ov]overlay=0:0[a];[a][sd]overlay=1312:0[b];[b][wr]overlay=0:738,{drawtext(s['lines'], y0=760, x0=640)},{label('side camera', 1330, 1050)},{label('wrist camera', 16, 1050)},"
           f"{label('overhead camera', 1150, 706)},format=yuv420p[v]")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", s["src"], "-i", s["side"], "-i", s["wrist"], "-f", "lavfi", "-i", f"color=c=black:s=1920x1080:r={FPS}:d={d:.3f}",
@@ -93,13 +93,18 @@ try:
     T = t_out
     n = int(T * sfx.SR)
     fx = np.zeros((n + sfx.SR, 2))
+    if not spec.get("sfx", True):
+        cues = []
     for t, kind in cues:
         y = {"clack": lambda r: sfx.clack(1, r), "no": lambda r: sfx.no_cue(r)}[kind](np.random.default_rng(int(t * 1000)))
         i = int(t * sfx.SR); fx[i:i + len(y), 0] += y * 0.7; fx[i:i + len(y), 1] += y * 0.7
     if cues:
         fx *= 10 ** (sfx.SFX_PEAK_DB / 20) / max(np.abs(fx).max(), 1e-9)
-    m = (fx[:n] + music.bed(T)[:n]).astype(np.float32)
-    m *= np.float32(10 ** ((mix.MASTER_DBTP - mix.true_peak_dbtp(m)) / 20))
+    if spec.get("music_files"):                                     # real recordings, music only: set the bed level (LUFS), no master-to-peak stage
+        m = music.bed_from_files(spec["music_files"], T, lufs=spec.get("music_lufs", -22.0))[:n].astype(np.float32)
+    else:
+        m = (fx[:n] + music.bed(T)[:n]).astype(np.float32)
+        m *= np.float32(10 ** ((mix.MASTER_DBTP - mix.true_peak_dbtp(m)) / 20))
     wav = os.path.join(tmp, "a.wav"); wavfile.write(wav, sfx.SR, m)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
     print("wrote", out, round(T, 1), "s", len(cues), "sfx cues")
