@@ -29,7 +29,7 @@ jobs:
       max-parallel: 20
       matrix:
         file: ${{ fromJson(needs.list.outputs.files) }}
-    env: {MUJOCO_GL: osmesa, PYOPENGL_PLATFORM: osmesa, PYTHONHASHSEED: "0"}
+    env: {MUJOCO_GL: osmesa, PYOPENGL_PLATFORM: osmesa, PYTHONHASHSEED: "0", SIMTESTS_RSS: rss.log}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,3 +49,5 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
       - run: pip install -r ci/requirements-ci.txt
       - run: python ci/profile_files.py profile.json --timeout 2400 ${{ matrix.file }} ; python -c "import json;[print('PROFILE', r['file'], 'rc', r['rc'], 'sec', r['seconds'], 'rssGB', r['peak_rss_gb'], '|', r['tail'][-1:] ) for r in json.load(open('profile.json'))]"
+      - if: always()
+        run: cat rss.log 2>/dev/null | head -400 | sed 's/^/RSSLOG /'
