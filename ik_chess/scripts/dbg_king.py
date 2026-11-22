@@ -9,7 +9,7 @@ from ik_chess.player import Player
 from ik_chess.vision import Refiner
 from ik_chess.world import SimWorld
 print("polyhaven pawn h mm", PIECE_SETS["polyhaven_staunton"]["pawn"]["h"] * 1000, flush=True)
-for gh in (None, 14, 17, 20, 23, 26):
+for gh in [int(sys.argv[1])]:
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
     w = SimWorld(L, seed=7, arm="long", offset_frac=0.1, knight_tidy=True); w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
