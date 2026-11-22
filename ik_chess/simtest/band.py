@@ -1,0 +1,130 @@
+"""Grasp-height band sweep (issue #192): for one piece set and type, sweep the grasp height around the chosen one (+-span mm, step mm) and at each height run grasp, lift/carry and
+release of a real piece between a crowded start square and an open square on the other side of the board, both directions. The chosen height must sit inside a CONTIGUOUS band of clean runs at least `min_band` mm
+wide and at least `margin` mm from both band edges. A band that touches the end of the sweep window counts as continuing (its edge is unknown, so it is not charged against the margin).
+
+    python -m simtest.band --set polyhaven_staunton --type pawn --arm long --out band.json        (about 5 min per set x type; heavy tier: one dibs job each)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import chess
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+TYPES = {"king": "K", "queen": "Q", "rook": "R", "bishop": "B", "knight": "N", "pawn": "P"}
+OPEN_SQ = ("c4", "f4")                    # open squares on the queen side / king side of the 4th rank (nothing stands there at the start)
+
+
+def evaluate_band(offsets_mm, ok, min_band=4.0, margin=1.0):
+    """offsets_mm: sweep offsets from the chosen height (0 = the chosen one); ok: clean/not per offset. -> dict(passed, lo, hi, width, reason). Pure function (unit-tested)."""
+    off = np.asarray(offsets_mm, float)
+    ok = np.asarray(ok, bool)
+    i0 = int(np.argmin(np.abs(off)))
+    if not ok[i0]:
+        return dict(passed=False, lo=None, hi=None, width=0.0, reason="the chosen height itself fails")
+    lo = hi = i0
+    while lo > 0 and ok[lo - 1]:
+        lo -= 1
+    while hi < len(ok) - 1 and ok[hi + 1]:
+        hi += 1
+    open_lo, open_hi = lo == 0, hi == len(ok) - 1          # the band reaches the window edge: it may continue beyond
+    width = float(off[hi] - off[lo])
+    m_lo = np.inf if open_lo else float(off[i0] - off[lo])
+    m_hi = np.inf if open_hi else float(off[hi] - off[i0])
+    okw = width >= min_band - 1e-9 or (open_lo and open_hi)
+    passed = okw and m_lo >= margin - 1e-9 and m_hi >= margin - 1e-9
+    reason = "" if passed else (f"band {off[lo]:+.1f}..{off[hi]:+.1f} mm is {width:.1f} mm wide (need {min_band}), margins {m_lo:.1f}/{m_hi:.1f} mm (need {margin})")
+    return dict(passed=bool(passed), lo=float(off[lo]), hi=float(off[hi]), width=width, centre_shift_mm=float(0.5 * (off[lo] + off[hi])), reason=reason)
+
+
+def build_world(pset, arm="long", seed=5):
+    from ik_chess.geometry import layout_for
+    from ik_chess.world import SimWorld
+    sq = {"long": 0.057, "extended": 0.040, "stock": 0.030}.get(arm, 0.057)
+    try:
+        from ik_chess import piece_sets as ps
+        if pset in ps.SPECS:
+            L = ps.layout_for_set(pset, arm)
+        else:
+            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset)
+    except ImportError:
+        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset)
+    w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True)
+    w.setup(chess.Board())
+    w.reset_arms()
+    return w
+
+
+def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
+    from ik_chess.motion import Fail
+    try:
+        mo.pick(name, src_xy)
+        mo.place(dst_xy)
+        mo.go_home()
+    except Fail as e:
+        return False, f"{e.phase}: {e.why}"[:160], mo_factory()
+    except Exception as e:                       # TrackingError / TorqueInfeasible: a failed trial too
+        return False, f"{type(e).__name__}: {e}"[:160], mo_factory()
+    p = w.pos(name)
+    L = w.L
+    if L.square_of_xy(p[:2]) != dst_sq:
+        return False, f"landed on {L.square_of_xy(p[:2])}, not {dst_sq}", mo
+    if w.tilt_deg(name) > 5.0 or abs(p[2] - L.board_top) > 0.003:
+        return False, f"not resting upright (tilt {w.tilt_deg(name):.0f} deg, z {1000 * (p[2] - L.board_top):.1f} mm)", mo
+    return True, "", mo
+
+
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print):
+    from ik_chess.motion import Skills
+    w = build_world(pset, arm, seed)
+    L = w.L
+    name = next(n for n in w.names if n.startswith("w_" + TYPES[typ] + "_"))
+    start_sq = w.meta["piece_start"][name]
+
+    def factory():
+        w.reset_arms()
+        return Skills(w, 0)
+    mo = factory()
+    base = mo.spec(name)[1]
+    offs = np.arange(-span, span + 1e-9, step)
+    rows = []
+    for d in offs:
+        mo.gh_bias = d / 1000.0
+        why = ""
+        ok = True
+        for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
+            sx = L.square_xy(src_sq)
+            w.put(name, sx, w.start_yaw(name))
+            mo.held = mo.focus = None
+            t_ok, t_why, mo = one_trial(w, factory, mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
+            mo.gh_bias = d / 1000.0
+            if not t_ok:
+                ok, why = False, f"{src_sq}->{dst_sq} {t_why}"
+                break
+        rows.append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, why=why))
+        log(f"{pset} {typ} {arm} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + why}")
+    res = evaluate_band([r["offset_mm"] for r in rows], [r["ok"] for r in rows])
+    return dict(set=pset, type=typ, arm=arm, chosen_mm=1000 * base, rows=rows, **res)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", required=True)
+    ap.add_argument("--type", required=True, choices=list(TYPES))
+    ap.add_argument("--arm", default="long")
+    ap.add_argument("--span", type=float, default=3.0)
+    ap.add_argument("--step", type=float, default=0.5)
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    r = sweep(a.set, a.type, a.arm, a.span, a.step)
+    Path(a.out).write_text(json.dumps(r, indent=1))
+    print(json.dumps({k: v for k, v in r.items() if k != "rows"}))
+
+
+if __name__ == "__main__":
+    main()
