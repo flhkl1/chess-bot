@@ -92,12 +92,11 @@ def _tweak_arm(child, layout=None):
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
     wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
-    # solids that stick out of the gripper (the real wrist camera's housing and bracket): collide like the gripper does,
-    # no mass (the twin's dynamics were tuned without them), names r<k>_wristmount_<i> (motion.Clearance self-check)
-    ref = next(gm for gm in grip.geoms if gm.contype or gm.conaffinity)
+    # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
+    # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
+    # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
     for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
-        kw = dict(name=f"wristmount_{i}", contype=ref.contype, conaffinity=ref.conaffinity, density=0,
-                  rgba=[0.95, 0.95, 0.92, 1], group=1)
+        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
         if g[0] == "box":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":

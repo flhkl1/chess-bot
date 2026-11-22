@@ -22,6 +22,7 @@ LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent
 MIN_CLEAR = 0.0008          # m, required clearance (arm/held piece vs everything else) along planned paths
 SELF_MARGIN = 0.005         # m, extra clearance kept between the gripper's add-on solids (wrist camera housing) and the arm
 SELF_REACH = 0.03           # m, self-distances beyond this are not computed (reported as far)
+HOUSING_VETO = 0.002        # m, the gripper's add-on solids count in clearances only when closer than this
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
 STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
@@ -47,6 +48,12 @@ class Clearance:
         self.rb = w.meta["robots"][k]
         self.pm = copy.copy(w.m)
         m = self.pm
+        # the gripper's add-on solids (wrist camera housing, scene wristmount_*) have no contacts in the physics model;
+        # in this copy they collide like the gripper's own geoms, so the checks below see them (the held piece excluded)
+        ref = next(g for g in range(m.ngeom) if m.geom_bodyid[g] == self.rb["gbody"] and m.geom_contype[g] > 0)
+        for g in range(m.ngeom):
+            if "wristmount_" in m.geom(g).name:
+                m.geom_contype[g], m.geom_conaffinity[g] = m.geom_contype[ref], m.geom_conaffinity[ref]
         arm_bodies = set()
         for b in range(m.nbody):
             x = b
@@ -67,6 +74,7 @@ class Clearance:
         # wrist_geoms) against the base, shoulder, upper and lower arm. The arm-vs-arm pairs are not in the contact
         # loop below (both sides are arm geoms); 2026-11-21 18:49 the housing hit the shoulder carrying a rook h8-f8.
         self.mount_g = [int(g) for g in self.arm_g if "wristmount_" in m.geom(g).name]
+        self.mount_set = set(self.mount_g)
         prox_b = {int(m.body_parentid[self.rb["shoulder"]]), int(self.rb["shoulder"])}
         b = int(m.body_parentid[m.body_parentid[self.rb["gbody"]]])          # the lower arm (above the wrist body)
         while b > 0 and b != self.rb["shoulder"]:
@@ -116,6 +124,8 @@ class Clearance:
                 B |= set(gs.tolist())
         best = 1.0
         who = None
+        hbest, hwho = 1.0, None                            # the gripper's add-on solids (wrist camera housing)
+        mount = self.mount_set
         hg = set(self.piece_g[held].tolist()) if held is not None else set()
         sg = self.surf_g
         c = pd.contact
@@ -124,14 +134,24 @@ class Clearance:
             if (g1 in hg and g2 in sg) or (g2 in hg and g1 in sg):
                 continue          # the held piece resting on the board/tray surface is not a collision
             if (g1 in A and g2 in B) or (g2 in A and g1 in B):
-                if float(c.dist[i]) < best:
-                    best = float(c.dist[i])
+                d = float(c.dist[i])
+                if g1 in mount or g2 in mount:
+                    if d < hbest:
+                        hbest, hwho = d, (self.pm.geom(g1).name, self.pm.geom(g2).name,
+                                          self.pm.body(self.pm.geom_bodyid[g1]).name, self.pm.body(self.pm.geom_bodyid[g2]).name)
+                elif d < best:
+                    best = d
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
         if self.mount_g:
             d, w2 = self.self_dist(pd, detail=True)
-            if d < best:
-                best, who = d, w2
+            if d < hbest:
+                hbest, hwho = d, w2
+            # the housing only VETOES: closer than HOUSING_VETO it counts like any collision; farther it does not steer the
+            # max-clearance choices of yaw / tilt / height the twin was validated with (as a plain minimum it did: Qd7 then
+            # took another jaw heading, 3.7 mm from b8 being "worse", and the twin's queen fell out of that grasp)
+            if hbest < HOUSING_VETO and hbest < best:
+                best, who = hbest, hwho
         return (best, who) if detail else best
 
 
