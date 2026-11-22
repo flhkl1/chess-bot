@@ -42,6 +42,7 @@ ik_chess/real/tests/test_parking_band.py        # 3
 ik_chess/real/tests/test_teach.py               # 6
 ik_chess/real/tests/test_servo_model.py         # 6
 ik_chess/real/tests/test_cli.py                 # 33
+ik_chess/real/tests/test_session.py             # 780  (own shard; 11 of 16 are strict xfails under #188, see real/tests/conftest.py)
 # no-dip release and low-hover dip (the pacing rig builds one twin for the module: ~40 s)
 ik_chess/real/tests/test_pacing_rig.py::test_real_arm_release_never_dips_until_the_jaw_clears_the_piece   # 240
 ik_chess/real/tests/test_pacing_rig.py::test_low_hover_has_no_corner_dip_and_no_wrist_spin                # 42
