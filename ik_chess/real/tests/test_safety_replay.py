@@ -488,3 +488,19 @@ def test_when_the_droop_alone_exceeds_half_the_clearance_no_slowdown_is_claimed_
     plan = _dev_plan(tight_mm=4.0)
     new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
     assert rep.unsafe_static_ticks > 0 and rep.worst_static_mm > 2.0, "the speed law must REPORT the ticks it cannot make safe"
+
+
+def test_stall_guard_aborts_a_stalled_joint_but_not_a_drooping_arm():
+    """Calibrated on the team's logs: clean runs <= 25 mm of high-passed deviation, the 130855 elbow stall 56 mm+. A sagging arm (slow droop) does not trip it; a joint that stops following does, with the pacing off."""
+    from real.servo_model import sagging_driver
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * len(traj)
+    d = sagging_driver(traj[0], lambda q5: np.array([0.0, 1.0, 0.8, 0.1, 0.0]))
+    r = make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0)
+    r.run(plan)
+    assert r.max_hp_mm < 40.0
+    d2 = MockDriver(traj[0], fail_after=60)                  # a joint stops following at tick 60
+    with pytest.raises(SafetyAbort, match="stall"):
+        make(d2, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0).run(plan)
+    assert d2.holds == 1

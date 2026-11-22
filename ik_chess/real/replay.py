@@ -12,19 +12,20 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
         self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
         self.grip_squeeze = grip_squeeze
+        self.stall_guard_mm, self.stall_t = float(stall_guard_mm), float(stall_t)      # stall guard: |high-passed joint error| (EMA time constant stall_t) mapped to mm above this = hold and abort (0 = off). Calibrated on the team's logs: clean runs <= 25 mm, the 130855 elbow stall 56 mm+
         self.expected_lag = expected_lag               # () -> callable(q5) -> expected standing lag (rad) of the 5 arm joints at the PLANNED pose (servo model), or None: the pacing / cross-track reference is the EXPECTED measured pose
         self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
         self.trim_log = []
         self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
         self.paced_s = 0.0                            # seconds of schedule delay added by pacing
-        self.last_dev_mm = self.max_dev_mm = 0.0
+        self.last_dev_mm = self.max_dev_mm = self.max_hp_mm = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
         self.scale, self.track_tol, self.track_time = time_scale, track_tol, track_time
         self.seg_timeout, self.grip_margin = segment_timeout, grip_margin
@@ -124,11 +125,12 @@ class Replayer:
         t_next, bad_since = self.clock(), None
         traj = np.asarray(plan.traj, float)
         n = len(traj)
-        pace = self.points_of is not None and self.pace_mm > 0
+        pace = self.points_of is not None and (self.pace_mm > 0 or self.stall_guard_mm > 0)
         base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
         s, rate, at_min = 0.0, 1.0, 0.0
         pending = sorted(ck)
         corr, prev_q, qm = np.zeros(6), None, None
+        ema = None
         lagp = None if self.expected_lag is None else self.expected_lag()
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         kinds = getattr(plan, "kinds", None)
@@ -216,17 +218,25 @@ class Replayer:
                 ref = q[:5] - base if self.expected_lag is None else q[:5] - (0.0 if lagp is None else lagp.lag(q[:5]) * (0.0 if self.comp is not None else 1.0))      # compensated command: the plan IS the expected measured pose; otherwise plan minus the model's lag
                 dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(ref), axis=1).max())
                 bound = self._bound_mm(plan, s)
-                if dev > self.cross_track_mm:
+                if self.cross_track_mm > 0 and dev > self.cross_track_mm:
                     self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")
                 dev_eff = dev + 3.0 * max(0.0, dev - self.last_dev_mm)         # look 3 ticks ahead along the growth of the deviation: a lagging joint keeps falling behind for a few ticks after the rate drops
-                if dev_eff > bound:
+                if self.pace_mm > 0 and dev_eff > bound:
                     target = max(self.pace_min_rate, (bound / dev_eff) ** 2)       # quadratic: twice the bound runs the schedule at a quarter rate
+                if self.stall_guard_mm > 0:
+                    e_ = qm[:5] - ref
+                    a_ = dt / (self.stall_t + dt)
+                    ema = e_.copy() if ema is None else ema + a_ * (e_ - ema)
+                    hp_mm = 1000.0 * float(np.linalg.norm(self.points_of(ref + (e_ - ema)) - self.points_of(ref), axis=1).max())
+                    self.max_hp_mm = max(self.max_hp_mm, hp_mm)
+                    if hp_mm > self.stall_guard_mm:
+                        self.abort(f"stall: the arm is {hp_mm:.0f} mm off its expected pose beyond the slow droop (limit {self.stall_guard_mm:.0f} mm): a joint is not following (blocked, protection, overload)")
                 self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
                 rate = min(target, rate + 0.1)          # slow at once, recover gradually
                 if rate < 1.0:
                     self.paced_s += dt * (1.0 - rate)
-                at_min = at_min + dt if (dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
-                if s >= n - 1 and dev <= bound:
+                at_min = at_min + dt if (self.pace_mm > 0 and dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
+                if s >= n - 1 and (self.pace_mm <= 0 or dev <= bound):
                     break                          # the plan is over AND the arm has arrived (within the bound) at its end: the next step starts from the planned pose
                 if at_min > self.pace_giveup:
                     self.abort(f"the arm does not follow even at {self.pace_min_rate:.0%} speed: {dev:.1f} mm off the plan for {at_min:.1f} s (bound {bound:.1f} mm)")

@@ -48,6 +48,7 @@ class Config:
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
     predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
+    stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
     clearance_aware_speed: bool = False    # time-scale each stretch so the PREDICTED real deviation (servo model x uncertainty) stays under half the planned clearance (real/speedlaw.py); default OFF until validated on the arm
     speed_uncertainty: float = 1.5         # multiplier on the predicted deviation (the model is a fit to two sessions)
     speed_refuse_unsafe: bool = False      # refuse a plan whose droop alone exceeds half its clearance somewhere (no slowdown helps there)
