@@ -16,6 +16,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "board"))
 import detect  # noqa: E402
 
 
+EXIT_SCORE = 40  # the fix's threshold (was a fixed 45)
+
+
 def _board(occlude):
     sq, m = 70, 90
     img = np.full((sq * 8 + 2 * m,) * 2, 120, np.uint8)
@@ -43,12 +46,12 @@ def _run(img, monkeypatch):
 
 def test_clean_board_exits_after_first_pattern(monkeypatch):
     out, visited = _run(_board(False), monkeypatch)
-    assert out[0] is not None and out[1] >= detect.EXIT_SCORE
+    assert out[0] is not None and out[1] >= EXIT_SCORE
     assert visited < len(detect.SUBGRIDS)
 
 
 def test_board_with_hidden_corners_still_exits_early(monkeypatch):
     out, visited = _run(_board(True), monkeypatch)
     assert out[0] is not None
-    assert detect.EXIT_SCORE <= out[1] < 45, out[1]  # score is between the new (40) and the old (45) thresholds
+    assert EXIT_SCORE <= out[1] < 45, out[1]  # score is between the new (40) and the old (45) thresholds
     assert visited < len(detect.SUBGRIDS), "searched every sub-grid pattern"
