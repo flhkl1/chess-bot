@@ -19,8 +19,6 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
-from ik_chess import motion as _mo0  # noqa: E402
-_GRASP_H0 = dict(_mo0.GRASP_H)        # the planner's own table, before any Twin rewrote it (the grasp heights are global state: derive every Twin's preferred height from THIS, not from the previous Twin's choice)
 PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece before the arm goes up
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
@@ -171,8 +169,13 @@ class Twin:
         return ctx()
 
     def _build(self, cfg, board_model, robot_color, seed, hw_limits):
-        self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
-        self.grasp_report = self._choose_grasp_heights(cfg)
+        setup = dict(cfg.setup or {})
+        wh = setup.pop("wrist_housing", None)
+        if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
+            from .wrist_housing import housing_geoms
+            setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
+        self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
+        self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm, jaw_mu=(None if self._jaw_mu is None else float(self._jaw_mu)))      # per-world friction: the jaw geoms and the time law read THIS value
         self._widen_ranges_to_parking()
@@ -188,7 +191,7 @@ class Twin:
             from .servo_model import predicted_measured
             self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque)
         self.rec: list = []
-        self.mo = RecSkills(self.w, 0, speed=1.0)
+        self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=self._gh_override)
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.rec_clr: list = [np.nan]
@@ -207,6 +210,8 @@ class Twin:
         self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+        if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
+            self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
@@ -222,29 +227,28 @@ class Twin:
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
 
     def _choose_grasp_heights(self, cfg):
-        """Per-type grasp height from the measured radius profile (real/grasp_height.py): the whole pad contact inside a band of |slope| < 8 deg, nearest the planner's preferred height. `setup.grasp_h_frac` entries (the team's per-type fractions) only set the PREFERRED height (the choice is the feasible band nearest to it);
-        `setup.grasp_height: "table"` keeps the planner's table. Needs measured profiles (`setup.piece_profiles`)."""
+        """Per-type grasp height from the measured radius profile (ONE chooser, `ik_chess.grasp_height`; the real profile convention): the whole pad contact inside a band of |slope| < 8 deg, nearest the preferred height.
+        `setup.grasp_h_pref` (this rig's preferred fraction of the piece height per type) only steers the choice; an explicit `setup.grasp_h_frac` wins for its type (RecSkills.spec); `setup.grasp_height: "table"` keeps the
+        planner's table. Needs measured profiles (`setup.piece_profiles`). Returns (report, {type: height_m}); nothing process-global is touched: the heights go to this world's planner (`Motion.gh_override`)."""
         setup = cfg.setup or {}
         from ik_chess import motion as _mo
         from ik_chess.geometry import PIECE_SETS as _PS
-        _mo.GRASP_H.update(_GRASP_H0)
-        # grasp_h_pref: this rig's PREFERRED height per type (fraction of the piece height): the chooser below picks the
-        # flat contact band nearest to it (hand-tuned exact heights on the old simulator, queen 0.6 / pawn 0.7, landed on
-        # sloped contact: "steep contact!"); grasp_h_frac: exact heights that win outright (the team's overrides)
+        table = dict(_mo.GRASP_H)
         for t, f in {**(setup.get("grasp_h_pref") or {}), **(setup.get("grasp_h_frac") or {})}.items():
-            _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
+            table[t] = float(f) * _PS["kripner"][t]["h"]
         if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
-            return {}
-        from .grasp_height import choose_all
+            fr = {**(setup.get("grasp_h_pref") or {}), **(setup.get("grasp_h_frac") or {})}      # the planner's table, with the rig's fractions of the piece height where it names them (no profile chooser)
+            return {}, {t: float(f) * _PS[self.L.piece_set][t]["h"] for t, f in fr.items()}
+        from ik_chess.grasp_height import choose_all, overlap_slope, profile_samples, segment_slopes
         pset = self.L.piece_set
         kr = _PS["kripner"]
         pref = {}
         for t in kr:
-            g = _mo.GRASP_H[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
+            g = table[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
             pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
         rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
         explicit = {t: float(f) for t, f in (setup.get("grasp_h_frac") or {}).items()}        # the team's per-type fractions of the piece height: RecSkills.spec uses them, they win wherever set
-        from .grasp_height import overlap_slope, profile_samples, segment_slopes
+        out = {}
         for t, r in rep.items():
             r["source"] = "profile band"
             if t in explicit:
@@ -256,8 +260,8 @@ class Twin:
                 r["ok"] = r["slope_deg"] < float(setup.get("max_grasp_slope_deg", 8.0))
                 r["friction_margin_deg"] = float(np.degrees(np.arctan(float(setup.get("jaw_mu", 0.3))))) - r["slope_deg"]
                 continue
-            _mo.GRASP_H[t] = (r["height_m"] + (0.013 if t == "knight" else 0.0)) * kr[t]["h"] / _PS[pset][t]["h"]
-        return rep
+            out[t] = r["height_m"]
+        return rep, out
 
     def _widen_ranges_to_parking(self):
         """The team's parking pose (calib home_q_deg: wrist_flex -105.2 deg) lies beyond the URDF range of the sim's joints (+-95.1 deg): the arm really rests there, so a plan that STARTS there is legal.
