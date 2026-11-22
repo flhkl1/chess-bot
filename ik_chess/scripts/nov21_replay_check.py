@@ -54,6 +54,18 @@ for run in (sys.argv[1:] or sorted(k for k, v in OUT.items() if (ROOT / "runs" /
                 dd.append(1000 * np.linalg.norm(tw.points_of(c[i] - base + eh) - tw.points_of(c[i] - base), axis=1).max())
         hp[T] = np.array(dd)
     verdict = "stall guard 40 mm: " + ("ABORT" if hp[1.0].max() > 40 else "ok") + f" (max hp {hp[1.0].max():.0f} mm)"
-    hps = verdict + " | " + " | ".join(f"hp T={T:g}s max {v.max():4.1f} >3mm {100 * (v > 3).mean():3.0f}%" for T, v in hp.items())
+    # near-piece phases (no planned clearance in the old logs: the floor of the rule, 5 mm, is the tightest case): jaw closing / opening (+-1.5 s) or the TCP within 55 mm of the table
+    jaw = np.array([r["cmd"][5] for r in rows])
+    act = np.zeros(len(t), bool)
+    k5 = max(1, int(0.5 / dt))
+    act[k5:] = np.abs(jaw[k5:] - jaw[:-k5]) > 0.02
+    kk = int(1.5 / dt)
+    near = np.convolve(act.astype(float), np.ones(2 * kk + 1), "same") > 0
+    zlow = np.array([tw.tcp_of(m[i])[2] < 0.055 for i in range(len(t))])
+    near = (near | zlow)[::2][:len(hp[1.0])]
+    hp1 = hp[1.0][:len(near)]
+    nh = hp1[near] if near.any() else np.array([0.0])
+    nv = f"near-piece max hp {nh.max():4.1f} mm ({near.sum()} ticks; margin to 5 mm: {5.0 - nh.max():+.1f})"
+    hps = verdict + " | " + nv + " | " + " | ".join(f"hp T={T:g}s max {v.max():4.1f} >3mm {100 * (v > 3).mean():3.0f}%" for T, v in hp.items())
     oc = OUT.get(run, ("?", "?", "?"))
     print(f"{run} [{oc[0][:28]} | {oc[2]} x{oc[1]}]: {len(t)} rows, dt {dt:.3f}s | ref=start offset: max {d_a.max():5.1f} mm, >3 mm {100 * (d_a > 3).mean():4.0f}% of ticks, >10 mm {100 * (d_a > 10).mean():4.0f}% | ref=servo model: max {d_b.max():5.1f}, >3 {100 * (d_b > 3).mean():4.0f}%, >10 {100 * (d_b > 10).mean():4.0f}% | {hps}", flush=True)

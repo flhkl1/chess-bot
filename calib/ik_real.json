@@ -55,5 +55,8 @@
  "planner_margin_deg": 2.5,
  "clock": false,
  "max_speed_rad_s": 0.8,
- "confirm_real": false
+ "confirm_real": false,
+ "stall_guard_mm": 40.0,
+ "pace_mm": 0.0,
+ "cross_track_mm": 0.0
 }

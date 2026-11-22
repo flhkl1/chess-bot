@@ -540,3 +540,32 @@ def test_per_segment_timing_slows_only_the_fast_stretch_and_respects_every_cap()
     # the slow parts are untouched: the first ticks are spaced exactly as planned
     assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(traj[:20, 1]), atol=1e-9)
     assert abs(new.traj[-1, 1] - 1.5) < 1e-9
+
+
+def test_near_piece_guard_is_tighter_than_the_free_space_guard():
+    """A real block during a descent / release must not be pushed through for 40 mm of command: near pieces the limit is max(5 mm, half the planned clearance); in free space it stays 40 mm. A deviation of 15 mm trips it
+    near a piece and not in free space."""
+    def run(kind):
+        n = 200
+        traj = _two_joint_ramp(n=n, dq=0.5)
+        plan = plan_of(traj)
+        plan.kinds = [kind] * n
+        plan.clear_m = np.full(n, 0.004)                        # 4 mm planned clearance: the floor (5 mm) applies
+        d = MockDriver(traj[0], fail_after=70)                   # a joint stops following at tick 70
+        make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0).run(plan)
+    with pytest.raises(SafetyAbort, match="near a piece"):
+        run("approach")
+    try:
+        run("move")
+    except SafetyAbort as e:
+        assert "near a piece" not in str(e)
+
+
+def test_real_arm_safety_defaults_stall_guard_on_absolute_pacing_and_cross_track_off():
+    """Decided on the 33 logged real runs: on a stock arm the stall guard (40 mm high-passed) is ON; the 3 mm pacing bound and the 10 mm absolute cross-track abort are OFF (they trip on clean real runs). Other arms keep the old defaults."""
+    c = Config(arm="stock")
+    assert c.stall_guard_mm == 40.0 and c.pace_mm == 0.0 and c.cross_track_mm == 0.0
+    e = Config(arm="extended")
+    assert e.stall_guard_mm == 0.0 and e.pace_mm == 3.0 and e.cross_track_mm == 10.0
+    rig = Config.load(None)
+    assert rig.stall_guard_mm == 40.0 and rig.pace_mm == 0.0 and rig.cross_track_mm == 0.0
