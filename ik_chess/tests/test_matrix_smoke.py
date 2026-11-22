@@ -1,0 +1,52 @@
+"""Matrix smoke (issue #167 item 3, guard): the sim must keep working across real piece sets, board sizes and both arms. One CI job per cell
+(`pytest ik_chess/tests/test_matrix_smoke.py -k <cell>`); per cell four representative moves (pawn push, knight, capture, castle) are PLAYED by the real Player in a fresh world and the
+harness invariants (simtest/: executed stream) are checked: move executed, joint limits, collision, neighbour clearance, release dip, bystanders undisturbed.
+Sets are real and absolute (never scaled to the board). The cell parameters are the reach agent's scorecard cells (scripts/scorecard.py of PR #169: near gaps, risers, boards).
+A known failure is marked strict-xfail in KNOWN with its issue; the cell is never dropped.  Run through dibs locally (about 1 GB per world)."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from simtest import Case, run_case  # noqa: E402
+
+BOARDS = {   # square, border, hinge gap, board thickness (m)
+    "team27": (0.02725, 0.015, 0.0021, 0.01352), "b35": (0.035, 0.015, 0.0, 0.012), "b45": (0.045, 0.020, 0.0, 0.015), "b57": (0.057, 0.025, 0.0, 0.020),
+}
+# cell: (arm, board, piece set, near gap m, base riser m)
+CELLS = {
+    "stock-team27-measured": ("stock", "team27", "measured", 0.080, 0.0431),
+    "stock-b35-bauhaus": ("stock", "b35", "bauhaus_2in", 0.080, 0.0055),
+    "long-b57-uscf": ("ext:140,150", "b57", "uscf_regulation", 0.100, 0.060),
+    "long-b57-warAdmiral": ("ext:140,150", "b57", "wood_war_admiral_44", 0.100, 0.060),
+    "long-b45-club3in": ("ext:140,150", "b45", "club_3in", 0.150, 0.0055),
+}
+START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+MOVES = {
+    "pawn_e4": (START, "e2e4"),
+    "knight_f3": (START, "g1f3"),
+    "capture_exd5": ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2", "e4d5"),
+    "castle_O-O": ("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5", "e1g1"),
+}
+KNOWN = {}      # (cell, move) -> "#issue: reason"  (strict xfail)
+
+
+def _params():
+    out = []
+    for c in CELLS:
+        for m in MOVES:
+            marks = [pytest.mark.xfail(strict=True, reason=KNOWN[(c, m)])] if (c, m) in KNOWN else []
+            out.append(pytest.param(c, m, id=f"{c}-{m}", marks=marks))
+    return out
+
+
+@pytest.mark.parametrize("cell,move", _params())
+def test_cell_move_keeps_every_invariant(cell, move):
+    arm, board, pset, near_gap, riser = CELLS[cell]
+    sq, border, hinge, thick = BOARDS[board]
+    fen, uci = MOVES[move]
+    case = Case(seed=11, arm=arm, square=sq, border=border, piece_set=pset, offset_frac=0.10, fen=fen, uci=uci,
+                extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True))
+    res = run_case(case)
+    assert not res.violations, f"{cell} {move}: {res.summary()}\ncase: {res.case.to_json()}"

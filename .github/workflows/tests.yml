@@ -49,3 +49,37 @@ jobs:
       - run: pip install -r ci/requirements-ci.txt
       - name: Fast tier
         run: python ci/run_fast.py --shard ${{ matrix.shard }}/4
+  matrix:
+    # Matrix smoke: real absolute piece sets x board sizes x both arms (ik_chess/tests/test_matrix_smoke.py), one job per cell, in parallel with the shards.
+    name: matrix (${{ matrix.cell }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [stock-team27-measured, stock-b35-bauhaus, long-b57-uscf, long-b57-warAdmiral, long-b45-club3in]
+    env:
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ik_chess
+            src
+            tests
+            calib
+            ci
+            /conftest.py
+            pyproject.toml
+            hardware/so101_extended_print
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements-ci.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+      - run: pip install -r ci/requirements-ci.txt
+      - run: python -m pytest ik_chess/tests/test_matrix_smoke.py -k "${{ matrix.cell }}" -q --no-header -p no:cacheprovider --timeout=900 -rfEx

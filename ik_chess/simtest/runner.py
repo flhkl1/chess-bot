@@ -52,7 +52,15 @@ def build(case: Case):
     from ik_chess.vision import Refiner
     from ik_chess.world import SimWorld
     b = case.board()
-    L = layout_for(case.square, case.arm, robot_white=b.turn, border=case.border, piece_set=case.piece_set, clock_size=case.clock)
+    x = case.extra or {}
+    pset = case.piece_set
+    if pset == "measured":                       # the team's measured set (calib/piece_profiles.json), registered at its absolute size
+        from ik_chess.geometry import register_piece_profiles
+        pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
+    kw = {k: x[k] for k in ("near_gap",) if k in x}
+    L = layout_for(case.square, case.arm, two_robots=bool(x.get("two_robots", False)), robot_white=b.turn, border=case.border, piece_set=pset,
+                   clock_size=case.clock, **kw)
+    L = L.with_(**{k: x[k] for k in ("hinge_gap", "board_thick", "arm_raise") if k in x})      # folding board gap / thickness, base riser height (m)
     w = SimWorld(L, seed=case.seed, offset_frac=case.offset_frac, arm=case.arm, style=case.style, jaw_mu=case.jaw_mu)
     w.reset_arms()
     mo = Skills(w, 0)
