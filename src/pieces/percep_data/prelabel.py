@@ -69,7 +69,7 @@ def read(oc, perm):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--images', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--board', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/multiset/board_r2/board_last.pt')
-    ap.add_argument('--reader-l', required=True); ap.add_argument('--reader-s', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/real/stress/t2/vitft_full/squares/squares.pt')
+    ap.add_argument('--detect-only', action='store_true'); ap.add_argument('--reader-l', default=None); ap.add_argument('--reader-s', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/real/stress/t2/vitft_full/squares/squares.pt')
     ap.add_argument('--arch-l', default='bb:dinov2_l'); ap.add_argument('--arch-s', default='dinos-ft-current'); ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
     rows = [json.loads(l) for l in open(a.images)]
@@ -78,7 +78,7 @@ if __name__ == '__main__':
     bn = BoardNet().cuda().eval(); bn.load_state_dict(torch.load(a.board))
     def mk(arch, ck):
         n = make_net(arch); n.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in torch.load(ck, map_location='cpu').items()}); return n.cuda().eval()
-    nl, ns = mk(a.arch_l, a.reader_l), mk(a.arch_s, a.reader_s)
+    nl, ns = (None, None) if a.detect_only else (mk(a.arch_l, a.reader_l), mk(a.arch_s, a.reader_s))
     t0 = time.time()
     with open(a.out, 'a') as f:
         for n, r in enumerate(rows):
@@ -92,7 +92,10 @@ if __name__ == '__main__':
                         q, info = refine(im, c)
                         if info.get('accepted') and (best is None or info['inliers'] > best[1]['inliers']): best = (q, info)
                     if best: break
-                if best:
+                if best and a.detect_only:
+                    q, info = best; fe = focal_elev(order_ccw_visual(np.asarray(q, float)), im.shape[1], im.shape[0])
+                    res.update(status='board', corners=np.asarray(q).tolist(), inliers=int(info['inliers']), rms_sq=float(info['rms_sq']), f=float(fe[0]), elev=float(fe[1]))
+                elif best:
                     q, info = best; rolled = order_ccw_visual(np.asarray(q, float)); q0, i0 = canonical_quad(rolled); canvas = warp_canvas(im, q0)
                     ol, os_ = forward(nl, canvas, rolled, q0, im), forward(ns, canvas, rolled, q0, im)
                     k, ev = auto_k(ol, canvas, rolled); _, ik = canonical_quad(np.roll(rolled, -k, axis=0)); perm = canvas_perm(ik)
