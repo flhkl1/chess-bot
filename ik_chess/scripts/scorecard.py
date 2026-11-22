@@ -126,6 +126,19 @@ class Tap:
                 if nm.startswith(f"r{k}_"):
                     self.arm_body[b] = k
         self.jaw_body = {b for b in self.arm_body if any(x in self.m.body(b).name for x in ("gripper", "moving_jaw"))}
+        # camera / housing solids. The team's measured housing is added with contype 0 (MuJoCo's collision tree omits it: no contact is ever reported), the official hex-nut mount + module
+        # collision geoms have contype 1 (contacts see them). Either way they are measured here with EXPLICIT signed distances (mj_geomDistance), never by contacts alone.
+        self.piece_of = {int(w.bid[n]): n for n in w.names}
+        self.hw = []
+        for g in range(self.m.ngeom):
+            nm = self.m.geom(g).name or ""
+            if int(self.m.geom_bodyid[g]) in self.arm_body and (nm.startswith("wristmount_") or (nm.startswith("wristhw_") and not nm.endswith("_vis"))):
+                self.hw.append(g)
+        self.hw_set = set(self.hw)
+        self.hw_info = dict(Counter((self.m.geom(g).name.rstrip("0123456789_c").split("_")[0] + ":contype" + str(int(self.m.geom_contype[g])) + "/aff" + str(int(self.m.geom_conaffinity[g]))) for g in self.hw))
+        self.piece_geoms = {n: np.flatnonzero(self.m.geom_bodyid == w.bid[n]) for n in w.names}
+        self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of
+                             and self.m.body(self.m.geom_bodyid[g]).name not in ("btn_w", "btn_b")]
         self.piece_of = {int(w.bid[n]): n for n in w.names}
         self.jr = [[self.m.jnt_range[int(self.m.dof_jntid[v])] for v in r["vadr"][:5]] for r in self.rb]
         self.tick = 0
@@ -169,8 +182,9 @@ class Tap:
                         continue                                # self contact of one arm is the planner's own self-collision check, not scored here
                     cat = "arm_arm"
                 elif o in self.piece_of:
-                    if self.piece_of[o] in self.own and a in self.jaw_body:
-                        continue                                # the jaws on the piece being moved
+                    ag = con.geom1 if int(m.geom_bodyid[con.geom1]) == a else con.geom2
+                    if self.piece_of[o] in self.own and a in self.jaw_body and int(ag) not in self.hw_set:
+                        continue                                # the jaws on the piece being moved (never the camera housing / mount, which must not touch the piece)
                     cat = "piece"
                 else:
                     if m.body(o).name in ("btn_w", "btn_b"):
@@ -180,6 +194,8 @@ class Tap:
                 self.coll[key] = max(self.coll.get(key, 0.0), float(-con.dist))
         if self.tick % 4 == 0:
             self._clearance(k)
+        if self.hw and self.tick % 2 == 0:
+            self._housing(k)
 
     def _release_lift(self, k, srv):
         """release_lift_dip: after a piece is let go (Skills.held -> None) the TCP must not go DOWN by more than release_lift_dip_mm until it has risen above the piece top."""
@@ -196,6 +212,34 @@ class Tap:
             if z - wn["z0"] > wn["top"] or wn["n"] > 150:        # cleared the piece top, or 3 s
                 self.lift_dips.append(dict(piece=wn["piece"], dip_mm=round((wn["z0"] - wn["zmin"]) * 1000, 3), cleared=bool(z - wn["z0"] > wn["top"])))
                 self.win[k] = None
+
+    def _housing(self, k):
+        """Explicit signed distances (m) from this arm's camera/housing geoms to every piece, the board/clock/other static geoms. dist < -collision_mm is a collision (counted with category housing_*);
+        the minimum feeds min_clear (piece / board / clock / other) like any other arm geom. Candidates are pre-filtered by distance of the geom centre (a 0.2 m radius)."""
+        import mujoco
+        m, d = self.m, self.d
+        fromto = np.zeros(6)
+        for g in self.hw:
+            if self.arm_body.get(int(m.geom_bodyid[g])) != k:
+                continue
+            c = d.geom_xpos[g]
+            for n, gs in self.piece_geoms.items():
+                if np.linalg.norm(d.xpos[self.w.bid[n]] - c) > 0.2:
+                    continue
+                for pg in gs:
+                    dist = float(mujoco.mj_geomDistance(m, d, int(g), int(pg), 0.03, fromto))
+                    self.min_cl["piece"] = min(self.min_cl["piece"], dist)
+                    if dist < -GATE["collision_mm"] / 1000.0:
+                        key = ("housing_piece", m.geom(g).name, n)
+                        self.coll[key] = max(self.coll.get(key, 0.0), -dist)
+            for sg in self.static_geoms:
+                dist = float(mujoco.mj_geomDistance(m, d, int(g), int(sg), 0.03, fromto))
+                nm_ = m.body(m.geom_bodyid[sg]).name
+                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "clock" if nm_ == "clock" else "other"
+                self.min_cl[cat] = min(self.min_cl[cat], dist)
+                if dist < -GATE["collision_mm"] / 1000.0:
+                    key = ("housing_" + cat, m.geom(g).name, nm_)
+                    self.coll[key] = max(self.coll.get(key, 0.0), -dist)
 
     def _clearance(self, k):
         """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface / clock, on the live state."""
@@ -379,6 +423,7 @@ def run_game(a):
                    min_clear_mm=mc, neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                    wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
         if i == 0:
+            cfg["wrist_geoms"] = tap.hw_info
             row["config"] = cfg
         with open(rows_f, "a") as f:
             f.write(json.dumps(row, default=float) + "\n")
