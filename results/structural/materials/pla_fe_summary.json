@@ -1,0 +1,130 @@
+{
+ "upper": {
+  "mat": {
+   "transient": [
+    3.3,
+    "stall_down/horn_end/layer"
+   ],
+   "sustained_short": [
+    4.21,
+    "static_scanworst_spring/horn_end/layer"
+   ],
+   "sustained_short_hot": [
+    4.21,
+    "static_scanworst_spring/horn_end/layer"
+   ],
+   "hot_index_23C": 4.21,
+   "hot_index_30C": 3.64,
+   "hot_index_38C": 2.98,
+   "hot_index_45C": 2.41,
+   "hot_index_55C": 1.6,
+   "far_rot_mrad": -6.249
+  },
+  "plam": {
+   "transient": [
+    3.01,
+    "stall_down/horn_end/layer"
+   ],
+   "sustained_short": [
+    4.22,
+    "static_scanworst_spring/horn_end/layer"
+   ],
+   "sustained_short_hot": [
+    4.22,
+    "static_scanworst_spring/horn_end/layer"
+   ],
+   "hot_index_23C": 4.22,
+   "hot_index_30C": 3.65,
+   "hot_index_38C": 2.99,
+   "hot_index_45C": 2.41,
+   "hot_index_55C": 1.61,
+   "far_rot_mrad": -6.154
+  }
+ },
+ "fore": {
+  "mat": {
+   "transient": [
+    4.88,
+    "stall_push_in/horn_end/layer"
+   ],
+   "sustained_short": [
+    12.19,
+    "static_horiz_spring/horn_end/layer"
+   ],
+   "sustained_short_hot": [
+    12.19,
+    "static_horiz_spring/horn_end/layer"
+   ],
+   "hot_index_23C": 12.19,
+   "hot_index_30C": 10.53,
+   "hot_index_38C": 8.63,
+   "hot_index_45C": 6.97,
+   "hot_index_55C": 4.64,
+   "far_rot_mrad": 4.758
+  },
+  "plam": {
+   "transient": [
+    4.88,
+    "stall_push_in/horn_end/layer"
+   ],
+   "sustained_short": [
+    12.45,
+    "static_horiz_spring/horn_end/layer"
+   ],
+   "sustained_short_hot": [
+    12.45,
+    "static_horiz_spring/horn_end/layer"
+   ],
+   "hot_index_23C": 12.45,
+   "hot_index_30C": 10.75,
+   "hot_index_38C": 8.81,
+   "hot_index_45C": 7.11,
+   "hot_index_55C": 4.74,
+   "far_rot_mrad": 4.682
+  }
+ },
+ "bracket": {
+  "v2 (old masses)": {
+   "sustained": [
+    4.44,
+    "operating_far_spring",
+    "body_and_servo_pocket"
+   ],
+   "transient": [
+    2.46,
+    "stall_lateral",
+    "pan_flange"
+   ],
+   "hot_index_45C": 2.54,
+   "hot_index_38C": 3.14
+  },
+  "octpin": {
+   "sustained": [
+    4.93,
+    "operating_far_spring",
+    "body_and_servo_pocket"
+   ],
+   "transient": [
+    3.42,
+    "stall_down",
+    "pan_flange"
+   ],
+   "hot_index_45C": 2.82,
+   "hot_index_38C": 3.49
+  },
+  "plam (PLA masses)": {
+   "sustained": [
+    4.93,
+    "operating_far_spring",
+    "body_and_servo_pocket"
+   ],
+   "transient": [
+    3.42,
+    "stall_down",
+    "pan_flange"
+   ],
+   "hot_index_45C": 2.82,
+   "hot_index_38C": 3.49
+  }
+ }
+}

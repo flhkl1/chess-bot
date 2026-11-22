@@ -1,7 +1,9 @@
 # Print materials for the long follower (issue #32; study 2026-11-18)
 
-**Decision (user, 2026-11-18): ASA on the Bambu X1C for the two long links, the shoulder bracket and the base capture frame.** PLA stays for the fit gauges, the wrist camera mount and the bring-up fallback.
-**Before print day, confirm with Supernode that ASA may be printed on the X1C** (styrene fumes; their site states no policy). Print the forearm first as the warp test.
+> **SUPERSEDED (2026-11-20): the user chose PLA only on the Bambu X1C, so ASA is dropped and the decision below no longer applies.** This study is kept as the record of why heat is the key risk: with PLA the servo-pocket walls must be shown to stay cool (test T7, a hard pass/fail gate: pocket wall below 45 C), not fixed by another plastic. The ASA, PETG and CF-nylon rows are history. The PLA numbers (sag 3.9 mm with Bambu PLA Basic data-sheet E, 2.0 and 1.6 sustained SF at a 55 C wall for the bracket and the upper-arm yoke, both FAIL at 55 C) are the starting point of the PLA recompute **#136**, which is open: masses, FE with interlayer strength, creep under the spring preload, heat and spring sizing. Nothing in this file is final.
+
+
+**Earlier decision (user, 2026-11-18; SUPERSEDED, see the banner): ASA on the Bambu X1C.**
 
 The question was: PLA is the baseline of the structural study, but servo cases reach 60-70 C near stall and PLA softens at 54-57 C. Could a different plastic (ABS, ASA, PETG, carbon-fibre filled PETG or nylon) be better, and can infill or perimeters be changed region by region for strength? All numbers below come from the same CalculiX model as `docs/STRUCTURAL_VERIFICATION.md` (honest FDM model: per-element shell fraction, anisotropic layer strength with the 50% inter-layer knock-down, the same load cases), with only the material constants changed. Code: `src/robot/analysis/structural/materials_study.py` (`run_fe.py --mat <X>_TDS`), results: `results/structural/materials/materials_table.json`, `results/structural/fe/{fore,upper}_e140_150_mat_*.json`.
 

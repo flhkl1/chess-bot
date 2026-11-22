@@ -1,0 +1,3 @@
+12:47:19 clicked 'Connect to Google Drive' (Drive-mount dialog, colab_queue, L4 runtime, 7-eval launch); authorised via .colab_dialogs_ok (created 12:45:11 at the user's typed request, relayed by main)
+13:07:56 clicked 'Connect to Google Drive' (Drive-mount dialog, colab_queue, retry after first attempt hit 'mount failed')
+13:10:54 stopped colab_queue runtime (mount failed again: Drive-mount OAuth popup 'Google Drive for desktop' unanswered; no job ran)

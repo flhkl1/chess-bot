@@ -72,3 +72,49 @@ def test_every_rung0_move_plans_with_the_board_35_mm_toward_the_arm(case, mu):
     plan = s.twin.plan_move(chess.Board(fen), chess.Move.from_uci(uci), s._sim_q.copy(), None)
     assert plan.ok, plan.why
     assert len(plan.traj) > 100 and np.isfinite(plan.traj).all()
+
+
+# ---- game 1 of 2026-11-21 re-planned on the team rig (stock arm, measured housing): the EXECUTED stream, every tick, against every piece NOT in the move ----------------------
+GAME1 = "Nf3 g6 d4 Bg7 c4 Nf6 Nc3 O-O".split()
+NON_TARGET_FLOOR_MM = 0.6                       # motion.MIN_CLEAR: the planner's own floor on every planned path
+
+
+def _game1_clearance(san, mu=0.8):
+    from real import clr_measure
+    from ik_chess import motion
+    b = chess.Board()
+    for t in GAME1:
+        mv = b.parse_san(t)
+        if t == san and b.turn == chess.BLACK:
+            break
+        b.push(mv)
+    old, motion.DIRECT_BUDGET_S = motion.DIRECT_BUDGET_S, 1e9          # deterministic planning (the wall-clock cap makes plans load-dependent; #167)
+    try:
+        s = _session(mu)
+        plan = s.twin.plan_move(b, mv, s._sim_q.copy(), None)
+        assert plan.ok, plan.why
+        res, _ = clr_measure.measure(s.twin, plan, b, mv)
+    finally:
+        motion.DIRECT_BUDGET_S = old
+    return res
+
+
+GAME1_CASES = [
+    pytest.param("g6", id="game1-g6"),
+    pytest.param("Bg7", id="game1-Bg7"),
+    pytest.param("Nf6", id="game1-Nf6-housing-0.3mm-from-h7"),
+    pytest.param("O-O", id="game1-O-O-release-jaw-in-g7-bishop"),
+]
+
+
+@pytest.mark.parametrize("san", GAME1_CASES)
+def test_game1_no_other_piece_comes_within_the_planners_floor(san):
+    res = _game1_clearance(san)
+    assert res["non_min_mm"] >= NON_TARGET_FLOOR_MM, (res["non_min_mm"], res["non_piece"], res["non_part"], res["non_phase"], res["ticks_non_below_0p6"])
+
+
+def test_game1_castle_housing_stays_5mm_from_the_shoulder_the_whole_stream():
+    """The team's game 1 e8g8 stopped with 'tracking error 17.1 deg' (#189, #190): the wrist-camera housing against the shoulder housing, torque still on (a mechanical block, not #141's overload).
+    Re-planned on this planner: the housing's distance to the base/shoulder/upper/lower arm, every tick of the executed stream, must stay >= 5 mm (the planner's own self margin)."""
+    res = _game1_clearance("O-O")
+    assert res["housing_arm_mm"] >= 5.0, res["housing_arm_mm"]

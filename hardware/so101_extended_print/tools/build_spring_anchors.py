@@ -7,9 +7,11 @@ The spring plane is y = -18.3, the middle of the -y rail, exactly as validated: 
 Parts (no screws, no holes; both are parts rebuilt for the long arm anyway):
   * Rotation_Pitch_SO101_springpost.stl : stock shoulder bracket + strut from its rear flange to the base hook + pin
   * Upper_arm_SO101_plus140_spring.stl  : stock upper arm stretched +140 mm in its stock section + an ear on the back face of the -y rail + pin
-Pins are regular-OCTAGON bars along y (issue #104; they were 12 mm diamonds whose 12 mm diagonal a 12 mm OD / 9.6 mm ID hook could not close around):
+STEEL PIN (2026-11-21, #136): the printed octagon pin FAILED the creep target at the permanent 9-10.5 N of the rest pose (SF 2.8 at 23 C, 1.6 at 45 C), so the printed pin and flange are gone: each anchor keeps
+its boss (the A/F 11 collar) and gets a 5.3 mm through-hole along y for an M5 hex bolt (base 35 mm, arm 20 mm; washers; thin M5 nut + thread locker on the outer end); the spring hook rides on the shank. tools/spring_pin_check.py.
+(Old printed design: regular-OCTAGON bars along y (issue #104; they were 12 mm diamonds whose 12 mm diagonal a 12 mm OD / 9.6 mm ID hook could not close around):
 A/F 6.0 mm (corners 6.50 mm), a root collar (A/F 11, its outer face at y = -16.0) and a 2.5 mm flange (A/F 12) that keeps the hook on; the hook rides in the 4.0 mm gap between them. Octagon faces are never steeper than 45 degrees from the
-bed in any of the 90-degree print orientations, so the pins print without supports, like the diamonds did. Numbers: tools/spring_hook_fit.py.
+bed in any of the 90-degree print orientations, so the pins print without supports, like the diamonds did. Numbers: tools/spring_hook_fit.py.)
 Run with the Python 3.12 venv (trimesh numpy scipy shapely manifold3d).  -> stl/springs/*.stl, stl/springs/world/*.stl, stl/long_arm/Upper_arm_SO101_plus140_spring.stl
 """
 import json, pathlib, sys, numpy as np, trimesh
@@ -23,6 +25,7 @@ DELTA = 140.0                                                         # mm added
 Y_PLANE = AXIS[1]                                     # spring plane, y = -18.3 (hook centre)
 PIN_AF, COLLAR_AF, FLANGE_AF = 6.0, 11.0, 12.0        # octagon across-flats: pin, root collar, retaining flange (mm)
 Y_COLLAR_OUT, FLANGE_T, HOOK_ZONE = -16.0, 2.5, 1.7   # collar outer face (a short lever for the hook); flange thickness; flange inner face HOOK_ZONE beyond the hook plane (hook + first coil are ~2.4 mm wide)
+Y_HOLE_PAD = 0.0
 Y_FLANGE_IN = Y_PLANE - HOOK_ZONE                     # -21.3
 Y_TIP = Y_FLANGE_IN - FLANGE_T                        # -23.8: flange outer face
 def octagon_bar(xc, zc, y0, y1, af):                  # regular octagon, across-flats af, faces axis-aligned, along y; y0 < y1
@@ -31,9 +34,22 @@ def octagon_bar(xc, zc, y0, y1, af):                  # regular octagon, across-
     m = trimesh.creation.extrude_polygon(poly, y1 - y0)
     return trimesh.Trimesh(m.vertices[:, [0, 2, 1]] + [0, y0, 0], m.faces[:, ::-1], process=True)   # axes swapped (a reflection: flip winding)
 def box(x0, x1, y0, y1, z0, z1): return trimesh.creation.box(bounds=[[x0, y0, z0], [x1, y1, z1]])
-def pin(xc, zc, y_root):                              # root collar (y_root -> Y_COLLAR_OUT), pin, flange; the hook rides between collar and flange
-    return trimesh.boolean.union([octagon_bar(xc, zc, Y_FLANGE_IN, y_root, PIN_AF), octagon_bar(xc, zc, Y_COLLAR_OUT, y_root, COLLAR_AF),
-                                  octagon_bar(xc, zc, Y_TIP, Y_FLANGE_IN, FLANGE_AF)], engine="manifold")
+def pin(xc, zc, y_root):                              # STEEL-PIN version: the boss only (root collar, y_root -> Y_COLLAR_OUT); the M5 bolt rides in a through-hole, the hook on its shank
+    return octagon_bar(xc, zc, Y_COLLAR_OUT, y_root, COLLAR_AF)
+HOLE_D = 5.3                                          # M5 clearance for FDM (ream with a 5.5 mm bit if tight)
+def hole(xc, zc, y0, y1): 
+    c = trimesh.creation.cylinder(radius=HOLE_D / 2, height=y1 - y0, sections=48); c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); c.apply_translation([xc, (y0 + y1) / 2, zc]); return c
+def cyl_y(xc, zc, y0, y1, r, sections=24):
+    c = trimesh.creation.cylinder(radius=r, height=abs(y1 - y0), sections=sections); c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); c.apply_translation([xc, (y0 + y1) / 2, zc]); return c
+Y_WASHER_IN = Y_PLANE - 2.3 + 0.0 - 0.0               # inner face of the outer washer: the hook (2.4 mm wide) centred on y = Y_PLANE plus 1.1 mm of play -> -20.6 (Y_PLANE -18.3 - 1.2 - 1.1)
+Y_WASHER_IN = Y_PLANE - 1.2 - 1.1
+def hardware(xc, zc, y_face, shank_len, head_side=+1):
+    """Steel hardware for the clearance check: M5 hex bolt (head 8 mm A/F ~ r 4.6, 3.5 mm, washer DIN 9021 OD 15 x 1.2 under it on the boss face y_face), shank to the outer end, outer washer (OD 15, 1.2) at Y_WASHER_IN, thin nut (r 4.6, 2.7)."""
+    y_u = y_face + head_side * 1.2                      # underside of the head
+    parts = [cyl_y(xc, zc, y_face, y_u, 7.5), cyl_y(xc, zc, y_u, y_u + head_side * 3.5, 4.6), cyl_y(xc, zc, y_u, y_u - head_side * shank_len, 2.5),
+             cyl_y(xc, zc, Y_WASHER_IN, Y_WASHER_IN - 1.2, 7.5), cyl_y(xc, zc, Y_WASHER_IN - 1.2, Y_WASHER_IN - 3.9, 4.6)]
+    return trimesh.util.concatenate(parts)
+def drill(m, xc, zc, y0, y1): return trimesh.boolean.difference([m, hole(xc, zc, y0, y1)], engine="manifold")
 def union(parts): return trimesh.boolean.union(parts, engine="manifold")
 out = ROOT/"stl/springs"; (out/"world").mkdir(parents=True, exist_ok=True)
 # ---- 1. shoulder bracket + strut + base pin ---------------------------------------------------------------------
@@ -44,9 +60,10 @@ p0 = np.array([32.0, 0.0, 76.0]); p1 = np.array([BASE_HOOK[0], 0.0, BASE_HOOK[2]
 Tm = np.eye(4); yv = np.array([0.0, 1.0, 0.0]); Tm[:3, :3] = np.column_stack([dirv, yv, np.cross(yv, dirv)]); Tm[:3, 3] = (p0 + p1) / 2
 strut = trimesh.creation.box(extents=[Ln + 8.0, 22.0, 14.0]); strut.apply_transform(Tm)   # 14 mm thick in the arm plane, 22 mm wide along y
 bar = pin(BASE_HOOK[0], BASE_HOOK[2], -11.0)
-rp_post = union([rp, root, strut, tip, bar]); assert rp_post.is_watertight
+rp_post = union([rp, root, strut, tip, bar]); rp_post = drill(rp_post, BASE_HOOK[0], BASE_HOOK[2], -Y_HOLE_PAD - 17.0, 11.0 + 0.1); assert rp_post.is_watertight
 rp_post.export(out/"world/Rotation_Pitch_SO101_springpost_world.stl")
-trimesh.util.concatenate([root, strut, tip, bar]).export(out/"world/base_anchor_features_world.stl")
+hw_base = hardware(BASE_HOOK[0], BASE_HOOK[2], 11.0, 40.0, +1)      # bolt M5 x 40 from the +y face
+trimesh.util.concatenate([root, strut, tip, bar, hw_base]).export(out/"world/base_anchor_features_world.stl")
 best = None   # lift-axis direction (world y) up or down, so the strut lies in the layer plane (bending stress along the layers)
 for rx in (90,):                                    # PINNED to the orientation of the first release (lift axis up, pin tip down on the bed): the pin geometry of #104 made another
     for rz in (0,):                                 # candidate a hair better by the overhang rule, which would silently change the layer directions the structural FE assumed
@@ -69,9 +86,10 @@ apin = pin(xb, zh, -12.5)
 yg0, yg1 = -12.5, -6.5; xr = x_back + 2.0; xt = x_back - 8.0
 pts = np.array([[x, y, z] for x, hz in ((xr, 15.0), (xt, 9.0)) for y in (yg0, yg1) for z in (zh - hz, zh + hz)])
 gus = trimesh.convex.convex_hull(pts)
-arm_sp = union([arm, ear, gus, apin]); assert arm_sp.is_watertight
+arm_sp = union([arm, ear, gus, apin]); arm_sp = drill(arm_sp, xb, zh, -12.5 - 3.6, -6.5 + 0.1); assert arm_sp.is_watertight
 arm_sp.export(out/"world/Upper_arm_SO101_plus140_spring_world.stl")
-trimesh.util.concatenate([ear, gus, apin]).export(out/"world/arm_hook_posts_world.stl")
+hw_arm = hardware(xb, zh, -6.5, 20.0, +1)                            # bolt M5 x 20 from the +y face of the ear
+trimesh.util.concatenate([ear, gus, apin, hw_arm]).export(out/"world/arm_hook_posts_world.stl")
 best = None
 for rx in (90,):                                    # PINNED likewise (long axis along bed y, ear and pin horizontal); two orientations tie within 1 % of overhang after #104
     for ry in (90,):

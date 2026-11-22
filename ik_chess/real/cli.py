@@ -10,6 +10,9 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   move            one robot move                                         --fen F --move e7e5 [--hover | --execute]
   relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--piece queen|Q|q] [--execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
+  read-board      cameras only, the arm is never connected: the overhead camera read against the expected position
+  play            you play White on the board, the robot Black (Stockfish); Enter hands the turn over,
+                  the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
   touch           touch-verify and refine board_model.json               [--execute]
   fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
   teach           teach clock buttons / graveyard tray positions         [--execute]
@@ -49,6 +52,7 @@ def common(p):
     p.add_argument("--port", default=None)
     p.add_argument("--record", default=None, metavar="DIR", help="save camera streams + joint log for the demo video")
     p.add_argument("--no-cameras", action="store_true")
+    p.add_argument("--cameras-only", action="store_true", help="dry run WITH the cameras open (no arm, no serial port): the board is really read")
     p.add_argument("--no-recogniser", action="store_true", help="read the human move by image differencing + keyboard only")
     p.add_argument("--allow-nominal-board", action="store_true", help="dry-run only: use the nominal board")
 
@@ -129,8 +133,11 @@ def build(args, need_arm=False) -> Session:
             from .cameras import open_rig
             rig = open_rig(cfg)
         from .recorder import Recorder          # always record in real modes: an abort leaves joints.jsonl behind
-        rec = Recorder(cfg.record_dir or "runs", rig, cfg.record_fps)
+        rec = Recorder(cfg.record_dir or "runs", rig, cfg.record_fps, driver=driver)
         print(f"recording to {rec.dir}")
+    if mode == DRY and getattr(args, "cameras_only", False):
+        from .cameras import open_rig
+        rig = open_rig(cfg)
     ext = Path(cfg.extrinsics_overhead)
     if ext.exists():
         from board_geometry import Camera
@@ -168,7 +175,51 @@ def cmd_selfcheck(args):
         print(f"units check skipped: {e}")
     s = Session(cfg, bm, DRY, out=print)
     print("ready pose (deg):", [round(float(v), 1) for v in np.degrees(s.ready)])
-    print("selfcheck OK")
+    from .preflight_checks import calibration_files, hardware_check
+    problems, lines = calibration_files(cfg)
+    print("calibration files:"); print("\n".join(lines))
+    if not getattr(args, "hardware", False) and problems:      # a dry selfcheck (CI, a laptop without the YOLO weights) only reports; the real-robot stage 1 (--hardware) refuses
+        print("WARNING (fatal with --hardware): " + "; ".join(problems))
+        problems = []
+    if getattr(args, "hardware", False):
+        # READ-ONLY: opens the serial port and reads registers. No goal, no torque write, no configure(); torque is left as found.
+        from .driver import LeRobotDriver, Units
+        bus = LeRobotDriver(cfg, Units.from_config(cfg)).robot.bus
+        bus.connect()
+        try:
+            p2, l2 = hardware_check(bus, cfg)
+        finally:
+            bus.disconnect(disable_torque=False)
+        print("servos (read-only):"); print("\n".join(l2))
+        problems += p2
+    if problems:
+        sys.exit("selfcheck FAILED:\n  " + "\n  ".join(problems))
+    print("selfcheck OK" + ("" if getattr(args, "hardware", False) else " (no hardware read: add --hardware)"))
+
+
+def cmd_read_board(args):
+    """Cameras only, the arm is never connected: read the overhead camera and show it against the expected position."""
+    import chess
+    args.cameras_only = True
+    s = build(args)
+    try:
+        from .board_reader import make_reader
+        cam = s.rig.get("overhead")
+        if cam is None:
+            sys.exit("no overhead camera (cfg.cam_overhead)")
+        reader = make_reader(s.cfg, cam, Path(args.save) if args.save else None)
+        board = chess.Board(args.fen)
+        seen = reader.read()
+        seen = reader.more(seen)
+        reader.calibrate(board, seen)
+        from .preflight_checks import describe_read
+        problems, lines = describe_read(board, seen, reader)
+        print("\n".join(lines))
+        if problems:
+            sys.exit("board read DISAGREES with the expected position:\n  " + "\n  ".join(problems))
+        print("board read matches the expected position")
+    finally:
+        s.close()
 
 
 def cmd_plan(args):
@@ -327,6 +378,15 @@ def cmd_game(args):
     finally:
         if eng:
             eng.quit()
+        s.close()
+
+
+def cmd_play(args):
+    from .play import play
+    s = build(args)
+    try:
+        play(s, args)
+    finally:
         s.close()
 
 
@@ -632,7 +692,8 @@ def cmd_handeye_solve(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="run.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("selfcheck"); common(p); p.set_defaults(f=cmd_selfcheck)
+    p = sub.add_parser("selfcheck"); common(p); p.add_argument("--hardware", action="store_true", help="also READ the servos (Status, Torque_Limit, temperature, voltage): read-only, torque left as found")
+    p.set_defaults(f=cmd_selfcheck)
     p = sub.add_parser("plan"); common(p); p.add_argument("--fen", required=True); p.add_argument("--move", required=True)
     p.add_argument("--save", default=None); p.set_defaults(f=cmd_plan)
     p = sub.add_parser("move"); common(p); p.add_argument("--fen", required=True); p.add_argument("--move", required=True)
@@ -653,6 +714,15 @@ def main(argv=None):
     p.add_argument("--serpentine", action="store_true"); p.set_defaults(f=cmd_hover)
     p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
+    p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
+    p.add_argument("--save", default=None, help="save the frames it judged here"); p.set_defaults(f=cmd_read_board)
+    p = sub.add_parser("play"); common(p)
+    p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
+    p.add_argument("--think", type=float, default=1.0, help="Stockfish time per move, s")
+    p.add_argument("--engine", default=None, help="a UCI engine (default: stockfish on PATH or in chess-bot/third_party)")
+    p.add_argument("--fen", default=None, help="start (or go on) from this position")
+    p.add_argument("--no-read", action="store_true", help="do not read the board with the camera: type every move")
+    p.set_defaults(f=cmd_play)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
     p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)

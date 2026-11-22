@@ -108,6 +108,11 @@ class CropNet(nn.Module):
 
 def make_net(arch):
     """arch strings: squares (the ROI SquareNet), r18-current, r18-tight, dinos-frozen-current, dinos-ft-current, dinos-ft-tight ..."""
+    if arch.startswith("bb:"):  # foundation-backbone comparison (src/pieces/backbones)
+        sys.path.insert(0, os.path.join(HERE, "..", "..", "backbones"))
+        from bbnets import make_backbone_net
+
+        return make_backbone_net(arch)
     if arch == "squares":
         from models import SquareNet
 
