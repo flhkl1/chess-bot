@@ -118,7 +118,9 @@ class PieceFinder:
         x0, y0 = np.maximum(ruv.min(0) - m, 0).astype(int)
         x1, y1 = np.minimum(ruv.max(0) + m, [W, H]).astype(int)
         crop = im[y0:y1, x0:x1]
-        r = self.det.predict(crop, imgsz=640, conf=self.conf, verbose=False)[0]
+        # class-agnostic NMS: YOLO is unsure of the type on these pieces, and per-class NMS kept one box per guess
+        # (the d5 queen came out as Q 0.68 + K 0.52 overhead, IoU 0.94), which find() then paired into two pieces
+        r = self.det.predict(crop, imgsz=640, conf=self.conf, agnostic_nms=True, verbose=False)[0]
         out = []
         for b, c, p in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.cls.cpu().numpy(), r.boxes.conf.cpu().numpy()):
             q = unrotate_pts(np.array([[b[0] + x0, b[1] + y0], [b[2] + x0, b[3] + y0]]), rot, w, h)

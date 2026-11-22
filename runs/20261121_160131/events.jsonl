@@ -1,0 +1,4 @@
+{"t": 1.085, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 1.169, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 27, "why": ""}
+{"t": 8.647, "event": "plan", "name": "move d5a2", "ok": true, "ticks": 516, "why": ""}
+{"t": 52.446, "event": "verify", "ok": false, "unexpected": ["a1", "d4"], "missing": []}

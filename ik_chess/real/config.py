@@ -55,7 +55,8 @@ class Config:
     hold_load_margin_pct: float = 15.0     # the integral freezes when Present_Load exceeds the gravity-predicted load by this much (contact)
     hold_down_cap_mm: float = 3.0          # the correction never moves the TCP more than this far DOWN
     load_pct_per_nm: float = 40.0          # Present_Load % per N m of gravity torque (elbow: 0.36 N m = 14.4 %)
-    grip_squeeze_deg: float = 2.0          # replay: once the jaw stops on a piece, squeeze only this far past contact
+    grip_squeeze_deg: float = 1.0          # replay: once the jaw meets a piece, hold it this far past contact (gentle)
+    confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
     grip_stall_margin_rad: float = 0.025   # grasp check: holding if the jaw stops above min(planned squeeze + this, halfway to the closing command)

@@ -38,7 +38,7 @@ def test_dry_run_does_not_import_lerobot():
 
 def test_full_move_streams_to_mock_arm_and_verifies_by_operator():
     s0 = sess(DRY)
-    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.35)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)   # between the plan's open jaw (17 deg) and the grip
     s = sess(FULL, d, input_fn=lambda p: "y")
     rep = s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
     assert rep.executed and rep.verified and len(d.sent) > 500
@@ -78,7 +78,7 @@ def test_hover_mode_never_changes_gripper_and_stays_high():
 def test_slow_mode_caps_speed_and_stretches_time():
     s = sess(DRY, slow=True)
     assert s.scale <= 0.25
-    d = MockDriver(sess(DRY).ready, lag=1.0, piece_jaw=0.35)
+    d = MockDriver(sess(DRY).ready, lag=1.0, piece_jaw=0.15)   # between the plan's open jaw (17 deg) and the grip
     s = sess(FULL, d, slow=True, input_fn=lambda p: "y")
     t = [0.0]
     s.replayer.sleep = lambda x: t.__setitem__(0, t[0] + x)
@@ -121,7 +121,7 @@ def test_touch_abort_returns_none():
 
 
 def test_estop_pressed_while_planning_is_not_forgotten():
-    d = MockDriver(sess(DRY).ready, lag=1.0, piece_jaw=0.35)
+    d = MockDriver(sess(DRY).ready, lag=1.0, piece_jaw=0.15)   # between the plan's open jaw (17 deg) and the grip
     s = sess(FULL, d, input_fn=lambda p: "y")
     s.estop.trip()
     with pytest.raises(SafetyAbort, match="E-STOP"):
@@ -174,7 +174,7 @@ def test_wrist_refinement_is_wired_and_falls_back_when_rejected():
     from real.camera_mock import make_wrist_cam
     from real.tests.test_handeye import true_mount
     s0 = sess(DRY)
-    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.35)
+    d = MockDriver(s0.ready, lag=1.0, piece_jaw=0.15)   # between the plan's open jaw (17 deg) and the grip
     K = np.array([[826.0, 0, 640], [0, 826.0, 360], [0, 0, 1]])
     cfg = Config(arm="extended", clock=False, wrist_refine=True)
     holder = {}
