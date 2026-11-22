@@ -76,7 +76,7 @@ def table(name, F, M, zO, target, mask=None):
     w, ft = demand(F, M, zO); i = int(np.argmax(w)); Fr = float(w[i])
     pc = P_CLAMP_KGF * 9.81
     row = dict(case=name, n=int(len(F)), target_sf=target, demand_ear_N=round(Fr, 1), free_tip_samples=int(ft.sum()),
-               sf_tip_at_80kgf=round(SHARE * pc / max(Fr, 1e-9), 2), preload_for_target_kgf=round(target * Fr / SHARE / 9.81, 1))
+               sf_tip_at_80kgf=round(SHARE * pc / max(Fr, 1e-9), 2), sf_tip_at_86kgf=round(SHARE * 86.0 * 9.81 / max(Fr, 1e-9), 2), preload_for_target_kgf=round(target * Fr / SHARE / 9.81, 1))
     for mu in MU:
         s = slide_sf(F, mu, pc); row[f"sf_slide_mu{mu}"] = round(float(s.min()), 2)
     row["worst_wrench"] = dict(F=np.round(F[i], 1).tolist(), M=np.round(M[i], 1).tolist())
@@ -124,7 +124,9 @@ def stall_sets():
 def main():
     D = np.load(sf.NPZ, allow_pickle=True)
     Z = np.load(NPZ2, allow_pickle=True) if NPZ2.exists() else stall_sets()
-    zO = float(D["zO"]); rows = []
+    import os
+    RISER = float(os.environ.get("RISER_MM", "0")) / 1000.0                 # base riser between the plate and the base (#146 / #61): the arm is raised by this height above the tipping edge, the footprint is unchanged (conservative: a wider riser would help)
+    zO = float(D["zO"]) + RISER; rows = []
     g = lambda Dd, t: (Dd[t + "_F"], Dd[t + "_M"])
     # static grid: working set = TCP height <= WORK_Z (extra columns hold the TCP for the static set)
     Fs, Ms = g(D, "fol_static"); info = D["fol_static_info"]
@@ -137,7 +139,7 @@ def main():
     for tag, nm, tg in (("fol_stall06", "blocked TCP / stall (fault)", 1.5), ("fol_human30", "human 30 N push or pull (servo-limited)", 2.0)):
         F, M = g(Z, tag); tcp = Z[tag + "_tcp"]
         rows.append(table(nm + " [envelope: any TCP height]", F, M, zO, tg))
-        rows.append(table(nm + f" [working set: TCP <= {WORK_Z} m]", F, M, zO, tg, mask=tcp[:, 2] <= WORK_Z))
+        rows.append(table(nm + f" [working set: TCP <= {WORK_Z} m above the board = <= {WORK_Z - RISER:.2f} m above the raised base]", F, M, zO, tg, mask=tcp[:, 2] <= WORK_Z - RISER))
     # dynamic faults
     arm = sw.Arm(0.06, ext=EXT)
     poses = {"far reach": sw.far_q(EXT)[1], "READY (lift -39)": np.array([0, np.radians(-39), 0, 0]), "rest pose": np.radians([-110.0, 14.0, 87.0, -83.0])}
@@ -147,11 +149,11 @@ def main():
             rows.append(table(f"POWER-OFF fall from {pn}, joint friction {fr} N.m (until a link reaches the table at t = {t:.2f} s; the impact itself is not modelled)", F, M, zO, 1.5))
         F, M, t = fall_case(arm, q0, 0.2 * STALL_NM, 0.0)
         rows.append(table(f"OVERLOAD-PROTECTION SAG from {pn}: joints held at 20 % of stall = {0.2 * STALL_NM:.2f} N.m (until the table at t = {t:.2f} s; #141)", F, M, zO, 1.5))
-    out = dict(model="rigid base, two ear clamps, share %.2f, P_clamp %.0f kgf" % (SHARE, P_CLAMP_KGF), rows=rows)
-    (RESULTS / "antitip_clamp_margins.json").write_text(json.dumps(out, indent=1))
-    print(f"{'case':110s} {'n':>6s} {'dem N':>7s} {'SF tip':>7s} {'kgf for target':>14s} {'slide .3':>8s} {'slide .5':>8s}")
+    out = dict(model="rigid base, two ear clamps, share %.2f, P_clamp %.0f kgf, riser %.0f mm" % (SHARE, P_CLAMP_KGF, RISER * 1000), rows=rows)
+    (RESULTS / ("antitip_clamp_margins.json" if RISER == 0 else f"antitip_clamp_margins_riser{RISER * 1000:.0f}.json")).write_text(json.dumps(out, indent=1))
+    print(f"{'case':110s} {'n':>6s} {'dem N':>7s} {'SF tip':>7s} {'kgf for target':>14s} {'slide .3':>8s} {'slide .5':>8s} {'SF@86':>6s}")
     for r in rows:
-        print(f"{r['case'][:110]:110s} {r['n']:6d} {r['demand_ear_N']:7.1f} {r['sf_tip_at_80kgf']:7.2f} {r['preload_for_target_kgf']:14.1f} {r['sf_slide_mu0.3']:8.2f} {r['sf_slide_mu0.5']:8.2f}  free-tip {r['free_tip_samples']}")
+        print(f"{r['case'][:110]:110s} {r['n']:6d} {r['demand_ear_N']:7.1f} {r['sf_tip_at_80kgf']:7.2f} {r['preload_for_target_kgf']:14.1f} {r['sf_slide_mu0.3']:8.2f} {r['sf_slide_mu0.5']:8.2f} {r['sf_tip_at_86kgf']:6.2f}  free-tip {r['free_tip_samples']}")
 
 
 if __name__ == "__main__":
