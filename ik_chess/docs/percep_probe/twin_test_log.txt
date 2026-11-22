@@ -1,4 +1,0 @@
-{'views': 9, 'contacts': {}, 'knocked': [], 'ticks': 1037, 'bc0': 2.5240649773823324e-12, 'bc': 0.9960411082770585, 'exact': True, 'plan_wall_s': 24.617729902267456, 'sim_motion_s': 18.339999999999645, 'legs_planned': 82, 'wall_s': 46.57090973854065}
-.{'views': 10, 'contacts': {}, 'knocked': [], 'ticks': 905, 'bc0': 2.0734708008715392e-13, 'bc': 0.991491213235218, 'exact': True, 'plan_wall_s': 7.954138278961182, 'sim_motion_s': 15.700000000000877, 'legs_planned': 95, 'wall_s': 33.1291241645813}
-.
-2 passed in 99.14s (0:01:39)
