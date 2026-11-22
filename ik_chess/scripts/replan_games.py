@@ -36,30 +36,8 @@ tw = s.twin
 w = tw.w
 m = w.m
 rb = w.meta["robots"][0]
-mount = [g for g in range(m.ngeom) if "wristmount_" in m.geom(g).name]
-roll_b = int(m.body_parentid[rb["gbody"]])
-parent_b = int(m.body_parentid[roll_b])
-def under(b, root):
-    while b > 0:
-        if b == root:
-            return True
-        b = int(m.body_parentid[b])
-    return False
-shoulder = int(rb["shoulder"])
-arm_geoms = [g for g in range(m.ngeom) if (under(int(m.geom_bodyid[g]), shoulder) or int(m.geom_bodyid[g]) == int(m.body_parentid[shoulder])) and m.geom(g).name != "floor"]
-prox_bodies = set(); b = int(m.body_parentid[parent_b])
-while b > 0:
-    prox_bodies.add(b); b = int(m.body_parentid[b])
-prox = [g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in prox_bodies and int(m.geom_bodyid[g]) != parent_b]
-slab = [g for g in range(m.ngeom) if m.geom(g).name == "board_slab"]
-d2 = mujoco.MjData(m)
-
-def dmin(A, B, pd, cap=0.05):
-    best = cap
-    for a in A:
-        for b in B:
-            best = min(best, mujoco.mj_geomDistance(m, pd, a, b, cap, None))
-    return 1000 * best
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from clr_measure import measure  # noqa: E402
 
 toks = GAMES[game].split()
 board = chess.Board()
@@ -73,32 +51,9 @@ for i, san in enumerate(toks):
     p = rep.plan
     r = dict(game=game, san=san, ok=bool(p.ok), why=p.why, ticks=len(p.traj), dur_s=round(p.duration_s, 1))
     if p.ok and len(p.traj):
-        tw._begin(tw.ready_q(), b0)
-        skip = {mv.from_square, mv.to_square}
-        if b0.is_castling(mv):
-            skip |= {chess.square(7 if chess.square_file(mv.to_square) == 6 else 0, chess.square_rank(mv.to_square)),
-                     chess.square(5 if chess.square_file(mv.to_square) == 6 else 3, chess.square_rank(mv.to_square))}
-        if b0.is_en_passant(mv):
-            skip.add(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-        pieces = []
-        for sq in chess.SQUARES:
-            if b0.piece_at(sq) is not None and sq not in skip:
-                n = w.piece_for_square(chess.square_name(sq))
-                if n is not None:
-                    pieces += [int(g) for g in np.flatnonzero(m.geom_bodyid == w.bid[n])]
-        d2.qpos[:] = w.d.qpos
-        tr = np.asarray(p.traj)
-        ha, hp, hb, ap = [], [], [], []
-        for q in tr[::3]:
-            for a, v in zip(rb["qadr"], q[:6]):
-                d2.qpos[a] = v
-            mujoco.mj_kinematics(m, d2)
-            if mount:
-                ha.append(dmin(mount, prox, d2)); hp.append(dmin(mount, pieces, d2)); hb.append(dmin(mount, slab, d2))
-            ap.append(dmin(arm_geoms, pieces, d2))
-        r.update(roll_min_deg=round(float(np.degrees(tr[:, 4].min())), 1), roll_max_deg=round(float(np.degrees(tr[:, 4].max())), 1),
-                 housing_arm_mm=round(min(ha), 1) if ha else None, housing_piece_mm=round(min(hp), 1) if hp else None,
-                 housing_board_mm=round(min(hb), 1) if hb else None, arm_piece_mm=round(min(ap), 1))
+        res, tick_rows = measure(tw, p, b0, mv)
+        r.update(res)
+        json.dump(tick_rows, open(out.replace(".json", f".{san.replace('+', '').replace('=', '')}.ticks.json"), "w"))
     rows.append(r); print(r, flush=True)
     board.push(mv)
-json.dump(dict(tree=str(tree), game=game, housing_geoms=len(mount), rows=rows), open(out, "w"), indent=1)
+json.dump(dict(tree=str(tree), game=game, rows=rows), open(out, "w"), indent=1)
