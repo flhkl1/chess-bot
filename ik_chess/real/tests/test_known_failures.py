@@ -102,8 +102,8 @@ def _game1_clearance(san, mu=0.8):
 GAME1_CASES = [
     pytest.param("g6", id="game1-g6"),
     pytest.param("Bg7", id="game1-Bg7"),
-    pytest.param("Nf6", id="game1-Nf6-housing-0.3mm-from-h7", marks=pytest.mark.xfail(strict=True, reason="the housing passes 0.26 mm from the h7 pawn for ~50 ticks while the knight is placed on f6 and retreats (below the 0.6 mm floor; #167)")),
-    pytest.param("O-O", id="game1-O-O-release-jaw-in-g7-bishop", marks=pytest.mark.xfail(strict=True, reason="rook release on f8: the opened moving jaw is -0.26 mm (inside) the g7 bishop for ~25 ticks (below the 0.6 mm floor; #167)")),
+    pytest.param("Nf6", id="game1-Nf6-housing-0.3mm-from-h7"),
+    pytest.param("O-O", id="game1-O-O-release-jaw-in-g7-bishop"),
 ]
 
 
