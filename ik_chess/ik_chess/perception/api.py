@@ -49,9 +49,10 @@ class ProbeSession:
         self.views = [(img, cam, self.fixed[cam]["vis"] * self.fixed[cam]["in_frame"]) for cam, img in images.items()]
         return self._fuse()
 
-    def plan_probe(self, P, q_now, max_views=12, collision_ok=None):
+    def plan_probe(self, P, q_now, max_views=12, leg=None):
         self.pl.update_visibility(P, n_boards=6)           # expected occlusion under the CURRENT beliefs
-        plan = self.pl.plan(P, q_now, max_views=max_views, collision_ok=collision_ok)
+        self.pl._legs = {}                                   # legs depend on the pieces now on the board
+        plan = self.pl.plan(P, q_now, max_views=max_views, leg=leg)
         lib = self.pl.lib
         return [WristPose(lib.q[j].copy(), lib.T[j].copy(), plan_sq, float(self.pl.obs.eta(lib.px[j, plan_sq], lib.el[j, plan_sq]).mean()), t, int(j))
                 for j, plan_sq, t in zip(plan.views, plan.covered, plan.times)]

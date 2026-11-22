@@ -105,6 +105,12 @@ def joint_time(q1, q2, vmax, accel_s=0.3):
     return float(np.max(np.abs(np.asarray(q1) - np.asarray(q2)) / vmax)) + accel_s
 
 
+def path_time(path, vmax, accel_s=0.3):
+    """Seconds to run a joint path (waypoints) at per-joint speed caps vmax."""
+    pts = np.asarray(path, float)[:, :5]
+    return float(np.sum(np.max(np.abs(np.diff(pts, axis=0)) / vmax, axis=1))) + accel_s
+
+
 def board_conf(P):
     return float(np.prod(np.asarray(P).max(1)))
 
@@ -112,6 +118,7 @@ def board_conf(P):
 class ProbePlanner:
     def __init__(self, rig: Rig, lib: Library, obs: ObsModel | None = None, vmax_rad_s=None, dwell_s=0.7, target=0.99):
         self.rig, self.lib, self.obs, self.dwell, self.target = rig, lib, obs or ObsModel(), dwell_s, target
+        self.leg, self._legs = None, {}
         dps = np.asarray(rig.cfg.joint_speed_dps, float) if len(rig.cfg.joint_speed_dps) == 5 else np.zeros(5)
         v = np.where(dps > 0, np.radians(dps), rig.cfg.max_speed_rad_s)
         self.vmax = np.asarray(vmax_rad_s, float) if vmax_rad_s is not None else np.minimum(v, rig.cfg.max_speed_rad_s)
@@ -131,16 +138,32 @@ class ProbePlanner:
     def _eta_vis(self):
         return self.obs.eta(self.lib.px, self.lib.el), (self.lib.vis if self.lib.vis is not None else (self.lib.px >= self.obs.px_min).astype(float))
 
-    def plan(self, P, q_now, max_views=12, collision_ok=None):
-        """P (64,13) fused belief; q_now (5,) current joints. -> Plan (views in visiting order). `collision_ok(qa, qb)` optionally vetoes a leg."""
+    def _leg_time(self, qa, qb, key):
+        """Seconds for the leg qa -> qb (None = no collision-free leg). Without a `leg` hook: straight joint interpolation (ONLY for the sim-logic evaluation;
+        the runner must pass the twin's checked transit, see transit.TransitPlanner)."""
+        if self.leg is None:
+            return joint_time(qa, qb, self.vmax)
+        if key not in self._legs:
+            path = self.leg(np.asarray(qa, float), np.asarray(qb, float))
+            self._legs[key] = None if path is None else path_time(path, self.vmax)
+        return self._legs[key]
+
+    def plan(self, P, q_now, max_views=12, leg=None, allow=None):
+        """P (64,13) fused belief; q_now (5,) current joints. -> Plan (views in visiting order).
+        leg(qa, qb) -> list of joint vectors | None: the planner's own collision-checked transit (None vetoes the leg). Selection is lazy-greedy: candidates are
+        ranked by their OPTIMISTIC score (straight-line time, a lower bound on the real one) and legs are planned only down that list."""
         P = np.asarray(P, float).copy()
+        self.leg, self._legs = (leg if leg is not None else self.leg), getattr(self, "_legs", {})
+        self._legs = {k: v for k, v in self._legs.items() if k[0] != "start"}      # legs from the current pose are stale on every call
         eta, vis = self._eta_vis()
+        if allow is not None:                       # (n,64) bool: (view, square) pairs that may count (e.g. looks from a NEW elevation / azimuth only)
+            vis = vis * allow
         n = len(self.lib.q)
         chosen, gains, covered = [], [], []
-        cur = np.asarray(q_now, float)
-        t_leg_total = 0.0
+        q0 = np.asarray(q_now, float)
+        cur, cur_key = q0, "start"
         while board_conf(P) < self.target and len(chosen) < max_views:
-            best, bj, bg = -1.0, None, None
+            cand = []
             for j in range(n):
                 if j in chosen:
                     continue
@@ -149,17 +172,23 @@ class ProbePlanner:
                     continue
                 after = expected_accuracy_after(P[m], eta[j, m], vis[j, m], self.obs.beta)
                 g = float((after - P[m].max(1)).sum())
-                if g <= 1e-7:
+                if g > 1e-7:
+                    cand.append((g / (joint_time(cur, self.lib.q[j], self.vmax) + self.dwell), j, g, m, after))
+            cand.sort(key=lambda c: -c[0])
+            best, bj, bg = -1.0, None, None
+            for opt, j, g, m, after in cand:
+                if opt <= best:
+                    break
+                t = self._leg_time(cur, self.lib.q[j], (cur_key, j))
+                if t is None:
                     continue
-                score = g / (joint_time(cur, self.lib.q[j], self.vmax) + self.dwell)
-                if score > best:
-                    best, bj, bg = score, j, (g, m, after)
+                if g / (t + self.dwell) > best:
+                    best, bj, bg = g / (t + self.dwell), j, (g, m, after)
             if bj is None:
                 break
             chosen.append(bj)
             gains.append(bg[0])
             covered.append(bg[1].tolist())
-            # hypothetical update: the looked-at squares reach their expected accuracy (top class kept)
             P_new = P.copy()
             for s, acc in zip(bg[1], bg[2]):
                 top = P[s].argmax()
@@ -169,35 +198,31 @@ class ProbePlanner:
                 P_new[s] = rest
                 P_new[s, top] = acc
             P = P_new
-            cur = self.lib.q[bj]
-        order = self._order(chosen, np.asarray(q_now, float))
-        times, t = [], 0.0
-        prev = np.asarray(q_now, float)
+            cur, cur_key = self.lib.q[bj], bj
+        order = self._order(chosen, q0)
+        times, prev, pk = [], q0, "start"
         for j in order:
-            dt = joint_time(prev, self.lib.q[j], self.vmax) + self.dwell
-            times.append(dt)
-            prev = self.lib.q[j]
-        reason = "target reached (predicted)" if board_conf(P) >= self.target else ("no view adds information" if len(chosen) < max_views else "max_views")
+            times.append(self._leg_time(prev, self.lib.q[j], (pk, j)) + self.dwell)
+            prev, pk = self.lib.q[j], j
+        reason = "target reached (predicted)" if board_conf(P) >= self.target else ("no feasible view adds information" if len(chosen) < max_views else "max_views")
         idx = [chosen.index(j) for j in order]
         return Plan(list(order), times, float(sum(times)), board_conf(P), [gains[i] for i in idx], [covered[i] for i in idx], reason)
 
     def _order(self, chosen, q0):
+        """Visiting order of the chosen views by leg time (exact up to 8 views, 2-opt above). Infeasible legs cost inf; the selection order itself is a feasible tour."""
         if len(chosen) <= 1:
             return list(chosen)
-        qs = self.lib.q[chosen]
-        D = np.array([[joint_time(a, b, self.vmax) for b in qs] for a in qs])
-        d0 = np.array([joint_time(q0, b, self.vmax) for b in qs])
         n = len(chosen)
-        if n <= 8:
-            best, bp = 1e18, None
-            for p in itertools.permutations(range(n)):
-                c = d0[p[0]] + sum(D[p[i], p[i + 1]] for i in range(n - 1))
-                if c < best:
-                    best, bp = c, p
-            return [chosen[i] for i in bp]
-        p = list(np.argsort(d0))
-        improved = True
+        big = 1e9
+        T = lambda a, b, key: (lambda t: big if t is None else t)(self._leg_time(a, b, key))   # noqa: E731
+        D = np.array([[0.0 if i == k else T(self.lib.q[chosen[i]], self.lib.q[chosen[k]], (chosen[i], chosen[k])) for k in range(n)] for i in range(n)])
+        d0 = np.array([T(q0, self.lib.q[c], ("start", c)) for c in chosen])
         cost = lambda p: d0[p[0]] + sum(D[p[i], p[i + 1]] for i in range(n - 1))   # noqa: E731
+        if n <= 8:
+            bp = min(itertools.permutations(range(n)), key=cost)
+            return [chosen[i] for i in bp]
+        p = list(range(n))                                  # the selection order is feasible: improve it by 2-opt
+        improved = True
         while improved:
             improved = False
             for i in range(n - 1):
