@@ -552,7 +552,7 @@ def test_near_piece_guard_is_tighter_than_the_free_space_guard():
         plan.kinds = [kind] * n
         plan.clear_m = np.full(n, 0.004)                        # 4 mm planned clearance: the floor (5 mm) applies
         d = MockDriver(traj[0], fail_after=70)                   # a joint stops following at tick 70
-        make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0).run(plan)
+        make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0, near_floor_mm=5.0).run(plan)
     with pytest.raises(SafetyAbort, match="near a piece"):
         run("approach")
     try:
