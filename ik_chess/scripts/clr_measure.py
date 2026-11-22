@@ -3,8 +3,8 @@
 measure(tw, plan, b0, mv) checks EVERY tick of plan.traj (the q_cmd stream the servos get) against the position before the move:
   nontarget_*  closest approach of any ARM geom to a piece that is not part of the move (excluded: the moved piece, the captured
                piece, the castling rook, the en passant victim), with the piece, arm geom, body and phase of that tick;
-  target_nonpad_* the moved piece against arm geoms that are NOT jaw pads (the pads, condim 6 in scene._tweak_arm, are the intended
-               grasp contact: the fixed pad is a geom of the gripper body);
+  target_nonpad_* the moved piece against arm geoms that are NOT the gripper body / moving jaw (their contact geoms are the pads, the intended grasp
+               contact: the fixed pad is a geom of the gripper body): i.e. the housing and the wrist / lower arm links;
   housing_*    the measured wrist-camera housing (wristmount_*) against the arm's own links and the board;
   roll, per-phase minima, per arm part minima. Distances are signed, mm, capped at 50."""
 import chess
@@ -31,9 +31,12 @@ def measure(tw, plan, b0, mv):
                 return True
             b = int(m.body_parentid[b])
         return False
-    arm = [g for g in range(m.ngeom) if (under(int(m.geom_bodyid[g]), shoulder) or int(m.geom_bodyid[g]) == base) and m.geom(g).name != "floor"]
+    # the planner's own arm: contact-capable geoms only (the rest are visual meshes) plus the housing solids (no contacts in the physics, wristmount_*)
+    arm = [g for g in range(m.ngeom) if (under(int(m.geom_bodyid[g]), shoulder) or int(m.geom_bodyid[g]) == base) and m.geom(g).name != "floor"
+           and (int(m.geom_contype[g]) > 0 or "wristmount_" in m.geom(g).name)]
     gname = lambda g: (m.geom(g).name or f"geom{g}") + "@" + (m.body(m.geom_bodyid[g]).name or "")
-    pad = lambda g: int(m.geom_condim[g]) == 6
+    jawb = {int(m.body(n).id) for n in (f"r0_gripper", "r0_moving_jaw_so101_v1") if n in [m.body(i).name for i in range(m.nbody)]}
+    pad = lambda g: int(m.geom_bodyid[g]) in jawb and "wristmount_" not in m.geom(g).name      # the gripper body and moving jaw: the pads (fixed + moving) and the jaw housing; the intended grasp contact
     mount = [g for g in arm if "wristmount_" in m.geom(g).name]
     roll_b = int(m.body_parentid[rb["gbody"]]); parent_b = int(m.body_parentid[roll_b])
     prox_b = set(); b = int(m.body_parentid[parent_b])
