@@ -1,0 +1,10 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "yolo_20261121_173924",
+ "kind": "yolo_grab",
+ "started": "2026-11-21 17:39:24",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "files": {},
+ "notes": []
+}

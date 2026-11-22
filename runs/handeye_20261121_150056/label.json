@@ -1,0 +1,16 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "handeye_20261121_150056",
+ "kind": "handeye_fit",
+ "started": "2026-11-21 15:00:56",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "files": {
+  "fit.json": {
+   "bytes": 2611
+  }
+ },
+ "notes": [
+  "[Applied, checked by a hover, and the droop it showed (15:01-15:12)] `apply_handeye.py runs/handeye_20261121_150056/fit.json` (50 self-driven views): joint corrections lift +2.97, elbow"
+ ]
+}

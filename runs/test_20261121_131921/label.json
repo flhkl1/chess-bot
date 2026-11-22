@@ -1,0 +1,20 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "test_20261121_131921",
+ "kind": "test_grab",
+ "started": "2026-11-21 13:19:21",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "files": {
+  "log.jsonl": {
+   "bytes": 2300805
+  },
+  "summary.json": {
+   "bytes": 13604
+  }
+ },
+ "notes": [
+  "[Status] | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |",
+  "[Elbow] | test_20261121_131921 | 2.8 deg/s | 4.0 deg | 196 | ok |"
+ ]
+}
