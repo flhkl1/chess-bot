@@ -166,6 +166,9 @@ def row_of(label, plan, s):
             from real.safety import retime
             plan2, scale = retime(plan, s.base_lim, 1.0)                  # as the session does: per-joint speed caps slow the plan, over-fine steps are subdivided
             r["retime_scale"] = round(float(scale), 3)
+            from real.safety import retime_per_segment
+            _, uni_s, seg_s = retime_per_segment(plan, s.base_lim)
+            r["dur_uniform_s"], r["dur_segmented_s"] = round(float(uni_s), 1), round(float(seg_s), 1)
             r["slow_dur_s"] = round(plan2.duration_s / max(scale, 1e-3), 1)
             bad = validate_trajectory(plan2.traj, plan2.dt, s.base_lim, s.twin.tcp_of, scale, start_q=s._sim_q)
             r["safety"] = "pass" if not bad else "REJECT: " + "; ".join(bad)[:160]

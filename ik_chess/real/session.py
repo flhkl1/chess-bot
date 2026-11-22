@@ -102,6 +102,10 @@ class Session:
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
+        if self.cfg.per_segment_timing:
+            from .safety import retime_per_segment
+            plan, uni_s, seg_s = retime_per_segment(plan, lim)
+            self.out(f"  per-segment timing: {seg_s:.0f} s (uniform scaling would take {uni_s:.0f} s)")
         plan, scale = retime(plan, lim, self.scale)
         if self.cfg.clearance_aware_speed:
             from .speedlaw import clearance_aware_retime

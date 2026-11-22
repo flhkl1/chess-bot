@@ -521,3 +521,22 @@ def test_grip_check_rule_from_the_real_game(jaw_deg, holds):
     else:
         with pytest.raises(SafetyAbort, match="closed on nothing"):
             r.run(plan)
+
+
+def test_per_segment_timing_slows_only_the_fast_stretch_and_respects_every_cap():
+    """The first real game: one stretch over the 0.8 rad/s cap slowed the whole plan to x0.24. Per-segment scaling keeps the slow parts at full speed; no joint ever exceeds its cap."""
+    from real.safety import retime_per_segment
+    n = 300
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.concatenate([np.linspace(0, 0.2, 100), np.linspace(0.2, 1.4, 50), np.linspace(1.4, 1.5, 150)])      # one fast stretch in the middle
+    traj[:, 5] = 0.3
+    l = lim()
+    l.max_speed = 0.8
+    plan = plan_of(traj)
+    new, uniform_s, seg_s = retime_per_segment(plan, l)
+    assert seg_s < 0.75 * uniform_s, (seg_s, uniform_s)
+    v = np.abs(np.diff(new.traj[:, :5], axis=0)).max() / DT
+    assert v <= 0.8 + 1e-6, v
+    # the slow parts are untouched: the first ticks are spaced exactly as planned
+    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(traj[:20, 1]), atol=1e-9)
+    assert abs(new.traj[-1, 1] - 1.5) < 1e-9
