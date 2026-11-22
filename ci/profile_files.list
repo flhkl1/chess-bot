@@ -1,7 +1,11 @@
+ik_chess/tests/test_no_touch.py
+ik_chess/tests/test_castle_rook.py
+ik_chess/tests/test_clock_press_sweep.py
+ik_chess/real/tests/test_pacing_rig.py
+ik_chess/tests/test_carry_height.py
+ik_chess/tests/test_floor_clearance.py
 ik_chess/tests/test_property_sample.py
 ik_chess/tests/test_jaw_friction.py
 ik_chess/tests/test_servo_slim.py
 ik_chess/tests/test_wrist_hw.py
 ik_chess/tests/test_video_audio.py
-ik_chess/real/tests/test_cli.py
-ik_chess/real/tests/test_twin.py
