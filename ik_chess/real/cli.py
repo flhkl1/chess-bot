@@ -10,6 +10,8 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   move            one robot move                                         --fen F --move e7e5 [--hover | --execute]
   relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--piece queen|Q|q] [--execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
+  play            you play White on the board, the robot Black (Stockfish); Enter hands the turn over,
+                  the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
   touch           touch-verify and refine board_model.json               [--execute]
   fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
   teach           teach clock buttons / graveyard tray positions         [--execute]
@@ -300,6 +302,15 @@ def cmd_game(args):
     finally:
         if eng:
             eng.quit()
+        s.close()
+
+
+def cmd_play(args):
+    from .play import play
+    s = build(args)
+    try:
+        play(s, args)
+    finally:
         s.close()
 
 
@@ -624,6 +635,13 @@ def main(argv=None):
     p.add_argument("--serpentine", action="store_true"); p.set_defaults(f=cmd_hover)
     p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
+    p = sub.add_parser("play"); common(p)
+    p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
+    p.add_argument("--think", type=float, default=1.0, help="Stockfish time per move, s")
+    p.add_argument("--engine", default=None, help="a UCI engine (default: stockfish on PATH or in chess-bot/third_party)")
+    p.add_argument("--fen", default=None, help="start (or go on) from this position")
+    p.add_argument("--no-read", action="store_true", help="do not read the board with the camera: type every move")
+    p.set_defaults(f=cmd_play)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
     p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)

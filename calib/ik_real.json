@@ -16,7 +16,11 @@
   "grasp_h_frac": {
    "queen": 0.6,
    "pawn": 0.7
-  }
+  },
+  "tray_sides": [-1],
+  "tray_cols": 3,
+  "tray_rows": 4,
+  "human_keeps_captures": true
  },
  "workspace_z_m": [
   0.002,

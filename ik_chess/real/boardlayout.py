@@ -46,7 +46,9 @@ def check_orientation(bm, robot_color: str) -> None:
 
 
 def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
-    """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, clock_center [x, y],
+    """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, tray_sides
+    ([-1] = graveyard on robot 0's -X side only), human_keeps_captures (the person keeps the robot's pieces they
+    capture: the robot's tray holds only its own captures), clock_center [x, y],
     clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set,
     hinge_gap (folding board: extra gap between ranks 4 and 5, metres; board_model.square_mm must then be the true square),
     arm_raise (the arm's base height above the table, metres; every calibration file must be in the frame it defines),
@@ -70,10 +72,10 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
               border=(bm.border_mm / 1000.0 if bm.border_mm else base.border),
               piece_scale=float(setup.pop("piece_scale", base.piece_scale)))
     for k in ("tray_gap", "tray_pitch", "tray_cols", "tray_rows", "button_dx", "button_travel", "button_protrude",
-              "clock_yaw_deg", "piece_set", "hinge_gap", "arm_raise"):
+              "clock_yaw_deg", "piece_set", "hinge_gap", "arm_raise", "human_keeps_captures"):
         if k in setup:
             kw[k] = setup[k]
-    for k in ("clock_center", "clock_size"):
+    for k in ("clock_center", "clock_size", "tray_sides"):
         if k in setup:
             kw[k] = tuple(setup[k])
     if "clock_center" not in kw:      # the default clock position is relative to the board: follow the measured centre
