@@ -55,19 +55,27 @@ def make_layout(arm, board, pset, near_gap, raise_m):
 
 
 def grasp_heights(L):
-    """TCP grasp height per type (m) from the piece's own radius profile at its absolute size."""
+    """TCP grasp height per type (m): the planner's own chooser (real/grasp_height.choose_all, the code path of the runner's Twin._choose_grasp_heights) on the set's profile at its ABSOLUTE size.
+    Preferred heights: the planner's table, except the team's per-type preferences (queen 0.6 h, pawn 0.7 h) which only set the PREFERRED height; the chooser then takes the nearest band where the
+    whole pad contact is on a flat part of the profile (never a fixed fraction)."""
     import ik_chess.motion as M
-    out = {}
+    from real.grasp_height import choose_all
+    sc = L.piece_scale
+    tmp = L.piece_set + "__abs"                     # the set at real size, so the chooser (which reads native profile numbers) sees metres
+    PIECE_SETS[tmp] = {t: dict(h=p["h"] * sc, mass=p["mass"], r=[x * sc for x in p["r"]], dz=p.get("dz", 0.005) * sc) for t, p in PIECE_SETS[L.piece_set].items()}
     kr = PIECE_SETS["kripner"]
-    for t, typ in TYPES.items():
-        sc = L.piece_scale
-        pts, h = profile_samples(L.piece_set, typ)
-        pts = [(z * sc, r * sc) for z, r in pts]
-        pref = M.GRASP_H[typ] * L.piece_height(typ) / kr[typ]["h"] - (0.013 if typ == "knight" else 0.0)
-        if typ == "queen":
-            pref = 0.6 * L.piece_height(typ)            # the team's finding (their real queen slipped higher up, on the crown flare): grasp the body at 0.6 of its height
-        hm, sl, ok = choose_height(pts, h * sc, pref, 4.0, 8.0, max_z_frac=MAX_Z_FRAC.get(typ, 1.0), prefer_high=(typ in PREFER_HIGH))
-        out[typ] = dict(height_m=float(hm), slope_deg=float(sl), ok=bool(ok), preferred_m=float(pref))
+    team_pref = {"queen": 0.6, "pawn": 0.7}
+    pref = {}
+    for typ in kr:
+        g = M.GRASP_H[typ] * PIECE_SETS[tmp][typ]["h"] / kr[typ]["h"]
+        if typ in team_pref:
+            g = team_pref[typ] * PIECE_SETS[tmp][typ]["h"]
+        pref[typ] = g - (0.013 if typ == "knight" else 0.0)
+    rep = choose_all(tmp, pref, 4.0, 8.0, 0.3)
+    out = {}
+    for typ, r in rep.items():
+        last = (len(PIECE_SETS[tmp][typ]["r"]) - 1) * PIECE_SETS[tmp][typ]["dz"]          # the last measured sample height: above it the profile is unknown
+        out[typ] = dict(height_m=float(r["height_m"]), slope_deg=float(r["slope_deg"]), ok=bool(r["ok"]), preferred_m=float(pref[typ]), unmeasured_top=bool(r["height_m"] + 0.002 > last + 1e-9 and last < PIECE_SETS[tmp][typ]["h"] - 1e-9))
     return out
 
 
@@ -186,6 +194,7 @@ def main():
     A.HI[3] -= np.deg2rad(WRIST_MARGIN_DEG)
     L0, w0, mo0, gh = build(a.arm, a.board, pset, 0.10, a.raise_mm * 1e-3)
     rec["grasp_heights_mm"] = {t: round(v["height_m"] * 1000, 1) for t, v in gh.items()}
+    rec["grasp_unmeasured_top"] = [t for t, v in gh.items() if v["unmeasured_top"]]
     bands = radial_bands(L0, w0, mo0, a.rstep)
     rec["bands_mm"] = {t: (None if b is None else [round(b[0] * 1000), round(b[1] * 1000)]) for t, b in bands.items()}
     win, best, margin = placement_window(a.arm, a.board, pset, a.raise_mm * 1e-3, bands, w0)
