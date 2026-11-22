@@ -72,6 +72,22 @@ class RecSkills(Skills):
             self.ckpts.append((len(self.rec) - 1, float(hold), f"grasp {self.held or ''}".strip()))
         return hold
 
+    grasp_frac: dict = {}
+
+    def spec(self, n):
+        """As the simulator's, except the grasp (TCP) height of the types in `grasp_frac`: a fraction of the piece's
+        (measured) height. The simulator's table was tuned on its own pieces; on the real ones it closed the pads on
+        the queen's rounded crown (0.80; slipped out and fell, 15:17) and on the pawn's head with the tapered finger
+        tips (0.83; squeezed out, 16:20). Rig values: queen 0.6, pawn 0.7 (the lowest that still places in the twin)."""
+        typ, gh, rg, hh = super().spec(n)
+        f = self.grasp_frac.get(typ)
+        if f is None:
+            return typ, gh, rg, hh
+        from ik_chess.pieces import radius_at
+        L = self.w.L
+        gh = f * hh + self.gh_bump
+        return typ, gh, radius_at(typ, gh, L.piece_scale, L.piece_set), hh
+
     def place(self, target_xy, where=None, target_label=None):
         """Set the piece down as the simulator's skill does, but leave it differently. The base skill queues the
         retreat (the place column reversed, re-tilting on the way up) DEFERRED, blended into the next transport; on
@@ -117,13 +133,7 @@ class Twin:
             _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
         self.cfg = cfg
         self.bm = board_model
-        # grasp height per piece type as a fraction of the (measured) height: the planner's table was tuned on the
-        # simulator's pieces; on the real queen its 80 % closed the pads on the rounded crown, which slipped out and the
-        # queen fell (2026-11-21 15:17). setup.grasp_h_frac {"queen": 0.6} -> TCP 30 mm above the base of a 50 mm queen
-        from ik_chess import motion as _mo
-        from ik_chess.geometry import PIECE_SETS as _PS
-        for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items():
-            _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
+
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.grasp_report = self._choose_grasp_heights(cfg)
@@ -140,6 +150,7 @@ class Twin:
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
+        self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.rec_clr: list = [np.nan]
         self.rec_kind: list = ["move"]

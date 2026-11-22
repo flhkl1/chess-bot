@@ -1,0 +1,4 @@
+{"t": 1.108, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 3.859, "event": "plan", "name": "move d5d4", "ok": true, "ticks": 379, "why": ""}
+{"t": 19.423, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 19.424, "event": "abort", "move": "d5d4"}
