@@ -39,7 +39,10 @@ def _seed_close_figures_and_collect():
     # Memory (#167 item 9): a SimWorld (MjModel + MjData + the per-robot Clearance / TorqueModel copies) is about 1 GB, and it is CYCLIC garbage (world <-> skills <->
     # player <-> servo hooks). CPython's collector triggers on the count of Python objects, not on the native megabytes behind them, so finished worlds piled up
     # (+1 GB per test, 3-4 GB per file on a runner, 8-10 GB locally) until a lucky collection. Collect after every test.
-    if not os.environ.get("SIMTESTS_NO_GC"):          # SIMTESTS_NO_GC=1 reproduces the old behaviour (for before/after numbers)
+    if not os.environ.get("SIMTESTS_NO_GC"):
+        for k in ("last_type", "last_value", "last_traceback", "last_exc"):      # pytest leaves the last FAILED test's traceback here: its frames keep that test's whole world alive
+            if hasattr(sys, k):
+                setattr(sys, k, None)          # SIMTESTS_NO_GC=1 reproduces the old behaviour (for before/after numbers)
         gc.collect()
 
 
