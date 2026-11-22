@@ -52,8 +52,15 @@ for i, san in enumerate(toks):
     if ONLY and san not in ONLY:
         board.push(mv); continue
     b0 = board.copy()
-    rep = s.robot_move(b0, mv)
-    p = rep.plan
+    try:
+        rep = s.robot_move(b0, mv)
+        p = rep.plan
+    except Exception as e:                   # PlanFailed (the planner or its guards refused the move): a result, not a crash
+        why = str(e)
+        print(dict(game=game, san=san, ok=False, why=why), flush=True)
+        rows.append(dict(game=game, san=san, ok=False, why=why))
+        board.push(mv)
+        continue
     r = dict(game=game, san=san, ok=bool(p.ok), why=p.why, ticks=len(p.traj), dur_s=round(p.duration_s, 1))
     if p.ok and len(p.traj):
         res, tick_rows = measure(tw, p, b0, mv)

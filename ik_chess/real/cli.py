@@ -133,7 +133,7 @@ def build(args, need_arm=False) -> Session:
             from .cameras import open_rig
             rig = open_rig(cfg)
         from .recorder import Recorder          # always record in real modes: an abort leaves joints.jsonl behind
-        rec = Recorder(cfg.record_dir or "runs", rig, cfg.record_fps)
+        rec = Recorder(cfg.record_dir or "runs", rig, cfg.record_fps, driver=driver)
         print(f"recording to {rec.dir}")
     if mode == DRY and getattr(args, "cameras_only", False):
         from .cameras import open_rig

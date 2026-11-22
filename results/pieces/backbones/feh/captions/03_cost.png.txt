@@ -1,0 +1,1 @@
+Accuracy on unseen sets against laptop GPU time per board. DINOv2-L (305 M parameters) is 311 ms per board, DINOv2-B 98 ms, DINOv2-S 32 ms; the robot plays one move at a time, so 0.3 s is affordable. ConvNeXt-V2-B omitted (recipe failure).
