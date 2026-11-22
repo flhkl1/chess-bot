@@ -132,9 +132,10 @@ class Tap:
         self.hw = []
         for g in range(self.m.ngeom):
             nm = self.m.geom(g).name or ""
-            if int(self.m.geom_bodyid[g]) in self.arm_body and (nm.startswith("wristmount_") or (nm.startswith("wristhw_") and not nm.endswith("_vis"))):
+            if int(self.m.geom_bodyid[g]) in self.arm_body and ("wristmount_" in nm or ("wristhw_" in nm and not nm.endswith("_vis"))):
                 self.hw.append(g)
         self.hw_set = set(self.hw)
+        self.expect_hw = False                # run_game sets it when --wrist is team/official: a world without camera geoms must stop the run, never certify moves without the camera
         self.hw_info = dict(Counter((self.m.geom(g).name.rstrip("0123456789_c").split("_")[0] + ":contype" + str(int(self.m.geom_contype[g])) + "/aff" + str(int(self.m.geom_conaffinity[g]))) for g in self.hw))
         self.piece_geoms = {n: np.flatnonzero(self.m.geom_bodyid == w.bid[n]) for n in w.names}
         self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of
@@ -377,6 +378,8 @@ def run_game(a):
     from ik_chess.clock import ChessClock, TimeControl
     ChessClock(w, TimeControl(1500.0, 10.0))
     tap = Tap(w, mos)
+    if wrist != "none" and not tap.hw:
+        raise SystemExit(f"--wrist {wrist}: no camera/housing geoms found in the world (names tried: *wristmount_*, *wristhw_*); refusing to certify moves without the camera")
     moves = load_game(a.game)[:a.max_plies]
     t0 = time.time()
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
