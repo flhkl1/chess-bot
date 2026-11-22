@@ -10,7 +10,7 @@ Truth vs belief: the world (physics, pieces, metrics) is built from the TRUTH la
   pose   board centre moved by --pose-mm (default 4.5) in a random direction and yaw by +-1 deg;   grasp   +-6 mm uniform error on every commanded grasp height;   mu    jaw friction (--mu);
   tilt   NOT IMPLEMENTED (the planner cannot be given a belief different from the truth through scene_tilt): rows are written with outcome 'unsupported_noise' rather than faked.
 Invariants are measured on the final stream: a hook on every 50 Hz control tick of the servos (what is actually sent to the physics), never on the waypoint plan.
-Grasp heights: --grasp chooser (default: the planner's profile chooser at the set's real size, as in matrix_check.py) | default (the sim player's own table).
+Grasp heights: --grasp core (default: whatever the shipped planner picks) | matrix (matrix_check.py's chooser heights, overriding the planner).
 Run from the repo root with PYTHONPATH= and MUJOCO_GL=osmesa; the tool refuses to run with an IK_* variable set (hidden global state)."""
 import argparse
 import csv
@@ -45,7 +45,8 @@ GAMES = {"tour_k": ROOT / "ik_chess" / "games" / "tour_k.pgn", "tour_q": ROOT / 
          "promo": ROOT / "ik_chess" / "games" / "promo.pgn", "castle_k": ROOT / "ik_chess" / "games" / "castle_kingside.pgn", "castle_q": ROOT / "ik_chess" / "games" / "castle_queenside.pgn"}
 # near gap (pan axis -> near board edge, m) per board, from the #146 placement study (long arm; the stock arm only has the team board)
 NEAR_GAP = {("long", "team27"): 0.230, ("long", "b35"): 0.195, ("long", "b45"): 0.150, ("long", "b50"): 0.130, ("long", "b57"): 0.100, ("stock", "team27"): 0.080}
-RISER_MM = {("stock", "team27"): 43.1, ("long", "b57"): 60.0}          # base height above the table; 5.5 mm (the base plate) elsewhere
+PLACEMENTS = {"recommended": 0.0675, "current": 0.1025}          # stock rig on the team board (#142): board 35 mm toward the arm (near edge 67.5 mm) vs the current placement (102.5 mm)
+RISER_MM = {("stock", "team27"): 43.1, ("long", "b45"): 40.0, ("long", "b50"): 40.0, ("long", "b57"): 60.0}          # base height above the table; 5.5 mm (the base plate) elsewhere
 GATE = dict(collision_mm=0.2, joint_limit_track_deg=3.0, release_dip_mm=0.6, neighbour_mm=5.0, displaced_mm=2.0, release_lift_dip_mm=0.1)
 CLEAR_BINS_MM = (0.6, 2.0, 3.0, 5.0)         # per-move minimum neighbour distance is reported in these bins (< 0.6 is the planner's hard floor)
 PLAN_PHASES = ("plan", "travel", "ik", "no_")
@@ -158,7 +159,9 @@ class Tap:
                         continue                                # the jaws on the piece being moved
                     cat = "piece"
                 else:
-                    cat = "board" if m.body(o).name == "board" else "clock" if m.body(o).name in ("clock", "btn_w", "btn_b") else "table" if o == 0 else "other"
+                    if m.body(o).name in ("btn_w", "btn_b"):
+                        continue                                # pressing the clock button is the move's last act (the arbiter checks the press); not a collision
+                    cat = "board" if m.body(o).name == "board" else "clock" if m.body(o).name == "clock" else "table" if o == 0 else "other"
                 key = (cat, m.body(a).name, self.piece_of.get(o, m.body(o).name))
                 self.coll[key] = max(self.coll.get(key, 0.0), float(-con.dist))
         if self.tick % 4 == 0:
@@ -214,7 +217,10 @@ class Tap:
                         continue                                # the held piece resting on the board / tray is not a clearance violation
                     cat = "board"
                 elif o in cl.static_g:
-                    cat = "clock" if pm.body(pm.geom_bodyid[o]).name in ("clock", "btn_w", "btn_b") else "other"
+                    nm_ = pm.body(pm.geom_bodyid[o]).name
+                    if nm_ in ("btn_w", "btn_b"):
+                        continue
+                    cat = "clock" if nm_ == "clock" else "other"
                 else:
                     continue
                 if dist < self.min_cl[cat]:
@@ -258,9 +264,11 @@ def run_game(a):
     refuse_hidden_globals()
     pset = MC.resolve_set(a.set)
     near = a.near_gap if a.near_gap is not None else NEAR_GAP[(a.arm, a.board)]
+    if a.placement:
+        near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp)
+    key = dict(arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, near_gap_mm=round(near * 1000, 1))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -286,7 +294,7 @@ def run_game(a):
     w.reset_arms()
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
     mos = [Skills(wb, k, log=None) for k in range(2)]
-    gh = MC.grasp_heights(Lb) if a.grasp == "chooser" else None
+    gh = MC.grasp_heights(Lb) if a.grasp == "matrix" else None
     for mo in mos:
         mo.tilts = tuple(t for t in mo.tilts if abs(t) <= 15.0)
         _spec = mo.spec
@@ -309,7 +317,7 @@ def run_game(a):
     moves = load_game(a.game)[:a.max_plies]
     t0 = time.time()
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
-              + (f" --noise {','.join(noise)}" if noise else "") + f" --mu {a.mu} --grasp {a.grasp}")
+              + (f" --noise {','.join(noise)}" if noise else "") + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
     for i, mv in enumerate(moves):
         san, kind = board.san(mv), move_kind(board, mv)
         own = {pl.sq2name.get(chess.square_name(mv.from_square))}
@@ -424,8 +432,9 @@ def main(argv=None):
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")
     ap.add_argument("--pose-mm", type=float, default=4.5)
     ap.add_argument("--grasp-err-mm", type=float, default=6.0)
-    ap.add_argument("--grasp", default="chooser", choices=("chooser", "default"))
+    ap.add_argument("--grasp", default="core", choices=("core", "matrix"), help="core: the grasp heights the shipped planner picks (int-156 core chooser); matrix: matrix_check's chooser heights")
     ap.add_argument("--near-gap", type=float, default=None)
+    ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--max-plies", type=int, default=999)
