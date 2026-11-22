@@ -169,7 +169,12 @@ class Twin:
         return ctx()
 
     def _build(self, cfg, board_model, robot_color, seed, hw_limits):
-        self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
+        setup = dict(cfg.setup or {})
+        wh = setup.pop("wrist_housing", None)
+        if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
+            from .wrist_housing import housing_geoms
+            setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
+        self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm, jaw_mu=(None if self._jaw_mu is None else float(self._jaw_mu)))      # per-world friction: the jaw geoms and the time law read THIS value
@@ -205,6 +210,8 @@ class Twin:
         self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+        if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
+            self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)

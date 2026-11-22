@@ -151,6 +151,11 @@ class Layout:
     tray_cols: int = 3
     tray_rows: int = 2
     tray_gap: float = 0.02             # from the board slab edge to the first tray column edge
+    tray_sides: tuple = (-1, 1)        # which sides of the board get a tray (robot 0's -X / +X); (-1,) = left only
+    human_keeps_captures: bool = False # a person plays against the robot and keeps the robot's pieces they capture:
+                                       # those are not in the robot's tray (its slots hold only what it captured)
+    wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
+                                       # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
@@ -227,7 +232,7 @@ class Layout:
         p = self.tray_pitch
         y0 = self.center[1] - 4 * self.square + 0.5 * p       # first row just inside the board's near edge (robot 0)
         out = []
-        for side in (-1, 1):
+        for side in self.tray_sides:
             for c in range(self.tray_cols):
                 for r in range(self.tray_rows):
                     out.append((side * (self.tray_x_in + (c + 0.5) * p), y0 + r * p))
@@ -260,7 +265,7 @@ class Layout:
             R = _rot2(yaw)
             b0 = np.array(self.robots[0][:2])
             y0 = self.center[1] - 4 * self.square + 0.5 * p
-            for side in (-1, 1):
+            for side in self.tray_sides:
                 lx = side * (self.tray_x_in + self.tray_cols * p / 2)
                 ly = y0 + (self.tray_rows - 1) * p / 2
                 c = np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]])
