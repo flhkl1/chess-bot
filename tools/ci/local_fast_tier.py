@@ -87,7 +87,7 @@ def main():
         if not (wt / "ci" / "run_fast.py").exists():
             post(sha, "error", "no ci/run_fast.py at this commit (the fast tier is not on this branch yet)")
             return 2
-        m = re.search(r"shard:\s*\[([0-9,\s]+)\]", (wt / ".github" / "workflows" / "tests.yml").read_text())
+        m = re.search(r"shard:\s*\[([0-9,\s]+)\]", sh("git", "show", f"{sha}:.github/workflows/tests.yml", cwd=HERE, check=False).stdout)
         SHARDS = len(m.group(1).split(",")) if m else 4                     # the shard count of THAT commit's workflow
         for i in range(SHARDS):
             log = logs / f"shard{i}.log"
