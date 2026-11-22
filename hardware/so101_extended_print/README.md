@@ -102,11 +102,11 @@ One extension spring for the follower, in the arm plane (shoulder_lift axis at t
 
 Length of the spring between the two hook points as the shoulder moves (our geometry, hooks at the points above): 54 mm at -45 deg (arm leaning back), 87 mm vertical, 120 mm at +30 deg, 148 mm at +60 deg. With the spec rate the force is 0 below 70 mm, 4.7 N vertical, 13.7 N at +30 deg, 21.6 N at +60 deg.
 
-### 2. The printed anchors: nothing to bolt on
+### 2. The printed anchors with STEEL pins (2026-11-21, #136)
 
-The anchors are printed into two parts that are rebuilt for the long arm anyway, so no screws, no holes, no drilling. **Both pins are regular octagons along y (the lift-axis direction), 6.0 mm across flats (6.49 mm across corners), with a root collar (11 mm across flats) and a 2.5 mm flange (12 mm across flats) that keep the hook in a 4.0 mm gap.** An octagon has no face steeper than 45 degrees in any of the four 90-degree print orientations, so the pins print without supports. *(Issue #104: the first design had 12 mm "diamond" pins; the 12 mm diagonal was wider than the hook of the 12 mm OD spring can close around, so they were replaced. Plot of the seated hook: `drawings/spring_hook_fit.png`.)*
+The anchors are printed into the shoulder bracket and the upper arm. **The printed octagon pins FAILED the creep target** at the permanent 9-10.5 N of the rest pose (SF 2.8 at 23 C, 1.6 at 45 C, target 3), so each anchor now keeps only its printed **boss** (the 11 mm across-flats collar on the 22 mm tip block / the 6 mm ear) and has a **5.3 mm through-hole along y for an M5 steel bolt**: **M5 x 40 at the shoulder bracket, M5 x 20 at the upper arm**, two DIN 9021 washers (OD 15) each, a thin M5 nut and thread locker. The hook rides on the 5 mm shank between the collar (y = -16) and the outer washer (y = -20.6). Bearing check of the boss (`tools/spring_pin_check.py`): bearing 1.1-1.4 MPa at the permanent 10.5 N (SF 4.3 at 23 C and 2.5 at 45 C for the arm ear with the conservative across-layer strength; base boss 5.5 / 3.1), 2.9-3.7 MPa at the 27.5 N working peak (SF 2.6-3.3 with an hours-long creep factor): **marginal under the conservative criterion for the arm ear, not a verified pass**; the steel itself has SF > 85. Bearing is compression (PLA is stronger in compression than the 17.5 MPa across-layer value used); T5 (24 h at the hard stop, reference line) is the measurement. *(Earlier printed design, issue #104: regular octagons, 6.0 mm across flats, a collar and a 2.5 mm flange; STL history in git.)*
 
-![Hook seated on the new pin](drawings/spring_hook_fit.png)
+![Hook seated on the OLD printed pin (history; the bolt is 5 mm round, hook ID 9.6 mm)](drawings/spring_hook_fit.png)
 
 | Part | What changed vs the stock/long part | Print |
 | --- | --- | --- |

@@ -34,7 +34,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 ## D. Fasteners (what is needed and what is not)
 
-- **Spring anchors need no screws, holes or nuts.** They are printed into the shoulder bracket and the upper arm. The hooks go on printed pins.
+- **Spring anchors: printed bosses with M5 STEEL pins** (2026-11-21, #136; the printed pins failed the creep target). One M5 x 40 and one M5 x 20 bolt with washers and thin nuts; the 5.3 mm holes may need reaming (5.5 mm bit).
 - Servo horn screws and servo screws are the stock ones (LeRobot SO-101 assembly guide: M3 x 6 mm for horns and links, M2 x 6 mm for servos). The long links have the same mounts, so the same screws; there is nothing to buy.
 - Base: **no mounting slots exist** (superseded: the earlier text here bolted the base through them); the base is held by two C-clamps on its rear side ears with printed shoes (`docs/ANTI_TIP.md`, PROVISIONAL until T11).
 - Plate hold-downs (BENCH ALTERNATIVE ONLY): four M4 bolts with O12 washers through a fixed, solid bench top with nuts below, or M4 T-nuts with the flange on the underside, 20 mm in from each edge (>= 1 kN each).
