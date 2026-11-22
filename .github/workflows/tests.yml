@@ -30,6 +30,7 @@ jobs:
             tests
             calib
             ci
+            /conftest.py
             pyproject.toml
             hardware/so101_extended_print/tools
             hardware/so101_extended_print/stl/springs

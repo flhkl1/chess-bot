@@ -44,11 +44,13 @@ def main():
             out, _ = p.communicate()
             rc = "timeout"
         peak = next((int(l.split()[1]) for l in out.splitlines() if l.startswith("PEAK_RSS_KB")), None)
-        last = [l for l in out.splitlines() if l.strip()][-3:]
+        last = [l for l in out.splitlines() if l.strip()][-40 if rc != 0 else -3:]
         r = dict(file=f, rc=rc, seconds=round(time.time() - t0, 1),
                  peak_rss_gb=None if peak is None else round(peak / 1e6, 2), tail=last)
         res.append(r)
         print(f"{f:55s} rc={rc!s:7s} {r['seconds']:7.1f}s peak={r['peak_rss_gb']} GB | {last[-1] if last else ''}", flush=True)
+        if rc not in (0, 5):
+            print("\n".join("    | " + l for l in last), flush=True)
         Path(a.out).write_text(json.dumps(res, indent=1))
 
 
