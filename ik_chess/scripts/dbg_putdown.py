@@ -8,14 +8,14 @@ from ik_chess.motion import Fail, Skills
 from ik_chess.player import Player
 from ik_chess.vision import Refiner
 from ik_chess.world import SimWorld
-for mode in ("auto", "table", "pawn28"):
+for mode in ("pawn14", "pawn17", "pawn20", "pawn23", "pawn26"):
     L = layout_for(0.057, "long", two_robots=True, border=0.025)
     w = SimWorld(L, seed=3, arm="long", offset_frac=0.10, knight_tidy=True); w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]
     if mode == "table":
         for m_ in mos: m_.gh_override = {}
-    if mode == "pawn28":
-        for m_ in mos: m_.gh_override = {**m_.gh_override, "pawn": 0.028}
+    if mode.startswith("pawn"):
+        for m_ in mos: m_.gh_override = {**m_.gh_override, "pawn": int(mode[4:]) / 1000}
     print(mode, "override", {k: round(v*1000,1) for k, v in mos[1].gh_override.items()}, flush=True)
     pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=3)); pl.adjust = True
     b = chess.Board(); pl.reset(b); pl.rk, pl.mo = 1, mos[1]; pl.events, pl.t_ply, pl.adjust_log = [], 0.0, []
