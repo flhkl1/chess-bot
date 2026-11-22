@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[3]
 MOTORS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
 CAMS = {"wrist": "wrist", "overhead": "overhead", "side": "diagonal"}   # dataset name -> the runner's camera name
 IMG_W, IMG_H = 640, 480
+HOVER_FALLBACK_M = (0.085,)   # hover heights tried when the runner refuses the usual 92 mm one
 
 
 # ---------------------------------------------------------------- hardware-free helpers (tested)
@@ -145,10 +146,20 @@ def find_piece(session, square, piece=None, log=print):
     return {"square": square, "piece": piece or "pawn", "colour": "white", "centre_mm": [float(c[0]), float(c[1])]}
 
 
-def hover_over(session, p, height=None, wrist=None, log=print):
+def nothing_moved(e):
+    """A failed plan or a rejected trajectory: the runner refused before moving the arm, so trying again is safe."""
+    _ik_path()
+    from real.safety import SafetyAbort
+    from real.session import PlanFailed
+
+    return isinstance(e, PlanFailed) or (isinstance(e, SafetyAbort) and str(e).startswith("trajectory rejected"))
+
+
+def hover_over(session, p, height=None, wrist=None, log=print, fallback=HOVER_FALLBACK_M):
     """Closed jaw over the piece (its YOLO position) at the hover height; the arm then HOLDS there. wrist=None follows
-    the config's wrist_refine (the runner's own switch); True / False forces the wrist re-centring on / off.
-    Returns (xy metres, info)."""
+    the config's wrist_refine (the runner's own switch); True / False forces the wrist re-centring on / off. A hover
+    the runner refuses (nothing moved) is tried again at each `fallback` height: the far squares sit at the edge of the
+    reach, where 1 mm or 0.1 deg decides (2026-11-21, b3). Returns (xy metres, info)."""
     if wrist is None:
         wrist = bool(getattr(session.cfg, "wrist_refine", False))
     import chess
@@ -156,8 +167,17 @@ def hover_over(session, p, height=None, wrist=None, log=print):
     board = chess.Board(None)
     colour = chess.WHITE if p.get("colour", "white") == "white" else chess.BLACK
     board.set_piece_at(chess.parse_square(p["square"]), chess.Piece(chess.PIECE_NAMES.index(p["piece"]), colour))
-    xy, info = session.hover_piece(board, p["square"], np.array(p["centre_mm"], float) / 1000.0, p["piece"],
-                                   height=height, wrist=wrist)
+    heights = [height, *fallback]
+    for k, h in enumerate(heights):
+        try:
+            xy, info = session.hover_piece(board, p["square"], np.array(p["centre_mm"], float) / 1000.0, p["piece"],
+                                           height=h, wrist=wrist)
+            break
+        except Exception as e:                     # noqa: BLE001
+            if k == len(heights) - 1 or not nothing_moved(e):
+                raise
+            log(f"  hover at {f'{h * 1000:.0f} mm' if h else 'the usual height'} refused, nothing moved "
+                f"({str(e)[:120]}); trying {heights[k + 1] * 1000:.0f} mm")
     for k, look in enumerate(info["looks"]):
         log(f"  wrist look {k + 1}: " + (f"moved {look.get('moved_mm', 0):.1f} mm" if look["accepted"]
                                          else f"rejected ({look.get('why')})"))
@@ -177,8 +197,8 @@ class Follower:
         p = self.robot.bus.sync_read("Present_Position")
         return {f"{m}.pos": float(v) for m, v in p.items()}
 
-    def send(self, action):
-        a = clamp_step({k: float(action[k]) for k in self.last}, self.last, self.max_step)
+    def send(self, action, max_step=None):
+        a = clamp_step({k: float(action[k]) for k in self.last}, self.last, self.max_step if max_step is None else max_step)
         self.robot.send_action(a)
         self.last = a
         return a
@@ -195,10 +215,32 @@ class Follower:
 
         q = np.zeros(6)
         q[5] = G_CLOSED
-        closed = float(self.units.to_lerobot(q)["gripper.pos"])
-        while abs(self.last["gripper.pos"] - closed) > 1e-6:
-            self.send({**self.last, "gripper.pos": closed})
+        self._grip_to(float(self.units.to_lerobot(q)["gripper.pos"]), fps)
+
+    def open_jaw(self, by=20.0, fps=30.0):
+        """Open the jaw `by` units (0..100) wider than it now reads, rate-limited: lets go of a held piece."""
+        self._grip_to(min(100.0, self.read()["gripper.pos"] + by), fps)
+
+    def _grip_to(self, value, fps):
+        while abs(self.last["gripper.pos"] - value) > 1e-6:
+            self.send({**self.last, "gripper.pos": value})
             time.sleep(1.0 / fps)
+
+
+def clear_board(session, height=None):
+    """After a grasp: lift the jaw straight up to the hover height (a Cartesian line, so the fingers cannot sweep into the
+    neighbouring pieces, which the twin does not know about), then to the runner's ready pose, out of the fixed cameras'
+    view for the next find. Raises real.session.PlanFailed (nothing moved) if a plan fails."""
+    import chess
+
+    q = session.q_now()
+    twin = session.twin
+    p, _, _ = twin.kin.tilt_yaw(q[:5])
+    z = twin.L.board_top + (height or session.cfg.hover_height_m)
+    if p[2] < z - 0.003:
+        tilt, _ = twin.kin.tilt_yaw_deg(q[:5])
+        session.execute(twin.plan_tcp_jog(q, np.array([p[0], p[1], z]), tilt=tilt))
+    session.go_ready(chess.Board(None))
 
 
 def frames(session):

@@ -51,15 +51,19 @@ class Recorder:
                 w = cv2.VideoWriter(str(self.dir / f"{name}.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), self.fps, (wd, h))
             bgr = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR)
             w.write(bgr)
-            if time.time() - last_prev > 0.3:              # the live view page (camlock.py) keeps updating during a run
+            # the live view page (camlock.py) keeps updating during a run: the wrist at the full recording rate
+            if time.time() - last_prev > (0.0 if name == "wrist" else 0.3):
                 last_prev = time.time()
                 try:
                     from .camlock import PREVIEW_DIR
                     vis = cv2.resize(bgr, (960, 540))
+                    flip = name == "wrist"                  # live.html shows the wrist rotated 180 deg: label readable
+                    vis = cv2.rotate(vis, cv2.ROTATE_180) if flip else vis
                     cv2.putText(vis, f"{name} (run in progress)", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 255), 2)
+                    vis = cv2.rotate(vis, cv2.ROTATE_180) if flip else vis
                     view = {"diagonal": "side"}.get(name, name)
                     tmp = PREVIEW_DIR / f"preview_{view}.run.tmp.jpg"
-                    cv2.imwrite(str(tmp), vis)
+                    cv2.imwrite(str(tmp), vis, [cv2.IMWRITE_JPEG_QUALITY, 80])
                     tmp.replace(PREVIEW_DIR / f"preview_{view}.jpg")
                 except Exception:      # noqa: BLE001  (a preview must never disturb the recording)
                     pass

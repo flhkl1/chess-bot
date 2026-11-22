@@ -404,3 +404,157 @@ def test_match_leader_checks_the_match_before_it_goes_limp():
     assert log[0] == ("goal", False, start) and _steps_ok(goals, 1.0)
     assert goals[-1] == pytest.approx(target)
     assert asked == [True] and log[-1] == ("limp",) and not leader.bus.torque   # held until matched, then limp
+
+
+# ---------------------------------------------------------------- the automatic reset
+def test_auto_reset_opens_only_after_the_setter_holds_the_piece_then_clears(monkeypatch):
+    import ikbridge as B
+    import record_from_hover as R
+
+    B._ik_path()
+    from real.session import PlanFailed
+
+    log = []
+
+    class Follower:
+        def open_jaw(self, fps):
+            log.append("open")
+
+    leader = FakeLeader(dict(zip(NAMES, [0.0] * 6)))
+    monkeypatch.setattr(B, "clear_board", lambda s: log.append("clear"))
+    monkeypatch.setattr(R, "teleop", lambda *a, **k: log.append("teleop"))
+    R.auto_reset(None, Follower(), leader, 30, 1.0, mirror=False, ask=lambda *_: log.append("ask"), out=lambda *_: None)
+    assert log == ["ask", "open", "clear"]
+
+    def no_way_up(s):
+        raise PlanFailed("no path")
+
+    log.clear()
+    leader.bus.torque = True
+    monkeypatch.setattr(B, "clear_board", no_way_up)
+    R.auto_reset(None, Follower(), leader, 30, 1.0, mirror=False, ask=lambda *_: log.append("ask"), out=lambda *_: None)
+    assert log == ["ask", "open", "teleop"] and not leader.bus.torque   # by hand, leader limp
+
+
+# ---------------------------------------------------------------- teleop like lelab: unlimited commands, 30 fps frames
+def _teleop_rig(monkeypatch):
+    import types
+
+    import ikbridge as B
+
+    sent, frames = [], []
+
+    class Robot:
+        config = types.SimpleNamespace(max_relative_target=6.0)
+
+        def send_action(self, a):
+            sent.append((dict(a), self.config.max_relative_target))
+
+    class Follower(B.Follower):
+        def __init__(self):
+            self.robot, self.max_step = Robot(), 1.5
+            self.last = dict(zip(NAMES, [0.0] * 6))
+
+        def read(self):
+            return dict(self.last)
+
+    class Leader:
+        def get_action(self):
+            return dict(zip(NAMES, [30.0] * 6))      # far from the follower
+
+    class Keys:
+        def __init__(self, prompt=""):
+            pass
+
+        def pressed(self):
+            return False
+
+    class Dataset:
+        def add_frame(self, f):
+            frames.append(f)
+
+    monkeypatch.setattr(B, "KeyWaiter", Keys)
+    monkeypatch.setattr(B, "frames", lambda s: {})
+    monkeypatch.setitem(sys.modules, "lerobot.utils.feature_utils",
+                        types.SimpleNamespace(build_dataset_frame=lambda feats, d, prefix: {prefix: d}))
+    session = types.SimpleNamespace(estop=types.SimpleNamespace(check=lambda: None))
+    return session, Follower(), Leader(), Dataset(), sent, frames
+
+
+def test_teleop_sends_the_leader_as_is_and_records_at_fps(monkeypatch):
+    import record_from_hover as R
+
+    session, follower, leader, dataset, sent, frames = _teleop_rig(monkeypatch)
+    n, secs = R.teleop(session, follower, leader, 30, 0.3, dataset)
+    assert sent[0][0] == leader.get_action()                     # no rate limit: straight to the leader's pose
+    assert all(rel is None for _, rel in sent) and follower.robot.config.max_relative_target == 6.0
+    assert len(sent) > 3 * n and n == len(frames)                # commands run far faster than the frames
+    assert abs(n - 30 * secs) <= 2                               # frames at 30 per second
+
+
+def test_teleop_speed_limit_is_optional(monkeypatch):
+    import record_from_hover as R
+
+    session, follower, leader, dataset, sent, frames = _teleop_rig(monkeypatch)
+    R.teleop(session, follower, leader, 30, 0.1, dataset, max_speed=45.0)
+    assert sent[-1][0]["shoulder_pan.pos"] < 30.0 * 0.5          # 45 deg/s for 0.1 s: nowhere near 30 deg yet
+
+
+# ---------------------------------------------------------------- a refused hover is tried lower, an e-stop is not
+def test_refused_hover_is_retried_lower_but_an_estop_is_not():
+    import types
+
+    import ikbridge as B
+
+    pytest.importorskip("chess")
+    B._ik_path()
+    from real.safety import SafetyAbort
+
+    tried = []
+
+    class Session:
+        cfg = types.SimpleNamespace(wrist_refine=False)
+
+        def __init__(self, error):
+            self.error = error
+
+        def hover_piece(self, board, sq, xy, piece, height=None, wrist=True):
+            tried.append(height)
+            if height is None:
+                raise self.error
+            return xy, {"looks": []}
+
+    p = {"square": "b3", "piece": "pawn", "colour": "white", "centre_mm": [50.0, 300.0]}
+    B.hover_over(Session(SafetyAbort("trajectory rejected, nothing was moved: joint 3 out of limits")), p,
+                 log=lambda *_: None)
+    assert tried == [None, 0.085]
+    tried.clear()
+    with pytest.raises(SafetyAbort):
+        B.hover_over(Session(SafetyAbort("E-STOP")), p, log=lambda *_: None)
+    assert tried == [None]
+
+
+# ---------------------------------------------------------------- each saved episode labels itself
+def test_saved_episode_appends_its_label_row_after_the_existing_ones(tmp_path):
+    import csv
+
+    import record_from_hover as R
+
+    (tmp_path / "meta").mkdir()
+    old = ("episode_index,schedule_episode,round,piece,color,square,offset_5mm,knight_faces,neighbors,length_frames,"
+           "duration_s,task,session_run,check\n0,1,1,pawn,white,g2,right,,left+right,516,17.2,Pick up the piece,"
+           "\"20261121_175546,20261121_183925\",IK hovered g2 = schedule square\n")
+    (tmp_path / "meta" / "episode_labels.csv").write_text(old)
+    row = {"episode": "5", "round": "1", "piece": "pawn", "color": "white", "square": "b3", "offset_5mm": "left",
+           "knight_faces": "", "neighbors": "none", "done": ""}
+    R.label_episode(tmp_path, 4, row, 344, 30, "20261121_190000")
+    text = (tmp_path / "meta" / "episode_labels.csv").read_text()
+    assert text.startswith(old)
+    rows = list(csv.DictReader(text.splitlines()))
+    assert rows[-1] == {"episode_index": "4", "schedule_episode": "5", "round": "1", "piece": "pawn", "color": "white",
+                        "square": "b3", "offset_5mm": "left", "knight_faces": "", "neighbors": "none",
+                        "length_frames": "344", "duration_s": "11.47", "task": "Pick up the piece",
+                        "session_run": "20261121_190000", "check": "recorded"}
+    (tmp_path / "new" / "meta").mkdir(parents=True)
+    R.label_episode(tmp_path / "new", 0, row, 30, 30, "r")      # a new file gets the header
+    assert (tmp_path / "new" / "meta" / "episode_labels.csv").read_text().startswith("episode_index,schedule_episode")

@@ -28,8 +28,9 @@ on branch `act-grasp-nov21` (= `nov21` + these tools), which is where you run ev
 1. **Never use `lerobot-record` or `lerobot-teleoperate` here.** Their connect turns torque OFF on every servo first, so
    an arm holding the IK hover falls (it did). `record_from_hover.py` and `grasp_rollout.py` go through the runner's
    driver, which keeps torque on.
-2. **Move the leader slowly.** The follower is capped at 45 deg/s per joint in the recorder, because the wrist overloads
-   at about 90 deg/s and the servo then switches its torque off. Faster leader motion just makes the follower lag.
+2. **Move the leader slowly.** After the hand-over the teleop works like lelab's: the leader's reading goes straight
+   to the follower with no speed limit. The wrist overloads at about 90 deg/s and the servo then switches its torque
+   off. `--max-speed-deg-s 45` brings a per-joint limit back.
 3. **Don't squeeze.** The gripper is position controlled: closing the leader past the piece makes the follower squeeze
    harder and harder (the queen shot out of the jaws). Close the leader until the jaws touch the piece, then stop.
 4. **Grip below the head.** Pads on the queen's rounded crown slipped and it fell. Grip around these heights above the
@@ -43,8 +44,8 @@ exposure and white balance on every open and apply the colour correction in `cal
 
 ```
  IK (automatic, not recorded)        | hand-over  | episode (recorded)                        | reset (not recorded)
- find the piece (YOLO), hover       | leader     | open, descend, grip, lift ~5 cm,          | put it down, open,
- over where it stands                | matched    | hold 1 s, Enter                           | lift clear, Enter
+ find the piece (YOLO), hover       | leader     | open, descend, grip, lift ~5 cm,          | setter holds the piece,
+ over where it stands                | matched    | hold 1 s, Enter                           | Enter: jaw opens, arm clears
 ```
 
 | | Definition |
@@ -54,7 +55,7 @@ exposure and white balance on every open and apply the colour correction in `cal
 | **Motion** | Open the jaw, descend to the piece's grip height (rule 4), shift sideways as needed, close **until the jaws touch, no further**, lift straight up. Slow and smooth. Same strategy every episode |
 | **End** | Piece about 5 cm above the board, held still for about 1 s, then **Enter**. **No placing**: the episode ends with the piece in the air |
 | **Keep** | Successful grasps only (`Y`). Anything else: `r` (redo), which starts the same row again from the IK hover |
-| **Reset** | Teleop continues, not recorded: put the piece down, open, lift clear, Enter. The setter then places the next row's piece and IK takes over |
+| **Reset** | Automatic, not recorded: the setter holds the piece, Enter, the jaw opens into their hand, and the arm lifts straight up to the hover height and goes to the ready pose, clear of the cameras (the leader follows). The setter then places the next row's piece (a redo: the same row again) and IK takes over. `--teleop-reset`: the operator puts the piece down, opens and lifts clear by hand |
 | **Length** | Usually 8 to 15 s. Cap: 20 s |
 
 ## 2. Why this shape
@@ -125,8 +126,8 @@ case instead of recording the same mix again.
 
 | Role | Does |
 |---|---|
-| Operator | Matches the leader at the hand-over, does the grasp, the reset. Switch operators between blocks of 10, not mid-block |
-| Setter | Reads the row the script prints, places the piece (square, offset, knight facing, neighbours), ticks `done` in the CSV |
+| Operator | Takes the leader at the hand-over, does the grasp. Switch operators between blocks of 10, not mid-block |
+| Setter | Takes the piece from the jaw at the reset, reads the row the script prints, places the piece (square, offset, knight facing, neighbours), ticks `done` in the CSV |
 | Keyboard / safety | Presses Enter at the prompts, `Y` / `r` after each demo, watches the arm, hand near the power switch |
 
 ```bash

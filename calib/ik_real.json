@@ -39,5 +39,6 @@
  "planner_margin_deg": 2.5,
  "clock": false,
  "max_speed_rad_s": 0.8,
+ "time_scale": 0.5,
  "confirm_real": false
 }

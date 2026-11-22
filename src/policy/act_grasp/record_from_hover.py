@@ -9,20 +9,25 @@ Per episode, in one session on the real arm:
      hand (Enter), and goes limp the moment teleop starts (--manual-match: the operator matches it by hand). Either way
      teleop starts only when every joint is within tolerance (live gaps printed), so the follower never jumps;
   4. recording: the operator opens, descends, grips (close to contact only), lifts ~5 cm, holds still, then Enter;
-  5. keep it or redo it; then the reset (not recorded): put the piece down, open, lift clear, Enter. The follower then
-     holds where it is and IK takes it from there for the next episode.
+  5. keep it or redo it; then the reset (not recorded, no operator): the setter holds the piece, Enter, the jaw opens,
+     and the arm lifts straight up and goes to the ready pose, clear of the cameras, the leader following it
+     (--teleop-reset: the operator puts the piece down, opens and lifts clear by hand). IK takes it from there for the
+     next episode; a redo first asks the setter to place the piece again.
 
   python src/policy/act_grasp/record_from_hover.py --leader-port /dev/serial/by-id/<leader> --leader-id <id> \
       --dataset local/act_grasp_v1 --i-am-at-the-robot
   ... --dry-run          # the session, the find and the hover only: no leader, nothing recorded
 
 Run from the repo root of this branch after `source setup/env.sh` (the follower's calibration New.json and the rig's
-calib/ik_real.json live here). STOCK follower only. The follower is commanded at most --max-step-deg per tick
-(1.5 at 30 Hz = 45 deg/s; the wrist overloads at ~92 deg/s).
+calib/ik_real.json live here). STOCK follower only. IK, the hand-over and the reset are rate-limited (--max-step-deg
+per 1/30 s); the teleop itself runs like lelab's, unlimited (--max-speed-deg-s to limit it; the wrist overloads at
+~92 deg/s).
 """
 
 import argparse
 import contextlib
+import csv
+import math
 import sys
 import time
 from pathlib import Path
@@ -33,6 +38,22 @@ import ikbridge as B  # noqa: E402
 import schedule as S  # noqa: E402
 
 TASK = "Pick up the piece"
+LABEL_FIELDS = ["episode_index", "schedule_episode", "round", "piece", "color", "square", "offset_5mm", "knight_faces",
+                "neighbors", "length_frames", "duration_s", "task", "session_run", "check"]
+
+
+def label_episode(root, episode_index, row, frames, fps, session_run):
+    """Append a saved episode's schedule row to <dataset>/meta/episode_labels.csv (header on a new file), so its labels
+    do not rest on the dataset-episode = CSV-row order (format: docs/DATA_20261121.md on branch nov21)."""
+    path = Path(root) / "meta" / "episode_labels.csv"
+    new = not path.exists()
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=LABEL_FIELDS, lineterminator="\n")
+        if new:
+            w.writeheader()
+        w.writerow({**{k: row[k] for k in LABEL_FIELDS[2:9]}, "episode_index": episode_index,
+                    "schedule_episode": row["episode"], "length_frames": frames, "duration_s": round(frames / fps, 2),
+                    "task": TASK, "session_run": session_run, "check": "recorded"})
 
 
 def _leader_goal(bus, goal):
@@ -48,17 +69,20 @@ def leader_torque_on(leader):
 
 
 @contextlib.contextmanager
-def leader_mirrors_ik(session, leader, max_step_deg):
+def leader_mirrors_ik(session, leader, max_step_deg, out=print):
     """While IK moves the follower, every command it sends goes to the leader too (at most max_step_deg per joint per
-    command), so both arms travel to the hover together. The leader's torque stays on afterwards (match_leader)."""
+    command), so both arms travel to the hover together. The leader's torque stays on afterwards (match_leader).
+    Afterwards it says how far the leader is from the arm's last command and how many commands it mirrored."""
     robot = session.driver.robot
     send = robot.send_action
     goal = leader_torque_on(leader)
+    last, n = None, 0
 
     def send_and_mirror(action):
-        nonlocal goal
+        nonlocal goal, last, n
         sent = send(action)
-        goal = {**goal, **B.clamp_step({k: float(v) for k, v in sent.items() if k in goal}, goal, max_step_deg)}
+        last, n = {k: float(v) for k, v in sent.items() if k in goal}, n + 1
+        goal = {**goal, **B.clamp_step(last, goal, max_step_deg)}
         _leader_goal(leader.bus, goal)
         return sent
 
@@ -67,6 +91,10 @@ def leader_mirrors_ik(session, leader, max_step_deg):
         yield
     finally:
         del robot.send_action        # the class's own send_action again
+        if last is not None:
+            gap = max(B.joint_gaps(leader.get_action(), last, list(last)).values())
+            out(f"  leader followed {n} arm commands; now {gap:.0f} deg from the arm" + (" (it catches up at the "
+                "hand-over)" if gap > 5 else ""))
 
 
 def match_leader(leader, follower, fps, max_step_deg, tol_deg, tol_grip, out=print, ask=input, settle_s=0.5,
@@ -108,24 +136,54 @@ def handover(follower, leader, tol_deg, tol_grip, fps, out=print, check=lambda: 
         time.sleep(1.0 / fps)
 
 
-def teleop(session, follower, leader, fps, seconds, dataset=None, prompt="", features=None):
-    """Mirror leader -> follower until Enter (or `seconds`). With a dataset, every tick is recorded."""
+def auto_reset(session, follower, leader, fps, step_deg, mirror=True, ask=input, out=print):
+    """The reset without the operator: the setter takes the piece as the jaw opens, then the arm lifts straight up and goes
+    to the ready pose (clear of the cameras), the leader following when `mirror` (it then stays stiff until the next
+    hand-over). If a plan fails (nothing moved), the leader goes limp and the operator lifts the arm clear by hand."""
+    from real.session import PlanFailed
+
+    ask("  reset: hold the piece, then Enter (the jaw opens and the arm lifts clear) ")
+    with leader_mirrors_ik(session, leader, step_deg) if mirror else contextlib.nullcontext():
+        follower.open_jaw(fps=fps)
+        try:
+            B.clear_board(session)
+            return
+        except PlanFailed as e:
+            out(f"  no clear way up ({e}); nothing moved")
+    leader.bus.disable_torque()
+    teleop(session, follower, leader, fps, 600, prompt="  hold the leader and lift the arm clear by hand, then Enter ")
+
+
+def teleop(session, follower, leader, fps, seconds, dataset=None, prompt="", features=None, max_speed=None):
+    """Mirror leader -> follower until Enter (or `seconds`) the way LeRobot's / lelab's own teleop does: as fast as the bus
+    allows, the leader's reading sent as it is (no rate limit, LeRobot's relative clamp off). `max_speed` (deg/s, None =
+    no limit) puts a per-joint speed limit back. With a dataset, a frame is recorded every 1/fps s: the follower state and
+    cameras, then the command sent on that tick. Returns (recorded frames, seconds)."""
     from lerobot.utils.feature_utils import build_dataset_frame
 
+    cfg = follower.robot.config
+    rel, cfg.max_relative_target = cfg.max_relative_target, None
     keys = B.KeyWaiter(prompt)
-    t0, n = time.perf_counter(), 0
-    while not keys.pressed() and time.perf_counter() - t0 < seconds:
-        session.estop.check()       # Ctrl-C: the arm holds where it is
-        tick = time.perf_counter()
-        state = follower.read()
-        imgs = B.frames(session) if dataset is not None else None
-        sent = follower.send(leader.get_action())
-        if dataset is not None:
-            obs = {**state, **imgs}
-            dataset.add_frame({**build_dataset_frame(features, obs, prefix="observation"),
-                               **build_dataset_frame(features, sent, prefix="action"), "task": TASK})
-        n += 1
-        time.sleep(max(0.0, 1.0 / fps - (time.perf_counter() - tick)))
+    t0 = last = nxt = time.perf_counter()
+    n = 0
+    try:
+        while not keys.pressed() and time.perf_counter() - t0 < seconds:
+            session.estop.check()       # Ctrl-C: the arm holds where it is
+            now = time.perf_counter()
+            rec = dataset is not None and now >= nxt
+            if rec:
+                obs = {**follower.read(), **B.frames(session)}
+                nxt = max(nxt + 1.0 / fps, now)          # no burst of frames after a slow tick
+            step = math.inf if max_speed is None else max_speed * (now - last)
+            last = now
+            sent = follower.send(leader.get_action(), step)
+            if rec:
+                dataset.add_frame({**build_dataset_frame(features, obs, prefix="observation"),
+                                   **build_dataset_frame(features, sent, prefix="action"), "task": TASK})
+                n += 1
+            time.sleep(0.001)
+    finally:
+        cfg.max_relative_target = rel
     return n, time.perf_counter() - t0
 
 
@@ -147,12 +205,16 @@ def main(argv=None):
     ap.add_argument("--leader-port")
     ap.add_argument("--leader-id")
     ap.add_argument("--fps", type=float, default=30.0)
+    ap.add_argument("--max-speed-deg-s", type=float,
+                    help="teleop speed limit per joint (default none, like lelab; the wrist overloads at ~90 deg/s)")
     ap.add_argument("--episode-s", type=float, default=20.0, help="cap per recorded episode")
     ap.add_argument("--max-step-deg", type=float, default=1.5)
     ap.add_argument("--tol-deg", type=float, default=6.0, help="hand-over: leader within this of the follower, per joint")
     ap.add_argument("--tol-grip", type=float, default=15.0, help="hand-over tolerance for the gripper (0..100 units)")
     ap.add_argument("--manual-match", action="store_true",
                     help="hand-over: the operator matches the leader by hand (default: the leader drives itself there)")
+    ap.add_argument("--teleop-reset", action="store_true",
+                    help="the operator does the reset by hand (put down, open, lift clear) instead of the automatic one")
     ap.add_argument("--leader-step-deg", type=float, default=1.0,
                     help="leader's own move to the arm's pose: max deg per joint per tick (1.0 at 30 Hz = 30 deg/s)")
     ap.add_argument("--wrist", action="store_true",
@@ -187,12 +249,24 @@ def main(argv=None):
                 break
             while True:                       # a redo starts again from the IK hover, so every demo starts the same way
                 p = B.find_piece(s, row["square"], row["piece"])
+                if "offset_mm" not in p and input(f"  place it on {row['square']}, then Enter to look again "
+                                                  "(c = hover over the square centre anyway) ").strip().lower() != "c":
+                    continue
                 mirror = leader is not None and not a.manual_match
                 if mirror:
                     print("  hands off the leader: it moves with the arm")
-                with leader_mirrors_ik(s, leader, a.leader_step_deg) if mirror else contextlib.nullcontext():
-                    follower.close_jaw(a.fps)          # the hover keeps the jaw as the reset left it
-                    B.hover_over(s, p, wrist=True if a.wrist else None)
+                try:
+                    with leader_mirrors_ik(s, leader, a.leader_step_deg) if mirror else contextlib.nullcontext():
+                        follower.close_jaw(a.fps)          # the hover keeps the jaw as the reset left it
+                        B.hover_over(s, p, wrist=True if a.wrist else None)
+                except Exception as e:                     # noqa: BLE001
+                    if not B.nothing_moved(e):
+                        raise
+                    follower.hold()
+                    if input(f"  IK could not hover there, nothing moved ({str(e)[:160]}).\n  nudge the piece "
+                             "toward the square centre, then Enter to try again (q = quit) ").strip().lower() == "q":
+                        return
+                    continue
                 follower.hold()
                 if a.dry_run:
                     input("  dry run: the arm holds at the hover. Enter for the next row ")
@@ -203,19 +277,29 @@ def main(argv=None):
                 else:
                     handover(follower, leader, a.tol_deg, a.tol_grip, a.fps, check=s.estop.check)
                 n, secs = teleop(s, follower, leader, a.fps, a.episode_s, dataset,
-                                 "  RECORDING: grasp, lift ~5 cm, hold still, then Enter ", feats)
-                keep = input(f"  {n} frames, {secs:.1f} s. keep? [Y = keep / r = redo] ").strip().lower()
+                                 "  RECORDING: grasp, lift ~5 cm, hold still, then Enter ", feats, a.max_speed_deg_s)
+                keep = input(f"  {n} frames, {secs:.1f} s ({n / max(secs, 1e-6):.1f} fps). keep? [Y = keep / r = redo] "
+                             ).strip().lower()
                 if keep in ("", "y"):
                     dataset.save_episode()
-                    print(f"  saved as dataset episode {dataset.num_episodes - 1} (CSV {row['episode']})")
+                    ep = dataset.num_episodes - 1
+                    label_episode(dataset.root, ep, row, n, a.fps, Path(s.rec.dir).name if s.rec else "")
+                    s.event("episode_saved", dataset=a.dataset, episode_index=ep, schedule_episode=int(row["episode"]),
+                            piece=row["piece"], color=row["color"], square=row["square"])
+                    print(f"  saved as dataset episode {ep} (CSV {row['episode']})")
                 else:
                     dataset.clear_episode_buffer()
-                teleop(s, follower, leader, a.fps, 600,
-                       prompt="  reset (not recorded): put it down where the row says, open, lift clear, Enter ")
+                if a.teleop_reset:
+                    teleop(s, follower, leader, a.fps, 600, max_speed=a.max_speed_deg_s,
+                           prompt="  reset (not recorded): put it down where the row says, open, lift clear, Enter ")
+                else:
+                    auto_reset(s, follower, leader, a.fps, a.leader_step_deg, mirror)
                 follower.hold()
                 if keep in ("", "y"):
                     break
                 print("  redo: same row, from the IK hover again")
+                if not a.teleop_reset:
+                    input("  place it again as the row says, then Enter ")
     finally:
         if dataset is not None:
             dataset.finalize()
