@@ -32,12 +32,14 @@ class State:
         else:
             self.answers[a["qid"]] = a
 
-    def answer(self, qid, ans):
+    def answer(self, qid, ans, mode=None):
         if qid not in self.by_qid:
             raise KeyError(qid)
         if ans is not None and ans not in ("cant", "bad") and not (isinstance(ans, int) and 0 <= ans <= 12):
             raise ValueError(ans)
         rec = {"qid": qid, "answer": ans, "ts": time.time()}
+        if mode:
+            rec["mode"] = mode  # e.g. "accept_all": human accepted every model guess of the board in one action
         with self.lock:
             self.apath.parent.mkdir(parents=True, exist_ok=True)
             with open(self.apath, "a") as f:
@@ -186,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(b"not found", "text/plain", 404)
         try:
             d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self.st.answer(d["qid"], d.get("answer"))
+            self.st.answer(d["qid"], d.get("answer"), d.get("mode"))
             self.sendj(self.st.stats())
         except Exception as e:
             self.send(repr(e).encode(), "text/plain", 400)

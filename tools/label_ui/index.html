@@ -28,7 +28,7 @@ button.g{border-color:#0b5fff;box-shadow:0 0 0 3px #bcd3ff}button.sel{border-col
 <div class=grp id=W><h3>WHITE PIECES (UPPERCASE keys)</h3><div class=row></div></div>
 <div class=grp id=B><h3>BLACK PIECES (lowercase keys)</h3><div class=row></div></div>
 <div class=grp id=O><h3>OTHER</h3><div class=row></div></div>
-<div id=legend>Keys: uppercase = WHITE piece, lowercase = BLACK piece (P N B R Q K / p n b r q k), e or space = empty, 1/2/3 = accept guess, x = can't tell, g = bad grid/frame, u or Backspace = undo, arrows = back/forward</div>
+<div id=legend>Keys: SHIFT+A = accept guess 1 for ALL squares of this board (asks to confirm); uppercase = WHITE piece, lowercase = BLACK piece (P N B R Q K / p n b r q k), e or space = empty, 1/2/3 = accept guess, x = can't tell, g = bad grid/frame, u or Backspace = undo, arrows = back/forward</div>
 <script>
 const WG=["","♙","♘","♗","♖","♕","♔"], BG=["","♟","♞","♝","♜","♛","♚"], KEYS=".PNBRQKpnbrqk";
 const NM=["Empty","pawn","knight","bishop","rook","queen","king"];
@@ -63,8 +63,8 @@ function show(){
   (it.guesses||[]).forEach(([c])=>{const b=document.querySelector(`button[data-a="${c}"]`);if(b)b.classList.add("g")});
 }
 const fmt=a=>typeof a==="number"?icon(a)+" "+name(a):a;
-async function post(qid,answer){
-  const r=await fetch("/api/answer",{method:"POST",body:JSON.stringify({qid,answer})});
+async function post(qid,answer,mode){
+  const r=await fetch("/api/answer",{method:"POST",body:JSON.stringify({qid,answer,mode})});
   stats=await r.json();draw();
 }
 async function submit(a){
@@ -72,6 +72,14 @@ async function submit(a){
   const v=/^\d+$/.test(a)?+a:a;
   it.ans={answer:v,ts:Date.now()/1000};hist.push(it.qid);
   await post(it.qid,v);
+  next();
+}
+async function acceptAll(){
+  // one action: accept guess [1] for every still-unanswered square of THIS board (same image); recorded with mode accept_all
+  const it=items[idx];if(!it)return;
+  const same=items.filter(i=>i.image===it.image&&!i.ans&&(i.guesses||[]).length);
+  if(!confirm(`Accept the model's first guess for all ${same.length} unanswered squares of this board?`))return;
+  for(const i of same){i.ans={answer:i.guesses[0][0],ts:Date.now()/1000};hist.push(i.qid);await post(i.qid,i.guesses[0][0],"accept_all")}
   next();
 }
 function next(){
@@ -96,11 +104,12 @@ document.onkeydown=e=>{
   if(k==="ArrowLeft"||k==="ArrowUp")go(-1);
   else if(k==="ArrowRight"||k==="ArrowDown")go(1);
   else if(k==="Backspace"||k==="u"){e.preventDefault();undo()}
+  else if(k==="A"&&e.shiftKey){acceptAll()}
   else if(k==="x")submit("cant");
   else if(k==="g")submit("bad");
   else if(k==="e"||k==="0"||k===" "){e.preventDefault();submit(0)}
   else if("123".includes(k)&&k.length==1){const g=(items[idx].guesses||[])[+k-1];if(g)submit(g[0])}
-  else if(k.length==1&&k!=="."&&KEYS.includes(k)&&(k===k.toLowerCase()?"pnbrqk":"PNBRQK").includes(k))submit(KEYS.indexOf(k));
+  else if(k.length==1&&k!=="."&&k!=="A"&&KEYS.includes(k)&&(k===k.toLowerCase()?"pnbrqk":"PNBRQK").includes(k))submit(KEYS.indexOf(k));
 };
 init();
 </script>

@@ -15,16 +15,22 @@ from multiscale_detect import candidates
 from refine import quad_ok, refine
 from infer import decode_board
 from pose import focal_elev, nadir_canvas
+import multiscale_detect as _md
+DEV = 'cuda'
+
+def _board_probs_cpu(net, imgs_in):
+    with torch.no_grad():
+        return torch.sigmoid(net(imgs_in).float()).numpy()
 
 def forward(net, canvas, rolled, q0, im):
     x = torch.from_numpy(canvas).permute(2, 0, 1).float()[None] / 255.0
-    with torch.autocast('cuda', dtype=torch.float16), torch.no_grad():
+    with torch.autocast('cuda', dtype=torch.float16, enabled=DEV == 'cuda'), torch.no_grad():
         if getattr(net, 'needs_nadir', False):
             hh, ww = im.shape[:2]; f = focal_elev(rolled, ww, hh)[0]
             K = np.array([[f, 0, ww / 2], [0, f, hh / 2], [0, 0, 1.0]])
-            o = net(((x - 0.5) / 0.25).cuda(), torch.from_numpy(nadir_canvas(rolled, K, q0))[None].cuda())
+            o = net(((x - 0.5) / 0.25).to(DEV), torch.from_numpy(nadir_canvas(rolled, K, q0))[None].to(DEV))
         else:
-            o = net(((x - 0.5) / 0.25).cuda())
+            o = net(((x - 0.5) / 0.25).to(DEV))
     return {k: v.float().cpu().numpy()[0] for k, v in o.items()}
 
 def cell_lum(canvas):
@@ -69,15 +75,17 @@ def read(oc, perm):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--images', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--board', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/multiset/board_r2/board_last.pt')
-    ap.add_argument('--detect-only', action='store_true'); ap.add_argument('--reader-l', default=None); ap.add_argument('--reader-s', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/real/stress/t2/vitft_full/squares/squares.pt')
+    ap.add_argument('--detect-only', action='store_true'); ap.add_argument('--device', default='cuda'); ap.add_argument('--reader-l', default=None); ap.add_argument('--reader-s', default='/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/real/stress/t2/vitft_full/squares/squares.pt')
     ap.add_argument('--arch-l', default='bb:dinov2_l'); ap.add_argument('--arch-s', default='dinos-ft-current'); ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
+    DEV = a.device
+    if DEV == 'cpu': _md.board_probs = _board_probs_cpu
     rows = [json.loads(l) for l in open(a.images)]
     if a.limit: rows = rows[:a.limit]
     done = set(json.loads(l)['local'] for l in open(a.out)) if os.path.exists(a.out) else set()
-    bn = BoardNet().cuda().eval(); bn.load_state_dict(torch.load(a.board))
+    bn = BoardNet().to(DEV).eval(); bn.load_state_dict(torch.load(a.board, map_location='cpu'))
     def mk(arch, ck):
-        n = make_net(arch); n.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in torch.load(ck, map_location='cpu').items()}); return n.cuda().eval()
+        n = make_net(arch); n.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in torch.load(ck, map_location='cpu').items()}); return n.to(DEV).eval()
     nl, ns = (None, None) if a.detect_only else (mk(a.arch_l, a.reader_l), mk(a.arch_s, a.reader_s))
     t0 = time.time()
     with open(a.out, 'a') as f:
