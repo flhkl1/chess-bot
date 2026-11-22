@@ -1,6 +1,6 @@
 """The runner-facing API (dry runs only: nothing here moves the arm; the runner executes the returned poses through its own safe planner).
 
-    s = ProbeSession(rig, lib, reader)                 # reader = percep-model's module (read_views), or any object with the same method
+    s = ProbeSession(rig, lib, reader, shared_error_floor=f)   # reader = reader_bridge.ReaderBridge() (percep-model's read_views) or ModelledReader() before the model exists
     P = s.read_board({"overhead": img_o, "diagonal": img_d})            # fused (64,13) posterior of the two fixed cameras
     poses = s.plan_probe(P, q_now)                     # [WristPose(q (5, rad), T_robot_cam (4,4, m), squares, eta, seconds)] in visiting order
     P = s.update(wrist_image, poses[0])                # fused posterior including that wrist look  (call plan_probe again)
@@ -74,5 +74,10 @@ class ProbeSession:
     def update(self, wrist_image, pose: WristPose):
         lib = self.pl.lib
         w = (lib.px[pose.lib_index] >= self.pl.obs.px_min) * (lib.vis[pose.lib_index] if lib.vis is not None else 1.0)
-        self.views.append((wrist_image, "wrist", w, pose.T_robot_cam))
+        from .capture import pose_cam_from_board
+        from .reader_bridge import wrist_pose_arg
+        T_mm = np.array(pose.T_robot_cam, float)
+        T_mm[:3, 3] *= 1000.0
+        R, t = pose_cam_from_board(self.rig, T_mm)
+        self.views.append((wrist_image, "wrist", w, wrist_pose_arg(R, t)))     # read_view's pose-driven wrist mode: camera<-board in SQUARE units
         return self._fuse()

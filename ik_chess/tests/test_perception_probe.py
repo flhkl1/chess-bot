@@ -154,3 +154,33 @@ def test_measured_table_drops_in():
     tab = PP.ObsModel.from_table([50, 100], [30, 60], np.array([[.2, .1, .05], [.1, .05, .02], [.05, .02, .01]]))
     e = tab.eta(np.array([40.0, 120.0]), np.array([20.0, 70.0]))
     assert e[0] == pytest.approx(0.2) and e[1] == pytest.approx(0.01)
+
+
+# ---- percep-model's fusion is the one implementation --------------------------------------------------------------
+def test_update_with_read_equals_the_shared_fuse():
+    from ik_chess.perception import reader_bridge as RB
+    rng = np.random.default_rng(0)
+    P = rng.dirichlet(np.ones(13), 64); R = rng.dirichlet(np.ones(13), 64); w = rng.random(64)
+    pr = np.full(13, 1 / 13)
+    old = P * (R / pr) ** (0.7 * w[:, None]); old /= old.sum(1, keepdims=True)
+    assert np.allclose(PP.update_with_read(P, R, w, 0.7), old, atol=1e-6)      # fuse() clips probabilities at 1e-9, hence not bit-exact
+    assert np.allclose(RB.fuse_update(P, R, w, 0.7), old, atol=1e-6)
+
+
+def test_modelled_reader_runs_a_session_end_to_end(rig):
+    from ik_chess.perception.api import ProbeSession
+    from ik_chess.perception.reader_bridge import ModelledReader
+    s = ProbeSession(rig, _toy_lib(rig), ModelledReader(tau=0.7), shared_error_floor=1e-5, prune=None)
+    R = np.full((64, 13), 1e-4); R[:, 0] = 1 - 12e-4
+    s.views = [(R, "overhead", np.ones(64)), (R, "diagonal", np.ones(64))]
+    P = s._fuse()
+    assert P.shape == (64, 13) and np.allclose(P.sum(1), 1)
+    poses = s.plan_probe(P, np.zeros(5), max_views=3)
+    assert isinstance(poses, list)
+
+
+def test_real_reader_not_ready_is_loud(rig):
+    from ik_chess.perception.reader_bridge import ReaderBridge, ReaderNotReady
+    import pytest as _p
+    with _p.raises(ReaderNotReady):
+        ReaderBridge().read_views([])

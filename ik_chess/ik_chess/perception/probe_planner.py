@@ -271,10 +271,13 @@ class ProbePlanner:
 
 
 def update_with_read(P, read_probs, w=None, beta=0.7, prior=None):
-    """Local stand-in for percep-model's read_views fusion (used ONLY in sim planner tests; the runner uses read_views): tempered product, prior divided out once."""
-    P = np.asarray(P, float)
-    R = np.asarray(read_probs, float)
+    """Fold one more view into the belief with percep-model's own fuse() (reader_bridge.fuse_update): tempered product, prior divided out once. Used by the sim harness; the runner uses
+    reader.read_views. Falls back to the identical closed form only if the reader module cannot be loaded."""
     w = np.ones(64) if w is None else np.asarray(w, float)
-    pr = np.full(13, 1 / 13) if prior is None else np.asarray(prior, float)
-    out = P * (R / pr) ** (beta * w[:, None])
-    return out / out.sum(1, keepdims=True)
+    try:
+        from .reader_bridge import fuse_update
+        return fuse_update(P, read_probs, w, beta, prior)
+    except Exception:                                   # noqa: BLE001  (module unavailable offline)
+        pr = np.full(13, 1 / 13) if prior is None else np.asarray(prior, float)
+        out = np.asarray(P, float) * (np.asarray(read_probs, float) / pr) ** (beta * w[:, None])
+        return out / out.sum(1, keepdims=True)
