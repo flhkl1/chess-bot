@@ -9,7 +9,7 @@ from huggingface_hub import HfApi, hf_hub_download
 
 def grab(path, which, ss):
     with av.open(path) as c:
-        s = c.streams.video[0]
+        s = c.streams.video[0]; s.thread_count = 1
         dur = float(s.duration * s.time_base) if s.duration else float(c.duration) / 1e6
         t = ss if which == 'first' else max(dur - ss, 0) if which == 'last' else float(which) * dur  # which: first | last | fraction
         c.seek(int(t / s.time_base), stream=s, backward=True)
@@ -26,7 +26,7 @@ def main():
     import cv2
     global FRACS; FRACS = a.fracs.split(','); sh, nsh = map(int, a.shard.split('/'))
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    api = HfApi(); log = open(out / f'frames_{sh}.jsonl', 'a')
+    api = HfApi(); log = open(out / f'frames_{os.getpid()}.jsonl', 'a')
     for rid in [l.strip() for i, l in enumerate(x for x in open(a.dslist) if x.strip()) if i % nsh == sh]:
         d = out / rid.replace('/', '__')
         if (d / '.done').exists(): continue
