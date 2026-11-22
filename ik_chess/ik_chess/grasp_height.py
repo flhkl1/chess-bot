@@ -95,7 +95,7 @@ def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, co
     return out
 
 
-SIM_PAWN_PREF = {"kripner": 0.50}      # per SET, measured in the sim (a sweep of the pawn grasp height in the determinism and put_down worlds): kripner's pawn (33.9 mm, round head) holds at 12-18 mm and the jaws close on nothing at 21+ mm, where the table (28 mm) and the chooser's band (27.5 mm) put them. Fraction of the pawn's height; other sets (polyhaven) keep the chooser's own result
+SIM_PAWN_PREF = {"kripner": 0.50, "polyhaven_staunton": 0.41}      # per SET, measured in the sim (a sweep of the pawn grasp height in the determinism and put_down worlds): kripner's pawn (33.9 mm, round head) holds at 12-18 mm and the jaws close on nothing at 21+ mm, where the table (28 mm) and the chooser's band (27.5 mm) put them. Fraction of the pawn's height (polyhaven: grasps at 12 and 14 mm hold, 15 and 17 mm close on nothing: a sharp window: 12.5 mm made the release stick in CI, so 13.9 mm); other sets keep the chooser's own result (polyhaven_staunton: the same 33.9 mm pawn, the chooser gave 25 mm and test_king_e2 failed on it intermittently)
 
 
 def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
