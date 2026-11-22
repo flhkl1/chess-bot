@@ -1,0 +1,54 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_145314",
+ "kind": "session",
+ "started": "2026-11-21 14:53:14",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 1.0,
+  "robot_color": "black"
+ },
+ "duration_s": 2.7,
+ "activity": "arm_moves",
+ "plans": [
+  {
+   "t": 1.556,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [
+  {
+   "t": 2.729,
+   "why": "tracking error 25.6 deg for 0.6s (blocked, collision or lost torque?)"
+  }
+ ],
+ "outcome": "aborted: tracking error 25.6 deg for 0.6s (blocked, collision or lost torque?)",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 786476,
+   "readable": "no: the recording process was killed, so the mp4 index (moov) was never written; repairable with untrunc against a finished video from the same camera"
+  },
+  "events.jsonl": {
+   "bytes": 279
+  },
+  "joints.jsonl": {
+   "bytes": 0
+  },
+  "overhead.mp4": {
+   "bytes": 1572908,
+   "readable": "no: the recording process was killed, so the mp4 index (moov) was never written; repairable with untrunc against a finished video from the same camera"
+  },
+  "wrist.mp4": {
+   "bytes": 786476,
+   "readable": "no: the recording process was killed, so the mp4 index (moov) was never written; repairable with untrunc against a finished video from the same camera"
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": [
+  "## Full speed broke the wrist (14:53, `runs/20261121_145314/`)"
+ ]
+}

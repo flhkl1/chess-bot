@@ -1,0 +1,76 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_150703",
+ "kind": "session",
+ "started": "2026-11-21 15:07:03",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "hover",
+  "speed_scale": 1.0,
+  "robot_color": "black"
+ },
+ "duration_s": 66.4,
+ "activity": "hover",
+ "plans": [
+  {
+   "t": 1.442,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 12.534,
+   "name": "hover d5 a1 a8 h8 g2",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 66.444,
+   "name": "go home",
+   "ok": false,
+   "why": "home: no collision-free path home"
+  }
+ ],
+ "aborts": [],
+ "outcome": "plan failed: home: no collision-free path home",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 21254654,
+   "frames": 1003,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 389
+  },
+  "joints.jsonl": {
+   "bytes": 205243
+  },
+  "overhead.mp4": {
+   "bytes": 32239879,
+   "frames": 1003,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 58014603,
+   "frames": 1003,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": [
+  "[Status] | Hover check d5 a1 a8 h8 g2 at 30 mm (`runs/20261121_150703/`) | PASS by eye; wrist frames: the model's squares sit on the real ones at every stop |"
+ ]
+}

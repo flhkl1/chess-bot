@@ -1,0 +1,20 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "play_20261121_183846",
+ "kind": "play_dryrun",
+ "started": "2026-11-21 18:38:46",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "game": {
+  "pgn": "[Event \"real board\"]\n[Site \"?\"]\n[Date \"2026.11.21\"]\n[Round \"?\"]\n[White \"human\"]\n[Black \"robot (Stockfish)\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 *"
+ },
+ "files": {
+  "game.fen": {
+   "bytes": 66
+  },
+  "game.pgn": {
+   "bytes": 154
+  }
+ },
+ "notes": []
+}

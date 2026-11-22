@@ -1,0 +1,248 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_145847",
+ "kind": "session",
+ "started": "2026-11-21 14:58:47",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 1.0,
+  "robot_color": "black"
+ },
+ "duration_s": 92.1,
+ "activity": "handeye_capture",
+ "plans": [
+  {
+   "t": 1.555,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 8.216,
+   "name": "view pose 0",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 11.171,
+   "name": "view pose 1",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 13.56,
+   "name": "view pose 2",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 15.87,
+   "name": "view pose 3",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 18.191,
+   "name": "view pose 4",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 20.703,
+   "name": "view pose 5",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 23.083,
+   "name": "view pose 6",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 25.651,
+   "name": "view pose 7",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 28.545,
+   "name": "view pose 8",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 31.771,
+   "name": "view pose 9",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 35.557,
+   "name": "view pose 10",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 38.947,
+   "name": "view pose 11",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 42.371,
+   "name": "view pose 12",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 44.943,
+   "name": "view pose 13",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 47.43,
+   "name": "view pose 14",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 49.887,
+   "name": "view pose 15",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 52.174,
+   "name": "view pose 16",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 54.451,
+   "name": "view pose 17",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 56.918,
+   "name": "view pose 18",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 59.388,
+   "name": "view pose 19",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 61.983,
+   "name": "view pose 20",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 64.31,
+   "name": "view pose 21",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 66.588,
+   "name": "view pose 22",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 69.134,
+   "name": "view pose 23",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 71.397,
+   "name": "view pose 24",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 73.69,
+   "name": "view pose 25",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 76.119,
+   "name": "view pose 26",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 78.435,
+   "name": "view pose 27",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 80.559,
+   "name": "view pose 28",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 83.553,
+   "name": "back to the ready pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 86.255,
+   "name": "go home",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [],
+ "outcome": "completed",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 39856492,
+   "frames": 1482,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 2981
+  },
+  "joints.jsonl": {
+   "bytes": 271049
+  },
+  "overhead.mp4": {
+   "bytes": 49145884,
+   "frames": 1482,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 65555838,
+   "frames": 1482,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": []
+}

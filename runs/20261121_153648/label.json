@@ -1,0 +1,82 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_153648",
+ "kind": "session",
+ "started": "2026-11-21 15:36:48",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 41.8,
+ "activity": "relocate",
+ "plans": [
+  {
+   "t": 5.271,
+   "name": "move d5a2",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [],
+ "outcome": "completed",
+ "verify": [
+  {
+   "t": 41.835,
+   "ok": false,
+   "unexpected": [
+    "e6",
+    "d7",
+    "e7",
+    "d8",
+    "e8",
+    "f8"
+   ],
+   "missing": [
+    "a2",
+    "d5"
+   ]
+  }
+ ],
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 89178068,
+   "frames": 4546,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 293
+  },
+  "joints.jsonl": {
+   "bytes": 123988
+  },
+  "overhead.mp4": {
+   "bytes": 112126998,
+   "frames": 4546,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 113775749,
+   "frames": 4546,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": [
+  "[Grasping the queen (15:17-15:30)] 15:36 (`runs/20261121_153648/`): the first contact detector was broken: the servo starts moving the jaw a tick or"
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_134416",
+ "kind": "session",
+ "started": "2026-11-21 13:44:16",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "hover",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 8.4,
+ "activity": "hover",
+ "plans": [
+  {
+   "t": 1.413,
+   "name": "leave home",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 8.41,
+   "name": "hover d4 e4 d5 e5",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [],
+ "outcome": "completed",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 3262626,
+   "frames": 132,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 266
+  },
+  "joints.jsonl": {
+   "bytes": 23374
+  },
+  "overhead.mp4": {
+   "bytes": 4813890,
+   "frames": 132,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 4506455,
+   "frames": 132,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": []
+}
