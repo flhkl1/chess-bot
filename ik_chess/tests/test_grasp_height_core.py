@@ -36,6 +36,8 @@ def test_real_size_sim_world_uses_the_chooser_and_the_table_world_does_not_and_n
     w2, table = _skills(SET, 1.0, "table")
     w3, scaled = _skills(SET, 1.84)                           # a scaled set keeps its validated table heights
     assert auto.gh_override and not table.gh_override and not scaled.gh_override
+    _, kr = _skills("kripner", 1.0)
+    assert isinstance(kr.gh_override, dict)
     pawn = next(n for n in w1.names if w1.typ[n] == "P")
     pawn2 = next(n for n in w2.names if w2.typ[n] == "P")
     assert abs(auto.spec(pawn)[1] - auto.gh_override["pawn"]) < 1e-9

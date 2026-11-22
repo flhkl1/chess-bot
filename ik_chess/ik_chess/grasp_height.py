@@ -81,28 +81,28 @@ def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z
     return float(cands[i]), float(sl[i]), False
 
 
-def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, convention="team"):
+def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, convention="team", prefer_high=PREFER_HIGH):
     """-> {type: dict(height_m, slope_deg, ok, friction_margin_deg, preferred_m, preferred_slope_deg)}. `preferred`: {type: TCP height (m) the planner would use}. friction_margin = atan(mu) - slope."""
     out = {}
     fa = float(np.degrees(np.arctan(mu)))
     for t, pref in preferred.items():
         pts, h_m = profile_samples(pset, t, convention)
         segs = segment_slopes(pts)
-        h, sl, ok = choose_height(pts, h_m, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0), prefer_high=t in PREFER_HIGH)
+        h, sl, ok = choose_height(pts, h_m, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0), prefer_high=t in prefer_high)
         out[t] = dict(height_m=h, slope_deg=sl, ok=ok, friction_margin_deg=fa - sl, preferred_m=pref,
                       preferred_slope_deg=overlap_slope(segs, pref - pad_extent_mm / 2000.0, pref + pad_extent_mm / 2000.0),
                       contact_m=(h - pad_extent_mm / 2000.0, h + pad_extent_mm / 2000.0))
     return out
 
 
-def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013):
+def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
     """Per-type grasp heights (TCP height above the piece base, m) for a SIMULATED real-size set, chosen from its radius profile with the simulator's convention (radii at slice mid-heights). `table` is the planner's
-    GRASP_H (tuned on the kripner set): its height scaled to this set is each type's PREFERRED height (the knight's collar offset removed). Types whose profile cannot give a flat band keep the table height."""
+    GRASP_H (tuned on the kripner set): its height scaled to this set is each type's PREFERRED height (the knight's collar offset removed). Types whose profile cannot give a flat band within `max_shift_mm` of the tuned height keep the table height."""
     from .geometry import PIECE_SETS
     kr, ps = PIECE_SETS[kripner], PIECE_SETS[pset]
     pref = {}
     for t in kr:
         g = table[t] * ps[t]["h"] / kr[t]["h"]
         pref[t] = g - (collar_m if t == "knight" else 0.0)
-    rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim")
-    return {t: r["height_m"] for t, r in rep.items() if r["ok"]}
+    rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim", prefer_high=())          # PREFER_HIGH (the real king) is a real-piece finding, not for simulated sets
+    return {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}          # a band far from the tuned height is not trusted: that type keeps the table

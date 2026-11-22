@@ -243,10 +243,10 @@ class Clearance:
 class Motion:
     def __init__(self, w: SimWorld, k=0, mode="oracle", speed=1.0, log=None, max_tilt=15.0, grasp_heights="auto"):
         # grasp heights (TCP above the piece base, m), per world: "table" = the planner's GRASP_H (tuned on kripner); a dict {type: m} = explicit (the real runner passes its own, team convention); "auto" = chosen from the radius
-        # profile of a real-size SIMULATED set (ik_chess.grasp_height: the whole pad contact inside a flat band), the table for kripner / scaled sets (their validated heights). No process-global state.
+        # profile of a real-size set (ik_chess.grasp_height: the whole pad contact inside a flat band, within 8 mm of the table's tuned height), the table for scaled sets (their validated heights). No process-global state.
         if isinstance(grasp_heights, dict):
             self.gh_override = dict(grasp_heights)
-        elif grasp_heights == "auto" and w.L.piece_set != "kripner" and abs(w.L.piece_scale - 1.0) < 1e-9 and w.L.piece_set in PIECE_SETS:
+        elif grasp_heights == "auto" and abs(w.L.piece_scale - 1.0) < 1e-9 and w.L.piece_set in PIECE_SETS:
             from .grasp_height import sim_overrides
             self.gh_override = sim_overrides(w.L.piece_set, GRASP_H)
         else:
