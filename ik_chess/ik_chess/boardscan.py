@@ -109,7 +109,7 @@ class BoardScan:
             prof = [[float(z), float(r)] for z, r in pts[1:-1]]
             h = float(PIECE_SETS[L.piece_set][typ]["h"] * L.piece_scale)
             if letter == "N":                      # knights: fit only the round base collar (a lathe shape); the asymmetric head is ignored
-                cut = 0.020 * L.piece_scale
+                cut = 0.020 * L.piece_scale                 # the native knight's round collar height x the SET's absolute scale (not a board-derived scale)
                 prof = [p for p in prof if p[0] <= cut] or prof[:3]
                 h = float(prof[-1][0])
             pcs[letter] = dict(height=h, profile=prof)
