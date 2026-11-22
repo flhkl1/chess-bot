@@ -9,6 +9,8 @@ The failed run (runs/20261121_130855, 23.8 deg/s commanded): the elbow followed 
 NOT validated: any speed above the team's measured-pass speed (11.4 deg/s on the elbow). The model is for rehearsing the replayer and for sizing caps, not a licence to go faster."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
@@ -145,3 +147,93 @@ def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
             self.q = q
 
     return SaggingDriver()
+
+
+# ======================================================================================================================================================================================================
+# Servo TRACKING model fitted on the 27 logged real runs (#189).  command -> predicted MEASURED joints, per joint, causal, tick by tick.
+#
+#   v_j      = EMA(vel_ema_s[j]) of the backward difference of the command (time-based step, so it does not care that the logs run at 0.02 / 0.04 / 0.08 s)
+#   h_j      = play0_rad[j] + play_per_nm[j] * |tau_j|                      half-width of the stick zone (rad): the measured joint stays put while the command moves inside +-h of it
+#   p_j      = play operator:  p <- min(max(p, c - h), c + h)               where the joint is stuck (c - p is the hysteresis offset, +-h, sign = the direction of the last real motion)
+#   lag_j    = (c_j - p_j)  +  grav_rad_per_nm[j] * tau_j  +  vel_tau_s[j] * v_j       (cmd - measured, rad)
+#   measured = cmd - lag
+#
+# tau_j is the gravity torque (N m) the twin's MuJoCo model gives AT THE COMMANDED pose (it holds the arm still there).  Four physical effects, each with a clear mechanism:
+#   grav_rad_per_nm  P-controller droop: the servo needs lag = tau / Kp, so this is 1 / Kp_eff (about 3.6 deg / N m = Kp_eff 16 N m/rad on lift, elbow and wrist flex).  Pan and roll carry no gravity: 0.
+#   vel_tau_s        the velocity lag (the servo's internal PD with D = 32 and the 6 deg lead cap): lag = vel_tau * speed.  About 0.06 s.
+#   play0_rad        gearbox backlash + deadband: the measured joint stays still until the command has moved this far.
+#   play_per_nm      stiction that grows with the load (Coulomb friction in the gear train is proportional to the load it carries): the stick zone widens with |tau|.
+# The hysteresis (play) REPLACES the old direction-dependent gravity gain (DIR_GAIN up / down, 2.2-2.5x): on the logs the up/down asymmetry of the lag at a given torque is a stick-zone effect, not a different gain, and the
+# play operator fits better with FEWER parameters (see docs/SERVO_FIT.md).  NOT modelled: the lead cap (|cmd - measured| > 6 deg on under 1 % of clean rows, and a capped goal lead does not cap the lag), the
+# overload cut-out and the stall (those are faults: ServoModel above), the jaw (contact dependent).
+# ======================================================================================================================================================================================================
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class TrackingParams:
+    grav_rad_per_nm: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    vel_tau_s: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    vel_ema_s: tuple = (0.1, 0.1, 0.1, 0.1, 0.1)
+    play0_rad: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    play_per_nm: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    max_gap_s: float = 0.5                 # a step longer than this (a pause between plans) is treated as 0.5 s for the filters
+
+    def arrays(self):
+        return tuple(np.asarray(getattr(self, k), float) for k in ("grav_rad_per_nm", "vel_tau_s", "vel_ema_s", "play0_rad", "play_per_nm"))
+
+
+class TrackingState:
+    """Streaming form of the model: `lag(q5, tau5, dt)` -> the expected standing + dynamic lag (cmd - measured, rad) of the five arm joints at this tick. One instance per arm; `reset` between independent streams."""
+
+    def __init__(self, params: TrackingParams):
+        self.p = params
+        self.reset()
+
+    def reset(self):
+        self.prev = None
+        self.v = np.zeros(5)
+        self.stuck = None
+
+    def lag(self, q5, tau5, dt):
+        g, a, tv, w0, w1 = self.p.arrays()
+        q5 = np.asarray(q5, float)[:5]
+        tau5 = np.asarray(tau5, float)[:5]
+        if self.prev is None:
+            self.stuck = q5.copy()
+        else:
+            dt = min(max(float(dt), 1e-4), self.p.max_gap_s)
+            self.v = self.v + (1.0 - np.exp(-dt / tv)) * ((q5 - self.prev) / dt - self.v)
+        self.prev = q5.copy()
+        h = w0 + w1 * np.abs(tau5)
+        self.stuck = np.minimum(np.maximum(self.stuck, q5 - h), q5 + h)
+        return (q5 - self.stuck) + g * tau5 + a * self.v
+
+
+def tracking_components(t, c, tau, vel_ema_s, play0, play_per_nm, max_gap_s=0.5):
+    """One joint, scalar loops (fast): -> (hysteresis offset c - p, filtered command speed v), both (n,). lag = offset + grav * tau + vel_tau * v, so the fit can solve grav and vel_tau linearly."""
+    n = len(t)
+    c = np.asarray(c, float).tolist(); tau = np.asarray(tau, float).tolist(); t = np.asarray(t, float).tolist()
+    off, vv = [0.0] * n, [0.0] * n
+    p = c[0]
+    v = 0.0
+    for i in range(n):
+        if i:
+            dt = min(max(t[i] - t[i - 1], 1e-4), max_gap_s)
+            v += (1.0 - math.exp(-dt / vel_ema_s)) * ((c[i] - c[i - 1]) / dt - v)
+        h = play0 + play_per_nm * abs(tau[i])
+        lo, hi = c[i] - h, c[i] + h
+        p = lo if p < lo else (hi if p > hi else p)
+        off[i], vv[i] = c[i] - p, v
+    return np.array(off), np.array(vv)
+
+
+def tracking_lag_series(t, cmd5, tau5, params: TrackingParams):
+    """Batch form: lag (cmd - measured, rad, (n, 5)) of a command stream with sample times t (s, (n,)) and the gravity torque at each command pose tau5 (n, 5). The same arithmetic as TrackingState (tested equal)."""
+    cmd5, tau5 = np.asarray(cmd5, float), np.asarray(tau5, float)
+    g, a, tv, w0, w1 = params.arrays()
+    out = np.zeros((len(t), 5))
+    for j in range(5):
+        off, v = tracking_components(t, cmd5[:, j], tau5[:, j], tv[j], w0[j], w1[j], params.max_gap_s)
+        out[:, j] = off + g[j] * tau5[:, j] + a[j] * v
+    return out
