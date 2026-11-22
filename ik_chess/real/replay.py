@@ -192,16 +192,10 @@ class Replayer:
                 _, hold, label = ck[pending.pop(0)]
                 self.sleep(0.4)
                 jaw = float(self.d.read_q()[5])
-                # holding = the jaw stalled clearly short of where it was told to close. The twin's stall angle `hold`
-                # alone is not a reliable reference: on 2026-11-21 15:24 the real jaw held the queen at -3.1 deg, 0.8 deg
-                # PAST the twin's -2.3 (pads, percent gripper mapping), and "hold + margin" called it a miss. Misses
-                # closed to -9.4 (the command). Threshold: halfway between the twin's stall and the closing command.
-                thr = hold + self.grip_margin
-                if hold - float(q[5]) > 2 * self.grip_margin:          # the plan squeezes well past the stall
-                    thr = min(thr, 0.5 * (hold + float(q[5])))
-                # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the
-                # plan began to close (15:36: a false contact held it at 4.8 deg, 1 deg from open, and that passed;
-                # real grasps of the queen closed 7-9 deg)
+                # holding = the jaw stopped MORE THAN 2 deg SHORT of the closing command. Real data (game 1, 2026-11-21): every miss ended at -9.25 deg with the command at -9.74; every hold ended between -1.9 and -4.9. The older
+                # midpoint-between-stall-and-command rule called a round knight a miss, and the twin's own stall angle is no reference (the real jaw held the queen 0.8 deg PAST it, pads and percent gripper mapping).
+                thr = float(q[5]) + np.radians(2.0)
+                # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 checks.append((label, ok, jaw))
                 self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "

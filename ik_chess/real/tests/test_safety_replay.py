@@ -504,3 +504,20 @@ def test_stall_guard_aborts_a_stalled_joint_but_not_a_drooping_arm():
     with pytest.raises(SafetyAbort, match="stall"):
         make(d2, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=40.0).run(plan)
     assert d2.holds == 1
+
+
+@pytest.mark.parametrize("jaw_deg,holds", [(-9.25, False), (-9.4, False), (-1.9, True), (-3.1, True), (-4.9, True), (-7.8, False), (-7.6, True)])
+def test_grip_check_rule_from_the_real_game(jaw_deg, holds):
+    """Real data: every miss ended at -9.25 deg with the command at -9.74; every hold between -1.9 and -4.9; a round knight was falsely called a miss by the midpoint rule. A jaw that stopped more than 2 deg short of the
+    closing command is holding something."""
+    n = 60
+    traj = np.zeros((n, 6))
+    traj[:, 5] = np.linspace(0.6, np.radians(-9.74), n)                # the jaw closes to the command
+    plan = plan_of(traj, ck=[(n - 1, np.radians(-2.3), "grasp knight")])
+    d = MockDriver(traj[0], lag=1.0, piece_jaw=np.radians(jaw_deg))
+    r = make(d)
+    if holds:
+        r.run(plan)
+    else:
+        with pytest.raises(SafetyAbort, match="closed on nothing"):
+            r.run(plan)
