@@ -101,6 +101,9 @@ class Session:
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
+        if self.cfg.timing == "topp":
+            plan, rep_ = self.timed(plan, lim)
+            self.out(f"  timing (topp, real limits): {sum(r['T_old'] for r in rep_):.1f} s planned -> {sum(r['T_new'] for r in rep_):.1f} s over {len(rep_)} segments")
         plan, scale = retime(plan, lim, self.scale)
         if scale < self.scale - 1e-9:
             self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
@@ -109,6 +112,15 @@ class Session:
             return self.replayer.run(plan)
         finally:
             self.replayer.scale = self.scale
+
+    def timed(self, plan, lim=None):
+        """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""
+        from .timing import TimingParams, retime_plan
+        lim = lim or self.base_lim
+        vmax = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
+        prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, pace_mm=self.cfg.pace_mm, pace_floor_mm=self.cfg.pace_floor_mm,
+                           dev_safety=self.cfg.timing_dev_safety, uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
+        return retime_plan(plan, self.twin, prm)
 
     def at_home(self, q=None):
         q = self.q_now() if q is None else q

@@ -88,7 +88,7 @@ def _interval_norm(u, h, A):
 class PathLimits:
     """Everything that depends on the geometric path only (not on the time law), on a grid of n points."""
 
-    def __init__(self, sp, S, tm, fk, vmax, held: HeldPiece = None, clear_fn=None, n=None, tau_frac=1.0, kind=None):
+    def __init__(self, sp, S, tm, fk, vmax, held: HeldPiece = None, clear_fn=None, n=None, tau_frac=1.0, kind=None, acc_max=None, vcap_fn=None):
         if held is not None and held.axis_a is None:
             raise ValueError(f"no measured slip limit for a {held.typ} at jaw mu {held.mu}: run scripts/grip_probe.py and merge it into assets/slip_table.json")
         n = int(n or np.clip(S / 0.004, 120, 400))
@@ -116,6 +116,7 @@ class PathLimits:
         self.static_over = float((np.abs(c) > tm.limit).any(1).mean())
         self.vcap = (vmax[:5][None, :] / np.maximum(np.abs(dq), 1e-9)).min(1)
         self.dq = dq
+        self.ddq = ddq
         # ---- Cartesian quantities ----
         P = np.empty((n, 3)); Rm = np.empty((n, 3, 3))
         for k in range(n):
@@ -128,6 +129,9 @@ class PathLimits:
         if clear_fn is not None:
             self.near = np.asarray(clear_fn(q), float) < NEAR_CLEAR
             self.vcap = np.where(self.near, np.minimum(self.vcap, V_NEAR / np.maximum(spd_tcp, 1e-9)), self.vcap)
+        self.acc_max = None if acc_max is None else np.asarray(acc_max, float)[:5]      # per-joint acceleration caps (rad/s2): |q'' sdd + q''' sd^2| <= a_j (the real arm: #147)
+        if vcap_fn is not None:                         # extra speed cap along the path (the real arm: the clearance-aware servo-lag term): vcap_fn(q (n,6), dq (n,5), P (n,3), s (n,)) -> (n,) in s-units per second
+            self.vcap = np.minimum(self.vcap, np.asarray(vcap_fn(q, dq, P, self.s), float))
         if kind == "retreat" and RETREAT_V > 0:        # the open jaws are still beside the piece just put down (0.5 mm drags in the final 20-ply game): leave it slowly
             lift = (P[:, 2] - P[0, 2]) < RETREAT_H
             self.vcap = np.where(lift, np.minimum(self.vcap, RETREAT_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
@@ -170,6 +174,11 @@ class PathLimits:
         for i in range(5):
             l_, h_ = _interval_lin(self.A[sl][:, i], -lim[:, i] - rest[:, i], lim[:, i] - rest[:, i])
             lo, hi = np.maximum(lo, l_), np.minimum(hi, h_)
+        if self.acc_max is not None:
+            for i in range(5):
+                if self.acc_max[i] > 0:
+                    l_, h_ = _interval_lin(self.dq[sl][:, i], -self.acc_max[i] * frac - self.ddq[sl][:, i] * sd ** 2, self.acc_max[i] * frac - self.ddq[sl][:, i] * sd ** 2)
+                    lo, hi = np.maximum(lo, l_), np.minimum(hi, h_)
         hp = self.held
         if hp is not None:
             for ai in range(3):
@@ -250,9 +259,9 @@ def binding(pl: PathLimits, t, s, q=None):
     return out
 
 
-def plan(sp, S, tm, fk, vmax, held=None, clear_fn=None, dt=0.02, tau_frac=1.0, max_iter=6, kind=None):
+def plan(sp, S, tm, fk, vmax, held=None, clear_fn=None, dt=0.02, tau_frac=1.0, max_iter=6, kind=None, acc_max=None, vcap_fn=None):
     """-> (t (M,), q (M,6), info dict). Shrinks the budget until the smoothed stream passes the exact check (torque from finite differences of the stream)."""
-    pl = PathLimits(sp, S, tm, fk, vmax, held, clear_fn, tau_frac=tau_frac, kind=kind)
+    pl = PathLimits(sp, S, tm, fk, vmax, held, clear_fn, tau_frac=tau_frac, kind=kind, acc_max=acc_max, vcap_fn=vcap_fn)
     frac = 1.0
     for it in range(max_iter):
         v, t = pl.profile() if frac == 1.0 else _scaled_profile(pl, frac)
