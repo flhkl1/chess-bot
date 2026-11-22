@@ -22,6 +22,24 @@ per-square view weights w[v,64] in (0,1], 1 = full weight):
 The class prior (training prior, ~50% empty) is divided out of every view before multiplying, otherwise N views count it N times.
 tau (<=1) tempers each likelihood ratio because views of one square share lighting and appearance and are not independent;
 tau is fitted, and fused board_conf calibration is checked, on real synchronised overhead/side/wrist frames (release data-20261121).
+
+Addendum 2026-11-22 (percep-probe requests, approved by main)
+  * read_views([(image, camera, w[64] in 0..1), ...], boards=None): ONE fusion implementation, owned here. The per-view tempering
+    exponent tau_cam is multiplied by w per square (w=0 -> no information). w is the probe's geometry prediction (in frame, expected
+    occlusion by neighbours under current beliefs, px per square, elevation); `visible` stays the reader's own verdict and is
+    combined as w_eff = w * visible. tau_cam is fitted here per camera on synchronised real frames.
+  * read_view(image, 'wrist', board_pose=given): pose-driven mode, R,t in SQUARE UNITS (a1 corner at 0,0, x files, y ranks, z up),
+    camera<-board. No board finding (a wrist frame sees ~2x2..4x4 squares, never four corners). Squares whose cell is outside the
+    frame get uniform rows and visible=False. Hand-eye error is ~2.8 mm (~6.4 px, ~10% of a square): crops are cut with PADDING
+    (>= 0.25 square each side) and the reader is trained with matching jitter so the padding is calibrated, not just hoped for.
+  * PRIOR: probs ARE posteriors that contain the class prior of the training set. The vector is published as READER_PRIOR
+    (read_view.PRIOR, 13 floats, ~0.50 empty) and stored next to the checkpoint; read_views divides it out once per extra view.
+  * Tail calibration reported per camera and per elevation bin (<45, 45-60, >=60 deg) and wrist range 5-15 cm: P(correct | p>0.99)
+    per square, and board-level: of fused boards with board_conf>=0.99 the fraction exactly right, with Clopper-Pearson bounds.
+  * Evaluation includes illegal and arbitrary boards (no kings, nine queens, pawns on the back rank, one-colour boards, empty
+    board). The reader has NO colour-count, king-count or legality prior: the new head is a direct per-square 13-class softmax, not
+    the old 2-means side clustering (which ASSUMES two sides are present: a one-colour board always gets some pieces labelled
+    as the other side). Both are measured below in the baseline, as the reason for the change.
 """
 from dataclasses import dataclass, field
 
@@ -53,3 +71,12 @@ def fuse(prob_views, prior, tau=1.0, weights=None, eps=1e-9):
     logp -= logp.max(1, keepdims=True)
     q = np.exp(logp)
     return q / q.sum(1, keepdims=True)
+
+
+PRIOR = np.array([0.5] + [0.5 / 12] * 12)  # placeholder until the real training prior is stored with the checkpoint
+
+
+def read_views(views, boards=None, prior=PRIOR, tau=None):
+    """views: list of (image, camera, w[64]) or (image, camera, w, board_pose). Not wired to a model yet (PR #173 in progress);
+    the fusion maths is `fuse`."""
+    raise NotImplementedError("reader model not trained yet; see PR #173")
