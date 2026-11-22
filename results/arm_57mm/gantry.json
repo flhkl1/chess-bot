@@ -1,0 +1,122 @@
+[
+ {
+  "kind": "side",
+  "H": 0,
+  "tau": 15,
+  "travel_mm": null,
+  "y0": null,
+  "y1": null
+ },
+ {
+  "kind": "behind",
+  "H": 0,
+  "tau": 15,
+  "travel_mm": null,
+  "y0": null,
+  "y1": null
+ },
+ {
+  "kind": "boom",
+  "H": 135,
+  "tau": 15,
+  "travel_mm": 120.0,
+  "y0": -280.0,
+  "y1": -160.0
+ },
+ {
+  "kind": "boom",
+  "H": 150,
+  "tau": 15,
+  "travel_mm": 130.0,
+  "y0": -280.0,
+  "y1": -150.0
+ },
+ {
+  "kind": "boom",
+  "H": 170,
+  "tau": 15,
+  "travel_mm": 130.0,
+  "y0": -280.0,
+  "y1": -150.0
+ },
+ {
+  "kind": "side",
+  "H": 0,
+  "tau": 30,
+  "travel_mm": null,
+  "y0": null,
+  "y1": null
+ },
+ {
+  "kind": "behind",
+  "H": 0,
+  "tau": 30,
+  "travel_mm": null,
+  "y0": null,
+  "y1": null
+ },
+ {
+  "kind": "boom",
+  "H": 135,
+  "tau": 30,
+  "travel_mm": 80.0,
+  "y0": -280.0,
+  "y1": -200.0
+ },
+ {
+  "kind": "boom",
+  "H": 150,
+  "tau": 30,
+  "travel_mm": 90.0,
+  "y0": -280.0,
+  "y1": -190.0
+ },
+ {
+  "kind": "boom",
+  "H": 170,
+  "tau": 30,
+  "travel_mm": 110.0,
+  "y0": -280.0,
+  "y1": -170.0
+ },
+ {
+  "kind": "side",
+  "H": 0,
+  "tau": 45,
+  "travel_mm": null,
+  "y0": null,
+  "y1": null
+ },
+ {
+  "kind": "behind",
+  "H": 0,
+  "tau": 45,
+  "travel_mm": null,
+  "y0": null,
+  "y1": null
+ },
+ {
+  "kind": "boom",
+  "H": 135,
+  "tau": 45,
+  "travel_mm": 50.0,
+  "y0": -280.0,
+  "y1": -230.0
+ },
+ {
+  "kind": "boom",
+  "H": 150,
+  "tau": 45,
+  "travel_mm": 70.0,
+  "y0": -280.0,
+  "y1": -210.0
+ },
+ {
+  "kind": "boom",
+  "H": 170,
+  "tau": 45,
+  "travel_mm": 110.0,
+  "y0": -280.0,
+  "y1": -170.0
+ }
+]

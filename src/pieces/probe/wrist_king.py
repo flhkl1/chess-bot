@@ -28,7 +28,7 @@ def frame_state(ep, tag):
     d = pq.read_table(f"{R}/data/chunk-000/file-{m['data/file_index']:03d}.parquet", columns=["episode_index", "language_persistent", "observation.state", "frame_index"]).to_pandas()
     e = d[d.episode_index == ep]
     marks = {s["content"].split()[0] + s["content"].split()[1]: s["timestamp"] for s in e["language_persistent"].iloc[0]}
-    base = marks["Pickup"] if TAGS[tag][0] == 0 else marks["Carry"]
+    base = next(v for k, v in marks.items() if k.startswith("Pickup" if TAGS[tag][0] == 0 else "Carry"))  # same key rule as wrist_frames.py
     t = max(base + TAGS[tag][1], 0)
     i = min(int(round(t * 30)), len(e) - 1)
     deg = np.asarray(e["observation.state"].iloc[i], float)

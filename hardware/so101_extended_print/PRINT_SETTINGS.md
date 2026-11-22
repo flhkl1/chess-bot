@@ -7,7 +7,7 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 
 | Setting | Value | Why / source |
 | --- | --- | --- |
-| Material | **PLA (PLA+ is what upstream tested)** | Upstream: "Material: PLA+". PLA is stiffer than PETG, which matters for 190 mm levers; the arm sits indoors, so heat creep is not an issue. PETG is a fallback if PLA is unavailable, but it strings, and it shrinks the servo pockets more, so re-run the fit gauge first. |
+| Material | **PLA (PLA+ is what upstream tested)** | Upstream: "Material: PLA+". PLA is stiffer than PETG, which matters for 260 mm levers; the arm sits indoors, so heat creep is not an issue. PETG is a fallback if PLA is unavailable, but it strings, and it shrinks the servo pockets more, so re-run the fit gauge first. |
 | Nozzle | 0.4 mm (both Supernode printers) | Upstream: 0.4 mm at 0.2 mm layers, or 0.6 mm at 0.4 mm |
 | Layer height | **0.20 mm** | upstream |
 | Walls / perimeters | **4** (upstream does not say; Orca default is 2) | Our addition. The screw bosses and servo pockets are thin; 4 walls make them solid. Costs a little filament. |
@@ -16,6 +16,7 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 | Supports | **Yes, tree (Orca "tree(auto)"), overhang threshold 45 degrees, support everywhere (not just build plate)**. In PrusaSlicer: Supports on, "Everywhere", threshold 45 | Upstream: "supports everywhere but ignore slopes greater than 45 degrees to the horizontal" |
 | Supports in screw holes | **None in the horizontal screw holes** | Upstream: "no supports in the screw holes with horizontal axes". The CLI cannot do this for you. In the slicer paint a support blocker over each small horizontal hole, or clear the holes afterwards with a 2.5 mm drill bit by hand. |
 | Brim | none | big flat first layer. If a corner lifts (PLA, cold bed, draught), add a 5 mm brim. |
+| PETG | only for small parts that sit next to hot servos (a servo case reaches 60-70 C near stall; PLA softens at about 55-60 C), not for the links | PETG has E of about 1.9 GPa and deflects about 1.6x more than PLA, so it is the wrong choice for the long plates (57 mm study, #31) |
 | Orientation | as in `stl/` (the renders in `results/print_kit/feh/`), already on the bed | Stock parts: orientation taken from upstream's own print file. Long links: laid flat on the 24.5 mm face; our script picked the face with the least overhang. |
 | Bed adhesion | X1C textured PEI: nothing. MK3S+ smooth sheet: thin glue stick (upstream suggests it) | |
 | Cooling / speed | printer defaults for PLA | |
@@ -24,8 +25,8 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 
 - Open the front door and take the lid off for PLA (an enclosed hot chamber can soften and warp PLA; tree supports need clean cooling).
 - Hardened-steel 0.4 mm nozzle, fine for PLA.
-- Easiest route: open `slicer/bambu_x1c/1a_follower_links.3mf` (`1b_leader_links.3mf` is the same plate for the leader) in OrcaSlicer (or Bambu Studio) on the Fabrication PC, check that the profile says X1C 0.4 nozzle and PLA, slice again, send.
-  If Bambu Studio complains about the Orca 3MF, import `stl/new_extended/*.stl` instead and apply the table above.
+- Easiest route: open `slicer/bambu_x1c/1_upper_arm_plus140.3mf` (and `1_forearm_plus150.3mf`) in OrcaSlicer (or Bambu Studio) on the Fabrication PC, check that the profile says X1C 0.4 nozzle and PLA, slice again, send.
+  If Bambu Studio complains about the Orca 3MF, import `stl/long_arm/*.stl` instead and apply the table above.
 - AMS is not needed. Single filament: use the external spool holder, or a spool in AMS slot 1 (you must tell the printer the filament type).
 
 ## Prusa MK3S+ at Supernode (fallback)
@@ -45,7 +46,7 @@ STS3215 servos are a press fit in the pockets. Printers differ by +/-0.1 mm, whi
 
 ## Warping / tolerance notes
 
-- The links are 181-192 mm of flat PLA: expect a tiny curl at the ends on a cold or dirty plate. Wash the plate with dish soap and water, dry it, and do not touch the print area.
+- The links are 281-282 mm of flat PLA, laid diagonally on the bed: expect a tiny curl at the ends on a cold or dirty plate. Wash the plate with dish soap and water, dry it, and do not touch the print area.
 - Pockets print slightly small and holes slightly small in most FDM: the screw holes may need a quick pass with a 2.0 / 3.0 mm drill bit by hand.
 - Remove supports from the servo pocket and the cable tunnel with flush cutters, and test-fit a servo before assembling anything else.
 - Do not sand the servo pockets until after the gauge test says they need it.

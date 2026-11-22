@@ -51,6 +51,21 @@ def _load_mesh_sets():
 
 MESH_SETS = _load_mesh_sets()        # real Staunton meshes (profiles for collision, the mesh itself as visual)
 PIECE_SETS.update(MESH_SETS)
+MAX_KING_HEIGHT = 0.095     # m: default cap (FIDE C.02 king 78-102 mm); the 116 mm king of the old 1.84x scale made castling infeasible near the robot base
+SET_KING_HEIGHT = {}      # set name -> absolute king height (m) at which the set is built; absent: scale with the square (square / DEFAULT.square)
+
+
+def register_piece_set(name, profiles, king_height_m=None):
+    """Registry hook for new piece sets. `profiles` = {king|queen|rook|bishop|knight|pawn: dict(h=height m at scale 1, mass=kg, r=[slice radii])}
+    in the Kripner format (5 mm slices from the base); `king_height_m` = the set's real king height (FIDE C.02: 78-102 mm): the piece scale is then
+    king_height_m / profiles['king']['h'], independent of the board's square size. Select it with layout_for(..., piece_set=name)."""
+    PIECE_SETS[name] = profiles
+    if king_height_m:
+        SET_KING_HEIGHT[name] = float(king_height_m)
+
+
+from . import piece_sets as _piece_sets      # realistic dimensioned sets (assets/piece_sets.json)
+_piece_sets.register(PIECE_SETS, SET_KING_HEIGHT)   # also pins each set to its real king height (layout_for then never rescales it)
 
 
 def register_piece_profiles(path) -> str:
@@ -86,20 +101,23 @@ class Layout:
     square: float = 0.0309
     hinge_gap: float = 0.0             # folding board: extra gap between ranks 4 and 5 (each half moves out by half of it)
     board_thick: float = 0.0235
-    border: float = 0.0235             # slab margin outside the 8x8
+    border: float = 0.0235             # slab margin outside the 8x8 (real boards: ~15-50 mm; 25 mm on 57 mm tournament vinyl)
+    border_lip: float = 0.0            # height of the border above the playing surface (0 = flush; wooden boards ~2-4 mm)
     piece_scale: float = 1.0
     piece_set: str = "kripner"
     robots: tuple = ((0.0, 0.0, 0.0),)
     arm_raise: float = 0.0055          # height of the arm's base above the table the board stands on (Kripner: cam-stand plate)
     robot_white: tuple = (False,)
+    scene_tilt: tuple = ()             # 9 numbers (row-major 3x3 R): the scene is the REAL frame rotated by R about `tilt_center`, so the (tilted) board is flat here; the ARM is mounted tilted by R (empty = flat board)
+    tilt_center: tuple = (0.0, 0.0, 0.0)
     # graveyard trays: per robot, 2 sides x tray_cols x tray_rows slots (slot 0 = spare queen)
     tray_pitch: float = 0.033
     tray_cols: int = 3
-    tray_rows: int = 3
+    tray_rows: int = 2
     tray_gap: float = 0.02             # from the board slab edge to the first tray column edge
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
-    clock_yaw_deg: float = 0.0
+    clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
     clock_size: tuple = (0.100, 0.040, 0.035)   # long, short, height
     button_dx: float = 0.026           # buttons at +-button_dx along the long axis (white at -)
     button_travel: float = 0.006
@@ -207,9 +225,18 @@ class Layout:
 
     # ---- clock -------------------------------------------------------------------------------
     def button_xy(self, color_white: bool) -> np.ndarray:
-        """Button pressed by the player who just moved (White's button when White moved)."""
-        dx = -self.button_dx if color_white else self.button_dx
+        """Button pressed by the player who just moved. The clock's long axis runs from robot 0's end (local -x) to the
+        opponent's end (local +x); each colour's button sits at the end of the robot that plays that colour (robot 0's
+        colour: near end)."""
+        near = color_white == self.robot_white[0]
+        dx = -self.button_dx if near else self.button_dx
         return np.asarray(self.clock_center, float) + _rot2(self.clock_yaw_deg) @ np.array([dx, 0.0])
+
+    def clock_half_extents(self):
+        """(hx, hy) world half sizes of the (axis-aligned) clock body."""
+        a = abs(np.sin(np.deg2rad(self.clock_yaw_deg)))
+        l, s = self.clock_size[0] / 2, self.clock_size[1] / 2
+        return (l * (1 - a) + s * a, s * (1 - a) + l * a)
 
     @property
     def button_top(self) -> float:
@@ -262,15 +289,32 @@ class Layout:
 DEFAULT = Layout()
 
 
-def layout_for(square: float, arm: str = "stock", near_gap: float | None = None, two_robots: bool = False,
+ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+
+
+def default_square(arm) -> float:
+    """Largest all-green (every square <= 15 deg tilt) board for the arm, from the reach gate: short 30 mm, extended 40 mm, long 57 mm."""
+    from .scene import arm_name
+    a = arm_name(arm)
+    if a.startswith("ext:"):                      # parametric arm: the 57 mm class needs dU + dF >= ~250 mm
+        dU, dF = (float(x) for x in a[4:].split(","))
+        return 0.057 if dU + dF >= 250 else (0.040 if dU + dF >= 100 else 0.030)
+    return {"stock": 0.030, "extended": 0.040, "long": 0.057, "long_fallback30": 0.057}.get(a, 0.040)
+
+
+def layout_for(square: float, arm="short", near_gap: float | None = None, two_robots: bool = False,
                robot_white: bool = False, border: float = 0.015, **kw) -> Layout:
     """Board of `square` metres with pieces scaled to match. The pan axis is 38.8 mm ahead of the arm origin and the board's
     near playing-area edge `near_gap` beyond it (centre y = 0.0388 + near_gap + 4 s). Trays sit beside the board; the
     clock sits between the two tray blocks on the +X side at the board's mid line, reachable from both sides.
     `robot_white`: colour of robot 0 (board yaw 180 when True so that rank 1 is nearest). two_robots: robot 1 opposite."""
     s = square / DEFAULT.square
-    near_gap = 0.080 if near_gap is None else near_gap   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
-    cy = DEFAULT.center[1] if arm == "stock" else 0.0388 + near_gap + 4 * square
+    from .scene import arm_name
+    an = arm_name(arm)
+    long_arm = an.startswith('ext:') and sum(float(x) for x in an[4:].split(',')) >= 250
+    near_gap = ARM_NEAR_GAP.get(an, (0.100 if border <= 0.040 else 0.113) if long_arm else 0.080) if near_gap is None else near_gap   # long arms: 100 mm (113 mm for borders 41-51 mm): arm agent #53, keeps the shoulder spring taut on rank 1   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
+    near_gap = max(near_gap, border + 0.050)           # pan axis >= border + 50 mm from the PLAYING area (housing ~40 mm radius + margin, arm agent's rule)
+    cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1
     cols = 3
     xin = 4 * square + border + 0.02
@@ -279,11 +323,17 @@ def layout_for(square: float, arm: str = "stock", near_gap: float | None = None,
     if two_robots:
         robots = ((0.0, 0.0, 0.0), (0.0, 2 * cy, 180.0))
         rw = (robot_white, not robot_white)
-    cs = (0.100, min(0.040, square), 0.035)
+    gap = 8 * square - 4 * pitch - 0.02                  # free length along Y between the two tray blocks (2 rows each, 5 mm margins)
+    cl = float(min(0.100, gap - 0.004))
+    cs = (cl, 0.040, 0.035)
     cc = (xin + cols * pitch / 2, cy)
-    lay = DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=3,
-                        border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs,
+    lay = DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=2,
+                        border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs, button_dx=cl / 2 - 0.022, clock_yaw_deg=90.0,
                         yaw_deg=180.0 if robot_white else 0.0)
     lay = lay.with_(**kw) if kw else lay
-    cs = lay.clock_size
-    return lay.with_(clock_size=(cs[0], min(cs[1], square), cs[2]))     # the clock must fit between the two tray blocks
+    ps = lay.piece_set
+    if ps in SET_KING_HEIGHT:                  # per-set piece scale from the set's real king height
+        lay = lay.with_(piece_scale=SET_KING_HEIGHT[ps] / PIECE_SETS[ps]["king"]["h"])
+    else:                                      # default: pieces scale with the square, but a king is never taller than a FIDE-like 95 mm
+        lay = lay.with_(piece_scale=min(lay.piece_scale, MAX_KING_HEIGHT / PIECE_SETS[ps]["king"]["h"]))
+    return lay

@@ -1,0 +1,1721 @@
+{
+ "plates": {
+  "K0 free-standing": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "SF": 0.2780809848271161,
+    "tip": 0.2780809848271161,
+    "slide": 1000000000000.0,
+    "PASS": false
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "SF": 0.2669712161043046,
+    "tip": 0.37929517165360294,
+    "slide": 0.2669712161043046,
+    "PASS": false
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "SF": 0.2105952278911583,
+    "tip": 0.403231771997739,
+    "slide": 0.2105952278911583,
+    "PASS": false
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "SF": 0.013064083606205968,
+    "tip": 0.09172666291777828,
+    "slide": 0.013064083606205968,
+    "PASS": false
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "SF": 0.007414170979672536,
+    "tip": 0.0738162195269308,
+    "slide": 0.007414170979672536,
+    "PASS": false
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "SF": 2.473076512641381e-12,
+    "tip": 0.02032680354582681,
+    "slide": 2.473076512641381e-12,
+    "PASS": false
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "SF": 2.473076512641381e-12,
+    "tip": 0.02032680354582681,
+    "slide": 2.473076512641381e-12,
+    "PASS": false
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "SF": 3.4945411782077927e-12,
+    "tip": 0.02734276018616661,
+    "slide": 3.4945411782077927e-12,
+    "PASS": false
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "SF": 0.3352478988373846,
+    "tip": 0.3352478988373846,
+    "slide": 1000000000000.0,
+    "PASS": false
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "SF": 1.0616283031667742e-12,
+    "tip": 0.026206322459018046,
+    "slide": 1.0616283031667742e-12,
+    "PASS": false
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "SF": 3.538761010555914e-13,
+    "tip": 0.008852987470831752,
+    "slide": 3.538761010555914e-13,
+    "PASS": false
+   }
+  },
+  "K3a 2 rear spring clamps (61 N)": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 22.662568206479857,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 2.365015881710601,
+    "util": 3.508322549779455e-16,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 6.334869777555736,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 8.230420394378493,
+    "util": 0.2705127050329232,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 6.12166978434282,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 8.411448438338823,
+    "util": 0.33623703686652495,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 313.066592457303,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.30466989012351237,
+    "util": 2.1306128808452427,
+    "PASS": false
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 372.4307598107918,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.2586144773292294,
+    "util": 2.2300511933011493,
+    "PASS": false
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 1285.7132535954454,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.05832386138884535,
+    "util": 4.166511756910905,
+    "PASS": false
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 1721.0444698021104,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.05832386138884535,
+    "util": 5.55534900921454,
+    "PASS": false
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 1155.9513002234755,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.08634420451294202,
+    "util": 3.8504428926891165,
+    "PASS": false
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 10.429809742436216,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 3.447867502013217,
+    "util": 4.3854031872243184e-16,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 1267.0761207028645,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.0788909589599689,
+    "util": 11.639488588124907,
+    "PASS": false
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 3098.138637828878,
+    "cap": 30.5,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.024426028617176274,
+    "util": 26.188849323281044,
+    "PASS": false
+   }
+  },
+  "K3b 2 rear C-clamps (500 N)": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 22.662568206479857,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 24.231229327397894,
+    "util": 2.2362620257960685e-17,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 6.334869777555736,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 123.82557364813614,
+    "util": 0.01724292111620488,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 6.12166978434282,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 126.54911634895592,
+    "util": 0.021432297245818244,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 313.066592457303,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 3.1215545036408856,
+    "util": 0.13216937876155568,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 372.4307598107918,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 2.6496848312989543,
+    "util": 0.13738795973008763,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 1285.7132535954454,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.5975684440437152,
+    "util": 0.2541572171735214,
+    "PASS": false
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 1721.0444698021104,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.5975684440437152,
+    "util": 0.33887628956469523,
+    "PASS": false
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 1155.9513002234755,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.884656309001844,
+    "util": 0.2348770164558439,
+    "PASS": false
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 10.429809742436216,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 35.325795812980516,
+    "util": 2.7953275322450857e-17,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 1267.0761207028645,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.8082926348192958,
+    "util": 0.7100088038810841,
+    "PASS": false
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 3098.138637828878,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.2502616179271846,
+    "util": 1.5975198087324396,
+    "PASS": false
+   }
+  },
+  "K3c desk corner: 2 rear + 2 side C-clamps (500 N)": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 13.840926912269081,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 81.65326698836166,
+    "util": 1.1197657225866561e-17,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 6.334869777555736,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 143.52229837721092,
+    "util": 0.008634065149998942,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 6.12166978434282,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 146.67907041253284,
+    "util": 0.010731815652779959,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 62.355623981025964,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 21.565907029136017,
+    "util": 0.06612107717447482,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 79.77429597055821,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 17.058784562578893,
+    "util": 0.06871620967778308,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 250.87087875033083,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 4.186789574600622,
+    "util": 0.12707860858679246,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 335.81355508333866,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 4.186789574600622,
+    "util": 0.16943814478238994,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 225.5514732143367,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 6.198235279242139,
+    "util": 0.1174385082279513,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 10.429809742436216,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 101.5464030104175,
+    "util": 1.3997071532333204e-17,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 247.2343650151931,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 5.6632026179085315,
+    "util": 0.3550044019406307,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 604.5148561617324,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.7534271484783577,
+    "util": 0.7987599043664193,
+    "PASS": false
+   }
+  },
+  "K4a 4 corner #8 wood screws": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 8.789173250720234,
+    "cap": 250.0,
+    "shear": 2.9906523022548096e-15,
+    "cap_lat": 250.0,
+    "SF_at_cap": 53.51548597327166,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 6.065033553415813,
+    "cap": 250.0,
+    "shear": 2.3905924395312215,
+    "cap_lat": 250.0,
+    "SF_at_cap": 72.99371962084173,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 5.620743079158,
+    "cap": 250.0,
+    "shear": 2.947644978533164,
+    "cap_lat": 250.0,
+    "SF_at_cap": 77.60021510186432,
+    "util": null,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 29.529193422674744,
+    "cap": 250.0,
+    "shear": 18.254059297830104,
+    "cap_lat": 250.0,
+    "SF_at_cap": 17.652400597628773,
+    "util": null,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 37.03842566409591,
+    "cap": 250.0,
+    "shear": 18.993378296936477,
+    "cap_lat": 250.0,
+    "SF_at_cap": 14.205613027260132,
+    "util": null,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 111.8011524865605,
+    "cap": 250.0,
+    "shear": 35.97233507967329,
+    "cap_lat": 250.0,
+    "SF_at_cap": 3.612514193711517,
+    "util": null,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 149.65604085235745,
+    "cap": 250.0,
+    "shear": 47.96311343956439,
+    "cap_lat": 250.0,
+    "SF_at_cap": 3.612514193711517,
+    "util": null,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 102.40375300652612,
+    "cap": 250.0,
+    "shear": 32.98503577874475,
+    "cap_lat": 250.0,
+    "SF_at_cap": 5.26199624948482,
+    "util": null,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 7.048392871072218,
+    "cap": 250.0,
+    "shear": 3.738315377818512e-15,
+    "cap_lat": 250.0,
+    "SF_at_cap": 64.51701197388525,
+    "util": null,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 110.18053223503172,
+    "cap": 250.0,
+    "shear": 96.34099086288082,
+    "cap_lat": 250.0,
+    "SF_at_cap": 4.886417020614253,
+    "util": null,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 269.4033598112068,
+    "cap": 250.0,
+    "shear": 216.76722944148185,
+    "cap_lat": 250.0,
+    "SF_at_cap": 1.51292066359017,
+    "util": null,
+    "PASS": false
+   }
+  },
+  "K4b 4 corner M4 inserts": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 8.789173250720234,
+    "cap": 600.0,
+    "shear": 2.9906523022548096e-15,
+    "cap_lat": 600.0,
+    "SF_at_cap": 128.04785295709402,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 6.065033553415813,
+    "cap": 600.0,
+    "shear": 2.3905924395312215,
+    "cap_lat": 600.0,
+    "SF_at_cap": 174.65391384970513,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 5.620743079158,
+    "cap": 600.0,
+    "shear": 2.947644978533164,
+    "cap_lat": 600.0,
+    "SF_at_cap": 185.67599176367756,
+    "util": null,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 29.529193422674744,
+    "cap": 600.0,
+    "shear": 18.254059297830104,
+    "cap_lat": 600.0,
+    "SF_at_cap": 42.23734410622417,
+    "util": null,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 37.03842566409591,
+    "cap": 600.0,
+    "shear": 18.993378296936477,
+    "cap_lat": 600.0,
+    "SF_at_cap": 33.99012855808662,
+    "util": null,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 111.8011524865605,
+    "cap": 600.0,
+    "shear": 35.97233507967329,
+    "cap_lat": 600.0,
+    "SF_at_cap": 8.637423776491186,
+    "util": null,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 149.65604085235745,
+    "cap": 600.0,
+    "shear": 47.96311343956439,
+    "cap_lat": 600.0,
+    "SF_at_cap": 8.637423776491186,
+    "util": null,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 102.40375300652612,
+    "cap": 600.0,
+    "shear": 32.98503577874475,
+    "cap_lat": 600.0,
+    "SF_at_cap": 12.590511134502938,
+    "util": null,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 7.048392871072218,
+    "cap": 600.0,
+    "shear": 3.738315377818512e-15,
+    "cap_lat": 600.0,
+    "SF_at_cap": 154.37148167895228,
+    "util": null,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 110.18053223503172,
+    "cap": 600.0,
+    "shear": 96.34099086288082,
+    "cap_lat": 600.0,
+    "SF_at_cap": 11.683290996939183,
+    "util": null,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 269.4033598112068,
+    "cap": 600.0,
+    "shear": 216.76722944148185,
+    "cap_lat": 600.0,
+    "SF_at_cap": 3.617352406361812,
+    "util": null,
+    "PASS": true
+   }
+  },
+  "K4c 4 corner #10 x 50 screws (30 mm thread, assumed 450 N)": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 8.789173250720234,
+    "cap": 450.0,
+    "shear": 2.9906523022548096e-15,
+    "cap_lat": 400.0,
+    "SF_at_cap": 96.10540996402729,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 6.065033553415813,
+    "cap": 450.0,
+    "shear": 2.3905924395312215,
+    "cap_lat": 400.0,
+    "SF_at_cap": 131.08525918019222,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 5.620743079158,
+    "cap": 450.0,
+    "shear": 2.947644978533164,
+    "cap_lat": 400.0,
+    "SF_at_cap": 139.35780176575759,
+    "util": null,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 29.529193422674744,
+    "cap": 450.0,
+    "shear": 18.254059297830104,
+    "cap_lat": 400.0,
+    "SF_at_cap": 31.700939745397566,
+    "util": null,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 37.03842566409591,
+    "cap": 450.0,
+    "shear": 18.993378296936477,
+    "cap_lat": 400.0,
+    "SF_at_cap": 25.51105047344669,
+    "util": null,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 111.8011524865605,
+    "cap": 450.0,
+    "shear": 35.97233507967329,
+    "cap_lat": 400.0,
+    "SF_at_cap": 6.483891098157042,
+    "util": null,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 149.65604085235745,
+    "cap": 450.0,
+    "shear": 47.96311343956439,
+    "cap_lat": 400.0,
+    "SF_at_cap": 6.483891098157042,
+    "util": null,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 102.40375300652612,
+    "cap": 450.0,
+    "shear": 32.98503577874475,
+    "cap_lat": 400.0,
+    "SF_at_cap": 9.449719040923744,
+    "util": null,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 7.048392871072218,
+    "cap": 450.0,
+    "shear": 3.738315377818512e-15,
+    "cap_lat": 400.0,
+    "SF_at_cap": 115.86242323392354,
+    "util": null,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 110.18053223503172,
+    "cap": 450.0,
+    "shear": 96.34099086288082,
+    "cap_lat": 400.0,
+    "SF_at_cap": 8.770345007085641,
+    "util": null,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 269.4033598112068,
+    "cap": 450.0,
+    "shear": 216.76722944148185,
+    "cap_lat": 400.0,
+    "SF_at_cap": 2.7154530880311083,
+    "util": null,
+    "PASS": true
+   }
+  },
+  "K4d 6 #8 screws (corners + front/rear midpoints)": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 6.168239167424265,
+    "cap": 250.0,
+    "shear": 2.2094823322366192e-15,
+    "cap_lat": 250.0,
+    "SF_at_cap": 80.13418846749393,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 4.043355702277209,
+    "cap": 250.0,
+    "shear": 1.7111928999651602,
+    "cap_lat": 250.0,
+    "SF_at_cap": 109.30093184543578,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 3.747162052772,
+    "cap": 250.0,
+    "shear": 2.124827148327639,
+    "cap_lat": 250.0,
+    "SF_at_cap": 116.19870676679761,
+    "util": null,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 27.89990704963571,
+    "cap": 250.0,
+    "shear": 13.089361590479873,
+    "cap_lat": 250.0,
+    "SF_at_cap": 26.43273756498427,
+    "util": null,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 35.62217766132373,
+    "cap": 250.0,
+    "shear": 13.602431833391877,
+    "cap_lat": 250.0,
+    "SF_at_cap": 21.27151143112673,
+    "util": null,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 107.7437554830094,
+    "cap": 250.0,
+    "shear": 25.223794420938656,
+    "cap_lat": 250.0,
+    "SF_at_cap": 5.407124758989971,
+    "util": null,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 144.18877275776663,
+    "cap": 250.0,
+    "shear": 33.631725894584875,
+    "cap_lat": 250.0,
+    "SF_at_cap": 5.407124758989971,
+    "util": null,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 100.63957472688385,
+    "cap": 250.0,
+    "shear": 23.287274741975097,
+    "cap_lat": 250.0,
+    "SF_at_cap": 7.879322994134148,
+    "util": null,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 4.698928580714812,
+    "cap": 250.0,
+    "shear": 2.761852915295774e-15,
+    "cap_lat": 250.0,
+    "SF_at_cap": 96.60789401140917,
+    "util": null,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 105.13807700148826,
+    "cap": 250.0,
+    "shear": 70.09440885610607,
+    "cap_lat": 250.0,
+    "SF_at_cap": 7.313872012158872,
+    "util": null,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 252.43722492393013,
+    "cap": 250.0,
+    "shear": 157.71241992623868,
+    "cap_lat": 250.0,
+    "SF_at_cap": 2.2645034288657566,
+    "util": null,
+    "PASS": false
+   }
+  }
+ },
+ "sheets": {
+  "single 700x800 + free-standing": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "SF": 14.034008798679908,
+    "tip": 14.034008798679908,
+    "slide": 1000000000000.0,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "SF": 9.11387236277802,
+    "tip": 162.1560426115314,
+    "slide": 9.11387236277802,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "SF": 7.529533038289735,
+    "tip": 70.6515972608301,
+    "slide": 7.529533038289735,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "SF": 0.6518346527978215,
+    "tip": 3.3423192473717775,
+    "slide": 0.6518346527978215,
+    "PASS": false
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "SF": 0.6072106627495534,
+    "tip": 3.0413650508010326,
+    "slide": 0.6072106627495534,
+    "PASS": false
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "SF": 0.08540332732683857,
+    "tip": 0.5622143562186647,
+    "slide": 0.08540332732683857,
+    "PASS": false
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "SF": 0.08540332732683857,
+    "tip": 0.5622143562186647,
+    "slide": 0.08540332732683857,
+    "PASS": false
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "SF": 0.2154221158816592,
+    "tip": 0.9827216785315809,
+    "slide": 0.2154221158816592,
+    "PASS": false
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "SF": 17.324066380091523,
+    "tip": 17.324066380091523,
+    "slide": 1000000000000.0,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "SF": 0.1181362392295984,
+    "tip": 0.7744673285110739,
+    "slide": 0.1181362392295984,
+    "PASS": false
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "SF": 7.621449163340102e-13,
+    "tip": 0.2317683336086121,
+    "slide": 7.621449163340102e-13,
+    "PASS": false
+   }
+  },
+  "single 700x800 + 4 edge C-clamps 500 N": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 383.52269506084895,
+    "util": 3.5093277901285e-18,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 4431.415383509398,
+    "util": 0.003583737484732432,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1930.7734076934635,
+    "util": 0.004148313149661072,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 92.45726867547313,
+    "util": 0.04307547391576408,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 84.13209057250378,
+    "util": 0.045796482403204844,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 32.20016858096731,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 15.552315604498936,
+    "util": 0.11740360407385193,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 49.368360904284344,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 15.552315604498936,
+    "util": 0.15653813876513595,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 19.983232884645524,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 27.184645014581896,
+    "util": 0.09818975823893449,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 473.4336940226746,
+    "util": 4.3866597376606246e-18,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 30.54768395452888,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 21.423786470676237,
+    "util": 0.16492852910331396,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 105.63333497148257,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 6.411316665147563,
+    "util": 0.3758825791195725,
+    "PASS": true
+   }
+  },
+  "single 700x800 + 2 rear C-clamps 500 N": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 24.590828406170463,
+    "util": 6.891017180450906e-18,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 284.1348809228992,
+    "util": 0.007037130201112628,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 123.79793470176254,
+    "util": 0.008145747246699383,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 7.140732799691988,
+    "util": 0.08465742622841248,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 5.710174216570352,
+    "util": 0.09002450159306706,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 540.3057129158988,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.4498267032248895,
+    "util": 0.23292617998841803,
+    "PASS": false
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 941.970697146048,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.4498267032248895,
+    "util": 0.3105682399845574,
+    "PASS": false
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 532.056789340081,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.9464267462599445,
+    "util": 0.19387929673192703,
+    "PASS": false
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 30.355770027022484,
+    "util": 8.613771475563632e-18,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 559.6564494742178,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.9025496638766757,
+    "util": 0.3257035701784029,
+    "PASS": false
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 2151.765745401834,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.6202953247457688,
+    "util": 0.7517651582389573,
+    "PASS": false
+   }
+  },
+  "single 700x800 + 4 edge hooks 800 N": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 1.0726667340951623e-15,
+    "cap_lat": 800.0,
+    "SF_at_cap": 605.2159068181505,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 1.0954109201242752,
+    "cap_lat": 800.0,
+    "SF_at_cap": 6992.97098804812,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 1.2679800190702686,
+    "cap_lat": 800.0,
+    "SF_at_cap": 3046.846493953044,
+    "util": null,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 13.154716959387919,
+    "cap_lat": 800.0,
+    "SF_at_cap": 145.92623833233395,
+    "util": null,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 13.982557591034496,
+    "cap_lat": 800.0,
+    "SF_at_cap": 132.78652588552546,
+    "util": null,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 32.20016858096731,
+    "cap": 800.0,
+    "shear": 35.50782969990924,
+    "cap_lat": 800.0,
+    "SF_at_cap": 24.546376353467103,
+    "util": null,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 49.368360904284344,
+    "cap": 800.0,
+    "shear": 47.34377293321232,
+    "cap_lat": 800.0,
+    "SF_at_cap": 24.546376353467103,
+    "util": null,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 19.983232884645524,
+    "cap": 800.0,
+    "shear": 29.841759465226147,
+    "cap_lat": 800.0,
+    "SF_at_cap": 42.90579901621209,
+    "util": null,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 1.3408334176189528e-15,
+    "cap_lat": 800.0,
+    "SF_at_cap": 747.0994706082247,
+    "util": null,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 30.54768395452888,
+    "cap": 800.0,
+    "shear": 50.11767721595552,
+    "cap_lat": 800.0,
+    "SF_at_cap": 33.81337795597534,
+    "util": null,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 105.63333497148257,
+    "cap": 800.0,
+    "shear": 112.76477373589995,
+    "cap_lat": 800.0,
+    "SF_at_cap": 10.119045664070935,
+    "util": null,
+    "PASS": true
+   }
+  },
+  "single 700x800 + 4 corner screws 300 N": {
+   "follower: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 9.0781817192962e-16,
+    "cap_lat": 250.0,
+    "SF_at_cap": 235.7272205559814,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating e7-e5": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 1.0441823812423865,
+    "cap_lat": 250.0,
+    "SF_at_cap": 2723.7116471502522,
+    "util": null,
+    "PASS": true
+   },
+   "follower: operating AlphaZero": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 1.1857864063358525,
+    "cap_lat": 250.0,
+    "SF_at_cap": 1186.7246835204103,
+    "util": null,
+    "PASS": true
+   },
+   "follower: IK-limit accel (AMAX, torque-capped)": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 11.978235338409611,
+    "cap_lat": 250.0,
+    "SF_at_cap": 56.81128890423259,
+    "util": null,
+    "PASS": true
+   },
+   "follower: stall-bound accel": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 12.74945254809249,
+    "cap_lat": 250.0,
+    "SF_at_cap": 51.695800363822684,
+    "util": null,
+    "PASS": true
+   },
+   "follower: blocked TCP / stall (fault)": {
+    "SF_target": 1.5,
+    "req": 32.68076811202652,
+    "cap": 300.0,
+    "shear": 32.93246864578338,
+    "cap_lat": 250.0,
+    "SF_at_cap": 9.556275105186828,
+    "util": null,
+    "PASS": true
+   },
+   "follower: collision stall": {
+    "SF_target": 2.0,
+    "req": 50.105202111810975,
+    "cap": 300.0,
+    "shear": 43.90995819437784,
+    "cap_lat": 250.0,
+    "SF_at_cap": 9.556275105186828,
+    "util": null,
+    "PASS": true
+   },
+   "follower: human 30 N push/pull": {
+    "SF_target": 2.0,
+    "req": 20.28149009187904,
+    "cap": 300.0,
+    "shear": 27.56086211837853,
+    "cap_lat": 250.0,
+    "SF_at_cap": 16.70387568016177,
+    "util": null,
+    "PASS": true
+   },
+   "leader: static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 1.134772714912025e-15,
+    "cap_lat": 250.0,
+    "SF_at_cap": 290.98984296564146,
+    "util": null,
+    "PASS": true
+   },
+   "leader: hand 30 N": {
+    "SF_target": 2.0,
+    "req": 31.00361953593976,
+    "cap": 300.0,
+    "shear": 44.72075530942578,
+    "cap_lat": 250.0,
+    "SF_at_cap": 13.164058813810172,
+    "util": null,
+    "PASS": true
+   },
+   "leader: yank 90 N peak": {
+    "SF_target": 1.5,
+    "req": 107.20995191135545,
+    "cap": 300.0,
+    "shear": 100.62169944620803,
+    "cap_lat": 250.0,
+    "SF_at_cap": 3.9394973325319826,
+    "util": null,
+    "PASS": true
+   }
+  },
+  "two-robot 800x800 + free-standing": {
+   "follower operating AlphaZero + leader hand 30 N": {
+    "SF_target": 2.0,
+    "SF": 0.13959252998435148,
+    "tip": 0.9314709135325664,
+    "slide": 0.13959252998435148,
+    "PASS": false
+   },
+   "follower e7-e5 + leader hand 30 N": {
+    "SF_target": 2.0,
+    "SF": 0.14026488827253925,
+    "tip": 0.9369121508150188,
+    "slide": 0.14026488827253925,
+    "PASS": false
+   },
+   "follower stall + leader hand 30 N (both worst)": {
+    "SF_target": 1.5,
+    "SF": 0.022628435883394735,
+    "tip": 0.4657956125783448,
+    "slide": 0.022628435883394735,
+    "PASS": false
+   },
+   "follower human 30 N + leader yank 90 N": {
+    "SF_target": 1.5,
+    "SF": 6.479550999293167e-13,
+    "tip": 0.23438121460704808,
+    "slide": 6.479550999293167e-13,
+    "PASS": false
+   },
+   "follower static + leader static": {
+    "SF_target": 2.0,
+    "SF": 17.977914888668373,
+    "tip": 17.977914888668373,
+    "slide": 1000000000000.0,
+    "PASS": true
+   }
+  },
+  "two-robot 800x800 + 4 edge C-clamps 500 N": {
+   "follower operating AlphaZero + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 25.04544009622189,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 22.81024932511751,
+    "util": 0.1630690826334739,
+    "PASS": true
+   },
+   "follower e7-e5 + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 24.773188077749566,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 22.94349661952755,
+    "util": 0.162399473028971,
+    "PASS": true
+   },
+   "follower stall + leader hand 30 N (both worst)": {
+    "SF_target": 1.5,
+    "req": 56.58301242997238,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 11.340819534344787,
+    "util": 0.23970401724577978,
+    "PASS": true
+   },
+   "follower human 30 N + leader yank 90 N": {
+    "SF_target": 1.5,
+    "req": 122.73347311179185,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 5.739625214957098,
+    "util": 0.43847233175973394,
+    "PASS": true
+   },
+   "follower static + leader static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 440.25069918829024,
+    "util": 7.1692879354069e-18,
+    "PASS": true
+   }
+  },
+  "two-robot 800x800 + 2 rear C-clamps 500 N": {
+   "follower operating AlphaZero + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 976.7721637526528,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.4784403738221905,
+    "util": 0.3212667659180342,
+    "PASS": false
+   },
+   "follower e7-e5 + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 966.1543350322322,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 1.4870767625328327,
+    "util": 0.3199475501072123,
+    "PASS": false
+   },
+   "follower stall + leader hand 30 N (both worst)": {
+    "SF_target": 1.5,
+    "req": 1710.5912277152995,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.7912436004896877,
+    "util": 0.47719181857476217,
+    "PASS": false
+   },
+   "follower human 30 N + leader yank 90 N": {
+    "SF_target": 1.5,
+    "req": 4597.86627191266,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 0.3720123146157995,
+    "util": 0.8769446635192489,
+    "PASS": false
+   },
+   "follower static + leader static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 500.0,
+    "shear": null,
+    "cap_lat": null,
+    "SF_at_cap": 28.534734496158933,
+    "util": 1.4044964342499087e-17,
+    "PASS": true
+   }
+  },
+  "two-robot 800x800 + 4 edge hooks 800 N": {
+   "follower operating AlphaZero + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 25.04544009622189,
+    "cap": 800.0,
+    "shear": 49.673935525947584,
+    "cap_lat": 800.0,
+    "SF_at_cap": 35.93751637206847,
+    "util": null,
+    "PASS": true
+   },
+   "follower e7-e5 + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 24.773188077749566,
+    "cap": 800.0,
+    "shear": 49.46995973983003,
+    "cap_lat": 800.0,
+    "SF_at_cap": 36.14744730075507,
+    "util": null,
+    "PASS": true
+   },
+   "follower stall + leader hand 30 N (both worst)": {
+    "SF_target": 1.5,
+    "req": 56.58301242997238,
+    "cap": 800.0,
+    "shear": 72.2467397919549,
+    "cap_lat": 800.0,
+    "SF_at_cap": 17.86583388740465,
+    "util": null,
+    "PASS": true
+   },
+   "follower human 30 N + leader yank 90 N": {
+    "SF_target": 1.5,
+    "req": 122.73347311179185,
+    "cap": 800.0,
+    "shear": 131.54169952795309,
+    "cap_lat": 800.0,
+    "SF_at_cap": 9.042771615167126,
+    "util": null,
+    "PASS": true
+   },
+   "follower static + leader static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 800.0,
+    "shear": 2.1967088207503984e-15,
+    "cap_lat": 800.0,
+    "SF_at_cap": 693.6143697680633,
+    "util": null,
+    "PASS": true
+   }
+  },
+  "two-robot 800x800 + 4 corner screws 300 N": {
+   "follower operating AlphaZero + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 25.370705552016975,
+    "cap": 300.0,
+    "shear": 45.237456313843495,
+    "cap_lat": 250.0,
+    "SF_at_cap": 14.058737960483533,
+    "util": null,
+    "PASS": true
+   },
+   "follower e7-e5 + leader hand 30 N": {
+    "SF_target": 2.0,
+    "req": 25.094917793045017,
+    "cap": 300.0,
+    "shear": 45.0639228897943,
+    "cap_lat": 250.0,
+    "SF_at_cap": 14.140862832042538,
+    "util": null,
+    "PASS": true
+   },
+   "follower stall + leader hand 30 N (both worst)": {
+    "SF_target": 1.5,
+    "req": 49.40210120839605,
+    "cap": 300.0,
+    "shear": 66.72457032100557,
+    "cap_lat": 250.0,
+    "SF_at_cap": 6.99080996563821,
+    "util": null,
+    "PASS": true
+   },
+   "follower human 30 N + leader yank 90 N": {
+    "SF_target": 1.5,
+    "req": 119.4250979717575,
+    "cap": 300.0,
+    "shear": 120.22963300043519,
+    "cap_lat": 250.0,
+    "SF_at_cap": 3.537527614817078,
+    "util": null,
+    "PASS": true
+   },
+   "follower static + leader static": {
+    "SF_target": 2.0,
+    "req": 0.0,
+    "cap": 300.0,
+    "shear": 1.9095719092099965e-15,
+    "cap_lat": 250.0,
+    "SF_at_cap": 271.3415854684415,
+    "util": null,
+    "PASS": true
+   }
+  }
+ },
+ "ballast": {
+  "corners": {
+   "mu0_3": null,
+   "mu0_5": null
+  },
+  "center": {
+   "mu0_3": null,
+   "mu0_5": null
+  }
+ },
+ "limits": {
+  "200": Infinity,
+  "210": Infinity,
+  "220": Infinity,
+  "230": Infinity,
+  "240": 9.068421554716004,
+  "250": 4.527917451842873,
+  "260": 3.1324649386356125,
+  "270": 2.3876923915534336,
+  "280": 1.9456442644965373,
+  "290": 1.6562741379369748,
+  "300": 1.4573098033367713,
+  "310": 1.2974952141608436,
+  "320": 1.1735392015847739,
+  "330": 1.0708372937357291,
+  "340": 0.9916857582937724,
+  "350": 0.9308954054060791,
+  "360": 0.8705408721181566,
+  "370": 0.8118910362068376,
+  "380": 0.7658451456492219,
+  "390": 0.7268498769411256,
+  "400": 0.6877494049739784,
+  "410": 0.6565020332278413,
+  "420": 0.6262815015534038,
+  "430": 0.6006498815475797,
+  "440": 0.5756749685306519,
+  "450": 0.5529230225209613,
+  "460": 0.5321290505761072,
+  "470": 0.5118874549473259,
+  "480": 0.4933858268000459,
+  "490": 0.47741389454263944,
+  "500": 0.4633829503220679,
+  "510": 0.4488307936067658,
+  "520": 0.4354052895025411,
+  "530": 0.4222811564750768,
+  "540": 0.41084555408748447,
+  "550": 0.39963294185184906,
+  "560": 0.3876977050930989,
+  "570": 0.3782261041785591,
+  "580": 0.36858243196678925,
+  "590": 0.35928130788543544,
+  "600": 0.3507540150726847,
+  "610": 0.34293262004667935,
+  "620": 0.33482459479310006,
+  "630": 0.32747812602050214,
+  "640": 0.32007379375306094,
+  "650": 0.31346612355630693,
+  "660": 0.30700044150986594,
+  "670": 0.300353994250983,
+  "680": 0.2943640969894864,
+  "690": 0.2883540962810782,
+  "700": 0.2825609020460537,
+  "max_reach_mm_for_static_SF2": 270
+ },
+ "inset_sweep": {
+  "single 700x800 inset 20 mm": 105.63333497148257,
+  "single 700x800 inset 70 mm": 114.0169329850923,
+  "single 700x800 inset 120 mm": 123.845978932083,
+  "single 700x800 inset 220 mm": 149.64722454293363,
+  "two-robot 800x800 inset 20 mm": 122.73347311179185,
+  "two-robot 800x800 inset 70 mm": 125.96893895651134,
+  "two-robot 800x800 inset 120 mm": 135.23136093860776,
+  "two-robot 800x800 inset 220 mm": 158.5471128245746
+ },
+ "edge_pull": {
+  "single 700x800 free": 1.190808252790861,
+  "single 700x800 4 edge C-clamps": 34.524141586124195,
+  "two-robot 800x800 free": 1.35010125,
+  "two-robot 800x800 4 edge C-clamps": 34.68343458333333
+ }
+}

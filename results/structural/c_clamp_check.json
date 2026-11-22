@@ -1,0 +1,169 @@
+{
+ "A both at the rear side ears | working 9.5 N.m + 150 N": {
+  "dir_deg": 95.0,
+  "F_max_N": 119.57008236704911,
+  "lever_mm": [
+   48.0,
+   39.0
+  ],
+  "pad_r_mm": [
+   56.0,
+   56.0
+  ],
+  "P_required_SF1p5_N": 179.35512355057367,
+  "P_required_SF2_N": 239.14016473409822
+ },
+ "A both at the rear side ears | envelope 29.2 N.m + 300 N": {
+  "dir_deg": 95.0,
+  "F_max_N": 367.5206742229299,
+  "lever_mm": [
+   48.0,
+   39.0
+  ],
+  "pad_r_mm": [
+   56.0,
+   56.0
+  ],
+  "P_required_SF1p5_N": 551.2810113343949,
+  "P_required_SF2_N": 735.0413484458599
+ },
+ "B both on one side | working 9.5 N.m + 150 N": {
+  "dir_deg": 175.0,
+  "F_max_N": 1581.8120499786733,
+  "lever_mm": [
+   3.0,
+   5.0
+  ],
+  "pad_r_mm": [
+   62.0,
+   53.0
+  ],
+  "P_required_SF1p5_N": 2372.71807496801,
+  "P_required_SF2_N": 3163.6240999573465
+ },
+ "B both on one side | envelope 29.2 N.m + 300 N": {
+  "dir_deg": 175.0,
+  "F_max_N": 4861.990722039712,
+  "lever_mm": [
+   3.0,
+   5.0
+  ],
+  "pad_r_mm": [
+   62.0,
+   53.0
+  ],
+  "P_required_SF1p5_N": 7292.986083059568,
+  "P_required_SF2_N": 9723.981444079423
+ },
+ "sliding P=200 mu=0.3": {
+  "friction_N": 127.5,
+  "sf_working": 0.85,
+  "sf_envelope": 0.425
+ },
+ "sliding P=200 mu=0.5": {
+  "friction_N": 212.5,
+  "sf_working": 1.4166666666666667,
+  "sf_envelope": 0.7083333333333334
+ },
+ "sliding P=200 mu=0.7": {
+  "friction_N": 297.5,
+  "sf_working": 1.9833333333333334,
+  "sf_envelope": 0.9916666666666667
+ },
+ "sliding P=500 mu=0.3": {
+  "friction_N": 307.5,
+  "sf_working": 2.05,
+  "sf_envelope": 1.025
+ },
+ "sliding P=500 mu=0.5": {
+  "friction_N": 512.5,
+  "sf_working": 3.4166666666666665,
+  "sf_envelope": 1.7083333333333333
+ },
+ "sliding P=500 mu=0.7": {
+  "friction_N": 717.5,
+  "sf_working": 4.783333333333333,
+  "sf_envelope": 2.3916666666666666
+ },
+ "sliding P=1000 mu=0.3": {
+  "friction_N": 607.5,
+  "sf_working": 4.05,
+  "sf_envelope": 2.025
+ },
+ "sliding P=1000 mu=0.5": {
+  "friction_N": 1012.5,
+  "sf_working": 6.75,
+  "sf_envelope": 3.375
+ },
+ "sliding P=1000 mu=0.7": {
+  "friction_N": 1417.5,
+  "sf_working": 9.45,
+  "sf_envelope": 4.725
+ },
+ "sliding P=2000 mu=0.3": {
+  "friction_N": 1207.5,
+  "sf_working": 8.05,
+  "sf_envelope": 4.025
+ },
+ "sliding P=2000 mu=0.5": {
+  "friction_N": 2012.5,
+  "sf_working": 13.416666666666666,
+  "sf_envelope": 6.708333333333333
+ },
+ "sliding P=2000 mu=0.7": {
+  "friction_N": 2817.5,
+  "sf_working": 18.783333333333335,
+  "sf_envelope": 9.391666666666667
+ },
+ "sliding P=3000 mu=0.3": {
+  "friction_N": 1807.5,
+  "sf_working": 12.05,
+  "sf_envelope": 6.025
+ },
+ "sliding P=3000 mu=0.5": {
+  "friction_N": 3012.5,
+  "sf_working": 20.083333333333332,
+  "sf_envelope": 10.041666666666666
+ },
+ "sliding P=3000 mu=0.7": {
+  "friction_N": 4217.5,
+  "sf_working": 28.116666666666667,
+  "sf_envelope": 14.058333333333334
+ },
+ "crush P=500 pad 15 mm dia": {
+  "pressure_MPa": 2.824858757062147
+ },
+ "crush P=500 pad 25 mm dia": {
+  "pressure_MPa": 1.0183299389002036
+ },
+ "crush P=500 printed shoe 40 x 25": {
+  "pressure_MPa": 0.5
+ },
+ "crush P=1000 pad 15 mm dia": {
+  "pressure_MPa": 5.649717514124294
+ },
+ "crush P=1000 pad 25 mm dia": {
+  "pressure_MPa": 2.0366598778004072
+ },
+ "crush P=1000 printed shoe 40 x 25": {
+  "pressure_MPa": 1.0
+ },
+ "crush P=2000 pad 15 mm dia": {
+  "pressure_MPa": 11.299435028248588
+ },
+ "crush P=2000 pad 25 mm dia": {
+  "pressure_MPa": 4.0733197556008145
+ },
+ "crush P=2000 printed shoe 40 x 25": {
+  "pressure_MPa": 2.0
+ },
+ "crush P=3000 pad 15 mm dia": {
+  "pressure_MPa": 16.949152542372882
+ },
+ "crush P=3000 pad 25 mm dia": {
+  "pressure_MPa": 6.109979633401222
+ },
+ "crush P=3000 printed shoe 40 x 25": {
+  "pressure_MPa": 3.0
+ }
+}

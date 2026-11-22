@@ -1,0 +1,122 @@
+[
+ {
+  "stl": "Upper_arm_SO101_plus125.stl",
+  "which": "upper",
+  "mat": "PLA",
+  "length_mm": 267.14996337890625,
+  "volume_cm3": 149.36641169494285,
+  "weakest_section": {
+   "x_mm": 78.0,
+   "area_mm2": 672.0,
+   "I_mm4": 152569.90476190476
+  },
+  "op": {
+   "vm_peak_away": 3.561167148592503,
+   "vm_p99_away": 3.1359954216653456,
+   "tip_defl_z_mm": 2.0417689186360213,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.38425693919248993,
+   "sf_yield_xy": 12.63630661587608,
+   "sf_beam": 117.10914081230858
+  },
+  "stall": {
+   "vm_peak_away": 2.7911003658951943,
+   "vm_p99_away": 2.687736726480274,
+   "tip_defl_z_mm": 1.839815663460916,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.23605572839678798,
+   "sf_yield_xy": 16.122673534015707,
+   "sf_beam": 190.63295055631582
+  }
+ },
+ {
+  "stl": "Under_arm_SO101_plus125.stl",
+  "which": "fore",
+  "mat": "PLA",
+  "length_mm": 255.70310974121094,
+  "volume_cm3": 147.09233796471557,
+  "weakest_section": {
+   "x_mm": 82.0,
+   "area_mm2": 752.0,
+   "I_mm4": 183274.66666666666
+  },
+  "op": {
+   "vm_peak_away": 1.2424837745048263,
+   "vm_p99_away": 1.1742351515836538,
+   "tip_defl_z_mm": 0.7325847163010383,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.1437247422139057,
+   "sf_yield_xy": 36.217776781780586,
+   "sf_beam": 313.0984916502856
+  },
+  "stall": {
+   "vm_peak_away": 2.8770331766708335,
+   "vm_p99_away": 2.3990951998795342,
+   "tip_defl_z_mm": 1.4938495984491416,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.1925128941873971,
+   "sf_yield_xy": 15.641112645100558,
+   "sf_beam": 233.75057650006457
+  }
+ },
+ {
+  "stl": "Upper_arm_SO101_plus125_stock.stl",
+  "which": "upper",
+  "mat": "PLA",
+  "length_mm": 267.14630126953125,
+  "volume_cm3": 215.87299660471754,
+  "weakest_section": {
+   "x_mm": 230.0,
+   "area_mm2": 1120.0,
+   "I_mm4": 288213.3333333333
+  },
+  "op": {
+   "vm_peak_away": 2.424579811116505,
+   "vm_p99_away": 2.0239688324891953,
+   "tip_defl_z_mm": 1.365142801134555,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.20341011156072272,
+   "sf_yield_xy": 18.55991697764643,
+   "sf_beam": 221.22794021754635
+  },
+  "stall": {
+   "vm_peak_away": 2.271297231545075,
+   "vm_p99_away": 1.6927001092770193,
+   "tip_defl_z_mm": 1.2497296404723766,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.12495952072538861,
+   "sf_yield_xy": 19.812466362840702,
+   "sf_beam": 360.1166180758017
+  }
+ },
+ {
+  "stl": "Under_arm_SO101_plus125_stock.stl",
+  "which": "fore",
+  "mat": "PLA",
+  "length_mm": 255.69981384277344,
+  "volume_cm3": 214.005649375438,
+  "weakest_section": {
+   "x_mm": 38.0,
+   "area_mm2": 896.0,
+   "I_mm4": 230570.66666666666
+  },
+  "op": {
+   "vm_peak_away": 1.2335784400495537,
+   "vm_p99_away": 1.0342161221577608,
+   "tip_defl_z_mm": 0.5548357726331787,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.11423302340913402,
+   "sf_yield_xy": 36.479236778969906,
+   "sf_beam": 393.93162027086663
+  },
+  "stall": {
+   "vm_peak_away": 3.134242231069743,
+   "vm_p99_away": 2.2572806265616796,
+   "tip_defl_z_mm": 1.1935519897581297,
+   "converged": 1,
+   "beam_sigma_at_weakest_MPa": 0.1530116580310881,
+   "sf_yield_xy": 14.357537383012392,
+   "sf_beam": 294.0952380952381
+  }
+ }
+]

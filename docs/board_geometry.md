@@ -39,3 +39,11 @@ Nothing here moves the robot except the touch steps, which you do by hand-joggin
 | robot base moved or table shifted | A.3 for both |
 | first run of the day if any doubt | overlay check (C) |
 | one camera blocked during a snapshot | the fallback is automatic but trust it less (single-view error grows with the plane-height error; see RESULTS.md) |
+
+## Results & presentation
+
+- Deck (committed, 11 slides, overview `01_overview.png`): [results/board_geometry/feh/](../results/board_geometry/feh/); open it with `cd results/board_geometry/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png *.jpg`.
+- Numbers: [RESULTS.md](../RESULTS.md), entry "BOARD GEOMETRY from two calibrated cameras".
+- Issue [#35](https://github.com/flhkl1/chess-bot/issues/35), PR #37 (merged).
+- Related: [camera placement](../src/pieces/camera/README.md) (where the diagonal camera goes), [arm choice](../src/robot/arms/README.md), the IK chess player that reads `board_model.json` (branch `ik-chess`, PR #33, in progress).
+- All decks: [PRESENTATIONS.md](PRESENTATIONS.md). Project index: [README](../README.md#subprojects).

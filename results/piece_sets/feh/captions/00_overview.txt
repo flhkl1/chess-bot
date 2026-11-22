@@ -1,0 +1,1 @@
+Overview: per set and board, castling runs ok (home-start failures excluded), tightest static rook grasp beside the castled king, grasp-sweep success over the 32 start squares and its tightest clearance. Details: docs/PIECE_SETS.md

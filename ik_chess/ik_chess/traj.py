@@ -23,14 +23,23 @@ class _spline:
     """Per-joint smoothing spline through the waypoints (residual ~2.5 mrad rms: removes IK jitter, keeps the path;
     the end points are pinned). `.second(s)` is the analytic second derivative used for the curvature cap."""
 
-    def __init__(self, S, Q, jitter=2.5e-3):
+    def __init__(self, S, Q, jitter=None, tight=None):
+        import os
         from scipy.interpolate import UnivariateSpline
+        jitter = float(os.environ.get("IK_SPLINE_JITTER", "2.5e-3")) if jitter is None else jitter     # rad rms: the executed path leaves the collision-checked waypoints by about this (x reach = mm of TCP error)
         n = len(S)
         w = np.ones(n)
         w[[0, -1]] = 1e3
         if n > 2:
             w[[1, -2]] = 3.0
-        self.sp = [UnivariateSpline(S, Q[:, j], w=w / jitter, k=3 if n > 3 else n - 1, s=n) for j in range(Q.shape[1])]
+        if tight is not None:                          # waypoints near a clearance violation of the smoothed path: pin them (the path must pass through the checked points there)
+            w[np.asarray(tight, bool)] = 1e3
+        if n <= 3:                                   # too few points for a cubic: piecewise linear, no curvature
+            from scipy.interpolate import interp1d
+            self.sp = [interp1d(S, Q[:, j], kind="linear", fill_value="extrapolate") for j in range(Q.shape[1])]
+            self.sp2 = [(lambda s, f=None: np.zeros_like(np.asarray(s, float))) for _ in range(Q.shape[1])]
+            return
+        self.sp = [UnivariateSpline(S, Q[:, j], w=w / jitter, k=3, s=n) for j in range(Q.shape[1])]
         self.sp2 = [f.derivative(2) for f in self.sp]
 
     def __call__(self, s):
@@ -107,9 +116,10 @@ def stats(t, q, vmax=VMAX, amax=AMAX):
                 acc_ratio=float((np.abs(a).max(0) / amax).max()), duration=float(t[-1]))
 
 
-def retime(Q, cap=None, vmax=VMAX, amax=AMAX, dt=0.02, v_scale=1.0, a_scale=1.0, **kw):
+def retime(Q, cap=None, vmax=VMAX, amax=AMAX, dt=0.02, v_scale=1.0, a_scale=1.0, torque_fn=None, **kw):
     """Re-time; where the sampled command still exceeds a limit (path corners) slow down LOCALLY and repeat."""
     local = []
+    cum = {}
     for _ in range(12):
         t, q, su = _retime(Q, cap, vmax, amax, dt, v_scale, a_scale, local=local, **kw)
         if len(t) < 4:
@@ -121,9 +131,15 @@ def retime(Q, cap=None, vmax=VMAX, amax=AMAX, dt=0.02, v_scale=1.0, a_scale=1.0,
         rv = (np.abs(v) / vmax).max(1)
         bad_a = np.flatnonzero(ra > 1.0)
         bad_v = np.flatnonzero(rv[:-1] > 1.0)
-        if len(bad_a) == 0 and len(bad_v) == 0:
+        bad_t = np.array([], int)
+        if torque_fn is not None:                  # inverse-dynamics check: required |tau| must stay within the servo budget
+            rt = torque_fn(t, q)
+            bad_t = np.flatnonzero(rt > 1.0)
+        if len(bad_a) == 0 and len(bad_v) == 0 and len(bad_t) == 0:
             break
-        for kind, bad, f in ((0, bad_a, 0.8), (1, bad_v, 0.9)):
+        for kind, bad, f in ((0, bad_a, 0.8), (1, bad_v, 0.9), (2, bad_t, 0.8)):
             for b in sorted({int(su[min(i + 1, len(su) - 1)] / 0.05) for i in bad}):
-                local.append(((b + 0.5) * 0.05, f))
+                cum[(kind, b)] = max(cum.get((kind, b), 1.0) * f, 0.35)       # floor: a path discontinuity must not stall the arm forever
+                if cum[(kind, b)] > 0.35 or True:
+                    local.append(((b + 0.5) * 0.05, f if cum[(kind, b)] > 0.35 else 1.0))
     return t, q

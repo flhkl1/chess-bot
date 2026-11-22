@@ -1,0 +1,16 @@
+{
+ "case": "e7e5",
+ "variant": "post60_teleop_long",
+ "err_mm": 1.2770693400038575,
+ "moved_from_source_mm": 111.25090044361454,
+ "tilt_deg": 0.0,
+ "displaced": [],
+ "on_square": true,
+ "clock_btn_mm": {
+  "w": 0.00039240000000000005,
+  "b": 0.010053416613054629
+ },
+ "ticks": 507,
+ "n_squares_after": 32,
+ "expected_squares": 32
+}

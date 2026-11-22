@@ -1,0 +1,99 @@
+{
+ "params": {
+  "T_TIP": 3.0,
+  "K_T": 0.11,
+  "W_TIP": 3.5,
+  "K_W": 0.12,
+  "S_CUT": 58.0
+ },
+ "parts": {
+  "Wrist_Roll_Follower_SO101_slim": {
+   "stock_overhang_mm2": 1005,
+   "vol_stock_mm3": 56618.4,
+   "vol_new_mm3": 50661.5,
+   "removed_mm3": 5957.0,
+   "print_extents_mm": [
+    105.4,
+    52.0,
+    65.2
+   ],
+   "overhang_mm2": 911,
+   "watertight": true,
+   "print_orientation": "stock (stl/stock_oriented), closing axis x up"
+  },
+  "Moving_Jaw_SO101_slim": {
+   "stock_overhang_mm2": 1207,
+   "vol_stock_mm3": 20692.9,
+   "vol_new_mm3": 15376.4,
+   "removed_mm3": 5316.5,
+   "print_extents_mm": [
+    92.0,
+    48.0,
+    22.3
+   ],
+   "overhang_mm2": 1190,
+   "watertight": true,
+   "print_orientation": "stock (stl/stock_oriented), closing axis x up"
+  },
+  "sim": {
+   "remove_collision_pieces": {
+    "fixed": [
+     5,
+     7,
+     11,
+     13,
+     15,
+     19,
+     24,
+     26,
+     27,
+     33,
+     37,
+     38,
+     57,
+     59,
+     60
+    ],
+    "moving": [
+     2,
+     13,
+     18,
+     19,
+     21,
+     22,
+     28,
+     32,
+     35,
+     37,
+     41,
+     43,
+     44,
+     46,
+     47,
+     50,
+     51,
+     55,
+     58,
+     59,
+     60,
+     63
+    ]
+   },
+   "slabs_mm": [
+    [
+     0.0,
+     20.0
+    ],
+    [
+     20.0,
+     40.0
+    ],
+    [
+     40.0,
+     62.0
+    ]
+   ],
+   "units": "m, stock lp mesh frames"
+  }
+ }
+}

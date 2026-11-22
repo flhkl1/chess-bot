@@ -1,0 +1,1 @@
+Sensitivity of occlusion to piece height and standoff distance (Kripner's board).

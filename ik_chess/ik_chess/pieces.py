@@ -18,7 +18,7 @@ def profile_points(typ: str, scale: float = 1.0, pset: str = "kripner"):
     p = PIECE_SETS[pset][typ]
     r = np.array(p["r"]) * 1e-3 * scale
     h = p["h"] * scale
-    z = (np.arange(len(r)) + 0.5) * 0.005 * scale
+    z = (np.arange(len(r)) + 0.5) * p.get("dz", 0.005) * scale
     z = np.minimum(z, h)
     pts = [(0.0, r[0])] + list(zip(z, r)) + [(h, r[-1])]
     # drop duplicate z
@@ -81,6 +81,9 @@ def _lathe(pts, dz=0.001):
 def write_meshes(cache: Path, scale: float = 1.0, pset: str = "kripner") -> dict:
     """-> {typ: dict(visual=path, parts=[paths], height, mass)}; writes OBJs (idempotent)."""
     cache.mkdir(parents=True, exist_ok=True)
+    from . import piece_sets as _ps
+    if _ps.is_custom(pset):
+        _ps.ensure_fresh(cache, pset)
     out = {}
     for typ in PIECE_SETS[pset]:
         pts = profile_points(typ, scale, pset)
@@ -97,6 +100,8 @@ def write_meshes(cache: Path, scale: float = 1.0, pset: str = "kripner") -> dict
                         mass=PIECE_SETS[pset][typ]["mass"] * scale ** 3, pts=pts)
     if pset in MESH_SETS:
         _mesh_visuals(out, cache, scale, pset)
+    if _ps.is_custom(pset):
+        _ps.apply_meshes(out, cache, scale, pset)
     return out
 
 
@@ -114,7 +119,7 @@ def _mesh_visuals(out, cache, scale, pset):
         dst = cache / f"{pset}_{typ}_s{scale:.3f}_realvis.obj"
         if not src.exists():
             continue
-        if not dst.exists():
+        if not dst.exists() or (typ == "knight" and not (cache / f"{pset}_knight_s{scale:.3f}_hull0.obj").exists()):
             m = trimesh.load(src, force="mesh")
             up = info[t]["up"]
             lat = [i for i in range(3) if i != up]
@@ -123,8 +128,27 @@ def _mesh_visuals(out, cache, scale, pset):
             P = np.zeros_like(v)
             P[:, 0], P[:, 1] = v[:, lat[0]] - c[0], v[:, lat[1]] - c[1]
             P[:, 2] = v[:, up] - v[:, up].min()
+            if typ == "knight":                   # head along +x in the body frame (real asymmetric shape)
+                top = P[P[:, 2] > 0.5 * P[:, 2].max()]
+                phi = np.arctan2(top[:, 1].mean(), top[:, 0].mean())
+                cs, sn = np.cos(-phi), np.sin(-phi)
+                P[:, 0], P[:, 1] = cs * P[:, 0] - sn * P[:, 1], sn * P[:, 0] + cs * P[:, 1]
             m.vertices = P
             m.export(dst)
+            if typ == "knight":                   # collision: convex hull of the vertices of every horizontal slab (5 mm x scale), 20 % overlap
+                h = 0.005 * scale
+                zmax = P[:, 2].max()
+                n = int(np.ceil(zmax / h))
+                for i in range(n):
+                    sel = P[(P[:, 2] >= i * h - 0.2 * h) & (P[:, 2] <= (i + 1) * h + 0.2 * h)]
+                    if len(sel) < 6:
+                        continue
+                    hull = trimesh.convex.convex_hull(sel)
+                    hull.export(cache / f"{pset}_knight_s{scale:.3f}_hull{i}.obj")
+        if typ == "knight":
+            parts = sorted(cache.glob(f"{pset}_knight_s{scale:.3f}_hull*.obj"), key=lambda f: int(f.stem.split("hull")[1]))
+            if parts:
+                out[typ]["parts"] = parts
         out[typ]["visual"] = dst
     return out
 

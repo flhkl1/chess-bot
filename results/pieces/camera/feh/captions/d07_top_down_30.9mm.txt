@@ -1,0 +1,1 @@
+Top-down plan for 30.9 mm squares, seen from above standing behind the robot (robot's left on the page's left; file h on the left). Pink: extended arm working volume (sampled poses with the tip over the board). Star: the fixed overhead camera at Kripner's pose. Orange: best diagonal placement; grey: runners-up (the mirror corner is nearly as good).

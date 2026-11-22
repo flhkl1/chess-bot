@@ -1,0 +1,52 @@
+name: beads
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: PR body links an issue and a bead
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s' "$BODY" | grep -Eq '#[0-9]+' || { echo "::error::PR body must reference a GitHub issue (Closes #N / Refs #N)"; exit 1; }
+          printf '%s' "$BODY" | grep -Eqi '\bcb-[0-9]+\b' || { echo "::error::PR body must reference its bead (cb-N)"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .beads
+          sparse-checkout-cone-mode: false
+      - name: Validate .beads/issues.jsonl
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          p = ".beads/issues.jsonl"
+          if not os.path.exists(p):
+              sys.exit("missing .beads/issues.jsonl (run: bd export -o .beads/issues.jsonl)")
+          ids, bad = set(), []
+          for n, line in enumerate(open(p), 1):
+              if not line.strip():
+                  continue
+              try:
+                  r = json.loads(line)
+              except ValueError:
+                  bad.append(f"line {n}: not JSON"); continue
+              if r.get("_type", "issue") != "issue":
+                  continue
+              for k in ("id", "title", "status"):
+                  if not r.get(k):
+                      bad.append(f"line {n}: missing {k}")
+              i = r.get("id", "")
+              if not i.startswith("cb-"):
+                  bad.append(f"line {n}: id {i!r} lacks cb- prefix")
+              if i in ids:
+                  bad.append(f"line {n}: duplicate id {i}")
+              ids.add(i)
+          print(len(ids), "beads")
+          if bad:
+              sys.exit("\n".join(bad))
+          PY

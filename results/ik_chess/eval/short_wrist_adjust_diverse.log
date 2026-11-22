@@ -1,0 +1,31 @@
+normal g1h3 OK err=2.1mm t=13s tilt=0
+normal a8a6 FAIL verify_target: target a6 not occupied afterwards err=nanmm t=11s tilt=0
+normal e3f3 FAIL verify_target: target f3 not occupied afterwards err=nanmm t=14s tilt=0
+normal c8c7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal e5e4 OK err=9.0mm t=11s tilt=0
+
+dibs: killed: went over its 2.4G RAM reservation; retrying with --mem 4G (try 2 of 3)
+normal g1h3 FAIL carry: no clear transport path err=nanmm t=4s tilt=0
+normal a8a6 FAIL knock: knocked ['b_N_0', 'b_P_4'] err=17.4mm t=21s tilt=0
+normal e3f3 FAIL verify_target: target f3 not occupied afterwards err=nanmm t=14s tilt=0
+normal c8c7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal e5e4 OK err=2.5mm t=10s tilt=0
+capture b4a5 FAIL grasp: jaw closed on nothing err=nanmm t=15s tilt=0
+normal g8d5 FAIL grasp: jaw closed on nothing err=nanmm t=39s tilt=0
+normal e2d3 OK err=13.1mm t=13s tilt=8
+normal h8g8 FAIL carry: no clear transport path err=nanmm t=4s tilt=0
+normal e8d7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+
+dibs: killed: went over its 4G RAM reservation; retrying with --mem 5G (try 3 of 3)
+normal g1h3 FAIL carry: no clear transport path err=nanmm t=4s tilt=0
+normal a8a6 FAIL knock: knocked ['b_N_0', 'b_P_4'] err=17.4mm t=21s tilt=0
+normal e3f3 FAIL verify_target: target f3 not occupied afterwards err=nanmm t=14s tilt=0
+normal c8c7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal e5e4 OK err=2.5mm t=10s tilt=0
+capture b4a5 FAIL grasp: jaw closed on nothing err=nanmm t=15s tilt=0
+normal g8d5 FAIL grasp: jaw closed on nothing err=nanmm t=39s tilt=0
+normal e2d3 OK err=13.1mm t=13s tilt=8
+normal h8g8 FAIL carry: no clear transport path err=nanmm t=4s tilt=0
+normal e8d7 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal g2h1 OK err=15.7mm t=14s tilt=0
+normal b6b5 OK err=4.1mm t=11s tilt=0

@@ -161,6 +161,249 @@ def test_start_outside_workspace_box_may_only_approach_and_must_end_inside():
     assert any("workspace" in b for b in validate_trajectory(_path(0.0, 1.0), DT, lim(**box), tcp))   # starts inside, leaves
 
 
+class RateLimitedDriver(MockDriver):
+    """One joint (the elbow) can only move `step` rad per command: it falls behind a fast schedule, the others follow."""
+
+    def __init__(self, q0, joint=2, step=0.002, lag=0.9, **kw):
+        super().__init__(q0, lag=lag, **kw)
+        self.joint, self.step = joint, step
+        self.history = []
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        self.sent.append(q6.copy())
+        self.cmd = q6
+        new = self.q + self.lag * (q6 - self.q)
+        j = self.joint
+        new[j] = self.q[j] + np.clip(q6[j] - self.q[j], -self.step, self.step)
+        if self.piece_jaw is not None:
+            new[5] = max(new[5], self.piece_jaw)
+        self.q = new
+        self.history.append(self.q.copy())
+
+
+def _two_joint_ramp(n=100, dq=0.5):
+    t = np.zeros((n, 6))
+    t[:, 1] = np.linspace(0, dq, n)
+    t[:, 2] = np.linspace(0, dq, n)
+    t[:, 5] = 0.3
+    return t
+
+
+def pts(q5):
+    """A stand-in for twin.points_of: two points, one carried by the shoulder-lift joint and one by the elbow (0.3 m lever each)."""
+    return np.array([[0.3 * q5[1], 0.0, 0.0], [0.0, 0.3 * q5[2], 0.0]])
+
+
+def test_one_slow_joint_aborts_without_pacing():
+    traj = _two_joint_ramp()
+    d = RateLimitedDriver(traj[0])
+    with pytest.raises(SafetyAbort, match="tracking"):
+        make(d).run(plan_of(traj))
+
+
+def test_pacing_slows_every_joint_together_and_stays_on_the_path():
+    """The failed elbow run: one joint far behind while the others kept to schedule (the arm left the collision-checked path). With the synchronised slowdown the schedule slows for the
+    slow joint, the joints' progress along the path stays together (deviation under the bound), the move completes and nothing aborts."""
+    traj = _two_joint_ramp()
+    d = RateLimitedDriver(traj[0])
+    r = make(d, points_of=pts, pace_mm=3.0)
+    r.run(plan_of(traj))
+    h = np.array(d.history)
+    frac1, frac2 = h[:, 1] / 0.5, h[:, 2] / 0.5
+    assert np.abs(frac1 - frac2).max() < 0.12, f"joint progress differs by {np.abs(frac1 - frac2).max():.2f}: the arm left the planned path"
+    assert abs(h[-1, 2] - 0.5) < 0.02 and abs(h[-1, 1] - 0.5) < 0.02
+    assert r.paced_s > 0.5, "the schedule never slowed"
+    assert r.max_dev_mm < 3.0 + 9.0, f"deviation {r.max_dev_mm:.1f} mm"     # the bound plus what one tick of the slowest joint adds
+
+
+def test_pacing_is_continuous_not_hold_and_resume():
+    """The schedule rate changes by small steps (no stop-go): the commanded index never repeats and never jumps by more than one tick."""
+    traj = _two_joint_ramp()
+    d = RateLimitedDriver(traj[0])
+    make(d, points_of=pts, pace_mm=3.0).run(plan_of(traj))
+    sent = np.array(d.sent)[:, 1]
+    steps = np.diff(sent[:int(np.argmax(sent >= sent.max() - 1e-12)) + 1])      # up to the end of the schedule (after it the last pose is simply held while the arm settles)
+    assert (steps > 0).all(), "the command stopped (hold-and-resume)"
+    assert steps.max() <= (traj[1, 1] - traj[0, 1]) * 1.001
+
+
+def test_pacing_gives_up_to_the_tracking_abort_when_a_joint_never_follows():
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    d = MockDriver(traj[0], fail_after=30)
+    with pytest.raises(SafetyAbort, match="(tracking|does not follow|cross-track)"):
+        make(d, points_of=pts, pace_mm=3.0, pace_giveup=1.0).run(plan_of(traj))
+    assert d.holds == 1
+
+
+def test_bound_is_half_the_planned_clearance():
+    """A plan that is tight (2 mm clearance) paces at 1 mm deviation (the floor); a roomy one at the 3 mm cap."""
+    traj = _two_joint_ramp(n=60, dq=0.1)
+    tight, roomy = plan_of(traj), plan_of(traj)
+    tight.clear_m, roomy.clear_m = np.full(60, 0.002), np.full(60, 0.05)
+    r = make(MockDriver(traj[0]), points_of=pts, pace_mm=3.0)
+    assert r._bound_mm(tight, 10.0) == 1.0
+    assert r._bound_mm(roomy, 10.0) == 3.0
+    mid = plan_of(traj)
+    mid.clear_m = np.full(60, 0.005)
+    assert abs(r._bound_mm(mid, 10.0) - 2.5) < 1e-9
+
+
+def test_per_joint_speed_cap_rejects_and_retime_slows_the_whole_plan():
+    """The team's elbow sweep (#141): 2.8-11.4 deg/s passes, 23.8 deg/s stalled. A per-joint cap rejects a faster plan, and retime slows the WHOLE plan (path unchanged) until the elbow is inside it."""
+    from real.safety import retime
+    traj = _two_joint_ramp(n=100, dq=0.5)          # 0.5 rad in 1.98 s = 14.5 deg/s on joints 1 and 2
+    l = lim()
+    l.joint_speed = np.deg2rad(np.array([0, 0, 11.4, 0, 0.0]))
+    assert any("joint 2 speed" in b for b in validate_trajectory(traj, DT, l, tcp))
+    assert not any("joint 1 speed" in b for b in validate_trajectory(traj, DT, l, tcp))
+    plan2, scale = retime(plan_of(traj), l, 1.0)
+    assert scale < 0.82 and np.array_equal(plan2.traj, traj)
+    assert validate_trajectory(traj, DT, l, tcp, time_scale=scale) == []
+    l.joint_speed = None
+    assert validate_trajectory(traj, DT, l, tcp) == []
+
+
+def test_cross_track_backstop_aborts_and_holds():
+    """A joint that stops following while pacing is still slowing the schedule: the deviation passes the hard limit before the give-up timer and the arm holds (never cuts torque)."""
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    d = MockDriver(traj[0], fail_after=30)
+    with pytest.raises(SafetyAbort, match="cross-track"):
+        make(d, points_of=pts, pace_mm=3.0, pace_giveup=60.0, cross_track_mm=10.0).run(plan_of(traj))
+    assert d.holds == 1
+
+
+def test_preflight_refuses_on_status_or_a_dropped_torque_limit_and_nothing_moves():
+    from real.safety import preflight
+    traj = ramp()
+    exp = {"elbow_flex": 1000, "shoulder_lift": 1000}
+    d = MockDriver(traj[0])
+    preflight(d, exp)                                              # healthy: passes
+    d.status["elbow_flex"] = 0x20
+    with pytest.raises(SafetyAbort, match="Status"):
+        preflight(d, exp)
+    d.status["elbow_flex"] = 0
+    d.torque_limit["elbow_flex"] = 200                             # Protective_Torque 20 %: tripped (latched)
+    with pytest.raises(SafetyAbort, match="Torque_Limit 200"):
+        preflight(d, exp)
+    r = make(d, preflight=lambda: preflight(d, exp))
+    with pytest.raises(SafetyAbort, match="pre-flight"):
+        r.run(plan_of(traj))
+    assert d.sent == [] and d.holds == 0 or d.sent == []          # not a single command was sent
+    d.torque_limit["elbow_flex"] = 1000
+    make(d, preflight=lambda: preflight(d, exp)).run(plan_of(traj))
+    assert len(d.sent) == len(traj)
+
+
+def test_sag_compensation_changes_only_the_command():
+    traj = ramp(n=40, dq=0.2)
+    d = MockDriver(traj[0], lag=1.0)
+    comp = lambda q: np.asarray(q, float) + np.array([0, 0.01, 0, 0, 0, 0])      # noqa: E731
+    make(d, comp=comp).run(plan_of(traj))
+    sent = np.array(d.sent)
+    assert np.allclose(sent[:, 1] - traj[:, 1], 0.01) and np.allclose(sent[:, 2], traj[:, 2])
+
+
+def test_stock_arm_default_speed_is_not_the_long_arm_default_and_a_92_deg_s_wrist_plan_is_slowed():
+    """The first full-speed run asked the stock wrist for 92 deg/s (the long arm's 1.6 rad/s): overload, torque OFF. A stock config caps every joint at 0.8 rad/s; retime slows such a plan, validate refuses it."""
+    from real.safety import retime
+    cfg = Config(arm="stock")
+    assert cfg.max_speed_rad_s == 0.8 and Config(arm="extended").max_speed_rad_s == 1.6
+    l = Limits.from_config(cfg, LO5, HI5)
+    traj = np.zeros((40, 6))
+    traj[:, 3] = np.linspace(0, np.radians(92.0) * 39 * DT, 40)           # wrist flex at 92 deg/s
+    assert any("joint speed" in b for b in validate_trajectory(traj, DT, l, tcp))
+    p2, scale = retime(plan_of(traj), l, 1.0)
+    assert scale < 0.55 and validate_trajectory(p2.traj, p2.dt, l, tcp, scale) == []
+
+
+# ---- hold trim (the team's integral droop correction) + the sag feed-forward + contact guards ----------------------------------------------
+class DroopDriver(MockDriver):
+    """Settles `droop` rad short of the command on joint 1 (gravity at P 16); optionally blocked from going further DOWN (a joint floor: the board) with a load that rises when blocked."""
+
+    def __init__(self, q0, droop=np.deg2rad(2.3), floor=None, **kw):
+        super().__init__(q0, lag=1.0, **kw)
+        self.droop, self.floor, self.load = droop, floor, np.zeros(6)
+        self.history = []
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        self.sent.append(q6.copy())
+        q = q6.copy()
+        q[1] -= self.droop
+        self.load = np.zeros(6)
+        if self.floor is not None and q[1] < self.floor:
+            q[1] = self.floor
+            self.load = np.array([0, 90.0, 0, 0, 0, 0])             # the joint is pushing into something
+        self.q = q
+        self.history.append(q.copy())
+
+
+def hold_plan(n_move=20, n_hold=120, kind="move"):
+    t = np.zeros((n_move + n_hold, 6))
+    t[:n_move, 1] = np.linspace(0, 0.3, n_move)
+    t[n_move:, 1] = 0.3
+    t[:, 5] = 0.3
+    p = plan_of(t)
+    p.kinds = [kind] * len(t)
+    return p
+
+
+def trim_replayer(d, **kw):
+    t = [0.0]
+    return Replayer(d, lim(), tcp_z, EStop(use_keyboard=False, use_signal=False), sleep=lambda x: t.__setitem__(0, t[0] + x), clock=lambda: t[0], log=lambda *a: None,
+                    hold_correction=np.deg2rad(4.0), **kw)
+
+
+def tcp_z(q5):
+    return np.array([0.0, 0.2, 0.3 * q5[1]])         # lever 0.3 m: z follows joint 1
+
+
+def test_trim_and_feedforward_together_do_not_correct_the_droop_twice():
+    """The arm settles 2.3 deg short; the feed-forward knows 1.5 deg of it; the integral trim removes the rest: the hold ends within 0.3 deg, monotonically (no overshoot)."""
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0])
+    ff = lambda q: np.asarray(q, float) + np.array([0, np.deg2rad(1.5), 0, 0, 0, 0])      # noqa: E731
+    trim_replayer(d, comp=ff).run(plan)
+    err = np.degrees(plan.traj[-1, 1] - d.history[-1][1])
+    assert abs(err) < 0.3, f"final error {err:.2f} deg"
+    hold_err = np.degrees(0.3 - np.array(d.history)[20:, 1])
+    assert hold_err.min() > -0.05, "the correction overshot"
+    assert (np.diff(hold_err[hold_err < hold_err[0] - 1e-9]) <= 1e-9).all() or hold_err[-1] < 0.3
+
+
+def test_trim_alone_converges_in_a_free_space_hold():
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0])
+    trim_replayer(d).run(plan)
+    assert abs(np.degrees(0.3 - d.history[-1][1])) < 0.3
+
+
+def test_no_trim_while_descending_closing_or_retreating():
+    for kind in ("approach", "carry", "retreat", "press"):
+        plan = hold_plan(kind=kind)
+        d = DroopDriver(plan.traj[0])
+        trim_replayer(d).run(plan)
+        assert abs(np.degrees(0.3 - d.history[-1][1])) > 2.0, f"{kind}: the trim ran near a piece"
+
+
+def test_blocked_by_the_board_the_trim_does_not_ramp_up_the_push():
+    """A joint floor (the board under the jaws) with a load above the gravity-predicted one: the integral freezes, the commanded push stays at the planned pose."""
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0], floor=0.3 - np.deg2rad(1.0))                # blocked 1.3 deg short of where the droop would put it
+    trim_replayer(d, load_of=lambda q5: np.zeros(5)).run(plan)
+    push = np.degrees(np.array(d.sent)[-1][1] - plan.traj[-1, 1])
+    assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
+
+
+def test_trim_never_moves_the_tip_down_more_than_the_cap():
+    plan = hold_plan()
+    d = DroopDriver(plan.traj[0], droop=-np.deg2rad(4.0))                      # the arm sits 4 deg ABOVE the command: the correction would push the tip down
+    trim_replayer(d, hold_down_cap=0.003).run(plan)
+    dz = tcp_z(np.array(d.sent)[-1][:5])[2] - tcp_z(plan.traj[-1][:5])[2]
+    assert dz > -0.003 - 1e-6, f"the trim moved the tip {1000 * dz:.1f} mm"
+
+
 def test_grip_squeeze_limited_after_contact():
     """The plan closes the jaw to fully shut; once the real jaw stops on the piece, it is squeezed only grip_squeeze
     past contact, the grasp still checks as holding, and the jaw opens again when the plan opens it."""

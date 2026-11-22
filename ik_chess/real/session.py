@@ -12,7 +12,7 @@ import numpy as np
 
 from . import perception as P
 from .replay import Replayer
-from .safety import EStop, Limits, SafetyAbort, retime
+from .safety import EStop, Limits, SafetyAbort, preflight, retime
 from .twin import Plan, Twin
 
 DRY, HOVER, FULL = "dry-run", "hover", "full"
@@ -51,10 +51,17 @@ class Session:
         if driver is not None:
             self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
-                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep,
-                                     hooks=[recorder.on_replay] if recorder else [],
-                                     hold_correction=np.deg2rad(cfg.hold_correction_deg),
-                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg))
+                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
+                                     pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
+                                     comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
+                                     hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
+                                     load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
+                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg),
+                                     hooks=[recorder.on_replay] if recorder else [])
+        if driver is not None and mode == FULL:
+            preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
+        self.out("  " + self.twin.grasp_heights_line)
+        self.event("grasp_heights", **{t: round(1000 * r["height_m"], 1) for t, r in self.twin.grasp_report.items()})
         self.ready = self.twin.ready_q()
         from ik_chess.arm import HOME_Q
         self.home = HOME_Q.copy()
@@ -92,6 +99,7 @@ class Session:
             return []
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
+        lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
         plan, scale = retime(plan, lim, self.scale)
         if scale < self.scale - 1e-9:

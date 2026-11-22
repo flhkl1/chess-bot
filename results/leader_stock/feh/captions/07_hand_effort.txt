@@ -1,0 +1,1 @@
+Holding the stock leader still, with no spring, takes about 3 N at the handle (a hypothetical long leader 3.6 N: weight was not the problem, strength was: the lengthened leader's parts were only good for 10-14 N of hand force in the FE). Model estimate from gravity torques at the operator poses; weigh the real leader to confirm.

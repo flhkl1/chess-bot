@@ -1,0 +1,1 @@
+12 V STS3215 torque (stall 2.94 N.m) along pick-and-place with a 60 g king and accelerations: Extended 45 mm board shoulder 1.83 peak (SF 1.6); LONG 57 mm 2.57 peak / 2.03 RMS (SF 1.14). 7.4 V servos (1.91 N.m) cannot hold the shoulder on any option. A shoulder spring cancelling 50% of the static torque gives 1.67 N.m (SF 1.8).

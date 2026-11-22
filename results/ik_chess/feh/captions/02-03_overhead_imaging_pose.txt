@@ -1,0 +1,1 @@
+Overhead camera (from the camera agent's overhead_pose()) for 30.9, 40, 45 and 57 mm boards with 15, 25, 50 and 25 mm borders, both arms parked in their imaging pose: the whole board plus border is in frame and 0 % of the squares are hidden by an arm (MuJoCo segmentation, results/ik_chess/imaging_occlusion_table.md).

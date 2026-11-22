@@ -1,0 +1,35 @@
+{
+ "time_s": 10.75999999999986,
+ "peak_vel_cmd_rad_s": 3.3944521205424127,
+ "peak_acc_cmd_rad_s2": 65.31016239521571,
+ "p95_acc_cmd_rad_s2": 15.919936327706132,
+ "peak_vel_meas_rad_s": 3.4432279686097824,
+ "peak_acc_meas_rad_s2": 88.03733704765769,
+ "p95_acc_meas_rad_s2": 17.664302787590454,
+ "still_frac": 0.05772811918063315,
+ "ok": true,
+ "err_mm": 2.1684777207320973,
+ "max_tilt": 8.0,
+ "timeline": [
+  [
+   "pick_start",
+   0.0
+  ],
+  [
+   "grasped",
+   3.1
+  ],
+  [
+   "released",
+   5.14
+  ],
+  [
+   "pressed",
+   8.0
+  ],
+  [
+   "home",
+   10.76
+  ]
+ ]
+}

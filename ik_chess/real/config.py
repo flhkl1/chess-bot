@@ -33,6 +33,8 @@ class Config:
     setup: dict = field(default_factory=dict)   # see boardlayout.layout_from_board_model
     # --- limits (the independent safety layer) ---
     joint_margin_deg: float = 1.0          # keep this far inside the model joint range AND the arm's calibrated range
+    wrist_stop_margin_deg: float = 3.0     # the planner keeps wrist_flex at least this far from its stop (pushing into a stop saturates the load: overload protection, which may LATCH, #141); tilts the gripper instead
+    torque_limit_expected: dict = field(default_factory=lambda: {"shoulder_pan": 1000, "shoulder_lift": 1000, "elbow_flex": 1000, "wrist_flex": 1000, "wrist_roll": 1000})   # pre-flight: live Torque_Limit per servo (the gripper is not checked)
     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
@@ -40,9 +42,21 @@ class Config:
     workspace_z_m: tuple = (0.002, 0.30)   # TCP z above the table
     track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
     track_time_s: float = 0.6
+    joint_speed_dps: tuple = ()            # 5 per-joint speed caps in deg/s (0 = none), from the speeds the team MEASURED the real joints to follow; () = off (NOT validated: any speed above these is untested on the arm)
+    sag_gain_rad_per_nm: tuple = ()        # sag pre-compensation (#141/#142): command = planned + gain * gravity torque at the planned pose, 5 joints; () = off. Fitted on runs/20261121_134027 (scripts/nov21_sag_fit.py)
+    sag_mode: str = "height"               # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
+    sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
+    pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
+    cross_track_mm: float = 10.0           # hard backstop: hold and abort when the TCP or a distal geom is this far off the planned configuration
+    pace_floor_mm: float = 1.0             # the bound never drops below this (a grasp is planned at ~0 clearance to its own piece)
+    pace_min_rate: float = 0.1             # the schedule never runs slower than this fraction of the plan
+    pace_giveup_s: float = 3.0             # still over the bound after this long at the minimum rate: abort (the arm is blocked, not slow)
+    hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose in FREE SPACE (0 = off); guarded (contact, load, 3 mm downward cap)
+    hold_load_margin_pct: float = 15.0     # the integral freezes when Present_Load exceeds the gravity-predicted load by this much (contact)
+    hold_down_cap_mm: float = 3.0          # the correction never moves the TCP more than this far DOWN
+    load_pct_per_nm: float = 40.0          # Present_Load % per N m of gravity torque (elbow: 0.36 N m = 14.4 %)
     grip_squeeze_deg: float = 1.0          # replay: once the jaw meets a piece, hold it this far past contact (gentle)
-    hold_correction_deg: float = 4.0
-    confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque       # replay: max droop correction per joint while the plan holds a pose (0 = off)
+    confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
     grip_stall_margin_rad: float = 0.025   # grasp check: holding if the jaw stops above min(planned squeeze + this, halfway to the closing command)
@@ -63,6 +77,12 @@ class Config:
     # --- recording ---
     record_dir: str | None = None
     record_fps: float = 15.0
+
+    def __post_init__(self):
+        if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
+            self.workspace_z_m = (0.002, 0.34)     # the long-arm planner transits at 0.303 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+        if self.arm == "stock" and self.max_speed_rad_s == 1.6:
+            self.max_speed_rad_s = 0.8      # the long arm's 1.6 rad/s default asked the stock wrist for 92 deg/s: overload, torque OFF (2026-11-21). A stock arm never runs at it.
 
     @staticmethod
     def load(path: str | Path | None) -> "Config":

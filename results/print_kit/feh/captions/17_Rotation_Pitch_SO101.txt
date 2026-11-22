@@ -1,0 +1,5 @@
+Rotation / pitch bracket (shoulder) (stock)
+SPARE - replaced by the spring-post version (Rotation_Pitch_SO101_springpost); quantity 1; identical to the stock SO-101 part; print only if the current arm lacks it or breaks
+Printed as shown (z up), size 84 x 60 x 46 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 2h 16m 18s, 52 g (+9 g support); MK3S+ 5h 26m 52s, 49 g (+9 g support).
+File: stl/stock_oriented/Rotation_Pitch_SO101.stl

@@ -1,0 +1,1 @@
+Motion before/after the trajectory rewrite, one move (e7e5 + clock + return home). Before: stock arm, constant-speed polyline with smoothstep, accel spikes 85 rad/s^2 at waypoint joins. After: extended arm, time-parameterised (traj.py), peak accel 65 rad/s^2, slow only near contact, free-space speed up to 3.4 rad/s.

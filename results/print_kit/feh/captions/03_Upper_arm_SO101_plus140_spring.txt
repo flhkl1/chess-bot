@@ -1,0 +1,5 @@
+Upper arm, stock +140 mm (282.2 mm), stock-section span, with spring ear + pin
+NEW - REQUIRED x1, follower only (leader stays stock) (replaces stock link); quantity 1 (follower); shoulder-lift to elbow link; stock link stretched in its stiff section (FEA #31), spring hook ear and pin on the -y rail back face; follower only; the leader stays stock
+Printed as shown (z up), size 70 x 282 x 47 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 5h 19m 34s, 157 g (+12 g support); MK3S+ n/a.
+File: stl/long_arm/Upper_arm_SO101_plus140_spring.stl

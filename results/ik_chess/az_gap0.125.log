@@ -1,0 +1,22 @@
+/tmp/dibs-fdc580e1-job-876/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-876/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-876/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-876/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 Nf3 normal OK retries=0 err=9.0mm t=10.9s knocked=[] tilt=0 wall=4s
+2 Nf6 normal OK retries=0 err=10.9mm t=11.0s knocked=[] tilt=0 wall=8s
+3 c4 normal OK retries=0 err=0.7mm t=8.8s knocked=[] tilt=0 wall=10s
+4 b6 normal OK retries=0 err=1.9mm t=9.0s knocked=[] tilt=0 wall=12s
+5 d4 normal OK retries=0 err=2.1mm t=8.5s knocked=[] tilt=0 wall=15s
+6 e6 normal OK retries=0 err=0.1mm t=9.9s knocked=[] tilt=0 wall=17s
+7 g3 normal OK retries=0 err=0.9mm t=9.1s knocked=[] tilt=0 wall=20s
+8 Ba6 normal OK retries=0 err=2.1mm t=9.0s knocked=[] tilt=0 wall=24s
+9 Qc2 normal OK retries=0 err=7.7mm t=8.9s knocked=[] tilt=0 wall=34s
+10 c5 normal OK retries=0 err=0.3mm t=9.0s knocked=[] tilt=0 wall=38s
+11 d5 normal OK retries=0 err=0.6mm t=9.0s knocked=[] tilt=0 wall=42s
+12 exd5 capture OK retries=0 err=1.5mm t=16.0s knocked=[] tilt=0 wall=60s
+13 cxd5 capture OK retries=0 err=0.6mm t=14.8s knocked=[] tilt=0 wall=70s
+14 Bb7 normal OK retries=0 err=2.3mm t=8.9s knocked=[] tilt=0 wall=75s
+15 Bg2 normal OK retries=0 err=3.7mm t=9.6s knocked=[] tilt=0 wall=81s
+16 Nxd5 capture OK retries=0 err=14.1mm t=14.8s knocked=[] tilt=0 wall=95s
+17 O-O castle FAIL plan_grasp: no collision-free grasp on the refined centre either retries=3 err=nanmm t=2.8s knocked=[] tilt=0 wall=548s
+plies ok 16 of 18 first-try ok 16 total sim time 170 s

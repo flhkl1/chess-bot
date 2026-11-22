@@ -1,0 +1,14 @@
+/tmp/dibs-fdc580e1-job-1480/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1480/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1480/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1480/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 d4 normal OK retries=0 err=3.7mm t=15.9s knocked=[] tilt=0 wall=32s
+2 d5 normal OK retries=0 err=2.0mm t=15.4s knocked=[] tilt=0 wall=75s
+3 Nc3 normal OK retries=0 err=10.3mm t=17.1s knocked=[] tilt=0 wall=186s
+4 Nc6 normal OK retries=0 err=8.1mm t=18.0s knocked=[] tilt=0 wall=291s
+5 Bf4 normal OK retries=0 err=1.4mm t=16.8s knocked=[] tilt=0 wall=379s
+6 Bf5 normal OK retries=0 err=5.4mm t=17.0s knocked=[] tilt=0 wall=474s
+7 Qd2 normal OK retries=0 err=9.3mm t=17.2s knocked=[] tilt=0 wall=561s
+8 Qd7 normal OK retries=0 err=10.9mm t=20.6s knocked=[] tilt=0 wall=598s
+9 O-O-O castle FAIL plan_grasp: no collision-free grasp on the refined centre either retries=3 err=nanmm t=10.1s knocked=[] tilt=0 wall=4015s
+plies ok 8 of 10 first-try ok 8 total sim time 148 s

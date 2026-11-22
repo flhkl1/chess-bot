@@ -6,14 +6,24 @@ import time
 
 import numpy as np
 
-from .safety import Deadline, EStop, Limits, SafetyAbort, validate_trajectory
+from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_trajectory
 
 
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, hold_correction=0.0, hold_gain=0.05, grip_squeeze=None):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
+        self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
+        self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
+        self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
+        self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
+        self.grip_squeeze = grip_squeeze
+        self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
+        self.trim_log = []
+        self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
+        self.paced_s = 0.0                            # seconds of schedule delay added by pacing
+        self.last_dev_mm = self.max_dev_mm = 0.0
         self.estop = estop or EStop(use_keyboard=False, use_signal=False)
         self.scale, self.track_tol, self.track_time = time_scale, track_tol, track_time
         self.seg_timeout, self.grip_margin = segment_timeout, grip_margin
@@ -47,11 +57,63 @@ class Replayer:
             raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
         if check_only:
             return []
+        if self.preflight is not None:
+            self.preflight()
         self.estop.arm()
         try:
             return self._stream(plan)
         finally:
             self.estop.disarm()
+
+    def _trim(self, q, q_send, prev_q, qm, corr, kinds, i, err_hist):
+        """The integral droop trim (the team's, e0117c78) on top of the sag feed-forward, with contact guards. Free-space holds ONLY: the plan's segment kind must be a free move / parking (not the final descent, close, release,
+        retreat or press), the gripper must not be moving. Frozen (and bled off) when the measured load exceeds the gravity-predicted load by more than the margin (contact), or when the error has stopped shrinking.
+        The correction never moves the TCP more than `hold_down_cap` DOWN, and the corrected command must be inside the joint limits and the safety layer's workspace."""
+        if self.hold_correction <= 0 or kinds is None:
+            return q_send
+        holding = prev_q is not None and np.abs(q[:5] - prev_q[:5]).max() < 1e-6
+        free = kinds[min(i, len(kinds) - 1)] in ("move", "park") and (prev_q is None or abs(q[5] - prev_q[5]) < 1e-6)
+        frozen = not free
+        if holding and qm is not None and free:
+            e = q[:5] - qm[:5]
+            err_hist.append(float(np.abs(e).max()))
+            if len(err_hist) > 12 and err_hist[-1] > 0.95 * err_hist[-13] and err_hist[-1] > np.deg2rad(0.3):
+                frozen = True                                          # not converging: something is in the way (or the model is wrong); stop pushing
+            if self.load_of is not None and hasattr(self.d, "read_load"):
+                over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
+                if over.any():
+                    frozen = True
+            if not frozen:
+                corr[:5] = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
+        else:
+            err_hist.clear()
+        if frozen:
+            corr *= 0.9
+        elif not holding:
+            corr *= 0.9
+        out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
+        # at most hold_down_cap of DOWNWARD tip motion from the trim
+        dz = float(self.tcp_of(out[:5])[2] - self.tcp_of(q_send[:5])[2])
+        if dz < -self.hold_down_cap:
+            corr *= self.hold_down_cap / -dz
+            out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
+        if np.abs(corr[:5]).max() > 0 and not command_ok(out, self.lim, self.tcp_of):
+            corr[:] = 0.0                                              # the safety layer refuses the trimmed command: no trim
+            out = q_send
+        return out
+
+    def _bound_mm(self, plan, s):
+        """Allowed deviation (mm) off the planned configuration at schedule time s: min(pace_mm, half the PLANNED clearance there), never below pace_floor_mm
+        (a grasp is planned at ~0 clearance to the piece it takes; the floor keeps the pacing from stalling the arm there)."""
+        c = getattr(plan, "clear_m", None)
+        if c is None:
+            return self.pace_mm
+        i = int(s)
+        w = c[max(0, i - 10):i + 11]                  # the tightest planned clearance within +-0.2 s of this point of the schedule
+        w = w[np.isfinite(w)]
+        if not len(w):
+            return self.pace_mm
+        return float(max(self.pace_floor_mm, min(self.pace_mm, 0.5 * 1000.0 * w.min())))
 
     def _stream(self, plan):
         dl = Deadline(self.seg_timeout / max(self.scale, 1e-3) if self.scale < 1 else self.seg_timeout, plan.name)
@@ -59,26 +121,30 @@ class Replayer:
         ck = {c[0]: c for c in plan.checkpoints}
         checks = []
         t_next, bad_since = self.clock(), None
-        corr, prev, qm = np.zeros(6), None, None
+        traj = np.asarray(plan.traj, float)
+        n = len(traj)
+        pace = self.points_of is not None and self.pace_mm > 0
+        base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
+        s, rate, at_min = 0.0, 1.0, 0.0
+        pending = sorted(ck)
+        corr, prev_q, qm = np.zeros(6), None, None
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
-        for i, q in enumerate(plan.traj):
+        kinds = getattr(plan, "kinds", None)
+        err_hist = []
+        while True:
             try:
                 self.estop.check()
                 dl.check()
             except SafetyAbort as e:
                 self.abort(str(e))
-            q_send = q
-            if self.hold_correction > 0:
-                holding = prev is not None and np.abs(q[:5] - prev[:5]).max() < 1e-6
-                if holding and qm is not None:
-                    corr[:5] = np.clip(corr[:5] + self.hold_gain * (q[:5] - qm[:5]), -self.hold_correction, self.hold_correction)
-                elif not holding:
-                    corr *= 0.9
-                q_send = np.clip(q + corr, self.lim.lo, self.lim.hi)
-            if qm is not None and prev is not None:
-                if q[5] < prev[5] - 1e-6 and close_from is None:
+            i = int(s)
+            q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
+            q_send = q if self.comp is None else self.comp(q)        # the sag feed-forward: part of the plan, validated with it
+            q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist)
+            if qm is not None and prev_q is not None:
+                if q[5] < prev_q[5] - 1e-6 and close_from is None:
                     close_from = float(qm[5])                        # where the jaw was when the plan began to close
-                elif q[5] > prev[5] + 1e-6 and jaw_cap is None:
+                elif q[5] > prev_q[5] + 1e-6 and jaw_cap is None:
                     close_from = None                                # the plan opens the jaw again
             if self.grip_squeeze is not None and qm is not None:
                 jaw_hist = (jaw_hist + [(float(q[5]), float(qm[5]))])[-3:]
@@ -102,7 +168,7 @@ class Replayer:
                 if jaw_cap is not None:                              # hold the piece gently, tighter or looser than plan
                     q_send = np.array(q_send, float)
                     q_send[5] = jaw_cap
-            prev = q
+            prev_q = q
             self.d.send_q(q_send)
             self.commanded += 1
             t_next += dt
@@ -118,8 +184,8 @@ class Replayer:
                                f"(blocked, collision or lost torque?)")
             else:
                 bad_since = None
-            if i in ck:
-                _, hold, label = ck[i]
+            if pending and s >= pending[0]:
+                _, hold, label = ck[pending.pop(0)]
                 self.sleep(0.4)
                 jaw = float(self.d.read_q()[5])
                 # holding = the jaw stalled clearly short of where it was told to close. The twin's stall angle `hold`
@@ -138,4 +204,31 @@ class Replayer:
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
                 if not ok:
                     self.abort(f"{label}: the jaw closed on nothing (miss). Re-seat the piece and retry.")
+            if s >= n - 1 and not pace:
+                break
+            target = 1.0
+            if pace:
+                # continuous time-scaling: the deviation (mm) of the TCP and every distal geom off the planned configuration AT THIS SCHEDULE TIME (standing offset removed), against
+                # min(pace_mm, half the planned clearance here). Over the bound, the schedule slows in proportion (rate = bound / deviation), so every joint slows together and the arm
+                # stays on the collision-checked path; the commanded stream is still the planned path, only later. The tracking abort above stays the backstop.
+                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(q[:5] - base), axis=1).max())
+                bound = self._bound_mm(plan, s)
+                if dev > self.cross_track_mm:
+                    self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")
+                dev_eff = dev + 3.0 * max(0.0, dev - self.last_dev_mm)         # look 3 ticks ahead along the growth of the deviation: a lagging joint keeps falling behind for a few ticks after the rate drops
+                if dev_eff > bound:
+                    target = max(self.pace_min_rate, (bound / dev_eff) ** 2)       # quadratic: twice the bound runs the schedule at a quarter rate
+                self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
+                rate = min(target, rate + 0.1)          # slow at once, recover gradually
+                if rate < 1.0:
+                    self.paced_s += dt * (1.0 - rate)
+                at_min = at_min + dt if (dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
+                if s >= n - 1 and dev <= bound:
+                    break                          # the plan is over AND the arm has arrived (within the bound) at its end: the next step starts from the planned pose
+                if at_min > self.pace_giveup:
+                    self.abort(f"the arm does not follow even at {self.pace_min_rate:.0%} speed: {dev:.1f} mm off the plan for {at_min:.1f} s (bound {bound:.1f} mm)")
+            nxt = s + rate
+            for c_ in pending[:1]:
+                nxt = min(nxt, float(c_))         # land exactly on a grasp checkpoint
+            s = min(nxt, n - 1.0)
         return checks

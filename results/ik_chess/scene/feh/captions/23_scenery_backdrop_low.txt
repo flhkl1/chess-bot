@@ -1,0 +1,1 @@
+Low camera: the table fades into a cream studio backdrop (skybox plus fog), no black void.

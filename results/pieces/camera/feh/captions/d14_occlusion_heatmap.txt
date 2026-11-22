@@ -1,0 +1,1 @@
+Background: occlusion by neighbouring pieces over elevation and azimuth on Kripner's board (300 real positions): corner azimuths overlap pieces less between 35 and 55 deg.

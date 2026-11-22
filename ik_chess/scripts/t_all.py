@@ -16,6 +16,8 @@ CASES = {
  "ep":       ("rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3", "d4e3"),
  "promo":    ("4k3/8/8/8/8/8/p5K1/8 b - - 0 1", "a2a1q"),
  "promo_cap":("4k3/8/8/8/8/8/p5K1/1R6 b - - 0 1", "a2b1q"),
+ "knight":   ("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1", "g8f6"),
+ "knight_cap": ("rnbqkb1r/pppppppp/5n2/8/3P4/2N5/PPP1PPPP/R1BQKBNR b KQkq - 0 1", "f6e4"),
  "w_normal": ("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4"),
  "w_castle_q": ("r3k2r/pppqbppp/2n1bn2/3pp3/3PP3/2N1BN2/PPPQBPPP/R3K2R w KQkq - 0 1", "e1c1"),
 }
@@ -25,8 +27,8 @@ for nm in names:
     fen, uci = CASES[nm]
     b = chess.Board(fen); mv = chess.Move.from_uci(uci)
     assert mv in b.legal_moves, (nm, 'illegal test move')
-    L = layout_for(SQ, ARM, robot_white=b.turn, **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
-    w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), arm=ARM)
+    L = layout_for(SQ, ARM, robot_white=b.turn, **({'piece_set': os.environ['IK_SET']} if os.environ.get('IK_SET') else {}), **({'near_gap': float(os.environ['IK_GAP'])} if os.environ.get('IK_GAP') else {}))
+    w = SimWorld(L, seed=int(os.environ.get('IK_SEED', 3)), arm=ARM, knight_tidy=bool(os.environ.get('IK_TIDY')))
     w.reset_arms()
     mo = Skills(w); mode = os.environ.get("IK_MODE", "oracle")
     ref = None

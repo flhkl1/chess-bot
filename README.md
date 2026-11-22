@@ -4,16 +4,18 @@ An SO-101 arm that moves chess pieces from text commands ("Move the king to b3")
 It builds on Kripner's SO-101 chess robot ([blog](https://www.kripner.com/posts/chess-robot),
 [code](https://github.com/Kripner/vla-chess), [real demos](https://huggingface.co/datasets/Kripi/so101-chess-king-moves-real)).
 
-| What | Status |
+| What | Status (2026-11-18; each row links its evidence) |
 |---|---|
 | Simulator (Kripner's MuJoCo twin of his station) | works, on Linux and Mac |
-| Our π0.5 king checkpoint `pi05_king_reach_v1` | trained on **simulated** demos only; no success rate yet ([#2](https://github.com/flhkl1/chess-bot/issues/2)) |
-| Running it from text commands | works in the simulator; real-arm code ready, **not yet run on hardware** ([#4](https://github.com/flhkl1/chess-bot/issues/4)) |
-| Fine-tuning on real demos | notebook ready (Part 2: Kripner's 261, Part 3: ours) ([#3](https://github.com/flhkl1/chess-bot/issues/3)) |
-| Playing chess | Stockfish + rules work; a person does the robot's non-king moves for now ([#6](https://github.com/flhkl1/chess-bot/issues/6), [#7](https://github.com/flhkl1/chess-bot/issues/7)) |
+| Robot | **long SO-101 follower (+140/+150 mm) with a stock leader**, for 57 mm boards with borders up to 51 mm. Designed, checked in simulation and by finite elements ([RESULTS.md](RESULTS.md), [docs/STRUCTURAL_VERIFICATION.md](docs/STRUCTURAL_VERIFICATION.md), [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md)). **Nothing printed or built yet** ([#32](https://github.com/flhkl1/chess-bot/issues/32), [#4](https://github.com/flhkl1/chess-bot/issues/4)) |
+| IK-only chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28)) | simulator player with castling, captures, clock press and a FIDE arbiter, on branch `ik-chess` (PR #33, draft, **not in main**). **Never run on hardware.** Open: reach failures found by the piece-set study ([#113](https://github.com/flhkl1/chess-bot/issues/113)), retry evals ([#88](https://github.com/flhkl1/chess-bot/issues/88)) |
+| π0.5 | `pi05_king_reach_v1` is stock-arm, sim-only, **no success rate**; its issues [#2](https://github.com/flhkl1/chess-bot/issues/2) and [#3](https://github.com/flhkl1/chess-bot/issues/3) are closed as superseded. The long-arm retrain ([#39](https://github.com/flhkl1/chess-bot/issues/39), PR #40) has a scripted-expert dataset and its Colab training is **approved and running** (no result yet) |
+| Perception | multiset ViT-S, 99.1% of squares on 1,906 held-out video frames; **overhead king recall is weak (14.0% on Kripner frames)** ([#9](https://github.com/flhkl1/chess-bot/issues/9), [#13](https://github.com/flhkl1/chess-bot/issues/13)). More data and backbones in progress ([#58](https://github.com/flhkl1/chess-bot/issues/58), [#59](https://github.com/flhkl1/chess-bot/issues/59), [#27](https://github.com/flhkl1/chess-bot/issues/27)) |
+| Playing chess | Stockfish + rules work, and the legal-move reader gets 84.0% top-1 on held-out videos ([#7](https://github.com/flhkl1/chess-bot/issues/7)); the robot's non-king moves are still done by a person until the IK player runs on the arm ([#6](https://github.com/flhkl1/chess-bot/issues/6)) |
 
-**The plan in one line:** copy Kripner's physical setup, calibrate, fine-tune our checkpoint on real demos
-(his first, then ours if needed), then grow from king moves to every piece and full games.
+**The plan in one line:** build the long follower and run the IK-only player on it (every square at <= 15 degrees tilt),
+retrain π0.5 for the long arm, then let the IK engine collect the demonstrations that teach the VLA ([#91](https://github.com/flhkl1/chess-bot/issues/91)).
+The original plan, copying Kripner's stock setup, is the `pi05_king_reach_v1` path described in sections 2 to 6.
 
 ---
 
@@ -74,6 +76,11 @@ bash scripts/get_checkpoint.sh               # -> checkpoints/pi05_king_reach_v1
 
 ## 3. Build the setup: copy Kripner's
 
+> [!NOTE]
+> This section is the **Kripner (stock arm, 30.9 mm squares)** setup that `pi05_king_reach_v1` needs. Our target robot is the long follower on 57 mm boards:
+> see [src/robot/arms/README.md](src/robot/arms/README.md), [hardware/so101_extended_print/README.md](hardware/so101_extended_print/README.md) and the Subprojects section below.
+> Measuring our own board is [#5](https://github.com/flhkl1/chess-bot/issues/5).
+
 The checkpoint never sees a board position. It only knows where the squares are because they were in the same
 place in every training episode. So the real arm, board, king and cameras have to match his.
 
@@ -111,16 +118,25 @@ The pose every move starts and ends in, and the folded rest pose:
 ```bash
 source setup/env.sh                 # so the files land in calib/lerobot/ (shared, committed)
 lerobot-find-port                   # unplug/replug to see which /dev/ttyACM* is which arm
-lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower
-lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=leader
+lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=so101_long_follower   # the LONG arm: id so101_long_follower (see the warning below)
+lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=leader               # the leader stays STOCK
 git add calib/lerobot && git commit -m "calib: arm calibration" && git push
 ```
+
+> [!WARNING]
+> **The follower is the LONG arm (+140/+150 mm) and its LeRobot id is `so101_long_follower`** (calibration file `calib/lerobot/robots/so_follower/so101_long_follower.json`;
+> any id containing "long" is treated as long). Sweep its **shoulder_lift only down to the spring post**, never force it past, and never edit the calibration JSON by hand.
+> **Never use `lerobot-teleoperate`, `lerobot-record` or `src/policy/record_demos.py`'s stock path with it**: LeRobot centres each joint on the middle of its calibrated range, the post cuts the
+> long arm's shoulder range, and the stock chain drives that joint about 21 degrees off (in simulation: picks missed by 110 mm, pieces knocked over). Use
+> `src/robot/arms/leader_stock/teleop_long.py` (teleoperation) and `record_long.py` (recording) in three stages: `--dry-run` (the follower is never connected), `--check-only` (read-only),
+> then live with `--i-am-at-the-robot`. Steps and the reasons: [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md), "Teleop and calibration steps". After `source setup/env.sh`, the shell
+> functions `lerobot-teleoperate` and `lerobot-record` refuse the long follower and print the right command.
 
 - **Hold the middle pose carefully.** When it asks for "the middle of the range", hold the pose from the LeRobot
   SO-101 docs. Our code converts your joint numbers to Kripner's exactly (`src/robot/joint_bridge.py`), but only if
   both arms held the same middle pose. The overlay in 4c shows if they didn't.
 - **Already calibrated without `env.sh`?** Copy the files from
-  `~/.cache/huggingface/lerobot/calibration/robots/so_follower/follower.json` (and
+  `~/.cache/huggingface/lerobot/calibration/robots/so_follower/so101_long_follower.json` (and
   `teleoperators/so_leader/leader.json`) into `calib/lerobot/` at the same subpaths.
 
 ### 4b. The cameras (lens calibration, once per camera)
@@ -176,6 +192,15 @@ python src/robot/run_policy.py --robot real --port /dev/ttyACM0 --overhead 0 --w
 #   command> Move the king to b3
 ```
 
+> [!WARNING]
+> This step runs the POLICY. Do not teleoperate the long arm to "try it": for any teleoperation use the long-arm wrapper, not `lerobot-teleoperate`:
+> ```bash
+> python src/robot/arms/leader_stock/teleop_long.py --leader-port /dev/ttyACM1 --leader-id leader --follower-port /dev/ttyACM0 --dry-run                          # 1. the follower is never connected
+> python src/robot/arms/leader_stock/teleop_long.py --leader-port /dev/ttyACM1 --leader-id leader --follower-port /dev/ttyACM0 --check-only --i-am-at-the-robot      # 2. read-only start check at READY
+> python src/robot/arms/leader_stock/teleop_long.py --leader-port /dev/ttyACM1 --leader-id leader --follower-port /dev/ttyACM0 --i-am-at-the-robot                   # 3. live, you at the robot
+> ```
+> (follower id defaults to `so101_long_follower`; see [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md).)
+
 - **Dry run first.** `--dry-run` sends no motor commands. It checks the cameras, the joints and how long one plan
   takes; 0.3 s or less keeps up with the 15 Hz loop.
 - **Safety:** keep a hand on the power switch for the first moves. Steps are capped at 8° per tick.
@@ -184,6 +209,16 @@ python src/robot/run_policy.py --robot real --port /dev/ttyACM0 --overhead 0 --w
   "terrible in reality". That is what step 6 is for.
 
 ## 6. Fine-tune on real demos
+
+> [!WARNING]
+> **Recording your own demos with the long arm** goes through `record_long.py` (or `src/policy/record_demos.py`, which now routes the long arm through it), NEVER through `lerobot-record`:
+> the recorded `action` must be the corrected command that was sent to the follower (offset + shoulder_lift clip), not the raw leader reading. Same three stages, one move per call:
+> ```bash
+> python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2 --dry-run          # 1. nothing is sent or recorded
+> python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2 --check-only    # 2. read-only
+> python src/policy/record_demos.py --dataset local/my_king_moves --n 20 --king-at e2 --follower-port /dev/ttyACM0 --leader-port /dev/ttyACM1 --overhead 0 --wrist 2 --i-am-at-the-robot  # 3. live
+> ```
+> Clip events are stored per episode in `<dataset>/meta/teleop_long.json`. Details: [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md).
 
 ### 6a. Kripner's 261 real demos, first ([#3](https://github.com/flhkl1/chess-bot/issues/3))
 
@@ -247,6 +282,75 @@ The road to full games, as in Kripner's blog:
 2. **Reading your move from the overhead camera** ([#7](https://github.com/flhkl1/chess-bot/issues/7)), part of the
    piece-recognition subproject ([#9](https://github.com/flhkl1/chess-bot/issues/9)). A small
    per-square classifier (empty / white / black / covered by the arm) and the legal move that explains the change.
+
+## Subprojects
+
+Everything the team is building, with where to read about it, its headline result and its slide deck.
+Slide decks (feh) are all listed in [docs/PRESENTATIONS.md](docs/PRESENTATIONS.md), with the command to open and to regenerate each.
+Numbers are quoted from [RESULTS.md](RESULTS.md) (index at its top) or, for work not yet in main, from the progress comment of the linked PR or issue.
+Triage of every open issue and PR: 2026-11-18, see the issue comments headed "Triage 2026-11-18".
+
+**Merged into main**
+
+| Subproject (issues, PRs) | Goal | Headline result | README | Presentation |
+|---|---|---|---|---|
+| Piece recognition: BoardNet + ViT, real photos, multiset ([#9](https://github.com/flhkl1/chess-bot/issues/9), [#16](https://github.com/flhkl1/chess-bot/issues/16); PR #10, #17) | name every piece on all 64 squares from the cameras | multiset ViT-S: 99.1% of squares right on 1,906 held-out video frames, 99.7% on ChessReD2K, 87.2% on ChessQ fully automatic ([entry](RESULTS.md)); overhead views (65-91 deg) remain weak (Fenit 65-91 deg: 4 of 37 boards exact and 72.6% piece type after the F run, PR #24) | [subprojects/piece-recognition/README.md](subprojects/piece-recognition/README.md) | stress and multiset decks (local-only), [list](docs/PRESENTATIONS.md) |
+| Overhead / Kripner king test ([#13](https://github.com/flhkl1/chess-bot/issues/13); PR #18) | can the pipeline read a move from the robot's overhead camera | occupancy-based move reading 99.2% when both squares are clear of the arm; king type recall only 5.8%, 14.0% after the F run (elevation-scaled upright crop, PR #24); the king is still called a bishop on 56% of frames | [piece-recognition README](subprojects/piece-recognition/README.md) | overhead deck (local-only), [list](docs/PRESENTATIONS.md) |
+| Rules layer / move reader ([#7](https://github.com/flhkl1/chess-bot/issues/7)) | turn per-square reads into the legal move a person played | top-1 move accuracy 84.0% (93.1% on validated frames) on YunkerChess test | [piece-recognition README](subprojects/piece-recognition/README.md) | rules deck (local-only), [list](docs/PRESENTATIONS.md) |
+| Dataset folder and data scale ([#22](https://github.com/flhkl1/chess-bot/issues/22), closed; [#59](https://github.com/flhkl1/chess-bot/issues/59); PR #26, #99) | every labelled photo in one folder, then more sets and volume | 17,091 images in 7 manifests (PR #26); PR #99 adds manifests for the full ChessReD (8,722 more photos) and the Yunker/ChessFlow fills | [dataset/README.md](dataset/README.md), [dataset/DRIVE_LAYOUT.md](dataset/DRIVE_LAYOUT.md) | none |
+| Wrist probe and uncertainty ([#21](https://github.com/flhkl1/chess-bot/issues/21); PR #25) | calibrated per-square uncertainty, then a second look with the wrist camera | fitted temperature brings ECE on occupied squares to 0.013 (video) and 0.003 (ChessReD); calibration does not transfer to a new set (Fenit) | [src/pieces/probe/README.md](src/pieces/probe/README.md) | [results/pieces/probe/feh/](results/pieces/probe/feh/) |
+| Wrist camera module (PR #30) | shared wrist-camera model (intrinsics, FK pose) for #21 and #28 | module only, no result | [src/robot/wrist_cam.py](src/robot/wrist_cam.py) | none |
+| Camera placement: overhead camera algorithm and diagonal camera pose ([#20](https://github.com/flhkl1/chess-bot/issues/20); PR #23, #57) | where to put the two cameras for any board size, border and arm | whole board plus border in frame for 72 of 72 re-validated configurations, 0 squares hidden by the parked arm; one overhead camera suffices (fused proxy 85-86% vs 74-78% overhead alone). PR #95 (custom arms and per-layout rest poses) is merged; the user mounts the camera once the arm exists | [src/pieces/camera/README.md](src/pieces/camera/README.md) | [results/pieces/camera/feh/](results/pieces/camera/feh/) |
+| Arm choice and the long arm ([#31](https://github.com/flhkl1/chess-bot/issues/31), closed; PR #34, #44, #52, #62, #97) | which modified SO-101 reaches a bigger board | final **long follower +140/+150 mm**: every square at <= 15 degrees tilt on 57 mm squares with a 51 mm border, with margins for +-10 mm base error and +-1 degree yaw (RESULTS.md 2026-11-18). In the IK reach gate the stock arm is all-green to 30 mm and +50/+50 to 40 mm (PR #33 comment). The piece-set study later found open failures ([#113](https://github.com/flhkl1/chess-bot/issues/113)) | [src/robot/arms/README.md](src/robot/arms/README.md) | [results/arm_choice/feh/](results/arm_choice/feh/) |
+| Structural verification ([#53](https://github.com/flhkl1/chess-bot/issues/53), closed; PR #54) | do the links break, is the arm stable, is the printed part strong enough | links do not break (shell stress 3-5 MPa at stall); a free-standing 250 x 250 x 12 plate tips, 4 corner hold-downs pass; TCP backlash budget 13 mm worst case on paper, to be measured. FDM modelled per element (shell, anisotropic layer adhesion) | [docs/STRUCTURAL_VERIFICATION.md](docs/STRUCTURAL_VERIFICATION.md) | [results/structural/feh/](results/structural/feh/) |
+| Leader stays stock ([#75](https://github.com/flhkl1/chess-bot/issues/75), closed; PR #76, #78, #80, #86, #93, #94) | only the follower is long; real teleop and recording only through `teleop_long.py` / `record_long.py` | cited literature (joint-angle teleoperation does not depend on link lengths), sim replays, and a hard rule in [AGENTS.md](AGENTS.md) | [docs/LEADER_STOCK.md](docs/LEADER_STOCK.md) | [results/leader_stock/feh/](results/leader_stock/feh/) |
+| Print kit ([#32](https://github.com/flhkl1/chess-bot/issues/32); PR #36, #51, #56, #63, #69, #78) | everything to print the long follower at Supernode (follower only) | final design; X1C about 12 h 14 m and 340 g of PLA for the follower; two-piece links fit the MK3S+; **nothing test-printed**; the spring-hook fix is merged (PR #115, closes [#104](https://github.com/flhkl1/chess-bot/issues/104); octagon 6 mm pins, one named spring: [Amazon B0D1N3DKYJ](https://www.amazon.com/dp/B0D1N3DKYJ), 1.2 x 12 x 70 mm, rate to be measured on arrival), but **do not print yet**: the old OrcaSlicer 3MF files still carry the old pins until new slicer files land | [hardware/so101_extended_print/README.md](hardware/so101_extended_print/README.md) | [results/print_kit/feh/](results/print_kit/feh/) |
+| Anti-tip ([#61](https://github.com/flhkl1/chess-bot/issues/61); PR #66, #87, #79; [#71](https://github.com/flhkl1/chess-bot/issues/71)) | the long arm must never tip | design in [docs/ANTI_TIP.md](docs/ANTI_TIP.md): 4 corner M4 T-nuts or through-bolts into a solid bench, or an 18 mm ply sheet with 4 C-clamps; rear clamps, ballast and lighter links fail. Red team (PR #87) reproduces the design agent's loads (`results/antitip_redteam/`). PR #79 adds the FE of the printed base ([docs/STRUCTURAL_VERIFICATION.md](docs/STRUCTURAL_VERIFICATION.md) section 11). The 4-bolt base adapter is not designed (slots unmeasured on the real part) | [docs/ANTI_TIP.md](docs/ANTI_TIP.md) | none |
+| Board geometry from two cameras ([#35](https://github.com/flhkl1/chess-bot/issues/35); PR #37) | board pose and square size in the robot frame | Monte Carlo, ideal calibration: median corner error 1.08 mm with two views vs 1.22 (overhead only) and 1.74 (diagonal only) | [docs/board_geometry.md](docs/board_geometry.md) | [results/board_geometry/feh/](results/board_geometry/feh/) |
+| Beads tracker (PR #50) | every issue and PR has a bead, synced with GitHub | `tools/bd_gh_sync.py`, CI check on PR bodies | [CONTRIBUTING.md](CONTRIBUTING.md) | none |
+| Original robot and policy pipeline ([#1](https://github.com/flhkl1/chess-bot/pull/1); issues [#4](https://github.com/flhkl1/chess-bot/issues/4), [#5](https://github.com/flhkl1/chess-bot/issues/5), [#6](https://github.com/flhkl1/chess-bot/issues/6), [#8](https://github.com/flhkl1/chess-bot/issues/8)) | run the pi0.5 king checkpoint on the arm and play chess | works in sim; not yet run on hardware (status table at the top); [#2](https://github.com/flhkl1/chess-bot/issues/2) and [#3](https://github.com/flhkl1/chess-bot/issues/3) closed as superseded by [#39](https://github.com/flhkl1/chess-bot/issues/39) | this README, [src/policy/README.md](src/policy/README.md) | none |
+| Ideas parking lot | later ideas | none | [IDEAS.md](IDEAS.md) | none |
+
+**Planned, not started**
+
+| Subproject | Goal | Status | Branch / PR | Presentation |
+|---|---|---|---|---|
+| YOLO models | board pose and piece detection, scored against the ViT-S | open | `yolo`, PR #19 | deck builder exists, not built yet |
+| Overhead-fix ViT run | elevation-scaled upright crop plus samryan18 overhead photos | open | `f-run`, PR #24 | adds slide 08 to the overhead deck |
+| IK-only chess player, sim ([#28](https://github.com/flhkl1/chess-bot/issues/28)) | no learned policy: IK with collision-checked paths | open, work in progress | `ik-chess`, PR #33 (`ik_chess/README.md` on that branch) | planned |
+| IK-only chess player, real arm | real-robot runner and safety layer | open | `ik-real`, PR #38 (`ik_chess/docs/REAL_ROBOT.md` on that branch) | none yet |
+| Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | open | `harvest` PR #29, `harvest-scale` PR #42 (`tools/label_ui/README.md`, `src/pieces/harvest/README.md`) | local-only decks, [list](docs/PRESENTATIONS.md) |
+| On-scene metrology ([#90](https://github.com/flhkl1/chess-bot/issues/90)) | the robot measures board and piece sizes (with uncertainty) from its own cameras before it plays, no manual measuring | open | `scene-metrology`, PR #98 ([docs/scene_metrology.md](docs/scene_metrology.md)) | [results/scene_metrology/feh/](results/scene_metrology/feh/) |
+| 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
+| pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
+| Subproject | Goal | Status | README |
+|---|---|---|---|
+| Knocked-over piece recovery, FIDE Art. 7.4 ([#83](https://github.com/flhkl1/chess-bot/issues/83)) | restore displaced or toppled pieces on the robot's own time; compare IK with pose estimation against a VLA | skeleton only (PR #84); unowned until [#88](https://github.com/flhkl1/chess-bot/issues/88) and [#90](https://github.com/flhkl1/chess-bot/issues/90) land | [subprojects/knocked-piece-recovery/README.md](subprojects/knocked-piece-recovery/README.md) |
+| IK engine teaches the VLA ([#91](https://github.com/flhkl1/chess-bot/issues/91)) | record the IK player's autonomous, FIDE-checked moves (sim, then real) as π0.5 training data, with a conservative servo-heat duty cycle | spec only (PR #92); needs a working real IK player | [subprojects/ik-teaches-vla/README.md](subprojects/ik-teaches-vla/README.md) |
+
+**In progress, not in main** (status 2026-11-18; each row's evidence is its PR or issue)
+
+| Subproject | Goal | Status | Branch / PR |
+|---|---|---|---|
+| IK-only chess player, sim ([#28](https://github.com/flhkl1/chess-bot/issues/28)) | no learned policy: IK with collision-checked paths, FIDE-style castling, clock press | draft, 775 files, conflicts with main; open work: [#88](https://github.com/flhkl1/chess-bot/issues/88) retries from the true state (arbiter TELEPORT check 2 to 0 on the scripted-failure trace; the 68 on the legacy retry evals are invalid by design; re-run evals pending), [#68](https://github.com/flhkl1/chess-bot/issues/68) rest pose (PR #70, #100 merged into `ik-chess`), motion issues [#108](https://github.com/flhkl1/chess-bot/issues/108), [#109](https://github.com/flhkl1/chess-bot/issues/109), [#111](https://github.com/flhkl1/chess-bot/issues/111), [#112](https://github.com/flhkl1/chess-bot/issues/112), reach failures [#113](https://github.com/flhkl1/chess-bot/issues/113) | `ik-chess`, PR #33 (`ik_chess/README.md` on that branch) |
+| IK player, real arm | real-robot runner, safety layer, test ladder | draft, conflicts with main; not run on hardware | `ik-real`, PR #38 (`ik_chess/docs/REAL_ROBOT.md` on that branch) |
+| Piece-set library ([#89](https://github.com/flhkl1/chess-bot/issues/89), closed) | does castling fail on real sets? | 11 sets; castling 66/76 ok, 8 `travel_to_clock` reach failures, not the king crown; FIDE king is 95 mm, the old 116 mm king is out of tolerance | `ik-chess` (PR #103 merged there): `docs/PIECE_SETS.md`, `results/piece_sets/feh/` |
+| Scene, chess clock, springs ([#101](https://github.com/flhkl1/chess-bot/issues/101), closed; [#105](https://github.com/flhkl1/chess-bot/issues/105)) | coil springs, FIDE clock, scenery | merged into `ik-chess` (PR #102, #106); the spring-hook fit is fixed on main (PR #115, closes [#104](https://github.com/flhkl1/chess-bot/issues/104)) and its visual is in `ik-chess` (PR #116); `vision.piece_mask` fragile to lighting ([#105](https://github.com/flhkl1/chess-bot/issues/105)) | `ik-chess`: `results/ik_chess/scene/feh/` |
+| FIDE arbiter ([#81](https://github.com/flhkl1/chess-bot/issues/81)) | the robot obeys the FIDE Laws physically | `arbiter.py` with 57 tests and `FIDE_COMPLIANCE.md`; conflicts with its base | `fide-arbiter`, PR #82 (into `ik-chess`) |
+| On-scene metrology ([#90](https://github.com/flhkl1/chess-bot/issues/90)) | measure board and pieces from the cameras, `locate_pieces` for the periodic board check | merged into `ik-chess` (PR #98); bench over 8 sim scenes and the 11 piece sets | `ik-chess` (PR #98 merged there) |
+| 3D web viewer ([#64](https://github.com/flhkl1/chess-bot/issues/64)) | smooth browser viewer for the IK sim | CI green, mergeable | `sim-viewer`, PR #65 (into `ik-chess`) |
+| GPU rendering ([#107](https://github.com/flhkl1/chess-bot/issues/107)) | EGL and NVENC for sims and videos, only if at least 15% faster | profiling | `gpu-render` |
+| π0.5 retrain for the long arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | long-arm sim demos and fine-tune | scripted expert strict-good 6/8; dataset needs regeneration at the FIDE piece scale; Colab training approved by the user and running; no result yet. New Colab launches use the official `colab` CLI, and any spend needs the user's approval with a unit estimate | `pi05-extended`, PR #40 |
+| YOLO models ([#9](https://github.com/flhkl1/chess-bot/issues/9)) | board pose and piece detection, scored against the ViT-S | scored on all test sets (RESULTS.md on that branch) | `yolo`, PR #19 |
+| Foundation backbones ([#58](https://github.com/flhkl1/chess-bot/issues/58)) | which pretrained trunk generalises to unseen sets | val per-square 99.54% (DINOv2-B) to 95.87% (ConvNeXt-V2-B); unseen-set evals pending | `backbones`, PR #96 |
+| Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | PR #42 (harvest at scale: `src/pieces/harvest/`, `tools/label_ui/`) is merged into main; PR #29 (first harvest) is still open. 944 validated frames from 10 sets as of the last count, about 5% of the 20,000-frame goal | `harvest` PR #29 (open); `harvest-scale` merged |
+
+Related: the arm choice leads to the structural study, the print kit and the anti-tip design; the camera placement feeds the board geometry, the metrology and the wrist probe; the piece-recognition
+models feed the rules layer and the arbiter. Check the links in this README with `python tools/check_readme_links.py`.
+
+## Contributing
+
+Every piece of work has a GitHub issue and a bead (`bd`); see [CONTRIBUTING.md](CONTRIBUTING.md) for the rules (bd workflow, commits, PR labels, `dibs`, worktrees, safety).
 
 ## Layout
 

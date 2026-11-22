@@ -1,0 +1,30 @@
+{
+ "set": "dubrovnik_375",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_B_O-O",
+   "seed": 7,
+   "uci": "e8g8",
+   "ok": false,
+   "phase": "home",
+   "why": "no collision-free path home->ready",
+   "err_mm": NaN,
+   "knocked": [],
+   "wall_s": 1,
+   "best_clearance_mm": null,
+   "worst_clearance_mm": null,
+   "n_clear_lines": 0,
+   "limiting_pairs": [],
+   "log_tail": [
+    "ready pose z=0.237 d=0.0 tilt=0"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 94
+}

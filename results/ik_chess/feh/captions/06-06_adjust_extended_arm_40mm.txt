@@ -1,0 +1,1 @@
+Adjust behaviour: after placing, the wrist camera looks at the piece; when it is more than 18 % of a square off-centre the piece is grasped, lifted and set down on the square centre. Histogram: true offsets at each look (before) and after re-centring.

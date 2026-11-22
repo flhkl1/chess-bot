@@ -1,0 +1,6237 @@
+{
+ "tag": "s2",
+ "thr": 0.25,
+ "thr_search_val": null,
+ "sets": {
+  "chessred_test": {
+   "corners": {
+    "oriented": {
+     "n": 306,
+     "no_board": 0,
+     "fail_gt0.5": 36.9,
+     "le0.1": 0.0,
+     "le0.25": 4.9,
+     "le0.5": 63.1,
+     "median_found": 0.444
+    },
+    "orientation_free": {
+     "n": 306,
+     "no_board": 0,
+     "fail_gt0.5": 36.6,
+     "le0.1": 0.0,
+     "le0.25": 4.9,
+     "le0.5": 63.4,
+     "median_found": 0.444
+    },
+    "refined_oriented": {
+     "n": 306,
+     "no_board": 0,
+     "fail_gt0.5": 22.5,
+     "le0.1": 17.3,
+     "le0.25": 36.6,
+     "le0.5": 77.5,
+     "median_found": 0.293
+    },
+    "refined_orientation_free": {
+     "n": 306,
+     "no_board": 0,
+     "fail_gt0.5": 22.2,
+     "le0.1": 17.3,
+     "le0.25": 36.9,
+     "le0.5": 77.8,
+     "median_found": 0.292
+    }
+   },
+   "chessred_test": {
+    "yolo_a": {
+     "all": {
+      "n": 306,
+      "squares": 99.86,
+      "squares_ci": [
+       99.77,
+       99.92
+      ],
+      "pieces": 99.65,
+      "pieces_ci": [
+       99.42,
+       99.84
+      ],
+      "exact": 93.79,
+      "exact_ci": [
+       90.85,
+       96.41
+      ],
+      "wrong_per_board": 0.09
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 100.0,
+       "precision": 100.0
+      },
+      "P": {
+       "n": 1624,
+       "recall": 99.8,
+       "precision": 99.7
+      },
+      "N": {
+       "n": 278,
+       "recall": 100.0,
+       "precision": 99.3
+      },
+      "B": {
+       "n": 304,
+       "recall": 99.3,
+       "precision": 99.7
+      },
+      "R": {
+       "n": 433,
+       "recall": 99.8,
+       "precision": 100.0
+      },
+      "Q": {
+       "n": 160,
+       "recall": 98.8,
+       "precision": 100.0
+      },
+      "K": {
+       "n": 306,
+       "recall": 100.0,
+       "precision": 99.4
+      },
+      "p": {
+       "n": 1719,
+       "recall": 99.7,
+       "precision": 99.9
+      },
+      "n": {
+       "n": 278,
+       "recall": 100.0,
+       "precision": 98.2
+      },
+      "b": {
+       "n": 296,
+       "recall": 99.7,
+       "precision": 99.0
+      },
+      "r": {
+       "n": 433,
+       "recall": 98.6,
+       "precision": 99.5
+      },
+      "q": {
+       "n": 157,
+       "recall": 98.7,
+       "precision": 100.0
+      },
+      "k": {
+       "n": 306,
+       "recall": 100.0,
+       "precision": 100.0
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 99.22,
+       "squares_ci": [
+        98.18,
+        99.87
+       ],
+       "pieces": 97.89,
+       "pieces_ci": [
+        95.06,
+        99.78
+       ],
+       "exact": 79.17,
+       "exact_ci": [
+        58.33,
+        91.67
+       ],
+       "wrong_per_board": 0.5
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 99.95,
+       "squares_ci": [
+        99.9,
+        99.99
+       ],
+       "pieces": 99.91,
+       "pieces_ci": [
+        99.81,
+        99.98
+       ],
+       "exact": 97.21,
+       "exact_ci": [
+        94.88,
+        99.07
+       ],
+       "wrong_per_board": 0.03
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 99.79,
+       "squares_ci": [
+        99.64,
+        99.91
+       ],
+       "pieces": 99.39,
+       "pieces_ci": [
+        98.92,
+        99.77
+       ],
+       "exact": 87.88,
+       "exact_ci": [
+        80.3,
+        95.45
+       ],
+       "wrong_per_board": 0.14
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 100.0,
+       "squares_ci": [
+        100.0,
+        100.0
+       ],
+       "pieces": 100.0,
+       "pieces_ci": [
+        100.0,
+        100.0
+       ],
+       "exact": 100.0,
+       "exact_ci": [
+        100.0,
+        100.0
+       ],
+       "wrong_per_board": 0.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 99.66,
+       "squares_ci": [
+        99.33,
+        99.9
+       ],
+       "pieces": 99.17,
+       "pieces_ci": [
+        98.34,
+        99.76
+       ],
+       "exact": 88.61,
+       "exact_ci": [
+        81.01,
+        94.94
+       ],
+       "wrong_per_board": 0.22
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 99.95,
+       "squares_ci": [
+        99.9,
+        99.99
+       ],
+       "pieces": 99.89,
+       "pieces_ci": [
+        99.76,
+        100.0
+       ],
+       "exact": 97.01,
+       "exact_ci": [
+        93.28,
+        99.25
+       ],
+       "wrong_per_board": 0.03
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 99.88,
+       "squares_ci": [
+        99.78,
+        99.97
+       ],
+       "pieces": 99.72,
+       "pieces_ci": [
+        99.39,
+        99.95
+       ],
+       "exact": 93.55,
+       "exact_ci": [
+        88.17,
+        97.85
+       ],
+       "wrong_per_board": 0.08
+      }
+     }
+    },
+    "yolo_b": {
+     "all": {
+      "n": 306,
+      "squares": 96.79,
+      "squares_ci": [
+       96.11,
+       97.4
+      ],
+      "pieces": 93.71,
+      "pieces_ci": [
+       92.31,
+       94.98
+      ],
+      "exact": 63.07,
+      "exact_ci": [
+       57.84,
+       68.3
+      ],
+      "wrong_per_board": 2.06
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 98.2,
+       "precision": 97.7
+      },
+      "P": {
+       "n": 1624,
+       "recall": 95.9,
+       "precision": 96.6
+      },
+      "N": {
+       "n": 278,
+       "recall": 94.2,
+       "precision": 95.3
+      },
+      "B": {
+       "n": 304,
+       "recall": 92.4,
+       "precision": 94.6
+      },
+      "R": {
+       "n": 433,
+       "recall": 95.2,
+       "precision": 95.8
+      },
+      "Q": {
+       "n": 160,
+       "recall": 90.0,
+       "precision": 91.7
+      },
+      "K": {
+       "n": 306,
+       "recall": 86.6,
+       "precision": 87.2
+      },
+      "p": {
+       "n": 1719,
+       "recall": 94.5,
+       "precision": 95.9
+      },
+      "n": {
+       "n": 278,
+       "recall": 94.6,
+       "precision": 94.3
+      },
+      "b": {
+       "n": 296,
+       "recall": 92.9,
+       "precision": 94.8
+      },
+      "r": {
+       "n": 433,
+       "recall": 93.5,
+       "precision": 95.3
+      },
+      "q": {
+       "n": 157,
+       "recall": 91.7,
+       "precision": 93.5
+      },
+      "k": {
+       "n": 306,
+       "recall": 86.6,
+       "precision": 87.7
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 91.08,
+       "squares_ci": [
+        88.02,
+        94.01
+       ],
+       "pieces": 81.4,
+       "pieces_ci": [
+        74.89,
+        87.2
+       ],
+       "exact": 29.17,
+       "exact_ci": [
+        12.5,
+        45.83
+       ],
+       "wrong_per_board": 5.71
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 97.57,
+       "squares_ci": [
+        96.9,
+        98.18
+       ],
+       "pieces": 95.43,
+       "pieces_ci": [
+        94.0,
+        96.66
+       ],
+       "exact": 69.3,
+       "exact_ci": [
+        62.79,
+        74.88
+       ],
+       "wrong_per_board": 1.55
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 96.26,
+       "squares_ci": [
+        94.46,
+        97.8
+       ],
+       "pieces": 92.16,
+       "pieces_ci": [
+        88.12,
+        95.58
+       ],
+       "exact": 54.55,
+       "exact_ci": [
+        43.94,
+        66.67
+       ],
+       "wrong_per_board": 2.39
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 100.0,
+       "squares_ci": [
+        100.0,
+        100.0
+       ],
+       "pieces": 100.0,
+       "pieces_ci": [
+        100.0,
+        100.0
+       ],
+       "exact": 100.0,
+       "exact_ci": [
+        100.0,
+        100.0
+       ],
+       "wrong_per_board": 0.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 97.01,
+       "squares_ci": [
+        95.75,
+        98.18
+       ],
+       "pieces": 93.86,
+       "pieces_ci": [
+        91.17,
+        96.25
+       ],
+       "exact": 64.56,
+       "exact_ci": [
+        53.16,
+        74.68
+       ],
+       "wrong_per_board": 1.91
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 98.18,
+       "squares_ci": [
+        97.46,
+        98.86
+       ],
+       "pieces": 96.78,
+       "pieces_ci": [
+        95.43,
+        98.06
+       ],
+       "exact": 74.63,
+       "exact_ci": [
+        67.16,
+        82.09
+       ],
+       "wrong_per_board": 1.16
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 94.59,
+       "squares_ci": [
+        92.96,
+        96.03
+       ],
+       "pieces": 88.73,
+       "pieces_ci": [
+        84.78,
+        92.04
+       ],
+       "exact": 45.16,
+       "exact_ci": [
+        35.48,
+        54.84
+       ],
+       "wrong_per_board": 3.46
+      }
+     }
+    },
+    "yolo_b_refined": {
+     "all": {
+      "n": 306,
+      "squares": 97.24,
+      "squares_ci": [
+       96.59,
+       97.84
+      ],
+      "pieces": 94.47,
+      "pieces_ci": [
+       93.04,
+       95.77
+      ],
+      "exact": 67.97,
+      "exact_ci": [
+       63.07,
+       73.21
+      ],
+      "wrong_per_board": 1.76
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 98.6,
+       "precision": 98.0
+      },
+      "P": {
+       "n": 1624,
+       "recall": 96.6,
+       "precision": 97.3
+      },
+      "N": {
+       "n": 278,
+       "recall": 95.3,
+       "precision": 95.7
+      },
+      "B": {
+       "n": 304,
+       "recall": 94.4,
+       "precision": 96.0
+      },
+      "R": {
+       "n": 433,
+       "recall": 95.4,
+       "precision": 96.3
+      },
+      "Q": {
+       "n": 160,
+       "recall": 90.6,
+       "precision": 92.9
+      },
+      "K": {
+       "n": 306,
+       "recall": 86.3,
+       "precision": 87.1
+      },
+      "p": {
+       "n": 1719,
+       "recall": 95.8,
+       "precision": 97.2
+      },
+      "n": {
+       "n": 278,
+       "recall": 95.3,
+       "precision": 95.0
+      },
+      "b": {
+       "n": 296,
+       "recall": 92.9,
+       "precision": 94.5
+      },
+      "r": {
+       "n": 433,
+       "recall": 94.0,
+       "precision": 96.2
+      },
+      "q": {
+       "n": 157,
+       "recall": 91.1,
+       "precision": 92.9
+      },
+      "k": {
+       "n": 306,
+       "recall": 87.3,
+       "precision": 88.1
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 91.47,
+       "squares_ci": [
+        88.41,
+        94.27
+       ],
+       "pieces": 82.45,
+       "pieces_ci": [
+        75.8,
+        88.35
+       ],
+       "exact": 29.17,
+       "exact_ci": [
+        12.5,
+        45.83
+       ],
+       "wrong_per_board": 5.46
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 98.02,
+       "squares_ci": [
+        97.43,
+        98.6
+       ],
+       "pieces": 96.12,
+       "pieces_ci": [
+        94.83,
+        97.38
+       ],
+       "exact": 73.95,
+       "exact_ci": [
+        67.91,
+        79.53
+       ],
+       "wrong_per_board": 1.27
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 96.78,
+       "squares_ci": [
+        95.05,
+        98.27
+       ],
+       "pieces": 93.07,
+       "pieces_ci": [
+        88.95,
+        96.55
+       ],
+       "exact": 62.12,
+       "exact_ci": [
+        50.0,
+        72.73
+       ],
+       "wrong_per_board": 2.06
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 100.0,
+       "squares_ci": [
+        100.0,
+        100.0
+       ],
+       "pieces": 100.0,
+       "pieces_ci": [
+        100.0,
+        100.0
+       ],
+       "exact": 100.0,
+       "exact_ci": [
+        100.0,
+        100.0
+       ],
+       "wrong_per_board": 0.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 97.11,
+       "squares_ci": [
+        95.95,
+        98.14
+       ],
+       "pieces": 93.92,
+       "pieces_ci": [
+        91.49,
+        96.1
+       ],
+       "exact": 60.76,
+       "exact_ci": [
+        49.37,
+        70.89
+       ],
+       "wrong_per_board": 1.85
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 98.66,
+       "squares_ci": [
+        98.05,
+        99.25
+       ],
+       "pieces": 97.56,
+       "pieces_ci": [
+        96.31,
+        98.69
+       ],
+       "exact": 81.34,
+       "exact_ci": [
+        74.63,
+        88.06
+       ],
+       "wrong_per_board": 0.86
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 95.31,
+       "squares_ci": [
+        93.67,
+        96.77
+       ],
+       "pieces": 90.12,
+       "pieces_ci": [
+        86.2,
+        93.36
+       ],
+       "exact": 54.84,
+       "exact_ci": [
+        44.09,
+        64.52
+       ],
+       "wrong_per_board": 3.0
+      }
+     }
+    },
+    "yolo_b_free": {
+     "n": 306,
+     "squares": 96.86,
+     "squares_ci": [
+      96.15,
+      97.47
+     ],
+     "pieces": 93.8,
+     "pieces_ci": [
+      92.33,
+      95.09
+     ],
+     "exact": 63.4,
+     "exact_ci": [
+      57.84,
+      68.63
+     ],
+     "wrong_per_board": 2.01
+    },
+    "vit": {
+     "all": {
+      "n": 306,
+      "squares": 99.71,
+      "squares_ci": [
+       99.58,
+       99.82
+      ],
+      "pieces": 99.22,
+      "pieces_ci": [
+       98.9,
+       99.51
+      ],
+      "exact": 88.56,
+      "exact_ci": [
+       84.64,
+       91.83
+      ],
+      "wrong_per_board": 0.18
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 99.9,
+       "precision": 100.0
+      },
+      "P": {
+       "n": 1624,
+       "recall": 99.6,
+       "precision": 99.8
+      },
+      "N": {
+       "n": 278,
+       "recall": 100.0,
+       "precision": 99.6
+      },
+      "B": {
+       "n": 304,
+       "recall": 100.0,
+       "precision": 97.4
+      },
+      "R": {
+       "n": 433,
+       "recall": 100.0,
+       "precision": 100.0
+      },
+      "Q": {
+       "n": 160,
+       "recall": 98.1,
+       "precision": 95.2
+      },
+      "K": {
+       "n": 306,
+       "recall": 97.4,
+       "precision": 99.3
+      },
+      "p": {
+       "n": 1719,
+       "recall": 99.7,
+       "precision": 99.6
+      },
+      "n": {
+       "n": 278,
+       "recall": 98.2,
+       "precision": 96.5
+      },
+      "b": {
+       "n": 296,
+       "recall": 96.3,
+       "precision": 98.3
+      },
+      "r": {
+       "n": 433,
+       "recall": 99.1,
+       "precision": 99.8
+      },
+      "q": {
+       "n": 157,
+       "recall": 98.7,
+       "precision": 96.3
+      },
+      "k": {
+       "n": 306,
+       "recall": 99.0,
+       "precision": 99.0
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 98.31,
+       "squares_ci": [
+        96.88,
+        99.42
+       ],
+       "pieces": 95.77,
+       "pieces_ci": [
+        92.46,
+        98.61
+       ],
+       "exact": 66.67,
+       "exact_ci": [
+        45.83,
+        83.33
+       ],
+       "wrong_per_board": 1.08
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 99.93,
+       "squares_ci": [
+        99.88,
+        99.96
+       ],
+       "pieces": 99.8,
+       "pieces_ci": [
+        99.67,
+        99.91
+       ],
+       "exact": 95.35,
+       "exact_ci": [
+        92.56,
+        97.69
+       ],
+       "wrong_per_board": 0.05
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 99.55,
+       "squares_ci": [
+        99.31,
+        99.74
+       ],
+       "pieces": 98.55,
+       "pieces_ci": [
+        97.88,
+        99.16
+       ],
+       "exact": 75.76,
+       "exact_ci": [
+        65.15,
+        86.36
+       ],
+       "wrong_per_board": 0.29
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 98.44,
+       "squares_ci": [
+        98.44,
+        98.44
+       ],
+       "pieces": 96.0,
+       "pieces_ci": [
+        96.0,
+        96.0
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 1.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 99.49,
+       "squares_ci": [
+        99.05,
+        99.78
+       ],
+       "pieces": 98.63,
+       "pieces_ci": [
+        97.58,
+        99.4
+       ],
+       "exact": 82.28,
+       "exact_ci": [
+        73.42,
+        89.87
+       ],
+       "wrong_per_board": 0.33
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 99.83,
+       "squares_ci": [
+        99.65,
+        99.94
+       ],
+       "pieces": 99.54,
+       "pieces_ci": [
+        99.17,
+        99.82
+       ],
+       "exact": 92.54,
+       "exact_ci": [
+        88.06,
+        96.29
+       ],
+       "wrong_per_board": 0.11
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 99.75,
+       "squares_ci": [
+        99.58,
+        99.88
+       ],
+       "pieces": 99.27,
+       "pieces_ci": [
+        98.82,
+        99.66
+       ],
+       "exact": 88.17,
+       "exact_ci": [
+        81.72,
+        94.62
+       ],
+       "wrong_per_board": 0.16
+      }
+     }
+    },
+    "paired_a_vs_vit": {
+     "n": 306,
+     "squares": {
+      "delta": 0.14,
+      "ci": [
+       0.06,
+       0.23
+      ]
+     },
+     "pieces": {
+      "delta": 0.43,
+      "ci": [
+       0.22,
+       0.65
+      ]
+     },
+     "exact": {
+      "delta": 5.23,
+      "ci": [
+       1.63,
+       8.82
+      ]
+     }
+    },
+    "paired_b_vs_vit": {
+     "n": 306,
+     "squares": {
+      "delta": -2.93,
+      "ci": [
+       -3.61,
+       -2.31
+      ]
+     },
+     "pieces": {
+      "delta": -5.51,
+      "ci": [
+       -6.89,
+       -4.27
+      ]
+     },
+     "exact": {
+      "delta": -25.49,
+      "ci": [
+       -31.7,
+       -19.93
+      ]
+     }
+    },
+    "paired_br_vs_vit": {
+     "n": 306,
+     "squares": {
+      "delta": -2.47,
+      "ci": [
+       -3.11,
+       -1.9
+      ]
+     },
+     "pieces": {
+      "delta": -4.75,
+      "ci": [
+       -6.18,
+       -3.56
+      ]
+     },
+     "exact": {
+      "delta": -20.59,
+      "ci": [
+       -26.48,
+       -14.71
+      ]
+     }
+    }
+   },
+   "chessred_test_auto": {
+    "yolo_a": {
+     "all": {
+      "n": 306,
+      "squares": 99.62,
+      "squares_ci": [
+       99.23,
+       99.85
+      ],
+      "pieces": 98.98,
+      "pieces_ci": [
+       97.77,
+       99.67
+      ],
+      "exact": 91.18,
+      "exact_ci": [
+       87.91,
+       94.44
+      ],
+      "wrong_per_board": 0.25
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 99.9,
+       "precision": 99.9
+      },
+      "P": {
+       "n": 1624,
+       "recall": 99.3,
+       "precision": 99.2
+      },
+      "N": {
+       "n": 278,
+       "recall": 99.3,
+       "precision": 98.6
+      },
+      "B": {
+       "n": 304,
+       "recall": 98.7,
+       "precision": 99.0
+      },
+      "R": {
+       "n": 433,
+       "recall": 99.3,
+       "precision": 99.3
+      },
+      "Q": {
+       "n": 160,
+       "recall": 97.5,
+       "precision": 98.7
+      },
+      "K": {
+       "n": 306,
+       "recall": 98.7,
+       "precision": 98.1
+      },
+      "p": {
+       "n": 1719,
+       "recall": 99.2,
+       "precision": 99.4
+      },
+      "n": {
+       "n": 278,
+       "recall": 98.9,
+       "precision": 97.5
+      },
+      "b": {
+       "n": 296,
+       "recall": 98.6,
+       "precision": 98.0
+      },
+      "r": {
+       "n": 433,
+       "recall": 98.2,
+       "precision": 99.1
+      },
+      "q": {
+       "n": 157,
+       "recall": 97.5,
+       "precision": 98.7
+      },
+      "k": {
+       "n": 306,
+       "recall": 98.7,
+       "precision": 99.0
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 99.09,
+       "squares_ci": [
+        98.05,
+        99.74
+       ],
+       "pieces": 97.67,
+       "pieces_ci": [
+        94.79,
+        99.58
+       ],
+       "exact": 75.0,
+       "exact_ci": [
+        54.17,
+        91.67
+       ],
+       "wrong_per_board": 0.58
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 99.64,
+       "squares_ci": [
+        99.11,
+        99.93
+       ],
+       "pieces": 99.02,
+       "pieces_ci": [
+        97.45,
+        99.88
+       ],
+       "exact": 94.42,
+       "exact_ci": [
+        91.16,
+        97.21
+       ],
+       "wrong_per_board": 0.23
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 99.74,
+       "squares_ci": [
+        99.55,
+        99.88
+       ],
+       "pieces": 99.31,
+       "pieces_ci": [
+        98.81,
+        99.7
+       ],
+       "exact": 86.36,
+       "exact_ci": [
+        77.27,
+        93.94
+       ],
+       "wrong_per_board": 0.17
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 100.0,
+       "squares_ci": [
+        100.0,
+        100.0
+       ],
+       "pieces": 100.0,
+       "pieces_ci": [
+        100.0,
+        100.0
+       ],
+       "exact": 100.0,
+       "exact_ci": [
+        100.0,
+        100.0
+       ],
+       "wrong_per_board": 0.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 99.47,
+       "squares_ci": [
+        99.09,
+        99.74
+       ],
+       "pieces": 98.75,
+       "pieces_ci": [
+        97.83,
+        99.47
+       ],
+       "exact": 83.54,
+       "exact_ci": [
+        74.68,
+        91.14
+       ],
+       "wrong_per_board": 0.34
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 99.9,
+       "squares_ci": [
+        99.8,
+        99.97
+       ],
+       "pieces": 99.79,
+       "pieces_ci": [
+        99.6,
+        99.93
+       ],
+       "exact": 94.78,
+       "exact_ci": [
+        90.3,
+        98.51
+       ],
+       "wrong_per_board": 0.07
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 99.34,
+       "squares_ci": [
+        98.22,
+        99.95
+       ],
+       "pieces": 97.94,
+       "pieces_ci": [
+        94.05,
+        99.94
+       ],
+       "exact": 92.47,
+       "exact_ci": [
+        86.02,
+        97.85
+       ],
+       "wrong_per_board": 0.42
+      }
+     }
+    },
+    "yolo_b": {
+     "all": {
+      "n": 306,
+      "squares": 96.79,
+      "squares_ci": [
+       96.11,
+       97.4
+      ],
+      "pieces": 93.71,
+      "pieces_ci": [
+       92.31,
+       94.98
+      ],
+      "exact": 63.07,
+      "exact_ci": [
+       57.84,
+       68.3
+      ],
+      "wrong_per_board": 2.06
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 98.2,
+       "precision": 97.7
+      },
+      "P": {
+       "n": 1624,
+       "recall": 95.9,
+       "precision": 96.6
+      },
+      "N": {
+       "n": 278,
+       "recall": 94.2,
+       "precision": 95.3
+      },
+      "B": {
+       "n": 304,
+       "recall": 92.4,
+       "precision": 94.6
+      },
+      "R": {
+       "n": 433,
+       "recall": 95.2,
+       "precision": 95.8
+      },
+      "Q": {
+       "n": 160,
+       "recall": 90.0,
+       "precision": 91.7
+      },
+      "K": {
+       "n": 306,
+       "recall": 86.6,
+       "precision": 87.2
+      },
+      "p": {
+       "n": 1719,
+       "recall": 94.5,
+       "precision": 95.9
+      },
+      "n": {
+       "n": 278,
+       "recall": 94.6,
+       "precision": 94.3
+      },
+      "b": {
+       "n": 296,
+       "recall": 92.9,
+       "precision": 94.8
+      },
+      "r": {
+       "n": 433,
+       "recall": 93.5,
+       "precision": 95.3
+      },
+      "q": {
+       "n": 157,
+       "recall": 91.7,
+       "precision": 93.5
+      },
+      "k": {
+       "n": 306,
+       "recall": 86.6,
+       "precision": 87.7
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 91.08,
+       "squares_ci": [
+        88.02,
+        94.01
+       ],
+       "pieces": 81.4,
+       "pieces_ci": [
+        74.89,
+        87.2
+       ],
+       "exact": 29.17,
+       "exact_ci": [
+        12.5,
+        45.83
+       ],
+       "wrong_per_board": 5.71
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 97.57,
+       "squares_ci": [
+        96.9,
+        98.18
+       ],
+       "pieces": 95.43,
+       "pieces_ci": [
+        94.0,
+        96.66
+       ],
+       "exact": 69.3,
+       "exact_ci": [
+        62.79,
+        74.88
+       ],
+       "wrong_per_board": 1.55
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 96.26,
+       "squares_ci": [
+        94.46,
+        97.8
+       ],
+       "pieces": 92.16,
+       "pieces_ci": [
+        88.12,
+        95.58
+       ],
+       "exact": 54.55,
+       "exact_ci": [
+        43.94,
+        66.67
+       ],
+       "wrong_per_board": 2.39
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 100.0,
+       "squares_ci": [
+        100.0,
+        100.0
+       ],
+       "pieces": 100.0,
+       "pieces_ci": [
+        100.0,
+        100.0
+       ],
+       "exact": 100.0,
+       "exact_ci": [
+        100.0,
+        100.0
+       ],
+       "wrong_per_board": 0.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 97.01,
+       "squares_ci": [
+        95.75,
+        98.18
+       ],
+       "pieces": 93.86,
+       "pieces_ci": [
+        91.17,
+        96.25
+       ],
+       "exact": 64.56,
+       "exact_ci": [
+        53.16,
+        74.68
+       ],
+       "wrong_per_board": 1.91
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 98.18,
+       "squares_ci": [
+        97.46,
+        98.86
+       ],
+       "pieces": 96.78,
+       "pieces_ci": [
+        95.43,
+        98.06
+       ],
+       "exact": 74.63,
+       "exact_ci": [
+        67.16,
+        82.09
+       ],
+       "wrong_per_board": 1.16
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 94.59,
+       "squares_ci": [
+        92.96,
+        96.03
+       ],
+       "pieces": 88.73,
+       "pieces_ci": [
+        84.78,
+        92.04
+       ],
+       "exact": 45.16,
+       "exact_ci": [
+        35.48,
+        54.84
+       ],
+       "wrong_per_board": 3.46
+      }
+     }
+    },
+    "yolo_b_refined": {
+     "all": {
+      "n": 306,
+      "squares": 97.24,
+      "squares_ci": [
+       96.59,
+       97.84
+      ],
+      "pieces": 94.47,
+      "pieces_ci": [
+       93.04,
+       95.77
+      ],
+      "exact": 67.97,
+      "exact_ci": [
+       63.07,
+       73.21
+      ],
+      "wrong_per_board": 1.76
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 98.6,
+       "precision": 98.0
+      },
+      "P": {
+       "n": 1624,
+       "recall": 96.6,
+       "precision": 97.3
+      },
+      "N": {
+       "n": 278,
+       "recall": 95.3,
+       "precision": 95.7
+      },
+      "B": {
+       "n": 304,
+       "recall": 94.4,
+       "precision": 96.0
+      },
+      "R": {
+       "n": 433,
+       "recall": 95.4,
+       "precision": 96.3
+      },
+      "Q": {
+       "n": 160,
+       "recall": 90.6,
+       "precision": 92.9
+      },
+      "K": {
+       "n": 306,
+       "recall": 86.3,
+       "precision": 87.1
+      },
+      "p": {
+       "n": 1719,
+       "recall": 95.8,
+       "precision": 97.2
+      },
+      "n": {
+       "n": 278,
+       "recall": 95.3,
+       "precision": 95.0
+      },
+      "b": {
+       "n": 296,
+       "recall": 92.9,
+       "precision": 94.5
+      },
+      "r": {
+       "n": 433,
+       "recall": 94.0,
+       "precision": 96.2
+      },
+      "q": {
+       "n": 157,
+       "recall": 91.1,
+       "precision": 92.9
+      },
+      "k": {
+       "n": 306,
+       "recall": 87.3,
+       "precision": 88.1
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 91.47,
+       "squares_ci": [
+        88.41,
+        94.27
+       ],
+       "pieces": 82.45,
+       "pieces_ci": [
+        75.8,
+        88.35
+       ],
+       "exact": 29.17,
+       "exact_ci": [
+        12.5,
+        45.83
+       ],
+       "wrong_per_board": 5.46
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 98.02,
+       "squares_ci": [
+        97.43,
+        98.6
+       ],
+       "pieces": 96.12,
+       "pieces_ci": [
+        94.83,
+        97.38
+       ],
+       "exact": 73.95,
+       "exact_ci": [
+        67.91,
+        79.53
+       ],
+       "wrong_per_board": 1.27
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 96.78,
+       "squares_ci": [
+        95.05,
+        98.27
+       ],
+       "pieces": 93.07,
+       "pieces_ci": [
+        88.95,
+        96.55
+       ],
+       "exact": 62.12,
+       "exact_ci": [
+        50.0,
+        72.73
+       ],
+       "wrong_per_board": 2.06
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 100.0,
+       "squares_ci": [
+        100.0,
+        100.0
+       ],
+       "pieces": 100.0,
+       "pieces_ci": [
+        100.0,
+        100.0
+       ],
+       "exact": 100.0,
+       "exact_ci": [
+        100.0,
+        100.0
+       ],
+       "wrong_per_board": 0.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 97.11,
+       "squares_ci": [
+        95.95,
+        98.14
+       ],
+       "pieces": 93.92,
+       "pieces_ci": [
+        91.49,
+        96.1
+       ],
+       "exact": 60.76,
+       "exact_ci": [
+        49.37,
+        70.89
+       ],
+       "wrong_per_board": 1.85
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 98.66,
+       "squares_ci": [
+        98.05,
+        99.25
+       ],
+       "pieces": 97.56,
+       "pieces_ci": [
+        96.31,
+        98.69
+       ],
+       "exact": 81.34,
+       "exact_ci": [
+        74.63,
+        88.06
+       ],
+       "wrong_per_board": 0.86
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 95.31,
+       "squares_ci": [
+        93.67,
+        96.77
+       ],
+       "pieces": 90.12,
+       "pieces_ci": [
+        86.2,
+        93.36
+       ],
+       "exact": 54.84,
+       "exact_ci": [
+        44.09,
+        64.52
+       ],
+       "wrong_per_board": 3.0
+      }
+     }
+    },
+    "yolo_b_free": {
+     "n": 306,
+     "squares": 96.86,
+     "squares_ci": [
+      96.15,
+      97.47
+     ],
+     "pieces": 93.8,
+     "pieces_ci": [
+      92.33,
+      95.09
+     ],
+     "exact": 63.4,
+     "exact_ci": [
+      57.84,
+      68.63
+     ],
+     "wrong_per_board": 2.01
+    },
+    "vit": {
+     "all": {
+      "n": 306,
+      "squares": 99.45,
+      "squares_ci": [
+       99.06,
+       99.72
+      ],
+      "pieces": 98.38,
+      "pieces_ci": [
+       97.22,
+       99.19
+      ],
+      "exact": 83.99,
+      "exact_ci": [
+       80.07,
+       87.92
+      ],
+      "wrong_per_board": 0.35
+     },
+     "per_class": {
+      "empty": {
+       "n": 13290,
+       "recall": 100.0,
+       "precision": 100.0
+      },
+      "P": {
+       "n": 1624,
+       "recall": 99.1,
+       "precision": 99.4
+      },
+      "N": {
+       "n": 278,
+       "recall": 98.9,
+       "precision": 96.8
+      },
+      "B": {
+       "n": 304,
+       "recall": 97.7,
+       "precision": 97.1
+      },
+      "R": {
+       "n": 433,
+       "recall": 99.3,
+       "precision": 99.3
+      },
+      "Q": {
+       "n": 160,
+       "recall": 95.6,
+       "precision": 90.5
+      },
+      "K": {
+       "n": 306,
+       "recall": 95.1,
+       "precision": 98.3
+      },
+      "p": {
+       "n": 1719,
+       "recall": 99.3,
+       "precision": 99.2
+      },
+      "n": {
+       "n": 278,
+       "recall": 96.0,
+       "precision": 95.4
+      },
+      "b": {
+       "n": 296,
+       "recall": 96.3,
+       "precision": 96.6
+      },
+      "r": {
+       "n": 433,
+       "recall": 98.4,
+       "precision": 98.4
+      },
+      "q": {
+       "n": 157,
+       "recall": 94.9,
+       "precision": 97.4
+      },
+      "k": {
+       "n": 306,
+       "recall": 98.7,
+       "precision": 97.7
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 24,
+       "squares": 98.5,
+       "squares_ci": [
+        96.94,
+        99.61
+       ],
+       "pieces": 96.19,
+       "pieces_ci": [
+        92.43,
+        98.93
+       ],
+       "exact": 66.67,
+       "exact_ci": [
+        45.83,
+        83.33
+       ],
+       "wrong_per_board": 0.96
+      },
+      "30-45": {
+       "n": 215,
+       "squares": 99.57,
+       "squares_ci": [
+        99.06,
+        99.86
+       ],
+       "pieces": 98.71,
+       "pieces_ci": [
+        97.15,
+        99.6
+       ],
+       "exact": 88.37,
+       "exact_ci": [
+        84.19,
+        92.56
+       ],
+       "wrong_per_board": 0.27
+      },
+      "45-60": {
+       "n": 66,
+       "squares": 99.46,
+       "squares_ci": [
+        99.08,
+        99.74
+       ],
+       "pieces": 98.25,
+       "pieces_ci": [
+        97.07,
+        99.16
+       ],
+       "exact": 77.27,
+       "exact_ci": [
+        65.15,
+        86.36
+       ],
+       "wrong_per_board": 0.35
+      },
+      "60-75": {
+       "n": 1,
+       "squares": 95.31,
+       "squares_ci": [
+        95.31,
+        95.31
+       ],
+       "pieces": 88.0,
+       "pieces_ci": [
+        88.0,
+        88.0
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 3.0
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 99.19,
+       "squares_ci": [
+        98.62,
+        99.62
+       ],
+       "pieces": 97.85,
+       "pieces_ci": [
+        96.37,
+        98.96
+       ],
+       "exact": 75.95,
+       "exact_ci": [
+        65.82,
+        84.81
+       ],
+       "wrong_per_board": 0.52
+      },
+      "15-30": {
+       "n": 134,
+       "squares": 99.78,
+       "squares_ci": [
+        99.64,
+        99.9
+       ],
+       "pieces": 99.36,
+       "pieces_ci": [
+        98.94,
+        99.71
+       ],
+       "exact": 89.55,
+       "exact_ci": [
+        83.58,
+        94.78
+       ],
+       "wrong_per_board": 0.14
+      },
+      "30-45": {
+       "n": 93,
+       "squares": 99.19,
+       "squares_ci": [
+        98.05,
+        99.82
+       ],
+       "pieces": 97.32,
+       "pieces_ci": [
+        93.3,
+        99.4
+       ],
+       "exact": 82.8,
+       "exact_ci": [
+        75.27,
+        89.25
+       ],
+       "wrong_per_board": 0.52
+      }
+     }
+    },
+    "paired_a_vs_vit": {
+     "n": 306,
+     "squares": {
+      "delta": 0.17,
+      "ci": [
+       0.06,
+       0.28
+      ]
+     },
+     "pieces": {
+      "delta": 0.6,
+      "ci": [
+       0.27,
+       0.93
+      ]
+     },
+     "exact": {
+      "delta": 7.19,
+      "ci": [
+       2.94,
+       11.44
+      ]
+     }
+    },
+    "paired_b_vs_vit": {
+     "n": 306,
+     "squares": {
+      "delta": -2.66,
+      "ci": [
+       -3.35,
+       -1.97
+      ]
+     },
+     "pieces": {
+      "delta": -4.67,
+      "ci": [
+       -6.23,
+       -3.18
+      ]
+     },
+     "exact": {
+      "delta": -20.92,
+      "ci": [
+       -27.45,
+       -14.71
+      ]
+     }
+    },
+    "paired_br_vs_vit": {
+     "n": 306,
+     "squares": {
+      "delta": -2.21,
+      "ci": [
+       -2.86,
+       -1.6
+      ]
+     },
+     "pieces": {
+      "delta": -3.91,
+      "ci": [
+       -5.43,
+       -2.54
+      ]
+     },
+     "exact": {
+      "delta": -16.01,
+      "ci": [
+       -22.22,
+       -10.13
+      ]
+     }
+    }
+   }
+  },
+  "fenit": {
+   "corners": {
+    "oriented": {
+     "n": 299,
+     "no_board": 1,
+     "fail_gt0.5": 94.6,
+     "le0.1": 0.0,
+     "le0.25": 0.3,
+     "le0.5": 5.4,
+     "median_found": 1.558
+    },
+    "orientation_free": {
+     "n": 299,
+     "no_board": 1,
+     "fail_gt0.5": 94.6,
+     "le0.1": 0.0,
+     "le0.25": 0.3,
+     "le0.5": 5.4,
+     "median_found": 1.468
+    },
+    "refined_oriented": {
+     "n": 299,
+     "no_board": 1,
+     "fail_gt0.5": 74.2,
+     "le0.1": 1.7,
+     "le0.25": 25.8,
+     "le0.5": 25.8,
+     "median_found": 1.513
+    },
+    "refined_orientation_free": {
+     "n": 299,
+     "no_board": 1,
+     "fail_gt0.5": 71.9,
+     "le0.1": 2.3,
+     "le0.25": 28.1,
+     "le0.5": 28.1,
+     "median_found": 1.314
+    }
+   },
+   "fenit": {
+    "yolo_a": {
+     "all": {
+      "n": 299,
+      "squares": 93.39,
+      "squares_ci": [
+       92.67,
+       94.14
+      ],
+      "pieces": 70.2,
+      "pieces_ci": [
+       67.61,
+       72.83
+      ],
+      "exact": 13.04,
+      "exact_ci": [
+       9.36,
+       17.06
+      ],
+      "wrong_per_board": 4.23
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 99.7,
+       "precision": 99.3
+      },
+      "P": {
+       "n": 1077,
+       "recall": 69.9,
+       "precision": 96.0
+      },
+      "N": {
+       "n": 169,
+       "recall": 40.2,
+       "precision": 78.2
+      },
+      "B": {
+       "n": 182,
+       "recall": 85.7,
+       "precision": 48.9
+      },
+      "R": {
+       "n": 259,
+       "recall": 52.1,
+       "precision": 91.2
+      },
+      "Q": {
+       "n": 76,
+       "recall": 26.3,
+       "precision": 34.5
+      },
+      "K": {
+       "n": 294,
+       "recall": 69.0,
+       "precision": 91.4
+      },
+      "p": {
+       "n": 1011,
+       "recall": 82.7,
+       "precision": 79.8
+      },
+      "n": {
+       "n": 152,
+       "recall": 80.3,
+       "precision": 49.6
+      },
+      "b": {
+       "n": 219,
+       "recall": 81.3,
+       "precision": 44.3
+      },
+      "r": {
+       "n": 257,
+       "recall": 59.5,
+       "precision": 62.7
+      },
+      "q": {
+       "n": 88,
+       "recall": 58.0,
+       "precision": 27.1
+      },
+      "k": {
+       "n": 290,
+       "recall": 63.8,
+       "precision": 66.3
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 89.14,
+       "squares_ci": [
+        85.69,
+        92.35
+       ],
+       "pieces": 58.8,
+       "pieces_ci": [
+        50.16,
+        67.2
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 6.95
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 94.13,
+       "squares_ci": [
+        93.08,
+        95.16
+       ],
+       "pieces": 74.13,
+       "pieces_ci": [
+        70.16,
+        78.1
+       ],
+       "exact": 14.84,
+       "exact_ci": [
+        9.68,
+        20.65
+       ],
+       "wrong_per_board": 3.75
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 93.84,
+       "squares_ci": [
+        92.36,
+        95.09
+       ],
+       "pieces": 71.13,
+       "pieces_ci": [
+        66.39,
+        75.45
+       ],
+       "exact": 14.46,
+       "exact_ci": [
+        7.23,
+        22.89
+       ],
+       "wrong_per_board": 3.94
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 90.03,
+       "squares_ci": [
+        87.71,
+        92.3
+       ],
+       "pieces": 55.23,
+       "pieces_ci": [
+        44.11,
+        64.17
+       ],
+       "exact": 6.9,
+       "exact_ci": [
+        0.0,
+        17.24
+       ],
+       "wrong_per_board": 6.38
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 95.43,
+       "squares_ci": [
+        93.15,
+        97.24
+       ],
+       "pieces": 71.85,
+       "pieces_ci": [
+        64.0,
+        77.78
+       ],
+       "exact": 15.38,
+       "exact_ci": [
+        0.0,
+        38.46
+       ],
+       "wrong_per_board": 2.92
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 91.36,
+       "squares_ci": [
+        89.68,
+        93.02
+       ],
+       "pieces": 60.64,
+       "pieces_ci": [
+        54.52,
+        65.91
+       ],
+       "exact": 12.66,
+       "exact_ci": [
+        6.33,
+        20.25
+       ],
+       "wrong_per_board": 5.53
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 92.75,
+       "squares_ci": [
+        90.6,
+        94.78
+       ],
+       "pieces": 61.69,
+       "pieces_ci": [
+        55.29,
+        69.08
+       ],
+       "exact": 14.06,
+       "exact_ci": [
+        6.25,
+        23.44
+       ],
+       "wrong_per_board": 4.64
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 94.69,
+       "squares_ci": [
+        93.87,
+        95.43
+       ],
+       "pieces": 77.51,
+       "pieces_ci": [
+        74.47,
+        80.23
+       ],
+       "exact": 12.82,
+       "exact_ci": [
+        7.69,
+        17.95
+       ],
+       "wrong_per_board": 3.4
+      }
+     }
+    },
+    "yolo_b": {
+     "all": {
+      "n": 299,
+      "squares": 79.56,
+      "squares_ci": [
+       77.96,
+       81.25
+      ],
+      "pieces": 33.14,
+      "pieces_ci": [
+       29.58,
+       37.38
+      ],
+      "exact": 2.68,
+      "exact_ci": [
+       1.0,
+       4.68
+      ],
+      "wrong_per_board": 13.08
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 92.1,
+       "precision": 88.1
+      },
+      "P": {
+       "n": 1077,
+       "recall": 38.6,
+       "precision": 58.9
+      },
+      "N": {
+       "n": 169,
+       "recall": 23.1,
+       "precision": 53.4
+      },
+      "B": {
+       "n": 182,
+       "recall": 31.9,
+       "precision": 20.2
+      },
+      "R": {
+       "n": 259,
+       "recall": 23.2,
+       "precision": 55.6
+      },
+      "Q": {
+       "n": 76,
+       "recall": 6.6,
+       "precision": 9.4
+      },
+      "K": {
+       "n": 294,
+       "recall": 26.9,
+       "precision": 42.2
+      },
+      "p": {
+       "n": 1011,
+       "recall": 40.5,
+       "precision": 47.0
+      },
+      "n": {
+       "n": 152,
+       "recall": 36.2,
+       "precision": 25.7
+      },
+      "b": {
+       "n": 219,
+       "recall": 32.4,
+       "precision": 21.3
+      },
+      "r": {
+       "n": 257,
+       "recall": 24.1,
+       "precision": 37.1
+      },
+      "q": {
+       "n": 88,
+       "recall": 28.4,
+       "precision": 15.5
+      },
+      "k": {
+       "n": 290,
+       "recall": 24.5,
+       "precision": 31.4
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 71.22,
+       "squares_ci": [
+        64.06,
+        78.87
+       ],
+       "pieces": 19.93,
+       "pieces_ci": [
+        12.06,
+        27.94
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.42
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 79.41,
+       "squares_ci": [
+        77.2,
+        81.72
+       ],
+       "pieces": 33.98,
+       "pieces_ci": [
+        29.22,
+        39.43
+       ],
+       "exact": 2.58,
+       "exact_ci": [
+        0.65,
+        5.16
+       ],
+       "wrong_per_board": 13.18
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 78.35,
+       "squares_ci": [
+        75.21,
+        81.53
+       ],
+       "pieces": 28.33,
+       "pieces_ci": [
+        23.02,
+        34.55
+       ],
+       "exact": 1.2,
+       "exact_ci": [
+        0.0,
+        3.61
+       ],
+       "wrong_per_board": 13.86
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 82.65,
+       "squares_ci": [
+        77.96,
+        87.18
+       ],
+       "pieces": 39.9,
+       "pieces_ci": [
+        22.14,
+        54.21
+       ],
+       "exact": 3.45,
+       "exact_ci": [
+        0.0,
+        10.34
+       ],
+       "wrong_per_board": 11.1
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 94.35,
+       "squares_ci": [
+        91.71,
+        96.63
+       ],
+       "pieces": 68.15,
+       "pieces_ci": [
+        53.46,
+        76.36
+       ],
+       "exact": 15.38,
+       "exact_ci": [
+        0.0,
+        38.46
+       ],
+       "wrong_per_board": 3.62
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 84.51,
+       "squares_ci": [
+        81.29,
+        87.32
+       ],
+       "pieces": 44.8,
+       "pieces_ci": [
+        35.59,
+        52.8
+       ],
+       "exact": 6.33,
+       "exact_ci": [
+        1.27,
+        11.39
+       ],
+       "wrong_per_board": 9.91
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 81.84,
+       "squares_ci": [
+        77.76,
+        85.3
+       ],
+       "pieces": 28.36,
+       "pieces_ci": [
+        19.68,
+        37.22
+       ],
+       "exact": 1.56,
+       "exact_ci": [
+        0.0,
+        4.69
+       ],
+       "wrong_per_board": 11.62
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 76.11,
+       "squares_ci": [
+        73.68,
+        78.37
+       ],
+       "pieces": 29.21,
+       "pieces_ci": [
+        25.03,
+        33.1
+       ],
+       "exact": 1.28,
+       "exact_ci": [
+        0.0,
+        3.21
+       ],
+       "wrong_per_board": 15.29
+      }
+     }
+    },
+    "yolo_b_refined": {
+     "all": {
+      "n": 299,
+      "squares": 80.15,
+      "squares_ci": [
+       78.55,
+       81.9
+      ],
+      "pieces": 34.51,
+      "pieces_ci": [
+       30.7,
+       38.9
+      ],
+      "exact": 6.02,
+      "exact_ci": [
+       3.68,
+       9.03
+      ],
+      "wrong_per_board": 12.7
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 92.5,
+       "precision": 88.5
+      },
+      "P": {
+       "n": 1077,
+       "recall": 39.3,
+       "precision": 59.9
+      },
+      "N": {
+       "n": 169,
+       "recall": 23.7,
+       "precision": 54.8
+      },
+      "B": {
+       "n": 182,
+       "recall": 35.2,
+       "precision": 22.4
+      },
+      "R": {
+       "n": 259,
+       "recall": 25.5,
+       "precision": 61.1
+      },
+      "Q": {
+       "n": 76,
+       "recall": 10.5,
+       "precision": 15.4
+      },
+      "K": {
+       "n": 294,
+       "recall": 29.9,
+       "precision": 47.1
+      },
+      "p": {
+       "n": 1011,
+       "recall": 41.5,
+       "precision": 48.3
+      },
+      "n": {
+       "n": 152,
+       "recall": 38.2,
+       "precision": 27.0
+      },
+      "b": {
+       "n": 219,
+       "recall": 32.4,
+       "precision": 21.2
+      },
+      "r": {
+       "n": 257,
+       "recall": 24.9,
+       "precision": 38.3
+      },
+      "q": {
+       "n": 88,
+       "recall": 31.8,
+       "precision": 17.4
+      },
+      "k": {
+       "n": 290,
+       "recall": 26.2,
+       "precision": 33.5
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 71.22,
+       "squares_ci": [
+        64.06,
+        78.87
+       ],
+       "pieces": 19.93,
+       "pieces_ci": [
+        12.06,
+        27.94
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.42
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 80.03,
+       "squares_ci": [
+        77.72,
+        82.43
+       ],
+       "pieces": 35.39,
+       "pieces_ci": [
+        30.41,
+        41.2
+       ],
+       "exact": 5.16,
+       "exact_ci": [
+        1.94,
+        9.03
+       ],
+       "wrong_per_board": 12.78
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 79.33,
+       "squares_ci": [
+        75.81,
+        82.61
+       ],
+       "pieces": 30.68,
+       "pieces_ci": [
+        24.73,
+        37.3
+       ],
+       "exact": 8.43,
+       "exact_ci": [
+        3.61,
+        14.46
+       ],
+       "wrong_per_board": 13.23
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 82.65,
+       "squares_ci": [
+        77.96,
+        87.18
+       ],
+       "pieces": 39.9,
+       "pieces_ci": [
+        22.14,
+        54.21
+       ],
+       "exact": 3.45,
+       "exact_ci": [
+        0.0,
+        10.34
+       ],
+       "wrong_per_board": 11.1
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 94.35,
+       "squares_ci": [
+        91.71,
+        96.63
+       ],
+       "pieces": 68.15,
+       "pieces_ci": [
+        53.46,
+        76.36
+       ],
+       "exact": 15.38,
+       "exact_ci": [
+        0.0,
+        38.46
+       ],
+       "wrong_per_board": 3.62
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 85.15,
+       "squares_ci": [
+        81.82,
+        87.99
+       ],
+       "pieces": 46.11,
+       "pieces_ci": [
+        36.73,
+        54.1
+       ],
+       "exact": 11.39,
+       "exact_ci": [
+        5.06,
+        18.99
+       ],
+       "wrong_per_board": 9.51
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 82.06,
+       "squares_ci": [
+        77.95,
+        85.6
+       ],
+       "pieces": 29.03,
+       "pieces_ci": [
+        20.02,
+        38.27
+       ],
+       "exact": 3.12,
+       "exact_ci": [
+        0.0,
+        7.81
+       ],
+       "wrong_per_board": 11.48
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 76.84,
+       "squares_ci": [
+        74.27,
+        79.18
+       ],
+       "pieces": 30.84,
+       "pieces_ci": [
+        26.5,
+        35.38
+       ],
+       "exact": 4.49,
+       "exact_ci": [
+        1.28,
+        7.69
+       ],
+       "wrong_per_board": 14.82
+      }
+     }
+    },
+    "yolo_b_free": {
+     "n": 299,
+     "squares": 80.58,
+     "squares_ci": [
+      79.0,
+      82.28
+     ],
+     "pieces": 33.04,
+     "pieces_ci": [
+      29.31,
+      37.36
+     ],
+     "exact": 2.68,
+     "exact_ci": [
+      1.0,
+      4.68
+     ],
+     "wrong_per_board": 12.43
+    },
+    "vit": {
+     "all": {
+      "n": 299,
+      "squares": 95.33,
+      "squares_ci": [
+       94.68,
+       95.99
+      ],
+      "pieces": 78.89,
+      "pieces_ci": [
+       76.32,
+       81.38
+      ],
+      "exact": 27.09,
+      "exact_ci": [
+       21.74,
+       32.44
+      ],
+      "wrong_per_board": 2.99
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 99.8,
+       "precision": 99.9
+      },
+      "P": {
+       "n": 1077,
+       "recall": 81.9,
+       "precision": 90.2
+      },
+      "N": {
+       "n": 169,
+       "recall": 56.8,
+       "precision": 88.1
+      },
+      "B": {
+       "n": 182,
+       "recall": 85.2,
+       "precision": 56.8
+      },
+      "R": {
+       "n": 259,
+       "recall": 86.5,
+       "precision": 84.8
+      },
+      "Q": {
+       "n": 76,
+       "recall": 22.4,
+       "precision": 41.5
+      },
+      "K": {
+       "n": 294,
+       "recall": 73.5,
+       "precision": 86.7
+      },
+      "p": {
+       "n": 1011,
+       "recall": 90.3,
+       "precision": 84.1
+      },
+      "n": {
+       "n": 152,
+       "recall": 69.7,
+       "precision": 65.4
+      },
+      "b": {
+       "n": 219,
+       "recall": 77.6,
+       "precision": 50.7
+      },
+      "r": {
+       "n": 257,
+       "recall": 85.2,
+       "precision": 79.6
+      },
+      "q": {
+       "n": 88,
+       "recall": 26.1,
+       "precision": 34.8
+      },
+      "k": {
+       "n": 290,
+       "recall": 66.6,
+       "precision": 76.0
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 89.47,
+       "squares_ci": [
+        86.27,
+        92.6
+       ],
+       "pieces": 60.13,
+       "pieces_ci": [
+        50.9,
+        68.97
+       ],
+       "exact": 5.26,
+       "exact_ci": [
+        0.0,
+        15.79
+       ],
+       "wrong_per_board": 6.74
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 96.73,
+       "squares_ci": [
+        95.94,
+        97.53
+       ],
+       "pieces": 85.44,
+       "pieces_ci": [
+        82.17,
+        88.52
+       ],
+       "exact": 39.35,
+       "exact_ci": [
+        32.26,
+        46.45
+       ],
+       "wrong_per_board": 2.09
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 95.56,
+       "squares_ci": [
+        94.07,
+        96.67
+       ],
+       "pieces": 79.64,
+       "pieces_ci": [
+        74.05,
+        84.21
+       ],
+       "exact": 21.69,
+       "exact_ci": [
+        13.25,
+        30.12
+       ],
+       "wrong_per_board": 2.84
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 91.38,
+       "squares_ci": [
+        89.33,
+        93.27
+       ],
+       "pieces": 61.07,
+       "pieces_ci": [
+        54.49,
+        66.19
+       ],
+       "exact": 3.45,
+       "exact_ci": [
+        0.0,
+        10.34
+       ],
+       "wrong_per_board": 5.52
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 94.47,
+       "squares_ci": [
+        91.83,
+        96.51
+       ],
+       "pieces": 65.93,
+       "pieces_ci": [
+        56.41,
+        72.92
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 3.54
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 92.15,
+       "squares_ci": [
+        90.72,
+        93.51
+       ],
+       "pieces": 65.14,
+       "pieces_ci": [
+        60.95,
+        69.08
+       ],
+       "exact": 6.33,
+       "exact_ci": [
+        2.5,
+        11.42
+       ],
+       "wrong_per_board": 5.03
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 94.26,
+       "squares_ci": [
+        92.24,
+        96.14
+       ],
+       "pieces": 68.95,
+       "pieces_ci": [
+        62.97,
+        75.97
+       ],
+       "exact": 29.69,
+       "exact_ci": [
+        18.75,
+        42.19
+       ],
+       "wrong_per_board": 3.67
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 97.38,
+       "squares_ci": [
+        96.81,
+        97.86
+       ],
+       "pieces": 88.64,
+       "pieces_ci": [
+        86.19,
+        90.68
+       ],
+       "exact": 36.54,
+       "exact_ci": [
+        29.49,
+        43.61
+       ],
+       "wrong_per_board": 1.68
+      }
+     }
+    },
+    "paired_a_vs_vit": {
+     "n": 299,
+     "squares": {
+      "delta": -1.93,
+      "ci": [
+       -2.36,
+       -1.49
+      ]
+     },
+     "pieces": {
+      "delta": -8.69,
+      "ci": [
+       -10.66,
+       -6.67
+      ]
+     },
+     "exact": {
+      "delta": -14.05,
+      "ci": [
+       -20.07,
+       -8.36
+      ]
+     }
+    },
+    "paired_b_vs_vit": {
+     "n": 299,
+     "squares": {
+      "delta": -15.77,
+      "ci": [
+       -17.29,
+       -14.12
+      ]
+     },
+     "pieces": {
+      "delta": -45.75,
+      "ci": [
+       -50.2,
+       -41.08
+      ]
+     },
+     "exact": {
+      "delta": -24.41,
+      "ci": [
+       -29.77,
+       -19.06
+      ]
+     }
+    },
+    "paired_br_vs_vit": {
+     "n": 299,
+     "squares": {
+      "delta": -15.18,
+      "ci": [
+       -16.7,
+       -13.51
+      ]
+     },
+     "pieces": {
+      "delta": -44.38,
+      "ci": [
+       -48.84,
+       -39.68
+      ]
+     },
+     "exact": {
+      "delta": -21.07,
+      "ci": [
+       -26.42,
+       -15.38
+      ]
+     }
+    }
+   },
+   "fenit_auto": {
+    "yolo_a": {
+     "all": {
+      "n": 299,
+      "squares": 93.17,
+      "squares_ci": [
+       92.39,
+       93.97
+      ],
+      "pieces": 69.17,
+      "pieces_ci": [
+       66.23,
+       72.24
+      ],
+      "exact": 13.04,
+      "exact_ci": [
+       9.36,
+       17.06
+      ],
+      "wrong_per_board": 4.37
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 99.7,
+       "precision": 99.0
+      },
+      "P": {
+       "n": 1077,
+       "recall": 69.3,
+       "precision": 96.1
+      },
+      "N": {
+       "n": 169,
+       "recall": 39.1,
+       "precision": 77.6
+      },
+      "B": {
+       "n": 182,
+       "recall": 84.1,
+       "precision": 48.7
+      },
+      "R": {
+       "n": 259,
+       "recall": 51.0,
+       "precision": 90.4
+      },
+      "Q": {
+       "n": 76,
+       "recall": 25.0,
+       "precision": 32.8
+      },
+      "K": {
+       "n": 294,
+       "recall": 68.4,
+       "precision": 91.0
+      },
+      "p": {
+       "n": 1011,
+       "recall": 81.1,
+       "precision": 79.8
+      },
+      "n": {
+       "n": 152,
+       "recall": 79.6,
+       "precision": 50.0
+      },
+      "b": {
+       "n": 219,
+       "recall": 79.9,
+       "precision": 44.0
+      },
+      "r": {
+       "n": 257,
+       "recall": 59.1,
+       "precision": 62.8
+      },
+      "q": {
+       "n": 88,
+       "recall": 56.8,
+       "precision": 27.0
+      },
+      "k": {
+       "n": 290,
+       "recall": 63.1,
+       "precision": 67.0
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 87.75,
+       "squares_ci": [
+        81.91,
+        92.02
+       ],
+       "pieces": 53.16,
+       "pieces_ci": [
+        39.22,
+        65.82
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 7.84
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 93.97,
+       "squares_ci": [
+        92.82,
+        95.09
+       ],
+       "pieces": 73.37,
+       "pieces_ci": [
+        68.82,
+        77.76
+       ],
+       "exact": 14.84,
+       "exact_ci": [
+        9.68,
+        20.65
+       ],
+       "wrong_per_board": 3.86
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 93.66,
+       "squares_ci": [
+        92.17,
+        94.9
+       ],
+       "pieces": 70.32,
+       "pieces_ci": [
+        65.18,
+        74.83
+       ],
+       "exact": 14.46,
+       "exact_ci": [
+        7.23,
+        22.89
+       ],
+       "wrong_per_board": 4.06
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 90.03,
+       "squares_ci": [
+        87.71,
+        92.3
+       ],
+       "pieces": 55.23,
+       "pieces_ci": [
+        44.11,
+        64.17
+       ],
+       "exact": 6.9,
+       "exact_ci": [
+        0.0,
+        17.24
+       ],
+       "wrong_per_board": 6.38
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 95.43,
+       "squares_ci": [
+        93.15,
+        97.24
+       ],
+       "pieces": 71.85,
+       "pieces_ci": [
+        64.0,
+        77.78
+       ],
+       "exact": 15.38,
+       "exact_ci": [
+        0.0,
+        38.46
+       ],
+       "wrong_per_board": 2.92
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 91.1,
+       "squares_ci": [
+        89.22,
+        92.9
+       ],
+       "pieces": 59.14,
+       "pieces_ci": [
+        52.23,
+        65.47
+       ],
+       "exact": 12.66,
+       "exact_ci": [
+        6.33,
+        20.25
+       ],
+       "wrong_per_board": 5.7
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 92.8,
+       "squares_ci": [
+        90.7,
+        94.82
+       ],
+       "pieces": 61.83,
+       "pieces_ci": [
+        55.49,
+        69.03
+       ],
+       "exact": 14.06,
+       "exact_ci": [
+        6.25,
+        23.44
+       ],
+       "wrong_per_board": 4.61
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 94.37,
+       "squares_ci": [
+        93.33,
+        95.21
+       ],
+       "pieces": 76.31,
+       "pieces_ci": [
+        72.38,
+        79.51
+       ],
+       "exact": 12.82,
+       "exact_ci": [
+        7.69,
+        17.95
+       ],
+       "wrong_per_board": 3.6
+      }
+     }
+    },
+    "yolo_b": {
+     "all": {
+      "n": 299,
+      "squares": 79.56,
+      "squares_ci": [
+       77.96,
+       81.25
+      ],
+      "pieces": 33.14,
+      "pieces_ci": [
+       29.58,
+       37.38
+      ],
+      "exact": 2.68,
+      "exact_ci": [
+       1.0,
+       4.68
+      ],
+      "wrong_per_board": 13.08
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 92.1,
+       "precision": 88.1
+      },
+      "P": {
+       "n": 1077,
+       "recall": 38.6,
+       "precision": 58.9
+      },
+      "N": {
+       "n": 169,
+       "recall": 23.1,
+       "precision": 53.4
+      },
+      "B": {
+       "n": 182,
+       "recall": 31.9,
+       "precision": 20.2
+      },
+      "R": {
+       "n": 259,
+       "recall": 23.2,
+       "precision": 55.6
+      },
+      "Q": {
+       "n": 76,
+       "recall": 6.6,
+       "precision": 9.4
+      },
+      "K": {
+       "n": 294,
+       "recall": 26.9,
+       "precision": 42.2
+      },
+      "p": {
+       "n": 1011,
+       "recall": 40.5,
+       "precision": 47.0
+      },
+      "n": {
+       "n": 152,
+       "recall": 36.2,
+       "precision": 25.7
+      },
+      "b": {
+       "n": 219,
+       "recall": 32.4,
+       "precision": 21.3
+      },
+      "r": {
+       "n": 257,
+       "recall": 24.1,
+       "precision": 37.1
+      },
+      "q": {
+       "n": 88,
+       "recall": 28.4,
+       "precision": 15.5
+      },
+      "k": {
+       "n": 290,
+       "recall": 24.5,
+       "precision": 31.4
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 71.22,
+       "squares_ci": [
+        64.06,
+        78.87
+       ],
+       "pieces": 19.93,
+       "pieces_ci": [
+        12.06,
+        27.94
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.42
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 79.41,
+       "squares_ci": [
+        77.2,
+        81.72
+       ],
+       "pieces": 33.98,
+       "pieces_ci": [
+        29.22,
+        39.43
+       ],
+       "exact": 2.58,
+       "exact_ci": [
+        0.65,
+        5.16
+       ],
+       "wrong_per_board": 13.18
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 78.35,
+       "squares_ci": [
+        75.21,
+        81.53
+       ],
+       "pieces": 28.33,
+       "pieces_ci": [
+        23.02,
+        34.55
+       ],
+       "exact": 1.2,
+       "exact_ci": [
+        0.0,
+        3.61
+       ],
+       "wrong_per_board": 13.86
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 82.65,
+       "squares_ci": [
+        77.96,
+        87.18
+       ],
+       "pieces": 39.9,
+       "pieces_ci": [
+        22.14,
+        54.21
+       ],
+       "exact": 3.45,
+       "exact_ci": [
+        0.0,
+        10.34
+       ],
+       "wrong_per_board": 11.1
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 94.35,
+       "squares_ci": [
+        91.71,
+        96.63
+       ],
+       "pieces": 68.15,
+       "pieces_ci": [
+        53.46,
+        76.36
+       ],
+       "exact": 15.38,
+       "exact_ci": [
+        0.0,
+        38.46
+       ],
+       "wrong_per_board": 3.62
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 84.51,
+       "squares_ci": [
+        81.29,
+        87.32
+       ],
+       "pieces": 44.8,
+       "pieces_ci": [
+        35.59,
+        52.8
+       ],
+       "exact": 6.33,
+       "exact_ci": [
+        1.27,
+        11.39
+       ],
+       "wrong_per_board": 9.91
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 81.84,
+       "squares_ci": [
+        77.76,
+        85.3
+       ],
+       "pieces": 28.36,
+       "pieces_ci": [
+        19.68,
+        37.22
+       ],
+       "exact": 1.56,
+       "exact_ci": [
+        0.0,
+        4.69
+       ],
+       "wrong_per_board": 11.62
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 76.11,
+       "squares_ci": [
+        73.68,
+        78.37
+       ],
+       "pieces": 29.21,
+       "pieces_ci": [
+        25.03,
+        33.1
+       ],
+       "exact": 1.28,
+       "exact_ci": [
+        0.0,
+        3.21
+       ],
+       "wrong_per_board": 15.29
+      }
+     }
+    },
+    "yolo_b_refined": {
+     "all": {
+      "n": 299,
+      "squares": 80.15,
+      "squares_ci": [
+       78.55,
+       81.9
+      ],
+      "pieces": 34.51,
+      "pieces_ci": [
+       30.7,
+       38.9
+      ],
+      "exact": 6.02,
+      "exact_ci": [
+       3.68,
+       9.03
+      ],
+      "wrong_per_board": 12.7
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 92.5,
+       "precision": 88.5
+      },
+      "P": {
+       "n": 1077,
+       "recall": 39.3,
+       "precision": 59.9
+      },
+      "N": {
+       "n": 169,
+       "recall": 23.7,
+       "precision": 54.8
+      },
+      "B": {
+       "n": 182,
+       "recall": 35.2,
+       "precision": 22.4
+      },
+      "R": {
+       "n": 259,
+       "recall": 25.5,
+       "precision": 61.1
+      },
+      "Q": {
+       "n": 76,
+       "recall": 10.5,
+       "precision": 15.4
+      },
+      "K": {
+       "n": 294,
+       "recall": 29.9,
+       "precision": 47.1
+      },
+      "p": {
+       "n": 1011,
+       "recall": 41.5,
+       "precision": 48.3
+      },
+      "n": {
+       "n": 152,
+       "recall": 38.2,
+       "precision": 27.0
+      },
+      "b": {
+       "n": 219,
+       "recall": 32.4,
+       "precision": 21.2
+      },
+      "r": {
+       "n": 257,
+       "recall": 24.9,
+       "precision": 38.3
+      },
+      "q": {
+       "n": 88,
+       "recall": 31.8,
+       "precision": 17.4
+      },
+      "k": {
+       "n": 290,
+       "recall": 26.2,
+       "precision": 33.5
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 71.22,
+       "squares_ci": [
+        64.06,
+        78.87
+       ],
+       "pieces": 19.93,
+       "pieces_ci": [
+        12.06,
+        27.94
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.42
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 80.03,
+       "squares_ci": [
+        77.72,
+        82.43
+       ],
+       "pieces": 35.39,
+       "pieces_ci": [
+        30.41,
+        41.2
+       ],
+       "exact": 5.16,
+       "exact_ci": [
+        1.94,
+        9.03
+       ],
+       "wrong_per_board": 12.78
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 79.33,
+       "squares_ci": [
+        75.81,
+        82.61
+       ],
+       "pieces": 30.68,
+       "pieces_ci": [
+        24.73,
+        37.3
+       ],
+       "exact": 8.43,
+       "exact_ci": [
+        3.61,
+        14.46
+       ],
+       "wrong_per_board": 13.23
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 82.65,
+       "squares_ci": [
+        77.96,
+        87.18
+       ],
+       "pieces": 39.9,
+       "pieces_ci": [
+        22.14,
+        54.21
+       ],
+       "exact": 3.45,
+       "exact_ci": [
+        0.0,
+        10.34
+       ],
+       "wrong_per_board": 11.1
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 94.35,
+       "squares_ci": [
+        91.71,
+        96.63
+       ],
+       "pieces": 68.15,
+       "pieces_ci": [
+        53.46,
+        76.36
+       ],
+       "exact": 15.38,
+       "exact_ci": [
+        0.0,
+        38.46
+       ],
+       "wrong_per_board": 3.62
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 85.15,
+       "squares_ci": [
+        81.82,
+        87.99
+       ],
+       "pieces": 46.11,
+       "pieces_ci": [
+        36.73,
+        54.1
+       ],
+       "exact": 11.39,
+       "exact_ci": [
+        5.06,
+        18.99
+       ],
+       "wrong_per_board": 9.51
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 82.06,
+       "squares_ci": [
+        77.95,
+        85.6
+       ],
+       "pieces": 29.03,
+       "pieces_ci": [
+        20.02,
+        38.27
+       ],
+       "exact": 3.12,
+       "exact_ci": [
+        0.0,
+        7.81
+       ],
+       "wrong_per_board": 11.48
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 76.84,
+       "squares_ci": [
+        74.27,
+        79.18
+       ],
+       "pieces": 30.84,
+       "pieces_ci": [
+        26.5,
+        35.38
+       ],
+       "exact": 4.49,
+       "exact_ci": [
+        1.28,
+        7.69
+       ],
+       "wrong_per_board": 14.82
+      }
+     }
+    },
+    "yolo_b_free": {
+     "n": 299,
+     "squares": 80.58,
+     "squares_ci": [
+      79.0,
+      82.28
+     ],
+     "pieces": 33.04,
+     "pieces_ci": [
+      29.31,
+      37.36
+     ],
+     "exact": 2.68,
+     "exact_ci": [
+      1.0,
+      4.68
+     ],
+     "wrong_per_board": 12.43
+    },
+    "vit": {
+     "all": {
+      "n": 299,
+      "squares": 94.94,
+      "squares_ci": [
+       94.2,
+       95.71
+      ],
+      "pieces": 76.88,
+      "pieces_ci": [
+       73.91,
+       79.84
+      ],
+      "exact": 26.42,
+      "exact_ci": [
+       21.74,
+       31.1
+      ],
+      "wrong_per_board": 3.24
+     },
+     "per_class": {
+      "empty": {
+       "n": 15062,
+       "recall": 99.8,
+       "precision": 99.4
+      },
+      "P": {
+       "n": 1077,
+       "recall": 75.4,
+       "precision": 95.1
+      },
+      "N": {
+       "n": 169,
+       "recall": 44.4,
+       "precision": 93.8
+      },
+      "B": {
+       "n": 182,
+       "recall": 83.5,
+       "precision": 62.6
+      },
+      "R": {
+       "n": 259,
+       "recall": 83.8,
+       "precision": 85.4
+      },
+      "Q": {
+       "n": 76,
+       "recall": 26.3,
+       "precision": 51.3
+      },
+      "K": {
+       "n": 294,
+       "recall": 66.3,
+       "precision": 96.1
+      },
+      "p": {
+       "n": 1011,
+       "recall": 93.5,
+       "precision": 80.2
+      },
+      "n": {
+       "n": 152,
+       "recall": 63.8,
+       "precision": 58.4
+      },
+      "b": {
+       "n": 219,
+       "recall": 79.0,
+       "precision": 49.6
+      },
+      "r": {
+       "n": 257,
+       "recall": 81.3,
+       "precision": 76.8
+      },
+      "q": {
+       "n": 88,
+       "recall": 31.8,
+       "precision": 41.8
+      },
+      "k": {
+       "n": 290,
+       "recall": 72.1,
+       "precision": 68.8
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 19,
+       "squares": 89.06,
+       "squares_ci": [
+        83.47,
+        93.01
+       ],
+       "pieces": 56.48,
+       "pieces_ci": [
+        40.54,
+        68.8
+       ],
+       "exact": 5.26,
+       "exact_ci": [
+        0.0,
+        15.79
+       ],
+       "wrong_per_board": 7.0
+      },
+      "30-45": {
+       "n": 155,
+       "squares": 96.04,
+       "squares_ci": [
+        94.97,
+        97.04
+       ],
+       "pieces": 82.47,
+       "pieces_ci": [
+        77.92,
+        86.71
+       ],
+       "exact": 36.77,
+       "exact_ci": [
+        29.68,
+        44.52
+       ],
+       "wrong_per_board": 2.54
+      },
+      "45-60": {
+       "n": 83,
+       "squares": 95.65,
+       "squares_ci": [
+        94.13,
+        96.74
+       ],
+       "pieces": 79.46,
+       "pieces_ci": [
+        73.54,
+        84.17
+       ],
+       "exact": 25.3,
+       "exact_ci": [
+        16.84,
+        34.94
+       ],
+       "wrong_per_board": 2.78
+      },
+      "60-75": {
+       "n": 29,
+       "squares": 90.73,
+       "squares_ci": [
+        88.42,
+        92.89
+       ],
+       "pieces": 58.15,
+       "pieces_ci": [
+        49.72,
+        64.55
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 5.93
+      },
+      "75-90": {
+       "n": 13,
+       "squares": 95.19,
+       "squares_ci": [
+        92.91,
+        97.24
+       ],
+       "pieces": 70.37,
+       "pieces_ci": [
+        64.6,
+        74.87
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 3.08
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 79,
+       "squares": 91.89,
+       "squares_ci": [
+        90.17,
+        93.49
+       ],
+       "pieces": 62.14,
+       "pieces_ci": [
+        56.05,
+        67.4
+       ],
+       "exact": 7.59,
+       "exact_ci": [
+        2.53,
+        13.92
+       ],
+       "wrong_per_board": 5.19
+      },
+      "15-30": {
+       "n": 64,
+       "squares": 93.95,
+       "squares_ci": [
+        91.97,
+        95.92
+       ],
+       "pieces": 67.2,
+       "pieces_ci": [
+        60.96,
+        74.46
+       ],
+       "exact": 29.69,
+       "exact_ci": [
+        18.75,
+        40.62
+       ],
+       "wrong_per_board": 3.88
+      },
+      "30-45": {
+       "n": 156,
+       "squares": 96.89,
+       "squares_ci": [
+        95.97,
+        97.61
+       ],
+       "pieces": 87.01,
+       "pieces_ci": [
+        83.1,
+        89.9
+       ],
+       "exact": 34.62,
+       "exact_ci": [
+        27.56,
+        41.67
+       ],
+       "wrong_per_board": 1.99
+      }
+     }
+    },
+    "paired_a_vs_vit": {
+     "n": 299,
+     "squares": {
+      "delta": -1.77,
+      "ci": [
+       -2.12,
+       -1.38
+      ]
+     },
+     "pieces": {
+      "delta": -7.71,
+      "ci": [
+       -9.33,
+       -5.94
+      ]
+     },
+     "exact": {
+      "delta": -13.38,
+      "ci": [
+       -18.73,
+       -8.03
+      ]
+     }
+    },
+    "paired_b_vs_vit": {
+     "n": 299,
+     "squares": {
+      "delta": -15.38,
+      "ci": [
+       -16.91,
+       -13.75
+      ]
+     },
+     "pieces": {
+      "delta": -43.74,
+      "ci": [
+       -48.25,
+       -38.75
+      ]
+     },
+     "exact": {
+      "delta": -23.75,
+      "ci": [
+       -28.44,
+       -18.73
+      ]
+     }
+    },
+    "paired_br_vs_vit": {
+     "n": 299,
+     "squares": {
+      "delta": -14.78,
+      "ci": [
+       -16.35,
+       -13.13
+      ]
+     },
+     "pieces": {
+      "delta": -42.37,
+      "ci": [
+       -47.01,
+       -37.21
+      ]
+     },
+     "exact": {
+      "delta": -20.4,
+      "ci": [
+       -25.75,
+       -15.38
+      ]
+     }
+    }
+   }
+  },
+  "chessq": {
+   "corners_ver30": {
+    "oriented": {
+     "n": 30,
+     "no_board": 4,
+     "fail_gt0.5": 96.7,
+     "le0.1": 0.0,
+     "le0.25": 0.0,
+     "le0.5": 3.3,
+     "median_found": 2.488
+    },
+    "orientation_free": {
+     "n": 30,
+     "no_board": 4,
+     "fail_gt0.5": 96.7,
+     "le0.1": 0.0,
+     "le0.25": 0.0,
+     "le0.5": 3.3,
+     "median_found": 1.251
+    },
+    "refined_oriented": {
+     "n": 30,
+     "no_board": 4,
+     "fail_gt0.5": 93.3,
+     "le0.1": 3.3,
+     "le0.25": 3.3,
+     "le0.5": 6.7,
+     "median_found": 2.491
+    },
+    "refined_orientation_free": {
+     "n": 30,
+     "no_board": 4,
+     "fail_gt0.5": 93.3,
+     "le0.1": 3.3,
+     "le0.25": 3.3,
+     "le0.5": 6.7,
+     "median_found": 1.251
+    }
+   },
+   "chessq_ver30": {
+    "yolo_a": {
+     "all": {
+      "n": 30,
+      "squares": 88.39,
+      "squares_ci": [
+       85.1,
+       91.3
+      ],
+      "pieces": 66.94,
+      "pieces_ci": [
+       57.81,
+       75.17
+      ],
+      "exact": 3.33,
+      "exact_ci": [
+       0.0,
+       10.0
+      ],
+      "wrong_per_board": 7.43
+     },
+     "per_class": {
+      "empty": {
+       "n": 1309,
+       "recall": 98.4,
+       "precision": 96.7
+      },
+      "P": {
+       "n": 159,
+       "recall": 76.1,
+       "precision": 85.2
+      },
+      "N": {
+       "n": 26,
+       "recall": 76.9,
+       "precision": 60.6
+      },
+      "B": {
+       "n": 29,
+       "recall": 86.2,
+       "precision": 41.0
+      },
+      "R": {
+       "n": 40,
+       "recall": 67.5,
+       "precision": 81.8
+      },
+      "Q": {
+       "n": 25,
+       "recall": 76.0,
+       "precision": 52.8
+      },
+      "K": {
+       "n": 30,
+       "recall": 83.3,
+       "precision": 71.4
+      },
+      "p": {
+       "n": 162,
+       "recall": 54.3,
+       "precision": 97.8
+      },
+      "n": {
+       "n": 23,
+       "recall": 65.2,
+       "precision": 42.9
+      },
+      "b": {
+       "n": 26,
+       "recall": 61.5,
+       "precision": 39.0
+      },
+      "r": {
+       "n": 37,
+       "recall": 43.2,
+       "precision": 72.7
+      },
+      "q": {
+       "n": 24,
+       "recall": 62.5,
+       "precision": 57.7
+      },
+      "k": {
+       "n": 30,
+       "recall": 73.3,
+       "precision": 64.7
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 1,
+       "squares": 81.25,
+       "squares_ci": [
+        81.25,
+        81.25
+       ],
+       "pieces": 57.14,
+       "pieces_ci": [
+        57.14,
+        57.14
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 12.0
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 83.59,
+       "squares_ci": [
+        80.47,
+        88.28
+       ],
+       "pieces": 64.86,
+       "pieces_ci": [
+        51.69,
+        74.14
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 10.5
+      },
+      "45-60": {
+       "n": 18,
+       "squares": 91.49,
+       "squares_ci": [
+        87.41,
+        94.88
+       ],
+       "pieces": 75.0,
+       "pieces_ci": [
+        63.07,
+        85.39
+       ],
+       "exact": 5.56,
+       "exact_ci": [
+        0.0,
+        16.67
+       ],
+       "wrong_per_board": 5.44
+      },
+      "60-75": {
+       "n": 7,
+       "squares": 84.15,
+       "squares_ci": [
+        77.23,
+        91.52
+       ],
+       "pieces": 46.55,
+       "pieces_ci": [
+        29.48,
+        66.1
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 10.14
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 19,
+       "squares": 91.2,
+       "squares_ci": [
+        88.4,
+        93.91
+       ],
+       "pieces": 73.64,
+       "pieces_ci": [
+        66.01,
+        81.14
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 5.63
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 85.27,
+       "squares_ci": [
+        80.13,
+        91.52
+       ],
+       "pieces": 59.26,
+       "pieces_ci": [
+        37.49,
+        78.85
+       ],
+       "exact": 14.29,
+       "exact_ci": [
+        0.0,
+        42.86
+       ],
+       "wrong_per_board": 9.43
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 80.47,
+       "squares_ci": [
+        67.19,
+        93.75
+       ],
+       "pieces": 49.44,
+       "pieces_ci": [
+        15.91,
+        82.22
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 12.5
+      }
+     }
+    },
+    "yolo_b": {
+     "all": {
+      "n": 30,
+      "squares": 67.71,
+      "squares_ci": [
+       63.23,
+       72.81
+      ],
+      "pieces": 24.71,
+      "pieces_ci": [
+       12.56,
+       36.14
+      ],
+      "exact": 0.0,
+      "exact_ci": [
+       0.0,
+       0.0
+      ],
+      "wrong_per_board": 20.67
+     },
+     "per_class": {
+      "empty": {
+       "n": 1309,
+       "recall": 87.8,
+       "precision": 76.9
+      },
+      "P": {
+       "n": 159,
+       "recall": 27.7,
+       "precision": 41.9
+      },
+      "N": {
+       "n": 26,
+       "recall": 34.6,
+       "precision": 37.5
+      },
+      "B": {
+       "n": 29,
+       "recall": 34.5,
+       "precision": 27.8
+      },
+      "R": {
+       "n": 40,
+       "recall": 27.5,
+       "precision": 45.8
+      },
+      "Q": {
+       "n": 25,
+       "recall": 24.0,
+       "precision": 27.3
+      },
+      "K": {
+       "n": 30,
+       "recall": 26.7,
+       "precision": 34.8
+      },
+      "p": {
+       "n": 162,
+       "recall": 15.4,
+       "precision": 38.5
+      },
+      "n": {
+       "n": 23,
+       "recall": 39.1,
+       "precision": 30.0
+      },
+      "b": {
+       "n": 26,
+       "recall": 23.1,
+       "precision": 17.6
+      },
+      "r": {
+       "n": 37,
+       "recall": 18.9,
+       "precision": 38.9
+      },
+      "q": {
+       "n": 24,
+       "recall": 29.2,
+       "precision": 41.2
+      },
+      "k": {
+       "n": 30,
+       "recall": 30.0,
+       "precision": 32.1
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 1,
+       "squares": 81.25,
+       "squares_ci": [
+        81.25,
+        81.25
+       ],
+       "pieces": 57.14,
+       "pieces_ci": [
+        57.14,
+        57.14
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 12.0
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 74.61,
+       "squares_ci": [
+        67.97,
+        81.25
+       ],
+       "pieces": 48.65,
+       "pieces_ci": [
+        22.35,
+        65.0
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 16.25
+      },
+      "45-60": {
+       "n": 18,
+       "squares": 66.49,
+       "squares_ci": [
+        60.15,
+        73.09
+       ],
+       "pieces": 22.19,
+       "pieces_ci": [
+        8.48,
+        37.28
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 21.44
+      },
+      "60-75": {
+       "n": 7,
+       "squares": 64.96,
+       "squares_ci": [
+        56.92,
+        75.67
+       ],
+       "pieces": 1.72,
+       "pieces_ci": [
+        0.0,
+        7.41
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 22.43
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 19,
+       "squares": 67.35,
+       "squares_ci": [
+        61.1,
+        73.93
+       ],
+       "pieces": 27.13,
+       "pieces_ci": [
+        13.04,
+        39.2
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 20.89
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 66.52,
+       "squares_ci": [
+        56.7,
+        77.01
+       ],
+       "pieces": 20.0,
+       "pieces_ci": [
+        0.0,
+        47.25
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 21.43
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 71.48,
+       "squares_ci": [
+        64.06,
+        78.52
+       ],
+       "pieces": 21.35,
+       "pieces_ci": [
+        0.0,
+        55.34
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.25
+      }
+     }
+    },
+    "yolo_b_refined": {
+     "all": {
+      "n": 30,
+      "squares": 67.6,
+      "squares_ci": [
+       63.07,
+       72.71
+      ],
+      "pieces": 24.55,
+      "pieces_ci": [
+       12.38,
+       35.91
+      ],
+      "exact": 0.0,
+      "exact_ci": [
+       0.0,
+       0.0
+      ],
+      "wrong_per_board": 20.73
+     },
+     "per_class": {
+      "empty": {
+       "n": 1309,
+       "recall": 87.7,
+       "precision": 76.8
+      },
+      "P": {
+       "n": 159,
+       "recall": 27.7,
+       "precision": 41.9
+      },
+      "N": {
+       "n": 26,
+       "recall": 34.6,
+       "precision": 37.5
+      },
+      "B": {
+       "n": 29,
+       "recall": 34.5,
+       "precision": 27.8
+      },
+      "R": {
+       "n": 40,
+       "recall": 27.5,
+       "precision": 45.8
+      },
+      "Q": {
+       "n": 25,
+       "recall": 24.0,
+       "precision": 27.3
+      },
+      "K": {
+       "n": 30,
+       "recall": 26.7,
+       "precision": 34.8
+      },
+      "p": {
+       "n": 162,
+       "recall": 15.4,
+       "precision": 37.9
+      },
+      "n": {
+       "n": 23,
+       "recall": 39.1,
+       "precision": 30.0
+      },
+      "b": {
+       "n": 26,
+       "recall": 23.1,
+       "precision": 17.6
+      },
+      "r": {
+       "n": 37,
+       "recall": 18.9,
+       "precision": 38.9
+      },
+      "q": {
+       "n": 24,
+       "recall": 29.2,
+       "precision": 41.2
+      },
+      "k": {
+       "n": 30,
+       "recall": 26.7,
+       "precision": 29.6
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 1,
+       "squares": 81.25,
+       "squares_ci": [
+        81.25,
+        81.25
+       ],
+       "pieces": 57.14,
+       "pieces_ci": [
+        57.14,
+        57.14
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 12.0
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 74.61,
+       "squares_ci": [
+        67.97,
+        81.25
+       ],
+       "pieces": 48.65,
+       "pieces_ci": [
+        22.35,
+        65.0
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 16.25
+      },
+      "45-60": {
+       "n": 18,
+       "squares": 66.32,
+       "squares_ci": [
+        59.9,
+        72.92
+       ],
+       "pieces": 21.91,
+       "pieces_ci": [
+        8.36,
+        37.13
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 21.56
+      },
+      "60-75": {
+       "n": 7,
+       "squares": 64.96,
+       "squares_ci": [
+        56.92,
+        75.67
+       ],
+       "pieces": 1.72,
+       "pieces_ci": [
+        0.0,
+        7.41
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 22.43
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 19,
+       "squares": 67.19,
+       "squares_ci": [
+        60.94,
+        73.85
+       ],
+       "pieces": 26.87,
+       "pieces_ci": [
+        12.75,
+        38.94
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 21.0
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 66.52,
+       "squares_ci": [
+        56.7,
+        77.01
+       ],
+       "pieces": 20.0,
+       "pieces_ci": [
+        0.0,
+        47.25
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 21.43
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 71.48,
+       "squares_ci": [
+        64.06,
+        78.52
+       ],
+       "pieces": 21.35,
+       "pieces_ci": [
+        0.0,
+        55.34
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.25
+      }
+     }
+    },
+    "yolo_b_free": {
+     "n": 30,
+     "squares": 70.78,
+     "squares_ci": [
+      66.25,
+      75.68
+     ],
+     "pieces": 28.81,
+     "pieces_ci": [
+      17.43,
+      39.97
+     ],
+     "exact": 0.0,
+     "exact_ci": [
+      0.0,
+      0.0
+     ],
+     "wrong_per_board": 18.7
+    },
+    "vit": {
+     "all": {
+      "n": 30,
+      "squares": 94.27,
+      "squares_ci": [
+       91.46,
+       96.56
+      ],
+      "pieces": 82.98,
+      "pieces_ci": [
+       73.72,
+       90.12
+      ],
+      "exact": 20.0,
+      "exact_ci": [
+       6.67,
+       36.67
+      ],
+      "wrong_per_board": 3.67
+     },
+     "per_class": {
+      "empty": {
+       "n": 1309,
+       "recall": 99.5,
+       "precision": 99.3
+      },
+      "P": {
+       "n": 159,
+       "recall": 88.7,
+       "precision": 92.2
+      },
+      "N": {
+       "n": 26,
+       "recall": 84.6,
+       "precision": 91.7
+      },
+      "B": {
+       "n": 29,
+       "recall": 82.8,
+       "precision": 60.0
+      },
+      "R": {
+       "n": 40,
+       "recall": 85.0,
+       "precision": 89.5
+      },
+      "Q": {
+       "n": 25,
+       "recall": 72.0,
+       "precision": 78.3
+      },
+      "K": {
+       "n": 30,
+       "recall": 70.0,
+       "precision": 77.8
+      },
+      "p": {
+       "n": 162,
+       "recall": 85.2,
+       "precision": 94.5
+      },
+      "n": {
+       "n": 23,
+       "recall": 82.6,
+       "precision": 70.4
+      },
+      "b": {
+       "n": 26,
+       "recall": 84.6,
+       "precision": 61.1
+      },
+      "r": {
+       "n": 37,
+       "recall": 78.4,
+       "precision": 70.7
+      },
+      "q": {
+       "n": 24,
+       "recall": 79.2,
+       "precision": 65.5
+      },
+      "k": {
+       "n": 30,
+       "recall": 66.7,
+       "precision": 83.3
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 1,
+       "squares": 96.88,
+       "squares_ci": [
+        96.88,
+        96.88
+       ],
+       "pieces": 92.86,
+       "pieces_ci": [
+        92.86,
+        92.86
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 2.0
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 96.48,
+       "squares_ci": [
+        93.75,
+        99.22
+       ],
+       "pieces": 92.79,
+       "pieces_ci": [
+        86.96,
+        97.87
+       ],
+       "exact": 25.0,
+       "exact_ci": [
+        0.0,
+        75.0
+       ],
+       "wrong_per_board": 2.25
+      },
+      "45-60": {
+       "n": 18,
+       "squares": 95.4,
+       "squares_ci": [
+        91.49,
+        98.0
+       ],
+       "pieces": 86.24,
+       "pieces_ci": [
+        74.58,
+        94.25
+       ],
+       "exact": 22.22,
+       "exact_ci": [
+        5.56,
+        44.44
+       ],
+       "wrong_per_board": 2.94
+      },
+      "60-75": {
+       "n": 7,
+       "squares": 89.73,
+       "squares_ci": [
+        83.71,
+        95.09
+       ],
+       "pieces": 61.21,
+       "pieces_ci": [
+        38.74,
+        81.67
+       ],
+       "exact": 14.29,
+       "exact_ci": [
+        0.0,
+        42.86
+       ],
+       "wrong_per_board": 6.57
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 19,
+       "squares": 96.13,
+       "squares_ci": [
+        94.65,
+        97.45
+       ],
+       "pieces": 88.89,
+       "pieces_ci": [
+        84.25,
+        92.62
+       ],
+       "exact": 15.79,
+       "exact_ci": [
+        0.0,
+        31.58
+       ],
+       "wrong_per_board": 2.47
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 94.64,
+       "squares_ci": [
+        90.85,
+        98.21
+       ],
+       "pieces": 82.96,
+       "pieces_ci": [
+        64.55,
+        95.15
+       ],
+       "exact": 28.57,
+       "exact_ci": [
+        0.0,
+        57.5
+       ],
+       "wrong_per_board": 3.43
+      },
+      "30-45": {
+       "n": 4,
+       "squares": 84.77,
+       "squares_ci": [
+        70.31,
+        99.22
+       ],
+       "pieces": 57.3,
+       "pieces_ci": [
+        15.91,
+        97.78
+       ],
+       "exact": 25.0,
+       "exact_ci": [
+        0.0,
+        75.0
+       ],
+       "wrong_per_board": 9.75
+      }
+     }
+    },
+    "paired_a_vs_vit": {
+     "n": 30,
+     "squares": {
+      "delta": -5.89,
+      "ci": [
+       -7.92,
+       -4.01
+      ]
+     },
+     "pieces": {
+      "delta": -16.04,
+      "ci": [
+       -21.41,
+       -10.71
+      ]
+     },
+     "exact": {
+      "delta": -16.67,
+      "ci": [
+       -33.33,
+       -3.33
+      ]
+     }
+    },
+    "paired_b_vs_vit": {
+     "n": 30,
+     "squares": {
+      "delta": -26.56,
+      "ci": [
+       -31.72,
+       -21.46
+      ]
+     },
+     "pieces": {
+      "delta": -58.27,
+      "ci": [
+       -70.7,
+       -46.94
+      ]
+     },
+     "exact": {
+      "delta": -20.0,
+      "ci": [
+       -36.67,
+       -6.67
+      ]
+     }
+    },
+    "paired_br_vs_vit": {
+     "n": 30,
+     "squares": {
+      "delta": -26.67,
+      "ci": [
+       -31.98,
+       -21.46
+      ]
+     },
+     "pieces": {
+      "delta": -58.43,
+      "ci": [
+       -70.78,
+       -47.35
+      ]
+     },
+     "exact": {
+      "delta": -20.0,
+      "ci": [
+       -36.67,
+       -6.67
+      ]
+     }
+    }
+   },
+   "chessq_auto50": {
+    "yolo_a": {
+     "all": {
+      "n": 50,
+      "squares": 85.16,
+      "squares_ci": [
+       81.62,
+       88.69
+      ],
+      "pieces": 59.15,
+      "pieces_ci": [
+       49.84,
+       68.18
+      ],
+      "exact": 4.0,
+      "exact_ci": [
+       0.0,
+       10.0
+      ],
+      "wrong_per_board": 9.5
+     },
+     "per_class": {
+      "empty": {
+       "n": 2206,
+       "recall": 96.9,
+       "precision": 92.7
+      },
+      "P": {
+       "n": 253,
+       "recall": 64.4,
+       "precision": 83.2
+      },
+      "N": {
+       "n": 43,
+       "recall": 74.4,
+       "precision": 59.3
+      },
+      "B": {
+       "n": 50,
+       "recall": 70.0,
+       "precision": 38.0
+      },
+      "R": {
+       "n": 65,
+       "recall": 63.1,
+       "precision": 78.8
+      },
+      "Q": {
+       "n": 41,
+       "recall": 65.9,
+       "precision": 44.3
+      },
+      "K": {
+       "n": 50,
+       "recall": 68.0,
+       "precision": 65.4
+      },
+      "p": {
+       "n": 257,
+       "recall": 51.0,
+       "precision": 90.3
+      },
+      "n": {
+       "n": 42,
+       "recall": 64.3,
+       "precision": 45.0
+      },
+      "b": {
+       "n": 42,
+       "recall": 57.1,
+       "precision": 38.7
+      },
+      "r": {
+       "n": 61,
+       "recall": 37.7,
+       "precision": 71.9
+      },
+      "q": {
+       "n": 40,
+       "recall": 52.5,
+       "precision": 56.8
+      },
+      "k": {
+       "n": 50,
+       "recall": 60.0,
+       "precision": 58.8
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 4,
+       "squares": 70.7,
+       "squares_ci": [
+        52.34,
+        89.06
+       ],
+       "pieces": 33.01,
+       "pieces_ci": [
+        0.0,
+        70.83
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 18.75
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 84.96,
+       "squares_ci": [
+        79.49,
+        90.63
+       ],
+       "pieces": 64.2,
+       "pieces_ci": [
+        48.1,
+        78.54
+       ],
+       "exact": 12.5,
+       "exact_ci": [
+        0.0,
+        37.5
+       ],
+       "wrong_per_board": 9.62
+      },
+      "45-60": {
+       "n": 29,
+       "squares": 87.88,
+       "squares_ci": [
+        83.19,
+        92.03
+       ],
+       "pieces": 66.61,
+       "pieces_ci": [
+        54.35,
+        76.92
+       ],
+       "exact": 3.45,
+       "exact_ci": [
+        0.0,
+        10.34
+       ],
+       "wrong_per_board": 7.76
+      },
+      "60-75": {
+       "n": 9,
+       "squares": 82.99,
+       "squares_ci": [
+        77.43,
+        89.24
+       ],
+       "pieces": 40.3,
+       "pieces_ci": [
+        21.13,
+        58.12
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 10.89
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 35,
+       "squares": 87.41,
+       "squares_ci": [
+        82.9,
+        91.39
+       ],
+       "pieces": 64.9,
+       "pieces_ci": [
+        54.51,
+        74.12
+       ],
+       "exact": 2.86,
+       "exact_ci": [
+        0.0,
+        8.57
+       ],
+       "wrong_per_board": 8.06
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 84.6,
+       "squares_ci": [
+        79.02,
+        90.63
+       ],
+       "pieces": 58.54,
+       "pieces_ci": [
+        29.78,
+        78.62
+       ],
+       "exact": 14.29,
+       "exact_ci": [
+        0.0,
+        42.86
+       ],
+       "wrong_per_board": 9.86
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 75.78,
+       "squares_ci": [
+        68.16,
+        84.18
+       ],
+       "pieces": 32.68,
+       "pieces_ci": [
+        8.21,
+        56.77
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 15.5
+      }
+     }
+    },
+    "yolo_b": {
+     "all": {
+      "n": 50,
+      "squares": 65.12,
+      "squares_ci": [
+       61.25,
+       69.16
+      ],
+      "pieces": 17.4,
+      "pieces_ci": [
+       9.49,
+       25.08
+      ],
+      "exact": 0.0,
+      "exact_ci": [
+       0.0,
+       0.0
+      ],
+      "wrong_per_board": 22.32
+     },
+     "per_class": {
+      "empty": {
+       "n": 2206,
+       "recall": 86.6,
+       "precision": 75.2
+      },
+      "P": {
+       "n": 253,
+       "recall": 20.6,
+       "precision": 33.5
+      },
+      "N": {
+       "n": 43,
+       "recall": 20.9,
+       "precision": 23.1
+      },
+      "B": {
+       "n": 50,
+       "recall": 22.0,
+       "precision": 19.3
+      },
+      "R": {
+       "n": 65,
+       "recall": 18.5,
+       "precision": 32.4
+      },
+      "Q": {
+       "n": 41,
+       "recall": 14.6,
+       "precision": 15.4
+      },
+      "K": {
+       "n": 50,
+       "recall": 16.0,
+       "precision": 20.5
+      },
+      "p": {
+       "n": 257,
+       "recall": 11.7,
+       "precision": 28.6
+      },
+      "n": {
+       "n": 42,
+       "recall": 21.4,
+       "precision": 18.4
+      },
+      "b": {
+       "n": 42,
+       "recall": 14.3,
+       "precision": 12.8
+      },
+      "r": {
+       "n": 61,
+       "recall": 14.8,
+       "precision": 31.0
+      },
+      "q": {
+       "n": 40,
+       "recall": 22.5,
+       "precision": 37.5
+      },
+      "k": {
+       "n": 50,
+       "recall": 24.0,
+       "precision": 30.8
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 4,
+       "squares": 59.77,
+       "squares_ci": [
+        44.53,
+        75.0
+       ],
+       "pieces": 17.48,
+       "pieces_ci": [
+        1.05,
+        44.04
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 25.75
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 64.65,
+       "squares_ci": [
+        57.03,
+        73.24
+       ],
+       "pieces": 22.73,
+       "pieces_ci": [
+        3.57,
+        41.34
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 22.62
+      },
+      "45-60": {
+       "n": 29,
+       "squares": 65.19,
+       "squares_ci": [
+        59.96,
+        70.53
+       ],
+       "pieces": 19.45,
+       "pieces_ci": [
+        9.33,
+        30.54
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 22.28
+      },
+      "60-75": {
+       "n": 9,
+       "squares": 67.71,
+       "squares_ci": [
+        59.55,
+        76.39
+       ],
+       "pieces": 1.49,
+       "pieces_ci": [
+        0.0,
+        5.71
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 20.67
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 35,
+       "squares": 63.3,
+       "squares_ci": [
+        58.79,
+        68.17
+       ],
+       "pieces": 17.55,
+       "pieces_ci": [
+        9.83,
+        26.07
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 23.49
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 68.53,
+       "squares_ci": [
+        58.02,
+        78.57
+       ],
+       "pieces": 21.95,
+       "pieces_ci": [
+        0.0,
+        51.0
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 20.14
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 70.12,
+       "squares_ci": [
+        63.28,
+        76.17
+       ],
+       "pieces": 13.07,
+       "pieces_ci": [
+        0.0,
+        34.97
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 19.12
+      }
+     }
+    },
+    "yolo_b_refined": {
+     "all": {
+      "n": 50,
+      "squares": 65.09,
+      "squares_ci": [
+       61.22,
+       69.19
+      ],
+      "pieces": 17.3,
+      "pieces_ci": [
+       9.46,
+       25.0
+      ],
+      "exact": 0.0,
+      "exact_ci": [
+       0.0,
+       0.0
+      ],
+      "wrong_per_board": 22.34
+     },
+     "per_class": {
+      "empty": {
+       "n": 2206,
+       "recall": 86.6,
+       "precision": 75.2
+      },
+      "P": {
+       "n": 253,
+       "recall": 20.6,
+       "precision": 33.5
+      },
+      "N": {
+       "n": 43,
+       "recall": 20.9,
+       "precision": 23.1
+      },
+      "B": {
+       "n": 50,
+       "recall": 22.0,
+       "precision": 19.3
+      },
+      "R": {
+       "n": 65,
+       "recall": 18.5,
+       "precision": 32.4
+      },
+      "Q": {
+       "n": 41,
+       "recall": 14.6,
+       "precision": 15.4
+      },
+      "K": {
+       "n": 50,
+       "recall": 16.0,
+       "precision": 20.5
+      },
+      "p": {
+       "n": 257,
+       "recall": 11.7,
+       "precision": 28.3
+      },
+      "n": {
+       "n": 42,
+       "recall": 21.4,
+       "precision": 18.4
+      },
+      "b": {
+       "n": 42,
+       "recall": 14.3,
+       "precision": 12.8
+      },
+      "r": {
+       "n": 61,
+       "recall": 14.8,
+       "precision": 31.0
+      },
+      "q": {
+       "n": 40,
+       "recall": 22.5,
+       "precision": 37.5
+      },
+      "k": {
+       "n": 50,
+       "recall": 22.0,
+       "precision": 28.9
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 4,
+       "squares": 59.77,
+       "squares_ci": [
+        44.53,
+        75.0
+       ],
+       "pieces": 17.48,
+       "pieces_ci": [
+        1.05,
+        44.04
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 25.75
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 64.65,
+       "squares_ci": [
+        57.03,
+        73.24
+       ],
+       "pieces": 22.73,
+       "pieces_ci": [
+        3.57,
+        41.34
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 22.62
+      },
+      "45-60": {
+       "n": 29,
+       "squares": 65.14,
+       "squares_ci": [
+        59.8,
+        70.42
+       ],
+       "pieces": 19.28,
+       "pieces_ci": [
+        9.09,
+        30.36
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 22.31
+      },
+      "60-75": {
+       "n": 9,
+       "squares": 67.71,
+       "squares_ci": [
+        59.55,
+        76.39
+       ],
+       "pieces": 1.49,
+       "pieces_ci": [
+        0.0,
+        5.71
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 20.67
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 35,
+       "squares": 63.26,
+       "squares_ci": [
+        58.93,
+        68.13
+       ],
+       "pieces": 17.41,
+       "pieces_ci": [
+        9.83,
+        25.93
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 23.51
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 68.53,
+       "squares_ci": [
+        58.02,
+        78.57
+       ],
+       "pieces": 21.95,
+       "pieces_ci": [
+        0.0,
+        51.0
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 20.14
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 70.12,
+       "squares_ci": [
+        63.28,
+        76.17
+       ],
+       "pieces": 13.07,
+       "pieces_ci": [
+        0.0,
+        34.97
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 19.12
+      }
+     }
+    },
+    "yolo_b_free": {
+     "n": 50,
+     "squares": 68.28,
+     "squares_ci": [
+      64.66,
+      72.09
+     ],
+     "pieces": 21.73,
+     "pieces_ci": [
+      14.47,
+      29.22
+     ],
+     "exact": 0.0,
+     "exact_ci": [
+      0.0,
+      0.0
+     ],
+     "wrong_per_board": 20.3
+    },
+    "vit": {
+     "all": {
+      "n": 50,
+      "squares": 90.06,
+      "squares_ci": [
+       86.41,
+       93.53
+      ],
+      "pieces": 73.04,
+      "pieces_ci": [
+       62.53,
+       82.8
+      ],
+      "exact": 20.0,
+      "exact_ci": [
+       10.0,
+       32.0
+      ],
+      "wrong_per_board": 6.36
+     },
+     "per_class": {
+      "empty": {
+       "n": 2206,
+       "recall": 97.7,
+       "precision": 95.4
+      },
+      "P": {
+       "n": 253,
+       "recall": 77.1,
+       "precision": 89.9
+      },
+      "N": {
+       "n": 43,
+       "recall": 79.1,
+       "precision": 85.0
+      },
+      "B": {
+       "n": 50,
+       "recall": 66.0,
+       "precision": 53.2
+      },
+      "R": {
+       "n": 65,
+       "recall": 76.9,
+       "precision": 84.7
+      },
+      "Q": {
+       "n": 41,
+       "recall": 61.0,
+       "precision": 61.0
+      },
+      "K": {
+       "n": 50,
+       "recall": 68.0,
+       "precision": 61.8
+      },
+      "p": {
+       "n": 257,
+       "recall": 75.1,
+       "precision": 90.6
+      },
+      "n": {
+       "n": 42,
+       "recall": 78.6,
+       "precision": 56.9
+      },
+      "b": {
+       "n": 42,
+       "recall": 71.4,
+       "precision": 68.2
+      },
+      "r": {
+       "n": 61,
+       "recall": 77.0,
+       "precision": 66.2
+      },
+      "q": {
+       "n": 40,
+       "recall": 62.5,
+       "precision": 56.8
+      },
+      "k": {
+       "n": 50,
+       "recall": 54.0,
+       "precision": 73.0
+      }
+     },
+     "elev": {
+      "0-30": {
+       "n": 4,
+       "squares": 75.39,
+       "squares_ci": [
+        53.91,
+        96.88
+       ],
+       "pieces": 42.72,
+       "pieces_ci": [
+        0.0,
+        91.67
+       ],
+       "exact": 0.0,
+       "exact_ci": [
+        0.0,
+        0.0
+       ],
+       "wrong_per_board": 15.75
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 91.99,
+       "squares_ci": [
+        84.73,
+        98.63
+       ],
+       "pieces": 83.52,
+       "pieces_ci": [
+        64.78,
+        97.18
+       ],
+       "exact": 25.0,
+       "exact_ci": [
+        0.0,
+        62.5
+       ],
+       "wrong_per_board": 5.12
+      },
+      "45-60": {
+       "n": 29,
+       "squares": 92.4,
+       "squares_ci": [
+        87.61,
+        96.23
+       ],
+       "pieces": 80.03,
+       "pieces_ci": [
+        67.93,
+        90.09
+       ],
+       "exact": 24.14,
+       "exact_ci": [
+        10.34,
+        37.93
+       ],
+       "wrong_per_board": 4.86
+      },
+      "60-75": {
+       "n": 9,
+       "squares": 87.33,
+       "squares_ci": [
+        81.42,
+        92.88
+       ],
+       "pieces": 52.24,
+       "pieces_ci": [
+        25.69,
+        73.8
+       ],
+       "exact": 11.11,
+       "exact_ci": [
+        0.0,
+        33.33
+       ],
+       "wrong_per_board": 8.11
+      }
+     },
+     "az": {
+      "0-15": {
+       "n": 35,
+       "squares": 91.88,
+       "squares_ci": [
+        87.19,
+        95.45
+       ],
+       "pieces": 77.99,
+       "pieces_ci": [
+        66.53,
+        87.33
+       ],
+       "exact": 20.0,
+       "exact_ci": [
+        8.57,
+        34.29
+       ],
+       "wrong_per_board": 5.2
+      },
+      "15-30": {
+       "n": 7,
+       "squares": 91.74,
+       "squares_ci": [
+        85.71,
+        96.65
+       ],
+       "pieces": 76.42,
+       "pieces_ci": [
+        47.41,
+        91.2
+       ],
+       "exact": 14.29,
+       "exact_ci": [
+        0.0,
+        42.86
+       ],
+       "wrong_per_board": 5.29
+      },
+      "30-45": {
+       "n": 8,
+       "squares": 80.66,
+       "squares_ci": [
+        71.09,
+        91.22
+       ],
+       "pieces": 47.06,
+       "pieces_ci": [
+        16.67,
+        77.78
+       ],
+       "exact": 25.0,
+       "exact_ci": [
+        0.0,
+        50.0
+       ],
+       "wrong_per_board": 12.38
+      }
+     }
+    },
+    "paired_a_vs_vit": {
+     "n": 50,
+     "squares": {
+      "delta": -4.91,
+      "ci": [
+       -6.44,
+       -3.38
+      ]
+     },
+     "pieces": {
+      "delta": -13.88,
+      "ci": [
+       -18.42,
+       -9.5
+      ]
+     },
+     "exact": {
+      "delta": -16.0,
+      "ci": [
+       -26.0,
+       -6.0
+      ]
+     }
+    },
+    "paired_b_vs_vit": {
+     "n": 50,
+     "squares": {
+      "delta": -24.94,
+      "ci": [
+       -29.72,
+       -20.06
+      ]
+     },
+     "pieces": {
+      "delta": -55.63,
+      "ci": [
+       -66.27,
+       -46.06
+      ]
+     },
+     "exact": {
+      "delta": -20.0,
+      "ci": [
+       -32.0,
+       -10.0
+      ]
+     }
+    },
+    "paired_br_vs_vit": {
+     "n": 50,
+     "squares": {
+      "delta": -24.97,
+      "ci": [
+       -29.75,
+       -20.09
+      ]
+     },
+     "pieces": {
+      "delta": -55.73,
+      "ci": [
+       -66.34,
+       -46.09
+      ]
+     },
+     "exact": {
+      "delta": -20.0,
+      "ci": [
+       -32.0,
+       -10.0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

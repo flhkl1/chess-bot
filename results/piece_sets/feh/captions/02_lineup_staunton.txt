@@ -1,0 +1,1 @@
+Same camera, same real scale (1080p EGL, arms hidden). Top: the old x1.84 set (116 mm king) vs FIDE nominal 95 mm. Bottom: US Chess regulation 95.25 mm vs a 112 mm luxury king. White K Q R B N P and a black king.

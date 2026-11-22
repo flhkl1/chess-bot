@@ -45,6 +45,18 @@ def check_orientation(bm, robot_color: str) -> None:
         raise ValueError(f"board is tilted (normal z = {bm.normal[2]:.3f}); the planner assumes a flat board")
 
 
+def resolve_profiles(path) -> str:
+    """THE piece-profile file for the planner, the runner and every check: the repo's own `calib/<name>` (resolved relative to the repo), never an absolute path written on another PC (calib/ik_real.json carried
+    /home/jack/Desktop/...). A path that exists outside the repo's calib/ is used only when the repo has no file of that name."""
+    from pathlib import Path
+    repo = Path(__file__).resolve().parents[2] / "calib" / Path(str(path)).name
+    if repo.exists():
+        return str(repo)
+    if Path(str(path)).exists():
+        return str(path)
+    raise FileNotFoundError(f"piece profiles {path}: not in this repo's calib/ and not at that path")
+
+
 def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
     """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, clock_center [x, y],
     clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set,
@@ -58,7 +70,7 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
     prof = setup.pop("piece_profiles", None)
     if prof:                       # camera-measured pieces: true size, independent of the board
         from ik_chess.geometry import register_piece_profiles
-        setup["piece_set"] = register_piece_profiles(prof)
+        setup["piece_set"] = register_piece_profiles(resolve_profiles(prof))
         setup.setdefault("piece_scale", 1.0)
     sq = bm.square_mm / 1000.0
     # Planner convention (yaw 0): files run towards -X. The model's files direction fixes the yaw for either colour.
@@ -79,7 +91,40 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
     if "clock_center" not in kw:      # the default clock position is relative to the board: follow the measured centre
         dc = np.array(kw["center"]) - np.array(base.center)
         kw["clock_center"] = tuple(np.array(base.clock_center) + dc)
-    return base.with_(**kw)
+    lay = base.with_(**kw)
+    mode = setup.get("board_tilt", "model")
+    extra = float(setup.get("tilt_extra_deg", 0.0))
+    if mode != "flat" and (abs(bm.normal[2] - 1.0) > 1e-6 or extra):
+        lay = _tilt_layout(lay, bm, extra)
+    return lay
+
+
+def tilt_rotation(normal, extra_deg=0.0):
+    """R (sim <- real) taking the board normal (real robot frame; optionally rotated by `extra_deg` about the real x axis: the uncertainty of the tilt) onto +z."""
+    n = np.asarray(normal, float)
+    n = n / np.linalg.norm(n)
+    if extra_deg:
+        a = np.deg2rad(extra_deg)
+        Rx = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+        n = Rx @ n
+    z = np.array([0.0, 0.0, 1.0])
+    v = np.cross(n, z)
+    c = float(n @ z)
+    if np.linalg.norm(v) < 1e-12:
+        return np.eye(3)
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1.0 + c)
+
+
+def _tilt_layout(lay, bm, extra_deg=0.0):
+    """The planner assumes a flat board. A tilted board (normal != z) is handled by working in the frame in which it IS flat: the scene is the real frame rotated by R about the board centre, and the ARM is mounted
+    tilted by R at the rotated base position (gravity rotates with it). Joint angles are frame-agnostic, so plans carry over; `to_real` / `from_real` map TCP positions to and from the robot frame."""
+    R = tilt_rotation(bm.normal, extra_deg)
+    C = np.array([lay.center[0], lay.center[1], lay.board_thick])
+    rx, ry, ryaw = lay.robots[0]
+    B = C + R @ (np.array([rx, ry, lay.arm_raise]) - C)
+    return lay.with_(robots=((float(B[0]), float(B[1]), ryaw),) + tuple(lay.robots[1:]), arm_raise=float(B[2]),
+                     scene_tilt=tuple(float(v) for v in R.flatten()), tilt_center=tuple(float(v) for v in C))
 
 
 # ------------------------------------------------------------------------------------------------ touch refinement

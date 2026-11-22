@@ -2,6 +2,8 @@
 clearly-flagged oracle perception mode; the planner reads piece positions through `perception`)."""
 from __future__ import annotations
 
+import os
+
 import chess
 import mujoco
 import numpy as np
@@ -21,11 +23,12 @@ def quat_to_mat(q):
 
 
 class SimWorld:
-    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="stock",
-                 style="walnut"):
+    def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="short",
+                 style="walnut", knight_tidy=False):
         self.L = layout
         self.rng = np.random.default_rng(seed)
         self.offset_frac = offset_frac
+        self.knight_tidy = knight_tidy            # knights face the opponent (+-15 deg) instead of a random yaw (the other pieces are lathes)
         self.arm = arm
         self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style)
         self.d = mujoco.MjData(self.m)
@@ -46,11 +49,47 @@ class SimWorld:
         self._ready_q = None
         self.pressed = {"w": 0, "b": 0}
 
+    @property
+    def park_q(self):
+        """Per-robot POWER-DOWN pose: the imaging pose (arm out of the overhead camera's view, power-off safe) when precomputed, else HOME_Q. Torque goes off only here."""
+        if getattr(self, "_park_q", None) is None:
+            from .imaging import lookup
+            lk = lookup(self.L, self.arm)
+            self._park_q = [lk[min(k, 1)] if lk else HOME_Q for k in range(self.nrob)]
+        return self._park_q
+
+    @property
+    def home_centered(self):
+        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None."""
+        if getattr(self, "_home_c", False) is False:
+            from .imaging import lookup_center
+            self._home_c = lookup_center(self.L, self.arm) if os.environ.get("IK_HOME", "side") == "center" else None
+        return self._home_c
+
+    @property
+    def home_powered_only(self):
+        """True when the between-moves home is NOT power-off safe (centred pose): torque may only go off at park_q."""
+        return bool(self.home_centered and self.home_centered.get("powered_only"))
+
+    @property
+    def home_q(self):
+        """Per-robot between-moves parking pose. IK_HOME=center: the centred, retracted pose (pan 0, folded back; `powered_only`); default: the park pose."""
+        if getattr(self, "_home_q", None) is None:
+            hc = self.home_centered
+            self._home_q = [np.array(hc["q"], float) for _ in range(self.nrob)] if hc else list(self.park_q)
+        return self._home_q
+
     def reset_arms(self):
-        for s in self.servos:
-            s.set_pose(HOME_Q)
+        for k, s in enumerate(self.servos):
+            s.set_pose(self.home_q[k])
 
     # ---- placement with random offsets ---------------------------------------------------------
+    def start_yaw(self, name):
+        if self.knight_tidy and self.typ[name] == "N":
+            face = 1.0 if self.white[name] == self.L.robot_white[0] else -1.0     # robot 0's colour sits on the near side and faces away from the robot
+            return np.deg2rad(self.L.yaw_deg) + face * np.pi / 2 + self.rng.uniform(-0.26, 0.26)
+        return self.rng.uniform(0, 2 * np.pi)
+
     def put(self, name, xy, yaw=0.0, z=None):
         a = self.qadr[name]
         self.d.qpos[a:a + 3] = [xy[0], xy[1], (self.L.board_top if z is None else z) + 0.0005]
@@ -179,7 +218,7 @@ def _setup(self, board: "chess.Board", frac=None):
             if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
                 xy = cand
                 break
-        self.put(n, xy, self.rng.uniform(0, 2 * np.pi))
+        self.put(n, xy, self.start_yaw(n))
         placed.append((xy, rad))
         sq2name[sqn] = n
         self.where[n] = ("sq", sqn)

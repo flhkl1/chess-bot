@@ -1,0 +1,52 @@
+{
+ "set": "dubrovnik_380",
+ "square_mm": 57.0,
+ "piece_scale": 1.8446601941747574,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_B_O-O",
+   "seed": 7,
+   "uci": "e8g8",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.44,
+    "tilt": 0,
+    "bump_mm": 0.0,
+    "limiting": {
+     "arm_body": "r0_moving_jaw_so101_v1",
+     "pair": [
+      "",
+      "b_R_1_c13"
+     ],
+     "at_mm": 2.44
+    }
+   },
+   "ready_workaround": true,
+   "ok": false,
+   "phase": "travel_to_clock",
+   "why": "no clear transport path",
+   "err_mm": NaN,
+   "knocked": [],
+   "wall_s": 149,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -1.2,
+   "n_clear_lines": 52,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 2/104 p=[-0.084  0.186  0.214] yaw=105 tilt=0.4: last (err mm, tilt err, yaw err) = (17.6, 42.5, -0.08)",
+    "travel_to_clock: via-+x-0.12 0.170: IK fail",
+    "    ik_path fail at point 9/73 p=[-0.037  0.208  0.234] yaw=87 tilt=0.4: last (err mm, tilt err, yaw err) = (18.0, 47.1, -0.08)",
+    "    ik_path fail at point 2/73 p=[-0.082  0.187  0.213] yaw=107 tilt=0.4: last (err mm, tilt err, yaw err) = (17.4, 42.1, -0.13)",
+    "travel_to_clock: via--x-0.12 0.120: IK fail",
+    "    ik_path fail at point 9/75 p=[-0.04   0.207  0.238] yaw=88 tilt=0.4: last (err mm, tilt err, yaw err) = (18.0, 48.4, -0.07)",
+    "    ik_path fail at point 2/75 p=[-0.083  0.187  0.213] yaw=107 tilt=0.4: last (err mm, tilt err, yaw err) = (17.5, 42.2, -0.12)",
+    "travel_to_clock: via--x-0.12 0.170: IK fail"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 97
+}

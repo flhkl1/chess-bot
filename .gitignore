@@ -37,4 +37,12 @@ calib/photos/
 calib/wrist_handeye_samples*/view_*.png
 tools/
 results/pieces/probe/*.pkl
+results/scene_metrology/scratch/
+results/pieces/yolo/feh/
+results/pieces/yolo/qa/
+results/pieces/yolo/rows_*/
+
+# harvest (YouTube frames, never committed)
+results/pieces/harvest/feh/
+data/harvest/
 .yolo_pkgs/

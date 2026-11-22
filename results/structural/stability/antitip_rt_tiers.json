@@ -1,0 +1,57 @@
+{
+ "desk": {
+  "T1 operating | floor mu 0.15": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "T1 operating | floor mu 0.3": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "T1 operating | floor mu 0.5": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "T1+T2 + reachable leader hand 10 N | floor mu 0.15": [
+   30.3,
+   25.3,
+   15.3
+  ],
+  "T1+T2 + reachable leader hand 10 N | floor mu 0.3": [
+   3.2,
+   0.0,
+   0.0
+  ],
+  "T1+T2 + reachable leader hand 10 N | floor mu 0.5": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "T1+T2+T3 + human 30 N faults (SF 1.5) | floor mu 0.15": [
+   100.3,
+   95.3,
+   85.3
+  ],
+  "T1+T2+T3 + human 30 N faults (SF 1.5) | floor mu 0.3": [
+   39.2,
+   34.2,
+   24.2
+  ],
+  "T1+T2+T3 + human 30 N faults (SF 1.5) | floor mu 0.5": [
+   14.7,
+   9.7,
+   0.0
+  ]
+ },
+ "platform": {
+  "T1 operating | feet mu 0.5": 0.0,
+  "T1 operating | feet mu 0.8": 0.0,
+  "T1+T2 + reachable leader hand 10 N | feet mu 0.5": 8.458894491195679,
+  "T1+T2 + reachable leader hand 10 N | feet mu 0.8": 1.8991947174072266,
+  "T1+T2+T3 + human 30 N faults (SF 1.5) | feet mu 0.5": 32.36328959465027,
+  "T1+T2+T3 + human 30 N faults (SF 1.5) | feet mu 0.8": 17.60396957397461
+ }
+}

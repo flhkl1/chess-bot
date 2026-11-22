@@ -16,6 +16,9 @@ import numpy as np
 from . import paths  # noqa: F401
 
 
+JOINT_NAMES = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
+
+
 class Units:
     def __init__(self, ours_calib: dict | None = None, theirs_calib: dict | None = None, residual: dict | None = None,
                  gripper_map: str = "raw"):
@@ -72,6 +75,8 @@ class MockDriver:
         self.connected = True
         self.released = 0
         self.stuck = False        # simulate a blocked/disconnected servo: measured never follows
+        self.status = {j: 0 for j in JOINT_NAMES}              # the servos' Status register (0 = no error flag)
+        self.torque_limit = {j: 1000 for j in JOINT_NAMES}     # the servos' live Torque_Limit (drops to Protective_Torque when overload protection trips)
 
     def read_q(self):
         return self.q.copy()
@@ -86,6 +91,12 @@ class MockDriver:
             self.q = self.q + self.lag * (q6 - self.q)
             if self.piece_jaw is not None:
                 self.q[5] = max(self.q[5], self.piece_jaw)
+
+    def read_load(self):
+        return np.zeros(6) if getattr(self, "load", None) is None else np.asarray(self.load, float)
+
+    def read_health(self):
+        return {"Status": dict(self.status), "Torque_Limit": dict(self.torque_limit)}
 
     def hold(self):
         self.holds += 1
@@ -152,6 +163,16 @@ class LeRobotDriver:
 
     def hold(self):
         self.robot.send_action(self._present())
+
+    def read_load(self):
+        """Present_Load (%, signed) of the six servos."""
+        v = self.robot.bus.sync_read("Present_Load", normalize=False, num_retry=3)
+        return np.array([float(v[m]) / 10.0 for m in JOINT_NAMES])
+
+    def read_health(self):
+        """{'Status': {joint: int}, 'Torque_Limit': {joint: int}} read live from every servo (retried: reads can glitch while motors work)."""
+        b = self.robot.bus
+        return {reg: {m: int(v) for m, v in b.sync_read(reg, normalize=False, num_retry=3).items()} for reg in ("Status", "Torque_Limit")}
 
     def torque_off(self):
         """Free-drive for hand-guided calibration, or the final release. The arm goes limp: support it."""

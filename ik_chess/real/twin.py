@@ -3,6 +3,7 @@ trajectory generator. Nothing here touches hardware. Each `plan_*` returns a `Pl
 20 ms tick, plus checkpoints where the replay must look at the real jaw before going on."""
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 
@@ -18,6 +19,8 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
+from ik_chess import motion as _mo0  # noqa: E402
+_GRASP_H0 = dict(_mo0.GRASP_H)        # the planner's own table, before any Twin rewrote it (the grasp heights are global state: derive every Twin's preferred height from THIS, not from the previous Twin's choice)
 PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece before the arm goes up
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
@@ -41,6 +44,8 @@ class Plan:
     result: MoveResult | None = None
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
+    clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
+    kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
     @property
     def duration_s(self):
@@ -92,6 +97,9 @@ class RecSkills(Skills):
         16:01). Here: slide the fixed pad RELEASE_SLIDE straight away from the piece at the release height, then go
         straight up at a constant tilt to the column top, as its own segment."""
         plan = super().place(target_xy, where, target_label)
+        if os.environ.get("IK_RELEASE", "slide") == "ours":            # diagnosis switch: keep the base skill's own (deferred, blended) retreat
+            self.release_retreat = "base skill (IK_RELEASE=ours)"
+            return plan
         self._pq.clear()                                     # drop the deferred, blended retreat
         self._pc.clear()
         qs, g = plan["qs"], plan["g_open"]
@@ -132,13 +140,25 @@ class Twin:
 
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
+        self.grasp_report = self._choose_grasp_heights(cfg)
+        self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
+        self._widen_ranges_to_parking()
+        if cfg.arm == "stock":
+            # real stock servos: overload (80 % of stall for 200 ms) switches that joint's torque OFF (Unloading_Condition includes overload), so the time law plans to at most 0.6 of stall, never at the 0.8 threshold
+            self.w.srv._tm = _arm.TorqueModel(self.w.m, self.w.meta, 0, frac=min(_arm.TORQUE_FRAC, 0.6))
+        # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
+        if cfg.home_q_deg is not None:                  # only a rig that names its own parking pose (the team's stock arm); the long-arm configs keep the planner's imaging pose
+            self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
+            self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
-        self.srv.hooks.append(lambda s: self.rec.append(s.q_cmd.copy()))
+        self.rec_clr: list = [np.nan]
+        self.rec_kind: list = ["move"]
+        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move"))))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m
@@ -148,18 +168,117 @@ class Twin:
                 return m.joint(f"r0_{j}")           # the planner's model prefixes joints with the robot index
             except KeyError:
                 return m.joint(j)
-        self.jlo = np.array([jnt(j).range[0] for j in jn])
-        self.jhi = np.array([jnt(j).range[1] for j in jn])
+        self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
+        wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
+        wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
+        _arm.LO[3] += wm
+        _arm.HI[3] -= wm
+        lo0, hi0 = self.w.srv.strict_range
+        lo0, hi0 = lo0.copy(), hi0.copy()
+        lo0[3] = max(lo0[3], self.jlo[3]) + np.deg2rad(wsm)
+        hi0[3] = min(hi0[3], self.jhi[3]) - np.deg2rad(wsm)
+        self.w.srv.strict_range = (lo0, hi0)       # the executor refuses a stream that goes nearer than this to the wrist stop (except the parking start / end)
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
 
+    def _choose_grasp_heights(self, cfg):
+        """Per-type grasp height from the measured radius profile (real/grasp_height.py): the whole pad contact inside a band of |slope| < 8 deg, nearest the planner's preferred height. `setup.grasp_h_frac` entries (the team's per-type fractions) only set the PREFERRED height (the choice is the feasible band nearest to it);
+        `setup.grasp_height: "table"` keeps the planner's table. Needs measured profiles (`setup.piece_profiles`)."""
+        setup = cfg.setup or {}
+        from ik_chess import motion as _mo
+        from ik_chess.geometry import PIECE_SETS as _PS
+        _mo.GRASP_H.update(_GRASP_H0)
+        for t, f in (setup.get("grasp_h_frac") or {}).items():
+            _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
+        if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
+            return {}
+        from .grasp_height import choose_all
+        pset = self.L.piece_set
+        kr = _PS["kripner"]
+        pref = {}
+        for t in kr:
+            g = _mo.GRASP_H[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
+            pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
+        rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
+        explicit = {t: float(f) for t, f in (setup.get("grasp_h_frac") or {}).items()}        # the team's per-type fractions of the piece height: RecSkills.spec uses them, they win wherever set
+        from .grasp_height import overlap_slope, profile_samples, segment_slopes
+        for t, r in rep.items():
+            r["source"] = "profile band"
+            if t in explicit:
+                pts, h_m = profile_samples(pset, t)
+                used = explicit[t] * _PS[pset][t]["h"]
+                e = float(setup.get("pad_extent_mm", 4.0)) / 2000.0
+                r.update(source=f"team override grasp_h_frac {explicit[t]:g} x h", profile_choice_m=r["height_m"], height_m=used,
+                         slope_deg=overlap_slope(segment_slopes(pts), used - e, used + e))
+                r["ok"] = r["slope_deg"] < float(setup.get("max_grasp_slope_deg", 8.0))
+                r["friction_margin_deg"] = float(np.degrees(np.arctan(float(setup.get("jaw_mu", 0.3))))) - r["slope_deg"]
+                continue
+            _mo.GRASP_H[t] = (r["height_m"] + (0.013 if t == "knight" else 0.0)) * kr[t]["h"] / _PS[pset][t]["h"]
+        return rep
+
+    def _widen_ranges_to_parking(self):
+        """The team's parking pose (calib home_q_deg: wrist_flex -105.2 deg) lies beyond the URDF range of the sim's joints (+-95.1 deg): the arm really rests there, so a plan that STARTS there is legal.
+        Widen the model's joint range just enough to contain HOME_Q (+0.004 rad) before the planner and its collision copy are built; no other limit moves."""
+        m = self.w.m
+        lo0, hi0 = [], []
+        for k, name in enumerate(["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]):
+            try:
+                j = m.joint(f"r0_{name}")
+            except KeyError:
+                j = m.joint(name)
+            lo, hi = m.jnt_range[j.id]
+            lo0.append(float(lo)); hi0.append(float(hi))
+            h = float(_arm.HOME_Q[k])
+            if self.cfg.home_q_deg is not None:         # widen only for a rig with its own parking pose
+                m.jnt_range[j.id] = [min(lo, h - 0.004), max(hi, h + 0.004)]
+        self.w.srv.strict_range = (np.array(lo0), np.array(hi0))      # the widened band is for the parking start / end only (arm.band_violation)
+
     # -- helpers ---------------------------------------------------------------------------------
     def tcp_of(self, q5):
-        return self.kin.fk(np.asarray(q5, float)[:5])[0].copy()
+        """TCP in the REAL robot frame (the safety layer's workspace box and floors are defined there): the scene is rotated by the board tilt, so map back."""
+        p = self.kin.fk(np.asarray(q5, float)[:5])[0].copy()
+        return self.from_scene(p)
+
+    def plane_slope(self):
+        """(slope_x, slope_y, cx, cy) of the board plane in the real frame (None for a flat board or the flat baseline mode): height change per metre."""
+        if not self.L.scene_tilt:
+            return None
+        n = np.asarray(self.bm.normal, float)
+        return (float(-n[0] / n[2]), float(-n[1] / n[2]), float(self.L.center[0]), float(self.L.center[1]))
+
+    def from_scene(self, p):
+        L = self.L
+        if not L.scene_tilt:
+            return p
+        R = np.asarray(L.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(L.tilt_center, float)
+        return C + R.T @ (np.asarray(p, float) - C)
+
+    @property
+    def sag(self):
+        from .sag import SagModel
+        if getattr(self, "_sag", None) is None:
+            g = self.cfg.sag_gain_rad_per_nm
+            self._sag = SagModel(self, g if len(g) == 5 else (0.0,) * 5)
+        return self._sag
+
+    def points_of(self, q5):
+        """(K, 3) m: the TCP and the centre of every distal geom (jaws, wrist, housing, camera: everything from the wrist-roll body down) at joint angles q5. The replayer's
+        pacing deviation is the largest distance any of these points is from where the plan puts it."""
+        import mujoco
+        cl = self.mo.cl
+        if not hasattr(self, "_pd"):
+            self._pd = mujoco.MjData(cl.pm)
+            self._pd.qpos[:] = self.w.d.qpos
+        rb = cl.rb
+        for a, v in zip(rb["qadr"][:5], np.asarray(q5, float)[:5]):
+            self._pd.qpos[a] = v
+        mujoco.mj_kinematics(cl.pm, self._pd)
+        return np.vstack([self._pd.site_xpos[rb["site"]][None], self._pd.geom_xpos[cl.distal_g]])
 
     def _refiner(self, player, name, c):
         sq = self.L.square_of_xy(c)
@@ -180,14 +299,25 @@ class Twin:
         mujoco.mj_forward(self.w.m, self.w.d)
         self.srv.set_pose(q_start)
         self.rec.clear()
+        self.rec_clr[:] = []
+        self.rec_kind[:] = []
+        self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
+        self.rec_clr.append(np.nan)
+        self.rec_kind.append("move")
         self.mo.held = None
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
     def _finish(self, name, t0, ok=True, why="", result=None) -> Plan:
-        return Plan(name, np.array(self.rec), self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
-                    dict(self._offsets))
+        traj = np.array(self.rec)
+        if len(traj):
+            traj[:, 5] = np.clip(traj[:, 5], G_CLOSED, 1.74)      # the smoothing spline overshoots the closed jaw by ~0.15 deg: the safety layer's jaw limit would refuse every move that closes it
+        plan_ = Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
+                    dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
+        if len(self.rec_kind) == len(self.rec):
+            plan_.kinds = list(self.rec_kind)
+        return plan_
 
     # -- poses -----------------------------------------------------------------------------------
     def ready_q(self, q_seed=None) -> np.ndarray:
@@ -264,6 +394,7 @@ class Twin:
         try:
             self.mo.at_home = True
             self.mo.leave_home()
+            self.mo.flush()            # leave_home defers its path to merge it with the next transport; as a plan of its own it must move NOW (else the path stays queued and is prepended to the next plan)
             self.srv.wait(0.2)
         except Fail as e:
             return self._finish("leave home", t0, False, str(e))
@@ -302,7 +433,9 @@ class Twin:
         q0 = np.asarray(q_start, float)
         self.srv.set_pose(q0)
         self.rec.clear()
+        self.rec_clr[:] = []
         self.rec.append(self.srv.q_cmd.copy())
+        self.rec_clr.append(np.nan)
         p0, _, j = self.kin.tilt_yaw(q0[:5])
         yaw = float(np.arctan2(j[1], j[0])) if yaw is None else yaw
         pts = self.mo.line(p0, target_xyz)
