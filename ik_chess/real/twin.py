@@ -3,6 +3,7 @@ trajectory generator. Nothing here touches hardware. Each `plan_*` returns a `Pl
 20 ms tick, plus checkpoints where the replay must look at the real jaw before going on."""
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 
@@ -96,6 +97,9 @@ class RecSkills(Skills):
         16:01). Here: slide the fixed pad RELEASE_SLIDE straight away from the piece at the release height, then go
         straight up at a constant tilt to the column top, as its own segment."""
         plan = super().place(target_xy, where, target_label)
+        if os.environ.get("IK_RELEASE", "slide") == "ours":            # diagnosis switch: keep the base skill's own (deferred, blended) retreat
+            self.release_retreat = "base skill (IK_RELEASE=ours)"
+            return plan
         self._pq.clear()                                     # drop the deferred, blended retreat
         self._pc.clear()
         qs, g = plan["qs"], plan["g_open"]
