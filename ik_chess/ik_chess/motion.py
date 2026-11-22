@@ -461,6 +461,15 @@ class Motion:
                 tl = [tilt + lean * (1 - i / max(n - 1, 1)) for i in range(n)]      # lean at the top, straight at the grasp
                 qs = self.ik_path(pts, [yaw_j] * n, tl, q_seed)
                 if qs is not None:
+                    if COLUMN_CEIL_MARGIN > 0.0 and zh < z_hi - 1e-9 and zh - COLUMN_CEIL_MARGIN > z_lo + 0.035:
+                        # the nominal top is above the jaws-vertical IK ceiling here, so this top is AT the ceiling (the highest reachable): the arm that retreats to it can neither rise nor
+                        # move sideways at that height afterwards (#113: dubrovnik_375 seed 3, travel_to_clock). Back off from the ceiling by the margin when that top is reachable too.
+                        zh2 = zh - COLUMN_CEIL_MARGIN
+                        pts2 = self.line([xy[0], xy[1], zh2], [xy[0], xy[1], z_lo])
+                        n2 = len(pts2)
+                        qs2 = self.ik_path(pts2, [yaw_j] * n2, [tilt + lean * (1 - i / max(n2 - 1, 1)) for i in range(n2)], q_seed)
+                        if qs2 is not None:
+                            return qs2
                     return qs
                 zh -= 0.012
         return None
@@ -977,6 +986,7 @@ CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default
 SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base height above the board during the slide (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
+COLUMN_CEIL_MARGIN = float(_os_mod.environ.get("IK_COLUMN_CEIL_MARGIN", "0.0"))      # m; #113: back a descent column's top off the IK ceiling by this much (default 0 = off)
 TRAVEL_FLAT = _os_mod.environ.get("IK_TRAVEL_FLAT", "0") == "1"      # #113: add a constant-height route to travel() (the arm held at its vertical ceiling near the base cannot rise: every arc/slant/via needs a higher point and fails IK)
 TRAVEL_DESCEND = _os_mod.environ.get("IK_TRAVEL_DESCEND", "0") == "1"      # #113: travel() also tries going down first when the arm stands high near the base (default off)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
