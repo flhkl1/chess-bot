@@ -263,7 +263,8 @@ def main():
                 if other and other != name:
                     w1.put(other, far, 0.0)
                 c = np.asarray(L1.square_xy(sq), float)
-                w1.put(name, c, 0.0)
+                yaw0 = float(mo1.knight_facings(name)[2]) if t == "N" else 0.0          # a knight faces the opponent (the planner's own convention); at yaw 0 its head sits on the gripper body
+                w1.put(name, c, yaw0)
                 mujoco.mj_forward(w1.m, w1.d)
                 cell = dict(ok=False)
                 try:
