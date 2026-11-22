@@ -85,7 +85,7 @@ def run_case(case: Case, invariants=None, gates: Gates | None = None, clear_ever
     try:
         w, mo, pl, b = build(case)
         skills = pl.skills if hasattr(pl, "skills") else [mo]
-        tr = _trace.attach(w, skills, clear_every)
+        tr = _trace.attach(w, skills, clear_every, pl)
         if pre_play is not None:
             pre_play(w, skills, pl)              # config assertions on the built world; an AssertionError here propagates (it is a regression, not a move failure)
         res = pl.play(b, case.move)

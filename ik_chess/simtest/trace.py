@@ -38,7 +38,7 @@ class StreamTrace:
         return h.hexdigest()
 
 
-def attach(world, skills, clear_every=3):
+def attach(world, skills, clear_every=3, player=None):
     """Hook every robot's tick. Clearance (a MuJoCo collision query) is sampled every `clear_every` ticks of an arm; 0 disables it."""
     tr = StreamTrace()
     cnt = [0] * world.nrob
@@ -58,7 +58,10 @@ def attach(world, skills, clear_every=3):
         c = np.nan
         cnt[k] += 1
         if clear_every and mo is not None and cnt[k] % clear_every == 0:
-            ig = (mo.focus,) if mo.focus else ()
+            ig = {mo.focus} if mo.focus else set()
+            if player is not None:          # the pieces this ply handles on purpose (mover, victim, castling rook, re-centred): the arm grasps them by design (Player._touch_hook's own notion)
+                ig |= set(player.handled) | {x for x in (player.ctx or {}).values() if isinstance(x, str)} | {s_.focus for s_ in skills if s_.focus}
+            ig = tuple(ig)
             c, who = mo.cl.min_dist(np.array(srv.q_cmd, float), held, mo.rel if held else None, ignore=ig, detail=True)
             c = float(c)
             if who and any(("btn_" in str(x) or str(x).startswith("clock")) for x in who):
