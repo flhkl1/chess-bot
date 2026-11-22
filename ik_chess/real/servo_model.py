@@ -263,3 +263,46 @@ def tracking_params(name):
     if name == "dir_gain":
         return None
     raise ValueError(f"servo_model must be 'tracking' or 'dir_gain', not {name!r}")
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Reversal / stick feed-forward (#189): UNVALIDATED on the real arm, default OFF, not wired into the replayer. Inverts the tracking model so the PREDICTED measured pose equals the plan:
+#   measured = p - grav * tau - vel_tau * v     (p = the stuck position of the play operator)  =>  the command must drag p to  P* = plan + grav * tau + vel_tau * v:
+#   P* above p -> command P* + h, P* below p -> command P* - h (the whole stick zone is crossed at a direction reversal: a command step of 2 h, about 1-2 deg on lift / elbow / flex), P* = p -> hold the command.
+# `gain` scales the stick zone used (0.5 = only half of it is compensated: robust to the true zone being narrower than fitted; the plant's residual is then at most (1 - gain) h on the side it overshoots).
+# What it needs from the real arm: see docs/SERVO_FIT.md ("Reversal feed-forward").
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+def reversal_feedforward(t, q5, tau5, params: TrackingParams, gain=1.0, dead_rad=np.radians(0.05)):
+    """Command stream (rad, (n, 5)) that makes the fitted model's predicted measured pose follow q5 (the plan) with sample times t and gravity torque tau5 at the plan. Causal, tick by tick.
+    Exact inversion of the model INCLUDING its velocity filter acting on the command itself (a command step of 2 h would otherwise excite the velocity-lag term): with v = (1-b) v_prev + b (c - c_prev)/dt, b = 1 - exp(-dt / vel_ema),
+    c = q + grav tau + vel_tau v + s h  is linear in c."""
+    g, a, tv, w0, w1 = params.arrays()
+    q5, tau5, t = np.asarray(q5, float), np.asarray(tau5, float), np.asarray(t, float)
+    n = len(t)
+    out = np.zeros((n, 5))
+    exact = a < 0.7 * tv
+    v = np.zeros(5)                        # the model's filtered speed OF THE COMMAND
+    vq = np.zeros(5)                       # filtered speed of the plan (to decide the side of the stick zone)
+    p = None
+    c_prev = None
+    for i in range(n):
+        if i:
+            dt = min(max(t[i] - t[i - 1], 1e-4), params.max_gap_s)
+            b = 1.0 - np.exp(-dt / tv)
+            vq = vq + b * ((q5[i] - q5[i - 1]) / dt - vq)
+        h = gain * (w0 + w1 * np.abs(tau5[i]))
+        if p is None:
+            p = q5[i] + g * tau5[i]
+            c_prev = p.copy()
+            out[i] = c_prev
+            continue
+        target0 = q5[i] + g * tau5[i] + a * vq
+        d = target0 - p
+        s = np.where(np.abs(d) < dead_rad, 0.0, np.sign(d))
+        k = np.where(exact, a * b / dt, 0.0)                  # joints whose velocity lag is slower than their speed filter (a < 0.7 vel_ema): the exact inverse is stable; otherwise (pan, roll, near-flex) it is not (non-minimum phase): use the plan's speed
+        c = (q5[i] + g * tau5[i] + np.where(exact, a * (1.0 - b) * v, a * vq) - k * c_prev + s * h) / (1.0 - k)
+        c = np.where(s == 0.0, np.clip(c_prev, p - h, p + h), c)
+        v = (1.0 - b) * v + b * (c - c_prev) / dt
+        p = np.minimum(np.maximum(p, c - h), c + h)
+        out[i], c_prev = c, c
+    return out

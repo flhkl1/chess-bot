@@ -122,3 +122,19 @@ def test_guard_metric_near_pieces_on_the_held_out_run(twin):
 def test_the_old_direction_gain_model_fails_the_same_thresholds(twin):
     m = _guard_metrics(twin, "old")
     assert m["amp"] < 0.80 or m["corr"] < 0.90 or m["rms"] > 1.3, m
+
+
+def test_reversal_feedforward_is_stable_and_cuts_the_modelled_lag():
+    """UNVALIDATED on the real arm (default OFF, not wired into the replayer): on the model itself the pre-shifted command must bring the predicted measured pose to the plan (the residual is the pan / flex / roll
+    joints whose velocity term cannot be inverted), with a bounded command shift (a non-minimum-phase inverse blew up to hundreds of mm in an earlier version)."""
+    from real.servo_model import reversal_feedforward
+    for k in PLANS:
+        d = seg(k)
+        t, q, gt = d["t"], d["cmd"][:, :5], d["gc"]
+        c = reversal_feedforward(t, q, gt, FIT189, 1.0)
+        assert np.degrees(np.abs(c - q).max()) < 8.0                          # droop (up to 4 deg) + the stick zone (up to 2 x 1 deg)
+        plain = q - tracking_lag_series(t, q, gt, FIT189)
+        ff = c - tracking_lag_series(t, c, gt, FIT189)
+        e0 = np.degrees(np.abs((plain - q) - (plain - q)[0]).max(0))
+        e1 = np.degrees(np.abs((ff - q) - (ff - q)[0]).max(0))
+        assert (e1[1:4] < 0.6 * e0[1:4]).all(), (e0.round(2), e1.round(2))
