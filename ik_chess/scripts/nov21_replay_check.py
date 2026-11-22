@@ -60,7 +60,9 @@ for run in (sys.argv[1:] or sorted(k for k, v in OUT.items() if (ROOT / "runs" /
     k5 = max(1, int(0.5 / dt))
     act[k5:] = np.abs(jaw[k5:] - jaw[:-k5]) > 0.02
     kk = int(1.5 / dt)
-    near = np.convolve(act.astype(float), np.ones(2 * kk + 1), "same") > 0
+    near = np.zeros(len(t), bool)
+    for i0 in np.flatnonzero(act):
+        near[max(0, i0 - kk):i0 + kk + 1] = True
     zlow = np.array([tw.tcp_of(m[i])[2] < 0.055 for i in range(len(t))])
     near = (near | zlow)[::2][:len(hp[1.0])]
     hp1 = hp[1.0][:len(near)]
