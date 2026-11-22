@@ -468,6 +468,37 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   and returns to it and nothing pushes into a stop. Farther away (an aborted run) the session still goes home first.
   Mock run from the logged 17:55 rest: leave home, hover, wrist look, pawn d5-d4, back to the same rest, all through the
   new replayer's pacing and cross-track checks.
+- 18:15 (`runs/20261121_181559/`): leave home aborted at 10.2 mm cross-track. The pan rested 9.05 deg off (over the
+  8 deg adopt limit) and the droop in leave home (elbow -2.5..-3 deg, lift ~1.2, flex ~0.8) is more than the fitted
+  sag model predicts (elbow -1.5..-1.85, lift 0.1-0.27, flex 0). Turning `sag_compensation` on was tried and NOT
+  validated: the MockDriver follows the feed-forward exactly, so the mock reports the full feed-forward as cross-track
+  (it needs a droop model before it can judge this). Left off; open item.
+- 18:17 (`runs/20261121_181755/`): the same pawn d5-d4 with `--old` (pre-merge code, no `--slow`): clean.
+
+## A whole game: `run.py play --old --execute` (18:30-18:45, branch nov21-old, local)
+
+The game runs on the pre-merge code (`--old`, `../chess-bot-ik-old`, branch `nov21-old` at 1c83835f, not pushed):
+that is the code that moved this arm cleanly all afternoon. `ik_chess/real/play.py` there:
+- You play White on the board, the robot Black: Stockfish 16 (`chess-bot/third_party/stockfish`), `--elo` (UCI_Elo,
+  1320-3190, default 1500), `--think` s per move. Enter hands the turn over (or type the move); q stops (the arm
+  stays, torque ON) and prints a `--fen` to go on from.
+- Reading the board: the overhead camera only, Andrew's YOLO11s boxes (class-agnostic, board crop) put on squares by
+  fitting the measured piece solids through the calibrated camera. Occupancy + colour only, never the type (the game
+  knows the types). The colour is the brightness of the middle of the box (Lab L), with the threshold calibrated on
+  positions the game knows (the start, after each robot move). Checked on the reset start position (18:30): all 32
+  pieces on the right squares, colour 32/32 (white 108-208, black 21-70, threshold 89); YOLO's own letters had the
+  colour of 4 wrong and the two-camera pairing found only 24 of 32 (its types were mostly wrong).
+- Your move = the legal move whose resulting position matches the read on all 64 squares; two legal moves always
+  differ on >= 2 squares, so a clean read is taken without asking, anything else lists the closest fits.
+- After every robot move the board is read and compared; a mismatch waits for a fix by hand.
+- Handed to you: a move the planner finds no safe way to do, the rest of a move an abort stopped (then the arm goes
+  home on Enter), a capture once the graveyard is full, the queen swap of a promotion.
+- Graveyard: the right-hand tray slots fell on the cutting board with the ChArUco target, so only the grey mat left
+  of the h-file is used (`setup.tray_sides [-1]`, 3 x 4 slots, all reachable); the twin's tray holds only the
+  robot's own captures (`setup.human_keeps_captures`: you keep the pieces you take). The robot can make 9 captures.
+- Dry runs on the twin (full board): every Black move of a Ruy Lopez (incl. O-O), a Scandinavian (Qxd5, Qa5) and a
+  QGA (dxc4) planned, 4-10 s each, 8-15 s of motion. `run.py play --old` without `--execute`: you type both sides'
+  moves, the twin plans the robot's.
 
 ## Learnings
 
