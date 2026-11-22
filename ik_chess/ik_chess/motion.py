@@ -895,8 +895,10 @@ class Motion:
                 if p_now[2] > zt + 0.02:
                     top = np.array([p_now[0], p_now[1], zt])
                     leg1 = np.linspace(p_now, top, max(3, int(np.ceil((p_now[2] - zt) / STEP)) + 1))
-                    leg2 = bezier_arc(top, p_dst_tcp, zt)
-                    arcs.append((f"descend-first-{zt - zb:.2f}", zt, np.vstack([leg1, leg2[1:]])))
+                    mid = np.array([p_dst_tcp[0], p_dst_tcp[1], zt])
+                    leg2 = np.linspace(top, mid, max(3, int(np.ceil(np.linalg.norm(mid - top) / STEP)) + 1))      # flat glide at the transit height (a bezier apex 10 % of the travel higher is out of reach at the far end of the stretch)
+                    leg3 = np.linspace(mid, p_dst_tcp, max(2, int(np.ceil(abs(p_dst_tcp[2] - zt) / STEP)) + 1))
+                    arcs.append((f"descend-first-{zt - zb:.2f}", zt, np.vstack([leg1, leg2[1:], leg3[1:]])))
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
         cen = np.asarray(self.w.L.center, float)
         for dvia in (0.08, 0.12):
