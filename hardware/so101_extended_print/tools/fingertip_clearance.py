@@ -24,6 +24,7 @@ GRASP_H = {"K": 36.0, "Q": 46.0, "R": 28.0, "B": 34.0, "N": 30.0, "P": 28.0}    
 KRIP_H = {"K": 63.0, "Q": 57.3, "R": 38.3, "B": 54.2, "N": 47.4, "P": 33.9}
 TCP = np.array([-7.9, -0.218, -98.1])            # site gripperframe, mm, gripper frame (z up toward the wrist, tip at -104.3)
 BACK = "RNBQKBNR"
+SKIN = 0.0        # mm: thickness of a high-friction skin on both pad faces; the pad faces move toward the piece by SKIN, so for a given piece the jaw bodies sit SKIN farther out (issue: friction skin)
 
 
 def M(q, p):
@@ -44,7 +45,7 @@ def load_grippers():
     sts = trimesh.load(ASSETS / "sts3215_03a_v1_lp.stl", force="mesh"); sts.apply_scale(1000)
     out = {}
     for tag, (f, m) in dict(stock=(fol, mov), slim=(fn, mn)).items():
-        f = f.copy(); f.apply_transform(FOL_T)
+        f = f.copy(); f.apply_transform(FOL_T); f.apply_translation([-SKIN, 0, 0])      # fixed pad face (skin face) stays at x = -7.9: the body moves outward by the skin thickness
         s = sts.copy(); s.apply_transform(STS_T)
         out[tag] = dict(fix=f, mov=m, sts=s)
     return out
@@ -67,7 +68,7 @@ def close_q(mov, width, z=-98.1):
     lo, hi = -0.3, 1.0
     for _ in range(36):
         q = .5 * (lo + hi)
-        if inner_x(mov_at(mov, q), z) < -7.9 + width: lo = q
+        if inner_x(mov_at(mov, q), z) - SKIN < -7.9 + width: lo = q      # skin face = body face - SKIN
         else: hi = q
     return q
 
@@ -171,10 +172,11 @@ def _job(a):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", default=str(HERE / "fingertip_clearance.json")); ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--quick", action="store_true"); a = ap.parse_args()
+    ap.add_argument("--quick", action="store_true"); ap.add_argument("--skin", type=float, default=0.0); ap.add_argument("--grips", default="stock,slim"); ap.add_argument("--tilts", default="0,15"); ap.add_argument("--pitches", default="35,45,50,57"); a = ap.parse_args()
+    global SKIN; SKIN = a.skin
     sets = ["bauhaus_2in", "club_3in", "fide_c02", "uscf_regulation", "wood_war_admiral_44"]
-    pitches = [35, 45, 50, 57]
-    jobs = list(itertools.product(["stock", "slim"], sets, pitches, "KQRBNP", [0.0, 15.0]))
+    pitches = [int(x) for x in a.pitches.split(',')]
+    jobs = list(itertools.product(a.grips.split(","), sets, pitches, "KQRBNP", [float(x) for x in a.tilts.split(",")]))
     if a.quick: jobs = jobs[:4]
     import multiprocessing as mp
     with mp.Pool(a.procs) as pool:

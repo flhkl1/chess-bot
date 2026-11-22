@@ -46,3 +46,8 @@ results/pieces/yolo/rows_*/
 results/pieces/harvest/feh/
 data/harvest/
 .yolo_pkgs/
+
+# local per-user approval markers (never committed: each user approves for themselves)
+.dinov3_licence_ok
+.colab_dialogs_ok
+results/pieces/backbones/feh_local/

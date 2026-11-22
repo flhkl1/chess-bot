@@ -1,0 +1,42 @@
+{
+ "G_gauges": {
+  "parts": [
+   "gauge_0",
+   "gauge_tight_1"
+  ],
+  "time": "23m 8s",
+  "filament_g": 13.82,
+  "support_g": 0.0
+ },
+ "A_upper_arm": {
+  "parts": [
+   "upper_arm",
+   "camera_mount",
+   "gauge_0",
+   "gauge_tight_1"
+  ],
+  "time": "7h 35m 47s",
+  "filament_g": 207.09,
+  "support_g": 9.1
+ },
+ "B_forearm": {
+  "parts": [
+   "forearm",
+   "bracket",
+   "shoe_L",
+   "shoe_R"
+  ],
+  "time": "9h 34m 41s",
+  "filament_g": 261.06,
+  "support_g": 18.7
+ },
+ "A2_upper_arm_no_gauges": {
+  "parts": [
+   "upper_arm",
+   "camera_mount"
+  ],
+  "time": "7h 13m 15s",
+  "filament_g": 193.36,
+  "support_g": 9.1
+ }
+}
