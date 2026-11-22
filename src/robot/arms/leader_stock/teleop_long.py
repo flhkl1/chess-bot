@@ -206,6 +206,60 @@ def resolve(a, ap):
     return mapper
 
 
+class SafeConnectError(RuntimeError):
+    """The follower could not be connected without dropping or half-releasing the arm; the message says what to do."""
+
+
+def safe_connect(follower, echo=print, sleep=time.sleep, retries=3):
+    """Connect the LONG follower WITHOUT dropping it (#143, the team's finding of 2026-11-21: ik_chess/real/driver.py LeRobotDriver.connect on nov21).
+    LeRobot's connect() runs configure(), which turns the torque OFF on every servo while it rewrites their settings ("we assume the arm is at rest"): an arm holding a pose away
+    from rest FALLS, and the falling motors' noise can garble a servo's reply so the torque is only partly restored. So:
+      1. open the bus (no calibration, no writes), refuse a follower whose servo limits do not match its calibration file;
+      2. read Torque_Enable and Present_Position, and set Goal_Position = Present_Position on every servo BEFORE any torque comes on (no jump);
+      3. if ANY servo already has torque on, KEEP it on and skip configure() (the settings live in the servos' EEPROM; a changed P/I/D or lead cap is applied only by a limp-arm connect);
+         turn the torque on where it is off, retry, then READ IT BACK: a servo whose torque-enable did not take stops the run with a clear message (a half-limp arm is not driven);
+      4. if the arm is fully limp, configure() is harmless: retry its lost packets, set the goals again, and read the torque back the same way.
+    The follower must be built with disable_torque_on_disconnect=False (open_devices does that) so that leaving does not drop the arm either."""
+    bus = follower.bus
+    bus.connect()
+    if not follower.is_calibrated:
+        bus.disconnect(disable_torque=False)
+        raise SafeConnectError("the follower's servo limits do not match its calibration file: stop, recalibrate (docs/LEADER_STOCK.md), do not continue")
+    for cam in getattr(follower, "cameras", {}).values():
+        cam.connect()
+
+    def hold():
+        bus.sync_write("Goal_Position", dict(bus.sync_read("Present_Position", normalize=False, num_retry=retries)), normalize=False, num_retry=retries)
+
+    def verify(stage):
+        left = [m for m, v in bus.sync_read("Torque_Enable", normalize=False, num_retry=retries).items() if not int(v)]
+        if left:
+            raise SafeConnectError(f"{stage}: the torque-enable of {left} did not take (read back OFF). The arm may be partly limp: SUPPORT IT BY HAND, power-cycle the servo supply, and retry with the arm resting on its stops. Nothing was driven.")
+
+    on = {m: int(v) for m, v in bus.sync_read("Torque_Enable", normalize=False, num_retry=retries).items()}
+    hold()
+    if any(on.values()):
+        off = [m for m, v in on.items() if not v]
+        if off:
+            echo(f"torque was already ON on {[m for m, v in on.items() if v]}: kept; switching it on for {off} (goal = present, no jump)")
+            bus.enable_torque(off, num_retry=retries)
+        else:
+            echo("torque already ON on every servo: kept, configure() skipped (the arm holds its pose)")
+        verify("after torque-enable")
+        return
+    echo("arm is limp: running LeRobot's configure() (torque off/on is harmless now)")
+    for attempt in range(retries):
+        try:
+            follower.configure()
+            break
+        except ConnectionError:
+            if attempt == retries - 1:
+                raise
+            sleep(0.2)
+    hold()
+    verify("after configure()")
+
+
 def open_devices(a, cameras=None):
     """Connect the leader (always) and the follower (not in --dry-run), never calibrating: that would rewrite range_min/max. -> (leader, follower or None)."""
     from lerobot.teleoperators.so_leader import SO101Leader, SO101LeaderConfig
@@ -216,11 +270,13 @@ def open_devices(a, cameras=None):
     follower = None
     if not a.dry_run:
         from lerobot.robots.so_follower import SO101Follower, SOFollowerRobotConfig
-        follower = SO101Follower(SOFollowerRobotConfig(port=a.follower_port, id=a.follower_id, use_degrees=True, max_relative_target=a.max_relative_target, cameras=cameras or {}))
-        follower.connect(calibrate=False)
-        if not follower.is_calibrated:
-            leader.disconnect(); follower.disconnect()
-            sys.exit("the follower's servo limits do not match its calibration file: stop, recalibrate (docs/LEADER_STOCK.md), do not continue")
+        follower = SO101Follower(SOFollowerRobotConfig(port=a.follower_port, id=a.follower_id, use_degrees=True, max_relative_target=a.max_relative_target, cameras=cameras or {},
+                                                       disable_torque_on_disconnect=False))     # the default True would DROP the arm on every exit (#143)
+        try:
+            safe_connect(follower)
+        except SafeConnectError as e:
+            leader.disconnect(); follower.bus.disconnect(disable_torque=False)
+            sys.exit(str(e))
     return leader, follower
 
 
