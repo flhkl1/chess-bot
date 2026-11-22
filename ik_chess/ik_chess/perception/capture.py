@@ -132,7 +132,7 @@ class Coverage:
         return Coverage(d["lib_index"].tolist(), d["q"], d["T"], d["px"], d["el"], d["vis"], json.loads(str(d["report"])))
 
 
-def coverage_set(rig: Rig, lib, q_start, leg=None, n_cover=2, px_min=70.0, el_prof=40.0, el_steep=55.0, vis_min=0.5, max_views=30, pool=700, seed=0, min_gain=6, log=print):
+def coverage_set(rig: Rig, lib, q_start, leg=None, n_cover=2, px_min=70.0, el_prof=40.0, el_steep=55.0, vis_min=0.5, max_views=30, pool=700, seed=0, min_gain=6, max_profile_views=8, log=print):
     """Greedy cover of (square, slot) units per second of arm travel, then an ordered tour. Slots per square: `n_cover` covering views (px >= px_min, expected visible >= vis_min
     under ANY-class neighbours), one low PROFILE view (elevation <= el_prof) and one steep view (>= el_steep). `leg(qa, qb)` (TransitPlanner.leg) vetoes poses with no checked leg."""
     from .probe_planner import ObsModel, ProbePlanner, joint_time
@@ -143,13 +143,14 @@ def coverage_set(rig: Rig, lib, q_start, leg=None, n_cover=2, px_min=70.0, el_pr
     prof, steep = ok & (lib.el <= el_prof), ok & (lib.el >= el_steep)
     cnt, hasp, hass = np.zeros(64), np.zeros(64, bool), np.zeros(64, bool)
     chosen, banned, cur = [], set(), np.asarray(q_start, float)
-    for phase_min, slots in ((min_gain, True), (1, False)):      # phase 1: big wins only (views that see many squares well); phase 2: whatever still lacks its n_cover looks
-        while len(chosen) < max_views:
+    for phase_min, slots, extra in ((min_gain, True, max_views), (3, "profile", max_profile_views), (1, False, max_views)):      # 1: big wins only; 2: a few low PROFILE views (they see few squares each but are the diversity we want); 3: whatever still lacks its n_cover looks
+        limit = len(chosen) + extra
+        while len(chosen) < min(limit, max_views + max_profile_views):
             best, bj = 0.0, None
             for j in range(len(lib.q)):
                 if j in chosen or j in banned:
                     continue
-                g = (np.minimum(cnt + ok[j], n_cover) - np.minimum(cnt, n_cover)).sum() + (((prof[j] & ~hasp).sum() + (steep[j] & ~hass).sum()) if slots else 0)
+                g = (np.minimum(cnt + ok[j], n_cover) - np.minimum(cnt, n_cover)).sum() + (((prof[j] & ~hasp).sum() + ((steep[j] & ~hass).sum() if slots is True else 0)) if slots else 0)
                 if g < phase_min:
                     continue
                 s_ = g / (joint_time(cur, lib.q[j], pl.vmax) + pl.dwell)
