@@ -457,6 +457,18 @@ moved toward the board, or a longer reach (tilted grasps already tried).
 - (A wrong video-frame offset of 1.1 s in my own analysis scripts made earlier overlays look misaligned: the joint
   log and the videos share the recorder's clock, frame = t x fps.)
 
+## The merged replayer's cross-track check stopped the snap (17:55, `runs/20261121_175505/`)
+
+- First real run on the merged code: the snap onto the stored parking pose (a 0.6 s joint move at the rest) was
+  aborted by the new cross-track backstop ("10.0 mm off the planned configuration"): the elbow rested at 85.45 deg,
+  4.2 deg short of the stored 89.64, was commanded toward it, moved 0.7 deg and stopped (a stop, a cable or the book
+  edge). The pre-merge replayer had no such check and would have kept pushing the elbow against it.
+- Fix (`cli.adopt_measured_rest`): a resting arm within `adopt_rest_deg` (8 deg) of `home_q_deg` parks where it is for
+  that run (the twin is built around the measured rest: widened ranges, park pose, limits), so the planner leaves from
+  and returns to it and nothing pushes into a stop. Farther away (an aborted run) the session still goes home first.
+  Mock run from the logged 17:55 rest: leave home, hover, wrist look, pawn d5-d4, back to the same rest, all through the
+  new replayer's pacing and cross-track checks.
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.

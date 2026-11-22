@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+
+import numpy as np
 import json
 import os
 import sys
@@ -86,6 +88,24 @@ def confirm_real(mode, scale):
         sys.exit("not confirmed; nothing was moved")
 
 
+def adopt_measured_rest(cfg, q, out=print):
+    """A resting arm within cfg.adopt_rest_deg of the stored parking pose (home_q_deg) parks where it IS for this run:
+    the planner leaves from, and returns to, the measured rest instead of first snapping onto the stored pose. The
+    snap pushed joints that rest on a stop INTO it: 2026-11-21 17:55 the elbow rested 4.2 deg short of the stored
+    pose, was driven toward it, stayed put, and the cross-track check aborted at 10 mm (the pre-merge replayer had no
+    such check and would have kept pushing the elbow against whatever held it). Farther away (an aborted run's pose)
+    the session goes home first instead (Session.plan_to_rest)."""
+    if cfg.home_q_deg is None or q is None:
+        return
+    h = np.radians(np.asarray(cfg.home_q_deg, float))
+    off = np.abs(np.asarray(q, float)[:5] - h[:5])
+    if 0.02 < off.max() <= np.radians(cfg.adopt_rest_deg):
+        cfg.home_q_deg = [float(x) for x in np.degrees(np.r_[np.asarray(q, float)[:5], h[5]])]
+        worst = ["pan", "lift", "elbow", "flex", "roll"][int(off.argmax())]
+        out(f"parking pose for this run: where the arm rests now ({np.degrees(off.max()):.1f} deg from the stored one, "
+            f"{worst}); no snap onto the stored pose")
+
+
 def build(args, need_arm=False) -> Session:
     cfg, bm = load(args)
     mode = HOVER if args.hover else (FULL if args.execute else DRY)
@@ -104,6 +124,7 @@ def build(args, need_arm=False) -> Session:
         hw = units.joint_limits_rad()
         driver = LeRobotDriver(cfg, units)
         driver.connect()
+        adopt_measured_rest(cfg, driver.read_q(), print)
         if not args.no_cameras:
             from .cameras import open_rig
             rig = open_rig(cfg)
