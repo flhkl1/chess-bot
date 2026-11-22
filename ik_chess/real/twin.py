@@ -122,7 +122,8 @@ class RecSkills(Skills):
         steps = np.abs(np.diff(np.array([q_bot] + (side or []) + (up or [])), axis=0)).max(1) if up is not None else None
         smooth = steps is not None and steps[0] < 0.05 and steps.max() < 0.25
         if smooth and self.check_leaving(self.with_g(side + up, g)) >= MIN_CLEAR:
-            self._go(self.with_g(side + up, g))
+            self._go(self.with_g(side, g))               # TWO segments, each rest-to-rest: one blended trajectory rounded the corner between the slide and the lift and dipped the TCP (0.5 mm in the sim, amplified ~3x on the real arm by gravity)
+            self._go(self.with_g(up, g))
             self.release_retreat = "slide + straight up"
         else:
             self._go(self.with_g(qs[::-1], g))               # fallback: the place column reversed, not blended
