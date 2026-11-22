@@ -12,13 +12,14 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
         self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
         self.grip_squeeze = grip_squeeze
+        self.expected_lag = expected_lag               # () -> callable(q5) -> expected standing lag (rad) of the 5 arm joints at the PLANNED pose (servo model), or None: the pacing / cross-track reference is the EXPECTED measured pose
         self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
         self.trim_log = []
         self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
@@ -128,6 +129,7 @@ class Replayer:
         s, rate, at_min = 0.0, 1.0, 0.0
         pending = sorted(ck)
         corr, prev_q, qm = np.zeros(6), None, None
+        lagp = None if self.expected_lag is None else self.expected_lag()
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         kinds = getattr(plan, "kinds", None)
         err_hist = []
@@ -211,7 +213,8 @@ class Replayer:
                 # continuous time-scaling: the deviation (mm) of the TCP and every distal geom off the planned configuration AT THIS SCHEDULE TIME (standing offset removed), against
                 # min(pace_mm, half the planned clearance here). Over the bound, the schedule slows in proportion (rate = bound / deviation), so every joint slows together and the arm
                 # stays on the collision-checked path; the commanded stream is still the planned path, only later. The tracking abort above stays the backstop.
-                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(q[:5] - base), axis=1).max())
+                ref = q[:5] - base if self.expected_lag is None else q[:5] - (0.0 if lagp is None else lagp.lag(q[:5]) * (0.0 if self.comp is not None else 1.0))      # compensated command: the plan IS the expected measured pose; otherwise plan minus the model's lag
+                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(ref), axis=1).max())
                 bound = self._bound_mm(plan, s)
                 if dev > self.cross_track_mm:
                     self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")

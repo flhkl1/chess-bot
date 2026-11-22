@@ -98,3 +98,50 @@ def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
             a = DIR_TAU[j][0 if d[j] > 0 else 1]
             out[i, j] = traj[i, j] - (g * tau[j] + a * v[i, j])
     return out
+
+
+class LagPredictor:
+    """Stateful, tick-by-tick version of `predicted_measured`: the standing lag (cmd - measured, rad) of lift / elbow / wrist-flex the real servos are expected to show at the PLANNED pose (direction-dependent gravity gain + speed term).
+    The replayer's cross-track / pacing reference is `planned - lag` (the expected measured pose), so a drooping arm is not mistaken for a deviation, with the compensation on or off (with it on the command already carries the lag:
+    the expected measured pose is the plan itself)."""
+
+    def __init__(self, gravity_torque, dt, v_dead_dps=0.5):
+        self.gt, self.dt, self.dead = gravity_torque, dt, np.radians(v_dead_dps)
+        self.prev = None
+        self.v = np.zeros(5)
+        self.dir = np.ones(5)
+
+    def lag(self, q5):
+        q5 = np.asarray(q5, float)[:5]
+        if self.prev is not None:
+            self.v = 0.7 * self.v + 0.3 * (q5 - self.prev) / self.dt              # light smoothing, as the batch version's 0.4 s box filter
+        self.prev = q5.copy()
+        tau = self.gt(q5)
+        out = np.zeros(5)
+        for j, (gu, gd) in DIR_GAIN.items():
+            if abs(self.v[j]) > self.dead:
+                self.dir[j] = 1.0 if self.v[j] > 0 else -1.0
+            up = self.dir[j] > 0
+            out[j] = np.radians(gu if up else gd) * tau[j] + DIR_TAU[j][0 if up else 1] * self.v[j]
+        return out
+
+
+def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
+    """A MockDriver that sags like the real arm: the measured pose is the command minus the direction-dependent lag at that pose (the same model as `LagPredictor`, evaluated on the COMMAND the arm receives), with the jaw
+    ideal. `compensation` (q6 -> q6) is not applied here: the replayer sends the compensated command and this driver droops it, as the real servos do."""
+    from .driver import MockDriver
+
+    class SaggingDriver(MockDriver):
+        def __init__(self):
+            super().__init__(q0, lag=1.0, **kw)
+            self.pred = LagPredictor(gravity_torque, dt)
+
+        def send_q(self, q6):
+            q6 = np.asarray(q6, float)
+            self.sent.append(q6.copy())
+            self.cmd = q6
+            q = q6.copy()
+            q[:5] = q6[:5] - self.pred.lag(q6[:5])
+            self.q = q
+
+    return SaggingDriver()

@@ -421,3 +421,35 @@ def test_grip_squeeze_limited_after_contact():
     sent = np.array(d.sent)[:, 5]
     assert sent[60:90].min() > -0.05 - np.radians(1.0) - 0.02      # held ~1 deg past contact, not driven to -0.17
     assert sent[-1] > 0.15                                          # released when the plan opens the jaw
+
+
+def _gt(q5):
+    return np.array([0.0, 3.0, 2.0, 0.4, 0.0])            # a stand-in gravity torque (N m)
+
+
+def test_a_sagging_arm_is_not_a_cross_track_deviation_with_the_servo_model_reference_compensation_on_or_off():
+    """The team could not validate the sag feed-forward on the mock: it followed the command exactly, so the whole feed-forward showed up as deviation. With a mock that sags like the real arm (servo model) the reference is the
+    EXPECTED measured pose: no false cross-track abort with the compensation off or on; without the model reference the droop (13 deg on joint 1 here) IS flagged (the check still catches a real deviation)."""
+    from real.servo_model import LagPredictor, sagging_driver
+    traj = _two_joint_ramp(n=120, dq=0.4)
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * len(traj)
+
+    def run(expected, comp_on):
+        d = sagging_driver(traj[0], _gt)
+        comp = None
+        if comp_on:
+            lp = LagPredictor(_gt, DT)
+            comp = lambda q: np.asarray(q, float) + np.r_[lp.lag(np.asarray(q, float)[:5]), 0.0]      # noqa: E731
+        r = make(d, points_of=pts, pace_mm=3.0, cross_track_mm=10.0, comp=comp,
+                 expected_lag=(lambda: LagPredictor(_gt, DT)) if expected else None)
+        r.run(plan)
+        return r, d
+    with pytest.raises(SafetyAbort, match="cross-track|tracking"):
+        run(False, False)                                    # the droop alone trips the check when the reference ignores it
+    r, d = run(True, False)
+    assert r.max_dev_mm < 10.0 and r.paced_s < 1.0, (r.max_dev_mm, r.paced_s)
+    r, d = run(True, True)
+    assert r.max_dev_mm < 10.0 and r.paced_s < 1.0, (r.max_dev_mm, r.paced_s)
+    end = np.array(d.history[-1] if hasattr(d, "history") and d.history else d.q)
+    assert abs(d.q[1] - traj[-1, 1]) < np.radians(1.5), "with the compensation on the sagging arm ends on the plan"
