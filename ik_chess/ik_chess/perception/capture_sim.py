@@ -167,7 +167,7 @@ def run_sim(a):
     wall = time.time() - t0
     n_views = len(cov.q)
     rob = float(np.median([r["robot_s"] for r in res]))
-    summ = dict(boards=res_clean(res), finished=done, left=left, queue_items=n, bias=bias, coverage=cov.report, n_views=n_views, median_robot_s=rob, wall_s=wall)
+    summ = dict(note_bias="bias stats are meaningless in the dry run: no reader prefill, the simulated human answers from the placement truth", boards=res_clean(res), finished=done, left=left, queue_items=n, bias=bias, coverage=cov.report, n_views=n_views, median_robot_s=rob, wall_s=wall)
     summ["throughput_A"] = C.throughput(rob, n_views)
     json.dump(summ, open(out / "summary.json", "w"), indent=1)
     print(json.dumps({k: v for k, v in summ.items() if k != "boards"}, indent=1))
