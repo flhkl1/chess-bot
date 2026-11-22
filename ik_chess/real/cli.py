@@ -21,6 +21,9 @@ never descend or grasp), --robot-color black|white. Space / Esc / q or Ctrl-C = 
 from __future__ import annotations
 
 import argparse
+import contextlib
+
+import numpy as np
 import json
 import os
 import sys
@@ -85,6 +88,24 @@ def confirm_real(mode, scale):
         sys.exit("not confirmed; nothing was moved")
 
 
+def adopt_measured_rest(cfg, q, out=print):
+    """A resting arm within cfg.adopt_rest_deg of the stored parking pose (home_q_deg) parks where it IS for this run:
+    the planner leaves from, and returns to, the measured rest instead of first snapping onto the stored pose. The
+    snap pushed joints that rest on a stop INTO it: 2026-11-21 17:55 the elbow rested 4.2 deg short of the stored
+    pose, was driven toward it, stayed put, and the cross-track check aborted at 10 mm (the pre-merge replayer had no
+    such check and would have kept pushing the elbow against whatever held it). Farther away (an aborted run's pose)
+    the session goes home first instead (Session.plan_to_rest)."""
+    if cfg.home_q_deg is None or q is None:
+        return
+    h = np.radians(np.asarray(cfg.home_q_deg, float))
+    off = np.abs(np.asarray(q, float)[:5] - h[:5])
+    if 0.02 < off.max() <= np.radians(cfg.adopt_rest_deg):
+        cfg.home_q_deg = [float(x) for x in np.degrees(np.r_[np.asarray(q, float)[:5], h[5]])]
+        worst = ["pan", "lift", "elbow", "flex", "roll"][int(off.argmax())]
+        out(f"parking pose for this run: where the arm rests now ({np.degrees(off.max()):.1f} deg from the stored one, "
+            f"{worst}); no snap onto the stored pose")
+
+
 def build(args, need_arm=False) -> Session:
     cfg, bm = load(args)
     mode = HOVER if args.hover else (FULL if args.execute else DRY)
@@ -103,6 +124,7 @@ def build(args, need_arm=False) -> Session:
         hw = units.joint_limits_rad()
         driver = LeRobotDriver(cfg, units)
         driver.connect()
+        adopt_measured_rest(cfg, driver.read_q(), print)
         if not args.no_cameras:
             from .cameras import open_rig
             rig = open_rig(cfg)
@@ -256,7 +278,13 @@ def cmd_relocate(args):
     offsets = {p["square"]: np.array(p["centre_mm"], float) / 1000.0}
     s = build(args)
     try:
-        rep = s.robot_move(board, chess.Move(frm, to), offsets)
+        looked = False
+        if s.mode == FULL and not args.no_wrist:          # recentre on the piece with the wrist camera first
+            looked = True
+            xy_w = s.wrist_recenter(board, p["square"], offsets[p["square"]], p["piece"])
+            if xy_w is not None:
+                offsets = {p["square"]: np.asarray(xy_w, float)}
+        rep = s.robot_move(board, chess.Move(frm, to), offsets, from_here=looked)
         print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
         after = chess.Board(None)
         after.set_piece_at(to, piece)
@@ -616,6 +644,8 @@ def main(argv=None):
                    help="which piece: queen, 'black pawn', or a FEN letter (Q = white queen, q = black); with --from it "
                         "overrides the detected type, and lets an undetected piece be grasped at the square centre")
     p.add_argument("--frames", default=None, help="saved overhead.jpg / diagonal.jpg instead of grabbing")
+    p.add_argument("--no-wrist", dest="no_wrist", action="store_true",
+                   help="skip the wrist-camera look that recentres the grasp on the piece (real runs only)")
     p.set_defaults(f=cmd_relocate)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
@@ -640,8 +670,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     from .safety import SafetyAbort
     from .session import PlanFailed
+    uses_cams = not getattr(args, "no_cameras", False) and (
+        (args.f is cmd_relocate and not args.frames) or getattr(args, "execute", False) or getattr(args, "hover", False))
+    from .camlock import cameras_for_run
     try:
-        args.f(args)
+        with (cameras_for_run() if uses_cams else contextlib.nullcontext()):
+            args.f(args)
     except PlanFailed as e:
         sys.exit(f"PLAN FAILED, nothing was moved: {e}")
     except SafetyAbort as e:

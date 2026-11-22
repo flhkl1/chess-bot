@@ -73,10 +73,10 @@ def model_driver(q0, load_pct=None, **kw):
 
 
 # ---- direction-dependent standing lag (fitted on the team's 15:47 and 16:01 relocate runs, scripts/nov21_servo_dyn_fit.py) -------------------------------------------------------------------------------
-# lag = cmd - measured, per joint: lag = g_dir * tau_gravity + a_dir * v. Moving DOWN (v < 0) the gravity gain is 2-2.4x the one for moving UP (lift 4.5 vs 2.0, elbow 4.7 vs 1.9, wrist 3.7 vs 2.0 deg per N m) and the mean
+# lag = cmd - measured, per joint: lag = g_dir * tau_gravity + a_dir * v. Moving DOWN (v < 0) the gravity gain is 2.2-2.5x the one for moving UP (lift 4.3 vs 2.0, elbow 5.1 vs 2.05, wrist 6.6 vs 2.8 deg per N m) and the mean
 # lag is -3.0 deg (lift, elbow): the arm sits BEYOND the command on the gravity side after a downward move (the overshoot that dragged the queen), while after an upward move it sits at the command.
-DIR_GAIN = {1: (2.01, 4.54), 2: (1.88, 4.70), 3: (2.03, 3.68)}          # joint -> (up, down) deg per N m
-DIR_TAU = {1: (0.081, 0.105), 2: (0.067, 0.091), 3: (0.080, 0.080)}       # joint -> (up, down) s
+DIR_GAIN = {1: (1.99, 4.33), 2: (2.05, 5.09), 3: (2.80, 6.56)}          # joint -> (up, down) deg per N m; REFIT 2026-11-21 on 16 committed runs (incl. the 18:15 leave-home): rms residual 0.4-1.0 deg, mean lag moving down -2.8 (lift), -2.9 (elbow), -1.6 (flex)
+DIR_TAU = {1: (0.077, 0.099), 2: (0.064, 0.083), 3: (0.077, 0.074)}       # joint -> (up, down) s
 
 
 def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
@@ -98,3 +98,50 @@ def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
             a = DIR_TAU[j][0 if d[j] > 0 else 1]
             out[i, j] = traj[i, j] - (g * tau[j] + a * v[i, j])
     return out
+
+
+class LagPredictor:
+    """Stateful, tick-by-tick version of `predicted_measured`: the standing lag (cmd - measured, rad) of lift / elbow / wrist-flex the real servos are expected to show at the PLANNED pose (direction-dependent gravity gain + speed term).
+    The replayer's cross-track / pacing reference is `planned - lag` (the expected measured pose), so a drooping arm is not mistaken for a deviation, with the compensation on or off (with it on the command already carries the lag:
+    the expected measured pose is the plan itself)."""
+
+    def __init__(self, gravity_torque, dt, v_dead_dps=0.5):
+        self.gt, self.dt, self.dead = gravity_torque, dt, np.radians(v_dead_dps)
+        self.prev = None
+        self.v = np.zeros(5)
+        self.dir = np.ones(5)
+
+    def lag(self, q5):
+        q5 = np.asarray(q5, float)[:5]
+        if self.prev is not None:
+            self.v = 0.7 * self.v + 0.3 * (q5 - self.prev) / self.dt              # light smoothing, as the batch version's 0.4 s box filter
+        self.prev = q5.copy()
+        tau = self.gt(q5)
+        out = np.zeros(5)
+        for j, (gu, gd) in DIR_GAIN.items():
+            if abs(self.v[j]) > self.dead:
+                self.dir[j] = 1.0 if self.v[j] > 0 else -1.0
+            up = self.dir[j] > 0
+            out[j] = np.radians(gu if up else gd) * tau[j] + DIR_TAU[j][0 if up else 1] * self.v[j]
+        return out
+
+
+def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
+    """A MockDriver that sags like the real arm: the measured pose is the command minus the direction-dependent lag at that pose (the same model as `LagPredictor`, evaluated on the COMMAND the arm receives), with the jaw
+    ideal. `compensation` (q6 -> q6) is not applied here: the replayer sends the compensated command and this driver droops it, as the real servos do."""
+    from .driver import MockDriver
+
+    class SaggingDriver(MockDriver):
+        def __init__(self):
+            super().__init__(q0, lag=1.0, **kw)
+            self.pred = LagPredictor(gravity_torque, dt)
+
+        def send_q(self, q6):
+            q6 = np.asarray(q6, float)
+            self.sent.append(q6.copy())
+            self.cmd = q6
+            q = q6.copy()
+            q[:5] = q6[:5] - self.pred.lag(q6[:5])
+            self.q = q
+
+    return SaggingDriver()

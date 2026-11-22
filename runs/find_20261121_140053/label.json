@@ -1,0 +1,29 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "find_20261121_140053",
+ "kind": "find_grab",
+ "started": "2026-11-21 14:00:53",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "pieces": [
+  "white rook d6"
+ ],
+ "files": {
+  "diagonal.jpg": {
+   "bytes": 157723
+  },
+  "found_diagonal.jpg": {
+   "bytes": 186688
+  },
+  "found_overhead.jpg": {
+   "bytes": 261762
+  },
+  "overhead.jpg": {
+   "bytes": 229428
+  },
+  "pieces.json": {
+   "bytes": 336
+  }
+ },
+ "notes": []
+}

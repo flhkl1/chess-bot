@@ -1,0 +1,117 @@
+run,source,kind,started,activity,mode,speed,duration_s,outcome,moves,pieces,videos,video_asset,note
+20261121_125321,chess-bot-ik-real/runs,session,2026-11-21 12:53:21,arm_moves,hover,0.25,2.0,completed,,,3,runs-ik-real-20261121-part1.tar,
+20261121_130855,chess-bot-ik-real/runs,session,2026-11-21 13:08:55,arm_moves,hover,0.25,3.6,"aborted: tracking error 21.4 deg for 0.6s (blocked, collision or lost torque?)",,,3,runs-ik-real-20261121-part1.tar,[Elbow] and held. Log: `runs/20261121_130855/`.
+20261121_134027,chess-bot-ik-real/runs,session,2026-11-21 13:40:27,hover,hover,0.25,35.3,completed,,,3,runs-ik-real-20261121-part1.tar,"[Status] | Hover test (92 mm), second attempt | PASS (`runs/20261121_134027/`): leave parking, hover d4 e4 d5 e5, back to parking; elbow lag <= 4.3 deg (failed run: 21.4) |"
+20261121_134416,chess-bot-ik-real/runs,session,2026-11-21 13:44:16,hover,hover,0.25,8.4,completed,,,3,runs-ik-real-20261121-part1.tar,
+20261121_135134,chess-bot-ik-real/runs,session,2026-11-21 13:51:34,hover,hover,0.25,41.6,completed,,,3,runs-ik-real-20261121-part1.tar,"[Status] | Low hover (TCP 35 mm) | PASS twice (`runs/20261121_135134`, `_135316`): servo tracking at the holds <= 3.1 mm sideways, <= 2.3 mm toward/away, 1.2-3.1 mm low; runs agree to ~1 mm |"
+20261121_135316,chess-bot-ik-real/runs,session,2026-11-21 13:53:16,hover,hover,0.25,41.8,completed,,,3,runs-ik-real-20261121-part1.tar,
+20261121_141803,chess-bot-ik-real/runs,session,2026-11-21 14:18:03,relocate,full,0.25,18.3,aborted: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.,,,3,runs-ik-real-20261121-part1.tar,"[Status] | Relocate the found piece (`run.py relocate --to a2`) | real run 14:18 (`runs/20261121_141803/`): MISSED the queen, aborted safely (see ""First real grasp"") |"
+20261121_144629,chess-bot-ik-real/runs,session,2026-11-21 14:46:29,handeye_capture,full,0.25,215.2,completed,,,3,runs-ik-real-20261121-part1.tar,
+20261121_145314,chess-bot-ik-real/runs,session,2026-11-21 14:53:14,arm_moves,full,1.0,2.7,"aborted: tracking error 25.6 deg for 0.6s (blocked, collision or lost torque?)",,,3,runs-ik-real-20261121-part1.tar,"## Full speed broke the wrist (14:53, `runs/20261121_145314/`)"
+20261121_145847,chess-bot-ik-real/runs,session,2026-11-21 14:58:47,handeye_capture,full,1.0,92.1,completed,,,3,runs-ik-real-20261121-part1.tar,
+20261121_150703,chess-bot-ik-real/runs,session,2026-11-21 15:07:03,hover,hover,1.0,66.4,plan failed: home: no collision-free path home,,,3,runs-ik-real-20261121-part1.tar,[Status] | Hover check d5 a1 a8 h8 g2 at 30 mm (`runs/20261121_150703/`) | PASS by eye; wrist frames: the model's squares sit on the real ones at every stop |
+20261121_151332,chess-bot-ik-real/runs,session,2026-11-21 15:13:32,relocate,full,0.25,2.5,plan failed: travel_to_pick: no clear transport path,,,3,runs-ik-real-20261121-part1.tar,
+20261121_151423,chess-bot-ik-real/runs,session,2026-11-21 15:14:23,relocate,full,0.25,2.5,plan failed: travel_to_pick: no clear transport path,,,3,runs-ik-real-20261121-part1.tar,
+20261121_151457,chess-bot-ik-real/runs,session,2026-11-21 15:14:57,relocate,full,0.25,2.4,plan failed: travel_to_pick: no clear transport path,,,3,runs-ik-real-20261121-part1.tar,
+20261121_151732,chess-bot-ik-real/runs,session,2026-11-21 15:17:32,relocate,full,0.25,22.3,aborted: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.,,,3,runs-ik-real-20261121-part1.tar,"[Grasping the queen (15:17-15:30)] 15:17 (`runs/20261121_151732/`): snap onto the parking pose, plan, execution all fine; the jaw arrived where planned"
+20261121_152400,chess-bot-ik-real/runs,session,2026-11-21 15:24:00,relocate,full,0.25,23.0,aborted: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.,,,3,runs-ik-real-20261121-part1.tar,[Grasping the queen (15:17-15:30)] 15:24 (`runs/20261121_152400/`): the jaw met the queen at -2.8 deg and stalled at -3.1 (the queen in the jaw in the
+20261121_153226,chess-bot-ik-real/runs,session,2026-11-21 15:32:26,relocate,full,0.25,44.6,completed,,,3,runs-ik-real-20261121-part1.tar,"[Grasping the queen (15:17-15:30)] 15:32 (`runs/20261121_153226/`): ""holding a piece"", but the squeeze limit never engaged (it waited for the jaw to be"
+20261121_153648,chess-bot-ik-real/runs,session,2026-11-21 15:36:48,relocate,full,0.25,41.8,completed,,,3,runs-ik-real-20261121-part1.tar,[Grasping the queen (15:17-15:30)] 15:36 (`runs/20261121_153648/`): the first contact detector was broken: the servo starts moving the jaw a tick or
+20261121_154744,chess-bot-ik-real/runs,session,2026-11-21 15:47:44,relocate,full,0.25,41.8,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_160131,chess-bot-ik-real/runs,session,2026-11-21 16:01:31,relocate,full,0.25,52.4,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_160426,chess-bot-ik-real/runs,session,2026-11-21 16:04:26,relocate,full,0.25,42.2,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_160613,chess-bot-ik-real/runs,session,2026-11-21 16:06:13,relocate,full,0.25,20.5,aborted: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.,,,3,runs-ik-real-20261121-part2.tar,
+20261121_161132,chess-bot-ik-real/runs,session,2026-11-21 16:11:32,relocate,full,0.25,45.2,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_161249,chess-bot-ik-real/runs,session,2026-11-21 16:12:49,relocate,full,0.25,35.8,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_161417,chess-bot-ik-real/runs,session,2026-11-21 16:14:17,relocate,full,0.25,5.4,plan failed: verify_target: target b8 not occupied afterwards,,,3,runs-ik-real-20261121-part2.tar,
+20261121_161454,chess-bot-ik-real/runs,session,2026-11-21 16:14:54,relocate,full,0.25,36.6,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_161733,chess-bot-ik-real/runs,session,2026-11-21 16:17:33,relocate,full,1.0,38.8,completed,,,3,runs-ik-real-20261121-part2.tar,
+20261121_162057,chess-bot-ik-real/runs,session,2026-11-21 16:20:57,relocate,full,1.0,19.4,aborted: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.,,,3,runs-ik-real-20261121-part2.tar,
+20261121_163012,chess-bot-ik-real/runs,session,2026-11-21 16:30:12,relocate,full,1.0,2.5,plan failed: travel_to_pick: no clear transport path,,,3,runs-ik-real-20261121-part2.tar,
+20261121_163029,chess-bot-ik-real/runs,session,2026-11-21 16:30:29,relocate,full,1.0,2.6,plan failed: travel_to_pick: no clear transport path,,,3,runs-ik-real-20261121-part2.tar,
+20261121_165122,chess-bot-ik-real/runs,session,2026-11-21 16:51:22,relocate,full,0.25,5.3,plan failed: verify_target: target d4 not occupied afterwards,,,3,runs-ik-real-20261121-part2.tar,
+20261121_165148,chess-bot-ik-real/runs,session,2026-11-21 16:51:48,relocate,full,1.0,5.2,plan failed: verify_target: target d4 not occupied afterwards,,,3,runs-ik-real-20261121-part2.tar,
+20261121_165225,chess-bot-ik-real/runs,session,2026-11-21 16:52:25,relocate,full,1.0,5.3,plan failed: verify_target: target d4 not occupied afterwards,,,3,runs-ik-real-20261121-part2.tar,
+20261121_165908,chess-bot-ik-real/runs,session,2026-11-21 16:59:08,relocate,full,1.0,45.9,"aborted: cross-track: 10.3 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path",,,3,runs-ik-real-20261121-part2.tar,
+20261121_170115,chess-bot-ik-real/runs,session,2026-11-21 17:01:15,relocate,full,1.0,28.5,plan failed: grasp: jaw closed on nothing,,,3,runs-ik-real-20261121-part2.tar,
+20261121_175505,chess-bot-ik-real/runs,session,2026-11-21 17:55:05,arm_moves,full,0.25,16.8,"aborted: cross-track: 10.0 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path",,,3,runs-ik-real-20261121-part2.tar,"## The merged replayer's cross-track check stopped the snap (17:55, `runs/20261121_175505/`)"
+20261121_181559,chess-bot-ik-real/runs,session,2026-11-21 18:15:59,arm_moves,full,0.25,28.2,"aborted: cross-track: 10.2 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path",,,3,runs-ik-real-20261121-part2.tar,"[The merged replayer's cross-track check stopped the snap (17:55, `runs/20261121_175505/`)] 18:15 (`runs/20261121_181559/`): leave home aborted at 10.2 mm cross-track. The pan rested 9.05 deg off (ove"
+20261121_181737,chess-bot-ik-real/runs,session,2026-11-21 18:17:37,relocate,full,0.25,4.9,plan failed: verify_target: target d4 not occupied afterwards,,,3,runs-ik-real-20261121-part2.tar,
+20261121_181755,chess-bot-ik-real/runs,session,2026-11-21 18:17:55,relocate,full,1.0,53.8,completed,,,3,runs-ik-real-20261121-part3.tar,"[The merged replayer's cross-track check stopped the snap (17:55, `runs/20261121_175505/`)] 18:17 (`runs/20261121_181755/`): the same pawn d5-d4 with `--old` (pre-merge code, no `--slow`): clean."
+20261121_184503,chess-bot-ik-real/runs,session,2026-11-21 18:45:03,game,full,1.0,292.7,"aborted: tracking error 17.1 deg for 0.6s (blocked, collision or lost torque?)",g1f3 g7g6 d2d4 f8g7 c2c4 g8f6 b1c3 e8g8,,3,runs-ik-real-20261121-part3.tar,
+20261121_185041,chess-bot-ik-real/runs,session,2026-11-21 18:50:41,game,full,1.0,5.6,no arm motion,,,3,not uploaded yet,
+find_20261121_140053,chess-bot-ik-real/runs,find_grab,2026-11-21 14:00:53,,,,,,,white rook d6,0,,
+handeye_20261121_143642,chess-bot-ik-real/runs,handeye_fit,2026-11-21 14:36:42,,,,,,,,0,,
+handeye_20261121_143649,chess-bot-ik-real/runs,handeye_fit,2026-11-21 14:36:49,,,,,,,,0,,
+handeye_20261121_145038,chess-bot-ik-real/runs,handeye_fit,2026-11-21 14:50:38,,,,,,,,0,,
+handeye_20261121_150056,chess-bot-ik-real/runs,handeye_fit,2026-11-21 15:00:56,,,,,,,,0,,"[Applied, checked by a hover, and the droop it showed (15:01-15:12)] `apply_handeye.py runs/handeye_20261121_150056/fit.json` (50 self-driven views): joint corrections lift +2.97, elbow"
+play_20261121_183846,chess-bot-ik-real/runs,play_dryrun,2026-11-21 18:38:46,,,,,,,,0,,
+relocate_20261121_141457,chess-bot-ik-real/runs,relocate_grab,2026-11-21 14:14:57,,,,,,,white queen d5,0,,
+relocate_20261121_141745,chess-bot-ik-real/runs,relocate_grab,2026-11-21 14:17:45,,,,,,,white queen d5,0,,
+relocate_20261121_150156,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:01:56,,,,,,,white queen d5,0,,
+relocate_20261121_151132,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:11:32,,,,,,,white queen d5,0,,
+relocate_20261121_151252,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:12:52,,,,,,,white queen d5,0,,
+relocate_20261121_151356,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:13:56,,,,,,,white queen d5,0,,
+relocate_20261121_151414,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:14:14,,,,,,,white queen d5,0,,
+relocate_20261121_151448,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:14:48,,,,,,,white queen d5,0,,
+relocate_20261121_151713,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:17:13,,,,,,,white queen d5,0,,
+relocate_20261121_152333,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:23:33,,,,,,,white queen d5,0,,
+relocate_20261121_153217,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:32:17,,,,,,,white queen d5,0,,
+relocate_20261121_153637,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:36:37,,,,,,,white queen d5,0,,
+relocate_20261121_154734,chess-bot-ik-real/runs,relocate_grab,2026-11-21 15:47:34,,,,,,,white queen d5,0,,
+relocate_20261121_160120,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:01:20,,,,,,,white queen d5,0,,
+relocate_20261121_160410,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:04:10,,,,,,,white queen d5,0,,
+relocate_20261121_160602,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:06:02,,,,,,,white rook d5,0,,
+relocate_20261121_160658,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:06:58,,,,,,,white queen d5; white queen d5,0,,
+relocate_20261121_160751,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:07:51,,,,,,,white queen d5; white queen d5,0,,
+relocate_20261121_160815,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:08:15,,,,,,,white queen d5; white queen d5,0,,"## One queen found twice: per-class NMS (16:08, `runs/relocate_20261121_160815/`)"
+relocate_20261121_161122,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:11:22,,,,,,,white queen d5,0,,
+relocate_20261121_161239,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:12:39,,,,,,,white queen d5,0,,
+relocate_20261121_161343,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:13:43,,,,,,,white queen d5,0,,
+relocate_20261121_161444,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:14:44,,,,,,,white queen d5,0,,
+relocate_20261121_161652,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:16:52,,,,,,,white queen d5,0,,
+relocate_20261121_161700,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:00,,,,,,,white queen d5,0,,
+relocate_20261121_161709,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:09,,,,,,,white queen d5,0,,
+relocate_20261121_161717,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:17,,,,,,,white queen d5,0,,
+relocate_20261121_161719,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:19,,,,,,,white queen d5,0,,
+relocate_20261121_161722,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:22,,,,,,,white pawn d5,0,,
+relocate_20261121_161726,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:26,,,,,,,white queen d5,0,,
+relocate_20261121_161734,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:34,,,,,,,white queen d5,0,,
+relocate_20261121_161751,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:17:51,,,,,,,white queen d5,0,,
+relocate_20261121_162039,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:20:39,,,,,,,white pawn d5,0,,
+relocate_20261121_163005,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:30:05,,,,,,,,0,,
+relocate_20261121_163022,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:30:22,,,,,,,white pawn d5,0,,
+relocate_20261121_165020,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:50:20,,,,,,,,0,,
+relocate_20261121_165022,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:50:22,,,,,,,,0,,
+relocate_20261121_165114,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:51:14,,,,,,,white pawn d5; white queen f4,0,,
+relocate_20261121_165141,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:51:41,,,,,,,white pawn d5,0,,
+relocate_20261121_165218,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:52:18,,,,,,,white pawn d5; white queen f4,0,,
+relocate_20261121_165901,chess-bot-ik-real/runs,relocate_grab,2026-11-21 16:59:01,,,,,,,white pawn h5,0,,
+relocate_20261121_170108,chess-bot-ik-real/runs,relocate_grab,2026-11-21 17:01:08,,,,,,,white queen d5,0,,
+relocate_20261121_170706,chess-bot-ik-real/runs,relocate_grab,2026-11-21 17:07:06,,,,,,,white pawn d5; white queen f4,0,,
+relocate_20261121_170715,chess-bot-ik-real/runs,relocate_grab,2026-11-21 17:07:15,,,,,,,white pawn d5; white queen f4,0,,
+relocate_20261121_170759,chess-bot-ik-real/runs,relocate_grab,2026-11-21 17:07:59,,,,,,,white pawn d5; white queen f4,0,,
+relocate_20261121_172049,chess-bot-ik-real/runs,relocate_grab,2026-11-21 17:20:49,,,,,,,white pawn d5; white queen f4,0,,
+relocate_20261121_175458,chess-bot-ik-real/runs,relocate_grab,2026-11-21 17:54:58,,,,,,,white pawn d5,0,,
+relocate_20261121_181552,chess-bot-ik-real/runs,relocate_grab,2026-11-21 18:15:52,,,,,,,white pawn d5,0,,
+relocate_20261121_181730,chess-bot-ik-real/runs,relocate_grab,2026-11-21 18:17:30,,,,,,,white pawn d5,0,,
+relocate_20261121_181748,chess-bot-ik-real/runs,relocate_grab,2026-11-21 18:17:48,,,,,,,,0,,
+test_20261121_131921,chess-bot-ik-real/runs,test_grab,2026-11-21 13:19:21,,,,,,,,0,,"[Status] | Elbow load test, slow (5 deg/s) | PASS out to the ready pose and back (`runs/test_20261121_131921/`): elbow <= 4 deg behind, load <= 19.6 %, 33 C, no errors |"
+test_20261121_132533,chess-bot-ik-real/runs,test_grab,2026-11-21 13:25:33,,,,,,,,0,,[Elbow] | test_20261121_132533 | 5.6 deg/s | 4.2 deg | 192 | ok |
+test_20261121_132715,chess-bot-ik-real/runs,test_grab,2026-11-21 13:27:15,,,,,,,,0,,[Elbow] | test_20261121_132715 | 11.2 deg/s | 3.5 deg (at 25 %) | 152 | false abort: one-tick wrist_flex temperature read of 103 C |
+test_20261121_133422,chess-bot-ik-real/runs,test_grab,2026-11-21 13:34:22,,,,,,,,0,,"[Elbow] | test_20261121_133422 | 11.4 deg/s | 4.3 deg | 188 | ok (rerun, with the safe connect) |"
+test_20261121_133540,chess-bot-ik-real/runs,test_grab,2026-11-21 13:35:40,,,,,,,,0,,[Elbow] | test_20261121_133540 | 17.0 deg/s | 4.8 deg (moving median 3.6) | 208 | ok |
+test_20261121_133657,chess-bot-ik-real/runs,test_grab,2026-11-21 13:36:57,,,,,,,,0,,[Elbow] | test_20261121_133657 | 23.0 deg/s | 5.5 deg | 232 | ok |
+wb_20261121_141240,chess-bot-ik-real/runs,wb_grab,2026-11-21 14:12:40,,,,,,,,0,,
+wb_20261121_141324,chess-bot-ik-real/runs,wb_grab,2026-11-21 14:13:24,,,,,,,,0,,
+yolo_20261121_141404,chess-bot-ik-real/runs,yolo_grab,2026-11-21 14:14:04,,,,,,,white queen d5,0,,"[Finding a piece: silhouettes vs YOLO (14:00-14:15)] Result (`runs/yolo_20261121_141404/`): white queen on d5, 1.0 / 1.3 mm from the square centre; the overlays put the"
+yolo_20261121_155920,chess-bot-ik-real/runs,yolo_grab,2026-11-21 15:59:20,,,,,,,,0,,
+yolo_20261121_165036,chess-bot-ik-real/runs,yolo_grab,2026-11-21 16:50:36,,,,,,,white pawn d5,0,,
+yolo_20261121_165209,chess-bot-ik-real/runs,yolo_grab,2026-11-21 16:52:09,,,,,,,white pawn d5; white queen f4,0,,
+yolo_20261121_173924,chess-bot-ik-real/runs,yolo_grab,2026-11-21 17:39:24,,,,,,,,0,,
+20261121_171502,chess-bot-act-grasp-nov21/runs,session,2026-11-21 17:15:02,act_demos,full,0.25,180.6,completed,,,3,runs-act-grasp-nov21-20261121-part1.tar,
+20261121_172101,chess-bot-act-grasp-nov21/runs,session,2026-11-21 17:21:01,act_demos,full,0.25,95.8,completed,,,3,runs-act-grasp-nov21-20261121-part1.tar,
+20261121_172547,chess-bot-act-grasp-nov21/runs,session,2026-11-21 17:25:47,act_demos,full,0.25,1058.9,completed,,,3,runs-act-grasp-nov21-20261121-part2.tar,
+20261121_175218,chess-bot-act-grasp-nov21/runs,session,2026-11-21 17:52:18,no_motion,full,1.0,1.1,no arm motion,,,3,runs-act-grasp-nov21-20261121-part2.tar,
+20261121_175546,chess-bot-act-grasp-nov21/runs,session,2026-11-21 17:55:46,act_demos,full,1.0,1082.2,"aborted: tracking error 16.2 deg for 0.6s (blocked, collision or lost torque?)",,,3,runs-act-grasp-nov21-20261121-part3.tar,
+20261121_183925,chess-bot-act-grasp-nov21/runs,session,2026-11-21 18:39:25,act_demos,full,0.5,150.2,completed,,,3,runs-act-grasp-nov21-20261121-part3.tar,

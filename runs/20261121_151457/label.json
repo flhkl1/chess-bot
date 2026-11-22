@@ -1,0 +1,62 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_151457",
+ "kind": "session",
+ "started": "2026-11-21 15:14:57",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 2.4,
+ "activity": "relocate",
+ "plans": [
+  {
+   "t": 2.435,
+   "name": "move d5a2",
+   "ok": false,
+   "why": "travel_to_pick: no clear transport path"
+  }
+ ],
+ "aborts": [],
+ "outcome": "plan failed: travel_to_pick: no clear transport path",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 693004,
+   "frames": 42,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 208
+  },
+  "joints.jsonl": {
+   "bytes": 0
+  },
+  "overhead.mp4": {
+   "bytes": 1312472,
+   "frames": 42,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 934167,
+   "frames": 42,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part1.tar",
+ "notes": []
+}

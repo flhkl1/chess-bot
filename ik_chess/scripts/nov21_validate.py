@@ -42,8 +42,9 @@ RUNG0 = [  # (name, fen, uci): the robot plays Black (rank 8 nearest the arm)
 ZERR_MM = 0.0
 
 
-def build(mode, seed, config, board_tilt="model", tilt_extra_deg=0.0):
+def build(mode, seed, config, board_tilt="model", tilt_extra_deg=0.0, predicted=False):
     cfg = Config.load(config)
+    cfg.predicted_clearance = predicted
     cfg.setup = dict(cfg.setup)
     cfg.setup["board_tilt"] = board_tilt
     cfg.setup["tilt_extra_deg"] = tilt_extra_deg
@@ -133,10 +134,13 @@ def release_check(tw, plan, mover, flag_mm=3.0):
     rb = cl.rb
     out = []
     for i0, i1 in release_windows(tw, plan):
-        res = {}
+        z_all = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
+        lift = next((k for k in range(len(z_all)) if z_all[k] > z_all[0] + 0.001), 0)       # the retreat proper starts when the TCP has risen 1 mm: before it the pads still touch the piece (opening, slide)
+        i0_ = i0 + lift
+        res = {"lift_starts_tick": i0_}
         for nm, tr in (("planned", traj), ("predicted", pred)):
             best = 1.0
-            for q in tr[i0:i1 + 1:2]:
+            for q in tr[i0_:i1 + 1:2]:
                 cl.pd.qpos[:] = tw.w.d.qpos
                 for a_, v in zip(rb["qadr"], q):
                     cl.pd.qpos[a_] = v
@@ -162,6 +166,9 @@ def row_of(label, plan, s):
             from real.safety import retime
             plan2, scale = retime(plan, s.base_lim, 1.0)                  # as the session does: per-joint speed caps slow the plan, over-fine steps are subdivided
             r["retime_scale"] = round(float(scale), 3)
+            from real.safety import retime_per_segment
+            _, uni_s, seg_s = retime_per_segment(plan, s.base_lim)
+            r["dur_uniform_s"], r["dur_segmented_s"] = round(float(uni_s), 1), round(float(seg_s), 1)
             r["slow_dur_s"] = round(plan2.duration_s / max(scale, 1e-3), 1)
             bad = validate_trajectory(plan2.traj, plan2.dt, s.base_lim, s.twin.tcp_of, scale, start_q=s._sim_q)
             r["safety"] = "pass" if not bad else "REJECT: " + "; ".join(bad)[:160]
@@ -179,6 +186,14 @@ def row_of(label, plan, s):
         r["roll_travel_deg"] = round(float(np.degrees(np.abs(np.diff(tr[:, 4])).sum())), 0)          # heading continuity: total wrist-roll swing over the move
         r["band_violation_rad"] = round(band_violation(tr, lo, hi), 3)
         r["max_tilt_deg"] = None if res is None else round(float(np.degrees(res.max_tilt)), 1) if hasattr(res, "max_tilt") and res.max_tilt == res.max_tilt else None
+    cp = getattr(plan, "clear_pred_m", None)
+    if cp is not None and np.isfinite(cp).any():
+        cm_ = np.asarray(plan.clear_m, float)
+        both = np.isfinite(cp) & np.isfinite(cm_)
+        r["pred_min_clear_mm"] = round(float(1000 * np.nanmin(cp)), 2)
+        r["commanded_min_clear_mm"] = round(float(1000 * np.nanmin(cm_)), 2)
+        r["pred_below_3mm_ticks"] = int(((1000 * cp < 3.0) & both).sum())
+        r["pred_worse_than_commanded_by_3mm_ticks"] = int(((1000 * (cm_ - cp) > 3.0) & both).sum())
     if res is not None:
         r.update(min_clear_mm=None if res.min_clear_mm != res.min_clear_mm else round(float(res.min_clear_mm), 2),
                  under_gate=[(k, v) for k, v in (res.clear_violations or [])], touches={k: v for k, v in res.touches.items() if v > 0}, drag=dict(res.drag),
@@ -254,6 +269,7 @@ if __name__ == "__main__":
     ap.add_argument("--mode", default="clean")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--max", type=int, default=30)
+    ap.add_argument("--predicted", action="store_true", help="also check clearance on the servo-model-predicted path (droop + lag)")
     ap.add_argument("--board_tilt", default="model", help="model: the tilted board plane of board_model.json; flat: the flat baseline")
     ap.add_argument("--tilt_extra_deg", type=float, default=0.0, help="the TRUE board tilt differs from the model by this much about the x axis (+-3 deg: the tilt is not well pinned down)")
     ap.add_argument("--zerr_mm", type=float, default=0.0, help="executed tip this many mm LOWER than commanded (negative = higher): the residual of the sag pre-compensation")
@@ -261,7 +277,7 @@ if __name__ == "__main__":
     ap.add_argument("--pgn", default=str(ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn"))
     a = ap.parse_args()
     ZERR_MM = a.zerr_mm
-    cfg, bm, s, rng = build(a.mode, a.seed, a.config, a.board_tilt, a.tilt_extra_deg)
+    cfg, bm, s, rng = build(a.mode, a.seed, a.config, a.board_tilt, a.tilt_extra_deg, a.predicted)
     rows = {"moves": suite_moves, "game": suite_game, "grasps": suite_grasps}[a.suite](a, s, rng, s.twin)
     for r in rows:
         print("ROW", json.dumps(r, default=str), flush=True)

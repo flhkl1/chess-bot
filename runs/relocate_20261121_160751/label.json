@@ -1,0 +1,30 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "relocate_20261121_160751",
+ "kind": "relocate_grab",
+ "started": "2026-11-21 16:07:51",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "pieces": [
+  "white queen d5",
+  "white queen d5"
+ ],
+ "files": {
+  "diagonal.jpg": {
+   "bytes": 133879
+  },
+  "overhead.jpg": {
+   "bytes": 217609
+  },
+  "pieces.json": {
+   "bytes": 1034
+  },
+  "yolo_diagonal.jpg": {
+   "bytes": 143655
+  },
+  "yolo_overhead.jpg": {
+   "bytes": 228881
+  }
+ },
+ "notes": []
+}

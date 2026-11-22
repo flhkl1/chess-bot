@@ -24,13 +24,14 @@ def quat_to_mat(q):
 
 class SimWorld:
     def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="short",
-                 style="walnut", knight_tidy=False):
+                 style="walnut", knight_tidy=False, jaw_mu=None):
         self.L = layout
         self.rng = np.random.default_rng(seed)
         self.offset_frac = offset_frac
         self.knight_tidy = knight_tidy            # knights face the opponent (+-15 deg) instead of a random yaw (the other pieces are lathes)
         self.arm = arm
-        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style)
+        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style, jaw_mu_=jaw_mu)
+        self.jaw_mu = self.meta["jaw_mu"]                 # this world's pad friction (never re-read from the environment)
         self.d = mujoco.MjData(self.m)
         self.clock = Clock()
         self.nrob = len(layout.robots)

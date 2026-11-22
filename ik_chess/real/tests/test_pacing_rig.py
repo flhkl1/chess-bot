@@ -240,4 +240,116 @@ def test_real_arm_release_never_dips_until_the_jaw_clears_the_piece(rig, case):
     traj = np.asarray(plan.traj)
     for i0, i1 in wins:
         z = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
-        assert z.min() > z[0] - 0.001, f"the TCP dips {1000 * (z[0] - z.min()):.2f} mm after the release (ticks {i0}-{i1})"
+        assert z.min() > z[0] - 0.0001, f"the TCP dips {1000 * (z[0] - z.min()):.2f} mm after the release (ticks {i0}-{i1})"
+
+
+def test_jaw_friction_is_per_world_two_worlds_with_different_mu_keep_their_own():
+    """Process-global env state leaked pad friction between twins and tests. The value is a per-world parameter (scene.build -> SimWorld.jaw_mu -> the jaw geoms and the time law's slip limits)."""
+    import mujoco
+    tw1, _ = _twin_with_mu(0.3)
+    tw2, _ = _twin_with_mu(0.8)
+    tw3, _ = _twin_with_mu(0.5)
+
+    def jaw_mu_of(tw):
+        m = tw.w.m
+        vals = {round(float(m.geom_friction[g][0]), 6) for g in range(m.ngeom) if m.geom_contype[g] > 0 and "jaw" in m.body(m.geom_bodyid[g]).name}
+        return vals
+    assert tw1.w.jaw_mu == 0.3 and tw2.w.jaw_mu == 0.8 and tw3.w.jaw_mu == 0.5
+    assert jaw_mu_of(tw1) == {0.3} and jaw_mu_of(tw2) == {0.8} and jaw_mu_of(tw3) == {0.5}
+    assert "IK_JAW_MU" not in os.environ
+    # the time law of each world uses its own mu
+    for tw in (tw1, tw2):
+        typ_name = next(n for n in tw.w.names if tw.w.typ[n] == "P")
+        tw.mo.held = typ_name
+        tw.mo.rel = np.eye(4)
+        hp = tw.mo._held_info()
+        assert hp.mu == tw.w.jaw_mu
+
+
+def _twin_with_mu(mu):
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.setup["jaw_mu"] = mu
+    bm = load_model(str(ROOT / "calib" / "board_model.json"))
+    return Session(cfg, bm, DRY, out=lambda *a, **k: None).twin, bm
+
+
+def test_session_starting_from_a_rest_4_deg_off_the_stored_pose_leaves_and_returns_without_pushing_past_it():
+    """The real arm rests 3-4 deg off the stored parking pose between sessions (17:55: the elbow rested 4.2 deg short, the snap onto the stored pose pushed it into whatever held it). The parking pose is the MEASURED rest
+    at session start: the planner leaves from it, returns to it, and never plans a pose beyond it toward the stop."""
+    import chess
+    from real.cli import adopt_measured_rest
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    stored = np.radians(np.asarray(cfg.home_q_deg, float))
+    probe = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None).twin
+    lo, hi = probe.srv.strict_range
+    toward_stop = np.where(np.abs(stored[:5] - lo) < np.abs(stored[:5] - hi), -1.0, 1.0)          # the nearer limit of each joint
+    rest = stored.copy()
+    rest[:5] = stored[:5] - toward_stop * np.radians(4.0)                                          # 4 deg off the stored pose, on the interior side
+    adopt_measured_rest(cfg, rest, out=lambda *a, **k: None)
+    assert np.allclose(np.radians(cfg.home_q_deg)[:5], rest[:5], atol=1e-6)
+    s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    tw = s.twin
+    board = chess.Board()
+    leave = tw.plan_leave_home(rest.copy(), board)
+    assert leave.ok, leave.why
+    assert np.abs(np.asarray(leave.traj)[0][:5] - rest[:5]).max() < 1e-3, "the plan does not start from the measured rest"
+    back = tw.plan_go_home(s.ready.copy(), board)
+    assert back.ok, back.why
+    end = np.asarray(back.traj)[-1][:5]
+    assert np.abs(end - rest[:5]).max() < np.radians(0.3), f"the arm returns {np.degrees(np.abs(end - rest[:5]).max()):.2f} deg from where it started"
+    beyond = (np.asarray(back.traj)[:, 1:4] - rest[1:4]) * toward_stop[1:4]                        # lift, elbow, wrist flex (the pan has no stop near parking): > 0 = past the measured rest toward the stop
+    # monotone final approach: the last leg is its own rest-to-rest segment (a single smoothed trajectory overshot the rest by 0.5 deg toward the stop)
+    assert beyond.max() < np.radians(0.1), f"the return plan goes {np.degrees(beyond.max()):.2f} deg past the rest toward the stop"
+    beyond_leave = (np.asarray(leave.traj)[:, 1:4] - rest[1:4]) * toward_stop[1:4]
+    assert beyond_leave.max() < np.radians(0.1), f"leaving the rest the plan first goes {np.degrees(beyond_leave.max()):.2f} deg toward the stop"
+
+
+def test_planner_checks_the_servo_model_predicted_path_next_to_the_commanded_one():
+    """Real droop and lag: the arm does not follow the commanded path near pieces. With `predicted_clearance` the plan carries the clearance of the predicted path per tick, computed by the same collision check."""
+    import chess
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.predicted_clearance = True
+    tw = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None).twin
+    board = chess.Board(FEN)
+    q0 = np.asarray(tw.ready_q())
+    plan = tw.plan_move(board, chess.Move.from_uci("e7e5"), q0, None) if False else None
+    s_ = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    plan = s_.twin.plan_move(board, chess.Move.from_uci("g8f6"), s_._sim_q.copy(), None)
+    assert plan.ok, plan.why
+    assert plan.clear_pred_m is not None and np.isfinite(plan.clear_pred_m).sum() > 100
+    both = np.isfinite(plan.clear_pred_m) & np.isfinite(plan.clear_m)
+    assert (np.abs(plan.clear_pred_m[both] - plan.clear_m[both]) > 1e-4).any(), "the predicted path is not different from the commanded one"
+
+
+def test_rook_carry_h8_to_f8_with_the_wrist_housing_never_touches_the_arm(monkeypatch):
+    """The team's real game 1: carrying the rook h8 -> f8 the wrist camera housing pressed into the shoulder housing (roll 0 -> +2.08, abort at a 17 deg tracking error). Rank 8 is right in front of the base. The planner's
+    clearance now checks the arm against itself, housing included (+5 mm): the move is replanned or refused, and no tick has the distal arm within 0 mm of the proximal links."""
+    monkeypatch.setenv("IK_WRIST_HW", "1")
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    tw = s.twin
+    board = chess.Board("rnbqk2r/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1")
+    plan = tw.plan_move(board, chess.Move.from_uci("h8f8"), s._sim_q.copy(), None)
+    if not plan.ok:
+        return                                                        # refused is acceptable: it never moves into the arm
+    tw._begin(s._sim_q.copy(), board)
+    d = min(tw.mo.cl.self_dist(q) for q in np.asarray(plan.traj)[::4])
+    assert d > 0.0, f"the housing / distal arm comes {1000 * d:.1f} mm from the proximal links (negative = touching)"
+    assert np.degrees(np.asarray(plan.traj)[:, 4]).max() < 120.0, "the wrist roll swings to the housing's dangerous side"
+
+
+def test_plan_dataclass_field_order_keeps_positional_clear_m():
+    """_finish passes the planned clearance positionally: a field inserted before it silently moved the array into another field (twice)."""
+    from real.twin import Plan
+    import dataclasses
+    names = [f.name for f in dataclasses.fields(Plan)]
+    assert names[:9] == ["name", "traj", "dt", "checkpoints", "ok", "why", "result", "plan_s", "refined"]
+    assert names[9] == "clear_m"

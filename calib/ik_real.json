@@ -3,8 +3,20 @@
  "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00",
  "robot_id": "New",
  "arm": "stock",
- "sag_gain_rad_per_nm": [0, 0.03685, 0.09209, 0, 0],
- "joint_speed_dps": [0, 0, 20.0, 0, 0],
+ "sag_gain_rad_per_nm": [
+  0,
+  0.03685,
+  0.09209,
+  0,
+  0
+ ],
+ "joint_speed_dps": [
+  0,
+  0,
+  20.0,
+  0,
+  0
+ ],
  "robot_color": "black",
  "cam_overhead": "/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0",
  "cam_diagonal": "/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0",
@@ -15,10 +27,11 @@
   "hinge_gap": 0.0021,
   "arm_raise": 0.0431,
   "piece_profiles": "/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json",
-  "grasp_h_frac": {
+  "grasp_h_pref": {
    "queen": 0.6,
    "pawn": 0.7
-  }
+  },
+  "jaw_mu": 0.8
  },
  "workspace_z_m": [
   0.002,
@@ -42,5 +55,8 @@
  "planner_margin_deg": 2.5,
  "clock": false,
  "max_speed_rad_s": 0.8,
- "confirm_real": false
+ "confirm_real": false,
+ "stall_guard_mm": 40.0,
+ "pace_mm": 0.0,
+ "cross_track_mm": 0.0
 }

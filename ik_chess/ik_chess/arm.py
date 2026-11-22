@@ -570,11 +570,20 @@ class Servo:
                 clr_full = np.asarray(chk(q))
             except Exception:
                 clr_full = None
+        clr_pred = None
+        pf = getattr(self, "pred_stream_fn", None)
+        if pf is not None and chk is not None:           # the collision check on the servo-model-PREDICTED path (droop + lag), next to the commanded one
+            try:
+                clr_pred = np.asarray(chk(pf(q)))
+            except Exception:
+                clr_pred = None
         for i, row in enumerate(q[1:], 1):
+            self.cur_clr_pred = np.nan if clr_pred is None else float(clr_pred[i])
             self.cur_clr = np.nan if clr_full is None else float(clr_full[i])
             self.tick(row)
             self._monitor(row, None if clr is None else clr[i])
         self.cur_clr = np.nan
+        self.cur_clr_pred = np.nan
 
     def _fk_pr(self, q5):
         for a_, v in zip(self.rb["qadr"][:5], q5):
