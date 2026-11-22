@@ -64,6 +64,8 @@ def grasp_heights(L):
         pts, h = profile_samples(L.piece_set, typ)
         pts = [(z * sc, r * sc) for z, r in pts]
         pref = M.GRASP_H[typ] * L.piece_height(typ) / kr[typ]["h"] - (0.013 if typ == "knight" else 0.0)
+        if typ == "queen":
+            pref = 0.6 * L.piece_height(typ)            # the team's finding (their real queen slipped higher up, on the crown flare): grasp the body at 0.6 of its height
         hm, sl, ok = choose_height(pts, h * sc, pref, 4.0, 8.0, max_z_frac=MAX_Z_FRAC.get(typ, 1.0), prefer_high=(typ in PREFER_HIGH))
         out[typ] = dict(height_m=float(hm), slope_deg=float(sl), ok=bool(ok), preferred_m=float(pref))
     return out
@@ -165,7 +167,7 @@ def main():
     ap.add_argument("--raise-mm", type=float, default=5.5)
     ap.add_argument("--planner", action="store_true")
     ap.add_argument("--types", default="KQRBNP")
-    ap.add_argument("--rstep", type=float, default=0.005)
+    ap.add_argument("--rstep", type=float, default=0.010)
     a = ap.parse_args()
     t0 = time.time()
     pset = resolve_set(a.set)
