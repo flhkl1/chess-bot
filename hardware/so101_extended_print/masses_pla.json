@@ -4,7 +4,7 @@
  "status": "ESTIMATES, NOT WEIGHED",
  "printed_parts": {
   "upper_arm_plus140_spring": {
-   "net_g": 163.3,
+   "net_g": 162.9,
    "source": "PLA project 1_upper_arm_plus140 (40% infill modifier on the long span, 5 walls), Orca 2.5.1 estimate",
    "sim_body": "upper_arm",
    "stock_ref": "Upper_arm_SO101",
@@ -18,7 +18,7 @@
    "measured_g": null
   },
   "shoulder_bracket_springpost": {
-   "net_g": 70.9,
+   "net_g": 71.3,
    "source": "PLA project 1_shoulder_bracket_springpost, Orca estimate",
    "sim_body": "shoulder",
    "stock_ref": "Rotation_Pitch_SO101",
@@ -80,17 +80,17 @@
   "spring_note": "estimate; split half to shoulder (hook post), half to upper_arm (arm hook)"
  },
  "deltas_g": {
-  "upper_arm": 98.2,
+  "upper_arm": 97.8,
   "forearm": 59.9,
-  "shoulder_bracket": 28.7,
+  "shoulder_bracket": 29.1,
   "slim_fixed_jaw": 7.1,
   "slim_moving_jaw": -2.1
  },
  "sim_body_masses_kg": {
   "stock_jaws": {
    "base": 0.147,
-   "shoulder": 0.1352,
-   "upper_arm": 0.2077,
+   "shoulder": 0.1356,
+   "upper_arm": 0.2073,
    "lower_arm": 0.1639,
    "wrist": 0.079,
    "gripper": 0.087,
@@ -98,8 +98,8 @@
   },
   "slim_jaws": {
    "base": 0.147,
-   "shoulder": 0.1352,
-   "upper_arm": 0.2077,
+   "shoulder": 0.1356,
+   "upper_arm": 0.2073,
    "lower_arm": 0.1639,
    "wrist": 0.079,
    "gripper": 0.0941,

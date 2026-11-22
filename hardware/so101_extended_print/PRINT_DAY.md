@@ -1,6 +1,6 @@
 # Print day checklist (Supernode, 246 Cory Hall): PROTOTYPE print, PLA, Bambu X1 Carbon
 
-> **NOT READY TO PRINT THE FINAL KIT (2026-11-21).** Open problems are tracked in **#138**: the PLA recompute (#136: masses, FE, creep, heat, spring), anti-tip with margins and the real hold-down test (#61, T11), the slim fingertips (#137), the measured spring rate, the real board's dimensions (#5), the structural follow-ups (#71) and the long arm's elbow margin (#141).
+> **NOT READY TO PRINT THE FINAL KIT (2026-11-21).** Open problems are tracked in **#138**: the PLA recompute (#136: masses, FE, creep, heat, spring), anti-tip with margins and the real hold-down test (#61, T11), the measured spring rate, the real board's dimensions (#5), the structural follow-ups (#71) and the long arm's elbow margin (#141).
 > **What IS allowed: the PROTOTYPE print of #140**, a learning print whose job is to find the expected failure points on real hardware early. Nothing printed from this page is "final".
 >
 > **Decisions (user, 2026-11-20): printer = Bambu Lab X1 Carbon, material = PLA only** (ASA is dropped; the ASA study in `MATERIALS.md` is history). **Follower only** (the leader stays stock, `docs/LEADER_STOCK.md`). **One-piece links on the X1C are the default**; the two-piece (spliced) links, the MK3S+ files and the splice hardware are **UNUSED** (kept in the repo, not on any list below). Arm: upper arm stock +140 mm (282.2 mm plate), forearm stock +150 mm (280.7 mm plate), from the 57 mm study (#31): every square at 15 degrees or less on 57 mm squares with a border up to 51 mm.
@@ -11,31 +11,33 @@ One page. Times and grams are OrcaSlicer estimates for the **Bambu X1C** (`slice
 
 - [ ] Supernode membership: enrol in the bCourses course (https://bcourses.berkeley.edu/enroll/CB6KLT), follow the lab-member steps, attend the **in-person safety training** and the **fabrication training** (3D printers).
 - [ ] Email supernode@lists.berkeley.edu (draft in `SUPERNODE.md`): PLA filament available? booking? may a print run while you wait? Say it is several prints of 0.5-7.5 h each. (PLA needs no fume permission.)
-- [ ] Copy this folder to a USB stick: at minimum `slicer/bambu_x1c_projects/PLA/`, `stl/`, `upstream/SO-ARM100/STL/Gauges/`, `PRINT_SETTINGS.md`. **Open every project in Bambu Studio on your laptop first** (they were only sliced by the command line; check the part sits on the plate and the modifier box is on the long span).
+- [ ] Copy this folder to a USB stick: at minimum `slicer/bambu_x1c_projects/PLA_packed/`, `stl/`, `upstream/SO-ARM100/STL/Gauges/`, `PRINT_SETTINGS.md`. **Open every project in Bambu Studio on your laptop first** (they were only sliced by the command line; check the part sits on the plate and the modifier box is on the long span).
 - [ ] Order the spring pack, the 12 V 5 A supply, cork-rubber mat and foam strip (list in `docs/USER_CHECKLIST.md` section 1) and **test the spring** (hang-weight test, `README.md` section 3) before the arm is finished.
 
 ## Bring
 
-- [ ] **1 kg spool of PLA** (dry; PLA+ is what upstream tested). The prototype list below needs about 430 g (about 500 g with the fingertips); one spool is enough only if nothing fails, bring a second. Do not count on Supernode having filament.
+- [ ] **1 kg spool of PLA** (dry; PLA+ is what upstream tested). The packed plates need 468 g (about 480 g with the steel-pin changes); one spool is enough only if nothing fails, bring a second. Do not count on Supernode having filament.
 - [ ] USB stick; a laptop with Bambu Studio or OrcaSlicer; your CalNet login and keycard.
+- [ ] **Spring pin hardware (steel, #136): M5 x 40 and M5 x 20 bolts, 4 x M5 DIN 9021 washers, 2 x M5 thin nuts, thread locker**, a 5.0 and a 5.5 mm drill bit.
 - [ ] **One STS3215 servo** (for the fit gauge), flush cutters, hobby knife, pliers, 2.0 / 2.5 / 3.0 mm drill bits (or a pin vise), sandpaper, isopropyl wipes, calipers or ruler, a **kitchen scale to weigh every part**, a marker for the creep reference lines.
 - [ ] A bag for parts (nothing may stay on tables overnight). Label parts as you go.
 
-## Print order (X1C, PLA, one plate each; the long links are 281-282 mm and sit diagonally on the bed)
+## Print order: PACKED plates (X1C, PLA; the user's ask: the fewest files, the most parts per bed)
 
-Projects: `slicer/bambu_x1c_projects/PLA/` (Bambu PLA Basic profile, textured PEI plate, per-region infill modifier on the long span, tree supports 45 degrees). This is the order of #140; a stop rule applies after every row.
+Projects: `slicer/bambu_x1c_projects/PLA_packed/` (built by `tools/build_packed_3mfs.py` from the packing of `tools/pack_plates.py`: parts placed by their top-view hulls, bed margin 3 mm, 8 mm between parts, the X1C's 18 x 28 mm front-left exclusion respected; per-object settings and the infill modifier on the long spans are inside the 3MF; sliced with the Orca command line, **never opened in the Bambu Studio GUI: open each one first and check every part sits on the plate**). Top-view figures: `drawings/packing/`. Each long link needs the bed diagonal (about 247 mm of the 256), so two long links can never share a plate: **2 plates is the minimum**.
 
-| # | Plate | Est. time | Est. filament | What it tests | Check before the next part |
+**Option MIN (2 plates, 17 h 10 m, 468 g):**
+
+| plate | file | parts | Est. time | Est. filament | What it tests / check |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `0_fit_gauges` | 23 m | 14 g | servo pocket fit | an STS3215 enters `Gauge_0` snug (firm hand pressure, no rattle); else XY hole compensation +-0.05..0.10 mm (`PRINT_SETTINGS.md`). The compensation was last tuned for ASA, so check PLA first |
-| 2 | `1_forearm_plus150` (281 mm) | 4 h 38 m | 118 g | warp, adhesion, pocket accuracy | corner lift at the bed edges (only 12-17 mm to spare diagonally); pockets and horn holes off size. Weigh it |
-| 3 | `1_upper_arm_plus140` (282 mm, spring ear) | 7 h 24 m | 174 g | sag, spring ear | sag: FE says about 1.4 mm plate-tip drop at 3 g, several mm = stop and report; layer splitting at the ear root; **creep** at the ear under the spring preload (24 h, reference line). Weigh it |
-| 4 | `1_shoulder_bracket_springpost` | 3 h 08 m | 81 g | post strength, heat | **creep** at the post; **heat** (T7: pocket wall must stay below 45 C). Weigh it |
-| 5 | `8_cclamp_shoes` (two shoes) | 39 m | 30 g | anti-tip hold-down | cracking under clamp force (PLA is brittle), base rocking or slipping: **highest safety risk, T11 is the gate** |
-| 6 | `2_wrist_camera_mount` | 31 m | 14 g | fit, camera view | the camera on its side can hit the table at wrist rolls of about +0.5 to +2.7 rad when parked: keep the parked roll near 0 |
-| 7 | slim fingertips (`9_fingertips_slim`: both jaws on one plate, 6 walls, 30% infill), optional for the prototype | 3 h 15 m | 72 g | fit, stiffness, clearance (#137) | thin tips flex under grip force; fit on the stock gripper; pad friction (T12) |
+| 1 | `A_upper_arm.3mf` | upper arm (+140, spring ear, steel-pin hole) + wrist camera mount + both fit gauges | 7 h 36 m | 207 g | fit gauges first thing when it finishes (STS3215 snug in `Gauge_0`); sag, ear, hole size; camera view |
+| 2 | `B_forearm.3mf` | forearm (+150) + shoulder bracket (steel-pin hole) + both C-clamp shoes | 9 h 35 m | 261 g | warp at the bed edges, pockets, bracket post, shoes (T11 is the gate) |
 
-Prototype total, rows 1-6: 16 h 43 m and 431 g; with the fingertips (row 7) 19 h 58 m and 503 g. The 40% infill modifier over the long spans (stiffness) is part of rows 2 and 3; to skip it, delete the "span stiffness" modifier in Bambu Studio's object list (+8 g and +1-2 h each; sag +about 20%).
+**Option SAFE (3 plates, 17 h 31 m, 468 g): a separate 23-minute gauge plate first.** `G_gauges.3mf` (both gauges, 23 m, 14 g), then `A2_upper_arm_no_gauges.3mf` (upper arm + camera mount, 7 h 13 m, 193 g), then `B_forearm.3mf`. **Recommended:** the gauges are the only check of the hole compensation, which was last tuned for ASA and is untested in PLA; a 0.1 mm error in the servo pockets ruins a 7-9 hour plate, and the gauge plate costs 23 minutes and one more bed change. Print the gauges, test an STS3215 in both, adjust the XY hole compensation if needed (`PRINT_SETTINGS.md`), only then start the long plates. MIN is right only if you cannot get a second printer session.
+
+Stop rule after every plate: weigh each part and write the mass on it; check corner lift at the bed edges (the long links have only a few mm to the bed edge); check the steel-pin holes with a 5 mm drill or the M5 bolt (ream with 5.5 mm if tight).
+Single-part projects in `slicer/bambu_x1c_projects/PLA/` are the older one-part-per-plate files (upper arm, forearm, bracket, camera mount, gauges, shoes): use them only to reprint ONE part after a failure.
+The 40% infill modifier over the long spans is part of both long-link objects; to skip it, delete the "span stiffness" modifier in the object list (+8 g and +1-2 h each; sag +about 20%). The slim fingertips are NOT printed (user, 2026-11-21: the stock gripper stays, #137 closed).
 
 ## Measurements to bring back (they feed #136, #61 and #137)
 

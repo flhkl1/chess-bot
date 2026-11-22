@@ -1,3 +1,5 @@
+> **UNUSED (user decision, 2026-11-21, #137):** the robot keeps the CURRENT STOCK gripper; rubber bands on the pads picked up small pieces fine. The slim fingertips below are NOT on any print list; the files (`stl/fingertips/`, the `9_fingertips_slim` plate in `tools/modifier_specs.json`) are kept only as an unused study. The sim's default jaws are stock (with a rubber-band pad option).
+
 # Slim tapered fingertips for the long SO-101 gripper (cb-32, PR #118)
 
 **Status: designed and checked in simulation and by hand calculation. Nothing has been test-printed or fitted on a real gripper.**
