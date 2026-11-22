@@ -336,6 +336,19 @@ class Motion:
                 if e < 6e-4 and te < 2.0 and abs(he) < 0.07:      # heading within 4 deg is plenty for the jaws
                     sol, drift = q5, o
                     break
+            if sol is None and adapt and PATH_CLIP > 0.0 and 0 < len(qs) < len(pts) - 1:
+                # #113 (IK_PATH_CLIP, default off): an interior waypoint above the jaws-vertical IK ceiling (near the base the ceiling is about 0.2 m high and falls with the radius): clip it DOWN to the
+                # highest reachable height (8 mm steps, at most PATH_CLIP below) instead of refusing the whole arc; the path dips under the ceiling and the clearance check judges the dip.
+                for dz in np.arange(0.008, PATH_CLIP + 1e-9, 0.008):
+                    p2 = np.array([p[0], p[1], p[2] - dz])
+                    for o in offs:
+                        self.stats["ik_calls"] += 1
+                        q5, e2, te2, he2 = self.kin.solve(p2, y, t + o, q, iters=60)
+                        if e2 < 6e-4 and te2 < 2.0 and abs(he2) < 0.07:
+                            sol, drift = q5, o
+                            break
+                    if sol is not None:
+                        break
             if sol is None:
                 if self.log_ik:
                     self.log(f"    ik_path fail at point {len(qs)}/{len(pts)} p={np.round(p,3)} yaw={np.degrees(y):.0f} tilt={t:.1f}: last (err mm, tilt err, yaw err) = ({e*1000:.1f}, {te:.1f}, {he:.2f})")
@@ -986,6 +999,7 @@ CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default
 SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base height above the board during the slide (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
+PATH_CLIP = float(_os_mod.environ.get("IK_PATH_CLIP", "0.0"))      # m; #113: transport waypoints above the IK ceiling are clipped down by up to this much (default 0 = off)
 COLUMN_CEIL_MARGIN = float(_os_mod.environ.get("IK_COLUMN_CEIL_MARGIN", "0.0"))      # m; #113: back a descent column's top off the IK ceiling by this much (default 0 = off)
 TRAVEL_FLAT = _os_mod.environ.get("IK_TRAVEL_FLAT", "0") == "1"      # #113: add a constant-height route to travel() (the arm held at its vertical ceiling near the base cannot rise: every arc/slant/via needs a higher point and fails IK)
 TRAVEL_DESCEND = _os_mod.environ.get("IK_TRAVEL_DESCEND", "0") == "1"      # #113: travel() also tries going down first when the arm stands high near the base (default off)
