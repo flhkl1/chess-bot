@@ -17,3 +17,7 @@ Also reported: lighting bins (luminance/colour-cast of that frame: dim L<85, bri
 
 Lighting (rows): train normal 25,151 / warm 1,245 / dim 49. Test normal 3,363 / warm 643 / bright 42 / dim 23. Essentially no dim, backlit, single-lamp data.
 ChessReD: 100 games = 1 look cluster. Angle (proxy): almost nothing at >= 60 deg or close-up.
+
+## Change 2026-11-22: imageless rows dropped from combined_val
+The 4,738 `images/yunker_val/*` rows had no image anywhere (not on Drive, not locally). They were removed from `combined_val.jsonl` (now 2,965 rows, 9 look clusters).
+The removed rows are kept in `dataset/manifests/combined_val_yunker_val_imageless.jsonl` in case the videos are re-fetched.
