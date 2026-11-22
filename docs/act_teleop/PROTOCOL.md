@@ -9,6 +9,45 @@ round 2 = 121 to 240, in recording order, with a `done` column to tick. The 30 t
 [eval_schedule.csv](eval_schedule.csv). The code for checking the data, training and testing is in
 [src/policy/act_grasp/](../../src/policy/act_grasp/README.md).
 
+## 0. Before you record anything (updated after 2026-11-21)
+
+**IK goes first.** On 2026-11-21 IK alone picked up the queen and placed it, with the cameras finding the piece to within
+1 to 4 mm (branch `nov21`, `docs/NOV21.md`). So run the IK pick on every piece type first, about 10 tries each, centred
+and off-centre. **Record ACT demos only for the piece types IK keeps failing** (the knight is the likeliest), or for
+the full set if the IK-only vs IK + ACT comparison is part of the write-up.
+
+**The rig is Jack's of 2026-11-21**, not the one older docs assume. Take every value from `calib/ik_real.json` on
+`nov21`:
+
+| | Value |
+|---|---|
+| Follower | stock SO-101, LeRobot id **`New`**, port `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00` |
+| Wrist camera | `/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0` |
+| Overhead camera | `/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0` |
+| Board | 27.25 mm squares, 2.1 mm hinge gap between ranks 4 and 5, rank 8 nearest the arm |
+| Pieces (height) | king 53, queen 50, knight 40, bishop 36, rook 33, pawn 28 mm |
+
+**Four rules from that day that apply to demos too:**
+1. **Connect only with the arm at rest.** `lerobot-record` and `lerobot-teleoperate` run LeRobot's connect, which turns
+   torque OFF on every servo first. An arm holding a pose falls (it did). Start them with the follower resting on its
+   stops, never right after an IK run left it holding somewhere.
+2. **Move the leader slowly.** Teleop has no speed limit. The follower's wrist overloads at about 90 deg/s under load,
+   and the servo then switches its torque off.
+3. **Don't squeeze.** The gripper is position controlled: closing the leader past the piece makes the follower squeeze
+   harder and harder (the queen shot out of the jaws). Close the leader until the jaws touch the piece, then stop.
+4. **Grip below the head.** Pads on the queen's rounded crown slipped and it fell. Grip around these heights above the
+   board (`nov21-int`'s measured grasp heights): pawn 17.5, knight 17.5, bishop 22.5, rook 20, queen 27.5,
+   king 37.5 mm.
+
+**Use the rig's calibration file.** `lerobot-record` reads the follower's calibration from `calib/lerobot/` of the
+checkout you run it in (`source setup/env.sh`). `New.json` is only on `nov21`, so record from a `nov21` checkout, or
+copy `calib/lerobot/robots/so_follower/New.json` into the same path here. Without it LeRobot starts a new calibration.
+
+**Lock the cameras' settings before recording.** Autofocus off, manual exposure and white balance, the same values the
+IK runner uses (`calib/camera_color.json` on `nov21`). The C920 forgets its manual exposure value every time it is
+opened, so set it again (with `v4l2-ctl`, as `scripts/nov21/grab.py` does) before each recording run, and check that
+the first frames of each block look the same.
+
 ## 1. What one episode is
 
 ```
@@ -21,15 +60,14 @@ round 2 = 121 to 240, in recording order, with a `done` column to tick. The 30 t
 |---|---|
 | **Start** | The gripper is **above the centre of the square** (not above the piece), open to the same width every time, jaws pointing straight down, jaws closing toward/away from the arm, jaw tips at height **H** above the board. The piece sits under it, centred or off-centre as the CSV says |
 | **How you get to the start** | **Teleoperate** there during the reset time (not recorded). See section 2 for why not IK |
-| **Motion** | Descend, shift sideways to centre on the piece as you go, close, lift straight up. Slow and smooth. Same strategy every episode |
+| **Motion** | Descend to the piece's grip height (section 0), shift sideways to centre on the piece as you go, close **until the jaws touch, no further**, lift straight up. Slow and smooth. Same strategy every episode |
 | **End** | Piece about 5 cm above the board, held still for about 1 s. Then press **Right arrow**. **No placing**: the episode ends with the piece in the air |
 | **After the end** | During the reset: lower the piece and open (or the setter takes it out of the gripper), the setter places it as the next CSV row says, the operator drives to the next hover |
 | **Length** | Usually 8 to 15 s. Cap: 20 s |
 | **Keep** | Successful grasps only. Piece lifted, not dropped, no neighbour knocked over. Anything else: **Left arrow** (re-record) |
 
 **Start height H.** H = 92 mm above the board, the IK runner's default hover, so demos start where IK will leave the
-arm. If your king is taller than about 65 mm, use H = king height + 30 mm and **tell Andrew**, so IK hovers at the same
-H. Make a gauge: a strip of cardboard stood next to the square with a line at H. Bring the jaw tips level with it.
+arm. The tallest piece on this rig is the 53 mm king, so 92 mm clears everything. Make a gauge: a strip of cardboard stood next to the square with a line at H. Bring the jaw tips level with it.
 
 **The start varies on purpose, but only a little.** By eye you'll land a few mm off the square's centre and a little
 above or below H. Leave it: IK also lands within about 5 mm, so this teaches the policy to start from where IK leaves
@@ -44,10 +82,12 @@ handoff tool (IK moves, the operator matches the leader to the follower within a
 which doesn't exist yet. It also needs Andrew's IK, which isn't ready yet. Teleoperating to the hover during the reset
 gives the same kind of start (gripper open, at H, roughly centred) with natural spread, and it works today.
 
-**Check it later:** once Andrew's `hover-test` runs, record the follower's joint angles at the IK hover over each
-training square, and compare them with the first frame of your demos at that square. If the IK hover sits inside the
-spread of your demo starts, you're fine. If it sits outside (for example, IK always hovers 2 cm higher), redo a few demos
-at the IK pose or change H.
+**Check it later:** run the IK `hover-test` over the six training squares with `--record`, convert its joint log to
+LeRobot units with `src/policy/act_grasp/ik_hover_to_lerobot.py` (the runner logs model angles with its joint offsets
+applied, the demos store raw LeRobot readings), and compare with
+`check_dataset.py local/act_grasp_v1 --ik-hover ik_hover.csv`. If the IK hover sits inside the spread of your demo
+starts, you're fine. If it sits outside (for example, IK always hovers 2 cm higher), redo a few demos at the IK pose or
+change H.
 
 **No placing in the same episode.** In the real pipeline, IK carries the piece to another square and places it. Picking
 up and setting down on the **same** square would teach the policy a behaviour it never uses, and it would mix two
@@ -66,7 +106,7 @@ control goes back to IK. The 1 s hold at the end of every demo makes sure the po
 |---|---|---|
 | Piece type | pawn, rook, bishop, queen, king, knight: **20 each per round** | Each type looks and grasps differently |
 | Colour | white, black: 10 each per piece | The wrist camera sees them very differently |
-| Offset inside the square | centre, or about 5 mm (1/6 square) toward the arm, away, left, right | Matches IK error. Teaches it to centre |
+| Offset inside the square | centre, or about 5 mm (1/5 of a 27.25 mm square) toward the arm, away, left, right | Matches IK error. Teaches it to centre |
 | Neighbours | pieces (pawns are fine) on the left and right squares, or none | Fingers must not hit pieces next to it |
 | Square | 6 training squares: **b7, g7** (near), **d4, e5** (middle), **b2, g2** (far) | Covers the reach and the base rotation. Corners and centre, so the test squares fall in between |
 | Knight facing | toward the arm, away, left, right | The grasp changes with direction |
@@ -125,10 +165,12 @@ Every run after the first adds `--resume=true`.
 
 ```bash
 source setup/env.sh            # puts the dataset in data/lerobot/, calibrations in calib/lerobot/
+W=/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0
+O=/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0
 lerobot-record \
-  --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower \
-  --robot.cameras="{ wrist: {type: opencv, index_or_path: 2, width: 640, height: 480, fps: 30}, overhead: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 30} }" \
-  --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=leader \
+  --robot.type=so101_follower --robot.port=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00 --robot.id=New \
+  --robot.cameras="{ wrist: {type: opencv, index_or_path: $W, width: 640, height: 480, fps: 30}, overhead: {type: opencv, index_or_path: $O, width: 640, height: 480, fps: 30} }" \
+  --teleop.type=so101_leader --teleop.port=<leader port> --teleop.id=<leader id> \
   --dataset.repo_id=local/act_grasp_v1 \
   --dataset.single_task="Pick up the piece" \
   --dataset.num_episodes=10 \
@@ -137,8 +179,11 @@ lerobot-record \
   --display_data=true
 ```
 
-- Check the flag names with `lerobot-record --help` (LeRobot 0.6.1) before the first run, and check the ports
-  (`lerobot-find-port`) and camera indices.
+- The follower's port and id and both camera paths are the 2026-11-21 rig's (section 0). Fill in the leader's port
+  (`ls /dev/serial/by-id/`) and its calibration id (`ls calib/lerobot/teleoperators/so_leader/`).
+- 640x480 keeps ACT training fast. Check the cameras offer it (`v4l2-ctl -d $W --list-formats-ext`), else use a size
+  they do offer, the same for every block.
+- **Start each run with the follower resting on its stops** (section 0, rule 1): the connect drops torque.
 - **Camera names, resolution and fps must stay the same** in every block and later in testing.
 - The reset time (25 s) is when the operator drives to the next hover and the setter re-places the piece. The arm still
   follows the leader during the reset, but nothing is recorded. Make it longer if 25 s is rushed.
@@ -155,7 +200,11 @@ Only then start `act_grasp_v1`.
 
 ## 7. Testing a trained model (the same way every time)
 
-- Start every try from the **IK hover** (Andrew's `hover-test` at the same H), then hand control to the policy.
+- Start every try from the **IK hover**, then hand control to the policy. The IK runner can't yet stop at a hover and
+  exit (its moves end at the parking pose), so for now: hold the arm by hand at the hover over the square with torque
+  off (support it, it's limp), then start `grasp_rollout.py`. It connects, sets the goals to where the arm is, turns
+  torque on, and the arm holds there. Then it runs the policy. `--limp-after` switches torque off again at the end
+  (it asks you to support the arm first), ready for the next try.
 - 30 tries: 15 on the held-out squares (e7, c5, f3) and 15 on training squares, with every piece type, both colours and
   mixed offsets.
 - Success = piece lifted 2 cm or more and held for 2 s, no neighbour disturbed.
@@ -202,12 +251,12 @@ Sources: [Gao et al. 2024](https://arxiv.org/abs/2403.05110) · [Lin, Hu et al. 
 
 | Item | Value |
 |---|---|
-| Square size (mm) | |
-| King height / base (mm) | |
-| Queen, bishop, knight, rook, pawn heights (mm) | |
+| Square size (mm) | 27.25 (board_model.json, nov21) |
+| Piece heights (mm) | K 53, Q 50, N 40, B 36, R 33, P 28 (piece_profiles.json, nov21) |
 | H used (mm) | |
-| Follower calibration file and date | |
-| Camera indices (wrist / overhead) | |
+| Follower calibration file and date | `calib/lerobot/robots/so_follower/New.json` (nov21) |
+| Leader port and id | |
+| Camera settings locked (focus, exposure, white balance) | |
 | Squares swapped for reach | |
 | IK hover vs demo start check (section 2) | |
 

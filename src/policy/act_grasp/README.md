@@ -12,7 +12,14 @@ API (checked against its source), and the hardware-free parts are tested (`tests
 | [schedule.py](schedule.py) | generates [episode_schedule.csv](../../../docs/act_teleop/episode_schedule.csv) (240 demos, 2 rounds) and [eval_schedule.csv](../../../docs/act_teleop/eval_schedule.csv) (30 test tries); lists the recording blocks; picks episode subsets |
 | [check_dataset.py](check_dataset.py) | checks a recorded dataset against the protocol (length, hold at the end, gripper closed, start poses) and compares demo starts with the IK hover |
 | [train_act.sh](train_act.sh) | `lerobot-train` for ACT (or SmolVLA) on the demos, full or the 60-episode check, with resume |
-| [grasp_rollout.py](grasp_rollout.py) | runs a trained policy on the real follower from the hover, stops once the piece is grasped and lifted, holds the pose, logs the test try |
+| [grasp_rollout.py](grasp_rollout.py) | runs a trained policy on the real follower from the hover, stops once the piece is grasped and lifted, holds the pose, logs the test try. Connects without dropping a holding arm, caps the speed, holds the jaw at contact instead of squeezing |
+| [ik_hover_to_lerobot.py](ik_hover_to_lerobot.py) | converts the IK runner's joint log (model angles) at the hover holds into LeRobot units, for the start-pose check |
+
+**IK first.** On 2026-11-21 IK alone picked up and placed the queen (branch `nov21`, `docs/NOV21.md`). Use this only for
+piece types IK keeps failing, or for the IK-only vs IK + ACT comparison (PROTOCOL.md section 0).
+
+**Rig of 2026-11-21:** follower id `New`, port and camera paths in `calib/ik_real.json` on `nov21`. Its LeRobot
+calibration `calib/lerobot/robots/so_follower/New.json` is only on `nov21`: run from a checkout that has it, or copy it.
 
 Always `source setup/env.sh` first (datasets in `data/lerobot/`, calibrations in `calib/lerobot/`).
 
@@ -54,12 +61,19 @@ Stock follower only (it refuses an id containing `long`). A person at the robot,
 
 ```bash
 P=outputs/act_grasp/full/checkpoints/last/pretrained_model
-python src/policy/act_grasp/grasp_rollout.py --policy $P --port /dev/ttyACM0 --id follower --wrist 2 --overhead 0 --dry-run
-python src/policy/act_grasp/grasp_rollout.py --policy $P --port /dev/ttyACM0 --id follower --wrist 2 --overhead 0 \
-    --closed-is low --i-am-at-the-robot --trial 1
+PORT=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00
+W=/dev/v4l/by-id/usb-Global_Shutter_Camera_Global_Shutter_Camera_01.00.00-video-index0
+O=/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0
+python src/policy/act_grasp/grasp_rollout.py --policy $P --port $PORT --id New --wrist $W --overhead $O --dry-run
+python src/policy/act_grasp/grasp_rollout.py --policy $P --port $PORT --id New --wrist $W --overhead $O \
+    --closed-is low --i-am-at-the-robot --trial 1 --limp-after
 ```
 
-- Use the same `--id`, camera indices and camera size (640x480 at 30 fps) as the recording.
+- Use the same `--id`, cameras and camera size (640x480 at 30 fps) as the recording.
+- Connecting never drops the arm: if any servo holds, torque stays on and LeRobot's settings rewrite is skipped (the IK
+  runner's fix). A limp arm (held by hand at the hover) is locked where it is.
+- Speed is capped at 1.5 deg per tick (45 deg/s; `--max-step-deg`). Once the jaw meets the piece, the gripper is held at
+  the contact reading + 2 units (`--squeeze`), whatever the policy asks.
 - `--trial N` prints try N from `eval_schedule.csv` (piece, square, offset), and afterwards asks success / failure type
   and appends to `results/act_grasp/eval_log.csv`.
 - ACT runs with temporal ensembling (0.01, as in the ACT paper): one policy call per tick. If it warns that it ran below
@@ -69,11 +83,19 @@ python src/policy/act_grasp/grasp_rollout.py --policy $P --port /dev/ttyACM0 --i
 
 ## 4. Hand-off with Andrew's IK (not wired up yet)
 
-The two programs can't share the serial port. The plan: the IK runner hovers and exits **with torque on**, then
-`grasp_rollout.py` runs, then the IK runner reconnects to carry and place. Check that the `ik-real` runner leaves torque
-on when it exits before chaining them. Until then, put the arm at the hover with IK (or teleop) and start the rollout
-by hand.
+The two programs can't share the serial port. With `confirm_real: false` (nov21) the IK runner already exits with
+torque on, and both sides now connect without dropping a holding arm. What's missing is an IK command that stops at
+the hover over a square and exits (its moves end at the parking pose), and one that starts a carry from a grasped
+piece. Until then, start each try from a hand-held hover (PROTOCOL.md section 7).
 
-For the start-pose check (PROTOCOL.md section 2), save the follower's readings at the IK hover over each training square
-in a CSV (`square,shoulder_pan.pos,...,gripper.pos`, LeRobot follower degrees) and run
-`check_dataset.py local/act_grasp_v1 --ik-hover that.csv`.
+Start-pose check (PROTOCOL.md section 2):
+
+```bash
+# IK branch checkout, on the arm:
+python ik_chess/real/run.py hover-test --squares b7,g7,d4,e5,b2,g2 --slow --execute --record runs/
+# here: list the holds, then pick the six hovers in square order
+python src/policy/act_grasp/ik_hover_to_lerobot.py --ik-repo ../chess-bot-ik-real <the run's joints.jsonl>
+python src/policy/act_grasp/ik_hover_to_lerobot.py --ik-repo ../chess-bot-ik-real <the run's joints.jsonl> \
+    --pick 2,3,4,5,6,7 --squares b7,g7,d4,e5,b2,g2 --out ik_hover.csv
+python src/policy/act_grasp/check_dataset.py local/act_grasp_v1 --ik-hover ik_hover.csv
+```
