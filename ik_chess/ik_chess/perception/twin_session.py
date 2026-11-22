@@ -1,6 +1,6 @@
 """A full probe session in the physics twin (dry run: nothing real moves). The arm leaves home, visits the planned wrist views over the planned (collision-checked)
 legs, observes through the MODELLED sensor (sim_eval.modelled_read) and comes home, all as MuJoCo physics with the pieces standing; every arm-vs-piece contact on
-every physics tick is recorded, and the pieces are compared before and after. Needs IK_WRIST_HW=1 at twin build time (the camera housing is in the model)."""
+every physics tick is recorded, and the pieces are compared before and after. The twin comes from housing_check.build_variant (measured or official housing); per-tick EXPLICIT distances (not contacts) are recorded for the housing and the arm."""
 from __future__ import annotations
 
 import time
@@ -11,21 +11,25 @@ from ik_chess import arm as _arm
 
 from . import sim_eval as SE
 from .probe_planner import Library, ProbePlanner, board_conf, update_with_read
+from .housing_check import ExplicitMonitor
 from .rig import Rig
 from .transit import TransitPlanner
 from .visibility import expected_vis_from, view_stats
 
 
 def usable_library(tw, lib: Library, max_size=800, per_square=6):
-    """Poses inside the executor's strict joint band (the library was sampled in the model's own range)."""
+    """Poses inside the twin's OWN joint limits (jlo/jhi: narrowed by the wrist-roll cap and the stop margins) and the executor's strict band; a library built for another hardware variant or
+    an older limit set is thereby safe to reuse (every leg to a pose is still planned and cleared against THIS twin's housing)."""
     lo, hi = tw.srv.strict_range
-    ok = np.flatnonzero(_arm.band_violation(lib.q, lo, hi) <= 0) if hasattr(_arm, "band_violation") and False else np.flatnonzero(((lib.q > lo[:5]) & (lib.q < hi[:5])).all(1))
+    lo, hi = np.maximum(lo[:5], tw.jlo[:5]), np.minimum(hi[:5], tw.jhi[:5])
+    ok = np.flatnonzero(((lib.q > lo) & (lib.q < hi)).all(1))
     return lib.subset(ok).prune(per_square=per_square, max_size=max_size)
 
 
 def run_session(tw, rig: Rig, lib: Library, board, seed=0, eta_fixed=0.05, eta_wrist=0.01, rho=0.0, target=0.99, max_rounds=10, log=print):
     mo, w, cl = tw.mo, tw.w, tw.mo.cl
-    assert len(cl.housing_g) > 0, "camera housing missing from the clearance model (IK_WRIST_HW=1 before building the twin)"
+    from .housing_check import assert_housing_covered
+    assert_housing_covered(tw)
     rng = np.random.default_rng(seed)
     tw._begin(np.asarray(_arm.HOME_Q, float).copy(), board)
     before = w.snapshot()
@@ -42,6 +46,8 @@ def run_session(tw, rig: Rig, lib: Library, board, seed=0, eta_fixed=0.05, eta_w
                 if a in arm_g and b in piece_g and d.contact.dist[i] < 0.0005:
                     contacts[(cl.pm.geom(a).name, piece_g[b])] = min(contacts.get((cl.pm.geom(a).name, piece_g[b]), 1.0), float(d.contact.dist[i]))
     tw.srv.hooks.append(hook)
+    mon = ExplicitMonitor(tw)
+    tw.srv.hooks.append(mon.hook)
     tp = TransitPlanner(tw)
     pl = ProbePlanner(rig, lib, target=target)
     t0 = time.time()
@@ -89,8 +95,9 @@ def run_session(tw, rig: Rig, lib: Library, board, seed=0, eta_fixed=0.05, eta_w
     mo.go_home()
     sim_s += tw.srv.t - t_sim
     tw.srv.hooks.remove(hook)
+    tw.srv.hooks.remove(mon.hook)
     knocked = w.knocked(before, ())
     out = dict(views=len(visited), contacts={f"{a}|{b}": d for (a, b), d in contacts.items()}, knocked=knocked, ticks=ticks[0], bc0=bc0, bc=board_conf(P),
-               exact=bool((P.argmax(1) == truth).all()), plan_wall_s=plan_s, sim_motion_s=sim_s, legs_planned=tp.n_planned, wall_s=time.time() - t0)
+               exact=bool((P.argmax(1) == truth).all()), plan_wall_s=plan_s, sim_motion_s=sim_s, legs_planned=tp.n_planned, wall_s=time.time() - t0, min_dist_mm=mon.report_mm(), min_dist_where={k: v[1] for k, v in mon.worst().items()})
     log(out)
     return out

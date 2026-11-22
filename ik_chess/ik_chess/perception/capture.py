@@ -395,6 +395,7 @@ def main(argv=None):
     s.add_argument("--lib", default=str(Path.home() / ".cache/claude-scratch/percep-probe/lib.npz"))
     s.add_argument("--coverage", default=None, help="cached coverage set (.npz); built and saved when absent")
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--variant", default="measured", choices=("measured", "official"), help="camera hardware in the twin")
     v = sub.add_parser("validate", help="validate every board_*.json under a directory with percep-model's capture_format")
     v.add_argument("root")
     sub.add_parser("procedure", help="print the operator procedure")

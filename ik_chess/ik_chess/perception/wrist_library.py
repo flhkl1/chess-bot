@@ -7,7 +7,7 @@ exactly as real/wrist_look.py does (twin scene frame -> real frame -> hand-eye m
 camera_intrinsics_wrist.json. Per pose and square: pixels per square (0 unless all 4 corners are in the frame and in front), the
 elevation of the viewing ray above the board plane and the range. Filters: floor/static/self collision from the planner's own
 Clearance, and a WORST-CASE piece check (every square holds a king-height cylinder, measured calib heights + margin) against the
-bounding spheres of every arm geom, because the pieces are what we do not know yet. IK_WRIST_HW=1 puts the camera housing in the model."""
+bounding spheres of every arm geom, because the pieces are what we do not know yet. The camera housing is in the model, in one of two variants (see housing_check.py)."""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +15,6 @@ import os
 import time
 from pathlib import Path
 
-os.environ.setdefault("IK_WRIST_HW", "1")
 os.environ.setdefault("MUJOCO_GL", "egl")
 import numpy as np  # noqa: E402
 
@@ -26,11 +25,11 @@ PIECE_MARGIN = 0.008       # m above the tallest piece the arm must stay (a piec
 SELF_MIN = 0.003
 
 
-def build_twin(rig: Rig):
-    from real.twin import Twin
-    tw = Twin(rig.cfg, rig.bm)
-    cl = tw.mo.cl
-    assert len(cl.housing_g) > 0, "wrist housing geoms missing: IK_WRIST_HW must be 1 at build time"
+def build_twin(rig: Rig, variant="measured"):
+    """Twin with the camera hardware of `variant` ('measured' = the team's housing, contype 0, explicit distances; 'official' = the hex-nut geoms) and every housing geom asserted to be in the clearance set."""
+    from .housing_check import build_variant
+    tw = build_variant(rig, variant)
+    assert len(tw.mo.cl.housing_g) > 0
     return tw
 
 
@@ -83,9 +82,10 @@ def main():
     ap.add_argument("--n", type=int, default=600000)
     ap.add_argument("--out", default=str(Path.home() / ".cache/claude-scratch/percep-probe/lib.npz"))
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--variant", default="measured", choices=("measured", "official"))
     a = ap.parse_args()
     rig = Rig.load()
-    tw = build_twin(rig)
+    tw = build_twin(rig, a.variant)
     rng = np.random.default_rng(a.seed)
     lo, hi = tw.jlo[:5], tw.jhi[:5]
     K, size = rig.wrist_K, rig.wrist_size

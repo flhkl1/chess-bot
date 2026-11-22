@@ -7,7 +7,6 @@ import os
 import time
 from pathlib import Path
 
-os.environ.setdefault("IK_WRIST_HW", "1")
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 import chess  # noqa: E402
 import mujoco  # noqa: E402
@@ -16,6 +15,7 @@ import numpy as np  # noqa: E402
 from ik_chess import arm as _arm  # noqa: E402
 
 from . import capture as C  # noqa: E402
+from .housing_check import ExplicitMonitor, build_variant
 from .probe_planner import Library  # noqa: E402
 from .rig import Rig  # noqa: E402
 from .transit import TransitPlanner  # noqa: E402
@@ -34,6 +34,8 @@ class SimIO:
         self.arm_g = set(self.cl.arm_g.tolist())
         self.piece_g = {int(g): n for n, gs in self.cl.piece_g.items() for g in gs}
         tw.srv.hooks.append(self._hook)
+        self.mon = ExplicitMonitor(tw)
+        tw.srv.hooks.append(self.mon.hook)
         self.truth = None
 
     def _hook(self, s):
@@ -64,6 +66,7 @@ class SimIO:
         tw.srv.wait(0.6)
         self.truth = np.array(truth)
         self.contacts.clear()
+        self.mon.reset()
         self.before = w.snapshot()
 
     # -- cameras ----------------------------------------------------------------------------------------------------------------------
@@ -121,14 +124,13 @@ class SimIO:
         self.mo.go_home()
 
     def check_clean(self):
-        return dict(contacts={f"{a}|{b}": d for (a, b), d in self.contacts.items()}, knocked=self.w.knocked(self.before, ()))
+        return dict(contacts={f"{a}|{b}": d for (a, b), d in self.contacts.items()}, knocked=self.w.knocked(self.before, ()), min_dist_mm=self.mon.report_mm())
 
 
 def run_sim(a):
     rig = Rig.load()
-    from real.twin import Twin
     t0 = time.time()
-    tw = Twin(rig.cfg, rig.bm)
+    tw = build_variant(rig, a.variant)
     io = SimIO(tw, rig)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
