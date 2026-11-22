@@ -103,6 +103,14 @@ class Session:
         lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
         plan, scale = retime(plan, lim, self.scale)
+        if self.cfg.clearance_aware_speed:
+            from .speedlaw import clearance_aware_retime
+            plan, rep_ = clearance_aware_retime(plan, self.twin.sag.gravity_torque, self.twin.points_of, self.cfg.speed_uncertainty)
+            self.out(f"  clearance-aware speed: slowest {rep_.min_rate:.2f}x, {100 * rep_.slowed_fraction:.0f}% of the plan slowed, {rep_.duration_before_s:.0f} s -> {rep_.duration_after_s:.0f} s; "
+                     f"{rep_.unsafe_static_ticks} ticks where the predicted droop alone (worst {rep_.worst_static_mm:.1f} mm) exceeds half the clearance")
+            self.event("speed_law", **{k: round(float(v), 3) for k, v in vars(rep_).items()})
+            if rep_.unsafe_static_ticks and self.cfg.speed_refuse_unsafe:
+                raise PlanFailed(f"predicted real droop exceeds half the planned clearance at {rep_.unsafe_static_ticks} ticks (worst {rep_.worst_static_mm:.1f} mm): no slowdown makes it safe")
         if scale < self.scale - 1e-9:
             self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
         self.replayer.scale = scale
