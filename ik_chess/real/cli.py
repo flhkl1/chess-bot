@@ -8,7 +8,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   plan            plan one move on the twin and print it                 --fen F --move e7e5
   hover-test      hover over squares (all 64 by default), never descending   [--execute]
   move            one robot move                                         --fen F --move e7e5 [--hover | --execute]
-  relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--execute]
+  relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--piece queen|Q|q] [--execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
   touch           touch-verify and refine board_model.json               [--execute]
   fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
@@ -176,6 +176,22 @@ def cmd_move(args):
         s.close()
 
 
+def _parse_piece(text):
+    """'queen' / 'white queen' / 'black pawn' / a FEN letter ('Q' white queen, 'q' black queen) -> (type, colour|None)."""
+    if not text:
+        return None, None
+    names = {"p": "pawn", "n": "knight", "b": "bishop", "r": "rook", "q": "queen", "k": "king"}
+    t = text.strip()
+    if len(t) == 1 and t.lower() in names:
+        return names[t.lower()], "white" if t.isupper() else "black"
+    words = t.lower().replace("_", " ").split()
+    colour = next((w for w in words if w in ("white", "black")), None)
+    typ = next((w for w in words if w in names.values()), None)
+    if typ is None:
+        sys.exit(f"--piece {text!r}: use pawn, knight, bishop, rook, queen or king (optionally 'white'/'black'), or a FEN letter")
+    return typ, colour
+
+
 def cmd_relocate(args):
     """Find a piece on the board with the two fixed cameras (YOLO boxes + the measured piece sizes, yolo_pieces.py)
     and move it to --to, grasping it where it actually stands (not at the square centre)."""
@@ -200,11 +216,32 @@ def cmd_relocate(args):
     for p in pieces:
         print(f"found {p['colour']} {p['piece']} on {p['square']}, {abs(p['offset_mm'][0]):.1f} / {abs(p['offset_mm'][1]):.1f} mm "
               f"off the square centre (YOLO side camera: {p['yolo']['diagonal'][0]} {p['yolo']['diagonal'][1]})")
-    cand = [p for p in pieces if args.frm in (None, p["square"])]
-    if len(cand) != 1:
-        sys.exit(f"{len(cand)} pieces match{' --from ' + args.frm if args.frm else ''}; overlays in {out}. "
-                 "Use --from SQUARE when several pieces are on the board.")
-    p = cand[0]
+    want_type, want_colour = _parse_piece(args.piece)
+    for flag, sq in (("--to", args.to), ("--from", args.frm)):  # a typo fails here, before anything moves
+        if sq is not None and sq not in chess.SQUARE_NAMES:
+            sys.exit(f"{flag} {sq!r} is not a square (a1 .. h8)")
+    cand = [p for p in pieces if args.frm in (None, p["square"]) and want_type in (None, p["piece"])
+            and want_colour in (None, p["colour"])]
+    if len(cand) == 1:
+        p = cand[0]
+    elif not cand and args.frm and want_type:
+        # the user named the square AND the piece: trust them over the detector (it can misname a piece, e.g. B for
+        # the queen at 15:17); grasp where the cameras saw something on that square, else at the square centre
+        on_sq = [q for q in pieces if q["square"] == args.frm]
+        if on_sq:
+            p = dict(on_sq[0], piece=want_type, colour=want_colour or on_sq[0]["colour"])
+            print(f"the cameras call the piece on {args.frm} a {on_sq[0]['colour']} {on_sq[0]['piece']}; "
+                  f"moving it as a {p['colour']} {want_type} (--piece)")
+        else:
+            c = pf.L.square_xy(args.frm) * 1000.0
+            p = dict(square=args.frm, piece=want_type, colour=want_colour or "white", centre_mm=[float(c[0]), float(c[1])])
+            print(f"WARNING: the cameras found nothing on {args.frm}: grasping a {p['colour']} {want_type} at the square "
+                  "centre (no measured offset)")
+    else:
+        what = " ".join(x for x in (want_colour, want_type) if x) or "piece"
+        sys.exit(f"{len(cand)} {what}s match{' on ' + args.frm if args.frm else ''} (found: "
+                 f"{', '.join(q['colour'] + ' ' + q['piece'] + ' ' + q['square'] for q in pieces) or 'nothing'}); "
+                 f"overlays in {out}. Name it with --from SQUARE (and --piece TYPE if the cameras misname it).")
     frm, to = chess.parse_square(p["square"]), chess.parse_square(args.to)
     if frm == to:
         sys.exit(f"the {p['piece']} is already on {args.to}")
@@ -570,7 +607,11 @@ def main(argv=None):
     p = sub.add_parser("move"); common(p); p.add_argument("--fen", required=True); p.add_argument("--move", required=True)
     p.set_defaults(f=cmd_move)
     p = sub.add_parser("relocate"); common(p); p.add_argument("--to", required=True)
-    p.add_argument("--from", dest="frm", default=None, help="the piece's square when several are on the board")
+    p.add_argument("--from", dest="frm", default=None,
+                   help="the square to pick from (default: wherever the cameras find the one piece)")
+    p.add_argument("--piece", default=None,
+                   help="which piece: queen, 'black pawn', or a FEN letter (Q = white queen, q = black); with --from it "
+                        "overrides the detected type, and lets an undetected piece be grasped at the square centre")
     p.add_argument("--frames", default=None, help="saved overhead.jpg / diagonal.jpg instead of grabbing")
     p.set_defaults(f=cmd_relocate)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
