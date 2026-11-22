@@ -20,10 +20,10 @@ def esc(s):
     return s.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’").replace("%", "\\%")
 
 
-def drawtext(lines, size=22, y0=12):
+def drawtext(lines, size=22, y0=12, x0=16):
     out = []
     for i, l in enumerate(lines):
-        out.append(f"drawtext=fontfile={FONT}:text='{esc(l)}':x=16:y={y0 + int(i * size * 1.4)}:fontsize={size}:fontcolor=white@0.96:borderw=2:bordercolor=black@0.85:shadowx=2:shadowy=2:shadowcolor=black@0.5")
+        out.append(f"drawtext=fontfile={FONT}:text='{esc(l)}':x={x0}:y={y0 + int(i * size * 1.4)}:fontsize={size}:fontcolor=white@0.96:borderw=2:bordercolor=black@0.85:shadowx=2:shadowy=2:shadowcolor=black@0.5")
     return ",".join(out)
 
 
@@ -41,6 +41,21 @@ def seg_filter(s):
     return v
 
 
+def label(txt, x, y, size=18):
+    return (f"drawtext=fontfile={FONT}:text='{esc(txt)}':x={x}:y={y}:fontsize={size}:fontcolor=white@0.9:borderw=2:bordercolor=black@0.85")
+
+
+def multi_cmd(s, p):
+    """Overhead (1312x738) + side camera rotated to portrait (608x1080, right column) + wrist camera (608x342, bottom left); captions over the overhead pane."""
+    d = (s["t1"] - s["t0"]) / s["speed"]
+    tr = f"trim=start={s['t0']}:end={s['t1']},setpts=(PTS-STARTPTS)/{s['speed']},fps={FPS}"
+    fc = (f"[0:v]{tr},scale=1312:738:flags=lanczos[ov];[1:v]{tr},transpose=1,scale=608:1080:flags=lanczos[sd];[2:v]{tr},scale=608:342:flags=lanczos[wr];"
+          f"[3:v][ov]overlay=0:0[a];[a][sd]overlay=1312:0[b];[b][wr]overlay=0:738,{drawtext(s['lines'], y0=760, x0=640)},{label('side camera', 1330, 1050)},{label('wrist camera', 16, 1050)},"
+          f"{label('overhead camera', 1150, 706)},format=yuv420p[v]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", s["src"], "-i", s["side"], "-i", s["wrist"], "-f", "lavfi", "-i", f"color=c=black:s=1920x1080:r={FPS}:d={d:.3f}",
+                    "-filter_complex", fc, "-map", "[v]", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-an", p], check=True)
+
+
 def card(lines, secs, out):
     vf = drawtext(lines, size=34, y0=470)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color=c=0x101010:s=1920x1080:r={FPS}:d={secs}", "-vf", vf + ",format=yuv420p",
@@ -56,8 +71,11 @@ try:
         p = os.path.join(tmp, "title.mp4"); card(spec["title"], 3, p); parts.append(p); t_out += 3
     for k, s in enumerate(spec["segments"]):
         p = os.path.join(tmp, f"s{k}.mp4")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", s["src"], "-filter_complex", seg_filter(s), "-map", "[v]", "-c:v", "libx264", "-crf", "18",
-                        "-preset", "veryfast", "-an", p], check=True)
+        if s.get("side"):
+            multi_cmd(s, p)
+        else:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", s["src"], "-filter_complex", seg_filter(s), "-map", "[v]", "-c:v", "libx264", "-crf", "18",
+                            "-preset", "veryfast", "-an", p], check=True)
         parts.append(p)
         if s.get("events"):                                         # video time of an event = t_run0 + event time; output time through the speed-up
             for line in open(s["events"]):
