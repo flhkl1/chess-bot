@@ -1,6 +1,6 @@
 """Re-plan the team's real games (robot = Black) on the housed stock-rig twin and measure each move the same way on ANY tree.
 
-usage: replan_games.py TREE GAME OUT.json     TREE = a checkout (ours, or the nov21-old tree); GAME in game1 ruy scandinavian qga
+usage: replan_games.py TREE GAME OUT.json [SAN,SAN]      TREE = a checkout (ours, or the nov21-old tree); GAME in game1 ruy scandinavian qga
 The measurement is independent of the planner under test: after each plan, the world is put back to the position before the move
 and the plan's ticks are replayed through MuJoCo kinematics: distances (mm) of the wrist-camera housing to the arm's own links,
 to the pieces (the pieces being moved excluded) and to the board; of the whole arm to the same pieces; wrist roll (deg); plan success,
@@ -36,8 +36,11 @@ tw = s.twin
 w = tw.w
 m = w.m
 rb = w.meta["robots"][0]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from clr_measure import measure  # noqa: E402
+import importlib.util  # noqa: E402
+_sp = importlib.util.spec_from_file_location("clr_measure", Path(__file__).resolve().parents[1] / "real" / "clr_measure.py")
+clr = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(clr)   # OUR measurement, whatever tree is under test
+measure = clr.measure
+ONLY = sys.argv[4].split(",") if len(sys.argv) > 4 else None
 
 toks = GAMES[game].split()
 board = chess.Board()
@@ -45,6 +48,8 @@ rows = []
 for i, san in enumerate(toks):
     mv = board.parse_san(san)
     if i % 2 == 0:
+        board.push(mv); continue
+    if ONLY and san not in ONLY:
         board.push(mv); continue
     b0 = board.copy()
     rep = s.robot_move(b0, mv)

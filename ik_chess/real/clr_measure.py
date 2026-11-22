@@ -1,4 +1,4 @@
-"""Planner-independent clearance measurement of one planned move on the twin (used by replan_games.py and probe_clearance.py).
+"""Planner-independent clearance measurement of one planned move on the twin (used by scripts/replan_games.py and tests/test_known_failures.py).
 
 measure(tw, plan, b0, mv) checks EVERY tick of plan.traj (the q_cmd stream the servos get) against the position before the move:
   nontarget_*  closest approach of any ARM geom to a piece that is not part of the move (excluded: the moved piece, the captured
@@ -84,7 +84,8 @@ def measure(tw, plan, b0, mv):
                     tb = (x, gname(g))
         ha = min([1000 * mujoco.mj_geomDistance(m, d, a, b, CAP, None) for a in mount for b in prox] or [CAP * 1000])
         hb = min([1000 * mujoco.mj_geomDistance(m, d, a, b, CAP, None) for a in mount for b in slab] or [CAP * 1000])
-        rows.append(dict(tick=k, phase=phases[k], non_mm=round(best[0], 2), piece=best[1], part=best[2], tgt_mm=round(tb[0], 2), tgt_part=tb[1],
+        pc = None if getattr(plan, 'clear_m', None) is None else float(np.asarray(plan.clear_m)[k]) * 1000
+        rows.append(dict(tick=k, phase=phases[k], plan_clear_mm=None if pc is None or not np.isfinite(pc) else round(pc, 2), non_mm=round(best[0], 2), piece=best[1], part=best[2], tgt_mm=round(tb[0], 2), tgt_part=tb[1],
                          h_arm=round(ha, 1), h_board=round(hb, 1)))
     wn = min(rows, key=lambda r: r["non_mm"]); wt = min(rows, key=lambda r: r["tgt_mm"])
     by = {}
