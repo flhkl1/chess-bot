@@ -76,7 +76,7 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
     # Planner convention (yaw 0): files run towards -X. The model's files direction fixes the yaw for either colour.
     phi = np.degrees(np.arctan2(bm.files_dir[1], bm.files_dir[0]))
     yaw = float((phi - 180.0 + 180.0) % 360.0 - 180.0)
-    base = layout_for(sq, arm, robot_white=(robot_color == "white"))
+    base = layout_for(sq, arm, robot_white=(robot_color == "white"), **({"piece_set": setup["piece_set"]} if "piece_set" in setup else {}))     # the fit check runs on the set actually used (never rescaled: #146)
     kw = dict(center=(bm.center_mm[0] / 1000.0, bm.center_mm[1] / 1000.0), yaw_deg=yaw,
               board_thick=bm.top_surface_z_mm / 1000.0,
               border=(bm.border_mm / 1000.0 if bm.border_mm else base.border),
