@@ -73,10 +73,10 @@ def model_driver(q0, load_pct=None, **kw):
 
 
 # ---- direction-dependent standing lag (fitted on the team's 15:47 and 16:01 relocate runs, scripts/nov21_servo_dyn_fit.py) -------------------------------------------------------------------------------
-# lag = cmd - measured, per joint: lag = g_dir * tau_gravity + a_dir * v. Moving DOWN (v < 0) the gravity gain is 2-2.4x the one for moving UP (lift 4.5 vs 2.0, elbow 4.7 vs 1.9, wrist 3.7 vs 2.0 deg per N m) and the mean
+# lag = cmd - measured, per joint: lag = g_dir * tau_gravity + a_dir * v. Moving DOWN (v < 0) the gravity gain is 2.2-2.5x the one for moving UP (lift 4.3 vs 2.0, elbow 5.1 vs 2.05, wrist 6.6 vs 2.8 deg per N m) and the mean
 # lag is -3.0 deg (lift, elbow): the arm sits BEYOND the command on the gravity side after a downward move (the overshoot that dragged the queen), while after an upward move it sits at the command.
-DIR_GAIN = {1: (2.01, 4.54), 2: (1.88, 4.70), 3: (2.03, 3.68)}          # joint -> (up, down) deg per N m
-DIR_TAU = {1: (0.081, 0.105), 2: (0.067, 0.091), 3: (0.080, 0.080)}       # joint -> (up, down) s
+DIR_GAIN = {1: (1.99, 4.33), 2: (2.05, 5.09), 3: (2.80, 6.56)}          # joint -> (up, down) deg per N m; REFIT 2026-11-21 on 16 committed runs (incl. the 18:15 leave-home): rms residual 0.4-1.0 deg, mean lag moving down -2.8 (lift), -2.9 (elbow), -1.6 (flex)
+DIR_TAU = {1: (0.077, 0.099), 2: (0.064, 0.083), 3: (0.077, 0.074)}       # joint -> (up, down) s
 
 
 def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
