@@ -395,6 +395,16 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   this time BEFORE the arm: the detector on the 15:24 / 15:32 / 15:36 logs (contact -1.25 / -1.55 / none), and the
   real Qa2 plan streamed through the replayer to a mock gripper fitted to the logs (late start, lag, contact -1.4,
   pad compression 0.22 deg/deg): contact -1.5, held at -2.5 for the carry, released at a2; with no piece it aborts.
+- The release pulled the piece off centre (Jack, after 15:47 and 16:01). Logs: right after the jaw opened, the
+  planner's retreat (the place column reversed, re-tilting, DEFERRED and blended into the way home) dipped the TCP
+  ~7 mm, and gravity made the P=16 arm overshoot downward by ~10 mm more (elbow +3.7 deg past the command), 8 mm
+  sideways: the jaw swept back through the queen. `RecSkills.place` (real arm only): from the actual release pose,
+  slide the fixed pad 3 mm away from the piece (`RELEASE_SLIDE`), then straight up at the release tilt as its own
+  segment. Twin: d5-a2, a2-d5, d5-a1, e7-e5, d5-h8 dip 0.0-0.3 mm (was 7-8 mm); g2 still falls back to the column.
+  A first version re-solved the release pose at the plan's nominal tilt (8 vs the real 16 deg) and flipped the arm's
+  configuration (wrist flex 131 deg); the safety check refused it in the twin.
+- `confirm_real: false` in `calib/ik_real.json` (Jack): `--execute` is the go-ahead, no typed confirmation, and at
+  the end torque stays on (holding the rest pose) instead of a release prompt.
 - Near-misses on the way: the arm put back on its rest by hand sat 4.4 / 3.2 deg off the parking pose (base); the
   planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
   off (a small checked joint move).

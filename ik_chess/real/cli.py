@@ -94,7 +94,10 @@ def build(args, need_arm=False) -> Session:
         mode = FULL if args.execute else DRY
     driver = rig = rec = hw = cam_model = None
     if mode != DRY:
-        confirm_real(mode, min(cfg.time_scale, 0.25) if args.slow else cfg.time_scale)
+        if cfg.confirm_real:
+            confirm_real(mode, min(cfg.time_scale, 0.25) if args.slow else cfg.time_scale)
+        else:                    # this rig: --execute is the go-ahead (Jack, 2026-11-21); still show the e-stop keys
+            banner(mode, min(cfg.time_scale, 0.25) if args.slow else cfg.time_scale)
         from .driver import LeRobotDriver, Units
         units = Units.from_config(cfg)
         hw = units.joint_limits_rad()

@@ -41,7 +41,8 @@ class Config:
     track_tol_deg: float = 10.0            # |measured - commanded| above this for track_time_s aborts
     track_time_s: float = 0.6
     grip_squeeze_deg: float = 1.0          # replay: once the jaw meets a piece, hold it this far past contact (gentle)
-    hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose (0 = off)
+    hold_correction_deg: float = 4.0
+    confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque       # replay: max droop correction per joint while the plan holds a pose (0 = off)
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0
     grip_stall_margin_rad: float = 0.025   # grasp check: holding if the jaw stops above min(planned squeeze + this, halfway to the closing command)
