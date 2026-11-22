@@ -594,12 +594,12 @@ class Motion:
         Tg = np.eye(4)
         Tg[:3, :3], Tg[:3, 3] = self.kin.d.xmat[gb].reshape(3, 3), self.kin.d.xpos[gb]
         cog_w = (Tg @ self.rel @ cog_p)[:3]
-        from .scene import jaw_mu
         from .timelaw import slip_limits
-        axis_a = slip_limits(typ + "_low", jaw_mu()) if self.gh_bias < -0.008 else None        # the castle rook's low grasp on the flared base has its own measured row
+        mu_ = self.w.jaw_mu                                                                   # this world's pad friction
+        axis_a = slip_limits(typ + "_low", mu_) if self.gh_bias < -0.008 else None        # the castle rook's low grasp on the flared base has its own measured row
         if axis_a is None:
-            axis_a = slip_limits(typ, jaw_mu())
-        return HeldPiece(typ=typ, axis_a=axis_a, mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, 
+            axis_a = slip_limits(typ, mu_)
+        return HeldPiece(typ=typ, mu=mu_, axis_a=axis_a, mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, 
                          board_top=self.w.L.board_top)
 
     def _emit(self, typ, piece=None, sq=None, text=""):

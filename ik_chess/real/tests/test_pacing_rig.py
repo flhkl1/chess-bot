@@ -241,3 +241,65 @@ def test_real_arm_release_never_dips_until_the_jaw_clears_the_piece(rig, case):
     for i0, i1 in wins:
         z = np.array([tw.kin.fk(q[:5])[0][2] for q in traj[i0:i1 + 1]])
         assert z.min() > z[0] - 0.0001, f"the TCP dips {1000 * (z[0] - z.min()):.2f} mm after the release (ticks {i0}-{i1})"
+
+
+def test_jaw_friction_is_per_world_two_worlds_with_different_mu_keep_their_own():
+    """Process-global env state leaked pad friction between twins and tests. The value is a per-world parameter (scene.build -> SimWorld.jaw_mu -> the jaw geoms and the time law's slip limits)."""
+    import mujoco
+    tw1, _ = _twin_with_mu(0.3)
+    tw2, _ = _twin_with_mu(0.8)
+    tw3, _ = _twin_with_mu(0.5)
+
+    def jaw_mu_of(tw):
+        m = tw.w.m
+        vals = {round(float(m.geom_friction[g][0]), 6) for g in range(m.ngeom) if m.geom_contype[g] > 0 and "jaw" in m.body(m.geom_bodyid[g]).name}
+        return vals
+    assert tw1.w.jaw_mu == 0.3 and tw2.w.jaw_mu == 0.8 and tw3.w.jaw_mu == 0.5
+    assert jaw_mu_of(tw1) == {0.3} and jaw_mu_of(tw2) == {0.8} and jaw_mu_of(tw3) == {0.5}
+    assert "IK_JAW_MU" not in os.environ
+    # the time law of each world uses its own mu
+    for tw in (tw1, tw2):
+        typ_name = next(n for n in tw.w.names if tw.w.typ[n] == "P")
+        tw.mo.held = typ_name
+        tw.mo.rel = np.eye(4)
+        hp = tw.mo._held_info()
+        assert hp.mu == tw.w.jaw_mu
+
+
+def _twin_with_mu(mu):
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.setup["jaw_mu"] = mu
+    bm = load_model(str(ROOT / "calib" / "board_model.json"))
+    return Session(cfg, bm, DRY, out=lambda *a, **k: None).twin, bm
+
+
+def test_session_starting_from_a_rest_4_deg_off_the_stored_pose_leaves_and_returns_without_pushing_past_it():
+    """The real arm rests 3-4 deg off the stored parking pose between sessions (17:55: the elbow rested 4.2 deg short, the snap onto the stored pose pushed it into whatever held it). The parking pose is the MEASURED rest
+    at session start: the planner leaves from it, returns to it, and never plans a pose beyond it toward the stop."""
+    import chess
+    from real.cli import adopt_measured_rest
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    stored = np.radians(np.asarray(cfg.home_q_deg, float))
+    probe = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None).twin
+    lo, hi = probe.srv.strict_range
+    toward_stop = np.where(np.abs(stored[:5] - lo) < np.abs(stored[:5] - hi), -1.0, 1.0)          # the nearer limit of each joint
+    rest = stored.copy()
+    rest[:5] = stored[:5] - toward_stop * np.radians(4.0)                                          # 4 deg off the stored pose, on the interior side
+    adopt_measured_rest(cfg, rest, out=lambda *a, **k: None)
+    assert np.allclose(np.radians(cfg.home_q_deg)[:5], rest[:5], atol=1e-6)
+    s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    tw = s.twin
+    board = chess.Board()
+    leave = tw.plan_leave_home(rest.copy(), board)
+    assert leave.ok, leave.why
+    assert np.abs(np.asarray(leave.traj)[0][:5] - rest[:5]).max() < 1e-3, "the plan does not start from the measured rest"
+    back = tw.plan_go_home(s.ready.copy(), board)
+    assert back.ok, back.why
+    end = np.asarray(back.traj)[-1][:5]
+    assert np.abs(end - rest[:5]).max() < np.radians(0.3), f"the arm returns {np.degrees(np.abs(end - rest[:5]).max()):.2f} deg from where it started"
+    beyond = (np.asarray(back.traj)[:, :5] - rest[:5]) * toward_stop                               # > 0 = past the measured rest, toward the stop
+    assert beyond.max() < np.radians(0.3), f"the return plan goes {np.degrees(beyond.max()):.2f} deg past the rest toward the stop"

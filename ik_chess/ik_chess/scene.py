@@ -206,7 +206,7 @@ def _add_spring(spec):
     springviz.add_print_features(spec, m, d)
 
 
-def _tweak_arm(child, arm="short"):
+def _tweak_arm(child, arm="short", mu=None):
     spec = child
     a_ = arm_name(arm)
     if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
@@ -215,7 +215,7 @@ def _tweak_arm(child, arm="short"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
             if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
-                gm.friction = [jaw_mu(), 0.08, 0.002]
+                gm.friction = [jaw_mu() if mu is None else float(mu), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
@@ -246,7 +246,7 @@ def _tweak_arm(child, arm="short"):
     wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
 
 
-def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut"):
+def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
     """-> (MjModel, meta). One arm per entry of layout.robots (names prefixed r0_, r1_). meta['piece_start'] maps body
     name -> start square | None; meta['robots'][k] has the joint/actuator/body ids of robot k."""
     apply_joint_limits(arm)
@@ -261,7 +261,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child, arm)
+        _tweak_arm(child, arm, jaw_mu_)
         cb = next(b for b in child.bodies if b.name == "base")
         q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
         if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz
@@ -413,5 +413,5 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            gbody=model.body(pf + "gripper").id, jbody=model.body(pf + "moving_jaw_so101_v1").id,
                            site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
                            shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist"))
-    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm)
+    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta
