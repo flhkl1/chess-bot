@@ -327,3 +327,22 @@ def test_planner_checks_the_servo_model_predicted_path_next_to_the_commanded_one
     assert plan.clear_pred_m is not None and np.isfinite(plan.clear_pred_m).sum() > 100
     both = np.isfinite(plan.clear_pred_m) & np.isfinite(plan.clear_m)
     assert (np.abs(plan.clear_pred_m[both] - plan.clear_m[both]) > 1e-4).any(), "the predicted path is not different from the commanded one"
+
+
+def test_rook_carry_h8_to_f8_with_the_wrist_housing_never_touches_the_arm(monkeypatch):
+    """The team's real game 1: carrying the rook h8 -> f8 the wrist camera housing pressed into the shoulder housing (roll 0 -> +2.08, abort at a 17 deg tracking error). Rank 8 is right in front of the base. The planner's
+    clearance now checks the arm against itself, housing included (+5 mm): the move is replanned or refused, and no tick has the distal arm within 0 mm of the proximal links."""
+    monkeypatch.setenv("IK_WRIST_HW", "1")
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    tw = s.twin
+    board = chess.Board("rnbqk2r/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1")
+    plan = tw.plan_move(board, chess.Move.from_uci("h8f8"), s._sim_q.copy(), None)
+    if not plan.ok:
+        return                                                        # refused is acceptable: it never moves into the arm
+    tw._begin(s._sim_q.copy(), board)
+    d = min(tw.mo.cl.self_dist(q) for q in np.asarray(plan.traj)[::4])
+    assert d > 0.0, f"the housing / distal arm comes {1000 * d:.1f} mm from the proximal links (negative = touching)"
+    assert np.degrees(np.asarray(plan.traj)[:, 4]).max() < 120.0, "the wrist roll swings to the housing's dangerous side"

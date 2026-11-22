@@ -84,6 +84,9 @@ def _os_env(k, d):
     return _os_mod.environ.get(k, d)
 
 
+SELF_COLLISION = __import__("os").environ.get("IK_SELF_COLLISION", "1") == "1"       # arm-vs-arm clearance (housing included) in every path check
+
+
 class Clearance:
     def __init__(self, w: SimWorld, k=0, margin=0.02):
         self.w = w
@@ -117,6 +120,14 @@ class Clearance:
                 b = int(m.body_parentid[b])
             if b == roll_b:
                 self.distal_g.append(int(g))
+        # ARM-vs-ARM: the distal geoms (gripper, jaws, wrist housing / camera: everything from the wrist-roll body down) against the proximal links (base, shoulder, upper arm, forearm), except the wrist-flex link they hang from. The planner never
+        # checked the arm against itself: the team's real game 1 pressed the wrist camera housing into the shoulder housing (rank 8, arm folded tight) and aborted at a 17 deg tracking error.
+        parent_b = int(m.body_parentid[roll_b])
+        dist_set = set(self.distal_g)
+        self.proximal_g = [int(g) for g in self.arm_g if int(g) not in dist_set and int(m.geom_bodyid[g]) != parent_b]
+        self._dist_s, self._prox_s = set(self.distal_g), set(self.proximal_g)
+        self.housing_g = {g for g in self.distal_g if any(k in (m.geom(g).name or "") for k in ("wristhw", "wristmount", "camera", "cam"))}
+        self.self_margin = float(__import__("os").environ.get("IK_SELF_EXTRA_MM", "5")) / 1000.0        # extra margin on the housing (a camera on one side of the jaws: bigger than its box)
         self._fdist = np.zeros(6)
 
     def floor_clear(self, pd_data, detail=False):
@@ -164,6 +175,12 @@ class Clearance:
             g1, g2 = int(c.geom1[i]), int(c.geom2[i])
             if (g1 in hg and g2 in sg) or (g2 in hg and g1 in sg):
                 continue          # the held piece resting on the board/tray surface is not a collision
+            if SELF_COLLISION and ((g1 in self._dist_s and g2 in self._prox_s) or (g2 in self._dist_s and g1 in self._prox_s)):
+                dd = float(c.dist[i]) - (self.self_margin if (g1 in self.housing_g or g2 in self.housing_g) else 0.0)
+                if dd < best:
+                    best = dd
+                    who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name, self.pm.body(self.pm.geom_bodyid[g2]).name)
+                continue
             if (g1 in A and g2 in B) or (g2 in A and g1 in B):
                 if float(c.dist[i]) < best:
                     best = float(c.dist[i])
@@ -175,6 +192,22 @@ class Clearance:
                 best, who = fd, ("floor", "", fwho or "", "floor")
         return (best, who) if detail else best
 
+
+    def self_dist(self, q6):
+        """Smallest arm-vs-arm distance (m): distal geoms (housing with its extra margin) against the proximal links, at joint angles q6; 1.0 when nothing is within the collision margin."""
+        pd = self.pd
+        pd.qpos[:] = self.w.d.qpos
+        for a, v in zip(self.rb["qadr"], q6):
+            pd.qpos[a] = v
+        mujoco.mj_kinematics(self.pm, pd)
+        mujoco.mj_collision(self.pm, pd)
+        best = 1.0
+        c = pd.contact
+        for i in range(pd.ncon):
+            g1, g2 = int(c.geom1[i]), int(c.geom2[i])
+            if (g1 in self._dist_s and g2 in self._prox_s) or (g2 in self._dist_s and g1 in self._prox_s):
+                best = min(best, float(c.dist[i]) - (self.self_margin if (g1 in self.housing_g or g2 in self.housing_g) else 0.0))
+        return best
 
     def head_min(self, q6, name, z_max, yaws):
         """Grasp quality for a knight whose facing is only known up to a prior (it faces the opponent, +-tolerance; never the simulator's true yaw): the worst case over the
