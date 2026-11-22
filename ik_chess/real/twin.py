@@ -44,6 +44,7 @@ class Plan:
     result: MoveResult | None = None
     plan_s: float = 0.0
     refined: dict = field(default_factory=dict)
+    clear_pred_m: np.ndarray | None = None  # planned clearance of the servo-model-PREDICTED path (droop + lag), per tick; None unless cfg.predicted_clearance
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
     kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
@@ -183,13 +184,17 @@ class Twin:
             self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
             self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
+        if getattr(cfg, "predicted_clearance", False):
+            from .servo_model import predicted_measured
+            self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque)
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
         self.rec_clr: list = [np.nan]
+        self.rec_clr_pred: list = [np.nan]
         self.rec_kind: list = ["move"]
-        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move"))))
+        self.srv.hooks.append(lambda s: (self.rec.append(s.q_cmd.copy()), self.rec_clr.append(getattr(s, "cur_clr", np.nan)), self.rec_kind.append(getattr(self.mo, "_kind", "move")), self.rec_clr_pred.append(getattr(s, "cur_clr_pred", np.nan))))
         self.player = Player(self.w, self.mo, mode="wrist", refiner=self._refiner)
         self._offsets: dict = {}
         m = self.w.m
@@ -341,11 +346,13 @@ class Twin:
         self.srv.set_pose(q_start)
         self.rec.clear()
         self.rec_clr[:] = []
+        self.rec_clr_pred[:] = []
         self.rec_kind[:] = []
         self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
         self.rec.append(self.srv.q_cmd.copy())
         self.rec_clr.append(np.nan)
+        self.rec_clr_pred.append(np.nan)
         self.rec_kind.append("move")
         self.mo.held = None
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
@@ -358,6 +365,8 @@ class Twin:
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
         if len(self.rec_kind) == len(self.rec):
             plan_.kinds = list(self.rec_kind)
+        if getattr(self.cfg, "predicted_clearance", False) and len(self.rec_clr_pred) == len(self.rec):
+            plan_.clear_pred_m = np.array(self.rec_clr_pred, float)
         return plan_
 
     # -- poses -----------------------------------------------------------------------------------

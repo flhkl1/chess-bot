@@ -308,3 +308,22 @@ def test_session_starting_from_a_rest_4_deg_off_the_stored_pose_leaves_and_retur
     assert beyond_leave.max() < np.radians(0.1), f"leaving the rest the plan first goes {np.degrees(beyond_leave.max()):.2f} deg toward the stop"
     dist_to_stop = np.where(toward_stop[1:4] < 0, np.asarray(back.traj)[:, 1:4] - lo[1:4], hi[1:4] - np.asarray(back.traj)[:, 1:4])
     assert dist_to_stop.min() > np.radians(2.9), f"{np.degrees(dist_to_stop.min()):.2f} deg from a stop"
+
+
+def test_planner_checks_the_servo_model_predicted_path_next_to_the_commanded_one():
+    """Real droop and lag: the arm does not follow the commanded path near pieces. With `predicted_clearance` the plan carries the clearance of the predicted path per tick, computed by the same collision check."""
+    import chess
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    cfg.predicted_clearance = True
+    tw = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None).twin
+    board = chess.Board(FEN)
+    q0 = np.asarray(tw.ready_q())
+    plan = tw.plan_move(board, chess.Move.from_uci("e7e5"), q0, None) if False else None
+    s_ = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None)
+    plan = s_.twin.plan_move(board, chess.Move.from_uci("g8f6"), s_._sim_q.copy(), None)
+    assert plan.ok, plan.why
+    assert plan.clear_pred_m is not None and np.isfinite(plan.clear_pred_m).sum() > 100
+    both = np.isfinite(plan.clear_pred_m) & np.isfinite(plan.clear_m)
+    assert (np.abs(plan.clear_pred_m[both] - plan.clear_m[both]) > 1e-4).any(), "the predicted path is not different from the commanded one"
