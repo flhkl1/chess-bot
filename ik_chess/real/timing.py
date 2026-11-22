@@ -117,106 +117,109 @@ def guard_trace(traj, dt, kinds, clear, twin, prm: TimingParams, i0=0):
 
 def retime_plan(plan, twin, prm: TimingParams, log=None):
     """-> (plan2, report). plan2 has the same path, the same checkpoints (re-indexed), `clear_m` / `kinds` resampled; scale 1.0 is the right replay scale for it.
-    report: per segment dict(kind, i0, i1, T_old, T_new, binding)."""
+    report: per segment dict(kind, i0, i1, T_old, T_new, binding), plus `report[-1]['guards']`-style whole-plan closed-loop passes in `plan2.timing_passes` is NOT stored on the plan: see report entry kind 'summary'.
+    The closed loop runs on the WHOLE new stream (the servo model's direction state and droop carry across segments, which a per-segment check missed): the stretches whose predicted guard deviation exceeds
+    `guard_target` of the limit are slowed in proportion and the plan is rebuilt, up to `refine_iters` times."""
     traj = np.asarray(plan.traj, float)
     if len(traj) < 2:
         return plan, []
     dt = plan.dt
     tm = twin.w.srv._torque_model()
-    kin = twin.kin
-    fk = kin.fk
-    vmax6 = np.where(np.asarray(prm.vmax, float) > 0, np.asarray(prm.vmax, float), prm.max_speed)
-    vmax6 = np.append(vmax6, 3.0) * prm.speed_margin
+    fk = twin.kin.fk
+    caps = np.append(np.where(np.asarray(prm.vmax, float) > 0, np.asarray(prm.vmax, float), prm.max_speed), 3.0)
+    vmax6 = caps * prm.speed_margin
     clear = getattr(plan, "clear_m", None)
     kinds = getattr(plan, "kinds", None)
     segs = _segments(traj)
-    rows_new, src_old, report = [traj[0].copy()], [0.0], []      # src_old: continuous old row index each new row came from
-    t_old_total = t_new_total = 0.0
-    for kind, i0, i1 in segs:
-        seg = traj[i0:i1 + 1]
-        T_old = (i1 - i0) * dt
-        if kind == "hold":
-            T = max(T_old * prm.hold_scale, prm.min_hold_s) if T_old > 0 else 0.0
-            n = max(1, int(round(T / dt)))
-            for m in range(1, n + 1):
-                rows_new.append(seg[-1].copy()); src_old.append(min(i0 + (i1 - i0) * m / n, i1))
-            report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=n * dt, binding=None))
-        elif kind == "jaw":
-            T = T_old / prm.jaw_scale
-            n = max(1, int(round(T / dt)))
-            for m in range(1, n + 1):
-                f = i0 + (i1 - i0) * m / n
-                a = int(np.floor(f)); b = min(a + 1, i1); w = f - a
-                rows_new.append(traj[a] * (1 - w) + traj[b] * w); src_old.append(f)
-            report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=n * dt, binding=None))
-        else:
-            dq = np.abs(np.diff(seg, axis=0))
-            S = np.concatenate([[0.0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
-            keep = np.concatenate([[True], np.diff(S) > 1e-9])
-            sp = PchipInterpolator(S[keep], seg[keep], axis=0)
-            kd = (kinds[i0] if kinds is not None else None)
-            kd = kd if kd in ("retreat", "press") else None
-            cl = None if clear is None else np.asarray(clear, float)
+    mults = {}                                           # arm segment index -> speed multiplier over that segment's path coordinate S (<= 1)
+    Ss = {}
+    passes = []
 
-            def bound_m_at(s_, S=S, cl=cl, i0=i0, kinds=kinds):
-                """The allowed deviation (m) at path position s_: the replayer's own guard limits (replay.py) x a safety fraction. Free space (kind move / park): the stall guard. Near pieces: max(near floor, half the planned clearance), at most the stall guard."""
-                i = int(np.clip(np.interp(s_, S, np.arange(len(S))) + i0, 0, len(traj) - 1))
-                near = kinds is not None and kinds[i] not in ("move", "park")
-                if not near:
-                    return prm.free_safety * prm.stall_mm / 1000.0
-                c = 1e3
-                if cl is not None:
-                    w = cl[max(0, i - 10):i + 11]
-                    w = w[np.isfinite(w)]
-                    if len(w):
-                        c = 1000.0 * float(w.min())
-                return prm.near_safety * min(prm.stall_mm, max(prm.near_floor_mm, 0.5 * c)) / 1000.0
-            fn = _servo_dev_fn(twin.points_of, prm.tau, bound_m_at, 1.0, prm.uncertainty_mm / 1000.0)
-            caps = np.append(np.where(np.asarray(prm.vmax, float) > 0, np.asarray(prm.vmax, float), prm.max_speed), 3.0)
-            mult = np.ones(len(S))
-            v6 = vmax6.copy()
-            refine = []
-            for it in range(prm.refine_iters + 1):
-                fn_it = (lambda qq, dq_, P_, s_, fn=fn, mult=mult: fn(qq, dq_, P_, s_) * np.interp(s_, S, mult))
-                t, q, info = timelaw.plan(sp, float(S[-1]), tm, fk, v6, held=None, clear_fn=None, dt=dt, kind=kd, acc_max=prm.acc_max, vcap_fn=fn_it)
-                q = np.asarray(q, float)
-                dn_ = np.abs(np.diff(q, axis=0))
-                Sn_ = np.concatenate([[0.0], np.cumsum(dn_[:, :5].max(1) + 0.3 * dn_[:, 5])])
-                Sn_ = Sn_ * (S[-1] / max(Sn_[-1], 1e-12))
-                done = True
-                pk = dn_[:, :5].max(0) / dt                                  # the per-tick speed the safety layer will measure: never above the cap (the smoothing overshoots the target a little)
-                over = pk > caps[:5] * 0.9995
-                if over.any():
-                    v6[:5] = np.where(over, v6[:5] * caps[:5] / pk * 0.99, v6[:5]); done = False
-                src_ = i0 + np.interp(Sn_, S, np.arange(len(S)))
-                ix_ = np.clip(np.round(src_).astype(int), 0, len(traj) - 1)
-                kinds_n = None if kinds is None else [kinds[j] for j in ix_]
-                clear_n = None if clear is None else np.asarray(clear)[ix_]
-                gi, hp_, lim_ = guard_trace(q, dt, kinds_n, clear_n, twin, prm)
-                bad = hp_ > prm.guard_target * lim_
-                refine.append(dict(it=it, over_ticks=int(bad.sum()), worst_margin_mm=round(float((lim_ - hp_).min()), 1), T=round(float(t[-1]), 2)))
-                if bad.any():
-                    done = False
-                    w = max(0.05 * float(S[-1]), 0.03)
-                    for k_ in np.flatnonzero(bad):
-                        r_ = float(np.clip(prm.guard_target * lim_[k_] / hp_[k_], 0.3, 1.0))
-                        m_ = np.abs(S - Sn_[gi[k_]]) <= w
-                        mult[m_] = np.minimum(mult[m_], r_)
-                if done:
-                    break
-            # new rows: q at t = dt, 2dt, ...; the old (continuous) row index of each: invert s(t) through the arclength
-            q = np.asarray(q, float)
-            rows_new.extend(q[m] for m in range(1, len(q)))
-            dn = np.abs(np.diff(q, axis=0))
-            Sn = np.concatenate([[0.0], np.cumsum(dn[:, :5].max(1) + 0.3 * dn[:, 5])])           # arclength of the new rows, to find where on the old rows each came from
-            Sn = Sn * (S[-1] / max(Sn[-1], 1e-12))
-            src_old.extend(list(i0 + np.interp(Sn[1:], S, np.arange(len(S)))))
-            report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=float(t[-1]), binding=info.get("binding"), refine=refine, rec_kind=kd, torque_util=info.get("torque_util"), T_bangbang=info.get("T_bangbang")))
-    new = np.asarray(rows_new)
-    src = np.asarray(src_old)
-    idx = np.clip(np.round(src).astype(int), 0, len(traj) - 1)
-    ck = [(int(np.argmin(np.abs(src - c[0]))), c[1], c[2]) for c in plan.checkpoints]
-    plan2 = replace(plan, traj=new, dt=dt, checkpoints=ck,
-                    clear_m=None if clear is None else np.asarray(clear)[idx],
-                    kinds=None if kinds is None else [kinds[j] for j in idx])
+    def build():
+        rows_new, src_old, report = [traj[0].copy()], [0.0], []      # src_old: continuous old row index each new row came from
+        seg_of, S_of = [-1], [0.0]
+        for si, (kind, i0, i1) in enumerate(segs):
+            seg = traj[i0:i1 + 1]
+            T_old = (i1 - i0) * dt
+            if kind == "hold":
+                T = max(T_old * prm.hold_scale, prm.min_hold_s) if T_old > 0 else 0.0
+                n = max(1, int(round(T / dt)))
+                for m in range(1, n + 1):
+                    rows_new.append(seg[-1].copy()); src_old.append(min(i0 + (i1 - i0) * m / n, i1)); seg_of.append(-1); S_of.append(0.0)
+                report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=n * dt, binding=None))
+            elif kind == "jaw":
+                T = T_old / prm.jaw_scale
+                n = max(1, int(round(T / dt)))
+                for m in range(1, n + 1):
+                    f = i0 + (i1 - i0) * m / n
+                    a = int(np.floor(f)); b = min(a + 1, i1); w = f - a
+                    rows_new.append(traj[a] * (1 - w) + traj[b] * w); src_old.append(f); seg_of.append(-1); S_of.append(0.0)
+                report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=n * dt, binding=None))
+            else:
+                dq = np.abs(np.diff(seg, axis=0))
+                S = np.concatenate([[0.0], np.cumsum(dq[:, :5].max(1) + 0.3 * dq[:, 5])])
+                keep = np.concatenate([[True], np.diff(S) > 1e-9])
+                sp = PchipInterpolator(S[keep], seg[keep], axis=0)
+                kd = (kinds[i0] if kinds is not None else None)
+                kd = kd if kd in ("retreat", "press") else None
+                cl = None if clear is None else np.asarray(clear, float)
+                mult = mults.setdefault(si, np.ones(len(S)))
+
+                def bound_m_at(s_, S=S, cl=cl, i0=i0, kinds=kinds):
+                    """The allowed deviation (m) at path position s_: the replayer's own guard limits (replay.py) x a safety fraction. Free space (kind move / park): the stall guard. Near pieces: max(near floor, half the planned clearance), at most the stall guard."""
+                    i = int(np.clip(np.interp(s_, S, np.arange(len(S))) + i0, 0, len(traj) - 1))
+                    near = kinds is not None and kinds[i] not in ("move", "park")
+                    if not near:
+                        return prm.free_safety * prm.stall_mm / 1000.0
+                    c = 1e3
+                    if cl is not None:
+                        w = cl[max(0, i - 10):i + 11]
+                        w = w[np.isfinite(w)]
+                        if len(w):
+                            c = 1000.0 * float(w.min())
+                    return prm.near_safety * min(prm.stall_mm, max(prm.near_floor_mm, 0.5 * c)) / 1000.0
+                fn = _servo_dev_fn(twin.points_of, prm.tau, bound_m_at, 1.0, prm.uncertainty_mm / 1000.0)
+                v6 = vmax6.copy()
+                for it in range(4):                                         # the per-tick speed the safety layer will measure must not exceed any cap: the smoothing overshoots the target a little
+                    fn_it = (lambda qq, dq_, P_, s_, fn=fn, mult=mult, S=S: fn(qq, dq_, P_, s_) * np.interp(s_, S, mult))
+                    t, q, info = timelaw.plan(sp, float(S[-1]), tm, fk, v6, held=None, clear_fn=None, dt=dt, kind=kd, acc_max=prm.acc_max, vcap_fn=fn_it)
+                    q = np.asarray(q, float)
+                    dn = np.abs(np.diff(q, axis=0))
+                    pk = dn[:, :5].max(0) / dt
+                    over = pk > caps[:5] * 0.9995
+                    if not over.any():
+                        break
+                    v6[:5] = np.where(over, v6[:5] * caps[:5] / pk * 0.99, v6[:5])
+                Sn = np.concatenate([[0.0], np.cumsum(dn[:, :5].max(1) + 0.3 * dn[:, 5])])
+                Sn = Sn * (S[-1] / max(Sn[-1], 1e-12))
+                rows_new.extend(q[m] for m in range(1, len(q)))
+                src_old.extend(list(i0 + np.interp(Sn[1:], S, np.arange(len(S)))))
+                seg_of.extend([si] * (len(q) - 1)); S_of.extend(list(Sn[1:]))
+                Ss[si] = S
+                report.append(dict(kind=kind, i0=i0, i1=i1, T_old=T_old, T_new=float(t[-1]), binding=info.get("binding"), rec_kind=kd, torque_util=info.get("torque_util"), T_bangbang=info.get("T_bangbang")))
+        new = np.asarray(rows_new)
+        src = np.asarray(src_old)
+        idx = np.clip(np.round(src).astype(int), 0, len(traj) - 1)
+        ck = [(int(np.argmin(np.abs(src - c[0]))), c[1], c[2]) for c in plan.checkpoints]
+        plan2 = replace(plan, traj=new, dt=dt, checkpoints=ck, clear_m=None if clear is None else np.asarray(clear)[idx], kinds=None if kinds is None else [kinds[j] for j in idx])
+        return plan2, report, np.asarray(seg_of), np.asarray(S_of)
+
+    for it in range(prm.refine_iters + 1):
+        plan2, report, seg_of, S_of = build()
+        gi, hp, lim = guard_trace(plan2.traj, dt, plan2.kinds, plan2.clear_m, twin, prm)
+        bad = hp > prm.guard_target * lim
+        passes.append(dict(it=it, over_ticks=int(bad.sum()), worst_margin_mm=round(float((lim - hp).min()), 2), T=round(len(plan2.traj) * dt, 2)))
+        if not bad.any() or it == prm.refine_iters:
+            break
+        for k in np.flatnonzero(bad):
+            row = int(gi[k])
+            si = int(seg_of[row])
+            if si < 0:
+                continue                                                     # a hold or a gripper stretch: not speed-controlled
+            S = Ss[si]
+            w = max(0.05 * float(S[-1]), 0.03)
+            r_ = float(np.clip(prm.guard_target * lim[k] / hp[k], 0.3, 1.0))
+            m_ = np.abs(S - S_of[row]) <= w
+            mults[si][m_] = np.minimum(mults[si][m_], r_)
+    report.append(dict(kind="summary", i0=0, i1=len(traj) - 1, T_old=0.0, T_new=0.0, binding=None, passes=passes))
     return plan2, report
