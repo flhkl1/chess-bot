@@ -500,7 +500,7 @@ that is the code that moved this arm cleanly all afternoon. `ik_chess/real/play.
   QGA (dxc4) planned, 4-10 s each, 8-15 s of motion. `run.py play --old` without `--execute`: you type both sides'
   moves, the twin plans the robot's.
 
-## Game 1 and what it showed (18:45-18:50, `runs/20261121_184503/`; fixes on nov21-old 6cff2f67)
+## Game 1 and what it showed (18:45-18:50, `runs/20261121_184503/`; fixes on nov21-old 6cff2f67 + 52056ec6)
 
 1. Nf3 g6 2. d4 Bg7 3. c4 Nf6 4. Nc3 O-O (stopped in O-O). Every robot move ran at x0.24 (35-60 s): one stretch of
 each plan is over the 0.8 rad/s cap and the whole plan is slowed. Analysed from the three videos and `joints.jsonl`
@@ -538,6 +538,13 @@ each plan is over the 0.8 rad/s cap and the whole plan is slowed. Analysed from 
   box middle overlapped by 90); a read that disagrees is repeated on a fresh frame with YOLO in all four rotations; after
   an abort the board is read only once the person says the move is finished. Replayed on game 1's quiet frames: 14/16
   match the position (the other two: a hand on the board, Nc3 being played).
+- Follow-up 52056ec6 (found by a 3-game simulated check of 6cff2f67: most queen moves failed verify_target): the housing
+  had the gripper's contact flags, so the twin's physics pushed the held queen, and as a plain minimum in the clearance
+  it changed which jaw heading "had most clearance" (Qd7: 3.7 mm from b8 made another heading win, and the twin's queen
+  fell out of that grasp). Now the housing has no contacts in the physics and only vetoes: it counts when closer than
+  2 mm to a piece or the board (7 mm to the arm, with the 5 mm self-margin). Qa5 and Qd7 plan again; the four lines
+  above 21/21, housing >= 30 mm from the arm, roll <= +0.76. Qd7 after e5 d6 Bg4 planned in one session fails with the
+  pre-fix configuration too: an existing twin queen problem, handed to the player in a game.
 - Not done: per-segment retiming (the x0.24 slow-down of whole plans).
 
 ## Learnings
