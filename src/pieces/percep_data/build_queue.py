@@ -1,17 +1,18 @@
-"""build_queue.py <pre.jsonl> <index.jsonl> <out queue.jsonl> <n boards> [min predicted pieces] [exclude file of image paths]: label_ui queue with ALL 64 squares per board (boards the user will confirm in full).
+"""build_queue.py <pre.jsonl> <index.jsonl> <out queue.jsonl> <n boards> [min predicted pieces] [exclude file of image keys (relative Drive paths)]: label_ui queue with ALL 64 squares per board (boards the user will confirm in full).
 Boards: status=board, at most 2 per author, dimmest first. Item = {qid,image,corners,sq,guesses(top3 of the DINOv2-L reader with source tags),labels:null,note,group}.
 The reader prefill is only a guess: answers are `human` (accept_all mode is recorded by the UI)."""
 import json, sys
 import collections
-cnt = collections.Counter()
+cnt = collections.Counter(); dsseen = set()
 pre = {json.loads(l)['local']: json.loads(l) for l in open(sys.argv[1])}
 idx = [json.loads(l) for l in open(sys.argv[2])]; n = int(sys.argv[4]); minocc = int(sys.argv[5]) if len(sys.argv) > 5 else 0; excl = set(open(sys.argv[6]).read().split()) if len(sys.argv) > 6 else set(); seen = set(); boards = []
 for r in sorted(idx, key=lambda r: r['lum']):
     p = pre.get(r['local'])
     if not p or p['status'] != 'board' or cnt[r['author']] >= 2: continue
-    if p['n_occ_l'] < minocc or r['local'] in excl: continue  # batch 2+: >= 16 predicted pieces, skip boards already queued
+    if p['n_occ_l'] < minocc or r['key'] in excl: continue  # batch 2+: >= 16 predicted pieces, skip boards already queued
     if not (p['inliers'] >= 38 and 15 <= p['elev'] <= 80 and p['rms_sq'] > 0.002): continue  # geometry gate: degenerate or grazing lattice fits are false positives (seen on overlays)
-    cnt[r['author']] += 1; boards.append((r, p))
+    if r.get('dataset') in dsseen: continue  # near-identical frames of one recording are one board
+    dsseen.add(r.get('dataset')); cnt[r['author']] += 1; boards.append((r, p))
     if len(boards) >= n: break
 with open(sys.argv[3], 'w') as f:
     for bi, (r, p) in enumerate(boards):
