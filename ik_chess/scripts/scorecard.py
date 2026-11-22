@@ -51,6 +51,17 @@ RISER_MM = {("stock", "team27"): 43.1, ("long", "b45"): 40.0, ("long", "b50"): 4
 GATE = dict(collision_mm=0.2, joint_limit_track_deg=3.0, release_dip_mm=0.6, neighbour_mm=5.0, displaced_mm=2.0, release_lift_dip_mm=0.1)
 CLEAR_BINS_MM = (0.6, 2.0, 3.0, 5.0)         # per-move minimum neighbour distance is reported in these bins (< 0.6 is the planner's hard floor)
 OWN_ENV = ("IK_WRIST_HW",)          # the one global the tool sets itself, from --wrist (recorded in every row); until the sim-config refactor (#167 item 5) the scene reads it from the environment
+# one-move cases from a FEN, to test the ROBOT'S side only (the first move of a real game is white's, which a stock rig leaves to the human): rank-8 back-rank moves and far-corner promotions
+CASES = {"rank8": [
+    ("black O-O", "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 5 4", "e8g8"),
+    ("black O-O-O", "r3kbnr/pppqpppp/2npb3/8/3PP3/2N2N2/PPP1BPPP/R1BQK2R b KQkq - 2 6", "e8c8"),
+    ("black Qd8-d6", "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 2", "d8d6"),
+    ("black Kxe8-side king e8-f8", "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 6 4", "e8f8")],
+    "corners": [
+    ("black a2-a1=Q (far corner)", "8/8/2k5/8/8/8/p7/4K3 b - - 0 1", "a2a1q"),
+    ("black h2-h1=Q (far corner)", "8/8/2k5/8/8/8/7p/4K3 b - - 0 1", "h2h1q"),
+    ("black b2xa1=Q (capture promotion)", "8/8/8/8/8/2k5/1p6/R3K3 b - - 0 1", "b2a1q"),
+    ("black g2xh1=Q (capture promotion)", "8/8/8/8/8/2k5/6p1/4K2R b - - 0 1", "g2h1q")]}
 PLAN_PHASES = ("plan", "travel", "ik", "no_")
 GUARD_WORDS = ("refused", "guard", "slip", "torque", "tracking", "stall", "freeze")
 
@@ -380,60 +391,66 @@ def run_game(a):
     tap = Tap(w, mos)
     if wrist != "none" and not tap.hw:
         raise SystemExit(f"--wrist {wrist}: no camera/housing geoms found in the world (names tried: *wristmount_*, *wristhw_*); refusing to certify moves without the camera")
-    moves = load_game(a.game)[:a.max_plies]
+    segments = [(lab, chess.Board(fen), [chess.Move.from_uci(u)]) for lab, fen, u in CASES[a.game]] if a.game in CASES else [(None, chess.Board(), load_game(a.game)[:a.max_plies])]
     t0 = time.time()
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
               + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
-    for i, mv in enumerate(moves):
-        san, kind = board.san(mv), move_kind(board, mv)
-        own = {pl.sq2name.get(chess.square_name(mv.from_square))}
-        if board.is_capture(mv):
-            cap_sq = chess.square_name(mv.to_square if not board.is_en_passant(mv) else chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-            own.add(pl.sq2name.get(cap_sq))
-        if board.is_castling(mv):
-            r = chess.square_rank(mv.from_square)
-            kside = chess.square_file(mv.to_square) > chess.square_file(mv.from_square)
-            own.add(pl.sq2name.get(chess.square_name(chess.square(7 if kside else 0, r))))
-        tap.begin_ply({x for x in own if x})
-        moved0 = {n: w.pos(n).copy() for n in w.names}
-        res, nre = pl.play_with_retries(board, mv, a.retries)
-        st = tap.end_ply()
-        disp = []
-        for n, p0 in moved0.items():
-            if n in tap.own:
-                continue
-            dd = float(np.linalg.norm(w.pos(n)[:2] - p0[:2])) * 1000
-            if dd > GATE["displaced_mm"] and n not in res.knocked:
-                disp.append(dict(piece=n, mm=round(dd, 1)))
-        attempts = [x.get("failed") for x in pl.attempt_log if x.get("failed")]
-        outcome, phase_cls = classify(res, attempts)
-        viol = Counter()
-        viol["collision"] = len(st["collisions"])
-        viol["joint_limit"] = len(st["joint_limit"])
-        mc = st["min_clear_mm"]
-        viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"]) + int(mc.get("clock", 99) < GATE["neighbour_mm"])
-        viol["release_dip"] = int(mc.get("board", 99) < GATE["release_dip_mm"])
-        viol["release_lift_dip"] = sum(1 for x in st["lift_dips"] if x["dip_mm"] > GATE["release_lift_dip_mm"])
-        near = min(mc.get("piece", 99), mc.get("clock", 99), mc.get("other", 99))
-        clear_bin = next((i for i, b in enumerate(CLEAR_BINS_MM) if near < b), len(CLEAR_BINS_MM))
-        viol["guard_trip"] = sum(1 for x in attempts if any(wd in (x or "").lower() for wd in GUARD_WORDS)) + int(outcome == "fail_guard")
-        viol["plan_failure"] = int(outcome == "fail_plan") + sum(1 for x in attempts if any((x or "").lower().startswith(p) for p in PLAN_PHASES))
-        viol["displaced"] = len(disp) + len(res.knocked)
-        if outcome in ("clean", "ok_retry") and sum(viol.values()) - viol["plan_failure"] - viol["guard_trip"] > 0:
-            outcome = "ok_violation"
-        row = dict(key=key, ply=i + 1, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
-                   violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                   min_clear_mm=mc, neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
-                   wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
-        if i == 0:
-            cfg["wrist_geoms"] = tap.hw_info
-            row["config"] = cfg
-        with open(rows_f, "a") as f:
-            f.write(json.dumps(row, default=float) + "\n")
-        print(i + 1, san, kind, outcome, dict((k, v) for k, v in viol.items() if v), f"wall={time.time() - t0:.0f}s", flush=True)
-        if not res.ok:
-            break
-        board.push(mv)
+    ply_n = 0
+    for seg_label, seg_board, moves in segments:
+        board = seg_board
+        if seg_label is not None:
+            pl.reset(board)
+        for i, mv in enumerate(moves):
+            san, kind = board.san(mv), move_kind(board, mv)
+            own = {pl.sq2name.get(chess.square_name(mv.from_square))}
+            if board.is_capture(mv):
+                cap_sq = chess.square_name(mv.to_square if not board.is_en_passant(mv) else chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
+                own.add(pl.sq2name.get(cap_sq))
+            if board.is_castling(mv):
+                r = chess.square_rank(mv.from_square)
+                kside = chess.square_file(mv.to_square) > chess.square_file(mv.from_square)
+                own.add(pl.sq2name.get(chess.square_name(chess.square(7 if kside else 0, r))))
+            tap.begin_ply({x for x in own if x})
+            moved0 = {n: w.pos(n).copy() for n in w.names}
+            res, nre = pl.play_with_retries(board, mv, a.retries)
+            st = tap.end_ply()
+            disp = []
+            for n, p0 in moved0.items():
+                if n in tap.own:
+                    continue
+                dd = float(np.linalg.norm(w.pos(n)[:2] - p0[:2])) * 1000
+                if dd > GATE["displaced_mm"] and n not in res.knocked:
+                    disp.append(dict(piece=n, mm=round(dd, 1)))
+            attempts = [x.get("failed") for x in pl.attempt_log if x.get("failed")]
+            outcome, phase_cls = classify(res, attempts)
+            viol = Counter()
+            viol["collision"] = len(st["collisions"])
+            viol["joint_limit"] = len(st["joint_limit"])
+            mc = st["min_clear_mm"]
+            viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"]) + int(mc.get("clock", 99) < GATE["neighbour_mm"])
+            viol["release_dip"] = int(mc.get("board", 99) < GATE["release_dip_mm"])
+            viol["release_lift_dip"] = sum(1 for x in st["lift_dips"] if x["dip_mm"] > GATE["release_lift_dip_mm"])
+            near = min(mc.get("piece", 99), mc.get("clock", 99), mc.get("other", 99))
+            clear_bin = next((i for i, b in enumerate(CLEAR_BINS_MM) if near < b), len(CLEAR_BINS_MM))
+            viol["guard_trip"] = sum(1 for x in attempts if any(wd in (x or "").lower() for wd in GUARD_WORDS)) + int(outcome == "fail_guard")
+            viol["plan_failure"] = int(outcome == "fail_plan") + sum(1 for x in attempts if any((x or "").lower().startswith(p) for p in PLAN_PHASES))
+            viol["displaced"] = len(disp) + len(res.knocked)
+            if outcome in ("clean", "ok_retry") and sum(viol.values()) - viol["plan_failure"] - viol["guard_trip"] > 0:
+                outcome = "ok_violation"
+            ply_n += 1
+            row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
+                       violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
+                       min_clear_mm=mc, neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
+            if i == 0:
+                cfg["wrist_geoms"] = tap.hw_info
+                row["config"] = cfg
+            with open(rows_f, "a") as f:
+                f.write(json.dumps(row, default=float) + "\n")
+            print(i + 1, san, kind, outcome, dict((k, v) for k, v in viol.items() if v), f"wall={time.time() - t0:.0f}s", flush=True)
+            if not res.ok:
+                break
+            board.push(mv)
     with open(rows_f, "a") as f:
         f.write(json.dumps(dict(key=key, ply=-1, outcome="game_end", plies_done=i + 1, completed=bool(res.ok and i + 1 == len(moves)), stream_sha1=[s.hexdigest() for s in tap.sha], wall_s=round(time.time() - t0, 1))) + "\n")
 
@@ -493,7 +510,7 @@ def main(argv=None):
     ap.add_argument("--board", default="b57")
     ap.add_argument("--riser-mm", type=float, default=None)
     ap.add_argument("--set", default="measured")
-    ap.add_argument("--game", default="tour_k", choices=sorted(GAMES))
+    ap.add_argument("--game", default="tour_k", choices=sorted(set(GAMES) | set(CASES)))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--noise", default="")
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")
