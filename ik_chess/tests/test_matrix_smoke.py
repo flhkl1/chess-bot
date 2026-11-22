@@ -41,12 +41,29 @@ def _params():
     return out
 
 
+def _camera_hardware_present(w, long_arm):
+    """Every robot of every cell carries its wrist camera hardware: the measured housing + bracket (stock), the official hex-nut mount + camera module (long). A config regression must not drop them."""
+    names = [w.m.geom(i).name for i in range(w.m.ngeom)]
+    for k in range(w.nrob):
+        if long_arm:
+            for n in (f"r{k}_wristhw_mount_c0", f"r{k}_wristhw_cam_col"):
+                assert n in names, f"robot {k}: {n} missing (IK_WRIST_HW mount and camera module)"
+        else:
+            assert any(n.startswith(f"r{k}_wristmount_") for n in names), f"robot {k}: the measured wrist housing geoms (r{k}_wristmount_*) are missing"
+    assert w.m.ncam >= w.nrob, "no wrist camera in the model"
+
+
 @pytest.mark.parametrize("cell,move", _params())
-def test_cell_move_keeps_every_invariant(cell, move):
+def test_cell_move_keeps_every_invariant(cell, move, monkeypatch):
     arm, board, pset, near_gap, riser = CELLS[cell]
+    long_arm = arm.startswith("ext:")
+    if long_arm:
+        monkeypatch.setenv("IK_WRIST_HW", "1")          # the long arm carries the official hex-nut mount + 32x32 camera module, like the real one
+    else:
+        monkeypatch.delenv("IK_WRIST_HW", raising=False)
     sq, border, hinge, thick = BOARDS[board]
     fen, uci = MOVES[move]
     case = Case(seed=11, arm=arm, square=sq, border=border, piece_set=pset, offset_frac=0.10, fen=fen, uci=uci,
-                extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True))
-    res = run_case(case)
+                extra=dict(near_gap=near_gap, hinge_gap=hinge, board_thick=thick, arm_raise=riser, two_robots=True, measured_housing=not long_arm))
+    res = run_case(case, pre_play=lambda w, sk, pl: _camera_hardware_present(w, long_arm))
     assert not res.violations, f"{cell} {move}: {res.summary()}\ncase: {res.case.to_json()}"
