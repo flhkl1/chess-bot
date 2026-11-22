@@ -83,6 +83,16 @@ def run_moves(a):
         for nm, p in (("uniform", uni), ("topp", mine)):
             r["guards_" + nm] = guards(p, tw)
         r["binding"] = [dict(kind=x["kind"], T_old=round(x["T_old"], 2), T_new=round(x["T_new"], 2), b={k: round(v, 2) for k, v in (x.get("binding") or {}).items() if k != "_peak_util"}) for x in rep]
+        if a.diag and a.diag == label:
+            from real.timing import TimingParams, guard_trace
+            P_ = TimingParams(vmax=np.zeros(5))
+            for nm, p_ in (("uniform", uni), ("topp", mine)):
+                gi, hp, lim = guard_trace(p_.traj, p_.dt, p_.kinds, p_.clear_m, tw, P_)
+                v = np.abs(np.gradient(p_.traj[:, :5], p_.dt, axis=0))
+                print(f"  DIAG {nm}: {int((hp > lim).sum())} ticks over of {len(gi)}", flush=True)
+                for k in np.flatnonzero(hp > lim)[:40]:
+                    i = int(gi[k])
+                    print(f"    t={i * p_.dt:6.2f}s kind={p_.kinds[i]:8s} clear={1000 * p_.clear_m[i] if np.isfinite(p_.clear_m[i]) else float('nan'):6.1f}mm hp={hp[k]:5.1f} lim={lim[k]:5.1f} speed_deg_s={np.degrees(v[i]).round(1).tolist()}", flush=True)
         rows.append(r)
         g = r["guards_topp"]
         print(f"{label:24s} planner {r['planner_s']:5.1f}s | uniform x{sc:.2f} {r['T_uniform']:5.1f}s | topp {r['T_topp']:5.1f}s | safety {r['safety_topp'] if r['safety_topp']=='pass' else 'REJECT'} | "
@@ -142,6 +152,7 @@ if __name__ == "__main__":
     ap.add_argument("dir", nargs="?", default=None)
     ap.add_argument("--game", action="store_true")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--diag", default=None, help="case label: print every tick over its guard limit (kind, planned clearance, hp, limit, joint speeds)")
     a = ap.parse_args()
     rows = run_moves(a) if a.suite == "moves" else run_logged(a)
     if a.out:
