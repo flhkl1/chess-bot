@@ -1,0 +1,54 @@
+# Fast CI tier: "<pytest path or node id>   # estimated seconds on a 2-core GitHub runner". Blank lines and full-line comments ignored.
+# Seconds balance the shards (ci/run_fast.py --shard i/n); measured in the profile runs of PR #168 (ci/README.md).
+# Selection: planner collision gates, grasp-height chooser, safety layer, replay guards, no-dip release, plus the cheap unit tests.
+# Files that are red on the trunk or too slow for ~10 minutes are NOT here: they run in the nightly heavy tier (ci/heavy.py).
+
+# planner collision gates and limits
+ik_chess/tests/test_planner_limits.py           # 32
+ik_chess/tests/test_bridge_clearance.py         # 15
+ik_chess/tests/test_ik_closed.py                # 10
+ik_chess/tests/test_rest_gate.py                # 10
+ik_chess/tests/test_king_e2.py                  # 104
+ik_chess/tests/test_long_arm_lift_limit.py      # 77
+ik_chess/tests/test_put_down.py                 # 32
+ik_chess/tests/test_center_home.py              # 22
+# safety layer / executor guards / referee / arbiter
+ik_chess/tests/test_executor_guards.py          # 37
+ik_chess/tests/test_arbiter.py                  # 10
+ik_chess/tests/test_referee.py                  # 1
+ik_chess/tests/test_jadoube_gate.py             # 1
+ik_chess/tests/test_slip_limit.py               # 6
+ik_chess/tests/test_thermal.py                  # 14
+ik_chess/tests/test_clock.py                    # 12
+ik_chess/tests/test_scan_policy.py              # 6
+ik_chess/tests/test_scan_finite.py              # 41
+ik_chess/tests/test_vision_mask.py              # 3
+ik_chess/tests/test_layout.py                   # 4
+ik_chess/tests/test_setup.py                    # 31
+ik_chess/tests/test_play_game_args.py           # 11
+ik_chess/tests/test_wrist_hw.py                 # 53
+ik_chess/tests/test_servo_slim.py               # 13
+ik_chess/tests/test_springviz.py                # 12
+ik_chess/tests/test_video_audio.py              # 8
+# real runner: grasp-height chooser, safety layer + replay guards, twin, config
+ik_chess/real/tests/test_grasp_height.py        # 19
+ik_chess/real/tests/test_safety_replay.py       # 10
+ik_chess/real/tests/test_twin.py                # 20
+ik_chess/real/tests/test_refine.py              # 13
+ik_chess/real/tests/test_handeye.py             # 9
+ik_chess/real/tests/test_perception.py          # 6
+ik_chess/real/tests/test_boardlayout.py         # 6
+ik_chess/real/tests/test_parking_band.py        # 3
+ik_chess/real/tests/test_teach.py               # 6
+ik_chess/real/tests/test_servo_model.py         # 6
+ik_chess/real/tests/test_cli.py                 # 33
+# no-dip release and low-hover dip (the pacing rig builds one twin for the module: ~40 s)
+ik_chess/real/tests/test_pacing_rig.py::test_real_arm_release_never_dips_until_the_jaw_clears_the_piece   # 240
+ik_chess/real/tests/test_pacing_rig.py::test_low_hover_has_no_corner_dip_and_no_wrist_spin                # 42
+ik_chess/real/tests/test_pacing_rig.py::test_plan_itself_is_above_the_gate                                # 65
+# repo-level unit tests
+tests/test_board_geometry.py                    # 1
+tests/test_wrist_cam.py                         # 10
+# determinism (two interpreters, different PYTHONHASHSEED) and the property-harness sample
+ik_chess/tests/test_determinism.py              # 200
+ik_chess/tests/test_property_sample.py          # 67

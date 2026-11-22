@@ -12,7 +12,7 @@ import numpy as np
 
 
 class Recorder:
-    def __init__(self, out_dir, cameras: dict | None = None, fps=15.0, min_free_gb=2.0, session=None):
+    def __init__(self, out_dir, cameras: dict | None = None, fps=15.0, min_free_gb=2.0, session=None, driver=None, telemetry_every=5):
         self.dir = Path(out_dir) / (session or time.strftime("%Y%m%d_%H%M%S"))
         self.dir.mkdir(parents=True, exist_ok=True)
         self.cams, self.fps, self.min_free = cameras or {}, fps, min_free_gb * 1e9
@@ -22,6 +22,7 @@ class Recorder:
         self._threads = []
         self.stopped_for_disk = False
         self.t0 = time.time()
+        self.driver, self.telemetry_every = driver, max(1, int(telemetry_every))      # Present_Load / Torque_Enable / Status per joint every `telemetry_every` ticks (read-only bus reads; 3 packets, so not every 20 ms tick)
         for name, cam in self.cams.items():
             th = threading.Thread(target=self._video, args=(name, cam), daemon=True)
             th.start()
@@ -79,6 +80,11 @@ class Recorder:
             rec = {"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(), "meas": np.round(qm, 4).tolist()}
             if len(x) > 3:
                 rec["phase"] = x[3]
+            if self.driver is not None and hasattr(self.driver, "read_telemetry") and i % self.telemetry_every == 0:
+                try:
+                    rec.update(self.driver.read_telemetry())          # {"load": [%], "torque": [0/1], "status": [flags]} per joint (JOINT_NAMES order)
+                except Exception as e:                                # a glitching read must never stop the run or the log
+                    rec["telemetry_error"] = str(e)[:80]
             self._joint.write(json.dumps(rec) + "\n")
             if i % 10 == 0:
                 self._joint.flush()

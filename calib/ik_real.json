@@ -31,7 +31,15 @@
    "queen": 0.6,
    "pawn": 0.7
   },
-  "jaw_mu": 0.8
+  "jaw_mu": 0.8,
+  "wrist_housing": {
+   "box_cam_mm": [-16, 36, -33, 25, -26, 6],
+   "bracket_mm": [[[0, 20, -10], [10, 40, -38], 6]]
+  },
+  "tray_sides": [-1],
+  "tray_cols": 3,
+  "tray_rows": 4,
+  "human_keeps_captures": true
  },
  "workspace_z_m": [
   0.002,
@@ -58,5 +66,6 @@
  "confirm_real": false,
  "stall_guard_mm": 40.0,
  "pace_mm": 0.0,
- "cross_track_mm": 0.0
+ "cross_track_mm": 0.0,
+ "wrist_roll_max_deg": 57.0
 }
