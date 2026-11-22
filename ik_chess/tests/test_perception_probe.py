@@ -96,3 +96,10 @@ def test_no_known_square_is_reprobed_when_target_met(rig):
     P = np.full((64, 13), 1e-5); P[:, 0] = 1 - 12e-5
     pl = PP.ProbePlanner(rig, _toy_lib(rig), target=0.99)
     assert pl.plan(P, np.zeros(5)).views == []
+
+
+def test_certified_conf_is_capped_by_shared_error_floor():
+    P = np.full((64, 13), 1e-9); P[:, 0] = 1 - 12e-9
+    assert PP.certified_conf(P, 0.0) > 0.999
+    assert PP.certified_conf(P, 1e-3) == pytest.approx((1 - 1e-3) ** 64)
+    assert PP.certified_conf(P, 1e-3) < 0.99

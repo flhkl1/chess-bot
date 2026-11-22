@@ -111,6 +111,13 @@ def path_time(path, vmax, accel_s=0.3):
     return float(np.sum(np.max(np.abs(np.diff(pts, axis=0)) / vmax, axis=1))) + accel_s
 
 
+def certified_conf(P, shared_error_floor=0.0):
+    """board_conf that cannot exceed what correlated looks can certify: each square's confidence is capped at 1 - floor (floor = an UPPER bound, measured on real
+    multi-view data, of P(all views of a square are wrong the same way)). With floor f per square the best possible board_conf is (1-f)^64: 99% needs f <= 1.6e-4.
+    The sim grid shows that at rho = 0.3 no number of looks fixes this (the stop rule declares wrong boards), so the runner must set this from data, never leave it 0."""
+    return float(np.prod(np.minimum(np.asarray(P).max(1), 1.0 - shared_error_floor)))
+
+
 def board_conf(P):
     return float(np.prod(np.asarray(P).max(1)))
 
