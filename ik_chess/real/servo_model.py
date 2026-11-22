@@ -81,11 +81,16 @@ DIR_GAIN = {1: (1.99, 4.33), 2: (2.05, 5.09), 3: (2.80, 6.56)}          # joint 
 DIR_TAU = {1: (0.077, 0.099), 2: (0.064, 0.083), 3: (0.077, 0.074)}       # joint -> (up, down) s
 
 
-def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
+def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5, tracking=None):
     """Predicted MEASURED joint trajectory for a planned/commanded one (rad, (N, 6)): the lag of each of lift / elbow / wrist-flex from the direction-dependent model above. `gravity_torque(q5)` -> 5 joint torques (N m).
     The direction state is the sign of the last commanded motion beyond a dead band (a hold keeps the direction it arrived with). Fit on two runs of one session: a hypothesis for flagging, not a calibration."""
     traj = np.asarray(traj, float)
     n = len(traj)
+    if tracking is not None:          # the fitted tracking model (hysteresis + droop + velocity lag), all five joints; the jaw is ideal
+        out = traj.copy()
+        gt = np.array([gravity_torque(q[:5]) for q in traj])
+        out[:, :5] = traj[:, :5] - tracking_lag_series(np.arange(n) * dt, traj[:, :5], gt, tracking)
+        return out
     k = max(3, int(0.4 / dt)) | 1
     v = np.gradient(traj[:, :5], dt, axis=0)
     v = np.apply_along_axis(lambda a: np.convolve(a, np.ones(k) / k, "same"), 0, v)
@@ -107,14 +112,17 @@ class LagPredictor:
     The replayer's cross-track / pacing reference is `planned - lag` (the expected measured pose), so a drooping arm is not mistaken for a deviation, with the compensation on or off (with it on the command already carries the lag:
     the expected measured pose is the plan itself)."""
 
-    def __init__(self, gravity_torque, dt, v_dead_dps=0.5):
+    def __init__(self, gravity_torque, dt, v_dead_dps=0.5, tracking=None):
         self.gt, self.dt, self.dead = gravity_torque, dt, np.radians(v_dead_dps)
+        self.track = None if tracking is None else TrackingState(tracking)
         self.prev = None
         self.v = np.zeros(5)
         self.dir = np.ones(5)
 
     def lag(self, q5):
         q5 = np.asarray(q5, float)[:5]
+        if self.track is not None:
+            return self.track.lag(q5, self.gt(q5), self.dt)
         if self.prev is not None:
             self.v = 0.7 * self.v + 0.3 * (q5 - self.prev) / self.dt              # light smoothing, as the batch version's 0.4 s box filter
         self.prev = q5.copy()
@@ -128,7 +136,7 @@ class LagPredictor:
         return out
 
 
-def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
+def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, tracking=None, **kw):
     """A MockDriver that sags like the real arm: the measured pose is the command minus the direction-dependent lag at that pose (the same model as `LagPredictor`, evaluated on the COMMAND the arm receives), with the jaw
     ideal. `compensation` (q6 -> q6) is not applied here: the replayer sends the compensated command and this driver droops it, as the real servos do."""
     from .driver import MockDriver
@@ -136,7 +144,7 @@ def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
     class SaggingDriver(MockDriver):
         def __init__(self):
             super().__init__(q0, lag=1.0, **kw)
-            self.pred = LagPredictor(gravity_torque, dt)
+            self.pred = LagPredictor(gravity_torque, dt, tracking=tracking)
 
         def send_q(self, q6):
             q6 = np.asarray(q6, float)
@@ -237,3 +245,21 @@ def tracking_lag_series(t, cmd5, tau5, params: TrackingParams):
         off, v = tracking_components(t, cmd5[:, j], tau5[:, j], tv[j], w0[j], w1[j], params.max_gap_s)
         out[:, j] = off + g[j] * tau5[:, j] + a[j] * v
     return out
+
+
+# Fitted on the 25 clean runs of runs/ EXCEPT the game 20261121_184503 (the held-out run of real/tests/test_servo_fit.py), by scripts/servo_fit.py (fold "game" of scripts/servo_fit_out/fit_full.json): per joint, the
+# lag (cmd - measured) of every plan segment, outer search on (vel_ema_s, play0, play_per_nm), inner least squares on (grav, vel_tau). Held-out-by-group guard metrics: docs/SERVO_FIT.md.
+FIT189 = TrackingParams(grav_rad_per_nm=(0.0, 0.061533, 0.063701, 0.06216, 0.0),
+                        vel_tau_s=(0.06807, 0.058414, 0.051577, 0.071491, 0.071297),
+                        vel_ema_s=(0.053362, 0.12574, 0.11328, 0.077413, 0.067118),
+                        play0_rad=(0.0067663, 0.0055366, 0.0068184, 0.0040411, 0.005212),
+                        play_per_nm=(0.0, 0.040309, 0.035426, 0.0383, 0.0))
+
+
+def tracking_params(name):
+    """Config.servo_model -> TrackingParams or None: 'tracking' = FIT189 (default), 'dir_gain' = the older direction-dependent gain model (DIR_GAIN / DIR_TAU), kept for comparison."""
+    if name == "tracking":
+        return FIT189
+    if name == "dir_gain":
+        return None
+    raise ValueError(f"servo_model must be 'tracking' or 'dir_gain', not {name!r}")

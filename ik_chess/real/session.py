@@ -57,7 +57,7 @@ class Session:
                                      hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
                                      load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
                                      grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
-                                     expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02)) if cfg.expect_servo_lag else None),
+                                     expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.expect_servo_lag else None),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
@@ -116,11 +116,12 @@ class Session:
 
     def timed(self, plan, lim=None):
         """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""
+        from .servo_model import tracking_params
         from .timing import TimingParams, retime_plan
         lim = lim or self.base_lim
         vmax = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
         prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, stall_mm=(self.cfg.stall_guard_mm or 40.0), near_floor_mm=(self.cfg.near_piece_floor_mm or 5.0),
-                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
+                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale, servo=tracking_params(self.cfg.servo_model))
         return retime_plan(plan, self.twin, prm)
 
     def at_home(self, q=None):

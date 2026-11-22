@@ -186,7 +186,9 @@ class Twin:
         self.srv, self.kin = self.w.srv, self.w.kin
         if getattr(cfg, "predicted_clearance", False):
             from .servo_model import predicted_measured
-            self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque)
+            from .servo_model import tracking_params
+            trk = tracking_params(getattr(cfg, "servo_model", "dir_gain"))
+            self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque, tracking=trk)
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0)
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}

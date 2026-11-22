@@ -1,0 +1,124 @@
+"""The fitted servo TRACKING model (real/servo_model.FIT189, #189) on a run it never saw.
+
+Held-out run: the game 20261121_184503 (plans `move g7g6` and `move f8g7`; the castling `move e8g8` of the same game is left out: its elbow ran away to a 15 deg lag at the end, a fault the model does not claim to predict, fixture data/servo_fit_heldout_184503.npz: command, measured joints, gravity torque at the command, TCP height). FIT189 was fitted on the other 25 clean
+runs. The tests fail if the fit degrades: lag rms per joint, and the guard's own metric (high-passed TCP / distal-geom deviation, replay.py's EMA) in the near-piece phases: amplitude ratio, correlation and rms against what the arm did.
+The older direction-dependent model (DIR_GAIN / DIR_TAU) must FAIL the same guard thresholds: that is what the test is for (it under-predicted the amplitude by 40 %).
+Run from ik_chess/: python -m pytest real/tests/test_servo_fit.py -q"""
+import os
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from real.servo_model import FIT189, LagPredictor, TrackingParams, TrackingState, predicted_measured, tracking_lag_series, tracking_params
+
+DATA = np.load(Path(__file__).parent / "data" / "servo_fit_heldout_184503.npz")
+PLANS = ("move_f8g7", "move_g7g6")
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def seg(k):
+    return {f: DATA[f"{k}/{f}"] for f in ("t", "cmd", "meas", "gc", "tcp_m")}
+
+
+def test_batch_and_tick_by_tick_forms_agree():
+    for k in PLANS:
+        d = seg(k)
+        batch = tracking_lag_series(d["t"], d["cmd"][:, :5], d["gc"], FIT189)
+        st = TrackingState(FIT189)
+        tick = np.array([st.lag(d["cmd"][i, :5], d["gc"][i], d["t"][i] - d["t"][i - 1] if i else 0.0) for i in range(len(d["t"]))])
+        assert np.abs(batch - tick).max() < 1e-12
+
+
+def test_lag_rms_per_joint_on_the_held_out_run():
+    """cmd - measured, rad -> deg: pan / lift / elbow / flex / roll. Measured on this run with FIT189: see the bounds (1.25x the worst of the two plans: 0.19 0.57 0.31 0.18 0.21 deg)."""
+    bound = np.array([0.25, 0.71, 0.40, 0.25, 0.26])
+    for k in PLANS:
+        d = seg(k)
+        res = (d["cmd"][:, :5] - d["meas"][:, :5]) - tracking_lag_series(d["t"], d["cmd"][:, :5], d["gc"], FIT189)
+        res = res - res.mean(0)                  # the standing offset of a plan (the arm starts it resting on its stops, with no droop) is removed by the guard as well: this is the shape error
+        rms = np.degrees(np.sqrt((res ** 2).mean(0)))
+        assert (rms < bound).all(), (k, rms.round(3), bound)
+
+
+def test_hysteresis_is_what_closes_the_amplitude_gap():
+    """Without the stick zone (play0 = play_per_nm = 0) the model is the old kind of model: the lag at a direction reversal is missing."""
+    d = seg("move_f8g7")
+    full = tracking_lag_series(d["t"], d["cmd"][:, :5], d["gc"], FIT189)
+    nop = tracking_lag_series(d["t"], d["cmd"][:, :5], d["gc"], TrackingParams(FIT189.grav_rad_per_nm, FIT189.vel_tau_s, FIT189.vel_ema_s, (0.0,) * 5, (0.0,) * 5))
+    assert np.degrees(np.abs(full - nop)[:, 1:4].max()) > 1.0        # the stick zone moves lift / elbow / flex by over 1 deg somewhere
+
+
+def test_config_names_the_model():
+    assert tracking_params("tracking") is FIT189 and tracking_params("dir_gain") is None
+    with pytest.raises(ValueError):
+        tracking_params("env")
+
+
+def test_lag_predictor_tracking_form_matches_batch():
+    d = seg("move_f8g7")
+    gt = {tuple(np.round(d["cmd"][i, :5], 12)): d["gc"][i] for i in range(len(d["t"]))}
+    lp = LagPredictor(lambda q5: gt[tuple(np.round(q5, 12))], 0.04, tracking=FIT189)
+    got = np.array([lp.lag(d["cmd"][i, :5]) for i in range(60)])
+    want = tracking_lag_series(np.arange(60) * 0.04, d["cmd"][:60, :5], d["gc"][:60], FIT189)
+    assert np.abs(got - want).max() < 1e-12
+
+
+@pytest.fixture(scope="module")
+def twin():
+    from real.boardlayout import load_model
+    from real.config import Config
+    from real.session import DRY, Session
+    if not (ROOT / "calib" / "ik_real.json").exists():
+        pytest.skip("the nov21 calibration (calib/ik_real.json) is not checked out")
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+    return Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None).twin
+
+
+def _hp(tw, ref, e, t, T=1.0):
+    ema, out = e[0].copy(), np.zeros(len(ref))
+    for i in range(len(ref)):
+        if i:
+            dt = min(float(t[i] - t[i - 1]), 0.5)
+            ema = ema + dt / (T + dt) * (e[i] - ema)
+        out[i] = 1000.0 * np.linalg.norm(tw.points_of(ref[i] + (e[i] - ema)) - tw.points_of(ref[i]), axis=1).max()
+    return out
+
+
+def _guard_metrics(tw, which):
+    hm_all, hp_all = [], []
+    for k in PLANS:
+        d = seg(k)
+        t, c, m = d["t"], d["cmd"][:, :5], d["meas"][:, :5]
+        ref = c - (c[0] - m[0])
+        hm = _hp(tw, ref, m - ref, t)
+        if which == "new":
+            pm = c - tracking_lag_series(t, c, d["gc"], FIT189)
+        else:
+            pm = predicted_measured(d["cmd"], float(np.median(np.diff(t))), tw.sag.gravity_torque)[:, :5]
+        refp = c - (c[0] - pm[0])
+        hp = _hp(tw, refp, pm - refp, t)
+        near = d["tcp_m"][:, 2] < 0.055                          # near-piece rows of the old logs (no planned clearance logged): the TCP is within 55 mm of the board
+        jaw = d["cmd"][:, 5]
+        for i in range(1, len(t)):
+            if abs(jaw[i] - jaw[max(0, int(np.searchsorted(t, t[i] - 0.5)))]) > 0.02:
+                near |= (t >= t[i] - 1.5) & (t <= t[i] + 1.5)
+        hm_all.append(hm[near]); hp_all.append(hp[near])
+    hm, hp = np.concatenate(hm_all), np.concatenate(hp_all)
+    return dict(amp=float(hp.max() / hm.max()), corr=float(np.corrcoef(hm, hp)[0, 1]), rms=float(np.sqrt(np.mean((hm - hp) ** 2))), max_meas=float(hm.max()))
+
+
+def test_guard_metric_near_pieces_on_the_held_out_run(twin):
+    m = _guard_metrics(twin, "new")
+    assert m["max_meas"] > 10.0                    # the run does exercise the near-piece guard (measured 12 to 20 mm)
+    assert 0.85 <= m["amp"] <= 1.20, m             # amplitude ratio predicted / measured (the old model: 0.56)
+    assert m["corr"] >= 0.90, m
+    assert m["rms"] <= 1.3, m                      # mm
+
+
+def test_the_old_direction_gain_model_fails_the_same_thresholds(twin):
+    m = _guard_metrics(twin, "old")
+    assert m["amp"] < 0.80 or m["corr"] < 0.90 or m["rms"] > 1.3, m

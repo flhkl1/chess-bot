@@ -48,6 +48,7 @@ class Config:
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     timing: str = "off"                    # "topp": per-segment time-optimal timing under the real limits (real/timing.py, #147); "off": the planner's plan, slowed as a whole by retime(). Default OFF until validated.
     timing_acc_rad_s2: float = 4.0         # per-joint acceleration cap of the timing (assumed)
+    servo_model: str = "tracking"          # the servo tracking model behind every prediction (timing guards, expected lag, predicted clearance): "tracking" = FIT189 (#189: hysteresis + gravity droop + velocity lag, fitted on the 25 clean logged runs), "dir_gain" = the older direction-dependent gain model
     timing_uncertainty_mm: float = 1.0
     timing_jaw_scale: float = 0.25         # gripper-only stretches keep the planner's duration / this (the scale the grasp logic was fitted at)
     expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
