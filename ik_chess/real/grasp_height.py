@@ -4,7 +4,7 @@ Why: with pad friction mu the friction angle is atan(mu) (16.7 deg at 0.3). A pa
 closed on the crown flare, 2026-11-21; the rook flare in the sim). One fraction of the height cannot suit every piece: the knight's 24 mm is a -33.6 deg step.
 
 Profile: `piece_profiles.json` radius samples at 5 mm bin centres (the planner's `pieces.profile_points`). The surface slope at height z is the 5 mm secant of r(z) (the silhouette is only known at that resolution).
-The pad contact is `pad_extent_mm` tall (ASSUMED 5 mm = one slice: the stock jaw pad's vertical contact patch has not been measured; set `setup.pad_extent_mm`): the contact [z - e/2, z + e/2] must overlap no centre-to-centre profile segment steeper than max_slope_deg.
+The pad contact is `pad_extent_mm` tall (ASSUMED 4 mm, inside one 5 mm slice: the stock jaw pad's vertical contact patch has not been measured; set `setup.pad_extent_mm`): the contact [z - e/2, z + e/2] must overlap no sample-to-sample profile segment steeper than max_slope_deg, and the height is the centre of the flat band.
 The chosen centre is the feasible one nearest the planner's preferred height. If no height passes, the least-bad one is returned and flagged."""
 from __future__ import annotations
 
@@ -27,8 +27,20 @@ def contact_max_slope(z_m, r_m, z, extent_m):
     return max(abs(slope_deg(z_m, r_m, float(u))) for u in zs)
 
 
+def profile_samples(pset, typ):
+    """(z, r) in metres of the MEASURED slice radii with the TEAM'S convention: slice k is [dz k, dz (k + 1)] and its radius sits at its LOWER edge z = dz k, so the segment from sample k to k + 1 is the slice's slope
+    ("30-35 mm is -14.1 deg" for the queen). The sim's `pieces.profile_points` puts the same radii at slice mid-heights (+2.5 mm); the real queen slipped at a TCP height of 30 mm, which only the lower-edge convention
+    explains (a contact [27.5, 32.5] touches the 30-35 mm drop), so this module uses the lower-edge convention for the real arm."""
+    from ik_chess.geometry import PIECE_SETS
+    p = PIECE_SETS[pset][typ]
+    r = np.array(p["r"], float) * 1e-3
+    dz = p.get("dz", 0.005)
+    z = np.arange(len(r)) * dz
+    return list(zip(z.tolist(), r.tolist())), float(p["h"])
+
+
 def segment_slopes(pts):
-    """Centre-to-centre segment slopes (deg) of the profile: [(z0, z1, slope)] (the 5 mm slices the cameras resolve)."""
+    """Sample-to-sample segment slopes (deg): [(z0, z1, slope)]."""
     z = np.array([p[0] for p in pts], float)
     r = np.array([p[1] for p in pts], float)
     return [(float(z[i]), float(z[i + 1]), float(np.degrees(np.arctan((r[i + 1] - r[i]) / max(z[i + 1] - z[i], 1e-9))))) for i in range(len(z) - 1)]
@@ -42,35 +54,40 @@ def overlap_slope(segs, lo, hi, eps=1e-4):
 MAX_Z_FRAC = {"knight": 0.6}          # the knight is grasped on its round body, never on the head (not round)
 
 
-def choose_height(pts, preferred_m, pad_extent_mm=5.0, max_slope_deg=8.0, z_lo_mm=4.0, max_z_frac=1.0):
-    """pts: [(z, r)] metres. The pad contact [c - e/2, c + e/2] must overlap no profile segment steeper than `max_slope_deg`. Returns (height_m, steepest overlapped segment deg, ok): the feasible centre nearest the
-    preferred height; if none is feasible, the least steep one nearest it (ok False)."""
+def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z_lo_mm=3.0, max_z_frac=1.0):
+    """The pad contact [c - e/2, c + e/2] must overlap no segment steeper than `max_slope_deg`. Feasible centres form runs (flat bands); the height is the CENTRE of the run nearest the preferred height (a slice boundary
+    is a slope change: never centre on one). If nothing is feasible: the least steep centre nearest the preferred height (ok False). Returns (height_m, steepest overlapped segment deg, ok)."""
     segs = segment_slopes(pts)
     e = pad_extent_mm / 1000.0
-    top = pts[-1][0] * max_z_frac
+    top = h_m * max_z_frac
     cands = np.arange(z_lo_mm / 1000.0 + e / 2, top - e / 2 + 1e-9, 0.00025)
     if not len(cands):
         return float(preferred_m), float("nan"), False
     sl = np.array([overlap_slope(segs, c - e / 2, c + e / 2) for c in cands])
     ok = sl < max_slope_deg
     if ok.any():
-        i = np.flatnonzero(ok)[int(np.argmin(np.abs(cands[ok] - preferred_m)))]
-        return float(cands[i]), float(sl[i]), True
+        idx = np.flatnonzero(ok)
+        runs = np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1)
+        centres = [0.5 * (cands[r[0]] + cands[r[-1]]) for r in runs]
+        k = int(np.argmin([abs(c - preferred_m) for c in centres]))
+        c = centres[k]
+        j = int(np.argmin(np.abs(cands - c)))
+        return float(c), float(sl[j]), True
     best = sl.min()
     near = np.flatnonzero(sl <= best + 1.5)
     i = near[int(np.argmin(np.abs(cands[near] - preferred_m)))]
     return float(cands[i]), float(sl[i]), False
 
 
-def choose_all(pset, preferred, pad_extent_mm=5.0, max_slope_deg=8.0, mu=0.3):
+def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3):
     """-> {type: dict(height_m, slope_deg, ok, friction_margin_deg, preferred_m, preferred_slope_deg)}. `preferred`: {type: TCP height (m) the planner would use}. friction_margin = atan(mu) - slope."""
-    from ik_chess.pieces import profile_points
     out = {}
     fa = float(np.degrees(np.arctan(mu)))
     for t, pref in preferred.items():
-        pts = profile_points(t, 1.0, pset)
-        z_m = np.array([p[0] for p in pts]); r_m = np.array([p[1] for p in pts])
-        h, sl, ok = choose_height(pts, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0))
+        pts, h_m = profile_samples(pset, t)
+        segs = segment_slopes(pts)
+        h, sl, ok = choose_height(pts, h_m, pref, pad_extent_mm, max_slope_deg, max_z_frac=MAX_Z_FRAC.get(t, 1.0))
         out[t] = dict(height_m=h, slope_deg=sl, ok=ok, friction_margin_deg=fa - sl, preferred_m=pref,
-                      preferred_slope_deg=overlap_slope(segment_slopes(pts), pref - pad_extent_mm / 2000.0, pref + pad_extent_mm / 2000.0), secant_slope_deg=contact_max_slope(z_m, r_m, h, pad_extent_mm / 1000.0))
+                      preferred_slope_deg=overlap_slope(segs, pref - pad_extent_mm / 2000.0, pref + pad_extent_mm / 2000.0),
+                      contact_m=(h - pad_extent_mm / 2000.0, h + pad_extent_mm / 2000.0))
     return out

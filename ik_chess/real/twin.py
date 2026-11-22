@@ -143,7 +143,7 @@ class Twin:
         for t in kr:
             g = _mo.GRASP_H[t] * _PS[pset][t]["h"] / kr[t]["h"]                 # what spec() would give at piece_scale 1 ...
             pref[t] = g - (0.013 if t == "knight" else 0.0)                          # ... minus the knight's collar offset: the TCP height itself
-        rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 5.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
+        rep = choose_all(pset, pref, float(setup.get("pad_extent_mm", 4.0)), float(setup.get("max_grasp_slope_deg", 8.0)), float(setup.get("jaw_mu", 0.3)))
         for t, r in rep.items():
             _mo.GRASP_H[t] = (r["height_m"] + (0.013 if t == "knight" else 0.0)) * kr[t]["h"] / _PS[pset][t]["h"]
         return rep
