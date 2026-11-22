@@ -122,6 +122,8 @@ def test_sag_compensation_removes_the_measured_hover_sag(rig, run, max_resid_mm)
     """The real tip hung 7-11 mm LOW at hover (shoulder / elbow sag under gravity at P 16). Where the plan holds still, FK(measured joints) vs FK(planned): the fitted pre-compensation predicts the sag to within
     a few mm (the second run was NOT used in the fit)."""
     import json
+    if not (ROOT / "runs" / run / "joints.jsonl").exists():
+        pytest.skip(f"needs the real-run log runs/{run}/joints.jsonl, which is not tracked in git")
     _, tw, _, _ = rig
     rows = [json.loads(l) for l in open(ROOT / "runs" / run / "joints.jsonl")]
     t = np.array([r["t"] for r in rows]); cmd = np.array([r["cmd"][:5] for r in rows]); meas = np.array([r["meas"][:5] for r in rows])
