@@ -169,6 +169,19 @@ def run_verify(a):
     tw, cfg = make_twin(a.raise_mm * 1e-3, bm)
     w, mo, L = tw.w, tw.mo, tw.L
     mo.tilts = tuple(t for t in mo.tilts if abs(t) <= 15.0)
+    if a.gh_mm:                              # per-type grasp heights above the board (mm), e.g. "K=27,Q=27,B=22,R=21,N=17.5,P=17"; types not listed keep the planner's choice
+        from ik_chess.motion import radius_at
+        ov = {k_.strip(): float(v_) * 1e-3 for k_, v_ in (x.split("=") for x in a.gh_mm.split(","))}
+        _spec0 = mo.spec
+
+        def spec0(n, _s=_spec0):
+            typ, gh, rg, hh = _s(n)
+            t = w.typ[n]
+            if t in ov:
+                gh = ov[t]
+                rg = radius_at(typ, gh, L.piece_scale, L.piece_set)
+            return typ, gh, rg, hh
+        mo.spec = spec0
     if a.knight_gh_mm:                       # grasp the knight at this height above the board (mm) instead of the planner's choice
         from ik_chess.motion import radius_at
         _spec = mo.spec
@@ -231,11 +244,16 @@ def run_verify(a):
                 cell.update(tilt=float(plan["tilt"]), clear_mm=round(plan["clear"] * 1000, 2), nb_mm=round(plan.get("nb", -1) * 1000, 2), blocked=bool(plan.get("blocked")),
                             wrist_margin_deg=round(float(min(np.degrees(hi3) - wf.max(), wf.min() - np.degrees(lo3))) + cfg.wrist_stop_margin_deg, 2), r_mm=round(float(np.linalg.norm(c - pan)) * 1000, 1))
                 # keep-out of the book: horizontal distance from the pan axis of distal points below the book-top plane
+                tcp_zmin = 1e9
                 for q in qs:
                     P = tw.points_of(q)
+                    tcp_zmin = min(tcp_zmin, float(P[0, 2]))
                     lowp = P[P[:, 2] < book_top]
                     if len(lowp):
-                        keepout = min(keepout, float(np.linalg.norm(lowp[:, :2] - pan, axis=1).min()) * 1000)
+                        d_ = float(np.linalg.norm(lowp[:, :2] - pan, axis=1).min()) * 1000
+                        keepout = min(keepout, d_)
+                        cell["below_book_plane_min_r_mm"] = round(min(cell.get("below_book_plane_min_r_mm", 1e9), d_), 1)
+                cell["tcp_z_min_mm"] = round(tcp_zmin * 1000, 1)
                 try:
                     cell["classes_mm"] = class_clearances(mo, mo.with_g(qs, plan["g_open"]), name)
                 except Exception as e_:
@@ -277,7 +295,7 @@ def main():
     v = sub.add_parser("verify")
     v.add_argument("out")
     v.add_argument("--raise-mm", type=float, default=43.1), v.add_argument("--dx", type=float, default=0.0), v.add_argument("--dy", type=float, default=0.0), v.add_argument("--yaw", type=float, default=0.0)
-    v.add_argument("--types", default="KQRBNP"), v.add_argument("--squares", default=None), v.add_argument("--knight-gh-mm", type=float, default=None)
+    v.add_argument("--types", default="KQRBNP"), v.add_argument("--squares", default=None), v.add_argument("--knight-gh-mm", type=float, default=None), v.add_argument("--gh-mm", default=None)
     a = ap.parse_args()
     (run_screen if a.cmd == "screen" else run_verify)(a)
 
