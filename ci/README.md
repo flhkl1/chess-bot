@@ -8,6 +8,8 @@ Each entry runs in its own pytest process so its MuJoCo memory is freed before t
 
 Required status checks to set in the repo (branch protection for `nov21-int` and `main`): `fast (shard 0/5)` ... `fast (shard 4/5)` (the workflow is `tests`).
 
+Per-shard RAM for the local script (`tools/ci/local_fast_tier.sh`) is in `ci/shard_mem.json`: shard 4 (test_session, peak 4.2 GB) asks 5G, the rest 3G.
+
 Run it locally (small footprint per entry, but a SimWorld is about 1 GB: use dibs):
 
     dibs submit --cpus 2 --mem 4G --time 20m -- env MUJOCO_GL=egl PYTHONPATH= .venv/bin/python ci/run_fast.py
