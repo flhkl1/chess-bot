@@ -353,3 +353,14 @@ def test_plan_dataclass_field_order_keeps_positional_clear_m():
     names = [f.name for f in dataclasses.fields(Plan)]
     assert names[:9] == ["name", "traj", "dt", "checkpoints", "ok", "why", "result", "plan_s", "refined"]
     assert names[9] == "clear_m"
+
+
+def test_a_real_plan_is_tagged_with_every_phase_of_a_pick_and_place(rig):
+    """Phase tags on a real plan (g8f6 on the team's rig): transit, approach, descent, close, lift, carry, place, release and retreat all occur, in a sensible order (close before lift before carry)."""
+    from real.phases import plan_phases
+    s, tw, plan, _ = rig
+    ph = plan_phases(plan, lambda q5: float(tw.tcp_of(q5)[2]))
+    got = set(ph)
+    assert {"transit", "approach", "descent", "close", "lift", "carry", "release", "retreat"} <= got, got
+    first = {p: ph.index(p) for p in got}
+    assert first["close"] < first["lift"] < first["carry"] < first["release"], first

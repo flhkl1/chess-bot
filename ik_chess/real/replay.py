@@ -139,6 +139,8 @@ class Replayer:
         base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
         s, rate, at_min = 0.0, 1.0, 0.0
         pending = sorted(ck)
+        from .phases import plan_phases
+        phases = plan_phases(plan, lambda q5: float(self.tcp_of(q5)[2]))             # phase tag of every tick, written into the log on every tick (no flag)
         corr, prev_q, qm = np.zeros(6), None, None
         ema = None
         lagp = None if self.expected_lag is None else self.expected_lag()
@@ -189,7 +191,7 @@ class Replayer:
             self.sleep(max(0.0, t_next - self.clock()))
             qm = self.d.read_q()
             for h in self.hooks:
-                h("tick", (i, q, qm))
+                h("tick", (i, q, qm, phases[min(i, len(phases) - 1)]))
             err = np.abs(qm[:5] - q[:5]).max()
             if err > self.track_tol:
                 bad_since = bad_since or self.clock()

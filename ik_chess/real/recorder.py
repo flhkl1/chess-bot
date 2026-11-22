@@ -73,11 +73,13 @@ class Recorder:
         self._events.flush()
 
     def on_replay(self, kind, x):
-        """Replayer hook: ('tick', (i, q_cmd, q_meas)) or ('abort', why)."""
+        """Replayer hook: ('tick', (i, q_cmd, q_meas[, phase])) or ('abort', why)."""
         if kind == "tick":
-            i, q, qm = x
-            self._joint.write(json.dumps({"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(),
-                                          "meas": np.round(qm, 4).tolist()}) + "\n")
+            i, q, qm = x[:3]
+            rec = {"t": round(time.time() - self.t0, 3), "i": i, "cmd": np.round(q, 4).tolist(), "meas": np.round(qm, 4).tolist()}
+            if len(x) > 3:
+                rec["phase"] = x[3]
+            self._joint.write(json.dumps(rec) + "\n")
             if i % 10 == 0:
                 self._joint.flush()
         else:

@@ -569,3 +569,38 @@ def test_real_arm_safety_defaults_stall_guard_on_absolute_pacing_and_cross_track
     assert e.stall_guard_mm == 0.0 and e.pace_mm == 3.0 and e.cross_track_mm == 10.0
     rig = Config.load(None)
     assert rig.stall_guard_mm == 40.0 and rig.pace_mm == 0.0 and rig.cross_track_mm == 0.0
+
+
+def test_every_tick_is_tagged_with_a_phase_and_the_hook_receives_it():
+    """Phase-tagged logging (no flag): the replayer hands (i, q_cmd, q_meas, phase) to the hooks on every tick; the recorder writes it into joints.jsonl."""
+    from real.phases import PHASES
+    n = 100
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.linspace(0, 0.3, n)
+    traj[:, 5] = 0.6
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * 40 + ["approach"] * 60
+    seen = []
+    d = MockDriver(traj[0], lag=1.0)
+    r = make(d)
+    r.hooks.append(lambda kind, x: seen.append(x) if kind == "tick" else None)
+    r.run(plan)
+    assert len(seen) == n and all(len(x) == 4 and x[3] in PHASES for x in seen)
+    assert {x[3] for x in seen} >= {"transit", "approach"}
+
+
+def test_plan_phases_synthetic_pick_and_place_covers_close_lift_carry_place_release_retreat():
+    from real.phases import plan_phases
+    n = 300
+    traj = np.zeros((n, 6))
+    z = np.concatenate([np.linspace(0.12, 0.02, 60), np.full(30, 0.02), np.linspace(0.02, 0.10, 40), np.full(40, 0.10), np.linspace(0.10, 0.02, 50), np.full(30, 0.02), np.linspace(0.02, 0.12, 50)])
+    traj[:, 1] = z                                                                   # the stub FK below reads the TCP height from joint 1
+    jaw = np.concatenate([np.full(60, 0.6), np.linspace(0.6, -0.17, 30), np.full(160, -0.17), np.linspace(-0.17, 0.6, 20), np.full(30, 0.6)])
+    traj[:, 5] = jaw
+    kinds = ["approach"] * 90 + ["carry"] * 120 + ["carry"] * 30 + ["retreat"] * 60
+    plan = plan_of(traj, ck=[(89, -0.17, "grasp pawn")])
+    plan.kinds = kinds
+    ph = plan_phases(plan, lambda q5: float(q5[1]))
+    got = set(ph)
+    assert {"approach", "descent", "close", "lift", "carry", "place", "release", "retreat"} <= got, got
+    assert ph[0] == "approach" and ph[-1] == "retreat"
