@@ -137,3 +137,15 @@ def test_king_defaults_to_the_high_flat_band_and_is_gated_on_the_pad_extent():
         z = 1000 * k["height_m"]
         pts, _ = profile_samples(pset, "king")
         assert overlap_slope(segment_slopes(pts), k["height_m"] - e / 2000, k["height_m"] + e / 2000) < 8.0 or not k["ok"], (e, k)
+
+
+def test_no_contact_above_the_last_measured_sample(chosen):
+    """The profile has samples only up to its last slice (queen 45 mm of 50): a contact above it overlaps no segment and would count as perfectly flat. Reach agent's repro: preferred 40.1 mm -> 47.5 mm, slope 0."""
+    from ik_chess.geometry import register_piece_profiles
+    from real.grasp_height import choose_height
+    pset = chosen[1]
+    for t in ("king", "queen", "rook", "bishop", "knight", "pawn"):
+        pts, h = profile_samples(pset, t)
+        for pref in (0.0401, 0.5 * h, h):
+            c, _, _ = choose_height(pts, h, pref, 4.0, 8.0)
+            assert c + 0.002 <= pts[-1][0] + 1e-9, (t, pref, c, pts[-1][0])

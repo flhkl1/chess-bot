@@ -60,7 +60,7 @@ def choose_height(pts, h_m, preferred_m, pad_extent_mm=4.0, max_slope_deg=8.0, z
     is a slope change: never centre on one). If nothing is feasible: the least steep centre nearest the preferred height (ok False). Returns (height_m, steepest overlapped segment deg, ok)."""
     segs = segment_slopes(pts)
     e = pad_extent_mm / 1000.0
-    top = h_m * max_z_frac
+    top = min(h_m * max_z_frac, float(pts[-1][0]))          # no contact above the last measured sample: there the profile is UNKNOWN (no segment = falsely 'flat'); reach agent's repro: queen at 47.5 mm
     cands = np.arange(z_lo_mm / 1000.0 + e / 2, top - e / 2 + 1e-9, 0.00025)
     if not len(cands):
         return float(preferred_m), float("nan"), False
