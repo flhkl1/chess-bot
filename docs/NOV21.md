@@ -380,9 +380,44 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   50 % torque limit with its overload trip at 25 % for 200 ms (Jack's call: "you only need a LITTLE bit of force").
   The replayer now detects the stop (measured jaw still for 4 ticks while the command is past it) and holds the jaw
   command at contact - 2 deg (`grip_squeeze_deg`) until the plan opens it.
+- 15:32 (`runs/20261121_153226/`): "holding a piece", but the squeeze limit never engaged (it waited for the jaw to be
+  still; under the rising force the pads compressed and the jaw crept 0.2 deg/tick). Log: contact at -1.4 deg (t 22.25),
+  command driven to -9.6 while the jaw crept to -3.2 (6.4 deg squeeze), held 0.5 s through the grasp check, then at
+  t 23.68 the jaw snapped to -5.4 and the TCP dipped 3 mm: the queen squirted out ("it flew out of your hands"). The
+  plan's carry angle (-2.4, the twin's stall) would also have been looser than the real grip. Now: contact = the jaw
+  follows the closing command at < 40 % of its speed for 2 ticks; from then the jaw command is held at contact - 1 deg
+  (`grip_squeeze_deg` 1.0) for the whole carry, until the plan opens it. On the 15:32 log: contact at t 22.38, -1.6 deg,
+  held at -2.6.
+- 15:36 (`runs/20261121_153648/`): the first contact detector was broken: the servo starts moving the jaw a tick or
+  two late, so at the very start of the closing the jaw "followed at < 40 %" and it declared contact at 5.8 deg (open)
+  and held the jaw open; the queen was never gripped, and the grasp check passed an open jaw. Fixed: contact only
+  counts after the jaw has closed >= 1.5 deg; the grasp check also needs the jaw to have closed >= 2 deg. Checked
+  this time BEFORE the arm: the detector on the 15:24 / 15:32 / 15:36 logs (contact -1.25 / -1.55 / none), and the
+  real Qa2 plan streamed through the replayer to a mock gripper fitted to the logs (late start, lag, contact -1.4,
+  pad compression 0.22 deg/deg): contact -1.5, held at -2.5 for the carry, released at a2; with no piece it aborts.
+- The release pulled the piece off centre (Jack, after 15:47 and 16:01). Logs: right after the jaw opened, the
+  planner's retreat (the place column reversed, re-tilting, DEFERRED and blended into the way home) dipped the TCP
+  ~7 mm, and gravity made the P=16 arm overshoot downward by ~10 mm more (elbow +3.7 deg past the command), 8 mm
+  sideways: the jaw swept back through the queen. `RecSkills.place` (real arm only): from the actual release pose,
+  slide the fixed pad 3 mm away from the piece (`RELEASE_SLIDE`), then straight up at the release tilt as its own
+  segment. Twin: d5-a2, a2-d5, d5-a1, e7-e5, d5-h8 dip 0.0-0.3 mm (was 7-8 mm); g2 still falls back to the column.
+  A first version re-solved the release pose at the plan's nominal tilt (8 vs the real 16 deg) and flipped the arm's
+  configuration (wrist flex 131 deg); the safety check refused it in the twin.
+- `confirm_real: false` in `calib/ik_real.json` (Jack): `--execute` is the go-ahead, no typed confirmation, and at
+  the end torque stays on (holding the rest pose) instead of a release prompt.
 - Near-misses on the way: the arm put back on its rest by hand sat 4.4 / 3.2 deg off the parking pose (base); the
   planner treats only < 2.9 deg as parked and found no path. Every run now snaps onto the parking pose when > 1.1 deg
   off (a small checked joint move).
+
+## One queen found twice: per-class NMS (16:08, `runs/relocate_20261121_160815/`)
+
+- `relocate --to a2` stopped with "2 pieces match": the d5 queen came out twice, 1 mm apart. YOLO's NMS is per
+  class, so one piece left two near-identical boxes with different guesses in each camera (overhead Q 0.68 + K 0.52,
+  side Q 0.79 + B 0.55, IoU 0.94 / 0.93), and the pairing made two pieces of them. Of today's 19 saved frame pairs,
+  12 had a second overhead box; it became a second piece when the side camera doubled too (16:06, 16:07, 16:08).
+- `yolo_pieces.py` now runs class-agnostic NMS (one box per object, its most confident guess). On all 19 frame pairs
+  the duplicates are gone and every piece keeps its square and type; the 16:08 frames give one white queen on d5,
+  3.8 / 3.4 mm off centre.
 
 ## Learnings
 
@@ -414,3 +449,4 @@ moved toward the board, or a longer reach (tilted grasps already tried).
     little past contact instead of driving it to fully closed.
 16. Speed caps are per arm. The stock SO-101 at 12 V with P=16 cannot do the long arm's 92 deg/s on the wrist
     under load, and its servos turn torque OFF on overload.
+19. A detector unsure of its classes needs class-agnostic NMS, or one object comes out once per guessed class.

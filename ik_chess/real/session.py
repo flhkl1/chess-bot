@@ -342,6 +342,9 @@ class Session:
         except Exception as e:           # never release after a problem
             self.out(f"could not return to the ready pose ({e}); torque stays ON")
             return
+        if not self.cfg.confirm_real:
+            self.out("done; torque stays ON (the arm holds its rest pose)")
+            return
         if self.input("Support the arm with your hand. Release torque now (arm goes limp)? [y/N] ").strip().lower().startswith("y"):
             self.driver.torque_off()
             self.out("torque released")

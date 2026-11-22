@@ -19,6 +19,7 @@ from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
 PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
+RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece before the arm goes up
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
 
 
@@ -68,6 +69,44 @@ class RecSkills(Skills):
         if hold is not None:
             self.ckpts.append((len(self.rec) - 1, float(hold), f"grasp {self.held or ''}".strip()))
         return hold
+
+    def place(self, target_xy, where=None, target_label=None):
+        """Set the piece down as the simulator's skill does, but leave it differently. The base skill queues the
+        retreat (the place column reversed, re-tilting on the way up) DEFERRED, blended into the next transport; on
+        the real arm that blend dipped the TCP 7 mm right after the release and gravity added 10 mm (P=16 servos
+        overshoot downward), so the jaw swept back through the piece and dragged it off centre (2026-11-21 15:47 and
+        16:01). Here: slide the fixed pad RELEASE_SLIDE straight away from the piece at the release height, then go
+        straight up at a constant tilt to the column top, as its own segment."""
+        plan = super().place(target_xy, where, target_label)
+        self._pq.clear()                                     # drop the deferred, blended retreat
+        self._pc.clear()
+        qs, g = plan["qs"], plan["g_open"]
+        # start from where the arm IS (after the release) with ITS tilt and heading: re-solving the place pose with
+        # the plan's nominal tilt (8 deg vs the actual 16 at a2) picked another arm configuration and the move between
+        # them swung the arm halfway home and back (wrist flex 131 deg; the safety check refused it)
+        q_bot = np.asarray(self.q_now()[:5], float)
+        p_bot = self.kin.fk(q_bot)[0].copy()
+        tilt, yaw = self.kin.tilt_yaw_deg(q_bot)
+        z_top = float(self.kin.fk(np.asarray(qs[0], float))[0][2])
+        j = np.array([np.cos(yaw), np.sin(yaw), 0.0])        # TCP = piece + (r + margin) j: +j moves the pad away
+        p_side = p_bot + RELEASE_SLIDE * j
+        side = self.ik_path(self.line(p_bot, p_side, 4), [yaw] * 4, [tilt] * 4, q_bot)
+        up = None
+        if side is not None:
+            pts = self.line(p_side, np.array([p_side[0], p_side[1], max(z_top, p_side[2] + 0.04)]))
+            up = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), side[-1], adapt=True)
+        # same arm configuration as at the release (first step tiny), and no jumps on the way up (a configuration flip
+        # is tens of degrees; at full reach one 8 mm waypoint step is ~7 deg, normal)
+        steps = np.abs(np.diff(np.array([q_bot] + (side or []) + (up or [])), axis=0)).max(1) if up is not None else None
+        smooth = steps is not None and steps[0] < 0.05 and steps.max() < 0.25
+        if smooth and self.check_leaving(self.with_g(side + up, g)) >= MIN_CLEAR:
+            self._go(self.with_g(side + up, g))
+            self.release_retreat = "slide + straight up"
+        else:
+            self._go(self.with_g(qs[::-1], g))               # fallback: the place column reversed, not blended
+            self.release_retreat = "column (fallback)"
+        self.srv.wait(0.15)
+        return plan
 
 
 class Twin:
