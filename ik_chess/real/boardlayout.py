@@ -45,6 +45,18 @@ def check_orientation(bm, robot_color: str) -> None:
         raise ValueError(f"board is tilted (normal z = {bm.normal[2]:.3f}); the planner assumes a flat board")
 
 
+def resolve_profiles(path) -> str:
+    """THE piece-profile file for the planner, the runner and every check: the repo's own `calib/<name>` (resolved relative to the repo), never an absolute path written on another PC (calib/ik_real.json carried
+    /home/jack/Desktop/...). A path that exists outside the repo's calib/ is used only when the repo has no file of that name."""
+    from pathlib import Path
+    repo = Path(__file__).resolve().parents[2] / "calib" / Path(str(path)).name
+    if repo.exists():
+        return str(repo)
+    if Path(str(path)).exists():
+        return str(path)
+    raise FileNotFoundError(f"piece profiles {path}: not in this repo's calib/ and not at that path")
+
+
 def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
     """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, clock_center [x, y],
     clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set,
@@ -58,7 +70,7 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
     prof = setup.pop("piece_profiles", None)
     if prof:                       # camera-measured pieces: true size, independent of the board
         from ik_chess.geometry import register_piece_profiles
-        setup["piece_set"] = register_piece_profiles(prof)
+        setup["piece_set"] = register_piece_profiles(resolve_profiles(prof))
         setup.setdefault("piece_scale", 1.0)
     sq = bm.square_mm / 1000.0
     # Planner convention (yaw 0): files run towards -X. The model's files direction fixes the yaw for either colour.

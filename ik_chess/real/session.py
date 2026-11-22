@@ -60,6 +60,8 @@ class Session:
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
+        self.out("  " + self.twin.grasp_heights_line)
+        self.event("grasp_heights", **{t: round(1000 * r["height_m"], 1) for t, r in self.twin.grasp_report.items()})
         self.ready = self.twin.ready_q()
         from ik_chess.arm import HOME_Q
         self.home = HOME_Q.copy()

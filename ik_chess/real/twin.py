@@ -18,6 +18,8 @@ from ik_chess.player import MoveResult, Player  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 G_CLOSED = -0.17
+from ik_chess import motion as _mo0  # noqa: E402
+_GRASP_H0 = dict(_mo0.GRASP_H)        # the planner's own table, before any Twin rewrote it (the grasp heights are global state: derive every Twin's preferred height from THIS, not from the previous Twin's choice)
 PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece before the arm goes up
 _ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
@@ -125,6 +127,7 @@ class Twin:
         self.color = robot_color or cfg.robot_color
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.grasp_report = self._choose_grasp_heights(cfg)
+        self.grasp_heights_line = "grasp heights (mm, from the measured profile): " + ", ".join(f"{t} {1000 * r['height_m']:.1f}{'' if r['ok'] else '!'}" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm)
         self._widen_ranges_to_parking()
         if cfg.arm == "stock":
@@ -171,10 +174,13 @@ class Twin:
         """Per-type grasp height from the measured radius profile (real/grasp_height.py): the whole pad contact inside a band of |slope| < 8 deg, nearest the planner's preferred height. `setup.grasp_h_frac` entries (the team's per-type fractions) only set the PREFERRED height (the choice is the feasible band nearest to it);
         `setup.grasp_height: "table"` keeps the planner's table. Needs measured profiles (`setup.piece_profiles`)."""
         setup = cfg.setup or {}
-        if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
-            return {}
         from ik_chess import motion as _mo
         from ik_chess.geometry import PIECE_SETS as _PS
+        _mo.GRASP_H.update(_GRASP_H0)
+        for t, f in (setup.get("grasp_h_frac") or {}).items():
+            _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
+        if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
+            return {}
         from .grasp_height import choose_all
         pset = self.L.piece_set
         kr = _PS["kripner"]

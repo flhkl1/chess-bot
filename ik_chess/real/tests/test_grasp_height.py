@@ -64,3 +64,43 @@ def test_slip_table_at_mu_0_3_every_contact_is_far_inside_the_friction_cone(chos
     rep, _ = chosen
     for t, r in rep.items():
         assert r["slope_deg"] < 8.0 and r["friction_margin_deg"] > 8.0, (t, r)
+
+
+def _cfg_with_profile_path(path):
+    from real.config import Config
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = path
+    return cfg
+
+
+def test_profile_path_resolves_to_the_repos_calib_never_another_pcs_absolute_path():
+    from real.boardlayout import resolve_profiles
+    assert resolve_profiles("/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json") == str(PROFILES)
+    assert resolve_profiles(str(PROFILES)) == str(PROFILES)
+    assert resolve_profiles("piece_profiles.json") == str(PROFILES)
+
+
+def test_the_runner_and_the_twin_pick_identical_grasp_heights_from_the_one_repo_profile_file():
+    """Session (the runner) and a bare Twin, with Jack's absolute path in the config AND with the repo path, choose the same height for every type; and it is the height choose_all gives on the repo file."""
+    from ik_chess import motion as mo
+    from ik_chess.geometry import PIECE_SETS
+    from real.boardlayout import load_model
+    from real.session import DRY, Session
+    from real.twin import Twin
+    bm = load_model(str(ROOT / "calib" / "board_model.json"))
+    seen = []
+    for path in ("/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json", str(PROFILES)):
+        cfg = _cfg_with_profile_path(path)
+        t = Twin(cfg, bm)
+        s = Session(cfg, bm, DRY, out=lambda *a, **k: None)
+        for tw in (t, s.twin):
+            seen.append({k: round(v["height_m"], 6) for k, v in tw.grasp_report.items()})
+            assert tw.grasp_heights_line.startswith("grasp heights (mm")
+        assert seen[-1] == seen[-2], "runner and twin disagree"
+    assert all(x == seen[0] for x in seen), seen
+    # the table the planner actually reads (GRASP_H x measured/kripner height) reproduces the chosen heights
+    pset = s.twin.L.piece_set
+    for typ, r in s.twin.grasp_report.items():
+        gh = mo.GRASP_H[typ] * PIECE_SETS[pset][typ]["h"] / PIECE_SETS["kripner"][typ]["h"] - (0.013 if typ == "knight" else 0.0)
+        assert abs(gh - r["height_m"]) < 1e-9, (typ, gh, r["height_m"])
