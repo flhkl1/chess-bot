@@ -63,6 +63,8 @@ def run(rig, pacing, step_frac=0.30):
         if who is not None and "btn" in "".join(who):
             continue
         clr.append(1000.0 * d_)
+        if not hasattr(run, "worst") or d_ < run.worst[0]:
+            run.worst = (d_, who, len(clr))
     return rep, err, h, min(clr)
 
 
@@ -81,7 +83,7 @@ def test_pacing_keeps_the_arm_on_the_plan_and_above_the_gate(rig):
     assert rep.paced_s > 0.5
     _, _, plan, _ = rig
     planned_min = 1000 * np.nanmin(plan.clear_m)
-    assert cmin > min(planned_min, GATE_MM) - 2.0, f"actual clearance {cmin:.2f} mm vs planned {planned_min:.2f} mm"
+    assert cmin > min(planned_min, GATE_MM) - 2.0, f"actual clearance {cmin:.2f} mm vs planned {planned_min:.2f} mm; worst pair {getattr(run, 'worst', None)}"
 
 
 def test_the_same_case_without_pacing_fails(rig):
