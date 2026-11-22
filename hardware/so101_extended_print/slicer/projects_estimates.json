@@ -28,9 +28,9 @@
   "walls": "4"
  },
  "bambu_x1c/PLA/1_upper_arm_plus140": {
-  "time": "7h 23m 59s",
-  "filament_g": 174.08,
-  "support_g": 10.8,
+  "time": "7h 24m 24s",
+  "filament_g": 173.87,
+  "support_g": 11.0,
   "boxes": 1,
   "walls": "5"
  },
@@ -42,9 +42,9 @@
   "walls": "4"
  },
  "bambu_x1c/PLA/1_shoulder_bracket_springpost": {
-  "time": "3h 7m 44s",
-  "filament_g": 81.38,
-  "support_g": 10.5,
+  "time": "3h 10m 34s",
+  "filament_g": 81.93,
+  "support_g": 10.6,
   "boxes": 0,
   "walls": "5"
  },

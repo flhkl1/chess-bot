@@ -22,7 +22,7 @@ The 3MF projects (X1C, PLA, with the per-region infill already set as a modifier
 
 | Item | Qty | Link | Note |
 | --- | --- | --- | --- |
-| **PLA filament, 1.75 mm, 1 kg (Bambu Lab PLA): the only material** | 1 spool, about 500 g for the prototype list (with the fingertips) (a second spool for reprints) | https://www.amazon.com/dp/B0C4GBJCSV | everything printed here is PLA; dry it before printing |
+| **PLA filament, 1.75 mm, 1 kg (Bambu Lab PLA): the only material** | 1 spool, about 480 g for the packed plates (a second spool for reprints) | https://www.amazon.com/dp/B0C4GBJCSV | everything printed here is PLA; dry it before printing |
 | **Spring pin hardware (NEW, #136): M5 x 40 and M5 x 20 hex bolts, 4 x M5 DIN 9021 washers, 2 x M5 thin nuts (DIN 439), thread locker** | 1 set | hardware store (no link yet) | replaces the printed pins that failed the creep check |
 | Spring: CREEYA 22-piece extension spring assortment, use the **1.2 x 12 x 70 mm** springs | 1 box | https://www.amazon.com/dp/B0D1N3DKYJ | chosen in #104 / PR #115 (the old 12 mm pin did not fit it; the new pins are octagons). Measure it (T4) before assembly |
 | BENCH ALTERNATIVE ONLY: plywood 12 mm Baltic birch, 12 x 12 in, for the 250 x 250 plate | 1 | https://www.amazon.com/12mm-Baltic-Birch-Plywood-Sheets/dp/B07NQQNS7B | cut to 250 x 250; or the 18 mm sheet for the portable variant (see ANTI_TIP.md) |
@@ -44,12 +44,9 @@ The 3MF projects (X1C, PLA, with the per-region infill already set as a modifier
 
 | Order | Part | Project file (`slicer/bambu_x1c_projects/PLA/`) | Check |
 | --- | --- | --- | --- |
-| 1 | Fit gauges | `0_fit_gauges.3mf` | an STS3215 enters `Gauge_0` snug (firm hand pressure, no rattle); else XY hole compensation +-0.05..0.10 mm (`PRINT_SETTINGS.md`; the compensation was last tuned for ASA, so check PLA first) |
-| 2 | **Forearm +150, one-piece: print this FIRST as the warp test** (4 h 38 m, 118 g) | `1_forearm_plus150.3mf` | no corner lift (only 12-17 mm to spare diagonally), no layer splitting, pockets and horn holes clean; if it warps, stop and fix the plate or add a 5 mm brim before the upper arm |
-| 3 | Upper arm +140, one-piece, spring ear (7 h 24 m, 174 g) | `1_upper_arm_plus140.3mf` | stay for the first layers; no warping; pockets and horn holes clean; the octagon pins are not stringy; then dry-fit and measure sag (T1) and the ear's creep (T5) |
-| 4 | Shoulder bracket with the spring strut (3 h 08 m, 81 g; replaces the stock `Rotation_Pitch`) | `1_shoulder_bracket_springpost.3mf` | strut lies in the layers; this part holds the shoulder servo continuously: heat (T7) and post creep (T5) |
-| 5 | **Base hold-down shoes (two, 39 m, 30 g)**: your two C-clamps go on the base's rear side ears (PROVISIONAL until the margin analysis and test T11 pass: `docs/ANTI_TIP.md` "DEFAULT base hold-down", `hardware/so101_extended_print/drawings/cclamp_layout.png`) | `8_cclamp_shoes.3mf` | the shoe's plate stays outside the bracket sweep (r >= 52 mm, already cut); dry-fit with the clamp; PLA is brittle: look for cracks under clamp force |
-| 6 | Wrist camera mount (31 m, 14 g) | `2_wrist_camera_mount.3mf` | the camera on its side can hit the table at wrist rolls of about +0.5 to +2.7 rad when parked: keep the parked roll near 0 |
+| **MIN** (2 plates, 17 h 10 m, 468 g) | `A_upper_arm.3mf` (upper arm +140 with spring ear and steel-pin hole, camera mount, both fit gauges: 7 h 36 m, 207 g), `B_forearm.3mf` (forearm +150, shoulder bracket, both C-clamp shoes: 9 h 35 m, 261 g) | `slicer/bambu_x1c_projects/PLA_packed/` | open in Bambu Studio first; check the gauges, corner lift, the 5 mm pin holes; weigh every part; top views in `hardware/so101_extended_print/drawings/packing/` |
+| **SAFE (recommended)** (3 plates, 17 h 31 m, 468 g) | `G_gauges.3mf` (23 m, 14 g) FIRST, then `A2_upper_arm_no_gauges.3mf` (7 h 13 m, 193 g), then `B_forearm.3mf` | same folder | the gauges are the only check of the PLA hole compensation: test an STS3215 in both before the long plates |
+| (shoes) | the C-clamp shoes ride on `B_forearm`; T11 (86 kgf per clamp) is the gate | | PROVISIONAL until T11 and the margin analysis pass: `docs/ANTI_TIP.md` |
 
 **Not on the list (UNUSED):** the two-piece links and the MK3S+ files (`slicer/prusa_mk3s_projects/`, `README.md` "Two-piece links"), the stainless toe-clamp / hybrid ring alternative (`docs/ANTI_TIP.md`; only if your clamps cannot do the job), the TPU skin (#131, only if T12 shows bare PLA pads slip).
 

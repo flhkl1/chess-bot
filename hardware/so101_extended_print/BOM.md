@@ -16,7 +16,7 @@ horns and fasteners as the stock links; only the length changes. Reuse everythin
 | **12 V, 5 A or higher DC supply**, 5.5 x 2.1 mm barrel | **1** (for the follower) | check you have it; the old 5 V / 7.4 V supply must not be used on the follower; the leader keeps its stock 5 V supply | see "12 V buses" |
 | Table clamps | optional | fallback only | the plate is held down by four corner screws (see below); rear clamps do not work |
 | Printed parts | | **print** | see `PARTS.md` |
-| Filament, PLA | see the PLA row at the end of this table (about 500 g for the prototype list incl. the fingertips) | bring a 1 kg spool | ~$15-20 a spool |
+| Filament, PLA | see the PLA row at the end of this table (about 480 g for the packed plates) | bring a 1 kg spool | ~$15-20 a spool |
 | Wrist camera mount: M3 x 8 mm screws | 2 | default (#30) | from the mount's README |
 | Wrist camera mount: M3 hex nuts | 2 | default | from the mount's README |
 | Wrist camera mount: M2 screws | 4 | default | "the smaller screws that came with your Feetech servos" |
@@ -93,7 +93,7 @@ The follower's servos are 12 V STS3215 (30 kg*cm). What that needs:
 | **Cork-rubber non-slip sheet, 12 x 12 in** (under the base, mu >= 0.5; default C-clamp hold-down) | 1 pack | buy | https://www.amazon.com/clp/B0GYQSWPLL (Rockler adhesive-backed rubberized cork liners, 2-pack; found by search under that title, HTTP 200, but our fetch could not read the page afterwards: check title and thickness, any 2-3 mm cork-rubber sheet works) |
 | **Two C-clamps** (owned by the user): jaw opening >= 60-75 mm, throat >= 45-50 mm | 2 | owned | default base hold-down with the printed shoes (`stl/cclamp_shoe/`, `docs/ANTI_TIP.md`); the stainless toe-clamp bar is the alternative |
 | **Optional friction skin** (issue #131; not needed unless T12 shows the bare pads slip): silicone sheet 0.5 mm adhesive 12 x 12 in, or TPU 95A filament, or Plasti Dip | 1 | optional | https://www.amazon.com/dp/B071WLPKTF (0.5 mm silicone) / https://www.amazon.com/dp/B072JW1QZF (1 mm) / https://www.amazon.com/dp/B0FJ2BL43T (Bambu TPU 95A HF) / https://www.amazon.com/dp/B0093B541M (Plasti Dip): found by search, HTTP 200, page titles not readable by our fetch afterwards, check on arrival; details, thickness cost and friction estimates in `FINGERTIPS.md` section 7 |
-| **PLA filament, 1.75 mm, 1 kg (the only material)**: Bambu Lab PLA | 1 spool, about 500 g for the prototype list incl. the fingertips in `PRINT_DAY.md` (links, bracket, shoes, mount, gauges, fingertips) plus failures; a second spool for reprints | **buy** | https://www.amazon.com/dp/B0C4GBJCSV (fetched 2026-11-18, resolves; stock not checked). Dry PLA; bring your own, Supernode's stock is not stated |
+| **PLA filament, 1.75 mm, 1 kg (the only material)**: Bambu Lab PLA | 1 spool, about 480 g for the packed plates in `PRINT_DAY.md` (links, bracket, shoes, mount, gauges, fingertips) plus failures; a second spool for reprints | **buy** | https://www.amazon.com/dp/B0C4GBJCSV (fetched 2026-11-18, resolves; stock not checked). Dry PLA; bring your own, Supernode's stock is not stated |
 | PETG filament | - | **not used** | PLA only |
 
 ### Spring geometry (from #31; shoulder_lift axis at the origin, r forward, z up)
