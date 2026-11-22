@@ -54,19 +54,27 @@ def view_stats(rig: Rig, name: str, belief=None, n_boards=48, cols=(2, 10, 22, 3
     hts = np.array([rig.heights[t] for t in TYPES])
     rad = np.array([rig.radii[t] for t in TYPES])
     boards = sample_boards(rig, n_boards, belief, np.random.default_rng(seed))
-    vis = np.zeros(64)
-    vis_low = np.zeros(64)
-    for i in range(64):
+    vis, vis_low = expected_vis_from(rig, c, np.arange(64), boards, cols)
+    return dict(in_frame=in_frame, px_sq=px_sq, elev_deg=elev, vis=vis * in_frame, vis_low=vis_low * in_frame)
+
+
+def expected_vis_from(rig: Rig, c, sqs, boards, cols=(2, 10, 22, 36, 50)):
+    """Expected visible fraction of each square's column from a camera centre c (mm, robot frame), averaged over `boards` ((n,64) type or -1).
+    -> (vis (len(sqs),) over all column heights, vis_low over the 3 lowest heights (a pawn-height piece))."""
+    hts = np.array([rig.heights[t] for t in TYPES])
+    rad = np.array([rig.radii[t] for t in TYPES])
+    c = np.asarray(c, float)
+    vis, vis_low = np.zeros(len(sqs)), np.zeros(len(sqs))
+    for k, i in enumerate(sqs):
         P = np.array([rig.centres[i] + [0, 0, z] for z in cols], float)
         acc = np.zeros(len(cols))
         for bd in boards:
-            occ = bd >= 0
-            idx = np.flatnonzero(occ & (np.arange(64) != i))
+            idx = np.flatnonzero((bd >= 0) & (np.arange(64) != i))
             if len(idx) == 0:
                 acc += 1
                 continue
             bl = _blocked(P, c, rig.centres[idx, :2], rad[bd[idx]], hts[bd[idx]] + rig.centres[idx, 2], np.zeros((len(cols), len(idx)), bool))
             acc += ~bl.any(1)
-        f = acc / n_boards
-        vis[i], vis_low[i] = f.mean(), f[:3].mean()
-    return dict(in_frame=in_frame, px_sq=px_sq, elev_deg=elev, vis=vis * in_frame, vis_low=vis_low * in_frame)
+        f = acc / len(boards)
+        vis[k], vis_low[k] = f.mean(), f[:3].mean()
+    return vis, vis_low

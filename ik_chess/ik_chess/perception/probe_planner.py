@@ -1,0 +1,218 @@
+"""Probe planner (#21): which wrist views, in which order, until the fused board read is trustworthy.
+
+State is the fused per-square belief P (64,13) from percep-model's read_views (class order: empty, PNBRQK, pnbrqk; a1 = 0, index r*8+f).
+No legality / game-state prior anywhere: squares are independent, so impossible boards (no kings, nine queens) are handled like any other.
+
+Objective. board_conf = prod_s max_c P[s,c] (percep-model's first board_conf). A wrist look at pose j changes square s's expected error
+by an amount that depends on how well pose j sees s (pixels per square, elevation, expected occlusion by neighbours under the CURRENT
+beliefs). Observation model of a look (an ASSUMPTION until percep-model measures the wrist reader per range / elevation bin):
+  with probability vis[j,s] the read is informative: it reports the true class with prob 1-eta[j,s], else a uniform other class;
+  otherwise it carries no information. Fusion is tempered with exponent beta (< 1: looks at the same piece are correlated).
+Gain of a pose = sum_s expected_after_accuracy(s) - current_accuracy(s) (first-order in -log board_conf). Greedy gain per second picks the
+views (cost = joint-space travel time + dwell), then the picked views are ordered by exact TSP (<= 9 views, else 2-opt) from the current
+pose. The caller observes, fuses with the real reads and calls plan() again: the plan is only ever used for its FIRST view if it likes."""
+from __future__ import annotations
+
+import itertools
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .rig import Rig
+
+
+@dataclass
+class ObsModel:
+    eta0: float = 0.01          # wrist read error at good quality (ASSUMPTION; sensitivity is reported, not tuned)
+    px_ref: float = 80.0        # px per square at which eta0 holds
+    px_min: float = 30.0        # below this the read is unusable
+    el_min: float = 30.0        # viewing elevation (deg) below which errors double (low, grazing views)
+    beta: float = 0.7           # tempering of the fusion of correlated looks
+
+    def eta(self, px, el):
+        e = self.eta0 * np.maximum(1.0, (self.px_ref / np.maximum(px, 1e-6)) ** 2) * np.where(el < self.el_min, 2.0, 1.0)
+        return np.where(px >= self.px_min, np.minimum(e, 0.5), 1.0)
+
+
+@dataclass
+class Library:
+    q: np.ndarray       # (n,5) joints, rad
+    T: np.ndarray       # (n,4,4) T_robot<-cam, m
+    px: np.ndarray      # (n,64)
+    el: np.ndarray      # (n,64)
+    rg: np.ndarray      # (n,64) mm
+    vis: np.ndarray | None = None      # (n,64) expected visible fraction under the current occlusion beliefs
+
+    @staticmethod
+    def load(path):
+        d = np.load(path)
+        return Library(d["q"].astype(float), d["T"].astype(float), d["px"].astype(float), d["el"].astype(float), d["rg"].astype(float))
+
+    def subset(self, idx):
+        return Library(self.q[idx], self.T[idx], self.px[idx], self.el[idx], self.rg[idx], None if self.vis is None else self.vis[idx])
+
+    def prune(self, per_square=12, min_px=40.0, max_size=2500, seed=0):
+        """Keep, for every square, the `per_square` best poses by pixels (diverse: one per coarse pan/elevation cell first) plus a random fill."""
+        rng = np.random.default_rng(seed)
+        keep = set()
+        for s in range(64):
+            ok = np.flatnonzero(self.px[:, s] >= min_px)
+            if len(ok) == 0:
+                continue
+            cell = (np.round(np.degrees(self.q[ok, 0]) / 15).astype(int) * 100 + np.round(self.el[ok, s] / 15).astype(int))
+            order = ok[np.argsort(-self.px[ok, s] * (1 + 0.01 * rng.random(len(ok))))]
+            seen, picked = set(), []
+            for j in order:
+                c = cell[np.flatnonzero(ok == j)[0]]
+                if c not in seen:
+                    seen.add(c)
+                    picked.append(j)
+                if len(picked) >= per_square:
+                    break
+            keep |= set(picked)
+        keep = np.array(sorted(keep))
+        if len(keep) > max_size:
+            keep = rng.choice(keep, max_size, replace=False)
+        return self.subset(keep)
+
+
+def expected_accuracy_after(P, eta, vis, beta=0.7):
+    """P (64,13), eta/vis (64,) of ONE view -> (64,) expected max-posterior after one tempered read. Informative with prob vis."""
+    P = np.asarray(P, float)
+    m1 = P.max(1)
+    hit, miss = (1 - eta) ** beta, (eta / 12) ** beta                 # tempered likelihood of a reading given the true class
+    cls = np.arange(13)[None, :]
+    acc = np.zeros(len(P))
+    for o in range(13):                                               # enumerate the 13 possible readings o
+        lik = P * np.where(cls == o, hit[:, None], miss[:, None])     # unnormalised tempered posterior
+        po = (P * np.where(cls == o, 1 - eta[:, None], eta[:, None] / 12)).sum(1)    # P(reading o) under the untempered channel
+        acc += po * lik.max(1) / np.maximum(lik.sum(1), 1e-300)
+    return vis * acc + (1 - vis) * m1
+
+
+@dataclass
+class Plan:
+    views: list                    # library indices in visiting order
+    times: list                    # seconds: leg k (from previous pose, first from the start pose) + dwell
+    total_s: float
+    predicted_board_conf: float
+    gains: list = field(default_factory=list)
+    covered: list = field(default_factory=list)   # per view: squares it contributes to (gain > 1e-6)
+    reason: str = ""
+
+
+def joint_time(q1, q2, vmax, accel_s=0.3):
+    return float(np.max(np.abs(np.asarray(q1) - np.asarray(q2)) / vmax)) + accel_s
+
+
+def board_conf(P):
+    return float(np.prod(np.asarray(P).max(1)))
+
+
+class ProbePlanner:
+    def __init__(self, rig: Rig, lib: Library, obs: ObsModel | None = None, vmax_rad_s=None, dwell_s=0.7, target=0.99):
+        self.rig, self.lib, self.obs, self.dwell, self.target = rig, lib, obs or ObsModel(), dwell_s, target
+        dps = np.asarray(rig.cfg.joint_speed_dps, float) if len(rig.cfg.joint_speed_dps) == 5 else np.zeros(5)
+        v = np.where(dps > 0, np.radians(dps), rig.cfg.max_speed_rad_s)
+        self.vmax = np.asarray(vmax_rad_s, float) if vmax_rad_s is not None else np.minimum(v, rig.cfg.max_speed_rad_s)
+
+    # -- predictive occlusion of the candidate views under the CURRENT beliefs --------------------------------
+    def update_visibility(self, P, n_boards=8, seed=0):
+        from .visibility import expected_vis_from, sample_boards
+        boards = sample_boards(self.rig, n_boards, P, np.random.default_rng(seed))
+        lib = self.lib
+        vis = np.zeros_like(lib.px)
+        for j in range(len(lib.q)):
+            sq = np.flatnonzero(lib.px[j] >= self.obs.px_min)
+            if len(sq):
+                vis[j, sq] = expected_vis_from(self.rig, lib.T[j, :3, 3] * 1000.0, sq, boards)[0]
+        lib.vis = vis
+
+    def _eta_vis(self):
+        return self.obs.eta(self.lib.px, self.lib.el), (self.lib.vis if self.lib.vis is not None else (self.lib.px >= self.obs.px_min).astype(float))
+
+    def plan(self, P, q_now, max_views=12, collision_ok=None):
+        """P (64,13) fused belief; q_now (5,) current joints. -> Plan (views in visiting order). `collision_ok(qa, qb)` optionally vetoes a leg."""
+        P = np.asarray(P, float).copy()
+        eta, vis = self._eta_vis()
+        n = len(self.lib.q)
+        chosen, gains, covered = [], [], []
+        cur = np.asarray(q_now, float)
+        t_leg_total = 0.0
+        while board_conf(P) < self.target and len(chosen) < max_views:
+            best, bj, bg = -1.0, None, None
+            for j in range(n):
+                if j in chosen:
+                    continue
+                m = np.flatnonzero((vis[j] > 0.05) & (self.lib.px[j] >= self.obs.px_min))
+                if len(m) == 0:
+                    continue
+                after = expected_accuracy_after(P[m], eta[j, m], vis[j, m], self.obs.beta)
+                g = float((after - P[m].max(1)).sum())
+                if g <= 1e-7:
+                    continue
+                score = g / (joint_time(cur, self.lib.q[j], self.vmax) + self.dwell)
+                if score > best:
+                    best, bj, bg = score, j, (g, m, after)
+            if bj is None:
+                break
+            chosen.append(bj)
+            gains.append(bg[0])
+            covered.append(bg[1].tolist())
+            # hypothetical update: the looked-at squares reach their expected accuracy (top class kept)
+            P_new = P.copy()
+            for s, acc in zip(bg[1], bg[2]):
+                top = P[s].argmax()
+                rest = P[s].copy()
+                rest[top] = 0
+                rest = rest / max(rest.sum(), 1e-12) * (1 - acc)
+                P_new[s] = rest
+                P_new[s, top] = acc
+            P = P_new
+            cur = self.lib.q[bj]
+        order = self._order(chosen, np.asarray(q_now, float))
+        times, t = [], 0.0
+        prev = np.asarray(q_now, float)
+        for j in order:
+            dt = joint_time(prev, self.lib.q[j], self.vmax) + self.dwell
+            times.append(dt)
+            prev = self.lib.q[j]
+        reason = "target reached (predicted)" if board_conf(P) >= self.target else ("no view adds information" if len(chosen) < max_views else "max_views")
+        idx = [chosen.index(j) for j in order]
+        return Plan(list(order), times, float(sum(times)), board_conf(P), [gains[i] for i in idx], [covered[i] for i in idx], reason)
+
+    def _order(self, chosen, q0):
+        if len(chosen) <= 1:
+            return list(chosen)
+        qs = self.lib.q[chosen]
+        D = np.array([[joint_time(a, b, self.vmax) for b in qs] for a in qs])
+        d0 = np.array([joint_time(q0, b, self.vmax) for b in qs])
+        n = len(chosen)
+        if n <= 8:
+            best, bp = 1e18, None
+            for p in itertools.permutations(range(n)):
+                c = d0[p[0]] + sum(D[p[i], p[i + 1]] for i in range(n - 1))
+                if c < best:
+                    best, bp = c, p
+            return [chosen[i] for i in bp]
+        p = list(np.argsort(d0))
+        improved = True
+        cost = lambda p: d0[p[0]] + sum(D[p[i], p[i + 1]] for i in range(n - 1))   # noqa: E731
+        while improved:
+            improved = False
+            for i in range(n - 1):
+                for k in range(i + 1, n):
+                    p2 = p[:i] + p[i:k + 1][::-1] + p[k + 1:]
+                    if cost(p2) < cost(p) - 1e-9:
+                        p, improved = p2, True
+        return [chosen[i] for i in p]
+
+
+def update_with_read(P, read_probs, w=None, beta=0.7, prior=None):
+    """Local stand-in for percep-model's read_views fusion (used ONLY in sim planner tests; the runner uses read_views): tempered product, prior divided out once."""
+    P = np.asarray(P, float)
+    R = np.asarray(read_probs, float)
+    w = np.ones(64) if w is None else np.asarray(w, float)
+    pr = np.full(13, 1 / 13) if prior is None else np.asarray(prior, float)
+    out = P * (R / pr) ** (beta * w[:, None])
+    return out / out.sum(1, keepdims=True)

@@ -1,0 +1,63 @@
+"""The runner-facing API (dry runs only: nothing here moves the arm; the runner executes the returned poses through its own safe planner).
+
+    s = ProbeSession(rig, lib, reader)                 # reader = percep-model's module (read_views), or any object with the same method
+    P = s.read_board({"overhead": img_o, "diagonal": img_d})            # fused (64,13) posterior of the two fixed cameras
+    poses = s.plan_probe(P, q_now)                     # [WristPose(q (5, rad), T_robot_cam (4,4, m), squares, eta, seconds)] in visiting order
+    P = s.update(wrist_image, poses[0])                # fused posterior including that wrist look  (call plan_probe again)
+
+Fusion has ONE implementation: reader.read_views([(image, camera, weights, pose?)...]) re-fuses everything seen so far (static board).
+The weights are this package's geometric prediction in 0..1 per square (in frame, pixel size, expected occlusion by neighbours); w = 0 means no information.
+Stop when s.board_conf >= target (the reader's calibrated board_conf; the local product of per-square maxima if the reader gives none)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .probe_planner import Library, ObsModel, ProbePlanner, board_conf
+from .rig import Rig
+from .visibility import expected_vis_from, sample_boards, view_stats
+
+
+@dataclass
+class WristPose:
+    q: np.ndarray
+    T_robot_cam: np.ndarray
+    squares: list
+    eta: float
+    seconds: float
+    lib_index: int
+
+
+class ProbeSession:
+    def __init__(self, rig: Rig, lib: Library, reader, target=0.99, prune=dict(per_square=6, max_size=1500), obs: ObsModel | None = None):
+        self.rig, self.reader, self.target = rig, reader, target
+        self.pl = ProbePlanner(rig, lib.prune(**prune) if prune else lib, obs, target=target)
+        self.fixed = {n: view_stats(rig, n) for n in rig.cams}
+        self.views: list = []
+        self.board_conf = 0.0
+        self.P = np.full((64, 13), 1 / 13)
+
+    def _fuse(self):
+        out = self.reader.read_views(self.views)
+        self.P = np.asarray(out.probs if hasattr(out, "probs") else out[0], float)
+        bc = getattr(out, "board_conf", None)
+        self.board_conf = float(bc) if bc is not None else board_conf(self.P)
+        return self.P
+
+    def read_board(self, images: dict):
+        self.views = [(img, cam, self.fixed[cam]["vis"] * self.fixed[cam]["in_frame"]) for cam, img in images.items()]
+        return self._fuse()
+
+    def plan_probe(self, P, q_now, max_views=12, collision_ok=None):
+        self.pl.update_visibility(P, n_boards=6)           # expected occlusion under the CURRENT beliefs
+        plan = self.pl.plan(P, q_now, max_views=max_views, collision_ok=collision_ok)
+        lib = self.pl.lib
+        return [WristPose(lib.q[j].copy(), lib.T[j].copy(), plan_sq, float(self.pl.obs.eta(lib.px[j, plan_sq], lib.el[j, plan_sq]).mean()), t, int(j))
+                for j, plan_sq, t in zip(plan.views, plan.covered, plan.times)]
+
+    def update(self, wrist_image, pose: WristPose):
+        lib = self.pl.lib
+        w = (lib.px[pose.lib_index] >= self.pl.obs.px_min) * (lib.vis[pose.lib_index] if lib.vis is not None else 1.0)
+        self.views.append((wrist_image, "wrist", w, pose.T_robot_cam))
+        return self._fuse()
