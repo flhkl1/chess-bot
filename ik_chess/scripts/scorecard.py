@@ -50,12 +50,13 @@ PLACEMENTS = {"recommended": 0.0675, "current": 0.1025}          # stock rig on 
 RISER_MM = {("stock", "team27"): 43.1, ("long", "b45"): 40.0, ("long", "b50"): 40.0, ("long", "b57"): 60.0}          # base height above the table; 5.5 mm (the base plate) elsewhere
 GATE = dict(collision_mm=0.2, joint_limit_track_deg=3.0, release_dip_mm=0.6, neighbour_mm=5.0, displaced_mm=2.0, release_lift_dip_mm=0.1)
 CLEAR_BINS_MM = (0.6, 2.0, 3.0, 5.0)         # per-move minimum neighbour distance is reported in these bins (< 0.6 is the planner's hard floor)
+OWN_ENV = ("IK_WRIST_HW",)          # the one global the tool sets itself, from --wrist (recorded in every row); until the sim-config refactor (#167 item 5) the scene reads it from the environment
 PLAN_PHASES = ("plan", "travel", "ik", "no_")
 GUARD_WORDS = ("refused", "guard", "slip", "torque", "tracking", "stall", "freeze")
 
 
 def refuse_hidden_globals():
-    bad = sorted(k for k in os.environ if k.startswith("IK_"))
+    bad = sorted(k for k in os.environ if k.startswith("IK_") and k not in OWN_ENV)
     if bad:
         raise SystemExit(f"refusing to run: IK_* environment variables set ({bad}); the scorecard config must be explicit")
 
@@ -74,10 +75,22 @@ class BeliefWorld:
         setattr(self._w, n, v)
 
 
-def make_layout(arm, board, pset, near_gap, riser_m):
+def team_housing():
+    """The team's MEASURED housing of their own camera (a global-shutter camera on Jack's mount): real/wrist_housing.py + setup.wrist_housing of calib/ik_real.json + the hand-eye."""
+    from real.wrist_housing import housing_geoms
+    spec = json.loads((ROOT / "calib" / "ik_real.json").read_text())["setup"]["wrist_housing"]
+    return housing_geoms(ROOT / "calib" / "wrist_hand_eye.json", spec)
+
+
+def default_wrist(arm):
+    return "team" if arm == "stock" else "official"
+
+
+def make_layout(arm, board, pset, near_gap, riser_m, wrist="none"):
     b = MC.BOARDS[board]
     L = layout_for(b["square"], MC.ARMS[arm], two_robots=True, border=b["border"], piece_set=pset, near_gap=near_gap)      # PieceSetDoesNotFit if the set does not fit
-    return L.with_(hinge_gap=b["hinge"], board_thick=b["thick"], arm_raise=riser_m)
+    L = L.with_(hinge_gap=b["hinge"], board_thick=b["thick"], arm_raise=riser_m)
+    return L.with_(wrist_geoms=team_housing()) if wrist == "team" else L
 
 
 def fitting_cells():
@@ -91,7 +104,7 @@ def fitting_cells():
             for s in names:
                 try:
                     pset = MC.resolve_set(s)
-                    make_layout(arm, board, pset, NEAR_GAP[(arm, board)], RISER_MM.get((arm, board), 5.5) * 1e-3)
+                    make_layout(arm, board, pset, NEAR_GAP[(arm, board)], RISER_MM.get((arm, board), 5.5) * 1e-3)       # the fit check does not depend on the wrist hardware
                     out.append((arm, board, s))
                 except PieceSetDoesNotFit:
                     pass
@@ -263,13 +276,18 @@ def classify(res, attempts):
 
 def run_game(a):
     refuse_hidden_globals()
+    wrist = a.wrist or default_wrist(a.arm)
+    if wrist == "official":
+        os.environ["IK_WRIST_HW"] = "1"
+    else:
+        os.environ.pop("IK_WRIST_HW", None)
     pset = MC.resolve_set(a.set)
     near = a.near_gap if a.near_gap is not None else NEAR_GAP[(a.arm, a.board)]
     if a.placement:
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, near_gap_mm=round(near * 1000, 1))
+    key = dict(arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -284,7 +302,7 @@ def run_game(a):
     A.LO[3] += np.deg2rad(MC.WRIST_MARGIN_DEG)           # the wrist stays >= 3 deg inside the model's stop (the #146 hard requirement)
     A.HI[3] -= np.deg2rad(MC.WRIST_MARGIN_DEG)
     rng = np.random.default_rng([a.seed, 17])
-    Lb = make_layout(a.arm, a.board, pset, near, riser)
+    Lb = make_layout(a.arm, a.board, pset, near, riser, wrist)
     Lt = Lb
     if "pose" in noise:
         ang = rng.uniform(0, 2 * np.pi)
@@ -318,7 +336,7 @@ def run_game(a):
     moves = load_game(a.game)[:a.max_plies]
     t0 = time.time()
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
-              + (f" --noise {','.join(noise)}" if noise else "") + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
+              + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
     for i, mv in enumerate(moves):
         san, kind = board.san(mv), move_kind(board, mv)
         own = {pl.sq2name.get(chess.square_name(mv.from_square))}
@@ -434,6 +452,7 @@ def main(argv=None):
     ap.add_argument("--pose-mm", type=float, default=4.5)
     ap.add_argument("--grasp-err-mm", type=float, default=6.0)
     ap.add_argument("--grasp", default="core", choices=("core", "matrix"), help="core: the grasp heights the shipped planner picks (int-156 core chooser); matrix: matrix_check's chooser heights")
+    ap.add_argument("--wrist", default=None, choices=("none", "official", "team"), help="wrist camera hardware in the world: official = hex-nut mount + 32x32 module (IK_WRIST_HW=1, the print kit's 2_wrist_camera_mount); team = the team's measured housing of their own camera; default: team for the stock arm, official for the long arm")
     ap.add_argument("--near-gap", type=float, default=None)
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
