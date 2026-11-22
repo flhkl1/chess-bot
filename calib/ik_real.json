@@ -14,7 +14,8 @@
   "arm_raise": 0.0431,
   "piece_profiles": "/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json",
   "grasp_h_frac": {
-   "queen": 0.6
+   "queen": 0.6,
+   "pawn": 0.7
   }
  },
  "workspace_z_m": [
