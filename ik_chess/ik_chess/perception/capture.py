@@ -396,6 +396,25 @@ def main(argv=None):
     s.add_argument("--coverage", default=None, help="cached coverage set (.npz); built and saved when absent")
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--variant", default="measured", choices=("measured", "official"), help="camera hardware in the twin")
+    c = sub.add_parser("coverage", help="plan the fixed wrist coverage set for this rig's twin (needs a wrist library from wrist_library.py)")
+    c.add_argument("--config", default=None)
+    c.add_argument("--lib", required=True)
+    c.add_argument("--out", required=True)
+    c.add_argument("--variant", default="measured", choices=("measured", "official"))
+    r = sub.add_parser("run", help="capture loop through the runner's Session: DRY unless --real --i-am-at-the-robot")
+    r.add_argument("--config", default=None)
+    r.add_argument("--coverage", required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--boards", type=int, default=1)
+    r.add_argument("--frames", default=None, help="dry run: dir with overhead.jpg, diagonal.jpg, wrist.jpg (default: calib/empty_ref + a hand-eye wrist frame)")
+    r.add_argument("--set", default="stock_plastic")
+    r.add_argument("--lamp", default="unspecified")
+    r.add_argument("--lux", type=float, default=None)
+    r.add_argument("--lamp-every", type=int, default=10)
+    r.add_argument("--no-prompt", action="store_true", help="do not wait for the human (dry runs, tests)")
+    r.add_argument("--record", default=None)
+    r.add_argument("--real", action="store_true", help="REAL ARM (after the arm smoke test): needs --i-am-at-the-robot")
+    r.add_argument("--i-am-at-the-robot", dest="i_am_at_the_robot", action="store_true")
     v = sub.add_parser("validate", help="validate every board_*.json under a directory with percep-model's capture_format")
     v.add_argument("root")
     sub.add_parser("procedure", help="print the operator procedure")
@@ -407,6 +426,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "procedure":
         print(PROCEDURE)
+    elif a.cmd in ("coverage", "run"):
+        from . import capture_real as CR
+        CR.cmd_coverage(a) if a.cmd == "coverage" else CR.cmd_run(a)
     elif a.cmd == "validate":
         cf = capture_format()
         n = 0

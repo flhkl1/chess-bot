@@ -81,3 +81,28 @@ def test_monitor_has_teeth_and_contacts_are_blind_for_the_measured_housing(twin_
         assert not hits, "contype-0 housing unexpectedly in the contact list"
     else:
         assert hits, "contact-capable housing proxies produced no contact with a piece inside them"
+
+
+def test_real_adapter_dry_run_one_board(tmp_path):
+    """The capture loop through the runner's Session in DRY mode with replay cameras: every plan passes retime + validate_trajectory, the board JSON is written in percep-model's format."""
+    import json
+
+    from ik_chess.perception import capture as C
+    from ik_chess.perception import capture_real as CR
+    from ik_chess.perception.real_io import RealCaptureIO
+    from ik_chess.perception.rig import Rig
+    from real.session import DRY, Session
+    cov_path = os.environ.get("PROBE_COVERAGE")
+    assert cov_path and os.path.exists(cov_path), "set PROBE_COVERAGE to a coverage .npz (capture coverage)"
+    rig = Rig.load()
+    os.environ["IK_WRIST_HW"] = "0"
+    s = Session(rig.cfg, rig.bm, DRY, True, rig=CR.replay_rig())
+    io = RealCaptureIO(s, rig)
+    cov = C.Coverage.load(cov_path)
+    sess = C.Session(tmp_path / "sessions", "t_dry")
+    bid = C.capture_board(io, rig, cov, sess, C.calib_version(rig))
+    d = json.loads((tmp_path / "sessions" / "t_dry" / f"board_{bid}.draft.json").read_text())
+    C.capture_format().validate(d)
+    assert sum(v["camera"] == "wrist" for v in d["views"]) == len(cov.q)
+    assert io.validated and all(r == "OK" for _, r in io.validated), io.validated
+    print("DRY RUN", bid, "views", len(d["views"]), "plans validated", len(io.validated), "arm time s", round(d["timing"]["robot_s"], 1))

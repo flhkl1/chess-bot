@@ -110,3 +110,55 @@ def test_lamp_prompt_every_n_boards():
 def test_throughput_monotone_in_robot_time():
     a, b = C.throughput(30, 12), C.throughput(60, 12)
     assert a["A_boards_per_hour"] > b["A_boards_per_hour"] and 5 < a["A_boards_per_hour"] < 60
+
+
+# ---- real-rig adapter: guards and honesty, with stubs (no twin, no hardware) -----------------------------------------------------------
+class _FakeCam:
+    def __init__(self):
+        self.calls = []
+
+    def latest(self, raw=False, max_age=1.0):
+        self.calls.append(raw)
+        return np.zeros((720, 1280, 3), np.uint8)
+
+
+class _FakeSession:
+    def __init__(self, mode):
+        self.mode = mode
+        self.rig = {"overhead": _FakeCam(), "diagonal": _FakeCam(), "wrist": _FakeCam()}
+        self.twin = type("T", (), {"mo": type("M", (), {"cl": None})()})()
+
+
+def test_real_io_refuses_motion_unless_enabled(rig):
+    from ik_chess.perception import real_io as RIO
+    with pytest.raises(RIO.RealIOError):
+        RIO.RealCaptureIO(_FakeSession("full"), rig, tp=object())              # a real mode without allow_motion
+    RIO.RealCaptureIO(_FakeSession("full"), rig, allow_motion=True, tp=object())
+    RIO.RealCaptureIO(_FakeSession("dry-run"), rig, tp=object())
+
+
+def test_real_io_grabs_raw_frames(rig):
+    from ik_chess.perception import real_io as RIO
+    s = _FakeSession("dry-run")
+    io = RIO.RealCaptureIO(s, rig, tp=object())
+    frames = io.grab_fixed()
+    assert set(frames) == {"overhead", "diagonal"} and s.rig["overhead"].calls == [True] and s.rig["diagonal"].calls == [True]    # RAW: the reader undistorts
+
+
+def test_real_cli_needs_the_operator_flag(rig, monkeypatch):
+    from ik_chess.perception import capture_real as CR
+    args = type("A", (), dict(real=True, i_am_at_the_robot=False, config=None, frames=None))()
+    with pytest.raises(SystemExit):
+        CR.build_session(args, rig)
+
+
+def test_no_simulator_truth_in_the_real_path():
+    """The real-rig modules never touch the sim's truth: no SimIO / scramble / truth / piece_for_square / snapshot / world pieces in real_io.py and capture_real.py."""
+    import ast
+    here = Path(__file__).resolve().parents[1] / "ik_chess" / "perception"
+    banned = {"SimIO", "scramble", "piece_for_square", "snapshot", "truth_squares", "capture_sim", "truth"}
+    for f in ("real_io.py", "capture_real.py"):
+        tree = ast.parse((here / f).read_text())
+        names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} | {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+        names |= {a.name.split(".")[-1] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names} | {n.module.split(".")[-1] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+        assert not (names & banned), f"{f} references {names & banned}"
