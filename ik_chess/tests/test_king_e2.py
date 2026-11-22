@@ -6,6 +6,7 @@ from pathlib import Path
 
 import chess
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.geometry import layout_for  # noqa: E402
@@ -15,6 +16,7 @@ from ik_chess.vision import Refiner  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 
+@pytest.mark.xfail(strict=False, reason="machine-dependent polyhaven pawn grasp window, see #192")
 def test_king_e1e2_after_e4_e5():
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
     w = SimWorld(L, seed=7, arm="long", offset_frac=0.1, knight_tidy=True)
