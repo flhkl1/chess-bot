@@ -126,7 +126,7 @@ def run_logged(a):
         plan = Plan(name=d.parent.name, traj=traj, dt=0.02, kinds=kinds, clear_m=clear)
         try:
             vm = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
-            prm = TimingParams(vmax=vm, max_speed=lim.max_speed, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm)
+            prm = TimingParams(vmax=vm, max_speed=lim.max_speed)
             mine, rep = retime_plan(plan, tw, prm)
         except Exception as e:
             rows.append(dict(run=d.parent.name, error=str(e)[:120])); print(d.parent.name, "ERROR", str(e)[:100], flush=True); continue

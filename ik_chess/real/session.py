@@ -131,8 +131,8 @@ class Session:
         from .timing import TimingParams, retime_plan
         lim = lim or self.base_lim
         vmax = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
-        prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, pace_mm=self.cfg.pace_mm, pace_floor_mm=self.cfg.pace_floor_mm,
-                           dev_safety=self.cfg.timing_dev_safety, uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
+        prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, stall_mm=(self.cfg.stall_guard_mm or 40.0),
+                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
         return retime_plan(plan, self.twin, prm)
 
     def at_home(self, q=None):

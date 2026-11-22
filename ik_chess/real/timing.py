@@ -8,8 +8,8 @@ The planner's plan is a path (one row per `plan.dt`) timed by the simulator's la
   torque ........... at most `torque_frac` (0.6) of stall, gravity + inertia from the twin's MuJoCo model: above 80 % for the protection time the servo switches its torque OFF
   acceleration ..... `acc_max` rad/s2 (an engineering choice: a 0.8 rad/s peak reached in 0.2 s); the servo's 6 deg lead cap and tau are not binding below it
   clearance ........ the servo's velocity lag tau_j * qdot_j (ServoModel.tau, fitted on the team's runs) moves the TCP and every distal geom off the plan by dev(s) = |points(q + tau qdot) - points(q)|;
-                     the segment is slowed where dev would exceed `dev_safety` x the runtime pacing bound  max(floor, min(pace_mm, 0.5 x planned clearance))  (exactly `Replayer._bound_mm`),
-                     less `uncertainty_mm`. So the schedule does not trip the replayer's own pacing, which would slow it again at a worse place.
+                     the segment is slowed where dev would exceed the replayer's own guard limits x a safety fraction: free space (kind move / park) the stall guard (40 mm high-passed) x 0.5; near pieces
+                     max(5 mm, half the planned clearance) x 0.8 (replay.py), less `uncertainty_mm`. So the schedule does not trip the guards. (The stock rig's absolute 3 mm pacing and 10 mm cross-track are OFF; with them on, speeds would be far lower.)
   near a released piece / the clock button: timelaw's RETREAT_V / PRESS_V caps (kind of the segment).
 
 Gripper-only stretches (closing on a piece, opening) and holds are NOT re-timed for speed: they keep the planner's durations scaled by `jaw_scale` (0.25: the scale the grasp contact detection, the squeeze hold
@@ -32,9 +32,10 @@ class TimingParams:
     max_speed: float = 0.8
     acc_max: tuple = (4.0, 4.0, 4.0, 4.0, 4.0)     # rad/s2 per joint (assumed)
     tau: tuple = (0.04, 0.055, 0.09, 0.06, 0.06)   # s, servo velocity lag per joint (ServoModel defaults, fitted on runs/test_*)
-    pace_mm: float = 3.0                  # the replayer's pacing bound (cfg.pace_mm)
-    pace_floor_mm: float = 1.0
-    dev_safety: float = 0.8               # plan to this fraction of the pacing bound
+    stall_mm: float = 40.0                # the replayer's stall guard (high-passed deviation, 1 s): the free-space bound (cfg.stall_guard_mm)
+    near_floor_mm: float = 5.0            # near-piece guard: max(this, half the planned clearance) in the kinds other than move / park
+    free_safety: float = 0.5              # plan the predicted servo-lag deviation to this fraction of the free-space bound (the team's clean runs reach 25 mm high-passed: the guard is not a target)
+    near_safety: float = 0.8              # ... and to this fraction near pieces
     uncertainty_mm: float = 1.0           # taken off the bound before the speed is chosen (read noise, the model's error)
     jaw_scale: float = 0.25
     hold_scale: float = 1.0
@@ -130,16 +131,20 @@ def retime_plan(plan, twin, prm: TimingParams, log=None):
             kd = kd if kd in ("retreat", "press") else None
             cl = None if clear is None else np.asarray(clear, float)
 
-            def bound_m_at(s_, S=S, cl=cl, i0=i0):
-                if cl is None:
-                    return prm.pace_mm / 1000.0
-                i = int(np.clip(np.interp(s_, S, np.arange(len(S))) + i0, 0, len(cl) - 1))
-                w = cl[max(0, i - 10):i + 11]
-                w = w[np.isfinite(w)]
-                if not len(w):
-                    return prm.pace_mm / 1000.0
-                return max(prm.pace_floor_mm, min(prm.pace_mm, 0.5 * 1000.0 * float(w.min()))) / 1000.0
-            fn = _servo_dev_fn(twin.points_of, prm.tau, bound_m_at, prm.dev_safety, prm.uncertainty_mm / 1000.0)
+            def bound_m_at(s_, S=S, cl=cl, i0=i0, kinds=kinds):
+                """The allowed deviation (m) at path position s_: the replayer's own guard limits (replay.py) x a safety fraction. Free space (kind move / park): the stall guard. Near pieces: max(near floor, half the planned clearance), at most the stall guard."""
+                i = int(np.clip(np.interp(s_, S, np.arange(len(S))) + i0, 0, len(traj) - 1))
+                near = kinds is not None and kinds[i] not in ("move", "park")
+                if not near:
+                    return prm.free_safety * prm.stall_mm / 1000.0
+                c = 1e3
+                if cl is not None:
+                    w = cl[max(0, i - 10):i + 11]
+                    w = w[np.isfinite(w)]
+                    if len(w):
+                        c = 1000.0 * float(w.min())
+                return prm.near_safety * min(prm.stall_mm, max(prm.near_floor_mm, 0.5 * c)) / 1000.0
+            fn = _servo_dev_fn(twin.points_of, prm.tau, bound_m_at, 1.0, prm.uncertainty_mm / 1000.0)
             t, q, info = timelaw.plan(sp, float(S[-1]), tm, fk, vmax6, held=None, clear_fn=None, dt=dt, kind=kd, acc_max=prm.acc_max, vcap_fn=fn)
             # new rows: q at t = dt, 2dt, ...; the old (continuous) row index of each: invert s(t) through the arclength
             q = np.asarray(q, float)
