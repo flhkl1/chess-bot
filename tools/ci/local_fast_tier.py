@@ -5,7 +5,7 @@
 
 * resolves the sha (fetching origin if needed); skips it when it already has a FINAL `local/fast-tier` status (success/failure/error), or a pending one younger than 3 h (--force overrides)
 * checks the commit out in a throwaway detached worktree under ~/.cache/claude-scratch/localci (sparse, like the CI checkout) and removes it afterwards
-* submits `ci/run_fast.py --shard i/N` as N dibs jobs (N from that commit's tests.yml; 4 GB each: measured peaks 1-2.4 GB, test_session 4.2 GB), waits for them, copies the logs to ~/.cache/claude-scratch/localci/logs/<sha12>/
+* submits `ci/run_fast.py --shard i/N` as N dibs jobs (N from that commit's tests.yml; 5 GB each: measured peaks 1-2.4 GB, test_session 4.2 GB), waits for them, copies the logs to ~/.cache/claude-scratch/localci/logs/<sha12>/
 * posts the status pending (with the job ids) then success / failure via `gh api repos/flhkl1/chess-bot/statuses/<sha>`
 No daemon: run it by hand, or from the nightly script, once per commit. Exit code 0 only when all shards pass."""
 import argparse
@@ -91,7 +91,7 @@ def main():
         SHARDS = len(m.group(1).split(",")) if m else 4                     # the shard count of THAT commit's workflow
         for i in range(SHARDS):
             log = logs / f"shard{i}.log"
-            r = sh("dibs", "submit", "--cpus", "2", "--mem", "4G", "--time", "8m", "--priority", "6", "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
+            r = sh("dibs", "submit", "--cpus", "2", "--mem", "5G", "--time", "8m", "--priority", "6", "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
                    "MUJOCO_GL=egl", "PYTHONPATH=", "PYTHONHASHSEED=0", PY, "ci/run_fast.py", "--shard", f"{i}/{SHARDS}", cwd=wt)
             ids.append(int(re.search(r"Job (\d+)", r.stdout).group(1)))
         post(sha, "pending", f"running {SHARDS} shards as dibs jobs {','.join(map(str, ids))}")
