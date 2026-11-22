@@ -47,3 +47,37 @@ def test_every_housing_geom_is_in_the_clearance_set(twin_rig):
     tw, _ = twin_rig
     rows = assert_housing_covered(tw, VARIANT)
     print("housing geoms (name, contype, conaffinity):", rows)
+
+
+def test_monitor_has_teeth_and_contacts_are_blind_for_the_measured_housing(twin_rig):
+    """Put a piece INSIDE a housing solid: the explicit-distance monitor must report a negative distance. For the measured housing (contype 0) the physics contact list must show NO contact
+    with it (the bug: a contact-count test passes vacuously); for the official proxies (contype 1) the contact list sees it."""
+    import mujoco
+    import numpy as np
+    from ik_chess import arm as _arm
+    from ik_chess.perception.housing_check import ExplicitMonitor, housing_geom_ids
+    tw, _ = twin_rig
+    w, cl = tw.w, tw.mo.cl
+    chess_board = chess.Board()
+    tw._begin(np.asarray(_arm.HOME_Q, float).copy(), chess_board)
+    q = tw.mo.ready_pose().copy()
+    tw.srv.set_pose(q)
+    mujoco.mj_forward(w.m, w.d)
+    mon = ExplicitMonitor(tw)
+    g = mon.hg[0]
+    name = w.names[0]
+    p = w.d.geom_xpos[g].copy()
+    a = w.qadr[name]
+    w.d.qpos[a:a + 3] = p                                        # the piece's origin inside the housing solid
+    mujoco.mj_forward(w.m, w.d)
+    mon.reset()
+    mon.hook()
+    dmin = mon.min["housing_piece"][0]
+    assert dmin < 0.0, f"explicit distance {dmin} m: the monitor missed a piece inside the housing"
+    mujoco.mj_collision(w.m, w.d)
+    pg = {int(x) for x in cl.piece_g[name]}
+    hits = [i for i in range(w.d.ncon) if ({int(w.d.contact.geom1[i]), int(w.d.contact.geom2[i])} & set(mon.hg)) and ({int(w.d.contact.geom1[i]), int(w.d.contact.geom2[i])} & pg)]
+    if all(w.m.geom_contype[x] == 0 for x in mon.hg):
+        assert not hits, "contype-0 housing unexpectedly in the contact list"
+    else:
+        assert hits, "contact-capable housing proxies produced no contact with a piece inside them"
