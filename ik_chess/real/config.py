@@ -79,6 +79,8 @@ class Config:
     record_fps: float = 15.0
 
     def __post_init__(self):
+        if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
+            self.workspace_z_m = (0.002, 0.34)     # the long-arm planner transits at 0.303 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
         if self.arm == "stock" and self.max_speed_rad_s == 1.6:
             self.max_speed_rad_s = 0.8      # the long arm's 1.6 rad/s default asked the stock wrist for 92 deg/s: overload, torque OFF (2026-11-21). A stock arm never runs at it.
 
