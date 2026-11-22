@@ -153,19 +153,44 @@ def tick(det, grip, grip_cmd, lift=0.0, wobble=0.0):
     return det.update(s, a)
 
 
+def status(det, *a, **k):
+    return tick(det, *a, **k)[0]
+
+
 def test_detector_done_after_grasp_lift_and_hold():
     det = GraspDoneDetector(fps=30, closed_is="low")
     for _ in range(10):
-        assert tick(det, 40, 40) == "running"             # hovering, open
+        assert status(det, 40, 40) == "running"           # hovering, open
     for g in np.linspace(40, 20, 15):
-        assert tick(det, g, g - 1) == "running"            # closing freely (command just ahead)
-    for _ in range(6):
+        assert status(det, g, g - 1) == "running"          # closing freely (command just ahead, same speed)
+    assert det.contact is None
+    for _ in range(3):
         tick(det, 20, 5)                                   # blocked by the piece: commanded 5, stuck at 20
-    assert det.grasped
+    assert det.grasped and det.contact == 20
     for lift in np.linspace(0, 6, 20):
-        assert tick(det, 20, 5, lift) == "running"         # lifting: moving, not done
-    out = [tick(det, 20, 5, 6.0) for _ in range(20)]       # holding still
+        assert status(det, 20, 5, lift) == "running"       # lifting: moving, not done
+    out = [status(det, 20, 5, 6.0) for _ in range(20)]     # holding still
     assert out[-1] == "done"
+
+
+def test_detector_holds_the_jaw_at_contact_plus_squeeze():
+    det = GraspDoneDetector(fps=30, closed_is="low", squeeze=2.0)
+    assert tick(det, 40, 40)[1] == 40                      # before contact: the policy's command passes through
+    for g in np.linspace(40, 22, 10):
+        tick(det, g, g - 1)
+    for cmd in (10, 5, 0):                                 # the policy keeps squeezing harder
+        st, sent = tick(det, 22, cmd)
+    assert det.contact == 22
+    assert sent == 20.0                                    # held at contact - 2 (closing = lower), not 0
+    assert tick(det, 22.3, -5)[1] == 20.0                  # still held while the pads compress a little
+
+
+def test_detector_ignores_the_servos_late_start():
+    det = GraspDoneDetector(fps=30, closed_is="low")
+    tick(det, 40, 40)
+    for cmd in (38, 36, 34):                               # command starts closing, jaw has not moved yet
+        tick(det, 40, cmd)
+    assert det.contact is None                             # needs >= 1.5 units of closing before contact counts
 
 
 def test_detector_not_grasped_when_closing_on_nothing():
@@ -174,8 +199,8 @@ def test_detector_not_grasped_when_closing_on_nothing():
     for g in np.linspace(40, 2, 40):
         tick(det, g, g)                                    # follows the command all the way: nothing in the jaws
     for _ in range(30):
-        assert tick(det, 2, 2) == "running"
-    assert not det.grasped
+        assert status(det, 2, 2) == "running"
+    assert not det.grasped and det.contact is None
 
 
 def test_detector_needs_lift_before_done():
@@ -186,14 +211,94 @@ def test_detector_needs_lift_before_done():
     for _ in range(10):
         tick(det, 20, 5)
     assert det.grasped
-    assert all(tick(det, 20, 5, 0.0) == "running" for _ in range(40))   # grasped but never lifted
+    assert all(status(det, 20, 5, 0.0) == "running" for _ in range(40))   # grasped but never lifted
 
 
 def test_detector_high_closed_direction():
-    det = GraspDoneDetector(fps=30, closed_is="high")
+    det = GraspDoneDetector(fps=30, closed_is="high", squeeze=2.0)
     tick(det, 10, 10)
     for g in np.linspace(10, 30, 10):
         tick(det, g, g)
     for _ in range(10):
-        tick(det, 30, 45)                                  # commanded further closed (higher), stuck at 30
-    assert det.grasped
+        st, sent = tick(det, 30, 45)                       # commanded further closed (higher), stuck at 30
+    assert det.grasped and sent == 32.0
+
+
+# ---------------------------------------------------------------- safe connect (fake LeRobot robot)
+class FakeBus:
+    def __init__(self, torque):
+        self.torque, self.log = dict(torque), []
+
+    def connect(self):
+        self.log.append("connect")
+
+    def disconnect(self, disable_torque=True):
+        self.log.append(("disconnect", disable_torque))
+
+    def sync_read(self, name, normalize=True, num_retry=0):
+        return dict(self.torque) if name == "Torque_Enable" else {m: 1.0 for m in self.torque}
+
+    def sync_write(self, name, values):
+        self.log.append(("write", name))
+
+    def enable_torque(self, motors, num_retry=0):
+        self.log.append(("enable", tuple(motors)))
+
+
+class FakeCam:
+    connected = False
+
+    def connect(self):
+        self.connected = True
+
+
+class FakeRobot:
+    def __init__(self, torque, calibrated=True):
+        self.bus, self.is_calibrated, self.cameras = FakeBus(torque), calibrated, {"wrist": FakeCam()}
+        self.configured = 0
+
+    def configure(self):
+        self.configured += 1   # in LeRobot this turns torque OFF on every servo first
+
+
+def test_safe_connect_keeps_a_holding_arm_holding():
+    from grasp_rollout import safe_connect
+
+    r = FakeRobot({"shoulder_pan": 1, "elbow_flex": 1, "gripper": 0})
+    safe_connect(r)
+    assert r.configured == 0                                         # never the torque-off rewrite
+    assert r.bus.log.index(("write", "Goal_Position")) < r.bus.log.index(("enable", ("gripper",)))
+    assert r.cameras["wrist"].connected
+
+
+def test_safe_connect_configures_only_a_limp_arm():
+    from grasp_rollout import safe_connect
+
+    r = FakeRobot({"shoulder_pan": 0, "elbow_flex": 0, "gripper": 0})
+    safe_connect(r)
+    assert r.configured == 1
+
+
+def test_safe_connect_refuses_a_calibration_mismatch():
+    from grasp_rollout import safe_connect
+
+    r = FakeRobot({"shoulder_pan": 1}, calibrated=False)
+    with pytest.raises(SystemExit):
+        safe_connect(r)
+    assert ("disconnect", False) in r.bus.log                        # torque left as it was
+
+
+# ---------------------------------------------------------------- IK hover log -> holds
+def test_find_holds_returns_settled_means_of_constant_commands():
+    from ik_hover_to_lerobot import find_holds
+
+    t = np.arange(0, 3, 1 / 15)
+    cmd = np.zeros((len(t), 6))
+    cmd[t >= 1.0, 0] = 0.5                     # a move at t = 1 s ...
+    cmd[t >= 1.2, 0] = 0.6                     # ... ramps until 1.2, then holds
+    meas = cmd.copy()
+    meas[(t >= 1.2) & (t < 1.6), 0] = 0.55     # settling during the first part of the hold
+    holds = find_holds(t, cmd, meas, min_hold_s=0.4)
+    assert len(holds) == 2
+    assert holds[0][2][0] == pytest.approx(0.0)
+    assert holds[1][2][0] == pytest.approx(0.6)   # second half of the hold only: already settled
