@@ -3,10 +3,10 @@
 ## Fast tier (every PR, GitHub Actions)
 
 `.github/workflows/tests.yml`: runs on pull requests into `nov21-int` and `main`, on pushes to them, and by hand. Ubuntu, no GPU, `MUJOCO_GL=osmesa`, pip cached.
-Three shards run in parallel (`python ci/run_fast.py --shard I/3`); the entries are in `ci/fast_tests.txt` with their measured seconds, which balance the shards.
+Four shards run in parallel (`python ci/run_fast.py --shard I/4`); the entries are in `ci/fast_tests.txt` with their measured seconds, which balance the shards.
 Each entry runs in its own pytest process so its MuJoCo memory is freed before the next starts. A shard fails if any entry fails or collects nothing.
 
-Required status checks to set in the repo (branch protection for `nov21-int` and `main`): `fast (shard 0/3)`, `fast (shard 1/3)`, `fast (shard 2/3)` (the workflow is `tests`).
+Required status checks to set in the repo (branch protection for `nov21-int` and `main`): `fast (shard 0/4)`, `fast (shard 1/4)`, `fast (shard 2/4)`, `fast (shard 3/4)` (the workflow is `tests`).
 
 Run it locally (small footprint per entry, but a SimWorld is about 1 GB: use dibs):
 
