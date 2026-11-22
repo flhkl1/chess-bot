@@ -103,7 +103,7 @@ if len(r15):
     print(f"ratio of the CHOSEN approach to the shortest path at 15 mm clearance: median {np.median(r15):.2f} max {r15.max():.2f}, within 15%: {(r15 <= 1.15).sum()}/{len(r15)}; squares with no 15 mm path (fell back to 5 mm): {[r['sq'] for r in ok if r['fell_back_to_5mm']]}")
 pt = np.array([r["plan_s"] for r in ok if r.get("plan_s") is not None])
 if len(pt):
-    print(f"direct/via planning time per approach: median {np.median(pt):.2f} s, max {pt.max():.2f} s")
+    print(f"direct/via planning time per approach: median {np.median(pt):.2f} s, p95 {np.percentile(pt, 95):.2f} s, max {pt.max():.2f} s; squares over 1 s: {[r['sq'] for r in ok if r.get('plan_s') and r['plan_s'] > 1.0]}")
 print("tiers:", sorted(set(str(r.get("tier")).split(":")[-1] for r in ok)), "not at the 15 mm tier:", [r["sq"] for r in ok if r.get("tier") and not str(r["tier"]).endswith("@15")])
 print("chosen path min clearance mm: min %.1f, median %.1f" % (min(r["chosen_min_clear_mm"] for r in ok), np.median([r["chosen_min_clear_mm"] for r in ok])))
 rs = np.array([r["ratio_to_shortest"] for r in ok if r.get("ratio_to_shortest")])
