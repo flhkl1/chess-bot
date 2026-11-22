@@ -27,6 +27,21 @@ VIEWS = ("overhead", "diagonal")
 from real.white_balance import EXPOSURE  # noqa: E402,F401  (locked values the empty reference was taken with)
 
 
+def open_camera(dev, tries=3):
+    """A V4L2 camera by its /dev/v4l/by-id path or by the /dev/videoN it points to (some only open one way); None if
+    neither works (usually: another program holds it)."""
+    real = Path(str(dev)).resolve() if str(dev).startswith("/dev/") else None
+    cands = ([int(real.name[5:])] if real is not None and real.name[5:].isdigit() else []) + [dev]
+    for _ in range(tries):
+        for d in cands:
+            cap = cv2.VideoCapture(d, cv2.CAP_V4L2)
+            if cap.isOpened():
+                return cap
+            cap.release()
+        time.sleep(0.5)
+    return None
+
+
 def grab(cfg, out: Path):
     """Average 8 frames per fixed camera with exposure + white balance set explicitly (the C920 forgets its value),
     colour-corrected with calib/camera_color.json (white_balance.py)."""
@@ -34,7 +49,10 @@ def grab(cfg, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     wb = WB.load(cfg)
     for v, dev in (("overhead", cfg.cam_overhead), ("diagonal", cfg.cam_diagonal)):
-        cap = cv2.VideoCapture(dev, cv2.CAP_V4L2)
+        cap = open_camera(dev)
+        if cap is None:
+            raise SystemExit(f"cannot open the {v} camera ({dev}): another program holds it (the live view, LeLab or "
+                             "another run?). Stop it and try again; nothing moved.")
         cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, cfg.cam_size[0]); cap.set(cv2.CAP_PROP_FRAME_HEIGHT, cfg.cam_size[1])
         for _ in range(3):
@@ -42,7 +60,10 @@ def grab(cfg, out: Path):
         WB.apply_controls(cap, v, wb)
         for _ in range(20):
             cap.read()
-        fr = [cap.read()[1].astype(np.float32) for _ in range(8)]
+        fr = [f.astype(np.float32) for ok, f in (cap.read() for _ in range(8)) if ok]
+        if not fr:
+            cap.release()
+            raise SystemExit(f"the {v} camera ({dev}) opened but gives no frames (busy?); nothing moved.")
         cap.release()
         cv2.imwrite(str(out / f"{v}.jpg"), WB.correct(np.mean(fr, 0).round().astype(np.uint8), v, wb))
 
