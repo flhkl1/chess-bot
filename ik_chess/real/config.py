@@ -50,6 +50,7 @@ class Config:
     predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
     per_segment_timing: bool = False       # time-scale each stretch under the per-joint caps instead of the whole plan (default OFF until validated)
+    near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
     clearance_aware_speed: bool = False    # time-scale each stretch so the PREDICTED real deviation (servo model x uncertainty) stays under half the planned clearance (real/speedlaw.py); default OFF until validated on the arm
     speed_uncertainty: float = 1.5         # multiplier on the predicted deviation (the model is a fit to two sessions)
     speed_refuse_unsafe: bool = False      # refuse a plan whose droop alone exceeds half its clearance somewhere (no slowdown helps there)
