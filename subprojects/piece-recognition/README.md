@@ -3,7 +3,7 @@
 **Goal:** from the robot's cameras, know what stands on each of the 64 squares (empty, or which piece of which
 colour), reliably enough to play a whole game without a person correcting the robot.
 
-**Status:** a first synthetic-data pipeline exists and is measured zero-shot on real photos (section "Synthetic-data pipeline" below). Owner: TBD. Tracking issue and task list:
+**Status (2026-11-22):** the synthetic-data pipeline below is SUPERSEDED (user scrapped synthetic data); work is now a real-data-only calibrated walk-up reader, PR #173, `src/pieces/reader2/`. Historical: a first synthetic-data pipeline was measured zero-shot on real photos (section below). Owner: TBD. Tracking issue and task list:
 [#9](https://github.com/flhkl1/chess-bot/issues/9). Issues carry the `piece-recognition` label.
 
 ## SUPERSEDED: Synthetic-data pipeline (built 2026-11-09, `src/pieces/`)
