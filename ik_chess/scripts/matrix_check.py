@@ -30,6 +30,8 @@ from real.grasp_height import MAX_Z_FRAC, PREFER_HIGH, choose_height, profile_sa
 SQUARES = [f + r for r in "12345678" for f in "abcdefgh"]
 BOARDS = {                                   # square, border, hinge gap, board top height (m): the team's measured board and realistic others
     "team27": dict(square=0.02725, border=0.015, hinge=0.0021, thick=0.01352),
+    "b30": dict(square=0.030, border=0.015, hinge=0.0, thick=0.012),        # stock-arm band probe (between the team board and 35 mm)
+    "b32": dict(square=0.032, border=0.015, hinge=0.0, thick=0.012),
     "b35": dict(square=0.035, border=0.015, hinge=0.0, thick=0.012),
     "b45": dict(square=0.045, border=0.020, hinge=0.0, thick=0.015),
     "b50": dict(square=0.050, border=0.025, hinge=0.0, thick=0.018),

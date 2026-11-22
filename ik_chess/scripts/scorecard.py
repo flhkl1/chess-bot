@@ -40,6 +40,7 @@ from ik_chess.motion import Skills, radius_at  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
+RUN_BOARDS = ("team27", "b35", "b45", "b50", "b57")          # matrix_check.BOARDS also has the stock-arm band probes b30, b32 (not played)
 GAMES = {"tour_k": ROOT / "ik_chess" / "games" / "tour_k.pgn", "tour_q": ROOT / "ik_chess" / "games" / "tour_q.pgn",
          "az": ROOT / "ik_chess" / "games" / "alphazero_stockfish8_2017_immortal_zugzwang.pgn",
          "promo": ROOT / "ik_chess" / "games" / "promo.pgn", "castle_k": ROOT / "ik_chess" / "games" / "castle_kingside.pgn", "castle_q": ROOT / "ik_chess" / "games" / "castle_queenside.pgn"}
@@ -84,7 +85,7 @@ def fitting_cells():
     out = []
     names = ["measured"] + sorted(n for n in PIECE_SETS if not n.endswith("__abs") and not n.startswith("measured"))
     for arm in ("stock", "long"):
-        for board in MC.BOARDS:
+        for board in RUN_BOARDS:
             if arm == "stock" and board != "team27":
                 continue
             for s in names:
