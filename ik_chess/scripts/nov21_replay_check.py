@@ -33,4 +33,18 @@ for run in sys.argv[1:]:
         d_a.append(1000 * np.linalg.norm(pm - tw.points_of(c[i] - base), axis=1).max())
         d_b.append(1000 * np.linalg.norm(pm - tw.points_of(c[i] - lp.lag(c[i])), axis=1).max())
     d_a, d_b = np.array(d_a), np.array(d_b)
-    print(f"{run}: {len(t)} rows, dt {dt:.3f}s | ref=start offset: max {d_a.max():5.1f} mm, >3 mm {100 * (d_a > 3).mean():4.0f}% of ticks, >10 mm {100 * (d_a > 10).mean():4.0f}% | ref=servo model: max {d_b.max():5.1f}, >3 {100 * (d_b > 3).mean():4.0f}%, >10 {100 * (d_b > 10).mean():4.0f}%", flush=True)
+    # (c) high-pass: the joint-space error (measured - reference) minus its exponential moving average (time constant T): the slowly varying droop is not a deviation, a stall (fast growth) is
+    hp = {}
+    e = m - (c - base)
+    for T in (1.0, 2.0, 4.0):
+        a = dt / (T + dt)
+        b_ = e[0].copy()
+        dd = []
+        for i in range(len(t)):
+            b_ = b_ + a * (e[i] - b_)
+            if i % 2 == 0:
+                eh = e[i] - b_
+                dd.append(1000 * np.linalg.norm(tw.points_of(c[i] - base + eh) - tw.points_of(c[i] - base), axis=1).max())
+        hp[T] = np.array(dd)
+    hps = " | ".join(f"hp T={T:g}s max {v.max():4.1f} >3mm {100 * (v > 3).mean():3.0f}%" for T, v in hp.items())
+    print(f"{run}: {len(t)} rows, dt {dt:.3f}s | ref=start offset: max {d_a.max():5.1f} mm, >3 mm {100 * (d_a > 3).mean():4.0f}% of ticks, >10 mm {100 * (d_a > 10).mean():4.0f}% | ref=servo model: max {d_b.max():5.1f}, >3 {100 * (d_b > 3).mean():4.0f}%, >10 {100 * (d_b > 10).mean():4.0f}% | {hps}", flush=True)
