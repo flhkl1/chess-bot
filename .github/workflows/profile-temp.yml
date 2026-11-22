@@ -1,0 +1,30 @@
+name: profile-temp
+# TEMPORARY (sim-tests branch only): per-file time and peak RSS of every test file on a GitHub runner. Removed before merge.
+on:
+  pull_request:
+    paths: [ci/profile_trigger]
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env: {MUJOCO_GL: osmesa, PYOPENGL_PLATFORM: osmesa, PYTHONHASHSEED: "0"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ik_chess
+            src
+            tests
+            calib
+            ci
+            pyproject.toml
+            hardware/so101_extended_print/tools
+            hardware/so101_extended_print/stl/springs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: ci/requirements-ci.txt}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+      - run: pip install -r ci/requirements-ci.txt
+      - run: python ci/profile_files.py profile.json --timeout 900
+      - if: always()
+        run: cat profile.json | python -c "import json,sys;[print(r['file'],r['rc'],r['seconds'],r['peak_rss_gb']) for r in json.load(sys.stdin)]"
