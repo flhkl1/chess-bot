@@ -20,3 +20,10 @@ with open(sys.argv[3], 'w') as f:
             g = [[c, pr, f"L {pr * 100:.0f}%" + (" S agrees" if p['pred_s'][sq] == c else " S differs")] for c, pr in p['top3_l'][sq]]
             f.write(json.dumps(dict(qid=f"lr{bi:02d}_{sq:02d}", image=r['local'], corners=p['corners'], sq=sq, guesses=g, labels=None, group=f"board {bi + 1}/{len(boards)}: " + r['key'].replace('__', ' ')[:48] + f" (lum {r['lum']:.0f})", note='lerobot_hf prefill')) + '\n')
 print(len(boards), 'boards', len(boards) * 64, 'squares')
+# hard-class coverage of this batch (prefill predictions, so approximate): queens, kings, bishops, pawns, rooks, knights
+import collections as _c
+cc = _c.Counter()
+for r, p in boards:
+    for v in p['pred_l']:
+        if v: cc['PNBRQK'[(v - 1) % 6]] += 1
+print('predicted pieces by type in this batch:', dict(cc), '| boards with a queen:', sum(any(v in (5, 11) for v in p['pred_l']) for r, p in boards), 'of', len(boards))
