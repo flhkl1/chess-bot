@@ -139,6 +139,12 @@ class Twin:
         self.bm = board_model
 
         self.color = robot_color or cfg.robot_color
+        # this rig's jaw pads (rubber band over the printed pads since 2026-11-21 16:00): the simulator reads its pad
+        # friction (scene geoms AND the time law's slip limits) from IK_JAW_MU at build time; the default 0.3 is for bare
+        # printed pads, and at 0.3 the twin lost the pawn during the lift while the real rubber pads hold it
+        mu = (cfg.setup or {}).get("jaw_mu")
+        if mu is not None:
+            os.environ["IK_JAW_MU"] = str(float(mu))
         self.L = layout_from_board_model(board_model, self.color, cfg.setup, cfg.arm)
         self.grasp_report = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
@@ -192,7 +198,10 @@ class Twin:
         from ik_chess import motion as _mo
         from ik_chess.geometry import PIECE_SETS as _PS
         _mo.GRASP_H.update(_GRASP_H0)
-        for t, f in (setup.get("grasp_h_frac") or {}).items():
+        # grasp_h_pref: this rig's PREFERRED height per type (fraction of the piece height): the chooser below picks the
+        # flat contact band nearest to it (hand-tuned exact heights on the old simulator, queen 0.6 / pawn 0.7, landed on
+        # sloped contact: "steep contact!"); grasp_h_frac: exact heights that win outright (the team's overrides)
+        for t, f in {**(setup.get("grasp_h_pref") or {}), **(setup.get("grasp_h_frac") or {})}.items():
             _mo.GRASP_H[t] = float(f) * _PS["kripner"][t]["h"]
         if setup.get("grasp_height", "auto") == "table" or not setup.get("piece_profiles"):
             return {}
@@ -281,8 +290,15 @@ class Twin:
         return np.vstack([self._pd.site_xpos[rb["site"]][None], self._pd.geom_xpos[cl.distal_g]])
 
     def _refiner(self, player, name, c):
+        """The planner's 'where does the piece really stand' hook: it unpacks (xy, score) and re-plans the descent on xy
+        when the score passes its threshold. Until 2026-11-21 17:20 this returned the bare xy, which unpacked as
+        est = x, score = y: a '238 mm shift' that the planner rejected, so EVERY grasp was planned at the square centre
+        and the cameras' measured positions were never used (the queen, 2-4 mm off centre, still worked; a pawn 6 mm
+        off was missed). Measured position -> score 1; none -> the believed centre with score 0 (no refinement)."""
         sq = self.L.square_of_xy(c)
-        return np.asarray(self._offsets.get(sq, c), float)
+        if sq in self._offsets:
+            return np.asarray(self._offsets[sq], float), 1.0
+        return np.asarray(c, float), 0.0
 
     def _begin(self, q_start, board, stash=False):
         """Twin state := real state. Pieces at their square centres (or refined positions), arm at the measured pose."""

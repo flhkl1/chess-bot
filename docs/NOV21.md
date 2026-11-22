@@ -419,6 +419,28 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   the duplicates are gone and every piece keeps its square and type; the 16:08 frames give one white queen on d5,
   3.8 / 3.4 mm off centre.
 
+## Merged with the newer simulator (17:00-17:30)
+
+- `nov21` was built on `ik-real` from Nov 17; its simulator/planner core was 220-237 commits behind `ik-chess`,
+  `ik-release`, `ik-motion`, `ik-reach`. Andrew's `nov21-int` already merged all of `nov21` (to 80e107af) with the newer
+  simulator plus his rig work (grasp heights from the measured profiles, release diagnosis switch, servo/sag models,
+  release tests). Merged `origin/nov21-int` into `nov21` (1614a72f, no conflicts).
+- `run.py --old`: runs the pre-merge code exactly (branch `nov21-old` = 7b7384e7, checked out in
+  `../chess-bot-ik-old` with its own calib/; YOLO weights, `.yolo_pkgs`, `third_party`, `.venv` linked from here).
+- The refiner bug (pre-merge too): the planner unpacks `est, score = refiner(...)` and our twin returned just the xy,
+  so est = x and score = y: a "238 mm shift" the planner rejected. EVERY grasp was planned at the square centre and
+  the cameras' measured positions were never used. The queen (2-4 mm off centre) still worked; the 16:51 pawn (6 mm
+  off) could not be planned. Now (xy, 1) for a measured piece: the twin refines onto it (pawn d5-d4/e4 from 6.2 mm
+  off: placed 1.7 mm; queen d5-a2: 0.9 mm, was 11.1). `--old` keeps the bug (it is the old code).
+- Adapted to this rig: `setup.jaw_mu` 0.8 (rubber band over the pads; the simulator's 0.3 is for bare printed pads and
+  the twin lost the pawn during the lift at 0.3), sets IK_JAW_MU before the scene is built; `setup.grasp_h_pref`
+  {queen 0.6, pawn 0.7}: PREFERRED heights, the merged grasp-height chooser picks the flat contact band nearest to
+  them (queen 27.5 mm, pawn 17.5 mm; our exact 0.6 / 0.7 were "steep contact!"); `grasp_h_frac` stays for exact overrides.
+- Twin check, merged + adapted: pawn d5-d4 / d5-e4 / centred / other offset, e2e4 and e7e5 in the full start
+  position, queen d5-a2 and a2-d5: all plan, all pass the safety check.
+- Known failure inherited from `nov21-int`: `test_session.py::test_dry_run_never_builds_or_needs_a_driver` (long-arm
+  config, e7e5: "jaw closed on nothing"); it fails identically on a clean `nov21-int` checkout.
+
 ## Learnings
 
 1. Measure the geometry per setup from the cameras (board AND pieces); never derive piece size from the board.
