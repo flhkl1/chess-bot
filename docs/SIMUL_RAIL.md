@@ -41,7 +41,7 @@ All three reuse the same wrist and gripper, and the team's measured wrist housin
 |---|---|---|---|
 | stock | 120-285 | 90-310 | 65-315 |
 | extended | 95-400 | 75-410 | 50-415 |
-| long | 95-600 | 70-605 | see `bands/long-fide_c02-60.json` |
+| long | 95-600 | 70-605 | 65-610 |
 
 The 8 ranks of a board of square s need an interval of 7 s (350 mm at 50 mm, 420 mm at 60 mm) plus the 75 mm minimum gap and half a square. Only the long arm has such an interval.
 
@@ -118,7 +118,7 @@ Four blocks at (+-Lb/2, +-S/2) carry the carriage. For a wrench of the arm on it
 2. **Moment capacity margin** by a factor of about 10 over the need, so a worn or unpreloaded block does not decide the result.
 3. **A wide, flat footprint** for the carriage deck: stiff in the plane of the 6 mm plate (plate bending between the block rows is the actual stiffness limit, not the blocks).
 
-**Recommendation: S = 60 mm (rails 6 cm apart) on one 100 mm flat bar, block spacing Lb = 120 mm; if the bar grows to two beams, S up to 120 mm. The user's other agent's suggestion ("several cm apart") is consistent with this, but the reason is stiffness and play, not overturning strength: at S = 40-160 mm the block safety factor never drops below 23.** (The carriage plate is drawn for S and Lb as arguments; default 120 x 120; re-run with `--S 60`.)
+**Recommendation: S = 60 mm (rails 6 cm apart) on one 100 mm flat bar, block spacing Lb = 160 mm (set by the base-frame lugs, section 9); if the bar grows to two beams, S up to 120 mm. The user's other agent's suggestion ("several cm apart") is consistent with this, but the reason is stiffness and play, not overturning strength: at S = 40-160 mm the block safety factor never drops below 27 (23 for a single-rail 30 mm stand-in).** (The carriage plates are drawn for S = 60 mm and Lb = 160 mm, section 9; the block loads above were computed with Lb = 120 mm, which is conservative for the pitch moment.)
 
 ### 4.3 Beam, joints and supports
 
@@ -149,7 +149,7 @@ Compared with today's mount of the long base (docs/ANTI_TIP.md: two C-clamps on 
 
 ## 6. Tipping and loads (MuJoCo)
 
-**Model.** `simul_loads.py`: MuJoCo inverse dynamics with the repo's `stability_whole.Arm` (the same model and sign conventions as the anti-tip study of PR #121), wrench of the arm on its base about the pan axis. 100 g payload (ASSUMPTION: the heaviest weighted FIDE king; the sim piece sets carry 5-14 g, the anti-tip study used 60 g; the payload moves the moment by under 1 N.m). Grid of poses 5 x 5 x 5 x 4 over the joint limits (coarse; the extremes are on it). Cases: static; arm swings (every sign corner of the planner's joint acceleration limits, 40/30/40/60 rad/s2, at zero velocity, and of the velocity limits at zero acceleration); carriage acceleration 0.5, 1, 2, and 5 m/s2 (the e-stop) along the rail and across it added to the static pose with the arm's mass at its centre of mass; blocked TCP at servo stall (cap 50 N) and human push (30 N). "Working set" = TCP at most 250 mm above the base plane; "envelope" = anywhere. Link masses: the long arm uses the PLA kit masses (`STRUCT_PLA_MASSES=1`, 0.785 kg arm + payload); the stock and extended rows use the generated model masses (0.585 kg and 0.635 kg; a first run that applied the long-arm PLA masses to all three gave values 3-5 % higher, kept in `loads_stock.json`, `loads_extended.json`).
+**Model.** `simul_loads.py`: MuJoCo inverse dynamics with the repo's `stability_whole.Arm` (the same model and sign conventions as the anti-tip study of PR #121), wrench of the arm on its base about the pan axis. 100 g payload (ASSUMPTION: the heaviest weighted FIDE king; the sim piece sets carry 5-14 g, the anti-tip study used 60 g; the payload moves the moment by under 1 N.m). Grid of poses 5 x 5 x 5 x 4 over the joint limits (coarse; the extremes are on it). Cases: static; arm swings (every sign corner of the planner's joint acceleration limits, 40/30/40/60 rad/s2, at zero velocity, and of the velocity limits at zero acceleration); carriage acceleration 0.5, 1, 2, and 5 m/s2 (the e-stop) along the rail and across it added to the static pose with the arm's mass at its centre of mass; blocked TCP at servo stall (cap 50 N) and human push (30 N). "Working set" = TCP at most 250 mm above the base plane; "envelope" = anywhere. Link masses: the long arm uses the PLA kit masses (`STRUCT_PLA_MASSES=1`, 0.785 kg arm + payload); the stock and extended rows use the generated model masses (0.585 kg and 0.635 kg; a first run that applied the long-arm PLA masses to all three gave values 3-5 % higher, kept in `loads_stock.json`, `loads_extended.json`; the stock/extended carriage-acceleration and human-push-working-set entries come from that first run; the reruns are `loads_stock_nopla.json`, `loads_extended_nopla.json`).
 
 **Base moment about horizontal axes, Mh (N.m); horizontal force Fh (N):**
 
@@ -167,9 +167,9 @@ Compared with today's mount of the long base (docs/ANTI_TIP.md: two C-clamps on 
 (`docs/simul_rail/loads_*.json`. Long arm: tip reach 703 mm at the joint limits, centre of mass up to 398 mm above the pan axis.) The long arm's envelope 29.2 N.m and working set 9.1 N.m match the anti-tip study's 29.2 and 9.1 N.m, so the pipeline reproduces the published numbers.
 
 **Findings.**
-1. **Carriage acceleration is negligible**: even the 5 m/s2 emergency stop adds 0.3-0.5 N.m (the moving mass is under 1 kg of arm; the rest is the carriage plate, which sits on the blocks), and at 1 m/s2 under 0.1 N.m. A 1 m/s2 profile never matters for tipping. The drive force is under 4 N.
+1. **Carriage acceleration is negligible**: even the 5 m/s2 emergency stop adds 0.25-0.4 N.m (the moving mass is under 1 kg of arm; the rest is the carriage plate, which sits on the blocks), and at 1 m/s2 under 0.1 N.m. A 1 m/s2 profile never matters for tipping. The drive force is under 4 N.
 2. **What dominates is the arm itself**: swings of 8-15 N.m and a blocked TCP of 9-29 N.m. These are the same demands the C-clamp mount of the anti-tip study handles today; the rail moves them from "two ear clamps 102 mm apart" to "foot plates 200 mm wide".
-3. **No tipping of the carriage on its rail**: every block is retained both ways; block loads are 76-379 N against 9,110 N (section 4.2, safety factor above 23 at the smallest spacing, above 40 at S >= 80 mm).
+3. **No tipping of the carriage on its rail**: every block is retained both ways; block loads are 76-379 N against 9,110 N (section 4.2, safety factor 27 at S = 40 mm, above 40 at S >= 120 mm).
 4. **The anchor is what can fail**: section 4.4. At SF 2 the working set needs 7-8 kgf per fastener, the envelope fault 17 kgf, against 34 and 86-93 kgf per clamp for today's long-base C-clamps. The table must be at least about 25 kg, or fixed, for the fault case.
 5. **Stock arm on a rail**: the stock arm's loads are the smallest (16 N.m envelope), so a stock arm would be fine mechanically, but it cannot reach FIDE boards (section 2); not studied further. Extended: 25.6 N.m envelope, 7.0 working set, same conclusion.
 
@@ -204,9 +204,9 @@ All printed parts are PLA, are modelled in the repo's usual flow (trimesh, shape
 | `belt_clamp.stl` (x2) | 30 x 14 x 8 | yes / yes | GT2 6 mm tooth-side pocket, M3 |
 | `idler_bracket.stl` (x2) | 30 x 24 x 20 | yes / yes | 20T idler, M5 shaft |
 | `endstop_flag.stl` (x2) | 40 x 20 x 24 | yes / yes | KW12-3 seat plus flag |
-| `carriage_plate_6061.stl` | 300 x 250 x 6 | no (not printed) | reference for the 6 mm aluminium plate: four MGN15H 25 x 25 mm M3 patterns at (+-Lb/2, +-S/2), and the four M5 lugs of the base capture frame (`base_frame_spec.json`: (+-35, -71.2) and (+-40, +30.8) mm from the pan axis) in two orientations (arm facing across the rails, or along them) |
+| `carriage_plate_across.stl`, `carriage_plate_along.stl` | 300 x 250 x 6 each | no (not printed) | references for the 6 mm aluminium plates, S = 60, Lb = 160: four MGN15H 25 x 25 mm M3 patterns at (+-Lb/2, +-S/2) and the four M5 lugs of the base capture frame (`base_frame_spec.json`: (+-35, -71.2) and (+-40, +30.8) mm from the pan axis). `across`: arm faces across the rails (one-row layout); `along`: arm faces along the rail with the pan axis moved 48 mm along the rail (two-row layout). Lug heads clear every block footprint by 5.4 mm (across) and 4.6 mm (along); with the pan axis at the plate centre the along orientation puts a lug under a block (-1.0 mm), hence the offset |
 
-The carriage reuses the long arm's existing printed base capture frame, with its provisional status (`docs/ANTI_TIP.md`, T11, #138). **Open item: the nearest M5 lugs and the block patterns are about 12.5 mm apart in the drawing (S = 120, Lb = 120); check the head clearance, and use S = 60 if the lugs collide.** Drilling the plate by hand needs a jig; I have not made one. The foot plates (200 x 80 x 6 mm) are cut from 6061 plate and need a hacksaw or a bandsaw; no part of this needs a CNC. Bom items without an Amazon link are marked below.
+The carriage reuses the long arm's existing printed base capture frame, with its provisional status (`docs/ANTI_TIP.md`, T11, #138). The 4-5 mm head clearances are small but real (washer radius 5.25 mm assumed); drilling by hand needs a jig, which I have not made. The foot plates (200 x 80 x 6 mm) are cut from 6061 plate and need a hacksaw or a bandsaw; no part of this needs a CNC. Bom items without an Amazon link are marked below.
 
 ## 10. Assumptions (all of them)
 
