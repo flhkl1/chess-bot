@@ -58,6 +58,8 @@ class Session:
                                      load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
                                      grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
                                      expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.expect_servo_lag else None),
+                                     drift_warn_mm=cfg.drift_warn_mm, drift_warn_s=cfg.drift_warn_s,
+                                     drift_model=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.drift_warn_mm > 0 else None),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
