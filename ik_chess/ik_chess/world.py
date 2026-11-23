@@ -93,7 +93,7 @@ class SimWorld:
 
     def put(self, name, xy, yaw=0.0, z=None):
         a = self.qadr[name]
-        self.d.qpos[a:a + 3] = [xy[0], xy[1], (self.L.board_top if z is None else z) + 0.0005]
+        self.d.qpos[a:a + 3] = [xy[0], xy[1], (self.L.top_at(xy) if z is None else z) + 0.0005]
         h = yaw / 2
         self.d.qpos[a + 3:a + 7] = [np.cos(h), 0, 0, np.sin(h)]
         v = self.m.joint(self.m.body(name).jntadr[0]).dofadr[0]
@@ -140,7 +140,11 @@ class SimWorld:
         return self.d.xmat[self.bid[n]].reshape(3, 3).copy()
 
     def tilt_deg(self, n):
-        return float(np.degrees(np.arccos(np.clip(self.mat(n)[2, 2], -1, 1))))
+        """Angle of the piece's axis to the vertical; on a measured (non-flat) board surface, to the surface normal under it."""
+        up = self.mat(n)[:, 2]
+        if self.L.surface is not None and self.L.square_of_xy(self.pos(n)[:2]):
+            return float(np.degrees(np.arccos(np.clip(up @ self.L.normal_at(self.pos(n)[:2]), -1, 1))))
+        return float(np.degrees(np.arccos(np.clip(up[2], -1, 1))))
 
     def snapshot(self):
         return {n: (self.pos(n), self.tilt_deg(n)) for n in self.names}
@@ -150,7 +154,8 @@ class SimWorld:
         out = {}
         for n in self.names:
             p = self.pos(n)
-            if p[2] < self.L.board_top - 0.004 or p[2] > self.L.board_top + 0.02:
+            top = self.L.top_at(p[:2])
+            if p[2] < top - 0.004 or p[2] > top + 0.02:
                 continue
             sq = self.L.square_of_xy(p[:2])
             if sq:
@@ -176,7 +181,8 @@ class SimWorld:
             if self.where.get(n, ('',))[0] == 'off':
                 continue
             p = self.pos(n)
-            if self.tilt_deg(n) > 5 or p[2] > self.L.board_top + 0.004 or p[2] < self.L.board_top - 0.004:
+            top = self.L.top_at(p[:2]) if self.L.square_of_xy(p[:2]) else self.L.board_top
+            if self.tilt_deg(n) > 5 or p[2] > top + 0.004 or p[2] < top - 0.004:
                 bad.append(n)
         return bad
 
