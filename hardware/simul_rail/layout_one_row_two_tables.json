@@ -24,9 +24,9 @@
  "boards": [
   {
    "index": 0,
-   "x_left": 162.2,
-   "x_right": 668.2,
-   "centre_x": 415.2,
+   "x_left": 132.2,
+   "x_right": 638.2,
+   "centre_x": 385.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -36,9 +36,9 @@
   },
   {
    "index": 1,
-   "x_left": 698.2,
-   "x_right": 1204.2,
-   "centre_x": 951.2,
+   "x_left": 688.2,
+   "x_right": 1194.2,
+   "centre_x": 941.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -48,9 +48,9 @@
   },
   {
    "index": 2,
-   "x_left": 1234.2,
-   "x_right": 1740.2,
-   "centre_x": 1487.2,
+   "x_left": 1244.2,
+   "x_right": 1750.2,
+   "centre_x": 1497.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -60,9 +60,9 @@
   },
   {
    "index": 3,
-   "x_left": 1770.2,
-   "x_right": 2276.2,
-   "centre_x": 2023.2,
+   "x_left": 1800.2,
+   "x_right": 2306.2,
+   "centre_x": 2053.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -72,9 +72,9 @@
   },
   {
    "index": 4,
-   "x_left": 2600.6,
-   "x_right": 3106.6,
-   "centre_x": 2853.6,
+   "x_left": 2570.6,
+   "x_right": 3076.6,
+   "centre_x": 2823.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -84,9 +84,9 @@
   },
   {
    "index": 5,
-   "x_left": 3136.6,
-   "x_right": 3642.6,
-   "centre_x": 3389.6,
+   "x_left": 3126.6,
+   "x_right": 3632.6,
+   "centre_x": 3379.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -96,9 +96,9 @@
   },
   {
    "index": 6,
-   "x_left": 3672.6,
-   "x_right": 4178.6,
-   "centre_x": 3925.6,
+   "x_left": 3682.6,
+   "x_right": 4188.6,
+   "centre_x": 3935.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -108,9 +108,9 @@
   },
   {
    "index": 7,
-   "x_left": 4208.6,
-   "x_right": 4714.6,
-   "centre_x": 4461.6,
+   "x_left": 4238.6,
+   "x_right": 4744.6,
+   "centre_x": 4491.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "playing_area_mm": 456.0,
@@ -120,83 +120,78 @@
   }
  ],
  "stops": [
-  415.2,
-  951.2,
-  1487.2,
-  2023.2,
-  2853.6,
-  3389.6,
-  3925.6,
-  4461.6
+  385.2,
+  941.2,
+  1497.2,
+  2053.2,
+  2823.6,
+  3379.6,
+  3935.6,
+  4491.6
  ],
  "heights_z": {
   "table_top": 737.0,
-  "crossbar_top": 747.0,
-  "beam_top": 787.0,
-  "flat_bar_top": 797.0,
-  "rail_top": 807.0,
-  "block_top": 813.0,
-  "plate_top": 819.0,
-  "base_height_above_table": 82.0
+  "crossbar_top": 778.3,
+  "beam_top": 818.3,
+  "flat_bar_top": 818.3,
+  "rail_top": 828.3,
+  "block_top": 834.3,
+  "plate_top": 840.3,
+  "base_height_above_table": 103.29999999999995
  },
  "beam": {
   "profile": "4080 T-slot, 80 wide x 40 tall, lying flat",
-  "x0": 190.2,
-  "x1": 4690.2,
+  "x0": 40.0,
+  "x1": 4840.0,
   "y_centre": 160.0,
   "y0": 120.0,
   "y1": 200.0,
-  "z0": 747.0,
-  "z1": 787.0,
+  "z0": 778.3,
+  "z1": 818.3,
   "pieces_mm": [
    1500,
    1500,
-   1500
+   1500,
+   300
   ],
   "piece_joints_x": [
-   1690.2,
-   3190.2
+   1540.0,
+   3040.0,
+   4540.0
   ],
   "note": "joints staggered against the flat-bar and rail joints"
  },
- "flat_bar": {
-  "size": "100 x 10 mm, 1000 mm pieces",
-  "y_centre": 160.0,
-  "z0": 787.0,
-  "z1": 797.0,
-  "joint_x": [
-   440.2,
-   1440.2,
-   2440.2,
-   3440.2,
-   4440.2
-  ],
-  "note": "joints offset 250 mm from the beam joints"
- },
+ "flat_bar": null,
  "rails": {
-  "family": "MGN15 (15 mm wide, 10 mm tall), 3 x 1500 mm per line",
+  "family": "MGN15 (15 mm wide, 10 mm tall), 3 x 1500 mm per line, in the beam's two top slots",
   "y": [
-   130.0,
-   190.0
+   140.0,
+   180.0
   ],
-  "x0": 190.2,
-  "x1": 4690.2,
-  "z0": 797.0,
-  "z1": 807.0,
-  "joint_x": [
-   690.2,
-   2190.2
+  "note_staggered": "line B joints offset 750 mm from line A",
+  "x0": 235.2,
+  "x1": 4735.2,
+  "z0": 818.3,
+  "z1": 828.3,
+  "joint_x_line_a": [
+   1735.2,
+   3235.2
+  ],
+  "joint_x_line_b": [
+   985.2,
+   2485.2,
+   3985.2
   ],
   "screw_pitch_mm": 40
  },
  "cross_bars": [
   {
-   "x_centre": 300.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 66.0,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -210,34 +205,24 @@
    ],
    "jack_feet": [
     {
-     "x": 265.0,
+     "x": 66.0,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 265.0,
+     "x": 66.0,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 335.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 335.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 950.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 663.2,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -251,34 +236,24 @@
    ],
    "jack_feet": [
     {
-     "x": 915.0,
+     "x": 663.2,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 915.0,
+     "x": 663.2,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 985.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 985.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 1600.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 1219.2,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -292,34 +267,24 @@
    ],
    "jack_feet": [
     {
-     "x": 1565.0,
+     "x": 1219.2,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 1565.0,
+     "x": 1219.2,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 1635.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 1635.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 2160.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 1775.2,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -333,34 +298,24 @@
    ],
    "jack_feet": [
     {
-     "x": 2125.0,
+     "x": 1775.2,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 2125.0,
+     "x": 1775.2,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 2195.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 2195.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 2720.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 2372.4,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -374,34 +329,24 @@
    ],
    "jack_feet": [
     {
-     "x": 2685.0,
+     "x": 2372.4,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 2685.0,
+     "x": 2372.4,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 2755.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 2755.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 3380.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 2504.4,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -415,34 +360,24 @@
    ],
    "jack_feet": [
     {
-     "x": 3345.0,
+     "x": 2504.4,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 3345.0,
+     "x": 2504.4,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 3415.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 3415.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 4040.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 3101.6000000000004,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -456,34 +391,24 @@
    ],
    "jack_feet": [
     {
-     "x": 4005.0,
+     "x": 3101.6000000000004,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 4005.0,
+     "x": 3101.6000000000004,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 4075.0,
-     "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
-    },
-    {
-     "x": 4075.0,
-     "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   },
   {
-   "x_centre": 4600.0,
-   "size": "100 x 10 x 762 mm flat bar",
+   "x_centre": 3657.6000000000004,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
-   "z1": 747.0,
+   "z1": 778.3,
    "clamps": [
     {
      "type": "4 in C-clamp",
@@ -497,24 +422,76 @@
    ],
    "jack_feet": [
     {
-     "x": 4565.0,
+     "x": 3657.6000000000004,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 4565.0,
+     "x": 3657.6000000000004,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
+    }
+   ]
+  },
+  {
+   "x_centre": 4213.6,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp",
+     "y": 0.0,
+     "note": "upper screw on the bar top, lower jaw under the table edge lip"
     },
     {
-     "x": 4635.0,
+     "type": "4 in C-clamp",
+     "y": 762.0
+    }
+   ],
+   "jack_feet": [
+    {
+     "x": 4213.6,
      "y": 60.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     },
     {
-     "x": 4635.0,
+     "x": 4213.6,
      "y": 702.0,
-     "thread": "M8 levelling foot, rubber pad on the table top"
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
+    }
+   ]
+  },
+  {
+   "x_centre": 4810.8,
+   "size": "30 x 30 x 762 mm 3030 T-slot square bar",
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp",
+     "y": 0.0,
+     "note": "upper screw on the bar top, lower jaw under the table edge lip"
+    },
+    {
+     "type": "4 in C-clamp",
+     "y": 762.0
+    }
+   ],
+   "jack_feet": [
+    {
+     "x": 4810.8,
+     "y": 60.0,
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
+    },
+    {
+     "x": 4810.8,
+     "y": 702.0,
+     "thread": "M8 levelling foot under the bar, rubber pad on the table top"
     }
    ]
   }
@@ -530,15 +507,15 @@
    255.0
   ],
   "plate_z": [
-   813.0,
-   819.0
+   834.3,
+   840.3
   ],
   "pan_axis_y": 160.0,
   "pan_axis_at_plate_centre": true,
   "blocks": [
    {
     "dx": -80.0,
-    "y": 130.0,
+    "y": 140.0,
     "size_mm": [
      58.8,
      32.0,
@@ -547,7 +524,7 @@
    },
    {
     "dx": -80.0,
-    "y": 190.0,
+    "y": 180.0,
     "size_mm": [
      58.8,
      32.0,
@@ -556,7 +533,7 @@
    },
    {
     "dx": 80.0,
-    "y": 130.0,
+    "y": 140.0,
     "size_mm": [
      58.8,
      32.0,
@@ -565,7 +542,7 @@
    },
    {
     "dx": 80.0,
-    "y": 190.0,
+    "y": 180.0,
     "size_mm": [
      58.8,
      32.0,
@@ -594,26 +571,26 @@
   },
   "belt": {
    "path": "GT2 6 mm along the beam centreline y=pan_y at z about 800, between the rails; ends clamped (belt_clamp.stl) at the beam ends; up through the plate slots at dx=+100 and +130, over the pulley",
-   "z": 800.0,
-   "x0": 230.2,
-   "x1": 4650.2
+   "z": 821.3,
+   "x0": 195.2,
+   "x1": 4681.6
   },
-  "endstop_flag": "endstop_flag.stl on the plate's near edge at dx=0; KW12-3 switches on the beam's near face (y=beam y0) at x=beam_x0+40 and beam_x1-40",
+  "endstop_flag": "endstop_flag.stl on the plate's near edge at dx=0; KW12-3 switches on the beam's near face (y=beam y0) at x=stops[0]-170 and stops[-1]+170",
   "drag_chain": {
    "size": "15 x 30 mm",
-   "route": "laid on a 25 x 25 mm angle shelf on the beam's near (rear) side (shelf z about 785, chain at y 60-90, below the plate overhang), fixed end at the beam middle x=2440, moving end on a bracket under the carriage rear edge, bend radius 28 mm, about 2.3 m"
+   "route": "laid on a 25 x 25 mm angle shelf on the beam's near (rear) side (shelf top 2 mm below the beam top, chain at y 60-90, below the plate overhang), fixed end at the beam middle x=2440, moving end on a bracket under the carriage rear edge, bend radius 28 mm, about 2.3 m"
   }
  },
- "clamps_total": 16,
+ "clamps_total": 20,
  "ballast": {
   "kind": "two 25 lb sandbags, one per table, strapped under the table centre line (legs frame)",
   "note": "see docs/SIMUL_RAIL.md section 3b"
  },
  "checks": {
-  "max_crossbar_span_mm": 660.0,
+  "max_crossbar_span_mm": 597.2,
   "table_depth_left_beyond_boards_mm": 21.0,
-  "stroke_mm": 4046.4,
-  "beam_len_mm": 4500.0,
-  "joint_between_boards_mm": 324.4
+  "stroke_mm": 4106.4,
+  "beam_len_mm": 4800.0,
+  "joint_between_boards_mm": 264.4
  }
 }
