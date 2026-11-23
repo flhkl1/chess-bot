@@ -184,3 +184,57 @@ def test_real_reader_not_ready_is_loud(rig):
     import pytest as _p
     with _p.raises(ReaderNotReady):
         ReaderBridge().read_views([])
+
+
+# ---- structured reader model (percep-model's measured error structure) -----------------------------------------------------------------
+def test_channel_matches_measured_structure():
+    from ik_chess.perception import reader_model as RM
+    ch = RM.ReaderChannel()
+    assert np.allclose(ch.C.sum(1), 1) and (np.diag(ch.C) == 0).all()
+    assert ch.mean_err == pytest.approx(5.4e-3, rel=0.05)                                  # measured per-square error
+    assert ch.err[0] < 1e-3 and ch.err[11] > 0.08 and ch.err[5] > 0.05                        # empty squares almost never wrong; q and Q often
+    k = RM.CLS.index("k")
+    assert ch.C[RM.CLS.index("q")].argmax() == k and ch.C[RM.CLS.index("Q")].argmax() == RM.CLS.index("K")      # q>k, Q>K are the top confusions
+    assert np.allclose(ch.post.sum(1), 1)
+
+
+def test_clustering_calibration_reproduces_the_exact_rate():
+    from ik_chess.perception import reader_model as RM
+    ch = RM.ReaderChannel()
+    S = RM.StructuredSensor(shared=0.0, channel=ch)
+    rng = np.random.default_rng(1)
+    ex = 0
+    for _ in range(600):
+        t = rng.choice(13, 64, p=ch.freq)
+        S.begin(t, rng)
+        ex += (S.read(np.ones(64)).argmax(1) == t).all()
+    assert 0.73 < ex / 600 < 0.82                                                           # measured 77.1% (independent would be 70.6%)
+
+
+def test_shared_errors_repeat_across_views_and_independent_ones_do_not():
+    from ik_chess.perception import reader_model as RM
+    ch = RM.ReaderChannel()
+    rng = np.random.default_rng(2)
+    def both_wrong_same(s):
+        S = RM.StructuredSensor(shared=s, channel=ch)
+        n = 0
+        for _ in range(400):
+            t = rng.choice(13, 64, p=ch.freq)
+            S.begin(t, rng)
+            a, b = S.read(np.ones(64)).argmax(1), S.read(np.ones(64)).argmax(1)
+            n += ((a != t) & (a == b)).sum()
+        return n
+    assert both_wrong_same(0.6) > 5 * max(both_wrong_same(0.0), 1)
+
+
+def test_structured_gain_prefers_the_confusable_pair():
+    from ik_chess.perception import reader_model as RM
+    ch = RM.ReaderChannel()
+    L = ch.likelihood(np.ones(64))
+    P = np.full((64, 13), 1e-4)
+    P[0, RM.CLS.index("q")] = P[0, RM.CLS.index("k")] = 0.5
+    P[1, 0] = 0.5; P[1, RM.CLS.index("p")] = 0.5
+    P /= P.sum(1, keepdims=True)
+    g = PP.expected_accuracy_after_ch(P, L, np.ones(64), 1.0) - P.max(1)
+    assert g[0] > 0 and g[1] > 0
+    assert (g >= -1e-12).all()

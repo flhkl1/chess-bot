@@ -103,6 +103,20 @@ def expected_accuracy_after(P, eta, vis, beta=0.7):
     return vis * acc + (1 - vis) * m1
 
 
+def expected_accuracy_after_ch(P, L, vis, beta=0.7):
+    """Like expected_accuracy_after but with a class-dependent channel L (n,13,13)[s, true c, read o] (reader_model.ReaderChannel.likelihood): confusions concentrate in the tall-piece pairs,
+    so the gain of a look is highest where the belief sits among classes the reader really mixes up."""
+    P = np.asarray(P, float)
+    m1 = P.max(1)
+    acc = np.zeros(len(P))
+    Lt = np.maximum(L, 1e-12) ** beta
+    for o in range(13):
+        lik = P * Lt[:, :, o]
+        po = (P * L[:, :, o]).sum(1)
+        acc += po * lik.max(1) / np.maximum(lik.sum(1), 1e-300)
+    return vis * acc + (1 - vis) * m1
+
+
 @dataclass
 class Plan:
     views: list                    # library indices in visiting order
@@ -136,10 +150,11 @@ def board_conf(P):
 
 
 class ProbePlanner:
-    def __init__(self, rig: Rig, lib: Library, obs: ObsModel | None = None, vmax_rad_s=None, dwell_s=0.7, target=0.99, shared_error_floor=0.0, prefer_profile=False, profile_bonus=2.0):
+    def __init__(self, rig: Rig, lib: Library, obs: ObsModel | None = None, vmax_rad_s=None, dwell_s=0.7, target=0.99, shared_error_floor=0.0, prefer_profile=False, profile_bonus=2.0, channel=None, wrist_scale=1.0, empty_floor=None):
         self.rig, self.lib, self.obs, self.dwell, self.target = rig, lib, obs or ObsModel(), dwell_s, target
         self.leg, self._legs = None, {}
         self.floor, self.prefer_profile, self.profile_bonus = shared_error_floor, prefer_profile, profile_bonus
+        self.channel, self.wrist_scale, self.empty_floor = channel, wrist_scale, empty_floor      # channel: reader_model.ReaderChannel (class-dependent confusions); empty_floor: ignore squares with P(empty) > 1 - empty_floor
         dps = np.asarray(rig.cfg.joint_speed_dps, float) if len(rig.cfg.joint_speed_dps) == 5 else np.zeros(5)
         v = np.where(dps > 0, np.radians(dps), rig.cfg.max_speed_rad_s)
         self.vmax = np.asarray(vmax_rad_s, float) if vmax_rad_s is not None else np.minimum(v, rig.cfg.max_speed_rad_s)
@@ -160,15 +175,16 @@ class ProbePlanner:
         return self.obs.eta(self.lib.px, self.lib.el), (self.lib.vis if self.lib.vis is not None else (self.lib.px >= self.obs.px_min).astype(float))
 
     def _profile_weights(self, P):
-        """(n,64) gain multipliers (HYPOTHESIS, off by default): for TYPE-ambiguous squares (the two likeliest classes are both occupied, different types) low-elevation
-        PROFILE views separate bishop / pawn / queen by silhouette and are likely less correlated with the top-down fixed reads, so they get `profile_bonus` x the gain and
-        top-down views (>65 deg) half of it. Whether this lowers the shared-error rate f is for real paired data to show."""
+        """(n,64) gain multipliers (HYPOTHESIS, off by default): for squares whose two likeliest classes are TALL pieces of different types (Q/K, B/P, P/R ...: shape confusions), low
+        PROFILE views (<= 40 deg) get `profile_bonus` x the gain, high-oblique views (40-70 deg) half the extra, and near-top-down views (> 70 deg) half the gain: silhouettes
+        separate these classes and are likely less correlated with the top-down fixed reads. Whether this lowers the shared-error rate f is for real paired data to show."""
+        from .reader_model import TALL
         top2 = np.argsort(P, 1)[:, -2:]
         typ = lambda c: np.where(c == 0, -1, (c - 1) % 6)   # noqa: E731
-        amb = (top2 > 0).all(1) & (typ(top2[:, 0]) != typ(top2[:, 1]))
+        amb = np.isin(top2, TALL).all(1) & (typ(top2[:, 0]) != typ(top2[:, 1]))
         el = self.lib.el
-        w = np.ones_like(el)
-        w = np.where(el <= 35, self.profile_bonus, np.where(el > 65, 0.5, 1.0))
+        b = self.profile_bonus
+        w = np.where(el <= 40, b, np.where(el <= 70, 1 + (b - 1) * 0.5, 0.5))
         return np.where(amb[None, :], w, 1.0)
 
     def _leg_time(self, qa, qb, key):
@@ -206,7 +222,14 @@ class ProbePlanner:
                 m = np.flatnonzero((vis[j] > 0.05) & (self.lib.px[j] >= self.obs.px_min))
                 if len(m) == 0:
                     continue
-                after = expected_accuracy_after(P[m], eta[j, m], vis[j, m], self.obs.beta)
+                if self.empty_floor is not None:
+                    m = m[P[m, 0] < 1.0 - self.empty_floor]
+                    if len(m) == 0:
+                        continue
+                if self.channel is not None:
+                    after = expected_accuracy_after_ch(P[m], self.channel.likelihood(self.wrist_scale * eta[j, m] / self.obs.eta0), vis[j, m], self.obs.beta)
+                else:
+                    after = expected_accuracy_after(P[m], eta[j, m], vis[j, m], self.obs.beta)
                 gv = after - P[m].max(1)
                 g = float((gv * pw[j, m]).sum()) if pw is not None else float(gv.sum())
                 if g > 1e-7:
