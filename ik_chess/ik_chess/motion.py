@@ -415,6 +415,16 @@ class Motion:
         return max(rg, up + 0.002)
 
     # ---- IK paths --------------------------------------------------------------------------------
+    def tilts_for(self, xy):
+        """The approach-tilt candidates for a square, the one nearest the surface normal first (a flat board: self.tilts unchanged)."""
+        L = self.w.L
+        if L.surface is None:
+            return self.tilts
+        from .surface import approach_tilt_deg, order_tilts
+        rad = np.asarray(xy, float)[:2] - self.kin.pan_xy
+        rad = rad / max(np.linalg.norm(rad), 1e-6)
+        return order_tilts(self.tilts, approach_tilt_deg(L.normal_at(xy), rad))
+
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
         """Sequential IK along waypoints. adapt=True lets the approach tilt drift (+-4 deg steps, up to 44 deg from
         the schedule) where the scheduled tilt is unreachable (e.g. high near the base needs a leaning wrist)."""
@@ -590,7 +600,7 @@ class Motion:
         gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
-        for tilt in self.tilts:
+        for tilt in self.tilts_for(c_xy):
             cands = []
             for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
@@ -872,6 +882,8 @@ class Motion:
         """Arc apex heights (above the board, ascending, distinct arcs only) at which the carried piece clears every piece it overlaps in plan view.
         Logged with the tallest piece on the straight corridor."""
         zb = self.w.L.top_max
+        if self.w.L.surface is not None:             # the arcs start from the highest surface under the straight corridor (+ its uncertainty), not the highest on the whole board
+            zb = self.w.L.surface.max_height(np.linspace(np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2], 24))
         r_h, _ = self.piece_dims(held)
         obs = self.obstacles(exclude=(held,))
         off_z = float(self._off(self.q_now()[:5])[2])
@@ -884,7 +896,7 @@ class Motion:
             if key in seen:
                 continue
             seen.append(key)
-            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs)
+            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs, top_at=None if self.w.L.surface is None else self.w.L.top_at)
             if ok:
                 out.append(float(zr))
                 if len(out) >= 4:
@@ -1546,7 +1558,7 @@ class Skills(Motion):
         typ, gh, rg, hh = self.spec(name)
         g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + self.open_extra)
         best = None
-        for tilt in self.tilts:
+        for tilt in self.tilts_for(target_xy):
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
                 qs = self.place_column(target_xy, yaw, tilt, self.place_top(target_xy), q_seed)

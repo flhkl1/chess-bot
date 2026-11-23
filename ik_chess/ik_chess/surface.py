@@ -290,3 +290,17 @@ def _to_reader_frame(self) -> ReaderSurface:
 
 
 BoardSurface.to_reader_frame = _to_reader_frame
+
+
+def approach_tilt_deg(normal, rad_hat) -> float:
+    """Signed approach tilt (deg, arm.Kin convention: '+' leans the approach axis away from the pan axis) at which the approach axis equals -normal.
+    rad_hat: unit xy vector from the pan axis to the square."""
+    n = np.asarray(normal, float)
+    return float(np.degrees(np.arctan2(-(n[0] * rad_hat[0] + n[1] * rad_hat[1]), n[2])))
+
+
+def order_tilts(tilts, pref_deg, dead_deg=1.0):
+    """Candidate approach tilts nearest the surface-normal tilt first (stable). Within `dead_deg` of vertical the original order is kept exactly (flat boards: unchanged)."""
+    if abs(pref_deg) < dead_deg:
+        return tuple(tilts)
+    return tuple(sorted(tilts, key=lambda t: abs(t - pref_deg)))

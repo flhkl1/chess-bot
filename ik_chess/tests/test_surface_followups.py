@@ -1,0 +1,60 @@
+"""Surface follow-ups: (1) approach tilt follows the square normal, (2) carry clearance uses the surface under each obstacle and the highest surface along the arc,
+(3) the safety floor follows the surface. Pure numpy (no MuJoCo)."""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ik_chess.carry import CARRY_MARGIN, arc_clears  # noqa: E402
+from ik_chess.geometry import layout_for  # noqa: E402
+from ik_chess.surface import approach_tilt_deg, order_tilts, ridge_surface, rollup_surface  # noqa: E402
+
+L0 = layout_for(0.0309, "short")
+
+
+def test_approach_tilt_matches_the_normal_and_orders_the_candidates():
+    rad = np.array([0.0, 1.0])                                     # the square is straight ahead of the pan axis (+y)
+    assert approach_tilt_deg(np.array([0.0, 0.0, 1.0]), rad) == 0.0
+    n = np.array([0.0, np.sin(np.deg2rad(6.0)), np.cos(np.deg2rad(6.0))])   # a surface whose normal leans away from the pan axis (+y): the approach axis is -normal
+    t = approach_tilt_deg(n, rad)
+    assert np.isclose(t, -6.0, atol=1e-6)                           # approach axis = -normal leans toward the pan axis ('+' leans away): tilt < 0
+    tilts = (0, 8, -8, 15, -15)
+    assert order_tilts(tilts, 0.0) == tilts                         # flat: the original order, bit-identical
+    assert order_tilts(tilts, -6.0)[0] == -8                       # the candidate nearest the normal goes first
+    assert order_tilts(tilts, -0.5) == tilts                        # a negligible slope keeps the proven order
+
+
+def test_carry_clearance_sits_on_the_surface_not_the_flat_plane():
+    S = ridge_surface(L0, kink_deg=3.0)                             # far ranks rise ~ 6 mm
+    xy = L0.square_xy("e8")
+    h_obs = 0.030
+    obstacles = [("p", xy, 0.006, h_obs)]
+    base_top = L0.board_top
+    rise = float(S.height(xy)) - base_top
+    assert rise > 0.004
+    z_base = base_top + h_obs + CARRY_MARGIN + 0.0015                     # clears the flat-plane top by margin + 1.5 mm
+    arc = np.array([[xy[0] - 0.02, xy[1], z_base], [xy[0], xy[1], z_base], [xy[0] + 0.02, xy[1], z_base]])
+    ok_flat, _ = arc_clears(arc, 0.0, base_top, 0.01, obstacles)
+    ok_surf, slack = arc_clears(arc, 0.0, base_top, 0.01, obstacles, top_at=lambda p: float(S.height(np.asarray(p, float))))
+    assert ok_flat and not ok_surf and slack < 0, (ok_flat, ok_surf, slack)   # the piece stands `rise` higher than the flat plane says
+
+
+def test_arc_ground_is_the_highest_surface_under_the_arc():
+    S = rollup_surface(L0, bow_mm=4.0, twist_mm=3.0, edge_curl_mm=3.0)
+    a, b = L0.square_xy("a1"), L0.square_xy("h8")
+    pts = np.linspace(a, b, 40)
+    assert np.isclose(S.max_height(pts), np.max(S.height(pts)))
+    assert S.max_height(pts) > L0.board_top + 0.001
+    assert S.max_height(pts) <= S.top_max() + 1e-9
+
+
+def test_safety_floor_follows_the_surface():
+    from real.safety import Limits, floor_at
+    S = ridge_surface(L0, kink_deg=3.0)
+    lim = Limits(lo=np.zeros(6), hi=np.zeros(6), max_step=1.0, max_speed=1.0, ws_xy=(-1, 1, -1, 1), ws_z=(0, 1), z_floor=0.05)
+    p_hi = np.append(L0.square_xy("e8"), 0.1)
+    assert floor_at(lim, p_hi) == 0.05                              # no surface given: today's flat floor
+    lim.floor_extra = lambda xy: float(S.residual(np.asarray(xy, float)))
+    assert floor_at(lim, p_hi) > 0.05 + 0.004
+    assert np.isclose(floor_at(lim, np.append(L0.center, 0.1)), 0.05, atol=1e-6)

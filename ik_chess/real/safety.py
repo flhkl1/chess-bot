@@ -23,6 +23,14 @@ class SafetyAbort(RuntimeError):
     pass
 
 
+def floor_at(lim, p):
+    """The hover floor (m) under TCP p: the flat floor + the board plane's slope + the measured surface's residual. None when there is no floor."""
+    if lim.z_floor is None:
+        return None
+    zf = lim.z_floor + (0.0 if lim.plane is None else lim.plane[0] * (p[0] - lim.plane[2]) + lim.plane[1] * (p[1] - lim.plane[3]))
+    return zf + (0.0 if lim.floor_extra is None else float(lim.floor_extra(np.asarray(p, float)[:2])))
+
+
 @dataclass
 class Limits:
     lo: np.ndarray            # 6 (rad), inner joint limits incl. margin; gripper included
@@ -33,6 +41,7 @@ class Limits:
     ws_z: tuple               # z_min, z_max (m)
     z_floor: float | None = None      # hover mode: TCP never below this (measured at the board centre)
     plane: tuple | None = None        # (slope_x, slope_y, cx, cy): the board plane's height change per metre; the hover floor follows it (a tilted board: ranks 1 and 8 are +-6 mm off the centre height)
+    floor_extra: object = None        # callable (x, y) real-frame m -> m: the measured board surface's height above the board plane; the hover floor follows it too (BoardSurface)
     lock_gripper: float | None = None  # hover mode: gripper command must stay within 0.02 rad of this
     joint_speed: np.ndarray | None = None   # per-joint speed caps (rad/s at time_scale 1, 0 = no cap): the speeds the team has MEASURED the real joints to follow (#141)
 
@@ -116,7 +125,7 @@ def validate_trajectory(traj, dt: float, lim: Limits, tcp_of, time_scale: float 
                 box_bad = True
         elif dist == 0:
             entering = False
-        zf = None if lim.z_floor is None else lim.z_floor + (0.0 if lim.plane is None else lim.plane[0] * (p[0] - lim.plane[2]) + lim.plane[1] * (p[1] - lim.plane[3]))
+        zf = floor_at(lim, p)
         if zf is not None and p[2] < zf - 1e-4:
             bad.append(f"hover mode: TCP z {p[2]*1000:.0f} mm below the floor {zf*1000:.0f} mm at tick {k}")
             break
@@ -240,7 +249,7 @@ def command_ok(q6, lim: Limits, tcp_of) -> bool:
     if not (lim.ws_xy[0] <= p[0] <= lim.ws_xy[1] and lim.ws_xy[2] <= p[1] <= lim.ws_xy[3] and lim.ws_z[0] <= p[2] <= lim.ws_z[1]):
         return False
     if lim.z_floor is not None:
-        zf = lim.z_floor + (0.0 if lim.plane is None else lim.plane[0] * (p[0] - lim.plane[2]) + lim.plane[1] * (p[1] - lim.plane[3]))
+        zf = floor_at(lim, p)
         if p[2] < zf - 1e-4:
             return False
     return True

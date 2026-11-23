@@ -101,6 +101,7 @@ class Session:
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
+        lim.floor_extra = self.twin.floor_extra()
         self.replayer.lim = lim
         if self.cfg.per_segment_timing:
             from .safety import retime_per_segment
