@@ -1,0 +1,361 @@
+"""Blender scene for the simul-rail visualisation, all three variants (R, B, B-). RENDERED DESIGN VISUALISATION, not real footage.
+
+    blender -b -P build_scene2.py -- CONFIG.json
+
+CONFIG: repo, sim (dir of sim_export2 outputs), variant ("R"|"B"|"Bminus"), mode ("still"|"anim"|"blend"), out, res [w,h],
+samples, boards [{index, sim}], plies [{board, stop, speed}] (order of play), hop_scale, start_stop, shots {...}, shot,
+t (still time, s), frames [a, b], shot_schedule [[t0, shot], ...].
+All arm, piece and clock-button motion is the planner's (sim_export2.py); the carriage follows the 0.5 m/s, 1 m/s2
+trapezoid of docs/SIMUL_RAIL.md (optionally time-compressed by hop_scale, which the overlay states). Nothing is hand keyframed.
+"""
+import sys, json, math
+from pathlib import Path
+import numpy as np
+import bpy
+from mathutils import Vector, Matrix
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import scene_static as S
+import scene_layout as LY
+
+cfg = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text())
+REPO, SIM = Path(cfg["repo"]), Path(cfg["sim"])
+STL = REPO / "hardware/simul_rail/stl"
+VAR = cfg["variant"]
+FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
+J = json.loads((REPO / "hardware/simul_rail" / FILES[VAR]).read_text())
+FPS = 25
+ZT = J["heights_z"]["table_top"] * 0.001
+STOPS = J["carriage_stops"]
+
+
+def clear():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+# ---- sim data ---------------------------------------------------------------------------------------------------------
+class Sim:
+    def __init__(self, name):
+        self.name = name
+        self.j = json.loads((SIM / f"{name}.json").read_text())
+        z = np.load(SIM / f"{name}.npz")
+        self.P, self.R = z["P"], z["R"]
+        self.n = self.P.shape[0]
+        self.geoms = self.j["geoms"]
+        self.dt = self.j.get("frame_dt") or 0.04
+        self.ok = self.j.get("ok", True)
+
+    def pick(self, pred):
+        return [i for i, g in enumerate(self.geoms) if pred(g)]
+
+
+_mesh_cache = {}
+
+
+def mesh_data(name):
+    if name in _mesh_cache:
+        return _mesh_cache[name]
+    z = np.load(SIM / "meshes" / f"{name}.npz")
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(z["v"].astype(float).tolist(), [], z["f"].astype(int).tolist())
+    me.update()
+    for p in me.polygons:
+        p.use_smooth = True
+    _mesh_cache[name] = me
+    return me
+
+
+def is_piece(g): return g["body"][:2] in ("w_", "b_") and g["type"] == 7 and g["group"] == 0
+def is_arm(g): return g["body"].startswith("r0_") and g["group"] in (1, 2)
+def is_btn(g): return g["body"].startswith("btn") and g["type"] == 6
+
+
+def arm_material(g):
+    nm = (g["mesh"] or g["name"]).lower()
+    if "sts3215" in nm:
+        return S.mat("servo", (0.02, 0.02, 0.025, 1), 0.2, 0.35, coat=0.2)
+    if g["name"].startswith("r0_wristmount"):
+        return S.mat("housing", (0.93, 0.93, 0.90, 1), 0.0, 0.4, coat=0.2)
+    if "springkit" in nm:
+        return S.mat("springkit", (0.95, 0.74, 0.10, 1), 0.0, 0.4, coat=0.1)
+    return S.mat("arm_pla", (0.95, 0.30, 0.04, 1), 0.0, 0.36, coat=0.2, bump=(900, 0.03))
+
+
+def piece_material(body):
+    w = body.startswith("w_")
+    return S.mat("piece_w" if w else "piece_b", (0.93, 0.80, 0.58, 1) if w else (0.10, 0.065, 0.05, 1), 0.0, 0.30 if w else 0.26, coat=0.35)
+
+
+def make_obj(g, name, material):
+    t, s = g["type"], g["size"]
+    if t == 7:
+        o = bpy.data.objects.new(name, mesh_data(g["mesh"]))
+        bpy.context.scene.collection.objects.link(o)
+        o.data.materials.clear() if False else None
+        if not o.data.materials:
+            o.data.materials.append(material)
+        return o
+    if t == 6:
+        return S.box(name, (2 * s[0], 2 * s[1], 2 * s[2]), (0, 0, 0), material, bevel=0.0005)
+    if t == 3:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=s[0], segments=24, ring_count=12)
+        o = bpy.context.active_object; o.name = name
+        bm_ = o.data
+        for v in bm_.vertices:                     # capsule: stretch the sphere's halves apart by the half length
+            v.co.z += math.copysign(s[1], v.co.z) if abs(v.co.z) > 1e-9 else 0.0
+        o.data.materials.append(material)
+        bpy.ops.object.shade_smooth()
+        return o
+    return None
+
+
+class Actor:
+    def __init__(self, sim, parent, pred, material_of):
+        self.sim, self.parent = sim, parent
+        self.idx = sim.pick(pred)
+        self.objs = []
+        for j, i in enumerate(self.idx):
+            g = sim.geoms[i]
+            o = make_obj(g, f"{g['body']}:{g['name']}", material_of(g))
+            if o is None:
+                continue
+            o.parent = parent
+            o.rotation_mode = "QUATERNION"
+            self.objs.append((j, o))
+
+    def pose(self, f, sim=None):
+        sim = sim or self.sim
+        idx = self.idx if sim is self.sim else sim.pick(self.pred) if hasattr(self, "pred") else self.idx
+        f = int(min(max(f, 0), sim.n - 1))
+        for j, o in self.objs:
+            i = idx[j]
+            o.location = sim.P[f, i].astype(float).tolist()
+            o.rotation_quaternion = Matrix(sim.R[f, i].reshape(3, 3).astype(float).tolist()).to_quaternion()
+
+
+# ---- boards -------------------------------------------------------------------------------------------------------------
+def board_object(sim, world, M, name):
+    j = sim.j
+    s, brd, th = 0.057, j["border"], j["board_thick"]
+    cx, cy = j["board_center"]
+    half = 4 * s + brd
+    S.box(name + "_slab", (2 * half, 2 * half, th), (cx, cy, th / 2), S.mat("board_edge", (0.10, 0.09, 0.08, 1), 0, 0.5), bevel=0.0012, parent=world)
+    light = S.mat("sq_light", (0.90, 0.86, 0.70, 1), 0, 0.55, bump=(500, 0.01))
+    dark = S.mat("sq_dark", (0.20, 0.38, 0.24, 1), 0, 0.55, bump=(500, 0.01))
+    for nm, (x, y) in j["squares"].items():
+        f, r = ord(nm[0]) - 97, int(nm[1]) - 1
+        S.box(f"{name}_{nm}", (s, s, 0.0006), (x, y, th + 0.0003), light if (f + r) % 2 else dark, bevel=0.0, parent=world)
+
+
+# ---- motion ---------------------------------------------------------------------------------------------------------------
+def trapezoid(d, vmax=0.5, a=1.0):
+    d = abs(d); ta = vmax / a
+    if d >= vmax * ta:
+        tc = (d - vmax * ta) / vmax; T = 2 * ta + tc
+        def pos(t):
+            if t <= 0: return 0.0
+            if t < ta: return 0.5 * a * t * t
+            if t < ta + tc: return 0.5 * a * ta * ta + vmax * (t - ta)
+            if t < T: return d - 0.5 * a * (T - t) ** 2
+            return d
+    else:
+        ta = math.sqrt(d / a); T = 2 * ta
+        def pos(t):
+            if t <= 0: return 0.0
+            if t < ta: return 0.5 * a * t * t
+            if t < T: return d - 0.5 * a * (T - t) ** 2
+            return d
+    return T, pos
+
+
+def smooth(u):
+    u = min(max(u, 0.0), 1.0)
+    return u * u * (3 - 2 * u)
+
+
+# ---- scene ---------------------------------------------------------------------------------------------------------------
+def lights_world():
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
+    nt = w.node_tree
+    for n in list(nt.nodes):
+        if n.name != "World Output":
+            nt.nodes.remove(n)
+    bg = nt.nodes.new("ShaderNodeBackground"); env = nt.nodes.new("ShaderNodeTexEnvironment")
+    env.image = bpy.data.images.load(str(Path(bpy.utils.resource_path("LOCAL")) / "datafiles/studiolights/world/interior.exr"))
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value[2] = math.radians(cfg.get("env_rot", 40))
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
+    nt.links.new(env.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = cfg.get("env_strength", 0.8)
+    nt.links.new(bg.outputs["Background"], nt.nodes["World Output"].inputs["Surface"])
+    cx, cy = cfg.get("scene_center", [2.4, 0.4])
+    def area(name, loc, size, energy, color):
+        ld = bpy.data.lights.new(name, "AREA"); ld.energy = energy; ld.size = size; ld.color = color
+        o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
+        o.rotation_euler = (Vector((cx, cy, 0.8)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    k = cfg.get("light_scale", 1.0)
+    area("key", (cx - 1.0, cy - 3.0, 3.0), 3.0, 900 * k, (1.0, 0.95, 0.88))
+    area("fill", (cx + 3.0, cy - 2.0, 2.2), 3.0, 350 * k, (0.85, 0.92, 1.0))
+    area("rim", (cx, cy + 3.0, 2.4), 3.0, 500 * k, (1.0, 0.97, 0.92))
+
+
+def setup_render(sc):
+    sc.render.engine = "CYCLES"
+    pref = bpy.context.preferences.addons["cycles"].preferences
+    for dev_type in ("OPTIX", "CUDA"):
+        try:
+            pref.compute_device_type = dev_type; pref.get_devices()
+            if any(d.type == dev_type for d in pref.devices):
+                for d in pref.devices:
+                    d.use = d.type == dev_type
+                sc.cycles.device = "GPU"; break
+        except Exception:
+            continue
+    sc.cycles.samples = cfg["samples"]
+    sc.cycles.use_denoising = True
+    sc.cycles.denoiser = "OPENIMAGEDENOISE" if cfg.get("oidn") else "OPTIX"
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
+    sc.cycles.max_bounces = 8; sc.cycles.sample_clamp_indirect = 8
+    sc.render.resolution_x, sc.render.resolution_y = cfg["res"]; sc.render.resolution_percentage = 100
+    sc.render.use_persistent_data = True; sc.render.fps = FPS
+    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Punchy"
+
+
+def main():
+    clear()
+    M = S.materials()
+    S.box("floor", (16, 12, 0.05), (cfg.get("floor_center", [2.4, 0.4])[0], cfg.get("floor_center", [2.4, 0.4])[1], -0.025), M["floor"], bevel=0)
+    rig = LY.build_rig(J, M, STL, VAR)
+    car = bpy.data.objects.new("carriage", None); bpy.context.scene.collection.objects.link(car)
+    LY.build_carriage(J, M, car, STL, VAR)
+    ypan = (J["carriage"].get("pan_axis", [0, J["carriage"].get("belt_y", 762.0)])[1]) * 0.001
+    car_y = ypan
+    chain = None
+    ch = rig["chain"]
+    lane = 0.057
+    chain = LY.Chain(ch, M, ch["y_fixed"] - lane if VAR != "R" else ch["y_fixed"] - lane)
+    world = bpy.data.objects.new("world", None); bpy.context.scene.collection.objects.link(world); world.location = (0, 0, ZT)
+    sc = bpy.context.scene
+    lights_world()
+    # boards, pieces, clock buttons
+    sims, boards = {}, []
+    btn_mat = S.mat("btn", (0.85, 0.12, 0.08, 1), 0, 0.4)
+    for k, b in enumerate(cfg["boards"]):
+        sim = Sim(b["sim"]); sims[b["sim"]] = sim
+        board_object(sim, world, M, f"bd{k}")
+        pcs = Actor(sim, world, is_piece, lambda g: piece_material(g["body"]))
+        btn = Actor(sim, world, is_btn, lambda g: btn_mat)
+        boards.append(dict(sim=sim, pcs=pcs, btn=btn))
+    plies = []
+    for p in cfg["plies"]:
+        b = boards[p["board"]]
+        st = STOPS[p["stop"]]
+        plies.append(dict(b=p["board"], sim=b["sim"], x=st["x"] * 0.001, speed=p.get("speed", 1.0), hold=p.get("hold", 0.6)))
+    arm_sim = plies[0]["sim"]
+    arm = Actor(arm_sim, world, is_arm, arm_material)
+    arm.pred = is_arm
+    # camera
+    cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam)
+    tgt = bpy.data.objects.new("camtgt", None); sc.collection.objects.link(tgt)
+    tc = cam.constraints.new("TRACK_TO"); tc.target = tgt; tc.track_axis = "TRACK_NEGATIVE_Z"; tc.up_axis = "UP_Y"
+    cd.sensor_width = 36
+    cd.dof.use_dof = cfg.get("dof", True); cd.dof.focus_object = tgt; cd.dof.aperture_fstop = cfg.get("fstop", 4.0)
+    sc.camera = cam
+    setup_render(sc)
+
+    # timeline
+    segs, t = [], 0.0
+    cur_x = plies[0]["x"]
+    hop_scale = cfg.get("hop_scale", 1.0)
+    for k, p in enumerate(plies):
+        if abs(p["x"] - cur_x) > 1e-6:
+            T, pos = trapezoid(p["x"] - cur_x)
+            T /= hop_scale
+            segs.append(dict(kind="hop", t0=t, T=T, x0=cur_x, x1=p["x"], pos=pos, prev=k - 1, nxt=k)); t += T + 0.4
+            cur_x = p["x"]
+        dur = p["sim"].n * p["sim"].dt / p["speed"]
+        segs.append(dict(kind="ply", t0=t, T=dur, k=k, p=p)); t += dur + p["hold"]
+    total = t
+
+    def state(tt):
+        x = plies[0]["x"]
+        for s in segs:
+            if s["kind"] == "hop":
+                if tt >= s["t0"] + s["T"]: x = s["x1"]
+                elif tt >= s["t0"]: x = s["x0"] + math.copysign(s["pos"]((tt - s["t0"]) * hop_scale), s["x1"] - s["x0"])
+        # board frames: each board follows its ply sim during its window
+        bf = {}
+        for s in segs:
+            if s["kind"] == "ply":
+                u = (tt - s["t0"]) / s["T"]
+                bf[s["p"]["b"]] = int(min(max(u, 0.0), 1.0) * (s["p"]["sim"].n - 1))
+        # arm: the ply whose window has started most recently; during a hop the previous ply's last frame
+        cur = None
+        for s in segs:
+            if s["kind"] == "ply" and tt >= s["t0"]:
+                cur = s
+        if cur is None:
+            cur = next(s for s in segs if s["kind"] == "ply")
+        f = int(min(max((tt - cur["t0"]) / cur["T"], 0.0), 1.0) * (cur["p"]["sim"].n - 1))
+        # a hop that starts after `cur` ended: keep the last frame (home pose)
+        return x, bf, cur, f
+
+    def shot_cam(tt, name, x):
+        sh = cfg["shots"][name]
+        u = smooth(tt / sh["duration"]) if sh.get("duration") else 0.0
+        eye = np.array(sh["eye"], float); tg = np.array(sh["target"], float)
+        if "eye_end" in sh:
+            eye = eye + (np.array(sh["eye_end"], float) - eye) * u
+            tg = tg + (np.array(sh["target_end"], float) - tg) * u
+        if sh.get("follow"):
+            off = np.array([x * sh["follow"], 0, 0]); eye = eye + off; tg = tg + off
+        cam.location = eye.tolist(); tgt.location = tg.tolist()
+        cd.lens = sh.get("lens", cfg.get("lens", 35))
+
+    def apply(tt, shot, shot_t0=0.0):
+        x, bf, cur, f = state(tt)
+        car.location = (x, car_y, 0.0)
+        arm.parent.location = (0, 0, ZT)
+        # arm poses are world poses at the ply's stop; shift by the carriage's offset from that stop
+        dx = x - cur["p"]["x"]
+        for j, o in arm.objs:
+            sim = cur["p"]["sim"]
+            idx = sim.pick(is_arm)
+            i = idx[j]
+            fr = min(max(f, 0), sim.n - 1)
+            o.location = (float(sim.P[fr, i, 0]) + dx, float(sim.P[fr, i, 1]), float(sim.P[fr, i, 2]))
+            o.rotation_quaternion = Matrix(sim.R[fr, i].reshape(3, 3).astype(float).tolist()).to_quaternion()
+        for k, b in enumerate(boards):
+            fr = bf.get(k, 0)
+            b["pcs"].pose(fr); b["btn"].pose(fr)
+        chain.update(x)
+        shot_cam(tt - shot_t0, shot, x)
+
+    mode = cfg["mode"]
+    shot = cfg.get("shot", "hero")
+    if mode == "still":
+        apply(cfg.get("t", 0.0), shot)
+        sc.render.filepath = cfg["out"]; sc.render.image_settings.file_format = "PNG"
+        bpy.ops.render.render(write_still=True)
+    elif mode == "blend":
+        apply(cfg.get("t", 0.0), shot)
+        bpy.ops.wm.save_as_mainfile(filepath=cfg["out"])
+    elif mode == "anim":
+        a, b = cfg["frames"]
+        sc.render.image_settings.file_format = "FFMPEG"; sc.render.ffmpeg.format = "MPEG4"; sc.render.ffmpeg.codec = "H264"
+        sc.render.ffmpeg.constant_rate_factor = "HIGH"; sc.render.ffmpeg.ffmpeg_preset = "GOOD"; sc.render.ffmpeg.gopsize = 25
+        sc.render.filepath = cfg["out"]; sc.frame_start, sc.frame_end = a, b
+        sched = cfg.get("shot_schedule", [[0.0, shot]])
+        def handler(scene, *_):
+            tt = scene.frame_current / FPS
+            cur = sched[0]
+            for e in sched:
+                if tt >= e[0]: cur = e
+            apply(tt, cur[1], cur[0])
+        bpy.app.handlers.frame_change_pre.append(handler)
+        bpy.ops.render.render(animation=True)
+    print("TOTAL_S", total, "SEGS", [(s["kind"], round(s["t0"], 2), round(s["T"], 2)) for s in segs])
+
+
+main()
