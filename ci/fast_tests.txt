@@ -52,3 +52,4 @@ tests/test_wrist_cam.py                         # 10
 # determinism (two interpreters, different PYTHONHASHSEED) and the property-harness sample
 ik_chess/tests/test_determinism.py              # 200
 ik_chess/tests/test_property_sample.py          # 67
+ik_chess/tests/test_heavy_report.py             # 2
