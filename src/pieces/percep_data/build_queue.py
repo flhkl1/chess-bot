@@ -6,7 +6,10 @@ import collections
 cnt = collections.Counter(); dsseen = set()
 pre = {json.loads(l)['local']: json.loads(l) for l in open(sys.argv[1])}
 idx = [json.loads(l) for l in open(sys.argv[2])]; n = int(sys.argv[4]); minocc = int(sys.argv[5]) if len(sys.argv) > 5 else 0; excl = set(open(sys.argv[6]).read().split()) if len(sys.argv) > 6 else set(); seen = set(); boards = []
-for r in sorted(idx, key=lambda r: r['lum']):
+order = sys.argv[7] if len(sys.argv) > 7 else 'dim'
+sortkey = (lambda r: (-(pre.get(r['local']) or {}).get('n_occ_l', 0), r['lum'])) if order == 'pieces' else (lambda r: r['lum'])
+for r in sorted(idx, key=sortkey):
+    if r.get('use', 'train_ok') != 'train_ok': continue  # eval-only (CC BY-NC-ND) images are not queued
     p = pre.get(r['local'])
     if not p or p['status'] != 'board' or cnt[r['author']] >= 2: continue
     if p['n_occ_l'] < minocc or r['key'] in excl: continue  # batch 2+: >= 16 predicted pieces, skip boards already queued
