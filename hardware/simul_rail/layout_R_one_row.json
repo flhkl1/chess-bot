@@ -588,146 +588,178 @@
   {
    "board": 0,
    "x": 663.2,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     663.2,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     663.2,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 0,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 1,
    "x": 1219.2,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     1219.2,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     1219.2,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 1,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 2,
    "x": 1775.2,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     1775.2,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     1775.2,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 2,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 3,
    "x": 2331.2,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     2331.2,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     2331.2,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 3,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 4,
    "x": 3101.6,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     3101.6,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     3101.6,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 4,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 5,
    "x": 3657.6,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     3657.6,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     3657.6,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 5,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 6,
    "x": 4213.6,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     4213.6,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     4213.6,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 6,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 7,
    "x": 4769.6,
-   "y": 300.0,
+   "y": 327.5,
+   "size_mm": [
+    60.0,
+    155.0,
+    42.0
+   ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
     4769.6,
-    272.0
+    282.0
    ],
    "opponent_button_xy": [
     4769.6,
-    328.0
+    373.0
    ],
    "pressed_from_stop": 7,
-   "pan_deg_from_forward": 63.3,
-   "note": "on the strut to the board's +X side"
+   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   }
  ],
  "ballast": "one 25 lb sandbag per table under the centre line; rubber pads under the legs",
@@ -746,19 +778,41 @@
   "chain_top": 819.3,
   "plate_underside": 834.3
  },
- "clock_block_mm": {
-  "long": 100.0,
-  "short": 40.0,
-  "height": 35.0,
+ "clock_model": {
+  "recommended": "DGT 1001 universal game timer",
+  "long": 155.0,
+  "short": 60.0,
+  "height": 42.0,
   "rests_on": "strut top (z=778.3)",
-  "top_z": 813.3,
-  "button_top_z": 823.3,
-  "buttons_along_long_axis_mm": [
-   -28.0,
-   28.0
-  ],
+  "top_z": 820.3,
+  "button_top_z": 825.3,
+  "buttons": "two push buttons, 32 mm in from each end of the long axis",
   "robot_button": "the end nearer the robot",
-  "note": "a DGT 3000 (166 x 114 x 65 mm) does not fit on a 41 mm strut or in a 50 mm gap"
+  "overhang_beyond_board_edge_mm": 5.0,
+  "alternatives": {
+   "DGT 1001 universal game timer": {
+    "long": 155.0,
+    "short": 60.0,
+    "h": 42.0,
+    "price_usd": 34.95,
+    "source": "USCF Sales / House of Staunton listing"
+   },
+   "DGT 3000 (FIDE approved)": {
+    "long": 166.0,
+    "short": 114.0,
+    "h": 65.0,
+    "price_usd": null,
+    "source": "digitalgametechnology.com listing: housing 166 x 114 x 65 mm"
+   },
+   "compact generic (Gonetre-class, 5.51 x 3.43 x 1.97 in)": {
+    "long": 140.0,
+    "short": 87.0,
+    "h": 50.0,
+    "price_usd": null,
+    "source": "Amazon B0HKM74HXX listing dimensions"
+   }
+  },
+  "note": "the DGT 3000 (114 mm wide) needs board gaps of at least 70 mm: its overhang over the board border would otherwise reach the playing area"
  },
  "strut": {
   "size_mm": [
