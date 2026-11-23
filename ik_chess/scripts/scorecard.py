@@ -94,7 +94,7 @@ def team_housing():
 
 
 def default_wrist(arm):
-    return "team" if arm == "stock" else "official"
+    return "team"                     # Jack's global-shutter camera rides on the gripper of BOTH arms (the long arm reuses it unchanged): the measured housing is the default; official is a what-if
 
 
 def make_layout(arm, board, pset, near_gap, riser_m, wrist="none"):
@@ -517,7 +517,7 @@ def main(argv=None):
     ap.add_argument("--pose-mm", type=float, default=4.5)
     ap.add_argument("--grasp-err-mm", type=float, default=6.0)
     ap.add_argument("--grasp", default="core", choices=("core", "matrix"), help="core: the grasp heights the shipped planner picks (int-156 core chooser); matrix: matrix_check's chooser heights")
-    ap.add_argument("--wrist", default=None, choices=("none", "official", "team"), help="wrist camera hardware in the world: official = hex-nut mount + 32x32 module (IK_WRIST_HW=1, the print kit's 2_wrist_camera_mount); team = the team's measured housing of their own camera; default: team for the stock arm, official for the long arm")
+    ap.add_argument("--wrist", default=None, choices=("none", "official", "team"), help="wrist camera hardware in the world: team (default) = the team's measured housing of their own global-shutter camera on both arms; official = hex-nut mount + 32x32 module (IK_WRIST_HW=1), a what-if")
     ap.add_argument("--near-gap", type=float, default=None)
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")

@@ -185,7 +185,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("arm"), ap.add_argument("board"), ap.add_argument("set"), ap.add_argument("out")
     ap.add_argument("--raise-mm", type=float, default=5.5)
-    ap.add_argument("--wrist", default="none", choices=("none", "team", "official"), help="team: the team's measured housing; official: hex-nut mount + 32x32 module (IK_WRIST_HW=1, src/robot/wrist_hw.py)")
+    ap.add_argument("--wrist", default="team", choices=("none", "team", "official"), help="team: the team's measured housing; official: hex-nut mount + 32x32 module (IK_WRIST_HW=1, src/robot/wrist_hw.py)")
     ap.add_argument("--near-gap-mm", type=float, default=None, help="use this near edge (mm from the pan axis) instead of the best one of the reach-band window")
     ap.add_argument("--planner", action="store_true")
     ap.add_argument("--types", default="KQRBNP")
