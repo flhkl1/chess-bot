@@ -151,6 +151,27 @@ def metrics(L, S_true, S_est):
                 sigma_med=float(np.median(S_est.sigma_z(xy))))
 
 
+def zdata(L, S_true, S_est):
+    """Per square: realised error e, the fit-only sigma, and the distance from the board centre (for the plane-calibration term)."""
+    sq = [f + r for f in "abcdefgh" for r in "12345678"]
+    xy = np.array([L.square_xy(s) for s in sq])
+    e = S_est.height(xy) - S_true.height(xy)
+    return e, S_est.sigma_z(xy), np.linalg.norm(S_est.local(xy), axis=1)
+
+
+def sig_total(sf, r, off_m, tilt_deg):
+    return np.sqrt(sf ** 2 + off_m ** 2 + (np.tan(np.deg2rad(tilt_deg)) * r) ** 2)
+
+
+def coverage(cases, off_m, tilt_deg):
+    """{case: (std of z, cov1, cov2)} with z = realised error / sigma_z, pooled over trials and squares."""
+    out = {}
+    for k, trials in cases.items():
+        z = np.concatenate([e / sig_total(sf, r, off_m, tilt_deg) for e, sf, r in trials])
+        out[k] = (float(z.std()), float(np.mean(np.abs(z) < 1)), float(np.mean(np.abs(z) < 2)))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=12)
@@ -161,6 +182,7 @@ def main():
     boards = {"ridge2deg": ridge_surface(L, kink_deg=2.0), "rollup_mild": rollup_surface(L, bow_mm=2.0, twist_mm=1.0, edge_curl_mm=1.0),
               "rollup_bad": rollup_surface(L, bow_mm=4.0, twist_mm=3.0, edge_curl_mm=3.0), "flat": BoardSurface.from_layout(L).with_coef(np.zeros(12))}
     res = {}
+    cases = {}
     print(f"{'board':12s} {'pose err':5s} {'occl':6s} | abs rms  abs max | shape rms shape max | under-pieces abs / shape | flat rms/max | pred sigma  (mm, median over trials)")
     for bn, St in boards.items():
         for mode in ("none", "iid", "corr", "both"):
@@ -171,11 +193,32 @@ def main():
                     r = run_trial(L, St, rng, mode, occl, nviews=a.views)
                     if r:
                         ms.append(metrics(L, *r))
+                        cases.setdefault(f"{bn}|{mode}|{occl}", []).append(zdata(L, *r))
                 if not ms:
                     continue
                 m = {k: float(np.median([x[k] for x in ms]) * 1e3) for k in ms[0]}
                 res[f"{bn}|{mode}|{occl}"] = m
                 print(f"{bn:12s} {mode:5s} {occl:6s} | {m['abs_rms']:6.2f} {m['abs_max']:6.2f} | {m['shape_rms']:6.2f} {m['shape_max']:6.2f} | {m['abs_rms_pieces_ranks']:6.2f} / {m['shape_rms_pieces_ranks']:6.2f} | {m['flat_rms']:5.2f}/{m['flat_max']:5.2f} | {m['sigma_med']:5.2f}", flush=True)
+    # ---- calibration of sigma_z: realised error / sigma_z should be ~N(0, 1) per square
+    print("\nsigma_z calibration: pooled z = error / sigma_z; N(0,1) has std 1, cov1 0.683, cov2 0.954")
+    real = {k: v for k, v in cases.items() if k.split("|")[1] != "none"}          # 'none' = no pose error at all (not a realistic case)
+    best = None
+    for off in (0.0, 0.5e-3, 1.0e-3, 1.5e-3, 2.0e-3, 2.8e-3):
+        for tl in (0.0, 0.1, 0.2, 0.3, 0.5):
+            cv = coverage(real, off, tl)
+            zs = [v[0] for v in cv.values()]
+            c1 = float(np.mean([v[1] for v in cv.values()])); c2 = float(np.mean([v[2] for v in cv.values()]))
+            worst = min(v[2] for v in cv.values())
+            print(f"  plane sigma {off*1e3:.1f} mm, tilt {tl:.1f} deg: mean std {np.mean(zs):.2f} (max {max(zs):.2f}), mean cov1 {c1:.3f}, mean cov2 {c2:.3f}, worst-case cov2 {worst:.3f}")
+            if worst >= 0.90 and (best is None or off + 1e-3 * tl < best[0]):
+                best = (off + 1e-3 * tl, off, tl)
+    if best:
+        _, off, tl = best
+        print(f"\nCHOSEN default (smallest with worst-case 2-sigma coverage >= 0.90 over the realistic cases): plane sigma {off*1e3:.1f} mm, tilt {tl:.1f} deg")
+        cv = coverage(cases, off, tl)
+        for k, (sd, c1, c2) in cv.items():
+            print(f"  {k:28s} z std {sd:.2f}  cov1 {c1:.3f}  cov2 {c2:.3f}")
+        res["chosen"] = dict(plane_sigma_m=off, tilt_sigma_deg=tl, coverage={k: list(v) for k, v in cv.items()})
     if a.out:
         Path(a.out).write_text(json.dumps(res, indent=1))
 

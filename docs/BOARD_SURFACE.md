@@ -80,6 +80,10 @@ Reading, honestly:
   validated on the rig.
 
 
+**A warp under about 1 mm is NOT detectable from a start-position view.** With ranks 1-2 and 7-8 hidden by pieces, a perfectly flat board
+already shows a false warp of 0.2-0.5 mm rms (0.9 mm max) and the extrapolated ranks are worse; treat any estimated residual below about 1 mm there as zero.
+Calibrate the surface on an empty board (shape 0.02 mm), then reuse it for the game.
+
 ## 4. Call sites that assume a flat board today (file:line, nov21-int 0cbf4467)
 
 Planner (heights, approach): `ik_chess/motion.py` 288, 449, 587, 665, 698, 754-756, 777, 819, 867, 874, 985, 1044, 1120,

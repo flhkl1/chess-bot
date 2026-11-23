@@ -71,6 +71,8 @@ class BoardSurface:
     dxy: tuple = ()                  # () = none; else 128 floats: per-square in-plane offset (m), see square index below
     hinge_gap: float = 0.0
     method: str = "flat"
+    plane_sigma: float = 0.0         # m: 1-sigma of the plane OFFSET from the calibration the surface hangs on (touches, FK, hand-eye): added to sigma_z in quadrature
+    tilt_sigma_deg: float = 0.0      # 1-sigma of the plane TILT (deg): adds (tilt * distance from the board centre) in quadrature
 
     # ---- construction -------------------------------------------------------------------------
     @staticmethod
@@ -146,6 +148,9 @@ class BoardSurface:
             K = self.nterms
             B = eval_basis(self.order, self._uvn(xy2))
             s = np.sqrt(np.maximum(np.einsum("nk,kl,nl->n", B, np.asarray(self.cov).reshape(K, K), B), 0.0))
+        if self.plane_sigma or self.tilt_sigma_deg:
+            r = np.linalg.norm(self.local(xy2), axis=1)
+            s = np.sqrt(s ** 2 + self.plane_sigma ** 2 + (np.tan(np.deg2rad(self.tilt_sigma_deg)) * r) ** 2)
         return float(s[0]) if np.ndim(xy) == 1 else s
 
     def max_height(self, xys):
@@ -190,13 +195,13 @@ class BoardSurface:
     def to_dict(self):
         return dict(version=1, frame="scene", center=list(self.center), yaw_deg=self.yaw_deg, square=self.square,
                     board_top=self.board_top, order=self.order, coef=list(self.coef), cov=list(self.cov), dxy=list(self.dxy),
-                    hinge_gap=self.hinge_gap, method=self.method)
+                    hinge_gap=self.hinge_gap, method=self.method, plane_sigma=self.plane_sigma, tilt_sigma_deg=self.tilt_sigma_deg)
 
     @staticmethod
     def from_dict(d) -> "BoardSurface":
         return BoardSurface(center=tuple(d["center"]), yaw_deg=d["yaw_deg"], square=d["square"], board_top=d["board_top"], order=d.get("order", 3),
                             coef=tuple(d.get("coef", ())), cov=tuple(d.get("cov", ())), dxy=tuple(d.get("dxy", ())),
-                            hinge_gap=d.get("hinge_gap", 0.0), method=d.get("method", "loaded"))
+                            hinge_gap=d.get("hinge_gap", 0.0), method=d.get("method", "loaded"), plane_sigma=d.get("plane_sigma", 0.0), tilt_sigma_deg=d.get("tilt_sigma_deg", 0.0))
 
     def save(self, path):
         with open(path, "w") as f:
