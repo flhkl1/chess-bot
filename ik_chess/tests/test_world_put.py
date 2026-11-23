@@ -14,7 +14,7 @@ from ik_chess.motion import Fail, Skills  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture()          # a fresh world per test: a pick leaves the piece in the jaws, which breaks the next pick in the same world (each yaw passes alone)
 def world():
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton", robot_white=True)
     w = SimWorld(L, seed=5, arm="long", offset_frac=0.10, knight_tidy=True)
