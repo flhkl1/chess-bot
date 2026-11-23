@@ -28,7 +28,7 @@ button.g{border-color:#0b5fff;box-shadow:0 0 0 3px #bcd3ff}button.sel{border-col
 <div class=grp id=W><h3>WHITE PIECES (UPPERCASE keys)</h3><div class=row></div></div>
 <div class=grp id=B><h3>BLACK PIECES (lowercase keys)</h3><div class=row></div></div>
 <div class=grp id=O><h3>OTHER</h3><div class=row></div></div>
-<div id=legend>Keys: SHIFT+A = accept guess 1 for ALL squares of this board (asks to confirm); uppercase = WHITE piece, lowercase = BLACK piece (P N B R Q K / p n b r q k), e or space = empty, 1/2/3 = accept guess, x = can't tell, g = bad grid/frame, u or Backspace = undo, arrows = back/forward</div>
+<div id=legend>Keys: SHIFT+A = accept guess 1 for ALL squares of this board, SHIFT+G = whole board bad (both ask to confirm); uppercase = WHITE piece, lowercase = BLACK piece (P N B R Q K / p n b r q k), e or space = empty, 1/2/3 = accept guess, x = can't tell, g = bad grid/frame, u or Backspace = undo, arrows = back/forward</div>
 <script>
 const WG=["","♙","♘","♗","♖","♕","♔"], BG=["","♟","♞","♝","♜","♛","♚"], KEYS=".PNBRQKpnbrqk";
 const NM=["Empty","pawn","knight","bishop","rook","queen","king"];
@@ -82,6 +82,14 @@ async function acceptAll(){
   for(const i of same){i.ans={answer:i.guesses[0][0],ts:Date.now()/1000};hist.push(i.qid);await post(i.qid,i.guesses[0][0],"accept_all")}
   next();
 }
+async function badBoard(){
+  // Shift+G: the grid does not match the squares or a1 is on the wrong corner -> every unanswered square of this board is 'bad' (one action). Recorded with mode bad_board.
+  const it=items[idx];if(!it)return;
+  const same=items.filter(i=>i.image===it.image&&!i.ans);
+  if(!confirm(`Mark the WHOLE board bad (grid wrong or a1 on the wrong corner)? ${same.length} squares will be marked bad.`))return;
+  for(const i of same){i.ans={answer:"bad",ts:Date.now()/1000};hist.push(i.qid);await post(i.qid,"bad","bad_board")}
+  next();
+}
 function next(){
   let j=idx+1;
   if(!ALL)while(j<items.length&&items[j].ans)j++;
@@ -105,6 +113,7 @@ document.onkeydown=e=>{
   else if(k==="ArrowRight"||k==="ArrowDown")go(1);
   else if(k==="Backspace"||k==="u"){e.preventDefault();undo()}
   else if(k==="A"&&e.shiftKey){acceptAll()}
+  else if(k==="G"&&e.shiftKey){badBoard()}
   else if(k==="x")submit("cant");
   else if(k==="g")submit("bad");
   else if(k==="e"||k==="0"||k===" "){e.preventDefault();submit(0)}
