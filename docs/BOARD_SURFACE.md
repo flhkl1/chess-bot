@@ -3,6 +3,8 @@
 Status: DRAFT design note (2026-11-22). Interface and flat-parity tests exist (`ik_chess/ik_chess/surface.py`,
 `ik_chess/tests/test_surface.py`). Estimation accuracy is NOT yet measured: section 3 is a plan, not a result.
 
+**Lead fact.** The team's nov21 "ridge" is not a height bump: it is the hinge gap (in-plane, 2.1 mm) plus a rigid 2.7 deg board tilt; the board is flat to 0.18 mm. A real height field (roll-up warp, a genuine ridge) is new, so the surface is a residual ON TOP of that plane.
+
 ## 1. Interface
 
 `BoardSurface` (frozen, hashable, pure numpy; JSON via `to_dict` / `from_dict` / `save` / `load`). Frame: the planner's
