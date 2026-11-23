@@ -25,10 +25,10 @@ from ik_chess import arm as A  # noqa: E402
 from ik_chess.geometry import PIECE_SETS  # noqa: E402
 
 PITCH = 0.556
-PLATE = dict(hx=0.150, hy=0.095, t=0.006)
+PLATE = dict(hx=0.150, rear=0.095, front=0.060, t=0.006)       # plate edges behind / ahead of the pan axis (the first run had 0.095 ahead: 3.9 mm from the gripper)
 BEAM = dict(hy=0.040, h=0.040, below_plate=0.006 + 0.016)
 BAR = dict(w=0.0413, h=0.0413, y0=-0.160, y1=0.602, xc=0.278)
-CLAMP = dict(w=0.040, h=0.100, depth=0.060)
+CLAMP = dict(w=0.040, h=float(os.environ.get('RAIL_CLAMP_H', '0.100')), depth=0.060)       # clamp height above the bar: 0.100 screw up; 0.020 when the clamp is mounted screw-down (under the table)
 CHAIN = dict(y0=-0.085, y1=-0.055, h=0.021, below_beam_top=0.002)
 
 
@@ -89,7 +89,7 @@ def main():
     for s_, pc in bd.piece_map().items():
         typ = {chess.KING: "king", chess.QUEEN: "queen", chess.ROOK: "rook", chess.BISHOP: "bishop", chess.KNIGHT: "knight", chess.PAWN: "pawn"}[pc.piece_type]
         c = np.asarray(L.square_xy(chess.square_name(s_)), float)
-        r = max(PIECE_SETS[ps][typ]["r"]) * L.piece_scale
+        r = max(PIECE_SETS[ps][typ]["r"]) * L.piece_scale / 1000.0              # the profile radii are in mm
         starts.append((c, r, L.piece_height(typ)))
     seed = np.array([0.0, -0.3, 0.9, 1.0, 0.0])
     from ik_chess.player import Player
@@ -137,7 +137,7 @@ def main():
                     P = arm_points(mo, q, base_body)
                     low = P[P[:, 2] < zr - 0.001]
                     if len(low):
-                        cm["plate"] = min(cm["plate"], float(box_dist(low, np.array([x0 - PLATE["hx"], y0 - PLATE["hy"], zr - PLATE["t"]]), np.array([x0 + PLATE["hx"], y0 + PLATE["hy"], zr])).min()))
+                        cm["plate"] = min(cm["plate"], float(box_dist(low, np.array([x0 - PLATE["hx"], y0 - PLATE["rear"], zr - PLATE["t"]]), np.array([x0 + PLATE["hx"], y0 + PLATE["front"], zr])).min()))
                         cm["beam"] = min(cm["beam"], float(box_dist(low, np.array([x0 - 3.0, y0 - BEAM["hy"], zbeam_top - BEAM["h"]]), np.array([x0 + 3.0, y0 + BEAM["hy"], zbeam_top])).min()))
                         cm["chain"] = min(cm["chain"], float(box_dist(low, np.array([x0 - 3.0, y0 + CHAIN["y0"], zbeam_top - CHAIN["below_beam_top"]]), np.array([x0 + 3.0, y0 + CHAIN["y1"], zbeam_top - CHAIN["below_beam_top"] + CHAIN["h"]])).min()))
                     for sx in (-1, 1, -3, 3):

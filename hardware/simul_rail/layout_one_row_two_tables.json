@@ -497,14 +497,14 @@
   }
  ],
  "carriage": {
-  "plate": "carriage_plate_across.stl (300 x 190 x 6 mm)",
+  "plate": "carriage_plate_across.stl (300 x 155 x 6 mm, 95 mm behind the pan axis and 60 mm ahead)",
   "plate_x_range_at_stop": [
    -150.0,
    150.0
   ],
   "plate_y_range": [
    65.0,
-   255.0
+   220.0
   ],
   "plate_z": [
    834.3,

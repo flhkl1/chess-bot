@@ -2,11 +2,11 @@
  "carriage_plate_across": {
   "extent_mm": [
    300.0,
-   190.0,
+   155.0,
    6.0
   ],
   "watertight": true,
-  "volume_cm3": 339.22,
+  "volume_cm3": 276.22,
   "fits": {
    "X1C": false,
    "MK3S+": false
