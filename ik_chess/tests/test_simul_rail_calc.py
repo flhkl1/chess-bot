@@ -39,3 +39,15 @@ def test_margin_sign_and_best_gap_prefers_inside_band():
     assert RR.margin(bands, [0.05]) < 0
     m, g = RR.best_gap(bands, 0.05, [list(range(8))])
     assert m > 0 and g is not None
+
+
+def test_hop_profiles_reach_distance_and_estop_stops():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "robot" / "analysis" / "structural"))
+    import importlib.util
+    src = (Path(__file__).resolve().parents[2] / "src" / "robot" / "analysis" / "structural" / "simul_hop.py").read_text()
+    ns = {}
+    exec(src[src.index("def trapezoid"):src.index("def find_carry_pose")], {"np": np}, ns)
+    T, f = ns["trapezoid"](0.52, 1.0, 0.5)
+    assert abs(f(T + 0.1)[0] - 0.52) < 1e-9 and f(T + 0.1)[1] == 0.0 and abs(f(0.0)[2] - 1.0) < 1e-9
+    T2, g = ns["estop"](0.5, 5.0)
+    assert abs(g(0.0)[1] - 0.5) < 1e-9 and g(T2 + 0.1)[1] == 0.0
