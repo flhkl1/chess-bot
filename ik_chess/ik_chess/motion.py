@@ -1847,7 +1847,9 @@ def _press(self, xy, who):
     yaw, tilt, qs = best
     self.tilt_used.append(abs(tilt))
     top = self.kin.fk(qs[0])[0]
-    path = self.travel(top, yaw, tilt, closed, self.ladder, label="travel_to_clock")
+    # q_goal: when no Cartesian arc / via route to the press column has an IK solution (black O-O, long arm: the arm ends beside g8 and the heading must swing to the press yaw), fall back to the
+    # joint-space bridge to the planned column-top configuration, as travel_either does for a pick (always IK-feasible, collision-checked; #205)
+    path = self.travel(top, yaw, tilt, closed, self.ladder, label="travel_to_clock", q_goal=qs[0])
     z_touch = zt + 0.012
     k_touch = next((i for i, q in enumerate(qs) if self.kin.fk(q)[0][2] <= z_touch), len(qs) - 1)
     self._go(path + self.join_column(path, qs[:k_touch + 1], yaw, tilt, closed))
