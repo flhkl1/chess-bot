@@ -48,3 +48,18 @@ def test_fit_round_trip_and_json():
     assert F.sigma_z(xy[0]) >= 0
     G = BoardSurface.from_dict(F.to_dict())
     assert G == F and hash(G) == hash(F)
+
+
+def test_reader_frame_matches_scene_frame():
+    from ik_chess.surface import ReaderSurface  # noqa: F401
+    S = rollup_surface(TEAM27, seed=3)
+    R = S.to_reader_frame()
+    for sq in ("a1", "e4", "h8", "d5", "c6"):
+        f, r = ord(sq[0]) - 97, int(sq[1]) - 1
+        c = np.array([[f + 0.5, r + 0.5]])
+        assert np.isclose(R.z(c)[0] * TEAM27.square, S.residual(S.square_xy(sq)), atol=1e-9)
+        n = R.normal(c)[0]
+        assert np.isclose(np.linalg.norm(n), 1.0) and n[2] > 0.9
+        assert np.isclose(abs(n[2]), S.square_normal(sq)[2], atol=1e-9)
+    assert np.all(R.z(np.array([[0.5, 0.5], [4.5, 4.5]])) == R.z(np.array([[0.5, 0.5], [4.5, 4.5]])))     # deterministic
+    assert BoardSurface.from_layout(TEAM27).to_reader_frame().z(np.array([[3.0, 3.0]]))[0] == 0.0

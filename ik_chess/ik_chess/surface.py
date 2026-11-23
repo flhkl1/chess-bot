@@ -244,3 +244,39 @@ def fit_surface(base: BoardSurface, pts_xyz, weights=None, ridge=1e-6, order=Non
     A = B.T @ (B * w[:, None]) + ridge * np.eye(B.shape[1])
     c = np.linalg.solve(A, B.T @ (w * z))
     return base.with_coef(c, cov=np.linalg.inv(A), method="fit")
+
+
+class ReaderSurface:
+    """Duck-typed surface in the READER's board frame (percep-model, read_view): square units, a1 corner at (0, 0), x along files (a->h), y along ranks (1->8),
+    z up along the base-plane normal. z(xy), normal(xy), sigma_z(xy) with xy (N, 2) in square units (a square centre is (f + 0.5, r + 0.5)).
+    Built by BoardSurface.to_reader_frame(); plain numpy, nothing else of ik_chess is needed to use it."""
+
+    def __init__(self, surface: BoardSurface):
+        self.s = surface
+        a1, h1, a8 = (surface.square_xy(n) for n in ("a1", "h1", "a8"))
+        self.fdir = (h1 - a1) / np.linalg.norm(h1 - a1)
+        self.rdir = (a8 - a1) / np.linalg.norm(a8 - a1)
+        self.origin = a1 - 0.5 * surface.square * (self.fdir + self.rdir)       # the a1 CORNER (outer corner of a1)
+
+    def _world(self, xy):
+        q = np.atleast_2d(np.asarray(xy, float))
+        s = self.s
+        y_m = q[:, 1] * s.square + np.where(q[:, 1] > 4.0, s.hinge_gap, 0.0)       # origin comes from a1, which already carries its half of the gap
+        return self.origin + (q[:, :1] * s.square) * self.fdir + y_m[:, None] * self.rdir
+
+    def z(self, xy):
+        return self.s.residual(self._world(xy)) / self.s.square
+
+    def sigma_z(self, xy):
+        return self.s.sigma_z(self._world(xy)) / self.s.square
+
+    def normal(self, xy):
+        n = np.atleast_2d(self.s.normal(self._world(xy)))
+        return np.c_[n[:, :2] @ self.fdir, n[:, :2] @ self.rdir, n[:, 2]]
+
+
+def _to_reader_frame(self) -> ReaderSurface:
+    return ReaderSurface(self)
+
+
+BoardSurface.to_reader_frame = _to_reader_frame
