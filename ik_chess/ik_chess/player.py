@@ -688,7 +688,7 @@ class Player:
         transit = {ctx.get("mover"), ctx.get("victim"), ctx.get("rook")}
         for n, (p0, t0) in ctx["before"].items():
             p, t = w.pos(n), w.tilt_deg(n)
-            fell = p[2] < w.L.board_top - 0.004 and w.where.get(n, ("",))[0] == "sq"
+            fell = p[2] < w.L.top_at(p[:2]) - 0.004 and w.where.get(n, ("",))[0] == "sq"
             toppled = t > 25.0 or fell
             moved = float(np.linalg.norm(p[:2] - p0[:2]))
             if n in transit and not toppled:

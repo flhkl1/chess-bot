@@ -446,7 +446,7 @@ class Motion:
         key = (round(float(xy[0]), 4), round(float(xy[1]), 4), self.spec(name)[0])
         if key not in self._reach:
             typ, gh, rg, hh = self.spec(name)
-            p = [xy[0], xy[1], self.w.L.board_top + 0.0008 + gh]
+            p = [xy[0], xy[1], self.w.L.top_at(xy) + 0.0008 + gh]
             ok = False
             for t in self.tilts:
                 for yaw in YAWS[::6] + self.yaw_offset:
@@ -584,7 +584,7 @@ class Motion:
 
     def _plan_descent(self, name, c_xy, q_seed, z_top, upper=True):
         typ, gh, rg, hh = self.spec(name)
-        zb = self.w.L.board_top
+        zb = self.w.L.top_at(c_xy)
         if upper:
             rg = self.rg_plan(name)                 # stand-off and opening from the descent upper-bound radius (the closure/hold still use the radius at the grip)
         gap = 2 * rg + self.open_extra
@@ -662,7 +662,7 @@ class Motion:
         """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
         wherever the TCP is below `z_slow` (close to pieces), free-space speed above it. Deferred paths are merged with
         the next one so the arm does not stop between a retreat and the following transport."""
-        z_slow = self.w.L.board_top + SLOW_ZONE * (self.tall / REF_KING_H)        # slow near the pieces: the zone follows the actual tallest piece
+        z_slow = self.w.L.top_max + SLOW_ZONE * (self.tall / REF_KING_H)        # slow near the pieces: the zone follows the actual tallest piece
         L = self.w.L
         x0, y0, yaw = L.robots[self.k]
         fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
@@ -695,7 +695,7 @@ class Motion:
         if axis_a is None:
             axis_a = slip_limits(typ, mu_)
         return HeldPiece(typ=typ, mu=mu_, axis_a=axis_a, mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, 
-                         board_top=self.w.L.board_top)
+                         board_top=self.w.L.top_at(p[:2]))
 
     def _emit(self, typ, piece=None, sq=None, text=""):
         if self.emit is not None:
@@ -816,7 +816,7 @@ class Motion:
                     self.srv.hooks.remove(_diag)
             if self._kind == "retreat" and self._placed:
                 nm_, self._placed = self._placed, None
-                if self.w.pos(nm_)[2] > self.w.L.board_top + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
+                if self.w.pos(nm_)[2] > self.w.L.top_at(self.w.pos(nm_)[:2]) + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
                     raise Fail("release", f"{nm_} lifted with the retreat")
             if self.plan_sink is not None:
                 self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))
@@ -864,14 +864,14 @@ class Motion:
         if not CARRY_CORRIDOR or self.held is None:
             return self.z_top
         _typ, gh, _rg, hh = self.spec(self.held)
-        zb = self.w.L.board_top + PLACE_LIFT
+        zb = self.w.L.top_at(target_xy) + PLACE_LIFT
         length = min(max(hh - gh + 0.006 + _carry.CARRY_MARGIN, self.entry_len(target_xy), _carry.MIN_COLUMN), self.z_top - zb)
         return zb + length
 
     def _corridor_ladder(self, p_now, p_dst, held, z_travel_rel, label):
         """Arc apex heights (above the board, ascending, distinct arcs only) at which the carried piece clears every piece it overlaps in plan view.
         Logged with the tallest piece on the straight corridor."""
-        zb = self.w.L.board_top
+        zb = self.w.L.top_max
         r_h, _ = self.piece_dims(held)
         obs = self.obstacles(exclude=(held,))
         off_z = float(self._off(self.q_now()[:5])[2])
@@ -982,7 +982,7 @@ class Motion:
     def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
-        zb = self.w.L.board_top
+        zb = self.w.L.top_max
         q_now = self.q_now()
         p_now, _ = self.kin.fk(q_now[:5])
         # current heading/tilt -> assume vertical rise keeps them
@@ -1117,7 +1117,7 @@ class Skills(Motion):
             fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
             pan = L.robot_pan_axis(self.k)
             kh = L.tallest        # hover above the tallest piece (the real one)
-            for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.board_top + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
+            for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.top_max + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
                                                 (0.0, 0.03, -0.03, 0.06, -0.06)):      # prefer an upright hover, then high, then central
                 c = np.asarray(L.center, float)
                 p = np.array([c[0] + fwd[0] * d, c[1] + fwd[1] * d, z])      # above the board centre
@@ -1402,7 +1402,7 @@ class Skills(Motion):
             base_ = np.array([tcp[0] - r_axial * j[0], tcp[1] - r_axial * j[1]])
             t_ = float(np.clip((np.asarray(self.est_xy, float) - base_) @ n_, -0.02, 0.02)) if getattr(self, "est_xy", None) is not None else 0.0
             self.hold_transverse_mm = round(t_ * 1000, 1)
-            Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.board_top + 0.0003]
+            Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.top_at(tcp[:2]) + 0.0003]
             try:                                           # DIAGNOSTIC ONLY (reads the simulator's true pose): the believed-vs-true in-jaw offset, per piece
                 tru = w.pos(name)
                 self.hold_log.append(dict(piece=name, typ=typ, half_gap_mm=round(half_gap * 1000, 1), rg_mm=round(rg * 1000, 1),
@@ -1496,7 +1496,7 @@ class Skills(Motion):
 
     def place_column(self, target_xy, yaw, tilt, z_hi, q_seed, base_z=None):
         """TCP column that lands the HELD piece's base centre on target_xy; returns list of q5 (top first)."""
-        zb = self.w.L.board_top + PLACE_LIFT if base_z is None else base_z
+        zb = self.w.L.top_at(target_xy) + PLACE_LIFT if base_z is None else base_z
         q = np.asarray(q_seed, float)
         off = np.array([0.0, 0.0, 0.0])
         tcp_bot = None
@@ -1577,7 +1577,7 @@ class Skills(Motion):
         surf = self.cl.surf_g
 
         def seated():
-            if w.pos(name)[2] > w.L.board_top + 0.0003:          # a tilted piece touches the board with one edge while its centre still hangs 2 mm high: not seated yet
+            if w.pos(name)[2] > w.L.top_at(target_xy) + 0.0003:          # a tilted piece touches the board with one edge while its centre still hangs 2 mm high: not seated yet
                 return False
             for i in range(w.d.ncon):
                 c = w.d.contact[i]
@@ -1588,7 +1588,7 @@ class Skills(Motion):
         load = SEAT_SENSE == "load"
         if not load and seated():
             return
-        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=w.L.board_top + PLACE_LIFT - SEAT_MAX)
+        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=w.L.top_at(target_xy) + PLACE_LIFT - SEAT_MAX)
         if qd is None:
             return
         q0 = srv.q_cmd.copy()
@@ -1727,7 +1727,7 @@ class Skills(Motion):
         _tcp_open = (round(float(_tcpmax[0][:2] @ _jv) * 1000, 2), round(float(_tcpmax[0][2]) * 1000, 2))      # (along the jaw axis, vertical) mm
         if _rd is not None:
             self.srv.hooks.remove(_rd)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
-        zb_ = w.L.board_top
+        zb_ = w.L.top_at(target_xy)
         # the open moving jaw still touches the released piece (g_open is only just wider than it): the retreat would drag it up and over (h6 pawn, ply 16).
         # Open further, step by step, until the jaw is clear of it (or fully open).
         for _ in range(8):

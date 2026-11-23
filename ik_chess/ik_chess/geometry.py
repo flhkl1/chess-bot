@@ -174,6 +174,11 @@ class Layout:
         """Playing-surface height (m) under world xy: `board_top` for a flat board, else the BoardSurface. Planner/world code uses this, never `board_top`, for anything tied to a place on the board."""
         return self.board_top if self.surface is None else float(self.surface.height(np.asarray(xy, float)[:2]))
 
+    @property
+    def top_max(self) -> float:
+        """Highest playing-surface point (m): the reference for transport clearance and hover heights (== board_top on a flat board)."""
+        return self.board_top if self.surface is None else self.surface.top_max()
+
     def normal_at(self, xy):
         return np.array([0.0, 0.0, 1.0]) if self.surface is None else np.asarray(self.surface.normal(np.asarray(xy, float)[:2]))
 

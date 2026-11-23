@@ -153,6 +153,13 @@ class BoardSurface:
         xy2 = np.atleast_2d(np.asarray(xys, float))
         return float(np.max(self.height(xy2)))
 
+    def top_max(self, n=17):
+        """Highest surface z over the playing area (n x n grid) plus the 2-sigma bound if the covariance is known."""
+        g = np.linspace(-self.half, self.half, n)
+        U, V = np.meshgrid(g, g)
+        xy = np.asarray(self.center) + np.c_[U.ravel(), V.ravel()] @ _rot2(self.yaw_deg).T
+        return float(np.max(self.height(xy) + 2.0 * self.sigma_z(xy)))
+
     # ---- squares (names 'a1'..'h8'; (col,row) as Layout.square_xy) -----------------------------
     @staticmethod
     def _colrow(name):

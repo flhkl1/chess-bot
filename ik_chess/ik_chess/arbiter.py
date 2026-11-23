@@ -369,7 +369,7 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
     info = dict(plies=0, castles=0, captures=0, adjusts=0, presses=0, hover_s=0.0)
 
     def on_board(p):
-        return L.board_top - 0.004 <= p[2] <= L.board_top + 0.02 and L.square_of_xy(p[:2]) is not None
+        return L.top_at(p[:2]) - 0.004 <= p[2] <= L.top_at(p[:2]) + 0.02 and L.square_of_xy(p[:2]) is not None
 
     def squares_at(f):
         return {L.square_of_xy(F.pos[f, i, :2]): n for n, i in idx.items() if on_board(F.pos[f, i])}
