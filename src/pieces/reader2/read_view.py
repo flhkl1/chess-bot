@@ -40,6 +40,19 @@ Addendum 2026-11-22 (percep-probe requests, approved by main)
     board). The reader has NO colour-count, king-count or legality prior: the new head is a direct per-square 13-class softmax, not
     the old 2-means side clustering (which ASSUMES two sides are present: a one-colour board always gets some pieces labelled
     as the other side). Both are measured below in the baseline, as the reason for the change.
+
+Surface addendum (agreed with the board-surface agent, PR #201 into nov21-int)
+  read_view(image, camera, corners=None, board_pose=None, surface=None); read_views takes `surface` the same way. surface=None is the
+  flat default and must stay bit-identical (regression test required before merge). `surface` is a plain-numpy object in the READER
+  frame (square units, a1 corner at (0,0), x files, y ranks, z up the base-plane normal): z(xy), normal(xy), sigma_z(xy), xy (N,2)
+  with a square centre at (f+0.5, r+0.5); built by ik_chess BoardSurface.to_reader_frame(). The reader projects each square footprint
+  (corners + centre at z, piece top at z + piece height) through the camera model, widens crop padding by sigma_z, and sets visible=False
+  for squares behind a ridge. board_pose gains (additions only): surface {given, z_centres[64], normals[64,3], source},
+  flatness_residual_px / flatness_residual_sq (RMS and max reprojection error of the 81 grid points under the best single homography;
+  > ~0.15 square flags a warped board and triggers surface estimation), and, for the bundle adjustment run by the surface agent:
+  lattice_px (81,2) detected grid-corner pixels in the undistorted image (NaN where not detected) with lattice_conf (81,), and
+  camera_pose {K, dist, R, t} (camera<-board, square units; None without intrinsics). A surface exists only after calibration; in
+  walk-up mode the flatness residual is the trigger. No robustness claim for warped boards without a real labelled capture.
 """
 from dataclasses import dataclass, field
 
@@ -76,7 +89,7 @@ def fuse(prob_views, prior, tau=1.0, weights=None, eps=1e-9):
 PRIOR = np.array([0.5] + [0.5 / 12] * 12)  # placeholder until the real training prior is stored with the checkpoint
 
 
-def read_views(views, boards=None, prior=PRIOR, tau=None):
+def read_views(views, boards=None, prior=PRIOR, tau=None, surface=None):
     """views: list of (image, camera, w[64]) or (image, camera, w, board_pose). Not wired to a model yet (PR #173 in progress);
     the fusion maths is `fuse`."""
     raise NotImplementedError("reader model not trained yet; see PR #173")
