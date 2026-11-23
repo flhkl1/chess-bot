@@ -1429,6 +1429,210 @@
  },
  {
   "arm": "long",
+  "set": "fide_c02",
+  "king_mm": 95,
+  "riser_mm": 80.0,
+  "square_mm": 50,
+  "bands_mm": {
+   "K": [
+    55,
+    610
+   ],
+   "Q": [
+    55,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    610
+   ],
+   "N": [
+    45,
+    615
+   ],
+   "P": [
+    55,
+    610
+   ]
+  },
+  "1stop": {
+   "margin_mm": 85.0,
+   "gap_mm": 120.0
+  },
+  "2stops": {
+   "margin_mm": 97.0,
+   "gap_mm": 130.0
+  },
+  "4stops": {
+   "margin_mm": 99.5,
+   "gap_mm": 132.5
+  },
+  "8stops": {
+   "margin_mm": 100.0,
+   "gap_mm": 135.0
+  },
+  "max_square_1stop_mm": 65,
+  "max_square_8stops_mm": 70
+ },
+ {
+  "arm": "long",
+  "set": "fide_c02",
+  "king_mm": 95,
+  "riser_mm": 80.0,
+  "square_mm": 55,
+  "bands_mm": {
+   "K": [
+    55,
+    610
+   ],
+   "Q": [
+    55,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    610
+   ],
+   "N": [
+    45,
+    615
+   ],
+   "P": [
+    55,
+    610
+   ]
+  },
+  "1stop": {
+   "margin_mm": 65.5,
+   "gap_mm": 95.0
+  },
+  "2stops": {
+   "margin_mm": 80.2,
+   "gap_mm": 110.0
+  },
+  "4stops": {
+   "margin_mm": 82.7,
+   "gap_mm": 112.5
+  },
+  "8stops": {
+   "margin_mm": 82.5,
+   "gap_mm": 115.0
+  },
+  "max_square_1stop_mm": 65,
+  "max_square_8stops_mm": 70
+ },
+ {
+  "arm": "long",
+  "set": "fide_c02",
+  "king_mm": 95,
+  "riser_mm": 80.0,
+  "square_mm": 57,
+  "bands_mm": {
+   "K": [
+    55,
+    610
+   ],
+   "Q": [
+    55,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    610
+   ],
+   "N": [
+    45,
+    615
+   ],
+   "P": [
+    55,
+    610
+   ]
+  },
+  "1stop": {
+   "margin_mm": 57.7,
+   "gap_mm": 87.5
+  },
+  "2stops": {
+   "margin_mm": 73.1,
+   "gap_mm": 102.5
+  },
+  "4stops": {
+   "margin_mm": 76.5,
+   "gap_mm": 105.0
+  },
+  "8stops": {
+   "margin_mm": 75.0,
+   "gap_mm": 107.5
+  },
+  "max_square_1stop_mm": 65,
+  "max_square_8stops_mm": 70
+ },
+ {
+  "arm": "long",
+  "set": "fide_c02",
+  "king_mm": 95,
+  "riser_mm": 80.0,
+  "square_mm": 60,
+  "bands_mm": {
+   "K": [
+    55,
+    610
+   ],
+   "Q": [
+    55,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    610
+   ],
+   "N": [
+    45,
+    615
+   ],
+   "P": [
+    55,
+    610
+   ]
+  },
+  "1stop": {
+   "margin_mm": 44.6,
+   "gap_mm": 75.0
+  },
+  "2stops": {
+   "margin_mm": 62.6,
+   "gap_mm": 90.0
+  },
+  "4stops": {
+   "margin_mm": 66.1,
+   "gap_mm": 92.5
+  },
+  "8stops": {
+   "margin_mm": 65.0,
+   "gap_mm": 95.0
+  },
+  "max_square_1stop_mm": 65,
+  "max_square_8stops_mm": 70
+ },
+ {
+  "arm": "long",
   "set": "wood_war_admiral_44",
   "king_mm": 112,
   "riser_mm": 60.0,
@@ -1629,6 +1833,210 @@
    "gap_mm": 107.5
   },
   "max_square_1stop_mm": 63,
+  "max_square_8stops_mm": 69
+ },
+ {
+  "arm": "long",
+  "set": "wood_war_admiral_44",
+  "king_mm": 112,
+  "riser_mm": 80.0,
+  "square_mm": 50,
+  "bands_mm": {
+   "K": [
+    85,
+    600
+   ],
+   "Q": [
+    60,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    615
+   ],
+   "N": [
+    30,
+    615
+   ],
+   "P": [
+    55,
+    615
+   ]
+  },
+  "1stop": {
+   "margin_mm": 67.9,
+   "gap_mm": 127.5
+  },
+  "2stops": {
+   "margin_mm": 79.6,
+   "gap_mm": 140.0
+  },
+  "4stops": {
+   "margin_mm": 81.9,
+   "gap_mm": 142.5
+  },
+  "8stops": {
+   "margin_mm": 82.5,
+   "gap_mm": 142.5
+  },
+  "max_square_1stop_mm": 64,
+  "max_square_8stops_mm": 69
+ },
+ {
+  "arm": "long",
+  "set": "wood_war_admiral_44",
+  "king_mm": 112,
+  "riser_mm": 80.0,
+  "square_mm": 55,
+  "bands_mm": {
+   "K": [
+    85,
+    600
+   ],
+   "Q": [
+    60,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    615
+   ],
+   "N": [
+    30,
+    615
+   ],
+   "P": [
+    55,
+    615
+   ]
+  },
+  "1stop": {
+   "margin_mm": 47.9,
+   "gap_mm": 102.5
+  },
+  "2stops": {
+   "margin_mm": 62.6,
+   "gap_mm": 117.5
+  },
+  "4stops": {
+   "margin_mm": 65.0,
+   "gap_mm": 120.0
+  },
+  "8stops": {
+   "margin_mm": 65.0,
+   "gap_mm": 122.5
+  },
+  "max_square_1stop_mm": 64,
+  "max_square_8stops_mm": 69
+ },
+ {
+  "arm": "long",
+  "set": "wood_war_admiral_44",
+  "king_mm": 112,
+  "riser_mm": 80.0,
+  "square_mm": 57,
+  "bands_mm": {
+   "K": [
+    85,
+    600
+   ],
+   "Q": [
+    60,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    615
+   ],
+   "N": [
+    30,
+    615
+   ],
+   "P": [
+    55,
+    615
+   ]
+  },
+  "1stop": {
+   "margin_mm": 40.7,
+   "gap_mm": 95.0
+  },
+  "2stops": {
+   "margin_mm": 55.7,
+   "gap_mm": 110.0
+  },
+  "4stops": {
+   "margin_mm": 58.9,
+   "gap_mm": 112.5
+  },
+  "8stops": {
+   "margin_mm": 57.5,
+   "gap_mm": 115.0
+  },
+  "max_square_1stop_mm": 64,
+  "max_square_8stops_mm": 69
+ },
+ {
+  "arm": "long",
+  "set": "wood_war_admiral_44",
+  "king_mm": 112,
+  "riser_mm": 80.0,
+  "square_mm": 60,
+  "bands_mm": {
+   "K": [
+    85,
+    600
+   ],
+   "Q": [
+    60,
+    610
+   ],
+   "R": [
+    55,
+    615
+   ],
+   "B": [
+    60,
+    615
+   ],
+   "N": [
+    30,
+    615
+   ],
+   "P": [
+    55,
+    615
+   ]
+  },
+  "1stop": {
+   "margin_mm": 29.0,
+   "gap_mm": 80.0
+  },
+  "2stops": {
+   "margin_mm": 45.2,
+   "gap_mm": 97.5
+  },
+  "4stops": {
+   "margin_mm": 48.4,
+   "gap_mm": 100.0
+  },
+  "8stops": {
+   "margin_mm": 47.5,
+   "gap_mm": 102.5
+  },
+  "max_square_1stop_mm": 64,
   "max_square_8stops_mm": 69
  },
  {
