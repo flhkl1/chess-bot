@@ -142,6 +142,10 @@ def path_time(path, vmax, accel_s=0.3):
 # 2,635 validation boards: 77.1% of boards exactly right (docs/percep_probe/val_error_structure_B_on.json: boards_exact = 0.7707779886148007). A board's confidence cannot honestly
 # exceed what the reader is measured to deliver per board; fusing more views should raise the exact rate, but by how much (and in bad light) only paired real captures can show.
 MEASURED_BOARD_ERROR_SINGLE_VIEW = 1.0 - 0.7707779886148007
+# CAUTION (percep-model, PR #173): the number above is the IN-DISTRIBUTION board error of one set of conditions and is OPTIMISTIC for a walk-up board of an unseen set: there the single-view
+# exact rate was 34.4% (Fenit) and 23.3% (ChessQ-30), board error 0.66-0.77, and the reader's own product board_conf cannot tell the two situations apart (held-out videos: conf 0.96 -> exact 0.885;
+# unseen sets: 0.94 -> 0.72). Use it only as a labelled placeholder; prefer a per-source floor until paired real captures bound it. First DINOv2-B reader, not the final model.
+BOARD_ERROR_BY_SOURCE = {"in_distribution_local_val": 1.0 - 0.7707779886148007, "unseen_fenit": 1.0 - 0.344, "unseen_chessq30": 1.0 - 0.233}
 
 
 def certified_conf(P, shared_error_floor=0.0, board_error_floor=0.0):

@@ -277,3 +277,9 @@ def test_hardness_posterior_is_calibrated_single_view_and_disagreement_lowers_co
     r2 = t.copy(); r2[5] = (t[5] + 1) % 13
     agree = H.certify([t, t], [np.ones(64)] * 2, [1, 1]); dis = H.certify([t, r2], [np.ones(64)] * 2, [1, 1])
     assert dis["conf"] < agree["conf"] and dis["m_mean"] > agree["m_mean"]   # a disagreement raises the inferred board hardness and lowers the confidence
+
+
+def test_per_source_board_floors_are_ordered_and_valid():
+    f = PP.BOARD_ERROR_BY_SOURCE
+    assert f["in_distribution_local_val"] < f["unseen_fenit"] < f["unseen_chessq30"] < 1.0
+    assert all(0.0 < v < 1.0 for v in f.values()) and f["in_distribution_local_val"] == PP.MEASURED_BOARD_ERROR_SINGLE_VIEW
