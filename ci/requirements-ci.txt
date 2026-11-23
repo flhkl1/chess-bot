@@ -14,3 +14,4 @@ imageio
 pyserial
 pytest==9.2.0
 pytest-timeout
+shapely
