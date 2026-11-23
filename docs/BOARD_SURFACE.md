@@ -1,7 +1,6 @@
 # BoardSurface: a measured board surface instead of a flat board
 
-Status: DRAFT design note (2026-11-22). Interface and flat-parity tests exist (`ik_chess/ik_chess/surface.py`,
-`ik_chess/tests/test_surface.py`). Estimation accuracy is NOT yet measured: section 3 is a plan, not a result.
+Status: DRAFT design note (2026-11-22). Interface, sim boards, planner/world call sites and the accuracy-in-simulation study exist; nothing is validated on the real rig.
 
 **Lead fact.** The team's nov21 "ridge" is not a height bump: it is the hinge gap (in-plane, 2.1 mm) plus a rigid 2.7 deg board tilt; the board is flat to 0.18 mm. A real height field (roll-up warp, a genuine ridge) is new, so the surface is a residual ON TOP of that plane.
 
@@ -56,7 +55,30 @@ by the FK / touch calibration, not by the adjustment; what the wrist views CAN g
 plane). Report two numbers: shape error and absolute per-square height; test with iid AND a correlated reach-dependent pose
 error (a droop looks exactly like a far-edge warp), empty board and start-position occlusion (ranks 1-2, 7-8 hidden).
 The two fixed cameras slot in as extra views with a known pose (no per-view correction) once recalibrated.
-Result: TBD (sim study pending).
+**Result (simulation, `ik_chess/scripts/surface_ba_sim.py`, dibs job 4351, median of 6 trials, 12 wrist views, 0.4 px corner noise, order-3 surface, wrist
+intrinsics fx 493; plane prior centred on the truth plus a random 1.5 mm offset / 0.3 deg tilt error):**
+
+| Pose error | Occlusion | Shape error rms / max (mm) | Absolute height rms / max (mm) | Flat assumption rms / max (mm) |
+|---|---|---|---|---|
+| none | empty board | 0.02 / 0.05 | 0.2-0.5 / 0.3-0.6 | roll-up bad 2.7 / 6.8; ridge 2 deg 2.5 / 3.8; roll-up mild 1.2 / 2.9 |
+| iid per view (1.6 mm, 0.25 deg) | empty | 0.02 / 0.05 | 0.2-0.5 / 0.4-0.7 | same |
+| correlated droop + hand-eye offset | empty | 0.02 / 0.05 | 1.0-1.4 / 1.6-1.9 | same |
+| iid + correlated | empty | 0.02 / 0.05 | 1.4-1.6 / 1.9-2.2 | same |
+| iid + correlated | start position (ranks 1-2, 7-8 corners hidden) | 0.2-0.4 / 0.4-0.7 | 1.7-2.1 / 2.7-3.1 | same |
+
+Reading, honestly:
+- SHAPE (warp profile after removing the best plane) is recovered to about 0.02 mm on an empty board and 0.2-0.4 mm with the start position's corners hidden,
+  even under the correlated droop. A flat board under the same occlusion shows a false warp of 0.2-0.5 mm, so that is the noise floor: a warp under about 1 mm
+  cannot be called from a start-position view.
+- ABSOLUTE height is NOT improved by the wrist views once the pose error is correlated: 1.0-2.1 mm rms, the same size as the flat assumption's own error on a
+  mild board (1.2 mm) and better than it only on a bad roll-up (2.7 mm rms, 6.8 mm max). Absolute height is bounded by the plane calibration (touches, FK,
+  hand-eye 2.8 mm), as predicted. The sim's plane prior supplies most of the absolute number by construction.
+- Therefore the design is: absolute plane from the existing touch/FK calibration, SHAPE from the wrist (or later the fixed pair), and `sigma_z` carries the
+  absolute uncertainty (about 0.8 mm predicted, optimistic against the 1-2 mm realised under correlated error; do not trust it below about 2 mm).
+- NOT modelled: lens distortion residual, corner-detection failures beyond occlusion, a wrong lattice in-plane (xy) map, painted-line vs true-edge offset, board
+  slipping between views, and the real servo droop being different from the 13 mm quadratic assumed here. No real warped-board capture exists, so none of this is
+  validated on the rig.
+
 
 ## 4. Call sites that assume a flat board today (file:line, nov21-int 0cbf4467)
 
