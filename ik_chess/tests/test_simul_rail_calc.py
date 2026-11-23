@@ -51,3 +51,14 @@ def test_hop_profiles_reach_distance_and_estop_stops():
     assert abs(f(T + 0.1)[0] - 0.52) < 1e-9 and f(T + 0.1)[1] == 0.0 and abs(f(0.0)[2] - 1.0) < 1e-9
     T2, g = ns["estop"](0.5, 5.0)
     assert abs(g(0.0)[1] - 0.5) < 1e-9 and g(T2 + 0.1)[1] == 0.0
+
+
+def test_folding_table_layout_geometry_checks():
+    import importlib.util
+    f = Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "tools" / "layout_geometry.py"
+    spec = importlib.util.spec_from_file_location("layout_geometry", f)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    r = m.build()
+    assert len(r["boards"]) == 8 and r["checks"]["max_crossbar_span_mm"] <= 660.0 + 1e-6
+    assert r["heights_z"]["base_height_above_table"] == 82.0 and r["clamps_total"] == 16
+    assert all(b["y_far"] <= 762.0 for b in r["boards"]) and r["checks"]["joint_between_boards_mm"] > 300
