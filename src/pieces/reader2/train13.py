@@ -83,6 +83,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--max_steps", type=int, default=0)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--stop_after_epoch", type=int, default=0, help="test hook: exit after this many epochs (resume test)")
     ap.add_argument("--allow_missing", type=float, default=0.01, help="fraction of manifest rows allowed to have no image")
     a = ap.parse_args()
     import data_real
@@ -127,7 +128,15 @@ def main():
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, [g["lr"] for g in groups], total_steps=total, pct_start=0.1)
     t_start, seen, step, hist = time.time(), 0, 0, []
     best, best_state = -1, None
-    for ep in range(a.epochs):
+    start_ep = 0
+    rp = os.path.join(a.out, "resume.pt")
+    if os.path.exists(rp) and not a.max_steps:  # a suspend/reboot costs at most one epoch
+        ck = torch.load(rp, map_location="cpu", weights_only=False)
+        net.load_state_dict(ck["net"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
+        start_ep, hist, best, best_state, step = ck["epoch"], ck["hist"], ck["best"], ck["best_state"], ck["step"]
+        torch.manual_seed(1000 + start_ep)
+        print(f"RESUMED from {rp}: {start_ep} epochs done, best val_sq_acc {best:.4f}", flush=True)
+    for ep in range(start_ep, a.epochs):
         net.train()
         tot = 0.0
         for bi, b in enumerate(dl):
@@ -162,6 +171,12 @@ def main():
             best = rec["val_sq_acc"]
             best_state = {k: v.detach().to("cpu", copy=True) for k, v in net.state_dict().items()}
             np.savez_compressed(os.path.join(a.out, "val_logits.npz"), logits=L, y=Y, groups=np.array([v["group"] for v in va]))
+        if not a.max_steps:
+            torch.save({"net": net.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(), "epoch": ep + 1, "hist": hist, "best": best, "best_state": best_state, "step": step}, rp + ".tmp")
+            os.replace(rp + ".tmp", rp)
+            if a.stop_after_epoch and ep + 1 >= a.stop_after_epoch:
+                print("stop_after_epoch reached", flush=True)
+                return
     torch.save({k: v.half() if v.is_floating_point() else v for k, v in best_state.items()}, os.path.join(a.out, "squares13.pt"))
     json.dump({"args": vars(a), "history": hist, "n_train": len(tr), "gpu": torch.cuda.get_device_name()}, open(os.path.join(a.out, "history.json"), "w"), indent=1)
 
