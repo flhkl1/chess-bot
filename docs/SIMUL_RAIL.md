@@ -19,7 +19,8 @@ Scripts and data behind every number (all in this branch):
 3. **Layout:** one row of 8 needs about 4.15 m of rail and a table about 0.76 m deep; two rows of 4 facing with the rail between need about 2.0 m of rail and a table about 1.4 m deep (the base must turn 90 degrees to the rail). A round of 8 moves takes about 12 minutes either way because the arm move (80 s today) dominates; rail travel is under 3 % of it. The table decides the layout.
 4. **Rail:** twin MGN15H miniature rails, 60-120 mm apart, on 100 x 10 mm aluminium flat bar on a 4080 T-slot beam, driven by a GT2 6 mm belt and a NEMA17 on the carriage, controlled by a BTT SKR Mini E3 V3 over USB serial. Block loads are tiny (static safety factor above 40 in the worst case), so the **rail spacing is set by stiffness, packaging and the table anchor, not by strength**; recommendation S = 60 mm (rails 6 cm apart on one 100 mm bar), range 60-120 mm (section 4).
 5. **Tipping/anchoring:** the carriage cannot tip off the rail (blocks capture it); the failure mode is the rail beam lifting off the table or the table tipping. At the 29 N.m blocked-stall envelope the beam needs about 17 kgf per fastener at 200 mm foot width and SF 2, against 86-93 kgf per clamp for today's C-clamp mount of the long base in the same case. Even the stock-arm-style C-clamps on the beam feet are enough. A table under about 25 kg needs to be weighted or bolted down (section 6).
-6. **Calibration** is per stop: the rail only supplies a coarse position; the wrist camera measures each board's pose and surface at every visit through the `BoardSurface` interface, so table offsets and uneven floors are absorbed there (section 7).
+6. **Dynamic checks (section 6b-6d):** a hop of one board pitch with a piece in hand loads the arm and rail by under 4 N.m, saturates no servo and holds the piece with a safety factor of at least 5 in an e-stop, provided the arm is in a compact carry pose (fully extended across the rail it deflects 17-38 mm); power-off falls hit gently (0.2 m/s, impulse 0.1-0.2 N.s) and knock pieces over, with an upright-arm fall loading the base by 12-19 N.m; the real calibrated pan range (-114.9 to +119.9 degrees) makes the two-row layout feasible with 4 stops per board.
+7. **Calibration** is per stop: the rail only supplies a coarse position; the wrist camera measures each board's pose and surface at every visit through the `BoardSurface` interface, so table offsets and uneven floors are absorbed there (section 7).
 
 ## 1. "Regular, extended, long" in this repo
 
@@ -87,7 +88,7 @@ Assumptions: border 25 mm, 30 mm clear between boards, carriage plate 300 mm, 50
 (`docs/simul_rail/layout.json`; table depth = board with border + gap to the pan axis (100 mm) + carriage half-depth; for two rows both boards plus the carriage zone.) A full round of 8 moves takes about 12.3 minutes in both layouts; the rail adds under 3 %. **Rail speed is not a design driver; the arm's move time is.** Opponents will wait about 11 minutes between their moves at today's move speed; this is a property of the arm, not of the rail.
 
 - **One row of 8**: arm faces the boards (pan about 0), the same geometry as today, one stop per board, the carriage is stationary during every move. Needs a long table (about 4.3 m) and, with a joint per 1.5 m rail, three rails per line.
-- **Two rows of 4 facing, rail between**: halves the rail, but (a) the base must be mounted turned 90 degrees to the rail, so the boards sit at pan about +-90 degrees of the model's +-110 degree range, leaving only 20 degrees; a single stop per board then fails for the squares far from the stop (pan 90 +- 57 degrees at the nearest rank), so the rail must stop near each target square and the carriage moves between pick and place (with a piece in the gripper: covered by the carriage-acceleration cases in section 6, which are small); (b) the table must be about 1.4 m deep; (c) the real shoulder-pan range after calibration is probably less than the model's, so this layout needs a real pan-range check before it is chosen. The carriage plate has the base-frame hole pattern in both orientations (section 9).
+- **Two rows of 4 facing, rail between**: halves the rail, but (a) the base must be mounted turned 90 degrees to the rail, so the boards sit at pan about +-90 degrees of the model's +-110 degree range, leaving only 20 degrees; a single stop per board then fails for the squares far from the stop (pan 90 +- 57 degrees at the nearest rank), so the rail must stop near each target square and the carriage moves between pick and place (with a piece in the gripper: covered by the carriage-acceleration cases in section 6, which are small); (b) the table must be about 1.4 m deep; (c) the real calibrated shoulder-pan range was checked (section 6d): it is -114.9 to +119.9 degrees in the model frame, WIDER than the model's +-110, and with it the layout works with 2 files per stop, 4 stops per board (3 files per stop fail by about 1 degree at the extremes). The carriage plate has the base-frame hole pattern in both orientations (section 9).
 - **Better than these?** A turntable on a centre post cannot work: 8 boards around a circle need about 1.07 m of radial reach, the long arm's band tops out at 0.6 m. A rail through the middle of the board would put the base on top of the pieces. A U shaped rail (two rows and an end row) adds corners and no reach. I found nothing better for the long arm; the stock and extended arms would need a different board size (sections 2).
 
 ## 4. Rail, carriage, mounting
@@ -175,7 +176,50 @@ Compared with today's mount of the long base (docs/ANTI_TIP.md: two C-clamps on 
 
 **Compared with today's C-clamp.** The user says the C-clamp holds the regular SO-101 well; stock envelope 16.3 N.m on the clamp mount is within what the existing clamp study covers for the long arm (29.2). On the rail, clamps at the foot plates (200 mm apart) need about 5 times less force for the same moment than the base-ear clamps (102 mm apart), so the C-clamps the user already has are enough, applied to the beam feet rather than to the base.
 
-**Not done:** a dynamic MuJoCo run with the carriage as a sliding body and the arm holding a piece through a hop (the closed-form transport above is exact for rigid bodies but ignores belt springiness and arm servo dynamics; the carriage accelerations are small enough that this is expected to change nothing); power-off fall from far reach on the carriage (the anti-tip study's 9-11 N demand on the clamp is the same arm and base wrench; it was not rerun); belt and rail resonance. These go on the follow-up list (section 11).
+### 6b. Dynamic run: the carriage hopping between boards (`simul_hop.py`, `docs/simul_rail/hop.json`)
+
+Long arm, 100 g piece, MuJoCo forward dynamics. The carriage is a 3 kg mass (ASSUMED) on the belt (spring 24 N/mm, i.e. the 4 EA / L minimum of the 4.15 m belt with the ASSUMED EA = 25 kN; damping ratio 0.3; motor force capped at 60 N) following a trapezoid reference; the arm runs in the carriage frame under pseudo-gravity g - a(t), the carriage acceleration is closed on the arm's reaction force, so belt springiness, lag and the arm's reaction are in. Servos: PD (Kp 20 N.m/rad, Kd 1 N.m.s/rad, ASSUMED) around the held pose plus the hold torque as feed-forward, clipped at the 2.94 N.m stall; the wrist roll and the jaw are held by a soft PD. Hop 0.52 m (one board pitch) at 0.5 / 1 / 2 m/s2, vmax 0.5 m/s, and an emergency stop at 5 m/s2 from 0.5 m/s. Arm poses: parked (the anti-tip rest pose), carry (TCP about 0.3 m out and 0.12 m up), farthest holdable reach (0.73 m, 1.76 N.m worst servo); pan 0 (arm along the rail) and 90 degrees (across it).
+
+| case (peak values) | TCP world acceleration (m/s2) | TCP deflection vs the carriage (mm) | carriage lag (mm) | base moment (N.m) / force (N) | worst servo torque (N.m) | belt force (N) |
+|---|---|---|---|---|---|---|
+| parked, hop 1 m/s2 | 1.2 | 1.2 | 1.1 | 0.8 / 1.0 | 0.26 | 5 |
+| parked, hop 2 m/s2 | 2.3 | 2.4 | 1.3 | 0.9 / 2.0 | 0.27 | 11 |
+| parked, e-stop 5 m/s2 | 5.7 | 5.0 | 1.6 | 0.8 / 5.0 | 0.48 | 27 |
+| carry, hop 1 m/s2 (pan 0 / 90) | 1.2 / 1.2 | 1.6 / 1.5 | 1.1 | 1.0 / 0.9 | 0.85 / 0.73 | 5 |
+| carry, hop 2 m/s2 (pan 0 / 90) | 2.3 / 2.4 | 3.2 / 3.0 | 1.3 | 1.1 / 0.9 | 0.97 / 0.73 | 10 |
+| carry, e-stop 5 m/s2 (pan 0 / 90) | 5.7 / 5.9 | 6.2 / 6.5 | 1.6 | 1.4 / 1.1 | 0.86 / 0.73 | 26 |
+| far reach, hop 1 m/s2, along the rail (pan 0) | 1.5 | 0.4 | 1.1 | 3.0 / 1.1 | 1.76 | 5 |
+| far reach, hop 1 m/s2, ACROSS the rail (pan 90) | 1.7 | **16.7** | 1.1 | 3.0 / 1.1 | 1.75 | 5 |
+| far reach, hop 2 m/s2, across the rail | 3.5 | **32** | 1.2 | 3.0 / 2.1 | 1.75 | 10 |
+| far reach, e-stop 5 m/s2, across the rail | 5.0 | **38** | 1.6 | 3.0 / 3.4 | 1.75 | 24 |
+
+Findings. (1) No servo saturates in any case (worst 1.99 N.m of 2.94) and the base moment during hops is 0.8-3.5 N.m, an order of magnitude below the stall cases of section 6: **carrying a piece through a hop is mechanically benign for the arm and the rail.** (2) The piece sees at most 7 m/s2 at the TCP in the worst e-stop (and 1.2-2.4 m/s2 in a normal hop); the project's grip study found normal grasps holding from about 40 m/s2 at mu 0.3 (quoted from the team's notes, not re-verified here), so **the piece stays in the gripper with a safety factor of at least 5 in an e-stop and 15-30 in a hop**. (3) The belt model leaves no residual vibration (settles inside the 1.8 s window; carriage lag at most 1.7 mm, belt force at most 27 N, inside the 60 N cap). (4) **The arm must not be extended across the rail during a hop**: at full reach and pan 90 degrees the servo compliance alone shifts the TCP by 17 mm at 1 m/s2 (32-38 mm at 2 m/s2 or an e-stop), which would hit the neighbours; a compact carry pose (0.3 m reach) deflects 1.5-3 mm. Rule for the scheduler: before any carriage move retract to the carry or parked pose, acceleration at most 1 m/s2 with a piece in hand. (5) The deflections scale with 1/Kp of the real servo, which is unknown (ASSUMED Kp 20 N.m/rad); the first real run should measure it. The carriage moves between boards with the arm parked cost nothing: 0.8 N.m, 0.26 N.m servo torque, TCP moving 1.2-5 mm.
+
+### 6c. Power-off fall on the carriage (`ik_chess/scripts/simul_fall.py`, `docs/simul_rail/fall.json`)
+
+Built on the #113 power-off tool (`ik_chess/restpose.py`): the full IK scene (board, real-size pieces, trays, table), long arm with the base 60 mm above the table (the carriage stack), actuators off, shoulder spring on, lift hard stop at -60 degrees, joint friction 0 and the model's. Logged: every arm-vs-scene contact (first contact, arm body and object, approach speed along the contact normal, normal impulse), and the wrench of the arm on its base. Peak contact force is solver dependent (soft contacts); the impulse is the robust number.
+
+| pose (pan 0, towards the board) | what hits what | approach speed | impulse (N.s) | base wrench (N.m, N) |
+|---|---|---|---|---|
+| farthest holdable reach (0.73 m, TCP at most 0.15 m up), friction 0 / model | **forearm onto pieces first (0.4 s)**, then the gripper onto the board and, at friction 0, the table | 0.22-0.24 m/s | forearm -> piece 0.16-0.21, gripper -> board 0.13-0.20, gripper -> table 0.04; peak force 2.6-3.8 N | before contact 2.2 / 0.1; after contact 2.0 / 3.5 |
+| highest holdable pose (arm about vertical), friction 0 / model | falls back to the lift hard stop; **no contact with the scene in 2.5 s** (the carriage, beam and chain are not in the scene) | - | - | **12.5 / 11 (friction 0), 18.9 / 18.5 (model friction)** |
+| carry pose (TCP 0.3 m out) | gripper onto the board at friction 0 only (2.1 s), 0.01 m/s | 0.01 m/s | 0.13 | 1.1 / 2.6 |
+| rest pose | none | - | - | 0.9 / 1.6 |
+
+Reading. (1) **Fall from far reach:** the fall is short (the arm starts about 0.1 m up), the impact is gentle (0.2 m/s, impulses 0.1-0.2 N.s, forces under 4 N) and the base sees 2.2 N.m, far below the working-set stall case, so nothing breaks; **but a fallen forearm knocks pieces over** (an impulse of 0.2 N.s on a 10 g piece is a throw), so a power loss with the arm over a board costs that board's position, as it does today. (2) **Fall from an upright arm** is the largest base load: **12.5-18.9 N.m** at the base before any contact (the model's friction makes the arm swing harder against the stop), comparable to the working-set stall 9.1 N.m and below the 29 N.m envelope; with the 90 mm lever it is about 20 N.m on the rail, about 10 kgf per fastener at SF 2 (200 mm foot width), inside the anchoring of section 4.4. (3) **Not modelled and open:** this scene has no carriage plate, rail beam, drag chain or foot plates, so what the arm hits when it swings back over the base is NOT known (the upright case falls backwards 55 degrees to the hard stop and may meet the carriage); the lift hard stop at -60 degrees takes the shock in the model (a rigid stop, impulse not reported). A power-cut rule that avoids the problem: park the arm in the rest pose (0.9 N.m, no contact) before dropping torque, as the project already does for the single-base case.
+
+### 6d. Real shoulder-pan range, and what it does to the two-row layout
+
+The team's calibration for the nov21 stock follower (`calib/lerobot/robots/so_follower/New.json`, id `New`: pan raw range 741-3412 ticks of 4096, mid-range at 2076.5) converted to the model frame by the repo's own `real/driver.Units` (the same path that gives the planner its joint limits; `joint_residual_deg.json` does not touch the pan) gives **-114.9 to +119.9 degrees (span 234.8 degrees)**, against the model's +-110. So the real pan is slightly wider than the model; the long follower's own calibration file is not in the repo, and the same servo and the same mechanical stops are ASSUMED. `ik_chess/scripts/pan_check.py` repeats the point IK (long arm, base 60 mm up, fide_c02, six piece types, tilt at most 15 degrees) for one 57 mm board served from stops that each cover k files, base turned 90 degrees to the rail (boards at pan about +-90, balanced inside the range), pan limits = the calibrated range minus the 2.5 degree planner margin (-112.4 to +117.4):
+
+| files per stop | stops per board | IK cells failing (of 1,536) |
+|---|---|---|
+| 1 | 8 | 0 |
+| 2 | **4** | **0** |
+| 3 | 3 | 24 (at pan 116.4 degrees: about 1 degree beyond what the IK accepts) |
+| 4 | 2 | 72 |
+
+**So the two-row layout is feasible on the real pan range with 4 stops per board (16 stops for 4 boards)**, which also means the carriage moves between the pick and the place square when they are more than 2 files apart (covered by 6b: benign with the arm in a carry pose). With the model's +-110 range (+-107.5 after the margin) it would also work with 2 files per stop (pan at most about 103 degrees), and 3 files per stop would not. The long follower's actual calibrated range must be read before building (open problem 2).
 
 ## 7. Calibration
 
@@ -222,10 +266,10 @@ The carriage reuses the long arm's existing printed base capture frame, with its
 ## 11. Open problems and next steps
 
 1. **Planner check on the rail layouts** (collision with neighbours, the plate, the drag chain, the table edge): reach is done, clearance is not. Run `matrix_check.py --planner` style checks at the chosen gap for the long arm on `fide_c02`.
-2. **Two-row layout** needs the real shoulder-pan range (is +-90 degrees reachable on the real arm?) before it is chosen; the model's range is +-110 degrees.
+2. **Two-row layout:** the nov21 follower's calibrated pan range (-114.9 to +119.9 degrees) makes it feasible with 4 stops per board (section 6d); the long follower's own calibration is not in the repo and must be read (and confirmed to match) before building.
 3. **Optical USB in a drag chain** is untested (bend radius); decide cable vs carriage host.
 4. **Belt stiffness and rail play** are assumed; a 20 cm test rig with the real parts would measure both before 8 boards are committed to.
-5. **Dynamic carriage-with-piece MuJoCo run and power-off fall from far reach on the carriage** are not done.
+5. **Done (6b, 6c) with the limits stated there:** the dynamic hop with a piece and the power-off falls are run. Still open: the fall scene has no carriage plate, beam, chain or foot plates (what the arm hits when it falls backwards over the base is unknown); the servo stiffness (Kp 20 N.m/rad) and belt stiffness are assumed.
 6. **Per-stop BoardSurface estimation accuracy** is the board-surface agent's open item (its section 3 is a plan).
 7. **Perception per stop** under 8 different lights (separate workstream).
 8. **Table dimensions** from the user decide the layout and the anchor.
