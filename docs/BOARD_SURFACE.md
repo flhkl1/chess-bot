@@ -1,0 +1,86 @@
+# BoardSurface: a measured board surface instead of a flat board
+
+Status: DRAFT design note (2026-11-22). Interface and flat-parity tests exist (`ik_chess/ik_chess/surface.py`,
+`ik_chess/tests/test_surface.py`). Estimation accuracy is NOT yet measured: section 3 is a plan, not a result.
+
+## 1. Interface
+
+`BoardSurface` (frozen, hashable, pure numpy; JSON via `to_dict` / `from_dict` / `save` / `load`). Frame: the planner's
+scene frame, where `Layout.board_top` is the plane height. A tilted real board stays handled by today's
+`Layout.scene_tilt` (nov21 mechanism, unchanged); the surface is the RESIDUAL on top of that plane, so the tilt is never
+counted twice.
+
+    z(x, y) = board_top + sum_k c_k B_k(u/a, v/a)       (u, v) = board-local metres, a = 4 * square
+
+Basis: Legendre products with i + j <= order (default 3), plus a KINK term |v| (fold line, ridge if > 0) and a STEP term
+sign(v) at the fold between ranks 4 and 5. A flat board has no coefficients.
+
+| Call | Returns |
+|---|---|
+| `height(xy)`, `residual(xy)` | absolute surface z (m) / height above the plane; scalar or (N,) |
+| `normal(xy)`, `tilt_deg(xy)` | unit normal (scene frame), angle to scene vertical |
+| `square_xy / square_xyz / square_normal / square_tilt_deg(sq)` | per-square centre, 3-D point, normal, tilt |
+| `sigma_z(xy)`, `square_sigma_z(sq)` | 1-sigma height uncertainty from the coefficient covariance (0 if unknown) |
+| `max_height(xys)` | highest surface under a path (carry-arc clearance) |
+| `from_layout(L)` | zero residual: reproduces today's `square_xy`, `board_top` exactly (tested for team27 and others) |
+| `fit_surface(base, pts_xyz, weights)` | least squares + covariance from surface points |
+| `ridge_surface`, `rollup_surface` | synthetic ground truth for the sim |
+
+In-plane lattice: `hinge_gap` stays the nov21 mechanism; optional `dxy` (8x8x2) holds measured per-square offsets, so
+`square_xy` stays invertible for a measured lattice. `Layout.surface` (optional, default None = flat) will carry it;
+`Layout.top_at(xy)`, `Layout.normal_at(xy)` are the planner-facing accessors (None => `board_top`, `[0,0,1]`).
+
+Percep-probe contract: `board_pose` stays the rigid pose (plane); `BoardSurface` is an optional second return /
+field next to the `BoardModel` JSON (`notes["surface"]` = `to_dict()`), so old consumers are untouched. The
+simul-rail agent builds one surface per rail stop from the same `fit_surface` in that stop's frame.
+
+## 2. Nov21 ridge behaviour (the reference: must not regress)
+
+The team's folding board is NOT a height bump: measured flat to 0.18 mm, halves 0.3 deg apart (`calib/board_model.json`
+notes). The nov21 adjustments are (a) `Layout.hinge_gap` in `square_xy` / `square_of_xy` (geometry.py:138,189,197),
+(b) the rigid 2.7 deg board tilt by `scene_tilt` (boardlayout.py:100-131, twin.py:289-301, scene.py:286-296),
+(c) tests "pawn across the hinge" (real/tests/test_known_failures.py:45, scripts/nov21_validate.py:26). All are
+nov21-old behaviour already merged into nov21-int. Regression gate: a zero-residual surface must give plans identical to
+today's (`nov21_validate.py`) and `test_flat_parity_with_layout`.
+
+## 3. Estimation (plan)
+
+Wrist camera, several views of the 9x9 lattice corners (ChArUco-free: the printed squares). Pose of view i =
+FK(q_i) x hand-eye (`calib/wrist_hand_eye.json`, residual 2.8 mm / 6.4 px on 50 views, so pose error is NOT small).
+Bundle adjustment: unknowns = board pose (x, y, yaw) + surface coefficients + per-view 6-DoF pose correction with a
+prior (sigma from FK / servo droop, `real/servo_model.py`, NOV21.md: 13 mm low and short at a1/g2). Gauge: with free
+per-view corrections the plane offset and tilt are nearly unobservable from the wrist alone, so absolute height is bounded
+by the FK / touch calibration, not by the adjustment; what the wrist views CAN give is the SHAPE (residual after the best
+plane). Report two numbers: shape error and absolute per-square height; test with iid AND a correlated reach-dependent pose
+error (a droop looks exactly like a far-edge warp), empty board and start-position occlusion (ranks 1-2, 7-8 hidden).
+The two fixed cameras slot in as extra views with a known pose (no per-view correction) once recalibrated.
+Result: TBD (sim study pending).
+
+## 4. Call sites that assume a flat board today (file:line, nov21-int 0cbf4467)
+
+Planner (heights, approach): `ik_chess/motion.py` 288, 449, 587, 665, 698, 754-756, 777, 819, 867, 874, 985, 1044, 1120,
+1405-1421, 1499, 1580, 1591, 1698-1706, 1730, 1751 (grasp/place z, slow zone, lift, seat, carry peak); approach tilt
+candidates `TILTS` motion.py:30 (should bias by the square normal; re-run the reach map so no square leaves green);
+`carry.py` 47, 57 (`arc_clears`: use max surface under the arc); `timelaw.py` 39, 141; `reach.py:21`; `player.py` 450, 565-573,
+690-691; `real/session.py` 103 (`plane_slope` into the safety limits), 176 (transit floor), 310, 386 (wrist look z);
+`real/twin.py` 289-301 (`plane_slope`, `from_scene`), 409.
+
+Perception: `imaging.py` 35, 37, 151, 159 (square crops / projected squares), `cams.py` 28, 49, 56, 74 (camera aim),
+`vision.py` 38, 43, 128, 221, `boardscan.py:127`, `real/refine.py` 38-80 (wrist piece locate: plane at board_top),
+`real/wrist_look.py` 59-71 (single plane `n`, `p0`), `real/perception.py:38`, `real/yolo_pieces.py:78`,
+`real/find_pieces.py:122`, `real/measure_pieces.py:74`, `real/white_balance.py:73`, `real/camera_mock.py:27`.
+
+Simulation: `scene.py:311-338` (board slab is one box; squares and trays at `board_thick`), `envscene.py:147` (frame
+texture); `world.py` 96 (`put`), 142-146, 153 and 179 (`truth_squares`/`sanity` use +-4 mm bands around `board_top`),
+166 (`tilt_deg` against world z). `arbiter.py:372` (on-board band) and `PIECE_TOPPLED` measure against world z: on a
+sloped square they would false-flag, so measure against the local normal. Trays and the clock stand on the table, not
+the board: `tray_slots` stays at `board_top`.
+
+Calibration: `real/boardlayout.py` 44-45 (refuses tilt > ~8 deg: leave), 83 (`board_thick = top_surface_z`), 101 (tilt
+mode), `refine_board_model` (rigid dz only; the touch residuals are the first real-world surface data).
+
+## 5. Build order
+
+1. Interface + flat parity (done). 2. Ridge and roll-up sim boards (tiles first; `hfield` only if pieces settle within
+0.5 mm without jitter). 3. Failing tests: today's flat assumption misplaces pieces/grasps on them. 4. Planner and world
+use `L.top_at`. 5. Bundle-adjustment accuracy study (dibs). 6. Perception crops and board pose use the surface.
