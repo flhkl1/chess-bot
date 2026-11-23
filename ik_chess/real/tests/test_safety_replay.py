@@ -543,3 +543,14 @@ def test_drift_warning_defaults_to_off_for_the_long_arm_and_12_mm_for_the_stock_
     assert Config(arm="extended").drift_warn_mm == 0.0
     c = Config(arm="stock")
     assert c.drift_warn_mm == 12.0 and c.drift_warn_s == 0.5 and c.stall_guard_mm == 40.0
+
+
+def test_the_real_rig_config_gets_the_drift_warning_even_though_it_sets_its_guards_explicitly():
+    """calib/ik_real.json names stall_guard_mm itself, so the stock-arm guard defaults do not apply to it; the drift warning default is decided on the arm alone (-1 = arm default, 0 = off)."""
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "calib" / "ik_real.json"
+    if not p.exists():
+        pytest.skip("calib/ik_real.json not checked out")
+    c = Config.load(str(p))
+    assert c.arm == "stock" and c.stall_guard_mm == 40.0 and c.drift_warn_mm == 12.0
+    assert Config(arm="stock", drift_warn_mm=0.0).drift_warn_mm == 0.0
