@@ -83,7 +83,8 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print):
     from ik_chess.motion import Skills
     w = build_world(pset, arm, seed)
     L = w.L
-    name = next(n for n in w.names if n.startswith("w_" + TYPES[typ] + "_"))
+    cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_")]
+    name = min(cands, key=lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5))      # the piece nearest the board's middle files (an edge-file piece is a reach test, not a grasp-height test)
     start_sq = w.meta["piece_start"][name]
 
     def factory():
