@@ -83,6 +83,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--max_steps", type=int, default=0)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--allow_missing", type=float, default=0.01, help="fraction of manifest rows allowed to have no image")
     a = ap.parse_args()
     import data_real
     if a.no_photo:
@@ -90,11 +91,15 @@ def main():
     from bbnets import param_groups
     from data_real import RealSquareDataset
 
+    missing = {"n": 0, "tot": 0}
+
     def rows(f):
         out = []
         for ln in open(f):
             r = json.loads(ln)
             p = os.path.join(a.image_root, r["path"])
+            missing["tot"] += 1
+            missing["n"] += not os.path.exists(p)
             if r.get("corners") and r.get("labels") and os.path.exists(p):
                 out.append({"id": r["path"], "path": p, "corners": r["corners"], "y": r["labels"], "f": r.get("f") or 0, "group": r.get("group")})
         for it in out:
@@ -104,6 +109,9 @@ def main():
 
     tr = [it for f in a.manifest for it in rows(f)]
     va = rows(a.val_manifest)
+    print(f"manifest rows without an image on disk: {missing['n']} of {missing['tot']}", flush=True)
+    if missing["n"] > a.allow_missing * missing["tot"]:
+        raise SystemExit(f"{missing['n']} of {missing['tot']} manifest rows have no image: refusing to train on a silently shrunk set (use --allow_missing FRACTION)")
     if a.limit:
         tr = tr[:: max(1, len(tr) // a.limit)]
     print(f"{a.arch}: train {len(tr)} val {len(va)} photo_aug={not a.no_photo}", flush=True)
