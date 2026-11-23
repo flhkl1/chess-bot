@@ -1,0 +1,771 @@
+{
+ "variant": "R",
+ "description": "one row of 8 on two folding tables end to end; arm faces +Y (across the rails)",
+ "tables": [
+  {
+   "name": "table_A",
+   "x0": 0.0,
+   "x1": 2438.4,
+   "y0": 0.0,
+   "y1": 762.0,
+   "top_z": 737.0
+  },
+  {
+   "name": "table_B",
+   "x0": 2438.4,
+   "x1": 4876.8,
+   "y0": 0.0,
+   "y1": 762.0,
+   "top_z": 737.0
+  }
+ ],
+ "boards": [
+  {
+   "index": 0,
+   "centre_x": 385.2,
+   "x_left": 132.2,
+   "x_right": 638.2,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 1,
+   "centre_x": 941.2,
+   "x_left": 688.2,
+   "x_right": 1194.2,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 2,
+   "centre_x": 1497.2,
+   "x_left": 1244.2,
+   "x_right": 1750.2,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 3,
+   "centre_x": 2053.2,
+   "x_left": 1800.2,
+   "x_right": 2306.2,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 4,
+   "centre_x": 2823.6,
+   "x_left": 2570.6,
+   "x_right": 3076.6,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 5,
+   "centre_x": 3379.6,
+   "x_left": 3126.6,
+   "x_right": 3632.6,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 6,
+   "centre_x": 3935.6,
+   "x_left": 3682.6,
+   "x_right": 4188.6,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  },
+  {
+   "index": 7,
+   "centre_x": 4491.6,
+   "x_left": 4238.6,
+   "x_right": 4744.6,
+   "y_near": 235.0,
+   "y_far": 741.0,
+   "top_z": 757.0,
+   "square_mm": 57.0,
+   "border_mm": 25.0,
+   "yaw_deg": 0.0,
+   "near_rank": "robot side"
+  }
+ ],
+ "carriage_stops": [
+  {
+   "board": 0,
+   "x": 385.2,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 1,
+   "x": 941.2,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 2,
+   "x": 1497.2,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 3,
+   "x": 2053.2,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 4,
+   "x": 2823.6,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 5,
+   "x": 3379.6,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 6,
+   "x": 3935.6,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  },
+  {
+   "board": 7,
+   "x": 4491.6,
+   "y": 160.0,
+   "base_yaw_deg": 0.0,
+   "note": "one stop per board, pan axis at the board centre"
+  }
+ ],
+ "cross_bars": [
+  {
+   "x_centre": 107.2,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 663.2,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 1219.2,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 1775.2,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 2331.2,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 2545.6,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 3101.6,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 3657.6,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 4213.6,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  },
+  {
+   "x_centre": 4769.6,
+   "y0": 0.0,
+   "y1": 762.0,
+   "z0": 737.0,
+   "z1": 778.3,
+   "width": 41.3,
+   "clamps": [
+    {
+     "type": "4 in C-clamp, screw down (under the table lip)",
+     "y": 0.0
+    },
+    {
+     "type": "4 in C-clamp, screw down",
+     "y": 762.0
+    }
+   ],
+   "levelling_feet": [
+    {
+     "y": 60.0
+    },
+    {
+     "y": 702.0
+    }
+   ]
+  }
+ ],
+ "beam": {
+  "profile": "4080, 80 wide x 40 tall, flat",
+  "x0": 40.0,
+  "x1": 4840.0,
+  "y_centre": 160.0,
+  "y0": 120.0,
+  "y1": 200.0,
+  "z0": 778.3,
+  "z1": 818.3,
+  "pieces_mm": [
+   1500,
+   1500,
+   1500,
+   300
+  ],
+  "joints_x": [
+   1540.0,
+   3040.0,
+   4540.0
+  ]
+ },
+ "rails": {
+  "family": "MGN15",
+  "lines": 2,
+  "y": [
+   140.0,
+   180.0
+  ],
+  "x0": 235.2,
+  "x1": 4735.2,
+  "z0": 818.3,
+  "z1": 828.3,
+  "joints_x_line_a": [
+   1735.2,
+   3235.2
+  ],
+  "joints_x_line_b": [
+   985.2,
+   2485.2,
+   3985.2
+  ]
+ },
+ "carriage": {
+  "plate": "carriage_plate_across.stl (300 x 155 x 6)",
+  "plate_dx": [
+   -150.0,
+   150.0
+  ],
+  "plate_y": [
+   65.0,
+   220.0
+  ],
+  "plate_z": [
+   834.3,
+   840.3
+  ],
+  "blocks": [
+   {
+    "dx": -80.0,
+    "y": 140.0,
+    "size_mm": [
+     58.8,
+     32.0,
+     16.0
+    ]
+   },
+   {
+    "dx": -80.0,
+    "y": 180.0,
+    "size_mm": [
+     58.8,
+     32.0,
+     16.0
+    ]
+   },
+   {
+    "dx": 80.0,
+    "y": 140.0,
+    "size_mm": [
+     58.8,
+     32.0,
+     16.0
+    ]
+   },
+   {
+    "dx": 80.0,
+    "y": 180.0,
+    "size_mm": [
+     58.8,
+     32.0,
+     16.0
+    ]
+   }
+  ],
+  "pan_axis": [
+   0.0,
+   160.0
+  ],
+  "arm_yaw_deg": 0.0,
+  "motor": {
+   "dx": 130.0,
+   "y_range": [
+    166.0,
+    214.0
+   ],
+   "type": "NEMA17 on motor_mount.stl"
+  },
+  "belt_y": 160.0,
+  "belt_z": 821.3,
+  "belt_slots_dx": [
+   100.0,
+   130.0
+  ]
+ },
+ "drag_chain": {
+  "size": "15 x 30 mm, bend radius 28 mm, about 2.3 m",
+  "shelf": "40 x 40 mm aluminium angle bolted in the beam near-face T-slot at mid height, projecting to y=60",
+  "shelf_top_z": 798.3,
+  "chain_y": [
+   75.0,
+   105.0
+  ],
+  "chain_z": [
+   798.3,
+   819.3
+  ],
+  "fixed_end_x": 2440.0,
+  "moving_end": "bracket under the plate rear edge, y=65"
+ },
+ "end_switches": [
+  {
+   "x": 215.2,
+   "y": 120.0
+  },
+  {
+   "x": 4661.6,
+   "y": 120.0
+  }
+ ],
+ "clocks": [
+  {
+   "board": 0,
+   "x": 663.2,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    663.2,
+    272.0
+   ],
+   "opponent_button_xy": [
+    663.2,
+    328.0
+   ],
+   "pressed_from_stop": 0,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 1,
+   "x": 1219.2,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    1219.2,
+    272.0
+   ],
+   "opponent_button_xy": [
+    1219.2,
+    328.0
+   ],
+   "pressed_from_stop": 1,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 2,
+   "x": 1775.2,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    1775.2,
+    272.0
+   ],
+   "opponent_button_xy": [
+    1775.2,
+    328.0
+   ],
+   "pressed_from_stop": 2,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 3,
+   "x": 2331.2,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    2331.2,
+    272.0
+   ],
+   "opponent_button_xy": [
+    2331.2,
+    328.0
+   ],
+   "pressed_from_stop": 3,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 4,
+   "x": 3101.6,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    3101.6,
+    272.0
+   ],
+   "opponent_button_xy": [
+    3101.6,
+    328.0
+   ],
+   "pressed_from_stop": 4,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 5,
+   "x": 3657.6,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    3657.6,
+    272.0
+   ],
+   "opponent_button_xy": [
+    3657.6,
+    328.0
+   ],
+   "pressed_from_stop": 5,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 6,
+   "x": 4213.6,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    4213.6,
+    272.0
+   ],
+   "opponent_button_xy": [
+    4213.6,
+    328.0
+   ],
+   "pressed_from_stop": 6,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  },
+  {
+   "board": 7,
+   "x": 4769.6,
+   "y": 300.0,
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    4769.6,
+    272.0
+   ],
+   "opponent_button_xy": [
+    4769.6,
+    328.0
+   ],
+   "pressed_from_stop": 7,
+   "pan_deg_from_forward": 63.3,
+   "note": "on the strut to the board's +X side"
+  }
+ ],
+ "ballast": "one 25 lb sandbag per table under the centre line; rubber pads under the legs",
+ "clamps_total": 20,
+ "stroke_mm": 4106.4,
+ "heights_z": {
+  "table_top": 737.0,
+  "strut_top": 778.3,
+  "beam_top": 818.3,
+  "rail_top": 828.3,
+  "block_top": 834.3,
+  "plate_top": 840.3,
+  "base_height_above_table": 103.3,
+  "base_height_above_board_plane": 83.3,
+  "chain_shelf_top": 798.3,
+  "chain_top": 819.3,
+  "plate_underside": 834.3
+ },
+ "clock_block_mm": {
+  "long": 100.0,
+  "short": 40.0,
+  "height": 35.0,
+  "rests_on": "strut top (z=778.3)",
+  "top_z": 813.3,
+  "button_top_z": 823.3,
+  "buttons_along_long_axis_mm": [
+   -28.0,
+   28.0
+  ],
+  "robot_button": "the end nearer the robot",
+  "note": "a DGT 3000 (166 x 114 x 65 mm) does not fit on a 41 mm strut or in a 50 mm gap"
+ },
+ "strut": {
+  "size_mm": [
+   41.3,
+   41.3
+  ],
+  "profile": "1-5/8 in 12 ga half-slot strut channel, slotted face up"
+ },
+ "frame": "millimetres; X along the long table edge from the LEFT end (0..2438.4 per table, R: 0..4876.8), Y across: R from the NEAR (carriage-side) table edge towards the far edge; B from the outer edge of row 1\n(y = 0) over the seam (y = 762) to the outer edge of row 2 (y = 1524); Z up from the floor (table top z = 737). Clock: the sim's 100 x 40 x 35 mm clock block (Layout.clock_size) on a strut cross-bar, long axis across the table."
+}
