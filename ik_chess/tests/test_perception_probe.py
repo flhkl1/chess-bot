@@ -131,7 +131,7 @@ def test_cannot_certify_lists_unresolved_by_risk(rig):
     assert not c["certified"] and "cannot certify" in c["reason"] and c["attainable"] < 0.99
     assert c["unresolved"][0][0] == "c2" and c["unresolved"][0][1] > c["unresolved"][1][1]       # square 10 = c2, the riskiest first
     assert s.pl.plan(P, np.zeros(5)).views == []                                # no probing chases an unattainable target
-    ok = ProbeSession(rig, _toy_lib(rig), _StubReader(), shared_error_floor=1e-5, prune=None)
+    ok = ProbeSession(rig, _toy_lib(rig), _StubReader(), shared_error_floor=1e-5, board_error_floor=1e-6, prune=None)
     ok.P = np.where(np.arange(13)[None, :] == 0, 1 - 12e-9, 1e-9) * np.ones((64, 1))
     assert ok.certify()["certified"]
 
@@ -238,3 +238,42 @@ def test_structured_gain_prefers_the_confusable_pair():
     g = PP.expected_accuracy_after_ch(P, L, np.ones(64), 1.0) - P.max(1)
     assert g[0] > 0 and g[1] > 0
     assert (g >= -1e-12).all()
+
+
+# ---- board-level cap and latent board hardness --------------------------------------------------------------------------------
+def test_default_board_floor_is_the_measured_single_view_error_and_blocks_certification(rig):
+    from ik_chess.perception.api import ProbeSession
+    s = ProbeSession(rig, _toy_lib(rig), _StubReader(), shared_error_floor=1e-6, prune=None)
+    assert s.board_floor == pytest.approx(0.2292, abs=1e-3) == pytest.approx(PP.MEASURED_BOARD_ERROR_SINGLE_VIEW, abs=1e-12) or abs(s.board_floor - PP.MEASURED_BOARD_ERROR_SINGLE_VIEW) < 1e-12
+    s.P = np.where(np.arange(13)[None, :] == 0, 1 - 12e-9, 1e-9) * np.ones((64, 1))
+    c = s.certify()
+    assert not c["certified"] and c["evidence_conf"] > 0.99 and c["conf"] < 0.78 and "board floor" in c["reason"]
+    for bad in (0, 0.0, 1.0, "x"):
+        with pytest.raises(ValueError):
+            ProbeSession(rig, _toy_lib(rig), _StubReader(), shared_error_floor=1e-6, board_error_floor=bad, prune=None)
+
+
+def test_certified_conf_takes_the_minimum_of_the_caps():
+    P = np.full((64, 13), 1e-9); P[:, 0] = 1 - 12e-9
+    assert PP.certified_conf(P, 0.0, 0.0) > 0.999
+    assert PP.certified_conf(P, 0.0, 0.2) == pytest.approx(0.8)
+    assert PP.certified_conf(P, 1e-3, 0.0) == pytest.approx((1 - 1e-3) ** 64)
+
+
+def test_hardness_posterior_is_calibrated_single_view_and_disagreement_lowers_confidence():
+    from ik_chess.perception import board_certify as BC
+    from ik_chess.perception import reader_model as RM
+    ch = RM.ReaderChannel()
+    H = BC.HardnessPosterior(ch, k=0.5, shared=0.0)
+    S = RM.StructuredSensor(shared=0.0, channel=ch)
+    rng = np.random.default_rng(0)
+    conf, ex, prod = [], [], []
+    for _ in range(400):
+        t = rng.choice(13, 64, p=ch.freq); S.begin(t, rng); R = S.read(np.ones(64)); r = S.last_reads.copy()
+        out = H.certify([r], [np.ones(64)], [1.0])
+        conf.append(out["conf"]); ex.append((out["marg"].argmax(1) == t).all()); prod.append(np.prod(R.max(1)))
+    assert abs(np.mean(conf) - np.mean(ex)) < 0.06                       # calibrated against the generating model (the product rule is not: it is below the exact rate here)
+    t = rng.choice(13, 64, p=ch.freq)
+    r2 = t.copy(); r2[5] = (t[5] + 1) % 13
+    agree = H.certify([t, t], [np.ones(64)] * 2, [1, 1]); dis = H.certify([t, r2], [np.ones(64)] * 2, [1, 1])
+    assert dis["conf"] < agree["conf"] and dis["m_mean"] > agree["m_mean"]   # a disagreement raises the inferred board hardness and lowers the confidence

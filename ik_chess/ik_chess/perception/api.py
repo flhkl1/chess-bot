@@ -30,10 +30,14 @@ class WristPose:
 
 
 class ProbeSession:
-    def __init__(self, rig: Rig, lib: Library, reader, *, shared_error_floor: float, target=0.99, prune=dict(per_square=6, max_size=1500), obs: ObsModel | None = None, prefer_profile=False):
+    def __init__(self, rig: Rig, lib: Library, reader, *, shared_error_floor: float, board_error_floor: float | None = None, target=0.99, prune=dict(per_square=6, max_size=1500), obs: ObsModel | None = None, prefer_profile=False):
         if not (isinstance(shared_error_floor, (int, float)) and 0.0 < shared_error_floor < 1.0):
             raise ValueError("shared_error_floor is REQUIRED and must be in (0, 1): an upper bound, measured on real paired fixed-and-wrist reads, of P(all views of a square are wrong the same way). 0 would certify boards the data cannot support.")
-        self.rig, self.reader, self.target, self.floor = rig, reader, target, float(shared_error_floor)
+        from .probe_planner import MEASURED_BOARD_ERROR_SINGLE_VIEW
+        bef = MEASURED_BOARD_ERROR_SINGLE_VIEW if board_error_floor is None else board_error_floor
+        if not (isinstance(bef, (int, float)) and 0.0 < bef < 1.0):
+            raise ValueError("board_error_floor must be in (0, 1) (default: the measured single-view board error 0.229); 0 would certify what the data cannot support")
+        self.rig, self.reader, self.target, self.floor, self.board_floor = rig, reader, target, float(shared_error_floor), float(bef)
         self.pl = ProbePlanner(rig, lib.prune(**prune) if prune else lib, obs, target=target, shared_error_floor=self.floor, prefer_profile=prefer_profile)
         self.fixed = {n: view_stats(rig, n) for n in rig.cams}
         self.views: list = []
@@ -50,14 +54,15 @@ class ProbeSession:
     def certify(self):
         """-> dict(certified, conf (capped by the floor), attainable (the best possible board_conf at this floor), reason, unresolved = [(square, risk P(wrong), top class)] ranked by risk).
         'cannot certify' when (1 - floor)^64 < target: then no amount of probing helps and the squares to confirm by other means are the ranked list."""
-        conf = certified_conf(self.P, self.floor)
-        attain = (1.0 - self.floor) ** 64
+        evidence = certified_conf(self.P, self.floor)                         # evidence product with the shared-error cap
+        conf = certified_conf(self.P, self.floor, self.board_floor)           # ... and the board-level cap
+        attain = min((1.0 - self.floor) ** 64, 1.0 - self.board_floor)
         risk = 1.0 - np.minimum(self.P.max(1), 1.0 - self.floor)
         order = np.argsort(-risk)
         unresolved = [(SQ[i], float(risk[i]), int(self.P[i].argmax())) for i in order if risk[i] > (1.0 - self.target) / 64]
         ok = conf >= self.target
-        reason = "certified" if ok else (f"cannot certify: floor {self.floor:g} caps board_conf at {attain:.3f} < {self.target}" if attain < self.target else "more looks needed")
-        return dict(certified=ok, conf=conf, attainable=attain, reason=reason, unresolved=unresolved)
+        reason = "certified" if ok else (f"cannot certify: shared floor {self.floor:g} and board floor {self.board_floor:.3f} cap board_conf at {attain:.3f} < {self.target}" if attain < self.target else "more looks needed")
+        return dict(certified=ok, conf=conf, evidence_conf=evidence, attainable=attain, reason=reason, unresolved=unresolved)
 
     def read_board(self, images: dict):
         self.views = [(img, cam, self.fixed[cam]["vis"] * self.fixed[cam]["in_frame"]) for cam, img in images.items()]

@@ -125,6 +125,7 @@ class StructuredSensor:
         ch, rng, truth = self.ch, self.rng, self.truth
         base = self.mf if kind == "fixed" else self.mw
         out = np.zeros((64, 13))
+        self.last_reads = np.zeros(64, int)
         for q in range(64):
             c = int(truth[q])
             prof = kind == "wrist" and elev is not None and elev[q] <= 40.0
@@ -139,4 +140,5 @@ class StructuredSensor:
             else:
                 r = c
             out[q] = ch.post[r]
+            self.last_reads[q] = r
         return out

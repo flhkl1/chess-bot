@@ -138,11 +138,20 @@ def path_time(path, vmax, accel_s=0.3):
     return float(np.sum(np.max(np.abs(np.diff(pts, axis=0)) / vmax, axis=1))) + accel_s
 
 
-def certified_conf(P, shared_error_floor=0.0):
-    """board_conf that cannot exceed what correlated looks can certify: each square's confidence is capped at 1 - floor (floor = an UPPER bound, measured on real
-    multi-view data, of P(all views of a square are wrong the same way)). With floor f per square the best possible board_conf is (1-f)^64: 99% needs f <= 1.6e-4.
-    The sim grid shows that at rho = 0.3 no number of looks fixes this (the stop rule declares wrong boards), so the runner must set this from data, never leave it 0."""
-    return float(np.prod(np.minimum(np.asarray(P).max(1), 1.0 - shared_error_floor)))
+# Board-level cap (HARD limit until paired real captures bound it). Source: percep-model's measurement of the first 13-class reader, SINGLE view, ordinary light,
+# 2,635 validation boards: 77.1% of boards exactly right (docs/percep_probe/val_error_structure_B_on.json: boards_exact = 0.7707779886148007). A board's confidence cannot honestly
+# exceed what the reader is measured to deliver per board; fusing more views should raise the exact rate, but by how much (and in bad light) only paired real captures can show.
+MEASURED_BOARD_ERROR_SINGLE_VIEW = 1.0 - 0.7707779886148007
+
+
+def certified_conf(P, shared_error_floor=0.0, board_error_floor=0.0):
+    """Certified board confidence = min of three things: (a) the evidence product with each square capped at 1 - shared_error_floor (an UPPER bound, from real paired data, of P(all views of a
+    square are wrong the same way)); (b) the same product's best case (1 - f)^64 is implied by (a); (c) 1 - board_error_floor, an upper bound of the board-level error that per-square
+    probabilities do not carry (boards are not independent bags of squares: hard boards err more; single-view measured 22.9%, MEASURED_BOARD_ERROR_SINGLE_VIEW).
+    The sim grids show that without (c) a board declared at 0.99 is only 80-96% exact (s = 0) and 63-82% (s = 0.3-0.6). The runner must set both floors from data, never leave them 0
+    (ProbeSession defaults the board floor to the measured single-view number)."""
+    c = float(np.prod(np.minimum(np.asarray(P).max(1), 1.0 - shared_error_floor)))
+    return min(c, 1.0 - board_error_floor)
 
 
 def board_conf(P):
