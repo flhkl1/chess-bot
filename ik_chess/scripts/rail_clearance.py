@@ -155,7 +155,7 @@ def main():
         if not B:
             pl_lo, pl_hi = (-0.150, -0.095), (0.150, 0.060)
         else:
-            pl_lo, pl_hi = (-0.198, -0.080), (0.102, 0.080)
+            pl_lo, pl_hi = (-0.198, -0.055), (0.102, 0.055)
         if len(low):
             cm["plate"] = min(cm["plate"], float(box_dist(low, np.array([pl_lo[0], pl_lo[1], zr - 0.006]), np.array([pl_hi[0], pl_hi[1], zr])).min()))
             cm["beam"] = min(cm["beam"], float(box_dist(low, np.array([-9, -0.040, zbeam_top - 0.040]), np.array([9, 0.040, zbeam_top])).min()))

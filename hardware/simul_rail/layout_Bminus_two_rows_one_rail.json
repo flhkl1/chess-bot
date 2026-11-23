@@ -531,14 +531,14 @@
   ]
  },
  "carriage": {
-  "plate": "carriage_plate_along.stl (300 x 160 x 6)",
+  "plate": "carriage_plate_along.stl (300 x 110 x 6)",
   "plate_dx": [
    -198.0,
    102.0
   ],
   "plate_dy": [
-   -80.0,
-   80.0
+   -55.0,
+   55.0
   ],
   "plate_z": [
    834.3,
@@ -576,7 +576,7 @@
    -148.0,
    -178.0
   ],
-  "note": "the plate is 160 wide so it overhangs the boards' 25 mm borders by 5 mm at most"
+  "note": "the plate is 110 wide: clear of the boards (edges at 75 mm from the seam)"
  },
  "drag_chain": {
   "size": "15 x 30 mm, bend radius 28 mm, about 1.3 m (2 pieces)",
