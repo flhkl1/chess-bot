@@ -182,10 +182,11 @@ class Twin:
         if cfg.arm == "stock":
             # real stock servos: overload (80 % of stall for 200 ms) switches that joint's torque OFF (Unloading_Condition includes overload), so the time law plans to at most 0.6 of stall, never at the 0.8 threshold
             self.w.srv._tm = _arm.TorqueModel(self.w.m, self.w.meta, 0, frac=min(_arm.TORQUE_FRAC, 0.6))
-        # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
-        if cfg.home_q_deg is not None:                  # only a rig that names its own parking pose (the team's stock arm); the long-arm configs keep the planner's imaging pose
-            self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
-            self.w._home_q = None
+        # the real runner parks at HOME_Q on EVERY rig (the team's home_q_deg when the config names one, else the planner's HOME_Q): Session.home, at_home, plan_to_rest, the parking band, the joint limits and the
+        # workspace box are all built around it. The world's own park_q / home_q default to a precomputed IMAGING pose (arm out of the overhead camera's view; for the 30.9 mm long-arm layout the TCP sits at
+        # 0.50 m, above the 0.40 m box), which made every go-home / park leg of a long-arm session climb out of the box and be refused (#191: 10 of 16 test_session tests red). The sim's own games still use the imaging pose.
+        self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
+        self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
         if getattr(cfg, "predicted_clearance", False):
             from .servo_model import predicted_measured
