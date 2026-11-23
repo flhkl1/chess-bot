@@ -7,6 +7,7 @@ import cv2, numpy as np, torch
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'harvest'), HERE]
 import prelabel as P
+from physical_check import flatness
 import fetch as F
 P.DEV = 'cpu'; P._md.board_probs = P._board_probs_cpu
 BOARD = '/home/andrew/berkeley/cs180/final_project/chess-bot-pieces/results/pieces/multiset/board_r2/board_last.pt'
@@ -21,7 +22,8 @@ def score_frame(im):
         if info.get('accepted') and (best is None or info['inliers'] > best[1]['inliers']): best = (q, info)
     if not best: return None
     q, info = best; e = float(P.focal_elev(P.order_ccw_visual(np.asarray(q, float)), im.shape[1], im.shape[0])[1])
-    return dict(inliers=int(info['inliers']), rms=float(info['rms_sq']), elev=e, ok=bool(gate(info, e)), corners=np.asarray(q).tolist())
+    fl = flatness(im, q)  # physical-board check: digital overlay boards are flat (<= 0.8), physical >= 1.4 on the probe frames; threshold 1.1 (provisional, 8 videos)
+    return dict(inliers=int(info['inliers']), rms=float(info['rms_sq']), elev=e, flat=fl, ok=bool(gate(info, e) and fl >= 1.1), corners=np.asarray(q).tolist())
 done = {json.loads(l)['id'] for l in open(sys.argv[2])} if os.path.exists(sys.argv[2]) else set()
 vids = [json.loads(l) for l in open(sys.argv[1])]
 for v in vids:
