@@ -25,10 +25,17 @@ import matrix_check as MC  # noqa: E402
 from ik_chess import arm as A  # noqa: E402
 from ik_chess.geometry import PIECE_SETS  # noqa: E402
 
-PITCH = 0.556
-BAR = dict(w=0.0413, h=0.0413, xc=0.278)
+GAPB = float(os.environ.get("RAIL_GAP_BOARDS", "0.050"))                 # clear gap between boards (0.050; 0.070 for a DGT 3000)
+PITCH = 0.506 + GAPB
+BAR = dict(w=0.0413, h=0.0413, xc=0.253 + GAPB / 2)
 CLAMP = dict(w=0.040, h=0.020, depth=0.060)             # clamps mounted screw-down (under the table lip): 20 mm above the bar
-CLOCK = dict(long=0.100, short=0.040, h=0.035, y_R=0.300 - 0.160, dv_B=0.350)
+CLOCKS = {                      # real clocks: (long axis across the table, short axis along the rail, height) in m; sources in docs/SIMUL_RAIL.md section 3e
+    "dgt1001": (0.155, 0.060, 0.042), "dgt3000": (0.166, 0.114, 0.065), "compact": (0.140, 0.087, 0.050), "sim": (0.100, 0.040, 0.035),
+}
+_ck = CLOCKS[os.environ.get("RAIL_CLOCK", "dgt1001")]
+CLOCK = dict(long=_ck[0], short=_ck[1], h=_ck[2], y0_R=0.250 - 0.160, dv0_B=0.090)         # R: clock starts 250 mm from the near edge (plate front at 220); B: starts 90 mm from the seam
+CLOCK["y_R"] = CLOCK["y0_R"] + CLOCK["long"] / 2
+CLOCK["dv_B"] = CLOCK["dv0_B"] + CLOCK["long"] / 2
 PAN_LO, PAN_HI, PAN_MARGIN = -114.9, 119.9, 2.5          # calibrated range of the nov21 follower (docs/SIMUL_RAIL.md 6d)
 
 
@@ -88,7 +95,7 @@ def main():
         L_ = orig_make(arm, board, pset, near_gap, raise_m_)
         py = 0.0388
         if not B:
-            L_ = L_.with_(tray_gap=0.6, clock_center=(BAR["xc"], py + CLOCK["y_R"]), clock_yaw_deg=90.0, clock_size=(CLOCK["long"], CLOCK["short"], CLOCK["h"] + BAR["h"]))
+            L_ = L_.with_(tray_gap=0.6, clock_center=(BAR["xc"], py + CLOCK["y_R"]), clock_yaw_deg=90.0, clock_size=(CLOCK["long"], CLOCK["short"], CLOCK["h"] + BAR["h"]), button_dx=CLOCK["long"] / 2 - 0.032)
         else:
             s = L_.square
             px = 0.0388 * np.sin(np.deg2rad(2.5))                                  # robot yaw -2.5 deg moves the pan axis by 1.7 mm
@@ -99,7 +106,7 @@ def main():
             L_ = L_.with_(center=(L_.center[0], L_.center[1] + ub))
             ub_ = L_.center[1] - py
             cyaw = 180.0 if row_sign < 0 else 0.0
-            L_ = L_.with_(clock_center=(px + row_sign * CLOCK["dv_B"], py + ub_ + BAR["xc"]), clock_yaw_deg=cyaw, clock_size=(CLOCK["long"], CLOCK["short"], CLOCK["h"] + BAR["h"]))
+            L_ = L_.with_(clock_center=(px + row_sign * CLOCK["dv_B"], py + ub_ + BAR["xc"]), clock_yaw_deg=cyaw, clock_size=(CLOCK["long"], CLOCK["short"], CLOCK["h"] + BAR["h"]), button_dx=CLOCK["long"] / 2 - 0.032)
         extra["L"] = L_
         return L_
 
