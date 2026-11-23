@@ -85,6 +85,12 @@ def analyse(d, out):
             for name, st in (("1stop", one), ("2stops", two), ("4stops", four), ("8stops", eight)):
                 m, g = best_gap(bands, s, st)
                 row[name] = dict(margin_mm=m, gap_mm=g)
+            for name, mk in (("max_square_1stop_mm", lambda: [list(range(8))]), ("max_square_8stops_mm", lambda: [[i] for i in range(8)])):
+                best = None
+                for mm in range(25, 71):
+                    if best_gap(bands, mm / 1000, mk())[0] > 0:
+                        best = mm                       # the largest square (mm) with every square inside every type's band (margin > 0)
+                row[name] = best
             rows.append(row)
     Path(out).write_text(json.dumps(rows, indent=1))
     print(len(rows), "rows ->", out)

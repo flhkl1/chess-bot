@@ -82,8 +82,29 @@ def loads(d):
     return out
 
 
+def anchor(d, hO=0.09):
+    """Fastener / clamp uplift to hold the rail beam, and the table-tipping safety factor, from the long-arm base wrench cases. Roll moment (about the rail axis) is reacted by a couple of
+    fasteners a width Wb apart at the two supports flanking the carriage (worst: carriage midway, two supports share): F = M / (Wb * 2). Tipping of the TABLE about its near long edge:
+    SF = m_t g D/2 / (M + F_z,up * a)  (a = rail axis to the near edge line; D = table depth). All table values ASSUMED until the user answers."""
+    r = json.loads((Path(d) / "loads_long.json").read_text())["long"]
+    out = []
+    for name, c in (("working set blocked (9.1)", r["blocked_work"]), ("envelope blocked (29.2)", r["blocked_envelope"]), ("arm swing", r["swing_work"])):
+        M = c["Mh_max"] + hO * c["Fh_max"]
+        row = dict(case=name, M_N_m=round(M, 1), Fz_up=c["Fz_max"])
+        for Wb in (0.08, 0.12, 0.20):
+            row[f"fastener_N_Wb{int(Wb*1000)}"] = round(M / (Wb * 2), 0)
+            row[f"clamp_kgf_for_SF2_Wb{int(Wb*1000)}"] = round(2 * M / (Wb * 2) / G, 1)
+        for mt in (15, 25, 40):
+            for D in (0.75,):
+                row[f"table_SF_{mt}kg"] = round(mt * G * D / 2 / (M + max(c["Fz_max"], 0) * 0.15), 2)
+        out.append(row)
+    return out
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "layout":
+    if sys.argv[1] == "anchor":
+        print(json.dumps(anchor(sys.argv[2]), indent=1))
+    elif sys.argv[1] == "layout":
         print(json.dumps([layout(s) for s in (50, 55, 57, 60)], indent=1))
     else:
         print(json.dumps(loads(sys.argv[2]), indent=1))

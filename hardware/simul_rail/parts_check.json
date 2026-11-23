@@ -1,12 +1,25 @@
 {
- "carriage_plate_6061": {
+ "carriage_plate_across": {
   "extent_mm": [
    300.0,
    250.0,
    6.0
   ],
   "watertight": true,
-  "volume_cm3": 447.99,
+  "volume_cm3": 448.56,
+  "fits": {
+   "X1C": false,
+   "MK3S+": false
+  }
+ },
+ "carriage_plate_along": {
+  "extent_mm": [
+   300.0,
+   250.0,
+   6.0
+  ],
+  "watertight": true,
+  "volume_cm3": 448.56,
   "fits": {
    "X1C": false,
    "MK3S+": false
@@ -63,5 +76,10 @@
    "X1C": true,
    "MK3S+": true
   }
+ },
+ "lug_clearance_mm": {
+  "across": 5.4,
+  "along_offset48": 4.6,
+  "along_offset0": -1.0
  }
 }
