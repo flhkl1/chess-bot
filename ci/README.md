@@ -1,6 +1,8 @@
 # CI tiers, test memory, determinism (issue #167)
 
-## Fast tier (every PR, GitHub Actions)
+**Merge gate (user decision 2026-11-22, "force local tests rather than remote"): the commit status `local/fast-tier`, posted by `tools/ci/local_fast_tier.sh <sha>` (dibs, this machine). `.github/workflows/tests.yml` is manual only (`workflow_dispatch`): it no longer runs on PRs or pushes and spends no Actions minutes. `beads.yml` is the team's and unchanged.**
+
+## Fast tier (the same shards, as a hosted workflow by hand or through the local script)
 
 `.github/workflows/tests.yml`: runs on pull requests into `nov21-int` and `main`, on pushes to them, and by hand. Ubuntu, no GPU, `MUJOCO_GL=osmesa`, pip cached.
 Five shards (test_session, about 13 min, is alone in one) run in parallel (`python ci/run_fast.py --shard I/5`); the entries are in `ci/fast_tests.txt` with their measured seconds, which balance the shards.
