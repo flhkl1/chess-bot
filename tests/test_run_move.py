@@ -10,6 +10,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src" / "robot"), os.environ.get("VLA_CHESS", str(ROOT / "third_party" / "vla-chess"))]
+if not Path(os.environ.get("VLA_CHESS", str(ROOT / "third_party" / "vla-chess"))).exists():
+    pytest.skip("needs Kripner's vla-chess (third_party/vla-chess or $VLA_CHESS), which is not vendored in this repo", allow_module_level=True)
 
 from policy_runner import StubRunner  # noqa: E402
 from robots import ready_wire, state_from_wire  # noqa: E402
