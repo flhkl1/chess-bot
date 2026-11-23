@@ -237,7 +237,11 @@ def rollup_surface(L, bow_mm=3.0, twist_mm=1.5, edge_curl_mm=2.0, order=3, seed=
     return BoardSurface.from_layout(L, order=order).with_coef(c, method="synthetic-rollup")
 
 
-def fit_surface(base: BoardSurface, pts_xyz, weights=None, ridge=1e-6, order=None) -> BoardSurface:
+PLANE_SIGMA_M = 1.5e-3        # plane-calibration offset sigma added to sigma_z (docs/BOARD_SURFACE.md: sim coverage study, scripts/surface_ba_sim.py)
+PLANE_TILT_SIGMA_DEG = 0.5
+
+
+def fit_surface(base: BoardSurface, pts_xyz, weights=None, ridge=1e-6, order=None, plane_sigma=PLANE_SIGMA_M, tilt_sigma_deg=PLANE_TILT_SIGMA_DEG) -> BoardSurface:
     """Least-squares fit of the residual to measured surface points (N, 3) in the scene frame (regularised toward 0 in the higher Legendre orders),
     with the coefficient covariance from the weights (1/sigma^2)."""
     order = base.order if order is None else order
@@ -248,7 +252,8 @@ def fit_surface(base: BoardSurface, pts_xyz, weights=None, ridge=1e-6, order=Non
     w = np.ones(len(P)) if weights is None else np.asarray(weights, float)
     A = B.T @ (B * w[:, None]) + ridge * np.eye(B.shape[1])
     c = np.linalg.solve(A, B.T @ (w * z))
-    return base.with_coef(c, cov=np.linalg.inv(A), method="fit")
+    from dataclasses import replace as _rep
+    return _rep(base.with_coef(c, cov=np.linalg.inv(A), method="fit"), plane_sigma=plane_sigma, tilt_sigma_deg=tilt_sigma_deg)
 
 
 class ReaderSurface:

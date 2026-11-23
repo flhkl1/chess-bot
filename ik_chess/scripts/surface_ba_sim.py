@@ -202,23 +202,26 @@ def main():
     # ---- calibration of sigma_z: realised error / sigma_z should be ~N(0, 1) per square
     print("\nsigma_z calibration: pooled z = error / sigma_z; N(0,1) has std 1, cov1 0.683, cov2 0.954")
     real = {k: v for k, v in cases.items() if k.split("|")[1] != "none"}          # 'none' = no pose error at all (not a realistic case)
+    # The realistic regime is correlated pose error (hand-eye 2.8 mm, servo droop): there the error is a near-common offset of the whole board per trial, so the
+    # per-trial coverage is all-or-nothing. Pick the plane term whose POOLED coverage over the corr/both cases is closest to N(0,1) (0.683 / 0.954), and report every case.
+    corr = {k: v for k, v in cases.items() if k.split("|")[1] in ("corr", "both")}
     best = None
-    for off in (0.0, 0.5e-3, 1.0e-3, 1.5e-3, 2.0e-3, 2.8e-3):
-        for tl in (0.0, 0.1, 0.2, 0.3, 0.5):
-            cv = coverage(real, off, tl)
-            zs = [v[0] for v in cv.values()]
-            c1 = float(np.mean([v[1] for v in cv.values()])); c2 = float(np.mean([v[2] for v in cv.values()]))
+    print("  scan over the corr/both cases (pooled): plane sigma mm, tilt deg -> std, cov1, cov2, worst-case cov2")
+    for off in (0.0, 0.5e-3, 1.0e-3, 1.25e-3, 1.5e-3, 1.75e-3, 2.0e-3, 2.5e-3):
+        for tl in (0.0, 0.2, 0.3, 0.5):
+            cv = coverage(corr, off, tl)
+            sd = float(np.mean([v[0] for v in cv.values()])); c1 = float(np.mean([v[1] for v in cv.values()])); c2 = float(np.mean([v[2] for v in cv.values()]))
             worst = min(v[2] for v in cv.values())
-            print(f"  plane sigma {off*1e3:.1f} mm, tilt {tl:.1f} deg: mean std {np.mean(zs):.2f} (max {max(zs):.2f}), mean cov1 {c1:.3f}, mean cov2 {c2:.3f}, worst-case cov2 {worst:.3f}")
-            if worst >= 0.90 and (best is None or off + 1e-3 * tl < best[0]):
-                best = (off + 1e-3 * tl, off, tl)
-    if best:
-        _, off, tl = best
-        print(f"\nCHOSEN default (smallest with worst-case 2-sigma coverage >= 0.90 over the realistic cases): plane sigma {off*1e3:.1f} mm, tilt {tl:.1f} deg")
-        cv = coverage(cases, off, tl)
-        for k, (sd, c1, c2) in cv.items():
-            print(f"  {k:28s} z std {sd:.2f}  cov1 {c1:.3f}  cov2 {c2:.3f}")
-        res["chosen"] = dict(plane_sigma_m=off, tilt_sigma_deg=tl, coverage={k: list(v) for k, v in cv.items()})
+            err = abs(c1 - 0.683) + abs(c2 - 0.954)
+            print(f"  {off*1e3:.2f} mm, {tl:.1f} deg -> std {sd:.2f} cov1 {c1:.3f} cov2 {c2:.3f} worst cov2 {worst:.3f}")
+            if best is None or err < best[0]:
+                best = (err, off, tl)
+    _, off, tl = best
+    print(f"\nCHOSEN (pooled corr/both coverage closest to N(0,1)): plane sigma {off*1e3:.2f} mm, tilt {tl:.1f} deg")
+    cv = coverage(cases, off, tl)
+    for k, (sd, c1, c2) in cv.items():
+        print(f"  {k:28s} z std {sd:.2f}  cov1 {c1:.3f}  cov2 {c2:.3f}")
+    res["chosen"] = dict(plane_sigma_m=off, tilt_sigma_deg=tl, coverage={k: list(v) for k, v in cv.items()})
     if a.out:
         Path(a.out).write_text(json.dumps(res, indent=1))
 

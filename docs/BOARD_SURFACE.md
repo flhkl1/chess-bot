@@ -80,6 +80,14 @@ Reading, honestly:
   validated on the rig.
 
 
+**`sigma_z` is the fit covariance PLUS a plane-calibration term** (`plane_sigma` 1.5 mm offset, `tilt_sigma_deg` 0.5 deg about the board centre, in quadrature;
+defaults of `fit_surface`). Without it the fit alone predicted 0.8 mm against a realised 1-2 mm. Coverage of realised error / `sigma_z` per square, 8 trials per case
+(`surface_ba_sim.py`, job 4367): over the correlated-pose-error cases pooled, 1 sigma covers 0.70 (N(0,1): 0.683) and 2 sigma covers 1.000 (0.954). Per case, 2 sigma
+covers 1.000 everywhere; 1 sigma covers 0.47-0.95 (worst 0.47 flat/start-position/both errors, 0.52-0.64 under the start-position occlusion, 0.75-0.95 on an empty board)
+and 0.97-1.00 with no or iid pose error (over-covered). Under correlated error the error is a near-common offset of the whole board, so within a trial the coverage is
+all-or-nothing; only the pooled number is N(0,1)-like. USE 2 sigma (about 3 mm) for clearance margins; do not read 1 sigma as a per-square probability. The 1.5 mm / 0.5 deg
+was fitted to this sim's own error model (hand-eye 2.8 mm and a 13 mm quadratic droop were ASSUMED), so it is a calibration against the sim, not the rig.
+
 **A warp under about 1 mm is NOT detectable from a start-position view.** With ranks 1-2 and 7-8 hidden by pieces, a perfectly flat board
 already shows a false warp of 0.2-0.5 mm rms (0.9 mm max) and the extrapolated ranks are worse; treat any estimated residual below about 1 mm there as zero.
 Calibrate the surface on an empty board (shape 0.02 mm), then reuse it for the game.
