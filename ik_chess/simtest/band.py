@@ -79,12 +79,14 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     return True, "", mo
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print):
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre"):
     from ik_chess.motion import Skills
     w = build_world(pset, arm, seed)
     L = w.L
     cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_")]
-    name = min(cands, key=lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5))      # the piece nearest the board's middle files (an edge-file piece is a reach test, not a grasp-height test)
+    # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept (an edge failure that the centre does not show is its own bug)
+    dist = lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5)          # noqa: E731
+    name = (min if where == "centre" else max)(cands, key=dist)
     start_sq = w.meta["piece_start"][name]
 
     def factory():
@@ -110,7 +112,7 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print):
         rows.append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, why=why))
         log(f"{pset} {typ} {arm} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + why}")
     res = evaluate_band([r["offset_mm"] for r in rows], [r["ok"] for r in rows])
-    return dict(set=pset, type=typ, arm=arm, chosen_mm=1000 * base, rows=rows, **res)
+    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, rows=rows, **res)
 
 
 def main(argv=None):
@@ -120,9 +122,10 @@ def main(argv=None):
     ap.add_argument("--arm", default="long")
     ap.add_argument("--span", type=float, default=3.0)
     ap.add_argument("--step", type=float, default=0.5)
+    ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    r = sweep(a.set, a.type, a.arm, a.span, a.step)
+    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where)
     Path(a.out).write_text(json.dumps(r, indent=1))
     print(json.dumps({k: v for k, v in r.items() if k != "rows"}))
 
