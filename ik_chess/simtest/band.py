@@ -79,40 +79,43 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     return True, "", mo
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre"):
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand")):
+    """Per yaw (degrees, or "rand" = a fresh random draw each trial): a fresh Skills for EVERY trial (no state carries over), both directions, per-direction result recorded.
+    A height counts as clean only if it is clean at EVERY yaw: the opponent leaves the pieces at whatever yaw, so a band that holds at some yaws only is narrow."""
     from ik_chess.motion import Skills
     w = build_world(pset, arm, seed)
     L = w.L
     cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_")]
-    # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept (an edge failure that the centre does not show is its own bug)
+    # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept
     dist = lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5)          # noqa: E731
     name = (min if where == "centre" else max)(cands, key=dist)
     start_sq = w.meta["piece_start"][name]
+    rng = np.random.default_rng(seed)
 
-    def factory():
+    def fresh(bias):
         w.reset_arms()
-        return Skills(w, 0)
-    mo = factory()
-    base = mo.spec(name)[1]
+        mo = Skills(w, 0)
+        mo.gh_bias = bias
+        return mo
+    base = fresh(0.0).spec(name)[1]
     offs = np.arange(-span, span + 1e-9, step)
-    rows = []
+    per_yaw = {y: [] for y in yaws}
     for d in offs:
-        mo.gh_bias = d / 1000.0
-        why = ""
-        ok = True
-        for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
-            sx = L.square_xy(src_sq)
-            w.put(name, sx, w.start_yaw(name))
-            mo.held = mo.focus = None
-            t_ok, t_why, mo = one_trial(w, factory, mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
-            mo.gh_bias = d / 1000.0
-            if not t_ok:
-                ok, why = False, f"{src_sq}->{dst_sq} {t_why}"
-                break
-        rows.append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, why=why))
-        log(f"{pset} {typ} {arm} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + why}")
-    res = evaluate_band([r["offset_mm"] for r in rows], [r["ok"] for r in rows])
-    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, rows=rows, **res)
+        for y in yaws:
+            dirs = {}
+            for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
+                yaw = float(rng.uniform(0, 2 * np.pi)) if y == "rand" else np.deg2rad(float(y))
+                w.put(name, L.square_xy(src_sq), yaw)
+                mo = fresh(d / 1000.0)
+                t_ok, t_why, _ = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
+                dirs[f"{src_sq}->{dst_sq}"] = "" if t_ok else t_why
+            ok = not any(dirs.values())
+            per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, dirs=dirs))
+            log(f"{pset} {typ} {where} {name} yaw {y:>4} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + str(dirs)}")
+    bands = {y: evaluate_band(offs, [r["ok"] for r in rows]) for y, rows in per_yaw.items()}
+    allok = [all(per_yaw[y][k]["ok"] for y in yaws) for k in range(len(offs))]
+    res = evaluate_band(offs, allok)
+    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, **res)
 
 
 def main(argv=None):
@@ -122,12 +125,13 @@ def main(argv=None):
     ap.add_argument("--arm", default="long")
     ap.add_argument("--span", type=float, default=3.0)
     ap.add_argument("--step", type=float, default=0.5)
+    ap.add_argument("--yaws", default="0,20,45,rand")
     ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where)
+    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")))
     Path(a.out).write_text(json.dumps(r, indent=1))
-    print(json.dumps({k: v for k, v in r.items() if k != "rows"}))
+    print(json.dumps({k: v for k, v in r.items() if k != "per_yaw"}))
 
 
 if __name__ == "__main__":
