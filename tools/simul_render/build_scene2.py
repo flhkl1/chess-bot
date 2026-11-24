@@ -43,6 +43,7 @@ class Sim:
         self.j = json.loads((SIM / f"{name}.json").read_text())
         z = np.load(SIM / f"{name}.npz")
         self.P, self.R = z["P"], z["R"]
+        self.rail = z["rail"] if "rail" in z.files else None      # carriage coordinate per frame (rail-aware planner exports), metres from the start x
         self.n = self.P.shape[0]
         self.geoms = self.j["geoms"]
         self.dt = self.j.get("frame_dt") or 0.04
@@ -347,6 +348,8 @@ def main():
             cur_x = p["x"]
         dur = p["sim"].n * p["sim"].dt / p["speed"]
         segs.append(dict(kind="ply", t0=t, T=dur, k=k, p=p)); t += dur + p["hold"]
+        if p["sim"].rail is not None:
+            cur_x = p["x"] + float(p["sim"].rail[-1])             # the planner moved the carriage during the ply
     total = t
 
     def state(tt):
@@ -355,6 +358,9 @@ def main():
             if s["kind"] == "hop":
                 if tt >= s["t0"] + s["T"]: x = s["x1"]
                 elif tt >= s["t0"]: x = s["x0"] + math.copysign(s["pos"]((tt - s["t0"]) * hop_scale), s["x1"] - s["x0"])
+            elif s["p"]["sim"].rail is not None and tt >= s["t0"]:
+                sm = s["p"]["sim"]; fr_ = int(min(max((tt - s["t0"]) / s["T"], 0.0), 1.0) * (sm.n - 1))
+                x = s["p"]["x"] + float(sm.rail[fr_])               # rail-aware planner: the carriage follows the sim's slide joint
         # board frames: each board follows its ply sim during its window
         bf = {}
         for s in segs:
@@ -404,6 +410,8 @@ def main():
         arm.parent.location = (0, 0, ZT)
         # arm poses are world poses at the ply's stop; shift by the carriage's offset from that stop
         dx = x - cur["p"]["x"]
+        if cur["p"]["sim"].rail is not None:
+            dx = x - (cur["p"]["x"] + float(cur["p"]["sim"].rail[min(max(f, 0), cur["p"]["sim"].n - 1)]))    # arm poses already include the sim's carriage motion
         sim = cur["p"]["sim"]
         if not hasattr(sim, "_arm_idx"):
             sim._arm_idx = sim.pick(is_arm)
