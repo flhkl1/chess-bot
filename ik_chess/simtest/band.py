@@ -42,74 +42,124 @@ def evaluate_band(offsets_mm, ok, min_band=4.0, margin=1.0):
     return dict(passed=bool(passed), lo=float(off[lo]), hi=float(off[hi]), width=width, centre_shift_mm=float(0.5 * (off[lo] + off[hi])), reason=reason)
 
 
-def build_world(pset, arm="long", seed=5):
+def build_world(pset, arm="long", seed=5, near_gap=None):
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
     sq = {"long": 0.057, "extended": 0.040, "stock": 0.030}.get(arm, 0.057)
     try:
         from ik_chess import piece_sets as ps
         if pset in ps.SPECS:
-            L = ps.layout_for_set(pset, arm)
+            L = ps.layout_for_set(pset, arm, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
         else:
-            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset)
+            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
     except ImportError:
-        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset)
+        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
     w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True)
     w.setup(chess.Board())
     w.reset_arms()
     return w
 
 
+def _grasp_contacts(w, mo, name):
+    """Jaw contacts on the piece right after the grasp: [(z above the board mm, outward normal (world), force N)], nearest the piece first. Why a trial passes or fails at the same height (the pass/fail flips with the yaw draw)."""
+    import mujoco
+    pg = set(int(g) for g in mo.cl.piece_g[name])
+    ag = set(int(g) for g in mo.cl.arm_g)
+    out = []
+    f6 = np.zeros(6)
+    for i in range(w.d.ncon):
+        c = w.d.contact[i]
+        g1, g2 = int(c.geom1), int(c.geom2)
+        if (g1 in pg and g2 in ag) or (g2 in pg and g1 in ag):
+            mujoco.mj_contactForce(w.m, w.d, i, f6)
+            out.append((round(1000 * (float(c.pos[2]) - w.L.board_top), 1), [round(float(v), 2) for v in c.frame[:3]], round(float(f6[0]), 2)))
+    return sorted(out)[:8]
+
+
 def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
+    """-> (ok, why, mo, diag). diag: contacts at the close, the piece tilt at close and its worst tilt during the lift/carry, and the SLIP: the piece-to-TCP offset drift while held (mm)."""
     from ik_chess.motion import Fail
+    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None)
+    off0 = []
+
+    def hook(srv):
+        if mo.held != name:
+            return
+        try:
+            tcp = w.kins[0].fk(srv.q()[:5])[0]
+            off = w.pos(name) - tcp
+            if not off0:
+                off0.append(off)
+            diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
+            diag["tilt_max"] = max(diag["tilt_max"], round(float(w.tilt_deg(name)), 1))
+        except Exception:
+            pass
+    w.clock.hooks.append(hook)
     try:
-        mo.pick(name, src_xy)
-        mo.place(dst_xy)
-        mo.go_home()
-    except Fail as e:
-        return False, f"{e.phase}: {e.why}"[:160], mo_factory()
-    except Exception as e:                       # TrackingError / TorqueInfeasible: a failed trial too
-        return False, f"{type(e).__name__}: {e}"[:160], mo_factory()
+        try:
+            mo.pick(name, src_xy)
+            try:                                 # diagnostics must never change a trial's outcome
+                diag["contacts"] = _grasp_contacts(w, mo, name)
+                diag["tilt_close"] = round(float(w.tilt_deg(name)), 1)
+                diag["z_close_mm"] = round(1000 * float(w.pos(name)[2] - w.L.board_top), 1)
+            except Exception as e:
+                diag["diag_error"] = f"{type(e).__name__}: {e}"[:80]
+            mo.place(dst_xy)
+            mo.go_home()
+        except Fail as e:
+            return False, f"{e.phase}: {e.why}"[:160], mo_factory(), diag
+        except Exception as e:                       # TrackingError / TorqueInfeasible: a failed trial too
+            return False, f"{type(e).__name__}: {e}"[:160], mo_factory(), diag
+    finally:
+        w.clock.hooks.remove(hook)
     p = w.pos(name)
     L = w.L
     if L.square_of_xy(p[:2]) != dst_sq:
-        return False, f"landed on {L.square_of_xy(p[:2])}, not {dst_sq}", mo
+        return False, f"landed on {L.square_of_xy(p[:2])}, not {dst_sq}", mo, diag
     if w.tilt_deg(name) > 5.0 or abs(p[2] - L.board_top) > 0.003:
-        return False, f"not resting upright (tilt {w.tilt_deg(name):.0f} deg, z {1000 * (p[2] - L.board_top):.1f} mm)", mo
-    return True, "", mo
+        return False, f"not resting upright (tilt {w.tilt_deg(name):.0f} deg, z {1000 * (p[2] - L.board_top):.1f} mm)", mo, diag
+    return True, "", mo, diag
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print):
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None):
+    """Per yaw (degrees, or "rand" = a fresh random draw each trial): a fresh Skills for EVERY trial (no state carries over), both directions, per-direction result recorded.
+    A height counts as clean only if it is clean at EVERY yaw: the opponent leaves the pieces at whatever yaw, so a band that holds at some yaws only is narrow."""
     from ik_chess.motion import Skills
-    w = build_world(pset, arm, seed)
+    w = build_world(pset, arm, seed, near_gap)
     L = w.L
-    name = next(n for n in w.names if n.startswith("w_" + TYPES[typ] + "_"))
+    cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_")]
+    # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept
+    dist = lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5)          # noqa: E731
+    name = (min if where == "centre" else max)(cands, key=dist)
     start_sq = w.meta["piece_start"][name]
+    rng = np.random.default_rng(seed)
 
-    def factory():
+    def fresh(bias):
         w.reset_arms()
-        return Skills(w, 0)
-    mo = factory()
-    base = mo.spec(name)[1]
+        mo = Skills(w, 0)
+        mo.gh_bias = bias
+        return mo
+    base = fresh(0.0).spec(name)[1]
     offs = np.arange(-span, span + 1e-9, step)
-    rows = []
+    per_yaw = {y: [] for y in yaws}
     for d in offs:
-        mo.gh_bias = d / 1000.0
-        why = ""
-        ok = True
-        for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
-            sx = L.square_xy(src_sq)
-            w.put(name, sx, w.start_yaw(name))
-            mo.held = mo.focus = None
-            t_ok, t_why, mo = one_trial(w, factory, mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
-            mo.gh_bias = d / 1000.0
-            if not t_ok:
-                ok, why = False, f"{src_sq}->{dst_sq} {t_why}"
-                break
-        rows.append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, why=why))
-        log(f"{pset} {typ} {arm} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + why}")
-    res = evaluate_band([r["offset_mm"] for r in rows], [r["ok"] for r in rows])
-    return dict(set=pset, type=typ, arm=arm, chosen_mm=1000 * base, rows=rows, **res)
+        for y in yaws:
+            dirs = {}
+            diags = {}
+            for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
+                yaw = float(rng.uniform(0, 2 * np.pi)) if y == "rand" else np.deg2rad(float(y))
+                w.put(name, L.square_xy(src_sq), yaw)
+                mo = fresh(d / 1000.0)
+                t_ok, t_why, _, t_diag = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
+                dirs[f"{src_sq}->{dst_sq}"] = "" if t_ok else t_why
+                diags[f"{src_sq}->{dst_sq}"] = dict(t_diag, yaw_deg=round(float(np.degrees(yaw)), 1))
+            ok = not any(dirs.values())
+            per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, dirs=dirs, diag=diags))
+            log(f"{pset} {typ} {where} {name} yaw {y:>4} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + str(dirs)}")
+    bands = {y: evaluate_band(offs, [r["ok"] for r in rows]) for y, rows in per_yaw.items()}
+    allok = [all(per_yaw[y][k]["ok"] for y in yaws) for k in range(len(offs))]
+    res = evaluate_band(offs, allok)
+    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, **res)
 
 
 def main(argv=None):
@@ -119,11 +169,14 @@ def main(argv=None):
     ap.add_argument("--arm", default="long")
     ap.add_argument("--span", type=float, default=3.0)
     ap.add_argument("--step", type=float, default=0.5)
+    ap.add_argument("--near-gap-mm", type=float, default=None, help="pan axis to the board's near playing edge (mm); default: the layout's own rule")
+    ap.add_argument("--yaws", default="0,20,45,rand")
+    ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    r = sweep(a.set, a.type, a.arm, a.span, a.step)
+    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0)
     Path(a.out).write_text(json.dumps(r, indent=1))
-    print(json.dumps({k: v for k, v in r.items() if k != "rows"}))
+    print(json.dumps({k: v for k, v in r.items() if k != "per_yaw"}))
 
 
 if __name__ == "__main__":
