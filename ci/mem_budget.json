@@ -463,6 +463,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "tests/test_structural_no_git_reads.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
  "tests/test_tier_assignment.py": {
   "mem": "500M",
   "est": "2m"
