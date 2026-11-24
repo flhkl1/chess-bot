@@ -23,12 +23,13 @@ cfg = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text())
 REPO, SIM = Path(cfg["repo"]), Path(cfg["sim"])
 STL = REPO / "hardware/simul_rail/stl"
 VAR = cfg["variant"]
-FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
+FILES = {"Bwood": "layout_Bwood.json", "R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 import rigjson
 J = rigjson.load(REPO / "hardware/simul_rail" / FILES[VAR], cfg.get("base_mm"))
 FPS = 25
 ZT = J["heights_z"]["table_top"] * 0.001
-STOPS = J["carriage_stops"]
+STOPS = J.get("carriage_stops")
+import scene_bwood as SB
 
 
 def clear():
@@ -238,12 +239,17 @@ def main():
     clear()
     M = S.materials()
     S.box("floor", (40, 40, 0.05), (cfg.get("floor_center", [2.4, 0.4])[0], cfg.get("floor_center", [2.4, 0.4])[1], -0.025), M["floor"], bevel=0)
-    rig = LY.build_rig(J, M, STL, VAR)
     car = bpy.data.objects.new("carriage", None); bpy.context.scene.collection.objects.link(car)
-    LY.build_carriage(J, M, car, STL, VAR)
-    ypan = (J["carriage"].get("pan_axis", [0, J["carriage"].get("belt_y", 762.0)])[1]) * 0.001
+    if VAR == "Bwood":
+        rig = SB.build_rig(J, M, STL)
+        SB.build_carriage(J, M, car, STL)
+        ypan = J["beam"]["y_centre"] * 0.001
+    else:
+        rig = LY.build_rig(J, M, STL, VAR)
+        LY.build_carriage(J, M, car, STL, VAR)
+        ypan = (J["carriage"].get("pan_axis", [0, J["carriage"].get("belt_y", 762.0)])[1]) * 0.001
     car_y = ypan
-    chain = LY.Chain(rig["chain"], M)
+    chain = LY.Chain(rig["chain"], M) if VAR != "Bwood" else None
     world = bpy.data.objects.new("world", None); bpy.context.scene.collection.objects.link(world); world.location = (0, 0, ZT)
     sc = bpy.context.scene
     lights_world()
@@ -252,8 +258,11 @@ def main():
     btn_mat = S.mat("btn", (0.85, 0.12, 0.08, 1), 0, 0.4)
     for k, b in enumerate(cfg["boards"]):
         sim = Sim(b["sim"]); sims[b["sim"]] = sim
-        board_object(sim, world, M, f"bd{k}")
-        cx0, cy0 = sim.j["board_center"]; hb = 4 * 0.057 + sim.j["border"] + 0.02
+        if VAR == "Bwood":
+            SB.board_bwood(sim, world, J["boards"][sim.j["spec"]["board"]], f"bd{k}")
+        else:
+            board_object(sim, world, M, f"bd{k}")
+        cx0, cy0 = sim.j["board_center"]; hb = 4 * sim.j.get("square", 0.057) + sim.j["border"] + 0.02
         on_board = lambda i, sim=sim, cx0=cx0, cy0=cy0, hb=hb: abs(sim.P[0, i, 0] - cx0) < hb and abs(sim.P[0, i, 1] - cy0) < hb   # drop the tray / spare pieces
         pcs = Actor(sim, world, is_piece, lambda g: piece_material(g["body"]), index_ok=on_board)
         btn = Actor(sim, world, is_btn, lambda g: btn_mat)
@@ -261,8 +270,8 @@ def main():
     plies = []
     for p in cfg["plies"]:
         b = boards[p["board"]]
-        st = STOPS[p["stop"]]
-        plies.append(dict(b=p["board"], sim=b["sim"], x=st["x"] * 0.001, speed=p.get("speed", 1.0), hold=p.get("hold", 0.6)))
+        x = (p["x_mm"] * 0.001) if "x_mm" in p else (STOPS[p["stop"]]["x"] * 0.001 if STOPS else J["boards"][b["sim"].j["spec"]["board"]]["centre_x"] * 0.001)
+        plies.append(dict(b=p["board"], sim=b["sim"], x=x, speed=p.get("speed", 1.0), hold=p.get("hold", 0.6)))
     arm_sim = plies[0]["sim"]
     arm = Actor(arm_sim, world, is_arm, arm_material)
     arm.pred = is_arm
@@ -340,7 +349,7 @@ def main():
         for k, b in enumerate(boards):
             fr = bf.get(k, 0)
             b["pcs"].pose(fr); b["btn"].pose(fr)
-        chain.update(x)
+        if chain: chain.update(x)
         shot_cam(tt - shot_t0, shot, x)
 
     mode = cfg["mode"]
