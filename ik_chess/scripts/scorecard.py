@@ -370,6 +370,7 @@ def run_game(a):
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
     mos = [Skills(wb, k, log=None) for k in range(2)]
     gh = MC.grasp_heights(Lb) if a.grasp == "matrix" else None
+    gdraws, gerr = [], {}
     for mo in mos:
         mo.tilts = tuple(t for t in mo.tilts if abs(t) <= 15.0)
         _spec = mo.spec
@@ -378,7 +379,11 @@ def run_game(a):
             typ, g0, rg, hh = _s(n)
             g = _gh[typ]["height_m"] if _gh is not None else g0
             if "grasp" in noise:
-                g = max(0.008, g + float(rng.uniform(-a.grasp_err_mm, a.grasp_err_mm)) * 1e-3)
+                g_nom = g
+                if n not in gerr:                                  # ONE error per piece per ply: the planner asks spec() for the same piece many times (candidates, neighbours), and a fresh draw per call made the
+                    gerr[n] = float(rng.uniform(-a.grasp_err_mm, a.grasp_err_mm)) * 1e-3          # plan and its execution disagree about the height (and noised the neighbours' geometry differently each time)
+                    gdraws.append(dict(piece=n, typ=typ, nominal_mm=round(g_nom * 1000, 2), err_mm=round(gerr[n] * 1000, 2)))        # what the noise did to each grasp height (diagnosing a noisy failure)
+                g = max(0.008, g + gerr[n])
             return typ, g, radius_at(typ, g, Lb.piece_scale, Lb.piece_set), hh
         mo.spec = spec
     from ik_chess.vision import Refiner
@@ -411,6 +416,8 @@ def run_game(a):
                 kside = chess.square_file(mv.to_square) > chess.square_file(mv.from_square)
                 own.add(pl.sq2name.get(chess.square_name(chess.square(7 if kside else 0, r))))
             tap.begin_ply({x for x in own if x})
+            gdraws.clear()
+            gerr.clear()
             moved0 = {n: w.pos(n).copy() for n in w.names}
             res, nre = pl.play_with_retries(board, mv, a.retries)
             st = tap.end_ply()
@@ -440,7 +447,7 @@ def run_game(a):
             ply_n += 1
             row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                       min_clear_mm=mc, neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
             if i == 0:
                 cfg["wrist_geoms"] = tap.hw_info

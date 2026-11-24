@@ -259,6 +259,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_release_outcome.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
  "ik_chess/tests/test_release_slide.py": {
   "mem": "2.5G",
   "est": "27m"
@@ -277,7 +281,7 @@
  },
  "ik_chess/tests/test_scorecard_housing.py": {
   "mem": "3G",
-  "est": "10m"
+  "est": "20m"
  },
  "ik_chess/tests/test_servo_slim.py": {
   "mem": "1.8G",
@@ -426,6 +430,30 @@
  "tests/test_probe.py": {
   "mem": "307M",
   "est": "2m"
+ },
+ "tests/test_reader2_calibrate.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_colour_v2.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_fuse.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_gallery.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_orientation.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_shared_error.py": {
+  "mem": "550M",
+  "est": "1m"
  },
  "tests/test_record_long.py": {
   "mem": "307M",
