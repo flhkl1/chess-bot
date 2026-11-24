@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = "flhkl1/chess-bot"
 CONTEXT = "local/fast-tier"
 BASE = Path.home() / ".cache" / "claude-scratch" / "localci"
-SPARSE = ["ik_chess", "src", "tests", "calib", "ci", "tools", "/conftest.py", "pyproject.toml", "hardware/so101_extended_print"]
+SPARSE = ["ik_chess", "src", "tests", "calib", "ci", "tools", "/conftest.py", "pyproject.toml", "hardware/so101_extended_print", "docs/act_teleop"]
 HERE = Path(__file__).resolve().parents[2]
 PY = os.environ.get("LOCALCI_PYTHON", "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python")
 
