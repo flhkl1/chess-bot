@@ -1245,7 +1245,7 @@ class Skills(Motion):
             raise Fail("home", "no ready pose")
 
     # ---- rail axis (#220): the carriage follows the work; moves only with the arm held still, at most RAIL_A with a piece in hand --------------------------------------------------------
-    RAIL_A, RAIL_V = 1.0, 0.5                                   # m/s2 and m/s of the carriage hop (docs/SIMUL_RAIL.md 6b: benign for the arm and the piece)
+    RAIL_A, RAIL_V = None, None                                 # override the carriage hop's m/s2 and m/s; None = the servo's own limits from the layout (rail_a_max, rail_v_max; the doc's 6b run used 1.0 / 0.5, benign for the arm and the piece)
 
     def _base_xy(self):
         x0, y0, yaw = self.w.L.robots[self.k]
@@ -1313,13 +1313,53 @@ class Skills(Motion):
         self._go(self.with_g(qs[1:], q[5]))
         self.flush()
 
+    rail_driver = None            # the carriage driver (src/robot/carriage_driver.RailAxis: goto(x_m, on_tick) -> x_m reached). None = the sim's own profile below (#228)
+
+    def _rail_hop_driver(self, x_t):
+        """The hop is made by the carriage driver (real STS3215, or the simulated bus): it ramps, limits and homes by itself; the twin's carriage joint FOLLOWS the position it reports every control period,
+        while the arm holds its commanded pose. A driver fault or soft-limit refusal is a Fail('rail')."""
+        srv, w = self.srv, self.w
+        r = self.rb["rail"]
+        x0 = float(w.d.qpos[r["qadr"]])
+        if abs(self.rail_driver.x_m - x0) > 0.005:                          # planner x = driver x + home_offset: the twin and the real carriage should agree before a hop
+            msg = (f"RAIL_FRAME_MISMATCH: carriage driver reports x = {self.rail_driver.x_m:+.3f} m but the twin's carriage is at {x0:+.3f} m "
+                   f"(home offset wrong, or the twin was not synced after homing); a wrong offset can drive the carriage up to ~0.8 m off target")
+            if _os_mod.environ.get("IK_RAIL_STRICT") == "1":                 # candidate hardware-safety stop, OFF by default pending the user's decision (log-only rule for new detectors)
+                raise Fail("rail", msg + " [IK_RAIL_STRICT=1: refused before moving]")
+            self.log(msg)
+            import logging
+            logging.getLogger("carriage").warning(msg)
+        q_hold = (srv.q_cmd if srv.q_cmd is not None else srv.q()).copy()
+        ticks = {"n": 0}
+
+        def follow(x_m):
+            ticks["n"] += 1
+            w.d.ctrl[r["act"]] = float(np.clip(x_m, r["lo"], r["hi"]))
+            for _ in range(max(1, int(round(self.rail_driver.tick_s / srv.dt)))):
+                srv.tick(q_hold)
+
+        try:
+            x_got = self.rail_driver.goto(x_t, on_tick=follow)
+        except Exception as e:  # noqa: BLE001 - CarriageFault, LimitError, bus errors: the move did not happen
+            raise Fail("rail", f"carriage driver: {type(e).__name__}: {e}") from e
+        w.d.ctrl[r["act"]] = float(np.clip(x_got, r["lo"], r["hi"]))
+        for _ in range(15):
+            srv.tick(q_hold)
+        w.kins[self.k].set_rail(float(w.d.qpos[r["qadr"]]))
+        self._ev("rail")
+        self.log(f"rail: carriage {x0:+.3f} -> {x_got:+.4f} m by the driver (asked {x_t:+.3f}, {ticks['n']} control periods, held={self.held})")
+
     def _rail_hop(self, x_t):
+        if self.rail_driver is not None:
+            return self._rail_hop_driver(x_t)
         srv, w = self.srv, self.w
         r = self.rb["rail"]
         x0 = float(w.d.qpos[r["qadr"]])
         D = abs(x_t - x0)
         sgn = 1.0 if x_t >= x0 else -1.0
-        a, v = self.RAIL_A, self.RAIL_V
+        L = self.w.L
+        a = self.RAIL_A if self.RAIL_A is not None else L.rail_a_max
+        v = self.RAIL_V if self.RAIL_V is not None else L.rail_v_max
         ta = v / a
         if D < v * v / a:
             v = float(np.sqrt(D * a)); ta = v / a

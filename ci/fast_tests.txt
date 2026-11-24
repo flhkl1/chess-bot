@@ -83,3 +83,5 @@ tests/test_reader2_gallery.py   # 3
 tests/test_reader2_colour_v2.py   # 8
 tests/test_reader2_orientation.py   # 2
 tests/test_reader2_view_calibration.py   # 20
+ik_chess/tests/test_rail_carriage_model.py     # 130
+ik_chess/tests/test_rail_driver_wiring.py      # 120
