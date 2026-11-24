@@ -134,7 +134,7 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
     if displace:                                         # periodic-check bench: push `n` random pieces up to `max_mm` off their square centre (no base overlap)
         nsel, maxmm = displace
         rngd = np.random.default_rng(5000 + seed)
-        names = [n for n in w.names if w.meta["piece_start"][n]]
+        names = [n for n in w.names if w.square_of(n)]
         gtS = PS.ground_truth(set_name)
         rad = {n: gtS["pieces"][w.typ[n]]["slice_radii_m"][0] * 1000 for n in names}
         pos = {n: w.pos(n)[:2] * 1000 for n in names}
@@ -156,7 +156,7 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
     vary_lighting(w.m, rng, light)
     case.gt = dict(set=PS.ground_truth(set_name), square_mm=L.square * 1000, border_mm=L.border * 1000, thick_mm=L.board_thick * 1000,
                    top_z_mm=L.board_top * 1000, corners_mm=true_corners_mm(L),
-                   pieces={n: dict(pos_mm=w.pos(n) * 1000, letter=w.typ[n], white=w.white[n], square=w.meta["piece_start"][n],
+                   pieces={n: dict(pos_mm=w.pos(n) * 1000, letter=w.typ[n], white=w.white[n], square=w.square_of(n),
                                    yaw_rad=float(np.arctan2(w.mat(n)[1, 0], w.mat(n)[0, 0]))) for n in w.names})
     try:                                                     # true knight head of this set (warped Poly Haven mesh): reach from the axis, back, height range of the head
         from ik_chess.geometry import PIECE_SETS
@@ -167,7 +167,7 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
                                       z0_mm=float(head[:, 2].min()), z1_mm=float(head[:, 2].max()))
     except Exception as e:                                   # noqa: BLE001
         case.gt["knight_head"] = dict(error=str(e))
-    case.gt["true_offsets_mm"] = {w.meta["piece_start"][n]: (w.pos(n)[:2] * 1000 - L.square_xy(w.meta["piece_start"][n]) * 1000).tolist() for n in w.names if w.meta["piece_start"][n]}
+    case.gt["true_offsets_mm"] = {w.square_of(n): (w.pos(n)[:2] * 1000 - L.square_xy(w.square_of(n)) * 1000).tolist() for n in w.names if w.square_of(n)}
     r = mujoco.Renderer(w.m, size[1], size[0])
     for cn in ("overhead", "diag"):
         ct = mj_camera(w, cn, size)
@@ -187,8 +187,8 @@ def build_case(set_name, style="walnut", border_mm=25.0, thick_mm=20.0, seed=0, 
             seg = r.render()
             gid = np.where(seg[:, :, 1] == int(mujoco.mjtObj.mjOBJ_GEOM), seg[:, :, 0], -1)
             for n, gs in vis.items():
-                if w.meta["piece_start"][n]:
-                    case.masks_oracle[(cn, w.meta["piece_start"][n])] = np.isin(gid, gs)
+                if w.square_of(n):
+                    case.masks_oracle[(cn, w.square_of(n))] = np.isin(gid, gs)
     if wrist_squares:
         r.close()
         render_wrist_views(case, wrist_squares, rng, wrist_err)
