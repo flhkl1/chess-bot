@@ -51,6 +51,21 @@ class T(unittest.TestCase):
             finally:
                 sa.shutdown(); sb.shutdown()
 
+    def test_images_without_or_with_wrong_token_fail_visibly(self):
+        # a tab opened before a server restart runs old JS: it requests /crop/<qid>.jpg with no ?v= (or another queue's). It must NOT get a plausible square.
+        with tempfile.TemporaryDirectory() as a:
+            sa, ua = serve(make_queue(a, (0, 0, 255)))
+            try:
+                q = json.loads(get(ua + "/api/queue")[0]); qid, v = q[0]["qid"], q[0]["v"]
+                for kind in ("crop", "frame"):
+                    for bad in ("", "?v=", "?v=deadbeef"):
+                        with self.assertRaises(urllib.error.HTTPError, msg=f"{kind}{bad!r} must fail") as cm:
+                            urllib.request.urlopen(ua + f"/{kind}/{qid}.jpg{bad}")
+                        self.assertEqual(cm.exception.code, 409)
+                    self.assertEqual(urllib.request.urlopen(ua + f"/{kind}/{qid}.jpg?v={v}").status, 200)
+            finally:
+                sa.shutdown()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -180,6 +180,8 @@ class Handler(BaseHTTPRequestHandler):
                 it = m and st.by_qid.get(m.group(2))
                 if not it:
                     return self.send(b"not found", "text/plain", 404)
+                if parse_qs(u.query).get("v", [""])[0] != st.v:  # a page from before a restart/switch has old JS: never show it a plausible square
+                    return self.send(b"stale page: reload", "text/plain", 409)
                 fn = render_crop if m.group(1) == "crop" else render_frame
                 self.send(jpg(fn(st, it)), "image/jpeg")
         except Exception as e:
