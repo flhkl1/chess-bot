@@ -3,13 +3,27 @@ import json, sys, os
 import numpy as np
 R = os.path.expanduser("~/.cache/claude-scratch/render")
 REPO = os.path.expanduser("~/berkeley/cs180/final_project/chess-bot-render")
-CENTER = {"R": (2.44, 0.38), "B": (1.22, 0.76), "Bminus": (1.22, 0.76)}
-DIST = {"R": 5.7, "B": 3.2, "Bminus": 3.2}
-STOP_X = {"R": 1.4972, "B": 0.998, "Bminus": 0.998}      # carriage at board 2 (R) / pair 1 stop 1 (B)
-CLX = {"R": 1.7752, "B": 1.2192, "Bminus": 1.2192}
-CHEYE = {"R": [3.35, -0.60, 0.98], "B": [1.95, 0.45, 1.10], "Bminus": [1.95, 0.45, 1.10]}
-CHTGT = {"R": [3.08, -0.06, 0.76], "B": [1.70, 0.69, 0.84], "Bminus": [1.70, 0.69, 0.84]}
+import math
+FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 STOPIDX = {"R": 2, "B": 5, "Bminus": 5}
+_J = {v: json.load(open(f"{REPO}/hardware/simul_rail/{f}")) for v, f in FILES.items()}
+CENTER, STOP_X, CLX, DIST, CHEYE, CHTGT = {}, {}, {}, {"R": 5.7, "B": 3.2, "Bminus": 3.2}, {}, {}
+for _v, _j in _J.items():
+    CENTER[_v] = ((min(t["x0"] for t in _j["tables"]) + max(t["x1"] for t in _j["tables"])) / 2000, (min(t["y0"] for t in _j["tables"]) + max(t["y1"] for t in _j["tables"])) / 2000)
+    STOP_X[_v] = _j["carriage_stops"][STOPIDX[_v]]["x"] / 1000
+    _bars = [c["x_centre"] for c in _j["cross_bars"]]
+    CLX[_v] = _bars[len(_bars) // 2 - 1] / 1000
+    _dc = _j["drag_chain"]; _xf = _dc["fixed_end_x"] / 1000
+    if _v == "R":
+        _L, _Rr, _d = 2.3, 0.028, STOP_X[_v] - _xf
+        _at = min((abs(_d) + math.pi * _Rr - _L) / 2, 0.0)
+        _xb = _xf - math.copysign(1.0, _d) * _at * -1 if False else _xf + (-math.copysign(1.0, _d)) * _at
+        CHEYE[_v] = [_xb + 0.27, -0.60, 0.98]; CHTGT[_v] = [_xb, -0.06, 0.76]
+    else:
+        _L, _Rr, _d = 1.3, 0.028, STOP_X[_v] - _xf
+        _at = min((abs(_d) + math.pi * _Rr - _L) / 2, 0.0)
+        _xb = _xf + (-math.copysign(1.0, _d)) * _at
+        CHEYE[_v] = [_xb + 0.25, 0.45, 1.10]; CHTGT[_v] = [_xb, 0.69, 0.84]
 
 
 def shots(var):
