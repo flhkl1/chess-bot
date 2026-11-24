@@ -341,7 +341,7 @@ def main():
     hop_scale = cfg.get("hop_scale", 1.0)
     for k, p in enumerate(plies):
         if abs(p["x"] - cur_x) > 1e-6:
-            T, pos = trapezoid(p["x"] - cur_x)
+            T, pos = trapezoid(p["x"] - cur_x, cfg.get("vmax", 0.5), cfg.get("amax", 1.0))   # R: stepper design 0.5 m/s, 1 m/s2; lean B-wood: STS3215 0.07 m/s, 0.4 m/s2
             T /= hop_scale
             segs.append(dict(kind="hop", t0=t, T=T, x0=cur_x, x1=p["x"], pos=pos, prev=k - 1, nxt=k)); t += T + 0.4
             cur_x = p["x"]
