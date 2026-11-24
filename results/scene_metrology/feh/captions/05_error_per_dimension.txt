@@ -1,0 +1,1 @@
+One dot per scene and piece type: estimate minus truth. Green = median |error|, orange = 95th percentile, red dashed = accuracy the IK planner needs (king height 3 mm, crown radius 1 mm).

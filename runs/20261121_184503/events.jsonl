@@ -1,0 +1,26 @@
+{"t": 1.101, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 3.24, "event": "board_check", "what": "before the start", "ok": true, "mismatch": [], "thr": 143.5}
+{"t": 23.293, "event": "human_move", "move": "g1f3"}
+{"t": 24.296, "event": "robot_choice", "move": "g7g6", "san": "g6"}
+{"t": 28.657, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 28, "why": ""}
+{"t": 29.221, "event": "plan", "name": "move g7g6", "ok": true, "ticks": 439, "why": ""}
+{"t": 66.877, "event": "board_check", "what": "after my move", "ok": false, "mismatch": [["g8", "no piece seen (expected black)"]], "thr": 137.8}
+{"t": 97.767, "event": "human_move", "move": "d2d4"}
+{"t": 98.769, "event": "robot_choice", "move": "f8g7", "san": "Bg7"}
+{"t": 102.711, "event": "plan", "name": "move f8g7", "ok": true, "ticks": 405, "why": ""}
+{"t": 137.99, "event": "board_check", "what": "after my move", "ok": false, "mismatch": [["f7", "no piece seen (expected black)"]], "thr": 140.0}
+{"t": 157.965, "event": "human_move", "move": "c2c4"}
+{"t": 158.967, "event": "robot_choice", "move": "g8f6", "san": "Nf6"}
+{"t": 163.412, "event": "plan", "name": "move g8f6", "ok": true, "ticks": 475, "why": ""}
+{"t": 181.195, "event": "abort", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 181.195, "event": "abort", "move": "g8f6"}
+{"t": 181.195, "event": "robot_abort", "move": "g8f6", "why": "grasp: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 198.37, "event": "plan", "name": "go home", "ok": true, "ticks": 119, "why": ""}
+{"t": 209.004, "event": "board_check", "what": "after my move", "ok": false, "mismatch": [["d4", "no piece seen (expected white)"], ["e2", "no piece seen (expected white)"], ["e7", "no piece seen (expected black)"], ["f1", "no piece seen (expected white)"], ["f2", "no piece seen (expected white)"], ["f3", "no piece seen (expected white)"], ["f6", "no piece seen (expected black)"], ["f7", "the piece looks white (expected black)"], ["g2", "no piece seen (expected white)"], ["h1", "no piece seen (expected white)"], ["h2", "no piece seen (expected white)"]], "thr": 140.0}
+{"t": 223.585, "event": "read_move", "best": "b1c3", "cost": 1.5, "second": 3.5, "unchanged": 3.5, "thr": 140.0, "seen": 32}
+{"t": 232.571, "event": "human_move", "move": "b1c3"}
+{"t": 233.573, "event": "robot_choice", "move": "e8g8", "san": "O-O"}
+{"t": 243.658, "event": "plan", "name": "move e8g8", "ok": true, "ticks": 769, "why": ""}
+{"t": 292.651, "event": "abort", "why": "tracking error 17.1 deg for 0.6s (blocked, collision or lost torque?)"}
+{"t": 292.651, "event": "abort", "move": "e8g8"}
+{"t": 292.651, "event": "robot_abort", "move": "e8g8", "why": "tracking error 17.1 deg for 0.6s (blocked, collision or lost torque?)"}

@@ -1,0 +1,1 @@
+Failures by phase and cause over all eval trials. Most failures are planning failures (no collision-free grasp of a tall piece next to the base or at the far rank), not knocks; knocks are counted separately and the target is near zero.

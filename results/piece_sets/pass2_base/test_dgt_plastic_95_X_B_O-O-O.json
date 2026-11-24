@@ -1,0 +1,46 @@
+{
+ "set": "dgt_plastic_95",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_B_O-O-O",
+   "seed": 7,
+   "uci": "e8c8",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.62,
+    "tilt": 0,
+    "bump_mm": 5.3,
+    "limiting": {
+     "arm_body": "r0_gripper",
+     "pair": [
+      "",
+      "b_R_0_c13"
+     ],
+     "at_mm": 2.66
+    }
+   },
+   "ready_workaround": true,
+   "ok": false,
+   "phase": "home",
+   "why": "no collision-free path home->ready",
+   "err_mm": NaN,
+   "knocked": [],
+   "wall_s": 0,
+   "best_clearance_mm": null,
+   "worst_clearance_mm": null,
+   "n_clear_lines": 0,
+   "limiting_pairs": [],
+   "log_tail": [
+    "ready pose z=0.230 d=0.0 tilt=0",
+    "ready pose z=0.230 d=0.0 tilt=0"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

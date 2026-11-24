@@ -1,0 +1,19 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "test_20261121_133657",
+ "kind": "test_grab",
+ "started": "2026-11-21 13:36:57",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "files": {
+  "log.jsonl": {
+   "bytes": 342098
+  },
+  "summary.json": {
+   "bytes": 5462
+  }
+ },
+ "notes": [
+  "[Elbow] | test_20261121_133657 | 23.0 deg/s | 5.5 deg | 232 | ok |"
+ ]
+}

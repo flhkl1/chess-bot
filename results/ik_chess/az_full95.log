@@ -1,0 +1,35 @@
+/tmp/dibs-fdc580e1-job-1022/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1022/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1022/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1022/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 Nf3 normal OK retries=0 err=5.6mm t=10.1s knocked=[] tilt=0 wall=5s
+2 Nf6 normal OK retries=0 err=6.3mm t=10.9s knocked=[] tilt=0 wall=9s
+3 c4 normal OK retries=0 err=1.9mm t=8.5s knocked=[] tilt=0 wall=10s
+4 b6 normal OK retries=0 err=4.0mm t=8.6s knocked=[] tilt=0 wall=12s
+5 d4 normal OK retries=0 err=2.4mm t=8.5s knocked=[] tilt=0 wall=14s
+6 e6 normal OK retries=0 err=2.5mm t=9.0s knocked=[] tilt=0 wall=16s
+7 g3 normal OK retries=0 err=4.1mm t=9.0s knocked=[] tilt=0 wall=18s
+8 Ba6 normal OK retries=0 err=3.0mm t=8.2s knocked=[] tilt=0 wall=20s
+9 Qc2 normal OK retries=0 err=10.0mm t=13.8s knocked=[] tilt=0 wall=34s
+10 c5 normal OK retries=0 err=2.0mm t=8.6s knocked=[] tilt=0 wall=37s
+11 d5 normal OK retries=0 err=2.3mm t=8.0s knocked=[] tilt=0 wall=39s
+12 exd5 capture OK retries=0 err=2.4mm t=13.0s knocked=[] tilt=0 wall=49s
+13 cxd5 capture OK retries=0 err=3.8mm t=11.9s knocked=[] tilt=0 wall=53s
+14 Bb7 normal OK retries=0 err=1.7mm t=8.7s knocked=[] tilt=0 wall=58s
+15 Bg2 normal OK retries=0 err=0.7mm t=9.1s knocked=[] tilt=0 wall=61s
+16 Nxd5 capture OK retries=0 err=15.6mm t=13.7s knocked=[] tilt=0 wall=68s
+17 O-O castle OK retries=0 err=13.3mm t=14.8s knocked=[] tilt=8 wall=123s
+18 Nc6 normal OK retries=0 err=16.5mm t=9.6s knocked=[] tilt=0 wall=127s
+19 Rd1 normal OK retries=0 err=2.9mm t=14.2s knocked=[] tilt=0 wall=144s
+20 Be7 normal OK retries=0 err=4.0mm t=9.8s knocked=[] tilt=0 wall=148s
+21 Qf5 normal OK retries=0 err=3.0mm t=8.8s knocked=[] tilt=0 wall=152s
+22 Nf6 normal OK retries=0 err=5.2mm t=8.7s knocked=[] tilt=0 wall=154s
+23 e4 normal OK retries=0 err=3.6mm t=8.5s knocked=[] tilt=0 wall=157s
+24 g6 normal OK retries=0 err=2.0mm t=9.0s knocked=[] tilt=0 wall=160s
+25 Qf4 normal OK retries=0 err=2.8mm t=8.1s knocked=[] tilt=0 wall=163s
+26 O-O castle OK retries=0 err=17.8mm t=24.9s knocked=[] tilt=8 wall=242s
+27 e5 normal OK retries=0 err=4.6mm t=8.2s knocked=[] tilt=0 wall=245s
+28 Nh5 normal OK retries=0 err=3.9mm t=8.9s knocked=[] tilt=0 wall=247s
+29 Qg4 normal OK retries=0 err=9.5mm t=8.3s knocked=[] tilt=0 wall=251s
+30 Re8 normal FAIL verify_source: source square f8 not occupied retries=3 err=nanmm t=0.0s knocked=[] tilt=0 wall=251s
+plies ok 29 of 119 first-try ok 29 total sim time 301 s

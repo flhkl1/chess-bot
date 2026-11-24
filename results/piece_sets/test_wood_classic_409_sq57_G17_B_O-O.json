@@ -1,0 +1,52 @@
+{
+ "set": "wood_classic_409",
+ "square_mm": 57.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_B_O-O",
+   "seed": 7,
+   "uci": "e8g8",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.65,
+    "tilt": 0,
+    "bump_mm": 5.3,
+    "limiting": {
+     "arm_body": "r0_gripper",
+     "pair": [
+      "",
+      "b_R_1_c13"
+     ],
+     "at_mm": 2.69
+    }
+   },
+   "ready_workaround": true,
+   "ok": false,
+   "phase": "travel_to_clock",
+   "why": "no clear transport path",
+   "err_mm": NaN,
+   "knocked": [],
+   "wall_s": 82,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": 0.5,
+   "n_clear_lines": 9,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 3/106 p=[-0.082  0.184  0.197] yaw=107 tilt=0.0: last (err mm, tilt err, yaw err) = (17.1, 38.6, -0.13)",
+    "travel_to_clock: via-+x-0.12 0.170: IK fail",
+    "    ik_path fail at point 10/71 p=[-0.03   0.209  0.211] yaw=86 tilt=0.0: last (err mm, tilt err, yaw err) = (16.9, 41.4, -0.09)",
+    "    ik_path fail at point 2/71 p=[-0.083  0.185  0.189] yaw=107 tilt=0.0: last (err mm, tilt err, yaw err) = (15.7, 36.1, -0.13)",
+    "travel_to_clock: via--x-0.12 0.120: IK fail",
+    "    ik_path fail at point 12/76 p=[-0.026  0.211  0.231] yaw=84 tilt=0.0: last (err mm, tilt err, yaw err) = (17.8, 46.6, -0.08)",
+    "    ik_path fail at point 2/76 p=[-0.085  0.183  0.19 ] yaw=107 tilt=0.0: last (err mm, tilt err, yaw err) = (15.8, 36.5, -0.10)",
+    "travel_to_clock: via--x-0.12 0.170: IK fail"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 104
+}

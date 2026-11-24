@@ -1,0 +1,52 @@
+{
+ "set": "fide_c02",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_W_O-O-O",
+   "seed": 7,
+   "uci": "e1c1",
+   "rook_grasp": {
+    "ok": true,
+    "clear_mm": 2.71,
+    "tilt": 0,
+    "bump_mm": 5.3,
+    "limiting": {
+     "arm_body": "r1_gripper",
+     "pair": [
+      "",
+      "w_R_0_c14"
+     ],
+     "at_mm": 2.75
+    }
+   },
+   "ready_workaround": true,
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.9146411287475644,
+   "knocked": [],
+   "wall_s": 58,
+   "best_clearance_mm": 0.5,
+   "worst_clearance_mm": -0.7,
+   "n_clear_lines": 9,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 22/41 p=[0.125 0.557 0.195] yaw=-30 tilt=0.0: last (err mm, tilt err, yaw err) = (15.5, 36.8, 0.10)",
+    "carry: arc 0.164: IK fail",
+    "carry: arc 0.142: clearance 1000.0 mm",
+    "  traj 53 pts 2.28s slow_frac=0.38 minT=0.71",
+    "travel_to_clock: from tilt 0.0 yaw -160 p [0.018 0.547 0.163]",
+    "travel_to_clock: arc 0.164: clearance 1000.0 mm",
+    "  traj 83 pts 2.62s slow_frac=0.22 minT=0.64",
+    "  traj 23 pts 1.04s slow_frac=0.39 minT=0.49"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

@@ -1,0 +1,13 @@
+/tmp/dibs-fdc580e1-job-904/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-904/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-904/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-904/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+gap 0.075 border 0.025  king height 116 mm; need TCP z >= board 23.5 + king 116 + 10 + rook grasp 26..36 = 176..186 mm abs
+d1 max TCP z (mm abs) by tilt: {0: 180, 15: 220, 30: None, 45: 400, 60: None, -15: 140, -30: 110}
+e1 max TCP z (mm abs) by tilt: {0: 180, 15: 220, 30: None, 45: 400, 60: None, -15: 140, -30: 110}
+f1 max TCP z (mm abs) by tilt: {0: 200, 15: 260, 30: 340, 45: 400, 60: None, -15: 160, -30: 120}
+g1 max TCP z (mm abs) by tilt: {0: 220, 15: 290, 30: 370, 45: 400, 60: 400, -15: 170, -30: 130}
+h1 max TCP z (mm abs) by tilt: {0: 240, 15: 310, 30: 390, 45: 400, 60: 400, -15: 180, -30: 130}
+a1 max TCP z (mm abs) by tilt: {0: 240, 15: 310, 30: 390, 45: 400, 60: 400, -15: 180, -30: 130}
+b1 max TCP z (mm abs) by tilt: {0: 220, 15: 290, 30: 370, 45: 400, 60: 400, -15: 170, -30: 130}
+c1 max TCP z (mm abs) by tilt: {0: 200, 15: 260, 30: 340, 45: 400, 60: None, -15: 160, -30: 120}

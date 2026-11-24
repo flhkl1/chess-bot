@@ -313,6 +313,16 @@ Triage of every open issue and PR: 2026-11-18, see the issue comments headed "Tr
 
 **Planned, not started**
 
+| Subproject | Goal | Status | Branch / PR | Presentation |
+|---|---|---|---|---|
+| YOLO models | board pose and piece detection, scored against the ViT-S | open | `yolo`, PR #19 | deck builder exists, not built yet |
+| Overhead-fix ViT run | elevation-scaled upright crop plus samryan18 overhead photos | open | `f-run`, PR #24 | adds slide 08 to the overhead deck |
+| IK-only chess player, sim ([#28](https://github.com/flhkl1/chess-bot/issues/28)) | no learned policy: IK with collision-checked paths | open, work in progress | `ik-chess`, PR #33 (`ik_chess/README.md` on that branch) | planned |
+| IK-only chess player, real arm | real-robot runner and safety layer | open | `ik-real`, PR #38 (`ik_chess/docs/REAL_ROBOT.md` on that branch) | none yet |
+| Data harvest from video ([#27](https://github.com/flhkl1/chess-bot/issues/27)) | labelled real frames from online video, label tool | open | `harvest` PR #29, `harvest-scale` PR #42 (`tools/label_ui/README.md`, `src/pieces/harvest/README.md`) | local-only decks, [list](docs/PRESENTATIONS.md) |
+| On-scene metrology ([#90](https://github.com/flhkl1/chess-bot/issues/90)) | the robot measures board and piece sizes (with uncertainty) from its own cameras before it plays, no manual measuring | open | `scene-metrology`, PR #98 ([docs/scene_metrology.md](docs/scene_metrology.md)) | [results/scene_metrology/feh/](results/scene_metrology/feh/) |
+| 57 mm reach + statics/FEA | can a 57 mm board work, and does the base stay put | open | `arm-57mm`, PR #44 | none yet |
+| pi0.5 retrain for the extended arm ([#39](https://github.com/flhkl1/chess-bot/issues/39)) | new-arm sim demos and fine-tune | open | `pi05-extended`, PR #40 | none yet |
 | Subproject | Goal | Status | README |
 |---|---|---|---|
 | Knocked-over piece recovery, FIDE Art. 7.4 ([#83](https://github.com/flhkl1/chess-bot/issues/83)) | restore displaced or toppled pieces on the robot's own time; compare IK with pose estimation against a VLA | skeleton only (PR #84); unowned until [#88](https://github.com/flhkl1/chess-bot/issues/88) and [#90](https://github.com/flhkl1/chess-bot/issues/90) land | [subprojects/knocked-piece-recovery/README.md](subprojects/knocked-piece-recovery/README.md) |

@@ -1,0 +1,2 @@
+{"t": 1.044, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 5.237, "event": "plan", "name": "move d5d4", "ok": false, "ticks": 450, "why": "verify_target: target d4 not occupied afterwards"}

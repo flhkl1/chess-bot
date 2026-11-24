@@ -1,0 +1,10 @@
+RUN META: hold_oracle = False 
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 25
+26 O-O castle OK retries=0 err=18.3mm t=42.3s knocked=[] tilt=0 wall=884s
+27 e5 normal OK retries=0 err=3.5mm t=15.9s knocked=[] tilt=0 wall=922s
+28 Nh5 normal OK retries=0 err=9.6mm t=17.7s knocked=[] tilt=0 wall=1025s
+plies ok 28 of 28 first-try ok 28 total sim time 675 s

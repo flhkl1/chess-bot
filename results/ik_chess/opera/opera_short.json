@@ -1,0 +1,547 @@
+[
+ {
+  "seed": 60,
+  "plies_ok": 1,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": true,
+    "phase": "",
+    "why": "",
+    "err_mm": 1.698056105238779,
+    "sim_s": 12.919999999999813,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [
+     {
+      "sq": "e4",
+      "score": 0.4377657159693079,
+      "measured_mm": 7.271863585079146,
+      "before_mm": 1.6985401747805802,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.96
+     ],
+     [
+      "released",
+      6.62
+     ],
+     [
+      "pressed",
+      10.76
+     ],
+     [
+      "home",
+      12.92
+     ]
+    ]
+   },
+   {
+    "ply": 2,
+    "san": "e5",
+    "kind": "normal",
+    "ok": false,
+    "phase": "knock",
+    "why": "knocked ['b_B_0', 'b_K_0', 'b_Q_0', 'b_P_3']",
+    "err_mm": 4.7610719820925,
+    "sim_s": 19.419999999999643,
+    "knocked": [
+     "b_B_0",
+     "b_K_0",
+     "b_Q_0",
+     "b_P_3"
+    ],
+    "max_tilt": 8.0,
+    "adjusts": [
+     {
+      "sq": "e5",
+      "score": 0.7080865790795248,
+      "measured_mm": 3.820994634908558,
+      "before_mm": 4.763387621905566,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.58
+     ],
+     [
+      "released",
+      6.16
+     ],
+     [
+      "pressed",
+      16.3
+     ],
+     [
+      "home",
+      19.42
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 61,
+  "plies_ok": 2,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": true,
+    "phase": "",
+    "why": "",
+    "err_mm": 2.1363559434262065,
+    "sim_s": 12.939999999999813,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [
+     {
+      "sq": "e4",
+      "score": 0.42407278870777687,
+      "measured_mm": 9.963934965664931,
+      "before_mm": 2.136996225409745,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.62
+     ],
+     [
+      "released",
+      6.64
+     ],
+     [
+      "pressed",
+      10.78
+     ],
+     [
+      "home",
+      12.94
+     ]
+    ]
+   },
+   {
+    "ply": 2,
+    "san": "e5",
+    "kind": "normal",
+    "ok": true,
+    "phase": "",
+    "why": "",
+    "err_mm": 1.681903306846866,
+    "sim_s": 18.659999999999602,
+    "knocked": [],
+    "max_tilt": 8.0,
+    "adjusts": [
+     {
+      "sq": "e5",
+      "score": 0.6734024550960785,
+      "measured_mm": 8.015609770940705,
+      "before_mm": 8.13038093840658,
+      "after_mm": 1.7258497969489996,
+      "adjusted": true
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.56
+     ],
+     [
+      "released",
+      6.2
+     ],
+     [
+      "pick_start",
+      6.74
+     ],
+     [
+      "grasped",
+      9.14
+     ],
+     [
+      "released",
+      11.76
+     ],
+     [
+      "pressed",
+      16.34
+     ],
+     [
+      "home",
+      18.66
+     ]
+    ]
+   },
+   {
+    "ply": 3,
+    "san": "Nf3",
+    "kind": "normal",
+    "ok": false,
+    "phase": "carry",
+    "why": "no clear transport path",
+    "err_mm": NaN,
+    "sim_s": 3.9800000000005475,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.98
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 62,
+  "plies_ok": 0,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": false,
+    "phase": "grasp",
+    "why": "jaw closed on nothing",
+    "err_mm": NaN,
+    "sim_s": 5.659999999999967,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 63,
+  "plies_ok": 1,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": true,
+    "phase": "",
+    "why": "",
+    "err_mm": 1.883331423972832,
+    "sim_s": 12.919999999999813,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [
+     {
+      "sq": "e4",
+      "score": 0.3805328955220146,
+      "measured_mm": 8.840814442120152,
+      "before_mm": 1.8843462936144657,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.96
+     ],
+     [
+      "released",
+      6.62
+     ],
+     [
+      "pressed",
+      10.76
+     ],
+     [
+      "home",
+      12.92
+     ]
+    ]
+   },
+   {
+    "ply": 2,
+    "san": "e5",
+    "kind": "normal",
+    "ok": false,
+    "phase": "knock",
+    "why": "knocked ['b_K_0', 'b_Q_0', 'b_P_3']",
+    "err_mm": 1.7128796008732936,
+    "sim_s": 18.659999999999602,
+    "knocked": [
+     "b_K_0",
+     "b_Q_0",
+     "b_P_3"
+    ],
+    "max_tilt": 8.0,
+    "adjusts": [
+     {
+      "sq": "e5",
+      "score": 0.745878039709133,
+      "measured_mm": 1.3928388277184112,
+      "before_mm": 1.7162266194228144,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.56
+     ],
+     [
+      "released",
+      6.2
+     ],
+     [
+      "pressed",
+      16.34
+     ],
+     [
+      "home",
+      18.66
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 64,
+  "plies_ok": 0,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": false,
+    "phase": "clock",
+    "why": "button w only reached 0.4 mm",
+    "err_mm": NaN,
+    "sim_s": 119.3199999999934,
+    "knocked": [
+     "w_P_0",
+     "w_R_0"
+    ],
+    "max_tilt": 0.0,
+    "adjusts": [
+     {
+      "sq": "e4",
+      "score": 0.5518462903610112,
+      "measured_mm": 7.271863585079146,
+      "before_mm": 2.9606580320272986,
+      "adjusted": false,
+      "failed": "grasp: jaw closed on nothing"
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.96
+     ],
+     [
+      "released",
+      6.62
+     ],
+     [
+      "pick_start",
+      7.16
+     ],
+     [
+      "pressed",
+      119.32
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 65,
+  "plies_ok": 0,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": false,
+    "phase": "grasp",
+    "why": "jaw closed on nothing",
+    "err_mm": NaN,
+    "sim_s": 3.920000000000003,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 66,
+  "plies_ok": 1,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": true,
+    "phase": "",
+    "why": "",
+    "err_mm": 1.2307438868312781,
+    "sim_s": 12.959999999999813,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [
+     {
+      "sq": "e4",
+      "score": 0.382397974887094,
+      "measured_mm": 8.840814442120152,
+      "before_mm": 1.2289347799285502,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.9
+     ],
+     [
+      "released",
+      6.66
+     ],
+     [
+      "pressed",
+      10.8
+     ],
+     [
+      "home",
+      12.96
+     ]
+    ]
+   },
+   {
+    "ply": 2,
+    "san": "e5",
+    "kind": "normal",
+    "ok": false,
+    "phase": "knock",
+    "why": "knocked ['b_K_0', 'b_Q_0', 'b_P_3']",
+    "err_mm": 4.4111536976174435,
+    "sim_s": 18.659999999999602,
+    "knocked": [
+     "b_K_0",
+     "b_Q_0",
+     "b_P_3"
+    ],
+    "max_tilt": 8.0,
+    "adjusts": [
+     {
+      "sq": "e5",
+      "score": 0.7353013230116137,
+      "measured_mm": 4.517742799230612,
+      "before_mm": 4.3832693973488865,
+      "adjusted": false
+     }
+    ],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ],
+     [
+      "grasped",
+      3.56
+     ],
+     [
+      "released",
+      6.2
+     ],
+     [
+      "pressed",
+      16.34
+     ],
+     [
+      "home",
+      18.66
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "seed": 67,
+  "plies_ok": 0,
+  "log": [
+   {
+    "ply": 1,
+    "san": "e4",
+    "kind": "normal",
+    "ok": false,
+    "phase": "grasp",
+    "why": "jaw closed on nothing",
+    "err_mm": NaN,
+    "sim_s": 5.119999999999979,
+    "knocked": [],
+    "max_tilt": 0.0,
+    "adjusts": [],
+    "timeline": [
+     [
+      "pick_start",
+      0.0
+     ]
+    ]
+   }
+  ]
+ }
+]

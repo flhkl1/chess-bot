@@ -1,0 +1,21 @@
+1 e4 normal OK err=1.7mm t=12.9s knocked=[] tilt=0
+2 e5 normal FAIL knock: knocked ['b_B_0', 'b_K_0', 'b_Q_0', 'b_P_3'] err=4.8mm t=19.4s knocked=['b_B_0', 'b_K_0', 'b_Q_0', 'b_P_3'] tilt=8
+attempt 0 seed 60 plies played 1 of 33
+1 e4 normal OK err=2.1mm t=12.9s knocked=[] tilt=0
+2 e5 normal OK err=1.7mm t=18.7s knocked=[] tilt=8
+3 Nf3 normal FAIL carry: no clear transport path err=nanmm t=4.0s knocked=[] tilt=0
+attempt 0 seed 61 plies played 2 of 33
+1 e4 normal FAIL grasp: jaw closed on nothing err=nanmm t=5.7s knocked=[] tilt=0
+attempt 0 seed 62 plies played 0 of 33
+1 e4 normal OK err=1.9mm t=12.9s knocked=[] tilt=0
+2 e5 normal FAIL knock: knocked ['b_K_0', 'b_Q_0', 'b_P_3'] err=1.7mm t=18.7s knocked=['b_K_0', 'b_Q_0', 'b_P_3'] tilt=8
+attempt 0 seed 63 plies played 1 of 33
+1 e4 normal FAIL clock: button w only reached 0.4 mm err=nanmm t=119.3s knocked=['w_P_0', 'w_R_0'] tilt=0
+attempt 0 seed 64 plies played 0 of 33
+1 e4 normal FAIL grasp: jaw closed on nothing err=nanmm t=3.9s knocked=[] tilt=0
+attempt 0 seed 65 plies played 0 of 33
+1 e4 normal OK err=1.2mm t=13.0s knocked=[] tilt=0
+2 e5 normal FAIL knock: knocked ['b_K_0', 'b_Q_0', 'b_P_3'] err=4.4mm t=18.7s knocked=['b_K_0', 'b_Q_0', 'b_P_3'] tilt=8
+attempt 0 seed 66 plies played 1 of 33
+1 e4 normal FAIL grasp: jaw closed on nothing err=nanmm t=5.1s knocked=[] tilt=0
+attempt 0 seed 67 plies played 0 of 33

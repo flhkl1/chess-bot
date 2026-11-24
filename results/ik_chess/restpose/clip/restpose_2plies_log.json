@@ -1,0 +1,236 @@
+{
+ "args": {
+  "pgn": "/home/andrew/berkeley/cs180/final_project/chess-bot-restpose/ik_chess/games/alphazero_stockfish8_2017_immortal_zugzwang.pgn",
+  "title": "",
+  "arm": "long",
+  "square": null,
+  "border": 0.025,
+  "mode": "wrist",
+  "adjust": false,
+  "offset": 0.1,
+  "seed": 7,
+  "max_plies": 2,
+  "retries": 3,
+  "out_prefix": "../results/ik_chess/restpose/clip/restpose_2plies",
+  "render": false,
+  "render_only": false,
+  "workers": 4,
+  "names": "White,Black",
+  "piece_set": "polyhaven_staunton",
+  "near_gap": null,
+  "random_knights": false,
+  "resume": false
+ },
+ "plies": [
+  {
+   "ply": 1,
+   "san": "Nf3",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 5.550291629914342,
+   "sim_s": 20.339999999999655,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     11.64
+    ],
+    [
+     "released",
+     13.76
+    ],
+    [
+     "pressed",
+     16.8
+    ],
+    [
+     "home",
+     20.34
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 0,
+     "t": 0.0,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "g1f3",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 145,
+     "t": 11.64,
+     "arm": 1,
+     "piece": "w_N_1",
+     "sq": "g1",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 172,
+     "t": 13.76,
+     "arm": 1,
+     "piece": "w_N_1",
+     "sq": "f3",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 210,
+     "t": 16.8,
+     "arm": 1,
+     "piece": null,
+     "sq": "button:w",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 254,
+     "t": 20.34,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 254,
+     "t": 20.34,
+     "arm": 1,
+     "piece": null,
+     "sq": null,
+     "text": "g1f3 ok",
+     "attempt": 0
+    }
+   ],
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  },
+  {
+   "ply": 2,
+   "san": "Nf6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 6.323806731228026,
+   "sim_s": 24.760000000001796,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     11.88
+    ],
+    [
+     "released",
+     13.92
+    ],
+    [
+     "pressed",
+     16.82
+    ],
+    [
+     "home",
+     24.76
+    ]
+   ],
+   "failed_attempts": [],
+   "events": [
+    {
+     "type": "ply_start",
+     "frame": 254,
+     "t": 0.0,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "g8f6",
+     "attempt": 0
+    },
+    {
+     "type": "grasp",
+     "frame": 402,
+     "t": 11.88,
+     "arm": 0,
+     "piece": "b_N_1",
+     "sq": "g8",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "release",
+     "frame": 428,
+     "t": 13.92,
+     "arm": 0,
+     "piece": "b_N_1",
+     "sq": "f6",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "press",
+     "frame": 464,
+     "t": 16.82,
+     "arm": 0,
+     "piece": null,
+     "sq": "button:b",
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "home",
+     "frame": 563,
+     "t": 24.76,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "",
+     "attempt": 0
+    },
+    {
+     "type": "ply_end",
+     "frame": 563,
+     "t": 24.76,
+     "arm": 0,
+     "piece": null,
+     "sq": null,
+     "text": "g8f6 ok",
+     "attempt": 0
+    }
+   ],
+   "n74": 0,
+   "n_7_4_events": 0,
+   "paused": false,
+   "state_restores": 0,
+   "eventual_ok_no_restore": true
+  }
+ ]
+}

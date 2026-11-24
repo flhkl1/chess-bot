@@ -1,0 +1,8 @@
+capture e5f4 FAIL grasp: jaw closed on nothing err=nanmm t=11s tilt=0
+normal e7e5 OK err=1.0mm t=13s tilt=8
+normal c1d2 FAIL plan_grasp: IK infeasible for every yaw/tilt err=nanmm t=1s tilt=0
+normal e3c5 OK err=9.5mm t=14s tilt=8
+normal e7e5 FAIL carry: no clear transport path err=nanmm t=4s tilt=0
+normal f5g4 OK err=8.3mm t=14s tilt=8
+normal a5a4 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+normal h7h5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0

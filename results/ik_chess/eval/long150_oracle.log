@@ -1,0 +1,60 @@
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal d8c8 FAIL travel_to_pick: no clear transport path err=nanmm t=1s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal e8d7 FAIL verify_target: target d7 not occupied afterwards err=nanmm t=9s tilt=8
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal a6c5 OK err=1.4mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal f6g8 OK err=2.4mm t=12s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal a8a4 OK err=5.8mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+capture b5c4 OK err=2.0mm t=14s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+capture g5h4 OK err=2.6mm t=13s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+capture d6c7 OK err=6.8mm t=13s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal e7f6 OK err=9.5mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal e7e6 OK err=1.9mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal c6d5 FAIL verify_target: target d5 not occupied afterwards err=nanmm t=9s tilt=8
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+capture c3a1 FAIL carry: no clear transport path err=nanmm t=3s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal b7b6 OK err=1.5mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal c7e5 OK err=6.3mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal d8h4 FAIL travel_to_pick: no clear transport path err=nanmm t=1s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+capture e4g2 OK err=4.7mm t=14s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal g1f3 OK err=1.4mm t=12s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal f7f6 OK err=2.0mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+capture e5d6 OK err=2.3mm t=14s tilt=0
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.xml
+/tmp/dibs-fdc580e1-job-570/ik_chess_meshes/arm_ext_150_150/so101_u150_f150.urdf
+normal g6f4 FAIL knock: knocked ['b_N_1', 'w_N_1'] err=0.6mm t=11s tilt=0

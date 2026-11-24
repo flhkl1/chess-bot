@@ -1,0 +1,445 @@
+"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays and a
+chess clock with two spring-loaded buttons. Built with MjSpec from the vendored so101.xml.
+
+Contact tuning for grasping follows Kripner's vla-chess twin (Apache-2.0): elliptic cone, high impratio,
+foam-like jaw friction. Everything else (board, pieces, trays, clock) is ours."""
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+
+import chess
+import mujoco
+import numpy as np
+
+from . import pieces as P
+from .geometry import DEFAULT, PIECE_SETS, Layout, PIECE_NAMES
+
+ASSETS = Path(__file__).resolve().parent / "assets" / "so101"
+ARM_JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
+JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 1.74533),
+               "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
+               "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
+TIMESTEP = 0.002
+ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
+CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
+# spare queens (index 32,33): white, black
+SPARE = {chess.WHITE: "spare_Q_white", chess.BLACK: "spare_Q_black"}
+
+
+def _rot_z(a):
+    c, s_ = np.cos(a), np.sin(a)
+    return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
+
+
+def _quat_z(yaw):
+    h = yaw / 2
+    return [float(np.cos(h)), 0, 0, float(np.sin(h))]
+
+
+def piece_body_name(color, typ_letter, k):
+    return f"{'w' if color else 'b'}_{typ_letter}_{k}"
+
+
+ARMS_DIR = Path(__file__).resolve().parents[2] / "src" / "robot" / "arms"
+
+
+ARM_PRESETS = {"short": "stock", "long": "ext:140,150", "long150": "ext:150,150", "long125": "ext:125,125"}    # short = stock SO-101 (the stable default); extended = +50/+50 mm (#31); long / long_fallback30 = +125/+125 / +112.5 mm (arm-57mm, make_arm.py)
+MAKE_ARM_PRESETS = ("long_fallback30",)
+
+
+def arm_name(arm) -> str:
+    """Canonical arm id: 'stock' | 'extended' | ... | 'ext:dU,dF' (millimetres of upper-arm / forearm extension)."""
+    if isinstance(arm, (tuple, list)):
+        return f"ext:{float(arm[0]):g},{float(arm[1]):g}"
+    return ARM_PRESETS.get(arm, arm)
+
+
+LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
+LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
+
+
+def apply_joint_limits(arm):
+    """Set the module-wide joint limits for this arm (long arms: shoulder_lift >= -57 deg). Must run before building a world."""
+    from . import arm as _arm
+    a = arm_name(arm)
+    lo = -1.74533
+    if a.startswith("ext:"):
+        dU, dF = (float(x) for x in a[4:].split(","))
+        if dU + dF >= 250:
+            lo = LIFT_LIMIT_LONG
+    JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
+    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+
+
+def _slim_tips(xml: Path, out: Path) -> Path:
+    """Slim, tapered fingertips (hardware/so101_extended_print/FINGERTIPS.md section 6): the stock collision pieces within 62 mm of the jaw tip are replaced
+    by three convex slabs per jaw (same pads, TCP, holes). Written next to the generated arm; the meshes are copied into <out>_slim/assets."""
+    import re
+    import shutil
+    import sys
+    sd = out.parent / (out.name + "_slim")
+    dst = sd / (Path(xml).stem + "_slim.xml")
+    if dst.exists():
+        return dst
+    tools = Path(__file__).resolve().parents[2] / "hardware" / "so101_extended_print" / "tools"
+    sys.path.insert(0, str(tools))
+    import patch_sim_gripper as PG
+    src = sd / "src"
+    src.mkdir(parents=True, exist_ok=True)
+    (src / "arm.xml").write_text(re.sub(r'meshdir="[^"]*"', f'meshdir="{sd / "assets"}"', Path(xml).read_text(), count=1))      # the patch tool copies the slim meshes next to the originals there
+    if not (src / "assets").exists():
+        (src / "assets").symlink_to(ARMS_DIR / "assets")
+    d, _model = PG.patch(src / "arm.xml", sd)
+    t = Path(d).read_text()
+    t = re.sub(r'meshdir="[^"]*"', f'meshdir="{sd / "assets"}"', t, count=1)
+    dst.write_text(t)
+    return dst
+
+
+def _pla_masses(xml, out) -> Path:
+    """PLA link masses (issue #136): the printed long follower is PLA on the X1C, so the sim's shoulder / upper_arm / lower_arm masses come from the ONE source of truth
+    hardware/so101_extended_print/masses_pla.json (slicer estimates until the printed parts are weighed; `measured_g` entries there win), via src/robot/arms/pla_masses.py.
+    ON by default for the parametric long arms ("ext:dU,dF"); IK_PLA_MASSES=0 restores the generator's masses. IK_SLIM_TIPS=1 also uses the slim jaws' masses (the slim fingertips are UNUSED, #137)."""
+    if os.environ.get("IK_PLA_MASSES", "1") == "0":
+        return Path(xml)
+    import sys
+    sys.path.insert(0, str(ARMS_DIR))
+    import pla_masses
+    xml = Path(xml)
+    dst = xml.with_name(xml.stem + ("_pla_slim" if os.environ.get("IK_SLIM_TIPS") == "1" else "_pla") + ".xml")
+    m = pla_masses.load_masses(slim_jaws=os.environ.get("IK_SLIM_TIPS") == "1")
+    src_t = xml.stat().st_mtime
+    if not dst.exists() or dst.stat().st_mtime < max(src_t, pla_masses.MASSES.stat().st_mtime):
+        pla_masses.patch_xml(xml, dst, m)
+    return dst
+
+
+def arm_xml(arm) -> Path:
+    """MJCF of the arm: preset "short"/"stock" (vendored), "extended" (+50/+50, src/robot/arms, #31), "long" (+125/+125, make_arm.py), another variant name
+    ("so6dof", "extended6dof"), a path to an .xml, or (dU, dF) / "ext:dU,dF" = a parametric extension generated by
+    src/robot/arms/make_arm.py (--upper-ext dU --fore-ext dF, millimetres) into the mesh cache."""
+    a = arm_name(arm)
+    if a in MAKE_ARM_PRESETS:
+        import sys
+        mk = ARMS_DIR / "make_arm.py"
+        if not mk.exists():
+            raise FileNotFoundError(f"{mk} not found: merge main / branch arm-57mm (make_arm.py) to use the '{a}' arm")
+        sys.path.insert(0, str(ARMS_DIR))
+        import make_arm
+        xml, _urdf = make_arm.build(*make_arm.PRESETS[a])
+        return Path(xml)
+    if a.startswith("ext:"):
+        dU, dF = (float(x) for x in a[4:].split(","))
+        mk = ARMS_DIR / "make_arm.py"
+        out = CACHE / f"arm_ext_{dU:g}_{dF:g}"
+        xml = out / "so101_custom.xml"
+        if not xml.exists():
+            if not mk.exists():
+                raise FileNotFoundError(f"{mk} not found: pull main (arm agent's make_arm.py) to use parametric arms")
+            import subprocess, sys
+            subprocess.run([sys.executable, str(mk), "--upper-ext", f"{dU:g}", "--fore-ext", f"{dF:g}", "--out", str(out)], check=True)
+            if not xml.exists():                      # accept the generator's own naming
+                cands = sorted(out.glob("*.xml"))
+                if not cands:
+                    raise FileNotFoundError(f"make_arm.py produced no .xml in {out}")
+                xml = cands[0]
+        if os.environ.get("IK_SLIM_TIPS") == "1":
+            xml = _slim_tips(xml, out)
+        return _pla_masses(xml, out)
+    if Path(a).suffix == ".xml" and Path(a).exists():
+        return Path(a)
+    return ASSETS / "so101.xml" if a == "stock" else ARMS_DIR / f"so101_{a}.xml"
+
+
+STYLES = {   # board colours (rgba); `slab` is the frame
+    "walnut": dict(light=[0.90, 0.80, 0.62, 1], dark=[0.42, 0.27, 0.16, 1], slab=[0.36, 0.24, 0.15, 1]),
+    "green": dict(light=[0.93, 0.93, 0.80, 1], dark=[0.33, 0.50, 0.33, 1], slab=[0.20, 0.30, 0.20, 1]),
+    "blue": dict(light=[0.85, 0.88, 0.92, 1], dark=[0.35, 0.45, 0.62, 1], slab=[0.22, 0.28, 0.40, 1]),
+    "grey": dict(light=[0.80, 0.80, 0.78, 1], dark=[0.40, 0.40, 0.42, 1], slab=[0.15, 0.15, 0.16, 1]),
+}
+
+
+def _camera(W, name, eye, look, fovy):
+    eye, look = np.array(eye, float), np.array(look, float)
+    z = eye - look
+    z /= np.linalg.norm(z)
+    x = np.cross([0, 0, 1], z)
+    if np.linalg.norm(x) < 1e-6:
+        x = np.array([1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    q = np.zeros(4)
+    mujoco.mju_mat2Quat(q, np.stack([x, y, z], 1).flatten())
+    W.add_camera(name=name, pos=list(eye), quat=list(q), fovy=fovy)
+
+
+def jaw_mu():
+    """THE jaw (pad) friction coefficient: the scene's jaw geoms AND every friction-dependent limit of the time law (timelaw.HeldPiece) read it from here.
+    Set it with IK_JAW_MU (the measured pad value goes into this one setting). Read at call time, never cached."""
+    return float(os.environ.get("IK_JAW_MU", JAW_MU_DEFAULT))
+
+
+def grip_n():
+    """THE squeeze force per pad (N) the time law's slip limits assume (IK_GRIP_N). In the sim the pad force is set by the gripper actuator (forcerange 1 N.m, hold command 0.05 rad
+    inside the contact); `scripts/grip_probe.py` measures the real contact normal force per pad. On the real arm it is set by the gripper servo's current limit (test T12)."""
+    return float(os.environ.get("IK_GRIP_N", GRIP_N_DEFAULT))
+
+
+GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
+JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
+
+
+SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
+SPRING_BEHIND, SPRING_ABOVE, SPRING_B, SPRING_C = 0.110, 0.040, 0.058, 0.025
+
+
+def _add_spring(spec):
+    """Shoulder gravity spring of the long arm as a spatial tendon: base post on the pan-rotating `shoulder` body 110 mm behind and
+    40 mm above the lift axis, eye on `upper_arm` 58 mm along the link and 25 mm off its back edge (src/robot/analysis/spring_validate.py)."""
+    m = spec.compile()
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    S = d.xpos[m.body("upper_arm").id].copy()
+    Aw = S + np.array([-SPRING_BEHIND, 0.0, SPRING_ABOVE])
+    Bw = S + np.array([-SPRING_C, 0.0, SPRING_B])
+
+    def loc(body, P):
+        bid = m.body(body).id
+        return d.xmat[bid].reshape(3, 3).T @ (P - d.xpos[bid])
+
+    sh = next(b for b in spec.bodies if b.name == "shoulder")
+    ua = next(b for b in spec.bodies if b.name == "upper_arm")
+    sh.add_site(name="spring_base", pos=list(loc("shoulder", Aw)), size=[0.003, 0, 0], group=3)
+    ua.add_site(name="spring_arm", pos=list(loc("upper_arm", Bw)), size=[0.003, 0, 0], group=3)
+    t = spec.add_tendon()
+    t.name = "shoulder_spring"
+    t.stiffness = [SPRING_K, 0.0, 0.0]
+    t.springlength = [0.0, SPRING_L0]
+    t.width = 0.002
+    t.wrap_site("spring_base")
+    t.wrap_site("spring_arm")
+    from . import springviz            # rendering only: hide MuJoCo's tendon tube (a floating arc when slack), add the print kit's post and ear
+    t.group = springviz.HIDE_GROUP
+    springviz.add_print_features(spec, m, d)
+
+
+def _tweak_arm(child, arm="short", mu=None, layout=None):
+    spec = child
+    a_ = arm_name(arm)
+    if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
+        _add_spring(spec)
+    for body in ("moving_jaw_so101_v1", "gripper"):
+        b = next(bb for bb in spec.bodies if bb.name == body)
+        for gm in b.geoms:
+            if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
+                gm.friction = [jaw_mu() if mu is None else float(mu), 0.08, 0.002]
+                gm.condim = 6
+                gm.priority = 1
+                gm.solref = [0.01, 1.0]
+    next(a for a in spec.actuators if a.name == "gripper").forcerange = [-1.0, 1.0]
+    for name in ARM_JOINTS:
+        j = next(j for j in spec.joints if j.name == name)
+        lo, hi = JOINT_RANGE[name]
+        j.range = [lo, hi]
+        a = next(a for a in spec.actuators if a.name == name)
+        a.ctrlrange = [lo, hi]
+        _ff = float(os.environ.get("IK_FORCE_FRAC", "1.0"))
+        a.forcerange = [-2.94 * _ff, 2.94 * _ff]
+        if os.environ.get("IK_SERVO") == "ff" and name != "gripper":      # #111: realistic soft position loop; the trajectory's inverse-dynamics torque is fed forward in arm.Servo.tick
+            _kp, _kv = float(os.environ.get("IK_SERVO_KP", "20.0")), float(os.environ.get("IK_SERVO_KV", "1.5"))
+            a.gainprm[0] = _kp
+            a.biasprm[1] = -_kp
+            a.biasprm[2] = -_kv          # real STS3215 12 V stall torque (the vendored model allowed 3.35); IK_FORCE_FRAC=0.8 makes 80 % of stall the hard ceiling of the executed motion
+    from . import wristcam
+    if wristcam.wrist_hw.enabled():          # IK_WRIST_HW=1: official hex-nut mount + camera module (visual + collision + mass) on every gripper
+        wristcam.wrist_hw.add(spec)
+    grip = next(b for b in spec.bodies if b.name == "gripper")
+    wc = grip.add_camera(name="wrist")
+    wc.pos = list(wristcam.W.mount_pose(wristcam.mount())[:3, 3])
+    Rm = wristcam.W.mount_pose(wristcam.mount())[:3, :3] * np.array([1, -1, -1])
+    qq = np.zeros(4)
+    mujoco.mju_mat2Quat(qq, Rm.flatten())
+    wc.quat = list(qq)
+    wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
+    # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
+    # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
+    # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
+    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
+        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "capsule":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
+
+
+def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
+    """-> (MjModel, meta). One arm per entry of layout.robots (names prefixed r0_, r1_). meta['piece_start'] maps body
+    name -> start square | None; meta['robots'][k] has the joint/actuator/body ids of robot k."""
+    apply_joint_limits(arm)
+    spec = mujoco.MjSpec()
+    spec.option.timestep = TIMESTEP
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
+    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
+    if layout.scene_tilt:                        # gravity along the ARM's own -z (the board is the tilted thing in the real frame)
+        spec.option.gravity = [float(v) for v in np.asarray(layout.scene_tilt, float).reshape(3, 3) @ np.array([0.0, 0.0, -9.81])]
+    W = spec.worldbody
+    L = layout
+    for k, (rx, ry, ryaw) in enumerate(L.robots):
+        child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
+        _tweak_arm(child, arm, jaw_mu_, L)
+        cb = next(b for b in child.bodies if b.name == "base")
+        q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
+        if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz
+            Rb = np.asarray(L.scene_tilt, float).reshape(3, 3) @ _rot_z(np.pi / 2 + np.deg2rad(ryaw))
+            q_base = np.zeros(4)
+            mujoco.mju_mat2Quat(q_base, Rb.flatten())
+            q_base = [float(v) for v in q_base]
+        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
+        fr.attach_body(cb, f"r{k}_", "")
+    spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
+    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
+    # ---- board -----------------------------------------------------------------------------
+    st = STYLES[style]
+    half = 4 * L.square + L.border
+    spec.add_material(name="m_slab", rgba=st["slab"])
+    spec.add_material(name="m_light", rgba=st["light"])
+    spec.add_material(name="m_dark", rgba=st["dark"])
+    bb = W.add_body(name="board", pos=[L.center[0], L.center[1], 0], quat=_quat_z(np.deg2rad(L.yaw_deg)))
+    bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, L.board_thick / 2],
+                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001])
+    if L.border_lip > 0 and L.border > 0:        # raised border: four strips around the playing area (collide with jaws/arm)
+        lip, bd, hp = L.border_lip, L.border, 4 * L.square
+        for nm, sz, ps in (("l", [bd / 2, half, lip / 2], [-(hp + bd / 2), 0, L.board_thick + lip / 2]),
+                           ("r", [bd / 2, half, lip / 2], [hp + bd / 2, 0, L.board_thick + lip / 2]),
+                           ("n", [hp, bd / 2, lip / 2], [0, -(hp + bd / 2), L.board_thick + lip / 2]),
+                           ("f", [hp, bd / 2, lip / 2], [0, hp + bd / 2, L.board_thick + lip / 2])):
+            bb.add_geom(name=f"lip_{nm}", type=mujoco.mjtGeom.mjGEOM_BOX, size=sz, pos=ps, material="m_slab", priority=1,
+                        friction=[0.6, 0.005, 0.0001])
+    for col in range(8):
+        for row in range(8):
+            f, r = 7 - col, 7 - row
+            light = (f + r) % 2 == 1
+            bb.add_geom(name=f"sq_{'abcdefgh'[f]}{r+1}", type=mujoco.mjtGeom.mjGEOM_BOX,
+                        size=[L.square / 2, L.square / 2, 0.0003],
+                        pos=[(col - 3.5) * L.square, (row - 3.5) * L.square, L.board_thick + 0.0003],
+                        material="m_light" if light else "m_dark", contype=0, conaffinity=0)
+    # ---- graveyard trays -----------------------------------------------------------------------
+    spec.add_material(name="m_tray", rgba=[0.25, 0.30, 0.34, 1])
+    spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
+    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects()):
+        W.add_geom(name=f"tray{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, L.board_thick / 2],
+                   pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
+    for k in range(len(L.robots)):
+        for idx, p in enumerate(L.tray_slots(k)):
+            W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],
+                       pos=[p[0], p[1], L.board_thick + 0.0003], material="m_slot", contype=0, conaffinity=0)
+    # ---- clock ---------------------------------------------------------------------------------
+    cx, cy = L.clock_center
+    sx, sy, sz = L.clock_size
+    cq = _quat_z(np.deg2rad(L.clock_yaw_deg))
+    spec.add_material(name="m_clock", rgba=[0.08, 0.08, 0.09, 1])
+    spec.add_material(name="m_btn_w", rgba=[0.92, 0.92, 0.9, 1])
+    spec.add_material(name="m_btn_b", rgba=[0.15, 0.15, 0.15, 1])
+    ry = np.deg2rad(L.clock_yaw_deg)
+    Rc = np.array([[np.cos(ry), -np.sin(ry)], [np.sin(ry), np.cos(ry)]])
+    ckb = W.add_body(name="clock", pos=[0, 0, 0])
+    ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
+                 pos=[cx, cy, sz / 2], material="m_clock", priority=1)
+    from . import clock as _clock          # slanted display head behind the clock (two seven-segment readouts) + the `clockcam` camera
+    _clock.add_display(spec, L)
+    bh = L.button_half
+    for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
+        bp = L.button_xy(who == "w") - np.array([cx, cy])
+        body = W.add_body(name=f"btn_{who}", pos=[cx + bp[0], cy + bp[1], sz], quat=cq)
+        body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
+                       range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
+        body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX,
+                      size=[bh, bh, L.button_protrude / 2], pos=[0, 0, L.button_protrude / 2], material=mat, mass=0.01,
+                      priority=1, friction=[1.0, 0.005, 0.0001])
+        spec.add_exclude(name=f"ex_{who}", bodyname1="clock", bodyname2=f"btn_{who}")
+    # ---- pieces ---------------------------------------------------------------------------------
+    start = {}
+    if with_pieces:
+        pset = L.piece_set
+        PR = PIECE_SETS[pset]
+        meshes = P.write_meshes(CACHE, L.piece_scale, pset)
+        for typ, m in meshes.items():
+            for i, f in enumerate(m["parts"]):
+                spec.add_mesh(name=f"{typ}_c{i}", file=str(f))
+            spec.add_mesh(name=f"{typ}_vis", file=str(m["visual"]))
+        spec.add_material(name="m_white", rgba=[0.93, 0.92, 0.88, 1])
+        spec.add_material(name="m_black", rgba=[0.12, 0.11, 0.11, 1])
+
+        def vol(pts):
+            return sum(np.pi * (p1[0] - p0[0]) / 3 * (p0[1] ** 2 + p0[1] * p1[1] + p1[1] ** 2)
+                       for p0, p1 in zip(pts[:-1], pts[1:]))
+
+        def add_piece(name, typ, color, pos):
+            m = meshes[typ]
+            b = W.add_body(name=name, pos=[pos[0], pos[1], pos[2] + 0.0003])
+            b.add_freejoint()
+            dens = m["mass"] / vol(m["pts"])
+            for i in range(len(m["parts"])):
+                b.add_geom(name=f"{name}_c{i}", type=mujoco.mjtGeom.mjGEOM_MESH, meshname=f"{typ}_c{i}",
+                           density=dens, rgba=[1, 1, 1, 0], group=3, friction=[0.6, 0.005, 0.0001],
+                           solref=[0.004, 1.0])
+            b.add_geom(name=f"{name}_vis", type=mujoco.mjtGeom.mjGEOM_MESH, meshname=f"{typ}_vis",
+                       material="m_white" if color else "m_black", contype=0, conaffinity=0, density=0)
+
+        counts = {}
+        for sq, pc in chess.Board().piece_map().items():
+            L_ = PIECE_NAMES[pc.symbol().upper()]
+            let = pc.symbol().upper()
+            k = counts.get((pc.color, let), 0)
+            counts[(pc.color, let)] = k + 1
+            name = piece_body_name(pc.color, let, k)
+            sqn = chess.square_name(sq)
+            add_piece(name, L_, pc.color, L.square_xyz(sqn))
+            start[name] = sqn
+        for color in (chess.WHITE, chess.BLACK):
+            name = piece_body_name(color, "Q", 1)       # the spare queen, slot 0 of its robot's tray
+            rk, si = L.spare_slot(color)
+            add_piece(name, "queen", color, L.tray_slot(rk, si))
+            start[name] = None
+    # ---- cameras / light ------------------------------------------------------------------------
+    c0 = np.array([L.center[0], L.center[1], 0.0])
+    # robot-side obliquely-looking "overhead" camera (66 deg elevation, as on the real rig) and the diagonal camera,
+    # both placed relative to the board centre
+    from .cams import diag_pose, overhead_pose
+    ov = overhead_pose(L, arm)
+    _camera(W, "overhead", ov[0], ov[1], ov[2])
+    _camera(W, "diag", *diag_pose(L)[:2], diag_pose(L)[2])
+    _camera(W, "top", c0 + [0.0, 0.0, 0.62], c0 + [0.0, 0.0001, 0.0], 48)
+    _camera(W, "view", c0 + [0.0, -0.45, 0.34], c0 + [0.0, 0.0, 0.02], 55)
+    _camera(W, "view2", c0 + [0.46, -0.13, 0.26], c0 + [0.02, -0.04, 0.02], 45)
+    k_ = 4 * L.square - 0.16                      # grow the view with the board
+    _camera(W, "threeq", c0 + [-0.55 - 1.2 * k_, -0.26 - 0.4 * k_, 0.40 + 1.0 * k_], c0 + [0.0, 0.0, 0.05], 50)   # 3/4 view from the side, both arms in view
+    W.add_light(name="sun", pos=[0.3, 0.0, 1.2], dir=[-0.2, 0.15, -1], diffuse=[0.62, 0.62, 0.62],
+                specular=[0.10, 0.10, 0.10], castshadow=False)
+    W.add_light(name="fill", pos=[-0.4, 0.1, 0.8], dir=[0.4, 0.1, -0.8], diffuse=[0.28, 0.28, 0.28],
+                castshadow=False)
+    from . import envscene
+    if envscene.enabled():
+        envscene.apply(spec, L)
+    pc = os.environ.get("IK_PIECE_COLOURS")      # test hook: "r,g,b;r,g,b" (white set; black set) overrides the piece colours, e.g. for the wrist-locator robustness runs
+    if pc and with_pieces:
+        for nm, c in zip(("m_white", "m_black"), pc.split(";")):
+            next(m_ for m_ in spec.materials if m_.name == nm).rgba = [float(x) for x in c.split(",")] + [1.0]
+    spec.visual.global_.offwidth = max(cam_w, 1280)
+    spec.visual.global_.offheight = max(cam_h, 720)
+    model = spec.compile()
+    robots = []
+    for k in range(len(L.robots)):
+        pf = f"r{k}_"
+        names = ARM_JOINTS + ["gripper"]
+        robots.append(dict(prefix=pf, qadr=[model.joint(pf + n).qposadr[0] for n in names],
+                           vadr=[model.joint(pf + n).dofadr[0] for n in names],
+                           act=[model.actuator(pf + n).id for n in names],
+                           gbody=model.body(pf + "gripper").id, jbody=model.body(pf + "moving_jaw_so101_v1").id,
+                           site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
+                           shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist"))
+    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
+    return model, meta

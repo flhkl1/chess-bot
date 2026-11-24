@@ -1,0 +1,1 @@
+Same scene rasterised at 640 to 3840 px wide with 10 % random boundary-pixel flips (segmentation edge noise). Geometry, not pixels, limits the fit above ~960 px: the remaining error is the shape model (13-27 radius nodes) and the part of the silhouette no camera sees.

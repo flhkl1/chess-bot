@@ -1,0 +1,18 @@
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+PLACES 1 [{'piece': 'w_K_0', 'err_in_jaws_mm': 5.0, 'err_released_mm': 9.7, 'tilt': 0, 'yaw_deg': 260.0}, {'piece': 'w_R_1', 'err_in_jaws_mm': 0.9, 'err_released_mm': 1.4, 'tilt': 0, 'yaw_deg': 80.0}]
+RUN O-O w seed 1: ok=True retries=0  err_king=15.7 err_rook=1.4 adjusts=0 rook_refine(shift mm, score, applied)=[([-7.9, 7.8], 0.56, True)]
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+PLACES 2 [{'piece': 'w_K_0', 'err_in_jaws_mm': 4.7, 'err_released_mm': 8.6, 'tilt': 0, 'yaw_deg': 10.0}, {'piece': 'w_R_1', 'err_in_jaws_mm': 1.2, 'err_released_mm': 3.3, 'tilt': 0, 'yaw_deg': 80.0}]
+RUN O-O w seed 2: ok=True retries=0  err_king=15.8 err_rook=3.3 adjusts=0 rook_refine(shift mm, score, applied)=[([-12.1, -8.8], 0.53, 'replan')]
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1313/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+PLACES 3 [{'piece': 'w_K_0', 'err_in_jaws_mm': 5.8, 'err_released_mm': 9.4, 'tilt': 0, 'yaw_deg': 310.0}, {'piece': 'w_R_1', 'err_in_jaws_mm': 5.3, 'err_released_mm': 2.8, 'tilt': 0, 'yaw_deg': 260.0}]
+RUN O-O w seed 3: ok=True retries=1  err_king=17.5 err_rook=2.5 adjusts=0 rook_refine(shift mm, score, applied)=[([-3.0, -3.0], 0.72, True)]
