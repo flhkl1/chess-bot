@@ -58,11 +58,61 @@ def post(sha, state, desc):
     print(f"[{CONTEXT}] {state}: {desc}", flush=True)
 
 
+class DibsUnavailable(Exception):
+    pass
+
+
+def active_shas(run=None):
+    """Short shas (8 hex) of commits with a QUEUED or RUNNING local-CI dibs job (`localci-<sha8>-s<i>`), from `dibs queue --json` (NOT --all: that lists everything finished in the last day, so every recent gate would look
+    active and its checkout would never be removed). Raises DibsUnavailable on a non-zero exit, output that is not the expected JSON, or missing keys: the caller must then clean NOTHING (failing open would delete the
+    checkouts of running gates)."""
+    r = (run or subprocess.run)(["dibs", "queue", "--json"], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise DibsUnavailable(f"dibs queue --json exited {r.returncode}: {(r.stderr or '')[:100]}")
+    try:
+        jobs = json.loads(r.stdout)["jobs"]
+        names = [j["name"] for j in jobs if j["state"] in ("queued", "running")]
+    except (ValueError, KeyError, TypeError) as e:
+        raise DibsUnavailable(f"unexpected dibs queue output: {type(e).__name__}: {e}")
+    return set(re.findall(r"localci-([0-9a-f]{8})-s\d", " ".join(names)))
+
+
+def stale_dirs(base, active, min_age_s=900, now=None):
+    """Throwaway checkouts under `base` that no queued or running job needs: left behind by a runner that was killed (laptop sleep, Ctrl-C, crash). Directories younger than `min_age_s` are spared: a
+    concurrent run is still between its checkout and its dibs submit and has no job yet. Pure function (unit-tested)."""
+    import time
+    base = Path(base)
+    if not base.exists():
+        return []
+    now = time.time() if now is None else now
+    return sorted(d for d in base.iterdir() if d.is_dir() and d.name != "logs" and d.name[:8] not in active and now - d.stat().st_mtime > min_age_s)
+
+
+def cleanup_stale(base=BASE, active=None, repo=HERE):
+    """Remove stale throwaway worktrees (~930 MB each) and prune. Returns the removed paths. Logs are never touched."""
+    removed = []
+    if active is None:
+        try:
+            active = active_shas()
+        except DibsUnavailable as e:
+            print(f"cleanup skipped (cannot tell which checkouts running jobs need): {e}", flush=True)
+            return removed
+    for d in stale_dirs(base, active):
+        sh("git", "worktree", "remove", "--force", str(d), cwd=repo, check=False)
+        shutil.rmtree(d, ignore_errors=True)
+        removed.append(str(d))
+    sh("git", "worktree", "prune", cwd=repo, check=False)
+    return removed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ref")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
+    gone = cleanup_stale()
+    if gone:
+        print(f"removed {len(gone)} stale throwaway checkout(s): {', '.join(Path(g).name for g in gone)}", flush=True)
     sha = resolve(a.ref)
     short = sha[:12]
     st = existing_status(sha)
