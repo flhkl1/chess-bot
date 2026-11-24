@@ -161,6 +161,14 @@ class SimWorld:
     def snapshot(self):
         return {n: (self.pos(n), self.tilt_deg(n)) for n in self.names}
 
+    def square_of(self, n):
+        """The board square body `n` actually stands on (from its position now), or None when it is off the board (tray, hand, floor). THE accessor for 'where is this piece':
+        `meta["piece_start"]` is the build-time start position only, and `where[n]` is the bookkeeping of the last scatter/setup/move."""
+        p = self.pos(n)
+        if p[2] < self.L.board_top - 0.004 or p[2] > self.L.board_top + 0.02:
+            return None
+        return self.L.square_of_xy(p[:2])
+
     def truth_squares(self):
         """{square: piece name} from ground truth (pieces resting on the board)."""
         out = {}
@@ -218,13 +226,27 @@ def _setup(self, board: "chess.Board", frac=None):
     used, sq2name, placed = set(), {}, []
     th = np.deg2rad(self.L.yaw_deg)
     R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    # Names: a body that stands on its own start square in `board` keeps that square (so for the start position every name sits where meta["piece_start"] says,
+    # which consumers rely on); the remaining pieces take the first unused body of their colour and type. (Before, names were handed out in square order and the
+    # start position came out mirrored along the files against piece_start: w_P_3 labelled e2, standing on d2.)
+    start_name = {sqn_: n_ for n_, sqn_ in self.meta["piece_start"].items() if sqn_ is not None}
+    assign = {}
+    for sq, pc in board.piece_map().items():
+        n_ = start_name.get(_c.square_name(sq))
+        if n_ is not None and (self.white[n_], self.typ[n_]) == (pc.color, pc.symbol().upper()):
+            assign[sq] = n_
+    taken = set(assign.values())
     for sq, pc in sorted(board.piece_map().items()):
+        if sq in assign:
+            continue
         key = (pc.color, pc.symbol().upper())
-        n = next((x for x in pool[key] if x not in used), None)
-        if n is None and pc.symbol().upper() == "Q":
-            n = None
-        if n is None:
+        n_ = next((x for x in pool[key] if x not in taken), None)
+        if n_ is None:
             raise RuntimeError(f"no spare {key} body (more than 2 queens of a colour)")
+        assign[sq] = n_
+        taken.add(n_)
+    for sq, pc in sorted(board.piece_map().items()):
+        n = assign[sq]
         used.add(n)
         sqn = _c.square_name(sq)
         c = self.L.square_xy(sqn)
