@@ -144,11 +144,14 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
     from ik_chess.motion import Skills
     w = build_world(pset, arm, seed, near_gap)
     L = w.L
-    cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_") and w.meta["piece_start"].get(n)]          # spare pieces (a second queen in the tray) have no start square
+    # the REAL start square of each piece comes from where it stands (L.square_of_xy), never from meta["piece_start"]: that label is mirrored along the files in this layout (w_P_3 is labelled e2 but stands on d2),
+    # so putting a piece back on its labelled square dropped it onto its neighbour (every sweep before this fix tested a pawn overlapping another one)
+    real_sq = {n: L.square_of_xy(w.pos(n)[:2]) for n in w.names if n.startswith("w_" + TYPES[typ] + "_") and w.meta["piece_start"].get(n)}
+    cands = [n for n, q in real_sq.items() if q]          # spare pieces (a second queen in the tray) have no start square
     # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept
-    dist = lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5)          # noqa: E731
+    dist = lambda n: abs("abcdefgh".index(real_sq[n][0]) - 3.5)          # noqa: E731
     name = (min if where == "centre" else max)(cands, key=dist)
-    start_sq = w.meta["piece_start"][name]
+    start_sq = real_sq[name]
     rng = np.random.default_rng(seed)
 
     def fresh(bias):
