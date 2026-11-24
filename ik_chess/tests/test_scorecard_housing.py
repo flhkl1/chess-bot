@@ -121,3 +121,44 @@ def test_the_press_pose_keeps_the_camera_housing_out_of_the_pieces():
     finally:
         A.LO[3], A.HI[3] = lo3, hi3
         os.environ.pop("IK_WRIST_HW", None)
+
+
+def test_scorecard_stock_first_move_streams_in_range_and_never_touches_the_clock():
+    """#258 and #256, from the scorecard cell stock arm / team27 / measured set / white's first move Na3 (seed 1, start scatter 0.1): every command sent to the servos during the move and the clock press must be
+    inside the joint range (the stream was up to 0.43 deg beyond the wrist-roll stop, #258), and no arm geom may touch the clock body deeper than the 0.2 mm collision gate (the press grazed it by
+    0.26-0.35 mm before #240, #256: kept as a regression test)."""
+    import matrix_check as MC
+    import scorecard as SC
+    from ik_chess import arm as A
+    from ik_chess.clock import ChessClock, TimeControl
+    from ik_chess.motion import Skills
+    from ik_chess.player import Player
+    from ik_chess.vision import Refiner
+    from ik_chess.world import SimWorld
+    wrist = SC.default_wrist("stock")
+    os.environ.pop("IK_WRIST_HW", None)
+    lo3, hi3 = A.LO[3], A.HI[3]
+    A.LO[3] += np.deg2rad(MC.WRIST_MARGIN_DEG)
+    A.HI[3] -= np.deg2rad(MC.WRIST_MARGIN_DEG)
+    try:
+        L = SC.make_layout("stock", "team27", MC.resolve_set("measured"), SC.NEAR_GAP[("stock", "team27")], SC.RISER_MM.get(("stock", "team27"), 5.5) * 1e-3, wrist)
+        w = SimWorld(L, seed=1, arm=MC.ARMS["stock"], offset_frac=0.10, knight_tidy=True)
+        w.reset_arms()
+        mos = [Skills(w, k, log=None) for k in range(2)]
+        for mo_ in mos:
+            mo_.tilts = tuple(t for t in mo_.tilts if abs(t) <= 15.0)
+        pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=1))
+        pl.adjust = False
+        board = chess.Board()
+        pl.reset(board)
+        ChessClock(w, TimeControl(1500.0, 10.0))
+        tap = SC.Tap(w, mos)
+        tap.begin_ply({pl.sq2name.get("b1")})
+        res, _ = pl.play_with_retries(board, chess.Move.from_uci("b1a3"), 3)
+        st = tap.end_ply()
+        assert res.ok, (res.phase, res.why)
+        assert st["joint_limit"] == [], f"commands left the joint range: {st['joint_limit']}"
+        clock = [c for c in st["collisions"] if c["cat"] == "clock"]
+        assert clock == [], f"the arm touched the clock: {clock}"
+    finally:
+        A.LO[3], A.HI[3] = lo3, hi3
