@@ -112,6 +112,15 @@ def run(sp):
                    robot=list(L.robots[0]), clock=list(L.clock_center), timeline=timeline), open(out / f"{sp['name']}.json", "w"), default=float)
 
 
+if len(spec_all) > 1 and not os.environ.get("ONE_SPEC"):
+    # one process per case: MuJoCo worlds are not fully freed within a process (peak RAM grew to 4 GB over 24 cases)
+    import subprocess, tempfile
+    for sp in spec_all:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump([sp], f)
+        subprocess.run([sys.executable, __file__, str(root), str(out), f.name], env=dict(os.environ, ONE_SPEC="1"))
+        os.unlink(f.name)
+    sys.exit(0)
 for sp in spec_all:
     try:
         run(sp)
