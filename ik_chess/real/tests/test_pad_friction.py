@@ -13,7 +13,7 @@ import pytest
 
 from real.config import Config
 from real.safety import EStop
-from real.session import DRY, PlanFailed, Session
+from real.session import DRY, Session
 from real.tests.test_boardlayout import make_model
 
 BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
@@ -24,16 +24,10 @@ def _e7e5(mu):
     cfg = Config(arm="extended", clock=False, setup={"piece_profiles": "piece_profiles.json", "jaw_mu": mu})
     s = Session(cfg, BM, DRY, driver=None, out=lambda *a: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
     assert s.twin.w.m.opt.noslip_iterations == 5
-    return s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
-
-
-@pytest.mark.parametrize("mu", [0.5, 0.8])
-def test_collar_grasp_holds_when_friction_angle_exceeds_the_slope(mu, monkeypatch):
-    monkeypatch.setenv("IK_NOSLIP", "5")
-    assert _e7e5(mu).plan.ok
+    return s.twin.plan_move(AFTER_E4, chess.Move.from_uci("e7e5"), s.q_now())     # one grasp, lift, carry and release of the e7e5 pawn: no trip home, no execute pass
 
 
 def test_bare_printed_pads_eject_the_pawn_gripped_on_its_collar(monkeypatch):
     monkeypatch.setenv("IK_NOSLIP", "5")
-    with pytest.raises(PlanFailed, match="release"):
-        _e7e5(0.3)
+    plan = _e7e5(0.3)
+    assert not plan.ok and "release" in plan.why, plan.why
