@@ -18,6 +18,24 @@ def parse(name):
 def cls_map(cats):
     m = {c['id']: parse(c['name']) for c in cats}; ids = [v for v in m.values() if v]
     return m if len(set(ids)) == 12 and len(ids) == 12 else None
+def load_rfyolo(root):
+    import yaml
+    y = yaml.safe_load(open(f'{root}/data.yaml')); names = y['names']; names = [names[k] for k in sorted(names)] if isinstance(names, dict) else names
+    cmap = cls_map([dict(id=i, name=n) for i, n in enumerate(names)])
+    if cmap is None: raise SystemExit(f'{root}: class names do not map to 12 pieces: {[n[:20] for n in names]}')
+    import cv2
+    for split in ('train', 'valid', 'test'):
+        for p in sorted(glob.glob(f'{root}/{split}/images/*.jpg')):
+            im = cv2.imread(p); H, W = im.shape[:2]; lab = p.replace('/images/', '/labels/')[:-4] + '.txt'; boxes = []
+            if os.path.exists(lab):
+                for ln in open(lab):
+                    t = ln.split()
+                    if len(t) >= 5:
+                        c, xc, yc, w, h = int(t[0]), *map(float, t[1:5]); boxes.append((cmap.get(c), (xc - w / 2) * W, (yc - h / 2) * H, (xc + w / 2) * W, (yc + h / 2) * H))
+            orig = os.path.basename(p).split('_jpg.rf.')[0]
+            yield dict(id=f"rf_{os.path.basename(root)[:18]}_{orig[:14]}", group=orig, jpg=open(p, 'rb').read(), boxes=boxes, orig_split=split)
+def load_rfauto(root):
+    return load_rfcoco(root) if os.path.exists(f'{root}/train/_annotations.coco.json') else load_rfyolo(root)
 def load_rfcoco(root):
     cmap = None
     for split in ('train', 'valid', 'test'):

@@ -18,7 +18,7 @@ while queue:
         r = get(dict(action='query', list='categorymembers', cmtitle=c, cmlimit=500, cmtype='file|subcat', **cont)); time.sleep(0.8)
         if not r: break
         for m in r['query']['categorymembers']:
-            if m['ns'] == 14 and d < 2 and len(cats) < 220: queue.append((m['title'], d + 1))
+            if m['ns'] == 14 and d < 1 and len(cats) + len(queue) < 260: queue.append((m['title'], d + 1))
             elif m['ns'] == 6 and re.search(r'\.jpe?g$', m['title'], re.I): files[m['pageid']] = m['title']
         if 'continue' not in r: break
         cont = r['continue']
