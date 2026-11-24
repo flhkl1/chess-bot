@@ -82,6 +82,9 @@ def held_offset(piece_pos, tcp, R):
 
 
 def build_world(pset, arm="long", seed=5, near_gap=None):
+    if pset == "measured":                       # the team's measured set (calib/piece_profiles.json) at its absolute size: the REAL-ANCHOR set (real arm: 28 mm pawn gripped cleanly at TCP 17.5 mm)
+        from ik_chess.geometry import register_piece_profiles
+        pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
     sq = {"long": 0.057, "extended": 0.040, "stock": 0.030}.get(arm, 0.057)
