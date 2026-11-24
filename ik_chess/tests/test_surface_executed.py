@@ -60,6 +60,8 @@ def _play(kind, uci, aware, seed=4):
         ok, why, touches = False, ("exception", repr(e)[:120]), {}
     p = w.pos(name)
     tgt = L.square_xy(uci[2:])
+    import gc
+    gc.collect()                                          # a world is ~300 MB and is not freed without it (sim-tests' leak audit)
     if not ok:
         print(f"--- planner log tail ({kind} {uci} aware={aware}) ---\n" + "\n".join(l[:220] for l in logs[-30:]))
     return dict(ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
