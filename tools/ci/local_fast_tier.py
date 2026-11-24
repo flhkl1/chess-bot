@@ -64,13 +64,34 @@ def shard_mem(mem_map, i, env=None):
     return env.get("LOCALCI_MEM") or mem_map.get(str(i), mem_map.get("default", "3G"))
 
 
+DOC_EXT = (".md", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".pdf")
+
+
+def docs_only(paths):
+    """True when the diff touches ONLY docs or data: `.beads/**`, any `*.md`, and text or images under `docs/`. A code file anywhere, a `.py`/`.sh`/`.json`... under docs/, or an empty diff is NOT docs-only
+    (the full gate runs). Pure function (unit-tested)."""
+    paths = [p for p in paths if p.strip()]
+    if not paths:
+        return False
+
+    def ok(p):
+        low = p.lower()
+        return p.startswith(".beads/") or low.endswith(".md") or (p.startswith("docs/") and low.endswith(DOC_EXT))
+    return all(ok(p) for p in paths)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ref")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--force-full", action="store_true", help="run the full gate even for a docs/data-only diff")
     a = ap.parse_args()
     sha = resolve(a.ref)
     short = sha[:12]
+    changed = sh("git", "diff", "--name-only", f"origin/main...{sha}", cwd=HERE, check=False).stdout.split("\n")
+    if docs_only(changed) and not a.force_full:
+        post(sha, "success", "docs/data only: no code changed, tests skipped")
+        return 0
     st = existing_status(sha)
     if st and not a.force:
         age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(st["updated_at"].replace("Z", "+00:00"))
