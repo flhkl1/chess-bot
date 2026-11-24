@@ -67,9 +67,9 @@ for r in json.load(open(os.path.join(a.dir, "rows.json"))):
                           "fen_like": "".join(L[x] if x else "." for x in pr), "pred": pr.tolist(), "gray": square_gray(im, c4).tolist()})
         out["reads"] = reads
         if a.orient and all("pred" in x for x in reads):
-            w = np.array(json.load(open(a.orient))["weights_parity_layout"])
+            ow = np.array(json.load(open(a.orient))["weights_parity_layout"])
             F = OR.features(np.array([x["gray"] for x in reads]), np.array([x["pred"] for x in reads]))
-            p = OR.orientation_probs(F, w)
+            p = OR.orientation_probs(F, ow)
             oc, best = OR.oriented_conf([x["board_conf"] for x in reads], [x["pred"] for x in reads], p)
             out["orientation_probs"], out["oriented_conf"], out["best_rotation"] = p.tolist(), oc.tolist(), best
         out["max_board_conf"] = max((x.get("board_conf", 0) for x in reads), default=0)
