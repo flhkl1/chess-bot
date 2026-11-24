@@ -90,6 +90,8 @@ def main():
             row = dict(move=name, uci=uci, raise_mm=a.raise_mm, ok=False, phase="exception", why=repr(e)[:200], wall_s=round(time.time() - t0))
         rows.append(row)
         print(json.dumps(row), flush=True)
+        if hasattr(mo, "close"):
+            mo.close()                                              # unregister the hooks (the leak fixed by #218)
         del w, mo, pl
     Path(a.out).write_text(json.dumps(rows, indent=1))
 
