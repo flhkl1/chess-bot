@@ -15,7 +15,7 @@ import pytest
 
 from real import play as G
 from real.config import Config
-from real.session import DRY, Session
+from real.session import DRY, PlanFailed, Session
 from real.safety import EStop
 from real.tests.test_boardlayout import make_model
 from real.tests.test_twin import HOUSING, REST_DEG, T_GRIPPER_CAM
@@ -48,7 +48,11 @@ def game_run(tmp_path_factory):
     robot_move = s.robot_move
 
     def spy(board, mv, **kw):
-        rep = robot_move(board, mv, **kw)
+        try:
+            rep = robot_move(board, mv, **kw)
+        except PlanFailed as e:                        # a failed plan is a recorded failure with its reason, not a missing entry (#206)
+            plans.append((board.san(mv), SimpleNamespace(ok=False, why=str(e), failed=True)))
+            raise
         plans.append((board.san(mv), rep.plan))
         return rep
     s.robot_move = spy
@@ -69,8 +73,8 @@ def game_run(tmp_path_factory):
 
 def test_the_whole_line_is_played_and_every_robot_move_is_planned(game_run):
     s, g, plans = game_run
-    assert [san for san, _ in plans] == [san for i, san in enumerate(LINE) if i % 2 == 1]
     assert all(p.ok for _, p in plans), [(n, p.why) for n, p in plans if not p.ok]
+    assert [san for san, _ in plans] == [san for i, san in enumerate(LINE) if i % 2 == 1]
     assert [m.uci() for m in g.board.move_stack][:len(LINE)] == [chess.Board().parse_san(LINE[0]).uci()] + [m.uci() for m in g.board.move_stack][1:len(LINE)]
     assert len(g.board.move_stack) == len(LINE)
 

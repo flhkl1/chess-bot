@@ -31,6 +31,19 @@ def budget():
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def minutes(est):
+    """'51m' / '2h' / '1h30m' -> minutes."""
+    m = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?", est.strip())
+    if not m or not any(m.groups()):
+        raise ValueError(f"bad dibs estimate {est!r}")
+    return int(m.group(1) or 0) * 60 + int(m.group(2) or 0)
+
+
+def file_timeout(f):
+    """Kill timeout (s) for one test file: twice its dibs estimate, never below 3000 s. A flat 3000 s killed test_known_failures (#208)."""
+    return max(3000, 2 * 60 * minutes(budget().get(f, {}).get("est", "10m")))
+
+
 def dibs_submit(name, mem, est, cmd, out_file, cpus=1, priority=4):
     r = subprocess.run(["dibs", "submit", "--cpus", str(cpus), "--mem", mem, "--time", est, "--priority", str(priority),
                         "--name", name, "-o", str(out_file), "--", *cmd], capture_output=True, text=True, cwd=ROOT)
@@ -50,7 +63,7 @@ def run(a):
     for f in files:
         tag = f.replace("/", "__")[:-3]
         mem = bud.get(f, {}).get("mem", "4G")
-        cmd = [*env, a.python, "ci/profile_files.py", str(out / f"{tag}.json"), "--python", a.python, "--timeout", "3000", f]
+        cmd = [*env, a.python, "ci/profile_files.py", str(out / f"{tag}.json"), "--python", a.python, "--timeout", str(file_timeout(f)), f]
         jobs.append(dict(kind="tests", name=f, tag=tag, result=out / f"{tag}.json", log=out / f"{tag}.log",
                          id=dibs_submit("heavy-" + tag[-40:], mem, bud.get(f, {}).get("est", "10m"), cmd, out / f"{tag}.log", priority=a.priority)))
     for name, pgn, extra, est, mem in GAMES:
