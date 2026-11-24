@@ -21,7 +21,9 @@ def load(path, base_mm=None):
     J["carriage"]["plate_z"] = [z - dz for z in J["carriage"]["plate_z"]]
     J["carriage"]["belt_z"] -= dz
     d = J["drag_chain"]
-    d["shelf_top_z"] -= dz; d["chain_z"] = [z - dz for z in d["chain_z"]]
+    if "shelf" in d:
+        d["shelf"]["z_top"] -= dz
+        d["lane_fixed_z"] = [z - dz for z in d["lane_fixed_z"]]; d["lane_moving_z"] = [z - dz for z in d["lane_moving_z"]]; d["loop_top_z"] -= dz
     for c in J["clocks"]:
         c["z0"] -= dz
     return J

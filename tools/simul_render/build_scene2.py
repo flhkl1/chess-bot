@@ -232,10 +232,7 @@ def main():
     LY.build_carriage(J, M, car, STL, VAR)
     ypan = (J["carriage"].get("pan_axis", [0, J["carriage"].get("belt_y", 762.0)])[1]) * 0.001
     car_y = ypan
-    chain = None
-    ch = rig["chain"]
-    lane = 0.057
-    chain = LY.Chain(ch, M, ch["y_fixed"] - lane if VAR != "R" else ch["y_fixed"] - lane)
+    chain = LY.Chain(rig["chain"], M)
     world = bpy.data.objects.new("world", None); bpy.context.scene.collection.objects.link(world); world.location = (0, 0, ZT)
     sc = bpy.context.scene
     lights_world()

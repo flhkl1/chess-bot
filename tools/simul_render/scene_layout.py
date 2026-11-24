@@ -59,6 +59,10 @@ def clock_body(name, c, M):
         cyl(f"{name}_pad{k}", 0.011, 0.001, (bx * mm, by * mm, z0 + h - 0.0005), M["rubber"], seg=24, bevel=0)
 
 
+def VAR_IS_R(J):
+    return "trough" in J["drag_chain"]
+
+
 def build_rig(J, M, stl_dir, variant):
     z_tab = J["heights_z"]["table_top"] * mm
     for t in J["tables"]:
@@ -102,16 +106,29 @@ def build_rig(J, M, stl_dir, variant):
         yv = s_["y"] * mm
         box(f"endsw{k}", (0.020, 0.010, 0.010), (s_["x"] * mm, yv - 0.005, bm["z1"] * mm - 0.012), M["pla_black"], bevel=0.0008)
         cyl(f"endroller{k}", 0.004, 0.004, (s_["x"] * mm, yv - 0.012, bm["z1"] * mm - 0.012), M["steel"], axis="Y", seg=16, bevel=0)
-    # drag-chain shelf (plain angle) along the beam's chain side, from the JSON
+    # drag chain support and the chain's lanes (JSON drag_chain; R: off-table trough, B: vertical loop on a shelf)
     dc = J["drag_chain"]
-    cy0, cy1 = dc["chain_y"][0] * mm, dc["chain_y"][1] * mm
-    side = -1 if cy1 * 1.0 <= bm["y0"] * mm + 1e-6 else 1                       # chain is on the low-y side of the beam
-    sx0, sx1 = bm["x0"] * mm + 0.05, bm["x1"] * mm - 0.05
-    yface = bm["y0"] * mm
-    box("shelf_h", (sx1 - sx0, 0.060, 0.003), ((sx0 + sx1) / 2, yface - 0.030, dc["shelf_top_z"] * mm - 0.0015), M["alu"], bevel=0.0004)
-    box("shelf_v", (sx1 - sx0, 0.003, 0.040), ((sx0 + sx1) / 2, yface - 0.0015, dc["shelf_top_z"] * mm - 0.020), M["alu"], bevel=0.0004)
-    out["chain"] = dict(y_fixed=(cy0 + cy1) / 2, z0=dc["shelf_top_z"] * mm, h=(dc["chain_z"][1] - dc["chain_z"][0]) * mm, w=(cy1 - cy0) * mm / mm,
-                        x_fix=dc["fixed_end_x"] * mm, length=2.3 if variant == "R" else 1.3)
+    if VAR_IS_R(J):
+        tr = dc["trough"]; zt = tr["z_top"] * mm
+        x0, x1 = J["rails"]["x0"] * mm, J["rails"]["x1"] * mm
+        yc_, wy = (tr["y"][0] + tr["y"][1]) / 2 * mm, (tr["y"][1] - tr["y"][0]) * mm
+        box("trough_floor", (x1 - x0, wy, 0.004), ((x0 + x1) / 2, yc_, zt - 0.002), M["alu"], bevel=0.0005)
+        box("trough_lip_out", (x1 - x0, 0.003, 0.012), ((x0 + x1) / 2, tr["y"][0] * mm + 0.0015, zt + 0.004), M["alu"], bevel=0.0004)
+        for k, xb in enumerate((x0 + 0.35 * (x1 - x0), x0 + 0.65 * (x1 - x0))):          # two edge brackets clamped to the near table edge
+            box(f"trbr_arm{k}", (0.030, 0.150, 0.006), (xb, -0.035, z_tab - 0.050), M["alu"], bevel=0.0008)
+            box(f"trbr_up{k}", (0.030, 0.006, 0.050), (xb, tr["y"][0] * mm + 0.003, z_tab - 0.025), M["alu"], bevel=0.0008)
+            box(f"trbr_in{k}", (0.030, 0.006, 0.040), (xb, 0.036, z_tab - 0.030), M["alu"], bevel=0.0008)
+            cyl(f"trbr_scr{k}", 0.0045, 0.024, (xb, 0.0, z_tab - 0.050 + 0.0), M["steel"], seg=12, bevel=0)
+        out["chain"] = dict(plane="xy", x_fix=dc["fixed_end_x"] * mm, length=2.3, lane_f=dc["lane_fixed"]["y_centre"] * mm, lane_m=dc["lane_moving"]["y_centre"] * mm,
+                            other=zt + dc["chain_height_mm"] * mm / 2, thick=dc["lane_fixed"]["thickness_mm"] * mm, size_other=dc["chain_height_mm"] * mm)
+    else:
+        sh = dc["shelf"]; zt = sh["z_top"] * mm
+        sx0, sx1 = J["beam"]["x0"] * mm + 0.05, J["beam"]["x1"] * mm - 0.05
+        box("shelf_h", (sx1 - sx0, (sh["y"][1] - sh["y"][0]) * mm, 0.004), ((sx0 + sx1) / 2, (sh["y"][0] + sh["y"][1]) / 2 * mm, zt - 0.002), M["alu"], bevel=0.0005)
+        box("shelf_v", (sx1 - sx0, 0.004, 0.040), ((sx0 + sx1) / 2, J["beam"]["y0"] * mm - 0.002, zt - 0.020), M["alu"], bevel=0.0005)
+        zf = dc["lane_fixed_z"]; zm = dc["lane_moving_z"]
+        out["chain"] = dict(plane="xz", x_fix=dc["fixed_end_x"] * mm, length=1.3, lane_f=(zf[0] + zf[1]) / 2 * mm, lane_m=(zm[0] + zm[1]) / 2 * mm,
+                            other=(dc["chain_y"][0] + dc["chain_y"][1]) / 2 * mm, thick=(zf[1] - zf[0]) * mm, size_other=(dc["chain_y"][1] - dc["chain_y"][0]) * mm)
     # clocks (bodies)
     for c in J["clocks"]:
         clock_body(f"clock_{c['board']}", c, M)
@@ -165,42 +182,55 @@ def build_carriage(J, M, parent, stl_dir, variant):
     # end-stop flag on the plate's near edge at dx = 0
     ymin = -0.095 if variant == "R" else -0.080
     import_stl(stl_dir / "endstop_flag.stl", "endstop_flag", M["pla_orange"], loc=(-0.020, ymin - 0.001, z1), parent=parent)
+    dc = J["drag_chain"]
+    if VAR_IS_R(J):                                   # flat-bar bridge arm from the plate rear edge, over the clamps, down to the moving lane
+        ym = dc["lane_moving"]["y_centre"] * mm - cb["pan_axis"][1] * mm
+        ztop = z1 + 0.003
+        zlane = dc["trough"]["z_top"] * mm + dc["chain_height_mm"] * mm
+        box("bridge_h", (0.030, abs(ym - (-0.095)) + 0.030, 0.006), (0, (ym - 0.095) / 2 - 0.0, ztop), M["alu"], bevel=0.0007, parent=parent)
+        box("bridge_v", (0.030, 0.006, ztop - zlane), (0, ym, (ztop + zlane) / 2), M["alu"], bevel=0.0007, parent=parent)
+    else:                                             # bracket on the plate edge at seam-55, z about the plate
+        box("chain_bracket", (0.030, 0.012, 0.040), (0, -0.055 - 0.006, z0 - 0.004), M["alu"], bevel=0.0007, parent=parent)
     return parent
 
 
 # ---- animated drag chain ------------------------------------------------------------------------------------------------
 class Chain:
-    """Plan-view U of links on the shelf. Fixed lane at y_fixed, moving lane `lane` further from the beam (bend radius lane/2).
-    Schematic: the design fixes the chain's lane, length and ends but not the bend's plan geometry (README_render.txt)."""
+    """U of links: plan view (R, lanes in y) or vertical loop (B, lanes in z). Bend radius = half the lane spacing.
+    Schematic: the design fixes lanes, length and ends; link style is not specified (README_render.txt)."""
     PITCH = 0.0125
 
-    def __init__(self, info, M, y_move):
-        self.i, self.y_move = info, y_move
+    def __init__(self, info, M):
+        self.i = info
         self.n = int(info["length"] / self.PITCH)
-        self.objs = [box(f"chain{k}", (self.PITCH * 0.88, 0.024, info["h"]), (0, 0, 0), M["chain"], bevel=0.0007) for k in range(self.n)]
+        sz = (self.PITCH * 0.88, info["thick"], info["size_other"]) if info["plane"] == "xy" else (self.PITCH * 0.88, info["size_other"], info["thick"])
+        self.objs = [box(f"chain{k}", sz, (0, 0, 0), M["chain"], bevel=0.0007) for k in range(self.n)]
+        self.bridge_end = None
 
     def update(self, xc):
         i = self.i
-        yf, ym = i["y_fixed"], self.y_move
-        R = abs(yf - ym) / 2
-        sgn = 1.0 if ym > yf else -1.0
+        lf, lm = i["lane_f"], i["lane_m"]
+        R = abs(lf - lm) / 2
+        sgn = 1.0 if lm > lf else -1.0
         xf, L = i["x_fix"], i["length"]
         d = xc - xf
         s = 1.0 if d >= 0 else -1.0
         d = abs(d)
-        at = min((d + math.pi * R - L) / 2, 0.0)             # tangent point along the travel axis (<= 0: behind the fixed end)
-        z = i["z0"] + i["h"] / 2
+        at = min((d + math.pi * R - L) / 2, 0.0)
         len1 = -at
         for k, o in enumerate(self.objs):
             u = (k + 0.5) * self.PITCH
             if u <= len1:
-                a, y, da, dy = -u, yf, -1.0, 0.0
+                a, v, da, dv = -u, lf, -1.0, 0.0
             elif u <= len1 + math.pi * R:
                 th = (u - len1) / R
-                a, y = at - R * math.sin(th), yf + sgn * R * (1 - math.cos(th))
-                da, dy = -math.cos(th), sgn * math.sin(th)
+                a, v = at - R * math.sin(th), lf + sgn * R * (1 - math.cos(th))
+                da, dv = -math.cos(th), sgn * math.sin(th)
             else:
-                v = u - len1 - math.pi * R
-                a, y, da, dy = at + v, ym, 1.0, 0.0
-            o.location = (xf + s * a, y, z)
-            o.rotation_euler = (0, 0, math.atan2(dy, s * da))
+                a, v, da, dv = at + (u - len1 - math.pi * R), lm, 1.0, 0.0
+            x = xf + s * a
+            ang = math.atan2(dv, s * da)
+            if i["plane"] == "xy":
+                o.location = (x, v, i["other"]); o.rotation_euler = (0, 0, ang)
+            else:
+                o.location = (x, i["other"], v); o.rotation_euler = (0, -ang, 0)
