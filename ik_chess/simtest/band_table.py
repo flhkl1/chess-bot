@@ -40,12 +40,12 @@ def widest_run(heights_mm, ok):
 
 
 MAX_LIFT_TILT_DEG = 10.0   # tilt right after the LIFT: below the 15 deg carry limit so a hold that is already 12.5 deg before any carry motion (carriage-sw's knight, which let go after about 4 s) is rejected; fixed before the table
-MAX_SLIP_RATE_MM_S = 0.5   # slip still growing at the end of the carry (last quarter): a rigid hold stays flat; the knight above crept 3.2 mm in 4 s (0.8 mm/s) before it released
+# The slip RATE at the end of the carry is REPORTED per height but does NOT gate: carriage-sw showed the creep that let a knight go is the IK_NOSLIP=0 contact-creep artifact (#260; the same grasp at IK_NOSLIP=5 held 0.0 mm for 19 s), and the sweeps run at IK_NOSLIP=0.
 
 
 def row_stable(row):
     """A clean row is STABLE when, in both directions, the piece slipped at most MAX_SLIP_MM in the jaws and leaned at most MAX_CARRY_TILT_DEG while carried. Rows without diagnostics count as stable."""
-    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("tilt_max", 0.0) <= MAX_CARRY_TILT_DEG and (d.get("tilt_lift") or 0.0) <= MAX_LIFT_TILT_DEG and d.get("slip_rate_mm_s", 0.0) <= MAX_SLIP_RATE_MM_S
+    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("tilt_max", 0.0) <= MAX_CARRY_TILT_DEG and (d.get("tilt_lift") or 0.0) <= MAX_LIFT_TILT_DEG
                for d in (row.get("diag") or {}).values())
 
 

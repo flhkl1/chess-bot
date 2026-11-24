@@ -69,8 +69,8 @@ def test_the_table_band_excludes_unstable_holds():
     assert (e["lo_mm"], e["hi_mm"]) == (12, 13)
 
 
-def test_a_hold_already_tilted_after_the_lift_or_still_creeping_is_not_stable():
+def test_a_hold_already_tilted_after_the_lift_is_not_stable_and_creep_alone_is_only_reported():
     ok = dict(slip_mm=2.0, tilt_max=5.0, tilt_lift=4.0, slip_rate_mm_s=0.0)
     assert row_stable(dict(ok=True, diag={"a": ok}))
     assert not row_stable(dict(ok=True, diag={"a": dict(ok, tilt_lift=12.5)}))
-    assert not row_stable(dict(ok=True, diag={"a": dict(ok, slip_rate_mm_s=0.8)}))
+    assert row_stable(dict(ok=True, diag={"a": dict(ok, slip_rate_mm_s=0.8)}))          # IK_NOSLIP=0 creep artifact (#260): reported, not gating
