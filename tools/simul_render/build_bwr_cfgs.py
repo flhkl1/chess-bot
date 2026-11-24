@@ -36,7 +36,6 @@ for b in ORDER:
     g, pr = tl.get("grasped", T * 0.4), tl.get("pressed", T * 0.7)
     sched += [[round(t + g - 2.0, 2), "grip"], [round(t + pr + 1.2, 2), "rail"]]
     t += T + 0.6
-    cur = xm + float(j.get("rail_range", [0, 0])[1] if abs(j.get("rail_range", [0, 0])[1]) >= abs(j.get("rail_range", [0, 0])[0]) else j.get("rail_range", [0, 0])[0]) * 0 
     # the carriage's real end position comes from the sim's rail array; use it
     import numpy as np
     cur = xm + float(np.load(f"{R}/sim8/BwR_p{b}.npz")["rail"][-1])
