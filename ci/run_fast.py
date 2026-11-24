@@ -17,6 +17,9 @@ try:                       # the CI requirements install pytest-timeout; the tea
     import pytest_timeout  # noqa: F401
     TIMEOUT = ["--timeout=600"]
 except ImportError:
+    if not os.environ.get("RUN_FAST_NO_TIMEOUT"):
+        sys.exit("ci/run_fast.py: pytest-timeout is not installed in this interpreter (GitHub CI installs it from ci/requirements-ci.txt; local: `uv pip install --python <venv>/bin/python pytest-timeout`). "
+                 "Refusing to run without the per-test timeout; set RUN_FAST_NO_TIMEOUT=1 to override knowingly.")
     TIMEOUT = []
 
 
@@ -27,6 +30,11 @@ def entries():
         if m:
             out.append((m.group(1), float(m.group(2) or 30)))
     return out
+
+
+def gate_ok(rcs):
+    """The gate: every entry must exit 0. pytest rc 2 (collection/usage error), 4 (usage error) and 5 (nothing collected) are failures like any other: a test that cannot be collected must turn the shard red."""
+    return all(rc == 0 for rc in rcs)
 
 
 def shard(items, i, n):
@@ -53,7 +61,7 @@ def main():
     for e, rc, s in rows:
         print(f"{'ok  ' if rc == 0 else 'FAIL'} rc={rc} {s:6.1f}s  {e}")
     print(f"total {sum(r[2] for r in rows):.0f}s")
-    sys.exit(0 if all(r[1] == 0 for r in rows) else 1)
+    sys.exit(0 if gate_ok(r[1] for r in rows) else 1)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
 
 * resolves the sha (fetching origin if needed); skips it when it already has a FINAL `local/fast-tier` status (success/failure/error), or a pending one younger than 3 h (--force overrides)
 * checks the commit out in a throwaway detached worktree under ~/.cache/claude-scratch/localci (sparse, like the CI checkout) and removes it afterwards
-* submits `ci/run_fast.py --shard i/N` as N dibs jobs (N from that commit's tests.yml; 5 GB each: measured peaks 1-2.4 GB, test_session 4.2 GB), waits for them, copies the logs to ~/.cache/claude-scratch/localci/logs/<sha12>/
+* submits `ci/run_fast.py --shard i/N` as N dibs jobs (N from that commit's tests.yml; 3 GB each (`ci/shard_mem.json` per shard; LOCALCI_MEM overrides all; measured peaks 1.3-2.5 GB; test_session peaks 4.2 GB, give it more)), waits for them, copies the logs to ~/.cache/claude-scratch/localci/logs/<sha12>/
 * posts the status pending (with the job ids) then success / failure via `gh api repos/flhkl1/chess-bot/statuses/<sha>`
 No daemon: run it by hand, or from the nightly script, once per commit. Exit code 0 only when all shards pass."""
 import argparse
@@ -56,6 +56,28 @@ def existing_status(sha):
 def post(sha, state, desc):
     sh("gh", "api", f"repos/{REPO}/statuses/{sha}", "-f", f"state={state}", "-f", f"context={CONTEXT}", "-f", f"description={desc[:138]}", check=False)
     print(f"[{CONTEXT}] {state}: {desc}", flush=True)
+
+
+def shard_mem(mem_map, i, env=None):
+    """RAM for shard i: LOCALCI_MEM overrides everything; else the commit's ci/shard_mem.json entry for that shard, else its "default", else 3G (so only test_session's shard asks for 5G). Pure function (unit-tested)."""
+    env = os.environ if env is None else env
+    return env.get("LOCALCI_MEM") or mem_map.get(str(i), mem_map.get("default", "3G"))
+
+
+DOC_EXT = (".md", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".pdf")
+
+
+def docs_only(paths):
+    """True when the diff touches ONLY docs or data: `.beads/**`, any `*.md`, and text or images under `docs/`. A code file anywhere, a `.py`/`.sh`/`.json`... under docs/, or an empty diff is NOT docs-only
+    (the full gate runs). Pure function (unit-tested)."""
+    paths = [p for p in paths if p.strip()]
+    if not paths:
+        return False
+
+    def ok(p):
+        low = p.lower()
+        return p.startswith(".beads/") or low.endswith(".md") or (p.startswith("docs/") and low.endswith(DOC_EXT))
+    return all(ok(p) for p in paths)
 
 
 class DibsUnavailable(Exception):
@@ -109,12 +131,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ref")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--force-full", action="store_true", help="run the full gate even for a docs/data-only diff")
     a = ap.parse_args()
     gone = cleanup_stale()
     if gone:
         print(f"removed {len(gone)} stale throwaway checkout(s): {', '.join(Path(g).name for g in gone)}", flush=True)
     sha = resolve(a.ref)
     short = sha[:12]
+    changed = sh("git", "diff", "--name-only", f"origin/main...{sha}", cwd=HERE, check=False).stdout.split("\n")
+    if docs_only(changed) and not a.force_full:
+        post(sha, "success", "docs/data only: no code changed, tests skipped")
+        return 0
     st = existing_status(sha)
     if st and not a.force:
         age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(st["updated_at"].replace("Z", "+00:00"))
@@ -139,9 +166,12 @@ def main():
             return 2
         m = re.search(r"shard:\s*\[([0-9,\s]+)\]", sh("git", "show", f"{sha}:.github/workflows/tests.yml", cwd=HERE, check=False).stdout)
         SHARDS = len(m.group(1).split(",")) if m else 4                     # the shard count of THAT commit's workflow
+        shutil.copy(HERE / "ci" / "run_fast.py", wt / "ci" / "run_fast.py")      # this tool's runner (no --timeout without pytest-timeout); the entries still come from the commit's ci/fast_tests.txt
+        mm = wt / "ci" / "shard_mem.json"                                          # per-shard RAM, e.g. {"default": "3G", "4": "5G"}; the commit's own file, else 3G
+        mem_map = json.loads(mm.read_text()) if mm.exists() else {}
         for i in range(SHARDS):
             log = logs / f"shard{i}.log"
-            r = sh("dibs", "submit", "--cpus", "2", "--mem", "5G", "--time", "8m", "--priority", os.environ.get("LOCALCI_PRIORITY", "9"), "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
+            r = sh("dibs", "submit", "--cpus", "2", "--mem", shard_mem(mem_map, i), "--time", "8m", "--priority", os.environ.get("LOCALCI_PRIORITY", "9"), "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
                    "MUJOCO_GL=egl", "PYTHONPATH=", "PYTHONHASHSEED=0", PY, "ci/run_fast.py", "--shard", f"{i}/{SHARDS}", cwd=wt)
             ids.append(int(re.search(r"Job (\d+)", r.stdout).group(1)))
         post(sha, "pending", f"running {SHARDS} shards as dibs jobs {','.join(map(str, ids))}")
