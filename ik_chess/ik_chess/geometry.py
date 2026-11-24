@@ -236,8 +236,9 @@ class Layout:
         for side in self.tray_sides:
             for c in range(self.tray_cols):
                 for r in range(self.tray_rows):
-                    out.append((side * (self.tray_x_in + (c + 0.5) * p), y0 + r * p))
-        out.sort(key=lambda a: np.hypot(a[0], a[1] - 0.0388))
+                    out.append((self.center[0] + side * (self.tray_x_in + (c + 0.5) * p), y0 + r * p))      # x from the BOARD centre (it was from world x = 0: wrong for any board not at x = 0, cb-5in4)
+        r0 = self.robots[0]
+        out.sort(key=lambda a: np.hypot(a[0] - r0[0], a[1] - (r0[1] + 0.0388)))      # nearest the robot (it was hard-wired to a robot at the world origin)
         return out
 
     def tray_slots(self, k: int) -> list:
@@ -267,7 +268,7 @@ class Layout:
             b0 = np.array(self.robots[0][:2])
             y0 = self.center[1] - 4 * self.square + 0.5 * p
             for side in self.tray_sides:
-                lx = side * (self.tray_x_in + self.tray_cols * p / 2)
+                lx = self.center[0] + side * (self.tray_x_in + self.tray_cols * p / 2)
                 ly = y0 + (self.tray_rows - 1) * p / 2
                 c = np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]])
                 h = np.array([self.tray_cols * p / 2 + 0.005, self.tray_rows * p / 2 + 0.005])
