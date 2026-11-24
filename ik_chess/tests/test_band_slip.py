@@ -1,0 +1,29 @@
+"""The slip metric of simtest/band.py is measured in the gripper frame: a rigidly held, off-centre piece does not 'slip' when the wrist turns. Pure Python."""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from simtest.band import held_offset  # noqa: E402
+
+
+def _rz(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+
+
+def test_a_rigidly_held_off_centre_piece_has_zero_slip_when_the_wrist_turns():
+    local = np.array([0.006, 0.0, -0.02])          # piece 6 mm off the TCP axis, in the gripper frame
+    tcp = np.array([0.1, 0.2, 0.05])
+    offs = [held_offset(tcp + _rz(a) @ local, tcp, _rz(a)) for a in (0.0, 0.7, 1.9)]
+    assert max(np.linalg.norm(o - offs[0]) for o in offs) < 1e-12
+    world = [(tcp + _rz(a) @ local) - tcp for a in (0.0, 1.9)]
+    assert np.linalg.norm(world[1] - world[0]) > 0.008          # the world-frame metric would have reported about 12 mm
+
+
+def test_a_piece_that_moves_in_the_jaws_is_slip():
+    R, tcp = _rz(0.3), np.zeros(3)
+    a = held_offset(np.array([0.004, 0, 0]), tcp, R)
+    b = held_offset(np.array([0.004, 0.003, 0]), tcp, R)
+    assert abs(np.linalg.norm(b - a) - 0.003) < 1e-12

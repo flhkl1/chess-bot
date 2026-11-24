@@ -54,6 +54,12 @@ def runs_of(offsets_mm, ok):
     return sorted(out, key=lambda b: -b["width"])
 
 
+def held_offset(piece_pos, tcp, R):
+    """Piece position relative to the TCP, in the GRIPPER frame (R = the TCP frame's rotation, world <- gripper). In the world frame an off-centre piece that is rigidly held appears to move whenever the wrist turns
+    (it measured 8-13 mm of 'slip' on holds that were rigid), so slip is the drift of THIS vector. Pure function (unit-tested)."""
+    return np.asarray(R, float).T @ (np.asarray(piece_pos, float) - np.asarray(tcp, float))
+
+
 def build_world(pset, arm="long", seed=5, near_gap=None):
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
@@ -99,8 +105,8 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
         if mo.held != name:
             return
         try:
-            tcp = w.kins[0].fk(srv.q()[:5])[0]
-            off = w.pos(name) - tcp
+            tcp, R = w.kins[0].fk(srv.q()[:5])[:2]
+            off = held_offset(w.pos(name), tcp, R)
             if not off0:
                 off0.append(off)
             diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
