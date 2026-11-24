@@ -1,4 +1,4 @@
-"""Wrist look at a corner rook whose top face glares (issue #112): the recorded states are from the six-piece #128 run (mu 0.3). Needs MuJoCo (osmesa): run through dibs, 3 GB.
+"""Wrist look at a corner rook whose top face glares (issue #112): the states are re-recorded at real piece size (see below; first recorded in the six-piece #128 run). Needs MuJoCo (osmesa): run through dibs, 3 GB.
 Frame 2956 (second look at a8): the estimate was 0.6 mm off but the score collapsed to -0.2 (a hole in the black-piece mask where the top face reflects), so the confirm gate refused the grasp.
 Frame 1087 (first look, oblique): a good look that must not change."""
 from pathlib import Path
@@ -9,21 +9,21 @@ from ik_chess.world import SimWorld
 from ik_chess.vision import Refiner, fill_small_holes
 
 FX = Path(__file__).parent / "fixtures"
-# The two recorded states come from the #128 run, which built the polyhaven pieces at 1.5079x (the square / 30.9 mm scaling that #146 removed: pieces are now absolute, scale 1.0).
-# The recorded arm pose and piece placement only reproduce the glare in that scene, so the fixture pins its own scale (an explicit piece_scale is the layout's documented expert override).
-# Regression introduced by d0c3a212 (#146), bisected: passes on its parent, fails with scores (-0.17, 0.08).  TODO(#207): re-record both looks at the real piece size and drop the pin.
-RECORDED_PIECE_SCALE = 1.507936507936508
+# The two states were re-recorded at REAL (absolute) piece size, scale 1.0 (#254): the first ones came from a pre-#146 run whose pieces were scaled 1.508x.
+# Recorded with the wrist look of a pick of the a8 rook in this world (seed 7, offset_frac 0.1): the good look is the unperturbed aim, the glare look is the aim shifted 4 mm in +x.
 
 
 def _look(fill, which):
-    L = layout_for(default_square("long"), "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton", piece_scale=RECORDED_PIECE_SCALE)
+    L = layout_for(default_square("long"), "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
     w = SimWorld(L, seed=7, arm="long", offset_frac=0.1, knight_tidy=True)
     w.d.qpos[:] = np.load(FX / which)
     mujoco.mj_forward(w.m, w.d)
     loc = Refiner(w, 0.0, 0.0, seed=7).loc[1]
     loc.fill_holes = fill
-    est, sc = loc.locate("rook", False, L.square_xy("a8"))
-    true = w.pos("b_R_0")[:2]
+    a8 = L.square_xy("a8")
+    est, sc = loc.locate("rook", False, a8)
+    rook = min((n for n in w.names if n.startswith("b_R")), key=lambda n: np.linalg.norm(w.pos(n)[:2] - a8))      # the black rook standing on a8 (b_R_0 is the h8 rook in a fresh world)
+    true = w.pos(rook)[:2]
     return float(sc), float(np.linalg.norm(est - true) * 1000)
 
 
