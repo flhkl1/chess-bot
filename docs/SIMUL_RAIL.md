@@ -61,7 +61,7 @@ So at today's speed a 40-move game costs the robot about **7 hours** of clock wi
 
 **Table choice (section 3b).** Two **Lifetime 8 ft commercial folding tables (model 22980/2980, 39.9-41.2 lb each, listings $140-239)**, or two used 8 ft folding tables from Craigslist (read live today: **Lifetime 8 ft $50 in Dublin, Parker 8 ft $40 in Campbell**; search link in section 3b). R needs **one 25 lb sandbag per table** (tip safety factor 2.4 in the worst fault, 1.5 without) and rubber pads under the legs; B (tables side by side) does not.
 
-**What you must approve:** (1) the plan and which variant (B-wood, R, B or B-); (2) buying or finding the two tables and clamping to their edges (no drilling); (3) the BOM purchase (about 20 line items, none ordered); (4) printing the 6 small PLA parts (all fit both beds); (5) hand-cutting the 6 mm plate (or ply) and the strut bars (a jig is not made yet); (6) **no clocks** in the simul (default). **Not yet true:** the planner clearance run for B and the final numbers of section 3c (R); a real belt and rail test; the long follower's own calibrated pan range. Nothing here has run on a real rail.
+**Approved 2026-11-23: the lean B-wood. The only gate left is the wheel bench test result (3h).** Clocks are not an open item: you own them, they are excluded from the cost, and the 130 mm gaps are sized for a DGT 3000. (The older R / B / B- variants below were never approved.) **Not yet true:** the planner clearance run for B and the final numbers of section 3c (R); a real belt and rail test; the long follower's own calibrated pan range. Nothing here has run on a real rail.
 
 Files: this document; `docs/simul_rail/` (results); `hardware/simul_rail/` (parts, `layout_one_row_two_tables.json` = every position for the renderer).
 
@@ -573,6 +573,6 @@ The carriage reuses the long arm's existing printed base capture frame, with its
 
 ## 13. What I need from the user
 
-1. **Approval of the plan** (Start here lists exactly what: layout, tables, BOM, the 6 printed parts, hand-cutting of aluminium, no clocks). Nothing has been bought, printed or cut.
+1. **Approved (2026-11-23): lean B-wood.** The remaining gate is the wheel bench test (3h); you do it, then send the dot shift. Clocks are not open (you own them; excluded from cost). Nothing has been bought, printed or cut.
 2. **The tables** (the user asked me to find them): recommended two Lifetime 8 ft 22980 new (about $280-480), or two used 8 ft folding tables from Craigslist (the Dublin $50 Lifetime and the Campbell $40 Parker are live today). A table with a different height or a hinged middle is workable but changes the numbers by little.
 3. **Their own C-clamps:** jaw opening at least 65 mm (the stock-arm mount uses two clamps the user already owns).
