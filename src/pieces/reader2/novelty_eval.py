@@ -15,6 +15,8 @@ import torch
 sys.path.insert(0, os.path.dirname(__file__))
 import baseline_dump as bd
 import calibrate as C
+import orientation as OR
+from orient_dump import square_gray
 from infer import board_probs, fit_board, letterbox, to_input
 from models import BoardNet
 from pose import focal_elev
@@ -24,6 +26,7 @@ ap = argparse.ArgumentParser()
 for a in ("arch", "ckpt", "board", "dir", "out"):
     ap.add_argument("--" + a, required=True)
 ap.add_argument("--calib", default=None)
+ap.add_argument("--orient", default=None, help="fit_orientation json: adds the orientation term (oriented conf per rotation)")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 T, b = 1.0, np.zeros(13)
@@ -61,8 +64,14 @@ for r in json.load(open(os.path.join(a.dir, "rows.json"))):
             top, pr = P.max(-1), P.argmax(-1)
             reads.append({"rot": k, "board_conf": float(np.exp(np.log(np.clip(top, 1e-12, 1)).sum())), "n_top>0.9": int((top > 0.9).sum()),
                           "n_pred_pieces": int((pr > 0).sum()), "min_top": float(top.min()), "mean_top": float(top.mean()),
-                          "fen_like": "".join(L[x] if x else "." for x in pr)})
+                          "fen_like": "".join(L[x] if x else "." for x in pr), "pred": pr.tolist(), "gray": square_gray(im, c4).tolist()})
         out["reads"] = reads
+        if a.orient and all("pred" in x for x in reads):
+            w = np.array(json.load(open(a.orient))["weights_parity_layout"])
+            F = OR.features(np.array([x["gray"] for x in reads]), np.array([x["pred"] for x in reads]))
+            p = OR.orientation_probs(F, w)
+            oc, best = OR.oriented_conf([x["board_conf"] for x in reads], [x["pred"] for x in reads], p)
+            out["orientation_probs"], out["oriented_conf"], out["best_rotation"] = p.tolist(), oc.tolist(), best
         out["max_board_conf"] = max((x.get("board_conf", 0) for x in reads), default=0)
         vis = im.copy()
         cv2.polylines(vis, [cyc.astype(np.int32)], True, (0, 255, 0), max(2, w // 400))

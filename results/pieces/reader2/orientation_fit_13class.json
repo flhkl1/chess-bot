@@ -1,0 +1,121 @@
+{
+ "weights_parity_layout": [
+  5.107785043051501,
+  3.2799145310366495
+ ],
+ "n_fit_boards": 484,
+ "n_boards": 990,
+ "fit_half": {
+  "n_boards": 484,
+  "orientation_acc": 0.9380165289256198,
+  "mean_P_true": 0.8252305318909361,
+  "acc_parity_only": 0.9669421487603306,
+  "acc_layout_only": 0.8801652892561983,
+  "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+  "boards_where_true_rotation_reaches_0.9": 127,
+  "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 201
+ },
+ "eval_half": {
+  "n_boards": 501,
+  "orientation_acc": 0.9461077844311377,
+  "mean_P_true": 0.8426837435274416,
+  "acc_parity_only": 0.9600798403193613,
+  "acc_layout_only": 0.9121756487025948,
+  "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+  "boards_where_true_rotation_reaches_0.9": 192,
+  "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 263
+ },
+ "eval_by_src": {
+  "cc20": {
+   "n_boards": 11,
+   "orientation_acc": 0.9090909090909091,
+   "mean_P_true": 0.829528335446481,
+   "acc_parity_only": 0.9090909090909091,
+   "acc_layout_only": 0.7272727272727273,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 1,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 1
+  },
+  "cc_human": {
+   "n_boards": 6,
+   "orientation_acc": 1.0,
+   "mean_P_true": 0.8565549353963483,
+   "acc_parity_only": 1.0,
+   "acc_layout_only": 0.6666666666666666,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "chessq": {
+   "n_boards": 13,
+   "orientation_acc": 1.0,
+   "mean_P_true": 0.9245507347201117,
+   "acc_parity_only": 1.0,
+   "acc_layout_only": 0.9230769230769231,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 1,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 5
+  },
+  "fenit": {
+   "n_boards": 152,
+   "orientation_acc": 0.875,
+   "mean_P_true": 0.771078658502181,
+   "acc_parity_only": 0.9473684210526315,
+   "acc_layout_only": 0.7960526315789473,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 22,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 53
+  },
+  "kripner": {
+   "n_boards": 47,
+   "orientation_acc": 0.851063829787234,
+   "mean_P_true": 0.4732410652977543,
+   "acc_parity_only": 0.851063829787234,
+   "acc_layout_only": 0.9787234042553191,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "lacrosse12": null,
+  "lerobot13": {
+   "n_boards": 4,
+   "orientation_acc": 1.0,
+   "mean_P_true": 0.850727000174537,
+   "acc_parity_only": 1.0,
+   "acc_layout_only": 0.75,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "rig_overhead": {
+   "n_boards": 14,
+   "orientation_acc": 1.0,
+   "mean_P_true": 0.49679440839073286,
+   "acc_parity_only": 1.0,
+   "acc_layout_only": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 14
+  },
+  "video_chessflow": {
+   "n_boards": 80,
+   "orientation_acc": 1.0,
+   "mean_P_true": 0.9529350721390722,
+   "acc_parity_only": 0.975,
+   "acc_layout_only": 0.9625,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 34,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 34
+  },
+  "video_yunkerchess": {
+   "n_boards": 174,
+   "orientation_acc": 1.0,
+   "mean_P_true": 0.9762191551895242,
+   "acc_parity_only": 0.9885057471264368,
+   "acc_layout_only": 0.9885057471264368,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 134,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 156
+  }
+ }
+}
