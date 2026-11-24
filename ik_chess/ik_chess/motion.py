@@ -1267,28 +1267,49 @@ class Skills(Motion):
             return
         self.flush()
         if self.held is not None:
-            self._lift_held()                       # the piece must clear its neighbours before the carriage moves
+            self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
         self._rail_hop(x_t)
 
-    def _lift_held(self):
-        """Raise the held piece straight up to the transport height (the TCP column above the current grasp pose), gripper closed, so the carriage can hop without dragging the piece through its neighbours."""
+    def _lift_held(self, x_t):
+        """Raise the held piece (gripper closed) until its BASE clears every piece the hop would sweep it over, then the carriage can hop. Only the pieces within reach of the hop segment count (not the
+        tallest on the board): the TCP of a long arm at this reach cannot rise much, and needs not to. The lift is an IK continuation from the current pose with the approach tilt allowed to drift
+        (leaning wrist), as the carry arcs do. Refuses (Fail) when the reachable lift is below what the swept pieces need."""
         q = self.q_now()
         tcp = self.kin.fk(q[:5])[0]
-        # the held piece's BASE must clear the tallest piece on the board: TCP height = tallest + margin + (TCP above the held piece's base)
-        zt = self.w.L.board_top + self.tall + 0.012 + self.spec(self.held)[1]
+        ax = np.asarray(self.w.L.rail_axis[:2], float)
+        ax = ax / np.linalg.norm(ax)
+        end = tcp[:2] + ax * (x_t - self.kin.rail_x)
+        seg = end - tcp[:2]
+        L2 = float(seg @ seg) + 1e-12
+        r_h = max(self.spec(self.held)[2], 0.022)
+        top_need, who = self.w.L.board_top, None
+        for n in self.w.names:
+            if n == self.held:
+                continue
+            pn = np.asarray(self.w.pos(n), float)
+            if pn[2] > self.w.L.board_top + 0.03 or pn[2] < self.w.L.board_top - 0.03:
+                continue                                        # in a tray, in the air or fallen elsewhere
+            t = float(np.clip((pn[:2] - tcp[:2]) @ seg / L2, 0.0, 1.0))
+            d = float(np.linalg.norm(pn[:2] - (tcp[:2] + t * seg)))
+            if d < r_h + max(self.spec(n)[2], 0.022) + 0.010:
+                h = self.w.L.board_top + self.spec(n)[3]
+                if h > top_need:
+                    top_need, who = h, n
+        zt = top_need + 0.012 + self.spec(self.held)[1]         # TCP height: swept top + margin + (TCP above the held piece's base)
         if tcp[2] >= zt - 0.002:
             return
         tilt_e, yaw_e = self.kin.tilt_yaw_deg(q[:5])
         qs, zh = None, zt
-        while zh > tcp[2] + 0.02 and qs is None:                     # continuation upward from the CURRENT pose (the column helper solves top-down from a high seed)
+        while zh > tcp[2] + 0.004 and qs is None:                    # continuation upward from the CURRENT pose; the highest reachable height at or below the need
             pts = self.line([tcp[0], tcp[1], float(tcp[2])], [tcp[0], tcp[1], zh])
-            n = len(pts)
-            qs = self.ik_path(pts, [yaw_e] * n, [tilt_e] * n, q[:5])
-            zh -= 0.012
-        if qs is None:
-            raise Fail("carry", "no vertical lift for the carriage hop")
-        if zh + 0.012 < zt - 0.006:                 # the highest reachable lift is below what clears the neighbours: refuse rather than sweep the piece through them
-            raise Fail("carry", f"carriage hop: the held piece can only be lifted {(zh + 0.012 - self.w.L.board_top) * 1000:.0f} mm, {(zt - self.w.L.board_top) * 1000:.0f} mm needed to clear the neighbours")
+            n_ = len(pts)
+            qs = self.ik_path(pts, [yaw_e] * n_, [tilt_e] * n_, q[:5], adapt=True)
+            if qs is None:
+                zh -= 0.012
+        if qs is None or zh < zt - 0.006:
+            got = (zh - self.w.L.board_top) * 1000 if qs is not None else (tcp[2] - self.w.L.board_top) * 1000
+            raise Fail("carry", f"carriage hop: the held piece can reach {got:.0f} mm (TCP above the board), {(zt - self.w.L.board_top) * 1000:.0f} mm needed to clear {who}")
+        self.log(f"rail hop: lifted the held piece to TCP {(zh - self.w.L.board_top) * 1000:.0f} mm above the board (needed {(zt - self.w.L.board_top) * 1000:.0f}, over {who})")
         self._go(self.with_g(qs[1:], q[5]))
         self.flush()
 
