@@ -96,7 +96,8 @@ class Session:
         for ln in clearance_lines(plan):              # #232: per-move planned clearance and a WARNING under 5 mm (log only)
             self.out(ln)
         if getattr(plan, "clearance", None):
-            self.event("clearance", move=plan.name, **{k: v for k, v in plan.clearance.items() if k != "by_kind"})
+            c_ = plan.clearance
+            self.event("clearance", move=plan.name, min_mm=c_["min_mm"], worst_path=c_["kind"], by_path=c_["by_kind"], target_mm=c_["target_mm"], searched=c_["alternatives"])
         self.estop.check()          # an e-stop pressed while planning must not be forgotten (re-arm explicitly)
         if self._move_deadline is not None:
             self._move_deadline.check()

@@ -103,3 +103,17 @@ def test_the_report_lists_the_closest_approach_per_kind_and_warns_under_5_mm():
     ok = clearance_lines(SimpleNamespace(clearance=clearance_report(SimpleNamespace(clear_log=[("carry", 8.0)], clear_alts=[]))))
     assert not any("WARNING" in l for l in ok)
     assert clearance_lines(SimpleNamespace(clearance=clearance_report(SimpleNamespace(clear_log=[], clear_alts=[])))) == []
+
+
+def test_the_runner_logs_the_clearance_of_every_plan_and_never_stops_for_it():
+    """Session.execute (dry): the closest approach, the alternatives and the WARNING reach the run log and the event stream; a move under 5 mm still executes."""
+    from real import session as S
+    from real.twin import clearance_report
+    mo = SimpleNamespace(clear_log=[("approach", 1.2)], clear_alts=[dict(kind="grasp", piece="pd7", chosen="default", nb_mm=1.2, tried=[dict(name="default", nb_mm=1.2), dict(name="every approach tilt", nb_mm=1.0)])])
+    plan = SimpleNamespace(clearance=clearance_report(mo), summary=lambda: "plan", name="move d7d6", ok=True, traj=np.zeros((3, 6)), why="")
+    lines, events = [], []
+    me = SimpleNamespace(out=lambda s: lines.append(s), event=lambda kind, **kw: events.append((kind, kw)), estop=SimpleNamespace(check=lambda: None), _move_deadline=None, mode=S.DRY, _sim_q=None)
+    assert S.Session.execute(me, plan) == []
+    assert any("WARNING clearance 1.20 mm < 5 mm" in l for l in lines)
+    ev = dict(events)["clearance"]
+    assert ev["min_mm"] == 1.2 and ev["worst_path"] == "approach" and ev["searched"][0]["piece"] == "pd7"
