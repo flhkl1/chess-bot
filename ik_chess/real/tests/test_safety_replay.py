@@ -515,3 +515,42 @@ def test_real_arm_safety_defaults_stall_guard_on_absolute_pacing_and_cross_track
     assert e.stall_guard_mm == 0.0 and e.pace_mm == 3.0 and e.cross_track_mm == 10.0
     rig = Config.load(None)
     assert rig.stall_guard_mm == 40.0 and rig.pace_mm == 0.0 and rig.cross_track_mm == 0.0
+
+
+def test_drift_warning_is_log_only_silent_on_a_model_following_arm_and_fires_on_a_stalled_joint():
+    """#189 (user: 'I prefer watching it fail rather than get killed'): measured minus the servo model's PREDICTED high-passed deviation above drift_warn_mm for drift_warn_s is LOGGED (events, hook), never a stop.
+    A mock that follows the fitted tracking model gives no event; a joint that stops following at tick 60 gives one while the run goes on to the end, with the stall guard OFF (a stop would be the stall guard's job)."""
+    from real.servo_model import FIT189, LagPredictor, sagging_driver
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * len(traj)
+    gt = lambda q5: np.array([0.0, 3.0, 2.0, 0.4, 0.0])        # noqa: E731
+    factory = lambda: LagPredictor(gt, DT, tracking=FIT189)     # noqa: E731
+    seen = []
+    d = sagging_driver(traj[0], gt, tracking=FIT189)
+    r = make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=0.0, drift_warn_mm=12.0, drift_warn_s=0.5, drift_model=factory, hooks=[lambda k, x: seen.append(k)], track_tol=10.0)
+    r.run(plan)
+    assert r.drift_events == [] and r.max_drift_mm < 12.0 and "drift_warn" not in seen, (r.drift_events, r.max_drift_mm)
+    d2 = MockDriver(traj[0], fail_after=60)                      # a joint stops following at tick 60 (the whole arm here: the measured pose freezes)
+    seen2 = []
+    r2 = make(d2, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=0.0, drift_warn_mm=12.0, drift_warn_s=0.5, drift_model=factory, hooks=[lambda k, x: seen2.append(k)], track_tol=10.0)
+    r2.run(plan)                                                 # no SafetyAbort: the warning never stops anything
+    assert len(r2.drift_events) == 1 and r2.drift_events[0]["drift_mm"] > 12.0 and "drift_warn" in seen2, r2.drift_events
+    assert r2.commanded == len(traj) or r2.commanded >= len(traj) - 2
+
+
+def test_drift_warning_defaults_to_off_for_the_long_arm_and_12_mm_for_the_stock_arm():
+    assert Config(arm="extended").drift_warn_mm == 0.0
+    c = Config(arm="stock")
+    assert c.drift_warn_mm == 12.0 and c.drift_warn_s == 0.5 and c.stall_guard_mm == 40.0
+
+
+def test_the_real_rig_config_gets_the_drift_warning_even_though_it_sets_its_guards_explicitly():
+    """calib/ik_real.json names stall_guard_mm itself, so the stock-arm guard defaults do not apply to it; the drift warning default is decided on the arm alone (-1 = arm default, 0 = off)."""
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "calib" / "ik_real.json"
+    if not p.exists():
+        pytest.skip("calib/ik_real.json not checked out")
+    c = Config.load(str(p))
+    assert c.arm == "stock" and c.stall_guard_mm == 40.0 and c.drift_warn_mm == 12.0
+    assert Config(arm="stock", drift_warn_mm=0.0).drift_warn_mm == 0.0
