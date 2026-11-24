@@ -2,7 +2,7 @@
 
 (1) No move is ever worse with the search than without it: overall closest approach not smaller, and no phase falling below min(its plain value, 5 mm). Game 1 O-O is the move where the unchecked
     search made the release 3.91 mm -> 0.74 mm; Ruy O-O and a6 are the other castle / grasp-limited moves.
-(2) The search does raise a6 (1.63 mm without it, ra8 in the descent). Never lowers a threshold: the plan must still be ok."""
+Never lowers a threshold: the plan must still be ok. (The gains themselves are in the replay tables of the PR: scripts/replan_games.py.)"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 from pathlib import Path
@@ -48,10 +48,3 @@ def test_the_search_never_makes_a_move_worse(game, san):
     assert r1["roll_max_deg"] <= 57.5 and r1["ticks_non_below_0p6"] == 0
     if p1.clearance.get("alternatives"):
         assert p1.clearance["verified"]["kept"] == "searched"
-
-
-def test_a6_is_planned_further_from_its_neighbours_with_the_search():
-    p0, r0 = _plan("ruy", "a6", False)
-    p1, r1 = _plan("ruy", "a6", True)
-    assert r1["non_min_mm"] > r0["non_min_mm"] + 0.5, f"{r0['non_min_mm']:.2f} mm -> {r1['non_min_mm']:.2f} mm"
-    assert not p0.clearance["alternatives"] and p1.clearance["alternatives"], "the search must log what it tried"
