@@ -47,14 +47,16 @@ def c_clamp(M, xc, y_edge, z_tab, side, idx, top):
     cyl(f"cl_plo{idx}_{side}_{y_edge:.2f}", 0.012, 0.004, (X, ys, z_tab - 0.038 - 0.002), M["rubber"], seg=24, bevel=0)
 
 
-def clock_body(name, cx, cy, long_axis_y, z0, M):
-    """The sim's clock block (100 x 40 x 35 mm) standing on the strut: dark case, bevel, a display window. Buttons come from the sim."""
-    lx, ly = (0.040, 0.100) if long_axis_y else (0.100, 0.040)
-    h = 0.035
-    box(name + "_case", (lx, ly, h), (cx, cy, z0 + h / 2), M["pla_black"], bevel=0.003)
+def clock_body(name, c, M):
+    """DGT 1001 as a plain box with two button pads (drawn from the sim) and a display strip (the design says nothing about its styling)."""
+    sx, sy, h = [v * mm for v in c["size_mm"]]
+    cx, cy, z0 = c["x"] * mm, c["y"] * mm, c["z0"] * mm
+    box(name + "_case", (sx, sy, h), (cx, cy, z0 + h / 2), M["pla_black"], bevel=0.004)
     disp = S.mat("clock_lcd", (0.55, 0.62, 0.50, 1), 0, 0.15, emit=(0.35, 0.45, 0.30, 1))
-    box(name + "_lcd", (lx - 0.012, 0.050 if long_axis_y else ly - 0.012, 0.0006) if long_axis_y else (0.050, ly - 0.012, 0.0006),
-        (cx, cy, z0 + h + 0.0003), disp, bevel=0.0)
+    box(name + "_lcd", (sx - 0.016, 0.060, 0.0006), (cx, cy, z0 + h + 0.0003), disp, bevel=0.0)
+    for k, key in enumerate(("robot_button_xy", "opponent_button_xy")):
+        bx, by = c[key]
+        cyl(f"{name}_pad{k}", 0.011, 0.001, (bx * mm, by * mm, z0 + h - 0.0005), M["rubber"], seg=24, bevel=0)
 
 
 def build_rig(J, M, stl_dir, variant):
@@ -112,7 +114,7 @@ def build_rig(J, M, stl_dir, variant):
                         x_fix=dc["fixed_end_x"] * mm, length=2.3 if variant == "R" else 1.3)
     # clocks (bodies)
     for c in J["clocks"]:
-        clock_body(f"clock_{c['board']}", c["x"] * mm, c["y"] * mm, c["long_axis"] == "Y", c["z0"] * mm, M)
+        clock_body(f"clock_{c['board']}", c, M)
     # sandbags (R only)
     if "sandbag" in str(J.get("ballast", "")):
         canvas = mat("canvas", (0.28, 0.30, 0.20, 1), 0, 0.9, bump=(300, 0.1))

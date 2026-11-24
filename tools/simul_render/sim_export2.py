@@ -59,8 +59,8 @@ def build_layout(variant, bi, si, fen):
     else:
         byaw = (0.0 if row2 else 180.0) + (180.0 if robot_white else 0.0)
     L = layout_for(0.057, "long", border=0.025, robot_white=robot_white, piece_set="fide_c02")
-    L = L.with_(center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=0.1033, board_thick=0.020,
-                wrist_geoms=WG, tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw, clock_size=(0.100, 0.040, 0.0763))
+    L = L.with_(center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=float(os.environ.get("RAISE", J["heights_z"]["base_height_above_table"] * mm)), board_thick=0.020,
+                wrist_geoms=WG, tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw, clock_size=(0.155, 0.060, 0.0833), button_dx=0.0455, button_protrude=0.005)
     return L, b, J
 
 

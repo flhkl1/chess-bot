@@ -1,0 +1,43 @@
+"""Write Blender config JSONs for stills / animations.   python make_cfg.py still R hero out.png [samples] [w h]"""
+import json, sys, os
+import numpy as np
+R = os.path.expanduser("~/.cache/claude-scratch/render")
+REPO = os.path.expanduser("~/berkeley/cs180/final_project/chess-bot-render")
+CENTER = {"R": (2.44, 0.38), "B": (1.22, 0.76), "Bminus": (1.22, 0.76)}
+DIST = {"R": 5.4, "B": 3.6, "Bminus": 3.6}
+STOP_X = {"R": 1.4972, "B": 0.998, "Bminus": 0.998}      # carriage at board 2 (R) / pair 1 stop 1 (B)
+STOPIDX = {"R": 2, "B": 5, "Bminus": 5}
+
+
+def shots(var):
+    cx, cy = CENTER[var]; r = DIST[var]
+    u = np.array([-0.35, -0.80, 0.42]); u /= np.linalg.norm(u)
+    eye = np.array([cx, cy, 0.8]) + r * u
+    sx = STOP_X[var]
+    ypan = 0.16 if var == "R" else 0.762
+    return {
+        "hero": dict(eye=eye.tolist(), target=[cx, cy, 0.78], lens=28),
+        "hero2": dict(eye=[cx + 1.2, cy - r * 0.6, 1.05], target=[cx - 0.2, cy, 0.78], lens=30),
+        "carriage": dict(eye=[sx + 0.55, ypan - 0.75, 1.15], target=[sx, ypan, 0.90], lens=45),
+        "clamps": dict(eye=[sx + 0.35, -0.30 if var == "R" else -0.30, 0.95], target=[sx + 0.1, 0.02, 0.77], lens=60, fstop=2.8),
+    }
+
+
+def make(kind, var, shot, out, samples=128, res=(1920, 1080), t=0.0, extra=None):
+    names = [f"{'R' if var == 'R' else 'B'}_s{i}" for i in range(8)]
+    cfg = dict(repo=REPO, sim=f"{R}/sim2", variant=var, mode=kind, out=out, res=list(res), samples=samples,
+               boards=[dict(sim=n) for n in names], plies=[dict(board=STOPIDX[var] if var == "R" else 1 + 0, stop=STOPIDX[var], speed=1.0)],
+               shots=shots(var), shot=shot, t=t, scene_center=list(CENTER[var]), floor_center=list(CENTER[var]), oidn=True)
+    if var != "R":
+        cfg["plies"] = [dict(board=1, stop=5, speed=1.0)]
+    cfg.update(extra or {})
+    return cfg
+
+
+if __name__ == "__main__":
+    kind, var, shot, out = sys.argv[1:5]
+    samples = int(sys.argv[5]) if len(sys.argv) > 5 else 128
+    res = (int(sys.argv[6]), int(sys.argv[7])) if len(sys.argv) > 7 else (1920, 1080)
+    p = f"{R}/cfg_{var}_{shot}.json"
+    json.dump(make(kind, var, shot, out, samples, res), open(p, "w"), indent=1)
+    print(p)
