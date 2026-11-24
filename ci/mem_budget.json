@@ -327,6 +327,10 @@
   "mem": "1620M",
   "est": "6m"
  },
+ "ik_chess/tests/test_world_square_truth.py": {
+  "mem": "1900M",
+  "est": "7m"
+ },
  "ik_chess/tests/test_wrist_glare.py": {
   "mem": "2.2G",
   "est": "6m"
@@ -466,5 +470,33 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "tests/test_reader2_fuse.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_shared_error.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_calibrate.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_gallery.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_colour_v2.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_orientation.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_view_calibration.py": {
+  "mem": "550M",
+  "est": "1m"
  }
 }
