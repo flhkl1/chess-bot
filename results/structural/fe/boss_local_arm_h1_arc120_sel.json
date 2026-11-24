@@ -1,0 +1,95 @@
+{
+ "boss": "arm",
+ "h": 1.0,
+ "arc": 120.0,
+ "n_elem": 12348,
+ "n_nodes": 15792,
+ "n_wall_nodes": 256,
+ "unit": "MPa per N of spring force F (apply to F in N)",
+ "allowables": {
+  "in_plane": 39.0,
+  "sig_z": 17.5,
+  "tau_z": 10.5
+ },
+ "per_direction": [
+  {
+   "dir_deg": 0.0,
+   "max_layer_index_at": {
+    "r_mm": 2.92,
+    "axial_mm": 16.5,
+    "axial_from_outer_face": 0.72,
+    "uv": [
+     2.5,
+     -1.5
+    ]
+   },
+   "p1_max": 0.2649868757238915,
+   "p1_p999": 0.22547533018871782,
+   "szz_max": 0.2449386,
+   "tau_max": 0.1737978,
+   "tau_p999": 0.13064697160000052,
+   "layer_index_max": 0.01700422487331208,
+   "layer_index_p999": 0.014562922014169085
+  },
+  {
+   "dir_deg": 90.0,
+   "max_layer_index_at": {
+    "r_mm": 2.92,
+    "axial_mm": 16.5,
+    "axial_from_outer_face": 0.72,
+    "uv": [
+     1.5,
+     2.5
+    ]
+   },
+   "p1_max": 0.24008136469193386,
+   "p1_p999": 0.23308592218201035,
+   "szz_max": 0.2321147,
+   "tau_max": 0.1589185,
+   "tau_p999": 0.1468066279000037,
+   "layer_index_max": 0.015158287262654174,
+   "layer_index_p999": 0.01470117973258636
+  },
+  {
+   "dir_deg": 180.0,
+   "max_layer_index_at": {
+    "r_mm": 2.92,
+    "axial_mm": 16.5,
+    "axial_from_outer_face": 0.72,
+    "uv": [
+     -2.5,
+     -1.5
+    ]
+   },
+   "p1_max": 0.28679476489867894,
+   "p1_p999": 0.24083921030913347,
+   "szz_max": 0.2516237,
+   "tau_max": 0.1925902,
+   "tau_p999": 0.14678118560000128,
+   "layer_index_max": 0.018856795748470944,
+   "layer_index_p999": 0.01605669653340901
+  },
+  {
+   "dir_deg": 270.0,
+   "max_layer_index_at": {
+    "r_mm": 2.92,
+    "axial_mm": 16.5,
+    "axial_from_outer_face": 0.72,
+    "uv": [
+     1.5,
+     -2.5
+    ]
+   },
+   "p1_max": 0.2924246439538106,
+   "p1_p999": 0.2643138431877434,
+   "szz_max": 0.1337624,
+   "tau_max": 0.1756545,
+   "tau_p999": 0.16020358030000506,
+   "layer_index_max": 0.01675958102357927,
+   "layer_index_p999": 0.01542237684022763
+  }
+ ],
+ "worst_p1_p999": 0.2643138431877434,
+ "worst_layer_index_p999": 0.01605669653340901,
+ "seconds": 23.64734721183777
+}
