@@ -1,0 +1,144 @@
+{
+ "note_bias": "bias stats are meaningless in the dry run: no reader prefill, the simulated human answers from the placement truth",
+ "boards": [
+  {
+   "board_id": "20261122_0307_sim_b001",
+   "n_pieces": 30,
+   "kind": "mixed",
+   "contacts": {},
+   "knocked": [],
+   "min_dist_mm": {
+    "housing_piece": 38.55,
+    "housing_static": 28.52,
+    "housing_floor": null,
+    "housing_self": 50.0,
+    "arm_piece": 23.03,
+    "ticks": 1539,
+    "housing_geoms": 2
+   },
+   "robot_s": 30.77999999999942
+  },
+  {
+   "board_id": "20261122_0307_sim_b002",
+   "n_pieces": 16,
+   "kind": "mixed",
+   "contacts": {},
+   "knocked": [],
+   "min_dist_mm": {
+    "housing_piece": 50.0,
+    "housing_static": 28.52,
+    "housing_floor": null,
+    "housing_self": 50.0,
+    "arm_piece": 28.21,
+    "ticks": 1539,
+    "housing_geoms": 2
+   },
+   "robot_s": 30.780000000004804
+  },
+  {
+   "board_id": "20261122_0307_sim_b003",
+   "n_pieces": 30,
+   "kind": "legal",
+   "contacts": {},
+   "knocked": [],
+   "min_dist_mm": {
+    "housing_piece": 46.22,
+    "housing_static": 28.52,
+    "housing_floor": null,
+    "housing_self": 50.0,
+    "arm_piece": 30.46,
+    "ticks": 1539,
+    "housing_geoms": 2
+   },
+   "robot_s": 30.779999999994104
+  }
+ ],
+ "finished": [
+  "20261122_0307_sim_b001",
+  "20261122_0307_sim_b002",
+  "20261122_0307_sim_b003"
+ ],
+ "left": [],
+ "queue_items": 192,
+ "bias": {
+  "prefilled_n": 3,
+  "prefilled_changed": 76,
+  "blind_n": 0,
+  "blind_vs_reader_changed": 0
+ },
+ "coverage": {
+  "views": 14,
+  "cover_ge_n": 1.0,
+  "profile_squares": 28,
+  "steep_squares": 63,
+  "no_profile": [
+   "a1",
+   "b1",
+   "c1",
+   "d1",
+   "e1",
+   "f1",
+   "g1",
+   "h1",
+   "a2",
+   "b2",
+   "c2",
+   "d2",
+   "e2",
+   "f2",
+   "g2",
+   "h2",
+   "a3",
+   "d3",
+   "e3",
+   "f3",
+   "g3",
+   "b4",
+   "c4",
+   "e4",
+   "f4",
+   "b5",
+   "d5",
+   "f5",
+   "g5",
+   "d6",
+   "g6",
+   "c7",
+   "f7",
+   "c8",
+   "e8",
+   "f8"
+  ],
+  "no_steep": [
+   "h8"
+  ],
+  "under_covered": [],
+  "criteria": {
+   "n_cover": 2,
+   "px_min": 70.0,
+   "el_prof": 40.0,
+   "el_steep": 55.0,
+   "vis_min": 0.5
+  }
+ },
+ "n_views": 14,
+ "median_robot_s": 30.77999999999942,
+ "wall_s": 259.47447872161865,
+ "throughput_A": {
+  "capture_s": 64.57999999999942,
+  "A_board_s": 208.57999999999942,
+  "A_boards_per_hour": 17.259564675424347,
+  "A_human_share": 0.6903825870169739
+ },
+ "mode_b_pick_place_s": 12.91999999999743,
+ "throughput_B_20_moves": {
+  "capture_s": 64.57999999999942,
+  "A_board_s": 208.57999999999942,
+  "A_boards_per_hour": 17.259564675424347,
+  "A_human_share": 0.6903825870169739,
+  "B_board_s": 351.979999999948,
+  "B_boards_per_hour": 10.2278538553342,
+  "B_n_moves": 20,
+  "B_move_s": 12.91999999999743
+ }
+}

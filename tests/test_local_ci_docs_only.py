@@ -35,3 +35,8 @@ def test_shard_mem_file_matches_the_measured_peaks():
     import json
     m = json.loads((ROOT / "ci" / "shard_mem.json").read_text())
     assert m["default"] == "3G" and m["4"] == "3.2G", m
+
+
+def test_the_gate_checkout_contains_the_files_the_fast_tier_needs():
+    """tests/test_act_grasp.py reads docs/act_teleop/episode_schedule.csv; the gate's sparse checkout did not include docs/, so the gate would have failed on a clean checkout (it only passed where the file happened to exist)."""
+    assert "docs/act_teleop" in LF.SPARSE, LF.SPARSE
