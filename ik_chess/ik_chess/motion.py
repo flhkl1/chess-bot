@@ -99,9 +99,12 @@ class Clearance:
         # the gripper's add-on solids (wrist camera housing, scene wristmount_*) have no contacts in the physics model;
         # in this copy they collide like the gripper's own geoms, so the checks below see them (the held piece excluded)
         ref = next(g for g in range(m.ngeom) if m.geom_bodyid[g] == self.rb["gbody"] and m.geom_contype[g] > 0)
+        _ghost = __import__("os").environ.get("IK_GHOST_HOUSING") == "1"       # measurement aid for before/after studies: the planner stays BLIND to the housing (as on main before the camera was default), the trace still measures it
         for g in range(m.ngeom):
-            if "wristmount_" in m.geom(g).name:
+            if "wristmount_" in m.geom(g).name and not _ghost:
                 m.geom_contype[g], m.geom_conaffinity[g] = m.geom_contype[ref], m.geom_conaffinity[ref]
+            elif _ghost and "wristmount_" in m.geom(g).name:
+                m.geom_contype[g], m.geom_conaffinity[g] = 0, 0       # blind planner even when the physics world gives the box contacts (IK_HOUSING_PHYSICS=1)
         arm_bodies = set()
         for b in range(m.nbody):
             x = b

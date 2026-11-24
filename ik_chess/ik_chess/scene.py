@@ -268,7 +268,8 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
     # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
     official = wristcam.wrist_hw.enabled()       # IK_WRIST_HW=1 swaps Jack's housing for the official hex-nut mount (comparison runs): never both
     for i, g in enumerate(() if official else (getattr(layout, "wrist_geoms", ()) or ())):
-        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+        _ph = int(os.environ.get("IK_HOUSING_PHYSICS") == "1")      # demo/diagnosis only: the camera box takes part in contacts (it pushes pieces); default 0 = planner-checked solid with no contacts
+        kw = dict(name=f"wristmount_{i}", contype=_ph, conaffinity=_ph, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
         if g[0] == "box":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
