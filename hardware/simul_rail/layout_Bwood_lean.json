@@ -1,0 +1,585 @@
+{
+ "variant": "B-wood LEAN",
+ "description": "wooden table 96 x 48 in; two 2040 V-slot beams on edge, V-wheel carriage (8 top wheels + 4 pre-loaded inner-face hold-down wheels), STS3215 servo and 60T GT2 belt, cable loop through a slot; decision 2026-11-23, wheels bench-tested first; fallback MGN15 (variant B-wood)",
+ "table": {
+  "x0": 0.0,
+  "x1": 2438.4,
+  "y0": 0.0,
+  "y1": 1219.2,
+  "top_z": 737.0,
+  "top_thickness_mm": 12.0,
+  "top": "15/32 in (12 mm) CDX plywood sheet, 4 x 8 ft (alternatives: 7/16 OSB, 3/4 plywood, or a 2x4 plank top: see `top_options`)",
+  "frame": "2x4 apron on edge under the top: 2 long + 2 short; TWO stringers under the beams (y=seam+-45); 7 cross rails (every 16 in, notched 100 x 50 where the cable loop passes); 4 legs with corner braces",
+  "mass_kg_assumed": 45,
+  "top_options": {
+   "15/32 plywood": {
+    "thickness_mm": 12,
+    "price_usd": "25-34 (listing snapshots)"
+   },
+   "7/16 OSB": {
+    "thickness_mm": 11,
+    "price_usd": "11-15 (listing snapshots)"
+   },
+   "3/4 plywood": {
+    "thickness_mm": 18,
+    "price_usd": "65-71 (listing snapshots)"
+   },
+   "2x4 planks laid flat, 14 boards": {
+    "thickness_mm": 38,
+    "price_usd": "14 x 3.72; cupped, eased edges 3-6 mm gaps, ridges 1-2 mm: not for roll-up boards"
+   }
+  }
+ },
+ "frame_members_mm": {
+  "apron_long": [
+   2438.4,
+   38,
+   89
+  ],
+  "apron_short": [
+   1143.0,
+   38,
+   89
+  ],
+  "stringer": [
+   2438.4,
+   38,
+   89
+  ],
+  "cross_rails": [
+   1143.0,
+   38,
+   89
+  ],
+  "cross_rail_count": 7,
+  "legs": [
+   725.0,
+   38,
+   89
+  ],
+  "note": "lean: TWO stringers on edge under the beam lines (y = seam +-45) instead of one; 2x4 = 38 x 89 mm; legs 725 mm; aprons flush under the top",
+  "stringers": [
+   [
+    2438.4,
+    38,
+    89
+   ],
+   [
+    2438.4,
+    38,
+    89
+   ]
+  ]
+ },
+ "boards": [
+  {
+   "row": 1,
+   "index": 0,
+   "centre_x": 303.0,
+   "x_left": 38.0,
+   "x_right": 568.0,
+   "y_near": 554.6,
+   "y_far": 24.6,
+   "square_mm": 60,
+   "border_mm": 25,
+   "thickness_mm": 20,
+   "kind": "wood",
+   "colour": "walnut / maple",
+   "top_z": 757.0,
+   "yaw_deg": -90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 80.0
+  },
+  {
+   "row": 1,
+   "index": 1,
+   "centre_x": 943.0,
+   "x_left": 698.0,
+   "x_right": 1188.0,
+   "y_near": 554.6,
+   "y_far": 64.6,
+   "square_mm": 55,
+   "border_mm": 25,
+   "thickness_mm": 2,
+   "kind": "roll-up vinyl",
+   "colour": "green / cream",
+   "top_z": 739.0,
+   "yaw_deg": -90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 80.0
+  },
+  {
+   "row": 1,
+   "index": 2,
+   "centre_x": 1548.0,
+   "x_left": 1318.0,
+   "x_right": 1778.0,
+   "y_near": 554.6,
+   "y_far": 94.6,
+   "square_mm": 50,
+   "border_mm": 30,
+   "thickness_mm": 20,
+   "kind": "wood",
+   "colour": "black / grey",
+   "top_z": 757.0,
+   "yaw_deg": -90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 85.0
+  },
+  {
+   "row": 1,
+   "index": 3,
+   "centre_x": 2108.0,
+   "x_left": 1908.0,
+   "x_right": 2308.0,
+   "y_near": 554.6,
+   "y_far": 154.6,
+   "square_mm": 45,
+   "border_mm": 20,
+   "thickness_mm": 14,
+   "kind": "hinged folding",
+   "colour": "red / buff",
+   "top_z": 751.0,
+   "yaw_deg": -90.0,
+   "hinge_gap_mm": 2.0,
+   "tilt_deg": 2.7,
+   "pan_to_playing_edge_mm": 75.0
+  },
+  {
+   "row": 2,
+   "index": 0,
+   "centre_x": 323.0,
+   "x_left": 70.0,
+   "x_right": 576.0,
+   "y_near": 664.6,
+   "y_far": 1170.6,
+   "square_mm": 57,
+   "border_mm": 25,
+   "thickness_mm": 20,
+   "kind": "wood",
+   "colour": "brown / tan",
+   "top_z": 757.0,
+   "yaw_deg": 90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 80.0
+  },
+  {
+   "row": 2,
+   "index": 1,
+   "centre_x": 943.0,
+   "x_left": 706.0,
+   "x_right": 1180.0,
+   "y_near": 664.6,
+   "y_far": 1138.6,
+   "square_mm": 53,
+   "border_mm": 25,
+   "thickness_mm": 5,
+   "kind": "vinyl",
+   "colour": "blue / white",
+   "top_z": 742.0,
+   "yaw_deg": 90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 80.0
+  },
+  {
+   "row": 2,
+   "index": 2,
+   "centre_x": 1527.0,
+   "x_left": 1310.0,
+   "x_right": 1744.0,
+   "y_near": 664.6,
+   "y_far": 1098.6,
+   "square_mm": 48,
+   "border_mm": 25,
+   "thickness_mm": 20,
+   "kind": "wood",
+   "colour": "dark / light",
+   "top_z": 757.0,
+   "yaw_deg": 90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 80.0
+  },
+  {
+   "row": 2,
+   "index": 3,
+   "centre_x": 2054.0,
+   "x_left": 1874.0,
+   "x_right": 2234.0,
+   "y_near": 664.6,
+   "y_far": 1024.6,
+   "square_mm": 40,
+   "border_mm": 20,
+   "thickness_mm": 3,
+   "kind": "roll-up plastic",
+   "colour": "black / white",
+   "top_z": 740.0,
+   "yaw_deg": 90.0,
+   "hinge_gap_mm": 0.0,
+   "tilt_deg": 0.0,
+   "pan_to_playing_edge_mm": 75.0
+  }
+ ],
+ "clocks": [
+  {
+   "board": "row1_0",
+   "x": 633.0,
+   "y": 436.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    633.0,
+    487.6
+   ],
+   "opponent_button_xy": [
+    633.0,
+    385.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row1_1",
+   "x": 1253.0,
+   "y": 436.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    1253.0,
+    487.6
+   ],
+   "opponent_button_xy": [
+    1253.0,
+    385.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row1_2",
+   "x": 1843.0,
+   "y": 436.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    1843.0,
+    487.6
+   ],
+   "opponent_button_xy": [
+    1843.0,
+    385.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row1_3",
+   "x": 2373.0,
+   "y": 436.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    2373.0,
+    487.6
+   ],
+   "opponent_button_xy": [
+    2373.0,
+    385.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row2_0",
+   "x": 641.0,
+   "y": 782.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    641.0,
+    731.6
+   ],
+   "opponent_button_xy": [
+    641.0,
+    833.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row2_1",
+   "x": 1245.0,
+   "y": 782.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    1245.0,
+    731.6
+   ],
+   "opponent_button_xy": [
+    1245.0,
+    833.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row2_2",
+   "x": 1809.0,
+   "y": 782.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    1809.0,
+    731.6
+   ],
+   "opponent_button_xy": [
+    1809.0,
+    833.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  },
+  {
+   "board": "row2_3",
+   "x": 2299.0,
+   "y": 782.6,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "z0": 737.0,
+   "long_axis": "Y",
+   "robot_button_xy": [
+    2299.0,
+    731.6
+   ],
+   "opponent_button_xy": [
+    2299.0,
+    833.6
+   ],
+   "note": "DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"
+  }
+ ],
+ "carriage": {
+  "plate": "plywood 300 x 110 x 12 (not printed)",
+  "plate_dy": [
+   -55.0,
+   55.0
+  ],
+  "plate_z": [
+   789.0,
+   801.0
+  ],
+  "base_height_above_table_mm": 64.0,
+  "base_yaw_deg": -2.5,
+  "pan_axis_in_plate_x": 48.0,
+  "wheels": [
+   {
+    "kind": "top",
+    "dx": -120.0,
+    "dy": -45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": -40.0,
+    "dy": -45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": 40.0,
+    "dy": -45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": 120.0,
+    "dy": -45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": -120.0,
+    "dy": 45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": -40.0,
+    "dy": 45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": 40.0,
+    "dy": 45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "top",
+    "dx": 120.0,
+    "dy": 45.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "note": "in the V-groove of the beam's top face"
+   },
+   {
+    "kind": "hold-down",
+    "dx": -80.0,
+    "dy": -25.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "z_above_table_mm": 20.0,
+    "note": "on the beam's INNER face groove, between the beams, eccentric spacer sets the pre-load; hangs on a plate flange"
+   },
+   {
+    "kind": "hold-down",
+    "dx": 80.0,
+    "dy": -25.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "z_above_table_mm": 20.0,
+    "note": "on the beam's INNER face groove, between the beams, eccentric spacer sets the pre-load; hangs on a plate flange"
+   },
+   {
+    "kind": "hold-down",
+    "dx": -80.0,
+    "dy": 25.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "z_above_table_mm": 20.0,
+    "note": "on the beam's INNER face groove, between the beams, eccentric spacer sets the pre-load; hangs on a plate flange"
+   },
+   {
+    "kind": "hold-down",
+    "dx": 80.0,
+    "dy": 25.0,
+    "axis": "z",
+    "dia_mm": 24.0,
+    "z_above_table_mm": 20.0,
+    "note": "on the beam's INNER face groove, between the beams, eccentric spacer sets the pre-load; hangs on a plate flange"
+   }
+  ],
+  "flanges": "two 2x4 or ply blocks 12 x 40 x 70 screwed under the plate in the gap between the beams, carry the 4 hold-down wheels",
+  "drive": {
+   "servo": "STS3215 12 V, on the plate's -X end, shaft down through the plate",
+   "pulley": "GT2 60T (38.2 mm pitch dia) on a printed hub",
+   "idlers": "2 x GT2 idler 20T on the plate",
+   "belt": "GT2 6 mm, both ends anchored at the beam ends, runs in the gap at y=seam-20, z = beam top -8",
+   "homing": "stall at the end of travel (no switches)"
+  }
+ },
+ "stops": "none fixed: the carriage goes to the rail coordinate of each pick / place / clock square (continuous), from the vision-calibrated square positions",
+ "carriage_travel_x": [
+  58.0,
+  2288.0
+ ],
+ "cable_chain": {
+  "mode": "loose loop: the arm bus, wrist-camera USB and 12 V line leave the carriage through a 12 mm slot in the top at y = seam+22 and hang in a loop under the table (700 mm free), spiral wrap; NO drag chain, NO repeater",
+  "slot": {
+   "y": 631.6,
+   "x": [
+    60.0,
+    2440.0
+   ],
+   "width": 12.0
+  },
+  "status": "OPEN, untested: loop snagging and the cable flex life; seven cross rails notched 100 x 50 mm"
+ },
+ "fasteners_to_floor": "none: 60 kg table, rubber feet",
+ "heights_z": {
+  "table_top": 737.0,
+  "beam_top": 777.0,
+  "plate_bottom": 789.0,
+  "plate_top": 801.0,
+  "base_height_above_table": 64.0
+ },
+ "frame": "mm; X along the 8 ft side from the left end; Y across the 48 in width (seam = centre line y=609.6); Z up from the floor",
+ "beams": [
+  {
+   "profile": "2040 V-slot, ON EDGE (20 wide x 40 tall)",
+   "y_centre": 564.6,
+   "y0": 554.6,
+   "y1": 574.6,
+   "x0": 60.0,
+   "x1": 2440.0,
+   "z0": 737.0,
+   "z1": 777.0,
+   "pieces_mm": [
+    1000,
+    1000,
+    380
+   ],
+   "joints_note": "butt joints staggered between the two beams, 3 pieces of the 6 x 1 m (cut one to 380 mm)",
+   "fastening": "M5 bolts through the plywood from below into T-nuts in the bottom slot, every 150 mm, into the stringer line"
+  },
+  {
+   "profile": "2040 V-slot, ON EDGE (20 wide x 40 tall)",
+   "y_centre": 654.6,
+   "y0": 644.6,
+   "y1": 664.6,
+   "x0": 60.0,
+   "x1": 2440.0,
+   "z0": 737.0,
+   "z1": 777.0,
+   "pieces_mm": [
+    1000,
+    1000,
+    380
+   ],
+   "joints_note": "butt joints staggered between the two beams, 3 pieces of the 6 x 1 m (cut one to 380 mm)",
+   "fastening": "M5 bolts through the plywood from below into T-nuts in the bottom slot, every 150 mm, into the stringer line"
+  }
+ ],
+ "status": "PLAN. Phase 1 = wheel bench test (docs/SIMUL_RAIL.md 3h); nothing built; roll stiffness of the wheels unmeasured; fallback = MGN15H on the same beams (variant B-wood)."
+}
