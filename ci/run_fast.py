@@ -17,6 +17,9 @@ try:                       # the CI requirements install pytest-timeout; the tea
     import pytest_timeout  # noqa: F401
     TIMEOUT = ["--timeout=600"]
 except ImportError:
+    if not os.environ.get("RUN_FAST_NO_TIMEOUT"):
+        sys.exit("ci/run_fast.py: pytest-timeout is not installed in this interpreter (GitHub CI installs it from ci/requirements-ci.txt; local: `uv pip install --python <venv>/bin/python pytest-timeout`). "
+                 "Refusing to run without the per-test timeout; set RUN_FAST_NO_TIMEOUT=1 to override knowingly.")
     TIMEOUT = []
 
 

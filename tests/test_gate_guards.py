@@ -53,3 +53,25 @@ def test_the_fixture_guard_is_red_for_an_ignored_fixture_and_green_once_committe
 def test_this_repo_has_no_ignored_or_untracked_fixture_under_a_tests_directory():
     bad = ignored_untracked_test_files(ROOT)
     assert not bad, "fixtures that exist here but are not committed (a clean checkout will not have them): " + ", ".join(bad)
+
+
+def test_run_fast_refuses_to_run_without_pytest_timeout(tmp_path):
+    """No silent drop of the per-test timeout: without pytest-timeout the runner exits with a clear message (RUN_FAST_NO_TIMEOUT=1 overrides knowingly)."""
+    import os
+    (tmp_path / "pytest_timeout.py").write_text("raise ImportError('hidden for the test')\n")
+    env = {**os.environ, "PYTHONPATH": str(tmp_path)}
+    env.pop("RUN_FAST_NO_TIMEOUT", None)
+    r = subprocess.run([sys.executable, str(ROOT / "ci" / "run_fast.py"), "--shard", "999/1000"], capture_output=True, text=True, env=env, cwd=ROOT)
+    assert r.returncode != 0 and "pytest-timeout is not installed" in (r.stdout + r.stderr), (r.returncode, r.stderr[-300:])
+    r = subprocess.run([sys.executable, str(ROOT / "ci" / "run_fast.py"), "--shard", "999/1000"], capture_output=True, text=True, env={**env, "RUN_FAST_NO_TIMEOUT": "1"}, cwd=ROOT)
+    assert r.returncode == 0, r.stderr[-300:]
+
+
+def test_per_shard_ram_comes_from_the_commits_map_and_the_env_overrides_all():
+    spec = importlib.util.spec_from_file_location("local_fast_tier", ROOT / "tools" / "ci" / "local_fast_tier.py")
+    lf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lf)
+    m = {"default": "3G", "4": "5G"}
+    assert [lf.shard_mem(m, i, env={}) for i in range(5)] == ["3G", "3G", "3G", "3G", "5G"]
+    assert lf.shard_mem({}, 2, env={}) == "3G"
+    assert lf.shard_mem(m, 4, env={"LOCALCI_MEM": "2G"}) == "2G"
