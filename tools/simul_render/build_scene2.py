@@ -222,23 +222,17 @@ def setup_eevee(sc):
     e = sc.eevee
     e.taa_render_samples = cfg.get("taa", 24)
     e.use_shadows = True
-    e.use_raytracing = True
+    e.use_raytracing = bool(cfg.get("ee_rt", False))             # fast preset: no raytracing / SSR
     try:
-        e.ray_tracing_method = "SCREEN"
-        e.ray_tracing_options.resolution_scale = "2"
-        e.ray_tracing_options.use_denoise = True
-    except Exception:
-        pass
-    try:
-        e.fast_gi_method = "AMBIENT_OCCLUSION_ONLY"
-        e.fast_gi_distance = 0.25
+        e.fast_gi_method = "AMBIENT_OCCLUSION_ONLY"; e.fast_gi_distance = 0.25
     except Exception:
         pass
     try:
         e.use_volumetric_shadows = False
-        e.shadow_ray_count = 2; e.shadow_step_count = 8
+        e.shadow_ray_count = 1; e.shadow_step_count = 6
     except Exception:
         pass
+    sc.render.use_motion_blur = False
     sc.render.resolution_x, sc.render.resolution_y = cfg["res"]; sc.render.resolution_percentage = 100
     sc.render.fps = FPS
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Punchy"
@@ -396,6 +390,63 @@ def main():
         if chain: chain.update(x)
         shot_cam(tt - shot_t0, shot, x)
 
+    def bake(a, b_, sched_):
+        """Record every moving object's pose frame by frame ONCE, then write fcurves: the render then runs natively with no Python per frame."""
+        mov = [o for _j, o in arm.objs]
+        for bd in boards:
+            if len(bd["sim"].geoms) and bd["sim"].n > 1:
+                mov += [o for _j, o in bd["pcs"].objs] + [o for _j, o in bd["btn"].objs]
+        mov += list(chain.objs) if chain else []
+        mov += [car, cam, tgt]
+        chans = {}
+        for o in mov:
+            chans[o.name] = dict(o=o, loc=[], quat=[], eul=[])
+        lens = []
+        N = b_ - a + 1
+        for fr in range(a, b_ + 1):
+            tt = fr / FPS
+            cur_ = sched_[0]
+            for e_ in sched_:
+                if tt >= e_[0]: cur_ = e_
+            apply(tt, cur_[1], cur_[0])
+            for c_ in chans.values():
+                o = c_["o"]
+                c_["loc"].append(tuple(o.location))
+                if o.rotation_mode == "QUATERNION": c_["quat"].append(tuple(o.rotation_quaternion))
+                else: c_["eul"].append(tuple(o.rotation_euler))
+            lens.append(cd.lens)
+        frames = np.arange(a, b_ + 1, dtype=float)
+        def put(o, path, idx, vals):
+            vals = np.asarray(vals, float)
+            if float(vals.max() - vals.min()) < 1e-9:
+                return False
+            if o.animation_data is None: o.animation_data_create()
+            if o.animation_data.action is None: o.animation_data.action = bpy.data.actions.new(o.name + "_bake")
+            fc = o.animation_data.action.fcurves.new(path, index=idx)
+            fc.keyframe_points.add(len(vals))
+            co = np.empty(2 * len(vals)); co[0::2] = frames; co[1::2] = vals
+            fc.keyframe_points.foreach_set("co", co)
+            for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
+            fc.update()
+            return True
+        nfc = 0
+        for c_ in chans.values():
+            o = c_["o"]
+            L = np.array(c_["loc"])
+            for k in range(3): nfc += put(o, "location", k, L[:, k])
+            if c_["quat"]:
+                Q = np.array(c_["quat"])
+                for k in range(4): nfc += put(o, "rotation_quaternion", k, Q[:, k])
+            if c_["eul"]:
+                Eu = np.array(c_["eul"])
+                for k in range(3): nfc += put(o, "rotation_euler", k, Eu[:, k])
+        if cd.animation_data is None: cd.animation_data_create()
+        cd.animation_data.action = bpy.data.actions.new("cam_bake")
+        fc = cd.animation_data.action.fcurves.new("lens", index=0)
+        fc.keyframe_points.add(N); co = np.empty(2 * N); co[0::2] = frames; co[1::2] = lens
+        fc.keyframe_points.foreach_set("co", co); fc.update()
+        print("BAKED", len(chans), "objects,", nfc, "fcurves,", N, "frames")
+
     mode = cfg["mode"]
     shot = cfg.get("shot", "hero")
     if mode == "still":
@@ -411,13 +462,16 @@ def main():
         sc.render.ffmpeg.constant_rate_factor = "HIGH"; sc.render.ffmpeg.ffmpeg_preset = "GOOD"; sc.render.ffmpeg.gopsize = 25
         sc.render.filepath = cfg["out"]; sc.frame_start, sc.frame_end = a, b
         sched = cfg.get("shot_schedule", [[0.0, shot]])
-        def handler(scene, *_):
-            tt = scene.frame_current / FPS
-            cur = sched[0]
-            for e in sched:
-                if tt >= e[0]: cur = e
-            apply(tt, cur[1], cur[0])
-        bpy.app.handlers.frame_change_pre.append(handler)
+        if cfg.get("bake"):
+            bake(a, b, sched)                                    # no Python during the render
+        else:
+            def handler(scene, *_):
+                tt = scene.frame_current / FPS
+                cur = sched[0]
+                for e in sched:
+                    if tt >= e[0]: cur = e
+                apply(tt, cur[1], cur[0])
+            bpy.app.handlers.frame_change_pre.append(handler)
         bpy.ops.render.render(animation=True)
     print("TOTAL_S", total, "SEGS", [(s["kind"], round(s["t0"], 2), round(s["T"], 2)) for s in segs])
 
