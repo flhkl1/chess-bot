@@ -2,11 +2,11 @@ name: tests
 # Fast tier: unit tests plus key MuJoCo tests (planner collision gates, grasp-height chooser,
 # safety layer, replay guards, no-dip release). No GPU. The heavy tier (full suites, sim games)
 # runs nightly through dibs: see ci/README.md.
+# Actions-minutes budget: runs only for PRs into main (never draft PRs: every branch has a draft PR) and pushes to main (these triggers are off now, see below); per-ref concurrency cancels superseded runs;
+# a PR that touches only docs/results/beads/markdown skips the heavy jobs. REQUIRED CHECK: `gate` (one name; skipped matrix jobs would stay pending as required checks).
+# MANUAL ONLY (user decision 2026-11-22: "force local tests rather than remote"). Hosted CI is not the merge gate and spends no Actions minutes: the gate is the commit status
+# `local/fast-tier`, posted by tools/ci/local_fast_tier.sh (dibs, on this machine). Run this workflow by hand (workflow_dispatch) only if hosted CI is wanted for one commit.
 on:
-  pull_request:
-    branches: [nov21-int, main]
-  push:
-    branches: [nov21-int, main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,14 +14,52 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      code: ${{ steps.f.outputs.code }}
+    steps:
+      - id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ] && [ "$DRAFT" = true ]; then code=false
+          else
+            if [ "$EVENT" = pull_request ]; then files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename') || files=ALL
+            elif [ "$EVENT" = push ]; then files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" -q '.files[].filename') || files=ALL
+            else files=ALL; fi
+            if [ "$files" != ALL ] && ! printf '%s\n' "$files" | grep -qv -E '^(docs/|results/|\.beads/)|\.md$'; then code=false; fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "run code tests: $code"
+  gate:
+    # the single required check: green when the tests passed or were legitimately skipped (draft / docs-only)
+    name: gate
+    needs: [changes, fast]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          echo "changes=${{ needs.changes.result }} fast=${{ needs.fast.result }}"
+          [ "${{ needs.changes.result }}" = success ] && { [ "${{ needs.fast.result }}" = success ] || [ "${{ needs.fast.result }}" = skipped ]; }
   fast:
-    name: fast (shard ${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    name: fast (shard ${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4]
     env:
       MUJOCO_GL: osmesa
       PYOPENGL_PLATFORM: osmesa
@@ -48,4 +86,4 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
       - run: pip install -r ci/requirements-ci.txt
       - name: Fast tier
-        run: python ci/run_fast.py --shard ${{ matrix.shard }}/4
+        run: python ci/run_fast.py --shard ${{ matrix.shard }}/5

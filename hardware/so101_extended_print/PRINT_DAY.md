@@ -1,3 +1,5 @@
+**One-page sheet for Monday: `docs/PRINT_DAY_PROTOTYPE.md`** (plates, settings, hardware, test points, open problems). Check the plates with `tools/verify_packed_plates.py`.
+
 # Print day checklist (Supernode, 246 Cory Hall): PROTOTYPE print, PLA, Bambu X1 Carbon
 
 > **NOT READY TO PRINT THE FINAL KIT (2026-11-21).** Open problems are tracked in **#138**: the PLA recompute (#136: masses, FE, creep, heat, spring), anti-tip with margins and the real hold-down test (#61, T11), the measured spring rate, the real board's dimensions (#5), the structural follow-ups (#71) and the long arm's elbow margin (#141).
@@ -26,6 +28,8 @@ One page. Times and grams are OrcaSlicer estimates for the **Bambu X1C** (`slice
 
 Projects: `slicer/bambu_x1c_projects/PLA_packed/` (built by `tools/build_packed_3mfs.py` from the packing of `tools/pack_plates.py`: parts placed by their top-view hulls, bed margin 3 mm, 8 mm between parts, the X1C's 18 x 28 mm front-left exclusion respected; per-object settings and the infill modifier on the long spans are inside the 3MF; sliced with the Orca command line, **never opened in the Bambu Studio GUI: open each one first and check every part sits on the plate**). Top-view figures: `drawings/packing/`. Each long link needs the bed diagonal (about 247 mm of the 256), so two long links can never share a plate: **2 plates is the minimum**.
 
+**Times below are Orca's; the Bambu Studio 2.09 CLI slice of the same files (the printer's own slicer, `slicer/packing/bambu_estimates.json`) is shorter: MIN 14 h 41 m, 457 g; SAFE 14 h 42 m, 457 g. The upper-arm plates were nudged +4 mm in y (brim was off the bed); `tools/verify_packed_plates.py` checks the G-code of both slicers stays inside the bed.**
+
 **Option MIN (2 plates, 17 h 10 m, 468 g):**
 
 | plate | file | parts | Est. time | Est. filament | What it tests / check |
@@ -33,7 +37,7 @@ Projects: `slicer/bambu_x1c_projects/PLA_packed/` (built by `tools/build_packed_
 | 1 | `A_upper_arm.3mf` | upper arm (+140, spring ear, steel-pin hole) + wrist camera mount + both fit gauges | 7 h 36 m | 207 g | fit gauges first thing when it finishes (STS3215 snug in `Gauge_0`); sag, ear, hole size; camera view |
 | 2 | `B_forearm.3mf` | forearm (+150) + shoulder bracket (steel-pin hole) + both C-clamp shoes | 9 h 35 m | 261 g | warp at the bed edges, pockets, bracket post, shoes (T11 is the gate) |
 
-**Option SAFE (3 plates, 17 h 31 m, 468 g): a separate 23-minute gauge plate first.** `G_gauges.3mf` (both gauges, 23 m, 14 g), then `A2_upper_arm_no_gauges.3mf` (upper arm + camera mount, 7 h 13 m, 193 g), then `B_forearm.3mf`. **Recommended:** the gauges are the only check of the hole compensation, which was last tuned for ASA and is untested in PLA; a 0.1 mm error in the servo pockets ruins a 7-9 hour plate, and the gauge plate costs 23 minutes and one more bed change. Print the gauges, test an STS3215 in both, adjust the XY hole compensation if needed (`PRINT_SETTINGS.md`), only then start the long plates. MIN is right only if you cannot get a second printer session.
+**Option SAFE (3 plates, 17 h 31 m, 468 g): a separate 23-minute gauge plate first.** `G_gauges.3mf` (both gauges, 23 m, 14 g), then `B_forearm.3mf` (forearm first, as in #140: it carries the bracket and the C-clamp shoes), then `A2_upper_arm_no_gauges.3mf` (upper arm + camera mount, 7 h 13 m, 193 g). **Recommended:** the gauges are the only check of the hole compensation, which was last tuned for ASA and is untested in PLA; a 0.1 mm error in the servo pockets ruins a 7-9 hour plate, and the gauge plate costs 23 minutes and one more bed change. Print the gauges, test an STS3215 in both, adjust the XY hole compensation if needed (`PRINT_SETTINGS.md`), only then start the long plates. MIN is right only if you cannot get a second printer session.
 
 Stop rule after every plate: weigh each part and write the mass on it; check corner lift at the bed edges (the long links have only a few mm to the bed edge); check the steel-pin holes with a 5 mm drill or the M5 bolt (ream with 5.5 mm if tight).
 Single-part projects in `slicer/bambu_x1c_projects/PLA/` are the older one-part-per-plate files (upper arm, forearm, bracket, camera mount, gauges, shoes): use them only to reprint ONE part after a failure.
