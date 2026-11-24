@@ -2,6 +2,10 @@
 Boards: status=board, at most 2 per author, dimmest first. Item = {qid,image,corners,sq,guesses(top3 of the DINOv2-L reader with source tags),labels:null,note,group}.
 The reader prefill is only a guess: answers are `human` (accept_all mode is recorded by the UI)."""
 import json, sys
+def source_note(key):
+    if key.startswith('nlc_'): return 'LaCrosse (Kaggle nathanlacrosse/chess-vision-dataset, CC0) prefill'
+    if key.startswith(('commons_', 'openverse_')): return 'CC photo (Wikimedia Commons / Openverse) prefill'
+    return 'lerobot_hf prefill'
 import collections
 cnt = collections.Counter(); dsseen = set()
 pre = {json.loads(l)['local']: json.loads(l) for l in open(sys.argv[1])}
@@ -21,7 +25,7 @@ with open(sys.argv[3], 'w') as f:
     for bi, (r, p) in enumerate(boards):
         for sq in range(64):
             g = [[c, pr, f"L {pr * 100:.0f}%" + (" S agrees" if p['pred_s'][sq] == c else " S differs")] for c, pr in p['top3_l'][sq]]
-            f.write(json.dumps(dict(qid=f"lr{bi:02d}_{sq:02d}", image=r['local'], corners=p['corners'], sq=sq, guesses=g, labels=None, group=f"board {bi + 1}/{len(boards)}: " + r['key'].replace('__', ' ')[:48] + f" (lum {r['lum']:.0f})", note='lerobot_hf prefill')) + '\n')
+            f.write(json.dumps(dict(qid=f"lr{bi:02d}_{sq:02d}", image=r['local'], corners=p['corners'], sq=sq, guesses=g, labels=None, group=f"board {bi + 1}/{len(boards)}: " + r['key'].replace('__', ' ')[:48] + f" (lum {r['lum']:.0f})", note=source_note(r['key']))) + '\n')
 print(len(boards), 'boards', len(boards) * 64, 'squares')
 # hard-class coverage of this batch (prefill predictions, so approximate): queens, kings, bishops, pawns, rooks, knights
 import collections as _c

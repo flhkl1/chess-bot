@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """Local labelling server. Usage: server.py [queue.jsonl] [answers.jsonl] [--port 8765]"""
-import json, sys, time, threading, re
+import hashlib, json, sys, time, threading, re
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -25,6 +25,8 @@ class State:
                     self._apply(json.loads(l))
         self.lock = threading.Lock()
         self.cache = {}
+        # per-queue token: queues reuse qids (lr00_00 ...), so image URLs and answers must carry it or a cached crop / stale tab of another queue is taken for this one
+        qp = self.qpath.resolve(); self.v = hashlib.sha1(f"{qp}|{qp.stat().st_mtime_ns}|{qp.stat().st_size}".encode()).hexdigest()[:8]
 
     def _apply(self, a):
         if a.get("answer") is None:
@@ -171,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == "/stats":
                 self.sendj(st.stats())
             elif u.path == "/api/queue":
-                self.sendj([dict(it, labels=None, corners=None, guesses=dedup(it.get("guesses")), ans=st.answers.get(it["qid"]))
+                self.sendj([dict(it, labels=None, corners=None, guesses=dedup(it.get("guesses")), ans=st.answers.get(it["qid"]), v=st.v)
                             for it in st.items])
             else:
                 m = re.fullmatch(r"/(crop|frame)/(.+)\.jpg", u.path)
@@ -188,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(b"not found", "text/plain", 404)
         try:
             d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if d.get("v") != self.st.v:
+                return self.send(b"stale page: reload (answer belongs to another queue)", "text/plain", 409)
             self.st.answer(d["qid"], d.get("answer"), d.get("mode"))
             self.sendj(self.st.stats())
         except Exception as e:
