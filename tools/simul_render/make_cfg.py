@@ -104,3 +104,23 @@ def bwood_cfg(shot, out, res=(1920, 1080), samples=128, x_mm=1300.0, variant="Bw
     cfg = dict(repo=REPO, sim=f"{R}/{sim}", variant=variant, mode="still", out=out, res=list(res), samples=samples, boards=boards,
                plies=[dict(board=1, x_mm=x_mm, speed=1.0)], shots=sh, shot=shot, t=0.0, scene_center=[cx, cy], floor_center=[cx, cy], oidn=True)
     return cfg
+
+
+def lean_anim_cfg(plies, out, speed=1.0, res=(1920, 1080), samples=2, frames=None, sim="sim6", total=None):
+    """Lean B-wood animation. plies: list of (board_index, sim_name, x_mm); boards not played use BwL_t{i}. Real time (speed 1)."""
+    boards = [dict(sim=f"BwL_t{i}") for i in range(8)]
+    pl = []
+    for b, name, x in plies:
+        boards[b] = dict(sim=name)
+        pl.append(dict(board=b, x_mm=x, speed=speed, hold=0.6))
+    cx, cy = 1.219, 0.6096
+    x0 = plies[0][2] / 1000
+    sh = {
+        "wide": dict(eye=[x0 - 0.9, -1.55, 1.45], target=[x0 + 0.6, 0.60, 0.80], eye_end=[x0 - 0.3, -1.0, 1.25], target_end=[x0 + 0.1, 0.60, 0.84], duration=6.0, lens=28),
+        "follow": dict(eye=[0.55, -0.30, 1.22], target=[0.05, 0.62, 0.84], eye_end=[0.70, -0.15, 1.12], target_end=[0.05, 0.62, 0.84], duration=(total or 40.0) - 10.0, follow=1.0, lens=40),
+        "wheels": dict(eye=[0.06, 0.40, 0.815], target=[-0.02, 0.58, 0.785], eye_end=[0.20, 0.38, 0.83], target_end=[-0.05, 0.60, 0.79], duration=4.0, follow=1.0, lens=70),
+    }
+    cfg = dict(repo=REPO, sim=f"{R}/{sim}", variant="BwoodLean", mode="anim", out=out, res=list(res), samples=samples, boards=boards, plies=pl,
+               shots=sh, shot="wide", scene_center=[cx, cy], floor_center=[cx, cy], oidn=False, hop_scale=1.0, frames=frames or [1, 10],
+               eevee=True, taa=2, bake=True, fstop=5.6, ee_light_shadows=[True, False, False])
+    return cfg
