@@ -1,0 +1,310 @@
+{
+ "cc_human": {
+  "n_boards": 7,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.14285714285714285,
+   "exact_boards": 1,
+   "side_flips": 1,
+   "type_errors": 51,
+   "wrong_squares": 52,
+   "sq_err": 0.11607142857142858
+  },
+  "new": {
+   "exact": 0.14285714285714285,
+   "exact_boards": 1,
+   "side_flips": 2,
+   "type_errors": 51,
+   "wrong_squares": 53,
+   "sq_err": 0.11830357142857142
+  }
+ },
+ "cc_human|boards_13class_got_a_colour_wrong": {
+  "n_boards": 1,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.0,
+   "exact_boards": 0,
+   "side_flips": 1,
+   "type_errors": 2,
+   "wrong_squares": 3,
+   "sq_err": 0.046875
+  },
+  "new": {
+   "exact": 0.0,
+   "exact_boards": 0,
+   "side_flips": 2,
+   "type_errors": 2,
+   "wrong_squares": 4,
+   "sq_err": 0.0625
+  }
+ },
+ "chessq": {
+  "n_boards": 30,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.4,
+   "exact_boards": 12,
+   "side_flips": 0,
+   "type_errors": 81,
+   "wrong_squares": 83,
+   "sq_err": 0.043229166666666666
+  },
+  "new": {
+   "exact": 0.26666666666666666,
+   "exact_boards": 8,
+   "side_flips": 16,
+   "type_errors": 81,
+   "wrong_squares": 99,
+   "sq_err": 0.0515625
+  }
+ },
+ "fenit": {
+  "n_boards": 299,
+  "decided_frac": 0.9331103678929766,
+  "old": {
+   "exact": 0.4180602006688963,
+   "exact_boards": 125,
+   "side_flips": 387,
+   "type_errors": 365,
+   "wrong_squares": 814,
+   "sq_err": 0.0425376254180602
+  },
+  "new": {
+   "exact": 0.36789297658862874,
+   "exact_boards": 110,
+   "side_flips": 164,
+   "type_errors": 364,
+   "wrong_squares": 590,
+   "sq_err": 0.030831939799331104
+  }
+ },
+ "fenit|boards_13class_got_a_colour_wrong": {
+  "n_boards": 66,
+  "decided_frac": 0.803030303030303,
+  "old": {
+   "exact": 0.0,
+   "exact_boards": 0,
+   "side_flips": 387,
+   "type_errors": 205,
+   "wrong_squares": 623,
+   "sq_err": 0.1474905303030303
+  },
+  "new": {
+   "exact": 0.12121212121212122,
+   "exact_boards": 8,
+   "side_flips": 117,
+   "type_errors": 204,
+   "wrong_squares": 352,
+   "sq_err": 0.08333333333333333
+  }
+ },
+ "fenit|colour_decided_only": {
+  "n_boards": 279,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.4336917562724014,
+   "exact_boards": 121,
+   "side_flips": 319,
+   "type_errors": 317,
+   "wrong_squares": 678,
+   "sq_err": 0.03797043010752688
+  },
+  "new": {
+   "exact": 0.37992831541218636,
+   "exact_boards": 106,
+   "side_flips": 96,
+   "type_errors": 316,
+   "wrong_squares": 454,
+   "sq_err": 0.02542562724014337
+  }
+ },
+ "kripner": {
+  "n_boards": 104,
+  "decided_frac": 0.6634615384615384,
+  "old": {
+   "exact": 0.25,
+   "exact_boards": 26,
+   "side_flips": 0,
+   "type_errors": 47,
+   "wrong_squares": 108,
+   "sq_err": 0.01622596153846154
+  },
+  "new": {
+   "exact": 0.17307692307692307,
+   "exact_boards": 18,
+   "side_flips": 20,
+   "type_errors": 47,
+   "wrong_squares": 130,
+   "sq_err": 0.01953125
+  }
+ },
+ "kripner|colour_decided_only": {
+  "n_boards": 69,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.2028985507246377,
+   "exact_boards": 14,
+   "side_flips": 0,
+   "type_errors": 32,
+   "wrong_squares": 79,
+   "sq_err": 0.017889492753623188
+  },
+  "new": {
+   "exact": 0.08695652173913043,
+   "exact_boards": 6,
+   "side_flips": 20,
+   "type_errors": 32,
+   "wrong_squares": 101,
+   "sq_err": 0.022871376811594204
+  }
+ },
+ "rig_overhead": {
+  "n_boards": 24,
+  "decided_frac": 0.0,
+  "old": {
+   "exact": 0.9166666666666666,
+   "exact_boards": 22,
+   "side_flips": 0,
+   "type_errors": 1,
+   "wrong_squares": 3,
+   "sq_err": 0.001953125
+  },
+  "new": {
+   "exact": 0.9166666666666666,
+   "exact_boards": 22,
+   "side_flips": 0,
+   "type_errors": 1,
+   "wrong_squares": 3,
+   "sq_err": 0.001953125
+  }
+ },
+ "video_chessflow": {
+  "n_boards": 152,
+  "decided_frac": 0.993421052631579,
+  "old": {
+   "exact": 0.7039473684210527,
+   "exact_boards": 107,
+   "side_flips": 1,
+   "type_errors": 49,
+   "wrong_squares": 66,
+   "sq_err": 0.006784539473684211
+  },
+  "new": {
+   "exact": 0.40789473684210525,
+   "exact_boards": 62,
+   "side_flips": 105,
+   "type_errors": 49,
+   "wrong_squares": 170,
+   "sq_err": 0.01747532894736842
+  }
+ },
+ "video_chessflow|boards_13class_got_a_colour_wrong": {
+  "n_boards": 4,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.0,
+   "exact_boards": 0,
+   "side_flips": 1,
+   "type_errors": 6,
+   "wrong_squares": 9,
+   "sq_err": 0.03515625
+  },
+  "new": {
+   "exact": 0.0,
+   "exact_boards": 0,
+   "side_flips": 2,
+   "type_errors": 6,
+   "wrong_squares": 10,
+   "sq_err": 0.0390625
+  }
+ },
+ "video_chessflow|colour_decided_only": {
+  "n_boards": 151,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.7019867549668874,
+   "exact_boards": 106,
+   "side_flips": 1,
+   "type_errors": 49,
+   "wrong_squares": 66,
+   "sq_err": 0.006829470198675497
+  },
+  "new": {
+   "exact": 0.40397350993377484,
+   "exact_boards": 61,
+   "side_flips": 105,
+   "type_errors": 49,
+   "wrong_squares": 170,
+   "sq_err": 0.017591059602649006
+  }
+ },
+ "video_yunkerchess": {
+  "n_boards": 329,
+  "decided_frac": 0.9908814589665653,
+  "old": {
+   "exact": 0.7720364741641338,
+   "exact_boards": 254,
+   "side_flips": 27,
+   "type_errors": 56,
+   "wrong_squares": 100,
+   "sq_err": 0.004749240121580547
+  },
+  "new": {
+   "exact": 0.42857142857142855,
+   "exact_boards": 141,
+   "side_flips": 224,
+   "type_errors": 55,
+   "wrong_squares": 296,
+   "sq_err": 0.01405775075987842
+  }
+ },
+ "video_yunkerchess|boards_13class_got_a_colour_wrong": {
+  "n_boards": 21,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.0,
+   "exact_boards": 0,
+   "side_flips": 27,
+   "type_errors": 7,
+   "wrong_squares": 35,
+   "sq_err": 0.026041666666666668
+  },
+  "new": {
+   "exact": 0.38095238095238093,
+   "exact_boards": 8,
+   "side_flips": 17,
+   "type_errors": 6,
+   "wrong_squares": 24,
+   "sq_err": 0.017857142857142856
+  }
+ },
+ "video_yunkerchess|colour_decided_only": {
+  "n_boards": 326,
+  "decided_frac": 1.0,
+  "old": {
+   "exact": 0.7730061349693251,
+   "exact_boards": 252,
+   "side_flips": 27,
+   "type_errors": 55,
+   "wrong_squares": 98,
+   "sq_err": 0.004697085889570552
+  },
+  "new": {
+   "exact": 0.4263803680981595,
+   "exact_boards": 139,
+   "side_flips": 224,
+   "type_errors": 54,
+   "wrong_squares": 294,
+   "sq_err": 0.014091257668711657
+  }
+ },
+ "declared_0.9_old": {
+  "declared": 441,
+  "wrong": 55
+ },
+ "declared_0.9_new": {
+  "declared": 279,
+  "wrong": 98
+ }
+}

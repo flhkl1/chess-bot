@@ -1,0 +1,31 @@
+trial,kind,piece,color,square,offset_5mm,knight_faces,neighbors
+1,heldout,pawn,white,f3,toward arm,,none
+2,train,queen,black,g7,toward arm,,left+right
+3,train,pawn,white,b7,away from arm,,none
+4,train,bishop,white,e5,away from arm,,none
+5,heldout,bishop,white,c5,left,,left+right
+6,heldout,rook,black,f3,right,,none
+7,heldout,bishop,white,c5,right,,none
+8,heldout,king,white,c5,center,,none
+9,train,king,white,g2,center,,left+right
+10,heldout,bishop,white,f3,away from arm,,none
+11,train,knight,black,b7,toward arm,left,none
+12,train,king,white,e5,toward arm,,none
+13,heldout,queen,black,e7,left,,none
+14,heldout,pawn,white,f3,right,,left+right
+15,train,knight,black,d4,right,left,left+right
+16,train,bishop,white,g7,center,,left+right
+17,train,pawn,white,g7,left,,left+right
+18,heldout,knight,black,e7,center,toward arm,none
+19,train,pawn,white,d4,right,,left+right
+20,heldout,king,white,c5,away from arm,,left+right
+21,train,rook,black,b3,center,,left+right
+22,heldout,pawn,white,e7,toward arm,,left+right
+23,heldout,queen,black,f3,center,,left+right
+24,heldout,rook,black,e7,toward arm,,left+right
+25,train,rook,black,b7,left,,none
+26,train,bishop,white,g2,away from arm,,none
+27,heldout,rook,black,e7,left,,left+right
+28,train,rook,black,d4,left,,left+right
+29,heldout,knight,black,c5,away from arm,away from arm,left+right
+30,train,queen,black,b3,right,,none

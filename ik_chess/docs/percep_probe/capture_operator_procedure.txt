@@ -1,0 +1,13 @@
+CAPTURE SESSION (Mode A), operator procedure. Dry-run validated in the twin; do NOT use on the arm before the arm smoke test (#177) passes.
+ 0. Once per session: lamp, set and board are the SESSION. Note lamp name and lux (phone app). Check calibration is current (the fixed cameras must not have moved since calib/ was
+    written: if either was bumped, re-run the ChArUco calibration first; capture refuses stale `calib_version` mixes at analysis time).
+ 1. Arm parked at home, torque as for a normal run. Cameras locked (exposure, white balance).
+ 2. Scramble the board by hand in about a minute: random pieces on random squares, ILLEGAL positions welcome (no kings, several queens, pawns on rank 1/8). 16-32 pieces, never a
+    mostly empty board. Spare pieces in the trays. Hands and arms out of the frame.
+ 3. Start the capture for this board (`capture sim` in the twin; the rig adapter after #177). The arm visits the fixed set of wrist views and returns home. Keep clear until it is home.
+ 4. Label with label_ui (tools/label_ui/run.sh <queue> <answers>): every square, 64 per board; `1` accepts the prefilled guess; `x` = can't tell, `g` = bad frame (the board then stays a
+    draft). About 10% of boards come WITHOUT guesses (blind): label those honestly too; they measure whether prefill makes you accept the reader's mistakes.
+ 5. Every N boards (default 10) the tool asks you to CHANGE THE LAMP SETUP (different lamp, position, brightness) and starts a new session id. Also change the piece SET, and the day,
+    as often as you can: boards from one sitting are correlated and count less.
+ 6. Targets: 72 boards (lower bound, 95%) then 367 (lower bound, 99%); each observed shared error about doubles the count. Never delete a board that looks like a reader failure.
+

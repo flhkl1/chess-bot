@@ -41,6 +41,7 @@ class TimingParams:
     hold_scale: float = 1.0
     min_hold_s: float = 0.3
     speed_margin: float = 0.97            # the commanded peak stays this fraction under the cap (the per-tick check after the smoothing tightens it further)
+    servo: object = None                  # servo_model.TrackingParams (Config.servo_model): the fitted tracking model drives the guard prediction and the velocity-lag speed cap; None = the older DIR_GAIN model with `tau` above
     refine_iters: int = 4                 # closed-loop passes: predict the guards on the new stream, slow the stretches that would exceed guard_target of their limit, repeat
     guard_target: float = 0.85
 
@@ -95,7 +96,7 @@ def guard_trace(traj, dt, kinds, clear, twin, prm: TimingParams, i0=0):
     quantities as nov21_timing_suite.guards. kinds / clear are indexed like traj."""
     from .servo_model import predicted_measured
     traj = np.asarray(traj, float)
-    pm = predicted_measured(traj, dt, twin.sag.gravity_torque)
+    pm = predicted_measured(traj, dt, twin.sag.gravity_torque, tracking=prm.servo)
     base = traj[0, :5] - pm[0, :5]
     ref = traj[:, :5] - base
     e = pm[:, :5] - ref
@@ -178,7 +179,7 @@ def retime_plan(plan, twin, prm: TimingParams, log=None):
                         if len(w):
                             c = 1000.0 * float(w.min())
                     return prm.near_safety * min(prm.stall_mm, max(prm.near_floor_mm, 0.5 * c)) / 1000.0
-                fn = _servo_dev_fn(twin.points_of, prm.tau, bound_m_at, 1.0, prm.uncertainty_mm / 1000.0)
+                fn = _servo_dev_fn(twin.points_of, (prm.tau if prm.servo is None else prm.servo.vel_tau_s), bound_m_at, 1.0, prm.uncertainty_mm / 1000.0)
                 v6 = vmax6.copy()
                 for it in range(4):                                         # the per-tick speed the safety layer will measure must not exceed any cap: the smoothing overshoots the target a little
                     fn_it = (lambda qq, dq_, P_, s_, fn=fn, mult=mult, S=S: fn(qq, dq_, P_, s_) * np.interp(s_, S, mult))

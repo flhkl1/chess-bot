@@ -1,0 +1,128 @@
+{
+ "cc_human": {
+  "n": 7,
+  "exact_13class": 0.2857142857142857,
+  "exact_old2means": 0.2857142857142857,
+  "diff_exact": 0.0,
+  "diff_ci95": [
+   0.0,
+   0.0
+  ],
+  "only13_right": 0,
+  "only_old_right": 0,
+  "sq_err_13class": 0.109375,
+  "sq_err_old": 0.11830357142857142,
+  "flips_13class": 1,
+  "type_13class": 48,
+  "flips_old": 1,
+  "type_old": 52
+ },
+ "chessq": {
+  "n": 30,
+  "exact_13class": 0.36666666666666664,
+  "exact_old2means": 0.3,
+  "diff_exact": 0.06666666666666667,
+  "diff_ci95": [
+   -0.06666666666666667,
+   0.2
+  ],
+  "only13_right": 3,
+  "only_old_right": 1,
+  "sq_err_13class": 0.0421875,
+  "sq_err_old": 0.0359375,
+  "flips_13class": 0,
+  "type_13class": 78,
+  "flips_old": 0,
+  "type_old": 66
+ },
+ "fenit": {
+  "n": 299,
+  "exact_13class": 0.391304347826087,
+  "exact_old2means": 0.47491638795986624,
+  "diff_exact": -0.08361204013377926,
+  "diff_ci95": [
+   -0.12709030100334448,
+   -0.03678929765886288
+  ],
+  "only13_right": 14,
+  "only_old_right": 39,
+  "sq_err_13class": 0.042642140468227424,
+  "sq_err_old": 0.03893185618729097,
+  "flips_13class": 408,
+  "type_13class": 331,
+  "flips_old": 379,
+  "type_old": 263
+ },
+ "kripner": {
+  "n": 104,
+  "exact_13class": 0.125,
+  "exact_old2means": 0.019230769230769232,
+  "diff_exact": 0.10576923076923077,
+  "diff_ci95": [
+   0.038461538461538464,
+   0.17307692307692307
+  ],
+  "only13_right": 13,
+  "only_old_right": 2,
+  "sq_err_13class": 0.026141826923076924,
+  "sq_err_old": 0.036508413461538464,
+  "flips_13class": 0,
+  "type_13class": 31,
+  "flips_old": 3,
+  "type_old": 53
+ },
+ "rig_overhead": {
+  "n": 24,
+  "exact_13class": 0.9166666666666666,
+  "exact_old2means": 0.9166666666666666,
+  "diff_exact": 0.0,
+  "diff_ci95": [
+   0.0,
+   0.0
+  ],
+  "only13_right": 0,
+  "only_old_right": 0,
+  "sq_err_13class": 0.001953125,
+  "sq_err_old": 0.001953125,
+  "flips_13class": 0,
+  "type_13class": 1,
+  "flips_old": 0,
+  "type_old": 1
+ },
+ "video_chessflow": {
+  "n": 152,
+  "exact_13class": 0.75,
+  "exact_old2means": 0.7236842105263158,
+  "diff_exact": 0.02631578947368421,
+  "diff_ci95": [
+   -0.03305921052631578,
+   0.09210526315789473
+  ],
+  "only13_right": 14,
+  "only_old_right": 10,
+  "sq_err_13class": 0.005653782894736842,
+  "sq_err_old": 0.006270559210526316,
+  "flips_13class": 1,
+  "type_13class": 41,
+  "flips_old": 1,
+  "type_old": 45
+ },
+ "video_yunkerchess": {
+  "n": 329,
+  "exact_13class": 0.7781155015197568,
+  "exact_old2means": 0.7750759878419453,
+  "diff_exact": 0.00303951367781155,
+  "diff_ci95": [
+   -0.0364741641337386,
+   0.0425531914893617
+  ],
+  "only13_right": 22,
+  "only_old_right": 21,
+  "sq_err_13class": 0.00451177811550152,
+  "sq_err_old": 0.005081686930091186,
+  "flips_13class": 33,
+  "type_13class": 44,
+  "flips_old": 38,
+  "type_old": 48
+ }
+}

@@ -88,6 +88,8 @@ class Recorder:
             self._joint.write(json.dumps(rec) + "\n")
             if i % 10 == 0:
                 self._joint.flush()
+        elif kind == "drift_warn":                   # log-only warning of the replayer's drift check (#189): an event line, nothing else
+            self.event("drift_warn", **x)
         else:
             self._joint.flush()       # an abort can end in a hard crash (2026-11-21: core dump): keep the log up to it
             self.event(kind, why=x)

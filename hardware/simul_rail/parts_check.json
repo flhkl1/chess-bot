@@ -1,0 +1,85 @@
+{
+ "carriage_plate_across": {
+  "extent_mm": [
+   300.0,
+   155.0,
+   6.0
+  ],
+  "watertight": true,
+  "volume_cm3": 276.22,
+  "fits": {
+   "X1C": false,
+   "MK3S+": false
+  }
+ },
+ "carriage_plate_along": {
+  "extent_mm": [
+   300.0,
+   110.0,
+   6.0
+  ],
+  "watertight": true,
+  "volume_cm3": 195.22,
+  "fits": {
+   "X1C": false,
+   "MK3S+": false
+  }
+ },
+ "motor_mount": {
+  "extent_mm": [
+   80.0,
+   46.0,
+   6.0
+  ],
+  "watertight": true,
+  "volume_cm3": 18.74,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "belt_clamp": {
+  "extent_mm": [
+   30.0,
+   14.0,
+   8.0
+  ],
+  "watertight": true,
+  "volume_cm3": 3.02,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "idler_bracket": {
+  "extent_mm": [
+   30.0,
+   24.0,
+   20.0
+  ],
+  "watertight": true,
+  "volume_cm3": 4.31,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "endstop_flag": {
+  "extent_mm": [
+   40.0,
+   20.0,
+   24.0
+  ],
+  "watertight": true,
+  "volume_cm3": 5.01,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "lug_clearance_mm": {
+  "across": 5.4,
+  "along_offset48": 4.6,
+  "along_offset0": -1.0
+ }
+}

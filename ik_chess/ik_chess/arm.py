@@ -28,6 +28,20 @@ class Kin:
         self.site = rb["site"]
         self.gbody = rb["gbody"]
         self.pan_xy = meta["layout"].robot_pan_axis(k)
+        self.rail = rb.get("rail")
+        self.pan0 = np.array(self.pan_xy, float)
+        self.rail_x = 0.0
+
+    def set_rail(self, x):
+        """The carriage is at x metres along the rail: the pan axis (and the closed-form IK chain) follow."""
+        self.rail_x = float(x)
+        ax = np.asarray(self.rail["axis"], float)
+        self.pan_xy = self.pan0 + self.rail_x * ax
+        self.d.qpos[self.rail["qadr"]] = self.rail_x
+        C = getattr(self, "_closed_chain", None)
+        if C is not None:
+            C.pan_xy = np.asarray(self.pan_xy, float)
+            C.xA = C.xA0 + self.rail_x * np.array([ax[0], ax[1], 0.0])
 
     def fk(self, q5):
         for a, v in zip(self.qa[:5], q5):
