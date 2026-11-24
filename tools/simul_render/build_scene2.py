@@ -142,7 +142,7 @@ class Actor:
 # ---- boards -------------------------------------------------------------------------------------------------------------
 def board_object(sim, world, M, name):
     j = sim.j
-    s, brd, th = 0.057, j["border"], j["board_thick"]
+    s, brd, th = j.get("square", 0.057), j["border"], j["board_thick"]
     cx, cy = j["board_center"]
     half = 4 * s + brd
     S.box(name + "_slab", (2 * half, 2 * half, th), (cx, cy, th / 2), S.mat("board_edge", (0.10, 0.09, 0.08, 1), 0, 0.5), bevel=0.0012, parent=world)

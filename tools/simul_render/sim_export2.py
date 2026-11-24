@@ -27,7 +27,7 @@ from ik_chess.record import Trace
 from ik_chess.world import SimWorld
 from real.wrist_housing import housing_geoms
 
-FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
+FILES = {"Bwood": "layout_Bwood.json", "R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 PAN_AHEAD = 0.0388                       # pan axis is 38.8 mm ahead of the robot origin (geometry.Layout)
 setup = json.loads((root / "calib/ik_real.json").read_text())["setup"]
 WG = housing_geoms(root / "calib/wrist_hand_eye.json", setup["wrist_housing"])
@@ -38,6 +38,8 @@ def build_layout(variant, bi, si, fen):
     J = rigjson.load(root / "hardware/simul_rail" / FILES[variant], float(os.environ["BASE_MM"]) if os.environ.get("BASE_MM") else None)
     b = chess.Board(fen)
     mm = 0.001
+    if variant == "Bwood":
+        return build_bwood(J, bi, si, b)
     bd = J["boards"][bi]
     stop = J["carriage_stops"][si]
     sx, sy, syaw = stop["x"] * mm, stop["y"] * mm, stop.get("base_yaw_deg", 0.0)
@@ -65,8 +67,34 @@ def build_layout(variant, bi, si, fen):
     return L, b, J
 
 
+BW_SETS = [["fide_c02", "dgt_plastic_95", "wood_war_admiral_44", "polyhaven_staunton"], ["fide_c02", "polyhaven_staunton", "dgt_plastic_95", "kripner"]]
+
+
+def build_bwood(J, bi, x_mm, b):
+    """B-wood: 8 different boards (square, border, thickness per board), robot on the seam at rail x = x_mm (continuous rail), base 62 mm above the table."""
+    mm = 0.001
+    bd = J["boards"][bi]
+    row = bd["row"]
+    cx, cy = bd["centre_x"] * mm, (bd["y_near"] + bd["y_far"]) / 2 * mm
+    theta = -90.0 - 2.5
+    fwd = np.array([-np.sin(np.deg2rad(theta)), np.cos(np.deg2rad(theta))])
+    sx = (x_mm if x_mm else bd["centre_x"]) * mm
+    rx, ry = np.array([sx, J["beam"]["y_centre"] * mm]) - PAN_AHEAD * fwd
+    robot_white = b.turn
+    byaw = (180.0 if row == 1 else 0.0) + (180.0 if robot_white else 0.0)
+    clk = next(c for c in J["clocks"] if c["board"] == f"row{row}_{bd['index']}")
+    cyaw = -90.0 if row == 1 else 90.0
+    pset = BW_SETS[row - 1][bd["index"]]
+    L = layout_for(bd["square_mm"] * mm, "long", border=bd["border_mm"] * mm, robot_white=robot_white, piece_set=pset)
+    L = L.with_(center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=J["carriage"]["base_height_above_table_mm"] * mm,
+                board_thick=bd["thickness_mm"] * mm, wrist_geoms=WG, tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw,
+                clock_size=(clk["size_mm"][1] * mm, clk["size_mm"][0] * mm, clk["size_mm"][2] * mm),
+                button_dx=abs(clk["robot_button_xy"][1] - clk["y"]) * mm, button_protrude=0.005)
+    return L, b, J
+
+
 def run(sp):
-    L, b, J = build_layout(sp["variant"], sp["board"], sp["stop"], sp["fen"])
+    L, b, J = build_layout(sp["variant"], sp["board"], sp["stop"], sp["fen"])    # stop = stop index (R/B) or rail x in mm (Bwood, 0 = board centre)
     w = SimWorld(L, seed=11, offset_frac=0.02, arm="long", knight_tidy=True)
     w.reset_arms()
     mo = Skills(w, 0)
@@ -108,7 +136,7 @@ def run(sp):
     np.savez_compressed(out / f"{sp['name']}.npz", P=P, R=R)
     sq = {chess.square_name(i): [float(v) for v in L.square_xy(chess.square_name(i))] for i in range(64)}
     json.dump(dict(spec=sp, ok=ok, why=why, sim_s=sim_s, frames=len(tr.q), frame_dt=sim_s / max(len(tr.q), 1), geoms=geoms, squares=sq,
-                   border=float(L.border), board_thick=float(L.board_thick), board_center=list(L.center), board_yaw=float(L.yaw_deg),
+                   square=float(L.square), border=float(L.border), board_thick=float(L.board_thick), board_center=list(L.center), board_yaw=float(L.yaw_deg),
                    robot=list(L.robots[0]), clock=list(L.clock_center), timeline=timeline), open(out / f"{sp['name']}.json", "w"), default=float)
 
 
