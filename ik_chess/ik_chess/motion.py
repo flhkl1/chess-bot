@@ -1195,6 +1195,16 @@ FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clea
 PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
 HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
+def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
+    """Why a piece is not standing on the board after the jaws opened: 'ok' (within `limit` m of the board), 'toppled' (tilted over 45 deg: it fell
+    out of the grasp and lies on the board), 'held' (upright but high, still touching a jaw) or 'lost' (high, upright, nothing touching it)."""
+    if height <= limit:
+        return "ok"
+    if tilt_deg > 45.0:
+        return "toppled"
+    return "held" if touches_jaw else "lost"
+
+
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
@@ -2041,8 +2051,11 @@ class Skills(Motion):
                 qq[4] += dr
                 for _ in range(int(0.25 / self.srv.dt)):
                     self.srv.tick(qq)
-        if w.pos(name)[2] > zb_ + 0.006:
-            raise Fail("release", f"{name} stuck in the gripper")
+        why = release_outcome(float(w.pos(name)[2] - zb_), float(w.tilt_deg(name)), bool(self._robot_touches(name)))
+        if why != "ok":
+            raise Fail("release", {"toppled": f"{name} toppled onto the board (tilt {w.tilt_deg(name):.0f} deg): it was lost from the grasp before or during the release",
+                                   "held": f"{name} stuck in the gripper",
+                                   "lost": f"{name} is {1000 * (w.pos(name)[2] - zb_):.0f} mm above the board, upright, and not in the jaws"}[why])
         g_ret = max(g_rel, float(self.srv.q_cmd[5]))
         if self.spec(name)[0] != "knight":                   # the knight release is handled above (wedged head); no step-off there
             qs = self._step_off(name, plan, target_xy, qs, g_ret)
