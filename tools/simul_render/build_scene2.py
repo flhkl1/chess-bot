@@ -80,7 +80,7 @@ def arm_material(g):
         return S.mat("housing", (0.93, 0.93, 0.90, 1), 0.0, 0.4, coat=0.2)
     if "springkit" in nm:
         return S.mat("springkit", (0.95, 0.74, 0.10, 1), 0.0, 0.4, coat=0.1)
-    return S.mat("arm_pla", (0.95, 0.30, 0.04, 1), 0.0, 0.36, coat=0.2, bump=(900, 0.03))
+    return S.mat("arm_pla", (0.80, 0.14, 0.01, 1), 0.0, 0.42, coat=0.15, bump=(900, 0.01))
 
 
 def piece_material(body):
@@ -91,11 +91,15 @@ def piece_material(body):
 def make_obj(g, name, material):
     t, s = g["type"], g["size"]
     if t == 7:
-        o = bpy.data.objects.new(name, mesh_data(g["mesh"]))
+        if "springkit" in (g["mesh"] or ""):
+            return None                                     # world-frame spring-kit helper meshes: not part of the arm hardware shown
+        me = mesh_data(g["mesh"])
+        if not me.materials:
+            me.materials.append(material)
+        o = bpy.data.objects.new(name, me)
         bpy.context.scene.collection.objects.link(o)
-        o.data.materials.clear() if False else None
-        if not o.data.materials:
-            o.data.materials.append(material)
+        o.material_slots[0].link = "OBJECT"
+        o.material_slots[0].material = material            # shared mesh data, per-object material (white vs black pieces)
         return o
     if t == 6:
         return S.box(name, (2 * s[0], 2 * s[1], 2 * s[2]), (0, 0, 0), material, bevel=0.0005)
