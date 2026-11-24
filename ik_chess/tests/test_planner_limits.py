@@ -69,3 +69,30 @@ def test_one_friction_setting_drives_the_sim_jaws_and_the_slip_limit(monkeypatch
         assert scene.jaw_mu() == mu and hp.mu == mu
         assert res[mu][0] == {mu}, res[mu][0]
     assert res[0.8][1] / res[0.3][1] == pytest.approx(0.8 / 0.3) and res[0.8][2] / res[0.3][2] == pytest.approx(0.8 / 0.3)
+
+
+@pytest.mark.parametrize("arm", ["extended", "long"])
+def test_streamed_command_never_leaves_the_joint_range(arm):
+    """#258 (scorecard): the executor refuses a path that leaves the range by more than 0.01 rad but let one through that leaves it by up to 0.01 rad, so the stream held q_cmd up to 0.43 deg beyond the
+    model's range (stock team27 wrist roll, long b45 pan). Every tick of the stream sent to the servos must be inside the range, for a path whose waypoints overshoot it by 0.006 rad (pan and wrist roll)."""
+    w, mo = _skills(arm)
+    lo, hi = mo.srv._joint_limits()
+    for joint in (0, 4):
+        q0 = mo.srv.q_cmd.copy()
+        q0[joint] = hi[joint] - 0.3                     # start near the edge (a teleport) so the path is short and tracks
+        mo.srv.set_pose(q0)
+        mid, end = q0.copy(), q0.copy()
+        mid[joint] = hi[joint] - 0.1
+        end[joint] = hi[joint] + 0.006
+        seen = []
+        hook = lambda s: seen.append(np.array(s.q_cmd[:5]))
+        mo.srv.hooks.append(hook)
+        try:
+            mo.srv.run_mj([mid, end])
+        finally:
+            mo.srv.hooks.remove(hook)
+        Q = np.array(seen)
+        assert len(Q) > 20
+        excess = np.maximum(lo - Q, Q - hi).max()
+        assert excess <= 1e-9, f"{arm} joint {joint}: command left the range by {np.degrees(excess):.3f} deg"
+        assert Q[:, joint].max() > hi[joint] - 0.01, "the path must actually reach the range edge"

@@ -158,7 +158,7 @@ class Clearance:
                     best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
         return (best, who) if detail else best
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True):
         w, pd = self.w, self.pd
         pd.qpos[:] = w.d.qpos
         for a, v in zip(self.rb["qadr"], q6):
@@ -180,7 +180,7 @@ class Clearance:
         A = set(self.arm_g.tolist())
         if held is not None:
             A |= set(self.piece_g[held].tolist())
-        B = set(self.static_g.tolist())
+        B = set(self.static_g.tolist()) if statics else set()          # statics=False: pieces only (the press: the fingertip touches the clock button by design)
         for n, gs in self.piece_g.items():
             if n != held and n not in ignore:
                 B |= set(gs.tolist())
@@ -221,7 +221,7 @@ class Clearance:
                     best = d
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
-        if FLOOR_IN_MODEL and floor:
+        if FLOOR_IN_MODEL and floor and statics:
             fd, fwho = self.floor_clear(pd, detail=True)
             if fd < best:
                 best, who = fd, ("floor", "", fwho or "", "floor")
@@ -549,6 +549,15 @@ class Motion:
         worst = 1.0
         for q in self.densify(qs6):
             worst = min(worst, self.cl.min_dist(q, held, rel, ignore))
+            if worst < self.min_clear:
+                return worst
+        return worst
+
+    def check_pieces(self, qs6, held=None, rel=None):
+        """Like check() against the PIECES only (arm, gripper and wrist housing; no board, tray, clock or floor). For a path that touches a static solid by design (the press)."""
+        worst = 1.0
+        for q in self.densify(qs6):
+            worst = min(worst, self.cl.min_dist(q, held, rel, statics=False))
             if worst < self.min_clear:
                 return worst
         return worst
@@ -1195,6 +1204,16 @@ FLOOR_IN_MODEL = _os_mod.environ.get("IK_FLOOR_IN_MODEL", "1") == "1"     # Clea
 PARK_AT_HOME_ROLL = _os_mod.environ.get("IK_PARK_HOME_ROLL", "1") == "1"     # go_home parks at the home pose's wrist roll (not the leftover roll)
 HELD_MARGIN_MM = {"N": float(_os_mod.environ.get("IK_HELD_MARGIN_KNIGHT_MM", "3.0"))}     # carry clearance added for the held piece's in-jaw tilt (by piece letter)
 PLACE_LIFT = float(_os_mod.environ.get("IK_PLACE_LIFT", "0.0008"))      # m: piece base sits this far above the surface when released (release-shift diagnosis: 0 = set down to base contact)
+def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
+    """Why a piece is not standing on the board after the jaws opened: 'ok' (within `limit` m of the board), 'toppled' (tilted over 45 deg: it fell
+    out of the grasp and lies on the board), 'held' (upright but high, still touching a jaw) or 'lost' (high, upright, nothing touching it)."""
+    if height <= limit:
+        return "ok"
+    if tilt_deg > 45.0:
+        return "toppled"
+    return "held" if touches_jaw else "lost"
+
+
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
@@ -2041,8 +2060,11 @@ class Skills(Motion):
                 qq[4] += dr
                 for _ in range(int(0.25 / self.srv.dt)):
                     self.srv.tick(qq)
-        if w.pos(name)[2] > zb_ + 0.006:
-            raise Fail("release", f"{name} stuck in the gripper")
+        why = release_outcome(float(w.pos(name)[2] - zb_), float(w.tilt_deg(name)), bool(self._robot_touches(name)))
+        if why != "ok":
+            raise Fail("release", {"toppled": f"{name} toppled onto the board (tilt {w.tilt_deg(name):.0f} deg): it was lost from the grasp before or during the release",
+                                   "held": f"{name} stuck in the gripper",
+                                   "lost": f"{name} is {1000 * (w.pos(name)[2] - zb_):.0f} mm above the board, upright, and not in the jaws"}[why])
         g_ret = max(g_rel, float(self.srv.q_cmd[5]))
         if self.spec(name)[0] != "knight":                   # the knight release is handled above (wedged head); no step-off there
             qs = self._step_off(name, plan, target_xy, qs, g_ret)
@@ -2120,7 +2142,10 @@ def _press(self, xy, who):
                 continue
             upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
             cl = self.check(self.with_g(upper, closed)) if upper else 1.0
-            if cl >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
+            # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
+            # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
+            cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
+            if cl >= self.min_clear and cl_low >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
                 best = (yaw, tilt, qs)
                 break
         if best:
