@@ -24,7 +24,8 @@ REPO, SIM = Path(cfg["repo"]), Path(cfg["sim"])
 STL = REPO / "hardware/simul_rail/stl"
 VAR = cfg["variant"]
 FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
-J = json.loads((REPO / "hardware/simul_rail" / FILES[VAR]).read_text())
+import rigjson
+J = rigjson.load(REPO / "hardware/simul_rail" / FILES[VAR], cfg.get("base_mm"))
 FPS = 25
 ZT = J["heights_z"]["table_top"] * 0.001
 STOPS = J["carriage_stops"]
