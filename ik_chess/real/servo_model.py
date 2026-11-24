@@ -9,6 +9,8 @@ The failed run (runs/20261121_130855, 23.8 deg/s commanded): the elbow followed 
 NOT validated: any speed above the team's measured-pass speed (11.4 deg/s on the elbow). The model is for rehearsing the replayer and for sizing caps, not a licence to go faster."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
@@ -79,11 +81,16 @@ DIR_GAIN = {1: (1.99, 4.33), 2: (2.05, 5.09), 3: (2.80, 6.56)}          # joint 
 DIR_TAU = {1: (0.077, 0.099), 2: (0.064, 0.083), 3: (0.077, 0.074)}       # joint -> (up, down) s
 
 
-def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5):
+def predicted_measured(traj, dt, gravity_torque, v_dead_dps=0.5, tracking=None):
     """Predicted MEASURED joint trajectory for a planned/commanded one (rad, (N, 6)): the lag of each of lift / elbow / wrist-flex from the direction-dependent model above. `gravity_torque(q5)` -> 5 joint torques (N m).
     The direction state is the sign of the last commanded motion beyond a dead band (a hold keeps the direction it arrived with). Fit on two runs of one session: a hypothesis for flagging, not a calibration."""
     traj = np.asarray(traj, float)
     n = len(traj)
+    if tracking is not None:          # the fitted tracking model (hysteresis + droop + velocity lag), all five joints; the jaw is ideal
+        out = traj.copy()
+        gt = np.array([gravity_torque(q[:5]) for q in traj])
+        out[:, :5] = traj[:, :5] - tracking_lag_series(np.arange(n) * dt, traj[:, :5], gt, tracking)
+        return out
     k = max(3, int(0.4 / dt)) | 1
     v = np.gradient(traj[:, :5], dt, axis=0)
     v = np.apply_along_axis(lambda a: np.convolve(a, np.ones(k) / k, "same"), 0, v)
@@ -105,14 +112,17 @@ class LagPredictor:
     The replayer's cross-track / pacing reference is `planned - lag` (the expected measured pose), so a drooping arm is not mistaken for a deviation, with the compensation on or off (with it on the command already carries the lag:
     the expected measured pose is the plan itself)."""
 
-    def __init__(self, gravity_torque, dt, v_dead_dps=0.5):
+    def __init__(self, gravity_torque, dt, v_dead_dps=0.5, tracking=None):
         self.gt, self.dt, self.dead = gravity_torque, dt, np.radians(v_dead_dps)
+        self.track = None if tracking is None else TrackingState(tracking)
         self.prev = None
         self.v = np.zeros(5)
         self.dir = np.ones(5)
 
     def lag(self, q5):
         q5 = np.asarray(q5, float)[:5]
+        if self.track is not None:
+            return self.track.lag(q5, self.gt(q5), self.dt)
         if self.prev is not None:
             self.v = 0.7 * self.v + 0.3 * (q5 - self.prev) / self.dt              # light smoothing, as the batch version's 0.4 s box filter
         self.prev = q5.copy()
@@ -126,7 +136,7 @@ class LagPredictor:
         return out
 
 
-def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
+def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, tracking=None, **kw):
     """A MockDriver that sags like the real arm: the measured pose is the command minus the direction-dependent lag at that pose (the same model as `LagPredictor`, evaluated on the COMMAND the arm receives), with the jaw
     ideal. `compensation` (q6 -> q6) is not applied here: the replayer sends the compensated command and this driver droops it, as the real servos do."""
     from .driver import MockDriver
@@ -134,7 +144,7 @@ def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
     class SaggingDriver(MockDriver):
         def __init__(self):
             super().__init__(q0, lag=1.0, **kw)
-            self.pred = LagPredictor(gravity_torque, dt)
+            self.pred = LagPredictor(gravity_torque, dt, tracking=tracking)
 
         def send_q(self, q6):
             q6 = np.asarray(q6, float)
@@ -145,3 +155,154 @@ def sagging_driver(q0, gravity_torque, dt=0.02, compensation=None, **kw):
             self.q = q
 
     return SaggingDriver()
+
+
+# ======================================================================================================================================================================================================
+# Servo TRACKING model fitted on the 27 logged real runs (#189).  command -> predicted MEASURED joints, per joint, causal, tick by tick.
+#
+#   v_j      = EMA(vel_ema_s[j]) of the backward difference of the command (time-based step, so it does not care that the logs run at 0.02 / 0.04 / 0.08 s)
+#   h_j      = play0_rad[j] + play_per_nm[j] * |tau_j|                      half-width of the stick zone (rad): the measured joint stays put while the command moves inside +-h of it
+#   p_j      = play operator:  p <- min(max(p, c - h), c + h)               where the joint is stuck (c - p is the hysteresis offset, +-h, sign = the direction of the last real motion)
+#   lag_j    = (c_j - p_j)  +  grav_rad_per_nm[j] * tau_j  +  vel_tau_s[j] * v_j       (cmd - measured, rad)
+#   measured = cmd - lag
+#
+# tau_j is the gravity torque (N m) the twin's MuJoCo model gives AT THE COMMANDED pose (it holds the arm still there).  Four physical effects, each with a clear mechanism:
+#   grav_rad_per_nm  P-controller droop: the servo needs lag = tau / Kp, so this is 1 / Kp_eff (about 3.6 deg / N m = Kp_eff 16 N m/rad on lift, elbow and wrist flex).  Pan and roll carry no gravity: 0.
+#   vel_tau_s        the velocity lag (the servo's internal PD with D = 32 and the 6 deg lead cap): lag = vel_tau * speed.  About 0.06 s.
+#   play0_rad        gearbox backlash + deadband: the measured joint stays still until the command has moved this far.
+#   play_per_nm      stiction that grows with the load (Coulomb friction in the gear train is proportional to the load it carries): the stick zone widens with |tau|.
+# The hysteresis (play) REPLACES the old direction-dependent gravity gain (DIR_GAIN up / down, 2.2-2.5x): on the logs the up/down asymmetry of the lag at a given torque is a stick-zone effect, not a different gain, and the
+# play operator fits better with FEWER parameters (see docs/SERVO_FIT.md).  NOT modelled: the lead cap (|cmd - measured| > 6 deg on under 1 % of clean rows, and a capped goal lead does not cap the lag), the
+# overload cut-out and the stall (those are faults: ServoModel above), the jaw (contact dependent).
+# ======================================================================================================================================================================================================
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class TrackingParams:
+    grav_rad_per_nm: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    vel_tau_s: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    vel_ema_s: tuple = (0.1, 0.1, 0.1, 0.1, 0.1)
+    play0_rad: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    play_per_nm: tuple = (0.0, 0.0, 0.0, 0.0, 0.0)
+    max_gap_s: float = 0.5                 # a step longer than this (a pause between plans) is treated as 0.5 s for the filters
+
+    def arrays(self):
+        return tuple(np.asarray(getattr(self, k), float) for k in ("grav_rad_per_nm", "vel_tau_s", "vel_ema_s", "play0_rad", "play_per_nm"))
+
+
+class TrackingState:
+    """Streaming form of the model: `lag(q5, tau5, dt)` -> the expected standing + dynamic lag (cmd - measured, rad) of the five arm joints at this tick. One instance per arm; `reset` between independent streams."""
+
+    def __init__(self, params: TrackingParams):
+        self.p = params
+        self.reset()
+
+    def reset(self):
+        self.prev = None
+        self.v = np.zeros(5)
+        self.stuck = None
+
+    def lag(self, q5, tau5, dt):
+        g, a, tv, w0, w1 = self.p.arrays()
+        q5 = np.asarray(q5, float)[:5]
+        tau5 = np.asarray(tau5, float)[:5]
+        if self.prev is None:
+            self.stuck = q5.copy()
+        else:
+            dt = min(max(float(dt), 1e-4), self.p.max_gap_s)
+            self.v = self.v + (1.0 - np.exp(-dt / tv)) * ((q5 - self.prev) / dt - self.v)
+        self.prev = q5.copy()
+        h = w0 + w1 * np.abs(tau5)
+        self.stuck = np.minimum(np.maximum(self.stuck, q5 - h), q5 + h)
+        return (q5 - self.stuck) + g * tau5 + a * self.v
+
+
+def tracking_components(t, c, tau, vel_ema_s, play0, play_per_nm, max_gap_s=0.5):
+    """One joint, scalar loops (fast): -> (hysteresis offset c - p, filtered command speed v), both (n,). lag = offset + grav * tau + vel_tau * v, so the fit can solve grav and vel_tau linearly."""
+    n = len(t)
+    c = np.asarray(c, float).tolist(); tau = np.asarray(tau, float).tolist(); t = np.asarray(t, float).tolist()
+    off, vv = [0.0] * n, [0.0] * n
+    p = c[0]
+    v = 0.0
+    for i in range(n):
+        if i:
+            dt = min(max(t[i] - t[i - 1], 1e-4), max_gap_s)
+            v += (1.0 - math.exp(-dt / vel_ema_s)) * ((c[i] - c[i - 1]) / dt - v)
+        h = play0 + play_per_nm * abs(tau[i])
+        lo, hi = c[i] - h, c[i] + h
+        p = lo if p < lo else (hi if p > hi else p)
+        off[i], vv[i] = c[i] - p, v
+    return np.array(off), np.array(vv)
+
+
+def tracking_lag_series(t, cmd5, tau5, params: TrackingParams):
+    """Batch form: lag (cmd - measured, rad, (n, 5)) of a command stream with sample times t (s, (n,)) and the gravity torque at each command pose tau5 (n, 5). The same arithmetic as TrackingState (tested equal)."""
+    cmd5, tau5 = np.asarray(cmd5, float), np.asarray(tau5, float)
+    g, a, tv, w0, w1 = params.arrays()
+    out = np.zeros((len(t), 5))
+    for j in range(5):
+        off, v = tracking_components(t, cmd5[:, j], tau5[:, j], tv[j], w0[j], w1[j], params.max_gap_s)
+        out[:, j] = off + g[j] * tau5[:, j] + a[j] * v
+    return out
+
+
+# Fitted on the 25 clean runs of runs/ EXCEPT the game 20261121_184503 (the held-out run of real/tests/test_servo_fit.py), by scripts/servo_fit.py (fold "game" of scripts/servo_fit_out/fit_full.json): per joint, the
+# lag (cmd - measured) of every plan segment, outer search on (vel_ema_s, play0, play_per_nm), inner least squares on (grav, vel_tau). Held-out-by-group guard metrics: docs/SERVO_FIT.md.
+FIT189 = TrackingParams(grav_rad_per_nm=(0.0, 0.061533, 0.063701, 0.06216, 0.0),
+                        vel_tau_s=(0.06807, 0.058414, 0.051577, 0.071491, 0.071297),
+                        vel_ema_s=(0.053362, 0.12574, 0.11328, 0.077413, 0.067118),
+                        play0_rad=(0.0067663, 0.0055366, 0.0068184, 0.0040411, 0.005212),
+                        play_per_nm=(0.0, 0.040309, 0.035426, 0.0383, 0.0))
+
+
+def tracking_params(name):
+    """Config.servo_model -> TrackingParams or None: 'tracking' = FIT189 (default), 'dir_gain' = the older direction-dependent gain model (DIR_GAIN / DIR_TAU), kept for comparison."""
+    if name == "tracking":
+        return FIT189
+    if name == "dir_gain":
+        return None
+    raise ValueError(f"servo_model must be 'tracking' or 'dir_gain', not {name!r}")
+
+
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# Reversal / stick feed-forward (#189): UNVALIDATED on the real arm, default OFF, not wired into the replayer. Inverts the tracking model so the PREDICTED measured pose equals the plan:
+#   measured = p - grav * tau - vel_tau * v     (p = the stuck position of the play operator)  =>  the command must drag p to  P* = plan + grav * tau + vel_tau * v:
+#   P* above p -> command P* + h, P* below p -> command P* - h (the whole stick zone is crossed at a direction reversal: a command step of 2 h, about 1-2 deg on lift / elbow / flex), P* = p -> hold the command.
+# `gain` scales the stick zone used (0.5 = only half of it is compensated: robust to the true zone being narrower than fitted; the plant's residual is then at most (1 - gain) h on the side it overshoots).
+# What it needs from the real arm: see docs/SERVO_FIT.md ("Reversal feed-forward").
+# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+def reversal_feedforward(t, q5, tau5, params: TrackingParams, gain=1.0, dead_rad=np.radians(0.05)):
+    """Command stream (rad, (n, 5)) that makes the fitted model's predicted measured pose follow q5 (the plan) with sample times t and gravity torque tau5 at the plan. Causal, tick by tick.
+    Exact inversion of the model INCLUDING its velocity filter acting on the command itself (a command step of 2 h would otherwise excite the velocity-lag term): with v = (1-b) v_prev + b (c - c_prev)/dt, b = 1 - exp(-dt / vel_ema),
+    c = q + grav tau + vel_tau v + s h  is linear in c."""
+    g, a, tv, w0, w1 = params.arrays()
+    q5, tau5, t = np.asarray(q5, float), np.asarray(tau5, float), np.asarray(t, float)
+    n = len(t)
+    out = np.zeros((n, 5))
+    exact = a < 0.7 * tv
+    v = np.zeros(5)                        # the model's filtered speed OF THE COMMAND
+    vq = np.zeros(5)                       # filtered speed of the plan (to decide the side of the stick zone)
+    p = None
+    c_prev = None
+    for i in range(n):
+        if i:
+            dt = min(max(t[i] - t[i - 1], 1e-4), params.max_gap_s)
+            b = 1.0 - np.exp(-dt / tv)
+            vq = vq + b * ((q5[i] - q5[i - 1]) / dt - vq)
+        h = gain * (w0 + w1 * np.abs(tau5[i]))
+        if p is None:
+            p = q5[i] + g * tau5[i]
+            c_prev = p.copy()
+            out[i] = c_prev
+            continue
+        target0 = q5[i] + g * tau5[i] + a * vq
+        d = target0 - p
+        s = np.where(np.abs(d) < dead_rad, 0.0, np.sign(d))
+        k = np.where(exact, a * b / dt, 0.0)                  # joints whose velocity lag is slower than their speed filter (a < 0.7 vel_ema): the exact inverse is stable; otherwise (pan, roll, near-flex) it is not (non-minimum phase): use the plan's speed
+        c = (q5[i] + g * tau5[i] + np.where(exact, a * (1.0 - b) * v, a * vq) - k * c_prev + s * h) / (1.0 - k)
+        c = np.where(s == 0.0, np.clip(c_prev, p - h, p + h), c)
+        v = (1.0 - b) * v + b * (c - c_prev) / dt
+        p = np.minimum(np.maximum(p, c - h), c + h)
+        out[i], c_prev = c, c
+    return out
