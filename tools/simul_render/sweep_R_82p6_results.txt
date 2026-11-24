@@ -1,0 +1,24 @@
+sw_opera_6 FAILED tracking: the tool tip is 22.8 mm off the planned path (limit 7.4 mm; joint lag 0.054 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 70
+sw_opera_7 FAILED release: w_N_1 stuck in the gripper frames 291
+sw_opera_5 FAILED torque: the path starts -3.5 mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused frames 275
+sw_immortal_14 FAILED torque: executed (smoothed) path is 1.7 mm from a piece/clock/tray where the waypoint path had 36.5 mm: refused (worst at 1.00 of the path,  frames 0
+sw_immortal_15 play ok :  frames 337
+sw_immortal_13 play ok :  frames 390
+sw_evergreen_20 play ok :  frames 374
+sw_evergreen_21 FAILED tracking: the tool tip is 20.2 mm off the planned path (limit 4.4 mm; joint lag 0.048 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 71
+sw_evergreen_19 play ok :  frames 365
+sw_byrne_10 play ok :  frames 376
+sw_byrne_11 FAILED tracking: the tool tip is 14.1 mm off the planned path (limit 10.3 mm; joint lag 0.034 rad, backstop 0.25) for 5 ticks: arm frozen at the cu frames 80
+sw_byrne_9 FAILED tracking: the tool tip is 16.9 mm off the planned path (limit 6.3 mm; joint lag 0.041 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 68
+sw_deepblue_24 play ok :  frames 424
+sw_deepblue_25 play ok :  frames 360
+sw_deepblue_23 play ok :  frames 342
+sw_legal_3 FAILED tracking: the tool tip is 16.7 mm off the planned path (limit 6.3 mm; joint lag 0.040 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 68
+sw_legal_4 play ok :  frames 354
+sw_legal_2 play ok :  frames 445
+sw_spassky_40 FAILED tracking: the tool tip is 22.4 mm off the planned path (limit 7.9 mm; joint lag 0.053 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 71
+sw_spassky_41 play ok :  frames 364
+sw_spassky_39 FAILED tracking: the tool tip is 24.6 mm off the planned path (limit 5.4 mm; joint lag 0.058 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 81
+sw_reti_6 FAILED tracking: the tool tip is 27.3 mm off the planned path (limit 5.2 mm; joint lag 0.062 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 76
+sw_reti_7 play ok :  frames 462
+sw_reti_5 play ok :  frames 549
