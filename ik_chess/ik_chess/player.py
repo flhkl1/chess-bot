@@ -7,6 +7,7 @@ the overhead camera), "wrist" (see ik_chess.wrist: eye-in-hand refinement)."""
 from __future__ import annotations
 
 import time
+import weakref
 from dataclasses import dataclass, field
 
 import chess
@@ -84,8 +85,16 @@ class Player:
         self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
         self.events, self.attempt, self.t_ply = [], 0, 0.0
+        _me = weakref.ref(self)          # WEAK: the Skills outlive-or-equal the Player, and a closure over `self` made a Player <-> Skills cycle that kept the whole world alive until the cyclic GC ran
         for _k, _s in enumerate(self.skills):
-            _s.emit = (lambda typ, piece=None, sq=None, text="", k=_k: self.emit(typ, k, piece, sq, text))
+            _s.emit = self._make_emit(_me, _k)
+
+    @staticmethod
+    def _make_emit(me, k):
+        def emit(typ, piece=None, sq=None, text=""):
+            p = me()
+            return None if p is None else p.emit(typ, k, piece, sq, text)
+        return emit
 
     def robot_for(self, white: bool) -> int:
         return self.w.L.robot_of_color(white)

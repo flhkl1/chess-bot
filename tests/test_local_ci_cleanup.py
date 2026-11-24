@@ -1,0 +1,71 @@
+"""local_fast_tier.py must not leak its ~930 MB throwaway checkouts: leftovers from killed runs are removed at the next start, a checkout a queued/running job still needs (or a fresh one of a concurrent run) is kept, logs are never touched.
+Pure Python (no dibs, no git worktrees: the checkouts here are plain directories)."""
+import importlib.util
+import os
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("local_fast_tier", ROOT / "tools" / "ci" / "local_fast_tier.py")
+LF = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(LF)
+
+
+def _mk(base, name, age_s):
+    d = base / name
+    (d / "ik_chess").mkdir(parents=True)
+    (d / "ik_chess" / "x.py").write_text("x")
+    t = time.time() - age_s
+    os.utime(d, (t, t))
+    return d
+
+
+def test_stale_old_checkout_is_removed_and_the_rest_is_kept(tmp_path):
+    old_stale = _mk(tmp_path, "aaaaaaaa1111", 3600)
+    old_active = _mk(tmp_path, "bbbbbbbb2222", 3600)          # a job for bbbbbbbb is still queued
+    fresh = _mk(tmp_path, "cccccccc3333", 30)                 # a concurrent run between checkout and submit
+    logs = tmp_path / "logs" / "aaaaaaaa1111"
+    logs.mkdir(parents=True)
+    (logs / "shard0.log").write_text("log")
+    assert LF.stale_dirs(tmp_path, {"bbbbbbbb"}) == [old_stale]
+    gone = LF.cleanup_stale(base=tmp_path, active={"bbbbbbbb"}, repo=tmp_path)
+    assert gone == [str(old_stale)]
+    assert not old_stale.exists() and old_active.exists() and fresh.exists()
+    assert (logs / "shard0.log").exists(), "logs must survive the cleanup"
+
+
+def test_nothing_to_clean_is_fine(tmp_path):
+    assert LF.cleanup_stale(base=tmp_path / "missing", active=set(), repo=tmp_path) == []
+
+
+SAMPLE = {"now": 1.0, "jobs": [
+    {"id": 1, "name": "localci-aaaaaaaa-s0", "state": "running"},
+    {"id": 2, "name": "localci-bbbbbbbb-s1", "state": "queued"},
+    {"id": 3, "name": "localci-cccccccc-s0", "state": "done"},
+    {"id": 4, "name": "localci-dddddddd-s2", "state": "cancelled"},
+    {"id": 5, "name": "percep-train", "state": "running"},
+]}
+
+
+class _R:
+    def __init__(self, rc=0, out="", err=""):
+        self.returncode, self.stdout, self.stderr = rc, out, err
+
+
+def test_only_queued_and_running_jobs_count_as_active():
+    import json
+    assert LF.active_shas(run=lambda *a, **k: _R(0, json.dumps(SAMPLE))) == {"aaaaaaaa", "bbbbbbbb"}
+
+
+def test_a_dibs_failure_is_reported_not_treated_as_nothing_active():
+    import pytest
+    for bad in (_R(1, "", "daemon restarting"), _R(0, ""), _R(0, "not json"), _R(0, "{}"), _R(0, '{"jobs": [{"name": "x"}]}')):
+        with pytest.raises(LF.DibsUnavailable):
+            LF.active_shas(run=lambda *a, **k: bad)
+
+
+def test_cleanup_removes_nothing_when_dibs_fails(tmp_path, monkeypatch):
+    old = _mk(tmp_path, "aaaaaaaa1111", 3600)
+    monkeypatch.setattr(LF.subprocess, "run", lambda *a, **k: _R(1, "", "boom") if a and a[0][:1] == ["dibs"] else _R(0))
+    assert LF.cleanup_stale(base=tmp_path, repo=tmp_path) == []
+    assert old.exists(), "a dibs failure must fail CLOSED: running gates' checkouts survive"

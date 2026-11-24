@@ -1,0 +1,6 @@
+[Event "scorecard tour queenside: every move kind (coverage search, seed 0)"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+
+1. d4 e5 2. dxe5 Ba3 3. Nxa3 h6 4. c3 Qh4 5. Qc2 Qxh2 6. g4 Qxh1 7. Qb3 a6 8. Bxh6 Nc6 9. O-O-O b5 10. Rd2 a5 11. Qc4 gxh6 12. e3 Qxg1 13. Nxb5 Bb7 14. Qd4 O-O-O 15. a3 f5 16. exf6 Qxf1+ 17. Rd1 Qe1 18. Qa4 Rh7 19. f7 Ne5 20. fxg8=Q Qxd1+ 21. Kxd1 Nf7 22. Qg7 c5 23. Kd2 Ng5 24. Qxh7 Bd5 25. Nd6+ Kc7 26. Qhxd7+ Rxd7 27. Qc2 Bg8 28. f3 Kxd6 29. b4 Ne4+ 30. fxe4 Re7 31. bxc5+ Kxc5 32. Qc1 Ba2 33. Qb2 Rd7+ 34. Ke1 Bg8 35. Qe2 Be6 *

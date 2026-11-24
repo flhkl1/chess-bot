@@ -57,7 +57,9 @@ class Session:
                                      hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
                                      load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
                                      grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
-                                     expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02)) if cfg.expect_servo_lag else None),
+                                     expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.expect_servo_lag else None),
+                                     drift_warn_mm=cfg.drift_warn_mm, drift_warn_s=cfg.drift_warn_s,
+                                     drift_model=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.drift_warn_mm > 0 else None),
                                      hooks=[recorder.on_replay] if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
@@ -116,11 +118,12 @@ class Session:
 
     def timed(self, plan, lim=None):
         """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""
+        from .servo_model import tracking_params
         from .timing import TimingParams, retime_plan
         lim = lim or self.base_lim
         vmax = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
         prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, stall_mm=(self.cfg.stall_guard_mm or 40.0), near_floor_mm=(self.cfg.near_piece_floor_mm or 5.0),
-                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
+                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale, servo=tracking_params(self.cfg.servo_model))
         return retime_plan(plan, self.twin, prm)
 
     def at_home(self, q=None):
@@ -167,14 +170,48 @@ class Session:
             self.execute(self.twin.plan_go_home(q, board), lock=q[5] if self.mode == HOVER else None)
 
     # ---- verbs -----------------------------------------------------------------------------------
-    def hover_squares(self, board, squares, height=None, empty=False):
+    def hover_squares(self, board, squares, height=None, empty=False, xy=None):
         self.go_ready(board)         # no-op unless parked at HOME_Q
         q = self.q_now()
-        plan = self.twin.plan_hover(board, squares, q, height, empty)
+        plan = self.twin.plan_hover(board, squares, q, height, empty, xy=xy)
         h = height or self.cfg.hover_height_m
         king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
         floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
+
+    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0):
+        """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-centre on
+        it with the wrist camera (refine.locate_piece, up to `max_looks` looks, stopping once a look moves < settle_mm).
+        The arm is left HOLDING over the piece: the start pose of the learned grasp (src/policy/act_grasp).
+        Returns (xy, info) with info["looks"] = one dict per wrist look."""
+        from . import refine as R
+        xy = np.asarray(xy, float)
+        info = {"square": sq, "xy0": xy.tolist(), "looks": []}
+        self.hover_squares(board, [sq], height, xy={sq: xy})
+        cam = self.rig.get("wrist")
+        K = self.wrist_K if self.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
+        if wrist and self.mode == FULL and (cam is None or self.mount is None or K is None):
+            self.out("  wrist re-centring skipped: no wrist camera, hand-eye or intrinsics")
+        elif wrist and self.mode == FULL:
+            for _ in range(max_looks):
+                self.estop.check()
+                q = self.q_now()
+                new, li = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                                         self.twin.L.square, self.twin.L.board_top, self._piece_h(piece_type))
+                look = {k: v for k, v in li.items() if isinstance(v, (int, float, str, bool))}
+                look["accepted"] = new is not None
+                info["looks"].append(look)
+                if new is None:
+                    break
+                moved = float(np.linalg.norm(np.asarray(new, float) - xy))
+                look["moved_mm"] = moved * 1000.0
+                xy = np.asarray(new, float)
+                if moved * 1000.0 < settle_mm:
+                    break
+                self.hover_squares(board, [sq], height, xy={sq: xy})
+        info["xy"] = xy.tolist()
+        self.event("hover_piece", **{k: v for k, v in info.items() if k != "looks"}, looks=len(info["looks"]))
+        return xy, info
 
     def squares_of_move(self, board, mv):
         return [chess.square_name(s) for s in sorted(P.expected_changed(board, mv))]
