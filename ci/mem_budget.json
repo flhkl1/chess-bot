@@ -3,6 +3,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/real/tests/test_clearance_sim.py": {
+  "mem": "3G",
+  "est": "8m"
+ },
  "ik_chess/real/tests/test_cli.py": {
   "mem": "307M",
   "est": "6m"
@@ -22,6 +26,14 @@
  "ik_chess/real/tests/test_pacing_rig.py": {
   "mem": "3.4G",
   "est": "51m"
+ },
+ "ik_chess/real/tests/test_pad_friction.py": {
+  "mem": "1.1G",
+  "est": "2m"
+ },
+ "ik_chess/real/tests/test_pad_friction_hold.py": {
+  "mem": "1.1G",
+  "est": "4m"
  },
  "ik_chess/real/tests/test_parking_band.py": {
   "mem": "307M",
@@ -99,6 +111,10 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_belief.py": {
+  "mem": "1G",
+  "est": "2m"
+ },
  "ik_chess/tests/test_board_penetration.py": {
   "mem": "3G",
   "est": "10m"
@@ -118,6 +134,10 @@
  "ik_chess/tests/test_center_home.py": {
   "mem": "1.8G",
   "est": "3m"
+ },
+ "ik_chess/tests/test_clearance_search.py": {
+  "mem": "3G",
+  "est": "5m"
  },
  "ik_chess/tests/test_clock.py": {
   "mem": "1.4G",
@@ -150,6 +170,10 @@
  "ik_chess/tests/test_grasp_height_core.py": {
   "mem": "2.6G",
   "est": "6m"
+ },
+ "ik_chess/tests/test_grip_creep.py": {
+  "mem": "1.5G",
+  "est": "7m"
  },
  "ik_chess/tests/test_heavy_report.py": {
   "mem": "300M",
@@ -206,6 +230,10 @@
  "ik_chess/tests/test_perception_capture.py": {
   "mem": "500M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_perception_no_git_reads.py": {
+  "mem": "400M",
+  "est": "1m"
  },
  "ik_chess/tests/test_perception_probe.py": {
   "mem": "500M",
@@ -271,6 +299,10 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_retry_real_state.py": {
+  "mem": "3G",
+  "est": "5m"
+ },
  "ik_chess/tests/test_scan_finite.py": {
   "mem": "1.4G",
   "est": "4m"
@@ -278,6 +310,10 @@
  "ik_chess/tests/test_scan_policy.py": {
   "mem": "307M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_belief.py": {
+  "mem": "2G",
+  "est": "10m"
  },
  "ik_chess/tests/test_scorecard_housing.py": {
   "mem": "3G",
@@ -455,6 +491,10 @@
   "mem": "550M",
   "est": "1m"
  },
+ "tests/test_reader2_view_calibration.py": {
+  "mem": "550M",
+  "est": "1m"
+ },
  "tests/test_record_long.py": {
   "mem": "307M",
   "est": "2m"
@@ -483,16 +523,16 @@
   "mem": "500M",
   "est": "2m"
  },
+ "tests/test_structural_no_git_reads.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
  "tests/test_teleop_long.py": {
   "mem": "307M",
   "est": "2m"
  },
  "tests/test_teleop_long_connect.py": {
   "mem": "307M",
-  "est": "2m"
- },
- "tests/test_structural_no_git_reads.py": {
-  "mem": "500M",
   "est": "2m"
  },
  "tests/test_tier_assignment.py": {
@@ -502,45 +542,5 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
- },
- "tests/test_reader2_fuse.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_shared_error.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_calibrate.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_gallery.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_colour_v2.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_orientation.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_view_calibration.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "ik_chess/real/tests/test_pad_friction.py": {
-  "mem": "1.1G",
-  "est": "2m"
- },
- "ik_chess/real/tests/test_pad_friction_hold.py": {
-  "mem": "1.1G",
-  "est": "4m"
- },
- "ik_chess/tests/test_grip_creep.py": {
-  "mem": "1.5G",
-  "est": "7m"
  }
 }
