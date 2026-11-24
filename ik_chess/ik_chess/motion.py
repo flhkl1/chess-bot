@@ -812,6 +812,14 @@ class Motion:
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)
                 self.srv.hooks.append(_diag)
+            _lost = None
+            if self.held is not None and getattr(self, "grasp_plan", None) and self._kind in ("carry", "transport", "approach", "retreat") and os.environ.get("IK_PIECE_LOST", "1") == "1":
+                _gh = float(self.grasp_plan["g_hold"])
+
+                def _lost(srv, _gh=_gh):
+                    if piece_lost(float(srv.q()[5]), _gh):
+                        raise PieceLost(f"jaw q {float(srv.q()[5]):.3f} rad, holding angle {_gh:.3f}")
+                self.srv.hooks.append(_lost)
             self.srv.run_kind = self._kind
             self.srv.held_info = self._held_info() if (self.held is not None and Servo.TIME_LAW == "topp") else None
             try:
@@ -822,9 +830,14 @@ class Motion:
             except TorqueInfeasible as e:
                 self._pq, self._pc = [], []
                 raise Fail("torque", str(e))
+            except PieceLost as e:
+                self._pq, self._pc = [], []
+                raise Fail("carry", f"piece lost in transit: the jaws closed on nothing ({e})")
             finally:
                 if _diag is not None:
                     self.srv.hooks.remove(_diag)
+                if _lost is not None and _lost in self.srv.hooks:
+                    self.srv.hooks.remove(_lost)
             if self._kind == "retreat" and self._placed:
                 nm_, self._placed = self._placed, None
                 if self.w.pos(nm_)[2] > self.w.L.top_at(self.w.pos(nm_)[:2]) + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on

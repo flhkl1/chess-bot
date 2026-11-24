@@ -83,3 +83,11 @@ def test_setup_surface_reaches_the_layout():
     assert lay.surface is not None and not lay.surface.is_flat and lay.surface.plane_sigma == 0.0015
     assert np.isclose(lay.surface.square, lay.square) and np.allclose(lay.surface.center, lay.center)
     assert layout_from_board_model(default_board_model(), "black", {}, "short").surface is None
+
+
+def test_piece_lost_is_the_jaw_closing_beyond_the_holding_angle():
+    from ik_chess.motion import PIECE_LOST_MARGIN, piece_lost
+    g_hold = 0.048                                                     # a pawn held at the stall angle (measured: jaw q 0.048 rad)
+    assert not piece_lost(0.048, g_hold) and not piece_lost(0.048 - 0.5 * PIECE_LOST_MARGIN, g_hold)
+    assert piece_lost(-0.175, g_hold)                                  # closed on nothing (the slipped pawn: grip q -0.175 at the place)
+    assert not piece_lost(0.30, g_hold)                                # opening is not a loss
