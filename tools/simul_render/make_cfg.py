@@ -7,7 +7,7 @@ import math
 FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 STOPIDX = {"R": 2, "B": 5, "Bminus": 5}
 _J = {v: json.load(open(f"{REPO}/hardware/simul_rail/{f}")) for v, f in FILES.items()}
-CENTER, STOP_X, CLX, DIST, CHEYE, CHTGT = {}, {}, {}, {"R": 5.7, "B": 3.2, "Bminus": 3.2}, {}, {}
+CENTER, STOP_X, CLX, DIST, CHEYE, CHTGT = {}, {}, {}, {"R": 4.2, "B": 3.2, "Bminus": 3.2}, {}, {}
 for _v, _j in _J.items():
     CENTER[_v] = ((min(t["x0"] for t in _j["tables"]) + max(t["x1"] for t in _j["tables"])) / 2000, (min(t["y0"] for t in _j["tables"]) + max(t["y1"] for t in _j["tables"])) / 2000)
     STOP_X[_v] = _j["carriage_stops"][STOPIDX[_v]]["x"] / 1000
@@ -33,7 +33,7 @@ def shots(var):
     sx = STOP_X[var]
     ypan = 0.16 if var == "R" else 0.762
     return {
-        "hero": dict(eye=eye.tolist(), target=[cx, cy - 0.05, 0.50], lens=30),
+        "hero": dict(eye=eye.tolist(), target=[cx, cy - 0.05, 0.50], lens=24 if var == "R" else 30),
         "hero2": dict(eye=[cx + 0.9, cy - r * 0.55, 1.55], target=[cx - 0.2, cy, 0.72], lens=30, fstop=8.0),
         "chain": dict(eye=CHEYE[var], target=CHTGT[var], lens=50, fstop=8.0),
         "feet": dict(eye=[CLX[var] + 0.30, 0.30, 0.80], target=[CLX[var], 0.06, 0.755], lens=70, fstop=8.0),
