@@ -146,7 +146,7 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
                 mo = fresh(d / 1000.0)
                 t_ok, t_why, _, t_diag = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
                 dirs[f"{src_sq}->{dst_sq}"] = "" if t_ok else t_why
-                diags[f"{src_sq}->{dst_sq}"] = t_diag
+                diags[f"{src_sq}->{dst_sq}"] = dict(t_diag, yaw_deg=round(float(np.degrees(yaw)), 1))
             ok = not any(dirs.values())
             per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, dirs=dirs, diag=diags))
             log(f"{pset} {typ} {where} {name} yaw {y:>4} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + str(dirs)}")
