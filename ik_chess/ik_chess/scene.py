@@ -336,6 +336,12 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
         for idx, p in enumerate(L.tray_slots(k)):
             W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],
                        pos=[p[0], p[1], L.board_thick + 0.0003], material="m_slot", contype=0, conaffinity=0)
+    # ---- extra fixed obstacles (Layout.extra_statics) ------------------------------------------
+    for i, (shape, cx_, cy_, z0_, hx_, hy_, hz_) in enumerate(L.extra_statics):
+        if shape == "cyl":
+            W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[hx_, hz_ / 2, 0], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
+        else:
+            W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
     # ---- clock ---------------------------------------------------------------------------------
     cx, cy = L.clock_center
     sx, sy, sz = L.clock_size

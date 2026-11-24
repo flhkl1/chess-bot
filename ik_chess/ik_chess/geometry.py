@@ -164,6 +164,7 @@ class Layout:
     button_travel: float = 0.006
     button_protrude: float = 0.010
     button_half: float = 0.011
+    extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces and clocks, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
 
     @property
     def board_top(self) -> float:
