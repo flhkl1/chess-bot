@@ -1,0 +1,5 @@
+trial,source,target,dx_mm,dy_mm,task,duration_s,end,touched,gripped,lifted,transported,placed_rough,placed_strict,timed_out,toppled,success,lenient,label,n_grasps,final_cell,final_off_x_mm,final_off_y_mm
+0,e4,a5,6.02,-7.06,Move the king from e4 to a5,58.67,done,0,0,0,0,0,0,0,0,0,0,nothing,0,e4,6.02,-7.06
+1,a5,a7,-2.62,-5.6,Move the king from a5 to a7,26.87,done,0,0,0,0,0,0,0,0,0,0,nothing,0,a5,-2.62,-5.6
+2,a7,g4,-0.79,4.74,Move the king from a7 to g4,3.47,toppled,1,0,0,0,0,0,0,1,0,0,touched+toppled,0,a7,8.25,-6.14
+3,g4,h1,-4.31,-7.17,Move the king from g4 to h1,19.13,done,0,0,0,0,0,0,0,0,0,0,nothing,0,g4,-4.31,-7.17

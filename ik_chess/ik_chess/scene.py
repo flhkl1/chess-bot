@@ -22,6 +22,10 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
+# solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
+# surf_* tiles (board-surface) take the same numbers.
+BOARD_CONTACT = dict(solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.0005, 0.5, 2.0])
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
@@ -272,6 +276,11 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
+    wm = getattr(layout, "wrist_mass", ()) or ()
+    if wm:           # the housing solids above carry no mass and the gripper has an explicit <inertial>: the camera + bracket + housing is a geom-less child body (as wrist_hw does for the official mount)
+        c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
+        c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]
+        c.explicitinertial = 1
 
 
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
@@ -309,7 +318,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.add_material(name="m_dark", rgba=st["dark"])
     bb = W.add_body(name="board", pos=[L.center[0], L.center[1], 0], quat=_quat_z(np.deg2rad(L.yaw_deg)))
     bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, L.board_thick / 2],
-                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001])
+                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     if L.border_lip > 0 and L.border > 0:        # raised border: four strips around the playing area (collide with jaws/arm)
         lip, bd, hp = L.border_lip, L.border, 4 * L.square
         for nm, sz, ps in (("l", [bd / 2, half, lip / 2], [-(hp + bd / 2), 0, L.board_thick + lip / 2]),
@@ -317,7 +326,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            ("n", [hp, bd / 2, lip / 2], [0, -(hp + bd / 2), L.board_thick + lip / 2]),
                            ("f", [hp, bd / 2, lip / 2], [0, hp + bd / 2, L.board_thick + lip / 2])):
             bb.add_geom(name=f"lip_{nm}", type=mujoco.mjtGeom.mjGEOM_BOX, size=sz, pos=ps, material="m_slab", priority=1,
-                        friction=[0.6, 0.005, 0.0001])
+                        friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for col in range(8):
         for row in range(8):
             f, r = 7 - col, 7 - row
@@ -331,7 +340,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
     for i, (cx, cy, hx, hy) in enumerate(L.tray_rects()):
         W.add_geom(name=f"tray{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, L.board_thick / 2],
-                   pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
+                   pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for k in range(len(L.robots)):
         for idx, p in enumerate(L.tray_slots(k)):
             W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],

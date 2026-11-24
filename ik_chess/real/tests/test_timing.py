@@ -106,3 +106,16 @@ def test_a_still_plan_stays_still(twin):
     q = twin.ready_q()
     new, rep = retime_plan(plan_of(np.tile(q, (30, 1))), twin, prm())
     assert np.abs(new.traj - q).max() < 1e-9
+
+
+def test_the_timing_law_runs_on_the_fitted_tracking_model(twin):
+    """#189: TimingParams.servo = the fitted tracking model (hysteresis + droop + velocity lag) drives the guard prediction. Its stick zone is a step the speed does not remove, so near a piece (clearance 12 mm, limit 6 mm)
+    the closed loop may end with predicted exceedances; the test only requires that the law runs, keeps the path and the caps, and reports the closed-loop passes."""
+    from real.servo_model import FIT189
+    p = prm(servo=FIT189)
+    plan = plan_of(path(twin), "approach", 0.012)
+    new, rep = retime_plan(plan, twin, p)
+    assert rep[-1]["kind"] == "summary" and rep[-1]["passes"]
+    assert np.abs(new.traj[-1, :5] - plan.traj[-1, :5]).max() < 1e-6
+    v = np.abs(np.diff(new.traj[:, :5], axis=0)).max(0) / new.dt
+    assert (v <= CAPS + 1e-9).all()
