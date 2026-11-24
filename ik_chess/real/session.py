@@ -102,19 +102,10 @@ class Session:
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
         self.replayer.lim = lim
-        if self.cfg.per_segment_timing:
-            from .safety import retime_per_segment
-            plan, uni_s, seg_s = retime_per_segment(plan, lim)
-            self.out(f"  per-segment timing: {seg_s:.0f} s (uniform scaling would take {uni_s:.0f} s)")
+        if self.cfg.timing == "topp":              # the ONE timing law (real/timing.py): per-segment TOPP under the real limits, closed loop on the predicted guards; the retime() below stays as the cap / step safety net
+            plan, rep_ = self.timed(plan, lim)
+            self.out(f"  timing (topp, real limits): {sum(r['T_old'] for r in rep_):.1f} s planned -> {sum(r['T_new'] for r in rep_):.1f} s over {len(rep_)} segments")
         plan, scale = retime(plan, lim, self.scale)
-        if self.cfg.clearance_aware_speed:
-            from .speedlaw import clearance_aware_retime
-            plan, rep_ = clearance_aware_retime(plan, self.twin.sag.gravity_torque, self.twin.points_of, self.cfg.speed_uncertainty)
-            self.out(f"  clearance-aware speed: slowest {rep_.min_rate:.2f}x, {100 * rep_.slowed_fraction:.0f}% of the plan slowed, {rep_.duration_before_s:.0f} s -> {rep_.duration_after_s:.0f} s; "
-                     f"{rep_.unsafe_static_ticks} ticks where the predicted droop alone (worst {rep_.worst_static_mm:.1f} mm) exceeds half the clearance")
-            self.event("speed_law", **{k: round(float(v), 3) for k, v in vars(rep_).items()})
-            if rep_.unsafe_static_ticks and self.cfg.speed_refuse_unsafe:
-                raise PlanFailed(f"predicted real droop exceeds half the planned clearance at {rep_.unsafe_static_ticks} ticks (worst {rep_.worst_static_mm:.1f} mm): no slowdown makes it safe")
         if scale < self.scale - 1e-9:
             self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
         self.replayer.scale = scale
@@ -122,6 +113,15 @@ class Session:
             return self.replayer.run(plan)
         finally:
             self.replayer.scale = self.scale
+
+    def timed(self, plan, lim=None):
+        """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""
+        from .timing import TimingParams, retime_plan
+        lim = lim or self.base_lim
+        vmax = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
+        prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, stall_mm=(self.cfg.stall_guard_mm or 40.0), near_floor_mm=(self.cfg.near_piece_floor_mm or 5.0),
+                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
+        return retime_plan(plan, self.twin, prm)
 
     def at_home(self, q=None):
         q = self.q_now() if q is None else q

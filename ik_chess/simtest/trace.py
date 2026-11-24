@@ -17,12 +17,13 @@ class StreamTrace:
     held: list = field(default_factory=list)           # piece in the jaws of that arm (name or None)
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
+    hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, clock, other arm links: explicit mj_geomDistance (m), NaN when not sampled
     clear_who: dict = field(default_factory=dict)      # tick -> (geom1, geom2, body1, body2) of the closest pair, for samples below 2 mm
     limits: tuple = None                               # (lo, hi) of joints 0-4
 
     def arrays(self):
         return dict(t=np.array(self.t), arm=np.array(self.arm), q_cmd=np.array(self.q_cmd), q=np.array(self.q),
-                    tcp=np.array(self.tcp), clear=np.array(self.clear))
+                    tcp=np.array(self.tcp), clear=np.array(self.clear), hclear=np.array(self.hclear))
 
     def arm_rows(self, k):
         return np.flatnonzero(np.array(self.arm) == k)
@@ -36,6 +37,44 @@ class StreamTrace:
         h.update(np.round(a["t"], 9).tobytes())
         h.update(np.asarray(a["arm"], np.int8).tobytes())
         return h.hexdigest()
+
+
+HOUSING_TAGS = ("wristmount_", "wristhw_")       # the measured housing + bracket (scene.py, layout.wrist_geoms) and the official hex-nut mount + camera module (wrist_hw.py)
+
+
+def housing_geoms(m, k):
+    """Geom ids of robot k's wrist camera hardware (collision-free geoms included: contype 0 / group 2)."""
+    import mujoco
+    out = []
+    for g in range(m.ngeom):
+        n = m.geom(g).name or ""
+        if n.startswith(f"r{k}_") and any(t in n for t in HOUSING_TAGS):
+            out.append(g)
+    return out
+
+
+def housing_clearance(world, mo, k, distmax=0.05):
+    """(distance m, (housing geom, other geom)) of the closest approach of robot k's camera/housing geoms to every piece, the board/tray/clock/table and the arm's own proximal links, by EXPLICIT
+    mj_geomDistance on the live data. These geoms are added with contype 0 (the measured housing: it must not push pieces in the physics; the hex-nut mount has a visual and a group-3 collision
+    mesh), so neither mj_collision nor Clearance.min_dist ever reports them. NaN when the robot has none (nothing to check); distmax when nothing is within 50 mm."""
+    import mujoco
+    m, d, cl = world.m, world.d, mo.cl
+    hs = housing_geoms(m, k)
+    if not hs:
+        return np.nan, None
+    mujoco.mj_kinematics(m, d)
+    others = [int(g) for gs in cl.piece_g.values() for g in gs] + [int(g) for g in cl.static_g] + [int(g) for g in cl.floor_g] + [int(g) for g in cl.proximal_g]
+    hs_set = set(hs)
+    best, who = distmax, None
+    for h in hs:
+        ph = d.geom_xpos[h]
+        for o in others:
+            if o in hs_set or np.linalg.norm(d.geom_xpos[o] - ph) > 0.25 + m.geom_rbound[o]:       # cheap prefilter on the bounding radius
+                continue
+            dist = mujoco.mj_geomDistance(m, d, h, o, distmax, None)
+            if dist < best:
+                best, who = float(dist), (m.geom(h).name, m.geom(o).name)
+    return best, who
 
 
 def attach(world, skills, clear_every=3, player=None):
@@ -69,6 +108,12 @@ def attach(world, skills, clear_every=3, player=None):
             elif c < 0.002:
                 tr.clear_who[len(tr.t) - 1] = (who, held, mo.focus)
         tr.clear.append(c)
+        hc = np.nan
+        if clear_every and mo is not None and cnt[k] % clear_every == 0:
+            hc, hwho = housing_clearance(world, mo, k)
+            if hc == hc and hc < 0.002:
+                tr.clear_who[('housing', len(tr.t) - 1)] = hwho
+        tr.hclear.append(hc)
 
     tr.limits = world.servos[0]._joint_limits()
     world.clock.hooks.append(hook)
