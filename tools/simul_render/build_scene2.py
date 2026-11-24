@@ -216,7 +216,38 @@ def lights_world():
     area("rim", (cx, cy + 3.0, 2.4), 3.0, 600 * k, (1.0, 0.88, 0.7))
 
 
+def setup_eevee(sc):
+    """Fast path: EEVEE Next with soft shadows, raytraced reflections / GI approximation and ambient occlusion, TAA sampling."""
+    sc.render.engine = "BLENDER_EEVEE_NEXT"
+    e = sc.eevee
+    e.taa_render_samples = cfg.get("taa", 24)
+    e.use_shadows = True
+    e.use_raytracing = True
+    try:
+        e.ray_tracing_method = "SCREEN"
+        e.ray_tracing_options.resolution_scale = "2"
+        e.ray_tracing_options.use_denoise = True
+    except Exception:
+        pass
+    try:
+        e.fast_gi_method = "AMBIENT_OCCLUSION_ONLY"
+        e.fast_gi_distance = 0.25
+    except Exception:
+        pass
+    try:
+        e.use_volumetric_shadows = False
+        e.shadow_ray_count = 2; e.shadow_step_count = 8
+    except Exception:
+        pass
+    sc.render.resolution_x, sc.render.resolution_y = cfg["res"]; sc.render.resolution_percentage = 100
+    sc.render.fps = FPS
+    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Punchy"
+    sc.render.film_transparent = False
+
+
 def setup_render(sc):
+    if cfg.get("eevee"):
+        return setup_eevee(sc)
     sc.render.engine = "CYCLES"
     pref = bpy.context.preferences.addons["cycles"].preferences
     for dev_type in ("OPTIX", "CUDA"):
