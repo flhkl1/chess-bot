@@ -42,18 +42,18 @@ def evaluate_band(offsets_mm, ok, min_band=4.0, margin=1.0):
     return dict(passed=bool(passed), lo=float(off[lo]), hi=float(off[hi]), width=width, centre_shift_mm=float(0.5 * (off[lo] + off[hi])), reason=reason)
 
 
-def build_world(pset, arm="long", seed=5):
+def build_world(pset, arm="long", seed=5, near_gap=None):
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
     sq = {"long": 0.057, "extended": 0.040, "stock": 0.030}.get(arm, 0.057)
     try:
         from ik_chess import piece_sets as ps
         if pset in ps.SPECS:
-            L = ps.layout_for_set(pset, arm, robot_white=True)
+            L = ps.layout_for_set(pset, arm, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
         else:
-            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True)
+            L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
     except ImportError:
-        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True)
+        L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
     w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True)
     w.setup(chess.Board())
     w.reset_arms()
@@ -79,11 +79,11 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     return True, "", mo
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand")):
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None):
     """Per yaw (degrees, or "rand" = a fresh random draw each trial): a fresh Skills for EVERY trial (no state carries over), both directions, per-direction result recorded.
     A height counts as clean only if it is clean at EVERY yaw: the opponent leaves the pieces at whatever yaw, so a band that holds at some yaws only is narrow."""
     from ik_chess.motion import Skills
-    w = build_world(pset, arm, seed)
+    w = build_world(pset, arm, seed, near_gap)
     L = w.L
     cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_")]
     # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept
@@ -125,11 +125,12 @@ def main(argv=None):
     ap.add_argument("--arm", default="long")
     ap.add_argument("--span", type=float, default=3.0)
     ap.add_argument("--step", type=float, default=0.5)
+    ap.add_argument("--near-gap-mm", type=float, default=None, help="pan axis to the board's near playing edge (mm); default: the layout's own rule")
     ap.add_argument("--yaws", default="0,20,45,rand")
     ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")))
+    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0)
     Path(a.out).write_text(json.dumps(r, indent=1))
     print(json.dumps({k: v for k, v in r.items() if k != "per_yaw"}))
 
