@@ -560,7 +560,11 @@
     1000,
     380
    ],
-   "joints_note": "butt joints staggered between the two beams, 3 pieces of the 6 x 1 m (cut one to 380 mm)",
+   "joints_x": [
+    1060.0,
+    2060.0
+   ],
+   "joints_note": "butt joints staggered between the two beams (at least 380 mm apart), joiner plates in the upper slot of the OUTER face, step under 0.05 mm",
    "fastening": "M5 bolts through the plywood from below into T-nuts in the bottom slot, every 150 mm, into the stringer line"
   },
   {
@@ -573,11 +577,15 @@
    "z0": 737.0,
    "z1": 777.0,
    "pieces_mm": [
+    380,
     1000,
-    1000,
-    380
+    1000
    ],
-   "joints_note": "butt joints staggered between the two beams, 3 pieces of the 6 x 1 m (cut one to 380 mm)",
+   "joints_x": [
+    440.0,
+    1440.0
+   ],
+   "joints_note": "butt joints staggered between the two beams (at least 380 mm apart), joiner plates in the upper slot of the OUTER face, step under 0.05 mm",
    "fastening": "M5 bolts through the plywood from below into T-nuts in the bottom slot, every 150 mm, into the stringer line"
   }
  ],

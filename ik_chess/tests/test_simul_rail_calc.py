@@ -53,12 +53,32 @@ def test_hop_profiles_reach_distance_and_estop_stops():
     assert abs(g(0.0)[1] - 0.5) < 1e-9 and g(T2 + 0.1)[1] == 0.0
 
 
-def test_folding_table_layout_geometry_checks():
+def _layout_module():
     import importlib.util
     f = Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "tools" / "layout_geometry.py"
     spec = importlib.util.spec_from_file_location("layout_geometry", f)
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-    r = m.build()
-    assert len(r["boards"]) == 8 and r["checks"]["max_crossbar_span_mm"] <= 660.0 + 1e-6
-    assert r["heights_z"]["base_height_above_table"] == 82.0 and r["clamps_total"] == 16
-    assert all(b["y_far"] <= 762.0 for b in r["boards"]) and r["checks"]["joint_between_boards_mm"] > 300
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_layout_builders_pass_their_own_geometry_asserts():
+    """Every variant builds (the builders assert: boards on the table, clock gaps, rows fit) with 8 boards and the planned base heights."""
+    m = _layout_module()
+    for name, base in (("build_R", 103.3), ("build_B", 103.3), ("build_Bwood", 62.0), ("build_Bwood_lean", 64.0)):
+        r = getattr(m, name)()
+        assert len(r["boards"]) == 8, name
+        assert abs(r["heights_z"]["base_height_above_table"] - base) < 1e-9, name
+
+
+def test_lean_bwood_beams_joints_and_sides():
+    """Lean B-wood (docs/SIMUL_RAIL.md 3h): two beams on edge flush with the boards' near edges, joints staggered at least 380 mm apart, pieces at most 1000 mm, 12 wheels."""
+    r = _layout_module().build_Bwood_lean()
+    a, b = r["beams"]
+    seam = r["table"]["y1"] / 2
+    assert abs(a["y1"] - (seam - 35.0)) < 1e-6 and abs(b["y0"] - (seam + 35.0)) < 1e-6          # inner faces 70 mm apart
+    assert min(abs(x - y) for x in a["joints_x"] for y in b["joints_x"]) >= 380.0
+    assert max(a["pieces_mm"] + b["pieces_mm"]) <= 1000.0
+    assert sum(a["pieces_mm"]) == sum(b["pieces_mm"]) == 2380.0
+    assert len(r["carriage"]["wheels"]) == 12
+    assert min(bd["y_near"] for bd in r["boards"] if bd["row"] == 2) >= b["y1"] - 1e-6       # no board under a beam
