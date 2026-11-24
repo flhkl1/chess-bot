@@ -434,13 +434,24 @@ def main():
                 else: c_["eul"].append(tuple(o.rotation_euler))
             lens.append(cd.lens)
         frames = np.arange(a, b_ + 1, dtype=float)
+        cbs = {}
+        def channelbag(idb, idtype):
+            """Blender 4.4+ layered actions: one action per datablock with a slot, a layer, a keyframe strip and its channelbag."""
+            key = idb.name_full
+            if key not in cbs:
+                act = bpy.data.actions.new(idb.name + "_bake")
+                slot = act.slots.new(id_type=idtype, name=idb.name)
+                strip = act.layers.new("bake").strips.new(type="KEYFRAME")
+                cbs[key] = strip.channelbag(slot, ensure=True)
+                if idb.animation_data is None: idb.animation_data_create()
+                idb.animation_data.action = act
+                idb.animation_data.action_slot = slot
+            return cbs[key]
         def put(o, path, idx, vals):
             vals = np.asarray(vals, float)
             if float(vals.max() - vals.min()) < 1e-9:
                 return False
-            if o.animation_data is None: o.animation_data_create()
-            if o.animation_data.action is None: o.animation_data.action = bpy.data.actions.new(o.name + "_bake")
-            fc = o.animation_data.action.fcurves.new(path, index=idx)
+            fc = channelbag(o, "OBJECT").fcurves.new(path, index=idx)
             fc.keyframe_points.add(len(vals))
             co = np.empty(2 * len(vals)); co[0::2] = frames; co[1::2] = vals
             fc.keyframe_points.foreach_set("co", co)
@@ -458,11 +469,10 @@ def main():
             if c_["eul"]:
                 Eu = np.array(c_["eul"])
                 for k in range(3): nfc += put(o, "rotation_euler", k, Eu[:, k])
-        if cd.animation_data is None: cd.animation_data_create()
-        cd.animation_data.action = bpy.data.actions.new("cam_bake")
-        fc = cd.animation_data.action.fcurves.new("lens", index=0)
-        fc.keyframe_points.add(N); co = np.empty(2 * N); co[0::2] = frames; co[1::2] = lens
-        fc.keyframe_points.foreach_set("co", co); fc.update()
+        if float(max(lens) - min(lens)) > 1e-9:
+            fc = channelbag(cd, "CAMERA").fcurves.new("lens", index=0)
+            fc.keyframe_points.add(N); co = np.empty(2 * N); co[0::2] = frames; co[1::2] = lens
+            fc.keyframe_points.foreach_set("co", co); fc.update()
         print("BAKED", len(chans), "objects,", nfc, "fcurves,", N, "frames")
 
     mode = cfg["mode"]
