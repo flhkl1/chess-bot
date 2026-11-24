@@ -4,6 +4,8 @@
 
 **DECISION 2026-11-23, about 21:00 (user: "simul: yes"): lean B-wood, wheels bench-tested first.** The plan is the lean B-wood (own wooden table, 2040 V-slot beams, V-wheels, the arm's own servo bus as the drive). **Phase 1 is the wheel bench test (section 3h: kit about $40-65, 30 minutes, household tools); nothing else is bought until it passes.** If it fails, the same beams take MGN15H rails (+$240). Correction found while writing the test: wheels on top need a hold-down (pre-loaded wheels on the inner faces); the kit is 12 wheels. Layout for renders: `hardware/simul_rail/layout_Bwood_lean.json`.
 
+**Status 2026-11-24.** (1) **Gate:** only the user's wheel bench test (3h, issue #229, `needs-user`); if it fails the same beams take MGN15H rails. (2) **Planner (#220, PR #230, not merged):** with the rail axis, per-move stops and a carry hop, `g1f3` passes (the held piece is lifted over the pieces the hop sweeps, wrist leaning); the all-boards B-wood run (`ik_chess/scripts/rail_bwood.py`, 8 boards) is queued and its numbers are not in yet. (3) **Board 1 in the R render:** every move failed because the graveyard-tray placement put the black spare queen on d1 (trays were placed from world x = 0, not from the board centre); it was a scene bug, not a design limit, fixed in PR #241. (4) **Software:** carriage driver #226, sim carriage model #227, wiring #228 (carriage-sw agent). Clocks are not an open item.
+
 **All dollar figures below are my guesses** (Amazon blocks price reads here; only the strut at $35.57 and the table prices are listing snapshots). Per-line estimates are in section 12 and `ik_chess/scripts/simul_rail_cost.py`; nothing is ordered.
 
 | variant | what it is | est. total, Craigslist tables / new tables |
