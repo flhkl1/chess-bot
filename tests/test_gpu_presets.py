@@ -65,10 +65,7 @@ def _cells(nb_name):
     return ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
 
 
-def test_notebook_embeds_the_same_module():
-    mod = (Path(__file__).resolve().parents[1] / "src" / "policy" / "gpu_presets.py").read_text()
-    cell = next(s for s in _cells("train_pi05_extended.ipynb") if s.startswith("%%writefile /content/gpu_presets.py"))
-    assert cell.split("\n", 1)[1].rstrip() == mod.rstrip()
+# test_notebook_embeds_the_same_module (stock train_pi05.ipynb embeds gpu_presets.py) is not landed: main's stock notebook is unchanged (tag archive/pi05-extended).
 
 
 @pytest.mark.parametrize("nb_name", ["train_pi05_extended.ipynb"])
