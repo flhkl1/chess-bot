@@ -18,11 +18,11 @@ from ik_chess.world import SimWorld  # noqa: E402
 
 L0 = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
 BOARDS = {"ridge": lambda: ridge_surface(L0, kink_deg=1.5), "rollup": lambda: rollup_surface(L0, bow_mm=4.0, twist_mm=3.0, edge_curl_mm=3.0)}
-MOVES = ["e2e4", "a2a4"]                                 # a2a4 is a corner file: the largest warp both boards put under a white pawn
+MOVES = ["g1f3", "d2d4", "f2f4"]                         # Nf3, d4, f4: pass on a FLAT board on the long arm (fide_c02 list); e2e4 does not (#192 wedged pawn grasp, #141 stall)
 
 
 def _play(kind, uci, aware, seed=4):
-    S = BOARDS[kind]()
+    S = None if kind == "flat" else BOARDS[kind]()
     L = L0.with_(surface=S)
     w = SimWorld(L, seed=seed, arm="long", offset_frac=0.02, knight_tidy=True)
     w.reset_arms()
@@ -45,6 +45,14 @@ def _play(kind, uci, aware, seed=4):
     p = w.pos(name)
     tgt = L.square_xy(uci[2:])
     return dict(ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
+
+
+@pytest.mark.parametrize("uci", MOVES)
+def test_flat_board_baseline_executes(uci):
+    """The gate for the contrast below: the move executes on a FLAT board with this arm, layout and seed."""
+    res, w, mos = _play("flat", uci, aware=True)
+    print(f"FLAT    {uci}: {res}")
+    assert res["ok"], res["why"]
 
 
 @pytest.mark.parametrize("uci", MOVES)
