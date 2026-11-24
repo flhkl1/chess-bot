@@ -43,7 +43,7 @@ def board_layout(J, bd, white=True):
     return ps, cx, cy, byaw
 
 
-def build(J, bi):
+def build(J, bi, raise_mm=None):
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
     bd = bds[bi]
     ps, cx, cy, byaw = board_layout(J, bd)
@@ -56,7 +56,7 @@ def build(J, bi):
     cyaw = -90.0 if bd["row"] == 1 else 90.0
     lo, hi = J["carriage_travel_x"][0] * mm - sx, J["carriage_travel_x"][1] * mm - sx
     L = layout_for(bd["square_mm"] * mm, "ext:140,150", border=bd["border_mm"] * mm, robot_white=True, piece_set=ps)
-    L = L.with_(hinge_gap=0.0, center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=J["carriage"]["base_height_above_table_mm"] * mm, board_thick=bd["thickness_mm"] * mm,
+    L = L.with_(hinge_gap=0.0, center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=(raise_mm if raise_mm is not None else J["carriage"]["base_height_above_table_mm"]) * mm, board_thick=bd["thickness_mm"] * mm,
                 tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw, clock_size=(clk["size_mm"][1] * mm, clk["size_mm"][0] * mm, clk["size_mm"][2] * mm),
                 button_dx=abs(clk["robot_button_xy"][1] - clk["y"]) * mm, button_protrude=0.005, rail_axis=(1.0, 0.0, float(lo), float(hi)))
     ex = []
@@ -78,13 +78,13 @@ def build(J, bi):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("layout"); ap.add_argument("board", type=int); ap.add_argument("out"); ap.add_argument("--moves", default="e2e4,g1f3")
+    ap.add_argument("layout"); ap.add_argument("board", type=int); ap.add_argument("out"); ap.add_argument("--moves", default="e2e4,g1f3"); ap.add_argument("--raise-mm", type=float, default=None)
     a = ap.parse_args()
     J = json.loads(Path(a.layout).read_text())
     rows = []
     for name in a.moves.split(","):
         fen, uci = CASES[name]
-        L, bd = build(J, a.board)
+        L, bd = build(J, a.board, a.raise_mm)
         w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
         b = chess.Board(fen)
         w.setup(b)

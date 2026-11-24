@@ -50,10 +50,13 @@ class Config:
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     timing: str = "off"                    # "topp": per-segment time-optimal timing under the real limits (real/timing.py, #147); "off": the planner's plan, slowed as a whole by retime(). Default OFF until validated.
     timing_acc_rad_s2: float = 4.0         # per-joint acceleration cap of the timing (assumed)
+    servo_model: str = "tracking"          # the servo tracking model behind every prediction (timing guards, expected lag, predicted clearance): "tracking" = FIT189 (#189: hysteresis + gravity droop + velocity lag, fitted on the 25 clean logged runs), "dir_gain" = the older direction-dependent gain model
     timing_uncertainty_mm: float = 1.0
     timing_jaw_scale: float = 0.25         # gripper-only stretches keep the planner's duration / this (the scale the grasp logic was fitted at)
     expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
     predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
+    drift_warn_mm: float = -1.0            # LOG-ONLY warning when the measured high-passed deviation exceeds the servo model's prediction by this many mm for drift_warn_s. -1 = the arm's default (stock 12, others off); 0 = off. It never stops the arm.
+    drift_warn_s: float = 0.5
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)
     pace_mm: float = 3.0                   # synchronised slowdown: pace when the TCP / a distal geom is further than min(this, half the planned clearance) off the planned configuration at the schedule time (0 = off)
@@ -97,6 +100,8 @@ class Config:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.
             self.stall_guard_mm, self.pace_mm, self.cross_track_mm = 40.0, 0.0, 0.0
+        if self.drift_warn_mm < 0:
+            self.drift_warn_mm = 12.0 if self.arm == "stock" else 0.0      # log-only (user decision 2026-11-23); decided apart from the stall-guard defaults: calib/ik_real.json sets the guards explicitly
         if self.arm == "stock" and self.max_speed_rad_s == 1.6:
             self.max_speed_rad_s = 0.8      # the long arm's 1.6 rad/s default asked the stock wrist for 92 deg/s: overload, torque OFF (2026-11-21). A stock arm never runs at it.
 

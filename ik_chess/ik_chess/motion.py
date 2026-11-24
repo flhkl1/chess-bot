@@ -2102,19 +2102,26 @@ def _press(self, xy, who):
     self._kind = "press"
     srv = self.srv
     q_prev = srv.q_cmd.copy()
-    for q in qs[k_touch + 1:]:           # press: slow joint-space ramps with button-depth feedback
+    done, i_last = False, k_touch
+    for i_q, q in enumerate(qs[k_touch + 1:], k_touch + 1):           # press: slow joint-space ramps with button-depth feedback
         qn = np.append(q, closed)
         n = max(1, int(np.ceil(np.abs(qn[:5] - q_prev[:5]).max() / (PRESS_SPEED * srv.dt))))
         for s in range(1, n + 1):
-            srv.tick(q_prev + (qn - q_prev) * s / n)
-        q_prev = qn
-        if w.button_depth(who) >= 0.8 * L.button_travel:
+            q_prev_tick = q_prev + (qn - q_prev) * s / n
+            srv.tick(q_prev_tick)
+            i_last = i_q if s == n else i_q - 1                         # the column point the arm has reached (or the one before it, if stopped mid-segment)
+            if w.button_depth(who) >= 0.8 * L.button_travel:          # stop ON BUTTON TRAVEL, every tick: the check used to run only after a whole column segment, so the gripper kept descending 7 mm below the
+                done = True                                            # clock top and pushed the clock body at 41 N (#237)
+                q_prev = q_prev_tick
+                break
+        if done:
             break
+        q_prev = qn
     srv.wait(0.1)
     pressed = self.max_btn[who] >= 0.7 * L.button_travel
     self._ev("pressed")
     self._emit("press", None, f"button:{who}")
-    self._go(self.with_g(qs[::-1], closed), defer=True)     # lift off; deferred (blends into the next move / home)
+    self._go(self.with_g(qs[:max(i_last, k_touch) + 1][::-1], closed), defer=True)     # lift off from where the press stopped (never down to the planned column bottom first); deferred (blends into the next move / home)
     if not pressed:
         raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
     w.pressed[who] += 1
