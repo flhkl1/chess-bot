@@ -402,9 +402,11 @@ class Twin:
         # the twin's `ok` also demands a clean knock check; surface its verdict
         return self._finish(name, t0, res.ok, f"{res.phase}: {res.why}" if not res.ok else "", res)
 
-    def _plan_hover_impl(self, board: chess.Board, squares, q_start, height=None, empty=False) -> Plan:
+    def _plan_hover_impl(self, board: chess.Board, squares, q_start, height=None, empty=False, xy=None) -> Plan:
         """Move the closed jaw above each square at `height` (TCP above the board surface), never descending
-        below it and never changing the gripper. `empty=True` plans against an empty board (so a low height is allowed)."""
+        below it and never changing the gripper. `empty=True` plans against an empty board (so a low height is allowed).
+        `xy` {square: (x, y) m}: hover over that point instead of the square centre (a piece found off centre)."""
+        xy = xy or {}
         t0 = time.time()
         height = height or self.cfg.hover_height_m
         self._offsets = {}
@@ -413,8 +415,8 @@ class Twin:
         zb = self.L.board_top
         try:
             for sq in squares:
-                xy = self.L.square_xy(sq)
-                p = np.array([xy[0], xy[1], zb + height])
+                pxy = np.asarray(xy[sq], float) if sq in xy else self.L.square_xy(sq)
+                p = np.array([pxy[0], pxy[1], zb + height])
                 # try the jaw headings closest to the present one first: starting from heading 0 made the first short
                 # move from the ready pose (heading ~180) spin the wrist roll 180 deg, and the joint-space path between
                 # those poses bulged (TCP +16 mm, wrist flex 98.7 deg, past its limit)
