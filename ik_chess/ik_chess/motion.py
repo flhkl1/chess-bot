@@ -1266,7 +1266,23 @@ class Skills(Motion):
         if x_t is None or abs(x_t - self.kin.rail_x) < 0.002:
             return
         self.flush()
+        if self.held is not None:
+            self._lift_held()                       # the piece must clear its neighbours before the carriage moves
         self._rail_hop(x_t)
+
+    def _lift_held(self):
+        """Raise the held piece straight up to the transport height (the TCP column above the current grasp pose), gripper closed, so the carriage can hop without dragging the piece through its neighbours."""
+        q = self.q_now()
+        tcp = self.kin.fk(q[:5])[0]
+        zt = self.w.L.board_top + self.z_top
+        if tcp[2] >= zt - 0.01:
+            return
+        tilt_e, yaw_e = self.kin.tilt_yaw_deg(q[:5])
+        qs = self.column(tcp[:2], zt, float(tcp[2]), yaw_e, tilt_e, q[:5], leans=(0.0,))
+        if qs is None:
+            raise Fail("carry", "no vertical lift for the carriage hop")
+        self._go(self.with_g(qs[::-1], q[5]))
+        self.flush()
 
     def _rail_hop(self, x_t):
         srv, w = self.srv, self.w
