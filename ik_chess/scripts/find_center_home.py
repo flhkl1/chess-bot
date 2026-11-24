@@ -115,6 +115,7 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--step", type=float, default=None, help="grid step in rad for lift (elbow, wrist use 2x); default 0.1, 0.3 with --quick")
     ap.add_argument("--pan-max", type=float, default=0.35, help="local descent may swing the pan up to +-this many rad (0.35 = 20 deg) to find a feasible pose; the grid itself is at pan 0")
+    ap.add_argument("--only", default=None, help="skip the search: evaluate this one pose pan,lift,elbow,wrist[,roll] (both robots) with the full report and the power-off test")
     ap.add_argument("--top", type=int, default=40, help="candidates that get the full evaluation (renders, antitip, limp)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
@@ -245,6 +246,24 @@ def main():
     if lk:
         rows["old (stored)"] = full([np.asarray(lk[0]), np.asarray(lk[1])], "old")
         print("old", json.dumps(rows["old (stored)"], default=float)[:600], file=sys.stderr, flush=True)
+
+    if a.only:
+        v = [float(x) for x in a.only.split(",")]
+        q = q6(v[:4])
+        if len(v) > 4:
+            q[4] = v[4]
+        r = full([q, q], "only")
+        rd = [x.copy() for x in ready]
+        for x in rd:
+            x[4] = q[4]                       # leave_home / go_home do not swing the roll: trip time with the roll kept
+        r["trip_roll_kept_s"] = [round(R.trip_time(q, x), 2) for x in rd]
+        lr = {f: R.limp_sim(w, [q, q], spring, geo, friction=f, T=5.0) for f in (0.0, 1.0)}
+        r["limp_T5"] = {str(f): dict(touches=[str(t) for t in v_["touches"]], moved=round(max(v_["moved"]), 2), min_clear_mm=round(v_["min_clear"] * 1000, 1), settled=v_["settled"]) for f, v_ in lr.items()}
+        line = json.dumps(dict(rows=dict(old=rows.get("old (stored)"), only=r), fk_check=fkc), default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+        if a.out:
+            Path(a.out).write_text(line + "\n")
+        print(line)
+        return
 
     # ---- grid at pan 0 -----------------------------------------------------------------------------------------------------------------
     st = a.step or (0.3 if a.quick else 0.1)

@@ -57,13 +57,28 @@ def run(a):
         pre = out / f"game_{name}"
         cmd = [*env, a.python, "ik_chess/scripts/play_game.py", "--pgn", f"ik_chess/{pgn}", "--out-prefix", str(pre),
                "--seed", str(a.seed), *extra]
-        jobs.append(dict(kind="game", name=name, tag=f"game_{name}", result=Path(str(pre) + "_log.json"), log=out / f"game_{name}.log",
+        jobs.append(dict(kind="game", name=name, tag=f"game_{name}", result=Path(str(pre) + "_log.json"), log=out / f"game_{name}.log", expected=expected_plies(ROOT / "ik_chess" / pgn, extra),
                          id=dibs_submit("heavy-game-" + name, mem, f"{est}m", cmd, out / f"game_{name}.log", priority=a.priority)))
     (out / "jobs.json").write_text(json.dumps([{k: str(v) for k, v in j.items()} for j in jobs], indent=1))
     print(f"submitted {len(jobs)} jobs; waiting", flush=True)
     for j in jobs:
         subprocess.run(["dibs", "wait", str(j["id"])], capture_output=True)
     report(a)
+
+
+def expected_plies(pgn_path, extra):
+    """Plies the game must play: --max-plies, capped by the PGN's own length (None when neither is known)."""
+    cap = None
+    if "--max-plies" in extra:
+        cap = int(extra[extra.index("--max-plies") + 1])
+    try:
+        import chess.pgn
+        with open(pgn_path) as f:
+            n = len(list(chess.pgn.read_game(f).mainline_moves()))
+        cap = n if cap is None else min(cap, n)
+    except Exception:
+        pass
+    return cap
 
 
 def _game_row(j):
@@ -73,8 +88,13 @@ def _game_row(j):
         return dict(name=j["name"], ok=False, note=f"no result ({e.__class__.__name__}); see {j['log']}")
     plies = d.get("plies", [])
     bad = [p for p in plies if not p.get("ok", True)]
-    return dict(name=j["name"], ok=not bad and bool(plies), plies=len(plies),
-                note="; ".join(f"{p.get('uci')} {p.get('phase')}: {p.get('why')}" for p in bad[:5]))
+    exp = j.get("expected")
+    exp = int(exp) if exp not in (None, "", "None") else None
+    note = "; ".join(f"{p.get('uci')} {p.get('phase')}: {p.get('why')}" for p in bad[:5])
+    short = exp is not None and len(plies) < exp            # the log only holds the plies that COMPLETED: an early stop must not read as a pass
+    if short:
+        note = (note + "; " if note else "") + f"stopped early: {len(plies)} of {exp} plies played (the next ply is the failure, see {j['log']})"
+    return dict(name=j["name"], ok=not bad and bool(plies) and not short, plies=len(plies), expected=exp, note=note)
 
 
 def report(a):
@@ -99,9 +119,9 @@ def report(a):
          "| test file | rc | seconds | peak RSS GB | last line |", "|---|---|---|---|---|"]
     for r in rows:
         L.append(f"| {r['file']} | {r['rc']} | {r['seconds']} | {r['peak_rss_gb']} | {(r['tail'] or [''])[-1][:90]} |")
-    L += ["", "## Sim games", "", "| game | ok | plies | failures |", "|---|---|---|---|"]
+    L += ["", "## Sim games", "", "| game | ok | plies (played / expected) | failures |", "|---|---|---|---|"]
     for g in games:
-        L.append(f"| {g['name']} | {g['ok']} | {g.get('plies', '')} | {g['note']} |")
+        L.append(f"| {g['name']} | {g['ok']} | {g.get('plies', '')} / {g.get('expected', '')} | {g['note']} |")
     (out / "report.md").write_text("\n".join(L) + "\n")
     (out / "heavy.json").write_text(json.dumps(dict(files=rows, games=games, failed=failed), indent=1))
     print("\n".join(L))
