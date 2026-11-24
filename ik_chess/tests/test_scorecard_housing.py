@@ -55,3 +55,69 @@ def test_tap_sees_the_camera_housing_through_explicit_distances(wrist):
 
 
 GATE_MM = 0.2
+
+
+def test_the_press_pose_keeps_the_camera_housing_out_of_the_pieces():
+    """#257 (scorecard cell: long arm, team27 board, measured set, white's first move Na3): the arm pressed the clock with the wrist camera housing 3.0 mm inside the white queen on d1, so the next leg
+    started 'inside a piece' and the guard refused it. The press column was only checked against pieces above the button; the lowest part, where the fingertip presses, was never checked
+    against pieces at all. The pose the arm is LEFT in after the press must keep the housing clear of every piece (collision gate 0.2 mm)."""
+    import matrix_check as MC
+    import scorecard as SC
+    from ik_chess.clock import ChessClock, TimeControl
+    from ik_chess.motion import Skills
+    from ik_chess.player import Player
+    from ik_chess.vision import Refiner
+    from ik_chess.world import SimWorld
+    wrist = SC.default_wrist("long")
+    os.environ.pop("IK_WRIST_HW", None)
+    if wrist == "official":
+        os.environ["IK_WRIST_HW"] = "1"
+    from ik_chess import arm as A
+    lo3, hi3 = A.LO[3], A.HI[3]
+    A.LO[3] += np.deg2rad(MC.WRIST_MARGIN_DEG)               # as in the scorecard run (the wrist stays 3 deg inside the stop)
+    A.HI[3] -= np.deg2rad(MC.WRIST_MARGIN_DEG)
+    try:
+        L = SC.make_layout("long", "team27", MC.resolve_set("measured"), SC.NEAR_GAP[("long", "team27")], SC.RISER_MM.get(("long", "team27"), 5.5) * 1e-3, wrist)
+        w = SimWorld(L, seed=1, arm=MC.ARMS["long"], offset_frac=0.10, knight_tidy=True)          # the scorecard's start scatter (a tenth of a square): it puts the d1 queen under the housing
+        w.reset_arms()
+        mos = [Skills(w, k, log=None) for k in range(2)]
+        for mo_ in mos:
+            mo_.tilts = tuple(t for t in mo_.tilts if abs(t) <= 15.0)
+        pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=1))
+        pl.adjust = False
+        board = chess.Board()
+        pl.reset(board)
+        ChessClock(w, TimeControl(1500.0, 10.0))
+        m, d = w.m, w.d
+        found = {}
+        orig = Skills.press
+
+        def press(self, xy, who):
+            try:
+                return orig(self, xy, who)
+            finally:                                              # the pose the arm is left in
+                mujoco.mj_forward(m, d)
+                arm = {b for b in range(m.nbody) if m.body(b).name.startswith(f"r{self.k}_")}
+                housing = [g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in arm and any(k in (m.geom(g).name or "") for k in ("wristmount", "wristhw"))]
+                assert housing, f"no housing geoms on robot {self.k}"
+                worst, who_ = 1.0, None
+                fromto = np.zeros(6)
+                for n, bid in w.bid.items():
+                    for pg in np.flatnonzero(m.geom_bodyid == bid):
+                        for g in housing:
+                            if np.linalg.norm(d.geom_xpos[g] - d.geom_xpos[pg]) > 0.15:
+                                continue
+                            dist = float(mujoco.mj_geomDistance(m, d, int(g), int(pg), 0.03, fromto))
+                            if dist < worst:
+                                worst, who_ = dist, (m.geom(g).name, n)
+                found["worst"], found["who"] = worst, who_
+        Skills.press = press
+        try:
+            pl.play_with_retries(board, chess.Move.from_uci("b1a3"), 0)
+        finally:
+            Skills.press = orig
+        assert "worst" in found, "the move never pressed the clock"
+        assert found["worst"] > -0.0002, f"after the press the housing is {-found['worst'] * 1000:.2f} mm inside a piece: {found['who']}"
+    finally:
+        A.LO[3], A.HI[3] = lo3, hi3
+        os.environ.pop("IK_WRIST_HW", None)
