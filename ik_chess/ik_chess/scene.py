@@ -311,8 +311,12 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             car = W.add_body(name=f"r{k}_carriage", pos=[rx, ry, L.arm_raise])
             car.mass, car.inertia, car.explicitinertial = 3.0, [0.02, 0.02, 0.02], 1
             car.add_joint(name=f"r{k}_rail", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[ax, ay, 0.0], range=[lo, hi], damping=20.0)
-            spec.add_actuator(name=f"r{k}_rail_act", target=f"r{k}_rail", trntype=mujoco.mjtTrn.mjTRN_JOINT, gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[4.0e4] + [0.0] * 9,
-                              biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0.0, -4.0e4, -400.0] + [0.0] * 7, ctrllimited=0)
+            if L.rail_roll_k > 0:                # the V-wheel carriage rolls about the rail axis on its wheels' compliance: a torsion spring (the bench test's K) with light damping (#227)
+                car.add_joint(name=f"r{k}_roll", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[ax, ay, 0.0], stiffness=float(L.rail_roll_k), damping=30.0, range=[-0.2, 0.2], limited=True)
+            kb = float(L.rail_belt_k)            # the servo + belt: a position actuator through the belt's spring, force-limited at the servo's peak
+            spec.add_actuator(name=f"r{k}_rail_act", target=f"r{k}_rail", trntype=mujoco.mjtTrn.mjTRN_JOINT, gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[kb] + [0.0] * 9,
+                              biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0.0, -kb, -2.0 * float(np.sqrt(kb * 8.0))] + [0.0] * 7, ctrllimited=0,
+                              forcelimited=1, forcerange=[-float(L.rail_force_max), float(L.rail_force_max)])
             fr = car.add_frame(pos=[0, 0, 0], quat=q_base)
         else:
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
@@ -466,6 +470,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
                            shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist",
                            rail=(dict(qadr=model.joint(pf + "rail").qposadr[0], vadr=model.joint(pf + "rail").dofadr[0], act=model.actuator(pf + "rail_act").id, axis=(float(L.rail_axis[0]), float(L.rail_axis[1])),
-                                      lo=float(L.rail_axis[2]), hi=float(L.rail_axis[3])) if (L.rail_axis and k == 0) else None)))
+                                      lo=float(L.rail_axis[2]), hi=float(L.rail_axis[3]),
+                                      roll_qadr=(model.joint(pf + "roll").qposadr[0] if L.rail_roll_k > 0 else None), roll_k=float(L.rail_roll_k)) if (L.rail_axis and k == 0) else None)))
     meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta

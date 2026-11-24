@@ -1,0 +1,14 @@
+Fine-tune on the 14 human-45 fit boards: HELD-OUT 28 boards, 1,764 labelled squares (before -> after)
+total errors 206 -> 187 (11.7% -> 10.6% of squares); exact boards 4 -> 3 of 28
+boards improved 12, worse 8, same 8; paired bootstrap 95% CI of the error reduction over boards [0, 39]
+mode                before    rate    after    rate
+other_type              99   0.151       98   0.149
+pawn_to_bishop          45   0.140       25   0.078
+qkb_mixup               40   0.230       43   0.247
+piece_read_empty         8   0.012        5   0.008
+side_flip                7   0.011       11   0.017
+dark_to_king             7   0.066        3   0.028
+empty_read_piece         0   0.000        2   0.002
+Verdict: NOT merged. The reduction is not established (CI touches 0, exact boards fell 4 -> 3),
+qkb_mixup and side flips got worse; only pawn_to_bishop clearly improved.
+Fit half: errors 70 -> 8 (trained on 14 of its 17 boards: memorised, not evidence).
