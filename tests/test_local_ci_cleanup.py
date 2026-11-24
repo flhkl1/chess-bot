@@ -36,3 +36,36 @@ def test_stale_old_checkout_is_removed_and_the_rest_is_kept(tmp_path):
 
 def test_nothing_to_clean_is_fine(tmp_path):
     assert LF.cleanup_stale(base=tmp_path / "missing", active=set(), repo=tmp_path) == []
+
+
+SAMPLE = {"now": 1.0, "jobs": [
+    {"id": 1, "name": "localci-aaaaaaaa-s0", "state": "running"},
+    {"id": 2, "name": "localci-bbbbbbbb-s1", "state": "queued"},
+    {"id": 3, "name": "localci-cccccccc-s0", "state": "done"},
+    {"id": 4, "name": "localci-dddddddd-s2", "state": "cancelled"},
+    {"id": 5, "name": "percep-train", "state": "running"},
+]}
+
+
+class _R:
+    def __init__(self, rc=0, out="", err=""):
+        self.returncode, self.stdout, self.stderr = rc, out, err
+
+
+def test_only_queued_and_running_jobs_count_as_active():
+    import json
+    assert LF.active_shas(run=lambda *a, **k: _R(0, json.dumps(SAMPLE))) == {"aaaaaaaa", "bbbbbbbb"}
+
+
+def test_a_dibs_failure_is_reported_not_treated_as_nothing_active():
+    import pytest
+    for bad in (_R(1, "", "daemon restarting"), _R(0, ""), _R(0, "not json"), _R(0, "{}"), _R(0, '{"jobs": [{"name": "x"}]}')):
+        with pytest.raises(LF.DibsUnavailable):
+            LF.active_shas(run=lambda *a, **k: bad)
+
+
+def test_cleanup_removes_nothing_when_dibs_fails(tmp_path, monkeypatch):
+    old = _mk(tmp_path, "aaaaaaaa1111", 3600)
+    monkeypatch.setattr(LF.subprocess, "run", lambda *a, **k: _R(1, "", "boom") if a and a[0][:1] == ["dibs"] else _R(0))
+    assert LF.cleanup_stale(base=tmp_path, repo=tmp_path) == []
+    assert old.exists(), "a dibs failure must fail CLOSED: running gates' checkouts survive"
