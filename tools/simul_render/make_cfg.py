@@ -7,18 +7,21 @@ CENTER = {"R": (2.44, 0.38), "B": (1.22, 0.76), "Bminus": (1.22, 0.76)}
 DIST = {"R": 5.7, "B": 3.2, "Bminus": 3.2}
 STOP_X = {"R": 1.4972, "B": 0.998, "Bminus": 0.998}      # carriage at board 2 (R) / pair 1 stop 1 (B)
 CLX = {"R": 1.7752, "B": 1.2192, "Bminus": 1.2192}
+CHEYE = {"R": [3.35, -0.60, 0.98], "B": [1.95, 0.45, 1.10], "Bminus": [1.95, 0.45, 1.10]}
+CHTGT = {"R": [3.08, -0.06, 0.76], "B": [1.70, 0.69, 0.84], "Bminus": [1.70, 0.69, 0.84]}
 STOPIDX = {"R": 2, "B": 5, "Bminus": 5}
 
 
 def shots(var):
     cx, cy = CENTER[var]; r = DIST[var]
-    u = np.array([-0.35, -0.80, 0.42]); u /= np.linalg.norm(u)
+    u = np.array([-0.35, -0.80, 0.28]); u /= np.linalg.norm(u)
     eye = np.array([cx, cy, 0.8]) + r * u
     sx = STOP_X[var]
     ypan = 0.16 if var == "R" else 0.762
     return {
         "hero": dict(eye=eye.tolist(), target=[cx, cy - 0.05, 0.50], lens=30),
         "hero2": dict(eye=[cx + 0.9, cy - r * 0.55, 1.55], target=[cx - 0.2, cy, 0.72], lens=30, fstop=8.0),
+        "chain": dict(eye=CHEYE[var], target=CHTGT[var], lens=50, fstop=8.0),
         "feet": dict(eye=[CLX[var] + 0.30, 0.30, 0.80], target=[CLX[var], 0.06, 0.755], lens=70, fstop=8.0),
         "carriage": dict(eye=[sx + 0.55, ypan - 0.75, 1.15], target=[sx, ypan, 0.90], lens=45),
         "clamps": dict(eye=[CLX[var] + 0.55, -0.55 if var == "R" else -0.55, 0.98], target=[CLX[var], 0.0, 0.77], lens=50, fstop=8.0),

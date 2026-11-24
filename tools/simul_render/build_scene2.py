@@ -192,7 +192,10 @@ def lights_world():
     mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value[2] = math.radians(cfg.get("env_rot", 40))
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
-    nt.links.new(env.outputs["Color"], bg.inputs["Color"]); bg.inputs["Strength"].default_value = cfg.get("env_strength", 0.8)
+    warm = nt.nodes.new("ShaderNodeMix"); warm.data_type = "RGBA"; warm.blend_type = "MULTIPLY"
+    warm.inputs["Factor"].default_value = 1.0; warm.inputs["B"].default_value = (1.0, 0.86, 0.70, 1.0)     # warm interior
+    nt.links.new(env.outputs["Color"], warm.inputs["A"]); nt.links.new(warm.outputs["Result"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = cfg.get("env_strength", 1.1)
     nt.links.new(bg.outputs["Background"], nt.nodes["World Output"].inputs["Surface"])
     cx, cy = cfg.get("scene_center", [2.4, 0.4])
     def area(name, loc, size, energy, color):
@@ -200,9 +203,9 @@ def lights_world():
         o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
         o.rotation_euler = (Vector((cx, cy, 0.8)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     k = cfg.get("light_scale", 1.0)
-    area("key", (cx - 1.0, cy - 3.0, 3.0), 3.0, 900 * k, (1.0, 0.95, 0.88))
+    area("key", (cx - 1.0, cy - 3.0, 3.0), 3.0, 1000 * k, (1.0, 0.82, 0.62))
     area("fill", (cx + 3.0, cy - 2.0, 2.2), 3.0, 350 * k, (0.85, 0.92, 1.0))
-    area("rim", (cx, cy + 3.0, 2.4), 3.0, 500 * k, (1.0, 0.97, 0.92))
+    area("rim", (cx, cy + 3.0, 2.4), 3.0, 600 * k, (1.0, 0.88, 0.7))
 
 
 def setup_render(sc):
