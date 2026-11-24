@@ -15,7 +15,7 @@ it was run on (path, corners a1,h1,h8,a8, y with -1 = hidden/unlabelled square, 
 Rate = errors / squares that could produce that error (side_flip, piece_read_empty, other_type: occupied squares; pawn_to_bishop: true pawns;
 qkb_mixup: true Q,K,B; dark_to_king: true r,b,q; empty_read_piece: empty squares). Each error also carries tags: small board (< 22 px per
 square), far half of the picture, glare (> 12% near-saturated pixels in the crop).
-Outputs in DIR: 00_overview.png, NN_<mode>.png (one slide per mode, ordered by count), captions/<slide>.txt, errors.json,
+Outputs in DIR: 00_overview.png, NN_<mode>.png (one slide per mode, ordered by count), captions/<slide file name>.png.txt (the name feh looks for: image name including its extension), errors.json,
 review_queue.jsonl ({"board": file name, "sq": 0-63 a1=0, "reader": class id, "p": top prob} for errors with p >= 0.9), overview.md."""
 import argparse
 import json
@@ -205,7 +205,7 @@ def build(sets, out, calib=None, per_slide=12):
         lines.append(f"{r['mode']:18s} {r['errors']:7d} {r['rate']:8.4f} {r['denominator']:7d} {r['boards']:7d} {r['confident_p>=0.9']:6d} {r['small_board']:6d} {r['far']:5d} {r['glare']:6d}")
     lines.append("sets: " + "; ".join(s.split("=")[0] for s in sets))
     text_slide(lines, os.path.join(out, "00_overview.png"))
-    open(os.path.join(out, "captions", "00_overview.txt"), "w").write("\n".join(lines))
+    open(os.path.join(out, "captions", "00_overview.png.txt"), "w").write("\n".join(lines))
     open(os.path.join(out, "overview.md"), "w").write("```\n" + "\n".join(lines) + "\n```\n")
     cache = {}
     n_slide = 0
@@ -229,7 +229,7 @@ def build(sets, out, calib=None, per_slide=12):
         cv2.putText(banner, title, (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2, cv2.LINE_AA)
         name = f"{n_slide:02d}_{r['mode']}"
         cv2.imwrite(os.path.join(out, name + ".png"), np.vstack([banner, grid]))
-        open(os.path.join(out, "captions", name + ".txt"), "w").write(title + "\nred outline = the square in the full frame; label = user label, arrow = reader guess, p = calibrated top probability")
+        open(os.path.join(out, "captions", name + ".png.txt"), "w").write(title + "\nred outline = the square in the full frame; label = user label, arrow = reader guess, p = calibrated top probability")
     json.dump([{k: v for k, v in e.items() if k not in ("corners",)} for e in errs], open(os.path.join(out, "errors.json"), "w"))
     with open(os.path.join(out, "review_queue.jsonl"), "w") as f:
         for e in sorted(errs, key=lambda e: -e["p"]):
