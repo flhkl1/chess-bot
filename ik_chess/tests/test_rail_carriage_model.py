@@ -31,7 +31,11 @@ def settle_roll(w, pan_rad, seconds=1.5):
     for _ in range(int(seconds / w.m.opt.timestep)):
         mujoco.mj_step(w.m, w.d)
     r = w.meta["robots"][0]["rail"]
-    return float(w.d.qpos[r["roll_qadr"]])
+    car = w.m.body("r0_carriage").id
+    ax = np.asarray(r["axis"] + (0.0,))
+    arm_com = w.d.subtree_com[car]                                           # the carriage subtree = arm + carriage, centre of mass in the world
+    lever = np.cross(arm_com - w.d.xpos[car], [0, 0, -1.0]) @ ax              # gravity moment about the rail axis per newton
+    return float(w.d.qpos[r["roll_qadr"]]), float(lever * w.m.body_subtreemass[car] * 9.81)
 
 
 def test_roll_joint_exists_and_defaults_to_the_design_value():
@@ -48,11 +52,13 @@ def test_arm_moment_rolls_the_carriage_and_a_stiffer_spring_reduces_it():
         w = world(rail_roll_k=K)
         out[K] = (settle_roll(w, np.pi / 2), settle_roll(w, 0.0))        # across the rail, then along it
         del w; gc.collect()
-    across, along = out[7500.0][0], out[7500.0][1]
-    assert abs(across) > 2e-4, f"no roll under the arm's across-the-rail moment: {across}"
+    (across, M_across), (along, M_along) = out[7500.0]
+    assert abs(M_across) > 1.0, f"the stretched pose should load the carriage by over 1 N.m, got {M_across}"
+    assert abs(across - M_across / 7500.0) < 0.15 * abs(M_across / 7500.0) + 2e-5, (across, M_across / 7500.0, "roll must equal moment / K")   # the physics, not a made-up number
     assert abs(across) > 3 * abs(along), "the across pose must load the roll much more than the along pose"
-    assert abs(out[30000.0][0]) < 0.35 * abs(across), (out, "4x the stiffness should cut the roll to about a quarter")
-    assert abs(across) * 0.5 < 5e-3                                        # sanity: milliradians, a 0.5 m lever moves the tip by millimetres, not centimetres
+    (stiff, M_stiff), _ = out[30000.0]
+    assert abs(stiff) < 0.35 * abs(across), (out, "4x the stiffness should cut the roll to about a quarter")
+    assert abs(across) < 5e-3                                              # milliradians: a 0.5 m lever moves the tip by millimetres, not centimetres
 
 
 def test_rigid_when_k_is_zero():
