@@ -55,4 +55,7 @@ ik_chess/tests/test_determinism.py              # 200
 ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
+tests/test_tier_assignment.py                   # 2
+tests/test_gate_guards.py                       # 3
+tests/test_local_ci_docs_only.py                # 2
 tests/test_local_ci_cleanup.py                  # 2
