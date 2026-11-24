@@ -232,6 +232,10 @@ def setup_eevee(sc):
     except Exception:
         pass
     sc.render.use_motion_blur = False
+    ls = cfg.get("ee_light_shadows")
+    if ls:                                                       # e.g. [true, false, false]: only the key light casts (soft) shadows
+        for L_, s_ in zip([o for o in bpy.data.objects if o.type == "LIGHT"], ls):
+            L_.data.use_shadow = bool(s_)
     sc.render.resolution_x, sc.render.resolution_y = cfg["res"]; sc.render.resolution_percentage = 100
     sc.render.fps = FPS
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Punchy"
