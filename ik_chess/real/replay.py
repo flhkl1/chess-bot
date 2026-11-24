@@ -12,7 +12,7 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0):
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
@@ -21,6 +21,10 @@ class Replayer:
         self.grip_squeeze = grip_squeeze
         self.near_floor_mm = float(near_floor_mm)      # near-piece phases (kinds other than move / park): abort when the high-passed deviation exceeds max(this, half the planned clearance there); 0 = OFF. OFF by default: on the 33 logged real runs the high-passed deviation in the near-board / jaw-active windows is 12-17 mm on every clean full run (5 mm trips them all), see scripts/nov21_replay_check.py
         self.stall_guard_mm, self.stall_t = float(stall_guard_mm), float(stall_t)      # stall guard: |high-passed joint error| (EMA time constant stall_t) mapped to mm above this = hold and abort (0 = off). Calibrated on the team's logs: clean runs <= 25 mm, the 130855 elbow stall 56 mm+
+        # LOG-ONLY drift warning (#189, user decision 2026-11-23: "I prefer watching it fail rather than get killed"): when the MEASURED high-passed deviation exceeds the servo model's PREDICTED one by drift_warn_mm for drift_warn_s,
+        # log it and record an event; it never holds, slows or aborts (the 40 mm stall guard and the tracking abort are the protection). drift_model: () -> servo_model.LagPredictor (tracking form). 0 = off.
+        self.drift_warn_mm, self.drift_warn_s, self.drift_model = float(drift_warn_mm), float(drift_warn_s), drift_model
+        self.drift_events, self.max_drift_mm = [], 0.0
         self.expected_lag = expected_lag               # () -> callable(q5) -> expected standing lag (rad) of the 5 arm joints at the PLANNED pose (servo model), or None: the pacing / cross-track reference is the EXPECTED measured pose
         self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
         self.trim_log = []
@@ -135,7 +139,7 @@ class Replayer:
         t_next, bad_since = self.clock(), None
         traj = np.asarray(plan.traj, float)
         n = len(traj)
-        pace = self.points_of is not None and (self.pace_mm > 0 or self.stall_guard_mm > 0)
+        pace = self.points_of is not None and (self.pace_mm > 0 or self.stall_guard_mm > 0 or (self.drift_warn_mm > 0 and self.drift_model is not None))
         base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
         s, rate, at_min = 0.0, 1.0, 0.0
         pending = sorted(ck)
@@ -144,6 +148,8 @@ class Replayer:
         corr, prev_q, qm = np.zeros(6), None, None
         ema = None
         lagp = None if self.expected_lag is None else self.expected_lag()
+        dlp = None if (self.drift_warn_mm <= 0 or self.drift_model is None) else self.drift_model()
+        ema_p, lag0, drift_run, drift_on = None, None, 0.0, False
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         kinds = getattr(plan, "kinds", None)
         err_hist = []
@@ -229,12 +235,33 @@ class Replayer:
                 dev_eff = dev + 3.0 * max(0.0, dev - self.last_dev_mm)         # look 3 ticks ahead along the growth of the deviation: a lagging joint keeps falling behind for a few ticks after the rate drops
                 if self.pace_mm > 0 and dev_eff > bound:
                     target = max(self.pace_min_rate, (bound / dev_eff) ** 2)       # quadratic: twice the bound runs the schedule at a quarter rate
-                if self.stall_guard_mm > 0:
+                if self.stall_guard_mm > 0 or dlp is not None:
                     e_ = qm[:5] - ref
                     a_ = dt / (self.stall_t + dt)
                     ema = e_.copy() if ema is None else ema + a_ * (e_ - ema)
                     hp_mm = 1000.0 * float(np.linalg.norm(self.points_of(ref + (e_ - ema)) - self.points_of(ref), axis=1).max())
                     self.max_hp_mm = max(self.max_hp_mm, hp_mm)
+                    if dlp is not None:                          # log-only drift warning: measured minus the model-predicted high-passed deviation, sustained
+                        dlp.dt = dt
+                        lag_ = dlp.lag(q[:5])
+                        lag0 = lag_.copy() if lag0 is None else lag0
+                        ref_p = q[:5] - lag0
+                        e_p = (q[:5] - lag_) - ref_p
+                        ema_p = e_p.copy() if ema_p is None else ema_p + a_ * (e_p - ema_p)
+                        hp_p = 1000.0 * float(np.linalg.norm(self.points_of(ref_p + (e_p - ema_p)) - self.points_of(ref_p), axis=1).max())
+                        drift = hp_mm - hp_p
+                        self.max_drift_mm = max(self.max_drift_mm, drift)
+                        drift_run = drift_run + dt if drift > self.drift_warn_mm else 0.0
+                        if drift_run == 0.0:
+                            drift_on = False
+                        elif drift_run >= self.drift_warn_s and not drift_on:
+                            drift_on = True
+                            ev = dict(plan=plan.name, tick=int(i), drift_mm=round(drift, 1), measured_hp_mm=round(hp_mm, 1), predicted_hp_mm=round(hp_p, 1), limit_mm=self.drift_warn_mm, window_s=self.drift_warn_s)
+                            self.drift_events.append(ev)
+                            self.log(f"  WARNING (log only, nothing stopped): the arm is {drift:.1f} mm further off than the servo model predicts (measured {hp_mm:.1f} mm, predicted {hp_p:.1f} mm; {self.drift_warn_mm:g} mm for {self.drift_warn_s:g} s)")
+                            for h in self.hooks:
+                                h("drift_warn", ev)
+                if self.stall_guard_mm > 0:
                     near = kinds is not None and kinds[min(i, len(kinds) - 1)] not in ("move", "park")
                     lim_mm = self.stall_guard_mm
                     if near and self.near_floor_mm > 0:         # tighter near pieces (only when enabled): a real block during a descent or release must not be pushed through for 40 mm of command

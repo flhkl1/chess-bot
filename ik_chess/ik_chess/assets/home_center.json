@@ -8,7 +8,7 @@
    -0.9077335374002835,
    1.45,
    -1.5707335374002835,
-   0.0,
+   -1.2,
    0.3
   ],
   "powered_only": true,
@@ -20,6 +20,6 @@
    "elbow": 13.8,
    "wrist": 5.0
   },
-  "note": "centred (pan 0), folded back, wrist curled to -1.57. NOT power-off safe: the fall reaches 3.3 mm clearance (gate 10 mm), swings 0.83 rad and has not settled; torque may only go off at the park pose (world.park_q)."
+  "note": "centred (pan 0), folded back, wrist curled to -1.57. NOT power-off safe: the fall reaches 3.3 mm clearance (gate 10 mm), swings 0.83 rad and has not settled; torque may only go off at the park pose (world.park_q). Wrist roll -1.2 rad (power-off fall at roll 0: 3.3 mm minimum clearance at 5 s; at -1.2: 19.4 mm at zero friction, 26 mm and settled with model friction, scripts/limp_scan.py jobs 3123/3170)."
  }
 }
