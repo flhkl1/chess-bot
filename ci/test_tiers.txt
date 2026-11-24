@@ -53,3 +53,4 @@ tests/test_teleop_long_connect.py hardware
 ik_chess/tests/test_world_freed.py slow
 ik_chess/tests/test_press_force.py slow
 tests/test_ikteach_export_memory.py slow
+ik_chess/real/tests/test_probe_twin.py slow
