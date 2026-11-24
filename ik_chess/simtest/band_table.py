@@ -65,7 +65,9 @@ def entry_from_result(res):
     yaws = list(res["per_yaw"])
     n = len(res["per_yaw"][yaws[0]])
     heights = [res["per_yaw"][yaws[0]][k]["height_mm"] for k in range(n)]
-    ok = [all(res["per_yaw"][y][k]["ok"] and row_stable(res["per_yaw"][y][k]) for y in yaws) for k in range(n)]
+    def _cell_ok(row):
+        return (row["ok"] and row_stable(row)) or bool(row.get("infeasible"))          # an infeasible heading (planner finds no collision-free pose) is neither a pass nor a fail of the grip
+    ok = [all(_cell_ok(res["per_yaw"][y][k]) for y in yaws) and any(not res["per_yaw"][y][k].get("infeasible") for y in yaws) for k in range(n)]
     run = widest_run(heights, ok)
     if run is None:
         return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, reason="no height in the swept window grasps, lifts and releases at every yaw", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"))

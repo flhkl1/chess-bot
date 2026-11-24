@@ -181,7 +181,7 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     return True, "", mo, diag
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None, tcp_range=None):
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None, tcp_range=None, jaw_yaws=None):
     """Per yaw (degrees, or "rand" = a fresh random draw each trial): a fresh Skills for EVERY trial (no state carries over), both directions, per-direction result recorded.
     A height counts as clean only if it is clean at EVERY yaw: the opponent leaves the pieces at whatever yaw, so a band that holds at some yaws only is narrow."""
     from ik_chess.motion import Skills
@@ -210,17 +210,20 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
             dirs = {}
             diags = {}
             for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
-                yaw = float(rng.uniform(0, 2 * np.pi)) if y == "rand" else np.deg2rad(float(y))
+                yaw = 0.0 if jaw_yaws else (float(rng.uniform(0, 2 * np.pi)) if y == "rand" else np.deg2rad(float(y)))          # the PIECE's own yaw: irrelevant for a lathe piece (knights aside); the grip depends on the JAW heading
                 w.put(name, L.square_xy(src_sq), yaw)
                 mo = fresh(d / 1000.0)
+                if jaw_yaws:                     # force the jaw-axis heading (world, deg) the planner would otherwise choose from the arm's current roll: 70-170 deg decided pass/fail of the same pawn grip in the full pipeline
+                    mo.yaw_order = lambda yaws_, xy=None, f=np.deg2rad(float(y)): np.array([f])
                 t_ok, t_why, _, t_diag = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
                 dirs[f"{src_sq}->{dst_sq}"] = "" if t_ok else t_why
                 diags[f"{src_sq}->{dst_sq}"] = dict(t_diag, yaw_deg=round(float(np.degrees(yaw)), 1))
             ok = not any(dirs.values())
-            per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, dirs=dirs, diag=diags))
+            infeasible = any(v.startswith("plan_grasp") for v in dirs.values())          # no collision-free arm pose at this heading: the planner would never choose it, so it is neither a pass nor a fail of the grip
+            per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, infeasible=infeasible, dirs=dirs, diag=diags))
             log(f"{pset} {typ} {where} {name} yaw {y:>4} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + str(dirs)}")
     bands = {y: evaluate_band(offs, [r["ok"] for r in rows]) for y, rows in per_yaw.items()}
-    allok = [all(per_yaw[y][k]["ok"] for y in yaws) for k in range(len(offs))]
+    allok = [all(per_yaw[y][k]["ok"] or per_yaw[y][k].get("infeasible") for y in yaws) for k in range(len(offs))]
     res = evaluate_band(offs, allok)
     runs = [dict(lo_mm=1000 * base + b["lo"], hi_mm=1000 * base + b["hi"], width_mm=b["width"], centre_mm=1000 * base + b["centre"]) for b in runs_of(offs, allok)]
     return dict(set=pset, type=typ, arm=arm, where=where, mu=float(w.meta.get("jaw_mu", 0.0)), piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, runs=runs, **res)
@@ -236,11 +239,13 @@ def main(argv=None):
     ap.add_argument("--tcp-lo", type=float, default=None, help="absolute sweep: lowest TCP height (mm above the base); needs --tcp-hi (then --span is ignored)")
     ap.add_argument("--tcp-hi", type=float, default=None)
     ap.add_argument("--near-gap-mm", type=float, default=None, help="pan axis to the board's near playing edge (mm); default: the layout's own rule")
+    ap.add_argument("--jaw-yaws", default=None, help="comma list of JAW headings (world deg) to force, e.g. 30,90,150,210,270,330; --yaws is then ignored")
+    ap.add_argument("--jaw-yaws", default=None, help="comma list of JAW headings (world deg) to force, e.g. 30,90,150,210,270,330 (--yaws is then ignored)")
     ap.add_argument("--yaws", default="0,20,45,rand")
     ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0,
+    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple((a.jaw_yaws or a.yaws).split(",")), jaw_yaws=bool(a.jaw_yaws), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0,
               tcp_range=None if a.tcp_lo is None else (a.tcp_lo, a.tcp_hi))
     Path(a.out).write_text(json.dumps(r, indent=1))
     print(json.dumps({k: v for k, v in r.items() if k != "per_yaw"}))
