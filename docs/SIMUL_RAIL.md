@@ -6,11 +6,11 @@
 
 | variant | what it is | est. total, Craigslist tables / new tables |
 |---|---|---|
-| **R, recommended** | one row of 8 on two 8 ft folding tables end to end; 4.8 m beam; twin MGN15 rails; 10 steel-strut cross-bars, 20 C-clamps | **about $1,400 / $1,610** |
-| **B, budget** | two rows of 4 facing on the two tables side by side; about 2 m of rail (half the beam, rails, belt, chain); 5 cross-bars; plywood carriage plate; USB 2.0 repeater instead of the optical cable | **about $920 / $1,130** |
-| **B-, budget-lite (under $800)** | B with ONE rail line and one clamp per cross-bar | **about $720 / $930** |
+| **R, recommended** | one row of 8 on two 8 ft folding tables end to end; 4.8 m beam; twin MGN15 rails; 10 steel-strut cross-bars, 20 C-clamps | **about $1,680 / $1,890** (with generic clocks about $1,520 / $1,730) |
+| **B, budget** | two rows of 4 facing on the two tables side by side; about 2 m of rail (half the beam, rails, belt, chain); 5 cross-bars; plywood carriage plate; USB 2.0 repeater instead of the optical cable | **about $1,200 / $1,410** (generic clocks: $1,040 / $1,250) |
+| **B-, budget-lite** | B with ONE rail line and one clamp per cross-bar | **about $1,000 / $1,210** (generic clocks: about $840 / $1,050; **under $800 needs clocks under about $8 each**) |
 
-**Clocks (you said yes): one clock per board, in all three variants.** Each clock is the sim's 100 x 40 x 35 mm clock block (a DGT 3000, 166 x 114 x 65 mm, does not fit on a 41 mm strut or in the 50 mm board gaps), standing on the strut cross-bar to the board's +rail side with its long axis across the table: R at 300 mm from the near table edge (robot-end button at 272 mm, opponent end at 328 mm), B 350 mm from the seam; button tops 823 mm above the floor. The robot presses its own end after every move, from the board's own stop (R: pan about 63 degrees off forward; B: from the stop 171 mm along the rail). The planner's `Skills.press` and the clock as an obstacle are in the clearance runs (section 3c-3d). Positions: `layout_*.json` (`clocks`).
+**Clocks (you said yes): one real clock per board, in all three variants.** Recommended: the **DGT 1001 universal game timer, 155 x 60 x 42 mm** (listing $34.95 at USCF Sales and House of Staunton; 8 clocks about $280), standing on the strut cross-bar to the board's +rail side with its long axis across the table; R: its robot-end button 282 mm and its opponent-end button 373 mm from the near table edge; B: starts 90 mm from the seam. At 60 mm wide it overhangs the board edge by only 5 mm, so the 50 mm board gaps stay. The robot presses its own end after every move, from the board's own stop. FIDE reference: the **DGT 3000, 166 x 114 x 65 mm** (needs 70 mm board gaps; costs nothing in rail length because the 4.5 m rails still cover the longer stroke; price not found, about $100+); **cheap generic compact clocks** (about 140 x 87 x 50 mm, Amazon, price not found, about $15 a guess). Button height is not published for any of them (assumed: top surface + 5 mm). Section 3e has the details, positions are in `layout_*.json` (`clock_model`, `clocks`).
 
 **Clock time math (R, 8 boards, today's speed).** Per board visit the robot spends S_b = move 80 s + board read 30 s + rail travel about 3 s = about **113 s**; a round of 8 boards is R = 8 x 113 = **904 s = 15.1 min**. The robot's clock on a board runs from the opponent's button press to the robot's own, so per move it burns **c_r = R - t_o** (t_o = the opponent's think time per move, bounded by R). Robot clock for 40 moves = 40 x (R - t_o):
 
@@ -156,6 +156,21 @@ Assumptions: border 25 mm, 30 mm clear between boards, carriage plate 300 mm, 50
 ## 3c. Planner clearance on the recommended build (R)
 
 PENDING (jobs queued; this section is filled when they finish).
+
+## 3e. Real chess clocks: options, placement, clearance
+
+| clock | housing (mm, long x wide x high) | price seen | source | fits |
+|---|---|---|---|---|
+| **DGT 1001 universal game timer** (recommended) | 155 x 60 x 42 | $34.95 (US retailer listing) | https://www.uscfsales.com/products/dgt1001-universal-game-timer ; https://www.houseofstaunton.com/products/dgt1001-universal-game-timer | on the 41 mm strut with 5 mm overhang each side; 50 mm gaps |
+| **DGT 3000** (FIDE approved, reference) | 166 x 114 x 65 (manufacturer; a retailer says 155 x 115 x 64), 270 g | not found (about $100+, a guess) | https://www.digitalgametechnology.com/products/chess-clocks/dgt3000-fide-approved | needs board gaps of at least 70 mm (overhang 36 mm per side beyond the strut, borders are 25 mm); then the stroke grows by 20 mm per board and the 4.5 m rails still suffice |
+| DGT Easy Plus | 135 x 144 x 72 | about 50 GBP / 50 EUR | https://digitalgametechnology.com/products/chess-clocks/dgt-easy-plus | 135 mm wide: needs gaps of at least 100 mm; not recommended |
+| generic compact digital clock (Gonetre-class) | 140 x 87 x 50 (5.51 x 3.43 x 1.97 in) | not found (about $15, a guess) | https://www.amazon.com/Gonetre-Digital-Chess-Portable-Design/dp/B0HKM74HXX | 87 mm wide: overhang 31 mm per side, marginal at 50 mm gaps (borders 25 mm), fine at 70 mm |
+
+Other listings seen (not chosen): WE Games 152 x 64 x 51 mm, LEAP-style 165 x 95 x 62 mm, DGT 2010 195 x 105 x 60 mm, DGT 2500 198 x 110 x 60 mm. Button heights are not published; the model uses the top surface + 5 mm and two buttons 32 mm in from the ends of the long axis (ASSUMED; the DGT 1001's real button layout should be checked on the first clock).
+
+**Placement.** The only free flat places within the arm's reach are the strut cross-bars in the gaps between boards (the near strip is taken by the plate, beam, chain and clamps; the table behind the arm is out of pan range; the board border is 25 mm wide). A clock on the strut also sits clear of the pieces: the overhang above the 25 mm border never reaches a piece footprint (they stand at least 7 mm inside the playing area). Options costed: (1) **on the strut to the board's +rail side** (recommended: no table cost, no rail cost); (2) widen the gaps to 70 mm for a DGT 3000 (no rail cost, 102 mm of table spare at the ends); (3) a small shelf on the strut (not needed with the DGT 1001).
+
+**Clearance with the real clock.** The clearance runs (section 3c, 3d) use the DGT 1001 body (155 x 60 x 42 mm on the strut, 83.3 mm above the board plane) as the planner's clock, press it after the move (`Skills.press`, the robot's own end button) and treat the LEFT neighbour's clock as an analytic obstacle.
 
 ## 4. Rail, carriage, mounting
 
