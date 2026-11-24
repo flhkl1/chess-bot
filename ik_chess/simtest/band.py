@@ -60,23 +60,59 @@ def build_world(pset, arm="long", seed=5, near_gap=None):
     return w
 
 
+def _grasp_contacts(w, mo, name):
+    """Jaw contacts on the piece right after the grasp: [(z above the board mm, outward normal (world), force N)], nearest the piece first. Why a trial passes or fails at the same height (the pass/fail flips with the yaw draw)."""
+    import mujoco
+    pg = set(int(g) for g in mo.cl.piece_g[name])
+    ag = set(int(g) for g in mo.cl.arm_g)
+    out = []
+    f6 = np.zeros(6)
+    for i in range(w.d.ncon):
+        c = w.d.contact[i]
+        g1, g2 = int(c.geom1), int(c.geom2)
+        if (g1 in pg and g2 in ag) or (g2 in pg and g1 in ag):
+            mujoco.mj_contactForce(w.m, w.d, i, f6)
+            out.append((round(1000 * (float(c.pos[2]) - w.L.board_top), 1), [round(float(v), 2) for v in c.frame[:3]], round(float(f6[0]), 2)))
+    return sorted(out)[:8]
+
+
 def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
+    """-> (ok, why, mo, diag). diag: contacts at the close, the piece tilt at close and its worst tilt during the lift/carry, and the SLIP: the piece-to-TCP offset drift while held (mm)."""
     from ik_chess.motion import Fail
+    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None)
+    off0 = []
+
+    def hook(srv):
+        if mo.held != name:
+            return
+        tcp = w.kins[0].fk(srv.q()[:5])[0]
+        off = w.pos(name) - tcp
+        if not off0:
+            off0.append(off)
+        diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
+        diag["tilt_max"] = max(diag["tilt_max"], round(float(w.tilt_deg(name)), 1))
+    w.clock.hooks.append(hook)
     try:
-        mo.pick(name, src_xy)
-        mo.place(dst_xy)
-        mo.go_home()
-    except Fail as e:
-        return False, f"{e.phase}: {e.why}"[:160], mo_factory()
-    except Exception as e:                       # TrackingError / TorqueInfeasible: a failed trial too
-        return False, f"{type(e).__name__}: {e}"[:160], mo_factory()
+        try:
+            mo.pick(name, src_xy)
+            diag["contacts"] = _grasp_contacts(w, mo, name)
+            diag["tilt_close"] = round(float(w.tilt_deg(name)), 1)
+            diag["z_close_mm"] = round(1000 * float(w.pos(name)[2] - w.L.board_top), 1)
+            mo.place(dst_xy)
+            mo.go_home()
+        except Fail as e:
+            return False, f"{e.phase}: {e.why}"[:160], mo_factory(), diag
+        except Exception as e:                       # TrackingError / TorqueInfeasible: a failed trial too
+            return False, f"{type(e).__name__}: {e}"[:160], mo_factory(), diag
+    finally:
+        w.clock.hooks.remove(hook)
     p = w.pos(name)
     L = w.L
     if L.square_of_xy(p[:2]) != dst_sq:
-        return False, f"landed on {L.square_of_xy(p[:2])}, not {dst_sq}", mo
+        return False, f"landed on {L.square_of_xy(p[:2])}, not {dst_sq}", mo, diag
     if w.tilt_deg(name) > 5.0 or abs(p[2] - L.board_top) > 0.003:
-        return False, f"not resting upright (tilt {w.tilt_deg(name):.0f} deg, z {1000 * (p[2] - L.board_top):.1f} mm)", mo
-    return True, "", mo
+        return False, f"not resting upright (tilt {w.tilt_deg(name):.0f} deg, z {1000 * (p[2] - L.board_top):.1f} mm)", mo, diag
+    return True, "", mo, diag
 
 
 def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None):
@@ -103,14 +139,16 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
     for d in offs:
         for y in yaws:
             dirs = {}
+            diags = {}
             for src_sq, dst_sq in ((start_sq, OPEN_SQ[0]), (OPEN_SQ[1], start_sq)):
                 yaw = float(rng.uniform(0, 2 * np.pi)) if y == "rand" else np.deg2rad(float(y))
                 w.put(name, L.square_xy(src_sq), yaw)
                 mo = fresh(d / 1000.0)
-                t_ok, t_why, _ = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
+                t_ok, t_why, _, t_diag = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
                 dirs[f"{src_sq}->{dst_sq}"] = "" if t_ok else t_why
+                diags[f"{src_sq}->{dst_sq}"] = t_diag
             ok = not any(dirs.values())
-            per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, dirs=dirs))
+            per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, dirs=dirs, diag=diags))
             log(f"{pset} {typ} {where} {name} yaw {y:>4} {d:+.1f} mm (TCP {1000 * (base + d / 1000.0):.1f}): {'ok' if ok else 'FAIL ' + str(dirs)}")
     bands = {y: evaluate_band(offs, [r["ok"] for r in rows]) for y, rows in per_yaw.items()}
     allok = [all(per_yaw[y][k]["ok"] for y in yaws) for k in range(len(offs))]
