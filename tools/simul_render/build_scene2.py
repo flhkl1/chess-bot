@@ -112,9 +112,9 @@ def make_obj(g, name, material):
 
 
 class Actor:
-    def __init__(self, sim, parent, pred, material_of):
+    def __init__(self, sim, parent, pred, material_of, index_ok=None):
         self.sim, self.parent = sim, parent
-        self.idx = sim.pick(pred)
+        self.idx = [i for i in sim.pick(pred) if index_ok is None or index_ok(i)]
         self.objs = []
         for j, i in enumerate(self.idx):
             g = sim.geoms[i]
@@ -226,7 +226,7 @@ def setup_render(sc):
 def main():
     clear()
     M = S.materials()
-    S.box("floor", (16, 12, 0.05), (cfg.get("floor_center", [2.4, 0.4])[0], cfg.get("floor_center", [2.4, 0.4])[1], -0.025), M["floor"], bevel=0)
+    S.box("floor", (40, 40, 0.05), (cfg.get("floor_center", [2.4, 0.4])[0], cfg.get("floor_center", [2.4, 0.4])[1], -0.025), M["floor"], bevel=0)
     rig = LY.build_rig(J, M, STL, VAR)
     car = bpy.data.objects.new("carriage", None); bpy.context.scene.collection.objects.link(car)
     LY.build_carriage(J, M, car, STL, VAR)
@@ -242,7 +242,9 @@ def main():
     for k, b in enumerate(cfg["boards"]):
         sim = Sim(b["sim"]); sims[b["sim"]] = sim
         board_object(sim, world, M, f"bd{k}")
-        pcs = Actor(sim, world, is_piece, lambda g: piece_material(g["body"]))
+        cx0, cy0 = sim.j["board_center"]; hb = 4 * 0.057 + sim.j["border"] + 0.02
+        on_board = lambda i, sim=sim, cx0=cx0, cy0=cy0, hb=hb: abs(sim.P[0, i, 0] - cx0) < hb and abs(sim.P[0, i, 1] - cy0) < hb   # drop the tray / spare pieces
+        pcs = Actor(sim, world, is_piece, lambda g: piece_material(g["body"]), index_ok=on_board)
         btn = Actor(sim, world, is_btn, lambda g: btn_mat)
         boards.append(dict(sim=sim, pcs=pcs, btn=btn))
     plies = []
