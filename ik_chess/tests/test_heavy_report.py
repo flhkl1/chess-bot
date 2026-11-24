@@ -47,3 +47,15 @@ def test_expected_plies_is_max_plies_capped_by_the_pgn():
     assert heavy.expected_plies(pgn, ["--max-plies", "4"]) == 4
     assert heavy.expected_plies(pgn, ["--max-plies", "9999"]) <= 9999
     assert heavy.expected_plies(pgn, ["--max-plies", "9999"]) > 4
+
+
+def test_every_heavy_file_has_a_budget_and_a_timeout_that_follows_its_estimate():
+    """#208: test_known_failures hit the flat 3000 s per-file timeout (14 tests, one still running) because it had no budget entry (default est 10m). Every test file must be in
+    ci/mem_budget.json, and the kill timeout must be at least twice its dibs estimate."""
+    files = sorted(str(p.relative_to(ROOT)) for d in heavy.DIRS for p in (ROOT / d).glob("test_*.py"))
+    bud = heavy.budget()
+    assert [f for f in files if f not in bud] == []
+    for f in files:
+        est_s = heavy.minutes(bud[f]["est"]) * 60
+        assert heavy.file_timeout(f) >= 2 * est_s, f
+    assert heavy.file_timeout("ik_chess/real/tests/test_known_failures.py") > 3000
