@@ -1,8 +1,9 @@
 """Write Blender config JSONs for stills / animations.   python make_cfg.py still R hero out.png [samples] [w h]"""
 import json, sys, os
 import numpy as np
-R = os.path.expanduser("~/.cache/claude-scratch/render")
-REPO = os.path.expanduser("~/berkeley/cs180/final_project/chess-bot-render")
+from pathlib import Path
+R = os.environ.get("SIMUL_RENDER_OUT", os.path.expanduser("~/.cache/claude-scratch/render"))
+REPO = os.environ.get("SIMUL_RENDER_REPO", str(Path(__file__).resolve().parents[2]))
 import math
 FILES = {"R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 STOPIDX = {"R": 2, "B": 5, "Bminus": 5}
