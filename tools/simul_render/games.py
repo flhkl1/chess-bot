@@ -34,3 +34,8 @@ PLAN = [("opera", 6), ("immortal", 14), ("evergreen", 20), ("byrne", 10), ("deep
 if __name__ == "__main__":
     for i, (g, p) in enumerate(PLAN):
         f, u, s = position(g, p); print(i, g, p, u, s, f)
+
+
+# Animation plan: positions whose next move executes cleanly at BOTH 103.3 and 82.6 mm (sweep_R_*_results.txt).
+# board i: (game, ply). Stages: opening ... late middlegame.
+PLAN2 = [("legal", 2), ("byrne", 10), ("immortal", 13), ("evergreen", 19), ("legal", 4), ("reti", 7), ("deepblue", 24), ("spassky", 41)]
