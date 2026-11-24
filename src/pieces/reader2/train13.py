@@ -83,6 +83,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--max_steps", type=int, default=0)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--init", default=None, help="start from this squares13.pt (fine-tuning)")
+    ap.add_argument("--repeat", type=int, default=1, help="repeat the training rows this many times per epoch (tiny fine-tune sets)")
     ap.add_argument("--stop_after_epoch", type=int, default=0, help="test hook: exit after this many epochs (resume test)")
     ap.add_argument("--allow_missing", type=float, default=0.01, help="fraction of manifest rows allowed to have no image")
     a = ap.parse_args()
@@ -115,11 +117,14 @@ def main():
         raise SystemExit(f"{missing['n']} of {missing['tot']} manifest rows have no image: refusing to train on a silently shrunk set (use --allow_missing FRACTION)")
     if a.limit:
         tr = tr[:: max(1, len(tr) // a.limit)]
+    tr = tr * a.repeat
     print(f"{a.arch}: train {len(tr)} val {len(va)} photo_aug={not a.no_photo}", flush=True)
     os.makedirs(a.out, exist_ok=True)
     dl = DataLoader(RealSquareDataset(None, tr, True), batch_size=a.bs, shuffle=True, drop_last=True, num_workers=a.workers, persistent_workers=True, prefetch_factor=4)
     dv = DataLoader(RealSquareDataset(None, va, False), batch_size=4, num_workers=min(a.workers, 4))
-    net = Net13(a.arch, grad_ckpt=a.grad_ckpt).cuda()
+    net = Net13(a.arch, pretrained=not a.init, grad_ckpt=a.grad_ckpt).cuda()
+    if a.init:
+        net.load_state_dict({k: v.float() if v.is_floating_point() else v for k, v in torch.load(a.init, map_location="cpu").items()})
     # param groups: trunk with layer decay, everything else at head lr
     groups = param_groups(net.net, a.lr_head, a.lr_bb, a.llrd)
     groups.append({"params": list(net.blocked.parameters()), "lr": a.lr_head})
