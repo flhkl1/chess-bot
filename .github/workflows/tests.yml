@@ -2,7 +2,7 @@ name: tests
 # Fast tier: unit tests plus key MuJoCo tests (planner collision gates, grasp-height chooser,
 # safety layer, replay guards, no-dip release). No GPU. The heavy tier (full suites, sim games)
 # runs nightly through dibs: see ci/README.md.
-# Actions-minutes budget: runs only for PRs into nov21-int/main (never draft PRs: every branch has a draft PR) and pushes to those two branches; per-ref concurrency cancels superseded runs;
+# Actions-minutes budget: runs only for PRs into main (never draft PRs: every branch has a draft PR) and pushes to main (these triggers are off now, see below); per-ref concurrency cancels superseded runs;
 # a PR that touches only docs/results/beads/markdown skips the heavy jobs. REQUIRED CHECK: `gate` (one name; skipped matrix jobs would stay pending as required checks).
 # MANUAL ONLY (user decision 2026-11-22: "force local tests rather than remote"). Hosted CI is not the merge gate and spends no Actions minutes: the gate is the commit status
 # `local/fast-tier`, posted by tools/ci/local_fast_tier.sh (dibs, on this machine). Run this workflow by hand (workflow_dispatch) only if hosted CI is wanted for one commit.
