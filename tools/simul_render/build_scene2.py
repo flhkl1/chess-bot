@@ -236,7 +236,8 @@ def setup_render(sc):
     sc.cycles.use_denoising = True
     sc.cycles.denoiser = "OPENIMAGEDENOISE" if cfg.get("oidn") else "OPTIX"
     sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
-    sc.cycles.max_bounces = 8; sc.cycles.sample_clamp_indirect = 8
+    sc.cycles.max_bounces = 8; sc.cycles.sample_clamp_indirect = 3; sc.cycles.sample_clamp_direct = 10
+    sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False      # polished rails and clamps otherwise sparkle (fireflies)
     sc.render.resolution_x, sc.render.resolution_y = cfg["res"]; sc.render.resolution_percentage = 100
     sc.render.use_persistent_data = True; sc.render.fps = FPS
     sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Punchy"
