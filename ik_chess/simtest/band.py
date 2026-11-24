@@ -42,6 +42,17 @@ def evaluate_band(offsets_mm, ok, min_band=4.0, margin=1.0):
     return dict(passed=bool(passed), lo=float(off[lo]), hi=float(off[hi]), width=width, centre_shift_mm=float(0.5 * (off[lo] + off[hi])), reason=reason)
 
 
+def runs_of(offsets_mm, ok):
+    """All contiguous clean runs: [dict(lo, hi, width, centre)] (offsets or absolute heights, as given), widest first. Pure function (unit-tested)."""
+    off = np.asarray(offsets_mm, float)
+    ok = np.asarray(ok, bool)
+    idx = np.flatnonzero(ok)
+    out = []
+    for r in (np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1) if len(idx) else []):
+        out.append(dict(lo=float(off[r[0]]), hi=float(off[r[-1]]), width=float(off[r[-1]] - off[r[0]]), centre=float(0.5 * (off[r[0]] + off[r[-1]]))))
+    return sorted(out, key=lambda b: -b["width"])
+
+
 def build_world(pset, arm="long", seed=5, near_gap=None):
     from ik_chess.geometry import layout_for
     from ik_chess.world import SimWorld
@@ -121,7 +132,7 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     return True, "", mo, diag
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None):
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None, tcp_range=None):
     """Per yaw (degrees, or "rand" = a fresh random draw each trial): a fresh Skills for EVERY trial (no state carries over), both directions, per-direction result recorded.
     A height counts as clean only if it is clean at EVERY yaw: the opponent leaves the pieces at whatever yaw, so a band that holds at some yaws only is narrow."""
     from ik_chess.motion import Skills
@@ -140,7 +151,7 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
         mo.gh_bias = bias
         return mo
     base = fresh(0.0).spec(name)[1]
-    offs = np.arange(-span, span + 1e-9, step)
+    offs = np.arange(-span, span + 1e-9, step) if tcp_range is None else np.arange(tcp_range[0], tcp_range[1] + 1e-9, step) - 1000 * base          # tcp_range: ABSOLUTE TCP heights (mm above the base)
     per_yaw = {y: [] for y in yaws}
     for d in offs:
         for y in yaws:
@@ -159,7 +170,8 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
     bands = {y: evaluate_band(offs, [r["ok"] for r in rows]) for y, rows in per_yaw.items()}
     allok = [all(per_yaw[y][k]["ok"] for y in yaws) for k in range(len(offs))]
     res = evaluate_band(offs, allok)
-    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, **res)
+    runs = [dict(lo_mm=1000 * base + b["lo"], hi_mm=1000 * base + b["hi"], width_mm=b["width"], centre_mm=1000 * base + b["centre"]) for b in runs_of(offs, allok)]
+    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, runs=runs, **res)
 
 
 def main(argv=None):
@@ -169,12 +181,15 @@ def main(argv=None):
     ap.add_argument("--arm", default="long")
     ap.add_argument("--span", type=float, default=3.0)
     ap.add_argument("--step", type=float, default=0.5)
+    ap.add_argument("--tcp-lo", type=float, default=None, help="absolute sweep: lowest TCP height (mm above the base); needs --tcp-hi (then --span is ignored)")
+    ap.add_argument("--tcp-hi", type=float, default=None)
     ap.add_argument("--near-gap-mm", type=float, default=None, help="pan axis to the board's near playing edge (mm); default: the layout's own rule")
     ap.add_argument("--yaws", default="0,20,45,rand")
     ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0)
+    r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple(a.yaws.split(",")), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0,
+              tcp_range=None if a.tcp_lo is None else (a.tcp_lo, a.tcp_hi))
     Path(a.out).write_text(json.dumps(r, indent=1))
     print(json.dumps({k: v for k, v in r.items() if k != "per_yaw"}))
 
