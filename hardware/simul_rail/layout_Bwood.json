@@ -7,9 +7,28 @@
   "y0": 0.0,
   "y1": 1219.2,
   "top_z": 737.0,
-  "top": "3/4 in (18 mm) plywood sheet, 4 x 8 ft",
-  "frame": "2x4 apron on edge (3.5 in deep) under the top: 2 long + 2 short; centre longitudinal stringer under the beam line; 3 cross rails; 4 legs 2x4 (28 1/4 in) with corner braces",
-  "mass_kg_assumed": 60
+  "top_thickness_mm": 12.0,
+  "top": "15/32 in (12 mm) CDX plywood sheet, 4 x 8 ft (alternatives: 7/16 OSB, 3/4 plywood, or a 2x4 plank top: see `top_options`)",
+  "frame": "2x4 apron on edge (3.5 in deep) under the top: 2 long + 2 short; centre longitudinal stringer under the beam line; 7 cross rails (every 16 in); 4 legs 2x4 with corner braces",
+  "mass_kg_assumed": 45,
+  "top_options": {
+   "15/32 plywood": {
+    "thickness_mm": 12,
+    "price_usd": "25-34 (listing snapshots)"
+   },
+   "7/16 OSB": {
+    "thickness_mm": 11,
+    "price_usd": "11-15 (listing snapshots)"
+   },
+   "3/4 plywood": {
+    "thickness_mm": 18,
+    "price_usd": "65-71 (listing snapshots)"
+   },
+   "2x4 planks laid flat, 14 boards": {
+    "thickness_mm": 38,
+    "price_usd": "14 x 3.72; cupped, eased edges 3-6 mm gaps, ridges 1-2 mm: not for roll-up boards"
+   }
+  }
  },
  "frame_members_mm": {
   "apron_long": [
@@ -32,12 +51,13 @@
    38,
    89
   ],
+  "cross_rail_count": 7,
   "legs": [
-   718.0,
+   725.0,
    38,
    89
   ],
-  "note": "2x4 = 38 x 89 mm; legs 28.25 in = 718 mm; aprons flush under the top (z 630-719)"
+  "note": "2x4 = 38 x 89 mm; legs 725 mm (top thickness 12 mm); aprons flush under the top (z 636-725)"
  },
  "boards": [
   {
@@ -477,7 +497,7 @@
   2288.0
  ],
  "cable_chain": {
-  "mode": "underslung: a 12 mm slot in the top along the beam (y = seam+48) carries a tow pin from the plate to a 15 x 30 mm chain under the top, in the frame; cross rails notched where the chain passes",
+  "mode": "underslung: a 12 mm slot in the top along the beam (y = seam+48) carries a tow pin from the plate to a 15 x 30 mm chain under the top, in the frame; cross rails notched where the chain passes (7 rails)",
   "slot": {
    "y": 657.6,
    "x": [
@@ -486,7 +506,7 @@
    ],
    "width": 12.0
   },
-  "status": "OPEN, untested: chain lane z 630-719 mm needs the three cross rails notched 100 x 50 mm"
+  "status": "OPEN, untested: chain lane under the top needs the seven cross rails notched 100 x 50 mm"
  },
  "fasteners_to_floor": "none: 60 kg table, rubber feet",
  "heights_z": {
