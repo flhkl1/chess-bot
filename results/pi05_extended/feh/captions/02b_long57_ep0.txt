@@ -1,0 +1,1 @@
+Scripted expert on the FINAL configuration (arm +140/+150 mm, 57 mm squares with scaled pieces, 25 mm border, overhead camera from overhead_pose.py): overhead | wrist, start to end of the move. 6 of 8 test demos strict-good, all 8 placed.

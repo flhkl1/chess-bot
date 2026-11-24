@@ -1,0 +1,9 @@
+trial,source,target,dx_mm,dy_mm,task,duration_s,end,touched,gripped,lifted,transported,placed_rough,placed_strict,timed_out,toppled,success,lenient,label,n_grasps,final_cell,final_off_x_mm,final_off_y_mm
+0,e4,a5,6.02,-7.06,Move the king from e4 to a5,21.8,done,1,1,1,1,1,1,0,0,1,1,success,1,a5,1.88,0.37
+1,a5,a7,-2.62,-5.6,Move the king from a5 to a7,20.77,done,1,1,1,1,1,1,0,0,1,1,success,1,a7,1.1,1.8
+2,a7,g4,-0.79,4.74,Move the king from a7 to g4,23.17,done,1,1,1,1,1,1,0,0,1,1,success,1,g4,-1.25,1.75
+3,g4,h1,-4.31,-7.17,Move the king from g4 to h1,22.2,done,1,1,1,1,1,1,0,0,1,1,success,3,h1,-2.52,3.37
+4,h1,d1,-1.53,-4.82,Move the king from h1 to d1,21.27,done,1,1,1,1,1,1,0,0,1,1,success,1,d1,0.52,-5.1
+5,d1,g3,-6.55,1.29,Move the king from d1 to g3,21.4,done,1,1,1,1,1,1,0,0,1,1,success,1,g3,1.3,-2.93
+6,g3,c5,-3.22,2.75,Move the king from g3 to c5,22.47,done,1,1,1,1,1,1,0,0,1,1,success,1,c5,-1.16,0.45
+7,c5,b2,-4.81,7.07,Move the king from c5 to b2,22.13,done,1,1,1,1,1,1,0,0,1,1,success,1,b2,1.37,-0.7
