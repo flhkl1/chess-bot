@@ -91,3 +91,21 @@ def test_piece_lost_is_the_jaw_closing_beyond_the_holding_angle():
     assert not piece_lost(0.048, g_hold) and not piece_lost(0.048 - 0.5 * PIECE_LOST_MARGIN, g_hold)
     assert piece_lost(-0.175, g_hold)                                  # closed on nothing (the slipped pawn: grip q -0.175 at the place)
     assert not piece_lost(0.30, g_hold)                                # opening is not a loss
+
+
+def test_piece_lost_monitor_only_logs_and_never_changes_the_motion():
+    from ik_chess.motion import piece_lost_monitor
+
+    class Srv:
+        def __init__(self, q5):
+            self._q = [0, 0, 0, 0, 0, q5]
+
+        def q(self):
+            return self._q
+
+    logs, sink = [], []
+    hook = piece_lost_monitor(0.048, logs.append, sink, held="w_P_3", kind="carry")
+    assert hook(Srv(0.048)) is None and not logs                       # still holding: silent
+    assert hook(Srv(-0.175)) is None                                   # lost: returns normally (no raise, no abort)
+    assert len(logs) == 1 and "PIECE_LOST" in logs[0] and "motion unchanged" in logs[0] and sink == logs
+    assert hook(Srv(-0.175)) is None and len(logs) == 1                # logged once

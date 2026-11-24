@@ -51,7 +51,7 @@ def _play(kind, uci, aware, seed=4, gh_bias=0.0):
     pl.reset(b)
     pl.touch, pl.handled = {}, set()
     name = pl.sq2name[uci[:2]]
-    below = []                                            # INVARIANT: no piece below the board surface by more than 1 mm at rest, or by more than 6 mm while the jaws squeeze it (flat-board grasps and places press a pawn up to 4.3 mm in: issue #239, soft contact), or below the floor plane
+    below = []                                            # INVARIANT: no piece below the board surface by more than 1 mm at rest, or by more than 4 mm while the jaws squeeze it (a flat-board place presses a pawn 4.3 mm in: that is issue #239, soft contact, and those cases stay red / strict xfail until the contact parameters are fixed), or below the floor plane
     press = {}                                            # fidelity metric: the deepest a piece was pressed into the surface while squeezed, mm (a soft-contact artifact; tighten solref/solimp/margin, not this test)
 
     def _squeezed(n):
@@ -78,7 +78,7 @@ def _play(kind, uci, aware, seed=4, gh_bias=0.0):
             sq_ = depth > 1.0 and _squeezed(n)
             if sq_:
                 press[n] = max(press.get(n, 0.0), depth)
-            if q[2] < -0.0005 or (on and depth > (6.0 if sq_ else 1.0)):
+            if q[2] < -0.0005 or (on and depth > (4.0 if sq_ else 1.0)):
                 below.append(f"{n} base z {q[2] * 1000:.1f} mm at {on or 'off-board'} (surface {L.top_at(q[:2]) * 1000:.1f} mm, depth {depth:.1f} mm, {'squeezed' if sq_ else 'at rest'}) t={srv.d.time:.2f}")
                 return
 
@@ -102,7 +102,10 @@ def _play(kind, uci, aware, seed=4, gh_bias=0.0):
     return dict(below=below, press_mm={k: round(v, 1) for k, v in press.items()}, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
 
 
-@pytest.mark.parametrize("uci", MOVES)
+_XF239 = pytest.mark.xfail(strict=True, reason="#239: the jaws press the pawn 4.1-4.3 mm into a FLAT board during the place (soft board contact); must pass once the contact parameters are fixed")
+
+
+@pytest.mark.parametrize("uci", ["g1f3", pytest.param("d2d4", marks=_XF239), pytest.param("f2f4", marks=_XF239)])
 def test_flat_board_baseline_executes(uci):
     """The gate for the contrast below: the move executes on a FLAT board with this arm, layout and seed."""
     res, w, mos = _play("flat", uci, aware=True)

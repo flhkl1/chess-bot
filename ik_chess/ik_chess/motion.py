@@ -814,11 +814,7 @@ class Motion:
                 self.srv.hooks.append(_diag)
             _lost = None
             if self.held is not None and getattr(self, "grasp_plan", None) and self._kind in ("carry", "transport", "approach", "retreat") and os.environ.get("IK_PIECE_LOST", "1") == "1":
-                _gh = float(self.grasp_plan["g_hold"])
-
-                def _lost(srv, _gh=_gh):
-                    if piece_lost(float(srv.q()[5]), _gh):
-                        raise PieceLost(f"jaw q {float(srv.q()[5]):.3f} rad, holding angle {_gh:.3f}")
+                _lost = piece_lost_monitor(float(self.grasp_plan["g_hold"]), self.log, self.warnings if hasattr(self, "warnings") else None, self.held, self._kind)
                 self.srv.hooks.append(_lost)
             self.srv.run_kind = self._kind
             self.srv.held_info = self._held_info() if (self.held is not None and Servo.TIME_LAW == "topp") else None
@@ -830,9 +826,6 @@ class Motion:
             except TorqueInfeasible as e:
                 self._pq, self._pc = [], []
                 raise Fail("torque", str(e))
-            except PieceLost as e:
-                self._pq, self._pc = [], []
-                raise Fail("carry", f"piece lost in transit: the jaws closed on nothing ({e})")
             finally:
                 if _diag is not None:
                     self.srv.hooks.remove(_diag)
@@ -1134,16 +1127,26 @@ SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
 
 
-class PieceLost(Exception):
-    """The jaws closed on nothing while a piece was held (jaw position, what the real servo reports): the piece slipped out."""
-
-
 PIECE_LOST_MARGIN = 0.08       # rad: the jaw closing this far beyond the holding angle means the piece is gone
 
 
 def piece_lost(jaw_q, g_hold, margin=PIECE_LOST_MARGIN):
     """True when the measured jaw angle is `margin` beyond the angle it held the piece at (closing further = nothing between the pads)."""
     return jaw_q < g_hold - margin
+
+
+def piece_lost_monitor(g_hold, log, sink=None, held=None, kind=""):
+    """A per-tick hook that LOGS (once) when the jaws close on nothing while a piece is held. It never raises and never changes the motion: only the motor-protection guards may stop the arm."""
+    state = {"warned": False}
+
+    def hook(srv):
+        if not state["warned"] and piece_lost(float(srv.q()[5]), g_hold):
+            state["warned"] = True
+            msg = f"PIECE_LOST warning ({kind}): {held} is no longer between the pads (jaw q {float(srv.q()[5]):.3f} rad, holding angle {g_hold:.3f}); motion unchanged"
+            log(msg)
+            if sink is not None:
+                sink.append(msg)
+    return hook
 
 
 class Skills(Motion):
