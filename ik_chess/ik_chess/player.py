@@ -567,7 +567,7 @@ class Player:
                 continue
             p_ = w.pos(n)
             on_board = L.square_of_xy(p_[:2]) is not None
-            if abs(p_[2] - L.board_top) > 0.0015:
+            if abs(p_[2] - (L.top_at(p_[:2]) if on_board else L.board_top)) > 0.0015:
                 bad.append(f"(b) {n} base z {1000*p_[2]:.1f} mm is not resting on a surface")
             if w.tilt_deg(n) > 3.0:
                 bad.append(f"(b) {n} tilted {w.tilt_deg(n):.1f} deg")
