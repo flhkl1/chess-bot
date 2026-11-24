@@ -164,6 +164,7 @@ class Layout:
     button_travel: float = 0.006
     button_protrude: float = 0.010
     button_half: float = 0.011
+    rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
 
     @property
     def board_top(self) -> float:

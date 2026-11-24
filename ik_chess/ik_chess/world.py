@@ -143,6 +143,21 @@ class SimWorld:
     def tilt_deg(self, n):
         return float(np.degrees(np.arccos(np.clip(self.mat(n)[2, 2], -1, 1))))
 
+    def rail_x(self, k=0):
+        """Carriage position (m) along the rail, 0 for a fixed base."""
+        r = self.meta["robots"][k].get("rail")
+        return float(self.d.qpos[r["qadr"]]) if r else 0.0
+
+    def set_rail(self, k, x):
+        """Place the carriage at x metres instantly (the arm stays at its joint angles) and let the kinematics follow."""
+        r = self.meta["robots"][k]["rail"]
+        x = float(np.clip(x, r["lo"], r["hi"]))
+        self.d.qpos[r["qadr"]] = x
+        self.d.qvel[r["vadr"]] = 0.0
+        self.d.ctrl[r["act"]] = x
+        mujoco.mj_forward(self.m, self.d)
+        self.kins[k].set_rail(x)
+
     def snapshot(self):
         return {n: (self.pos(n), self.tilt_deg(n)) for n in self.names}
 
