@@ -370,7 +370,7 @@ def run_game(a):
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
     mos = [Skills(wb, k, log=None) for k in range(2)]
     gh = MC.grasp_heights(Lb) if a.grasp == "matrix" else None
-    gdraws = []
+    gdraws, gerr = [], {}
     for mo in mos:
         mo.tilts = tuple(t for t in mo.tilts if abs(t) <= 15.0)
         _spec = mo.spec
@@ -380,8 +380,10 @@ def run_game(a):
             g = _gh[typ]["height_m"] if _gh is not None else g0
             if "grasp" in noise:
                 g_nom = g
-                g = max(0.008, g + float(rng.uniform(-a.grasp_err_mm, a.grasp_err_mm)) * 1e-3)
-                gdraws.append(dict(piece=n, typ=typ, nominal_mm=round(g_nom * 1000, 2), commanded_mm=round(g * 1000, 2)))        # what the noise did to each grasp height (diagnosing a noisy failure)
+                if n not in gerr:                                  # ONE error per piece per ply: the planner asks spec() for the same piece many times (candidates, neighbours), and a fresh draw per call made the
+                    gerr[n] = float(rng.uniform(-a.grasp_err_mm, a.grasp_err_mm)) * 1e-3          # plan and its execution disagree about the height (and noised the neighbours' geometry differently each time)
+                    gdraws.append(dict(piece=n, typ=typ, nominal_mm=round(g_nom * 1000, 2), err_mm=round(gerr[n] * 1000, 2)))        # what the noise did to each grasp height (diagnosing a noisy failure)
+                g = max(0.008, g + gerr[n])
             return typ, g, radius_at(typ, g, Lb.piece_scale, Lb.piece_set), hh
         mo.spec = spec
     from ik_chess.vision import Refiner
@@ -415,6 +417,7 @@ def run_game(a):
                 own.add(pl.sq2name.get(chess.square_name(chess.square(7 if kside else 0, r))))
             tap.begin_ply({x for x in own if x})
             gdraws.clear()
+            gerr.clear()
             moved0 = {n: w.pos(n).copy() for n in w.names}
             res, nre = pl.play_with_retries(board, mv, a.retries)
             st = tap.end_ply()
