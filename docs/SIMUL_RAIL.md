@@ -275,11 +275,12 @@ So the lean B-wood costs about $355 and trades: roll stiffness (wheels: unproven
 
 **One correction to the earlier lean plan (read this).** Wheels that only sit on top of two beams have nothing holding the carriage down. The arm and carriage weigh about 37 N and the wheels are 45 mm from the centre, so one side lifts off above **37 N x 0.045 m = 1.7 N.m of roll moment**, and the arm's working moment is 9 N.m (15 N.m when it swings, 29 N.m at the extreme). Plain top wheels therefore cannot work; the design needs a hold-down. The cheapest one is **4 more wheels that run on the beams' inner faces and are pre-loaded by their eccentric spacers**, so the carriage is clamped between the two beams. The kit is 12 wheels (8 top + 4 hold-down), not 8. The bench test measures exactly this.
 
-### Phase 1: the test kit (about $40 if you reuse printer wheels, about $65 all new; nothing is printed)
+### Phase 1: the test kit (about $45 of extras if you reuse printer wheels, about $70 all new, PLUS the real beam pack $60-70 that you need whether the test passes or fails; nothing is printed)
 
 | item | what to buy | link (search result 2026-11-23) | USD (guess) | you may own it |
 |---|---|---|---|---|
-| 2 beams | 2 pcs 2040 V-slot, 600 mm, black anodised (the IXGNIJ 2-pack) | https://www.amazon.com/Aluminum-Extrusion-European-Standard-Anodized/dp/B08X4PB5GC | 15-20 | |
+| **the real beams, buy now** | **6 x 1000 mm 2040 V-slot** (anguadar 6-pack; check V-slot, not T-slot) | https://www.amazon.com/Aluminum-Extrusion-Engraving-Furniture-Workbenches/dp/B0B9WYKGWZ | 60-70 (guess; not read) | |
+| joiner plates | 4 straight (I-shaped) joining plates for 2040 plus 20 slide-in M5 T-nuts | search "2040 straight connector plate I shape" (not sourced) | 12-16 | |
 | 12 V-wheels | 24 mm POM V-wheels with 625 bearings, **2 packs of 10** (Redrex 10-pack) **or** any 12 "Delrin dual V wheel" kits (OpenBuilds style, e.g. Maker Store USA) | https://www.amazon.com/clp/B07Q5WN3GK ; https://makerstore.cc/product/dual-v-wheel-kit-delrin/ | 20-25 (2 x 10) | **spare Ender 3 / printer wheels: yes, likely** (they are the same part) |
 | eccentric spacers | 20 pcs eccentric spacers, 5 mm bore, 6 mm high | https://www.amazon.com/Eccentric-Spacer-20Pcs-V-Wheel-Printer/dp/B0HJ2J7HKC | 7-9 | printer spares |
 | bolts | M5 x 30 screws with nylon-lock nuts (about 24 each), M5 washers | any M5 assortment kit | 8-10 | |
@@ -289,7 +290,7 @@ So the lean B-wood costs about $355 and trades: roll stiffness (wheels: unproven
 | ballast, bag, stick | a 3.8 kg weight (4 L water jugs, or books in a bag), a 2 kg bag, a 0.5 m stick (broom handle) | | 0 | yes |
 | clamps | 4 C-clamps or F-clamps | | 0 | the table C-clamps you have |
 
-**The test beams are not wasted:** the 600 mm pieces become spares or the cut-off pieces of the real beams.
+**Why the real beams now (recommendation).** The beams are needed whether the test passes (lean) or fails (MGN15H goes in their top slots). Buying the 6 x 1000 mm pack now costs about **+$45-50 up front compared with 2 x 600 mm test pieces ($17) and nothing extra later** (the same pack is the real beam). It lets you test **across a real butt joint**, which is where a wheel bump would come from. Four of the six pieces make two 2 m test beams (two pieces each, joined with joiner plates); the other two stay in the box. After a pass the pieces are cut to the lengths below and nothing is wasted. Single 2.4-2.5 m lengths do not ship at a sane price in the US: the 2 m pieces found are in 5-packs at about $109-116 (eBay, VEVOR) or $45 each (a Newegg 8-pack), and a 2 m piece ships oversize; the 6 x 1000 pack with joints is the cheap way.
 
 ### Phase 1: the 30-minute test (for a beginner)
 
@@ -298,26 +299,26 @@ So the lean B-wood costs about $355 and trades: roll stiffness (wheels: unproven
 *Set-up.*
 1. **Make the plate.** On the 300 x 110 mm plywood plate draw a centre line along the 300 mm side. Mark **4 top-wheel holes per side** at 40 and 120 mm either side of the plate's centre, 45 mm either side of the centre line (8 holes). Drill the 8 holes 5.5 mm; on **one side only** drill the 4 holes 7 mm (these take the eccentric spacers).
 2. **Mount the 8 top wheels:** bolt through each hole, put the spacer (eccentric on the 7 mm side, plain on the other) between plate and wheel, wheel on the bolt below, nut on top. The wheels' V-edge must sit **in the V-groove on the top face** of each beam (the beam stands on its 20 mm edge, 40 mm tall).
-3. **Lay the beams** parallel on a stiff table or workbench, **90 mm apart centre to centre** (so 70 mm between the inner faces), and clamp each at both ends. Check the gap with a ruler at both ends.
+3. **Lay the beams** parallel on a stiff table or workbench, **90 mm apart centre to centre** (so 70 mm between the inner faces), **each beam made of two 1000 mm pieces butt-joined** (see the joint recipe below; put the two joints at different places, at least 300 mm apart), and clamp each at both ends. Check the gap with a ruler at both ends. Make the plate's travel cross **both** joints.
 4. **Make the hold-down:** screw the two 2x4 offcuts under the plate between the beams, each carrying two wheels (one on each inner face, 80 mm either side of the plate centre, about 20 mm below the beam tops). Pre-load them with the eccentric spacers so each wheel just grips its inner face (turn until a **finger push moves the plate along the beams without a bump but you cannot wiggle it sideways**).
-5. **Free-roll check.** Slide the plate the full 600 mm by one finger. It must roll smoothly, with no tight spot and no click. Write down the force you feel (light, medium, hard).
+5. **Free-roll check.** Slide the plate along the full length by one finger, **across both joints**. It must roll smoothly, with no tight spot and no click or bump at a joint. Write down the force you feel (light, medium, hard).
 
 *The twist.*
 6. Put the **3.8 kg ballast on the plate's centre** (this is the weight of the arm).
 7. Clamp the 0.5 m stick to the plate so it sticks out **sideways, across the beams** (not along them) from the plate's centre.
-8. Tape the **laser pointer to the plate**, pointing **the other way across the beams** (away from the stick), at a wall or door **3 m away**. Dark room helps. Mark the dot's position on the wall (tape on the wall).
+8. Tape the **laser pointer to the plate**, pointing **the other way across the beams** (away from the stick), at a wall or door **3 m away**. Dark room helps. Mark the dot's position on the wall (tape on the wall). **Joint check:** before the twist, with the ballast on and no bag, push the plate slowly across each joint and watch the dot: it should stay within 1 mm (a step shows as a flick of the dot).
 9. **Gently** hang the 2 kg bag from the stick's end (0.5 m from the plate's centre). That is 2 kg x 9.81 x 0.5 = **9.8 N.m about the beam axis**. Wait 10 s. Mark where the dot goes. **Measure the shift in mm.**
 10. Take the bag off; the dot should return within 1 mm (if not, note it: that is play). Repeat 3 times, then **flip the stick and the laser to the other side** and repeat twice. Average the shifts.
 
 *Other checks.*
 11. **Lift-off:** with the bag hanging, slide a sheet of paper under each top wheel (the plate must still be pinned, the paper must not slide in). Write down which wheels let the paper in.
-12. **Physics check (optional, 2 minutes):** take the 4 hold-down wheels off and hang only 0.3 kg: the plate tips and a top wheel lifts. This confirms why the hold-down is there.
+12. **Physics check (optional, 2 minutes):** take the 4 hold-down wheels off and hang **0.8 kg** (a 1 L water bottle is about 1 kg) on the stick: 0.8 x 9.81 x 0.5 m = **3.9 N.m**, above the 1.7 N.m lift-off line (3.8 kg ballast = 37 N, x 0.045 m = 1.7 N.m), so the plate tips and a top wheel lifts. (0.3 kg would give 1.5 N.m, below the line, and nothing would happen.) This confirms why the hold-down is there.
 
 *Result.* Run `python3 ik_chess/scripts/wheel_bench.py --mass-kg 2 --stick-m 0.5 --dot-mm <the average shift in mm> --wall-m 3.0` (or read it from this table; the dot moves theta x 3 m):
 
 | dot shift for 9.8 N.m at 3 m | roll stiffness K | meaning |
 |---|---|---|
-| **3 mm or less** and no lift-off and rolls smoothly | 9,800 N.m/rad or more | **PASS: build the lean B-wood** |
+| **3 mm or less** and no lift-off and rolls smoothly across both joints | 9,800 N.m/rad or more | **PASS: build the lean B-wood** |
 | 3 to 10 mm, or one wheel lifts | 3,000 to 9,800 | **marginal:** tighten the pre-load a quarter turn per wheel and repeat; then try the **T-nut hold-down** (slide-in T-nuts in the beams' side slots under bolted PTFE-taped pads instead of the inner wheels) |
 | more than 10 mm, or lift-off with the pre-load right | below 3,000 | **FAIL: use MGN15H rails on the same beams** (+$240) |
 
@@ -339,11 +340,18 @@ The need is 7,500 N.m/rad (about 1 mm of tip stability, `docs/simul_rail/bwood.j
 
 12 boards in all ($44.6). Build steps: (1) cut and screw the apron frame with 3 in deck screws and glue; (2) add the two stringers 45 mm either side of the centre line, the 7 cross rails (notched), the 4 legs and corner braces; (3) check the frame is flat (straightedge, shim) before the top goes on; (4) screw the sheet down; cut the cable slot; (5) mark the beam lines 90 mm apart and drill 5.5 mm holes every 150 mm from the underside; (6) bolt the beams through the top into T-nuts (M5), check parallel to 0.3 mm over the length and level to within 0.5 mm; (7) assemble the carriage; (8) servo, belt, cable loop; (9) homing, calibration (section 7).
 
+
+**Beam joints (each line is three pieces, two butt joints).** Every wheel, top and hold-down, crosses them, so a step there is a bump in the carriage. Recipe:
+1. **Where:** each line runs x = 60 to 2440 mm in three pieces, each at most 1000 mm. **Line A joints at x = 1060 and 2060 (pieces 1000 + 1000 + 380); line B joints at x = 440 and 1440 (pieces 380 + 1000 + 1000).** The joints of the two lines are at least 380 mm apart, so at most one beam's wheels are on a joint at any time (the carriage's wheel group is 240 mm long). A joint cannot avoid every stop (the carriage stops abeam of every square), so the joint has to be good enough to rest a wheel on: step 0.05 mm or less.
+2. **Joiner:** the joiner plates go in the **upper slot of the beam's OUTER face** (30 mm above the table: above the 20 mm of the thickest board, and off the wheels' inner and top grooves). Slide-in M5 T-nuts, two screws per side per joint, snug but not tight.
+3. **Align:** before tightening, lay the two pieces **top face down on a flat reference** (a glass or granite tile, or a steel straightedge with the grooves up against it) and press them together; tighten the joiner screws; then check both faces with a straightedge and a 0.05 mm feeler (or drag a fingernail: you should not feel it). Square-cut the ends with a fine file or a chop-saw cut; dress the joint with a **very light pass of 400-grit on a flat block (sand the ridge, never the groove)**; remove burrs from the groove edges with a fine file. Re-check the step after the beam is screwed down (the table top can pull a joint).
+4. If a joint cannot be made under 0.1 mm, fit a single 2 m piece for the middle of that line (2 m pieces ship oversize and cost about $22-45 each) or use the MGN15H fallback, which has the same joint issue handled by the rail kit.
+
 **Shopping, split:**
 
 *Home Depot (or any lumber yard):* 12 x 2x4x8, 1 x 15/32 in CDX 4x8, 100 x 3 in deck screws, wood glue, 8 corner braces, 4 rubber feet or levelling feet, spiral cable wrap, sandpaper. About $100-115 with the table hardware ($99 in the cost model).
 
-*Online:* 6 x 1000 mm 2040 V-slot (the anguadar 6-pack, https://www.amazon.com/Aluminum-Extrusion-Engraving-Furniture-Workbenches/dp/B0B9WYKGWZ, about $60-70); 12 V-wheels and spacers (as in the test kit, already bought); STS3215 12 V servo with the FE-URT-1 board (e.g. https://www.amazon.com/High-Torque-SO-ARM100-Industrial-Grade-FE-URT-1-Conversion/dp/B0H2GS6CLR; a listing showed $24.78; check that it is the 12 V C018 model); GT2 60T pulley, 8 mm bore (https://www.amazon.com/BALITENSEN-Aluminum-Timing-Pulley-Printer/dp/B078SFMC7K; some listings say a 5 mm bore, ask or check); GT2 idlers and 5 m belt (rows 11 and 12 of section 12); M5 T-nuts and bolts; two 3 m USB 2.0 cables if the camera cable is short.
+*Online:* 6 x 1000 mm 2040 V-slot (bought in phase 1; the anguadar 6-pack, https://www.amazon.com/Aluminum-Extrusion-Engraving-Furniture-Workbenches/dp/B0B9WYKGWZ, about $60-70); 12 V-wheels and spacers (as in the test kit, already bought); STS3215 12 V servo with the FE-URT-1 board (e.g. https://www.amazon.com/High-Torque-SO-ARM100-Industrial-Grade-FE-URT-1-Conversion/dp/B0H2GS6CLR; a listing showed $24.78; check that it is the 12 V C018 model); GT2 60T pulley, 8 mm bore (https://www.amazon.com/BALITENSEN-Aluminum-Timing-Pulley-Printer/dp/B078SFMC7K; some listings say a 5 mm bore, ask or check); GT2 idlers and 5 m belt (rows 11 and 12 of section 12); M5 T-nuts and bolts; two 3 m USB 2.0 cables if the camera cable is short.
 
 *Printed parts (all well inside the X1C 256 x 256 and MK3S+ 250 x 210 beds, the largest is under 120 mm):* servo mount (new, replaces `motor_mount` of the NEMA17 build), pulley hub (60T pulley to the servo horn), belt clamps (2), idler bracket (`idler_bracket`, `belt_clamp` exist in `hardware/simul_rail/tools/build_rail_parts.py`). The carriage plate is plywood, not printed. The existing endstop flags are not needed (homing by stall).
 
