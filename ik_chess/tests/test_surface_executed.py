@@ -103,7 +103,7 @@ def test_aware_planner_seats_the_piece_on_the_surface(kind, uci):
     rad = xy - mos[1].kin.pan_xy
     pref = approach_tilt_deg(w.L.normal_at(xy), rad / np.linalg.norm(rad))
     first = mos[1].tilts_for(xy)[0]
-    assert abs(first - pref) <= min(abs(t - pref) for t in mos[1].tilts) + 1e-9
+    assert abs(first - pref) <= min(abs(t - pref) for t in mos[1].tilts) + 1e-9      # nearest the normal (the aligned tilt itself when the slope is 1 deg or more)
 
 
 @pytest.mark.parametrize("uci", MOVES)

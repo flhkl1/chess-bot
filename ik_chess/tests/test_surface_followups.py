@@ -21,7 +21,9 @@ def test_approach_tilt_matches_the_normal_and_orders_the_candidates():
     assert np.isclose(t, -6.0, atol=1e-6)                           # approach axis = -normal leans toward the pan axis ('+' leans away): tilt < 0
     tilts = (0, 8, -8, 15, -15)
     assert order_tilts(tilts, 0.0) == tilts                         # flat: the original order, bit-identical
-    assert order_tilts(tilts, -6.0)[0] == -8                       # the candidate nearest the normal goes first
+    assert order_tilts(tilts, -6.0)[0] == -6.0                     # the tilt along the normal goes first ...
+    assert order_tilts(tilts, -6.0)[1] == -8                       # ... then the standing candidate nearest it
+    assert order_tilts(tilts, -20.0, max_tilt=15.0)[0] == -15       # never beyond the planner's tilt limit
     assert order_tilts(tilts, -0.5) == tilts                        # a negligible slope keeps the proven order
 
 

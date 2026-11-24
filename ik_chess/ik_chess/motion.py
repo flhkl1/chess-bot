@@ -423,7 +423,7 @@ class Motion:
         from .surface import approach_tilt_deg, order_tilts
         rad = np.asarray(xy, float)[:2] - self.kin.pan_xy
         rad = rad / max(np.linalg.norm(rad), 1e-6)
-        return order_tilts(self.tilts, approach_tilt_deg(L.normal_at(xy), rad))
+        return order_tilts(self.tilts, approach_tilt_deg(L.normal_at(xy), rad), max_tilt=self.max_tilt)
 
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
         """Sequential IK along waypoints. adapt=True lets the approach tilt drift (+-4 deg steps, up to 44 deg from
