@@ -80,12 +80,12 @@ def arm_material(g):
         return S.mat("housing", (0.93, 0.93, 0.90, 1), 0.0, 0.4, coat=0.2)
     if "springkit" in nm:
         return S.mat("springkit", (0.95, 0.74, 0.10, 1), 0.0, 0.4, coat=0.1)
-    return S.mat("arm_pla", (0.80, 0.14, 0.01, 1), 0.0, 0.42, coat=0.15, bump=(900, 0.01))
+    return S.mat("arm_pla", (0.85, 0.07, 0.0, 1), 0.0, 0.42, coat=0.15, bump=(900, 0.01))
 
 
 def piece_material(body):
     w = body.startswith("w_")
-    return S.mat("piece_w" if w else "piece_b", (0.93, 0.80, 0.58, 1) if w else (0.10, 0.065, 0.05, 1), 0.0, 0.30 if w else 0.26, coat=0.35)
+    return S.mat("piece_w" if w else "piece_b", (0.93, 0.80, 0.58, 1) if w else (0.03, 0.022, 0.018, 1), 0.0, 0.30 if w else 0.20, coat=0.5)
 
 
 def make_obj(g, name, material):

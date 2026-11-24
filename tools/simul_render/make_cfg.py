@@ -4,7 +4,7 @@ import numpy as np
 R = os.path.expanduser("~/.cache/claude-scratch/render")
 REPO = os.path.expanduser("~/berkeley/cs180/final_project/chess-bot-render")
 CENTER = {"R": (2.44, 0.38), "B": (1.22, 0.76), "Bminus": (1.22, 0.76)}
-DIST = {"R": 4.6, "B": 3.2, "Bminus": 3.2}
+DIST = {"R": 5.7, "B": 3.2, "Bminus": 3.2}
 STOP_X = {"R": 1.4972, "B": 0.998, "Bminus": 0.998}      # carriage at board 2 (R) / pair 1 stop 1 (B)
 CLX = {"R": 1.7752, "B": 1.2192, "Bminus": 1.2192}
 STOPIDX = {"R": 2, "B": 5, "Bminus": 5}
@@ -17,8 +17,9 @@ def shots(var):
     sx = STOP_X[var]
     ypan = 0.16 if var == "R" else 0.762
     return {
-        "hero": dict(eye=eye.tolist(), target=[cx, cy - 0.05, 0.80], lens=30),
-        "hero2": dict(eye=[cx + 1.2, cy - r * 0.6, 1.05], target=[cx - 0.2, cy, 0.78], lens=30),
+        "hero": dict(eye=eye.tolist(), target=[cx, cy - 0.05, 0.50], lens=30),
+        "hero2": dict(eye=[cx + 0.9, cy - r * 0.55, 1.55], target=[cx - 0.2, cy, 0.72], lens=30, fstop=8.0),
+        "feet": dict(eye=[CLX[var] + 0.30, 0.30, 0.80], target=[CLX[var], 0.06, 0.755], lens=70, fstop=8.0),
         "carriage": dict(eye=[sx + 0.55, ypan - 0.75, 1.15], target=[sx, ypan, 0.90], lens=45),
         "clamps": dict(eye=[CLX[var] + 0.55, -0.55 if var == "R" else -0.55, 0.98], target=[CLX[var], 0.0, 0.77], lens=50, fstop=8.0),
     }
