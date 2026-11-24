@@ -93,6 +93,7 @@ def main():
         if hasattr(mo, "close"):
             mo.close()                                              # unregister the hooks (the leak fixed by #218)
         del w, mo, pl
+        import gc; gc.collect()                                     # sim-tests leak audit: ~300 MB per SimWorld without a collect
     Path(a.out).write_text(json.dumps(rows, indent=1))
 
 
