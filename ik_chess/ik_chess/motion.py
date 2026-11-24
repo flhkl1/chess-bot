@@ -31,13 +31,12 @@ RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model cleara
 CLEAR_VARIANTS = (
     ("every approach tilt", dict(wide=True)),
     ("headings on a 5 deg offset grid", dict(wide=True, yaw_deg=5.0)),
-    ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
     ("jaws 6 mm wider than the piece", dict(wide=True, open_extra=0.006)),
     ("jaws 4 mm wider than the piece", dict(wide=True, open_extra=0.004)),
     ("jaws 4 mm + 5 deg grid", dict(wide=True, open_extra=0.004, yaw_deg=5.0)),
-    ("the wrist housing steers", dict(wide=True, housing_veto=0.03)),
-    ("housing steers + jaws 4 mm + 5 deg grid", dict(wide=True, housing_veto=0.03, open_extra=0.004, yaw_deg=5.0)),
+    ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
 )
+CLEAR_SEARCH_BUDGET_S = 120.0     # wall-clock cap on the variants of ONE grasp / put-down (planning only; nothing moves)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
@@ -640,33 +639,50 @@ class Motion:
                 self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto = saved
         return ctx()
 
-    @staticmethod
-    def _plan_nb(p):
-        """Neighbour clearance of a grasp / put-down plan (m); -1 when there is no plan, below that for a blocked plan."""
+    def _plan_nb(self, kind, name, p):
+        """Neighbour clearance (m) of a grasp / put-down plan as the MEASURE sees it: the wrist-camera housing counts as a plain minimum (HOUSING_VETO makes it only veto in the planner's own checks, so a
+        grasp whose housing is 2.6 mm from a neighbour read 5 mm in the planner and 2.6 mm in the trace). -1 when there is no plan, 10 m lower for a blocked plan."""
         if p is None:
             return -1.0
-        return p.get("nb", p["clear"]) - (10.0 if p.get("blocked") else 0.0)
+        hv, self.cl.housing_veto = self.cl.housing_veto, MOUNT_REACH
+        try:
+            if kind == "grasp":
+                nb = self.check(self.with_g(p["qs"], p["g_open"]), ignore=(name,))
+            else:
+                nb = min(self.check(self.with_g(p["qs"], self.grasp_plan["g_hold"]), name, self.rel), self.check(self.with_g(p["qs"], p["g_open"]), name, self.rel))
+        finally:
+            self.cl.housing_veto = hv
+        return nb - (10.0 if p.get("blocked") else 0.0)
 
     def _clear_search(self, kind, name, plan, fn):
-        """#232: `plan` keeps less than PREF_CLEAR to the neighbours: re-run `fn()` (the plan function) under each CLEAR_VARIANTS entry and return the plan with the largest neighbour clearance. Logs what was tried."""
-        if not self.clear_search or getattr(self, "_in_clear_search", False) or self._plan_nb(plan) >= PREF_CLEAR:
+        """#232: `plan` keeps less than PREF_CLEAR to the neighbours (housing included): re-run `fn()` under each CLEAR_VARIANTS entry, with the housing steering, and return the plan with the largest neighbour
+        clearance. The plain plan stays unless a variant beats it. Logs what was tried."""
+        import time
+        if not self.clear_search or getattr(self, "_in_clear_search", False):
+            return plan
+        nb0 = self._plan_nb(kind, name, plan)
+        if nb0 >= PREF_CLEAR:
             return plan
         self._in_clear_search = True
-        tried, best, best_lab = [dict(name="default", nb_mm=round(self._plan_nb(plan) * 1000, 2))], plan, "default"
+        t0 = time.time()
+        tried, best, best_nb, best_lab = [dict(name="default", nb_mm=round(nb0 * 1000, 2))], plan, nb0, "default"
         try:
             for lab, knobs in CLEAR_VARIANTS:
-                with self._variant(knobs):
+                if time.time() - t0 > CLEAR_SEARCH_BUDGET_S:
+                    tried.append(dict(name=lab, nb_mm=None, why="search budget used"))
+                    break
+                with self._variant(dict(knobs, housing_veto=MOUNT_REACH)):
                     p = fn()
-                nb = self._plan_nb(p)
+                    nb = self._plan_nb(kind, name, p)
                 tried.append(dict(name=lab, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
-                if nb > self._plan_nb(best):
-                    best, best_lab = p, lab
-                if self._plan_nb(best) >= PREF_CLEAR:
+                if nb > best_nb:
+                    best, best_nb, best_lab = p, nb, lab
+                if best_nb >= PREF_CLEAR:
                     break
         finally:
             self._in_clear_search = False
-        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(self._plan_nb(best) * 1000, 2), tried=tried))
-        self.log(f"  clearance search ({kind} {name}): {tried[0]['nb_mm']} mm -> {self._plan_nb(best)*1000:.2f} mm with '{best_lab}'; tried " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in tried[1:]))
+        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(best_nb * 1000, 2), search_s=round(time.time() - t0, 1), tried=tried))
+        self.log(f"  clearance search ({kind} {name}): {tried[0]['nb_mm']} mm -> {best_nb*1000:.2f} mm with '{best_lab}'; tried " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in tried[1:]))
         return best
 
     def plan_descent(self, name, c_xy, q_seed, z_top, held_check=None):

@@ -22,6 +22,9 @@ class Stub(M.Motion):
         self.clear_alts = []
         self.log = lambda *a: None
 
+    def _plan_nb(self, kind, name, p):
+        return -1.0 if p is None else p["nb"] - (10.0 if p.get("blocked") else 0.0)
+
     def fn(self):
         self.calls.append((self.wide_search, round(float(np.degrees(self.yaw_offset)), 2), self.open_extra, self.cl.housing_veto))
         nb = self.results[len(self.calls) - 1] if len(self.calls) <= len(self.results) else None
@@ -68,10 +71,10 @@ def test_variants_that_find_nothing_are_recorded_and_skipped():
 def test_the_settings_of_each_variant_apply_and_are_restored():
     s = Stub([0.001] * len(M.CLEAR_VARIANTS))
     s._clear_search("grasp", "pd7", plan(0.0005), s.fn)
-    assert s.calls[0] == (True, 0.0, 0.009, 0.002)                    # every tilt
-    assert s.calls[1][1] == 5.0 and s.calls[2][1] == 2.5              # heading grids
-    assert s.calls[3][2] == 0.006 and s.calls[4][2] == 0.004          # jaw opening never wider than before
-    assert s.calls[6][3] == 0.03                                      # the housing steers
+    assert s.calls[0] == (True, 0.0, 0.009, 0.03)                     # every tilt, and the wrist housing steers like any arm geom in every variant
+    assert s.calls[1][1] == 5.0 and s.calls[5][1] == 2.5              # heading grids
+    assert s.calls[2][2] == 0.006 and s.calls[3][2] == 0.004          # jaw opening never wider than before
+    assert all(c[3] == 0.03 for c in s.calls)
     assert (s.wide_search, s.yaw_offset, s.open_extra, s.cl.housing_veto) == (False, 0.0, 0.009, 0.002)
 
 
@@ -117,3 +120,24 @@ def test_the_runner_logs_the_clearance_of_every_plan_and_never_stops_for_it():
     assert any("WARNING clearance 1.20 mm < 5 mm" in l for l in lines)
     ev = dict(events)["clearance"]
     assert ev["min_mm"] == 1.2 and ev["worst_path"] == "approach" and ev["searched"][0]["piece"] == "pd7"
+
+
+def test_the_plan_is_scored_with_the_housing_as_a_plain_minimum_and_the_veto_is_restored():
+    """The planner's own checks let the camera housing only VETO (closer than 2 mm). The search scores a plan by what the trace measures: the housing counts at any distance within MOUNT_REACH."""
+    seen = []
+
+    class S(M.Motion):
+        def __init__(self):
+            self.cl = SimpleNamespace(housing_veto=M.HOUSING_VETO)
+            self.grasp_plan, self.rel = dict(g_hold=0.1), None
+
+        def check(self, q, held=None, rel=None, ignore=()):
+            seen.append(self.cl.housing_veto)
+            return 0.0031
+
+        def with_g(self, qs, g):
+            return qs
+    s = S()
+    nb = s._plan_nb("grasp", "pd7", dict(qs=[0], g_open=0.5))
+    assert nb == 0.0031 and seen == [M.MOUNT_REACH] and s.cl.housing_veto == M.HOUSING_VETO
+    assert s._plan_nb("grasp", "pd7", dict(qs=[0], g_open=0.5, blocked=True)) < -9.0 and s._plan_nb("place", "pd7", None) == -1.0
