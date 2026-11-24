@@ -69,3 +69,4 @@ tests/test_colab_guard.py                       # 5
 tests/test_gpu_presets.py                       # 5
 tests/test_ikteach_export.py                    # 5
 tools/label_ui/test_stale_cache.py              # 5
+ik_chess/tests/test_board_penetration.py        # 230
