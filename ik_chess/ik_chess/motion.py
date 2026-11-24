@@ -134,6 +134,13 @@ class Clearance:
         dist_set = set(self.distal_g)
         self.proximal_g = [int(g) for g in self.arm_g if int(g) not in dist_set and int(m.geom_bodyid[g]) != parent_b]
         self._dist_s, self._prox_s = set(self.distal_g), set(self.proximal_g)
+        # FOREARM vs SHOULDER (#141): the forearm (the wrist-flex link the wrist hangs from) is left out of the distal-vs-proximal pairs above, and the shoulder housing is not adjacent to it, so a departure
+        # that folds the elbow into the shoulder housing was invisible to the planner: the sim's physics pressed the two together (12-14 N) and the elbow stalled (24 mm tool-tip error, the 7 failing
+        # first moves at the 103.3 mm rail base). Checked as a PENETRATION gate only (a pair 1 mm apart or more does not count: the arm folds close to its own shoulder by design).
+        self.fore_g = [int(g) for g in self.arm_g if int(m.geom_bodyid[g]) == parent_b]
+        self.far_prox_g = [g for g in self.proximal_g if not (int(m.geom_bodyid[g]) == parent_b or m.body_parentid[int(m.geom_bodyid[g])] == parent_b or m.body_parentid[parent_b] == int(m.geom_bodyid[g]))]
+        self._fore_s, self._far_s = set(self.fore_g), set(self.far_prox_g)
+        self.fore_gate = float(__import__("os").environ.get("IK_FOREARM_GATE_MM", "1.0")) / 1000.0
         self.housing_g = {g for g in self.distal_g if any(k in (m.geom(g).name or "") for k in ("wristhw", "wristmount", "camera", "cam"))}
         self.self_margin = float(__import__("os").environ.get("IK_SELF_EXTRA_MM", "5")) / 1000.0        # extra margin on the housing (a camera on one side of the jaws: bigger than its box)
         self._fdist = np.zeros(6)
@@ -195,6 +202,13 @@ class Clearance:
                         hbest, hwho = dd, w4
                 elif dd < best:
                     best, who = dd, w4
+                continue
+            if SELF_COLLISION and ((g1 in self._fore_s and g2 in self._far_s) or (g2 in self._fore_s and g1 in self._far_s)):
+                dd = float(c.dist[i])
+                if dd < self.fore_gate:          # forearm against the shoulder housing: only a contact (or less than the gate apart) counts
+                    w4 = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name, self.pm.body(self.pm.geom_bodyid[g2]).name)
+                    if dd < best:
+                        best, who = dd, w4
                 continue
             if (g1 in A and g2 in B) or (g2 in A and g1 in B):
                 d = float(c.dist[i])
