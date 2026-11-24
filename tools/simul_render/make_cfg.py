@@ -48,3 +48,25 @@ if __name__ == "__main__":
     p = f"{R}/cfg_{var}_{shot}.json"
     json.dump(make(kind, var, shot, out, samples, res), open(p, "w"), indent=1)
     print(p)
+
+
+def anim_cfg(var, plies, out, res=(1280, 720), samples=16, hop_scale=1.0, frames=None, sim="sim3", shot_schedule=None, extra=None):
+    """plies: list of (board_index, sim_name, stop_index, speed). Static boards use {R|B}_t{i}."""
+    pre = "R" if var == "R" else "B"
+    boards = [dict(sim=f"{pre}_t{i}") for i in range(8)]
+    pl = []
+    for b, name, stop, speed in plies:
+        boards[b] = dict(sim=name)
+        pl.append(dict(board=b, stop=stop, speed=speed, hold=0.6))
+    sx = STOP_X[var]
+    cx, cy = CENTER[var]
+    r = DIST[var]
+    sh = shots(var)
+    sh["wide"] = dict(eye=sh["hero"]["eye"], target=sh["hero"]["target"], lens=sh["hero"]["lens"], fstop=8.0)
+    ypan = 0.16 if var == "R" else 0.762
+    sh["follow"] = dict(eye=[0.75, ypan - 0.95, 1.2], target=[0.05, ypan + 0.10, 0.86], eye_end=[0.55, ypan - 0.80, 1.05], target_end=[0.05, ypan + 0.10, 0.84], duration=30.0, follow=1.0, lens=40, fstop=5.6)
+    cfg = dict(repo=REPO, sim=f"{R}/{sim}", variant=var, mode="anim", out=out, res=list(res), samples=samples, boards=boards, plies=pl,
+               shots=sh, shot="wide", shot_schedule=shot_schedule or [[0.0, "wide"]], hop_scale=hop_scale, scene_center=list(CENTER[var]),
+               floor_center=list(CENTER[var]), oidn=False, base_mm=82.6, frames=frames or [1, 10])
+    cfg.update(extra or {})
+    return cfg
