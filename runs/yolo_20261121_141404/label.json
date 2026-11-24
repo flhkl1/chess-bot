@@ -1,0 +1,31 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "yolo_20261121_141404",
+ "kind": "yolo_grab",
+ "started": "2026-11-21 14:14:04",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "pieces": [
+  "white queen d5"
+ ],
+ "files": {
+  "diagonal.jpg": {
+   "bytes": 150938
+  },
+  "overhead.jpg": {
+   "bytes": 203924
+  },
+  "pieces.json": {
+   "bytes": 523
+  },
+  "yolo_diagonal.jpg": {
+   "bytes": 161393
+  },
+  "yolo_overhead.jpg": {
+   "bytes": 215928
+  }
+ },
+ "notes": [
+  "[Finding a piece: silhouettes vs YOLO (14:00-14:15)] Result (`runs/yolo_20261121_141404/`): white queen on d5, 1.0 / 1.3 mm from the square centre; the overlays put the"
+ ]
+}

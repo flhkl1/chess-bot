@@ -1,0 +1,307 @@
+{
+ "set": "fide_c02",
+ "k": 2.1,
+ "king_h_est_mm": 99.16541677588651,
+ "king_h_true_mm": 95,
+ "cases": {
+  "B_O-O": {
+   "truth_ok": true,
+   "truth_clear_mm": 2.0501303771924064,
+   "est_ok": true,
+   "est_clear_mm": 1.5639215810599634,
+   "est_plan_true_clear_mm": 4.410166674254982,
+   "truth_plan_split": {
+    "full": {
+     "mm": 2.0501303771924064,
+     "body": "r0_moving_jaw_so101_v1|b_R_1"
+    },
+    "target": {
+     "mm": 2.0501303771924064,
+     "body": "r0_moving_jaw_so101_v1|b_R_1"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 4.410166674254982,
+     "body": "r0_moving_jaw_so101_v1|b_R_1"
+    },
+    "target": {
+     "mm": 4.410166674254982,
+     "body": "r0_moving_jaw_so101_v1|b_R_1"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  },
+  "B_O-O-O": {
+   "truth_ok": true,
+   "truth_clear_mm": 1.9630162688982247,
+   "est_ok": true,
+   "est_clear_mm": 3.877560209828379,
+   "est_plan_true_clear_mm": 6.151200167290323,
+   "truth_plan_split": {
+    "full": {
+     "mm": 1.9630162688982247,
+     "body": "r0_moving_jaw_so101_v1|b_R_0"
+    },
+    "target": {
+     "mm": 1.9630162688982247,
+     "body": "r0_moving_jaw_so101_v1|b_R_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 6.151200167290323,
+     "body": "r0_gripper|b_R_0"
+    },
+    "target": {
+     "mm": 6.151200167290323,
+     "body": "r0_gripper|b_R_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  },
+  "grasp_e8": {
+   "truth_ok": true,
+   "truth_clear_mm": 1.321823746494963,
+   "est_ok": true,
+   "est_clear_mm": 6.55167414633734,
+   "est_plan_true_clear_mm": 7.852802793079577,
+   "truth_plan_split": {
+    "full": {
+     "mm": 1.321823746494963,
+     "body": "r0_gripper|b_K_0"
+    },
+    "target": {
+     "mm": 1.321823746494963,
+     "body": "r0_gripper|b_K_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 7.852802793079577,
+     "body": "r0_gripper|b_K_0"
+    },
+    "target": {
+     "mm": 7.852802793079577,
+     "body": "r0_gripper|b_K_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  },
+  "grasp_d8": {
+   "truth_ok": true,
+   "truth_clear_mm": 0.7310486351808781,
+   "est_ok": true,
+   "est_clear_mm": 4.761743235557621,
+   "est_plan_true_clear_mm": 0.9192767822565583,
+   "truth_plan_split": {
+    "full": {
+     "mm": 0.7310486351808781,
+     "body": "r0_gripper|b_Q_0"
+    },
+    "target": {
+     "mm": 0.7310486351808781,
+     "body": "r0_gripper|b_Q_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 0.9192767822565583,
+     "body": "r0_gripper|b_Q_0"
+    },
+    "target": {
+     "mm": 0.9192767822565583,
+     "body": "r0_gripper|b_Q_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  },
+  "grasp_a8": {
+   "truth_ok": true,
+   "truth_clear_mm": 2.415307946308013,
+   "est_ok": true,
+   "est_clear_mm": 4.774088732403984,
+   "est_plan_true_clear_mm": 8.404680232965074,
+   "truth_plan_split": {
+    "full": {
+     "mm": 2.415307946308013,
+     "body": "r0_gripper|b_R_0"
+    },
+    "target": {
+     "mm": 2.415307946308013,
+     "body": "r0_gripper|b_R_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 8.404680232965074,
+     "body": "r0_gripper|b_R_0"
+    },
+    "target": {
+     "mm": 8.404680232965074,
+     "body": "r0_gripper|b_R_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  },
+  "grasp_c8": {
+   "truth_ok": true,
+   "truth_clear_mm": 1.0325284270254302,
+   "est_ok": true,
+   "est_clear_mm": 4.275322723571312,
+   "est_plan_true_clear_mm": 5.30587817065698,
+   "truth_plan_split": {
+    "full": {
+     "mm": 1.0325284270254302,
+     "body": "r0_gripper|b_B_0"
+    },
+    "target": {
+     "mm": 1.0325284270254302,
+     "body": "r0_gripper|b_B_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 5.30587817065698,
+     "body": "r0_gripper|b_B_0"
+    },
+    "target": {
+     "mm": 5.30587817065698,
+     "body": "r0_gripper|b_B_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  },
+  "grasp_b8": {
+   "truth_ok": true,
+   "truth_clear_mm": 0.6465085838125508,
+   "est_ok": false,
+   "est_clear_mm": null,
+   "est_plan_true_clear_mm": null,
+   "truth_plan_split": {
+    "full": {
+     "mm": 0.6465085838125508,
+     "body": "r0_gripper|b_N_0"
+    },
+    "target": {
+     "mm": 0.6465085838125508,
+     "body": "r0_gripper|b_N_0"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": null,
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": true,
+   "agree": false
+  },
+  "grasp_e7": {
+   "truth_ok": true,
+   "truth_clear_mm": 2.5040898331215136,
+   "est_ok": true,
+   "est_clear_mm": 3.7203876413501833,
+   "est_plan_true_clear_mm": 4.082693166666589,
+   "truth_plan_split": {
+    "full": {
+     "mm": 2.5040898331215136,
+     "body": "r0_gripper|b_P_4"
+    },
+    "target": {
+     "mm": 2.5040898331215136,
+     "body": "r0_gripper|b_P_4"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "est_plan_split": {
+    "full": {
+     "mm": 4.082693166666589,
+     "body": "r0_gripper|b_P_4"
+    },
+    "target": {
+     "mm": 4.082693166666589,
+     "body": "r0_gripper|b_P_4"
+    },
+    "neigh": {
+     "mm": 1000.0,
+     "body": null
+    }
+   },
+   "danger": false,
+   "below_tier": false,
+   "false_alarm": false,
+   "agree": true
+  }
+ }
+}

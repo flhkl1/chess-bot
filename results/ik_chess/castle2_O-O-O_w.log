@@ -1,0 +1,15 @@
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+RUN O-O-O w seed 1: ok=True retries=0  err_king=16.0 err_rook=9.2 adjusts=0 rook_refine(shift mm, score, applied)=[([1.5, -8.5], 0.71, True)]
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+RUN O-O-O w seed 2: ok=True retries=1  err_king=17.6 err_rook=8.7 adjusts=0 rook_refine(shift mm, score, applied)=[([12.0, 12.9], 0.59, None), ([7.0, 16.9], 0.21, None), ([5.4, 16.9], 0.22, 'replan')]
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1315/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+RUN O-O-O w seed 3: ok=True retries=0  err_king=17.0 err_rook=14.9 adjusts=0 rook_refine(shift mm, score, applied)=[([8.7, -3.0], 0.66, None)]

@@ -1,0 +1,1 @@
+Close-up of the base-post end of the spring with the new 6 mm octagon pin (print kit PR #115): the hook loop (hook ID about 8.5 mm, wire 1.2 mm, springviz.HOOK_R = 5.4 mm) sits on the pin between the collar and the flange.

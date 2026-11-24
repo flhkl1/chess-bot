@@ -1,0 +1,1 @@
+For every scene: the measured board and king, the gap from the pan axis to the near playing edge, the arm agent's reach window for that square size, border and king height (a taller king needs more room), and the advice. The measured gap carries the 3-6 mm calibration error of the board frame, so advice is given only beyond a 5 mm tolerance.

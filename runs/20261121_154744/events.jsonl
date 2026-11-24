@@ -1,0 +1,3 @@
+{"t": 1.062, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 5.259, "event": "plan", "name": "move d5a2", "ok": true, "ticks": 434, "why": ""}
+{"t": 41.822, "event": "verify", "ok": false, "unexpected": ["e6", "d7", "e7", "d8", "e8", "f8"], "missing": ["a2"]}

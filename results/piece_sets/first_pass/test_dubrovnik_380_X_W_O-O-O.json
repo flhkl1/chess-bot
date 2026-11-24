@@ -1,0 +1,37 @@
+{
+ "set": "dubrovnik_380",
+ "square_mm": 57.0,
+ "piece_scale": 1.8446601941747574,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_W_O-O-O",
+   "seed": 7,
+   "uci": "e1c1",
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.127460605690429,
+   "knocked": [],
+   "wall_s": 233,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -3.3,
+   "n_clear_lines": 53,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 23/39 p=[0.105 0.569 0.214] yaw=-36 tilt=0.0: last (err mm, tilt err, yaw err) = (17.8, 43.8, 0.10)",
+    "carry: arc 0.170: IK fail",
+    "carry: arc 0.148: clearance 1000.0 mm",
+    "  traj 49 pts 2.06s slow_frac=0.29 minT=0.73",
+    "travel_to_clock: from tilt 0.5 yaw -150 p [0.014 0.557 0.175]",
+    "travel_to_clock: arc 0.170: clearance 1000.0 mm",
+    "  traj 83 pts 2.20s slow_frac=0.19 minT=0.64",
+    "  traj 24 pts 1.12s slow_frac=0.38 minT=0.51"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 97
+}

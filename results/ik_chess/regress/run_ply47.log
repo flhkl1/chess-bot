@@ -1,0 +1,10 @@
+RUN META: hold_oracle = False 
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1812/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 47
+48 Bxd5 capture OK retries=1 err=3.4mm t=23.6s knocked=[] tilt=8 wall=127s
+49 Rd1 normal OK retries=0 err=3.1mm t=17.9s knocked=[] tilt=0 wall=335s
+50 Ne6 normal OK retries=0 err=4.6mm t=15.9s knocked=[] tilt=0 wall=365s
+plies ok 50 of 50 first-try ok 47 total sim time 1184 s

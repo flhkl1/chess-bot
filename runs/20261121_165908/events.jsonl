@@ -1,0 +1,6 @@
+{"t": 12.92, "event": "grasp_heights", "king": 37.5, "queen": 30.0, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 19.6}
+{"t": 13.903, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 34.554, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 21, "why": ""}
+{"t": 35.021, "event": "plan", "name": "move d5h5", "ok": true, "ticks": 684, "why": ""}
+{"t": 45.906, "event": "abort", "why": "cross-track: 10.3 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path"}
+{"t": 45.906, "event": "abort", "move": "d5h5"}

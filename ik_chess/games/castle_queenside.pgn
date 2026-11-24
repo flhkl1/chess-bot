@@ -1,0 +1,6 @@
+[Event "Castling demo: O-O-O for both sides"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+
+1. d4 d5 2. Nc3 Nc6 3. Bf4 Bf5 4. Qd2 Qd7 5. O-O-O O-O-O *

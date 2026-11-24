@@ -202,6 +202,9 @@ def _grid_finders(tries):
     yield lambda im, pat: cv2.findChessboardCorners(im, pat, flags=CLASSIC_FLAGS)
 
 
+EXIT_SCORE = 40  # of 49 inner corners
+
+
 def global_detect(img, max_patterns=None, tries=2, keep=4, max_side=800):
     gray = _gray(img)
     gray_f = gray.astype(np.float32)
@@ -224,7 +227,10 @@ def global_detect(img, max_patterns=None, tries=2, keep=4, max_side=800):
             # which case none of its hypotheses lands on real X-corners: try the next finder instead.
             if best_here >= 0.6 * cols * rows:
                 break
-        if cands and max(c[0] for c in cands) >= 45:
+        # Stop once the best grid so far, at its best whole-square shift / 90-degree relabel, lands on
+        # nearly every X-corner. On real frames the arm hides a few corners, so the right grid tops out
+        # around 43-44 of 49 and a fixed 45 never triggered: every remaining pattern was searched.
+        if cands and best_shift(gray_f, max(cands, key=lambda c: c[0])[1])[0] >= EXIT_SCORE:
             break
     if not cands:
         return None, -999, None

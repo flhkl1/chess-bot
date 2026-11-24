@@ -1,0 +1,1 @@
+The chess clock before (left: long axis across the board's side, one button near the board and one far) and after (right): the clock runs parallel to the board's side edge, each player's button at that player's end (the near arm's colour at the near end), the display plate faces outward. Each arm presses ITS OWN button.

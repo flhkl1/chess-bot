@@ -1,0 +1,1 @@
+Chess clock close-up (clockcam): White 24:31, Black 25:00, White's green lamp lit (side to move). Seven-segment readouts built from box geoms, recoloured every frame from the trace.

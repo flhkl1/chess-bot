@@ -5,7 +5,7 @@
 > **STATUS (2026-11-21): the long arm's ELBOW (and the shoulder with the weaker spring) does NOT fit inside the 6 degree lead cap with margin at P 16. This is a model result with PLA masses, not a measurement on the long arm. Open: confirm on the real arm, choose a fix.**
 Numbers: `src/robot/analysis/structural/joint_load_margins.py` -> `results/structural/joint_load_margins.json` (PLA masses, spring k 0.30 and 0.37 N/mm, 60 g payload, the 128 grasp/carry poses of the 57 mm board with the pan axis 100 and 113 mm from the board, plus READY, the rest pose and the far static pose).
 
-## Servo facts used (stock SO-101 on the team's rig, `docs/NOV21.md`, `ik_chess/real/servo_model.py` on `nov21-int`)
+## Servo facts used (stock SO-101 on the team's rig, `docs/NOV21.md`, `ik_chess/real/servo_model.py` on `main`)
 STS3215 12 V stall 2.94 N.m = 100 % Present_Load. Overload protection: a SUSTAINED load above Overload_Torque 80 % (2.35 N.m) latches the servo at Protective_Torque 20 % (0.59 N.m) until a power cycle (#141). LeRobot's `max_relative_target` = 6 deg clamps the goal to at most 6 deg ahead of the present position, so the torque the position loop can ever apply is about P x 6 deg.
 
 ## Lag calibration (my fit on the team's logs, `runs/test_20261121_13*`, elbow, shoulder lift, wrist flex; 4709 samples)

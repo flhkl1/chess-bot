@@ -15,7 +15,7 @@ The `slicer/*/*.3mf` projects already contain these settings (OrcaSlicer 2.5.1);
 | Infill | **20%, gyroid** for the two long links; 15% is fine for the rest | Upstream: 15%. We went to 20% on the links because they carry the servos at the end of a longer lever. Hex-nut camera mount: **40%** (its own README) |
 | Supports | **Yes, tree (Orca "tree(auto)"), overhang threshold 45 degrees, support everywhere (not just build plate)**. In PrusaSlicer: Supports on, "Everywhere", threshold 45 | Upstream: "supports everywhere but ignore slopes greater than 45 degrees to the horizontal" |
 | Supports in screw holes | **None in the horizontal screw holes** | Upstream: "no supports in the screw holes with horizontal axes". The CLI cannot do this for you. In the slicer paint a support blocker over each small horizontal hole, or clear the holes afterwards with a 2.5 mm drill bit by hand. |
-| Brim | none | big flat first layer. If a corner lifts (PLA, cold bed, draught), add a 5 mm brim. |
+| Brim | **auto, 5 mm in the packed projects** (the tree supports get a brim; keep every brim inside the bed, `tools/verify_packed_plates.py`) | big flat first layer. If a corner lifts (PLA, cold bed, draught), add a 5 mm brim. |
 | PETG / ASA / CF-nylon | **not used** (user decision 2026-11-20: PLA only); the study that compared them is `MATERIALS.md` (history) | - |
 | Orientation | as in `stl/` (the renders in `results/print_kit/feh/`), already on the bed | Stock parts: orientation taken from upstream's own print file. Long links: laid flat on the 24.5 mm face; our script picked the face with the least overhang. |
 | Bed adhesion | X1C textured PEI: nothing. MK3S+ smooth sheet: thin glue stick (upstream suggests it) | |

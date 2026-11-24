@@ -1,0 +1,61 @@
+"""The wrist camera's housing and bracket as collision solids on the twin's gripper (gripper frame, metres).
+
+Jack's wrist camera is NOT the official hex-nut mount (src/robot/wrist_hw.py on nov21): the hand-eye calibration
+(calib/wrist_hand_eye.json, 15:01) puts the camera centre at (3, 49, -68) mm in the gripper frame, 52 mm from the
+official lens position and 14 deg off its axis. It sits in a white housing on an L-bracket off the side of the jaw,
+about 30 mm above the finger tips (the TCP is at z = -98 mm). Measured on game 1 (runs/20261121_184503):
+  * overhead frame t=43.5 (the g7 grasp): the housing's 4 corners back-projected onto its back plane (20 mm behind
+    the camera centre): 50 x 44 mm, in camera axes x -13..32, y -30..22 mm (the lens is off-centre in it);
+  * side video t=289-292: carrying the rook h8 -> f8 with the wrist roll at +2.08 rad, the bracket and housing ran
+    into the shoulder housing (elbow 0.73 rad measured vs 0.93 commanded; abort "tracking error 17.1 deg").
+The twin had no geometry for it, so neither the planner's clearance nor its physics could see it.
+
+setup.wrist_housing (calib/ik_real.json):
+  box_cam_mm  [x0, x1, y0, y1, z0, z1]: the housing as a box in the camera's own axes (OpenCV: x right, y down, z out
+              of the lens), relative to the hand-eye camera centre: the measured outline + 3 mm, back to the lens front;
+  bracket_mm  [[p0, p1, r], ...]: capsules in the gripper frame (mm) from the jaw housing to the camera housing.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+
+def _quat(R):
+    """Rotation matrix -> MuJoCo quaternion (w, x, y, z)."""
+    import mujoco
+    q = np.zeros(4)
+    mujoco.mju_mat2Quat(q, np.asarray(R, float).flatten())
+    return q
+
+
+def housing_geoms(hand_eye, spec) -> tuple:
+    """(("box", pos, quat, half), ("capsule", fromto, r), ...) in the gripper frame, metres; () without a hand-eye."""
+    p = Path(hand_eye)
+    if not spec or not p.exists():
+        return ()
+    T = np.asarray(json.loads(p.read_text())["T_gripper_cam"], float)
+    R, c = T[:3, :3], T[:3, 3]
+    x0, x1, y0, y1, z0, z1 = np.asarray(spec["box_cam_mm"], float) / 1000.0
+    centre = c + R @ np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
+    out = [("box", tuple(round(float(v), 6) for v in centre), tuple(round(float(v), 6) for v in _quat(R)),
+            (round((x1 - x0) / 2, 6), round((y1 - y0) / 2, 6), round((z1 - z0) / 2, 6)))]
+    for p0, p1, r in spec.get("bracket_mm", ()):
+        out.append(("capsule", tuple(round(float(v) / 1000.0, 6) for v in (*p0, *p1)), round(float(r) / 1000.0, 6)))
+    return tuple(out)
+
+
+# ESTIMATE, not a measurement (nobody has weighed Jack's camera, L-bracket and housing; the repo's official hex-nut mount + module is 14 g + 15 g = 29 g, src/robot/wrist_hw.py): 35 g at the hand-eye camera centre
+# (3, 49, -68) mm in the gripper frame, i.e. 49 mm off the roll axis. Override with `mass_g` in setup.wrist_housing once it is weighed.
+WRIST_HOUSING_MASS_G = 35.0
+
+
+def housing_mass(hand_eye, spec):
+    """(mass kg, (x, y, z) m in the gripper frame) of the wrist camera + bracket + housing as a point mass at the hand-eye camera centre, or () without a hand-eye."""
+    p = Path(hand_eye)
+    if not spec or not p.exists():
+        return ()
+    c = np.asarray(json.loads(p.read_text())["T_gripper_cam"], float)[:3, 3]
+    return (float(spec.get("mass_g", WRIST_HOUSING_MASS_G)) / 1000.0, tuple(round(float(v), 6) for v in c))

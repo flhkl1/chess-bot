@@ -1,0 +1,3 @@
+{"t": 12.764, "event": "grasp_heights", "king": 37.5, "queen": 30.0, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 19.6}
+{"t": 13.69, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 28.451, "event": "plan", "name": "move d5h5", "ok": false, "ticks": 365, "why": "grasp: jaw closed on nothing"}

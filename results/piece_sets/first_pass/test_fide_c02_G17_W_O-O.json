@@ -1,0 +1,37 @@
+{
+ "set": "fide_c02",
+ "square_mm": 55.0,
+ "piece_scale": 1.779935275080906,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_W_O-O",
+   "seed": 7,
+   "uci": "e1g1",
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 2.6739630230411127,
+   "knocked": [],
+   "wall_s": 92,
+   "best_clearance_mm": 0.6,
+   "worst_clearance_mm": -0.8,
+   "n_clear_lines": 9,
+   "limiting_pairs": [],
+   "log_tail": [
+    "    ik_path fail at point 0/8 p=[0.356 0.387 0.09 ] yaw=270 tilt=-15.0: last (err mm, tilt err, yaw err) = (1.5, 0.2, 1.24)",
+    "    ik_path fail at point 0/6 p=[0.356 0.387 0.078] yaw=270 tilt=-15.0: last (err mm, tilt err, yaw err) = (1.5, 0.2, 1.24)",
+    "    ik_path fail at point 0/8 p=[0.356 0.387 0.09 ] yaw=270 tilt=30.0: last (err mm, tilt err, yaw err) = (0.4, 0.5, 1.27)",
+    "    ik_path fail at point 0/6 p=[0.356 0.387 0.078] yaw=270 tilt=30.0: last (err mm, tilt err, yaw err) = (0.4, 0.5, 1.27)",
+    "travel_to_clock: from tilt 0.0 yaw -70 p [-0.078  0.542  0.175]",
+    "travel_to_clock: arc 0.164: clearance 1000.0 mm",
+    "  traj 95 pts 3.14s slow_frac=0.19 minT=0.73",
+    "  traj 23 pts 1.04s slow_frac=0.39 minT=0.48"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 95
+}

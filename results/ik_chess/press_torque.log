@@ -1,0 +1,18 @@
+/tmp/dibs-fdc580e1-job-2137/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-2137/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-2137/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-2137/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+static torque / stall at the current (press) pose [pan lift elbow wrist roll]: [0.0, 0.18, 0.25, 0.0, 0.0]
+40 reachable press poses (tilt deg, yaw deg): worst joint static torque / stall at the pressed pose and at the column top; best 8 and worst 3:
+  max 0.25  tilt -15 yaw 0  pressed [0.0, 0.18, 0.24, 0.01, 0.0]  top [0.0, 0.19, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 210  pressed [0.0, 0.19, 0.25, 0.01, 0.0]  top [0.0, 0.19, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 30  pressed [0.0, 0.19, 0.24, 0.01, 0.0]  top [0.0, 0.19, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 90  pressed [0.0, 0.19, 0.25, 0.01, 0.0]  top [0.0, 0.19, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 180  pressed [0.0, 0.19, 0.25, 0.01, 0.0]  top [0.0, 0.19, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 120  pressed [0.0, 0.19, 0.25, 0.01, 0.0]  top [0.0, 0.2, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 150  pressed [0.0, 0.19, 0.25, 0.01, 0.0]  top [0.0, 0.2, 0.25, 0.01, 0.0]
+  max 0.25  tilt -15 yaw 60  pressed [0.0, 0.19, 0.25, 0.01, 0.0]  top [0.0, 0.19, 0.25, 0.01, 0.0]
+  max 0.26  tilt +15 yaw 180  pressed [0.0, 0.17, 0.25, 0.01, 0.0]  top [0.0, 0.18, 0.26, 0.01, 0.0]
+  max 0.26  tilt +15 yaw 120  pressed [0.0, 0.17, 0.25, 0.01, 0.0]  top [0.0, 0.18, 0.26, 0.01, 0.0]
+  max 0.26  tilt +15 yaw 150  pressed [0.0, 0.17, 0.25, 0.01, 0.0]  top [0.0, 0.18, 0.26, 0.01, 0.0]
+plot: ../results/ik_chess/press_torque_plot.png

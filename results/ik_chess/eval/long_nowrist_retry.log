@@ -1,0 +1,60 @@
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture f5g4 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b3b4 OK err=3.1mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+capture b6c7 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c8d7 OK err=8.6mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c8e8 OK err=10.9mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal f8e8 OK err=22.6mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal e2d3 OK err=14.5mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal e7e6 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+castle e8c8 OK err=16.4mm t=15s tilt=8
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal e1d2 OK err=10.1mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal g4e5 OK err=20.0mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal a6c8 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c1b1 OK err=8.5mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal b1c3 OK err=10.7mm t=11s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal a6b6 OK err=10.1mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal e7e5 FAIL grasp: jaw closed on nothing err=nanmm t=3s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal e6f7 OK err=10.1mm t=9s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal e2e1 OK err=16.2mm t=8s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal h7h5 OK err=5.3mm t=10s tilt=0
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-662/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+normal c2d2 FAIL verify_target: target d2 not occupied afterwards err=nanmm t=9s tilt=0

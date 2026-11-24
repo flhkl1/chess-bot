@@ -1,0 +1,34 @@
+[
+ {
+  "square": "d5",
+  "piece": "queen",
+  "colour": "white",
+  "centre_mm": [
+   -11.6,
+   257.1
+  ],
+  "offset_mm": [
+   -0.4,
+   -2.3
+  ],
+  "box_fit_rms_mm": 2.75,
+  "fit_rms_mm": {
+   "pawn": 8.32,
+   "knight": 4.35,
+   "bishop": 5.46,
+   "rook": 5.84,
+   "queen": 2.75,
+   "king": 3.08
+  },
+  "yolo": {
+   "overhead": [
+    "N",
+    0.86
+   ],
+   "diagonal": [
+    "Q",
+    0.82
+   ]
+  }
+ }
+]

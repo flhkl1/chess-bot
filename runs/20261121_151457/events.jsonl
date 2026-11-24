@@ -1,0 +1,2 @@
+{"t": 1.042, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 2.435, "event": "plan", "name": "move d5a2", "ok": false, "ticks": 1, "why": "travel_to_pick: no clear transport path"}

@@ -1,0 +1,1 @@
+All three sim cameras (overhead, diagonal, wrist of robot 0) render every set; rows: old x1.84 set, FIDE set. Metrology ground truth: piece_sets.ground_truth(name).
