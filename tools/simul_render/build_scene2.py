@@ -134,10 +134,17 @@ class Actor:
         sim = sim or self.sim
         idx = self.idx if sim is self.sim else sim.pick(self.pred) if hasattr(self, "pred") else self.idx
         f = int(min(max(f, 0), sim.n - 1))
+        if getattr(self, "_last_f", None) == f:
+            return                                               # nothing moved since the last call
+        self._last_f = f
+        prev = sim.P[self._prev_f] if getattr(self, "_prev_f", None) is not None else None
         for j, o in self.objs:
             i = idx[j]
+            if prev is not None and np.array_equal(sim.P[f, i], prev[i]) and np.array_equal(sim.R[self._prev_f, i], sim.R[f, i]):
+                continue                                         # this geom did not move between the two frames
             o.location = sim.P[f, i].astype(float).tolist()
             o.rotation_quaternion = Matrix(sim.R[f, i].reshape(3, 3).astype(float).tolist()).to_quaternion()
+        self._prev_f = f
 
 
 # ---- boards -------------------------------------------------------------------------------------------------------------
@@ -339,13 +346,18 @@ def main():
         arm.parent.location = (0, 0, ZT)
         # arm poses are world poses at the ply's stop; shift by the carriage's offset from that stop
         dx = x - cur["p"]["x"]
-        for j, o in arm.objs:
-            sim = cur["p"]["sim"]
-            idx = sim.pick(is_arm)
-            i = idx[j]
-            fr = min(max(f, 0), sim.n - 1)
-            o.location = (float(sim.P[fr, i, 0]) + dx, float(sim.P[fr, i, 1]), float(sim.P[fr, i, 2]))
-            o.rotation_quaternion = Matrix(sim.R[fr, i].reshape(3, 3).astype(float).tolist()).to_quaternion()
+        sim = cur["p"]["sim"]
+        if not hasattr(sim, "_arm_idx"):
+            sim._arm_idx = sim.pick(is_arm)
+        idx = sim._arm_idx
+        fr = min(max(f, 0), sim.n - 1)
+        key = (id(sim), fr, round(dx, 6))
+        if getattr(arm, "_key", None) != key:                    # only touch the arm when its pose changed
+            arm._key = key
+            for j, o in arm.objs:
+                i = idx[j]
+                o.location = (float(sim.P[fr, i, 0]) + dx, float(sim.P[fr, i, 1]), float(sim.P[fr, i, 2]))
+                o.rotation_quaternion = Matrix(sim.R[fr, i].reshape(3, 3).astype(float).tolist()).to_quaternion()
         for k, b in enumerate(boards):
             fr = bf.get(k, 0)
             b["pcs"].pose(fr); b["btn"].pose(fr)
