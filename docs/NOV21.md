@@ -9,6 +9,12 @@ minute-by-minute version.
 `act-grasp-nov21`: `nov21` + the ACT grasp-collection tools. `jack/home-rig`: the motor-bus tools, the home rig's
 camera intrinsics and the lab notebook.
 
+**Update 2026-11-23: everything is in `main` now, and the old branches are deleted from origin.** `nov21`'s last commit
+(58ed89ab, this note) was merged into `main`. `jack/home-rig` (merged via #181), `nov21` and `nov21-old` were deleted
+after confirming their commits are in `main`'s history. To restore one locally: `git branch nov21-old 52056ec6`
+(needed for `run.py --old`, which checks it out as `../chess-bot-ik-old`), `git branch nov21 58ed89ab`.
+`act-grasp-nov21` (#163) is unchanged.
+
 **Rig (not the one main's docs assume).** Stock SO-101 follower (LeRobot id `New`, 12 V STS3215) + stock leader,
 a small folding magnetic board with a hinge between ranks 4 and 5, the arm standing on a ~43 mm book beside the board.
 Cameras: Logitech C920 (overhead), Sonix USB2.0_CAM1 (side, mounted rotated 90 deg, used as the runner's `diagonal`
