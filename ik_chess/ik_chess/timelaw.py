@@ -25,6 +25,12 @@ SMOOTH_S = 0.05           # s, length of each of the two moving-average passes
 NV = 40                   # velocity grid per path point
 
 
+def tip_mask_of(held, base_z, cog):
+    """Path points where the held piece's base is within TIP_ZONE of the board (it can tip there): above the surface under the CoG on a measured board, else above the flat board_top."""
+    ground = held.board_top if held.top_at is None else np.asarray(held.top_at(np.asarray(cog, float)[:, :2]), float)
+    return (np.asarray(base_z, float) - ground) < TIP_ZONE
+
+
 @dataclass
 class HeldPiece:
     mass: float               # kg
@@ -37,6 +43,7 @@ class HeldPiece:
     grip_n: float = field(default_factory=lambda: __import__("ik_chess.scene", fromlist=["grip_n"]).grip_n())      # N per pad: scene.grip_n() (IK_GRIP_N), measured in the sim by scripts/grip_probe.py; on the real arm the servo current limit (T12)
     rho: float = 0.003        # m: radius of the pad / round-piece contact patch (assumed, 3 mm)
     board_top: float = 0.0
+    top_at: object = None     # optional (N, 2) xy -> (N,) surface height: the ground under the CoG on a measured (non-flat) board; None = the flat `board_top`
 
     @property
     def c_pivot(self):
@@ -138,7 +145,7 @@ class PathLimits:
             self.ax_beta = np.einsum("kji,kj->ki", Rm, c2)
             self.c1, self.c2, self.g0 = c1, c2, g0
             base_z = cog[:, 2] - held.h_cog
-            self.tip_mask = (base_z - held.board_top) < TIP_ZONE
+            self.tip_mask = tip_mask_of(held, base_z, cog)
         # ---- velocity grid and the sddot interval on it ----
         self.vg = self.vcap[:, None] * np.linspace(0.0, 1.0, NV)[None, :]
         self.LO = np.empty((n, NV)); self.HI = np.empty((n, NV))

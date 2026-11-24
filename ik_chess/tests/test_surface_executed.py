@@ -1,0 +1,72 @@
+"""Executed pick-and-place on ridge and roll-up boards through the dynamic sim (servos, contacts), full Player.play.
+AWARE: the planner knows the surface (L.surface); CONTROL: the planner assumes today's flat board while the physics keeps the surface.
+Run from ik_chess/: python -m pytest tests/test_surface_executed.py -q -s   (slow: ~5 min per move; run under dibs, ~3.5 GB)"""
+import sys
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ik_chess.geometry import layout_for  # noqa: E402
+from ik_chess.motion import Skills  # noqa: E402
+from ik_chess.player import Player  # noqa: E402
+from ik_chess.surface import approach_tilt_deg, ridge_surface, rollup_surface  # noqa: E402
+from ik_chess.vision import Refiner  # noqa: E402
+from ik_chess.world import SimWorld  # noqa: E402
+
+L0 = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
+BOARDS = {"ridge": lambda: ridge_surface(L0, kink_deg=1.5), "rollup": lambda: rollup_surface(L0, bow_mm=4.0, twist_mm=3.0, edge_curl_mm=3.0)}
+MOVES = ["e2e4", "a2a4"]                                 # a2a4 is a corner file: the largest warp both boards put under a white pawn
+
+
+def _play(kind, uci, aware, seed=4):
+    S = BOARDS[kind]()
+    L = L0.with_(surface=S)
+    w = SimWorld(L, seed=seed, arm="long", offset_frac=0.02, knight_tidy=True)
+    w.reset_arms()
+    mos = [Skills(w, k) for k in range(2)]
+    pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=seed))
+    pl.adjust = True
+    b = chess.Board()
+    pl.reset(b)
+    pl.touch, pl.handled = {}, set()
+    name = pl.sq2name[uci[:2]]
+    if not aware:
+        w.L = L0                                          # the planner's flat assumption; the physics (scene) keeps the surface
+    try:
+        r = pl.play(b, chess.Move.from_uci(uci))
+        ok, why = bool(r.ok), (r.phase, r.why)
+        touches = {k: v for k, v in r.touches.items() if v > 0}
+    except Exception as e:                                # a planner Fail on the flat control is the point
+        ok, why, touches = False, ("exception", repr(e)[:120]), {}
+    w.L = L
+    p = w.pos(name)
+    tgt = L.square_xy(uci[2:])
+    return dict(ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
+
+
+@pytest.mark.parametrize("uci", MOVES)
+@pytest.mark.parametrize("kind", ["ridge", "rollup"])
+def test_aware_planner_seats_the_piece_on_the_surface(kind, uci):
+    res, w, mos = _play(kind, uci, aware=True)
+    print(f"AWARE   {kind:6s} {uci}: {res}")
+    assert res["ok"], res["why"]
+    assert res["err_mm"] < 4.0 and abs(res["dz_mm"]) < 1.5 and res["tilt"] < 10.0, res
+    assert not res["touches"], res["touches"]
+    xy = w.L.square_xy(uci[:2])                          # the tilt ordering follows the normal: the first candidate is the one nearest the surface normal's tilt
+    rad = xy - mos[1].kin.pan_xy
+    pref = approach_tilt_deg(w.L.normal_at(xy), rad / np.linalg.norm(rad))
+    first = mos[1].tilts_for(xy)[0]
+    assert abs(first - pref) <= min(abs(t - pref) for t in mos[1].tilts) + 1e-9
+
+
+@pytest.mark.parametrize("uci", MOVES)
+@pytest.mark.parametrize("kind", ["ridge", "rollup"])
+def test_flat_planner_control(kind, uci):
+    res, w, mos = _play(kind, uci, aware=False)
+    aware, _, _ = _play(kind, uci, aware=True)
+    print(f"CONTROL {kind:6s} {uci}: {res}\n  (aware: {aware})")
+    worse = (not res["ok"]) or res["err_mm"] > aware["err_mm"] + 1.0 or abs(res["dz_mm"]) > abs(aware["dz_mm"]) + 0.8 or res["tilt"] > aware["tilt"] + 3.0 or bool(res["touches"])
+    assert worse, (res, aware)

@@ -58,3 +58,26 @@ def test_safety_floor_follows_the_surface():
     lim.floor_extra = lambda xy: float(S.residual(np.asarray(xy, float)))
     assert floor_at(lim, p_hi) > 0.05 + 0.004
     assert np.isclose(floor_at(lim, np.append(L0.center, 0.1)), 0.05, atol=1e-6)
+
+
+def test_timelaw_tip_zone_reads_the_surface():
+    from ik_chess.timelaw import HeldPiece, TIP_ZONE, tip_mask_of
+    S = ridge_surface(L0, kink_deg=3.0)
+    xy = L0.square_xy("e8")
+    rise = float(S.height(xy)) - L0.board_top
+    cog = np.array([[xy[0], xy[1], 0.0]])
+    held = HeldPiece(mass=0.01, cog_local=np.zeros(3), r_base=0.006, h_cog=0.01, board_top=L0.board_top)
+    z = L0.board_top + 0.01 + TIP_ZONE + 0.5 * rise            # base just above the flat tip zone, but inside it over the raised surface
+    assert not tip_mask_of(held, [z - 0.01], cog)[0]          # flat: out of the zone
+    held.top_at = S.height
+    assert tip_mask_of(held, [z - 0.01], cog)[0]              # on the ridge the base is within TIP_ZONE of the surface
+
+
+def test_setup_surface_reaches_the_layout():
+    from real.boardlayout import default_board_model, layout_from_board_model
+    S0 = rollup_surface(L0, bow_mm=3.0)
+    setup = {"surface": {"order": 3, "coef": list(S0.coef), "plane_sigma": 0.0015, "tilt_sigma_deg": 0.5}}
+    lay = layout_from_board_model(default_board_model(), "black", setup, "short")
+    assert lay.surface is not None and not lay.surface.is_flat and lay.surface.plane_sigma == 0.0015
+    assert np.isclose(lay.surface.square, lay.square) and np.allclose(lay.surface.center, lay.center)
+    assert layout_from_board_model(default_board_model(), "black", {}, "short").surface is None

@@ -705,7 +705,8 @@ class Motion:
         if axis_a is None:
             axis_a = slip_limits(typ, mu_)
         return HeldPiece(typ=typ, mu=mu_, axis_a=axis_a, mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, 
-                         board_top=self.w.L.top_at(p[:2]))
+                         board_top=self.w.L.top_at(p[:2]),
+                         top_at=None if self.w.L.surface is None else self.w.L.surface.height)
 
     def _emit(self, typ, piece=None, sq=None, text=""):
         if self.emit is not None:
