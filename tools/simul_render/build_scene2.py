@@ -115,6 +115,19 @@ def make_obj(g, name, material):
     return None
 
 
+def wrist_visual(box_obj, g):
+    """Jack's wrist camera: the box is only the (conservative) collision envelope and stays invisible; draw what the real object is,
+    a thin white square plate (about 38 x 43 mm) with a black lens barrel on it. Box local axes = camera axes (x right, y down, z out of the lens);
+    the box spans x -16..36, y -33..25, z -26..6 mm around the camera centre, so the camera centre sits at local (-10, +4, +10) mm."""
+    box_obj.hide_render = True
+    white = S.mat("housing", (0.90, 0.89, 0.86, 1), 0.0, 0.5, coat=0.05)
+    black = S.mat("lens_black", (0.01, 0.01, 0.012, 1), 0.0, 0.3, coat=0.3)
+    cx, cy = -0.010, 0.004
+    S.box("wrist_plate", (0.038, 0.043, 0.002), (cx, cy, -0.004), white, bevel=0.0004, parent=box_obj)
+    S.cyl("wrist_lens", 0.0065, 0.016, (cx, cy, 0.006), black, seg=32, bevel=0.0004, parent=box_obj)
+    S.cyl("wrist_lens_glass", 0.0045, 0.0008, (cx, cy, 0.0142), S.mat("lens_glass", (0.02, 0.03, 0.05, 1), 0.0, 0.05), seg=32, bevel=0, parent=box_obj)
+
+
 class Actor:
     def __init__(self, sim, parent, pred, material_of, index_ok=None):
         self.sim, self.parent = sim, parent
@@ -127,6 +140,8 @@ class Actor:
                 continue
             o.parent = parent
             o.rotation_mode = "QUATERNION"
+            if g["name"].endswith("wristmount_0") and g["type"] == 6:
+                wrist_visual(o, g)
             self.objs.append((j, o))
 
     def pose(self, f, sim=None):
