@@ -26,7 +26,7 @@ Z_PLATE0 = Z_RAIL0 + BLOCK_H
 Z_BASE = Z_PLATE0 + PLATE_T                                     # top of the carriage plate = the arm base plane
 
 
-def mat(name, base=(0.8, 0.8, 0.8, 1), metal=0.0, rough=0.5, spec=0.5, coat=0.0, emit=None, bump=None, aniso=0.0):
+def mat(name, base=(0.8, 0.8, 0.8, 1), metal=0.0, rough=0.5, spec=0.5, coat=0.0, emit=None, bump=None, aniso=0.0, sss=0.0):
     m = bpy.data.materials.get(name)
     if m:
         return m
@@ -39,6 +39,10 @@ def mat(name, base=(0.8, 0.8, 0.8, 1), metal=0.0, rough=0.5, spec=0.5, coat=0.0,
     b.inputs["Coat Weight"].default_value = coat
     if aniso:
         b.inputs["Anisotropic"].default_value = aniso
+    if sss:                                                     # faint subsurface sheen of printed plastic
+        b.inputs["Subsurface Weight"].default_value = sss
+        b.inputs["Subsurface Radius"].default_value = (0.6, 0.4, 0.3)
+        b.inputs["Subsurface Scale"].default_value = 0.004
     if emit:
         b.inputs["Emission Color"].default_value = emit
         b.inputs["Emission Strength"].default_value = 3.0

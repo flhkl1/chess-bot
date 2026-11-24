@@ -74,14 +74,13 @@ def is_btn(g): return g["body"].startswith("btn") and g["type"] == 6
 
 
 def arm_material(g):
+    """Matches the official SO-101 look (reference render): warm white matte PLA links and jaws, near-black matte STS3215 servo bodies."""
     nm = (g["mesh"] or g["name"]).lower()
     if "sts3215" in nm:
-        return S.mat("servo", (0.02, 0.02, 0.025, 1), 0.2, 0.35, coat=0.2)
-    if g["name"].startswith("r0_wristmount"):
-        return S.mat("housing", (0.93, 0.93, 0.90, 1), 0.0, 0.4, coat=0.2)
-    if "springkit" in nm:
-        return S.mat("springkit", (0.95, 0.74, 0.10, 1), 0.0, 0.4, coat=0.1)
-    return S.mat("arm_pla", (0.55, 0.035, 0.0, 1), 0.0, 0.42, coat=0.15, bump=(900, 0.01))
+        return S.mat("servo", (0.012, 0.012, 0.014, 1), 0.0, 0.52, coat=0.03)
+    if g["name"].startswith("r0_wristmount"):                  # Jack's wrist-camera housing and bracket: white, as on his rig
+        return S.mat("housing", (0.90, 0.89, 0.86, 1), 0.0, 0.5, coat=0.05)
+    return S.mat("arm_pla", (0.86, 0.84, 0.78, 1), 0.0, 0.62, bump=(900, 0.008), sss=0.06)
 
 
 def piece_material(body):
