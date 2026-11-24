@@ -39,9 +39,14 @@ def widest_run(heights_mm, ok):
     return max(runs, key=lambda r: (r[1] - r[0], -abs(0.5 * (r[0] + r[1]) - mid)))
 
 
+MAX_LIFT_TILT_DEG = 10.0   # tilt right after the LIFT: below the 15 deg carry limit so a hold that is already 12.5 deg before any carry motion (carriage-sw's knight, which let go after about 4 s) is rejected; fixed before the table
+MAX_SLIP_RATE_MM_S = 0.5   # slip still growing at the end of the carry (last quarter): a rigid hold stays flat; the knight above crept 3.2 mm in 4 s (0.8 mm/s) before it released
+
+
 def row_stable(row):
     """A clean row is STABLE when, in both directions, the piece slipped at most MAX_SLIP_MM in the jaws and leaned at most MAX_CARRY_TILT_DEG while carried. Rows without diagnostics count as stable."""
-    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("tilt_max", 0.0) <= MAX_CARRY_TILT_DEG for d in (row.get("diag") or {}).values())
+    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("tilt_max", 0.0) <= MAX_CARRY_TILT_DEG and (d.get("tilt_lift") or 0.0) <= MAX_LIFT_TILT_DEG and d.get("slip_rate_mm_s", 0.0) <= MAX_SLIP_RATE_MM_S
+               for d in (row.get("diag") or {}).values())
 
 
 def entry_from_result(res):
@@ -58,7 +63,7 @@ def entry_from_result(res):
     per_height = []          # slip and tilt per swept height (worst over yaws and directions): the table shows margins, not just pass/fail
     for k in range(n):
         ds = [d for y in yaws for d in (res["per_yaw"][y][k].get("diag") or {}).values()]
-        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
+        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
                                neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
     flagged = bool((hi - lo) < MIN_BAND_MM)
     reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""

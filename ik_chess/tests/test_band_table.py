@@ -67,3 +67,10 @@ def test_the_table_band_excludes_unstable_holds():
     rows = {"0": [dict(offset_mm=0.0, height_mm=x, ok=True, dirs={}, diag={"a": dict(slip_mm=(30.0 if x == 11 else 2.0), tilt_max=3.0)}) for x in h]}
     e = entry_from_result(dict(set="s", type="pawn", piece="p", where="centre", per_yaw=rows))
     assert (e["lo_mm"], e["hi_mm"]) == (12, 13)
+
+
+def test_a_hold_already_tilted_after_the_lift_or_still_creeping_is_not_stable():
+    ok = dict(slip_mm=2.0, tilt_max=5.0, tilt_lift=4.0, slip_rate_mm_s=0.0)
+    assert row_stable(dict(ok=True, diag={"a": ok}))
+    assert not row_stable(dict(ok=True, diag={"a": dict(ok, tilt_lift=12.5)}))
+    assert not row_stable(dict(ok=True, diag={"a": dict(ok, slip_rate_mm_s=0.8)}))

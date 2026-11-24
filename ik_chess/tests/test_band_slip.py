@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from simtest.band import held_offset  # noqa: E402
+from simtest.band import held_offset, slip_rate_mm_s  # noqa: E402
 
 
 def _rz(a):
@@ -27,3 +27,11 @@ def test_a_piece_that_moves_in_the_jaws_is_slip():
     a = held_offset(np.array([0.004, 0, 0]), tcp, R)
     b = held_offset(np.array([0.004, 0.003, 0]), tcp, R)
     assert abs(np.linalg.norm(b - a) - 0.003) < 1e-12
+
+
+def test_slip_rate_is_the_growth_in_the_last_quarter():
+    flat = [3.0] * 40
+    growing = [0.1 * i for i in range(40)]          # 0.1 mm per tick at dt 0.01 -> 10 mm/s
+    assert slip_rate_mm_s(flat, 0.01) == 0.0
+    assert abs(slip_rate_mm_s(growing, 0.01) - 10.0) < 1e-6
+    assert slip_rate_mm_s([1.0, 2.0], 0.01) == 0.0 and slip_rate_mm_s([5.0] * 20 + [1.0] * 20, 0.01) == 0.0

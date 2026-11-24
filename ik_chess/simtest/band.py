@@ -54,6 +54,19 @@ def runs_of(offsets_mm, ok):
     return sorted(out, key=lambda b: -b["width"])
 
 
+LIFT_MM = 15.0                            # the piece counts as lifted when it is this far above where it was first held
+SLIP_TAIL = 0.25                          # the slip rate is read over the last quarter of the held time
+
+
+def slip_rate_mm_s(slip_mm, dt):
+    """Rate (mm/s) at which the slip was still growing over the last quarter of the held ticks (slip_mm: per tick, mm). 0 when too few ticks. Pure function (unit-tested)."""
+    n = len(slip_mm)
+    if n < 8:
+        return 0.0
+    k = max(2, int(n * SLIP_TAIL))
+    return float(max(0.0, (slip_mm[-1] - slip_mm[-k]) / ((k - 1) * dt)))
+
+
 def held_offset(piece_pos, tcp, R):
     """Piece position relative to the TCP, in the GRIPPER frame (R = the TCP frame's rotation, world <- gripper). In the world frame an off-centre piece that is rigidly held appears to move whenever the wrist turns
     (it measured 8-13 mm of 'slip' on holds that were rigid), so slip is the drift of THIS vector. Pure function (unit-tested)."""
@@ -97,7 +110,8 @@ def _grasp_contacts(w, mo, name):
 def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     """-> (ok, why, mo, diag). diag: contacts at the close, the piece tilt at close and its worst tilt during the lift/carry, and the SLIP: the piece-to-TCP offset drift while held (mm)."""
     from ik_chess.motion import Fail
-    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None)
+    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0)
+    hist = []          # (z of the piece above its z at the first held sample, slip mm) per held tick: tilt after the LIFT and the slip RATE at the end of the carry (a hold can look fine and creep until it lets go)
     off0 = []
     others0 = {n: np.array(w.pos(n)[:2]) for n in w.names if n != name}          # neighbours before the trial: a grip that sweeps one aside is a failed grip
 
@@ -111,6 +125,9 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
                 off0.append(off)
             diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
             diag["tilt_max"] = max(diag["tilt_max"], round(float(w.tilt_deg(name)), 1))
+            hist.append((float(w.pos(name)[2]), float(np.linalg.norm(off - off0[0]))))
+            if diag["tilt_lift"] is None and hist[-1][0] - hist[0][0] >= LIFT_MM / 1000.0:
+                diag["tilt_lift"] = round(float(w.tilt_deg(name)), 1)
         except Exception:
             pass
     w.clock.hooks.append(hook)
@@ -131,6 +148,10 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
             return False, f"{type(e).__name__}: {e}"[:160], mo_factory(), diag
     finally:
         w.clock.hooks.remove(hook)
+        try:
+            diag["slip_rate_mm_s"] = round(slip_rate_mm_s([h[1] for h in hist], getattr(mo.srv, "dt", 0.005)), 3)
+        except Exception as e:
+            diag["diag_error"] = f"{type(e).__name__}: {e}"[:80]
     moved = max([float(np.linalg.norm(np.array(w.pos(n)[:2]) - q)) for n, q in others0.items()] + [0.0])
     diag["neighbour_move_mm"] = round(1000 * moved, 2)
     p = w.pos(name)
