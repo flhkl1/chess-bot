@@ -1274,8 +1274,9 @@ class Skills(Motion):
         """Raise the held piece straight up to the transport height (the TCP column above the current grasp pose), gripper closed, so the carriage can hop without dragging the piece through its neighbours."""
         q = self.q_now()
         tcp = self.kin.fk(q[:5])[0]
-        zt = self.w.L.board_top + self.z_top
-        if tcp[2] >= zt - 0.01:
+        # the held piece's BASE must clear the tallest piece on the board: TCP height = tallest + margin + (TCP above the held piece's base)
+        zt = self.w.L.board_top + self.tall + 0.012 + self.spec(self.held)[1]
+        if tcp[2] >= zt - 0.002:
             return
         tilt_e, yaw_e = self.kin.tilt_yaw_deg(q[:5])
         qs, zh = None, zt
@@ -1286,6 +1287,8 @@ class Skills(Motion):
             zh -= 0.012
         if qs is None:
             raise Fail("carry", "no vertical lift for the carriage hop")
+        if zh + 0.012 < zt - 0.006:                 # the highest reachable lift is below what clears the neighbours: refuse rather than sweep the piece through them
+            raise Fail("carry", f"carriage hop: the held piece can only be lifted {(zh + 0.012 - self.w.L.board_top) * 1000:.0f} mm, {(zt - self.w.L.board_top) * 1000:.0f} mm needed to clear the neighbours")
         self._go(self.with_g(qs[1:], q[5]))
         self.flush()
 
