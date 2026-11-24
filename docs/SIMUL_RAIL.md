@@ -256,7 +256,7 @@ The $700 was: 4 MGN15 kits $280, drive and electronics $128 (NEMA17 $25, SKR boa
 | T-nuts and bolts for the beams | 20 | |
 | hardware store misc | 25 | |
 | printed PLA parts | 3 | |
-| **total** | **about $340** | $240 less than the 4-MGN design would add back if the bench test fails ($580) |
+| **total** | **about $340** | about $580 if the bench test fails and MGN15 rails are added (+$240) |
 
 Parts you may own already (noted, not counted): belts, pulleys, idlers, end-stop switches and spare steppers from your printers (could cut about $35); a 12 V supply with spare current.
 
