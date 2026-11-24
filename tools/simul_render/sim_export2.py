@@ -27,7 +27,7 @@ from ik_chess.record import Trace
 from ik_chess.world import SimWorld
 from real.wrist_housing import housing_geoms
 
-FILES = {"Bwood": "layout_Bwood.json", "R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
+FILES = {"BwoodLean": "layout_Bwood_lean.json", "Bwood": "layout_Bwood.json", "R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 PAN_AHEAD = 0.0388                       # pan axis is 38.8 mm ahead of the robot origin (geometry.Layout)
 setup = json.loads((root / "calib/ik_real.json").read_text())["setup"]
 WG = housing_geoms(root / "calib/wrist_hand_eye.json", setup["wrist_housing"])
@@ -38,7 +38,7 @@ def build_layout(variant, bi, si, fen):
     J = rigjson.load(root / "hardware/simul_rail" / FILES[variant], float(os.environ["BASE_MM"]) if os.environ.get("BASE_MM") else None)
     b = chess.Board(fen)
     mm = 0.001
-    if variant == "Bwood":
+    if variant.startswith("Bwood"):
         return build_bwood(J, bi, si, b)
     bd = J["boards"][bi]
     stop = J["carriage_stops"][si]
@@ -79,7 +79,7 @@ def build_bwood(J, bi, x_mm, b):
     theta = -90.0 - 2.5
     fwd = np.array([-np.sin(np.deg2rad(theta)), np.cos(np.deg2rad(theta))])
     sx = (x_mm if x_mm else bd["centre_x"]) * mm
-    rx, ry = np.array([sx, J["beam"]["y_centre"] * mm]) - PAN_AHEAD * fwd
+    rx, ry = np.array([sx, J.get("beam", {"y_centre": 609.6})["y_centre"] * mm]) - PAN_AHEAD * fwd
     robot_white = b.turn
     byaw = (180.0 if row == 1 else 0.0) + (180.0 if robot_white else 0.0)
     clk = next(c for c in J["clocks"] if c["board"] == f"row{row}_{bd['index']}")

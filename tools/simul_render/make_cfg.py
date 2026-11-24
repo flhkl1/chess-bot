@@ -86,20 +86,21 @@ def anim_cfg(var, plies, out, res=(1280, 720), samples=16, hop_scale=1.0, frames
     return cfg
 
 
-def bwood_cfg(shot, out, res=(1920, 1080), samples=128, x_mm=1300.0):
-    J = json.load(open(f"{REPO}/hardware/simul_rail/layout_Bwood.json"))
-    boards = [dict(sim=f"Bw_t{i}") for i in range(8)]
+def bwood_cfg(shot, out, res=(1920, 1080), samples=128, x_mm=1300.0, variant="BwoodLean", sim="sim6"):
+    boards = [dict(sim=("BwL_t" if variant == "BwoodLean" else "Bw_t") + str(i)) for i in range(8)]
     cx, cy = 1.219, 0.6096
     sx = x_mm / 1000
     sh = {
         "hero": dict(eye=[-0.55, -1.55, 1.75], target=[cx, cy, 0.62], lens=28),
         "hero2": dict(eye=[2.9, -0.9, 1.35], target=[1.1, 0.62, 0.78], lens=30, fstop=8.0),
         "carriage": dict(eye=[sx + 0.60, 0.05, 1.18], target=[sx, 0.61, 0.86], lens=45, fstop=5.6),
+        "wheels": dict(eye=[sx + 0.32, 0.18, 0.93], target=[sx - 0.10, 0.60, 0.80], lens=55, fstop=5.6),
+        "servo": dict(eye=[sx - 0.55, 0.28, 0.98], target=[sx - 0.15, 0.61, 0.80], lens=50, fstop=5.6),
         "boards": dict(eye=[1.2, -0.25, 1.15], target=[1.2, 0.42, 0.76], lens=32, fstop=8.0),
         "boards2": dict(eye=[1.2, 1.45, 1.15], target=[1.2, 0.80, 0.76], lens=32, fstop=8.0),
         "wood": dict(eye=[0.35, -0.55, 0.48], target=[0.55, 0.25, 0.68], lens=35, fstop=5.6),
         "under": dict(eye=[1.0, 0.25, 0.30], target=[1.25, 0.60, 0.69], lens=28, fstop=8.0),
     }
-    cfg = dict(repo=REPO, sim=f"{R}/sim5", variant="Bwood", mode="still", out=out, res=list(res), samples=samples, boards=boards,
+    cfg = dict(repo=REPO, sim=f"{R}/{sim}", variant=variant, mode="still", out=out, res=list(res), samples=samples, boards=boards,
                plies=[dict(board=1, x_mm=x_mm, speed=1.0)], shots=sh, shot=shot, t=0.0, scene_center=[cx, cy], floor_center=[cx, cy], oidn=True)
     return cfg

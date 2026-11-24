@@ -23,7 +23,7 @@ cfg = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text())
 REPO, SIM = Path(cfg["repo"]), Path(cfg["sim"])
 STL = REPO / "hardware/simul_rail/stl"
 VAR = cfg["variant"]
-FILES = {"Bwood": "layout_Bwood.json", "R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
+FILES = {"BwoodLean": "layout_Bwood_lean.json", "Bwood": "layout_Bwood.json", "R": "layout_R_one_row.json", "B": "layout_B_two_rows.json", "Bminus": "layout_Bminus_two_rows_one_rail.json"}
 import rigjson
 J = rigjson.load(REPO / "hardware/simul_rail" / FILES[VAR], cfg.get("base_mm"))
 FPS = 25
@@ -240,16 +240,16 @@ def main():
     M = S.materials()
     S.box("floor", (40, 40, 0.05), (cfg.get("floor_center", [2.4, 0.4])[0], cfg.get("floor_center", [2.4, 0.4])[1], -0.025), M["floor"], bevel=0)
     car = bpy.data.objects.new("carriage", None); bpy.context.scene.collection.objects.link(car)
-    if VAR == "Bwood":
+    if VAR.startswith("Bwood"):
         rig = SB.build_rig(J, M, STL)
         SB.build_carriage(J, M, car, STL)
-        ypan = J["beam"]["y_centre"] * 0.001
+        ypan = 0.6096
     else:
         rig = LY.build_rig(J, M, STL, VAR)
         LY.build_carriage(J, M, car, STL, VAR)
         ypan = (J["carriage"].get("pan_axis", [0, J["carriage"].get("belt_y", 762.0)])[1]) * 0.001
     car_y = ypan
-    chain = LY.Chain(rig["chain"], M) if VAR != "Bwood" else None
+    chain = LY.Chain(rig["chain"], M) if not VAR.startswith("Bwood") else None
     world = bpy.data.objects.new("world", None); bpy.context.scene.collection.objects.link(world); world.location = (0, 0, ZT)
     sc = bpy.context.scene
     lights_world()
@@ -258,7 +258,7 @@ def main():
     btn_mat = S.mat("btn", (0.85, 0.12, 0.08, 1), 0, 0.4)
     for k, b in enumerate(cfg["boards"]):
         sim = Sim(b["sim"]); sims[b["sim"]] = sim
-        if VAR == "Bwood":
+        if VAR.startswith("Bwood"):
             SB.board_bwood(sim, world, J["boards"][sim.j["spec"]["board"]], f"bd{k}")
         else:
             board_object(sim, world, M, f"bd{k}")

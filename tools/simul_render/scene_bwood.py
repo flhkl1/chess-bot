@@ -101,7 +101,9 @@ def build_rig(J, M, stl_dir):
     box("apron_b", (W - 2 * t, t, h), (W / 2, D - t / 2 - 0.02, za), wd, bevel=0.002)
     for k, x in enumerate((t / 2 + 0.02, W - t / 2 - 0.02)):
         box(f"apron_s{k}", (t, D - 2 * t - 0.04, h), (x, D / 2, za), wd, bevel=0.002)
-    box("stringer", (W - 2 * t - 0.04, t, h), (W / 2, J["beam"]["y_centre"] * mm, za), wd, bevel=0.002)
+    lean = "beams" in J
+    for k, yb in enumerate([b["y_centre"] for b in J["beams"]] if lean else [J["beam"]["y_centre"]]):
+        box(f"stringer{k}", (W - 2 * t - 0.04, t, h), (W / 2, yb * mm, za), wd, bevel=0.002)
     ncr = fm.get("cross_rail_count", 3)
     for k, x in enumerate([W * (i + 1) / (ncr + 1) for i in range(ncr)]):
         box(f"cross{k}", (t, D - 2 * t - 0.04, h), (x, D / 2, za), wd, bevel=0.002)
@@ -113,23 +115,43 @@ def build_rig(J, M, stl_dir):
             # corner brace
             bx = x + (0.12 if kx == 0 else -0.12) - (0.025 if kx == 0 else -0.025)
             box(f"brace{kx}{ky}", (0.22, 0.026, 0.038), (bx, y, zt - top_t - 0.07), wd, bevel=0.001, rot=(0, (0.7 if kx == 0 else -0.7), 0))
-    # beam screwed through the top, rails, bolts
-    bm = J["beam"]
-    S.Z_BEAM0 = bm["z0"] * mm
-    for i, (a, b) in enumerate(LY.seg_pieces(bm["x0"], bm["x1"], [bm["x0"] + bm["pieces_mm"][0]])):
-        S._beam(f"beam{i}", a * mm, b * mm, bm["y_centre"] * mm, M)
-    for x in bm["bolts_x"]:                                  # bolt heads are below the top; the T-nut slots show on the beam's top face
-        pass
-    rl = J["rails"]
-    for li, yy in enumerate(rl["y"]):
-        for i, (a, b) in enumerate(LY.seg_pieces(rl["x0"], rl["x1"], rl["joints_x_line_a" if li == 0 else "joints_x_line_b"])):
-            box(f"rail{li}_{i}", ((b - a) * mm - 0.0004, 0.015, 0.010), ((a + b) / 2 * mm, yy * mm, (rl["z0"] + 5) * mm), M["rail_steel"], bevel=0.0004)
-            for k in range(int((b - a) / 40)):
-                cyl(f"rs{li}_{i}_{k}", 0.0028, 0.0012, ((a + 20 + k * 40) * mm, yy * mm, rl["z1"] * mm + 0.0003), M["steel"], seg=12, bevel=0)
-    # underslung chain below the top (schematic): a straight lane of links in the frame, plus the tow pin through the slot is drawn on the carriage
-    zc = zt - top_t - 0.040
-    for k in range(int(2.0 / 0.0125)):
-        box(f"chain{k}", (0.011, 0.030, 0.015), (0.3 + k * 0.0125, sy, zc), M["chain"], bevel=0.0005)
+    if lean:
+        dark = S.mat("groove_dark", (0.02, 0.02, 0.02, 1), 0.2, 0.6)
+        for bi, bmj in enumerate(J["beams"]):
+            for i, (a_, b_) in enumerate(LY.seg_pieces(bmj["x0"], bmj["x1"], [bmj["x0"] + bmj["pieces_mm"][0], bmj["x0"] + bmj["pieces_mm"][0] + bmj["pieces_mm"][1]] if bi == 0 else [bmj["x0"] + 700, bmj["x0"] + 1700])):
+                xc, L_ = (a_ + b_) / 2 * mm, (b_ - a_) * mm - 0.0006
+                yc = bmj["y_centre"] * mm
+                box(f"vbeam{bi}_{i}", (L_, 0.020, 0.040), (xc, yc, 0.757), M["alu"], bevel=0.0006)
+                box(f"vgroove_top{bi}_{i}", (L_, 0.0075, 0.0012), (xc, yc, 0.7771), dark, bevel=0)
+                inner = 1 if bi == 0 else -1                      # inner face points to the seam
+                box(f"vgroove_in{bi}_{i}", (L_, 0.0012, 0.0075), (xc, yc + inner * 0.0101, 0.757), dark, bevel=0)
+            for x in range(80, 2440, 150):                        # M5 bolt heads are below; a washer line shows where it is fastened (top of plywood, beside the beam)
+                pass
+        # belt in the gap at y = seam - 20, z = beam top - 8, anchored at the beam ends
+        yb = J["beams"][0]["y_centre"] * mm
+        yb = (J["beams"][0]["y_centre"] + J["beams"][1]["y_centre"]) / 2 * mm - 0.020
+        zb = 0.777 - 0.008
+        box("belt_static", ((J["beams"][0]["x1"] - J["beams"][0]["x0"]) * mm - 0.04, 0.0012, 0.006), (1.25, yb, zb), M["belt"], bevel=0)
+        for k, x in enumerate((J["beams"][0]["x0"] * mm + 0.02, J["beams"][0]["x1"] * mm - 0.02)):
+            import_stl(stl_dir / "belt_clamp.stl", f"belt_clamp{k}", M["pla_orange"], loc=(x - (0.015 if k == 0 else -0.015), yb - 0.007, zb - 0.004))
+    else:
+        # beam screwed through the top, rails, bolts
+        bm = J["beam"]
+        S.Z_BEAM0 = bm["z0"] * mm
+        for i, (a, b) in enumerate(LY.seg_pieces(bm["x0"], bm["x1"], [bm["x0"] + bm["pieces_mm"][0]])):
+            S._beam(f"beam{i}", a * mm, b * mm, bm["y_centre"] * mm, M)
+        for x in bm["bolts_x"]:                                  # bolt heads are below the top; the T-nut slots show on the beam's top face
+            pass
+        rl = J["rails"]
+        for li, yy in enumerate(rl["y"]):
+            for i, (a, b) in enumerate(LY.seg_pieces(rl["x0"], rl["x1"], rl["joints_x_line_a" if li == 0 else "joints_x_line_b"])):
+                box(f"rail{li}_{i}", ((b - a) * mm - 0.0004, 0.015, 0.010), ((a + b) / 2 * mm, yy * mm, (rl["z0"] + 5) * mm), M["rail_steel"], bevel=0.0004)
+                for k in range(int((b - a) / 40)):
+                    cyl(f"rs{li}_{i}_{k}", 0.0028, 0.0012, ((a + 20 + k * 40) * mm, yy * mm, rl["z1"] * mm + 0.0003), M["steel"], seg=12, bevel=0)
+        # underslung chain below the top (schematic): a straight lane of links in the frame, plus the tow pin through the slot is drawn on the carriage
+        zc = zt - top_t - 0.040
+        for k in range(int(2.0 / 0.0125)):
+            box(f"chain{k}", (0.011, 0.030, 0.015), (0.3 + k * 0.0125, sy, zc), M["chain"], bevel=0.0005)
     # clocks (DGT 3000, a plain box with button pads and a display strip)
     for c in J["clocks"]:
         LY.clock_body(f"clock_{c['board']}", c, M)
@@ -159,3 +181,55 @@ def build_carriage(J, M, parent, stl_dir):
     box("tow_bracket", (0.020, 0.012, 0.010), (0.0, 0.055 + 0.006, z1 - 0.003), M["alu"], bevel=0.0007, parent=parent)
     cyl("tow_pin", 0.0035, 0.095, (0.0, sy, J["table"]["top_z"] * mm - 0.04), M["steel"], seg=12, bevel=0, parent=parent)
     return parent
+
+
+def vwheel(name, r, wd, loc, axis, M, parent):
+    """V-groove wheel: two cones back to back (rim V), a bearing and a bolt head."""
+    for sgn in (-1, 1):
+        o = cyl(f"{name}_c{sgn}", r, wd / 2, loc, M["pla_black"], axis=axis, seg=40, bevel=0, parent=parent, r2=r * 0.78)
+    cyl(f"{name}_hub", r * 0.45, wd + 0.004, loc, M["steel"], axis=axis, seg=24, bevel=0, parent=parent)
+
+
+def build_carriage_lean(J, M, parent, stl_dir):
+    """Lean carriage (children relative to the pan axis in plan, absolute z): 12 mm plywood plate, 8 top V-wheels, 4 hold-down wheels on
+    flanges, the arm's STS3215 on the plate's -X end with a 60T GT2 pulley under the plate, idlers, belt, and the cable loop through the slot."""
+    cb = J["carriage"]
+    z0, z1 = cb["plate_z"][0] * mm, cb["plate_z"][1] * mm
+    px = -cb["pan_axis_in_plate_x"] * mm
+    ply = wood_mat("carriage_ply", (0.72, 0.55, 0.34), (0.86, 0.70, 0.48), scale=7, grain=2.5)
+    box("plate", (0.300, 0.110, z1 - z0), (px, 0.0, (z0 + z1) / 2), ply, bevel=0.001, parent=parent)
+    for k, w in enumerate(cb["wheels"]):
+        r = w["dia_mm"] * mm / 2
+        if w["kind"] == "top":
+            vwheel(f"wt{k}", r, 0.010, (w["dx"] * mm, w["dy"] * mm, z0), "Y", M, parent)
+        else:
+            zc = (w["z_above_table_mm"] + J["table"]["top_z"]) * mm + 0.012
+            box(f"fl{k}", (0.012, 0.040, z0 - zc + 0.004), (w["dx"] * mm, w["dy"] * mm * 0.0, (z0 + zc - 0.004) / 2), ply, bevel=0.0007, parent=parent) if k % 2 == 0 else None
+            vwheel(f"wh{k}", r, 0.010, (w["dx"] * mm, w["dy"] * mm, zc), "Z", M, parent)
+    # drive: STS3215 (45.2 x 24.7 x 35), shaft down through the plate, 60T pulley under the plate, 2 idlers on the plate, belt
+    sx = -0.170
+    servo = S.mat("sts", (0.04, 0.04, 0.045, 1), 0.2, 0.4, coat=0.2)
+    box("sts3215", (0.0452, 0.0247, 0.035), (sx, 0.0, z1 + 0.0175), servo, bevel=0.0015, parent=parent)
+    cyl("sts_horn", 0.010, 0.004, (sx, 0.0, z1 + 0.037), M["alu"], seg=32, bevel=0, parent=parent)
+    yb = (J["beams"][0]["y_centre"] + J["beams"][1]["y_centre"]) / 2 * mm - 0.020 - J["beams"][0]["y_centre"] * mm - (J["beams"][1]["y_centre"] - J["beams"][0]["y_centre"]) * mm / 2 * mm / mm * 0.0
+    ysm = -0.020                                              # belt lane: seam - 20 mm
+    cyl("pulley60T", 0.0191, 0.010, (sx, ysm, 0.777 - 0.008), M["pla_orange"], seg=60, bevel=0.0003, parent=parent)
+    cyl("pulley_shaft", 0.0025, z1 - (0.777 - 0.008) + 0.01, (sx, ysm, (z1 + 0.777 - 0.008) / 2), M["steel"], seg=12, bevel=0, parent=parent)
+    for k, dx in enumerate((sx - 0.030, sx + 0.030)):
+        cyl(f"idler{k}", 0.0055, 0.008, (dx, ysm + 0.0, 0.777 - 0.008), M["alu"], seg=24, bevel=0, parent=parent)
+    # cable loop: the arm bus, camera USB and 12 V line go down through the 12 mm slot (y = seam + 22) and hang in a loop under the table
+    sy = J["cable_chain"]["slot"]["y"] * mm - J["beams"][0]["y_centre"] * mm * 0.0 - 0.6096
+    zt = J["table"]["top_z"] * mm
+    pts = [(0.0, 0.0, z0 + 0.006), (0.0, sy, z0 - 0.002), (0.0, sy, zt - 0.02), (0.05, sy, zt - 0.20), (0.35, sy, zt - 0.32), (0.55, sy, zt - 0.22), (0.62, sy, zt - 0.04)]
+    curve_tube("cable_loop", pts, 0.0045, M["cable"], parent=parent)
+    curve_tube("cable_loop_red", [(p[0], p[1] + 0.006, p[2] - 0.004) for p in pts], 0.0018, M["cable_red"], parent=parent)
+    return parent
+
+
+_orig_build_carriage = build_carriage
+
+
+def build_carriage(J, M, parent, stl_dir):
+    if "wheels" in J["carriage"]:
+        return build_carriage_lean(J, M, parent, stl_dir)
+    return _orig_build_carriage(J, M, parent, stl_dir)
