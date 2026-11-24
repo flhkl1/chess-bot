@@ -1,6 +1,6 @@
 # Making and changing the link length
 
-**Status: final lengths chosen.** The 57 mm study with board borders (#31, PR #52) decided stock **+150 mm per link** (upper arm 282.2 mm, forearm 280.7 mm; for the follower (the leader stays stock)). It replaced the earlier +125 mm (kept in `stl/candidates/long125/`, enough for a border of 30 mm or less).
+**Status: lengths chosen (57 mm study; unconfirmed against the real board, #5; the kit is NOT final, #138).** The 57 mm study with board borders (#31, PR #52) decided stock **+150 mm per link** (upper arm 282.2 mm, forearm 280.7 mm; for the follower (the leader stays stock)). It replaced the earlier +125 mm (kept in `stl/candidates/long125/`, enough for a border of 30 mm or less).
 - **Upper arm:** `tools/build_spring_anchors.py` stretches the **stock** link by 150 mm in its stock-section span (FEA: 1.4 mm plate-tip deflection at 3 g vs 2.0 mm for thin rails), in the arm agent's world frame, then adds the spring ear and pin: `stl/long_arm/Upper_arm_SO101_plus140_spring.stl`.
 - **Forearm:** `tools/make_links.py --upper-total 150 --under-total 150` stretches rabhishek100's Extended forearm in its two-rail span (FEA: either section works, thin rails lighter): `stl/long_arm/Under_arm_SO101_plus150.stl`.
 The upstream links are STL only (no CAD), so the new links are made by editing the mesh. `tools/lengthen_link.py` does that; this page says how it works, how it was checked, and what it cannot do. The arm agent has its own helper (`lengthen_stl.py`) and says to print from this tool's output.
@@ -38,7 +38,7 @@ Reading it honestly:
 - Output is mesh, not CAD, and has not been test-fit: print the fit gauge first, then **one** long link before printing four.
 - Printing: links over about 250 mm no longer share an X1C plate (see below).
 
-## Candidates generated before the decision (history; the final choice is `stl/long_arm`)
+## Candidates generated before the decision (history; the current choice is `stl/long_arm`)
 
 `stl/candidates/plus110/` (about +60 mm beyond Extended, 252 and 241 mm links) and `stl/candidates/plus125/` (267 and 256 mm). Orca estimates, X1C and MK3S+, PLA, same settings as `PRINT_SETTINGS.md`:
 

@@ -61,7 +61,7 @@ class SimWorld:
 
     @property
     def home_centered(self):
-        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None."""
+        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None. Default IK_HOME=side (the old side home): the default flips once the knight carry out of b1 (b1c3 +x offset case) is fixed, issue #113."""
         if getattr(self, "_home_c", False) is False:
             from .imaging import lookup_center
             self._home_c = lookup_center(self.L, self.arm) if os.environ.get("IK_HOME", "side") == "center" else None
@@ -74,7 +74,7 @@ class SimWorld:
 
     @property
     def home_q(self):
-        """Per-robot between-moves parking pose. IK_HOME=center: the centred, retracted pose (pan 0, folded back; `powered_only`); default: the park pose."""
+        """Per-robot between-moves parking pose. IK_HOME=center on a layout with a validated pose: the centred, retracted pose (pan 0, folded back; `powered_only`); default (IK_HOME=side) or any other layout: the park pose."""
         if getattr(self, "_home_q", None) is None:
             hc = self.home_centered
             self._home_q = [np.array(hc["q"], float) for _ in range(self.nrob)] if hc else list(self.park_q)
@@ -98,6 +98,7 @@ class SimWorld:
         self.d.qpos[a + 3:a + 7] = [np.cos(h), 0, 0, np.sin(h)]
         v = self.m.joint(self.m.body(name).jntadr[0]).dofadr[0]
         self.d.qvel[v:v + 6] = 0
+        mujoco.mj_kinematics(self.m, self.d)          # pos() reads the DERIVED xpos: without this it reported the OLD position until the next forward/step, and every plan aimed at it missed (#192)
 
     def scatter(self, frac):
         """(Re)place the start position: every piece at its square, offset uniformly within +-frac*square on each
@@ -235,7 +236,9 @@ def _setup(self, board: "chess.Board", frac=None):
         else:
             rk = self.L.robot_of_color(not self.white[n])
             idx = self.tray_next[rk]
-            if idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
+            if self.L.human_keeps_captures and self.white[n] in self.L.robot_white:
+                idx = 10 ** 6                               # the person took it off the board: not in the robot's tray
+            elif idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
                 self.tray_next[rk] += 1
             else:
                 idx = 10 ** 6                               # overflow: parked on the floor below

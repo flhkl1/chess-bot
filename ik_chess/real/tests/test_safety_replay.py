@@ -125,6 +125,23 @@ def test_grasp_checkpoint_miss_aborts_hit_passes():
     assert miss.holds == 1
 
 
+def test_grasp_check_uses_where_an_empty_jaw_ends():
+    """Game 1 (2026-11-21 18:48): the knight, turned sideways, stopped the jaw at -6.4 deg; the twin expected -0.8 (a round
+    knight) and the plan closed to -9.74, so the old midpoint (-5.3) called it a miss. Real empty closes ended at -9.25."""
+    traj = ramp(n=80)
+    traj[:, :5] = traj[0, :5]
+    traj[:, 5] = np.r_[np.linspace(np.radians(4.4), np.radians(-9.74), 50), np.full(30, np.radians(-9.74))]
+    ck = [(70, np.radians(-0.8), "grasp N")]
+    held = MockDriver(traj[0], piece_jaw=np.radians(-6.4))
+    assert make(held).run(plan_of(traj, ck))[0][1] is True
+    empty = MockDriver(traj[0])                                  # follows the command to -9.74
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        make(empty).run(plan_of(traj, ck))
+    nearly = MockDriver(traj[0], piece_jaw=np.radians(-8.5))    # 1.2 deg short of fully closed: not a hold
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        make(nearly).run(plan_of(traj, ck))
+
+
 def test_timeout():
     traj = ramp(n=300)
     d = MockDriver(traj[0])
@@ -554,3 +571,38 @@ def test_the_real_rig_config_gets_the_drift_warning_even_though_it_sets_its_guar
     c = Config.load(str(p))
     assert c.arm == "stock" and c.stall_guard_mm == 40.0 and c.drift_warn_mm == 12.0
     assert Config(arm="stock", drift_warn_mm=0.0).drift_warn_mm == 0.0
+
+
+def test_every_tick_is_tagged_with_a_phase_and_the_hook_receives_it():
+    """Phase-tagged logging (no flag): the replayer hands (i, q_cmd, q_meas, phase) to the hooks on every tick; the recorder writes it into joints.jsonl."""
+    from real.phases import PHASES
+    n = 100
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.linspace(0, 0.3, n)
+    traj[:, 5] = 0.6
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * 40 + ["approach"] * 60
+    seen = []
+    d = MockDriver(traj[0], lag=1.0)
+    r = make(d)
+    r.hooks.append(lambda kind, x: seen.append(x) if kind == "tick" else None)
+    r.run(plan)
+    assert len(seen) == n and all(len(x) == 4 and x[3] in PHASES for x in seen)
+    assert {x[3] for x in seen} >= {"transit", "approach"}
+
+
+def test_plan_phases_synthetic_pick_and_place_covers_close_lift_carry_place_release_retreat():
+    from real.phases import plan_phases
+    n = 300
+    traj = np.zeros((n, 6))
+    z = np.concatenate([np.linspace(0.12, 0.02, 60), np.full(30, 0.02), np.linspace(0.02, 0.10, 40), np.full(40, 0.10), np.linspace(0.10, 0.02, 50), np.full(30, 0.02), np.linspace(0.02, 0.12, 50)])
+    traj[:, 1] = z                                                                   # the stub FK below reads the TCP height from joint 1
+    jaw = np.concatenate([np.full(60, 0.6), np.linspace(0.6, -0.17, 30), np.full(160, -0.17), np.linspace(-0.17, 0.6, 20), np.full(30, 0.6)])
+    traj[:, 5] = jaw
+    kinds = ["approach"] * 90 + ["carry"] * 120 + ["carry"] * 30 + ["retreat"] * 60
+    plan = plan_of(traj, ck=[(89, -0.17, "grasp pawn")])
+    plan.kinds = kinds
+    ph = plan_phases(plan, lambda q5: float(q5[1]))
+    got = set(ph)
+    assert {"approach", "descent", "close", "lift", "carry", "place", "release", "retreat"} <= got, got
+    assert ph[0] == "approach" and ph[-1] == "retreat"

@@ -122,6 +122,8 @@ def test_sag_compensation_removes_the_measured_hover_sag(rig, run, max_resid_mm)
     """The real tip hung 7-11 mm LOW at hover (shoulder / elbow sag under gravity at P 16). Where the plan holds still, FK(measured joints) vs FK(planned): the fitted pre-compensation predicts the sag to within
     a few mm (the second run was NOT used in the fit)."""
     import json
+    if not (ROOT / "runs" / run / "joints.jsonl").exists():
+        pytest.skip(f"needs the real-run log runs/{run}/joints.jsonl, which is not tracked in git")
     _, tw, _, _ = rig
     rows = [json.loads(l) for l in open(ROOT / "runs" / run / "joints.jsonl")]
     t = np.array([r["t"] for r in rows]); cmd = np.array([r["cmd"][:5] for r in rows]); meas = np.array([r["meas"][:5] for r in rows])
@@ -353,3 +355,14 @@ def test_plan_dataclass_field_order_keeps_positional_clear_m():
     names = [f.name for f in dataclasses.fields(Plan)]
     assert names[:9] == ["name", "traj", "dt", "checkpoints", "ok", "why", "result", "plan_s", "refined"]
     assert names[9] == "clear_m"
+
+
+def test_a_real_plan_is_tagged_with_every_phase_of_a_pick_and_place(rig):
+    """Phase tags on a real plan (g8f6 on the team's rig): transit, approach, descent, close, lift, carry, place, release and retreat all occur, in a sensible order (close before lift before carry)."""
+    from real.phases import plan_phases
+    s, tw, plan, _ = rig
+    ph = plan_phases(plan, lambda q5: float(tw.tcp_of(q5)[2]))
+    got = set(ph)
+    assert {"transit", "approach", "descent", "close", "lift", "carry", "release", "retreat"} <= got, got
+    first = {p: ph.index(p) for p in got}
+    assert first["close"] < first["lift"] < first["carry"] < first["release"], first

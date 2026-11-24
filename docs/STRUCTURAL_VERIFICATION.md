@@ -1,10 +1,13 @@
 # Structural verification of the long-arm SO-101 (issue [#53](https://github.com/flhkl1/chess-bot/issues/53), PR [#54](https://github.com/flhkl1/chess-bot/pull/54))
 
-Question: with real statics / FEA software, is the long-arm SO-101 (follower and leader) **stable** and are the **stresses acceptable everywhere**? Final point studied: upper arm +140 mm (plate 282.2 mm), forearm +150 mm (plate 280.7 mm), 57 mm squares, shoulder spring 0.302 N/mm / 70 mm free length (the earlier +125/+125 point was bracketed as a cross-check). Simulation does not replace a physical test: the last section is the test plan.
+> **STATUS (2026-11-21): NOT FINAL, and ASA numbers are history.** The material is now PLA only on the Bambu X1C (user decision 2026-11-20). The FE tables below were computed with PLA constants of 3200 MPa (the Bambu PLA Basic data sheet says 2680 / 2160 MPa: sag +19%) and the pocket-wall heat limit has become a hard gate of **45 C** (test T7 in `docs/USER_CHECKLIST.md`, no ASA fallback). The PLA recompute (masses, FE with interlayer strength, creep under the spring preload, heat, spring sizing) is open: **#136**, tracked in **#138**. The base-joint rows that assumed bolts through base slots are superseded (the stock base has no slots; the C-clamp hold-down is in `docs/ANTI_TIP.md`). "PASS" below means "passed with the stated, now outdated inputs".
+
+
+Question: with real statics / FEA software, is the long-arm SO-101 (follower and leader) **stable** and are the **stresses acceptable everywhere**? Point studied: upper arm +140 mm (plate 282.2 mm), forearm +150 mm (plate 280.7 mm), 57 mm squares, shoulder spring 0.302 N/mm / 70 mm free length (the earlier +125/+125 point was bracketed as a cross-check). Simulation does not replace a physical test: the last section is the test plan.
 
 > **User decision (follow-up PR #74, #71): the LEADER arm stays STOCK** (`docs/LEADER_STOCK.md`). Every long-leader result below (rows 10, 10b, 11, 11b, 11c, the standing-printed yoke pieces, the leader hand-force and yank cases in the stability tables) is kept as an **archived alternative** and is NOT part of the verdict for the system as built. The follower rows are unchanged.
 
-## Final PASS / FAIL / PENDING (SF = safety factor; targets 3 sustained, 2 transient, 1.5 base fault)
+## PASS / FAIL / PENDING (not final: see the status box) (SF = safety factor; targets 3 sustained, 2 transient, 1.5 base fault)
 
 | # | check | SF found (target) | status |
 |---|---|---|---|
@@ -166,7 +169,7 @@ Two robots facing each other on one 900 x 600 x 18 mm sheet (5.8 kg + 1.5 kg boa
 
 * PLA 1-year creep rupture is about 35% of the short-term strength at 23 C (15.7 MPa) and about 20% at 45 C (9 MPa); the sustained stresses are 1.2-1.8 MPa in the plates and 2.7 MPa in the spring post, so creep of the plates is not an issue; the **ear root** (sharp corner, 3 MPa hot spot) and the **splice preload** (about 50% lost to relaxation within weeks) are the creep items. Static sag from creep of the links: below 10% of the elastic 3.3 mm over a year at these stress levels.
 * Fatigue: a pick-and-place cycle swings the shoulder torque by <= 1.2 N.m (stress amplitude <= 2.5 MPa, 1e6 cycles allowable about 13.5 MPa): not an issue.
-* Heat: a servo case reaches 60-70 C near stall, PLA softens at 55-60 C; the shoulder servo holds about 45% of stall continuously with the spring. The pocket walls and horn prongs touch the servo: **log the servo temperature and the pocket-wall temperature in the test plan**; PETG or ASA for those two plates only if the wall exceeds 50 C.
+* Heat: a servo case reaches 60-70 C near stall, PLA softens at 55-60 C; the shoulder servo holds about 45% of stall continuously with the spring. The pocket walls and horn prongs touch the servo: **log the servo temperature and the pocket-wall temperature in the test plan**; with PLA as the only material the wall must stay below 45 C (T7): a failed T7 stops the arm, it is not fixed by another plastic.
 
 ## 7. Recommendations
 
@@ -188,7 +191,7 @@ Predictions below come from the FE / hand beams so the test is a comparison, not
 4. **Spring:** weigh the spring rate (hang masses: 0.302 N/mm expected, the Amazon spring has no published rate) and run 24 h at the hard-stop length 173 mm (31 N) with the ear: no creep of the ear, no crack at the root.
 5. **Base:** screw the plate with 4 corner screws, pull the TCP with a 50 N spring scale up and sideways: no lift-off; then try the 2 rear clamps to see them fail (should lift at about 15-20 N).
 6. **Backlash and repeatability:** a dial indicator at the TCP, drive each joint +-2 deg and read the deadband; place at all 64 squares twice with the king and measure with a ruler/camera; compare with the 13 mm / 7 mm budget.
-7. **Thermal:** thermocouple on the shoulder pocket wall and servo case during 20 min of pick-and-place at full speed; stop if the wall exceeds 50 C.
+7. **Thermal:** thermocouple on the shoulder pocket wall and servo case during 20 min of pick-and-place at full speed; STOP AT 45 C: the pocket wall must stay below 45 C (T7, hard gate; PLA only).
 8. **Splice (if built):** hang 2 kg at the pocket of the assembled link, re-torque after 24 h, measure the sag change and any rattle; apply +-5 N and read the dial gauge for slip.
 
 ## 9. Backlash measurement procedure (for the user on the real arm)
