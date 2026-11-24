@@ -49,17 +49,35 @@ def _play(kind, uci, aware, seed=4):
     pl.reset(b)
     pl.touch, pl.handled = {}, set()
     name = pl.sq2name[uci[:2]]
-    below = []                                            # INVARIANT: no piece ever more than 4 mm below the board surface (the jaws press a piece up to ~2.5 mm into it during a grasp, flat board too) or below the floor plane: a piece that tunnels through geometry fails loudly
+    below = []                                            # INVARIANT: no piece below the board surface by more than 1 mm at rest, or by more than 4 mm while the jaws squeeze it, or below the floor plane
+    press = {}                                            # fidelity metric: the deepest a piece was pressed into the surface while squeezed, mm (a soft-contact artifact; tighten solref/solimp/margin, not this test)
 
-    def _watch(srv, _n=[0]):
+    def _squeezed(n):
+        d, bid = w.d, w.bid[n]
+        for i in range(d.ncon):
+            c = d.contact[i]
+            b1, b2 = int(w.m.geom_bodyid[c.geom1]), int(w.m.geom_bodyid[c.geom2])
+            if bid in (b1, b2):
+                o = b2 if b1 == bid else b1
+                if w.m.body(o).name.startswith("r") and "_" in w.m.body(o).name:      # an arm body (r0_..., r1_...), not the board / floor / another piece
+                    return True
+        return False
+
+    def _watch(srv, _n=[0], final=False):
         _n[0] += 1
-        if _n[0] % 5 or below:
+        if (_n[0] % 5 and not final) or below:
             return
         for n in w.names:
             q = w.pos(n)
             on = L.square_of_xy(q[:2])
-            if q[2] < -0.0005 or (on and q[2] < L.top_at(q[:2]) - 0.004 and w.where.get(n, ("",))[0] != "off"):
-                below.append(f"{n} base z {q[2] * 1000:.1f} mm at {on or 'off-board'} (surface {L.top_at(q[:2]) * 1000:.1f} mm) t={srv.d.time:.2f}")
+            if w.where.get(n, ("",))[0] == "off":
+                continue
+            depth = (L.top_at(q[:2]) - q[2]) * 1000 if on else -q[2] * 1000
+            sq_ = depth > 1.0 and _squeezed(n)
+            if sq_:
+                press[n] = max(press.get(n, 0.0), depth)
+            if q[2] < -0.0005 or (on and depth > (4.0 if sq_ else 1.0)):
+                below.append(f"{n} base z {q[2] * 1000:.1f} mm at {on or 'off-board'} (surface {L.top_at(q[:2]) * 1000:.1f} mm, depth {depth:.1f} mm, {'squeezed' if sq_ else 'at rest'}) t={srv.d.time:.2f}")
                 return
 
     mos[1].srv.hooks.append(_watch)
@@ -72,13 +90,14 @@ def _play(kind, uci, aware, seed=4):
         touches = {k: v for k, v in r.touches.items() if v > 0}
     except Exception as e:                                # a planner Fail on the flat control is the point
         ok, why, touches = False, ("exception", repr(e)[:120]), {}
+    _watch(mos[1].srv, final=True)                        # the end of the play: everything at rest
     p = w.pos(name)
     tgt = L.square_xy(uci[2:])
     import gc
     gc.collect()                                          # a world is ~300 MB and is not freed without it (sim-tests' leak audit)
     if not ok:
         print(f"--- planner log tail ({kind} {uci} aware={aware}) ---\n" + "\n".join(l[:220] for l in logs[-30:]))
-    return dict(below=below, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
+    return dict(below=below, press_mm={k: round(v, 1) for k, v in press.items()}, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
 
 
 @pytest.mark.parametrize("uci", MOVES)
