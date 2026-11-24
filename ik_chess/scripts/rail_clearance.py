@@ -25,14 +25,14 @@ import matrix_check as MC  # noqa: E402
 from ik_chess import arm as A  # noqa: E402
 from ik_chess.geometry import PIECE_SETS  # noqa: E402
 
-GAPB = float(os.environ.get("RAIL_GAP_BOARDS", "0.050"))                 # clear gap between boards (0.050; 0.070 for a DGT 3000)
+GAPB = float(os.environ.get("RAIL_GAP_BOARDS", "0.070"))                 # clear gap between boards (0.050; 0.070 for a DGT 3000)
 PITCH = 0.506 + GAPB
-BAR = dict(w=0.0413, h=0.0413, xc=0.253 + GAPB / 2)
+BAR = dict(w=0.0413, h=float(os.environ.get("RAIL_BAR_H", "0.0413")), xc=0.253 + GAPB / 2)      # strut height: 0.0413 (square) or 0.0206 (half-height channel)
 CLAMP = dict(w=0.040, h=0.020, depth=0.060)             # clamps mounted screw-down (under the table lip): 20 mm above the bar
 CLOCKS = {                      # real clocks: (long axis across the table, short axis along the rail, height) in m; sources in docs/SIMUL_RAIL.md section 3e
     "dgt1001": (0.155, 0.060, 0.042), "dgt3000": (0.166, 0.114, 0.065), "compact": (0.140, 0.087, 0.050), "sim": (0.100, 0.040, 0.035),
 }
-_ck = CLOCKS[os.environ.get("RAIL_CLOCK", "dgt1001")]
+_ck = CLOCKS[os.environ.get("RAIL_CLOCK", "dgt3000")]
 CLOCK = dict(long=_ck[0], short=_ck[1], h=_ck[2], y0_R=0.250 - 0.160, dv0_B=0.090)         # R: clock starts 250 mm from the near edge (plate front at 220); B: starts 90 mm from the seam
 CLOCK["y_R"] = CLOCK["y0_R"] + CLOCK["long"] / 2
 CLOCK["dv_B"] = CLOCK["dv0_B"] + CLOCK["long"] / 2
@@ -215,6 +215,8 @@ def main():
         try:
             who = "w" if L.robot_white[0] else "b"
             mo.at_home = False                                          # the imaging 'ready pose' table has no entry for this layout: press from the current (home) pose
+            w.reset_arms()                                              # arm at the home pose (MC.build leaves it at q = 0)
+            mo.at_home = False
             plog = []
             mo.log = lambda *aa, **kk: plog.append(" ".join(str(x) for x in aa))
             press["q_now_before"] = [round(float(x), 3) for x in mo.q_now()[:6]]

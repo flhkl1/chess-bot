@@ -22,9 +22,9 @@
  "boards": [
   {
    "index": 0,
-   "centre_x": 385.2,
-   "x_left": 132.2,
-   "x_right": 638.2,
+   "centre_x": 355.2,
+   "x_left": 102.2,
+   "x_right": 608.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -35,9 +35,9 @@
   },
   {
    "index": 1,
-   "centre_x": 941.2,
-   "x_left": 688.2,
-   "x_right": 1194.2,
+   "centre_x": 931.2,
+   "x_left": 678.2,
+   "x_right": 1184.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -48,9 +48,9 @@
   },
   {
    "index": 2,
-   "centre_x": 1497.2,
-   "x_left": 1244.2,
-   "x_right": 1750.2,
+   "centre_x": 1507.2,
+   "x_left": 1254.2,
+   "x_right": 1760.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -61,9 +61,9 @@
   },
   {
    "index": 3,
-   "centre_x": 2053.2,
-   "x_left": 1800.2,
-   "x_right": 2306.2,
+   "centre_x": 2083.2,
+   "x_left": 1830.2,
+   "x_right": 2336.2,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -74,9 +74,9 @@
   },
   {
    "index": 4,
-   "centre_x": 2823.6,
-   "x_left": 2570.6,
-   "x_right": 3076.6,
+   "centre_x": 2793.6,
+   "x_left": 2540.6,
+   "x_right": 3046.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -87,9 +87,9 @@
   },
   {
    "index": 5,
-   "centre_x": 3379.6,
-   "x_left": 3126.6,
-   "x_right": 3632.6,
+   "centre_x": 3369.6,
+   "x_left": 3116.6,
+   "x_right": 3622.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -100,9 +100,9 @@
   },
   {
    "index": 6,
-   "centre_x": 3935.6,
-   "x_left": 3682.6,
-   "x_right": 4188.6,
+   "centre_x": 3945.6,
+   "x_left": 3692.6,
+   "x_right": 4198.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -113,9 +113,9 @@
   },
   {
    "index": 7,
-   "centre_x": 4491.6,
-   "x_left": 4238.6,
-   "x_right": 4744.6,
+   "centre_x": 4521.6,
+   "x_left": 4268.6,
+   "x_right": 4774.6,
    "y_near": 235.0,
    "y_far": 741.0,
    "top_z": 757.0,
@@ -128,56 +128,56 @@
  "carriage_stops": [
   {
    "board": 0,
-   "x": 385.2,
+   "x": 355.2,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 1,
-   "x": 941.2,
+   "x": 931.2,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 2,
-   "x": 1497.2,
+   "x": 1507.2,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 3,
-   "x": 2053.2,
+   "x": 2083.2,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 4,
-   "x": 2823.6,
+   "x": 2793.6,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 5,
-   "x": 3379.6,
+   "x": 3369.6,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 6,
-   "x": 3935.6,
+   "x": 3945.6,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
   },
   {
    "board": 7,
-   "x": 4491.6,
+   "x": 4521.6,
    "y": 160.0,
    "base_yaw_deg": 0.0,
    "note": "one stop per board, pan axis at the board centre"
@@ -185,7 +185,7 @@
  ],
  "cross_bars": [
   {
-   "x_centre": 107.2,
+   "x_centre": 67.2,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -211,7 +211,7 @@
    ]
   },
   {
-   "x_centre": 663.2,
+   "x_centre": 643.2,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -263,7 +263,7 @@
    ]
   },
   {
-   "x_centre": 1775.2,
+   "x_centre": 1795.2,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -289,7 +289,7 @@
    ]
   },
   {
-   "x_centre": 2331.2,
+   "x_centre": 2371.2,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -315,7 +315,7 @@
    ]
   },
   {
-   "x_centre": 2545.6,
+   "x_centre": 2505.6,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -341,7 +341,7 @@
    ]
   },
   {
-   "x_centre": 3101.6,
+   "x_centre": 3081.6,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -393,7 +393,7 @@
    ]
   },
   {
-   "x_centre": 4213.6,
+   "x_centre": 4233.6,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -419,7 +419,7 @@
    ]
   },
   {
-   "x_centre": 4769.6,
+   "x_centre": 4809.6,
    "y0": 0.0,
    "y1": 762.0,
    "z0": 737.0,
@@ -473,18 +473,18 @@
    140.0,
    180.0
   ],
-  "x0": 235.2,
-  "x1": 4735.2,
+  "x0": 205.2,
+  "x1": 4705.2,
   "z0": 818.3,
   "z1": 828.3,
   "joints_x_line_a": [
-   1735.2,
-   3235.2
+   1705.2,
+   3205.2
   ],
   "joints_x_line_b": [
-   985.2,
-   2485.2,
-   3985.2
+   955.2,
+   2455.2,
+   3955.2
   ]
  },
  "carriage": {
@@ -585,45 +585,45 @@
  },
  "end_switches": [
   {
-   "x": 215.2,
+   "x": 185.2,
    "y": 120.0
   },
   {
-   "x": 4661.6,
+   "x": 4691.6,
    "y": 120.0
   }
  ],
  "clocks": [
   {
    "board": 0,
-   "x": 663.2,
-   "y": 327.5,
+   "x": 643.2,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
-    663.2,
+    643.2,
     282.0
    ],
    "opponent_button_xy": [
-    663.2,
-    373.0
+    643.2,
+    384.0
    ],
    "pressed_from_stop": 0,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 1,
    "x": 1219.2,
-   "y": 327.5,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
@@ -633,85 +633,85 @@
    ],
    "opponent_button_xy": [
     1219.2,
-    373.0
+    384.0
    ],
    "pressed_from_stop": 1,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 2,
-   "x": 1775.2,
-   "y": 327.5,
+   "x": 1795.2,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
-    1775.2,
+    1795.2,
     282.0
    ],
    "opponent_button_xy": [
-    1775.2,
-    373.0
+    1795.2,
+    384.0
    ],
    "pressed_from_stop": 2,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 3,
-   "x": 2331.2,
-   "y": 327.5,
+   "x": 2371.2,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
-    2331.2,
+    2371.2,
     282.0
    ],
    "opponent_button_xy": [
-    2331.2,
-    373.0
+    2371.2,
+    384.0
    ],
    "pressed_from_stop": 3,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 4,
-   "x": 3101.6,
-   "y": 327.5,
+   "x": 3081.6,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
-    3101.6,
+    3081.6,
     282.0
    ],
    "opponent_button_xy": [
-    3101.6,
-    373.0
+    3081.6,
+    384.0
    ],
    "pressed_from_stop": 4,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 5,
    "x": 3657.6,
-   "y": 327.5,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
@@ -721,59 +721,59 @@
    ],
    "opponent_button_xy": [
     3657.6,
-    373.0
+    384.0
    ],
    "pressed_from_stop": 5,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 6,
-   "x": 4213.6,
-   "y": 327.5,
+   "x": 4233.6,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
-    4213.6,
+    4233.6,
     282.0
    ],
    "opponent_button_xy": [
-    4213.6,
-    373.0
+    4233.6,
+    384.0
    ],
    "pressed_from_stop": 6,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   },
   {
    "board": 7,
-   "x": 4769.6,
-   "y": 327.5,
+   "x": 4809.6,
+   "y": 333.0,
    "size_mm": [
-    60.0,
-    155.0,
-    42.0
+    114.0,
+    166.0,
+    65.0
    ],
    "long_axis": "Y",
    "z0": 778.3,
    "robot_button_xy": [
-    4769.6,
+    4809.6,
     282.0
    ],
    "opponent_button_xy": [
-    4769.6,
-    373.0
+    4809.6,
+    384.0
    ],
    "pressed_from_stop": 7,
-   "note": "DGT 1001 on the strut to the board's +X side; the robot end is the end nearer the near table edge"
+   "note": "clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"
   }
  ],
  "ballast": "one 25 lb sandbag per table under the centre line; rubber pads under the legs",
  "clamps_total": 20,
- "stroke_mm": 4106.4,
+ "stroke_mm": 4166.4,
  "heights_z": {
   "table_top": 737.0,
   "strut_top": 778.3,
@@ -788,16 +788,16 @@
   "plate_underside": 834.3
  },
  "clock_model": {
-  "recommended": "DGT 1001 universal game timer",
-  "long": 155.0,
-  "short": 60.0,
-  "height": 42.0,
+  "recommended": "DGT 3000 (design clock: the largest common club clock; smaller clocks fit too)",
+  "long": 166.0,
+  "short": 114.0,
+  "height": 65.0,
   "rests_on": "strut top (z=778.3)",
-  "top_z": 820.3,
-  "button_top_z": 825.3,
+  "top_z": 843.3,
+  "button_top_z": 848.3,
   "buttons": "two push buttons, 32 mm in from each end of the long axis",
   "robot_button": "the end nearer the robot",
-  "overhang_beyond_board_edge_mm": 5.0,
+  "overhang_beyond_board_edge_mm": 22.0,
   "alternatives": {
    "DGT 1001 universal game timer": {
     "long": 155.0,
@@ -821,7 +821,7 @@
     "source": "Amazon B0HKM74HXX listing dimensions"
    }
   },
-  "note": "the DGT 3000 (114 mm wide) needs board gaps of at least 70 mm: its overhang over the board border would otherwise reach the playing area"
+  "note": "design clock = DGT 3000 (114 mm wide): needs board gaps of at least 70 mm so its overhang over the 25 mm border stays out of the playing area; a DGT 1001 (60 mm wide) would fit 50 mm gaps"
  },
  "strut": {
   "size_mm": [

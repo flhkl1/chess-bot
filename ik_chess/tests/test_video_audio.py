@@ -93,3 +93,15 @@ def test_caption_legible_without_a_box():
         assert (img[far] == np.array(bg)).all(), "no box: nothing may change away from the text"
         lf, lr = _lum(img[fill]).mean(), np.median(_lum(img[ring]))
         assert (lf + 0.05) / (lr + 0.05) >= 7, (name, lf, lr)
+
+
+def test_videos_are_silent_by_default():
+    """User rule (2026-11-22): demo videos are SILENT unless audio is asked for: no music, no sound effects. The options stay available, off by default."""
+    import inspect
+    from pathlib import Path
+
+    from ik_chess.record import render_trace
+    d = {k: v.default for k, v in inspect.signature(render_trace).parameters.items()}
+    assert d["audio"] is False and d["music"] is False and d["effects"] is False
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "real_highlights.py").read_text()
+    assert 'spec.get("audio", False)' in src, "real_highlights must be silent unless the spec says audio: true"

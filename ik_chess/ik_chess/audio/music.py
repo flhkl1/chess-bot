@@ -222,6 +222,47 @@ def bed(duration, start_track=0):
     return out
 
 
+def _decode(path):
+    """Any audio file -> float32 (n, 2) at 48 kHz via ffmpeg."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ar", str(SR), "-ac", "2", "-"], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).reshape(-1, 2).copy()
+
+
+def bed_from_files(paths, duration, lufs=-22.0, xfade=5.0, fade_in=2.0, fade_out=3.0):
+    """Music bed from real recordings (licensed files listed in audio/CREDITS.md): each file is normalised to `lufs`, the list is cycled with
+    equal-power crossfades of `xfade` s, no abrupt loops; `fade_in` / `fade_out` at the ends. A file that is longer than the video just plays."""
+    n = int(duration * SR)
+    out = np.zeros((n + 1, 2), np.float32)
+    xf = int(xfade * SR)
+    pos, k = 0, 0
+    tracks = []
+    for p in paths:
+        x = _decode(p)
+        tracks.append(x * np.float32(10 ** ((lufs - lufs_of(x)) / 20)))
+    while pos < n:
+        x = tracks[k % len(tracks)].copy()
+        m = min(xf, len(x) // 3)
+        if pos > 0:
+            x[:m] *= np.sin(np.linspace(0, np.pi / 2, m))[:, None]
+        if pos + len(x) < n:                      # more music follows: crossfade out; otherwise the track simply ends (faded below)
+            x[-m:] *= np.cos(np.linspace(0, np.pi / 2, m))[:, None]
+        e = min(len(x), n + 1 - pos)
+        out[pos:pos + e] += x[:e]
+        pos += len(x) - m
+        k += 1
+    out = out[:n]
+    fi = min(n, int(fade_in * SR))
+    out[:fi] *= np.linspace(0, 1, fi)[:, None]
+    end = min(n, max(len(tracks[0]), 1) if len(tracks) == 1 and len(tracks[0]) < n else n)   # a single short track fades out where it ends
+    fo = min(end, int(fade_out * SR))
+    out[end - fo:end] *= np.linspace(1, 0, fo)[:, None]
+    out[end:] = 0
+    return out
+
+
+lufs_of = lufs
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["build"]:
         print(json.dumps(build(force="--force" in sys.argv), indent=1))
