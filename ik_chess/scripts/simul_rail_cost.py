@@ -30,7 +30,20 @@ ITEMS = {
     "printed PLA parts": (1, 3, 3, 3, "quantity = USD"),
     "chess clocks": (0, 8, 8, 8, "NOT COUNTED: the user owns clocks"),
 }
+# B-wood (the user's own wooden table, beam screwed into it, no struts/clamps/feet/sandbags): quantities per item (items not listed: 0)
+BW_QTY = {"MGN15 1500 mm rail + block kit": 4, "4080 T-slot 1500 mm": 2, "T-nut / bolt kits (M8 and M3)": 1, "18 mm plywood carriage plate": 1, "NEMA17 motor": 1, "SKR Mini E3 V3": 1, "GT2 pulley pack": 1, "GT2 idler pack": 1,
+          "GT2 belt 5 m kit": 1, "KW12-3 switches": 1, "drag chain 15x30 1 m": 2, "24 V 10 A supply": 1, "USB 2.0 active repeater cable 10 m": 1, "hardware store misc (pads, angle shelf, screws, fuses)": 40, "printed PLA parts": 3,
+          "wooden table: 3/4 in plywood 4x8 ($68.98 HD snapshot), 9 x 2x4x8 ($3.72), screws, glue, feet": 1}
+WOOD_TABLE = 128
 TABLES = {"two new Lifetime 8 ft": 300, "two Craigslist 8 ft": 90}
+
+
+def totals_bwood():
+    tot = 0.0
+    for k, q in BW_QTY.items():
+        p = ITEMS[k][0] if k in ITEMS else WOOD_TABLE
+        tot += p * q
+    return round(tot), round(tot - WOOD_TABLE)
 
 
 def totals():
@@ -68,4 +81,5 @@ def savings():
 
 if __name__ == "__main__":
     print(json.dumps(totals(), indent=1))
+    print("B-wood total, without the table:", totals_bwood()[1], "with the table:", totals_bwood()[0])
     print(json.dumps(savings(), indent=1))
