@@ -13,13 +13,14 @@ from ik_chess.motion import Skills
 from ik_chess.player import Player
 from ik_chess.world import SimWorld
 
-MOVES = {"e2e4": "e2e4", "g1f3": "g1f3", "d2d4": "d2d4", "b1c3": "b1c3", "e7e5": "e7e5"}
+MOVES = {"e2e4": "e2e4", "g1f3": "g1f3", "d2d4": "d2d4", "b1c3": "b1c3", "e7e5": "e7e5", "b8c6": "b8c6", "g8f6": "g8f6"}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("arm"); ap.add_argument("raise_mm", type=float); ap.add_argument("--moves", default="e2e4,g1f3,d2d4")
+    ap.add_argument("arm"); ap.add_argument("raise_mm", type=float); ap.add_argument("--moves", default="")
     a = ap.parse_args()
+    a.moves = a.moves or ("e7e5,b8c6,g8f6" if a.arm == "stock" else "e2e4,g1f3,d2d4")
     for mv in a.moves.split(","):
         b = chess.Board()
         t0 = time.time()
@@ -32,7 +33,7 @@ def main():
             cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
             cfg.setup["arm_raise"] = a.raise_mm * 1e-3
             s_ = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *x, **k: None)
-            bd = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1") if mv == "e7e5" else chess.Board(chess.STARTING_FEN)
+            bd = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")        # the stock rig plays Black
             try:
                 plan = s_.twin.plan_move(bd, chess.Move.from_uci(MOVES[mv]), s_._sim_q.copy(), None)
                 ok, phase, why = bool(plan.ok), "", str(plan.why)[:160]
