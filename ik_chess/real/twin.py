@@ -80,9 +80,38 @@ def clearance_lines(plan):
     out = [f"  clearance: closest approach to a neighbour {c['min_mm']:.2f} mm in the {c['kind']} (per kind: " + ", ".join(f"{k} {v:.1f}" for k, v in c["by_kind"].items()) + f"; target {c['target_mm']:g} mm)"]
     for a in c["alternatives"]:
         out.append(f"  clearance search {a['kind']} {a['piece']}: default {a['tried'][0]['nb_mm']} mm -> {a['nb_mm']} mm with '{a['chosen']}' (tried: " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in a["tried"][1:]) + ")")
+    v = c.get("verified")
+    if v:
+        out.append(f"  clearance search verified on the executed stream: kept the {v['kept']} plan ({v['why']}); searched {v['searched_mm']} mm, plain {v['plain_mm']} mm")
     if c["min_mm"] < c["target_mm"]:
         out.append(f"  WARNING clearance {c['min_mm']:.2f} mm < {c['target_mm']:g} mm in the {c['kind']}: planned anyway (log only); the arm's tracking error is millimetres")
     return out
+
+
+def choose_not_worse(searched, plain, measure_fn, target_mm=CLEARANCE_TARGET_MM, slack_mm=0.05):
+    """#232: the clearance search improves a grasp or put-down locally; the rest of the move (carry, release, retreat) follows from it and can come out closer to a piece than the plain plan
+    (game 1 O-O: 3.91 mm to 0.74 mm at the release). Keep the searched plan only if, measured planner-independently on every tick of the executed stream, its closest approach is not smaller than
+    the plain plan's overall AND in every phase it does not fall below min(the plain plan's closest approach in that phase, target). Otherwise keep the plain plan. A searched plan that does not plan
+    at all never replaces a plain one that does. `measure_fn(plan) -> dict(non_min_mm, non_by_phase)`; the choice is recorded in plan.clearance['verified']."""
+    if not searched.ok or not len(searched.traj):
+        chosen, why, m0, m1 = plain, "the searched plan did not plan", None, None
+    elif not plain.ok or not len(plain.traj):
+        chosen, why, m0, m1 = searched, "the plain plan did not plan", None, None
+    else:
+        m1, m0 = measure_fn(searched), measure_fn(plain)
+        worse = [ph for ph, v in m0["non_by_phase"].items() if m1["non_by_phase"].get(ph, 1e9) < min(v, target_mm) - slack_mm]
+        if m1["non_min_mm"] >= m0["non_min_mm"] - slack_mm and not worse:
+            chosen, why = searched, "not worse in any phase"
+        else:
+            chosen, why = plain, f"the search made {'phase ' + ', '.join(worse) if worse else 'the closest approach'} worse"
+    c = dict(chosen.clearance or {})
+    c["verified"] = dict(kept="searched" if chosen is searched else "plain", why=why, searched_mm=None if m1 is None else m1["non_min_mm"], plain_mm=None if m0 is None else m0["non_min_mm"],
+                         searched_by_phase=None if m1 is None else m1["non_by_phase"], plain_by_phase=None if m0 is None else m0["non_by_phase"])
+    if chosen is plain:
+        c["alternatives"] = []                   # nothing the search found is in the plan that runs
+        c["rejected_alternatives"] = (searched.clearance or {}).get("alternatives", [])
+    chosen.clearance = c
+    return chosen
 
 
 class RecSkills(Skills):
@@ -534,9 +563,18 @@ class Twin:
         return self._finish("jog", t0)
 
 
-def _plan_move_scoped(self, *a, **k):
+def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
     with self._own_jaw_mu():
-        return self._plan_move_impl(*a, **k)
+        plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
+        if self.mo.clear_search and (not plan.ok or (plan.clearance or {}).get("alternatives")):      # the clearance search changed this plan: never ship it unless it is NOT WORSE than the plain plan (#232)
+            from .clr_measure import measure
+            self.mo.clear_search = False
+            try:
+                base = self._plan_move_impl(board, mv, q_start, offsets, clock)
+            finally:
+                self.mo.clear_search = True
+            plan = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+        return plan
 
 
 Twin.plan_move = _plan_move_scoped

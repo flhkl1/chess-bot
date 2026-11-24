@@ -141,3 +141,57 @@ def test_the_plan_is_scored_with_the_housing_as_a_plain_minimum_and_the_veto_is_
     nb = s._plan_nb("grasp", "pd7", dict(qs=[0], g_open=0.5))
     assert nb == 0.0031 and seen == [M.MOUNT_REACH] and s.cl.housing_veto == M.HOUSING_VETO
     assert s._plan_nb("grasp", "pd7", dict(qs=[0], g_open=0.5, blocked=True)) < -9.0 and s._plan_nb("place", "pd7", None) == -1.0
+
+
+# ---- the search must never make a move worse than the plain plan (#232, coordinator's gate) -------------------------------------------------
+def _p(ok=True, alts=1):
+    return SimpleNamespace(ok=ok, traj=np.zeros((4, 6)) if ok else np.zeros((0, 6)), clearance=dict(min_mm=3.0, kind="carry", by_kind={}, target_mm=5.0, alternatives=[dict()] * alts))
+
+
+def _m(mm, **phases):
+    return dict(non_min_mm=mm, non_by_phase=phases or dict(descent=mm))
+
+
+def _choose(searched, plain, ms, mp):
+    from real.twin import choose_not_worse
+    return choose_not_worse(searched, plain, lambda p: ms if p is searched else mp)
+
+
+def test_game1_oo_regression_is_rejected():
+    """game 1 O-O: plain 3.91 mm at the release, searched 0.74 mm there: the plain plan runs."""
+    s, p = _p(), _p()
+    out = _choose(s, p, _m(0.74, release=0.74, descent=6.0), _m(3.91, release=3.91, descent=3.9))
+    assert out is p and out.clearance["verified"]["kept"] == "plain" and out.clearance["alternatives"] == [] and out.clearance["rejected_alternatives"]
+    assert out.clearance["verified"]["searched_mm"] == 0.74 and out.clearance["verified"]["plain_mm"] == 3.91
+
+
+def test_an_improvement_everywhere_is_kept():
+    s, p = _p(), _p()
+    out = _choose(s, p, _m(2.98, descent=2.98, retreat=9.0), _m(1.63, descent=1.63, retreat=9.0))
+    assert out is s and out.clearance["verified"]["kept"] == "searched"
+
+
+def test_a_better_overall_minimum_with_a_phase_that_got_worse_under_the_target_is_rejected():
+    s, p = _p(), _p()
+    out = _choose(s, p, _m(2.0, descent=2.5, release=2.0), _m(1.9, descent=1.9, release=4.5))
+    assert out is p, "the release fell from 4.5 to 2.0 mm (both under the 5 mm target): worse in that phase"
+
+
+def test_a_phase_that_stays_above_the_target_may_change():
+    s, p = _p(), _p()
+    out = _choose(s, p, _m(4.0, descent=4.0, retreat=5.2), _m(1.9, descent=1.9, retreat=30.0))
+    assert out is s
+
+
+def test_the_searched_plan_never_replaces_a_plain_plan_it_cannot_match():
+    s, p = _p(ok=False), _p()
+    assert _choose(s, p, None, _m(2.0)) is p
+    s2, p2 = _p(), _p(ok=False)
+    assert _choose(s2, p2, _m(2.0), None) is s2
+
+
+def test_equal_clearance_keeps_the_searched_plan_only_within_the_measurement_noise():
+    s, p = _p(), _p()
+    assert _choose(s, p, _m(1.60), _m(1.63)) is s
+    s, p = _p(), _p()
+    assert _choose(s, p, _m(1.50), _m(1.63)) is p
