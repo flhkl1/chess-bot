@@ -2,11 +2,13 @@
 
 ## Start here (2026-11-23)
 
+**DECISION 2026-11-23, about 21:00 (user: "simul: yes"): lean B-wood, wheels bench-tested first.** The plan is the lean B-wood (own wooden table, 2040 V-slot beams, V-wheels, the arm's own servo bus as the drive). **Phase 1 is the wheel bench test (section 3h: kit about $40-65, 30 minutes, household tools); nothing else is bought until it passes.** If it fails, the same beams take MGN15H rails (+$240). Correction found while writing the test: wheels on top need a hold-down (pre-loaded wheels on the inner faces); the kit is 12 wheels. Layout for renders: `hardware/simul_rail/layout_Bwood_lean.json`.
+
 **All dollar figures below are my guesses** (Amazon blocks price reads here; only the strut at $35.57 and the table prices are listing snapshots). Per-line estimates are in section 12 and `ik_chess/scripts/simul_rail_cost.py`; nothing is ordered.
 
 | variant | what it is | est. total, Craigslist tables / new tables |
 |---|---|---|
-| **B-wood LEAN (conditional: V-wheels and the arm's own servo bus)** | the same table and boards, V-slot beams with V-wheels instead of MGN15 rails, **one STS3215 servo on the arm's bus** drives the belt (no NEMA17, SKR board or 24 V supply), a loose cable loop instead of the drag chain; **only if a 30-minute bench test of the wheel carriage passes (10 N.m about the rail axis, tip shift under 0.5 mm, no lift-off)**; if it fails, add MGN15 rails (+$240) | **about $340 including the $99 table** (guess; line items in section 3g) |
+| **B-wood LEAN (conditional: V-wheels and the arm's own servo bus)** | the same table and boards, V-slot beams with V-wheels instead of MGN15 rails, **one STS3215 servo on the arm's bus** drives the belt (no NEMA17, SKR board or 24 V supply), a loose cable loop instead of the drag chain; **only if a 30-minute bench test of the wheel carriage passes (10 N.m about the rail axis, tip shift under 0.5 mm, no lift-off)**; if it fails, add MGN15 rails (+$240) | **about $355 including the $99 table** (guess; line items in section 3g) |
 | **B-wood (new primary, your wooden table)** | two rows of 4 DIFFERENT boards facing on a table you build from 2x4s and a 4x8 sheet (48 x 96 in); one 4080 beam screwed into the top on the centre line, two MGN15 rails, the arm base along the rail; **plannable only after #220** | **about $700 including the table ($600 without)** with the recommended 15/32 plywood top (table about $99); $682 with OSB, $728 with 3/4 plywood, about $700 with a 2x4 plank top (guesses; the sheets and the $3.72 2x4 are Home Depot listing snapshots) |
 | **R, recommended** | one row of 8 on two 8 ft folding tables end to end; 4.8 m beam; twin MGN15 rails; 10 steel-strut cross-bars, 20 C-clamps | **about $1,400 / $1,610** (clocks not counted: you own them) |
 | **B, budget (NOT PLANNABLE TODAY, see below)** | two rows of 4 facing on the two tables side by side; about 2 m of rail (half the beam, rails, belt, chain); 5 cross-bars; plywood carriage plate; USB 2.0 repeater instead of the optical cable | **about $920 / $1,130** |
@@ -242,13 +244,13 @@ The grasp needs about 1 mm of TCP stability under swings (neighbour clearances o
 
 ## 3g. B-wood lean: wheels, the arm's own servo bus, a loose cable (why it was $700 and what $340 gives up)
 
-The $700 was: 4 MGN15 kits $280, drive and electronics $128 (NEMA17 $25, SKR board $35, 24 V supply $25, pulleys, belt, switches), chain $24, USB repeater $15, 4080 beam $70, T-nuts $30, misc $40, ply plate $10, table $99. Aluminium is cheap; the $280 for linear rails and the $128 for a stepper system are not. **Lean total about $340 (guess)**:
+The $700 was: 4 MGN15 kits $280, drive and electronics $128 (NEMA17 $25, SKR board $35, 24 V supply $25, pulleys, belt, switches), chain $24, USB repeater $15, 4080 beam $70, T-nuts $30, misc $40, ply plate $10, table $99. Aluminium is cheap; the $280 for linear rails and the $128 for a stepper system are not. **Lean total about $355 (guess; was $340 before the hold-down wheels)**:
 
 | line | USD (guess) | note |
 |---|---|---|
 | table, option C (15/32 plywood + 12 studs + hardware) | 99 | plywood $25-34 and studs $3.72 are Home Depot listing snapshots |
 | two V-slot 2040 beams, 2.4 m each (6 x 1 m pieces) | 70 | not sourced |
-| 8 dual-V Delrin wheels with eccentric spacers | 40 | the user's number; not sourced |
+| 12 V-wheels (8 top + 4 hold-down) with eccentric spacers | 55 | was 8 wheels $40; the hold-down needs 4 more (3h) |
 | carriage plate (plywood scrap) | 10 | |
 | STS3215 12 V servo as the drive | 25 | Amazon listing: one servo with a driver board $24.78 |
 | GT2 60T pulley, 2 idlers, 5 m belt, printed hub | 33 | |
@@ -256,7 +258,7 @@ The $700 was: 4 MGN15 kits $280, drive and electronics $128 (NEMA17 $25, SKR boa
 | T-nuts and bolts for the beams | 20 | |
 | hardware store misc | 25 | |
 | printed PLA parts | 3 | |
-| **total** | **about $340** | about $580 if the bench test fails and MGN15 rails are added (+$240) |
+| **total** | **about $355** | about $580 if the bench test fails and MGN15 rails are added (+$240) |
 
 Parts you may own already (noted, not counted): belts, pulleys, idlers, end-stop switches and spare steppers from your printers (could cut about $35); a 12 V supply with spare current.
 
@@ -265,7 +267,94 @@ Parts you may own already (noted, not counted): belts, pulleys, idlers, end-stop
 2. **Drive on the arm's own servo bus (saves about $70: no NEMA17, SKR, 24 V supply, switches).** One STS3215 (the arm's servo; 12 V, **stall 30 kg.cm = 2.94 N.m peak, rated 10 kg.cm = 0.98 N.m continuous, 2.7 A stall, 45 rpm no-load, 12-bit magnetic encoder 0.088 degrees, up to 253 servos on the bus**; from distributor listings, not the Feetech datasheet). With a **GT2 60T pulley (38.2 mm pitch diameter, 120 mm of belt per turn)**: belt speed **90 mm/s no-load, about 60-70 mm/s loaded**, so a 0.5 m hop takes 6-8 s (the arm's move is 80 s) and the whole 2.3 m stroke 25-40 s; a 20T pulley would give only 30 mm/s and is too slow. Force: **51 N continuous (rated), 154 N peak** at the pulley, against 4 N of acceleration force and the 50 N fault stall of the arm: enough, marginal for the fault only. **Resolution: 0.029 mm per encoder count**; the gearbox backlash (assumed 0.5-1 degree) is 0.17-0.33 mm at the belt, well inside the vision calibration. **Multi-turn:** 2.3 m is 19 turns; the encoder is single-turn, so the controller counts wraps in wheel mode (at most 0.75 turn/s, no ambiguity at 50 Hz) or uses the servo's multi-turn mode if it has one (the distributor pages do not confirm it by name: check the datasheet); **absolute position is lost at power-off**, so **home by a gentle stall against the end stop** (torque limit low, read the load) at start-up. **The Feetech bus and power can take a 7th servo:** the bus is half-duplex 1 Mbaud with 253 IDs; the arm's cable already travels with the carriage, so the 7th servo chains for free; the kit's 12 V 5 A supply carries the arm (all six servos never stall together) plus about 1-2 A peak for the carriage: **measure the supply sag on the first run and upgrade to 12 V 8-10 A (about $20, not counted) if it dips.** Costs: no brake (torque off, the carriage freewheels), the servo's overload protection can trip on a long stall, and the drive is slower than a stepper (0.09 m/s).
 3. **Loose cable loop instead of the drag chain (saves $24) and no USB repeater (saves $15).** The arm's bus cable, the wrist camera's USB cable and the 12 V line run from the carriage to the table end. With a 2.3 m stroke the slack needed is about 1.2 m each way: let the bundle hang in a loop **through the slot in the top and below the table (700 mm of free space under a 29 in table)**, held by a spiral wrap ($8, not counted). **No USB repeater if the existing camera cable is 3 m or longer and the camera is USB 2.0 (unverified); otherwise two 3 m USB 2.0 cables (included, $16).** Reliability: a free loop can snag on the frame and flexes the cable at the same spot every stroke; budget for replacing the camera cable once.
 
-So the lean B-wood costs about $340 and trades: roll stiffness (wheels: unproven, bench test needed), position loss at power-off (homing at start-up) and drive speed (0.09 m/s) against the $700 design. **Recommendation: build the table and beams first, do the bench test with the wheels ($40), and only then decide between wheels and rails.**
+So the lean B-wood costs about $355 and trades: roll stiffness (wheels: unproven, bench test needed), position loss at power-off (homing at start-up) and drive speed (0.09 m/s) against the $700 design. **Recommendation: build the table and beams first, do the bench test with the wheels ($40), and only then decide between wheels and rails.**
+
+## 3h. DECISION (2026-11-23, user: "simul: yes") and the plan: lean B-wood, wheel bench test first
+
+**Decision:** build the **lean B-wood** (own wooden table, two 2040 V-slot beams, V-wheel carriage, the arm's own STS3215 servo and a GT2 belt as the drive, loose cable loop). **The V-wheel bench test is the go / no-go**; if it fails the same beams take MGN15H rails (variant B-wood, about +$240). Nothing is bought, printed or cut until you do the test. All prices below are guesses unless marked "listing"; links come from web searches on 2026-11-23 and the prices were not readable, so check each page before you buy (especially the slot type, V-slot and not T-slot, and the 5 mm bore).
+
+**One correction to the earlier lean plan (read this).** Wheels that only sit on top of two beams have nothing holding the carriage down. The arm and carriage weigh about 37 N and the wheels are 45 mm from the centre, so one side lifts off above **37 N x 0.045 m = 1.7 N.m of roll moment**, and the arm's working moment is 9 N.m (15 N.m when it swings, 29 N.m at the extreme). Plain top wheels therefore cannot work; the design needs a hold-down. The cheapest one is **4 more wheels that run on the beams' inner faces and are pre-loaded by their eccentric spacers**, so the carriage is clamped between the two beams. The kit is 12 wheels (8 top + 4 hold-down), not 8. The bench test measures exactly this.
+
+### Phase 1: the test kit (about $40 if you reuse printer wheels, about $65 all new; nothing is printed)
+
+| item | what to buy | link (search result 2026-11-23) | USD (guess) | you may own it |
+|---|---|---|---|---|
+| 2 beams | 2 pcs 2040 V-slot, 600 mm, black anodised (the IXGNIJ 2-pack) | https://www.amazon.com/Aluminum-Extrusion-European-Standard-Anodized/dp/B08X4PB5GC | 15-20 | |
+| 12 V-wheels | 24 mm POM V-wheels with 625 bearings, **2 packs of 10** (Redrex 10-pack) **or** any 12 "Delrin dual V wheel" kits (OpenBuilds style, e.g. Maker Store USA) | https://www.amazon.com/clp/B07Q5WN3GK ; https://makerstore.cc/product/dual-v-wheel-kit-delrin/ | 20-25 (2 x 10) | **spare Ender 3 / printer wheels: yes, likely** (they are the same part) |
+| eccentric spacers | 20 pcs eccentric spacers, 5 mm bore, 6 mm high | https://www.amazon.com/Eccentric-Spacer-20Pcs-V-Wheel-Printer/dp/B0HJ2J7HKC | 7-9 | printer spares |
+| bolts | M5 x 30 screws with nylon-lock nuts (about 24 each), M5 washers | any M5 assortment kit | 8-10 | |
+| plate | scrap plywood or MDF, 12-18 mm, 300 x 110 mm, plus 2 offcuts of 2x4 for the hold-down blocks | Home Depot, or your 2x4 scraps | 0-12 | probably |
+| 7 mm drill bit | the eccentric spacer's collar needs a 7 mm hole in the plate (the other holes 5.5 mm) | hardware store | 0-6 | probably |
+| laser pointer | any red pointer | | 0-7 | probably |
+| ballast, bag, stick | a 3.8 kg weight (4 L water jugs, or books in a bag), a 2 kg bag, a 0.5 m stick (broom handle) | | 0 | yes |
+| clamps | 4 C-clamps or F-clamps | | 0 | the table C-clamps you have |
+
+**The test beams are not wasted:** the 600 mm pieces become spares or the cut-off pieces of the real beams.
+
+### Phase 1: the 30-minute test (for a beginner)
+
+![wheel bench test](simul_rail/wheel_bench_diagram.png)
+
+*Set-up.*
+1. **Make the plate.** On the 300 x 110 mm plywood plate draw a centre line along the 300 mm side. Mark **4 top-wheel holes per side** at 40 and 120 mm either side of the plate's centre, 45 mm either side of the centre line (8 holes). Drill the 8 holes 5.5 mm; on **one side only** drill the 4 holes 7 mm (these take the eccentric spacers).
+2. **Mount the 8 top wheels:** bolt through each hole, put the spacer (eccentric on the 7 mm side, plain on the other) between plate and wheel, wheel on the bolt below, nut on top. The wheels' V-edge must sit **in the V-groove on the top face** of each beam (the beam stands on its 20 mm edge, 40 mm tall).
+3. **Lay the beams** parallel on a stiff table or workbench, **90 mm apart centre to centre** (so 70 mm between the inner faces), and clamp each at both ends. Check the gap with a ruler at both ends.
+4. **Make the hold-down:** screw the two 2x4 offcuts under the plate between the beams, each carrying two wheels (one on each inner face, 80 mm either side of the plate centre, about 20 mm below the beam tops). Pre-load them with the eccentric spacers so each wheel just grips its inner face (turn until a **finger push moves the plate along the beams without a bump but you cannot wiggle it sideways**).
+5. **Free-roll check.** Slide the plate the full 600 mm by one finger. It must roll smoothly, with no tight spot and no click. Write down the force you feel (light, medium, hard).
+
+*The twist.*
+6. Put the **3.8 kg ballast on the plate's centre** (this is the weight of the arm).
+7. Clamp the 0.5 m stick to the plate so it sticks out **sideways, across the beams** (not along them) from the plate's centre.
+8. Tape the **laser pointer to the plate**, pointing **the other way across the beams** (away from the stick), at a wall or door **3 m away**. Dark room helps. Mark the dot's position on the wall (tape on the wall).
+9. **Gently** hang the 2 kg bag from the stick's end (0.5 m from the plate's centre). That is 2 kg x 9.81 x 0.5 = **9.8 N.m about the beam axis**. Wait 10 s. Mark where the dot goes. **Measure the shift in mm.**
+10. Take the bag off; the dot should return within 1 mm (if not, note it: that is play). Repeat 3 times, then **flip the stick and the laser to the other side** and repeat twice. Average the shifts.
+
+*Other checks.*
+11. **Lift-off:** with the bag hanging, slide a sheet of paper under each top wheel (the plate must still be pinned, the paper must not slide in). Write down which wheels let the paper in.
+12. **Physics check (optional, 2 minutes):** take the 4 hold-down wheels off and hang only 0.3 kg: the plate tips and a top wheel lifts. This confirms why the hold-down is there.
+
+*Result.* Run `python3 ik_chess/scripts/wheel_bench.py --mass-kg 2 --stick-m 0.5 --dot-mm <the average shift in mm> --wall-m 3.0` (or read it from this table; the dot moves theta x 3 m):
+
+| dot shift for 9.8 N.m at 3 m | roll stiffness K | meaning |
+|---|---|---|
+| **3 mm or less** and no lift-off and rolls smoothly | 9,800 N.m/rad or more | **PASS: build the lean B-wood** |
+| 3 to 10 mm, or one wheel lifts | 3,000 to 9,800 | **marginal:** tighten the pre-load a quarter turn per wheel and repeat; then try the **T-nut hold-down** (slide-in T-nuts in the beams' side slots under bolted PTFE-taped pads instead of the inner wheels) |
+| more than 10 mm, or lift-off with the pre-load right | below 3,000 | **FAIL: use MGN15H rails on the same beams** (+$240) |
+
+The need is 7,500 N.m/rad (about 1 mm of tip stability, `docs/simul_rail/bwood.json`); the 3 mm pass line is that number plus margin. **Send me the dot shift (and the lift-off and free-roll notes, with a photo of the rig if you can)**: it goes into the sim as the carriage's roll spring.
+
+### Phase 2 (only after a PASS): the build
+
+**Table cut list** (Home Depot snapshots: 2x4x8 at $3.72, 15/32 in CDX 4 x 8 sheet at about $30; check that the "2x4x8" is the 96 in board and not the 92-5/8 in precut stud):
+
+| part | qty | length | from |
+|---|---|---|---|
+| long aprons | 2 | 96 in (full board) | 2 boards |
+| stringers under the beams (lean: two) | 2 | 96 in (full board) | 2 boards |
+| short aprons | 2 | 45 in | 1 board gives 2 |
+| cross rails (7, each notched 100 x 50 mm for the cable loop) | 7 | 45 in | 3.5 boards |
+| legs | 4 | 28.5 in | 3 per board, 2 boards |
+| corner braces / spares | | | the remaining 1-2 boards |
+| top | 1 sheet | 4 x 8 ft | with a 12 mm slot, 2.38 m long, 22 mm off the centre line (jigsaw, drill a start hole) |
+
+12 boards in all ($44.6). Build steps: (1) cut and screw the apron frame with 3 in deck screws and glue; (2) add the two stringers 45 mm either side of the centre line, the 7 cross rails (notched), the 4 legs and corner braces; (3) check the frame is flat (straightedge, shim) before the top goes on; (4) screw the sheet down; cut the cable slot; (5) mark the beam lines 90 mm apart and drill 5.5 mm holes every 150 mm from the underside; (6) bolt the beams through the top into T-nuts (M5), check parallel to 0.3 mm over the length and level to within 0.5 mm; (7) assemble the carriage; (8) servo, belt, cable loop; (9) homing, calibration (section 7).
+
+**Shopping, split:**
+
+*Home Depot (or any lumber yard):* 12 x 2x4x8, 1 x 15/32 in CDX 4x8, 100 x 3 in deck screws, wood glue, 8 corner braces, 4 rubber feet or levelling feet, spiral cable wrap, sandpaper. About $100-115 with the table hardware ($99 in the cost model).
+
+*Online:* 6 x 1000 mm 2040 V-slot (the anguadar 6-pack, https://www.amazon.com/Aluminum-Extrusion-Engraving-Furniture-Workbenches/dp/B0B9WYKGWZ, about $60-70); 12 V-wheels and spacers (as in the test kit, already bought); STS3215 12 V servo with the FE-URT-1 board (e.g. https://www.amazon.com/High-Torque-SO-ARM100-Industrial-Grade-FE-URT-1-Conversion/dp/B0H2GS6CLR; a listing showed $24.78; check that it is the 12 V C018 model); GT2 60T pulley, 8 mm bore (https://www.amazon.com/BALITENSEN-Aluminum-Timing-Pulley-Printer/dp/B078SFMC7K; some listings say a 5 mm bore, ask or check); GT2 idlers and 5 m belt (rows 11 and 12 of section 12); M5 T-nuts and bolts; two 3 m USB 2.0 cables if the camera cable is short.
+
+*Printed parts (all well inside the X1C 256 x 256 and MK3S+ 250 x 210 beds, the largest is under 120 mm):* servo mount (new, replaces `motor_mount` of the NEMA17 build), pulley hub (60T pulley to the servo horn), belt clamps (2), idler bracket (`idler_bracket`, `belt_clamp` exist in `hardware/simul_rail/tools/build_rail_parts.py`). The carriage plate is plywood, not printed. The existing endstop flags are not needed (homing by stall).
+
+*Order of work:* test kit, bench test, **go / no-go**, then (1) buy the lumber and the beams, (2) table, (3) beams, (4) carriage and drive, (5) software (below) in parallel, (6) first slow run with no arm, (7) the arm, (8) calibration, (9) a game.
+
+### The software list (issues linked to #202)
+
+1. **STS3215 carriage driver** (`src/robot/...` carriage module): position mode with a multi-turn count (the 12-bit encoder wraps every 120 mm of belt; the driver counts wraps), speed and acceleration limits (the servo's own), homing by stall against the end of travel with a current limit (never against the arm), soft limits, and a watchdog. Never run on the real arm unattended; stall detection log-only at first, motor-protection limits stay.
+2. **Sim carriage model:** the slide joint of #220 gets the servo's speed and acceleration, the belt compliance, and the **measured wheel roll spring from the bench test** (`wheel_bench.py` output) so the sim sees the roll deflection under the arm's moments.
+3. **#220 integration:** `rail_to` calls the carriage driver (real) or the sim joint; the same stop/hop API; carry hop with the held piece; the per-stop calibration (section 7).
+4. **Bench result and analysis:** the test log goes into `docs/simul_rail/` with `wheel_bench.py`'s output.
 
 ## 4. Rail, carriage, mounting
 
