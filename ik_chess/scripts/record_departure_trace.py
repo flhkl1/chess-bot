@@ -9,7 +9,7 @@ from pathlib import Path
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", required=True); ap.add_argument("--spec", default=None); ap.add_argument("--case", default=None)
 ap.add_argument("--fen", default=None); ap.add_argument("--uci", default=None); ap.add_argument("--out", required=True)
-ap.add_argument("--raise-mm", type=float, default=103.3); ap.add_argument("--every", type=int, default=4)
+ap.add_argument("--raise-mm", type=float, default=103.3); ap.add_argument("--no-monitor", action="store_true", help="SIM ONLY: do not freeze/abort on the tracking monitor; log when it would have fired"); ap.add_argument("--every", type=int, default=4)
 a = ap.parse_args()
 ROOT = Path(a.root).resolve()
 sys.path[:0] = [str(ROOT / "ik_chess"), str(ROOT / "src")]
@@ -44,13 +44,18 @@ pl.reset(b)
 tr = Trace(w, every=a.every)
 tr.attach_skills([mo])
 tr.caption = f"Move {san}"
+nm = None
+if a.no_monitor:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import nomonitor
+    nm = nomonitor.install(mo.srv, tr)
 t0 = time.time()
 try:
     r = pl.play(b, chess.Move.from_uci(uci))
     res = dict(ok=bool(r.ok), phase=r.phase, why=str(r.why)[:300])
 except Exception as e:      # noqa: BLE001
     res = dict(ok=False, phase="exception", why=repr(e)[:300])
-res.update(san=san, uci=uci, fen=fen, raise_mm=a.raise_mm, frames=tr.frames(), wall_s=round(time.time() - t0), root=str(ROOT))
+res.update(**(nm or {}), no_monitor=bool(a.no_monitor), san=san, uci=uci, fen=fen, raise_mm=a.raise_mm, frames=tr.frames(), wall_s=round(time.time() - t0), root=str(ROOT))
 tr.hold(40)
 tr.save(a.out)
 Path(a.out + ".json").write_text(json.dumps(res, indent=1))
