@@ -1,0 +1,3 @@
+{"t": 1.15, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 1.556, "event": "plan", "name": "leave home", "ok": true, "ticks": 81, "why": ""}
+{"t": 2.729, "event": "abort", "why": "tracking error 25.6 deg for 0.6s (blocked, collision or lost torque?)"}

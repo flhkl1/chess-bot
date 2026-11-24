@@ -1,0 +1,4 @@
+{"t": 1.155, "event": "session", "mode": "hover", "scale": 1.0, "color": "black"}
+{"t": 1.442, "event": "plan", "name": "leave home", "ok": true, "ticks": 79, "why": ""}
+{"t": 12.534, "event": "plan", "name": "hover d5 a1 a8 h8 g2", "ok": true, "ticks": 634, "why": ""}
+{"t": 66.444, "event": "plan", "name": "go home", "ok": false, "ticks": 1, "why": "home: no collision-free path home"}

@@ -1,0 +1,28 @@
+{"t": 1.146, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 2.079, "event": "plan", "name": "to ready pose", "ok": true, "ticks": 357, "why": ""}
+{"t": 30.772, "event": "plan", "name": "view pose 0", "ok": true, "ticks": 53, "why": ""}
+{"t": 36.59, "event": "plan", "name": "view pose 1", "ok": true, "ticks": 68, "why": ""}
+{"t": 43.615, "event": "plan", "name": "view pose 2", "ok": true, "ticks": 69, "why": ""}
+{"t": 50.731, "event": "plan", "name": "view pose 3", "ok": true, "ticks": 82, "why": ""}
+{"t": 58.896, "event": "plan", "name": "view pose 4", "ok": true, "ticks": 85, "why": ""}
+{"t": 67.274, "event": "plan", "name": "view pose 5", "ok": true, "ticks": 68, "why": ""}
+{"t": 74.307, "event": "plan", "name": "view pose 6", "ok": true, "ticks": 62, "why": ""}
+{"t": 80.851, "event": "plan", "name": "view pose 7", "ok": true, "ticks": 64, "why": ""}
+{"t": 87.561, "event": "plan", "name": "view pose 8", "ok": true, "ticks": 69, "why": ""}
+{"t": 94.665, "event": "plan", "name": "view pose 9", "ok": true, "ticks": 71, "why": ""}
+{"t": 101.933, "event": "plan", "name": "view pose 10", "ok": true, "ticks": 73, "why": ""}
+{"t": 109.352, "event": "plan", "name": "view pose 11", "ok": true, "ticks": 57, "why": ""}
+{"t": 115.491, "event": "plan", "name": "view pose 12", "ok": true, "ticks": 60, "why": ""}
+{"t": 121.861, "event": "plan", "name": "view pose 13", "ok": true, "ticks": 67, "why": ""}
+{"t": 128.793, "event": "plan", "name": "view pose 14", "ok": true, "ticks": 53, "why": ""}
+{"t": 134.623, "event": "plan", "name": "view pose 15", "ok": true, "ticks": 74, "why": ""}
+{"t": 142.12, "event": "plan", "name": "view pose 16", "ok": true, "ticks": 68, "why": ""}
+{"t": 149.154, "event": "plan", "name": "view pose 17", "ok": true, "ticks": 82, "why": ""}
+{"t": 157.285, "event": "plan", "name": "view pose 18", "ok": true, "ticks": 54, "why": ""}
+{"t": 163.239, "event": "plan", "name": "view pose 19", "ok": true, "ticks": 116, "why": ""}
+{"t": 174.083, "event": "plan", "name": "view pose 20", "ok": true, "ticks": 51, "why": ""}
+{"t": 179.745, "event": "plan", "name": "view pose 21", "ok": true, "ticks": 65, "why": ""}
+{"t": 186.519, "event": "plan", "name": "view pose 22", "ok": true, "ticks": 63, "why": ""}
+{"t": 193.139, "event": "plan", "name": "view pose 23", "ok": true, "ticks": 59, "why": ""}
+{"t": 199.704, "event": "plan", "name": "back to the ready pose", "ok": true, "ticks": 120, "why": ""}
+{"t": 209.578, "event": "plan", "name": "go home", "ok": true, "ticks": 71, "why": ""}

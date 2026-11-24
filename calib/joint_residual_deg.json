@@ -1,0 +1,6 @@
+{
+ "shoulder_lift": 7.283,
+ "elbow_flex": 5.91,
+ "wrist_flex": -6.519,
+ "_comment": "fitted from calib/touches_live.csv touches by fit_touch_offsets.py; + wrist hand-eye joint corrections (handeye_20261121_150056)"
+}

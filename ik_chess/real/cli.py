@@ -1,0 +1,756 @@
+"""Command line. Run from the repo root:
+
+    PY=.venv/bin/python
+    $PY ik_chess/real/run.py <command> [options]
+
+Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
+  selfcheck       units round trip, limits, config sanity (no hardware)
+  plan            plan one move on the twin and print it                 --fen F --move e7e5
+  hover-test      hover over squares (all 64 by default), never descending   [--execute]
+  move            one robot move                                         --fen F --move e7e5 [--hover | --execute]
+  relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--piece queen|Q|q] [--execute]
+  game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
+  read-board      cameras only, the arm is never connected: the overhead camera read against the expected position
+  play            you play White on the board, the robot Black (Stockfish); Enter hands the turn over,
+                  the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
+  touch           touch-verify and refine board_model.json               [--execute]
+  fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
+  teach           teach clock buttons / graveyard tray positions         [--execute]
+  handeye-capture hand-guide the arm and record wrist views              (torque OFF: you hold the arm)
+  handeye-solve   solve and verify the wrist hand-eye
+Safety flags: --slow (time x4), --execute (real arm; asks you to type a confirmation), --hover (move above the squares,
+never descend or grasp), --robot-color black|white. Space / Esc / q or Ctrl-C = e-stop while the arm moves.
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+
+import numpy as np
+import json
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("MUJOCO_GL", "osmesa")
+
+from . import paths  # noqa: E402,F401
+from .boardlayout import default_board_model, load_model  # noqa: E402
+from .config import Config  # noqa: E402
+from .session import DRY, FULL, HOVER, Session  # noqa: E402
+
+CONFIRM = "MOVE THE ARM"
+
+
+def common(p):
+    p.add_argument("--config", default=None, help="calib/ik_real.json")
+    p.add_argument("--board-model", default=None)
+    p.add_argument("--robot-color", choices=["black", "white"], default=None)
+    p.add_argument("--slow", action="store_true", help="time x4: joint speed at most 25 %% of the planner's")
+    p.add_argument("--execute", action="store_true", help="REAL ARM. Asks for a typed confirmation.")
+    p.add_argument("--hover", action="store_true", help="REAL ARM above the squares only: no descent, no grasp")
+    p.add_argument("--port", default=None)
+    p.add_argument("--record", default=None, metavar="DIR", help="save camera streams + joint log for the demo video")
+    p.add_argument("--no-cameras", action="store_true")
+    p.add_argument("--cameras-only", action="store_true", help="dry run WITH the cameras open (no arm, no serial port): the board is really read")
+    p.add_argument("--no-recogniser", action="store_true", help="read the human move by image differencing + keyboard only")
+    p.add_argument("--allow-nominal-board", action="store_true", help="dry-run only: use the nominal board")
+
+
+def load(args):
+    cfg = Config.load(args.config)
+    if args.robot_color:
+        cfg.robot_color = args.robot_color
+    if args.port:
+        cfg.port = args.port
+    if args.record:
+        cfg.record_dir = args.record
+    bmp = Path(args.board_model or cfg.board_model)
+    if bmp.exists():
+        bm = load_model(bmp)
+    else:
+        if args.execute or args.hover or not args.allow_nominal_board:
+            sys.exit(f"{bmp} not found. Measure the board first (docs/board_geometry.md). For a dry run of the planner "
+                     f"only, add --allow-nominal-board.")
+        print("WARNING: using the NOMINAL board (not measured); dry-run only")
+        bm = default_board_model()
+    return cfg, bm
+
+
+def banner(mode, scale):
+    print("\n" + "=" * 70)
+    print(f" REAL ARM MODE: {mode}   speed x{scale:g}")
+    print(" * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).")
+    print(" * Cutting power makes the arm FALL: support it with the other hand.")
+    print(" * Board clear of hands and cables. Camera views clear.")
+    print("=" * 70)
+
+
+def confirm_real(mode, scale):
+    banner(mode, scale)
+    if input(f"Type {CONFIRM!r} to continue: ").strip() != CONFIRM:
+        sys.exit("not confirmed; nothing was moved")
+
+
+def adopt_measured_rest(cfg, q, out=print):
+    """A resting arm within cfg.adopt_rest_deg of the stored parking pose (home_q_deg) parks where it IS for this run:
+    the planner leaves from, and returns to, the measured rest instead of first snapping onto the stored pose. The
+    snap pushed joints that rest on a stop INTO it: 2026-11-21 17:55 the elbow rested 4.2 deg short of the stored
+    pose, was driven toward it, stayed put, and the cross-track check aborted at 10 mm (the pre-merge replayer had no
+    such check and would have kept pushing the elbow against whatever held it). Farther away (an aborted run's pose)
+    the session goes home first instead (Session.plan_to_rest)."""
+    if cfg.home_q_deg is None or q is None:
+        return
+    h = np.radians(np.asarray(cfg.home_q_deg, float))
+    off = np.abs(np.asarray(q, float)[:5] - h[:5])
+    if 0.02 < off.max() <= np.radians(cfg.adopt_rest_deg):
+        cfg.home_q_deg = [float(x) for x in np.degrees(np.r_[np.asarray(q, float)[:5], h[5]])]
+        worst = ["pan", "lift", "elbow", "flex", "roll"][int(off.argmax())]
+        out(f"parking pose for this run: where the arm rests now ({np.degrees(off.max()):.1f} deg from the stored one, "
+            f"{worst}); no snap onto the stored pose")
+
+
+def build(args, need_arm=False) -> Session:
+    cfg, bm = load(args)
+    mode = HOVER if args.hover else (FULL if args.execute else DRY)
+    if args.hover and args.execute:
+        sys.exit("--hover and --execute are exclusive (hover never descends)")
+    if need_arm and mode == DRY:
+        mode = FULL if args.execute else DRY
+    driver = rig = rec = hw = cam_model = None
+    if mode != DRY:
+        if cfg.confirm_real:
+            confirm_real(mode, min(cfg.time_scale, 0.25) if args.slow else cfg.time_scale)
+        else:                    # this rig: --execute is the go-ahead (Jack, 2026-11-21); still show the e-stop keys
+            banner(mode, min(cfg.time_scale, 0.25) if args.slow else cfg.time_scale)
+        from .driver import LeRobotDriver, Units
+        units = Units.from_config(cfg)
+        hw = units.joint_limits_rad()
+        driver = LeRobotDriver(cfg, units)
+        driver.connect()
+        adopt_measured_rest(cfg, driver.read_q(), print)
+        if not args.no_cameras:
+            from .cameras import open_rig
+            rig = open_rig(cfg)
+        from .recorder import Recorder          # always record in real modes: an abort leaves joints.jsonl behind
+        rec = Recorder(cfg.record_dir or "runs", rig, cfg.record_fps, driver=driver)
+        print(f"recording to {rec.dir}")
+    if mode == DRY and getattr(args, "cameras_only", False):
+        from .cameras import open_rig
+        rig = open_rig(cfg)
+    ext = Path(cfg.extrinsics_overhead)
+    if ext.exists():
+        from board_geometry import Camera
+        d = json.loads(ext.read_text())
+        d = next(c for c in d if c.get("name") == "overhead") if isinstance(d, list) else d
+        cam_model = Camera.from_dict(d)
+    mount = None
+    if Path(cfg.hand_eye).exists():
+        from .handeye import load_mount
+        mount = load_mount(cfg.hand_eye)
+    recog = None
+    if cam_model is not None and cfg.use_recogniser and not getattr(args, "no_recogniser", False) and mode != DRY:
+        try:
+            from .recogniser import PieceRecogniser
+            recog = PieceRecogniser.from_config(cfg)
+        except Exception as e:      # missing checkpoint / torch: fall back to image differencing + keyboard
+            print(f"piece recogniser unavailable ({e}); using image differencing + keyboard confirmation")
+    return Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount,
+                   recogniser=recog)
+
+
+def cmd_selfcheck(args):
+    import numpy as np
+    cfg, bm = load(args)
+    from .boardlayout import check_orientation
+    check_orientation(bm, cfg.robot_color)
+    print(f"board: square {bm.square_mm:.2f} mm, robot plays {cfg.robot_color}, method {bm.method}")
+    try:
+        from .driver import Units
+        u = Units(None, None)
+        q = np.array([0.1, -0.5, 0.8, 0.6, 0.2, 0.5])
+        err = np.abs(u.from_lerobot(u.to_lerobot(q)) - q).max()
+        print(f"units round trip max error {err:.2e} rad")
+    except Exception as e:
+        print(f"units check skipped: {e}")
+    s = Session(cfg, bm, DRY, out=print)
+    print("ready pose (deg):", [round(float(v), 1) for v in np.degrees(s.ready)])
+    from .preflight_checks import calibration_files, hardware_check
+    problems, lines = calibration_files(cfg)
+    print("calibration files:"); print("\n".join(lines))
+    if not getattr(args, "hardware", False) and problems:      # a dry selfcheck (CI, a laptop without the YOLO weights) only reports; the real-robot stage 1 (--hardware) refuses
+        print("WARNING (fatal with --hardware): " + "; ".join(problems))
+        problems = []
+    if getattr(args, "hardware", False):
+        # READ-ONLY: opens the serial port and reads registers. No goal, no torque write, no configure(); torque is left as found.
+        from .driver import LeRobotDriver, Units
+        bus = LeRobotDriver(cfg, Units.from_config(cfg)).robot.bus
+        bus.connect()
+        try:
+            p2, l2 = hardware_check(bus, cfg)
+        finally:
+            bus.disconnect(disable_torque=False)
+        print("servos (read-only):"); print("\n".join(l2))
+        problems += p2
+    if problems:
+        sys.exit("selfcheck FAILED:\n  " + "\n  ".join(problems))
+    print("selfcheck OK" + ("" if getattr(args, "hardware", False) else " (no hardware read: add --hardware)"))
+
+
+def cmd_read_board(args):
+    """Cameras only, the arm is never connected: read the overhead camera and show it against the expected position."""
+    import chess
+    args.cameras_only = True
+    s = build(args)
+    try:
+        from .board_reader import make_reader
+        cam = s.rig.get("overhead")
+        if cam is None:
+            sys.exit("no overhead camera (cfg.cam_overhead)")
+        reader = make_reader(s.cfg, cam, Path(args.save) if args.save else None)
+        board = chess.Board(args.fen)
+        seen = reader.read()
+        seen = reader.more(seen)
+        reader.calibrate(board, seen)
+        from .preflight_checks import describe_read
+        problems, lines = describe_read(board, seen, reader)
+        print("\n".join(lines))
+        if problems:
+            sys.exit("board read DISAGREES with the expected position:\n  " + "\n  ".join(problems))
+        print("board read matches the expected position")
+    finally:
+        s.close()
+
+
+def cmd_plan(args):
+    import chess
+    s = build(args)
+    board = chess.Board(args.fen)
+    mv = board.parse_san(args.move) if not _is_uci(args.move) else chess.Move.from_uci(args.move)
+    rep = s.robot_move(board, mv)
+    if args.save and rep.plan is not None:
+        import numpy as np
+        np.save(args.save, rep.plan.traj)
+
+
+def _is_uci(t):
+    return len(t) in (4, 5) and t[0] in "abcdefgh" and t[1] in "12345678" and t[2] in "abcdefgh" and t[3] in "12345678"
+
+
+def cmd_move(args):
+    import chess
+    s = build(args)
+    try:
+        board = chess.Board(args.fen)
+        mv = chess.Move.from_uci(args.move) if _is_uci(args.move) else board.parse_san(args.move)
+        rep = s.robot_move(board, mv)
+        print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
+        after = board.copy()
+        after.push(mv)
+        s.finish(after)
+    finally:
+        s.close()
+
+
+def _parse_piece(text):
+    """'queen' / 'white queen' / 'black pawn' / a FEN letter ('Q' white queen, 'q' black queen) -> (type, colour|None)."""
+    if not text:
+        return None, None
+    names = {"p": "pawn", "n": "knight", "b": "bishop", "r": "rook", "q": "queen", "k": "king"}
+    t = text.strip()
+    if len(t) == 1 and t.lower() in names:
+        return names[t.lower()], "white" if t.isupper() else "black"
+    words = t.lower().replace("_", " ").split()
+    colour = next((w for w in words if w in ("white", "black")), None)
+    typ = next((w for w in words if w in names.values()), None)
+    if typ is None:
+        sys.exit(f"--piece {text!r}: use pawn, knight, bishop, rook, queen or king (optionally 'white'/'black'), or a FEN letter")
+    return typ, colour
+
+
+def cmd_relocate(args):
+    """Find a piece on the board with the two fixed cameras (YOLO boxes + the measured piece sizes, yolo_pieces.py)
+    and move it to --to, grasping it where it actually stands (not at the square centre)."""
+    import time
+    import chess
+    import cv2
+    import numpy as np
+    from .find_pieces import VIEWS, grab
+    from .yolo_pieces import PieceFinder
+    cfg, _ = load(args)
+    out = Path("runs") / f"relocate_{time.strftime('%Y%m%d_%H%M%S')}"
+    if args.frames:
+        src = Path(args.frames)
+    else:
+        grab(cfg, out)          # before the session opens the cameras for recording
+        src = out
+    pf = PieceFinder(cfg)
+    pieces, dets = pf.find({v: cv2.imread(str(src / f"{v}.jpg")) for v in VIEWS})
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "pieces.json").write_text(json.dumps(pieces, indent=1))
+    pf.overlay({v: cv2.imread(str(src / f"{v}.jpg")) for v in VIEWS}, pieces, dets, out)
+    for p in pieces:
+        print(f"found {p['colour']} {p['piece']} on {p['square']}, {abs(p['offset_mm'][0]):.1f} / {abs(p['offset_mm'][1]):.1f} mm "
+              f"off the square centre (YOLO side camera: {p['yolo']['diagonal'][0]} {p['yolo']['diagonal'][1]})")
+    want_type, want_colour = _parse_piece(args.piece)
+    for flag, sq in (("--to", args.to), ("--from", args.frm)):  # a typo fails here, before anything moves
+        if sq is not None and sq not in chess.SQUARE_NAMES:
+            sys.exit(f"{flag} {sq!r} is not a square (a1 .. h8)")
+    cand = [p for p in pieces if args.frm in (None, p["square"]) and want_type in (None, p["piece"])
+            and want_colour in (None, p["colour"])]
+    if len(cand) == 1:
+        p = cand[0]
+    elif not cand and args.frm and want_type:
+        # the user named the square AND the piece: trust them over the detector (it can misname a piece, e.g. B for
+        # the queen at 15:17); grasp where the cameras saw something on that square, else at the square centre
+        on_sq = [q for q in pieces if q["square"] == args.frm]
+        if on_sq:
+            p = dict(on_sq[0], piece=want_type, colour=want_colour or on_sq[0]["colour"])
+            print(f"the cameras call the piece on {args.frm} a {on_sq[0]['colour']} {on_sq[0]['piece']}; "
+                  f"moving it as a {p['colour']} {want_type} (--piece)")
+        else:
+            c = pf.L.square_xy(args.frm) * 1000.0
+            p = dict(square=args.frm, piece=want_type, colour=want_colour or "white", centre_mm=[float(c[0]), float(c[1])])
+            print(f"WARNING: the cameras found nothing on {args.frm}: grasping a {p['colour']} {want_type} at the square "
+                  "centre (no measured offset)")
+    else:
+        what = " ".join(x for x in (want_colour, want_type) if x) or "piece"
+        sys.exit(f"{len(cand)} {what}s match{' on ' + args.frm if args.frm else ''} (found: "
+                 f"{', '.join(q['colour'] + ' ' + q['piece'] + ' ' + q['square'] for q in pieces) or 'nothing'}); "
+                 f"overlays in {out}. Name it with --from SQUARE (and --piece TYPE if the cameras misname it).")
+    frm, to = chess.parse_square(p["square"]), chess.parse_square(args.to)
+    if frm == to:
+        sys.exit(f"the {p['piece']} is already on {args.to}")
+    colour = chess.WHITE if p["colour"] == "white" else chess.BLACK
+    piece = chess.Piece(chess.PIECE_NAMES.index(p["piece"]), colour)
+    board = chess.Board(None)
+    board.set_piece_at(frm, piece)
+    board.turn = colour
+    offsets = {p["square"]: np.array(p["centre_mm"], float) / 1000.0}
+    s = build(args)
+    try:
+        looked = False
+        if s.mode == FULL and not args.no_wrist:          # recentre on the piece with the wrist camera first
+            looked = True
+            xy_w = s.wrist_recenter(board, p["square"], offsets[p["square"]], p["piece"])
+            if xy_w is not None:
+                offsets = {p["square"]: np.asarray(xy_w, float)}
+        rep = s.robot_move(board, chess.Move(frm, to), offsets, from_here=looked)
+        print("result:", rep.note or ("planned only" if not rep.executed else "executed"), "verified:", rep.verified)
+        after = chess.Board(None)
+        after.set_piece_at(to, piece)
+        s.finish(after)
+    finally:
+        s.close()
+
+
+def cmd_hover(args):
+    import chess
+    args.hover = args.execute
+    args.execute = False
+    s = build(args)
+    sqs = ([f + str(r) for r in range(1, 9) for f in "abcdefgh"] if args.squares == "all" else args.squares.split(","))
+    if args.serpentine:
+        sqs = [sq for r in range(1, 9) for sq in sorted([f + str(r) for f in "abcdefgh"], reverse=bool(r % 2 == 0))]
+    try:
+        b = chess.Board()
+        s.go_ready(b)
+        s.hover_squares(b, sqs, args.height, args.empty_board)
+        s.finish(b)
+    finally:
+        s.close()
+
+
+def cmd_game(args):
+    import chess
+    import chess.engine
+    s = build(args)
+    eng = None
+    try:
+        if args.engine != "keyboard":
+            import shutil
+            exe = shutil.which(args.engine) or args.engine
+            eng = chess.engine.SimpleEngine.popen_uci(exe)
+        board, reps = s.play_game(chess.Board(args.fen) if args.fen else None, eng)
+        print(board)
+        print("result:", board.result(claim_draw=True))
+        s.finish(board)
+    finally:
+        if eng:
+            eng.quit()
+        s.close()
+
+
+def cmd_play(args):
+    from .play import play
+    s = build(args)
+    try:
+        play(s, args)
+    finally:
+        s.close()
+
+
+def cmd_touch(args):
+    from .touch import touch_verify
+    args.execute = args.execute
+    s = build(args)
+    try:
+        new, rep = touch_verify(s, tuple(args.corners.split(",")), args.hover_mm)
+        print(json.dumps(rep, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)))
+        if new is not None and input("Save the refined model (the old one is kept as .bak)? [y/N] ").lower().startswith("y"):
+            p = Path(args.board_model or s.cfg.board_model)
+            if p.exists():
+                p.rename(p.with_suffix(".json.bak"))
+            new.save(p)
+            print("saved", p)
+        s.finish()
+    finally:
+        s.close()
+
+
+def cmd_teach(args):
+    from .teach import setup_from_teach
+    from .touch import goto
+    s = build(args)
+    pts = {}
+    names = {"clock_white": "centre of the WHITE clock button", "clock_black": "centre of the BLACK clock button",
+             "tray_r0": "RIGHT (+X) tray, first slot centre", "tray_r1": "RIGHT tray, second slot centre (next one along x)",
+             "tray_l0": "LEFT (-X) tray, first slot centre"}
+    try:
+        s.go_ready()
+        q = s.q_now()
+        for key, desc in names.items():
+            if input(f"Teach {desc}? Enter = yes, 's' = skip: ").strip().lower() == "s":
+                continue
+            tgt = s.twin.tcp_of(q[:5]) + 0
+            input(f"Move the arm over the {desc} (hand-guide with torque off is NOT used; use the jog commands). Enter to start jogging: ")
+            while True:
+                cmd = input("  x+1 / y-2 / z-1 (mm), or Enter = the closed jaw is centred over it > ").strip().lower()
+                if cmd == "":
+                    pts[key] = s.twin.tcp_of(s.q_now()[:5])
+                    break
+                m = __import__("re").match(r"^([xyz])\s*([+-]?\d+(?:\.\d+)?)$", cmd)
+                if m:
+                    step = float(m.group(2))
+                    tgt = s.twin.tcp_of(s.q_now()[:5])
+                    tgt["xyz".index(m.group(1))] += step / 1000.0
+                    if abs(step) > 5.0 or tgt[2] < TIP_BELOW_TCP + 0.002:
+                        print("  max 5 mm per command, and never below the table: NOT moved")
+                        continue
+                    goto(s, tgt, "teach")
+        out = setup_from_teach(pts)
+        print(json.dumps(out, indent=1))
+        if input("Merge into the config 'setup'? [y/N] ").lower().startswith("y"):
+            w = out.pop("_warnings")
+            s.cfg.setup.update(out)
+            s.cfg.save(args.config or (Path(s.cfg.board_model).parent / "ik_real.json"))
+            print("saved; warnings:", w)
+    finally:
+        s.close()
+
+
+def cmd_fk(args):
+    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the EXTENDED twin's FK) to a CSV.
+    Needs no board model: used for the extrinsics touches (REAL_ROBOT 4.3)."""
+    from .driver import LeRobotDriver, Units
+    from .twin import Twin
+    cfg = Config.load(args.config)
+    print("The arm goes LIMP so you can move it by hand. Support it.")
+    if input("Type 'FREE DRIVE' to continue: ").strip() != "FREE DRIVE":
+        sys.exit("not confirmed")
+    units = Units.from_config(cfg)
+    drv = LeRobotDriver(cfg, units)
+    drv.connect()
+    drv.torque_off()
+    twin = Twin(cfg, default_board_model())      # kinematics only: any board will do
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        while True:
+            label = input("Enter a label for this point (e.g. the ChArUco corner id), empty = finish: ").strip()
+            if not label:
+                break
+            p = twin.tcp_of(drv.read_q()[:5]) * 1000.0
+            with open(out, "a") as f:
+                f.write(f"{label},{p[0]:.2f},{p[1]:.2f},{p[2]:.2f}\n")
+            print(f"  {label}: x {p[0]:.1f} y {p[1]:.1f} z {p[2]:.1f} mm -> {out}")
+    finally:
+        drv.close()
+        print("torque is still OFF: support the arm, then power down or re-run a command")
+
+
+def cmd_handeye_capture(args):
+    """Old interactive capture (needs an OpenCV GUI build); on this PC use ik_chess/real/handeye_capture.py."""
+    import cv2
+    import numpy as np
+    from .cameras import open_rig
+    cfg = Config.load(args.config)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    print("The arm goes LIMP (torque off) so you can move it by hand. Support it. Keep the ChArUco sheet fixed on the table.")
+    if input("Type 'FREE DRIVE' to continue: ").strip() != "FREE DRIVE":
+        sys.exit("not confirmed")
+    from .driver import LeRobotDriver, Units
+    from .twin import Twin
+    units = Units.from_config(cfg)
+    drv = LeRobotDriver(cfg, units)
+    drv.connect()
+    drv.torque_off()
+    bm = load(args)[1]
+    twin = Twin(cfg, bm)
+    cfg.cam_overhead = cfg.cam_diagonal = None
+    rig = open_rig(cfg)
+    cam = rig["wrist"]
+    from calib_charuco import detect, make_board
+    board = make_board(30.0)
+    samples = []
+    print("SPACE = save this view, q = finish. Aim for 15-25 views: vary height, tilt and wrist roll; keep >= 12 corners visible.")
+    try:
+        while True:
+            img = cam.latest()
+            c, ids = detect(cv2.cvtColor(img, cv2.COLOR_RGB2BGR), board)
+            vis = cv2.cvtColor(img, cv2.COLOR_RGB2BGR).copy()
+            n = 0 if ids is None else len(ids)
+            if n:
+                cv2.aruco.drawDetectedCornersCharuco(vis, c, ids)
+            cv2.putText(vis, f"corners {n}  saved {len(samples)}  (space=save q=done)", (20, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+            cv2.imshow("hand-eye capture", vis)
+            k = cv2.waitKey(30) & 0xFF
+            if k == ord("q"):
+                break
+            if k == ord(" ") and n >= 12:
+                q = drv.read_q()
+                name = f"view_{len(samples):02d}.png"
+                cv2.imwrite(str(out / name), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+                samples.append({"image": name, "q5": q[:5].tolist()})
+                print("saved", name, "TCP", np.round(twin.tcp_of(q[:5]), 3).tolist())
+    finally:
+        cv2.destroyAllWindows()
+        und = rig["wrist"].undistort
+        K = (und.newK if und else None)
+        (out / "samples.json").write_text(json.dumps({"samples": samples, "K": None if K is None else K.tolist(),
+                                                       "note": "frames are undistorted with newK; dist = 0"}, indent=1))
+        rig["wrist"].close()
+        drv.close()
+
+
+def cmd_handeye_auto(args):
+    """The ARM drives itself through wrist views of the ChArUco sheet (hand-held free-drive views carried ~2 deg of
+    noise per view: hand forces bend the links; the self-driven poses are still and repeatable). The poses are taken
+    from a hand-held capture (they are known to see the sheet), the most varied --n of them, each reached by a
+    straight joint-space move that is collision-checked on the twin, kept --clear_mm above the sheet, and validated by
+    the safety layer like every other move. At each pose: settle, read the joints, save one wrist frame."""
+    import time
+    import chess
+    import cv2
+    import numpy as np
+    import mujoco
+    src = json.loads((Path(args.poses) / "samples.json").read_text())
+    s = build(args)
+    out = Path(args.out)
+    if s.mode != DRY:
+        if out.exists() and any(out.iterdir()):
+            out.rename(out.with_name(out.name + time.strftime("_old_%H%M%S")))
+        out.mkdir(parents=True, exist_ok=True)
+    tw, m = s.twin, s.twin.w.m
+    d = mujoco.MjData(m)
+    names = [m.body(i).name for i in range(m.nbody)]
+    low_bodies = {i for i, n in enumerate(names) if any(k in n for k in ("wrist", "gripper", "moving_jaw", "lower_arm"))}
+    geoms = [g for g in range(m.ngeom) if m.geom_bodyid[g] in low_bodies and m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH]
+    z_min = args.sheet_z_mm / 1000.0 + args.clear_mm / 1000.0
+
+    def lowest(q5):
+        """Lowest point (m) of the forearm, wrist, gripper and jaw meshes at joint angles q5 (twin FK)."""
+        d.qpos[:] = tw.w.d.qpos
+        tw.srv.set_pose(np.r_[q5, -0.15])
+        d.qpos[:] = tw.w.d.qpos
+        mujoco.mj_kinematics(m, d)
+        zs = []
+        for g in geoms:
+            mid = m.geom_dataid[g]
+            V = m.mesh_vert[m.mesh_vertadr[mid]:m.mesh_vertadr[mid] + m.mesh_vertnum[mid]]
+            zs.append(float(((d.geom_xmat[g].reshape(3, 3) @ V.T).T + d.geom_xpos[g])[:, 2].min()))
+        return min(zs)
+
+    Q = np.array([x["q5"] for x in src["samples"]], float)
+    done = set()
+    for prev in (args.skip or "").split(","):                 # poses an earlier self-driven run already captured
+        if prev and (Path(prev) / "samples.json").exists():
+            done |= {x.get("from_pose") for x in json.loads((Path(prev) / "samples.json").read_text())["samples"]}
+    ok = [i for i, q in enumerate(Q) if i not in done and np.all(q >= tw.jlo) and np.all(q <= tw.jhi) and lowest(q) >= z_min]
+    print(f"{len(Q)} hand-held poses; {len(ok)} inside the planner limits and >= {z_min * 1000:.0f} mm above the table")
+    if len(ok) < 12:
+        sys.exit("too few usable poses; capture more hand-held views higher above the sheet")
+    Qd = np.degrees(Q[ok])
+    pick = [int(np.argmin(np.abs(Qd - np.degrees(s.ready[:5])).max(1)))]       # most varied subset (farthest points)
+    while len(pick) < min(args.n, len(ok)):
+        dist = np.min([np.abs(Qd - Qd[k]).max(1) for k in pick], 0)
+        pick.append(int(np.argmax(dist)))
+    board = chess.Board()
+    s.go_ready(board)
+    q = s.q_now()
+    jaw = q[5]
+    todo = [ok[k] for k in pick]
+    samples = []
+    K = s.rig["wrist"].undistort.newK if s.rig and "wrist" in s.rig and s.rig["wrist"].undistort else None
+    ready = np.r_[s.ready[:5], jaw]
+
+    def clear(a, b):
+        return min(lowest((a + (b - a) * k / 40)[:5]) for k in range(0, 41, 4)) >= z_min
+
+    while todo:
+        todo.sort(key=lambda i: np.abs(Q[i] - q[:5]).max())                    # nearest next
+        plan = None
+        for i in list(todo):
+            goal = np.r_[Q[i], jaw]
+            if not clear(q, goal):
+                continue
+            plan = tw.plan_joint_move(goal, q, board, f"view pose {len(samples)}", speed=0.4, empty=True)
+            if plan.ok:
+                break
+            plan = None
+        if plan is None and np.abs(q[:5] - ready[:5]).max() > 0.05:          # no straight path: go via the ready pose
+            via = tw.plan_joint_move(ready, q, board, "via the ready pose", speed=0.4, empty=True)
+            if via.ok and clear(q, ready):
+                if s.mode == DRY:
+                    from .safety import retime, validate_trajectory
+                    r, sc = retime(via, s.base_lim, s.scale)
+                    bad = validate_trajectory(r.traj, r.dt, s.base_lim, tw.tcp_of, sc, start_q=q)
+                    if bad:
+                        sys.exit(f"dry run: {via.name} fails the safety check: {bad}")
+                s.execute(via)
+                q = ready.copy() if s.mode == DRY else s.q_now()
+                continue
+        if plan is None:
+            print(f"no clear path to the remaining {len(todo)} poses; stopping here")
+            break
+        todo.remove(i)
+        if s.mode == DRY:                         # the dry run checks what the real run's replayer will check
+            from .safety import retime, validate_trajectory
+            r, sc = retime(plan, s.base_lim, s.scale)
+            bad = validate_trajectory(r.traj, r.dt, s.base_lim, tw.tcp_of, sc, start_q=q)
+            if bad:
+                sys.exit(f"dry run: {plan.name} fails the safety check: {bad}")
+        s.execute(plan)
+        if s.mode == DRY:
+            q = goal
+            samples.append({"q5": goal[:5].tolist()})
+            continue
+        time.sleep(1.2)                                                       # settle (servo + plastic)
+        reads = [s.q_now() for _ in range(5)]
+        q = np.median(np.array(reads), 0)
+        time.sleep(0.2)
+        img = s.rig["wrist"].latest()
+        name = f"view_{len(samples):02d}.png"
+        cv2.imwrite(str(out / name), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+        samples.append({"image": name, "q5": q[:5].tolist(), "from_pose": int(i),
+                        "read_spread_deg": float(np.degrees(np.ptp(np.array(reads)[:, :5], 0)).max())})
+        (out / "samples.json").write_text(json.dumps({"samples": samples, "K": None if K is None else K.tolist(),
+                                                       "square_mm": src.get("square_mm", 28.43),
+                                                       "note": "self-driven; frames undistorted with newK; dist = 0"}, indent=1))
+        print(f"  {name}: pose {i}, joints read spread {samples[-1]['read_spread_deg']:.2f} deg")
+    print(f"{len(samples)} views{'' if s.mode == DRY else ' in ' + str(out)}")
+    back = np.r_[s.ready[:5], jaw]
+    plan = tw.plan_joint_move(back, q, board, "back to the ready pose", speed=0.4, empty=True)
+    if s.mode == DRY:
+        from .safety import retime, validate_trajectory
+        r, sc = retime(plan, s.base_lim, s.scale)
+        bad = validate_trajectory(r.traj, r.dt, s.base_lim, tw.tcp_of, sc, start_q=q) if plan.ok else plan.why
+        print("back to the ready pose:", bad or "OK, safety PASS")
+    else:
+        s.execute(plan)
+        s.finish(board)
+    s.close()
+
+
+def cmd_handeye_solve(args):
+    import cv2
+    import numpy as np
+    from . import handeye as H
+    from .twin import Twin
+    cfg, bm = load(args)
+    d = Path(args.samples)
+    meta = json.loads((d / "samples.json").read_text())
+    K = np.array(meta["K"])
+    frames = [(cv2.cvtColor(cv2.imread(str(d / s["image"])), cv2.COLOR_BGR2RGB), s["q5"]) for s in meta["samples"]]
+    from calib_charuco import make_board
+    obs = H.observations_from_frames(frames, make_board(meta.get("square_mm", 30.0)))   # our sheet: 28.43 mm
+    twin = Twin(cfg, bm)
+    res = H.solve_hand_eye(obs, twin.kin, K, np.zeros(5))
+    print(f"{res['n']} views used; reprojection RMS {res['rms_px']:.2f} px = {res['rms_mm']:.2f} mm (accept < 3 px, 2.5 mm)")
+    print("per-view px:", np.round(res["per_view_px"], 1).tolist())
+    for i, o in enumerate(obs):
+        cv2.imwrite(str(d / f"overlay_{i:02d}.png"), cv2.cvtColor(H.overlay(frames[i][0], o, res, K, np.zeros(5), twin.kin), cv2.COLOR_RGB2BGR))
+    print(f"verification overlays: {d}/overlay_*.png (green dots must sit inside the red circles)")
+    if H.accept(res):
+        H.save(res, cfg.hand_eye, K, np.zeros(5), frames[0][0].shape[1::-1], cfg.arm)
+        print("ACCEPTED, saved", cfg.hand_eye)
+    else:
+        print("NOT accepted: re-capture with more varied poses, or fix the joint offsets (issue #8) first. Nothing saved.")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="run.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("selfcheck"); common(p); p.add_argument("--hardware", action="store_true", help="also READ the servos (Status, Torque_Limit, temperature, voltage): read-only, torque left as found")
+    p.set_defaults(f=cmd_selfcheck)
+    p = sub.add_parser("plan"); common(p); p.add_argument("--fen", required=True); p.add_argument("--move", required=True)
+    p.add_argument("--save", default=None); p.set_defaults(f=cmd_plan)
+    p = sub.add_parser("move"); common(p); p.add_argument("--fen", required=True); p.add_argument("--move", required=True)
+    p.set_defaults(f=cmd_move)
+    p = sub.add_parser("relocate"); common(p); p.add_argument("--to", required=True)
+    p.add_argument("--from", dest="frm", default=None,
+                   help="the square to pick from (default: wherever the cameras find the one piece)")
+    p.add_argument("--piece", default=None,
+                   help="which piece: queen, 'black pawn', or a FEN letter (Q = white queen, q = black); with --from it "
+                        "overrides the detected type, and lets an undetected piece be grasped at the square centre")
+    p.add_argument("--frames", default=None, help="saved overhead.jpg / diagonal.jpg instead of grabbing")
+    p.add_argument("--no-wrist", dest="no_wrist", action="store_true",
+                   help="skip the wrist-camera look that recentres the grasp on the piece (real runs only)")
+    p.set_defaults(f=cmd_relocate)
+    p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
+    p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
+    p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")
+    p.add_argument("--serpentine", action="store_true"); p.set_defaults(f=cmd_hover)
+    p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
+    p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
+    p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
+    p.add_argument("--save", default=None, help="save the frames it judged here"); p.set_defaults(f=cmd_read_board)
+    p = sub.add_parser("play"); common(p)
+    p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
+    p.add_argument("--think", type=float, default=1.0, help="Stockfish time per move, s")
+    p.add_argument("--engine", default=None, help="a UCI engine (default: stockfish on PATH or in chess-bot/third_party)")
+    p.add_argument("--fen", default=None, help="start (or go on) from this position")
+    p.add_argument("--no-read", action="store_true", help="do not read the board with the camera: type every move")
+    p.set_defaults(f=cmd_play)
+    p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
+    p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
+    p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)
+    p = sub.add_parser("teach"); common(p); p.set_defaults(f=cmd_teach)
+    p = sub.add_parser("handeye-capture"); common(p); p.add_argument("--out", default="calib/wrist_handeye_samples")
+    p.set_defaults(f=cmd_handeye_capture)
+    p = sub.add_parser("handeye-auto"); common(p); p.add_argument("--poses", default="calib/wrist_handeye_samples")
+    p.add_argument("--out", default="calib/wrist_handeye_auto"); p.add_argument("--n", type=int, default=40)
+    p.add_argument("--sheet_z_mm", type=float, default=40.0, help="top of the sheet on its cutting board, robot frame")
+    p.add_argument("--clear_mm", type=float, default=40.0)
+    p.add_argument("--skip", default=None, help="comma-separated earlier self-driven capture dirs: skip their poses")
+    p.set_defaults(f=cmd_handeye_auto)
+    p = sub.add_parser("handeye-solve"); common(p); p.add_argument("--samples", default="calib/wrist_handeye_samples")
+    p.set_defaults(f=cmd_handeye_solve)
+    args = ap.parse_args(argv)
+    from .safety import SafetyAbort
+    from .session import PlanFailed
+    uses_cams = not getattr(args, "no_cameras", False) and (
+        (args.f is cmd_relocate and not args.frames) or getattr(args, "execute", False) or getattr(args, "hover", False))
+    from .camlock import cameras_for_run
+    try:
+        with (cameras_for_run() if uses_cams else contextlib.nullcontext()):
+            args.f(args)
+    except PlanFailed as e:
+        sys.exit(f"PLAN FAILED, nothing was moved: {e}")
+    except SafetyAbort as e:
+        sys.exit(f"ABORTED: {e}  (the arm was told to hold its present pose; torque is still ON)")
+
+
+if __name__ == "__main__":
+    main()

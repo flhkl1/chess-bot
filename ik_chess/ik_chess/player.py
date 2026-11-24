@@ -33,6 +33,7 @@ class MoveResult:
     err_king_mm: float = float('nan')
     min_clear_mm: float = float('nan')
     grasps: list = field(default_factory=list)
+    place: list = field(default_factory=list)          # per release: error in the jaws before it, error after it, in-jaw tilt (deg), height, open shift
     touches: dict = field(default_factory=dict)
     drag: dict = field(default_factory=dict)
     tray_tilted: list = field(default_factory=list)
@@ -212,6 +213,7 @@ class Player:
         for s_ in self.skills:
             s_.clear_log = []
             s_.grasp_log = []
+            s_.place_log = []
         if self.attempt == 0:
             self.touch, self.handled, self.rel_pos = {}, set(), {}
             self.recentred = set()                    # pieces re-centred (j'adoube) by this ply's board check: they moved on purpose
@@ -254,7 +256,7 @@ class Player:
                 # FIDE Art. 3.8.2 / 4.4(b): the KING moves first (two squares towards the rook, over the empty crossing square), THEN the rook
                 # is transferred to the square the king crossed (over the king). Never rook first.
                 rf, rt = self._rook_squares(board, mv)
-                sc_ = max(1.0, self.w.L.piece_scale)
+                sc_ = self.w.L.tallest / 0.063          # relative to the tallest real piece (the reference king the constants were tuned on)
                 phase = "king"
                 if self._sq_of(mover) != t:
                     self._relocate(mover, self._sq_of(mover) or f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's
@@ -340,6 +342,7 @@ class Player:
         res.events = list(self.events)
         res.adjusts = list(self.adjust_log)
         res.grasps = [g_ for s_ in self.skills for g_ in s_.grasp_log]
+        res.place = [dict(p_) for s_ in self.skills for p_ in s_.place_log]
         res.touches = dict(self.touch)
         res.tray_tilted = sorted(self.tray_tilted)
         res.drag = {n_: round(float(np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000), 2) for n_, xy_ in self.rel_pos.items() if np.linalg.norm(w.pos(n_)[:2] - xy_) * 1000 > 0.5}
@@ -382,13 +385,19 @@ class Player:
         if hasattr(self, "recentred"):
             self.recentred.add(name)
         mo.no_relax = True
+        loc_ = self.refiner.loc[mo.k] if self.refiner is not None and hasattr(self.refiner, "loc") else None
+        if loc_ is not None:
+            loc_.fill_holes = True                          # glare holes in a dark piece's mask must not sink the look's score (issue #112, a8)
         pol = self.scan_policy
         if pol is not None and pol.confirm_mm is not None:
             def gate(nm, est_, sc_, c=c, rec=rec, pol=pol):
                 off = float(np.linalg.norm(np.asarray(est_) - c) * 1000)
                 rec["hover_off_mm"] = round(off, 2)
                 if not pol.hover_confirms(off, sc_):
-                    raise Fail("hover_confirm", f"wrist look: {off:.1f} mm from the square centre (score {sc_:.2f}), under the {pol.confirm_mm} mm confirm gate: not grasped")
+                    why = (f"wrist look unusable (score {sc_:.2f}); it reads {off:.1f} mm from the centre" if sc_ <= 0.12 else
+                           f"wrist look: {off:.1f} mm from the square centre, under the {pol.confirm_mm:.1f} mm confirm gate")
+                    rec["hover_blocked"] = "unusable_look" if sc_ <= 0.12 else "within_confirm"
+                    raise Fail("hover_confirm", why + ": not grasped")
             mo.hover_gate = gate
         nb0, mo.nb_min = mo.nb_min, 0.0025                  # a re-centring must not touch the neighbours (a queen's adjust pushed the king 16 mm): no safe grasp -> leave the piece
         try:
@@ -401,7 +410,7 @@ class Player:
             if ex.phase in ("plan_grasp", "travel_to_pick"):
                 rec["note"] = "left off-centre, no safe grasp"
             if ex.phase == "hover_confirm":
-                rec["note"] = "false trigger averted by the wrist look (not grasped)"
+                rec["note"] = "false trigger averted by the wrist look (not grasped)" if rec.get("hover_blocked") == "within_confirm" else "not grasped: the wrist look was unusable (low score), piece left as it is"
             if mo.held is not None:
                 try:
                     mo.put_down()
@@ -411,6 +420,8 @@ class Player:
                     raise
         finally:
             mo.no_relax = False
+            if loc_ is not None:
+                loc_.fill_holes = False
             mo.hover_gate = None
             mo.nb_min = nb0
         try:

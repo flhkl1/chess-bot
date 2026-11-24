@@ -66,6 +66,59 @@ def register_piece_set(name, profiles, king_height_m=None):
 
 from . import piece_sets as _piece_sets      # realistic dimensioned sets (assets/piece_sets.json)
 _piece_sets.register(PIECE_SETS, SET_KING_HEIGHT)   # also pins each set to its real king height (layout_for then never rescales it)
+
+
+def register_piece_profiles(path) -> str:
+    """Add a camera-measured piece set (real/measure_pieces.py: {"measured": {typ: {h, r, mass}}}) to PIECE_SETS and
+    return its name. The name carries a hash of the profiles, because piece meshes are cached by set name."""
+    import hashlib
+    import json
+    from pathlib import Path
+    prof = json.loads(Path(path).read_text())["measured"]
+    missing = [t for t in PROFILES if t not in prof]
+    if missing:
+        raise ValueError(f"{path}: no measured profile for {missing}")
+    ps = {t: dict(h=float(prof[t]["h"]), mass=float(prof[t].get("mass", PROFILES[t]["mass"])), r=[float(x) for x in prof[t]["r"]])
+          for t in PROFILES}
+    name = "measured_" + hashlib.sha1(json.dumps(ps, sort_keys=True).encode()).hexdigest()[:8]
+    PIECE_SETS[name] = ps
+    return name
+def set_piece_scale(piece_set: str) -> float:
+    """Native -> real scale factor of a piece set. A property of the SET (its absolute size), never of the board: a set registered with its real king height is built at that
+    height; every other set (measured profiles, Kripner's, the mesh sets) is already in absolute metres at scale 1. Issue #146: pieces and boards are independent objects."""
+    if piece_set in SET_KING_HEIGHT:
+        return SET_KING_HEIGHT[piece_set] / PIECE_SETS[piece_set]["king"]["h"]
+    return 1.0
+
+
+FIT_MARGIN = 0.003          # m: the widest part of a piece in the lowest FIT_ZONE must leave this much room in its square
+FIT_ZONE = 0.015            # m above the base: where neighbours stand next to each other and the jaws grip
+
+
+def piece_footprint(piece_set: str, scale: float | None = None) -> dict:
+    """{type: widest diameter (m) of the piece in the lowest FIT_ZONE} from the set's profile, at the set's absolute size (or `scale`)."""
+    sc = set_piece_scale(piece_set) if scale is None else scale
+    out = {}
+    for t, p in PIECE_SETS[piece_set].items():
+        dz = p.get("dz", 0.005)
+        rs = [r for i, r in enumerate(p["r"]) if (i + 0.5) * dz * sc <= FIT_ZONE + 1e-9] or p["r"][:1]
+        out[t] = 2.0 * max(rs) * 1e-3 * sc
+    return out
+
+
+class PieceSetDoesNotFit(ValueError):
+    pass
+
+
+def check_piece_fit(square: float, piece_set: str, scale: float | None = None, margin: float = FIT_MARGIN) -> None:
+    """Refuse (never rescale) a piece set whose pieces do not physically fit the board's squares: widest footprint + margin must be <= the square."""
+    fp = piece_footprint(piece_set, scale)
+    worst = max(fp, key=fp.get)
+    if fp[worst] + margin > square + 1e-9:
+        raise PieceSetDoesNotFit(f"piece set '{piece_set}' does not fit a {square * 1000:.2f} mm square: its widest piece ({worst}) is {fp[worst] * 1000:.1f} mm wide at the base, "
+                                 f"which needs at least {(fp[worst] + margin) * 1000:.1f} mm ({margin * 1000:.0f} mm margin). Use a smaller set or a larger board; sets are never rescaled to a board.")
+
+
 PIECE_NAMES = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
 
 
@@ -82,18 +135,27 @@ class Layout:
     center: tuple = (0.0, 0.238)       # board centre (x, y)
     yaw_deg: float = 0.0               # board yaw about +Z; 0: rank 8 nearest robot 0, a-file toward +X
     square: float = 0.0309
+    hinge_gap: float = 0.0             # folding board: extra gap between ranks 4 and 5 (each half moves out by half of it)
     board_thick: float = 0.0235
     border: float = 0.0235             # slab margin outside the 8x8 (real boards: ~15-50 mm; 25 mm on 57 mm tournament vinyl)
     border_lip: float = 0.0            # height of the border above the playing surface (0 = flush; wooden boards ~2-4 mm)
     piece_scale: float = 1.0
     piece_set: str = "kripner"
     robots: tuple = ((0.0, 0.0, 0.0),)
+    arm_raise: float = 0.0055          # height of the arm's base above the table the board stands on (Kripner: cam-stand plate)
     robot_white: tuple = (False,)
+    scene_tilt: tuple = ()             # 9 numbers (row-major 3x3 R): the scene is the REAL frame rotated by R about `tilt_center`, so the (tilted) board is flat here; the ARM is mounted tilted by R (empty = flat board)
+    tilt_center: tuple = (0.0, 0.0, 0.0)
     # graveyard trays: per robot, 2 sides x tray_cols x tray_rows slots (slot 0 = spare queen)
     tray_pitch: float = 0.033
     tray_cols: int = 3
     tray_rows: int = 2
     tray_gap: float = 0.02             # from the board slab edge to the first tray column edge
+    tray_sides: tuple = (-1, 1)        # which sides of the board get a tray (robot 0's -X / +X); (-1,) = left only
+    human_keeps_captures: bool = False # a person plays against the robot and keeps the robot's pieces they capture:
+                                       # those are not in the robot's tray (its slots hold only what it captured)
+    wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
+                                       # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
@@ -107,6 +169,15 @@ class Layout:
     def board_top(self) -> float:
         return self.board_thick
 
+    def piece_height(self, typ: str) -> float:
+        """Height (m) of a piece type of THIS layout's set at its absolute size."""
+        return PIECE_SETS[self.piece_set][typ]["h"] * self.piece_scale
+
+    @property
+    def tallest(self) -> float:
+        """Height (m) of the tallest piece of the layout's set: what the transport, hover, camera-framing and scan heights are built from (never `piece_scale x constant`)."""
+        return max(self.piece_height(t) for t in PIECE_SETS[self.piece_set])
+
     def with_(self, **kw) -> "Layout":
         return replace(self, **kw)
 
@@ -115,7 +186,7 @@ class Layout:
         f = ord(name[0]) - ord("a")
         r = int(name[1]) - 1
         col, row = 7 - f, 7 - r
-        l = np.array([(col - 3.5) * self.square, (row - 3.5) * self.square])
+        l = np.array([(col - 3.5) * self.square, (row - 3.5) * self.square + np.sign(row - 3.5) * 0.5 * self.hinge_gap])
         return np.asarray(self.center, float) + _rot2(self.yaw_deg) @ l
 
     def square_xyz(self, name: str) -> np.ndarray:
@@ -123,6 +194,8 @@ class Layout:
 
     def square_of_xy(self, xy) -> str | None:
         d = _rot2(-self.yaw_deg) @ (np.asarray(xy[:2]) - np.asarray(self.center))
+        if self.hinge_gap and abs(d[1]) > 0.5 * self.hinge_gap:      # undo the hinge shift (a point inside the gap rounds to a side)
+            d = np.array([d[0], d[1] - np.sign(d[1]) * 0.5 * self.hinge_gap])
         col, row = int(np.floor(d[0] / self.square + 4)), int(np.floor(d[1] / self.square + 4))
         if not (0 <= col < 8 and 0 <= row < 8):
             return None
@@ -159,7 +232,7 @@ class Layout:
         p = self.tray_pitch
         y0 = self.center[1] - 4 * self.square + 0.5 * p       # first row just inside the board's near edge (robot 0)
         out = []
-        for side in (-1, 1):
+        for side in self.tray_sides:
             for c in range(self.tray_cols):
                 for r in range(self.tray_rows):
                     out.append((side * (self.tray_x_in + (c + 0.5) * p), y0 + r * p))
@@ -192,7 +265,7 @@ class Layout:
             R = _rot2(yaw)
             b0 = np.array(self.robots[0][:2])
             y0 = self.center[1] - 4 * self.square + 0.5 * p
-            for side in (-1, 1):
+            for side in self.tray_sides:
                 lx = side * (self.tray_x_in + self.tray_cols * p / 2)
                 ly = y0 + (self.tray_rows - 1) * p / 2
                 c = np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]])
@@ -258,9 +331,13 @@ class Layout:
         c = b + R @ (np.array(d["center_mm"][:2]) / 1000)
         yaw = (float(np.degrees(np.arctan2(fd[1], fd[0]))) + 180.0) % 360.0
         s = d["square_mm"] / 1000
-        return Layout(center=(float(c[0]), float(c[1])), yaw_deg=yaw, square=s, piece_scale=s / DEFAULT.square,
-                      board_thick=(d.get("thickness_mm") or 23.5) / 1000, border=(d.get("border_mm") or 23.5) / 1000,
-                      robots=((float(b[0]), float(b[1]), robot_yaw_deg),), **kw)
+        lay = Layout(center=(float(c[0]), float(c[1])), yaw_deg=yaw, square=s,
+                     board_thick=(d.get("thickness_mm") or 23.5) / 1000, border=(d.get("border_mm") or 23.5) / 1000,
+                     robots=((float(b[0]), float(b[1]), robot_yaw_deg),), **kw)
+        if "piece_scale" not in kw:
+            lay = lay.with_(piece_scale=set_piece_scale(lay.piece_set))        # the set's own absolute size: the board never sets the piece size (#146)
+        check_piece_fit(lay.square, lay.piece_set, lay.piece_scale)
+        return lay
 
 
 DEFAULT = Layout()
@@ -281,11 +358,10 @@ def default_square(arm) -> float:
 
 def layout_for(square: float, arm="short", near_gap: float | None = None, two_robots: bool = False,
                robot_white: bool = False, border: float = 0.015, **kw) -> Layout:
-    """Board of `square` metres with pieces scaled to match. The pan axis is 38.8 mm ahead of the arm origin and the board's
+    """Board of `square` metres with the pieces of `piece_set` at THEIR OWN absolute size (never scaled to the board: #146; a set that does not fit the square is refused). The pan axis is 38.8 mm ahead of the arm origin and the board's
     near playing-area edge `near_gap` beyond it (centre y = 0.0388 + near_gap + 4 s). Trays sit beside the board; the
     clock sits between the two tray blocks on the +X side at the board's mid line, reachable from both sides.
     `robot_white`: colour of robot 0 (board yaw 180 when True so that rank 1 is nearest). two_robots: robot 1 opposite."""
-    s = square / DEFAULT.square
     from .scene import arm_name
     an = arm_name(arm)
     long_arm = an.startswith('ext:') and sum(float(x) for x in an[4:].split(',')) >= 250
@@ -304,13 +380,11 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     cl = float(min(0.100, gap - 0.004))
     cs = (cl, 0.040, 0.035)
     cc = (xin + cols * pitch / 2, cy)
-    lay = DEFAULT.with_(square=square, piece_scale=s, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=2,
+    lay = DEFAULT.with_(square=square, center=(0.0, cy), tray_pitch=pitch, tray_cols=cols, tray_rows=2,
                         border=border, robots=robots, robot_white=rw, clock_center=cc, clock_size=cs, button_dx=cl / 2 - 0.022, clock_yaw_deg=90.0,
                         yaw_deg=180.0 if robot_white else 0.0)
     lay = lay.with_(**kw) if kw else lay
-    ps = lay.piece_set
-    if ps in SET_KING_HEIGHT:                  # per-set piece scale from the set's real king height
-        lay = lay.with_(piece_scale=SET_KING_HEIGHT[ps] / PIECE_SETS[ps]["king"]["h"])
-    else:                                      # default: pieces scale with the square, but a king is never taller than a FIDE-like 95 mm
-        lay = lay.with_(piece_scale=min(lay.piece_scale, MAX_KING_HEIGHT / PIECE_SETS[ps]["king"]["h"]))
+    if "piece_scale" not in kw:                # the set's own absolute size (an explicit piece_scale keyword is an expert override: the superseded "@57" sets)
+        lay = lay.with_(piece_scale=set_piece_scale(lay.piece_set))
+    check_piece_fit(lay.square, lay.piece_set, lay.piece_scale)
     return lay

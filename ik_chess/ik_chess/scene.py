@@ -22,10 +22,15 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
-ARM_RAISE = 0.0055
+ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
 SPARE = {chess.WHITE: "spare_Q_white", chess.BLACK: "spare_Q_black"}
+
+
+def _rot_z(a):
+    c, s_ = np.cos(a), np.sin(a)
+    return np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1.0]])
 
 
 def _quat_z(yaw):
@@ -51,6 +56,7 @@ def arm_name(arm) -> str:
     return ARM_PRESETS.get(arm, arm)
 
 
+LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
 
 
@@ -64,7 +70,7 @@ def apply_joint_limits(arm):
         if dU + dF >= 250:
             lo = LIFT_LIMIT_LONG
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
-    _arm.LO[1] = lo
+    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
 def _slim_tips(xml: Path, out: Path) -> Path:
@@ -89,6 +95,24 @@ def _slim_tips(xml: Path, out: Path) -> Path:
     t = Path(d).read_text()
     t = re.sub(r'meshdir="[^"]*"', f'meshdir="{sd / "assets"}"', t, count=1)
     dst.write_text(t)
+    return dst
+
+
+def _pla_masses(xml, out) -> Path:
+    """PLA link masses (issue #136): the printed long follower is PLA on the X1C, so the sim's shoulder / upper_arm / lower_arm masses come from the ONE source of truth
+    hardware/so101_extended_print/masses_pla.json (slicer estimates until the printed parts are weighed; `measured_g` entries there win), via src/robot/arms/pla_masses.py.
+    ON by default for the parametric long arms ("ext:dU,dF"); IK_PLA_MASSES=0 restores the generator's masses. IK_SLIM_TIPS=1 also uses the slim jaws' masses (the slim fingertips are UNUSED, #137)."""
+    if os.environ.get("IK_PLA_MASSES", "1") == "0":
+        return Path(xml)
+    import sys
+    sys.path.insert(0, str(ARMS_DIR))
+    import pla_masses
+    xml = Path(xml)
+    dst = xml.with_name(xml.stem + ("_pla_slim" if os.environ.get("IK_SLIM_TIPS") == "1" else "_pla") + ".xml")
+    m = pla_masses.load_masses(slim_jaws=os.environ.get("IK_SLIM_TIPS") == "1")
+    src_t = xml.stat().st_mtime
+    if not dst.exists() or dst.stat().st_mtime < max(src_t, pla_masses.MASSES.stat().st_mtime):
+        pla_masses.patch_xml(xml, dst, m)
     return dst
 
 
@@ -122,8 +146,8 @@ def arm_xml(arm) -> Path:
                     raise FileNotFoundError(f"make_arm.py produced no .xml in {out}")
                 xml = cands[0]
         if os.environ.get("IK_SLIM_TIPS") == "1":
-            return _slim_tips(xml, out)
-        return xml
+            xml = _slim_tips(xml, out)
+        return _pla_masses(xml, out)
     if Path(a).suffix == ".xml" and Path(a).exists():
         return Path(a)
     return ASSETS / "so101.xml" if a == "stock" else ARMS_DIR / f"so101_{a}.xml"
@@ -201,7 +225,7 @@ def _add_spring(spec):
     springviz.add_print_features(spec, m, d)
 
 
-def _tweak_arm(child, arm="short"):
+def _tweak_arm(child, arm="short", mu=None, layout=None):
     spec = child
     a_ = arm_name(arm)
     if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
@@ -210,7 +234,7 @@ def _tweak_arm(child, arm="short"):
         b = next(bb for bb in spec.bodies if bb.name == body)
         for gm in b.geoms:
             if gm.contype or gm.conaffinity:       # foam-like jaws (high friction, soft, condim 6, priority 1)
-                gm.friction = [jaw_mu(), 0.08, 0.002]
+                gm.friction = [jaw_mu() if mu is None else float(mu), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
@@ -239,9 +263,18 @@ def _tweak_arm(child, arm="short"):
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
     wc.fovy = float(np.rad2deg(2 * np.arctan(np.tan(np.deg2rad(wristcam.W.CAM_HFOV) / 2) * 360 / 640)))
+    # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
+    # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
+    # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
+    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
+        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "capsule":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
 
 
-def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut"):
+def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
     """-> (MjModel, meta). One arm per entry of layout.robots (names prefixed r0_, r1_). meta['piece_start'] maps body
     name -> start square | None; meta['robots'][k] has the joint/actuator/body ids of robot k."""
     apply_joint_limits(arm)
@@ -250,13 +283,21 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
+    if layout.scene_tilt:                        # gravity along the ARM's own -z (the board is the tilted thing in the real frame)
+        spec.option.gravity = [float(v) for v in np.asarray(layout.scene_tilt, float).reshape(3, 3) @ np.array([0.0, 0.0, -9.81])]
     W = spec.worldbody
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child, arm)
+        _tweak_arm(child, arm, jaw_mu_, L)
         cb = next(b for b in child.bodies if b.name == "base")
-        fr = W.add_frame(pos=[rx, ry, ARM_RAISE], quat=_quat_z(np.pi / 2 + np.deg2rad(ryaw)))
+        q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
+        if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz
+            Rb = np.asarray(L.scene_tilt, float).reshape(3, 3) @ _rot_z(np.pi / 2 + np.deg2rad(ryaw))
+            q_base = np.zeros(4)
+            mujoco.mju_mat2Quat(q_base, Rb.flatten())
+            q_base = [float(v) for v in q_base]
+        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
     W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
@@ -400,5 +441,5 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            gbody=model.body(pf + "gripper").id, jbody=model.body(pf + "moving_jaw_so101_v1").id,
                            site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
                            shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist"))
-    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm)
+    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta

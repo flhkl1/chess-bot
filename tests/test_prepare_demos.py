@@ -13,6 +13,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 VLA = Path(os.environ.get("VLA_CHESS", ROOT / "third_party" / "vla-chess"))
 sys.path[:0] = [str(ROOT / "src" / "policy"), str(ROOT / "src" / "robot"), str(VLA)]
+if not VLA.exists():
+    pytest.skip("needs Kripner's vla-chess (third_party/vla-chess or $VLA_CHESS), which is not vendored in this repo", allow_module_level=True)
 
 
 @pytest.fixture(scope="module")

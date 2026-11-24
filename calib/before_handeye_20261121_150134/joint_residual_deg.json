@@ -1,0 +1,6 @@
+{
+ "shoulder_lift": 4.31,
+ "elbow_flex": 3.771,
+ "wrist_flex": -11.683,
+ "_comment": "fitted from calib/touches_live.csv touches by fit_touch_offsets.py"
+}

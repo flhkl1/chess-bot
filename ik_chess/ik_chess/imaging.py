@@ -34,7 +34,7 @@ def square_samples(L):
             for dx, dy in ((0, 0), (0.35, 0.35), (-0.35, 0.35), (0.35, -0.35), (-0.35, -0.35)):
                 pts.append([c[0] + dx * L.square, c[1] + dy * L.square, L.board_top])
                 owner.append(sq)
-            pts.append([c[0], c[1], L.board_top + 0.5 * 0.05 * L.piece_scale])         # mid piece height
+            pts.append([c[0], c[1], L.board_top + 0.5 * L.tallest])         # mid height of the tallest real piece
             owner.append(sq)
     return np.array(pts), np.array(owner)
 
@@ -150,7 +150,7 @@ class BorderOcclusion:
         X, Y = np.meshgrid(gx, gx)
         border = np.c_[X.ravel() + c[0], Y.ravel() + c[1], np.full(X.size, L.board_top)]
         pts.append(border)
-        kh = 0.075 * L.piece_scale
+        kh = L.tallest + 0.012                 # the real tallest piece (+12 mm)
         half = 4 * L.square
         ix = np.abs(X.ravel()) <= half
         iy = np.abs(Y.ravel()) <= half

@@ -1,0 +1,19 @@
+{
+ "note": "Bambu Studio 2.09.01.70 CLI slices of slicer/bambu_x1c_projects/PLA_packed (2026-11-22), estimates not measured",
+ "G_gauges": {
+  "time": "23m 53s",
+  "filament_g": 13.73
+ },
+ "B_forearm": {
+  "time": "8h 31m 4s",
+  "filament_g": 254.75
+ },
+ "A2_upper_arm_no_gauges": {
+  "time": "5h 47m 18s",
+  "filament_g": 188.53
+ },
+ "A_upper_arm": {
+  "time": "6h 9m 53s",
+  "filament_g": 202.17
+ }
+}
