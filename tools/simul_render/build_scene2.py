@@ -474,6 +474,9 @@ def main():
             fc.keyframe_points.add(N); co = np.empty(2 * N); co[0::2] = frames; co[1::2] = lens
             fc.keyframe_points.foreach_set("co", co); fc.update()
         print("BAKED", len(chans), "objects,", nfc, "fcurves,", N, "frames")
+        for fr_ in (a, (a + b_) // 2, b_):                         # sanity: the baked animation must actually move things
+            sc.frame_set(fr_); bpy.context.view_layer.update()
+            print("CHECK frame", fr_, "carriage x", round(car.location[0], 3), "camera", tuple(round(v, 2) for v in cam.location), flush=True)
 
     mode = cfg["mode"]
     shot = cfg.get("shot", "hero")
