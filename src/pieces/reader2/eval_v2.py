@@ -1,0 +1,53 @@
+"""Evaluate the learned colour model (colour_v2) per source against today's reader, on features extracted with the READER's occupancy/types.
+  python eval_v2.py FEATS_NPZ MODEL_PT ITEMS_JSON EVAL13_BASE CALIB_JSON OUT_JSON
+Final class per occupied square = colour-agnostic type (merged colour pairs, as extracted) + colour from the model (p_white > 0.5); empty squares = 0.
+Compared with the 13-class reader as is (argmax) on the same boards: exact boards, side flips, type errors per source."""
+import json
+import os
+import sys
+
+import numpy as np
+import torch
+
+sys.path.insert(0, os.path.dirname(__file__))
+import calibrate as C
+import colour_v2 as V
+
+feats, model, items_path, base, calib, outp = sys.argv[1:7]
+Z, idx = V.boards_from(feats)
+net = V.make_model()
+net.load_state_dict(torch.load(model))
+P = V.predict(net, Z, idx)
+items = {x["id"]: x for x in json.load(open(items_path))}
+meta = json.load(open(base + ".meta.json"))
+mi = {m["id"]: i for i, m in enumerate(meta)}
+c = json.load(open(calib))["T_plus_class_bias"]
+P13 = C.apply(np.load(base + ".npz")["logits"], c["T"], np.array(c["bias"])).argmax(-1)
+rows = []
+for b, bid in enumerate(Z["ids"]):
+    it = items[bid]
+    y = np.array(it["y"])
+    j = idx[b]
+    new = np.zeros(64, int)
+    new[Z["sq"][j]] = Z["typ"][j] + 6 * (P[j] <= 0.5).astype(int)
+    rows.append({"src": it.get("src", ""), "y": y, "new": new, "old": P13[mi[bid]]})
+
+
+def stat(sel, tag):
+    ex = fl = ty = sq = n = 0
+    for r in sel:
+        v, p, y = r["y"] >= 0, r[tag], r["y"]
+        ok = (p == y) | ~v
+        ex += ok.all(); sq += (~ok).sum(); n += v.sum()
+        both = v & (p > 0) & (y > 0) & (p != y)
+        tY, tP = np.where(y <= 6, y, y - 6), np.where(p <= 6, p, p - 6)
+        fl += int((both & (tY == tP)).sum()); ty += int((both & (tY != tP)).sum())
+    return {"exact": ex / len(sel), "boards": len(sel), "side_flips": fl, "type_errors": ty, "sq_err": sq / max(n, 1)}
+
+
+res = {}
+for s in sorted({r["src"] for r in rows}):
+    sel = [r for r in rows if r["src"] == s]
+    res[s] = {"old": stat(sel, "old"), "v2": stat(sel, "new")}
+    print(f"{s:20s} n={len(sel):4d} old exact {res[s]['old']['exact']:.3f} flips {res[s]['old']['side_flips']:4d} type {res[s]['old']['type_errors']:4d} | v2 exact {res[s]['v2']['exact']:.3f} flips {res[s]['v2']['side_flips']:4d} type {res[s]['v2']['type_errors']:4d}")
+json.dump(res, open(outp, "w"), indent=1)
