@@ -67,6 +67,14 @@ def slip_rate_mm_s(slip_mm, dt):
     return float(max(0.0, (slip_mm[-1] - slip_mm[-k]) / ((k - 1) * dt)))
 
 
+def in_grasp_rotation_deg(R_piece, R_grip, axis0_in_gripper):
+    """Angle (deg) between the piece's vertical axis seen in the GRIPPER frame now and at the first held sample (axis0_in_gripper): how far the piece has rotated in the jaws, independent of the approach tilt the
+    planner chose (a perfectly held piece grasped at a 15 deg approach reads 15 deg from world vertical and 0 here). Spin about the piece's own axis is invisible (lathe pieces are symmetric). Pure function (unit-tested)."""
+    v = np.asarray(R_grip, float).T @ np.asarray(R_piece, float)[:, 2]
+    a = np.asarray(axis0_in_gripper, float)
+    return float(np.degrees(np.arccos(np.clip(v @ a / (np.linalg.norm(v) * np.linalg.norm(a)), -1, 1))))
+
+
 def held_offset(piece_pos, tcp, R):
     """Piece position relative to the TCP, in the GRIPPER frame (R = the TCP frame's rotation, world <- gripper). In the world frame an off-centre piece that is rigidly held appears to move whenever the wrist turns
     (it measured 8-13 mm of 'slip' on holds that were rigid), so slip is the drift of THIS vector. Pure function (unit-tested)."""
@@ -110,9 +118,10 @@ def _grasp_contacts(w, mo, name):
 def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     """-> (ok, why, mo, diag). diag: contacts at the close, the piece tilt at close and its worst tilt during the lift/carry, and the SLIP: the piece-to-TCP offset drift while held (mm)."""
     from ik_chess.motion import Fail
-    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0)
+    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0, rot_max_deg=0.0, rot_lift_deg=None)
     hist = []          # (z of the piece above its z at the first held sample, slip mm) per held tick: tilt after the LIFT and the slip RATE at the end of the carry (a hold can look fine and creep until it lets go)
     off0 = []
+    ax0 = []
     others0 = {n: np.array(w.pos(n)[:2]) for n in w.names if n != name}          # neighbours before the trial: a grip that sweeps one aside is a failed grip
 
     def hook(srv):
@@ -123,13 +132,17 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
             off = held_offset(w.pos(name), tcp, R)
             if not off0:
                 off0.append(off)
+                ax0.append(R.T @ w.mat(name)[:, 2])
+            rot = in_grasp_rotation_deg(w.mat(name), R, ax0[0])
+            diag["rot_max_deg"] = max(diag["rot_max_deg"], round(rot, 1))
             diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
             diag["tilt_max"] = max(diag["tilt_max"], round(float(w.tilt_deg(name)), 1))
             hist.append((float(w.pos(name)[2]), float(np.linalg.norm(off - off0[0]))))
             if diag["tilt_lift"] is None and hist[-1][0] - hist[0][0] >= LIFT_MM / 1000.0:
                 diag["tilt_lift"] = round(float(w.tilt_deg(name)), 1)
-        except Exception:
-            pass
+                diag["rot_lift_deg"] = round(rot, 1)
+        except Exception as e:          # never changes the outcome, but never silent: a hook that fails would leave slip/rotation at 0 and every hold would look perfect
+            diag["hook_error"] = f"{type(e).__name__}: {e}"[:80]
     w.clock.hooks.append(hook)
     try:
         try:

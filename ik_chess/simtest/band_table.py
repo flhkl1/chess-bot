@@ -13,9 +13,21 @@ from pathlib import Path
 import numpy as np
 
 MIN_BAND_MM = 4.0
-# Carry-stability limits, fixed BEFORE the full sweeps ran (justification, not tuned to the table):
-MAX_SLIP_MM = 8.0          # the piece may drift this far in the jaws between the close and the release: under the diameter of the smallest piece's gripped part (pawn head/neck 8-11 mm), beyond which it is no longer held between the pads. Two smoke cases: good hold 3 mm, bad hold 21 mm
-MAX_CARRY_TILT_DEG = 15.0  # the piece may lean this far at worst while carried: the planner's OWN grasp tilt limit (Motion max_tilt = 15 deg), and 3x the 5 deg 'resting upright' limit it is checked against at the end. Smoke: good holds 4-8 deg, a bad one 28 deg
+# HOLD QUALITY = the change in the piece's pose RELATIVE TO THE GRIPPER since the jaws closed, measured per tick while held (never the planner's approach tilt):
+#   slip     = drift (mm) of the piece position relative to the TCP, in the gripper frame (simtest.band.held_offset)
+#   rotation = angle (deg) the piece's vertical axis has turned in the gripper frame (simtest.band.in_grasp_rotation_deg)
+# Limits, fixed BEFORE the full sweeps ran (justification, not tuned to the table):
+MAX_SLIP_MM = 8.0          # under the diameter of the smallest piece's gripped part (pawn head/neck 8-11 mm), beyond which it is no longer held between the pads. Two smoke cases: good hold 3 mm, bad hold 21 mm
+MAX_ROT_DEG = 5.0          # the trial's own end check lets a released piece stand at most 5 deg from vertical; a piece that turned more than that in the jaws cannot be relied on to land upright
+# REPORTED per height, NOT gating: world tilt of the piece (max during the carry and right after the lift: it includes the planner's approach tilt, up to 15 deg, and matters for how the piece lands) and the slip
+# RATE at the end of the carry (IK_NOSLIP=0 contact-creep artifact, #260: carriage-sw's knight held 0.0 mm for 19 s at IK_NOSLIP=5).
+DEFINITIONS = dict(
+    hold_quality="change of the piece pose relative to the gripper since the jaws closed (in-grasp translation and rotation), per tick while held",
+    slip_mm="max drift of the piece position relative to the TCP, in the gripper frame", rot_deg="max angle the piece's vertical axis turned in the gripper frame",
+    gating=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG), reported_only="tilt_max_deg / tilt_lift_deg (world tilt of the piece, includes the approach tilt), slip_rate_mm_s (noslip-0 creep, #260), neighbour_move_mm (gates at 2 mm in band.py)",
+    window="widest contiguous run of TCP heights, clean (grasp, carry, release, neighbours undisturbed) AND stable at every swept yaw in both directions; narrower than 4 mm is flagged, never widened")
+
+
 SLOPE_LIMIT_DEG = 8.0
 
 
@@ -39,14 +51,11 @@ def widest_run(heights_mm, ok):
     return max(runs, key=lambda r: (r[1] - r[0], -abs(0.5 * (r[0] + r[1]) - mid)))
 
 
-MAX_LIFT_TILT_DEG = 10.0   # tilt right after the LIFT: below the 15 deg carry limit so a hold that is already 12.5 deg before any carry motion (carriage-sw's knight, which let go after about 4 s) is rejected; fixed before the table
-# The slip RATE at the end of the carry is REPORTED per height but does NOT gate: carriage-sw showed the creep that let a knight go is the IK_NOSLIP=0 contact-creep artifact (#260; the same grasp at IK_NOSLIP=5 held 0.0 mm for 19 s), and the sweeps run at IK_NOSLIP=0.
 
 
 def row_stable(row):
-    """A clean row is STABLE when, in both directions, the piece slipped at most MAX_SLIP_MM in the jaws and leaned at most MAX_CARRY_TILT_DEG while carried. Rows without diagnostics count as stable."""
-    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("tilt_max", 0.0) <= MAX_CARRY_TILT_DEG and (d.get("tilt_lift") or 0.0) <= MAX_LIFT_TILT_DEG
-               for d in (row.get("diag") or {}).values())
+    """A clean row is STABLE when, in both directions, the piece's in-grasp slip is at most MAX_SLIP_MM and its in-grasp rotation at most MAX_ROT_DEG. Rows without diagnostics count as stable."""
+    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("rot_max_deg", 0.0) <= MAX_ROT_DEG for d in (row.get("diag") or {}).values())
 
 
 def entry_from_result(res):
@@ -63,12 +72,12 @@ def entry_from_result(res):
     per_height = []          # slip and tilt per swept height (worst over yaws and directions): the table shows margins, not just pass/fail
     for k in range(n):
         ds = [d for y in yaws for d in (res["per_yaw"][y][k].get("diag") or {}).values()]
-        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
+        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
                                neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
     flagged = bool((hi - lo) < MIN_BAND_MM)
     reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""
     return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, reason=reason, n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
-                swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_carry_tilt_deg=MAX_CARRY_TILT_DEG))
+                swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
 
 
 def merge_results(results):
@@ -111,6 +120,7 @@ def main(argv=None):
         if cur is not None and cur.get("height_mm") is not None and e["height_mm"] is not None and (cur["width_mm"] or 0) <= (e["width_mm"] or 0):
             continue          # sweeps of the same type at other positions (centre / edge): keep the NARROWER window, the conservative one
         table[res["set"]][res["type"]] = e
+    table["_definitions"] = DEFINITIONS
     out.write_text(json.dumps(table, indent=1, sort_keys=True))
     print(f"{out}: {sum(len(v) for v in table.values())} entries, {sum(1 for v in table.values() for e in v.values() if e['flagged'])} flagged")
 

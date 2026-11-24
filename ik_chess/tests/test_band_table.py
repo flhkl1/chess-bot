@@ -55,22 +55,20 @@ def test_a_repeated_height_keeps_the_pessimistic_row():
     assert (e["lo_mm"], e["hi_mm"]) == (13, 13)
 
 
-def test_a_clean_row_that_slipped_or_leaned_too_much_is_not_stable():
-    good = dict(ok=True, diag={"a": dict(slip_mm=3.0, tilt_max=4.0), "b": dict(slip_mm=2.7, tilt_max=4.1)})
-    slipped = dict(ok=True, diag={"a": dict(slip_mm=21.6, tilt_max=4.0)})
-    leaned = dict(ok=True, diag={"a": dict(slip_mm=1.0, tilt_max=28.2)})
-    assert row_stable(good) and not row_stable(slipped) and not row_stable(leaned) and row_stable(dict(ok=True))
+def test_a_clean_row_that_slipped_or_rotated_in_the_jaws_is_not_stable():
+    good = dict(ok=True, diag={"a": dict(slip_mm=3.0, rot_max_deg=1.0), "b": dict(slip_mm=2.7, rot_max_deg=1.2)})
+    slipped = dict(ok=True, diag={"a": dict(slip_mm=21.6, rot_max_deg=1.0)})
+    rotated = dict(ok=True, diag={"a": dict(slip_mm=1.0, rot_max_deg=9.0)})
+    assert row_stable(good) and not row_stable(slipped) and not row_stable(rotated) and row_stable(dict(ok=True))
 
 
 def test_the_table_band_excludes_unstable_holds():
     h = [10, 11, 12, 13]
-    rows = {"0": [dict(offset_mm=0.0, height_mm=x, ok=True, dirs={}, diag={"a": dict(slip_mm=(30.0 if x == 11 else 2.0), tilt_max=3.0)}) for x in h]}
+    rows = {"0": [dict(offset_mm=0.0, height_mm=x, ok=True, dirs={}, diag={"a": dict(slip_mm=(30.0 if x == 11 else 2.0), rot_max_deg=3.0)}) for x in h]}
     e = entry_from_result(dict(set="s", type="pawn", piece="p", where="centre", per_yaw=rows))
     assert (e["lo_mm"], e["hi_mm"]) == (12, 13)
 
 
-def test_a_hold_already_tilted_after_the_lift_is_not_stable_and_creep_alone_is_only_reported():
-    ok = dict(slip_mm=2.0, tilt_max=5.0, tilt_lift=4.0, slip_rate_mm_s=0.0)
-    assert row_stable(dict(ok=True, diag={"a": ok}))
-    assert not row_stable(dict(ok=True, diag={"a": dict(ok, tilt_lift=12.5)}))
-    assert row_stable(dict(ok=True, diag={"a": dict(ok, slip_rate_mm_s=0.8)}))          # IK_NOSLIP=0 creep artifact (#260): reported, not gating
+def test_world_tilt_and_creep_are_reported_not_gating_a_tilted_approach_is_a_good_hold():
+    knight = dict(slip_mm=0.7, rot_max_deg=1.5, tilt_max=13.6, tilt_lift=12.6, slip_rate_mm_s=0.8)          # carriage-sw's cell: 15 deg approach, 12.6 deg world tilt after the lift
+    assert row_stable(dict(ok=True, diag={"a": knight}))

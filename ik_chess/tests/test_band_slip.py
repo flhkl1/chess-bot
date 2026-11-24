@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from simtest.band import held_offset, slip_rate_mm_s  # noqa: E402
+from simtest.band import held_offset, in_grasp_rotation_deg, slip_rate_mm_s  # noqa: E402
 
 
 def _rz(a):
@@ -35,3 +35,24 @@ def test_slip_rate_is_the_growth_in_the_last_quarter():
     assert slip_rate_mm_s(flat, 0.01) == 0.0
     assert abs(slip_rate_mm_s(growing, 0.01) - 10.0) < 1e-6
     assert slip_rate_mm_s([1.0, 2.0], 0.01) == 0.0 and slip_rate_mm_s([5.0] * 20 + [1.0] * 20, 0.01) == 0.0
+
+
+def _rx(a):
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[1.0, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def test_a_piece_held_at_a_tilted_approach_has_zero_in_grasp_rotation_but_world_tilt():
+    Rg = _rx(np.radians(15))                      # gripper tilted 15 deg: the planner's approach tilt
+    Rp = Rg.copy()                                # piece rigid in the jaws: leans 15 deg from world vertical
+    ax0 = Rg.T @ Rp[:, 2]
+    assert abs(np.degrees(np.arccos(Rp[2, 2])) - 15) < 1e-9
+    assert in_grasp_rotation_deg(Rp, Rg, ax0) < 1e-6
+    Rg2 = _rz(1.2) @ _rx(np.radians(40))          # the wrist turns and tilts further; piece still rigid
+    assert in_grasp_rotation_deg(Rg2 @ Rg.T @ Rp, Rg2, ax0) < 1e-6
+
+
+def test_a_piece_that_rotates_in_the_jaws_is_measured():
+    Rg = np.eye(3)
+    ax0 = Rg.T @ np.eye(3)[:, 2]
+    assert abs(in_grasp_rotation_deg(_rx(np.radians(7)), Rg, ax0) - 7.0) < 1e-9
