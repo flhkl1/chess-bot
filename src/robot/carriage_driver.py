@@ -426,3 +426,43 @@ class Carriage:
             return self.bus.read(reg)
         except Exception:  # noqa: BLE001
             return None
+
+
+class RailAxis:
+    """What the planner's `rail_to` talks to (ik_chess Skills.rail_driver): the carriage in the planner's metres. `x0_m` is the planner's rail coordinate (metres from the layout base position) of
+    the driver's home (x = 0); `sign` flips the direction when the driver's +x is the planner's -x. goto() blocks, calling on_tick(x_m) every control period so the twin can follow."""
+
+    def __init__(self, carriage: Carriage, x0_m: float = 0.0, sign: int = +1):
+        self.car, self.x0_m, self.sign = carriage, float(x0_m), int(sign)
+
+    @classmethod
+    def from_calibration(cls, carriage: Carriage, path):
+        """Load the commissioning calibration: {"home_offset_m": planner x at the driver's home, "sign": +1/-1}. Homing defines the driver's zero; where that is on the layout's rail axis is
+        measured once when the rail is built (docs/SIMUL_RAIL.md section 7) and kept in this file."""
+        import json
+        d = json.load(open(path))
+        return cls(carriage, x0_m=float(d["home_offset_m"]), sign=int(d.get("sign", 1)))
+
+    @property
+    def tick_s(self):
+        return self.car.cfg.tick_s
+
+    @property
+    def x_m(self) -> float:
+        return self.x0_m + self.sign * self.car.x_mm / 1000.0
+
+    def goto(self, x_m: float, on_tick=None) -> float:
+        car = self.car
+        car.move_to((x_m - self.x0_m) * self.sign * 1000.0)            # LimitError / CarriageFault propagate: the planner turns them into a Fail
+        tgt = car._target_mm
+        timeout = 2.0 * abs(tgt - car.x_mm) / car.cfg.v_max_mm_s + 5.0
+        t_end = car.clock() + timeout
+        while not car.settled():
+            car.tick()
+            if on_tick is not None:
+                on_tick(self.x_m)
+            car.sleep(car.cfg.tick_s)
+            if car.clock() > t_end:
+                car.stop()
+                raise CarriageFault(f"timeout ({timeout:.1f} s) moving to {x_m:.3f} m")
+        return self.x_m

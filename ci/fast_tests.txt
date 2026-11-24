@@ -72,3 +72,4 @@ tools/label_ui/test_stale_cache.py              # 5
 ik_chess/tests/test_board_penetration.py        # 230
 ik_chess/tests/test_rail_planner.py             # 150
 ik_chess/tests/test_rail_carriage_model.py     # 130
+ik_chess/tests/test_rail_driver_wiring.py      # 120
