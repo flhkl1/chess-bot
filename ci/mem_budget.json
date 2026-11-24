@@ -277,7 +277,7 @@
  },
  "ik_chess/tests/test_scorecard_housing.py": {
   "mem": "3G",
-  "est": "10m"
+  "est": "20m"
  },
  "ik_chess/tests/test_servo_slim.py": {
   "mem": "1.8G",
