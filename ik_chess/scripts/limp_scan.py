@@ -19,6 +19,6 @@ for el in els:
         c, cls, hb = R.clearance_scoped(w, 0, geo)
         zmin = geo.zmin(0)
         for fr in (1.0, 0.0):
-            r = R.limp_sim(w, [q, q], spring, geo, friction=fr, T=4.0)
+            r = R.limp_sim(w, [q, q], spring, geo, friction=fr, T=float(__import__("os").environ.get("LIMP_T", "4.0")))
             print(json.dumps(dict(q=q[:5].tolist(), friction=fr, start_clear_mm=round(c * 1000, 1), start_cls=cls, housing_board_mm=round(hb * 1000, 1), zmin_start_mm=round(zmin * 1000, 1), touches=[str(t) for t in r["touches"]], moved=round(max(r["moved"]), 2),
                                   final=[np.round(f[:4], 2).tolist() for f in r["final"]], min_clear_mm=round(r["min_clear"] * 1000, 1), settled=r["settled"], max_height_mm=round(r["max_height"] * 1000))), flush=True)
