@@ -1,0 +1,195 @@
+{
+ "riser_m": 0.06,
+ "poses_deg": {
+  "far reach (farthest holdable, TCP <= 0.15 m up)": [
+   0.0,
+   84.0,
+   -84.0,
+   -5.0,
+   0.0,
+   17.2
+  ],
+  "highest holdable pose": [
+   0.0,
+   -5.0,
+   -85.0,
+   0.0,
+   0.0,
+   17.2
+  ],
+  "carry (TCP ~0.3 m out)": [
+   0.0,
+   10.0,
+   60.0,
+   -50.0,
+   0.0,
+   17.0
+  ],
+  "rest": [
+   -110.0,
+   14.0,
+   87.0,
+   -83.0,
+   0.0,
+   17.2
+  ]
+ },
+ "cases": {
+  "far reach (farthest holdable, TCP <= 0.15 m up) / friction 0": {
+   "first_contact": {
+    "t": 0.4,
+    "arm_body": "lower_arm",
+    "hit": "piece",
+    "approach_speed_m_s": 0.22,
+    "speed_m_s": 0.29
+   },
+   "impulse_Ns": {
+    "gripper -> board": 0.1953,
+    "lower_arm -> piece": 0.1551,
+    "gripper -> floor": 0.0381,
+    "gripper -> piece": 0.003,
+    "wrist -> piece": 0.0018
+   },
+   "peak_normal_force_N": {
+    "gripper -> floor": 3.7,
+    "gripper -> board": 2.8,
+    "lower_arm -> piece": 2.6,
+    "wrist -> piece": 0.1,
+    "gripper -> piece": 0.1
+   },
+   "base_wrench_before_contact": {
+    "Mh_Nm": 2.2,
+    "Fh_N": 0.1
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 2.01,
+    "Fh_N": 3.4
+   },
+   "moved_deg": 145.0
+  },
+  "far reach (farthest holdable, TCP <= 0.15 m up) / friction 1": {
+   "first_contact": {
+    "t": 0.382,
+    "arm_body": "lower_arm",
+    "hit": "piece",
+    "approach_speed_m_s": 0.24,
+    "speed_m_s": 0.32
+   },
+   "impulse_Ns": {
+    "lower_arm -> piece": 0.209,
+    "gripper -> board": 0.1302,
+    "gripper -> piece": 0.003,
+    "wrist -> piece": 0.0004
+   },
+   "peak_normal_force_N": {
+    "gripper -> board": 3.8,
+    "lower_arm -> piece": 3.0,
+    "gripper -> piece": 0.1,
+    "wrist -> piece": 0.0
+   },
+   "base_wrench_before_contact": {
+    "Mh_Nm": 2.18,
+    "Fh_N": 0.1
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 1.99,
+    "Fh_N": 3.5
+   },
+   "moved_deg": 138.7
+  },
+  "highest holdable pose / friction 0": {
+   "first_contact": null,
+   "impulse_Ns": {},
+   "peak_normal_force_N": {},
+   "base_wrench_before_contact": {
+    "Mh_Nm": 12.54,
+    "Fh_N": 11.2
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 0.0,
+    "Fh_N": 0.0
+   },
+   "moved_deg": 55.0
+  },
+  "highest holdable pose / friction 1": {
+   "first_contact": null,
+   "impulse_Ns": {},
+   "peak_normal_force_N": {},
+   "base_wrench_before_contact": {
+    "Mh_Nm": 18.87,
+    "Fh_N": 18.5
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 0.0,
+    "Fh_N": 0.0
+   },
+   "moved_deg": 55.0
+  },
+  "carry (TCP ~0.3 m out) / friction 0": {
+   "first_contact": {
+    "t": 2.118,
+    "arm_body": "gripper",
+    "hit": "board",
+    "approach_speed_m_s": 0.01,
+    "speed_m_s": 0.02
+   },
+   "impulse_Ns": {
+    "gripper -> board": 0.1278
+   },
+   "peak_normal_force_N": {
+    "gripper -> board": 0.6
+   },
+   "base_wrench_before_contact": {
+    "Mh_Nm": 1.07,
+    "Fh_N": 2.6
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 0.3,
+    "Fh_N": 1.4
+   },
+   "moved_deg": 29.8
+  },
+  "carry (TCP ~0.3 m out) / friction 1": {
+   "first_contact": null,
+   "impulse_Ns": {},
+   "peak_normal_force_N": {},
+   "base_wrench_before_contact": {
+    "Mh_Nm": 1.05,
+    "Fh_N": 2.2
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 0.0,
+    "Fh_N": 0.0
+   },
+   "moved_deg": 29.9
+  },
+  "rest / friction 0": {
+   "first_contact": null,
+   "impulse_Ns": {},
+   "peak_normal_force_N": {},
+   "base_wrench_before_contact": {
+    "Mh_Nm": 0.87,
+    "Fh_N": 1.6
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 0.0,
+    "Fh_N": 0.0
+   },
+   "moved_deg": 26.9
+  },
+  "rest / friction 1": {
+   "first_contact": null,
+   "impulse_Ns": {},
+   "peak_normal_force_N": {},
+   "base_wrench_before_contact": {
+    "Mh_Nm": 0.85,
+    "Fh_N": 1.3
+   },
+   "base_wrench_after_contact": {
+    "Mh_Nm": 0.0,
+    "Fh_N": 0.0
+   },
+   "moved_deg": 23.5
+  }
+ }
+}

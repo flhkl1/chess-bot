@@ -1,0 +1,1 @@
+{"arm": "extended", "arm_spec": "ext:50,50", "set": "wood_war_admiral_44", "riser_mm": 60.0, "king_mm": 112.0, "bands_mm": {"K": [100, 400], "Q": [60, 415], "R": [65, 420], "B": [65, 415], "N": [30, 435], "P": [45, 420]}, "grasp_heights_mm": {"king": 102.0, "queen": 52.0, "rook": 63.1, "bishop": 61.3, "knight": 6.0, "pawn": 38.5}, "seconds": 203}

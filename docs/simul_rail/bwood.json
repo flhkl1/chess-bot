@@ -1,0 +1,235 @@
+{
+ "table_width_mm": {
+  "60 mm squares, border 25, pan-to-playing 75 mm": 1220,
+  "60 mm squares, border 25, pan-to-playing 100 mm": 1270,
+  "60 mm squares, border 30, pan-to-playing 100 mm": 1280,
+  "57 mm squares, border 25, pan-to-playing 100 mm": 1222,
+  "55 mm squares, border 25, pan-to-playing 100 mm": 1190,
+  "50 mm squares, border 25, pan-to-playing 100 mm": 1110
+ },
+ "table_width_in": {
+  "60 mm squares, border 25, pan-to-playing 75 mm": 48.0,
+  "60 mm squares, border 25, pan-to-playing 100 mm": 50.0,
+  "60 mm squares, border 30, pan-to-playing 100 mm": 50.4,
+  "57 mm squares, border 25, pan-to-playing 100 mm": 48.1,
+  "55 mm squares, border 25, pan-to-playing 100 mm": 46.9,
+  "50 mm squares, border 25, pan-to-playing 100 mm": 43.7
+ },
+ "sheet_48in_mm": 1219.2,
+ "two_480mm_boards_only_in": 37.8,
+ "row1": {
+  "boards": [
+   [
+    60,
+    25
+   ],
+   [
+    55,
+    25
+   ],
+   [
+    50,
+    30
+   ],
+   [
+    45,
+    20
+   ]
+  ],
+  "widths_mm": [
+   530,
+   490,
+   460,
+   400
+  ],
+  "length_with_130_gaps_mm": 2270,
+  "table_length_mm": 2438.4
+ },
+ "row2": {
+  "boards": [
+   [
+    57,
+    25
+   ],
+   [
+    53,
+    25
+   ],
+   [
+    48,
+    25
+   ],
+   [
+    40,
+    20
+   ]
+  ],
+  "widths_mm": [
+   506,
+   474,
+   434,
+   360
+  ],
+  "length_with_130_gaps_mm": 2164,
+  "table_length_mm": 2438.4
+ },
+ "roll_rows": [
+  {
+   "k_N_per_um": 0.03,
+   "case": "V-wheels on two beams, lever 55 mm",
+   "K_Nm_per_rad": 363,
+   "tip_shift_mm_at_15Nm": 20.66,
+   "tip_shift_mm_at_29Nm": 39.94
+  },
+  {
+   "k_N_per_um": 0.03,
+   "case": "V-wheels in the two top grooves of one 4080, lever 20 mm",
+   "K_Nm_per_rad": 48,
+   "tip_shift_mm_at_15Nm": 156.25,
+   "tip_shift_mm_at_29Nm": 302.08
+  },
+  {
+   "k_N_per_um": 0.1,
+   "case": "V-wheels on two beams, lever 55 mm",
+   "K_Nm_per_rad": 1210,
+   "tip_shift_mm_at_15Nm": 6.2,
+   "tip_shift_mm_at_29Nm": 11.98
+  },
+  {
+   "k_N_per_um": 0.1,
+   "case": "V-wheels in the two top grooves of one 4080, lever 20 mm",
+   "K_Nm_per_rad": 160,
+   "tip_shift_mm_at_15Nm": 46.88,
+   "tip_shift_mm_at_29Nm": 90.62
+  },
+  {
+   "k_N_per_um": 0.2,
+   "case": "V-wheels on two beams, lever 55 mm",
+   "K_Nm_per_rad": 2420,
+   "tip_shift_mm_at_15Nm": 3.1,
+   "tip_shift_mm_at_29Nm": 5.99
+  },
+  {
+   "k_N_per_um": 0.2,
+   "case": "V-wheels in the two top grooves of one 4080, lever 20 mm",
+   "K_Nm_per_rad": 320,
+   "tip_shift_mm_at_15Nm": 23.44,
+   "tip_shift_mm_at_29Nm": 45.31
+  },
+  {
+   "k_N_per_um": 1.0,
+   "case": "V-wheels on two beams, lever 55 mm",
+   "K_Nm_per_rad": 12100,
+   "tip_shift_mm_at_15Nm": 0.62,
+   "tip_shift_mm_at_29Nm": 1.2
+  },
+  {
+   "k_N_per_um": 1.0,
+   "case": "V-wheels in the two top grooves of one 4080, lever 20 mm",
+   "K_Nm_per_rad": 1600,
+   "tip_shift_mm_at_15Nm": 4.69,
+   "tip_shift_mm_at_29Nm": 9.06
+  },
+  {
+   "k_N_per_um": 5.0,
+   "case": "V-wheels on two beams, lever 55 mm",
+   "K_Nm_per_rad": 60500,
+   "tip_shift_mm_at_15Nm": 0.12,
+   "tip_shift_mm_at_29Nm": 0.24
+  },
+  {
+   "k_N_per_um": 5.0,
+   "case": "V-wheels in the two top grooves of one 4080, lever 20 mm",
+   "K_Nm_per_rad": 8000,
+   "tip_shift_mm_at_15Nm": 0.94,
+   "tip_shift_mm_at_29Nm": 1.81
+  },
+  {
+   "k_N_per_um": 30.0,
+   "case": "V-wheels on two beams, lever 55 mm",
+   "K_Nm_per_rad": 363000,
+   "tip_shift_mm_at_15Nm": 0.02,
+   "tip_shift_mm_at_29Nm": 0.04
+  },
+  {
+   "k_N_per_um": 30.0,
+   "case": "V-wheels in the two top grooves of one 4080, lever 20 mm",
+   "K_Nm_per_rad": 48000,
+   "tip_shift_mm_at_15Nm": 0.16,
+   "tip_shift_mm_at_29Nm": 0.3
+  },
+  {
+   "k_N_per_um": 30.0,
+   "case": "MGN15H twin rails S=40 mm (blocks)",
+   "K_Nm_per_rad": 48000,
+   "tip_shift_mm_at_15Nm": 0.156,
+   "tip_shift_mm_at_29Nm": 0.302
+  }
+ ],
+ "uplift_wheels_only": {
+  "carriage_plus_arm_weight_N": 37.3,
+  "lever_m": 0.11,
+  "lifts_off_above_Nm": 2.05,
+  "note": "a V-wheel carriage that sits on table-mounted beams has no hold-down: it rocks (one side unloads) above this roll moment; swings give 15 N.m, stalls 29 N.m"
+ },
+ "tip": [
+  {
+   "table_kg": 45,
+   "width_m": 1.219,
+   "tip_SF_fault_37_4Nm": 7.2,
+   "tip_SF_working_15_7Nm": 17.1,
+   "slide_SF_mu0_3_vs_50N": 2.6
+  },
+  {
+   "table_kg": 45,
+   "width_m": 1.32,
+   "tip_SF_fault_37_4Nm": 7.8,
+   "tip_SF_working_15_7Nm": 18.6,
+   "slide_SF_mu0_3_vs_50N": 2.6
+  },
+  {
+   "table_kg": 57,
+   "width_m": 1.219,
+   "tip_SF_fault_37_4Nm": 9.1,
+   "tip_SF_working_15_7Nm": 21.7,
+   "slide_SF_mu0_3_vs_50N": 3.4
+  },
+  {
+   "table_kg": 57,
+   "width_m": 1.32,
+   "tip_SF_fault_37_4Nm": 9.9,
+   "tip_SF_working_15_7Nm": 23.5,
+   "slide_SF_mu0_3_vs_50N": 3.4
+  },
+  {
+   "table_kg": 73,
+   "width_m": 1.219,
+   "tip_SF_fault_37_4Nm": 11.7,
+   "tip_SF_working_15_7Nm": 27.8,
+   "slide_SF_mu0_3_vs_50N": 4.3
+  },
+  {
+   "table_kg": 73,
+   "width_m": 1.32,
+   "tip_SF_fault_37_4Nm": 12.6,
+   "tip_SF_working_15_7Nm": 30.1,
+   "slide_SF_mu0_3_vs_50N": 4.3
+  }
+ ],
+ "beam_screws": {
+  "couple_N_per_side": 288,
+  "note": "roll couple of the fault envelope over a 130 mm screw stance (80 mm beam + 25 mm brackets); shared by at least 3 brackets (6 wood screws): about 50 N each against a #8 x 1-1/4 in wood screw pull-out of the order of 300 N in 3/4 in plywood (ASSUMED, not tested)"
+ },
+ "pan": {
+  "delta_deg": 2.5,
+  "row_up_deg": 92.5,
+  "row_down_deg": -87.5,
+  "limits_deg": [
+   -114.9,
+   119.9
+  ],
+  "margin_deg": 27.4,
+  "margin_after_planner_2p5": 24.9,
+  "note": "with the stop at the square (carriage follows the target, #220) the pan is exactly +-(90 +- 2.5): margin 27.4 degrees on both rows; no turntable needed"
+ }
+}

@@ -1,0 +1,1 @@
+{"arm": "stock", "arm_spec": "stock", "set": "fide_c02", "riser_mm": 60.0, "king_mm": 95.0, "bands_mm": {"K": [65, 315], "Q": [65, 315], "R": [70, 315], "B": [90, 310], "N": [45, 325], "P": [60, 315]}, "grasp_heights_mm": {"king": 43.6, "queen": 44.5, "rook": 47.1, "bishop": 60.3, "knight": 34.0, "pawn": 39.6}, "seconds": 212}
