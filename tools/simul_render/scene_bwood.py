@@ -85,7 +85,7 @@ def build_rig(J, M, stl_dir):
     ply = wood_mat("plywood", (0.78, 0.60, 0.38), (0.90, 0.74, 0.52), scale=6, grain=2.2, rough=0.5)
     ply_edge = wood_mat("plywood_edge", (0.55, 0.38, 0.20), (0.82, 0.66, 0.42), scale=60, grain=1.0, rough=0.55)
     W, D = (T["x1"] - T["x0"]) * mm, (T["y1"] - T["y0"]) * mm
-    top_t = 0.018
+    top_t = J["table"].get("top_thickness_mm", 18.0) * mm
     # top, with the 12 mm cable-chain slot along the beam (two strips + dark slot)
     sy = J["cable_chain"]["slot"]["y"] * mm; sw = J["cable_chain"]["slot"]["width"] * mm
     box("top_a", (W, sy - sw / 2, top_t), (W / 2, (sy - sw / 2) / 2, zt - top_t / 2), ply, bevel=0.0008)
@@ -102,11 +102,12 @@ def build_rig(J, M, stl_dir):
     for k, x in enumerate((t / 2 + 0.02, W - t / 2 - 0.02)):
         box(f"apron_s{k}", (t, D - 2 * t - 0.04, h), (x, D / 2, za), wd, bevel=0.002)
     box("stringer", (W - 2 * t - 0.04, t, h), (W / 2, J["beam"]["y_centre"] * mm, za), wd, bevel=0.002)
-    for k, x in enumerate((W * 0.2, W * 0.5, W * 0.8)):
+    ncr = fm.get("cross_rail_count", 3)
+    for k, x in enumerate([W * (i + 1) / (ncr + 1) for i in range(ncr)]):
         box(f"cross{k}", (t, D - 2 * t - 0.04, h), (x, D / 2, za), wd, bevel=0.002)
     for kx, x in enumerate((0.02 + t, W - 0.02 - t)):
         for ky, y in enumerate((0.02 + t, D - 0.02 - t)):
-            lz = 0.718
+            lz = fm["legs"][0] * mm
             box(f"leg{kx}{ky}", (h if False else 0.089, 0.038, lz), (x - (0.025 if kx == 0 else -0.025), y, zt - top_t - h - lz / 2 + h), wd, bevel=0.002)
             cyl(f"foot{kx}{ky}", 0.026, 0.014, (x - (0.025 if kx == 0 else -0.025), y, 0.007), M["rubber"], seg=24, bevel=0)
             # corner brace
