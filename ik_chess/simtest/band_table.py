@@ -13,8 +13,9 @@ from pathlib import Path
 import numpy as np
 
 MIN_BAND_MM = 4.0
-MAX_SLIP_MM = 8.0          # carry stability: the piece may drift this far in the jaws between the close and the release (a good hold measured 3 mm, a bad one 21 mm) ...
-MAX_CARRY_TILT_DEG = 15.0  # ... and may lean this far at worst while carried (the planner's own grasp tilt limit; good holds 4-8 deg, a bad one 28 deg)
+# Carry-stability limits, fixed BEFORE the full sweeps ran (justification, not tuned to the table):
+MAX_SLIP_MM = 8.0          # the piece may drift this far in the jaws between the close and the release: under the diameter of the smallest piece's gripped part (pawn head/neck 8-11 mm), beyond which it is no longer held between the pads. Two smoke cases: good hold 3 mm, bad hold 21 mm
+MAX_CARRY_TILT_DEG = 15.0  # the piece may lean this far at worst while carried: the planner's OWN grasp tilt limit (Motion max_tilt = 15 deg), and 3x the 5 deg 'resting upright' limit it is checked against at the end. Smoke: good holds 4-8 deg, a bad one 28 deg
 SLOPE_LIMIT_DEG = 8.0
 
 
@@ -54,10 +55,15 @@ def entry_from_result(res):
         return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, reason="no height in the swept window grasps, lifts and releases at every yaw", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"))
     lo, hi = run
     centre = 0.5 * (lo + hi)
+    per_height = []          # slip and tilt per swept height (worst over yaws and directions): the table shows margins, not just pass/fail
+    for k in range(n):
+        ds = [d for y in yaws for d in (res["per_yaw"][y][k].get("diag") or {}).values()]
+        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
+                               neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
     flagged = bool((hi - lo) < MIN_BAND_MM)
     reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""
     return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, reason=reason, n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
-                swept_mm=[round(min(heights), 1), round(max(heights), 1)])
+                swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_carry_tilt_deg=MAX_CARRY_TILT_DEG))
 
 
 def merge_results(results):
