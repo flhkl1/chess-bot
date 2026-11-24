@@ -1,8 +1,19 @@
 # 2026-11-21: IK-only chess on the STOCK SO-101 with a small folding board
 
 Branch `nov21`, started from `origin/ik-real` (d4da652d). This file is the running record of what changed and what we
-learned; it is updated as the work goes on. Jack's untracked lab notebook (`chess-bot/docs/LOG.md` on his PC) has the
+learned; it is updated as the work goes on. Jack's lab notebook (`docs/LOG.md` on branch `jack/home-rig`) has the
 minute-by-minute version.
+
+**Where the code is (all on origin, 2026-11-22).** `nov21`: this branch, merged with the newer simulator.
+`nov21-old`: the pre-merge code that `run.py --old` runs, with the game player (`play`) and the wrist-housing fixes.
+`act-grasp-nov21`: `nov21` + the ACT grasp-collection tools. `jack/home-rig`: the motor-bus tools, the home rig's
+camera intrinsics and the lab notebook.
+
+**Update 2026-11-23: everything is in `main` now, and the old branches are deleted from origin.** `nov21`'s last commit
+(58ed89ab, this note) was merged into `main`. `jack/home-rig` (merged via #181), `nov21` and `nov21-old` were deleted
+after confirming their commits are in `main`'s history. To restore one locally: `git branch nov21-old 52056ec6`
+(needed for `run.py --old`, which checks it out as `../chess-bot-ik-old`), `git branch nov21 58ed89ab`.
+`act-grasp-nov21` (#163) is unchanged.
 
 **Rig (not the one main's docs assume).** Stock SO-101 follower (LeRobot id `New`, 12 V STS3215) + stock leader,
 a small folding magnetic board with a hinge between ranks 4 and 5, the arm standing on a ~43 mm book beside the board.
@@ -475,9 +486,10 @@ moved toward the board, or a longer reach (tilted grasps already tried).
   (it needs a droop model before it can judge this). Left off; open item.
 - 18:17 (`runs/20261121_181755/`): the same pawn d5-d4 with `--old` (pre-merge code, no `--slow`): clean.
 
-## A whole game: `run.py play --old --execute` (18:30-18:45, branch nov21-old, local)
+## A whole game: `run.py play --old --execute` (18:30-18:45, branch nov21-old)
 
-The game runs on the pre-merge code (`--old`, `../chess-bot-ik-old`, branch `nov21-old` at 1c83835f, not pushed):
+The game runs on the pre-merge code (`--old`, `../chess-bot-ik-old`, branch `nov21-old` at 1c83835f, on origin since
+2026-11-22):
 that is the code that moved this arm cleanly all afternoon. `ik_chess/real/play.py` there:
 - You play White on the board, the robot Black: Stockfish 16 (`chess-bot/third_party/stockfish`), `--elo` (UCI_Elo,
   1320-3190, default 1500), `--think` s per move. Enter hands the turn over (or type the move); q stops (the arm

@@ -18,6 +18,7 @@ class StreamTrace:
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
     hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, clock, other arm links: explicit mj_geomDistance (m), NaN when not sampled
+    pmargin: list = field(default_factory=list)        # (tick, margin_mm, piece, square) of the WORST piece-vs-board/floor margin, sampled every `piece_every` ticks (negative: tunnelled)
     clear_who: dict = field(default_factory=dict)      # tick -> (geom1, geom2, body1, body2) of the closest pair, for samples below 2 mm
     limits: tuple = None                               # (lo, hi) of joints 0-4
 
@@ -77,7 +78,45 @@ def housing_clearance(world, mo, k, distmax=0.05):
     return best, who
 
 
-def attach(world, skills, clear_every=3, player=None):
+def lowest_z(world, name):
+    """Lowest world z (m) of any collision geom of piece `name`: for each geom, centre z minus the extent of its local AABB along world z (rotation-aware, so tilted pieces and meshes count)."""
+    m, d = world.m, world.d
+    z = np.inf
+    for g in np.flatnonzero(m.geom_bodyid == world.bid[name]):
+        if m.geom_contype[g] == 0 and m.geom_conaffinity[g] == 0:
+            continue
+        R = d.geom_xmat[g].reshape(3, 3)
+        c, h = m.geom_aabb[g, :3], m.geom_aabb[g, 3:]
+        z = min(z, float(d.geom_xpos[g][2] + R[2] @ c - np.abs(R[2]) @ h))
+    return z
+
+
+def piece_margins(world, surface_tol=0.001, floor_tol=0.0005):
+    """-> [(margin_mm, name, square|None)] sorted worst first. margin = lowest point of the piece minus its limit: the LOCAL BOARD SURFACE minus 1 mm for a piece standing over the board footprint
+    (`world.local_surface_z(xy)` when the world has one, e.g. a warped board; else L.board_top), and always the floor plane (z = 0) minus 0.5 mm. Negative = the piece went through the board or the floor."""
+    L = world.L
+    cx, cy = L.center
+    half = 4 * L.square
+    out = []
+    for name in world.names:
+        zl = lowest_z(world, name)
+        if not np.isfinite(zl):
+            continue
+        xy = world.pos(name)[:2]
+        margin = zl + floor_tol
+        sq = None
+        if abs(xy[0] - cx) < half and abs(xy[1] - cy) < half:
+            surf = world.local_surface_z(xy) if hasattr(world, "local_surface_z") else L.board_top
+            margin = min(margin, zl - (surf - surface_tol))
+            try:
+                sq = L.square_of_xy(xy)
+            except Exception:
+                sq = None
+        out.append((round(1000 * margin, 2), name, sq))
+    return sorted(out)
+
+
+def attach(world, skills, clear_every=3, player=None, piece_every=5):
     """Hook every robot's tick. Clearance (a MuJoCo collision query) is sampled every `clear_every` ticks of an arm; 0 disables it."""
     tr = StreamTrace()
     cnt = [0] * world.nrob
@@ -114,6 +153,9 @@ def attach(world, skills, clear_every=3, player=None):
             if hc == hc and hc < 0.002:
                 tr.clear_who[('housing', len(tr.t) - 1)] = hwho
         tr.hclear.append(hc)
+        if piece_every and len(tr.t) % piece_every == 0:
+            worst = piece_margins(world)[0]
+            tr.pmargin.append((len(tr.t) - 1, worst[0], worst[1], worst[2]))
 
     tr.limits = world.servos[0]._joint_limits()
     world.clock.hooks.append(hook)

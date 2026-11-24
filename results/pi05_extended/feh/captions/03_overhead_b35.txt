@@ -1,0 +1,1 @@
+Sim overhead camera placed by overhead_pose.py for a 57 mm board with a 35 mm border and the long arm: the whole board and border are in frame (min 40 px per square). The arm is in its READY stance, which hides part of the near board.
