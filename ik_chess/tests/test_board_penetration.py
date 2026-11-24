@@ -30,7 +30,7 @@ def test_the_board_geoms_take_the_named_contact_constant():
 def test_a_grasp_and_place_does_not_press_the_piece_into_the_board(typ):
     w = band.build_world("polyhaven_staunton", "long", 5)
     L = w.L
-    name = min([n for n in w.names if n.startswith("w_" + band.TYPES[typ] + "_")], key=lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5))
+    name = min([n for n in w.names if n.startswith("w_" + band.TYPES[typ] + "_")], key=lambda n: abs("abcdefgh".index(w.square_of(n)[0]) - 3.5))
     w.reset_arms()
     mo = Skills(w, 0)
     peak = [0.0]

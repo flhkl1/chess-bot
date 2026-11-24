@@ -1,0 +1,90 @@
+{
+ "GT corners | chessred_test": {
+  "n": 306,
+  "sq_acc": 0.9965788398692811,
+  "exact": 0.8823529411764706,
+  "ece": 0.001007238356152559,
+  "side_flips": 0,
+  "type_errs": 63,
+  "occ_read_empty": 2,
+  "empty_read_occ": 2,
+  "gate.99": 1
+ },
+ "GT corners | chessred_val": {
+  "n": 330,
+  "sq_acc": 0.9949810606060606,
+  "exact": 0.8121212121212121,
+  "ece": 0.0013844536762522089,
+  "side_flips": 0,
+  "type_errs": 101,
+  "occ_read_empty": 4,
+  "empty_read_occ": 1,
+  "gate.99": 0
+ },
+ "GT corners | kripner_first": {
+  "n": 259,
+  "sq_acc": 0.987934362934363,
+  "exact": 0.41312741312741313,
+  "ece": 0.03103260647693662,
+  "side_flips": 0,
+  "type_errs": 79,
+  "occ_read_empty": 34,
+  "empty_read_occ": 87,
+  "gate.99": 0
+ },
+ "GT corners | kripner_last": {
+  "n": 259,
+  "sq_acc": 0.9879946911196911,
+  "exact": 0.44015444015444016,
+  "ece": 0.029759642238972248,
+  "side_flips": 0,
+  "type_errs": 65,
+  "occ_read_empty": 31,
+  "empty_read_occ": 103,
+  "gate.99": 0
+ },
+ "BoardNet corners | chessred_test": {
+  "n": 306,
+  "sq_acc": 0.9945363562091504,
+  "exact": 0.8104575163398693,
+  "ece": 0.008816617831512288,
+  "side_flips": 4,
+  "type_errs": 75,
+  "occ_read_empty": 12,
+  "empty_read_occ": 16,
+  "gate.99": 0
+ },
+ "BoardNet corners | chessred_val": {
+  "n": 330,
+  "sq_acc": 0.9941761363636363,
+  "exact": 0.7696969696969697,
+  "ece": 0.010109609653730561,
+  "side_flips": 1,
+  "type_errs": 88,
+  "occ_read_empty": 21,
+  "empty_read_occ": 13,
+  "gate.99": 0
+ },
+ "BoardNet corners | kripner_first": {
+  "n": 259,
+  "sq_acc": 0.9840130308880309,
+  "exact": 0.29343629343629346,
+  "ece": 0.006172672938272719,
+  "side_flips": 0,
+  "type_errs": 27,
+  "occ_read_empty": 129,
+  "empty_read_occ": 109,
+  "gate.99": 0
+ },
+ "BoardNet corners | kripner_last": {
+  "n": 259,
+  "sq_acc": 0.9840130308880309,
+  "exact": 0.32432432432432434,
+  "ece": 0.007118284194864289,
+  "side_flips": 0,
+  "type_errs": 18,
+  "occ_read_empty": 129,
+  "empty_read_occ": 118,
+  "gate.99": 0
+ }
+}
