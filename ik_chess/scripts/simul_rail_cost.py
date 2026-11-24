@@ -28,7 +28,7 @@ ITEMS = {
     "25 lb sandbag + sand": (20, 2, 0, 0, "two-row on side-by-side tables: 36 kg across 1.4 m leg span, tip SF about 6 without ballast"),
     "hardware store misc (pads, angle shelf, screws, fuses)": (1, 115, 70, 50, "quantity = USD"),
     "printed PLA parts": (1, 3, 3, 3, "quantity = USD"),
-    "DGT 1001 universal game timer (one per board; VERIFIED $34.95 US retailer listing snapshot)": (34.95, 8, 8, 8, "155 x 60 x 42 mm; generic compact clocks at about $15 (a guess) would save $160"),
+    "chess clocks": (0, 8, 8, 8, "NOT COUNTED: the user owns clocks"),
 }
 TABLES = {"two new Lifetime 8 ft": 300, "two Craigslist 8 ft": 90}
 
