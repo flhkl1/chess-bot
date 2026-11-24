@@ -1,0 +1,34 @@
+{
+ "tau": {
+  "0": 1.683031193802408,
+  "1": 1.4043506134955475,
+  "2": 1.9300344276412384,
+  "3": null
+ },
+ "fit_boards": {
+  "0": 5,
+  "1": 6,
+  "2": 6,
+  "3": 0
+ },
+ "T_global": 0.9880095332570585,
+ "bins_deg": [
+  [
+   0,
+   45
+  ],
+  [
+   45,
+   60
+  ],
+  [
+   60,
+   75
+  ],
+  [
+   75,
+   91
+  ]
+ ],
+ "note": "first estimate: fitted on the 17 fit-half human boards only (5/6/6/0 per bin); re-fit when percep-data's near-overhead boards arrive, keeping the held-out rule"
+}
