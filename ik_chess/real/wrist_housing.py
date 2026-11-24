@@ -45,3 +45,17 @@ def housing_geoms(hand_eye, spec) -> tuple:
     for p0, p1, r in spec.get("bracket_mm", ()):
         out.append(("capsule", tuple(round(float(v) / 1000.0, 6) for v in (*p0, *p1)), round(float(r) / 1000.0, 6)))
     return tuple(out)
+
+
+# ESTIMATE, not a measurement (nobody has weighed Jack's camera, L-bracket and housing; the repo's official hex-nut mount + module is 14 g + 15 g = 29 g, src/robot/wrist_hw.py): 35 g at the hand-eye camera centre
+# (3, 49, -68) mm in the gripper frame, i.e. 49 mm off the roll axis. Override with `mass_g` in setup.wrist_housing once it is weighed.
+WRIST_HOUSING_MASS_G = 35.0
+
+
+def housing_mass(hand_eye, spec):
+    """(mass kg, (x, y, z) m in the gripper frame) of the wrist camera + bracket + housing as a point mass at the hand-eye camera centre, or () without a hand-eye."""
+    p = Path(hand_eye)
+    if not spec or not p.exists():
+        return ()
+    c = np.asarray(json.loads(p.read_text())["T_gripper_cam"], float)[:3, 3]
+    return (float(spec.get("mass_g", WRIST_HOUSING_MASS_G)) / 1000.0, tuple(round(float(v), 6) for v in c))
