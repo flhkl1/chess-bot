@@ -530,5 +530,9 @@
  "tests/test_reader2_view_calibration.py": {
   "mem": "550M",
   "est": "1m"
+ },
+ "ik_chess/tests/test_perception_no_git_reads.py": {
+  "mem": "400M",
+  "est": "1m"
  }
 }
