@@ -11,7 +11,10 @@ for l in open(sys.argv[2]):
         else: A[a['qid']] = a
 by = collections.defaultdict(list)
 for it in Q: by[it['image']].append(it)
-n = {'full': 0, 'dropped_bad': 0, 'incomplete': 0}
+import os
+NOV = [l.strip() for l in open(os.path.join(os.path.dirname(__file__), '..', '..', '..', 'dataset', 'novelty_boards.txt')) if l.strip()]  # figurative / museum / multi-board images: held_out_novelty, never train
+novf = open(sys.argv[3] + '.novelty.jsonl', 'w')
+n = {'novelty': 0, 'full': 0, 'dropped_bad': 0, 'incomplete': 0}
 with open(sys.argv[3], 'w') as f:
     for img, its in by.items():
         ans = [A.get(i['qid']) for i in its]
@@ -19,8 +22,9 @@ with open(sys.argv[3], 'w') as f:
         if any(a is not None and a['answer'] == 'bad' for a in ans): n['dropped_bad'] += 1; continue  # one g drops the board, answered or not (accept_all answers on its other squares are never labels)
         if any(a is None for a in ans): n['incomplete'] += 1; continue
         lab = [-1] * 64
+        is_nov = any(b in img for b in NOV)
         for i, a in zip(its, ans): lab[i['sq']] = a['answer'] if isinstance(a['answer'], int) else -1
         ts = [a['ts'] for a in ans]
-        f.write(json.dumps(dict(image=img, corners=its[0]['corners'], labels=lab, hidden=sum(v < 0 for v in lab), label_source='human', accept_all=sum(a.get('mode') == 'accept_all' for a in ans),
-                                seconds=max(ts) - min(ts), group=its[0]['group'])) + '\n'); n['full'] += 1
+        (novf if is_nov else f).write(json.dumps(dict(split='held_out_novelty' if is_nov else None, image=img, corners=its[0]['corners'], labels=lab, hidden=sum(v < 0 for v in lab), label_source='human', accept_all=sum(a.get('mode') == 'accept_all' for a in ans),
+                                seconds=max(ts) - min(ts), group=its[0]['group'])) + '\n'); n['novelty' if is_nov else 'full'] += 1
 print(n)
