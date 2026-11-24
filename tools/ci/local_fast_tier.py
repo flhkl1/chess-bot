@@ -58,11 +58,42 @@ def post(sha, state, desc):
     print(f"[{CONTEXT}] {state}: {desc}", flush=True)
 
 
+def active_shas():
+    """Short shas (8 hex) of commits that still have a queued or running local-CI dibs job (`localci-<sha8>-s<i>`)."""
+    r = subprocess.run(["dibs", "queue", "--all"], capture_output=True, text=True)
+    return set(re.findall(r"localci-([0-9a-f]{8})-s\d", r.stdout))
+
+
+def stale_dirs(base, active, min_age_s=900, now=None):
+    """Throwaway checkouts under `base` that no queued or running job needs: left behind by a runner that was killed (laptop sleep, Ctrl-C, crash). Directories younger than `min_age_s` are spared: a
+    concurrent run is still between its checkout and its dibs submit and has no job yet. Pure function (unit-tested)."""
+    import time
+    base = Path(base)
+    if not base.exists():
+        return []
+    now = time.time() if now is None else now
+    return sorted(d for d in base.iterdir() if d.is_dir() and d.name != "logs" and d.name[:8] not in active and now - d.stat().st_mtime > min_age_s)
+
+
+def cleanup_stale(base=BASE, active=None, repo=HERE):
+    """Remove stale throwaway worktrees (~930 MB each) and prune. Returns the removed paths. Logs are never touched."""
+    removed = []
+    for d in stale_dirs(base, active_shas() if active is None else active):
+        sh("git", "worktree", "remove", "--force", str(d), cwd=repo, check=False)
+        shutil.rmtree(d, ignore_errors=True)
+        removed.append(str(d))
+    sh("git", "worktree", "prune", cwd=repo, check=False)
+    return removed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ref")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
+    gone = cleanup_stale()
+    if gone:
+        print(f"removed {len(gone)} stale throwaway checkout(s): {', '.join(Path(g).name for g in gone)}", flush=True)
     sha = resolve(a.ref)
     short = sha[:12]
     st = existing_status(sha)
