@@ -94,7 +94,7 @@ def bwood_cfg(shot, out, res=(1920, 1080), samples=128, x_mm=1300.0, variant="Bw
         "hero": dict(eye=[-0.55, -1.55, 1.75], target=[cx, cy, 0.62], lens=28),
         "hero2": dict(eye=[2.9, -0.9, 1.35], target=[1.1, 0.62, 0.78], lens=30, fstop=8.0),
         "carriage": dict(eye=[sx + 0.60, 0.05, 1.18], target=[sx, 0.61, 0.86], lens=45, fstop=5.6),
-        "wheels": dict(eye=[sx + 0.32, 0.18, 0.93], target=[sx - 0.10, 0.60, 0.80], lens=55, fstop=5.6),
+        "wheels": dict(eye=[sx + 0.06, 0.40, 0.815], target=[sx - 0.02, 0.58, 0.785], lens=70, fstop=3.2),
         "servo": dict(eye=[sx - 0.55, 0.28, 0.98], target=[sx - 0.15, 0.61, 0.80], lens=50, fstop=5.6),
         "boards": dict(eye=[1.2, -0.25, 1.15], target=[1.2, 0.42, 0.76], lens=32, fstop=8.0),
         "boards2": dict(eye=[1.2, 1.45, 1.15], target=[1.2, 0.80, 0.76], lens=32, fstop=8.0),
