@@ -1134,6 +1134,18 @@ SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
 
 
+class PieceLost(Exception):
+    """The jaws closed on nothing while a piece was held (jaw position, what the real servo reports): the piece slipped out."""
+
+
+PIECE_LOST_MARGIN = 0.08       # rad: the jaw closing this far beyond the holding angle means the piece is gone
+
+
+def piece_lost(jaw_q, g_hold, margin=PIECE_LOST_MARGIN):
+    """True when the measured jaw angle is `margin` beyond the angle it held the piece at (closing further = nothing between the pads)."""
+    return jaw_q < g_hold - margin
+
+
 class Skills(Motion):
     def ready_pose(self):
         """Hover pose above the board's near side (IK-valid, clear of everything): home <-> board transits go through it."""
