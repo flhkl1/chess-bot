@@ -68,7 +68,7 @@ Kt = 2.0                                       # sharp inside corner at the coll
 SIG = dict(along=45.0, across=20.0, across_creep=8.0)   # MPa: PLA yield along the layers; across layers (pin printed standing up, lift axis up); across, derated for sustained load
 I, c = rows["arm ear"]["I"], rows["arm ear"]["corner"] / 2
 print("\npin stress sigma = Kt * F * lever * c / I  (Kt = 2):")
-for tag, Fn, lever in (("5 N, arm vertical (sustained)", 5.0, 2.3), ("working max 26 N, hook mid-gap", 26.0, 2.3), ("31.7 N at the lift stops, hook mid-gap", 31.7, 2.3),
+for tag, Fn, lever in (("5 N, arm vertical (sustained)", 5.0, 2.3), ("10.5 N, PARKED at the rest pose q=[-110,14,87,-83] (permanent, #136)", 10.5, 2.3), ("working max 26 N, hook mid-gap", 26.0, 2.3), ("31.7 N at the lift stops, hook mid-gap", 31.7, 2.3),
                        ("spring cap 40 N, hook jammed on the flange", 40.0, 2.8), ("measured-rate worst case 37 N, hook jammed", 37.0, 2.8)):
     s = Kt * Fn * lever * c / I
     print(f"  {tag}: {s:.1f} MPa  SF {SIG['along']/s:.1f} (along layers 45)  {SIG['across']/s:.1f} (across layers 20)  {SIG['across_creep']/s:.1f} (across, sustained 8)")

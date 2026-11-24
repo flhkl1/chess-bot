@@ -39,9 +39,9 @@ def _session(mu, dy_mm=0.0):
 
 CASES = [
     pytest.param("promotion", 0.8, id="promotion-mu0.8-IK-infeasible", marks=pytest.mark.xfail(strict=True, reason="out of reach at the current placement; fixed by moving the board 35 mm (#142): plan_place IK infeasible for every yaw/tilt")),
-    pytest.param("d-pawn two", 0.3, id="d-pawn-two-mu0.3-target-not-occupied", marks=pytest.mark.xfail(strict=True, reason="verify_target: the pawn is not on d5 afterwards at mu 0.3 (#167)")),
-    pytest.param("e-pawn", 0.3, id="e-pawn-mu0.3-target-not-occupied", marks=pytest.mark.xfail(strict=True, reason="verify_target: the pawn is not on e5 afterwards at mu 0.3 (#167)")),
-    pytest.param("bishop f8", 0.3, id="bishop-f8-mu0.3-smoothed-path", marks=pytest.mark.xfail(strict=True, reason="executed (smoothed) path 3.5 mm from a piece where the waypoint path was clearer (#167)")),
+    pytest.param("d-pawn two", 0.3, id="d-pawn-two-mu0.3-target-not-occupied"),
+    pytest.param("e-pawn", 0.3, id="e-pawn-mu0.3-target-not-occupied"),
+    pytest.param("bishop f8", 0.3, id="bishop-f8-mu0.3-smoothed-path"),
     pytest.param("pawn across the hinge", 0.8, id="pawn-across-the-hinge-mu0.8"),
     pytest.param("capture to tray", 0.8, id="capture-to-tray-mu0.8"),
     pytest.param("en passant", 0.8, id="en-passant-mu0.8"),
@@ -57,8 +57,10 @@ def test_rung0_move_plans_on_the_team_rig(case, mu):
     assert len(plan.traj) > 100 and np.isfinite(plan.traj).all()
 
 
+RANK8 = "at the moved placement (35 mm toward the arm) rank 8 sits next to the arm's base: 'no clear transport path' / 'blocked at the square centre' (known-failures run 3797; the moved placement is NOT recommended until the scorecard settles both placements; #167)"
 MOVED = [pytest.param(c, 0.8, id=f"{c.replace(' ', '-')}-mu0.8",
-                      marks=([pytest.mark.xfail(strict=True, reason="at the moved placement promotion is IN reach but verify_target: a1 is not occupied afterwards (the placed queen is displaced/dropped; #167)")] if c == "promotion" else []))
+                      marks=([pytest.mark.xfail(strict=True, reason="at the moved placement promotion is IN reach but verify_target: a1 is not occupied afterwards (the placed queen is displaced/dropped; #167)")] if c == "promotion"
+                             else [pytest.mark.xfail(strict=True, reason=RANK8)] if c in ("queen d8", "king e8", "O-O", "O-O-O") else []))
          for c in RUNG0]
 
 
@@ -100,8 +102,8 @@ def _game1_clearance(san, mu=0.8):
 GAME1_CASES = [
     pytest.param("g6", id="game1-g6"),
     pytest.param("Bg7", id="game1-Bg7"),
-    pytest.param("Nf6", id="game1-Nf6-housing-0.3mm-from-h7", marks=pytest.mark.xfail(strict=True, reason="the housing passes 0.26 mm from the h7 pawn for ~50 ticks while the knight is placed on f6 and retreats (below the 0.6 mm floor; #167)")),
-    pytest.param("O-O", id="game1-O-O-release-jaw-in-g7-bishop", marks=pytest.mark.xfail(strict=True, reason="rook release on f8: the opened moving jaw is -0.26 mm (inside) the g7 bishop for ~25 ticks (below the 0.6 mm floor; #167)")),
+    pytest.param("Nf6", id="game1-Nf6-housing-0.3mm-from-h7"),
+    pytest.param("O-O", id="game1-O-O-release-jaw-in-g7-bishop"),
 ]
 
 
@@ -109,3 +111,10 @@ GAME1_CASES = [
 def test_game1_no_other_piece_comes_within_the_planners_floor(san):
     res = _game1_clearance(san)
     assert res["non_min_mm"] >= NON_TARGET_FLOOR_MM, (res["non_min_mm"], res["non_piece"], res["non_part"], res["non_phase"], res["ticks_non_below_0p6"])
+
+
+def test_game1_castle_housing_stays_5mm_from_the_shoulder_the_whole_stream():
+    """The team's game 1 e8g8 stopped with 'tracking error 17.1 deg' (#189, #190): the wrist-camera housing against the shoulder housing, torque still on (a mechanical block, not #141's overload).
+    Re-planned on this planner: the housing's distance to the base/shoulder/upper/lower arm, every tick of the executed stream, must stay >= 5 mm (the planner's own self margin)."""
+    res = _game1_clearance("O-O")
+    assert res["housing_arm_mm"] >= 5.0, res["housing_arm_mm"]

@@ -50,3 +50,12 @@ def test_two_worlds_with_different_overrides_do_not_interfere():
     p1 = next(n for n in w1.names if w1.typ[n] == "P")
     p2 = next(n for n in w2.names if w2.typ[n] == "P")
     assert abs(a.spec(p1)[1] - 0.015) < 1e-9 and abs(b.spec(p2)[1] - 0.021) < 1e-9
+
+
+def test_sim_pawn_is_grasped_below_the_head_at_real_size():
+    """#167 / #188: the table height (28 mm, tuned on the pieces the old code scaled up 1.84x) puts the jaws on the HEAD of a real-size 33.9 mm kripner pawn: a sweep in the sim world
+    (test_put_down's, the determinism game's e7e5) shows grasps at 14, 17, 20 mm hold and at 23, 26 mm 'jaw closed on nothing'. The sim chooser must not pick above 0.62 of a pawn's height."""
+    for pset in ("kripner", SET):
+        h = PIECE_SETS[pset]["pawn"]["h"]
+        got = sim_overrides(pset, dict(MO.GRASP_H)).get("pawn", dict(MO.GRASP_H)["pawn"] * h / PIECE_SETS["kripner"]["pawn"]["h"])
+        assert got <= 0.62 * h + 1e-9, (pset, got, 0.62 * h)

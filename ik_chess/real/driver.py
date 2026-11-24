@@ -98,6 +98,9 @@ class MockDriver:
     def read_health(self):
         return {"Status": dict(self.status), "Torque_Limit": dict(self.torque_limit)}
 
+    def read_telemetry(self):
+        return {"load": [round(float(v), 1) for v in self.read_load()], "torque": [1] * 6, "status": [int(self.status.get(j, 0)) for j in JOINT_NAMES]}
+
     def hold(self):
         self.holds += 1
         self.cmd = self.q.copy()
@@ -173,6 +176,12 @@ class LeRobotDriver:
         """{'Status': {joint: int}, 'Torque_Limit': {joint: int}} read live from every servo (retried: reads can glitch while motors work)."""
         b = self.robot.bus
         return {reg: {m: int(v) for m, v in b.sync_read(reg, normalize=False, num_retry=3).items()} for reg in ("Status", "Torque_Limit")}
+
+    def read_telemetry(self):
+        """Read-only: per joint (JOINT_NAMES order) Present_Load (%), Torque_Enable and Status, for the run log (a fault could only be inferred before)."""
+        b = self.robot.bus
+        g = lambda reg: [int(b.sync_read(reg, normalize=False, num_retry=1)[m]) for m in JOINT_NAMES]
+        return {"load": [round(v / 10.0, 1) for v in g("Present_Load")], "torque": g("Torque_Enable"), "status": g("Status")}
 
     def torque_off(self):
         """Free-drive for hand-guided calibration, or the final release. The arm goes limp: support it."""

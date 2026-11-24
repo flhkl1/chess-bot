@@ -244,36 +244,3 @@ def command_ok(q6, lim: Limits, tcp_of) -> bool:
         if p[2] < zf - 1e-4:
             return False
     return True
-
-
-def retime_per_segment(plan, lim: Limits, window=6):
-    """Per-segment time scaling under the per-joint speed caps: each tick runs at the fastest rate (<= 1) at which no joint exceeds its cap, so ONE fast stretch no longer slows the WHOLE plan (the team's first game: every robot move ran at
-    x0.24 because one stretch was over the 0.8 rad/s cap). The path is unchanged; the ticks are re-spaced along it (rate smoothed by a min filter of +-window ticks, so the slowdown starts before the fast stretch and ends after it).
-    -> (new_plan, uniform_duration_s, segmented_duration_s)."""
-    from dataclasses import replace
-    traj = np.asarray(plan.traj, float)
-    n = len(traj)
-    if n < 3:
-        return plan, n * plan.dt, n * plan.dt
-    v = np.abs(np.diff(traj[:, :5], axis=0)) / plan.dt                          # rad/s per joint between ticks
-    cap = np.full(5, lim.max_speed)
-    if lim.joint_speed is not None:
-        cap = np.where(lim.joint_speed > 0, np.minimum(cap, lim.joint_speed), cap)
-    step_cap = lim.max_step / plan.dt
-    with np.errstate(divide="ignore", invalid="ignore"):
-        r = np.min(np.where(v > 1e-9, cap[None, :] / v, 1.0), axis=1)
-    r = np.clip(r, 0.02, 1.0)
-    r = np.r_[r, r[-1]]                                                           # one rate per tick
-    r = np.array([r[max(0, i - window):i + window + 1].min() for i in range(n)])
-    uniform = n * plan.dt / max(float(r.min()), 1e-3)
-    u, us = 0.0, [0.0]
-    while u < n - 1 - 1e-9 and len(us) < 60 * n:
-        u = min(n - 1.0, u + float(np.interp(u, np.arange(n), r)))
-        us.append(u)
-    us = np.array(us)
-    new_traj = np.stack([np.interp(us, np.arange(n), traj[:, j]) for j in range(traj.shape[1])], 1)
-    idx = np.minimum(np.round(us).astype(int), n - 1)
-    new = replace(plan, traj=new_traj, checkpoints=[(int(np.argmin(np.abs(us - i))), h, lb) for i, h, lb in plan.checkpoints],
-                  clear_m=None if getattr(plan, "clear_m", None) is None else np.asarray(plan.clear_m)[idx],
-                  kinds=None if getattr(plan, "kinds", None) is None else [plan.kinds[j] for j in idx])
-    return new, float(uniform), len(us) * plan.dt

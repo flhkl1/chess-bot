@@ -13,6 +13,11 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+try:                       # the CI requirements install pytest-timeout; the team venv does not
+    import pytest_timeout  # noqa: F401
+    TIMEOUT = ["--timeout=600"]
+except ImportError:
+    TIMEOUT = []
 
 
 def entries():
@@ -42,7 +47,7 @@ def main():
     rows = []
     for e in shard(entries(), i, n):
         t0 = time.time()
-        rc = subprocess.call([sys.executable, "-m", "pytest", e, "-q", "--no-header", "-p", "no:cacheprovider", "--timeout=600", "-rfEx", *extra], cwd=ROOT, env=env)
+        rc = subprocess.call([sys.executable, "-m", "pytest", e, "-q", "--no-header", "-p", "no:cacheprovider", *TIMEOUT, "-rfEx", *extra], cwd=ROOT, env=env)
         rows.append((e, rc, time.time() - t0))
     print(f"\n== fast tier shard {i}/{n} summary ==")
     for e, rc, s in rows:
