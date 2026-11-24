@@ -1,0 +1,423 @@
+{
+ "weights_parity_layout": [
+  5.107785043051501,
+  3.2799145310366495
+ ],
+ "weight_parity_geometry_only": 5.752077066038313,
+ "n_fit_boards": 484,
+ "n_boards": 990,
+ "geometry_eval_half": {
+  "config": "geometry",
+  "n_boards": 501,
+  "orientation_acc_argmax": "n/a (0/180 tie)",
+  "mean_P_true": 0.4917842176252813,
+  "frac_true_or_180_in_top2": 1.0,
+  "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+  "boards_where_true_rotation_reaches_0.9": 0,
+  "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 263
+ },
+ "geometry_by_src": {
+  "cc20": {
+   "config": "geometry",
+   "n_boards": 11,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4926177557500678,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 1
+  },
+  "cc_human": {
+   "config": "geometry",
+   "n_boards": 6,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49882118340512477,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "chessq": {
+   "config": "geometry",
+   "n_boards": 13,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49608433431477067,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 5
+  },
+  "fenit": {
+   "config": "geometry",
+   "n_boards": 152,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4965581297568822,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 53
+  },
+  "kripner": {
+   "config": "geometry",
+   "n_boards": 47,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4825483482962251,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "lacrosse12": null,
+  "lerobot13": {
+   "config": "geometry",
+   "n_boards": 4,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.48529556959698994,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "rig_overhead": {
+   "config": "geometry",
+   "n_boards": 14,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49829779378892214,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 14
+  },
+  "video_chessflow": {
+   "config": "geometry",
+   "n_boards": 80,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4852548251104195,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 34
+  },
+  "video_yunkerchess": {
+   "config": "geometry",
+   "n_boards": 174,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49211913090377774,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 156
+  }
+ },
+ "geometry_strata_heldout": {
+  "all": {
+   "config": "geometry",
+   "n_boards": 501,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4917842176252813,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 263
+  },
+  "few_pieces(<=6)": {
+   "config": "geometry",
+   "n_boards": 102,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4897223540670847,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 31
+  },
+  "endgame(<=12)": {
+   "config": "geometry",
+   "n_boards": 170,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49067125819008917,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 64
+  },
+  "advanced_pawns": {
+   "config": "geometry",
+   "n_boards": 27,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49578565963507365,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 12
+  },
+  "endgame_or_advanced": {
+   "config": "geometry",
+   "n_boards": 174,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.49085449044935264,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 65
+  }
+ },
+ "geometry_strata_all_boards_in_sample_for_layout": {
+  "all": {
+   "config": "geometry",
+   "n_boards": 985,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4906046637181476,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 464
+  },
+  "few_pieces(<=6)": {
+   "config": "geometry",
+   "n_boards": 213,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.48968242051529076,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 59
+  },
+  "endgame(<=12)": {
+   "config": "geometry",
+   "n_boards": 340,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4908589616905706,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 117
+  },
+  "advanced_pawns": {
+   "config": "geometry",
+   "n_boards": 59,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4955195190824312,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 19
+  },
+  "endgame_or_advanced": {
+   "config": "geometry",
+   "n_boards": 351,
+   "orientation_acc_argmax": "n/a (0/180 tie)",
+   "mean_P_true": 0.4910699708403658,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 119
+  }
+ },
+ "layout_eval_half": {
+  "config": "layout",
+  "n_boards": 501,
+  "orientation_acc_argmax": 0.9461077844311377,
+  "mean_P_true": 0.8426837435274416,
+  "frac_true_or_180_in_top2": 1.0,
+  "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+  "boards_where_true_rotation_reaches_0.9": 192,
+  "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 263
+ },
+ "layout_by_src": {
+  "cc20": {
+   "config": "layout",
+   "n_boards": 11,
+   "orientation_acc_argmax": 0.9090909090909091,
+   "mean_P_true": 0.829528335446481,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 1,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 1
+  },
+  "cc_human": {
+   "config": "layout",
+   "n_boards": 6,
+   "orientation_acc_argmax": 1.0,
+   "mean_P_true": 0.8565549353963483,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "chessq": {
+   "config": "layout",
+   "n_boards": 13,
+   "orientation_acc_argmax": 1.0,
+   "mean_P_true": 0.9245507347201117,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 1,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 5
+  },
+  "fenit": {
+   "config": "layout",
+   "n_boards": 152,
+   "orientation_acc_argmax": 0.875,
+   "mean_P_true": 0.771078658502181,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 22,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 53
+  },
+  "kripner": {
+   "config": "layout",
+   "n_boards": 47,
+   "orientation_acc_argmax": 0.851063829787234,
+   "mean_P_true": 0.4732410652977543,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "lacrosse12": null,
+  "lerobot13": {
+   "config": "layout",
+   "n_boards": 4,
+   "orientation_acc_argmax": 1.0,
+   "mean_P_true": 0.850727000174537,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 0
+  },
+  "rig_overhead": {
+   "config": "layout",
+   "n_boards": 14,
+   "orientation_acc_argmax": 1.0,
+   "mean_P_true": 0.49679440839073286,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 0,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 14
+  },
+  "video_chessflow": {
+   "config": "layout",
+   "n_boards": 80,
+   "orientation_acc_argmax": 1.0,
+   "mean_P_true": 0.9529350721390722,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 34,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 34
+  },
+  "video_yunkerchess": {
+   "config": "layout",
+   "n_boards": 174,
+   "orientation_acc_argmax": 1.0,
+   "mean_P_true": 0.9762191551895242,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 134,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 156
+  }
+ },
+ "layout_strata_heldout": {
+  "all": {
+   "config": "layout",
+   "n_boards": 501,
+   "orientation_acc_argmax": 0.9461077844311377,
+   "mean_P_true": 0.8426837435274416,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 192,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 263
+  },
+  "few_pieces(<=6)": {
+   "config": "layout",
+   "n_boards": 102,
+   "orientation_acc_argmax": 0.803921568627451,
+   "mean_P_true": 0.5241545880733586,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 1,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 31
+  },
+  "endgame(<=12)": {
+   "config": "layout",
+   "n_boards": 170,
+   "orientation_acc_argmax": 0.8529411764705882,
+   "mean_P_true": 0.6482453976062078,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 13,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 64
+  },
+  "advanced_pawns": {
+   "config": "layout",
+   "n_boards": 27,
+   "orientation_acc_argmax": 0.7037037037037037,
+   "mean_P_true": 0.5778126681976791,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 2,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 12
+  },
+  "endgame_or_advanced": {
+   "config": "layout",
+   "n_boards": 174,
+   "orientation_acc_argmax": 0.8563218390804598,
+   "mean_P_true": 0.6492112839130988,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 14,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 65
+  }
+ },
+ "layout_strata_all_boards_in_sample_for_layout": {
+  "all": {
+   "config": "layout",
+   "n_boards": 985,
+   "orientation_acc_argmax": 0.9421319796954315,
+   "mean_P_true": 0.8341077491801637,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 319,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 464
+  },
+  "few_pieces(<=6)": {
+   "config": "layout",
+   "n_boards": 213,
+   "orientation_acc_argmax": 0.8169014084507042,
+   "mean_P_true": 0.5197823971946955,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 6,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 59
+  },
+  "endgame(<=12)": {
+   "config": "layout",
+   "n_boards": 340,
+   "orientation_acc_argmax": 0.8588235294117647,
+   "mean_P_true": 0.6325200733322502,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 25,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 117
+  },
+  "advanced_pawns": {
+   "config": "layout",
+   "n_boards": 59,
+   "orientation_acc_argmax": 0.6779661016949152,
+   "mean_P_true": 0.5728894664528204,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 3,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 19
+  },
+  "endgame_or_advanced": {
+   "config": "layout",
+   "n_boards": 351,
+   "orientation_acc_argmax": 0.8632478632478633,
+   "mean_P_true": 0.6380784179180229,
+   "frac_true_or_180_in_top2": 1.0,
+   "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": 0,
+   "boards_where_true_rotation_reaches_0.9": 27,
+   "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": 119
+  }
+ }
+}

@@ -75,5 +75,12 @@ ik_chess/tests/test_demo_tools.py            # 3
 tests/test_simul_render_helpers.py             # 3
 ik_chess/tests/test_simul_rail_calc.py   # 3
 ik_chess/tests/test_rail_planner.py             # 150
+# percep-model (PR #173): reader2 unit tests (fusion, shared error, calibration, failure gallery, colour v2, orientation); measured 19 tests in 7 s, peak 436 MB
+tests/test_reader2_fuse.py   # 2
+tests/test_reader2_shared_error.py   # 3
+tests/test_reader2_calibrate.py   # 4
+tests/test_reader2_gallery.py   # 3
+tests/test_reader2_colour_v2.py   # 8
+tests/test_reader2_orientation.py   # 2
 ik_chess/tests/test_rail_carriage_model.py     # 130
 ik_chess/tests/test_rail_driver_wiring.py      # 120

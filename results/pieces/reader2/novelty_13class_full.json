@@ -1,0 +1,398 @@
+[
+ {
+  "file": "commons_29a6f6931827.jpg",
+  "title": "File:Chessboard porcelain.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 3.817996525607305e-11,
+    "n_top>0.9": 18,
+    "n_pred_pieces": 8,
+    "min_top": 0.3117624414389879,
+    "mean_top": 0.7280498882935957,
+    "fen_like": ".........Q.........Q...b......b.......Q........Q.......Q.......Q"
+   },
+   {
+    "rot": 1,
+    "board_conf": 6.829187786233324e-14,
+    "n_top>0.9": 8,
+    "n_pred_pieces": 14,
+    "min_top": 0.26037080058080336,
+    "mean_top": 0.6593049275648984,
+    "fen_like": ".....bQQ...bb........................Q.Q.....QQQQ.......QQQ....."
+   },
+   {
+    "rot": 2,
+    "board_conf": 2.190191488692938e-12,
+    "n_top>0.9": 17,
+    "n_pred_pieces": 10,
+    "min_top": 0.2552298343000397,
+    "mean_top": 0.7082000402780452,
+    "fen_like": "Q.......Q.......b.......QQ......qb.......b..Q.........Q........."
+   },
+   {
+    "rot": 3,
+    "board_conf": 4.199144364121785e-10,
+    "n_top>0.9": 18,
+    "n_pred_pieces": 4,
+    "min_top": 0.3349461243556687,
+    "mean_top": 0.7436299885893838,
+    "fen_like": ".......Q......PQ...........................................b...."
+   }
+  ],
+  "max_board_conf": 4.199144364121785e-10
+ },
+ {
+  "file": "commons_b8b5fb8d5226.jpg",
+  "title": "File:Bauhaus chess set.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 9.936181412159518e-06,
+    "n_top>0.9": 46,
+    "n_pred_pieces": 11,
+    "min_top": 0.2954649013953049,
+    "mean_top": 0.8710392919835648,
+    "fen_like": ".PQQNNR.................................................b...nbbn"
+   },
+   {
+    "rot": 1,
+    "board_conf": 2.715953729459722e-06,
+    "n_top>0.9": 41,
+    "n_pred_pieces": 12,
+    "min_top": 0.3025717567623562,
+    "mean_top": 0.8524376491593235,
+    "fen_like": ".......rR......nN......b.......n.......n.......nN......nN......n"
+   },
+   {
+    "rot": 2,
+    "board_conf": 4.747277856780741e-06,
+    "n_top>0.9": 41,
+    "n_pred_pieces": 7,
+    "min_top": 0.30211897025898765,
+    "mean_top": 0.8582286811717059,
+    "fen_like": "nbbn.n...............................................Q...R......"
+   },
+   {
+    "rot": 3,
+    "board_conf": 6.720313415084126e-07,
+    "n_top>0.9": 44,
+    "n_pred_pieces": 9,
+    "min_top": 0.2761388236313082,
+    "mean_top": 0.8482282326609697,
+    "fen_like": ".......R.......N........n.......n..............Pb......Rn......R"
+   }
+  ],
+  "max_board_conf": 9.936181412159518e-06
+ },
+ {
+  "file": "commons_c2fea1288170.jpg",
+  "title": "File:Lasker Buch Berlin.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 0.12115660439658536,
+    "n_top>0.9": 60,
+    "n_pred_pieces": 7,
+    "min_top": 0.5092334421251613,
+    "mean_top": 0.9743372123466074,
+    "fen_like": "..........r....r.......p........r.................P....B..P....."
+   },
+   {
+    "rot": 1,
+    "board_conf": 0.0664868753636528,
+    "n_top>0.9": 60,
+    "n_pred_pieces": 7,
+    "min_top": 0.4869656272118818,
+    "mean_top": 0.9675367219081705,
+    "fen_like": ".rp...B..................................r....PP............r..."
+   },
+   {
+    "rot": 2,
+    "board_conf": 0.11370662769652877,
+    "n_top>0.9": 61,
+    "n_pred_pieces": 7,
+    "min_top": 0.5051451615955523,
+    "mean_top": 0.9737487488629428,
+    "fen_like": ".....P..B....P.................r........p.......k....r.........."
+   },
+   {
+    "rot": 3,
+    "board_conf": 0.07672855129060623,
+    "n_top>0.9": 60,
+    "n_pred_pieces": 8,
+    "min_top": 0.4202849398623846,
+    "mean_top": 0.9701949741831983,
+    "fen_like": "...r............PP....r.................................RB...pr."
+   }
+  ],
+  "max_board_conf": 0.12115660439658536
+ },
+ {
+  "file": "commons_fdcb0cfac4b7.jpg",
+  "title": "File:Chess game IMG20241112120206.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 0.0006674553295869223,
+    "n_top>0.9": 45,
+    "n_pred_pieces": 32,
+    "min_top": 0.46252583503508216,
+    "mean_top": 0.906647747975148,
+    "fen_like": "bnNnknnnkPpnnnnq................................bpnpnnbnrpnnnnpr"
+   },
+   {
+    "rot": 1,
+    "board_conf": 0.0002739228495746632,
+    "n_top>0.9": 47,
+    "n_pred_pieces": 32,
+    "min_top": 0.22776535648536012,
+    "mean_top": 0.90582959558001,
+    "fen_like": "nq....nrnn....npnn....nnbn....nnnn....nnNp....nnPP....ppBr....qr"
+   },
+   {
+    "rot": 2,
+    "board_conf": 0.0002814169442689461,
+    "n_top>0.9": 45,
+    "n_pred_pieces": 32,
+    "min_top": 0.37266078497418736,
+    "mean_top": 0.9019636929391984,
+    "fen_like": "rpnnnnprnnnnnnnb................................nnnnnpPknnnbnNnb"
+   },
+   {
+    "rot": 3,
+    "board_conf": 0.0003708052100661946,
+    "n_top>0.9": 45,
+    "n_pred_pieces": 32,
+    "min_top": 0.44969012910832035,
+    "mean_top": 0.8997771643931569,
+    "fen_like": "rb....kBpp....Pnnp....pNnp....nnnb....nknn....nnpb....nbrn....nn"
+   }
+  ],
+  "max_board_conf": 0.0006674553295869223
+ },
+ {
+  "file": "commons_477bd68a40ca.jpg",
+  "title": "File:Mongolian Traditional Culture Chess Set (34866719844).jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 9.772492294400287e-08,
+    "n_top>0.9": 30,
+    "n_pred_pieces": 21,
+    "min_top": 0.41007427934268936,
+    "mean_top": 0.8045309482800933,
+    "fen_like": "RP.NPP.NN..P..P.PP...NP............PNPN.....P...........R..P...P"
+   },
+   {
+    "rot": 1,
+    "board_conf": 4.783495806435306e-07,
+    "n_top>0.9": 34,
+    "n_pred_pieces": 17,
+    "min_top": 0.33774386968026326,
+    "mean_top": 0.8246797871936109,
+    "fen_like": "N........PP.N.......N.......NN..NP..P..P........P.P.....RNP....R"
+   },
+   {
+    "rot": 2,
+    "board_conf": 4.11389699104532e-08,
+    "n_top>0.9": 32,
+    "n_pred_pieces": 19,
+    "min_top": 0.37882617561771625,
+    "mean_top": 0.7976884898959232,
+    "fen_like": "P...P..R...........PP....NPNP............PN....P.P..P..PR..P..PQ"
+   },
+   {
+    "rot": 3,
+    "board_conf": 5.3441780868808934e-09,
+    "n_top>0.9": 29,
+    "n_pred_pieces": 17,
+    "min_top": 0.3345248220389086,
+    "mean_top": 0.776871638942727,
+    "fen_like": "R....PPR.......P...........P...N..PN...P.....PNP...N.PP........N"
+   }
+  ],
+  "max_board_conf": 4.783495806435306e-07
+ },
+ {
+  "file": "commons_fe55b4636904.jpg",
+  "title": "File:1196Pamintuan Mansion Angeles, Pampanga 07.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 0.0014428678798201814,
+    "n_top>0.9": 50,
+    "n_pred_pieces": 32,
+    "min_top": 0.3560551133754062,
+    "mean_top": 0.9225387960584307,
+    "fen_like": "RnnbnnnbBPPPPPPq................................bbbbbbbbknqbnqnn"
+   },
+   {
+    "rot": 1,
+    "board_conf": 0.0020805673684667443,
+    "n_top>0.9": 52,
+    "n_pred_pieces": 32,
+    "min_top": 0.40669494866626915,
+    "mean_top": 0.9255964789329847,
+    "fen_like": "bq....bnnP....bnnP....bqnP....bnbP....bbnP....bqnP....bnRB....bk"
+   },
+   {
+    "rot": 2,
+    "board_conf": 0.0010802531836952864,
+    "n_top>0.9": 51,
+    "n_pred_pieces": 32,
+    "min_top": 0.4177418921046295,
+    "mean_top": 0.9197922112283816,
+    "fen_like": "nnqnbqnkbbbbbbbb................................qPPPPPPBbnnnbnqR"
+   },
+   {
+    "rot": 3,
+    "board_conf": 0.0006689792861761492,
+    "n_top>0.9": 49,
+    "n_pred_pieces": 32,
+    "min_top": 0.40924862445605215,
+    "mean_top": 0.9140748262201425,
+    "fen_like": "kb....BRnb....Pnqb....Pnbb....Pbnb....Pnqb....Pnnb....Pnnb....qb"
+   }
+  ],
+  "max_board_conf": 0.0020805673684667443
+ },
+ {
+  "file": "commons_0c591e7a9967.jpg",
+  "title": "File:Toernooi Jeugd schaken, Haarlem 1946.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 0.9377655119889208,
+    "n_top>0.9": 64,
+    "n_pred_pieces": 20,
+    "min_top": 0.9832942207796028,
+    "mean_top": 0.9990010427165728,
+    "fen_like": ".p...P.R.p..Q...........rr.n...R.q...P...p...NP.kp....PK.p...P.."
+   },
+   {
+    "rot": 1,
+    "board_conf": 0.9527413130540852,
+    "n_top>0.9": 64,
+    "n_pred_pieces": 20,
+    "min_top": 0.9898434112546709,
+    "mean_top": 0.9992451615886201,
+    "fen_like": "R..R..K......PP.P...PN.P.Q.........n............pp.rqppp...r..k."
+   },
+   {
+    "rot": 2,
+    "board_conf": 0.9387188167278997,
+    "n_top>0.9": 64,
+    "n_pred_pieces": 20,
+    "min_top": 0.9669848328069363,
+    "mean_top": 0.9990211160123539,
+    "fen_like": "..P...p.KP....pk.PN...p...P...q.R...n.rr...........Q..p.R.P...p."
+   },
+   {
+    "rot": 3,
+    "board_conf": 0.9238896115753046,
+    "n_top>0.9": 64,
+    "n_pred_pieces": 20,
+    "min_top": 0.9484231511131371,
+    "mean_top": 0.9987849140749718,
+    "fen_like": ".k..r...pppqr.pp............n.........Q.P.NP...P.PP......K..R..R"
+   }
+  ],
+  "max_board_conf": 0.9527413130540852
+ },
+ {
+  "file": "commons_bc9307da41df.jpg",
+  "title": "File:1196Pamintuan Mansion Angeles, Pampanga 08.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 0.000287176630329782,
+    "n_top>0.9": 50,
+    "n_pred_pieces": 32,
+    "min_top": 0.3331270295555699,
+    "mean_top": 0.9056402404270261,
+    "fen_like": "nqnbqnbbrrpPbbrr................................bbbbbbbrrbqbqnnn"
+   },
+   {
+    "rot": 1,
+    "board_conf": 0.000664794230801404,
+    "n_top>0.9": 47,
+    "n_pred_pieces": 32,
+    "min_top": 0.47388977620330924,
+    "mean_top": 0.908372388138709,
+    "fen_like": "br....rnbr....bnbq....bbqr....bqbP....bbnp....bqqP....bbnr....br"
+   },
+   {
+    "rot": 2,
+    "board_conf": 0.0005901870333792707,
+    "n_top>0.9": 49,
+    "n_pred_pieces": 32,
+    "min_top": 0.36975273932489616,
+    "mean_top": 0.9089440072593156,
+    "fen_like": "rnnqbqbbrbbbbbbb................................rrqrPrrrbbnqbnqn"
+   },
+   {
+    "rot": 3,
+    "board_conf": 0.0019442793691289999,
+    "n_top>0.9": 49,
+    "n_pred_pieces": 32,
+    "min_top": 0.4036840115920702,
+    "mean_top": 0.9227945074656414,
+    "fen_like": "bb....rnbb....rqbb....rnbb....Pbqb....bpbb....bnnb....rbrr....rb"
+   }
+  ],
+  "max_board_conf": 0.0019442793691289999
+ },
+ {
+  "file": "commons_9a09d7166ef4.jpg",
+  "title": "File:Salar-Jung-Museum-hyderabad 15.jpg",
+  "board_found": true,
+  "reads": [
+   {
+    "rot": 0,
+    "board_conf": 4.193129744793262e-05,
+    "n_top>0.9": 48,
+    "n_pred_pieces": 32,
+    "min_top": 0.34408963157724515,
+    "mean_top": 0.8852657824776567,
+    "fen_like": "nnnnnnnnrnpRpbnb................................bppnbnnnrpnnnnpn"
+   },
+   {
+    "rot": 1,
+    "board_conf": 1.0558506417718576e-05,
+    "n_top>0.9": 44,
+    "n_pred_pieces": 32,
+    "min_top": 0.24386790866009705,
+    "mean_top": 0.8727140966844127,
+    "fen_like": "nb....nnnn....npnn....bnnp....pnbr....nnnp....nnnn....ppnr....pr"
+   },
+   {
+    "rot": 2,
+    "board_conf": 5.6313863407387715e-05,
+    "n_top>0.9": 47,
+    "n_pred_pieces": 32,
+    "min_top": 0.2643684942109872,
+    "mean_top": 0.8905199507067407,
+    "fen_like": "npnnnnprnnbnbppb................................bnnprpprnnnnnnnn"
+   },
+   {
+    "rot": 3,
+    "board_conf": 5.7047794960679944e-05,
+    "n_top>0.9": 46,
+    "n_pred_pieces": 32,
+    "min_top": 0.3215023321144185,
+    "mean_top": 0.8882050812898541,
+    "fen_like": "rb....rnpp....nnnp....pnnb....Rnnb....pnnn....nnpn....nnnn....bn"
+   }
+  ],
+  "max_board_conf": 5.7047794960679944e-05
+ }
+]
