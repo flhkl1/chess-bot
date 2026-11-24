@@ -272,6 +272,11 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
+    wm = getattr(layout, "wrist_mass", ()) or ()
+    if wm:           # the housing solids above carry no mass and the gripper has an explicit <inertial>: the camera + bracket + housing is a geom-less child body (as wrist_hw does for the official mount)
+        c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
+        c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]
+        c.explicitinertial = 1
 
 
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
