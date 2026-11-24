@@ -17,18 +17,23 @@ button small{display:block;font-size:12px;color:#333}
 #B button{background:#e4e4e4}
 button.g{border-color:#0b5fff;box-shadow:0 0 0 3px #bcd3ff}button.sel{border-color:#d97706;box-shadow:0 0 0 4px #fcd9a8}
 #guess{padding:4px 14px;font-size:17px}
+#shown{padding:2px 14px;font-size:17px;font-weight:600;color:#7a3e00}
 #guess b{padding:2px 8px;border:2px solid #0b5fff;border-radius:6px;margin-right:8px;background:#eef4ff}
+#done{display:none;text-align:center;padding:30px 20px;background:linear-gradient(#fff7d6,#ffe9f3);border-bottom:4px solid #1a7f37}
+#done h1{font-size:64px;margin:0 0 6px}#done .big{font-size:26px;margin:6px 0}#done .sub{font-size:19px;color:#333;margin:4px 0}
 #legend{padding:6px 14px;color:#333;font-size:14px}
 </style>
 <div id=bar><div id=fill></div></div>
 <div id=top><span id=info></span><span id=cnt></span></div>
+<div id=done></div>
 <div id=q></div>
 <div id=main><img id=crop><img id=frame></div>
 <div id=guess></div>
+<div id=shown></div>
 <div class=grp id=W><h3>WHITE PIECES (UPPERCASE keys)</h3><div class=row></div></div>
 <div class=grp id=B><h3>BLACK PIECES (lowercase keys)</h3><div class=row></div></div>
 <div class=grp id=O><h3>OTHER</h3><div class=row></div></div>
-<div id=legend>Keys: uppercase = WHITE piece, lowercase = BLACK piece (P N B R Q K / p n b r q k), e or space = empty, 1/2/3 = accept guess, x = can't tell, g = bad grid/frame, u or Backspace = undo, arrows = back/forward</div>
+<div id=legend>Keys: SHIFT+A = accept guess 1 for ALL squares of this board, SHIFT+G = whole board bad (both ask to confirm); uppercase = WHITE piece, lowercase = BLACK piece (P N B R Q K / p n b r q k), e or space = empty, 1/2/3 = accept guess, x = can't tell, g = bad grid/frame, u or Backspace = undo, arrows = back/forward</div>
 <script>
 const WG=["","♙","♘","♗","♖","♕","♔"], BG=["","♟","♞","♝","♜","♛","♚"], KEYS=".PNBRQKpnbrqk";
 const NM=["Empty","pawn","knight","bishop","rook","queen","king"];
@@ -37,10 +42,10 @@ const icon=c=>c==0?"∅":(c<=6?WG[c]:BG[c-6]);
 const ALL=new URLSearchParams(location.search).has("all");
 let items=[],idx=0,hist=[],stats={};
 const $=id=>document.getElementById(id);
-const img=(k,q)=>`/${k}/${q}.jpg`;
+let V="";const img=(k,q)=>`/${k}/${q}.jpg?v=${V}`;
 function btn(c,extra){return `<button data-a=${c}><span class=ic>${icon(c)}</span>${extra||name(c)}<small>key ${c?KEYS[c]:"e"}</small></button>`}
 async function init(){
-  items=await (await fetch("/api/queue")).json();
+  items=await (await fetch("/api/queue")).json();V=items.length?items[0].v:"";
   hist=items.filter(i=>i.ans).sort((a,b)=>a.ans.ts-b.ans.ts).map(i=>i.qid);
   idx=ALL?0:Math.max(0,items.findIndex(i=>!i.ans));
   if(!ALL&&items.every(i=>i.ans))idx=items.length-1;
@@ -60,18 +65,36 @@ function show(){
   document.querySelectorAll("button[data-a]").forEach(b=>b.classList.remove("g","sel"));
   document.querySelectorAll("button[data-a]").forEach(b=>{if(it.ans&&b.dataset.a==it.ans.answer)b.classList.add("sel")});
   $("guess").innerHTML="Model guesses: "+(it.guesses||[]).map(([c,p,src],k)=>`<b>[${k+1}] ${icon(c)} ${name(c)} (${src||(p*100).toFixed(0)+"%"})</b>`).join("");
+  $("shown").textContent=it.shown||"";
   (it.guesses||[]).forEach(([c])=>{const b=document.querySelector(`button[data-a="${c}"]`);if(b)b.classList.add("g")});
 }
 const fmt=a=>typeof a==="number"?icon(a)+" "+name(a):a;
-async function post(qid,answer){
-  const r=await fetch("/api/answer",{method:"POST",body:JSON.stringify({qid,answer})});
+async function post(qid,answer,mode){
+  const r=await fetch("/api/answer",{method:"POST",body:JSON.stringify({qid,answer,mode,v:V})});
+  if(!r.ok){alert("This page belongs to a different queue (the server was switched). Reload the page; your last answer was NOT saved.");return}
   stats=await r.json();draw();
 }
 async function submit(a){
   const it=items[idx];if(!it)return;
   const v=/^\d+$/.test(a)?+a:a;
-  it.ans={answer:v,ts:Date.now()/1000};hist.push(it.qid);
+  it.ans={answer:v,ts:Date.now()/1000};hist.push(it.qid);dismissed=false;
   await post(it.qid,v);
+  next();
+}
+async function acceptAll(){
+  // one action: accept guess [1] for every still-unanswered square of THIS board (same image); recorded with mode accept_all
+  const it=items[idx];if(!it)return;
+  const same=items.filter(i=>i.image===it.image&&!i.ans&&(i.guesses||[]).length);
+  if(!confirm(`Accept the model's first guess for all ${same.length} unanswered squares of this board?`))return;
+  for(const i of same){i.ans={answer:i.guesses[0][0],ts:Date.now()/1000};hist.push(i.qid);await post(i.qid,i.guesses[0][0],"accept_all")}
+  next();
+}
+async function badBoard(){
+  // Shift+G: the grid does not match the squares or a1 is on the wrong corner -> every unanswered square of this board is 'bad' (one action). Recorded with mode bad_board.
+  const it=items[idx];if(!it)return;
+  const same=items.filter(i=>i.image===it.image&&!i.ans);
+  if(!confirm(`Mark the WHOLE board bad (grid wrong or a1 on the wrong corner)? ${same.length} squares will be marked bad.`))return;
+  for(const i of same){i.ans={answer:"bad",ts:Date.now()/1000};hist.push(i.qid);await post(i.qid,"bad","bad_board")}
   next();
 }
 function next(){
@@ -81,14 +104,24 @@ function next(){
   show();
 }
 async function undo(){
-  const q=hist.pop();if(!q)return;
+  const q=hist.pop();if(!q)return;dismissed=false;
   idx=items.findIndex(i=>i.qid==q);items[idx].ans=null;show();await post(q,null);
 }
-function go(d){idx=Math.min(items.length-1,Math.max(0,idx+d));show()}
+function go(d){dismissed=true;checkDone();idx=Math.min(items.length-1,Math.max(0,idx+d));show()}
 async function refreshStats(){stats=await (await fetch("/stats")).json();draw()}
+let dismissed=false;
+async function checkDone(){
+  const d=$("done");
+  const hide=on=>{["main","q","guess","shown"].forEach(i=>$(i).style.display=on?"none":"");document.querySelectorAll(".grp").forEach(e=>e.style.display=on?"none":"")};
+  if(ALL||!stats.total||stats.answered<stats.total||dismissed){d.style.display="none";hide(false);return}
+  const s=await (await fetch("/api/summary")).json();const m=x=>Math.floor(x/60)+" min "+Math.round(x%60)+" s";
+  let rv="";if(s.review){rv=Object.entries(s.review).map(([k,v])=>`${v} ${k.replace(/_/g," ")}`).join(" &middot; ");rv=`<div class=big>${rv}</div>`}
+  d.innerHTML=`<h1>All done! &#127881;</h1><div class=big>${s.name}</div><div class=big>${s.squares} squares on ${s.boards} boards labelled</div><div class=sub>time taken: ${m(s.elapsed_s)} start to finish (${m(s.working_s)} of actual work)</div>${rv}<div class=sub>${s.cant?s.cant+" can't-tell &middot; ":""}${s.bad?s.bad+" bad &middot; ":""}thank you!</div><div class=sub><b>Everything you have labelled so far:</b> ${s.totals.boards} boards &middot; ${s.totals.pieces} pieces &middot; ${s.totals.queens} queens &middot; ${s.totals.kings} kings &middot; ${s.totals.bishops} bishops</div><div class=sub>(arrow keys or u to go back and change an answer)</div>`;
+  d.style.display="block";hide(true)}
 function draw(){
   $("fill").style.width=(100*stats.answered/stats.total)+"%";
   $("cnt").textContent=`${stats.answered}/${stats.total} answered`;
+  checkDone();
 }
 document.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -96,11 +129,13 @@ document.onkeydown=e=>{
   if(k==="ArrowLeft"||k==="ArrowUp")go(-1);
   else if(k==="ArrowRight"||k==="ArrowDown")go(1);
   else if(k==="Backspace"||k==="u"){e.preventDefault();undo()}
+  else if(k==="A"&&e.shiftKey){acceptAll()}
+  else if(k==="G"&&e.shiftKey){badBoard()}
   else if(k==="x")submit("cant");
   else if(k==="g")submit("bad");
   else if(k==="e"||k==="0"||k===" "){e.preventDefault();submit(0)}
   else if("123".includes(k)&&k.length==1){const g=(items[idx].guesses||[])[+k-1];if(g)submit(g[0])}
-  else if(k.length==1&&k!=="."&&KEYS.includes(k)&&(k===k.toLowerCase()?"pnbrqk":"PNBRQK").includes(k))submit(KEYS.indexOf(k));
+  else if(k.length==1&&k!=="."&&k!=="A"&&KEYS.includes(k)&&(k===k.toLowerCase()?"pnbrqk":"PNBRQK").includes(k))submit(KEYS.indexOf(k));
 };
 init();
 </script>

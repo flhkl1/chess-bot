@@ -30,6 +30,8 @@ from real.grasp_height import MAX_Z_FRAC, PREFER_HIGH, choose_height, profile_sa
 SQUARES = [f + r for r in "12345678" for f in "abcdefgh"]
 BOARDS = {                                   # square, border, hinge gap, board top height (m): the team's measured board and realistic others
     "team27": dict(square=0.02725, border=0.015, hinge=0.0021, thick=0.01352),
+    "b30": dict(square=0.030, border=0.015, hinge=0.0, thick=0.012),        # stock-arm band probe (between the team board and 35 mm)
+    "b32": dict(square=0.032, border=0.015, hinge=0.0, thick=0.012),
     "b35": dict(square=0.035, border=0.015, hinge=0.0, thick=0.012),
     "b45": dict(square=0.045, border=0.020, hinge=0.0, thick=0.015),
     "b50": dict(square=0.050, border=0.025, hinge=0.0, thick=0.018),
@@ -48,10 +50,20 @@ def resolve_set(name):
     return name
 
 
+WRIST = "none"          # "team": the team's measured camera housing (real/wrist_housing.py, calib/ik_real.json setup.wrist_housing + wrist_hand_eye.json) on every gripper; set by --wrist
+
+
+def team_housing():
+    from real.wrist_housing import housing_geoms
+    spec = json.loads((ROOT / "calib" / "ik_real.json").read_text())["setup"]["wrist_housing"]
+    return housing_geoms(ROOT / "calib" / "wrist_hand_eye.json", spec)
+
+
 def make_layout(arm, board, pset, near_gap, raise_m):
     b = BOARDS[board]
     L = layout_for(b["square"], ARMS[arm], border=b["border"], piece_set=pset, near_gap=near_gap)      # raises PieceSetDoesNotFit (never rescales)
-    return L.with_(hinge_gap=b["hinge"], board_thick=b["thick"], arm_raise=raise_m)
+    L = L.with_(hinge_gap=b["hinge"], board_thick=b["thick"], arm_raise=raise_m)
+    return L.with_(wrist_geoms=team_housing()) if WRIST == "team" else L
 
 
 def grasp_heights(L):
@@ -173,10 +185,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("arm"), ap.add_argument("board"), ap.add_argument("set"), ap.add_argument("out")
     ap.add_argument("--raise-mm", type=float, default=5.5)
+    ap.add_argument("--wrist", default="team", choices=("none", "team", "official"), help="team: the team's measured housing; official: hex-nut mount + 32x32 module (IK_WRIST_HW=1, src/robot/wrist_hw.py)")
+    ap.add_argument("--near-gap-mm", type=float, default=None, help="use this near edge (mm from the pan axis) instead of the best one of the reach-band window")
     ap.add_argument("--planner", action="store_true")
     ap.add_argument("--types", default="KQRBNP")
     ap.add_argument("--rstep", type=float, default=0.010)
     a = ap.parse_args()
+    global WRIST
+    WRIST = a.wrist
+    import os
+    if a.wrist == "official":
+        os.environ["IK_WRIST_HW"] = "1"
+    else:
+        os.environ.pop("IK_WRIST_HW", None)
     t0 = time.time()
     pset = resolve_set(a.set)
     rec = dict(arm=a.arm, board=a.board, set=a.set, resolved_set=pset, square_mm=BOARDS[a.board]["square"] * 1000, raise_mm=a.raise_mm, king_mm=None)
@@ -198,6 +219,10 @@ def main():
     bands = radial_bands(L0, w0, mo0, a.rstep)
     rec["bands_mm"] = {t: (None if b is None else [round(b[0] * 1000), round(b[1] * 1000)]) for t, b in bands.items()}
     win, best, margin = placement_window(a.arm, a.board, pset, a.raise_mm * 1e-3, bands, w0)
+    if a.near_gap_mm is not None:
+        best = a.near_gap_mm / 1000.0                 # a fixed placement: no window search
+        rec["fixed_near_gap_mm"] = a.near_gap_mm
+    rec["wrist"] = a.wrist
     rec["placement_window_m"] = win
     rec["placement_margin_mm"] = margin
     if best is None:
@@ -243,7 +268,8 @@ def main():
                 if other and other != name:
                     w1.put(other, far, 0.0)
                 c = np.asarray(L1.square_xy(sq), float)
-                w1.put(name, c, 0.0)
+                yaw0 = float(mo1.knight_facings(name)[2]) if t == "N" else 0.0          # a knight faces the opponent (the planner's own convention); at yaw 0 its head sits on the gripper body
+                w1.put(name, c, yaw0)
                 mujoco.mj_forward(w1.m, w1.d)
                 cell = dict(ok=False)
                 try:
@@ -266,7 +292,7 @@ def main():
         st = [v["classes_mm"]["static"] for v in okc if "static" in v.get("classes_mm", {})]
         fl = [v["classes_mm"]["floor"] for v in okc if "floor" in v.get("classes_mm", {})]
         tg = [v["classes_mm"]["target"] for v in okc if "target" in v.get("classes_mm", {})]
-        rec["planner"] = dict(n_cells=len(pcells), n_ok=len(okc), failing=[k for k, v in pcells.items() if not v.get("ok")], max_tilt=max((abs(v["tilt"]) for v in okc), default=None),
+        rec["planner"] = dict(n_cells=len(pcells), n_ok=len(okc), cells=pcells, failing=[k for k, v in pcells.items() if not v.get("ok")], max_tilt=max((abs(v["tilt"]) for v in okc), default=None),
                               pad_min_mm=min(tg, default=None), neighbours_min_mm=min(nb, default=None), board_trays_min_mm=min(st, default=None), table_min_mm=min(fl, default=None))
     rec.update(status="ok", seconds=round(time.time() - t0))
     Path(a.out).write_text(json.dumps(rec, default=float))

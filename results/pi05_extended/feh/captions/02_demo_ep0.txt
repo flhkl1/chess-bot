@@ -1,0 +1,1 @@
+Pipeline-test demo 0 (165/185 mm arm, 30.9 mm board): for each frame the overhead view on the left and the wrist view on the right, start to end of the move.

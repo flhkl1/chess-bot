@@ -1,0 +1,299 @@
+{
+ "eye_mm": [
+  220.5,
+  -131.9,
+  691.4
+ ],
+ "look_at_mm": [
+  0.0,
+  341.0,
+  -96.5
+ ],
+ "tilt_deg": 56.5,
+ "heading_deg": -25.0,
+ "elev_board_centre_deg": 52.0,
+ "azimuth_offset_deg": 25.0,
+ "dolly_factor": 1.0,
+ "hfov_deg": 74.9,
+ "image_size": [
+  1280,
+  720
+ ],
+ "fovy_deg": 46.62,
+ "eye_rel_board_centre_mm": [
+  220.5,
+  -472.9,
+  667.9
+ ],
+ "look_rel_board_centre_mm": [
+  0.0,
+  0.0,
+  -120.0
+ ],
+ "king_mm": 95.19,
+ "board": {
+  "square_mm": 57.0,
+  "border_mm": 51.0,
+  "top_mm": 23.5,
+  "centre_mm": [
+   0.0,
+   341.0,
+   23.5
+  ]
+ },
+ "metrics": {
+  "px_min": 40.8,
+  "px_mean": 51.5,
+  "margin_frac": 0.05,
+  "frac_in_band": 0.625,
+  "frac_over60": 0.109,
+  "frac_under45": 0.266,
+  "elev_min": 38.7,
+  "elev_max": 66.6
+ },
+ "elevation_map_deg": [
+  [
+   43.3,
+   43.1,
+   42.8,
+   42.2,
+   41.5,
+   40.7,
+   39.7,
+   38.7
+  ],
+  [
+   45.9,
+   45.6,
+   45.2,
+   44.5,
+   43.7,
+   42.7,
+   41.6,
+   40.4
+  ],
+  [
+   48.6,
+   48.4,
+   47.8,
+   47.1,
+   46.1,
+   44.9,
+   43.6,
+   42.2
+  ],
+  [
+   51.7,
+   51.4,
+   50.7,
+   49.8,
+   48.6,
+   47.2,
+   45.7,
+   44.1
+  ],
+  [
+   55.0,
+   54.6,
+   53.8,
+   52.7,
+   51.2,
+   49.6,
+   47.9,
+   46.1
+  ],
+  [
+   58.6,
+   58.1,
+   57.1,
+   55.7,
+   54.0,
+   52.1,
+   50.1,
+   48.0
+  ],
+  [
+   62.4,
+   61.9,
+   60.6,
+   58.9,
+   56.9,
+   54.6,
+   52.3,
+   49.9
+  ],
+  [
+   66.6,
+   65.9,
+   64.3,
+   62.2,
+   59.8,
+   57.1,
+   54.4,
+   51.7
+  ]
+ ],
+ "px_map": [
+  [
+   46.5,
+   45.5,
+   44.6,
+   43.7,
+   42.9,
+   42.2,
+   41.5,
+   40.8
+  ],
+  [
+   48.6,
+   47.6,
+   46.6,
+   45.6,
+   44.8,
+   44.0,
+   43.2,
+   42.5
+  ],
+  [
+   51.0,
+   49.8,
+   48.7,
+   47.7,
+   46.8,
+   45.9,
+   45.1,
+   44.3
+  ],
+  [
+   53.5,
+   52.3,
+   51.1,
+   50.0,
+   49.0,
+   48.0,
+   47.2,
+   46.3
+  ],
+  [
+   56.4,
+   55.0,
+   53.7,
+   52.5,
+   51.4,
+   50.3,
+   49.4,
+   48.5
+  ],
+  [
+   59.5,
+   57.9,
+   56.5,
+   55.2,
+   54.0,
+   52.9,
+   51.8,
+   50.8
+  ],
+  [
+   62.9,
+   61.2,
+   59.7,
+   58.2,
+   56.9,
+   55.6,
+   54.5,
+   53.4
+  ],
+  [
+   66.8,
+   64.9,
+   63.1,
+   61.5,
+   60.0,
+   58.7,
+   57.4,
+   56.2
+  ]
+ ],
+ "index": "[rank-1][file a=0..h=7]",
+ "checks": {
+  "whole_board_in_frame": true,
+  "tops_in_frame": true,
+  "include_in_frame": true,
+  "px_ok": true,
+  "arm": {
+   "lens_to_keepout_mm": 367.2,
+   "pole_mm": 66.2,
+   "boom_mm": 367.2,
+   "setback_mm": 40.0
+  },
+  "arm_note": null,
+  "height_ok": true,
+  "imaging_occlusion": {
+   "hidden_squares": 0,
+   "touched_squares": 0,
+   "note": "imaging pose = IK agent's first result [-1.9, 0.5, -1.5, -1.5, 0.0, 0.3]; pass imaging_q to override"
+  }
+ },
+ "corners_px": {
+  "playing_area": {
+   "a1": [
+    919.5,
+    214.1
+   ],
+   "h1": [
+    549.0,
+    96.8
+   ],
+   "h8": [
+    317.1,
+    387.4
+   ],
+   "a8": [
+    776.0,
+    589.8
+   ]
+  },
+  "outer_border": {
+   "a1": [
+    977.0,
+    197.5
+   ],
+   "h1": [
+    532.6,
+    61.2
+   ],
+   "h8": [
+    237.9,
+    410.2
+   ],
+   "a8": [
+    816.1,
+    677.0
+   ]
+  }
+ },
+ "tradeoffs": [
+  "recognition angle: 11% of squares above 60 deg and 27% below 45 deg (range 39-67); the near squares are steep because the camera sits behind the robot",
+  "view differs from Kripner's: elevation 52 (57.2), offset 25 deg (29.3), dolly x1.00 of the closest fit; the pi0.5 input shifts accordingly"
+ ],
+ "mount": {
+  "text": "Lens at (221, -132, 691) mm in the robot frame (pan axis = origin, +x = robot's right, +y toward the board): 221 mm to the robot's right of the base axis, -132 mm behind the board from it, 691 mm above the table.\nTilt the optical axis 56 deg below horizontal and point it at (0, 341, -96) mm (that is -120 mm in z from the board centre: a small re-aim so the board fills the frame); the lens looks 25 deg to the robot's left of straight ahead (+y).\nStand: vertical pole at (237, -168) mm (set back 40 mm behind the lens along the view line) plus a horizontal boom to the lens; pole 66 mm and boom 367 mm from the arm volume.\nCheck in the live undistorted view (1280x720, 74.9 deg HFOV): outer border corners at {'a1': [977.0, 197.5], 'h1': [532.6, 61.2], 'h8': [237.9, 410.2], 'a8': [816.1, 677.0]}, playing-area corners at {'a1': [919.5, 214.1], 'h1': [549.0, 96.8], 'h8': [317.1, 387.4], 'a8': [776.0, 589.8]}; every square at least 41 px, border at least 5% inside the frame. Fix focus, then calibrate with ChArUco (#35).",
+  "pole_base_xy_mm": [
+   237.0,
+   -168.0
+  ],
+  "setback_mm": 40.0,
+  "lens_height_mm": 691.0
+ },
+ "reference": {
+  "elev_deg": 57.2,
+  "offset_deg": 29.3,
+  "band_deg": [
+   45.0,
+   60.0
+  ],
+  "min_px": 40.0,
+  "margin": 0.05
+ }
+}

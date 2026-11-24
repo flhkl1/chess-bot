@@ -1,0 +1,6 @@
+[Event "scorecard tour kingside: every move kind (coverage search, seed 2452)"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+
+1. Na3 g5 2. Nb5 c6 3. e3 cxb5 4. Be2 Qb6 5. f4 d6 6. c4 Bg7 7. fxg5 bxc4 8. a4 h5 9. gxh6 c3 10. Qc2 Na6 11. Qb1 Bg4 12. Bc4 Nf6 13. Ne2 O-O 14. Bxa6 e5 15. O-O Bd7 16. Bxb7 Rae8 17. h3 Bh8 18. Qh7+ Kxh7 19. Re1 cxb2 20. Kh2 Qc7 21. Nd4 bxc1=Q 22. Nf3 Rb8 23. Rexc1 Qc3 24. Nh4 Qxa1 25. Rc2 Bg4 26. Ng6 Bd7 27. Rc5 Be8 28. Bd5 Ng4+ 29. hxg4 Bxa4 30. Nxf8+ Kxh6 31. d3 Qd1 32. e4 Re8 33. Rc1 Rd8 34. Rb1 a6 35. Rxd1 Bb5 *
