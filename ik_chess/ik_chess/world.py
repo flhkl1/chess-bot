@@ -61,7 +61,7 @@ class SimWorld:
 
     @property
     def home_centered(self):
-        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None."""
+        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None. Default IK_HOME=side (the old side home): the default flips once the knight carry out of b1 (b1c3 +x offset case) is fixed, issue #113."""
         if getattr(self, "_home_c", False) is False:
             from .imaging import lookup_center
             self._home_c = lookup_center(self.L, self.arm) if os.environ.get("IK_HOME", "side") == "center" else None
@@ -74,7 +74,7 @@ class SimWorld:
 
     @property
     def home_q(self):
-        """Per-robot between-moves parking pose. IK_HOME=center: the centred, retracted pose (pan 0, folded back; `powered_only`); default: the park pose."""
+        """Per-robot between-moves parking pose. IK_HOME=center on a layout with a validated pose: the centred, retracted pose (pan 0, folded back; `powered_only`); default (IK_HOME=side) or any other layout: the park pose."""
         if getattr(self, "_home_q", None) is None:
             hc = self.home_centered
             self._home_q = [np.array(hc["q"], float) for _ in range(self.nrob)] if hc else list(self.park_q)
@@ -98,6 +98,7 @@ class SimWorld:
         self.d.qpos[a + 3:a + 7] = [np.cos(h), 0, 0, np.sin(h)]
         v = self.m.joint(self.m.body(name).jntadr[0]).dofadr[0]
         self.d.qvel[v:v + 6] = 0
+        mujoco.mj_kinematics(self.m, self.d)          # pos() reads the DERIVED xpos: without this it reported the OLD position until the next forward/step, and every plan aimed at it missed (#192)
 
     def scatter(self, frac):
         """(Re)place the start position: every piece at its square, offset uniformly within +-frac*square on each
@@ -146,8 +147,31 @@ class SimWorld:
             return float(np.degrees(np.arccos(np.clip(up @ self.L.normal_at(self.pos(n)[:2]), -1, 1))))
         return float(np.degrees(np.arccos(np.clip(up[2], -1, 1))))
 
+    def rail_x(self, k=0):
+        """Carriage position (m) along the rail, 0 for a fixed base."""
+        r = self.meta["robots"][k].get("rail")
+        return float(self.d.qpos[r["qadr"]]) if r else 0.0
+
+    def set_rail(self, k, x):
+        """Place the carriage at x metres instantly (the arm stays at its joint angles) and let the kinematics follow."""
+        r = self.meta["robots"][k]["rail"]
+        x = float(np.clip(x, r["lo"], r["hi"]))
+        self.d.qpos[r["qadr"]] = x
+        self.d.qvel[r["vadr"]] = 0.0
+        self.d.ctrl[r["act"]] = x
+        mujoco.mj_forward(self.m, self.d)
+        self.kins[k].set_rail(x)
+
     def snapshot(self):
         return {n: (self.pos(n), self.tilt_deg(n)) for n in self.names}
+
+    def square_of(self, n):
+        """The board square body `n` actually stands on (from its position now), or None when it is off the board (tray, hand, floor). THE accessor for 'where is this piece':
+        `meta["piece_start"]` is the build-time start position only, and `where[n]` is the bookkeeping of the last scatter/setup/move."""
+        p = self.pos(n)
+        if p[2] < self.L.board_top - 0.004 or p[2] > self.L.board_top + 0.02:
+            return None
+        return self.L.square_of_xy(p[:2])
 
     def truth_squares(self):
         """{square: piece name} from ground truth (pieces resting on the board)."""
@@ -208,13 +232,27 @@ def _setup(self, board: "chess.Board", frac=None):
     used, sq2name, placed = set(), {}, []
     th = np.deg2rad(self.L.yaw_deg)
     R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    # Names: a body that stands on its own start square in `board` keeps that square (so for the start position every name sits where meta["piece_start"] says,
+    # which consumers rely on); the remaining pieces take the first unused body of their colour and type. (Before, names were handed out in square order and the
+    # start position came out mirrored along the files against piece_start: w_P_3 labelled e2, standing on d2.)
+    start_name = {sqn_: n_ for n_, sqn_ in self.meta["piece_start"].items() if sqn_ is not None}
+    assign = {}
+    for sq, pc in board.piece_map().items():
+        n_ = start_name.get(_c.square_name(sq))
+        if n_ is not None and (self.white[n_], self.typ[n_]) == (pc.color, pc.symbol().upper()):
+            assign[sq] = n_
+    taken = set(assign.values())
     for sq, pc in sorted(board.piece_map().items()):
+        if sq in assign:
+            continue
         key = (pc.color, pc.symbol().upper())
-        n = next((x for x in pool[key] if x not in used), None)
-        if n is None and pc.symbol().upper() == "Q":
-            n = None
-        if n is None:
+        n_ = next((x for x in pool[key] if x not in taken), None)
+        if n_ is None:
             raise RuntimeError(f"no spare {key} body (more than 2 queens of a colour)")
+        assign[sq] = n_
+        taken.add(n_)
+    for sq, pc in sorted(board.piece_map().items()):
+        n = assign[sq]
         used.add(n)
         sqn = _c.square_name(sq)
         c = self.L.square_xy(sqn)

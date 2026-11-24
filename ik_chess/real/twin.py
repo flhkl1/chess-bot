@@ -172,8 +172,9 @@ class Twin:
         setup = dict(cfg.setup or {})
         wh = setup.pop("wrist_housing", None)
         if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
-            from .wrist_housing import housing_geoms
+            from .wrist_housing import housing_geoms, housing_mass
             setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
+            setup["wrist_mass"] = housing_mass(cfg.hand_eye, wh)
         self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
@@ -182,14 +183,17 @@ class Twin:
         if cfg.arm == "stock":
             # real stock servos: overload (80 % of stall for 200 ms) switches that joint's torque OFF (Unloading_Condition includes overload), so the time law plans to at most 0.6 of stall, never at the 0.8 threshold
             self.w.srv._tm = _arm.TorqueModel(self.w.m, self.w.meta, 0, frac=min(_arm.TORQUE_FRAC, 0.6))
-        # the real arm parks at the team's home_q_deg (HOME_Q, set above), never at the sim's precomputed imaging pose (world.park_q looks one up per layout: pan -106 deg for this one)
-        if cfg.home_q_deg is not None:                  # only a rig that names its own parking pose (the team's stock arm); the long-arm configs keep the planner's imaging pose
-            self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
-            self.w._home_q = None
+        # the real runner parks at HOME_Q on EVERY rig (the team's home_q_deg when the config names one, else the planner's HOME_Q): Session.home, at_home, plan_to_rest, the parking band, the joint limits and the
+        # workspace box are all built around it. The world's own park_q / home_q default to a precomputed IMAGING pose (arm out of the overhead camera's view; for the 30.9 mm long-arm layout the TCP sits at
+        # 0.50 m, above the 0.40 m box), which made every go-home / park leg of a long-arm session climb out of the box and be refused (#191: 10 of 16 test_session tests red). The sim's own games still use the imaging pose.
+        self.w._park_q = [_arm.HOME_Q.copy() for _ in range(self.w.nrob)]
+        self.w._home_q = None
         self.srv, self.kin = self.w.srv, self.w.kin
         if getattr(cfg, "predicted_clearance", False):
             from .servo_model import predicted_measured
-            self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque)
+            from .servo_model import tracking_params
+            trk = tracking_params(getattr(cfg, "servo_model", "dir_gain"))
+            self.srv.pred_stream_fn = lambda Q: predicted_measured(Q, self.srv.dt, self.sag.gravity_torque, tracking=trk)
         self.rec: list = []
         self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=(self._gh_override if (self._gh_override or self.cfg.setup.get("grasp_height") == "table" or self.grasp_report) else "auto"))      # no profile chooser result and no table request: the core chooser's own "auto" (real-size sets); an empty dict would silently mean the table
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
@@ -410,9 +414,11 @@ class Twin:
         # the twin's `ok` also demands a clean knock check; surface its verdict
         return self._finish(name, t0, res.ok, f"{res.phase}: {res.why}" if not res.ok else "", res)
 
-    def _plan_hover_impl(self, board: chess.Board, squares, q_start, height=None, empty=False) -> Plan:
+    def _plan_hover_impl(self, board: chess.Board, squares, q_start, height=None, empty=False, xy=None) -> Plan:
         """Move the closed jaw above each square at `height` (TCP above the board surface), never descending
-        below it and never changing the gripper. `empty=True` plans against an empty board (so a low height is allowed)."""
+        below it and never changing the gripper. `empty=True` plans against an empty board (so a low height is allowed).
+        `xy` {square: (x, y) m}: hover over that point instead of the square centre (a piece found off centre)."""
+        xy = xy or {}
         t0 = time.time()
         height = height or self.cfg.hover_height_m
         self._offsets = {}
@@ -421,8 +427,8 @@ class Twin:
         zb = self.L.board_top
         try:
             for sq in squares:
-                xy = self.L.square_xy(sq)
-                p = np.array([xy[0], xy[1], zb + height])
+                pxy = np.asarray(xy[sq], float) if sq in xy else self.L.square_xy(sq)
+                p = np.array([pxy[0], pxy[1], zb + height])
                 # try the jaw headings closest to the present one first: starting from heading 0 made the first short
                 # move from the ready pose (heading ~180) spin the wrist roll 180 deg, and the joint-space path between
                 # those poses bulged (TCP +16 mm, wrist flex 98.7 deg, past its limit)

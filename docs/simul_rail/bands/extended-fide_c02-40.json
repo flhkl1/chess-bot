@@ -1,0 +1,1 @@
+{"arm": "extended", "arm_spec": "ext:50,50", "set": "fide_c02", "riser_mm": 40.0, "king_mm": 95.0, "bands_mm": {"K": [75, 410], "Q": [75, 415], "R": [75, 415], "B": [90, 410], "N": [55, 425], "P": [65, 415]}, "grasp_heights_mm": {"king": 43.6, "queen": 44.5, "rook": 47.1, "bishop": 60.3, "knight": 34.0, "pawn": 39.6}, "seconds": 237}

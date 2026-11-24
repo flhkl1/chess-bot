@@ -1,0 +1,158 @@
+{
+ "params": {
+  "tau": {
+   "0": 1.683031193802408,
+   "1": 1.4043506134955475,
+   "2": 1.9300344276412384,
+   "3": null
+  },
+  "fit_boards": {
+   "0": 5,
+   "1": 6,
+   "2": 6,
+   "3": 0
+  },
+  "T_global": 0.9880095332570585,
+  "bins_deg": [
+   [
+    0,
+    45
+   ],
+   [
+    45,
+    60
+   ],
+   [
+    60,
+    75
+   ],
+   [
+    75,
+    91
+   ]
+  ],
+  "note": "first estimate: fitted on the 17 fit-half human boards only (5/6/6/0 per bin); re-fit when percep-data's near-overhead boards arrive, keeping the held-out rule"
+ },
+ "held_out": {
+  "0-45": {
+   "global_T": {
+    "boards": 5,
+    "squares": 315,
+    "err_rate": 0.05714285714285714,
+    "ece": 0.04017761890392353,
+    "mean_conf": 0.9738978016154333,
+    "squares_p>=0.9": 294,
+    "wrong_p>=0.9": 7,
+    "wrong_p>=0.97": 4,
+    "untrusted_squares": 0
+   },
+   "view_aware": {
+    "boards": 5,
+    "squares": 315,
+    "err_rate": 0.05714285714285714,
+    "ece": 0.020740706287389585,
+    "mean_conf": 0.9446327824615173,
+    "squares_p>=0.9": 278,
+    "wrong_p>=0.9": 3,
+    "wrong_p>=0.97": 2,
+    "untrusted_squares": 0
+   }
+  },
+  "45-60": {
+   "global_T": {
+    "boards": 8,
+    "squares": 512,
+    "err_rate": 0.0390625,
+    "ece": 0.028815999890145425,
+    "mean_conf": 0.9847056572972852,
+    "squares_p>=0.9": 490,
+    "wrong_p>=0.9": 7,
+    "wrong_p>=0.97": 5,
+    "untrusted_squares": 0
+   },
+   "view_aware": {
+    "boards": 8,
+    "squares": 512,
+    "err_rate": 0.0390625,
+    "ece": 0.020480579595789014,
+    "mean_conf": 0.9743225677077432,
+    "squares_p>=0.9": 481,
+    "wrong_p>=0.9": 5,
+    "wrong_p>=0.97": 4,
+    "untrusted_squares": 0
+   }
+  },
+  "60-75": {
+   "global_T": {
+    "boards": 13,
+    "squares": 809,
+    "err_rate": 0.18665018541409148,
+    "ece": 0.1410355251574942,
+    "mean_conf": 0.9543853397434028,
+    "squares_p>=0.9": 708,
+    "wrong_p>=0.9": 84,
+    "wrong_p>=0.97": 61,
+    "untrusted_squares": 0
+   },
+   "view_aware": {
+    "boards": 13,
+    "squares": 809,
+    "err_rate": 0.18665018541409148,
+    "ece": 0.07110123008592882,
+    "mean_conf": 0.8839213445292603,
+    "squares_p>=0.9": 602,
+    "wrong_p>=0.9": 33,
+    "wrong_p>=0.97": 4,
+    "untrusted_squares": 0
+   }
+  },
+  "75-91": {
+   "global_T": {
+    "boards": 2,
+    "squares": 128,
+    "err_rate": 0.2265625,
+    "ece": 0.18821121924675935,
+    "mean_conf": 0.9616487192467594,
+    "squares_p>=0.9": 114,
+    "wrong_p>=0.9": 18,
+    "wrong_p>=0.97": 15,
+    "untrusted_squares": 0
+   },
+   "view_aware": {
+    "boards": 2,
+    "squares": 128,
+    "err_rate": 0.2265625,
+    "ece": 0.18821121924675935,
+    "mean_conf": 0.9616487192467594,
+    "squares_p>=0.9": 114,
+    "wrong_p>=0.9": 18,
+    "wrong_p>=0.97": 15,
+    "untrusted_squares": 128
+   }
+  },
+  "all": {
+   "global_T": {
+    "boards": 28,
+    "squares": 1764,
+    "err_rate": 0.1235827664399093,
+    "ece": 0.09157991183837028,
+    "mean_conf": 0.9671972108622842,
+    "squares_p>=0.9": 1606,
+    "wrong_p>=0.9": 116,
+    "wrong_p>=0.97": 85,
+    "untrusted_squares": 0
+   },
+   "view_aware": {
+    "boards": 28,
+    "squares": 1764,
+    "err_rate": 0.1235827664399093,
+    "ece": 0.050601155955706884,
+    "mean_conf": 0.9266416581232989,
+    "squares_p>=0.9": 1475,
+    "wrong_p>=0.9": 59,
+    "wrong_p>=0.97": 25,
+    "untrusted_squares": 128
+   }
+  }
+ }
+}

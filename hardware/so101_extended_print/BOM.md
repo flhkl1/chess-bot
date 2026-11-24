@@ -17,10 +17,10 @@ horns and fasteners as the stock links; only the length changes. Reuse everythin
 | Table clamps | optional | fallback only | the plate is held down by four corner screws (see below); rear clamps do not work |
 | Printed parts | | **print** | see `PARTS.md` |
 | Filament, PLA | see the PLA row at the end of this table (about 480 g for the packed plates) | bring a 1 kg spool | ~$15-20 a spool |
-| Wrist camera mount: M3 x 8 mm screws | 2 | default (#30) | from the mount's README |
-| Wrist camera mount: M3 hex nuts | 2 | default | from the mount's README |
-| Wrist camera mount: M2 screws | 4 | default | "the smaller screws that came with your Feetech servos" |
-| Camera, 32x32 UVC (InnoMaker U20CAM-1080P) | 1 | **already on the team list** (wrist) | [Amazon B0CNCSFQC1](https://www.amazon.com/dp/B0CNCSFQC1) |
+| Wrist camera mount: M3 x 8 mm screws | 2 | optional spare only (the long arm reuses Jack's camera and bracket) | from the mount's README |
+| Wrist camera mount: M3 hex nuts | 2 | optional spare only | from the mount's README |
+| Wrist camera mount: M2 screws | 4 | optional spare only | "the smaller screws that came with your Feetech servos" |
+| Camera, 32x32 UVC (InnoMaker U20CAM-1080P) | 1 | **not needed**: the team's wrist camera is Jack's Global Shutter on his bracket, reused on the long arm; only for the optional spare mount | [Amazon B0CNCSFQC1](https://www.amazon.com/dp/B0CNCSFQC1) |
 | Overhead mount screws | 16 x M2 | **not needed** (overhead camera kept) | from the mount's README |
 
 ### The README's "belts and idlers" claim is wrong

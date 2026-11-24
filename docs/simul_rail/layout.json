@@ -1,0 +1,110 @@
+[
+ {
+  "square_mm": 50,
+  "board_w_mm": 450,
+  "pitch_mm": 480,
+  "layouts": {
+   "1 row x 8": {
+    "stroke": 3.36,
+    "rail": 3.76,
+    "table_depth": 0.7,
+    "table_len": 3.84,
+    "hops_round_return": 17.44,
+    "hops_round_serpentine": 10.22,
+    "round_time_s": 737.44,
+    "rail_share_pct": 2.365
+   },
+   "2 rows x 4 facing": {
+    "stroke": 1.44,
+    "rail": 1.84,
+    "table_depth": 1.3,
+    "table_len": 1.92,
+    "hops_round_return": 7.76,
+    "hops_round_serpentine": 8.76,
+    "round_time_s": 727.76,
+    "rail_share_pct": 1.066
+   }
+  }
+ },
+ {
+  "square_mm": 55,
+  "board_w_mm": 490,
+  "pitch_mm": 520,
+  "layouts": {
+   "1 row x 8": {
+    "stroke": 3.64,
+    "rail": 4.04,
+    "table_depth": 0.74,
+    "table_len": 4.16,
+    "hops_round_return": 18.56,
+    "hops_round_serpentine": 10.78,
+    "round_time_s": 738.56,
+    "rail_share_pct": 2.513
+   },
+   "2 rows x 4 facing": {
+    "stroke": 1.56,
+    "rail": 1.96,
+    "table_depth": 1.38,
+    "table_len": 2.08,
+    "hops_round_return": 8.24,
+    "hops_round_serpentine": 9.24,
+    "round_time_s": 728.24,
+    "rail_share_pct": 1.131
+   }
+  }
+ },
+ {
+  "square_mm": 57,
+  "board_w_mm": 506,
+  "pitch_mm": 536,
+  "layouts": {
+   "1 row x 8": {
+    "stroke": 3.752,
+    "rail": 4.152,
+    "table_depth": 0.756,
+    "table_len": 4.288,
+    "hops_round_return": 19.008,
+    "hops_round_serpentine": 11.004,
+    "round_time_s": 739.008,
+    "rail_share_pct": 2.572
+   },
+   "2 rows x 4 facing": {
+    "stroke": 1.608,
+    "rail": 2.008,
+    "table_depth": 1.412,
+    "table_len": 2.144,
+    "hops_round_return": 8.432,
+    "hops_round_serpentine": 9.432,
+    "round_time_s": 728.432,
+    "rail_share_pct": 1.158
+   }
+  }
+ },
+ {
+  "square_mm": 60,
+  "board_w_mm": 530,
+  "pitch_mm": 560,
+  "layouts": {
+   "1 row x 8": {
+    "stroke": 3.92,
+    "rail": 4.32,
+    "table_depth": 0.78,
+    "table_len": 4.48,
+    "hops_round_return": 19.68,
+    "hops_round_serpentine": 11.34,
+    "round_time_s": 739.68,
+    "rail_share_pct": 2.661
+   },
+   "2 rows x 4 facing": {
+    "stroke": 1.68,
+    "rail": 2.08,
+    "table_depth": 1.46,
+    "table_len": 2.24,
+    "hops_round_return": 8.72,
+    "hops_round_serpentine": 9.72,
+    "round_time_s": 728.72,
+    "rail_share_pct": 1.197
+   }
+  }
+ }
+]

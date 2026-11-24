@@ -28,6 +28,20 @@ class Kin:
         self.site = rb["site"]
         self.gbody = rb["gbody"]
         self.pan_xy = meta["layout"].robot_pan_axis(k)
+        self.rail = rb.get("rail")
+        self.pan0 = np.array(self.pan_xy, float)
+        self.rail_x = 0.0
+
+    def set_rail(self, x):
+        """The carriage is at x metres along the rail: the pan axis (and the closed-form IK chain) follow."""
+        self.rail_x = float(x)
+        ax = np.asarray(self.rail["axis"], float)
+        self.pan_xy = self.pan0 + self.rail_x * ax
+        self.d.qpos[self.rail["qadr"]] = self.rail_x
+        C = getattr(self, "_closed_chain", None)
+        if C is not None:
+            C.pan_xy = np.asarray(self.pan_xy, float)
+            C.xA = C.xA0 + self.rail_x * np.array([ax[0], ax[1], 0.0])
 
     def fk(self, q5):
         for a, v in zip(self.qa[:5], q5):
@@ -373,6 +387,7 @@ class Servo:
             self.tick(row)
             self._monitor(row)
 
+    TOPP_MAX_X_NOM = float(os.environ.get("IK_TOPP_MAX_X_NOM", "4.0"))     # the TOPP time may not exceed this many times the reference-style nominal time of the same path
     TIME_LAW = os.environ.get("IK_TIME_LAW", "minjerk")          # "minjerk" (default) | "topp" (#111, timelaw.py)
     TORQUE_LIMITED = True
     MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
@@ -522,8 +537,10 @@ class Servo:
                     except TorqueInfeasible:
                         t_old = None
                 t_, q_, info = timelaw.plan(sp, S[-1], self._torque_model(), self._fk_pr, _VM, held=getattr(self, "held_info", None),
-                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt)
+                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt, kind=getattr(self, "run_kind", None))
                 info.update(T_minjerk=t_old, kind=getattr(self, "run_kind", "?"), tcp_len=float(tcp_len), held=getattr(self, "held_info", None) is not None)
+                if float(t_[-1]) > self.TOPP_MAX_X_NOM * T_nom:       # a path whose gravity torque alone is near the budget leaves ~0.25 N.m of room: the profile crawls (87-126 s approaches seen in the 17-ply TOPP-only run): use the proven law, which refuses past MAX_STRETCH
+                    raise RuntimeError(f"time law {float(t_[-1]):.1f} s is over {self.TOPP_MAX_X_NOM:g}x the nominal {T_nom:.1f} s")
                 self.last_law = info
                 self.law_log.append(info)
                 self.last_torque_ratio = info["torque_util"]

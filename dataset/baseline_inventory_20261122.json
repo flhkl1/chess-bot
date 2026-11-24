@@ -1,0 +1,72 @@
+{
+ "train": {
+  "rows": 26445,
+  "groups": 629,
+  "look_clusters": 67,
+  "light_rows": {
+   "normal": 25151,
+   "warm/coloured cast": 1245,
+   "dim": 49
+  },
+  "light_clusters": {
+   "normal": 66,
+   "warm/coloured cast": 7,
+   "dim": 1
+  },
+  "angle_rows": {
+   "<30": 3552,
+   "30-45": 18592,
+   "45-60": 3566,
+   "60-75": 199,
+   ">=75 (overhead)": 536
+  }
+ },
+ "val": {
+  "rows": 7703,
+  "groups": 84,
+  "look_clusters": 9,
+  "light_rows": {
+   "normal": 2965,
+   "image unavailable": 4738
+  },
+  "light_clusters": {
+   "normal": 9
+  },
+  "angle_rows": {
+   "30-45": 4838,
+   "<30": 1908,
+   "45-60": 879,
+   "60-75": 59,
+   ">=75 (overhead)": 19
+  }
+ },
+ "test": {
+  "rows": 4071,
+  "groups": 74,
+  "look_clusters": 26,
+  "light_rows": {
+   "normal": 3363,
+   "warm/coloured cast": 643,
+   "bright/overexposed": 42,
+   "dim": 23
+  },
+  "light_clusters": {
+   "normal": 19,
+   "warm/coloured cast": 10,
+   "bright/overexposed": 1,
+   "dim": 1
+  },
+  "angle_rows": {
+   "30-45": 3120,
+   "<30": 410,
+   "45-60": 489,
+   "60-75": 34,
+   ">=75 (overhead)": 18
+  }
+ },
+ "all": {
+  "rows": 38219,
+  "groups": 787,
+  "look_clusters": 71
+ }
+}

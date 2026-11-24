@@ -1,0 +1,6 @@
+[Event "scorecard promo: promotion WITHOUT capture (h8=Q), then the promoted queen is captured"]
+[White "White"]
+[Black "Black"]
+[Result "*"]
+
+1. h4 g5 2. hxg5 h6 3. gxh6 Nf6 4. h7 Rg8 5. h8=Q Rxh8 6. g3 e5 *
