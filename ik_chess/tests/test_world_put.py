@@ -35,10 +35,10 @@ def test_pos_reports_the_put_position_immediately(world):
 @pytest.mark.parametrize("yaw", [0.0, 0.35, 0.78])
 def test_pick_after_put_succeeds_like_a_natural_pick(world, yaw):
     w = world
-    name = min((n for n in w.names if n.startswith("w_P_")), key=lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5))
+    name = min((n for n in w.names if n.startswith("w_P_")), key=lambda n: abs("abcdefgh".index(w.square_of(n)[0]) - 3.5))
     w.reset_arms()
     mo = Skills(w, 0)
-    w.put(name, w.L.square_xy(w.meta["piece_start"][name]), yaw)
+    w.put(name, w.L.square_xy(w.square_of(name)), yaw)
     try:
         mo.pick(name, w.pos(name)[:2])
     except Fail as e:

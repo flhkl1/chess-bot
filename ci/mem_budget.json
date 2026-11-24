@@ -239,6 +239,14 @@
   "mem": "1.9G",
   "est": "3m"
  },
+ "ik_chess/tests/test_rail_carriage_model.py": {
+  "mem": "3G",
+  "est": "5m"
+ },
+ "ik_chess/tests/test_rail_driver_wiring.py": {
+  "mem": "3G",
+  "est": "5m"
+ },
  "ik_chess/tests/test_rail_planner.py": {
   "mem": "3G",
   "est": "10m"
@@ -318,6 +326,10 @@
  "ik_chess/tests/test_world_put.py": {
   "mem": "1620M",
   "est": "6m"
+ },
+ "ik_chess/tests/test_world_square_truth.py": {
+  "mem": "1900M",
+  "est": "7m"
  },
  "ik_chess/tests/test_wrist_glare.py": {
   "mem": "2.2G",
