@@ -19,6 +19,8 @@ with open(sys.argv[3], 'w') as f:
     for img, its in by.items():
         ans = [A.get(i['qid']) for i in its]
         if any(b in img for b in FORCE_BAD): n['dropped_bad'] += 1; continue
+        if any(b in img for b in NOV):  # novelty bucket: record the user's verdict only, never as training rows, whether they pressed bad or labelled it
+            novf.write(json.dumps(dict(split='held_out_novelty', image=img, verdict='bad' if any(a is not None and a['answer'] == 'bad' for a in ans) else 'answered', answered=sum(a is not None for a in ans), group=its[0]['group'])) + '\n'); n['novelty'] += 1; continue
         if any(a is not None and a['answer'] == 'bad' for a in ans): n['dropped_bad'] += 1; continue  # one g drops the board, answered or not (accept_all answers on its other squares are never labels)
         if any(a is None for a in ans): n['incomplete'] += 1; continue
         lab = [-1] * 64

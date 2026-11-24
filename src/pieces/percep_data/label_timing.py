@@ -13,7 +13,7 @@ for q in Q: by[q['image']].append(q)
 rows = []
 for img, qs in by.items():
     ans = sorted([A[q['qid']] for q in qs if q['qid'] in A], key=lambda a: a['ts'])
-    if len(ans) < 64: continue
+    if len(ans) < 64 or any(a['answer'] == 'bad' for a in ans): continue  # unanswered or dropped (bad) boards are not labelling work
     npred = sum(1 for q in qs if q['guesses'] and q['guesses'][0][0] > 0)
     ts = [a['ts'] for a in ans]; work = sum(min(b - a, 120) for a, b in zip(ts, ts[1:]))
     rows.append(dict(group=qs[0]['group'][:40], npred=npred, sec=round(work), accept_all=sum(a.get('mode') == 'accept_all' for a in ans), corrections=sum(1 for q in qs if q['guesses'] and A[q['qid']]['answer'] != q['guesses'][0][0] and isinstance(A[q['qid']]['answer'], int))))
