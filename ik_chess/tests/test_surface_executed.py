@@ -21,6 +21,21 @@ BOARDS = {"ridge": lambda: ridge_surface(L0, kink_deg=1.5), "rollup": lambda: ro
 MOVES = ["g1f3", "d2d4", "f2f4"]                         # Nf3, d4, f4: pass on a FLAT board on the long arm (fide_c02 list); e2e4 does not (#192 wedged pawn grasp, #141 stall)
 
 
+class _FlatPlannerView:
+    """The world as the PLANNER sees it in the control: the layout without the surface. Everything else (physics, state, writes) goes to the real world, and the player's own
+    checks keep the true layout, so only the planner's height / normal assumptions differ."""
+
+    def __init__(self, w, L_flat):
+        object.__setattr__(self, "_w", w)
+        object.__setattr__(self, "L", L_flat)
+
+    def __getattr__(self, k):
+        return getattr(self._w, k)
+
+    def __setattr__(self, k, v):
+        setattr(self._w, k, v)
+
+
 def _play(kind, uci, aware, seed=4):
     S = None if kind == "flat" else BOARDS[kind]()
     L = L0.with_(surface=S)
@@ -35,14 +50,14 @@ def _play(kind, uci, aware, seed=4):
     pl.touch, pl.handled = {}, set()
     name = pl.sq2name[uci[:2]]
     if not aware:
-        w.L = L0                                          # the planner's flat assumption; the physics (scene) keeps the surface
+        for mo in mos:                                    # the planner's flat assumption; the physics, the player's checks and the scene keep the surface
+            mo.w = _FlatPlannerView(w, L0)
     try:
         r = pl.play(b, chess.Move.from_uci(uci))
         ok, why = bool(r.ok), (r.phase, r.why)
         touches = {k: v for k, v in r.touches.items() if v > 0}
     except Exception as e:                                # a planner Fail on the flat control is the point
         ok, why, touches = False, ("exception", repr(e)[:120]), {}
-    w.L = L
     p = w.pos(name)
     tgt = L.square_xy(uci[2:])
     if not ok:
