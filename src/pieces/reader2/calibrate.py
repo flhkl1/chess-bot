@@ -95,3 +95,54 @@ if __name__ == "__main__":
     for k in ("uncalibrated_eval", "T_only", "T_plus_class_bias"):
         v = r[k] if k == "uncalibrated_eval" else r[k]["eval"]
         print(k, {a: v[a] for a in ("n_boards", "sq_acc", "exact_boards", "nll", "ece")}, "gate.99", v["gate"]["0.99"], "T", r[k].get("T"))
+
+
+# ------------------------------------------------------------------------------------------------ view-aware (elevation) calibration
+ELEV_BINS = [(0, 45), (45, 60), (60, 75), (75, 91)]  # camera elevation above the board centre, degrees (from the 4 corners: pose.focal_elev)
+
+
+def elevation_bin(el):
+    return next(k for k, (lo, hi) in enumerate(ELEV_BINS) if lo <= el < hi) if el < 90 else len(ELEV_BINS) - 1
+
+
+def fit_elevation_temperatures(boards, T0, bias, min_boards=2, min_squares=150):
+    """boards: iterable of dicts {el: camera elevation (deg), L: (64,13) logits, y: (64,) labels, -1 = hidden}, FIT boards only.
+    One extra temperature tau per elevation bin on top of the global calibration: z = L / T0 + bias, P = softmax(z / tau_bin). A bin with fewer than
+    min_boards boards or min_squares labelled squares gets NO tau (None): it keeps the global calibration and is flagged untrusted by apply_view_aware."""
+    boards = list(boards)
+    tau, nb = {}, {}
+    for k in range(len(ELEV_BINS)):
+        g = [b for b in boards if elevation_bin(b["el"]) == k]
+        nb[str(k)] = len(g)
+        L = np.concatenate([b["L"][b["y"] >= 0] for b in g]) if g else np.zeros((0, 13))
+        y = np.concatenate([b["y"][b["y"] >= 0] for b in g]) if g else np.zeros(0, int)
+        if len(g) < min_boards or len(y) < min_squares:
+            tau[str(k)] = None
+            continue
+        lt = torch.zeros(1, dtype=torch.float64, requires_grad=True)
+        zt = torch.tensor(L / T0 + np.asarray(bias), dtype=torch.float64)
+        yt = torch.tensor(y)
+        opt = torch.optim.LBFGS([lt], lr=0.5, max_iter=100)
+
+        def closure():
+            opt.zero_grad()
+            l = torch.nn.functional.cross_entropy(zt / lt.exp(), yt)
+            l.backward()
+            return l
+        opt.step(closure)
+        tau[str(k)] = float(lt.exp().item())
+    return {"tau": tau, "fit_boards": nb, "T_global": float(T0), "bins_deg": ELEV_BINS,
+            "note": "first estimate: fitted on the 17 fit-half human boards only (5/6/6/0 per bin); re-fit when percep-data's near-overhead boards arrive, keeping the held-out rule"}
+
+
+def apply_view_aware(L, elevation, params, T0, bias):
+    """Calibrated probabilities for one view. elevation None -> exactly the global calibration (bit-identical to apply()).
+    A bin without a fitted temperature (the >= 75 degree bin today) uses the global T0 and is reported untrusted:
+    info = {bin, trusted, reason}; callers must not certify from an untrusted view (send it to the wrist probe)."""
+    if elevation is None:
+        return apply(L, T0, bias), {"bin": None, "trusted": True, "reason": "global calibration"}
+    k = elevation_bin(float(elevation))
+    tau = (params.get("tau") or {}).get(str(k))
+    if tau is None:
+        return apply(L, T0, bias), {"bin": k, "trusted": False, "reason": "uncalibrated: probe"}
+    return softmax((np.asarray(L) / T0 + np.asarray(bias)) / tau), {"bin": k, "trusted": True, "reason": "per-elevation temperature (first estimate)"}
