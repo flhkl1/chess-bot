@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from simtest.band_table import entry_from_result, merge_results, widest_run  # noqa: E402
+from simtest.band_table import entry_from_result, merge_results, row_stable, widest_run  # noqa: E402
 
 
 def _res(rows_by_yaw, where="centre"):
@@ -53,3 +53,17 @@ def test_a_repeated_height_keeps_the_pessimistic_row():
     b = _res({"0": [(12, False), (13, True)]})
     e = entry_from_result(merge_results([a, b]))
     assert (e["lo_mm"], e["hi_mm"]) == (13, 13)
+
+
+def test_a_clean_row_that_slipped_or_leaned_too_much_is_not_stable():
+    good = dict(ok=True, diag={"a": dict(slip_mm=3.0, tilt_max=4.0), "b": dict(slip_mm=2.7, tilt_max=4.1)})
+    slipped = dict(ok=True, diag={"a": dict(slip_mm=21.6, tilt_max=4.0)})
+    leaned = dict(ok=True, diag={"a": dict(slip_mm=1.0, tilt_max=28.2)})
+    assert row_stable(good) and not row_stable(slipped) and not row_stable(leaned) and row_stable(dict(ok=True))
+
+
+def test_the_table_band_excludes_unstable_holds():
+    h = [10, 11, 12, 13]
+    rows = {"0": [dict(offset_mm=0.0, height_mm=x, ok=True, dirs={}, diag={"a": dict(slip_mm=(30.0 if x == 11 else 2.0), tilt_max=3.0)}) for x in h]}
+    e = entry_from_result(dict(set="s", type="pawn", piece="p", where="centre", per_yaw=rows))
+    assert (e["lo_mm"], e["hi_mm"]) == (12, 13)

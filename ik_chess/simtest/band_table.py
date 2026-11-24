@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 
 MIN_BAND_MM = 4.0
+MAX_SLIP_MM = 8.0          # carry stability: the piece may drift this far in the jaws between the close and the release (a good hold measured 3 mm, a bad one 21 mm) ...
+MAX_CARRY_TILT_DEG = 15.0  # ... and may lean this far at worst while carried (the planner's own grasp tilt limit; good holds 4-8 deg, a bad one 28 deg)
 SLOPE_LIMIT_DEG = 8.0
 
 
@@ -36,12 +38,17 @@ def widest_run(heights_mm, ok):
     return max(runs, key=lambda r: (r[1] - r[0], -abs(0.5 * (r[0] + r[1]) - mid)))
 
 
+def row_stable(row):
+    """A clean row is STABLE when, in both directions, the piece slipped at most MAX_SLIP_MM in the jaws and leaned at most MAX_CARRY_TILT_DEG while carried. Rows without diagnostics count as stable."""
+    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("tilt_max", 0.0) <= MAX_CARRY_TILT_DEG for d in (row.get("diag") or {}).values())
+
+
 def entry_from_result(res):
     """One band.py result dict -> table entry (or a 'no band' entry)."""
     yaws = list(res["per_yaw"])
     n = len(res["per_yaw"][yaws[0]])
     heights = [res["per_yaw"][yaws[0]][k]["height_mm"] for k in range(n)]
-    ok = [all(res["per_yaw"][y][k]["ok"] for y in yaws) for k in range(n)]
+    ok = [all(res["per_yaw"][y][k]["ok"] and row_stable(res["per_yaw"][y][k]) for y in yaws) for k in range(n)]
     run = widest_run(heights, ok)
     if run is None:
         return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, reason="no height in the swept window grasps, lifts and releases at every yaw", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"))
