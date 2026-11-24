@@ -1278,10 +1278,15 @@ class Skills(Motion):
         if tcp[2] >= zt - 0.01:
             return
         tilt_e, yaw_e = self.kin.tilt_yaw_deg(q[:5])
-        qs = self.column(tcp[:2], zt, float(tcp[2]), yaw_e, tilt_e, q[:5], leans=(0.0,))
+        qs, zh = None, zt
+        while zh > tcp[2] + 0.02 and qs is None:                     # continuation upward from the CURRENT pose (the column helper solves top-down from a high seed)
+            pts = self.line([tcp[0], tcp[1], float(tcp[2])], [tcp[0], tcp[1], zh])
+            n = len(pts)
+            qs = self.ik_path(pts, [yaw_e] * n, [tilt_e] * n, q[:5])
+            zh -= 0.012
         if qs is None:
             raise Fail("carry", "no vertical lift for the carriage hop")
-        self._go(self.with_g(qs[::-1], q[5]))
+        self._go(self.with_g(qs[1:], q[5]))
         self.flush()
 
     def _rail_hop(self, x_t):
