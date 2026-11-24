@@ -67,6 +67,7 @@ class _Chain:
         mujoco.mj_kinematics(m, d)
         b_pan = bodies[0]
         self.xA = d.xpos[b_pan].copy()
+        self.xA0 = self.xA.copy()                           # at rail 0 (Kin.set_rail shifts xA with the carriage)
         self.RA = d.xmat[b_pan].reshape(3, 3).copy()
         self.b1 = m.body_pos[bodies[1]].copy()
         self.RB1 = _quat_mat(m.body_quat[bodies[1]])
