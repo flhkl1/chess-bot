@@ -155,7 +155,9 @@ def test_session_can_start_from_the_folded_rest_pose(arm):
     d = MockDriver(home, lag=1.0)
     s = Session(cfg, BM, FULL, driver=d, out=lambda *a: None, sleep=NOSLEEP, estop=EStop(use_keyboard=False, use_signal=False))
     s.go_ready()
-    assert np.abs(d.read_q()[:5] - s.ready[:5]).max() < 0.05 and len(d.sent) > 50
+    q = d.read_q()
+    # the wrist roll is free at the hover pose and leave_home does NOT swing it (motion.leave_home: r[4] = q0[4]): the other four joints reach the ready pose, the roll stays where it was
+    assert np.abs(q[:4] - s.ready[:4]).max() < 0.05 and abs(q[4] - home[4]) < 0.05 and len(d.sent) > 50
 
 
 def test_touch_jog_caps():
