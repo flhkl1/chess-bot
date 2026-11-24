@@ -56,7 +56,7 @@ def test_exactly_one_button_hook_per_live_skills(world):
 def test_exec_check_never_points_at_a_dead_skills(world):
     w = world
     mo = Skills(w, 0)
-    mo._set_exec_check() if hasattr(mo, "_set_exec_check") else None
+    mo._install_exec_check()
     r = weakref.ref(mo)
     del mo
     gc.collect()

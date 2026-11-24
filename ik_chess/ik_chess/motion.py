@@ -15,6 +15,7 @@ import mujoco
 import numpy as np
 
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
+from .hooks import add_weak_hook, weak_check
 from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
@@ -354,7 +355,7 @@ class Motion:
         self.carry_log = []              # #109: per carry, the corridor (tallest piece on it) and the chosen/peak carry height
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
-        self.srv.hooks.append(self._btn_hook)
+        add_weak_hook(self.srv.hooks, self._btn_hook)          # weak: a discarded Motion must be collectable (hook leak, 215 MB/min in band sweeps)
         self.stats = {"ik_calls": 0}
 
     def _btn_hook(self, srv):
@@ -647,6 +648,14 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
+    def _install_exec_check(self):
+        """The executor's final clearance check of the exact commanded stream. WEAK: `srv` outlives this Motion, and a strong bound method here kept every discarded Motion (with its model copy) alive."""
+        self.srv.exec_check = weak_check(self._exec_clear, lambda qs, floor=True: np.full(len(qs), 1.0))
+        self.srv.exec_check_pieces = weak_check(self._exec_clear_pieces, lambda qs: np.full(len(qs), 1.0))        # the tracking monitor's clearance-aware cap: pieces, clock, trays only
+
+    def _exec_clear_pieces(self, qs):
+        return self._exec_clear(qs, floor=False)
+
     def _exec_clear(self, qs, floor=True):
         """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays (and the floor, unless floor=False)."""
         ig = (self.focus,) if self.focus else ()
@@ -795,8 +804,7 @@ class Motion:
                 except Exception:
                     pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
-                self.srv.exec_check = self._exec_clear
-                self.srv.exec_check_pieces = lambda qs: self._exec_clear(qs, floor=False)        # the tracking monitor's clearance-aware cap: pieces, clock, trays only (a gripper 40 mm above the floor must not tighten the cap to 38 mm)
+                self._install_exec_check()
             _diag = None
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)
@@ -1290,6 +1298,27 @@ class Skills(Motion):
 
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
+        """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name. On ANY failure the grasp diagnostics hook is unregistered (it closes over this Motion: left on the world's servo it kept the
+        Motion and its model copy alive for good, and ran on every tick)."""
+        try:
+            return self._pick(name, c_xy)
+        except BaseException:
+            self._drop_grasp_hook()
+            raise
+
+    def _drop_grasp_hook(self):
+        h = getattr(self, "_grasp_hook", None)
+        if h is not None and h in self.srv.hooks:
+            self.srv.hooks.remove(h)
+        self._grasp_hook = None
+
+    def close(self):
+        """Detach this Motion from its world now (collection also works: the hooks registered here are weak)."""
+        self._drop_grasp_hook()
+        mine = self._btn_hook
+        self.srv.hooks[:] = [h for h in self.srv.hooks if not (hasattr(h, "target") and h.target() == mine)]
+
+    def _pick(self, name, c_xy):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name."""
         w = self.w
         typ, gh, rg, hh = self.spec(name)
