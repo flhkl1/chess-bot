@@ -13,7 +13,7 @@ from ik_chess.motion import Skills
 from ik_chess.player import Player
 from ik_chess.world import SimWorld
 
-MOVES = {"e2e4": "e2e4", "g1f3": "g1f3", "d2d4": "d2d4", "b1c3": "b1c3"}
+MOVES = {"e2e4": "e2e4", "g1f3": "g1f3", "d2d4": "d2d4", "b1c3": "b1c3", "e7e5": "e7e5"}
 
 
 def main():
@@ -22,20 +22,34 @@ def main():
     a = ap.parse_args()
     for mv in a.moves.split(","):
         b = chess.Board()
-        if a.arm == "long":
-            import departure_sweep as D
-            L, _ = D.build(chess.STARTING_FEN, a.raise_mm)
-            arm = "long"
-        else:
-            L = layout_for(0.0309, "short", robot_white=True).with_(arm_raise=a.raise_mm * 1e-3)
-            arm = "short"
-        w = SimWorld(L, seed=11, offset_frac=0.02, arm=arm, knight_tidy=True)
+        t0 = time.time()
+        if a.arm == "stock":              # the team's stock rig (calib/ik_real.json), planned in the twin's dynamic sim (plan.ok False = the sim froze / refused the plan)
+            from real.boardlayout import load_model
+            from real.config import Config
+            from real.session import DRY, Session
+            cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+            cfg.setup = dict(cfg.setup)
+            cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
+            cfg.setup["arm_raise"] = a.raise_mm * 1e-3
+            s_ = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *x, **k: None)
+            bd = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1") if mv == "e7e5" else chess.Board(chess.STARTING_FEN)
+            try:
+                plan = s_.twin.plan_move(bd, chess.Move.from_uci(MOVES[mv]), s_._sim_q.copy(), None)
+                ok, phase, why = bool(plan.ok), "", str(plan.why)[:160]
+            except Exception as e:      # noqa: BLE001
+                ok, phase, why = False, "exception", repr(e)[:160]
+            print("ROW " + json.dumps(dict(arm=a.arm, raise_mm=a.raise_mm, move=mv, ok=ok, phase=phase, why=why, wall_s=round(time.time() - t0))), flush=True)
+            del s_
+            import gc; gc.collect()
+            continue
+        import departure_sweep as D
+        L, _ = D.build(chess.STARTING_FEN, a.raise_mm)
+        w = SimWorld(L, seed=11, offset_frac=0.02, arm="long", knight_tidy=True)
         w.setup(b)
         w.reset_arms()
         mo = Skills(w, 0, log=None)
         pl = Player(w, mo, "oracle")
         pl.reset(b)
-        t0 = time.time()
         try:
             r = pl.play(b, chess.Move.from_uci(MOVES[mv]))
             ok, phase, why = bool(r.ok), r.phase, str(r.why)[:160]
