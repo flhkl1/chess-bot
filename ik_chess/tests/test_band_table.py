@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from simtest.band_table import entry_from_result, widest_run  # noqa: E402
+from simtest.band_table import entry_from_result, merge_results, widest_run  # noqa: E402
 
 
 def _res(rows_by_yaw, where="centre"):
@@ -39,3 +39,17 @@ def test_a_wide_window_is_not_flagged():
 def test_no_clean_height_gives_a_flagged_empty_entry():
     e = entry_from_result(_res({"0": [(10, False), (11, False)]}))
     assert e["height_mm"] is None and e["flagged"]
+
+
+def test_sweeps_of_different_ranges_are_pooled_before_the_widest_run_is_taken():
+    a = _res({"0": list(zip([10, 11, 12], [0, 1, 1]))})
+    b = _res({"0": list(zip([12, 13, 14, 15], [1, 1, 1, 0]))})
+    e = entry_from_result(merge_results([a, b]))
+    assert (e["lo_mm"], e["hi_mm"]) == (11, 14)
+
+
+def test_a_repeated_height_keeps_the_pessimistic_row():
+    a = _res({"0": [(12, True), (13, True)]})
+    b = _res({"0": [(12, False), (13, True)]})
+    e = entry_from_result(merge_results([a, b]))
+    assert (e["lo_mm"], e["hi_mm"]) == (13, 13)

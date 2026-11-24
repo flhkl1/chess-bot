@@ -53,6 +53,22 @@ def entry_from_result(res):
                 swept_mm=[round(min(heights), 1), round(max(heights), 1)])
 
 
+def merge_results(results):
+    """Several sweeps of the SAME (set, type, position) at different TCP height ranges (absolute sweeps of different bands) -> one result: rows pooled per yaw name, sorted by height, a repeated height keeps the
+    pessimistic row (clean only if clean in every copy)."""
+    out = dict(results[0])
+    per = {}
+    for r in results:
+        for y, rows in r["per_yaw"].items():
+            d = per.setdefault(y, {})
+            for row in rows:
+                k = round(row["height_mm"], 2)
+                d[k] = dict(row, ok=bool(row["ok"]) and bool(d.get(k, row)["ok"]))
+    out["per_yaw"] = {y: [d[k] for k in sorted(d)] for y, d in per.items()}
+    out["merged_n"] = len(results)
+    return out
+
+
 def slope_flat(pset, typ, height_mm):
     from ik_chess.grasp_height import overlap_slope, profile_samples, segment_slopes
     pts, _ = profile_samples(pset, typ, "sim")
@@ -64,8 +80,12 @@ def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
     out = Path(a[0])
     table = json.loads(out.read_text()) if out.exists() else {}
+    groups = {}
     for f in a[1:]:
-        res = json.loads(Path(f).read_text())
+        r = json.loads(Path(f).read_text())
+        groups.setdefault((r["set"], r["type"], r.get("where")), []).append(r)
+    for rs in groups.values():
+        res = merge_results(rs) if len(rs) > 1 else rs[0]
         e = entry_from_result(res)
         if e["height_mm"] is not None:
             e["slope_flat"] = slope_flat(res["set"], res["type"], e["height_mm"])
