@@ -299,13 +299,14 @@ def approach_tilt_deg(normal, rad_hat) -> float:
     return float(np.degrees(np.arctan2(-(n[0] * rad_hat[0] + n[1] * rad_hat[1]), n[2])))
 
 
-def order_tilts(tilts, pref_deg, dead_deg=1.0, max_tilt=None):
+def order_tilts(tilts, pref_deg, dead_deg=1.0, max_tilt=None, align=False):
     """Candidate approach tilts for a square on a sloped surface: first the tilt that puts the approach axis along the surface normal (the grasp then closes on a piece whose axis is
     the gripper's; measured 2.4 deg of pawn tilt in the jaws on a 2.7 deg slope against 0.2 deg flat), then the standing candidates nearest it (stable). Within `dead_deg` of
-    vertical the original order is kept exactly (flat boards: unchanged); `max_tilt` caps the aligned tilt at the planner's tilt limit."""
+    vertical the original order is kept exactly (flat boards: unchanged); `max_tilt` caps the aligned tilt at the planner's tilt limit. `align` (default OFF) inserts the exact normal tilt first:
+    tried 2026-11-23 and it did NOT help (executed Nf3/d4/f4 on ridge + roll-up: 3 of 6 pass with it, 4 of 6 without; roll-up f4 passed without and failed with), so it is off."""
     if abs(pref_deg) < dead_deg:
         return tuple(tilts)
     rest = tuple(sorted(tilts, key=lambda t: abs(t - pref_deg)))
-    if max_tilt is not None and abs(pref_deg) > max_tilt:
+    if not align or (max_tilt is not None and abs(pref_deg) > max_tilt):
         return rest
     return (round(float(pref_deg), 1),) + rest
