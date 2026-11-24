@@ -453,6 +453,28 @@ def main():
         apply(cfg.get("t", 0.0), shot)
         sc.render.filepath = cfg["out"]; sc.render.image_settings.file_format = "PNG"
         bpy.ops.render.render(write_still=True)
+    elif mode == "bench":
+        import time
+        apply(cfg.get("t", 12.0), "follow", 5.0)
+        e = sc.eevee
+        lights = [o for o in bpy.data.objects if o.type == "LIGHT"]
+        def run(label, taa=8, shadows=True, light_shadows=(True, True, True), gi=True, frames=3):
+            e.taa_render_samples = taa; e.use_shadows = shadows
+            for L, s in zip(lights, light_shadows): L.data.use_shadow = s
+            try: e.fast_gi_method = "AMBIENT_OCCLUSION_ONLY" if gi else "GLOBAL_ILLUMINATION"
+            except Exception: pass
+            ts = []
+            for k in range(frames):
+                sc.frame_set(1 + k)
+                t0 = time.time(); bpy.ops.render.render(); ts.append(time.time() - t0)
+            print("BENCH", label, "taa", taa, "per-frame s:", [round(t, 2) for t in ts], flush=True)
+        run("baseline", 8)
+        run("taa4", 4)
+        run("taa2", 2)
+        run("taa4 key-shadow-only", 4, light_shadows=(True, False, False))
+        run("taa4 no-shadows", 4, shadows=False)
+        run("taa1 no-shadows", 1, shadows=False)
+        print("TRIS", sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH"), "objects", len(bpy.data.objects))
     elif mode == "blend":
         apply(cfg.get("t", 0.0), shot)
         bpy.ops.wm.save_as_mainfile(filepath=cfg["out"])
