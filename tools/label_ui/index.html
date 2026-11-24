@@ -19,10 +19,13 @@ button.g{border-color:#0b5fff;box-shadow:0 0 0 3px #bcd3ff}button.sel{border-col
 #guess{padding:4px 14px;font-size:17px}
 #shown{padding:2px 14px;font-size:17px;font-weight:600;color:#7a3e00}
 #guess b{padding:2px 8px;border:2px solid #0b5fff;border-radius:6px;margin-right:8px;background:#eef4ff}
+#done{display:none;text-align:center;padding:30px 20px;background:linear-gradient(#fff7d6,#ffe9f3);border-bottom:4px solid #1a7f37}
+#done h1{font-size:64px;margin:0 0 6px}#done .big{font-size:26px;margin:6px 0}#done .sub{font-size:19px;color:#333;margin:4px 0}
 #legend{padding:6px 14px;color:#333;font-size:14px}
 </style>
 <div id=bar><div id=fill></div></div>
 <div id=top><span id=info></span><span id=cnt></span></div>
+<div id=done></div>
 <div id=q></div>
 <div id=main><img id=crop><img id=frame></div>
 <div id=guess></div>
@@ -74,7 +77,7 @@ async function post(qid,answer,mode){
 async function submit(a){
   const it=items[idx];if(!it)return;
   const v=/^\d+$/.test(a)?+a:a;
-  it.ans={answer:v,ts:Date.now()/1000};hist.push(it.qid);
+  it.ans={answer:v,ts:Date.now()/1000};hist.push(it.qid);dismissed=false;
   await post(it.qid,v);
   next();
 }
@@ -101,14 +104,24 @@ function next(){
   show();
 }
 async function undo(){
-  const q=hist.pop();if(!q)return;
+  const q=hist.pop();if(!q)return;dismissed=false;
   idx=items.findIndex(i=>i.qid==q);items[idx].ans=null;show();await post(q,null);
 }
-function go(d){idx=Math.min(items.length-1,Math.max(0,idx+d));show()}
+function go(d){dismissed=true;checkDone();idx=Math.min(items.length-1,Math.max(0,idx+d));show()}
 async function refreshStats(){stats=await (await fetch("/stats")).json();draw()}
+let dismissed=false;
+async function checkDone(){
+  const d=$("done");
+  const hide=on=>{["main","q","guess","shown"].forEach(i=>$(i).style.display=on?"none":"");document.querySelectorAll(".grp").forEach(e=>e.style.display=on?"none":"")};
+  if(ALL||!stats.total||stats.answered<stats.total||dismissed){d.style.display="none";hide(false);return}
+  const s=await (await fetch("/api/summary")).json();const m=x=>Math.floor(x/60)+" min "+Math.round(x%60)+" s";
+  let rv="";if(s.review){rv=Object.entries(s.review).map(([k,v])=>`${v} ${k.replace(/_/g," ")}`).join(" &middot; ");rv=`<div class=big>${rv}</div>`}
+  d.innerHTML=`<h1>All done! &#127881;</h1><div class=big>${s.name}</div><div class=big>${s.squares} squares on ${s.boards} boards labelled</div><div class=sub>time taken: ${m(s.elapsed_s)} start to finish (${m(s.working_s)} of actual work)</div>${rv}<div class=sub>${s.cant?s.cant+" can't-tell &middot; ":""}${s.bad?s.bad+" bad &middot; ":""}thank you!</div><div class=sub><b>Everything you have labelled so far:</b> ${s.totals.boards} boards &middot; ${s.totals.pieces} pieces &middot; ${s.totals.queens} queens &middot; ${s.totals.kings} kings &middot; ${s.totals.bishops} bishops</div><div class=sub>(arrow keys or u to go back and change an answer)</div>`;
+  d.style.display="block";hide(true)}
 function draw(){
   $("fill").style.width=(100*stats.answered/stats.total)+"%";
   $("cnt").textContent=`${stats.answered}/${stats.total} answered`;
+  checkDone();
 }
 document.onkeydown=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;

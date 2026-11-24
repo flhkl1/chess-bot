@@ -81,6 +81,48 @@ class T(unittest.TestCase):
             finally:
                 sa.shutdown()
 
+    def test_completion_summary_and_screen(self):
+        # when every item is answered the page shows an "All done" screen fed by /api/summary
+        with tempfile.TemporaryDirectory() as a:
+            qp, ap = make_queue(a, (0, 0, 255))
+            items = [json.loads(l) for l in qp.read_text().splitlines()]
+            for i in items: i["user_label"] = 1; i["model_guess"] = 2
+            qp.write_text("".join(json.dumps(i) + "\n" for i in items))
+            sa, ua = serve((qp, ap))
+            try:
+                v = json.loads(get(ua + "/api/queue")[0])[0]["v"]
+                s0 = json.loads(get(ua + "/api/summary")[0]); self.assertFalse(s0["done"])
+                for ans, t in ((1, 100.0), (2, 130.0)):
+                    qid = f"lr00_{0 if ans == 1 else 1:02d}"
+                    sa.RequestHandlerClass.st.answer(qid, ans); sa.RequestHandlerClass.st.answers[qid]["ts"] = t
+                s1 = json.loads(get(ua + "/api/summary")[0])
+                self.assertTrue(s1["done"]); self.assertEqual((s1["squares"], s1["boards"]), (2, 1))
+                self.assertAlmostEqual(s1["elapsed_s"], 30.0, places=1)
+                self.assertEqual((s1["review"]["confirmed"], s1["review"]["changed"]), (1, 1))
+                for k in ("boards", "pieces", "queens", "kings"): self.assertIn(k, s1["totals"])
+                html = (HERE / "index.html").read_text()
+                self.assertIn("id=done", html); self.assertIn("All done", html); self.assertIn("/api/summary", html)
+            finally:
+                sa.shutdown()
+
+    def test_page_really_shows_all_done_in_a_browser(self):
+        # executes the page JS in headless chromium (a static string test missed a ReferenceError in checkDone)
+        import shutil, subprocess
+        chrome = shutil.which("chromium") or shutil.which("chromium-browser")
+        if not chrome: self.skipTest("no chromium")
+        with tempfile.TemporaryDirectory() as a:
+            sa, ua = serve(make_queue(a, (0, 0, 255)))
+            try:
+                for qid in ("lr00_00", "lr00_01"): sa.RequestHandlerClass.st.answer(qid, 1)
+                dom = subprocess.run([chrome, "--headless", "--disable-gpu", "--no-sandbox", "--virtual-time-budget=5000", "--dump-dom", ua + "/"], capture_output=True, text=True, timeout=90).stdout
+                import re
+                done = re.search(r'<div id="done"[^>]*>(.*?)</div>\s*<div id="q"', dom, re.S)
+                self.assertTrue(done and "All done" in done.group(1), "the All-done screen must be rendered when every item is answered")
+                self.assertIn('id="done" style="display: block', dom)
+                self.assertIn('id="q" style="display: none', dom, "the question area must be hidden on the done screen")
+            finally:
+                sa.shutdown()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

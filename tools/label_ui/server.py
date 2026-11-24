@@ -48,6 +48,36 @@ class State:
                 f.write(json.dumps(rec) + "\n")
             self._apply(rec)
 
+    NAMES = {"quad": "Quadruple check", "lr": "LeRobot batch 1", "cc12": "Wikimedia Commons batch 1", "nlc": "LaCrosse batch", "lr2": "LeRobot batch 2", "cc2": "Wikimedia Commons batch 2",
+             "review1": "Review: your labels vs the model", "triple": "Triple check", "review2": "Review of the new reader"}
+
+    def summary(self):
+        a = self.answers; ts = sorted(x["ts"] for x in a.values()); total = len(self.items)
+        work = sum(min(b - c, 120) for c, b in zip(ts, ts[1:]))  # gaps over 2 minutes are breaks
+        key = self.qpath.parent.name.replace("queue_", "")
+        out = dict(done=bool(total) and len(a) == total, name=self.NAMES.get(key, key), squares=total, boards=len({i["image"] for i in self.items}), answered=len(a),
+                   elapsed_s=(ts[-1] - ts[0]) if ts else 0, working_s=work, cant=sum(1 for x in a.values() if x["answer"] == "cant"), bad=sum(1 for x in a.values() if x["answer"] == "bad"))
+        rv = {"confirmed": 0, "changed": 0}
+        if any("user_label" in i for i in self.items):
+            for i in self.items:
+                x = a.get(i["qid"])
+                if x and isinstance(x["answer"], int): rv["confirmed" if x["answer"] == i["user_label"] else "changed"] += 1
+            out["review"] = rv
+        elif any("first_label" in i for i in self.items):
+            rv = {"kept_2nd": 0, "back_to_1st": 0, "other": 0}
+            for i in self.items:
+                x = a.get(i["qid"])
+                if x and isinstance(x["answer"], int): rv["kept_2nd" if x["answer"] == i.get("second") else "back_to_1st" if x["answer"] == i["first_label"] else "other"] += 1
+            out["review"] = rv
+        tot = dict(boards=0, pieces=0, queens=0, kings=0, bishops=0)
+        for f in sorted((ROOT / "dataset/manifests").glob("*_human_labelled.jsonl")):
+            for l in f.read_text().splitlines():
+                if l.strip():
+                    lab = json.loads(l)["labels"]; tot["boards"] += 1; tot["pieces"] += sum(1 for v in lab if v > 0)
+                    tot["queens"] += sum(1 for v in lab if v in (5, 11)); tot["kings"] += sum(1 for v in lab if v in (6, 12)); tot["bishops"] += sum(1 for v in lab if v in (3, 9))
+        out["totals"] = tot
+        return out
+
     def stats(self):
         c = {}
         for a in self.answers.values():
@@ -172,6 +202,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send((HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
             elif u.path == "/stats":
                 self.sendj(st.stats())
+            elif u.path == "/api/summary":
+                self.sendj(st.summary())
             elif u.path == "/api/queue":
                 self.sendj([dict(it, labels=None, corners=None, guesses=dedup(it.get("guesses")), ans=st.answers.get(it["qid"]), v=st.v)
                             for it in st.items])
