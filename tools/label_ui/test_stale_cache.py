@@ -66,6 +66,21 @@ class T(unittest.TestCase):
             finally:
                 sa.shutdown()
 
+    def test_review_note_is_passed_to_the_page(self):
+        # review queues put 'you: X / model: Y' in item["shown"]; the page must have an element that displays it
+        with tempfile.TemporaryDirectory() as a:
+            qp, ap = make_queue(a, (0, 0, 255)); items = [json.loads(l) for l in qp.read_text().splitlines()]
+            items[0]["shown"] = "you: White pawn / model: White bishop"; qp.write_text("".join(json.dumps(i) + "\n" for i in items))
+            sa, ua = serve((qp, ap))
+            try:
+                q = json.loads(get(ua + "/api/queue")[0])
+                self.assertEqual(q[0].get("shown"), "you: White pawn / model: White bishop")
+                html = (HERE / "index.html").read_text()
+                self.assertIn('id=shown', html, "index.html needs an element for item.shown")
+                self.assertIn("it.shown", html, "show() must fill it from item.shown")
+            finally:
+                sa.shutdown()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

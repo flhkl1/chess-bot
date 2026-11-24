@@ -17,6 +17,7 @@ button small{display:block;font-size:12px;color:#333}
 #B button{background:#e4e4e4}
 button.g{border-color:#0b5fff;box-shadow:0 0 0 3px #bcd3ff}button.sel{border-color:#d97706;box-shadow:0 0 0 4px #fcd9a8}
 #guess{padding:4px 14px;font-size:17px}
+#shown{padding:2px 14px;font-size:17px;font-weight:600;color:#7a3e00}
 #guess b{padding:2px 8px;border:2px solid #0b5fff;border-radius:6px;margin-right:8px;background:#eef4ff}
 #legend{padding:6px 14px;color:#333;font-size:14px}
 </style>
@@ -25,6 +26,7 @@ button.g{border-color:#0b5fff;box-shadow:0 0 0 3px #bcd3ff}button.sel{border-col
 <div id=q></div>
 <div id=main><img id=crop><img id=frame></div>
 <div id=guess></div>
+<div id=shown></div>
 <div class=grp id=W><h3>WHITE PIECES (UPPERCASE keys)</h3><div class=row></div></div>
 <div class=grp id=B><h3>BLACK PIECES (lowercase keys)</h3><div class=row></div></div>
 <div class=grp id=O><h3>OTHER</h3><div class=row></div></div>
@@ -60,6 +62,7 @@ function show(){
   document.querySelectorAll("button[data-a]").forEach(b=>b.classList.remove("g","sel"));
   document.querySelectorAll("button[data-a]").forEach(b=>{if(it.ans&&b.dataset.a==it.ans.answer)b.classList.add("sel")});
   $("guess").innerHTML="Model guesses: "+(it.guesses||[]).map(([c,p,src],k)=>`<b>[${k+1}] ${icon(c)} ${name(c)} (${src||(p*100).toFixed(0)+"%"})</b>`).join("");
+  $("shown").textContent=it.shown||"";
   (it.guesses||[]).forEach(([c])=>{const b=document.querySelector(`button[data-a="${c}"]`);if(b)b.classList.add("g")});
 }
 const fmt=a=>typeof a==="number"?icon(a)+" "+name(a):a;
