@@ -336,7 +336,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                 ctr = np.array([uu, vv, z]) - nn * th
                 hs.append(z)
                 bb.add_geom(name=f"surf_{iu}_{iv}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[pitch * 0.51, pitch * 0.51, th], pos=ctr, quat=q,
-                            material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001])
+                            material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **globals().get("BOARD_CONTACT", {}))      # BOARD_CONTACT: the slab's contact parameters (#239 / PR #253), when defined
         hmin = float(min(hs)) - L.board_thick
     top_slab = L.board_thick + min(hmin, 0.0) - (0.0005 if hmin else 0.0) - (0.006 if hmin else 0.0)
     bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, top_slab / 2],
