@@ -144,7 +144,7 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
     from ik_chess.motion import Skills
     w = build_world(pset, arm, seed, near_gap)
     L = w.L
-    cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_")]
+    cands = [n for n in w.names if n.startswith("w_" + TYPES[typ] + "_") and w.meta["piece_start"].get(n)]          # spare pieces (a second queen in the tray) have no start square
     # where="centre": the piece nearest the middle files; "edge": the piece farthest from them (a/h file): games grasp both, so both are swept
     dist = lambda n: abs("abcdefgh".index(w.meta["piece_start"][n][0]) - 3.5)          # noqa: E731
     name = (min if where == "centre" else max)(cands, key=dist)
