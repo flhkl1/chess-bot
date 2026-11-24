@@ -12,6 +12,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
+import os
 import mujoco
 import numpy as np
 
@@ -41,6 +42,9 @@ def model_xml(ext):
 def build_model(arm="ext125", payload=0.06, damping=False):
     root = ET.fromstring(model_xml(arm).read_text())
     root.find("compiler").set("meshdir", str(ARMS / "assets"))
+    if os.environ.get("STRUCT_PLA_MASSES") == "1":          # PLA link masses from hardware/so101_extended_print/masses_pla.json (#136); STRUCT_SLIM_JAWS=1 for the slim fingertips
+        import pla_masses
+        pla_masses.scale_masses(root, pla_masses.load_masses(slim_jaws=os.environ.get("STRUCT_SLIM_JAWS") == "1"))
     for b in root.iter("body"):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TCP_IN_GRIPPER)

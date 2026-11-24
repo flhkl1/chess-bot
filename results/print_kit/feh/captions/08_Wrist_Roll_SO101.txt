@@ -1,0 +1,5 @@
+Leader wrist roll (holder) (stock, leader-only)
+LEADER STOCK - unchanged; reuse from the existing leader; quantity 1; leader-only stock part; print only if the existing leader lacks it
+Printed as shown (z up), size 43 x 52 x 65 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 1h 17m 2s, 33 g (+3 g support); MK3S+ 3h 9m 27s, 32 g (+3 g support).
+File: stl/stock_oriented/Wrist_Roll_SO101.stl

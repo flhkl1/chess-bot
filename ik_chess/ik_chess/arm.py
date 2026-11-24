@@ -97,7 +97,10 @@ class Clock:
 
 
 STALL = 2.94                 # N.m, STS3215 at 12 V (30 kg.cm)
-TORQUE_FRAC = 0.8            # planned |torque| (gravity + inertia + damping) <= 80 % of stall on every joint
+TORQUE_FRAC = float(__import__("os").environ.get("IK_TORQUE_FRAC", "0.8"))      # planned |torque| (gravity + inertia + damping) <= this fraction of stall on every joint.
+# REAL SERVO NOTE (#141, nov21 rig): the STS3215's protection is Overload_Torque 80 % then Protective_Torque 20 %: a SUSTAINED load above 80 % of the stall torque drops the servo to 20 %
+# (the real elbow stalled leaving the parking pose). A plan that sits at 0.8 of stall is AT the trip threshold, not safely below it: for the real arm set IK_TORQUE_FRAC to 0.6 or less, so the
+# sustained load keeps a margin to the 80 % trip. (The sim default stays 0.8: it is the sim's own limit and changes the retimed durations of every game.)
 
 
 class TorqueModel:
@@ -178,6 +181,30 @@ class TrackingError(Exception):
 
 class TorqueInfeasible(Exception):
     """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
+
+
+def band_violation(X, slo, shi, tol=0.01, ovs=0.02):
+    """How far (rad) the samples X (N, 5) go outside the STRICT joint range [slo, shi] where that is not allowed. The widened band beyond the range (the parking pose rests ON the hard stop; pushing into a stop under
+    P-control saturates the load) may be used only at the start (leaving it until the first re-entry, never deeper than the start + `ovs` rad of smoothing overshoot) and at the end (the last stretch, never deeper than the end pose + `ovs`): the team's start-outside rule."""
+    X = np.asarray(X, float)
+    worst = 0.0
+    for j in range(X.shape[1]):
+        x = X[:, j]
+        d = np.maximum(slo[j] - x, x - shi[j])
+        out = d > tol
+        if not out.any():
+            continue
+        if out[0]:
+            k = int(np.argmin(out)) if not out.all() else len(x)
+            if d[:k].max() <= d[0] + ovs:
+                out[:k] = False
+        if out.any() and out[-1]:
+            m = len(x) - 1 - (int(np.argmin(out[::-1])) if not out.all() else len(x))
+            if d[m + 1:].max() <= d[-1] + ovs:
+                out[m + 1:] = False
+        if out.any():
+            worst = max(worst, float(d[out].max()))
+    return worst
 
 
 class Servo:
@@ -287,8 +314,9 @@ class Servo:
             ff = (q6 - prev) / self.dt * self.KV_OVER_KP
             ff[5] = 0.0
         self.q_cmd = q6
-        for i, v, f in zip(self.rb["act"], q6, ff):
-            self.d.ctrl[i] = v + f
+        bias = None if getattr(self, "ctrl_bias_fn", None) is None else np.asarray(self.ctrl_bias_fn(q6), float)       # validation only: a systematic servo offset (the real arm's residual sag)
+        for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
+            self.d.ctrl[i] = v + f + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
         for _ in range(self.sub):
             mujoco.mj_step(self.m, self.d)
         self.clock.t += self.dt
@@ -345,6 +373,7 @@ class Servo:
             self.tick(row)
             self._monitor(row)
 
+    TOPP_MAX_X_NOM = float(os.environ.get("IK_TOPP_MAX_X_NOM", "4.0"))     # the TOPP time may not exceed this many times the reference-style nominal time of the same path
     TIME_LAW = os.environ.get("IK_TIME_LAW", "minjerk")          # "minjerk" (default) | "topp" (#111, timelaw.py)
     TORQUE_LIMITED = True
     MINJERK = True            # reference-style timing: min-jerk over the whole path, T = 0.30 + 1.05 sqrt(L) (scaled up only if a limit needs it)
@@ -415,6 +444,11 @@ class Servo:
             self.last_spline_fallback = True
             qd_ = sp(sdn)
             over = np.maximum(lo - qd_[:, :5], qd_[:, :5] - hi).max(0)
+        sr = getattr(self, "strict_range", None)
+        if sr is not None and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
+            bv = max(band_violation(qd_[:, :5], *sr), band_violation(pts[:, :5], *sr))
+            if bv > 0:
+                raise TorqueInfeasible(f"[{getattr(self, 'run_kind', '?')}] the plan goes {bv:.2f} rad into the widened parking band mid-move (the band beyond the joint range is for the parking start and end only: refused)")
         if (over > 0.01).any() and __import__("os").environ.get("IK_JOINT_CHECK", "1") == "1":
             wi, wj = np.unravel_index(int(np.argmax(wp_over)), wp_over.shape)
             if __import__("os").environ.get("IK_DUMP_REFUSED"):
@@ -428,6 +462,8 @@ class Servo:
                 cl_e = np.asarray(chk(spl(sdn)))
                 bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
                 return cl_e, bf
+            if float(cl_p[0]) < -0.0006:
+                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused")
             cl_e, badf = _bad(sp)
             if badf.any():
                 # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
@@ -487,8 +523,10 @@ class Servo:
                     except TorqueInfeasible:
                         t_old = None
                 t_, q_, info = timelaw.plan(sp, S[-1], self._torque_model(), self._fk_pr, _VM, held=getattr(self, "held_info", None),
-                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt)
+                                            clear_fn=(None if chk is None else (lambda qq: np.asarray(chk(qq)))), dt=self.dt, kind=getattr(self, "run_kind", None))
                 info.update(T_minjerk=t_old, kind=getattr(self, "run_kind", "?"), tcp_len=float(tcp_len), held=getattr(self, "held_info", None) is not None)
+                if float(t_[-1]) > self.TOPP_MAX_X_NOM * T_nom:       # a path whose gravity torque alone is near the budget leaves ~0.25 N.m of room: the profile crawls (87-126 s approaches seen in the 17-ply TOPP-only run): use the proven law, which refuses past MAX_STRETCH
+                    raise RuntimeError(f"time law {float(t_[-1]):.1f} s is over {self.TOPP_MAX_X_NOM:g}x the nominal {T_nom:.1f} s")
                 self.last_law = info
                 self.law_log.append(info)
                 self.last_torque_ratio = info["torque_util"]
@@ -526,9 +564,26 @@ class Servo:
                 clr = np.asarray((getattr(self, "exec_check_pieces", None) or chk)(q))
             except Exception:
                 clr = None
+        clr_full = clr                      # per-tick planned clearance INCLUDING the floor (the real runner's pacing bound reads it through `cur_clr`)
+        if clr is not None and getattr(self, "exec_check_pieces", None) is not None:
+            try:
+                clr_full = np.asarray(chk(q))
+            except Exception:
+                clr_full = None
+        clr_pred = None
+        pf = getattr(self, "pred_stream_fn", None)
+        if pf is not None and chk is not None:           # the collision check on the servo-model-PREDICTED path (droop + lag), next to the commanded one
+            try:
+                clr_pred = np.asarray(chk(pf(q)))
+            except Exception:
+                clr_pred = None
         for i, row in enumerate(q[1:], 1):
+            self.cur_clr_pred = np.nan if clr_pred is None else float(clr_pred[i])
+            self.cur_clr = np.nan if clr_full is None else float(clr_full[i])
             self.tick(row)
             self._monitor(row, None if clr is None else clr[i])
+        self.cur_clr = np.nan
+        self.cur_clr_pred = np.nan
 
     def _fk_pr(self, q5):
         for a_, v in zip(self.rb["qadr"][:5], q5):

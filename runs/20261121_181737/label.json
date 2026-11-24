@@ -1,0 +1,62 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_181737",
+ "kind": "session",
+ "started": "2026-11-21 18:17:37",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 0.25,
+  "robot_color": "black"
+ },
+ "duration_s": 4.9,
+ "activity": "relocate",
+ "plans": [
+  {
+   "t": 4.941,
+   "name": "move d5d4",
+   "ok": false,
+   "why": "verify_target: target d4 not occupied afterwards"
+  }
+ ],
+ "aborts": [],
+ "outcome": "plan failed: verify_target: target d4 not occupied afterwards",
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 1933193,
+   "frames": 80,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 219
+  },
+  "joints.jsonl": {
+   "bytes": 0
+  },
+  "overhead.mp4": {
+   "bytes": 1921938,
+   "frames": 80,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 1414369,
+   "frames": 80,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part2.tar",
+ "notes": []
+}

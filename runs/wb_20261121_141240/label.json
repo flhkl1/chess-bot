@@ -1,0 +1,23 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "wb_20261121_141240",
+ "kind": "wb_grab",
+ "started": "2026-11-21 14:12:40",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "files": {
+  "diagonal_after.jpg": {
+   "bytes": 161821
+  },
+  "diagonal_before.jpg": {
+   "bytes": 145896
+  },
+  "overhead_after.jpg": {
+   "bytes": 222540
+  },
+  "overhead_before.jpg": {
+   "bytes": 230466
+  }
+ },
+ "notes": []
+}

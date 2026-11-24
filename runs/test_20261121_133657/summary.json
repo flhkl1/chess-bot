@@ -1,0 +1,356 @@
+[
+ {
+  "wp": "25%",
+  "err_end": [
+   0.38,
+   -0.4,
+   2.63,
+   -0.32,
+   0.46
+  ],
+  "load_max": {
+   "shoulder_pan": 32,
+   "shoulder_lift": 108,
+   "elbow_flex": 172,
+   "wrist_flex": 160,
+   "wrist_roll": 112
+  },
+  "current_max": {
+   "shoulder_pan": 1,
+   "shoulder_lift": 1,
+   "elbow_flex": 10,
+   "wrist_flex": 3,
+   "wrist_roll": 2
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   0.0,
+   -0.36,
+   -0.04,
+   0.0
+  ]
+ },
+ {
+  "wp": "50%",
+  "err_end": [
+   0.41,
+   -0.14,
+   3.06,
+   -0.13,
+   0.37
+  ],
+  "load_max": {
+   "shoulder_pan": 32,
+   "shoulder_lift": 64,
+   "elbow_flex": 220,
+   "wrist_flex": 144,
+   "wrist_roll": 76
+  },
+  "current_max": {
+   "shoulder_pan": 1,
+   "shoulder_lift": 0,
+   "elbow_flex": 16,
+   "wrist_flex": 1,
+   "wrist_roll": 1
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   -0.27,
+   -0.44,
+   -0.12,
+   0.0
+  ]
+ },
+ {
+  "wp": "75%",
+  "err_end": [
+   0.44,
+   0.26,
+   2.74,
+   -0.34,
+   0.28
+  ],
+  "load_max": {
+   "shoulder_pan": 36,
+   "shoulder_lift": 36,
+   "elbow_flex": 208,
+   "wrist_flex": 160,
+   "wrist_roll": 84
+  },
+  "current_max": {
+   "shoulder_pan": 1,
+   "shoulder_lift": 1,
+   "elbow_flex": 13,
+   "wrist_flex": 3,
+   "wrist_roll": 1
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   -0.47,
+   -0.37,
+   -0.04,
+   0.0
+  ]
+ },
+ {
+  "wp": "100%",
+  "err_end": [
+   0.04,
+   0.18,
+   2.34,
+   -0.99,
+   0.37
+  ],
+  "load_max": {
+   "shoulder_pan": 40,
+   "shoulder_lift": 48,
+   "elbow_flex": 184,
+   "wrist_flex": 152,
+   "wrist_roll": 108
+  },
+  "current_max": {
+   "shoulder_pan": 1,
+   "shoulder_lift": 1,
+   "elbow_flex": 12,
+   "wrist_flex": 2,
+   "wrist_roll": 2
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   -0.5,
+   -0.34,
+   -0.02,
+   0.0
+  ]
+ },
+ {
+  "wp": "75% (back)",
+  "err_end": [
+   -0.09,
+   3.07,
+   0.01,
+   0.63,
+   -0.68
+  ],
+  "load_max": {
+   "shoulder_pan": 0,
+   "shoulder_lift": 240,
+   "elbow_flex": 36,
+   "wrist_flex": 176,
+   "wrist_roll": 92
+  },
+  "current_max": {
+   "shoulder_pan": 0,
+   "shoulder_lift": 21,
+   "elbow_flex": 0,
+   "wrist_flex": 2,
+   "wrist_roll": 2
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   -0.49,
+   -0.37,
+   -0.04,
+   0.0
+  ]
+ },
+ {
+  "wp": "50% (back)",
+  "err_end": [
+   -0.65,
+   1.79,
+   0.25,
+   1.19,
+   -0.6
+  ],
+  "load_max": {
+   "shoulder_pan": 40,
+   "shoulder_lift": 156,
+   "elbow_flex": 32,
+   "wrist_flex": 192,
+   "wrist_roll": 88
+  },
+  "current_max": {
+   "shoulder_pan": 2,
+   "shoulder_lift": 7,
+   "elbow_flex": 1,
+   "wrist_flex": 4,
+   "wrist_roll": 1
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   -0.28,
+   -0.44,
+   -0.12,
+   0.0
+  ]
+ },
+ {
+  "wp": "25% (back)",
+  "err_end": [
+   -0.59,
+   0.31,
+   0.26,
+   0.47,
+   -0.5
+  ],
+  "load_max": {
+   "shoulder_pan": 36,
+   "shoulder_lift": 80,
+   "elbow_flex": 56,
+   "wrist_flex": 176,
+   "wrist_roll": 104
+  },
+  "current_max": {
+   "shoulder_pan": 1,
+   "shoulder_lift": 1,
+   "elbow_flex": 1,
+   "wrist_flex": 3,
+   "wrist_roll": 2
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": [
+   -0.0,
+   0.01,
+   -0.36,
+   -0.04,
+   0.0
+  ]
+ },
+ {
+  "wp": "start",
+  "err_end": [
+   -0.53,
+   0.09,
+   0.0,
+   0.0,
+   -0.53
+  ],
+  "load_max": {
+   "shoulder_pan": 32,
+   "shoulder_lift": 68,
+   "elbow_flex": 64,
+   "wrist_flex": 116,
+   "wrist_roll": 92
+  },
+  "current_max": {
+   "shoulder_pan": 1,
+   "shoulder_lift": 0,
+   "elbow_flex": 0,
+   "wrist_flex": 1,
+   "wrist_roll": 1
+  },
+  "temp": {
+   "shoulder_pan": 33,
+   "shoulder_lift": 34,
+   "elbow_flex": 34,
+   "wrist_flex": 34,
+   "wrist_roll": 34
+  },
+  "torque_limit": {
+   "shoulder_pan": 1000,
+   "shoulder_lift": 1000,
+   "elbow_flex": 1000,
+   "wrist_flex": 1000,
+   "wrist_roll": 1000
+  },
+  "gravity_Nm": null
+ }
+]

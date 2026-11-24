@@ -29,6 +29,43 @@ class MockLeader:
         return out
 
 
+class MockBus:
+    """The part of LeRobot's FeetechMotorsBus that teleop_long.safe_connect uses, with the torque register modelled (#143): `torque_log` records every torque change so a test can see that a held
+    pose was never dropped; `fail_enable` = motors whose torque-enable write silently does not take (the 2026-11-21 elbow); `drop_on_limp` = what configure() does to a held arm."""
+
+    def __init__(self, torque=None, present=None):
+        self.torque = {m: 0 for m in MOTORS} if torque is None else dict(torque)
+        self.present = {m: 2048 for m in MOTORS} if present is None else dict(present)
+        self.goal = dict(self.present)
+        self.fail_enable, self.torque_log, self.connected, self.disconnects, self.writes = set(), [], False, [], []
+
+    def connect(self): self.connected = True
+    def disconnect(self, disable_torque=True):
+        self.connected = False; self.disconnects.append(disable_torque)
+        if disable_torque:
+            for m in self.torque: self._set(m, 0)
+    def _set(self, m, v):
+        if self.torque[m] != v: self.torque_log.append((m, v))
+        self.torque[m] = v
+    def sync_read(self, name, motors=None, normalize=True, num_retry=0):
+        src = {"Torque_Enable": self.torque, "Present_Position": self.present, "Goal_Position": self.goal}[name]
+        return {m: src[m] for m in (motors or MOTORS)}
+    def sync_write(self, name, values, normalize=True, num_retry=0):
+        assert name == "Goal_Position" and normalize is False
+        self.writes.append((name, dict(values))); self.goal.update(values); self.torque_log.append(("goal", None))
+    def enable_torque(self, motors=None, num_retry=0):
+        for m in (MOTORS if motors is None else ([motors] if isinstance(motors, str) else motors)):
+            if m not in self.fail_enable: self._set(m, 1)
+    def torque_disabled(self):
+        import contextlib
+        @contextlib.contextmanager
+        def ctx():
+            for m in MOTORS: self._set(m, 0)
+            yield
+            self.enable_torque()
+        return ctx()
+
+
 class MockFollower:
     """send_action() like SOFollower: calibrated degrees -> goal ticks (int() truncation) -> clamped by the servo's position-limit registers -> physical angle.
     Counts writes to its calibration (teleop_long must never make any) and keeps the command history."""
@@ -36,6 +73,15 @@ class MockFollower:
     def __init__(self, calibration, present=None):
         self.cal, self.calibration_writes, self.sent, self.reads = calibration, 0, [], 0
         self.physical = {m: 0.0 for m in MOTORS} if present is None else dict(present)
+        self.bus, self.cameras, self.configured, self.is_calibrated = MockBus(), {}, 0, True
+
+    def disconnect(self):                     # like SOFollower.disconnect() built with disable_torque_on_disconnect=False
+        self.bus.disconnect(disable_torque=False)
+
+    def configure(self):                      # like SOFollower.configure(): torque off on every servo while the settings are rewritten, then on
+        self.configured += 1
+        with self.bus.torque_disabled():
+            pass
 
     def get_observation(self):
         self.reads += 1

@@ -1,0 +1,419 @@
+"""One run: wires config + board model + twin + safety + driver + cameras + recorder, and implements the verbs
+(play one move, hover test, whole game). Dependencies are injected so everything runs against mocks."""
+from __future__ import annotations
+
+import copy
+import time
+from dataclasses import dataclass
+
+import chess
+import chess.engine  # noqa: F401
+import numpy as np
+
+from . import perception as P
+from .replay import Replayer
+from .safety import EStop, Limits, SafetyAbort, preflight, retime
+from .twin import Plan, Twin
+
+DRY, HOVER, FULL = "dry-run", "hover", "full"
+SLOW_SCALE = 0.25
+
+
+class PlanFailed(RuntimeError):
+    pass
+
+
+@dataclass
+class MoveReport:
+    uci: str
+    mode: str
+    plan: Plan | None
+    executed: bool = False
+    verified: bool | None = None
+    note: str = ""
+
+
+class Session:
+    def __init__(self, cfg, board_model, mode=DRY, slow=False, driver=None, rig=None, recorder=None, estop=None,
+                 input_fn=input, out=print, sleep=time.sleep, overhead_cam_model=None, wrist_mount=None, hw_limits=None, wrist_K=None, recogniser=None, board_corners_px=None):
+        if mode != DRY and driver is None:
+            raise ValueError("a real mode needs a driver; dry-run needs none")
+        if mode == DRY and driver is not None:
+            raise ValueError("dry-run must not be given a driver (it never touches hardware)")
+        self.cfg, self.bm, self.mode = cfg, board_model, mode
+        self.out, self.input, self.driver, self.rig, self.rec = out, input_fn, driver, rig or {}, recorder
+        self.scale = min(cfg.time_scale, SLOW_SCALE) if slow else cfg.time_scale
+        self.twin = Twin(cfg, board_model, hw_limits=hw_limits)
+        from ik_chess.arm import HOME_Q as _H
+        self.base_lim = Limits.from_config(cfg, self.twin.jlo, self.twin.jhi, keep_inside=_H)    # twin already merged the arm's range
+        self.estop = estop or EStop()
+        self.replayer = None
+        if driver is not None:
+            self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
+                                     np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
+                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
+                                     pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
+                                     comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
+                                     hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
+                                     load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
+                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
+                                     expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02)) if cfg.expect_servo_lag else None),
+                                     hooks=[recorder.on_replay] if recorder else [])
+        if driver is not None and mode == FULL:
+            preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
+        self.out("  " + self.twin.grasp_heights_line)
+        self.event("grasp_heights", **{t: round(1000 * r["height_m"], 1) for t, r in self.twin.grasp_report.items()})
+        self.ready = self.twin.ready_q()
+        from ik_chess.arm import HOME_Q
+        self.home = HOME_Q.copy()
+        self._sim_q = self.home.copy()      # the arm starts parked at the planner's HOME_Q (folded over its base)
+        self.view = None
+        if overhead_cam_model is not None:
+            self.view = P.SquareView(overhead_cam_model, board_model)
+        self.mount = wrist_mount
+        self._move_deadline = None
+        self.wrist_K = wrist_K
+        self.recogniser = recogniser
+        self.corners_px = board_corners_px if board_corners_px is not None else (
+            P.board_corners_px(overhead_cam_model, board_model) if overhead_cam_model is not None else None)
+        self.event("session", mode=mode, scale=self.scale, color=cfg.robot_color)
+
+    # ---- plumbing --------------------------------------------------------------------------------
+    def event(self, kind, **kw):
+        if self.rec:
+            self.rec.event(kind, **kw)
+
+    def q_now(self):
+        return self.driver.read_q() if self.driver is not None else self._sim_q.copy()
+
+    def execute(self, plan: Plan, floor=None, lock=None):
+        """Dry-run: pretend. Otherwise: validate the WHOLE plan, then stream it."""
+        self.out("  " + plan.summary())
+        self.event("plan", name=plan.name, ok=plan.ok, ticks=len(plan.traj), why=plan.why)
+        self.estop.check()          # an e-stop pressed while planning must not be forgotten (re-arm explicitly)
+        if self._move_deadline is not None:
+            self._move_deadline.check()
+        if not plan.ok:
+            raise PlanFailed(plan.why)
+        if self.mode == DRY:
+            self._sim_q = plan.traj[-1].copy()
+            return []
+        lim = copy.copy(self.base_lim)
+        lim.z_floor, lim.lock_gripper = floor, lock
+        lim.plane = self.twin.plane_slope()
+        self.replayer.lim = lim
+        if self.cfg.timing == "topp":              # the ONE timing law (real/timing.py): per-segment TOPP under the real limits, closed loop on the predicted guards; the retime() below stays as the cap / step safety net
+            plan, rep_ = self.timed(plan, lim)
+            self.out(f"  timing (topp, real limits): {sum(r['T_old'] for r in rep_):.1f} s planned -> {sum(r['T_new'] for r in rep_):.1f} s over {len(rep_)} segments")
+        plan, scale = retime(plan, lim, self.scale)
+        if scale < self.scale - 1e-9:
+            self.out(f"  planner speed is above the {lim.max_speed:g} rad/s cap: running this segment at x{scale:.2f}")
+        self.replayer.scale = scale
+        try:
+            return self.replayer.run(plan)
+        finally:
+            self.replayer.scale = self.scale
+
+    def timed(self, plan, lim=None):
+        """The plan re-timed per segment under the real limits (real/timing.py). -> (plan2, report)."""
+        from .timing import TimingParams, retime_plan
+        lim = lim or self.base_lim
+        vmax = np.zeros(5) if lim.joint_speed is None else np.asarray(lim.joint_speed, float)
+        prm = TimingParams(vmax=vmax, max_speed=lim.max_speed, acc_max=(self.cfg.timing_acc_rad_s2,) * 5, stall_mm=(self.cfg.stall_guard_mm or 40.0), near_floor_mm=(self.cfg.near_piece_floor_mm or 5.0),
+                           uncertainty_mm=self.cfg.timing_uncertainty_mm, jaw_scale=self.cfg.timing_jaw_scale)
+        return retime_plan(plan, self.twin, prm)
+
+    def at_home(self, q=None):
+        q = self.q_now() if q is None else q
+        return bool(np.abs(q[:5] - self.home[:5]).max() < 0.06)
+
+    def plan_to_rest(self, board=None):
+        """The checked plan that brings the arm onto its exact parking pose first, or None if it is already there.
+          * near the rest but not on it (the base turned a few degrees when the arm was put back by hand: 2026-11-21,
+            pan 4.4 / 3.2 deg off; the planner counts only < 2.9 deg as parked and found no path): a small joint move;
+          * far from it (an earlier run aborted and left the arm holding where it stopped: 16:20, at the grasp next to
+            the pawn; with no end-of-run prompt nothing brought it home): the planner's go-home path, straight up first.
+        Planned, not executed: the caller plans its own move from the end of this one and moves nothing if that fails."""
+        q = self.q_now()
+        off = np.abs(q[:5] - self.home[:5]).max()
+        if off >= np.radians(12):
+            self.out(f"  the arm is {np.degrees(off):.0f} deg from its rest (an earlier run stopped there): going home first")
+            return self.twin.plan_go_home(q, board)
+        if off > 0.02:
+            return self.twin.plan_joint_move(np.r_[self.home[:5], q[5]], q, board, "onto the parking pose", speed=0.3)
+        return None
+
+    def snap_home(self, board=None):
+        rest = self.plan_to_rest(board)
+        if rest is not None:
+            q = self.q_now()
+            self.execute(rest, lock=q[5] if self.mode == HOVER else None)
+
+    def go_ready(self, board=None):
+        """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
+        self.snap_home(board)
+        q = self.q_now()
+        lock = q[5] if self.mode == HOVER else None
+        if self.at_home(q):
+            self.execute(self.twin.plan_leave_home(q, board), lock=lock)
+        elif np.abs(q[:5] - self.ready[:5]).max() > 0.2:
+            goal = self.ready.copy()
+            goal[5] = q[5]
+            self.execute(self.twin.plan_joint_move(goal, q, board, "to ready pose"), lock=lock)
+
+    def go_home(self, board=None):
+        q = self.q_now()
+        if not self.at_home(q):
+            self.execute(self.twin.plan_go_home(q, board), lock=q[5] if self.mode == HOVER else None)
+
+    # ---- verbs -----------------------------------------------------------------------------------
+    def hover_squares(self, board, squares, height=None, empty=False):
+        self.go_ready(board)         # no-op unless parked at HOME_Q
+        q = self.q_now()
+        plan = self.twin.plan_hover(board, squares, q, height, empty)
+        h = height or self.cfg.hover_height_m
+        king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
+        floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
+        self.execute(plan, floor=floor, lock=q[5])
+
+    def squares_of_move(self, board, mv):
+        return [chess.square_name(s) for s in sorted(P.expected_changed(board, mv))]
+
+    def wrist_recenter(self, board, sq, xy_guess, typ):
+        """Hover over `sq`, look with the wrist camera and measure where the piece really stands (wrist_look.py), so
+        the grasp closes around the piece and not around the fixed cameras' estimate. -> xy (m), or None: then the
+        caller keeps xy_guess. Leaves the arm hovering (plan the move with robot_move(..., from_here=True))."""
+        import time
+        from pathlib import Path
+        cam = self.rig.get("wrist")
+        if self.mode != FULL or cam is None or not Path(self.cfg.hand_eye).exists():
+            self.out("  wrist recentring skipped (needs the real arm, the wrist camera and the hand-eye calibration)")
+            return None
+        from .wrist_look import WristLocator
+        if getattr(self, "_wloc", None) is None:
+            self._wloc = WristLocator(self.twin, self.cfg)
+        self.out(f"  wrist look: hovering over {sq}")
+        self.hover_squares(board, [sq], self.cfg.wrist_look_height_m)
+        time.sleep(0.6)                                    # still arm: the frame must show where the arm IS
+        q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
+        xy, info = self._wloc.locate(cam.latest(), q[:5], typ, xy_guess)
+        if self.rec is not None and info.get("vis") is not None:
+            import cv2
+            cv2.imwrite(str(self.rec.dir / f"wrist_look_{sq}.jpg"), info["vis"])
+        self.event("wrist_look", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "vis"})
+        if xy is None:
+            self.out(f"  wrist look: {info.get('why')}: keeping the fixed cameras' position")
+        else:
+            self.out(f"  wrist look: the {typ} stands {info['shift_mm']:.1f} mm from the fixed cameras' estimate "
+                     f"(box fit {info['fit_rms_mm']:.1f} mm): grasping there")
+        return xy
+
+    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False, verify=True) -> MoveReport:
+        """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified.
+        from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home.
+        verify=False: the caller checks the board itself (play.py reads it with YOLO; the image-difference check here
+        flagged the parked arm's squares e8 / f8 at 18:17)."""
+        from .safety import Deadline
+        self._move_deadline = Deadline(self.cfg.move_timeout_s, f"move {mv.uci()}")
+        name = board.san(mv) if board.is_legal(mv) else f"relocate {board.piece_at(mv.from_square)}"
+        self.out(f"robot move {name} ({mv.uci()}) mode={self.mode} speed x{self.scale:g}")
+        if self.mode == HOVER:
+            sqs = self.squares_of_move(board, mv)
+            self.go_ready(board)
+            self.hover_squares(board, sqs)
+            self.go_home(board)
+            return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
+        if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
+            self.go_ready(board)
+            offsets = self.wrist_offsets(board, mv)
+        rest = None if from_here else self.plan_to_rest(board)     # plan the move from where that ends, then move:
+        q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
+        plan = self.twin.plan_move(board, mv, q0, offsets)
+        if rest is not None and plan.ok:                    # an impossible move moves nothing, not even home
+            self.execute(rest)
+        before = self._frame("overhead")
+        try:
+            self.execute(plan)
+        except SafetyAbort:
+            self.event("abort", move=mv.uci())
+            raise
+        rep = MoveReport(mv.uci(), self.mode, plan, self.mode == FULL)
+        if self.mode == FULL and verify:     # the planner ends every move parked at HOME_Q, out of the camera's way
+            rep.verified, rep.note = self.verify(board, mv, before)
+        return rep
+
+    def _frame(self, cam="overhead"):
+        c = self.rig.get(cam)
+        return c.latest(raw=True) if c is not None else None   # raw: the Camera model carries the distortion
+
+    def verify(self, board_before, mv, before_img):
+        after = self._frame("overhead")
+        if self.view is None or before_img is None or after is None:
+            ans = self.input("Overhead verification unavailable. Is the board correct (y/n)? ")
+            return ans.strip().lower().startswith("y"), "operator-confirmed"
+        ok, unexp, miss = P.verify_robot_move(board_before, mv, P.square_change_scores(before_img, after, self.view))
+        note = "overhead camera: board matches" if ok else f"MISMATCH: unexpected changes {unexp}, expected-but-unchanged {miss}"
+        self.out("  " + note)
+        self.event("verify", ok=ok, unexpected=unexp, missing=miss)
+        return ok, note
+
+    def read_human_move(self, board: chess.Board, before_img=None, confirm=True):
+        """After the human moved: wait until the board is still, read the move with the piece recogniser + rules layer
+        (fallback: image differencing), look at uncertain squares with the wrist camera, confirm at the keyboard."""
+        kb = P.KeyboardMoves(self.input, self.out)
+        guess = None
+        cam = self.rig.get("overhead")
+        if cam is not None and (self.recogniser is not None and self.corners_px is not None
+                                or (self.view is not None and before_img is not None)):
+            self.input("Make your move (and press your clock), take your hand away, then press Enter... ")
+            frame = P.wait_still(lambda: cam.latest(raw=True))
+            ok = False
+            if self.recogniser is not None and self.corners_px is not None:
+                rd = P.RecogniserMoveReader(self.recogniser, self.corners_px, thr=self.cfg.uncertain_thr,
+                                            limit=self.cfg.max_wrist_looks)
+                r = rd.read(board, frame)
+                self.out(f"  recogniser ({getattr(self.recogniser, 'last_seconds', 0):.1f} s) reads: "
+                         f"{board.san(r['move']) if r['move'] else '?'} (margin {r['margin']:.1f}); "
+                         f"uncertain squares {r['uncertain']}")
+                self.event("read_move", move=r["move"].uci() if r["move"] else None, margin=float(r["margin"]),
+                           uncertain=r["uncertain"])
+                if r["uncertain"] and self.mode != DRY and self.cfg.wrist_refine:
+                    occ = self.wrist_occupancy(board, r["uncertain"])
+                    if occ:
+                        r = rd.read(board, frame, P.apply_occupancy(r["post"], occ))
+                        self.out(f"  after wrist looks: {board.san(r['move']) if r['move'] else '?'} (margin {r['margin']:.1f})")
+                guess, ok = r["move"], r["ok"] and not r["uncertain"]
+            elif before_img is not None:
+                mv, margin, ok = P.DiffMoveReader(self.view, before_img).read(board, frame)
+                self.out(f"  camera reads: {board.san(mv) if mv else '?'} (margin {margin:.1f}{'' if ok else ', UNSURE'})")
+                guess = mv
+            if ok and not confirm:
+                return guess
+        return kb.ask(board, suggestion=guess)
+
+    def wrist_occupancy(self, board, squares):
+        """Hover over each uncertain square and look: occupied / empty / None. Needs hand-eye + wrist camera."""
+        from . import refine as R
+        from .twin import PROFILES
+        cam = self.rig.get("wrist")
+        if cam is None or self.mount is None or (self.wrist_K is None and getattr(cam, "undistort", None) is None):
+            self.out("  wrist looks unavailable (wrist camera / hand-eye missing): the operator confirms instead")
+            return {}
+        K = self.wrist_K if self.wrist_K is not None else cam.undistort.newK
+        self.go_ready(board)
+        out = {}
+        for sq in squares:
+            self.hover_squares(board, [sq])
+            self.estop.check()
+            q = self.q_now()
+            out[sq] = R.look_occupancy(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
+                                       self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
+                                       self._piece_h("pawn"))
+            self.out(f"  wrist look {sq}: {out[sq]}")
+            self.event("wrist_look", square=sq, occupied=out[sq])
+        self.go_home(board)
+        return out
+
+    def pick_robot_move(self, board, engine=None):
+        if engine is not None:
+            return engine.play(board, chess.engine.Limit(time=0.3)).move
+        return P.KeyboardMoves(self.input, self.out).ask(board, "Robot's move (SAN/UCI): ")
+
+    def play_game(self, board=None, engine=None, max_moves=200, confirm_human=True, offsets_fn=None):
+        board = board or chess.Board()
+        robot = chess.BLACK if self.cfg.robot_color == "black" else chess.WHITE
+        reports = []
+        for _ in range(max_moves):
+            if board.is_game_over():
+                break
+            if board.turn == robot:
+                mv = self.pick_robot_move(board, engine)
+                if mv is None:
+                    break
+                rep = self.robot_move(board, mv, offsets_fn(board, mv) if offsets_fn else None)
+                reports.append(rep)
+                if self.mode == FULL and rep.verified is False:
+                    self.out("STOP: the board does not match the plan. Fix the pieces by hand, then restart.")
+                    break
+                board.push(mv)
+            else:
+                before = self._frame("overhead")
+                mv = self.read_human_move(board, before, confirm_human)
+                if mv is None:
+                    break
+                board.push(mv)
+        return board, reports
+
+    # ---- wrist-guided grasp refinement -------------------------------------------------------------
+    def pickup_squares(self, board, mv):
+        out = []
+        if board.is_capture(mv) and not board.is_en_passant(mv):
+            out.append(chess.square_name(mv.to_square))
+        if board.is_en_passant(mv):
+            out.append(chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square))))
+        out.append(chess.square_name(mv.from_square))
+        if board.is_castling(mv):
+            rf, _ = self.twin.player._rook_squares(board, mv)
+            out.append(rf)
+        return out
+
+    def _piece_h(self, typ):
+        """Piece height (m) from the layout's own piece set: the camera-measured one on this rig, not the default."""
+        from ik_chess.geometry import PIECE_SETS
+        L = self.twin.L
+        return PIECE_SETS[L.piece_set][typ]["h"] * L.piece_scale
+
+    def wrist_offsets(self, board, mv):
+        """Hover over every square we will pick from, look with the wrist camera and locate the piece. Returns
+        {square: (x, y)} for the squares where the locator was confident; others fall back to the model centre.
+        Placement is NOT refined (it relies on the board model)."""
+        from . import refine as R
+        from .twin import PROFILES
+        cam = self.rig.get("wrist")
+        if cam is None or self.mount is None or self.wrist_K is None and getattr(cam, "undistort", None) is None:
+            self.out("  wrist refinement requested but the wrist camera, hand-eye or K is missing: using the board model")
+            return None
+        K = self.wrist_K if self.wrist_K is not None else cam.undistort.newK
+        offsets = {}
+        for sq in self.pickup_squares(board, mv):
+            pc = board.piece_at(chess.parse_square(sq))
+            if pc is None:
+                continue
+            self.hover_squares(board, [sq])
+            self.estop.check()
+            q = self.q_now()
+            xy, info = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
+                                      self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
+                                      self._piece_h(chess.piece_name(pc.piece_type)))
+            self.out(f"  wrist refine {sq}: {'offset %.1f mm' % info.get('offset_mm', 0) if xy is not None else 'rejected: ' + info.get('why', '?')}")
+            self.event("wrist_refine", square=sq, accepted=xy is not None, **{k: v for k, v in info.items() if k != "why"})
+            if xy is not None:
+                offsets[sq] = xy
+        return offsets or None
+
+    # ---- end of session ----------------------------------------------------------------------------
+    def finish(self, board=None):
+        """Normal end: validated move back to the ready pose, then ask before releasing torque (the arm falls)."""
+        if self.driver is None:
+            return
+        try:
+            self.go_home(board)
+        except Exception as e:           # never release after a problem
+            self.out(f"could not return to the ready pose ({e}); torque stays ON")
+            return
+        if not self.cfg.confirm_real:
+            self.out("done; torque stays ON (the arm holds its rest pose)")
+            return
+        if self.input("Support the arm with your hand. Release torque now (arm goes limp)? [y/N] ").strip().lower().startswith("y"):
+            self.driver.torque_off()
+            self.out("torque released")
+
+    def close(self):
+        """Disconnect. NEVER cuts torque (an aborted arm keeps holding its pose); see finish()."""
+        self.estop.close()
+        if self.driver is not None:
+            self.driver.close()
+        for c in self.rig.values():
+            c.close()
+        if self.rec:
+            self.rec.close()

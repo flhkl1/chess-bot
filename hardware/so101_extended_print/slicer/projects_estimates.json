@@ -28,9 +28,9 @@
   "walls": "4"
  },
  "bambu_x1c/PLA/1_upper_arm_plus140": {
-  "time": "7h 23m 59s",
-  "filament_g": 174.08,
-  "support_g": 10.8,
+  "time": "7h 24m 24s",
+  "filament_g": 173.87,
+  "support_g": 11.0,
   "boxes": 1,
   "walls": "5"
  },
@@ -42,9 +42,9 @@
   "walls": "4"
  },
  "bambu_x1c/PLA/1_shoulder_bracket_springpost": {
-  "time": "3h 7m 44s",
-  "filament_g": 81.38,
-  "support_g": 10.5,
+  "time": "3h 10m 34s",
+  "filament_g": 81.93,
+  "support_g": 10.6,
   "boxes": 0,
   "walls": "5"
  },
@@ -144,5 +144,19 @@
   "time": "1h 13m 28s",
   "filament_g": 15.3,
   "boxes": 0
+ },
+ "bambu_x1c/TPU/9_fingertip_skin": {
+  "time": "2m 9s",
+  "filament_g": 0.57,
+  "support_g": 0.0,
+  "boxes": 0,
+  "walls": "2"
+ },
+ "bambu_x1c/PLA/9_fingertips_slim": {
+  "time": "3h 15m 0s",
+  "filament_g": 72.14,
+  "support_g": 10.4,
+  "boxes": 0,
+  "walls": "6"
  }
 }

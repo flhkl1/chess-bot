@@ -1,0 +1,82 @@
+[
+ {
+  "square": "d5",
+  "piece": "queen",
+  "colour": "white",
+  "centre_mm": [
+   5.9,
+   240.6
+  ],
+  "offset_mm": [
+   3.9,
+   3.9
+  ],
+  "box_fit_rms_mm": 3.49,
+  "fit_rms_mm": {
+   "pawn": 8.9,
+   "knight": 5.0,
+   "bishop": 6.12,
+   "rook": 6.3,
+   "queen": 3.49,
+   "king": 3.72
+  },
+  "score": {
+   "pawn": 8.9,
+   "knight": 5.0,
+   "bishop": 5.03,
+   "rook": 6.3,
+   "queen": 3.27,
+   "king": 3.72
+  },
+  "yolo": {
+   "overhead": [
+    "Q",
+    0.74
+   ],
+   "diagonal": [
+    "B",
+    0.54
+   ]
+  }
+ },
+ {
+  "square": "d5",
+  "piece": "queen",
+  "colour": "white",
+  "centre_mm": [
+   5.8,
+   239.2
+  ],
+  "offset_mm": [
+   3.7,
+   2.5
+  ],
+  "box_fit_rms_mm": 3.27,
+  "fit_rms_mm": {
+   "pawn": 8.73,
+   "knight": 4.77,
+   "bishop": 5.91,
+   "rook": 6.15,
+   "queen": 3.27,
+   "king": 3.51
+  },
+  "score": {
+   "pawn": 8.73,
+   "knight": 4.77,
+   "bishop": 5.91,
+   "rook": 6.15,
+   "queen": 1.64,
+   "king": 3.41
+  },
+  "yolo": {
+   "overhead": [
+    "K",
+    0.35
+   ],
+   "diagonal": [
+    "Q",
+    0.82
+   ]
+  }
+ }
+]

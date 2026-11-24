@@ -39,7 +39,7 @@ def test_naive_copy_is_off_by_the_midpoint_shift():
     assert p["shoulder_lift"] - 10.0 == pytest.approx(21.4, abs=0.3)
 
 
-@pytest.mark.parametrize("lift", [-57.0, -40.0, -39.0, 0.0, 30.0, 60.0, 95.0])
+@pytest.mark.parametrize("lift", [-54.0, -40.0, -39.0, 0.0, 30.0, 60.0, 95.0])
 def test_with_the_wrapper_the_follower_copies_the_angles(lift):
     m = T.LongFollowerMap(LEAD, FOL)
     p, ev = chain({"shoulder_lift": lift, "shoulder_pan": 20.0, "elbow_flex": -30.0, "wrist_flex": 40.0, "wrist_roll": 12.0}, m)
@@ -51,11 +51,25 @@ def test_with_the_wrapper_the_follower_copies_the_angles(lift):
 def test_lift_soft_limit_clips_and_logs():
     m = T.LongFollowerMap(LEAD, FOL)
     p, ev = chain({"shoulder_lift": -70.0}, m)
-    assert p["shoulder_lift"] == pytest.approx(-58.0, abs=0.2)
+    assert p["shoulder_lift"] == pytest.approx(-55.0, abs=0.2)
     assert [e.joint for e in ev] == ["shoulder_lift"] and "soft limit" in ev[0].reason
     assert ev[0].sent_deg > ev[0].requested_deg
-    p, ev = chain({"shoulder_lift": -57.0}, m)
-    assert not ev and p["shoulder_lift"] == pytest.approx(-57.0, abs=0.2)
+    p, ev = chain({"shoulder_lift": -54.0}, m)
+    assert not ev and p["shoulder_lift"] == pytest.approx(-54.0, abs=0.2)
+
+
+def test_leader_below_minus_55_is_clamped_and_never_reaches_the_follower():
+    """#151: the steel-pin anchor stack touches the upper-arm plates at lift -60 and below: no command below -55 deg may reach the follower."""
+    assert T.LIFT_MODEL_LIMITS_DEG[0] == -55.0
+    m = T.LongFollowerMap(LEAD, FOL)
+    fo = B.MockFollower(FOL); sent = set()
+    for lift in (-56.0, -58.0, -60.0, -75.0, -100.0):
+        ld = B.MockLeader(LEAD); ld.physical["shoulder_lift"] = lift
+        cmd, ev = m.map(ld.get_action()); fo.send_action(cmd)
+        assert ev and ev[0].joint == "shoulder_lift"
+        assert fo.physical["shoulder_lift"] >= -55.2, lift
+        sent.add(round(cmd["shoulder_lift.pos"], 3))
+    assert len(sent) == 1                                  # every command below the limit is clamped to the same follower command
 
 
 def test_lift_upper_limit():
@@ -84,7 +98,7 @@ def test_range_min_is_never_written():
         ld = B.MockLeader(LEAD); ld.physical["shoulder_lift"] = lift
         cmd, _ = m.map(ld.get_action()); fo.send_action(cmd)
     assert fo.calibration_writes == 0 and FOL["shoulder_lift"] == before
-    assert fo.physical["shoulder_lift"] >= -58.2           # and the servo's own limit (the recorded range_min at the post) is a second barrier behind the clip
+    assert fo.physical["shoulder_lift"] >= -55.2           # and the servo's own limit (the recorded range_min at the post) is a second barrier behind the clip
 
 
 def test_dry_run_sends_nothing_and_does_not_touch_the_follower():
