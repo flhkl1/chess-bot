@@ -92,6 +92,11 @@ class Session:
         """Dry-run: pretend. Otherwise: validate the WHOLE plan, then stream it."""
         self.out("  " + plan.summary())
         self.event("plan", name=plan.name, ok=plan.ok, ticks=len(plan.traj), why=plan.why)
+        from .twin import clearance_lines
+        for ln in clearance_lines(plan):              # #232: per-move planned clearance and a WARNING under 5 mm (log only)
+            self.out(ln)
+        if getattr(plan, "clearance", None):
+            self.event("clearance", move=plan.name, **{k: v for k, v in plan.clearance.items() if k != "by_kind"})
         self.estop.check()          # an e-stop pressed while planning must not be forgotten (re-arm explicitly)
         if self._move_deadline is not None:
             self._move_deadline.check()

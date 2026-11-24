@@ -26,6 +26,18 @@ PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (t
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
+# #232: when the best grasp / put-down keeps less than PREF_CLEAR to the neighbours, plan it again with these settings and keep the largest neighbour clearance (the plain plan stays when nothing beats it).
+# Each is a way to get the jaws and the gripper body further from the neighbours; none lowers a threshold (a variant must still pass min_clear / nb_min like any plan).
+CLEAR_VARIANTS = (
+    ("every approach tilt", dict(wide=True)),
+    ("headings on a 5 deg offset grid", dict(wide=True, yaw_deg=5.0)),
+    ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
+    ("jaws 6 mm wider than the piece", dict(wide=True, open_extra=0.006)),
+    ("jaws 4 mm wider than the piece", dict(wide=True, open_extra=0.004)),
+    ("jaws 4 mm + 5 deg grid", dict(wide=True, open_extra=0.004, yaw_deg=5.0)),
+    ("the wrist housing steers", dict(wide=True, housing_veto=0.03)),
+    ("housing steers + jaws 4 mm + 5 deg grid", dict(wide=True, housing_veto=0.03, open_extra=0.004, yaw_deg=5.0)),
+)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
@@ -147,6 +159,7 @@ class Clearance:
         self._fdist = np.zeros(6)
         self.mount_g = [int(g) for g in self.arm_g if "wristmount_" in m.geom(g).name]      # the measured wrist camera housing + bracket (real rig layout.wrist_geoms); none in the sim
         self.mount_set = set(self.mount_g)
+        self.housing_veto = HOUSING_VETO        # #232: a clearance variant sets this wide (the housing then steers the heading/tilt choice like any arm geom); by default it only vetoes
 
     def floor_clear(self, pd_data, detail=False):
         """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
@@ -235,7 +248,7 @@ class Clearance:
         # the measured wrist camera housing only VETOES: closer than HOUSING_VETO it counts like any collision; farther it does not steer the
         # max-clearance choices of yaw / tilt / height the twin was validated with (as a plain minimum it did: Qd7 then took another jaw heading,
         # 3.7 mm from b8 being "worse", and the twin's queen fell out of that grasp; nov21-old 52056ec6)
-        if hbest < HOUSING_VETO and hbest < best:
+        if hbest < self.housing_veto and hbest < best:
             best, who = hbest, hwho
         return (best, who) if detail else best
 
@@ -350,6 +363,9 @@ class Motion:
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
         self._placed = None
+        self.wide_search = False         # #232: keep searching the other approach tilts when the best grasp so far keeps less than PREF_CLEAR to the neighbours, and take the largest neighbour clearance
+        self.clear_search = True         # #232: plan again with CLEAR_VARIANTS when the neighbour clearance of a grasp / put-down is under PREF_CLEAR
+        self.clear_alts = []             # #232: per grasp / put-down that had less than PREF_CLEAR: what was tried and which won (logged by the runner)
         self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
         self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
         import os as _os
@@ -604,7 +620,59 @@ class Motion:
         return np.asarray(c_xy, float) + (r_g + GRIP_MARGIN) * j
 
     # ---- grasp search ------------------------------------------------------------------------------
+    def _variant(self, knobs):
+        """Context manager: planner settings of one CLEAR_VARIANTS entry, restored on exit."""
+        import contextlib
+
+        @contextlib.contextmanager
+        def ctx():
+            saved = (self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto)
+            self.wide_search = knobs.get("wide", False)
+            if "yaw_deg" in knobs:
+                self.yaw_offset = self.yaw_offset + float(np.deg2rad(knobs["yaw_deg"]))
+            if "open_extra" in knobs:
+                self.open_extra = min(self.open_extra, knobs["open_extra"])
+            if "housing_veto" in knobs:
+                self.cl.housing_veto = knobs["housing_veto"]
+            try:
+                yield
+            finally:
+                self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto = saved
+        return ctx()
+
+    @staticmethod
+    def _plan_nb(p):
+        """Neighbour clearance of a grasp / put-down plan (m); -1 when there is no plan, below that for a blocked plan."""
+        if p is None:
+            return -1.0
+        return p.get("nb", p["clear"]) - (10.0 if p.get("blocked") else 0.0)
+
+    def _clear_search(self, kind, name, plan, fn):
+        """#232: `plan` keeps less than PREF_CLEAR to the neighbours: re-run `fn()` (the plan function) under each CLEAR_VARIANTS entry and return the plan with the largest neighbour clearance. Logs what was tried."""
+        if not self.clear_search or getattr(self, "_in_clear_search", False) or self._plan_nb(plan) >= PREF_CLEAR:
+            return plan
+        self._in_clear_search = True
+        tried, best, best_lab = [dict(name="default", nb_mm=round(self._plan_nb(plan) * 1000, 2))], plan, "default"
+        try:
+            for lab, knobs in CLEAR_VARIANTS:
+                with self._variant(knobs):
+                    p = fn()
+                nb = self._plan_nb(p)
+                tried.append(dict(name=lab, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
+                if nb > self._plan_nb(best):
+                    best, best_lab = p, lab
+                if self._plan_nb(best) >= PREF_CLEAR:
+                    break
+        finally:
+            self._in_clear_search = False
+        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(self._plan_nb(best) * 1000, 2), tried=tried))
+        self.log(f"  clearance search ({kind} {name}): {tried[0]['nb_mm']} mm -> {self._plan_nb(best)*1000:.2f} mm with '{best_lab}'; tried " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in tried[1:]))
+        return best
+
     def plan_descent(self, name, c_xy, q_seed, z_top, held_check=None):
+        return self._clear_search("grasp", name, self._plan_descent_contract(name, c_xy, q_seed, z_top, held_check), lambda: self._plan_descent_contract(name, c_xy, q_seed, z_top, held_check))
+
+    def _plan_descent_contract(self, name, c_xy, q_seed, z_top, held_check=None):
         """Best (yaw, tilt, qs_down(5-vectors), clearance) to grasp piece `name` centred at c_xy. Grasp contract first (stand-off + opening from the
         descent upper-bound radius); when that leaves less than 5 mm to the neighbours (crowded: castling, pawns beside the king), or does not fit at
         all, the tight plan with the radius at the grip."""
@@ -627,6 +695,7 @@ class Motion:
         gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
+        found = None                     # wide_search: the best acceptable grasp over the tilts tried so far
         for tilt in self.tilts:
             cands = []
             for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
@@ -670,7 +739,12 @@ class Motion:
                 okn = [t for t in nb if t[0] >= self.nb_min]
                 if okn:
                     bnb, b = max(okn, key=lambda t: t[0]) if self.rank_neighbours else (okn[0][0], max((t[1] for t in okn), key=lambda c: c[0]))
-                    return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
+                    cand = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
+                    if not self.wide_search or bnb >= PREF_CLEAR:
+                        return cand if found is None or bnb >= found["nb"] else found
+                    if found is None or bnb > found["nb"]:
+                        found = cand
+                    continue
                 self.log(f"  grasp tilt {tilt}: {len(good)} headings clear the target but none keeps {self.nb_min*1000:.1f} mm to the neighbours (best {max(t[0] for t in nb)*1000:.1f} mm)")
                 bnb, b = max(nb, key=lambda t: t[0])
                 if best is None or bnb > best.get("nb", -1.0):
@@ -681,6 +755,8 @@ class Motion:
             if cands and (best is None or max(c[0] for c in cands) > best["clear"]):
                 b = max(cands, key=lambda c: c[0])
                 best = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh)
+        if found is not None:
+            return found
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
@@ -1666,10 +1742,14 @@ class Skills(Motion):
         return self.plan_place_yaws(target_xy, q_seed, yl)
 
     def plan_place_yaws(self, target_xy, q_seed, yaws):
+        return self._clear_search("place", self.held, self._plan_place_yaws(target_xy, q_seed, yaws), lambda: self._plan_place_yaws(target_xy, q_seed, yaws))
+
+    def _plan_place_yaws(self, target_xy, q_seed, yaws):
         name = self.held
         typ, gh, rg, hh = self.spec(name)
         g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + self.open_extra)
         best = None
+        found = None                     # wide_search: the best acceptable put-down over the tilts tried so far
         for tilt in self.tilts:
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
@@ -1684,11 +1764,16 @@ class Skills(Motion):
             ok = [c for c in good if c[0] >= self.min_clear]
             if ok:
                 b = max(ok, key=lambda c: c[0])
-                return dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open)
+                cand = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open)
+                if not self.wide_search or b[0] >= PREF_CLEAR:
+                    return cand if found is None or b[0] >= found["clear"] else found
+                if found is None or b[0] > found["clear"]:
+                    found = cand
+                continue
             if good and (best is None or max(c[0] for c in good) > best["clear"]):
                 b = max(good, key=lambda c: c[0])
                 best = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, blocked=True)
-        return best
+        return found if found is not None else best
 
     def _seat(self, name, plan, target_xy, qs):
         """The held piece hangs a few mm above the board (it slides up in the foam pads while the jaws close and the arm lifts it; the planned height assumes it did not: queen 3.7 mm,

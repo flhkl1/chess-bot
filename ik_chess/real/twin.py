@@ -44,6 +44,7 @@ class Plan:
     refined: dict = field(default_factory=dict)
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
     clear_pred_m: np.ndarray | None = None  # planned clearance of the servo-model-PREDICTED path (droop + lag), per tick; None unless cfg.predicted_clearance
+    clearance: dict | None = None         # #232: the planner's closest approach to a piece not in the move, per path kind, and the clearance-search alternatives tried (clearance_report)
     kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
     @property
@@ -56,6 +57,32 @@ class Plan:
         if n:
             s += f", {len(self.checkpoints)} grasp checkpoint(s), planned in {self.plan_s:.1f} s"
         return s
+
+
+CLEARANCE_TARGET_MM = 5.0        # motion.PREF_CLEAR: the real arm's tracking error is millimetres (SERVO_FIT.md)
+
+
+def clearance_report(mo, result=None):
+    """#232: per move, the planner's closest approach (mm) to a piece that is not the one being handled, per path kind (approach / carry / retreat ...; Motion.clear_log), and the alternatives the
+    clearance search tried on grasps and put-downs that kept less than the target to their neighbours (Motion.clear_alts)."""
+    kinds = {}
+    for k, mm in mo.clear_log:
+        kinds[k] = min(mm, kinds.get(k, 1e9))
+    worst = min(kinds.items(), key=lambda kv: kv[1], default=(None, float("nan")))
+    return dict(target_mm=CLEARANCE_TARGET_MM, min_mm=worst[1], kind=worst[0], by_kind=kinds, alternatives=[dict(a) for a in mo.clear_alts])
+
+
+def clearance_lines(plan):
+    """Log lines for plan.clearance: the closest approach, what the search tried, and a WARNING (log only, never a stop: the user prefers watching it fail) under the target."""
+    c = getattr(plan, "clearance", None)
+    if not c or c.get("min_mm") is None or c["min_mm"] != c["min_mm"]:
+        return []
+    out = [f"  clearance: closest approach to a neighbour {c['min_mm']:.2f} mm in the {c['kind']} (per kind: " + ", ".join(f"{k} {v:.1f}" for k, v in c["by_kind"].items()) + f"; target {c['target_mm']:g} mm)"]
+    for a in c["alternatives"]:
+        out.append(f"  clearance search {a['kind']} {a['piece']}: default {a['tried'][0]['nb_mm']} mm -> {a['nb_mm']} mm with '{a['chosen']}' (tried: " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in a["tried"][1:]) + ")")
+    if c["min_mm"] < c["target_mm"]:
+        out.append(f"  WARNING clearance {c['min_mm']:.2f} mm < {c['target_mm']:g} mm in the {c['kind']}: planned anyway (log only); the arm's tracking error is millimetres")
+    return out
 
 
 class RecSkills(Skills):
@@ -358,6 +385,7 @@ class Twin:
         self.rec_kind[:] = []
         self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
+        self.mo.clear_alts = []
         self.rec.append(self.srv.q_cmd.copy())
         self.rec_clr.append(np.nan)
         self.rec_clr_pred.append(np.nan)
@@ -371,6 +399,7 @@ class Twin:
             traj[:, 5] = np.clip(traj[:, 5], G_CLOSED, 1.74)      # the smoothing spline overshoots the closed jaw by ~0.15 deg: the safety layer's jaw limit would refuse every move that closes it
         plan_ = Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
+        plan_.clearance = clearance_report(self.mo, result)
         if len(self.rec_kind) == len(self.rec):
             plan_.kinds = list(self.rec_kind)
         if getattr(self.cfg, "predicted_clearance", False) and len(self.rec_clr_pred) == len(self.rec):
