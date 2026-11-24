@@ -1,0 +1,30 @@
+{
+ "set": "polyhaven_staunton@30.9",
+ "square_mm": 30.900000000000002,
+ "piece_scale": 1.0,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "X_B_O-O-O",
+   "seed": 7,
+   "uci": "e8c8",
+   "ok": false,
+   "phase": "home",
+   "why": "no collision-free path home->ready",
+   "err_mm": NaN,
+   "knocked": [],
+   "wall_s": 6,
+   "best_clearance_mm": null,
+   "worst_clearance_mm": null,
+   "n_clear_lines": 0,
+   "limiting_pairs": [],
+   "log_tail": [
+    "ready pose z=0.132 d=-0.03 tilt=30"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 63.0
+}

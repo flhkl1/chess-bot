@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Calibration live view</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font: 16px system-ui, sans-serif; overflow: hidden; }
+  #bar { padding: 6px 10px; height: 28px; box-sizing: border-box; }
+  canvas { display: block; margin: 0 auto; }
+</style></head>
+<body>
+<div id="bar">Live view: <select id="cam"><option>park</option><option>board</option><option>touch</option><option>overhead</option><option>side</option><option>wrist</option></select>
+  <span id="t"></span> <span id="r"></span></div>
+<canvas id="c"></canvas>
+<script>
+  // display-only rotation (degrees clockwise); the saved calibration photos stay in the sensor's own orientation
+  const ROT = { overhead: 0, side: 90, wrist: 0 };
+  const c = document.getElementById('c'), g = c.getContext('2d');
+  const t = document.getElementById('t'), r = document.getElementById('r'), cam = document.getElementById('cam');
+  const q = new URLSearchParams(location.search).get('cam'); if (q) cam.value = q;
+  cam.onchange = () => history.replaceState(null, '', '?cam=' + cam.value);
+  function draw(img) {
+    const rot = ROT[cam.value] || 0, side = rot % 180 !== 0;
+    const w = side ? img.height : img.width, h = side ? img.width : img.height;
+    const s = Math.min(innerWidth / w, (innerHeight - 28) / h);
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(rot * Math.PI / 180);
+    g.drawImage(img, -img.width * s / 2, -img.height * s / 2, img.width * s, img.height * s); g.restore();
+    r.textContent = rot ? `(shown rotated ${rot}°)` : '';
+  }
+  function tick() {
+    const n = new Image();
+    n.onload = () => { draw(n); t.textContent = new Date().toLocaleTimeString(); setTimeout(tick, 300); };
+    n.onerror = () => { t.textContent = 'no preview yet for ' + cam.value; setTimeout(tick, 1000); };
+    n.src = 'preview_' + cam.value + '.jpg?' + Date.now();
+  }
+  tick();
+</script>
+</body></html>

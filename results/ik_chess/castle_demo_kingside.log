@@ -1,0 +1,13 @@
+/tmp/dibs-fdc580e1-job-1023/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1023/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1023/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1023/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 e4 normal OK retries=0 err=1.9mm t=23.0s knocked=[] tilt=0 wall=4s
+2 e5 normal OK retries=0 err=3.3mm t=22.6s knocked=[] tilt=0 wall=10s
+3 Nf3 normal OK retries=0 err=1.3mm t=19.1s knocked=[] tilt=0 wall=18s
+4 Nf6 normal OK retries=0 err=8.0mm t=24.4s knocked=[] tilt=0 wall=25s
+5 Bc4 normal OK retries=0 err=3.5mm t=23.5s knocked=[] tilt=0 wall=30s
+6 Bc5 normal OK retries=0 err=2.9mm t=23.4s knocked=[] tilt=0 wall=37s
+7 O-O castle OK retries=0 err=15.2mm t=33.1s knocked=[] tilt=8 wall=104s
+8 O-O castle FAIL paused_7.4: paused_7.4 (piece displaced / toppled; announced) after grasp: jaw closed on nothing retries=1 err=nanmm t=13.8s knocked=[] tilt=0 wall=164s
+plies ok 7 of 8 first-try ok 7 total sim time 183 s

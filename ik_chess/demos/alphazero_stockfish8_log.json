@@ -1,0 +1,781 @@
+{
+ "args": {
+  "pgn": "games/alphazero_stockfish8_2017_immortal_zugzwang.pgn",
+  "title": "AlphaZero vs Stockfish 8, 2017",
+  "arm": "long",
+  "square": null,
+  "border": 0.025,
+  "mode": "wrist",
+  "adjust": true,
+  "offset": 0.1,
+  "seed": 7,
+  "max_plies": 40,
+  "retries": 3,
+  "out_prefix": "demos/alphazero_stockfish8",
+  "render": false,
+  "render_only": false,
+  "workers": 4,
+  "names": "AlphaZero,Stockfish 8",
+  "piece_set": "polyhaven_staunton",
+  "random_knights": false,
+  "resume": true
+ },
+ "plies": [
+  {
+   "ply": 1,
+   "san": "Nf3",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 8.995037968407445,
+   "sim_s": 11.259999999999849,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "f3",
+     "score": 0.11173723814284514,
+     "measured_mm": 8.287943049997399,
+     "before_mm": 8.99511252082358,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     4.6
+    ],
+    [
+     "released",
+     7.42
+    ],
+    [
+     "pressed",
+     10.14
+    ],
+    [
+     "home",
+     11.26
+    ]
+   ]
+  },
+  {
+   "ply": 2,
+   "san": "Nf6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.485347493796665,
+   "sim_s": 11.379999999999757,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "f6",
+     "score": 0.13293330761748895,
+     "measured_mm": 8.61452262171272,
+     "before_mm": 9.48555245205847,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     4.54
+    ],
+    [
+     "released",
+     7.4
+    ],
+    [
+     "pressed",
+     10.2
+    ],
+    [
+     "home",
+     11.38
+    ]
+   ]
+  },
+  {
+   "ply": 3,
+   "san": "c4",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.4216564770412563,
+   "sim_s": 8.759999999999813,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c4",
+     "score": 0.7507803479954517,
+     "measured_mm": 1.8027756377319963,
+     "before_mm": 1.4216565105108014,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.14
+    ],
+    [
+     "released",
+     5.24
+    ],
+    [
+     "pressed",
+     7.6
+    ],
+    [
+     "home",
+     8.76
+    ]
+   ]
+  },
+  {
+   "ply": 4,
+   "san": "b6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 1.1306421705943464,
+   "sim_s": 8.900000000001281,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "b6",
+     "score": 0.6886168728949885,
+     "measured_mm": 0.6403124237432923,
+     "before_mm": 1.1306421590573628,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.54
+    ],
+    [
+     "released",
+     5.42
+    ],
+    [
+     "pressed",
+     7.72
+    ],
+    [
+     "home",
+     8.9
+    ]
+   ]
+  },
+  {
+   "ply": 5,
+   "san": "d4",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 2.090448423643613,
+   "sim_s": 8.660000000001354,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d4",
+     "score": 0.7423848323940893,
+     "measured_mm": 1.2999999999999998,
+     "before_mm": 2.0904483566957963,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.22
+    ],
+    [
+     "released",
+     5.34
+    ],
+    [
+     "pressed",
+     7.5
+    ],
+    [
+     "home",
+     8.66
+    ]
+   ]
+  },
+  {
+   "ply": 6,
+   "san": "e6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.3193083883535798,
+   "sim_s": 9.420000000001473,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "e6",
+     "score": 0.66727675149545,
+     "measured_mm": 0.6403124237432897,
+     "before_mm": 0.31930842526744235,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.54
+    ],
+    [
+     "released",
+     5.72
+    ],
+    [
+     "pressed",
+     8.24
+    ],
+    [
+     "home",
+     9.42
+    ]
+   ]
+  },
+  {
+   "ply": 7,
+   "san": "g3",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.9510491555647493,
+   "sim_s": 9.300000000000146,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "g3",
+     "score": 0.7250635078089326,
+     "measured_mm": 3.6055512754639927,
+     "before_mm": 3.951049071862121,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.56
+    ],
+    [
+     "released",
+     5.5
+    ],
+    [
+     "pressed",
+     8.18
+    ],
+    [
+     "home",
+     9.3
+    ]
+   ]
+  },
+  {
+   "ply": 8,
+   "san": "Ba6",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 2.2185271896769927,
+   "sim_s": 8.939999999998221,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "a6",
+     "score": 0.7825517568301772,
+     "measured_mm": 2.5059928172283192,
+     "before_mm": 2.2183178309985836,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.6
+    ],
+    [
+     "released",
+     5.64
+    ],
+    [
+     "pressed",
+     7.74
+    ],
+    [
+     "home",
+     8.94
+    ]
+   ]
+  },
+  {
+   "ply": 9,
+   "san": "Qc2",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 8.59964815782816,
+   "sim_s": 8.539999999999907,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c2",
+     "score": 0.8584202562290828,
+     "measured_mm": 8.79659024849974,
+     "before_mm": 8.599932975452187,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.0
+    ],
+    [
+     "released",
+     4.98
+    ],
+    [
+     "pressed",
+     7.38
+    ],
+    [
+     "home",
+     8.54
+    ]
+   ]
+  },
+  {
+   "ply": 10,
+   "san": "c5",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.23066124318394932,
+   "sim_s": 9.139999999999805,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "c5",
+     "score": 0.7324118180042578,
+     "measured_mm": 1.1401754250991476,
+     "before_mm": 0.23066123380544037,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     3.46
+    ],
+    [
+     "released",
+     5.7
+    ],
+    [
+     "pressed",
+     7.94
+    ],
+    [
+     "home",
+     9.14
+    ]
+   ]
+  },
+  {
+   "ply": 11,
+   "san": "d5",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 0.5143122101423095,
+   "sim_s": 8.47999999999982,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.7865551577490667,
+     "measured_mm": 0.7071067811865457,
+     "before_mm": 0.5143122225974107,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     2.78
+    ],
+    [
+     "released",
+     5.14
+    ],
+    [
+     "pressed",
+     7.34
+    ],
+    [
+     "home",
+     8.48
+    ]
+   ]
+  },
+  {
+   "ply": 12,
+   "san": "exd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.130003050976979,
+   "sim_s": 14.800000000001273,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.6575858665046389,
+     "measured_mm": 2.385372088375327,
+     "before_mm": 3.1300029881005327,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     0.0
+    ],
+    [
+     "grasped",
+     2.68
+    ],
+    [
+     "released",
+     5.06
+    ],
+    [
+     "pick_start",
+     5.06
+    ],
+    [
+     "grasped",
+     8.9
+    ],
+    [
+     "released",
+     11.42
+    ],
+    [
+     "pressed",
+     13.62
+    ],
+    [
+     "home",
+     14.8
+    ]
+   ]
+  },
+  {
+   "ply": 13,
+   "san": "cxd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.4011215673935613,
+   "sim_s": 14.700000000002298,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.7899446805999549,
+     "measured_mm": 3.1780497164141526,
+     "before_mm": 3.4011214852714087,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     2.76
+    ],
+    [
+     "released",
+     5.44
+    ],
+    [
+     "pick_start",
+     5.44
+    ],
+    [
+     "grasped",
+     9.12
+    ],
+    [
+     "released",
+     11.34
+    ],
+    [
+     "pressed",
+     13.54
+    ],
+    [
+     "home",
+     14.7
+    ]
+   ]
+  },
+  {
+   "ply": 14,
+   "san": "Bb7",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.0601348124666425,
+   "sim_s": 9.000000000001172,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "b7",
+     "score": 0.7718664476192875,
+     "measured_mm": 3.0265491900843156,
+     "before_mm": 3.059755286308325,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.32
+    ],
+    [
+     "released",
+     5.58
+    ],
+    [
+     "pressed",
+     7.8
+    ],
+    [
+     "home",
+     9.0
+    ]
+   ]
+  },
+  {
+   "ply": 15,
+   "san": "Bg2",
+   "kind": "normal",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 3.3650012464095096,
+   "sim_s": 9.89999999999803,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "g2",
+     "score": 0.7630190401479825,
+     "measured_mm": 2.8999999999999946,
+     "before_mm": 3.3655701840181464,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.52
+    ],
+    [
+     "released",
+     5.68
+    ],
+    [
+     "pressed",
+     8.78
+    ],
+    [
+     "home",
+     9.9
+    ]
+   ]
+  },
+  {
+   "ply": 16,
+   "san": "Nxd5",
+   "kind": "capture",
+   "ok": true,
+   "retries": 0,
+   "first_try_ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 9.09205306185117,
+   "sim_s": 15.27999999999696,
+   "knocked": [],
+   "max_tilt": 0.0,
+   "adjusts": [
+    {
+     "sq": "d5",
+     "score": 0.11133714209087235,
+     "measured_mm": 8.287339742040277,
+     "before_mm": 9.092166211823116,
+     "adjusted": false
+    }
+   ],
+   "timeline": [
+    [
+     "pick_start",
+     -0.0
+    ],
+    [
+     "grasped",
+     3.58
+    ],
+    [
+     "released",
+     6.08
+    ],
+    [
+     "pick_start",
+     6.08
+    ],
+    [
+     "grasped",
+     9.72
+    ],
+    [
+     "released",
+     11.88
+    ],
+    [
+     "pressed",
+     14.1
+    ],
+    [
+     "home",
+     15.28
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+Overview of the IK-only chess player in sim. Rows: perception mode (oracle = ground-truth upper bound, nowrist = square centre only, wrist = wrist-camera refinement, wrist+adjust = plus re-centre of off-centre pieces). Numbers are from results/ik_chess/eval/*.jsonl (random legal positions, rare move types oversampled).

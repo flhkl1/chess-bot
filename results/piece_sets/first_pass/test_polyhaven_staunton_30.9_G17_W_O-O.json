@@ -1,0 +1,37 @@
+{
+ "set": "polyhaven_staunton@30.9",
+ "square_mm": 30.900000000000002,
+ "piece_scale": 1.0,
+ "near_gap_mm": null,
+ "border_mm": 25.0,
+ "min_clear_mm": 0.6,
+ "castles": [
+  {
+   "case": "G17_W_O-O",
+   "seed": 7,
+   "uci": "e1g1",
+   "ok": true,
+   "phase": "",
+   "why": "",
+   "err_mm": 4.796837485239965,
+   "knocked": [],
+   "wall_s": 20,
+   "best_clearance_mm": null,
+   "worst_clearance_mm": 1000.0,
+   "n_clear_lines": 5,
+   "limiting_pairs": [],
+   "log_tail": [
+    "  traj 28 pts 0.96s slow_frac=0.25 minT=0.20",
+    "carry: from tilt 0.0 yaw 40 p [-0.101  0.38   0.036]",
+    "carry: arc 0.092: clearance 1000.0 mm",
+    "  traj 29 pts 1.24s slow_frac=0.34 minT=0.63",
+    "travel_to_clock: from tilt 0.0 yaw -40 p [-0.039  0.365  0.105]",
+    "travel_to_clock: arc 0.092: clearance 1000.0 mm",
+    "  traj 55 pts 1.66s slow_frac=0.15 minT=0.42",
+    "  traj 20 pts 0.94s slow_frac=0.25 minT=0.36"
+   ]
+  }
+ ],
+ "sweep": [],
+ "king_h_mm": 63.0
+}

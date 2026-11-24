@@ -1,0 +1,74 @@
+d5->a1: no       378 mm from the base  (2 s) plan_place: IK infeasible for every yaw/tilt
+d5->b1: no       374 mm from the base  (1 s) plan_place: IK infeasible for every yaw/tilt
+d5->c1: no       371 mm from the base  (1 s) plan_place: IK infeasible for every yaw/tilt
+d5->d1: no       371 mm from the base  (1 s) plan_place: IK infeasible for every yaw/tilt
+d5->e1: no       372 mm from the base  (1 s) plan_place: IK infeasible for every yaw/tilt
+d5->f1: no       376 mm from the base  (1 s) plan_place: IK infeasible for every yaw/tilt
+d5->g1: no       381 mm from the base  (2 s) plan_place: IK infeasible for every yaw/tilt
+d5->h1: no       388 mm from the base  (1 s) plan_place: IK infeasible for every yaw/tilt
+d5->a2: ok       352 mm from the base  (4 s) 
+d5->b2: ok       347 mm from the base  (3 s) 
+d5->c2: no       344 mm from the base  (3 s) verify_target: target c2 not occupied afterwards
+d5->d2: unsafe   343 mm from the base  (3 s) ['joint 3 out of limits at tick 703: 94.4 deg (allowed -105.3..94.4)']
+d5->e2: ok       345 mm from the base  (3 s) 
+d5->f2: ok       349 mm from the base  (4 s) 
+d5->g2: ok       354 mm from the base  (4 s) 
+d5->h2: ok       362 mm from the base  (3 s) 
+d5->a3: ok       325 mm from the base  (4 s) 
+d5->b3: ok       320 mm from the base  (4 s) 
+d5->c3: ok       317 mm from the base  (2 s) 
+d5->d3: ok       316 mm from the base  (3 s) 
+d5->e3: ok       318 mm from the base  (4 s) 
+d5->f3: ok       322 mm from the base  (4 s) 
+d5->g3: ok       328 mm from the base  (4 s) 
+d5->h3: ok       337 mm from the base  (3 s) 
+d5->a4: ok       299 mm from the base  (4 s) 
+d5->b4: ok       293 mm from the base  (4 s) 
+d5->c4: ok       290 mm from the base  (4 s) 
+d5->d4: ok       289 mm from the base  (4 s) 
+d5->e4: ok       291 mm from the base  (4 s) 
+d5->f4: ok       295 mm from the base  (4 s) 
+d5->g4: ok       302 mm from the base  (3 s) 
+d5->h4: ok       311 mm from the base  (3 s) 
+d5->a5: ok       270 mm from the base  (4 s) 
+d5->b5: ok       264 mm from the base  (4 s) 
+d5->c5: ok       260 mm from the base  (4 s) 
+d5->e5: ok       262 mm from the base  (4 s) 
+d5->f5: ok       267 mm from the base  (4 s) 
+d5->g5: ok       274 mm from the base  (4 s) 
+d5->h5: ok       284 mm from the base  (3 s) 
+d5->a6: ok       244 mm from the base  (4 s) 
+d5->b6: no       237 mm from the base  (4 s) verify_target: target b6 not occupied afterwards
+d5->c6: ok       233 mm from the base  (4 s) 
+d5->d6: ok       232 mm from the base  (4 s) 
+d5->e6: ok       235 mm from the base  (4 s) 
+d5->f6: ok       240 mm from the base  (4 s) 
+d5->g6: ok       248 mm from the base  (4 s) 
+d5->h6: ok       259 mm from the base  (3 s) 
+d5->a7: ok       219 mm from the base  (4 s) 
+d5->b7: ok       211 mm from the base  (4 s) 
+d5->c7: ok       206 mm from the base  (4 s) 
+d5->d7: ok       205 mm from the base  (4 s) 
+d5->e7: ok       208 mm from the base  (4 s) 
+d5->f7: ok       214 mm from the base  (4 s) 
+d5->g7: ok       223 mm from the base  (3 s) 
+d5->h7: ok       235 mm from the base  (4 s) 
+d5->a8: ok       193 mm from the base  (4 s) 
+d5->b8: ok       184 mm from the base  (4 s) 
+d5->c8: ok       179 mm from the base  (4 s) 
+d5->d8: ok       178 mm from the base  (4 s) 
+d5->e8: ok       181 mm from the base  (4 s) 
+d5->f8: ok       188 mm from the base  (4 s) 
+d5->g8: ok       198 mm from the base  (4 s) 
+d5->h8: ok       212 mm from the base  (3 s) 
+
+queen from d5: O = place OK, x = no IK / plan, ! = plan fails the safety check
+1 x x x x x x x x
+2 O O x ! O O O O
+3 O O O O O O O O
+4 O O O O O O O O
+5 O O O . O O O O
+6 O x O O O O O O
+7 O O O O O O O O
+8 O O O O O O O O
+  a b c d e f g h

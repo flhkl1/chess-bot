@@ -1,0 +1,1 @@
+Success per move type and perception mode (a move succeeds if the target square is occupied, no other piece moved more than 5 mm or tilted more than 10 deg, and the clock was pressed). n above each bar; small n means wide uncertainty. Rare move types are oversampled in the eval.

@@ -1,0 +1,4 @@
+{"t": 1.134, "event": "session", "mode": "full", "scale": 0.25, "color": "black"}
+{"t": 1.23, "event": "plan", "name": "onto the parking pose", "ok": true, "ticks": 31, "why": ""}
+{"t": 7.842, "event": "plan", "name": "move d5a2", "ok": true, "ticks": 442, "why": ""}
+{"t": 45.161, "event": "verify", "ok": false, "unexpected": ["a3", "b3", "a4", "b4", "c4", "d4", "e4", "f4", "g4", "h4", "a5", "b5", "c5", "e5", "f5", "a6", "b6", "c6", "d6", "e6", "f6", "a7", "b7", "c7", "d7", "e7", "a8", "b8", "c8", "d8", "e8"], "missing": []}

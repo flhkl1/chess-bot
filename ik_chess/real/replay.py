@@ -1,0 +1,285 @@
+"""Stream a validated twin trajectory to a driver, one command per tick, with e-stop, timeouts, tracking-error abort
+and a real-jaw check at every grasp checkpoint."""
+from __future__ import annotations
+
+import time
+
+import numpy as np
+
+from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_trajectory
+
+
+class Replayer:
+    def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
+                 track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
+                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
+        self.d, self.lim, self.tcp_of = driver, lim, tcp_of
+        self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
+        self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
+        self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
+        self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
+        self.grip_squeeze = grip_squeeze
+        self.near_floor_mm = float(near_floor_mm)      # near-piece phases (kinds other than move / park): abort when the high-passed deviation exceeds max(this, half the planned clearance there); 0 = OFF. OFF by default: on the 33 logged real runs the high-passed deviation in the near-board / jaw-active windows is 12-17 mm on every clean full run (5 mm trips them all), see scripts/nov21_replay_check.py
+        self.stall_guard_mm, self.stall_t = float(stall_guard_mm), float(stall_t)      # stall guard: |high-passed joint error| (EMA time constant stall_t) mapped to mm above this = hold and abort (0 = off). Calibrated on the team's logs: clean runs <= 25 mm, the 130855 elbow stall 56 mm+
+        # LOG-ONLY drift warning (#189, user decision 2026-11-23: "I prefer watching it fail rather than get killed"): when the MEASURED high-passed deviation exceeds the servo model's PREDICTED one by drift_warn_mm for drift_warn_s,
+        # log it and record an event; it never holds, slows or aborts (the 40 mm stall guard and the tracking abort are the protection). drift_model: () -> servo_model.LagPredictor (tracking form). 0 = off.
+        self.drift_warn_mm, self.drift_warn_s, self.drift_model = float(drift_warn_mm), float(drift_warn_s), drift_model
+        self.drift_events, self.max_drift_mm = [], 0.0
+        self.expected_lag = expected_lag               # () -> callable(q5) -> expected standing lag (rad) of the 5 arm joints at the PLANNED pose (servo model), or None: the pacing / cross-track reference is the EXPECTED measured pose
+        self.hold_correction, self.hold_gain, self.hold_load_margin, self.hold_down_cap, self.load_of = hold_correction, hold_gain, hold_load_margin, hold_down_cap, load_of
+        self.trim_log = []
+        self.preflight = preflight                    # callable: raises SafetyAbort unless every servo's Status is 0 and Torque_Limit is as configured
+        self.paced_s = 0.0                            # seconds of schedule delay added by pacing
+        self.last_dev_mm = self.max_dev_mm = self.max_hp_mm = 0.0
+        self.estop = estop or EStop(use_keyboard=False, use_signal=False)
+        self.scale, self.track_tol, self.track_time = time_scale, track_tol, track_time
+        self.seg_timeout, self.grip_margin = segment_timeout, grip_margin
+        self.hooks, self.sleep, self.clock, self.log = list(hooks), sleep, clock, log
+        self.commanded = 0
+        # droop correction while the plan HOLDS a pose: the servos (P=16) settle short under gravity, 2.3-2.4 deg on the
+        # elbow / shoulder at full reach (2026-11-21 hover check: TCP 13 mm low and short at a1 and g2). During a hold the
+        # arm command gets an integral term (gain per tick, at most `hold_correction` rad per joint) so the MEASURED pose
+        # reaches the planned, validated one; when the plan moves again the term fades out (x0.9 per tick).
+        self.hold_correction, self.hold_gain = hold_correction, hold_gain
+        # gentle grip: the plan closes the jaw towards fully shut (-9.7 deg) and then carries at the TWIN's stall angle.
+        # On the real gripper that squeezed 6.4 deg past contact (15:32: the queen squirted out after 0.5 s) and then
+        # carried 0.7 deg looser than the real contact. Once the closing jaw meets the piece (it falls behind the
+        # command), the jaw command is held at contact - grip_squeeze for the whole carry, until the plan opens it.
+        self.grip_squeeze = grip_squeeze
+
+    def abort(self, why: str):
+        """Hold position (goal := present), never cut torque, then raise."""
+        try:
+            self.d.hold()
+        finally:
+            for h in self.hooks:
+                h("abort", why)
+        raise SafetyAbort(why)
+
+    def run(self, plan, check_only=False):
+        """Validate the whole plan first, then replay. Returns the list of grasp checks [(label, ok, measured_jaw)]."""
+        q_now = self.d.read_q()
+        bad = validate_trajectory(plan.traj, plan.dt, self.lim, self.tcp_of, self.scale, start_q=q_now)
+        if bad:
+            raise SafetyAbort("trajectory rejected, nothing was moved: " + "; ".join(bad))
+        if check_only:
+            return []
+        if self.preflight is not None:
+            self.preflight()
+        self.estop.arm()
+        try:
+            return self._stream(plan)
+        finally:
+            self.estop.disarm()
+
+    def _trim(self, q, q_send, prev_q, qm, corr, kinds, i, err_hist):
+        """The integral droop trim (the team's, e0117c78) on top of the sag feed-forward, with contact guards. Free-space holds ONLY: the plan's segment kind must be a free move / parking (not the final descent, close, release,
+        retreat or press), the gripper must not be moving. Frozen (and bled off) when the measured load exceeds the gravity-predicted load by more than the margin (contact), or when the error has stopped shrinking.
+        The correction never moves the TCP more than `hold_down_cap` DOWN, and the corrected command must be inside the joint limits and the safety layer's workspace."""
+        if self.hold_correction <= 0 or kinds is None:
+            return q_send
+        holding = prev_q is not None and np.abs(q[:5] - prev_q[:5]).max() < 1e-6
+        free = kinds[min(i, len(kinds) - 1)] in ("move", "park") and (prev_q is None or abs(q[5] - prev_q[5]) < 1e-6)
+        frozen = not free
+        if holding and qm is not None and free:
+            e = q[:5] - qm[:5]
+            err_hist.append(float(np.abs(e).max()))
+            if len(err_hist) > 12 and err_hist[-1] > 0.95 * err_hist[-13] and err_hist[-1] > np.deg2rad(0.3):
+                frozen = True                                          # not converging: something is in the way (or the model is wrong); stop pushing
+            if self.load_of is not None and hasattr(self.d, "read_load"):
+                over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
+                if over.any():
+                    frozen = True
+            if not frozen:
+                corr[:5] = np.clip(corr[:5] + self.hold_gain * e, -self.hold_correction, self.hold_correction)
+        else:
+            err_hist.clear()
+        if frozen:
+            corr *= 0.9
+        elif not holding:
+            corr *= 0.9
+        out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
+        # at most hold_down_cap of DOWNWARD tip motion from the trim
+        dz = float(self.tcp_of(out[:5])[2] - self.tcp_of(q_send[:5])[2])
+        if dz < -self.hold_down_cap:
+            corr *= self.hold_down_cap / -dz
+            out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
+        if np.abs(corr[:5]).max() > 0 and not command_ok(out, self.lim, self.tcp_of):
+            corr[:] = 0.0                                              # the safety layer refuses the trimmed command: no trim
+            out = q_send
+        return out
+
+    def _clear_mm(self, plan, s):
+        c = getattr(plan, "clear_m", None)
+        if c is None:
+            return 0.0
+        i = int(s)
+        w = np.asarray(c)[max(0, i - 10):i + 11]
+        w = w[np.isfinite(w)]
+        return 1000.0 * float(w.min()) if len(w) else 0.0
+
+    def _bound_mm(self, plan, s):
+        """Allowed deviation (mm) off the planned configuration at schedule time s: min(pace_mm, half the PLANNED clearance there), never below pace_floor_mm
+        (a grasp is planned at ~0 clearance to the piece it takes; the floor keeps the pacing from stalling the arm there)."""
+        c = getattr(plan, "clear_m", None)
+        if c is None:
+            return self.pace_mm
+        i = int(s)
+        w = c[max(0, i - 10):i + 11]                  # the tightest planned clearance within +-0.2 s of this point of the schedule
+        w = w[np.isfinite(w)]
+        if not len(w):
+            return self.pace_mm
+        return float(max(self.pace_floor_mm, min(self.pace_mm, 0.5 * 1000.0 * w.min())))
+
+    def _stream(self, plan):
+        dl = Deadline(self.seg_timeout / max(self.scale, 1e-3) if self.scale < 1 else self.seg_timeout, plan.name)
+        dt = plan.dt / self.scale
+        ck = {c[0]: c for c in plan.checkpoints}
+        checks = []
+        t_next, bad_since = self.clock(), None
+        traj = np.asarray(plan.traj, float)
+        n = len(traj)
+        pace = self.points_of is not None and (self.pace_mm > 0 or self.stall_guard_mm > 0 or (self.drift_warn_mm > 0 and self.drift_model is not None))
+        base = (traj[0][:5] - self.d.read_q()[:5]) if pace else None     # the standing offset of each joint (gravity against P control) at rest: not lag
+        s, rate, at_min = 0.0, 1.0, 0.0
+        pending = sorted(ck)
+        from .phases import plan_phases
+        phases = plan_phases(plan, lambda q5: float(self.tcp_of(q5)[2]))             # phase tag of every tick, written into the log on every tick (no flag)
+        corr, prev_q, qm = np.zeros(6), None, None
+        ema = None
+        lagp = None if self.expected_lag is None else self.expected_lag()
+        dlp = None if (self.drift_warn_mm <= 0 or self.drift_model is None) else self.drift_model()
+        ema_p, lag0, drift_run, drift_on = None, None, 0.0, False
+        jaw_cap, jaw_hist, contact, close_from = None, [], None, None
+        kinds = getattr(plan, "kinds", None)
+        err_hist = []
+        while True:
+            try:
+                self.estop.check()
+                dl.check()
+            except SafetyAbort as e:
+                self.abort(str(e))
+            i = int(s)
+            q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
+            q_send = q if self.comp is None else self.comp(q)        # the sag feed-forward: part of the plan, validated with it
+            q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist)
+            if qm is not None and prev_q is not None:
+                if q[5] < prev_q[5] - 1e-6 and close_from is None:
+                    close_from = float(qm[5])                        # where the jaw was when the plan began to close
+                elif q[5] > prev_q[5] + 1e-6 and jaw_cap is None:
+                    close_from = None                                # the plan opens the jaw again
+            if self.grip_squeeze is not None and qm is not None:
+                jaw_hist = (jaw_hist + [(float(q[5]), float(qm[5]))])[-3:]
+                # only after the jaw has really moved (>= 1.5 deg): 15:36 the servo's start-up lag at the open jaw
+                # (5.8 deg) looked like contact and the jaw was held open
+                moved = close_from is not None and close_from - float(qm[5]) >= np.radians(1.5)
+                if jaw_cap is None and moved and len(jaw_hist) == 3:
+                    dc = [jaw_hist[k + 1][0] - jaw_hist[k][0] for k in range(2)]     # commanded jaw steps
+                    dm = [jaw_hist[k + 1][1] - jaw_hist[k][1] for k in range(2)]     # measured jaw steps
+                    # contact: the plan is closing but the jaw follows at < 40 % of the commanded speed for 2 ticks
+                    # (15:32: it met the queen at -1.4 deg and then crept 0.2 deg/tick as the pads compressed, so a
+                    # "jaw is still" test never fired)
+                    if all(c < -np.radians(0.05) and m > 0.4 * c for c, m in zip(dc, dm)) \
+                            and q[5] < qm[5] - np.radians(0.5):
+                        contact = jaw_hist[0][1]
+                        jaw_cap = contact - self.grip_squeeze
+                        self.log(f"  jaw met the piece at {np.degrees(contact):.1f} deg: holding it at "
+                                 f"{np.degrees(jaw_cap):.1f} deg (plan: {np.degrees(q[5]):.1f} and closing)")
+                elif jaw_cap is not None and q[5] > contact + np.radians(2.5):
+                    jaw_cap = None                                   # the plan opens the jaw: release
+                if jaw_cap is not None:                              # hold the piece gently, tighter or looser than plan
+                    q_send = np.array(q_send, float)
+                    q_send[5] = jaw_cap
+            prev_q = q
+            self.d.send_q(q_send)
+            self.commanded += 1
+            t_next += dt
+            self.sleep(max(0.0, t_next - self.clock()))
+            qm = self.d.read_q()
+            for h in self.hooks:
+                h("tick", (i, q, qm, phases[min(i, len(phases) - 1)]))
+            err = np.abs(qm[:5] - q[:5]).max()
+            if err > self.track_tol:
+                bad_since = bad_since or self.clock()
+                if self.clock() - bad_since > self.track_time:
+                    self.abort(f"tracking error {np.degrees(err):.1f} deg for {self.track_time}s "
+                               f"(blocked, collision or lost torque?)")
+            else:
+                bad_since = None
+            if pending and s >= pending[0]:
+                _, hold, label = ck[pending.pop(0)]
+                self.sleep(0.4)
+                jaw = float(self.d.read_q()[5])
+                # holding = the jaw stopped MORE THAN 2 deg SHORT of the closing command. Real data (game 1, 2026-11-21): every miss ended at -9.25 deg with the command at -9.74; every hold ended between -1.9 and -4.9. The older
+                # midpoint-between-stall-and-command rule called a round knight a miss, and the twin's own stall angle is no reference (the real jaw held the queen 0.8 deg PAST it, pads and percent gripper mapping).
+                thr = float(q[5]) + np.radians(2.0)
+                # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
+                ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
+                checks.append((label, ok, jaw))
+                self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "
+                         f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
+                if not ok:
+                    self.abort(f"{label}: the jaw closed on nothing (miss). Re-seat the piece and retry.")
+            if s >= n - 1 and not pace:
+                break
+            target = 1.0
+            if pace:
+                # continuous time-scaling: the deviation (mm) of the TCP and every distal geom off the planned configuration AT THIS SCHEDULE TIME (standing offset removed), against
+                # min(pace_mm, half the planned clearance here). Over the bound, the schedule slows in proportion (rate = bound / deviation), so every joint slows together and the arm
+                # stays on the collision-checked path; the commanded stream is still the planned path, only later. The tracking abort above stays the backstop.
+                ref = q[:5] - base if self.expected_lag is None else q[:5] - (0.0 if lagp is None else lagp.lag(q[:5]) * (0.0 if self.comp is not None else 1.0))      # compensated command: the plan IS the expected measured pose; otherwise plan minus the model's lag
+                dev = 1000.0 * float(np.linalg.norm(self.points_of(qm[:5]) - self.points_of(ref), axis=1).max())
+                bound = self._bound_mm(plan, s)
+                if self.cross_track_mm > 0 and dev > self.cross_track_mm:
+                    self.abort(f"cross-track: {dev:.1f} mm off the planned configuration (limit {self.cross_track_mm:.0f} mm, pacing bound {bound:.1f} mm): the arm is off the collision-checked path")
+                dev_eff = dev + 3.0 * max(0.0, dev - self.last_dev_mm)         # look 3 ticks ahead along the growth of the deviation: a lagging joint keeps falling behind for a few ticks after the rate drops
+                if self.pace_mm > 0 and dev_eff > bound:
+                    target = max(self.pace_min_rate, (bound / dev_eff) ** 2)       # quadratic: twice the bound runs the schedule at a quarter rate
+                if self.stall_guard_mm > 0 or dlp is not None:
+                    e_ = qm[:5] - ref
+                    a_ = dt / (self.stall_t + dt)
+                    ema = e_.copy() if ema is None else ema + a_ * (e_ - ema)
+                    hp_mm = 1000.0 * float(np.linalg.norm(self.points_of(ref + (e_ - ema)) - self.points_of(ref), axis=1).max())
+                    self.max_hp_mm = max(self.max_hp_mm, hp_mm)
+                    if dlp is not None:                          # log-only drift warning: measured minus the model-predicted high-passed deviation, sustained
+                        dlp.dt = dt
+                        lag_ = dlp.lag(q[:5])
+                        lag0 = lag_.copy() if lag0 is None else lag0
+                        ref_p = q[:5] - lag0
+                        e_p = (q[:5] - lag_) - ref_p
+                        ema_p = e_p.copy() if ema_p is None else ema_p + a_ * (e_p - ema_p)
+                        hp_p = 1000.0 * float(np.linalg.norm(self.points_of(ref_p + (e_p - ema_p)) - self.points_of(ref_p), axis=1).max())
+                        drift = hp_mm - hp_p
+                        self.max_drift_mm = max(self.max_drift_mm, drift)
+                        drift_run = drift_run + dt if drift > self.drift_warn_mm else 0.0
+                        if drift_run == 0.0:
+                            drift_on = False
+                        elif drift_run >= self.drift_warn_s and not drift_on:
+                            drift_on = True
+                            ev = dict(plan=plan.name, tick=int(i), drift_mm=round(drift, 1), measured_hp_mm=round(hp_mm, 1), predicted_hp_mm=round(hp_p, 1), limit_mm=self.drift_warn_mm, window_s=self.drift_warn_s)
+                            self.drift_events.append(ev)
+                            self.log(f"  WARNING (log only, nothing stopped): the arm is {drift:.1f} mm further off than the servo model predicts (measured {hp_mm:.1f} mm, predicted {hp_p:.1f} mm; {self.drift_warn_mm:g} mm for {self.drift_warn_s:g} s)")
+                            for h in self.hooks:
+                                h("drift_warn", ev)
+                if self.stall_guard_mm > 0:
+                    near = kinds is not None and kinds[min(i, len(kinds) - 1)] not in ("move", "park")
+                    lim_mm = self.stall_guard_mm
+                    if near and self.near_floor_mm > 0:         # tighter near pieces (only when enabled): a real block during a descent or release must not be pushed through for 40 mm of command
+                        lim_mm = min(lim_mm, max(self.near_floor_mm, 0.5 * self._clear_mm(plan, s)))
+                    self.last_hp_limit_mm = lim_mm
+                    if hp_mm > lim_mm:
+                        self.abort(f"stall: the arm is {hp_mm:.0f} mm off its expected pose beyond the slow droop (limit {lim_mm:.0f} mm{' near a piece' if near else ''}): a joint is not following (blocked, protection, overload)")
+                self.last_dev_mm, self.max_dev_mm = dev, max(self.max_dev_mm, dev)
+                rate = min(target, rate + 0.1)          # slow at once, recover gradually
+                if rate < 1.0:
+                    self.paced_s += dt * (1.0 - rate)
+                at_min = at_min + dt if (self.pace_mm > 0 and dev > bound and (rate <= self.pace_min_rate + 1e-9 or s >= n - 1)) else 0.0
+                if s >= n - 1 and (self.pace_mm <= 0 or dev <= bound):
+                    break                          # the plan is over AND the arm has arrived (within the bound) at its end: the next step starts from the planned pose
+                if at_min > self.pace_giveup:
+                    self.abort(f"the arm does not follow even at {self.pace_min_rate:.0%} speed: {dev:.1f} mm off the plan for {at_min:.1f} s (bound {bound:.1f} mm)")
+            nxt = s + rate
+            for c_ in pending[:1]:
+                nxt = min(nxt, float(c_))         # land exactly on a grasp checkpoint
+            s = min(nxt, n - 1.0)
+        return checks

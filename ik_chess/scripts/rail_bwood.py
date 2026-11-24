@@ -1,0 +1,112 @@
+"""B-wood executed moves with the rail-aware planner (#220), one board per process (all 8 boards of docs/SIMUL_RAIL.md 3f / layout_Bwood_lean.json).
+
+    python scripts/rail_bwood.py LAYOUT.json BOARD_INDEX OUT.json --moves e2e4,g1f3,...
+
+BOARD_INDEX 0..3 = row 1, 4..7 = row 2. The robot starts at the board's centre x on the seam (y = 0.6096), base yaw -92.5 deg, carriage axis = world x (rail_axis), all other boards (slabs, start pieces) and every clock are
+static obstacles. Perception: oracle. NOT modelled: the wrist-housing geoms, the beams and the carriage plate (the carriage body only)."""
+import argparse
+import gc
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import chess  # noqa: E402
+from ik_chess.geometry import PIECE_SETS, layout_for  # noqa: E402
+from ik_chess.motion import Skills  # noqa: E402
+from ik_chess.player import Player  # noqa: E402
+from ik_chess.world import SimWorld  # noqa: E402
+
+START = chess.STARTING_FEN
+AFTER_E4_D5 = "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+CASES = {
+    "e2e4": (START, "e2e4"), "e4d5": (AFTER_E4_D5, "e4d5"), "a2a4": (START, "a2a4"), "h2h4": (START, "h2h4"), "d2d4": (START, "d2d4"), "g2g3": (START, "g2g3"),
+    "b1c3": (START, "b1c3"), "g1f3": (START, "g1f3"), "e1g1": ("rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQK2R w KQkq - 0 1", "e1g1"),
+    "qb3": ("rnbqkbnr/pppppppp/8/8/8/8/PP2PPPP/RNBQKBNR w KQkq - 0 1", "d1b3"),
+    "d1h5": ("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "d1h5"), "c1g5": ("rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2", "c1g5"),
+    "a1a3": ("rnbqkbnr/pppppppp/8/8/8/P7/1PPPPPPP/RNBQKBNR w KQkq - 0 1", "a1a2"), "h7h5x": ("rnbqkbnr/ppppppp1/8/7p/6P1/8/PPPPPP1P/RNBQKBNR w KQkq - 0 2", "g4h5"),
+}
+
+
+BW_SETS = [["fide_c02", "dgt_plastic_95", "wood_war_admiral_44", "polyhaven_staunton"], ["fide_c02", "polyhaven_staunton", "dgt_plastic_95", "kripner"]]
+TYP = {chess.KING: "king", chess.QUEEN: "queen", chess.ROOK: "rook", chess.BISHOP: "bishop", chess.KNIGHT: "knight", chess.PAWN: "pawn"}
+mm = 0.001
+
+
+def board_layout(J, bd, white=True):
+    ps = BW_SETS[bd["row"] - 1][bd["index"]]
+    cx, cy = bd["centre_x"] * mm, (bd["y_near"] + bd["y_far"]) / 2 * mm
+    byaw = (180.0 if bd["row"] == 1 else 0.0) + (180.0 if white else 0.0)
+    return ps, cx, cy, byaw
+
+
+def build(J, bi, raise_mm=None):
+    bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
+    bd = bds[bi]
+    ps, cx, cy, byaw = board_layout(J, bd)
+    theta = -92.5
+    fwd = np.array([-np.sin(np.deg2rad(theta)), np.cos(np.deg2rad(theta))])
+    seam = J["table"]["y1"] / 2 * mm
+    sx = bd["centre_x"] * mm
+    rx, ry = np.array([sx, seam]) - 0.0388 * fwd
+    clk = next(c for c in J["clocks"] if c["board"] == f"row{bd['row']}_{bd['index']}")
+    cyaw = -90.0 if bd["row"] == 1 else 90.0
+    lo, hi = J["carriage_travel_x"][0] * mm - sx, J["carriage_travel_x"][1] * mm - sx
+    L = layout_for(bd["square_mm"] * mm, "ext:140,150", border=bd["border_mm"] * mm, robot_white=True, piece_set=ps)
+    L = L.with_(hinge_gap=0.0, center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=(raise_mm if raise_mm is not None else J["carriage"]["base_height_above_table_mm"]) * mm, board_thick=bd["thickness_mm"] * mm,
+                tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw, clock_size=(clk["size_mm"][1] * mm, clk["size_mm"][0] * mm, clk["size_mm"][2] * mm),
+                button_dx=abs(clk["robot_button_xy"][1] - clk["y"]) * mm, button_protrude=0.005, rail_axis=(1.0, 0.0, float(lo), float(hi)))
+    ex = []
+    for o in bds:
+        if o is bd:
+            continue
+        ps2, cx2, cy2, byaw2 = board_layout(J, o)
+        L2 = layout_for(o["square_mm"] * mm, "ext:140,150", border=o["border_mm"] * mm, robot_white=True, piece_set=ps2).with_(center=(cx2, cy2), yaw_deg=byaw2, board_thick=o["thickness_mm"] * mm)
+        hw = 4 * L2.square + L2.border
+        ex.append(("box", cx2, cy2, 0.0, hw, hw, L2.board_thick))
+        for s_, pc in chess.Board().piece_map().items():
+            t = TYP[pc.piece_type]
+            c = np.asarray(L2.square_xy(chess.square_name(s_)), float)
+            ex.append(("cyl", c[0], c[1], L2.board_thick, max(PIECE_SETS[ps2][t]["r"]) * L2.piece_scale / 1000.0, 0.0, L2.piece_height(t)))
+        k2 = next(c for c in J["clocks"] if c["board"] == f"row{o['row']}_{o['index']}")
+        ex.append(("box", k2["x"] * mm, k2["y"] * mm, 0.0, k2["size_mm"][0] * mm / 2, k2["size_mm"][1] * mm / 2, k2["size_mm"][2] * mm))
+    return L.with_(extra_statics=tuple(ex)), bd
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("layout"); ap.add_argument("board", type=int); ap.add_argument("out"); ap.add_argument("--moves", default="e2e4,g1f3"); ap.add_argument("--raise-mm", type=float, default=None)
+    a = ap.parse_args()
+    J = json.loads(Path(a.layout).read_text())
+    rows = []
+    for name in a.moves.split(","):
+        fen, uci = CASES[name]
+        L, bd = build(J, a.board, a.raise_mm)
+        w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+        b = chess.Board(fen)
+        w.setup(b)
+        w.reset_arms()
+        mo = Skills(w, 0, log=None)
+        pl = Player(w, mo, "oracle")
+        pl.reset(b)
+        t0 = time.time()
+        try:
+            r = pl.play(b, chess.Move.from_uci(uci))
+            row = dict(move=name, board=a.board, row=bd["row"], index=bd["index"], ok=bool(r.ok), phase=r.phase, why=str(r.why)[:240], err_mm=float(r.err_mm), sim_s=round(float(r.sim_s), 1),
+                       knocked=[str(k) for k in r.knocked], rail_x=float(w.rail_x(0)), wall_s=round(time.time() - t0))
+        except Exception as e:      # noqa: BLE001
+            row = dict(move=name, board=a.board, ok=False, phase="exception", why=repr(e)[:240], wall_s=round(time.time() - t0))
+        rows.append(row)
+        print(json.dumps(row), flush=True)
+        if hasattr(mo, "close"):
+            mo.close()
+        del w, mo, pl
+        gc.collect()
+    Path(a.out).write_text(json.dumps(rows, indent=1))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,46 @@
+{
+ "port": "/dev/ttyACM0",
+ "robot_id": "follower",
+ "arm": "extended",
+ "robot_color": "black",
+ "max_relative_target_deg": 6.0,
+ "cam_overhead": "0",
+ "cam_diagonal": null,
+ "cam_wrist": "2",
+ "cam_size": [
+  1280,
+  720
+ ],
+ "board_model": "/home/andrew/berkeley/cs180/final_project/chess-bot-ikreal/calib/board_model.json",
+ "intrinsics_dir": "/home/andrew/berkeley/cs180/final_project/chess-bot-ikreal/calib",
+ "extrinsics_overhead": "/home/andrew/berkeley/cs180/final_project/chess-bot-ikreal/calib/extrinsics_overhead.json",
+ "hand_eye": "/home/andrew/berkeley/cs180/final_project/chess-bot-ikreal/calib/wrist_hand_eye.json",
+ "joint_residual": "/home/andrew/berkeley/cs180/final_project/chess-bot-ikreal/calib/joint_residual_deg.json",
+ "vla_calib": null,
+ "setup": {},
+ "joint_margin_deg": 1.0,
+ "max_step_deg": 3.0,
+ "max_speed_rad_s": 1.6,
+ "workspace_xy_m": [
+  -0.3,
+  0.3,
+  0.02,
+  0.42
+ ],
+ "workspace_z_m": [
+  0.002,
+  0.3
+ ],
+ "track_tol_deg": 10.0,
+ "track_time_s": 0.6,
+ "segment_timeout_s": 90.0,
+ "move_timeout_s": 600.0,
+ "grip_stall_margin_rad": 0.025,
+ "time_scale": 1.0,
+ "hover_height_m": 0.092,
+ "ready_deg": null,
+ "wrist_refine": false,
+ "clock": true,
+ "record_dir": null,
+ "record_fps": 15.0
+}

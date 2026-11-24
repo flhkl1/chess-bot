@@ -1,0 +1,1 @@
+Collision-checked grasp planning of all 32 pieces on ranks 1, 2, 7 and 8 of the START position on the final long arm (57 mm), and the executed pawn moves c7-f7. With the pan axis only 75 mm from the playing area both kings fail; at >= 85 mm everything plans (jaw axis turned along the file between the neighbours).

@@ -1,0 +1,30 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+1 Nf3 normal OK retries=0 err=3.8mm t=10.5s knocked=[] tilt=0 wall=4s
+2 Nf6 normal OK retries=0 err=3.3mm t=12.5s knocked=[] tilt=0 wall=10s
+3 c4 normal OK retries=0 err=0.7mm t=9.0s knocked=[] tilt=0 wall=11s
+4 b6 normal OK retries=0 err=1.2mm t=9.2s knocked=[] tilt=0 wall=14s
+5 d4 normal OK retries=0 err=1.0mm t=9.3s knocked=[] tilt=0 wall=16s
+6 e6 normal OK retries=0 err=0.4mm t=9.7s knocked=[] tilt=0 wall=19s
+7 g3 normal OK retries=0 err=1.7mm t=9.1s knocked=[] tilt=0 wall=22s
+8 Ba6 normal OK retries=0 err=3.7mm t=9.8s knocked=[] tilt=0 wall=26s
+9 Qc2 normal FAIL plan_grasp: no collision-free gripper yaw (best clearance 0.6 mm) retries=3 err=nanmm t=1.3s knocked=[] tilt=0 wall=342s
+plies ok 8 of 119 first-try ok 8 total sim time 80 s
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf

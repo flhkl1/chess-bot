@@ -1,0 +1,81 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_165908",
+ "kind": "session",
+ "started": "2026-11-21 16:59:08",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 1.0,
+  "robot_color": "black"
+ },
+ "duration_s": 45.9,
+ "activity": "relocate",
+ "plans": [
+  {
+   "t": 34.554,
+   "name": "onto the parking pose",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "t": 35.021,
+   "name": "move d5h5",
+   "ok": true,
+   "why": ""
+  }
+ ],
+ "aborts": [
+  {
+   "t": 45.906,
+   "why": "cross-track: 10.3 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path"
+  }
+ ],
+ "outcome": "aborted: cross-track: 10.3 mm off the planned configuration (limit 10 mm, pacing bound 3.0 mm): the arm is off the collision-checked path",
+ "grasp_heights_mm": {
+  "king": 37.5,
+  "queen": 30.0,
+  "rook": 20.0,
+  "bishop": 22.5,
+  "knight": 17.5,
+  "pawn": 19.6
+ },
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 11141598,
+   "frames": 694,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "events.jsonl": {
+   "bytes": 618
+  },
+  "joints.jsonl": {
+   "bytes": 43737
+  },
+  "overhead.mp4": {
+   "bytes": 17336824,
+   "frames": 694,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  },
+  "wrist.mp4": {
+   "bytes": 28770528,
+   "frames": 694,
+   "fps": 15.0,
+   "size": [
+    1280,
+    720
+   ]
+  }
+ },
+ "video_asset": "runs-ik-real-20261121-part2.tar",
+ "notes": []
+}

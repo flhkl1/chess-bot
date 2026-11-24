@@ -1,0 +1,5 @@
+Leader trigger (stock, leader-only)
+LEADER STOCK - unchanged; reuse from the existing leader; quantity 1; leader-only stock part; print only if the existing leader lacks it
+Printed as shown (z up), size 65 x 29 x 32 mm.
+Estimates (OrcaSlicer 2.5.1, 0.2 mm, 4 walls, 20% gyroid, tree supports, PLA): X1C 39m 29s, 13 g (+3 g support); MK3S+ 1h 21m 16s, 12 g (+2 g support).
+File: stl/stock_oriented/Trigger_SO101.stl

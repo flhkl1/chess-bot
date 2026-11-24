@@ -1,0 +1,11 @@
+/tmp/dibs-fdc580e1-job-1396/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1396/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1396/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1396/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 25
+26 O-O castle OK retries=1 err=12.3mm t=37.1s knocked=[] tilt=0 wall=796s
+27 e5 normal OK retries=0 err=3.5mm t=24.3s knocked=[] tilt=0 wall=809s
+28 Nh5 normal OK retries=0 err=5.5mm t=21.9s knocked=[] tilt=0 wall=821s
+29 Qg4 normal OK retries=0 err=8.4mm t=21.7s knocked=[] tilt=0 wall=831s
+30 Re8 normal OK retries=0 err=3.2mm t=27.8s knocked=[] tilt=0 wall=849s
+plies ok 30 of 30 first-try ok 29 total sim time 732 s

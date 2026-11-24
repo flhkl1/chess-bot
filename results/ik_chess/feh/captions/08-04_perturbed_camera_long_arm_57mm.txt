@@ -1,0 +1,1 @@
+Robustness of the wrist refinement to a perturbed hand-eye calibration (camera pose error applied to what the refiner believes). Larger errors shift the estimate; REAL_ROBOT.md therefore keeps the hand-eye calibration step mandatory.

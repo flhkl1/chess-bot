@@ -1,0 +1,8 @@
+RUN META: hold_oracle = True (held-piece pose in the gripper read from the simulator, interim shortcut)
+/tmp/dibs-fdc580e1-job-1896/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1896/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1896/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1896/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 113
+114 Rfc8 normal FAIL plan_grasp: no collision-free grasp on the refined centre either retries=3 err=nanmm t=2.7s knocked=[] tilt=0 wall=648s
+plies ok 113 of 119 first-try ok 108 total sim time 2070 s

@@ -1,0 +1,31 @@
+normal g1h3 OK err=9.5mm t=15s tilt=0
+normal a8a6 OK err=2.6mm t=10s tilt=0
+normal e3f3 FAIL verify_target: target f3 not occupied afterwards err=nanmm t=11s tilt=0
+normal c8c7 OK err=5.7mm t=10s tilt=0
+normal e5e4 OK err=2.3mm t=8s tilt=0
+capture b4a5 OK err=2.9mm t=16s tilt=0
+normal g8d5 OK err=2.7mm t=11s tilt=0
+normal e2d3 FAIL verify_target: target d3 not occupied afterwards err=nanmm t=13s tilt=0
+normal h8g8 OK err=1.6mm t=10s tilt=0
+
+dibs: killed: went over its 2.4G RAM reservation; retrying with --mem 4G (try 2 of 3)
+normal g1h3 OK err=9.5mm t=15s tilt=0
+normal a8a6 OK err=2.6mm t=10s tilt=0
+normal e3f3 FAIL verify_target: target f3 not occupied afterwards err=nanmm t=11s tilt=0
+normal c8c7 OK err=5.7mm t=10s tilt=0
+normal e5e4 OK err=2.3mm t=8s tilt=0
+capture b4a5 OK err=2.9mm t=16s tilt=0
+normal g8d5 OK err=2.7mm t=11s tilt=0
+normal e2d3 FAIL verify_target: target d3 not occupied afterwards err=nanmm t=13s tilt=0
+normal h8g8 OK err=1.6mm t=10s tilt=0
+normal e8d7 OK err=2.7mm t=10s tilt=0
+normal g2h1 OK err=0.2mm t=10s tilt=0
+normal b6b5 OK err=2.9mm t=8s tilt=0
+capture g2h1 FAIL plan_place: no collision-free approach (best -0.3 mm) err=nanmm t=8s tilt=0
+normal h8h6 OK err=2.6mm t=11s tilt=0
+normal b4b5 FAIL grasp: jaw closed on nothing err=nanmm t=4s tilt=0
+capture d6e5 OK err=4.0mm t=12s tilt=0
+setup failed no spare (True, 'N') body (more than 2 queens of a colour)
+capture a5a4 OK err=5.1mm t=14s tilt=0
+normal c7c5 OK err=3.0mm t=10s tilt=0
+normal g8h6 OK err=3.9mm t=16s tilt=0

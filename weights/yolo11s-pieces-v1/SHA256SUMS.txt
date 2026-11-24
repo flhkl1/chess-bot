@@ -1,0 +1,2 @@
+8c1bb29b33aeadf35fe101abea97209c849018375100b15d6da8d13c17fc9087  yolo11s_detect_pieces.pt
+05c4b1a661fb58d108632e7264dccb61e1a8aef6b70240d115aac6e879dd6b47  yolo11s_pose2_board_corners.pt

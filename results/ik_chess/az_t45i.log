@@ -1,0 +1,13 @@
+/tmp/dibs-fdc580e1-job-1804/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1804/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+/tmp/dibs-fdc580e1-job-1804/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/dibs-fdc580e1-job-1804/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+resumed after ply 45
+46 Nd5 normal OK retries=0 err=0.4mm t=32.4s knocked=[] tilt=0 wall=25s
+47 Nxd5 capture OK retries=0 err=9.2mm t=22.0s knocked=[] tilt=15 wall=93s
+48 Bxd5 capture OK retries=0 err=0.9mm t=22.0s knocked=[] tilt=0 wall=121s
+49 Rd1 normal OK retries=0 err=8.7mm t=17.5s knocked=[] tilt=0 wall=251s
+50 Ne6 normal OK retries=0 err=1.9mm t=15.6s knocked=[] tilt=0 wall=277s
+51 Bxf8 capture OK retries=0 err=0.1mm t=22.8s knocked=[] tilt=0 wall=319s
+52 Rxf8 capture OK retries=0 err=6.1mm t=21.8s knocked=[] tilt=0 wall=359s
+plies ok 52 of 52 first-try ok 50 total sim time 1228 s

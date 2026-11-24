@@ -1,0 +1,30 @@
+[
+ {
+  "move": "e2e4",
+  "uci": "e2e4",
+  "raise_mm": 5.5,
+  "ok": false,
+  "phase": "tracking",
+  "why": "the tool tip is 28.5 mm off the planned path (limit 3.0 mm; joint lag 0.067 rad, backstop 0.25) for 5 ticks: arm frozen at the current pose",
+  "err_mm": NaN,
+  "sim_s": 2.0,
+  "wall_s": 32,
+  "knocked": [],
+  "max_tilt": null,
+  "motion": {}
+ },
+ {
+  "move": "e4d5",
+  "uci": "e4d5",
+  "raise_mm": 5.5,
+  "ok": true,
+  "phase": "",
+  "why": "",
+  "err_mm": 0.8099809656894839,
+  "sim_s": 19.6,
+  "wall_s": 36,
+  "knocked": [],
+  "max_tilt": 0.0,
+  "motion": {}
+ }
+]

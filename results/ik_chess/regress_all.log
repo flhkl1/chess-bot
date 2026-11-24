@@ -1,0 +1,8 @@
+== ply18 (to ply 21)
+19 Rd1 normal OK retries=1 err=7.6mm t=16.4s knocked=[] tilt=0 wall=69s
+20 Be7 normal OK retries=0 err=0.5mm t=17.3s knocked=[] tilt=0 wall=100s
+21 Qf5 normal OK retries=0 err=1.7mm t=18.4s knocked=[] tilt=0 wall=168s
+== ply25 (to ply 28)
+26 O-O castle OK retries=0 err=18.3mm t=42.3s knocked=[] tilt=0 wall=884s
+27 e5 normal OK retries=0 err=3.5mm t=15.9s knocked=[] tilt=0 wall=922s
+28 Nh5 normal OK retries=0 err=9.6mm t=17.7s knocked=[] tilt=0 wall=1025s

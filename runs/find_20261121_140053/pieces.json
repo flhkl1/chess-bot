@@ -1,0 +1,26 @@
+[
+ {
+  "square": "d6",
+  "piece": "rook",
+  "colour": "white",
+  "height_mm": 30.0,
+  "offset_mm": [
+   -11.6,
+   11.5
+  ],
+  "centre_mm": [
+   -22.3,
+   243.6
+  ],
+  "brightness": 252.0,
+  "margin": 0.81,
+  "scores": {
+   "pawn": 6.33,
+   "knight": 9.49,
+   "bishop": 7.44,
+   "rook": 5.52,
+   "queen": 14.27,
+   "king": 15.84
+  }
+ }
+]
