@@ -17,6 +17,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 TYPES = {"king": "K", "queen": "Q", "rook": "R", "bishop": "B", "knight": "N", "pawn": "P"}
+NEIGHBOUR_MOVE_MM = 2.0                   # a neighbour displaced by more than this during grasp, carry or release fails the trial
 OPEN_SQ = ("c4", "f4")                    # open squares on the queen side / king side of the 4th rank (nothing stands there at the start)
 
 
@@ -92,6 +93,7 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     from ik_chess.motion import Fail
     diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None)
     off0 = []
+    others0 = {n: np.array(w.pos(n)[:2]) for n in w.names if n != name}          # neighbours before the trial: a grip that sweeps one aside is a failed grip
 
     def hook(srv):
         if mo.held != name:
@@ -123,8 +125,12 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
             return False, f"{type(e).__name__}: {e}"[:160], mo_factory(), diag
     finally:
         w.clock.hooks.remove(hook)
+    moved = max([float(np.linalg.norm(np.array(w.pos(n)[:2]) - q)) for n, q in others0.items()] + [0.0])
+    diag["neighbour_move_mm"] = round(1000 * moved, 2)
     p = w.pos(name)
     L = w.L
+    if moved > NEIGHBOUR_MOVE_MM / 1000.0:
+        return False, f"a neighbour moved {1000 * moved:.1f} mm", mo, diag
     if L.square_of_xy(p[:2]) != dst_sq:
         return False, f"landed on {L.square_of_xy(p[:2])}, not {dst_sq}", mo, diag
     if w.tilt_deg(name) > 5.0 or abs(p[2] - L.board_top) > 0.003:
