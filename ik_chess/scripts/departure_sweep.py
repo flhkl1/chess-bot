@@ -14,13 +14,14 @@ os.environ.setdefault("MUJOCO_GL", "osmesa")
 def build(fen, raise_mm):
     import chess
     from ik_chess.geometry import layout_for
-    from real.wrist_housing import housing_geoms
+    from real.wrist_housing import housing_geoms, housing_mass
     setup = json.loads((ROOT / "calib/ik_real.json").read_text())["setup"]
     wg = housing_geoms(ROOT / "calib/wrist_hand_eye.json", setup["wrist_housing"])
+    wm = housing_mass(ROOT / "calib/wrist_hand_eye.json", setup["wrist_housing"])      # the camera + bracket + housing mass (35 g ESTIMATE); the sim gave it none before #cam-mass
     b = chess.Board(fen)
     L = layout_for(0.057, "long", border=0.025, robot_white=b.turn, piece_set="fide_c02")
     sx, sy = 0.3852, 0.160
-    L = L.with_(center=(0.3852, 0.488), yaw_deg=(180.0 if b.turn else 0.0), robots=((sx, sy - 0.0388, 0.0),), arm_raise=raise_mm * 1e-3, board_thick=0.020, wrist_geoms=wg, tray_gap=0.6,
+    L = L.with_(center=(0.3852, 0.488), yaw_deg=(180.0 if b.turn else 0.0), robots=((sx, sy - 0.0388, 0.0),), arm_raise=raise_mm * 1e-3, board_thick=0.020, wrist_geoms=wg, wrist_mass=wm, tray_gap=0.6,
                 clock_center=(0.6632, 0.3275), clock_yaw_deg=90.0, clock_size=(0.155, 0.060, 0.0833), button_dx=0.0455, button_protrude=0.005)
     return L, b
 
