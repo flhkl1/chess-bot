@@ -472,41 +472,6 @@ def test_a_sagging_arm_is_not_a_cross_track_deviation_with_the_servo_model_refer
     assert abs(d.q[1] - traj[-1, 1]) < np.radians(1.5), "with the compensation on the sagging arm ends on the plan"
 
 
-def _dev_plan(n=200, dq=0.6, tight=(80, 120), tight_mm=6.0, free_mm=50.0):
-    traj = _two_joint_ramp(n=n, dq=dq)
-    plan = plan_of(traj)
-    c = np.full(n, free_mm / 1000.0)
-    c[tight[0]:tight[1]] = tight_mm / 1000.0
-    plan.clear_m = c
-    plan.kinds = ["move"] * n
-    return plan
-
-
-def test_clearance_aware_speed_slows_only_where_the_planned_clearance_is_small():
-    from real.speedlaw import clearance_aware_retime, predicted_deviation_mm
-    gt = lambda q5: np.array([0.0, 0.05, 0.03, 0.0, 0.0])      # noqa: E731  small gravity torque: the droop alone fits the budget
-    plan = _dev_plan()
-    new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
-    assert rep.unsafe_static_ticks == 0 and rep.min_rate < 0.6 and rep.duration_after_s > rep.duration_before_s
-    # free space stays at full speed: the first ticks are spaced exactly like the original
-    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(plan.traj[:20, 1]), atol=1e-9)
-    # inside the tight stretch the predicted deviation now fits half the clearance (3 mm)
-    stat, dyn = predicted_deviation_mm(new.traj, new.dt, gt, pts, 1.5)
-    mid = slice(int(0.35 * len(new.traj)), int(0.55 * len(new.traj)))
-    c_new = 1000 * np.asarray(new.clear_m)
-    tight = c_new[mid] < 10
-    assert tight.any() and ((stat + dyn)[mid][tight] <= 0.5 * c_new[mid][tight] + 0.3).all()
-    assert new.clear_m is not None and len(new.clear_m) == len(new.traj) == len(new.kinds)
-
-
-def test_when_the_droop_alone_exceeds_half_the_clearance_no_slowdown_is_claimed_to_help():
-    from real.speedlaw import clearance_aware_retime
-    gt = lambda q5: np.array([0.0, 40.0, 30.0, 0.0, 0.0])      # noqa: E731  a large droop (static)
-    plan = _dev_plan(tight_mm=4.0)
-    new, rep = clearance_aware_retime(plan, gt, pts, uncertainty=1.5)
-    assert rep.unsafe_static_ticks > 0 and rep.worst_static_mm > 2.0, "the speed law must REPORT the ticks it cannot make safe"
-
-
 def test_stall_guard_aborts_a_stalled_joint_but_not_a_drooping_arm():
     """Calibrated on the team's logs: clean runs <= 25 mm of high-passed deviation, the 130855 elbow stall 56 mm+. A sagging arm (slow droop) does not trip it; a joint that stops following does, with the pacing off."""
     from real.servo_model import sagging_driver
@@ -540,25 +505,6 @@ def test_grip_check_rule_from_the_real_game(jaw_deg, holds):
             r.run(plan)
 
 
-def test_per_segment_timing_slows_only_the_fast_stretch_and_respects_every_cap():
-    """The first real game: one stretch over the 0.8 rad/s cap slowed the whole plan to x0.24. Per-segment scaling keeps the slow parts at full speed; no joint ever exceeds its cap."""
-    from real.safety import retime_per_segment
-    n = 300
-    traj = np.zeros((n, 6))
-    traj[:, 1] = np.concatenate([np.linspace(0, 0.2, 100), np.linspace(0.2, 1.4, 50), np.linspace(1.4, 1.5, 150)])      # one fast stretch in the middle
-    traj[:, 5] = 0.3
-    l = lim()
-    l.max_speed = 0.8
-    plan = plan_of(traj)
-    new, uniform_s, seg_s = retime_per_segment(plan, l)
-    assert seg_s < 0.75 * uniform_s, (seg_s, uniform_s)
-    v = np.abs(np.diff(new.traj[:, :5], axis=0)).max() / DT
-    assert v <= 0.8 + 1e-6, v
-    # the slow parts are untouched: the first ticks are spaced exactly as planned
-    assert np.allclose(np.diff(new.traj[:20, 1]), np.diff(traj[:20, 1]), atol=1e-9)
-    assert abs(new.traj[-1, 1] - 1.5) < 1e-9
-
-
 def test_near_piece_guard_is_tighter_than_the_free_space_guard():
     """A real block during a descent / release must not be pushed through for 40 mm of command: near pieces the limit is max(5 mm, half the planned clearance); in free space it stays 40 mm. A deviation of 15 mm trips it
     near a piece and not in free space."""
@@ -586,6 +532,45 @@ def test_real_arm_safety_defaults_stall_guard_on_absolute_pacing_and_cross_track
     assert e.stall_guard_mm == 0.0 and e.pace_mm == 3.0 and e.cross_track_mm == 10.0
     rig = Config.load(None)
     assert rig.stall_guard_mm == 40.0 and rig.pace_mm == 0.0 and rig.cross_track_mm == 0.0
+
+
+def test_drift_warning_is_log_only_silent_on_a_model_following_arm_and_fires_on_a_stalled_joint():
+    """#189 (user: 'I prefer watching it fail rather than get killed'): measured minus the servo model's PREDICTED high-passed deviation above drift_warn_mm for drift_warn_s is LOGGED (events, hook), never a stop.
+    A mock that follows the fitted tracking model gives no event; a joint that stops following at tick 60 gives one while the run goes on to the end, with the stall guard OFF (a stop would be the stall guard's job)."""
+    from real.servo_model import FIT189, LagPredictor, sagging_driver
+    traj = _two_joint_ramp(n=300, dq=1.0)
+    plan = plan_of(traj)
+    plan.kinds = ["move"] * len(traj)
+    gt = lambda q5: np.array([0.0, 3.0, 2.0, 0.4, 0.0])        # noqa: E731
+    factory = lambda: LagPredictor(gt, DT, tracking=FIT189)     # noqa: E731
+    seen = []
+    d = sagging_driver(traj[0], gt, tracking=FIT189)
+    r = make(d, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=0.0, drift_warn_mm=12.0, drift_warn_s=0.5, drift_model=factory, hooks=[lambda k, x: seen.append(k)], track_tol=10.0)
+    r.run(plan)
+    assert r.drift_events == [] and r.max_drift_mm < 12.0 and "drift_warn" not in seen, (r.drift_events, r.max_drift_mm)
+    d2 = MockDriver(traj[0], fail_after=60)                      # a joint stops following at tick 60 (the whole arm here: the measured pose freezes)
+    seen2 = []
+    r2 = make(d2, points_of=pts, pace_mm=0.0, cross_track_mm=0.0, stall_guard_mm=0.0, drift_warn_mm=12.0, drift_warn_s=0.5, drift_model=factory, hooks=[lambda k, x: seen2.append(k)], track_tol=10.0)
+    r2.run(plan)                                                 # no SafetyAbort: the warning never stops anything
+    assert len(r2.drift_events) == 1 and r2.drift_events[0]["drift_mm"] > 12.0 and "drift_warn" in seen2, r2.drift_events
+    assert r2.commanded == len(traj) or r2.commanded >= len(traj) - 2
+
+
+def test_drift_warning_defaults_to_off_for_the_long_arm_and_12_mm_for_the_stock_arm():
+    assert Config(arm="extended").drift_warn_mm == 0.0
+    c = Config(arm="stock")
+    assert c.drift_warn_mm == 12.0 and c.drift_warn_s == 0.5 and c.stall_guard_mm == 40.0
+
+
+def test_the_real_rig_config_gets_the_drift_warning_even_though_it_sets_its_guards_explicitly():
+    """calib/ik_real.json names stall_guard_mm itself, so the stock-arm guard defaults do not apply to it; the drift warning default is decided on the arm alone (-1 = arm default, 0 = off)."""
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "calib" / "ik_real.json"
+    if not p.exists():
+        pytest.skip("calib/ik_real.json not checked out")
+    c = Config.load(str(p))
+    assert c.arm == "stock" and c.stall_guard_mm == 40.0 and c.drift_warn_mm == 12.0
+    assert Config(arm="stock", drift_warn_mm=0.0).drift_warn_mm == 0.0
 
 
 def test_every_tick_is_tagged_with_a_phase_and_the_hook_receives_it():

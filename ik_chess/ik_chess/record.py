@@ -28,9 +28,9 @@ def video_codec_args(crf=18, encoder=None):
     return ["-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-preset", "veryfast"]
 
 
-def draw_caption(img, lines):
+def draw_caption(img, lines, height_ref=None):
     """Small caption (in place): font height 2 % of the frame, white fill, 1 px-wide dark outline ring, soft blurred drop shadow, no box."""
-    H = img.shape[0]
+    H = height_ref or img.shape[0]                      # `height_ref`: size the text for a frame of this height (e.g. labels on a tile of a larger canvas)
     font = cv2.FONT_HERSHEY_DUPLEX
     th = 0.02 * H
     scale = th / cv2.getTextSize("Hg", font, 1.0, 1)[0][1]
@@ -275,7 +275,7 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
 
 
 def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None,
-                 small_text=True, arm_colors=armcolors.DEFAULT, audio=True, music=True, effects=True, caption=None):
+                 small_text=True, arm_colors=armcolors.DEFAULT, audio=False, music=False, effects=False, caption=None):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
     `indices`: frames to render (time-lapse), default all. Defaults: small caption band (`small_text`), pearl/graphite arms (`arm_colors`, None = stock),
     soundtrack (`audio`; `music` = faint Chopin guitar bed, `effects` = event-driven sound effects; see ik_chess/audio/CREDITS.md)."""

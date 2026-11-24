@@ -113,3 +113,17 @@ def bystanders_undisturbed(tr, ctx):
     if r.max_tilt > ctx.gates.max_tilt_deg:
         out.append(Violation("bystanders_undisturbed", f"max piece tilt {r.max_tilt:.0f} deg", None, r.max_tilt))
     return out
+
+
+@invariant("housing_clearance")
+def housing_clearance_inv(tr, ctx):
+    """The wrist camera housing / bracket / hex-nut mount + module never within the clearance gate of a piece (handled ones included: the housing has no business touching the piece in the jaws),
+    the board, the clock or the arm's own links, on explicit mj_geomDistance (trace.housing_clearance): these geoms are contype 0 and invisible to MuJoCo contacts."""
+    h = np.array(tr.hclear, float)
+    if not len(h) or np.isnan(h).all():
+        return []
+    i = int(np.nanargmin(h))
+    ctx.metrics["min_housing_clear_mm"] = 1000 * float(h[i])
+    if h[i] >= ctx.gates.clear_gate:
+        return []
+    return [Violation("housing_clearance", f"camera housing {1000 * h[i]:.2f} mm from {tr.clear_who.get(('housing', i))}, below the {1000 * ctx.gates.clear_gate:.2f} mm gate", i, float(h[i]))]

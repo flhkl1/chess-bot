@@ -36,3 +36,7 @@ at most -38 dBFS.
 
 ## Python packages
 numpy, scipy and ffmpeg only (all already in the shared venv); nothing extra was installed.
+
+## Real recordings (real_highlights reels, 2026-11-21)
+- "Prelude in A Major" (Chopin, Op. 28 No. 7), solo guitar, performed by Mark Bodino, album "Classical Guitar Works". Licence: Creative Commons Attribution 3.0 (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/. Source: https://archive.org/details/pandacd-5135-classical-guitar-works (also Jamendo album 170782).
+- Other guitar Chopin found and NOT used: Ed Chang, "Chopin (Selections arranged for Acoustic Guitar)" (CC BY 3.0, https://archive.org/details/ChopinselectionsArrangedForAcousticGuitar): a SynthFont rendering of MIDI, not a recording.
