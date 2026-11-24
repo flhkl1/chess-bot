@@ -82,3 +82,4 @@ tests/test_reader2_calibrate.py   # 4
 tests/test_reader2_gallery.py   # 3
 tests/test_reader2_colour_v2.py   # 8
 tests/test_reader2_orientation.py   # 2
+tests/test_reader2_view_calibration.py   # 20
