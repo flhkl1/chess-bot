@@ -1245,7 +1245,7 @@ class Skills(Motion):
             raise Fail("home", "no ready pose")
 
     # ---- rail axis (#220): the carriage follows the work; moves only with the arm held still, at most RAIL_A with a piece in hand --------------------------------------------------------
-    RAIL_A, RAIL_V = 1.0, 0.5                                   # m/s2 and m/s of the carriage hop (docs/SIMUL_RAIL.md 6b: benign for the arm and the piece)
+    RAIL_A, RAIL_V = None, None                                 # override the carriage hop's m/s2 and m/s; None = the servo's own limits from the layout (rail_a_max, rail_v_max; the doc's 6b run used 1.0 / 0.5, benign for the arm and the piece)
 
     def _base_xy(self):
         x0, y0, yaw = self.w.L.robots[self.k]
@@ -1319,7 +1319,9 @@ class Skills(Motion):
         x0 = float(w.d.qpos[r["qadr"]])
         D = abs(x_t - x0)
         sgn = 1.0 if x_t >= x0 else -1.0
-        a, v = self.RAIL_A, self.RAIL_V
+        L = self.w.L
+        a = self.RAIL_A if self.RAIL_A is not None else L.rail_a_max
+        v = self.RAIL_V if self.RAIL_V is not None else L.rail_v_max
         ta = v / a
         if D < v * v / a:
             v = float(np.sqrt(D * a)); ta = v / a
