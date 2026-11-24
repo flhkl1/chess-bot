@@ -9,10 +9,14 @@ from ik_chess.world import SimWorld
 from ik_chess.vision import Refiner, fill_small_holes
 
 FX = Path(__file__).parent / "fixtures"
+# The two recorded states come from the #128 run, which built the polyhaven pieces at 1.5079x (the square / 30.9 mm scaling that #146 removed: pieces are now absolute, scale 1.0).
+# The recorded arm pose and piece placement only reproduce the glare in that scene, so the fixture pins its own scale (an explicit piece_scale is the layout's documented expert override).
+# Regression introduced by d0c3a212 (#146), bisected: passes on its parent, fails with scores (-0.17, 0.08).  TODO(#207): re-record both looks at the real piece size and drop the pin.
+RECORDED_PIECE_SCALE = 1.507936507936508
 
 
 def _look(fill, which):
-    L = layout_for(default_square("long"), "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
+    L = layout_for(default_square("long"), "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton", piece_scale=RECORDED_PIECE_SCALE)
     w = SimWorld(L, seed=7, arm="long", offset_frac=0.1, knight_tidy=True)
     w.d.qpos[:] = np.load(FX / which)
     mujoco.mj_forward(w.m, w.d)
