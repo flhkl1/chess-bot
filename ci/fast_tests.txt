@@ -55,3 +55,6 @@ ik_chess/tests/test_determinism.py              # 200
 ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
+ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, runner log)
+ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
+ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)

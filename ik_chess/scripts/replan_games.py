@@ -35,6 +35,9 @@ if cfg.hand_eye and not Path(cfg.hand_eye).exists():
 s = Session(cfg, load_model(str(tree / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None, sleep=lambda x: None)
 tw = s.twin
 tw.mo.clear_search = CLR_SEARCH
+if os.environ.get("CLR_HOUSING") == "1":                # experiment: the wrist housing steers EVERY check of the move (not only the clearance search)
+    from ik_chess.motion import MOUNT_REACH
+    tw.mo.cl.housing_veto = MOUNT_REACH
 w = tw.w
 m = w.m
 rb = w.meta["robots"][0]
