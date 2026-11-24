@@ -275,7 +275,7 @@ def lapse_indices(flags, step_normal=5.0, step_special=1.5):
 
 
 def render_trace(path, out, cam="threeq", size=(1920, 1080), inset="overhead", workers=4, crf=18, indices=None, fps=25, hq=True, interp=1, encoder=None,
-                 small_text=True, arm_colors=armcolors.DEFAULT, audio=True, music=True, effects=True, caption=None):
+                 small_text=True, arm_colors=armcolors.DEFAULT, audio=False, music=False, effects=False, caption=None):
     """Render a Trace .npz to an H.264 mp4 using `workers` processes (frame ranges) and concatenate.
     `indices`: frames to render (time-lapse), default all. Defaults: small caption band (`small_text`), pearl/graphite arms (`arm_colors`, None = stock),
     soundtrack (`audio`; `music` = faint Chopin guitar bed, `effects` = event-driven sound effects; see ik_chess/audio/CREDITS.md)."""

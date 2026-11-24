@@ -3,7 +3,7 @@ usage: python scripts/real_highlights.py SPEC.json OUT.mp4
 SPEC = {"segments": [{"src": path, "t0": s, "t1": s, "speed": 2, "lines": ["caption 1", "caption 2"], "events": path-to-events.jsonl-or-null, "t_run0": video seconds of run time 0}, ...],
         "title": ["line", ...], "end": ["line", ...]}
 Look: 1080p 25 fps CRF 18, small outlined captions (2 % of the height) top left, a blur over the printed book/label region of the overhead view.
-Audio (the recordings have none): faint public-domain guitar bed (ik_chess.audio) + synthetic clack at human moves + 'no' cue at robot aborts, mastered to -1.5 dBTP."""
+Audio (OFF by default; the recordings have none; spec "audio": true turns it on): faint public-domain guitar bed (ik_chess.audio) + synthetic clack at human moves + 'no' cue at robot aborts, mastered to -1.5 dBTP."""
 import json, os, shutil, subprocess, sys, tempfile
 
 import numpy as np
@@ -91,6 +91,10 @@ try:
     silent = os.path.join(tmp, "silent.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
     T = t_out
+    if not spec.get("audio", False):                                # SILENT by default (user rule: demo videos have no music and no sound effects); spec "audio": true adds the bed and cues below
+        shutil.copy(silent, out)
+        print("wrote", out, round(T, 1), "s (silent)")
+        raise SystemExit(0)
     n = int(T * sfx.SR)
     fx = np.zeros((n + sfx.SR, 2))
     if not spec.get("sfx", True):
