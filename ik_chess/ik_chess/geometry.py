@@ -127,6 +127,11 @@ def _rot2(deg):
     return np.array([[c, -s], [s, c]])
 
 
+def _rig():
+    from . import wristrig
+    return wristrig
+
+
 @dataclass(frozen=True)
 class Layout:
     """Everything in WORLD metres. Robot k stands at robots[k] = (x, y, yaw_deg), faces +Y rotated by yaw, with the pan
@@ -154,9 +159,9 @@ class Layout:
     tray_sides: tuple = (-1, 1)        # which sides of the board get a tray (robot 0's -X / +X); (-1,) = left only
     human_keeps_captures: bool = False # a person plays against the robot and keeps the robot's pieces they capture:
                                        # those are not in the robot's tray (its slots hold only what it captured)
-    wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
+    wrist_geoms: tuple = field(default_factory=lambda: _rig().geoms())   # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
-    wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
+    wrist_mass: tuple = field(default_factory=lambda: _rig().mass())   # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); DEFAULT = Jack's measured camera (wristrig.py, calib/); () = none, an explicit A/B opt-out
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
