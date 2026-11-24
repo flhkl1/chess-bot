@@ -77,7 +77,12 @@ def _restore_flag():
 def test_king_in_the_corridor_lifts_high_and_an_empty_corridor_stays_low():
     hi, r_hi = _carry_of("4k3/8/8/8/8/8/8/1NK5 w - - 0 1", "b1d2")          # king c1 beside the knight's path
     lo, r_lo = _carry_of("4k3/8/8/8/8/8/8/1N2K3 w - - 0 1", "b1d2")         # king e1: nothing on the corridor
-    assert hi["corridor_piece"] is not None and hi["corridor_h_mm"] >= 80, hi
+    # the corridor height is the REAL height of the king on it: the set's absolute size (polyhaven_staunton king 63.0 mm after #146: pieces no longer scale with the board), not the 95 mm / 80 mm of the scaled king
+    # this assertion was written against (#204). The physical requirement is that the carried piece clears it, which the no-touch assertions below check on the executed stream.
+    from ik_chess.geometry import layout_for
+    king_mm = 1000.0 * layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton").piece_height("king")
+    assert hi["corridor_piece"] is not None and abs(hi["corridor_h_mm"] - king_mm) < 0.5 and king_mm > 55.0, (hi, king_mm)
+    assert hi["rungs_mm"][0] >= king_mm + 10.0, hi          # the lowest carry rung offered clears the king by more than CARRY_MARGIN (10 mm), TCP height above the board
     assert lo["corridor_piece"] is None, lo
     assert hi["peak_tcp_mm"] >= lo["peak_tcp_mm"] + 30, (hi, lo)
     assert not any(v > 0 for v in r_hi.touches.values()) and not any(v > 0 for v in r_lo.touches.values())
