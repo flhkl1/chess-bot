@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """Local labelling server. Usage: server.py [queue.jsonl] [answers.jsonl] [--port 8765]"""
-import json, sys, time, threading, re
+import hashlib, json, sys, time, threading, re
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -25,6 +25,8 @@ class State:
                     self._apply(json.loads(l))
         self.lock = threading.Lock()
         self.cache = {}
+        # per-queue token: queues reuse qids (lr00_00 ...), so image URLs and answers must carry it or a cached crop / stale tab of another queue is taken for this one
+        qp = self.qpath.resolve(); self.v = hashlib.sha1(f"{qp}|{qp.stat().st_mtime_ns}|{qp.stat().st_size}".encode()).hexdigest()[:8]
 
     def _apply(self, a):
         if a.get("answer") is None:
@@ -32,17 +34,49 @@ class State:
         else:
             self.answers[a["qid"]] = a
 
-    def answer(self, qid, ans):
+    def answer(self, qid, ans, mode=None):
         if qid not in self.by_qid:
             raise KeyError(qid)
         if ans is not None and ans not in ("cant", "bad") and not (isinstance(ans, int) and 0 <= ans <= 12):
             raise ValueError(ans)
         rec = {"qid": qid, "answer": ans, "ts": time.time()}
+        if mode:
+            rec["mode"] = mode  # e.g. "accept_all": human accepted every model guess of the board in one action
         with self.lock:
             self.apath.parent.mkdir(parents=True, exist_ok=True)
             with open(self.apath, "a") as f:
                 f.write(json.dumps(rec) + "\n")
             self._apply(rec)
+
+    NAMES = {"quad": "Quadruple check", "lr": "LeRobot batch 1", "cc12": "Wikimedia Commons batch 1", "nlc": "LaCrosse batch", "lr2": "LeRobot batch 2", "cc2": "Wikimedia Commons batch 2",
+             "review1": "Review: your labels vs the model", "triple": "Triple check", "review2": "Review of the new reader"}
+
+    def summary(self):
+        a = self.answers; ts = sorted(x["ts"] for x in a.values()); total = len(self.items)
+        work = sum(min(b - c, 120) for c, b in zip(ts, ts[1:]))  # gaps over 2 minutes are breaks
+        key = self.qpath.parent.name.replace("queue_", "")
+        out = dict(done=bool(total) and len(a) == total, name=self.NAMES.get(key, key), squares=total, boards=len({i["image"] for i in self.items}), answered=len(a),
+                   elapsed_s=(ts[-1] - ts[0]) if ts else 0, working_s=work, cant=sum(1 for x in a.values() if x["answer"] == "cant"), bad=sum(1 for x in a.values() if x["answer"] == "bad"))
+        rv = {"confirmed": 0, "changed": 0}
+        if any("user_label" in i for i in self.items):
+            for i in self.items:
+                x = a.get(i["qid"])
+                if x and isinstance(x["answer"], int): rv["confirmed" if x["answer"] == i["user_label"] else "changed"] += 1
+            out["review"] = rv
+        elif any("first_label" in i for i in self.items):
+            rv = {"kept_2nd": 0, "back_to_1st": 0, "other": 0}
+            for i in self.items:
+                x = a.get(i["qid"])
+                if x and isinstance(x["answer"], int): rv["kept_2nd" if x["answer"] == i.get("second") else "back_to_1st" if x["answer"] == i["first_label"] else "other"] += 1
+            out["review"] = rv
+        tot = dict(boards=0, pieces=0, queens=0, kings=0, bishops=0)
+        for f in sorted((ROOT / "dataset/manifests").glob("*_human_labelled.jsonl")):
+            for l in f.read_text().splitlines():
+                if l.strip():
+                    lab = json.loads(l)["labels"]; tot["boards"] += 1; tot["pieces"] += sum(1 for v in lab if v > 0)
+                    tot["queens"] += sum(1 for v in lab if v in (5, 11)); tot["kings"] += sum(1 for v in lab if v in (6, 12)); tot["bishops"] += sum(1 for v in lab if v in (3, 9))
+        out["totals"] = tot
+        return out
 
     def stats(self):
         c = {}
@@ -168,14 +202,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send((HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
             elif u.path == "/stats":
                 self.sendj(st.stats())
+            elif u.path == "/api/summary":
+                self.sendj(st.summary())
             elif u.path == "/api/queue":
-                self.sendj([dict(it, labels=None, corners=None, guesses=dedup(it.get("guesses")), ans=st.answers.get(it["qid"]))
+                self.sendj([dict(it, labels=None, corners=None, guesses=dedup(it.get("guesses")), ans=st.answers.get(it["qid"]), v=st.v)
                             for it in st.items])
             else:
                 m = re.fullmatch(r"/(crop|frame)/(.+)\.jpg", u.path)
                 it = m and st.by_qid.get(m.group(2))
                 if not it:
                     return self.send(b"not found", "text/plain", 404)
+                if parse_qs(u.query).get("v", [""])[0] != st.v:  # a page from before a restart/switch has old JS: never show it a plausible square
+                    return self.send(b"stale page: reload", "text/plain", 409)
                 fn = render_crop if m.group(1) == "crop" else render_frame
                 self.send(jpg(fn(st, it)), "image/jpeg")
         except Exception as e:
@@ -186,7 +224,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(b"not found", "text/plain", 404)
         try:
             d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            self.st.answer(d["qid"], d.get("answer"))
+            if d.get("v") != self.st.v:
+                return self.send(b"stale page: reload (answer belongs to another queue)", "text/plain", 409)
+            self.st.answer(d["qid"], d.get("answer"), d.get("mode"))
             self.sendj(self.st.stats())
         except Exception as e:
             self.send(repr(e).encode(), "text/plain", 400)

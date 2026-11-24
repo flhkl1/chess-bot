@@ -22,6 +22,10 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
+# solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
+# surf_* tiles (board-surface) take the same numbers.
+BOARD_CONTACT = dict(solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.0005, 0.5, 2.0])
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
@@ -302,7 +306,16 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             q_base = np.zeros(4)
             mujoco.mju_mat2Quat(q_base, Rb.flatten())
             q_base = [float(v) for v in q_base]
-        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
+        if L.rail_axis and k == 0:               # carriage on a slide joint (simul rail, #220): the arm base is a child of the carriage body, a stiff position actuator holds / moves it
+            ax, ay, lo, hi = L.rail_axis
+            car = W.add_body(name=f"r{k}_carriage", pos=[rx, ry, L.arm_raise])
+            car.mass, car.inertia, car.explicitinertial = 3.0, [0.02, 0.02, 0.02], 1
+            car.add_joint(name=f"r{k}_rail", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[ax, ay, 0.0], range=[lo, hi], damping=20.0)
+            spec.add_actuator(name=f"r{k}_rail_act", target=f"r{k}_rail", trntype=mujoco.mjtTrn.mjTRN_JOINT, gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[4.0e4] + [0.0] * 9,
+                              biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0.0, -4.0e4, -400.0] + [0.0] * 7, ctrllimited=0)
+            fr = car.add_frame(pos=[0, 0, 0], quat=q_base)
+        else:
+            fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
     W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
@@ -314,7 +327,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.add_material(name="m_dark", rgba=st["dark"])
     bb = W.add_body(name="board", pos=[L.center[0], L.center[1], 0], quat=_quat_z(np.deg2rad(L.yaw_deg)))
     bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, L.board_thick / 2],
-                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001])
+                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     if L.border_lip > 0 and L.border > 0:        # raised border: four strips around the playing area (collide with jaws/arm)
         lip, bd, hp = L.border_lip, L.border, 4 * L.square
         for nm, sz, ps in (("l", [bd / 2, half, lip / 2], [-(hp + bd / 2), 0, L.board_thick + lip / 2]),
@@ -322,7 +335,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            ("n", [hp, bd / 2, lip / 2], [0, -(hp + bd / 2), L.board_thick + lip / 2]),
                            ("f", [hp, bd / 2, lip / 2], [0, hp + bd / 2, L.board_thick + lip / 2])):
             bb.add_geom(name=f"lip_{nm}", type=mujoco.mjtGeom.mjGEOM_BOX, size=sz, pos=ps, material="m_slab", priority=1,
-                        friction=[0.6, 0.005, 0.0001])
+                        friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for col in range(8):
         for row in range(8):
             f, r = 7 - col, 7 - row
@@ -336,11 +349,17 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
     for i, (cx, cy, hx, hy) in enumerate(L.tray_rects()):
         W.add_geom(name=f"tray{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, L.board_thick / 2],
-                   pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
+                   pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for k in range(len(L.robots)):
         for idx, p in enumerate(L.tray_slots(k)):
             W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],
                        pos=[p[0], p[1], L.board_thick + 0.0003], material="m_slot", contype=0, conaffinity=0)
+    # ---- extra fixed obstacles (Layout.extra_statics) ------------------------------------------
+    for i, (shape, cx_, cy_, z0_, hx_, hy_, hz_) in enumerate(L.extra_statics):
+        if shape == "cyl":
+            W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[hx_, hz_ / 2, 0], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
+        else:
+            W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
     # ---- clock ---------------------------------------------------------------------------------
     cx, cy = L.clock_center
     sx, sy, sz = L.clock_size
@@ -445,6 +464,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            act=[model.actuator(pf + n).id for n in names],
                            gbody=model.body(pf + "gripper").id, jbody=model.body(pf + "moving_jaw_so101_v1").id,
                            site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
-                           shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist"))
+                           shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist",
+                           rail=(dict(qadr=model.joint(pf + "rail").qposadr[0], vadr=model.joint(pf + "rail").dofadr[0], act=model.actuator(pf + "rail_act").id, axis=(float(L.rail_axis[0]), float(L.rail_axis[1])),
+                                      lo=float(L.rail_axis[2]), hi=float(L.rail_axis[3])) if (L.rail_axis and k == 0) else None)))
     meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta

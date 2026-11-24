@@ -1,0 +1,302 @@
+[
+ {
+  "ply": 4,
+  "piece": "b_P_3",
+  "f0": 657,
+  "f1": 686,
+  "mm": 3.07,
+  "cls": "b",
+  "why": "re-centre of b_P_3 ('re-centre d5') grasped at frame 686",
+  "san": "d5"
+ },
+ {
+  "ply": 6,
+  "piece": "b_Q_0",
+  "f0": 1215,
+  "f1": 1244,
+  "mm": 6.61,
+  "cls": "b",
+  "why": "re-centre of b_Q_0 ('re-centre d5') grasped at frame 1244",
+  "san": "Qxd5"
+ },
+ {
+  "ply": 7,
+  "piece": "w_P_3",
+  "f0": 1467,
+  "f1": 1496,
+  "mm": 4.39,
+  "cls": "b",
+  "why": "re-centre of w_P_3 ('re-centre d4') grasped at frame 1496",
+  "san": "d4"
+ },
+ {
+  "ply": 12,
+  "piece": "b_P_4",
+  "f0": 2491,
+  "f1": 2521,
+  "mm": 3.39,
+  "cls": "b",
+  "why": "re-centre of b_P_4 ('re-centre e6') grasped at frame 2521",
+  "san": "e6"
+ },
+ {
+  "ply": 15,
+  "piece": "w_P_3",
+  "f0": 3198,
+  "f1": 3228,
+  "mm": 2.78,
+  "cls": "b",
+  "why": "re-centre of w_P_3 ('re-centre c5') grasped at frame 3228",
+  "san": "dxc5"
+ },
+ {
+  "ply": 16,
+  "piece": "b_Q_0",
+  "f0": 3530,
+  "f1": 3558,
+  "mm": 6.0,
+  "cls": "b",
+  "why": "re-centre of b_Q_0 ('re-centre d1') grasped at frame 3558",
+  "san": "Qxd1+"
+ },
+ {
+  "ply": 19,
+  "piece": "w_K_0",
+  "f0": 4270,
+  "f1": 4361,
+  "mm": 5.22,
+  "cls": "b",
+  "why": "re-centre of w_K_0 ('re-centre g1') grasped at frame 4361",
+  "san": "O-O"
+ },
+ {
+  "ply": 19,
+  "piece": "w_R_1",
+  "f0": 4326,
+  "f1": 4435,
+  "mm": 1.19,
+  "cls": "b",
+  "why": "re-centre of w_R_1 ('re-centre f1') grasped at frame 4435",
+  "san": "O-O"
+ },
+ {
+  "ply": 19,
+  "piece": "w_K_0",
+  "f0": 4396,
+  "f1": 4494,
+  "mm": 5.0,
+  "cls": "b",
+  "why": "re-centre of w_K_0 ('re-centre g1') grasped at frame 4494",
+  "san": "O-O"
+ },
+ {
+  "ply": 19,
+  "piece": "w_K_0",
+  "f0": 4529,
+  "f1": 4567,
+  "mm": 5.57,
+  "cls": "b",
+  "why": "re-centre of w_K_0 ('re-centre g1') grasped at frame 4567",
+  "san": "O-O"
+ },
+ {
+  "ply": 24,
+  "piece": "b_R_0",
+  "f0": 5766,
+  "f1": 5800,
+  "mm": 1.74,
+  "cls": "b",
+  "why": "re-centre of b_R_0 ('re-centre d8') grasped at frame 5800",
+  "san": "Rd8"
+ },
+ {
+  "ply": 25,
+  "piece": "w_P_7",
+  "f0": 6008,
+  "f1": 6037,
+  "mm": 3.18,
+  "cls": "b",
+  "why": "re-centre of w_P_7 ('re-centre h3') grasped at frame 6037",
+  "san": "h3"
+ },
+ {
+  "ply": 27,
+  "piece": "w_P_1",
+  "f0": 6459,
+  "f1": 6492,
+  "mm": 4.04,
+  "cls": "b",
+  "why": "re-centre of w_P_1 ('re-centre b4') grasped at frame 6492",
+  "san": "b4"
+ },
+ {
+  "ply": 30,
+  "piece": "b_K_0",
+  "f0": 7146,
+  "f1": 7321,
+  "mm": 1.2,
+  "cls": "c",
+  "why": "window ends at the end of the ply",
+  "san": "O-O"
+ },
+ {
+  "ply": 32,
+  "piece": "b_P_1",
+  "f0": 7785,
+  "f1": 7814,
+  "mm": 2.56,
+  "cls": "b",
+  "why": "re-centre of b_P_1 ('re-centre c6') grasped at frame 7814",
+  "san": "bxc6"
+ },
+ {
+  "ply": 34,
+  "piece": "b_P_1",
+  "f0": 8241,
+  "f1": 8273,
+  "mm": 5.53,
+  "cls": "b",
+  "why": "re-centre of b_P_1 ('re-centre c5') grasped at frame 8273",
+  "san": "c5"
+ },
+ {
+  "ply": 37,
+  "piece": "w_P_1",
+  "f0": 9034,
+  "f1": 9066,
+  "mm": 3.49,
+  "cls": "b",
+  "why": "re-centre of w_P_1 ('re-centre b5') grasped at frame 9066",
+  "san": "b5"
+ },
+ {
+  "ply": 38,
+  "piece": "b_R_0",
+  "f0": 9269,
+  "f1": 9305,
+  "mm": 1.73,
+  "cls": "b",
+  "why": "re-centre of b_R_0 ('re-centre b8') grasped at frame 9305",
+  "san": "Rb8"
+ },
+ {
+  "ply": 40,
+  "piece": "b_P_6",
+  "f0": 9723,
+  "f1": 9757,
+  "mm": 5.19,
+  "cls": "b",
+  "why": "re-centre of b_P_6 ('re-centre g6') grasped at frame 9757",
+  "san": "g6"
+ },
+ {
+  "ply": 42,
+  "piece": "b_P_7",
+  "f0": 10151,
+  "f1": 10186,
+  "mm": 3.66,
+  "cls": "b",
+  "why": "re-centre of b_P_7 ('re-centre h6') grasped at frame 10186",
+  "san": "h6"
+ },
+ {
+  "ply": 45,
+  "piece": "w_K_0",
+  "f0": 10828,
+  "f1": 10858,
+  "mm": 1.2,
+  "cls": "b",
+  "why": "re-centre of w_K_0 ('re-centre f1') grasped at frame 10858",
+  "san": "Kf1"
+ },
+ {
+  "ply": 45,
+  "piece": "w_K_0",
+  "f0": 10885,
+  "f1": 10915,
+  "mm": 1.09,
+  "cls": "b",
+  "why": "re-centre of w_K_0 ('re-centre f1') grasped at frame 10915",
+  "san": "Kf1"
+ },
+ {
+  "ply": 45,
+  "piece": "w_K_0",
+  "f0": 10940,
+  "f1": 11189,
+  "mm": 1.56,
+  "cls": "c",
+  "why": "window ends at the end of the ply",
+  "san": "Kf1"
+ },
+ {
+  "ply": 46,
+  "piece": "b_N_1",
+  "f0": 11281,
+  "f1": 11315,
+  "mm": 8.19,
+  "cls": "b",
+  "why": "re-centre of b_N_1 ('re-centre e6') grasped at frame 11315",
+  "san": "Ne6"
+ },
+ {
+  "ply": 47,
+  "piece": "w_R_1",
+  "f0": 11545,
+  "f1": 11576,
+  "mm": 1.48,
+  "cls": "b",
+  "why": "re-centre of w_R_1 ('re-centre d7') grasped at frame 11576",
+  "san": "Rd7"
+ },
+ {
+  "ply": 49,
+  "piece": "w_R_0",
+  "f0": 11993,
+  "f1": 12026,
+  "mm": 1.42,
+  "cls": "b",
+  "why": "re-centre of w_R_0 ('re-centre d1') grasped at frame 12026",
+  "san": "Rad1"
+ },
+ {
+  "ply": 50,
+  "piece": "b_R_1",
+  "f0": 12242,
+  "f1": 12278,
+  "mm": 1.41,
+  "cls": "b",
+  "why": "re-centre of b_R_1 ('re-centre b8') grasped at frame 12278",
+  "san": "Rfb8"
+ },
+ {
+  "ply": 53,
+  "piece": "w_R_0",
+  "f0": 12946,
+  "f1": 12977,
+  "mm": 2.09,
+  "cls": "b",
+  "why": "re-centre of w_R_0 ('re-centre d6') grasped at frame 12977",
+  "san": "R1d6"
+ },
+ {
+  "ply": 56,
+  "piece": "w_N_0",
+  "f0": 13602,
+  "f1": 13889,
+  "mm": 2.57,
+  "cls": "c",
+  "why": "window ends at the end of the ply",
+  "san": "fxg6"
+ },
+ {
+  "ply": 56,
+  "piece": "b_P_5",
+  "f0": 13666,
+  "f1": 13700,
+  "mm": 3.86,
+  "cls": "b",
+  "why": "re-centre of b_P_5 ('re-centre g6') grasped at frame 13700",
+  "san": "fxg6"
+ }
+]

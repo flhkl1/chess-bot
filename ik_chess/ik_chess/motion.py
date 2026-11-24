@@ -527,7 +527,7 @@ class Motion:
         L = self.w.L
         x0, y0, yaw = L.robots[self.k]
         c, s = np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw))
-        d = np.asarray(xy[:2], float) - L.robot_pan_axis(self.k)
+        d = np.asarray(xy[:2], float) - self.kin.pan_xy               # follows the carriage (simul rail)
         lx, ly = c * d[0] + s * d[1], -s * d[0] + c * d[1]
         return -np.arctan2(lx, ly)
 
@@ -806,7 +806,7 @@ class Motion:
         for q in qs6:
             p = self.kin.fk(q[:5])[0]
             # slow only near the work area (ahead of the base), not while folding back toward home
-            near_work = (p[:2] - np.array([x0, y0])) @ fwd > 0.085
+            near_work = (p[:2] - self._base_xy()) @ fwd > 0.085
             self._pq.append(np.asarray(q, float))
             self._pc.append(SLOW_FRAC if (p[2] < z_slow and near_work) else 1.0)
         if not defer:
@@ -1305,16 +1305,25 @@ SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP hei
 
 class Skills(Motion):
     def ready_pose(self):
-        """Hover pose above the board's near side (IK-valid, clear of everything): home <-> board transits go through it."""
-        if getattr(self, "_ready", None) is None:
+        """Hover pose above the board's near side (IK-valid, clear of everything): home <-> board transits go through it. With a rail axis the hover point is the board-centre line at the carriage's
+        current stop (the board centre projected onto the stop's cross line), cached per stop."""
+        cache = self.__dict__.setdefault("_ready_cache", {})
+        key = round(float(self.kin.rail_x), 3)
+        if key in cache:
+            self._ready = cache[key]
+            return self._ready
+        if True:
             L = self.w.L
             x0, y0, yaw = L.robots[self.k]
             fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
-            pan = L.robot_pan_axis(self.k)
+            pan = self.kin.pan_xy
             kh = L.tallest        # hover above the tallest piece (the real one)
+            c = np.asarray(L.center, float)
+            if self.rb.get("rail"):
+                ax = np.asarray(self.rb["rail"]["axis"], float)
+                c = c - ax * float((c - pan) @ ax)                          # the stop faces this point of the board's centre line
             for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.board_top + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
                                                 (0.0, 0.03, -0.03, 0.06, -0.06)):      # prefer an upright hover, then high, then central
-                c = np.asarray(L.center, float)
                 p = np.array([c[0] + fwd[0] * d, c[1] + fwd[1] * d, z])      # above the board centre
                 for seed in (HOME_Q[:5], np.array([0.0, -0.3, 0.9, 1.0, 0.0]), np.array([0.0, 0.2, 0.6, 1.0, 0.0])):
                     for yw in (np.arctan2(fwd[1], fwd[0]), np.arctan2(fwd[1], fwd[0]) + np.pi / 2):
@@ -1322,11 +1331,111 @@ class Skills(Motion):
                         if e < 1e-3 and te < 3 and abs(he) < 0.1:
                             q6 = np.append(q5, 0.3)
                             if self.cl.min_dist(q6) > 0.008:
-                                self._ready = q6
+                                self._ready = cache[key] = q6
                                 self.log(f"ready pose z={z:.3f} d={d} tilt={tilt}")
                                 return self._ready
             raise Fail("home", "no ready pose")
-        return self._ready
+
+    # ---- rail axis (#220): the carriage follows the work; moves only with the arm held still, at most RAIL_A with a piece in hand --------------------------------------------------------
+    RAIL_A, RAIL_V = 1.0, 0.5                                   # m/s2 and m/s of the carriage hop (docs/SIMUL_RAIL.md 6b: benign for the arm and the piece)
+
+    def _base_xy(self):
+        x0, y0, yaw = self.w.L.robots[self.k]
+        r = self.rb.get("rail")
+        return np.array([x0, y0]) + (self.kin.rail_x * np.asarray(r["axis"], float) if r else 0.0)
+
+    def rail_target(self, xy):
+        """Carriage position (m along the rail) that puts the pan axis abreast of world point xy (the square faces the arm straight on), clipped to the travel."""
+        r = self.rb.get("rail")
+        if not r:
+            return None
+        x = float((np.asarray(xy[:2], float) - self.kin.pan0) @ np.asarray(r["axis"], float))
+        return float(np.clip(x, r["lo"], r["hi"]))
+
+    def rail_to(self, xy):
+        """Move the carriage so that world point xy is abreast of the arm (no-op without a rail or when already there). Flushes the queued path first; the arm holds its commanded pose during the hop."""
+        x_t = self.rail_target(xy)
+        if x_t is None or abs(x_t - self.kin.rail_x) < 0.002:
+            return
+        self.flush()
+        if self.held is not None:
+            self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
+        self._rail_hop(x_t)
+
+    def _lift_held(self, x_t):
+        """Raise the held piece (gripper closed) until its BASE clears every piece the hop would sweep it over, then the carriage can hop. Only the pieces within reach of the hop segment count (not the
+        tallest on the board): the TCP of a long arm at this reach cannot rise much, and needs not to. The lift is an IK continuation from the current pose with the approach tilt allowed to drift
+        (leaning wrist), as the carry arcs do. Refuses (Fail) when the reachable lift is below what the swept pieces need."""
+        q = self.q_now()
+        tcp = self.kin.fk(q[:5])[0]
+        ax = np.asarray(self.w.L.rail_axis[:2], float)
+        ax = ax / np.linalg.norm(ax)
+        end = tcp[:2] + ax * (x_t - self.kin.rail_x)
+        seg = end - tcp[:2]
+        L2 = float(seg @ seg) + 1e-12
+        r_h = max(self.spec(self.held)[2], 0.022)
+        top_need, who = self.w.L.board_top, None
+        for n in self.w.names:
+            if n == self.held:
+                continue
+            pn = np.asarray(self.w.pos(n), float)
+            if pn[2] > self.w.L.board_top + 0.03 or pn[2] < self.w.L.board_top - 0.03:
+                continue                                        # in a tray, in the air or fallen elsewhere
+            t = float(np.clip((pn[:2] - tcp[:2]) @ seg / L2, 0.0, 1.0))
+            d = float(np.linalg.norm(pn[:2] - (tcp[:2] + t * seg)))
+            if d < r_h + max(self.spec(n)[2], 0.022) + 0.010:
+                h = self.w.L.board_top + self.spec(n)[3]
+                if h > top_need:
+                    top_need, who = h, n
+        zt = top_need + 0.012 + self.spec(self.held)[1]         # TCP height: swept top + margin + (TCP above the held piece's base)
+        if tcp[2] >= zt - 0.002:
+            return
+        tilt_e, yaw_e = self.kin.tilt_yaw_deg(q[:5])
+        qs, zh = None, zt
+        while zh > tcp[2] + 0.004 and qs is None:                    # continuation upward from the CURRENT pose; the highest reachable height at or below the need
+            pts = self.line([tcp[0], tcp[1], float(tcp[2])], [tcp[0], tcp[1], zh])
+            n_ = len(pts)
+            qs = self.ik_path(pts, [yaw_e] * n_, [tilt_e] * n_, q[:5], adapt=True)
+            if qs is None:
+                zh -= 0.012
+        if qs is None or zh < zt - 0.006:
+            got = (zh - self.w.L.board_top) * 1000 if qs is not None else (tcp[2] - self.w.L.board_top) * 1000
+            raise Fail("carry", f"carriage hop: the held piece can reach {got:.0f} mm (TCP above the board), {(zt - self.w.L.board_top) * 1000:.0f} mm needed to clear {who}")
+        self.log(f"rail hop: lifted the held piece to TCP {(zh - self.w.L.board_top) * 1000:.0f} mm above the board (needed {(zt - self.w.L.board_top) * 1000:.0f}, over {who})")
+        self._go(self.with_g(qs[1:], q[5]))
+        self.flush()
+
+    def _rail_hop(self, x_t):
+        srv, w = self.srv, self.w
+        r = self.rb["rail"]
+        x0 = float(w.d.qpos[r["qadr"]])
+        D = abs(x_t - x0)
+        sgn = 1.0 if x_t >= x0 else -1.0
+        a, v = self.RAIL_A, self.RAIL_V
+        ta = v / a
+        if D < v * v / a:
+            v = float(np.sqrt(D * a)); ta = v / a
+        tc = max(D / v - ta, 0.0)
+        T = 2 * ta + tc
+        q_hold = (srv.q_cmd if srv.q_cmd is not None else srv.q()).copy()
+        n = int(np.ceil(T / srv.dt))
+        for i in range(1, n + 1):
+            t = i * srv.dt
+            if t < ta:
+                s_ = 0.5 * a * t * t
+            elif t < ta + tc:
+                s_ = 0.5 * a * ta * ta + v * (t - ta)
+            else:
+                u_ = max(T - t, 0.0)
+                s_ = D - 0.5 * a * u_ * u_
+            w.d.ctrl[r["act"]] = x0 + sgn * min(s_, D)
+            srv.tick(q_hold)
+        w.d.ctrl[r["act"]] = x_t
+        for _ in range(15):
+            srv.tick(q_hold)
+        w.kins[self.k].set_rail(float(w.d.qpos[r["qadr"]]))
+        self._ev("rail")
+        self.log(f"rail: carriage {x0:+.3f} -> {x_t:+.3f} m in {T:.2f} s (held={self.held})")
 
     def _joint_path(self, a, b, n_per_rad=14):
         n = max(2, int(np.ceil(np.abs(b[:5] - a[:5]).max() * n_per_rad)))
@@ -1464,6 +1573,7 @@ class Skills(Motion):
         w = self.w
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
+        self.rail_to(c_xy)
         self.focus = name
         self._kind = "approach"
         self.leave_home(lazy=LAZY_HOME)
@@ -1903,6 +2013,7 @@ class Skills(Motion):
         w = self.w
         name = self.held
         assert name is not None
+        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
         plan = self.plan_place(target_xy, self.q_now()[:5])
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
@@ -2056,6 +2167,7 @@ def _press(self, xy, who):
     """Press the clock button `who` ('w'/'b') with the closed gripper: vertical descent with button-depth feedback."""
     w, L = self.w, self.w.L
     closed = -0.17
+    self.rail_to(xy)
     self.leave_home()
     zt = L.button_top
     # approach column: TCP z from above the button down to where the fingertip (about 6 mm below the TCP) presses it
@@ -2089,19 +2201,26 @@ def _press(self, xy, who):
     self._kind = "press"
     srv = self.srv
     q_prev = srv.q_cmd.copy()
-    for q in qs[k_touch + 1:]:           # press: slow joint-space ramps with button-depth feedback
+    done, i_last = False, k_touch
+    for i_q, q in enumerate(qs[k_touch + 1:], k_touch + 1):           # press: slow joint-space ramps with button-depth feedback
         qn = np.append(q, closed)
         n = max(1, int(np.ceil(np.abs(qn[:5] - q_prev[:5]).max() / (PRESS_SPEED * srv.dt))))
         for s in range(1, n + 1):
-            srv.tick(q_prev + (qn - q_prev) * s / n)
-        q_prev = qn
-        if w.button_depth(who) >= 0.8 * L.button_travel:
+            q_prev_tick = q_prev + (qn - q_prev) * s / n
+            srv.tick(q_prev_tick)
+            i_last = i_q if s == n else i_q - 1                         # the column point the arm has reached (or the one before it, if stopped mid-segment)
+            if w.button_depth(who) >= 0.8 * L.button_travel:          # stop ON BUTTON TRAVEL, every tick: the check used to run only after a whole column segment, so the gripper kept descending 7 mm below the
+                done = True                                            # clock top and pushed the clock body at 41 N (#237)
+                q_prev = q_prev_tick
+                break
+        if done:
             break
+        q_prev = qn
     srv.wait(0.1)
     pressed = self.max_btn[who] >= 0.7 * L.button_travel
     self._ev("pressed")
     self._emit("press", None, f"button:{who}")
-    self._go(self.with_g(qs[::-1], closed), defer=True)     # lift off; deferred (blends into the next move / home)
+    self._go(self.with_g(qs[:max(i_last, k_touch) + 1][::-1], closed), defer=True)     # lift off from where the press stopped (never down to the planned column bottom first); deferred (blends into the next move / home)
     if not pressed:
         raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
     w.pressed[who] += 1

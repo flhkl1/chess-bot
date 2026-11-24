@@ -1,0 +1,199 @@
+{
+ "gap": 0.1,
+ "riser_mm": 60.0,
+ "square": 0.057,
+ "pan_limits_deg": [
+  -112.4,
+  117.4
+ ],
+ "results": {
+  "1_files_per_stop": {
+   "stops": 8,
+   "cells": 1536,
+   "failing": 0,
+   "examples": []
+  },
+  "2_files_per_stop": {
+   "stops": 4,
+   "cells": 1536,
+   "failing": 0,
+   "examples": []
+  },
+  "3_files_per_stop": {
+   "stops": 3,
+   "cells": 1536,
+   "failing": 24,
+   "examples": [
+    {
+     "files": [
+      0,
+      1,
+      2
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "K",
+     "pan_deg": 116.4
+    },
+    {
+     "files": [
+      0,
+      1,
+      2
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "Q",
+     "pan_deg": 116.4
+    },
+    {
+     "files": [
+      0,
+      1,
+      2
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "R",
+     "pan_deg": 116.4
+    },
+    {
+     "files": [
+      0,
+      1,
+      2
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "B",
+     "pan_deg": 116.4
+    },
+    {
+     "files": [
+      0,
+      1,
+      2
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "N",
+     "pan_deg": 116.4
+    },
+    {
+     "files": [
+      0,
+      1,
+      2
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "P",
+     "pan_deg": 116.4
+    }
+   ]
+  },
+  "4_files_per_stop": {
+   "stops": 2,
+   "cells": 1536,
+   "failing": 72,
+   "examples": [
+    {
+     "files": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "K",
+     "pan_deg": 126.1
+    },
+    {
+     "files": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "Q",
+     "pan_deg": 126.1
+    },
+    {
+     "files": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "R",
+     "pan_deg": 126.1
+    },
+    {
+     "files": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "B",
+     "pan_deg": 126.1
+    },
+    {
+     "files": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "N",
+     "pan_deg": 126.1
+    },
+    {
+     "files": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "file": 0,
+     "rank": 0,
+     "side": 1,
+     "sgn": -1,
+     "piece": "P",
+     "pan_deg": 126.1
+    }
+   ]
+  }
+ }
+}

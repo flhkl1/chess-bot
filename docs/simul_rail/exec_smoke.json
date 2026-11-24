@@ -1,0 +1,32 @@
+[
+ {
+  "move": "e2e4",
+  "uci": "e2e4",
+  "raise_mm": 82.6,
+  "neighbours": "both",
+  "ok": true,
+  "phase": "",
+  "why": "",
+  "err_mm": 0.5066555290178796,
+  "sim_s": 15.2,
+  "wall_s": 120,
+  "knocked": [],
+  "max_tilt": 0.0,
+  "motion": {}
+ },
+ {
+  "move": "qb3",
+  "uci": "d1b3",
+  "raise_mm": 82.6,
+  "neighbours": "both",
+  "ok": true,
+  "phase": "",
+  "why": "",
+  "err_mm": 1.2160314429532013,
+  "sim_s": 14.1,
+  "wall_s": 38,
+  "knocked": [],
+  "max_tilt": 0.0,
+  "motion": {}
+ }
+]

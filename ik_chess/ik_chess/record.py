@@ -240,7 +240,7 @@ def _render_chunk(args):
         model.vis.global_.offwidth = max(model.vis.global_.offwidth, size[0])
         model.vis.global_.offheight = max(model.vis.global_.offheight, size[1])
         model.vis.quality.offsamples = 8
-        model.vis.quality.shadowsize = 8192
+        model.vis.quality.shadowsize = int(os.environ.get("IK_SHADOW", "8192"))      # IK_SHADOW=4096: smaller VRAM (demo videos)
     d = mujoco.MjData(model)
 
     class _W:

@@ -1,0 +1,44 @@
+[
+ {
+  "case": "working set blocked (9.1)",
+  "M_N_m": 13.6,
+  "Fz_up": 23.5,
+  "fastener_N_Wb80": 85.0,
+  "clamp_kgf_for_SF2_Wb80": 17.3,
+  "fastener_N_Wb120": 57.0,
+  "clamp_kgf_for_SF2_Wb120": 11.6,
+  "fastener_N_Wb200": 34.0,
+  "clamp_kgf_for_SF2_Wb200": 6.9,
+  "table_SF_15kg": 3.22,
+  "table_SF_25kg": 5.37,
+  "table_SF_40kg": 8.59
+ },
+ {
+  "case": "envelope blocked (29.2)",
+  "M_N_m": 33.6,
+  "Fz_up": 42.0,
+  "fastener_N_Wb80": 210.0,
+  "clamp_kgf_for_SF2_Wb80": 42.9,
+  "fastener_N_Wb120": 140.0,
+  "clamp_kgf_for_SF2_Wb120": 28.6,
+  "fastener_N_Wb200": 84.0,
+  "clamp_kgf_for_SF2_Wb200": 17.2,
+  "table_SF_15kg": 1.38,
+  "table_SF_25kg": 2.3,
+  "table_SF_40kg": 3.68
+ },
+ {
+  "case": "arm swing",
+  "M_N_m": 16.3,
+  "Fz_up": 7.1,
+  "fastener_N_Wb80": 102.0,
+  "clamp_kgf_for_SF2_Wb80": 20.7,
+  "fastener_N_Wb120": 68.0,
+  "clamp_kgf_for_SF2_Wb120": 13.8,
+  "fastener_N_Wb200": 41.0,
+  "clamp_kgf_for_SF2_Wb200": 8.3,
+  "table_SF_15kg": 3.18,
+  "table_SF_25kg": 5.3,
+  "table_SF_40kg": 8.48
+ }
+]
