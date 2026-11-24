@@ -85,3 +85,4 @@ tests/test_reader2_orientation.py   # 2
 tests/test_reader2_view_calibration.py   # 20
 ik_chess/tests/test_rail_carriage_model.py     # 130
 ik_chess/tests/test_rail_driver_wiring.py      # 120
+tests/test_structural_no_git_reads.py            # 1
