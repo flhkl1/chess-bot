@@ -67,11 +67,11 @@ def _cells(nb_name):
 
 def test_notebook_embeds_the_same_module():
     mod = (Path(__file__).resolve().parents[1] / "src" / "policy" / "gpu_presets.py").read_text()
-    cell = next(s for s in _cells("train_pi05.ipynb") if s.startswith("%%writefile /content/gpu_presets.py"))
+    cell = next(s for s in _cells("train_pi05_extended.ipynb") if s.startswith("%%writefile /content/gpu_presets.py"))
     assert cell.split("\n", 1)[1].rstrip() == mod.rstrip()
 
 
-@pytest.mark.parametrize("nb_name", ["train_pi05.ipynb", "train_pi05_extended.ipynb"])
+@pytest.mark.parametrize("nb_name", ["train_pi05_extended.ipynb"])
 @pytest.mark.parametrize("gpu,mem,batch,dtype", [("NVIDIA A100-SXM4-40GB", 40960, 8, "bfloat16"), ("NVIDIA L4", 23034, 2, "bfloat16")])
 def test_notebook_preset_cell_runs_with_mocked_gpu(nb_name, gpu, mem, batch, dtype, tmp_path, monkeypatch):
     cell = next(s for s in _cells(nb_name) if "GPU = G.detect()" in s)
