@@ -31,7 +31,9 @@ def result_line(npz):
     r = json.loads(Path(npz + ".json").read_text())
     if r["ok"]:
         return f"Executed result: move {r['san']} COMPLETED ({r['frames']} trace frames)", "0x7CFC9A"
-    return f"Executed result: move {r['san']} FAILED at '{r['phase']}': {r['why'][:78]}", "0xFF6B6B"
+    import re
+    why = " ".join(re.sub(r"\(.*?\)", "", r["why"]).split())
+    return f"Executed result: move {r['san']} FAILED at '{r['phase']}': {why.replace(" at the current pose", "")[:88]}", "0xFF6B6B"
 
 
 try:
@@ -50,7 +52,7 @@ try:
         out = os.path.join(tmp, f"{tag}.mp4")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-vf", vf, "-an", "-c:v", "libx264", "-crf", "12", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "25", out], check=True)
         clips.append(out)
-    card = ",".join([txt(a.title, "(w-text_w)/2", 400, 60, box=False), txt(a.sub, "(w-text_w)/2", 500, 34, "0xCCCCCC", box=False), txt("Simulation (MuJoCo)  |  same scenario, before then after  |  silent", "(w-text_w)/2", 600, 30, "0xCCCCCC", box=False)])
+    card = ",".join([txt(a.title, "(w-text_w)/2", 400, 60 if len(a.title) <= 45 else 44, box=False), txt(a.sub, "(w-text_w)/2", 500, 34, "0xCCCCCC", box=False), txt("Simulation (MuJoCo)  |  same scenario, before then after  |  silent", "(w-text_w)/2", 600, 30, "0xCCCCCC", box=False)])
     cardmp4 = os.path.join(tmp, "card.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=0x101418:s=1920x1080:r=25:d=3", "-vf", card, "-an", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", cardmp4], check=True)
     lst = os.path.join(tmp, "l.txt")
@@ -59,3 +61,6 @@ try:
     print("wrote", a.out)
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
+r = subprocess.run(["ffmpeg", "-v", "error", "-i", a.out, "-f", "null", "-"], capture_output=True, text=True)       # integrity: the whole file must decode without a single error
+assert not r.stderr.strip(), "output does not decode cleanly: " + r.stderr[:300]
+print("decode check OK")
