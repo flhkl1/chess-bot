@@ -1,0 +1,81 @@
+"""Build the measured sim grasp-height table (assets/sim_grasp_heights.json) from band sweep results (simtest/band.py JSON files).
+
+    python -m simtest.band_table OUT_TABLE.json result1.json result2.json ...    (merges into OUT_TABLE.json if it exists)
+
+For each (set, type): the WIDEST contiguous run of TCP heights at which grasp, lift/carry and release succeed in BOTH directions at EVERY swept yaw; the entry is that run's centre. A run narrower than 4 mm is FLAGGED
+(never dropped, never widened) with the cause. `slope_flat` says whether the 8 deg pad-slope rule agrees with the measured height (it does not for pieces the sim jaw wedges on a slope)."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+MIN_BAND_MM = 4.0
+SLOPE_LIMIT_DEG = 8.0
+
+
+def widest_run(heights_mm, ok):
+    """-> (lo, hi) of the widest contiguous all-ok run of the (sorted) heights, or None. Width = hi - lo (a single clean height has width 0); ties: the run nearest the middle of the swept window."""
+    h = np.asarray(heights_mm, float)
+    ok = np.asarray(ok, bool)
+    runs, i = [], 0
+    while i < len(h):
+        if ok[i]:
+            j = i
+            while j + 1 < len(h) and ok[j + 1]:
+                j += 1
+            runs.append((h[i], h[j]))
+            i = j + 1
+        else:
+            i += 1
+    if not runs:
+        return None
+    mid = 0.5 * (h[0] + h[-1])
+    return max(runs, key=lambda r: (r[1] - r[0], -abs(0.5 * (r[0] + r[1]) - mid)))
+
+
+def entry_from_result(res):
+    """One band.py result dict -> table entry (or a 'no band' entry)."""
+    yaws = list(res["per_yaw"])
+    n = len(res["per_yaw"][yaws[0]])
+    heights = [res["per_yaw"][yaws[0]][k]["height_mm"] for k in range(n)]
+    ok = [all(res["per_yaw"][y][k]["ok"] for y in yaws) for k in range(n)]
+    run = widest_run(heights, ok)
+    if run is None:
+        return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, reason="no height in the swept window grasps, lifts and releases at every yaw", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"))
+    lo, hi = run
+    centre = 0.5 * (lo + hi)
+    flagged = bool((hi - lo) < MIN_BAND_MM)
+    reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""
+    return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, reason=reason, n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
+                swept_mm=[round(min(heights), 1), round(max(heights), 1)])
+
+
+def slope_flat(pset, typ, height_mm):
+    from ik_chess.grasp_height import overlap_slope, profile_samples, segment_slopes
+    pts, _ = profile_samples(pset, typ, "sim")
+    h = height_mm / 1000.0
+    return bool(overlap_slope(segment_slopes(pts), h - 0.002, h + 0.002) < SLOPE_LIMIT_DEG)
+
+
+def main(argv=None):
+    a = sys.argv[1:] if argv is None else argv
+    out = Path(a[0])
+    table = json.loads(out.read_text()) if out.exists() else {}
+    for f in a[1:]:
+        res = json.loads(Path(f).read_text())
+        e = entry_from_result(res)
+        if e["height_mm"] is not None:
+            e["slope_flat"] = slope_flat(res["set"], res["type"], e["height_mm"])
+        cur = table.setdefault(res["set"], {}).get(res["type"])
+        if cur is not None and cur.get("height_mm") is not None and e["height_mm"] is not None and (cur["width_mm"] or 0) <= (e["width_mm"] or 0):
+            continue          # sweeps of the same type at other positions (centre / edge): keep the NARROWER window, the conservative one
+        table[res["set"]][res["type"]] = e
+    out.write_text(json.dumps(table, indent=1, sort_keys=True))
+    print(f"{out}: {sum(len(v) for v in table.values())} entries, {sum(1 for v in table.values() for e in v.values() if e['flagged'])} flagged")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,20 @@
+{
+ "polyhaven_staunton": {
+  "pawn": {
+   "flagged": true,
+   "height_mm": 12.9,
+   "hi_mm": 13.9,
+   "lo_mm": 11.9,
+   "n_yaws": 2,
+   "piece": "w_P_3",
+   "reason": "measured window 2.0 mm wide (< 4.0 mm): piece too thin / jaw wedges; chosen = its centre",
+   "slope_flat": false,
+   "swept_mm": [
+    1.9,
+    25.9
+   ],
+   "where": "centre",
+   "width_mm": 2.0
+  }
+ }
+}
