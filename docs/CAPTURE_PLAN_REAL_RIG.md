@@ -46,3 +46,13 @@ A 4-day campaign (2 sets/day, 3 lamp setups each, plus board swaps) is about 40-
 
 ## 5. Order of work at the robot
 (1) Arm smoke test #177 passes (percep-probe), calibration current, cameras locked. (2) Session sheet: set, board, lamp, lux, day. (3) One lamp block of 10 boards. (4) Change lamp, repeat; after the lamp series swap the set or board. (5) End of day: upload frames to Drive (`images/rig_capture/<session>/`), manifests to `dataset/manifests/`, post counts on #59.
+
+## 6. Failure modes to reproduce on the rig (percep-model, 2026-11-24)
+
+From the per-mode failure gallery on the 45 human-labelled boards (288 wrong squares of 2,839) and on Fenit/ChessQ (897 of 21,056): the reader's errors are mostly piece TYPE, so each capture session should include these conditions, with the placement log as the label:
+- **pawn read as bishop** (60 of 288; 6.2% of pawns on Fenit/ChessQ, 11.5% on the human-45): pawns of every set we own, on every square, from the overhead and the diagonal camera, at the lowest and highest lamp levels; include pawns next to bishops and next to rooks.
+- **queen / king / bishop mix-ups** (52 of 288; 12.5% of true Q/K/B on Fenit/ChessQ): one board per set with Q, K and B on adjacent files and on the far ranks, in the opening and in endgame positions (the position need not be legal; illegal sets are in scope).
+- **other type errors** (131 of 288): knight/rook/bishop on small magnetic or travel sets (pieces under 25 px per square), close-up and oblique views.
+- **colour**: one board per colour pairing we can get (orange or red against black, brown against cream, two greys), because the reader's colour fails on a set whose 'white' is darker than it has seen.
+- **glare and low light**: lamp at a low angle, dim, and mixed warm/cool, for the sets above.
+Per condition, enough boards to bound the shared-error floor f (shared_error.py): the gate needs about 4,600 paired squares for 95%/board and about 23,500 for 99%/board with zero shared errors, so plan on 72 and 367 full boards respectively, spread over several sessions, sets and lamps.
