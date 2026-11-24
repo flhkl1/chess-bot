@@ -50,3 +50,4 @@ tests/test_scheduler.py hardware
 tests/test_shell_guard.py hardware
 tests/test_teleop_long.py hardware
 tests/test_teleop_long_connect.py hardware
+ik_chess/tests/test_world_freed.py slow
