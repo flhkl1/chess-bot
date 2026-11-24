@@ -223,7 +223,7 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
     allok = [all(per_yaw[y][k]["ok"] for y in yaws) for k in range(len(offs))]
     res = evaluate_band(offs, allok)
     runs = [dict(lo_mm=1000 * base + b["lo"], hi_mm=1000 * base + b["hi"], width_mm=b["width"], centre_mm=1000 * base + b["centre"]) for b in runs_of(offs, allok)]
-    return dict(set=pset, type=typ, arm=arm, where=where, piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, runs=runs, **res)
+    return dict(set=pset, type=typ, arm=arm, where=where, mu=float(w.meta.get("jaw_mu", 0.0)), piece=name, chosen_mm=1000 * base, per_yaw=per_yaw, band_per_yaw=bands, runs=runs, **res)
 
 
 def main(argv=None):

@@ -123,7 +123,7 @@ def main(argv=None):
     groups = {}
     for f in a[1:]:
         r = json.loads(Path(f).read_text())
-        groups.setdefault((r["set"], r["type"], r.get("where")), []).append(r)
+        groups.setdefault((r["set"], r["type"], r.get("where"), r.get("arm"), r.get("mu")), []).append(r)
     for rs in groups.values():
         res = merge_results(rs) if len(rs) > 1 else rs[0]
         e = entry_from_result(res)
