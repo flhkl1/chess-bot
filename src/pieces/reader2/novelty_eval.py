@@ -26,6 +26,7 @@ ap = argparse.ArgumentParser()
 for a in ("arch", "ckpt", "board", "dir", "out"):
     ap.add_argument("--" + a, required=True)
 ap.add_argument("--calib", default=None)
+ap.add_argument("--use_layout", action="store_true", help="opt-in: rank-layout cue for the 0/180 tie (a positional prior); default geometry only")
 ap.add_argument("--orient", default=None, help="fit_orientation json: adds the orientation term (oriented conf per rotation)")
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
@@ -67,9 +68,10 @@ for r in json.load(open(os.path.join(a.dir, "rows.json"))):
                           "fen_like": "".join(L[x] if x else "." for x in pr), "pred": pr.tolist(), "gray": square_gray(im, c4).tolist()})
         out["reads"] = reads
         if a.orient and all("pred" in x for x in reads):
-            ow = np.array(json.load(open(a.orient))["weights_parity_layout"])
+            fit_json = json.load(open(a.orient))
+            ow = np.array(fit_json["weights_parity_layout"]) if a.use_layout else fit_json["weight_parity_geometry_only"]
             F = OR.features(np.array([x["gray"] for x in reads]), np.array([x["pred"] for x in reads]))
-            p = OR.orientation_probs(F, ow)
+            p = OR.orientation_probs(F, ow, use_layout=a.use_layout)
             oc, best = OR.oriented_conf([x["board_conf"] for x in reads], [x["pred"] for x in reads], p)
             out["orientation_probs"], out["oriented_conf"], out["best_rotation"] = p.tolist(), oc.tolist(), best
         out["max_board_conf"] = max((x.get("board_conf", 0) for x in reads), default=0)

@@ -8,7 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "pieces" / "reader2"))
 import orientation as OR
 
-W = np.array(json.load(open(ROOT / "results" / "pieces" / "reader2" / "orientation_fit_13class.json"))["weights_parity_layout"])
+FIT = json.load(open(ROOT / "results" / "pieces" / "reader2" / "orientation_fit_13class.json"))
+W = np.array(FIT["weights_parity_layout"])
+W_GEO = FIT["weight_parity_geometry_only"]
 
 
 def test_haarlem_is_confident_in_at_most_one_rotation():
@@ -17,9 +19,16 @@ def test_haarlem_is_confident_in_at_most_one_rotation():
     pred = np.array([r["pred"] for r in fx["reads"]])
     gray = np.array([r["gray"] for r in fx["reads"]])
     assert (bc >= 0.9).sum() >= 2  # board_conf alone is confident in several different rotations (the bug)
-    p = OR.orientation_probs(OR.features(gray, pred), W)
+    F = OR.features(gray, pred)
+    # opt-in configuration (parity + rank layout, a positional prior): confident in exactly one rotation
+    p = OR.orientation_probs(F, W, use_layout=True)
     oc, best = OR.oriented_conf(bc, pred, p)
-    assert (oc >= 0.9).sum() <= 1 and abs(p.sum() - 1) < 1e-9
+    assert (oc >= 0.9).sum() == 1 and abs(p.sum() - 1) < 1e-9
+    # DEFAULT configuration (geometry only, no positional prior): the 0/180 degree tie is reported honestly, nothing reaches 0.9
+    pg = OR.orientation_probs(F, W_GEO)
+    ocg, _ = OR.oriented_conf(bc, pred, pg)
+    top2 = np.argsort(-pg)[:2]
+    assert (ocg >= 0.9).sum() == 0 and abs(pg[top2[0]] - pg[top2[1]]) < 0.1 and (top2[0] - top2[1]) % 4 == 2 and pg[top2].sum() > 0.95
 
 
 def test_identical_reads_share_orientation_mass():

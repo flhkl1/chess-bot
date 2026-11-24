@@ -40,31 +40,44 @@ def nll(w, idx):
 
 
 sel = np.where(fit & differs)[0]
-w = torch.zeros(2, dtype=torch.float64, requires_grad=True)
-opt = torch.optim.LBFGS([w], lr=0.5, max_iter=200)
 
 
-def closure():
-    opt.zero_grad()
-    l = nll(w, sel) + 1e-3 * (w ** 2).sum()
-    l.backward()
-    return l
+def fit_w(mask):
+    w = torch.zeros(2, dtype=torch.float64, requires_grad=True)
+    opt = torch.optim.LBFGS([w], lr=0.5, max_iter=200)
+
+    def closure():
+        opt.zero_grad()
+        wm = w * torch.tensor(mask, dtype=torch.float64)
+        l = nll(wm, sel) + 1e-3 * (w ** 2).sum()
+        l.backward()
+        return l
+    opt.step(closure)
+    return (w.detach().numpy() * mask)
 
 
-opt.step(closure)
-w = w.detach().numpy()
-res = {"weights_parity_layout": w.tolist(), "n_fit_boards": int(len(sel)), "n_boards": int(N)}
+w_geo = fit_w(np.array([1.0, 0.0]))   # geometry only (default): parity weight, layout weight forced to 0
+w_lay = fit_w(np.array([1.0, 1.0]))   # opt-in: parity + layout
+res = {"weights_parity_layout": w_lay.tolist(), "weight_parity_geometry_only": float(w_geo[0]), "n_fit_boards": int(len(sel)), "n_boards": int(N)}
+# strata that can fool the layout cue (true rotation is 0 for every board): few pieces, endgames, advanced pawns
+Yall = np.array([m["y"] for m in M])
+npieces = (Yall > 0).sum(1)
+wp_rank = np.array([np.mean([k // 8 for k in np.where(y == 1)[0]]) if (y == 1).any() else np.nan for y in Yall])
+bp_rank = np.array([np.mean([k // 8 for k in np.where(y == 7)[0]]) if (y == 7).any() else np.nan for y in Yall])
+adv = (np.nan_to_num(wp_rank, nan=0) >= 4.0) | (np.nan_to_num(bp_rank, nan=9) <= 3.0)  # white pawns on average rank >= 5, or black pawns on average rank <= 4 (1-based)
+STRATA = {"all": np.ones(N, bool), "few_pieces(<=6)": npieces <= 6, "endgame(<=12)": npieces <= 12, "advanced_pawns": adv, "endgame_or_advanced": (npieces <= 12) | adv}
 
 
-def evaluate(mask, name):
+def evaluate(mask, name, cfg="layout"):
     idx = np.where(mask & differs)[0]
     if len(idx) == 0:
         return None
-    pr = np.array([OR.orientation_probs(F[i], w) for i in idx])
-    acc = float((pr.argmax(1) == 0).mean())
+    use = cfg == "layout"
+    w = w_lay if use else w_geo
+    pr = np.array([OR.orientation_probs(F[i], w, use_layout=use) for i in idx])
+    acc = float((pr.argmax(1) == 0).mean()) if use else None  # geometry-only: 0 and 180 degrees tie exactly, argmax would pick index 0 = the truth by tie-break; not an accuracy
     ptrue = pr[:, 0]
-    par_only = np.array([OR.orientation_probs(F[i] * np.array([1, 0]), w) for i in idx])
-    lay_only = np.array([OR.orientation_probs(F[i] * np.array([0, 1]), w) for i in idx])
+    par_only = lay_only = pr
     # oriented confidence of each rotation's read; a "confident wrong read" = some rotation whose read differs from the true read has oriented conf >= 0.9
     n_conf_wrong = n_conf_right = n_decl = 0
     for i, p in zip(idx, pr):
@@ -81,15 +94,17 @@ def evaluate(mask, name):
         s = (ptrue >= lo) & (ptrue < hi + (1e-9 if hi == 1 else 0))
         if s.any():
             rel.append([float(ptrue[s].mean()), 1.0, int(s.sum())])  # P(true=0) vs outcome: here truth is rotation 0, so outcome = argmax==0 per row
-    out = {"n_boards": int(len(idx)), "orientation_acc": acc, "mean_P_true": float(ptrue.mean()),
-           "acc_parity_only": float((par_only.argmax(1) == 0).mean()), "acc_layout_only": float((lay_only.argmax(1) == 0).mean()),
+    out = {"config": cfg, "n_boards": int(len(idx)), "orientation_acc_argmax": acc if use else "n/a (0/180 tie)", "mean_P_true": float(ptrue.mean()),
+           "frac_true_or_180_in_top2": float(np.mean([(0 in np.argsort(-p)[:2]) and True for p in pr])),
            "boards_where_a_wrong_rotation_read_reaches_oriented_conf_0.9": int(n_conf_wrong), "boards_where_true_rotation_reaches_0.9": int(n_conf_right),
            "boards_naive_board_conf_>=0.9_in_>1_distinct_rotations": naive_multi}
     print(name, json.dumps(out))
     return out
 
 
-res["fit_half"] = evaluate(fit, "fit ")
-res["eval_half"] = evaluate(~fit, "eval")
-res["eval_by_src"] = {s: evaluate(~fit & (src == s), "eval " + s) for s in sorted(set(src))}
+for cfg in ("geometry", "layout"):
+    res[f"{cfg}_eval_half"] = evaluate(~fit, f"eval[{cfg}]", cfg)
+    res[f"{cfg}_by_src"] = {s: evaluate(~fit & (src == s), f"eval[{cfg}] {s}", cfg) for s in sorted(set(src))}
+    res[f"{cfg}_strata_heldout"] = {k: evaluate(~fit & m, f"eval[{cfg}] stratum {k}", cfg) for k, m in STRATA.items()}
+    res[f"{cfg}_strata_all_boards_in_sample_for_layout"] = {k: evaluate(m, f"ALL[{cfg}] stratum {k}", cfg) for k, m in STRATA.items()}
 json.dump(res, open(outp, "w"), indent=1)
