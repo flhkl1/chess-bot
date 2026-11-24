@@ -560,19 +560,28 @@
   ]
  },
  "drag_chain": {
-  "size": "15 x 30 mm, bend radius 28 mm, about 2.3 m",
-  "shelf": "40 x 40 mm aluminium angle bolted in the beam near-face T-slot at mid height, projecting to y=60",
-  "shelf_top_z": 798.3,
-  "chain_y": [
-   75.0,
-   105.0
-  ],
-  "chain_z": [
-   798.3,
-   819.3
-  ],
+  "size": "15 x 30 mm inner, bend radius 28 mm, about 2.3 m (3 pieces)",
+  "mode": "plan-view U-bend on an OFF-TABLE trough clamped to the near table edge",
+  "trough": {
+   "y": [
+    -115.0,
+    -10.0
+   ],
+   "z_top": 737.0,
+   "note": "aluminium channel or plywood shelf on two edge brackets (clamped to the table), outboard of the near-edge clamps"
+  },
+  "lane_moving": {
+   "y_centre": -35.0,
+   "thickness_mm": 21.0
+  },
+  "lane_fixed": {
+   "y_centre": -91.0,
+   "thickness_mm": 21.0
+  },
+  "chain_height_mm": 37.0,
   "fixed_end_x": 2440.0,
-  "moving_end": "bracket under the plate rear edge, y=65"
+  "moving_end": "a bridge arm (flat bar) from the plate rear edge (y=65) at z=840, out over the near-edge clamps (top z=798), down to the moving lane at y=-35",
+  "note": "chain stands 37 mm tall (the 30 mm width is vertical)"
  },
  "end_switches": [
   {

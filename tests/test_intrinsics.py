@@ -6,11 +6,14 @@ import sys
 from pathlib import Path
 
 import cv2
+import pytest
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src" / "robot"), str(ROOT / "src" / "board"),
                 os.environ.get("VLA_CHESS", str(ROOT / "third_party" / "vla-chess"))]
+if not Path(os.environ.get("VLA_CHESS", str(ROOT / "third_party" / "vla-chess"))).exists():
+    pytest.skip("needs Kripner's vla-chess (third_party/vla-chess or $VLA_CHESS), which is not vendored in this repo", allow_module_level=True)
 import calib_charuco  # noqa: E402
 
 K_TRUE = np.array([[500, 0, 322], [0, 500, 238], [0, 0, 1.0]])

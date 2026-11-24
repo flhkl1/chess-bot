@@ -98,6 +98,7 @@ class SimWorld:
         self.d.qpos[a + 3:a + 7] = [np.cos(h), 0, 0, np.sin(h)]
         v = self.m.joint(self.m.body(name).jntadr[0]).dofadr[0]
         self.d.qvel[v:v + 6] = 0
+        mujoco.mj_kinematics(self.m, self.d)          # pos() reads the DERIVED xpos: without this it reported the OLD position until the next forward/step, and every plan aimed at it missed (#192)
 
     def scatter(self, frac):
         """(Re)place the start position: every piece at its square, offset uniformly within +-frac*square on each

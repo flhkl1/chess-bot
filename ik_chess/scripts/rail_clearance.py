@@ -159,8 +159,8 @@ def main():
         if len(low):
             cm["plate"] = min(cm["plate"], float(box_dist(low, np.array([pl_lo[0], pl_lo[1], zr - 0.006]), np.array([pl_hi[0], pl_hi[1], zr])).min()))
             cm["beam"] = min(cm["beam"], float(box_dist(low, np.array([-9, -0.040, zbeam_top - 0.040]), np.array([9, 0.040, zbeam_top])).min()))
-            cv = (-0.085, -0.055) if not B else (0.040, 0.070)
-            cm["chain"] = min(cm["chain"], float(box_dist(low, np.array([-9, cv[0], zbeam_top - 0.020]), np.array([9, cv[1], zbeam_top - 0.020 + 0.021])).min()))
+        if B:                                                       # vertical-plane loop on the row-1 side (v > 0): 37 mm wide, from the shelf (beam top - 20 mm) up 77 mm; tested with ALL arm points (the loop is above the plate underside)
+            cm["chain"] = min(cm["chain"], float(box_dist(U, np.array([-9, 0.057, zbeam_top - 0.020]), np.array([9, 0.094, zbeam_top - 0.020 + 0.077])).min()))
         for k in range(-3, 4):                                          # bars at board centre +-278 mm + k x 556 mm
             for sgn in (-1, 1):
                 uc = u_b + sgn * BAR["xc"] + k * PITCH
@@ -214,11 +214,16 @@ def main():
         mo._go = rec_go
         try:
             who = "w" if L.robot_white[0] else "b"
+            mo.at_home = False                                          # the imaging 'ready pose' table has no entry for this layout: press from the current (home) pose
+            plog = []
+            mo.log = lambda *aa, **kk: plog.append(" ".join(str(x) for x in aa))
+            press["q_now_before"] = [round(float(x), 3) for x in mo.q_now()[:6]]
             mo.press(L.button_xy(L.robot_white[0]), who)
             press["done"] = True
         except Exception as e:      # noqa: BLE001
             press["why"] = repr(e)[:120]
         mo._go = orig_go
+        press["travel_log"] = [l for l in plog if "travel_to_clock" in l or "IK fail" in l or "joint bridge" in l][:20] if 'plog' in dir() else []
         cm = {k: 9.0 for k in names}
         for p_ in paths:
             if p_.ndim == 2 and p_.shape[1] >= 5:
