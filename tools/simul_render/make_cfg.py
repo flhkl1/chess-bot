@@ -32,6 +32,7 @@ def make(kind, var, shot, out, samples=128, res=(1920, 1080), t=0.0, extra=None)
     if var != "R":
         cfg["plies"] = [dict(board=1, stop=5, speed=1.0)]
     cfg.update(extra or {})
+    if os.environ.get("CPU"): cfg["cpu"] = True; cfg["threads"] = 4
     if os.environ.get("BASE_MM"): cfg["base_mm"] = float(os.environ["BASE_MM"])
     return cfg
 

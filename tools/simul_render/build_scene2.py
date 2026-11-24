@@ -217,6 +217,10 @@ def setup_render(sc):
                 sc.cycles.device = "GPU"; break
         except Exception:
             continue
+    if cfg.get("cpu"):
+        sc.cycles.device = "CPU"
+        sc.render.threads_mode = "FIXED"; sc.render.threads = cfg.get("threads", 4)
+        cfg["oidn"] = True
     sc.cycles.samples = cfg["samples"]
     sc.cycles.use_denoising = True
     sc.cycles.denoiser = "OPENIMAGEDENOISE" if cfg.get("oidn") else "OPTIX"
