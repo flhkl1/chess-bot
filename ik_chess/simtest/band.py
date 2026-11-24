@@ -85,19 +85,25 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     def hook(srv):
         if mo.held != name:
             return
-        tcp = w.kins[0].fk(srv.q()[:5])[0]
-        off = w.pos(name) - tcp
-        if not off0:
-            off0.append(off)
-        diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
-        diag["tilt_max"] = max(diag["tilt_max"], round(float(w.tilt_deg(name)), 1))
+        try:
+            tcp = w.kins[0].fk(srv.q()[:5])[0]
+            off = w.pos(name) - tcp
+            if not off0:
+                off0.append(off)
+            diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))
+            diag["tilt_max"] = max(diag["tilt_max"], round(float(w.tilt_deg(name)), 1))
+        except Exception:
+            pass
     w.clock.hooks.append(hook)
     try:
         try:
             mo.pick(name, src_xy)
-            diag["contacts"] = _grasp_contacts(w, mo, name)
-            diag["tilt_close"] = round(float(w.tilt_deg(name)), 1)
-            diag["z_close_mm"] = round(1000 * float(w.pos(name)[2] - w.L.board_top), 1)
+            try:                                 # diagnostics must never change a trial's outcome
+                diag["contacts"] = _grasp_contacts(w, mo, name)
+                diag["tilt_close"] = round(float(w.tilt_deg(name)), 1)
+                diag["z_close_mm"] = round(1000 * float(w.pos(name)[2] - w.L.board_top), 1)
+            except Exception as e:
+                diag["diag_error"] = f"{type(e).__name__}: {e}"[:80]
             mo.place(dst_xy)
             mo.go_home()
         except Fail as e:
