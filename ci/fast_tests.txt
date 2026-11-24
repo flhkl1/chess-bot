@@ -56,3 +56,5 @@ ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
 tests/test_local_ci_cleanup.py                  # 2
+ik_chess/tests/test_perception_probe.py          # 8
+ik_chess/tests/test_perception_capture.py        # 3
