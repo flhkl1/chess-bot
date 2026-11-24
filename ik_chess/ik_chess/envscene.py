@@ -25,6 +25,11 @@ def enabled() -> bool:
 
 
 def _tex2d(spec, name, img):
+    tmax = int(os.environ.get("IK_TEX_MAX", "0"))                 # IK_TEX_MAX=1024: downscale big textures (demo videos: VRAM)
+    if tmax and max(img.shape[:2]) > tmax:
+        import cv2
+        k = tmax / max(img.shape[:2])
+        img = cv2.resize(img, (int(img.shape[1] * k), int(img.shape[0] * k)), interpolation=cv2.INTER_AREA)
     h, w = img.shape[:2]
     t = spec.add_texture(name=name, type=mujoco.mjtTexture.mjTEXTURE_2D, width=w, height=h, nchannel=3)
     t.data = np.ascontiguousarray(img[:, :, ::-1] if img.shape[2] == 3 else img, np.uint8).tobytes()      # cv2 BGR -> RGB

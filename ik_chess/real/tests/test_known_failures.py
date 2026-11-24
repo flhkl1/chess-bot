@@ -59,8 +59,7 @@ def test_rung0_move_plans_on_the_team_rig(case, mu):
 
 RANK8 = "at the moved placement (35 mm toward the arm) rank 8 sits next to the arm's base: 'no clear transport path' / 'blocked at the square centre' (known-failures run 3797; the moved placement is NOT recommended until the scorecard settles both placements; #167)"
 MOVED = [pytest.param(c, 0.8, id=f"{c.replace(' ', '-')}-mu0.8",
-                      marks=([pytest.mark.xfail(strict=True, reason="at the moved placement promotion is IN reach but verify_target: a1 is not occupied afterwards (the placed queen is displaced/dropped; #167)")] if c == "promotion"
-                             else [pytest.mark.xfail(strict=True, reason=RANK8)] if c in ("queen d8", "king e8", "O-O", "O-O-O") else []))
+                      marks=([pytest.mark.xfail(strict=True, reason=RANK8)] if c in ("king e8", "O-O", "O-O-O") else []))     # promotion and queen d8 XPASSed (strict) on main, dibs 5111: now real tests
          for c in RUNG0]
 
 

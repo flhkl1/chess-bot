@@ -1,0 +1,153 @@
+{
+ "constants": {
+  "tau_stall": 2.94,
+  "p_stall": 32.4,
+  "p_idle": 0.5,
+  "t_amb": 25.0,
+  "rth": 2.6,
+  "tau_heat": 150.0,
+  "tau_cool": 420.0,
+  "p_rest": 1.5,
+  "protect_c": 70.0,
+  "margin_c": 15.0
+ },
+ "n_plies": 215,
+ "schedule_from": "recorded qfrc_actuator (applied, force-limited)",
+ "schedule": {
+  "rest_every": 5,
+  "rest_min": 10,
+  "peak": 54.29537518013167,
+  "plies": 52,
+  "minutes": 120,
+  "rest_frac": 0.8333333333333334
+ },
+ "per_source": {
+  "tau": {
+   "label": "mj_inverse (needed torque)",
+   "torque_stats": {
+    "shoulder_pan": {
+     "peak": 1.6247115092398547,
+     "rms": 0.32488742492039946,
+     "p99": 1.2472676712279822,
+     "frac_above_80pct_stall": 0.0,
+     "mean_power_w": 0.8956545397095683
+    },
+    "shoulder_lift": {
+     "peak": 53.70646177673166,
+     "rms": 1.403596726408183,
+     "p99": 1.5158630217935825,
+     "frac_above_80pct_stall": 0.0010291469107215055,
+     "mean_power_w": 1.7388625491067502
+    },
+    "elbow_flex": {
+     "peak": 2.283917943990667,
+     "rms": 0.745648108661348,
+     "p99": 1.6469434030949626,
+     "frac_above_80pct_stall": 0.0,
+     "mean_power_w": 2.584098258039237
+    },
+    "wrist_flex": {
+     "peak": 23.552361193573866,
+     "rms": 0.4892081706341654,
+     "p99": 0.9626226775782512,
+     "frac_above_80pct_stall": 0.0011026574043444702,
+     "mean_power_w": 1.0928703962176007
+    },
+    "wrist_roll": {
+     "peak": 24.01825694764111,
+     "rms": 0.33384427509087067,
+     "p99": 1.2824974070270367,
+     "frac_above_80pct_stall": 0.0003307972213033411,
+     "mean_power_w": 0.7893649841404753
+    },
+    "gripper": {
+     "peak": 1.0,
+     "rms": 0.4425900741184984,
+     "p99": 1.0,
+     "frac_above_80pct_stall": 0.0,
+     "mean_power_w": 1.234266457048713
+    }
+   },
+   "plies_in_session": 297,
+   "peak_c": {
+    "shoulder_pan": 28.25973324367687,
+    "shoulder_lift": 31.164885397221653,
+    "elbow_flex": 32.875796604044,
+    "wrist_flex": 29.21541971136407,
+    "wrist_roll": 28.487239759408748,
+    "gripper": 30.53178680846225
+   },
+   "schedule": {
+    "rest_every": null,
+    "rest_min": 0,
+    "peak": 32.875796604044,
+    "plies": 297,
+    "minutes": 120
+   }
+  },
+  "tau_act": {
+   "label": "recorded qfrc_actuator (applied, force-limited)",
+   "torque_stats": {
+    "shoulder_pan": {
+     "peak": 2.940000057220459,
+     "rms": 1.6606158014863879,
+     "p99": 2.940000057220459,
+     "frac_above_80pct_stall": 0.24673797184548094,
+     "mean_power_w": 10.836861125079766
+    },
+    "shoulder_lift": {
+     "peak": 2.940000057220459,
+     "rms": 1.9746474205316606,
+     "p99": 2.940000057220459,
+     "frac_above_80pct_stall": 0.37701694416878007,
+     "mean_power_w": 15.116031619621442
+    },
+    "elbow_flex": {
+     "peak": 2.940000057220459,
+     "rms": 1.9096599446203053,
+     "p99": 2.940000057220459,
+     "frac_above_80pct_stall": 0.32484287131988093,
+     "mean_power_w": 14.16980838683259
+    },
+    "wrist_flex": {
+     "peak": 2.940000057220459,
+     "rms": 1.966539793283641,
+     "p99": 2.940000057220459,
+     "frac_above_80pct_stall": 0.3831734480097034,
+     "mean_power_w": 14.996255238280963
+    },
+    "wrist_roll": {
+     "peak": 2.940000057220459,
+     "rms": 1.0531825807102764,
+     "p99": 2.940000057220459,
+     "frac_above_80pct_stall": 0.11473150292204212,
+     "mean_power_w": 4.657743413079561
+    },
+    "gripper": {
+     "peak": 1.0,
+     "rms": 0.4425900741184984,
+     "p99": 1.0,
+     "frac_above_80pct_stall": 0.0,
+     "mean_power_w": 1.234266457048713
+    }
+   },
+   "plies_in_session": 297,
+   "peak_c": {
+    "shoulder_pan": 65.58262473778203,
+    "shoulder_lift": 72.15719713696757,
+    "elbow_flex": 67.01482007302089,
+    "wrist_flex": 72.32765341598162,
+    "wrist_roll": 52.74929377356568,
+    "gripper": 30.53178680846225
+   },
+   "schedule": {
+    "rest_every": 5,
+    "rest_min": 10,
+    "peak": 54.29537518013167,
+    "plies": 52,
+    "minutes": 120,
+    "rest_frac": 0.8333333333333334
+   }
+  }
+ }
+}

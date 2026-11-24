@@ -1,0 +1,24 @@
+sw_opera_6 FAILED tracking: the tool tip is 29.5 mm off the planned path (limit 3.6 mm; joint lag 0.068 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 77
+sw_opera_7 FAILED release: w_N_1 stuck in the gripper frames 266
+sw_opera_5 play ok :  frames 446
+sw_immortal_14 FAILED tracking: the tool tip is 14.6 mm off the planned path (limit 10.8 mm; joint lag 0.037 rad, backstop 0.25) for 5 ticks: arm frozen at the cu frames 73
+sw_immortal_15 play ok :  frames 321
+sw_immortal_13 play ok :  frames 384
+sw_evergreen_20 play ok :  frames 418
+sw_evergreen_21 FAILED tracking: the tool tip is 12.0 mm off the planned path (limit 10.6 mm; joint lag 0.029 rad, backstop 0.25) for 5 ticks: arm frozen at the cu frames 72
+sw_evergreen_19 play ok :  frames 373
+sw_byrne_10 play ok :  frames 368
+sw_byrne_11 FAILED tracking: the tool tip is 17.7 mm off the planned path (limit 6.5 mm; joint lag 0.043 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 73
+sw_byrne_9 FAILED tracking: the tool tip is 24.5 mm off the planned path (limit 6.1 mm; joint lag 0.056 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 69
+sw_deepblue_24 play ok :  frames 264
+sw_deepblue_25 play ok :  frames 280
+sw_deepblue_23 play ok :  frames 237
+sw_legal_3 FAILED tracking: the tool tip is 24.4 mm off the planned path (limit 6.2 mm; joint lag 0.056 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 69
+sw_legal_4 play ok :  frames 361
+sw_legal_2 play ok :  frames 358
+sw_spassky_40 play ok :  frames 537
+sw_spassky_41 play ok :  frames 255
+sw_spassky_39 play ok :  frames 348
+sw_reti_6 play ok :  frames 497
+sw_reti_7 play ok :  frames 431
+sw_reti_5 FAILED tracking: the tool tip is 24.5 mm off the planned path (limit 5.2 mm; joint lag 0.057 rad, backstop 0.25) for 5 ticks: arm frozen at the cur frames 86

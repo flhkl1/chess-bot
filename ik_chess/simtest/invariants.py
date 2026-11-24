@@ -130,3 +130,19 @@ def housing_clearance_inv(tr, ctx):
     if h[i] >= ctx.gates.clear_gate:
         return []
     return [Violation("housing_clearance", f"camera housing {1000 * h[i]:.2f} mm from {tr.clear_who.get(('housing', i))}, below the {1000 * ctx.gates.clear_gate:.2f} mm gate", i, float(h[i]))]
+
+
+@invariant("no_tunnelling")
+def no_tunnelling(tr, ctx):
+    """No piece may end up below the local board surface (minus 1 mm) or below the floor plane (minus 0.5 mm), at any sampled tick and at the end of the play: a pawn that went through a roll-up board only showed up as 'target not
+    occupied afterwards'. Fails loudly with the piece name, its square and the penetration."""
+    from .trace import piece_margins
+    rows = [(m, n, sq, i) for i, m, n, sq in tr.pmargin]
+    if ctx.world is not None:
+        m, n, sq = piece_margins(ctx.world)[0]
+        rows.append((m, n, sq, None))
+    bad = [r for r in rows if r[0] < 0.0]
+    if not bad:
+        return []
+    m, n, sq, i = min(bad)
+    return [Violation("no_tunnelling", f"piece {n} on square {sq} is {-m:.1f} mm below the board surface / floor limit (it went through the board)", i, m / 1000)]

@@ -170,14 +170,48 @@ class Session:
             self.execute(self.twin.plan_go_home(q, board), lock=q[5] if self.mode == HOVER else None)
 
     # ---- verbs -----------------------------------------------------------------------------------
-    def hover_squares(self, board, squares, height=None, empty=False):
+    def hover_squares(self, board, squares, height=None, empty=False, xy=None):
         self.go_ready(board)         # no-op unless parked at HOME_Q
         q = self.q_now()
-        plan = self.twin.plan_hover(board, squares, q, height, empty)
+        plan = self.twin.plan_hover(board, squares, q, height, empty, xy=xy)
         h = height or self.cfg.hover_height_m
         king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
         floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
+
+    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0):
+        """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-centre on
+        it with the wrist camera (refine.locate_piece, up to `max_looks` looks, stopping once a look moves < settle_mm).
+        The arm is left HOLDING over the piece: the start pose of the learned grasp (src/policy/act_grasp).
+        Returns (xy, info) with info["looks"] = one dict per wrist look."""
+        from . import refine as R
+        xy = np.asarray(xy, float)
+        info = {"square": sq, "xy0": xy.tolist(), "looks": []}
+        self.hover_squares(board, [sq], height, xy={sq: xy})
+        cam = self.rig.get("wrist")
+        K = self.wrist_K if self.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
+        if wrist and self.mode == FULL and (cam is None or self.mount is None or K is None):
+            self.out("  wrist re-centring skipped: no wrist camera, hand-eye or intrinsics")
+        elif wrist and self.mode == FULL:
+            for _ in range(max_looks):
+                self.estop.check()
+                q = self.q_now()
+                new, li = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                                         self.twin.L.square, self.twin.L.board_top, self._piece_h(piece_type))
+                look = {k: v for k, v in li.items() if isinstance(v, (int, float, str, bool))}
+                look["accepted"] = new is not None
+                info["looks"].append(look)
+                if new is None:
+                    break
+                moved = float(np.linalg.norm(np.asarray(new, float) - xy))
+                look["moved_mm"] = moved * 1000.0
+                xy = np.asarray(new, float)
+                if moved * 1000.0 < settle_mm:
+                    break
+                self.hover_squares(board, [sq], height, xy={sq: xy})
+        info["xy"] = xy.tolist()
+        self.event("hover_piece", **{k: v for k, v in info.items() if k != "looks"}, looks=len(info["looks"]))
+        return xy, info
 
     def squares_of_move(self, board, mv):
         return [chess.square_name(s) for s in sorted(P.expected_changed(board, mv))]
