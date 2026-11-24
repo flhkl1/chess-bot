@@ -1,0 +1,30 @@
+[
+ {
+  "move": "e2e4",
+  "uci": "e2e4",
+  "raise_mm": 60.0,
+  "ok": true,
+  "phase": "",
+  "why": "",
+  "err_mm": 0.5102302919601642,
+  "sim_s": 16.0,
+  "wall_s": 28,
+  "knocked": [],
+  "max_tilt": 0.0,
+  "motion": {}
+ },
+ {
+  "move": "e4d5",
+  "uci": "e4d5",
+  "raise_mm": 60.0,
+  "ok": true,
+  "phase": "",
+  "why": "",
+  "err_mm": 0.4195549842111991,
+  "sim_s": 20.2,
+  "wall_s": 36,
+  "knocked": [],
+  "max_tilt": 0.0,
+  "motion": {}
+ }
+]
