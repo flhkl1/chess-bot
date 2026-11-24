@@ -49,6 +49,20 @@ def _play(kind, uci, aware, seed=4):
     pl.reset(b)
     pl.touch, pl.handled = {}, set()
     name = pl.sq2name[uci[:2]]
+    below = []                                            # INVARIANT: no piece ever below the board surface (-1 mm) or the floor plane: a piece that tunnels through geometry fails loudly
+
+    def _watch(srv, _n=[0]):
+        _n[0] += 1
+        if _n[0] % 5 or below:
+            return
+        for n in w.names:
+            q = w.pos(n)
+            on = L.square_of_xy(q[:2])
+            if q[2] < -0.0005 or (on and q[2] < L.top_at(q[:2]) - 0.001 and w.where.get(n, ("",))[0] != "off"):
+                below.append(f"{n} base z {q[2] * 1000:.1f} mm at {on or 'off-board'} (surface {L.top_at(q[:2]) * 1000:.1f} mm) t={srv.d.time:.2f}")
+                return
+
+    mos[1].srv.hooks.append(_watch)
     if not aware:
         for mo in mos:                                    # the planner's flat assumption; the physics, the player's checks and the scene keep the surface
             mo.w = _FlatPlannerView(w, L0)
@@ -64,7 +78,7 @@ def _play(kind, uci, aware, seed=4):
     gc.collect()                                          # a world is ~300 MB and is not freed without it (sim-tests' leak audit)
     if not ok:
         print(f"--- planner log tail ({kind} {uci} aware={aware}) ---\n" + "\n".join(l[:220] for l in logs[-30:]))
-    return dict(ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
+    return dict(below=below, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
 
 
 @pytest.mark.parametrize("uci", MOVES)
@@ -72,6 +86,7 @@ def test_flat_board_baseline_executes(uci):
     """The gate for the contrast below: the move executes on a FLAT board with this arm, layout and seed."""
     res, w, mos = _play("flat", uci, aware=True)
     print(f"FLAT    {uci}: {res}")
+    assert not res["below"], res["below"]
     assert res["ok"], res["why"]
 
 
@@ -80,6 +95,7 @@ def test_flat_board_baseline_executes(uci):
 def test_aware_planner_seats_the_piece_on_the_surface(kind, uci):
     res, w, mos = _play(kind, uci, aware=True)
     print(f"AWARE   {kind:6s} {uci}: {res}")
+    assert not res["below"], f"a piece went through the board: {res['below']}"
     assert res["ok"], res["why"]
     assert res["err_mm"] < 4.0 and abs(res["dz_mm"]) < 1.5 and res["tilt"] < 10.0, res
     assert not res["touches"], res["touches"]
