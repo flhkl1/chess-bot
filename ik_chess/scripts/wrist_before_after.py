@@ -18,7 +18,9 @@ def moves_fens(ucis):
 
 RUY = moves_fens("e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1".split())
 CASES = {"stock": [(f"ruy{i+1}_{u}", f, u) for i, (u, f) in enumerate(RUY)] +
-                  [("capture_exd5", moves_fens(["e2e4", "d7d5", "e4d5"])[2][1], "e4d5")],
+                  [("capture_exd5", moves_fens(["e2e4", "d7d5", "e4d5"])[2][1], "e4d5"),
+                   ("queen_Qxd5", moves_fens(["e2e4", "d7d5", "e4d5", "d8d5"])[3][1], "d8d5"), ("king_Ke2", moves_fens(["e2e4", "e7e5", "e1e2"])[2][1], "e1e2"),
+                   ("rook_Ra3", moves_fens(["a2a4", "a7a5", "a1a3"])[2][1], "a1a3"), ("bishop_Bc4", moves_fens(["e2e4", "e7e5", "f1c4"])[2][1], "f1c4")],
          "long": [("long103_e2e4", chess.STARTING_FEN, "e2e4"), ("long103_b1c3", chess.STARTING_FEN, "b1c3"), ("long103_g1f3", chess.STARTING_FEN, "g1f3")]}
 
 def build(fen, name):
@@ -62,7 +64,7 @@ for name, fen, uci in CASES[which]:
         row.update(ok=bool(res.ok), phase=res.phase, why=res.why, sim_s=round(float(res.sim_s), 2), roll_min_deg=round(float(roll.min()), 1), roll_max_deg=round(float(roll.max()), 1),
                    housing_min_mm=(None if not len(h) or np.isnan(h).all() else round(1000 * float(np.nanmin(h)), 2)),
                    housing_who=(None if not len(h) or np.isnan(h).all() else str(tr.clear_who.get(("housing", int(np.nanargmin(h)))))),
-                   arm_min_clear_mm=(None if not len(c) or np.isnan(c).all() else round(1000 * float(np.nanmin(c)), 2)), ticks=len(a["t"]), knocked=str(res.knocked), nontarget_disp_mm=round(float(res.nontarget_max_disp_mm), 1), max_tilt=round(float(res.max_tilt), 1))
+                   arm_min_clear_mm=(None if not len(c) or np.isnan(c).all() else round(1000 * float(np.nanmin(c)), 2)), ticks=len(a["t"]), held_min_mm=(None if not len(tr.hheld) or np.isnan(np.array(tr.hheld, float)).all() else round(1000 * float(np.nanmin(np.array(tr.hheld, float))), 2)), knocked=str(res.knocked), nontarget_disp_mm=round(float(res.nontarget_max_disp_mm), 1), max_tilt=round(float(res.max_tilt), 1))
         del w, mo, pl, tr
     except Exception as e:
         row.update(ok=False, phase="exception", why=f"{type(e).__name__}: {e}")
