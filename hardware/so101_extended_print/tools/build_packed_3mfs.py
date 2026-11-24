@@ -18,6 +18,7 @@ PLATES = {   # name -> parts
     "B_forearm": ["forearm", "bracket", "shoe_L", "shoe_R"],
     "G_gauges": ["gauge_0", "gauge_tight_1"],
     "A2_upper_arm_no_gauges": ["upper_arm", "camera_mount"]}
+NUDGE = {"upper_arm": (-1.0, 4.0)}      # mm (x, y) added to the packed position of the upper arm (all upper-arm plates)
 WANT = {"min": ["A_upper_arm", "B_forearm"], "safe": ["G_gauges", "A2_upper_arm_no_gauges", "B_forearm"]}
 WANT["all"] = list(PLATES)
 TPL = zipfile.ZipFile(ROOT / "slicer/bambu_x1c_projects/PLA/1_forearm_plus150.3mf")        # project settings, rels, content types
@@ -73,6 +74,8 @@ est_f = ROOT / "slicer/packing/estimates.json"; est = json.load(open(est_f)) if 
 fl = str(ROOT / "tools/flatten_profile.py")
 for pn in WANT[option]:
     plate = P.pack(PLATES[pn]); assert plate is not None, pn
+    for pl in plate:                                                              # NUDGE: the tree-support brim at the arm's low tip reached y = -1.8 mm (off the bed) on the first release (print-prep check of the sliced G-code)
+        dx, dy = NUDGE.get(pl["name"], (0.0, 0.0)); pl["tx"] += dx; pl["ty"] += dy; pl["poly"] = affinity.translate(pl["poly"], dx, dy); pl["grown"] = affinity.translate(pl["grown"], dx, dy)
     out = work / f"{pn}.3mf"; write_3mf(pn, plate, out); shutil.copy(out, dst / f"{pn}.3mf")
     v = work / "v" / pn; shutil.rmtree(v, ignore_errors=True); v.mkdir(parents=True)
     r = subprocess.run([orca, "--slice", "1", "--outputdir", str(v), "--export-statistics", str(out)], capture_output=True, text=True)
