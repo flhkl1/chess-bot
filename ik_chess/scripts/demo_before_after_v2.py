@@ -20,12 +20,15 @@ ap.add_argument("--contacts", default=None, help="A|B: mark (magenta) the contac
 ap.add_argument("--depth-piece", default=None, help="body name of a piece: measure/show how far its lowest point is BELOW the board top (mm) on every pose; replaces the tool-tip markers")
 ap.add_argument("--no-stop-banner", action="store_true", help="BEFORE was recorded with the sim safety stop ON: do not print the abort-disabled banner")
 ap.add_argument("--orbit-dist", type=float, default=None)
+ap.add_argument("--housing-clear", action="store_true", help="measure/show the clearance (mm, negative = inside) between the wrist-camera housing solids and every piece on every pose; housing recoloured orange")
 ap.add_argument("--after-result", default=None)
 ap.add_argument("--stats-after", default=None)
 ap.add_argument("--focus", required=True); ap.add_argument("--dist", type=float, default=0.55); ap.add_argument("--elev", type=float, default=-25.0)
 ap.add_argument("--az1", type=float, default=135.0); ap.add_argument("--az2", type=float, default=250.0)
 ap.add_argument("--orbit-s", type=float, default=7.0); ap.add_argument("--hold", type=float, default=1.5)
 a = ap.parse_args()
+if a.housing_clear:
+    a.depth_piece = "HOUSING"
 import mujoco
 
 from ik_chess import scene
@@ -52,6 +55,10 @@ if True:
     model.vis.global_.offwidth, model.vis.global_.offheight = 1920, 1080
     model.vis.quality.offsamples = 8
     model.vis.quality.shadowsize = int(os.environ.get("IK_SHADOW", "8192"))
+HG = [g for g in range(model.ngeom) if any(k in (model.geom(g).name or "") for k in ("wristhw", "wristmount", "camera", "cam")) and not (model.geom(g).name or "").startswith(("r1_",))]
+PG = [g for g in range(model.ngeom) if model.body(int(model.geom_bodyid[g])).name.startswith(("w_", "b_")) and (model.geom_contype[g] or model.geom_conaffinity[g])]
+if a.housing_clear:
+    print("housing geoms:", [model.geom(g).name for g in HG], "piece geoms:", len(PG), flush=True)
 d = mujoco.MjData(model)
 
 
@@ -63,6 +70,10 @@ w = _W()
 w.m, w.d, w.clock = model, d, type("C", (), {"hooks": []})()
 rec = Recorder(w, os.path.join(tmp, "dummy.mp4"), cam="threeq", size=(1920, 1080), fps=FPS, every=1, inset="overhead", crf=12, small_text=True)
 rec.proc.stdin.close(); rec.proc.wait()
+if a.housing_clear:                                         # after the Recorder: it recolours the arm geoms
+    for g in HG:
+        model.geom_matid[g] = -1
+        model.geom_rgba[g] = [1.0, 0.5, 0.0, 1.0]
 r2 = rec.r2
 rec.caption = ""
 cam = mujoco.MjvCamera()
@@ -75,7 +86,18 @@ d2 = mujoco.MjData(model)
 CUR = dict(dev=0.0, plan=None, act=None, on=False, contacts=[])
 
 
+def housing_pen():
+    """-(min distance) in m between the housing solids and any piece: positive = the camera box is INSIDE a piece by that much."""
+    best = 0.05
+    for g1 in HG:
+        for g2 in PG:
+            best = min(best, mujoco.mj_geomDistance(model, d, g1, g2, 0.05, None))
+    return -best
+
+
 def piece_depth():
+    if a.housing_clear:
+        return housing_pen()
     """how far (m) the lowest collision point of --depth-piece is below the board top on the current pose (negative = above)."""
     bid = model.body(a.depth_piece).id
     zmin = np.inf
@@ -144,7 +166,7 @@ def _wrap_update(r):
             if sc.ngeom < sc.maxgeom:
                 mujoco.mjv_initGeom(sc.geoms[sc.ngeom], mujoco.mjtGeom.mjGEOM_SPHERE, np.array([0.009, 0, 0]), np.asarray(pt, float), np.eye(3).ravel(), np.array([1.0, 0.0, 1.0, 1.0], np.float32))
                 sc.ngeom += 1
-        if a.depth_piece:                                   # a thin translucent cyan plane at the board-top level around the piece: the base disappearing below it is the sinking
+        if a.depth_piece and not a.housing_clear:           # a thin translucent cyan plane at the board-top level around the piece: the base disappearing below it is the sinking
             p0 = d.xpos[model.body(a.depth_piece).id].copy()
             p0[2] = meta["layout"].board_top + 0.0002
             if sc.ngeom < sc.maxgeom:
@@ -173,9 +195,9 @@ def _cap(img):
         return
     if a.depth_piece:
         dm = 1000 * CUR["depth"]
-        msg = f"piece base below the board surface: {max(dm, 0.0):.2f} mm   (cyan plane = board top)"
+        msg = (f"camera box vs nearest piece: " + (f"INSIDE it by {dm:.1f} mm" if dm > 0 else f"{-dm:.1f} mm clear") + "   (orange = camera box)") if a.housing_clear else f"piece base below the board surface: {max(dm, 0.0):.2f} mm   (cyan plane = board top)"
         cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 0, 0), 5, cv2.LINE_AA)
-        cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (255, 255, 255) if dm < 1.0 else (255, 90, 90), 2, cv2.LINE_AA)
+        cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (255, 255, 255) if dm < (0.0 if a.housing_clear else 1.0) else (255, 90, 90), 2, cv2.LINE_AA)
         return
     msg = f"tool tip vs commanded path: {1000 * CUR['dev']:.1f} mm   (green = planned tip, red = actual tip)" if CUR["dev"] <= 0.15 else "jammed: the servo command has run away (> 150 mm from the planned tip)"
     if a.contacts:
@@ -193,6 +215,8 @@ def focus_point(z, i):
     d.qpos[:] = z["q"][i]
     mujoco.mj_forward(model, d)
     kind, spec = a.focus.split(":", 1)
+    if kind == "housing":
+        return np.mean([d.geom_xpos[g] for g in HG], axis=0)
     if kind == "piecebase":                                 # the pawn's footprint on the board surface
         p0 = d.xpos[model.body(spec).id].copy()
         p0[2] = meta["layout"].board_top
@@ -322,7 +346,7 @@ for name, path, kind in segs:
     filt.append(txt(rl, 30, 1024, 26, rc))
     if a.depth_piece:
         pkv = dev_b.max() if before else dev_a.max()
-        filt.append(txt(f"Peak press of the piece's base into the board surface (measured on the recorded poses): {1000 * pkv:.2f} mm", 30, 840 - (44 if ((before and a.stats) or (not before and a.stats_after)) else 0), 26, "0xFF6B6B" if pkv > 0.001 else "0x7CFC9A"))
+        filt.append(txt((f"Deepest the camera box gets INTO a piece (measured on the recorded poses): {max(1000 * pkv, 0):.1f} mm" if a.housing_clear else f"Peak press of the piece's base into the board surface (measured on the recorded poses): {1000 * pkv:.2f} mm"), 30, 840 - (44 if ((before and a.stats) or (not before and a.stats_after)) else 0), 26, "0xFF6B6B" if pkv > (0.0 if a.housing_clear else 0.001) else "0x7CFC9A"))
     else:
       pkv = (jb["fail_dev_mm"] / 1000.0 if jb.get("fail_dev_mm") else dev_b[:trip + 1].max()) if before else dev_a.max()
       filt.append(txt(f"Tool tip vs planned path " + ("when the sim monitor would have fired (measured by the sim)" if before else "over the whole move (commanded-path measure)") + f": {1000 * pkv:.1f} mm", 30, 840 - (44 if ((before and a.stats) or (not before and a.stats_after)) else 0), 26, "0xFF6B6B" if pkv > 0.015 else "0x7CFC9A"))
