@@ -121,10 +121,10 @@ Done (use `L.top_at(xy)` / `L.top_max` / `L.normal_at`; identical to `board_top`
 transport and hover ladders (`top_max`), `world.py` put/truth/sanity/tilt (against the local normal), `arbiter.py` on-board band and PIECE_TOPPLED (against the local
 normal), `player.py` fell check, `vision.py` board-plane ray (iterated ray-surface intersection) and wrist locate height, `reach.py` per-square grasp heights, `session.py`
 transit floor (`top_max`), `scene.py` sim board (tiles). Layout.square_xyz now returns the surface height.
-NOT done: approach-tilt bias by the square normal (`TILTS`; the plan-level tests pass without it up to the 7-8 deg slopes tested, and the reach gate still measures tilt from vertical);
-carry arc clearance uses the board-wide `top_max` (conservative), not the surface under the arc; `refine.py` / `wrist_look.py` / `perception.py` / `imaging.py` / `cams.py` crop
-heights (waiting on percep-model's `read_view(surface=)`, which takes `BoardSurface.to_reader_frame()`); the twin's safety floor plane (`plane_slope`) is still the rigid
-tilt plane only; timelaw tip zone `board_top`; two-robot rail stops.
+Also done (tests/test_surface_followups.py): approach-tilt candidates ordered nearest the square normal (`Skills.tilts_for`; flat boards and slopes under 1 deg keep the original order), carry
+clearance on the surface under each obstacle and arcs from the highest surface under the corridor, safety floor follows the surface residual (`Twin.floor_extra`, `safety.floor_at`).
+NOT done: `refine.py` / `wrist_look.py` / `perception.py` / `imaging.py` / `cams.py` crop
+heights (waiting on percep-model's `read_view(surface=)`, which takes `BoardSurface.to_reader_frame()`); timelaw tip zone `board_top`; two-robot rail stops.
 
 ## 5. Build order
 
