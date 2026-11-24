@@ -1,32 +1,35 @@
-# YOLO11s fine-tune on our hand labels: pre-registration (written BEFORE any training)
+# YOLO11s retrained on the DINO reader's data, then fine-tuned on our hand labels: pre-registration
 
-Question (user): "What if we fine-tune YOLO with our manually annotated data too?"
+Written BEFORE any training or any scoring of a new model.
 
-## Recipe (fixed; one run, one seed, no selection)
-- Start: release `yolo11s-pieces-v1` (`yolo11s_detect_pieces.pt`, sha256 8c1bb29b...). Detect model only; the pose model is untouched (all scoring uses ground-truth corners, so it isolates the piece model, same as the percep-model's human-45 baseline, PR #284).
-- Ultralytics: optimizer SGD, lr0=0.001, lrf=0.1, momentum 0.937, warmup_epochs=1, close_mosaic=3, 12 epochs, batch 16, imgsz 640, original augmentation (fliplr 0.5, mosaic 1.0, hsv, scale 0.5, translate 0.1, erasing 0.4), seed 0, val=False.
-- The submitted model is `last.pt` after epoch 12. `best.pt` is NOT used: it is chosen on the yaml val split, which is a selection step. The pilot measures time/VRAM/RAM only; no pilot checkpoint is scored on the held-out boards.
-- Replay (anti-forgetting): 4000 images drawn with a fixed seed (0) from the ORIGINAL training mix (video train + ChessReD train; 13,551 images), original rule-box labels.
+## Revision history
+- v1 (first commit of this PR): fine-tune the released YOLO11s on 14 human-45 fit boards + 38 Roboflow boards with a replay mix. SUPERSEDED, never built or run.
+- v2 (this file): the user's directive (relayed by main, before any results): "retrain the YOLO on the dataset we trained our DINO model. Apples to apples comparison please (in terms of additional data finetuning). For the actual bounding box labels ... generate it from knowing where the squares are and what label I assigned to it." So: (1) retrain YOLO on the DINO reader's exact training set with rule boxes, (2) fine-tune it on the same 14 human boards with the closest equivalent of DINO's `train13_ft_h45` recipe, (3) compare against DINO before and after. The Roboflow variant is dropped from the main comparison (possible separate later experiment).
 
-## Training data (new)
-- human-45 FIT half only: 17 boards in `human45_split_ids.json`, of which 14 are trainable (3 have hidden squares (-1); an unlabelled piece would train as background, so those 3 are eval-only).
-- 38 Roboflow boards (`roboflow_boxes_accepted_{block,polit}.jsonl`, CC BY 4.0, PR #269). Their per-square labels were derived from Roboflow's hand-drawn boxes; for training I RE-DERIVE their boxes from square labels + corners with PR #19's rule, so every training box follows one convention (the decoder inverts that rule).
-- **All human boxes are RULE boxes (cylinder rule in `ycommon.piece_box`), not hand-drawn.** Square labels and corners are hand-made; box extents are not.
-- The 52 new images are repeated 20x as distinctly named symlinks (1040 entries, ~20% of each epoch) so 52 images are not drowned by 4000.
-- Held-out half of human-45 and anything from a held-out group is never trained on; nothing here is tuned on it.
+## Question
+Does YOLO11s trained on the same ~26k real boards as the default DINOv2-B reader (instead of 13.5k) generalise to unseen chess sets, and does the same 14-board hand-label fine-tune help it the way (not) it helped DINO?
 
-## Evaluation (same decoder, threshold 0.25 as the published numbers, class-aware NMS iou 0.6, imgsz 640, GT corners)
-- human-45 held-out 28 (PRIMARY), fit 14+3 reported separately (train-fit, not evidence).
-- Regression sets: Fenit 299, ChessQ-30 (verified corners), Kripner 259 move reading, ChessReD test, held-out videos (in-domain).
-- Metrics: squares %, pieces right %, exact boards, side flips, per-mode type errors, per elevation bin; paired bootstrap 95% CIs (1000 resamples) over boards; for human-45 also resampling by split GROUP (the 28 boards cluster by group), and the group CI is the one that counts.
-- "Before" = the released weights scored by the same code (human-45 numbers from percep-model: held-out squares 81.3%, pieces right 50.3%, exact 1/28, flips 8).
+## Data (identical to DINO's)
+- TRAIN: main `dataset/manifests/combined_train.jsonl`, 26,445 boards (yunkerchess 15,924, chessred_full 4,921, chessflow 3,075, chessred2k 1,442, robertramirez 501, samryan18 484, 4 small sets). Per-square labels and 4 corners (a1,h1,h8,a8). Confirmed identical labels to percep-model's `combined_train_abs.jsonl` (only the 1,442 chessred2k rows differ: abs points at 3072 px originals with corners x2, the manifest at 1536 px copies; I use the 1536 copies).
+- VAL: `combined_val.jsonl`, 2,965 boards. Used only to monitor.
+- Hidden (-1) squares: none in these manifests. The 6 human-45 boards with hidden squares (3 fit, 3 held out) are never trained on, and scored with hidden squares masked (valid = label >= 0), as for DINO.
+- **Boxes are RULE boxes**: PR #19's cylinder rule (`ycommon.piece_box`: class-specific cylinder on the square centre projected through the homography, camera from the corners and `f` where the row has it, else the focal estimate), generated from the user's / dataset per-square labels and corners. Not hand-drawn. Dropped boxes (clipped >70% or <2 px) are counted and reported. QA overlay sheets looked at by me before training.
+- Not touched: the original `yolo_work/detect` dataset (new dataset in a new directory).
 
-## Decision rule (numbers fixed now)
-ADOPT only if ALL hold:
-1. human-45 held-out pieces-right delta (after - before), group-bootstrap 95% CI excludes 0 on the positive side, and squares % delta is not negative;
-2. on each of Fenit, ChessQ-30, ChessReD test, held-out videos: pieces-right point-estimate drop <= 2 pp and exact-board drop <= 3 pp; Kripner move-reading drop <= 5 pp;
-3. side flips on human-45 held-out do not increase.
-Otherwise: not adopted. Exploratory ablations (human-only, Roboflow-only) are reported but are never used to choose the final model.
+## Training recipe
+- A. YOLO-big: from COCO `yolo11s.pt` (as the original), same hyper-parameters as the released run (`runs/detect_s/args.yaml`): 40 epochs, batch 16, imgsz 640, default augmentation, seed 0. NOTE the original's `optimizer=auto` resolved to AdamW lr0 0.000625 (for ~8.5k iterations); with 26k images auto would silently switch to SGD, so I FIX optimizer=AdamW lr0=0.000625 to keep the original's recipe. The only change is the data.
+- Model selection = the DINO rule: DINO trained a fixed 3 epochs and kept the last (val monitored, best == last). So YOLO: last epoch (`last.pt`) after the fixed epoch count; `best.pt` (chosen on val by Ultralytics) is NOT used. Compute gate: a one-epoch pilot in dibs; if the full run extrapolates under ~4 h run locally, otherwise ask main for a Colab estimate.
+- B. YOLO-big + 14-board fine-tune, mirroring `train13_ft_h45`: init from A's last.pt, full fine-tune (nothing frozen), the 14 fit boards without hidden squares, the SAME 329-row list (rows repeated 10 + 3 x errors of DINO's base on that board; file `h45_fit_finetune.jsonl`, so the repeats come from DINO's errors, identical additional data), 4 epochs, batch 8, learning rate 0.2 x the main run (DINO ft used 0.2 x lr_head and 0.2 x trunk lr): AdamW lr0 = 0.000125, no warmup, default augmentation, last epoch kept. DINO's val for ft was those same 14 boards (monitor only); same here, no held-out selection.
+- Single seed (0) for each. Noted limitation.
 
-## Not claimed
-One seed, 28 held-out boards from few groups: a pass is evidence, not proof. The held-out boards include looks (CC photos, LeRobot) the percep-model had already seen (reported separately).
+## Evaluation (same everywhere)
+- GT corners, PR #19 decoder, threshold 0.25, class-aware NMS iou 0.6, imgsz 640 (same as percep-model's human-45 run and the published YOLO numbers).
+- Sets: human-45 held-out 28 (PRIMARY; 4 "seen" and 24 "unseen" reported too) and the 14+3 fit boards (train-fit, not evidence); Fenit 299; ChessQ-30 (verified corners); Kripner 259 (move reading); held-out videos and ChessReD test (in-domain regression).
+- Models compared on the same boards: released YOLO (before); A YOLO-big; B YOLO-big + ft; DINO: default 2-means DINOv2-B (reader_2means), train13_B_full raw argmax and train13_ft_h45 (percep-model's stored per-square predictions).
+- Metrics: squares %, pieces right %, exact boards, side flips, per-mode errors (failure_gallery.mode_of), per elevation bin; paired bootstrap 95% CIs (1000 resamples), over boards and over split groups (the group CI is the one that counts for human-45).
+
+## Success rules (fixed now)
+1. Retrain helps: A beats the released YOLO on human-45 held-out pieces-right with the group CI excluding 0, and does not lose > 2 pp pieces-right on Fenit, ChessQ-30, ChessReD test or video test, nor > 5 pp on Kripner move reading.
+2. YOLO matches DINO: (A or B) - DINO on the same 28 boards, squares %: reported with CI; "matches" only if the CI includes 0 or is positive; otherwise "behind".
+3. Fine-tune helps: B - A on the 28 held-out, pieces-right, group CI excludes 0 on the positive side, side flips do not increase, and rule 1's regression bounds still hold for B.
+Everything else is descriptive. No threshold, set or recipe is changed after seeing results; any deviation is written here as a dated note.
