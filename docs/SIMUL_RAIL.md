@@ -6,6 +6,7 @@
 
 | variant | what it is | est. total, Craigslist tables / new tables |
 |---|---|---|
+| **B-wood LEAN (conditional: V-wheels and the arm's own servo bus)** | the same table and boards, V-slot beams with V-wheels instead of MGN15 rails, **one STS3215 servo on the arm's bus** drives the belt (no NEMA17, SKR board or 24 V supply), a loose cable loop instead of the drag chain; **only if a 30-minute bench test of the wheel carriage passes (10 N.m about the rail axis, tip shift under 0.5 mm, no lift-off)**; if it fails, add MGN15 rails (+$240) | **about $340 including the $99 table** (guess; line items in section 3g) |
 | **B-wood (new primary, your wooden table)** | two rows of 4 DIFFERENT boards facing on a table you build from 2x4s and a 4x8 sheet (48 x 96 in); one 4080 beam screwed into the top on the centre line, two MGN15 rails, the arm base along the rail; **plannable only after #220** | **about $700 including the table ($600 without)** with the recommended 15/32 plywood top (table about $99); $682 with OSB, $728 with 3/4 plywood, about $700 with a 2x4 plank top (guesses; the sheets and the $3.72 2x4 are Home Depot listing snapshots) |
 | **R, recommended** | one row of 8 on two 8 ft folding tables end to end; 4.8 m beam; twin MGN15 rails; 10 steel-strut cross-bars, 20 C-clamps | **about $1,400 / $1,610** (clocks not counted: you own them) |
 | **B, budget (NOT PLANNABLE TODAY, see below)** | two rows of 4 facing on the two tables side by side; about 2 m of rail (half the beam, rails, belt, chain); 5 cross-bars; plywood carriage plate; USB 2.0 repeater instead of the optical cable | **about $920 / $1,130** |
@@ -238,6 +239,33 @@ The grasp needs about 1 mm of TCP stability under swings (neighbour clearances o
 **Cost (guess): about $700 with the recommended table, about $600 without** (table A $100, B $82, C $99, D $128). Line items in `ik_chess/scripts/simul_rail_cost.py` (B-wood: 4 MGN kits $280, 2 beam pieces $70, T-nuts $30, electronics and drive $128, chain $24, USB repeater $15, misc $40, ply plate $10). A one-rail-line version saves about $140 (roll stiffness halves).
 
 **Open items for B-wood:** (1) #220 (per-move stop and carry hop) merged and the g1f3-style cases passing in this layout; (2) the underslung chain; (3) the clearance and executed runs for the wooden layout (clocks on the table, different board heights); (4) the table's real mass and the screw pull-out; (5) the long follower's own pan range; (6) a bench test of the plate if wheels are wanted.
+
+## 3g. B-wood lean: wheels, the arm's own servo bus, a loose cable (why it was $700 and what $340 gives up)
+
+The $700 was: 4 MGN15 kits $280, drive and electronics $128 (NEMA17 $25, SKR board $35, 24 V supply $25, pulleys, belt, switches), chain $24, USB repeater $15, 4080 beam $70, T-nuts $30, misc $40, ply plate $10, table $99. Aluminium is cheap; the $280 for linear rails and the $128 for a stepper system are not. **Lean total about $340 (guess)**:
+
+| line | USD (guess) | note |
+|---|---|---|
+| table, option C (15/32 plywood + 12 studs + hardware) | 99 | plywood $25-34 and studs $3.72 are Home Depot listing snapshots |
+| two V-slot 2040 beams, 2.4 m each (6 x 1 m pieces) | 70 | not sourced |
+| 8 dual-V Delrin wheels with eccentric spacers | 40 | the user's number; not sourced |
+| carriage plate (plywood scrap) | 10 | |
+| STS3215 12 V servo as the drive | 25 | Amazon listing: one servo with a driver board $24.78 |
+| GT2 60T pulley, 2 idlers, 5 m belt, printed hub | 33 | |
+| two 3 m USB 2.0 cables (instead of a repeater, contingency) | 16 | only needed if the existing cables do not reach |
+| T-nuts and bolts for the beams | 20 | |
+| hardware store misc | 25 | |
+| printed PLA parts | 3 | |
+| **total** | **about $340** | $240 less than the 4-MGN design would add back if the bench test fails ($580) |
+
+Parts you may own already (noted, not counted): belts, pulleys, idlers, end-stop switches and spare steppers from your printers (could cut about $35); a 12 V supply with spare current.
+
+**What each cut costs:**
+1. **V-wheels instead of MGN15 ($280 to $110: wheels $40 plus beams $70).** The stiffness caveat of section 3f stands: wheels on two table-mounted beams have no hold-down (the carriage lifts off one side above about 2 N.m of roll moment) and, at the assumed 0.03-0.2 N/um per wheel, let the tip move 3-21 mm per 15 N.m swing against 0.16 mm for the rails. **It is a go / no-go on a 30-minute bench test**: clamp the plate, apply 10 N.m about the rail axis, measure the tip shift at 0.5 m (pass: under 0.5 mm, no lift-off). A cheap fix to try if it nearly passes: sliding T-nuts in the beams' side slots as hold-down (steel in aluminium: stiff vertically, needs lubrication). If it fails, the beams stay and MGN15H rails go in their top slots: +$240.
+2. **Drive on the arm's own servo bus (saves about $70: no NEMA17, SKR, 24 V supply, switches).** One STS3215 (the arm's servo; 12 V, **stall 30 kg.cm = 2.94 N.m peak, rated 10 kg.cm = 0.98 N.m continuous, 2.7 A stall, 45 rpm no-load, 12-bit magnetic encoder 0.088 degrees, up to 253 servos on the bus**; from distributor listings, not the Feetech datasheet). With a **GT2 60T pulley (38.2 mm pitch diameter, 120 mm of belt per turn)**: belt speed **90 mm/s no-load, about 60-70 mm/s loaded**, so a 0.5 m hop takes 6-8 s (the arm's move is 80 s) and the whole 2.3 m stroke 25-40 s; a 20T pulley would give only 30 mm/s and is too slow. Force: **51 N continuous (rated), 154 N peak** at the pulley, against 4 N of acceleration force and the 50 N fault stall of the arm: enough, marginal for the fault only. **Resolution: 0.029 mm per encoder count**; the gearbox backlash (assumed 0.5-1 degree) is 0.17-0.33 mm at the belt, well inside the vision calibration. **Multi-turn:** 2.3 m is 19 turns; the encoder is single-turn, so the controller counts wraps in wheel mode (at most 0.75 turn/s, no ambiguity at 50 Hz) or uses the servo's multi-turn mode if it has one (the distributor pages do not confirm it by name: check the datasheet); **absolute position is lost at power-off**, so **home by a gentle stall against the end stop** (torque limit low, read the load) at start-up. **The Feetech bus and power can take a 7th servo:** the bus is half-duplex 1 Mbaud with 253 IDs; the arm's cable already travels with the carriage, so the 7th servo chains for free; the kit's 12 V 5 A supply carries the arm (all six servos never stall together) plus about 1-2 A peak for the carriage: **measure the supply sag on the first run and upgrade to 12 V 8-10 A (about $20, not counted) if it dips.** Costs: no brake (torque off, the carriage freewheels), the servo's overload protection can trip on a long stall, and the drive is slower than a stepper (0.09 m/s).
+3. **Loose cable loop instead of the drag chain (saves $24) and no USB repeater (saves $15).** The arm's bus cable, the wrist camera's USB cable and the 12 V line run from the carriage to the table end. With a 2.3 m stroke the slack needed is about 1.2 m each way: let the bundle hang in a loop **through the slot in the top and below the table (700 mm of free space under a 29 in table)**, held by a spiral wrap ($8, not counted). **No USB repeater if the existing camera cable is 3 m or longer and the camera is USB 2.0 (unverified); otherwise two 3 m USB 2.0 cables (included, $16).** Reliability: a free loop can snag on the frame and flexes the cable at the same spot every stroke; budget for replacing the camera cable once.
+
+So the lean B-wood costs about $340 and trades: roll stiffness (wheels: unproven, bench test needed), position loss at power-off (homing at start-up) and drive speed (0.09 m/s) against the $700 design. **Recommendation: build the table and beams first, do the bench test with the wheels ($40), and only then decide between wheels and rails.**
 
 ## 4. Rail, carriage, mounting
 

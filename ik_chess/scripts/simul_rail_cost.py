@@ -38,6 +38,16 @@ WOOD_TABLE = 99
 TABLES = {"two new Lifetime 8 ft": 300, "two Craigslist 8 ft": 90}
 
 
+# B-wood LEAN (V-wheels on V-slot beams, the arm's own servo bus drives the carriage, loose cable loop): (item, USD, qty). All prices GUESSES except the table sheet/studs and the servo ($24.78 Amazon listing, single servo + driver board)
+LEAN = [("table, option C: 15/32 plywood $29.6 + 12 x 2x4 $44.6 + hardware $25", 99, 1), ("V-slot beams, 2 x 2.4 m (6 x 1 m pieces, 2040)", 70, 1), ("8 dual-V Delrin wheels with eccentric spacers", 40, 1), ("carriage plate (plywood scrap)", 10, 1),
+        ("STS3215 12 V servo (drive), $24.78 listing", 25, 1), ("GT2 60T pulley, 2 idlers, 5 m belt, printed hub", 33, 1), ("two 3 m USB 2.0 cables (instead of a repeater), contingency", 16, 1), ("T-nuts and bolts for the beams", 20, 1),
+        ("hardware store misc", 25, 1), ("printed PLA parts", 3, 1)]
+
+
+def totals_lean():
+    return round(sum(p * q for _, p, q in LEAN))
+
+
 def totals_bwood():
     tot = 0.0
     for k, q in BW_QTY.items():
@@ -81,5 +91,6 @@ def savings():
 
 if __name__ == "__main__":
     print(json.dumps(totals(), indent=1))
+    print("B-wood LEAN total (with the table):", totals_lean())
     print("B-wood total, without the table:", totals_bwood()[1], "with the table:", totals_bwood()[0])
     print(json.dumps(savings(), indent=1))
