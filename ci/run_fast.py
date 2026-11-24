@@ -29,6 +29,11 @@ def entries():
     return out
 
 
+def gate_ok(rcs):
+    """The gate: every entry must exit 0. pytest rc 2 (collection/usage error), 4 (usage error) and 5 (nothing collected) are failures like any other: a test that cannot be collected must turn the shard red."""
+    return all(rc == 0 for rc in rcs)
+
+
 def shard(items, i, n):
     bins = [[0.0, []] for _ in range(n)]
     for e, s in sorted(items, key=lambda x: -x[1]):
@@ -53,7 +58,7 @@ def main():
     for e, rc, s in rows:
         print(f"{'ok  ' if rc == 0 else 'FAIL'} rc={rc} {s:6.1f}s  {e}")
     print(f"total {sum(r[2] for r in rows):.0f}s")
-    sys.exit(0 if all(r[1] == 0 for r in rows) else 1)
+    sys.exit(0 if gate_ok(r[1] for r in rows) else 1)
 
 
 if __name__ == "__main__":
