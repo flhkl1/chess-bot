@@ -372,8 +372,22 @@ def main():
         # a hop that starts after `cur` ended: keep the last frame (home pose)
         return x, bf, cur, f
 
-    def shot_cam(tt, name, x):
+    cam_state = {}
+    grip_obj = next((o for _j, o in arm.objs if o.name.startswith("r0_gripper:")), None)
+
+    def shot_cam(tt, name, x, gp=(0.0, 0.0, 0.0)):
         sh = cfg["shots"][name]
+        if sh.get("grip"):                                       # gripper close-up: the camera rides with the TCP region, low-pass filtered
+            g = np.array(gp, float)
+            e_t = g + np.array(sh["goff"], float); t_t = g + np.array(sh.get("gtoff", [0, 0, 0]), float)
+            if cam_state.get("name") != name:
+                cam_state.update(name=name, e=e_t, t=t_t)
+            else:
+                cam_state["e"] = cam_state["e"] * 0.7 + e_t * 0.3; cam_state["t"] = cam_state["t"] * 0.7 + t_t * 0.3
+            cam.location = cam_state["e"].tolist(); tgt.location = cam_state["t"].tolist()
+            cd.lens = sh.get("lens", 50)
+            return
+        cam_state["name"] = name
         u = smooth(tt / sh["duration"]) if sh.get("duration") else 0.0
         eye = np.array(sh["eye"], float); tg = np.array(sh["target"], float)
         if "eye_end" in sh:
@@ -406,7 +420,11 @@ def main():
             fr = bf.get(k, 0)
             b["pcs"].pose(fr); b["btn"].pose(fr)
         if chain: chain.update(x)
-        shot_cam(tt - shot_t0, shot, x)
+        gp = (0.0, 0.0, ZT)
+        if grip_obj is not None:
+            gl = grip_obj.location
+            gp = (gl[0], gl[1], gl[2] + ZT)
+        shot_cam(tt - shot_t0, shot, x, gp)
 
     def bake(a, b_, sched_):
         """Record every moving object's pose frame by frame ONCE, then write fcurves: the render then runs natively with no Python per frame."""
