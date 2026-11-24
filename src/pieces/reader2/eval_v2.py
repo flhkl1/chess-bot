@@ -23,6 +23,7 @@ meta = json.load(open(base + ".meta.json"))
 mi = {m["id"]: i for i, m in enumerate(meta)}
 c = json.load(open(calib))["T_plus_class_bias"]
 P13 = C.apply(np.load(base + ".npz")["logits"], c["T"], np.array(c["bias"])).argmax(-1)
+MIN_PIECES = 4  # added after the first (replace-colour) run showed lone-piece boards get an arbitrary colour: with fewer pieces there is no relative evidence
 rows = []
 for b, bid in enumerate(Z["ids"]):
     it = items[bid]
@@ -30,7 +31,20 @@ for b, bid in enumerate(Z["ids"]):
     j = idx[b]
     new = np.zeros(64, int)
     new[Z["sq"][j]] = Z["typ"][j] + 6 * (P[j] <= 0.5).astype(int)
-    rows.append({"src": it.get("src", ""), "y": y, "new": new, "old": P13[mi[bid]]})
+    # gated variant (same rule as colour v1c): the network's colour stands when it agrees with the model on >= 90% of the pieces,
+    # all colours are swapped when it disagrees on >= 90%, the model's colour is used when they are mixed (incoherent) and there are >= MIN_PIECES pieces
+    old = P13[mi[bid]]
+    sq = Z["sq"][j]
+    net_white = (old[sq] >= 1) & (old[sq] <= 6)
+    mod_white = P[j] > 0.5
+    agree = float((net_white == mod_white).mean())
+    gated = old.copy()
+    if len(sq) >= MIN_PIECES:
+        if agree <= 0.1:
+            gated[sq] = np.where(old[sq] <= 6, old[sq] + 6, old[sq] - 6)
+        elif agree < 0.9:
+            gated[sq] = new[sq]
+    rows.append({"src": it.get("src", ""), "y": y, "new": new, "old": old, "gated": gated})
 
 
 def stat(sel, tag):
@@ -48,6 +62,6 @@ def stat(sel, tag):
 res = {}
 for s in sorted({r["src"] for r in rows}):
     sel = [r for r in rows if r["src"] == s]
-    res[s] = {"old": stat(sel, "old"), "v2": stat(sel, "new")}
-    print(f"{s:20s} n={len(sel):4d} old exact {res[s]['old']['exact']:.3f} flips {res[s]['old']['side_flips']:4d} type {res[s]['old']['type_errors']:4d} | v2 exact {res[s]['v2']['exact']:.3f} flips {res[s]['v2']['side_flips']:4d} type {res[s]['v2']['type_errors']:4d}")
+    res[s] = {"old": stat(sel, "old"), "v2": stat(sel, "new"), "v2_gated": stat(sel, "gated")}
+    print(f"{s:20s} n={len(sel):4d} old exact {res[s]['old']['exact']:.3f} flips {res[s]['old']['side_flips']:4d} type {res[s]['old']['type_errors']:4d} | v2 exact {res[s]['v2']['exact']:.3f} flips {res[s]['v2']['side_flips']:4d} | v2-gated exact {res[s]['v2_gated']['exact']:.3f} flips {res[s]['v2_gated']['side_flips']:4d} type {res[s]['v2_gated']['type_errors']:4d}")
 json.dump(res, open(outp, "w"), indent=1)
