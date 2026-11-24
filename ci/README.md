@@ -4,11 +4,11 @@
 
 ## Fast tier (the same shards, as a hosted workflow by hand or through the local script)
 
-`.github/workflows/tests.yml`: runs on pull requests into `nov21-int` and `main`, on pushes to them, and by hand. Ubuntu, no GPU, `MUJOCO_GL=osmesa`, pip cached.
+`.github/workflows/tests.yml`: is MANUAL ONLY now (workflow_dispatch; the merge gate is the local `local/fast-tier` status from `tools/ci/local_fast_tier.sh`). The old triggers were pull requests into `main` (and the retired `nov21-int`) and pushes to them. Ubuntu, no GPU, `MUJOCO_GL=osmesa`, pip cached.
 Five shards (test_session, about 13 min, is alone in one) run in parallel (`python ci/run_fast.py --shard I/5`); the entries are in `ci/fast_tests.txt` with their measured seconds, which balance the shards.
 Each entry runs in its own pytest process so its MuJoCo memory is freed before the next starts. A shard fails if any entry fails or collects nothing.
 
-Required status checks to set in the repo (branch protection for `nov21-int` and `main`): `fast (shard 0/5)` ... `fast (shard 4/5)` (the workflow is `tests`).
+Required status checks to set in the repo (branch protection for `main`; none are required while Actions is manual-only): `fast (shard 0/5)` ... `fast (shard 4/5)` (the workflow is `tests`).
 
 Per-shard RAM for the local script (`tools/ci/local_fast_tier.sh`) is in `ci/shard_mem.json`: shard 4 (test_session, peak 4.2 GB) asks 5G, the rest 3G.
 
