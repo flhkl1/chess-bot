@@ -28,8 +28,10 @@ Weights are not in git: Drive `Pathfinder:chess_data/percep_model/20261124/` (`t
   - With the rank-layout cue (opt-in): orientation accuracy 94.6% overall; on the strata that can fool it, 80.4% (<= 6 pieces, n=102), 85.3% (<= 12 pieces, n=170), 70.4% (advanced pawns, n=27); still 0 wrong-rotation reads at oriented confidence >= 0.9 (0 of 174 endgame-or-advanced boards, 95% upper bound about 2%), but it reaches 0.9 on only 14 of them. Haarlem 1946: confident in exactly one rotation (0.941).
 - **Novelty boards** (9 unlabelled figurative/museum photos): 8 of 9 have board confidence <= 0.12 (not certifiable); the Haarlem board is the exception (a real standard board).
 
+- **Fine-tune on the human-45 fit half (NOT merged):** 14 boards (about 900 squares), rows repeated by error count, small learning rates; held-out half (28 boards, 1,764 squares) errors 206 -> 187 (11.7% -> 10.6%), paired-bootstrap 95% CI of the reduction over boards [0, 39] (touches 0), exact boards 4 -> 3, boards improved 12 / worse 8 / same 8. Per mode: pawn_to_bishop 45 -> 25 (14.0% -> 7.8% of pawns), other_type 99 -> 98, qkb_mixup 40 -> 43, side_flip 7 -> 11, dark_to_king 7 -> 3, piece_read_empty 8 -> 5, empty_read_piece 0 -> 2. Fit-half errors 70 -> 8 (memorised). Weights kept on Drive (`train13_ft_h45/squares13.pt`) for the record only.
+
 ## Limits and open problems
-- Type errors on real photos (about 10% of squares on the human-45) block the goal; the data plan is in the PR.
+- Type errors on real photos (about 10% of squares on the human-45) block the goal; the data plan is `results/pieces/reader2/data_plan_type_modes.md`.
 - Held-out sets are small (45 human boards, 7 CC boards, Fenit 299, ChessQ 30). Differences of one or two boards are not evidence; every table above states the board count.
 - Corners come from the dataset's ground truth in most numbers; BoardNet corners lose 5-15 points on Fenit and fail on Kripner's fisheye frames.
 - No real warped-board capture and no real wrist or paired fixed/wrist captures exist, so the surface argument, the wrist channel and the shared-error floor `f` are unmeasured.
