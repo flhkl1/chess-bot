@@ -53,13 +53,13 @@ jobs:
   fast:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    name: fast (shard ${{ matrix.shard }}/4)
+    name: fast (shard ${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4]
     env:
       MUJOCO_GL: osmesa
       PYOPENGL_PLATFORM: osmesa
@@ -86,4 +86,4 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
       - run: pip install -r ci/requirements-ci.txt
       - name: Fast tier
-        run: python ci/run_fast.py --shard ${{ matrix.shard }}/4
+        run: python ci/run_fast.py --shard ${{ matrix.shard }}/5
