@@ -243,6 +243,10 @@
   "mem": "3G",
   "est": "5m"
  },
+ "ik_chess/tests/test_rail_carry_hop.py": {
+  "mem": "3G",
+  "est": "15m"
+ },
  "ik_chess/tests/test_rail_driver_wiring.py": {
   "mem": "3G",
   "est": "5m"
