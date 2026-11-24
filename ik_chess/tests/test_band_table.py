@@ -72,3 +72,9 @@ def test_the_table_band_excludes_unstable_holds():
 def test_world_tilt_and_creep_are_reported_not_gating_a_tilted_approach_is_a_good_hold():
     knight = dict(slip_mm=0.7, rot_max_deg=1.5, tilt_max=13.6, tilt_lift=12.6, slip_rate_mm_s=0.8)          # carriage-sw's cell: 15 deg approach, 12.6 deg world tilt after the lift
     assert row_stable(dict(ok=True, diag={"a": knight}))
+
+
+def test_a_crown_or_ball_head_grip_is_a_sim_only_candidate_needing_a_real_check():
+    from simtest.band_table import needs_real_check
+    assert needs_real_check("polyhaven_staunton", "pawn", 30.0)          # pad ~24 mm of a 33.9 mm pawn: the ball head
+    assert not needs_real_check("polyhaven_staunton", "pawn", 12.9)      # collar
