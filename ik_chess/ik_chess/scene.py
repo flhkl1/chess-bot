@@ -306,7 +306,16 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             q_base = np.zeros(4)
             mujoco.mju_mat2Quat(q_base, Rb.flatten())
             q_base = [float(v) for v in q_base]
-        fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
+        if L.rail_axis and k == 0:               # carriage on a slide joint (simul rail, #220): the arm base is a child of the carriage body, a stiff position actuator holds / moves it
+            ax, ay, lo, hi = L.rail_axis
+            car = W.add_body(name=f"r{k}_carriage", pos=[rx, ry, L.arm_raise])
+            car.mass, car.inertia, car.explicitinertial = 3.0, [0.02, 0.02, 0.02], 1
+            car.add_joint(name=f"r{k}_rail", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[ax, ay, 0.0], range=[lo, hi], damping=20.0)
+            spec.add_actuator(name=f"r{k}_rail_act", target=f"r{k}_rail", trntype=mujoco.mjtTrn.mjTRN_JOINT, gaintype=mujoco.mjtGain.mjGAIN_FIXED, gainprm=[4.0e4] + [0.0] * 9,
+                              biastype=mujoco.mjtBias.mjBIAS_AFFINE, biasprm=[0.0, -4.0e4, -400.0] + [0.0] * 7, ctrllimited=0)
+            fr = car.add_frame(pos=[0, 0, 0], quat=q_base)
+        else:
+            fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
     W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
@@ -455,6 +464,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            act=[model.actuator(pf + n).id for n in names],
                            gbody=model.body(pf + "gripper").id, jbody=model.body(pf + "moving_jaw_so101_v1").id,
                            site=model.site(pf + "gripperframe").id, base=model.body(pf + "base").id,
-                           shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist"))
+                           shoulder=model.body(pf + "shoulder").id, cam=pf + "wrist",
+                           rail=(dict(qadr=model.joint(pf + "rail").qposadr[0], vadr=model.joint(pf + "rail").dofadr[0], act=model.actuator(pf + "rail_act").id, axis=(float(L.rail_axis[0]), float(L.rail_axis[1])),
+                                      lo=float(L.rail_axis[2]), hi=float(L.rail_axis[3])) if (L.rail_axis and k == 0) else None)))
     meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta
