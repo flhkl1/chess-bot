@@ -26,7 +26,8 @@ def _play(kind, uci, aware, seed=4):
     L = L0.with_(surface=S)
     w = SimWorld(L, seed=seed, arm="long", offset_frac=0.02, knight_tidy=True)
     w.reset_arms()
-    mos = [Skills(w, k) for k in range(2)]
+    logs = []
+    mos = [Skills(w, k, log=lambda *a: logs.append(" ".join(str(x) for x in a))) for k in range(2)]
     pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=seed))
     pl.adjust = True
     b = chess.Board()
@@ -44,6 +45,8 @@ def _play(kind, uci, aware, seed=4):
     w.L = L
     p = w.pos(name)
     tgt = L.square_xy(uci[2:])
+    if not ok:
+        print(f"--- planner log tail ({kind} {uci} aware={aware}) ---\n" + "\n".join(l[:220] for l in logs[-30:]))
     return dict(ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
 
 
