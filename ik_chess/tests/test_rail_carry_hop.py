@@ -71,14 +71,20 @@ def test_held_piece_slip_and_tilt_at_the_servo_limits_stay_under_the_carry_limit
 
 
 def test_servo_acceleration_is_well_under_what_the_grip_tolerates():
-    """0.4 m/s2 against HeldPiece.a_shear (friction x grip force / mass / SAFETY) and a_tip: a factor of at least 10 of margin."""
-    from ik_chess.timelaw import HeldPiece
-    from ik_chess import scene
+    """Derivation of the margin (from the physics, not from the result).
+    HeldPiece.a_shear = 2 mu F_grip / m / SAFETY: the lateral acceleration at which the two pads' friction (mu 0.3, grip_n per pad) is just overcome, already divided by timelaw.SAFETY.
+    HeldPiece.a_tip   = g r_base / h_cog / SAFETY: the acceleration that tips a piece about its base edge (r_base, CoG height h_cog), already divided by SAFETY.
+    So each limit already has the time law's safety factor. On top we require 2x because the commanded 0.4 m/s2 is the PLAN: the real carriage hangs on a belt spring (24 N/mm) and the servo's
+    velocity loop, and its peak acceleration at the ramp corners can overshoot the plan by up to about a factor of 2. Hence: 2 * rail_a_max < min(a_shear, a_tip). Pieces: a pawn, a knight-sized and a king-sized piece (a heavier piece has a lower a_shear; a taller one a lower a_tip). Measured ratio is printed in the assertion message."""
+    from ik_chess.timelaw import HeldPiece, SAFETY
     L = b_layout(True)
-    for mass in (0.012, 0.025, 0.045):                        # pawn .. king, kg
-        hp = HeldPiece(mass=mass, cog_local=np.zeros(3), r_base=0.012, h_cog=0.03)
-        assert hp.a_shear > 10 * L.rail_a_max, (mass, hp.a_shear, hp.mu, hp.grip_n)
-        assert hp.a_tip > 10 * L.rail_a_max, (mass, hp.a_tip)
+    OVERSHOOT = 2.0
+    worst = []
+    for mass, r_base, h_cog in ((0.012, 0.012, 0.030), (0.025, 0.014, 0.040), (0.045, 0.016, 0.060)):     # pawn, knight-ish, king: heavier = lower a_shear; taller = lower a_tip
+        hp = HeldPiece(mass=mass, cog_local=np.zeros(3), r_base=r_base, h_cog=h_cog)
+        lim = min(hp.a_shear, hp.a_tip)
+        worst.append((mass, round(hp.a_shear, 2), round(hp.a_tip, 2), round(lim / L.rail_a_max, 1)))
+        assert OVERSHOOT * L.rail_a_max < lim, (worst, f"SAFETY={SAFETY}, mu={hp.mu}, grip_n={hp.grip_n}")
 
 
 def test_the_check_has_teeth_a_violent_hop_slips_more_than_the_servo_hop():
