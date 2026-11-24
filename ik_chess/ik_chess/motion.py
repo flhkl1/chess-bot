@@ -15,6 +15,7 @@ import mujoco
 import numpy as np
 
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
+from .hooks import add_weak_hook, weak_check
 from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
@@ -368,7 +369,7 @@ class Motion:
         self.carry_log = []              # #109: per carry, the corridor (tallest piece on it) and the chosen/peak carry height
         self.est_xy = None
         self.max_btn = {"w": 0.0, "b": 0.0}
-        self.srv.hooks.append(self._btn_hook)
+        add_weak_hook(self.srv.hooks, self._btn_hook)          # weak: a discarded Motion must be collectable (hook leak, 215 MB/min in band sweeps)
         self.stats = {"ik_calls": 0}
 
     def _btn_hook(self, srv):
@@ -446,6 +447,19 @@ class Motion:
                 if e < 6e-4 and te < 2.0 and abs(he) < 0.07:      # heading within 4 deg is plenty for the jaws
                     sol, drift = q5, o
                     break
+            if sol is None and adapt and PATH_CLIP > 0.0 and 0 < len(qs) < len(pts) - 1:
+                # #113 (IK_PATH_CLIP, default off): an interior waypoint above the jaws-vertical IK ceiling (near the base the ceiling is about 0.2 m high and falls with the radius): clip it DOWN to the
+                # highest reachable height (8 mm steps, at most PATH_CLIP below) instead of refusing the whole arc; the path dips under the ceiling and the clearance check judges the dip.
+                for dz in np.arange(0.008, PATH_CLIP + 1e-9, 0.008):
+                    p2 = np.array([p[0], p[1], p[2] - dz])
+                    for o in offs:
+                        self.stats["ik_calls"] += 1
+                        q5, e2, te2, he2 = self.kin.solve(p2, y, t + o, q, iters=60)
+                        if e2 < 6e-4 and te2 < 2.0 and abs(he2) < 0.07:
+                            sol, drift = q5, o
+                            break
+                    if sol is not None:
+                        break
             if sol is None:
                 if self.log_ik:
                     self.log(f"    ik_path fail at point {len(qs)}/{len(pts)} p={np.round(p,3)} yaw={np.degrees(y):.0f} tilt={t:.1f}: last (err mm, tilt err, yaw err) = ({e*1000:.1f}, {te:.1f}, {he:.2f})")
@@ -571,6 +585,15 @@ class Motion:
                 tl = [tilt + lean * (1 - i / max(n - 1, 1)) for i in range(n)]      # lean at the top, straight at the grasp
                 qs = self.ik_path(pts, [yaw_j] * n, tl, q_seed)
                 if qs is not None:
+                    if COLUMN_CEIL_MARGIN > 0.0 and zh < z_hi - 1e-9 and zh - COLUMN_CEIL_MARGIN > z_lo + 0.035:
+                        # the nominal top is above the jaws-vertical IK ceiling here, so this top is AT the ceiling (the highest reachable): the arm that retreats to it can neither rise nor
+                        # move sideways at that height afterwards (#113: dubrovnik_375 seed 3, travel_to_clock). Back off from the ceiling by the margin when that top is reachable too.
+                        zh2 = zh - COLUMN_CEIL_MARGIN
+                        pts2 = self.line([xy[0], xy[1], zh2], [xy[0], xy[1], z_lo])
+                        n2 = len(pts2)
+                        qs2 = self.ik_path(pts2, [yaw_j] * n2, [tilt + lean * (1 - i / max(n2 - 1, 1)) for i in range(n2)], q_seed)
+                        if qs2 is not None:
+                            return qs2
                     return qs
                 zh -= 0.012
         return None
@@ -661,6 +684,14 @@ class Motion:
         return None if best is None else {**best, "blocked": True}
 
     # ---- execution helpers --------------------------------------------------------------------------
+    def _install_exec_check(self):
+        """The executor's final clearance check of the exact commanded stream. WEAK: `srv` outlives this Motion, and a strong bound method here kept every discarded Motion (with its model copy) alive."""
+        self.srv.exec_check = weak_check(self._exec_clear, lambda qs, floor=True: np.full(len(qs), 1.0))
+        self.srv.exec_check_pieces = weak_check(self._exec_clear_pieces, lambda qs: np.full(len(qs), 1.0))        # the tracking monitor's clearance-aware cap: pieces, clock, trays only
+
+    def _exec_clear_pieces(self, qs):
+        return self._exec_clear(qs, floor=False)
+
     def _exec_clear(self, qs, floor=True):
         """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays (and the floor, unless floor=False)."""
         ig = (self.focus,) if self.focus else ()
@@ -809,8 +840,7 @@ class Motion:
                 except Exception:
                     pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
-                self.srv.exec_check = self._exec_clear
-                self.srv.exec_check_pieces = lambda qs: self._exec_clear(qs, floor=False)        # the tracking monitor's clearance-aware cap: pieces, clock, trays only (a gripper 40 mm above the floor must not tighten the cap to 38 mm)
+                self._install_exec_check()
             _diag = None
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)
@@ -1062,7 +1092,16 @@ class Motion:
             a_, b_ = np.array([p0[0], p0[1], z_s]), np.array([p1[0], p1[1], z_s])
             pts_ = self.line(p0, a_) + self.line(a_, b_)[1:] + self.line(b_, p1)[1:]
             arcs.insert(0, ("slide", SLIDE_H, np.array(pts_)))
-        arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach
+        arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in ((0.0,) if TRAVEL_FLAT else ()) + (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach (IK_TRAVEL_FLAT: also a flat route that never rises above the higher end, #113)
+        if TRAVEL_DESCEND and p_now[2] > zb + 0.09:        # #113: the arm can stand AT its vertical ceiling near the base (a retreat top at z 0.2 m, 0.22 m from the base) where every route that starts by going up or sideways at that height fails IK: go DOWN first, then glide
+            for zt in (zb + 0.12, zb + 0.10, zb + 0.14):
+                if p_now[2] > zt + 0.02:
+                    top = np.array([p_now[0], p_now[1], zt])
+                    leg1 = np.linspace(p_now, top, max(3, int(np.ceil((p_now[2] - zt) / STEP)) + 1))
+                    mid = np.array([p_dst_tcp[0], p_dst_tcp[1], zt])
+                    leg2 = np.linspace(top, mid, max(3, int(np.ceil(np.linalg.norm(mid - top) / STEP)) + 1))      # flat glide at the transit height (a bezier apex 10 % of the travel higher is out of reach at the far end of the stretch)
+                    leg3 = np.linspace(mid, p_dst_tcp, max(2, int(np.ceil(abs(p_dst_tcp[2] - zt) / STEP)) + 1))
+                    arcs.append((f"descend-first-{zt - zb:.2f}", zt, np.vstack([leg1, leg2[1:], leg3[1:]])))
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
         cen = np.asarray(self.w.L.center, float)
         for dvia in (0.08, 0.12):
@@ -1137,6 +1176,10 @@ SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base heig
 CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 REF_KING_H = 0.063          # m: the king (Kripner's measured set) the transport constants below were tuned against; heights are now tallest piece + (constant - REF_KING_H)
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
+PATH_CLIP = float(_os_mod.environ.get("IK_PATH_CLIP", "0.0"))      # m; #113: transport waypoints above the IK ceiling are clipped down by up to this much (default 0 = off)
+COLUMN_CEIL_MARGIN = float(_os_mod.environ.get("IK_COLUMN_CEIL_MARGIN", "0.0"))      # m; #113: back a descent column's top off the IK ceiling by this much (default 0 = off)
+TRAVEL_FLAT = _os_mod.environ.get("IK_TRAVEL_FLAT", "0") == "1"      # #113: add a constant-height route to travel() (the arm held at its vertical ceiling near the base cannot rise: every arc/slant/via needs a higher point and fails IK)
+TRAVEL_DESCEND = _os_mod.environ.get("IK_TRAVEL_DESCEND", "0") == "1"      # #113: travel() also tries going down first when the arm stands high near the base (default off)
 TRAVEL_LADDER = (0.092, 0.080, 0.105, 0.12, 0.135)
 LOW_LADDER = (0.065, 0.05, 0.04)        # m above the board (x piece scale): short hops near the base where a high lift is out of reach
 KNIGHT_HEAD_CHECK = _os_mod.environ.get("IK_KNIGHT_HEAD", "1") == "1"     # knights: reject headings whose gripper body would touch the head/neck at the closed jaws, for every possible facing
@@ -1368,6 +1411,27 @@ class Skills(Motion):
 
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
+        """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name. On ANY failure the grasp diagnostics hook is unregistered (it closes over this Motion: left on the world's servo it kept the
+        Motion and its model copy alive for good, and ran on every tick)."""
+        try:
+            return self._pick(name, c_xy)
+        except BaseException:
+            self._drop_grasp_hook()
+            raise
+
+    def _drop_grasp_hook(self):
+        h = getattr(self, "_grasp_hook", None)
+        if h is not None and h in self.srv.hooks:
+            self.srv.hooks.remove(h)
+        self._grasp_hook = None
+
+    def close(self):
+        """Detach this Motion from its world now (collection also works: the hooks registered here are weak)."""
+        self._drop_grasp_hook()
+        mine = self._btn_hook
+        self.srv.hooks[:] = [h for h in self.srv.hooks if not (hasattr(h, "target") and h.target() == mine)]
+
+    def _pick(self, name, c_xy):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name."""
         w = self.w
         typ, gh, rg, hh = self.spec(name)
