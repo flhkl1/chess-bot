@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import chess
 import numpy as np
 
+from .hooks import add_weak_hook
 from .motion import Fail, Skills
 
 
@@ -77,7 +78,7 @@ class Player:
         self.touch, self.handled = {}, set()          # touch metric: arm/gripper contacts with pieces that are not being handled (ticks per piece)
         self._arm_g, self._piece_of = None, None
         w_ = self.w
-        w_.clock.hooks.append(self._touch_hook)
+        add_weak_hook(w_.clock.hooks, self._touch_hook)          # weak: one Player per move/replan must not pile up on the world's clock
         self.scan, self.scan_log = None, []
         self.scan_robot = None                       # issue #128: when set, only this arm checks/adjusts (both colours' pieces), on its own turns
         self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
