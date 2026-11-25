@@ -73,7 +73,7 @@ Evidence: slices of `stl/long_arm/Under_arm_SO101_plus150.stl` and `Upper_arm_SO
 3. **Elbow: build the sheave** (36.6 -> 22.4 %, 57 -> 39 C) if P 32 shows oscillation or the heat test fails; prerequisites: hub fit, steel post FE, rest-pose power-off sim.
 4. **Buy STS3250s (74-99 USD each, one or two) only if** those fail: it fixes torque margin (elbow 22 %, shoulder 21-25 % of their stall) but not heat, costs 1.6 pts of shoulder load per elbow swap and needs the driver model change. Heat remains the elbow problem it does not solve.
 5. Reslice the forearm lighter (20-30 g) and put the real camera mass in every model.
-Sim/test changes: `distal_point_masses()` from #235 in `loads.build_model` (replace my local patch); model the sheave R x F(theta) and the shoulder spring variant in the sim; rest-pose power-off and anti-tip re-sim with the sheave; `sts3250` elbow/shoulder model option in the driver config; T4 spring rates (70, 60, 90 mm).
+Sim/test changes: model the sheave R x F(theta) and the shoulder spring variant in the sim; rest-pose power-off and anti-tip re-sim with the sheave; `sts3250` elbow/shoulder model option in the driver config; T4 spring rates (70, 60, 90 mm).
 
 ## Insurance hardware for the sheave (only if we build it) -- ESTIMATES
 Hub pattern unknown (no forearm elbow-end CAD in the repo; the concept STL has a placeholder 4 x M3). The post bolt length is an estimate (M5 x 50-60 mm), not fitted. Already in the user's kit: CREEYA pack (elbow uses its 2 x 90 mm, shoulder option 1 of 4 x 60 mm), servo screw bags, M5 spring-pin set (M5 x 40, M5 x 20, DIN 9021 washers, thin nuts), Loctite 243. The shoulder 60 mm spring option needs no purchase.
