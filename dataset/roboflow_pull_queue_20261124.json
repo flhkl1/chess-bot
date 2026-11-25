@@ -1,0 +1,186 @@
+{
+ "date": "2026-11-24",
+ "note": "Pull when the Roboflow weekly foreign-export quota resets (about Nov 30). No forks, no workarounds. Order: real photos only; rank by new sets and looks. After export: rf_loader class map, then boxlabel prep/run, is_physical, dedupe by pHash and Roboflow prefix, measure the elevation histogram, report the table first (no training or labelling before).",
+ "pull": [
+  {
+   "rank": 1,
+   "slug": "chess-recognition-tcc-ifsc/chess-se0tz",
+   "licence": "CC BY 4.0",
+   "images": 358,
+   "class_map": "name",
+   "version_note": "v4 861 imgs (7x aug)",
+   "url": "https://universe.roboflow.com/chess-recognition-tcc-ifsc/chess-se0tz"
+  },
+  {
+   "rank": 2,
+   "slug": "iit-mandi-sxwhy/chess-piece-detection-qskmb",
+   "licence": "CC BY 4.0",
+   "images": 346,
+   "class_map": "name",
+   "version_note": "v1 133 imgs (3x aug)",
+   "url": "https://universe.roboflow.com/iit-mandi-sxwhy/chess-piece-detection-qskmb"
+  },
+  {
+   "rank": 3,
+   "slug": "digimg/chess-piece-lwscg",
+   "licence": "CC BY 4.0",
+   "images": 853,
+   "class_map": "name",
+   "version_note": "v2 853 imgs (no aug); drop classes a, bishop",
+   "url": "https://universe.roboflow.com/digimg/chess-piece-lwscg"
+  },
+  {
+   "rank": 4,
+   "slug": "pannon-egyetem-v8dym/chess-piece-detection-v2",
+   "licence": "CC BY 4.0",
+   "images": 832,
+   "class_map": "name",
+   "version_note": "smallest version at pull time (v1 is 1491 imgs, 3x aug)",
+   "url": "https://universe.roboflow.com/pannon-egyetem-v8dym/chess-piece-detection-v2"
+  },
+  {
+   "rank": 5,
+   "slug": "test-8racj/chess-piece-detection-nmwbc",
+   "licence": "CC BY 4.0",
+   "images": 377,
+   "class_map": "name",
+   "version_note": "v1 206 imgs; class chess-pieces-4bc5 is omitted",
+   "url": "https://universe.roboflow.com/test-8racj/chess-piece-detection-nmwbc"
+  },
+  {
+   "rank": 6,
+   "slug": "chess-piece-detection-2/chess-piece-detection-bnqsq",
+   "licence": "CC BY 4.0",
+   "images": 1810,
+   "class_map": "name",
+   "version_note": "v1 4926 imgs (3x aug, 1810 originals)",
+   "url": "https://universe.roboflow.com/chess-piece-detection-2/chess-piece-detection-bnqsq"
+  },
+  {
+   "rank": 7,
+   "slug": "chess-piece-detection-lydqy/chess-piece-detection-5ipnt",
+   "licence": "CC BY 4.0",
+   "images": 8711,
+   "class_map": "name",
+   "version_note": "v3 14808 imgs; ~9000 boxes per class: LOOK FIRST, may be synthetic",
+   "url": "https://universe.roboflow.com/chess-piece-detection-lydqy/chess-piece-detection-5ipnt"
+  },
+  {
+   "rank": 8,
+   "slug": "public-wspace/chess-v2-qqtmk",
+   "licence": "CC BY 4.0",
+   "images": 2275,
+   "class_map": "abbr",
+   "version_note": "v1 2232 imgs, codes BB..WR read as a full set",
+   "url": "https://universe.roboflow.com/public-wspace/chess-v2-qqtmk"
+  },
+  {
+   "rank": 9,
+   "slug": "public-wspace/chess-public",
+   "licence": "CC BY 4.0",
+   "images": 1011,
+   "class_map": "abbr",
+   "version_note": "v1 1011 imgs; same workspace as the one above, probably overlapping",
+   "url": "https://universe.roboflow.com/public-wspace/chess-public"
+  },
+  {
+   "rank": 10,
+   "slug": "chess-piece-detection-lydqy/chess-piece-detection-local",
+   "licence": "CC BY 4.0",
+   "images": 754,
+   "class_map": "name",
+   "version_note": "v1 1810 imgs; same box counts as bnqsq, probably the same source: dedupe",
+   "url": "https://universe.roboflow.com/chess-piece-detection-lydqy/chess-piece-detection-local"
+  }
+ ],
+ "needs_crop_check": [
+  {
+   "rank": 11,
+   "slug": "pannon-egyetem-v8dym/chess-piece-detection-c1k3b",
+   "licence": "CC BY 4.0",
+   "images": 896,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/pannon-egyetem-v8dym/chess-piece-detection-c1k3b"
+  },
+  {
+   "rank": 12,
+   "slug": "hashemite-university-ohdme/chess-board-detection-bhl1r",
+   "licence": "CC BY 4.0",
+   "images": 3485,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/hashemite-university-ohdme/chess-board-detection-bhl1r"
+  },
+  {
+   "rank": 13,
+   "slug": "hashemite-university/chess-board-detection-aqdes",
+   "licence": "CC BY 4.0",
+   "images": 554,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/hashemite-university/chess-board-detection-aqdes"
+  },
+  {
+   "rank": 14,
+   "slug": "chess-jq0a3/chess-piece-detection-2ektl",
+   "licence": "CC BY 4.0",
+   "images": 958,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/chess-jq0a3/chess-piece-detection-2ektl"
+  },
+  {
+   "rank": 15,
+   "slug": "chess-5tjmt/chess-piece-detection-g4beu",
+   "licence": "CC BY 4.0",
+   "images": 927,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/chess-5tjmt/chess-piece-detection-g4beu"
+  },
+  {
+   "rank": 16,
+   "slug": "chess-5tjmt/chess-piece-na374",
+   "licence": "CC BY 4.0",
+   "images": 904,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/chess-5tjmt/chess-piece-na374"
+  },
+  {
+   "rank": 17,
+   "slug": "chess-detection-pv5lj/chess-piece-detection-dwh0r",
+   "licence": "CC BY 4.0",
+   "images": 377,
+   "class_map": "numeric names, refused by loader; after export verify the 12 classes with rf_classcrops.py crops by eye and write the explicit map, otherwise drop",
+   "url": "https://universe.roboflow.com/chess-detection-pv5lj/chess-piece-detection-dwh0r"
+  }
+ ],
+ "dropped": [
+  {
+   "slug": "chesspieces-q7ogq/chess-piece-detection-rrluh",
+   "licence": "Public Domain",
+   "images": 1127,
+   "reason": "no exportable version (0 versions), class file corrupted"
+  },
+  {
+   "slug": "chess-9jfdk/chess-piece-detection-plghb",
+   "licence": "CC BY 4.0",
+   "images": 1806,
+   "reason": "no exportable version (0 versions), class file README text"
+  },
+  {
+   "slug": "chessai-f3xta/arbitrator-chess",
+   "licence": "CC BY 4.0",
+   "images": 9041,
+   "reason": "class names are README text, no piece names"
+  },
+  {
+   "slug": "ajedrez-06gsu/chess-y5c8p",
+   "licence": "CC BY 4.0",
+   "images": 594,
+   "reason": "20 Spanish classes with duplicates and typos (alfiln, peonb, peonpeon_negro): not unambiguous"
+  },
+  {
+   "slug": "chess-hxl34/chess-yrlei",
+   "licence": "CC BY 4.0",
+   "images": 850,
+   "reason": "20 classes, duplicate spellings of the same pieces (BB.. plus bishop_black..): not exactly 12"
+  }
+ ]
+}

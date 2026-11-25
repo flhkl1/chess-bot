@@ -103,7 +103,10 @@ def load_dominique(root):
                 yield dict(id=f"dm_{orig[:12]}", group=orig, jpg=r["image"]["bytes"], boxes=boxes, orig_split=split)
 
 
-LOADERS = {"chessfull": load_chessfull, "dominique": load_dominique}
+sys.path.insert(0, os.path.join(HERE, "..", "..", "percep_data"))
+from rf_loader import load_rfauto, load_rfcoco  # noqa: E402
+
+LOADERS = {"chessfull": load_chessfull, "dominique": load_dominique, "rfcoco": load_rfauto}
 
 
 # ---------------------------------------------------------------- models
