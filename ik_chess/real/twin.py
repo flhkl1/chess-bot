@@ -367,7 +367,7 @@ class Twin:
         from .sag import SagModel
         if getattr(self, "_sag", None) is None:
             g = self.cfg.sag_gain_rad_per_nm
-            self._sag = SagModel(self, g if len(g) == 5 else (0.0,) * 5)
+            self._sag = SagModel(self, g if len(g) == 5 else (0.0,) * 5, getattr(self.cfg, "sag_fit_camera_kg", 0.0))
         return self._sag
 
     def points_of(self, q5):
