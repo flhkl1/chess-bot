@@ -41,6 +41,7 @@ class ScanPolicy:
     min_conf: float = 0.4
     min_conf_knight: float = 0.25
     max_n: int = 3
+    check_first_turn: bool = False        # cb-rix3: also check at ply 0 (the robot's first own turn). Off by default (a fresh set-up); ON for the j'adoube-first planner: a position that starts off-centre (a person set it, or a one-move case from a FEN) must be straightened BEFORE the first move, not only from ply 1
     recentre_knights: bool = False        # a knight's offset from the base-collar fit is unreliable (g1 reads 9-14 mm off when it is 3 mm): never grasp one on the scan alone
 
     @property
@@ -54,7 +55,7 @@ class ScanPolicy:
     def due(self, ply: int, prev_kind: str | None) -> str | None:
         """Why a check is due at the start of the turn at `ply` (0-based count of plies already played), or None."""
         if ply <= 0:
-            return None
+            return "first_turn" if self.check_first_turn else None
         if prev_kind == "capture" and self.after_capture:
             return "after_capture"
         if prev_kind == "castle" and self.after_castle:

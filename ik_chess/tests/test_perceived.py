@@ -123,3 +123,10 @@ def test_percept_modes(world):
             Percept("scan")
     finally:
         w.perceived = None
+
+
+def test_a_jadoube_first_policy_checks_at_the_first_own_turn():
+    """cb-rix3, smoke finding: the j'adoube-first planner never acted in the one-move rank-8 cases because ScanPolicy.due returned None at ply 0, so its 0/4 was 'no j'adoube happened', not a result."""
+    assert ScanPolicy(every_n_plies=1).due(0, None) is None                          # a fresh set-up: unchanged default
+    pol = ScanPolicy(every_n_plies=1, check_first_turn=True)
+    assert pol.due(0, None) == "first_turn" and pol.due(1, None) == "periodic"

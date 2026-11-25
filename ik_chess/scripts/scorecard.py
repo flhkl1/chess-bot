@@ -319,11 +319,11 @@ def setup_planner(pl, w, a):
     elif a.planner == "jadoube":
         pl.scan = NoiseScan(w, seed=a.seed)
         pl.percept = Percept("centres")
-        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm)
+        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, check_first_turn=True)
     elif a.planner == "offset":
         pl.scan = NoiseScan(w, seed=a.seed)
         pl.percept = Percept("scan", pl.scan, k_sigma=a.k_sigma)
-        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, trigger_frac=SEVERE_FRAC)
+        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, trigger_frac=SEVERE_FRAC, check_first_turn=True)
         pl.verify_policy = ScanPolicy(square_mm=sq_mm)
 
 
