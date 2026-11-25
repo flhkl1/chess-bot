@@ -240,7 +240,6 @@ def main(argv=None):
     ap.add_argument("--tcp-hi", type=float, default=None)
     ap.add_argument("--near-gap-mm", type=float, default=None, help="pan axis to the board's near playing edge (mm); default: the layout's own rule")
     ap.add_argument("--jaw-yaws", default=None, help="comma list of JAW headings (world deg) to force, e.g. 30,90,150,210,270,330; --yaws is then ignored")
-    ap.add_argument("--jaw-yaws", default=None, help="comma list of JAW headings (world deg) to force, e.g. 30,90,150,210,270,330 (--yaws is then ignored)")
     ap.add_argument("--yaws", default="0,20,45,rand")
     ap.add_argument("--where", choices=["centre", "edge"], default="centre")
     ap.add_argument("--out", required=True)
