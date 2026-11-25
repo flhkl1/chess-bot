@@ -89,6 +89,20 @@ def main():
             bad = reach(w, L)
             print("BW", json.dumps(dict(board=bi, row=bd["row"], index=bd["index"], kind=bd["kind"], square_mm=bd["square_mm"], centre_x_mm=bd["centre_x"], unreachable=bad, n=len(bad), s=round(time.time() - t))), flush=True)
             del w; gc.collect()
+    elif mode == "combo":
+        # boards whose best station still leaves a corner square: add a small board shift (distance from the rail) and small base-yaw offsets
+        bi = int(sys.argv[2])
+        w, L, bd = make(bi)
+        for dxm in (-190, -170, -150):
+            for dym in (-30, -15, 15, 30):
+                bad = reach(w, L, dx=dxm / 1000.0, dy=dym / 1000.0)
+                print("BWCOMBO", json.dumps(dict(board=bi, station_dx_mm=dxm, board_dy_mm=dym, n=len(bad), unreachable=bad)), flush=True)
+        del w; gc.collect()
+        for dth in (-10.0, -5.0, 5.0, 10.0):
+            w, L, bd = make(bi, theta=-92.5 + dth)
+            bad = reach(w, L, dx=-0.17)
+            print("BWCOMBO", json.dumps(dict(board=bi, station_dx_mm=-170, base_yaw_offset_deg=dth, n=len(bad), unreachable=bad)), flush=True)
+            del w; gc.collect()
     elif mode == "fine":
         bi = int(sys.argv[2])
         w, L, bd = make(bi)
