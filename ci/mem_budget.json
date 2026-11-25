@@ -594,5 +594,9 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "ik_chess/real/tests/test_twin_globals.py": {
+  "mem": "3G",
+  "est": "15m"
  }
 }
