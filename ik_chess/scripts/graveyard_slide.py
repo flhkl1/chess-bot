@@ -17,7 +17,8 @@ STEP = 10.0
 CLEAR = (12.0, 4.0)
 PAN_LO, PAN_HI = -114.9, 119.9
 TRAVEL = tuple(J["carriage_travel_x"])
-need = 16
+import os
+need = int(os.environ.get("GS_NEED", "17"))      # 15 captures + the two spare queens (a single robot serves both colours: slots 0 and 1 are spare queens, first_free_slot = 2)
 
 # ---- the reach map in the arm frame (a ahead along +x, b = y - seam); cached in OUT/reach_map_tilt.npy (it does not depend on the board)
 A = np.arange(-120, 501, STEP); B = np.arange(-500, 501, STEP)
