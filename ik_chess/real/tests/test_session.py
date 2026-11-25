@@ -10,7 +10,12 @@ from real.safety import EStop, SafetyAbort
 from real.session import DRY, FULL, HOVER, Session
 from real.tests.test_boardlayout import make_model
 
-TEAM_SET = {"piece_profiles": "piece_profiles.json"}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
+import json
+from pathlib import Path
+# the stock rig's pad friction, read from its own calibration (the rubber-band pads, 0.8), so this test follows the rig it represents; at the sim default 0.3 (bare printed pads)
+# the 17.5 mm collar grasp of the 28 mm pawn ejects the pawn once the contact is rigid (IK_NOSLIP=5): see real/tests/test_pad_friction.py (#260)
+RIG_JAW_MU = float(json.loads((Path(__file__).resolve().parents[3] / "calib" / "ik_real.json").read_text())["setup"]["jaw_mu"])
+TEAM_SET = {"piece_profiles": "piece_profiles.json", "jaw_mu": RIG_JAW_MU}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
 CFG = Config(arm="extended", clock=False, setup=TEAM_SET)
 BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
