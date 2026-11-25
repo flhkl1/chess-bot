@@ -1232,7 +1232,14 @@ class Motion:
                 self.log(f"{label}: {kind_} {zr:.3f}: IK fail")
                 continue
             qs6 = self.with_g(qs, g)
-            cl = self.check_leaving(qs6, held, rel)
+            if held is not None and self._corridor_on():
+                hv, self.cl.housing_veto = self.cl.housing_veto, MOUNT_REACH      # #109: a LOW carry brings the wrist-camera housing next to the neighbours: count it as the trace measures it, so the low arc must keep 5 mm to it too (else the next, higher one)
+                try:
+                    cl = self.check_leaving(qs6, held, rel)
+                finally:
+                    self.cl.housing_veto = hv
+            else:
+                cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
             if self.log_ik and cl < self.min_clear and not getattr(self, "_logged_pair", False):
                 self._logged_pair = True
