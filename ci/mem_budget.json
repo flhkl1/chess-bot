@@ -151,6 +151,10 @@
   "mem": "307M",
   "est": "31m"
  },
+ "ik_chess/tests/test_distal_mass.py": {
+  "mem": "2G",
+  "est": "5m"
+ },
  "ik_chess/tests/test_executor_guards.py": {
   "mem": "1.9G",
   "est": "7m"
@@ -367,6 +371,10 @@
   "mem": "1900M",
   "est": "7m"
  },
+ "ik_chess/tests/test_wrist_default.py": {
+  "mem": "2G",
+  "est": "5m"
+ },
  "ik_chess/tests/test_wrist_glare.py": {
   "mem": "2.2G",
   "est": "6m"
@@ -515,6 +523,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "tests/test_setadapt_methods.py": {
+  "mem": "800M",
+  "est": "2m"
+ },
  "tests/test_shell_guard.py": {
   "mem": "307M",
   "est": "2m"
@@ -541,10 +553,6 @@
  },
  "tests/test_wrist_cam.py": {
   "mem": "921M",
-  "est": "2m"
- },
- "tests/test_setadapt_methods.py": {
-  "mem": "800M",
   "est": "2m"
  }
 }
