@@ -69,11 +69,13 @@ def test_clearance_follows_the_perceived_position(world):
         d_same = clr.min_dist(q)
         w.perceived = {n: (p[0], p[1], 0.004)}                         # same place, 4 mm sigma (k = 2: 8 mm closer)
         d_sig = clr.min_dist(q)
+        d_guard = clr.min_dist(q, inflate=False)                       # the executor's contact guard: best estimate only
     finally:
         w.perceived = None
     assert d_same == pytest.approx(d_true, abs=1e-6), "believing the true position must not change the clearance"
     assert d_far > d_true + 0.005, f"a piece believed 30 mm away must look clearer: {d_far} vs {d_true}"
     assert d_sig == pytest.approx(d_same - 0.008, abs=1e-3), f"k x sigma must narrow the clearance: {d_sig} vs {d_same}"
+    assert d_guard == pytest.approx(d_same, abs=1e-6), "the contact guard must not carry the planning margin (a start pose k x sigma from a piece is not a contact)"
 
 
 def test_obstacles_keep_their_tuple_and_use_the_belief(world):

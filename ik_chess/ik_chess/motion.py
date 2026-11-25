@@ -190,9 +190,9 @@ class Clearance:
                     sg[int(g)] = k * float(sig)
         return sg
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
         w, pd = self.w, self.pd
-        sg_ = self._sync(pd)
+        sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         if held is not None:
@@ -841,7 +841,7 @@ class Motion:
         ig = (self.focus,) if self.focus else ()
         out = []
         for q in qs:
-            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor)
+            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor, inflate=False)
             if who is not None and d < 0.0 and ("btn" in (who[2] + who[3])):      # the clock button is pressed (and released) by design: leaving it is not a collision
                 d = 1.0
             out.append(d)

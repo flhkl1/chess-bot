@@ -322,7 +322,7 @@ def setup_planner(pl, w, a):
         pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm)
     elif a.planner == "offset":
         pl.scan = NoiseScan(w, seed=a.seed)
-        pl.percept = Percept("scan", pl.scan)
+        pl.percept = Percept("scan", pl.scan, k_sigma=a.k_sigma)
         pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, trigger_frac=SEVERE_FRAC)
         pl.verify_policy = ScanPolicy(square_mm=sq_mm)
 
@@ -353,7 +353,7 @@ def run_game(a):
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"planner": a.planner} if a.planner != "oracle" else {}), **({"start_offsets": Path(a.start_offsets).name} if a.start_offsets else {}))
+    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"planner": a.planner} if a.planner != "oracle" else {}), **({"k_sigma": a.k_sigma} if a.planner == "offset" else {}), **({"start_offsets": Path(a.start_offsets).name} if a.start_offsets else {}))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -546,6 +546,7 @@ def main(argv=None):
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
     ap.add_argument("--planner", default="oracle", choices=("oracle", "centres", "offset", "jadoube"), help="cb-rix3 (docs/OFFSET_AWARE_PREREG.md): what the planner believes about the pieces. oracle = the physics' true poses (the old behaviour, an upper bound); centres = every piece on its square centre; offset = scan estimates with sigma margins + a camera-verified, announced in-ply re-centre of what it placed; jadoube = scan and re-centre everything over the trigger at the start of every own turn, then assume centres")
+    ap.add_argument("--k-sigma", type=float, default=2.0, help="cb-rix3: the offset planner's clearance margin = k x the scan's sigma (pre-registered k = 2; the smoke showed k = 2 leaves the stock board's corridors too tight, so k in {0, 1, 2} is a registered factor)")
     ap.add_argument("--start-offsets", default=None, help="cb-rix3: JSON list of [dx, dy] mm (the measured Nov 21 start offsets): bootstrap draws replace the uniform --offset scatter")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--max-plies", type=int, default=999)
