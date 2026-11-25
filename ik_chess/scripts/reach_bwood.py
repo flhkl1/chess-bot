@@ -28,6 +28,19 @@ def tilt_needed(kin, L, xy, hh, tilts=(0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0)
         need = max(need, 99.0 if got is None else got)
     return need
 
+def button_reachable(w, L, dx=0.0):
+    """Can the closed gripper press the robot's clock button from the station (vertical approach, <= 15 deg)? The press is part of every move."""
+    kin = w.kins[0]
+    b = np.asarray(L.button_xy(True), float) + np.array([-dx, 0.0])
+    for t in (0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0):
+        for yaw in (0.0, np.pi / 2, np.pi, -np.pi / 2):
+            for sd in SEEDS:
+                q, e, te, he = kin.solve([b[0], b[1], L.button_top - 0.003], yaw, t, sd, iters=60)
+                if e < 1e-3 and te < 2.0 and abs(he) < 0.05:
+                    return True
+    return False
+
+
 def reach(w, L, dx=0.0, dy=0.0):
     """Unreachable squares with the carriage dx along the rail from the board centre (targets shift by -dx along x) and the board dy further along world y."""
     kin = w.kins[0]
@@ -76,6 +89,12 @@ def main():
             bad = reach(w, L)
             print("BW", json.dumps(dict(board=bi, row=bd["row"], index=bd["index"], kind=bd["kind"], square_mm=bd["square_mm"], centre_x_mm=bd["centre_x"], unreachable=bad, n=len(bad), s=round(time.time() - t))), flush=True)
             del w; gc.collect()
+    elif mode == "fine":
+        bi = int(sys.argv[2])
+        w, L, bd = make(bi)
+        for dxm in range(-260, -90, 10):
+            bad = reach(w, L, dx=dxm / 1000.0)
+            print("BWFINE", json.dumps(dict(board=bi, station_dx_mm=dxm, station_x_mm=bd["centre_x"] + dxm, n=len(bad), unreachable=bad, button=button_reachable(w, L, dxm / 1000.0))), flush=True)
     else:
         bi = int(sys.argv[2])
         w, L, bd = make(bi)
