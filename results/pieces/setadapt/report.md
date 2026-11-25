@@ -19,6 +19,10 @@ Cost: all methods except in-context run in milliseconds per board on cached embe
 
 Caveats: Fenit is ONE set, and the colour problem there (one set with orange 'white' pieces) is the case support should have fixed, yet did not; video supports share the query camera; the val videos used for tuning are nearly saturated (base 98.6%), so fusion weights are weakly determined; LaCrosse and ChessQ have 1 and 6 sets. The reader's base accuracy on the benchmark sets is 81-98% pieces right; the user's own sets (dragons, wizards, pharaohs) may have more headroom, which is why they are the pending test.
 
+## User decision (2026-11-25): option A, the reader stays prior-free
+
+The user decided on typical-position knowledge in the reader: **option A**. The reader stays prior-free. The in-context model is used neither as a second opinion that triggers a wrist look (option B) nor to correct readings (option C). No option-B wiring existed or was started; the second-opinion numbers below (`Option B` section) are measurement only. The user also said they like the close wrist-camera look on uncertain squares: that trigger comes from the base reader's own calibrated uncertainty (p < 0.9 flags 1.72 squares per board at 32% recall on Fenit and 0.43 at 53% on the test videos; p < 0.99 flags 4.18 at 62% and 1.25 at 76%), see the `no model` rows of the Option B tables.
+
 ## Tables (v1 in-context model)
 
 Numbers are on boards NOT used for any choice. `alone` = the method only; `fused` = log-linear with the base reader (weight fixed on the tune videos). CI = paired cluster bootstrap 95% of (method - base).
