@@ -59,7 +59,7 @@ def feature_samples(anchor):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--arm", default=str(REPO / "src/robot/arms/so101_long.xml")); ap.add_argument("--step", type=float, default=5.0)
-    ap.add_argument("--out", default=str(ROOT / "results/spring_pins/anchor_clearance_nut_fallback.txt")); ap.add_argument("--lift", nargs=2, type=float, default=[-55, 100]); ap.add_argument("--elbow", nargs=2, type=float, default=[-95, 95])
+    ap.add_argument("--out", default=str(ROOT / "results/spring_pins/anchor_clearance_nut_fallback.txt")); ap.add_argument("--trace", default=None, help="CSV of per-pose minimum distances (config, gap, anchor, part, obstacle body) for onset finding"); ap.add_argument("--lift", nargs=2, type=float, default=[-55, 100]); ap.add_argument("--elbow", nargs=2, type=float, default=[-95, 95])
     args = ap.parse_args(); t0 = time.time()
     m = mujoco.MjModel.from_xml_path(args.arm); d = mujoco.MjData(m); jq = lambda n: m.joint(n).qposadr[0]; bname = lambda b: mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b)
     d.qpos[:] = 0; mujoco.mj_forward(m, d)
@@ -81,6 +81,7 @@ def main():
             if nm == "shank": continue
             c = trimesh.creation.cylinder(radius=r, height=y1 - y0, sections=48); c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); c.apply_translation([xc, (y0 + y1) / 2, zc]); ps.append(sample(c, 0.5))
         return np.vstack(ps)
+    trace = []
     lifts = np.arange(args.lift[0], args.lift[1] + 1e-9, args.step); elbows = np.arange(args.elbow[0], args.elbow[1] + 1e-9, args.step)
     keys = [(ci, gap, an) for ci in range(len(CONFIGS)) for gap in GAPS for an in ANCH]; res = {}              # (cfg, gap, anchor) -> {(part, obstacle body or 'other anchor hw'): (dist, lift, elbow)}
     hwo = {k: hw_points(k[2], NUTS[CONFIGS[k[0]][1]], CONFIGS[k[0]][2][k[2]], k[1]) for k in keys}              # world q=0 frame, rides on the anchor's body
@@ -113,6 +114,7 @@ def main():
                         dd = cyl_dist(PP, xc, zc, y0, y1, rad)
                         for b in np.unique(TT):
                             s = TT == b; i = dd[s].min(); kk = (nm, b)
+                            if args.trace: trace.append((q1, q3, ci, gap, an, nm, b, round(float(i), 2)))
                             if kk not in r or i < r[kk][0]: r[kk] = (float(i), float(q1), float(q3))
         print(f"lift {q1:5.1f} done ({time.time() - t0:.0f} s)", flush=True)
     lines = [f"arm model {pathlib.Path(args.arm).name}; shoulder_lift {args.lift[0]:g}..{args.lift[1]:g} deg, elbow_flex {args.elbow[0]:g}..{args.elbow[1]:g} deg, step {args.step:g} deg, pan 0.",
@@ -131,6 +133,7 @@ def main():
                     dm, b, l, e = rows[0]; lines.append(f"      {part:13s} min {dm:6.1f} mm to {b:16s} at lift {l:5.0f}, elbow {e:5.0f}")
                     js[f"{cname}|{an}|gap{gap}|{part}"] = dict(min_mm=round(dm, 2), to=b, lift=l, elbow=e)
         lines.append("")
+    if args.trace: pathlib.Path(args.trace).write_text("lift,elbow,config,gap,anchor,part,obstacle,min_mm\n" + "\n".join(",".join(map(str, r)) for r in trace))
     out = pathlib.Path(args.out); out.parent.mkdir(parents=True, exist_ok=True); out.write_text("\n".join(lines)); out.with_suffix(".json").write_text(json.dumps(js, indent=1)); print("\n".join(lines)); print(f"total {time.time() - t0:.0f} s")
 
 
