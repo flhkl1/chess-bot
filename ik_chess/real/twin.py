@@ -21,7 +21,7 @@ from ik_chess.world import SimWorld  # noqa: E402
 G_CLOSED = -0.17
 PRE_CLOSE_S = 0.5            # s of plan time the arm holds still at the grasp pose before the jaw closes
 RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece before the arm goes up
-_ORIG_LO, _ORIG_HI = _arm.LO.copy(), _arm.HI.copy()
+_ORIG_LO, _ORIG_HI = _arm.PRISTINE_LO, _arm.PRISTINE_HI      # the import-time range (not whatever an earlier build left in LO / HI): narrowing is idempotent (#335)
 
 
 def narrow_planner_limits(lo5, hi5, margin_rad):
@@ -189,8 +189,9 @@ class RecSkills(Skills):
 
 class Twin:
     def __init__(self, cfg, board_model, robot_color=None, seed=0, hw_limits=None):
-        if cfg.home_q_deg is not None:   # the parking pose is shared by planner, session and safety: set it in place, first
-            _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
+        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own HOME_Q, never the previous Twin's parking pose (#335:
+        # a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
+        _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float)) if cfg.home_q_deg is not None else _arm.PRISTINE_HOME_Q
         self.cfg = cfg
         self.bm = board_model
 
