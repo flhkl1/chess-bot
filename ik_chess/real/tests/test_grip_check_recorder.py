@@ -9,13 +9,15 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from real.recorder import Recorder  # noqa: E402
 
-RUNS = Path(__file__).resolve().parents[3] / "runs"
+import gzip  # noqa: E402
+
+TRACES = json.load(gzip.open(Path(__file__).resolve().parents[2] / "tests" / "data" / "grip_traces_nov21.json.gz", "rt"))["traces"]
 
 
 def _events(tmp_path, run):
     rec = Recorder(tmp_path, session="t")
-    for line in open(RUNS / run / "joints.jsonl"):
-        r = json.loads(line)
+    for t, c, m in TRACES[run]:
+        r = {"t": t, "cmd": [0] * 5 + [c], "meas": [0] * 5 + [m]}
         assert rec._grip_check(r, np.array(r["cmd"]), np.array(r["meas"])) is None          # log-only: returns nothing
     rec.close()
     return [json.loads(line) for line in open(tmp_path / "t" / "events.jsonl")]

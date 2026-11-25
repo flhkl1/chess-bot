@@ -7,9 +7,11 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ik_chess.grip_check import PIECE_LOST_MARGIN, REAL_PARAMS, GripWatch, analyse_file, analyse_trace, piece_lost  # noqa: E402
+from ik_chess.grip_check import PIECE_LOST_MARGIN, REAL_PARAMS, GripWatch, analyse_trace, piece_lost  # noqa: E402
 
-RUNS = Path(__file__).resolve().parents[2] / "runs"
+import gzip  # noqa: E402
+
+TRACES = json.load(gzip.open(Path(__file__).parent / "data" / "grip_traces_nov21.json.gz", "rt"))["traces"]          # gripper channel of the Nov 21 runs (runs/ is not in every checkout)
 LABELS = json.loads((Path(__file__).parent / "data" / "grip_check_nov21_labels.json").read_text())
 DT = 0.04
 
@@ -98,8 +100,12 @@ def test_piece_lost_is_the_shared_predicate_with_the_pr_201_semantics():
     assert PIECE_LOST_MARGIN == 0.08
 
 
+def _events(run):
+    return analyse_trace([{"t": t, "cmd": [0] * 5 + [c], "meas": [0] * 5 + [m]} for t, c, m in TRACES[run]])
+
+
 def _closes(run):
-    return [e for e in analyse_file(RUNS / run / "joints.jsonl") if e["event"] == "grip_close"]
+    return [e for e in _events(run) if e["event"] == "grip_close"]
 
 
 def _verdict_class(v):
@@ -111,7 +117,7 @@ def test_nov21_real_logs_confusion_counts():
     tp = fp = fn = tn = 0
     wrong = []
     for run, truths in LABELS.items():
-        if run.startswith("_") or not (RUNS / run / "joints.jsonl").exists():
+        if run.startswith("_"):
             continue
         got = _closes(run)
         assert len(got) == len(truths), (run, len(got), len(truths))
@@ -128,13 +134,13 @@ def test_nov21_real_logs_confusion_counts():
 
 
 def test_nov21_the_piece_that_squirted_out_during_the_carry_is_flagged_lost():
-    ev = analyse_file(RUNS / "20261121_153226" / "joints.jsonl")
+    ev = _events("20261121_153226")
     assert any(e["event"] == "grip_lost" for e in ev), ev
 
 
 def test_nov21_clean_holds_report_a_stable_carry():
     for run in ("20261121_160131", "20261121_161132", "20261121_161454", "20261121_181755"):
-        end = [e for e in analyse_file(RUNS / run / "joints.jsonl") if e["event"] == "grip_hold_end"]
+        end = [e for e in _events(run) if e["event"] == "grip_hold_end"]
         assert end and all(e["stable"] for e in end), (run, end)
 
 
