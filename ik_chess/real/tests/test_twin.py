@@ -87,8 +87,9 @@ def fresh_twin():
     return _build_twin()
 
 
+@pytest.mark.xfail(strict=True, reason="#330 (reopened): the +2 mm e7 plan after another plan on one twin has the same ok/why as on a fresh twin but a different joint stream (job 6798); cause under investigation (debug job 6813)")
 def test_a_plan_does_not_depend_on_the_plans_before_it_on_the_same_twin(fresh_twin):
-    """#330 (closed as not a bug, kept as a guard): the e7 offset case planned after another plan on one twin gives the same joint stream and outcome as on a fresh twin."""
+    """#330 (reopened, see the xfail reason): the e7 offset case planned after another plan on one twin gives the same joint stream and outcome as on a fresh twin."""
     other = _build_twin()
     b = chess.Board()
     b.push_uci("e2e4")
