@@ -1350,6 +1350,11 @@ SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP hei
 PIECE_LOST_MARGIN = 0.08       # rad: the jaw closing this far beyond the angle it held the piece at (measured after the close) means the piece is gone
 
 
+def jaw_measured(srv):
+    """The MEASURED jaw angle (the physical joint, what the real servo reports): `srv.q()` is the commanded pose, which does not change when the piece leaves the pads."""
+    return float(srv.d.qpos[srv.rb["qadr"][5]])
+
+
 def piece_lost(jaw_q, g_hold, margin=PIECE_LOST_MARGIN):
     """True when the measured jaw angle is `margin` beyond the angle it held the piece at (closing further = nothing between the pads)."""
     return jaw_q < g_hold - margin
@@ -1369,9 +1374,9 @@ def piece_lost_monitor(g_hold, log, sink=None, held=None, kind="", raise_exc=Fal
     state = {"warned": False}
 
     def hook(srv):
-        if not state["warned"] and piece_lost(float(srv.q()[5]), g_hold):
+        if not state["warned"] and piece_lost(jaw_measured(srv), g_hold):
             state["warned"] = True
-            msg = f"PIECE_LOST ({kind}): {held} is no longer between the pads (jaw q {float(srv.q()[5]):.3f} rad, holding angle {g_hold:.3f}); " + ("stopping the carry to recover" if raise_exc else "motion unchanged")
+            msg = f"PIECE_LOST ({kind}): {held} is no longer between the pads (jaw q {jaw_measured(srv):.3f} rad, holding angle {g_hold:.3f}); " + ("stopping the carry to recover" if raise_exc else "motion unchanged")
             log(msg)
             if sink is not None:
                 sink.append(msg)
@@ -1902,7 +1907,7 @@ class Skills(Motion):
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
-        self.hold_q = float(self.srv.q()[5])                          # the measured jaw angle with the piece between the pads: the reference for PIECE_LOST
+        self.hold_q = jaw_measured(self.srv)                          # the measured jaw angle with the piece between the pads: the reference for PIECE_LOST
         self.log(f"grasp {name}: piece {np.round(w.pos(name) * 1000, 1)} mm after the close, TCP {np.round(w.d.site_xpos[self.rb['site']] * 1000, 1)} mm, g_hold {g_hold:.3f}, jaw gap {1000 * self.gap_of(g_hold):.1f} mm, tilt {w.tilt_deg(name):.1f}")
         if os.environ.get("IK_GRASP_DIAG"):
             self._grasp_diag(name, plan)

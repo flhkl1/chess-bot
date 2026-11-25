@@ -98,11 +98,13 @@ def test_piece_lost_monitor_only_logs_and_never_changes_the_motion():
     from ik_chess.motion import piece_lost_monitor
 
     class Srv:
+        """Only the MEASURED jaw angle (d.qpos at rb['qadr'][5]) counts: q() is the commanded pose and does not move when the piece leaves the pads."""
         def __init__(self, q5):
-            self._q = [0, 0, 0, 0, 0, q5]
+            self.d = type("D", (), {"qpos": np.array([0, 0, 0, 0, 0, q5], float)})()
+            self.rb = {"qadr": [0, 1, 2, 3, 4, 5]}
 
         def q(self):
-            return self._q
+            return [0, 0, 0, 0, 0, 0.048]                  # commanded: never reveals the loss
 
     logs, sink = [], []
     hook = piece_lost_monitor(0.048, logs.append, sink, held="w_P_3", kind="carry")
@@ -116,8 +118,11 @@ def test_piece_lost_monitor_raises_only_in_correct_mode():
     from ik_chess.motion import PieceLost, piece_lost_monitor
 
     class Srv:
+        d = type("D", (), {"qpos": np.array([0, 0, 0, 0, 0, -0.175], float)})()
+        rb = {"qadr": [0, 1, 2, 3, 4, 5]}
+
         def q(self):
-            return [0, 0, 0, 0, 0, -0.175]
+            return [0, 0, 0, 0, 0, 0.048]
 
     hook = piece_lost_monitor(0.048, lambda m: None, None, held="w_P_3", kind="carry", raise_exc=True, tcp_xy=lambda: np.array([0.1, 0.4, 0.05]))
     with pytest.raises(PieceLost) as e:
