@@ -95,3 +95,4 @@ tests/test_structural_no_git_reads.py            # 1
 # BoardSurface (PR #201): pure numpy, no MuJoCo
 ik_chess/tests/test_surface.py                  # 10
 ik_chess/tests/test_surface_followups.py        # 12
+tests/test_ci_lists_no_duplicates.py            # 1
