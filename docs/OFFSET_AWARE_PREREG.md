@@ -1,0 +1,68 @@
+# Offset-aware planning: pre-registered evaluation (cb-rix3)
+
+Written BEFORE any evaluation job runs. Section 4's frozen numbers are filled in by a commit that precedes the first evaluation job; anything
+decided after seeing results goes in a "Deviations" section at the end, never into the sections above it.
+
+## 1. Question
+
+Pieces on a real board are never exactly on their square centres (a person sets them, a release leaves 1-4 mm, a bump or a cable moves one). Does the
+IK planner do better when it PLANS with where every piece actually stands, than when it assumes square centres, or than when it first straightens the
+board and then assumes centres? "Better" is judged on both arms (stock SO-101 on the team board, long +140/+150 arm on the 57 mm board), by the
+simulation, on the metrics in section 5. The user's stated preference is (ii); (iii) is the less preferred option and is measured to find out how much worse.
+
+## 2. FIDE Art. 4.2.1 constrains all three planners
+
+Only the player having the move may adjust a piece, and only after announcing "j'adoube" (`docs/FIDE_COMPLIANCE.md`; the arbiter flags
+`ADJUST_NOT_OWN_TURN`, `ADJUST_NO_ANNOUNCE`, `ADJUST_AFTER_PRESS`). During the opponent's move the robot may LOOK (scan, measure) and PLAN, never touch.
+So in every arm below, physical adjusting happens at the start of, or inside, the robot's own ply, announced, before the clock press. The scan taken
+during the opponent's move is a prior only: the opponent's hand and move invalidate it, so it is re-confirmed at the start of the robot's turn.
+
+## 3. The three planners (same perception stack, same seeds)
+
+All three get positions through the SAME noisy perception (the board scan, `BoardScan`, and the wrist look at the hover), never through the
+simulator's true state. An oracle arm (planner sees truth) is reported ONLY as an upper bound, not as a competitor.
+
+| | what the planner believes about the pieces | physical adjusting |
+|---|---|---|
+| (i) centres | every piece on its square centre, upright, for target and neighbour clearance (today's real runner: the refiner bug made it exactly this). The wrist look at the hover still re-aims the grasp, as `mode="wrist"` does today | the existing scheduled check (`ScanPolicy`), as in main |
+| (ii) offset-aware | per piece: scan estimate (x, y, yaw) + its own sigma. Neighbour clearance uses the estimate with a margin of k_sigma x sigma (k = 2); the grasp point is set by the wrist look at the hover (the scan is its prior, not the grasp point: scan error median 2.0 / p95 4.5 mm, a knight can read 9-14 mm off); the place target is the exact square centre; after the release the camera verifies the placement and, if it is off by more than the trigger, an announced j'adoube inside the same ply fixes it. A piece that blocks a safe plan or exceeds the trigger is adjusted on the robot's own turn only | in-ply, announced |
+| (iii) j'adoube first | at the start of every robot turn: scan, adjust every piece at or over the trigger (up to the existing cap), then plan as in (i) | at turn start, announced |
+
+Trigger = 10 % of the square side (5.7 mm at 57 mm, 2.7 mm at 27.25 mm); sigma-gate k_sigma = 2; the existing `ScanPolicy` numbers are kept, not retuned.
+
+## 4. Conditions (frozen before the first evaluation job)
+
+- Arms: stock (team board 27.25 mm squares, riser 43.1 mm, near edge 67.5 mm) and long (b57, riser 60 mm). Both through `scorecard.py`'s cell definitions.
+- Games: `tour_k`, `tour_q`, `castle_k` (castling), `promo`; plus the one-move `rank8` cases for the stock arm.
+- Start offsets: every piece displaced by a draw from the EMPIRICAL Nov 21 distribution, split in two populations that are never pooled:
+  (a) human-set pieces (the 18:30 start position, n = 32 pieces, measured from the overhead frame), (b) robot-released pieces (every completed
+  Nov 21 relocate whose after-frame is clean). Draws are bootstrapped with replacement, with a random yaw per piece from the same source; the sample sizes
+  are stated next to every number. Offsets are in mm, not in square fractions, because Nov 21's pieces are absolute sizes (no piece scaling); the long arm's
+  57 mm board therefore sees the same mm offsets as the 27.25 mm board (the trigger scales with the square, the offsets do not).
+- Noise cells of the scorecard stay on: `pose` (4.5 mm board pose error, 1 deg yaw) and `grasp` (+-6 mm grasp height), jaw mu 0.5 as the scorecard's default.
+- Paired design: the same (arm, game, seed, offset draw, noise draw) is run under all three planners. N = 20 seeds per (arm, game) for the main table.
+- No threshold is relaxed to make a planner pass. A planner that refuses a move is counted as a failure of that move, not removed.
+
+## 5. Metrics (per move, then per game, then per planner, with 95 % CIs)
+
+- knocks: any non-target piece displaced by more than 0.5 mm or toppled (the arbiter's `DISPLACED`/`PIECE_TOPPLED`, `UNTOUCHED_CONTACT`). MUST be 0. With N moves the
+  95 % upper bound on the knock rate is about 3/N (rule of three), reported next to a zero.
+- success: move completed, target occupied by the right piece, no abort.
+- minimum neighbour clearance of the executed stream (the scorecard's bins 0.6 / 2 / 3 / 5 mm).
+- placement error at rest, mm (true, not perceived); the share within 3.5 mm.
+- time per move (simulated seconds) and the number of j'adoubes, with how many were needed (true offset above the trigger) and how many were spurious.
+- FIDE flags raised by the arbiter (must be 0).
+- CIs: paired bootstrap over seeds for differences between planners (i)-(ii), (ii)-(iii); Wilson intervals for rates.
+
+## 6. Decision rule
+
+(ii) becomes the default only if, on BOTH arms, it has 0 knocks, a success rate not below (i)'s lower CI, and a placement error median not above (iii)'s. If
+(iii) wins on some axis, the report says so and the default is decided by main with the user. Real-robot behaviour is not part of this evaluation (the
+arm is never commanded from this work); the Nov 21 replay compares the twin with the logs only.
+
+## 7. Real-data audit (separate from the simulation study)
+
+Every Nov 21 move or relocate that moved the arm is classified from the camera frames alone (the log's `verify` event is NOT evidence: on every completed
+relocate it says `ok False` because it compares the whole board with a start position that is not on the table). Measurement tool: the repo's own
+`PieceFinder`, run on the session videos' frames before the move and after the arm has cleared. Every number carries its measurement spread (several frames), because
+the same queen read 1-4 mm apart across grabs. The deck contains the side and wrist frames, which show people, so it stays local and is never uploaded or committed.
