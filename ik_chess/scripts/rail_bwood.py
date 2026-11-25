@@ -44,7 +44,7 @@ def board_layout(J, bd, white=True):
     return ps, cx, cy, byaw
 
 
-def build(J, bi, raise_mm=None):
+def build(J, bi, raise_mm=None, graveyard=False):
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
     bd = bds[bi]
     ps, cx, cy, byaw = board_layout(J, bd)
@@ -74,6 +74,9 @@ def build(J, bi, raise_mm=None):
             ex.append(("cyl", c[0], c[1], L2.board_thick, max(PIECE_SETS[ps2][t]["r"]) * L2.piece_scale / 1000.0, 0.0, L2.piece_height(t)))
         k2 = next(c for c in J["clocks"] if c["board"] == f"row{o['row']}_{o['index']}")
         ex.append(("box", k2["x"] * mm, k2["y"] * mm, 0.0, k2["size_mm"][0] * mm / 2, k2["size_mm"][1] * mm / 2, k2["size_mm"][2] * mm))
+    if graveyard:           # CANDIDATE sliding graveyard (hardware/simul_rail/graveyard_slots_Bwood.json): captured pieces go to orderly table slots, the carriage slides to place them (user 2026-11-25)
+        gj = json.loads((Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "graveyard_slots_Bwood.json").read_text())["boards"][str(bi)]
+        L = L.with_(graveyard_slots=tuple((x * mm, y * mm, xc * mm) for x, y, xc in gj["slots"]), graveyard_pads=tuple(tuple(v * mm for v in r) for r in gj["pads"]))
     return L.with_(extra_statics=tuple(ex)), bd
 
 
