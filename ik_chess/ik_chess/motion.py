@@ -37,7 +37,7 @@ CLEAR_VARIANTS = (
     ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
 )
 WIDE_TOP_K = int(os.environ.get("IK_WIDE_TOP_K", "8"))      # #307: headings per tilt whose full column is planned in a wide (clearance) search; 0 = all 36
-CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "600000"))     # #167/#307: cap on the WORK spent on the variants of ONE grasp / put-down, checked inside every variant too (an unreachable square used to run minutes in one variant): 600 000 is about a minute on an idle core; work = IK residual evaluations (Kin.n_res, ~10 000 per second) + 20 x clearance evaluations (Clearance.n_calls); deterministic, the same on a loaded and an idle machine
+CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "1500000"))     # #167/#307: cap on the WORK spent on the variants of ONE grasp / put-down, checked inside every variant too (an unreachable square used to run minutes in one variant): 1 500 000 is about two minutes on an idle core; work = IK residual evaluations (Kin.n_res, ~10 000 per second) + 20 x clearance evaluations (Clearance.n_calls); deterministic, the same on a loaded and an idle machine
 SAFETY_NET_S = 600.0              # a plan search that runs this long on the wall clock is LOGGED (never cut short: behaviour must not depend on CPU load)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
@@ -690,8 +690,8 @@ class Motion:
         """#232: `plan` keeps less than PREF_CLEAR to the neighbours (housing included): re-run `fn()` under each CLEAR_VARIANTS entry, with the housing steering, and return the plan with the largest neighbour
         clearance. The plain plan stays unless a variant beats it. Logs what was tried."""
         import time
-        if not self.clear_search or getattr(self, "_in_clear_search", False):
-            return plan
+        if not self.clear_search or getattr(self, "_in_clear_search", False) or plan is None:
+            return plan                      # plan None = no heading at all solves (an unreachable square): there is nothing to improve, and every variant would fail slowly (#307)
         nb0 = self._plan_nb(kind, name, plan)
         if nb0 >= PREF_CLEAR:
             return plan
