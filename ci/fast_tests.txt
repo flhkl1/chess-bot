@@ -91,6 +91,7 @@ ik_chess/tests/test_rail_carriage_model.py     # 130
 ik_chess/tests/test_rail_driver_wiring.py      # 120
 ik_chess/tests/test_perception_no_git_reads.py   # 2
 tests/test_structural_no_git_reads.py            # 1
+tests/test_reader2_colour_randomise.py   # 3
 tests/test_ci_lists_no_duplicates.py            # 1
 tests/test_reader2_view_warnings.py   # 5
 ik_chess/tests/test_perception_warnings.py   # 3

@@ -475,6 +475,10 @@
   "mem": "550M",
   "est": "1m"
  },
+ "tests/test_reader2_colour_randomise.py": {
+  "mem": "700M",
+  "est": "1m"
+ },
  "tests/test_reader2_colour_v2.py": {
   "mem": "550M",
   "est": "1m"
