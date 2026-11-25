@@ -160,3 +160,20 @@ def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unref
         twin._begin = real_begin
         twin.player.__dict__.pop("estimate", None)
     assert plan.ok or "refined centre" in plan.why, f"descended at the unrefined centre: {plan.why}"
+
+
+def test_a_missed_grasp_does_not_retry_and_push_the_piece_again(fresh_twin):
+    """#336 (a): the tight-pair case misses at the first close (the jaw pushes the pawn 3.4 mm); the planner then retried from a STALE measurement (the twin's refiner returns the camera's
+    original position), re-slid onto the pushed pawn and moved it 16.4 mm in total. An offline plan cannot retry on a world it changed: a miss ends the plan (the real Session re-looks and
+    re-plans after an abort). Contact budget: the mover ends within 5 mm of where it stood."""
+    twin = fresh_twin
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {"e7": twin.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": twin.L.square_xy("d7") + np.array([0.003, 0.002])}
+    plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    name = twin.player.sq2name.get("e7") or twin.player.sq2name.get("e5")
+    start = off["e7"]
+    if plan.ok:
+        return                                        # grasped and moved: nothing was pushed twice
+    moved = float(np.linalg.norm(twin.w.pos(name)[:2] - start)) * 1000
+    assert moved <= 5.0, f"the planner touched the pawn again after a miss: it ended {moved:.1f} mm from where it stood ({plan.why})"
