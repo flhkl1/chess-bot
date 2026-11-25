@@ -107,10 +107,6 @@
   "mem": "1G",
   "est": "2m"
  },
- "ik_chess/tests/test_scorecard_belief.py": {
-  "mem": "2G",
-  "est": "10m"
- },
  "ik_chess/tests/test_board_penetration.py": {
   "mem": "3G",
   "est": "10m"
@@ -223,6 +219,10 @@
   "mem": "500M",
   "est": "2m"
  },
+ "ik_chess/tests/test_perception_no_git_reads.py": {
+  "mem": "400M",
+  "est": "1m"
+ },
  "ik_chess/tests/test_perception_probe.py": {
   "mem": "500M",
   "est": "2m"
@@ -258,6 +258,10 @@
  "ik_chess/tests/test_rail_carriage_model.py": {
   "mem": "3G",
   "est": "5m"
+ },
+ "ik_chess/tests/test_rail_carry_hop.py": {
+  "mem": "3G",
+  "est": "15m"
  },
  "ik_chess/tests/test_rail_driver_wiring.py": {
   "mem": "3G",
@@ -298,6 +302,10 @@
  "ik_chess/tests/test_scan_policy.py": {
   "mem": "307M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_belief.py": {
+  "mem": "2G",
+  "est": "10m"
  },
  "ik_chess/tests/test_scorecard_housing.py": {
   "mem": "3G",
@@ -372,6 +380,10 @@
   "est": "2m"
  },
  "tests/test_carriage_driver.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
+ "tests/test_ci_lists_no_duplicates.py": {
   "mem": "500M",
   "est": "2m"
  },
@@ -507,16 +519,16 @@
   "mem": "500M",
   "est": "2m"
  },
+ "tests/test_structural_no_git_reads.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
  "tests/test_teleop_long.py": {
   "mem": "307M",
   "est": "2m"
  },
  "tests/test_teleop_long_connect.py": {
   "mem": "307M",
-  "est": "2m"
- },
- "tests/test_structural_no_git_reads.py": {
-  "mem": "500M",
   "est": "2m"
  },
  "tests/test_tier_assignment.py": {
@@ -526,37 +538,5 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
- },
- "tests/test_reader2_fuse.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_shared_error.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_calibrate.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_gallery.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_colour_v2.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_orientation.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_view_calibration.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "ik_chess/tests/test_perception_no_git_reads.py": {
-  "mem": "400M",
-  "est": "1m"
  }
 }
