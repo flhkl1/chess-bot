@@ -14,9 +14,12 @@ sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py")
 from ik_chess.motion import Skills, Fail
 from ik_chess.reach import SEEDS
 J = R.J
-bi = int(sys.argv[1]); DX = float(sys.argv[2]) / 1000.0 if len(sys.argv) > 2 else -0.170
+bi = int(sys.argv[1]); DX = float(sys.argv[2]) / 1000.0 if len(sys.argv) > 2 and sys.argv[2] != "smoke" else -0.170
+SMOKE = "smoke" in sys.argv
 MID = "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 9"
 SQS = [f + r for f in "abcdefgh" for r in "12345678"]
+if SMOKE:
+    SQS = ["a1", "e4", "h8", "d8"]
 PAN_LO, PAN_HI = -114.9, 119.9
 
 
@@ -98,6 +101,8 @@ def exec_sweep():
     name = next(n for n in w.names if "_P_" in n and w.square_of(n) == "a1") if hasattr(w, "square_of") else next(n for n in w.names if "_P_" in n)
     mo.clear_search = True
     path = [f + "1" for f in "abcdefgh"] + [f + "8" for f in "hgfedcba"]
+    if SMOKE:
+        path = ["a1", "b1", "c1"]
     errs, tilts, refusals, done = [], [], [], 0
     cur = "a1"
     for sq in path[1:]:
