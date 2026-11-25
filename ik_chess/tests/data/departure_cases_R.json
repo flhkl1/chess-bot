@@ -238,5 +238,15 @@
   "uci": "d5e4",
   "san": "dxe4",
   "expected_before_fix": "tracking_fail"
+ },
+ {
+  "name": "sw_immortal_14",
+  "san": "Nh4",
+  "fen": "rnb1kb1r/p1pp1ppp/7q/1B5n/4Pp2/3P1N2/PPP3PP/RNBQ1K1R w kq - 1 8",
+  "uci": "f3h4",
+  "variant": "R",
+  "board": 0,
+  "stop": 0,
+  "expected_before_fix": "carry: no clear transport path (#221)"
  }
 ]

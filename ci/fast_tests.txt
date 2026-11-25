@@ -55,6 +55,9 @@ ik_chess/tests/test_determinism.py              # 200
 ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
+ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, runner log)
+ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
+ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)
 tests/test_carriage_driver.py                   # 2
 ik_chess/tests/test_no_tunnelling.py            # 80
 tests/test_tier_assignment.py                   # 2
@@ -71,6 +74,7 @@ tests/test_ikteach_export.py                    # 5
 tests/test_ikteach_stamp_drive.py                # 1
 tools/label_ui/test_stale_cache.py              # 5
 ik_chess/tests/test_board_penetration.py        # 230
+ik_chess/tests/test_release_outcome.py              # 3
 ik_chess/tests/test_demo_tools.py            # 3
 tests/test_simul_render_helpers.py             # 3
 ik_chess/tests/test_simul_rail_calc.py   # 3
@@ -85,3 +89,5 @@ tests/test_reader2_orientation.py   # 2
 tests/test_reader2_view_calibration.py   # 20
 ik_chess/tests/test_rail_carriage_model.py     # 130
 ik_chess/tests/test_rail_driver_wiring.py      # 120
+ik_chess/tests/test_perception_no_git_reads.py   # 2
+tests/test_structural_no_git_reads.py            # 1
