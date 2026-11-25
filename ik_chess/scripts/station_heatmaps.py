@@ -82,8 +82,6 @@ def one(bi, outdir, dy=0.0, tag=""):
         ax.text(xy[0], xy[1] + sqm * 0.12, s, ha="center", va="center", fontsize=6)
         ax.text(xy[0], xy[1] - sqm * 0.22, "-" if v is None else f"{int(v)}", ha="center", va="center", fontsize=7, weight="bold")
     ax.plot(pan[0] * 1000, pan[1] * 1000, "k^", ms=13); ax.text(pan[0] * 1000 + 12, pan[1] * 1000 + 8, f"pan axis (station x {pan[0] * 1000:.0f} mm)", fontsize=8)
-    ax.add_patch(Circle((pan[0] * 1000, pan[1] * 1000), 480, fill=False, ls="--", ec="0.4", lw=0.8))
-    ax.text(pan[0] * 1000 + 340, pan[1] * 1000 + (-345 if bd["row"] == 1 else 345), "480 mm reach", fontsize=7, color="0.4")
     seam = J["table"]["y1"] / 2
     ax.axhspan(554.6, 664.6, color="0.8", alpha=0.7); ax.text(pan[0] * 1000 - 330, seam - 8, "beams / carriage channel (rail)", fontsize=7, color="0.35")
     k = next(c for c in J["clocks"] if c["board"] == f"row{bd['row']}_{bd['index']}")
@@ -92,8 +90,8 @@ def one(bi, outdir, dy=0.0, tag=""):
     ax.set_xlim(x0, x1)
     ax.set_ylim((seam + 60, seam - 640) if False else ((0, seam + 60) if bd["row"] == 1 else (seam - 60, J["table"]["y1"])))
     ax.set_aspect("equal"); ax.set_xlabel("table x, mm (along the rail)"); ax.set_ylabel("table y, mm")
-    ttl = f"B-wood row {bd['row']} #{bd['index']} ({bd['kind']}, {sqm} mm squares) at its station, dx {DX * 1000:.0f} mm from the board centre" + (f", board {abs(dy) * 1000:.0f} mm nearer the rail (border trimmed)" if dy else "")
-    ax.set_title(ttl + f"\n{n_dark} dark green (<=2 deg), {n_light} light green (<=15), {n_other} other; number = smallest gripper tilt, deg (worse of pawn and king); - = unreachable", fontsize=9)
+    ttl = f"B-wood row {bd['row']} #{bd['index']} ({bd['kind']}, {sqm} mm squares)\nlong arm at its station, dx {DX * 1000:.0f} mm from the board centre" + (f", board {abs(dy) * 1000:.0f} mm nearer the rail (border trimmed)" if dy else "")
+    ax.set_title(ttl + f"\n{n_dark} dark green (<=2 deg), {n_light} light green (<=15), {n_other} other\nnumber = smallest gripper tilt, deg (worse of pawn and king); - = unreachable", fontsize=8.5)
     cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=NORM, cmap=CM), ax=ax, ticks=[2.5, 11, 26, 41, 61, 87], shrink=0.5)
     cb.ax.set_yticklabels(["<=2 (vertical)", "<=15", "<=30", "<=45", "<=70", "unreachable"])
     name = f"{bi:02d}_row{bd['row']}_n{bd['index']}_{sqm}mm{tag}.png"
