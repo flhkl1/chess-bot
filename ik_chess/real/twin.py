@@ -613,6 +613,9 @@ def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
     return self._finish(f"re-centre {sq}", t0, bool(ok), "" if ok else str(rec.get("failed") or rec.get("note") or "re-centre failed"))
 
 
+Twin._plan_recentre_impl = _plan_recentre_impl
+
+
 def _plan_recentre_scoped(self, *a, **k):
     with self._own_jaw_mu():
         return self._plan_recentre_impl(*a, **k)
