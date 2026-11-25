@@ -40,7 +40,8 @@ CLEAR_VARIANTS = (
     ("leaning approach (+-45 deg search)", dict(wide=True, lean_search=True, grasp_only=True)),
     ("horizontal slide-in beside the piece", dict(wide=True, slide_in=True, grasp_only=True)),
 )
-CLEAR_SEARCH_BUDGET_S = 120.0     # wall-clock cap on the variants of ONE grasp / put-down (planning only; nothing moves)
+CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "200000"))     # #167: cap on the clearance evaluations (Clearance.n_calls) spent on the variants of ONE grasp / put-down: deterministic, the same on a loaded and an idle machine
+SAFETY_NET_S = 600.0              # a plan search that runs this long on the wall clock is LOGGED (never cut short: behaviour must not depend on CPU load)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
@@ -127,6 +128,7 @@ class Clearance:
         self.arm_g = np.flatnonzero(np.isin(m.geom_bodyid, list(arm_bodies)) & (m.geom_contype > 0))
         m.geom_margin[self.arm_g] = margin
         self.pd = mujoco.MjData(m)
+        self.n_calls = 0                 # #167: clearance evaluations so far; the planner's search budgets count these (deterministic), never the wall clock
         self.piece_g = {n: np.flatnonzero(m.geom_bodyid == w.bid[n]) for n in w.names}
         self.static_g = np.flatnonzero((m.geom_contype > 0) & ~np.isin(m.geom_bodyid, list(arm_bodies))
                                        & ~np.isin(m.geom_bodyid, [w.bid[n] for n in w.names]))
@@ -175,6 +177,7 @@ class Clearance:
         return (best, who) if detail else best
 
     def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True):
+        self.n_calls += 1
         w, pd = self.w, self.pd
         pd.qpos[:] = w.d.qpos
         for a, v in zip(self.rb["qadr"], q6):
@@ -683,26 +686,29 @@ class Motion:
         if nb0 >= PREF_CLEAR:
             return plan
         self._in_clear_search = True
-        t0 = time.time()
+        t0, n0 = time.time(), self.cl.n_calls
         tried, best, best_nb, best_lab = [dict(name="default", nb_mm=round(nb0 * 1000, 2))], plan, nb0, "default"
         try:
             for lab, knobs in CLEAR_VARIANTS:
                 if kind == "place" and knobs.get("grasp_only"):
                     continue
-                if time.time() - t0 > CLEAR_SEARCH_BUDGET_S:
-                    tried.append(dict(name=lab, nb_mm=None, why="search budget used"))
+                if self.cl.n_calls - n0 > CLEAR_SEARCH_MAX_EVALS:
+                    tried.append(dict(name=lab, nb_mm=None, why=f"evaluation budget {CLEAR_SEARCH_MAX_EVALS} used"))
                     break
+                e0 = self.cl.n_calls
                 with self._variant(dict(knobs, housing_veto=MOUNT_REACH)):
                     p = fn()
                     nb = self._plan_nb(kind, name, p)
-                tried.append(dict(name=lab, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
+                tried.append(dict(name=lab, evals=self.cl.n_calls - e0, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
                 if nb > best_nb:
                     best, best_nb, best_lab = p, nb, lab
                 if best_nb >= PREF_CLEAR:
                     break
         finally:
             self._in_clear_search = False
-        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(best_nb * 1000, 2), search_s=round(time.time() - t0, 1), tried=tried))
+        if time.time() - t0 > SAFETY_NET_S:
+            self.log(f"  WARNING clearance search ({kind} {name}) took {time.time() - t0:.0f} s of wall clock (safety net, nothing was cut short)")
+        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(best_nb * 1000, 2), evals=self.cl.n_calls - n0, search_s=round(time.time() - t0, 1), tried=tried))
         self.log(f"  clearance search ({kind} {name}): {tried[0]['nb_mm']} mm -> {best_nb*1000:.2f} mm with '{best_lab}'; tried " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in tried[1:]))
         return best
 
@@ -1125,7 +1131,7 @@ class Motion:
             if (m5 < lo_).any() or (m5 > hi_).any():
                 continue
             n += 1
-            if n > max_cands or _t.perf_counter() - t0 > DIRECT_BUDGET_S:
+            if n > max_cands:                      # #167: the candidate COUNT is the budget (400): the same on a loaded and an idle machine
                 break
             qm = np.append(m5, q0[5])
             coarse = self._joint_path(q0, qm, n_per_rad=8) + self._joint_path(qm, qg, n_per_rad=8)
@@ -1134,6 +1140,8 @@ class Motion:
             pts = self._joint_path(q0, qm, n_per_rad=30) + self._joint_path(qm, qg, n_per_rad=30)
             if self.check_leaving(pts, held, rel) >= thr and self._centre_ok(pts, qg):
                 return pts
+        if _t.perf_counter() - t0 > DIRECT_BUDGET_S:
+            self.log(f"  WARNING via search took {_t.perf_counter() - t0:.1f} s of wall clock (safety net {DIRECT_BUDGET_S:g} s, nothing was cut short)")
         return None
 
     def travel_either(self, top_tcp, plan, qs, g, label, held=None, rel=None):
@@ -1281,7 +1289,7 @@ class Motion:
 
 LAZY_HOME = os.environ.get("IK_LAZY_HOME", "1") == "1"     # #108: approach straight from the parking pose (default); 0 = the old detour via the ready pose over the board centre (before/after comparisons)
 DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (default OFF): from the parking pose first try the straight joint-space line to the pre-grasp pose (checked), before any arc
-DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "8.0"))       # s: planning-time cap of one via search (then the arc planner takes over)
+DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "8.0"))       # s: a via search slower than this on the wall clock is LOGGED; the candidate count (max_cands) is what ends it (#167)
 CENTRE_KEEP = float(os.environ.get("IK_CENTRE_KEEP", "0.06"))        # m: the approach keeps the TCP at least this far (plan view) from the board centre unless the goal is nearer (#108)
 DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: clearance the direct / via approach looks for first (then PREF_CLEAR)
 CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
