@@ -103,6 +103,14 @@ def main():
             bad = reach(w, L, dx=-0.17)
             print("BWCOMBO", json.dumps(dict(board=bi, station_dx_mm=-170, base_yaw_offset_deg=dth, n=len(bad), unreachable=bad)), flush=True)
             del w; gc.collect()
+    elif mode == "combo2":
+        # board 0 keeps a8: larger board shifts away from the rail
+        bi = int(sys.argv[2])
+        w, L, bd = make(bi)
+        for dxm in (-190, -170, -150):
+            for dym in (45, 60, 75):
+                bad = reach(w, L, dx=dxm / 1000.0, dy=dym / 1000.0)
+                print("BWCOMBO", json.dumps(dict(board=bi, station_dx_mm=dxm, board_dy_mm=dym, n=len(bad), unreachable=bad)), flush=True)
     elif mode == "fine":
         bi = int(sys.argv[2])
         w, L, bd = make(bi)
