@@ -31,8 +31,24 @@ def dist_to_polyline(pt, poly):
 
 
 def on_corridor(poly_xy, r_held, obstacles, xy_clear=XY_CLEAR):
-    """Obstacles (name, xy, r, h) whose centre lies within r_held + r + xy_clear of the plan-view path."""
-    return [o for o in obstacles if dist_to_polyline(np.asarray(o[1], float), poly_xy) <= r_held + o[2] + xy_clear]
+    """Obstacles (name, xy, r, h) whose centre lies within r_held + r + xy_clear of the plan-view path.
+
+    A neighbour the path only MOVES AWAY from does not count: the carried piece starts beside it (they stand on adjacent squares, their footprints do not overlap) and no later point of the path is closer.
+    Without this, on the 27 mm stock board every pawn next to its king (e7 beside e8: 27.25 mm apart against r_held + r_king + 6 mm = 31 mm) saw the king on its corridor and was carried 95 mm high
+    for a two-square push. A single-point `poly_xy` (the landing square: its neighbours stand around it) is never filtered."""
+    poly = np.asarray(poly_xy, float)
+    out = []
+    for o in obstacles:
+        c = np.asarray(o[1], float)
+        d = dist_to_polyline(c, poly)
+        if d > r_held + o[2] + xy_clear:
+            continue
+        if len(poly) >= 2:
+            d0 = float(np.linalg.norm(poly[0] - c))
+            if d0 - d <= 1e-4 and d0 >= r_held + o[2]:
+                continue
+        out.append(o)
+    return out
 
 
 def corridor_height(poly_xy, r_held, obstacles, xy_clear=XY_CLEAR):
