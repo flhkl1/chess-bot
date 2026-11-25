@@ -20,10 +20,12 @@ BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
 
 
-def _e7e5(mu):
+def _e7e5(mu, plain_plan=True):
     cfg = Config(arm="extended", clock=False, setup={"piece_profiles": "piece_profiles.json", "jaw_mu": mu})
     s = Session(cfg, BM, DRY, driver=None, out=lambda *a: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
     assert s.twin.w.m.opt.noslip_iterations == 5
+    if plain_plan:             # the clearance search (#232/#250) may pick another heading, tilt or jaw opening that happens to hold the pawn at mu 0.3: this test pins the plain plan
+        s.twin.mo.clear_search = False
     return s.twin.plan_move(AFTER_E4, chess.Move.from_uci("e7e5"), s.q_now())     # one grasp, lift, carry and release of the e7e5 pawn: no trip home, no execute pass
 
 

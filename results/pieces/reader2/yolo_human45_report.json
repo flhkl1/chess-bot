@@ -1,0 +1,1042 @@
+{
+ "h45_fit": {
+  "yolo": {
+   "boards": 17,
+   "squares_pct": 85.3953488372093,
+   "pieces_right_pct": 61.9647355163728,
+   "exact_boards": 1,
+   "side_flips": 5,
+   "wrong_squares": 157,
+   "modes": {
+    "side_flip": 5,
+    "pawn_to_bishop": 24,
+    "qkb_mixup": 17,
+    "dark_to_king": 1,
+    "piece_read_empty": 38,
+    "empty_read_piece": 6,
+    "other_type": 66
+   }
+  },
+  "yolo_agn": {
+   "boards": 17,
+   "squares_pct": 85.3953488372093,
+   "pieces_right_pct": 61.9647355163728,
+   "exact_boards": 1,
+   "side_flips": 5,
+   "wrong_squares": 157,
+   "modes": {
+    "side_flip": 5,
+    "pawn_to_bishop": 24,
+    "qkb_mixup": 17,
+    "dark_to_king": 1,
+    "piece_read_empty": 38,
+    "empty_read_piece": 6,
+    "other_type": 66
+   }
+  },
+  "r2m": {
+   "boards": 17,
+   "squares_pct": 93.48837209302326,
+   "pieces_right_pct": 83.62720403022671,
+   "exact_boards": 4,
+   "side_flips": 0,
+   "wrong_squares": 70,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 6,
+    "qkb_mixup": 12,
+    "dark_to_king": 1,
+    "piece_read_empty": 8,
+    "empty_read_piece": 5,
+    "other_type": 38
+   }
+  },
+  "r13": {
+   "boards": 17,
+   "squares_pct": 93.48837209302326,
+   "pieces_right_pct": 83.37531486146096,
+   "exact_boards": 4,
+   "side_flips": 1,
+   "wrong_squares": 70,
+   "modes": {
+    "side_flip": 1,
+    "pawn_to_bishop": 1,
+    "qkb_mixup": 12,
+    "dark_to_king": 1,
+    "piece_read_empty": 18,
+    "empty_read_piece": 4,
+    "other_type": 33
+   }
+  },
+  "hyb13": {
+   "boards": 17,
+   "squares_pct": 87.44186046511628,
+   "pieces_right_pct": 67.00251889168766,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 135,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 24,
+    "qkb_mixup": 19,
+    "dark_to_king": 2,
+    "piece_read_empty": 18,
+    "empty_read_piece": 4,
+    "other_type": 68
+   }
+  },
+  "hyb2m": {
+   "boards": 17,
+   "squares_pct": 88.0,
+   "pieces_right_pct": 68.76574307304786,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 129,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 24,
+    "qkb_mixup": 19,
+    "dark_to_king": 2,
+    "piece_read_empty": 8,
+    "empty_read_piece": 5,
+    "other_type": 71
+   }
+  }
+ },
+ "h45_fit|<45": {
+  "yolo": {
+   "boards": 4,
+   "squares_pct": 84.25196850393701,
+   "pieces_right_pct": 51.282051282051285,
+   "exact_boards": 0,
+   "side_flips": 1,
+   "wrong_squares": 40,
+   "modes": {
+    "side_flip": 1,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 4,
+    "dark_to_king": 0,
+    "piece_read_empty": 14,
+    "empty_read_piece": 2,
+    "other_type": 17
+   }
+  },
+  "yolo_agn": {
+   "boards": 4,
+   "squares_pct": 84.25196850393701,
+   "pieces_right_pct": 51.282051282051285,
+   "exact_boards": 0,
+   "side_flips": 1,
+   "wrong_squares": 40,
+   "modes": {
+    "side_flip": 1,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 4,
+    "dark_to_king": 0,
+    "piece_read_empty": 14,
+    "empty_read_piece": 2,
+    "other_type": 17
+   }
+  },
+  "r2m": {
+   "boards": 4,
+   "squares_pct": 88.18897637795276,
+   "pieces_right_pct": 65.38461538461539,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 30,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 3,
+    "dark_to_king": 0,
+    "piece_read_empty": 8,
+    "empty_read_piece": 3,
+    "other_type": 13
+   }
+  },
+  "r13": {
+   "boards": 4,
+   "squares_pct": 87.4015748031496,
+   "pieces_right_pct": 62.82051282051282,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 32,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 1,
+    "qkb_mixup": 1,
+    "dark_to_king": 0,
+    "piece_read_empty": 15,
+    "empty_read_piece": 3,
+    "other_type": 12
+   }
+  },
+  "hyb13": {
+   "boards": 4,
+   "squares_pct": 84.25196850393701,
+   "pieces_right_pct": 52.56410256410256,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 40,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 4,
+    "dark_to_king": 0,
+    "piece_read_empty": 15,
+    "empty_read_piece": 3,
+    "other_type": 16
+   }
+  },
+  "hyb2m": {
+   "boards": 4,
+   "squares_pct": 86.22047244094489,
+   "pieces_right_pct": 58.97435897435897,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 35,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 5,
+    "dark_to_king": 0,
+    "piece_read_empty": 8,
+    "empty_read_piece": 3,
+    "other_type": 17
+   }
+  }
+ },
+ "h45_fit|45-60": {
+  "yolo": {
+   "boards": 7,
+   "squares_pct": 84.26966292134831,
+   "pieces_right_pct": 69.12442396313364,
+   "exact_boards": 0,
+   "side_flips": 1,
+   "wrong_squares": 70,
+   "modes": {
+    "side_flip": 1,
+    "pawn_to_bishop": 17,
+    "qkb_mixup": 5,
+    "dark_to_king": 1,
+    "piece_read_empty": 13,
+    "empty_read_piece": 3,
+    "other_type": 30
+   }
+  },
+  "yolo_agn": {
+   "boards": 7,
+   "squares_pct": 84.26966292134831,
+   "pieces_right_pct": 69.12442396313364,
+   "exact_boards": 0,
+   "side_flips": 1,
+   "wrong_squares": 70,
+   "modes": {
+    "side_flip": 1,
+    "pawn_to_bishop": 17,
+    "qkb_mixup": 5,
+    "dark_to_king": 1,
+    "piece_read_empty": 13,
+    "empty_read_piece": 3,
+    "other_type": 30
+   }
+  },
+  "r2m": {
+   "boards": 7,
+   "squares_pct": 97.30337078651685,
+   "pieces_right_pct": 94.47004608294931,
+   "exact_boards": 2,
+   "side_flips": 0,
+   "wrong_squares": 12,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 4,
+    "dark_to_king": 1,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 4
+   }
+  },
+  "r13": {
+   "boards": 7,
+   "squares_pct": 97.75280898876404,
+   "pieces_right_pct": 95.39170506912443,
+   "exact_boards": 2,
+   "side_flips": 1,
+   "wrong_squares": 10,
+   "modes": {
+    "side_flip": 1,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 3,
+    "dark_to_king": 1,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 5
+   }
+  },
+  "hyb13": {
+   "boards": 7,
+   "squares_pct": 87.19101123595506,
+   "pieces_right_pct": 73.73271889400921,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 57,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 17,
+    "qkb_mixup": 6,
+    "dark_to_king": 2,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 32
+   }
+  },
+  "hyb2m": {
+   "boards": 7,
+   "squares_pct": 87.19101123595506,
+   "pieces_right_pct": 73.73271889400921,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 57,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 17,
+    "qkb_mixup": 6,
+    "dark_to_king": 2,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 32
+   }
+  }
+ },
+ "h45_fit|60-75": {
+  "yolo": {
+   "boards": 5,
+   "squares_pct": 87.82051282051282,
+   "pieces_right_pct": 54.8780487804878,
+   "exact_boards": 1,
+   "side_flips": 3,
+   "wrong_squares": 38,
+   "modes": {
+    "side_flip": 3,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 8,
+    "empty_read_piece": 1,
+    "other_type": 16
+   }
+  },
+  "yolo_agn": {
+   "boards": 5,
+   "squares_pct": 87.82051282051282,
+   "pieces_right_pct": 54.8780487804878,
+   "exact_boards": 1,
+   "side_flips": 3,
+   "wrong_squares": 38,
+   "modes": {
+    "side_flip": 3,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 8,
+    "empty_read_piece": 1,
+    "other_type": 16
+   }
+  },
+  "r2m": {
+   "boards": 5,
+   "squares_pct": 92.94871794871794,
+   "pieces_right_pct": 75.60975609756098,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 22,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 4,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 2,
+    "other_type": 16
+   }
+  },
+  "r13": {
+   "boards": 5,
+   "squares_pct": 93.91025641025641,
+   "pieces_right_pct": 78.04878048780488,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 19,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 5,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 1,
+    "other_type": 13
+   }
+  },
+  "hyb13": {
+   "boards": 5,
+   "squares_pct": 91.02564102564102,
+   "pieces_right_pct": 67.07317073170732,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 28,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 1,
+    "other_type": 17
+   }
+  },
+  "hyb2m": {
+   "boards": 5,
+   "squares_pct": 90.7051282051282,
+   "pieces_right_pct": 67.07317073170732,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 29,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 2,
+    "other_type": 17
+   }
+  }
+ },
+ "h45_fit|>=75": {
+  "yolo": {
+   "boards": 1,
+   "squares_pct": 85.9375,
+   "pieces_right_pct": 55.0,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 9,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 1,
+    "dark_to_king": 0,
+    "piece_read_empty": 3,
+    "empty_read_piece": 0,
+    "other_type": 3
+   }
+  },
+  "yolo_agn": {
+   "boards": 1,
+   "squares_pct": 85.9375,
+   "pieces_right_pct": 55.0,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 9,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 1,
+    "dark_to_king": 0,
+    "piece_read_empty": 3,
+    "empty_read_piece": 0,
+    "other_type": 3
+   }
+  },
+  "r2m": {
+   "boards": 1,
+   "squares_pct": 90.625,
+   "pieces_right_pct": 70.0,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 6,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 1,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 5
+   }
+  },
+  "r13": {
+   "boards": 1,
+   "squares_pct": 85.9375,
+   "pieces_right_pct": 55.0,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 9,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 3,
+    "dark_to_king": 0,
+    "piece_read_empty": 3,
+    "empty_read_piece": 0,
+    "other_type": 3
+   }
+  },
+  "hyb13": {
+   "boards": 1,
+   "squares_pct": 84.375,
+   "pieces_right_pct": 50.0,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 10,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 2,
+    "dark_to_king": 0,
+    "piece_read_empty": 3,
+    "empty_read_piece": 0,
+    "other_type": 3
+   }
+  },
+  "hyb2m": {
+   "boards": 1,
+   "squares_pct": 87.5,
+   "pieces_right_pct": 60.0,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 8,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 1,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 5
+   }
+  }
+ },
+ "h45_held": {
+  "yolo": {
+   "boards": 28,
+   "squares_pct": 81.34920634920636,
+   "pieces_right_pct": 50.30487804878049,
+   "exact_boards": 1,
+   "side_flips": 8,
+   "wrong_squares": 329,
+   "modes": {
+    "side_flip": 8,
+    "pawn_to_bishop": 31,
+    "qkb_mixup": 32,
+    "dark_to_king": 4,
+    "piece_read_empty": 130,
+    "empty_read_piece": 3,
+    "other_type": 121
+   }
+  },
+  "yolo_agn": {
+   "boards": 28,
+   "squares_pct": 81.40589569160997,
+   "pieces_right_pct": 50.457317073170735,
+   "exact_boards": 1,
+   "side_flips": 8,
+   "wrong_squares": 328,
+   "modes": {
+    "side_flip": 8,
+    "pawn_to_bishop": 31,
+    "qkb_mixup": 32,
+    "dark_to_king": 4,
+    "piece_read_empty": 130,
+    "empty_read_piece": 3,
+    "other_type": 120
+   }
+  },
+  "r2m": {
+   "boards": 28,
+   "squares_pct": 88.20861678004535,
+   "pieces_right_pct": 68.29268292682927,
+   "exact_boards": 5,
+   "side_flips": 4,
+   "wrong_squares": 208,
+   "modes": {
+    "side_flip": 4,
+    "pawn_to_bishop": 43,
+    "qkb_mixup": 31,
+    "dark_to_king": 10,
+    "piece_read_empty": 7,
+    "empty_read_piece": 0,
+    "other_type": 113
+   }
+  },
+  "r13": {
+   "boards": 28,
+   "squares_pct": 87.64172335600907,
+   "pieces_right_pct": 66.76829268292683,
+   "exact_boards": 4,
+   "side_flips": 4,
+   "wrong_squares": 218,
+   "modes": {
+    "side_flip": 4,
+    "pawn_to_bishop": 59,
+    "qkb_mixup": 40,
+    "dark_to_king": 7,
+    "piece_read_empty": 10,
+    "empty_read_piece": 0,
+    "other_type": 98
+   }
+  },
+  "hyb13": {
+   "boards": 28,
+   "squares_pct": 85.77097505668934,
+   "pieces_right_pct": 61.73780487804878,
+   "exact_boards": 4,
+   "side_flips": 7,
+   "wrong_squares": 251,
+   "modes": {
+    "side_flip": 7,
+    "pawn_to_bishop": 41,
+    "qkb_mixup": 44,
+    "dark_to_king": 6,
+    "piece_read_empty": 10,
+    "empty_read_piece": 0,
+    "other_type": 143
+   }
+  },
+  "hyb2m": {
+   "boards": 28,
+   "squares_pct": 85.99773242630386,
+   "pieces_right_pct": 62.34756097560975,
+   "exact_boards": 3,
+   "side_flips": 7,
+   "wrong_squares": 247,
+   "modes": {
+    "side_flip": 7,
+    "pawn_to_bishop": 38,
+    "qkb_mixup": 40,
+    "dark_to_king": 6,
+    "piece_read_empty": 7,
+    "empty_read_piece": 0,
+    "other_type": 149
+   }
+  }
+ },
+ "h45_held|<45": {
+  "yolo": {
+   "boards": 7,
+   "squares_pct": 91.87358916478556,
+   "pieces_right_pct": 77.9874213836478,
+   "exact_boards": 0,
+   "side_flips": 2,
+   "wrong_squares": 36,
+   "modes": {
+    "side_flip": 2,
+    "pawn_to_bishop": 4,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 7,
+    "empty_read_piece": 1,
+    "other_type": 15
+   }
+  },
+  "yolo_agn": {
+   "boards": 7,
+   "squares_pct": 92.09932279909707,
+   "pieces_right_pct": 78.61635220125787,
+   "exact_boards": 0,
+   "side_flips": 2,
+   "wrong_squares": 35,
+   "modes": {
+    "side_flip": 2,
+    "pawn_to_bishop": 4,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 7,
+    "empty_read_piece": 1,
+    "other_type": 14
+   }
+  },
+  "r2m": {
+   "boards": 7,
+   "squares_pct": 96.3882618510158,
+   "pieces_right_pct": 89.937106918239,
+   "exact_boards": 2,
+   "side_flips": 0,
+   "wrong_squares": 16,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 4,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 5
+   }
+  },
+  "r13": {
+   "boards": 7,
+   "squares_pct": 95.25959367945823,
+   "pieces_right_pct": 86.79245283018868,
+   "exact_boards": 2,
+   "side_flips": 0,
+   "wrong_squares": 21,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 7,
+    "qkb_mixup": 8,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 6
+   }
+  },
+  "hyb13": {
+   "boards": 7,
+   "squares_pct": 93.90519187358916,
+   "pieces_right_pct": 83.01886792452831,
+   "exact_boards": 2,
+   "side_flips": 0,
+   "wrong_squares": 27,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 5,
+    "qkb_mixup": 7,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 15
+   }
+  },
+  "hyb2m": {
+   "boards": 7,
+   "squares_pct": 93.67945823927765,
+   "pieces_right_pct": 82.38993710691824,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 28,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 5,
+    "qkb_mixup": 8,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 15
+   }
+  }
+ },
+ "h45_held|45-60": {
+  "yolo": {
+   "boards": 5,
+   "squares_pct": 93.4375,
+   "pieces_right_pct": 86.42857142857143,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 21,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 7,
+    "dark_to_king": 1,
+    "piece_read_empty": 4,
+    "empty_read_piece": 2,
+    "other_type": 5
+   }
+  },
+  "yolo_agn": {
+   "boards": 5,
+   "squares_pct": 93.4375,
+   "pieces_right_pct": 86.42857142857143,
+   "exact_boards": 0,
+   "side_flips": 0,
+   "wrong_squares": 21,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 7,
+    "dark_to_king": 1,
+    "piece_read_empty": 4,
+    "empty_read_piece": 2,
+    "other_type": 5
+   }
+  },
+  "r2m": {
+   "boards": 5,
+   "squares_pct": 97.5,
+   "pieces_right_pct": 94.28571428571429,
+   "exact_boards": 2,
+   "side_flips": 0,
+   "wrong_squares": 8,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 4,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 4
+   }
+  },
+  "r13": {
+   "boards": 5,
+   "squares_pct": 98.125,
+   "pieces_right_pct": 95.71428571428571,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 6,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 0,
+    "qkb_mixup": 3,
+    "dark_to_king": 0,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 3
+   }
+  },
+  "hyb13": {
+   "boards": 5,
+   "squares_pct": 95.3125,
+   "pieces_right_pct": 89.28571428571429,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 15,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 7,
+    "dark_to_king": 1,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 5
+   }
+  },
+  "hyb2m": {
+   "boards": 5,
+   "squares_pct": 95.3125,
+   "pieces_right_pct": 89.28571428571429,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 15,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 2,
+    "qkb_mixup": 7,
+    "dark_to_king": 1,
+    "piece_read_empty": 0,
+    "empty_read_piece": 0,
+    "other_type": 5
+   }
+  }
+ },
+ "h45_held|60-75": {
+  "yolo": {
+   "boards": 13,
+   "squares_pct": 70.89371980676329,
+   "pieces_right_pct": 24.45141065830721,
+   "exact_boards": 0,
+   "side_flips": 6,
+   "wrong_squares": 241,
+   "modes": {
+    "side_flip": 6,
+    "pawn_to_bishop": 22,
+    "qkb_mixup": 16,
+    "dark_to_king": 3,
+    "piece_read_empty": 115,
+    "empty_read_piece": 0,
+    "other_type": 79
+   }
+  },
+  "yolo_agn": {
+   "boards": 13,
+   "squares_pct": 70.89371980676329,
+   "pieces_right_pct": 24.45141065830721,
+   "exact_boards": 0,
+   "side_flips": 6,
+   "wrong_squares": 241,
+   "modes": {
+    "side_flip": 6,
+    "pawn_to_bishop": 22,
+    "qkb_mixup": 16,
+    "dark_to_king": 3,
+    "piece_read_empty": 115,
+    "empty_read_piece": 0,
+    "other_type": 79
+   }
+  },
+  "r2m": {
+   "boards": 13,
+   "squares_pct": 81.15942028985508,
+   "pieces_right_pct": 51.09717868338558,
+   "exact_boards": 0,
+   "side_flips": 4,
+   "wrong_squares": 156,
+   "modes": {
+    "side_flip": 4,
+    "pawn_to_bishop": 35,
+    "qkb_mixup": 18,
+    "dark_to_king": 9,
+    "piece_read_empty": 6,
+    "empty_read_piece": 0,
+    "other_type": 84
+   }
+  },
+  "r13": {
+   "boards": 13,
+   "squares_pct": 80.43478260869566,
+   "pieces_right_pct": 49.21630094043887,
+   "exact_boards": 0,
+   "side_flips": 4,
+   "wrong_squares": 162,
+   "modes": {
+    "side_flip": 4,
+    "pawn_to_bishop": 46,
+    "qkb_mixup": 26,
+    "dark_to_king": 6,
+    "piece_read_empty": 9,
+    "empty_read_piece": 0,
+    "other_type": 71
+   }
+  },
+  "hyb13": {
+   "boards": 13,
+   "squares_pct": 78.26086956521739,
+   "pieces_right_pct": 43.573667711598745,
+   "exact_boards": 0,
+   "side_flips": 7,
+   "wrong_squares": 180,
+   "modes": {
+    "side_flip": 7,
+    "pawn_to_bishop": 31,
+    "qkb_mixup": 28,
+    "dark_to_king": 5,
+    "piece_read_empty": 9,
+    "empty_read_piece": 0,
+    "other_type": 100
+   }
+  },
+  "hyb2m": {
+   "boards": 13,
+   "squares_pct": 78.86473429951691,
+   "pieces_right_pct": 45.141065830721004,
+   "exact_boards": 0,
+   "side_flips": 7,
+   "wrong_squares": 175,
+   "modes": {
+    "side_flip": 7,
+    "pawn_to_bishop": 28,
+    "qkb_mixup": 23,
+    "dark_to_king": 5,
+    "piece_read_empty": 6,
+    "empty_read_piece": 0,
+    "other_type": 106
+   }
+  }
+ },
+ "h45_held|>=75": {
+  "yolo": {
+   "boards": 3,
+   "squares_pct": 82.08092485549133,
+   "pieces_right_pct": 18.42105263157895,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 31,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 2,
+    "dark_to_king": 0,
+    "piece_read_empty": 4,
+    "empty_read_piece": 0,
+    "other_type": 22
+   }
+  },
+  "yolo_agn": {
+   "boards": 3,
+   "squares_pct": 82.08092485549133,
+   "pieces_right_pct": 18.42105263157895,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 31,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 2,
+    "dark_to_king": 0,
+    "piece_read_empty": 4,
+    "empty_read_piece": 0,
+    "other_type": 22
+   }
+  },
+  "r2m": {
+   "boards": 3,
+   "squares_pct": 83.81502890173411,
+   "pieces_right_pct": 26.31578947368421,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 28,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 4,
+    "qkb_mixup": 2,
+    "dark_to_king": 1,
+    "piece_read_empty": 1,
+    "empty_read_piece": 0,
+    "other_type": 20
+   }
+  },
+  "r13": {
+   "boards": 3,
+   "squares_pct": 83.23699421965318,
+   "pieces_right_pct": 23.68421052631579,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 29,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 6,
+    "qkb_mixup": 3,
+    "dark_to_king": 1,
+    "piece_read_empty": 1,
+    "empty_read_piece": 0,
+    "other_type": 18
+   }
+  },
+  "hyb13": {
+   "boards": 3,
+   "squares_pct": 83.23699421965318,
+   "pieces_right_pct": 23.68421052631579,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 29,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 2,
+    "dark_to_king": 0,
+    "piece_read_empty": 1,
+    "empty_read_piece": 0,
+    "other_type": 23
+   }
+  },
+  "hyb2m": {
+   "boards": 3,
+   "squares_pct": 83.23699421965318,
+   "pieces_right_pct": 23.68421052631579,
+   "exact_boards": 1,
+   "side_flips": 0,
+   "wrong_squares": 29,
+   "modes": {
+    "side_flip": 0,
+    "pawn_to_bishop": 3,
+    "qkb_mixup": 2,
+    "dark_to_king": 0,
+    "piece_read_empty": 1,
+    "empty_read_piece": 0,
+    "other_type": 23
+   }
+  }
+ }
+}

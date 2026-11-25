@@ -6,9 +6,9 @@ supported: a finished (cell, seed, noise, game) key is skipped as a whole).
     python scorecard.py --list-cells                      the cells that fit (a set that does not fit a board is never run, never scaled)
     python scorecard.py --summarize DIR                   rows.jsonl -> cells.csv + SUMMARY.md
 
-Truth vs belief: the world (physics, pieces, metrics) is built from the TRUTH layout; the planners see a belief layout through BeliefWorld (it overrides only `L`). Noise modes perturb the truth:
+Truth vs belief (#170): the world (physics, pieces, metrics) is built from the TRUTH layout; the planners see a belief layout through ik_chess.belief.BeliefWorld (its own layout, kinematics and clearance model). Noise modes perturb the truth:
   pose   board centre moved by --pose-mm (default 4.5) in a random direction and yaw by +-1 deg;   grasp   +-6 mm uniform error on every commanded grasp height;   mu    jaw friction (--mu);
-  tilt   NOT IMPLEMENTED (the planner cannot be given a belief different from the truth through scene_tilt): rows are written with outcome 'unsupported_noise' rather than faked.
+  tilt   the board plane is tilted by --tilt-deg (default 3) about a random horizontal axis in the TRUTH (physics, gravity, the arm's mount); the planner believes it flat. The truth and belief configs are recorded in full in every run's config (`truth_belief`).
 Invariants are measured on the final stream: a hook on every 50 Hz control tick of the servos (what is actually sent to the physics), never on the waypoint plan.
 Grasp heights: --grasp core (default: whatever the shipped planner picks) | matrix (matrix_check.py's chooser heights, overriding the planner).
 Run from the repo root with PYTHONPATH= and MUJOCO_GL=osmesa; the tool refuses to run with an IK_* variable set (hidden global state)."""
@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import matrix_check as MC  # noqa: E402  (boards, arms, fit check, chooser heights)
 from ik_chess import arm as A  # noqa: E402
+from ik_chess.belief import BeliefWorld, describe_pair, with_tilt  # noqa: E402
 from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, layout_for  # noqa: E402
 from ik_chess.motion import Skills, radius_at  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
@@ -70,20 +71,6 @@ def refuse_hidden_globals():
     bad = sorted(k for k in os.environ if k.startswith("IK_") and k not in OWN_ENV)
     if bad:
         raise SystemExit(f"refusing to run: IK_* environment variables set ({bad}); the scorecard config must be explicit")
-
-
-class BeliefWorld:
-    """What the planner believes: the real world with another layout. Reads and writes go to the real world except `L`."""
-
-    def __init__(self, w, L):
-        object.__setattr__(self, "_w", w)
-        object.__setattr__(self, "L", L)
-
-    def __getattr__(self, n):
-        return getattr(self._w, n)
-
-    def __setattr__(self, n, v):
-        setattr(self._w, n, v)
 
 
 def team_housing():
@@ -343,7 +330,7 @@ def run_game(a):
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1))
+    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -351,10 +338,6 @@ def run_game(a):
         return
     cfg = dict(key=key, near_gap_m=near, retries=a.retries, adjust=False, offset_frac=a.offset, pose_mm=a.pose_mm, grasp_err_mm=a.grasp_err_mm, gate=GATE, code_sha=subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(), argv=sys.argv)
-    if "tilt" in noise:
-        with open(rows_f, "a") as f:
-            f.write(json.dumps(dict(key=key, ply=0, outcome="unsupported_noise", why="board tilt noise needs a planner belief different from the truth (scene_tilt is known to the planner)", config=cfg)) + "\n")
-        return
     A.LO[3] += np.deg2rad(MC.WRIST_MARGIN_DEG)           # the wrist stays >= 3 deg inside the model's stop (the #146 hard requirement)
     A.HI[3] -= np.deg2rad(MC.WRIST_MARGIN_DEG)
     rng = np.random.default_rng([a.seed, 17])
@@ -365,6 +348,12 @@ def run_game(a):
         dx, dy = a.pose_mm * 1e-3 * np.cos(ang), a.pose_mm * 1e-3 * np.sin(ang)
         Lt = Lb.with_(center=(Lb.center[0] + dx, Lb.center[1] + dy), yaw_deg=Lb.yaw_deg + float(rng.uniform(-1.0, 1.0)))
         cfg["pose_truth"] = dict(dx_mm=round(dx * 1000, 2), dy_mm=round(dy * 1000, 2), yaw_deg=round(Lt.yaw_deg - Lb.yaw_deg, 3))
+    if "tilt" in noise:
+        phi = rng.uniform(0, 2 * np.pi)
+        rx, ry = a.tilt_deg * np.cos(phi), a.tilt_deg * np.sin(phi)
+        Lt = with_tilt(Lt, rx, ry)
+        cfg["tilt_truth_deg"] = dict(about_x=round(float(rx), 3), about_y=round(float(ry), 3))
+    cfg["truth_belief"] = describe_pair(Lt, Lb)         # both configs in full, and belief - truth
     w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu)
     w.reset_arms()
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
@@ -522,6 +511,7 @@ def main(argv=None):
     ap.add_argument("--noise", default="")
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")
     ap.add_argument("--pose-mm", type=float, default=4.5)
+    ap.add_argument("--tilt-deg", type=float, default=3.0, help="board-plane tilt of the truth for --noise tilt (the planner believes the board flat)")
     ap.add_argument("--grasp-err-mm", type=float, default=6.0)
     ap.add_argument("--grasp", default="core", choices=("core", "matrix"), help="core: the grasp heights the shipped planner picks (int-156 core chooser); matrix: matrix_check's chooser heights")
     ap.add_argument("--wrist", default=None, choices=("none", "official", "team"), help="wrist camera hardware in the world: team (default) = the team's measured housing of their own global-shutter camera on both arms; official = hex-nut mount + 32x32 module (IK_WRIST_HW=1), a what-if")

@@ -40,7 +40,7 @@ FEN_CH = ".PNBRQKpnbrqk"
 
 # ------------------------------------------------------------------------------------------------ format (percep-model's, validated)
 def capture_format():
-    """percep-model's capture_format module: imported from src/pieces/reader2 when present, else from $CAPTURE_FORMAT, else read from origin/percep-model (so a stale copy is never forked)."""
+    """percep-model's capture_format module: from $CAPTURE_FORMAT when set, else from src/pieces/reader2 in this checkout (never a forked copy, never read from a git branch); FileNotFoundError when neither exists."""
     import importlib.util
     root = Path(__file__).resolve().parents[3]
     for p in (os.environ.get("CAPTURE_FORMAT"), root / "src" / "pieces" / "reader2" / "capture_format.py"):
@@ -49,11 +49,7 @@ def capture_format():
             m = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(m)
             return m
-    import subprocess
-    src = subprocess.run(["git", "-C", str(root), "show", "origin/percep-model:src/pieces/reader2/capture_format.py"], capture_output=True, text=True, check=True).stdout
-    m = type(sys)("capture_format")
-    exec(compile(src, "capture_format.py", "exec"), m.__dict__)
-    return m
+    raise FileNotFoundError(f"capture_format.py not found: set CAPTURE_FORMAT or use a checkout that contains src/pieces/reader2 (looked in {root / 'src' / 'pieces' / 'reader2'})")
 
 
 def labels_to_fen(labels):
