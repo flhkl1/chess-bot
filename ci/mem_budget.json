@@ -103,6 +103,10 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_carry_default.py": {
+  "mem": "3G",
+  "est": "20m"
+ },
  "ik_chess/tests/test_belief.py": {
   "mem": "1G",
   "est": "2m"
