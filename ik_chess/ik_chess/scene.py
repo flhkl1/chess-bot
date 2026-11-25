@@ -292,7 +292,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.option.timestep = TIMESTEP
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
-    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
+    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
     if layout.scene_tilt:                        # gravity along the ARM's own -z (the board is the tilted thing in the real frame)
         spec.option.gravity = [float(v) for v in np.asarray(layout.scene_tilt, float).reshape(3, 3) @ np.array([0.0, 0.0, -9.81])]
     W = spec.worldbody
