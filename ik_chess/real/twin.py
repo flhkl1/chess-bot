@@ -587,6 +587,40 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
 Twin.plan_move = _plan_move_scoped
 
 
+def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
+    """cb-rix3, #336 (b): plan a j'adoube of the piece on `sq` -- grasp it at its measured position (offsets[sq]), set it down on the exact square centre -- on the twin. The caller announces it
+    (FIDE 4.2.1: only the player on the move, before the clock press) and executes it inside the robot's own move, then plans the move with that square's offset dropped."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    self._offsets = dict(offsets or {})
+    self._begin(q_start, board)
+    name = self.player.sq2name.get(sq)
+    if name is None:
+        return self._finish(f"re-centre {sq}", t0, False, f"no piece on {sq}")
+    self.player.rk = 0
+    c = self.L.square_xy(sq)
+    xy = np.asarray(self._offsets.get(sq, c), float)
+    d = (xy - c) * 1000.0
+    e = dict(dx_mm=float(d[0]), dy_mm=float(d[1]), magnitude_mm=float(np.hypot(*d)), sigma_mm=0.0, conf=1.0, letter=self.player.w.typ[name], found=True)
+    try:
+        ok = self.player._recentre_one(name, sq, e)
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(f"re-centre {sq}", t0, False, str(ex))
+    except Exception as ex:
+        return self._finish(f"re-centre {sq}", t0, False, f"{type(ex).__name__}: {ex}")
+    rec = (self.player.adjust_log or [{}])[-1]
+    return self._finish(f"re-centre {sq}", t0, bool(ok), "" if ok else str(rec.get("failed") or rec.get("note") or "re-centre failed"))
+
+
+def _plan_recentre_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_recentre_impl(*a, **k)
+
+
+Twin.plan_recentre = _plan_recentre_scoped
+
+
 def _plan_hover_scoped(self, *a, **k):
     with self._own_jaw_mu():
         return self._plan_hover_impl(*a, **k)
