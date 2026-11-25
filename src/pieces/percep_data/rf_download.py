@@ -10,7 +10,8 @@ d = os.path.join(out, slug.replace('/', '__')); shutil.rmtree(d, ignore_errors=T
 for v in vs:
     vid = v['id'].split('/')[-1]
     try:
-        e = api(f'https://api.roboflow.com/{slug}/{vid}/coco')['export']
+        fmts = [x for x in ('coco', 'yolov8', 'yolov5pytorch', 'yolov7pytorch', 'yolov9', 'yolov11') if x in (v.get('exports') or [])] or ['coco']
+        e = api(f'https://api.roboflow.com/{slug}/{vid}/{fmts[0]}')['export']
         z = urllib.request.urlopen(urllib.request.Request(e['link'], headers={'User-Agent': 'cs180-research'}), timeout=600).read()
         zipfile.ZipFile(io.BytesIO(z)).extractall(d)
         print(slug, 'version', vid, 'images in version', v.get('images'), 'zip MB', round(len(z) / 1e6)); break
@@ -19,6 +20,7 @@ for v in vs:
 else: sys.exit(1)
 json.dump(dict(slug=slug, version=vid, license=info['project'].get('license'), name=info['project'].get('name'), url=f'https://universe.roboflow.com/{slug}'), open(d + '/meta.json', 'w'))
 import cv2, numpy as np
+if not os.path.exists(f'{d}/train/_annotations.coco.json'): print('yolo-format export (no COCO json); sheet skipped'); sys.exit(0)
 for sp in ('train', 'valid', 'test'):
     p = f'{d}/{sp}/_annotations.coco.json'
     if os.path.exists(p):
