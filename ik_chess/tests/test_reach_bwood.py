@@ -24,3 +24,12 @@ def test_a_centre_square_is_reachable_from_the_station():
     assert need <= 15.0, need
     del w
     gc.collect()
+
+
+def test_layout_file_and_mount_code_agree_on_the_base_yaw():
+    """layout_Bwood_lean.json gives carriage.base_yaw_deg = -2.5 RELATIVE TO THE RAIL (0 = the arm points along the rail; docs/SIMUL_RAIL.md 3f: pan +92.5 for row 2 and -87.5 for row 1, 'base yaw -2.5
+    balances the range'). rail_bwood.py mounts the base in the Layout convention (0 = +Y, across the rails): -90 (along +x) plus -2.5 = -92.5. They are the SAME mount, not a conflict: this test keeps them so."""
+    L, bd = RB.rb.build(RB.J, 0)
+    assert abs(L.robots[0][2] - (-90.0 + RB.J["carriage"]["base_yaw_deg"])) < 1e-9, (L.robots[0][2], RB.J["carriage"]["base_yaw_deg"])
+    fwd = np.array([-np.sin(np.deg2rad(L.robots[0][2])), np.cos(np.deg2rad(L.robots[0][2]))])
+    assert fwd[0] > 0.99, fwd                                       # the arm points along the rail (+x), boards on both sides
