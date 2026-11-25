@@ -1,0 +1,476 @@
+{
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap2.4|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap2.4|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap2.4|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap2.4|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap2.4|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap4.6|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap4.6|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap4.6|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap4.6|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|base|gap4.6|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap2.4|nut": {
+  "min_mm": 11.82,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap2.4|tip": {
+  "min_mm": 15.23,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap2.4|outer washer": {
+  "min_mm": 9.05,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap2.4|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap2.4|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap4.6|nut": {
+  "min_mm": 13.51,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap4.6|tip": {
+  "min_mm": 16.93,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap4.6|outer washer": {
+  "min_mm": 10.93,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap4.6|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "baseline DIN439 2.7, M5x40 / M5x20|arm|gap4.6|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap2.4|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap2.4|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap2.4|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap2.4|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap2.4|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap4.6|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap4.6|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap4.6|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap4.6|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|base|gap4.6|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap2.4|nut": {
+  "min_mm": 11.82,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap2.4|tip": {
+  "min_mm": 16.22,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap2.4|outer washer": {
+  "min_mm": 9.05,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap2.4|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap2.4|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap4.6|nut": {
+  "min_mm": 13.51,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap4.6|tip": {
+  "min_mm": 17.98,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap4.6|outer washer": {
+  "min_mm": 10.93,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap4.6|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "fallback DIN934 4.0, M5x40 / M5x25|arm|gap4.6|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap2.4|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap2.4|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap2.4|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap2.4|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap2.4|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap4.6|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap4.6|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap4.6|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap4.6|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|base|gap4.6|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap2.4|nut": {
+  "min_mm": 11.82,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap2.4|tip": {
+  "min_mm": 16.22,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap2.4|outer washer": {
+  "min_mm": 9.05,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap2.4|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap2.4|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap4.6|nut": {
+  "min_mm": 13.51,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap4.6|outer washer": {
+  "min_mm": 10.93,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap4.6|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "DIN934 4.0 with M5x20 at the arm (too short)|arm|gap4.6|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap2.4|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap2.4|tip": {
+  "min_mm": 15.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap2.4|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap2.4|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap2.4|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap4.6|nut": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap4.6|tip": {
+  "min_mm": 15.86,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap4.6|outer washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap4.6|head": {
+  "min_mm": 13.75,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|base|gap4.6|head washer": {
+  "min_mm": 10.85,
+  "to": "upper_arm",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap2.4|nut": {
+  "min_mm": 11.82,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap2.4|tip": {
+  "min_mm": 17.01,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap2.4|outer washer": {
+  "min_mm": 9.05,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap2.4|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap2.4|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap4.6|nut": {
+  "min_mm": 13.51,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap4.6|tip": {
+  "min_mm": 18.81,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap4.6|outer washer": {
+  "min_mm": 10.93,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap4.6|head": {
+  "min_mm": 8.04,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ },
+ "nylon DIN985 5.0, M5x40 / M5x25|arm|gap4.6|head washer": {
+  "min_mm": 5.14,
+  "to": "shoulder",
+  "lift": -55.0,
+  "elbow": -95.0
+ }
+}

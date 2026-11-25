@@ -6,7 +6,7 @@
 build_queue.py <pre.jsonl> <index.jsonl> <out queue.jsonl> <n boards> [min predicted pieces] [exclude file of image keys (relative Drive paths)]: label_ui queue with ALL 64 squares per board (boards the user will confirm in full).
 Boards: status=board, at most 2 per author, dimmest first. Item = {qid,image,corners,sq,guesses(top3 of the DINOv2-L reader with source tags),labels:null,note,group}.
 The reader prefill is only a guess: answers are `human` (accept_all mode is recorded by the UI)."""
-import json, sys
+import json, os, sys
 def source_note(key):
     if key.startswith('nlc_'): return 'LaCrosse (Kaggle nathanlacrosse/chess-vision-dataset, CC0) prefill'
     if key.startswith(('commons_', 'openverse_')): return 'CC photo (Wikimedia Commons / Openverse) prefill'
@@ -24,8 +24,8 @@ for r in sorted(idx, key=sortkey):
     if not p or p['status'] != 'board' or cnt[r['author']] >= 2: continue
     if any(n in r['local'] for n in NOV): continue
     if p['n_occ_l'] < minocc or r['key'] in excl: continue  # batch 2+: >= 16 predicted pieces, skip boards already queued
-    if not (p['inliers'] >= 38 and 15 <= p['elev'] <= 80 and p['rms_sq'] > 0.002): continue  # geometry gate: degenerate or grazing lattice fits are false positives (seen on overlays)
-    if r.get('dataset') in dsseen: continue  # near-identical frames of one recording are one board
+    if not (p['inliers'] >= 38 and 15 <= p['elev'] <= float(os.environ.get('ELEV_MAX', 80)) and p['rms_sq'] > 0.002): continue  # geometry gate: degenerate or grazing lattice fits are false positives (seen on overlays)
+    if r.get('dataset') in dsseen and not os.environ.get('ALLOW_SAME_DATASET'): continue
     dsseen.add(r.get('dataset')); cnt[r['author']] += 1; boards.append((r, p))
     if len(boards) >= n: break
 with open(sys.argv[3], 'w') as f:
