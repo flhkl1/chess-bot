@@ -69,19 +69,27 @@ def test_wrist_roll_ceiling_reaches_planner_and_safety(housed):
 
 
 # ---- cb-rix3: Nov 21's refiner bug (17:20): every grasp was planned at the square centre ---------------------------------------
-@pytest.fixture()
-def fresh_twin():
-    """A twin built for ONE test (isolation: the offset grasp cases are marginal physics, so each starts from a clean twin; #330 checked that the shared twin carries no state that changes a plan)."""
+from ik_chess import arm as _A  # noqa: E402
+_PRISTINE = (_A.HOME_Q.copy(), _A.LO.copy(), _A.HI.copy())      # the planner's module-level limits before any Twin of this module was built
+
+
+def _build_twin():
+    """A Twin built from the PRISTINE planner globals: Twin() narrows ik_chess.arm.LO/HI in place and the conftest restores them per MODULE only, so a twin built after another one in the same process planned differently (offset +2 mm: passes alone, press-range refusal after other tests; bisect 2026-11-25, issue filed)."""
+    _A.HOME_Q[:], _A.LO[:], _A.HI[:] = _PRISTINE
     cfg = Config(arm="extended")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
 
 
+@pytest.fixture()
+def fresh_twin():
+    """A Twin built for ONE test, from the pristine planner globals (isolation: the offset grasp cases are marginal physics)."""
+    return _build_twin()
+
+
 def test_a_plan_does_not_depend_on_the_plans_before_it_on_the_same_twin(fresh_twin):
     """#330 (closed as not a bug, kept as a guard): the e7 offset case planned after another plan on one twin gives the same joint stream and outcome as on a fresh twin."""
-    cfg = Config(arm="extended")
-    bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
-    other = Twin(cfg, bm)
+    other = _build_twin()
     b = chess.Board()
     b.push_uci("e2e4")
     mv = chess.Move.from_uci("e7e5")
