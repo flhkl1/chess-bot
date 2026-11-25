@@ -81,17 +81,24 @@ def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
     twin._offsets = {}
 
 
-def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(twin):
+@pytest.mark.parametrize("shift_mm", [{"e7": (4.5, -2.0), "d7": (3.0, 2.0)}, {"e7": (2.0, 0.0)}, {"e7": (0.0, -3.0)}])
+def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(twin, shift_mm):
     """Every piece with a measured offset stands there in the twin (so the neighbour clearance sees where it really is), and the pick refines onto the measured centre (cb-rix3)."""
     b = chess.Board()
     b.push_uci("e2e4")
-    off = {"e7": twin.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": twin.L.square_xy("d7") + np.array([0.003, 0.002])}
+    off = {sq: twin.L.square_xy(sq) + np.array(d) * 1e-3 for sq, d in shift_mm.items()}
     twin._offsets = dict(off)
     twin._begin(twin.ready_q(), b)
     for sq, xy in off.items():
         n = twin.player.sq2name[sq]
         assert np.allclose(twin.w.pos(n)[:2], xy, atol=1e-6), sq
-    plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    lines = []
+    old_log, twin.mo.log = twin.mo.log, (lambda *a: lines.append(" ".join(str(x) for x in a)))
+    try:
+        plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    finally:
+        twin.mo.log = old_log
     assert plan.ok, plan.why
+    assert not any("the slide would meet a neighbour" in x for x in lines), "the grasp heading's fixed-pad slide was refused (the pad stays ~6 mm off the piece and the jaw closes on a pushed piece or on nothing)"
     look = [r for r in twin.mo.refine_log if np.allclose(r["est"], off["e7"], atol=1e-6)]
     assert look and look[0]["score"] == 1.0, "the grasp was not aimed at the measured centre"

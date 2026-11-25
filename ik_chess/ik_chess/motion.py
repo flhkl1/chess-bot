@@ -732,6 +732,24 @@ class Motion:
             return p2 if p1 is None else (p1 if p2 is None else (p2 if p1.get("blocked") else p1))
         return self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
 
+    def slide_nb(self, name, c_xy, yaw, tilt, qs, g_open, rg_up):
+        """cb-rix3: clearance (m, to everything but the grasped piece) of the pose the fixed-pad-first slide (`_seat_fixed_pad`) would take from the end of descent `qs`; 1.0 when no slide is
+        planned. A heading whose slide is refused ('the slide would meet a neighbour') leaves the fixed pad ~6 mm off the piece and the jaw closes on a pushed piece or on nothing (Nov 21 offset
+        pieces; e7e5 with the pawn 2 mm toward f7): such a heading must lose to one whose slide is clear."""
+        typ, gh, rg_grip, hh = self.spec(name)
+        if typ not in FIXED_PAD_TYPES:
+            return 1.0
+        move = (rg_up + GRIP_MARGIN - rg_grip) - FIXED_PAD_TOUCH
+        if move < 5e-4 or move > 0.02:
+            return 1.0
+        j = np.array([np.cos(yaw), np.sin(yaw)])
+        tcp = np.asarray(self.kin.fk(qs[-1])[0], float).copy()
+        tcp[:2] -= move * j
+        qn = self.ik_path([tcp], [yaw], [tilt], qs[-1])
+        if qn is None:
+            return -1.0
+        return self.check(self.with_g(qn, g_open), ignore=(name,))
+
     def _plan_descent(self, name, c_xy, q_seed, z_top, upper=True):
         typ, gh, rg, hh = self.spec(name)
         zb = self.w.L.board_top
@@ -782,6 +800,11 @@ class Motion:
                 # headings are ranked by the clearance to the neighbours, and when none keeps nb_min the plan is BLOCKED (never a grasp into the neighbours)
                 nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
                 okn = [t for t in nb if t[0] >= self.nb_min]
+                if len(okn) > 1 or (okn and typ in FIXED_PAD_TYPES):
+                    # cb-rix3: a heading whose fixed-pad slide would be refused (it meets a neighbour) leaves the pad ~6 mm off the piece: drop it when another heading's slide is clear
+                    slid = [t for t in okn if self.slide_nb(name, c_xy, t[1][1], t[1][2], t[1][3], g_open, rg) >= max(self.nb_min, 0.0006)]
+                    if slid:
+                        okn = slid
                 if okn:
                     bnb, b = max(okn, key=lambda t: t[0]) if self.rank_neighbours else (okn[0][0], max((t[1] for t in okn), key=lambda c: c[0]))
                     cand = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
@@ -1748,7 +1771,8 @@ class Skills(Motion):
                         self.log(f"  refine {name}: shift {d_est*1000:.1f} mm (score {sc:.2f}); shifted column IK infeasible")
                     if (not blocked0) and qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
                             self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear and \
-                            self.check(self.with_g(qn, g_open), ignore=(name,)) >= self.nb_min:          # the shifted column keeps the neighbour clearance too
+                            self.check(self.with_g(qn, g_open), ignore=(name,)) >= self.nb_min and \
+                            self.slide_nb(name, est, plan["yaw"], plan["tilt"], qn, g_open, plan["rg"]) >= max(self.nb_min, 0.0006):          # the shifted column keeps the neighbour clearance too, and so does the slide that follows it
                         qs = qdesc = qn
                         self.est_xy = np.asarray(est, float)
                         self.refine_log[-1]["applied"] = True
