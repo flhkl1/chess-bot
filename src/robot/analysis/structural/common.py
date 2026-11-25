@@ -81,21 +81,12 @@ GAP_CUT_X = {"upper": 130.0, "fore": 130.0}      # print-frame x inside the cons
 
 
 def _kit_file(rel: str) -> Path:
-    """File of the print kit: from this worktree when present, else from branch origin/print-kit-springs (not merged yet), cached in the scratch dir."""
+    """File of the print kit, read from this working tree only (hardware/so101_extended_print/<rel>). A missing file raises FileNotFoundError: it never shells out to git
+    (the old fallback read files from print-kit branches that are deleted or archived)."""
     p = KIT / rel
-    if p.exists():
-        return p
-    out = SCRATCH / "springs" / Path(rel).name
-    if not out.exists():
-        import subprocess
-        out.parent.mkdir(exist_ok=True, parents=True)
-        for br in ("print-kit-fixes", "print-kit-split", "print-kit-springs"):
-            r = subprocess.run(["git", "-C", str(REPO), "show", f"origin/{br}:hardware/so101_extended_print/{rel}"], capture_output=True)
-            if r.returncode == 0:
-                out.write_bytes(r.stdout); break
-        else:
-            raise FileNotFoundError(rel)
-    return out
+    if not p.exists():
+        raise FileNotFoundError(f"print-kit file {rel} is not in {KIT}")
+    return p
 
 
 def _stretched(link: str, ext: float) -> Path:
