@@ -1,7 +1,7 @@
 """Diagnose ONE pawn hop of the station sweep (PR #315): trace + frames, in a FRESH twin (mode fresh: pawn at FROM's centre, nothing else done) or WALKING the sweep's path up to the hop in one twin (mode walk: reproduces the sweep's state).
 Records, for the last hop only, at every control tick: the pawn, the TCP, the jaw angle. Reports where the error enters: grasp offset in the jaws (after the lift), slip during the carry (change of the pawn-TCP offset), the TCP's own error at the release
 (wrong IK target), the release/retreat shift (pawn moved after the jaws opened), and the final error. Writes OUT/hop_<board>_<from>_<to>_<mode>.png (frame strip) and prints HD json.
-Usage: python hop_diag.py OUT BOARD FROM TO fresh|walk [dx_mm=-170]"""
+Usage: python hop_diag.py OUT BOARD FROM TO fresh|walk [dx_mm=-170] [piece_set override: swaps the board's piece set, to test whether the set matters]"""
 import sys, json, gc, time, importlib.util as u
 from pathlib import Path
 import numpy as np
@@ -14,11 +14,15 @@ from ik_chess.motion import Skills, Fail
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 bi, FROM, TO, MODE = int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
 DX = (float(sys.argv[6]) if len(sys.argv) > 6 else -170.0) / 1000.0
+PSET = sys.argv[7] if len(sys.argv) > 7 else None
 PATH = ["a1"] + [f + "1" for f in "bcdefgh"] + [f + "8" for f in "hgfedcba"]
 
 b = chess.Board(None)
 start = "a1" if MODE == "walk" else FROM
 b.set_piece_at(chess.parse_square(start), chess.Piece(chess.PAWN, chess.WHITE))
+if PSET:
+    _bd = sorted(R.J['boards'], key=lambda x: (x['row'], x['index']))[bi]
+    R.rb.BW_SETS[_bd['row'] - 1][_bd['index']] = PSET
 w, L, bd = R.make(bi)
 w.setup(b); w.reset_arms(); w.set_rail(0, DX)
 logs = []
@@ -68,7 +72,7 @@ def hook(srv):
 
 mo.srv.hooks.append(hook)
 t0 = time.time()
-res = dict(board=bi, frm=FROM, to=TO, mode=MODE, dx_mm=DX * 1000)
+res = dict(board=bi, frm=FROM, to=TO, mode=MODE, dx_mm=DX * 1000, piece_set=L.piece_set)
 try:
     hop(TO)
     res["ok"] = True
@@ -114,4 +118,4 @@ if frames:
     for k, i in enumerate(idx):
         ax = axs.ravel()[k]; ax.imshow(frames[i][1]); ax.set_title(f"t={frames[i][0]:.1f}s", fontsize=8)
     fig.suptitle(f"board {bi} {FROM}->{TO} ({MODE}, dx {DX*1000:.0f}): final error {res['final_err_mm']} mm, ok={res.get('ok')}", fontsize=10)
-    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}.png", dpi=70); plt.close(fig)
+    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}{("_" + PSET) if PSET else ""}.png", dpi=70); plt.close(fig)
