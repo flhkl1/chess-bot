@@ -44,8 +44,8 @@ def best_grid(valid, pitch_mm, patterns=((4, 4), (2, 8), (8, 2), (3, 6), (6, 3),
             best = (n, dict(cols=nc, rows=nr, x0=float(X0 + k[1] * RES), y0=float(Y0 + k[0] * RES), pitch=round(p * RES, 1)))
     return best
 
-def maps(bi, dxm):
-    w, L, bd = R.make(bi)
+def maps(bi, dxm, theta=None):
+    w, L, bd = R.make(bi, theta=theta)
     mo = Skills(w, 0, log=None)
     kin = w.kins[0]
     pan = np.asarray(mo.kin.pan_xy) * 1000.0 + np.array([dxm, 0.0])
@@ -57,7 +57,9 @@ def maps(bi, dxm):
     for iy, y in enumerate(ys):
         for ix, x in enumerate(xs):
             d = np.array([x, y]) - pan
-            if np.linalg.norm(d) > 500 or d[0] < -110 or (abs(d[1]) < 90 and abs(d[0]) < 100):
+            th_ = np.deg2rad(L.robots[0][2]); fwd_ = np.array([-np.sin(th_), np.cos(th_)]); lft_ = np.array([-fwd_[1], fwd_[0]])
+            v_, u_ = float(d @ fwd_), float(d @ lft_)
+            if np.linalg.norm(d) > 500 or v_ < -110 or (abs(u_) < 90 and abs(v_) < 100):
                 continue
             tgt = np.array([x / 1000.0 - dxm / 1000.0, y / 1000.0])
             ok = True
@@ -80,8 +82,8 @@ def upsample(coarse, xs, ys):
     return full
 
 
-def run(bi, dxm, sketch=False):
-    xs, ys, reach, btn, fp, bd, L, w = maps(bi, dxm)
+def run(bi, dxm, theta=None, tag=''):
+    xs, ys, reach, btn, fp, bd, L, w = maps(bi, dxm, theta)
     reach_full, btn_full = upsample(reach, xs, ys), upsample(btn, xs, ys)
     row = bd["row"]; seam = J["table"]["y1"] / 2
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
@@ -123,7 +125,7 @@ def run(bi, dxm, sketch=False):
                     key = (n, -dist)
                     if best[1] is None or key > best[1][0]:
                         best = (n, ((n, -dist), dict(clock=(float(cx), float(cy)), grid=g)))
-            res = dict(board=bi, row=row, index=own["index"], station_dx_mm=dxm, variant=variant, pitch=plabel, pitch_mm=round(pitch, 1), slots=max(best[0], 0))
+            res = dict(board=bi, row=row, index=own["index"], station_dx_mm=dxm, base_yaw=theta, variant=variant + tag, pitch=plabel, pitch_mm=round(pitch, 1), slots=max(best[0], 0))
             if best[1] is not None:
                 info = best[1][1]; res.update(info)
                 g = info["grid"]
@@ -179,6 +181,11 @@ def sketch(bi, dxm):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["sketch"]:
         sketch(int(sys.argv[2]), float(sys.argv[3]))
+        sys.exit(0)
+    if sys.argv[1:2] == ["facing"]:
+        for bi in [int(a) for a in sys.argv[2:]]:
+            bd_ = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))[bi]
+            run(bi, 0.0, theta=(-182.5 if bd_["row"] == 1 else -2.5), tag="_arm_faces_board")
         sys.exit(0)
     for bi in [int(a) for a in sys.argv[1:] if a.isdigit()] or range(8):
         for dxm in (SUG[bi], 0.0):
