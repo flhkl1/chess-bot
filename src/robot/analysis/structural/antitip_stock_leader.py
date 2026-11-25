@@ -12,7 +12,7 @@ class StockArm(sw.Arm):
     def __init__(self):
         import mujoco
         self.ext = "stock"; self.spring_spec = loads.SPRING
-        m = self.m = loads.build_model("stock", payload=0.0); self.d = mujoco.MjData(m)
+        m = self.m = loads.build_model("stock", payload=0.0, camera=False); self.d = mujoco.MjData(m)
         self.dof = [int(m.joint(j).dofadr[0]) for j in loads.JOINTS]; self.qadr = [int(m.joint(j).qposadr[0]) for j in loads.JOINTS]
         self.sh, self.base = m.body("shoulder").id, m.body("base").id; self.sid = m.site("gripperframe").id
         self.jid = [int(m.body_jntadr[m.body(b).id]) for b in ("shoulder", "upper_arm", "lower_arm", "wrist")]

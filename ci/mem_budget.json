@@ -574,5 +574,9 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_distal_mass.py": {
+  "mem": "2G",
+  "est": "5m"
  }
 }
