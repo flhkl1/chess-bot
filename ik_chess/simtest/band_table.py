@@ -28,6 +28,8 @@ DEFINITIONS = dict(
     slip_mm="max drift of the piece position relative to the TCP, in the gripper frame", rot_deg="max angle the piece's vertical axis swung in the gripper frame (in-grasp TILT; spin about its own axis excluded)", spin_deg="max spin about the piece's own vertical axis in the gripper frame, reported only",
     gating=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG), reported_only="tilt_max_deg / tilt_lift_deg (world tilt of the piece, includes the approach tilt), slip_rate_mm_s (noslip-0 creep, #260), neighbour_move_mm (gates at 2 mm in band.py)",
     sim_only_candidate=f"true when the pad centre is above {CROWN_FRAC} of the piece height (crown / ball head): a sim-only candidate, needs a real-piece check (needs-robot); the real arm never reads this table",
+    needs_robot_calibration="at robot bring-up, photograph or film the team's measured pawn held at TCP 17.5 mm from the side at two jaw headings, to measure the REAL in-grasp tilt and calibrate either the sim (contact/squeeze model: noslip, extra squeeze 0.05 rad vs the real contact + 1 deg; #260, #253) or the 5 deg tilt gate. The real logs (runs/20261121_181755) carry no piece pose. Until then the gate is as stated and the raw per-height tilt/slip/spin are in each entry",
+    anchor_rerun="re-run the real-anchor cells (measured pawn, stock arm, TCP 17.5, mu 0.8 and 0.3) once sim-tests' squeeze-limited sim (contact + 1 deg) exists",
     window="widest contiguous run of TCP heights, clean (grasp, carry, release, neighbours undisturbed) AND stable at every swept yaw in both directions; narrower than 4 mm is flagged, never widened")
 
 
