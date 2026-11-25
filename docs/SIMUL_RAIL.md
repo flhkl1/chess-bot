@@ -551,18 +551,32 @@ The carriage reuses the long arm's existing printed base capture frame, with its
 7. **Perception per stop** under 8 different lights (separate workstream).
 8. **Table dimensions** from the user decide the layout and the anchor.
 
-### Graveyard (#324): options pending the user's decision
+### Graveyard (#324): orderly slots on the table (user decision 2026-11-25: "we don't need a bin or a bucket, just place them orderly on the table"; B-wood)
 
-Today no simul layout has a graveyard the carriage-fixed arm can reach: the layouts set `tray_gap=0.6`, which puts every tray slot 0.9-1.0 m from the pan axis, so a capture fails with "no free graveyard slot" (issue #324; strict xfails in `tests/test_simul_graveyard.py`: all 8 R boards, all 8 B-wood boards and the sw_reti_6 capture). With `tray_gap` 0.02 to 0.1 all 12 slots are reachable (331-466 mm from the pan axis) but the 200 mm tray blocks would overlap the neighbouring board (R boards are 576 mm apart with about 70 mm between playing edges). The graveyard is a design decision for the user; no default or layout has been changed.
+Today no simul layout has a graveyard the carriage-fixed arm can reach: the layouts set `tray_gap=0.6`, which puts every tray slot 0.9-1.0 m from the pan axis, so a capture fails with "no free graveyard slot" (issue #324; strict xfails in `tests/test_simul_graveyard.py` for all 8 R boards, all 8 B-wood boards and the sw_reti_6 capture). The design target is up to 15 captured pieces plus a spare queen per board, in orderly slots on the table.
 
-**Carriage bin** (`scripts/bin_reach.py`, PR #315; simulation, KINEMATIC reach only). Arm frame: u right, v forward of the pan axis (pan 0). Drop = gripper TCP 40 mm above the bin rim (plus the grasp offset), rim 20 or 40 mm above the plate, approach tilt up to 30 degrees, 25 mm grid over +-200 mm, stock and extended arms.
-- Reachable by both arms at both rim heights: the side strips u -200..-125 mm (left) or +125..+200 mm (right), v -50..+100 mm; everything ahead (v >= +100 mm). NOT reachable: directly beside the base (|u| below about 100 mm) and behind the arm (v <= -100 mm).
-- Upright rest-pose footprint (`arm.HOME_Q` at the time, below 60 mm above the plate): stock u -75..+25, v -25..+25; extended u -75..+200, v -50..+50 (that HOME_Q is the sideways one; the rule "rest = pan about 0" should shrink it). The left side (u <= -100 mm) is clear of both.
-- **R (arm faces the boards):** a left-strip bin around (u -150, v +25) mm, about 60 x 80 mm, rim 20-40 mm, plus a spare-queen pocket of about 35 x 35 mm beside it in the same strip. The R plate (300 x 155 mm, pan axis 95 mm from the back edge) only reaches u = +-150 mm, so the strip needs a small outrigger.
-- **B-wood (arm along the rail, boards at +-90 degrees):** the plate is 110 mm wide and its sides are the board rows (the near edge is 55 mm from the seam), so a side bin does not fit. A bin IN FRONT of the arm, v +100..+200 mm, u +-55 mm, is reachable and clear of the rest pose.
-- **One bin per board at the rail-side edge:** does not fit on R (the strip between the arm and the board is only 15-30 mm deep and lies inside the unreachable hollow beside the base). A bin in the 70 mm gap between boards would sit at |u| about 290 mm, outside the scanned grid: NOT determined.
+**Analysis for B-wood** (`scripts/graveyard_design.py`, PR #315; simulation, KINEMATIC reach only; dibs 6766-6773). For each board and station it takes the free table cells beside the board's own row (not under a board with its border, a clock, the two beams AND the 70 mm channel between them, or the table edge; 10 mm from the table edge), keeps the cells where the arm can place a pawn and a queen on the TABLE (TCP = table top + grasp height) at <= 15 degrees of approach tilt, and fits the best axis-aligned grid of slots at pitch = the widest base of the board's piece set + 12 mm. Best number of slots (needed: 16):
 
-Caveats: kinematic reach only (no collision with pieces, the board, the bin walls or the carriage plate), one drop height, the wrist camera's view judged by position only, not simulated; the plate and board dimensions are from `hardware/simul_rail/layout_*.json`.
+| Board | squares / pitch | dead-centre station | off-centre station (-170 mm) |
+|---|---|---|---|
+| row 1 #0 wood | 60 mm / 54.8 mm | 3 | 0 |
+| row 1 #1 roll-up vinyl | 55 / 54.5 | 4 | 4 |
+| row 1 #2 wood | 50 / 55.8 | 5 | 4 |
+| row 1 #3 hinged folding | 45 / 39.7 | 11 | 11 |
+| row 2 #0 wood | 57 / 54.8 | 4 | 0 |
+| row 2 #1 vinyl | 53 / 39.7 | 8 | 5 |
+| row 2 #2 wood | 48 / 54.5 | 5 | 4 |
+| row 2 #3 roll-up plastic | 40 / 38.0 | 16 | 15 |
+
+- **Tilt is not the limit:** every slot found is reachable at 0 degrees of tilt for both the pawn and the queen. Reach DISTANCE and free space are the limits.
+- **Only the smallest board (row 2 #3, 40 mm squares, 26 mm bases) gets 16 at the dead-centre station; most boards get 3 to 8.** With the current layout (boards 130 mm apart, a 114 x 166 mm clock in each gap, the beams on the table against the boards' near edges, far margins of 25-155 mm) there is no table beside a big board that is both free and in reach.
+- **The off-centre station is worse for a graveyard, not better:** at dx -170 mm the station side (-x) of the board is BEHIND the arm (the arm faces +x along the rail; nothing behind v = -100 mm is reachable), so the board's nearer gap is unreachable and the +x side is 170 mm farther away. Boards 0 and 4 (the 60 and 57 mm boards) get 0 slots.
+- **Space per board:** a 4 x 4 grid needs 219 x 219 mm (43 mm bases, pitch 55 mm) or 152-159 mm square (26-28 mm bases): 0.03-0.05 m^2 per board. A 2-wide strip fits the 130 mm gap (2 x 55 = 110 mm) but only the first 250 mm or so of it from the beam is within the 480 mm reach radius, which gives 2 x 4 = 8 slots at best, and the clock currently sits in exactly that stretch.
+- **So 15 + a spare queen per board does not fit in reach at the current B-wood geometry.** To get it: (a) move the clocks out of the reachable gap stretch and accept 8 slots (2 x 4) per board (the 9th capture needs a rule: overflow to a shared bin, or the opponent keeps the rest); (b) space the boards farther apart AND put the slot patch within 480 mm of the station on the +x side (about +250 mm per gap, table 2.44 m -> about 3.2 m) which still leaves only the first 4 rows in reach; or (c) a bin or a second parking station for graveyard moves (the carriage would then move between the move's pick and place, which the user ruled out).
+
+**Proposed layout change (not applied; waiting for the user):** replace `tray_gap` with an explicit per-board slot list in the layout (new `Layout.graveyard_slots`: world xy of each slot, in fill order nearest the arm first, plus the spare-queen slot), generated per board by `scripts/graveyard_design.py` for the chosen station; `tray_slots(k)` returns it; the clocks move out of the slot stretch. Until that lands the #324 strict xfails stay.
+
+Caveats: kinematic reach only (no collision with pieces, the board, the clock or the carriage plate), 10 mm search grid, slots on the board's own row side only, axis-aligned grids only, the wrist camera's view not considered.
 
 ## 12. BOM (Amazon, US, plus Home Depot) for the variants
 
