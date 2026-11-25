@@ -29,11 +29,11 @@ if case == "full":
     K = 14
 w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
 w.setup(b); w.reset_arms(); w.set_rail(0, -0.170)
-if case == "full":
-    w.tray_next[0] = nslots           # every slot taken: the capture must be refused cleanly
 mo = Skills(w, 0, log=lambda *a: None)
 mo.clear_search = True
 pl = Player(w, mo, "oracle"); pl.reset(b)
+if case == "full":
+    w.tray_next[0] = nslots           # every slot taken (set AFTER Player.reset, which re-runs setup): the capture must be refused cleanly
 t0 = time.time()
 mv = chess.Move.from_uci("e4d5")
 row = dict(board=bi, case=case, prior_captures=K, slots_in_layout=nslots, next_slot=int(w.tray_next[0]))
