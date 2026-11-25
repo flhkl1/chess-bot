@@ -1552,7 +1552,8 @@ class Skills(Motion):
         if qs is None:
             return
         qs6 = self.with_g(qs, q0[5])
-        if self.check_leaving(qs6, self.held, self.rel) < self.min_clear:
+        d0 = float(self.cl.min_dist(np.asarray(q0, float), self.held, self.rel))          # the pose the arm is in: right after a grasp the open pad stands at contact distance (-0.7 mm in the model) from the piece it just let go of
+        if self.check_leaving(qs6, self.held, self.rel) < min(self.min_clear, d0 - 0.0002):          # the way up must not be tighter than where the arm already is
             return
         self.log(f"go_home: straight up from TCP {1000 * (p[2] - zb):.0f} mm to {1000 * self.z_top:.0f} mm above the board first")
         self._go(qs6[1:])
