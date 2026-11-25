@@ -12,7 +12,7 @@ Model: sim long arm (+140/+150), PLA masses (`masses_pla.json`, slicer estimates
 
 Both joints are now above the 6 deg cap at P 16 (31.6 % static, about 27 % working), and the shoulder is no longer borderline.
 
-**Key observation.** Over every board pose the forearm stays near horizontal, so the elbow's gravity torque is almost constant (0.92-1.08 N.m with the camera) while the elbow angle swings 136 deg. A spring hooked straight across the elbow gives a torque that follows the joint angle (a sinusoid) and cannot match that: best case (camera-less exploratory run, anchors off the link meshes, force-capped, not built): 32.9 -> 28-31 % with one 25 N spring and about 25 % with two. A **cable over a sheave concentric with the elbow axis** gives a torque R x F that is nearly constant, because the cable path is exactly L0 + R x theta.
+**Key observation.** Over every board pose the forearm stays near horizontal, so the elbow's gravity torque is almost constant (0.92-1.08 N.m with the camera) while the elbow angle swings 136 deg. A spring hooked straight across the elbow gives a torque that follows the joint angle (a sinusoid) and cannot match that: best case (camera-less exploratory run, anchors off the link meshes, force-capped, not built): 32.9 -> 28-31 % with one 25 N spring and about 25 % with two. A **cable over a sheave concentric with the elbow axis** gives a torque R x F(theta) with F = F0 + n k R (theta - theta_ref) (cable path exactly L0 + R x theta). That torque is not constant: for the chosen design it rises from about 12 % to 30 % of stall across -90..+95 deg of elbow angle, so it offsets gravity best at high angles and the residual is largest at the lowest elbow angles (22 % at -75 deg). Its slope is small compared with a spring across the elbow, which is why the board-pose result is a flat-ish 7-22 %.
 
 ## Table (with camera; torque in % of 2.94 N.m stall over the board poses; lag at P 16 uses 0.19 deg per %)
 | option | elbow before -> after | shoulder | lag (deg) | heat (steady, repo thermal model, 25 C) | cost | effort / what to reprint or buy |
@@ -63,3 +63,15 @@ Rate of the 60 mm spring is estimated (0.43 +-20 %), unmeasured. Gains: P 32 cov
 4. **Buy STS3250s (74-99 USD each, one or two) only if** those fail: it fixes torque margin (elbow 22 %, shoulder 21-25 % of their stall) but not heat, costs 1.6 pts of shoulder load per elbow swap and needs the driver model change. Heat remains the elbow problem it does not solve.
 5. Reslice the forearm lighter (20-30 g) and put the real camera mass in every model.
 Sim/test changes: `distal_point_masses()` from #235 in `loads.build_model` (replace my local patch); model the sheave R x F(theta) and the shoulder spring variant in the sim; rest-pose power-off and anti-tip re-sim with the sheave; `sts3250` elbow/shoulder model option in the driver config; T4 spring rates (70, 60, 90 mm).
+
+## Insurance hardware for the sheave (only if we build it) -- ESTIMATES
+Hub pattern unknown (no forearm elbow-end CAD in the repo; the concept STL has a placeholder 4 x M3). The post bolt length is an estimate (M5 x 50-60 mm), not fitted. Already in the user's kit: CREEYA pack (elbow uses its 2 x 90 mm, shoulder option 1 of 4 x 60 mm), servo screw bags, M5 spring-pin set (M5 x 40, M5 x 20, DIN 9021 washers, thin nuts), Loctite 243. The shoulder 60 mm spring option needs no purchase.
+| item | qty / spec | status |
+| --- | --- | --- |
+| Dyneema (UHMWPE) braided line, 1.0 mm, about 100 lb test, pre-stretched / low creep | one 10 m spool (about 0.4 m used). Anchor with a figure-8 stopper knot through the sheave's drilled 1.6 mm hole plus thin CA glue; no crimps (they slip on Dyneema) | only if we build it |
+| Digital hanging (luggage) scale, 50 kg, 10 g resolution | 1; sets the 24 N preload (+-3 N) and the T4 rate test. Skip if the user already owns the luggage scale named in T13 | only if we build it |
+| Stainless welded rings, 3 mm wire, 20-25 mm OD | pack of at least 4; both spring hooks and the line meet on one ring | only if we build it |
+| Micro stainless turnbuckles, M4, eye-to-eye | 2; preload tensioner (hardware stores carry 1/4 inch and larger only) | only if we build it |
+| Second CREEYA 22-pack | optional spares (the pack has only 2 x 90 mm and both are used) | only if we build it, optional |
+| Stainless A2 M3 socket-head assortment (M3 x 6-20 mm), M3 nylon-lock nuts, M3 washers | 1 set; hub screws, count and length depend on the real hub pattern; servo screw bags may cover it (lengths and counts unconfirmed) | only if we build it, insurance |
+Not on the list: M5 x 50-60 mm bolts for the upper-arm cross-bolt post (hardware store, same day; reuse the kit's washers, thin nuts, Loctite 243); no bearing (the sheave bolts to the forearm); no crimps.
