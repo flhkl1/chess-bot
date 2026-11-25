@@ -179,16 +179,14 @@ def test_a_missed_grasp_does_not_retry_and_push_the_piece_again(fresh_twin):
     assert moved <= 5.0, f"the planner touched the pawn again after a miss: it ended {moved:.1f} mm from where it stood ({plan.why})"
 
 
-def test_the_tight_pair_is_planned_by_adjusting_the_blocker_first(fresh_twin):
-    """#336 (b), the user's rule (FIDE 4.2.1: only on the robot's own move, announced): when the pawn on e7 and the one on d7 stand too close for a safe grasp, the planner can re-centre the
-    blocker first (grasp d7 where the cameras measured it, set it on its centre) and the move then plans without touching a neighbour. The twin plans both, in that order."""
+def test_the_tight_pair_is_planned_by_adjusting_a_neighbour_first(fresh_twin):
+    """#336 (b), the user's rule (FIDE 4.2.1: only on the robot's own move, announced): when the pawns on e7 and d7 stand too close for a safe grasp, the planner finds ONE announced re-centre
+    (of the mover or a measured neighbour) after which the move plans, or refuses before any contact (no adjust helps)."""
     twin = fresh_twin
     b = chess.Board()
     b.push_uci("e2e4")
     off = {"e7": twin.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": twin.L.square_xy("d7") + np.array([0.003, 0.002])}
-    adj = twin.plan_recentre(b, "d7", twin.ready_q(), off)
-    assert adj.ok, adj.why
-    assert adj.name == "re-centre d7" and len(adj.traj) > 100
-    only_e7 = {"e7": off["e7"]}                                         # d7 now stands on its centre
-    plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), adj.traj[-1], only_e7)
-    assert plan.ok, plan.why
+    adj, plan, sq = twin.plan_adjust_first(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    if adj is None:
+        pytest.fail(f"no single adjust makes the tight pair plannable (last move plan: {None if plan is None else plan.why}): the caller must refuse before contact, but this case is expected to be solvable")
+    assert adj.ok and adj.name == f"re-centre {sq}" and plan.ok

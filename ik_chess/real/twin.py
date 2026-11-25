@@ -613,6 +613,27 @@ def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
     return self._finish(f"re-centre {sq}", t0, bool(ok), "" if ok else str(rec.get("failed") or rec.get("note") or "re-centre failed"))
 
 
+def plan_adjust_first(self, board, mv, q_start, offsets):
+    """cb-rix3, #336 (b): the move cannot be planned safely as it stands; find ONE announced j'adoube (on the robot's own move, before the clock press, FIDE 4.2.1) after which it can. Candidates: the
+    mover and the pieces on the squares next to its source that the cameras measured off centre, the largest offset first. Returns (adjust Plan, move Plan, square) for the first candidate whose
+    re-centre plans AND after which the move plans (that square's offset dropped), else (None, last move plan or None, None): the caller then refuses, before any contact."""
+    offsets = dict(offsets or {})
+    f = mv.from_square
+    near = [sq for sq in offsets if abs(chess.square_file(chess.parse_square(sq)) - chess.square_file(f)) <= 1 and abs(chess.square_rank(chess.parse_square(sq)) - chess.square_rank(f)) <= 1]
+    near.sort(key=lambda sq: -float(np.linalg.norm(np.asarray(offsets[sq], float) - self.L.square_xy(sq))))
+    last = None
+    for sq in near:
+        adj = self.plan_recentre(board, sq, q_start, offsets)
+        if not adj.ok:
+            continue
+        rest = {k: v for k, v in offsets.items() if k != sq}
+        last = self.plan_move(board, mv, adj.traj[-1], rest)
+        if last.ok:
+            return adj, last, sq
+    return None, last, None
+
+
+Twin.plan_adjust_first = plan_adjust_first
 Twin._plan_recentre_impl = _plan_recentre_impl
 
 
