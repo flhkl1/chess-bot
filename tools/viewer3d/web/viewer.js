@@ -280,7 +280,7 @@ function updateSliderUI() {
     const j = b.joint, d = $('s_' + j.name), v = jointVals[j.name] || 0;
     d.querySelector('input').value = (v * DEG).toFixed(1);
     d.querySelector('output').textContent = (v * DEG).toFixed(1) + '°';
-    const out = v < j.range[0] - 1e-6 || v > j.range[1] + 1e-6 || (j.name === 'shoulder_lift' && $('softlim').checked && v < soft - 1e-6);
+    const out = v < j.range[0] - 1e-3 || v > j.range[1] + 1e-3 || (j.name === 'shoulder_lift' && $('softlim').checked && v < soft - 1e-3);
     d.classList.toggle('lim', out);
     d.title = out ? 'outside the powered limit (model range ' + (j.range[0] * DEG).toFixed(0) + '..' + (j.range[1] * DEG).toFixed(0) + ' deg)' : '';
   }
