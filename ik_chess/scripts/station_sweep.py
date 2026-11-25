@@ -1,0 +1,125 @@
+"""Does the arm reach its board WELL from the off-centre station? (PR #315, docs/SIMUL_RAIL.md "B-wood stations".) One B-wood board per process, long arm, carriage parked at the station (dx from the board
+centre, default -170 mm) and never moving. Three parts:
+  PLAN  : grasp planning on EVERY square, in the start position and in a crowded middlegame: refusals, approach tilt used, minimum neighbour clearance, the pan angle (against the real -114.9..+119.9 deg
+          range), the elbow's static torque at the grasp pose, and the far-rank reach margin (how much farther the target could sit, radially, and still be reachable at 15 deg: under 20 mm = marked).
+  EXEC  : a pawn hopping on an empty board across the 16 squares of the first and last rank (pick, carry, place, retreat: servo dynamics, contacts): placement error, tilt, refusals.
+Prints SW json lines. Run under dibs: python ik_chess/scripts/station_sweep.py BOARD [DX_MM]."""
+import sys, json, gc, time, importlib.util as u
+from pathlib import Path
+import numpy as np
+import chess
+ROOT = str(Path(__file__).resolve().parents[2])
+sys.path.insert(0, ROOT + "/ik_chess")
+sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py"); R = u.module_from_spec(sp); sp.loader.exec_module(R)
+from ik_chess.motion import Skills, Fail
+from ik_chess.reach import SEEDS
+J = R.J
+bi = int(sys.argv[1]); DX = float(sys.argv[2]) / 1000.0 if len(sys.argv) > 2 else -0.170
+MID = "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 9"
+SQS = [f + r for f in "abcdefgh" for r in "12345678"]
+PAN_LO, PAN_HI = -114.9, 119.9
+
+
+def build(fen_or_board):
+    w, L, bd = R.make(bi)
+    b = fen_or_board if isinstance(fen_or_board, chess.Board) else chess.Board(fen_or_board)
+    w.setup(b)
+    w.reset_arms()
+    w.set_rail(0, DX)
+    mo = Skills(w, 0, log=None)
+    mo.station_dx = DX
+    mo.clear_search = False
+    return w, L, bd, mo, b
+
+
+def reach_ok(kin, p):
+    for t in (0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0):
+        for yaw in (0.0, np.pi / 2, np.pi, -np.pi / 2):
+            for sd in SEEDS:
+                q, e, te, he = kin.solve(p, yaw, t, sd, iters=60)
+                if e < 1e-3 and te < 2.0 and abs(he) < 0.05:
+                    return True
+    return False
+
+
+def plan_sweep(label, fen):
+    w, L, bd, mo, b = build(fen)
+    kin = mo.kin
+    pan = np.asarray(kin.pan_xy)
+    name = next(n for n in w.names if "_P_" in n)
+    typ, gh, rg, hh = mo.spec(name)
+    tm = mo.srv._torque_model()
+    seed = mo.ready_pose()[:5]
+    rows = []
+    for sq in SQS:
+        xy = np.asarray(L.square_xy(sq), float)
+        t0 = time.time()
+        try:
+            plan = mo.plan_descent(name, xy, seed, mo.z_top)
+        except Fail as e:
+            plan = None
+        r = dict(sq=sq, dist_mm=round(float(np.linalg.norm(xy - pan)) * 1000), s=round(time.time() - t0, 1))
+        if plan is None:
+            r["refused"] = True
+        else:
+            q = np.asarray(plan["qs"][-1], float)[:5]
+            tau = tm.tau(q, np.zeros(5), np.zeros(5)) if tm is not None else np.zeros(5)
+            r.update(refused=bool(plan.get("blocked")), tilt=float(plan["tilt"]), nb_mm=round(float(plan.get("nb", plan.get("clear", 0.0))) * 1000, 1),
+                     pan_deg=round(float(np.degrees(q[0])), 1), elbow_Nm=round(float(abs(tau[2])), 2), lift_Nm=round(float(abs(tau[1])), 2))
+        rows.append(r)
+    far = sorted(rows, key=lambda r: -r["dist_mm"])[:8]
+    margins = []
+    for r in far:
+        xy = np.asarray(L.square_xy(r["sq"]), float); d = (xy - pan) / np.linalg.norm(xy - pan)
+        m = None
+        for ext in range(0, 65, 5):
+            p = np.append(xy + d * ext / 1000.0 - np.array([DX, 0.0]), L.board_top + gh + 0.0008)
+            if reach_ok(kin, p):
+                m = ext
+            else:
+                break
+        margins.append((r["sq"], m))
+    ok = [r for r in rows if not r["refused"]]
+    out = dict(board=bi, position=label, station_dx_mm=DX * 1000, squares=64, planned=len(ok), refused=[r["sq"] for r in rows if r["refused"]],
+               max_tilt=max((r["tilt"] for r in ok), default=None), min_nb_mm=min((r["nb_mm"] for r in ok), default=None),
+               pan_deg_range=[min((r["pan_deg"] for r in ok), default=None), max((r["pan_deg"] for r in ok), default=None)],
+               pan_margin_deg=None if not ok else round(min(min(r["pan_deg"] for r in ok) - PAN_LO, PAN_HI - max(r["pan_deg"] for r in ok)), 1),
+               max_elbow_Nm=max((r["elbow_Nm"] for r in ok), default=None), far_rank_reach_margin_mm=margins, far_rank_within_20mm=[s for s, m in margins if m is None or m < 20])
+    print("SW", json.dumps(out), flush=True)
+    print("SWROWS", json.dumps(dict(board=bi, position=label, rows=rows)), flush=True)
+    del w, mo
+    gc.collect()
+
+
+def exec_sweep():
+    b = chess.Board(None)
+    b.set_piece_at(chess.A1, chess.Piece(chess.PAWN, chess.WHITE))
+    w, L, bd, mo, _ = build(b)
+    name = next(n for n in w.names if "_P_" in n and w.square_of(n) == "a1") if hasattr(w, "square_of") else next(n for n in w.names if "_P_" in n)
+    mo.clear_search = True
+    path = [f + "1" for f in "abcdefgh"] + [f + "8" for f in "hgfedcba"]
+    errs, tilts, refusals, done = [], [], [], 0
+    cur = "a1"
+    for sq in path[1:]:
+        try:
+            mo.pick(name, np.asarray(w.pos(name)[:2], float))
+            mo.place(np.asarray(L.square_xy(sq), float), where=("sq", sq))
+            mo.go_home() if hasattr(mo, "go_home") and False else None
+            e = float(np.linalg.norm(w.pos(name)[:2] - L.square_xy(sq)) * 1000)
+            errs.append(e); tilts.append(float(w.tilt_deg(name))); done += 1
+            print("SWHOP", json.dumps(dict(board=bi, frm=cur, to=sq, err_mm=round(e, 1), tilt=round(tilts[-1], 1))), flush=True)
+            cur = sq
+        except Fail as e:
+            refusals.append((cur, sq, e.phase, str(e)[:120]))
+            print("SWHOP", json.dumps(dict(board=bi, frm=cur, to=sq, refused=[e.phase, str(e)[:160]])), flush=True)
+            break
+    print("SW", json.dumps(dict(board=bi, position="exec_hops_rank1_rank8", hops_done=done, hops_planned=len(path) - 1, err_mean_mm=round(float(np.mean(errs)), 1) if errs else None,
+                              err_max_mm=round(float(np.max(errs)), 1) if errs else None, tilt_max_deg=round(max(tilts), 1) if tilts else None, refusals=refusals)), flush=True)
+    del w, mo
+    gc.collect()
+
+
+if __name__ == "__main__":
+    plan_sweep("start", chess.STARTING_FEN)
+    plan_sweep("middlegame", MID)
+    exec_sweep()
