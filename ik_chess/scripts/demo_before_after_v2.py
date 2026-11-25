@@ -21,6 +21,8 @@ ap.add_argument("--depth-piece", default=None, help="body name of a piece: measu
 ap.add_argument("--no-stop-banner", action="store_true", help="BEFORE was recorded with the sim safety stop ON: do not print the abort-disabled banner")
 ap.add_argument("--orbit-dist", type=float, default=None)
 ap.add_argument("--housing-clear", action="store_true", help="measure/show the clearance (mm, negative = inside) between the wrist-camera housing solids and every piece on every pose; housing recoloured orange")
+ap.add_argument("--grip-piece", default=None, help="body name of a carried piece: show its tilt (deg) and its distance from --target-square centre (mm) live; orbit at the largest tilt")
+ap.add_argument("--target-square", default=None)
 ap.add_argument("--after-result", default=None)
 ap.add_argument("--stats-after", default=None)
 ap.add_argument("--focus", required=True); ap.add_argument("--dist", type=float, default=0.55); ap.add_argument("--elev", type=float, default=-25.0)
@@ -29,6 +31,8 @@ ap.add_argument("--orbit-s", type=float, default=7.0); ap.add_argument("--hold",
 a = ap.parse_args()
 if a.housing_clear:
     a.depth_piece = "HOUSING"
+if a.grip_piece:
+    a.depth_piece = a.grip_piece
 import mujoco
 
 from ik_chess import scene
@@ -98,6 +102,11 @@ def housing_pen():
 def piece_depth():
     if a.housing_clear:
         return housing_pen()
+    if a.grip_piece:                                        # tilt of the piece (deg/1000, so the shared x1000 formatting shows degrees); the offset from the target square goes to CUR
+        bid = model.body(a.grip_piece).id
+        R = d.xmat[bid].reshape(3, 3)
+        CUR["off"] = float(np.linalg.norm(d.xpos[bid][:2] - np.asarray(meta["layout"].square_xy(a.target_square))[:2]))
+        return float(np.degrees(np.arccos(np.clip(R[2, 2], -1, 1)))) / 1000.0
     """how far (m) the lowest collision point of --depth-piece is below the board top on the current pose (negative = above)."""
     bid = model.body(a.depth_piece).id
     zmin = np.inf
@@ -166,7 +175,7 @@ def _wrap_update(r):
             if sc.ngeom < sc.maxgeom:
                 mujoco.mjv_initGeom(sc.geoms[sc.ngeom], mujoco.mjtGeom.mjGEOM_SPHERE, np.array([0.009, 0, 0]), np.asarray(pt, float), np.eye(3).ravel(), np.array([1.0, 0.0, 1.0, 1.0], np.float32))
                 sc.ngeom += 1
-        if a.depth_piece and not a.housing_clear:           # a thin translucent cyan plane at the board-top level around the piece: the base disappearing below it is the sinking
+        if a.depth_piece and not a.housing_clear and not a.grip_piece:           # a thin translucent cyan plane at the board-top level around the piece: the base disappearing below it is the sinking
             p0 = d.xpos[model.body(a.depth_piece).id].copy()
             p0[2] = meta["layout"].board_top + 0.0002
             if sc.ngeom < sc.maxgeom:
@@ -195,6 +204,11 @@ def _cap(img):
         return
     if a.depth_piece:
         dm = 1000 * CUR["depth"]
+        if a.grip_piece:
+            msg = f"piece tilt from upright: {dm:.1f} deg   (red above 6 deg)"
+            cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 0, 0), 5, cv2.LINE_AA)
+            cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (255, 255, 255) if dm < 6.0 else (255, 90, 90), 2, cv2.LINE_AA)
+            return
         msg = (f"camera box vs nearest piece: " + (f"INSIDE it by {dm:.1f} mm" if dm > 0 else f"{-dm:.1f} mm clear") + "   (orange = camera box)") if a.housing_clear else f"piece base below the board surface: {max(dm, 0.0):.2f} mm   (cyan plane = board top)"
         cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (0, 0, 0), 5, cv2.LINE_AA)
         cv2.putText(img, msg, (30, 760), cv2.FONT_HERSHEY_DUPLEX, 0.9, (255, 255, 255) if dm < (0.0 if a.housing_clear else 1.0) else (255, 90, 90), 2, cv2.LINE_AA)
@@ -215,6 +229,8 @@ def focus_point(z, i):
     d.qpos[:] = z["q"][i]
     mujoco.mj_forward(model, d)
     kind, spec = a.focus.split(":", 1)
+    if kind == "gripbase":                                  # the piece's centre, a bit above the base
+        return d.xpos[model.body(spec).id].copy() + np.array([0, 0, 0.015])
     if kind == "housing":
         return np.mean([d.geom_xpos[g] for g in HG], axis=0)
     if kind == "piecebase":                                 # the pawn's footprint on the board surface
@@ -277,7 +293,12 @@ if a.depth_piece:
 fo = int(dev_b[:trip + 1].argmax()) if a.orbit_offset is None else min(nb - 1, ff + a.orbit_offset)
 w0, w1 = max(0, fo - 55), min(nb, fo + 20)                  # the replay window (before)
 fp = focus_point(zb, fo)
-fa = focus_point(za, min(na - 1, fo))
+if a.grip_piece:                                            # the AFTER carry is not frame-aligned with the BEFORE: centre its close-up on its OWN largest-tilt moment
+    fo_a = int(dev_a.argmax())
+    w0a, w1a = max(0, fo_a - 55), min(na, fo_a + 20)
+else:
+    fo_a, w0a, w1a = min(na - 1, fo), max(0, w0), min(na, w1)
+fa = focus_point(za, min(na - 1, fo_a))
 
 
 def fixed(az, el, pt, dist):
@@ -303,7 +324,7 @@ segs.append(("B_orbit", render_seg("B", zb, [(fo, 0.0)] * n_orb, orbit(fp, n_orb
 segs.append(("C_replay1", render_seg("C", zb, seq_range(w0, w1, 4), fixed(a.az1, a.elev, fp, a.dist), False), "replay1"))
 segs.append(("D_replay2", render_seg("D", zb, seq_range(w0, w1, 4), fixed(a.az2, -10.0, fp, a.dist), False), "replay2"))
 segs.append(("E_after", render_seg("E", za, seq_range(0, na, 2), "threeq", True), "after_play"))
-segs.append(("F_after_close", render_seg("F", za, seq_range(max(0, w0), min(na, w1), 4), fixed(a.az1, a.elev, fa, a.dist), False), "after_close"))
+segs.append(("F_after_close", render_seg("F", za, seq_range(w0a, w1a, 4), fixed(a.az1, a.elev, fa, a.dist), False), "after_close"))
 
 
 def result_line(j, before):
@@ -337,7 +358,7 @@ for name, path, kind in segs:
         head = "REPLAY 0.5x: " + ("close-up" if kind == "replay1" else "second angle")
         l2 = l2 or ""
     if kind == "after_close":
-        head = "AFTER, same close-up, same moment, REPLAY 0.5x"
+        head = "AFTER, same close-up at its peak-tilt moment, REPLAY 0.5x" if a.grip_piece else "AFTER, same close-up, same moment, REPLAY 0.5x"
     if before and not a.no_stop_banner:
         l3 = "SIM SAFETY STOP DISABLED to show the failure (the real arm keeps its motor-protection stop)"
     filt += [txt(head, 30, 24, 44, col), txt(l2, 30, 84, 32), txt(l3, 30, 128, 26, "0xFFD166" if before else "0xCCCCCC"), txt("Simulation (MuJoCo)", 30, 896, 32)]
@@ -346,7 +367,7 @@ for name, path, kind in segs:
     filt.append(txt(rl, 30, 1024, 26, rc))
     if a.depth_piece:
         pkv = dev_b.max() if before else dev_a.max()
-        filt.append(txt((f"Deepest the camera box gets INTO a piece (measured on the recorded poses): {max(1000 * pkv, 0):.1f} mm" if a.housing_clear else f"Peak press of the piece's base into the board surface (measured on the recorded poses): {1000 * pkv:.2f} mm"), 30, 840 - (44 if ((before and a.stats) or (not before and a.stats_after)) else 0), 26, "0xFF6B6B" if pkv > (0.0 if a.housing_clear else 0.001) else "0x7CFC9A"))
+        filt.append(txt((f"Peak in-carry tilt of the piece (measured on the recorded poses): {1000 * pkv:.1f} deg" if a.grip_piece else f"Deepest the camera box gets INTO a piece (measured on the recorded poses): {max(1000 * pkv, 0):.1f} mm" if a.housing_clear else f"Peak press of the piece's base into the board surface (measured on the recorded poses): {1000 * pkv:.2f} mm"), 30, 840 - (44 if ((before and a.stats) or (not before and a.stats_after)) else 0), 26, "0xFF6B6B" if pkv > (0.0 if a.housing_clear else (0.006 if a.grip_piece else 0.001)) else "0x7CFC9A"))
     else:
       pkv = (jb["fail_dev_mm"] / 1000.0 if jb.get("fail_dev_mm") else dev_b[:trip + 1].max()) if before else dev_a.max()
       filt.append(txt(f"Tool tip vs planned path " + ("when the sim monitor would have fired (measured by the sim)" if before else "over the whole move (commanded-path measure)") + f": {1000 * pkv:.1f} mm", 30, 840 - (44 if ((before and a.stats) or (not before and a.stats_after)) else 0), 26, "0xFF6B6B" if pkv > 0.015 else "0x7CFC9A"))
