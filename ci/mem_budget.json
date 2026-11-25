@@ -35,6 +35,14 @@
   "mem": "3.4G",
   "est": "51m"
  },
+ "ik_chess/real/tests/test_pad_friction.py": {
+  "mem": "1.1G",
+  "est": "2m"
+ },
+ "ik_chess/real/tests/test_pad_friction_hold.py": {
+  "mem": "1.1G",
+  "est": "4m"
+ },
  "ik_chess/real/tests/test_parking_band.py": {
   "mem": "307M",
   "est": "2m"
@@ -82,6 +90,10 @@
  "ik_chess/real/tests/test_session.py": {
   "mem": "2.8G",
   "est": "59m"
+ },
+ "ik_chess/real/tests/test_set_gains.py": {
+  "mem": "135M",
+  "est": "1m"
  },
  "ik_chess/real/tests/test_teach.py": {
   "mem": "307M",
@@ -155,6 +167,10 @@
   "mem": "307M",
   "est": "31m"
  },
+ "ik_chess/tests/test_distal_mass.py": {
+  "mem": "2G",
+  "est": "5m"
+ },
  "ik_chess/tests/test_executor_guards.py": {
   "mem": "1.9G",
   "est": "7m"
@@ -178,6 +194,10 @@
  "ik_chess/tests/test_grasp_height_core.py": {
   "mem": "2.6G",
   "est": "6m"
+ },
+ "ik_chess/tests/test_grip_creep.py": {
+  "mem": "1.5G",
+  "est": "7m"
  },
  "ik_chess/tests/test_heavy_report.py": {
   "mem": "300M",
@@ -286,6 +306,10 @@
  "ik_chess/tests/test_rail_driver_wiring.py": {
   "mem": "3G",
   "est": "5m"
+ },
+ "ik_chess/tests/test_rail_hop_clearance.py": {
+  "mem": "2G",
+  "est": "15m"
  },
  "ik_chess/tests/test_rail_planner.py": {
   "mem": "3G",
@@ -485,6 +509,10 @@
  },
  "tests/test_reader2_calibrate.py": {
   "mem": "550M",
+  "est": "1m"
+ },
+ "tests/test_reader2_colour_randomise.py": {
+  "mem": "700M",
   "est": "1m"
  },
  "tests/test_reader2_colour_v2.py": {
