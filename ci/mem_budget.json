@@ -127,10 +127,6 @@
   "mem": "2.4G",
   "est": "10m"
  },
- "ik_chess/tests/test_center_home.py": {
-  "mem": "1.8G",
-  "est": "3m"
- },
  "ik_chess/tests/test_clearance_search.py": {
   "mem": "3G",
   "est": "5m"
@@ -558,5 +554,9 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_rest_pose.py": {
+  "mem": "2.5G",
+  "est": "15m"
  }
 }

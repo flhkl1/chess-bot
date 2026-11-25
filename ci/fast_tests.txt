@@ -11,7 +11,6 @@ ik_chess/tests/test_rest_gate.py                # 10
 ik_chess/tests/test_king_e2.py                  # 104
 ik_chess/tests/test_long_arm_lift_limit.py      # 77
 ik_chess/tests/test_put_down.py                 # 32
-ik_chess/tests/test_center_home.py              # 22
 # safety layer / executor guards / referee / arbiter
 ik_chess/tests/test_executor_guards.py          # 37
 ik_chess/tests/test_arbiter.py                  # 10
