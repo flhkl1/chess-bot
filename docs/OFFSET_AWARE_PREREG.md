@@ -41,6 +41,10 @@ Trigger = 10 % of the square side (5.7 mm at 57 mm, 2.7 mm at 27.25 mm); sigma-g
 
 Smoke (stock arm, team board, rank-8 one-move cases, seed 1, pose+grasp noise, 4 moves): oracle 4/4 move (2 with ok_violation); `centres` 0/4 (O-O and O-O-O refused: the believed clearance of the PARKED arm to a piece is -3.9 / -5.2 mm because the pieces really stand up to 2.7 mm off their centres; Qd6 and Kf8: no clear transport path); `jadoube` 0/4 (identical to centres at the first ply: no check is due at ply 0); `offset` with k = 2: 0/4 (the 2 x 1.8 mm = 3.6 mm margin was applied to the executor's contact guard too and refused the start pose; then no corridor on the tight board). Changes made because of it, not to flatter a planner: (1) the executor's contact guard uses the best estimate only (`min_dist(inflate=False)`); k x sigma stays a PLANNING margin; (2) k is a registered factor, k in {0, 1, 2}, reported separately (the user's offset-aware option is not judged only at k = 2); (3) these four rank-8 cases are part of the main table for the stock arm with N seeds, so refusals of `centres` are counted as failures, not removed.
 
+## 3d. Deviation: N = 10 seeds per (arm, game, planner), not 20 (decided 2026-11-24, before the main batch runs)
+
+Reason: the shared dibs queue. Each scorecard job (one planner, one seed, 4 rank-8 moves) takes 6-16 min of one core and 2.5 GB, and queue waits of 2-3 hours per job were measured the same night; 20 seeds x 3 planners x k factor x 2 arms does not finish in a useful time. N = 10 halves the evidence: the 95 % upper bound for a zero count of knocks is about 3/N moves, so it doubles. This is reported as a deviation next to every table, and no planner is declared the default on N = 10 alone: the decision rule of section 6 is applied to the intervals as they are.
+
 ## 4. Conditions (frozen before the first evaluation job)
 
 - Arms: stock (team board 27.25 mm squares, riser 43.1 mm, near edge 67.5 mm) and long (b57, riser 60 mm). Both through `scorecard.py`'s cell definitions.
