@@ -1,0 +1,117 @@
+"""Diagnose ONE pawn hop of the station sweep (PR #315): trace + frames, in a FRESH twin (mode fresh: pawn at FROM's centre, nothing else done) or WALKING the sweep's path up to the hop in one twin (mode walk: reproduces the sweep's state).
+Records, for the last hop only, at every control tick: the pawn, the TCP, the jaw angle. Reports where the error enters: grasp offset in the jaws (after the lift), slip during the carry (change of the pawn-TCP offset), the TCP's own error at the release
+(wrong IK target), the release/retreat shift (pawn moved after the jaws opened), and the final error. Writes OUT/hop_<board>_<from>_<to>_<mode>.png (frame strip) and prints HD json.
+Usage: python hop_diag.py OUT BOARD FROM TO fresh|walk [dx_mm=-170]"""
+import sys, json, gc, time, importlib.util as u
+from pathlib import Path
+import numpy as np
+import chess
+import mujoco
+ROOT = str(Path(__file__).resolve().parents[2])
+sys.path.insert(0, ROOT + "/ik_chess")
+sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py"); R = u.module_from_spec(sp); sp.loader.exec_module(R)
+from ik_chess.motion import Skills, Fail
+out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+bi, FROM, TO, MODE = int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
+DX = (float(sys.argv[6]) if len(sys.argv) > 6 else -170.0) / 1000.0
+PATH = ["a1"] + [f + "1" for f in "bcdefgh"] + [f + "8" for f in "hgfedcba"]
+
+b = chess.Board(None)
+start = "a1" if MODE == "walk" else FROM
+b.set_piece_at(chess.parse_square(start), chess.Piece(chess.PAWN, chess.WHITE))
+w, L, bd = R.make(bi)
+w.setup(b); w.reset_arms(); w.set_rail(0, DX)
+logs = []
+mo = Skills(w, 0, log=lambda *a: logs.append(" ".join(str(x) for x in a)))
+mo.station_dx = DX
+mo.clear_search = True
+name = next(n for n in w.names if "_P_" in n)
+rb = w.meta["robots"][0]
+m, d = w.m, w.d
+board_top = float(L.board_top)
+
+
+def hop(sq):
+    mo.pick(name, np.asarray(w.pos(name)[:2], float))
+    mo.place(np.asarray(L.square_xy(sq), float), where=("sq", sq))
+
+
+cur = "a1"
+if MODE == "walk":
+    for sq in PATH[1:PATH.index(TO)]:
+        try:
+            hop(sq)
+        except Fail as e:
+            print("HD", json.dumps(dict(board=bi, prior_hop_failed=[sq, e.phase, str(e)[:120]])), flush=True); sys.exit(0)
+        cur = sq
+    if cur != FROM:
+        print("HD", json.dumps(dict(note=f"walked to {cur}, requested FROM {FROM}")), flush=True)
+# ---- trace the last hop
+ser = []; frames = []
+target = np.asarray(L.square_xy(TO), float)
+cam = mujoco.MjvCamera()
+cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+mid = (np.asarray(L.square_xy(FROM)) + target) / 2
+cam.lookat[:] = [mid[0], mid[1], board_top + 0.04]; cam.distance = 0.30; cam.azimuth = 150.0; cam.elevation = -38.0
+rnd = mujoco.Renderer(m, 360, 480)
+state = {"last": -1.0}
+
+
+def hook(srv):
+    t = float(w.d.time)
+    ser.append((t, np.array(w.pos(name), float), np.array(w.d.site_xpos[rb["site"]], float), float(srv.q()[5])))
+    if t - state["last"] >= 0.4:
+        state["last"] = t
+        rnd.update_scene(w.d, camera=cam)
+        frames.append((t, rnd.render().copy()))
+
+
+mo.srv.hooks.append(hook)
+t0 = time.time()
+res = dict(board=bi, frm=FROM, to=TO, mode=MODE, dx_mm=DX * 1000)
+try:
+    hop(TO)
+    res["ok"] = True
+except Fail as e:
+    res["ok"] = False; res["fail"] = [e.phase, str(e)[:200]]
+mo.srv.hooks.remove(hook)
+# let the piece settle and take the final reading
+mo.srv.wait(0.5)
+fin = np.array(w.pos(name), float)
+res["final_err_mm"] = round(float(np.linalg.norm(fin[:2] - target) * 1000), 1)
+res["final_z_above_board_mm"] = round((fin[2] - board_top) * 1000, 1)
+res["final_tilt_deg"] = round(float(w.tilt_deg(name)), 1)
+if ser:
+    T = np.array([s[0] for s in ser]); P = np.array([s[1] for s in ser]); C = np.array([s[2] for s in ser]); G = np.array([s[3] for s in ser])
+    lifted = P[:, 2] > board_top + 0.004
+    if lifted.any():
+        i0 = int(np.argmax(lifted)); i1 = len(lifted) - 1 - int(np.argmax(lifted[::-1]))
+        off0 = P[i0, :2] - C[i0, :2]; off1 = P[i1, :2] - C[i1, :2]
+        res["jaw_offset_after_lift_mm"] = round(float(np.linalg.norm(off0) * 1000), 1)
+        res["slip_during_carry_mm"] = round(float(np.linalg.norm(off1 - off0) * 1000), 1)
+        res["pawn_at_last_lifted_vs_target_mm"] = round(float(np.linalg.norm(P[i1, :2] - target) * 1000), 1)
+        res["tcp_at_last_lifted_vs_target_mm"] = round(float(np.linalg.norm(C[i1, :2] - target) * 1000), 1)
+        res["release_shift_mm"] = round(float(np.linalg.norm(P[min(i1 + 1, len(P) - 1)][:2] - P[i1][:2]) * 1000), 1)
+        i2 = min(i1 + 25, len(P) - 1)
+        res["after_release_0.5s_shift_mm"] = round(float(np.linalg.norm(P[i2][:2] - P[i1][:2]) * 1000), 1)
+        res["post_release_motion_mm"] = round(float(np.linalg.norm(fin[:2] - P[i1][:2]) * 1000), 1)
+        res["max_pawn_height_mm"] = round(float((P[:, 2].max() - board_top) * 1000), 1)
+        res["jaw_q_at_grasp"] = round(float(G[i0]), 3); res["jaw_q_min"] = round(float(G.min()), 3)
+        res["pawn_dropped_in_carry"] = bool(P[i0:i1 + 1, 2].min() < board_top + 0.002)
+    else:
+        res["never_lifted"] = True
+res["wall_s"] = round(time.time() - t0)
+res["log_tail"] = [l[:200] for l in logs[-6:]]
+print("HD", json.dumps(res), flush=True)
+import matplotlib; matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+if frames:
+    n = min(len(frames), 12)
+    idx = np.linspace(0, len(frames) - 1, n).astype(int)
+    fig, axs = plt.subplots(3, 4, figsize=(16, 9))
+    for ax in axs.ravel():
+        ax.axis("off")
+    for k, i in enumerate(idx):
+        ax = axs.ravel()[k]; ax.imshow(frames[i][1]); ax.set_title(f"t={frames[i][0]:.1f}s", fontsize=8)
+    fig.suptitle(f"board {bi} {FROM}->{TO} ({MODE}, dx {DX*1000:.0f}): final error {res['final_err_mm']} mm, ok={res.get('ok')}", fontsize=10)
+    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}.png", dpi=70); plt.close(fig)
