@@ -102,3 +102,25 @@ def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_the
     assert not any("the slide would meet a neighbour" in x for x in lines), "the grasp heading's fixed-pad slide was refused (the pad stays ~6 mm off the piece and the jaw closes on a pushed piece or on nothing)"
     look = [r for r in twin.mo.refine_log if np.allclose(r["est"], off["e7"], atol=1e-6)]
     assert look and look[0]["score"] == 1.0, "the grasp was not aimed at the measured centre"
+
+
+def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unrefined_one(twin):
+    """cb-rix3, the silent fallback (debug job 6156): the planner aims at the square centre (the aim is forced back to the centre here, as when the cameras gave no prior), the wrist look says the
+    pawn is 2 mm toward f7, the shifted column is refused because its fixed-pad slide would meet the neighbour, the re-planned heading (yaw 220) cannot be bridged from the hover, and the pick used to
+    descend at the UNREFINED centre because the shift was 'only' under 5 mm: the jaw closed beside the pawn, pushed it, never held it, and the move ended 'verify_target: target e5 not occupied'.
+    A shift over the grasp tolerance (derived: (open_extra - 2 x stand-off) / 2 = 1.7 mm) must end either in a successful pick from a re-plan on the measured centre, or in a refusal that says why."""
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {"e7": twin.L.square_xy("e7") + np.array([0.002, 0.0])}
+    real_begin = twin._begin
+
+    def begin_aiming_at_the_centre(*a, **k):
+        real_begin(*a, **k)
+        twin.player.estimate = lambda name, sq: twin.L.square_xy(sq)          # the cameras' prior is not used for the aim, only the hover look sees the offset
+    twin._begin = begin_aiming_at_the_centre
+    try:
+        plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    finally:
+        twin._begin = real_begin
+        twin.player.__dict__.pop("estimate", None)
+    assert plan.ok or "refined centre" in plan.why, f"descended at the unrefined centre: {plan.why}"

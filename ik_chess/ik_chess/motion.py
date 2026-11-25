@@ -732,6 +732,12 @@ class Motion:
             return p2 if p1 is None else (p1 if p2 is None else (p2 if p1.get("blocked") else p1))
         return self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
 
+    def grasp_tol(self):
+        """cb-rix3: how far (m) the piece may stand from where a descent aims before the fixed-pad-first grasp stops being safe. Derived from the jaw: it opens `open_extra` beyond the piece diameter, the
+        fixed pad stands GRIP_MARGIN off one side before the slide, so a shift eats the margin on one side and the opening on the other: tol = (open_extra - 2 x GRIP_MARGIN) / 2 = 1.7 mm at the
+        default 9 mm opening (the measured Nov 21 tolerance, about -2.8 / +6 mm along the jaw axis, is looser along one direction; this is the conservative circle)."""
+        return max((self.open_extra - 2 * GRIP_MARGIN) / 2, 0.0005)
+
     def slide_nb(self, name, c_xy, yaw, tilt, qs, g_open, rg_up):
         """cb-rix3: clearance (m, to everything but the grasped piece) of the pose the fixed-pad-first slide (`_seat_fixed_pad`) would take from the end of descent `qs`; 1.0 when no slide is
         planned. A heading whose slide is refused ('the slide would meet a neighbour') leaves the fixed pad ~6 mm off the piece and the jaw closes on a pushed piece or on nothing (Nov 21 offset
@@ -1803,11 +1809,20 @@ class Skills(Motion):
                                     break
                     if blocked0 and qs is not None:
                         raise Fail("plan_grasp", "no collision-free grasp on the refined centre either")
-                    if qs is not None and d_est > 0.005 and sc > 0.4:
-                        # the camera says the piece is >5 mm from where we would grasp, and no collision-free descent onto the refined centre exists:
-                        # descending anyway closes the jaws on nothing; fail now so the retry uses another heading
+                    if qs is not None and d_est > self.grasp_tol() and sc > 0.4:
+                        # cb-rix3: the look says the piece is farther from where this descent aims than the jaws can absorb (grasp_tol), and the refined centre could not be applied from this
+                        # hover (its column or fixed-pad slide meets a neighbour, or the heading that clears it cannot be bridged to). Descending anyway closes the jaws beside the piece:
+                        # it is pushed, never held, and the move ends 'target not occupied' (it did, at 2 mm: the old limit was 5 mm). 1) re-plan the whole pick from the measured centre
+                        # (heading chosen for it, hover over it), once; 2) otherwise refuse and say why. (An announced j'adoube inside the move is the Player's job, not done here.)
                         self._open(g_open)
-                        raise Fail("plan_grasp", f"refined centre ({d_est*1000:.0f} mm off) not reachable collision-free at this heading")
+                        if not getattr(self, "_repick", False):
+                            self._repick = True
+                            self.log(f"  refine {name}: {d_est*1000:.1f} mm off is over the grasp tolerance {self.grasp_tol()*1000:.1f} mm and cannot be applied from this hover: re-planning the pick from the measured centre")
+                            try:
+                                return self._pick(name, np.asarray(est, float))
+                            finally:
+                                self._repick = False
+                        raise Fail("plan_grasp", f"refined centre ({d_est*1000:.1f} mm off, tolerance {self.grasp_tol()*1000:.1f} mm) cannot be applied, and a re-plan from the measured centre did not help")
                 if blocked0 and qs is not None and not (0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0)):
                     raise Fail("plan_grasp", "blocked at the square centre and the wrist look gave no usable refinement")
                 if qs is not None:
