@@ -87,6 +87,10 @@
   "mem": "2.8G",
   "est": "59m"
  },
+ "ik_chess/real/tests/test_set_gains.py": {
+  "mem": "135M",
+  "est": "1m"
+ },
  "ik_chess/real/tests/test_teach.py": {
   "mem": "307M",
   "est": "2m"
@@ -162,6 +166,10 @@
  "ik_chess/tests/test_determinism.py": {
   "mem": "307M",
   "est": "31m"
+ },
+ "ik_chess/tests/test_distal_mass.py": {
+  "mem": "2G",
+  "est": "5m"
  },
  "ik_chess/tests/test_executor_guards.py": {
   "mem": "1.9G",
