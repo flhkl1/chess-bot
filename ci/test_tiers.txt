@@ -62,3 +62,4 @@ ik_chess/tests/test_scorecard_belief.py slow
 ik_chess/tests/test_surface_scene.py slow
 ik_chess/tests/test_surface_planner.py slow
 ik_chess/tests/test_surface_executed.py slow
+ik_chess/tests/test_piece_lost_recovery.py slow

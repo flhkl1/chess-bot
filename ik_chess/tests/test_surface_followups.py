@@ -109,3 +109,17 @@ def test_piece_lost_monitor_only_logs_and_never_changes_the_motion():
     assert hook(Srv(-0.175)) is None                                   # lost: returns normally (no raise, no abort)
     assert len(logs) == 1 and "PIECE_LOST" in logs[0] and "motion unchanged" in logs[0] and sink == logs
     assert hook(Srv(-0.175)) is None and len(logs) == 1                # logged once
+
+
+def test_piece_lost_monitor_raises_only_in_correct_mode():
+    from ik_chess.motion import PieceLost, piece_lost_monitor
+
+    class Srv:
+        def q(self):
+            return [0, 0, 0, 0, 0, -0.175]
+
+    hook = piece_lost_monitor(0.048, lambda m: None, None, held="w_P_3", kind="carry", raise_exc=True, tcp_xy=lambda: np.array([0.1, 0.4, 0.05]))
+    with pytest.raises(PieceLost) as e:
+        hook(Srv())
+    assert np.allclose(e.value.xy, [0.1, 0.4])                          # where to look first: the TCP at the loss
+    assert hook(Srv()) is None                                          # once

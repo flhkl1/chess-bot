@@ -349,6 +349,8 @@ class Motion:
         self._gap_tab()
         self.held = None
         self.rel = None
+        self.piece_lost_events = []
+        self.piece_lost_mode = _os_mod.environ.get("IK_PIECE_LOST", "correct")      # correct: stop the carry and re-grasp; log: only warn; 0: off
         self.q_open = None
         self._pq, self._pc = [], []
         self.ev = []
@@ -958,8 +960,9 @@ class Motion:
                 _diag = self._retreat_diag(self._placed)
                 self.srv.hooks.append(_diag)
             _lost = None
-            if self.held is not None and getattr(self, "grasp_plan", None) and self._kind in ("carry", "transport", "approach", "retreat") and os.environ.get("IK_PIECE_LOST", "1") == "1":
-                _lost = piece_lost_monitor(float(self.grasp_plan["g_hold"]), self.log, self.warnings if hasattr(self, "warnings") else None, self.held, self._kind)
+            if self.held is not None and getattr(self, "grasp_plan", None) and self._kind in ("carry", "transport", "approach", "retreat") and self.piece_lost_mode != "0":
+                _lost = piece_lost_monitor(float(getattr(self, "hold_q", None) if getattr(self, "hold_q", None) is not None else self.grasp_plan["g_hold"]), self.log, self.piece_lost_events, self.held, self._kind, raise_exc=(self.piece_lost_mode == "correct"),
+                                           tcp_xy=lambda: self.srv.d.site_xpos[self.rb["site"]][:2])
                 self.srv.hooks.append(_lost)
             self.srv.run_kind = self._kind
             self.srv.held_info = self._held_info() if (self.held is not None and Servo.TIME_LAW == "topp") else None
@@ -971,6 +974,9 @@ class Motion:
             except TorqueInfeasible as e:
                 self._pq, self._pc = [], []
                 raise Fail("torque", str(e))
+            except PieceLost:
+                self._pq, self._pc = [], []
+                raise
             finally:
                 if _diag is not None:
                     self.srv.hooks.remove(_diag)
@@ -1341,7 +1347,7 @@ SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
 
 
-PIECE_LOST_MARGIN = 0.08       # rad: the jaw closing this far beyond the holding angle means the piece is gone
+PIECE_LOST_MARGIN = 0.08       # rad: the jaw closing this far beyond the angle it held the piece at (measured after the close) means the piece is gone
 
 
 def piece_lost(jaw_q, g_hold, margin=PIECE_LOST_MARGIN):
@@ -1349,17 +1355,28 @@ def piece_lost(jaw_q, g_hold, margin=PIECE_LOST_MARGIN):
     return jaw_q < g_hold - margin
 
 
-def piece_lost_monitor(g_hold, log, sink=None, held=None, kind=""):
-    """A per-tick hook that LOGS (once) when the jaws close on nothing while a piece is held. It never raises and never changes the motion: only the motor-protection guards may stop the arm."""
+class PieceLost(Exception):
+    """The jaws closed on nothing while a piece was held: the piece slipped out in transit. Carries the TCP xy at the moment of the loss (where to look first)."""
+
+    def __init__(self, msg, xy=None):
+        super().__init__(msg)
+        self.xy = None if xy is None else np.asarray(xy, float)[:2].copy()
+
+
+def piece_lost_monitor(g_hold, log, sink=None, held=None, kind="", raise_exc=False, tcp_xy=None):
+    """A per-tick hook that notices the jaws closing on nothing while a piece is held (`g_hold` here is the measured jaw angle with the piece between the pads). It always LOGS (once); with raise_exc it then raises PieceLost so the caller can stop the carry and recover
+    (IK_PIECE_LOST=correct, the default); with raise_exc False it never changes the motion (IK_PIECE_LOST=log). Only the motor-protection guards stop the arm otherwise."""
     state = {"warned": False}
 
     def hook(srv):
         if not state["warned"] and piece_lost(float(srv.q()[5]), g_hold):
             state["warned"] = True
-            msg = f"PIECE_LOST warning ({kind}): {held} is no longer between the pads (jaw q {float(srv.q()[5]):.3f} rad, holding angle {g_hold:.3f}); motion unchanged"
+            msg = f"PIECE_LOST ({kind}): {held} is no longer between the pads (jaw q {float(srv.q()[5]):.3f} rad, holding angle {g_hold:.3f}); " + ("stopping the carry to recover" if raise_exc else "motion unchanged")
             log(msg)
             if sink is not None:
                 sink.append(msg)
+            if raise_exc:
+                raise PieceLost(msg, tcp_xy() if tcp_xy is not None else None)
     return hook
 
 
@@ -1467,20 +1484,54 @@ class Skills(Motion):
 
     rail_driver = None            # the carriage driver (src/robot/carriage_driver.RailAxis: goto(x_m, on_tick) -> x_m reached). None = the sim's own profile below (#228)
 
+    RAIL_FRAME_TOL = 0.005        # m: the driver and the twin must agree on the carriage position to this before a hop
+    RAIL_CORRECT_MAX_M = 0.15     # a larger disagreement is not corrected by driving (a wrong home offset could send the carriage up to ~0.8 m off target): refused at once
+    RAIL_CORRECT_TRIES = 2
+
+    def _rail_frame_check(self, x0):
+        """The carriage driver's measured position must match the twin's frame (planner x = driver x + home_offset) before a hop. When it does not (RAIL_FRAME_MISMATCH) the carriage is RE-DRIVEN to
+        the planned position and the reading is verified again, at most RAIL_CORRECT_TRIES times; if it is still off, or the disagreement exceeds RAIL_CORRECT_MAX_M, the move is REFUSED with a clear
+        message (a runaway carriage is a hardware-protection case). IK_RAIL_CORRECT=0 restores the old log-only behaviour; IK_RAIL_STRICT=1 refuses at once without correcting."""
+        try:
+            self.rail_driver.car.tick()                                           # refresh the measured position (the driver's reading is cached from its last tick)
+        except Exception:  # noqa: BLE001 - a bus fault here is reported by the hop itself
+            pass
+        err = self.rail_driver.x_m - x0
+        if abs(err) <= self.RAIL_FRAME_TOL:
+            return
+        msg = (f"RAIL_FRAME_MISMATCH: carriage driver reports x = {self.rail_driver.x_m:+.3f} m but the twin's carriage is at {x0:+.3f} m "
+               f"(home offset wrong, the belt slipped, or the twin was not synced after homing); a wrong offset can drive the carriage up to ~0.8 m off target")
+        self.log(msg)
+        import logging
+        logging.getLogger("carriage").warning(msg)
+        if _os_mod.environ.get("IK_RAIL_STRICT") == "1":
+            raise Fail("rail", msg + " [IK_RAIL_STRICT=1: refused before moving]")
+        if _os_mod.environ.get("IK_RAIL_CORRECT", "1") == "0":
+            return                                                                 # legacy: log-only, the hop proceeds from the driver's (possibly wrong) frame
+        if abs(err) > self.RAIL_CORRECT_MAX_M:
+            raise Fail("rail", msg + f" [refused: {abs(err) * 1000:.0f} mm is more than the {self.RAIL_CORRECT_MAX_M * 1000:.0f} mm a correction may drive; check the home offset / belt]")
+        srv = self.srv
+        q_hold = (srv.q_cmd if srv.q_cmd is not None else srv.q()).copy()
+        for attempt in range(1, self.RAIL_CORRECT_TRIES + 1):
+            self.log(f"RAIL_CORRECTION {attempt}/{self.RAIL_CORRECT_TRIES}: re-driving the carriage from the measured {self.rail_driver.x_m:+.4f} m to the planned {x0:+.4f} m (arm held)")
+            try:
+                self.rail_driver.goto(x0, on_tick=lambda x_m: [srv.tick(q_hold) for _ in range(max(1, int(round(self.rail_driver.tick_s / srv.dt))))])
+            except Exception as e:  # noqa: BLE001 - CarriageFault, LimitError, bus errors
+                raise Fail("rail", f"carriage correction failed: {type(e).__name__}: {e}") from e
+            err = self.rail_driver.x_m - x0
+            if abs(err) <= self.RAIL_FRAME_TOL:
+                self.log(f"RAIL_CORRECTION {attempt}: verified, the driver reads {self.rail_driver.x_m:+.4f} m (planned {x0:+.4f} m)")
+                return
+            self.log(f"RAIL_CORRECTION {attempt}: still {err * 1000:+.1f} mm off after the re-drive")
+        raise Fail("rail", msg + f" [refused: still {err * 1000:+.1f} mm off after {self.RAIL_CORRECT_TRIES} correction attempts: a runaway carriage is a hardware-protection case, not driven further]")
+
     def _rail_hop_driver(self, x_t):
         """The hop is made by the carriage driver (real STS3215, or the simulated bus): it ramps, limits and homes by itself; the twin's carriage joint FOLLOWS the position it reports every control period,
         while the arm holds its commanded pose. A driver fault or soft-limit refusal is a Fail('rail')."""
         srv, w = self.srv, self.w
         r = self.rb["rail"]
         x0 = float(w.d.qpos[r["qadr"]])
-        if abs(self.rail_driver.x_m - x0) > 0.005:                          # planner x = driver x + home_offset: the twin and the real carriage should agree before a hop
-            msg = (f"RAIL_FRAME_MISMATCH: carriage driver reports x = {self.rail_driver.x_m:+.3f} m but the twin's carriage is at {x0:+.3f} m "
-                   f"(home offset wrong, or the twin was not synced after homing); a wrong offset can drive the carriage up to ~0.8 m off target")
-            if _os_mod.environ.get("IK_RAIL_STRICT") == "1":                 # candidate hardware-safety stop, OFF by default pending the user's decision (log-only rule for new detectors)
-                raise Fail("rail", msg + " [IK_RAIL_STRICT=1: refused before moving]")
-            self.log(msg)
-            import logging
-            logging.getLogger("carriage").warning(msg)
+        self._rail_frame_check(x0)
         q_hold = (srv.q_cmd if srv.q_cmd is not None else srv.q()).copy()
         ticks = {"n": 0}
 
@@ -1648,6 +1699,13 @@ class Skills(Motion):
 
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
+        """Grasp piece `name` believed at c_xy. A piece that slips out of the jaws during the lift is looked for where it fell and re-grasped (PIECE_LOST correction)."""
+        try:
+            return self._pick_once(name, c_xy)
+        except PieceLost as e:
+            return self._recover_lost(name, e)
+
+    def _pick_once(self, name, c_xy):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name. On ANY failure the grasp diagnostics hook is unregistered (it closes over this Motion: left on the world's servo it kept the
         Motion and its model copy alive for good, and ran on every tick)."""
         try:
@@ -1844,6 +1902,7 @@ class Skills(Motion):
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
+        self.hold_q = float(self.srv.q()[5])                          # the measured jaw angle with the piece between the pads: the reference for PIECE_LOST
         self.log(f"grasp {name}: piece {np.round(w.pos(name) * 1000, 1)} mm after the close, TCP {np.round(w.d.site_xpos[self.rb['site']] * 1000, 1)} mm, g_hold {g_hold:.3f}, jaw gap {1000 * self.gap_of(g_hold):.1f} mm, tilt {w.tilt_deg(name):.1f}")
         if os.environ.get("IK_GRASP_DIAG"):
             self._grasp_diag(name, plan)
@@ -2109,6 +2168,15 @@ class Skills(Motion):
         return qs2
 
     def place(self, target_xy, where=None, target_label=None):
+        """Carry the held piece to target_xy and set it down. A piece lost in transit is re-grasped where it fell and the place is retried (PIECE_LOST correction)."""
+        name = self.held
+        try:
+            return self._place_once(target_xy, where, target_label)
+        except PieceLost as e:
+            self._recover_lost(name, e)
+            return self._place_once(target_xy, where, target_label)
+
+    def _place_once(self, target_xy, where=None, target_label=None):
         """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
         w = self.w
         name = self.held
@@ -2228,6 +2296,35 @@ class Skills(Motion):
         self._go(self.with_g(qs[::-1], g_ret), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
+
+    RECOVER_MAX = 2          # attempts to find and re-grasp a piece lost in transit
+
+    def _recover_lost(self, name, exc):
+        """A piece slipped out of the jaws in transit (PIECE_LOST). Open the jaws, look where it fell (the pick's own wrist look refines the position, searching a few cm around the TCP at the loss) and
+        re-grasp it from its measured pose. When it cannot be found or reached after RECOVER_MAX attempts, report it with Fail('lost') and leave things consistent: nothing held, jaws open, the piece
+        wherever it is (the arbiter sees where it really stands; FIDE: an announced adjust within the robot's own move)."""
+        guess = exc.xy if exc.xy is not None else np.asarray(self.w.pos(name)[:2], float)
+        last = None
+        for attempt in range(1, self.RECOVER_MAX + 1):
+            self.log(f"PIECE_LOST correction {attempt}/{self.RECOVER_MAX}: {name} fell near ({guess[0] * 1000:.0f}, {guess[1] * 1000:.0f}) mm; opening the jaws, looking and re-grasping")
+            self.held = None
+            self.rel = None
+            try:
+                self.flush()
+                self._open(self.grasp_plan["g_open"])
+                self._pick_once(name, guess)
+                self.log(f"PIECE_LOST correction {attempt}: {name} re-grasped")
+                return None
+            except PieceLost as e2:
+                last = e2
+                guess = e2.xy if e2.xy is not None else guess
+            except Fail as f:
+                last = f
+                break
+        self.held = None
+        self._pq, self._pc = [], []
+        self.log(f"PIECE_LOST correction failed for {name}: {last}")
+        raise Fail("lost", f"{name} was lost in transit and could not be re-grasped ({last}); it was left where it fell, nothing is held")
 
     def _open_clear(self, name, g):
         """Clearance (m) of the gripper AT THE CURRENT POSE with the jaw opened to `g`, against everything but the piece being released: the opening widths the release adds beyond the planned

@@ -550,5 +550,9 @@
  "ik_chess/tests/test_surface_executed.py": {
   "mem": "2300M",
   "est": "40m"
+ },
+ "ik_chess/tests/test_piece_lost_recovery.py": {
+  "mem": "2300M",
+  "est": "25m"
  }
 }
