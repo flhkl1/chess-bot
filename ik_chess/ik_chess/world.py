@@ -30,6 +30,9 @@ class SimWorld:
         self.offset_frac = offset_frac
         self.knight_tidy = knight_tidy            # knights face the opponent (+-15 deg) instead of a random yaw (the other pieces are lathes)
         self.arm = arm
+        self.offset_samples_mm = None             # cb-rix3: set before setup()/scatter() to draw start offsets from measured data instead of the uniform +-frac
+        self.perceived = None                     # cb-rix3: {piece: (x, y, sigma_m)} the PLANNER's view of where pieces stand (None = the planner reads the physics' true poses, as before)
+        self.perceived_k = 2.0                    # clearance margin = perceived_k x sigma on every perceived piece
         self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style, jaw_mu_=jaw_mu)
         self.jaw_mu = self.meta["jaw_mu"]                 # this world's pad friction (never re-read from the environment)
         self.d = mujoco.MjData(self.m)
@@ -100,6 +103,16 @@ class SimWorld:
         self.d.qvel[v:v + 6] = 0
         mujoco.mj_kinematics(self.m, self.d)          # pos() reads the DERIVED xpos: without this it reported the OLD position until the next forward/step, and every plan aimed at it missed (#192)
 
+    def _draw_offset(self, frac):
+        """One piece's start offset from its square centre (m, board frame). Default: uniform +-frac x square per axis. With `offset_samples_mm` (cb-rix3: the EMPIRICAL Nov 21 offsets, Nx2 mm) a
+        bootstrap draw with a uniformly random direction (the offset's size is the measured one; which way it points relative to the board's axes is arbitrary)."""
+        smp = getattr(self, "offset_samples_mm", None)
+        if smp is None:
+            return self.rng.uniform(-1, 1, 2) * frac * self.L.square
+        v = np.asarray(smp, float)[self.rng.integers(len(smp))] * 1e-3
+        a = self.rng.uniform(0, 2 * np.pi)
+        return np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]]) @ v
+
     def scatter(self, frac):
         """(Re)place the start position: every piece at its square, offset uniformly within +-frac*square on each
         axis (board frame) and with a uniform random yaw."""
@@ -118,7 +131,7 @@ class SimWorld:
                 R = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
                 xy = None
                 for _ in range(200):          # rejection-sample: bases may not overlap (>= 2 mm gap)
-                    off = self.rng.uniform(-1, 1, 2) * frac * self.L.square
+                    off = self._draw_offset(frac)
                     cand = c + R @ off
                     rad = radius_at(PIECE_NAMES[n.split("_")[1]], 0.002, self.L.piece_scale, self.L.piece_set)
                     if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
@@ -253,7 +266,7 @@ def _setup(self, board: "chess.Board", frac=None):
         rad = radius_at(PIECE_NAMES[self.typ[n]], 0.002, self.L.piece_scale, self.L.piece_set)
         xy = c
         for _ in range(200):
-            cand = c + R @ (self.rng.uniform(-1, 1, 2) * frac * self.L.square)
+            cand = c + R @ self._draw_offset(frac)
             if all(np.linalg.norm(cand - q) >= rad + r2 + 0.002 for q, r2 in placed):
                 xy = cand
                 break

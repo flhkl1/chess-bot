@@ -30,6 +30,13 @@ simulator's true state. An oracle arm (planner sees truth) is reported ONLY as a
 
 Trigger = 10 % of the square side (5.7 mm at 57 mm, 2.7 mm at 27.25 mm); sigma-gate k_sigma = 2; the existing `ScanPolicy` numbers are kept, not retuned.
 
+## 3b. Amendments made BEFORE any evaluation job (2026-11-24, after reading the code)
+
+- The simulated planner was an ORACLE for neighbour clearance (`motion.Clearance` and `Motion.obstacles()` read the physics' true poses). The seam `world.perceived = {piece: (x, y, sigma)}` (cb-rix3) makes the planner's belief explicit; None keeps the old oracle (the upper-bound arm).
+- Perception in the main table is `NoiseScan`: the true position plus the scan's measured error (per-axis sigma 1.8 mm: Rayleigh median 2.1, p95 4.4 mm, matching the measured 2.0 / 4.5; knights 4.0 mm). BoardScan (renders, EGL VRAM) validates this noise model on a subset and is NOT in the 20-seed loop. Knight yaw is not perceived (the planner keeps its facing prior, as before).
+- (ii) re-centres at the START of its own turn only a piece over SEVERE_FRAC = 0.18 of a square (the existing `Player.adjust_frac`); everything over the 10 % trigger is fixed right after it places a piece (camera verify, announced, before the press). (iii) re-centres everything over the 10 % trigger at every turn start. "A piece that blocks a safe plan is adjusted first" is NOT implemented in this round (no retry-with-adjust path yet); it is reported as a limitation, not as a feature.
+- The empirical start offsets (population a) are the INPUT. Population (b) (what the real robot's releases left on Nov 21) is compared with the simulator's placement error as a sim-vs-real gap, not fed in. Draws are bootstrap with a uniformly random direction.
+
 ## 4. Conditions (frozen before the first evaluation job)
 
 - Arms: stock (team board 27.25 mm squares, riser 43.1 mm, near edge 67.5 mm) and long (b57, riser 60 mm). Both through `scorecard.py`'s cell definitions.

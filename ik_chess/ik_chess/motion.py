@@ -82,6 +82,10 @@ def bezier_arc(p0, p3, clear_z, step=STEP):
     return np.stack([np.interp(s, L, B[:, i]) for i in range(3)], 1)
 
 
+PLACE_SIGMA_M = 0.0025         # the believed position of a piece the arm just set down: the target, +- the measured placement error (p95 3.3-4.3 mm, jadoube_gate.py)
+WRIST_SIGMA_M = 0.0            # margin on the GRASPED piece after the wrist look: none (the pads touch it by design, the stand-off absorbs the look's ~1 mm error; jadoube_gate flags p95 > 1.5 mm)
+
+
 @dataclass
 class Fail(Exception):
     phase: str
@@ -170,9 +174,25 @@ class Clearance:
                     best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
         return (best, who) if detail else best
 
+    def _sync(self, pd):
+        """pd's piece poses := what the planner believes (w.perceived: xy at the believed centre, true height and yaw), else the physics' state. -> {geom: sigma_m} of the perceived pieces."""
+        w = self.w
+        pd.qpos[:] = w.d.qpos
+        per = getattr(w, "perceived", None)
+        if not per:
+            return {}
+        k, sg = float(getattr(w, "perceived_k", 2.0)), {}
+        for n, (x, y, sig) in per.items():
+            if n in w.qadr:
+                a = w.qadr[n]
+                pd.qpos[a], pd.qpos[a + 1] = x, y
+                for g in self.piece_g[n]:
+                    sg[int(g)] = k * float(sig)
+        return sg
+
     def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True):
         w, pd = self.w, self.pd
-        pd.qpos[:] = w.d.qpos
+        sg_ = self._sync(pd)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         if held is not None:
@@ -224,7 +244,7 @@ class Clearance:
                         best, who = dd, w4
                 continue
             if (g1 in A and g2 in B) or (g2 in A and g1 in B):
-                d = float(c.dist[i])
+                d = float(c.dist[i]) - (sg_.get(g1, 0.0) if g2 in A else sg_.get(g2, 0.0)) if sg_ else float(c.dist[i])      # a perceived piece counts k x sigma closer (its estimate is only that good)
                 if g1 in mount or g2 in mount:
                     if d < hbest:
                         hbest, hwho = d, (self.pm.geom(g1).name, self.pm.geom(g2).name,
@@ -271,7 +291,7 @@ class Clearance:
     def self_dist(self, q6):
         """Smallest arm-vs-arm distance (m): distal geoms (housing with its extra margin) against the proximal links, at joint angles q6; 1.0 when nothing is within the collision margin."""
         pd = self.pd
-        pd.qpos[:] = self.w.d.qpos
+        self._sync(pd)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         mujoco.mj_kinematics(self.pm, pd)
@@ -291,7 +311,7 @@ class Clearance:
         candidate facings `yaws` of the smallest distance between the arm and the piece at contact points ABOVE z_max (the pads touch
         the collar below it; anything above is the head or neck on the gripper body, which pushes the knight off its seat when the jaws close)."""
         w, pd = self.w, self.pd
-        pd.qpos[:] = w.d.qpos
+        self._sync(pd)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         a0 = w.qadr[name]
@@ -998,8 +1018,25 @@ class Motion:
             if n in exclude or self.w.where.get(n, ("",))[0] != "sq":
                 continue
             r, h = self.piece_dims(n)
-            out.append((n, np.asarray(self.w.pos(n)[:2], float).copy(), r, h))
+            out.append((n, self.perc_xy(n), r + self.perc_sigma(n), h))      # the planner's view: the believed xy, the radius widened by k x sigma (a tuple (name, xy, r, h) as ever)
         return out
+
+    def perc_xy(self, n):
+        """Where the PLANNER believes piece n stands (xy): w.perceived, else the physics' true pose."""
+        per = getattr(self.w, "perceived", None)
+        if per and n in per:
+            return np.array(per[n][:2], float)
+        return np.asarray(self.w.pos(n)[:2], float).copy()
+
+    def perc_sigma(self, n):
+        """k x sigma (m) of the perceived position of n; 0 when n is not perceived (true pose)."""
+        per = getattr(self.w, "perceived", None)
+        return float(getattr(self.w, "perceived_k", 2.0)) * float(per[n][2]) if per and n in per else 0.0
+
+    def set_perceived(self, n, xy, sigma):
+        """The planner's new belief about piece n (the wrist look at the hover: xy, sigma ~1 mm). A no-op unless perception is on (w.perceived is a dict)."""
+        if getattr(self.w, "perceived", None) is not None:
+            self.w.perceived[n] = (float(xy[0]), float(xy[1]), float(sigma))
 
     def entry_len(self, target_xy):
         """Height of the point where the carry joins the descent column, above the landing TCP: the carried piece's base must clear the tallest
@@ -1398,6 +1435,7 @@ class Skills(Motion):
             if n == self.held:
                 continue
             pn = np.asarray(self.w.pos(n), float)
+            pn = np.append(self.perc_xy(n), pn[2])          # xy as believed; the height only tells on-board from tray / fallen
             if pn[2] > self.w.L.board_top + 0.03 or pn[2] < self.w.L.board_top - 0.03:
                 continue                                        # in a tray, in the air or fallen elsewhere
             t = float(np.clip((pn[:2] - tcp[:2]) @ seg / L2, 0.0, 1.0))
@@ -1694,6 +1732,8 @@ class Skills(Motion):
                 if self.hover_gate is not None and attempt == 0:
                     self.hover_gate(name, est, sc)
                 d_est = np.linalg.norm(est - c_xy)
+                if sc > (0.12 if attempt == 0 else 0.0) and d_est < 0.5 * self.w.L.square:
+                    self.set_perceived(name, est, WRIST_SIGMA_M)        # the wrist look sets the target's believed position (the scan was only its prior)
                 self.log(f"  refine call {name} attempt {attempt}: aim {np.round(np.asarray(c_xy, float), 4)} est {np.round(est, 4)} shift {d_est*1000:.1f} mm score {sc:.2f} (accept {'>0.12' if attempt == 0 else '>0'}, range 0.7..{0.5*self.w.L.square*1000:.0f} mm)")
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
                     # keep the grasp heading/tilt, continue the IK from the hover pose (same branch, no joint jump); accepted
@@ -2177,6 +2217,11 @@ class Skills(Motion):
         self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
+        if getattr(w, "perceived", None) is not None:                  # the planner knows where it just set the piece down (the target, +- the placement error); a tray piece is no longer on the board
+            if (where or ("sq",))[0] == "tray":
+                w.perceived.pop(name, None)
+            else:
+                w.perceived[name] = (float(target_xy[0]), float(target_xy[1]), PLACE_SIGMA_M)
         if getattr(self, '_grasp_hook', None) in self.srv.hooks:
             self.srv.hooks.remove(self._grasp_hook)
         self.held = None
