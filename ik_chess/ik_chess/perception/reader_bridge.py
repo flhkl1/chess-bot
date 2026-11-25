@@ -9,6 +9,7 @@ Wrist views carry `board_pose = dict(ok, R, t, source='given')`, camera<-board i
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 _MOD = None
+LOG = logging.getLogger("perception.reader")
 
 
 class ReaderNotReady(RuntimeError):
@@ -55,7 +57,10 @@ class ReaderBridge:
             raise ReaderNotReady("percep-model's read_views is not wired to a trained model yet (PR #173); use ModelledReader for planner tests") from e
         probs = np.asarray(getattr(out, "probs", out[0] if isinstance(out, tuple) else out), float)
         bc = getattr(out, "board_conf", None)
-        return SimpleNamespace(probs=probs, board_conf=None if bc is None else float(bc))
+        warns = list(getattr(out, "warnings", None) or [])  # e.g. 'view too steep / reading not trusted: ...' (reader2/view_warnings.py): every one goes to the runner log
+        for w in warns:
+            LOG.warning("%s", w)
+        return SimpleNamespace(probs=probs, board_conf=None if bc is None else float(bc), warnings=warns)
 
 
 class ModelledReader:
