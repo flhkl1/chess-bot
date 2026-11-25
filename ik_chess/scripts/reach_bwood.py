@@ -81,12 +81,12 @@ def main():
         w, L, bd = make(bi)
         print("BWOPT", bi, "baseline", reach(w, L), flush=True)
         best = (99, None)
-        for dx in [x * 0.02 for x in range(-10, 11)]:
+        for dx in [x * 0.04 for x in range(-5, 6)]:
             bad = reach(w, L, dx=dx)
             print("BWOPT a station_dx_mm", round(dx * 1000), len(bad), bad, flush=True)
             best = min(best, (len(bad), round(dx * 1000)))
         print("BWOPT a best", best, flush=True)
-        for dy in (-0.06, -0.03, 0.03, 0.06, 0.09):
+        for dy in (-0.09, -0.06, -0.03, 0.03, 0.06, 0.09):
             bad = reach(w, L, dx=0.0, dy=dy)
             print("BWOPT b board_dy_mm", round(dy * 1000), len(bad), bad, flush=True)
         del w; gc.collect()
@@ -95,7 +95,7 @@ def main():
             bad = reach(w, L)
             print("BWOPT c base_raise_mm", raise_mm or 0, len(bad), bad, flush=True)
             del w; gc.collect()
-        for dth in (-90.0, -60.0, -45.0, -30.0, -15.0, 15.0, 30.0, 45.0, 60.0, 90.0):
+        for dth in (-90.0, -60.0, -30.0, 30.0, 60.0, 90.0):
             w, L, bd = make(bi, theta=-92.5 + dth)
             bad = reach(w, L)
             print("BWOPT c base_yaw_deg", -92.5 + dth, len(bad), bad, flush=True)
