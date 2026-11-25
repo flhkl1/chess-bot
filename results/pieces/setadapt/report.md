@@ -1,5 +1,8 @@
 # Set adaptation results (cb-9r03)
 
+This file: v1 in-context model (board-context transformer), then the verdict and the position-prior audit. The same tables for in-context v2 (colour swaps + support dropout) and v3 (per-square, no board context) are in `report_v2.md` and `report_v3.md`; the non-ICL methods are identical in all three.
+
+
 Numbers are on boards NOT used for any choice. `alone` = the method only; `fused` = log-linear with the base reader (weight fixed on the tune videos). CI = paired cluster bootstrap 95% of (method - base).
 
 
@@ -134,3 +137,40 @@ Numbers are on boards NOT used for any choice. `alone` = the method only; `fused
 | few_fused_WRONGSET | 85.5 | 61.7 | 8.3 | 0 | 1155 | 0 | 66 | 0 | 0.043 | -0.0 [-1.0, +1.0] | +0.0 [+0.0, +0.0] |
 | icl_alone_WRONGSET | 87.2 | 66.2 | 25.0 | 0 | 968 | 0 | 110 | 0 | 0.020 | +4.4 [+1.1, +7.7] | +17.0 [+0.0, +41.7] |
 | icl_fused_WRONGSET | 86.7 | 64.8 | 25.0 | 0 | 1023 | 0 | 99 | 0 | 0.044 | +3.1 [+0.4, +6.0] | +16.5 [+0.0, +41.7] |
+
+## Verdict (2026-11-25, honest)
+
+Question: does showing the reader ONE labelled image of the set (the start position, or any labelled board) help it read other boards of that set?
+
+1. **Template matching (NCC, generic DINOv2 features), one-shot, few-shot prototypes in the reader embedding: no.** Alone they are worse than the reader (Fenit exact-start support: pieces right 81.0% base, one-shot 77.5, few-shot 79.2, NCC 17.8). Fused with the base reader they move pieces right by -0.3 to +0.3 on Fenit and +0.1 to +0.2 on the 51 test videos, within the noise or too small to matter. The colour-only errors that dominate Fenit (about 385-410 squares) do not change with any support method, so the labelled support does not fix the colour problem.
+2. **Test-time training of the head: no, mixed.** Fenit -0.9 [-1.3, -0.5] fused; ChessQ +1.0 [-0.3, +2.5]; LaCrosse +2.3 [+1.0, +3.7]; videos +0.1. Only the head was adapted (no LoRA on trunk blocks; not run).
+3. **In-context model v1/v2 (board-context transformer): gains are real but are NOT set adaptation.** Fenit exact boards 41.9 to 55.0 (v1) / 50.7 (v2), pieces right +1.2 / +0.6; 51 videos exact +6.3 / +4.1. The wrong-set control (support from another set) gives the same numbers, so the model does not match the query's look to the support. It does read the support's COLOUR LABELS (with support and truth colour-swapped, v2 still scores 81.3% on Fenit against 81.6% unswapped), but it transfers a generic polarity, not set-specific appearance. The audit below shows the gain comes largely from a learned position prior.
+4. **In-context v3 (per-square, no board context, so no position statistics): about nothing.** Fenit +0.4 [-0.0, +0.8] pieces right, exact 43.6% (+1.7 [-0.7, +4.4]); wrong-set support scores the same (81.7%); videos +0.0. So once the board-level prior is removed, the support gives no measurable gain.
+5. **Bottom line:** with this reader, a labelled image of the set (start or any position) does not improve reading of other boards of the set. The one method that improves exact boards does so through a learned position prior that the user's rule disallows, and which the audit shows can push unusual real positions toward typical ones.
+
+Cost: all methods except in-context run in milliseconds per board on cached embeddings; extracting the embeddings is about 0.45 s per view on the shared GPU (3047 views in 1341 s); per-method timing was not benchmarked separately. User effort: one image of the set plus 64 square labels (or one tap if it is the start position).
+
+Caveats: Fenit is ONE set, and the colour problem there (one set with orange 'white' pieces) is the case support should have fixed, yet did not; video supports share the query camera; the val videos used for tuning are nearly saturated (base 98.6%), so fusion weights are weakly determined; LaCrosse and ChessQ have 1 and 6 sets. User pairs (sets A-D) are not scored: the user has not finished confirming labels.
+
+## Position-prior audit of the in-context model
+
+Pairs = (support, query) pairs of the eval set. `harm` = base right and in-context wrong; `fix` = the reverse. `typ_*` = squares the model changed on boards where it reduced the impossible-configuration score; `unsupported` = the base reader gave the new class under 20% probability (the pixels did not back it).
+
+
+### icl_v1
+
+| category of the TRUE board | pairs | exact base to model | board harm / fix | square harm / fix | boards made more / less typical | model-impossible boards (base) | typ. changes: correct, pixels-unsupported (unsupp. correct / unsupp. broke a right read) |
+|---|---|---|---|---|---|---|---|
+| endgame (<= 6 pieces) | 500 | 219 to 306 | 0 / 87 | 58 / 197 | 195 / 0 | 147 (247) | 168/273, 231 (138 / 49) |
+| extra queen (2+ queens of one colour) | 14 | 6 to 9 | 0 / 3 | 1 / 5 | 4 / 0 | 1 (5) | 4/5, 2 (2 / 0) |
+| ordinary | 3232 | 2026 to 2301 | 66 / 341 | 352 / 972 | 563 / 94 | 477 (804) | 650/1094, 710 (398 / 112) |
+| true board breaks the rules (rank-1/8 pawn, king count, >8 pawns) | 178 | 17 to 40 | 0 / 23 | 65 / 115 | 102 / 17 | 121 (167) | 72/283, 181 (34 / 42) |
+
+### icl_v2
+
+| category of the TRUE board | pairs | exact base to model | board harm / fix | square harm / fix | boards made more / less typical | model-impossible boards (base) | typ. changes: correct, pixels-unsupported (unsupp. correct / unsupp. broke a right read) |
+|---|---|---|---|---|---|---|---|
+| endgame (<= 6 pieces) | 500 | 219 to 265 | 0 / 46 | 60 / 146 | 157 / 8 | 182 (247) | 123/222, 171 (93 / 33) |
+| extra queen (2+ queens of one colour) | 14 | 6 to 8 | 0 / 2 | 0 / 4 | 4 / 0 | 1 (5) | 4/6, 3 (2 / 0) |
+| ordinary | 3232 | 2026 to 2227 | 78 / 279 | 376 / 831 | 463 / 130 | 549 (804) | 540/864, 509 (324 / 76) |
+| true board breaks the rules (rank-1/8 pawn, king count, >8 pawns) | 178 | 17 to 45 | 0 / 28 | 37 / 115 | 79 / 28 | 134 (167) | 63/226, 165 (29 / 27) |
