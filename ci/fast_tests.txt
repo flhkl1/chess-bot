@@ -59,6 +59,7 @@ ik_chess/tests/test_housing_clearance.py        # 60
 ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, runner log)
 ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
 ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)
+ik_chess/real/tests/test_camera_plan.py         # 150 (#322 gate: the extended-arm e7e5 with the default camera carries the pawn to e5; strict xfail until #322 is fixed)
 tests/test_carriage_driver.py                   # 2
 ik_chess/tests/test_no_tunnelling.py            # 80
 tests/test_tier_assignment.py                   # 2
