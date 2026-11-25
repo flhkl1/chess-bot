@@ -64,6 +64,18 @@ def reach(w, L, dx=0.0, dy=0.0):
             bad.append(sq)
     return bad
 
+def apply_final(J):
+    """FINAL B-wood layout (user decision 2026-11-25, "no turntable"), applied IN PLACE: row 1 #0 holds a 55 mm board (stand-in for any board with <=57 mm squares, border 25) instead of the 60 mm one, and
+    row 2 #0 (57 mm wood) has 15 mm trimmed off its rail-side border, so its playing area sits 15 mm nearer the rail. The sim board keeps a uniform 25 mm border, so its slab reaches 15 mm farther toward the
+    rail than the real trimmed board (the beams are not modelled; harmless)."""
+    for b in J["boards"]:
+        if (b["row"], b["index"]) == (1, 0):
+            b.update(square_mm=55, y_far=round(b["y_near"] - (8 * 55 + 2 * b["border_mm"]), 1), x_left=b["centre_x"] - 245, x_right=b["centre_x"] + 245)
+        if (b["row"], b["index"]) == (2, 0):
+            b.update(y_near=round(b["y_near"] - 15, 1), y_far=round(b["y_far"] - 15, 1))
+    return J
+
+
 def make(bi, raise_mm=None, theta=None):
     L, bd = rb.build(J, bi, raise_mm)
     if theta is not None:

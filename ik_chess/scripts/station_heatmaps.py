@@ -15,6 +15,9 @@ sys.path.insert(0, ROOT + "/ik_chess")
 sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py"); R = u.module_from_spec(sp); sp.loader.exec_module(R)
 from ik_chess.reach import SEEDS
 J = R.J
+FINAL = "final" in sys.argv
+if FINAL:
+    R.apply_final(J)
 DX = -0.170
 TILTS = [0.0, 2.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 55.0, 70.0]
 SQS = [f + r for f in "abcdefgh" for r in "12345678"]
@@ -109,8 +112,8 @@ def one(bi, outdir, dy=0.0, tag=""):
 
 if __name__ == "__main__":
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-    boards = [int(a) for a in sys.argv[2:]] or list(range(8))
+    boards = [int(a) for a in sys.argv[2:] if a.isdigit()] or list(range(8))
     for bi in boards:
         one(bi, out)
-        if bi == 4:
+        if bi == 4 and not FINAL:
             one(bi, out, dy=-0.015, tag="_trim15mm")

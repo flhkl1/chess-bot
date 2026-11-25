@@ -166,6 +166,7 @@ class Layout:
     button_protrude: float = 0.010
     button_half: float = 0.011
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
+    station_dx: float = 0.0            # simul rail, station mode: the carriage parks this many metres along the rail from the board's centre line (B-wood: -0.170, docs/SIMUL_RAIL.md "B-wood stations"); 0 = abreast of the centre
     rail_roll_k: float = 7500.0        # carriage roll stiffness about the rail axis, N.m/rad (docs/SIMUL_RAIL.md 3h: the need is 7,500; REPLACE with the bench test's K from ik_chess/scripts/wheel_bench.py, #229). 0 = rigid (no roll joint)
     rail_belt_k: float = 24.0e3        # belt + pulley stiffness at the carriage, N/m (doc section 5: 24 N/mm at mid-stroke of a 4.15 m belt, assumption EA = 25 kN)
     rail_v_max: float = 0.07           # m/s, the STS3215 + 60T GT2 loaded speed (doc 3g: 60-70 mm/s)

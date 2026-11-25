@@ -34,6 +34,7 @@ CASES = {
 BW_SETS = [["fide_c02", "dgt_plastic_95", "wood_war_admiral_44", "polyhaven_staunton"], ["fide_c02", "polyhaven_staunton", "dgt_plastic_95", "kripner"]]
 TYP = {chess.KING: "king", chess.QUEEN: "queen", chess.ROOK: "rook", chess.BISHOP: "bishop", chess.KNIGHT: "knight", chess.PAWN: "pawn"}
 mm = 0.001
+STATION_DX_MM = -170.0      # B-wood default station: 170 mm toward -x of each board's centre (user decision 2026-11-25; docs/SIMUL_RAIL.md "B-wood stations")
 
 
 def board_layout(J, bd, white=True):
@@ -58,7 +59,7 @@ def build(J, bi, raise_mm=None):
     L = layout_for(bd["square_mm"] * mm, "ext:140,150", border=bd["border_mm"] * mm, robot_white=True, piece_set=ps)
     L = L.with_(hinge_gap=0.0, center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=(raise_mm if raise_mm is not None else J["carriage"]["base_height_above_table_mm"]) * mm, board_thick=bd["thickness_mm"] * mm,
                 tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw, clock_size=(clk["size_mm"][1] * mm, clk["size_mm"][0] * mm, clk["size_mm"][2] * mm),
-                button_dx=abs(clk["robot_button_xy"][1] - clk["y"]) * mm, button_protrude=0.005, rail_axis=(1.0, 0.0, float(lo), float(hi)))
+                button_dx=abs(clk["robot_button_xy"][1] - clk["y"]) * mm, button_protrude=0.005, rail_axis=(1.0, 0.0, float(lo), float(hi)), station_dx=STATION_DX_MM * mm)
     ex = []
     for o in bds:
         if o is bd:

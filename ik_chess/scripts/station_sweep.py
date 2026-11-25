@@ -14,6 +14,9 @@ sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py")
 from ik_chess.motion import Skills, Fail
 from ik_chess.reach import SEEDS
 J = R.J
+FINAL = "final" in sys.argv
+if FINAL:
+    R.apply_final(J)           # the final layout: 55 mm board in row 1 #0, row 2 #0 trimmed 15 mm
 bi = int(sys.argv[1]); DX = float(sys.argv[2]) / 1000.0 if len(sys.argv) > 2 and sys.argv[2] != "smoke" else -0.170
 SMOKE = "smoke" in sys.argv
 MID = "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 9"

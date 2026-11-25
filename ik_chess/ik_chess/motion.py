@@ -1373,7 +1373,7 @@ class Skills(Motion):
 
     RAIL_MODE = _os_mod.environ.get("IK_RAIL_MODE", "station")   # "station" (default, user rule 2026-11-25): the carriage parks at the board's centre station and NEVER moves during a move; "follow" (legacy, opt-in): the carriage follows the work
 
-    station_dx = 0.0                # m along the rail from the board's centre line: the fixed station may be off-centre (B-wood: -0.170 m, docs/SIMUL_RAIL.md "B-wood stations")
+    station_dx = None               # m along the rail from the board's centre line; None = the layout's `station_dx` (B-wood: -0.170 m, docs/SIMUL_RAIL.md "B-wood stations"); set to override)
 
     def rail_station(self):
         """Carriage position (m along the rail) of this board's fixed station: the pan axis abreast of the board's centre plus `station_dx`. The same every time."""
@@ -1381,7 +1381,8 @@ class Skills(Motion):
         if x is None:
             return None
         r = self.rb["rail"]
-        return float(np.clip(x + self.station_dx, r["lo"], r["hi"]))
+        dx = self.station_dx if self.station_dx is not None else float(getattr(self.w.L, "station_dx", 0.0))
+        return float(np.clip(x + dx, r["lo"], r["hi"]))
 
     def station_note(self, xy):
         """Why a square may be out of reach from the fixed station: where it is relative to the arm at the station (distance and bearing from the arm's forward axis) against the pan range."""
