@@ -1,8 +1,8 @@
-"""#109 default-on: the carry height follows the pieces actually on the carried piece's corridor, for BOTH the long and the stock arm, with no flag set.
+"""#109: with the corridor carry and the slide ON (IK_CARRY_CORRIDOR=1 / IK_CARRY_SLIDE=1) the carry height follows the pieces actually on the carried piece's corridor, for BOTH the long and the stock arm.
 
   * a clear corridor: the piece glides a few mm above the board (e2-e4 from the start position never rises to the transport height);
   * a king on the corridor: the piece is lifted above it;
-  * the defaults themselves are on (IK_CARRY_CORRIDOR / IK_CARRY_SLIDE only switch them OFF for before/after comparisons).
+  * the defaults are still OFF: the scorecard shows the 5 mm neighbour gate violated by the low carry in some cells (PR #299), and no gate is loosened for it.
 Run from ik_chess/: python -m pytest tests/test_carry_default.py -q   (builds worlds: 1.5 GB each, run through dibs)"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -25,11 +25,21 @@ GLIDE_MM = 60.0          # TCP above the board while the piece is held on a clea
 KING_MM = 63.0           # polyhaven_staunton king (absolute size, #146)
 
 
-def test_the_defaults_are_on_and_only_the_environment_switches_them_off():
+@pytest.fixture(autouse=True)
+def _low_carry_on():
+    """The tests below exercise the low carry: switch the module flags on for each test and restore them."""
+    from ik_chess import motion
+    old = (motion.CARRY_CORRIDOR, motion.CARRY_SLIDE)
+    motion.CARRY_CORRIDOR, motion.CARRY_SLIDE = True, True
+    yield
+    motion.CARRY_CORRIDOR, motion.CARRY_SLIDE = old
+
+
+def test_the_defaults_are_off_until_the_gates_hold_and_the_environment_switches_them_on():
     code = "from ik_chess import motion; print(motion.CARRY_CORRIDOR, motion.CARRY_SLIDE)"
     env = {k: v for k, v in os.environ.items() if not k.startswith("IK_")}
-    on = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE))).stdout.split()
-    off = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE), IK_CARRY_CORRIDOR="0", IK_CARRY_SLIDE="0")).stdout.split()
+    on = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE), IK_CARRY_CORRIDOR="1", IK_CARRY_SLIDE="1")).stdout.split()
+    off = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE))).stdout.split()
     assert on == ["True", "True"], on
     assert off == ["False", "False"], off
 
