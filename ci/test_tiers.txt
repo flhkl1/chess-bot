@@ -58,3 +58,6 @@ ik_chess/real/tests/test_probe_twin.py slow
 ik_chess/real/tests/test_clearance_sim.py slow
 ik_chess/tests/test_world_square_truth.py slow
 ik_chess/tests/test_scorecard_belief.py slow
+ik_chess/tests/test_surface_scene.py slow
+ik_chess/tests/test_surface_planner.py slow
+ik_chess/tests/test_surface_executed.py slow
