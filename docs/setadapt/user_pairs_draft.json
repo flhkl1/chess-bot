@@ -93,5 +93,101 @@
    ]
   ],
   "fen": null
+ },
+ "1b": {
+  "role": "start",
+  "set": "A",
+  "white": "gold (assumed)",
+  "corners": [
+   [
+    -21,
+    1038
+   ],
+   [
+    908,
+    1279
+   ],
+   [
+    1454,
+    998
+   ],
+   [
+    643,
+    835
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+ },
+ "2": {
+  "role": "query",
+  "set": "A",
+  "corners": [
+   [
+    -56,
+    1118
+   ],
+   [
+    1090,
+    1548
+   ],
+   [
+    1659,
+    1003
+   ],
+   [
+    684,
+    759
+   ]
+  ],
+  "fen": null,
+  "note": "corners rough, board runs off frame"
+ },
+ "3": {
+  "role": "start",
+  "set": "D",
+  "white": "gold (assumed)",
+  "corners": [
+   [
+    180,
+    263
+   ],
+   [
+    604,
+    561
+   ],
+   [
+    1296,
+    351
+   ],
+   [
+    829,
+    110
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+ },
+ "4": {
+  "role": "query",
+  "set": "D",
+  "corners": [
+   [
+    2,
+    1278
+   ],
+   [
+    1002,
+    1484
+   ],
+   [
+    1562,
+    992
+   ],
+   [
+    562,
+    786
+   ]
+  ],
+  "fen": null,
+  "note": "corners rough, board cut off"
  }
 }
