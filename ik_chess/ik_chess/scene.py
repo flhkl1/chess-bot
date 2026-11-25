@@ -60,6 +60,7 @@ def arm_name(arm) -> str:
     return ARM_PRESETS.get(arm, arm)
 
 
+LIFT_PLAN_UPPER_LONG = 1.3090   # rad (+75 deg, #300): the folded corner of the long arm (gripper vs the shoulder bracket's spring-pin hardware) first touches at lift 90 / elbow +95 (head washer), 27 mm clear at lift 75; normal use stays under 60. A SOFT limit: it cannot stop a power-off fall
 LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
 
@@ -74,7 +75,8 @@ def apply_joint_limits(arm):
         if dU + dF >= 250:
             lo = LIFT_LIMIT_LONG
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
-    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo
+    _arm.HI[1] = min(1.74533, LIFT_PLAN_UPPER_LONG) if lo == LIFT_LIMIT_LONG else 1.74533          # powered motion on a long arm: no higher than +75 deg (#300); the model range keeps the full physical range          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
 def _slim_tips(xml: Path, out: Path) -> Path:
