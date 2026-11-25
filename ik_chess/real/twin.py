@@ -254,6 +254,7 @@ class Twin:
         self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=(self._gh_override if (self._gh_override or self.cfg.setup.get("grasp_height") == "table" or self.grasp_report) else "auto"))      # no profile chooser result and no table request: the core chooser's own "auto" (real-size sets); an empty dict would silently mean the table
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
+        self.mo.single_attempt = True          # #336 (a): a miss ends the offline plan; a retry re-slid onto the pawn the first close had pushed (stale camera position) and moved it 16-19 mm. The real Session re-looks and re-plans after an abort.
         self.rec_clr: list = [np.nan]
         self.rec_clr_pred: list = [np.nan]
         self.rec_kind: list = ["move"]

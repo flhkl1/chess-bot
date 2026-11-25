@@ -1748,7 +1748,7 @@ class Skills(Motion):
         self.log(f"pick {name}: plan tilt {plan['tilt']} yaw {np.degrees(plan['yaw']):.0f} top tcp {np.round(top_tcp,3)} top tilt {self.kin.tilt_yaw_deg(qs[0][:5])[0]:.1f} q_top {np.round(qs[0][:5],2)} q_now {np.round(self.q_now()[:5],2)}")
         qs0 = qs
         g_hold = None
-        for attempt in range(2 if self.refiner is not None else 1):
+        for attempt in range(2 if (self.refiner is not None and not getattr(self, "single_attempt", False)) else 1):      # single_attempt: an OFFLINE plan (the real runner's twin) cannot retry on a world its own failed close changed
             qs = qdesc = qs0
             if self.refiner is not None:
                 # hover above the believed position, look with the wrist camera, shift the descent onto the refined centre
