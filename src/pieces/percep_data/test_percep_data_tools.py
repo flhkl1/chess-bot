@@ -6,6 +6,7 @@ import cv2, numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from board_check import alternation_snr
+from physical_check import is_physical
 from rf_loader import cls_map, parse
 NAMES12 = ['black_bishop', 'black_king', 'black_knight', 'black_pawn', 'black_queen', 'black_rook', 'white_bishop', 'white_king', 'white_knight', 'white_pawn', 'white_queen', 'white_rook']
 
@@ -41,6 +42,18 @@ class TestBoardCheck(unittest.TestCase):
         lines = flat.copy()
         for k in range(0, 256, 32): lines[k:k + 2] = 30; lines[:, k:k + 2] = 30
         self.assertLess(alternation_snr(lines, corners), 1.0, 'a ruled grid without alternating squares is not a chess board')
+
+
+class TestPhysical(unittest.TestCase):
+    def test_digital_vs_textured_board(self):
+        corners = [[0, 0], [255, 0], [255, 255], [0, 255]]
+        base = (np.indices((8, 8)).sum(0) % 2)
+        digital = cv2.cvtColor(np.kron(base, np.ones((32, 32))).astype(np.uint8) * 150 + 60, cv2.COLOR_GRAY2BGR)
+        self.assertFalse(is_physical(digital, corners), 'identical squares = screen capture')
+        rng = np.random.default_rng(1); shade = np.kron(rng.integers(-14, 14, (8, 8)), np.ones((32, 32)))
+        textured = np.clip(np.kron(base, np.ones((32, 32))) * 150 + 60 + shade + rng.normal(0, 3, (256, 256)), 0, 255).astype(np.uint8)
+        self.assertTrue(is_physical(cv2.cvtColor(textured, cv2.COLOR_GRAY2BGR), corners), 'square-to-square shading = physical board')
+        low = cv2.cvtColor(np.kron(base, np.ones((32, 32))).astype(np.uint8) * 8 + 100, cv2.COLOR_GRAY2BGR); self.assertFalse(is_physical(low, corners), 'very low contrast grey theme')
 
 
 class TestFolds(unittest.TestCase):
