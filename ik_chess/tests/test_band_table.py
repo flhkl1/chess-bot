@@ -78,3 +78,19 @@ def test_a_crown_or_ball_head_grip_is_a_sim_only_candidate_needing_a_real_check(
     from simtest.band_table import needs_real_check
     assert needs_real_check("polyhaven_staunton", "pawn", 30.0)          # pad ~24 mm of a 33.9 mm pawn: the ball head
     assert not needs_real_check("polyhaven_staunton", "pawn", 12.9)      # collar
+
+
+def test_without_a_stable_height_the_best_effort_is_flagged_never_a_pass():
+    diag = lambda rot: {"a": dict(slip_mm=3.0, rot_max_deg=rot)}          # noqa: E731
+    rows = {"150": [dict(offset_mm=0.0, height_mm=h, ok=True, dirs={}, diag=diag(r)) for h, r in ((10, 12.0), (12, 6.3), (14, 9.0))],
+            "210": [dict(offset_mm=0.0, height_mm=h, ok=True, dirs={}, diag=diag(r)) for h, r in ((10, 11.0), (12, 5.3), (14, 8.0))]}
+    e = entry_from_result(dict(set="s", type="pawn", piece="p", where="centre", per_yaw=rows))
+    assert e["height_mm"] == 12.0 and e["flagged"] and e["stable"] is False and "best effort" in e["reason"] and "6.3" in e["reason"]
+    rows["150"][1]["ok"] = False
+    e2 = entry_from_result(dict(set="s", type="pawn", piece="p", where="centre", per_yaw=rows))
+    assert e2["height_mm"] == 14.0 and e2["stable"] is False          # the 12 mm height loses a heading: the next best that holds everywhere
+
+
+def test_a_measured_set_name_with_a_hash_maps_to_the_measured_table_section():
+    from ik_chess.grasp_height import table_key
+    assert table_key("measured_36b2d027", 0.3) == "measured" and table_key("measured_36b2d027", 0.8) == "measured@mu0.8" and table_key("kripner", 0.3) == "kripner"

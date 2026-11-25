@@ -114,6 +114,7 @@ GENERIC_PAWN_FRAC = 0.41      # sets with no measured table entry: never above t
 
 def table_key(pset, mu):
     """Section of the measured table for a set at pad friction mu: the default 0.3 is the bare set name, other values 'set@mu0.8'."""
+    pset = "measured" if str(pset).startswith("measured_") else pset          # the team's measured set is registered under a name carrying a hash of its profiles
     return pset if mu is None or abs(float(mu) - 0.3) < 1e-6 else f"{pset}@mu{float(mu):g}"
 
 

@@ -71,19 +71,30 @@ def entry_from_result(res):
     def _cell_ok(row):
         return (row["ok"] and row_stable(row)) or bool(row.get("infeasible"))          # an infeasible heading (planner finds no collision-free pose) is neither a pass nor a fail of the grip
     ok = [all(_cell_ok(res["per_yaw"][y][k]) for y in yaws) and any(not res["per_yaw"][y][k].get("infeasible") for y in yaws) for k in range(n)]
-    run = widest_run(heights, ok)
-    if run is None:
-        return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, reason="no height in the swept window grasps, lifts and releases at every yaw", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"))
-    lo, hi = run
-    centre = 0.5 * (lo + hi)
     per_height = []          # slip and tilt per swept height (worst over yaws and directions): the table shows margins, not just pass/fail
     for k in range(n):
         ds = [d for y in yaws for d in (res["per_yaw"][y][k].get("diag") or {}).values()]
-        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), place_err_mm=max([d.get("place_err_mm") or 0.0 for d in ds] + [0.0]), place_err_mean_mm=(round(sum(d.get("place_err_mm") for d in ds if d.get("place_err_mm") is not None) / max(1, sum(1 for d in ds if d.get("place_err_mm") is not None)), 1)), spin_deg=max([d.get("spin_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
+        cells = "".join("I" if res["per_yaw"][y][k].get("infeasible") else ("o" if res["per_yaw"][y][k]["ok"] else "X") for y in yaws)          # per heading: o clean, X failed, I no reachable pose
+        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), headings=cells, slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), place_err_mm=max([d.get("place_err_mm") or 0.0 for d in ds] + [0.0]), place_err_mean_mm=(round(sum(d.get("place_err_mm") for d in ds if d.get("place_err_mm") is not None) / max(1, sum(1 for d in ds if d.get("place_err_mm") is not None)), 1)), spin_deg=max([d.get("spin_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
                                neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
+    run = widest_run(heights, ok)
+    if run is None:
+        # no height meets the stability gates at every reachable heading: report the BEST EFFORT (never a pass): among heights where every reachable heading still holds the piece physically (grasp, carry, release,
+        # neighbours undisturbed), the one with the smallest worst-case in-grasp tilt (then slip). Flagged, with the numbers, so the sim keeps a measured height instead of the old magic one.
+        holds = [k for k in range(n) if all((res["per_yaw"][y][k]["ok"] or res["per_yaw"][y][k].get("infeasible")) for y in yaws) and any(not res["per_yaw"][y][k].get("infeasible") for y in yaws)]
+        if holds:
+            k = min(holds, key=lambda k: (per_height[k]["rot_deg"], per_height[k]["slip_mm"]))
+            ph = per_height[k]
+            return dict(height_mm=round(heights[k], 2), lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, stable=False,
+                        reason=f"no height meets the gates (in-grasp tilt <= {MAX_ROT_DEG} deg, slip <= {MAX_SLIP_MM} mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt {ph['rot_deg']:.1f} deg, slip {ph['slip_mm']:.1f} mm",
+                        n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"), swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
+        return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, stable=False, reason="no swept height holds the piece at every reachable jaw heading", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
+                    swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
+    lo, hi = run
+    centre = 0.5 * (lo + hi)
     flagged = bool((hi - lo) < MIN_BAND_MM)
     reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""
-    return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, reason=reason, n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
+    return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, stable=True, reason=reason, n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
                 swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
 
 
@@ -105,18 +116,26 @@ def merge_results(results):
 
 
 
+def _registered(pset):
+    """The PIECE_SETS name of a table set: 'measured' is the team's measured profiles (calib/piece_profiles.json), registered at its absolute size under a hashed name."""
+    if pset != "measured":
+        return pset
+    from ik_chess.geometry import register_piece_profiles
+    return register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
+
+
 def needs_real_check(pset, typ, height_mm):
     """A grip whose pad (TCP minus the measured 6 mm pad offset) sits on the crown or ball head is a SIM-ONLY candidate: the sim's rounded head is a smooth lathe, the real one is not ('a rounded crown is not a grip',
     docs/NOV21.md lesson 17). It needs a real-piece check by the user (needs-robot) before it could ever be a default of the real arm; this table never reaches the real runner."""
     from ik_chess.geometry import PIECE_SETS
     from ik_chess.grasp_band import PAD_DZ_MM
-    h_mm = 1000.0 * PIECE_SETS[pset][typ]["h"]
+    h_mm = 1000.0 * PIECE_SETS[_registered(pset)][typ]["h"]
     return bool((height_mm - PAD_DZ_MM) >= CROWN_FRAC * h_mm)
 
 
 def slope_flat(pset, typ, height_mm):
     from ik_chess.grasp_height import overlap_slope, profile_samples, segment_slopes
-    pts, _ = profile_samples(pset, typ, "sim")
+    pts, _ = profile_samples(_registered(pset), typ, "sim")
     h = height_mm / 1000.0
     return bool(overlap_slope(segment_slopes(pts), h - 0.002, h + 0.002) < SLOPE_LIMIT_DEG)
 
@@ -150,7 +169,8 @@ def main(argv=None):
         table[key][res["type"]] = e
     table["_definitions"] = DEFINITIONS
     out.write_text(json.dumps(table, indent=1, sort_keys=True))
-    print(f"{out}: {sum(len(v) for v in table.values())} entries, {sum(1 for v in table.values() for e in v.values() if e['flagged'])} flagged")
+    secs = {k: v for k, v in table.items() if not k.startswith("_")}
+    print(f"{out}: {sum(len(v) for v in secs.values())} entries, {sum(1 for v in secs.values() for e in v.values() if e['flagged'])} flagged")
 
 
 if __name__ == "__main__":
