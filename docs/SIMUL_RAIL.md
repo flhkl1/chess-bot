@@ -606,6 +606,38 @@ Today no simul layout has a graveyard the carriage-fixed arm can reach: the layo
 
 **Proposed layout change (not applied; waiting for the user):** replace `tray_gap` with an explicit per-board slot list in the layout (new `Layout.graveyard_slots`: world xy of each slot, in fill order nearest the arm first, plus the spare-queen slot), generated per board by `scripts/graveyard_design.py` for the chosen station; `tray_slots(k)` returns it; the clocks move out of the slot stretch. Until that lands the #324 strict xfails stay.
 
+### Graveyard, final report for the off-centre plan (2026-11-25; the user picks the sub-choice)
+
+With stations fixed at dx -170 mm and no turntable, there are two ways to hold captured pieces. Kinematic reach only, simulation (`scripts/graveyard_options.py` dibs 6819-6826, `scripts/carriage_tray.py` dibs 6827-6834); nothing is built into the sim layout yet.
+
+**(A) Orderly slots on the table (the user's first idea): works on 2 of 8 boards.** With the clock moved out of the way (finer clock positions tried), the number of reachable table slots at the -170 mm station (16 needed: 15 captures plus a spare queen) is: row 1 #0 (60 mm) 0, #1 4-5, #2 4-5, #3 **16**; row 2 #0 (57 mm) 0, #1 0, #2 4-5, #3 **15-16**. The station side of every board is behind the arm, so a table patch beside the board is either unreachable or on the far side.
+
+**(B) A slotted tray riding on the carriage, in front of the arm (reachable from every board): 16 slots on 7 of 8 boards at the comfortable pitch.** The tray is a block of slots between the beams (width = the 110 mm channel), starting 110 mm ahead of the pan axis, floor 10 mm above the carriage plate; a slot counts only if the arm reaches it at <= 15 degrees for BOTH a pawn and a queen. Pitch = the board's widest piece base + 12 mm (comfortable) or + 4 mm (tight):
+
+| Board (piece set) | pitch +12 mm: columns x rows = slots, tray length | pitch +4 mm: slots |
+|---|---|---|
+| row 1 #0 (fide_c02, 42.8 mm bases) | 2 x 8 = **16**, 448 mm | 18 |
+| row 1 #1 (dgt_plastic_95) | 2 x 8 = **16**, 446 mm | 18 |
+| row 1 #2 (wood_war_admiral_44, 43.8 mm) | 1 x 7 = **7** (pitch 55.8 mm: only one column fits 110 mm) | 18 |
+| row 1 #3 (polyhaven_staunton, 27.7 mm) | 2 x 10 = 20 | 39 |
+| row 2 #0 (fide_c02) | 2 x 8 = **16**, 448 mm | 18 |
+| row 2 #1 (polyhaven_staunton) | 2 x 10 = 20 | 39 |
+| row 2 #2 (dgt_plastic_95) | 2 x 8 = **16** | 18 |
+| row 2 #3 (kripner, 26 mm) | 2 x 11 = 22 | 42 |
+
+- Every board meets 16 except row 1 #2 (7 at the comfortable pitch; 18 at the tight 47.8 mm pitch, 4 mm between bases: fine for a hand-placed tray, tight for a gripper that must not touch neighbours; the tray needs a slot cup per piece).
+- **Space at the +x end:** 16 slots at 55 mm pitch is 8 rows, slot centres out to about 550 mm ahead of the pan axis. For row 2 #3 (station x 1884 mm) 16 slots need only 8 x 38 mm, so the tip ends about 2300 mm, inside the 2438 mm table; the longest trays at other stations are clear of the table ends. Not checked against the cable chain, the end stops or a neighbouring board's clock.
+- **NOT checked:** collisions (tray against the arm's folded rest pose, which sits in the same space ahead of the arm; against pieces during the swing), tray mass on the carriage (small), the wrist camera's view of the slots, and the gripper's drop clearance inside a cup.
+
+**Hand-over flow for (B) (design, not implemented):** the tray rides with the carriage, so captured pieces must be handed to the opponent BEFORE the carriage hops to the next board; otherwise board 3's captures would be carried to board 4.
+1. Capture: the arm lifts the captured piece off its square and puts it in the next free tray slot (nearest to the arm first), then makes its own move.
+2. Before any hop (a carriage move to another board), if the tray is not empty: the arm goes to its rest pose (stock forward rest, relative to the base), and the robot **announces** at that board ("board N: please take the captured pieces from the tray" on the speaker or screen, and the clock light), then **waits**.
+3. Wait for the opponent to confirm: press the clock button, or the wrist camera sees all slots empty. Re-announce every 30 s. The carriage does NOT hop until the tray is confirmed empty (so no other board's pieces get mixed in).
+4. The tray is empty, the robot hops. The opponent's own captures (the robot's pieces) are lifted off by the human as in a normal game.
+The cost is one short pause per board visit that had a capture; in a simul the opponent is standing at that board for their next move anyway.
+
+**For the user to decide:** (A) orderly table slots work only on 2 of 8 boards (row 1 #3, row 2 #3) at this layout, so they cannot be the whole answer; (B) the carriage tray with the announce-and-wait hand-over works on all boards. No layout default changes until this is chosen.
+
 Caveats: kinematic reach only (no collision with pieces, the board, the clock or the carriage plate), 10 mm search grid, slots on the board's own row side only, axis-aligned grids only, the wrist camera's view not considered.
 
 ## 12. BOM (Amazon, US, plus Home Depot) for the variants
