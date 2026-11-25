@@ -99,7 +99,7 @@ def _play(kind, uci, aware, seed=4, gh_bias=0.0):
     gc.collect()                                          # a world is ~300 MB and is not freed without it (sim-tests' leak audit)
     if not ok:
         print(f"--- planner log tail ({kind} {uci} aware={aware}) ---\n" + "\n".join(l[:220] for l in logs[-30:]))
-    return dict(below=below, press_mm={k: round(v, 1) for k, v in press.items()}, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
+    return dict(lost_events=len(mos[1].piece_lost_events), below=below, press_mm={k: round(v, 1) for k, v in press.items()}, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
 
 
 @pytest.mark.parametrize("uci", ["g1f3", "d2d4", "f2f4"])        # d4 and f4 were strict xfails naming #239 until the stiffer board contact (#253): they now pass with no press depth
@@ -117,6 +117,7 @@ def test_aware_planner_seats_the_piece_on_the_surface(kind, uci):
     res, w, mos = _play(kind, uci, aware=True)
     print(f"AWARE   {kind:6s} {uci}: {res}")
     assert not res["below"], f"a piece went through the board: {res['below']}"
+    assert res["lost_events"] == 0, "PIECE_LOST fired in a run that should not drop anything"
     assert res["ok"], res["why"]
     assert res["err_mm"] < 4.0 and abs(res["dz_mm"]) < 1.5 and res["tilt"] < 10.0, res
     assert not res["touches"], res["touches"]
