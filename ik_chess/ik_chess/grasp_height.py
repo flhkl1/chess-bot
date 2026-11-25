@@ -112,6 +112,11 @@ def load_sim_table(path=None):
 GENERIC_PAWN_FRAC = 0.41      # sets with no measured table entry: never above this fraction of a pawn's height (the planner's table height is on the HEAD of a real-size pawn: #188). Interim until the profile+pad model replaces it.
 
 
+def table_key(pset, mu):
+    """Section of the measured table for a set at pad friction mu: the default 0.3 is the bare set name, other values 'set@mu0.8'."""
+    return pset if mu is None or abs(float(mu) - 0.3) < 1e-6 else f"{pset}@mu{float(mu):g}"
+
+
 def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
     """Per-type grasp heights (TCP height above the piece base, m) for a SIMULATED real-size set, chosen from its radius profile with the simulator's convention (radii at slice mid-heights). `table` is the planner's
     GRASP_H (tuned on the kripner set): its height scaled to this set is each type's PREFERRED height (the knight's collar offset removed). Types whose profile cannot give a flat band within `max_shift_mm` of the tuned height keep the table height."""
@@ -125,6 +130,9 @@ def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_d
     rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim", prefer_high=())          # PREFER_HIGH (the real king) is a real-piece finding, not for simulated sets
     out = {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}
     out.setdefault("pawn", pref["pawn"])          # no trusted flat band: a pawn must still not fall back to the table height (its head)
-    for t, e in load_sim_table().get(pset, {}).items():          # MEASURED heights win (band centres from executed grasp, lift and release sweeps)
-        out[t] = e["height_mm"] / 1000.0
+    tab = load_sim_table()
+    from .scene import jaw_mu
+    for t, e in {**tab.get(pset, {}), **tab.get(table_key(pset, jaw_mu()), {})}.items():          # MEASURED heights win (band centres from executed grasp, lift and release sweeps); a section for this pad friction overrides the mu 0.3 default
+        if e.get("height_mm") is not None:
+            out[t] = e["height_mm"] / 1000.0
     return out          # a band far from the tuned height is not trusted: that type keeps the table

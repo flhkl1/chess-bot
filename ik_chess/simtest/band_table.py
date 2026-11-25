@@ -118,6 +118,12 @@ def slope_flat(pset, typ, height_mm):
     return bool(overlap_slope(segment_slopes(pts), h - 0.002, h + 0.002) < SLOPE_LIMIT_DEG)
 
 
+def table_key(pset, mu):
+    """Table section of a (set, pad friction): the bare-PLA default mu 0.3 keeps the set name; other mu get 'set@mu0.8'. Shared with grasp_height.sim_overrides."""
+    from ik_chess.grasp_height import table_key as _k
+    return _k(pset, mu)
+
+
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
     out = Path(a[0])
@@ -134,10 +140,11 @@ def main(argv=None):
             e["sim_only_candidate"] = needs_real_check(res["set"], res["type"], e["height_mm"])
             if e["sim_only_candidate"]:
                 e["needs_robot"] = "pad on the crown/ball head: needs a real-piece check by the user before any real-arm use (docs/NOV21.md lesson 17)"
-        cur = table.setdefault(res["set"], {}).get(res["type"])
+        key = table_key(res["set"], res.get("mu"))
+        cur = table.setdefault(key, {}).get(res["type"])
         if cur is not None and cur.get("height_mm") is not None and e["height_mm"] is not None and (cur["width_mm"] or 0) <= (e["width_mm"] or 0):
             continue          # sweeps of the same type at other positions (centre / edge): keep the NARROWER window, the conservative one
-        table[res["set"]][res["type"]] = e
+        table[key][res["type"]] = e
     table["_definitions"] = DEFINITIONS
     out.write_text(json.dumps(table, indent=1, sort_keys=True))
     print(f"{out}: {sum(len(v) for v in table.values())} entries, {sum(1 for v in table.values() for e in v.values() if e['flagged'])} flagged")
