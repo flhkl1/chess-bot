@@ -39,7 +39,7 @@ if __name__ == "__main__":
     t, cmd, meas = load(sys.argv[1])
     ok = static(t, cmd)
     print(f"{sys.argv[1]}: {ok.sum()} static samples of {len(t)}")
-    tau = np.array([sag.gravity_torque(m) for m in meas[ok]])
+    tau = np.array([sag.fit_gravity_torque(m) for m in meas[ok]])
     err = (cmd - meas)[ok]
     gain = np.zeros(5)
     for j in (1, 2, 3):

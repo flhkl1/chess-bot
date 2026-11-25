@@ -235,6 +235,10 @@
   "mem": "500M",
   "est": "2m"
  },
+ "ik_chess/tests/test_perception_warnings.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
  "ik_chess/tests/test_piece_independence.py": {
   "mem": "2.0G",
   "est": "2m"
@@ -475,6 +479,10 @@
   "mem": "550M",
   "est": "1m"
  },
+ "tests/test_reader2_colour_randomise.py": {
+  "mem": "700M",
+  "est": "1m"
+ },
  "tests/test_reader2_colour_v2.py": {
   "mem": "550M",
   "est": "1m"
@@ -499,6 +507,10 @@
   "mem": "550M",
   "est": "1m"
  },
+ "tests/test_reader2_view_warnings.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
  "tests/test_record_long.py": {
   "mem": "307M",
   "est": "2m"
@@ -517,6 +529,10 @@
  },
  "tests/test_scheduler.py": {
   "mem": "307M",
+  "est": "2m"
+ },
+ "tests/test_setadapt_methods.py": {
+  "mem": "800M",
   "est": "2m"
  },
  "tests/test_shell_guard.py": {
