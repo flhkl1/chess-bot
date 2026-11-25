@@ -22,6 +22,7 @@ class Kin:
 
     def __init__(self, model, meta, k=0):
         self.m, self.meta, self.k = model, meta, k
+        self.n_res = 0
         self.d = mujoco.MjData(model)
         rb = meta["robots"][k]
         self.qa = rb["qadr"]
@@ -74,6 +75,7 @@ class Kin:
         rad = rad / max(np.linalg.norm(rad), 1e-6)
 
         def res(qq):
+            self.n_res += 1                      # #307: the unit of IK cost; the planner's search budgets count it (never the wall clock)
             pp, a, j = self.tilt_yaw(qq)
             h = np.arctan2(j[1], j[0]) - yaw_j
             h = np.arctan2(np.sin(h), np.cos(h))

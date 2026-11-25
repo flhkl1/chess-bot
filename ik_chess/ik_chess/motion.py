@@ -37,7 +37,7 @@ CLEAR_VARIANTS = (
     ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
 )
 WIDE_TOP_K = int(os.environ.get("IK_WIDE_TOP_K", "8"))      # #307: headings per tilt whose full column is planned in a wide (clearance) search; 0 = all 36
-CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "20000"))     # #167: cap on the clearance evaluations (Clearance.n_calls) spent on the variants of ONE grasp / put-down (measured 430-1900 on the 22-move replays): deterministic, the same on a loaded and an idle machine
+CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "1500000"))     # #167/#307: cap on the WORK spent on the variants of ONE grasp / put-down, checked inside every variant too (an unreachable square used to run minutes in one variant): work = IK residual evaluations (Kin.n_res, ~10 000 per second) + 20 x clearance evaluations (Clearance.n_calls); deterministic, the same on a loaded and an idle machine
 SAFETY_NET_S = 600.0              # a plan search that runs this long on the wall clock is LOGGED (never cut short: behaviour must not depend on CPU load)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
@@ -659,6 +659,18 @@ class Motion:
                 self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto, self.gh_bias, self.lean_search, self.slide_in = saved
         return ctx()
 
+    def _work(self):
+        """Planner work done so far: IK residual evaluations + 20 x clearance evaluations (deterministic counters, never the clock)."""
+        return self.kin.n_res + 20 * self.cl.n_calls
+
+    def _over_budget(self):
+        """True once the running clearance search has spent CLEAR_SEARCH_MAX_EVALS of work; checked per heading inside a variant, so one variant cannot run on for minutes (unreachable squares)."""
+        lim = getattr(self, "_cs_limit", None)
+        if lim is not None and self._work() > lim:
+            self._budget_hit = True
+            return True
+        return False
+
     def _plan_nb(self, kind, name, p):
         """Neighbour clearance (m) of a grasp / put-down plan as the MEASURE sees it: the wrist-camera housing counts as a plain minimum (HOUSING_VETO makes it only veto in the planner's own checks, so a
         grasp whose housing is 2.6 mm from a neighbour read 5 mm in the planner and 2.6 mm in the trace). -1 when there is no plan, 10 m lower for a blocked plan."""
@@ -685,28 +697,34 @@ class Motion:
             return plan
         self._in_clear_search = True
         self._col_cache = {}
-        t0, n0 = time.time(), self.cl.n_calls
+        self._budget_hit = False
+        self._cs_limit = self._work() + CLEAR_SEARCH_MAX_EVALS
+        t0, n0 = time.time(), self._work()
         tried, best, best_nb, best_lab = [dict(name="default", nb_mm=round(nb0 * 1000, 2))], plan, nb0, "default"
         try:
             for lab, knobs in CLEAR_VARIANTS:
-                if self.cl.n_calls - n0 > CLEAR_SEARCH_MAX_EVALS:
-                    tried.append(dict(name=lab, nb_mm=None, why=f"evaluation budget {CLEAR_SEARCH_MAX_EVALS} used"))
+                if self._over_budget():
+                    tried.append(dict(name=lab, nb_mm=None, why=f"work budget {CLEAR_SEARCH_MAX_EVALS} used"))
                     break
-                e0 = self.cl.n_calls
+                e0 = self._work()
                 with self._variant(dict(knobs, housing_veto=MOUNT_REACH)):
                     p = fn()
                     nb = self._plan_nb(kind, name, p)
-                tried.append(dict(name=lab, evals=self.cl.n_calls - e0, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
+                tried.append(dict(name=lab, evals=self._work() - e0, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
                 if nb > best_nb:
                     best, best_nb, best_lab = p, nb, lab
                 if best_nb >= PREF_CLEAR:
                     break
+                if self._budget_hit:
+                    tried.append(dict(name="(stopped)", nb_mm=None, why=f"work budget {CLEAR_SEARCH_MAX_EVALS} used inside '{lab}'"))
+                    break
         finally:
             self._in_clear_search = False
             self._col_cache = None
+            self._cs_limit = None
         if time.time() - t0 > SAFETY_NET_S:
             self.log(f"  WARNING clearance search ({kind} {name}) took {time.time() - t0:.0f} s of wall clock (safety net, nothing was cut short)")
-        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(best_nb * 1000, 2), evals=self.cl.n_calls - n0, search_s=round(time.time() - t0, 1), tried=tried))
+        self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(best_nb * 1000, 2), evals=self._work() - n0, search_s=round(time.time() - t0, 1), tried=tried))
         self.log(f"  clearance search ({kind} {name}): {tried[0]['nb_mm']} mm -> {best_nb*1000:.2f} mm with '{best_lab}'; tried " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in tried[1:]))
         return best
 
@@ -755,6 +773,8 @@ class Motion:
                 yaws_here = [y for _, y in ranked] + unsolved          # best grasp-pose clearance first, then the headings whose grasp pose did not solve from the seed (the column, a continuation from its top, may still solve there: lean B-wood board 2, Nh5)
             n_cols = 0
             for yaw in yaws_here:
+                if self._over_budget():
+                    break                      # #307: the work budget of the clearance search is enforced inside the variant (the best so far is returned)
                 if self.wide_search and WIDE_TOP_K and n_cols >= WIDE_TOP_K and any(c_[0] >= self.min_clear for c_ in cands):
                     break                      # the best WIDE_TOP_K columns are planned; the rest only when none of them cleared the floor (then every remaining heading is tried: the same deterministic fall-through the verify retry of #322 needs)
                 n_cols += 1
@@ -1984,6 +2004,8 @@ class Skills(Motion):
         for tilt in self.tilts:
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
+                if self._over_budget():
+                    break
                 qs = self.place_column(target_xy, yaw, tilt, self.place_top(target_xy), q_seed)
                 if qs is None:
                     continue
