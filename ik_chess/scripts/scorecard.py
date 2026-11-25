@@ -151,6 +151,7 @@ class Tap:
         self.coll, self.jl, self.min_cl, self.bad_ticks = {}, {}, defaultdict(lambda: 1.0), 0
         self.lift_dips = []                                       # per release: TCP height lost after the jaw opened, until the jaw clears the piece top
         self.n_ticks = 0
+        self.max_tcp, self.max_held_tcp = 0.0, 0.0                # highest TCP above the board over the move / while a piece is in the hand (m): the carry height (#109)
 
     def __call__(self, srv):
         k = srv.k
@@ -168,6 +169,10 @@ class Tap:
                     self.jl[(k, i, "stop")] = max(self.jl.get((k, i, "stop"), 0.0), float(abs(qc[i] - q[i])))
         self._release_lift(k, srv)
         d, m = self.d, self.m
+        z_ = float(d.site_xpos[self.rb[k]["site"]][2]) - float(self.w.L.board_top)
+        self.max_tcp = max(self.max_tcp, z_)
+        if self.mos[k].held is not None:
+            self.max_held_tcp = max(self.max_held_tcp, z_)
         for c in range(d.ncon):
             con = d.contact[c]
             if con.dist > -GATE["collision_mm"] / 1000.0:
@@ -290,7 +295,7 @@ class Tap:
     def end_ply(self):
         out = dict(collisions=[dict(cat=c, arm_body=a, other=o, depth_mm=round(v * 1000, 2)) for (c, a, o), v in sorted(self.coll.items())],
                    joint_limit=[dict(arm=k, joint=i, kind=kind, excess_deg=round(float(np.rad2deg(v)), 2)) for (k, i, kind), v in sorted(self.jl.items())],
-                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks)
+                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks, max_tcp_mm=round(self.max_tcp * 1000, 1), max_held_tcp_mm=round(self.max_held_tcp * 1000, 1))
         return out
 
 
@@ -436,7 +441,7 @@ def run_game(a):
             ply_n += 1
             row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], max_tcp_mm=st["max_tcp_mm"], max_held_tcp_mm=st["max_held_tcp_mm"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
             if i == 0:
                 cfg["wrist_geoms"] = tap.hw_info
