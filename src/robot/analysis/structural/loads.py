@@ -52,11 +52,6 @@ def build_model(arm="ext125", payload=0.06, damping=False, camera=True):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TCP_IN_GRIPPER)
             ET.SubElement(pb, "inertial", pos="0 0 0", mass=str(max(payload, 1e-6)), diaginertia="1e-7 1e-7 1e-7")
-    if os.environ.get("STRUCT_WRIST_CAMERA") == "1":        # whole wrist camera (mount + board + lens + screws, 35 g) as a point mass at the hand-eye camera centre (3, 49, -68) mm, gripper frame (#235, until pla_masses.distal_point_masses lands)
-        for b in root.iter("body"):
-            if b.get("name") == "gripper":
-                cb = ET.SubElement(b, "body", name="wrist_camera", pos="0.003 0.049 -0.068")
-                ET.SubElement(cb, "inertial", pos="0 0 0", mass="0.035", diaginertia="1e-7 1e-7 1e-7")
     m = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
     m.dof_damping[:] = 0; m.dof_frictionloss[:] = 0; m.dof_armature[:] = 0
     m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT | mujoco.mjtDisableBit.mjDSBL_LIMIT   # no self-contact / limit forces in the inverse dynamics

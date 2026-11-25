@@ -13,7 +13,7 @@ The cable is internal to the arm subtree: it does not change the shoulder torque
   STRUCT_PLA_MASSES=1 python elbow_options.py -> docs/elbow_options.json
 """
 import json, os, sys
-os.environ["STRUCT_PLA_MASSES"] = "1"; os.environ.setdefault("STRUCT_WRIST_CAMERA", "1")   # STRUCT_WRIST_CAMERA=0 reproduces the first (camera-less) table
+os.environ["STRUCT_PLA_MASSES"] = "1"      # the wrist camera is added by loads.build_model from pla_masses.distal_point_masses (#323); the first camera-less table is docs/elbow_options_nocamera.json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.argv = sys.argv[:1]
 import numpy as np, mujoco
 import common, kin, stability_whole as sw
@@ -24,7 +24,7 @@ sys.path.insert(0, str(REPO / "ik_chess/ik_chess")); import thermal             
 
 EXT = (140, 150)
 K70 = 0.35            # N/mm, CREEYA 1.2x12x70: wire formula 0.33-0.37 (spec 0.30); rate of other lengths ~ K70*52/(L-18) (coil body = L - 18 mm, pitch = wire)
-OUT = REPO / ("docs/elbow_options.json" if os.environ["STRUCT_WRIST_CAMERA"] == "1" else "docs/elbow_options_nocamera.json")
+OUT = REPO / "docs/elbow_options.json"
 
 
 def make_arm(k_sh=0.37, masses=None, payload=0.06):
