@@ -17,6 +17,7 @@ ap.add_argument("--workers", type=int, default=8)
 ap.add_argument("--lr0", type=float, required=True)
 ap.add_argument("--lrf", type=float, default=0.01)
 ap.add_argument("--warmup-epochs", type=float, default=3.0)
+ap.add_argument("--warmup-bias-lr", type=float, default=0.1)
 ap.add_argument("--close-mosaic", type=int, default=10)
 ap.add_argument("--fraction", type=float, default=1.0)
 ap.add_argument("--no-val", action="store_true")
@@ -30,5 +31,5 @@ if a.resume:
 else:
     t0 = time.time()
     YOLO(a.weights).train(data=a.data, epochs=a.epochs, imgsz=640, batch=a.batch, workers=a.workers, project=a.project, name=a.name, exist_ok=True, fraction=a.fraction, cache=False, seed=0, deterministic=False, plots=False,
-                          patience=100, save_period=-1, optimizer="AdamW", lr0=a.lr0, lrf=a.lrf, warmup_epochs=a.warmup_epochs, close_mosaic=a.close_mosaic, val=not a.no_val)
+                          patience=100, save_period=-1, optimizer="AdamW", lr0=a.lr0, lrf=a.lrf, warmup_epochs=a.warmup_epochs, warmup_bias_lr=a.warmup_bias_lr, close_mosaic=a.close_mosaic, val=not a.no_val)
     print(f"[train_det] total {time.time() - t0:.0f}s", flush=True)
