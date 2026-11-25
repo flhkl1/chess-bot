@@ -538,5 +538,13 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "tests/test_reader2_view_warnings.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_perception_warnings.py": {
+  "mem": "500M",
+  "est": "1m"
  }
 }
