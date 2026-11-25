@@ -41,7 +41,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 ## E. Cables
 
-- The elbow and wrist-flex cables need about +300 mm vs stock for the long links (arm agent). **TO CHECK:** measure the cable path with the arm folded and fully stretched before cutting or buying; leave slack at the elbow and both ends of the forearm.
+- The elbow and wrist-flex cables need the stock hop cable + at least 160 mm for the long links: see the [cable length rule](BOM.md#cable-length-rule) (derivation: `src/robot/arms/VERIFICATION.md` section 9). **TO CHECK:** measure the cable path with the arm folded and fully stretched before cutting or buying; leave slack at the elbow and both ends of the forearm.
 - Keep every cable on the other side of the rails from the spring (cables are not modelled in the clearance check): the spring plane is on the +y side, so route cables on the -y side or inside the plate window, and tie them to the plate.
 - Amazon does not sell a confirmed STS3215 cable of this length (see the shopping list in `README.md`); buy from the servo seller or crimp your own.
 
