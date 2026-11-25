@@ -57,7 +57,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 ## H. Order of operations
 
-1. Fit gauges (`0_fit_gauges`) and the wrist camera mount; check the servo pockets.
+1. Fit gauges (`0_fit_gauges`) and, if you printed it, the optional spare wrist camera mount; check the servo pockets.
 2. Print ONE long upper arm **with the spring ear** and test fit on a shoulder; measure sag.
 3. Print the other three links and the two shoulder brackets (one per arm).
 4. Assemble the follower: shoulder bracket on the pan servo, upper arm, forearm, cables, spring (arm resting leaning back, hook on the base pin first, then the arm pin).

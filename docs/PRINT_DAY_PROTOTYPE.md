@@ -17,7 +17,7 @@ Each long link needs the bed diagonal (about 247 of 256 mm), so 2 long plates is
 | 3 | `A2_upper_arm_no_gauges.3mf` | upper arm +140 (spring ear, steel-pin hole), wrist camera mount | 5 h 47 m, 189 g | 7 h 13 m, 193 g |
 | total | SAFE (3 plates) | all 8 parts | **14 h 42 m, 457 g** | 17 h 11 m, 468 g |
 
-**SAFE (above) is the recommendation:** the gauges are the only check of the XY hole compensation, which was tuned for ASA and is untested in PLA; a 0.1 mm error ruins a 7-9 h plate. **MIN (2 plates, no gauge pre-check):** `A_upper_arm.3mf` (upper arm + camera mount + both gauges, Bambu 6 h 10 m, 202 g; Orca 7 h 36 m, 207 g) and `B_forearm.3mf`. Bring a second spool: 1 kg covers the list only if nothing fails.
+**SAFE (above) is the recommendation:** the gauges are the only check of the XY hole compensation. Every project file in the kit, PLA and the earlier ASA ones, sets `xy_hole_compensation` and `xy_contour_compensation` to 0 (no tuned value or reason for "tuned for ASA" is recorded anywhere in the repo history), so a fit has never been validated in PLA; print and test the gauges first; a 0.1 mm error ruins a 7-9 h plate. **MIN (2 plates, no gauge pre-check):** `A_upper_arm.3mf` (upper arm + camera mount + both gauges, Bambu 6 h 10 m, 202 g; Orca 7 h 36 m, 207 g) and `B_forearm.3mf`. Bring a second spool: 1 kg covers the list only if nothing fails.
 Order rationale: forearm plate first (warp at the bed edge, and it carries the bracket and the C-clamp shoes: the T11 safety gate and the steel-pin boss), then the upper arm (sag, spring ear).
 
 ## 2. X1C settings (already inside the 3MFs; confirm in Bambu Studio)

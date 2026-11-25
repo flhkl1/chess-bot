@@ -5,7 +5,7 @@ The **only physical difference** is that the old upper arm and forearm are repla
 
 ## Order of operations
 
-1. **Print first** (see `PRINT_DAY.md`): fit gauges, then both links, then the wrist-camera mount (default print).
+1. **Print first** (see `PRINT_DAY.md`): fit gauges, then both links, then, optionally, the wrist-camera mount (optional spare only: the long arm reuses Jack's camera, bracket and calibration).
 2. **Dry-fit one servo** in each pocket of the new links (the gauge test should have settled this). Clean support material out of pockets and holes.
 3. **Power down and remove the cables** from the old upper arm and forearm. Keep the servos, horns and screws; write down which screw went where.
 4. **Swap the upper arm** (shoulder-lift to elbow): move the elbow servo and its horn assembly onto the new 282 mm link exactly as on the old one.
