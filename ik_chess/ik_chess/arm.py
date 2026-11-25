@@ -101,7 +101,18 @@ class Kin:
         return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
 
 
-HOME_Q = np.array([-1.7, -1.74, 0.5, 1.65, 0.0, 0.3])   # arm folded upright over its own base (self-collision-free, low holding torque)
+# Resting (parking) pose, USER RULE 2026-11-23: every arm rests like the regular SO-101 -- facing forward (pan 0), folded on its stops -- never sideways. It may hide the camera's view of the board.
+# Stock rig: calib/ik_real.json home_q_deg is [-2.9, -99.83, 89.64, -99.94, 11.8]; here pan 0, roll 0, wrist at the model's +-95 deg range. Long arms (shoulder spring post: lift >= -57 deg, scene.LIFT_LIMIT_LONG)
+# cannot fold the lift that far: LONG_REST_Q keeps pan 0 and folds as far as the post allows (chosen by scripts/find_center_home.py, ik_chess/docs/REST_POSE.md).
+STOCK_REST_Q = np.array([0.0, -1.7424, 1.5645, -1.6500, 0.0, 0.3])
+LONG_REST_Q = np.array([0.0, -0.9077, 1.4500, -1.5707, -1.2, 0.3])   # pan 0, lift 52 deg back (spring post -57), elbow 83, wrist -90 (5 deg off every stop), roll -1.2 (keeps the camera housing off the base): evaluated at 57 mm / 25 mm, no hard failure, clear chain to ready (50 mm), power-off fall touches nothing (29 mm)
+HOME_Q = STOCK_REST_Q.copy()          # the planner's parking pose: set per arm by scene.apply_joint_limits (unless HOME_FIXED: a rig's own calib home_q_deg), mutated IN PLACE
+HOME_FIXED = False
+
+
+def rest_q(long_arm: bool) -> np.ndarray:
+    """The default resting pose of an arm: stock fold, or the long arm's fold against its spring post."""
+    return (LONG_REST_Q if long_arm else STOCK_REST_Q).copy()
 
 
 class Clock:

@@ -1,3 +1,8 @@
+> **SUPERSEDED 2026-11-23 (user rule).** No arm rests sideways any more, anywhere. The resting pose of every arm is `arm.HOME_Q`: facing forward (pan 0), folded on its stops like the regular SO-101
+> (stock: lift -99.8 deg, elbow +89.6, wrist at the model's range; long arm: pan 0 with the lift at its spring post, -57 deg, see `arm.LONG_REST_Q` and the evaluation in the section below), even where it hides the
+> camera's view of the board. `world.park_q` and `world.home_q` are both that pose; the sideways imaging poses in `assets/imaging_poses.json` and the IK_HOME=center switch are no longer used by the simulator.
+> The tent poses below are kept only as the record of the old study. `tests/test_rest_pose.py` fails if any arm's rest pose is sideways.
+
 # Resting (parking) pose of the long SO-101 arms
 
 Issue [#68](https://github.com/flhkl1/chess-bot/issues/68), PR #70. Data: `ik_chess/ik_chess/assets/imaging_poses.json` (read by `imaging.lookup` and `imaging.lookup_cooldown`),
