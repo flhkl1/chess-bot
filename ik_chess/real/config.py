@@ -57,6 +57,7 @@ class Config:
     expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
     predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
     drift_warn_mm: float = -1.0            # LOG-ONLY warning when the measured high-passed deviation exceeds the servo model's prediction by this many mm for drift_warn_s. -1 = the arm's default (stock 12, others off); 0 = off. It never stops the arm.
+    lift_check: bool = True                # LOG-ONLY wrist-camera check during the lift ('lift_check' event: is the piece still between the jaws?). Never stops the arm; 0/False = off (lift_check.py)
     drift_warn_s: float = 0.5
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)

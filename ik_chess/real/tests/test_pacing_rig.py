@@ -267,7 +267,7 @@ def test_free_space_hold_on_a_real_hover_plan_converges_with_ff_and_trim_at_both
     assert abs(np.degrees(plan.traj[-1, 1] - d.history[-1][1])) < 0.5
 
 
-@pytest.mark.parametrize("case", ["a-pawn", "queen d8", "capture to tray"])
+@pytest.mark.parametrize("case", ["a-pawn", "queen d8", "capture to tray"], ids=["a-pawn", "queen-d8", "capture-to-tray"])   # ids without spaces: ci/fast_tests.txt lists single nodes, and capture-to-tray (287-897 s) runs in the heavy tier only (#304)
 def test_real_arm_release_never_dips_until_the_jaw_clears_the_piece(rig, case):
     """After a release (the jaw starts opening after a grasp) the planned TCP height must never go down until the jaw is a piece height above: no blended dip into the piece just placed (15:47 and 16:01 relocate runs:
     the old retreat dipped 7 mm and gravity added 10 mm). The team's release (slide the fixed pad 3 mm off, then straight up) must survive the merge."""
