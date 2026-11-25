@@ -2325,6 +2325,9 @@ def _press(self, xy, who):
             qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
             if qs is None:
                 continue
+            lo_, hi_ = self.srv._joint_limits()
+            if (np.asarray(qs)[:, :5] < lo_ - 0.005).any() or (np.asarray(qs)[:, :5] > hi_ + 0.005).any():
+                continue             # cb-rix3: the column's IK left a joint's range (wrist flex -1.74 vs -1.66 after a grasp at another heading): the stream check then refuses the whole move at the press; take the next heading
             upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
             cl = self.check(self.with_g(upper, closed)) if upper else 1.0
             # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
