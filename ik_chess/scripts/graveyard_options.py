@@ -135,7 +135,51 @@ def run(bi, dxm, sketch=False):
             print("GO", json.dumps(res), flush=True)
     del w; gc.collect()
 
+def sketch(bi, dxm):
+    """ASCII sketch (20 mm per character, +x to the right, the seam at the bottom for row 1 / top for row 2): the board's own row side around its station."""
+    xs, ys, reach, btn, fp, bd, L, w = maps(bi, dxm)
+    row = bd["row"]; seam = J["table"]["y1"] / 2
+    bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
+    st = bd["centre_x"] + dxm
+    x_lo, x_hi = max(0, st - 300), min(2440, st + 800)
+    y_lo, y_hi = (0, seam + 40) if row == 1 else (seam - 40, J["table"]["y1"])
+    S = 20.0
+    cols = int((x_hi - x_lo) / S); rows = int((y_hi - y_lo) / S)
+    def reach_at(x, y):
+        ix = int(round((x - 10) / 20)); iy = int(round((y - 10) / 20))
+        return 0 <= iy < reach.shape[0] and 0 <= ix < reach.shape[1] and reach[iy, ix]
+    out = []
+    for r in range(rows):
+        y = y_hi - (r + 0.5) * S if row == 1 else y_lo + (r + 0.5) * S
+        line = ""
+        for c in range(cols):
+            x = x_lo + (c + 0.5) * S
+            ch = "+" if reach_at(x, y) else " "
+            free = True
+            for b in bds:
+                if b["x_left"] <= x <= b["x_right"] and min(b["y_near"], b["y_far"]) <= y <= max(b["y_near"], b["y_far"]):
+                    ch = ("b" if reach_at(x, y) else "B") if b is bds[bi] else "X"; free = False
+            for k in J["clocks"]:
+                if abs(x - k["x"]) <= k["size_mm"][0] / 2 and abs(y - k["y"]) <= k["size_mm"][1] / 2:
+                    ch = "C" if k["board"] == f"row{row}_{bd['index']}" else "c"; free = False
+            for bm in J["beams"]:
+                if bm["y0"] - 8 <= y <= bm["y1"] + 8 or (554.6 <= y <= 664.6):
+                    ch = "="; free = False
+            if abs(y - seam) < S / 2 and abs(x - st) < S:
+                ch = "A"
+            line += ch
+        out.append(line)
+    print("GSK", f"board {bi} (row {row} #{bd['index']}, {bd['square_mm']} mm squares) at station x = {st:.0f} mm (dx {dxm:+.0f}); x {x_lo:.0f}..{x_hi:.0f} mm, {S:.0f} mm per char; seam = bottom/top edge")
+    print("GSK", "legend: A arm base  b/B own board square reachable/unreachable  X other board  C/c own/other clock  = beams and channel  + free table cell the arm can reach (graveyard candidate)  blank = free but unreachable")
+    for l in out:
+        print("GSK", l)
+    del w; gc.collect()
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["sketch"]:
+        sketch(int(sys.argv[2]), float(sys.argv[3]))
+        sys.exit(0)
     for bi in [int(a) for a in sys.argv[1:] if a.isdigit()] or range(8):
         for dxm in (SUG[bi], 0.0):
             run(bi, dxm)
