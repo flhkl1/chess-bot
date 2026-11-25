@@ -93,3 +93,4 @@ def add(spec, gripper="gripper"):
         c = b.add_body(name=name, pos=list(p))
         c.mass, c.inertia = mass, [1e-5, 1e-5, 1e-5]
         c.explicitinertial = 1
+        c.ipos = [0.0, 0.0, 0.0]            # COM at the body origin (MjSpec otherwise leaves ipos equal to pos: mass at twice the offset)

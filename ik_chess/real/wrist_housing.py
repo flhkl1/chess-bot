@@ -75,9 +75,17 @@ def contact_geoms(hand_eye, spec) -> tuple:
     return tuple(out)
 
 
-# ESTIMATE, not a measurement (nobody has weighed Jack's camera, L-bracket and housing; the repo's official hex-nut mount + module is 14 g + 15 g = 29 g, src/robot/wrist_hw.py): 35 g at the hand-eye camera centre
-# (3, 49, -68) mm in the gripper frame, i.e. 49 mm off the roll axis. Override with `mass_g` in setup.wrist_housing once it is weighed.
-WRIST_HOUSING_MASS_G = 35.0
+# The camera + plate/tab + screws + cable stub mass is hardware/so101_extended_print/masses_pla.json "wrist_camera" (ESTIMATE, not weighed: 35 g, of which the kit's printed mount is 12.3 g), the ONE source of
+# truth, also read by src/robot/arms/pla_masses.wrist_camera_mass_kg. Placed at the hand-eye camera centre, 49 mm off the roll axis. Override with `mass_g` in setup.wrist_housing for one rig.
+_MASSES_JSON = Path(__file__).resolve().parents[2] / "hardware" / "so101_extended_print" / "masses_pla.json"
+
+
+def _camera_mass_g() -> float:
+    c = json.loads(_MASSES_JSON.read_text())["wrist_camera"]
+    return float(c["measured_g"] if c.get("measured_g") is not None else c["total_g"])
+
+
+WRIST_HOUSING_MASS_G = _camera_mass_g()
 
 
 def housing_mass(hand_eye, spec):
@@ -86,4 +94,4 @@ def housing_mass(hand_eye, spec):
     if not spec or not p.exists():
         return ()
     c = np.asarray(json.loads(p.read_text())["T_gripper_cam"], float)[:3, 3]
-    return (float(spec.get("mass_g", WRIST_HOUSING_MASS_G)) / 1000.0, tuple(round(float(v), 6) for v in c))
+    return (float(spec.get("mass_g", _camera_mass_g())) / 1000.0, tuple(round(float(v), 6) for v in c))
