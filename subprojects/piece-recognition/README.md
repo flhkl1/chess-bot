@@ -3,10 +3,16 @@
 **Goal:** from the robot's cameras, know what stands on each of the 64 squares (empty, or which piece of which
 colour), reliably enough to play a whole game without a person correcting the robot.
 
-**Status:** a first synthetic-data pipeline exists and is measured zero-shot on real photos (section "Synthetic-data pipeline" below). Owner: TBD. Tracking issue and task list:
+**Status (2026-11-22):** the synthetic-data pipeline below is SUPERSEDED (user scrapped synthetic data); work is now a real-data-only calibrated walk-up reader, PR #173, `src/pieces/reader2/`. Historical: a first synthetic-data pipeline was measured zero-shot on real photos (section below). Owner: TBD. Tracking issue and task list:
 [#9](https://github.com/flhkl1/chess-bot/issues/9). Issues carry the `piece-recognition` label.
 
-## Synthetic-data pipeline (built 2026-11-09, `src/pieces/`)
+## SUPERSEDED: Synthetic-data pipeline (built 2026-11-09, `src/pieces/`)
+
+> **SUPERSEDED 2026-11-22.** The user scrapped synthetic data (renders, TripoSR meshes, synthetic-only training).
+> New direction: **real photos only**, a reader that can "walk up to any board and figure it out" with no legality or
+> game-state priors, calibrated per-square probabilities, the wrist camera as a probe, measured on held-out real images
+> (our rig in bad lighting, random and illegal positions). See issue #9 and PR `percep-model`. The text below is kept as a
+> record of what was built and measured; do not build on it.
 
 Goal of this part: recognise ANY board and ANY piece set (any colours, any shapes) without training on real photos of
 it. Research notes with links: [survey.md](survey.md). Measured numbers: `RESULTS.md` entries of 2026-11-09/10.
