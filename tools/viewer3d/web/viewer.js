@@ -274,7 +274,7 @@ function setScene(mode) {
     setCarriage(+$('car_x').value); simView();
   } else if (mode === 'board') {
     bscene.mount.add(root); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); grid.visible = false;
-    controls.target.copy(bscene.focus); camera.position.copy(bscene.focus).add(new THREE.Vector3(0.5, 0.55, 0.55)); controls.update();
+    controls.target.copy(bscene.focus); camera.position.copy(bscene.focus).add(new THREE.Vector3(0.95, 0.85, 0.95)); controls.update();
   } else {
     scene.add(root); root.rotation.set(-Math.PI / 2, 0, 0); root.position.set(0, 0, 0); grid.visible = $('showgrid').checked; fitCamera('iso');
   }

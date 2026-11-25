@@ -168,7 +168,12 @@ def test_publish_build_has_only_json_and_js_meshes(exported, tmp_path):
 def test_trajectories_listed(exported):
     out, sc = exported
     ids = {t["id"] for t in sc["trajectories"]}
-    assert "carriage_traverse" in ids
+    assert {"carriage_traverse", "e7e5_long57"} <= ids
+    e = json.loads((out / "traj" / "e7e5_long57.traj.json").read_text())
+    assert e["result"]["ok"] and e["result"]["uci"] == "e7e5" and e["arm"] == "ext:140,150"
+    assert len(e["pieces"]) >= 32 and len(e["scenery"]) > 70 and e["buttons"]["depth"]
+    q = np.array(e["q"])
+    assert np.abs(np.diff(q, axis=0)).max() < 0.2, "joint stream must be continuous (no frame jumps)"
     for t in sc["trajectories"]:
         d = json.loads((out / t["file"]).read_text())
         assert d["n"] == len(d["q"]) and len(d["q"][0]) == 6

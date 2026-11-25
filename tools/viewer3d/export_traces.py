@@ -47,7 +47,7 @@ def convert(npz: Path, tid: str, title: str, note: str = "", meta_json: Path | N
     qadr = [int(x) for x in rb["qadr"]]
     names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, b) or "" for b in range(model.nbody)]
     prefix = rb["prefix"]
-    arm_bodies = {b for b in range(model.nbody) if names[b].startswith(prefix)} | {0}
+    arm_bodies = {b for b in range(model.nbody) if names[b].startswith(prefix)}
     # arm base pose (world)
     bid = model.body(prefix + "base").id
     Rm = d.xmat[bid].reshape(3, 3)
@@ -74,17 +74,24 @@ def convert(npz: Path, tid: str, title: str, note: str = "", meta_json: Path | N
         btn[nm] = dict(body=names[int(model.jnt_bodyid[j.id])], axis=r(model.jnt_axis[j.id], 4), qadr=int(model.jnt_qposadr[j.id]))
     moving = {v["body"] for v in btn.values()}
     # static scenery as world primitives (everything that is not the arm, a piece or a button)
-    GT = {mujoco.mjtGeom.mjGEOM_SPHERE: "sphere", mujoco.mjtGeom.mjGEOM_CAPSULE: "capsule", mujoco.mjtGeom.mjGEOM_CYLINDER: "cylinder", mujoco.mjtGeom.mjGEOM_BOX: "box"}
+    GT = {int(k): v for k, v in {mujoco.mjtGeom.mjGEOM_SPHERE: "sphere", mujoco.mjtGeom.mjGEOM_CAPSULE: "capsule", mujoco.mjtGeom.mjGEOM_CYLINDER: "cylinder", mujoco.mjtGeom.mjGEOM_BOX: "box"}.items()}
     scen = []
     for g in range(model.ngeom):
         b = int(model.geom_bodyid[g])
         if b in arm_bodies or names[b] in pieces or model.geom_group[g] == 3 or model.geom_rgba[g][3] == 0:
             continue
-        t = GT.get(model.geom_type[g])
+        t = GT.get(int(model.geom_type[g]))
         if t is None:
+            continue
+        gname = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
+        if gname.startswith(("ck_", "clock_lcd", "frame_top")):      # clock digits and the textured frame plate: textures are not carried over
             continue
         mat = model.geom_matid[g]
         rgba = model.mat_rgba[mat] if mat >= 0 else model.geom_rgba[g]
+        mq = re.fullmatch(r"sq_([a-h])([1-8])", gname)
+        if mq:                                                        # square colours: the scene style's light / dark (a1 is dark)
+            st = scene.STYLES[meta["style"]]
+            rgba = st["dark"] if (ord(mq.group(1)) - 97 + int(mq.group(2)) - 1) % 2 == 0 else st["light"]
         e = dict(type=t, size=r(model.geom_size[g], 5), rgba=r(rgba, 3), name=mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) or "")
         if names[b] in moving:                       # button: pose in its body frame (the viewer slides the body)
             e.update(body=names[b], pos=r(model.geom_pos[g], 5), quat=r(model.geom_quat[g], 6))
