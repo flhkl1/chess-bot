@@ -135,6 +135,50 @@ def test_sag_compensation_removes_the_measured_hover_sag(rig, run, max_resid_mm)
     assert np.abs(dz - pred).max() < max_resid_mm, f"residual after compensation up to {np.abs(dz - pred).max():.1f} mm"
 
 
+def _camera_body(tw):
+    import mujoco
+    m = tw.w.m
+    ids = [i for i in range(m.nbody) if "wristmount_mass" in (mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, i) or "")]
+    return ids[0] if ids else None
+
+
+def test_sag_lag_does_not_change_when_the_twin_camera_mass_changes(rig):
+    """#314: the sag gains are a FIT, made against a gravity-torque model with a stated camera mass (Config.sag_fit_camera_kg). The twin's own camera mass (35 g estimate, bfaae43c) is a different
+    quantity; when it was added the committed gains silently went stale and the hover test went red (predicted sag -10.7 mm against -7.4 mm measured). The lag must follow the fit's model, not the twin's."""
+    import mujoco
+    _, tw, _, _ = rig
+    b = _camera_body(tw)
+    assert b is not None, "the nov21 twin has no wrist camera mass body"
+    q = np.array(tw.sag.rb["qadr"][:5], int)
+    q5 = np.radians([0.0, -30.0, 40.0, 60.0, 0.0])
+    m0 = float(tw.w.m.body_mass[b]); lag0 = tw.sag.lag(q5).copy(); g0 = tw.sag.gravity_torque(q5).copy()
+    try:
+        tw.w.m.body_mass[b] = 3 * m0; mujoco.mj_setConst(tw.w.m, tw.sag.d)
+        lag1 = tw.sag.lag(q5); g1 = tw.sag.gravity_torque(q5)
+    finally:
+        tw.w.m.body_mass[b] = m0; mujoco.mj_setConst(tw.w.m, tw.sag.d)
+    assert np.abs(g1 - g0).max() > 0.01, "the gravity torque (load / lag predictors) must still see the camera"
+    assert np.allclose(lag1, lag0, atol=1e-9), "the sag lag moved with the twin's camera mass: the fitted gains no longer match the model they were fitted on"
+
+
+def test_the_committed_sag_gains_are_the_fit_of_the_sag_model():
+    """#314: refit the lift / elbow gains on the fit run (the same regression as scripts/nov21_sag_fit.py) with the sag model as the runner builds it and compare with calib/ik_real.json."""
+    import json, sys
+    run = "20261121_134027"
+    if not (ROOT / "runs" / run / "joints.jsonl").exists():
+        pytest.skip(f"needs runs/{run}/joints.jsonl")
+    sys.path.insert(0, str(ROOT / "ik_chess" / "scripts"))
+    from nov21_sag_fit import load, static
+    cfg = Config.load(str(ROOT / "calib" / "ik_real.json")); cfg.setup = dict(cfg.setup)
+    cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json"); cfg.board_model = str(ROOT / "calib" / "board_model.json")
+    tw = Session(cfg, load_model(cfg.board_model), DRY, out=lambda *a, **k: None).twin
+    t, cmd, meas = load(run); ok = static(t, cmd)
+    tau = np.array([tw.sag.fit_gravity_torque(m) for m in meas[ok]]); err = (cmd - meas)[ok]
+    for j in (1, 2):
+        g = float((tau[:, j] * err[:, j]).sum() / (tau[:, j] ** 2).sum())
+        assert abs(g - cfg.sag_gain_rad_per_nm[j]) < 0.03 * abs(g), f"joint {j}: refit gain {g:.5f} vs committed {cfg.sag_gain_rad_per_nm[j]:.5f}"
+
+
 @pytest.mark.parametrize("height_mm", [35, 25, 15])
 def test_low_hover_has_no_corner_dip_and_no_wrist_spin(rig, height_mm):
     """The team's two low-hover planner bugs (a37f0e53): (1) a sharp corner at hover height made the smoothed path dip ~18 mm (25 mm hover went to 5.8 mm); (2) a 180 deg roll on a 15 mm move bulged the joint path
@@ -223,7 +267,7 @@ def test_free_space_hold_on_a_real_hover_plan_converges_with_ff_and_trim_at_both
     assert abs(np.degrees(plan.traj[-1, 1] - d.history[-1][1])) < 0.5
 
 
-@pytest.mark.parametrize("case", ["a-pawn", "queen d8", "capture to tray"])
+@pytest.mark.parametrize("case", ["a-pawn", "queen d8", "capture to tray"], ids=["a-pawn", "queen-d8", "capture-to-tray"])   # ids without spaces: ci/fast_tests.txt lists single nodes, and capture-to-tray (287-897 s) runs in the heavy tier only (#304)
 def test_real_arm_release_never_dips_until_the_jaw_clears_the_piece(rig, case):
     """After a release (the jaw starts opening after a grasp) the planned TCP height must never go down until the jaw is a piece height above: no blended dip into the piece just placed (15:47 and 16:01 relocate runs:
     the old retreat dipped 7 mm and gravity added 10 mm). The team's release (slide the fixed pad 3 mm off, then straight up) must survive the merge."""

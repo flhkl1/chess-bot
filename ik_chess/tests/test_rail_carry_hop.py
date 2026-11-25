@@ -89,8 +89,6 @@ def test_held_piece_slip_and_tilt_at_the_servo_limits_stay_under_the_carry_limit
     assert rec["rot"] <= MAX_GRASP_ROT_DEG, (rec, LIMITS_FROM)         # in-grasp rotation, NOT the world tilt (which includes the planner's approach tilt)
 
 
-@pytest.mark.xfail(strict=True, reason="#260: at the default IK_NOSLIP=0 MuJoCo's soft-contact creep lets a held knight slide out in about 4 s (102 mm slip, 98 deg tilt at constant carriage speed); "
-                                       "a STATIONARY 19 s hold does the same (18.5 mm, jump at 19 s) while IK_NOSLIP=5 holds 0.0 mm for 19 s. Remove this xfail when #260 makes noslip the default.")
 def test_held_piece_survives_the_servo_hop_at_the_default_contact_model():
     rec, mass = hop_with_held_knight(0.4, 0.07)
     assert rec["held"] and rec["slip"] <= MAX_SLIP_MM and rec["rot"] <= MAX_GRASP_ROT_DEG, rec
