@@ -33,6 +33,8 @@ TCP_IN_GRIPPER = "-0.0079 -0.000218121 -0.0981274"
 def model_with_payload(arm: str, payload_kg: float):
     root = ET.fromstring((ARMS / f"so101_{arm}.xml").read_text())
     root.find("compiler").set("meshdir", str(ARMS / "assets"))
+    import pla_masses                                   # the follower's wrist camera: the one source (pla_masses.distal_point_masses)
+    pla_masses.add_distal_point_masses(root)
     for b in root.iter("body"):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TCP_IN_GRIPPER)
