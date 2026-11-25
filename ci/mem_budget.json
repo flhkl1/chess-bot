@@ -550,7 +550,6 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
-<<<<<<< HEAD
  },
  "ik_chess/real/tests/test_pad_friction.py": {
   "mem": "1.1G",
@@ -563,7 +562,5 @@
  "ik_chess/tests/test_grip_creep.py": {
   "mem": "1.5G",
   "est": "7m"
-=======
->>>>>>> origin/noslip-default
  }
 }
