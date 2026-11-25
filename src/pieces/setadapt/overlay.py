@@ -23,7 +23,15 @@ def homography(corners):
     return cv2.getPerspectiveTransform(src, np.float32(corners).reshape(4, 2))
 
 
-def draw(im, corners, fen=None, thick=1):
+def corners_from_centres(c):
+    """c: the base centres of the four corner-square pieces in order a1,h1,h8,a8 -> outer board corners (perspective-consistent)."""
+    src = np.float32([[0.5, 0.5], [7.5, 0.5], [7.5, 7.5], [0.5, 7.5]])
+    H = cv2.getPerspectiveTransform(src, np.float32(c).reshape(4, 2))
+    pts = np.float32([[0, 0], [8, 0], [8, 8], [0, 8]]).reshape(-1, 1, 2)
+    return cv2.perspectiveTransform(pts, H).reshape(4, 2)
+
+
+def draw(im, corners, fen=None, thick=1, names=False):
     H = homography(corners)
     P = lambda x, y: tuple(int(v) for v in (H @ np.array([x, y, 1.0]))[:2] / (H @ np.array([x, y, 1.0]))[2])
     for i in range(9):
@@ -31,6 +39,10 @@ def draw(im, corners, fen=None, thick=1):
         cv2.line(im, P(0, i), P(8, i), (0, 255, 0), thick)
     for name, (x, y) in {"a1": (0.5, 0.5), "h1": (7.5, 0.5), "h8": (7.5, 7.5), "a8": (0.5, 7.5)}.items():
         cv2.putText(im, name, P(x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 255), 2)
+    if names:
+        for sq in range(64):
+            x, y = P(sq % 8 + 0.5, sq // 8 + 0.5)
+            cv2.putText(im, "abcdefgh"[sq % 8] + str(sq // 8 + 1), (x - 14, y + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 255), 1)
     if fen:
         lab = fen_to_labels(fen)
         for s, l in enumerate(lab):
@@ -47,12 +59,16 @@ def draw(im, corners, fen=None, thick=1):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("img"); ap.add_argument("out")
-    ap.add_argument("--corners", required=True); ap.add_argument("--fen", default=None)
-    ap.add_argument("--crop", default=None); ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--corners", default=None); ap.add_argument("--centres", default=None, help="base centres of the a1,h1,h8,a8 corner pieces"); ap.add_argument("--fen", default=None)
+    ap.add_argument("--names", action="store_true"); ap.add_argument("--crop", default=None); ap.add_argument("--scale", type=float, default=1.0)
     a = ap.parse_args()
     im = cv2.imread(a.img)
-    c = np.array([float(v) for v in a.corners.split(",")]).reshape(4, 2)
-    im = draw(im, c, a.fen, 2)
+    if a.centres:
+        c = corners_from_centres(np.array([float(v) for v in a.centres.split(",")]).reshape(4, 2))
+        print("corners", ",".join(f"{v:.0f}" for v in c.ravel()))
+    else:
+        c = np.array([float(v) for v in a.corners.split(",")]).reshape(4, 2)
+    im = draw(im, c, a.fen, 1, a.names)
     if a.crop:
         x0, y0, x1, y1 = (int(v) for v in a.crop.split(","))
         im = im[y0:y1, x0:x1]

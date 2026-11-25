@@ -1,0 +1,97 @@
+{
+ "note": "draft 2026-11-24, UNCONFIRMED. corners a1,h1,h8,a8 in image px. labels as FEN placement (a8 first) or None when not drafted.",
+ "5": {
+  "role": "start",
+  "set": "B",
+  "white": "white stems",
+  "corners": [
+   [
+    197,
+    255
+   ],
+   [
+    545,
+    508
+   ],
+   [
+    1286,
+    320
+   ],
+   [
+    790,
+    100
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+ },
+ "6": {
+  "role": "query",
+  "set": "B",
+  "corners": [
+   [
+    659,
+    1000
+   ],
+   [
+    1092,
+    887
+   ],
+   [
+    731,
+    774
+   ],
+   [
+    318,
+    860
+   ]
+  ],
+  "fen": null
+ },
+ "7": {
+  "role": "start",
+  "set": "C",
+  "white": "silver (assumed)",
+  "corners": [
+   [
+    770,
+    469
+   ],
+   [
+    1314,
+    281
+   ],
+   [
+    745,
+    161
+   ],
+   [
+    217,
+    266
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBKQBNR"
+ },
+ "8": {
+  "role": "query",
+  "set": "C",
+  "corners": [
+   [
+    440,
+    262
+   ],
+   [
+    150,
+    735
+   ],
+   [
+    1335,
+    780
+   ],
+   [
+    1175,
+    300
+   ]
+  ],
+  "fen": null
+ }
+}
