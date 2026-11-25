@@ -87,10 +87,9 @@ def fresh_twin():
     return _build_twin()
 
 
+@pytest.mark.xfail(strict=True, reason="#330: the planner is deterministic code, yet the +2 mm e7 plan differs by 1e-4 rad between a twin's first plan and its later plans (stream sums 331.8788 fresh / 331.8795 after another plan / 331.8796 planned again, same ok, 546 ticks; jobs 6813, 6873), and on #307's head d0fa0bf5 the outcome flips (first plan 'jaw closed on nothing', second ok, job 6814): some state survives a plan. Contact grasps amplify it. Strict: this must flip to pass when the carried state is found and removed")
 def test_a_plan_does_not_depend_on_the_plans_before_it_on_the_same_twin(fresh_twin):
-    """#330: the +2 mm e7 plan after another plan, after a FAILED plan (the tight pair), and on a fresh twin all give the same outcome and the same joint stream to 1e-3 rad (the streams differ
-    at the 1e-4 level between a twin's first and later plans: solver warm start; debug jobs 6813 / 6873). On #307's head the second plan of a twin differed from its first (first failed,
-    second succeeded): that head's own determinism gap, tracked on #330 / #307."""
+    """#330: the +2 mm e7 plan after another plan, and after a FAILED plan (the tight pair), equals the plan on a fresh twin: same outcome and the same joint stream under numpy's default allclose."""
     other, failed = _build_twin(), _build_twin()
     b = chess.Board()
     b.push_uci("e2e4")
@@ -102,7 +101,7 @@ def test_a_plan_does_not_depend_on_the_plans_before_it_on_the_same_twin(fresh_tw
     ref = fresh_twin.plan_move(b, mv, fresh_twin.ready_q(), plus2(fresh_twin))
     for t in (other, failed):
         p = t.plan_move(b, mv, t.ready_q(), plus2(t))
-        assert (p.ok, p.why) == (ref.ok, ref.why) and p.traj.shape == ref.traj.shape and np.allclose(p.traj, ref.traj, atol=1e-3)
+        assert (p.ok, p.why) == (ref.ok, ref.why) and p.traj.shape == ref.traj.shape and np.allclose(p.traj, ref.traj)
 
 
 def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
