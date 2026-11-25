@@ -35,6 +35,10 @@ CLEAR_VARIANTS = (
     ("jaws 4 mm wider than the piece", dict(wide=True, open_extra=0.004)),
     ("jaws 4 mm + 5 deg grid", dict(wide=True, open_extra=0.004, yaw_deg=5.0)),
     ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
+    # #232 follow-up (user 2026-11-25: "keep the margin, add a warning, fix the path"): the descent between neighbours. A leaning or horizontal
+    # approach (the castling rook's search) passes the neighbours' crowns diagonally. Grasp-only: a put-down has none of these.
+    ("leaning approach (+-45 deg search)", dict(wide=True, lean_search=True, grasp_only=True)),
+    ("horizontal slide-in beside the piece", dict(wide=True, slide_in=True, grasp_only=True)),
 )
 CLEAR_SEARCH_BUDGET_S = 120.0     # wall-clock cap on the variants of ONE grasp / put-down (planning only; nothing moves)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
@@ -634,8 +638,14 @@ class Motion:
 
         @contextlib.contextmanager
         def ctx():
-            saved = (self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto)
+            saved = (self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto, self.gh_bias, self.lean_search, self.slide_in)
             self.wide_search = knobs.get("wide", False)
+            if "gh_bias" in knobs:
+                self.gh_bias = self.gh_bias + knobs["gh_bias"]
+            if "lean_search" in knobs:
+                self.lean_search = knobs["lean_search"]
+            if "slide_in" in knobs:
+                self.slide_in = knobs["slide_in"]
             if "yaw_deg" in knobs:
                 self.yaw_offset = self.yaw_offset + float(np.deg2rad(knobs["yaw_deg"]))
             if "open_extra" in knobs:
@@ -645,7 +655,7 @@ class Motion:
             try:
                 yield
             finally:
-                self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto = saved
+                self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto, self.gh_bias, self.lean_search, self.slide_in = saved
         return ctx()
 
     def _plan_nb(self, kind, name, p):
@@ -677,6 +687,8 @@ class Motion:
         tried, best, best_nb, best_lab = [dict(name="default", nb_mm=round(nb0 * 1000, 2))], plan, nb0, "default"
         try:
             for lab, knobs in CLEAR_VARIANTS:
+                if kind == "place" and knobs.get("grasp_only"):
+                    continue
                 if time.time() - t0 > CLEAR_SEARCH_BUDGET_S:
                     tried.append(dict(name=lab, nb_mm=None, why="search budget used"))
                     break
