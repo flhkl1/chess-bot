@@ -106,8 +106,8 @@ def run(bi, dxm, sketch=False):
             outside = ~((xx[None, :] > edge[0] + rad) & (xx[None, :] < edge[1] - rad) & (yy[:, None] > edge[2] + rad) & (yy[:, None] < edge[3] - rad))
             base_valid = reach_full & ~occ & ~outside & side
             best = (-1, None)
-            for cx in np.arange(60.0, edge[1] - cw / 2, 40.0):
-                for cy in np.arange(edge[2] + ch / 2, edge[3] - ch / 2, 40.0):
+            for cx in sorted(set(list(np.arange(60.0, edge[1] - cw / 2, 10.0)) + [own_clock['x']])):
+                for cy in sorted(set(list(np.arange(edge[2] + ch / 2, edge[3] - ch / 2, 20.0)) + [own_clock['y']])):
                     if (row == 1 and cy > seam) or (row == 2 and cy < seam):
                         continue
                     by = cy + s_btn
