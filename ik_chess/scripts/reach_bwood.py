@@ -41,6 +41,18 @@ def button_reachable(w, L, dx=0.0):
     return False
 
 
+def button_reachable_xy(w, L, xy_m):
+    """Can the closed gripper press a button at world xy (m, already shifted into the base's frame) from the station? (vertical approach, <= 15 deg)"""
+    kin = w.kins[0]
+    for t in (0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0):
+        for yaw in (0.0, np.pi / 2, np.pi, -np.pi / 2):
+            for sd in SEEDS:
+                q, e, te, he = kin.solve([xy_m[0], xy_m[1], L.button_top - 0.003], yaw, t, sd, iters=60)
+                if e < 1e-3 and te < 2.0 and abs(he) < 0.05:
+                    return True
+    return False
+
+
 def reach(w, L, dx=0.0, dy=0.0):
     """Unreachable squares with the carriage dx along the rail from the board centre (targets shift by -dx along x) and the board dy further along world y."""
     kin = w.kins[0]
