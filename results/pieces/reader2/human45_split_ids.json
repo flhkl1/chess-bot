@@ -1,0 +1,136 @@
+{
+ "rule": "human45_split.py: groups=src|video(author/dataset/title), rng default_rng(0) permutation of sorted groups, first half fit",
+ "fit": [
+  "images/cc_photos/commons_fccf83c3c88b.jpg",
+  "images/cc_photos/commons_cf6e2f7fd474.jpg",
+  "images/cc_photos/commons_cb7cfb066ffb.jpg",
+  "images/cc_photos/commons_2eb36e9b9483.jpg",
+  "images/cc_photos/commons_597c5b029f4d.jpg",
+  "images/cc_photos/commons_b16a8d96d81f.jpg",
+  "images/cc_photos/commons_8cbe8b5b64f5.jpg",
+  "images/cc_photos/commons_3f9218fa1767.jpg",
+  "images/cc_photos/commons_4593980e4f86.jpg",
+  "images/cc_photos/commons_cfd3e1ca253b.jpg",
+  "images/lerobot_hf/dopaul__1500_chess_moves/context__ep0000_0.25.jpg",
+  "images/lerobot_hf/Nfiniteai__so_arm_100_pick_and_place_chess_500/chunk-000__ep0249_0.75.jpg",
+  "images/lerobot_hf/Zobser__on_board_chess_play_vla_v1/board__ep0000_0.5.jpg",
+  "images/lerobot_hf/vibhurajeev__chess_pick_20260830_161214/top__ep0002_last.jpg",
+  "images/lerobot_hf/dopaul__eval_1500_chess_moves_diffusion_100k/context__ep0001_first.jpg",
+  "images/lerobot_hf/dopaul__1500_chess_moves/context__ep0000_last.jpg",
+  "images/lerobot_hf/zacapa__SO101_chess_test3/Webcam__ep0002_last.jpg"
+ ],
+ "held_out": [
+  {
+   "id": "images/cc_photos/commons_9cd93e084397.jpg",
+   "seen_by_percep_model": true
+  },
+  {
+   "id": "images/cc_photos/commons_61638c17cf0b.jpg",
+   "seen_by_percep_model": true
+  },
+  {
+   "id": "images/cc_photos/commons_b44d4d6e2c44.jpg",
+   "seen_by_percep_model": true
+  },
+  {
+   "id": "images/cc_photos/commons_596cb655cb31.jpg",
+   "seen_by_percep_model": true
+  },
+  {
+   "id": "images/cc_photos/commons_2e8984513023.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/cc_photos/commons_ec36a31a0e9e.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/cc_photos/commons_6b1922b083b2.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/cc_photos/commons_beae34492ee1.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/cc_photos/openverse_d5f0a2871106.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/cc_photos/commons_14857f848a12.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_121.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_120.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_1.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_2.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_3.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_147.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_144.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_157.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_158.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_156.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_151.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lacrosse_chessvision/nlc_train_133.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lerobot_hf/zacapa__SO101_chess_test2_5/overhead__ep0000_0.75.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lerobot_hf/Zobser__on_board_chess_play/board__ep0007_0.5.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lerobot_hf/Cornito__so101_chess17/phone__ep0094_first.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lerobot_hf/Cornito__so101_chess3/phone__ep0001_last.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lerobot_hf/tms-gvd__chess-game12-white/top__ep0000_0.75.jpg",
+   "seen_by_percep_model": false
+  },
+  {
+   "id": "images/lerobot_hf/gsethia08__part4-set_up_clean_up_chessboard/observation.camera.ego__ep0017_last.jpg",
+   "seen_by_percep_model": false
+  }
+ ]
+}

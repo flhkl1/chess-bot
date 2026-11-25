@@ -28,6 +28,7 @@ GAMES = {   # (human, robot) SAN pairs; the robot is Black
 }
 cfg = Config.load(str(tree / "calib" / "ik_real.json"))
 cfg.setup = dict(cfg.setup)
+CLR_SEARCH = os.environ.get("CLR_SEARCH") != "0"       # CLR_SEARCH=0: the BEFORE numbers of #232 (no clearance search)
 cfg.setup["piece_profiles"] = str(tree / "calib" / "piece_profiles.json")
 if os.environ.get("IK_HOUSING_BOX_MM"):        # what-if geometry for the wrist camera housing box (camera axes, mm): x0,x1,y0,y1,z0,z1 (default: calib/ik_real.json setup.wrist_housing.box_cam_mm)
     cfg.setup["wrist_housing"] = dict(cfg.setup["wrist_housing"], box_cam_mm=[float(v) for v in os.environ["IK_HOUSING_BOX_MM"].split(",")])
@@ -35,6 +36,10 @@ if cfg.hand_eye and not Path(cfg.hand_eye).exists():
     cfg.hand_eye = str(tree / "calib" / "wrist_hand_eye.json")
 s = Session(cfg, load_model(str(tree / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None, sleep=lambda x: None)
 tw = s.twin
+tw.mo.clear_search = CLR_SEARCH
+if os.environ.get("CLR_HOUSING") == "1":                # experiment: the wrist housing steers EVERY check of the move (not only the clearance search)
+    from ik_chess.motion import MOUNT_REACH
+    tw.mo.cl.housing_veto = MOUNT_REACH
 w = tw.w
 m = w.m
 rb = w.meta["robots"][0]
@@ -63,7 +68,7 @@ for i, san in enumerate(toks):
         rows.append(dict(game=game, san=san, ok=False, why=why))
         board.push(mv)
         continue
-    r = dict(game=game, san=san, ok=bool(p.ok), why=p.why, ticks=len(p.traj), dur_s=round(p.duration_s, 1))
+    r = dict(game=game, san=san, ok=bool(p.ok), why=p.why, ticks=len(p.traj), dur_s=round(p.duration_s, 1), plan_s=round(p.plan_s, 1), clearance=getattr(p, "clearance", None))
     if p.ok and len(p.traj):
         res, tick_rows = measure(tw, p, b0, mv)
         r.update(res)

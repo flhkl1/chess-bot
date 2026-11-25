@@ -561,6 +561,10 @@ class Servo:
             sp = PchipInterpolator(S, pts, axis=0)
             self.last_spline_fallback = True
             T, q = retime(sp)
+        # the refusal above tolerates 0.01 rad beyond the range (a waypoint at the edge, the smoother's overshoot): the stream that is sent must not leave it (#258: the scorecard saw commands 0.43 deg past
+        # the wrist-roll stop). Clamp the final stream, whichever interpolant produced it.
+        q = np.array(q, float)
+        q[:, :5] = np.clip(q[:, :5], lo, hi)
         if __import__("os").environ.get("IK_STAGELOG"):
             print(f"STAGELOG run_mj: {len(pts)} waypoints, pan {pts[:, 0].min():.2f}..{pts[:, 0].max():.2f} | smoothed spline pan {sp(sdn)[:, 0].min():.2f}..{sp(sdn)[:, 0].max():.2f} "
                   f"(dev {getattr(self, 'last_spline_dev', -1):.2f}, fallback {getattr(self, 'last_spline_fallback', None)}) | after the time law pan {q[:, 0].min():.2f}..{q[:, 0].max():.2f} "

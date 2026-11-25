@@ -13,6 +13,13 @@ from ik_chess.world import SimWorld
 
 name = sys.argv[1]
 args = sys.argv[2:]
+if "--no-clear-search" in args:          # #232 BEFORE numbers: the planner without the clearance search
+    _skills_init = Skills.__init__
+
+    def _init(self, *a, **k):
+        _skills_init(self, *a, **k)
+        self.clear_search = False
+    Skills.__init__ = _init
 sq_over = float(args[args.index("--square-mm") + 1]) if "--square-mm" in args else None
 BORDER = 0.025
 
