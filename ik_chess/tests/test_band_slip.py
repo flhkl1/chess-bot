@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from simtest.band import held_offset, in_grasp_rotation_deg, slip_rate_mm_s  # noqa: E402
+from simtest.band import held_offset, in_grasp_rotation_deg, in_grasp_spin_deg, slip_rate_mm_s  # noqa: E402
 
 
 def _rz(a):
@@ -56,3 +56,15 @@ def test_a_piece_that_rotates_in_the_jaws_is_measured():
     Rg = np.eye(3)
     ax0 = Rg.T @ np.eye(3)[:, 2]
     assert abs(in_grasp_rotation_deg(_rx(np.radians(7)), Rg, ax0) - 7.0) < 1e-9
+
+
+def test_spin_about_the_pieces_own_axis_is_not_tilt_and_tilt_is_not_spin():
+    Rg = _rx(np.radians(15))
+    Rp0 = Rg.copy()
+    rel0 = Rg.T @ Rp0
+    ax0 = Rg.T @ Rp0[:, 2]
+    spun = Rp0 @ _rz(np.radians(40))               # turn the piece 40 deg about its own vertical axis in the jaws
+    assert in_grasp_rotation_deg(spun, Rg, ax0) < 1e-6                     # the tilt measure (what gates) does not see it
+    assert abs(in_grasp_spin_deg(spun, Rg, rel0) - 40.0) < 1e-6
+    tipped = Rp0 @ _rx(np.radians(12))             # tip it 12 deg
+    assert abs(in_grasp_rotation_deg(tipped, Rg, ax0) - 12.0) < 1e-6 and in_grasp_spin_deg(tipped, Rg, rel0) < 1e-6

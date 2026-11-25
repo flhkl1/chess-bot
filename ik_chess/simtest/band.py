@@ -75,6 +75,13 @@ def in_grasp_rotation_deg(R_piece, R_grip, axis0_in_gripper):
     return float(np.degrees(np.arccos(np.clip(v @ a / (np.linalg.norm(v) * np.linalg.norm(a)), -1, 1))))
 
 
+def in_grasp_spin_deg(R_piece, R_grip, R_rel0):
+    """Rotation (deg, absolute) of the piece about ITS OWN vertical axis relative to the gripper since the first held sample (R_rel0 = R_grip.T @ R_piece then). Harmless for the rotationally symmetric pieces (pawn, rook,
+    bishop, queen, king); only a knight's facing cares. REPORTED, never gating. Pure function (unit-tested)."""
+    d = np.asarray(R_rel0, float).T @ (np.asarray(R_grip, float).T @ np.asarray(R_piece, float))
+    return float(abs(np.degrees(np.arctan2(d[1, 0] - d[0, 1], d[0, 0] + d[1, 1]))))
+
+
 def held_offset(piece_pos, tcp, R):
     """Piece position relative to the TCP, in the GRIPPER frame (R = the TCP frame's rotation, world <- gripper). In the world frame an off-centre piece that is rigidly held appears to move whenever the wrist turns
     (it measured 8-13 mm of 'slip' on holds that were rigid), so slip is the drift of THIS vector. Pure function (unit-tested)."""
@@ -121,10 +128,11 @@ def _grasp_contacts(w, mo, name):
 def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     """-> (ok, why, mo, diag). diag: contacts at the close, the piece tilt at close and its worst tilt during the lift/carry, and the SLIP: the piece-to-TCP offset drift while held (mm)."""
     from ik_chess.motion import Fail
-    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0, rot_max_deg=0.0, rot_lift_deg=None)
+    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0, rot_max_deg=0.0, rot_lift_deg=None, spin_max_deg=0.0)
     hist = []          # (z of the piece above its z at the first held sample, slip mm) per held tick: tilt after the LIFT and the slip RATE at the end of the carry (a hold can look fine and creep until it lets go)
     off0 = []
     ax0 = []
+    rel0 = []
     others0 = {n: np.array(w.pos(n)[:2]) for n in w.names if n != name}          # neighbours before the trial: a grip that sweeps one aside is a failed grip
 
     def hook(srv):
@@ -136,6 +144,8 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
             if not off0:
                 off0.append(off)
                 ax0.append(R.T @ w.mat(name)[:, 2])
+                rel0.append(R.T @ w.mat(name))
+            diag["spin_max_deg"] = max(diag["spin_max_deg"], round(in_grasp_spin_deg(w.mat(name), R, rel0[0]), 1))
             rot = in_grasp_rotation_deg(w.mat(name), R, ax0[0])
             diag["rot_max_deg"] = max(diag["rot_max_deg"], round(rot, 1))
             diag["slip_mm"] = max(diag["slip_mm"], round(1000 * float(np.linalg.norm(off - off0[0])), 2))

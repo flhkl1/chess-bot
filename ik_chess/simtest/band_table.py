@@ -16,7 +16,8 @@ MIN_BAND_MM = 4.0
 CROWN_FRAC = 0.65          # a pad centre above this fraction of the piece's height is on the crown / ball head
 # HOLD QUALITY = the change in the piece's pose RELATIVE TO THE GRIPPER since the jaws closed, measured per tick while held (never the planner's approach tilt):
 #   slip     = drift (mm) of the piece position relative to the TCP, in the gripper frame (simtest.band.held_offset)
-#   rotation = angle (deg) the piece's vertical axis has turned in the gripper frame (simtest.band.in_grasp_rotation_deg)
+#   tilt     = angle (deg) the piece's VERTICAL AXIS has swung in the gripper frame (simtest.band.in_grasp_rotation_deg; the field is called rot_max_deg). Spin about the piece's own axis is invisible to it.
+#   spin     = rotation (deg) about the piece's own vertical axis in the gripper (simtest.band.in_grasp_spin_deg, spin_max_deg): REPORTED, never gating (harmless for symmetric pieces; only a knight's facing cares)
 # Limits, fixed BEFORE the full sweeps ran (justification, not tuned to the table):
 MAX_SLIP_MM = 8.0          # under the diameter of the smallest piece's gripped part (pawn head/neck 8-11 mm), beyond which it is no longer held between the pads. Two smoke cases: good hold 3 mm, bad hold 21 mm
 MAX_ROT_DEG = 5.0          # the trial's own end check lets a released piece stand at most 5 deg from vertical; a piece that turned more than that in the jaws cannot be relied on to land upright
@@ -24,7 +25,7 @@ MAX_ROT_DEG = 5.0          # the trial's own end check lets a released piece sta
 # RATE at the end of the carry (IK_NOSLIP=0 contact-creep artifact, #260: carriage-sw's knight held 0.0 mm for 19 s at IK_NOSLIP=5).
 DEFINITIONS = dict(
     hold_quality="change of the piece pose relative to the gripper since the jaws closed (in-grasp translation and rotation), per tick while held",
-    slip_mm="max drift of the piece position relative to the TCP, in the gripper frame", rot_deg="max angle the piece's vertical axis turned in the gripper frame",
+    slip_mm="max drift of the piece position relative to the TCP, in the gripper frame", rot_deg="max angle the piece's vertical axis swung in the gripper frame (in-grasp TILT; spin about its own axis excluded)", spin_deg="max spin about the piece's own vertical axis in the gripper frame, reported only",
     gating=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG), reported_only="tilt_max_deg / tilt_lift_deg (world tilt of the piece, includes the approach tilt), slip_rate_mm_s (noslip-0 creep, #260), neighbour_move_mm (gates at 2 mm in band.py)",
     sim_only_candidate=f"true when the pad centre is above {CROWN_FRAC} of the piece height (crown / ball head): a sim-only candidate, needs a real-piece check (needs-robot); the real arm never reads this table",
     window="widest contiguous run of TCP heights, clean (grasp, carry, release, neighbours undisturbed) AND stable at every swept yaw in both directions; narrower than 4 mm is flagged, never widened")
@@ -76,7 +77,7 @@ def entry_from_result(res):
     per_height = []          # slip and tilt per swept height (worst over yaws and directions): the table shows margins, not just pass/fail
     for k in range(n):
         ds = [d for y in yaws for d in (res["per_yaw"][y][k].get("diag") or {}).values()]
-        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
+        per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), spin_deg=max([d.get("spin_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
                                neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
     flagged = bool((hi - lo) < MIN_BAND_MM)
     reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""
