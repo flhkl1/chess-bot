@@ -55,9 +55,9 @@ def test_applied_jaw_piece_friction_equals_the_jaw_setting(monkeypatch, mu):
     assert all(v >= 1 for v in seen.values()), seen
 
 
-# housing=False now runs with Jack's real wrist camera (the sim default since #234): same e7e5 "b_P_4 stuck in the gripper" as test_floor_clearance (#259). Strict xfail until that is fixed.
-# housing=True (official hex-nut mount) fails the same way on main without the camera (dibs 5322 baseline), not caused by #234.
-@pytest.mark.parametrize("housing", [pytest.param(False, marks=pytest.mark.xfail(strict=True, reason="#259: the camera box steers e7e5 to a heading where a pawn sticks at release")), True])
+# housing=True is the official hex-nut mount (IK_WRIST_HW=1): it already fails this ply test on main without Jack's camera (dibs 5322 baseline), not caused by #234.
+# housing=False runs with Jack's camera (the sim default since #234) and passes on the merged tree at the default noslip; the e7e5 release is marginal (#259, #260).
+@pytest.mark.parametrize("housing", [False, True])
 def test_housing_geoms_never_contact_pieces_in_a_ply(monkeypatch, housing):
     """With the wrist housing on, its geoms (named wristhw*) keep the default friction 1.0 (priority 0), so an accidental housing-to-piece contact would grip harder than the pads.
     A normal ply must never produce one. (Left as is: no deliberate low friction on the housing geoms; that is the wristcam agent's model.)"""
