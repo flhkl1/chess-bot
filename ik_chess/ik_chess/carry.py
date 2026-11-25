@@ -60,14 +60,15 @@ def corridor_height(poly_xy, r_held, obstacles, xy_clear=XY_CLEAR):
     return float(o[3]), o[0]
 
 
-def arc_clears(arc, base_off_z, board_top, r_held, obstacles, margin=CARRY_MARGIN, xy_clear=XY_CLEAR):
+def arc_clears(arc, base_off_z, board_top, r_held, obstacles, margin=CARRY_MARGIN, xy_clear=XY_CLEAR, off_xy=(0.0, 0.0)):
     """True if along the TCP path `arc` (N,3) the carried piece's base (TCP z + base_off_z, base_off_z < 0) stays at least `margin` above the top of
-    every obstacle it overlaps in plan view. Returns (ok, worst slack in m: base height - (obstacle top + margin), min over overlapped points; +inf if none)."""
+    every obstacle it overlaps in plan view (`off_xy`: piece centre minus TCP in plan view). Returns (ok, worst slack in m: base height - (obstacle top + margin), min over overlapped points; +inf if none)."""
     arc = np.asarray(arc, float)
     base = arc[:, 2] + base_off_z
     worst = np.inf
+    centre = arc[:, :2] + np.asarray(off_xy, float)                     # the carried piece's centre, not the TCP: the pad stands one piece radius + margin off the piece
     for _n, xy, r, h in obstacles:
-        d = np.linalg.norm(arc[:, :2] - np.asarray(xy, float), axis=1)
+        d = np.linalg.norm(centre - np.asarray(xy, float), axis=1)
         sel = d <= r_held + r + xy_clear
         if sel.any():
             worst = min(worst, float((base[sel] - (board_top + h + margin)).min()))

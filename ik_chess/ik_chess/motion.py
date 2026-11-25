@@ -1024,8 +1024,9 @@ class Motion:
         zb = self.w.L.board_top
         r_h, _ = self.piece_dims(held)
         obs = self.obstacles(exclude=(held,))
-        off_z = float(self._off(self.q_now()[:5])[2])
-        poly = np.array([np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2]])
+        off = np.asarray(self._off(self.q_now()[:5]), float)
+        off_z = float(off[2])
+        poly = np.array([np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2]]) + off[:2]       # the PIECE's path: the TCP stands one piece radius + margin off the piece centre (it was the TCP's path)
         h_c, nm_c = _carry.corridor_height(poly, r_h, obs)
         out, seen = [], []
         for zr in np.arange(0.0, max(z_travel_rel) + 1e-9, 0.004):
@@ -1034,7 +1035,7 @@ class Motion:
             if key in seen:
                 continue
             seen.append(key)
-            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs)
+            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs, off_xy=off[:2])
             if ok:
                 out.append(float(zr))
                 if len(out) >= 4:
