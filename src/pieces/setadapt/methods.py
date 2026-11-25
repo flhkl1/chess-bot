@@ -207,11 +207,14 @@ class ICL(nn.Module):
         m[:64, 64:] = True  # support tokens do not see queries
         self.register_buffer("mask", m)
 
-    def forward(self, hs, ys, hq):
+    def forward(self, hs, ys, hq, drop=None):
         """hs (B,64,512) support emb, ys (B,64) support labels, hq (B,64,512) query emb -> (B,64,13) query logits"""
         s = self.inp(hs) + self.lab(ys) + self.typ.weight[0]
         q = self.inp(hq) + self.typ.weight[1]
-        x = self.tf(torch.cat([s, q], 1), mask=self.mask)
+        kpm = None
+        if drop is not None:  # (B,64) True = this support square is hidden from every token
+            kpm = torch.cat([drop, torch.zeros_like(drop)], 1)
+        x = self.tf(torch.cat([s, q], 1), mask=self.mask, src_key_padding_mask=kpm)
         return self.out(x[:, 64:])
 
 
@@ -253,3 +256,8 @@ def ece(conf, correct, bins=15):
         if m.any():
             e += m.mean() * abs(correct[m].mean() - conf[m].mean())
     return float(e)
+
+
+def swap_colour(y):
+    """white <-> black labels (1..6 <-> 7..12), empty unchanged. Works on numpy and torch integer arrays."""
+    return torch.where(y > 6, y - 6, torch.where(y > 0, y + 6, y)) if torch.is_tensor(y) else np.where(y > 6, y - 6, np.where(y > 0, y + 6, y))

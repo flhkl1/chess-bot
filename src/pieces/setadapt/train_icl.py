@@ -25,15 +25,19 @@ def load(prefix, ep_json):
 
 
 @torch.no_grad()
-def eval_tune(model, H, Y, E, dev):
+def eval_tune(model, H, Y, E, dev, swap=False):
+    """pieces-right on the tune videos; swap=True flips white/black in BOTH support and query labels (only the support says which look is white)."""
     model.eval()
     ok = n = 0
     for s, qs in E:
         hs, ys = H[s:s + 1].float().to(dev), Y[s:s + 1].to(dev)
+        if swap:
+            ys = M.swap_colour(ys)
         for q in qs:
             pr = model(hs, ys, H[q:q + 1].float().to(dev)).argmax(-1)[0].cpu()
-            occ = Y[q] > 0
-            ok += int((pr[occ] == Y[q][occ]).sum()); n += int(occ.sum())
+            yq = M.swap_colour(Y[q]) if swap else Y[q]
+            occ = yq > 0
+            ok += int((pr[occ] == yq[occ]).sum()); n += int(occ.sum())
     return ok / max(n, 1)
 
 
@@ -42,6 +46,8 @@ def main():
     ap.add_argument("--feat", required=True); ap.add_argument("--ep", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--steps", type=int, default=8000); ap.add_argument("--bs", type=int, default=32); ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--swap_p", type=float, default=0.0, help="prob. of swapping white/black labels of a whole episode (support and query)")
+    ap.add_argument("--drop_max", type=float, default=0.0, help="max fraction of support squares hidden per episode")
     a = ap.parse_args()
     dev = "cuda"
     torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed)
@@ -69,11 +75,21 @@ def main():
             S.append(sup); Q.append(cand[rng.integers(len(cand))])
         hs, hq = Ht[S].float(), Ht[Q].float()
         hs = hs + 0.05 * sd * torch.randn_like(hs); hq = hq + 0.05 * sd * torch.randn_like(hq)
-        loss = F.cross_entropy(model(hs, Yt[S], hq).flatten(0, 1), Yt[Q].flatten(), label_smoothing=0.02)
+        ys, yq = Yt[S], Yt[Q]
+        if a.swap_p > 0:
+            sw = torch.from_numpy(rng.random(a.bs) < a.swap_p).to(dev)[:, None]
+            ys, yq = torch.where(sw, M.swap_colour(ys), ys), torch.where(sw, M.swap_colour(yq), yq)
+        drop = None
+        if a.drop_max > 0:
+            drop = torch.rand(a.bs, 64, device=dev) < (torch.rand(a.bs, 1, device=dev) * a.drop_max)
+            drop[:, 0] = False
+        loss = F.cross_entropy(model(hs, ys, hq, drop).flatten(0, 1), yq.flatten(), label_smoothing=0.02)
         opt.zero_grad(); loss.backward(); torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); sched.step()
         if step % 500 == 0 or step == a.steps:
-            acc = eval_tune(model, Hv, Yv, Ev, dev)
-            print(f"step {step} loss {loss.item():.4f} tune pieces-right {acc:.4f} {time.time() - t0:.0f}s", flush=True)
+            acc0 = eval_tune(model, Hv, Yv, Ev, dev)
+            acc1 = eval_tune(model, Hv, Yv, Ev, dev, swap=True) if a.swap_p > 0 else acc0
+            acc = min(acc0, acc1)  # a model that ignores the support fails the swapped check
+            print(f"step {step} loss {loss.item():.4f} tune pieces-right {acc0:.4f} colour-swapped {acc1:.4f} {time.time() - t0:.0f}s", flush=True)
             if acc > best:
                 best = acc
                 torch.save(model.state_dict(), a.out)
