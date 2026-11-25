@@ -23,6 +23,10 @@
   "mem": "2290M",
   "est": "65m"
  },
+ "ik_chess/real/tests/test_lift_check.py": {
+  "mem": "300M",
+  "est": "2m"
+ },
  "ik_chess/real/tests/test_pacing_rig.py": {
   "mem": "3.4G",
   "est": "51m"
@@ -106,10 +110,6 @@
  "ik_chess/tests/test_belief.py": {
   "mem": "1G",
   "est": "2m"
- },
- "ik_chess/tests/test_scorecard_belief.py": {
-  "mem": "2G",
-  "est": "10m"
  },
  "ik_chess/tests/test_board_penetration.py": {
   "mem": "3G",
@@ -223,9 +223,17 @@
   "mem": "500M",
   "est": "2m"
  },
+ "ik_chess/tests/test_perception_no_git_reads.py": {
+  "mem": "400M",
+  "est": "1m"
+ },
  "ik_chess/tests/test_perception_probe.py": {
   "mem": "500M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_perception_warnings.py": {
+  "mem": "500M",
+  "est": "1m"
  },
  "ik_chess/tests/test_piece_independence.py": {
   "mem": "2.0G",
@@ -258,6 +266,10 @@
  "ik_chess/tests/test_rail_carriage_model.py": {
   "mem": "3G",
   "est": "5m"
+ },
+ "ik_chess/tests/test_rail_carry_hop.py": {
+  "mem": "3G",
+  "est": "15m"
  },
  "ik_chess/tests/test_rail_driver_wiring.py": {
   "mem": "3G",
@@ -299,9 +311,13 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_scorecard_belief.py": {
+  "mem": "2G",
+  "est": "10m"
+ },
  "ik_chess/tests/test_scorecard_housing.py": {
   "mem": "3G",
-  "est": "20m"
+  "est": "30m"
  },
  "ik_chess/tests/test_servo_slim.py": {
   "mem": "1.8G",
@@ -372,6 +388,10 @@
   "est": "2m"
  },
  "tests/test_carriage_driver.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
+ "tests/test_ci_lists_no_duplicates.py": {
   "mem": "500M",
   "est": "2m"
  },
@@ -455,6 +475,10 @@
   "mem": "550M",
   "est": "1m"
  },
+ "tests/test_reader2_colour_randomise.py": {
+  "mem": "700M",
+  "est": "1m"
+ },
  "tests/test_reader2_colour_v2.py": {
   "mem": "550M",
   "est": "1m"
@@ -479,6 +503,10 @@
   "mem": "550M",
   "est": "1m"
  },
+ "tests/test_reader2_view_warnings.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
  "tests/test_record_long.py": {
   "mem": "307M",
   "est": "2m"
@@ -499,11 +527,19 @@
   "mem": "307M",
   "est": "2m"
  },
+ "tests/test_setadapt_methods.py": {
+  "mem": "800M",
+  "est": "2m"
+ },
  "tests/test_shell_guard.py": {
   "mem": "307M",
   "est": "2m"
  },
  "tests/test_simul_render_helpers.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
+ "tests/test_structural_no_git_reads.py": {
   "mem": "500M",
   "est": "2m"
  },
@@ -515,10 +551,6 @@
   "mem": "307M",
   "est": "2m"
  },
- "tests/test_structural_no_git_reads.py": {
-  "mem": "500M",
-  "est": "2m"
- },
  "tests/test_tier_assignment.py": {
   "mem": "500M",
   "est": "2m"
@@ -526,13 +558,5 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
- },
- "ik_chess/tests/test_perception_no_git_reads.py": {
-  "mem": "400M",
-  "est": "1m"
- },
- "tests/test_reader2_colour_randomise.py": {
-  "mem": "700M",
-  "est": "1m"
  }
 }

@@ -44,7 +44,8 @@ ik_chess/real/tests/test_servo_model.py         # 6
 ik_chess/real/tests/test_cli.py                 # 33
 ik_chess/real/tests/test_session.py             # 780  (own shard)
 # no-dip release and low-hover dip (the pacing rig builds one twin for the module: ~40 s)
-ik_chess/real/tests/test_pacing_rig.py::test_real_arm_release_never_dips_until_the_jaw_clears_the_piece   # 240
+ik_chess/real/tests/test_pacing_rig.py::test_real_arm_release_never_dips_until_the_jaw_clears_the_piece[a-pawn]     # 30
+ik_chess/real/tests/test_pacing_rig.py::test_real_arm_release_never_dips_until_the_jaw_clears_the_piece[queen-d8]    # 40   (the capture-to-tray case takes 287-897 s: heavy tier, #304)
 ik_chess/real/tests/test_pacing_rig.py::test_low_hover_has_no_corner_dip_and_no_wrist_spin                # 42
 ik_chess/real/tests/test_pacing_rig.py::test_plan_itself_is_above_the_gate                                # 65
 # repo-level unit tests
@@ -78,7 +79,6 @@ ik_chess/tests/test_release_outcome.py              # 3
 ik_chess/tests/test_demo_tools.py            # 3
 tests/test_simul_render_helpers.py             # 3
 ik_chess/tests/test_simul_rail_calc.py   # 3
-ik_chess/tests/test_rail_planner.py             # 150
 # percep-model (PR #173): reader2 unit tests (fusion, shared error, calibration, failure gallery, colour v2, orientation); measured 19 tests in 7 s, peak 436 MB
 tests/test_reader2_fuse.py   # 2
 tests/test_reader2_shared_error.py   # 3
@@ -92,3 +92,9 @@ ik_chess/tests/test_rail_driver_wiring.py      # 120
 ik_chess/tests/test_perception_no_git_reads.py   # 2
 tests/test_structural_no_git_reads.py            # 1
 tests/test_reader2_colour_randomise.py   # 3
+tests/test_ci_lists_no_duplicates.py            # 1
+tests/test_reader2_view_warnings.py   # 5
+ik_chess/tests/test_perception_warnings.py   # 3
+src/pieces/percep_data/test_percep_data_tools.py   # 2
+ik_chess/real/tests/test_lift_check.py           # 6   (the real-clip test skips when the local wrist clips are absent)
+tests/test_setadapt_methods.py                  # 4

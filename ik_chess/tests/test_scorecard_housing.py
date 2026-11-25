@@ -162,3 +162,44 @@ def test_scorecard_stock_first_move_streams_in_range_and_never_touches_the_clock
         assert clock == [], f"the arm touched the clock: {clock}"
     finally:
         A.LO[3], A.HI[3] = lo3, hi3
+
+
+def test_scorecard_stock_plays_the_first_three_plies_of_tour_k():
+    """#272, scorecard cell stock arm / team27 / measured set / tour_k seed 1 (start scatter 0.1): ply 1 Na3 and ply 2 g5 passed but ply 3 Nb5 failed 'verify_source: source square a3 not occupied'.
+    Cause (bisected to #270): setup() re-assigned body names by square index but the book-keeping still used the build-time names, so the knight the planner called 'the piece on a3' was not the body that
+    stood there. The three plies must play through, and the name map must match what physically stands on each square after every ply."""
+    import matrix_check as MC
+    import scorecard as SC
+    from ik_chess import arm as A
+    from ik_chess.clock import ChessClock, TimeControl
+    from ik_chess.motion import Skills
+    from ik_chess.player import Player
+    from ik_chess.vision import Refiner
+    from ik_chess.world import SimWorld
+    wrist = SC.default_wrist("stock")
+    os.environ.pop("IK_WRIST_HW", None)
+    lo3, hi3 = A.LO[3], A.HI[3]
+    A.LO[3] += np.deg2rad(MC.WRIST_MARGIN_DEG)
+    A.HI[3] -= np.deg2rad(MC.WRIST_MARGIN_DEG)
+    try:
+        L = SC.make_layout("stock", "team27", MC.resolve_set("measured"), SC.NEAR_GAP[("stock", "team27")], SC.RISER_MM.get(("stock", "team27"), 5.5) * 1e-3, wrist)
+        w = SimWorld(L, seed=1, arm=MC.ARMS["stock"], offset_frac=0.10, knight_tidy=True)
+        w.reset_arms()
+        mos = [Skills(w, k, log=None) for k in range(2)]
+        for mo_ in mos:
+            mo_.tilts = tuple(t for t in mo_.tilts if abs(t) <= 15.0)
+        pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=1))
+        pl.adjust = False
+        board = chess.Board()
+        pl.reset(board)
+        ChessClock(w, TimeControl(1500.0, 10.0))
+        for uci in ("b1a3", "g7g5", "a3b5"):
+            mv = chess.Move.from_uci(uci)
+            res, _ = pl.play_with_retries(board, mv, 3)
+            assert res.ok, f"{uci}: {res.phase}: {res.why}"
+            board.push(mv)
+            for sq, name in pl.sq2name.items():
+                at = L.square_of_xy(w.pos(name)[:2])
+                assert at == sq, f"after {uci}: the map says {name} is on {sq} but it stands on {at}"
+    finally:
+        A.LO[3], A.HI[3] = lo3, hi3
