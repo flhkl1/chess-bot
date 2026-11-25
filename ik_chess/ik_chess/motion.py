@@ -1493,7 +1493,7 @@ class Skills(Motion):
         the planned position and the reading is verified again, at most RAIL_CORRECT_TRIES times; if it is still off, or the disagreement exceeds RAIL_CORRECT_MAX_M, the move is REFUSED with a clear
         message (a runaway carriage is a hardware-protection case). IK_RAIL_CORRECT=0 restores the old log-only behaviour; IK_RAIL_STRICT=1 refuses at once without correcting."""
         try:
-            self.rail_driver.car.tick()                                           # refresh the measured position (the driver's reading is cached from its last tick)
+            self.rail_driver.refresh()                                            # the live reading (a read only: strict mode must refuse before any write to the servo)
         except Exception:  # noqa: BLE001 - a bus fault here is reported by the hop itself
             pass
         err = self.rail_driver.x_m - x0
