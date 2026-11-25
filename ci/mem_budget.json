@@ -538,5 +538,9 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_perceived.py": {
+  "mem": "1.2G",
+  "est": "2m"
  }
 }
