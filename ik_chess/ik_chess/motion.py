@@ -170,11 +170,13 @@ class Clearance:
                     best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
         return (best, who) if detail else best
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, rail=None):
         w, pd = self.w, self.pd
         pd.qpos[:] = w.d.qpos
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
+        if rail is not None:                       # #282: evaluate the arm with the carriage at this stop (m along the rail), not where it stands now
+            pd.qpos[self.rb["rail"]["qadr"]] = float(rail)
         if held is not None:
             mujoco.mj_kinematics(self.pm, pd)
             T = np.eye(4)
@@ -1379,7 +1381,37 @@ class Skills(Motion):
         self.flush()
         if self.held is not None:
             self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
+        x_t = self._clear_stop(x_t)
+        if x_t is None:
+            return
         self._rail_hop(x_t)
+
+    def _hop_clear(self, x0, x1):
+        """(smallest signed distance in m, who) of the arm at its CURRENT pose (and the held piece) to everything else with the carriage at 10 mm steps from x0 to x1, both included."""
+        q = self.q_now()
+        worst = (1.0, None)
+        for x in np.linspace(x0, x1, max(2, int(np.ceil(abs(x1 - x0) / 0.01))) + 1):
+            d, who = self.cl.min_dist(q, self.held, self.rel, detail=True, rail=float(x))
+            if d < worst[0]:
+                worst = (d, who)
+        return worst
+
+    def _clear_stop(self, x_t):
+        """#282: the carriage hops with the arm held still, so the arm (parked, or holding a piece) is carried sideways over whatever stands beside the rail. Lean B-wood board 2, Nh5: the parked wrist ended 6 mm
+        inside a start piece of the neighbouring board, and every path out of that pose started in collision (`home->ready`). The hop is taken only if the arm is clear at the target stop and along the way; when it
+        is not, the nearest stop (5 mm grid) that is clear by PREF_CLEAR, else by min_clear, is taken instead (the planner reaches the square from there). None = stay. Fail when no stop is clear."""
+        x0 = float(self.kin.rail_x)
+        d, who = self._hop_clear(x0, x_t)
+        if d >= self.min_clear:
+            return x_t
+        r = self.rb["rail"]
+        cands = sorted(np.arange(r["lo"], r["hi"] + 1e-9, 0.005), key=lambda x: abs(x - x_t))
+        for thr in (PREF_CLEAR, self.min_clear):
+            for x in cands:
+                if self._hop_clear(x0, float(x))[0] >= thr:
+                    self.log(f"rail: the hop to {x_t:+.3f} m would put the arm {d * 1000:.1f} mm into {who}; taking the nearest clear stop {x:+.3f} m (clear by {thr * 1000:.1f} mm)")
+                    return None if abs(x - x0) < 0.002 else float(x)
+        raise Fail("rail", f"carriage hop to {x_t:+.3f} m: the arm would be {d * 1000:.1f} mm inside {who} and no stop on the rail is clear")
 
     def _lift_held(self, x_t):
         """Raise the held piece (gripper closed) until its BASE clears every piece the hop would sweep it over, then the carriage can hop. Only the pieces within reach of the hop segment count (not the
