@@ -1,0 +1,74 @@
+{
+ "GT corners": {
+  "near": {
+   "occupied": 8187,
+   "err_%": 5.74,
+   "side_flips": 87,
+   "type_errs": 365,
+   "occupied_read_empty": 18,
+   "top": {
+    "p>b": 61,
+    "P>p": 43,
+    "P>B": 36,
+    "K>k": 21,
+    "b>k": 19,
+    "R>Q": 18,
+    "k>b": 18,
+    "q>k": 15
+   }
+  },
+  "far": {
+   "occupied": 7266,
+   "err_%": 9.3,
+   "side_flips": 343,
+   "type_errs": 309,
+   "occupied_read_empty": 24,
+   "top": {
+    "P>p": 177,
+    "P>b": 56,
+    "N>n": 45,
+    "R>r": 44,
+    "K>k": 41,
+    "q>k": 36,
+    "Q>q": 22,
+    "k>q": 21
+   }
+  }
+ },
+ "BoardNet corners": {
+  "near": {
+   "occupied": 8147,
+   "err_%": 6.74,
+   "side_flips": 72,
+   "type_errs": 385,
+   "occupied_read_empty": 92,
+   "top": {
+    "p>b": 53,
+    "P>B": 33,
+    "P>p": 33,
+    "K>empty": 28,
+    "p>empty": 26,
+    "q>k": 19,
+    "R>Q": 18,
+    "Q>K": 18
+   }
+  },
+  "far": {
+   "occupied": 7228,
+   "err_%": 9.52,
+   "side_flips": 285,
+   "type_errs": 275,
+   "occupied_read_empty": 128,
+   "top": {
+    "P>p": 149,
+    "R>r": 38,
+    "P>b": 37,
+    "P>empty": 35,
+    "N>n": 33,
+    "K>k": 33,
+    "q>k": 32,
+    "K>empty": 30
+   }
+  }
+ }
+}

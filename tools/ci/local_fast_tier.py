@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = "flhkl1/chess-bot"
 CONTEXT = "local/fast-tier"
 BASE = Path.home() / ".cache" / "claude-scratch" / "localci"
-SPARSE = ["ik_chess", "src", "tests", "calib", "ci", "tools", "/conftest.py", "pyproject.toml", "hardware/so101_extended_print", "docs/act_teleop"]
+SPARSE = ["/ik_chess/", "/src/", "/tests/", "/calib/", "/ci/", "/tools/", "/conftest.py", "/pyproject.toml", "/hardware/so101_extended_print/", "/hardware/simul_rail/", "/dataset/tools/", "/docs/act_teleop/", "/results/pieces/reader2/"]   # ANCHORED: an unanchored "ik_chess" also matched results/ik_chess (610 MB of the 940 MB checkout)
 HERE = Path(__file__).resolve().parents[2]
 PY = os.environ.get("LOCALCI_PYTHON", "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python")
 
@@ -110,6 +110,29 @@ def stale_dirs(base, active, min_age_s=900, now=None):
     return sorted(d for d in base.iterdir() if d.is_dir() and d.name != "logs" and d.name[:8] not in active and now - d.stat().st_mtime > min_age_s)
 
 
+MAX_CHECKOUT_MB = 450
+
+
+def checkout_mb(wt):
+    """Size of a gate checkout's files in MB (the .git file is a pointer; the object store is shared)."""
+    return sum(f.stat().st_size for f in Path(wt).rglob("*") if f.is_file() and not f.is_symlink()) // 1_000_000
+
+
+def live_checkouts(base=BASE):
+    return [d for d in base.iterdir() if d.is_dir() and d.name != "logs"] if base.exists() else []
+
+
+def wait_for_slot(base=BASE, limit=None, poll=60, sleep=None, exclude=None):
+    """Block until fewer than `limit` (LOCALCI_MAX_CHECKOUTS, default 2) gate checkouts exist, so a burst of gates cannot fill the disk; the rest queue here. `exclude` is this gate's own directory."""
+    import time
+    limit = int(os.environ.get("LOCALCI_MAX_CHECKOUTS", "2")) if limit is None else limit
+    n = 0
+    while len([d for d in live_checkouts(base) if d != exclude]) >= limit:
+        (sleep or time.sleep)(poll)
+        n += 1
+    return n
+
+
 def cleanup_stale(base=BASE, active=None, repo=HERE):
     """Remove stale throwaway worktrees (~930 MB each) and prune. Returns the removed paths. Logs are never touched."""
     removed = []
@@ -155,12 +178,17 @@ def main():
     ids = []
     try:
         BASE.mkdir(parents=True, exist_ok=True)
+        wait_for_slot(exclude=wt)
         if wt.exists():
             sh("git", "worktree", "remove", "--force", str(wt), cwd=HERE, check=False)
             shutil.rmtree(wt, ignore_errors=True)
         sh("git", "worktree", "add", "--no-checkout", "--detach", str(wt), sha, cwd=HERE)
         sh("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=wt)
         sh("git", "checkout", "-q", cwd=wt)
+        mb = checkout_mb(wt)
+        if mb > MAX_CHECKOUT_MB:                                                   # a pattern that is too wide filled the disk once (940 MB)
+            post(sha, "error", f"gate checkout is {mb} MB (> {MAX_CHECKOUT_MB}): a SPARSE pattern matches too much")
+            return 2
         if not (wt / "ci" / "run_fast.py").exists():
             post(sha, "error", "no ci/run_fast.py at this commit (the fast tier is not on this branch yet)")
             return 2

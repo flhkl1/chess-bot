@@ -60,7 +60,7 @@ class Session:
                                      expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.expect_servo_lag else None),
                                      drift_warn_mm=cfg.drift_warn_mm, drift_warn_s=cfg.drift_warn_s,
                                      drift_model=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.drift_warn_mm > 0 else None),
-                                     hooks=[recorder.on_replay] if recorder else [])
+                                     hooks=([recorder.on_replay] + self._lift_hooks(recorder, cfg)) if recorder else [])
         if driver is not None and mode == FULL:
             preflight(driver, cfg.torque_limit_expected)         # the session does not start on a servo with a tripped protection
         self.out("  " + self.twin.grasp_heights_line)
@@ -81,6 +81,17 @@ class Session:
         self.event("session", mode=mode, scale=self.scale, color=cfg.robot_color)
 
     # ---- plumbing --------------------------------------------------------------------------------
+    def _lift_hooks(self, recorder, cfg):
+        """The log-only after-lift wrist check (lift_check.py): one hook, only with a wrist camera and the config switch on. Never raises."""
+        try:
+            cam = (self.rig or {}).get("wrist")
+            if cam is None or not getattr(cfg, "lift_check", True):
+                return []
+            from .lift_check import LiftCheckHook
+            return [LiftCheckHook(lambda: cam.latest(raw=True), recorder.event)]
+        except Exception:      # noqa: BLE001
+            return []
+
     def event(self, kind, **kw):
         if self.rec:
             self.rec.event(kind, **kw)
@@ -92,6 +103,12 @@ class Session:
         """Dry-run: pretend. Otherwise: validate the WHOLE plan, then stream it."""
         self.out("  " + plan.summary())
         self.event("plan", name=plan.name, ok=plan.ok, ticks=len(plan.traj), why=plan.why)
+        from .twin import clearance_lines
+        for ln in clearance_lines(plan):              # #232: per-move planned clearance and a WARNING under 5 mm (log only)
+            self.out(ln)
+        if getattr(plan, "clearance", None):
+            c_ = plan.clearance
+            self.event("clearance", move=plan.name, min_mm=c_["min_mm"], worst_path=c_["kind"], by_path=c_["by_kind"], target_mm=c_["target_mm"], searched=c_["alternatives"])
         self.estop.check()          # an e-stop pressed while planning must not be forgotten (re-arm explicitly)
         if self._move_deadline is not None:
             self._move_deadline.check()

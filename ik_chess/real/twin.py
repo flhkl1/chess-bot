@@ -44,6 +44,7 @@ class Plan:
     refined: dict = field(default_factory=dict)
     clear_m: np.ndarray | None = None      # planned clearance (m, floor included) at every tick; NaN where the planner did not check (grasp closes, settles)
     clear_pred_m: np.ndarray | None = None  # planned clearance of the servo-model-PREDICTED path (droop + lag), per tick; None unless cfg.predicted_clearance
+    clearance: dict | None = None         # #232: the planner's closest approach to a piece not in the move, per path kind, and the clearance-search alternatives tried (clearance_report)
     kinds: list | None = None             # planner segment kind per tick (move / park = free space; approach, carry, retreat, press = near pieces): the hold trim runs in free space only
 
     @property
@@ -56,6 +57,61 @@ class Plan:
         if n:
             s += f", {len(self.checkpoints)} grasp checkpoint(s), planned in {self.plan_s:.1f} s"
         return s
+
+
+CLEARANCE_TARGET_MM = 5.0        # motion.PREF_CLEAR: the real arm's tracking error is millimetres (SERVO_FIT.md)
+
+
+def clearance_report(mo, result=None):
+    """#232: per move, the planner's closest approach (mm) to a piece that is not the one being handled, per path kind (approach / carry / retreat ...; Motion.clear_log), and the alternatives the
+    clearance search tried on grasps and put-downs that kept less than the target to their neighbours (Motion.clear_alts)."""
+    kinds = {}
+    for k, mm in mo.clear_log:
+        kinds[k] = min(mm, kinds.get(k, 1e9))
+    worst = min(kinds.items(), key=lambda kv: kv[1], default=(None, float("nan")))
+    return dict(target_mm=CLEARANCE_TARGET_MM, min_mm=worst[1], kind=worst[0], by_kind=kinds, alternatives=[dict(a) for a in mo.clear_alts])
+
+
+def clearance_lines(plan):
+    """Log lines for plan.clearance: the closest approach, what the search tried, and a WARNING (log only, never a stop: the user prefers watching it fail) under the target."""
+    c = getattr(plan, "clearance", None)
+    if not c or c.get("min_mm") is None or c["min_mm"] != c["min_mm"]:
+        return []
+    out = [f"  clearance: closest approach to a neighbour {c['min_mm']:.2f} mm in the {c['kind']} (per kind: " + ", ".join(f"{k} {v:.1f}" for k, v in c["by_kind"].items()) + f"; target {c['target_mm']:g} mm)"]
+    for a in c["alternatives"]:
+        out.append(f"  clearance search {a['kind']} {a['piece']}: default {a['tried'][0]['nb_mm']} mm -> {a['nb_mm']} mm with '{a['chosen']}' (tried: " + "; ".join(f"{t['name']} {t['nb_mm']}" for t in a["tried"][1:]) + ")")
+    v = c.get("verified")
+    if v:
+        out.append(f"  clearance search verified on the executed stream: kept the {v['kept']} plan ({v['why']}); searched {v['searched_mm']} mm, plain {v['plain_mm']} mm")
+    if c["min_mm"] < c["target_mm"]:
+        out.append(f"  WARNING clearance {c['min_mm']:.2f} mm < {c['target_mm']:g} mm in the {c['kind']}: planned anyway (log only); the arm's tracking error is millimetres")
+    return out
+
+
+def choose_not_worse(searched, plain, measure_fn, target_mm=CLEARANCE_TARGET_MM, slack_mm=0.05):
+    """#232: the clearance search improves a grasp or put-down locally; the rest of the move (carry, release, retreat) follows from it and can come out closer to a piece than the plain plan
+    (game 1 O-O: 3.91 mm to 0.74 mm at the release). Keep the searched plan only if, measured planner-independently on every tick of the executed stream, its closest approach is not smaller than
+    the plain plan's overall AND in every phase it does not fall below min(the plain plan's closest approach in that phase, target). Otherwise keep the plain plan. A searched plan that does not plan
+    at all never replaces a plain one that does. `measure_fn(plan) -> dict(non_min_mm, non_by_phase)`; the choice is recorded in plan.clearance['verified']."""
+    if not searched.ok or not len(searched.traj):
+        chosen, why, m0, m1 = plain, "the searched plan did not plan", None, None
+    elif not plain.ok or not len(plain.traj):
+        chosen, why, m0, m1 = searched, "the plain plan did not plan", None, None
+    else:
+        m1, m0 = measure_fn(searched), measure_fn(plain)
+        worse = [ph for ph, v in m0["non_by_phase"].items() if m1["non_by_phase"].get(ph, 1e9) < min(v, target_mm) - slack_mm]
+        if m1["non_min_mm"] >= m0["non_min_mm"] - slack_mm and not worse:
+            chosen, why = searched, "not worse in any phase"
+        else:
+            chosen, why = plain, f"the search made {'phase ' + ', '.join(worse) if worse else 'the closest approach'} worse"
+    c = dict(chosen.clearance or {})
+    c["verified"] = dict(kept="searched" if chosen is searched else "plain", why=why, searched_mm=None if m1 is None else m1["non_min_mm"], plain_mm=None if m0 is None else m0["non_min_mm"],
+                         searched_by_phase=None if m1 is None else m1["non_by_phase"], plain_by_phase=None if m0 is None else m0["non_by_phase"])
+    if chosen is plain:
+        c["alternatives"] = []                   # nothing the search found is in the plan that runs
+        c["rejected_alternatives"] = (searched.clearance or {}).get("alternatives", [])
+    chosen.clearance = c
+    return chosen
 
 
 class RecSkills(Skills):
@@ -310,7 +366,7 @@ class Twin:
         from .sag import SagModel
         if getattr(self, "_sag", None) is None:
             g = self.cfg.sag_gain_rad_per_nm
-            self._sag = SagModel(self, g if len(g) == 5 else (0.0,) * 5)
+            self._sag = SagModel(self, g if len(g) == 5 else (0.0,) * 5, getattr(self.cfg, "sag_fit_camera_kg", 0.0))
         return self._sag
 
     def points_of(self, q5):
@@ -358,6 +414,7 @@ class Twin:
         self.rec_kind[:] = []
         self.mo._pq, self.mo._pc = [], []        # nothing queued by an earlier plan survives into this one
         self.mo.ckpts.clear()
+        self.mo.clear_alts = []
         self.rec.append(self.srv.q_cmd.copy())
         self.rec_clr.append(np.nan)
         self.rec_clr_pred.append(np.nan)
@@ -371,6 +428,7 @@ class Twin:
             traj[:, 5] = np.clip(traj[:, 5], G_CLOSED, 1.74)      # the smoothing spline overshoots the closed jaw by ~0.15 deg: the safety layer's jaw limit would refuse every move that closes it
         plan_ = Plan(name, traj, self.srv.dt, list(self.mo.ckpts), ok, why, result, time.time() - t0,
                     dict(self._offsets), np.array(self.rec_clr, float) if len(self.rec_clr) == len(self.rec) else None)
+        plan_.clearance = clearance_report(self.mo, result)
         if len(self.rec_kind) == len(self.rec):
             plan_.kinds = list(self.rec_kind)
         if getattr(self.cfg, "predicted_clearance", False) and len(self.rec_clr_pred) == len(self.rec):
@@ -507,9 +565,18 @@ class Twin:
         return self._finish("jog", t0)
 
 
-def _plan_move_scoped(self, *a, **k):
+def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
     with self._own_jaw_mu():
-        return self._plan_move_impl(*a, **k)
+        plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
+        if self.mo.clear_search and (not plan.ok or (plan.clearance or {}).get("alternatives")):      # the clearance search changed this plan: never ship it unless it is NOT WORSE than the plain plan (#232)
+            from .clr_measure import measure
+            self.mo.clear_search = False
+            try:
+                base = self._plan_move_impl(board, mv, q_start, offsets, clock)
+            finally:
+                self.mo.clear_search = True
+            plan = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+        return plan
 
 
 Twin.plan_move = _plan_move_scoped

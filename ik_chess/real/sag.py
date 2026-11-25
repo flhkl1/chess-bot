@@ -9,7 +9,7 @@ JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_ro
 
 
 class SagModel:
-    def __init__(self, twin, gain_rad_per_nm=(0.0, 0.0, 0.0, 0.0, 0.0)):
+    def __init__(self, twin, gain_rad_per_nm=(0.0, 0.0, 0.0, 0.0, 0.0), fit_camera_kg=0.0):
         import mujoco
         self.mj = mujoco
         self.m = twin.w.m
@@ -18,6 +18,30 @@ class SagModel:
         self.rb = twin.w.meta["robots"][0]
         self.dof = [int(self.m.jnt_dofadr[int(np.flatnonzero(self.m.jnt_qposadr == a)[0])]) for a in self.rb["qadr"][:5]]
         self.gain = np.asarray(gain_rad_per_nm, float)
+        self.fit_camera_kg = float(fit_camera_kg)          # the camera mass the GAINS were fitted against (#314): lag() uses a model with this camera mass, whatever the twin's own camera mass is
+        self._fit = None
+
+    def _fit_model(self):
+        """(model, data) the lag gains are defined on: a copy of the twin's model whose wrist-camera mass body (twin: 'wristmount_mass', estimate 35 g, bfaae43c) is set to fit_camera_kg. The twin's masses
+        may change (they should follow the best estimate); the fitted gains must not silently change with them (#314: they did, and the hover test went red)."""
+        if self._fit is None:
+            import copy
+            m = copy.copy(self.m)
+            ids = [i for i in range(m.nbody) if "wristmount_mass" in (self.mj.mj_id2name(m, self.mj.mjtObj.mjOBJ_BODY, i) or "")]
+            if ids:
+                m.body_mass[ids[0]] = self.fit_camera_kg
+                self.mj.mj_setConst(m, self.mj.MjData(m))
+            self._fit = (m, self.mj.MjData(m))
+        return self._fit
+
+    def fit_gravity_torque(self, q5):
+        """Joint torques (N m) of the model the lag gains were fitted on (camera mass fit_camera_kg), at q5."""
+        m, d = self._fit_model()
+        for a, v in zip(self.rb["qadr"][:5], np.asarray(q5, float)[:5]):
+            d.qpos[a] = v
+        d.qvel[:] = 0
+        self.mj.mj_forward(m, d)
+        return np.array([d.qfrc_bias[i] for i in self.dof])
 
     def gravity_torque(self, q5):
         """Joint torques (N m) that hold the arm still at q5 (zero velocity)."""
@@ -29,7 +53,7 @@ class SagModel:
 
     def lag(self, q5):
         """Predicted standing lag (cmd - measured, rad) of each arm joint at configuration q5."""
-        return self.gain * self.gravity_torque(q5)
+        return self.gain * self.fit_gravity_torque(q5)
 
     def _tip(self, q5):
         for a, v in zip(self.rb["qadr"][:5], np.asarray(q5, float)[:5]):
