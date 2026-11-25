@@ -57,7 +57,39 @@ class SimWorld:
             from .imaging import lookup
             lk = lookup(self.L, self.arm)
             self._park_q = [lk[min(k, 1)] if lk else HOME_Q for k in range(self.nrob)]
+            if getattr(self.L, "rail_axis", None):                 # rail layouts stand beside other boards' pieces: the start pose must not be inside one of them (#282)
+                self._park_q = [self._clear_park(k, q) for k, q in enumerate(self._park_q)]
         return self._park_q
+
+    def _clear_park(self, k, q):
+        """The parking pose of robot k: `q` when the arm is at least PREF_CLEAR (5 mm) from every piece and static solid at the carriage's start. Otherwise the nearest pose (joint space, 0.1 rad grid on pan, lift, elbow and
+        wrist flex, inside the arm's joint range) that is, else the best pose found. Lean B-wood board 2: the imaging pose put the wrist 6.6 mm inside a start piece of the next board, every path out of it started in
+        collision (#282). A moved pose is NOT power-off verified (the imaging poses are): it is only for holding the arm between moves."""
+        import itertools
+        from .motion import PREF_CLEAR, Clearance
+        cl = Clearance(self, k)
+        q = np.asarray(q, float)
+        d0 = float(cl.min_dist(q))
+        if d0 >= PREF_CLEAR:
+            return q
+        from .arm import HI, LO                    # the joint range the planner uses (arm.apply_joint_limits sets it per arm)
+        lo, hi = np.asarray(LO, float), np.asarray(HI, float)
+        steps = np.arange(-6, 7) * 0.1
+        cands = []
+        for dp, dl, de, dw in itertools.product(steps, repeat=4):
+            c = q.copy()
+            c[:4] += [dp, dl, de, dw]
+            if np.all(c[:5] >= lo[:5] + 0.02) and np.all(c[:5] <= hi[:5] - 0.02):
+                cands.append((float(np.linalg.norm([dp, dl, de, dw])), c))
+        cands.sort(key=lambda t: t[0])
+        best, best_d = q, d0
+        for _, c in cands:
+            d = float(cl.min_dist(c))
+            if d >= PREF_CLEAR:
+                return c
+            if d > best_d:
+                best, best_d = c, d
+        return best
 
     @property
     def home_centered(self):

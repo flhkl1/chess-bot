@@ -39,12 +39,15 @@ def model_xml(ext):
     return xml
 
 
-def build_model(arm="ext125", payload=0.06, damping=False):
+def build_model(arm="ext125", payload=0.06, damping=False, camera=True):
     root = ET.fromstring(model_xml(arm).read_text())
     root.find("compiler").set("meshdir", str(ARMS / "assets"))
     if os.environ.get("STRUCT_PLA_MASSES") == "1":          # PLA link masses from hardware/so101_extended_print/masses_pla.json (#136); STRUCT_SLIM_JAWS=1 for the slim fingertips
         import pla_masses
         pla_masses.scale_masses(root, pla_masses.load_masses(slim_jaws=os.environ.get("STRUCT_SLIM_JAWS") == "1"))
+    if camera:                                               # the follower's wrist camera (35 g point mass at the hand-eye camera centre): pla_masses.distal_point_masses, the one source; a leader arm passes camera=False
+        import pla_masses
+        pla_masses.add_distal_point_masses(root)
     for b in root.iter("body"):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TCP_IN_GRIPPER)
