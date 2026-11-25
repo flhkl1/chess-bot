@@ -115,6 +115,15 @@ def main():
             bad = reach(w, L, dx=-0.17)
             print("BWCOMBO", json.dumps(dict(board=bi, station_dx_mm=-170, base_yaw_offset_deg=dth, n=len(bad), unreachable=bad)), flush=True)
             del w; gc.collect()
+    elif mode == "facing":
+        # turntable option: the arm turned to face its row (yaw -182.5 for row 1, -2.5 for row 2) at the board's dead-centre station
+        for bi in [int(a) for a in sys.argv[2:]]:
+            row_ = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))[bi]["row"]
+            th = -182.5 if row_ == 1 else -2.5
+            w, L, bd = make(bi, theta=th)
+            bad = reach(w, L)
+            print("BWFACE", json.dumps(dict(board=bi, row=row_, index=bd["index"], base_yaw=th, station_dx_mm=0, unreachable=bad, n=len(bad))), flush=True)
+            del w; gc.collect()
     elif mode == "combo2":
         # board 0 keeps a8: larger board shifts away from the rail
         bi = int(sys.argv[2])
