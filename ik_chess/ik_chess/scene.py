@@ -281,6 +281,7 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
         c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
         c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]
         c.explicitinertial = 1
+        c.ipos = [0.0, 0.0, 0.0]            # the COM is AT the body origin (the camera centre): MjSpec leaves ipos equal to pos otherwise, which put the camera mass at twice its offset (found by the torque-moment test)
 
 
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
@@ -291,7 +292,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.option.timestep = TIMESTEP
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
-    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "0"))
+    spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
     if layout.scene_tilt:                        # gravity along the ARM's own -z (the board is the tilted thing in the real frame)
         spec.option.gravity = [float(v) for v in np.asarray(layout.scene_tilt, float).reshape(3, 3) @ np.array([0.0, 0.0, -9.81])]
     W = spec.worldbody
@@ -310,6 +311,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             ax, ay, lo, hi = L.rail_axis
             car = W.add_body(name=f"r{k}_carriage", pos=[rx, ry, L.arm_raise])
             car.mass, car.inertia, car.explicitinertial = 3.0, [0.02, 0.02, 0.02], 1
+            car.ipos = [0.0, 0.0, 0.0]           # COM at the carriage origin (MjSpec otherwise leaves ipos equal to pos: the 3 kg sat at twice its world offset)
             car.add_joint(name=f"r{k}_rail", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[ax, ay, 0.0], range=[lo, hi], damping=20.0)
             if L.rail_roll_k > 0:                # the V-wheel carriage rolls about the rail axis on its wheels' compliance: a torsion spring (the bench test's K) with light damping (#227)
                 car.add_joint(name=f"r{k}_roll", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[ax, ay, 0.0], stiffness=float(L.rail_roll_k), damping=30.0, range=[-0.2, 0.2], limited=True)
