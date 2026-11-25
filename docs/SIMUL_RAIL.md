@@ -551,6 +551,19 @@ The carriage reuses the long arm's existing printed base capture frame, with its
 7. **Perception per stop** under 8 different lights (separate workstream).
 8. **Table dimensions** from the user decide the layout and the anchor.
 
+### Graveyard (#324): options pending the user's decision
+
+Today no simul layout has a graveyard the carriage-fixed arm can reach: the layouts set `tray_gap=0.6`, which puts every tray slot 0.9-1.0 m from the pan axis, so a capture fails with "no free graveyard slot" (issue #324; strict xfails in `tests/test_simul_graveyard.py`: all 8 R boards, all 8 B-wood boards and the sw_reti_6 capture). With `tray_gap` 0.02 to 0.1 all 12 slots are reachable (331-466 mm from the pan axis) but the 200 mm tray blocks would overlap the neighbouring board (R boards are 576 mm apart with about 70 mm between playing edges). The graveyard is a design decision for the user; no default or layout has been changed.
+
+**Carriage bin** (`scripts/bin_reach.py`, PR #315; simulation, KINEMATIC reach only). Arm frame: u right, v forward of the pan axis (pan 0). Drop = gripper TCP 40 mm above the bin rim (plus the grasp offset), rim 20 or 40 mm above the plate, approach tilt up to 30 degrees, 25 mm grid over +-200 mm, stock and extended arms.
+- Reachable by both arms at both rim heights: the side strips u -200..-125 mm (left) or +125..+200 mm (right), v -50..+100 mm; everything ahead (v >= +100 mm). NOT reachable: directly beside the base (|u| below about 100 mm) and behind the arm (v <= -100 mm).
+- Upright rest-pose footprint (`arm.HOME_Q` at the time, below 60 mm above the plate): stock u -75..+25, v -25..+25; extended u -75..+200, v -50..+50 (that HOME_Q is the sideways one; the rule "rest = pan about 0" should shrink it). The left side (u <= -100 mm) is clear of both.
+- **R (arm faces the boards):** a left-strip bin around (u -150, v +25) mm, about 60 x 80 mm, rim 20-40 mm, plus a spare-queen pocket of about 35 x 35 mm beside it in the same strip. The R plate (300 x 155 mm, pan axis 95 mm from the back edge) only reaches u = +-150 mm, so the strip needs a small outrigger.
+- **B-wood (arm along the rail, boards at +-90 degrees):** the plate is 110 mm wide and its sides are the board rows (the near edge is 55 mm from the seam), so a side bin does not fit. A bin IN FRONT of the arm, v +100..+200 mm, u +-55 mm, is reachable and clear of the rest pose.
+- **One bin per board at the rail-side edge:** does not fit on R (the strip between the arm and the board is only 15-30 mm deep and lies inside the unreachable hollow beside the base). A bin in the 70 mm gap between boards would sit at |u| about 290 mm, outside the scanned grid: NOT determined.
+
+Caveats: kinematic reach only (no collision with pieces, the board, the bin walls or the carriage plate), one drop height, the wrist camera's view judged by position only, not simulated; the plate and board dimensions are from `hardware/simul_rail/layout_*.json`.
+
 ## 12. BOM (Amazon, US, plus Home Depot) for the variants
 
 **Verification status.** Amazon returns HTTP 503 to page fetches here, so no price could be read. What was verified on 2026-11-22/23: each URL below appeared in Amazon (or retailer) search results with the quoted title (listing title and ASIN seen). URLs are plain `/dp/ASIN`, no affiliate tag. Seller descriptions are the sellers' claims. **The "est. USD" column is MY GUESS at current prices, not a checked price** (the strut's $35.57 and the table prices are Home Depot listing snapshots). Quantities are for R (recommended); the right-hand columns give B and B- (section Start here). Totals from `ik_chess/scripts/simul_rail_cost.py`: **R about $1,311 without tables, $1,401 with two Craigslist tables, $1,611 with two new tables; B about $829 / $919 / $1,129; B- about $633 / $723 / $933.**
