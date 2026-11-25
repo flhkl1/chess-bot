@@ -752,9 +752,12 @@ class Motion:
                     else:
                         ranked.append((self.cl.min_dist(self.with_g(qb, g_open)[-1], None, None, (name,)), yaw))
                 ranked.sort(key=lambda t: -t[0])
-                yaws_here = [y for _, y in ranked] + unsolved
-                yaws_here = yaws_here[:WIDE_TOP_K]
+                yaws_here = [y for _, y in ranked] + unsolved          # best grasp-pose clearance first, then the headings whose grasp pose did not solve from the seed (the column, a continuation from its top, may still solve there: lean B-wood board 2, Nh5)
+            n_cols = 0
             for yaw in yaws_here:
+                if self.wide_search and WIDE_TOP_K and n_cols >= WIDE_TOP_K and any(c_[0] >= self.min_clear for c_ in cands):
+                    break                      # the best WIDE_TOP_K columns are planned; the rest only when none of them cleared the floor (then every remaining heading is tried: the same deterministic fall-through the verify retry of #322 needs)
+                n_cols += 1
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
                 for lns in ([None] if not self.lean_search else [(l_,) for l_ in (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)]):
                     ck = None
