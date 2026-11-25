@@ -287,6 +287,10 @@
   "mem": "3G",
   "est": "5m"
  },
+ "ik_chess/tests/test_rail_hop_clearance.py": {
+  "mem": "2G",
+  "est": "15m"
+ },
  "ik_chess/tests/test_rail_planner.py": {
   "mem": "3G",
   "est": "10m"
