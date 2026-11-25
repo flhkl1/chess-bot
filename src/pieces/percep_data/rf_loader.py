@@ -3,6 +3,7 @@ Class names are mapped to our ids (1-6 white PNBRQK, 7-12 black pnbrqk) by name;
 class file (README text, bare numbers) is refused instead of guessed. Augmentation copies share the Roboflow source prefix of the file name (group), prep() keeps one per group."""
 import glob, json, os, re
 PT = {'pawn': 0, 'knight': 1, 'horse': 1, 'bishop': 2, 'rook': 3, 'castle': 3, 'queen': 4, 'king': 5}
+ABBR = {c + t: (ci, ti) for ci, c in enumerate('wb') for t, ti in (('p', 0), ('kn', 1), ('b', 2), ('r', 3), ('q', 4), ('k', 5))}  # the 12 codes WP WKN WB WR WQ WK / BP BKN BB BR BQ BK are read only as a complete set (a lone 'BK' stays unmappable)
 def parse(name):
     n = re.sub(r'[^a-z]+', ' ', name.lower()).strip(); toks = n.split()
     col = None; typ = None
@@ -16,6 +17,8 @@ def parse(name):
     if col is None or typ is None: return None
     return col * 6 + typ + 1
 def cls_map(cats):
+    if sorted(c['name'].strip().lower() for c in cats) == sorted(ABBR):
+        return {c['id']: ABBR[c['name'].strip().lower()][0] * 6 + ABBR[c['name'].strip().lower()][1] + 1 for c in cats}
     m = {c['id']: parse(c['name']) for c in cats}; ids = [v for v in m.values() if v]
     return m if len(set(ids)) == 12 and len(ids) == 12 else None
 def load_rfyolo(root):

@@ -44,6 +44,18 @@ class TestBoardCheck(unittest.TestCase):
         self.assertLess(alternation_snr(lines, corners), 1.0, 'a ruled grid without alternating squares is not a chess board')
 
 
+class TestRfClassMap(unittest.TestCase):
+    def test_abbreviations_and_refusals(self):
+        import rf_loader as L
+        m = L.cls_map([dict(id=i, name=n) for i, n in enumerate(['BB', 'BK', 'BKN', 'BP', 'BQ', 'BR', 'WB', 'WK', 'WKN', 'WP', 'WQ', 'WR'])])
+        self.assertEqual(sorted(m.values()), list(range(1, 13)))
+        names = ['WP', 'WKN', 'WB', 'WR', 'WQ', 'WK', 'BP', 'BKN', 'BB', 'BR', 'BQ', 'BK']
+        self.assertEqual([m2 for m2 in (L.cls_map([dict(id=i, name=n) for i, n in enumerate(names)])[i] for i in range(12))], list(range(1, 13)))
+        self.assertIsNone(L.parse('BK'), 'a lone abbreviation stays unmappable')
+        self.assertIsNone(L.cls_map([dict(id=i, name=str(i)) for i in range(12)]), 'bare numbers must be refused, not guessed')
+        self.assertIsNone(L.cls_map([dict(id=i, name=n) for i, n in enumerate(['BB', 'BK', 'BKN', 'BP', 'BQ', 'BR', 'WB', 'WK', 'WKN', 'WP', 'WQ'])]), '11 classes refused')
+
+
 class TestPhysical(unittest.TestCase):
     def test_digital_vs_textured_board(self):
         corners = [[0, 0], [255, 0], [255, 255], [0, 255]]
