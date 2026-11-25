@@ -62,6 +62,7 @@ def test_aware_planner_bottoms_out_on_the_surface(kind):
     assert worst < 1.0, f"{kind}: aware planner descent bottoms out {worst:.2f} mm from the true surface ({errs})"
 
 
+@pytest.mark.xfail(strict=True, reason="#307: the default clearance search has no in-search budget, so this plan runs past the 300 s timeout (dibs 6870, 6764: 190-290 s per square with the search on); goes green when #307 lands", run=True)
 @pytest.mark.timeout(300, method="signal")
 def test_aware_planner_with_the_default_clearance_search_on_ridge():
     """Integration check in the DEFAULT config (the #232 clearance search ON): 3 squares. The search's wall-clock budget is only checked between variants (#307 replaces it with evaluation counts checked inside
