@@ -71,11 +71,25 @@ def test_wrist_roll_ceiling_reaches_planner_and_safety(housed):
 # ---- cb-rix3: Nov 21's refiner bug (17:20): every grasp was planned at the square centre ---------------------------------------
 @pytest.fixture()
 def fresh_twin():
-    """A twin built for ONE test. The offset grasp cases are marginal physics (the pawn is pushed 3-4 mm by the closing jaw), and on the merged head the +4.5/-2 mm case passed in a fresh process and failed
-    after other plans on the shared module twin: a planner outcome that depends on the plans before it (filed as an issue). These tests do not share a twin until that is understood."""
+    """A twin built for ONE test (isolation: the offset grasp cases are marginal physics, so each starts from a clean twin; #330 checked that the shared twin carries no state that changes a plan)."""
     cfg = Config(arm="extended")
     bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
     return Twin(cfg, bm)
+
+
+def test_a_plan_does_not_depend_on_the_plans_before_it_on_the_same_twin(fresh_twin):
+    """#330 (closed as not a bug, kept as a guard): the e7 offset case planned after another plan on one twin gives the same joint stream and outcome as on a fresh twin."""
+    cfg = Config(arm="extended")
+    bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
+    other = Twin(cfg, bm)
+    b = chess.Board()
+    b.push_uci("e2e4")
+    mv = chess.Move.from_uci("e7e5")
+    other.plan_move(b, mv, other.ready_q(), None)                       # another plan first
+    off = lambda t: {"e7": t.L.square_xy("e7") + np.array([0.002, 0.0])}
+    p1 = other.plan_move(b, mv, other.ready_q(), off(other))
+    p2 = fresh_twin.plan_move(b, mv, fresh_twin.ready_q(), off(fresh_twin))
+    assert (p1.ok, p1.why) == (p2.ok, p2.why) and p1.traj.shape == p2.traj.shape and np.allclose(p1.traj, p2.traj)
 
 
 def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
