@@ -1,5 +1,7 @@
 # Overhead capture protocol (phone, about 1 hour)
 
+**NOT PLANNED (user decision 2026-11-24): the reader warns on too-steep views instead.** Kept only in case the decision changes.
+
 Why: online sources give almost no straight-down boards. Of 45 human-labelled online boards only 2 are at 75 degrees or more, and 33 videos/Commons probes found 0 more. percep-model wants at least 40 boards from at least 15 different sets at 75-90 degrees. A phone and a few borrowed sets get that in about an hour.
 
 ## What to shoot
