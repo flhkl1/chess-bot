@@ -182,6 +182,10 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     diag["neighbour_move_mm"] = round(1000 * moved, 2)
     p = w.pos(name)
     L = w.L
+    try:
+        diag["place_err_mm"] = round(1000 * float(np.linalg.norm(np.asarray(p[:2]) - np.asarray(dst_xy)[:2])), 1)          # where the piece ended, from the square centre (a tilted hold lands off-centre)
+    except Exception:
+        pass
     if moved > NEIGHBOUR_MOVE_MM / 1000.0:
         return False, f"a neighbour moved {1000 * moved:.1f} mm", mo, diag
     if L.square_of_xy(p[:2]) != dst_sq:
