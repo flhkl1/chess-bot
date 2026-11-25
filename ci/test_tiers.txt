@@ -60,3 +60,4 @@ ik_chess/tests/test_world_square_truth.py slow
 ik_chess/tests/test_rail_carry_hop.py slow
 ik_chess/tests/test_scorecard_belief.py slow
 ik_chess/tests/test_reach_bwood.py slow
+ik_chess/tests/test_simul_graveyard.py slow
