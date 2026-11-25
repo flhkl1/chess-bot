@@ -551,6 +551,25 @@ The carriage reuses the long arm's existing printed base capture frame, with its
 7. **Perception per stop** under 8 different lights (separate workstream).
 8. **Table dimensions** from the user decide the layout and the anchor.
 
+### B-wood stations: off-centre, fixed per board (user decision 2026-11-25: "17 cm off centre is OK; don't want to spend too much money")
+
+The carriage parks at a fixed station per board and never moves during a move. At the board's dead-centre the arm (pointing along the rail, pan range about -115..+120 degrees) cannot reach the half of the board behind it, so every B-wood board has 11-17 unreachable squares there. Parking the arm about 17 cm toward the -x end of its board puts the whole board beside or ahead of the arm, at the price that the board's far end is then about 43 cm away, near the arm's 48 cm reach. Kinematic reach, 15 degrees of tilt, pawn and king grasp heights, long arm, simulation (`scripts/reach_bwood.py`, dibs 6335-6342, 6368-6369, 6390). Approved: a uniform station 170 mm toward -x of each board's centre.
+
+| Board | centre x (mm) | station dx (mm) | station x (mm) | unreachable squares at 15 deg |
+|---|---|---|---|---|
+| row 1 #0, 60 mm wood | 303 | -170 | 133 | **1 (a8)**: best of every combination tried |
+| row 1 #1, 55 mm roll-up | 943 | -170 | 773 | 0 (window -180..-140) |
+| row 1 #2, 50 mm wood | 1548 | -170 | 1378 | 0 (window -230..-130) |
+| row 1 #3, 45 mm folding | 2108 | -170 | 1938 | 0 (window -260..-110) |
+| row 2 #0, 57 mm wood | 323 | -170 | 153 | 1 (h8) as laid out; **0 with the board moved 15 mm toward the rail** |
+| row 2 #1, 53 mm vinyl | 943 | -170 | 773 | 0 (window -210..-150) |
+| row 2 #2, 48 mm wood | 1527 | -170 | 1357 | 0 (window -260..-130) |
+| row 2 #3, 40 mm roll-up | 2054 | -170 | 1884 | 0 (window -260..-110) |
+
+- **Row 2 #0:** move the board 15 mm toward the rail (its near edge 15 mm from the beam instead of touching it is impossible: it already touches; the 15 mm is the board moving toward the SEAM, i.e. the border overlaps the beam footprint by 15 mm, so the border of this board must be trimmed or the board raised onto the beam's side; to be resolved when building).
+- **Row 1 #0, the 60 mm board (FIDE 3.3.1 allows 5-6 cm, so it must work):** the only configuration found with 0 unreachable squares is station dx -190 mm with the board 60 mm nearer the rail, which is impossible: its near edge already touches the beam. So a8 stays unreachable at 15 degrees on this board under the off-centre plan; the tilt actually needed is being measured (dibs 6858). A base turntable (below) reaches all 64.
+- Station x lies inside the carriage travel (58-2288 mm) for every board. Clearance to the table end, the neighbouring boards, the clocks and the carriage plate is NOT checked.
+
 ### Graveyard (#324): orderly slots on the table (user decision 2026-11-25: "we don't need a bin or a bucket, just place them orderly on the table"; B-wood)
 
 Today no simul layout has a graveyard the carriage-fixed arm can reach: the layouts set `tray_gap=0.6`, which puts every tray slot 0.9-1.0 m from the pan axis, so a capture fails with "no free graveyard slot" (issue #324; strict xfails in `tests/test_simul_graveyard.py` for all 8 R boards, all 8 B-wood boards and the sw_reti_6 capture). The design target is up to 15 captured pieces plus a spare queen per board, in orderly slots on the table.
