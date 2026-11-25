@@ -17,13 +17,14 @@ sys.path.insert(0, str(ROOT / "src" / "robot" / "arms"))
 from ik_chess import scene  # noqa: E402
 from ik_chess.arm import TorqueModel  # noqa: E402
 from ik_chess.geometry import layout_for  # noqa: E402
-from real.wrist_housing import housing_mass  # noqa: E402
+from real.wrist_housing import housing_geoms, housing_mass  # noqa: E402
 
 J = json.loads((ROOT / "hardware" / "so101_extended_print" / "masses_pla.json").read_text())
 CAMERA_KG = float(J["wrist_camera"]["measured_g"] if J["wrist_camera"].get("measured_g") is not None else J["wrist_camera"]["total_g"]) / 1000.0
 STOCK = J["sim_stock_body_masses_kg"]
 ARMS = ["short", "extended", "long"]
 SPEC = json.loads((ROOT / "calib" / "ik_real.json").read_text())["setup"]["wrist_housing"]
+HE = ROOT / "calib" / "wrist_hand_eye.json"
 
 
 @pytest.fixture(autouse=True)
@@ -33,7 +34,8 @@ def _env(monkeypatch):
 
 
 def _build(arm, **kw):
-    L = layout_for(0.057 if arm == "long" else 0.04, arm, two_robots=True, border=0.025).with_(**kw)
+    L = layout_for(0.057 if arm == "long" else 0.04, arm, two_robots=True, border=0.025)
+    L = L.with_(wrist_geoms=housing_geoms(HE, SPEC), wrist_mass=housing_mass(HE, SPEC)).with_(**kw)      # the camera as the real twin builds it (the sim default only after #235)
     return scene.build(L, arm=arm, with_pieces=False)
 
 
@@ -52,7 +54,7 @@ def _ancestors(m, b):
 
 
 def test_one_number_everywhere():
-    assert abs(housing_mass("../calib/wrist_hand_eye.json" if False else ROOT / "calib" / "wrist_hand_eye.json", SPEC)[0] - CAMERA_KG) < 1e-12
+    assert abs(housing_mass(HE, SPEC)[0] - CAMERA_KG) < 1e-12
     import pla_masses
     assert abs(pla_masses.wrist_camera_mass_kg() - CAMERA_KG) < 1e-12
     assert J["wrist_camera"]["total_g"] >= J["printed_parts"]["wrist_camera_mount"]["net_g"], "the camera total must contain the printed mount, not exclude it"
