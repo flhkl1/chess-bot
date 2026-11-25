@@ -36,6 +36,7 @@ CLEAR_VARIANTS = (
     ("jaws 4 mm + 5 deg grid", dict(wide=True, open_extra=0.004, yaw_deg=5.0)),
     ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
 )
+WIDE_TOP_K = int(os.environ.get("IK_WIDE_TOP_K", "8"))      # #307: headings per tilt whose full column is planned in a wide (clearance) search; 0 = all 36
 CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "20000"))     # #167: cap on the clearance evaluations (Clearance.n_calls) spent on the variants of ONE grasp / put-down (measured 430-1900 on the 22-move replays): deterministic, the same on a loaded and an idle machine
 SAFETY_NET_S = 600.0              # a plan search that runs this long on the wall clock is LOGGED (never cut short: behaviour must not depend on CPU load)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
@@ -738,7 +739,22 @@ class Motion:
         found = None                     # wide_search: the best acceptable grasp over the tilts tried so far
         for tilt in self.tilts:
             cands = []
-            for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
+            yaws_here = self.yaw_order(YAWS + self.yaw_offset, c_xy)
+            if self.wide_search and WIDE_TOP_K and not self.lean_search:
+                # #307 speed: the column IK (30 waypoints, ~0.25 s) is the whole cost of the search. The grasp pose is the tightest point of a column, so rank the headings by the neighbour clearance of the
+                # grasp pose alone (one IK solve) and plan the columns of the best WIDE_TOP_K only; headings whose grasp pose does not solve from the seed are kept last (the column may still solve).
+                ranked, unsolved = [], []
+                for yaw in yaws_here:
+                    tcp_ = self.tcp_from_center(c_xy, rg, yaw)
+                    qb = self.ik_path([np.array([tcp_[0], tcp_[1], zb + gh])], [yaw], [tilt], q_seed)
+                    if qb is None:
+                        unsolved.append(yaw)
+                    else:
+                        ranked.append((self.cl.min_dist(self.with_g(qb, g_open)[-1], None, None, (name,)), yaw))
+                ranked.sort(key=lambda t: -t[0])
+                yaws_here = [y for _, y in ranked] + unsolved
+                yaws_here = yaws_here[:WIDE_TOP_K]
+            for yaw in yaws_here:
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
                 for lns in ([None] if not self.lean_search else [(l_,) for l_ in (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)]):
                     ck = None
