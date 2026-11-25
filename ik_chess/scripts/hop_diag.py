@@ -29,7 +29,7 @@ logs = []
 mo = Skills(w, 0, log=lambda *a: logs.append(" ".join(str(x) for x in a)))
 mo.station_dx = DX
 mo.clear_search = True
-name = next(n for n in w.names if "_P_" in n)
+name = next(n for n, v in w.where.items() if v == ("sq", start))          # the body standing on the start square (NOT the first pawn body: that may be a black pawn elsewhere)
 rb = w.meta["robots"][0]
 m, d = w.m, w.d
 board_top = float(L.board_top)
