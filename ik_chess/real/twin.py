@@ -570,12 +570,16 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
         plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
         if self.mo.clear_search and (not plan.ok or (plan.clearance or {}).get("alternatives")):      # the clearance search changed this plan: never ship it unless it is NOT WORSE than the plain plan (#232)
             from .clr_measure import measure
+            ck_searched = self.player.checkpoint()                 # the twin world at the end of each plan: the measurement below puts every piece back where it stood before the move
             self.mo.clear_search = False
             try:
                 base = self._plan_move_impl(board, mv, q_start, offsets, clock)
             finally:
                 self.mo.clear_search = True
-            plan = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+            ck_plain = self.player.checkpoint()
+            chosen = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+            self.player.restore(ck_searched if chosen is plan else ck_plain)           # after plan_move the twin's world (w, sq2name, the held piece) is the END of the plan that is returned, whichever way it was chosen
+            plan = chosen
         return plan
 
 
