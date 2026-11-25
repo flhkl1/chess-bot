@@ -158,14 +158,61 @@ def parse_parts_md():
     return rows
 
 
+def glb_to_json(f: Path) -> dict:
+    import base64
+    m = trimesh.load(f, force="mesh", process=False)
+    v = np.ascontiguousarray(m.vertices, np.float32)
+    big = len(v) > 65535
+    idx = np.ascontiguousarray(m.faces.reshape(-1), np.uint32 if big else np.uint16)
+    return dict(n=int(len(v)), pos=base64.b64encode(v.tobytes()).decode(), idx=base64.b64encode(idx.tobytes()).decode(), idxType="u32" if big else "u16")
+
+
+def publish(data: Path, dest: Path, web: Path | None = None):
+    """The artifact-host build: every GLB as JSON, scene.json marked mesh_ext=json, index.html stripped of doctype/html/head/body/meta (the host supplies them),
+    the same viewer.js. Built beside `dest` and swapped in."""
+    web = web or data.parent
+    tmp = dest.with_name(dest.name + ".tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    (tmp / "data").mkdir(parents=True)
+    for f in sorted(data.rglob("*.glb")):
+        o = tmp / "data" / f.relative_to(data).with_suffix(".json")
+        o.parent.mkdir(parents=True, exist_ok=True)
+        o.write_text(json.dumps(glb_to_json(f), separators=(",", ":")))
+    sc = json.loads((data / "scene.json").read_text())
+    sc["mesh_ext"] = "json"
+    (tmp / "data" / "scene.json").write_text(json.dumps(sc, separators=(",", ":")))
+    for f in data.rglob("*.json"):                          # traces and other JSON data ride along unchanged
+        o = tmp / "data" / f.relative_to(data)
+        if not o.exists():
+            o.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(f, o)
+    html = (web / "index.html").read_text()
+    for pat in (r"<!doctype html>\s*", r"</?html[^>]*>\s*", r"</?head>\s*", r"</?body>\s*", r'<meta [^>]*>\s*'):
+        html = re.sub(pat, "", html, flags=re.I)
+    (tmp / "index.html").write_text(html)
+    shutil.copy(web / "viewer.js", tmp / "viewer.js")
+    old = dest.with_name(dest.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if dest.exists():
+        os.replace(dest, old)
+    os.replace(tmp, dest)
+    shutil.rmtree(old, ignore_errors=True)
+    print(f"publish dir {dest}: {sum(f.stat().st_size for f in dest.rglob('*') if f.is_file()) / 1e6:.2f} MB")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(HERE / "web" / "data"))
     ap.add_argument("--arm", default="ext:140,150")
+    ap.add_argument("--publish-dir", help="also write the artifact-host build here: meshes as JSON (the host does not serve .glb), index.html without doctype/html/head/body")
+    ap.add_argument("--publish-only", action="store_true", help="skip the export, only (re)build --publish-dir from the current --out")
     ap.add_argument("--no-trajectories", action="store_true")
     ap.add_argument("--max-rms-mm", type=float, default=2.5, help="registration residual above which the sim mesh is shown instead of the STL")
     a = ap.parse_args()
     final = Path(a.out)
+    if a.publish_only:
+        publish(final, Path(a.publish_dir))
+        return
     out = final.with_name(final.name + ".tmp")          # build beside, swap in at the end: the web folder is never half-written
     shutil.rmtree(out, ignore_errors=True)
     (out / "parts").mkdir(parents=True)
@@ -440,6 +487,8 @@ def main():
     for r in report:
         print(f"{r[0]:22s} {r[1]:40s} rms={'-' if r[2] is None else f'{r[2]:.2f}mm':>8s} {r[3]/1e3:7.1f} kB {r[4]} tris")
     print(f"total {tot/1e6:.2f} MB, {len(parts)} parts")
+    if a.publish_dir:
+        publish(final, Path(a.publish_dir))
 
 
 if __name__ == "__main__":

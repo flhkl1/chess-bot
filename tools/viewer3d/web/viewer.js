@@ -18,6 +18,21 @@ const store = {
   set(k, v) { try { localStorage.setItem('so101v.' + k, v); } catch (e) { /* private window */ } },
 };
 
+// meshes: .glb locally; the publish build ships JSON (base64 float32 positions + indices) because the artifact host does not serve .glb
+const _b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+async function loadGeo(path) {
+  if (SC.mesh_ext === 'json') {
+    const d = await (await fetch('data/' + path.replace(/\.glb$/, '.json'))).json();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(_b64(d.pos)), 3));
+    if (d.idx) { const ib = _b64(d.idx); g.setIndex(new THREE.BufferAttribute(d.idxType === 'u32' ? new Uint32Array(ib) : new Uint16Array(ib), 1)); }
+    return g;
+  }
+  const gl = await new GLTFLoader().loadAsync('data/' + path);
+  let geo; gl.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
+  return geo;
+}
+
 // ------------------------------------------------------------------ scene
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -73,10 +88,9 @@ async function init() {
     bodies[b.name] = { def: b, group: g, parts: [] };
   }
   for (const b of SC.arm.bodies) (b.parent ? bodies[b.parent].group : root).add(bodies[b.name].group);
-  const loader = new GLTFLoader();
-  const glbs = await pool(SC.parts.map((p) => () => loader.loadAsync('data/' + p.glb)));
+  const glbs = await pool(SC.parts.map((p) => () => loadGeo(p.glb)));
   SC.parts.forEach((p, i) => {
-    let geo; glbs[i].scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
+    const geo = glbs[i];
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ color: partColor(p), roughness: 0.55, metalness: p.category === 'servo' ? 0.35 : 0.05, side: THREE.DoubleSide,
       clippingPlanes: [], transparent: !!p.translucent, opacity: p.translucent ? 0.38 : 1, depthWrite: !p.translucent, flatShading: false });
@@ -92,7 +106,7 @@ async function init() {
     g.userData.q0 = new THREE.Quaternion(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
     if (b.joint) jointVals[b.joint.name] = 0;
   }
-  buildSpring(); buildWeak(); buildUI(); buildAssembly(); await buildPlates();
+  buildSpring(); buildWeak(); buildUI(); buildAssembly(); await buildPlates(); buildPlay();
   applyTheme();
   const h = parseHash();
   setPreset(h.pose && SC.presets[h.pose] ? h.pose : 'READY');
@@ -188,6 +202,171 @@ function drawWeak() {
   }
 }
 
+// ------------------------------------------------------------------ simul table scene (lean B-wood, data from hardware/simul_rail/layout_Bwood_lean.json)
+let sim = null, bscene = null, sceneMode = 'arm';
+const MM = 0.001;
+const BCOL = { walnut: '#6b4226', maple: '#e8d3a2', green: '#4f7d4f', cream: '#efe9cf', black: '#23262b', grey: '#9aa0a8', red: '#a93a32', buff: '#e3cfa0', brown: '#6a4a2d', tan: '#d8b98a', blue: '#4a63a0', white: '#f2f2f2', dark: '#4a3a2c', light: '#e4d2ae' };
+function boardTexture(b) {
+  const [dk, lt] = b.colour.split('/').map((w) => BCOL[w.trim().split(' ')[0]] || '#888');
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { g.fillStyle = (r + f) % 2 ? dk : lt; g.fillRect(f * 32, r * 32, 32, 32); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function box(x0, x1, y0, y1, z0, z1, color, extra = {}) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(x1 - x0) * MM, Math.abs(y1 - y0) * MM, Math.abs(z1 - z0) * MM), new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7 }, extra)));
+  m.position.set((x0 + x1) / 2 * MM, (y0 + y1) / 2 * MM, (z0 + z1) / 2 * MM); return m;
+}
+function buildSim() {
+  const S = SC.simul, T = S.table, seam = S.seam_mm, tz = T.top_z, th = T.top_thickness_mm;
+  const g = new THREE.Group(); g.rotation.x = -Math.PI / 2; g.visible = false; scene.add(g);
+  const wood = '#b8956a', stud = '#cdb28a';
+  g.add(box(T.x0, T.x1, T.y0, T.y1, tz - th, tz, wood));
+  const F = T.frame, az = tz - th - F.apron_long[2];
+  for (const y of [0, T.y1 - F.apron_long[1]]) g.add(box(T.x0, T.x1, y, y + F.apron_long[1], az, az + F.apron_long[2], stud));
+  for (const x of [0, T.x1 - F.apron_short[1]]) g.add(box(x, x + F.apron_short[1], F.apron_long[1], T.y1 - F.apron_long[1], az, az + F.apron_short[2], stud));
+  for (const dy of [-45, 45]) g.add(box(T.x0, T.x1, seam + dy - 19, seam + dy + 19, az, az + 89, stud));
+  for (let i = 0; i < F.cross_rail_count; i++) { const x = (i + 0.5) * T.x1 / F.cross_rail_count; g.add(box(x - 19, x + 19, 38, T.y1 - 38, az, az + 89, stud)); }
+  for (const x of [0, T.x1 - 38]) for (const y of [0, T.y1 - 89]) g.add(box(x, x + 38, y, y + 89, 0, F.legs[0], stud));
+  for (const b of S.beams) g.add(box(b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, '#aab3bd', { metalness: 0.7, roughness: 0.4 }));
+  const sl = S.slot; g.add(box(sl.x[0], sl.x[1], S.seam_mm + 22 - sl.width / 2, S.seam_mm + 22 + sl.width / 2, tz - th + 0.5, tz + 0.5, '#111'));
+  for (const b of S.boards) {
+    const cx = (b.x_left + b.x_right) / 2, cy = (b.y_near + b.y_far) / 2;
+    g.add(box(b.x_left, b.x_right, b.y_near, b.y_far, b.top_z - b.thickness_mm, b.top_z, '#5a4330'));
+    const pa = 8 * b.square_mm, pl = new THREE.Mesh(new THREE.PlaneGeometry(pa * MM, pa * MM), new THREE.MeshStandardMaterial({ map: boardTexture(b), roughness: 0.6 }));
+    pl.position.set(cx * MM, cy * MM, (b.top_z + 0.3) * MM); g.add(pl);
+  }
+  for (const k of S.clocks) {
+    const [sx, sy, sz] = k.size_mm; g.add(box(k.x - sx / 2, k.x + sx / 2, k.y - sy / 2, k.y + sy / 2, k.z0, k.z0 + sz, '#2b2f36'));
+    for (const p of [k.robot_button_xy, k.opponent_button_xy]) g.add(box(p[0] - 10, p[0] + 10, p[1] - 10, p[1] + 10, k.z0 + sz, k.z0 + sz + 4, '#d8d8d8'));
+  }
+  // carriage: plate + wheels + servo, origin at the pan axis x (carriage coordinate), y = 0 at the seam
+  const C = S.carriage, car = new THREE.Group(); g.add(car);
+  const px = -C.pan_axis_offset_m / MM * 0 - 48;                    // plate centre is 48 mm behind the pan axis
+  const plate = box(px - C.plate_len_mm / 2, px + C.plate_len_mm / 2, seam + C.plate_dy[0], seam + C.plate_dy[1], C.plate_z[0], C.plate_z[1], '#c9a46a'); plate.position.x -= 0; car.add(plate);
+  for (const w of C.wheels) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(w.dia_mm / 2 * MM, w.dia_mm / 2 * MM, 0.012, 20), new THREE.MeshStandardMaterial({ color: w.kind === 'top' ? '#d94f3a' : '#2f6fd1', roughness: 0.5 }));
+    m.rotation.x = Math.PI / 2 * 0; m.rotation.z = Math.PI / 2;     // axis along y (rolls along the rail)
+    const zc = w.kind === 'top' ? S.heights.beam_top + w.dia_mm / 2 * 0.6 : tz + (w.z_above_table_mm || 20);
+    m.position.set((px + w.dx) * MM, (seam + w.dy) * MM, zc * MM); car.add(m);
+  }
+  car.add(box(px - 150, px - 110, seam - 14, seam + 14, C.plate_z[1], C.plate_z[1] + 36, '#3a4350'));   // STS3215 drive servo at the -X end
+  // arm mount: base origin = pan axis - 0.0388 m along the arm's +x (yaw psi)
+  const psi = (C.theta_deg + 90) * Math.PI / 180;                    // arm +x direction: yaw -2.5 deg
+  const mount = new THREE.Group(); mount.rotation.z = psi;
+  mount.position.set(-C.pan_axis_offset_m * Math.cos(psi), seam * MM - C.pan_axis_offset_m * Math.sin(psi), (tz + C.base_height_above_table_mm) * MM); car.add(mount);
+  sim = { g, car, mount, S, psi, seam };
+  const sl2 = $('car_x'); sl2.min = C.travel_x_mm[0]; sl2.max = C.travel_x_mm[1];
+  $('sim_note').textContent = S.variant + ' | ' + S.notes.join(' | ');
+}
+function setCarriage(x_mm) {
+  if (!sim) return;
+  sim.car.position.x = x_mm * MM; $('car_x').value = x_mm; $('car_o').textContent = Math.round(x_mm) + ' mm';
+}
+function setScene(mode) {
+  if (mode === 'simul' && !sim) buildSim();
+  sceneMode = mode;
+  for (const b of document.querySelectorAll('[data-scene]')) b.classList.toggle('on', b.dataset.scene === mode);
+  $('sim_ctl').hidden = mode !== 'simul';
+  if (sim) sim.g.visible = mode === 'simul';
+  if (bscene) bscene.g.visible = mode === 'board';
+  if (mode === 'simul') {
+    sim.mount.add(root); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); grid.visible = false;
+    setCarriage(+$('car_x').value); simView();
+  } else if (mode === 'board') {
+    bscene.mount.add(root); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); grid.visible = false;
+    controls.target.copy(bscene.focus); camera.position.copy(bscene.focus).add(new THREE.Vector3(0.5, 0.55, 0.55)); controls.update();
+  } else {
+    scene.add(root); root.rotation.set(-Math.PI / 2, 0, 0); root.position.set(0, 0, 0); grid.visible = $('showgrid').checked; fitCamera('iso');
+  }
+  root.updateMatrixWorld(true);
+  updatePose();
+}
+function simView() { controls.target.set(1.22, 0.75, -0.61); camera.position.set(1.9, 2.3, 1.9); controls.update(); }
+function simFace(row) { jointVals.shoulder_pan = (row === 1 ? -90 : 90) / DEG; updatePose(); }
+
+// ------------------------------------------------------------------ recorded motion (Play tab)
+const trajCache = {}; let traj = null, tNow = 0, playing = false, lastT = 0;
+function primMesh(e) {
+  let geo;
+  if (e.type === 'box') geo = new THREE.BoxGeometry(2 * e.size[0], 2 * e.size[1], 2 * e.size[2]);
+  else if (e.type === 'cylinder') { geo = new THREE.CylinderGeometry(e.size[0], e.size[0], 2 * e.size[1], 24); geo.rotateX(Math.PI / 2); }
+  else if (e.type === 'sphere') geo = new THREE.SphereGeometry(e.size[0], 16, 12);
+  else { geo = new THREE.CapsuleGeometry(e.size[0], 2 * e.size[1], 6, 12); geo.rotateX(Math.PI / 2); }
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(e.rgba[0], e.rgba[1], e.rgba[2]), roughness: 0.65 }));
+  m.position.set(...e.pos); m.quaternion.set(e.quat[1], e.quat[2], e.quat[3], e.quat[0]); return m;
+}
+function buildBoardScene(T) {
+  if (bscene && bscene.id === T.id) return;
+  if (bscene) scene.remove(bscene.g);
+  const g = new THREE.Group(); g.rotation.x = -Math.PI / 2; g.visible = false; scene.add(g);
+  const btnG = {};
+  for (const e of T.scenery) {
+    const m = primMesh(e);
+    if (e.body) { if (!btnG[e.body]) { btnG[e.body] = new THREE.Group(); btnG[e.body].position.set(...T.buttons.rest[e.body]); g.add(btnG[e.body]); } btnG[e.body].add(m); } else g.add(m);
+  }
+  const pieces = {};
+  for (const [nm, pk] of Object.entries(T.pieces)) {
+    const prof = T.piece_profiles[nm.split('_')[1]]; if (!prof) continue;
+    const pts = prof.pts || prof;
+    const geo = new THREE.LatheGeometry(pts.map(([z, r]) => new THREE.Vector2(r, z)), 28); geo.rotateX(Math.PI / 2);
+    const white = nm[0] === 'w';
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: white ? '#ece4d2' : '#2a2724', roughness: 0.45 })); g.add(m);
+    pieces[nm] = { m, pk };
+  }
+  const mount = new THREE.Group(); mount.position.set(...T.base.pos); mount.quaternion.set(T.base.quat[1], T.base.quat[2], T.base.quat[3], T.base.quat[0]); g.add(mount);
+  const c = T.layout.center;
+  bscene = { id: T.id, g, mount, pieces, btnG, T, focus: new THREE.Vector3((c[0] + T.base.pos[0]) / 2, 0.04, -(c[1] + T.base.pos[1]) / 2) };
+}
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+function applyTraj(tt) {
+  const T = traj, f = Math.min(T.n - 1, Math.max(0, tt / T.dt)), i = Math.floor(f), u = f - i, i2 = Math.min(T.n - 1, i + 1);
+  SC.arm.joints.forEach((n, k) => { jointVals[n] = T.q[i][k] * (1 - u) + T.q[i2][k] * u; });
+  if (T.kind === 'carriage') setCarriage(T.carriage_x_mm[i] * (1 - u) + T.carriage_x_mm[i2] * u);
+  else if (bscene) {
+    for (const { m, pk } of Object.values(bscene.pieces)) {
+      let a = 0; while (a + 1 < pk.f.length && pk.f[a + 1] <= f) a++;
+      const b = Math.min(pk.f.length - 1, a + 1), w = b === a ? 0 : Math.min(1, Math.max(0, (f - pk.f[a]) / (pk.f[b] - pk.f[a])));
+      const pa = pk.p[a], pb = pk.p[b];
+      m.position.set(pa[0] + (pb[0] - pa[0]) * w, pa[1] + (pb[1] - pa[1]) * w, pa[2] + (pb[2] - pa[2]) * w);
+      _q1.set(pa[4], pa[5], pa[6], pa[3]); _q2.set(pb[4], pb[5], pb[6], pb[3]); m.quaternion.copy(_q1.slerp(_q2, w));
+    }
+    for (const [nm, bg] of Object.entries(bscene.btnG)) {
+      const key = Object.keys(T.buttons.names).find((k) => T.buttons.names[k] === nm), ax = T.buttons.axis[nm], dep = T.buttons.depth[key][i];
+      bg.position.set(T.buttons.rest[nm][0] + ax[0] * dep, T.buttons.rest[nm][1] + ax[1] * dep, T.buttons.rest[nm][2] + ax[2] * dep);
+    }
+  }
+  updatePose();
+  $('tr_t').value = tt; $('tr_o').textContent = tt.toFixed(1) + ' s';
+  const cap = T.kind === 'carriage' ? T.notes[i] : (T.captions || []).filter((c) => c[0] <= i).pop()?.[1] || '';
+  $('tr_note').textContent = T.note + (cap ? ' | ' + cap : '');
+}
+async function selectTraj(id) {
+  const meta = SC.trajectories.find((t) => t.id === id);
+  traj = trajCache[id] || (trajCache[id] = await (await fetch('data/' + meta.file)).json());
+  if (traj.kind === 'carriage') setScene('simul'); else { buildBoardScene(traj); setScene('board'); }
+  for (const b of document.querySelectorAll('#tr_btns .btn')) b.classList.toggle('on', b.dataset.t === id);
+  $('tr_t').max = (traj.n - 1) * traj.dt; tNow = 0; applyTraj(0); setPlay(false);
+}
+function setPlay(on) { playing = on && !!traj; $('tr_play').textContent = playing ? 'Pause' : 'Play'; lastT = performance.now(); }
+function buildPlay() {
+  const tb = $('tr_btns');
+  for (const t of SC.trajectories || []) {
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.t = t.id; b.textContent = `${t.title} (${t.duration_s} s)`; b.onclick = () => selectTraj(t.id); tb.appendChild(b);
+  }
+  if (!(SC.trajectories || []).length) $('tr_note').textContent = 'No recorded motion in this build.';
+  $('tr_play').onclick = () => { if (!traj) { if (SC.trajectories.length) selectTraj(SC.trajectories[0].id).then(() => setPlay(true)); return; } if (!playing && tNow >= (traj.n - 1) * traj.dt - 0.01) tNow = 0; setPlay(!playing); };
+  $('tr_restart').onclick = () => { tNow = 0; if (traj) applyTraj(0); };
+  $('tr_t').oninput = (e) => { tNow = +e.target.value; if (traj) applyTraj(tNow); };
+}
+function stepTraj() {
+  if (!playing || !traj) { return; }
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  tNow += dt * parseFloat($('tr_speed').value);
+  const end = (traj.n - 1) * traj.dt;
+  if (tNow >= end) { tNow = end; setPlay(false); }
+  applyTraj(tNow);
+}
+
 // ------------------------------------------------------------------ UI
 function setStatus(t) { $('status').textContent = t; }
 function statusText() {
@@ -264,7 +443,10 @@ function buildUI() {
   for (const b of document.querySelectorAll('[data-cam]')) b.onclick = () => fitCamera(b.dataset.cam);
   for (const b of document.querySelectorAll('[data-theme]')) b.onclick = () => setTheme(b.dataset.theme);
   // toolbar
-  $('b_reset').onclick = () => fitCamera('iso');
+  $('b_reset').onclick = () => (sceneMode === 'simul' ? simView() : fitCamera('iso'));
+  for (const b of document.querySelectorAll('[data-scene]')) b.onclick = () => setScene(b.dataset.scene);
+  $('car_x').oninput = (e) => setCarriage(+e.target.value);
+  $('sim_row1').onclick = () => simFace(1); $('sim_row2').onclick = () => simFace(2); $('sim_view').onclick = simView;
   $('b_shot').onclick = screenshot;
   $('b_measure').onclick = () => setMeasure(!measure.on);
   $('b_clear').onclick = clearMeasure;
@@ -304,13 +486,13 @@ async function buildPlates() {
   const lab = (t, x, y) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = css('--muted'); g.font = '28px sans-serif'; g.fillText(t, 4, 40);
     const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.02), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); sp.position.set(x, y, 0.0004); plateGroup.add(sp); };
   lab('256 mm', 0.128, -0.014); lab('X1C bed', 0.04, 0.27);
-  const loader = new GLTFLoader(), btns = $('pl_btns');
+  const btns = $('pl_btns');
   const jobs = [];
   SC.plates.forEach((pl, i) => {
     const grp = new THREE.Group(); grp.visible = false; plateGroup.add(grp); pl.grp = grp;
     for (const it of pl.items) {
-      jobs.push(() => loader.loadAsync('data/' + it.glb).then((g) => {
-        let geo; g.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; }); geo.computeVertexNormals();
+      jobs.push(() => loadGeo(it.glb).then((geo) => {
+        geo.computeVertexNormals();
         const p = it.part_id ? parts.find((q) => q.id === it.part_id) : null;
         const col = p ? css(CAT[p.category].cv) : css('--reused');
         const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, side: THREE.DoubleSide })); m.userData.plateItem = it; it.mesh = m; grp.add(m);
@@ -483,9 +665,9 @@ function fitCamera(kind) {
 }
 function screenshot() {
   renderer.render(scene, camera);
-  canvas.toBlob((b) => {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'so101_view.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  });
+  $('shotimg').src = canvas.toDataURL('image/png');      // an overlay image: sandboxed frames block script-started downloads
+  $('shot').hidden = false;
+  $('shotclose').onclick = () => { $('shot').hidden = true; };
 }
 function resize() {
   const r = $('stage').getBoundingClientRect();
@@ -493,7 +675,7 @@ function resize() {
 }
 function loop() {
   requestAnimationFrame(loop);
-  controls.update(); drawWeak(); drawMeasureLabel();
+  stepTraj(); controls.update(); drawWeak(); drawMeasureLabel();
   renderer.render(scene, camera);
 }
 
@@ -508,11 +690,15 @@ function applyHash(h) {
   if (h.isolate) { isolated = h.isolate; refreshVis(); }
   if (h.step != null) gotoStep(+h.step);
   if (h.plate) showPlate(h.plate);
+  if (h.scene) setScene(h.scene);
+  if (h.traj) { selectTraj(h.traj).then(() => { if (h.t) { tNow = +h.t; applyTraj(tNow); } }); }
+  if (h.car) setCarriage(+h.car);
+  if (h.simcam === 'close') { controls.target.set(0.5, 0.8, -0.6); camera.position.set(0.9, 1.1, -0.1); controls.update(); }
   if (h.tab) showPane(h.tab);
   if (h.theme) setTheme(h.theme, false);
 }
 window.addEventListener('hashchange', () => SC && applyHash(parseHash()));
-window.__viewer = { get parts() { return parts; }, setPreset, camera, controls, THREE, jointVals, updatePose, bodies: () => bodies, get SC() { return SC; }, root };
+window.__viewer = { selectTraj, get traj() { return traj; }, get parts() { return parts; }, setPreset, camera, controls, THREE, jointVals, updatePose, bodies: () => bodies, get SC() { return SC; }, root };
 
 window.addEventListener('unhandledrejection', (e) => { console.error('UNHANDLED', e.reason); });
 window.addEventListener('error', (e) => { console.error('ERR', e.message); });

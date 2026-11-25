@@ -30,8 +30,8 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -appl
 header { padding: 10px 16px 6px; display: flex; align-items: baseline; gap: 8px; }
 header h1 { font-size: 16px; margin: 0; letter-spacing: .01em; }
 header .sub { color: var(--muted); font-size: 12px; }
-nav.tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); overflow-x: auto; }
-nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 10px; font: inherit; cursor: pointer; white-space: nowrap; }
+nav.tabs { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 7px 9px; font: inherit; cursor: pointer; white-space: nowrap; }
 nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 .pane { display: none; padding: 12px 16px 16px; overflow: auto; flex: 1; min-height: 0; }
 .pane.on { display: block; }
@@ -76,6 +76,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .wk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-weight: 700; font-size: 12px; display: none; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 0 0 rgba(229,62,62,.6); animation: pulse 1.8s infinite; }
 .wk.high { background: #e53e3e; } .wk.medium { background: #dd8a1e; } .wk.low { background: #3182ce; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(229,62,62,.55); } 70% { box-shadow: 0 0 0 12px rgba(229,62,62,0); } 100% { box-shadow: 0 0 0 0 rgba(229,62,62,0); } }
+#shot { position: absolute; inset: 0; z-index: 8; background: color-mix(in srgb, var(--bg) 88%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+#shot[hidden] { display: none; }
+#shot img { max-width: 100%; max-height: 80%; border: 1px solid var(--line); border-radius: 8px; }
+#pl_note { overflow-wrap: anywhere; }
 #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--scene-bg); color: var(--muted); z-index: 5; }
 @media (max-width: 760px) {
   #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 44vh; }
@@ -119,6 +123,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       <div class="row"><select id="secax"><option value="off">off</option><option value="x">cut X (front/back)</option><option value="y">cut Y (left/right)</option><option value="z">cut Z (height)</option></select>
         <label><input type="checkbox" id="secflip"> flip</label></div>
       <div class="slider" style="grid-template-columns:1fr 66px"><input type="range" id="secpos" min="-0.4" max="0.7" step="0.001" value="0.1"><output id="secpos_o">100 mm</output></div>
+      <h2>Scene</h2>
+      <div class="row"><button class="btn on" data-scene="arm">Arm only</button><button class="btn" data-scene="simul">Simul table (lean B-wood)</button></div>
+      <div id="sim_ctl" hidden>
+        <div class="slider" style="grid-template-columns:96px minmax(0,1fr) 64px"><label for="car_x">Carriage</label><input type="range" id="car_x" min="58" max="2288" step="1" value="303"><output id="car_o">303 mm</output></div>
+        <div class="row"><button class="btn" id="sim_row1">Face row 1</button><button class="btn" id="sim_row2">Face row 2</button><button class="btn" id="sim_view">Whole table</button></div>
+        <div class="hint" id="sim_note"></div>
+      </div>
       <h2>Annotations</h2>
       <label class="row"><input type="checkbox" id="showspring" checked> <span>Shoulder spring</span></label>
       <label class="row"><input type="checkbox" id="showweak" checked> <span>Weak-spot markers (#138)</span></label>
@@ -161,6 +172,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
     </div>
     <div id="mlabel"></div>
     <div id="hud"><div class="tag" id="status">loading</div></div>
+    <div id="shot" hidden><img id="shotimg" alt="Screenshot of the 3D view"><div class="hint">Right-click (or long-press) the image to save it.</div><button class="btn" id="shotclose">Close</button></div>
     <div id="loading">Loading parts...</div>
   </main>
 </div>

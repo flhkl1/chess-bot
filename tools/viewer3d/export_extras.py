@@ -60,8 +60,25 @@ def plates(out: Path):
     return res
 
 
+def simul():
+    """The lean B-wood simul table (docs/SIMUL_RAIL.md 3h, hardware/simul_rail/layout_Bwood_lean.json) as data the viewer draws from primitives (mm, world Z up).
+    The robot placement is the one ik_chess/scripts/rail_bwood.py uses: pan axis on the seam (y = table width / 2), base yaw -92.5 deg so the arm's +x runs along the rail
+    (pan -90 deg faces row 1, +90 deg faces row 2), base 64 mm above the table top."""
+    import json
+    J = json.loads((ROOT / "hardware" / "simul_rail" / "layout_Bwood_lean.json").read_text())
+    c = J["carriage"]
+    return dict(
+        source="hardware/simul_rail/layout_Bwood_lean.json", variant=J["variant"], status=J.get("status", ""),
+        table=dict(J["table"], frame=J["frame_members_mm"]), beams=J["beams"], boards=J["boards"], clocks=J["clocks"], slot=J["cable_chain"]["slot"],
+        carriage=dict(plate_dy=c["plate_dy"], plate_z=c["plate_z"], plate_len_mm=300.0, wheels=c["wheels"], base_height_above_table_mm=c["base_height_above_table_mm"],
+                      base_yaw_deg=c["base_yaw_deg"], theta_deg=-92.5, pan_axis_offset_m=0.0388, drive=c["drive"], travel_x_mm=J["carriage_travel_x"],
+                      v_max_m_s=0.07, a_max_m_s2=0.4, speed_source="ik_chess/ik_chess/geometry.py rail_v_max / rail_a_max (STS3215 + 60T GT2 loaded speed)"),
+        seam_mm=J["table"]["y1"] / 2, heights=J["heights_z"], notes=["PLAN, not built: the user's wheel bench test (#229) is the go / no-go", "Roll stiffness of the wheels is unmeasured"])
+
+
 def add_all(sc, out, model, args):
     sc["plates"] = plates(out)
+    sc["simul"] = simul()
     try:
         import export_traces
         export_traces.add_all(sc, out, model, args)

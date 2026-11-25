@@ -16,11 +16,12 @@ def exported(tmp_path_factory):
     import export_viewer
     out = tmp_path_factory.mktemp("viewer3d")
     old = sys.argv
-    sys.argv = ["export_viewer.py", "--out", str(out), "--no-trajectories"]
+    sys.argv = ["export_viewer.py", "--out", str(out / "web_data")]
     try:
         export_viewer.main()
     finally:
         sys.argv = old
+    out = out / "web_data"
     return out, json.loads((out / "scene.json").read_text())
 
 
@@ -122,3 +123,59 @@ def test_weak_spots_reference_real_bodies(exported):
     assert len(sc["weak_spots"]) >= 5
     for w in sc["weak_spots"]:
         assert w["body"] in bodies and len(w["pos"]) == 3 and w["issue"].startswith("#")
+
+
+def _glb_vertex_count(f):
+    """POSITION accessor count straight from the GLB's JSON chunk (independent of trimesh)."""
+    import struct
+    b = Path(f).read_bytes()
+    n = struct.unpack("<I", b[12:16])[0]
+    js = json.loads(b[20:20 + n])
+    prim = js["meshes"][0]["primitives"][0]
+    return js["accessors"][prim["attributes"]["POSITION"]]["count"]
+
+
+def test_publish_build_has_only_json_and_js_meshes(exported, tmp_path):
+    """The artifact host serves no .glb: the publish dir must carry JSON meshes with the same vertex counts, and an index.html without doctype/html/head/body."""
+    import base64
+    import export_viewer
+    out, sc = exported
+    pub = tmp_path / "pub"
+    export_viewer.publish(out, pub, ROOT / "tools" / "viewer3d" / "web")
+    exts = {f.suffix for f in pub.rglob("*") if f.is_file()}
+    assert exts <= {".json", ".js", ".html"}, exts
+    sc2 = json.loads((pub / "data" / "scene.json").read_text())
+    assert sc2["mesh_ext"] == "json"
+    n = 0
+    for f in out.rglob("*.glb"):
+        d = json.loads((pub / "data" / f.relative_to(out).with_suffix(".json")).read_text())
+        assert d["n"] == _glb_vertex_count(f), f
+        assert len(base64.b64decode(d["pos"])) == 12 * d["n"]
+        isz = 4 if d["idxType"] == "u32" else 2
+        assert len(base64.b64decode(d["idx"])) % (3 * isz) == 0
+        n += 1
+    assert n >= 20
+    html = (pub / "index.html").read_text().lower()
+    import re
+    for tag in (r"<!doctype", r"<html[\s>]", r"<head[\s>]", r"<body[\s>]", r"</html>", r"</body>", r"</head>"):
+        assert not re.search(tag, html), tag
+    assert "<title>" in html and "importmap" in html
+    for f in pub.rglob("*"):
+        if f.is_file():
+            assert f.stat().st_size < 15e6
+
+
+def test_trajectories_listed(exported):
+    out, sc = exported
+    ids = {t["id"] for t in sc["trajectories"]}
+    assert "carriage_traverse" in ids
+    for t in sc["trajectories"]:
+        d = json.loads((out / t["file"]).read_text())
+        assert d["n"] == len(d["q"]) and len(d["q"][0]) == 6
+        q = np.array(d["q"])
+        assert np.isfinite(q).all()
+    ct = json.loads((out / "traj" / "carriage_traverse.traj.json").read_text())
+    lo, hi = sc["simul"]["carriage"]["travel_x_mm"]
+    assert min(ct["carriage_x_mm"]) >= lo - 1 and max(ct["carriage_x_mm"]) <= hi + 1
+    v = np.abs(np.diff(ct["carriage_x_mm"])) / ct["dt"] / 1000.0
+    assert v.max() <= sc["simul"]["carriage"]["v_max_m_s"] + 1e-3, "the traverse must respect the sim's carriage speed limit"
