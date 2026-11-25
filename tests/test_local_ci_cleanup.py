@@ -99,3 +99,11 @@ def test_checkout_mb_counts_files(tmp_path):
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     (tmp_path / "a").write_bytes(b"x" * 3_000_000)
     assert m.checkout_mb(tmp_path) == 3 and m.MAX_CHECKOUT_MB == 450
+
+
+def test_sparse_patterns_keep_the_dirs_the_tests_read():
+    """The unanchored patterns used to pull in hardware/simul_rail/tools by accident (test_simul_rail_calc reads layout_geometry.py there); anchoring dropped it and #313's gate went red."""
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert "/hardware/simul_rail/" in m.SPARSE and "/dataset/tools/" in m.SPARSE
