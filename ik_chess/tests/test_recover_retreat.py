@@ -59,7 +59,7 @@ def _world():
     return w, mo
 
 
-def _first_path_of_go_home(mo):
+def _first_path_of_go_home(mo, released=None):
     paths, queued = [], []
     orig = mo._go
 
@@ -68,7 +68,7 @@ def _first_path_of_go_home(mo):
         queued.append(len(mo._pq))
         return orig(qs6, defer)
     mo._go = go
-    mo.go_home()
+    mo.go_home(released=released)
     _first_path_of_go_home.queued = queued
     return np.array(paths[0])
 
@@ -80,7 +80,7 @@ def test_go_home_from_the_grasp_pose_first_goes_straight_up():
     mo.pick(name, w.pos(name)[:2].copy())
     mo._open(mo.grasp_plan["g_open"])
     mo.held, mo.rel = None, None
-    pts = _first_path_of_go_home(mo)
+    pts = _first_path_of_go_home(mo, released=name)
     rise = pts[:, 2] - pts[0, 2]
     lateral = np.linalg.norm(pts[:, :2] - pts[0, :2], axis=1)
     n30 = int(np.argmax(rise >= 0.030)) if (rise >= 0.030).any() else len(pts) - 1
@@ -97,3 +97,49 @@ def test_the_normal_end_of_a_move_is_unchanged_the_queued_retreat_merges_with_th
     n_queued = len(mo._pq)
     _first_path_of_go_home(mo)
     assert _first_path_of_go_home.queued[0] == n_queued, "the first path commanded joined the queued retreat (one trajectory), nothing was flushed or lifted before it"
+
+
+# ---- the exact rule of the straight-up lift (no simulator): only the piece just let go of is exempt from the margin, only while the arm moves away from it -----------------------------
+from ik_chess.motion import PREF_CLEAR, Skills as _Skills  # noqa: E402
+
+
+class _Rule(_Skills):
+    """Skills without a world: `others` / `released` are the per-sample distances (m) the rule reads."""
+    densify = staticmethod(lambda qs, step=0.03: qs)
+
+    def __init__(self, others, released, min_clear=0.0006):
+        self._others, self._rel, self.min_clear = others, released, min_clear
+
+    def _dist_others(self, q, released):
+        return self._others[int(q[0])] if released else min(self._others[int(q[0])], self._rel[int(q[0])])      # with nothing released nothing is exempt: the released piece counts like any other
+
+    def _dist_released(self, q, released):
+        return self._rel[int(q[0])]
+
+
+def _path(n):
+    return [np.array([i, 0, 0, 0, 0, 0.3], float) for i in range(n)]
+
+
+def test_the_released_piece_may_start_inside_the_margin_if_the_arm_moves_away_from_it():
+    r = _Rule(others=[0.05] * 5, released=[-0.0007, 0.001, 0.004, 0.008, 0.02])
+    assert r._straight_up_ok(_path(5), "w_P_3")
+
+
+def test_a_retreat_toward_the_released_piece_is_rejected():
+    r = _Rule(others=[0.05] * 5, released=[0.004, 0.003, 0.002, 0.001, 0.0004])
+    assert not r._straight_up_ok(_path(5), "w_P_3")
+    r2 = _Rule(others=[0.05] * 5, released=[-0.0007, 0.001, 0.0005, 0.004, 0.02])          # moves away, then back toward it while still under PREF_CLEAR
+    assert not r2._straight_up_ok(_path(5), "w_P_3")
+
+
+def test_any_other_piece_or_solid_keeps_the_full_margin():
+    r = _Rule(others=[0.05, 0.05, 0.0004, 0.05, 0.05], released=[-0.0007, 0.001, 0.004, 0.008, 0.02])          # one sample 0.4 mm from another piece (min_clear 0.6 mm)
+    assert not r._straight_up_ok(_path(5), "w_P_3")
+
+
+def test_nothing_is_exempt_without_a_released_piece_and_after_pref_clear_the_released_piece_is_free():
+    r = _Rule(others=[0.05] * 5, released=[-0.0007, 0.001, 0.004, 0.008, 0.02])
+    assert not r._straight_up_ok(_path(5), None), "no released piece named: the first sample at -0.7 mm fails the margin like any other"
+    far = _Rule(others=[0.05] * 4, released=[0.006, 0.0055, 0.006, 0.0052])          # already past PREF_CLEAR: small dips do not matter
+    assert far._straight_up_ok(_path(4), "w_P_3") and 0.006 > PREF_CLEAR
