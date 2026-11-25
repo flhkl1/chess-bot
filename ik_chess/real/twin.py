@@ -228,8 +228,9 @@ class Twin:
         setup = dict(cfg.setup or {})
         wh = setup.pop("wrist_housing", None)
         if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
-            from .wrist_housing import housing_geoms, housing_mass
+            from .wrist_housing import contact_geoms, housing_geoms, housing_mass
             setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
+            setup["wrist_contacts"] = contact_geoms(cfg.hand_eye, wh)      # the real plate + lens as physics solids; the envelope above stays planner-only
             setup["wrist_mass"] = housing_mass(cfg.hand_eye, wh)
         self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)

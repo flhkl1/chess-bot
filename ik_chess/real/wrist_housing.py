@@ -54,6 +54,27 @@ def housing_geoms(hand_eye, spec) -> tuple:
     return tuple(out)
 
 
+def contact_geoms(hand_eye, spec) -> tuple:
+    """The REAL camera as physics solids (gripper frame, metres): the thin plate and the lens barrel, for contacts in the truth world. () without a hand-eye or without the keys.
+    plate = the envelope's lateral outline (plate + tab, measured on the overhead frame) at the plate's real thickness `plate_z_mm`; lens = a cylinder `lens_mm` {r, z} on the optical axis
+    through the hand-eye camera centre. Both lie inside the planner's envelope box (`box_cam_mm`), which stays planner-only (no contacts). Plate thickness and lens size are from the
+    phone clips (a thin plate of 3-4 mm, a ~12 mm barrel of ~13 mm diameter): estimates, +-2 mm."""
+    p = Path(hand_eye)
+    if not spec or not p.exists() or "plate_z_mm" not in spec or "lens_mm" not in spec:
+        return ()
+    T = np.asarray(json.loads(p.read_text())["T_gripper_cam"], float)
+    R, c = T[:3, :3], T[:3, 3]
+    x0, x1, y0, y1, _z0, _z1 = np.asarray(spec["box_cam_mm"], float) / 1000.0
+    pz0, pz1 = np.asarray(spec["plate_z_mm"], float) / 1000.0
+    pc = c + R @ np.array([(x0 + x1) / 2, (y0 + y1) / 2, (pz0 + pz1) / 2])
+    q = tuple(round(float(v), 6) for v in _quat(R))
+    out = [("box", tuple(round(float(v), 6) for v in pc), q, (round((x1 - x0) / 2, 6), round((y1 - y0) / 2, 6), round((pz1 - pz0) / 2, 6)))]
+    lz0, lz1 = np.asarray(spec["lens_mm"]["z"], float) / 1000.0
+    lc = c + R @ np.array([0.0, 0.0, (lz0 + lz1) / 2])
+    out.append(("cylinder", tuple(round(float(v), 6) for v in lc), q, (round(float(spec["lens_mm"]["r"]) / 1000.0, 6), round((lz1 - lz0) / 2, 6))))
+    return tuple(out)
+
+
 # ESTIMATE, not a measurement (nobody has weighed Jack's camera, L-bracket and housing; the repo's official hex-nut mount + module is 14 g + 15 g = 29 g, src/robot/wrist_hw.py): 35 g at the hand-eye camera centre
 # (3, 49, -68) mm in the gripper frame, i.e. 49 mm off the roll axis. Override with `mass_g` in setup.wrist_housing once it is weighed.
 WRIST_HOUSING_MASS_G = 35.0

@@ -37,6 +37,12 @@ def geoms() -> tuple:
 
 
 @lru_cache(maxsize=1)
+def contacts() -> tuple:
+    """The real camera (thin plate + lens barrel) as physics solids; the envelope in `geoms()` stays planner-only."""
+    return _housing().contact_geoms(HAND_EYE, _spec())
+
+
+@lru_cache(maxsize=1)
 def mass() -> tuple:
     return _housing().housing_mass(HAND_EYE, _spec())
 

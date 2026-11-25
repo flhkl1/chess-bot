@@ -278,6 +278,14 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
+    # the REAL camera as physics solids (thin plate + lens barrel, inside the envelope above): they take part in contacts, so a camera hit is visible in the truth world even when the planner's belief
+    # was wrong. Added to the gripper body, so MuJoCo's parent/child filter skips the wrist and the moving jaw; names r<k>_wristcam_<i>.
+    for i, g in enumerate(() if official else (getattr(layout, "wrist_contacts", ()) or ())):
+        kw = dict(name=f"wristcam_{i}", contype=1, conaffinity=1, density=0, rgba=[0.12, 0.12, 0.12, 1] if g[0] == "cylinder" else [0.97, 0.97, 0.95, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "cylinder":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=list(g[1]), quat=list(g[2]), size=[g[3][0], g[3][1], 0], **kw)
     wm = () if official else (getattr(layout, "wrist_mass", ()) or ())
     if wm:           # the housing solids above carry no mass and the gripper has an explicit <inertial>: the camera + bracket + housing is a geom-less child body (as wrist_hw does for the official mount)
         c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])

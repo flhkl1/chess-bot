@@ -161,6 +161,7 @@ class Layout:
                                        # those are not in the robot's tray (its slots hold only what it captured)
     wrist_geoms: tuple = field(default_factory=lambda: _rig().geoms())   # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
+    wrist_contacts: tuple = field(default_factory=lambda: _rig().contacts())   # the real camera (plate + lens barrel) as solids WITH contacts in the physics (truth world); () = none. The envelope above stays planner-only
     wrist_mass: tuple = field(default_factory=lambda: _rig().mass())   # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); DEFAULT = Jack's measured camera (wristrig.py, calib/); () = none, an explicit A/B opt-out
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
