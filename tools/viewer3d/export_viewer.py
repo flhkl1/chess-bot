@@ -21,6 +21,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -164,10 +165,10 @@ def main():
     ap.add_argument("--no-trajectories", action="store_true")
     ap.add_argument("--max-rms-mm", type=float, default=2.5, help="registration residual above which the sim mesh is shown instead of the STL")
     a = ap.parse_args()
-    out = Path(a.out)
-    (out / "parts").mkdir(parents=True, exist_ok=True)
-    for f in (out / "parts").glob("*.glb"):
-        f.unlink()
+    final = Path(a.out)
+    out = final.with_name(final.name + ".tmp")          # build beside, swap in at the end: the web folder is never half-written
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "parts").mkdir(parents=True)
 
     model, xml = build_model(a.arm)
     d = mujoco.MjData(model)
@@ -317,7 +318,7 @@ def main():
         bid = model.body(p["body"]).id
         R = d.xmat[bid].reshape(3, 3)
         cw = d.xpos[bid] + R @ np.array(p["centroid"])        # centroid at q = 0
-        radial = 0.35 * (cw - ref)
+        radial = 0.22 * (cw - ref)
         axial = {"servo": 0.07, "printed_new": -0.035, "printed_reused": -0.035, "camera": 0.09}[p["category"]] * R[:, 2]
         p["explode"] = (R.T @ (radial + axial)).round(5).tolist()
 
@@ -338,11 +339,20 @@ def main():
     from ik_chess import arm as armmod
     home_center = json.loads((ROOT / "ik_chess/ik_chess/assets/home_center.json").read_text())
     hc = next(iter(home_center.values()))["q"]
+    # long-arm rest: ONE shared source = ik_chess.arm.HOME_Q once the rest-pose PR has replaced the sideways pan; until then a provisional pose
+    # (pan 0, lift at the spring post, elbow and wrist folded) built from the sim's own limits
+    hq = [float(x) for x in armmod.HOME_Q]
+    if abs(hq[0]) < 0.2:
+        park_q, park_prov, park_note = hq, False, "ik_chess.arm.HOME_Q (the sim's long-arm rest pose, shared source)"
+    else:
+        park_q = [0.0, float(scene.LIFT_LIMIT_LONG), 1.45, -1.5707, 0.0, 0.3]
+        park_prov, park_note = True, "PROVISIONAL, pending the rest-pose PR: pan 0, shoulder_lift at the spring post (-57 deg), elbow and wrist folded. arm.HOME_Q is still the sideways pan, so it is not used"
     presets = {
         "READY": dict(q=[-0.1043, -0.6796, -0.4111, 1.6582, 0.0456, 0.35], note="Kripner's READY pose (src/robot/arms/assembly/build_assembly.py)"),
         "HOME (chess)": dict(q=hc, note="home_center.json: the centred home pose the IK player parks at"),
-        "PARKED (stock rest)": dict(q=[float(np.radians(x)) for x in ik_real["home_q_deg"]], beyond_limits=True,
-                                    note="the stock SO-101 rest pose on its stops, pan about 0 (calib/ik_real.json home_q_deg, planner model degrees). It lies beyond the long arm's -57 deg spring-post limit and wrist_flex +-95 deg URDF range: the sliders widen to show it"),
+        "PARKED (long arm)": dict(q=park_q, note=park_note, provisional=park_prov),
+        "STOCK rest (reference)": dict(q=[float(np.radians(x)) for x in ik_real["home_q_deg"]],
+                                       note="the STOCK SO-101 rest on its stops (calib/ik_real.json home_q_deg, planner model degrees). Reference only: it lies beyond the long arm's -57 deg spring-post limit and the +-95 deg wrist_flex model range, so the sliders widen to show it"),
         "STRETCHED": dict(q=[0.0, float(np.pi / 2), float(-np.pi / 2), 0.0, 0.0, 0.35], note="upper arm and forearm horizontal: worst-case gravity"),
         "ZERO": dict(q=[0.0] * 6, note="all joints 0"),
     }
@@ -419,6 +429,13 @@ def main():
         except ImportError:
             pass
     (out / "scene.json").write_text(json.dumps(scene_json, separators=(",", ":")))
+    old = final.with_name(final.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if final.exists():
+        os.replace(final, old)
+    os.replace(out, final)
+    shutil.rmtree(old, ignore_errors=True)
+    out = final
     tot = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     for r in report:
         print(f"{r[0]:22s} {r[1]:40s} rms={'-' if r[2] is None else f'{r[2]:.2f}mm':>8s} {r[3]/1e3:7.1f} kB {r[4]} tris")

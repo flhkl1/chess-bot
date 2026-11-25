@@ -101,12 +101,14 @@ def test_parts_and_budget(exported):
     assert "wrist_camera_envelope" in new and new["wrist_camera_envelope"]["body"] == "gripper"
 
 
-def test_parked_is_stock_rest_not_sideways(exported):
+def test_parked_is_not_sideways_and_stock_rest_is_reference(exported):
     _, sc = exported
-    q = sc["presets"]["PARKED (stock rest)"]["q"]
-    assert abs(np.degrees(q[0])) < 10, "parked pan must be about 0"
+    pk = sc["presets"]["PARKED (long arm)"]
+    assert abs(np.degrees(pk["q"][0])) < 10, "the long arm's parked pan must be about 0, never sideways"
+    lift = next(b["joint"]["range"] for b in sc["arm"]["bodies"] if b["joint"] and b["joint"]["name"] == "shoulder_lift")
+    assert lift[0] - 1e-6 <= pk["q"][1], "long-arm rest must respect the spring-post lift limit"
     cal = json.loads((ROOT / "calib" / "ik_real.json").read_text())["home_q_deg"]
-    assert np.allclose(np.degrees(q), cal, atol=1e-6)
+    assert np.allclose(np.degrees(sc["presets"]["STOCK rest (reference)"]["q"]), cal, atol=1e-6)
     for b in sc["arm"]["bodies"]:                      # the slider range must contain every preset
         j = b["joint"]
         if j:

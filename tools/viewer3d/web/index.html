@@ -96,6 +96,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       <button role="tab" data-pane="parts" aria-selected="true">Parts</button>
       <button role="tab" data-pane="pose" aria-selected="false">Pose</button>
       <button role="tab" data-pane="view" aria-selected="false">View</button>
+      <button role="tab" data-pane="assemble" aria-selected="false">Assemble</button>
+      <button role="tab" data-pane="print" aria-selected="false">Print</button>
+      <button role="tab" data-pane="play" aria-selected="false">Play</button>
       <button role="tab" data-pane="info" aria-selected="false">Info</button>
     </nav>
     <section class="pane on" id="pane-parts">
@@ -125,6 +128,26 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       <div class="row"><button class="btn" data-cam="iso">Iso</button><button class="btn" data-cam="front">Front</button><button class="btn" data-cam="side">Side</button><button class="btn" data-cam="top">Top</button></div>
       <h2>Theme</h2>
       <div class="row"><button class="btn" data-theme="auto">Auto</button><button class="btn" data-theme="light">Light</button><button class="btn" data-theme="dark">Dark</button></div>
+    </section>
+    <section class="pane" id="pane-assemble">
+      <h2>Assembly order (ASSEMBLY.md)</h2>
+      <div class="row"><button class="btn" id="as_prev">Prev</button><button class="btn" id="as_next">Next</button><button class="btn" id="as_off">Show everything</button></div>
+      <label class="row"><input type="checkbox" id="as_ghost" checked> <span>Ghost the parts not yet fitted</span></label>
+      <div id="as_list"></div>
+    </section>
+    <section class="pane" id="pane-print">
+      <h2>X1C print plates (256 x 256 mm bed)</h2>
+      <div class="row" id="pl_btns"></div>
+      <div class="hint" id="pl_note">As sliced in the packed 3MFs (Bambu Studio / Orca), PLA, parts diagonal on purpose. Click a part for its card.</div>
+      <div class="row"><button class="btn" id="pl_off">Back to the arm</button></div>
+    </section>
+    <section class="pane" id="pane-play">
+      <h2>Recorded motion</h2>
+      <div class="row" id="tr_btns"></div>
+      <div class="row"><button class="btn" id="tr_play">Play</button><button class="btn" id="tr_restart">Restart</button>
+        <label>speed <select id="tr_speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select></label></div>
+      <div class="slider" style="grid-template-columns:minmax(0,1fr) 70px"><input type="range" id="tr_t" min="0" max="1" step="0.001" value="0"><output id="tr_o">0.0 s</output></div>
+      <div class="hint" id="tr_note"></div>
     </section>
     <section class="pane card" id="pane-info"><div class="hint">Click a part (or a red marker) in the 3D view.</div></section>
   </aside>

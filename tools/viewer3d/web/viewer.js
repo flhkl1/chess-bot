@@ -43,11 +43,19 @@ function applyTheme() {
   for (const p of parts) p.mesh.material.color.set(partColor(p));
 }
 
+// load with at most 4 requests in flight: python -m http.server has a listen backlog of 5 and drops bursts
+async function pool(tasks, n = 4) {
+  const out = new Array(tasks.length); let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < tasks.length) { const k = i++; out[k] = await tasks[k](); } }));
+  return out;
+}
+
 // ------------------------------------------------------------------ state
 let SC, parts = [], bodies = {}, jointVals = {}, selected = null, isolated = null, explode = 0;
 const hidden = new Set(), catOff = new Set();
 const clip = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
 const clipArr = [clip];
+let asStep = null, plateGroup = null, plateMeshes = [], printOn = false, curPlate = null;
 let spring, springMesh, weakEls = [], measure = { on: false, pts: [], marks: [], line: null };
 
 function partColor(p) {
@@ -66,7 +74,7 @@ async function init() {
   }
   for (const b of SC.arm.bodies) (b.parent ? bodies[b.parent].group : root).add(bodies[b.name].group);
   const loader = new GLTFLoader();
-  const glbs = await Promise.all(SC.parts.map((p) => loader.loadAsync('data/' + p.glb)));
+  const glbs = await pool(SC.parts.map((p) => () => loader.loadAsync('data/' + p.glb)));
   SC.parts.forEach((p, i) => {
     let geo; glbs[i].scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; });
     geo.computeVertexNormals();
@@ -84,7 +92,7 @@ async function init() {
     g.userData.q0 = new THREE.Quaternion(b.quat[1], b.quat[2], b.quat[3], b.quat[0]);
     if (b.joint) jointVals[b.joint.name] = 0;
   }
-  buildSpring(); buildWeak(); buildUI();
+  buildSpring(); buildWeak(); buildUI(); buildAssembly(); await buildPlates();
   applyTheme();
   const h = parseHash();
   setPreset(h.pose && SC.presets[h.pose] ? h.pose : 'READY');
@@ -118,7 +126,7 @@ function updatePose() {
 function applyExplode() {
   for (const p of parts) p.mesh.position.copy(p.ex).multiplyScalar(explode);
   root.updateMatrixWorld(true);
-  if (spring) spring.visible = $('showspring').checked && explode < 0.05;
+  refreshVis();
   updateWeakPositions();
 }
 
@@ -169,7 +177,7 @@ function projectTo(v, el) {
 }
 function updateWeakPositions() { /* positions are projected per frame */ }
 function drawWeak() {
-  const on = $('showweak').checked;
+  const on = $('showweak').checked && !printOn;
   for (const { el, w } of weakEls) {
     if (!on || !bodies[w.body]) { el.style.display = 'none'; continue; }
     const p = new THREE.Vector3(...w.pos);
@@ -234,7 +242,9 @@ function buildUI() {
   }
   $('softlim').onchange = updateSliderUI;
   // view
-  $('explode').oninput = (e) => { explode = parseFloat(e.target.value); $('explode_o').textContent = Math.round(explode * 100) + '%'; applyExplode(); };
+  $('explode').oninput = (e) => { const prev = explode; explode = parseFloat(e.target.value); $('explode_o').textContent = Math.round(explode * 100) + '%'; applyExplode();
+    const k = (1 + 0.6 * explode) / (1 + 0.6 * prev);      // dolly out so the spread parts stay in frame
+    const off = camera.position.clone().sub(controls.target).multiplyScalar(k); camera.position.copy(controls.target).add(off); };
   const sec = () => {
     const ax = $('secax').value, flip = $('secflip').checked ? -1 : 1, pos = parseFloat($('secpos').value);
     $('secpos_o').textContent = Math.round(pos * 1000) + ' mm';
@@ -264,6 +274,67 @@ function buildUI() {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setMeasure(false); selectPart(null); } });
   const th = store.get('theme'); if (th && th !== 'auto') setTheme(th, false);
 }
+function buildAssembly() {
+  const L = $('as_list');
+  SC.assembly_steps.forEach((st, i) => {
+    const d = document.createElement('div'); d.className = 'part'; d.style.cssText = 'flex-direction:column;align-items:flex-start;gap:2px;margin:4px 0;padding:6px 8px;border:1px solid var(--line)';
+    d.innerHTML = `<b>${st.title}</b><span class="hint" style="display:block">${st.text}</span>`; d.dataset.i = i;
+    d.onclick = () => gotoStep(i); L.appendChild(d);
+  });
+  $('as_prev').onclick = () => gotoStep(Math.max(0, (asStep ?? 1) - 1));
+  $('as_next').onclick = () => gotoStep(Math.min(SC.assembly_steps.length - 1, (asStep ?? -1) + 1));
+  $('as_off').onclick = () => gotoStep(null);
+  $('as_ghost').onchange = refreshVis;
+}
+function gotoStep(i) {
+  asStep = i;
+  for (const d of document.querySelectorAll('#as_list .part')) d.style.borderColor = d.dataset.i == i ? 'var(--accent)' : 'var(--line)';
+  if (i != null) { const st = SC.assembly_steps[i]; setPreset(st.pose); }
+  refreshVis();
+}
+
+async function buildPlates() {
+  plateGroup = new THREE.Group(); plateGroup.rotation.x = -Math.PI / 2; plateGroup.visible = false; scene.add(plateGroup);
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(0.256, 0.256, 0.004), new THREE.MeshStandardMaterial({ color: css('--panel2'), roughness: 0.9 }));
+  bed.position.set(0.128, 0.128, -0.002); plateGroup.add(bed);
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.256, 0.256, 0.004)), new THREE.LineBasicMaterial({ color: css('--muted') }));
+  edge.position.copy(bed.position); plateGroup.add(edge);
+  const ex = new THREE.Mesh(new THREE.PlaneGeometry(0.018, 0.028), new THREE.MeshBasicMaterial({ color: 0xe53e3e, transparent: true, opacity: 0.35 }));
+  ex.position.set(0.009, 0.014, 0.0003); plateGroup.add(ex);                       // X1C bed exclusion area (front-left)
+  const lab = (t, x, y) => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.fillStyle = css('--muted'); g.font = '28px sans-serif'; g.fillText(t, 4, 40);
+    const sp = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.02), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); sp.position.set(x, y, 0.0004); plateGroup.add(sp); };
+  lab('256 mm', 0.128, -0.014); lab('X1C bed', 0.04, 0.27);
+  const loader = new GLTFLoader(), btns = $('pl_btns');
+  const jobs = [];
+  SC.plates.forEach((pl, i) => {
+    const grp = new THREE.Group(); grp.visible = false; plateGroup.add(grp); pl.grp = grp;
+    for (const it of pl.items) {
+      jobs.push(() => loader.loadAsync('data/' + it.glb).then((g) => {
+        let geo; g.scene.traverse((o) => { if (o.isMesh && !geo) geo = o.geometry; }); geo.computeVertexNormals();
+        const p = it.part_id ? parts.find((q) => q.id === it.part_id) : null;
+        const col = p ? css(CAT[p.category].cv) : css('--reused');
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.55, side: THREE.DoubleSide })); m.userData.plateItem = it; it.mesh = m; grp.add(m);
+      }));
+    }
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = pl.id.replace(/_/g, ' '); b.dataset.pl = pl.id; b.onclick = () => showPlate(pl.id); btns.appendChild(b);
+  });
+  $('pl_off').onclick = () => showPlate(null);
+  await pool(jobs);
+}
+function showPlate(id) {
+  printOn = id != null; curPlate = id;
+  root.visible = !printOn; plateGroup.visible = printOn; grid.visible = !printOn && $('showgrid').checked;
+  for (const pl of SC.plates) pl.grp.visible = pl.id === id;
+  for (const b of document.querySelectorAll('#pl_btns .btn')) b.classList.toggle('on', b.dataset.pl === id);
+  for (const w of weakEls) w.el.style.display = 'none';
+  refreshVis();
+  if (printOn) {
+    const pl = SC.plates.find((q) => q.id === id);
+    $('pl_note').textContent = `${pl.file} | ` + pl.items.map((i) => i.label).join(', ');
+    camera.position.set(0.128, 0.62, -0.1279); controls.target.set(0.128, 0, -0.128); controls.update();   // bed (x, y) -> three (x, -z)
+  } else fitCamera('iso');
+}
+
 function showPane(n) {
   for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.pane === n));
   for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id === 'pane-' + n);
@@ -288,17 +359,24 @@ function updateSliderUI() {
 function setPreset(k) {
   const pr = SC.presets[k]; if (!pr) return;
   SC.arm.joints.forEach((n, i) => { jointVals[n] = pr.q[i]; });
-  $('posenote').textContent = k + ': ' + pr.note;
+  $('posenote').textContent = k + (pr.provisional ? ' (PROVISIONAL)' : '') + ': ' + pr.note;
   for (const b of document.querySelectorAll('#presets .btn')) b.classList.toggle('on', b.dataset.p === k);
   updatePose();
 }
 function refreshVis() {
+  const step = asStep != null ? SC.assembly_steps[asStep] : null;
+  const ghost = step && $('as_ghost').checked;
   for (const p of parts) {
-    const vis = isolated ? p.id === isolated : (!hidden.has(p.id) && !catOff.has(p.category));
-    p.mesh.visible = vis;
+    let vis = isolated ? p.id === isolated : (!hidden.has(p.id) && !catOff.has(p.category));
+    let g = false;
+    if (step && !isolated) { const inStep = step.show.includes(p.id); if (!inStep) { g = ghost && vis; vis = g; } }
+    p.mesh.visible = vis && !printOn;
+    const m = p.mesh.material;
+    m.transparent = g || !!p.translucent; m.opacity = g ? 0.07 : (p.translucent ? 0.38 : 1); m.depthWrite = !m.transparent; m.needsUpdate = true;
     p.row.querySelector('.nm').classList.toggle('hid', !vis);
   }
   const iso = isolated && parts.find((p) => p.id === isolated);
+  if (spring) spring.visible = $('showspring').checked && explode < 0.05 && !printOn && (!step || !!step.spring);
   setStatus(iso ? 'isolated: ' + iso.name : statusText());
 }
 function selectPart(p, fromTree) {
@@ -330,6 +408,11 @@ function showCard(p) {
   for (const a of $('pane-info').querySelectorAll('[data-w]')) a.onclick = (e) => { e.preventDefault(); showWeak(SC.weak_spots.find((w) => w.id === a.dataset.w)); };
   showPane('info');
 }
+function showPlateItem(it) {
+  $('pane-info').innerHTML = `<h3>${it.label}</h3><span class="tag">print plate ${curPlate}</span><dl><dt>Plate file</dt><dd>${SC.plates.find((q) => q.id === curPlate).file}</dd>
+    <dt>Size on the bed</dt><dd>${it.bbox_mm[1].map((v, k) => (v - it.bbox_mm[0][k]).toFixed(0)).join(' x ')} mm</dd></dl>`;
+  showPane('info');
+}
 function showWeak(w) {
   $('pane-info').innerHTML = `<h3>${w.title}</h3><span class="tag" style="border-color:var(--warn)">weak spot: ${w.severity}</span><span class="tag">${w.body}</span>
     <div class="warn">${w.text}</div>
@@ -344,7 +427,7 @@ const ray = new THREE.Raycaster();
 function pick(e) {
   const r = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-  const meshes = parts.filter((p) => p.mesh.visible).map((p) => p.mesh);
+  const meshes = printOn ? SC.plates.filter((pl) => pl.id === curPlate).flatMap((pl) => pl.items.map((i) => i.mesh).filter(Boolean)) : parts.filter((p) => p.mesh.visible).map((p) => p.mesh);
   const hits = ray.intersectObjects(meshes, false).filter((h) => !$('secax') || $('secax').value === 'off' || clip.distanceToPoint(h.point) >= 0);
   return hits[0] || null;
 }
@@ -352,6 +435,7 @@ function onPick(e) {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
   const h = pick(e);
   if (measure.on) { if (h) addMeasurePoint(h.point); return; }
+  if (printOn) { const it = h && h.object.userData.plateItem; if (it) it.part_id ? selectPart(parts.find((q) => q.id === it.part_id)) : showPlateItem(it); return; }
   selectPart(h ? h.object.userData.part : null);
 }
 function setMeasure(on) {
@@ -417,15 +501,19 @@ function loop() {
 function parseHash() { return Object.fromEntries(location.hash.slice(1).split('&').filter(Boolean).map((s) => s.split('=').map(decodeURIComponent))); }
 function applyHash(h) {
   if (h.q) { const q = h.q.split(',').map(Number); SC.arm.joints.forEach((n, i) => { if (!isNaN(q[i])) jointVals[n] = q[i] / DEG; }); updatePose(); }
+  if (h.cam) fitCamera(h.cam);
   if (h.explode) { $('explode').value = h.explode; $('explode').oninput({ target: $('explode') }); }
   if (h.section) { const [ax, pos, fl] = h.section.split(':'); window.__setSection(ax, pos, fl === 'flip'); }
-  if (h.cam) fitCamera(h.cam);
   if (h.select) { const p = parts.find((q) => q.id === h.select); if (p) selectPart(p); }
   if (h.isolate) { isolated = h.isolate; refreshVis(); }
+  if (h.step != null) gotoStep(+h.step);
+  if (h.plate) showPlate(h.plate);
   if (h.tab) showPane(h.tab);
   if (h.theme) setTheme(h.theme, false);
 }
 window.addEventListener('hashchange', () => SC && applyHash(parseHash()));
 window.__viewer = { get parts() { return parts; }, setPreset, camera, controls, THREE, jointVals, updatePose, bodies: () => bodies, get SC() { return SC; }, root };
 
+window.addEventListener('unhandledrejection', (e) => { console.error('UNHANDLED', e.reason); });
+window.addEventListener('error', (e) => { console.error('ERR', e.message); });
 init().catch((e) => { $('loading').textContent = 'Failed to load: ' + e.message; console.error(e); });
