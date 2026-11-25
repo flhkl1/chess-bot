@@ -1,21 +1,40 @@
 # Long-arm elbow: options compared with numbers (#141, #138, bead cb-eckd) -- MODEL RESULTS, NOTHING TESTED ON HARDWARE
 
 Reproduce: `STRUCT_PLA_MASSES=1 python src/robot/analysis/structural/elbow_options.py` -> `docs/elbow_options.json`; figure `docs/elbow_options/elbow_load_before_after.png`.
-Model: sim long arm (+140/+150), PLA masses (`masses_pla.json`, slicer estimates, not weighed), 60 g payload, shoulder spring k 0.37, the 254 board poses of `joint_load_margins.py`, plus READY, rest and far static. Baseline reproduces the earlier numbers: elbow **32.9 %** of stall over the board poses (0.968 N.m, elbow angle -75..+61 deg), READY 29.8 %, far 37.7 %, rest 1.4 %.
+Model: sim long arm (+140/+150), PLA masses (`masses_pla.json`, slicer estimates, not weighed), 60 g payload, shoulder spring k 0.37, the 254 board poses of `joint_load_margins.py`, plus READY, rest and far static. **Revision 2 (camera added, #235 follow-up).** The first table omitted the whole 35 g wrist camera (mount + board + lens + screws). It is now a 35 g point mass at the hand-eye centre (3, 49, -68) mm in the gripper frame (`STRUCT_WRIST_CAMERA=1`, local patch in `loads.build_model` until `pla_masses.distal_point_masses` lands on #235; assumes the MJCF gripper frame is the calibration's gripper frame). The camera-less run is kept as `docs/elbow_options_nocamera.json`.
 
-**Key observation.** Over every board pose the forearm stays near horizontal, so the elbow's gravity torque is almost constant (0.83-0.97 N.m) while the elbow angle swings 136 deg. A spring hooked straight across the elbow gives a torque that follows the joint angle (a sinusoid) and cannot match that: best case 32.9 -> 28-31 % with one 25 N spring and about 25 % with two (anchors off the link meshes, force-capped; exploratory, not built). A **cable over a sheave concentric with the elbow axis** gives a torque R x F that is nearly constant, because the cable path is exactly L0 + R x theta.
+| with camera (35 g) | before (no camera) | now |
+| --- | --- | --- |
+| elbow, board poses | 32.9 % | **36.6 %** (1.076 N.m) |
+| elbow READY / far | 29.8 / 37.7 % | 33.4 / 42.3 % |
+| shoulder, board, spring k 0.37 | 29.1 % | **35.6 %** |
+| shoulder, board, spring k 0.30 | 35.8 % | **42.2 %** |
 
-## Table (elbow torque, % of 2.94 N.m stall, over the board poses)
-| option | torque before -> after | lag at P 16 (deg) | heat (steady, repo thermal model, 25 C ambient) | cost | effort / what to reprint or buy |
-| --- | --- | --- | --- | --- | --- |
-| (a) P 24 / P 32, D 48 / 64 | 32.9 -> 32.9 (unchanged) | 6.2 -> 4.2 / 3.1 (0.19 deg/% x 16/P; extrapolated above 24 %) | unchanged, 52 C steady (above the 45 C planner limit) | 0 | register change in the driver; low-speed test already written in `LONG_ARM_JOINT_MARGINS.md`. Risk: oscillation of the flexible links, harder push into obstructions. Capacity at 6 deg: 47 % (P 24), 63 % (P 32) |
-| (b) sheave counterbalance, 2 CREEYA 80 mm springs, R 14 mm, preload 32 N total at elbow -30 deg | **32.9 -> 20.1** (READY 29.8 -> 12.5, far 37.7 -> 25.1) | 6.2 -> 3.8 | 52 -> 37 C (copper loss goes with torque squared) | about 5 USD (line, steel hardware), springs owned | new sheave on the forearm (about 8 g), upper-arm post, cable tensioner; **the forearm and upper arm may need a reprint or a clamp-on collar, undetermined** (hub pattern not in the repo). Parked/rest pose goes 1.4 -> 21.9 %. Single spring: 26.5 %. Four springs: 11-15 % but rest 32-38 % and 60-100 N on the post |
-| (b0) spring hooked across the elbow (no sheave) | 32.9 -> 25-31 (exploratory) | 4.7-6 | partial | owned | not recommended |
-| (c) lighter forearm | forearm: 1.6 mN.m per gram -> **-30 g = -1.6 pts**, -50 g = -2.7 pts (shoulder -4.0 / -5.8 pts) | -0.3 | -0.3 pts equivalent | 0 | reslice only (infill/walls), 20-30 g is the realistic ceiling. Gripper: 3.0 mN.m/g (-10 g = -1.0 pt) |
-| (d) STS3250 in the elbow | 32.9 -> **19.7 % of ITS 4.9 N.m stall** (same N.m) | 3.7 (INFERENCE: assumes the same P-to-duty scaling, not measured) | **no better: same amps (Kt 11 kg.cm/A), 1.2 ohm: about 58 C steady** | about 74-99 USD (search snippets, unverified) | same outline and 25T spline; +19.5 g at the elbow = +1.6 pts on the shoulder; needs `"sts3250"` for the elbow motor in the driver (see below) |
-| (e) combos | sheave + P 24: 20 % at 2.5 deg lag, 37 C. STS3250 + sheave: 12 % of its stall, not needed. Shoulder still needs k 0.37 or P 24-32 | | | | |
+Both joints are now above the 6 deg cap at P 16 (31.6 % static, about 27 % working), and the shoulder is no longer borderline.
 
-Mass: the sim omits the 12.3 g wrist-camera mount (`masses_pla.json` lists it, `load_masses` does not add it): **+1.2 pts elbow, +2.2 pts shoulder** once added; +20 g at the gripper would be +2.0 / +3.6. Payload: 3.0 mN.m/g (60 g king in the sim; 40 g more = +4.1 pts).
+**Key observation.** Over every board pose the forearm stays near horizontal, so the elbow's gravity torque is almost constant (0.92-1.08 N.m with the camera) while the elbow angle swings 136 deg. A spring hooked straight across the elbow gives a torque that follows the joint angle (a sinusoid) and cannot match that: best case (camera-less exploratory run, anchors off the link meshes, force-capped, not built): 32.9 -> 28-31 % with one 25 N spring and about 25 % with two. A **cable over a sheave concentric with the elbow axis** gives a torque R x F that is nearly constant, because the cable path is exactly L0 + R x theta.
+
+## Table (with camera; torque in % of 2.94 N.m stall over the board poses; lag at P 16 uses 0.19 deg per %)
+| option | elbow before -> after | shoulder | lag (deg) | heat (steady, repo thermal model, 25 C) | cost | effort / what to reprint or buy |
+| --- | --- | --- | --- | --- | --- | --- |
+| (a) P 24 / P 32, D 48 / 64 | 36.6 -> 36.6 | 35.6-42.2 -> same | elbow 7.0 -> 4.6 / 3.5; shoulder 6.8-8.0 -> 4.5-5.3 / 3.4-4.0. 6 deg capacity 47 % (P 24), 63 % (P 32): **P 24 now leaves only 5-11 pts of spare, P 32 is needed** | unchanged: elbow 57 C steady (limit 45 C) | 0 | register change; low-speed test in `LONG_ARM_JOINT_MARGINS.md`. Risk: oscillation, harder push into obstructions; bad-command torque at P 32 / 6 deg is 63 %, under the 80 % latch |
+| (b) elbow sheave, 2 CREEYA 90 mm springs, R 18 mm, preload 24 N total at elbow -60 deg | **36.6 -> 22.4** (READY 33.4 -> 12.9, far 42.3 -> 28.5) | unchanged (cable is internal) | 7.0 -> 4.3 | 57 -> 39 C | about 5 USD, springs owned | sheave (about 13 g, 48 mm OD), upper-arm steel cross-bolt post, tensioner. Spring length 132-190 mm, 9.6-24.3 N each, 22-43 N total on the post in board poses. Rest pose 2.2 -> 26.7 %. Hub fit: forearm/upper arm reprint or clamp-on collar undetermined |
+| (b3) same with 3 x 70 mm, R 12 mm, 54 N @ 0 deg | 36.6 -> 20.4 | unchanged | 3.9 | lower | owned | 34-75 N on the post, rest 27.6 %; uses 3 of the 4 70 mm springs |
+| (b1) one spring (90 mm, R 18) | 36.6 -> 29.5 | unchanged | 5.6 | | owned | not enough margin |
+| (c) lighter forearm / gripper | forearm -30 g = -1.6 pts, -50 g = -2.7 | -4.0 / -6.6 pts | -0.3 | small | 0 | reslice only, 20-30 g is the ceiling. Gripper 3.0 mN.m per g (-10 g = -1.0 elbow, -1.8 shoulder). Payload 3.0 mN.m/g |
+| (d) STS3250 elbow | 36.6 -> **22.0 % of its 4.9 N.m** | +1.6 pts (19.5 g at the elbow) | 4.2 (inference) | **no better: 65 C steady (same amps, 1.2 ohm)** | about 74-99 USD (unverified) | see below; driver must declare `sts3250` |
+| (d2) STS3250 shoulder too | | 35.6 -> **21.4 %** (k 0.37), 42.2 -> 25.3 % (k 0.30), + elbow servo mass | 4.1 | | 2 servos | same swap for the shoulder |
+| (e) combos | sheave + P 24: 22 % at 2.9 deg, 39 C. P 32 alone covers lag for both joints but not heat | | | | | |
+
+### Shoulder options (now needed: 35.6 % at k 0.37, 42.2 % at k 0.30)
+The shoulder spring is the lever (elbow options do not touch the shoulder). Sweep of the shoulder spring, rate k (N/mm) and pull-start length L0 (mm), same poses (`shoulder_spring_sweep` in the JSON): torque stays one-signed (no lash reversal) for all rows below.
+| spring | shoulder board % | peak spring force over lift -57..+60 deg | shoulder at rest | note |
+| --- | --- | --- | --- | --- |
+| now: 70 mm pack spring k 0.37, L0 73.8 | 35.6 | 27.5 N | 4.3 % | |
+| k 0.30, L0 70 (the spec rate) | 42.2 | 23.4 N | 2.5 % | |
+| **60 mm pack spring, k about 0.43 (formula), L0 63.8** | **21.5** | **36.3 N** | 17.2 % | owned, no reprint if the pins/hook geometry allow the shorter spring; peak close to the 40 N rating and the 45 N bracket limit; **permanent rest force and the pin creep case (already failing at 9-10 N) get worse and must be re-checked** |
+| k 0.43, L0 70 (60 mm spring + 6 mm cord) | 25.7 | 33.6 N | 11.5 % | safer on force, a cord adds creep |
+Rate of the 60 mm spring is estimated (0.43 +-20 %), unmeasured. Gains: P 32 covers lag. STS3250: 21-25 %.
 
 ## (d) STS3250: what was verified (primary: Feetech spec sheet, https://evelta.com/content/datasheets/501-STS3250.pdf, edition A/0, 2024-01-16)
 - 12 V typical, 6-12 V; stall 50 kg.cm (4.9 N.m) at 4.2 A; rated 16 kg.cm at 1.4 A; terminal resistance 1.2 ohm; Kt 11 kg.cm/A; gear 1/345; backlash <= 0.5 deg; 12-bit magnetic encoder; TTL half-duplex serial, 38400 bps-1 Mbps, ID 0-253; 25T spline OD 5.9 mm, M3x6 horn screw; aluminium case, steel gears; **74.5 g** (STS3215 55 g, DFRobot); overload at >80 % of stall for 2 s, **overcurrent 3.8 A for 2 s**, over-temperature 70 C.
@@ -26,10 +45,10 @@ Mass: the sim omits the 12.3 g wrist-camera mount (`masses_pla.json` lists it, `
 - Other candidates checked: STS3235 (Switch Science/Waveshare listings: 30 kg.cm, same as now: no gain). Waveshare ST3025 (listing: 40 kg.cm, 4.4 A): spec page not fetched (403), case size unknown. Dynamixel XM430-W350 (https://emanual.robotis.com/docs/en/dxl/x/xm430-w350/): 4.1 N.m at 2.3 A, 82 g, 28.5 x 46.5 x 34 mm, Protocol 2.0: LeRobot supports it but it is a different bus, different case and horn: new pocket and new driver, not recommended.
 
 ## Sheave design (concept; no hub fit check yet)
-- Sheave R 14 mm fixed to the forearm, concentric with the elbow axis, in a plane about 22 mm outside the link faces (clear of the z=0 shoulder-spring plane). Cable (1 mm braided line) from the rim along the upper arm to a hook on two parallel springs, anchored on a steel cross-bolt post near x = -45 mm on the upper arm (spring length at peak force 169 mm of the 207 mm available, rest is cable).
-- Spring: CREEYA pack has 4 x 50/60/70 mm and 2 x each of 80-120 mm, 1.2 x 12 mm; rate of other lengths estimated as K70 x 52/(L - 18) with K70 = 0.35 N/mm (wire formula 0.33-0.37, spec 0.30; the measured value is still owed, T4). Per spring 11.7-25.0 N over the full elbow range, 13-23 N in board poses; rate error +-20 % moves the board result only 19.6-20.5 %.
+- Sheave R 18 mm fixed to the forearm, concentric with the elbow axis, in a plane about 22 mm outside the link faces (clear of the z=0 shoulder-spring plane). Cable (1 mm braided line) from the rim along the upper arm to a hook on two parallel springs, anchored on a steel cross-bolt post near x = -45 mm on the upper arm (spring length at peak force 190 mm of the 207 mm available (little cable; a shorter pair, 80 mm R 14, gives 23.8 % at 169 mm), rest is cable).
+- Spring: CREEYA pack has 4 x 50/60/70 mm and 2 x each of 80-120 mm, 1.2 x 12 mm; rate of other lengths estimated as K70 x 52/(L - 18) with K70 = 0.35 N/mm (wire formula 0.33-0.37, spec 0.30; the measured value is still owed, T4). Per spring 9.6-24.3 N over the full elbow range; rate error +-20 % moves the board result only 22.3-22.5 % (rest 23.9-29.6 %).
 - Checked in MuJoCo (forces applied through full inverse dynamics): elbow servo torque change = R x F, shoulder torque change 0.00000 N.m (the cable is internal to the arm subtree).
-- `hardware/so101_extended_print/tools/build_elbow_sheave_concept.py` -> `stl/concepts/elbow_sheave_R14_concept.stl` (about 8 g, 40 mm OD, 13.5 mm tall); bolt pattern and bore are placeholders.
+- `hardware/so101_extended_print/tools/build_elbow_sheave_concept.py` -> `stl/concepts/elbow_sheave_R18_concept.stl` (about 13 g, 48 mm OD, 13.5 mm tall); bolt pattern and bore are placeholders.
 
 ## Costs and risks of the sheave (open)
 1. **Rest pose:** the elbow servo now holds 21.9 % when parked at rest (was 1.4 %), and **a power-off at the rest pose unfolds the forearm** (spring 0.6 N.m against about 0.04 N.m gravity there) until gravity balances it. Rest-pose power-off fall and anti-tip (#61) must be re-simulated with the spring; check the folded forearm's clearance.
@@ -37,9 +56,10 @@ Mass: the sim omits the 12.3 g wrist-camera mount (`masses_pla.json` lists it, `
 3. More parts that can unhook; one more thing in the camera cable path of the forearm (not checked).
 4. Heat model inputs (R_w 1 ohm, R_th 25 K/W) are assumed in `ik_chess/thermal.py`, not measured.
 
-## Recommendation (ranked)
-1. **Now, free:** run the low-speed P 24 then P 32 + D test on the stock arm, then long arm. It fixes lag (6.2 -> 3.1 deg) but not torque or heat: at 52 C steady the elbow still needs the thermal scheduler.
-2. **Build the sheave counterbalance (b)** if P-test shows oscillation or the heat/temperature rise fails: it is the only option that cuts torque and heat (33 -> 20 %, 52 -> 37 C) with parts we own. Prerequisite: hub pattern fit, FE of the post, rest-pose power-off sim.
-3. **Buy an STS3250 (about 74-99 USD, one unit) only if** (a) and (b) fail or the servo's real capability proves the problem (#141 H2/H3). It solves lag and overload margin, not heat, adds 1.6 pts to the shoulder, and needs the driver model change. The shoulder (29-36 %) is untouched by any elbow option: keep spring k 0.37 and test P 24-32 there too.
-4. Mass: reslice the forearm lighter (20-30 g, about 1.6 pts) when printing, and add the camera mount's mass to the sim.
-Sim/test changes: add the camera mount mass to `load_masses`; model the sheave (torque R x F(theta)) in the sim's elbow and the rest-pose power-off test; allow `sts3250` in the elbow motor config; T-test: measure the spring rate (T4), then log elbow Present_Load at READY and rest with the sheave.
+## Recommendation (ranked, with the camera)
+1. **Now, free: P 32 + D 64 test (stock arm, then long arm), both joints.** It fixes lag (elbow 7.0 -> 3.5 deg, shoulder 3.4-4.0) but not torque or heat (elbow 57 C steady).
+2. **Shoulder: test the 60 mm pack spring** (35.6/42.2 -> 21.5 %) after measuring its rate (T4) and re-running the pin creep and boss check with 36 N peak.
+3. **Elbow: build the sheave** (36.6 -> 22.4 %, 57 -> 39 C) if P 32 shows oscillation or the heat test fails; prerequisites: hub fit, steel post FE, rest-pose power-off sim.
+4. **Buy STS3250s (74-99 USD each, one or two) only if** those fail: it fixes torque margin (elbow 22 %, shoulder 21-25 % of their stall) but not heat, costs 1.6 pts of shoulder load per elbow swap and needs the driver model change. Heat remains the elbow problem it does not solve.
+5. Reslice the forearm lighter (20-30 g) and put the real camera mass in every model.
+Sim/test changes: `distal_point_masses()` from #235 in `loads.build_model` (replace my local patch); model the sheave R x F(theta) and the shoulder spring variant in the sim; rest-pose power-off and anti-tip re-sim with the sheave; `sts3250` elbow/shoulder model option in the driver config; T4 spring rates (70, 60, 90 mm).

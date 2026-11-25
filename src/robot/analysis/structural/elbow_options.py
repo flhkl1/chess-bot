@@ -13,7 +13,7 @@ The cable is internal to the arm subtree: it does not change the shoulder torque
   STRUCT_PLA_MASSES=1 python elbow_options.py -> docs/elbow_options.json
 """
 import json, os, sys
-os.environ["STRUCT_PLA_MASSES"] = "1"
+os.environ["STRUCT_PLA_MASSES"] = "1"; os.environ.setdefault("STRUCT_WRIST_CAMERA", "1")   # STRUCT_WRIST_CAMERA=0 reproduces the first (camera-less) table
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.argv = sys.argv[:1]
 import numpy as np, mujoco
 import common, kin, stability_whole as sw
@@ -24,7 +24,7 @@ sys.path.insert(0, str(REPO / "ik_chess/ik_chess")); import thermal             
 
 EXT = (140, 150)
 K70 = 0.35            # N/mm, CREEYA 1.2x12x70: wire formula 0.33-0.37 (spec 0.30); rate of other lengths ~ K70*52/(L-18) (coil body = L - 18 mm, pitch = wire)
-OUT = REPO / "docs/elbow_options.json"
+OUT = REPO / ("docs/elbow_options.json" if os.environ["STRUCT_WRIST_CAMERA"] == "1" else "docs/elbow_options_nocamera.json")
 
 
 def make_arm(k_sh=0.37, masses=None, payload=0.06):
@@ -58,7 +58,7 @@ def pct(x):
 
 arm0 = make_arm(); T0 = taus(arm0); tau_e = T0[:, 2]; th = Q[:, 2]
 base = dict(elbow_board_pct=float(pct(tau_e[:nb]).max()), elbow_READY_pct=float(pct(tau_e[nb])), elbow_rest_pct=float(pct(tau_e[nb + 1])), elbow_far_pct=float(pct(tau_e[nb + 2])),
-            shoulder_board_pct_k037=float(pct(T0[:nb, 1]).max()), elbow_board_Nm=float(np.abs(tau_e[:nb]).max()), elbow_angle_range_deg=[float(np.degrees(th[:nb]).min()), float(np.degrees(th[:nb]).max())],
+            shoulder_board_pct_k037=float(pct(T0[:nb, 1]).max()), shoulder_board_pct_k030=float(pct(np.array([make_arm(0.30).eval(q)[2] for q in Q[:nb]])[:, 1]).max()), elbow_board_Nm=float(np.abs(tau_e[:nb]).max()), elbow_angle_range_deg=[float(np.degrees(th[:nb]).min()), float(np.degrees(th[:nb]).max())],
             elbow_tau_min_max_Nm=[float(tau_e[:nb].min()), float(tau_e[:nb].max())])
 print("BASE", base)
 
@@ -111,12 +111,12 @@ for n, Los in ((1, (60, 70, 80, 90, 100)), (2, (60, 70, 80, 90, 100)), (3, (60, 
                         best = (J, d)
         if best:
             cands.append(best[1]); print("SHEAVE", {k: (round(v, 2) if isinstance(v, float) else v) for k, v in best[1].items() if k in ("n", "Lo", "R_mm", "F0_N", "theta_ref_deg", "board_pct", "READY_pct", "rest_pct", "far_pct", "F_per_spring_max", "L_max_mm")})
-chosen = sheave(2, 80, 14, 32, -30)
-robust = [sheave(2, 80, 14, 32, -30, s) for s in (0.8, 1.0, 1.2)]
+chosen = sheave(2, 90, 18, 24, -60)
+robust = [sheave(2, 90, 18, 24, -60, s) for s in (0.8, 1.0, 1.2)]
 print("CHOSEN", chosen); print("ROBUST", [(r["rate_scale"], round(r["board_pct"], 1), round(r["rest_pct"], 1)) for r in robust])
 
 # ---------------------------------------------------------------- MuJoCo cross-check of the sheave model (applied force pair, full inverse dynamics)
-def check_mujoco(R=0.014, F=40.0, post_x=-0.045, zplane=-0.022):
+def check_mujoco(R=0.018, F=40.0, post_x=-0.045, zplane=-0.022):
     """Tangent force on the forearm at the sheave rim, reaction at the upper-arm post. Returns max |d tau_elbow - (+R F)| and max |d tau_shoulder| over a few poses, and dL/dtheta sign of the cable path."""
     m, d = arm0.m, arm0.d; ua = m.body("upper_arm").id; la = m.body("lower_arm").id
     E = np.array([-0.25257, -0.028]); P = np.array([post_x, -0.028 + 0.0]); errs = []; ds = []
@@ -145,7 +145,7 @@ def check_mujoco(R=0.014, F=40.0, post_x=-0.045, zplane=-0.022):
 
 
 err_e, err_s = check_mujoco()
-print("MUJOCO check: max |d tau_elbow - R*F| = %.4f N.m (R*F = %.3f), max |d tau_shoulder| = %.5f N.m" % (err_e, 0.014 * 40, err_s))
+print("MUJOCO check: max |d tau_elbow - R*F| = %.4f N.m (R*F = %.3f), max |d tau_shoulder| = %.5f N.m" % (err_e, 0.018 * 40, err_s))
 
 # ---------------------------------------------------------------- servo + heat (repo thermal model; R_th 25 K/W and R_w 1.0 ohm are ASSUMED there)
 tp = thermal.ThermalParams()
@@ -161,5 +161,18 @@ print("HEAT", heat)
 sts3250 = dict(stall_Nm=4.903, elbow_board_pct=100 * base["elbow_board_Nm"] / 4.903, lag_deg_at_P16_inferred=LAG * 100 * base["elbow_board_Nm"] / 4.903, mass_added_g=19.5,
                shoulder_add_pts=100 * 0.0195 * 9.81 * 0.2526 / STALL_NM)
 print("STS3250", sts3250)
-OUT.write_text(json.dumps(dict(base=base, mass=sens, gains=gains, sheave_candidates=cands, chosen=chosen, robust=robust, mujoco_check=dict(err_elbow_Nm=err_e, d_shoulder_Nm=err_s), heat=heat, sts3250=sts3250,
+
+# ---------------------------------------------------------------- shoulder spring sweep (shoulder only: the elbow options do not touch it)
+from loads import spring_force
+shoulder = []
+for k in (0.30, 0.37, 0.43, 0.45, 0.55):
+    for L0 in (60.0, 63.8, 70.0, 73.8):
+        a = make_arm(); a.spring_spec = dict(a.spring_spec, k=k, L0=L0); Tt = np.array([a.eval(q)[2] for q in Q])
+        pk = 0.0
+        for deg in range(-57, 61, 3):
+            q = np.zeros(4); q[1] = np.radians(deg); a.eval(q); pk = max(pk, spring_force(a.m, a.d, a.spring_spec)[4])
+        shoulder.append(dict(k=k, L0=L0, board_pct=float(pct(Tt[:nb, 1]).max()), READY_pct=float(pct(Tt[nb, 1])), rest_pct=float(pct(Tt[nb + 1, 1])), far_pct=float(pct(Tt[nb + 2, 1])), peak_force_N=float(pk),
+                             tau_board_min_max=[float(Tt[:nb, 1].min()), float(Tt[:nb, 1].max())]))
+        print("SHOULDER", {kk: round(v, 2) if isinstance(v, float) else v for kk, v in shoulder[-1].items() if kk != "tau_board_min_max"})
+OUT.write_text(json.dumps(dict(base=base, mass=sens, gains=gains, sheave_candidates=cands, chosen=chosen, robust=robust, mujoco_check=dict(err_elbow_Nm=err_e, d_shoulder_Nm=err_s), heat=heat, sts3250=sts3250, shoulder_spring_sweep=shoulder,
                                 assumptions=dict(K70=K70, lag_deg_per_pct_P16=LAG, avail_spring_len_mm=AVAIL, payload_g=60, shoulder_spring_k=0.37)), indent=1))
