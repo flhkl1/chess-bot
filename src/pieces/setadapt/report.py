@@ -11,7 +11,10 @@ GROUPS = {
     "T4 ChessQ, reference-board support (leave-one-out, per collection)": (lambda r: r["tier"] == "T4" and r["src"] == "chessq", "set_id"),
     "T4 LaCrosse, reference-board support (leave-one-out)": (lambda r: r["tier"] == "T4" and r["src"] == "lacrosse", "q"),
 }
-ORDER = ["base", "ncc_alone", "ncc_fused", "dino_alone", "dino_fused", "one_alone", "one_fused", "few_alone", "few_fused", "ttt_alone", "ttt_fused", "icl_alone", "icl_fused",
+NAMES = {"ttt_alone": "head-only TTT (trunk LoRA not run), alone", "ttt_fused": "head-only TTT (trunk LoRA not run), + base",
+         "ttt_alone_WRONGSET": "head-only TTT, WRONG-set support, alone", "ttt_fused_WRONGSET": "head-only TTT, WRONG-set support, + base",
+         "ttt_fused_WRONGSET2": "head-only TTT, 2nd wrong set, + base", "ttt_fused_WRONGSET3": "head-only TTT, 3rd wrong set, + base"}
+ORDER = ["base", "ncc_alone", "ncc_fused", "dino_alone", "dino_fused", "one_alone", "one_fused", "few_alone", "few_fused", "ttt_alone", "ttt_fused", "ttt_alone_WRONGSET", "ttt_fused_WRONGSET", "ttt_fused_WRONGSET2", "ttt_fused_WRONGSET3", "icl_alone", "icl_fused",
          "few_fused_WRONGSET", "icl_alone_SWAPPED", "icl_alone_WRONGSET", "icl_fused_WRONGSET"]
 KEYS = ["piece_ok", "occ", "sq", "n", "exact", "one", "flip", "read_empty", "empty_read_piece", "colour_only", "type_only", "both_wrong"]
 
@@ -77,7 +80,7 @@ def main():
             for t in tiers:
                 bins += np.array(R["ece_bins"].get(f"{t}|{m}", np.zeros((15, 3))))
             e = ece_of(bins)
-            md.append(f"| {m} | {mt['squares']:.1f} | {mt['pieces']:.1f} | {mt['exact']:.1f} | {int(s[6])} | {int(s[10])} | {int(s[9])} | {int(s[7])} | {int(s[8])} | {e:.3f} | {'-' if m == 'base' else ci(dp)} | {'-' if m == 'base' else ci(de)} |")
+            md.append(f"| {NAMES.get(m, m)} | {mt['squares']:.1f} | {mt['pieces']:.1f} | {mt['exact']:.1f} | {int(s[6])} | {int(s[10])} | {int(s[9])} | {int(s[7])} | {int(s[8])} | {e:.3f} | {'-' if m == 'base' else ci(dp)} | {'-' if m == 'base' else ci(de)} |")
             out[gname][m] = {**mt, "flips": int(s[6]), "ece": e, "d_pieces": None if m == "base" else [float(np.mean(dp)), float(np.percentile(dp, 2.5)), float(np.percentile(dp, 97.5))],
                              "d_exact": None if m == "base" else [float(np.mean(de)), float(np.percentile(de, 2.5)), float(np.percentile(de, 97.5))]}
     open(a.out, "w").write("\n".join(md) + "\n")
