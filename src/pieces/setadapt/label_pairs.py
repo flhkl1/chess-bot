@@ -25,27 +25,37 @@ NOTES = {
     "4": "SET D QUERY (game). The board is cut off at the left and bottom: drag the corners (off-frame allowed) and type the pieces, x for hidden squares.",
 }
 PAGE = r"""<!doctype html><meta charset=utf-8><title>pair labels</title>
-<style>body{font:14px sans-serif;margin:6px;background:#222;color:#eee}canvas{background:#555;cursor:crosshair}button{margin:2px}#note{background:#432;padding:6px;margin:4px 0;max-width:1300px}
-.ok{color:#8f8}.todo{color:#fb6}</style>
-<div id=top></div><div id=note></div><canvas id=c></canvas><br>
-<button onclick=rot(-1)>[ rotate a1 label</button><button onclick=rot(1)>] rotate a1 label</button>
-<label><input type=checkbox id=names> square names</label>
-<label><input type=checkbox id=cok> corners are right</label>
-<label><input type=checkbox id=lok> pieces are right (x = hidden)</label>
-<button onclick=save(true)>Save + next (Enter)</button><button onclick=save(false)>Save</button>
-<button onclick="stash();z*=1.25;load(i)">zoom +</button><button onclick="stash();z/=1.25;load(i)">zoom -</button><button onclick=go(-1)>&lt; prev</button><button onclick=go(1)>next &gt;</button> <span id=msg></span>
+<style>html,body{margin:0;height:100%;background:#222;color:#eee;font:14px sans-serif;overflow:hidden}
+#bar{position:fixed;top:0;left:0;right:0;background:#111;border-bottom:2px solid #888;padding:5px 8px;z-index:5}
+#bar div{margin:2px 0}button{margin:1px 2px;padding:2px 8px}#note{background:#432;padding:3px 6px}
+#wrap{position:absolute;left:0;right:0;bottom:0;overflow:auto;background:#555}canvas{display:block;margin:0 auto;cursor:crosshair}
+.ok{color:#8f8}.todo{color:#fb6}.dot{display:inline-block;width:11px;height:11px;border-radius:6px;margin:0 3px 0 10px;vertical-align:middle}</style>
+<div id=bar>
+<div><b>How:</b> drag the 4 dots onto the board corners (off-frame is fine) &middot; click a square, type <b>P N B R Q K</b> (white), <b>p n b r q k</b> (black), <b>e</b> empty, <b>x</b> hidden &middot; tick both boxes &middot; <b>Enter</b> = save + next</div>
+<div>corners in order: <span class=dot style="background:#0f0"></span><b>a1</b> (White's left, from White's side) <span class=dot style="background:#ff0"></span>h1 <span class=dot style="background:#ff0"></span>h8 <span class=dot style="background:#ff0"></span>a8
+ &nbsp; <button onclick=rot(-1)>[ rotate a1</button><button onclick=rot(1)>] rotate a1</button>
+ <label><input type=checkbox id=cok> <b>corners are right</b></label> <label><input type=checkbox id=lok> <b>pieces are right</b></label>
+ <label><input type=checkbox id=names> names</label>
+ &nbsp; <button onclick="stash();z*=1.25;load(i)">zoom +</button><button onclick="stash();z/=1.25;load(i)">zoom &minus;</button><button onclick="stash();z=1;load(i)">fit</button>
+ <button onclick=save(true)><b>Save + next (Enter)</b></button><button onclick=save(false)>Save</button><button onclick=go(-1)>&lt; prev</button><button onclick=go(1)>next &gt;</button> <span id=msg></span></div>
+<div id=top></div><div id=note></div></div>
+<div id=wrap><canvas id=c></canvas></div>
 <script>
+onerror=(m,u,l)=>{document.title='ERR '+m+' @'+l;const e=document.getElementById('msg');if(e)e.textContent='JS ERROR: '+m};
 const T=new URLSearchParams(location.search).get('t');
-let z=1.6,items=[],i=0,pts=[],lab=[],sel=0,img=new Image(),s=1,pad=0,drag=-1,W=0,H=0;
-const c=document.getElementById('c'),g=c.getContext('2d');
+let z=1,items=[],i=0,pts=[],lab=[],sel=0,img=new Image(),s=1,pad=0.2,drag=-1,W=0,H=0;
+const c=document.getElementById('c'),g=c.getContext('2d'),wrap=document.getElementById('wrap'),bar=document.getElementById('bar');
 const LET='PNBRQK';
 async function init(){items=await (await fetch('/api/items?t='+T)).json();load(0)}
+function layout(){wrap.style.top=bar.offsetHeight+'px'}
 function load(k){i=Math.max(0,Math.min(items.length-1,k));const it=items[i];W=it.w;H=it.h;pts=it.corners.map(p=>[p[0],p[1]]);lab=it.labels.slice();sel=0;
  document.getElementById('cok').checked=!!it.corners_ok;document.getElementById('lok').checked=!!it.labels_ok;
- const vw=Math.min(innerWidth-20,1500);pad=0.4;s=z*vw/(W*(1+2*pad));
- c.width=W*(1+2*pad)*s;c.height=H*(1+2*pad)*s;img.onload=draw;img.src='/img/'+it.id+'.jpg?t='+T;
  document.getElementById('note').textContent=it.note;
- document.getElementById('top').innerHTML='<b>'+it.id+'</b> ('+(i+1)+'/'+items.length+') '+items.map((x,k)=>'<span class="'+(x.corners_ok&&x.labels_ok?'ok':'todo')+'">'+(k==i?'['+x.id+']':x.id)+'</span>').join(' ')}
+ document.getElementById('top').innerHTML='<b>images:</b> '+items.map((x,k)=>'<span class="'+(x.corners_ok&&x.labels_ok?'ok':'todo')+'">'+(x.corners_ok&&x.labels_ok?'&#10003;':'&#9675;')+(k==i?' <u>['+x.id+']</u>':' '+x.id)+'</span>').join(' &nbsp; ')+' &nbsp; ('+(i+1)+'/'+items.length+')';
+ layout();const cw=wrap.clientWidth,ch=wrap.clientHeight;s=z*Math.min(cw/(W*(1+2*pad)),ch/(H*(1+2*pad)));
+ c.width=Math.round(W*(1+2*pad)*s);c.height=Math.round(H*(1+2*pad)*s);
+ wrap.scrollLeft=Math.max(0,(c.width-cw)/2);wrap.scrollTop=Math.max(0,(c.height-ch)/2);
+ img.onload=draw;const url='/img/'+it.id+'.jpg?t='+T;if(img.dataset.u===url&&img.complete){draw()}else{img.dataset.u=url;img.src=url}}
 const X=x=>(x+pad*W)*s,Y=y=>(y+pad*H)*s,IX=x=>x/s-pad*W,IY=y=>y/s-pad*H;
 function homog(src,dst){const A=[],b=[];for(let k=0;k<4;k++){const[x,y]=src[k],[u,v]=dst[k];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
  for(let k=0;k<8;k++){let m=k;for(let r=k+1;r<8;r++)if(Math.abs(A[r][k])>Math.abs(A[m][k]))m=r;[A[k],A[m]]=[A[m],A[k]];[b[k],b[m]]=[b[m],b[k]];
@@ -83,6 +93,7 @@ async function save(nx){const it=items[i];it.corners=pts.map(p=>[p[0],p[1]]);it.
  document.getElementById('msg').textContent=r.ok?'saved '+new Date().toLocaleTimeString():'SAVE FAILED '+r.status;if(r.ok&&nx)load(i+1);else if(r.ok)load(i)}
 function stash(){const it=items[i];it.corners=pts.map(p=>[p[0],p[1]]);it.labels=lab.slice();it.corners_ok=document.getElementById('cok').checked;it.labels_ok=document.getElementById('lok').checked}
 function go(d){stash();load(i+d)}
+onresize=()=>{stash();load(i)};
 init()
 </script>"""
 
@@ -93,10 +104,11 @@ def main():
     ap.add_argument("--images", required=True)
     ap.add_argument("--answers", required=True)
     ap.add_argument("--port", type=int, default=8772)
+    ap.add_argument("--token", default=None)
     a = ap.parse_args()
     from gt_overlay import fen_to_labels
     draft = json.load(open(a.draft))
-    token = secrets.token_hex(8)
+    token = a.token or secrets.token_hex(8)
     lock = threading.Lock()
     state = {}
     for k in ORDER:
