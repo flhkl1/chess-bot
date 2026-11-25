@@ -1,7 +1,8 @@
 """Diagnose ONE pawn hop of the station sweep (PR #315): trace + frames, in a FRESH twin (mode fresh: pawn at FROM's centre, nothing else done) or WALKING the sweep's path up to the hop in one twin (mode walk: reproduces the sweep's state).
 Records, for the last hop only, at every control tick: the pawn, the TCP, the jaw angle. Reports where the error enters: grasp offset in the jaws (after the lift), slip during the carry (change of the pawn-TCP offset), the TCP's own error at the release
 (wrong IK target), the release/retreat shift (pawn moved after the jaws opened), and the final error. Writes OUT/hop_<board>_<from>_<to>_<mode>.png (frame strip) and prints HD json.
-Usage: python hop_diag.py OUT BOARD FROM TO fresh|walk [dx_mm=-170] [piece_set override: swaps the board's piece set, to test whether the set matters]"""
+Mode replay: a FRESH twin whose pawn is put at the exact pose (position, orientation) it had just before the hop in the walk (saved by the walk to OUT/pose_<board>_<from>.json): separates carried twin state (#330) from the pawn's pose.
+Usage: python hop_diag.py OUT BOARD FROM TO fresh|walk|replay [dx_mm=-170] [piece_set override: swaps the board's piece set, to test whether the set matters]"""
 import sys, json, gc, time, importlib.util as u
 from pathlib import Path
 import numpy as np
@@ -50,6 +51,12 @@ if MODE == "walk":
         cur = sq
     if cur != FROM:
         print("HD", json.dumps(dict(note=f"walked to {cur}, requested FROM {FROM}")), flush=True)
+adr_ = m.jnt_qposadr[m.body_jntadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name)]]
+if MODE == "walk":
+    json.dump(dict(qpos=[float(v) for v in d.qpos[adr_:adr_ + 7]]), open(out / f"pose_{bi}_{FROM}.json", "w"))
+if MODE == "replay":
+    d.qpos[adr_:adr_ + 7] = json.load(open(out / f"pose_{bi}_{FROM}.json"))["qpos"]
+    mujoco.mj_forward(m, d)
 # ---- trace the last hop
 ser = []; frames = []
 target = np.asarray(L.square_xy(TO), float)
