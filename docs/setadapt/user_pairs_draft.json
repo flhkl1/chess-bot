@@ -1,0 +1,193 @@
+{
+ "note": "draft 2026-11-24, UNCONFIRMED. corners a1,h1,h8,a8 in image px. labels as FEN placement (a8 first) or None when not drafted.",
+ "5": {
+  "role": "start",
+  "set": "B",
+  "white": "white stems",
+  "corners": [
+   [
+    197,
+    255
+   ],
+   [
+    545,
+    508
+   ],
+   [
+    1286,
+    320
+   ],
+   [
+    790,
+    100
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+ },
+ "6": {
+  "role": "query",
+  "set": "B",
+  "corners": [
+   [
+    659,
+    1000
+   ],
+   [
+    1092,
+    887
+   ],
+   [
+    731,
+    774
+   ],
+   [
+    318,
+    860
+   ]
+  ],
+  "fen": null
+ },
+ "7": {
+  "role": "start",
+  "set": "C",
+  "white": "silver (assumed)",
+  "corners": [
+   [
+    770,
+    469
+   ],
+   [
+    1314,
+    281
+   ],
+   [
+    745,
+    161
+   ],
+   [
+    217,
+    266
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBKQBNR"
+ },
+ "8": {
+  "role": "query",
+  "set": "C",
+  "corners": [
+   [
+    440,
+    262
+   ],
+   [
+    150,
+    735
+   ],
+   [
+    1335,
+    780
+   ],
+   [
+    1175,
+    300
+   ]
+  ],
+  "fen": null
+ },
+ "1b": {
+  "role": "start",
+  "set": "A",
+  "white": "gold (assumed)",
+  "corners": [
+   [
+    -21,
+    1038
+   ],
+   [
+    908,
+    1279
+   ],
+   [
+    1454,
+    998
+   ],
+   [
+    643,
+    835
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+ },
+ "2": {
+  "role": "query",
+  "set": "A",
+  "corners": [
+   [
+    -56,
+    1118
+   ],
+   [
+    1090,
+    1548
+   ],
+   [
+    1659,
+    1003
+   ],
+   [
+    684,
+    759
+   ]
+  ],
+  "fen": null,
+  "note": "corners rough, board runs off frame"
+ },
+ "3": {
+  "role": "start",
+  "set": "D",
+  "white": "gold (assumed)",
+  "corners": [
+   [
+    180,
+    263
+   ],
+   [
+    604,
+    561
+   ],
+   [
+    1296,
+    351
+   ],
+   [
+    829,
+    110
+   ]
+  ],
+  "fen": "rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"
+ },
+ "4": {
+  "role": "query",
+  "set": "D",
+  "corners": [
+   [
+    2,
+    1278
+   ],
+   [
+    1002,
+    1484
+   ],
+   [
+    1562,
+    992
+   ],
+   [
+    562,
+    786
+   ]
+  ],
+  "fen": null,
+  "note": "corners rough, board cut off"
+ }
+}

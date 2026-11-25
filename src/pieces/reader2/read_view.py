@@ -67,6 +67,7 @@ class ViewRead:
     board_conf: float
     orientation: dict | None = None
     info: dict = field(default_factory=dict)
+    warnings: list = field(default_factory=list)  # plain user-facing sentences (view_warnings.py): 'view too steep / reading not trusted: ...'
 
 
 def fuse(prob_views, prior, tau=1.0, weights=None, eps=1e-9):
