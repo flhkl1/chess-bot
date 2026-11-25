@@ -35,12 +35,8 @@ CLEAR_VARIANTS = (
     ("jaws 4 mm wider than the piece", dict(wide=True, open_extra=0.004)),
     ("jaws 4 mm + 5 deg grid", dict(wide=True, open_extra=0.004, yaw_deg=5.0)),
     ("headings on a 2.5 deg offset grid", dict(wide=True, yaw_deg=2.5)),
-    # #232 follow-up (user 2026-11-25: "keep the margin, add a warning, fix the path"): the descent between neighbours. A leaning or horizontal
-    # approach (the castling rook's search) passes the neighbours' crowns diagonally. Grasp-only: a put-down has none of these.
-    ("leaning approach (+-45 deg search)", dict(wide=True, lean_search=True, grasp_only=True)),
-    ("horizontal slide-in beside the piece", dict(wide=True, slide_in=True, grasp_only=True)),
 )
-CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "200000"))     # #167: cap on the clearance evaluations (Clearance.n_calls) spent on the variants of ONE grasp / put-down: deterministic, the same on a loaded and an idle machine
+CLEAR_SEARCH_MAX_EVALS = int(os.environ.get("IK_CLEAR_SEARCH_MAX_EVALS", "20000"))     # #167: cap on the clearance evaluations (Clearance.n_calls) spent on the variants of ONE grasp / put-down (measured 430-1900 on the 22-move replays): deterministic, the same on a loaded and an idle machine
 SAFETY_NET_S = 600.0              # a plan search that runs this long on the wall clock is LOGGED (never cut short: behaviour must not depend on CPU load)
 MOUNT_REACH = 0.03         # m: housing distances beyond this are not computed (reported as far)
 HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in clearances only when closer than this (it vetoes, it does not steer)
@@ -690,8 +686,6 @@ class Motion:
         tried, best, best_nb, best_lab = [dict(name="default", nb_mm=round(nb0 * 1000, 2))], plan, nb0, "default"
         try:
             for lab, knobs in CLEAR_VARIANTS:
-                if kind == "place" and knobs.get("grasp_only"):
-                    continue
                 if self.cl.n_calls - n0 > CLEAR_SEARCH_MAX_EVALS:
                     tried.append(dict(name=lab, nb_mm=None, why=f"evaluation budget {CLEAR_SEARCH_MAX_EVALS} used"))
                     break

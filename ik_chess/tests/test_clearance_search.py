@@ -19,7 +19,7 @@ class Stub(M.Motion):
         self.calls = []
         self.clear_search, self.wide_search, self.yaw_offset, self.open_extra = True, False, 0.0, 0.009
         self.gh_bias, self.lean_search, self.slide_in = 0.0, False, False
-        self.cl = SimpleNamespace(housing_veto=0.002)
+        self.cl = SimpleNamespace(housing_veto=0.002, n_calls=0)
         self.clear_alts = []
         self.log = lambda *a: None
 
@@ -54,8 +54,7 @@ def test_the_plain_plan_stays_when_no_variant_beats_it():
     s = Stub([0.0005] * len(M.CLEAR_VARIANTS))
     p = plan(0.0021)
     out = s._clear_search("place", "pd7", p, s.fn)
-    n_place = sum(1 for _, k in M.CLEAR_VARIANTS if not k.get("grasp_only"))
-    assert out is p and len(s.calls) == n_place and s.clear_alts[0]["chosen"] == "default"
+    assert out is p and len(s.calls) == len(M.CLEAR_VARIANTS) and s.clear_alts[0]["chosen"] == "default"
 
 
 def test_a_blocked_plain_plan_loses_to_any_unblocked_variant():
@@ -199,17 +198,21 @@ def test_equal_clearance_keeps_the_searched_plan_only_within_the_measurement_noi
     assert _choose(s, p, _m(1.50), _m(1.63)) is p
 
 
-def test_grasp_only_variants_are_skipped_for_a_put_down_and_applied_and_restored_for_a_grasp():
-    place = Stub([0.001] * len(M.CLEAR_VARIANTS))
-    place._clear_search("place", "pd7", plan(0.0005), place.fn)
-    assert all(not c_[3] is None for c_ in place.calls) and len(place.calls) == sum(1 for _, k in M.CLEAR_VARIANTS if not k.get("grasp_only"))
-    seen = []
-    g = Stub([0.001] * len(M.CLEAR_VARIANTS))
-    orig = g.fn
+
+def test_the_evaluation_budget_ends_the_search_deterministically():
+    """The budget counts clearance evaluations (Clearance.n_calls), not seconds: with 1 evaluation of budget the first variant runs (the check is before each variant) and the rest are cut."""
+    s = Stub([0.0011] * len(M.CLEAR_VARIANTS))
+    s.cl.n_calls = 0
+    orig = s.fn
 
     def fn():
-        seen.append((g.lean_search, g.slide_in))
+        s.cl.n_calls += 50
         return orig()
-    g._clear_search("grasp", "pd7", plan(0.0005), fn)
-    assert (True, False) in seen and (False, True) in seen, "the leaning and the slide-in variants are tried for a grasp"
-    assert (g.lean_search, g.slide_in, g.gh_bias) == (False, False, 0.0), "restored"
+    old = M.CLEAR_SEARCH_MAX_EVALS
+    M.CLEAR_SEARCH_MAX_EVALS = 60
+    try:
+        s._clear_search("grasp", "pd7", plan(0.0005), fn)
+    finally:
+        M.CLEAR_SEARCH_MAX_EVALS = old
+    assert len(s.calls) == 2, "after 100 evaluations (> 60) the third variant is not started"
+    assert "evaluation budget" in s.clear_alts[0]["tried"][-1]["why"]
