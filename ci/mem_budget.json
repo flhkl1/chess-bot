@@ -527,36 +527,12 @@
   "mem": "921M",
   "est": "2m"
  },
- "tests/test_reader2_fuse.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_shared_error.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_calibrate.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_gallery.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_colour_v2.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_orientation.py": {
-  "mem": "550M",
-  "est": "1m"
- },
- "tests/test_reader2_view_calibration.py": {
-  "mem": "550M",
-  "est": "1m"
- },
  "ik_chess/tests/test_perception_no_git_reads.py": {
   "mem": "400M",
+  "est": "1m"
+ },
+ "tests/test_reader2_colour_randomise.py": {
+  "mem": "700M",
   "est": "1m"
  }
 }
