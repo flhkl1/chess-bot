@@ -8,7 +8,7 @@ Parts (no screws, no holes; both are parts rebuilt for the long arm anyway):
   * Rotation_Pitch_SO101_springpost.stl : stock shoulder bracket + strut from its rear flange to the base hook + pin
   * Upper_arm_SO101_plus140_spring.stl  : stock upper arm stretched +140 mm in its stock section + an ear on the back face of the -y rail + pin
 STEEL PIN (2026-11-21, #136): the printed octagon pin FAILED the creep target at the permanent 9-10.5 N of the rest pose (SF 2.8 at 23 C, 1.6 at 45 C), so the printed pin and flange are gone: each anchor keeps
-its boss (the A/F 11 collar) and gets a 5.3 mm through-hole along y for an M5 hex bolt (base 35 mm, arm 20 mm; washers; thin M5 nut + thread locker on the outer end); the spring hook rides on the shank. tools/spring_pin_check.py.
+its boss (the A/F 11 collar) and gets a 5.3 mm through-hole along y for an M5 hex bolt (base 40 mm, arm 20 mm; washers; thin M5 nut + thread locker on the outer end); the spring hook rides on the shank. tools/spring_pin_check.py.
 (Old printed design: regular-OCTAGON bars along y (issue #104; they were 12 mm diamonds whose 12 mm diagonal a 12 mm OD / 9.6 mm ID hook could not close around):
 A/F 6.0 mm (corners 6.50 mm), a root collar (A/F 11, its outer face at y = -16.0) and a 2.5 mm flange (A/F 12) that keeps the hook on; the hook rides in the 4.0 mm gap between them. Octagon faces are never steeper than 45 degrees from the
 bed in any of the 90-degree print orientations, so the pins print without supports, like the diamonds did. Numbers: tools/spring_hook_fit.py.)
