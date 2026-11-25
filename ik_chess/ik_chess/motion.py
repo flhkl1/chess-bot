@@ -1938,6 +1938,8 @@ class Skills(Motion):
         for tilt in self.tilts:
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
+                if any(abs((yaw - a_ + np.pi) % (2 * np.pi) - np.pi) < 1e-6 for a_ in self.avoid_place_yaws):
+                    continue
                 qs = self.place_column(target_xy, yaw, tilt, self.place_top(target_xy), q_seed)
                 if qs is None:
                     continue
