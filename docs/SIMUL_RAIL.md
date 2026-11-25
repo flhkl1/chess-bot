@@ -567,8 +567,19 @@ The carriage parks at a fixed station per board and never moves during a move. A
 | row 2 #3, 40 mm roll-up | 2054 | -170 | 1884 | 0 (window -260..-110) |
 
 - **Row 2 #0 (57 mm, wood):** the 15 mm move toward the rail is blocked as laid out, because the board's near edge already touches the beam; it needs 15 mm taken off that board's 25 mm rail-side border (the border would be 10 mm there). Possible only because it is a wooden board the user builds; to be decided when building.
-- **Row 1 #0, the 60 mm board (FIDE 3.3.1 allows 5-6 cm, so it must work):** the only configuration found with 0 unreachable squares is station dx -190 mm with the board 60 mm nearer the rail, which is impossible: its near edge already touches the beam and its border is only 25 mm, so even a border-free edge moves it at most 25 mm. So a8 stays unreachable at 15 degrees on this board under the off-centre plan; the tilt actually needed is being measured (dibs 6858). A base turntable (below) reaches all 64.
+- **Row 1 #0, the 60 mm board (FIDE 3.3.1 allows 5-6 cm, so it must work):** the only configuration found with 0 unreachable squares is station dx -190 mm with the board 60 mm nearer the rail, which is impossible: its near edge already touches the beam and its border is only 25 mm, so even a border-free edge moves it at most 25 mm. So a8 stays unreachable at 15 degrees on this board under the off-centre plan (it needs 30 degrees: yellow on the heat map). A base turntable would reach all 64; **considered, declined (cost)**, see the decision below.
 - Station x lies inside the carriage travel (58-2288 mm) for every board. Clearance to the table end, the neighbouring boards, the clocks and the carriage plate is NOT checked.
+
+### DECISION (2026-11-25, user: "no turntable"): the final B-wood plan
+
+The user declined the base turntable (**considered, declined (cost)**; it was an estimated $120-250, unsourced). The B-wood plan is therefore final for stations and the two #0 boards:
+
+1. **Stations:** off-centre and fixed, dx -170 mm toward -x of every board's centre (approved at 17 cm). `Layout.station_dx` carries it; `scripts/rail_bwood.py` sets it to -0.170 for all 8 B-wood boards (`STATION_DX_MM`); `Skills.rail_station()` uses it unless `Skills.station_dx` is set explicitly. R and every other layout keep 0. Test: `tests/test_bwood_station_default.py`.
+2. **Row 1 #0 (60 mm slot): a board with squares of 57 mm or less goes in the simul** (FIDE 3.3.1's 5-6 cm still applies to the real game rules; the simul stand's slot just cannot hold the 60 mm board at 15 degrees). The sweeps and heat maps use a **55 mm** board with 25 mm borders as the stand-in (a 57 mm board behaves like row 2 #0 below). Build note: any board with <=57 mm squares and a border of 25 mm or less, near edge against the beam, centre x 303 mm; nothing else on the table moves.
+3. **Row 2 #0 (57 mm wood): trim 15 mm off the 25 mm rail-side border** (it becomes 10 mm; the other three borders stay 25 mm). That moves the playing area 15 mm nearer the rail, which brings h8 within 15 degrees from the station, **with only 5 mm of margin** (it needs 15 degrees at the limit; any build error toward the far side loses it). Build note: cut after gluing, the cut edge against the beam, re-check h8's reach on the finished board with the real arm before relying on it. The board's slab is a wooden board the user builds, so the trim costs nothing.
+4. **Layout defaults:** nothing else changes until the graveyard choice (below).
+
+Final-layout runs: `scripts/station_sweep.py BOARD -170 final` and `scripts/station_heatmaps.py OUTDIR BOARD final` (`reach_bwood.apply_final` rewrites the two #0 boards in memory; in the sim the trimmed board keeps a uniform 25 mm border, so its slab reaches 15 mm toward the beam that is not modelled).
 
 ### Graveyard (#324): orderly slots on the table (user decision 2026-11-25: "we don't need a bin or a bucket, just place them orderly on the table"; B-wood)
 
