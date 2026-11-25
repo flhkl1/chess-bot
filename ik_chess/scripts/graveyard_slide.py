@@ -72,6 +72,9 @@ def best_xc(x_mm, y_mm, station_x):
     return float(xcs[np.argmin(np.abs(xcs - station_x))])
 
 
+TAKEN = {}
+
+
 def analyse(bi):
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
     bd = bds[bi]
@@ -84,12 +87,14 @@ def analyse(bi):
     rad = fp / 2 + 3
     Tx0, Tx1, Ty0, Ty1 = G.TABLE
     EDGE = fp / 2 + 10.0                                  # a slot's piece stays 10 mm inside the table edge
-    xs = np.arange(Tx0 + EDGE, Tx1 - EDGE, STEP); ys = np.arange(Ty0 + EDGE, Ty1 - EDGE, STEP)
+    xs = np.arange(Tx0 + 10, Tx1 - 10, STEP); ys = np.arange(Ty0 + 10, Ty1 - 10, STEP)       # common grid for all boards (joint allocation)
     free = np.zeros((len(ys), len(xs)), bool); slide = np.full((len(ys), len(xs)), np.inf); xcm = np.full((len(ys), len(xs)), np.nan)
     for iy, y in enumerate(ys):
-        if (row == 1 and y > seam) or (row == 2 and y < seam):
+        if (row == 1 and y > seam) or (row == 2 and y < seam) or y < Ty0 + EDGE or y > Ty1 - EDGE:
             continue
         for ix, x in enumerate(xs):
+            if x < Tx0 + EDGE or x > Tx1 - EDGE:
+                continue
             if any(r[0] - rad < x < r[1] + rad and r[2] - rad < y < r[3] + rad for r in occ):
                 continue
             free[iy, ix] = True
@@ -100,7 +105,7 @@ def analyse(bi):
     allslots = {}
     for ci, extra in enumerate(CLEAR):
         pitch = fp + extra
-        okc = np.isfinite(slide) & (slide <= 800.0)        # only slots within 800 mm of sliding (a longer slide is not worth a capture)
+        okc = np.isfinite(slide) & (slide <= 800.0) & ~TAKEN.setdefault(ci, np.zeros_like(free))        # only slots within 800 mm of sliding (a longer slide is not worth a capture)
         patches, used, total = [], np.zeros_like(okc), 0
         for _ in range(3):
             best = None
@@ -148,6 +153,7 @@ def analyse(bi):
             total += len(cells)
             if total >= need:
                 break
+        TAKEN[ci] = TAKEN[ci] | used                       # joint allocation: later boards cannot use what this board's slots (and a margin) occupy
         cells = allslots.get(ci, [])
         cells.sort(key=lambda c: (c[2], c[0]))
         # the opponent's room: pitch-grid cells in the board's far strip and the free gap sides, not within one pitch of a robot slot
@@ -166,7 +172,7 @@ def analyse(bi):
 
 
 rows = []
-for bi in [int(a) for a in sys.argv[2:]] or range(8):
+for bi in [int(a) for a in sys.argv[2:]] or [0, 1, 2, 4, 6, 5, 3, 7]:       # joint allocation order: boards with the big piece sets (least room) first
     r = analyse(bi)
     rows.append(r)
     short = {k: (v if not isinstance(v, dict) else {kk: vv for kk, vv in v.items() if kk != "slots"}) for k, v in r.items()}

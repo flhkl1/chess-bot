@@ -642,6 +642,27 @@ The cost is one short pause per board visit that had a capture; in a simul the o
 
 **For the user to decide:** (A) orderly table slots work only on 2 of 8 boards (row 1 #3, row 2 #3) at this layout, so they cannot be the whole answer; (B) the carriage tray with the announce-and-wait hand-over works on all boards. No layout default changes until this is chosen.
 
+### Graveyard with the sliding carriage (analysis, 2026-11-25; kinematic reach, final layout; nothing built; no layout default changed)
+
+User: "ok maybe you can have the robot move along the slider then" (reading: the carriage slides ONLY to place a captured piece in its table slot; the move itself is made from the station). `scripts/graveyard_slide.py` (dibs 6939, 6978, 6981): the reach of a table cell is a function of its offset from the pan axis (pan within -114.9..+119.9 degrees, <= 15 degrees of tilt for a pawn AND a queen, TCP = table + grasp height), so a cell is reachable if SOME carriage position in 58-2288 mm reaches it; slots are orderly grids at pitch = widest base + 12 mm (or + 4 mm), 10 mm inside the table edge and 3 mm from boards and clocks, own-row side only, nearest the station first. Slide time = trapezoid at the layout's 0.5 m/s and 1 m/s^2, out and back.
+
+**Each board on its own: 16 slots on all 8 boards, slides up to about 300 mm** (board 6 needs 700 mm, in the far strip beyond board 7; boards 3, 5, 7 have 18, 18, 16 slots within 25-60 mm of the station; time out and back 0.1-2.2 s, board 6 3.8 s). **But the boards SHARE the gaps** (each gap between boards is 130 mm wide and holds one clock; a board's left gap is its neighbour's right gap), so the independent answer double-counts. **Allocated jointly (greedy, boards with the big piece sets first), at the +12 mm pitch:**
+
+| Board | slots (16 needed) | where, and the longest slide |
+|---|---|---|
+| row 1 #0 (55 mm stand-in) | 12 | the gap to its right (8, 287 mm) and a second gap (4, 777 mm) |
+| row 1 #1 | 8 | two gaps further right (4 + 4, up to 727 mm) |
+| row 1 #2 | 12 (16 at the +4 mm pitch) | gaps 2 and 3 steps away (up to 732 mm) |
+| row 1 #3 | 4 (0 at +4 mm) | what is left at the +x end (242 mm) |
+| row 2 #0 (57 mm, trimmed) | 16 | left margin (8, 73 mm) + right gap (8, 297 mm) |
+| row 2 #1 | 18 | right gap (3 x 6, 367 mm) |
+| row 2 #2 | 16 | the far strip beyond board 7, 703 mm slide, 3.8 s out and back |
+| row 2 #3 | 16 | right of the board (166 mm) |
+
+- **Row 1 comes up short** (4 to 12 slots on four boards) because its four boards compete for the same three gaps and the table's ends; row 2 (more free table beyond its far edges) mostly fits. The slides that reach a neighbour's gap are 300-780 mm: 2-4 s out and back per capture plus the pick and place, and the arm carries the piece across another board's gap and clock.
+- **Opponent's room:** the strip between a board's far edge and the table edge is 64-65 mm deep on boards 0, 1, 4 (no room for a slot grid there at all), 81-195 mm on the others; after the robot's grids, 0-60 pitch-slots remain in those strips for the pieces the opponent captures (0 on the boards with the shallow strip).
+- **Caveats:** greedy allocation, not optimal; edge margins of 3 mm to boards and clocks are NOT a planner-validated clearance (jaws need more); the carry across a clock gap is not checked; kinematic only. The sim capture flow and its tests come next.
+
 Caveats: kinematic reach only (no collision with pieces, the board, the clock or the carriage plate), 10 mm search grid, slots on the board's own row side only, axis-aligned grids only, the wrist camera's view not considered.
 
 ## 12. BOM (Amazon, US, plus Home Depot) for the variants
