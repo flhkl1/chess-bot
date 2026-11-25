@@ -173,14 +173,18 @@ def evaluate(a):
                     outs["icl_fused_WRONGSET"] = decode("icl", rw["icl"], 0, P["icl"]["fused"]["w"], pb, wrong.present)
                     outs["icl_alone_WRONGSET"] = rw["icl"]
             m = y >= 0
-            for name, p in outs.items():
-                st = score(p, y)
+            swapped = {}
+            if icl is not None:  # decisive use-the-support test: support labels AND truth colour-swapped; only a model that reads the support gets it right
+                ps = M.softmax(M.icl_logits(icl, E.sup["h"][0], M.swap_colour(E.sup["y"]), F.get("h", qid)[0]))
+                swapped["icl_alone_SWAPPED"] = (ps, np.where(y < 0, y, M.swap_colour(y)))
+            for name, p in list(outs.items()) + [(k, v[0]) for k, v in swapped.items()]:
+                st = score(p, swapped[name][1] if name in swapped else y)
                 st.update({"ep": ep["name"], "tier": ep["tier"], "src": ep["src"], "set_id": ep["set_id"], "q": qid, "method": name, "support_kind": ep["support_kind"],
                            "dist_from_start": ep["dist_from_start"], "coverage": float(np.mean([c in E.present for c in y[m] if c > 0])) if (y[m] > 0).any() else 1.0})
                 rows.append(st)
                 conf, pred = p.max(1)[m], p.argmax(1)[m]
                 b = np.clip((conf * 15).astype(int), 0, 14)
-                for bi, c, ok in zip(b, conf, pred == y[m]):
+                for bi, c, ok in zip(b, conf, pred == (swapped[name][1] if name in swapped else y)[m]):
                     bins[(ep["tier"], name)][bi] += [1, c, ok]
         print(f"eval episode {ei + 1}/{len(eps)} {ep['name']} {time.time() - t0:.0f}s", flush=True)
     json.dump({"rows": rows, "ece_bins": {f"{k[0]}|{k[1]}": v.tolist() for k, v in bins.items()}, "params": P}, open(a.out, "w"))

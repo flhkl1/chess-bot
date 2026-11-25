@@ -196,7 +196,7 @@ class ICL(nn.Module):
     """Support tokens = [embedding h, label]; query tokens = [embedding h] (permutation-equivariant, no square index). Support attends to support only; queries attend to
     the support and to their own board. Trained episodically on training videos (see train_icl.py)."""
 
-    def __init__(self, d=256, layers=4, heads=8):
+    def __init__(self, d=256, layers=4, heads=8, persquare=False):
         super().__init__()
         self.inp = nn.Sequential(nn.LayerNorm(512), nn.Linear(512, d))
         self.lab, self.typ = nn.Embedding(13, d), nn.Embedding(2, d)  # no square-position embedding: that would be a layout prior
@@ -205,6 +205,8 @@ class ICL(nn.Module):
         self.out = nn.Sequential(nn.LayerNorm(d), nn.Linear(d, 13))
         m = torch.zeros(128, 128, dtype=torch.bool)
         m[:64, 64:] = True  # support tokens do not see queries
+        if persquare:  # each query square sees only the support and itself: no board context, so no position statistics
+            m[64:, 64:] = ~torch.eye(64, dtype=torch.bool)
         self.register_buffer("mask", m)
 
     def forward(self, hs, ys, hq, drop=None):

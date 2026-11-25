@@ -12,7 +12,7 @@ GROUPS = {
     "T4 LaCrosse, reference-board support (leave-one-out)": (lambda r: r["tier"] == "T4" and r["src"] == "lacrosse", "q"),
 }
 ORDER = ["base", "ncc_alone", "ncc_fused", "dino_alone", "dino_fused", "one_alone", "one_fused", "few_alone", "few_fused", "ttt_alone", "ttt_fused", "icl_alone", "icl_fused",
-         "few_fused_WRONGSET", "icl_alone_WRONGSET", "icl_fused_WRONGSET"]
+         "few_fused_WRONGSET", "icl_alone_SWAPPED", "icl_alone_WRONGSET", "icl_fused_WRONGSET"]
 KEYS = ["piece_ok", "occ", "sq", "n", "exact", "one", "flip", "read_empty", "empty_read_piece", "colour_only", "type_only", "both_wrong"]
 
 
