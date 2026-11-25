@@ -103,3 +103,18 @@ def test_stock_arm_king_in_the_corridor_lifts_above_it():
     top, plan = _stock_carry("1nk5/8/8/8/8/8/8/4K3 b - - 0 1", "b8d7")        # king c8 beside the knight's path
     top0, plan0 = _stock_carry("1n2k3/8/8/8/8/8/8/4K3 b - - 0 1", "b8d7")      # king e8: nothing on the corridor
     assert top > top0 + 15.0, (top0, top)
+
+
+def test_the_slide_is_high_enough_for_the_stock_rigs_pawn_d7_d5():
+    """SLIDE_H 5 mm lost the black d-pawn up in the jaws on the extended/stock rig's folding board (d7-d5, `release: b_P_4 toppled onto the board (tilt 104 deg)`, test_session game loop); 8 mm and 12 mm both plan it,
+    10 mm is the default. The twin plans it with the default slide, and the slide is not lower than the 8 mm that worked."""
+    from ik_chess import motion
+    from real.config import Config
+    from real.session import DRY, Session
+    from real.safety import EStop
+    from real.tests.test_boardlayout import make_model
+    assert motion.SLIDE_H >= 0.008
+    cfg = Config(arm="extended", clock=False, setup={"piece_profiles": "piece_profiles.json"})
+    s = Session(cfg, make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5), DRY, out=lambda *a, **k: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
+    plan = s.twin.plan_move(chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"), chess.Move.from_uci("d7d5"), s._sim_q.copy(), None)
+    assert plan.ok, plan.why
