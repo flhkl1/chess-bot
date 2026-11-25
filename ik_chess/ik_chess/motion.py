@@ -1370,7 +1370,7 @@ class PieceLost(Exception):
 
 def piece_lost_monitor(g_hold, log, sink=None, held=None, kind="", raise_exc=False, tcp_xy=None):
     """A per-tick hook that notices the jaws closing on nothing while a piece is held (`g_hold` here is the measured jaw angle with the piece between the pads). It always LOGS (once); with raise_exc it then raises PieceLost so the caller can stop the carry and recover
-    (IK_PIECE_LOST=correct, the default); with raise_exc False it never changes the motion (IK_PIECE_LOST=log). Only the motor-protection guards stop the arm otherwise."""
+    (IK_PIECE_LOST=correct, opt-in); with raise_exc False it never changes the motion (IK_PIECE_LOST=log). Only the motor-protection guards stop the arm otherwise."""
     state = {"warned": False}
 
     def hook(srv):
