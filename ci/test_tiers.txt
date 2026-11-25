@@ -64,3 +64,4 @@ ik_chess/tests/test_surface_planner.py slow
 ik_chess/tests/test_surface_executed.py slow
 ik_chess/tests/test_piece_lost_recovery.py slow
 ik_chess/tests/test_rail_planner.py slow
+ik_chess/tests/test_plan_descent_budget.py slow
