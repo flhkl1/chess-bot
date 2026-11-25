@@ -1,7 +1,7 @@
-"""#322: after a failed attempt the arm lets go and leaves the piece straight back UP the grasp column before it goes home.
+"""#322: every way home from a LOW pose (grasp height, among the pieces) starts straight up (Skills._lift_straight_up, called by go_home).
 
 go_home's direct joint path from the grasp pose swept the open pad sideways through the pawn it had just let go of: with the camera box steering the heading (#235) the e2 pawn was toppled (tilt 99 deg) and the
-FIDE 7.4 path paused the retry (`paused_7.4`). The column is the one path out of a grasp known to be collision-free (put_down uses it too).
+FIDE 7.4 path paused the retry (`paused_7.4`). Fixed in go_home itself, so every caller is covered: recover after a failed attempt (piece in the jaws, or a failed place), the restore of a displaced piece, a refused retreat, the end of a run.
 Run from ik_chess/: python -m pytest tests/test_recover_retreat.py -q   (one world: 1.5 GB, run through dibs)"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -49,3 +49,51 @@ def test_the_first_move_after_a_failed_attempts_drop_is_vertical_and_the_retry_c
     n30 = int(np.argmax(rise >= 0.030)) if (rise >= 0.030).any() else len(pts) - 1
     assert lateral[: n30 + 1].max() < 0.004, f"the arm moved {1000 * lateral[: n30 + 1].max():.1f} mm sideways while rising 30 mm from the grasp: not a straight retreat up the column"
     assert r.ok and nre == 1 and not pl.paused and pl.n74 == 0, (r.phase, r.why, nre, pl.paused, pl.n74)
+
+
+def _world():
+    L = layout_for(default_square("long"), "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
+    w = SimWorld(L, seed=3, arm="long", offset_frac=0.10, knight_tidy=True)
+    w.reset_arms()
+    mo = Skills(w, 0, log=None)
+    return w, mo
+
+
+def _first_path_of_go_home(mo):
+    paths, queued = [], []
+    orig = mo._go
+
+    def go(qs6, defer=False):
+        paths.append([np.asarray(mo.kin.fk(np.asarray(q, float)[:5])[0], float) for q in qs6])
+        queued.append(len(mo._pq))
+        return orig(qs6, defer)
+    mo._go = go
+    mo.go_home()
+    _first_path_of_go_home.queued = queued
+    return np.array(paths[0])
+
+
+def test_go_home_from_the_grasp_pose_first_goes_straight_up():
+    """Any caller: the pawn is grasped, the jaws are opened (a refused or aborted attempt), go_home: the first path is the vertical lift, 30 mm up with under 4 mm sideways."""
+    w, mo = _world()
+    name = w.piece_for_square("e2")
+    mo.pick(name, w.pos(name)[:2].copy())
+    mo._open(mo.grasp_plan["g_open"])
+    mo.held, mo.rel = None, None
+    pts = _first_path_of_go_home(mo)
+    rise = pts[:, 2] - pts[0, 2]
+    lateral = np.linalg.norm(pts[:, :2] - pts[0, :2], axis=1)
+    n30 = int(np.argmax(rise >= 0.030)) if (rise >= 0.030).any() else len(pts) - 1
+    assert rise[n30] >= 0.030 and lateral[: n30 + 1].max() < 0.004, (rise[n30], lateral[: n30 + 1].max())
+
+
+def test_the_normal_end_of_a_move_is_unchanged_the_queued_retreat_merges_with_the_way_home():
+    """After a place the retreat is queued (deferred) and merges with go_home into ONE trajectory: no extra lift, no stop."""
+    w, mo = _world()
+    name = w.piece_for_square("e2")
+    mo.pick(name, w.pos(name)[:2].copy())
+    mo.place(w.L.square_xy("e4"), where=("sq", "e4"))
+    assert mo._pq, "a retreat is queued after the place"
+    n_queued = len(mo._pq)
+    _first_path_of_go_home(mo)
+    assert _first_path_of_go_home.queued[0] == n_queued, "the first path commanded joined the queued retreat (one trajectory), nothing was flushed or lifted before it"

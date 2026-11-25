@@ -1535,9 +1535,32 @@ class Skills(Motion):
             out.append([np.array([b[0], lift, elb, wf, b[4], a[5]])])
         return out
 
+    def _lift_straight_up(self):
+        """#322: the first move of every way home from a LOW pose (at or near grasp height, among the pieces: after a failed attempt, a failed place, a refused retreat) is straight up at the current tilt and heading,
+        the way the arm came down. go_home's direct joint path from such a pose swept the open pad sideways (43 mm while rising 30 mm) through the pawn it had just let go of and toppled it. No-op when the arm is
+        parked, already above the slow zone, or no clear straight line up exists (then the old chains are tried as before)."""
+        if getattr(self, "at_home", False) or self._pq:          # parked, or a retreat is already queued (it goes up first and merges with the way home: the normal end of a move)
+            return
+        q0 = self.q_now()
+        p = np.asarray(self.kin.fk(q0[:5])[0], float)
+        zb = self.w.L.board_top
+        if p[2] >= zb + SLOW_ZONE * (self.tall / REF_KING_H) - 0.002:
+            return
+        tilt, yaw = self.kin.tilt_yaw_deg(q0[:5])
+        pts = self.line(p, np.array([p[0], p[1], zb + self.z_top]))
+        qs = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q0[:5], adapt=True)
+        if qs is None:
+            return
+        qs6 = self.with_g(qs, q0[5])
+        if self.check_leaving(qs6, self.held, self.rel) < self.min_clear:
+            return
+        self.log(f"go_home: straight up from TCP {1000 * (p[2] - zb):.0f} mm to {1000 * self.z_top:.0f} mm above the board first")
+        self._go(qs6[1:])
+
     def go_home(self, park=False):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
+        self._lift_straight_up()
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]

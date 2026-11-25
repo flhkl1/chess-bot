@@ -687,14 +687,8 @@ class Player:
         try:
             if mo.held is not None:
                 mo._emit("release", mo.held, None, "failed-attempt drop")
-                g_open = mo.g_for_gap(2 * mo.spec(mo.held)[2] + 0.02)
-                mo._open(g_open)
+                mo._open(mo.g_for_gap(2 * mo.spec(mo.held)[2] + 0.02))
                 mo.held, mo.rel = None, None
-                gp = getattr(mo, "grasp_plan", None)
-                if gp is not None and gp.get("qs") is not None:       # #322: leave the piece straight back UP the grasp column (the one path out known to be collision-free), as put_down does; go_home's direct joint path from the grasp pose swept the open pad into the pawn and toppled it (extended arm, camera box steering the heading)
-                    qb = np.asarray(gp["qs"][-1], float)
-                    if float(np.abs(np.asarray(mo.q_now(), float)[:5] - qb[:5]).max()) < 0.06:
-                        mo._go(mo.with_g(gp["qs"][::-1], g_open))
             mo.go_home()
         except Fail:
             pass
