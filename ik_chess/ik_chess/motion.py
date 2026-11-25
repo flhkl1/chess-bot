@@ -1409,6 +1409,8 @@ class Skills(Motion):
                 self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
             self._rail_hop(x_t)
             return
+        if self.slide_x is not None and abs(self.slide_x - self.kin.rail_x) < 0.002:
+            return                                      # a graveyard slide brought the carriage here with the piece in hand
         x_s = self.rail_station()
         if abs(x_s - self.kin.rail_x) < 0.002:
             return
@@ -1460,6 +1462,90 @@ class Skills(Motion):
         self.log(f"rail hop: lifted the held piece to TCP {(zh - self.w.L.board_top) * 1000:.0f} mm above the board (needed {(zt - self.w.L.board_top) * 1000:.0f}, over {who})")
         self._go(self.with_g(qs[1:], q[5]))
         self.flush()
+
+    # ---- sliding graveyard (user 2026-11-25: "ok maybe you can have the robot move along the slider then") -----------------------------------------------------------------------------------
+    # The carriage slides ONLY to put a captured piece into its table slot; the move itself is made from the fixed station. Flow (Player._to_graveyard): pick the captured piece at the station ->
+    # compact CARRY pose over the carriage plate (the piece hangs below the jaws, clear of the boards, clocks and pieces) -> slide at the layout's carriage acceleration -> place in the slot ->
+    # rest pose -> slide back to the station.
+    slide_x = None                                    # rail coordinate (m) of the slide target while a graveyard leg is in progress (rail_to lets the held piece be at it)
+    CARRY_AHEAD = (0.12, 0.16, 0.08, 0.20)            # m ahead of the pan axis along the rail: hover positions tried for the carry pose
+    CARRY_BASE_ABOVE_PLATE = 0.030                    # m: the held piece's base above the carriage plate top in the carry pose
+    slide_log = None                                  # last leg: dict of what was measured (distance, time, the piece's offset in the jaws before and after the slide, clearance)
+
+    def _carry_goal(self):
+        """Joint pose (6) holding the piece over the carriage plate, a few cm ahead of the pan axis, or None."""
+        L = self.w.L
+        ax = np.asarray(L.rail_axis[:2], float); ax = ax / np.linalg.norm(ax)
+        pan = np.asarray(self.kin.pan_xy, float)
+        q0 = self.q_now()
+        gh = self.spec(self.held)[1]
+        z = float(L.arm_raise) + self.CARRY_BASE_ABOVE_PLATE + gh
+        for a in self.CARRY_AHEAD:
+            p = np.array([pan[0] + ax[0] * a, pan[1] + ax[1] * a, z])
+            for t in (0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0):
+                for yaw in (0.0, np.pi / 2, np.pi, -np.pi / 2):
+                    for sd in [q0[:5]] + list(SEEDS):
+                        q5, e, te, he = self.kin.solve(p, yaw, t, sd, iters=60)
+                        if e < 6e-4 and te < 2.0 and abs(he) < 0.07:
+                            return np.r_[q5, q0[5]], float(a)
+        return None, None
+
+    def carry_to_plate(self):
+        """Held piece -> the compact carry pose over the carriage plate (collision-checked joint chains with the piece in the jaws, direct first, then the lifted arcs)."""
+        goal, a = self._carry_goal()
+        if goal is None:
+            raise Fail("carry", "no carry pose over the carriage plate is reachable")
+        q0 = self.q_now()
+        chains = [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]]
+        paths = []
+        for chain in chains:
+            pts, prev = [], q0
+            for q in chain:
+                pts += self._joint_path(prev, q)
+                prev = q
+            paths.append((pts, self.check(pts, self.held, self.rel)))
+        for thr in (PREF_CLEAR, 0.002, 0.0005):
+            for ci, (pts, cl) in enumerate(paths):
+                if cl >= thr:
+                    self.log(f"carry_to_plate: chain {ci}/{len(paths)} at tier {thr*1000:.1f} mm (clearance {cl*1000:.1f} mm), hover {a*1000:.0f} mm ahead of the pan axis")
+                    self._go(pts)
+                    self.flush()
+                    return cl
+        raise Fail("carry", f"no collision-free path to the carry pose over the carriage plate (best {max(c for _, c in paths)*1000:.1f} mm)")
+
+    def graveyard_leg(self, name, target_xy, x_world, where=None):
+        """The held piece to a table slot with the carriage sliding: carry pose -> slide to x_world (m, world x of the pan axis) -> place -> rest -> slide back to the station."""
+        w = self.w
+        assert self.held == name, "graveyard_leg needs the captured piece in the jaws"
+        r = self.rb["rail"]
+        st = self.rail_station()
+        x_slot = float(x_world - self.kin.pan0[0])           # rail coordinate: the pan axis is at pan0 + rail_x along the axis (+x)
+        x_slot = float(np.clip(x_slot, r["lo"], r["hi"]))
+        log = dict(station_x=st, slot_x=x_slot, slide_mm=round(abs(x_slot - st) * 1000, 1))
+        t0 = float(w.d.time)
+        off0 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
+        log["carry_clearance_mm"] = round(self.carry_to_plate() * 1000, 1)
+        off1 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
+        self.slide_x = x_slot
+        try:
+            ts = float(w.d.time)
+            self._rail_hop(x_slot)
+            log["slide_s"] = round(float(w.d.time) - ts, 2)
+            off2 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
+            log["offset_change_in_jaws_mm"] = round(float(np.linalg.norm(off2 - off1) * 1000), 2)
+            if w.pos(name)[2] < w.L.board_top - 0.01 or np.linalg.norm(off2 - off1) > 0.008:
+                raise Fail("carry", f"the captured piece shifted {np.linalg.norm(off2 - off1) * 1000:.1f} mm in the jaws (or fell) during the slide")
+            self.place(np.asarray(target_xy, float), where=where)
+        finally:
+            self.slide_x = None
+        self.go_home()
+        ts = float(w.d.time)
+        self._rail_hop(st)
+        log["slide_back_s"] = round(float(w.d.time) - ts, 2)
+        log["total_s"] = round(float(w.d.time) - t0, 2)
+        self.slide_log = log
+        self.log(f"graveyard leg: {log}")
+        return log
 
     rail_driver = None            # the carriage driver (src/robot/carriage_driver.RailAxis: goto(x_m, on_tick) -> x_m reached). None = the sim's own profile below (#228)
 
