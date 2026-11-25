@@ -15,7 +15,6 @@ from ik_chess import scene as S  # noqa: E402
 
 LO_DEG, HI_DEG = -55.0, 75.0
 TOL = 0.5          # deg: servo tracking error / safety margin
-POST_DEG = -57.0   # the model range of the long arm (the spring post); parking poses may sit on it
 
 
 def test_the_config_constants_and_the_real_config_option():
@@ -67,7 +66,6 @@ def test_every_planned_and_executed_long_arm_pose_stays_inside_the_soft_limits(m
             b.push(mv)
         q = np.array(tr.arrays()["q_cmd"])
         lift = np.degrees(q[:, 1])
-        # the streams include the arm's parking pose, which on a tree without the forward rest (#319) sits on the spring post (-57 deg); the powered -55 limit itself is asserted in test_long_arm_lift_limit
-        assert lift.min() >= POST_DEG - TOL and lift.max() <= HI_DEG + TOL, f"commanded lift {lift.min():.1f}..{lift.max():.1f} deg outside {POST_DEG}..{HI_DEG}"
+        assert lift.min() >= LO_DEG - TOL and lift.max() <= HI_DEG + TOL, f"commanded lift {lift.min():.1f}..{lift.max():.1f} deg outside {LO_DEG}..{HI_DEG}"
     finally:
         A.LO[:], A.HI[:] = lo0, hi0
