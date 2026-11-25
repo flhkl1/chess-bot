@@ -367,6 +367,7 @@ class Motion:
         self._placed = None
         self.wide_search = False         # #232: keep searching the other approach tilts when the best grasp so far keeps less than PREF_CLEAR to the neighbours, and take the largest neighbour clearance
         self.clear_search = True         # #232: plan again with CLEAR_VARIANTS when the neighbour clearance of a grasp / put-down is under PREF_CLEAR
+        self._col_cache = None           # #232 speed: descent columns (pure IK) memoised for the variants of ONE clearance search; None outside it
         self.clear_alts = []             # #232: per grasp / put-down that had less than PREF_CLEAR: what was tried and which won (logged by the runner)
         self.rg_upper = _os_env("IK_RG_UPPER", "1") == "1"       # grasp contract: stand-off + opening from the descent upper-bound radius
         self.grasp_log = []              # per grasp: target margin and neighbour clearance, logged separately
@@ -682,6 +683,7 @@ class Motion:
         if nb0 >= PREF_CLEAR:
             return plan
         self._in_clear_search = True
+        self._col_cache = {}
         t0, n0 = time.time(), self.cl.n_calls
         tried, best, best_nb, best_lab = [dict(name="default", nb_mm=round(nb0 * 1000, 2))], plan, nb0, "default"
         try:
@@ -700,6 +702,7 @@ class Motion:
                     break
         finally:
             self._in_clear_search = False
+            self._col_cache = None
         if time.time() - t0 > SAFETY_NET_S:
             self.log(f"  WARNING clearance search ({kind} {name}) took {time.time() - t0:.0f} s of wall clock (safety net, nothing was cut short)")
         self.clear_alts.append(dict(kind=kind, piece=name, chosen=best_lab, nb_mm=round(best_nb * 1000, 2), evals=self.cl.n_calls - n0, search_s=round(time.time() - t0, 1), tried=tried))
@@ -738,9 +741,19 @@ class Motion:
             for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
                 for lns in ([None] if not self.lean_search else [(l_,) for l_ in (0.0, 15.0, -15.0, 30.0, -30.0, 45.0, -45.0)]):
-                    qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed, leans=lns)
+                    ck = None
+                    if self._col_cache is not None:       # the variants of one clearance search share the columns (they differ in jaw opening, housing steering, heading grid): IK is the cost
+                        ck = (np.round(tcp, 7).tobytes(), round(zb + z_top, 7), round(zb + gh, 7), round(float(yaw), 9), tilt, np.asarray(q_seed, float).tobytes(), lns)
+                    if ck is not None and ck in self._col_cache:
+                        qs = self._col_cache[ck]
+                    else:
+                        qs = self.column(tcp, zb + z_top, zb + gh, yaw, tilt, q_seed, leans=lns)
+                        if ck is not None:
+                            self._col_cache[ck] = qs
                     if qs is None:
                         continue
+                    if self.wide_search and found is not None and self.cl.min_dist(self.with_g(qs, g_open)[-1], None, None, (name,)) <= found["nb"]:
+                        continue                          # the grasp pose is the tightest point of the column: its neighbour clearance bounds the whole path's, so this heading cannot beat `found`
                     cl = self.check(self.with_g(qs, g_open), ignore=())
                     if typ == "knight" and KNIGHT_HEAD_CHECK and cl >= self.min_clear:
                         hc = self.cl.head_min(np.append(qs[-1], self.g_for_gap(2 * radius_at(typ, gh, self.w.L.piece_scale, self.w.L.piece_set) * 0.97)), name, zb + gh + 0.008, self.knight_facings(name))
