@@ -29,7 +29,12 @@ def _cases():
     for pset in SETS:
         for typ in TYPES:
             e = _entry(pset, typ)
-            marks = [] if e is not None else [pytest.mark.xfail(strict=True, reason="#192: no measured table entry yet for this set and type (sweeps queued)")]
+            if e is None:
+                marks = [pytest.mark.xfail(strict=True, reason="#192: no measured table entry yet for this set and type (sweeps queued)")]
+            elif e.get("height_mm") is None:
+                marks = [pytest.mark.xfail(strict=True, reason="#192: no swept height holds this piece at every reachable jaw heading (measured, flagged in the table); the sim keeps the chooser's height")]
+            else:
+                marks = []
             out.append(pytest.param(pset, typ, marks=marks, id=f"{typ}-{pset}"))
     return out
 
