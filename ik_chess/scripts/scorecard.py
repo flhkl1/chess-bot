@@ -151,6 +151,7 @@ class Tap:
         self.coll, self.jl, self.min_cl, self.bad_ticks = {}, {}, defaultdict(lambda: 1.0), 0
         self.lift_dips = []                                       # per release: TCP height lost after the jaw opened, until the jaw clears the piece top
         self.n_ticks = 0
+        self.where = {}                                           # per clearance category: where (tick, path kind, TCP height, arm geom, piece) the closest approach of the move happened
         self.max_tcp, self.max_held_tcp = 0.0, 0.0                # highest TCP above the board over the move / while a piece is in the hand (m): the carry height (#109)
 
     def __call__(self, srv):
@@ -232,6 +233,8 @@ class Tap:
                     continue
                 for pg in gs:
                     dist = float(mujoco.mj_geomDistance(m, d, int(g), int(pg), 0.03, fromto))
+                    if dist < self.min_cl["piece"]:
+                        self._note("piece", dist, k, m.geom(g).name or "housing", n)
                     self.min_cl["piece"] = min(self.min_cl["piece"], dist)
                     if dist < -GATE["collision_mm"] / 1000.0:
                         key = ("housing_piece", m.geom(g).name, n)
@@ -244,6 +247,11 @@ class Tap:
                 if dist < -GATE["collision_mm"] / 1000.0:
                     key = ("housing_" + cat, m.geom(g).name, nm_)
                     self.coll[key] = max(self.coll.get(key, 0.0), -dist)
+
+    def _note(self, cat, dist, k, arm_geom, piece):
+        mo = self.mos[k]
+        z = float(self.d.site_xpos[self.rb[k]["site"]][2]) - float(self.w.L.board_top)
+        self.where[cat] = dict(mm=round(dist * 1000, 2), tick=self.n_ticks, kind=getattr(mo, "_kind", "?"), held=mo.held, tcp_mm=round(z * 1000, 1), arm=arm_geom, piece=piece)
 
     def _clearance(self, k):
         """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface / clock, on the live state."""
@@ -287,6 +295,8 @@ class Tap:
                     continue
                 if dist < self.min_cl[cat]:
                     self.min_cl[cat] = dist
+                    if cat == "piece":
+                        self._note("piece", dist, k, pm.geom(a).name or pm.body(pm.geom_bodyid[a]).name, next((n for n, gs in cl.piece_g.items() if o in set(gs.tolist())), "?"))
         if cl.floor_g:
             fd = cl.floor_clear(pd)
             if fd < self.min_cl["floor"]:
@@ -295,7 +305,7 @@ class Tap:
     def end_ply(self):
         out = dict(collisions=[dict(cat=c, arm_body=a, other=o, depth_mm=round(v * 1000, 2)) for (c, a, o), v in sorted(self.coll.items())],
                    joint_limit=[dict(arm=k, joint=i, kind=kind, excess_deg=round(float(np.rad2deg(v)), 2)) for (k, i, kind), v in sorted(self.jl.items())],
-                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks, max_tcp_mm=round(self.max_tcp * 1000, 1), max_held_tcp_mm=round(self.max_held_tcp * 1000, 1))
+                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks, max_tcp_mm=round(self.max_tcp * 1000, 1), max_held_tcp_mm=round(self.max_held_tcp * 1000, 1), min_where=dict(self.where))
         return out
 
 
@@ -323,6 +333,9 @@ def classify(res, attempts):
 
 
 def run_game(a):
+    if getattr(a, "low_carry", False):
+        from ik_chess import motion as _motion
+        _motion.CARRY_CORRIDOR, _motion.CARRY_SLIDE = True, True
     refuse_hidden_globals()
     wrist = a.wrist or default_wrist(a.arm)
     if wrist == "official":
@@ -441,7 +454,7 @@ def run_game(a):
             ply_n += 1
             row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], max_tcp_mm=st["max_tcp_mm"], max_held_tcp_mm=st["max_held_tcp_mm"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], max_tcp_mm=st["max_tcp_mm"], max_held_tcp_mm=st["max_held_tcp_mm"], min_where=st.get("min_where"), err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
             if i == 0:
                 cfg["wrist_geoms"] = tap.hw_info
@@ -514,6 +527,7 @@ def main(argv=None):
     ap.add_argument("--game", default="tour_k", choices=sorted(set(GAMES) | set(CASES)))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--noise", default="")
+    ap.add_argument("--low-carry", action="store_true", help="#109: switch the corridor carry and the slide ON (module flags; they are off by default)")
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")
     ap.add_argument("--pose-mm", type=float, default=4.5)
     ap.add_argument("--tilt-deg", type=float, default=3.0, help="board-plane tilt of the truth for --noise tilt (the planner believes the board flat)")
