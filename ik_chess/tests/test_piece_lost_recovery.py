@@ -18,7 +18,7 @@ from ik_chess.world import SimWorld  # noqa: E402
 
 L0 = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
 UCI = "d2d4"
-XF309 = pytest.mark.xfail(strict=True, reason="#309: the jaw angle cannot tell a held neck-grip pawn from an empty gripper (measured -0.174 vs -0.175 rad), so the monitor never fires; recovery needs the shared GripWatch/piece_lost predicate (actuator force / Present_Load)")
+XF309 = pytest.mark.xfail(strict=True, reason="#321 (needs #309): the jaw angle cannot tell a held neck-grip pawn from an empty gripper (measured -0.174 vs -0.175 rad), so the monitor never fires; recovery needs the shared GripWatch/piece_lost predicate (actuator force / Present_Load)")
 
 
 def _rig(monkeypatch, mode, inject=True, fail_regrasp=False, seed=4):
