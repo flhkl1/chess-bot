@@ -137,3 +137,28 @@ def test_every_analysis_model_that_builds_a_follower_payload_takes_the_camera_fr
         if 'name="payload"' in t and "add_distal_point_masses" not in t:
             missing.append(str(f.relative_to(ROOT)))
     assert not missing, f"follower models without the camera point mass: {missing}"
+
+
+# ---- every body the scene code adds with an explicit inertia has its centre of mass where intended ------------------------------------------------------------------------------
+def test_every_explicit_inertia_in_the_scene_code_declares_its_com():
+    """MjSpec leaves ipos equal to pos for a body given an explicit inertia, which puts the mass at twice its offset (the camera mass, the official mount's masses and the rail carriage all had it).
+    Static guard: every line that sets `explicitinertial` in scene.py / wrist_hw.py must be followed within 3 lines by an `.ipos = ` assignment, or carry the marker `ipos-ok` (a deliberate offset)."""
+    bad = []
+    for f in (ROOT / "ik_chess" / "ik_chess" / "scene.py", ROOT / "src" / "robot" / "wrist_hw.py"):
+        lines = f.read_text().splitlines()
+        for i, l in enumerate(lines):
+            if "explicitinertial" in l and "ipos-ok" not in l and not any(".ipos" in x for x in lines[i:i + 4]):
+                bad.append(f"{f.name}:{i + 1}")
+    assert not bad, f"explicit inertia without a declared COM: {bad}"
+
+
+def test_the_rail_carriage_and_every_added_body_have_their_com_at_the_origin():
+    L = layout_for(0.057, "long", two_robots=False, border=0.025).with_(rail_axis=(1.0, 0.0, -0.5, 0.5))
+    m, _ = scene.build(L, arm="long", with_pieces=False)
+    car = m.body("r0_carriage")
+    assert car.mass[0] == pytest.approx(3.0) and np.allclose(car.ipos, 0.0, atol=1e-12), f"carriage COM offset {car.ipos}"
+    m2, _ = _build("short")
+    for i in range(m2.nbody):
+        n = m2.body(i).name or ""
+        if n.endswith(("_mass", "_carriage")):
+            assert np.allclose(m2.body(i).ipos, 0.0, atol=1e-12), f"{n}: COM offset {m2.body(i).ipos}"

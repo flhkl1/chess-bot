@@ -313,6 +313,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             ax, ay, lo, hi = L.rail_axis
             car = W.add_body(name=f"r{k}_carriage", pos=[rx, ry, L.arm_raise])
             car.mass, car.inertia, car.explicitinertial = 3.0, [0.02, 0.02, 0.02], 1
+            car.ipos = [0.0, 0.0, 0.0]           # COM at the carriage origin (MjSpec otherwise leaves ipos equal to pos: the 3 kg sat at twice its world offset)
             car.add_joint(name=f"r{k}_rail", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[ax, ay, 0.0], range=[lo, hi], damping=20.0)
             if L.rail_roll_k > 0:                # the V-wheel carriage rolls about the rail axis on its wheels' compliance: a torsion spring (the bench test's K) with light damping (#227)
                 car.add_joint(name=f"r{k}_roll", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[ax, ay, 0.0], stiffness=float(L.rail_roll_k), damping=30.0, range=[-0.2, 0.2], limited=True)
