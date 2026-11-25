@@ -102,10 +102,7 @@ def _play(kind, uci, aware, seed=4, gh_bias=0.0):
     return dict(below=below, press_mm={k: round(v, 1) for k, v in press.items()}, ok=ok, why=why, err_mm=float(np.linalg.norm(p[:2] - tgt) * 1000), dz_mm=float((p[2] - L.top_at(p[:2])) * 1000), tilt=float(w.tilt_deg(name)), touches=touches), w, mos
 
 
-_XF239 = pytest.mark.xfail(strict=True, reason="#239: the jaws press the pawn 4.1-4.3 mm into a FLAT board during the place (soft board contact); must pass once the contact parameters are fixed")
-
-
-@pytest.mark.parametrize("uci", ["g1f3", pytest.param("d2d4", marks=_XF239), pytest.param("f2f4", marks=_XF239)])
+@pytest.mark.parametrize("uci", ["g1f3", "d2d4", "f2f4"])        # d4 and f4 were strict xfails naming #239 until the stiffer board contact (#253): they now pass with no press depth
 def test_flat_board_baseline_executes(uci):
     """The gate for the contrast below: the move executes on a FLAT board with this arm, layout and seed."""
     res, w, mos = _play("flat", uci, aware=True)
