@@ -14,7 +14,8 @@ J = R.J
 TABLE = (J["table"]["x0"], J["table"]["x1"], J["table"]["y0"], J["table"]["y1"])
 STEP = 20.0
 CLEAR = 12.0               # mm between neighbouring slots' pieces (jaw thickness + planner clearance)
-BEAMS = [(60.0, 2440.0, b["y0"] - 8, b["y1"] + 8) for b in J["beams"]]
+# the two beams AND the 70 mm channel between them (belt, cable loop, carriage hold-down wheels): one forbidden band along the whole rail
+BEAMS = [(60.0, 2440.0, min(b["y0"] for b in J["beams"]) - 8, max(b["y1"] for b in J["beams"]) + 8)]
 
 def rects_occupied(bi):
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
