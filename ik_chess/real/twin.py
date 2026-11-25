@@ -405,6 +405,10 @@ class Twin:
         for sq, name in self.player.sq2name.items():
             if sq in self._offsets:
                 self.w.put(name, self._offsets[sq], 0.0)
+        # the planner aims at, and chooses its grasp heading for, where the cameras measured each piece (Player.estimate reads w.perceived), not at the square centre: a heading picked for the
+        # centre cannot be changed after the hover (the bridge to another heading is over 0.6 rad), and one whose fixed-pad slide meets a neighbour for the measured position left the pad ~6 mm
+        # off the piece (e7e5, pawn 2 mm toward f7). Margin 0: these are the best estimates (the real runner's contact guard and clearance use them as they are).
+        self.w.perceived = {self.player.sq2name[sq]: (float(xy[0]), float(xy[1]), 0.0) for sq, xy in self._offsets.items() if sq in self.player.sq2name} or None
         import mujoco
         mujoco.mj_forward(self.w.m, self.w.d)
         self.srv.set_pose(q_start)
