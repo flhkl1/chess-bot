@@ -19,35 +19,39 @@ PAN_LO, PAN_HI = -114.9, 119.9
 TRAVEL = tuple(J["carriage_travel_x"])
 need = 16
 
-# ---- the reach map in the arm frame (a ahead along +x, b = y - seam), world 1 of board 3
-w, L, bd = R.make(3)
-mo = Skills(w, 0, log=None); kin = w.kins[0]
-pan = np.asarray(mo.kin.pan_xy).copy()
-gh = {t: mo.spec(n)[1] for t, n in (("pawn", next(n for n in w.names if "_P_" in n)), ("queen", next(n for n in w.names if "_Q_" in n)))}
-th = np.deg2rad(L.robots[0][2]); fwd = np.array([-np.sin(th), np.cos(th)]); left = np.array([-fwd[1], fwd[0]])
-t0 = time.time()
+# ---- the reach map in the arm frame (a ahead along +x, b = y - seam); cached in OUT/reach_map_tilt.npy (it does not depend on the board)
 A = np.arange(-120, 501, STEP); B = np.arange(-500, 501, STEP)
-tilt = np.full((len(B), len(A)), 99.0)
-for ib, b in enumerate(B):
-    for ia, a in enumerate(A):
-        dd = np.array([a, b])
-        if np.linalg.norm(dd) > 500 or (a < -110) or (abs(b) < 90 and abs(a) < 100):
-            continue
-        pan_deg = np.degrees(np.arctan2(left @ dd, fwd @ dd))
-        if not (PAN_LO <= pan_deg <= PAN_HI):
-            continue
-        tgt = np.array([pan[0] + a / 1000.0, pan[1] + b / 1000.0])
-        worst = 0.0
-        for typ in ("pawn", "queen"):
-            tl = G.tilt_ok(kin, tgt, gh[typ] + 0.0008)
-            if tl is None:
-                worst = 99.0; break
-            worst = max(worst, tl)
-        tilt[ib, ia] = worst
-print("GS map", json.dumps(dict(cells_ok=int((tilt <= 15).sum()), cells=int(tilt.size), gh_mm={k: round(v * 1000, 1) for k, v in gh.items()}, s=round(time.time() - t0))), flush=True)
-np.save(out / "reach_map_tilt.npy", tilt); np.save(out / "reach_map_axes.npy", np.array([A, B[:len(A)] if False else B], dtype=object), allow_pickle=True)
-del w, mo, kin
-gc.collect()
+if (out / "reach_map_tilt.npy").exists():
+    tilt = np.load(out / "reach_map_tilt.npy")
+    print("GS map cached", json.dumps(dict(cells_ok=int((tilt <= 15).sum()), cells=int(tilt.size))), flush=True)
+else:
+    w, L, bd = R.make(3)
+    mo = Skills(w, 0, log=None); kin = w.kins[0]
+    pan = np.asarray(mo.kin.pan_xy).copy()
+    gh = {t: mo.spec(n)[1] for t, n in (("pawn", next(n for n in w.names if "_P_" in n)), ("queen", next(n for n in w.names if "_Q_" in n)))}
+    th = np.deg2rad(L.robots[0][2]); fwd = np.array([-np.sin(th), np.cos(th)]); left = np.array([-fwd[1], fwd[0]])
+    t0 = time.time()
+    tilt = np.full((len(B), len(A)), 99.0)
+    for ib, b in enumerate(B):
+        for ia, a in enumerate(A):
+            dd = np.array([a, b])
+            if np.linalg.norm(dd) > 500 or (a < -110) or (abs(b) < 90 and abs(a) < 100):
+                continue
+            pan_deg = np.degrees(np.arctan2(left @ dd, fwd @ dd))
+            if not (PAN_LO <= pan_deg <= PAN_HI):
+                continue
+            tgt = np.array([pan[0] + a / 1000.0, pan[1] + b / 1000.0])
+            worst = 0.0
+            for typ in ("pawn", "queen"):
+                tl = G.tilt_ok(kin, tgt, gh[typ] + 0.0008)
+                if tl is None:
+                    worst = 99.0; break
+                worst = max(worst, tl)
+            tilt[ib, ia] = worst
+    print("GS map", json.dumps(dict(cells_ok=int((tilt <= 15).sum()), cells=int(tilt.size), gh_mm={k: round(v * 1000, 1) for k, v in gh.items()}, s=round(time.time() - t0))), flush=True)
+    np.save(out / "reach_map_tilt.npy", tilt); np.save(out / "reach_map_axes.npy", np.array([A, B[:len(A)] if False else B], dtype=object), allow_pickle=True)
+    del w, mo, kin
+    gc.collect()
 # the slide direction convention: the carriage sits at x_c; the cell (x, y) has offset a = x - x_c, b = y - seam (arm frame ~ rail frame; the 2.5 deg base yaw is inside the pan check above)
 seam = J["table"]["y1"] / 2
 
@@ -79,7 +83,8 @@ def analyse(bi):
     # the other boards' pieces are on their boards (inside the board rectangles); only the board, clocks, beams and table edges are forbidden
     rad = fp / 2 + 3
     Tx0, Tx1, Ty0, Ty1 = G.TABLE
-    xs = np.arange(Tx0 + 10, Tx1 - 10, STEP); ys = np.arange(Ty0 + 10, Ty1 - 10, STEP)
+    EDGE = fp / 2 + 10.0                                  # a slot's piece stays 10 mm inside the table edge
+    xs = np.arange(Tx0 + EDGE, Tx1 - EDGE, STEP); ys = np.arange(Ty0 + EDGE, Ty1 - EDGE, STEP)
     free = np.zeros((len(ys), len(xs)), bool); slide = np.full((len(ys), len(xs)), np.inf); xcm = np.full((len(ys), len(xs)), np.nan)
     for iy, y in enumerate(ys):
         if (row == 1 and y > seam) or (row == 2 and y < seam):
@@ -134,14 +139,26 @@ def analyse(bi):
             gx0, gy0 = geo["x0"], geo["y0"]
             ix0 = int(round((gx0 - xs[0]) / STEP)); iy0 = int(round((gy0 - ys[0]) / STEP)); m_ = int(pitch // STEP) + 1
             used[max(0, iy0 - m_):iy0 + int(geo["rows"] * pitch // STEP) + m_, max(0, ix0 - m_):ix0 + int(geo["cols"] * pitch // STEP) + m_] = True
-            patches.append(dict(geo, n=len(cells), max_slide_mm=round(max(c[2] for c in cells)), mean_slide_mm=round(float(np.mean([c[2] for c in cells])))))
+            pcx = geo["x0"] + (geo["cols"] - 1) * pitch / 2; pcy = geo["y0"] + (geo["rows"] - 1) * pitch / 2
+            far_is_low = (row == 1)                                  # row 1: the board's far edge is the small-y side
+            far_edge = min(bd["y_near"], bd["y_far"]) if far_is_low else max(bd["y_near"], bd["y_far"])
+            region = ("left gap" if pcx < bd["x_left"] else "right gap" if pcx > bd["x_right"] else "far strip (the opponent's side)" if ((pcy < far_edge + 5) if far_is_low else (pcy > far_edge - 5)) else "beside the board, rail side")
+            patches.append(dict(geo, n=len(cells), region=region, max_slide_mm=round(max(c[2] for c in cells)), mean_slide_mm=round(float(np.mean([c[2] for c in cells])))))
             allslots.setdefault(ci, []).extend(cells)
             total += len(cells)
             if total >= need:
                 break
         cells = allslots.get(ci, [])
         cells.sort(key=lambda c: (c[2], c[0]))
-        res[f"pitch+{int(extra)}"] = dict(pitch_mm=round(pitch, 1), slots_total=total, slots_first16=min(total, need), patches=patches,
+        # the opponent's room: pitch-grid cells in the board's far strip and the free gap sides, not within one pitch of a robot slot
+        used_xy = np.array([[c[0], c[1]] for c in cells[:need]]) if cells else np.zeros((0, 2))
+        far_lo, far_hi = (Ty0, min(bd["y_near"], bd["y_far"])) if row == 1 else (max(bd["y_near"], bd["y_far"]), Ty1)
+        hum = 0
+        for hx in np.arange(bd["x_left"] + pitch / 2, bd["x_right"] - pitch / 2 + 1, pitch):
+            for hy in np.arange(far_lo + pitch / 2 + 10, far_hi - pitch / 2 - 10 + 1, pitch):
+                if len(used_xy) == 0 or np.min(np.hypot(used_xy[:, 0] - hx, used_xy[:, 1] - hy)) >= pitch:
+                    hum += 1
+        res[f"pitch+{int(extra)}"] = dict(opponent_far_strip_slots_left=hum, far_strip_depth_mm=round(far_hi - far_lo), slide_s_out_and_back_max=round(2 * (lambda D: 2 * np.sqrt(D / 1.0) if D < 0.25 else D / 0.5 + 0.5 / 1.0)(max([c[2] for c in cells[:need]] or [0]) / 1000.0), 1), pitch_mm=round(pitch, 1), slots_total=total, slots_first16=min(total, need), patches=patches,
                                         max_slide_mm=round(max([c[2] for c in cells[:need]] or [0])), mean_slide_mm=round(float(np.mean([c[2] for c in cells[:need]] or [0]))),
                                         slots=[dict(x=round(c[0], 1), y=round(c[1], 1), carriage_x=round(c[3], 1), slide_mm=round(c[2])) for c in cells[:need]])
     # the opponent's room: free own-row cells (reach ignored) within 300 mm of the board that the grid does not use, as 55 mm slots
