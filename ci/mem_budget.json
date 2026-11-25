@@ -31,6 +31,14 @@
   "mem": "3.4G",
   "est": "51m"
  },
+ "ik_chess/real/tests/test_pad_friction.py": {
+  "mem": "1.1G",
+  "est": "2m"
+ },
+ "ik_chess/real/tests/test_pad_friction_hold.py": {
+  "mem": "1.1G",
+  "est": "4m"
+ },
  "ik_chess/real/tests/test_parking_band.py": {
   "mem": "307M",
   "est": "2m"
@@ -163,6 +171,10 @@
   "mem": "2.6G",
   "est": "6m"
  },
+ "ik_chess/tests/test_grip_creep.py": {
+  "mem": "1.5G",
+  "est": "7m"
+ },
  "ik_chess/tests/test_heavy_report.py": {
   "mem": "300M",
   "est": "2m"
@@ -270,6 +282,10 @@
  "ik_chess/tests/test_rail_driver_wiring.py": {
   "mem": "3G",
   "est": "5m"
+ },
+ "ik_chess/tests/test_rail_hop_clearance.py": {
+  "mem": "2G",
+  "est": "15m"
  },
  "ik_chess/tests/test_rail_planner.py": {
   "mem": "3G",
@@ -558,5 +574,9 @@
  "ik_chess/tests/test_rest_pose.py": {
   "mem": "2.5G",
   "est": "15m"
+ },
+ "ik_chess/tests/test_park_everywhere.py": {
+  "mem": "2.5G",
+  "est": "20m"
  }
 }
