@@ -25,7 +25,7 @@ def world():
     w = SimWorld(L, seed=3, arm="long", offset_frac=0.10)
     w.reset_arms()
     mo = Skills(w, 0, log=None)
-    pl = Player(w, [mo, Skills(w, 1, log=None)], "wrist")
+    pl = Player(w, [mo], "wrist")
     pl.reset(chess.Board())
     return w, mo, pl
 
@@ -39,6 +39,15 @@ def _gripper_over(w, mo, name, dx=0.0):
     return np.append(q, 0.3)
 
 
+def _reachable_pawn(w, mo):
+    for n in sorted(x for x in w.names if x.split("_")[1] == "P" and w.where[x][0] == "sq"):
+        p = w.pos(n)
+        q, pe, te, ye = w.kin.solve(np.array([p[0], p[1], w.L.board_top + 0.04]), 0.0, 0.0, mo.ready_pose()[:5])
+        if pe < 2e-3:
+            return n, np.append(q, 0.3)
+    raise AssertionError("no pawn the arm can reach")
+
+
 def test_oracle_is_the_default(world):
     w, mo, _ = world
     assert w.perceived is None
@@ -49,9 +58,7 @@ def test_oracle_is_the_default(world):
 def test_clearance_follows_the_perceived_position(world):
     """The same arm pose, the same physics: moving the BELIEF of the nearest piece away raises the planner's clearance; narrowing it with a sigma lowers it."""
     w, mo, _ = world
-    n = "wP_P1" if "wP_P1" in w.names else next(x for x in w.names if x.endswith("P") or "_P" in x)
-    n = next(x for x in w.names if x.split("_")[1] == "P" and w.where[x][0] == "sq")
-    q = _gripper_over(w, mo, n, dx=0.0)
+    n, q = _reachable_pawn(w, mo)
     clr = Clearance(w, 0)
     try:
         d_true = clr.min_dist(q)

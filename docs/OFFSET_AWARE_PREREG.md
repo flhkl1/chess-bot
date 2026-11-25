@@ -46,6 +46,7 @@ Trigger = 10 % of the square side (5.7 mm at 57 mm, 2.7 mm at 27.25 mm); sigma-g
   Nov 21 relocate whose after-frame is clean). Draws are bootstrapped with replacement, with a random yaw per piece from the same source; the sample sizes
   are stated next to every number. Offsets are in mm, not in square fractions, because Nov 21's pieces are absolute sizes (no piece scaling); the long arm's
   57 mm board therefore sees the same mm offsets as the 27.25 mm board (the trigger scales with the square, the offsets do not).
+- FROZEN input (measured 2026-11-24 from the 18:45 game's start-position frames, overhead only, `YoloColourReader`, median of 9 frames per piece): 32 pieces, common shift (-0.8, +2.2) mm removed (the board's own placement), residual per piece median 3.2 mm, p95 5.2 mm, max 6.6 mm; frame-to-frame repeat spread median 0.4 mm. File: `ik_chess/scripts/data/nov21_start_offsets_mm.json` (n = 32, so the tail beyond 6.6 mm is NOT represented; reported as a limitation). Frozen before any evaluation job.
 - Noise cells of the scorecard stay on: `pose` (4.5 mm board pose error, 1 deg yaw) and `grasp` (+-6 mm grasp height), jaw mu 0.5 as the scorecard's default.
 - Paired design: the same (arm, game, seed, offset draw, noise draw) is run under all three planners. N = 20 seeds per (arm, game) for the main table.
 - No threshold is relaxed to make a planner pass. A planner that refuses a move is counted as a failure of that move, not removed.

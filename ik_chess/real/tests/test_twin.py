@@ -66,3 +66,32 @@ def test_wrist_roll_ceiling_reaches_planner_and_safety(housed):
     from ik_chess import arm as _arm
     assert housed.jhi[4] <= np.radians(57.0) + 1e-9           # the safety limits (Session builds Limits from jlo/jhi)
     assert _arm.HI[4] < np.radians(57.0)                      # the planner's IK clip
+
+
+# ---- cb-rix3: Nov 21's refiner bug (17:20): every grasp was planned at the square centre ---------------------------------------
+def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
+    """The planner unpacks `est, score = refiner(...)`. The twin returned just the xy until 17:20 on Nov 21, so est = x and score = y: a '238 mm shift' the planner rejected and EVERY grasp was planned at the
+    square centre (the 16:51 pawn, 6 mm off centre, could not be planned)."""
+    c = twin.L.square_xy("e7")
+    twin._offsets = {"e7": c + np.array([0.004, -0.003])}
+    est, score = twin._refiner(None, "p", c)
+    assert score == 1.0 and np.allclose(est, c + [0.004, -0.003])
+    est, score = twin._refiner(None, "p", twin.L.square_xy("a7"))
+    assert score == 0.0 and np.allclose(est, twin.L.square_xy("a7"))
+    twin._offsets = {}
+
+
+def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(twin):
+    """Every piece with a measured offset stands there in the twin (so the neighbour clearance sees where it really is), and the pick refines onto the measured centre (cb-rix3)."""
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {"e7": twin.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": twin.L.square_xy("d7") + np.array([0.003, 0.002])}
+    twin._offsets = dict(off)
+    twin._begin(twin.ready_q(), b)
+    for sq, xy in off.items():
+        n = twin.player.sq2name[sq]
+        assert np.allclose(twin.w.pos(n)[:2], xy, atol=1e-6), sq
+    plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    assert plan.ok, plan.why
+    look = [r for r in twin.mo.refine_log if np.allclose(r["est"], off["e7"], atol=1e-6)]
+    assert look and look[0]["score"] == 1.0, "the grasp was not aimed at the measured centre"
