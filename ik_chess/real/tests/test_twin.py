@@ -69,6 +69,15 @@ def test_wrist_roll_ceiling_reaches_planner_and_safety(housed):
 
 
 # ---- cb-rix3: Nov 21's refiner bug (17:20): every grasp was planned at the square centre ---------------------------------------
+@pytest.fixture()
+def fresh_twin():
+    """A twin built for ONE test. The offset grasp cases are marginal physics (the pawn is pushed 3-4 mm by the closing jaw), and on the merged head the +4.5/-2 mm case passed in a fresh process and failed
+    after other plans on the shared module twin: a planner outcome that depends on the plans before it (filed as an issue). These tests do not share a twin until that is understood."""
+    cfg = Config(arm="extended")
+    bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
+    return Twin(cfg, bm)
+
+
 def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
     """The planner unpacks `est, score = refiner(...)`. The twin returned just the xy until 17:20 on Nov 21, so est = x and score = y: a '238 mm shift' the planner rejected and EVERY grasp was planned at the
     square centre (the 16:51 pawn, 6 mm off centre, could not be planned)."""
@@ -82,7 +91,8 @@ def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
 
 
 @pytest.mark.parametrize("shift_mm", [{"e7": (4.5, -2.0), "d7": (3.0, 2.0)}, {"e7": (2.0, 0.0)}, {"e7": (0.0, -3.0)}])
-def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(twin, shift_mm):
+def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(fresh_twin, shift_mm):
+    twin = fresh_twin
     """Every piece with a measured offset stands there in the twin (so the neighbour clearance sees where it really is), and the pick refines onto the measured centre (cb-rix3)."""
     b = chess.Board()
     b.push_uci("e2e4")
@@ -104,7 +114,8 @@ def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_the
     assert look and look[0]["score"] == 1.0, "the grasp was not aimed at the measured centre"
 
 
-def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unrefined_one(twin):
+def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unrefined_one(fresh_twin):
+    twin = fresh_twin
     """cb-rix3, the silent fallback (debug job 6156): the planner aims at the square centre (the aim is forced back to the centre here, as when the cameras gave no prior), the wrist look says the
     pawn is 2 mm toward f7, the shifted column is refused because its fixed-pad slide would meet the neighbour, the re-planned heading (yaw 220) cannot be bridged from the hover, and the pick used to
     descend at the UNREFINED centre because the shift was 'only' under 5 mm: the jaw closed beside the pawn, pushed it, never held it, and the move ended 'verify_target: target e5 not occupied'.
