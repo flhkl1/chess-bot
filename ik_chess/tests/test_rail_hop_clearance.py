@@ -1,8 +1,7 @@
-"""#282: the carriage hop never parks the arm inside a piece of the next board.
+"""#282: a rail layout's parking pose starts clear of the neighbouring boards' pieces.
 
-Lean B-wood, board 2, Nh5 (f6h5) of the Immortal game: the carriage hops +75 mm so the pan axis is abreast of f6 with the arm held still (parked). At that stop the parked arm's wrist is -6 mm
-inside a start piece of the NEIGHBOURING board (row 2, 100 mm from the base): every path out of that pose starts in collision, so the move died with `home: no collision-free path home->ready`.
-The hop must check the arm (and the held piece) at the target stop and along the way, and take the nearest stop that is clear.
+Lean B-wood, board 2, Nh5 (f6h5) of the Immortal game: the imaging parking pose the world starts in has the arm's gripper 6.6 mm inside a start piece of the NEIGHBOURING board (row 2, 100 mm from
+the base): every path out of that pose starts in collision, so the move died with `home: no collision-free path home->ready`. The world now starts the arm in the nearest pose that is clear by 5 mm.
 Run from ik_chess/: python -m pytest tests/test_rail_hop_clearance.py -q   (builds the 8-board world: 1.5 GB, run through dibs)"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -42,10 +41,10 @@ def case():
     return dict(w=w, mo=mo, b=b, uci=uci, L=L, Player=Player)
 
 
-def test_after_the_hop_the_parked_arm_is_clear_of_every_piece(case):
+def test_the_parked_arm_starts_clear_of_every_piece_and_the_hop_keeps_it_so(case):
     mo, L = case["mo"], case["L"]
     q0 = mo.q_now().copy()
-    assert mo.cl.min_dist(q0) > mo.min_clear, "the start pose itself is clear"
+    assert mo.cl.min_dist(q0) >= 0.005, f"the start pose is {mo.cl.min_dist(q0, detail=True)[0] * 1000:.1f} mm from {mo.cl.min_dist(q0, detail=True)[1]}"
     mo.rail_to(L.square_xy("f6"))
     d, who = mo.cl.min_dist(mo.q_now(), None, None, detail=True)
     assert d >= mo.min_clear, f"parked arm {d * 1000:.2f} mm from {who} after the hop (carriage {mo.kin.rail_x:+.3f} m)"
