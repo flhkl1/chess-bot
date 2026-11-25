@@ -119,14 +119,6 @@
   "mem": "1G",
   "est": "2m"
  },
- "ik_chess/tests/test_rail_hop_clearance.py": {
-  "mem": "2G",
-  "est": "15m"
- },
- "ik_chess/tests/test_scorecard_belief.py": {
-  "mem": "2G",
-  "est": "10m"
- },
  "ik_chess/tests/test_board_penetration.py": {
   "mem": "3G",
   "est": "10m"
@@ -294,6 +286,10 @@
  "ik_chess/tests/test_rail_driver_wiring.py": {
   "mem": "3G",
   "est": "5m"
+ },
+ "ik_chess/tests/test_rail_hop_clearance.py": {
+  "mem": "2G",
+  "est": "15m"
  },
  "ik_chess/tests/test_rail_planner.py": {
   "mem": "3G",
