@@ -538,5 +538,9 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_reach_bwood.py": {
+  "mem": "1000M",
+  "est": "3m"
  }
 }
