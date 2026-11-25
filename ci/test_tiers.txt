@@ -57,5 +57,6 @@ ik_chess/tests/test_scorecard_housing.py slow
 ik_chess/real/tests/test_probe_twin.py slow
 ik_chess/real/tests/test_clearance_sim.py slow
 ik_chess/tests/test_world_square_truth.py slow
+ik_chess/tests/test_rail_carry_hop.py slow
 ik_chess/tests/test_scorecard_belief.py slow
 ik_chess/tests/test_rail_hop_clearance.py slow
