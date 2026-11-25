@@ -52,7 +52,7 @@ def sim_params(g_closed, g_nothing, g_open):
     """Params for the SIMULATED gripper in ITS jaw angle (rad; the sim jaw opens towards larger angles), from the jaw model: `g_closed` the jaw angle at a 0 mm gap, `g_nothing` the angle at the 4 mm gap the sim calls
     'closed on nothing' (Skills.g_for_gap), `g_open` the angle at the widest piece's opening. The thresholds scale with the span so that a real-sized piece (4-60 mm) maps inside it."""
     span = max(g_open - g_closed, 1e-6)
-    return GripParams(closed=g_closed, w_min=g_nothing, w_max=g_open, stall_lead=0.02, stall_flat=0.003, start_margin=0.1 * span, nothing_margin=g_nothing - g_closed + 0.05, nothing_follow=0.05,
+    return GripParams(closed=g_closed, w_min=g_nothing, w_max=g_open, stall_lead=0.02, stall_flat=0.003, start_margin=0.1 * span, nothing_margin=0.01, nothing_follow=0.02,
                       drop_min=0.1 * span, loss=PIECE_LOST_MARGIN, drift_ok=0.05, open_step=0.1)
 
 
@@ -107,6 +107,16 @@ class GripWatch:
                 self.n_closes += 1
                 if verdict == "holding":
                     self._state, self._hold_t, self._lost, self._loads = "holding", t, False, []
+                else:
+                    self._state, self._armed = "idle", False
+            elif cmd <= p.closed + 1e-3 and t - self._t0 > 0.2:
+                # the command has reached the jaw's closed end without a stall being seen (the SIM jaw: its pads compress and creep, and the sim's own close loop decides at this moment): decide on where the jaw is NOW
+                lead = meas - cmd
+                verdict = "holding" if (lead >= p.stall_lead and p.w_min < meas < p.w_max) else ("false_contact" if meas >= p.w_max else "nothing")
+                out.append(dict(event="grip_close", verdict=verdict, stall=round(meas, 4) if verdict == "holding" else None, cmd=round(cmd, 4), lead=round(lead, 4), t_close=round(t - self._t0, 2), at="floor"))
+                self.n_closes += 1
+                if verdict == "holding":
+                    self._stall, self._state, self._hold_t, self._lost, self._loads = meas, "holding", t, False, []
                 else:
                     self._state, self._armed = "idle", False
             elif cmd <= self._cmd_min + 1e-9 and t - self._t0 > 0.3 and abs(cmd - meas) < p.nothing_follow and meas <= p.closed + p.nothing_margin:

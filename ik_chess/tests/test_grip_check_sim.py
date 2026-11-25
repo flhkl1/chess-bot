@@ -39,3 +39,16 @@ def test_a_pick_beside_the_piece_logs_nothing_and_still_fails_as_before():
     verdicts = [e["verdict"] for e in mo.grip_events if e["event"] == "grip_close"]
     assert raised or mo.held != name
     assert "holding" not in verdicts, verdicts
+
+
+def test_a_jaw_closing_beside_the_pawn_is_never_reported_holding():
+    """offset agent's #293 case (the jaw closes beside the pawn and pushes it): kripner pawn, long arm, aim 6 and 9 mm off the pawn along x. The sim's own close check already fails these as 'closed on nothing'
+    (dibs 6201: >= 4 mm); the log-only grip check must agree and never say 'holding'. At 2 mm the pick still grips the pawn after nudging it 2-3 mm: a hold, and position/force cannot tell that from a clean one."""
+    for off in (0.006, 0.009):
+        w, mo, name = _world()
+        try:
+            mo.pick(name, w.pos(name)[:2] + np.array([off, 0.0]))
+        except Fail:
+            pass
+        verdicts = [e["verdict"] for e in mo.grip_events if e["event"] == "grip_close"]
+        assert "holding" not in verdicts, (off, verdicts, mo.held)

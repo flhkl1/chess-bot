@@ -136,3 +136,20 @@ def test_nov21_clean_holds_report_a_stable_carry():
     for run in ("20261121_160131", "20261121_161132", "20261121_161454", "20261121_181755"):
         end = [e for e in analyse_file(RUNS / run / "joints.jsonl") if e["event"] == "grip_hold_end"]
         assert end and all(e["stable"] for e in end), (run, end)
+
+
+def test_the_sim_jaw_of_a_real_pawn_pick_reads_holding_not_nothing():
+    """Trace of the SIM gripper during a real kripner pawn pick (dibs 6232: cmd/meas of every 3rd tick, rad): the jaw stalls 0.008 rad ABOVE the sim's own 4 mm 'closed on nothing' angle while the command reaches its
+    floor, then the hold squeezes it a little further. The first version never saw a stall (pad creep) and read this as 'nothing' (test_grip_check_sim red, 2026-11-25)."""
+    from ik_chess.grip_check import sim_params
+    g_nothing, g_open = -0.1515, 0.5635
+    rows = [(2.50, 0.2, 0.2), (2.56, 0.18, 0.19), (2.62, 0.16, 0.17), (2.68, 0.0879, 0.1056), (2.74, 0.0159, 0.0455), (2.80, -0.0561, -0.0393), (2.86, -0.1281, -0.115), (2.92, -0.1932, -0.1497), (2.98, -0.1932, -0.1567), (3.04, -0.1932, -0.1587), (3.10, -0.1932, -0.1598)]
+    ev = analyse_trace([{"t": t, "cmd": [0] * 5 + [c], "meas": [0] * 5 + [m]} for t, c, m in rows], sim_params(-0.17, g_nothing, g_open))
+    assert [e["verdict"] for e in ev if e["event"] == "grip_close"] == ["holding"], ev
+
+
+def test_the_sim_jaw_closing_on_air_reads_nothing():
+    from ik_chess.grip_check import sim_params
+    rows = [(2.5, 0.2, 0.2), (2.56, 0.1, 0.12), (2.62, 0.0, 0.04), (2.68, -0.08, -0.04), (2.74, -0.15, -0.11), (2.80, -0.17, -0.1618), (2.86, -0.2, -0.17), (2.92, -0.2, -0.17), (2.98, -0.2, -0.17)]
+    ev = analyse_trace([{"t": t, "cmd": [0] * 5 + [c], "meas": [0] * 5 + [m]} for t, c, m in rows], sim_params(-0.17, -0.1515, 0.5635))
+    assert [e["verdict"] for e in ev if e["event"] == "grip_close"] == ["nothing"], ev
