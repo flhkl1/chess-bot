@@ -350,7 +350,7 @@ class Motion:
         self.held = None
         self.rel = None
         self.piece_lost_events = []
-        self.piece_lost_mode = _os_mod.environ.get("IK_PIECE_LOST", "correct")      # correct: stop the carry and re-grasp; log: only warn; 0: off
+        self.piece_lost_mode = _os_mod.environ.get("IK_PIECE_LOST", "0")      # 0 (default): off; log: only warn; correct: stop the carry and re-grasp. OFF by default: the jaw angle cannot tell a held pawn from an empty gripper (a neck grip), so this detector does not fire; the shared predicate of #309 (GripWatch: actuator force / Present_Load) is meant to replace it
         self.q_open = None
         self._pq, self._pc = [], []
         self.ev = []
