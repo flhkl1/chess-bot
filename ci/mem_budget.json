@@ -542,5 +542,9 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "tests/test_setadapt_methods.py": {
+  "mem": "800M",
+  "est": "2m"
  }
 }
