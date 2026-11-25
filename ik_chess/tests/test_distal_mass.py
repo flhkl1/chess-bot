@@ -74,6 +74,18 @@ def test_every_arm_variant_carries_the_camera_mass_at_the_camera(arm):
         assert np.allclose(b.pos, T[:3, 3], atol=1e-6), "the mass is not at the hand-eye camera centre"
 
 
+@pytest.mark.parametrize("official", [False, True])
+def test_the_added_masses_have_their_centre_of_mass_at_their_body_origin(monkeypatch, official):
+    """Regression (found by the torque-moment test): MjSpec left body ipos equal to pos, so the camera mass sat at TWICE its offset from the gripper (135 mm below it instead of 68). Applies to the official mount's mass bodies too."""
+    if official:
+        monkeypatch.setenv("IK_WRIST_HW", "1")
+    m, _ = _build("short")
+    names = [m.body(i).name for i in range(m.nbody) if m.body(i).name.endswith(("_mass",))]
+    assert names, "no added mass bodies found"
+    for n in names:
+        assert np.allclose(m.body(n).ipos, 0.0, atol=1e-12), f"{n}: COM offset {m.body(n).ipos} from its body origin"
+
+
 @pytest.mark.parametrize("arm", ARMS)
 def test_the_torque_model_sees_the_camera_moment_on_every_joint(arm):
     """The torque / thermal budget (arm.TorqueModel, built from the world's model) changes by exactly -(r x m g) . axis for the camera on each of the 5 arm joints."""

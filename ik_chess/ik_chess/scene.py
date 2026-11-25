@@ -283,6 +283,7 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
         c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
         c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]
         c.explicitinertial = 1
+        c.ipos = [0.0, 0.0, 0.0]            # the COM is AT the body origin (the camera centre): MjSpec leaves ipos equal to pos otherwise, which put the camera mass at twice its offset (found by the torque-moment test)
 
 
 def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
