@@ -4,7 +4,8 @@ Without calibration the board's four corners come back in cyclic order only, so 
 different read (the 1946 Haarlem board: board_conf 0.92-0.95 in all four). Two pieces of evidence, no game-state prior:
   parity  : a1 is a DARK square. Over squares the reader calls EMPTY, mean gray of light-parity ((f+r) odd) minus dark-parity ((f+r) even)
             squares is positive in the right orientation, negative in a 90 degree rotation, ~0 if too few empties. Rules out 2 of 4.
-  layout  : (OPT-IN, OFF BY DEFAULT: it is a positional prior and is confidently wrong on endgames with advanced pawns; see fit_orientation.py strata)
+  layout  : (ON BY DEFAULT since 2026-11-24, user decision. It is a positional prior and picks the wrong rotation on a minority of endgames / advanced-pawn boards, so the reader ABSTAINS
+            (oriented_conf stays below the gate, view_warnings.orientation_warnings says so) instead of guessing; measured: 0 wrong-rotation reads at oriented conf >= 0.9, see fit_orientation.py strata)
             white pieces are on the low ranks, black on the high ranks, kings likewise (an arbitrary or illegal position can break this; it is
             only evidence, weighted by a fitted logistic weight, never a rule). Separates the remaining 180 degree pair.
 P(rotation k) = softmax_k(w . features_k). `oriented_conf` then gives the confidence that the read returned for a rotation is right:
@@ -45,9 +46,10 @@ def features(gray4, pred4):
     return np.array([[parity_feature(gray4[k], pred4[k]), layout_feature(pred4[k])] for k in range(4)])
 
 
-def orientation_probs(F, w, use_layout=False):
-    """F (4,2) [parity, layout]. use_layout=False (the DEFAULT, no positional prior): geometry only, w is the parity weight (scalar or 1-vector);
-    the 0/180 degree tie is then reported honestly as ~0.5/0.5. use_layout=True (opt-in): w = [parity weight, layout weight]."""
+def orientation_probs(F, w, use_layout=True):
+    """F (4,2) [parity, layout]. use_layout=True (the DEFAULT since 2026-11-24, user decision): w = [parity weight, layout weight]; the rank layout breaks the 0/180 degree tie.
+    It is a positional prior and can be wrong (endgames, advanced pawns), so the reader ABSTAINS: oriented_conf stays below the gate when the cues are not decisive.
+    use_layout=False: geometry only, w is the parity weight (scalar or 1-vector); the 0/180 tie is reported as ~0.5/0.5."""
     F = np.asarray(F, float)
     if use_layout:
         z = F @ np.asarray(w, float)

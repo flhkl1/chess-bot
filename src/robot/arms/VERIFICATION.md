@@ -78,7 +78,7 @@ The listings state overall sizes, not borders: the borders are our arithmetic. K
 - **GAP:** the final +140/+150 STLs are produced by the print-kit agent (`tools/lengthen_link.py`); watertightness and the diagonal fit must be re-checked on those files (the +125 pair passed: watertight, winding consistent). Nothing has been test-printed; print ONE link first and check fit and sag.
 
 ## 9. Cable lengths
-Each servo cable runs along a link, so the hops grow by 140 mm (lift to elbow) and 150 mm (elbow to wrist), plus 10% slack: +155 / +165 mm per hop; the kit specifies +250 mm cables on the elbow and wrist-flex hops, which covers it. **GAP:** the stock cable lengths were not measured; dry-fit before cutting anything.
+Each servo cable runs along a link, so the hops grow by 140 mm (lift to elbow) and 150 mm (elbow to wrist), plus 10% slack: +155 / +165 mm per hop, so the new cable must be at least the stock hop cable + 160 mm (the rule and the purchase guidance are in `hardware/so101_extended_print/BOM.md`, "Cable length rule"; an earlier text here said +250 mm). **GAP:** the stock cable lengths were not measured; dry-fit before cutting anything.
 
 ## 10. 12 V power
 STS3215 12 V version (30 kg.cm); the [Waveshare Bus Servo Adapter (A)](https://www.waveshare.com/bus-servo-adapter-a.htm) takes 9-12.6 V DC for ST-series servos, so a 12 V supply is fine, but **every servo on the bus must be 12 V** (7.4 V servos on 12 V burn out) and the stock leader keeps its own 7.4 V bus and supply (never connect it to the 12 V supply). A supply of >= 5 A is advisable (two shoulder/elbow servos can draw 2.7 A each at stall). **GAP:** the servos and supply are not bought; part numbers (C018/C047) were not verified with a seller.

@@ -40,5 +40,8 @@ def test_gallery_end_to_end(tmp_path):
     assert modes["pawn_to_bishop"] == 1 and modes["side_flip"] == 1 and modes["qkb_mixup"] == 1 and modes["empty_read_piece"] == 1
     assert sum(modes.values()) == 4
     assert (out / "00_overview.png").exists() and len(list(out.glob("0[1-9]_*.png"))) == 4
+    # feh reads captions named <image file name INCLUDING the extension>.txt (a caption named without it is silently ignored)
+    for png in out.glob("*.png"):
+        assert (out / "captions" / (png.name + ".txt")).exists(), png.name
     q = [json.loads(l) for l in open(out / "review_queue.jsonl")]
     assert len(q) == 4 and all(0 <= e["sq"] < 64 and 0 <= e["reader"] <= 12 for e in q)

@@ -1,0 +1,7 @@
+Folded-corner contact between the gripper and the shoulder-bracket spring-anchor hardware (dibs 6089; 1 deg grid, shoulder_lift 60..100, elbow_flex 80..95; pan 0; so101_long.xml).
+Tool: tools/check_anchor_nut_fallback.py --step 1 --lift 60 100 --elbow 80 95 --trace onset.csv. Identical for DIN 439 2.7, DIN 934 4.0 and DIN 985 5.0 (the head side is the same); elbow was not swept past 95 (limit 96.8).
+First contact (distance <= 0.5 mm, sampled meshes, error <= 0.4 mm): the head washer of the bracket anchor against the GRIPPER at shoulder_lift 90 deg, elbow +95 deg.
+Then: screw head at lift 91 (elbow 95); outer washer at lift 96-98; nut at lift 99-100 (elbow 95). Contact needs elbow >= about 94 (at lift 99 elbow 92 still touches the head washer; at elbow 90 and lift 100 the gap is still 11.3 mm).
+Minimum distance bracket-anchor hardware to the gripper (mm), by shoulder_lift, at elbow 95:  60: 53.7  65: 44.9  70: 36.1  75: 27.4  80: 18.3  85: 8.9  90: 0.0  95: 0.0  100: 0.0
+Same at elbow 90:  75: 58.0  80: 49.2  85: 40.4  90: 31.0  95: 21.2  100: 11.3.   At lift 90 by elbow: 85: 61.9  90: 31.0  92: 18.3  94: 5.5  95: 0.0.   Elbow <= 85 at lift <= 85: gripper more than 70 mm away.
+Lift -55..55 (dibs 6084, 5 deg): no contact; tightest part is the arm-anchor head washer, 5.1 mm to the shoulder bracket at lift -55.

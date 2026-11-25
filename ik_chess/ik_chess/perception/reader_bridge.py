@@ -1,6 +1,6 @@
 """Bridge to percep-model's reader (src/pieces/reader2/read_view.py, PR #173): ONE fusion implementation, theirs.
 
-* `reader_module()` loads read_view from src/pieces/reader2 when present in this checkout, else from $READER_VIEW, else from origin/percep-model (never a forked copy).
+* `reader_module()` loads read_view from $READER_VIEW when set, else from src/pieces/reader2 in THIS checkout (never a forked copy, never read from a git branch); it raises FileNotFoundError when neither exists.
 * `ReaderBridge(read_views=None)` is the object ProbeSession wants: `.read_views(views)` -> namespace(probs (64,13), board_conf). It calls the module's `read_views` (images in, the
   trained reader). Until that is wired to a model it raises NotImplementedError and the bridge raises `ReaderNotReady` (never a silent fallback to made-up reads).
 * `ModelledReader` reads from PRE-COMPUTED per-view probabilities (the sim's modelled sensor, or a test): views are (probs[64,13], camera, w[64]) and the fusion is the module's own `fuse`
@@ -9,8 +9,8 @@ Wrist views carry `board_pose = dict(ok, R, t, source='given')`, camera<-board i
 from __future__ import annotations
 
 import importlib.util
+import logging
 import os
-import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,6 +19,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 _MOD = None
+LOG = logging.getLogger("perception.reader")
 
 
 class ReaderNotReady(RuntimeError):
@@ -37,16 +38,7 @@ def reader_module():
             spec.loader.exec_module(m)
             _MOD = m
             return _MOD
-    src = subprocess.run(["git", "-C", str(ROOT), "show", "origin/percep-model:src/pieces/reader2/read_view.py"], capture_output=True, text=True, check=True).stdout
-    m = type(importlib.util)("read_view")
-    sys.modules["read_view"] = m
-    try:
-        exec(compile(src, "read_view.py", "exec"), m.__dict__)
-    except Exception:
-        sys.modules.pop("read_view", None)
-        raise
-    _MOD = m
-    return _MOD
+    raise FileNotFoundError(f"read_view.py not found: set READER_VIEW or use a checkout that contains src/pieces/reader2 (looked in {ROOT / 'src' / 'pieces' / 'reader2'})")
 
 
 def wrist_pose_arg(R, t):
@@ -65,7 +57,10 @@ class ReaderBridge:
             raise ReaderNotReady("percep-model's read_views is not wired to a trained model yet (PR #173); use ModelledReader for planner tests") from e
         probs = np.asarray(getattr(out, "probs", out[0] if isinstance(out, tuple) else out), float)
         bc = getattr(out, "board_conf", None)
-        return SimpleNamespace(probs=probs, board_conf=None if bc is None else float(bc))
+        warns = list(getattr(out, "warnings", None) or [])  # e.g. 'view too steep / reading not trusted: ...' (reader2/view_warnings.py): every one goes to the runner log
+        for w in warns:
+            LOG.warning("%s", w)
+        return SimpleNamespace(probs=probs, board_conf=None if bc is None else float(bc), warnings=warns)
 
 
 class ModelledReader:
