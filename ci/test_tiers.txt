@@ -63,3 +63,4 @@ ik_chess/tests/test_scorecard_belief.py slow
 ik_chess/tests/test_rail_hop_clearance.py slow
 ik_chess/tests/test_rail_planner.py slow
 ik_chess/tests/test_distal_mass.py slow
+ik_chess/real/tests/test_twin_globals.py slow
