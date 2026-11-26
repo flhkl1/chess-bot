@@ -88,8 +88,18 @@ The plan for the demo: one game, without the extras. **Most steps are not built 
 6. **Serve it.** Run the policy on the A100 machine. The robot laptop sends it camera frames and gets actions back.  
   *No issue or PR yet.*
 
-**Not in this algorithm (later extras):** the simul rail with 8 boards, talking with the player and game review, and difficulty set from the player's moves.  
-  Open: [#202](https://github.com/flhkl1/chess-bot/issues/202), [#348](https://github.com/flhkl1/chess-bot/issues/348), [#349](https://github.com/flhkl1/chess-bot/issues/349). Closed: [PR #203](https://github.com/flhkl1/chess-bot/pull/203).
+**Future TODOs (not in the demo yet)**
+
+- **Simul:** 8 boards on a rail, the B-wood design.  
+  Open: [#202](https://github.com/flhkl1/chess-bot/issues/202). Closed: [PR #203](https://github.com/flhkl1/chess-bot/pull/203).
+- **Talking with the player** (verbal and non-verbal, as in OpenChessRobot) and **game review in plain language**: flag the moves where Stockfish's evaluation drops by more than about 1.5 pawns, and have a language model explain the better line in one or two sentences.  
+  Open: [#348](https://github.com/flhkl1/chess-bot/issues/348).
+- **Difficulty from the player's moves:** estimate their rating against Stockfish as the game goes, play human-like moves at that level with Maia, and offer an easy mode at the start. Never judge from looks.  
+  Open: [#349](https://github.com/flhkl1/chess-bot/issues/349).
+- **Hand pause** (step 12): pause the arm while a hand is over the board. Not built yet.  
+  Open: [#350](https://github.com/flhkl1/chess-bot/issues/350).
+- **Bughouse:** two SO-101s play on the same team and talk to each other ("I need a knight!", "Wait!"). Captured pieces go beside the partner's board, and the partner drops them back in.  
+  Open: [#352](https://github.com/flhkl1/chess-bot/issues/352).
 
 ---
 
