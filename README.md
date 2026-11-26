@@ -100,6 +100,10 @@ The plan for the demo: one game, without the extras. **Most steps are not built 
   Open: [#350](https://github.com/flhkl1/chess-bot/issues/350).
 - **Bughouse:** two SO-101s play on the same team and talk to each other ("I need a knight!", "Wait!"). Captured pieces go beside the partner's board, and the partner drops them back in.  
   Open: [#352](https://github.com/flhkl1/chess-bot/issues/352).
+- **Automated sim-to-real calibration (for VLAs):** a few automatic calibration moves; several cameras measure where the real arm ends up, the simulator replays the same commands, and the learned difference is used in VLA training in sim, to correct commands at run time, and to re-calibrate when drift grows.  
+  Open: [#354](https://github.com/flhkl1/chess-bot/issues/354).
+- **Touch at the fingertips:** thin tactile skins that sense contact, grip force and slip, for the grasp check, slip handling and as a VLA input.  
+  Open: [#355](https://github.com/flhkl1/chess-bot/issues/355).
 
 ---
 
