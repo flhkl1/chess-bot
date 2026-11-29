@@ -22,7 +22,7 @@ DX = -0.170
 ERR_MAX_MM, TILT_MAX_DEG = 5.0, 3.0
 INWARD = {"a1": "a3", "h1": "h3", "h8": "h6", "a8": "a6"}
 # board index -> corners known to fail from the station at dx -170 (executed, #345); filled from the executed sweeps, never to be loosened to make a case pass
-KNOWN_FAIL = {}
+KNOWN_FAIL = {0: ("a8",), 4: ("h8",)}          # probes 7158 / 7163 (commit 1ecd289b): board 0 a8 (652 mm from the pan axis) and board 4 h8 (628 mm) are refused UNREACHABLE_FROM_STATION; every other corner clean
 
 
 def _hop(w, L, mo, name, to):
