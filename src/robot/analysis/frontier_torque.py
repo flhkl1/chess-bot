@@ -20,6 +20,8 @@ def static(du, df, tmp):
     xml, _ = make_arm.build(du, df, name=f"t_{du:g}_{df:g}", out_dir=tmp, dynamics_only=True)
     import xml.etree.ElementTree as ET
     root = ET.fromstring(Path(xml).read_text())
+    import pla_masses                                   # the follower's wrist camera: the one source (pla_masses.distal_point_masses)
+    pla_masses.add_distal_point_masses(root)
     for b in root.iter("body"):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TQ.TCP_IN_GRIPPER)
