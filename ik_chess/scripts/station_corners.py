@@ -22,7 +22,7 @@ TILT_MAX, ERR_MAX = 3.0, 5.0
 ap = argparse.ArgumentParser()
 ap.add_argument("board", type=int); ap.add_argument("dx", type=float, nargs="?", default=-170.0); ap.add_argument("dy", type=float, nargs="?", default=0.0)
 ap.add_argument("--strict", action="store_true"); ap.add_argument("--mode", default="both", choices=["loop", "probe", "both"])
-ap.add_argument("--clear-search", default="1"); ap.add_argument("--squares", default="a1,b1,g1,h1,a8,b8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
+ap.add_argument("--clear-search", default="1"); ap.add_argument("--final", action="store_true"); ap.add_argument("--squares", default="a1,b1,g1,h1,a8,b8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
 A = ap.parse_args()
 DX, DY = A.dx / 1000.0, A.dy / 1000.0
 COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -30,6 +30,8 @@ LOOP = ["h1", "h8", "a8", "a1", "b2", "g2", "g7", "b7", "a1"]
 
 
 def make():
+    if A.final and not getattr(make, "_applied", False):
+        R.apply_final(R.J); make._applied = True      # the user's layout: 55 mm board in row 1 #0, row 2 #0 trimmed 15 mm (so board 4 --final already includes dy -15)
     L, bd = R.rb.build(R.J, A.board)
     if DY:       # DY > 0: the board's playing area moves AWAY from the rail by DY mm (pan axis -> near edge grows by DY); DY < 0 toward it. The rail and arm stay; on the table it is the BOARD (or equivalently the beams) that moves along y.
         x, y, th = L.robots[0]                       # row 1 boards lie at y < the rail (arm moves +y to get away), row 2 boards at y > the rail
