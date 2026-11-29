@@ -20,7 +20,7 @@ One page. Times and grams are OrcaSlicer estimates for the **Bambu X1C** (`slice
 
 - [ ] **1 kg spool of PLA** (dry; PLA+ is what upstream tested). The packed plates need 468 g (about 480 g with the steel-pin changes); one spool is enough only if nothing fails, bring a second. Do not count on Supernode having filament.
 - [ ] USB stick; a laptop with Bambu Studio or OrcaSlicer; your CalNet login and keycard.
-- [ ] **Spring pin hardware (steel, #136): ISO 7380 M5 button-head screws M5 x 40 (shoulder bracket) and M5 x 20 (upper arm), 4 x M5 DIN 9021 washers (OD 15), 2 x M5 thin nuts (DIN 439), thread locker**, a 5.0 and a 5.5 mm drill bit; head on the OUTER side, nut inner (ASSEMBLY step 8); hand check at -55 deg.
+- [ ] **Spring pin hardware (steel, #136): ISO 7380 M5 button-head screws M5 x 40 (shoulder bracket) and M5 x 25 (upper arm), 4 x M5 DIN 9021 washers (OD 15), 2 x M5 thin nuts (DIN 439), thread locker**, a 5.0 and a 5.5 mm drill bit; head on the OUTER side, nut inner (ASSEMBLY step 8); hand check at -55 deg.
 - [ ] **One STS3215 servo** (for the fit gauge), flush cutters, hobby knife, pliers, 2.0 / 2.5 / 3.0 mm drill bits (or a pin vise), sandpaper, isopropyl wipes, calipers or ruler, a **kitchen scale to weigh every part**, a marker for the creep reference lines.
 - [ ] A bag for parts (nothing may stay on tables overnight). Label parts as you go.
 
