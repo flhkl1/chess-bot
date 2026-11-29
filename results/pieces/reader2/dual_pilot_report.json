@@ -1,0 +1,206 @@
+{
+ "final": {
+  "fenit": {
+   "dual": {
+    "boards": 299,
+    "exact": 70,
+    "side_flips": 84,
+    "type_errors": 475,
+    "type_wrong_colour_ignored": 598,
+    "wrong_squares": 682
+   },
+   "control13": {
+    "boards": 299,
+    "exact": 104,
+    "side_flips": 390,
+    "type_errors": 446,
+    "type_wrong_colour_ignored": 495,
+    "wrong_squares": 885
+   },
+   "undecided_pieces": 200,
+   "occupied_pred": 4173
+  },
+  "chessq": {
+   "dual": {
+    "boards": 30,
+    "exact": 2,
+    "side_flips": 12,
+    "type_errors": 99,
+    "type_wrong_colour_ignored": 108,
+    "wrong_squares": 120
+   },
+   "control13": {
+    "boards": 30,
+    "exact": 7,
+    "side_flips": 0,
+    "type_errors": 88,
+    "type_wrong_colour_ignored": 90,
+    "wrong_squares": 90
+   },
+   "undecided_pieces": 16,
+   "occupied_pred": 618
+  },
+  "kripner": {
+   "dual": {
+    "boards": 518,
+    "exact": 2,
+    "side_flips": 8,
+    "type_errors": 317,
+    "type_wrong_colour_ignored": 2014,
+    "wrong_squares": 2022
+   },
+   "control13": {
+    "boards": 518,
+    "exact": 10,
+    "side_flips": 0,
+    "type_errors": 161,
+    "type_wrong_colour_ignored": 1260,
+    "wrong_squares": 1260
+   },
+   "undecided_pieces": 792,
+   "occupied_pred": 2141
+  },
+  "human45_fit": {
+   "dual": {
+    "boards": 17,
+    "exact": 2,
+    "side_flips": 9,
+    "type_errors": 66,
+    "type_wrong_colour_ignored": 84,
+    "wrong_squares": 93
+   },
+   "control13": {
+    "boards": 17,
+    "exact": 2,
+    "side_flips": 1,
+    "type_errors": 63,
+    "type_wrong_colour_ignored": 78,
+    "wrong_squares": 79
+   },
+   "undecided_pieces": 12,
+   "occupied_pred": 403
+  },
+  "human45_held": {
+   "dual": {
+    "boards": 28,
+    "exact": 2,
+    "side_flips": 35,
+    "type_errors": 210,
+    "type_wrong_colour_ignored": 222,
+    "wrong_squares": 257
+   },
+   "control13": {
+    "boards": 28,
+    "exact": 2,
+    "side_flips": 5,
+    "type_errors": 227,
+    "type_wrong_colour_ignored": 234,
+    "wrong_squares": 239
+   },
+   "undecided_pieces": 43,
+   "occupied_pred": 664
+  }
+ },
+ "snapshot": {
+  "fenit": {
+   "dual": {
+    "boards": 299,
+    "exact": 59,
+    "side_flips": 111,
+    "type_errors": 475,
+    "type_wrong_colour_ignored": 598,
+    "wrong_squares": 709
+   },
+   "control13": {
+    "boards": 299,
+    "exact": 104,
+    "side_flips": 390,
+    "type_errors": 446,
+    "type_wrong_colour_ignored": 495,
+    "wrong_squares": 885
+   },
+   "undecided_pieces": 202,
+   "occupied_pred": 4173
+  },
+  "chessq": {
+   "dual": {
+    "boards": 30,
+    "exact": 2,
+    "side_flips": 13,
+    "type_errors": 99,
+    "type_wrong_colour_ignored": 108,
+    "wrong_squares": 121
+   },
+   "control13": {
+    "boards": 30,
+    "exact": 7,
+    "side_flips": 0,
+    "type_errors": 88,
+    "type_wrong_colour_ignored": 90,
+    "wrong_squares": 90
+   },
+   "undecided_pieces": 14,
+   "occupied_pred": 618
+  },
+  "kripner": {
+   "dual": {
+    "boards": 518,
+    "exact": 2,
+    "side_flips": 37,
+    "type_errors": 317,
+    "type_wrong_colour_ignored": 2014,
+    "wrong_squares": 2051
+   },
+   "control13": {
+    "boards": 518,
+    "exact": 10,
+    "side_flips": 0,
+    "type_errors": 161,
+    "type_wrong_colour_ignored": 1260,
+    "wrong_squares": 1260
+   },
+   "undecided_pieces": 913,
+   "occupied_pred": 2141
+  },
+  "human45_fit": {
+   "dual": {
+    "boards": 17,
+    "exact": 2,
+    "side_flips": 3,
+    "type_errors": 66,
+    "type_wrong_colour_ignored": 84,
+    "wrong_squares": 87
+   },
+   "control13": {
+    "boards": 17,
+    "exact": 2,
+    "side_flips": 1,
+    "type_errors": 63,
+    "type_wrong_colour_ignored": 78,
+    "wrong_squares": 79
+   },
+   "undecided_pieces": 15,
+   "occupied_pred": 403
+  },
+  "human45_held": {
+   "dual": {
+    "boards": 28,
+    "exact": 2,
+    "side_flips": 15,
+    "type_errors": 210,
+    "type_wrong_colour_ignored": 222,
+    "wrong_squares": 237
+   },
+   "control13": {
+    "boards": 28,
+    "exact": 2,
+    "side_flips": 5,
+    "type_errors": 227,
+    "type_wrong_colour_ignored": 234,
+    "wrong_squares": 239
+   },
+   "undecided_pieces": 34,
+   "occupied_pred": 664
+  }
+ }
+}
