@@ -26,6 +26,7 @@ LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
+GRASP_BUMPS = (0.0, 0.003, 0.006, 0.009)   # m before the tall-piece scale: grasp a little higher each time the gripper body (wrist housing, knight head and neck) blocks every heading; the first step that plans wins. #342: on the level rail carriage lean B-wood board 2 Nh5 has no grasp at 0 / 5.3 / 10.7 mm (best head clearance 0.49 mm against the 0.5 mm floor) but a roomy one at 16 mm (head 1.0 to 1.2 mm, path 4.3 mm)
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
 # #232: when the best grasp / put-down keeps less than PREF_CLEAR to the neighbours, plan it again with these settings and keep the largest neighbour clearance (the plain plan stays when nothing beats it).
 # Each is a way to get the jaws and the gripper body further from the neighbours; none lowers a threshold (a variant must still pass min_clear / nb_min like any plan).
@@ -358,6 +359,7 @@ class Motion:
         self.refiner = None
         self.hover_gate = None           # issue #112: callable(name, est_xy, score) run after the first wrist look at the hover; may raise Fail('hover_confirm', ...) to cancel the grasp
         self.place_log = []
+        self.grip_events = []            # log-only grip check events (ik_chess.grip_check): verdict at each close, loss while carrying, hold stability
         self.hold_log = []
         self.seat_log = []
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
@@ -1763,7 +1765,7 @@ class Skills(Motion):
         seed = self.ready_pose()[:5] if getattr(self, "at_home", True) else self.q_now()[:5]       # IK seed: a board-side pose when parked
         sc_ = self.tall / REF_KING_H
         keep = None
-        for bump in (0.0, 0.003 * sc_, 0.006 * sc_):     # grasp a little higher when the gripper body is the obstacle
+        for bump in tuple(b_ * sc_ for b_ in GRASP_BUMPS):     # grasp a little higher when the gripper body is the obstacle
             self.gh_bump = bump
             plan = self.plan_descent(name, c_xy, seed, self.z_top)
             if plan is not None and not plan.get("blocked"):
@@ -1960,6 +1962,25 @@ class Skills(Motion):
         self._go([np.append(qn[0], g_open)])
         self.srv.wait(0.1)
 
+    def _grip_watch(self):
+        """Log-only grip check (ik_chess.grip_check, the SAME state machine the real recorder runs on the real jaw): fed every tick of the close and the hold; it never changes the motion."""
+        try:
+            from .grip_check import GripWatch, sim_params
+            return GripWatch(sim_params(-0.17, self.g_for_gap(0.004), self.g_for_gap(0.060)))
+        except Exception:          # noqa: BLE001
+            return None
+
+    def _grip_feed(self, gw, srv, cmd, gm):
+        if gw is None:
+            return
+        try:
+            load = 100.0 * float(srv.d.actuator_force[srv.rb["act"][5]]) / 1.0          # the gripper actuator's force as a % of its 1 N.m force range: the sim's Present_Load
+            for ev in gw.update(srv.t, cmd, gm, load):
+                self.grip_events.append(dict(ev, load_pct=round(load, 1), t_sim=round(float(srv.t), 2)))
+                self.log(f"grip_check: {ev['event']} {ev.get('verdict', '')} (log only, nothing stopped)")
+        except Exception:          # noqa: BLE001
+            pass
+
     def _close(self, g_open, rate=1.2):
         self.flush()
         srv = self.srv
@@ -1968,12 +1989,14 @@ class Skills(Motion):
         prev = None
         still = 0
         gi = 5
+        gw = self._grip_watch()
         while cmd > -0.17:
             cmd = max(-0.17, cmd - rate * srv.dt)
             q = base.copy()
             q[gi] = cmd
             srv.tick(q)
             gm = srv.q()[gi]
+            self._grip_feed(gw, srv, cmd, gm)
             if prev is not None and (cmd - gm) > 0.02 and abs(gm - prev) < 0.0015:
                 still += 1
             else:
@@ -1984,6 +2007,7 @@ class Skills(Motion):
                 q[gi] = hold
                 for _ in range(int(0.25 / srv.dt)):
                     srv.tick(q)
+                    self._grip_feed(gw, srv, hold, srv.q()[gi])
                 return hold
         gm = srv.q()[gi]
         if gm < self.g_for_gap(0.004):
@@ -1992,6 +2016,7 @@ class Skills(Motion):
         q[gi] = hold
         for _ in range(int(0.25 / srv.dt)):
             srv.tick(q)
+            self._grip_feed(gw, srv, hold, srv.q()[gi])
         return hold
 
     # ---- place -----------------------------------------------------------------------------------

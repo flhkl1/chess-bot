@@ -189,9 +189,14 @@ class RecSkills(Skills):
 
 class Twin:
     def __init__(self, cfg, board_model, robot_color=None, seed=0, hw_limits=None):
-        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own HOME_Q, never the previous Twin's parking pose (#335:
-        # a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
-        _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float)) if cfg.home_q_deg is not None else _arm.PRISTINE_HOME_Q
+        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own pristine HOME_Q (scene.apply_joint_limits then sets it per arm), never the previous Twin's
+        # parking pose (#335: a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
+        if cfg.home_q_deg is not None:
+            _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
+            _arm.HOME_FIXED = True               # the rig names its own resting pose: scene.apply_joint_limits must not replace it
+        else:
+            _arm.HOME_Q[:] = _arm.PRISTINE_HOME_Q
+            _arm.HOME_FIXED = False
         self.cfg = cfg
         self.bm = board_model
 
@@ -581,12 +586,16 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
         plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
         if self.mo.clear_search and (not plan.ok or (plan.clearance or {}).get("alternatives")):      # the clearance search changed this plan: never ship it unless it is NOT WORSE than the plain plan (#232)
             from .clr_measure import measure
+            ck_searched = self.player.checkpoint()                 # the twin world at the end of each plan: the measurement below puts every piece back where it stood before the move
             self.mo.clear_search = False
             try:
                 base = self._plan_move_impl(board, mv, q_start, offsets, clock)
             finally:
                 self.mo.clear_search = True
-            plan = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+            ck_plain = self.player.checkpoint()
+            chosen = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+            self.player.restore(ck_searched if chosen is plan else ck_plain)           # after plan_move the twin's world (w, sq2name, the held piece) is the END of the plan that is returned, whichever way it was chosen
+            plan = chosen
         return plan
 
 
