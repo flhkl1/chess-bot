@@ -96,7 +96,7 @@ def probe_mode():
     recs = []
     for c in A.squares.split(","):
         if True:
-            r_ = c[1]; inner = c[0] + ("3" if r_ == "1" else "6")
+            r_ = c[1]; inner = c[0] + str(int(r_) + 2 if int(r_) <= 4 else int(r_) - 2)      # 2 ranks toward the board's middle (rank 1 -> 3, rank 8 -> 6)
             w, L, bd, mo, name = start(c)
             r1 = hop(w, L, mo, name, c, inner, "probe_out"); recs.append(r1)
             if r1["clean"]:
