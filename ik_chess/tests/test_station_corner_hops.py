@@ -4,6 +4,7 @@ put back on the corner (upright, within 5 mm), with go_home after each hop as Pl
 so this runs the servo dynamics and contacts.
 The corners that currently fail are STRICT xfails naming #345 (a feature that is not fixed yet: they must flip to pass when the layout or planner is fixed, and then the xfail is removed).
 Run from ik_chess/ through dibs: python -m pytest tests/test_station_corner_hops.py -q   (a world is about 0.7 GB; each case takes 1-4 minutes)."""
+import copy
 import gc
 import importlib.util as u
 from pathlib import Path
@@ -20,7 +21,11 @@ from ik_chess.world import SimWorld  # noqa: E402
 
 DX = -0.170
 ERR_MAX_MM, TILT_MAX_DEG = 5.0, 3.0
-INWARD = {"a1": "a3", "h1": "h3", "h8": "h6", "a8": "a6"}
+END8 = ("a1", "b1", "g1", "h1", "a8", "b8", "g8", "h8")
+
+
+def inward(sq):
+    return sq[0] + str(int(sq[1]) + 2 if int(sq[1]) <= 4 else int(sq[1]) - 2)          # 2 ranks toward the board middle
 # board index -> corners known to fail from the station at dx -170 (executed, #345); filled from the executed sweeps, never to be loosened to make a case pass
 KNOWN_FAIL = {0: ("a8",), 4: ("h8",)}          # probes 7158 / 7163 (commit 1ecd289b): board 0 a8 (652 mm from the pan axis) and board 4 h8 (628 mm) are refused UNREACHABLE_FROM_STATION; every other corner clean
 
@@ -35,8 +40,15 @@ def _hop(w, L, mo, name, to):
     return err, tilt, float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), float(w.tilt_deg(name))
 
 
-def run_corner(bi, corner):
-    L, bd = RB.rb.build(RB.J, bi)
+def run_corner(bi, corner, dy_mm=0.0, final=False):
+    """dy_mm > 0: the board's playing area moves AWAY from the rail, < 0 toward it (the arm and rail stay). final: the user's layout (55 mm board in row 1 #0, row 2 #0 trimmed 15 mm)."""
+    J = copy.deepcopy(RB.J)
+    if final:
+        RB.apply_final(J)          # on a COPY: the module's layout stays the as-built one for the other tests
+    L, bd = RB.rb.build(J, bi)
+    if dy_mm:
+        x, y, th = L.robots[0]
+        L = L.with_(robots=((x, y + (dy_mm if bd["row"] == 1 else -dy_mm) / 1000.0, th),))
     w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
     try:
         b = chess.Board(None)
@@ -47,7 +59,7 @@ def run_corner(bi, corner):
         mo.clear_search = True
         name = next(n for n, v in w.where.items() if v == ("sq", corner))
         out = []
-        for to in (INWARD[corner], corner):
+        for to in (inward(corner), corner):
             try:
                 out.append((to,) + _hop(w, L, mo, name, to))
             except Fail as e:
@@ -67,7 +79,7 @@ def _params():
     ps = []
     for bi in (0, 4):
         for c in ("a1", "h1", "h8", "a8"):
-            marks = [pytest.mark.xfail(strict=True, reason=f"#345: far corner {c} of board {bi} is not clean from the station at dx -170 mm")] if c in KNOWN_FAIL.get(bi, ()) else []
+            marks = [pytest.mark.xfail(strict=True, reason=f"#345: far corner {c} of board {bi} is not clean from the station at dx -170 mm, dy 0")] if c in KNOWN_FAIL.get(bi, ()) else []
             ps.append(pytest.param(bi, c, id=f"board{bi}-{c}", marks=marks))
     return ps
 
@@ -75,4 +87,19 @@ def _params():
 @pytest.mark.parametrize("bi,corner", _params())
 def test_corner_hop_out_and_back_is_upright_and_within_5_mm(bi, corner):
     recs = run_corner(bi, corner)
+    assert len(recs) == 2 and all(clean(r) for r in recs), recs
+
+
+# ---- the dy -15 layout (#345 window): the 8 end squares of ranks 1 and 8 on boards 0 (the 55 mm stand-in) and 4, the board 15 mm toward the rail. XFAIL_DY15 lists squares that are really unfixed.
+XFAIL_DY15 = {}
+
+
+def _params_dy15():
+    return [pytest.param(bi, c, id=f"board{bi}-{c}", marks=([pytest.mark.xfail(strict=True, reason=f"#345: {c} of board {bi} is not clean at dy -15")] if c in XFAIL_DY15.get(bi, ()) else []))
+            for bi in (0, 4) for c in END8]
+
+
+@pytest.mark.parametrize("bi,corner", _params_dy15())
+def test_end_squares_at_dy_minus_15_are_upright_and_within_5_mm(bi, corner):
+    recs = run_corner(bi, corner, dy_mm=-15.0, final=(bi == 0))
     assert len(recs) == 2 and all(clean(r) for r in recs), recs
