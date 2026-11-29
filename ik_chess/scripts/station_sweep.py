@@ -60,13 +60,14 @@ def plan_sweep(label, fen):
     for sq in SQS:
         xy = np.asarray(L.square_xy(sq), float)
         t0 = time.time()
+        why = None
         try:
             plan = mo.plan_descent(name, xy, seed, mo.z_top)
         except Fail as e:
             plan = None; why = [e.phase, str(e)[:200]]
         r = dict(sq=sq, dist_mm=round(float(np.linalg.norm(xy - pan)) * 1000), s=round(time.time() - t0, 1))
         if plan is None:
-            r["refused"] = True; r["why"] = why        # #345: the reason per refused square (UNREACHABLE_FROM_STATION vs clearance vs ...)
+            r["refused"] = True; r["why"] = why or ["no_plan", "plan_descent returned None (no IK-feasible candidate)"]        # #345: the reason per refused square (UNREACHABLE_FROM_STATION vs clearance vs ...)
         else:
             q = np.asarray(plan["qs"][-1], float)[:5]
             tau = tm.tau(q, np.zeros(5), np.zeros(5)) if tm is not None else np.zeros(5)
