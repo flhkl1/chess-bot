@@ -612,7 +612,7 @@ Today no simul layout has a graveyard the carriage-fixed arm can reach: the layo
 
 **Proposed layout change (not applied; waiting for the user):** replace `tray_gap` with an explicit per-board slot list in the layout (new `Layout.graveyard_slots`: world xy of each slot, in fill order nearest the arm first, plus the spare-queen slot), generated per board by `scripts/graveyard_design.py` for the chosen station; `tray_slots(k)` returns it; the clocks move out of the slot stretch. Until that lands the #324 strict xfails stay.
 
-### Graveyard, final report for the off-centre plan (2026-11-25; the user picks the sub-choice)
+### Graveyard, report for the off-centre plan (2026-11-25; the user picks the sub-choice; layout NOT final: see #345)
 
 With stations fixed at dx -170 mm and no turntable, there are two ways to hold captured pieces. Kinematic reach only, simulation (`scripts/graveyard_options.py` dibs 6819-6826, `scripts/carriage_tray.py` dibs 6827-6834); nothing is built into the sim layout yet.
 
@@ -644,7 +644,7 @@ The cost is one short pause per board visit that had a capture; in a simul the o
 
 **For the user to decide:** (A) orderly table slots work only on 2 of 8 boards (row 1 #3, row 2 #3) at this layout, so they cannot be the whole answer; (B) the carriage tray with the announce-and-wait hand-over works on all boards. No layout default changes until this is chosen.
 
-### Graveyard with the sliding carriage (analysis, 2026-11-25; TIMES CORRECTED to the real 0.07 m/s carriage; kinematic reach, final layout; nothing built; no layout default changed)
+### Graveyard with the sliding carriage (analysis, 2026-11-25; TIMES CORRECTED to the real 0.07 m/s carriage; kinematic reach, layout NOT final (see #345); nothing built; no layout default changed)
 
 User: "ok maybe you can have the robot move along the slider then" (reading: the carriage slides ONLY to place a captured piece in its table slot; the move itself is made from the station). `scripts/graveyard_slide.py` (dibs 6939, 6978, 6981): the reach of a table cell is a function of its offset from the pan axis (pan within -114.9..+119.9 degrees, <= 15 degrees of tilt for a pawn AND a queen, TCP = table + grasp height), so a cell is reachable if SOME carriage position in 58-2288 mm reaches it; slots are orderly grids at pitch = widest base + 12 mm (or + 4 mm), 10 mm inside the table edge and 3 mm from boards and clocks, own-row side only, nearest the station first. Slide time: the layout's carriage limits are 0.07 m/s and 0.4 m/s^2 (the STS3215 + 60T GT2 loaded speed); times below that quote 0.5 m/s were WRONG and are corrected (2026-11-25): out and back = 2 x (distance / 0.07 + 0.175 s).
 
