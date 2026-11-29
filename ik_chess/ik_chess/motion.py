@@ -2123,12 +2123,8 @@ class Skills(Motion):
         self.log(f"release: {name}: gripper stepped {1000 * STEP_OFF_MAX * k_end / n:.1f} mm off the touching pad; contact {'gone' if touch_dir() is None else 'STILL THERE'}")
         return qs2
 
-    def place(self, target_xy, where=None, target_label=None):
-        """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
-        w = self.w
-        name = self.held
-        assert name is not None
-        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
+    def _carry_plan(self, target_xy):
+        """Plan the put-down column and the carry to it under the CURRENT corridor mode. Returns (plan, g_hold, qs_full, qs, path, col): `path` the carry, `col` the joining column. Moves nothing."""
         plan = self.plan_place(target_xy, self.q_now()[:5])
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
@@ -2145,9 +2141,54 @@ class Skills(Motion):
             qs = qs[ia:]
         top_tcp = self.kin.fk(qs[0])[0]
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
+        return plan, g_hold, qs_full, qs, path, self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel)
+
+    def _carry_choice(self, target_xy):
+        """#299: with the low carry switched on, the WHOLE carry (corridor entry height, column top, arc) is planned both ways and the low one is used only when it keeps at least the clearance of the normal carry
+        (the housing counted, the held piece included); otherwise the move is planned exactly as with the low carry off (and a low carry that fails to plan falls back to it)."""
+        global CARRY_CORRIDOR
+        if not (CARRY_CORRIDOR and self._corridor_on()):
+            return self._carry_plan(target_xy)
+
+        def meas(res):
+            hv, self.cl.housing_veto = self.cl.housing_veto, MOUNT_REACH
+            try:
+                return self.check_leaving(list(res[4]) + list(res[5]), self.held, self.rel)
+            finally:
+                self.cl.housing_veto = hv
+        low = None
+        try:
+            low = self._carry_plan(target_xy)
+        except Fail as e:
+            self.log(f"carry: the low carry does not plan ({e}): the normal carry")
+        CARRY_CORRIDOR = False
+        try:
+            normal = self._carry_plan(target_xy)
+        except Fail:
+            if low is None:
+                raise
+            return low
+        finally:
+            CARRY_CORRIDOR = True
+        if low is None:
+            return normal
+        c_low, c_normal = meas(low), meas(normal)
+        if c_low >= c_normal:
+            self.log(f"carry: low carry kept (clearance {c_low*1000:.2f} mm, the normal carry's {c_normal*1000:.2f} mm)")
+            return low
+        self.log(f"carry: low carry refused ({c_low*1000:.2f} mm against the normal carry's {c_normal*1000:.2f} mm): the normal carry")
+        return normal
+
+    def place(self, target_xy, where=None, target_label=None):
+        """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
+        w = self.w
+        name = self.held
+        assert name is not None
+        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
+        plan, g_hold, qs_full, qs, path, col = self._carry_choice(target_xy)
         if self.carry_log and self.carry_log[-1].get("label") == "carry":
             self.carry_log[-1]["peak_tcp_mm"] = round(float(max(self.kin.fk(q[:5])[0][2] for q in path) - self.w.L.board_top) * 1000, 1)
-        self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
+        self._go(path + col)
         qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
         self._seat(name, plan, target_xy, qs)

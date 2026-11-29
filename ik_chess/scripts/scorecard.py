@@ -58,6 +58,7 @@ CASES = {"rank8": [
     ("black O-O-O", "r3kbnr/pppqpppp/2npb3/8/3PP3/2N2N2/PPP1BPPP/R1BQK2R b KQkq - 2 6", "e8c8"),
     ("black Qd8-d6", "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 2", "d8d6"),
     ("black Kxe8-side king e8-f8", "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 6 4", "e8f8")],
+    "push": [("white e2-e4 (a clear path: the low carry's showcase)", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4")],
     "corners": [
     ("black a2-a1=Q (far corner)", "8/8/2k5/8/8/8/p7/4K3 b - - 0 1", "a2a1q"),
     ("black h2-h1=Q (far corner)", "8/8/2k5/8/8/8/7p/4K3 b - - 0 1", "h2h1q"),
@@ -417,6 +418,9 @@ def run_game(a):
         if seg_label is not None:
             pl.reset(board)
         for i, mv in enumerate(moves):
+            if getattr(a, 'low_carry_at', None) and ply_n + 1 == a.low_carry_at:
+                from ik_chess import motion as _motion            # #299: the identical-start-state comparison: carry OFF for every earlier ply (bit-identical to the OFF run), ON for this one ply
+                _motion.CARRY_CORRIDOR, _motion.CARRY_SLIDE = True, True
             san, kind = board.san(mv), move_kind(board, mv)
             own = {pl.sq2name.get(chess.square_name(mv.from_square))}
             if board.is_capture(mv):
@@ -562,6 +566,7 @@ def main(argv=None):
     ap.add_argument("--game", default="tour_k", choices=sorted(set(GAMES) | set(CASES)))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--noise", default="")
+    ap.add_argument("--low-carry-at", type=int, default=None, help="#299: low carry ON for ply N only (OFF before it); run with --max-plies N and compare row N to the carry-off run: the same start state, so no divergence")
     ap.add_argument("--log", action="store_true", help="print the planner log (carry arcs tried, low arcs kept or refused)")
     ap.add_argument("--low-carry", action="store_true", help="#109: switch the corridor carry and the slide ON (module flags; they are off by default)")
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")

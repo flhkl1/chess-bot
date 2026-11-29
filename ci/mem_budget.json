@@ -614,5 +614,9 @@
  "ik_chess/tests/test_park_everywhere.py": {
   "mem": "2.5G",
   "est": "20m"
+ },
+ "ik_chess/tests/test_low_carry_relative_gate_sim.py": {
+  "mem": "3.3G",
+  "est": "30m"
  }
 }
