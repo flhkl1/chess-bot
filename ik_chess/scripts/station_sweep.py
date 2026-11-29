@@ -74,7 +74,20 @@ def plan_sweep(label, fen):
             plan = mo.plan_descent(name, xy, seed, mo.z_top)
         except Fail as e:
             plan = None; why = [e.phase, str(e)[:200]]
-        r = dict(sq=sq, dist_mm=round(float(np.linalg.norm(xy - pan)) * 1000), s=round(time.time() - t0, 1))
+        if os.environ.get("SW_LADDER") == "1":      # what Skills._pick does: grasp a little higher (GRASP_BUMPS) while the gripper body blocks every heading; the first step that plans wins
+            from ik_chess.motion import GRASP_BUMPS
+            sc_ = mo.tall / __import__("ik_chess.motion", fromlist=["REF_KING_H"]).REF_KING_H
+            used = 0.0
+            for bump in GRASP_BUMPS[1:]:
+                if plan is not None and not plan.get("blocked"):
+                    break
+                mo.gh_bump = bump * sc_; used = bump
+                try:
+                    plan = mo.plan_descent(name, xy, seed, mo.z_top); why = None
+                except Fail as e:
+                    plan = None; why = [e.phase, str(e)[:200]]
+            mo.gh_bump = 0.0
+        r = dict(ladder_bump_mm=(round(used * 1000, 1) if os.environ.get("SW_LADDER") == "1" else None), sq=sq, dist_mm=round(float(np.linalg.norm(xy - pan)) * 1000), s=round(time.time() - t0, 1))
         if plan is None:
             r["refused"] = True; r["why"] = why or ["no_plan", "plan_descent returned None (no IK-feasible candidate)"]        # #345: the reason per refused square (UNREACHABLE_FROM_STATION vs clearance vs ...)
         else:
