@@ -235,6 +235,7 @@ class Twin:
         self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
+        self._seed = seed
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm, jaw_mu=(None if self._jaw_mu is None else float(self._jaw_mu)))      # per-world friction: the jaw geoms and the time law read THIS value
         self._widen_ranges_to_parking()
         if cfg.arm == "stock":
@@ -398,6 +399,15 @@ class Twin:
     def _begin(self, q_start, board, stash=False):
         """Twin state := real state. Pieces at their square centres (or refined positions), arm at the measured pose."""
         q_start = np.asarray(q_start, float)
+        # #330: a plan must be a function of its own inputs. What survived the previous plan was the WORLD's dynamic state and RNG: w.d.qvel / qacc / qacc_warmstart residuals (about 1e-10),
+        # the simulation clock, and the generator that setup() draws every piece's start yaw from (it advanced by one set-up per plan). Those made a twin's later plans differ from its first by
+        # 1e-4..1e-3 rad, and in a marginal grasp flip the outcome (the +2 mm pawn: first plan 'jaw closed on nothing', the second one fine). Reset them before anything is placed.
+        self.w.rng = np.random.default_rng(self._seed)
+        d = self.w.d
+        d.qvel[:] = 0.0
+        d.qacc[:] = 0.0
+        d.qacc_warmstart[:] = 0.0
+        d.time = 0.0
         self.srv.set_pose(q_start)
         self.player.reset(board)
         if stash:          # empty-board hover tests: set the full position up (the planner's setup cannot park 30+ absent pieces), then move every body far away
