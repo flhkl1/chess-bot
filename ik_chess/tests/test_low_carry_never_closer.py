@@ -35,3 +35,9 @@ def test_a_low_arc_that_keeps_the_normal_clearance_and_5_mm_is_taken_in_ladder_o
 def test_no_old_path_at_all_still_allows_a_low_arc_with_5_mm():
     assert Stub()._low_or(arcs(6.0), 0.0, None, "carry") is not None
     assert Stub()._low_or(arcs(3.0), 0.0, None, "carry") is None
+
+
+def test_a_tie_to_float_noise_keeps_the_low_arc():
+    """e2-e4 on the long arm: both carries limited by the same pose, 30.87 mm against 30.87 mm differing in the 6th digit; the low arc must not be refused on that."""
+    got = Stub()._low_or(arcs(30.870004), 0.030870009, NORMAL, "carry")
+    assert float(got[0, 0]) == 0.0

@@ -1177,7 +1177,7 @@ class Motion:
         The low carry never comes closer to a neighbour than the normal carry of the same move (the scorecard's relative gate), measured the same way (the housing counted)."""
         need = max(PREF_CLEAR, ref_cl)
         for cl, qs6, kind_, zr in low_c:
-            if cl >= need:
+            if round(cl, 4) >= round(need, 4):
                 self.log(f"{label}: low arc {kind_} {zr:.3f} kept (clearance {cl*1000:.1f} mm, the normal carry's {ref_cl*1000:.1f} mm)")
                 return qs6
         if low_c:
@@ -2190,7 +2190,7 @@ class Skills(Motion):
         if low is None:
             return normal
         c_low, c_normal = meas(low), meas(normal)
-        if c_low >= c_normal:
+        if round(c_low, 4) >= round(c_normal, 4):          # planned clearances tie to the 0.1 mm the planner logs: the same limiting pose gives values that differ in the 6th digit (e2-e4 long arm: 30.87 vs 30.87 mm refused on a float)
             self.log(f"carry: low carry kept (clearance {c_low*1000:.2f} mm, the normal carry's {c_normal*1000:.2f} mm)")
             return low
         self.log(f"carry: low carry refused ({c_low*1000:.2f} mm against the normal carry's {c_normal*1000:.2f} mm): the normal carry")

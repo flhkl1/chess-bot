@@ -87,7 +87,7 @@ def test_long_arm_g8f6_from_the_start_is_a_risky_move_and_is_carried_normally():
 
 def test_long_arm_king_in_the_corridor_lifts_above_it():
     top, log, r = _long_carry("4k3/8/8/8/8/8/8/1NK5 w - - 0 1", "b1d2")           # king c1 beside the knight's path
-    assert log["corridor_piece"] is not None and log["corridor_piece"].endswith("K_0") or "K" in str(log["corridor_piece"]), log
+    assert log is None, log          # a king on the knight's path is a risky move (#299): never tried low, the normal carry (no corridor entry) clears it
     assert top >= KING_MM + 10.0, f"TCP {top:.0f} mm above the board: the knight does not clear the {KING_MM:.0f} mm king"
     top0, log0, _ = _long_carry("4k3/8/8/8/8/8/8/1N2K3 w - - 0 1", "b1d2")      # king e1: nothing on the corridor
     assert log0["corridor_piece"] is None and top0 < top - 15.0, (top0, top)
