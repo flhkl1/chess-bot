@@ -1,0 +1,19 @@
+{
+ "_about": "Ground truth for the FIRST jaw close of each Nov 21 run (runs/<run>/joints.jsonl), from the camera audit (~/.cache/claude-scratch/offset/deck/audit.csv, docs/NOV21.md) and, for the 18:45 game, the robot-reported success of each move (not individually camera-audited). 'hold' = a piece was between the jaws at the close; 'nothing' = closed on nothing; 'false_contact' = the contact detector held the jaw open (15:36); 'empty_carry' = the jaw stalled at a piece width yet the camera shows the piece never left its square (15:47: a KNOWN false positive of position-only checking). The classifier thresholds were set looking at these same runs (in-sample, 20 closes): the numbers are a calibration check, not a held-out score.",
+ "20261121_141803": ["nothing"],
+ "20261121_151732": ["nothing"],
+ "20261121_152400": ["hold"],
+ "20261121_153226": ["hold"],
+ "20261121_153648": ["false_contact"],
+ "20261121_154744": ["empty_carry"],
+ "20261121_160131": ["hold"],
+ "20261121_160426": ["hold"],
+ "20261121_160613": ["nothing"],
+ "20261121_161132": ["hold"],
+ "20261121_161249": ["hold"],
+ "20261121_161454": ["hold"],
+ "20261121_161733": ["hold"],
+ "20261121_162057": ["nothing"],
+ "20261121_181755": ["hold"],
+ "20261121_184503": ["hold", "hold", "hold", "hold", "hold"]
+}
