@@ -111,6 +111,10 @@
   "mem": "1.7G",
   "est": "3m"
  },
+ "ik_chess/real/tests/test_twin_globals.py": {
+  "mem": "3G",
+  "est": "15m"
+ },
  "ik_chess/real/tests/test_units.py": {
   "mem": "409M",
   "est": "2m"
@@ -419,6 +423,10 @@
   "mem": "2.5G",
   "est": "13m"
  },
+ "ik_chess/tests/test_wristlook_capture.py": {
+  "mem": "200M",
+  "est": "2m"
+ },
  "tests/test_act_grasp.py": {
   "mem": "500M",
   "est": "2m"
@@ -606,9 +614,5 @@
  "ik_chess/tests/test_park_everywhere.py": {
   "mem": "2.5G",
   "est": "20m"
-  },
- "ik_chess/real/tests/test_twin_globals.py": {
-  "mem": "3G",
-  "est": "15m"
  }
 }
