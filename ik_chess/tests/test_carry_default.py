@@ -64,7 +64,7 @@ def _long_carry(fen, uci):
     r = pl.play(b, chess.Move.from_uci(uci))
     assert r.ok, (r.phase, r.why)
     log = [e for m in mos for e in m.carry_log if e["label"] == "carry"]
-    return 1000 * max(zs), log[0], r
+    return 1000 * max(zs), (log[0] if log else None), r
 
 
 def test_long_arm_e2e4_glides_a_few_mm_above_the_board():
@@ -72,6 +72,17 @@ def test_long_arm_e2e4_glides_a_few_mm_above_the_board():
     assert log["corridor_piece"] is None, log
     assert top <= GLIDE_MM, f"the pawn was carried up to a TCP {top:.0f} mm above the board (a glide stays under {GLIDE_MM:.0f})"
     assert not r.knocked and r.min_clear_mm >= 0.6
+
+
+BLACK_START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1"
+
+
+def test_long_arm_g8f6_from_the_start_is_a_risky_move_and_is_carried_normally():
+    """The user's rule (#299): the low carry is not for risky moves (a knight coming out from behind its pawns). g8-f6 is never tried low: no corridor entry in the carry log, and the knight travels
+    at the normal transport height."""
+    top, log, r = _long_carry(BLACK_START, "g8f6")
+    assert log is None, log
+    assert top > GLIDE_MM + 20.0, f"the knight was carried only {top:.0f} mm above the board"
 
 
 def test_long_arm_king_in_the_corridor_lifts_above_it():
@@ -106,6 +117,12 @@ def _stock_carry(fen, uci):
 def test_stock_arm_e7e5_glides_a_few_mm_above_the_board():
     top, plan = _stock_carry("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "e7e5")
     assert top <= GLIDE_MM, f"the pawn was carried up to a TCP {top:.0f} mm above the board"
+
+
+@needs_cal
+def test_stock_arm_g8f6_from_the_start_is_carried_normally():
+    top, plan = _stock_carry(BLACK_START, "g8f6")
+    assert top > GLIDE_MM + 20.0, f"the knight was carried only {top:.0f} mm above the board"
 
 
 @needs_cal
