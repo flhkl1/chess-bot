@@ -22,7 +22,7 @@ TILT_MAX, ERR_MAX = 3.0, 5.0
 ap = argparse.ArgumentParser()
 ap.add_argument("board", type=int); ap.add_argument("dx", type=float, nargs="?", default=-170.0); ap.add_argument("dy", type=float, nargs="?", default=0.0)
 ap.add_argument("--strict", action="store_true"); ap.add_argument("--mode", default="both", choices=["loop", "probe", "both"])
-ap.add_argument("--clear-search", default="1"); ap.add_argument("--final", action="store_true"); ap.add_argument("--squares", default="a1,b1,g1,h1,a8,b8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
+ap.add_argument("--clear-search", default="1"); ap.add_argument("--final", action="store_true"); ap.add_argument("--b0mm", type=float, default=0.0); ap.add_argument("--rollk", type=float, default=0.0); ap.add_argument("--squares", default="a1,b1,g1,h1,a8,b8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
 A = ap.parse_args()
 DX, DY = A.dx / 1000.0, A.dy / 1000.0
 COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -32,7 +32,15 @@ LOOP = ["h1", "h8", "a8", "a1", "b2", "g2", "g7", "b7", "a1"]
 def make():
     if A.final and not getattr(make, "_applied", False):
         R.apply_final(R.J); make._applied = True      # the user's layout: 55 mm board in row 1 #0, row 2 #0 trimmed 15 mm (so board 4 --final already includes dy -15)
+    if A.b0mm and not getattr(make, "_b0", False):
+        make._b0 = True          # a board of A.b0mm square in board 0's spot (row 1 #0): same border, same near edge at the beam face, x centred on the same centre (apply_final's 55 mm edit with another size)
+        for b_ in R.J["boards"]:
+            if (b_["row"], b_["index"]) == (1, 0):
+                hw = 4 * A.b0mm + b_["border_mm"]
+                b_.update(square_mm=A.b0mm, y_far=round(b_["y_near"] - 2 * hw, 1), x_left=b_["centre_x"] - hw, x_right=b_["centre_x"] + hw)
     L, bd = R.rb.build(R.J, A.board)
+    if A.rollk:
+        L = L.with_(rail_roll_k=float(A.rollk))
     if DY:       # DY > 0: the board's playing area moves AWAY from the rail by DY mm (pan axis -> near edge grows by DY); DY < 0 toward it. The rail and arm stay; on the table it is the BOARD (or equivalently the beams) that moves along y.
         x, y, th = L.robots[0]                       # row 1 boards lie at y < the rail (arm moves +y to get away), row 2 boards at y > the rail
         L = L.with_(robots=((x, y + (DY if bd["row"] == 1 else -DY), th),))
@@ -60,6 +68,20 @@ def hop(w, L, mo, name, frm, to, tag):
     """pick where the pawn really is, place on `to`, upright check. Returns the record; never raises Fail."""
     rec = dict(tag=tag, board=A.board, dx=A.dx, dy=A.dy, frm=frm, to=to, d_pick_mm=dist(w, L, frm), d_place_mm=dist(w, L, to), commit=COMMIT)
     t0 = time.time()
+    rail = w.meta["robots"][0]["rail"]; ja = rail.get("roll_qadr")
+    roll = dict(peak_rad=0.0, tcp_shift_mm=0.0)
+    jid = w.m.joint("r0_roll").id if ja is not None else None
+    site = w.meta["robots"][0]["site"]
+
+    def _hook(srv):
+        """peak carriage roll about the rail axis, and the TCP shift it implies (roll x the TCP's lever arm from the roll axis, in y/z)"""
+        if ja is None:
+            return
+        r_ = abs(float(w.d.qpos[ja]))
+        roll["peak_rad"] = max(roll["peak_rad"], r_)
+        tcp, anc = w.d.site_xpos[site], w.d.xanchor[jid]
+        roll["tcp_shift_mm"] = max(roll["tcp_shift_mm"], r_ * float(np.hypot(tcp[1] - anc[1], tcp[2] - anc[2])) * 1000.0)
+    mo.srv.hooks.append(_hook)
     try:
         mo.pick(name, np.asarray(w.pos(name)[:2], float))
         mo.place(np.asarray(L.square_xy(to), float), where=("sq", to))
@@ -73,6 +95,11 @@ def hop(w, L, mo, name, frm, to, tag):
     except Fail as e:
         rec.update(clean=False, fail=[e.phase, str(e)[:230]], tilt=round(float(w.tilt_deg(name)), 1))
     rec["s"] = round(time.time() - t0)
+    if _hook in mo.srv.hooks:
+        mo.srv.hooks.remove(_hook)
+    rec["roll_peak_mrad"] = round(roll["peak_rad"] * 1000, 3); rec["tcp_roll_shift_peak_mm"] = round(roll["tcp_shift_mm"], 3)
+    if A.rollk:
+        rec["rail_roll_k"] = A.rollk
     print("SC", json.dumps(rec), flush=True)
     return rec
 
