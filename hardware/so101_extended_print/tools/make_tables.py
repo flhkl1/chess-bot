@@ -13,7 +13,7 @@ def row(k, pk):
     return mins(e["time"]), e["filament_g"] + 0, e["support_g"]
 def cell(e): return "does not fit" if "time" not in e else f"{e['time']}, {e['filament_g']:.0f} g ({e['support_g']:.0f})"
 groups = {"MUST PRINT (test + long links, follower only)": ["Gauge_0", "Gauge_tight_1", "Upper_arm_SO101_plus140_spring", "Under_arm_SO101_plus150", "Rotation_Pitch_SO101_springpost"],
-          "DEFAULT PRINT: wrist camera mount (#30)": ["wrist_hexnut_camera_mount"],
+          "OPTIONAL SPARE: wrist camera mount (#30; Jack's camera and bracket are reused)": ["wrist_hexnut_camera_mount"],
           "ALTERNATIVE: two-piece follower links (MK3S+ / small beds)": [k for k in meta if meta[k]["status"].startswith("ALTERN")],
           "SPARE stock parts (reuse the current arm instead)": [k for k in meta if meta[k]["status"].startswith("SPARE")],
           "APPENDIX, NOT NEEDED: overhead mounts (existing overhead camera is kept)": [k for k in meta if k.startswith("overhead_")]}
@@ -24,7 +24,7 @@ for g, keys in groups.items():
         tot.setdefault(g, {})[pk] = [sum(row(k, pk)[i] * int(str(meta[k]["qty"])[0]) for k in keys) for i in range(3)]
     for k in keys:
         m = meta[k]; a = est[k]["bambu_x1c"]; b = est[k]["prusa_mk3s"]
-        kind = ("NEW (replaces stock link)" if "plus125" in k else "test print" if k.startswith("Gauge") else "default add-on" if k.startswith("wrist") else "appendix, not needed" if k.startswith("overhead") else "stock, unchanged")
+        kind = ("NEW (replaces stock link)" if "plus125" in k else "test print" if k.startswith("Gauge") else "optional spare" if k.startswith("wrist") else "appendix, not needed" if k.startswith("overhead") else "stock, unchanged")
         lines.append(f"| {m['n']} | `{m['file']}`<br>{m['title']} | {m['qty']} | {kind} | {m['status'].split(' - ')[0].title()} | PLA | {cell(a)} | {cell(b)} |")
 lines += ["", "| Group | X1C time | X1C filament | MK3S+ time | MK3S+ filament |", "|---|---|---|---|---|"]
 for g in groups:
@@ -50,6 +50,6 @@ mt = tot["MUST PRINT (test + long links, follower only)"]
 (out/"captions/00_overview.txt").write_text(
  "Overview: everything to print for the long SO-101 follower, and what is optional.\n"
  f"Must print (2 fit gauges + 3 long-arm parts (follower only)): X1C {fmt(mt['bambu_x1c'][0])} and {mt['bambu_x1c'][1]:.0f} g of PLA; MK3S+ {fmt(mt['prusa_mk3s'][0])}.\n"
- "The wrist camera mount (#30) is a default print. Spare stock parts and the overhead mounts are not needed (existing overhead camera is kept).\n"
+ "The wrist camera mount (#30) is an optional spare only (the long arm reuses Jack's camera and bracket, `docs/PRINT_DAY_PROTOTYPE.md` 5b). Spare stock parts and the overhead mounts are not needed (existing overhead camera is kept).\n"
  "Estimates come from OrcaSlicer 2.5.1 and were not measured on the printers.\n")
 print("\n".join(lines))
