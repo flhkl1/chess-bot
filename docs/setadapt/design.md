@@ -51,3 +51,41 @@ Local dibs only (peak VRAM about 1-1.5 GB per job, sized from a measured first j
 
 ## Risks stated up front
 1. T1 is one set; do not generalise from it. 2. Same-camera T2 flatters template matching and nearest neighbour. 3. ICL trained on features of boards the trunk already saw can learn to ignore the support; the wrong-set control checks this. 4. Support labels of the user's marketing photos are drafted by me and may contain errors until confirmed.
+
+---
+
+# Addendum 2026-11-28: chesscog-style fine-tune arm (cb-nza0), pre-registered BEFORE any scored run
+
+Written and pushed before any scored run of this arm. Branch `setadapt-pairs`, PR #346. Owner: set-adapt agent.
+
+## What and why
+Wolflein & Arandjelovic 2021 (J. Imaging 7, 94, arXiv 2104.14963; MIT code github.com/georg-wolflein/chesscog) fine-tune their piece classifier on the TWO start-position photos of an unseen set and report 0.17% square error and 89% exact boards on 27 photos of that set. Their base was synthetic-only. Ours is a real-photo reader (`train13_B_full`), and the #290 methods only used frozen features, so this recipe is untested for us; I expect a smaller gain than theirs and will report whatever comes out. Not copied from chesscog: the synthetic base and the illegal-position check (user decision A: the reader stays prior-free; support photos are calibration data, not a prior). Piece colour stays relative: the reader's 13-class head and the colour-agnostic board-level colour step are untouched.
+
+## Arm
+- Support: the set's start-position photo(s) with their 64 labels. Real user pairs have two (one from each side). The existing benchmarks have ONE support photo per set (Fenit: the exact start; test videos: the board closest to the start), so the benchmark runs use 1 support photo, not 2. This is a deviation from chesscog and is stated in every table.
+- Model: the base reader (DINOv2-B trunk + 512-d head + 13-way classifier). Per set, restart from the base weights; the weights are never carried between sets.
+- Training, FIXED iterations, no validation, no checkpoint picking, no tuning of anything on any eval set: 100 iterations, 2 augmented views of the support board per iteration (64 square crops each, cross-entropy on all 64 labels of every view, label smoothing 0).
+  - Stage 1, iterations 1-40: head (512-d layer and classifier) at lr 1e-3, trunk frozen.
+  - Stage 2, iterations 41-100: head and the WHOLE trunk at lr 1e-4 (lr/10), AdamW, weight decay 1e-4, constant lr after a 5-iteration linear warm-up at the start of each stage. Full fine-tune, not LoRA (LoRA is NOT run).
+- Augmentation of the REAL support photo only (no synthetic content): shear of the board quad (x-shear uniform +-0.08 of the board height), scale uniform +-6%, translate uniform +-0.15 square in x and y, 0.012-square corner jitter, plus `data.photometric(strength 0.6)` colour jitter. Because the reader cuts the 64 squares from a fixed grid on the warped canvas, moving the quad corners moves/shears the pieces inside the grid, which is the intended effect.
+- Ablation: shear off (shear 0, everything else identical).
+
+## Controls (same queries, same metric, same boards)
+1. Base reader (the unadapted `squares13.pt`, calibrated posterior as in #290).
+2. Wrong-set support: the model fine-tuned on the NEXT other set's support, applied to this set's queries.
+3. Colour-swapped support: fine-tuned with white and black labels swapped in the support (relative colour is the thing a real support can teach). Scored against the TRUE labels (expected: much worse, proving the fit uses the support colour) and against swapped truth (diagnostic only).
+4. Shear-off ablation.
+
+## Benchmarks (existing ones first, unchanged corners = manifest ground truth)
+- T1 Fenit (1 set, exact start support): queries = a fixed random subset of 100 of the 298 other boards (seed 0), to bound the compute of 3 fits + 4 reads per set.
+- T2 near-start videos: the 12 videos with support within 8 squares of the start (as in report.md), queries = a fixed random subset of up to 40 other boards per video (seed 0).
+- NOT run in this arm: the T4 reference-board sets (support is not a start position), the 51-video "all" tier.
+- User pairs (later, after all labels are confirmed): set A start 1b with its queries, set D start 3 with its queries, cross-set control. Real two-photo supports where two exist.
+
+## Readouts
+- Method posteriors: (a) FT alone = argmax of the calibrated 13-way posterior of the fine-tuned model (the base calibration (T, class bias) is reused; ECE is therefore not claimed for this arm). (b) FT fused with base: log p_ft + log p_base, weight 1, no tuning. (c) FT fused with the #290 few-shot prototype posterior (tau and weight 1 fixed, tau from the existing params.json "few alone"): log p_ft + log p_few, no tuning.
+- Metrics, each with a 95% paired bootstrap CI of (method - base), clustering by set (T2, 12 sets) or by board (T1): per-square error %, pieces right % (type and colour right on occupied squares), exact-board rate %. Also the colour-only and type-only error counts and side flips.
+- Seeds: one fit seed per (set, variant) = 0. Seed variance is NOT measured (stated as a limit).
+
+## Claims allowed
+Only numbers measured on these held-out benchmark sets, with the CI. No accuracy figure for the user's sets until they are scored. Failure gallery: worst squares and worst boards per method, true vs predicted.
