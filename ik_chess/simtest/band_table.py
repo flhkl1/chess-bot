@@ -63,6 +63,7 @@ def row_stable(row):
     return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("rot_max_deg", 0.0) <= MAX_ROT_DEG for d in (row.get("diag") or {}).values())
 
 
+HOLD_MAX_ROT_DEG = 45.0          # a piece whose axis swung more than this in the jaws is not "held": no best effort at such a height (polyhaven knight 16 mm swung 91 deg and sank 1.4 mm into the board, test_board_penetration)
 BEST_EFFORT_MARGIN_MM = 1.0          # a best-effort height must not sit next to a cliff: the swept heights within this distance count against it (the same 1 mm margin a stable window must keep from its edges)
 
 
@@ -105,7 +106,7 @@ def _entry_from_rows(per_height, n_yaws, piece, where):
     if run is None:
         # no height meets the stability gates at every reachable heading: report the BEST EFFORT (never a pass): among heights where every reachable heading still holds the piece physically (grasp, carry, release,
         # neighbours undisturbed), the one with the smallest worst-case in-grasp tilt (then slip) over itself and its 1 mm neighbours. Flagged, with the numbers, so the sim keeps a measured height instead of the old magic one.
-        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"}]
+        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"} and p["rot_deg"] <= HOLD_MAX_ROT_DEG]
         if holds:
             k = best_effort_index(per_height, holds)
             ph = per_height[k]

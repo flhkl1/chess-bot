@@ -124,3 +124,13 @@ def test_refine_entry_folds_finer_rows_in_and_reselects():
     fine = dict(coarse, per_yaw={"150": [dict(offset_mm=0.0, height_mm=h, ok=True, dirs={}, diag={"a": dict(slip_mm=3.0, rot_max_deg=r)}) for h, r in ((12, 10.9), (13, 10.4))]})
     e2 = refine_entry(e, fine)
     assert [p["height_mm"] for p in e2["per_height"]] == [11, 12, 13, 14, 15] and e2["height_mm"] == 13.0
+
+
+def test_a_height_where_the_piece_swings_far_out_of_the_jaws_is_not_a_best_effort():
+    """Polyhaven knight 16 mm 'held' at the one reachable heading while the piece swung 91 deg (and pressed 1.4 mm into the board): not held, so no entry (the chooser's height stays)."""
+    from simtest.band_table import _entry_from_rows
+    rows = _rows([(12, "IIIoII", 105.2), (16, "IIIoII", 90.6), (20, "IIXooX", 97.3)])
+    e = _entry_from_rows(rows, 6, "p", "centre")
+    assert e["height_mm"] is None and e["flagged"]
+    rows[1]["rot_deg"] = 30.0
+    assert _entry_from_rows(rows, 6, "p", "centre")["height_mm"] == 16

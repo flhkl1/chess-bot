@@ -2784,7 +2784,7 @@
   },
   "knight": {
    "flagged": true,
-   "height_mm": 16.0,
+   "height_mm": null,
    "hi_mm": null,
    "limits": {
     "max_rot_deg": 5.0,
@@ -2935,9 +2935,7 @@
     }
    ],
    "piece": "w_N_0",
-   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 90.6 deg, slip 41.1 mm",
-   "sim_only_candidate": false,
-   "slope_flat": false,
+   "reason": "no swept height holds the piece at every reachable jaw heading",
    "stable": false,
    "swept_mm": [
     8.0,
