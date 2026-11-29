@@ -14,6 +14,6 @@ def _restore_planner_globals():
     """Twin() mutates ik_chess.arm.HOME_Q / LO / HI IN PLACE (the team's parking pose, narrowed planning limits). A stock-rig test module must not leak them into the next module (the long-arm session
     tests then started from the stock parking pose and were refused by the joint-range guard)."""
     from ik_chess import arm as A
-    saved = (A.HOME_Q.copy(), A.LO.copy(), A.HI.copy())
+    saved = (A.HOME_Q.copy(), A.LO.copy(), A.HI.copy(), A.HOME_FIXED)
     yield
-    A.HOME_Q[:], A.LO[:], A.HI[:] = saved
+    A.HOME_Q[:], A.LO[:], A.HI[:], A.HOME_FIXED = saved
