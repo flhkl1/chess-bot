@@ -94,3 +94,33 @@ def test_without_a_stable_height_the_best_effort_is_flagged_never_a_pass():
 def test_a_measured_set_name_with_a_hash_maps_to_the_measured_table_section():
     from ik_chess.grasp_height import table_key
     assert table_key("measured_36b2d027", 0.3) == "measured" and table_key("measured_36b2d027", 0.8) == "measured@mu0.8" and table_key("kripner", 0.3) == "kripner"
+
+
+def _rows(spec):
+    """spec: [(height, headings, rot)] -> per_height rows."""
+    return [dict(height_mm=h, clean=False, headings=c, slip_mm=3.0, rot_deg=r) for h, c, r in spec]
+
+
+def test_a_best_effort_height_is_never_next_to_a_height_that_drops_the_piece():
+    """#217 / test_twin: the lone best tilt (14 mm, 10 deg) sat one millimetre below 15 mm, a cliff in the extended-arm twin; the neighbours within 1 mm must count."""
+    from simtest.band_table import best_effort_index
+    rows = _rows([(11, "IIoooo", 12.3), (12, "IIoooo", 11.0), (13, "IIoooo", 10.5), (14, "IIoooo", 10.2), (15, "IIooXo", 22.1)])
+    holds = [k for k, p in enumerate(rows) if "X" not in p["headings"]]
+    assert rows[best_effort_index(rows, holds)]["height_mm"] != 14          # 14 has the best own tilt but its 15 mm neighbour fails
+    assert rows[best_effort_index(rows, holds)]["height_mm"] == 13
+
+
+def test_a_best_effort_height_ranks_by_its_worst_neighbour_within_one_mm():
+    from simtest.band_table import best_effort_index
+    rows = _rows([(11, "IIoooo", 12.3), (14, "IIoooo", 10.2), (15, "IIoooo", 22.1)])          # 15 holds but tilts 22 deg: 14 is penalised by it, 11 (no neighbour within 1 mm) wins
+    assert rows[best_effort_index(rows, [0, 1, 2])]["height_mm"] == 11
+
+
+def test_refine_entry_folds_finer_rows_in_and_reselects():
+    from simtest.band_table import refine_entry
+    coarse = dict(per_yaw={"150": [dict(offset_mm=0.0, height_mm=h, ok=True, dirs={}, diag={"a": dict(slip_mm=3.0, rot_max_deg=r)}) for h, r in ((11, 12.3), (14, 10.2), (15, 22.1))]}, set="s", type="pawn", piece="p", where="centre")
+    e = entry_from_result(coarse)
+    assert e["height_mm"] == 11.0
+    fine = dict(coarse, per_yaw={"150": [dict(offset_mm=0.0, height_mm=h, ok=True, dirs={}, diag={"a": dict(slip_mm=3.0, rot_max_deg=r)}) for h, r in ((12, 10.9), (13, 10.4))]})
+    e2 = refine_entry(e, fine)
+    assert [p["height_mm"] for p in e2["per_height"]] == [11, 12, 13, 14, 15] and e2["height_mm"] == 13.0

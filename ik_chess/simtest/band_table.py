@@ -63,6 +63,22 @@ def row_stable(row):
     return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("rot_max_deg", 0.0) <= MAX_ROT_DEG for d in (row.get("diag") or {}).values())
 
 
+BEST_EFFORT_MARGIN_MM = 1.0          # a best-effort height must not sit next to a cliff: the swept heights within this distance count against it (the same 1 mm margin a stable window must keep from its edges)
+
+
+def best_effort_index(per_height, holds, margin_mm=BEST_EFFORT_MARGIN_MM):
+    """Index (into per_height) of the best-effort height among `holds`: the smallest WORST-CASE in-grasp tilt (then slip) over the height and every swept height within margin_mm of it; a neighbour that drops the
+    piece at some heading (an X) makes the height unusable while any other height has none. Before this a lone best number won even one millimetre below a cliff (kripner and polyhaven pawn 14 mm, next to 15 mm with 22 deg and
+    26 mm slip): the extended-arm twin missed the pawn at 14 mm (#217, test_twin)."""
+    def score(k):
+        h = per_height[k]["height_mm"]
+        nb = [p for p in per_height if abs(p["height_mm"] - h) <= margin_mm + 1e-9]
+        if any("X" in p["headings"] for p in nb):
+            return (1, 0.0, 0.0)
+        return (0, max(p["rot_deg"] for p in nb), max(p["slip_mm"] for p in nb))
+    return min(holds, key=score)
+
+
 def entry_from_result(res):
     """One band.py result dict -> table entry (or a 'no band' entry)."""
     yaws = list(res["per_yaw"])
@@ -77,25 +93,43 @@ def entry_from_result(res):
         cells = "".join("I" if res["per_yaw"][y][k].get("infeasible") else ("o" if res["per_yaw"][y][k]["ok"] else "X") for y in yaws)          # per heading: o clean, X failed, I no reachable pose
         per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), headings=cells, slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), place_err_mm=max([d.get("place_err_mm") or 0.0 for d in ds] + [0.0]), place_err_mean_mm=(round(sum(d.get("place_err_mm") for d in ds if d.get("place_err_mm") is not None) / max(1, sum(1 for d in ds if d.get("place_err_mm") is not None)), 1)), spin_deg=max([d.get("spin_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
                                neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
+    return _entry_from_rows(per_height, len(yaws), res.get("piece"), res.get("where"))
+
+
+def _entry_from_rows(per_height, n_yaws, piece, where):
+    """The entry (window, or best effort, or none) from the per-height rows alone, so a later sweep of more heights can be folded in (refine_entry) without the raw results."""
+    heights = [p["height_mm"] for p in per_height]
+    ok = [bool(p["clean"]) for p in per_height]
+    common = dict(n_yaws=n_yaws, piece=piece, where=where, swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
     run = widest_run(heights, ok)
     if run is None:
         # no height meets the stability gates at every reachable heading: report the BEST EFFORT (never a pass): among heights where every reachable heading still holds the piece physically (grasp, carry, release,
-        # neighbours undisturbed), the one with the smallest worst-case in-grasp tilt (then slip). Flagged, with the numbers, so the sim keeps a measured height instead of the old magic one.
-        holds = [k for k in range(n) if all((res["per_yaw"][y][k]["ok"] or res["per_yaw"][y][k].get("infeasible")) for y in yaws) and any(not res["per_yaw"][y][k].get("infeasible") for y in yaws)]
+        # neighbours undisturbed), the one with the smallest worst-case in-grasp tilt (then slip) over itself and its 1 mm neighbours. Flagged, with the numbers, so the sim keeps a measured height instead of the old magic one.
+        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"}]
         if holds:
-            k = min(holds, key=lambda k: (per_height[k]["rot_deg"], per_height[k]["slip_mm"]))
+            k = best_effort_index(per_height, holds)
             ph = per_height[k]
             return dict(height_mm=round(heights[k], 2), lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, stable=False,
                         reason=f"no height meets the gates (in-grasp tilt <= {MAX_ROT_DEG} deg, slip <= {MAX_SLIP_MM} mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt {ph['rot_deg']:.1f} deg, slip {ph['slip_mm']:.1f} mm",
-                        n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"), swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
-        return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, stable=False, reason="no swept height holds the piece at every reachable jaw heading", n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
-                    swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
+                        **common)
+        return dict(height_mm=None, lo_mm=None, hi_mm=None, width_mm=0.0, flagged=True, stable=False, reason="no swept height holds the piece at every reachable jaw heading", **common)
     lo, hi = run
     centre = 0.5 * (lo + hi)
     flagged = bool((hi - lo) < MIN_BAND_MM)
     reason = f"measured window {hi - lo:.1f} mm wide (< {MIN_BAND_MM} mm): piece too thin / jaw wedges; chosen = its centre" if flagged else ""
-    return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, stable=True, reason=reason, n_yaws=len(yaws), piece=res.get("piece"), where=res.get("where"),
-                swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
+    return dict(height_mm=round(centre, 2), lo_mm=round(lo, 2), hi_mm=round(hi, 2), width_mm=round(hi - lo, 2), flagged=flagged, stable=True, reason=reason, **common)
+
+
+def refine_entry(entry, res):
+    """Fold a finer sweep (band.py result at more TCP heights of the same set, type and position) into an existing entry: its rows are pooled with the entry's per-height rows (a repeated height keeps the PESSIMISTIC
+    row: a failed heading or the larger tilt), then the window or best effort is chosen again from the pooled rows."""
+    new = entry_from_result(res)["per_height"]
+    pooled = {p["height_mm"]: p for p in entry["per_height"]}
+    for p in new:
+        old = pooled.get(p["height_mm"])
+        pooled[p["height_mm"]] = p if old is None or ("X" in p["headings"], p["rot_deg"]) >= ("X" in old["headings"], old["rot_deg"]) else old
+    rows = [pooled[h] for h in sorted(pooled)]
+    return _entry_from_rows(rows, entry["n_yaws"], entry.get("piece"), entry.get("where"))
 
 
 def merge_results(results):
@@ -148,6 +182,8 @@ def table_key(pset, mu):
 
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
+    if a and a[0] in ("--refine", "--reselect"):
+        return _refine_main(a)
     out = Path(a[0])
     table = json.loads(out.read_text()) if out.exists() else {}
     groups = {}
@@ -157,11 +193,7 @@ def main(argv=None):
     for rs in groups.values():
         res = merge_results(rs) if len(rs) > 1 else rs[0]
         e = entry_from_result(res)
-        if e["height_mm"] is not None:
-            e["slope_flat"] = slope_flat(res["set"], res["type"], e["height_mm"])
-            e["sim_only_candidate"] = needs_real_check(res["set"], res["type"], e["height_mm"])
-            if e["sim_only_candidate"]:
-                e["needs_robot"] = "pad on the crown/ball head: needs a real-piece check by the user before any real-arm use (docs/NOV21.md lesson 17)"
+        _annotate(e, res["set"], res["type"])
         key = table_key(res["set"], res.get("mu"))
         cur = table.setdefault(key, {}).get(res["type"])
         if cur is not None and cur.get("height_mm") is not None and e["height_mm"] is not None and (cur["width_mm"] or 0) <= (e["width_mm"] or 0):
@@ -171,6 +203,34 @@ def main(argv=None):
     out.write_text(json.dumps(table, indent=1, sort_keys=True))
     secs = {k: v for k, v in table.items() if not k.startswith("_")}
     print(f"{out}: {sum(len(v) for v in secs.values())} entries, {sum(1 for v in secs.values() for e in v.values() if e['flagged'])} flagged")
+
+
+def _refine_main(a):
+    """--refine OUT.json result.json ...: fold finer sweeps into the existing entries (refine_entry); --reselect OUT.json: choose every entry again from its stored per-height rows (after a change of the selection rule)."""
+    out = Path(a[1])
+    table = json.loads(out.read_text())
+    for f in ([] if a[0] == "--reselect" else a[2:]):
+        r = json.loads(Path(f).read_text())
+        sec = table[table_key(r["set"], r.get("mu"))]
+        sec[r["type"]] = _annotate(refine_entry(sec[r["type"]], r), r["set"], r["type"])
+    if a[0] == "--reselect":
+        for k, sec in table.items():
+            for typ in ([] if k.startswith("_") else sec):
+                e = sec[typ]
+                sec[typ] = _annotate(_entry_from_rows(e["per_height"], e["n_yaws"], e.get("piece"), e.get("where")), k.split("@")[0], typ)
+    table["_definitions"] = DEFINITIONS
+    out.write_text(json.dumps(table, indent=1, sort_keys=True))
+    print(f"{out}: refined")
+
+
+def _annotate(e, pset, typ):
+    """slope_flat, sim_only_candidate and needs_robot of an entry with a height (they depend on the height)."""
+    if e["height_mm"] is not None:
+        e["slope_flat"] = slope_flat(pset, typ, e["height_mm"])
+        e["sim_only_candidate"] = needs_real_check(pset, typ, e["height_mm"])
+        if e["sim_only_candidate"]:
+            e["needs_robot"] = "pad on the crown/ball head: needs a real-piece check by the user before any real-arm use (docs/NOV21.md lesson 17)"
+    return e
 
 
 if __name__ == "__main__":
