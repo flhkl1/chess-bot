@@ -78,6 +78,12 @@ if MODE == "walk" and VARIANT:
             except Exception as e_:
                 diff[k_] = ("cmp-err " + str(e_)[:40],)
         print("HD", json.dumps(dict(skills_attrs_differing=diff)), flush=True)
+    for k_ in [v for v in VARIANT if v.startswith("clr_")]:       # reset ONE stale Skills attribute to its fresh value: clr_rel clr_placed clr_focus clr_est clr_kind
+        if k_ == "clr_rel": mo.rel = None
+        if k_ == "clr_placed": mo._placed = None
+        if k_ == "clr_focus": mo.focus = None
+        if k_ == "clr_est": mo.est_xy = None
+        if k_ == "clr_kind": mo._kind = "move"
     if "skills" in VARIANT:
         mo = Skills(w, 0, log=lambda *a: logs.append(" ".join(str(x) for x in a))); mo.station_dx = DX; mo.clear_search = True
     print("HD", json.dumps(dict(variant=VARIANT)), flush=True)

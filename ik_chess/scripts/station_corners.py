@@ -22,7 +22,7 @@ TILT_MAX, ERR_MAX = 3.0, 5.0
 ap = argparse.ArgumentParser()
 ap.add_argument("board", type=int); ap.add_argument("dx", type=float, nargs="?", default=-170.0); ap.add_argument("dy", type=float, nargs="?", default=0.0)
 ap.add_argument("--strict", action="store_true"); ap.add_argument("--mode", default="both", choices=["loop", "probe", "both"])
-ap.add_argument("--clear-search", default="1")
+ap.add_argument("--clear-search", default="1"); ap.add_argument("--no-home", dest="home", action="store_false")
 A = ap.parse_args()
 DX, DY = A.dx / 1000.0, A.dy / 1000.0
 COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -62,9 +62,12 @@ def hop(w, L, mo, name, frm, to, tag):
         mo.pick(name, np.asarray(w.pos(name)[:2], float))
         mo.place(np.asarray(L.square_xy(to), float), where=("sq", to))
         mo.srv.wait(0.5)
-        rec["err_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), 1)
+        rec["err_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), 1)      # measured BEFORE the retreat home
         rec["tilt"] = round(float(w.tilt_deg(name)), 1)
-        rec["clean"] = bool(rec["err_mm"] < ERR_MAX and rec["tilt"] < TILT_MAX)
+        if A.home:
+            mo.go_home()          # what Player does after every move (player.py); the old station_sweep did not
+        rec["err_after_home_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), 1); rec["tilt_after_home"] = round(float(w.tilt_deg(name)), 1)
+        rec["clean"] = bool(max(rec["err_mm"], rec["err_after_home_mm"]) < ERR_MAX and max(rec["tilt"], rec["tilt_after_home"]) < TILT_MAX)
     except Fail as e:
         rec.update(clean=False, fail=[e.phase, str(e)[:230]], tilt=round(float(w.tilt_deg(name)), 1))
     rec["s"] = round(time.time() - t0)
