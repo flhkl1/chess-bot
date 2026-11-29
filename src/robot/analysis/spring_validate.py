@@ -54,6 +54,9 @@ def anchors():
 
 def model(spring=True, payload=0.06, probe=False):
     root = base_xml(); S, a_loc, b_loc = anchors()
+    if payload > 0:                                   # the FOLLOWER (a leader has no payload and no camera): its wrist camera, pla_masses.distal_point_masses
+        import pla_masses
+        pla_masses.add_distal_point_masses(root)
     for b in root.iter("body"):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TCP_IN_GRIPPER)
