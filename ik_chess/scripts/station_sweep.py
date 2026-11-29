@@ -18,7 +18,7 @@ FINAL = "final" in sys.argv
 if FINAL:
     R.apply_final(J)           # the final layout: 55 mm board in row 1 #0, row 2 #0 trimmed 15 mm
 bi = int(sys.argv[1]); DX = float(sys.argv[2]) / 1000.0 if len(sys.argv) > 2 and sys.argv[2] != "smoke" else -0.170
-SMOKE = "smoke" in sys.argv
+SMOKE = "smoke" in sys.argv       # `noexec`: plan sweep of the start position only (refusal reasons, SWROWS)
 MID = "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 9"
 SQS = [f + r for f in "abcdefgh" for r in "12345678"]
 if SMOKE:
@@ -63,13 +63,22 @@ def plan_sweep(label, fen):
         try:
             plan = mo.plan_descent(name, xy, seed, mo.z_top)
         except Fail as e:
-            plan = None
+            plan = None; why = [e.phase, str(e)[:200]]
         r = dict(sq=sq, dist_mm=round(float(np.linalg.norm(xy - pan)) * 1000), s=round(time.time() - t0, 1))
         if plan is None:
-            r["refused"] = True
+            r["refused"] = True; r["why"] = why        # #345: the reason per refused square (UNREACHABLE_FROM_STATION vs clearance vs ...)
         else:
             q = np.asarray(plan["qs"][-1], float)[:5]
             tau = tm.tau(q, np.zeros(5), np.zeros(5)) if tm is not None else np.zeros(5)
+            if plan.get("blocked"):
+                r["why"] = ["blocked", str(plan.get("why", plan.get("reason", "")))[:200]]
+            if plan.get("blocked"):        # #345: WHO is within the clearance (the blocking geoms), at the worst sample of the descent path
+                worst = (9.0, None)
+                for q6 in Skills.densify(mo.with_g(plan["qs"], plan["g_open"]), 0.05):
+                    dd, who = mo.cl.min_dist(q6, ignore=(name,), detail=True)
+                    if dd < worst[0]:
+                        worst = (dd, who)
+                r["worst_mm"] = round(worst[0] * 1000, 2); r["worst_geoms"] = [str(x) for x in worst[1]] if worst[1] else None
             r.update(refused=bool(plan.get("blocked")), tilt=float(plan["tilt"]), nb_mm=round(float(plan.get("nb", plan.get("clear", 0.0))) * 1000, 1),
                      pan_deg=round(float(np.degrees(q[0])), 1), elbow_Nm=round(float(abs(tau[2])), 2), lift_Nm=round(float(abs(tau[1])), 2))
         rows.append(r)
@@ -128,6 +137,9 @@ def exec_sweep():
 
 
 if __name__ == "__main__":
+    # exit status: any exception propagates (non-zero, traceback on stderr); run it through a pipe ONLY with `set -o pipefail` and keep the full log (#345: a grep pipe hid NameErrors behind exit 0)
+    print("SWCOMMIT", __import__("subprocess").run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip(), flush=True)
     plan_sweep("start", chess.STARTING_FEN)
-    plan_sweep("middlegame", MID)
-    exec_sweep()
+    if "noexec" not in sys.argv:
+        plan_sweep("middlegame", MID)
+        exec_sweep()
