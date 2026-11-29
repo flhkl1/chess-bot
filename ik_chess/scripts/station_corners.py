@@ -1,7 +1,7 @@
 """EXECUTED four-corner hop test for the fixed-station layout (#345, PR #315). The gate for any layout claim ("the arm reaches the whole board from the station"): kinematic heat maps and planner
 acceptance were too optimistic at the far corners (#345), so a claim must come from hops that are executed with servo dynamics and contacts.
 
-One B-wood board, long arm, carriage fixed at dx from the board centre, board shifted DY mm along world +y relative to the arm (the board-to-rail distance; 0 = the layout's own).
+One B-wood board, long arm, carriage fixed at dx from the board centre, board shifted DY mm AWAY from the rail (negative = toward it; 0 = the layout's own).
   loop : ONE world, one pawn walks a1 -> h1 -> h8 -> a8 -> a1 -> inward-neighbour squares. Every hop is pick (the pawn where it REALLY is), place, UPRIGHT CHECK, and the next hop re-picks it.
          The loop stops at the first unclean hop (the world is never reset: carried state is under test).
   probe: a NEW world per square of ranks 1 and 8: pawn on the square, hop 2 ranks inward and back (pick, place, upright check, re-pick, place). 'farthest_clean_radius' = largest r with every probed square within r clean.
@@ -22,7 +22,7 @@ TILT_MAX, ERR_MAX = 3.0, 5.0
 ap = argparse.ArgumentParser()
 ap.add_argument("board", type=int); ap.add_argument("dx", type=float, nargs="?", default=-170.0); ap.add_argument("dy", type=float, nargs="?", default=0.0)
 ap.add_argument("--strict", action="store_true"); ap.add_argument("--mode", default="both", choices=["loop", "probe", "both"])
-ap.add_argument("--clear-search", default="1"); ap.add_argument("--no-home", dest="home", action="store_false")
+ap.add_argument("--clear-search", default="1"); ap.add_argument("--squares", default="a1,b1,c1,d1,e1,f1,g1,h1,a8,b8,c8,d8,e8,f8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
 A = ap.parse_args()
 DX, DY = A.dx / 1000.0, A.dy / 1000.0
 COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -31,9 +31,9 @@ LOOP = ["h1", "h8", "a8", "a1", "b2", "g2", "g7", "b7", "a1"]
 
 def make():
     L, bd = R.rb.build(R.J, A.board)
-    if DY:       # the board DY further along world +y relative to the arm == the arm DY toward -y relative to the board (the rail goes with the arm; the clock is not used by pick/place)
-        x, y, th = L.robots[0]
-        L = L.with_(robots=((x, y - DY, th),))
+    if DY:       # DY > 0: the board's playing area moves AWAY from the rail by DY mm (pan axis -> near edge grows by DY); DY < 0 toward it. The rail and arm stay; on the table it is the BOARD (or equivalently the beams) that moves along y.
+        x, y, th = L.robots[0]                       # row 1 boards lie at y < the rail (arm moves +y to get away), row 2 boards at y > the rail
+        L = L.with_(robots=((x, y + (DY if bd["row"] == 1 else -DY), th),))
     w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
     return w, L, bd
 
@@ -92,9 +92,9 @@ def loop_mode():
 def probe_mode():
     """a NEW world per square of ranks 1 and 8: pawn on the square -> 2 ranks inward (pick + place) -> back on the square (re-pick + place). No carried state between squares."""
     recs = []
-    for r_ in "18":
-        for f in "abcdefgh":
-            c = f + r_; inner = f + ("3" if r_ == "1" else "6")
+    for c in A.squares.split(","):
+        if True:
+            r_ = c[1]; inner = c[0] + ("3" if r_ == "1" else "6")
             w, L, bd, mo, name = start(c)
             r1 = hop(w, L, mo, name, c, inner, "probe_out"); recs.append(r1)
             if r1["clean"]:
