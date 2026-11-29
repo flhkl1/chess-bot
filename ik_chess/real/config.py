@@ -48,6 +48,7 @@ class Config:
     track_time_s: float = 0.6
     joint_speed_dps: tuple = ()            # 5 per-joint speed caps in deg/s (0 = none), from the speeds the team MEASURED the real joints to follow; () = off (NOT validated: any speed above these is untested on the arm)
     sag_gain_rad_per_nm: tuple = ()        # sag pre-compensation (#141/#142): command = planned + gain * gravity torque at the planned pose, 5 joints; () = off. Fitted on runs/20261121_134027 (scripts/nov21_sag_fit.py)
+    sag_fit_camera_kg: float = 0.0         # wrist-camera mass (kg) of the gravity-torque model the sag gains were fitted against (#314). 0 = the fit model has no camera: the held-out hover run is predicted to 1.3 mm at 0 g, 2.0 mm at about 19 g and 2.6 mm at the twin's 35 g estimate (docs/SAG_CAMERA_MASS.md). Refit the gains (scripts/nov21_sag_fit.py) if you change it
     sag_mode: str = "height"               # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     timing: str = "off"                    # "topp": per-segment time-optimal timing under the real limits (real/timing.py, #147); "off": the planner's plan, slowed as a whole by retime(). Default OFF until validated.

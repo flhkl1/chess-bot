@@ -39,4 +39,4 @@ def test_shard_mem_file_matches_the_measured_peaks():
 
 def test_the_gate_checkout_contains_the_files_the_fast_tier_needs():
     """tests/test_act_grasp.py reads docs/act_teleop/episode_schedule.csv; the gate's sparse checkout did not include docs/, so the gate would have failed on a clean checkout (it only passed where the file happened to exist)."""
-    assert "docs/act_teleop" in LF.SPARSE, LF.SPARSE
+    assert "/docs/act_teleop/" in LF.SPARSE, LF.SPARSE

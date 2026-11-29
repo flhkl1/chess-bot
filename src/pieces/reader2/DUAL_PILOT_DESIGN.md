@@ -1,0 +1,26 @@
+# Dual architecture pilot: colour-blind TYPE model + board-level COLOUR step (design, written BEFORE any run; percep-model, 2026-11-24)
+
+**Question (user):** can the reader separate light/dark identification from piece type? Today's heads already decide colour at board level (2-means on embeddings, v1c, v2), but the type head itself was never made colour-blind: its features still carry the colour of the training sets.
+
+## 1. TYPE model (7 classes: empty, P, N, B, R, Q, K)
+- Same trunk, crops and recipe as the 13-class local control (DINOv2-B, upright per-square crop, 8 boards x 24 squares per step, layer-wise LR decay 0.85, bf16, 3 epochs, same seed); only the label space (7, colour merged) and an extra training-only augmentation differ.
+- **Independent per-crop colour randomisation** on the GPU crops (each crop gets its own draw; nothing is shared within a board): hue rotation in YIQ (uniform 0-360 deg), light<->dark inversion of the luminance channel (p = 0.3), greyscale (p = 0.25), chroma scale (0.3-2.0), brightness/contrast jitter. On top of the existing photometric augmentation of the real photo (user-approved). Inference: none.
+- Control for the comparison: the 13-class local B (12,109 repo-local training boards, photometric aug ON; held-out numbers already measured: Fenit exact 34.4%, human-45 held-out 4/28, ChessQ-30 23.3%) and the same model's type errors with colour merged.
+
+## 2. COLOUR step (board level, sees all pieces; no network colour)
+- Inputs per occupied square: the TYPE model's types, the piece's robust Lab colour (colour_v1.descriptors), the square. Decision = colour v2 (set transformer; the final checkpoint and the early snapshot are both tried) behind explicit **undecided -> probe** (never a confident guess). For scoring only, an undecided piece takes WHITE iff its L* is above the board's mean dark-square L* (a stated fallback, reported as a separate 'undecided' count).
+- No colour-count, king-count or legality prior (the kings are not used as anchors).
+
+## 3. Selection and held-out (the v2 lesson: video-frame validation picked a worse model)
+- Selection (epoch, colour-step variant) ONLY on a SET-LEVEL set of real boards: the human-45 FIT half (17 boards, 16 distinct looks), by exact boards then side flips; never on video frames, Fenit, ChessQ, Kripner or the human-45 held-out half. The fit half is tiny and noisy: stated, not hidden.
+- Final numbers once, on: human-45 held-out (28 boards), Fenit (299), ChessQ-30, Yunker/ChessFlow test frames, Kripner, with board counts and paired comparisons against the control.
+
+## 4. Pre-registered decision rule
+Adopt (propose as an option, not the default) only if, versus the control: (a) type errors (colour ignored) are not worse on human-45 held-out and Fenit; (b) side flips on Fenit's flipped boards fall; (c) no source loses more than 2 points of exact boards; (d) the undecided fraction is reported. Otherwise: keep off, report why.
+
+## 5. Pilot and cost
+- Pilot: the same 12,109 local boards, 3 epochs, local GPU through dibs (the control took 1 h 54 m at 147 crops/s, 4 GB RAM / 4 GB VRAM). Measure s/step, VRAM, wall time; then estimate (not run) the full 26,445-board run: local about 3.8 h (as the old local B run), Colab A100 about 0.5 h for B. No Colab run before main and the user agree.
+
+## 6. RESULT (2026-11-25; numbers in results/pieces/reader2/dual_pilot_report.json; one seed, GT corners)
+Pilot: 12,109 local boards, 3 epochs, selected on the 14 trainable human-45 fit boards (type accuracy 0.913 / 0.916 / 0.916 for epochs 1-3). Colour step: colour v2 behind the pre-registered undecided rule. Pre-registered selection on the human-45 FIT half (17 boards): exact boards tie (2 and 2), side flips decide: the early v2 SNAPSHOT (3 flips vs 9) is the selected colour step. Squares with the wrong TYPE (colour ignored, occupancy errors included), dual vs the 13-class control (same data, same recipe): human-45 held-out 28 boards (656 occupied squares) 222 vs 234 (-5%; CC 76 vs 81, LaCrosse 99 vs 108, LeRobot 47 vs 45); human-45 fit 84 vs 78; Fenit (299) 598 vs 495 (+21%: P>B 207 vs 169, empty>P 84 vs 25); ChessQ-30 108 vs 90. Side flips (selected snapshot) dual vs control: Fenit 111 vs 390 (the orange set largely fixed), human-45 held-out 15 vs 5, ChessQ 13 vs 0. Exact boards: Fenit 59 vs 104, ChessQ 2 vs 7, human-45 held-out 2 vs 2, Kripner 2 vs 10. Undecided pieces (selected): held-out 34 of 664, Fenit 202 of 4,173.
+**Decision rule (section 4): NOT met.** (a) type errors are worse on Fenit (598 vs 495) although 5% better on the human-45 held-out half (within noise, 28 boards); (b) Fenit side flips fall (met); (c) Fenit loses 15 points of exact boards and ChessQ 17 (fails the 2-point limit); (d) reported. Colour randomisation did NOT improve unseen-set TYPE accuracy; the colour step fixes the orange Fenit set but adds flips on the human photos (15 vs 5). Verdict: keep OFF. Cost if it were pursued: pilot measured 4.1 GB VRAM, 3.1 GB RAM, about 2.1 h for 3 epochs of 12k boards on the local 4060; full 26,445 boards about 4-4.5 h local (control: 3.76 h for the 13-class), Colab A100 estimated about 0.5-0.6 h for DINOv2-B (about 6-8 units; ESTIMATE, scaled from the measured L run of 1.52 h), not recommended.
