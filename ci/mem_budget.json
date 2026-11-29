@@ -618,5 +618,13 @@
  "ik_chess/tests/test_low_carry_relative_gate_sim.py": {
   "mem": "3.3G",
   "est": "45m"
+ },
+ "ik_chess/tests/test_low_carry_never_closer.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_relative_gate.py": {
+  "mem": "512M",
+  "est": "2m"
  }
 }
