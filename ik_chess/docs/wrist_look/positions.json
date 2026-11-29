@@ -1,0 +1,11 @@
+{
+ "_comment": "Known positions for the wrist-look capture (docs/REAL_CHECK_WRIST_LOOK.md). White at the bottom, FEN piece placement. Any position is allowed: these are chosen to put the reader's measured confusions (pawn read as bishop, queen/king/bishop mix-ups, white next to black) side by side. Piece counts stay inside one set (1 king, 1 queen, 2 rooks, 2 bishops, 2 knights, 8 pawns per colour).",
+ "positions": [
+  {"name": "italian_open", "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R",
+   "why": "legal Italian-game position, 32 pieces: the ordinary case, every piece type of both colours on the board, bishops on open diagonals"},
+  {"name": "crowded_mixed", "fen": "2kr3r/ppq1bppp/2n1bn2/3pp3/3PP3/2NBBN2/PPQ2PPP/2KR3R",
+   "why": "30 pieces; both bishops, both knights, both queens and both kings within two squares of each other, a white and a black piece on almost every neighbouring pair: the uncertain-square case (type and colour mix-ups)"},
+  {"name": "tall_endgame", "fen": "6k1/5ppp/8/3q4/3Q4/8/5PPP/3R2K1",
+   "why": "11 pieces with the tallest ones (queens, kings, rook) in the open: checks a close look at a lone tall piece and at queen against king"}
+ ]
+}
