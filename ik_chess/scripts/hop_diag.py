@@ -127,6 +127,13 @@ try:
     res["ok"] = True
 except Fail as e:
     res["ok"] = False; res["fail"] = [e.phase, str(e)[:200]]
+    if os.environ.get("HD_RETRY") == "1":      # coordinator's test (#345): after the FAILED hop rebuild ONLY Skills (same world, same arm pose), go_home, retry the same hop
+        res["first_fail"] = res.pop("fail")
+        mo = Skills(w, 0, log=lambda *a: logs.append(" ".join(str(x) for x in a))); mo.station_dx = DX; mo.clear_search = True
+        try:
+            mo.go_home(); hop(TO); res["ok"] = True; res["retry"] = "ok"
+        except Fail as e2:
+            res["retry"] = ["fail", e2.phase, str(e2)[:160]]
 mo.srv.hooks.remove(hook)
 # let the piece settle and take the final reading
 mo.srv.wait(0.5)

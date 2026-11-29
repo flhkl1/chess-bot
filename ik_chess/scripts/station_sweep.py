@@ -23,6 +23,8 @@ MID = "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 9"
 SQS = [f + r for f in "abcdefgh" for r in "12345678"]
 if SMOKE:
     SQS = ["a1", "e4", "h8", "d8"]
+if os.environ.get("SW_SQS"):
+    SQS = os.environ["SW_SQS"].split(",")          # plan only these squares (e.g. the knight squares, #357 check)
 PAN_LO, PAN_HI = -114.9, 119.9
 
 
