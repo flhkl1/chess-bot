@@ -1,7 +1,8 @@
 """Resting (parking) pose of the arms: evaluation of a pose pair against hard constraints and costs.
 
 Hard constraints (all must hold with BOTH robots parked):
-  * zero occlusion of the board + border + piece volume in the overhead (and diagonal) camera  (imaging.BorderOcclusion)
+  * (WAIVED by the user, 2026-11-23: a resting arm may hide the camera's view of the board; the occlusion is still MEASURED and reported, and fails a pose only with evaluate(..., view_required=True))
+    zero occlusion of the board + border + piece volume in the overhead (and diagonal) camera  (imaging.BorderOcclusion)
   * joint limits (lift >= -58 deg: the spring post), no self-collision, >= CLEAR_MIN from board, pieces, clock, trays, the other robot,
     and the camera stand (pole + lens, modelled here: the stand is not in the MJCF scene)
   * power-loss safe: with the actuators off (limp servos), the spring tendon, joint damping and friction, the arm settles without
@@ -369,8 +370,8 @@ def _dump(m):
 
 
 # ---------------------------------------------------------------- one-call evaluation --------------------------------------------
-def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None):
-    """Evaluate a pose pair. -> dict with per-robot metrics and the hard-constraint verdict."""
+def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None, view_required=False):
+    """Evaluate a pose pair. -> dict with per-robot metrics and the hard-constraint verdict. view_required=False (default since the 2026-11-23 user rule): occlusion of the cameras is reported, not a failure."""
     set_poses(w, qs)
     out = dict(label=label, q=[np.asarray(q).tolist() for q in qs], robots=[], ok=True, fails=[])
     occl = occ.measure(solo) if solo is not None else occ.measure()
@@ -398,7 +399,7 @@ def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None
             out["fails"].append(f"r{k} stand {r['stand']*1000:.0f} mm")
         if not r["lift_ok"]:
             out["fails"].append(f"r{k} lift below soft limit")
-    if occl["hidden_points"] > 0:
+    if view_required and occl["hidden_points"] > 0:
         out["fails"].append(f"occluded {occl['hidden_points']} pts")
     if limp:
         out["limp"] = {f: limp_sim(w, qs, spring, geo, friction=f) for f in (0.0, 1.0)}
