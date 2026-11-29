@@ -379,7 +379,7 @@ def run_game(a):
     w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu)
     w.reset_arms()
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
-    mos = [Skills(wb, k, log=None) for k in range(2)]
+    mos = [Skills(wb, k, log=(print if getattr(a, 'log', False) else None)) for k in range(2)]
     gh = MC.grasp_heights(Lb) if a.grasp == "matrix" else None
     gdraws, gerr = [], {}
     for mo in mos:
@@ -562,6 +562,7 @@ def main(argv=None):
     ap.add_argument("--game", default="tour_k", choices=sorted(set(GAMES) | set(CASES)))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--noise", default="")
+    ap.add_argument("--log", action="store_true", help="print the planner log (carry arcs tried, low arcs kept or refused)")
     ap.add_argument("--low-carry", action="store_true", help="#109: switch the corridor carry and the slide ON (module flags; they are off by default)")
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")
     ap.add_argument("--pose-mm", type=float, default=4.5)
