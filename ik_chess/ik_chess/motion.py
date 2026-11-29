@@ -1172,6 +1172,18 @@ class Motion:
         pts = [np.append(p[:5], g) for p in pts]
         return pts, self.check_leaving(pts, held, rel)
 
+    def _low_or(self, low_c, ref_cl, ref_qs, label):
+        """#299: the first LOW arc (in ladder order) that keeps at least PREF_CLEAR and at least the clearance `ref_cl` of the arc the old ladder would use, else that old arc `ref_qs` (None when there is none).
+        The low carry never comes closer to a neighbour than the normal carry of the same move (the scorecard's relative gate), measured the same way (the housing counted)."""
+        need = max(PREF_CLEAR, ref_cl)
+        for cl, qs6, kind_, zr in low_c:
+            if cl >= need:
+                self.log(f"{label}: low arc {kind_} {zr:.3f} kept (clearance {cl*1000:.1f} mm, the normal carry's {ref_cl*1000:.1f} mm)")
+                return qs6
+        if low_c:
+            self.log(f"{label}: no low arc keeps {need*1000:.1f} mm (best {max(c[0] for c in low_c)*1000:.1f} mm): the normal carry")
+        return ref_qs
+
     def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
@@ -1186,8 +1198,11 @@ class Motion:
         fallback = None
         self._logged_pair = False
         extra = self._held_margin(held)           # a held knight leans 7 degrees in the jaws (the model has it upright): require that much more clearance before a tight route is accepted
+        n_low = 0                  # #299: how many leading arcs are LOW ones (corridor ladder, slide); they are only taken when they keep the clearance the old ladder's arc would
         if self._corridor_on() and held is not None:
-            z_travel_rel = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label)) + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
+            lad_ = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label))
+            n_low = len(lad_)
+            z_travel_rel = lad_ + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         if self._corridor_on() and CARRY_SLIDE and held is not None and self.carry_log and self.carry_log[-1].get("corridor_piece") is None and self.carry_log[-1].get("label") == label:
             p0, p1 = np.asarray(p_now, float), np.asarray(p_dst_tcp, float)
@@ -1195,6 +1210,7 @@ class Motion:
             a_, b_ = np.array([p0[0], p0[1], z_s]), np.array([p1[0], p1[1], z_s])
             pts_ = self.line(p0, a_) + self.line(a_, b_)[1:] + self.line(b_, p1)[1:]
             arcs.insert(0, ("slide", SLIDE_H, np.array(pts_)))
+            n_low += 1
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in ((0.0,) if TRAVEL_FLAT else ()) + (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach (IK_TRAVEL_FLAT: also a flat route that never rises above the higher end, #113)
         if TRAVEL_DESCEND and p_now[2] > zb + 0.09:        # #113: the arm can stand AT its vertical ceiling near the base (a retreat top at z 0.2 m, 0.22 m from the base) where every route that starts by going up or sideways at that height fails IK: go DOWN first, then glide
             for zt in (zb + 0.12, zb + 0.10, zb + 0.14):
@@ -1218,7 +1234,8 @@ class Motion:
                     a1 = bezier_arc(p_now, via, zb + 0.05)
                     a2 = bezier_slanted(via, p_dst_tcp, 0.0)
                     arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
-        for kind_, zr, arc in arcs:
+        low_c, fallback_cl = [], 0.0
+        for idx_, (kind_, zr, arc) in enumerate(arcs):
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
@@ -1251,10 +1268,17 @@ class Motion:
                         worst = (dd, who, i_)
                 self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm (densified point {worst[2]}); tcp {np.round(self.kin.fk(qs6[0][:5])[0], 3)}, q0 {np.round(np.asarray(qs6[0], float), 2)}, piece positions of the pair: " +
                          ", ".join(f"{n} {np.round(self.w.pos(n), 3)} tilt {self.w.tilt_deg(n):.0f}" for n in self.w.names if worst[1] and n == worst[1][3]) + f"; held {self.held}, focus {self.focus}")
+            if idx_ < n_low:
+                low_c.append((cl, qs6, kind_, zr))          # a low arc is judged after the old ladder's first good arc is known (below)
+                continue
             if cl >= PREF_CLEAR:
-                return qs6
+                return self._low_or(low_c, cl, qs6, label)
             if cl >= self.min_clear + extra and fallback is None:
-                fallback = qs6                  # acceptable but tight: keep looking for a path with the preferred clearance first
+                fallback, fallback_cl = qs6, cl                  # acceptable but tight: keep looking for a path with the preferred clearance first
+        if low_c:
+            got = self._low_or(low_c, fallback_cl, None, label)
+            if got is not None:
+                return got
         if fallback is not None:
             self.log(f"{label}: no path with {PREF_CLEAR*1000:.0f} mm clearance, using the best tight one")
             return fallback
