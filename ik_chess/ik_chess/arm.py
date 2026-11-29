@@ -15,6 +15,7 @@ from .scene import ARM_JOINTS, JOINT_RANGE
 
 LO = np.array([JOINT_RANGE[j][0] for j in ARM_JOINTS])
 HI = np.array([JOINT_RANGE[j][1] for j in ARM_JOINTS])
+PRISTINE_LO, PRISTINE_HI = LO.copy(), HI.copy()        # the import-time planning range (#335): every world / Twin build starts from THESE, never from what an earlier build left in LO / HI
 
 
 class Kin:
@@ -104,6 +105,7 @@ class Kin:
 
 
 HOME_Q = np.array([-1.7, -1.74, 0.5, 1.65, 0.0, 0.3])   # arm folded upright over its own base (self-collision-free, low holding torque)
+PRISTINE_HOME_Q = HOME_Q.copy()                         # a Twin whose config names no home_q_deg gets THIS, not the previous Twin's parking pose (#335)
 
 
 class Clock:

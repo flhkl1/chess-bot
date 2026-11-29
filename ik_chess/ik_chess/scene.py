@@ -67,6 +67,7 @@ LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring po
 def apply_joint_limits(arm):
     """Set the module-wide joint limits for this arm (long arms: shoulder_lift >= -57 deg). Must run before building a world."""
     from . import arm as _arm
+    _arm.LO[:], _arm.HI[:] = _arm.PRISTINE_LO, _arm.PRISTINE_HI          # idempotent: start from the import-time range, not from what an earlier build (a Twin narrows both in place) left behind (#335)
     a = arm_name(arm)
     lo = -1.74533
     if a.startswith("ext:"):
