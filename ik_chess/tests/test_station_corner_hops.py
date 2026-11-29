@@ -1,0 +1,78 @@
+"""EXECUTED four-corner hop gate for the fixed-station layout (#345, PR #315). A claim that "the arm reaches the whole B-wood board from the station (dx -170 mm)" is valid only if this passes:
+for each corner, in a NEW world (no carried state), a pawn on the corner is picked, placed 2 ranks inward, checked (after the arm has gone home) upright and within 5 mm (the bound tests/test_rail_planner.py uses), re-picked and
+put back on the corner (upright, within 5 mm), with go_home after each hop as Player does. The kinematic heat maps and the planner's acceptance were too optimistic at the far corners (#345),
+so this runs the servo dynamics and contacts.
+The corners that currently fail are STRICT xfails naming #345 (a feature that is not fixed yet: they must flip to pass when the layout or planner is fixed, and then the xfail is removed).
+Run from ik_chess/ through dibs: python -m pytest tests/test_station_corner_hops.py -q   (a world is about 0.7 GB; each case takes 1-4 minutes)."""
+import gc
+import importlib.util as u
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+SP = u.spec_from_file_location("reach_bwood", Path(__file__).resolve().parents[1] / "scripts" / "reach_bwood.py")
+RB = u.module_from_spec(SP)
+SP.loader.exec_module(RB)
+from ik_chess.motion import Fail, Skills  # noqa: E402
+from ik_chess.world import SimWorld  # noqa: E402
+
+DX = -0.170
+ERR_MAX_MM, TILT_MAX_DEG = 5.0, 3.0
+INWARD = {"a1": "a3", "h1": "h3", "h8": "h6", "a8": "a6"}
+# board index -> corners known to fail from the station at dx -170 (executed, #345); filled from the executed sweeps, never to be loosened to make a case pass
+KNOWN_FAIL = {}
+
+
+def _hop(w, L, mo, name, to):
+    mo.pick(name, np.asarray(w.pos(name)[:2], float))
+    mo.place(np.asarray(L.square_xy(to), float), where=("sq", to))
+    mo.srv.wait(0.5)
+    err = float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000)
+    tilt = float(w.tilt_deg(name))
+    mo.go_home()
+    return err, tilt, float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), float(w.tilt_deg(name))
+
+
+def run_corner(bi, corner):
+    L, bd = RB.rb.build(RB.J, bi)
+    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+    try:
+        b = chess.Board(None)
+        b.set_piece_at(chess.parse_square(corner), chess.Piece(chess.PAWN, chess.WHITE))
+        w.setup(b); w.reset_arms(); w.set_rail(0, DX)
+        mo = Skills(w, 0, log=None)
+        mo.station_dx = DX
+        mo.clear_search = True
+        name = next(n for n, v in w.where.items() if v == ("sq", corner))
+        out = []
+        for to in (INWARD[corner], corner):
+            try:
+                out.append((to,) + _hop(w, L, mo, name, to))
+            except Fail as e:
+                out.append((to, "FAIL", e.phase, str(e)[:160]))
+                break
+        return out
+    finally:
+        del w
+        gc.collect()
+
+
+def clean(rec):
+    return len(rec) == 5 and rec[3] < ERR_MAX_MM and rec[4] < TILT_MAX_DEG          # the resting state after go_home (the tilt before it is the pawn leaning on the open jaw, transient)
+
+
+def _params():
+    ps = []
+    for bi in (0, 4):
+        for c in ("a1", "h1", "h8", "a8"):
+            marks = [pytest.mark.xfail(strict=True, reason=f"#345: far corner {c} of board {bi} is not clean from the station at dx -170 mm")] if c in KNOWN_FAIL.get(bi, ()) else []
+            ps.append(pytest.param(bi, c, id=f"board{bi}-{c}", marks=marks))
+    return ps
+
+
+@pytest.mark.parametrize("bi,corner", _params())
+def test_corner_hop_out_and_back_is_upright_and_within_5_mm(bi, corner):
+    recs = run_corner(bi, corner)
+    assert len(recs) == 2 and all(clean(r) for r in recs), recs

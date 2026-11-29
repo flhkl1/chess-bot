@@ -90,10 +90,15 @@ if MODE == "walk" and VARIANT:
 adr_ = m.jnt_qposadr[m.body_jntadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name)]]
 if MODE == "walk":
     json.dump(dict(qpos=[float(v) for v in d.qpos[adr_:adr_ + 7]]), open(out / f"pose_{bi}_{FROM}.json", "w"))
+if os.environ.get("HD_OFFSET"):       # fresh-mode marginality probe: the pawn starts HD_OFFSET="dx,dy" mm off its square centre (is the outcome erratic in 1-3 mm?)
+    ox, oy = (float(v) / 1000.0 for v in os.environ["HD_OFFSET"].split(","))
+    d.qpos[adr_] += ox; d.qpos[adr_ + 1] += oy
+    mujoco.mj_forward(m, d)
 if MODE == "replay":
     d.qpos[adr_:adr_ + 7] = json.load(open(out / f"pose_{bi}_{FROM}.json"))["qpos"]
     mujoco.mj_forward(m, d)
 state_tracing[0] = False
+print("HD", json.dumps(dict(q_now_before_hop=[round(float(x), 3) for x in mo.q_now()], home_q=[round(float(x), 3) for x in w.home_q[0]])), flush=True)
 # ---- trace the last hop
 ser = []; frames = []
 target = np.asarray(L.square_xy(TO), float)
@@ -162,4 +167,4 @@ if frames:
     for k, i in enumerate(idx):
         ax = axs.ravel()[k]; ax.imshow(frames[i][1]); ax.set_title(f"t={frames[i][0]:.1f}s", fontsize=8)
     fig.suptitle(f"board {bi} {FROM}->{TO} ({MODE}, dx {DX*1000:.0f}): final error {res['final_err_mm']} mm, ok={res.get('ok')}", fontsize=10)
-    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}{("_" + PSET) if PSET else ""}{("_" + "-".join(VARIANT)) if VARIANT else ""}.png", dpi=70); plt.close(fig)
+    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}{("_" + PSET) if PSET else ""}{("_" + "-".join(VARIANT)) if VARIANT else ""}{("_off" + os.environ["HD_OFFSET"]) if os.environ.get("HD_OFFSET") else ""}{"_home" if os.environ.get("HD_HOME") == "1" else ""}.png", dpi=70); plt.close(fig)

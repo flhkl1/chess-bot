@@ -67,7 +67,7 @@ def hop(w, L, mo, name, frm, to, tag):
         if A.home:
             mo.go_home()          # what Player does after every move (player.py); the old station_sweep did not
         rec["err_after_home_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), 1); rec["tilt_after_home"] = round(float(w.tilt_deg(name)), 1)
-        rec["clean"] = bool(max(rec["err_mm"], rec["err_after_home_mm"]) < ERR_MAX and max(rec["tilt"], rec["tilt_after_home"]) < TILT_MAX)
+        rec["clean"] = bool(rec["err_after_home_mm"] < ERR_MAX and rec["tilt_after_home"] < TILT_MAX)      # the RESTING state after the arm has left (tilt before the retreat is the pawn leaning on the open jaw: 2-3 deg, transient)
     except Fail as e:
         rec.update(clean=False, fail=[e.phase, str(e)[:230]], tilt=round(float(w.tilt_deg(name)), 1))
     rec["s"] = round(time.time() - t0)
