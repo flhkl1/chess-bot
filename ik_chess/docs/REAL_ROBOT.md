@@ -45,7 +45,7 @@ closed on nothing = abort, the arm holds).
 - The extended-arm planner fix (commit cc0647f6 of the sim branch) is merged here: e7e5 plans on the extended arm. Other move
   types (capture, castling, en passant, promotion) are only partly verified in the sim by the planner agent: rung 0 below
   tells you per move; a failing plan sends nothing. Each planned move now starts from and ends at the planner's parking pose
-  `HOME_Q` (arm folded upright over its base); put the arm there (gently, by hand, power off) before the first run.
+  `HOME_Q` (the regular SO-101 rest: facing forward, folded on its stops); put the arm there (gently, by hand, power off) before the first run.
 - Reading the human's move: the overhead camera's piece recogniser (section 8.5) reads the position, the rules layer picks the
   legal move, and you confirm. Image differencing + keyboard is the fallback.
 
