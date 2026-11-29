@@ -603,12 +603,16 @@
   "mem": "2300M",
   "est": "25m"
  },
- "tests/test_setadapt_methods.py": {
-  "mem": "800M",
-  "est": "2m"
- },
  "ik_chess/real/tests/test_twin_globals.py": {
   "mem": "3G",
   "est": "15m"
+ },
+ "ik_chess/tests/test_surface.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_surface_followups.py": {
+  "mem": "300M",
+  "est": "1m"
  }
 }
