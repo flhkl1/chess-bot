@@ -199,7 +199,7 @@ def main():
             if os.path.exists(outp):
                 continue
             cap = a.cap_fenit if e["tier"] == "T1" else a.cap_video
-            qids = pick_queries(e["queries"], cap)
+            qids = pick_queries([q for q in e["queries"] if os.path.exists(items[q]["path"])], cap)  # a few images are missing on disk
             log(f"set {ei + 1}/{len(eps)} {e['name']} support {e['support']} queries {len(qids)}")
             sup = [(*load_item(items[s])[:3], items[s]["y"]) for s in e["support"]]
             canv = query_canvases(items, qids)

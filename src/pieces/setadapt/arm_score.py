@@ -59,7 +59,7 @@ def main():
             probs[(name, q)] = {k: v for k, v in o.items() if k in ("base", "ft", "ft+base", "ft+few", "few_fused_290")}
     rng = np.random.default_rng(0)
     md = ["# chesscog-style fine-tune arm (cb-nza0): results\n",
-          "Pre-registered in docs/setadapt/design.md (addendum 2026-11-28). Support = ONE start-position photo per set (benchmarks have one; chesscog used two). Queries: fixed subsets (Fenit 100 boards, up to 40 per video). One fit seed. CI = paired bootstrap 95% of (method - base), clustered by board (T1) or set (T2).\n"]
+          "Pre-registered in docs/setadapt/design.md (addendum 2026-11-28). Support = ONE start-position photo per set (benchmarks have one; chesscog used two). Queries: fixed subsets (Fenit 100 boards, up to 40 per video). One fit seed. Software: timm 1.0.31 (scratch pip install), base reader train13_B_full. One unreadable Fenit image excluded before the subset draw (design.md amendment). CI = paired bootstrap 95% of (method - base), clustered by board (T1) or set (T2).\n"]
     out = {}
     for tier, title, cl in (("T1", "T1 Fenit, exact-start support (1 set)", "q"), ("T2", "T2 test videos, support within 8 squares of start (12 sets)", "set_id")):
         g = [r for r in rows if r["tier"] == tier]

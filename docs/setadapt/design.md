@@ -89,3 +89,6 @@ Wolflein & Arandjelovic 2021 (J. Imaging 7, 94, arXiv 2104.14963; MIT code githu
 
 ## Claims allowed
 Only numbers measured on these held-out benchmark sets, with the CI. No accuracy figure for the user's sets until they are scored. Failure gallery: worst squares and worst boards per method, true vs predicted.
+
+## Amendment 2026-11-28 (before any scored run): missing images
+One Fenit query image (`images/fenit/8_8_1p1k4_5ppp_PPK1p3_6P1_5PP1_8_b.jpg`) no longer exists anywhere on disk (the old percep-yolo dataset folder is gone; the other 323 missing paths were found under chess-bot-pieces/data/pieces/stress). The pre-registration did not cover missing items. Rule applied: a query image that cannot be read is removed from the candidate list BEFORE the seeded random subset is drawn, so T1 draws 100 of the 297 readable boards. No other item is dropped. Software: timm 1.0.31 (pip-installed into the scratch dir because the shared venv's timm symlinks are broken), recorded in the results.
