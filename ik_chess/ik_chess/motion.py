@@ -2143,6 +2143,17 @@ class Skills(Motion):
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
         return plan, g_hold, qs_full, qs, path, self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel)
 
+    def _low_path_clear(self, target_xy):
+        """#299, the user's rule: the low carry is for moves whose low path is clear, not for risky ones (a knight coming out from behind its pawns). The straight low path of the carried piece, from where it stands to the
+        target, is CLEAR when no other piece is on it in the sense of carry.on_corridor with PREF_CLEAR (5 mm) as the plan-view clearance: within r_held + r_piece + 5 mm of the path (a neighbour the path only
+        moves away from does not count). Existing geometry and the existing 5 mm; chosen from no scorecard cell."""
+        r_h, _ = self.piece_dims(self.held)
+        poly = np.array([np.asarray(self.w.pos(self.held)[:2], float), np.asarray(target_xy, float)[:2]])
+        hit = _carry.on_corridor(poly, r_h, self.obstacles(exclude=(self.held,)), xy_clear=PREF_CLEAR)
+        if hit:
+            self.log(f"carry: risky move, the low carry is not tried ({', '.join(o[0] for o in hit)} on the straight low path)")
+        return not hit
+
     def _carry_choice(self, target_xy):
         """#299: with the low carry switched on, the WHOLE carry (corridor entry height, column top, arc) is planned both ways and the low one is used only when it keeps at least the clearance of the normal carry
         (the housing counted, the held piece included); otherwise the move is planned exactly as with the low carry off (and a low carry that fails to plan falls back to it)."""
@@ -2157,6 +2168,12 @@ class Skills(Motion):
             finally:
                 self.cl.housing_veto = hv
         low = None
+        if not self._low_path_clear(target_xy):
+            CARRY_CORRIDOR = False                    # a risky move is not tried low (the user's rule, #299): exactly the normal carry
+            try:
+                return self._carry_plan(target_xy)
+            finally:
+                CARRY_CORRIDOR = True
         try:
             low = self._carry_plan(target_xy)
         except Fail as e:

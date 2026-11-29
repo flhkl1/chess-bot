@@ -55,3 +55,18 @@ def test_e2_e4_takes_the_low_carry_on_both_arms(tmp_path, arm, board):
         return [x for x in rows if x.get("ply", -1) > 0][0]["max_held_tcp_mm"]
     on, off = held_tcp(["--low-carry"], "on"), held_tcp([], "off")
     assert off > 90.0 and on < 60.0, f"held TCP max: low carry on {on} mm, off {off} mm"
+
+
+@pytest.mark.parametrize("arm,board", [("stock", "team27"), ("long", "b57")])
+def test_g8_f6_from_the_start_uses_the_normal_carry_on_both_arms(tmp_path, arm, board):
+    """The user's rule (#299): the low carry is not for risky moves such as a knight coming out from behind its pawns. With the low carry switched on, g8-f6 from the start is carried exactly as with it off:
+    the same held TCP height (high, above 90 mm) and the same minimum clearances to the last digit."""
+    import json
+    def row(extra, name):
+        out = tmp_path / name
+        r = subprocess.run([sys.executable, str(SC), "--arm", arm, "--board", board, "--game", "knight_out", "--seed", "1", "--out", str(out), *extra], env=ENV, cwd=str(HERE.parent), capture_output=True, text=True, timeout=3000)
+        assert r.returncode == 0, r.stderr[-2000:]
+        return [x for x in (json.loads(y) for y in (out / "rows.jsonl").read_text().splitlines() if y) if x.get("ply", -1) > 0][0]
+    on, off = row(["--low-carry"], "on"), row([], "off")
+    assert off["max_held_tcp_mm"] > 90.0, off["max_held_tcp_mm"]
+    assert on["max_held_tcp_mm"] == off["max_held_tcp_mm"] and on["min_clear_mm"] == off["min_clear_mm"] and on["outcome"] == off["outcome"], (on["max_held_tcp_mm"], off["max_held_tcp_mm"], on["min_clear_mm"], off["min_clear_mm"])

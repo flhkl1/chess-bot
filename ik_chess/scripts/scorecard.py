@@ -59,6 +59,7 @@ CASES = {"rank8": [
     ("black Qd8-d6", "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 2", "d8d6"),
     ("black Kxe8-side king e8-f8", "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 6 4", "e8f8")],
     "push": [("white e2-e4 (a clear path: the low carry's showcase)", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", "e2e4")],
+    "knight_out": [("black g8-f6 from the start (a knight coming out from behind its pawns: a risky move, never carried low)", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1", "g8f6")],
     "corners": [
     ("black a2-a1=Q (far corner)", "8/8/2k5/8/8/8/p7/4K3 b - - 0 1", "a2a1q"),
     ("black h2-h1=Q (far corner)", "8/8/2k5/8/8/8/7p/4K3 b - - 0 1", "h2h1q"),
