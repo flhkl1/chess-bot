@@ -123,6 +123,10 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/real/tests/test_twin_end_state.py": {
+  "mem": "2G",
+  "est": "10m"
+ },
  "ik_chess/tests/test_belief.py": {
   "mem": "1G",
   "est": "2m"
