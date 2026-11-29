@@ -13,6 +13,8 @@ import chess
 import numpy as np
 import pytest
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))          # rail_bwood imports simul_layouts from scripts/ (#357)
 SP = u.spec_from_file_location("reach_bwood", Path(__file__).resolve().parents[1] / "scripts" / "reach_bwood.py")
 RB = u.module_from_spec(SP)
 SP.loader.exec_module(RB)
