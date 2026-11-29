@@ -189,9 +189,14 @@ class RecSkills(Skills):
 
 class Twin:
     def __init__(self, cfg, board_model, robot_color=None, seed=0, hw_limits=None):
-        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own HOME_Q, never the previous Twin's parking pose (#335:
-        # a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
-        _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float)) if cfg.home_q_deg is not None else _arm.PRISTINE_HOME_Q
+        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own pristine HOME_Q (scene.apply_joint_limits then sets it per arm), never the previous Twin's
+        # parking pose (#335: a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
+        if cfg.home_q_deg is not None:
+            _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
+            _arm.HOME_FIXED = True               # the rig names its own resting pose: scene.apply_joint_limits must not replace it
+        else:
+            _arm.HOME_Q[:] = _arm.PRISTINE_HOME_Q
+            _arm.HOME_FIXED = False
         self.cfg = cfg
         self.bm = board_model
 

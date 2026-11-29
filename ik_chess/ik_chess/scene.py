@@ -75,6 +75,8 @@ def apply_joint_limits(arm):
         if dU + dF >= 250:
             lo = LIFT_LIMIT_LONG
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
+    if not _arm.HOME_FIXED:
+        _arm.HOME_Q[:] = _arm.rest_q(lo == LIFT_LIMIT_LONG)          # every arm rests facing forward, folded on its stops (user rule 2026-11-23)
     _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 

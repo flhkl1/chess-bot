@@ -73,6 +73,19 @@ class Recorder:
         self._events.write(json.dumps({"t": round(time.time() - self.t0, 3), "event": kind, **kw}, default=_j) + "\n")
         self._events.flush()
 
+    def _grip_check(self, rec, q, qm):
+        """LOG-ONLY grip check (ik_chess.grip_check, user 2026-11-24): feeds the gripper command, measurement and (when this tick read it) Present_Load % to the state machine; its verdicts become event lines
+        (grip_close / grip_lost / grip_hold_end). It never stops, slows or alters anything and never raises."""
+        try:
+            if getattr(self, "_grip_watch", None) is None:
+                from ik_chess.grip_check import REAL_PARAMS, GripWatch
+                self._grip_watch = GripWatch(REAL_PARAMS)
+            load = rec.get("load")
+            for ev in self._grip_watch.update(rec["t"], float(q[5]), float(qm[5]), None if not load else float(load[5])):
+                self.event(ev.pop("event"), **ev)
+        except Exception:          # noqa: BLE001
+            pass
+
     def on_replay(self, kind, x):
         """Replayer hook: ('tick', (i, q_cmd, q_meas[, phase])) or ('abort', why)."""
         if kind == "tick":
@@ -88,6 +101,7 @@ class Recorder:
             self._joint.write(json.dumps(rec) + "\n")
             if i % 10 == 0:
                 self._joint.flush()
+            self._grip_check(rec, q, qm)
         elif kind == "drift_warn":                   # log-only warning of the replayer's drift check (#189): an event line, nothing else
             self.event("drift_warn", **x)
         else:
