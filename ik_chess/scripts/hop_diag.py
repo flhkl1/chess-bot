@@ -3,7 +3,7 @@ Records, for the last hop only, at every control tick: the pawn, the TCP, the ja
 (wrong IK target), the release/retreat shift (pawn moved after the jaws opened), and the final error. Writes OUT/hop_<board>_<from>_<to>_<mode>.png (frame strip) and prints HD json.
 Mode replay: a FRESH twin whose pawn is put at the exact pose (position, orientation) it had just before the hop in the walk (saved by the walk to OUT/pose_<board>_<from>.json): separates carried twin state (#330) from the pawn's pose.
 Usage: python hop_diag.py OUT BOARD FROM TO fresh|walk|replay [dx_mm=-170] [piece_set override: swaps the board's piece set, to test whether the set matters]"""
-import sys, json, gc, time, importlib.util as u
+import sys, os, json, gc, time, importlib.util as u
 from pathlib import Path
 import numpy as np
 import chess
@@ -36,9 +36,14 @@ m, d = w.m, w.d
 board_top = float(L.board_top)
 
 
+state_tracing = [False]
+
+
 def hop(sq):
     mo.pick(name, np.asarray(w.pos(name)[:2], float))
     mo.place(np.asarray(L.square_xy(sq), float), where=("sq", sq))
+    if os.environ.get("HD_HOME") == "1" and not state_tracing[0]:
+        mo.go_home()          # what Player does after every move (player.py); the sweep did NOT (its go_home line was disabled)
 
 
 cur = "a1"
@@ -51,12 +56,38 @@ if MODE == "walk":
         cur = sq
     if cur != FROM:
         print("HD", json.dumps(dict(note=f"walked to {cur}, requested FROM {FROM}")), flush=True)
+# Variants (env HD_VARIANT, comma list), applied after the walk and before the traced hop: bisect WHICH carried state breaks the hop (#345; the #330 family).
+#   dyn = Twin._begin's #344 resets (rng, qvel, qacc, qacc_warmstart, time); skills = a new Skills object on the same world; arms = w.reset_arms()+set_rail
+VARIANT = [v for v in os.environ.get("HD_VARIANT", "").split(",") if v]
+if MODE == "walk" and VARIANT:
+    if "dyn" in VARIANT:
+        w.rng = np.random.default_rng(0); m_, d_ = w.m, w.d
+        d_.qvel[:] = 0.0; d_.qacc[:] = 0.0; d_.qacc_warmstart[:] = 0.0; d_.time = 0.0
+    if "arms" in VARIANT:
+        w.reset_arms(); w.set_rail(0, DX)
+    if "dump" in VARIANT:        # which Skills attributes the walk changed (vs a new Skills on this world): scalars and small containers
+        f = Skills(w, 0, log=None); diff = {}
+        for k_, v_ in vars(mo).items():
+            if k_ in ("w", "srv", "kin", "rb", "cl", "log", "_gg", "_ga"):
+                continue
+            try:
+                a_, b_ = v_, getattr(f, k_)
+                same = bool(np.all(np.asarray(a_, dtype=object) == np.asarray(b_, dtype=object))) if isinstance(a_, (list, tuple, np.ndarray)) and len(a_) < 50 else (a_ == b_ if not callable(a_) else True)
+                if not same:
+                    diff[k_] = (str(v_)[:80], str(b_)[:80])
+            except Exception as e_:
+                diff[k_] = ("cmp-err " + str(e_)[:40],)
+        print("HD", json.dumps(dict(skills_attrs_differing=diff)), flush=True)
+    if "skills" in VARIANT:
+        mo = Skills(w, 0, log=lambda *a: logs.append(" ".join(str(x) for x in a))); mo.station_dx = DX; mo.clear_search = True
+    print("HD", json.dumps(dict(variant=VARIANT)), flush=True)
 adr_ = m.jnt_qposadr[m.body_jntadr[mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name)]]
 if MODE == "walk":
     json.dump(dict(qpos=[float(v) for v in d.qpos[adr_:adr_ + 7]]), open(out / f"pose_{bi}_{FROM}.json", "w"))
 if MODE == "replay":
     d.qpos[adr_:adr_ + 7] = json.load(open(out / f"pose_{bi}_{FROM}.json"))["qpos"]
     mujoco.mj_forward(m, d)
+state_tracing[0] = False
 # ---- trace the last hop
 ser = []; frames = []
 target = np.asarray(L.square_xy(TO), float)
@@ -125,4 +156,4 @@ if frames:
     for k, i in enumerate(idx):
         ax = axs.ravel()[k]; ax.imshow(frames[i][1]); ax.set_title(f"t={frames[i][0]:.1f}s", fontsize=8)
     fig.suptitle(f"board {bi} {FROM}->{TO} ({MODE}, dx {DX*1000:.0f}): final error {res['final_err_mm']} mm, ok={res.get('ok')}", fontsize=10)
-    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}{("_" + PSET) if PSET else ""}.png", dpi=70); plt.close(fig)
+    fig.savefig(out / f"hop_{bi}_{FROM}_{TO}_{MODE}{("_" + PSET) if PSET else ""}{("_" + "-".join(VARIANT)) if VARIANT else ""}.png", dpi=70); plt.close(fig)

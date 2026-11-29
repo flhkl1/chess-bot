@@ -1,0 +1,133 @@
+"""EXECUTED four-corner hop test for the fixed-station layout (#345, PR #315). The gate for any layout claim ("the arm reaches the whole board from the station"): kinematic heat maps and planner
+acceptance were too optimistic at the far corners (#345), so a claim must come from hops that are executed with servo dynamics and contacts.
+
+One B-wood board, long arm, carriage fixed at dx from the board centre, board shifted DY mm along world +y relative to the arm (the board-to-rail distance; 0 = the layout's own).
+  loop : ONE world, one pawn walks a1 -> h1 -> h8 -> a8 -> a1 -> inward-neighbour squares. Every hop is pick (the pawn where it REALLY is), place, UPRIGHT CHECK, and the next hop re-picks it.
+         The loop stops at the first unclean hop (the world is never reset: carried state is under test).
+  probe: a NEW world per square of ranks 1 and 8: pawn on the square, hop 2 ranks inward and back (pick, place, upright check, re-pick, place). 'farthest_clean_radius' = largest r with every probed square within r clean.
+A hop is CLEAN when no Fail, tilt < TILT_MAX (3 deg: upright) and placement error < ERR_MAX (5 mm: the bound tests/test_rail_planner.py uses). Raw numbers are always printed.
+Prints SC json lines (one per hop, then a summary per mode) and the commit. Exit code 1 if any hop is not clean when --strict, and ALWAYS non-zero on an exception (no catch-all).
+Run under dibs: python ik_chess/scripts/station_corners.py BOARD [DX_MM=-170] [DY_MM=0] [--strict] [--mode loop|probe|both]"""
+import sys, json, gc, time, subprocess, argparse, importlib.util as u
+from pathlib import Path
+import numpy as np
+import chess
+ROOT = str(Path(__file__).resolve().parents[2])
+sys.path.insert(0, ROOT + "/ik_chess")
+sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py"); R = u.module_from_spec(sp); sp.loader.exec_module(R)
+from ik_chess.motion import Skills, Fail
+from ik_chess.world import SimWorld
+
+TILT_MAX, ERR_MAX = 3.0, 5.0
+ap = argparse.ArgumentParser()
+ap.add_argument("board", type=int); ap.add_argument("dx", type=float, nargs="?", default=-170.0); ap.add_argument("dy", type=float, nargs="?", default=0.0)
+ap.add_argument("--strict", action="store_true"); ap.add_argument("--mode", default="both", choices=["loop", "probe", "both"])
+ap.add_argument("--clear-search", default="1")
+A = ap.parse_args()
+DX, DY = A.dx / 1000.0, A.dy / 1000.0
+COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+LOOP = ["h1", "h8", "a8", "a1", "b2", "g2", "g7", "b7", "a1"]
+
+
+def make():
+    L, bd = R.rb.build(R.J, A.board)
+    if DY:       # the board DY further along world +y relative to the arm == the arm DY toward -y relative to the board (the rail goes with the arm; the clock is not used by pick/place)
+        x, y, th = L.robots[0]
+        L = L.with_(robots=((x, y - DY, th),))
+    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+    return w, L, bd
+
+
+def start(sq):
+    b = chess.Board(None)
+    b.set_piece_at(chess.parse_square(sq), chess.Piece(chess.PAWN, chess.WHITE))
+    w, L, bd = make()
+    w.setup(b); w.reset_arms(); w.set_rail(0, DX)
+    mo = Skills(w, 0, log=None)
+    mo.station_dx = DX; mo.clear_search = A.clear_search == "1"
+    name = next(n for n, v in w.where.items() if v == ("sq", sq))
+    return w, L, bd, mo, name
+
+
+def dist(w, L, sq):
+    """mm from the pan axis (the station) to the square centre"""
+    return round(float(np.linalg.norm(np.asarray(L.square_xy(sq), float) - np.asarray(w.kins[0].pan_xy))) * 1000)
+
+
+def hop(w, L, mo, name, frm, to, tag):
+    """pick where the pawn really is, place on `to`, upright check. Returns the record; never raises Fail."""
+    rec = dict(tag=tag, board=A.board, dx=A.dx, dy=A.dy, frm=frm, to=to, d_pick_mm=dist(w, L, frm), d_place_mm=dist(w, L, to), commit=COMMIT)
+    t0 = time.time()
+    try:
+        mo.pick(name, np.asarray(w.pos(name)[:2], float))
+        mo.place(np.asarray(L.square_xy(to), float), where=("sq", to))
+        mo.srv.wait(0.5)
+        rec["err_mm"] = round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(L.square_xy(to))) * 1000), 1)
+        rec["tilt"] = round(float(w.tilt_deg(name)), 1)
+        rec["clean"] = bool(rec["err_mm"] < ERR_MAX and rec["tilt"] < TILT_MAX)
+    except Fail as e:
+        rec.update(clean=False, fail=[e.phase, str(e)[:230]], tilt=round(float(w.tilt_deg(name)), 1))
+    rec["s"] = round(time.time() - t0)
+    print("SC", json.dumps(rec), flush=True)
+    return rec
+
+
+def loop_mode():
+    """one world, the corners in turn; STOPS at the first unclean hop (anything after a failed hop would measure the recovery, not the layout)"""
+    w, L, bd, mo, name = start("a1")
+    recs, cur = [], "a1"
+    for sq in LOOP:
+        r = hop(w, L, mo, name, cur, sq, "loop")
+        recs.append(r)
+        if not r["clean"]:
+            break
+        cur = sq
+    del w, mo; gc.collect()
+    return recs
+
+
+def probe_mode():
+    """a NEW world per square of ranks 1 and 8: pawn on the square -> 2 ranks inward (pick + place) -> back on the square (re-pick + place). No carried state between squares."""
+    recs = []
+    for r_ in "18":
+        for f in "abcdefgh":
+            c = f + r_; inner = f + ("3" if r_ == "1" else "6")
+            w, L, bd, mo, name = start(c)
+            r1 = hop(w, L, mo, name, c, inner, "probe_out"); recs.append(r1)
+            if r1["clean"]:
+                recs.append(hop(w, L, mo, name, inner, c, "probe_back"))
+            del w, mo; gc.collect()
+    return recs
+
+
+def summary(mode, recs):
+    bad = [r for r in recs if not r["clean"]]
+    out = dict(mode=mode, board=A.board, dx=A.dx, dy=A.dy, commit=COMMIT, hops=len(recs), clean_hops=len(recs) - len(bad),
+               unclean=[[r["frm"], r["to"], r.get("fail", [None])[0], r.get("err_mm"), r["tilt"]] for r in bad])
+    if mode == "probe":      # a square is clean when its hop out AND the hop back (the re-pick) are clean; the radius is the square's own distance from the pan axis
+        sq = {}
+        for r in recs:
+            c = r["frm"] if r["tag"] == "probe_out" else r["to"]
+            d = r["d_pick_mm"] if r["tag"] == "probe_out" else r["d_place_mm"]
+            e = sq.setdefault(c, dict(d=d, clean=True, back_done=False))
+            e["clean"] = e["clean"] and r["clean"]
+            e["back_done"] = e["back_done"] or r["tag"] == "probe_back"
+        for e in sq.values():
+            e["clean"] = e["clean"] and e["back_done"]
+        ub = sorted(e["d"] for e in sq.values() if not e["clean"])
+        ok = sorted(e["d"] for e in sq.values() if e["clean"])
+        first_bad = ub[0] if ub else None
+        out.update(squares_clean=sum(e["clean"] for e in sq.values()), squares=len(sq), first_unclean_square_mm=first_bad,
+                   farthest_clean_radius_mm=max([d for d in ok if first_bad is None or d < first_bad], default=None), farthest_clean_square_mm=max(ok, default=None),
+                   per_square={c: [e["d"], e["clean"]] for c, e in sq.items()})
+    print("SCSUM", json.dumps(out), flush=True)
+    return len(bad)
+
+
+if __name__ == "__main__":
+    nbad = 0
+    if A.mode in ("loop", "both"):
+        nbad += summary("loop", loop_mode())
+    if A.mode in ("probe", "both"):
+        nbad += summary("probe", probe_mode())
+    sys.exit(1 if (A.strict and nbad) else 0)
