@@ -19,12 +19,23 @@ PSET = sys.argv[7] if len(sys.argv) > 7 else None
 PATH = ["a1"] + [f + "1" for f in "bcdefgh"] + [f + "8" for f in "hgfedcba"]
 
 b = chess.Board(None)
-start = "a1" if MODE == "walk" else FROM
+PRE = os.environ.get("HD_PRE")      # pawn starts on PRE and first hops to FROM (untraced; go_home if HD_HOME=1): the probe's "back" hop starts where the out hop left the pawn
+start = PRE or ("a1" if MODE == "walk" else FROM)
 b.set_piece_at(chess.parse_square(start), chess.Piece(chess.PAWN, chess.WHITE))
 if PSET:
     _bd = sorted(R.J['boards'], key=lambda x: (x['row'], x['index']))[bi]
     R.rb.BW_SETS[_bd['row'] - 1][_bd['index']] = PSET
-w, L, bd = R.make(bi)
+if os.environ.get("HD_FINAL") == "1":
+    R.apply_final(R.J)
+if os.environ.get("HD_DY") or os.environ.get("HD_FINAL") == "1":
+    from ik_chess.world import SimWorld
+    L, bd = R.rb.build(R.J, bi)
+    _dy = float(os.environ.get("HD_DY", "0")) / 1000.0           # > 0 = board AWAY from the rail (as station_corners.py)
+    if _dy:
+        _x, _y, _th = L.robots[0]; L = L.with_(robots=((_x, _y + (_dy if bd["row"] == 1 else -_dy), _th),))
+    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+else:
+    w, L, bd = R.make(bi)
 w.setup(b); w.reset_arms(); w.set_rail(0, DX)
 logs = []
 mo = Skills(w, 0, log=lambda *a: logs.append(" ".join(str(x) for x in a)))
@@ -46,6 +57,9 @@ def hop(sq):
         mo.go_home()          # what Player does after every move (player.py); the sweep did NOT (its go_home line was disabled)
 
 
+if PRE:
+    hop(FROM)
+    mo.srv.wait(0.5)
 cur = "a1"
 if MODE == "walk":
     for sq in PATH[1:PATH.index(TO)]:
