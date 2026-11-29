@@ -227,6 +227,9 @@ def _annotate(e, pset, typ):
     """slope_flat, sim_only_candidate and needs_robot of an entry with a height (they depend on the height)."""
     if e["height_mm"] is not None:
         e["slope_flat"] = slope_flat(pset, typ, e["height_mm"])
+        if e["slope_flat"] is False and not e["flagged"]:          # a measured window on a profile slope of 8 deg or more is listed explicitly, never silent (test_grasp_height_core)
+            e["flagged"] = True
+            e["reason"] = "pad contact on a profile slope >= 8 deg; the sweep measured a holding window there anyway (the sim jaw grips where the straight-pad model says it should not)"
         e["sim_only_candidate"] = needs_real_check(pset, typ, e["height_mm"])
         if e["sim_only_candidate"]:
             e["needs_robot"] = "pad on the crown/ball head: needs a real-piece check by the user before any real-arm use (docs/NOV21.md lesson 17)"

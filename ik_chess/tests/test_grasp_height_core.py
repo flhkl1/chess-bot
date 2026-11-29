@@ -36,14 +36,19 @@ def test_sim_chooser_contact_is_flat_in_the_simulators_own_profile():
             assert e and e["flagged"] and e["slope_flat"] is False and e["reason"], f"{t} at {h} is on a steep slope and is not an explicit, flagged table entry"
 
 
-def test_measured_table_heights_are_the_ones_the_sim_uses():
+def test_measured_table_heights_are_the_ones_the_sim_uses(monkeypatch):
+    """Every section of the table ('set' = pad friction 0.3, 'set@mu0.8' = 0.8) is what sim_overrides returns for that set at that friction. A window under 4 mm, no height, or a steep profile slope is flagged."""
     from ik_chess.grasp_height import load_sim_table
-    for pset, ents in load_sim_table().items():
+    for key, ents in load_sim_table().items():
+        pset, _, mu = key.partition("@mu")
+        from simtest.band_table import _registered
+        pset = _registered(pset)          # 'measured' is the team's profiles under a hashed name
+        monkeypatch.setenv("IK_JAW_MU", mu or "0.3")
         ov = sim_overrides(pset, dict(MO.GRASP_H))
         for t, e in ents.items():
             if e["height_mm"] is not None:
-                assert abs(ov[t] - e["height_mm"] / 1000.0) < 1e-9, (pset, t)
-            assert e["flagged"] == (e["width_mm"] < 4.0 or e["height_mm"] is None), (pset, t, "flag must match the width")
+                assert abs(ov[t] - e["height_mm"] / 1000.0) < 1e-9, (key, t)
+            assert e["flagged"] == (e["width_mm"] < 4.0 or e["height_mm"] is None or e.get("slope_flat") is False), (key, t, "flag must match the width and the slope")
 
 
 def test_no_hand_tuned_per_set_pawn_constant_remains():

@@ -622,7 +622,7 @@
    "width_mm": 0.0
   },
   "rook": {
-   "flagged": false,
+   "flagged": true,
    "height_mm": 12.0,
    "hi_mm": 14.0,
    "limits": {
@@ -718,7 +718,7 @@
     }
    ],
    "piece": "w_R_0",
-   "reason": "",
+   "reason": "pad contact on a profile slope >= 8 deg; the sweep measured a holding window there anyway (the sim jaw grips where the straight-pad model says it should not)",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": true,
@@ -896,7 +896,7 @@
    "width_mm": 0.0
   },
   "king": {
-   "flagged": false,
+   "flagged": true,
    "height_mm": 24.0,
    "hi_mm": 28.0,
    "limits": {
@@ -1048,7 +1048,7 @@
     }
    ],
    "piece": "w_K_0",
-   "reason": "",
+   "reason": "pad contact on a profile slope >= 8 deg; the sweep measured a holding window there anyway (the sim jaw grips where the straight-pad model says it should not)",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": true,
@@ -1225,7 +1225,7 @@
   },
   "pawn": {
    "flagged": true,
-   "height_mm": 14.0,
+   "height_mm": 8.0,
    "hi_mm": null,
    "limits": {
     "max_rot_deg": 5.0,
@@ -1251,16 +1251,72 @@
     {
      "clean": false,
      "headings": "IIoooo",
+     "height_mm": 9.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 4.1,
+     "place_err_mm": 5.9,
+     "rot_deg": 14.1,
+     "slip_mm": 9.59,
+     "slip_rate_mm_s": 0.004,
+     "spin_deg": 60.3,
+     "tilt_lift_deg": 25.0,
+     "tilt_max_deg": 27.7
+    },
+    {
+     "clean": false,
+     "headings": "IIooXo",
+     "height_mm": 10.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 3.3,
+     "place_err_mm": 5.2,
+     "rot_deg": 100.2,
+     "slip_mm": 138.56,
+     "slip_rate_mm_s": 0.016,
+     "spin_deg": 42.8,
+     "tilt_lift_deg": 7.6,
+     "tilt_max_deg": 114.8
+    },
+    {
+     "clean": false,
+     "headings": "IIoooo",
      "height_mm": 11.0,
      "neighbour_move_mm": 0.0,
-     "place_err_mean_mm": 0.0,
-     "place_err_mm": 0.0,
-     "rot_deg": 12.3,
-     "slip_mm": 6.88,
+     "place_err_mean_mm": 3.5,
+     "place_err_mm": 8.6,
+     "rot_deg": 19.2,
+     "slip_mm": 12.99,
+     "slip_rate_mm_s": 0.002,
+     "spin_deg": 22.8,
+     "tilt_lift_deg": 8.4,
+     "tilt_max_deg": 15.5
+    },
+    {
+     "clean": false,
+     "headings": "IIoooX",
+     "height_mm": 12.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 3.8,
+     "place_err_mm": 5.6,
+     "rot_deg": 99.8,
+     "slip_mm": 70.74,
+     "slip_rate_mm_s": 0.005,
+     "spin_deg": 179.4,
+     "tilt_lift_deg": 8.6,
+     "tilt_max_deg": 99.1
+    },
+    {
+     "clean": false,
+     "headings": "IIoooo",
+     "height_mm": 13.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 3.5,
+     "place_err_mm": 4.3,
+     "rot_deg": 7.4,
+     "slip_mm": 4.4,
      "slip_rate_mm_s": 0.004,
-     "spin_deg": 3.5,
-     "tilt_lift_deg": 11.1,
-     "tilt_max_deg": 12.3
+     "spin_deg": 0.9,
+     "tilt_lift_deg": 7.8,
+     "tilt_max_deg": 10.2
     },
     {
      "clean": false,
@@ -1460,7 +1516,7 @@
     }
    ],
    "piece": "w_P_3",
-   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 10.2 deg, slip 4.5 mm",
+   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 12.5 deg, slip 20.9 mm",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": false,
@@ -1636,7 +1692,7 @@
    "width_mm": 8.0
   },
   "rook": {
-   "flagged": false,
+   "flagged": true,
    "height_mm": 24.0,
    "hi_mm": 30.0,
    "limits": {
@@ -1746,7 +1802,7 @@
     }
    ],
    "piece": "w_R_0",
-   "reason": "",
+   "reason": "pad contact on a profile slope >= 8 deg; the sweep measured a holding window there anyway (the sim jaw grips where the straight-pad model says it should not)",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": true,
@@ -1761,7 +1817,7 @@
  "kripner@mu0.8": {
   "pawn": {
    "flagged": true,
-   "height_mm": 20.0,
+   "height_mm": 19.0,
    "hi_mm": null,
    "limits": {
     "max_rot_deg": 5.0,
@@ -1996,7 +2052,7 @@
     }
    ],
    "piece": "w_P_3",
-   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 6.0 deg, slip 4.8 mm",
+   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 6.4 deg, slip 4.5 mm",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": false,
@@ -2892,7 +2948,7 @@
   },
   "pawn": {
    "flagged": true,
-   "height_mm": 14.0,
+   "height_mm": 13.0,
    "hi_mm": null,
    "limits": {
     "max_rot_deg": 5.0,
@@ -2917,17 +2973,73 @@
     },
     {
      "clean": false,
+     "headings": "IIXooo",
+     "height_mm": 9.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 4.8,
+     "place_err_mm": 8.4,
+     "rot_deg": 107.1,
+     "slip_mm": 135.73,
+     "slip_rate_mm_s": 0.031,
+     "spin_deg": 50.0,
+     "tilt_lift_deg": 26.5,
+     "tilt_max_deg": 110.1
+    },
+    {
+     "clean": false,
+     "headings": "IIooXo",
+     "height_mm": 10.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 2.9,
+     "place_err_mm": 4.4,
+     "rot_deg": 101.1,
+     "slip_mm": 138.57,
+     "slip_rate_mm_s": 0.018,
+     "spin_deg": 39.1,
+     "tilt_lift_deg": 7.7,
+     "tilt_max_deg": 115.3
+    },
+    {
+     "clean": false,
      "headings": "IIoooo",
      "height_mm": 11.0,
      "neighbour_move_mm": 0.0,
-     "place_err_mean_mm": 0.0,
-     "place_err_mm": 0.0,
-     "rot_deg": 11.3,
-     "slip_mm": 6.72,
-     "slip_rate_mm_s": 0.003,
-     "spin_deg": 6.5,
-     "tilt_lift_deg": 10.8,
-     "tilt_max_deg": 12.2
+     "place_err_mean_mm": 3.8,
+     "place_err_mm": 5.7,
+     "rot_deg": 20.5,
+     "slip_mm": 8.09,
+     "slip_rate_mm_s": 0.002,
+     "spin_deg": 19.7,
+     "tilt_lift_deg": 8.5,
+     "tilt_max_deg": 14.4
+    },
+    {
+     "clean": false,
+     "headings": "IIoooo",
+     "height_mm": 12.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 3.9,
+     "place_err_mm": 4.5,
+     "rot_deg": 8.1,
+     "slip_mm": 4.51,
+     "slip_rate_mm_s": 0.004,
+     "spin_deg": 1.1,
+     "tilt_lift_deg": 8.7,
+     "tilt_max_deg": 10.4
+    },
+    {
+     "clean": false,
+     "headings": "IIoooo",
+     "height_mm": 13.0,
+     "neighbour_move_mm": 0.0,
+     "place_err_mean_mm": 3.7,
+     "place_err_mm": 5.1,
+     "rot_deg": 9.8,
+     "slip_mm": 5.14,
+     "slip_rate_mm_s": 0.006,
+     "spin_deg": 1.2,
+     "tilt_lift_deg": 7.7,
+     "tilt_max_deg": 10.3
     },
     {
      "clean": false,
@@ -3127,7 +3239,7 @@
     }
    ],
    "piece": "w_P_3",
-   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 10.0 deg, slip 5.2 mm",
+   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 9.8 deg, slip 5.1 mm",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": false,
@@ -3303,7 +3415,7 @@
    "width_mm": 8.0
   },
   "rook": {
-   "flagged": false,
+   "flagged": true,
    "height_mm": 26.0,
    "hi_mm": 34.0,
    "limits": {
@@ -3413,7 +3525,7 @@
     }
    ],
    "piece": "w_R_0",
-   "reason": "",
+   "reason": "pad contact on a profile slope >= 8 deg; the sweep measured a holding window there anyway (the sim jaw grips where the straight-pad model says it should not)",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": true,
@@ -3428,7 +3540,7 @@
  "polyhaven_staunton@mu0.8": {
   "pawn": {
    "flagged": true,
-   "height_mm": 20.0,
+   "height_mm": 14.0,
    "hi_mm": null,
    "limits": {
     "max_rot_deg": 5.0,
@@ -3663,7 +3775,7 @@
     }
    ],
    "piece": "w_P_3",
-   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 5.3 deg, slip 4.7 mm",
+   "reason": "no height meets the gates (in-grasp tilt <= 5.0 deg, slip <= 8.0 mm) at every reachable jaw heading; best effort: every reachable heading holds at this height, worst in-grasp tilt 11.1 deg, slip 13.3 mm",
    "sim_only_candidate": false,
    "slope_flat": false,
    "stable": false,
