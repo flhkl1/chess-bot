@@ -473,6 +473,37 @@ def run_game(a):
         f.write(json.dumps(dict(key=key, ply=-1, outcome="game_end", plies_done=i + 1, completed=bool(res.ok and i + 1 == len(moves)), stream_sha1=[s.hexdigest() for s in tap.sha], wall_s=round(time.time() - t0, 1))) + "\n")
 
 
+def load_rows(d):
+    return [json.loads(x) for x in (Path(d) / "rows.jsonl").read_text().splitlines() if x]
+
+
+def compare_to_baseline(on_rows, off_rows):
+    """#299 relative gate: the same game, seed, arm and board played with the low carry ON against the carry-OFF baseline, ply by ply. A ply regresses when ON adds a violation the baseline did not have
+    (more events in any class), fails where the baseline did not, or lowers any minimum clearance (pieces / board / clock / other / floor) below the baseline's. The absolute 5 mm gate is not touched here.
+    Plies only one run reached are reported as not comparable (never as a pass). Returns (regressions, not_comparable) as lists of strings."""
+    off = {r["ply"]: r for r in off_rows if r.get("ply", -1) > 0}
+    bad, skipped = [], []
+    for r in on_rows:
+        if r.get("ply", -1) <= 0:
+            continue
+        b = off.get(r["ply"])
+        if b is None:
+            skipped.append(f"ply {r['ply']} {r.get('san')}: no baseline row")
+            continue
+        tag = f"ply {r['ply']} {r.get('san')}"
+        if r["outcome"].startswith("fail") and not b["outcome"].startswith("fail"):
+            bad.append(f"{tag}: fails ({r['outcome']}) where the baseline is {b['outcome']}")
+        for cls, n in (r.get("violations") or {}).items():
+            if n > (b.get("violations") or {}).get(cls, 0):
+                bad.append(f"{tag}: {cls} {n} events against the baseline's {(b.get('violations') or {}).get(cls, 0)}")
+        for cat, mm in (r.get("min_clear_mm") or {}).items():
+            b_mm = (b.get("min_clear_mm") or {}).get(cat)
+            if b_mm is not None and mm < b_mm - 1e-9:
+                w = (r.get("min_where") or {}).get(cat) or {}
+                bad.append(f"{tag}: min clearance to {cat} {mm} mm against the baseline's {b_mm} mm (closest during '{w.get('kind', '?')}', arm {w.get('arm', '?')}, {w.get('piece', '?')})")
+    return bad, skipped
+
+
 def summarize(d):
     rows = [json.loads(x) for x in (Path(d) / "rows.jsonl").read_text().splitlines() if x]
     by = defaultdict(list)
@@ -546,7 +577,12 @@ def main(argv=None):
     ap.add_argument("--out", default="results/scorecard/run")
     ap.add_argument("--list-cells", action="store_true")
     ap.add_argument("--summarize", default=None)
+    ap.add_argument("--compare", nargs=2, metavar=("ON_DIR", "OFF_DIR"), default=None, help="#299 relative gate: rows of a --low-carry run against the same run without it; exit 1 on any regression")
     a = ap.parse_args(argv)
+    if a.compare:
+        bad, skipped = compare_to_baseline(load_rows(a.compare[0]), load_rows(a.compare[1]))
+        print("\n".join(["REGRESSION " + x for x in bad] + ["not comparable: " + x for x in skipped]) or "no regression against the carry-off baseline")
+        sys.exit(1 if bad else 0)
     if a.summarize:
         summarize(a.summarize)
     elif a.list_cells:
