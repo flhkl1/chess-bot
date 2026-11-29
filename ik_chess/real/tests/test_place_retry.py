@@ -60,3 +60,9 @@ def test_castles_and_failed_plans_are_not_retried():
     c, f = _plan(5.2, kind="castle"), _plan(5.2, ok=False)
     assert T._retry_for_placement(tw, c, None, None, None, None, True) is c
     assert T._retry_for_placement(tw, f, None, None, None, None, True) is f and tw.calls == []
+
+
+def test_a_planner_built_without_the_twin_has_no_excluded_put_down_headings():
+    """The retry sets `avoid_place_yaws` on the twin's Skills only, but _plan_place_yaws reads it on every Skills: without a class default the rail planner tests died with an AttributeError on the first put-down."""
+    from ik_chess import motion as M
+    assert M.Skills.avoid_place_yaws == ()
