@@ -57,16 +57,12 @@ def test_model_sees_a_distal_geom_through_the_floor():
 
 
 @pytest.mark.parametrize("housing", [False, True])
-@pytest.mark.parametrize("home", ["side", "center"])
+@pytest.mark.parametrize("home", ["rest"])        # one resting pose since the 2026-11-23 rule (forward, folded on its stops); the old side/center split is gone
 def test_parking_from_every_leftover_roll_clears_the_floor(monkeypatch, housing, home):
     if housing and not _flag_exists("IK_WRIST_HW"):
         pytest.skip("the wrist housing (IK_WRIST_HW) is not in this tree")
-    if home == "center" and not _flag_exists("IK_HOME"):
-        pytest.skip("the centred home (IK_HOME) is not in this tree")
     if housing:
         monkeypatch.setenv("IK_WRIST_HW", "1")
-    if home == "center":
-        monkeypatch.setenv("IK_HOME", "center")
     w, mos = _world()
     mo = mos[0]
     k = mo.k
