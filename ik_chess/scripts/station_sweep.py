@@ -4,7 +4,7 @@ centre, default -170 mm) and never moving. Three parts:
           range), the elbow's static torque at the grasp pose, and the far-rank reach margin (how much farther the target could sit, radially, and still be reachable at 15 deg: under 20 mm = marked).
   EXEC  : a pawn hopping on an empty board across the 16 squares of the first and last rank (pick, carry, place, retreat: servo dynamics, contacts): placement error, tilt, refusals.
 Prints SW json lines. Run under dibs: python ik_chess/scripts/station_sweep.py BOARD [DX_MM]."""
-import sys, json, gc, time, importlib.util as u
+import sys, os, json, gc, time, importlib.util as u
 from pathlib import Path
 import numpy as np
 import chess
@@ -57,8 +57,15 @@ def plan_sweep(label, fen):
     tm = mo.srv._torque_model()
     seed = mo.ready_pose()[:5]
     rows = []
+    occ = {v[1]: n for n, v in w.where.items() if v[0] == "sq"}
+    pawn_name = name; gh_pawn = gh
     for sq in SQS:
         xy = np.asarray(L.square_xy(sq), float)
+        # #345: plan the grasp of the piece that STANDS there (its own type, height, radius). Planning a PAWN grasp on a square held by a bishop/queen/king (the old code) put the gripper into the occupant
+        # itself: every nb_mm 0.2-0.6 refusal on board 0 named the occupant as the blocker. Empty squares: a pawn (it is picked up from there in play only after a move).
+        if os.environ.get("SW_PAWN_EVERYWHERE") != "1":
+            name = occ.get(sq, pawn_name)
+            typ, gh, rg, hh = mo.spec(name)
         t0 = time.time()
         why = None
         try:
@@ -89,7 +96,7 @@ def plan_sweep(label, fen):
         xy = np.asarray(L.square_xy(r["sq"]), float); d = (xy - pan) / np.linalg.norm(xy - pan)
         m = None
         for ext in range(0, 65, 5):
-            p = np.append(xy + d * ext / 1000.0 - np.array([DX, 0.0]), L.board_top + gh + 0.0008)
+            p = np.append(xy + d * ext / 1000.0 - np.array([DX, 0.0]), L.board_top + gh_pawn + 0.0008)
             if reach_ok(kin, p):
                 m = ext
             else:
