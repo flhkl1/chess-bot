@@ -590,5 +590,17 @@
  "ik_chess/real/tests/test_twin_globals.py": {
   "mem": "3G",
   "est": "15m"
+ },
+ "ik_chess/tests/test_band_slip.py": {
+  "mem": "67M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_band_table.py": {
+  "mem": "146M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_grasp_band.py": {
+  "mem": "274M",
+  "est": "1m"
  }
 }
