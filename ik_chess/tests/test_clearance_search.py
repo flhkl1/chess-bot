@@ -229,3 +229,13 @@ def test_the_work_budget_is_also_enforced_inside_a_variant_for_an_unreachable_sq
     assert s._over_budget() is True and s._budget_hit is True
     s._cs_limit = None
     assert s._over_budget() is False
+
+
+def test_the_grasp_height_ladder_climbs_in_even_steps_from_the_base_height():
+    """#342: the ladder of grasp heights the pick walks when the gripper body blocks every heading. It starts at the tuned height, rises strictly, and reaches 9 mm (before the tall-piece
+    scale): the level-carriage Nh5 of lean B-wood board 2 has no grasp at 0 / 3 / 6 mm and a roomy one at 9 mm. No floor is touched: every step is planned against the same min_clear / nb_min."""
+    b = M.GRASP_BUMPS
+    assert b[0] == 0.0 and all(y > x for x, y in zip(b, b[1:])) and b[-1] >= 0.009
+    steps = np.diff(b)
+    assert np.allclose(steps, steps[0]), steps
+    assert M.MIN_CLEAR == 0.0006
