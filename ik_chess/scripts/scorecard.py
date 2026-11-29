@@ -243,6 +243,8 @@ class Tap:
                 dist = float(mujoco.mj_geomDistance(m, d, int(g), int(sg), 0.03, fromto))
                 nm_ = m.body(m.geom_bodyid[sg]).name
                 cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "clock" if nm_ == "clock" else "other"
+                if cat in ("clock", "other") and dist < self.min_cl[cat]:
+                    self._note(cat, dist, k, m.geom(g).name or "housing", nm_)
                 self.min_cl[cat] = min(self.min_cl[cat], dist)
                 if dist < -GATE["collision_mm"] / 1000.0:
                     key = ("housing_" + cat, m.geom(g).name, nm_)
@@ -297,6 +299,8 @@ class Tap:
                     self.min_cl[cat] = dist
                     if cat == "piece":
                         self._note("piece", dist, k, pm.geom(a).name or pm.body(pm.geom_bodyid[a]).name, next((n for n, gs in cl.piece_g.items() if o in set(gs.tolist())), "?"))
+                    elif cat in ("clock", "other"):          # #109: the neighbour gate counts the clock and the other statics too: say where those closest approaches happened as well
+                        self._note(cat, dist, k, pm.geom(a).name or pm.body(pm.geom_bodyid[a]).name, pm.body(pm.geom_bodyid[o]).name)
         if cl.floor_g:
             fd = cl.floor_clear(pd)
             if fd < self.min_cl["floor"]:
