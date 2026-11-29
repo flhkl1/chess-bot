@@ -15,6 +15,7 @@ from .scene import ARM_JOINTS, JOINT_RANGE
 
 LO = np.array([JOINT_RANGE[j][0] for j in ARM_JOINTS])
 HI = np.array([JOINT_RANGE[j][1] for j in ARM_JOINTS])
+PRISTINE_LO, PRISTINE_HI = LO.copy(), HI.copy()        # the import-time planning range (#335): every world / Twin build starts from THESE, never from what an earlier build left in LO / HI
 
 
 class Kin:
@@ -108,6 +109,7 @@ STOCK_REST_Q = np.array([0.0, -1.7424, 1.5645, -1.6500, 0.0, 0.3])
 LONG_REST_Q = np.array([0.0, -0.9077, 1.4500, -1.5707, -1.2, 0.3])   # pan 0, lift 52 deg back (spring post -57), elbow 83, wrist -90 (5 deg off every stop), roll -1.2 (keeps the camera housing off the base): evaluated at 57 mm / 25 mm, no hard failure, clear chain to ready (50 mm), power-off fall touches nothing (29 mm)
 HOME_Q = STOCK_REST_Q.copy()          # the planner's parking pose: set per arm by scene.apply_joint_limits (unless HOME_FIXED: a rig's own calib home_q_deg), mutated IN PLACE
 HOME_FIXED = False
+PRISTINE_HOME_Q = HOME_Q.copy()                         # a Twin whose config names no home_q_deg gets THIS (and HOME_FIXED False), not the previous Twin's parking pose (#335)
 
 
 def rest_q(long_arm: bool) -> np.ndarray:
