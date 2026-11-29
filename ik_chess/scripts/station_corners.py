@@ -22,7 +22,7 @@ TILT_MAX, ERR_MAX = 3.0, 5.0
 ap = argparse.ArgumentParser()
 ap.add_argument("board", type=int); ap.add_argument("dx", type=float, nargs="?", default=-170.0); ap.add_argument("dy", type=float, nargs="?", default=0.0)
 ap.add_argument("--strict", action="store_true"); ap.add_argument("--mode", default="both", choices=["loop", "probe", "both"])
-ap.add_argument("--clear-search", default="1"); ap.add_argument("--squares", default="a1,b1,c1,d1,e1,f1,g1,h1,a8,b8,c8,d8,e8,f8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
+ap.add_argument("--clear-search", default="1"); ap.add_argument("--squares", default="a1,b1,g1,h1,a8,b8,g8,h8"); ap.add_argument("--no-home", dest="home", action="store_false")
 A = ap.parse_args()
 DX, DY = A.dx / 1000.0, A.dy / 1000.0
 COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
