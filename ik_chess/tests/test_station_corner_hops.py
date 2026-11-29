@@ -33,6 +33,7 @@ KNOWN_FAIL = {0: ("a8",), 4: ("h8",)}          # probes 7158 / 7163 (commit 1ecd
 
 
 def _hop(w, L, mo, name, to):
+    mo.gh_bump = 0.0; mo.focus = None; mo._kind = "move"; mo.est_xy = None; mo._placed = None; mo._reach = {}          # what Motion.__init__ gives: each move starts clean (#330/#344: a pick leaves gh_bump at the bump it used)
     mo.pick(name, np.asarray(w.pos(name)[:2], float))
     mo.place(np.asarray(L.square_xy(to), float), where=("sq", to))
     mo.srv.wait(0.5)

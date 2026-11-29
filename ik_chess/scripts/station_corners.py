@@ -8,7 +8,7 @@ One B-wood board, long arm, carriage fixed at dx from the board centre, board sh
 A hop is CLEAN when no Fail, tilt < TILT_MAX (3 deg: upright) and placement error < ERR_MAX (5 mm: the bound tests/test_rail_planner.py uses). Raw numbers are always printed.
 Prints SC json lines (one per hop, then a summary per mode) and the commit. Exit code 1 if any hop is not clean when --strict, and ALWAYS non-zero on an exception (no catch-all).
 Run under dibs: python ik_chess/scripts/station_corners.py BOARD [DX_MM=-170] [DY_MM=0] [--strict] [--mode loop|probe|both]"""
-import sys, json, gc, time, subprocess, argparse, importlib.util as u
+import sys, os, json, gc, time, subprocess, argparse, importlib.util as u
 from pathlib import Path
 import numpy as np
 import chess
@@ -64,8 +64,18 @@ def dist(w, L, sq):
     return round(float(np.linalg.norm(np.asarray(L.square_xy(sq), float) - np.asarray(w.kins[0].pan_xy))) * 1000)
 
 
+def fresh_state(mo):
+    """each hop starts from what Motion.__init__ gives (#330/#344: a pick leaves gh_bump at the bump it used, and the next pick's spec() reads it; Twin._begin resets it per move, a bare Skills does not).
+    SKILLS_CARRY=1 keeps the old behaviour (state carried from hop to hop) for comparisons."""
+    import os
+    if os.environ.get("SKILLS_CARRY") == "1":
+        return
+    mo.gh_bump = 0.0; mo.focus = None; mo._kind = "move"; mo.est_xy = None; mo._placed = None; mo._reach = {}
+
+
 def hop(w, L, mo, name, frm, to, tag):
     """pick where the pawn really is, place on `to`, upright check. Returns the record; never raises Fail."""
+    fresh_state(mo)
     rec = dict(tag=tag, board=A.board, dx=A.dx, dy=A.dy, frm=frm, to=to, d_pick_mm=dist(w, L, frm), d_place_mm=dist(w, L, to), commit=COMMIT)
     t0 = time.time()
     rail = w.meta["robots"][0]["rail"]; ja = rail.get("roll_qadr")

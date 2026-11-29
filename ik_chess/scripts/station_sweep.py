@@ -129,6 +129,15 @@ def plan_sweep(label, fen):
     gc.collect()
 
 
+def fresh_state(mo):
+    """each hop starts from what Motion.__init__ gives (#330/#344: a pick leaves gh_bump at the bump it used, and the next pick's spec() reads it; Twin._begin resets it per move, a bare Skills does not).
+    SKILLS_CARRY=1 keeps the old behaviour (state carried from hop to hop) for comparisons."""
+    import os
+    if os.environ.get("SKILLS_CARRY") == "1":
+        return
+    mo.gh_bump = 0.0; mo.focus = None; mo._kind = "move"; mo.est_xy = None; mo._placed = None; mo._reach = {}
+
+
 def exec_sweep():
     b = chess.Board(None)
     b.set_piece_at(chess.A1, chess.Piece(chess.PAWN, chess.WHITE))
@@ -142,6 +151,7 @@ def exec_sweep():
     cur = "a1"
     for sq in path[1:]:
         try:
+            fresh_state(mo)
             mo.pick(name, np.asarray(w.pos(name)[:2], float))
             mo.place(np.asarray(L.square_xy(sq), float), where=("sq", sq))
             mo.go_home() if hasattr(mo, "go_home") and False else None
