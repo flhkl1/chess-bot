@@ -223,6 +223,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_jaw_contact_release.py": {
+  "mem": "1.5G",
+  "est": "15m"
+ },
  "ik_chess/tests/test_jaw_friction.py": {
   "mem": "2.2G",
   "est": "12m"

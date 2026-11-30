@@ -34,6 +34,9 @@ def _envf(name, n):
 
 
 JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or [0.01, 1.0], solimp=_envf("IK_JAW_SOLIMP", 5))
+# CANDIDATE (#364, NOT the default; nothing selects it unless a world is built with jaw_contact=STIFF_PAD_CONTACT): the board's solimp on the jaw pads, solref unchanged. At pad friction 0.8 it keeps the pad compression at 0.3-0.4 mm
+# (the soft default sinks 5-7 mm into a pawn) and cut the release kick from 1-5 mm to under 0.45 mm over eight hops; at friction 0.3 it LOSES pawns, so it belongs with a measured pad friction near 0.8 (user decision, JAW_MU).
+STIFF_PAD_CONTACT = dict(solref=[0.01, 1.0], solimp=BOARD_CONTACT["solimp"])
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
