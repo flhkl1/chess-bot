@@ -411,6 +411,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_world_arena.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
  "ik_chess/tests/test_world_freed.py": {
   "mem": "1890M",
   "est": "4m"

@@ -38,6 +38,8 @@ def pose_up(w, name):
 
 for kind in KINDS:
     for FROM, TO in HOPS[kind]:
+        if os.environ.get('TM_ONLY') and (kind + ':' + FROM + TO) not in os.environ['TM_ONLY'].split(','):
+            continue
         L, kw = build()
         w = SimWorld(L, seed=1, offset_frac=0.0, knight_tidy=True, **kw)
         b = chess.Board(None); b.set_piece_at(chess.parse_square(FROM), chess.Piece(PT[kind], chess.WHITE))
@@ -56,17 +58,21 @@ for kind in KINDS:
             R = np.array(d.site_xmat[site], float).reshape(3, 3)
             return R.T @ pose_up(w, name)
         _close, _open = mo._close, mo._open
+        def off_xy():
+            R = np.array(d.site_xmat[site], float).reshape(3, 3)
+            return R.T @ (np.array(w.pos(name), float) - np.array(d.site_xpos[site], float))
         def close_w(g, rate=1.2):
-            r = _close(g, rate=rate); st["u0"] = grip_frame(); st["held"] = r is not None; return r
+            st["p_pre_close"] = np.array(w.pos(name), float)
+            r = _close(g, rate=rate); st["u0"] = grip_frame(); st["held"] = r is not None; st["off0"] = off_xy(); st["p_close"] = np.array(w.pos(name), float); return r
         def rot(u1): return float(np.degrees(np.arccos(np.clip(u1 @ st["u0"], -1, 1))))
         def hook(srv):
             if "u0" not in st: return
             z = float(w.pos(name)[2] - L.board_top)
             if z > st["zmax"] and "open" not in st:
-                st.update(zmax=z, tilt_apex=float(w.tilt_deg(name)), rot_apex=rot(grip_frame()))
+                st.update(zmax=z, tilt_apex=float(w.tilt_deg(name)), rot_apex=rot(grip_frame()), off_apex=off_xy())
         def open_w(g, rate=1.5):
             if "open" not in st:
-                st.update(open=True, p_open=np.array(w.pos(name), float), tilt_open=float(w.tilt_deg(name)), rot_open=rot(grip_frame()) if "u0" in st else None)
+                st.update(open=True, p_open=np.array(w.pos(name), float), tilt_open=float(w.tilt_deg(name)), rot_open=rot(grip_frame()) if "u0" in st else None, off_open=off_xy() if "u0" in st else None)
             return _open(g, rate=rate)
         mo._close, mo._open = close_w, open_w; mo.srv.hooks.append(hook)
         res = dict(scene=SCENE, kind=kind, hop=FROM + TO, mu=os.environ.get("IK_JAW_MU", "0.3"), stiff=bool(os.environ.get("IK_JAW_SOLIMP")), table=os.environ.get("TM_TABLE", "0"), gh_mm=round(mo.gh_override.get(kind, GRASP_H[kind]) * 1000, 1), gh_from=("override" if kind in mo.gh_override else "GRASP_H"))
@@ -76,6 +82,11 @@ for kind in KINDS:
             p1 = np.array(w.pos(name), float); mo.go_home(); mo.srv.wait(0.3); p2 = np.array(w.pos(name), float)
             res.update(ok=True, tilt_apex=round(st.get("tilt_apex", -1), 1), rot_apex=round(st.get("rot_apex", -1), 1), tilt_open=round(st["tilt_open"], 1), rot_open=None if st["rot_open"] is None else round(st["rot_open"], 1),
                        tilt_final=round(float(w.tilt_deg(name)), 1), kick_mm=round(float(np.linalg.norm(p1[:2] - st["p_open"][:2]) * 1000), 2), miss_mm=round(float(np.linalg.norm(p2[:2] - tgt) * 1000), 2))
+            if os.environ.get("TM_TRACE") == "1":      # which phase moves the piece: grasp (close shoves it), lift/carry (slip in the pads), release (kick), retreat
+                mm = lambda v: round(float(np.linalg.norm(v[:2]) * 1000), 2)
+                res.update(trace=dict(shove_in_close_mm=mm(st["p_close"] - st["p_pre_close"]), slip_close_to_apex_mm=mm(st["off_apex"] - st["off0"]), slip_apex_to_open_mm=mm(st["off_open"] - st["off_apex"]),
+                                      err_before_open_mm=mm(st["p_open"][:2] - tgt), err_after_open_0p4s_mm=mm(p1[:2] - tgt), kick_mm=mm(p1 - st["p_open"]), retreat_move_mm=mm(p2 - p1), err_final_mm=mm(p2[:2] - tgt),
+                                      pre_close_off_mm=[round(float(x) * 1000, 1) for x in (st["p_pre_close"] - np.array(w.pos(name), float) * 0)[:2]][:0]))
         except Fail as e:
             res.update(ok=False, fail=[e.phase, str(e)[:90]], tilt_apex=round(st.get("tilt_apex", -1), 1), rot_apex=round(st.get("rot_apex", -1), 1))
         print("TM", json.dumps(res), flush=True)

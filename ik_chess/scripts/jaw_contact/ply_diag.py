@@ -42,7 +42,44 @@ def close_w(self, g_open, rate=1.2):
                     gap_mm=None if g is None else round(float(self.gap_of(g + 0.05)) * 1000, 1), n_contacts=n, pen_mm=round(pen, 2), piece_moved_in_close_mm=round(float(np.linalg.norm(p1[:2] - p0[:2]) * 1000), 1),
                     off_after_mm=[round(float(x), 1) for x in (p1 - tcp1) * 1000], tilt=round(float(w.tilt_deg(name)), 1)))
     return g
-motion.Skills._close = close_w
+st = {}
+_close_orig_log = log
+def close_w2(self, g_open, rate=1.2):
+    g = close_w(self, g_open, rate=rate)
+    r = log[-1]; st["name"] = r["piece"]; w = self.w; rb = w.meta["robots"][self.k] if hasattr(self, "k") else w.meta["robots"][0]
+    st["armed"] = True; st["site"] = rb["site"]; st["R0"] = np.array(w.d.site_xmat[rb["site"]], float).reshape(3, 3); st["up0"] = st["R0"].T @ np.array(w.d.xmat[w.bid[r["piece"]]], float).reshape(3, 3)[:, 2]
+    st["off0"] = st["R0"].T @ (np.array(w.pos(r["piece"]), float) - np.array(w.d.site_xpos[rb["site"]], float)); st["p_close"] = np.array(w.pos(r["piece"]), float)
+    return g
+def neighbours(w, mo, name):
+    pg = set(int(x) for x in mo.cl.piece_g[name]); n = 0; names = set()
+    for i in range(w.d.ncon):
+        c = w.d.contact[i]; g1, g2 = int(c.geom1), int(c.geom2)
+        for a_, b_ in ((g1, g2), (g2, g1)):
+            if a_ in pg:
+                bn = w.m.body(int(w.m.geom_bodyid[b_])).name
+                if bn[:2] in ("w_", "b_") and bn != name: n += 1; names.add(bn)
+    return n, sorted(names)
+def open_w2(self, g_open, rate=1.5):
+    w = self.w; name = st.get("name")
+    if name and st.get("armed") and "open_logged" not in st:
+        R = np.array(w.d.site_xmat[st["site"]], float).reshape(3, 3); up = R.T @ np.array(w.d.xmat[w.bid[name]], float).reshape(3, 3)[:, 2]
+        off = R.T @ (np.array(w.pos(name), float) - np.array(w.d.site_xpos[st["site"]], float))
+        log.append(dict(ev="open", t=round(float(w.d.time), 1), piece=name, world_tilt=round(float(w.tilt_deg(name)), 1), pivot_in_grip_deg=round(float(np.degrees(np.arccos(np.clip(up @ st["up0"], -1, 1)))), 1),
+                        slip_in_grip_mm=round(float(np.linalg.norm((off - st["off0"])[:2]) * 1000), 1), neighbour_contacts=neighbours(w, self, name), pos_open=[round(float(x), 4) for x in w.pos(name)]))
+        st["p_open"] = np.array(w.pos(name), float); st["open_logged"] = True
+    return _open(self, g_open, rate=rate)
+_gh = motion.Skills.go_home
+def gh_w(self, *a, **k):
+    w = self.w; name = st.get("name")
+    if name and "p_open" in st:
+        log.append(dict(ev="before_retreat", piece=name, moved_since_open_mm=round(float(np.linalg.norm(np.array(w.pos(name), float)[:2] - st["p_open"][:2]) * 1000), 2), world_tilt=round(float(w.tilt_deg(name)), 1)))
+    r = _gh(self, *a, **k)
+    if name and "p_open" in st:
+        self.srv.wait(0.3)
+        log.append(dict(ev="after_retreat", piece=name, moved_since_open_mm=round(float(np.linalg.norm(np.array(w.pos(name), float)[:2] - st["p_open"][:2]) * 1000), 2), world_tilt=round(float(w.tilt_deg(name)), 1)))
+        st.pop("p_open", None); st.pop("open_logged", None); st["armed"] = False
+    return r
+motion.Skills._close = close_w2; motion.Skills._open = open_w2; motion.Skills.go_home = gh_w
 sys.argv = ["scorecard.py", "--arm", ARM, "--board", BOARD, "--set", SET, "--game", GAME, "--seed", "1", "--out", OUT, "--wrist", "team"] + extra
 try:
     sc.main()

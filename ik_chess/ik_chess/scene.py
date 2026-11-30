@@ -22,6 +22,10 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# MuJoCo's automatic arena is too small once the pad contact is stiff: the two robots start inside each other (#369, 230-680 contacts at step 1) and the solver's stack overflowed at 393-409 contacts (#364).
+# Measured peaks with the stiff pad contact (ik_chess/scripts/jaw_contact/mem_peak.py, dibs 7976, 7978): two long arms with the full set (band.py) 28.6 MB arena / 0.39 MB stack, 409 contacts; the stock arm on team27 54.0 MB / 0.52 MB, 501 contacts;
+# the rail layout of #315 (one robot) 0.45 MB. 128 MiB is 2.3x the largest peak. Memory is only touched when used.
+ARENA_BYTES = 128 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
@@ -309,8 +313,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
-    if os.environ.get("IK_MJ_MEMORY"):
-        spec.memory = int(float(os.environ["IK_MJ_MEMORY"]))      # DIAGNOSTIC (#364): MuJoCo arena/stack bytes; unset = the model default
+    spec.memory = int(float(os.environ.get("IK_MJ_MEMORY", ARENA_BYTES)))      # MuJoCo arena + stack; IK_MJ_MEMORY overrides (diagnostic). Does not change the physics (test_world_arena)
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
