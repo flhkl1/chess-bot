@@ -15,6 +15,18 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "ik_chess"), str(ROOT / "ik_chess" / "scripts")]
 
 
+@pytest.fixture(autouse=True)
+def _plain_planner_for_baselines():
+    """MOTION_CACHE=1 may have enabled the cache for the whole run: the 'fresh' plans of these tests must be uncached."""
+    from ik_chess import motion_cache as MCache
+    was = MCache.is_enabled()
+    MCache.disable()
+    yield
+    MCache.disable()
+    if was:
+        MCache.enable()
+
+
 @pytest.fixture(scope="module")
 def rig():
     import matrix_check as MC
@@ -131,3 +143,47 @@ def test_every_keyed_input_invalidates(rig, tmp_path, monkeypatch):
         return src(self, p, yaw_j, tilt_deg, q0, iters, tol)
     monkeypatch.setattr(A.Kin, "solve", solve)
     assert MCache.solver_code_version() != base[0]
+
+
+def test_reachable_and_ready_pose_are_covered_and_exact(rig, tmp_path):
+    from ik_chess import motion_cache as MCache
+    from ik_chess.motion import Skills
+    w, names = rig
+    plain = Skills(w, 0, log=None)
+    pr = plain.ready_pose().copy()
+    xy = np.asarray(w.L.square_xy("e2"), float)
+    r_plain = [plain.reachable(xy, names["e2"]), plain.reachable(xy + [0.2, 0.3], names["e2"])]
+    cold = MCache.CachedSkills(w, 0, log=None, cache=MCache.Store(tmp_path))
+    assert np.array_equal(cold.ready_pose(), pr)
+    assert [cold.reachable(xy, names["e2"]), cold.reachable(xy + [0.2, 0.3], names["e2"])] == r_plain
+    assert cold.mc_stats["miss"] > 0
+    warm = MCache.CachedSkills(w, 0, log=None, cache=MCache.Store(tmp_path))
+    assert np.array_equal(warm.ready_pose(), pr)
+    assert [warm.reachable(xy, names["e2"]), warm.reachable(xy + [0.2, 0.3], names["e2"])] == r_plain
+    assert warm.mc_stats["miss"] == 0 and warm.mc_stats["hit"] > 0
+    assert "solve" not in w.kins[0].__dict__                       # the per-call memo does not stay installed
+
+
+def test_opt_in_enable_and_disable_patch_every_planner_and_undo_cleanly(rig, tmp_path):
+    from ik_chess import motion_cache as MCache
+    from ik_chess import motion as M
+    w, names = rig
+    before = (M.Motion.__dict__["ik_path"], M.Motion.__dict__["reachable"], M.Skills.__dict__["ready_pose"])
+    fresh = _plan(w, names, M.Skills, None)[1]
+    st = MCache.Store(tmp_path)
+    MCache.enable(st)
+    try:
+        assert MCache.is_enabled()
+        _, p1, _ = _plan(w, names, M.Skills, None)            # a plain Skills, memoised through the class patch
+        hits0 = st.hits
+        mo, p2, _ = _plan(w, names, M.Skills, None)
+        assert st.hits > hits0 and st.misses > 0
+        _same(fresh, p1)
+        _same(fresh, p2)
+        ck, p3, _ = _plan(w, names, MCache.CachedSkills, st)  # an explicit instance over the enabled class: counted once, same plan
+        _same(fresh, p3)
+        assert ck.mc_stats["miss"] == 0
+    finally:
+        MCache.disable()
+    assert not MCache.is_enabled()
+    assert before == (M.Motion.__dict__["ik_path"], M.Motion.__dict__["reachable"], M.Skills.__dict__["ready_pose"])

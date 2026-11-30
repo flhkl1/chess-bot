@@ -4,7 +4,12 @@
 key that holds EVERY input of that function plus a fingerprint of the kinematics and of the solver code. A key that differs in any bit is a miss, never a hit. Nothing about clearance is cached:
 the planner's own checks (`check`, MIN_CLEAR 0.6 mm) still run on every returned path, against the real positions.
 
-`CachedSkills` is a subclass of `Skills` that overrides ONLY `ik_path`. motion.py is not edited.
+Covered: `Motion.ik_path`, and the direct `Kin.solve` calls of `Motion.reachable` and `Skills.ready_pose` (a per-solve memo, same exactness). motion.py is not edited.
+
+Opt-in, three ways (nothing changes unless you ask):
+  * `MOTION_CACHE=1 python -m ik_chess.motion_cache SCRIPT.py args...` or `... -m pytest args...` runs a script / module with the cache enabled (scorecard, demo recorders, CI reruns);
+  * `from ik_chess import motion_cache; motion_cache.enable()` in code (`disable()` undoes it);
+  * `CachedSkills(w, k, cache=Store(dir))` for an explicit instance.
 Cache files live outside git: $MOTION_CACHE_DIR, default ~/.cache/claude-scratch/motion_cache/ (one SQLite file per kinematics + code fingerprint)."""
 from __future__ import annotations
 
@@ -13,6 +18,7 @@ import inspect
 import os
 import pickle
 import sqlite3
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -64,7 +70,7 @@ class Store:
     def __init__(self, root=None, tag="ik", read_only=False):
         self.root, self.tag, self.read_only = Path(root or DEFAULT_ROOT), tag, read_only
         self._mem, self._db, self.hits, self.misses, self.puts = {}, {}, 0, 0, 0
-        self.sl = {}                    # in-memory, diagnostic only: results by seedless key
+
 
     def _conn(self, fp):
         c = self._db.get(fp)
@@ -117,41 +123,161 @@ def ik_key(pts, yaws, tilts, q_seed, adapt) -> str:
               np.asarray(q_seed, float)[:5].tobytes(), bool(adapt))
 
 
-def ik_key_seedless(pts, yaws, tilts, adapt) -> str:
-    return _h(np.ascontiguousarray(np.asarray(pts, float)).tobytes(), np.asarray(yaws, float).tobytes(), np.asarray(tilts, float).tobytes(), bool(adapt))
+_ORIG: dict = {}
+_DEFAULT: Store | None = None
+_PASS = "_mc_in"
+
+
+def default_store() -> Store:
+    global _DEFAULT
+    if _DEFAULT is None:
+        _DEFAULT = Store()
+    return _DEFAULT
+
+
+def _ctx(self):
+    """(store, fingerprint) of this planner instance; the code version is computed once per instance."""
+    mc = self.__dict__.get("mc")
+    if mc is None:
+        mc = self.__dict__["mc"] = default_store()
+    cv = self.__dict__.get("_code_v")
+    if cv is None:
+        cv = self.__dict__["_code_v"] = solver_code_version()
+    st = self.__dict__.setdefault("mc_stats", {"hit": 0, "miss": 0})
+    return mc, _h(cv, kin_fingerprint(self.kin)), st
+
+
+def _guarded(self, name, fn):
+    """Run fn() with the re-entry flag set, so the memo of an outer layer (CachedSkills over an enabled class) is not applied twice."""
+    self.__dict__[_PASS] = name
+    try:
+        return fn()
+    finally:
+        self.__dict__.pop(_PASS, None)
+
+
+def _ik_path(self, orig, pts, yaws, tilts, q_seed, adapt=False):
+    if self.__dict__.get(_PASS) == "ik_path":
+        return orig(self, pts, yaws, tilts, q_seed, adapt)
+    mc, fp, st = _ctx(self)
+    key = ik_key(pts, yaws, tilts, q_seed, adapt)
+    ok, v = mc.get(fp, key)
+    if ok:
+        st["hit"] += 1
+        res, calls = v
+        self.stats["ik_calls"] += calls
+        return None if res is None else [np.array(q) for q in res]
+    st["miss"] += 1
+    c0 = self.stats["ik_calls"]
+    res = _guarded(self, "ik_path", lambda: orig(self, pts, yaws, tilts, q_seed, adapt))
+    mc.put(fp, key, (None if res is None else [np.array(q) for q in res], self.stats["ik_calls"] - c0))
+    return res
+
+
+def _with_solve_memo(self, name, orig, *a, **kw):
+    """reachable / ready_pose call Kin.solve directly (a few hundred solves, no ik_path): route the solver through an exact per-solve memo for the duration of the call."""
+    if self.__dict__.get(_PASS) == name:
+        return orig(self, *a, **kw)
+    mc, fp, st = _ctx(self)
+    kin = self.kin
+    base = type(kin).solve
+
+    def solve(p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+        key = "s" + _h(np.asarray(p, float).tobytes(), float(yaw_j), float(tilt_deg), np.asarray(q0, float).tobytes(), iters, tol)
+        ok, v = mc.get(fp, key)
+        if ok:
+            st["hit"] += 1
+            return np.array(v[0]), v[1], v[2], v[3]
+        st["miss"] += 1
+        r = base(kin, p, yaw_j, tilt_deg, q0, iters, tol)
+        mc.put(fp, key, (np.array(r[0]), r[1], r[2], r[3]))
+        return r
+    kin.__dict__["solve"] = solve
+    try:
+        return _guarded(self, name, lambda: orig(self, *a, **kw))
+    finally:
+        kin.__dict__.pop("solve", None)
+
+
+def _wrap(name, orig):
+    if name == "ik_path":
+        def f(self, pts, yaws, tilts, q_seed, adapt=False):
+            return _ik_path(self, orig, pts, yaws, tilts, q_seed, adapt)
+    else:
+        def f(self, *a, **kw):
+            return _with_solve_memo(self, name, orig, *a, **kw)
+    f.__name__, f.__doc__ = name, orig.__doc__
+    return f
+
+
+_TARGETS = (("Motion", "ik_path"), ("Motion", "reachable"), ("Skills", "ready_pose"))
+
+
+def enable(store: Store | None = None):
+    """Memoise ik_path, reachable and ready_pose for EVERY Motion / Skills in this process (undo with disable())."""
+    global _DEFAULT
+    if store is not None:
+        _DEFAULT = store
+    for cn, name in _TARGETS:
+        cls = getattr(_motion, cn)
+        if (cn, name) not in _ORIG:
+            _ORIG[(cn, name)] = cls.__dict__[name]
+            setattr(cls, name, _wrap(name, cls.__dict__[name]))
+
+
+def disable():
+    for (cn, name), f in list(_ORIG.items()):
+        setattr(getattr(_motion, cn), name, f)
+    _ORIG.clear()
+
+
+def is_enabled() -> bool:
+    return bool(_ORIG)
+
+
+def summary() -> str:
+    s = default_store()
+    return f"motion cache: {s.hits} hits, {s.misses} misses, {s.puts} new entries in {s.root}"
 
 
 class CachedSkills(_motion.Skills):
-    """Skills with an exact IK-path lookup. `ik_path` returns what the fresh solve returned for the same bits of input (and counts the same `stats["ik_calls"]`), or runs the solve and stores it."""
+    """Skills with the exact lookups on this instance only (the class methods are not patched). `self.mc_stats` counts hits and misses."""
 
     def __init__(self, *a, cache: Store | None = None, **kw):
         super().__init__(*a, **kw)
         self.mc = cache if cache is not None else Store()
         self._code_v = solver_code_version()
-        self.mc_stats = {"hit": 0, "miss": 0, "same_points_other_seed": 0, "seed_dq_max": []}      # the last two: a diagnostic of how much a seed-only tier could reuse (#367 design note)
-
-    def _mc_fp(self):
-        return _h(self._code_v, kin_fingerprint(self.kin))
+        self.mc_stats = {"hit": 0, "miss": 0}
 
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
-        fp, key = self._mc_fp(), ik_key(pts, yaws, tilts, q_seed, adapt)
-        ok, v = self.mc.get(fp, key)
-        if ok:
-            self.mc_stats["hit"] += 1
-            res, calls = v
-            self.stats["ik_calls"] += calls
-            return None if res is None else [np.array(q) for q in res]
-        self.mc_stats["miss"] += 1
-        c0 = self.stats["ik_calls"]
-        res = super().ik_path(pts, yaws, tilts, q_seed, adapt)
-        skey = ik_key_seedless(pts, yaws, tilts, adapt)
-        prev = self.mc.sl.get((fp, skey))
-        if prev is not None:                       # a miss only because the start seed differs: how far apart are the two solutions?
-            self.mc_stats["same_points_other_seed"] += 1
-            if (len(prev) == 0) != (res is None) or (res is not None and len(prev) != len(res)):
-                self.mc_stats["seed_dq_max"].append(float("inf"))
-            elif res is not None:
-                self.mc_stats["seed_dq_max"].append(float(max(np.abs(a - b).max() for a, b in zip(prev, res))))
-        self.mc.sl[(fp, skey)] = res if res is not None else []
-        self.mc.put(fp, key, (None if res is None else [np.array(q) for q in res], self.stats["ik_calls"] - c0))
-        return res
+        return _ik_path(self, super().ik_path.__func__, pts, yaws, tilts, q_seed, adapt)
+
+    def reachable(self, xy, name):
+        return _with_solve_memo(self, "reachable", _motion.Motion.__dict__["reachable"] if not is_enabled() else _ORIG[("Motion", "reachable")], xy, name)
+
+    def ready_pose(self):
+        return _with_solve_memo(self, "ready_pose", _motion.Skills.__dict__["ready_pose"] if not is_enabled() else _ORIG[("Skills", "ready_pose")])
+
+
+def _main(argv):
+    import atexit
+    import runpy
+    if not argv or argv[0] in ("-h", "--help"):
+        print("usage: python -m ik_chess.motion_cache SCRIPT.py [args...]   |   python -m ik_chess.motion_cache -m MODULE [args...]\n(exact IK memo, $MOTION_CACHE_DIR, default ~/.cache/claude-scratch/motion_cache; docs/MOTION_CACHE.md)")
+        return 0
+    enable()
+    atexit.register(lambda: print(summary(), file=sys.stderr, flush=True))
+    if argv[0] == "-m":
+        sys.argv = argv[1:]
+        runpy.run_module(argv[1], run_name="__main__", alter_sys=True)
+    else:
+        sys.argv = argv
+        runpy.run_path(argv[0], run_name="__main__")
+    return 0
+
+
+if os.environ.get("MOTION_CACHE") == "1" and "pytest" in sys.modules:          # `MOTION_CACHE=1 pytest -p ik_chess.motion_cache`: opt in a whole test run
+    enable()
+
+if __name__ == "__main__":
+    sys.exit(_main(sys.argv[1:]))
