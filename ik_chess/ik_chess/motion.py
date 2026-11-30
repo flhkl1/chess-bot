@@ -1356,6 +1356,7 @@ SEAT_MAX = float(_os_mod.environ.get("IK_SEAT_MAX", "0.005"))             # m: f
 SEAT_SPEED = float(_os_mod.environ.get("IK_SEAT_SPEED", "0.004"))         # m/s
 SEAT_PRESS = float(_os_mod.environ.get("IK_SEAT_PRESS", "0.0005"))        # m: further after the first contact
 STEP_OFF = _os_mod.environ.get("IK_STEP_OFF", "0") == "1"                # after the release, move the open gripper off the fixed pad before the retreat
+RETREAT_RAMPS = (0.016, 0.008, 0.004, 0.0015, 0.0)     # m: #375, the height over which the retreat column's shift grows from 0 (search grid)
 RETREAT_SHIFTS = (0.0005, 0.001, 0.0015, 0.002, 0.003)     # m: #375, the smallest shift of the retreat column away from the fixed pad that keeps min_clear to the piece just put down (search grid, never above STEP_OFF_MAX)
 STEP_OFF_MAX = float(_os_mod.environ.get("IK_STEP_OFF_MAX", "0.0035"))   # m
 PRESS_SPEED = 0.35      # rad/s while pressing a button
@@ -2222,21 +2223,20 @@ class Skills(Motion):
         base = self.check_leaving(self.with_g(qs[::-1], g_ret), None, None)
         if base >= self.min_clear:
             return qs
+        P = [np.asarray(self.kin.fk(np.asarray(q, float)[:5])[0], float) for q in qs]          # the planned retreat's TCP points, top first
+        zb = P[-1][2]
         for s_ in RETREAT_SHIFTS:
-            qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s_ * j, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
-            if qs2 is None:
-                continue
-            dz = float(self.kin.fk(np.asarray(qs[-1], float)[:5])[0][2] - self.kin.fk(np.asarray(qs2[-1], float)[:5])[0][2])
-            if dz > 0.0:          # the shifted pose lands the piece base on the same height but the arm's own geometry puts its TCP a few tenths of a mm lower: the retreat must never dip below the release pose (invariant no_release_dip)
-                qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s_ * j, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=self.w.L.board_top + PLACE_LIFT + dz)
-                if qs2 is None:
+            for ramp in RETREAT_RAMPS:
+                # the shift grows with the height above the release pose (0 at the bottom, the gentlest ramp that works: the retreat then starts exactly where the arm stands, no sideways step, no dip below the release pose, invariant no_release_dip); ramp 0 = the whole column shifted at once, the last resort when the arm already stands inside the piece's model
+                pts = [p_ + s_ * (min(1.0, (p_[2] - zb) / ramp) if ramp > 0 else 1.0) * np.array([j[0], j[1], 0.0]) for p_ in P]
+                q2 = self.ik_path(pts[::-1], [plan["yaw"]] * len(pts), [plan["tilt"]] * len(pts), np.asarray(qs[-1], float)[:5])
+                if q2 is None:
                     continue
-            if float(self.kin.fk(np.asarray(qs[-1], float)[:5])[0][2] - self.kin.fk(np.asarray(qs2[-1], float)[:5])[0][2]) > 2e-5:
-                continue
-            c = self.check_leaving(self.with_g(qs2[::-1], g_ret), None, None)
-            if c >= self.min_clear:
-                self.log(f"release: {name}: the straight retreat keeps only {base*1000:.2f} mm: the column is shifted {s_*1000:.1f} mm away from the fixed pad ({c*1000:.2f} mm)")
-                return qs2
+                qs2 = [np.asarray(q, float)[:5] for q in q2][::-1]
+                c = self.check_leaving(self.with_g(qs2[::-1], g_ret), None, None)
+                if c >= self.min_clear:
+                    self.log(f"release: {name}: the straight retreat keeps only {base*1000:.2f} mm: the column is shifted {s_*1000:.1f} mm away from the fixed pad over its first {ramp*1000:.0f} mm ({c*1000:.2f} mm)")
+                    return qs2
         self.log(f"release: {name}: the straight retreat keeps only {base*1000:.2f} mm and no shift of up to {RETREAT_SHIFTS[-1]*1000:.1f} mm keeps {self.min_clear*1000:.1f} mm: retreating straight")
         return qs
 
