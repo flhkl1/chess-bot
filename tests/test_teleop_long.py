@@ -39,7 +39,7 @@ def test_naive_copy_is_off_by_the_midpoint_shift():
     assert p["shoulder_lift"] - 10.0 == pytest.approx(21.4, abs=0.3)
 
 
-@pytest.mark.parametrize("lift", [-54.0, -40.0, -39.0, 0.0, 30.0, 60.0, 95.0])
+@pytest.mark.parametrize("lift", [-54.0, -40.0, -39.0, 0.0, 30.0, 60.0, 74.0])      # 95 became 74: the upper soft limit is +75 since #300
 def test_with_the_wrapper_the_follower_copies_the_angles(lift):
     m = T.LongFollowerMap(LEAD, FOL)
     p, ev = chain({"shoulder_lift": lift, "shoulder_pan": 20.0, "elbow_flex": -30.0, "wrist_flex": 40.0, "wrist_roll": 12.0}, m)
@@ -73,9 +73,11 @@ def test_leader_below_minus_55_is_clamped_and_never_reaches_the_follower():
 
 
 def test_lift_upper_limit():
+    """#300: no command above +75 deg reaches the follower (the folded corner touches the spring-pin hardware at lift 90 / elbow +95)."""
+    assert T.LIFT_MODEL_LIMITS_DEG[1] == 75.0
     m = T.LongFollowerMap(LEAD, FOL)
     p, ev = chain({"shoulder_lift": 104.0}, m)
-    assert p["shoulder_lift"] <= 100.2 and ev and ev[0].joint == "shoulder_lift"
+    assert p["shoulder_lift"] <= 75.2 and ev and ev[0].joint == "shoulder_lift"
 
 
 def test_other_joints_clip_to_the_followers_calibrated_range():

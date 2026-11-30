@@ -11,22 +11,24 @@ from ik_chess import scene as S
 
 
 def test_long_arm_plans_never_go_below_minus_55_deg():
-    lo0 = A.LO.copy()
+    lo0, hi0 = A.LO.copy(), A.HI.copy()
     try:
         S.apply_joint_limits("ext:140,150")
         assert abs(A.LO[1] - S.LIFT_PLAN_LIMIT_LONG) < 1e-9 and abs(np.degrees(A.LO[1]) + 55.0) < 0.01
+        assert abs(A.HI[1] - S.LIFT_PLAN_UPPER_LONG) < 1e-9 and abs(np.degrees(A.HI[1]) - 75.0) < 0.01          # #300: the folded corner of the long arm
         assert S.JOINT_RANGE["shoulder_lift"][0] == S.LIFT_LIMIT_LONG          # the model range keeps the post: the rest poses exist
     finally:
-        A.LO[:] = lo0
+        A.LO[:], A.HI[:] = lo0, hi0
 
 
 def test_stock_arm_keeps_its_own_lift_range():
-    lo0 = A.LO.copy()
+    lo0, hi0 = A.LO.copy(), A.HI.copy()
     try:
         S.apply_joint_limits("stock")
         assert A.LO[1] < np.radians(-90.0)
+        assert A.HI[1] > np.radians(90.0)                    # the +75 deg soft limit is for the long follower only
     finally:
-        A.LO[:] = lo0
+        A.LO[:], A.HI[:] = lo0, hi0
 
 
 def _long_skills():
