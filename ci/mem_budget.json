@@ -650,5 +650,9 @@
  "ik_chess/tests/test_lift_soft_limit.py": {
   "mem": "1400M",
   "est": "16m"
+ },
+ "ik_chess/tests/test_retreat_keeps_released_piece.py": {
+  "mem": "1.2G",
+  "est": "10m"
  }
 }
