@@ -626,5 +626,13 @@
  "ik_chess/tests/test_scorecard_relative_gate.py": {
   "mem": "512M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_recover_retreat.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_lift_soft_limit.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }

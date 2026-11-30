@@ -685,11 +685,13 @@ class Player:
         import mujoco
         w, mo = self.w, self.mo
         try:
+            released = None
             if mo.held is not None:
+                released = mo.held
                 mo._emit("release", mo.held, None, "failed-attempt drop")
                 mo._open(mo.g_for_gap(2 * mo.spec(mo.held)[2] + 0.02))
                 mo.held, mo.rel = None, None
-            mo.go_home()
+            mo.go_home(released=released)          # #322: the way home starts straight up, the piece just let go of exempt from the margin only while the arm moves away from it (Skills._straight_up_ok)
         except Fail:
             pass
         for _ in range(int(0.6 / w.srv.dt)):
