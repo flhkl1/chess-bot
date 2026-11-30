@@ -161,6 +161,19 @@ class Clearance:
         self.mount_set = set(self.mount_g)
         self.housing_veto = HOUSING_VETO        # #232: a clearance variant sets this wide (the housing then steers the heading/tilt choice like any arm geom); by default it only vetoes
 
+    def piece_dist(self, q6, name):
+        """Signed distance (m, capped at 50 mm) of this robot's arm geoms (the housing solids included) at joint angles q6 to the piece `name` alone."""
+        w, pd = self.w, self.pd
+        pd.qpos[:] = w.d.qpos
+        for a, v in zip(self.rb["qadr"], q6):
+            pd.qpos[a] = v
+        mujoco.mj_kinematics(self.pm, pd)
+        best = 0.05
+        for pg in self.piece_g[name]:
+            for g in self.arm_g:
+                best = min(best, float(mujoco.mj_geomDistance(self.pm, pd, int(g), int(pg), 0.05, None)))
+        return best
+
     def floor_clear(self, pd_data, detail=False):
         """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
         best, who = 1.0, None
@@ -1537,9 +1550,56 @@ class Skills(Motion):
             out.append([np.array([b[0], lift, elb, wf, b[4], a[5]])])
         return out
 
-    def go_home(self, park=False):
+    def _dist_others(self, q6, released):
+        """Smallest signed distance (m) of the arm at q6 to everything except the piece `released`: every other piece, the board, the clock, the trays, the floor, itself."""
+        ig = (released,) if released else ()
+        return float(self.cl.min_dist(q6, None, None, ignore=ig))
+
+    def _dist_released(self, q6, released):
+        """Signed distance (m) of the arm at q6 to the piece `released` alone (capped at 50 mm)."""
+        return self.cl.piece_dist(q6, released)
+
+    def _straight_up_ok(self, qs6, released):
+        """THE rule of the straight-up lift (#322). Every solid except the piece the arm has just let go of keeps the FULL margin (min_clear) at every sample of the way up. The released piece alone is exempt from the
+        margin, because an open pad stands at contact distance from the piece it just grasped (-0.7 mm in the model), but only while the arm moves AWAY from it: its distance must not decrease from one sample
+        to the next, until it reaches PREF_CLEAR (after that any value counts). With `released` None nothing is exempt. No global threshold is lowered."""
+        prev = None
+        for q in self.densify(qs6):
+            if self._dist_others(q, released) < self.min_clear:
+                return False
+            if released:
+                d = self._dist_released(q, released)
+                if prev is not None and prev < PREF_CLEAR and d < prev - 1e-4:
+                    return False
+                prev = d
+        return True
+
+    def _lift_straight_up(self, released=None):
+        """#322: the first move of every way home from a LOW pose (at or near grasp height, among the pieces: after a failed attempt, a failed place, a refused retreat) is straight up at the current tilt and heading,
+        the way the arm came down. go_home's direct joint path from such a pose swept the open pad sideways (43 mm while rising 30 mm) through the pawn it had just let go of and toppled it. No-op when the arm is
+        parked, already above the slow zone, or no clear straight line up exists (then the old chains are tried as before)."""
+        if getattr(self, "at_home", False) or self._pq:          # parked, or a retreat is already queued (it goes up first and merges with the way home: the normal end of a move)
+            return
+        q0 = self.q_now()
+        p = np.asarray(self.kin.fk(q0[:5])[0], float)
+        zb = self.w.L.board_top
+        if p[2] >= zb + SLOW_ZONE * (self.tall / REF_KING_H) - 0.002:
+            return
+        tilt, yaw = self.kin.tilt_yaw_deg(q0[:5])
+        pts = self.line(p, np.array([p[0], p[1], zb + self.z_top]))
+        qs = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q0[:5], adapt=True)
+        if qs is None:
+            return
+        qs6 = self.with_g(qs, q0[5])
+        if not self._straight_up_ok(qs6, released):
+            return
+        self.log(f"go_home: straight up from TCP {1000 * (p[2] - zb):.0f} mm to {1000 * self.z_top:.0f} mm above the board first")
+        self._go(qs6[1:])
+
+    def go_home(self, park=False, released=None):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
+        self._lift_straight_up(released)
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
@@ -1591,6 +1651,7 @@ class Skills(Motion):
         """Move to the power-down pose (w.park_q): the only place where the servos may be switched off when the between-moves home is `powered_only`."""
         return self.go_home(park=True)
 
+    avoid_place_yaws = ()       # #322: put-down headings the twin's placement retry excludes; empty unless a retry is running (every planner, not only the twin, reads it in _plan_place_yaws)
     powered = True              # False only after power_down() (the sim's single torque-off path)
     POWER_DOWN_TOL = 0.03       # rad: every joint within this of the park pose before torque goes off
 
@@ -1963,6 +2024,8 @@ class Skills(Motion):
         for tilt in self.tilts:
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
+                if any(abs((yaw - a_ + np.pi) % (2 * np.pi) - np.pi) < 1e-6 for a_ in self.avoid_place_yaws):
+                    continue
                 qs = self.place_column(target_xy, yaw, tilt, self.place_top(target_xy), q_seed)
                 if qs is None:
                     continue
