@@ -74,6 +74,7 @@ def new_net(base_sd, grad_ckpt):
     net.load_state_dict(base_sd)
     if grad_ckpt:
         net.net.bb.set_grad_checkpointing(True)
+    net.eval()  # BUG FIX 2026-11-29: Net13 starts in train mode; the head's Dropout(0.2) was active in the base and wrong-set reads (fit() switches to eval itself)
     return net
 
 
@@ -128,6 +129,7 @@ def fit(net, supports, shear_on, swap, seed, views, log):
 @torch.no_grad()
 def read(net, canv):
     """canv: list of (x, nad, perm) -> (Q,64,13) raw logits in chess order."""
+    net.eval()  # every read path runs in eval mode (dropout bug 2026-11-29); tests/test_setadapt_arm.py
     n, out = net.net, []
     for x, nad, perm in canv:
         with torch.autocast("cuda", dtype=torch.float16):
@@ -167,6 +169,7 @@ def main():
     ap.add_argument("--views", type=int, default=2)
     ap.add_argument("--no_ckpt", action="store_true")
     ap.add_argument("--pass2_only", action="store_true")
+    ap.add_argument("--reread", action="store_true", help="recompute logits_base and logits_wrong (eval mode) in existing outputs, then exit")
     ap.add_argument("--pilot", action="store_true", help="3+3 iterations on one set, print peak VRAM/time, write nothing")
     ap.add_argument("--episodes_file", default="episodes_eval.json")
     a = ap.parse_args()
@@ -192,6 +195,22 @@ def main():
         q = query_canvases(items, e["queries"][:4])
         read(net, q)
         log(f"pilot peak after read {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB; ok")
+        return
+    if a.reread:
+        for ei, e in enumerate(eps):
+            outp = f"{a.out}/{e['name']}.npz"
+            if not os.path.exists(outp):
+                continue
+            r = dict(np.load(outp))
+            canv = query_canvases(items, [str(q) for q in r["qids"]])
+            r["logits_base"] = read(new_net(base_sd, not a.no_ckpt), canv)
+            o = next(eps[(ei + j) % len(eps)] for j in range(1, len(eps)) if eps[(ei + j) % len(eps)]["set_id"] != e["set_id"])
+            sd = {k: v.float() if v.is_floating_point() else v for k, v in torch.load(f"{a.out}/models/{o['name']}.pt", map_location="cpu").items()}
+            r["logits_wrong"] = read(new_net(sd, not a.no_ckpt), canv)
+            r["wrong_from"] = np.array(o["name"])
+            np.savez_compressed(outp, **r)
+            log(f"reread {e['name']}")
+            torch.cuda.empty_cache()
         return
     if not a.pass2_only:
         for ei, e in enumerate(eps):
