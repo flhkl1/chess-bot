@@ -2,8 +2,6 @@
 clearly-flagged oracle perception mode; the planner reads piece positions through `perception`)."""
 from __future__ import annotations
 
-import os
-
 import chess
 import mujoco
 import numpy as np
@@ -52,12 +50,10 @@ class SimWorld:
 
     @property
     def park_q(self):
-        """Per-robot POWER-DOWN pose: the imaging pose (arm out of the overhead camera's view, power-off safe) when precomputed, else HOME_Q. Torque goes off only here."""
+        """Per-robot POWER-DOWN pose: the arm's resting pose (arm.HOME_Q: facing forward, folded on its stops; user rule 2026-11-23: never a sideways rest, even where it hides the camera's view)."""
         if getattr(self, "_park_q", None) is None:
-            from .imaging import lookup
-            lk = lookup(self.L, self.arm)
-            self._park_q = [lk[min(k, 1)] if lk else HOME_Q for k in range(self.nrob)]
-            if getattr(self.L, "rail_axis", None):                 # rail layouts stand beside other boards' pieces: the start pose must not be inside one of them (#282)
+            self._park_q = [HOME_Q.copy() for _ in range(self.nrob)]          # the stock resting pose on EVERY layout (user rule: never sideways); the old imaging poses are gone
+            if getattr(self.L, "rail_axis", None):                 # rail layouts stand beside other boards' pieces: the start pose must not be inside one of them (#282); nudged only when within PREF_CLEAR of one
                 self._park_q = [self._clear_park(k, q) for k, q in enumerate(self._park_q)]
         return self._park_q
 
@@ -75,8 +71,9 @@ class SimWorld:
         from .arm import HI, LO                    # the joint range the planner uses (arm.apply_joint_limits sets it per arm)
         lo, hi = np.asarray(LO, float), np.asarray(HI, float)
         steps = np.arange(-6, 7) * 0.1
+        pan_steps = np.arange(-3, 4) * 0.05           # the pan stays within 0.15 rad (8.6 deg) of the rest: the resting pose faces forward (user rule), a clearance nudge must not turn it sideways
         cands = []
-        for dp, dl, de, dw in itertools.product(steps, repeat=4):
+        for dp, dl, de, dw in itertools.product(pan_steps, steps, steps, steps):
             c = q.copy()
             c[:4] += [dp, dl, de, dw]
             if np.all(c[:5] >= lo[:5] + 0.02) and np.all(c[:5] <= hi[:5] - 0.02):
@@ -93,23 +90,19 @@ class SimWorld:
 
     @property
     def home_centered(self):
-        """The centred home entry (imaging.lookup_center) when IK_HOME=center and this layout has one, else None. Default IK_HOME=side (the old side home): the default flips once the knight carry out of b1 (b1c3 +x offset case) is fixed, issue #113."""
-        if getattr(self, "_home_c", False) is False:
-            from .imaging import lookup_center
-            self._home_c = lookup_center(self.L, self.arm) if os.environ.get("IK_HOME", "side") == "center" else None
-        return self._home_c
+        """Always None: there is one resting pose (arm.HOME_Q); the old sideways imaging poses and the IK_HOME=center switch are gone."""
+        return None
 
     @property
     def home_powered_only(self):
-        """True when the between-moves home is NOT power-off safe (centred pose): torque may only go off at park_q."""
-        return bool(self.home_centered and self.home_centered.get("powered_only"))
+        """False: the between-moves home IS the resting pose."""
+        return False
 
     @property
     def home_q(self):
-        """Per-robot between-moves parking pose. IK_HOME=center on a layout with a validated pose: the centred, retracted pose (pan 0, folded back; `powered_only`); default (IK_HOME=side) or any other layout: the park pose."""
+        """Per-robot between-moves parking pose = the resting pose."""
         if getattr(self, "_home_q", None) is None:
-            hc = self.home_centered
-            self._home_q = [np.array(hc["q"], float) for _ in range(self.nrob)] if hc else list(self.park_q)
+            self._home_q = list(self.park_q)
         return self._home_q
 
     def reset_arms(self):
@@ -125,7 +118,7 @@ class SimWorld:
 
     def put(self, name, xy, yaw=0.0, z=None):
         a = self.qadr[name]
-        self.d.qpos[a:a + 3] = [xy[0], xy[1], (self.L.board_top if z is None else z) + 0.0005]
+        self.d.qpos[a:a + 3] = [xy[0], xy[1], (self.L.top_at(xy) if z is None else z) + 0.0005]
         h = yaw / 2
         self.d.qpos[a + 3:a + 7] = [np.cos(h), 0, 0, np.sin(h)]
         v = self.m.joint(self.m.body(name).jntadr[0]).dofadr[0]
@@ -173,7 +166,11 @@ class SimWorld:
         return self.d.xmat[self.bid[n]].reshape(3, 3).copy()
 
     def tilt_deg(self, n):
-        return float(np.degrees(np.arccos(np.clip(self.mat(n)[2, 2], -1, 1))))
+        """Angle of the piece's axis to the vertical; on a measured (non-flat) board surface, to the surface normal under it."""
+        up = self.mat(n)[:, 2]
+        if self.L.surface is not None and self.L.square_of_xy(self.pos(n)[:2]):
+            return float(np.degrees(np.arccos(np.clip(up @ self.L.normal_at(self.pos(n)[:2]), -1, 1))))
+        return float(np.degrees(np.arccos(np.clip(up[2], -1, 1))))
 
     def rail_x(self, k=0):
         """Carriage position (m) along the rail, 0 for a fixed base."""
@@ -206,7 +203,8 @@ class SimWorld:
         out = {}
         for n in self.names:
             p = self.pos(n)
-            if p[2] < self.L.board_top - 0.004 or p[2] > self.L.board_top + 0.02:
+            top = self.L.top_at(p[:2])
+            if p[2] < top - 0.004 or p[2] > top + 0.02:
                 continue
             sq = self.L.square_of_xy(p[:2])
             if sq:
@@ -232,7 +230,8 @@ class SimWorld:
             if self.where.get(n, ('',))[0] == 'off':
                 continue
             p = self.pos(n)
-            if self.tilt_deg(n) > 5 or p[2] > self.L.board_top + 0.004 or p[2] < self.L.board_top - 0.004:
+            top = self.L.top_at(p[:2]) if self.L.square_of_xy(p[:2]) else self.L.board_top
+            if self.tilt_deg(n) > 5 or p[2] > top + 0.004 or p[2] < top - 0.004:
                 bad.append(n)
         return bad
 
