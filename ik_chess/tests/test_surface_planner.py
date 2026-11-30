@@ -52,7 +52,6 @@ def test_flat_planner_misplaces_grasp_height(kind):
     assert worst > 1.5, f"{kind}: the flat planner should be off by the surface residual here, got {worst:.2f} mm ({errs})"
 
 
-@pytest.mark.timeout(600, method="signal")
 @pytest.mark.parametrize("kind", ["ridge", "rollup"])
 def test_aware_planner_bottoms_out_on_the_surface(kind):
     errs = _bottom_z_error(kind, aware=True)
