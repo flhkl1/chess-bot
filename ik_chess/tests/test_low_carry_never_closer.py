@@ -24,7 +24,8 @@ def test_nb5_a_low_arc_under_the_normal_carry_clearance_is_refused():
 
 def test_c6_a_tight_low_arc_is_refused_even_when_the_normal_carry_is_tight_too():
     assert Stub()._low_or(arcs(1.62), 0.00278, NORMAL, "carry") is NORMAL
-    assert Stub()._low_or(arcs(2.0, 2.78), 0.00278, NORMAL, "carry") is NORMAL, "below PREF_CLEAR a low arc is never taken"
+    got = Stub()._low_or(arcs(2.0, 2.78), 0.00278, NORMAL, "carry")
+    assert float(got[0, 0]) == 1.0, "against a tight normal carry (stock board, 2.5 mm everywhere) a low arc that keeps as much is taken"
 
 
 def test_a_low_arc_that_keeps_the_normal_clearance_and_5_mm_is_taken_in_ladder_order():

@@ -1173,9 +1173,9 @@ class Motion:
         return pts, self.check_leaving(pts, held, rel)
 
     def _low_or(self, low_c, ref_cl, ref_qs, label):
-        """#299: the first LOW arc (in ladder order) that keeps at least PREF_CLEAR and at least the clearance `ref_cl` of the arc the old ladder would use, else that old arc `ref_qs` (None when there is none).
+        """#299: the first LOW arc (in ladder order) that keeps at least the clearance `ref_cl` of the arc the old ladder would use (PREF_CLEAR when there is none), else that old arc `ref_qs` (None when there is none).
         The low carry never comes closer to a neighbour than the normal carry of the same move (the scorecard's relative gate), measured the same way (the housing counted)."""
-        need = max(PREF_CLEAR, ref_cl)
+        need = ref_cl if ref_qs is not None else PREF_CLEAR          # against a normal carry that is itself tight (the stock board's 2.5 mm, every arc limited by the same pose) the low arc needs only to keep as much; with no normal carry at all it must reach PREF_CLEAR
         for cl, qs6, kind_, zr in low_c:
             if round(cl, 4) >= round(need, 4):
                 self.log(f"{label}: low arc {kind_} {zr:.3f} kept (clearance {cl*1000:.1f} mm, the normal carry's {ref_cl*1000:.1f} mm)")
@@ -1276,8 +1276,8 @@ class Motion:
             if cl >= self.min_clear + extra and fallback is None:
                 fallback, fallback_cl = qs6, cl                  # acceptable but tight: keep looking for a path with the preferred clearance first
         if low_c:
-            got = self._low_or(low_c, fallback_cl, None, label)
-            if got is not None:
+            got = self._low_or(low_c, fallback_cl, fallback, label)
+            if got is not None and got is not fallback:
                 return got
         if fallback is not None:
             self.log(f"{label}: no path with {PREF_CLEAR*1000:.0f} mm clearance, using the best tight one")
