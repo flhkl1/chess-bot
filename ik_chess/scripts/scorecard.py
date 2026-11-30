@@ -414,7 +414,10 @@ def run_game(a):
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
               + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
     ply_n = 0
+    stop_all = False
     for seg_label, seg_board, moves in segments:
+        if stop_all:
+            break
         board = seg_board
         if seg_label is not None:
             pl.reset(board)
@@ -471,6 +474,9 @@ def run_game(a):
             with open(rows_f, "a") as f:
                 f.write(json.dumps(row, default=float) + "\n")
             print(i + 1, san, kind, outcome, dict((k, v) for k, v in viol.items() if v), f"wall={time.time() - t0:.0f}s", flush=True)
+            if getattr(a, "low_carry_at", None) and ply_n >= a.low_carry_at:
+                stop_all = True            # the same-start comparison needs the rows up to ply N only
+                break
             if not res.ok:
                 break
             board.push(mv)
