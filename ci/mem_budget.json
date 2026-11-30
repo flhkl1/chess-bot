@@ -611,6 +611,22 @@
   "mem": "921M",
   "est": "2m"
  },
+ "ik_chess/tests/test_surface_scene.py": {
+  "mem": "1200M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_surface_planner.py": {
+  "mem": "1200M",
+  "est": "35m"
+ },
+ "ik_chess/tests/test_surface_executed.py": {
+  "mem": "2300M",
+  "est": "40m"
+ },
+ "ik_chess/tests/test_piece_lost_recovery.py": {
+  "mem": "2300M",
+  "est": "25m"
+ },
  "ik_chess/tests/test_rest_pose.py": {
   "mem": "2.5G",
   "est": "15m"
@@ -618,6 +634,14 @@
  "ik_chess/tests/test_park_everywhere.py": {
   "mem": "2.5G",
   "est": "20m"
+ },
+ "ik_chess/tests/test_surface.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_surface_followups.py": {
+  "mem": "300M",
+  "est": "1m"
  },
  "ik_chess/tests/test_lift_soft_limit.py": {
   "mem": "1400M",

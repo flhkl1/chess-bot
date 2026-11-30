@@ -146,6 +146,7 @@ class Layout:
     robot_white: tuple = (False,)
     scene_tilt: tuple = ()             # 9 numbers (row-major 3x3 R): the scene is the REAL frame rotated by R about `tilt_center`, so the (tilted) board is flat here; the ARM is mounted tilted by R (empty = flat board)
     tilt_center: tuple = (0.0, 0.0, 0.0)
+    surface: object = None             # BoardSurface (surface.py): measured height residual over the board plane; None = flat (docs/BOARD_SURFACE.md)
     # graveyard trays: per robot, 2 sides x tray_cols x tray_rows slots (slot 0 = spare queen)
     tray_pitch: float = 0.033
     tray_cols: int = 3
@@ -177,6 +178,21 @@ class Layout:
     def board_top(self) -> float:
         return self.board_thick
 
+    def top_at(self, xy) -> float:
+        """Playing-surface height (m) under world xy: `board_top` for a flat board, else the BoardSurface. Planner/world code uses this, never `board_top`, for anything tied to a place on the board."""
+        return self.board_top if self.surface is None else float(self.surface.height(np.asarray(xy, float)[:2]))
+
+    @property
+    def top_max(self) -> float:
+        """Highest playing-surface point (m): the reference for transport clearance and hover heights (== board_top on a flat board)."""
+        return self.board_top if self.surface is None else self.surface.top_max()
+
+    def normal_at(self, xy):
+        return np.array([0.0, 0.0, 1.0]) if self.surface is None else np.asarray(self.surface.normal(np.asarray(xy, float)[:2]))
+
+    def square_top(self, name: str) -> float:
+        return self.top_at(self.square_xy(name))
+
     def piece_height(self, typ: str) -> float:
         """Height (m) of a piece type of THIS layout's set at its absolute size."""
         return PIECE_SETS[self.piece_set][typ]["h"] * self.piece_scale
@@ -198,7 +214,8 @@ class Layout:
         return np.asarray(self.center, float) + _rot2(self.yaw_deg) @ l
 
     def square_xyz(self, name: str) -> np.ndarray:
-        return np.append(self.square_xy(name), self.board_top)
+        xy = self.square_xy(name)
+        return np.append(xy, self.top_at(xy))
 
     def square_of_xy(self, xy) -> str | None:
         d = _rot2(-self.yaw_deg) @ (np.asarray(xy[:2]) - np.asarray(self.center))
