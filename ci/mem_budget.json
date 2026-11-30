@@ -176,7 +176,7 @@
   "est": "2m"
  },
  "ik_chess/tests/test_determinism.py": {
-  "mem": "307M",
+  "mem": "1300M",
   "est": "31m"
  },
  "ik_chess/tests/test_distal_mass.py": {
@@ -620,7 +620,7 @@
   "est": "20m"
  },
  "ik_chess/tests/test_lift_soft_limit.py": {
-  "mem": "2G",
-  "est": "10m"
+  "mem": "1400M",
+  "est": "16m"
  }
 }
