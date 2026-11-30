@@ -85,11 +85,79 @@ Dibs jobs 7712 (timing, bit-identity), 7725 (cross-move reuse), 7745 (seed tier)
 
 ## 6. What the bulk build should (not) be
 
-Recommendation to main, not decided here: do not build a (from, to) trajectory table. Instead (a) keep the exact memo and a persistent store for replay-heavy work (CI, scorecard reruns, demos, the before/after videos), (b) after #299/#307/#217/#344/#364 settle, upstream the intra-move memo into `motion.py` (an exact in-process dict is 2x for free), (c) attack the solver itself, which is 47 iterations of a finite-difference Jacobian per solve: an analytic Jacobian or the existing `IK_SOLVER=closed` path (not evaluated here), and early exit on infeasible `adapt` offsets. None of these three was tested beyond (a).
+Main's decision (2026-11-29): no (from, to) trajectory table and no bulk build.
 
-## 7. Not done
+Recommendation to main, not decided here: do not build a (from, to) trajectory table. Instead (a) keep the exact memo and a persistent store for replay-heavy work (CI, scorecard reruns, demos, the before/after videos), (b) after #299/#307/#217/#344/#364 settle, upstream the intra-move memo into `motion.py` (an exact in-process dict is 2x for free), (c) the solver: evaluated in section 7c (an analytic Jacobian is exact but only 1.2 to 1.4x; early exit of failing solves is 1.8 to 7x but loses accepts and changes plans; the closed form changes every plan and fails the rail case).
 
-Reach atlas builder and transit segments (the measurements argue against the seed tier and for exact keys only); the slot-specific build; stock arm and rail pilots of the memo; 3 more configs; the `ready_pose` / `reachable` solves that call `Kin.solve` directly (not covered by the `ik_path` memo); any change to `motion.py`; interaction with #344's `Twin._begin(q_start)` (the key already contains the seed, but #344 must merge before "bit-identical" means anything for twins).
+## 7. Opt-in use for replay-heavy work, and what is covered
+
+Covered by the exact memo: `Motion.ik_path`, and the direct `Kin.solve` calls of `Motion.reachable` and `Skills.ready_pose` (a per-solve memo installed only for the duration of those two calls; test `test_reachable_and_ready_pose_are_covered_and_exact`). Not covered: the other direct `Kin.solve` callers, if any appear later; `grep "kin.solve" ik_chess/ik_chess/motion.py` lists them.
+
+Nothing is on by default. To use it for CI reruns, scorecard reruns and the before/after demo recordings (the same inputs run again, which is where the 6.6x of section 5 comes from):
+
+```
+cd ik_chess
+MOTION_CACHE=1 python -m ik_chess.motion_cache scripts/scorecard.py --arm long --board b57 ...      # any script; prints hits / misses at exit
+MOTION_CACHE=1 python -m ik_chess.motion_cache -m pytest tests/test_xyz.py -q                         # any pytest run
+MOTION_CACHE=1 python -m pytest -p ik_chess.motion_cache tests/...                                    # the same, as a plugin
+```
+or in code `from ik_chess import motion_cache; motion_cache.enable()` (`disable()` undoes it; `CachedSkills` is the per-instance form). Files go to `$MOTION_CACHE_DIR` (default `~/.cache/claude-scratch/motion_cache/`); a changed solver, joint limit, arm, board placement or rail station is a different file, a changed input a different key (section 3). A run that should measure a fresh plan (a timing, a determinism test) must not enable it. The cache never changes a plan: the stream digest is identical with it on or off (section 5).
+
+## 7b. Not done
+
+Reach atlas builder and transit segments (the measurements argue against the seed tier and for exact keys only); the slot-specific build; stock arm and rail pilots of the memo; 3 more configs; any change to `motion.py`; interaction with #344's `Twin._begin(q_start)` (the key already contains the seed, but #344 must merge before "bit-identical" means anything for twins); a cap on the cache's disk size.
+
+## 7c. Solver evaluation (main's follow-up request; measurement only, no default changed)
+
+Code: `ik_chess/ik_chess/solver_variants.py` (`fd` = today's solver; `analytic` = the same damped-LS loop with the exact Jacobian; `analytic_stall` = `analytic` that exits once the damping passed 1e4; `closed` = the `IK_SOLVER=closed` path), `ik_chess/scripts/eval_solvers.py`, `tests/test_solver_variants.py` (2 pass). Four cases on main 3e46e7c1 (the profiled ones of section 1). Dibs 7756 7757 7758 7759 (analytic, closed), 7813 7814 7815 (analytic_stall), 7855 (rail with the planner's wall-clock search budgets off), 7884 (rail divergence trace), 7764 (tests). Raw JSON: `~/.cache/claude-scratch/mcache/solv/`.
+
+Method: (1) an end-to-end run per variant (wall, time inside `Kin.solve`, outcome against the `fd` run), and (2) a REPLAY: every `Kin.solve` call of the `fd` run (inputs and outputs recorded) is re-solved by each variant from the SAME inputs, so the per-call differences are the solver's alone. "Accepted" is the planner's own test in `ik_path` (position error < 0.6 mm, tilt error < 2 deg, heading error < 0.07 rad). The analytic Jacobian equals `mj_jacSite` for the position rows to 6e-14 and the forward-difference Jacobian to 1.1e-3 to 1.8e-3 (rows scaled by 1000 / 60 / 12).
+
+**Where the time goes, unprofiled** (`fd`, share = time inside `Kin.solve` / wall of the whole plan and its execution; two loaded-machine runs where available):
+
+| case | wall (s) | IK share | `Kin.solve` calls | accepted by `ik_path` |
+|---|---|---|---|---|
+| stock e2e4 | 81 / 50 | 62 % / 50 % | 2748 | 329 (12 %) |
+| long e2e4 | 98 / 85 | 85 % / 84 % | 8732 | 2491 (29 %) |
+| rail f6h5 | 701 | 71 % | 47439 | 25966 (55 %) |
+| capture e4xd5 | 115 / 109 | 43 % / 43 % | 3196 | 667 (21 %) |
+
+Most solves FAIL, and a failed solve runs all its iterations (the cap is 60): the failing ones are the cost.
+
+**Replay of the same solves** (seconds; speed-up over `fd` in brackets):
+
+| case | fd | analytic | analytic_stall | closed |
+|---|---|---|---|---|
+| stock e2e4 | 49.5 | 34.8 (1.4x) | 7.1 (7.0x) | 42.8 (1.2x) |
+| long e2e4 | 108 (85 on rerun) | 89.6 (1.2x) | 28.4 (3.0x) | 20.5 (5.3x) |
+| rail f6h5 | 609 | 449 (1.4x) | 343 (1.8x) | 46.5 (13x) |
+| capture | 51.5 | 37.3 (1.4x) | 8.3 (6.2x) | 37.4 (1.4x) |
+
+**Difference of the solutions** (calls accepted by both; max over calls; joint in rad, TCP in mm) and acceptance changes:
+
+| case | analytic: joint / TCP / acceptance flips | analytic_stall: joint / TCP / lost / gained | closed: joint / TCP / lost / gained |
+|---|---|---|---|
+| stock | 3.2e-3 / 0.15 / 0 | 3.2e-3 / 0.18 / 7 / 0 | 0.047 / 0.30 / 9 / 81 |
+| long | 9.7e-5 / 1.6e-4 / 0 | 3.4e-3 / 0.60 / 372 (15 %) / 6 | 0.63 / 0.60 / 12 / 806 |
+| rail | 6.7e-5 / 4.8e-4 / 0 | 3.6e-3 / 0.70 / 114 / 0 | 0.061 / 0.60 / 284 / 12357 |
+| capture | 1.5e-6 / 5.6e-5 / 0 lost, 11 gained | 1.4e-3 / 0.18 / 5 / 11 | 0.067 / 0.57 / 9 / 113 |
+
+**Does the plan change?** (end-to-end run of the variant against the `fd` run; "same" = same success, same clearance-search choices, grasp and path clearances equal to 0.01 mm; the place-log fields `err_in_jaws_mm`, `height_mm`, `tilt_in_jaws`, `err_released_mm` are logged at 0.01 to 0.1 mm and are listed separately.)
+
+| case | analytic | analytic_stall | closed |
+|---|---|---|---|
+| stock | same, stream within 3.6e-6 rad | success, but a different path: 554 -> 609 ticks, one path clearance differs by 47.8 mm | success, clearance logs differ by up to 1.06 mm, polylines up to 0.6 mm |
+| long | same success and clearances (0.0 mm); stream within 2.5e-5 rad / 0.03 mm; digest differs; one place field 0.1 mm | same plan as `analytic` (same digest); 15 % of the replayed accepts are lost, they were not needed here | success, 435 -> 436 ticks, a different path |
+| capture | same success and clearances, stream within 6e-5 rad; place fields 0.01 to 0.1 mm | success, 783 -> 765 ticks, clearances equal, place fields differ | success, 783 -> 752 ticks, different path and logs |
+| rail | success, but a DIFFERENT plan: 1221 -> 848 ticks, min clearance 10.45 -> 6.42 mm | success, 1221 -> 1238 ticks, different clearance-search choices | FAILS: "IK infeasible for every yaw/tilt" |
+
+Reading, with what is and is not established:
+
+* The exact-Jacobian solver is a valid drop-in for the solution itself (sub-micron TCP differences, no acceptance flips, same Jacobian as MuJoCo's) but only 1.2 to 1.4x faster: an iteration is dominated by Python and NumPy overhead, not by the five extra kinematics passes of the finite difference. It is not the fix for the cost.
+* Cutting the iterations of failing solves is the lever (3 to 7x in replay, 1.8x on the rail), but it is not an equivalent solver: it loses 0.6 to 15 % of the solves the current one accepts, and plans change on 2 of 4 cases.
+* The closed form is 1.2 to 13x faster in replay but accepts many targets the numeric solver rejects (806 to 12357 extra: its relaxation offsets), picks a different branch (up to 0.63 rad), changes every plan and fails the rail case outright.
+* The rail plan changes even for the analytic solver, whose per-call results are equal to 5e-4 mm. Traced (dibs 7884): the first difference is call 0 (output differs by 1.5e-6 rad, both accepted), which seeds call 1, and every later seed carries it; the first acceptance flip is at call 73067 of 73409. The planner's wall-clock search budgets (`DIRECT_BUDGET_S`, `CLEAR_SEARCH_BUDGET_S`) are NOT the cause: with both switched off (dibs 7855) the `fd` and `analytic` digests are the same as with them on (d149b9cb... and 122fad9d...). What I have not traced is the first planner decision that branches differently. So the finding is: the plan is a chaotic function of ~1e-6 rad solver differences on the rail case, and only the unchanged solver is bit-identical.
+* Decision input: there is no solver change that is both faster than 1.4x and plan-preserving in this data. A change to the solver needs its own acceptance test on plan outcomes (the rail case above is the one that breaks), and any plan-changing speed-up should land together with #307's evaluation budgets, because that is where the planner stops depending on machine speed.
 
 ## 8. Literature (each checked against Crossref or the publisher page on 2026-11-29)
 

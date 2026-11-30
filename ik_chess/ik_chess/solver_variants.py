@@ -4,6 +4,7 @@
 * "analytic":  the SAME damped-LS loop with the exact Jacobian of the same residual, from the model's own joint frames. For hinge joint i (world axis e_i, anchor c_i, both valid after `mj_kinematics`):
                d(TCP)/dq_i = e_i x (p - c_i) and d(a)/dq_i = e_i x a, d(j)/dq_i = e_i x j (the angular velocity of the gripper is e_i; this is what `mj_jacSite` returns for a chain of hinges).
                Chain rule for the residual rows: tilt = atan2(u, v) - t with u = a.rad, v = -a_z; heading = atan2(j_y, j_x) - yaw. One kinematics pass per trial point instead of six.
+* "analytic_stall": "analytic" that stops iterating once the damping has grown past 1e4 (the step can no longer move q).
 * "closed":    `ik_closed.solve_tolerant` (the IK_SOLVER=closed path of issue #107, no numeric fallback).
 """
 from __future__ import annotations
@@ -68,12 +69,41 @@ def solve_analytic(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
 
 
+LAM_STOP = 1e4
+
+
+def solve_analytic_stall(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+    """solve_analytic plus an early exit: once the damping has grown past LAM_STOP (10 rejected steps in a row from 1e-2), the steps are tiny and q does not move, so the remaining iterations only repeat the
+    failure. Measured, not assumed identical: the replay in eval_solvers.py counts every call whose acceptance differs from the fd solver."""
+    p = np.asarray(p, float)
+    t = np.deg2rad(tilt_deg)
+    q = np.clip(np.asarray(q0, float), LO, HI)
+    rad = p[:2] - self.pan_xy
+    rad = rad / max(np.linalg.norm(rad), 1e-6)
+    r, Jm, pp, tl, h = jacobian_analytic(self, q, p, rad, yaw_j, t)
+    lam = 1e-2
+    for _ in range(iters):
+        if np.linalg.norm(pp - p) < tol and abs(tl) < 0.01 and abs(h) < 0.01:
+            break
+        if lam > LAM_STOP:
+            break
+        step = np.linalg.solve(Jm.T @ Jm + lam * np.eye(5), -Jm.T @ r)
+        qn = np.clip(q + np.clip(step, -0.3, 0.3), LO, HI)
+        rn, Jn, ppn, tln, hn = jacobian_analytic(self, qn, p, rad, yaw_j, t)
+        if rn @ rn < r @ r:
+            q, r, Jm, pp, tl, h = qn, rn, Jn, ppn, tln, hn
+            lam = max(lam * 0.5, 1e-6)
+        else:
+            lam *= 4
+    return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
+
+
 def solve_closed(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     from . import ik_closed
     return ik_closed.solve_tolerant(self, p, yaw_j, tilt_deg, q0)
 
 
-VARIANTS = {"fd": _ORIG, "analytic": solve_analytic, "closed": solve_closed}
+VARIANTS = {"fd": _ORIG, "analytic": solve_analytic, "analytic_stall": solve_analytic_stall, "closed": solve_closed}
 
 
 def install(name):

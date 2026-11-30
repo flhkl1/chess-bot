@@ -1,6 +1,6 @@
 """Measure Kin.solve variants (ik_chess/solver_variants.py: fd, analytic, closed) on one move: end-to-end run per variant (wall, share of the wall spent in Kin.solve, outcome vs the fd run) and a REPLAY of every
 solve call of the fd run through each variant (speed, max joint / TCP difference, acceptance changes). Measurement only: nothing changes a default (#367).
-usage: eval_solvers.py CASE OUT.json      CASE: stock_e2e4 | long_e2e4 | rail_f6h5 | capture   (run from anywhere; imports the repo this file lives in)"""
+usage: eval_solvers.py CASE OUT.json [VARIANTS=analytic,analytic_stall,closed]      CASE: stock_e2e4 | long_e2e4 | rail_f6h5 | capture   (run from anywhere; imports the repo this file lives in)"""
 import gc
 import json
 import os
@@ -24,6 +24,11 @@ from ik_chess.world import SimWorld  # noqa: E402
 from simtest import trace as T  # noqa: E402
 
 case, out = sys.argv[1:3]
+VARS = (sys.argv[3] if len(sys.argv) > 3 else "analytic,analytic_stall,closed").split(",")
+if os.environ.get("EVAL_NO_BUDGET"):          # main's planner cuts searches by WALL-CLOCK budgets (DIRECT_BUDGET_S, CLEAR_SEARCH_BUDGET_S): switch them off to compare plans of solvers of different speed
+    import ik_chess.motion as _M
+    _M.CLEAR_SEARCH_BUDGET_S = 1e9
+    _M.DIRECT_BUDGET_S = 1e9
 if os.environ.get("IK_SOLVER"):
     raise SystemExit("unset IK_SOLVER: the variants are chosen by this script")
 
@@ -181,17 +186,20 @@ def outcome(base, var):
     same_struct = all(len(gl0[k]) == len(gl1[k]) for k in gl0)
     d["logs_same_length"] = same_struct
     if same_struct:
-        worst = 0.0
-        flips = 0
+        worst, flips, perfield = 0.0, 0, {}
         for k in ("grasp", "place", "clear"):
             for a, b in zip(gl0[k], gl1[k]):
-                items = zip(a, b) if k == "clear" else [(a[f], b.get(f)) for f in a]
-                for x, y in items:
+                items = zip(a, b) if k == "clear" else [(f, a[f], b.get(f)) for f in a]
+                for it in items:
+                    f, x, y = (k, it[0], it[1]) if k == "clear" else it
                     if isinstance(x, (int, float)) and isinstance(y, (int, float)):
-                        worst = max(worst, abs(x - y))
+                        perfield[f"{k}.{f}"] = max(perfield.get(f"{k}.{f}", 0.0), abs(x - y))
                     elif x != y:
                         flips += 1
-        d["log_numeric_diff_max_mm"] = worst
+        clr = [v for f, v in perfield.items() if f.startswith("clear.") or f in ("grasp.target_margin_mm", "grasp.neighbour_mm")]
+        worst = max(clr) if clr else 0.0
+        d["log_field_diff_max"] = {f: round(v, 4) for f, v in perfield.items() if v > 0}
+        d["clearance_log_diff_max_mm"] = worst        # grasp margin / neighbour clearance (rounded to 0.01 mm in the log) and the per-path minimum clearances
         d["log_non_numeric_changes"] = flips
         d["clearance_search_choices_same"] = [(a["kind"], a["piece"], a["chosen"]) for a in gl0["alts"]] == [(a["kind"], a["piece"], a["chosen"]) for a in gl1["alts"]]
         d["same_to_0.01mm"] = bool(worst <= 0.01 and flips == 0 and d["clearance_search_choices_same"])
@@ -202,7 +210,7 @@ res = dict(case=case)
 base, rec, w = run("fd", record=True, keep_world=True)
 res["fd"] = {k: v for k, v in base.items() if not k.startswith("_")}
 res["replay"] = {}
-for v in ("fd", "analytic", "closed"):
+for v in ["fd"] + VARS:
     outs, dt = replay(w, rec, v)
     res["replay"][v] = dict(time_s=round(dt, 2), **compare_calls(w, rec, outs))
     print("replay", v, json.dumps(res["replay"][v]), flush=True)
@@ -233,7 +241,7 @@ print(json.dumps(res["jacobian_check"]), flush=True)
 del w
 gc.collect()
 res["variants"] = {}
-for v in ("analytic", "closed"):
+for v in VARS:
     var, _, _ = run(v)
     res["variants"][v] = dict({k: x for k, x in var.items() if not k.startswith("_") and k != "logs"}, outcome=outcome(base, var))
     print("outcome", v, json.dumps(res["variants"][v]["outcome"]), flush=True)
