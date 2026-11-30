@@ -40,7 +40,7 @@ def smoke():
 
 
 def dibs_cmd(title, cmd, mem=MEM, time="2h30m"):
-    return ["dibs", "submit", "--title", title, "--cpus", "1", "--mem", mem, "--time", time, "--", "env", "MUJOCO_GL=egl", "PYTHONPATH=", *cmd]
+    return ["dibs", "submit", "--title", title, "--cpus", "1", "--mem", mem, "--time", time, "--", "env", "MUJOCO_GL=egl", "PYTHONPATH=", "IK_MJ_MEMORY=100000000", *cmd]          # the stiff contact needs a bigger MuJoCo arena (402 contacts at setup overflowed the default 26 MB, smoke job 7967)
 
 
 def main(argv):
