@@ -64,6 +64,7 @@ class Store:
     def __init__(self, root=None, tag="ik", read_only=False):
         self.root, self.tag, self.read_only = Path(root or DEFAULT_ROOT), tag, read_only
         self._mem, self._db, self.hits, self.misses, self.puts = {}, {}, 0, 0, 0
+        self.sl = {}                    # in-memory, diagnostic only: results by seedless key
 
     def _conn(self, fp):
         c = self._db.get(fp)
@@ -116,6 +117,10 @@ def ik_key(pts, yaws, tilts, q_seed, adapt) -> str:
               np.asarray(q_seed, float)[:5].tobytes(), bool(adapt))
 
 
+def ik_key_seedless(pts, yaws, tilts, adapt) -> str:
+    return _h(np.ascontiguousarray(np.asarray(pts, float)).tobytes(), np.asarray(yaws, float).tobytes(), np.asarray(tilts, float).tobytes(), bool(adapt))
+
+
 class CachedSkills(_motion.Skills):
     """Skills with an exact IK-path lookup. `ik_path` returns what the fresh solve returned for the same bits of input (and counts the same `stats["ik_calls"]`), or runs the solve and stores it."""
 
@@ -123,7 +128,7 @@ class CachedSkills(_motion.Skills):
         super().__init__(*a, **kw)
         self.mc = cache if cache is not None else Store()
         self._code_v = solver_code_version()
-        self.mc_stats = {"hit": 0, "miss": 0}
+        self.mc_stats = {"hit": 0, "miss": 0, "same_points_other_seed": 0, "seed_dq_max": []}      # the last two: a diagnostic of how much a seed-only tier could reuse (#367 design note)
 
     def _mc_fp(self):
         return _h(self._code_v, kin_fingerprint(self.kin))
@@ -139,5 +144,14 @@ class CachedSkills(_motion.Skills):
         self.mc_stats["miss"] += 1
         c0 = self.stats["ik_calls"]
         res = super().ik_path(pts, yaws, tilts, q_seed, adapt)
+        skey = ik_key_seedless(pts, yaws, tilts, adapt)
+        prev = self.mc.sl.get((fp, skey))
+        if prev is not None:                       # a miss only because the start seed differs: how far apart are the two solutions?
+            self.mc_stats["same_points_other_seed"] += 1
+            if (len(prev) == 0) != (res is None) or (res is not None and len(prev) != len(res)):
+                self.mc_stats["seed_dq_max"].append(float("inf"))
+            elif res is not None:
+                self.mc_stats["seed_dq_max"].append(float(max(np.abs(a - b).max() for a, b in zip(prev, res))))
+        self.mc.sl[(fp, skey)] = res if res is not None else []
         self.mc.put(fp, key, (None if res is None else [np.array(q) for q in res], self.stats["ik_calls"] - c0))
         return res
