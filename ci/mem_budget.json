@@ -111,6 +111,10 @@
   "mem": "1.7G",
   "est": "3m"
  },
+ "ik_chess/real/tests/test_twin_globals.py": {
+  "mem": "3G",
+  "est": "15m"
+ },
  "ik_chess/real/tests/test_units.py": {
   "mem": "409M",
   "est": "2m"
@@ -123,9 +127,17 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_recover_retreat.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
  "ik_chess/real/tests/test_twin_end_state.py": {
   "mem": "2G",
   "est": "10m"
+ },
+ "ik_chess/real/tests/test_place_retry.py": {
+  "mem": "1G",
+  "est": "1m"
  },
  "ik_chess/tests/test_belief.py": {
   "mem": "1G",
@@ -164,7 +176,7 @@
   "est": "2m"
  },
  "ik_chess/tests/test_determinism.py": {
-  "mem": "307M",
+  "mem": "1300M",
   "est": "31m"
  },
  "ik_chess/tests/test_distal_mass.py": {
@@ -415,6 +427,10 @@
   "mem": "2.5G",
   "est": "13m"
  },
+ "ik_chess/tests/test_wristlook_capture.py": {
+  "mem": "200M",
+  "est": "2m"
+ },
  "tests/test_act_grasp.py": {
   "mem": "500M",
   "est": "2m"
@@ -619,10 +635,6 @@
   "mem": "2.5G",
   "est": "20m"
  },
- "ik_chess/real/tests/test_twin_globals.py": {
-  "mem": "3G",
-  "est": "15m"
- },
  "ik_chess/tests/test_surface.py": {
   "mem": "300M",
   "est": "1m"
@@ -630,5 +642,9 @@
  "ik_chess/tests/test_surface_followups.py": {
   "mem": "300M",
   "est": "1m"
+ },
+ "ik_chess/tests/test_lift_soft_limit.py": {
+  "mem": "1400M",
+  "est": "16m"
  }
 }

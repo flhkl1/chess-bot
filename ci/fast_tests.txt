@@ -51,8 +51,7 @@ ik_chess/real/tests/test_pacing_rig.py::test_plan_itself_is_above_the_gate      
 # repo-level unit tests
 tests/test_board_geometry.py                    # 1
 tests/test_wrist_cam.py                         # 10
-# determinism (two interpreters, different PYTHONHASHSEED) and the property-harness sample
-ik_chess/tests/test_determinism.py              # 200
+# the property-harness sample (test_determinism.py moved to the slow tier, resource bound, #365)
 ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
@@ -104,6 +103,8 @@ ik_chess/tests/test_perception_warnings.py   # 3
 src/pieces/percep_data/test_percep_data_tools.py   # 2
 ik_chess/real/tests/test_lift_check.py           # 6   (the real-clip test skips when the local wrist clips are absent)
 tests/test_setadapt_methods.py                  # 4
+ik_chess/real/tests/test_place_retry.py          # 5   (#322 placement-error retry, no simulator)
+ik_chess/tests/test_wristlook_capture.py   # 5
 
 # grip check (log only): pure state machine, real Nov 21 gripper traces, the recorder's event lines, the sim's verdicts
 ik_chess/tests/test_grip_check.py                    # 3
