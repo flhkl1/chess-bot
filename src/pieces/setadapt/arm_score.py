@@ -103,6 +103,7 @@ def main():
 
 def gallery(rows, probs, a):
     """Per method (base, ft, ft+few): the 4 worst boards (most wrong squares), every wrong square drawn with TRUE>PRED; plus top confusion pairs (text)."""
+    sys.path.insert(0, os.path.join(HERE, ".."))
     from data import MARG_TOP, MARG_X, S, canvas_perm, canonical_quad
     import chesscog_arm as C
     items = {i["id"]: i for i in json.load(open(a.items))}

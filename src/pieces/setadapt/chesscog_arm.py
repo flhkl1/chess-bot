@@ -78,7 +78,7 @@ def new_net(base_sd, grad_ckpt):
     return net
 
 
-def fit(net, supports, shear_on, swap, seed, views, log):
+def fit(net, supports, shear_on, swap, seed, views, log, clean_p=0.0):
     """supports: list of (im, c, K, y). Fixed schedule; returns the loss list."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
@@ -107,7 +107,7 @@ def fit(net, supports, shear_on, swap, seed, views, log):
         tot = 0.0
         for _ in range(views):  # gradient accumulation over views == one batch of `views` support views
             im, c, K, y = supports[int(rng.integers(len(supports)))]
-            x, nad, perm = canvas_of(im, c, K, rng, shear_on)
+            x, nad, perm = canvas_of(im, c, K, None if rng.random() < clean_p else rng, shear_on)  # clean_p > 0: v2 mixes in un-augmented views
             yy = swap_colour(y) if swap else np.asarray(y)
             lab = torch.from_numpy(yy[perm]).long().cuda()  # canvas cell -> chess square label
             with torch.autocast("cuda", dtype=torch.float16):
@@ -168,6 +168,7 @@ def main():
     ap.add_argument("--cap_video", type=int, default=40)
     ap.add_argument("--views", type=int, default=2)
     ap.add_argument("--no_ckpt", action="store_true")
+    ap.add_argument("--clean_p", type=float, default=0.0, help="v2 (post-hoc, design.md): probability that a training view is the clean, un-augmented support view")
     ap.add_argument("--pass2_only", action="store_true")
     ap.add_argument("--reread", action="store_true", help="recompute logits_base and logits_wrong (eval mode) in existing outputs, then exit")
     ap.add_argument("--pilot", action="store_true", help="3+3 iterations on one set, print peak VRAM/time, write nothing")
@@ -227,7 +228,7 @@ def main():
             res["logits_base"] = read(net, canv)
             for name, shear_on, swap in (("main", True, False), ("noshear", False, False), ("swap", True, True)):
                 net = new_net(base_sd, not a.no_ckpt)
-                res[f"loss_{name}"] = np.array(fit(net, sup, shear_on, swap, 0, a.views, log))
+                res[f"loss_{name}"] = np.array(fit(net, sup, shear_on, swap, 0, a.views, log, a.clean_p))
                 res[f"logits_{name}"] = read(net, canv)
                 if name == "main":
                     torch.save({k: v.half() if v.is_floating_point() else v for k, v in net.state_dict().items()}, f"{a.out}/models/{e['name']}.pt")
