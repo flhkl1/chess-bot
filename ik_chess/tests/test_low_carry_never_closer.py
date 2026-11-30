@@ -42,3 +42,8 @@ def test_a_tie_to_float_noise_keeps_the_low_arc():
     """e2-e4 on the long arm: both carries limited by the same pose, 30.87 mm against 30.87 mm differing in the 6th digit; the low arc must not be refused on that."""
     got = Stub()._low_or(arcs(30.870004), 0.030870009, NORMAL, "carry")
     assert float(got[0, 0]) == 0.0
+
+
+def test_a_real_loss_of_0_05_mm_is_not_a_tie():
+    assert Stub()._low_or(arcs(7.61), 0.00766, NORMAL, "carry") is NORMAL
+    assert Stub()._low_or(arcs(7.65), 0.00766, NORMAL, "carry") is NORMAL

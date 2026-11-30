@@ -24,6 +24,7 @@ from .world import SimWorld, quat_to_mat
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
+TIE_EPS = 1e-6          # m: two planned clearances closer than this are the same number (float noise), never a loss
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
 # #232: when the best grasp / put-down keeps less than PREF_CLEAR to the neighbours, plan it again with these settings and keep the largest neighbour clearance (the plain plan stays when nothing beats it).
@@ -1177,7 +1178,7 @@ class Motion:
         The low carry never comes closer to a neighbour than the normal carry of the same move (the scorecard's relative gate), measured the same way (the housing counted)."""
         need = ref_cl if ref_qs is not None else PREF_CLEAR          # against a normal carry that is itself tight (the stock board's 2.5 mm, every arc limited by the same pose) the low arc needs only to keep as much; with no normal carry at all it must reach PREF_CLEAR
         for cl, qs6, kind_, zr in low_c:
-            if round(cl, 4) >= round(need, 4):
+            if cl >= need - TIE_EPS:
                 self.log(f"{label}: low arc {kind_} {zr:.3f} kept (clearance {cl*1000:.1f} mm, the normal carry's {ref_cl*1000:.1f} mm)")
                 return qs6
         if low_c:
@@ -2190,7 +2191,7 @@ class Skills(Motion):
         if low is None:
             return normal
         c_low, c_normal = meas(low), meas(normal)
-        if round(c_low, 4) >= round(c_normal, 4):          # planned clearances tie to the 0.1 mm the planner logs: the same limiting pose gives values that differ in the 6th digit (e2-e4 long arm: 30.87 vs 30.87 mm refused on a float)
+        if c_low >= c_normal - TIE_EPS:          # float noise only (1 micrometre): the same limiting pose gives values that differ in the 6th digit (e2-e4 long arm: 30.87 vs 30.87 mm refused on a float); a real loss is refused
             self.log(f"carry: low carry kept (clearance {c_low*1000:.2f} mm, the normal carry's {c_normal*1000:.2f} mm)")
             return low
         self.log(f"carry: low carry refused ({c_low*1000:.2f} mm against the normal carry's {c_normal*1000:.2f} mm): the normal carry")
