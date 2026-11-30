@@ -7,6 +7,7 @@ wide and at least `margin` mm from both band edges. A band that touches the end 
 from __future__ import annotations
 
 import argparse
+import time
 import json
 import sys
 from pathlib import Path
@@ -88,7 +89,7 @@ def held_offset(piece_pos, tcp, R):
     return np.asarray(R, float).T @ (np.asarray(piece_pos, float) - np.asarray(tcp, float))
 
 
-def build_world(pset, arm="long", seed=5, near_gap=None):
+def build_world(pset, arm="long", seed=5, near_gap=None, mu=None, contact=None):
     if pset == "measured":                       # the team's measured set (calib/piece_profiles.json) at its absolute size: the REAL-ANCHOR set (real arm: 28 mm pawn gripped cleanly at TCP 17.5 mm)
         from ik_chess.geometry import register_piece_profiles
         pset = register_piece_profiles(str(Path(__file__).resolve().parents[2] / "calib" / "piece_profiles.json"))
@@ -103,7 +104,11 @@ def build_world(pset, arm="long", seed=5, near_gap=None):
             L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
     except ImportError:
         L = layout_for(sq, arm, two_robots=True, border=0.025, piece_set=pset, robot_white=True, **({} if near_gap is None else dict(near_gap=near_gap)))
-    w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True)
+    jc = None
+    if contact == "stiff":          # the candidate pad contact of #364 (pair it with mu 0.8); never the default
+        from ik_chess.scene import STIFF_PAD_CONTACT
+        jc = STIFF_PAD_CONTACT
+    w = SimWorld(L, seed=seed, arm=arm, offset_frac=0.10, knight_tidy=True, jaw_mu=mu, jaw_contact=jc)
     w.setup(chess.Board())
     w.reset_arms()
     return w
@@ -195,11 +200,29 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     return True, "", mo, diag
 
 
-def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None, tcp_range=None, jaw_yaws=None):
+_IK = dict(n=0)
+
+
+def _count_ik_solves():
+    """Count every Kin.solve call (the planner's IK) in this process: the cost of planning a grasp at a height (a TCP near the board made the kripner pawn plan 200x slower: 24k solves, #217)."""
+    from ik_chess.arm import Kin
+    if getattr(Kin.solve, "_counted", False):
+        return
+    orig = Kin.solve
+
+    def solve(self, *a, **k):
+        _IK["n"] += 1
+        return orig(self, *a, **k)
+    solve._counted = True
+    Kin.solve = solve
+
+
+def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="centre", yaws=("0", "20", "45", "rand"), near_gap=None, tcp_range=None, jaw_yaws=None, mu=None, contact=None):
     """Per yaw (degrees, or "rand" = a fresh random draw each trial): a fresh Skills for EVERY trial (no state carries over), both directions, per-direction result recorded.
     A height counts as clean only if it is clean at EVERY yaw: the opponent leaves the pieces at whatever yaw, so a band that holds at some yaws only is narrow."""
     from ik_chess.motion import Skills
-    w = build_world(pset, arm, seed, near_gap)
+    _count_ik_solves()
+    w = build_world(pset, arm, seed, near_gap, mu, contact)
     L = w.L
     # the REAL start square of each piece comes from where it stands (L.square_of_xy), never from meta["piece_start"]: that label is mirrored along the files in this layout (w_P_3 is labelled e2 but stands on d2),
     # so putting a piece back on its labelled square dropped it onto its neighbour (every sweep before this fix tested a pawn overlapping another one)
@@ -229,9 +252,10 @@ def sweep(pset, typ, arm="long", span=3.0, step=0.5, seed=5, log=print, where="c
                 mo = fresh(d / 1000.0)
                 if jaw_yaws:                     # force the jaw-axis heading (world, deg) the planner would otherwise choose from the arm's current roll: 70-170 deg decided pass/fail of the same pawn grip in the full pipeline
                     mo.yaw_order = lambda yaws_, xy=None, f=np.deg2rad(float(y)): np.array([f])
+                _n0, _t0 = _IK["n"], time.time()
                 t_ok, t_why, _, t_diag = one_trial(w, lambda: fresh(d / 1000.0), mo, name, w.pos(name)[:2], L.square_xy(dst_sq), dst_sq)
                 dirs[f"{src_sq}->{dst_sq}"] = "" if t_ok else t_why
-                diags[f"{src_sq}->{dst_sq}"] = dict(t_diag, yaw_deg=round(float(np.degrees(yaw)), 1))
+                diags[f"{src_sq}->{dst_sq}"] = dict(t_diag, yaw_deg=round(float(np.degrees(yaw)), 1), ik_solves=_IK["n"] - _n0, trial_s=round(time.time() - _t0, 1))          # planning cost of the height (IK solves are deterministic, wall time is not)
             ok = not any(dirs.values())
             infeasible = any(v.startswith("plan_grasp") for v in dirs.values())          # no collision-free arm pose at this heading: the planner would never choose it, so it is neither a pass nor a fail of the grip
             per_yaw[y].append(dict(offset_mm=float(d), height_mm=1000 * (base + d / 1000.0), ok=ok, infeasible=infeasible, dirs=dirs, diag=diags))
@@ -256,10 +280,12 @@ def main(argv=None):
     ap.add_argument("--jaw-yaws", default=None, help="comma list of JAW headings (world deg) to force, e.g. 30,90,150,210,270,330; --yaws is then ignored")
     ap.add_argument("--yaws", default="0,20,45,rand")
     ap.add_argument("--where", choices=["centre", "edge"], default="centre")
+    ap.add_argument("--mu", type=float, default=None, help="pad friction (default: the scene's 0.3)")
+    ap.add_argument("--contact", choices=["default", "stiff"], default="default", help="pad contact model (#364): stiff = scene.STIFF_PAD_CONTACT, pair with --mu 0.8")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     r = sweep(a.set, a.type, a.arm, a.span, a.step, where=a.where, yaws=tuple((a.jaw_yaws or a.yaws).split(",")), jaw_yaws=bool(a.jaw_yaws), near_gap=None if a.near_gap_mm is None else a.near_gap_mm / 1000.0,
-              tcp_range=None if a.tcp_lo is None else (a.tcp_lo, a.tcp_hi))
+              tcp_range=None if a.tcp_lo is None else (a.tcp_lo, a.tcp_hi), mu=a.mu, contact=a.contact)
     Path(a.out).write_text(json.dumps(r, indent=1))
     print(json.dumps({k: v for k, v in r.items() if k != "per_yaw"}))
 

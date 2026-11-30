@@ -134,3 +134,21 @@ def test_a_height_where_the_piece_swings_far_out_of_the_jaws_is_not_a_best_effor
     assert e["height_mm"] is None and e["flagged"]
     rows[1]["rot_deg"] = 30.0
     assert _entry_from_rows(rows, 6, "p", "centre")["height_mm"] == 16
+
+
+def test_a_height_that_makes_planning_far_slower_is_flagged_and_never_picked():
+    """#217: the kripner pawn at TCP 8 mm needed ~24k IK solves per pawn (200x the other heights). Such a height is flagged and excluded from windows and best efforts; older rows without a count are untouched."""
+    from simtest.band_table import _entry_from_rows, plan_flag_rows
+    rows = _rows([(8, "IIoooo", 5.0), (11, "IIoooo", 9.0), (14, "IIoooo", 10.0), (17, "IIoooo", 11.0)])
+    for p, n in zip(rows, (24000, 120, 110, 100)):
+        p["ik_solves"] = n
+    assert [p["plan_flag"] for p in plan_flag_rows(rows)] == [True, False, False, False]
+    assert _entry_from_rows(rows, 6, "p", "centre")["height_mm"] != 8
+    assert not any(p["plan_flag"] for p in plan_flag_rows(_rows([(8, "IIoooo", 5.0), (11, "IIoooo", 9.0)])))
+
+
+def test_best_effort_avoids_high_slip_rows():
+    from simtest.band_table import _entry_from_rows
+    rows = _rows([(8, "IIoooo", 12.0), (11, "IIoooo", 12.5)])
+    rows[0]["slip_mm"] = 20.9
+    assert _entry_from_rows(rows, 6, "p", "centre")["height_mm"] == 11

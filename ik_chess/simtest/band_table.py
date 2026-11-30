@@ -63,6 +63,8 @@ def row_stable(row):
     return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("rot_max_deg", 0.0) <= MAX_ROT_DEG for d in (row.get("diag") or {}).values())
 
 
+PLAN_COST_FACTOR = 20.0          # a height whose planning needs more than this many times the median IK solves of its sweep is FLAGGED and never picked (kripner pawn 8 mm: 24k solves per pawn, about 200x the other heights, #217)
+HOLD_MAX_SLIP_MM = 16.0          # best effort only where the piece drifts in the jaws by at most twice the 8 mm gate (the kripner pawn 8 mm row had 20.9 mm)
 HOLD_MAX_ROT_DEG = 45.0          # a piece whose axis swung more than this in the jaws is not "held": no best effort at such a height (polyhaven knight 16 mm swung 91 deg and sank 1.4 mm into the board, test_board_penetration)
 BEST_EFFORT_MARGIN_MM = 1.0          # a best-effort height must not sit next to a cliff: the swept heights within this distance count against it (the same 1 mm margin a stable window must keep from its edges)
 
@@ -93,20 +95,31 @@ def entry_from_result(res):
         ds = [d for y in yaws for d in (res["per_yaw"][y][k].get("diag") or {}).values()]
         cells = "".join("I" if res["per_yaw"][y][k].get("infeasible") else ("o" if res["per_yaw"][y][k]["ok"] else "X") for y in yaws)          # per heading: o clean, X failed, I no reachable pose
         per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), headings=cells, slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), place_err_mm=max([d.get("place_err_mm") or 0.0 for d in ds] + [0.0]), place_err_mean_mm=(round(sum(d.get("place_err_mm") for d in ds if d.get("place_err_mm") is not None) / max(1, sum(1 for d in ds if d.get("place_err_mm") is not None)), 1)), spin_deg=max([d.get("spin_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
-                               neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0])))
+                               neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0]),
+                               ik_solves=max([d.get("ik_solves", 0) for d in ds] + [0]), trial_s=max([d.get("trial_s", 0.0) for d in ds] + [0.0])))
     return _entry_from_rows(per_height, len(yaws), res.get("piece"), res.get("where"))
+
+
+def plan_flag_rows(per_height):
+    """Set p['plan_flag'] on every row: True when its planning cost (ik_solves) is over PLAN_COST_FACTOR x the median of the rows that have one. Rows without the count (older sweeps) are never flagged."""
+    counts = sorted(p["ik_solves"] for p in per_height if p.get("ik_solves"))
+    med = counts[len(counts) // 2] if counts else 0
+    for p in per_height:
+        p["plan_flag"] = bool(med and p.get("ik_solves", 0) > PLAN_COST_FACTOR * med)
+    return per_height
 
 
 def _entry_from_rows(per_height, n_yaws, piece, where):
     """The entry (window, or best effort, or none) from the per-height rows alone, so a later sweep of more heights can be folded in (refine_entry) without the raw results."""
     heights = [p["height_mm"] for p in per_height]
-    ok = [bool(p["clean"]) for p in per_height]
+    plan_flag_rows(per_height)
+    ok = [bool(p["clean"]) and not p["plan_flag"] for p in per_height]
     common = dict(n_yaws=n_yaws, piece=piece, where=where, swept_mm=[round(min(heights), 1), round(max(heights), 1)], per_height=per_height, limits=dict(max_slip_mm=MAX_SLIP_MM, max_rot_deg=MAX_ROT_DEG))
     run = widest_run(heights, ok)
     if run is None:
         # no height meets the stability gates at every reachable heading: report the BEST EFFORT (never a pass): among heights where every reachable heading still holds the piece physically (grasp, carry, release,
         # neighbours undisturbed), the one with the smallest worst-case in-grasp tilt (then slip) over itself and its 1 mm neighbours. Flagged, with the numbers, so the sim keeps a measured height instead of the old magic one.
-        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"} and p["rot_deg"] <= HOLD_MAX_ROT_DEG]
+        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"} and p["rot_deg"] <= HOLD_MAX_ROT_DEG and p["slip_mm"] <= HOLD_MAX_SLIP_MM and not p["plan_flag"]]
         if holds:
             k = best_effort_index(per_height, holds)
             ph = per_height[k]
