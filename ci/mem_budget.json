@@ -610,5 +610,9 @@
  "ik_chess/tests/test_park_everywhere.py": {
   "mem": "2.5G",
   "est": "20m"
+ },
+ "ik_chess/tests/test_lift_soft_limit.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }
