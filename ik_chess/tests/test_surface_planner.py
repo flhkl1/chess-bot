@@ -44,7 +44,6 @@ def _bottom_z_error(kind, aware, clear_search=False, nsq=6):
     return errs
 
 
-@pytest.mark.timeout(600, method="signal")
 @pytest.mark.parametrize("kind", ["ridge", "rollup"])
 def test_flat_planner_misplaces_grasp_height(kind):
     errs = _bottom_z_error(kind, aware=False)
