@@ -18,7 +18,7 @@ def check_reach(world, k=0, max_tilt=15.0, tol_mm=1.0):
     L, kin = world.L, world.kins[k]
     ps = PIECE_SETS[L.piece_set]
     s = L.piece_scale
-    heights = [L.board_top + L.piece_height("pawn"), L.board_top + 0.65 * L.piece_height("king")]        # pawn grasp height ~ its own height; king grasp 65 % up: the real pieces (#146)
+    hh = [L.piece_height("pawn"), 0.65 * L.piece_height("king")]        # pawn grasp height ~ its own height; king grasp 65 % up: the real pieces (#146); above the surface under each square
     tilts = [0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0] + ([] if max_tilt <= 15 else [20.0, -20.0, 30.0, 40.0])
     per, bad = {}, []
     for f in "abcdefgh":
@@ -26,7 +26,7 @@ def check_reach(world, k=0, max_tilt=15.0, tol_mm=1.0):
             sq = f + r
             xy = L.square_xy(sq)
             need = 0.0
-            for z in heights:
+            for z in [L.top_at(xy) + h for h in hh]:
                 got = None
                 for t in tilts:
                     for yaw in (0.0, np.pi / 2, np.pi, -np.pi / 2):

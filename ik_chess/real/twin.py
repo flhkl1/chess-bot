@@ -3,6 +3,7 @@ trajectory generator. Nothing here touches hardware. Each `plan_*` returns a `Pl
 20 ms tick, plus checkpoints where the replay must look at the real jaw before going on."""
 from __future__ import annotations
 
+import copy
 import os
 import time
 from dataclasses import dataclass, field
@@ -189,9 +190,14 @@ class RecSkills(Skills):
 
 class Twin:
     def __init__(self, cfg, board_model, robot_color=None, seed=0, hw_limits=None):
-        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own HOME_Q, never the previous Twin's parking pose (#335:
-        # a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
-        _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float)) if cfg.home_q_deg is not None else _arm.PRISTINE_HOME_Q
+        # the parking pose is shared by planner, session and safety: set it in place, first. A config without home_q_deg gets the planner's own pristine HOME_Q (scene.apply_joint_limits then sets it per arm), never the previous Twin's
+        # parking pose (#335: a rig with wrist flex -1.744 left behind made every go-home of the next Twin leave its +-1.66 range)
+        if cfg.home_q_deg is not None:
+            _arm.HOME_Q[:] = np.radians(np.asarray(cfg.home_q_deg, float))
+            _arm.HOME_FIXED = True               # the rig names its own resting pose: scene.apply_joint_limits must not replace it
+        else:
+            _arm.HOME_Q[:] = _arm.PRISTINE_HOME_Q
+            _arm.HOME_FIXED = False
         self.cfg = cfg
         self.bm = board_model
 
@@ -235,6 +241,7 @@ class Twin:
         self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
         self.grasp_heights_line = "grasp heights (mm; source): " + ", ".join(f"{t} {1000 * r['height_m']:.1f} ({r['source']}{'' if r['ok'] else ', steep contact!'}{'' if 'profile_choice_m' not in r else ', profile band says %.1f' % (1000 * r['profile_choice_m'])})" for t, r in self.grasp_report.items()) if self.grasp_report else "grasp heights: the planner's table"
+        self._rng0 = None
         self.w = SimWorld(self.L, seed=seed, offset_frac=0.0, arm=cfg.arm, jaw_mu=(None if self._jaw_mu is None else float(self._jaw_mu)))      # per-world friction: the jaw geoms and the time law read THIS value
         self._widen_ranges_to_parking()
         if cfg.arm == "stock":
@@ -274,6 +281,8 @@ class Twin:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
             self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
+        if cfg.shoulder_lift_max_deg is not None:   # #300: the long follower's folded corner; planner + safety
+            self.jhi[1] = min(self.jhi[1], np.radians(cfg.shoulder_lift_max_deg))
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
@@ -355,6 +364,18 @@ class Twin:
         n = np.asarray(self.bm.normal, float)
         return (float(-n[0] / n[2]), float(-n[1] / n[2]), float(self.L.center[0]), float(self.L.center[1]))
 
+    def floor_extra(self):
+        """(x, y) in the REAL frame -> the measured surface's height above the board plane there (m); None for a flat board. The real xy is mapped to the scene by the board tilt
+        (about 1 mm of xy error for the nov21 2.7 deg tilt, negligible against the surface)."""
+        S = self.L.surface
+        if S is None or S.is_flat:
+            return None
+        if not self.L.scene_tilt:
+            return lambda xy: float(S.residual(np.asarray(xy, float)[:2]))
+        R = np.asarray(self.L.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(self.L.tilt_center, float)
+        return lambda xy: float(S.residual((C + R @ (np.array([xy[0], xy[1], C[2]]) - C))[:2]))
+
     def from_scene(self, p):
         L = self.L
         if not L.scene_tilt:
@@ -399,6 +420,17 @@ class Twin:
     def _begin(self, q_start, board, stash=False):
         """Twin state := real state. Pieces at their square centres (or refined positions), arm at the measured pose."""
         q_start = np.asarray(q_start, float)
+        # #330: a plan must be a function of its own inputs. What survived the previous plan was the WORLD's dynamic state and RNG: w.d.qvel / qacc / qacc_warmstart residuals (about 1e-10),
+        # the simulation clock, and the generator that setup() draws every piece's start yaw from (it advanced by one set-up per plan). Those made a twin's later plans differ from its first by
+        # 1e-4..1e-3 rad, and in a marginal grasp flip the outcome (the +2 mm pawn: first plan 'jaw closed on nothing', the second one fine). Reset them before anything is placed.
+        if self._rng0 is None:
+            self._rng0 = copy.deepcopy(self.w.rng.bit_generator.state)       # the generator as the FIRST plan finds it (after Twin.__init__'s own set-up draws): every later plan restarts from here
+        self.w.rng.bit_generator.state = copy.deepcopy(self._rng0)
+        d = self.w.d
+        d.qvel[:] = 0.0
+        d.qacc[:] = 0.0
+        d.qacc_warmstart[:] = 0.0
+        d.time = 0.0
         self.srv.set_pose(q_start)
         self.player.reset(board)
         if stash:          # empty-board hover tests: set the full position up (the planner's setup cannot park 30+ absent pieces), then move every body far away
@@ -425,6 +457,9 @@ class Twin:
         self.rec_clr.append(np.nan)
         self.rec_clr_pred.append(np.nan)
         self.rec_kind.append("move")
+        # #330 (Skills half): a plan that fails inside _pick leaves the grasp-search state behind (gh_bump stays at the last, highest bump tried and spec() reads it at the top of the next _pick; focus, _kind,
+        # est_xy, _placed and the _reach cache likewise). Put each back to what Motion.__init__ gives a fresh Skills.
+        self.mo.gh_bump, self.mo.focus, self.mo._kind, self.mo.est_xy, self.mo._placed, self.mo._reach = 0.0, None, "move", None, None, {}
         self.mo.held = None
         self.mo.at_home = bool(np.abs(q_start[:5] - _arm.HOME_Q[:5]).max() < 0.05)
 
@@ -571,18 +606,61 @@ class Twin:
         return self._finish("jog", t0)
 
 
+PLACE_TOL_MM = 3.0               # a plan whose piece ends more than this far from the square centre (measured on the twin after the release) is re-planned with another put-down heading
+PLACE_TRIES = 4                  # at most this many other headings, each a full re-plan; the best (smallest error) plan is kept
+
+
+def _retry_for_placement(tw, plan, board, mv, q_start, offsets, clock):
+    """#322: the twin EXECUTES the plan, so the distance of the moved piece from its square centre after the release is known (MoveResult.err_mm). It depends on the put-down heading in a way no geometry predicts
+    (e7e5, extended arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg, where opening the jaws shifts the piece 3.9 mm along the jaw axis). When it exceeds PLACE_TOL_MM, plan again with the
+    heading that landed too far excluded (deterministic: the next-best heading by the planner's own ranking), up to PLACE_TRIES times, and keep the plan with the smallest error; stop at the first within the
+    tolerance. The planner's margins are untouched: every retry is a full plan under the same rules. The twin ends in the state of the plan returned."""
+    res = getattr(plan, "result", None)
+    err = float("nan") if res is None else float(res.err_mm)
+    kind = getattr(res, "kind", "")
+    if not plan.ok or not np.isfinite(err) or err <= PLACE_TOL_MM or kind in ("castle",):
+        return plan
+    best, best_err, ck_best = plan, err, tw.player.checkpoint()
+    tried, avoid = [dict(yaw_deg=(tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg"), err_mm=round(err, 2))], []
+    try:
+        for _ in range(PLACE_TRIES):
+            y = (tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg")
+            if y is None:
+                break
+            avoid.append(float(np.deg2rad(y)))
+            tw.mo.avoid_place_yaws = tuple(avoid)
+            p = tw._plan_move_impl(board, mv, q_start, offsets, clock)
+            e = float("nan") if getattr(p, "result", None) is None else float(p.result.err_mm)
+            tried.append(dict(yaw_deg=(tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg"), err_mm=None if not np.isfinite(e) else round(e, 2), ok=bool(p.ok)))
+            if p.ok and np.isfinite(e) and e < best_err:
+                best, best_err, ck_best = p, e, tw.player.checkpoint()
+            if best_err <= PLACE_TOL_MM:
+                break
+    finally:
+        tw.mo.avoid_place_yaws = ()
+    tw.player.restore(ck_best)
+    c = dict(best.clearance or {})
+    c["placement_tries"] = tried
+    best.clearance = c
+    return best
+
+
 def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
     with self._own_jaw_mu():
         plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
         if self.mo.clear_search and (not plan.ok or (plan.clearance or {}).get("alternatives")):      # the clearance search changed this plan: never ship it unless it is NOT WORSE than the plain plan (#232)
             from .clr_measure import measure
+            ck_searched = self.player.checkpoint()                 # the twin world at the end of each plan: the measurement below puts every piece back where it stood before the move
             self.mo.clear_search = False
             try:
                 base = self._plan_move_impl(board, mv, q_start, offsets, clock)
             finally:
                 self.mo.clear_search = True
-            plan = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
-        return plan
+            ck_plain = self.player.checkpoint()
+            chosen = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
+            self.player.restore(ck_searched if chosen is plan else ck_plain)           # after plan_move the twin's world (w, sq2name, the held piece) is the END of the plan that is returned, whichever way it was chosen
+            plan = chosen
+        return _retry_for_placement(self, plan, board, mv, q_start, offsets, clock)
 
 
 Twin.plan_move = _plan_move_scoped

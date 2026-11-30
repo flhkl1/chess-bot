@@ -28,7 +28,7 @@ def test_tracking_error_freezes_and_fails(monkeypatch):
     q0 = mo.srv.q_cmd.copy()
     q1 = q0.copy()
     q1[0] += 0.9
-    q1[2] += 0.2
+    q1[2] -= 0.2                             # the forward rest (#319) puts the elbow at 1.5645 rad, 0.13 below its limit; offset away from the stop so the tracking guard, not the limit, is what's tested
     real_q = Servo.q
     state = {"lag": True}
 

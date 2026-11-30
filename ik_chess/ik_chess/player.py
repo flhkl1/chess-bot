@@ -604,7 +604,7 @@ class Player:
                 continue
             p_ = w.pos(n)
             on_board = L.square_of_xy(p_[:2]) is not None
-            if abs(p_[2] - L.board_top) > 0.0015:
+            if abs(p_[2] - (L.top_at(p_[:2]) if on_board else L.board_top)) > 0.0015:
                 bad.append(f"(b) {n} base z {1000*p_[2]:.1f} mm is not resting on a surface")
             if w.tilt_deg(n) > 3.0:
                 bad.append(f"(b) {n} tilted {w.tilt_deg(n):.1f} deg")
@@ -712,11 +712,13 @@ class Player:
         import mujoco
         w, mo = self.w, self.mo
         try:
+            released = None
             if mo.held is not None:
+                released = mo.held
                 mo._emit("release", mo.held, None, "failed-attempt drop")
                 mo._open(mo.g_for_gap(2 * mo.spec(mo.held)[2] + 0.02))
                 mo.held, mo.rel = None, None
-            mo.go_home()
+            mo.go_home(released=released)          # #322: the way home starts straight up, the piece just let go of exempt from the margin only while the arm moves away from it (Skills._straight_up_ok)
         except Fail:
             pass
         for _ in range(int(0.6 / w.srv.dt)):
@@ -725,7 +727,7 @@ class Player:
         transit = {ctx.get("mover"), ctx.get("victim"), ctx.get("rook")}
         for n, (p0, t0) in ctx["before"].items():
             p, t = w.pos(n), w.tilt_deg(n)
-            fell = p[2] < w.L.board_top - 0.004 and w.where.get(n, ("",))[0] == "sq"
+            fell = p[2] < w.L.top_at(p[:2]) - 0.004 and w.where.get(n, ("",))[0] == "sq"
             toppled = t > 25.0 or fell
             moved = float(np.linalg.norm(p[:2] - p0[:2]))
             if n in transit and not toppled:

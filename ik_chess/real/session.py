@@ -120,6 +120,7 @@ class Session:
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
+        lim.floor_extra = self.twin.floor_extra()
         self.replayer.lim = lim
         if self.cfg.timing == "topp":              # the ONE timing law (real/timing.py): per-segment TOPP under the real limits, closed loop on the predicted guards; the retime() below stays as the cap / step safety net
             plan, rep_ = self.timed(plan, lim)
@@ -193,7 +194,7 @@ class Session:
         plan = self.twin.plan_hover(board, squares, q, height, empty, xy=xy)
         h = height or self.cfg.hover_height_m
         king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
-        floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
+        floor = self.twin.L.top_max + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
     def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0):
