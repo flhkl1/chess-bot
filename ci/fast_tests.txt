@@ -75,7 +75,7 @@ tests/test_ikteach_export.py                    # 5
 tests/test_ikteach_stamp_drive.py                # 1
 tools/label_ui/test_stale_cache.py              # 5
 ik_chess/tests/test_grip_creep.py               # 390
-ik_chess/real/tests/test_pad_friction.py        # 230 (3 minimal-scene lifts)
+ik_chess/real/tests/test_pad_friction.py        # 230 (3 minimal-scene lifts at yaw 0; the 12-yaw sweep is test_pad_friction_yaws.py, slow)
 ik_chess/tests/test_board_penetration.py        # 230
 ik_chess/tests/test_release_outcome.py              # 3
 ik_chess/tests/test_demo_tools.py            # 3
