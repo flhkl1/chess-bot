@@ -51,8 +51,7 @@ ik_chess/real/tests/test_pacing_rig.py::test_plan_itself_is_above_the_gate      
 # repo-level unit tests
 tests/test_board_geometry.py                    # 1
 tests/test_wrist_cam.py                         # 10
-# determinism (two interpreters, different PYTHONHASHSEED) and the property-harness sample
-ik_chess/tests/test_determinism.py              # 200
+# the property-harness sample (test_determinism.py moved to the slow tier, resource bound, #365)
 ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
@@ -93,6 +92,10 @@ ik_chess/tests/test_rail_carriage_model.py     # 130
 ik_chess/tests/test_rail_driver_wiring.py      # 120
 ik_chess/tests/test_perception_no_git_reads.py   # 2
 tests/test_structural_no_git_reads.py            # 1
+
+# BoardSurface (PR #201): pure numpy, no MuJoCo
+ik_chess/tests/test_surface.py                  # 10
+ik_chess/tests/test_surface_followups.py        # 12
 tests/test_reader2_colour_randomise.py   # 3
 tests/test_ci_lists_no_duplicates.py            # 1
 tests/test_reader2_view_warnings.py   # 5
