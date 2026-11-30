@@ -2226,6 +2226,13 @@ class Skills(Motion):
             qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s_ * j, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
             if qs2 is None:
                 continue
+            dz = float(self.kin.fk(np.asarray(qs[-1], float)[:5])[0][2] - self.kin.fk(np.asarray(qs2[-1], float)[:5])[0][2])
+            if dz > 0.0:          # the shifted pose lands the piece base on the same height but the arm's own geometry puts its TCP a few tenths of a mm lower: the retreat must never dip below the release pose (invariant no_release_dip)
+                qs2 = self.place_column(np.asarray(target_xy, float)[:2] + s_ * j, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=self.w.L.board_top + PLACE_LIFT + dz)
+                if qs2 is None:
+                    continue
+            if float(self.kin.fk(np.asarray(qs[-1], float)[:5])[0][2] - self.kin.fk(np.asarray(qs2[-1], float)[:5])[0][2]) > 2e-5:
+                continue
             c = self.check_leaving(self.with_g(qs2[::-1], g_ret), None, None)
             if c >= self.min_clear:
                 self.log(f"release: {name}: the straight retreat keeps only {base*1000:.2f} mm: the column is shifted {s_*1000:.1f} mm away from the fixed pad ({c*1000:.2f} mm)")
