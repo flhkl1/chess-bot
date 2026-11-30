@@ -159,6 +159,40 @@ Reading, with what is and is not established:
 * The rail plan changes even for the analytic solver, whose per-call results are equal to 5e-4 mm. Traced (dibs 7884): the first difference is call 0 (output differs by 1.5e-6 rad, both accepted), which seeds call 1, and every later seed carries it; the first acceptance flip is at call 73067 of 73409. The planner's wall-clock search budgets (`DIRECT_BUDGET_S`, `CLEAR_SEARCH_BUDGET_S`) are NOT the cause: with both switched off (dibs 7855) the `fd` and `analytic` digests are the same as with them on (d149b9cb... and 122fad9d...). What I have not traced is the first planner decision that branches differently. So the finding is: the plan is a chaotic function of ~1e-6 rad solver differences on the rail case, and only the unchanged solver is bit-identical.
 * Decision input: there is no solver change that is both faster than 1.4x and plan-preserving in this data. A change to the solver needs its own acceptance test on plan outcomes (the rail case above is the one that breaks), and any plan-changing speed-up should land together with #307's evaluation budgets, because that is where the planner stops depending on machine speed.
 
+## 7d. Why solves fail, and a conservative pre-check (main's second follow-up; measurement only)
+
+Code: `ik_chess/ik_chess/solve_classify.py` (classifier, tests `tests/test_solve_classify.py`, 3 pass), `scripts/eval_failures.py`, `eval_precheck.py`, `eval_nonconv.py`, `eval_falserej.py`. Corpus = every `Kin.solve` call (inputs, outputs, calling method, time) of the baseline run of each case on main, saved under `~/.cache/claude-scratch/mcache/corp/` (digests equal to the earlier runs: stock 7f197995, long f0721375, capture ee5c77be... for the d5 capture, rail d149b9cb). Dibs 7922-7925, 7938, 7953-7957 (classification), 7939-7944, 7952, 7956 (pre-check), 7942 (false rejections), 8011 8012 (non-convergence).
+
+A failing call = rejected by the caller's own test (`ik_path`: 0.6 mm, 2 deg, 0.07 rad; `reachable`: 1 mm, 2, 0.05; `ready_pose`: 1 mm, 3, 0.1; `_via_seeds`: position only).
+
+**(a) Classes of the failing solves** (share of failing calls; the closed form + forward-kinematics + joint-limit check is the certificate for "a solution exists"; "out of reach" is a rigorous triangle-inequality bound):
+
+| case | failing / calls | not converged (a solution exists) | orientation-infeasible at a reachable point | inside base footprint, point reachable | out of reach / below table / position infeasible |
+|---|---|---|---|---|---|
+| stock e2e4 | 2419 / 2748 | 3.3 % (1.4 s of 41 s) | 5.4 % (3.0 s) | 91.3 % (36.6 s) | 0 |
+| long e2e4 | 6241 / 8732 | 9.1 % (5.7 s of 63 s) | 90.9 % (56.8 s) | 0 | 0 |
+| capture | 2529 / 3196 | 4.5 % (1.9 s of 45 s) | 8.2 % (4.4 s) | 87.3 % (38.2 s) | 0 |
+| rail f6h5 | 22793 / 50634 | 56.7 % (271 s of 484 s) | 43.3 % (212 s) | 0 | 0 |
+
+No failing call was out of reach by the envelope (bound 0.448 m stock, 0.736 m long); the envelope pre-check (P1) rejects nothing. The "inside base" calls (target within 50 mm of the pan axis, position reachable, no in-band pose) are the transits near the parking pose: 174 distinct targets repeated about 13 times each in the adapt loops.
+
+**Non-converged solves are a basin problem, not an iteration cap.** For the targets with a certified solution, the numeric solver from the SAME seed with 4x the iterations converges for 0 of 400 on the rail case (25 of 214 on the long e2e4), and from the closed-form solution as the seed for 399 of 400 (150 of 214). The median joint distance between the planner's seed and the certified solution is 3.75 rad (rail) and 0.43 rad (long): the solution sits on another branch of the wrist, which a damped-LS continuation from this seed does not reach. (Not traced: which joint carries the 3.75 rad.)
+
+**(c) Does a failed output seed a later solve? No.** Over the four corpora, 0 failed outputs reappear as the seed of any later call. In the code: `ik_path` advances its seed only on an accepted solve, `reachable` and `ready_pose` use fixed seeds, and only `_via_seeds` uses an output at all, accepting it on position error alone (< 1 mm) with no tilt or heading test, so a pre-check there may reject only on position. A pre-check that returns the solver's own miss tuple therefore leaves the seed chain unchanged.
+
+**(d) Conservative pre-check: not safe, and not faster.** P1 = beyond the envelope; P2 = the closed form finds no in-band pose over a grid of the band (3x3 corners or 5x5, optionally with 0.55 mm position slack because an accepted solution may sit on a joint limit with up to 0.6 mm error). Gate: zero rejected calls that the current solver accepts, and identical digests.
+
+| case | P1 rejects | P2 3x3: false rejections / failing calls rejected | P2 with slack: false rejections |
+|---|---|---|---|
+| stock e2e4 | 0 | 9 / 96.7 % | **0** |
+| long e2e4 | 0 | 50 / 91.1 % | 30 (8 with the 5x5 grid) |
+| capture | 0 | 9 / 95.5 % | 9 |
+| rail f6h5 | 0 | 327 / 43 % | (later grids returned "reject everything" on the rail kin: an artefact I did not trace; not used) |
+
+Only the stock case passes the gate, and there the end-to-end digest is identical (7f197995063225d0, 2338 of 2748 calls rejected) but the plan takes 247 s against 63 s: a rejection costs about 63 closed-form evaluations (about 90 ms), a failing solve about 17 ms. A pre-check that has to be this careful costs more than the solves it avoids; `eval_falserej.py` shows the false rejections are accepted solutions on a joint limit (lift and wrist-flex margins 0.0, position error 0.35 to 0.5 mm) that an exact closed form cannot represent. The repeats (13 calls per distinct failing target) are already removed by the exact memo of section 5, with no certificate needed. Digests on long, rail and capture were not compared because the gate fails there. No default changed.
+
+**(e) Compiled version: not measured.** `numba` and `cython` are not in the venv (`import numba` fails), so per the instruction nothing was installed. A compiled solver would also have to reimplement MuJoCo's forward kinematics, which cannot be bit-identical to `mj_kinematics`.
+
 ## 8. Literature (each checked against Crossref or the publisher page on 2026-11-29)
 
 * Phillips, Cohen, Chitta, Likhachev, "E-Graphs: Bootstrapping Planning with Experience Graphs", RSS 2012, doi 10.15607/rss.2012.viii.043. Reuse: plan with a graph of earlier paths and repair only where the new problem differs. Our analogue is the fallback (cached path judged by the live checks, else the normal planner).
