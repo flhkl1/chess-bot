@@ -278,6 +278,8 @@ class Twin:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
         if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
             self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
+        if cfg.shoulder_lift_max_deg is not None:   # #300: the long follower's folded corner; planner + safety
+            self.jhi[1] = min(self.jhi[1], np.radians(cfg.shoulder_lift_max_deg))
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
@@ -358,6 +360,18 @@ class Twin:
             return None
         n = np.asarray(self.bm.normal, float)
         return (float(-n[0] / n[2]), float(-n[1] / n[2]), float(self.L.center[0]), float(self.L.center[1]))
+
+    def floor_extra(self):
+        """(x, y) in the REAL frame -> the measured surface's height above the board plane there (m); None for a flat board. The real xy is mapped to the scene by the board tilt
+        (about 1 mm of xy error for the nov21 2.7 deg tilt, negligible against the surface)."""
+        S = self.L.surface
+        if S is None or S.is_flat:
+            return None
+        if not self.L.scene_tilt:
+            return lambda xy: float(S.residual(np.asarray(xy, float)[:2]))
+        R = np.asarray(self.L.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(self.L.tilt_center, float)
+        return lambda xy: float(S.residual((C + R @ (np.array([xy[0], xy[1], C[2]]) - C))[:2]))
 
     def from_scene(self, p):
         L = self.L
@@ -571,6 +585,45 @@ class Twin:
         return self._finish("jog", t0)
 
 
+PLACE_TOL_MM = 3.0               # a plan whose piece ends more than this far from the square centre (measured on the twin after the release) is re-planned with another put-down heading
+PLACE_TRIES = 4                  # at most this many other headings, each a full re-plan; the best (smallest error) plan is kept
+
+
+def _retry_for_placement(tw, plan, board, mv, q_start, offsets, clock):
+    """#322: the twin EXECUTES the plan, so the distance of the moved piece from its square centre after the release is known (MoveResult.err_mm). It depends on the put-down heading in a way no geometry predicts
+    (e7e5, extended arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg, where opening the jaws shifts the piece 3.9 mm along the jaw axis). When it exceeds PLACE_TOL_MM, plan again with the
+    heading that landed too far excluded (deterministic: the next-best heading by the planner's own ranking), up to PLACE_TRIES times, and keep the plan with the smallest error; stop at the first within the
+    tolerance. The planner's margins are untouched: every retry is a full plan under the same rules. The twin ends in the state of the plan returned."""
+    res = getattr(plan, "result", None)
+    err = float("nan") if res is None else float(res.err_mm)
+    kind = getattr(res, "kind", "")
+    if not plan.ok or not np.isfinite(err) or err <= PLACE_TOL_MM or kind in ("castle",):
+        return plan
+    best, best_err, ck_best = plan, err, tw.player.checkpoint()
+    tried, avoid = [dict(yaw_deg=(tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg"), err_mm=round(err, 2))], []
+    try:
+        for _ in range(PLACE_TRIES):
+            y = (tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg")
+            if y is None:
+                break
+            avoid.append(float(np.deg2rad(y)))
+            tw.mo.avoid_place_yaws = tuple(avoid)
+            p = tw._plan_move_impl(board, mv, q_start, offsets, clock)
+            e = float("nan") if getattr(p, "result", None) is None else float(p.result.err_mm)
+            tried.append(dict(yaw_deg=(tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg"), err_mm=None if not np.isfinite(e) else round(e, 2), ok=bool(p.ok)))
+            if p.ok and np.isfinite(e) and e < best_err:
+                best, best_err, ck_best = p, e, tw.player.checkpoint()
+            if best_err <= PLACE_TOL_MM:
+                break
+    finally:
+        tw.mo.avoid_place_yaws = ()
+    tw.player.restore(ck_best)
+    c = dict(best.clearance or {})
+    c["placement_tries"] = tried
+    best.clearance = c
+    return best
+
+
 def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
     with self._own_jaw_mu():
         plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
@@ -586,7 +639,7 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
             chosen = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
             self.player.restore(ck_searched if chosen is plan else ck_plain)           # after plan_move the twin's world (w, sq2name, the held piece) is the END of the plan that is returned, whichever way it was chosen
             plan = chosen
-        return plan
+        return _retry_for_placement(self, plan, board, mv, q_start, offsets, clock)
 
 
 Twin.plan_move = _plan_move_scoped

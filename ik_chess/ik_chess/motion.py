@@ -127,7 +127,7 @@ class Clearance:
         self.piece_g = {n: np.flatnonzero(m.geom_bodyid == w.bid[n]) for n in w.names}
         self.static_g = np.flatnonzero((m.geom_contype > 0) & ~np.isin(m.geom_bodyid, list(arm_bodies))
                                        & ~np.isin(m.geom_bodyid, [w.bid[n] for n in w.names]))
-        self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith("tray")}
+        self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith(("tray", "surf_"))}
         # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
         self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
         # the floor / table plane IS in the model for the DISTAL arm geoms (gripper, jaws, wrist housing, camera: everything from the wrist-roll body down): a parked wrist roll can put the housing
@@ -160,6 +160,19 @@ class Clearance:
         self.mount_g = [int(g) for g in self.arm_g if "wristmount_" in m.geom(g).name]      # the measured wrist camera housing + bracket (real rig layout.wrist_geoms); none in the sim
         self.mount_set = set(self.mount_g)
         self.housing_veto = HOUSING_VETO        # #232: a clearance variant sets this wide (the housing then steers the heading/tilt choice like any arm geom); by default it only vetoes
+
+    def piece_dist(self, q6, name):
+        """Signed distance (m, capped at 50 mm) of this robot's arm geoms (the housing solids included) at joint angles q6 to the piece `name` alone."""
+        w, pd = self.w, self.pd
+        pd.qpos[:] = w.d.qpos
+        for a, v in zip(self.rb["qadr"], q6):
+            pd.qpos[a] = v
+        mujoco.mj_kinematics(self.pm, pd)
+        best = 0.05
+        for pg in self.piece_g[name]:
+            for g in self.arm_g:
+                best = min(best, float(mujoco.mj_geomDistance(self.pm, pd, int(g), int(pg), 0.05, None)))
+        return best
 
     def floor_clear(self, pd_data, detail=False):
         """Smallest signed distance (m) of the distal arm geoms to the floor plane, on the kinematics already computed in `pd_data` (capped at 1.0)."""
@@ -350,6 +363,8 @@ class Motion:
         self._gap_tab()
         self.held = None
         self.rel = None
+        self.piece_lost_events = []
+        self.piece_lost_mode = _os_mod.environ.get("IK_PIECE_LOST", "0")      # 0 (default): off; log: only warn; correct: stop the carry and re-grasp. OFF by default: the jaw angle cannot tell a held pawn from an empty gripper (a neck grip), so this detector does not fire; the shared predicate of #309 (GripWatch: actuator force / Present_Load) is meant to replace it
         self.q_open = None
         self._pq, self._pc = [], []
         self.ev = []
@@ -447,6 +462,16 @@ class Motion:
         return max(rg, up + 0.002)
 
     # ---- IK paths --------------------------------------------------------------------------------
+    def tilts_for(self, xy):
+        """The approach-tilt candidates for a square, the one nearest the surface normal first (a flat board: self.tilts unchanged)."""
+        L = self.w.L
+        if L.surface is None:
+            return self.tilts
+        from .surface import approach_tilt_deg, order_tilts
+        rad = np.asarray(xy, float)[:2] - self.kin.pan_xy
+        rad = rad / max(np.linalg.norm(rad), 1e-6)
+        return order_tilts(self.tilts, approach_tilt_deg(L.normal_at(xy), rad), max_tilt=self.max_tilt)
+
     def ik_path(self, pts, yaws, tilts, q_seed, adapt=False):
         """Sequential IK along waypoints. adapt=True lets the approach tilt drift (+-4 deg steps, up to 44 deg from
         the schedule) where the scheduled tilt is unreachable (e.g. high near the base needs a leaning wrist)."""
@@ -491,7 +516,7 @@ class Motion:
         key = (round(float(xy[0]), 4), round(float(xy[1]), 4), self.spec(name)[0])
         if key not in self._reach:
             typ, gh, rg, hh = self.spec(name)
-            p = [xy[0], xy[1], self.w.L.board_top + 0.0008 + gh]
+            p = [xy[0], xy[1], self.w.L.top_at(xy) + 0.0008 + gh]
             ok = False
             for t in self.tilts:
                 for yaw in YAWS[::6] + self.yaw_offset:
@@ -716,14 +741,14 @@ class Motion:
 
     def _plan_descent(self, name, c_xy, q_seed, z_top, upper=True):
         typ, gh, rg, hh = self.spec(name)
-        zb = self.w.L.board_top
+        zb = self.w.L.top_at(c_xy)
         if upper:
             rg = self.rg_plan(name)                 # stand-off and opening from the descent upper-bound radius (the closure/hold still use the radius at the grip)
         gap = 2 * rg + self.open_extra
         g_open = self.g_for_gap(gap)
         best = None
         found = None                     # wide_search: the best acceptable grasp over the tilts tried so far
-        for tilt in self.tilts:
+        for tilt in self.tilts_for(c_xy):
             cands = []
             for yaw in self.yaw_order(YAWS + self.yaw_offset, c_xy):
                 tcp = self.tcp_from_center(c_xy, rg, yaw)
@@ -810,7 +835,7 @@ class Motion:
         """Queue a joint path; unless `defer`, execute everything queued as one smooth trajectory. Slow (cap SLOW_FRAC)
         wherever the TCP is below `z_slow` (close to pieces), free-space speed above it. Deferred paths are merged with
         the next one so the arm does not stop between a retreat and the following transport."""
-        z_slow = self.w.L.board_top + SLOW_ZONE * (self.tall / REF_KING_H)        # slow near the pieces: the zone follows the actual tallest piece
+        z_slow = self.w.L.top_max + SLOW_ZONE * (self.tall / REF_KING_H)        # slow near the pieces: the zone follows the actual tallest piece
         L = self.w.L
         x0, y0, yaw = L.robots[self.k]
         fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
@@ -843,7 +868,8 @@ class Motion:
         if axis_a is None:
             axis_a = slip_limits(typ, mu_)
         return HeldPiece(typ=typ, mu=mu_, axis_a=axis_a, mass=m, cog_local=R.T @ (cog_w - p), r_base=r_b, h_cog=0.4 * hh, 
-                         board_top=self.w.L.board_top)
+                         board_top=self.w.L.top_at(p[:2]),
+                         top_at=None if self.w.L.surface is None else self.w.L.surface.height)
 
     def _emit(self, typ, piece=None, sq=None, text=""):
         if self.emit is not None:
@@ -948,6 +974,11 @@ class Motion:
             if self._kind == "retreat" and self._placed and os.environ.get("IK_RETREAT_DIAG"):
                 _diag = self._retreat_diag(self._placed)
                 self.srv.hooks.append(_diag)
+            _lost = None
+            if self.held is not None and getattr(self, "grasp_plan", None) and self._kind in ("carry", "transport", "approach", "retreat") and self.piece_lost_mode != "0":
+                _lost = piece_lost_monitor(float(getattr(self, "hold_q", None) if getattr(self, "hold_q", None) is not None else self.grasp_plan["g_hold"]), self.log, self.piece_lost_events, self.held, self._kind, raise_exc=(self.piece_lost_mode == "correct"),
+                                           tcp_xy=lambda: self.srv.d.site_xpos[self.rb["site"]][:2])
+                self.srv.hooks.append(_lost)
             self.srv.run_kind = self._kind
             self.srv.held_info = self._held_info() if (self.held is not None and Servo.TIME_LAW == "topp") else None
             try:
@@ -958,12 +989,17 @@ class Motion:
             except TorqueInfeasible as e:
                 self._pq, self._pc = [], []
                 raise Fail("torque", str(e))
+            except PieceLost:
+                self._pq, self._pc = [], []
+                raise
             finally:
                 if _diag is not None:
                     self.srv.hooks.remove(_diag)
+                if _lost is not None and _lost in self.srv.hooks:
+                    self.srv.hooks.remove(_lost)
             if self._kind == "retreat" and self._placed:
                 nm_, self._placed = self._placed, None
-                if self.w.pos(nm_)[2] > self.w.L.board_top + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
+                if self.w.pos(nm_)[2] > self.w.L.top_at(self.w.pos(nm_)[:2]) + 0.010:           # the released piece rode up with the retreat (stuck in the jaws): fail loudly, never carry on
                     raise Fail("release", f"{nm_} lifted with the retreat")
             if self.plan_sink is not None:
                 self.plan_sink(dict(robot=self.k, kind=self._kind, pts=[[round(float(v), 4) for v in p] for p in sink_pts], t0_frame=sink_f0))
@@ -1016,14 +1052,16 @@ class Motion:
         if not self._corridor_on() or self.held is None:
             return self.z_top
         _typ, gh, _rg, hh = self.spec(self.held)
-        zb = self.w.L.board_top + PLACE_LIFT
+        zb = self.w.L.top_at(target_xy) + PLACE_LIFT
         length = min(max(hh - gh + 0.006 + _carry.CARRY_MARGIN, self.entry_len(target_xy), _carry.MIN_COLUMN), self.z_top - zb)
         return zb + length
 
     def _corridor_ladder(self, p_now, p_dst, held, z_travel_rel, label):
         """Arc apex heights (above the board, ascending, distinct arcs only) at which the carried piece clears every piece it overlaps in plan view.
         Logged with the tallest piece on the straight corridor."""
-        zb = self.w.L.board_top
+        zb = self.w.L.top_max
+        if self.w.L.surface is not None:             # the arcs start from the highest surface under the straight corridor (+ its uncertainty), not the highest on the whole board
+            zb = self.w.L.surface.max_height(np.linspace(np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2], 24))
         r_h, _ = self.piece_dims(held)
         obs = self.obstacles(exclude=(held,))
         off_z = float(self._off(self.q_now()[:5])[2])
@@ -1036,7 +1074,7 @@ class Motion:
             if key in seen:
                 continue
             seen.append(key)
-            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs)
+            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs, top_at=None if self.w.L.surface is None else self.w.L.top_at)
             if ok:
                 out.append(float(zr))
                 if len(out) >= 4:
@@ -1175,7 +1213,7 @@ class Motion:
     def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
-        zb = self.w.L.board_top
+        zb = self.w.L.top_max
         q_now = self.q_now()
         p_now, _ = self.kin.fk(q_now[:5])
         # current heading/tilt -> assume vertical rise keeps them
@@ -1324,6 +1362,44 @@ SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
 
 
+PIECE_LOST_MARGIN = 0.08       # rad: the jaw closing this far beyond the angle it held the piece at (measured after the close) means the piece is gone
+
+
+def jaw_measured(srv):
+    """The MEASURED jaw angle (the physical joint, what the real servo reports): `srv.q()` is the commanded pose, which does not change when the piece leaves the pads."""
+    return float(srv.d.qpos[srv.rb["qadr"][5]])
+
+
+def piece_lost(jaw_q, g_hold, margin=PIECE_LOST_MARGIN):
+    """True when the measured jaw angle is `margin` beyond the angle it held the piece at (closing further = nothing between the pads)."""
+    return jaw_q < g_hold - margin
+
+
+class PieceLost(Exception):
+    """The jaws closed on nothing while a piece was held: the piece slipped out in transit. Carries the TCP xy at the moment of the loss (where to look first)."""
+
+    def __init__(self, msg, xy=None):
+        super().__init__(msg)
+        self.xy = None if xy is None else np.asarray(xy, float)[:2].copy()
+
+
+def piece_lost_monitor(g_hold, log, sink=None, held=None, kind="", raise_exc=False, tcp_xy=None):
+    """A per-tick hook that notices the jaws closing on nothing while a piece is held (`g_hold` here is the measured jaw angle with the piece between the pads). It always LOGS (once); with raise_exc it then raises PieceLost so the caller can stop the carry and recover
+    (IK_PIECE_LOST=correct, opt-in); with raise_exc False it never changes the motion (IK_PIECE_LOST=log). Only the motor-protection guards stop the arm otherwise."""
+    state = {"warned": False}
+
+    def hook(srv):
+        if not state["warned"] and piece_lost(jaw_measured(srv), g_hold):
+            state["warned"] = True
+            msg = f"PIECE_LOST ({kind}): {held} is no longer between the pads (jaw q {jaw_measured(srv):.3f} rad, holding angle {g_hold:.3f}); " + ("stopping the carry to recover" if raise_exc else "motion unchanged")
+            log(msg)
+            if sink is not None:
+                sink.append(msg)
+            if raise_exc:
+                raise PieceLost(msg, tcp_xy() if tcp_xy is not None else None)
+    return hook
+
+
 class Skills(Motion):
     def ready_pose(self):
         """Hover pose above the board's near side (IK-valid, clear of everything): home <-> board transits go through it. With a rail axis the hover point is the board-centre line at the carriage's
@@ -1343,7 +1419,7 @@ class Skills(Motion):
             if self.rb.get("rail"):
                 ax = np.asarray(self.rb["rail"]["axis"], float)
                 c = c - ax * float((c - pan) @ ax)                          # the stop faces this point of the board's centre line
-            for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.board_top + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
+            for tilt, z, d in itertools.product((0, 10, 20, 30), tuple(L.top_max + kh + dz for dz in (0.16, 0.12, 0.09, 0.065, 0.045, 0.03)),
                                                 (0.0, 0.03, -0.03, 0.06, -0.06)):      # prefer an upright hover, then high, then central
                 p = np.array([c[0] + fwd[0] * d, c[1] + fwd[1] * d, z])      # above the board centre
                 for seed in (HOME_Q[:5], np.array([0.0, -0.3, 0.9, 1.0, 0.0]), np.array([0.0, 0.2, 0.6, 1.0, 0.0])):
@@ -1428,20 +1504,54 @@ class Skills(Motion):
 
     rail_driver = None            # the carriage driver (src/robot/carriage_driver.RailAxis: goto(x_m, on_tick) -> x_m reached). None = the sim's own profile below (#228)
 
+    RAIL_FRAME_TOL = 0.005        # m: the driver and the twin must agree on the carriage position to this before a hop
+    RAIL_CORRECT_MAX_M = 0.15     # a larger disagreement is not corrected by driving (a wrong home offset could send the carriage up to ~0.8 m off target): refused at once
+    RAIL_CORRECT_TRIES = 2
+
+    def _rail_frame_check(self, x0):
+        """The carriage driver's measured position must match the twin's frame (planner x = driver x + home_offset) before a hop. When it does not (RAIL_FRAME_MISMATCH) the carriage is RE-DRIVEN to
+        the planned position and the reading is verified again, at most RAIL_CORRECT_TRIES times; if it is still off, or the disagreement exceeds RAIL_CORRECT_MAX_M, the move is REFUSED with a clear
+        message (a runaway carriage is a hardware-protection case). IK_RAIL_CORRECT=0 restores the old log-only behaviour; IK_RAIL_STRICT=1 refuses at once without correcting."""
+        try:
+            self.rail_driver.refresh()                                            # the live reading (a read only: strict mode must refuse before any write to the servo)
+        except Exception:  # noqa: BLE001 - a bus fault here is reported by the hop itself
+            pass
+        err = self.rail_driver.x_m - x0
+        if abs(err) <= self.RAIL_FRAME_TOL:
+            return
+        msg = (f"RAIL_FRAME_MISMATCH: carriage driver reports x = {self.rail_driver.x_m:+.3f} m but the twin's carriage is at {x0:+.3f} m "
+               f"(home offset wrong, the belt slipped, or the twin was not synced after homing); a wrong offset can drive the carriage up to ~0.8 m off target")
+        self.log(msg)
+        import logging
+        logging.getLogger("carriage").warning(msg)
+        if _os_mod.environ.get("IK_RAIL_STRICT") == "1":
+            raise Fail("rail", msg + " [IK_RAIL_STRICT=1: refused before moving]")
+        if _os_mod.environ.get("IK_RAIL_CORRECT", "1") == "0":
+            return                                                                 # legacy: log-only, the hop proceeds from the driver's (possibly wrong) frame
+        if abs(err) > self.RAIL_CORRECT_MAX_M:
+            raise Fail("rail", msg + f" [refused: {abs(err) * 1000:.0f} mm is more than the {self.RAIL_CORRECT_MAX_M * 1000:.0f} mm a correction may drive; check the home offset / belt]")
+        srv = self.srv
+        q_hold = (srv.q_cmd if srv.q_cmd is not None else srv.q()).copy()
+        for attempt in range(1, self.RAIL_CORRECT_TRIES + 1):
+            self.log(f"RAIL_CORRECTION {attempt}/{self.RAIL_CORRECT_TRIES}: re-driving the carriage from the measured {self.rail_driver.x_m:+.4f} m to the planned {x0:+.4f} m (arm held)")
+            try:
+                self.rail_driver.goto(x0, on_tick=lambda x_m: [srv.tick(q_hold) for _ in range(max(1, int(round(self.rail_driver.tick_s / srv.dt))))])
+            except Exception as e:  # noqa: BLE001 - CarriageFault, LimitError, bus errors
+                raise Fail("rail", f"carriage correction failed: {type(e).__name__}: {e}") from e
+            err = self.rail_driver.x_m - x0
+            if abs(err) <= self.RAIL_FRAME_TOL:
+                self.log(f"RAIL_CORRECTION {attempt}: verified, the driver reads {self.rail_driver.x_m:+.4f} m (planned {x0:+.4f} m)")
+                return
+            self.log(f"RAIL_CORRECTION {attempt}: still {err * 1000:+.1f} mm off after the re-drive")
+        raise Fail("rail", msg + f" [refused: still {err * 1000:+.1f} mm off after {self.RAIL_CORRECT_TRIES} correction attempts: a runaway carriage is a hardware-protection case, not driven further]")
+
     def _rail_hop_driver(self, x_t):
         """The hop is made by the carriage driver (real STS3215, or the simulated bus): it ramps, limits and homes by itself; the twin's carriage joint FOLLOWS the position it reports every control period,
         while the arm holds its commanded pose. A driver fault or soft-limit refusal is a Fail('rail')."""
         srv, w = self.srv, self.w
         r = self.rb["rail"]
         x0 = float(w.d.qpos[r["qadr"]])
-        if abs(self.rail_driver.x_m - x0) > 0.005:                          # planner x = driver x + home_offset: the twin and the real carriage should agree before a hop
-            msg = (f"RAIL_FRAME_MISMATCH: carriage driver reports x = {self.rail_driver.x_m:+.3f} m but the twin's carriage is at {x0:+.3f} m "
-                   f"(home offset wrong, or the twin was not synced after homing); a wrong offset can drive the carriage up to ~0.8 m off target")
-            if _os_mod.environ.get("IK_RAIL_STRICT") == "1":                 # candidate hardware-safety stop, OFF by default pending the user's decision (log-only rule for new detectors)
-                raise Fail("rail", msg + " [IK_RAIL_STRICT=1: refused before moving]")
-            self.log(msg)
-            import logging
-            logging.getLogger("carriage").warning(msg)
+        self._rail_frame_check(x0)
         q_hold = (srv.q_cmd if srv.q_cmd is not None else srv.q()).copy()
         ticks = {"n": 0}
 
@@ -1537,9 +1647,56 @@ class Skills(Motion):
             out.append([np.array([b[0], lift, elb, wf, b[4], a[5]])])
         return out
 
-    def go_home(self, park=False):
+    def _dist_others(self, q6, released):
+        """Smallest signed distance (m) of the arm at q6 to everything except the piece `released`: every other piece, the board, the clock, the trays, the floor, itself."""
+        ig = (released,) if released else ()
+        return float(self.cl.min_dist(q6, None, None, ignore=ig))
+
+    def _dist_released(self, q6, released):
+        """Signed distance (m) of the arm at q6 to the piece `released` alone (capped at 50 mm)."""
+        return self.cl.piece_dist(q6, released)
+
+    def _straight_up_ok(self, qs6, released):
+        """THE rule of the straight-up lift (#322). Every solid except the piece the arm has just let go of keeps the FULL margin (min_clear) at every sample of the way up. The released piece alone is exempt from the
+        margin, because an open pad stands at contact distance from the piece it just grasped (-0.7 mm in the model), but only while the arm moves AWAY from it: its distance must not decrease from one sample
+        to the next, until it reaches PREF_CLEAR (after that any value counts). With `released` None nothing is exempt. No global threshold is lowered."""
+        prev = None
+        for q in self.densify(qs6):
+            if self._dist_others(q, released) < self.min_clear:
+                return False
+            if released:
+                d = self._dist_released(q, released)
+                if prev is not None and prev < PREF_CLEAR and d < prev - 1e-4:
+                    return False
+                prev = d
+        return True
+
+    def _lift_straight_up(self, released=None):
+        """#322: the first move of every way home from a LOW pose (at or near grasp height, among the pieces: after a failed attempt, a failed place, a refused retreat) is straight up at the current tilt and heading,
+        the way the arm came down. go_home's direct joint path from such a pose swept the open pad sideways (43 mm while rising 30 mm) through the pawn it had just let go of and toppled it. No-op when the arm is
+        parked, already above the slow zone, or no clear straight line up exists (then the old chains are tried as before)."""
+        if getattr(self, "at_home", False) or self._pq:          # parked, or a retreat is already queued (it goes up first and merges with the way home: the normal end of a move)
+            return
+        q0 = self.q_now()
+        p = np.asarray(self.kin.fk(q0[:5])[0], float)
+        zb = self.w.L.board_top
+        if p[2] >= zb + SLOW_ZONE * (self.tall / REF_KING_H) - 0.002:
+            return
+        tilt, yaw = self.kin.tilt_yaw_deg(q0[:5])
+        pts = self.line(p, np.array([p[0], p[1], zb + self.z_top]))
+        qs = self.ik_path(pts, [yaw] * len(pts), [tilt] * len(pts), q0[:5], adapt=True)
+        if qs is None:
+            return
+        qs6 = self.with_g(qs, q0[5])
+        if not self._straight_up_ok(qs6, released):
+            return
+        self.log(f"go_home: straight up from TCP {1000 * (p[2] - zb):.0f} mm to {1000 * self.z_top:.0f} mm above the board first")
+        self._go(qs6[1:])
+
+    def go_home(self, park=False, released=None):
         """Current pose -> ready -> home. Queued (deferred) retreats are executed in the same trajectory. park=True: the POWER-DOWN pose (w.park_q) instead of the
         between-moves home (they differ when the centred home, which is not power-off safe, is in use)."""
+        self._lift_straight_up(released)
         q0 = self.q_now()
         r = self.ready_pose().copy()
         r[5] = q0[5]
@@ -1591,6 +1748,7 @@ class Skills(Motion):
         """Move to the power-down pose (w.park_q): the only place where the servos may be switched off when the between-moves home is `powered_only`."""
         return self.go_home(park=True)
 
+    avoid_place_yaws = ()       # #322: put-down headings the twin's placement retry excludes; empty unless a retry is running (every planner, not only the twin, reads it in _plan_place_yaws)
     powered = True              # False only after power_down() (the sim's single torque-off path)
     POWER_DOWN_TOL = 0.03       # rad: every joint within this of the park pose before torque goes off
 
@@ -1609,6 +1767,13 @@ class Skills(Motion):
 
     # ---- pick ------------------------------------------------------------------------------------
     def pick(self, name, c_xy):
+        """Grasp piece `name` believed at c_xy. A piece that slips out of the jaws during the lift is looked for where it fell and re-grasped (PIECE_LOST correction)."""
+        try:
+            return self._pick_once(name, c_xy)
+        except PieceLost as e:
+            return self._recover_lost(name, e)
+
+    def _pick_once(self, name, c_xy):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name. On ANY failure the grasp diagnostics hook is unregistered (it closes over this Motion: left on the world's servo it kept the
         Motion and its model copy alive for good, and ran on every tick)."""
         try:
@@ -1789,7 +1954,7 @@ class Skills(Motion):
             base_ = np.array([tcp[0] - r_axial * j[0], tcp[1] - r_axial * j[1]])
             t_ = float(np.clip((np.asarray(self.est_xy, float) - base_) @ n_, -0.02, 0.02)) if getattr(self, "est_xy", None) is not None else 0.0
             self.hold_transverse_mm = round(t_ * 1000, 1)
-            Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.board_top + 0.0003]
+            Tp[:3, 3] = [base_[0] + t_ * n_[0], base_[1] + t_ * n_[1], w.L.top_at(tcp[:2]) + 0.0003]
             try:                                           # DIAGNOSTIC ONLY (reads the simulator's true pose): the believed-vs-true in-jaw offset, per piece
                 tru = w.pos(name)
                 self.hold_log.append(dict(piece=name, typ=typ, half_gap_mm=round(half_gap * 1000, 1), rg_mm=round(rg * 1000, 1),
@@ -1805,6 +1970,7 @@ class Skills(Motion):
         w.where[name] = ("hand",)
         self.tilt_used.append(abs(plan["tilt"]))
         self._kind = "carry"
+        self.hold_q = jaw_measured(self.srv)                          # the measured jaw angle with the piece between the pads: the reference for PIECE_LOST
         self.log(f"grasp {name}: piece {np.round(w.pos(name) * 1000, 1)} mm after the close, TCP {np.round(w.d.site_xpos[self.rb['site']] * 1000, 1)} mm, g_hold {g_hold:.3f}, jaw gap {1000 * self.gap_of(g_hold):.1f} mm, tilt {w.tilt_deg(name):.1f}")
         if os.environ.get("IK_GRASP_DIAG"):
             self._grasp_diag(name, plan)
@@ -1906,7 +2072,7 @@ class Skills(Motion):
 
     def place_column(self, target_xy, yaw, tilt, z_hi, q_seed, base_z=None):
         """TCP column that lands the HELD piece's base centre on target_xy; returns list of q5 (top first)."""
-        zb = self.w.L.board_top + PLACE_LIFT if base_z is None else base_z
+        zb = self.w.L.top_at(target_xy) + PLACE_LIFT if base_z is None else base_z
         q = np.asarray(q_seed, float)
         off = np.array([0.0, 0.0, 0.0])
         tcp_bot = None
@@ -1960,9 +2126,11 @@ class Skills(Motion):
         g_hold, g_open = self.grasp_plan["g_hold"], self.g_for_gap(2 * rg + self.open_extra)
         best = None
         found = None                     # wide_search: the best acceptable put-down over the tilts tried so far
-        for tilt in self.tilts:
+        for tilt in self.tilts_for(target_xy):
             good = []
             for yaw in self.yaw_order(yaws, target_xy):
+                if any(abs((yaw - a_ + np.pi) % (2 * np.pi) - np.pi) < 1e-6 for a_ in self.avoid_place_yaws):
+                    continue
                 qs = self.place_column(target_xy, yaw, tilt, self.place_top(target_xy), q_seed)
                 if qs is None:
                     continue
@@ -1996,7 +2164,7 @@ class Skills(Motion):
         surf = self.cl.surf_g
 
         def seated():
-            if w.pos(name)[2] > w.L.board_top + 0.0003:          # a tilted piece touches the board with one edge while its centre still hangs 2 mm high: not seated yet
+            if w.pos(name)[2] > w.L.top_at(target_xy) + 0.0003:          # a tilted piece touches the board with one edge while its centre still hangs 2 mm high: not seated yet
                 return False
             for i in range(w.d.ncon):
                 c = w.d.contact[i]
@@ -2007,7 +2175,7 @@ class Skills(Motion):
         load = SEAT_SENSE == "load"
         if not load and seated():
             return
-        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=w.L.board_top + PLACE_LIFT - SEAT_MAX)
+        qd = self.place_column(np.asarray(target_xy, float)[:2], plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5], base_z=w.L.top_at(target_xy) + PLACE_LIFT - SEAT_MAX)
         if qd is None:
             return
         q0 = srv.q_cmd.copy()
@@ -2093,6 +2261,15 @@ class Skills(Motion):
         return qs2
 
     def place(self, target_xy, where=None, target_label=None):
+        """Carry the held piece to target_xy and set it down. A piece lost in transit is re-grasped where it fell and the place is retried (PIECE_LOST correction)."""
+        name = self.held
+        try:
+            return self._place_once(target_xy, where, target_label)
+        except PieceLost as e:
+            self._recover_lost(name, e)
+            return self._place_once(target_xy, where, target_label)
+
+    def _place_once(self, target_xy, where=None, target_label=None):
         """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
         w = self.w
         name = self.held
@@ -2153,7 +2330,7 @@ class Skills(Motion):
         _tcp_open = (round(float(_tcpmax[0][:2] @ _jv) * 1000, 2), round(float(_tcpmax[0][2]) * 1000, 2))      # (along the jaw axis, vertical) mm
         if _rd is not None:
             self.srv.hooks.remove(_rd)                 # let the released piece settle (0.3 s, see release_diag) BEFORE the release is recorded: the drag baseline is the settled pose
-        zb_ = w.L.board_top
+        zb_ = w.L.top_at(target_xy)
         # the open moving jaw still touches the released piece (g_open is only just wider than it): the retreat would drag it up and over (h6 pawn, ply 16).
         # Open further, step by step, until the jaw is clear of it (or fully open).
         for _ in range(8):
@@ -2212,6 +2389,35 @@ class Skills(Motion):
         self._go(self.with_g(qs[::-1], g_ret), defer=True)
         self.min_clear = MIN_CLEAR
         return plan
+
+    RECOVER_MAX = 2          # attempts to find and re-grasp a piece lost in transit
+
+    def _recover_lost(self, name, exc):
+        """A piece slipped out of the jaws in transit (PIECE_LOST). Open the jaws, look where it fell (the pick's own wrist look refines the position, searching a few cm around the TCP at the loss) and
+        re-grasp it from its measured pose. When it cannot be found or reached after RECOVER_MAX attempts, report it with Fail('lost') and leave things consistent: nothing held, jaws open, the piece
+        wherever it is (the arbiter sees where it really stands; FIDE: an announced adjust within the robot's own move)."""
+        guess = exc.xy if exc.xy is not None else np.asarray(self.w.pos(name)[:2], float)
+        last = None
+        for attempt in range(1, self.RECOVER_MAX + 1):
+            self.log(f"PIECE_LOST correction {attempt}/{self.RECOVER_MAX}: {name} fell near ({guess[0] * 1000:.0f}, {guess[1] * 1000:.0f}) mm; opening the jaws, looking and re-grasping")
+            self.held = None
+            self.rel = None
+            try:
+                self.flush()
+                self._open(self.grasp_plan["g_open"])
+                self._pick_once(name, guess)
+                self.log(f"PIECE_LOST correction {attempt}: {name} re-grasped")
+                return None
+            except PieceLost as e2:
+                last = e2
+                guess = e2.xy if e2.xy is not None else guess
+            except Fail as f:
+                last = f
+                break
+        self.held = None
+        self._pq, self._pc = [], []
+        self.log(f"PIECE_LOST correction failed for {name}: {last}")
+        raise Fail("lost", f"{name} was lost in transit and could not be re-grasped ({last}); it was left where it fell, nothing is held")
 
     def _open_clear(self, name, g):
         """Clearance (m) of the gripper AT THE CURRENT POSE with the jaw opened to `g`, against everything but the piece being released: the opening widths the release adds beyond the planned

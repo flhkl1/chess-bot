@@ -369,7 +369,7 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
     info = dict(plies=0, castles=0, captures=0, adjusts=0, presses=0, hover_s=0.0)
 
     def on_board(p):
-        return L.board_top - 0.004 <= p[2] <= L.board_top + 0.02 and L.square_of_xy(p[:2]) is not None
+        return L.top_at(p[:2]) - 0.004 <= p[2] <= L.top_at(p[:2]) + 0.02 and L.square_of_xy(p[:2]) is not None
 
     def squares_at(f):
         return {L.square_of_xy(F.pos[f, i, :2]): n for n, i in idx.items() if on_board(F.pos[f, i])}
@@ -465,10 +465,16 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             d0 = np.linalg.norm(F.pos[f0, i] - F.pos[fe, i]) * 1000
             if d0 > disp_mm:
                 V.append(Violation("DISPLACED", ply, fe, f"{n} moved {d0:.1f} mm during the ply although it is not part of the move"))
+        def cos_up(f, i):
+            """cos of the piece's tilt: against the vertical, or on a measured board surface against the surface normal under it (a piece resting on a 7 deg slope is upright)."""
+            if L.surface is None or L.square_of_xy(F.pos[f, i][:2]) is None:
+                return F.up[f, i]
+            return float(np.asarray(F.rot[f, i]).reshape(3, 3)[:, 2] @ L.normal_at(F.pos[f, i][:2]))
+
         for n, i in idx.items():
-            if on_board(F.pos[fe, i]) and F.up[fe, i] < np.cos(np.radians(10)) and F.up[f0, i] >= np.cos(np.radians(10)):
-                V.append(Violation("PIECE_TOPPLED", ply, fe, f"{n} ends the ply tilted {np.degrees(np.arccos(np.clip(F.up[fe, i], -1, 1))):.0f} deg"))
-        if mv.promotion and sq1.get(ts) and F.up[fe, idx[sq1[ts]]] < np.cos(np.radians(10)):
+            if on_board(F.pos[fe, i]) and cos_up(fe, i) < np.cos(np.radians(10)) and cos_up(f0, i) >= np.cos(np.radians(10)):
+                V.append(Violation("PIECE_TOPPLED", ply, fe, f"{n} ends the ply tilted {np.degrees(np.arccos(np.clip(cos_up(fe, i), -1, 1))):.0f} deg"))
+        if mv.promotion and sq1.get(ts) and cos_up(fe, idx[sq1[ts]]) < np.cos(np.radians(10)):
             V.append(Violation("PIECE_TOPPLED", ply, fe, f"promoted piece {sq1[ts]} is not upright (an upside-down rook is not a queen)"))
         # promotion type actually on the square (3.7.3.3)
         if mv.promotion and sq1.get(ts) and typ[sq1[ts]] != pm.promo:

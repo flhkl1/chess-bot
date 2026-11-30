@@ -167,6 +167,10 @@ class Carriage:
         self._count += d
         self._raw_last = raw
 
+    def refresh_position(self) -> bool:
+        """Read the encoder now, WITHOUT writing anything to the servo (a frame check before a hop needs the live position, not the one cached at the last tick)."""
+        return self._read_position()
+
     def _read_position(self) -> bool:
         try:
             self._unwrap(self.bus.read("Present_Position"))
@@ -450,6 +454,11 @@ class RailAxis:
     @property
     def x_m(self) -> float:
         return self.x0_m + self.sign * self.car.x_mm / 1000.0
+
+    def refresh(self) -> float:
+        """The live carriage position in the planner's metres (a read only)."""
+        self.car.refresh_position()
+        return self.x_m
 
     def goto(self, x_m: float, on_tick=None) -> float:
         car = self.car
