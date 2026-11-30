@@ -8,7 +8,7 @@ LIMITS AND THEIR SOURCES (nothing here is tuned to pass):
    offset-aware, #293 / cb-rix3; the Nov 21 measured tolerance is about -2.8 / +6 mm along the jaw axis). The Nov 21 camera audit's placement errors (4-10 mm, cameras good to about +-4 mm, not split by phase) cannot supply a limit.
  * REGRESSION GUARDS (not physical limits): the maximum measured with STIFF_PAD_CONTACT at friction 0.8 over ALL eight hops of the matrix and seeds 5, 11 and 23 (kick 0.75 mm, a knight at seed 23; compression 0.41 mm; dibs 7723, 7820, 7821), times 1.25.
 The default contact (soft jaws) fails the physical limits today: strict xfail, issue #364. It must flip (XPASS strict) the day the default changes; then remove the xfail.
-World construction with the stiff-jaw solimp needs a larger MuJoCo arena because the two robots start inside each other (#369); IK_MJ_MEMORY is set for that reason only."""
+World construction with the stiff-jaw solimp needs a larger MuJoCo arena because the two robots start inside each other (#369): scene.ARENA_BYTES provides it, no environment variable is set here."""
 import gc
 import sys
 from pathlib import Path
@@ -32,7 +32,6 @@ HOPS = [("pawn", chess.PAWN, "e2", "e4"), ("pawn", chess.PAWN, "a2", "a3"), ("kn
 
 
 def run_hop(kind_piece, frm, to, mu, contact, monkeypatch):
-    monkeypatch.setenv("IK_MJ_MEMORY", "3e8")
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
     w = SimWorld(L, seed=5, arm="long", offset_frac=0.0, knight_tidy=True, jaw_mu=mu, jaw_contact=contact)
     b = chess.Board(None)
@@ -76,7 +75,6 @@ def run_hop(kind_piece, frm, to, mu, contact, monkeypatch):
 
 def test_jaw_contact_is_a_per_world_value(monkeypatch):
     """The pad contact parameters live in the world (like jaw_mu), never in module state: two worlds built in one process keep their own."""
-    monkeypatch.setenv("IK_MJ_MEMORY", "3e8")
     L = layout_for(0.057, "long", two_robots=False, border=0.025, piece_set="polyhaven_staunton")
     a = SimWorld(L, seed=1, arm="long", jaw_contact=STIFF_PAD_CONTACT)
     b = SimWorld(L, seed=1, arm="long")
