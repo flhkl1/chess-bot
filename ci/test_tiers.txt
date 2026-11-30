@@ -73,5 +73,7 @@ ik_chess/tests/test_distal_mass.py slow
 ik_chess/real/tests/test_twin_end_state.py slow
 ik_chess/real/tests/test_twin_globals.py slow
 ik_chess/real/tests/test_twin_plan_independent.py slow
+ik_chess/real/tests/test_pad_friction_yaws.py slow
 ik_chess/tests/test_determinism.py slow
 ik_chess/tests/test_lift_soft_limit.py slow
+ik_chess/tests/test_retreat_keeps_released_piece.py slow
