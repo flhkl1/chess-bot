@@ -26,6 +26,14 @@ TIMESTEP = 0.002
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
 BOARD_CONTACT = dict(solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.0005, 0.5, 2.0])
+# Jaw (pad) contact parameters. DEFAULT = what main has always used (solref 0.01 s, solimp left at MuJoCo's 0.9/0.95/0.001). IK_JAW_SOLREF="a,b" and IK_JAW_SOLIMP="d0,dw,width,mid,pow" are DIAGNOSTIC overrides for
+# the contact-model study (#364); IK_GRIP_FORCERANGE (N.m) overrides the gripper actuator's squeeze ceiling. Unset = no change.
+def _envf(name, n):
+    v = os.environ.get(name)
+    return None if not v else [float(x) for x in v.split(",")][:n]
+
+
+JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or [0.01, 1.0], solimp=_envf("IK_JAW_SOLIMP", 5))
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
@@ -244,8 +252,10 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
                 gm.friction = [jaw_mu() if mu is None else float(mu), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
-                gm.solref = [0.01, 1.0]
-    next(a for a in spec.actuators if a.name == "gripper").forcerange = [-1.0, 1.0]
+                gm.solref = JAW_CONTACT["solref"]
+                if JAW_CONTACT["solimp"] is not None:
+                    gm.solimp = JAW_CONTACT["solimp"]
+    next(a for a in spec.actuators if a.name == "gripper").forcerange = [-float(os.environ.get("IK_GRIP_FORCERANGE", "1.0")), float(os.environ.get("IK_GRIP_FORCERANGE", "1.0"))]
     for name in ARM_JOINTS:
         j = next(j for j in spec.joints if j.name == name)
         lo, hi = JOINT_RANGE[name]
