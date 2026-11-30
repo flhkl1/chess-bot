@@ -6,7 +6,7 @@ LIMITS AND THEIR SOURCES (nothing here is tuned to pass):
    PENDING the user's caliper measurement of their own band: replace this number with it.
  * KICK_BUDGET_MM = 1.7: a released piece must stay inside the re-pick grasp tolerance, (OPEN_EXTRA - 2 x GRIP_MARGIN) / 2 = (9 - 2 x 2.8) / 2 mm, the conservative circle derived by the offset agent (Motion.grasp_tol on branch
    offset-aware, #293 / cb-rix3; the Nov 21 measured tolerance is about -2.8 / +6 mm along the jaw axis). The Nov 21 camera audit's placement errors (4-10 mm, cameras good to about +-4 mm, not split by phase) cannot supply a limit.
- * REGRESSION GUARDS (not physical limits): the measured maximum over these hops with STIFF_PAD_CONTACT at friction 0.8 (kick 0.43 mm, compression 0.41 mm, dibs 7723) times 1.25.
+ * REGRESSION GUARDS (not physical limits): the maximum measured with STIFF_PAD_CONTACT at friction 0.8 over ALL eight hops of the matrix and seeds 5, 11 and 23 (kick 0.75 mm, a knight at seed 23; compression 0.41 mm; dibs 7723, 7820, 7821), times 1.25.
 The default contact (soft jaws) fails the physical limits today: strict xfail, issue #364. It must flip (XPASS strict) the day the default changes; then remove the xfail.
 World construction with the stiff-jaw solimp needs a larger MuJoCo arena because the two robots start inside each other (#369); IK_MJ_MEMORY is set for that reason only."""
 import gc
@@ -26,7 +26,7 @@ from ik_chess.world import SimWorld  # noqa: E402
 
 PAD_COMPRESSION_MAX_MM = 1.0
 KICK_BUDGET_MM = (OPEN_EXTRA - 2 * GRIP_MARGIN) / 2 * 1000
-GUARD_KICK_MM = 0.43 * 1.25
+GUARD_KICK_MM = 0.75 * 1.25
 GUARD_COMPRESSION_MM = 0.41 * 1.25
 HOPS = [("pawn", chess.PAWN, "e2", "e4"), ("pawn", chess.PAWN, "a2", "a3"), ("knight", chess.KNIGHT, "b1", "c3"), ("rook", chess.ROOK, "a1", "a4"), ("queen", chess.QUEEN, "d1", "d4")]
 
@@ -107,7 +107,7 @@ def test_stiff_pads_at_friction_08_meet_the_physical_limits(stiff_results, kind,
 
 @pytest.mark.parametrize("kind,frm", [(k, f) for k, _, f, _ in HOPS])
 def test_stiff_pads_regression_guard(stiff_results, kind, frm):
-    """Regression guard, NOT a physical limit: 1.25 x the maximum measured at the recommended setting."""
+    """Regression guard, NOT a physical limit: 1.25 x the maximum measured at the recommended setting over three seeds and eight hops."""
     r = stiff_results[(kind, frm)]
     assert r["kick_mm"] <= GUARD_KICK_MM and r["compression_mm"] <= GUARD_COMPRESSION_MM, r
 
