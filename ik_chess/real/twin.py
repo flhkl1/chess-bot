@@ -361,6 +361,18 @@ class Twin:
         n = np.asarray(self.bm.normal, float)
         return (float(-n[0] / n[2]), float(-n[1] / n[2]), float(self.L.center[0]), float(self.L.center[1]))
 
+    def floor_extra(self):
+        """(x, y) in the REAL frame -> the measured surface's height above the board plane there (m); None for a flat board. The real xy is mapped to the scene by the board tilt
+        (about 1 mm of xy error for the nov21 2.7 deg tilt, negligible against the surface)."""
+        S = self.L.surface
+        if S is None or S.is_flat:
+            return None
+        if not self.L.scene_tilt:
+            return lambda xy: float(S.residual(np.asarray(xy, float)[:2]))
+        R = np.asarray(self.L.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(self.L.tilt_center, float)
+        return lambda xy: float(S.residual((C + R @ (np.array([xy[0], xy[1], C[2]]) - C))[:2]))
+
     def from_scene(self, p):
         L = self.L
         if not L.scene_tilt:

@@ -577,7 +577,7 @@ class Player:
                 continue
             p_ = w.pos(n)
             on_board = L.square_of_xy(p_[:2]) is not None
-            if abs(p_[2] - L.board_top) > 0.0015:
+            if abs(p_[2] - (L.top_at(p_[:2]) if on_board else L.board_top)) > 0.0015:
                 bad.append(f"(b) {n} base z {1000*p_[2]:.1f} mm is not resting on a surface")
             if w.tilt_deg(n) > 3.0:
                 bad.append(f"(b) {n} tilted {w.tilt_deg(n):.1f} deg")
@@ -700,7 +700,7 @@ class Player:
         transit = {ctx.get("mover"), ctx.get("victim"), ctx.get("rook")}
         for n, (p0, t0) in ctx["before"].items():
             p, t = w.pos(n), w.tilt_deg(n)
-            fell = p[2] < w.L.board_top - 0.004 and w.where.get(n, ("",))[0] == "sq"
+            fell = p[2] < w.L.top_at(p[:2]) - 0.004 and w.where.get(n, ("",))[0] == "sq"
             toppled = t > 25.0 or fell
             moved = float(np.linalg.norm(p[:2] - p0[:2]))
             if n in transit and not toppled:
