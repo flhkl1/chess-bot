@@ -38,6 +38,7 @@ class MoveResult:
     place: list = field(default_factory=list)          # per release: error in the jaws before it, error after it, in-jaw tilt (deg), height, open shift
     touches: dict = field(default_factory=dict)
     drag: dict = field(default_factory=dict)
+    place_tries: list = field(default_factory=list)          # #373: the put-down re-plan's attempts (heading, error), empty when none was needed
     tray_tilted: list = field(default_factory=list)
     nontarget_max_disp_mm: float = 0.0
     clear_violations: list = field(default_factory=list)
@@ -724,6 +725,40 @@ class Player:
         self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}
         return ok
 
+    def play_placed(self, board, mv, clock=True):
+        """play(), then the put-down re-plan of #338 (shared with the real-rig Twin, #373): when the moved piece ends more than PLACE_TOL_MM from its square centre the move is played again from the same
+        start state (checkpoint / restore) with the put-down heading that landed too far excluded, up to PLACE_TRIES times; the attempt with the smallest error stays and the world ends in its state. Castles
+        are not retried. Discarded attempts leave nothing in the event log."""
+        from .placement import replan_for_placement
+        ck0, ev0 = self.checkpoint(), len(self.events)
+        res = self.play(board, mv, clock)
+        if res.kind == "castle":
+            return res
+
+        def run():
+            self.restore(ck0)
+            del self.events[ev0:]
+            return self.play(board, mv, clock)
+
+        def yaw():
+            for s in self.skills:
+                if s.place_log:
+                    return s.place_log[-1].get("yaw_deg")
+            return None
+
+        def set_avoid(a):
+            for s in self.skills:
+                s.avoid_place_yaws = a
+        ck = lambda: (self.checkpoint(), list(self.events))
+
+        def rs(c):
+            self.restore(c[0])
+            self.events[:] = c[1]
+        best, tried = replan_for_placement(res, run, lambda r: r.err_mm, lambda r: r.ok, yaw, set_avoid, ck, rs)
+        if tried is not None:
+            best.place_tries = tried
+        return best
+
     def play_with_retries(self, board, mv, retries=3, on_restore=None):
         """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo). Between attempts the
         arm lets go, homes, and checks for displaced pieces (FIDE 7.4: restore upright shifted ones, announce + pause on toppled ones).
@@ -736,7 +771,7 @@ class Player:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
                 s.open_extra = (0.009, 0.006, 0.004, 0.0025, 0.0025, 0.0025)[min(k, 5)]     # retries also narrow the jaw opening
             self.attempt = k
-            r = self.play(board, mv)
+            r = self.play_placed(board, mv)
             if r.ok:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
