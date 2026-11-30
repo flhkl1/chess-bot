@@ -115,6 +115,16 @@ def solve_cf_seed(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     return _ORIG(self, p, yaw_j, tilt_deg, q0, iters, tol)
 
 
+def solve_cf_fallback(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+    """Closed-form seeding ONLY after a failed solve: the current solver runs first and its result stands when it is accepted (ik_path's test), so every solve accepted today is unchanged; a rejected one is retried
+    from the closed-form solution (exact pose, then the band corners). Costs a second solve on a miss; flag-gated like cf_seed (#367, main's request 2026-11-30)."""
+    r = _ORIG(self, p, yaw_j, tilt_deg, q0, iters, tol)
+    if r[1] < 6e-4 and r[2] < 2.0 and abs(r[3]) < 0.07:
+        return r
+    r2 = solve_cf_seed(self, p, yaw_j, tilt_deg, q0, iters, tol)
+    return r2 if (r2[1] < 6e-4 and r2[2] < 2.0 and abs(r2[3]) < 0.07) else r
+
+
 def enable_cf_seed():
     """The opt-in switch (default: not installed): Kin.solve seeds from the closed form. `MOTION_CF_SEED=1 python -m ik_chess.motion_cache ...` calls this."""
     install("cf_seed")
@@ -125,7 +135,7 @@ def solve_closed(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     return ik_closed.solve_tolerant(self, p, yaw_j, tilt_deg, q0)
 
 
-VARIANTS = {"fd": _ORIG, "analytic": solve_analytic, "analytic_stall": solve_analytic_stall, "cf_seed": solve_cf_seed, "closed": solve_closed}
+VARIANTS = {"fd": _ORIG, "analytic": solve_analytic, "analytic_stall": solve_analytic_stall, "cf_seed": solve_cf_seed, "cf_fallback": solve_cf_fallback, "closed": solve_closed}
 
 
 def install(name):
