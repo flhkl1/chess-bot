@@ -18,7 +18,9 @@ class Stub(M.Motion):
         self.results = list(results)            # nb (m) or None per variant, in CLEAR_VARIANTS order
         self.calls = []
         self.clear_search, self.wide_search, self.yaw_offset, self.open_extra = True, False, 0.0, 0.009
-        self.cl = SimpleNamespace(housing_veto=0.002)
+        self.gh_bias, self.lean_search, self.slide_in = 0.0, False, False
+        self.cl = SimpleNamespace(housing_veto=0.002, n_calls=0)
+        self.kin = SimpleNamespace(n_res=0)
         self.clear_alts = []
         self.log = lambda *a: None
 
@@ -195,6 +197,38 @@ def test_equal_clearance_keeps_the_searched_plan_only_within_the_measurement_noi
     assert _choose(s, p, _m(1.60), _m(1.63)) is s
     s, p = _p(), _p()
     assert _choose(s, p, _m(1.50), _m(1.63)) is p
+
+
+
+def test_the_work_budget_ends_the_search_deterministically_between_variants():
+    """The budget counts work (IK residual evaluations + 20 x clearance evaluations), not seconds. Each stub variant spends 50 clearance evaluations = 1000 work; with 1500 of budget the first two run (checked before each) and the third is not started."""
+    s = Stub([0.0011] * len(M.CLEAR_VARIANTS))
+    orig = s.fn
+
+    def fn():
+        s.cl.n_calls += 50
+        return orig()
+    old = M.CLEAR_SEARCH_MAX_EVALS
+    M.CLEAR_SEARCH_MAX_EVALS = 1500
+    try:
+        s._clear_search("grasp", "pd7", plan(0.0005), fn)
+    finally:
+        M.CLEAR_SEARCH_MAX_EVALS = old
+    assert len(s.calls) == 2
+    assert "work budget" in s.clear_alts[0]["tried"][-1]["why"]
+
+
+def test_the_work_budget_is_also_enforced_inside_a_variant_for_an_unreachable_square():
+    """The surface agent's case (plan_descent on a ridge surface ran past 10 minutes inside ONE variant): `_over_budget` is what each heading of a column search checks; it counts IK residuals and clearance calls, flags the hit and
+    stays False when no search is running."""
+    s = Stub([0.001])
+    assert s._over_budget() is False and not getattr(s, "_budget_hit", False)
+    s._cs_limit = s._work() + 1000
+    assert s._over_budget() is False
+    s.kin.n_res += 1001                                   # an unreachable square: thousands of failing IK solves, no clearance call at all
+    assert s._over_budget() is True and s._budget_hit is True
+    s._cs_limit = None
+    assert s._over_budget() is False
 
 
 def test_the_grasp_height_ladder_climbs_in_even_steps_from_the_base_height():
