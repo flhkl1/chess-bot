@@ -19,7 +19,7 @@ only = sys.argv[1].split(",") if len(sys.argv) > 1 and sys.argv[1] != "all" else
 for kind, FROM, TO in HOPS:
     if only and kind not in only: continue
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
-    w = SimWorld(L, seed=5, arm="long", offset_frac=0.0, knight_tidy=True)
+    w = SimWorld(L, seed=int(os.environ.get("HM_SEED", "5")), arm="long", offset_frac=0.0, knight_tidy=True)
     b = chess.Board(None); b.set_piece_at(chess.parse_square(FROM), chess.Piece(PT[kind], chess.WHITE))
     w.setup(b); w.reset_arms()
     k = L.robot_of_color(True)                 # white pieces belong to the robot on the white side (robot 1 in this layout); the first matrix wrongly pinned robot 0

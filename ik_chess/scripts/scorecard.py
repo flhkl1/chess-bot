@@ -39,6 +39,7 @@ from ik_chess.belief import BeliefWorld, describe_pair, with_tilt  # noqa: E402
 from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, layout_for  # noqa: E402
 from ik_chess.motion import Skills, radius_at  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
+from ik_chess.scene import STIFF_PAD_CONTACT  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 RUN_BOARDS = ("team27", "b35", "b45", "b50", "b57")          # matrix_check.BOARDS also has the stock-arm band probes b30, b32 (not played)
@@ -330,7 +331,7 @@ def run_game(a):
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1))
+    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"jaw_contact": a.jaw_contact} if a.jaw_contact != "default" else {}))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -354,7 +355,7 @@ def run_game(a):
         Lt = with_tilt(Lt, rx, ry)
         cfg["tilt_truth_deg"] = dict(about_x=round(float(rx), 3), about_y=round(float(ry), 3))
     cfg["truth_belief"] = describe_pair(Lt, Lb)         # both configs in full, and belief - truth
-    w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu)
+    w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu, jaw_contact=(STIFF_PAD_CONTACT if a.jaw_contact == "stiff" else None))
     w.reset_arms()
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
     mos = [Skills(wb, k, log=None) for k in range(2)]
@@ -388,7 +389,7 @@ def run_game(a):
     segments = [(lab, chess.Board(fen), [chess.Move.from_uci(u)]) for lab, fen, u in CASES[a.game]] if a.game in CASES else [(None, chess.Board(), load_game(a.game)[:a.max_plies])]
     t0 = time.time()
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
-              + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
+              + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --jaw-contact {a.jaw_contact}" if a.jaw_contact != "default" else "") + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
     ply_n = 0
     for seg_label, seg_board, moves in segments:
         board = seg_board
@@ -518,6 +519,7 @@ def main(argv=None):
     ap.add_argument("--near-gap", type=float, default=None)
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
+    ap.add_argument("--jaw-contact", default="default", choices=("default", "stiff"), help="pad contact model (#364): default = the soft jaws; stiff = scene.STIFF_PAD_CONTACT (pair it with --mu 0.8); never the default")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--max-plies", type=int, default=999)
     ap.add_argument("--out", default="results/scorecard/run")
