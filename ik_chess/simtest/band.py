@@ -133,7 +133,7 @@ def _grasp_contacts(w, mo, name):
 def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
     """-> (ok, why, mo, diag). diag: contacts at the close, the piece tilt at close and its worst tilt during the lift/carry, and the SLIP: the piece-to-TCP offset drift while held (mm)."""
     from ik_chess.motion import Fail
-    diag = dict(contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0, rot_max_deg=0.0, rot_lift_deg=None, spin_max_deg=0.0)
+    diag = dict(retreat_move_mm=None, contacts=None, tilt_close=None, tilt_max=0.0, slip_mm=0.0, z_close_mm=None, tilt_lift=None, slip_rate_mm_s=0.0, rot_max_deg=0.0, rot_lift_deg=None, spin_max_deg=0.0)
     hist = []          # (z of the piece above its z at the first held sample, slip mm) per held tick: tilt after the LIFT and the slip RATE at the end of the carry (a hold can look fine and creep until it lets go)
     off0 = []
     ax0 = []
@@ -172,7 +172,11 @@ def one_trial(w, mo_factory, mo, name, src_xy, dst_xy, dst_sq):
             except Exception as e:
                 diag["diag_error"] = f"{type(e).__name__}: {e}"[:80]
             mo.place(dst_xy)
-            mo.go_home()
+            mo.srv.wait(1.0)                     # the arm is held with the retreat still queued (the same measure as tests/test_retreat_keeps_released_piece.py, #362/#372)
+            before = np.array(w.pos(name), float)
+            mo.go_home()                         # the retreat runs now
+            mo.srv.wait(0.3)
+            diag["retreat_move_mm"] = round(1000 * float(np.linalg.norm(np.array(w.pos(name), float)[:2] - before[:2])), 2)          # how far the retreat dragged the released piece (queen c2->b1 at 30 mm, stiff pads: 9.62 mm)
         except Fail as e:
             return False, f"{e.phase}: {e.why}"[:160], mo_factory(), diag
         except Exception as e:                       # TrackingError / TorqueInfeasible: a failed trial too

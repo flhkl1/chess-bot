@@ -60,9 +60,10 @@ def widest_run(heights_mm, ok):
 
 def row_stable(row):
     """A clean row is STABLE when, in both directions, the piece's in-grasp slip is at most MAX_SLIP_MM and its in-grasp rotation at most MAX_ROT_DEG. Rows without diagnostics count as stable."""
-    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("rot_max_deg", 0.0) <= MAX_ROT_DEG for d in (row.get("diag") or {}).values())
+    return all(d.get("slip_mm", 0.0) <= MAX_SLIP_MM and d.get("rot_max_deg", 0.0) <= MAX_ROT_DEG and (d.get("retreat_move_mm") or 0.0) <= MAX_RETREAT_MOVE_MM for d in (row.get("diag") or {}).values())
 
 
+MAX_RETREAT_MOVE_MM = 1.0          # the retreat may not move the released piece more than this (same limit as tests/test_retreat_keeps_released_piece.py); a height that fails it is never picked, stable or best effort
 PLAN_COST_FACTOR = 20.0          # a height whose planning needs more than this many times the median IK solves of its sweep is FLAGGED and never picked (kripner pawn 8 mm: 24k solves per pawn, about 200x the other heights, #217)
 HOLD_MAX_SLIP_MM = 16.0          # best effort only where the piece drifts in the jaws by at most twice the 8 mm gate (the kripner pawn 8 mm row had 20.9 mm)
 HOLD_MAX_ROT_DEG = 45.0          # a piece whose axis swung more than this in the jaws is not "held": no best effort at such a height (polyhaven knight 16 mm swung 91 deg and sank 1.4 mm into the board, test_board_penetration)
@@ -96,7 +97,7 @@ def entry_from_result(res):
         cells = "".join("I" if res["per_yaw"][y][k].get("infeasible") else ("o" if res["per_yaw"][y][k]["ok"] else "X") for y in yaws)          # per heading: o clean, X failed, I no reachable pose
         per_height.append(dict(height_mm=round(heights[k], 2), clean=bool(ok[k]), headings=cells, slip_mm=max([d.get("slip_mm", 0.0) for d in ds] + [0.0]), rot_deg=max([d.get("rot_max_deg", 0.0) for d in ds] + [0.0]), place_err_mm=max([d.get("place_err_mm") or 0.0 for d in ds] + [0.0]), place_err_mean_mm=(round(sum(d.get("place_err_mm") for d in ds if d.get("place_err_mm") is not None) / max(1, sum(1 for d in ds if d.get("place_err_mm") is not None)), 1)), spin_deg=max([d.get("spin_max_deg", 0.0) for d in ds] + [0.0]), tilt_lift_deg=max([d.get("tilt_lift") or 0.0 for d in ds] + [0.0]), slip_rate_mm_s=max([d.get("slip_rate_mm_s", 0.0) for d in ds] + [0.0]), tilt_max_deg=max([d.get("tilt_max", 0.0) for d in ds] + [0.0]),
                                neighbour_move_mm=max([d.get("neighbour_move_mm") or 0.0 for d in ds] + [0.0]),
-                               ik_solves=max([d.get("ik_solves", 0) for d in ds] + [0]), trial_s=max([d.get("trial_s", 0.0) for d in ds] + [0.0])))
+                               retreat_move_mm=max([d.get("retreat_move_mm") or 0.0 for d in ds] + [0.0]), ik_solves=max([d.get("ik_solves", 0) for d in ds] + [0]), trial_s=max([d.get("trial_s", 0.0) for d in ds] + [0.0])))
     return _entry_from_rows(per_height, len(yaws), res.get("piece"), res.get("where"))
 
 
@@ -119,7 +120,7 @@ def _entry_from_rows(per_height, n_yaws, piece, where):
     if run is None:
         # no height meets the stability gates at every reachable heading: report the BEST EFFORT (never a pass): among heights where every reachable heading still holds the piece physically (grasp, carry, release,
         # neighbours undisturbed), the one with the smallest worst-case in-grasp tilt (then slip) over itself and its 1 mm neighbours. Flagged, with the numbers, so the sim keeps a measured height instead of the old magic one.
-        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"} and p["rot_deg"] <= HOLD_MAX_ROT_DEG and p["slip_mm"] <= HOLD_MAX_SLIP_MM and not p["plan_flag"]]
+        holds = [k for k, p in enumerate(per_height) if "X" not in p["headings"] and set(p["headings"]) - {"I"} and p["rot_deg"] <= HOLD_MAX_ROT_DEG and p["slip_mm"] <= HOLD_MAX_SLIP_MM and not p["plan_flag"] and p.get("retreat_move_mm", 0.0) <= MAX_RETREAT_MOVE_MM]
         if holds:
             k = best_effort_index(per_height, holds)
             ph = per_height[k]

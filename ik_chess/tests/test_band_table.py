@@ -152,3 +152,13 @@ def test_best_effort_avoids_high_slip_rows():
     rows = _rows([(8, "IIoooo", 12.0), (11, "IIoooo", 12.5)])
     rows[0]["slip_mm"] = 20.9
     assert _entry_from_rows(rows, 6, "p", "centre")["height_mm"] == 11
+
+
+def test_a_height_where_the_retreat_drags_the_released_piece_is_never_picked():
+    """Queen c2->b1 at 30 mm with stiff pads: the retreat moved the released queen 9.62 mm (main's 46 mm: 1.45 mm). Limit 1 mm, the one of test_retreat_keeps_released_piece (#372)."""
+    from simtest.band_table import _entry_from_rows, row_stable
+    assert not row_stable(dict(diag={"a": dict(slip_mm=1.0, rot_max_deg=1.0, retreat_move_mm=9.62)}))
+    assert row_stable(dict(diag={"a": dict(slip_mm=1.0, rot_max_deg=1.0, retreat_move_mm=0.4)}))
+    rows = _rows([(30, "IIoooo", 3.0), (40, "IIoooo", 6.0)])
+    rows[0]["retreat_move_mm"] = 9.62
+    assert _entry_from_rows(rows, 6, "p", "centre")["height_mm"] == 40
