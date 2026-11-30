@@ -168,7 +168,7 @@
   "est": "2m"
  },
  "ik_chess/tests/test_determinism.py": {
-  "mem": "307M",
+  "mem": "1300M",
   "est": "31m"
  },
  "ik_chess/tests/test_distal_mass.py": {

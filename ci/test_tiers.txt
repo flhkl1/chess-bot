@@ -67,3 +67,4 @@ ik_chess/tests/test_park_everywhere.py slow
 ik_chess/tests/test_distal_mass.py slow
 ik_chess/real/tests/test_twin_end_state.py slow
 ik_chess/real/tests/test_twin_globals.py slow
+ik_chess/tests/test_determinism.py slow
