@@ -19,7 +19,7 @@ cProfile of one `Player.play` (oracle mode, seed 1, `PYTHONHASHSEED=0`), dibs jo
 
 * All eight plans succeeded. `Kin.solve` is 99.9 % of `ik_path` in every case, and inside it `res` -> `tilt_yaw` -> `fk` -> `mj_kinematics` is the finite-difference Jacobian (5 extra residuals per iteration). Long e2e4 on main: 2.49 M `fk` calls for 8732 solves = 285 per solve = about 47 iterations per solve on average, near the 60-iteration cap: failed solves (infeasible tilts, the `adapt` drift loop of up to 23 offsets) are the expensive ones. This confirms the earlier stack sample.
 * #307 cuts the long e2e4 from 374 to 192 `ik_path` calls and the IK from 169 s to 4.5 s, so a cache in front of IK matters much less there. The rail case is unchanged by #307: 18-19 k `ik_path` calls per move, about 70 % of the time.
-* What is left after IK is the clearance search: `mj_collision` 13-33 s (stock, long, capture) and 110-140 s (rail), plus `floor_clear`, `_mount_dist` and the executor's `mj_step` (about 7 s). None of that can be a lookup (section 2).
+* What is left after IK is the clearance search: `mj_collision` 8-33 s (stock, long, capture) and 110-140 s (rail), plus `floor_clear`, `_mount_dist` and the executor's `mj_step` (about 7 s). None of that can be a lookup (section 2).
 * Raw numbers: `~/.cache/claude-scratch/mcache/prof/{main,p307}_*.json`.
 
 ## 2. What is cached, what is a seed, what runs at runtime
