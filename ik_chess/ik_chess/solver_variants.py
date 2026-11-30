@@ -5,6 +5,7 @@
                d(TCP)/dq_i = e_i x (p - c_i) and d(a)/dq_i = e_i x a, d(j)/dq_i = e_i x j (the angular velocity of the gripper is e_i; this is what `mj_jacSite` returns for a chain of hinges).
                Chain rule for the residual rows: tilt = atan2(u, v) - t with u = a.rad, v = -a_z; heading = atan2(j_y, j_x) - yaw. One kinematics pass per trial point instead of six.
 * "analytic_stall": "analytic" that stops iterating once the damping has grown past 1e4 (the step can no longer move q).
+* "cf_seed":  the closed-form solution (when one exists within the limits) as the seed of the unchanged `fd` solve; flag-gated, default off.
 * "closed":    `ik_closed.solve_tolerant` (the IK_SOLVER=closed path of issue #107, no numeric fallback).
 """
 from __future__ import annotations
@@ -98,12 +99,33 @@ def solve_analytic_stall(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
 
 
+CF_OFFSETS = ((0.0, 0.0), (1.9, 0.0), (-1.9, 0.0), (0.0, 0.06), (0.0, -0.06), (1.9, 0.06), (1.9, -0.06), (-1.9, 0.06), (-1.9, -0.06))
+
+
+def solve_cf_seed(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+    """Closed-form seeding (#367, OFF by default): when the closed form finds a pose within the joint limits at the target (exact pose first, then the corners of the acceptance band: 1.9 deg, 0.06 rad), the damped-LS
+    solve starts from that solution instead of the caller's seed; otherwise from the caller's seed, exactly as today. The acceptance of the result is still the numeric solver's own. It CHANGES plans (a different start
+    gives different converged joints and finds solutions the current seed does not), so it is an algorithm change to be judged with the planner's gate."""
+    from . import ik_closed
+    for dt, dy in CF_OFFSETS:
+        r = ik_closed.solve_closed_form(self, p, yaw_j + dy, tilt_deg + dt, q0, lo=LO, hi=HI)
+        if r is not None and r[1] < 1e-4:
+            q0 = r[0]
+            break
+    return _ORIG(self, p, yaw_j, tilt_deg, q0, iters, tol)
+
+
+def enable_cf_seed():
+    """The opt-in switch (default: not installed): Kin.solve seeds from the closed form. `MOTION_CF_SEED=1 python -m ik_chess.motion_cache ...` calls this."""
+    install("cf_seed")
+
+
 def solve_closed(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     from . import ik_closed
     return ik_closed.solve_tolerant(self, p, yaw_j, tilt_deg, q0)
 
 
-VARIANTS = {"fd": _ORIG, "analytic": solve_analytic, "analytic_stall": solve_analytic_stall, "closed": solve_closed}
+VARIANTS = {"fd": _ORIG, "analytic": solve_analytic, "analytic_stall": solve_analytic_stall, "cf_seed": solve_cf_seed, "closed": solve_closed}
 
 
 def install(name):

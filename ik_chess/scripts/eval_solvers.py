@@ -69,7 +69,7 @@ class Meter:
     """Wraps whatever Kin.solve currently is: counts and times the calls, optionally records them."""
 
     def __init__(self, w, record=False):
-        self.n, self.t, self.rec, self.w = 0, 0.0, [] if record else None, w
+        self.n, self.t, self.rec, self.w, self.fails = 0, 0.0, [] if record else None, w, 0
         self.inner = Kin.solve
         meter = self
 
@@ -78,6 +78,7 @@ class Meter:
             r = meter.inner(kin, p, yaw_j, tilt_deg, q0, iters, tol)
             meter.t += time.perf_counter() - t0
             meter.n += 1
+            meter.fails += int(not (r[1] < 6e-4 and r[2] < 2.0 and abs(r[3]) < 0.07))
             if meter.rec is not None:
                 meter.rec.append((w.kins.index(kin), float(kin.rail_x), np.array(p, float), float(yaw_j), float(tilt_deg), np.array(q0, float), iters, tol, (np.array(r[0]), r[1], r[2], r[3])))
             return r
@@ -119,7 +120,7 @@ def run(variant, record=False, keep_world=False):
     wall = time.perf_counter() - t0
     meter.off()
     a = tr.arrays()
-    res = dict(variant=variant, ok=ok, why=why[:200], wall_s=round(wall, 2), solve_s=round(meter.t, 2), solve_share=round(meter.t / wall, 3), solves=meter.n, ticks=len(a["t"]), digest=tr.digest()[:16],
+    res = dict(variant=variant, ok=ok, why=why[:200], wall_s=round(wall, 2), solve_s=round(meter.t, 2), solve_share=round(meter.t / wall, 3), solves=meter.n, failing_solves=meter.fails, ticks=len(a["t"]), digest=tr.digest()[:16],
                min_clear_mm=round(float(np.nanmin(a["clear"])) * 1000, 3) if len(a["clear"]) else None, logs=summarize_logs(mos),
                _q=a["q_cmd"], _tcp=a["tcp"], _sink=sink)
     print(json.dumps({k: v for k, v in res.items() if not k.startswith("_") and k != "logs"}), flush=True)
@@ -169,7 +170,7 @@ def compare_calls(w, rec, outs):
             fd_only += 1
         elif a1:
             var_only += 1
-    return dict(calls=len(rec), both_accepted=both, accepted_only_by_fd=fd_only, accepted_only_by_variant=var_only, joint_diff_rad=pcts(dq), tcp_diff_mm=pcts(dp))
+    return dict(calls=len(rec), variant_failing=sum(1 for o in outs if not accepted(o)), both_accepted=both, accepted_only_by_fd=fd_only, accepted_only_by_variant=var_only, joint_diff_rad=pcts(dq), tcp_diff_mm=pcts(dp))
 
 
 def outcome(base, var):

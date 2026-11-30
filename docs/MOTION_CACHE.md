@@ -199,6 +199,30 @@ Only the stock case passes the gate, and there the end-to-end digest is identica
 
 **(e) Compiled version: not measured.** `numba` and `cython` are not in the venv (`import numba` fails), so per the instruction nothing was installed. A compiled solver would also have to reimplement MuJoCo's forward kinematics, which cannot be bit-identical to `mj_kinematics`.
 
+## 7e. Closed-form seeding (flag, default off) and a numba port (throwaway venv)
+
+**Closed-form seeding.** `solver_variants.solve_cf_seed` / `enable_cf_seed()` (or `MOTION_CF_SEED=1 python -m ik_chess.motion_cache ...`): when the closed form finds a pose within the joint limits at the target (exact pose, then the corners of the acceptance band), the unchanged damped-LS solve starts from it, otherwise from the caller's seed. Not installed unless asked (test `test_closed_form_seeding_is_off_by_default...`, fd 21 of 30 vs seeded 29 of 30 far-seed targets). It changes plans, so it is an algorithm change for the planner's gate under #307's evaluation budgets, with a before/after video. Dibs 8055-8058.
+
+| case | failing solves, e2e (fd -> cf_seed) | replay failing (fd -> cf) | accepted only by cf / lost | solve s, e2e (fd -> cf) | plan outcome |
+|---|---|---|---|---|---|
+| stock e2e4 | 2419 -> 2335 | 2419 -> 2338 | 81 / 0 | 59 -> 90 | ok; same ticks; min clearance 2.074 -> 2.042 mm; place error up to 1.0 mm, one path clearance 1.06 mm different |
+| long e2e4 | 6241 -> 4803 | 6241 -> 5949 | 300 / 8 | 158 -> 68 | ok; 435 -> 436 ticks; min clearance 31.94 -> 31.917 mm |
+| capture | 2529 -> 2419 | 2529 -> 2416 | 113 / 0 | 61 -> 75 | ok; 783 -> 752 ticks; min clearance unchanged 15.984 mm |
+| rail f6h5 | 20153 -> 13233 | 20153 -> 8964 | 11190 / 1 | 577 -> 321 (wall 786 -> 598 s) | ok; 1221 -> 1051 ticks; min clearance 10.45 -> 5.71 mm; clearance-search choices differ |
+
+Accepted solves differ from the current ones by 1e-3 rad median (TCP 0.10 to 0.20 mm median, 0.39 mm max). Reading: it removes 4 to 56 % of the failing solves and helps most where the solver gets stuck in a branch (rail replay 581 -> 262 s, 2.2x; long 138 -> 109 s), but the extra closed-form evaluations on the many targets with no solution cost more than they save on the stock arm (solver seconds 59 -> 90 and 61 -> 75), and the planner then explores more (rail 44369 -> 65027 solves). Every plan changes; on rail the minimum clearance drops from 10.45 to 5.71 mm. Wall times are from a loaded machine; the solve-second and call counts are the stable numbers.
+
+**numba, outside the project.** A throwaway venv (`python3.12 -m venv`, pip: numpy 2.2.6 = the project's, numba 0.68.1; 288 MB; deleted afterwards, nothing added to the project) ran a port of the SAME algorithm (damped LS, forward-difference Jacobian, same constants; forward kinematics as a product of exponentials of the model's joint axes, equal to MuJoCo's to 3e-15; 5x5 LU solve) over every recorded solve (dibs 8059-8062, corpus `.npz` from `scripts/extract_corpus_npz.py`):
+
+| case | python s | numba s (compile 7.7 s extra) | speed-up | max joint diff (rad) | acceptance flips |
+|---|---|---|---|---|---|
+| stock | 41.6 | 3.2 | 12.9x | 4.6e-9 | 0 of 2748 |
+| long | 69.1 | 8.8 | 7.8x | 9.8e-9 | 0 of 8732 |
+| capture | 45.1 | 3.2 | 14.2x | 4.6e-9 | 0 of 3196 |
+| rail | 519.8 | 31.9 | 16.3x | 0.012 (p99 5e-11) | 0 of 50634 |
+
+**Not bit-identical**: 0 calls equal to the last bit (MuJoCo's `mj_kinematics` and a hand-written chain round differently, and the 5x5 solve is not LAPACK), the median difference is 1e-11 rad. But the rail plan is chaotic in 1e-6 rad differences (section 7c), so a numba solver changes plans exactly as the analytic Jacobian did: it is a plan-changing speed-up for the planner's gate, not a drop-in. To make the numba port bit-identical one would have to keep MuJoCo's forward kinematics, which numba cannot call. Adding numba to the project is the user's decision.
+
 ## 8. Literature (each checked against Crossref or the publisher page on 2026-11-29)
 
 * Phillips, Cohen, Chitta, Likhachev, "E-Graphs: Bootstrapping Planning with Experience Graphs", RSS 2012, doi 10.15607/rss.2012.viii.043. Reuse: plan with a graph of earlier paths and repair only where the new problem differs. Our analogue is the fallback (cached path judged by the live checks, else the normal planner).

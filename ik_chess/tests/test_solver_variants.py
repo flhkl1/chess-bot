@@ -67,3 +67,22 @@ def test_analytic_solver_reaches_what_the_numeric_one_reaches(kin):
         if ao:
             assert np.linalg.norm(k.fk(a[0])[0] - p) < 6e-4
     assert a_ok >= f_ok - 1 and a_ok >= 14, (a_ok, f_ok, both)
+
+
+def test_closed_form_seeding_is_off_by_default_and_solves_what_a_far_seed_does_not(kin):
+    from ik_chess import arm as A, solver_variants as SV
+    k, w = kin
+    assert A.Kin.solve is SV.VARIANTS["fd"]                       # importing the variants installs nothing
+    rng = np.random.default_rng(7)
+    fd_ok = cf_ok = 0
+    for _ in range(30):
+        q = SV.LO + (SV.HI - SV.LO) * rng.uniform(0.15, 0.85, 5)
+        p, _R = k.fk(q)
+        tilt, yaw = k.tilt_yaw_deg(q)
+        far = SV.LO + (SV.HI - SV.LO) * rng.uniform(0.0, 1.0, 5)          # a seed on another branch
+        a = SV.VARIANTS["fd"](k, p, yaw, tilt, far, iters=60)
+        b = SV.solve_cf_seed(k, p, yaw, tilt, far, iters=60)
+        fd_ok += bool(a[1] < 6e-4 and a[2] < 2.0 and abs(a[3]) < 0.07)
+        cf_ok += bool(b[1] < 6e-4 and b[2] < 2.0 and abs(b[3]) < 0.07)
+    # measured 2026-11-30: fd 21 of 30, closed-form seeding 29 of 30 (the closed form is not complete: it misses poses at a joint limit, see docs/MOTION_CACHE.md 7d)
+    assert cf_ok > fd_ok and cf_ok >= 27, (fd_ok, cf_ok)

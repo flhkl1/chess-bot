@@ -266,6 +266,9 @@ def _main(argv):
         print("usage: python -m ik_chess.motion_cache SCRIPT.py [args...]   |   python -m ik_chess.motion_cache -m MODULE [args...]\n(exact IK memo, $MOTION_CACHE_DIR, default ~/.cache/claude-scratch/motion_cache; docs/MOTION_CACHE.md)")
         return 0
     enable()
+    if os.environ.get("MOTION_CF_SEED") == "1":          # opt-in algorithm change (default off): seed Kin.solve from the closed form; the cache key changes with it (the solver module is hashed)
+        from . import solver_variants
+        solver_variants.enable_cf_seed()
     atexit.register(lambda: print(summary(), file=sys.stderr, flush=True))
     if argv[0] == "-m":
         sys.argv = argv[1:]
