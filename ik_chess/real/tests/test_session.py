@@ -60,6 +60,20 @@ def test_full_move_aborts_when_jaw_closes_on_nothing():
     assert d.holds == 1
 
 
+def test_a_twin_plan_that_ends_jaw_closed_on_nothing_is_never_streamed_to_the_driver():
+    """#336: the twin plans offline before the real arm moves, so a twin miss ('grasp: jaw closed on nothing') means the real arm never touches the piece: the Session raises PlanFailed before
+    sending a single command (the Player then re-looks / hands the move over). The 3.4 mm push of the missed close exists only in the simulation."""
+    from real.session import PlanFailed
+    from real.twin import Plan
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    s.twin.plan_move = lambda *a, **k: Plan("move e7e5", np.zeros((0, 6)), 0.02, ok=False, why="grasp: jaw closed on nothing")
+    with pytest.raises(PlanFailed, match="closed on nothing"):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert len(d.sent) == 0 and d.holds == 0
+
+
 def test_impossible_move_plan_fails_before_any_command():
     s0 = sess(DRY)
     d = MockDriver(s0.ready, lag=1.0)
