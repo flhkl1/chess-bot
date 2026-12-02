@@ -59,7 +59,7 @@ def test_rung0_move_plans_on_the_team_rig(case, mu):
 
 RANK8 = "at the moved placement (35 mm toward the arm) rank 8 sits next to the arm's base: 'no clear transport path' / 'blocked at the square centre' (known-failures run 3797; the moved placement is NOT recommended until the scorecard settles both placements; #167)"
 MOVED = [pytest.param(c, 0.8, id=f"{c.replace(' ', '-')}-mu0.8",
-                      marks=([pytest.mark.xfail(strict=True, reason=RANK8)] if c in ("king e8", "O-O", "O-O-O") else []))     # promotion and queen d8 XPASSed (strict) on main, dibs 5111: now real tests
+                      marks=([pytest.mark.xfail(strict=True, reason=RANK8)] if c in ("king e8", "O-O-O") else []))     # promotion and queen d8 XPASSed (strict) on main, dibs 5111: now real tests. O-O XPASSes (strict) with the stiff pads at friction 0.8 (#364, dibs 8512 on 7ff75e53; xfail on main): now a real test. king e8 and O-O-O already XPASS on main: the planner removes those in its own PR.
          for c in RUNG0]
 
 
