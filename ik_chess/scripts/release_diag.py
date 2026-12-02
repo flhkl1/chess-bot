@@ -17,7 +17,10 @@ from ik_chess.world import SimWorld
 bi, FROM, TO, PRE, DY = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]) / 1000.0
 FINAL = len(sys.argv) > 6 and sys.argv[6] == "1"
 HOLD = float(sys.argv[7]) if len(sys.argv) > 7 else 1.0
-DX = -0.170
+DX = float(os.environ.get("RD_DX", "-170")) / 1000.0          # station offset along the rail from the board centre (mm)
+RAISE = float(os.environ.get("RD_RAISE", "0"))                 # raise the arm base by this many mm (candidate: a higher carriage plate)
+YAWD = float(os.environ.get("RD_YAW", "0"))                    # turn the board about its centre by this many degrees (candidate)
+SEED = int(os.environ.get("RD_SEED", "7"))                     # world seed (random piece start yaws): the 'repeat' of a cell
 if FINAL:
     R.apply_final(R.J)
 B0MM = float(os.environ.get("RD_B0MM", "0"))          # a board of this square size (mm) in board 0's spot (57 = the likely purchase)
@@ -25,14 +28,16 @@ if B0MM:
     for b_ in R.J["boards"]:
         if (b_["row"], b_["index"]) == (1, 0):
             hw = 4 * B0MM + b_["border_mm"]; b_.update(square_mm=B0MM, y_far=round(b_["y_near"] - 2 * hw, 1), x_left=b_["centre_x"] - hw, x_right=b_["centre_x"] + hw)
-L, bd = R.rb.build(R.J, bi)
+L, bd = R.rb.build(R.J, bi, (R.J["carriage"]["base_height_above_table_mm"] + RAISE) if RAISE else None)
+if YAWD:
+    L = L.with_(yaw_deg=L.yaw_deg + YAWD)
 if DY:
     x, y, th = L.robots[0]; L = L.with_(robots=((x, y + (DY if bd["row"] == 1 else -DY), th),))
 _wkw = {}
 if os.environ.get("RD_STIFF") == "1":          # #364: the jaw-pad contact the user chose (stiff pads, rubber-band friction 0.8); needs scene.STIFF_PAD_CONTACT (PR #368)
     from ik_chess import scene as _scene
     _wkw = dict(jaw_mu=0.8, jaw_contact=_scene.STIFF_PAD_CONTACT)
-w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0, **_wkw)
+w = SimWorld(L, seed=SEED, arm="ext:140,150", offset_frac=0.0, **_wkw)
 b = chess.Board(None); b.set_piece_at(chess.parse_square(PRE), chess.Piece(chess.PAWN, chess.WHITE))
 w.setup(b); w.reset_arms(); w.set_rail(0, DX)
 mo = Skills(w, 0, log=None); mo.station_dx = DX; mo.clear_search = True
@@ -108,6 +113,31 @@ mo.srv.wait(0.3)
 marks["home_end"] = float(d.time)
 p_end = np.array(w.pos(name), float)
 mo.srv.hooks.remove(hook)
+
+
+def margin(sign, step=5, top=60):
+    """reach margin (mm): how much farther from the pan axis (sign +1) or nearer to it (sign -1) the SAME square's put-down point could sit and still plan a grasp (pick's grasp-height steps, planner only: this is a map, not an execution)"""
+    from ik_chess.motion import GRASP_BUMPS, REF_KING_H
+    pan = np.asarray(w.kins[0].pan_xy, float); u_ = (tgt - pan) / np.linalg.norm(tgt - pan); seed_ = mo.ready_pose()[:5]; sc_ = mo.tall / REF_KING_H; best = -step
+    for ext in range(0, top + 1, step):
+        ok = False
+        for bump in GRASP_BUMPS:
+            mo.gh_bump = bump * sc_
+            try:
+                pl = mo.plan_descent(name, tgt + sign * ext / 1000.0 * u_, seed_, mo.z_top)
+            except Fail:
+                pl = None
+            if pl is not None and not pl.get("blocked"):
+                ok = True; break
+        mo.gh_bump = 0.0
+        if not ok:
+            break
+        best = ext
+    return best
+
+
+mo.gh_bias = 0.0
+reach_margin_far, reach_margin_near = margin(+1), margin(-1)
 T = np.array([r[0] for r in rows]); P = np.array([r[1] for r in rows]); C = np.array([r[2] for r in rows]); G = np.array([r[3] for r in rows])
 NC = np.array([r[4] for r in rows]); PEN = np.array([r[5] for r in rows]); F = np.array([r[6] for r in rows])
 t_o, t_p, t_h, t_e = marks["open_start"], marks["place_returned"], marks["hold_end"], marks["home_end"]
@@ -116,7 +146,7 @@ dsp = lambda a, b_: round(float(np.linalg.norm(a[:2] - b_[:2]) * 1000), 2)
 # jaw opened (first tick the jaw angle stops rising after the open started)
 i_o0 = ix(t_o); i_p = ix(t_p); i_h = ix(t_h)
 open_series = [(round(float(T[i] - t_o), 3), dsp(P[i], marks["pawn_before_open"]), round(float(G[i]), 3), int(NC[i]), round(float(PEN[i]), 3), round(float(F[i]), 3)) for i in range(i_o0, min(i_o0 + 40, i_p), 2)]
-res = dict(board=bi, frm=FROM, to=TO, dy_mm=DY * 1000, final=FINAL, b0mm=B0MM or None, stiff=os.environ.get("RD_STIFF") == "1", gh_bias_mm=round(mo.gh_bias * 1000, 1), d_to_mm=round(d_to), noslip=os.environ.get("IK_NOSLIP", "0"), hold_s=HOLD,
+res = dict(board=bi, frm=FROM, to=TO, dy_mm=DY * 1000, dx_mm=DX * 1000, raise_mm=RAISE, board_yaw_deg=YAWD, seed=SEED, reach_margin_farther_mm=reach_margin_far, reach_margin_nearer_mm=reach_margin_near, final=FINAL, b0mm=B0MM or None, stiff=os.environ.get("RD_STIFF") == "1", gh_bias_mm=round((GHB if (GHB and d_to > FAR) else 0.0) * 1000, 1), d_to_mm=round(d_to), noslip=os.environ.get("IK_NOSLIP", "0"), hold_s=HOLD,
            grasp_tilt_deg=grasp_tilt, place_tilt_deg=place_tilt, pawn_lean_after_release_deg=round(lean_deg, 1), pawn_base_height_mm=round(float(p_hold1[2] - L.board_top) * 1000, 2), robot_bodies_touching_pawn=touch,
            pawn_end_lean_deg=round(float(w.tilt_deg(name)), 1),
            err_in_jaws_mm=round(pe(marks["pawn_before_open"]), 2), err_after_open_and_0p4s_mm=round(pe(p_hold0), 2), err_after_hold_mm=round(pe(p_hold1), 2), err_after_retreat_mm=round(pe(p_end), 2),
