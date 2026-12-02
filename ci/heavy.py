@@ -57,6 +57,8 @@ def run(a):
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     env = ["env", "MUJOCO_GL=" + os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH=", "PYTHONHASHSEED=0", "SIMTESTS_HEAVY=1"]
+    if os.environ.get("IK_SOLVER"):             # run the whole tier with a chosen IK solver (numba gate, #367); the dibs job would not otherwise see it
+        env.append("IK_SOLVER=" + os.environ["IK_SOLVER"])
     bud = budget()
     jobs = []
     files = sorted(str(p.relative_to(ROOT)) for d in DIRS for p in (ROOT / d).glob("test_*.py"))
