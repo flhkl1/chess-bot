@@ -39,7 +39,7 @@ from ik_chess.belief import BeliefWorld, describe_pair, with_tilt  # noqa: E402
 from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, layout_for  # noqa: E402
 from ik_chess.motion import Skills, radius_at  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
-from ik_chess.scene import STIFF_PAD_CONTACT  # noqa: E402
+from ik_chess.scene import SOFT_JAW_CONTACT, STIFF_PAD_CONTACT  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 RUN_BOARDS = ("team27", "b35", "b45", "b50", "b57")          # matrix_check.BOARDS also has the stock-arm band probes b30, b32 (not played)
@@ -355,7 +355,7 @@ def run_game(a):
         Lt = with_tilt(Lt, rx, ry)
         cfg["tilt_truth_deg"] = dict(about_x=round(float(rx), 3), about_y=round(float(ry), 3))
     cfg["truth_belief"] = describe_pair(Lt, Lb)         # both configs in full, and belief - truth
-    w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu, jaw_contact=(STIFF_PAD_CONTACT if a.jaw_contact == "stiff" else None))
+    w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu, jaw_contact={"default": None, "stiff": STIFF_PAD_CONTACT, "soft": SOFT_JAW_CONTACT}[a.jaw_contact])
     w.reset_arms()
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
     mos = [Skills(wb, k, log=None) for k in range(2)]
@@ -519,7 +519,7 @@ def main(argv=None):
     ap.add_argument("--near-gap", type=float, default=None)
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
-    ap.add_argument("--jaw-contact", default="default", choices=("default", "stiff"), help="pad contact model (#364): default = the soft jaws; stiff = scene.STIFF_PAD_CONTACT (pair it with --mu 0.8); never the default")
+    ap.add_argument("--jaw-contact", default="default", choices=("default", "stiff", "soft"), help="pad contact model (#364): default = the scene default (stiff pads since 2026-12-01); stiff = scene.STIFF_PAD_CONTACT; soft = the old soft jaws (scene.SOFT_JAW_CONTACT), for comparisons")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--max-plies", type=int, default=999)
     ap.add_argument("--out", default="results/scorecard/run")

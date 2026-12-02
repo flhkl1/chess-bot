@@ -7,7 +7,7 @@ LIMITS AND THEIR SOURCES (nothing here is tuned to pass):
  * KICK_BUDGET_MM = 1.7: a released piece must stay inside the re-pick grasp tolerance, (OPEN_EXTRA - 2 x GRIP_MARGIN) / 2 = (9 - 2 x 2.8) / 2 mm, the conservative circle derived by the offset agent (Motion.grasp_tol on branch
    offset-aware, #293 / cb-rix3; the Nov 21 measured tolerance is about -2.8 / +6 mm along the jaw axis). The Nov 21 camera audit's placement errors (4-10 mm, cameras good to about +-4 mm, not split by phase) cannot supply a limit.
  * REGRESSION GUARDS (not physical limits): the maximum measured with STIFF_PAD_CONTACT at friction 0.8 over ALL eight hops of the matrix and seeds 5, 11 and 23 (kick 0.75 mm, a knight at seed 23; compression 0.41 mm; dibs 7723, 7820, 7821), times 1.25.
-The default contact (soft jaws) fails the physical limits today: strict xfail, issue #364. It must flip (XPASS strict) the day the default changes; then remove the xfail.
+Since the user's decision of 2026-12-01 (#364) the DEFAULT world is the stiff pad at friction 0.8 and these limits are tested on it; the old soft jaw (SOFT_JAW_CONTACT) is kept only to show it is outside them. No xfail.
 World construction with the stiff-jaw solimp needs a larger MuJoCo arena because the two robots start inside each other (#369): scene.ARENA_BYTES provides it, no environment variable is set here."""
 import gc
 import sys
@@ -21,7 +21,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.geometry import layout_for  # noqa: E402
 from ik_chess.motion import GRIP_MARGIN, OPEN_EXTRA, Skills  # noqa: E402
-from ik_chess.scene import JAW_CONTACT, STIFF_PAD_CONTACT  # noqa: E402
+from ik_chess import scene  # noqa: E402
+from ik_chess.scene import JAW_CONTACT, SOFT_JAW_CONTACT, STIFF_PAD_CONTACT  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 PAD_COMPRESSION_MAX_MM = 1.0
@@ -76,22 +77,22 @@ def run_hop(kind_piece, frm, to, mu, contact, monkeypatch):
 def test_jaw_contact_is_a_per_world_value(monkeypatch):
     """The pad contact parameters live in the world (like jaw_mu), never in module state: two worlds built in one process keep their own."""
     L = layout_for(0.057, "long", two_robots=False, border=0.025, piece_set="polyhaven_staunton")
-    a = SimWorld(L, seed=1, arm="long", jaw_contact=STIFF_PAD_CONTACT)
+    a = SimWorld(L, seed=1, arm="long", jaw_contact=SOFT_JAW_CONTACT)
     b = SimWorld(L, seed=1, arm="long")
     def jaw_geoms(w):
         return [g for g in range(w.m.ngeom) if w.m.body(int(w.m.geom_bodyid[g])).name.endswith(("moving_jaw_so101_v1", "gripper")) and w.m.geom_priority[g] == 1 and w.m.geom_condim[g] == 6]
     ga, gb = jaw_geoms(a), jaw_geoms(b)
     assert ga and gb
-    assert all(np.allclose(a.m.geom_solimp[g], STIFF_PAD_CONTACT["solimp"]) for g in ga)
+    assert not any(np.allclose(a.m.geom_solimp[g], STIFF_PAD_CONTACT["solimp"]) for g in ga)          # the soft world keeps MuJoCo's own solimp
+    assert all(np.allclose(b.m.geom_solimp[g], STIFF_PAD_CONTACT["solimp"]) for g in gb)              # the default world is stiff
     assert all(np.allclose(b.m.geom_solref[g], JAW_CONTACT["solref"]) for g in gb)
-    assert not any(np.allclose(b.m.geom_solimp[g], STIFF_PAD_CONTACT["solimp"]) for g in gb)       # the second world did not inherit the first one's
 
 
 @pytest.fixture(scope="module")
 def stiff_results():
     mp = pytest.MonkeyPatch()
     try:
-        return {(k, f): run_hop(p, f, t, 0.8, STIFF_PAD_CONTACT, mp) for k, p, f, t in HOPS}
+        return {(k, f): run_hop(p, f, t, None, None, mp) for k, p, f, t in HOPS}          # no arguments: the DEFAULT world (stiff pads, friction 0.8)
     finally:
         mp.undo()
 
@@ -110,8 +111,15 @@ def test_stiff_pads_regression_guard(stiff_results, kind, frm):
     assert r["kick_mm"] <= GUARD_KICK_MM and r["compression_mm"] <= GUARD_COMPRESSION_MM, r
 
 
-@pytest.mark.parametrize("mu", [0.3, 0.8])
-@pytest.mark.xfail(strict=True, reason="#364: the default soft jaw contact sinks 5-7 mm into a pawn and kicks it 3-5 mm on release")
-def test_default_jaw_contact_meets_the_physical_limits(mu, monkeypatch):
-    r = run_hop(chess.PAWN, "e2", "e4", mu, None, monkeypatch)
-    assert r["compression_mm"] <= PAD_COMPRESSION_MAX_MM and r["kick_mm"] <= KICK_BUDGET_MM, r
+def test_the_default_is_the_stiff_pad_at_friction_08():
+    """The user's decision of 2026-12-01 (#364): stiff pads with the rubber-band friction. A world built with no arguments carries both."""
+    assert scene.jaw_mu() == 0.8
+    L = layout_for(0.057, "long", two_robots=False, border=0.025, piece_set="polyhaven_staunton")
+    w = SimWorld(L, seed=1, arm="long")
+    assert w.jaw_mu == 0.8 and w.jaw_contact == STIFF_PAD_CONTACT
+
+
+def test_the_old_soft_jaw_is_outside_the_physical_limits(monkeypatch):
+    """Why the default changed: the old soft jaw (SOFT_JAW_CONTACT, kept only for comparisons) sinks a pawn more than a rubber band is thick."""
+    r = run_hop(chess.PAWN, "e2", "e4", 0.8, SOFT_JAW_CONTACT, monkeypatch)
+    assert r["compression_mm"] > PAD_COMPRESSION_MAX_MM, r

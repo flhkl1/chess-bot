@@ -30,17 +30,22 @@ ARENA_BYTES = 128 * 2**20
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
 BOARD_CONTACT = dict(solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.0005, 0.5, 2.0])
-# Jaw (pad) contact parameters. DEFAULT = what main has always used (solref 0.01 s, solimp left at MuJoCo's 0.9/0.95/0.001). IK_JAW_SOLREF="a,b" and IK_JAW_SOLIMP="d0,dw,width,mid,pow" are DIAGNOSTIC overrides for
-# the contact-model study (#364); IK_GRIP_FORCERANGE (N.m) overrides the gripper actuator's squeeze ceiling. Unset = no change.
+# Jaw (pad) contact parameters (#364, user decision 2026-12-01: "realistic stiff pads with the rubber-band friction 0.8, keeping today's grip heights").
+# STIFF_PAD_CONTACT (the DEFAULT): the board's solimp on the jaw pads, solref unchanged. The pads are rubber bands on rigid jaws, so a pad cannot compress by more than the band is thick (about 1 mm, size-33 office band, pending the user's caliper);
+# the old soft jaw sank 5-7 mm into a squeezed pawn and kicked it 2-5 mm when the jaws opened. With this contact at pad friction 0.8 the penetration is 0.3-0.4 mm and the kick under 0.45 mm (seed 5; max 0.75 mm over three seeds).
+# It is only valid WITH a pad friction near 0.8: at 0.3 it loses pawns and pivots kings 8-12 deg in the grip (see JAW_MU_DEFAULT).
+STIFF_PAD_CONTACT = dict(solref=[0.01, 1.0], solimp=list(BOARD_CONTACT["solimp"]))
+# SOFT_JAW_CONTACT: the old jaw (solref 0.01 s, solimp left at MuJoCo's 0.9/0.95/0.001), kept for comparisons only: SimWorld(..., jaw_contact=SOFT_JAW_CONTACT). Nothing selects it by default.
+SOFT_JAW_CONTACT = dict(solref=[0.01, 1.0], solimp=None)
+
+
 def _envf(name, n):
     v = os.environ.get(name)
     return None if not v else [float(x) for x in v.split(",")][:n]
 
 
-JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or [0.01, 1.0], solimp=_envf("IK_JAW_SOLIMP", 5))
-# CANDIDATE (#364, NOT the default; nothing selects it unless a world is built with jaw_contact=STIFF_PAD_CONTACT): the board's solimp on the jaw pads, solref unchanged. At pad friction 0.8 it keeps the pad compression at 0.3-0.4 mm
-# (the soft default sinks 5-7 mm into a pawn) and cut the release kick from 1-5 mm to under 0.45 mm over eight hops; at friction 0.3 it LOSES pawns, so it belongs with a measured pad friction near 0.8 (user decision, JAW_MU).
-STIFF_PAD_CONTACT = dict(solref=[0.01, 1.0], solimp=BOARD_CONTACT["solimp"])
+# IK_JAW_SOLREF="a,b" and IK_JAW_SOLIMP="d0,dw,width,mid,pow" are DIAGNOSTIC overrides of the default (the contact-model study); IK_GRIP_FORCERANGE (N.m) overrides the gripper actuator's squeeze ceiling. Unset = STIFF_PAD_CONTACT.
+JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or list(STIFF_PAD_CONTACT["solref"]), solimp=_envf("IK_JAW_SOLIMP", 5) or list(STIFF_PAD_CONTACT["solimp"]))
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
@@ -212,7 +217,8 @@ def grip_n():
 
 
 GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
-JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
+JAW_MU_DEFAULT = "0.8"        # the real pads are rubber bands (about 0.8); the user's decision 2026-12-01 (#364), paired with STIFF_PAD_CONTACT. Was 0.3 (bare printed pad, FINGERTIPS.md, assumed), and 2.2 before that.
+#                               Do not set 0.3 with the stiff pads: they lose pawns and pivot kings 8-12 deg in the grip (the old soft jaw held pawns at 0.3 only by sinking 4 mm per side around them).
 
 
 SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
