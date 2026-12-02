@@ -666,5 +666,13 @@
  "ik_chess/tests/test_retreat_keeps_released_piece.py": {
   "mem": "1.2G",
   "est": "10m"
+ },
+ "ik_chess/tests/test_placement_shared.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_player_placement_retry.py": {
+  "mem": "3G",
+  "est": "15m"
  }
 }
