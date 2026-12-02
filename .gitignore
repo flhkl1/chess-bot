@@ -55,3 +55,7 @@ results/pieces/backbones/feh_local/
 
 # lerobot-train runs (ACT grasp checkpoints, src/policy/act_grasp/train_act.sh)
 outputs/
+
+# numba's on-disk compile cache (ik_chess/ik_chess/ik_numba.py, cache=True); it normally sits in __pycache__/ which is ignored too
+*.nbi
+*.nbc
