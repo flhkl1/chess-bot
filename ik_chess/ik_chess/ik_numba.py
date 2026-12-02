@@ -17,9 +17,8 @@ except ImportError as e:                               # loud, never a silent fa
     raise ImportError("IK_SOLVER=numba needs numba, which is not installed in this interpreter. Install it into the venv you run with: "
                       "uv pip install --python <venv>/bin/python numba==0.68.1   (or unset IK_SOLVER=numba to use the numeric solver)") from e
 
-from . import arm as _arm
-
 NUMBA_VERSION_PINNED = "0.68.1"
+_arm = None            # ik_chess.arm, imported on first use: arm.py imports this module at its end when IK_SOLVER=numba, so importing it here would be circular
 
 
 @njit(cache=True, fastmath=False)
@@ -181,6 +180,10 @@ def check_fk(kin, qs, consts=None, tol=1e-9):
 
 def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
     """Drop-in for `Kin.solve` -> (q5, pos_err_m, tilt_err_deg, yaw_err_rad)."""
+    global _arm
+    if _arm is None:
+        from . import arm as _a
+        _arm = _a
     c = kin_constants(self)
     q, e, te, h = _solve(np.asarray(p, float), float(yaw_j), float(tilt_deg), np.asarray(q0, float), int(iters), float(tol), _arm.LO, _arm.HI, c[6], c[1], c[2], c[3], c[4], c[5])
     return q, float(e), float(te), float(h)

@@ -149,6 +149,11 @@ def test_import_fails_loudly_without_numba_and_the_env_switch_installs_the_solve
     code = "import sys; sys.modules['numba'] = None; sys.path.insert(0, %r); from ik_chess import ik_numba" % str(ROOT / "ik_chess")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert r.returncode != 0 and "uv pip install" in r.stderr and "numba==" in r.stderr, r.stderr[-400:]
+    # found by the heavy-tier gate with IK_SOLVER=numba in the environment: importing ik_numba BEFORE arm was a circular import (arm.py imports ik_numba at its end)
+    code = "import sys; sys.path.insert(0, %r); from ik_chess import ik_numba; from ik_chess import arm; print(arm.Kin.solve.__module__)" % str(ROOT / "ik_chess")
+    for env in ({**os.environ, "IK_SOLVER": "numba"}, {k: v for k, v in os.environ.items() if k != "IK_SOLVER"}):
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stderr[-500:]
     code = "import sys; sys.path.insert(0, %r); from ik_chess import arm; print(arm.Kin.solve.__module__, hasattr(arm.Kin, 'solve_numeric'))" % str(ROOT / "ik_chess")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "IK_SOLVER": "numba"})
     assert r.returncode == 0 and r.stdout.split() == ["ik_chess.ik_numba", "True"], (r.stdout, r.stderr[-400:])
