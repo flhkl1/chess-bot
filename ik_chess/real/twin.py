@@ -601,42 +601,28 @@ class Twin:
         return self._finish("jog", t0)
 
 
-PLACE_TOL_MM = 3.0               # a plan whose piece ends more than this far from the square centre (measured on the twin after the release) is re-planned with another put-down heading
-PLACE_TRIES = 4                  # at most this many other headings, each a full re-plan; the best (smallest error) plan is kept
+from ik_chess.placement import PLACE_TOL_MM, PLACE_TRIES, replan_for_placement      # #373: the same logic as the simulator Player's `play_placed`
 
 
 def _retry_for_placement(tw, plan, board, mv, q_start, offsets, clock):
-    """#322: the twin EXECUTES the plan, so the distance of the moved piece from its square centre after the release is known (MoveResult.err_mm). It depends on the put-down heading in a way no geometry predicts
-    (e7e5, extended arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg, where opening the jaws shifts the piece 3.9 mm along the jaw axis). When it exceeds PLACE_TOL_MM, plan again with the
-    heading that landed too far excluded (deterministic: the next-best heading by the planner's own ranking), up to PLACE_TRIES times, and keep the plan with the smallest error; stop at the first within the
-    tolerance. The planner's margins are untouched: every retry is a full plan under the same rules. The twin ends in the state of the plan returned."""
+    """#322: the twin EXECUTES the plan, so the distance of the moved piece from its square centre after the release is known (MoveResult.err_mm). It depends on the put-down heading in a way no geometry
+    predicts (e7e5, extended arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg). The logic is `ik_chess.placement.replan_for_placement`, shared with the simulator Player (#373); here every
+    attempt is a full `_plan_move_impl`. Castles are not retried. The twin ends in the state of the plan returned."""
     res = getattr(plan, "result", None)
-    err = float("nan") if res is None else float(res.err_mm)
-    kind = getattr(res, "kind", "")
-    if not plan.ok or not np.isfinite(err) or err <= PLACE_TOL_MM or kind in ("castle",):
+    if getattr(res, "kind", "") in ("castle",):
         return plan
-    best, best_err, ck_best = plan, err, tw.player.checkpoint()
-    tried, avoid = [dict(yaw_deg=(tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg"), err_mm=round(err, 2))], []
-    try:
-        for _ in range(PLACE_TRIES):
-            y = (tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg")
-            if y is None:
-                break
-            avoid.append(float(np.deg2rad(y)))
-            tw.mo.avoid_place_yaws = tuple(avoid)
-            p = tw._plan_move_impl(board, mv, q_start, offsets, clock)
-            e = float("nan") if getattr(p, "result", None) is None else float(p.result.err_mm)
-            tried.append(dict(yaw_deg=(tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg"), err_mm=None if not np.isfinite(e) else round(e, 2), ok=bool(p.ok)))
-            if p.ok and np.isfinite(e) and e < best_err:
-                best, best_err, ck_best = p, e, tw.player.checkpoint()
-            if best_err <= PLACE_TOL_MM:
-                break
-    finally:
-        tw.mo.avoid_place_yaws = ()
-    tw.player.restore(ck_best)
-    c = dict(best.clearance or {})
-    c["placement_tries"] = tried
-    best.clearance = c
+    yaw = lambda: (tw.mo.place_log[-1:] or [{}])[-1].get("yaw_deg")
+
+    def set_avoid(a):
+        tw.mo.avoid_place_yaws = a
+    best, tried = replan_for_placement(
+        plan, lambda: tw._plan_move_impl(board, mv, q_start, offsets, clock),
+        lambda p: float("nan") if getattr(p, "result", None) is None else float(p.result.err_mm), lambda p: bool(p.ok), yaw, set_avoid, tw.player.checkpoint, tw.player.restore,
+        tol=PLACE_TOL_MM, tries=PLACE_TRIES)
+    if tried is not None:
+        c = dict(best.clearance or {})
+        c["placement_tries"] = tried
+        best.clearance = c
     return best
 
 
