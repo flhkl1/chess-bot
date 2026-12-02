@@ -20,10 +20,19 @@ HOLD = float(sys.argv[7]) if len(sys.argv) > 7 else 1.0
 DX = -0.170
 if FINAL:
     R.apply_final(R.J)
+B0MM = float(os.environ.get("RD_B0MM", "0"))          # a board of this square size (mm) in board 0's spot (57 = the likely purchase)
+if B0MM:
+    for b_ in R.J["boards"]:
+        if (b_["row"], b_["index"]) == (1, 0):
+            hw = 4 * B0MM + b_["border_mm"]; b_.update(square_mm=B0MM, y_far=round(b_["y_near"] - 2 * hw, 1), x_left=b_["centre_x"] - hw, x_right=b_["centre_x"] + hw)
 L, bd = R.rb.build(R.J, bi)
 if DY:
     x, y, th = L.robots[0]; L = L.with_(robots=((x, y + (DY if bd["row"] == 1 else -DY), th),))
-w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+_wkw = {}
+if os.environ.get("RD_STIFF") == "1":          # #364: the jaw-pad contact the user chose (stiff pads, rubber-band friction 0.8); needs scene.STIFF_PAD_CONTACT (PR #368)
+    from ik_chess import scene as _scene
+    _wkw = dict(jaw_mu=0.8, jaw_contact=_scene.STIFF_PAD_CONTACT)
+w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0, **_wkw)
 b = chess.Board(None); b.set_piece_at(chess.parse_square(PRE), chess.Piece(chess.PAWN, chess.WHITE))
 w.setup(b); w.reset_arms(); w.set_rail(0, DX)
 mo = Skills(w, 0, log=None); mo.station_dx = DX; mo.clear_search = True
@@ -59,7 +68,12 @@ def hook(srv):
 
 # --- traced hop
 fresh()
+GHB = float(os.environ.get("RD_GHBIAS", "0")) / 1000.0          # lower-grasp variant (mm, negative = lower), applied when the put-down square is farther than RD_FAR mm from the pan axis
+FAR = float(os.environ.get("RD_FAR", "450"))
+d_to = float(np.linalg.norm(tgt - np.asarray(w.kins[0].pan_xy)) * 1000)
+mo.gh_bias = GHB if (GHB and d_to > FAR) else 0.0
 mo.pick(name, np.asarray(w.pos(name)[:2], float))
+grasp_tilt = float(mo.grasp_plan["tilt"]) if getattr(mo, "grasp_plan", None) and "tilt" in mo.grasp_plan else None
 _open = mo._open
 state = {"opened": False}
 
@@ -86,6 +100,9 @@ p_hold0 = np.array(w.pos(name), float)
 mo.srv.wait(HOLD)                                # arm held still, retreat suppressed
 marks["hold_end"] = float(d.time)
 p_hold1 = np.array(w.pos(name), float)
+lean_deg = float(w.tilt_deg(name))               # the released pawn's lean after the hold, before the retreat
+touch = sorted({m.body(int(m.geom_bodyid[g])).name for i in range(d.ncon) for g in (int(d.contact[i].geom1), int(d.contact[i].geom2)) if g in ag and (int(d.contact[i].geom1) in pg or int(d.contact[i].geom2) in pg)})
+place_tilt = float(mo.tilt_used[-1]) if mo.tilt_used else None
 mo.go_home()                                     # the retreat runs now
 mo.srv.wait(0.3)
 marks["home_end"] = float(d.time)
@@ -99,7 +116,9 @@ dsp = lambda a, b_: round(float(np.linalg.norm(a[:2] - b_[:2]) * 1000), 2)
 # jaw opened (first tick the jaw angle stops rising after the open started)
 i_o0 = ix(t_o); i_p = ix(t_p); i_h = ix(t_h)
 open_series = [(round(float(T[i] - t_o), 3), dsp(P[i], marks["pawn_before_open"]), round(float(G[i]), 3), int(NC[i]), round(float(PEN[i]), 3), round(float(F[i]), 3)) for i in range(i_o0, min(i_o0 + 40, i_p), 2)]
-res = dict(board=bi, frm=FROM, to=TO, dy_mm=DY * 1000, final=FINAL, noslip=os.environ.get("IK_NOSLIP", "0"), hold_s=HOLD,
+res = dict(board=bi, frm=FROM, to=TO, dy_mm=DY * 1000, final=FINAL, b0mm=B0MM or None, stiff=os.environ.get("RD_STIFF") == "1", gh_bias_mm=round(mo.gh_bias * 1000, 1), d_to_mm=round(d_to), noslip=os.environ.get("IK_NOSLIP", "0"), hold_s=HOLD,
+           grasp_tilt_deg=grasp_tilt, place_tilt_deg=place_tilt, pawn_lean_after_release_deg=round(lean_deg, 1), pawn_base_height_mm=round(float(p_hold1[2] - L.board_top) * 1000, 2), robot_bodies_touching_pawn=touch,
+           pawn_end_lean_deg=round(float(w.tilt_deg(name)), 1),
            err_in_jaws_mm=round(pe(marks["pawn_before_open"]), 2), err_after_open_and_0p4s_mm=round(pe(p_hold0), 2), err_after_hold_mm=round(pe(p_hold1), 2), err_after_retreat_mm=round(pe(p_end), 2),
            moved_during_open_mm=dsp(p_hold0, marks["pawn_before_open"]), moved_during_hold_mm=dsp(p_hold1, p_hold0), moved_during_retreat_mm=dsp(p_end, p_hold1),
            jaw_q_before_open=round(marks["jaw_before_open"], 3), open_rate_rad_s=marks["open_rate_rad_s"], jaw_q_after_open=round(float(G[i_p - 1]), 3),
