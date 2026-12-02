@@ -674,5 +674,9 @@
  "ik_chess/tests/test_player_placement_retry.py": {
   "mem": "3G",
   "est": "15m"
+ },
+ "tests/test_collect_all_tiers.py": {
+  "mem": "1100M",
+  "est": "1m"
  }
 }
