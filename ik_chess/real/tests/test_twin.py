@@ -66,3 +66,130 @@ def test_wrist_roll_ceiling_reaches_planner_and_safety(housed):
     from ik_chess import arm as _arm
     assert housed.jhi[4] <= np.radians(57.0) + 1e-9           # the safety limits (Session builds Limits from jlo/jhi)
     assert _arm.HI[4] < np.radians(57.0)                      # the planner's IK clip
+
+
+# ---- cb-rix3: Nov 21's refiner bug (17:20): every grasp was planned at the square centre ---------------------------------------
+from ik_chess import arm as _A  # noqa: E402
+_PRISTINE = (_A.HOME_Q.copy(), _A.LO.copy(), _A.HI.copy())      # the planner's module-level limits before any Twin of this module was built
+
+
+def _build_twin():
+    """A Twin built from the PRISTINE planner globals: Twin() narrows ik_chess.arm.LO/HI in place and the conftest restores them per MODULE only, so a twin built after another one in the same process planned differently (offset +2 mm: passes alone, press-range refusal after other tests; bisect 2026-11-25, issue filed)."""
+    _A.HOME_Q[:], _A.LO[:], _A.HI[:] = _PRISTINE
+    cfg = Config(arm="extended")
+    bm = make_model("black", cx=0.0, cy=242.4, yaw_files=180.0, z=0.0235 * 1000)
+    return Twin(cfg, bm)
+
+
+@pytest.fixture()
+def fresh_twin():
+    """A Twin built for ONE test, from the pristine planner globals (isolation: the offset grasp cases are marginal physics)."""
+    return _build_twin()
+
+
+def test_a_plan_does_not_depend_on_the_plans_before_it_on_the_same_twin(fresh_twin):
+    """#330: the +2 mm e7 plan after another plan, and after a FAILED plan (the tight pair), equals the plan on a fresh twin: same outcome and the same joint stream under numpy's default allclose."""
+    other, failed = _build_twin(), _build_twin()
+    b = chess.Board()
+    b.push_uci("e2e4")
+    mv = chess.Move.from_uci("e7e5")
+    plus2 = lambda t: {"e7": t.L.square_xy("e7") + np.array([0.002, 0.0])}
+    tight = lambda t: {"e7": t.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": t.L.square_xy("d7") + np.array([0.003, 0.002])}
+    other.plan_move(b, mv, other.ready_q(), None)                       # another plan first
+    failed.plan_move(b, mv, failed.ready_q(), tight(failed))            # a plan that fails first
+    ref = fresh_twin.plan_move(b, mv, fresh_twin.ready_q(), plus2(fresh_twin))
+    for t in (other, failed):
+        p = t.plan_move(b, mv, t.ready_q(), plus2(t))
+        assert (p.ok, p.why) == (ref.ok, ref.why) and p.traj.shape == ref.traj.shape and np.allclose(p.traj, ref.traj)
+
+
+def test_the_refiner_returns_xy_and_a_score_not_the_bare_xy(twin):
+    """The planner unpacks `est, score = refiner(...)`. The twin returned just the xy until 17:20 on Nov 21, so est = x and score = y: a '238 mm shift' the planner rejected and EVERY grasp was planned at the
+    square centre (the 16:51 pawn, 6 mm off centre, could not be planned)."""
+    c = twin.L.square_xy("e7")
+    twin._offsets = {"e7": c + np.array([0.004, -0.003])}
+    est, score = twin._refiner(None, "p", c)
+    assert score == 1.0 and np.allclose(est, c + [0.004, -0.003])
+    est, score = twin._refiner(None, "p", twin.L.square_xy("a7"))
+    assert score == 0.0 and np.allclose(est, twin.L.square_xy("a7"))
+    twin._offsets = {}
+
+
+@pytest.mark.parametrize("shift_mm", [
+    pytest.param({"e7": (4.5, -2.0), "d7": (3.0, 2.0)}, marks=pytest.mark.xfail(strict=True, reason="#336: two adjacent pawns 3-5 mm closer than nominal leave no safe grasp (best clearance 0.5 mm); the relaxed-tier grasp misses and the retry pushes the pawn 16 mm instead of an announced adjust of the blocker or a refusal before contact")),
+    {"e7": (2.0, 0.0)}, {"e7": (0.0, -3.0)}])
+def test_measured_offsets_put_every_piece_where_it_stands_and_the_grasp_aims_there(fresh_twin, shift_mm):
+    twin = fresh_twin
+    """Every piece with a measured offset stands there in the twin (so the neighbour clearance sees where it really is), and the pick refines onto the measured centre (cb-rix3)."""
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {sq: twin.L.square_xy(sq) + np.array(d) * 1e-3 for sq, d in shift_mm.items()}
+    twin._offsets = dict(off)
+    twin._begin(twin.ready_q(), b)
+    for sq, xy in off.items():
+        n = twin.player.sq2name[sq]
+        assert np.allclose(twin.w.pos(n)[:2], xy, atol=1e-6), sq
+    lines = []
+    old_log, twin.mo.log = twin.mo.log, (lambda *a: lines.append(" ".join(str(x) for x in a)))
+    try:
+        plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    finally:
+        twin.mo.log = old_log
+    assert plan.ok, plan.why
+    assert not any("the slide would meet a neighbour" in x for x in lines), "the grasp heading's fixed-pad slide was refused (the pad stays ~6 mm off the piece and the jaw closes on a pushed piece or on nothing)"
+    look = [r for r in twin.mo.refine_log if np.allclose(r["est"], off["e7"], atol=1e-6)]
+    assert look and look[0]["score"] == 1.0, "the grasp was not aimed at the measured centre"
+
+
+def test_a_pick_that_cannot_apply_the_refined_centre_never_descends_at_the_unrefined_one(fresh_twin):
+    twin = fresh_twin
+    """cb-rix3, the silent fallback (debug job 6156): the planner aims at the square centre (the aim is forced back to the centre here, as when the cameras gave no prior), the wrist look says the
+    pawn is 2 mm toward f7, the shifted column is refused because its fixed-pad slide would meet the neighbour, the re-planned heading (yaw 220) cannot be bridged from the hover, and the pick used to
+    descend at the UNREFINED centre because the shift was 'only' under 5 mm: the jaw closed beside the pawn, pushed it, never held it, and the move ended 'verify_target: target e5 not occupied'.
+    A shift over the grasp tolerance (derived: (open_extra - 2 x stand-off) / 2 = 1.7 mm) must end either in a successful pick from a re-plan on the measured centre, or in a refusal that says why."""
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {"e7": twin.L.square_xy("e7") + np.array([0.002, 0.0])}
+    real_begin = twin._begin
+
+    def begin_aiming_at_the_centre(*a, **k):
+        real_begin(*a, **k)
+        twin.player.estimate = lambda name, sq: twin.L.square_xy(sq)          # the cameras' prior is not used for the aim, only the hover look sees the offset
+    twin._begin = begin_aiming_at_the_centre
+    try:
+        plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    finally:
+        twin._begin = real_begin
+        twin.player.__dict__.pop("estimate", None)
+    assert plan.ok or "refined centre" in plan.why, f"descended at the unrefined centre: {plan.why}"
+
+
+def test_a_missed_grasp_does_not_retry_and_push_the_piece_again(fresh_twin):
+    """#336 (a): the tight-pair case misses at the first close (the jaw pushes the pawn 3.4 mm); the planner then retried from a STALE measurement (the twin's refiner returns the camera's
+    original position), re-slid onto the pushed pawn and moved it 16.4 mm in total. An offline plan cannot retry on a world it changed: a miss ends the plan (the real Session re-looks and
+    re-plans after an abort). Contact budget: the mover ends within 5 mm of where it stood."""
+    twin = fresh_twin
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {"e7": twin.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": twin.L.square_xy("d7") + np.array([0.003, 0.002])}
+    plan = twin.plan_move(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    name = twin.player.sq2name.get("e7") or twin.player.sq2name.get("e5")
+    start = off["e7"]
+    if plan.ok:
+        return                                        # grasped and moved: nothing was pushed twice
+    moved = float(np.linalg.norm(twin.w.pos(name)[:2] - start)) * 1000
+    assert moved <= 5.0, f"the planner touched the pawn again after a miss: it ended {moved:.1f} mm from where it stood ({plan.why})"
+
+
+@pytest.mark.xfail(strict=True, reason="#336 (b): in this geometry NO single re-centre of the pair plans in the twin (job 6859: the mover and the neighbour both end 'jaw closed on nothing', the same marginal grasp), so the right outcome today is a refusal before contact; this turns green when the adjust path finds a solution (e.g. a two-step adjust or a lower-clearance-risk heading)")
+def test_the_tight_pair_is_planned_by_adjusting_a_neighbour_first(fresh_twin):
+    """#336 (b), the user's rule (FIDE 4.2.1: only on the robot's own move, announced): when the pawns on e7 and d7 stand too close for a safe grasp, the planner finds ONE announced re-centre
+    (of the mover or a measured neighbour) after which the move plans, or refuses before any contact (no adjust helps)."""
+    twin = fresh_twin
+    b = chess.Board()
+    b.push_uci("e2e4")
+    off = {"e7": twin.L.square_xy("e7") + np.array([0.0045, -0.002]), "d7": twin.L.square_xy("d7") + np.array([0.003, 0.002])}
+    adj, plan, sq = twin.plan_adjust_first(b, chess.Move.from_uci("e7e5"), twin.ready_q(), off)
+    if adj is None:
+        pytest.fail(f"no single adjust makes the tight pair plannable (last move plan: {None if plan is None else plan.why}): the caller must refuse before contact, but this case is expected to be solvable")
+    assert adj.ok and adj.name == f"re-centre {sq}" and plan.ok
