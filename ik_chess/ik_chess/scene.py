@@ -14,7 +14,7 @@ import mujoco
 import numpy as np
 
 from . import pieces as P
-from .geometry import DEFAULT, PIECE_SETS, Layout, PIECE_NAMES
+from .geometry import DEFAULT, PIECE_SETS, Layout, PIECE_NAMES, _rot2
 
 ASSETS = Path(__file__).resolve().parent / "assets" / "so101"
 ARM_JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
@@ -337,8 +337,39 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.add_material(name="m_light", rgba=st["light"])
     spec.add_material(name="m_dark", rgba=st["dark"])
     bb = W.add_body(name="board", pos=[L.center[0], L.center[1], 0], quat=_quat_z(np.deg2rad(L.yaw_deg)))
-    bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, L.board_thick / 2],
-                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
+    S = L.surface
+    hmin = 0.0
+    if S is not None and not S.is_flat:
+        assert L.border_lip == 0, "a measured surface board has a flush border"
+        # Tiles, not an hfield: a convex piece mesh resting on an hfield tipped (measured: 3-5 deg at a 0.5 deg slope), while boxes are exact.
+        # Each tile is a box whose top face is tangent to the surface at its centre; neighbouring tiles overlap by 2 %, the step between two
+        # tangent planes is second order (< 0.05 mm at 2 mm tile pitch... see tests/test_surface_scene.py for the measured seat error).
+        nsub = 4                                          # tiles per square side
+        lim = 4 * L.square
+        pitch = 2 * lim / (8 * nsub)
+        gr = (np.arange(8 * nsub) + 0.5) * pitch - lim
+        th = 0.006
+        hs = []
+        for iu, uu in enumerate(gr):
+            for iv, vv in enumerate(gr):
+                lc = np.array([uu, vv])
+                wc = np.asarray(S.center) + _rot2(L.yaw_deg) @ lc
+                z = float(S.height(wc))
+                nl = _rot2(-L.yaw_deg) @ np.asarray(S.normal(wc))[:2]
+                nn = np.array([nl[0], nl[1], np.sqrt(max(1 - nl @ nl, 0.0))])
+                ax = np.cross([0, 0, 1.0], nn)
+                q = [1.0, 0.0, 0.0, 0.0]
+                if np.linalg.norm(ax) > 1e-12:
+                    ang = np.arcsin(np.linalg.norm(ax)); ax = ax / np.linalg.norm(ax)
+                    q = [float(np.cos(ang / 2)), *[float(v) for v in ax * np.sin(ang / 2)]]
+                ctr = np.array([uu, vv, z]) - nn * th
+                hs.append(z)
+                bb.add_geom(name=f"surf_{iu}_{iv}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[pitch * 0.51, pitch * 0.51, th], pos=ctr, quat=q,
+                            material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)      # the slab's contact parameters (#239 / #253): the tiles are the playing surface on a warped board
+        hmin = float(min(hs)) - L.board_thick
+    top_slab = L.board_thick + min(hmin, 0.0) - (0.0005 if hmin else 0.0) - (0.006 if hmin else 0.0)
+    bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, top_slab / 2],
+                pos=[0, 0, top_slab / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     if L.border_lip > 0 and L.border > 0:        # raised border: four strips around the playing area (collide with jaws/arm)
         lip, bd, hp = L.border_lip, L.border, 4 * L.square
         for nm, sz, ps in (("l", [bd / 2, half, lip / 2], [-(hp + bd / 2), 0, L.board_thick + lip / 2]),
@@ -351,10 +382,21 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
         for row in range(8):
             f, r = 7 - col, 7 - row
             light = (f + r) % 2 == 1
-            bb.add_geom(name=f"sq_{'abcdefgh'[f]}{r+1}", type=mujoco.mjtGeom.mjGEOM_BOX,
+            sqn = f"{'abcdefgh'[f]}{r+1}"
+            kw = {}
+            zc = L.board_thick
+            if S is not None and not S.is_flat:          # the painted square follows the surface (centre height, local normal)
+                zc = float(S.height(L.square_xy(sqn)))
+                nl = _rot2(-L.yaw_deg) @ np.asarray(S.normal(L.square_xy(sqn)))[:2]
+                nn = np.array([nl[0], nl[1], np.sqrt(max(1 - nl @ nl, 0.0))])
+                ax = np.cross([0, 0, 1.0], nn)
+                if np.linalg.norm(ax) > 1e-9:
+                    ang = np.arcsin(np.linalg.norm(ax)); ax = ax / np.linalg.norm(ax)
+                    kw["quat"] = [float(np.cos(ang / 2)), *[float(v) for v in ax * np.sin(ang / 2)]]
+            bb.add_geom(name=f"sq_{sqn}", type=mujoco.mjtGeom.mjGEOM_BOX,
                         size=[L.square / 2, L.square / 2, 0.0003],
-                        pos=[(col - 3.5) * L.square, (row - 3.5) * L.square, L.board_thick + 0.0003],
-                        material="m_light" if light else "m_dark", contype=0, conaffinity=0)
+                        pos=[(col - 3.5) * L.square, (row - 3.5) * L.square, zc + 0.0003],
+                        material="m_light" if light else "m_dark", contype=0, conaffinity=0, **kw)
     # ---- graveyard trays -----------------------------------------------------------------------
     spec.add_material(name="m_tray", rgba=[0.25, 0.30, 0.34, 1])
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
