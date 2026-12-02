@@ -223,6 +223,46 @@ Accepted solves differ from the current ones by 1e-3 rad median (TCP 0.10 to 0.2
 
 **Not bit-identical**: 0 calls equal to the last bit (MuJoCo's `mj_kinematics` and a hand-written chain round differently, and the 5x5 solve is not LAPACK), the median difference is 1e-11 rad. But the rail plan is chaotic in 1e-6 rad differences (section 7c), so a numba solver changes plans exactly as the analytic Jacobian did: it is a plan-changing speed-up for the planner's gate, not a drop-in. To make the numba port bit-identical one would have to keep MuJoCo's forward kinematics, which numba cannot call. Adding numba to the project is the user's decision.
 
+## 7f. Solver comparison on main ef285f05 (#307 merged: evaluation budgets), no default changed
+
+Tree: main ef285f05 merged into this branch (bc0866ad); `eval_solvers.py CASE OUT analytic,analytic_stall,cf_seed,cf_fallback,closed`; dibs 8165 (stock), 8166 (capture), 8167 (long), 8168 (rail). `cf_fallback` = the current solver first, closed-form seeding only after a rejected solve (`solver_variants.solve_cf_fallback`). numba is not included (the user has not answered). Capture and long ran on 11-30 12:24 to 12:46, stock and rail on 12-01 after the reboot, on a loaded machine: the wall and solver seconds of stock and rail are NOT reliable, so read the call counts, plan identity, accepted % and clearance first. "Accepted %" = solves accepted by `ik_path`'s test over all solves of the move. Bit-identical = the SHA-256 of the whole commanded stream equals the `fd` run's.
+
+| case / variant | solves | accepted % | min clearance (mm) | plan bit-identical to fd | ticks | ok | solver s (wall s) |
+|---|---|---|---|---|---|---|---|
+| **stock** fd | 2748 | 12.0 | 2.074 | - | 554 | yes | 32.0 (53.1) |
+| analytic | 2748 | 12.0 | 2.074 | no (same to 0.01 mm) | 554 | yes | 33.0 (61.1) |
+| analytic_stall | 2755 | 11.9 | 2.074 | no (different path) | 609 | yes | 6.7 (35.5) |
+| cf_seed | 2727 | 14.4 | 2.042 | no | 554 | yes | 79.0 (105.5) |
+| cf_fallback | 2727 | 14.4 | 2.074 | **yes** | 554 | yes | 114.8 (139.7) |
+| closed | 2730 | 14.0 | 2.042 | no | 552 | yes | 24.7 (41.1) |
+| **long** fd | 8489 | 27.6 | 31.94 | - | 435 | yes | 119.8 (139.9) |
+| analytic | 8489 | 27.6 | 31.94 | no (same to 0.01 mm) | 435 | yes | 84.9 (104.5) |
+| analytic_stall | 7711 | 27.6 | 31.94 | no (same to 0.01 mm) | 435 | yes | 23.7 (44.1) |
+| cf_seed | 6856 | 29.9 | 31.917 | no | 436 | yes | 75.6 (88.6) |
+| cf_fallback | 7689 | 29.6 | 31.94 | **yes** | 435 | yes | 134.3 (147.4) |
+| closed | 6762 | 30.9 | 31.917 | no | 436 | yes | 12.6 (24.9) |
+| **capture** fd | 3196 | 20.9 | 15.984 | - | 783 | yes | 45.6 (103.4) |
+| analytic | 3193 | 21.2 | 15.984 | no (same to 0.01 mm) | 783 | yes | 34.2 (91.8) |
+| analytic_stall | 3198 | 21.1 | 15.984 | no (same to 0.01 mm) | 765 | yes | 8.1 (62.8) |
+| cf_seed | 3360 | 29.0 | 15.984 | no | 752 | yes | 75.3 (122.8) |
+| cf_fallback | 3163 | 24.2 | 15.984 | **yes** | 783 | yes | 122.2 (182.0) |
+| closed | 3363 | 28.7 | 15.984 | no | 752 | yes | 35.1 (81.9) |
+| **rail** fd | 38462 | 55.7 | 10.45 | - | 1221 | yes | 216.6 (397.5) |
+| analytic | 51016 | 53.1 | 6.42 | no (different plan) | 848 | yes | 206.0 (375.7) |
+| analytic_stall | 47035 | 55.9 | 10.91 | no (different plan) | 1238 | yes | 96.4 (215.3) |
+| cf_seed | 42587 | 78.8 | 5.71 | no | 1051 | yes | 76.0 (218.0) |
+| cf_fallback | 36728 | 78.6 | 7.617 | no | 1051 | yes | 125.7 (252.0) |
+| closed | 41650 | 79.5 | 26.382 | no | 588 | **no: IK infeasible for every yaw/tilt** | 7.6 (128.6) |
+
+Replay of the recorded `fd` solves (same inputs through each variant; seconds in the same job as `fd`, whose time is in brackets): long 87 / 27 / 144 / 245 / 29 s against 122 (analytic / analytic_stall / cf_seed / cf_fallback / closed); capture 34 / 8 / 77 / 132 / 40 against 48; stock 40 / 7 / 83 / 126 / 43 against 46; rail 137 / 146 / 283 / 1117 / 141 against 236. The rail `cf_fallback` replay row (zero extra accepts, 1117 s) contradicts its end-to-end run (78.6 % accepted) and is unexplained; I did not trace it, so only its end-to-end row is used. Accepted-only-by-variant / lost in replay: analytic 0 / 0 on stock, long and rail, 11 / 0 on capture; analytic_stall lost 7 (stock), 372 (long), 5 (capture), 114 (rail); cf_seed gained 81, 237, 113, 9141 and lost 0, 8, 0, 1.
+
+**Does #307 change any variant's outcome against the pre-#307 numbers (7c, 7e)?** No, for every variant and case: the `fd` stream digest is the same as before (stock 7f197995, long f0721375, capture ee5c77be, rail d149b9cb), and so are every variant's success, ticks and minimum clearance (analytic rail 1221 to 848 and 6.42 mm; analytic_stall rail 1238 and 10.91 mm; cf_seed 1051 and 5.71 mm; closed fails rail with the same message). What #307 changed is the work: solves of `fd` long 8732 to 8489, rail 44369 to 38462 (stock and capture unchanged), so the solver is asked fewer questions on the two big cases, with the same plans.
+
+Reading:
+* `cf_fallback` leaves every solve accepted today alone and gives a bit-identical plan on stock, long and capture, but it is the slowest variant (it solves twice on every miss, and most misses have no closed-form solution) and on rail it changes the plan (1221 to 1051 ticks, 7.6 mm clearance), because retries that now succeed open different candidates. It does raise the accepted solves on rail from 55.7 % to 78.6 %.
+* `analytic_stall` is the largest saving of solver time (2.2x on rail, 4.8 to 5.6x on the others) but changes plans on stock and rail and loses accepted solves; `analytic` is exact but 1.2 to 1.4x; `closed` fails rail; `cf_seed` changes every plan and lowers rail clearance.
+* Recommendation: change no solver default now. If a speed-up is wanted it should be the compiled port of the same algorithm (numba, 8 to 16x in the replay, 0 acceptance flips, section 7e; the user decides), judged by the full gate with a before/after video, because every plan-changing variant here moves the rail plan; `cf_fallback` is the only variant that keeps three of four plans bit-identical, but it costs time and still moves the rail plan.
+
 ## 8. Literature (each checked against Crossref or the publisher page on 2026-11-29)
 
 * Phillips, Cohen, Chitta, Likhachev, "E-Graphs: Bootstrapping Planning with Experience Graphs", RSS 2012, doi 10.15607/rss.2012.viii.043. Reuse: plan with a graph of earlier paths and repair only where the new problem differs. Our analogue is the fallback (cached path judged by the live checks, else the normal planner).
