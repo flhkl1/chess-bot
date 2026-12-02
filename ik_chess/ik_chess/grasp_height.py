@@ -95,7 +95,27 @@ def choose_all(pset, preferred, pad_extent_mm=4.0, max_slope_deg=8.0, mu=0.3, co
     return out
 
 
-SIM_PAWN_PREF = {"kripner": 0.50, "polyhaven_staunton": 0.41}      # per SET, measured in the sim (a sweep of the pawn grasp height in the determinism and put_down worlds): kripner's pawn (33.9 mm, round head) holds at 12-18 mm and the jaws close on nothing at 21+ mm, where the table (28 mm) and the chooser's band (27.5 mm) put them. Fraction of the pawn's height (polyhaven: grasps at 12 and 14 mm hold, 15 and 17 mm close on nothing: a sharp window: 12.5 mm made the release stick in CI, so 13.9 mm); other sets keep the chooser's own result (polyhaven_staunton: the same 33.9 mm pawn, the chooser gave 25 mm and test_king_e2 failed on it intermittently)
+def _table_path():
+    from pathlib import Path
+    return Path(__file__).resolve().parent / "assets" / "sim_grasp_heights.json"
+
+
+def load_sim_table(path=None):
+    """The MEASURED sim grasp heights (assets/sim_grasp_heights.json, written by `python -m simtest.band_table` from the band sweeps of ik_chess/simtest/band.py): {set: {type: {height_mm, lo_mm, hi_mm, width_mm,
+    slope_flat, flagged, reason, n_yaws}}}. Each height is the centre of the WIDEST contiguous band of TCP heights at which grasp, lift/carry and release succeed in the sim in both directions at every swept yaw.
+    SIM ONLY: the real runner (real.twin) chooses with the team convention from the measured profiles and never reads this file. Read per call (no module state)."""
+    import json
+    p = path or _table_path()
+    return {k: v for k, v in json.load(open(p)).items() if not k.startswith("_")} if p.exists() else {}
+
+
+GENERIC_PAWN_FRAC = 0.41      # sets with no measured table entry: never above this fraction of a pawn's height (the planner's table height is on the HEAD of a real-size pawn: #188). Interim until the profile+pad model replaces it.
+
+
+def table_key(pset, mu):
+    """Section of the measured table for a set at pad friction mu: the default 0.3 is the bare set name, other values 'set@mu0.8'."""
+    pset = "measured" if str(pset).startswith("measured_") else pset          # the team's measured set is registered under a name carrying a hash of its profiles
+    return pset if mu is None or abs(float(mu) - 0.3) < 1e-6 else f"{pset}@mu{float(mu):g}"
 
 
 def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_deg=8.0, collar_m=0.013, max_shift_mm=8.0):
@@ -107,10 +127,13 @@ def sim_overrides(pset, table, kripner="kripner", pad_extent_mm=4.0, max_slope_d
     for t in kr:
         g = table[t] * ps[t]["h"] / kr[t]["h"]
         pref[t] = g - (collar_m if t == "knight" else 0.0)
-    if pset in SIM_PAWN_PREF:          # the table (tuned on pieces scaled up 1.84x) is on the HEAD of this real-size pawn (#188)
-        pref["pawn"] = min(pref["pawn"], SIM_PAWN_PREF[pset] * ps["pawn"]["h"])
+    pref["pawn"] = min(pref["pawn"], GENERIC_PAWN_FRAC * ps["pawn"]["h"])          # the table (tuned on pieces scaled up 1.84x) is on the HEAD of a real-size pawn (#188)
     rep = choose_all(pset, pref, pad_extent_mm, max_slope_deg, convention="sim", prefer_high=())          # PREFER_HIGH (the real king) is a real-piece finding, not for simulated sets
     out = {t: r["height_m"] for t, r in rep.items() if r["ok"] and abs(r["height_m"] - pref[t]) * 1000.0 <= max_shift_mm}
-    if pset in SIM_PAWN_PREF:
-        out.setdefault("pawn", pref["pawn"])          # no trusted flat band: such a pawn must still not fall back to the table height (its head)
+    out.setdefault("pawn", pref["pawn"])          # no trusted flat band: a pawn must still not fall back to the table height (its head)
+    tab = load_sim_table()
+    from .scene import jaw_mu
+    for t, e in {**tab.get(pset, {}), **tab.get(table_key(pset, jaw_mu()), {})}.items():          # MEASURED heights win (band centres from executed grasp, lift and release sweeps); a section for this pad friction overrides the mu 0.3 default
+        if e.get("height_mm") is not None:
+            out[t] = e["height_mm"] / 1000.0
     return out          # a band far from the tuned height is not trusted: that type keeps the table

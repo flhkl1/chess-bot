@@ -54,6 +54,9 @@ tests/test_wrist_cam.py                         # 10
 # the property-harness sample (test_determinism.py moved to the slow tier, resource bound, #365)
 ik_chess/tests/test_property_sample.py          # 67
 ik_chess/tests/test_heavy_report.py             # 2
+ik_chess/tests/test_band_slip.py                # 1
+ik_chess/tests/test_band_table.py               # 2
+ik_chess/tests/test_grasp_band.py               # 3
 ik_chess/tests/test_housing_clearance.py        # 60
 ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, runner log)
 ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)

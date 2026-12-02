@@ -243,6 +243,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_jaw_contact_release.py": {
+  "mem": "1.5G",
+  "est": "15m"
+ },
  "ik_chess/tests/test_jaw_friction.py": {
   "mem": "2.2G",
   "est": "12m"
@@ -650,6 +654,18 @@
  "ik_chess/tests/test_park_everywhere.py": {
   "mem": "2.5G",
   "est": "20m"
+  },
+ "ik_chess/tests/test_band_slip.py": {
+  "mem": "67M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_band_table.py": {
+  "mem": "146M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_grasp_band.py": {
+  "mem": "274M",
+  "est": "1m"
  },
  "ik_chess/tests/test_surface.py": {
   "mem": "300M",
