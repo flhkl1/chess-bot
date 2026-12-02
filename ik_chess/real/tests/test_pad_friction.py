@@ -17,6 +17,7 @@ import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 
 import chess
+import mujoco
 import numpy as np
 import pytest
 
@@ -28,11 +29,12 @@ from real.tests.test_boardlayout import make_model
 BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
 LIFT = 0.04          # m: straight lift after the grasp
+SMOKE_YAW = 0.0     # deg. The fast tier pins ONE pawn yaw: 0 passes all three cases on main (12-yaw sweep, dibs 7517, issue #361: mu 0.3 ejects there; mu 0.5 and 0.8 hold at every yaw). The full 12-yaw sweep is test_pad_friction_yaws.py (slow tier)
 VMAX = 0.25          # m/s: the trapezoid's cruise speed
 
 
-def _lift_after_collar_grasp(mu, accel):
-    """Grasp the e7 pawn at the collar with pads of friction mu, lift the TCP straight up LIFT m at peak acceleration `accel`; returns (pawn rise, TCP rise, pawn tilt deg) in metres / degrees."""
+def _lift_after_collar_grasp(mu, accel, yaw_deg=None):
+    """Grasp the e7 pawn at the collar with pads of friction mu, lift the TCP straight up LIFT m at peak acceleration `accel`; returns (pawn rise, TCP rise, pawn tilt deg) in metres / degrees. yaw_deg: the e7 pawn's start yaw (None: whatever the twin's set-up drew; #361 sweeps it)."""
     cfg = Config(arm="extended", clock=False, setup={"piece_profiles": "piece_profiles.json", "jaw_mu": mu})
     s = Session(cfg, BM, DRY, driver=None, out=lambda *a: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
     tw = s.twin
@@ -41,6 +43,9 @@ def _lift_after_collar_grasp(mu, accel):
     tw._begin(s.q_now(), AFTER_E4)
     mo, w = tw.mo, tw.w
     name = "b_P_3"
+    if yaw_deg is not None:
+        w.put(name, np.asarray(w.pos(name), float)[:2], np.deg2rad(yaw_deg))
+        mujoco.mj_forward(w.m, w.d)
     plan = mo.pick(name, np.asarray(w.L.square_xy("e7"), float))
     site = mo.rb["site"]
     tcp0, z0 = w.d.site_xpos[site].copy(), float(w.pos(name)[2])
@@ -76,11 +81,11 @@ def _noslip(monkeypatch):
 
 
 def test_bare_printed_pads_eject_the_pawn_gripped_on_its_collar():
-    up, tcp_up, _ = _lift_after_collar_grasp(0.3, 8.0)
+    up, tcp_up, _ = _lift_after_collar_grasp(0.3, 8.0, SMOKE_YAW)
     assert up < 0.1 * tcp_up, f"the pawn rose {1000 * up:.1f} mm of {1000 * tcp_up:.1f}: bare printed pads (mu 0.3) should have slipped off the collar"
 
 
 @pytest.mark.parametrize("mu,accel", [(0.5, 8.0), (0.8, 32.0)])
 def test_higher_friction_pads_hold_the_collar_gripped_pawn_even_at_a_much_higher_acceleration(mu, accel):
-    up, tcp_up, tilt = _lift_after_collar_grasp(mu, accel)
+    up, tcp_up, tilt = _lift_after_collar_grasp(mu, accel, SMOKE_YAW)
     assert up > 0.95 * tcp_up and tilt < 15.0, f"mu {mu} at {accel} m/s2: the pawn rose {1000 * up:.1f} of {1000 * tcp_up:.1f} mm, tilt {tilt:.0f} deg"

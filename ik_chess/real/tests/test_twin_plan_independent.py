@@ -43,3 +43,28 @@ def test_the_plan_after_other_plans_is_bit_identical_to_a_fresh_twins(reference,
     assert (p.ok, p.why) == (reference.ok, reference.why)
     assert p.traj.shape == reference.traj.shape
     assert np.array_equal(p.traj, reference.traj), f"max |diff| {float(np.abs(p.traj - reference.traj).max()):.3e} rad after a '{first}' on the same twin"
+
+
+@pytest.fixture(scope="module")
+def reference_plain():
+    t = _twin()
+    return t.plan_move(B, MV, t.ready_q(), None)
+
+
+@pytest.mark.parametrize("failing", ["e7e5", "g8f6"])
+def test_the_plan_after_a_plan_that_failed_in_plan_grasp_is_bit_identical_to_a_fresh_twins(reference_plain, failing):
+    """Integ 2026-11-28: after a plan that FAILED in plan_grasp the same twin's e7e5 had 548 samples against a fresh twin's 568: the Skills object carried the grasp-search state (gh_bump stays at the last, highest bump tried).
+    The failure is FORCED here (plan_descent finds no descent for any bump, as an unreachable grasp does), not borrowed from a move the planner happens to fail: the planner keeps improving (#357 made g8f6 and g8h6 plan
+    fine and the old premise went stale)."""
+    t = _twin()
+    calls = []
+    t.mo.plan_descent = lambda *a, **k: calls.append(a[0]) or None
+    bad = t.plan_move(B, chess.Move.from_uci(failing), t.ready_q(), None)
+    del t.mo.plan_descent                                        # the instance attribute goes: the class method is back
+    assert calls, "the forced failure never fired: no grasp was attempted"
+    assert not bad.ok and "IK infeasible" in bad.why, (bad.ok, bad.why)
+    assert t.mo.gh_bump > 0.0, "the premise: a failed grasp search leaves gh_bump raised on the Skills object"
+    p = t.plan_move(B, MV, t.ready_q(), None)
+    assert p.ok and (p.ok, p.why) == (reference_plain.ok, reference_plain.why), (p.ok, p.why)
+    assert p.traj.shape == reference_plain.traj.shape, f"{p.traj.shape[0]} samples after the failed {failing}, {reference_plain.traj.shape[0]} on a fresh twin"
+    assert np.array_equal(p.traj, reference_plain.traj)

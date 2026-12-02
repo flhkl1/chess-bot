@@ -98,6 +98,12 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
         dc = np.array(kw["center"]) - np.array(base.center)
         kw["clock_center"] = tuple(np.array(base.clock_center) + dc)
     lay = base.with_(**kw)
+    sd = setup.get("surface")
+    if sd:                       # measured board surface (BoardSurface coefficients; the frame comes from this layout): docs/BOARD_SURFACE.md
+        from ik_chess.surface import BoardSurface
+        d0 = BoardSurface.from_layout(lay, order=int(sd.get("order", 3))).to_dict()
+        d0.update({k: sd[k] for k in ("coef", "cov", "plane_sigma", "tilt_sigma_deg", "method") if k in sd})
+        lay = lay.with_(surface=BoardSurface.from_dict(d0))
     mode = setup.get("board_tilt", "model")
     extra = float(setup.get("tilt_extra_deg", 0.0))
     if mode != "flat" and (abs(bm.normal[2] - 1.0) > 1e-6 or extra):
