@@ -110,6 +110,6 @@ ik_chess/tests/test_wristlook_capture.py   # 5
 ik_chess/tests/test_grip_check.py                    # 3
 ik_chess/real/tests/test_grip_check_recorder.py      # 5
 ik_chess/tests/test_grip_check_sim.py                # 90
-ik_chess/tests/test_scorecard_relative_gate.py    # 5   (#299 relative gate, no simulator)
+ik_chess/tests/test_scorecard_relative_gate.py    # 9   (#299 relative gate, no simulator)
 ik_chess/tests/test_low_carry_never_closer.py     # 6   (#299 a low arc never comes closer than the normal carry, no simulator)
 ik_chess/tests/test_placement_shared.py          # 3   (#373 shared put-down re-plan, no simulator)

@@ -1413,9 +1413,9 @@ DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (d
 DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "8.0"))       # s: a via search slower than this on the wall clock is LOGGED; the candidate count (max_cands) is what ends it (#167)
 CENTRE_KEEP = float(os.environ.get("IK_CENTRE_KEEP", "0.06"))        # m: the approach keeps the TCP at least this far (plan view) from the board centre unless the goal is nearer (#108)
 DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: clearance the direct / via approach looks for first (then PREF_CLEAR)
-CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF until the 5 mm neighbour gate holds in every scorecard cell, see PR #299; IK_CARRY_SLIDE=1 switches it on; needs the corridor carry): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
+CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "1") == "1"       # #109 (default ON since 2026-12-01 (#299, the user's rule: carry low or slide when the path is clear); IK_CARRY_SLIDE=0 switches it off; needs the corridor carry): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
 SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.010"))      # m: piece base height above the board during the slide (10 mm: at 5 mm the stock rig on the folding board lost the pawn up in the jaws on d7-d5, tilt 104 deg; 8 and 12 mm both plan it) (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
-CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF until the 5 mm neighbour gate holds in every scorecard cell, see PR #299; IK_CARRY_CORRIDOR=1 switches it on, stock and long arm): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
+CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "1") == "1"     # #109 (default ON since 2026-12-01 (#299, the user's rule), stock and long arm; IK_CARRY_CORRIDOR=0 switches it off): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 REF_KING_H = 0.063          # m: the king (Kripner's measured set) the transport constants below were tuned against; heights are now tallest piece + (constant - REF_KING_H)
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 PATH_CLIP = float(_os_mod.environ.get("IK_PATH_CLIP", "0.0"))      # m; #113: transport waypoints above the IK ceiling are clipped down by up to this much (default 0 = off)
@@ -2409,6 +2409,7 @@ class Skills(Motion):
                 self.cl.housing_veto = hv
         low = None
         if not self._low_path_clear(target_xy):
+            self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(kept="normal", reason="risky")]
             CARRY_CORRIDOR = False                    # a risky move is not tried low (the user's rule, #299): exactly the normal carry
             try:
                 return self._carry_plan(target_xy)
@@ -2430,6 +2431,7 @@ class Skills(Motion):
         if low is None:
             return normal
         c_low, c_normal = meas(low), meas(normal)
+        self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(low_mm=round(c_low * 1000, 4), normal_mm=round(c_normal * 1000, 4), kept="low" if c_low >= c_normal - TIE_EPS else "normal")]          # #299: what the planner judged (the scorecard reports it next to the executed clearance)
         if c_low >= c_normal - TIE_EPS:          # float noise only (1 micrometre): the same limiting pose gives values that differ in the 6th digit (e2-e4 long arm: 30.87 vs 30.87 mm refused on a float); a real loss is refused
             self.log(f"carry: low carry kept (clearance {c_low*1000:.2f} mm, the normal carry's {c_normal*1000:.2f} mm)")
             return low
@@ -2683,4 +2685,13 @@ def _press(self, xy, who):
     w.pressed[who] += 1
 
 
-Skills.press = _press
+def _press_windowed(self, xy, who):
+    """#358: the scorecard's gate exempts the pressed button only while this runs."""
+    self.press_who = who
+    try:
+        return _press(self, xy, who)
+    finally:
+        self.press_who = None
+
+
+Skills.press = _press_windowed

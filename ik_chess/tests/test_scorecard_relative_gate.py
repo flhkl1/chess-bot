@@ -41,3 +41,32 @@ def test_a_violation_the_baseline_also_has_is_not_a_regression_but_a_new_one_is(
 def test_higher_clearance_and_unreached_plies():
     bad, skipped = S.compare_to_baseline([row(1, piece=9.0), row(2)], [row(1, piece=8.0)])
     assert bad == [] and len(skipped) == 1 and "ply 2" in skipped[0]
+
+
+def _tie(r, low=7.81, normal=7.81):
+    r = copy.deepcopy(r)
+    r["carry_plan"] = [dict(low_mm=low, normal_mm=normal, kept="low")]
+    return r
+
+
+def test_a_planned_tie_is_judged_on_the_plan_and_the_executed_clearance_is_reported():
+    """The user's decision (2026-12-01, #299 b): plans that tie are judged on the plan; the executed clearance is reported and must still pass the absolute 5 mm gate."""
+    notes = []
+    bad, _ = S.compare_to_baseline([_tie(row(3, piece=7.62))], [row(3, piece=7.63)], notes)
+    assert bad == [] and len(notes) == 1 and "planned tie" in notes[0] and "7.62" in notes[0]
+
+
+def test_a_planned_tie_does_not_excuse_an_executed_clearance_under_5_mm():
+    bad, _ = S.compare_to_baseline([_tie(row(3, piece=4.9))], [row(3, piece=7.63)], [])
+    assert len(bad) == 1 and "4.9" in bad[0]
+
+
+def test_without_a_planned_tie_any_executed_loss_is_still_a_regression():
+    assert S.compare_to_baseline([_tie(row(3, piece=7.62), low=7.6, normal=7.81)], [row(3, piece=7.63)], [])[0]      # the low carry planned WORSE: no tie
+    assert S.compare_to_baseline([row(3, piece=7.62)], [row(3, piece=7.63)], [])[0]                                  # no carry decision at all
+
+
+def test_a_planned_tie_does_not_excuse_a_new_violation():
+    bad, _ = S.compare_to_baseline([_tie(row(3, viol=dict(collision=1)))], [row(3)], [])
+    assert bad
+

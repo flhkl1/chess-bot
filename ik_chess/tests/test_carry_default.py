@@ -35,12 +35,13 @@ def _low_carry_on():
     motion.CARRY_CORRIDOR, motion.CARRY_SLIDE = old
 
 
-def test_the_defaults_are_off_until_the_gates_hold_and_the_environment_switches_them_on():
+def test_the_low_carry_is_the_default_and_the_environment_switches_it_off():
+    """The user's rule (2026-11-24, switched on 2026-12-01, #299): carry low or slide when the path is clear, for the stock and the long arm. IK_CARRY_CORRIDOR=0 / IK_CARRY_SLIDE=0 switch it off."""
     code = "from ik_chess import motion; print(motion.CARRY_CORRIDOR, motion.CARRY_SLIDE)"
     env = {k: v for k, v in os.environ.items() if not k.startswith("IK_")}
-    on = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE), IK_CARRY_CORRIDOR="1", IK_CARRY_SLIDE="1")).stdout.split()
-    off = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE))).stdout.split()
-    assert on == ["True", "True"], on
+    default = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE))).stdout.split()
+    off = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(env, PYTHONPATH=str(HERE), IK_CARRY_CORRIDOR="0", IK_CARRY_SLIDE="0")).stdout.split()
+    assert default == ["True", "True"], default
     assert off == ["False", "False"], off
 
 

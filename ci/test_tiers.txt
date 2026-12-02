@@ -82,3 +82,4 @@ ik_chess/tests/test_determinism.py slow
 ik_chess/tests/test_lift_soft_limit.py slow
 ik_chess/tests/test_player_placement_retry.py slow
 ik_chess/tests/test_retreat_keeps_released_piece.py slow
+ik_chess/tests/test_scorecard_press_gate.py slow

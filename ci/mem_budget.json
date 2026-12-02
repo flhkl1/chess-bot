@@ -690,5 +690,9 @@
  "ik_chess/tests/test_player_placement_retry.py": {
   "mem": "3G",
   "est": "15m"
+ },
+ "ik_chess/tests/test_scorecard_press_gate.py": {
+  "mem": "3G",
+  "est": "10m"
  }
 }

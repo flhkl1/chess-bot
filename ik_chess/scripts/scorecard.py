@@ -111,6 +111,11 @@ def fitting_cells():
     return out
 
 
+def button_exempt(body_name, press_who):
+    """True only for the body of the button being pressed (`btn_w` for 'w') while a press is running (press_who not None)."""
+    return press_who in ("w", "b") and body_name == f"btn_{press_who}"
+
+
 class Tap:
     """Per-control-tick monitor of the stream actually sent to the physics (the final smoothed stream)."""
 
@@ -139,7 +144,7 @@ class Tap:
         self.hw_info = dict(Counter((self.m.geom(g).name.rstrip("0123456789_c").split("_")[0] + ":contype" + str(int(self.m.geom_contype[g])) + "/aff" + str(int(self.m.geom_conaffinity[g]))) for g in self.hw))
         self.piece_geoms = {n: np.flatnonzero(self.m.geom_bodyid == w.bid[n]) for n in w.names}
         self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of
-                             and self.m.body(self.m.geom_bodyid[g]).name not in ("btn_w", "btn_b")]
+                            ]
         self.piece_of = {int(w.bid[n]): n for n in w.names}
         self.jr = [[self.m.jnt_range[int(self.m.dof_jntid[v])] for v in r["vadr"][:5]] for r in self.rb]
         self.tick = 0
@@ -194,9 +199,9 @@ class Tap:
                         continue                                # the jaws on the piece being moved (never the camera housing / mount, which must not touch the piece)
                     cat = "piece"
                 else:
-                    if m.body(o).name in ("btn_w", "btn_b"):
-                        continue                                # pressing the clock button is the move's last act (the arbiter checks the press); not a collision
-                    cat = "board" if m.body(o).name == "board" else "clock" if m.body(o).name == "clock" else "table" if o == 0 else "other"
+                    if self.btn_exempt(m.body(o).name, self.arm_body[a]):
+                        continue                                # the button being pressed, while it is pressed (the arbiter checks the press); not a collision
+                    cat = "board" if m.body(o).name == "board" else "clock" if m.body(o).name in ("clock", "btn_w", "btn_b") else "table" if o == 0 else "other"
                 key = (cat, m.body(a).name, self.piece_of.get(o, m.body(o).name))
                 self.coll[key] = max(self.coll.get(key, 0.0), float(-con.dist))
         if self.tick % 4 == 0:
@@ -244,13 +249,20 @@ class Tap:
             for sg in self.static_geoms:
                 dist = float(mujoco.mj_geomDistance(m, d, int(g), int(sg), 0.03, fromto))
                 nm_ = m.body(m.geom_bodyid[sg]).name
-                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "clock" if nm_ == "clock" else "other"
+                if self.btn_exempt(nm_, k):
+                    continue
+                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "clock" if nm_ in ("clock", "btn_w", "btn_b") else "other"
                 if cat in ("clock", "other") and dist < self.min_cl[cat]:
-                    self._note(cat, dist, k, m.geom(g).name or "housing", nm_)
+                    self._note(cat, dist, k, m.geom(g).name or "housing", f"{nm_}/{m.geom(sg).name}")
                 self.min_cl[cat] = min(self.min_cl[cat], dist)
                 if dist < -GATE["collision_mm"] / 1000.0:
                     key = ("housing_" + cat, m.geom(g).name, nm_)
                     self.coll[key] = max(self.coll.get(key, 0.0), -dist)
+
+    def btn_exempt(self, body_name, k):
+        """#358 (user decision 2026-12-01): the 5 mm / contact gates ignore ONLY the geom(s) of the clock button the arm is pressing, and ONLY while it is pressing it (Skills.press sets `press_who`).
+        Every other part of the clock (the body, the other button) and every piece keeps the gate, during the press and outside it."""
+        return button_exempt(body_name, getattr(self.mos[k], "press_who", None))
 
     def _note(self, cat, dist, k, arm_geom, piece):
         mo = self.mos[k]
@@ -292,9 +304,9 @@ class Tap:
                     cat = "board"
                 elif o in cl.static_g:
                     nm_ = pm.body(pm.geom_bodyid[o]).name
-                    if nm_ in ("btn_w", "btn_b"):
+                    if self.btn_exempt(nm_, k):
                         continue
-                    cat = "clock" if nm_ == "clock" else "other"
+                    cat = "clock" if nm_ in ("clock", "btn_w", "btn_b") else "other"
                 else:
                     continue
                 if dist < self.min_cl[cat]:
@@ -302,7 +314,7 @@ class Tap:
                     if cat == "piece":
                         self._note("piece", dist, k, pm.geom(a).name or pm.body(pm.geom_bodyid[a]).name, next((n for n, gs in cl.piece_g.items() if o in set(gs.tolist())), "?"))
                     elif cat in ("clock", "other"):          # #109: the neighbour gate counts the clock and the other statics too: say where those closest approaches happened as well
-                        self._note(cat, dist, k, pm.geom(a).name or pm.body(pm.geom_bodyid[a]).name, pm.body(pm.geom_bodyid[o]).name)
+                        self._note(cat, dist, k, pm.geom(a).name or pm.body(pm.geom_bodyid[a]).name, f"{pm.body(pm.geom_bodyid[o]).name}/{pm.geom(o).name}")
         if cl.floor_g:
             fd = cl.floor_clear(pd)
             if fd < self.min_cl["floor"]:
@@ -339,9 +351,11 @@ def classify(res, attempts):
 
 
 def run_game(a):
+    from ik_chess import motion as _motion
     if getattr(a, "low_carry", False):
-        from ik_chess import motion as _motion
         _motion.CARRY_CORRIDOR, _motion.CARRY_SLIDE = True, True
+    if getattr(a, "no_low_carry", False) or getattr(a, "low_carry_at", None):          # the carry-off baseline (the low carry is the default since 2026-12-01); --low-carry-at N switches it on at ply N only
+        _motion.CARRY_CORRIDOR, _motion.CARRY_SLIDE = False, False
     refuse_hidden_globals()
     wrist = a.wrist or default_wrist(a.arm)
     if wrist == "official":
@@ -425,6 +439,8 @@ def run_game(a):
             if getattr(a, 'low_carry_at', None) and ply_n + 1 == a.low_carry_at:
                 from ik_chess import motion as _motion            # #299: the identical-start-state comparison: carry OFF for every earlier ply (bit-identical to the OFF run), ON for this one ply
                 _motion.CARRY_CORRIDOR, _motion.CARRY_SLIDE = True, True
+            for m_ in mos:
+                m_.carry_decisions = []
             san, kind = board.san(mv), move_kind(board, mv)
             own = {pl.sq2name.get(chess.square_name(mv.from_square))}
             if board.is_capture(mv):
@@ -464,7 +480,7 @@ def run_game(a):
             if outcome in ("clean", "ok_retry") and sum(viol.values()) - viol["plan_failure"] - viol["guard_trip"] > 0:
                 outcome = "ok_violation"
             ply_n += 1
-            row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
+            row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, carry_plan=[d for m_ in mos for d in getattr(m_, 'carry_decisions', [])], outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
                        min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], max_tcp_mm=st["max_tcp_mm"], max_held_tcp_mm=st["max_held_tcp_mm"], min_where=st.get("min_where"), err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
@@ -488,7 +504,13 @@ def load_rows(d):
     return [json.loads(x) for x in (Path(d) / "rows.jsonl").read_text().splitlines() if x]
 
 
-def compare_to_baseline(on_rows, off_rows):
+def tie_ply(row):
+    """#299 (user decision 2026-12-01): the planner judged every low-versus-normal carry choice of this ply a TIE (equal planned clearance to the planner's float noise, ik_chess.motion.TIE_EPS = 1 um): the low carry was chosen on the plan, and the executed clearance is only reported."""
+    d = [x for x in (row.get("carry_plan") or []) if "low_mm" in x]
+    return bool(d) and all(abs(x["low_mm"] - x["normal_mm"]) <= 1e-3 for x in d)
+
+
+def compare_to_baseline(on_rows, off_rows, notes=None):
     """#299 relative gate: the same game, seed, arm and board played with the low carry ON against the carry-OFF baseline, ply by ply. A ply regresses when ON adds a violation the baseline did not have
     (more events in any class), fails where the baseline did not, or lowers any minimum clearance (pieces / board / clock / other / floor) below the baseline's. The absolute 5 mm gate is not touched here.
     Plies only one run reached are reported as not comparable (never as a pass). Returns (regressions, not_comparable) as lists of strings."""
@@ -510,6 +532,10 @@ def compare_to_baseline(on_rows, off_rows):
         for cat, mm in (r.get("min_clear_mm") or {}).items():
             b_mm = (b.get("min_clear_mm") or {}).get(cat)
             if b_mm is not None and mm < b_mm - 1e-9:
+                if tie_ply(r) and mm >= GATE["neighbour_mm"]:          # the plans tie: judged on the plan; the executed clearance is reported and must still pass the absolute 5 mm gate (and MIN_CLEAR, the violation counts above)
+                    if notes is not None:
+                        notes.append(f"{tag}: planned tie, executed clearance to {cat} {mm} mm against the baseline's {b_mm} mm, passes the {GATE['neighbour_mm']:g} mm gate")
+                    continue
                 w = (r.get("min_where") or {}).get(cat) or {}
                 bad.append(f"{tag}: min clearance to {cat} {mm} mm against the baseline's {b_mm} mm (closest during '{w.get('kind', '?')}', arm {w.get('arm', '?')}, {w.get('piece', '?')})")
     return bad, skipped
@@ -575,7 +601,8 @@ def main(argv=None):
     ap.add_argument("--noise", default="")
     ap.add_argument("--low-carry-at", type=int, default=None, help="#299: low carry ON for ply N only (OFF before it); run with --max-plies N and compare row N to the carry-off run: the same start state, so no divergence")
     ap.add_argument("--log", action="store_true", help="print the planner log (carry arcs tried, low arcs kept or refused)")
-    ap.add_argument("--low-carry", action="store_true", help="#109: switch the corridor carry and the slide ON (module flags; they are off by default)")
+    ap.add_argument("--low-carry", action="store_true", help="#109: switch the corridor carry and the slide ON (they are the default since 2026-12-01)")
+    ap.add_argument("--no-low-carry", action="store_true", help="#299: the carry-off baseline: the corridor carry and the slide OFF")
     ap.add_argument("--mu", type=float, default=None, help="jaw pad friction (default: the model's)")
     ap.add_argument("--pose-mm", type=float, default=4.5)
     ap.add_argument("--tilt-deg", type=float, default=3.0, help="board-plane tilt of the truth for --noise tilt (the planner believes the board flat)")
@@ -593,8 +620,9 @@ def main(argv=None):
     ap.add_argument("--compare", nargs=2, metavar=("ON_DIR", "OFF_DIR"), default=None, help="#299 relative gate: rows of a --low-carry run against the same run without it; exit 1 on any regression")
     a = ap.parse_args(argv)
     if a.compare:
-        bad, skipped = compare_to_baseline(load_rows(a.compare[0]), load_rows(a.compare[1]))
-        print("\n".join(["REGRESSION " + x for x in bad] + ["not comparable: " + x for x in skipped]) or "no regression against the carry-off baseline")
+        notes = []
+        bad, skipped = compare_to_baseline(load_rows(a.compare[0]), load_rows(a.compare[1]), notes)
+        print("\n".join(["REGRESSION " + x for x in bad] + ["not comparable: " + x for x in skipped] + ["note: " + x for x in notes]) or "no regression against the carry-off baseline")
         sys.exit(1 if bad else 0)
     if a.summarize:
         summarize(a.summarize)
