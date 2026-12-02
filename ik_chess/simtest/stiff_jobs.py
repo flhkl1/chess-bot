@@ -46,9 +46,13 @@ def dibs_cmd(title, cmd, mem=MEM, time="2h30m"):
 def main(argv):
     OUT.mkdir(parents=True, exist_ok=True)
     items = [smoke()] if "--smoke" in argv else list(jobs())
-    for title, cmd in items:
+    ids = [a.split("=", 1)[1].split(",") for a in argv if a.startswith("--replace-ids=")]          # --replace-ids=8343,8345,... : the queued job of each item, in job order, replaced in place
+    for n, (title, cmd) in enumerate(items):
         d = dibs_cmd(title, cmd, time="20m" if "--smoke" in argv else TIME)
-        if "--submit" in argv or "--submit-smoke" in argv:
+        if ids:
+            d.insert(2, "--replace")
+            d.insert(3, ids[0][n])
+        if "--submit" in argv or "--submit-smoke" in argv or ids:
             print(subprocess.run(d, cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True).stdout.strip())
         else:
             print(shlex.join(d))
