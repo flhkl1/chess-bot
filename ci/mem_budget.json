@@ -690,5 +690,9 @@
  "ik_chess/tests/test_player_never_restores.py": {
   "mem": "2G",
   "est": "10m"
+ },
+ "ik_chess/tests/test_long_probe.py": {
+  "mem": "1550M",
+  "est": "1m"
  }
 }
