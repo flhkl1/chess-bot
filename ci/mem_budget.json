@@ -719,6 +719,10 @@
   "mem": "300M",
   "est": "1m"
  },
+ "ik_chess/tests/test_waypoint_count_roundoff.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
  "tests/test_no_stray_mujoco_log.py": {
   "mem": "500M",
   "est": "2m"

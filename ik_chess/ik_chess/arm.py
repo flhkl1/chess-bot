@@ -510,7 +510,7 @@ class Servo:
                 # PCHIP alone still cuts the corner where a LONG straight segment (a slide-in at constant height) meets the short ones of a lift column: its end tangent
                 # leans into the lift and the long segment dips 8 mm (castling rook carry next to the king: the jaw dipped into the board). Subdivide every segment to
                 # at most 0.05 of the path parameter first: the interpolant then follows the polyline everywhere and only rounds the corners.
-                Ssub = np.unique(np.concatenate([S, np.linspace(0, S[-1], int(np.ceil(S[-1] / 0.05)) + 1)]))
+                Ssub = np.unique(np.concatenate([S, np.linspace(0, S[-1], int(np.ceil(S[-1] / 0.05 - 1e-9)) + 1)]))
                 cand.append(PchipInterpolator(Ssub, np.stack([np.interp(Ssub, S, pts[:, j]) for j in range(pts.shape[1])], -1), axis=0))
                 for sp_c in cand:
                     cl_c, bad_c = _bad(sp_c)
