@@ -2686,12 +2686,14 @@ def _press(self, xy, who):
 
 
 def _press_windowed(self, xy, who):
-    """#358: the scorecard's gate exempts the pressed button only while this runs."""
+    """#358: the scorecard's gate exempts the pressed button only inside the press segment: `press_who` stays set after the call returns (the lift off the button is queued and executes later) and the scorecard
+    additionally requires the path kind to be 'press'; an exception clears it."""
     self.press_who = who
     try:
         return _press(self, xy, who)
-    finally:
+    except BaseException:
         self.press_who = None
+        raise
 
 
 Skills.press = _press_windowed

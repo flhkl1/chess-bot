@@ -26,36 +26,37 @@ def test_only_the_pressed_button_is_exempt():
     assert not S.button_exempt("w_P_3", "w") and not S.button_exempt("board", "b"), "no piece, no board"
 
 
-def test_outside_the_press_window_nothing_is_exempt():
+def test_outside_the_press_segment_nothing_is_exempt():
     for who in (None, "", "x"):
         assert not any(S.button_exempt(b, who) for b in ("btn_w", "btn_b", "clock"))
+    assert S.button_exempt("btn_w", "w", "press") and not S.button_exempt("btn_w", "w", "carry"), "the segment ends when the path kind changes"
+    assert not S.button_exempt("btn_w", "w", None)
 
 
-def test_the_window_closes_when_the_press_ends_and_when_it_raises():
+def test_a_failed_press_closes_the_window():
     from ik_chess import motion
-    seen = []
     obj = SimpleNamespace(press_who="stale")
     real = motion._press
     try:
-        motion._press = lambda self, xy, who: seen.append(self.press_who)
-        motion._press_windowed(obj, (0, 0), "w")
-        assert seen == ["w"] and obj.press_who is None
-
         def boom(self, xy, who):
             raise RuntimeError("press failed")
         motion._press = boom
         with pytest.raises(RuntimeError):
             motion._press_windowed(obj, (0, 0), "b")
         assert obj.press_who is None, "the window leaked past a failed press"
+        motion._press = lambda self, xy, who: None
+        motion._press_windowed(obj, (0, 0), "w")
+        assert obj.press_who == "w", "after a successful press the lift off the button is still inside the segment (the path kind closes it)"
     finally:
         motion._press = real
 
 
-def test_the_tap_exemption_follows_the_window():
+def test_the_tap_exemption_follows_the_segment():
     tap = S.Tap.__new__(S.Tap)
-    tap.mos = [SimpleNamespace(press_who=None), SimpleNamespace(press_who="b")]
+    tap.mos = [SimpleNamespace(press_who=None, _kind="press"), SimpleNamespace(press_who="b", _kind="press"), SimpleNamespace(press_who="b", _kind="carry")]
     assert not tap.btn_exempt("btn_b", 0), "arm 0 is not pressing"
     assert tap.btn_exempt("btn_b", 1) and not tap.btn_exempt("btn_w", 1) and not tap.btn_exempt("clock", 1)
+    assert not tap.btn_exempt("btn_b", 2), "the press segment is over (kind carry)"
 
 
 def test_the_tip_exemption_covers_only_a_tip_inside_the_press_above_min_clear():

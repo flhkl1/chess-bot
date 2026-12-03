@@ -121,9 +121,10 @@ def tip_exempt(is_tip, in_press, dist, min_clear=MIN_CLEAR_M):
     return bool(is_tip and in_press and dist >= min_clear)
 
 
-def button_exempt(body_name, press_who):
-    """True only for the body of the button being pressed (`btn_w` for 'w') while a press is running (press_who not None)."""
-    return press_who in ("w", "b") and body_name == f"btn_{press_who}"
+def button_exempt(body_name, press_who, kind="press"):
+    """True only for the body of the button being pressed (`btn_w` for 'w') inside the press segment: Skills.press sets `press_who`, and the segment is the stretch where the planner's path kind is 'press' (the press
+    itself and the deferred lift off the button, which executes after the call returns; the next primitive changes the kind)."""
+    return press_who in ("w", "b") and kind == "press" and body_name == f"btn_{press_who}"
 
 
 class Tap:
@@ -273,7 +274,7 @@ class Tap:
     def btn_exempt(self, body_name, k):
         """#358 (user decision 2026-12-01): the 5 mm / contact gates ignore ONLY the geom(s) of the clock button the arm is pressing, and ONLY while it is pressing it (Skills.press sets `press_who`).
         Every other part of the clock (the body, the other button) and every piece keeps the gate, during the press and outside it."""
-        return button_exempt(body_name, getattr(self.mos[k], "press_who", None))
+        return button_exempt(body_name, getattr(self.mos[k], "press_who", None), getattr(self.mos[k], "_kind", None))
 
     def tip_use(self, pm, pd, a, k, dist):
         """True (and logged with the measured tip clearance) when arm geom `a` is a closed jaw tip, the arm is inside the press segment and `dist` is at least MIN_CLEAR: the 5 mm gate then ignores this pair."""
