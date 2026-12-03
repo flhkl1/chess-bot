@@ -14,9 +14,11 @@ def load_rgba(path, bgc=(255, 255, 255, 255)):
     im = Image.open(path).convert("RGBA"); bg = Image.new("RGBA", im.size, bgc); bg.alpha_composite(im); return im, bg.convert("RGB")
 def crop_box(im, pad=30):
     a = np.array(im)[..., 3] > 0; ys, xs = np.where(a); return (max(xs.min()-pad, 0), max(ys.min()-pad, 0), min(xs.max()+pad, im.width), min(ys.max()+pad, im.height))
+_REGS = []; _OVL = []
+def _rect_hit(a, b, m=2): return not (a[2]+m <= b[0] or b[2]+m <= a[0] or a[3]+m <= b[1] or b[3]+m <= a[1])
 def pill(d, xy, text, f, fill=(255, 255, 255), outline=DARK, color=DARK, pad=10):
     tw = d.textlength(text, font=f); x, y = xy; h = f.size+pad; d.rounded_rectangle((x, y, x+tw+2*pad, y+h+4), 12, fill=fill, outline=outline, width=3); d.text((x+pad, y+2), text, font=f, fill=color)
-    return (x, y, x+tw+2*pad, y+h+4)
+    _REGS.append(("label", (x, y, x+tw+2*pad, y+h+4), text)); return (x, y, x+tw+2*pad, y+h+4)
 def page(out, module, num, title, main, parts, caption, cam=None, labels=(), sizes=(1500, 1000), extra=None, rotate_icon=False, focus=None, margin=300):
     pg = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(pg)
     d.rounded_rectangle((30, 30, 330, 200), 28, fill=ORANGE); d.text((180, 118), str(num), font=font(130), fill="white", anchor="mm")
@@ -32,10 +34,25 @@ def page(out, module, num, title, main, parts, caption, cam=None, labels=(), siz
     x0 = (W-sub.width)//2; y0 = 215+(1000-sub.height)//2; pg.paste(sub, (x0, y0))
     def to_page(p):
         px, py = project(p, cam, im.width); return (x0+(px+off-cb[0])*s, y0+(py+off-cb[1])*s)
+    _REGS.clear(); notes = []
+    if extra:
+        tmp = pg.copy(); extra(tmp, ImageDraw.Draw(tmp), to_page); notes = [r for k, r, t in _REGS if k == "note"]; _REGS.clear()
+    obst = notes+[(30, 1235, W-30, 1485)]; placed = []
+    def lrect(lab, dx, dy, pt):
+        f = font(lab.get("size", 40)); tw = d.textlength(lab["t"], font=f); tx, ty = pt[0]+dx, pt[1]+dy; bx = tx-(tw+20)/2 if lab.get("center") else tx-(tw+20 if dx < 0 else 0)
+        bx = min(max(bx, 20), W-20-(tw+20)); return (bx, ty-24, bx+tw+20, ty-24+f.size+14)
     for lab in labels:
-        pt = to_page(lab["p"]); tx, ty = pt[0]+lab["dx"], pt[1]+lab["dy"]
+        pt = to_page(lab["p"]); dx, dy = lab["dx"], lab["dy"]; r = lrect(lab, dx, dy, pt)
+        if any(_rect_hit(r, o) for o in obst+placed):
+            for ddy in (-110, -190, -270, -350, 90, 150, 210, 270):
+                for ddx in (0, -150, 150, -300, 300):
+                    r2 = lrect(lab, ddx, ddy, pt)
+                    if r2[1] > 205 and not any(_rect_hit(r2, o) for o in obst+placed): dx, dy, r = ddx, ddy, r2; lab = dict(lab, center=True); break
+                else: continue
+                break
+        placed.append(r); tx, ty = pt[0]+dx, pt[1]+dy
         d.line((pt[0], pt[1], tx, ty), fill=lab.get("color", BLUE), width=5); d.ellipse((pt[0]-9, pt[1]-9, pt[0]+9, pt[1]+9), fill=lab.get("color", BLUE))
-        f = font(lab.get("size", 40)); tw = d.textlength(lab["t"], font=f); bx = tx-(tw+20)/2 if lab.get("center") else tx-(tw+20 if lab["dx"] < 0 else 0)
+        f = font(lab.get("size", 40)); tw = d.textlength(lab["t"], font=f); bx = tx-(tw+20)/2 if lab.get("center") else tx-(tw+20 if dx < 0 else 0)
         bx = min(max(bx, 20), W-20-(tw+20)); pill(d, (bx, ty-24), lab["t"], f, outline=lab.get("color", BLUE), color=lab.get("tcolor", DARK))
     if extra: extra(pg, d, to_page)
     # parts box
@@ -52,8 +69,17 @@ def page(out, module, num, title, main, parts, caption, cam=None, labels=(), siz
         else: d.text((cx, by+222), label, font=fl_, fill=DARK, anchor="mm")
     d.text((W//2, 1545), caption, font=font(40), fill=DARK, anchor="mm")
     if rotate_icon: d.text((W-90, 120), "⟳", font=font(80), fill=BLUE, anchor="mm")
+    items = [(k, r, t) for k, r, t in _REGS]+[("box", (30, 1235, W-30, 1485), "parts box")]
+    for i, (k1, r1, t1) in enumerate(items):
+        for k2, r2, t2 in items[i+1:]:
+            if "label" in (k1, k2) and (k1 != "box" or k2 != "box") and not (k1 == "note" and k2 == "note") and _rect_hit(r1, r2): _OVL.append((str(out).split("/")[-1], k1+":"+str(t1)[:40], k2+":"+str(t2)[:40]))
     pg.save(out, optimize=True); return out
 
+_orig_rr = ImageDraw.ImageDraw.rounded_rectangle
+def _rr(self, xy, radius=0, fill=None, outline=None, width=1, **k):
+    if fill == (255, 245, 235): _REGS.append(("note", tuple(xy), ""))
+    return _orig_rr(self, xy, radius=radius, fill=fill, outline=outline, width=width, **k)
+ImageDraw.ImageDraw.rounded_rectangle = _rr
 # ---- overflow lint: every text drawn must lie inside its page (20 px margin); violations are printed
 import atexit
 _VIOL = []
@@ -68,5 +94,8 @@ def _lint_text(self, xy, text, fill=None, font=None, anchor=None, *a, **k):
 ImageDraw.ImageDraw.text = _lint_text
 def _report():
     for v in _VIOL: print("OVERFLOW", v)
-    print("lint:", len(_VIOL), "text overflow(s)")
+    for v in _OVL: print("OVERLAP", v)
+    print("lint:", len(_VIOL), "text overflow(s),", len(_OVL), "overlap(s)")
+    if _OVL:
+        import os; os._exit(3)
 atexit.register(_report)
