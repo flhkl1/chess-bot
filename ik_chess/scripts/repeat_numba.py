@@ -71,6 +71,14 @@ for run in range(n_runs):
     Kin.solve = inner
     h_plan = hashlib.sha256(repr([(d["robot"], d["kind"], d["pts"]) for d in sink]).encode()).hexdigest()[:16]
     print(f"run {run} [{ORDER[run] or 'env'}]: ok {r.ok} {'' if r.ok else str(getattr(r, 'why', ''))[:70]} | solve calls {count[0]} hash {h_solve.hexdigest()[:16]} | planned paths {len(sink)} hash {h_plan} | executed stream ticks {len(tr.t)} digest {tr.digest()[:16]}", flush=True)
+    rng_ = np.random.default_rng(0)
+    qs_ = [_A.LO + (_A.HI - _A.LO) * rng_.uniform(0, 1, 5) for _ in range(20)]
+    for k_, kin_ in enumerate(w.kins):          # is the compiled forward kinematics still equal to MuJoCo's at the END of the run (constants cached at the first solve of this world)?
+        cached = getattr(kin_, "_nb_const", None)
+        e_cached = _N.check_fk(kin_, qs_, consts=cached)[0] if cached is not None else None
+        kin_._nb_const = None
+        e_fresh = _N.check_fk(kin_, qs_)[0]
+        print(f"  run {run} kin {k_}: cached constants {'none (numba not used on this kin)' if e_cached is None else f'{e_cached:.2e}'}, fresh constants {e_fresh:.2e}", flush=True)
     logs.append((ORDER[run] or "env", calls_log))
     for j in range(run):                                  # the last earlier run with the same solver: where do the two first differ?
         if logs[j][0] == logs[run][0]:
