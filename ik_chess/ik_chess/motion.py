@@ -22,7 +22,10 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
-PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
+ROLL_SELECT = os.environ.get("IK_ROLL_SELECT", "0") == "1"                  # #422 (experiment, default OFF): rank jaw headings by the roll they need inside the joint window, pulled toward the home roll
+ROLL_MARGIN = float(np.deg2rad(float(os.environ.get("IK_ROLL_MARGIN_DEG", "10"))))      # rad: kept from the roll stops by the ranking
+ROLL_HOME_W = float(os.environ.get("IK_ROLL_HOME_W", "0.5"))                 # weight of |roll - home roll| against |roll - current roll|
+PREF_CLEAR = 0.005       # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 GRASP_BUMPS = (0.0, 0.003, 0.006, 0.009)   # m before the tall-piece scale: grasp a little higher each time the gripper body (wrist housing, knight head and neck) blocks every heading; the first step that plans wins. #342: on the level rail carriage lean B-wood board 2 Nh5 has no grasp at 0 / 5.3 / 10.7 mm (best head clearance 0.49 mm against the 0.5 mm floor) but a roomy one at 16 mm (head 1.0 to 1.2 mm, path 4.3 mm)
@@ -604,6 +607,16 @@ class Motion:
             const = h_now - q[0] - q[4]
             y0 = self.pan_for(xy) + q[4] + const
         yaws = np.asarray(yaws, float)
+        if ROLL_SELECT and xy is not None:
+            # #422: rank by the ROLL each heading needs, unwrapped into the joint window (stop margin kept), with a pull toward the home roll: the modular heading distance below picks a roll beyond a
+            # stop (then the solver swings 270+ deg the other way) and has no memory, so the roll drifts one way over a move (-69 -> +5 -> +119 -> +162 deg on a1a4).
+            const = h_now - q[0] - q[4]
+            roll_c = yaws - self.pan_for(xy) - const
+            lo, hi = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
+            r = (roll_c - lo) % (2 * np.pi) + lo
+            cost = np.abs(r - q[4]) + ROLL_HOME_W * np.abs(r - HOME_Q[4])
+            cost = np.where(r <= hi, cost, 1e3 + cost)              # a heading with no roll inside the window goes last (kept: it may be the only one with clearance)
+            return yaws[np.argsort(cost, kind="stable")]
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
         return yaws[np.argsort(d)]
 
@@ -1413,14 +1426,26 @@ class Motion:
                     a1 = bezier_arc(p_now, via, zb + 0.05)
                     a2 = bezier_slanted(via, p_dst_tcp, 0.0)
                     arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
+        roll_ramp = None
+        if ROLL_SELECT:        # #422: the goal roll is the one the IK finds from the CURRENT joints (continuity), unless the caller gave the goal configuration
+            q5g = None if q_goal is None else np.asarray(q_goal, float)[:5]
+            if q5g is None:
+                r_ = self.kin.solve(p_dst_tcp, yaw_j, tilt, np.asarray(q_now, float)[:5], iters=60)
+                q5g = r_[0] if (r_[1] < 6e-4 and r_[2] < 2.0 and abs(r_[3]) < 0.07) else None
+            if q5g is not None:
+                c0 = yaw_now - q_now[0] - q_now[4]
+                roll_ramp = (q_now[4], q5g[4], c0, yaw_j - q5g[0] - q5g[4], q_now[0] - self.pan_for(p_now), q5g[0] - self.pan_for(p_dst_tcp))
         for kind_, zr, arc in arcs:
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
-            for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw):    # short way, then the long way
-                ya = [yaw_now + dd * f for f in fr]
+            yas = [[yaw_now + dd * f for f in fr] for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)]    # short way, then the long way
+            if roll_ramp is not None:          # #422: first a heading list that ramps the ROLL (not the heading) from now to the goal, so the roll cannot dip to a stop while the pan swings
+                r0, r1, c0, c1, d0, d1 = roll_ramp
+                yas.insert(0, [self.pan_for(arc[i][:2]) + d0 + (d1 - d0) * f + r0 + (r1 - r0) * f + c0 + (c1 - c0) * f for i, f in enumerate(fr)])
+            for ya in yas:
                 qs = self.ik_path(list(arc), ya, ta, q_now, adapt=True)
                 if qs is not None:
                     break
@@ -2676,18 +2701,23 @@ def _press(self, xy, who):
     z_lo = zt - L.button_travel + 0.0063 - 0.007
     z_hi = zt + 0.045
     best = None
-    for tilt in self.tilts:
-        for yaw in self.yaw_order(YAWS[::3] + self.yaw_offset, xy):          # closed gripper: any heading works, take the nearest
-            qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
-            if qs is None:
-                continue
-            upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
-            cl = self.check(self.with_g(upper, closed)) if upper else 1.0
-            # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
-            # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
-            cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
-            if cl >= self.min_clear and cl_low >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
-                best = (yaw, tilt, qs)
+    for strict in ((True, False) if ROLL_SELECT else (False,)):        # #422: first only presses whose roll keeps the margin from the stops, then any
+        for tilt in self.tilts:
+            for yaw in self.yaw_order(YAWS[::3] + self.yaw_offset, xy):          # closed gripper: any heading works, take the nearest
+                qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
+                if qs is None:
+                    continue
+                if strict and not (LO[4] + ROLL_MARGIN <= qs[0][4] <= HI[4] - ROLL_MARGIN):
+                    continue
+                upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
+                cl = self.check(self.with_g(upper, closed)) if upper else 1.0
+                # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
+                # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
+                cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
+                if cl >= self.min_clear and cl_low >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
+                    best = (yaw, tilt, qs)
+                    break
+            if best:
                 break
         if best:
             break
