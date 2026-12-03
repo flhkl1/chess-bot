@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 import os
+from pathlib import Path
 import mujoco
 import numpy as np
 
@@ -67,7 +68,7 @@ def spring_force(m, d, spring=SPRING):
     """Force on the arm anchor (world, N) and the points; zero when slack."""
     pa = _bpt(m, d, spring["arm_body"], spring["arm_pt"]); pb = _bpt(m, d, spring["base_body"], spring["base_pt"])
     v = pb - pa; L = np.linalg.norm(v) * 1000
-    T = spring["k"] * max(0.0, L - spring["L0"])
+    T = spring.get("IT", 0.0) + spring["k"] * (L - spring["L0"]) if L > spring["L0"] else 0.0       # IT: initial tension, a step at the pull start (default 0 = the old model)
     return T * v / np.linalg.norm(v), pa, pb, L, T
 
 
@@ -79,6 +80,13 @@ class State:
     spring: bool = False
     tcp_force: np.ndarray | None = None      # world force on the TCP (N), e.g. contact / fault
     handle_force: None = None
+
+
+def spring_measured():
+    """The user's hang-tested CREEYA 1.2 x 12 x 70 (src/robot/arms/spring_measured.json, 2026-12-02): rate, pull start (pin-centre distance) and initial tension."""
+    import json
+    S = json.loads((Path(__file__).resolve().parents[3] / "robot" / "arms" / "spring_measured.json").read_text())
+    return dict(SPRING, k=S["rate_N_per_mm"], L0=S["pull_start_pin_centre_mm"], IT=S["initial_tension_N"])
 
 
 def spring_for(ext):
