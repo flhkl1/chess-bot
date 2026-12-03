@@ -714,5 +714,9 @@
  "ik_chess/tests/test_soft_servo_gate.py": {
   "mem": "950M",
   "est": "20m"
+ },
+ "ik_chess/tests/test_after_session.py": {
+  "mem": "300M",
+  "est": "1m"
  }
 }
