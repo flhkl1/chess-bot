@@ -41,13 +41,15 @@ meta["cad_axes_world"] = dict(x=xc.tolist(), y=yc.tolist(), z=zc.tolist())
 up = lambda mm_: tuple(np.array([0, mm_, 0.0]))
 objs = J.objs(S, "zero", only=set(base_vis)); objs += [shoe_obj(1, up(55)), shoe_obj(-1, up(55))]
 objs.append(hw.line(cad2w((59.5, 25.8, 24)), cad2w((59.5, 25.8+55, 24)), 0.0007, (0.1, 0.4, 0.95)))
+objs.append(hw.arrow(cad2w((0, 30, -22)), cad2w((0, 30, -62)), r=0.003, col=(0.1, 0.4, 0.95)))
 cam8 = J.cam(cen, az, el, 0.30); frames.append(dict(out=str(out/"m8_1.png"), res=[1400, 1400], cam=cam8, objs=objs))
-# 8.2 foam strip on both ear tops + cork mat under the base (base lifted for the picture)
-objs = J.objs(S, "zero", only=set(base_vis), offsets={p: tuple(yc*0.04) for p in base_vis})
-objs += [cbox(-95, 95, -3, 0, -22, 85, CORK), cbox(47.5, 54.5, 17.5, 18.5, 11.5, 36.5, FOAM, up(40)), cbox(-54.5, -47.5, 17.5, 18.5, 11.5, 36.5, FOAM, up(40))]
+# 8.2 one foam strip on each ear top, shoes on top of them, cork mat under the base
+objs = J.objs(S, "zero", only=set(base_vis))
+objs += [cbox(-95, 95, -3, 0, -22, 85, CORK), cbox(47.5, 54.5, 17.5, 18.5, 11.5, 36.5, FOAM, up(16)), cbox(-54.5, -47.5, 17.5, 18.5, 11.5, 36.5, FOAM, up(16)), shoe_obj(1, up(40)), shoe_obj(-1, up(40))]
+objs.append(hw.arrow(cad2w((0, 30, -22)), cad2w((0, 30, -62)), r=0.003, col=(0.1, 0.4, 0.95)))
 frames.append(dict(out=str(out/"m8_2.png"), res=[1400, 1400], cam=cam8, objs=objs))
 # 8.3 shoes + clamps + table
 objs = J.objs(S, "zero", only=set(base_vis)); objs += [cbox(-95, 95, -3, 0, -22, 85, CORK), cbox(-160, 160, -28, -3, -24, 150, WOOD), shoe_obj(1), shoe_obj(-1), cbox(47.5, 54.5, 17.5, 17.8, 11.5, 36.5, FOAM), cbox(-54.5, -47.5, 17.5, 17.8, 11.5, 36.5, FOAM)]+clamp(1)+clamp(-1)
 frames.append(dict(out=str(out/"m8_3.png"), res=[1400, 1400], cam=J.cam(cen, az, el, 0.36), objs=objs))
-meta["m8_cam"] = [cam8, J.cam(cen, az, el, 0.36)]; meta["labels"] = dict(shoe_tip=cad2w((59.5, 25.8+55, 24)).tolist(), ear_top=cad2w((59.5, 17.8, 24)).tolist(), pad=cad2w((59.5, 28, 24)).tolist(), table_edge=cad2w((0, -15, -24)).tolist(), pan_axis=cad2w((0, 20, 45.2)).tolist())
+meta["m8_cam"] = [cam8, J.cam(cen, az, el, 0.36)]; meta["labels"] = dict(shoe_tip=cad2w((59.5, 25.8+55, 24)).tolist(), ear_top=cad2w((59.5, 17.8, 24)).tolist(), pad=cad2w((59.5, 28, 24)).tolist(), rear_tip=cad2w((0, 30, -66)).tolist(), foam=cad2w((51, 19, 24)).tolist(), table_edge=cad2w((0, -15, -24)).tolist(), pan_axis=cad2w((0, 20, 45.2)).tolist())
 json.dump(dict(res=[1400, 1400], transparent=True, frames=frames), open(out/"s3b_job.json", "w")); json.dump(meta, open(out/"s3b_meta.json", "w"), indent=1); print(meta["base_icp_mm"], len(frames))

@@ -24,17 +24,17 @@ sp_body = hw.spring(np.array([0, 0, 0.0]), np.array([0, 0, 0.060]))
 # the spring's end hook = a ring perpendicular to the spring axis would be a real loop; draw the loop as a ring whose axis is X (open C hook seen face-on)
 hook = hw.hook_ring(np.array([0, 0, -0.0035]), X, w_mm=2.4, id_mm=9.6)
 frames["hookcheck"] = dict(cam=dict(target=[0.01, 0, 0.02], az=-35, el=18, ortho=0.17, dist=1.5), objs=[sp_body, hook]+bit(np.array([-0.045, 0, -0.0035]), X, 75))
-# hang test: left spring free, right spring with the 1 kg bag, ruler behind
-top = 0.20; sfree = 0.059; sload = sfree+0.029; xs = (-0.04, 0.04)
+# hang test, two weights: about 0.5 kg (left) and about 1 kg (right); a ruler behind both
+top = 0.20; sfree = 0.059; sA = sfree+0.0054; sB = sfree+0.0200; xs = (-0.04, 0.04)
 objs = [box((0, 0.012, top+0.004), (0.20, 0.03, 0.008), (0.5, 0.5, 0.55))]
 objs += ruler(0.0, top, top-0.13)
-for x, L in ((xs[0], sfree), (xs[1], sload)):
+for x, L in ((xs[0], sA), (xs[1], sB)):
     objs.append(hw.spring(np.array([x, -0.006, top]), np.array([x, -0.006, top-L])))
     objs.append(hw.hook_ring(np.array([x, -0.006, top]), Y)); objs.append(hw.hook_ring(np.array([x, -0.006, top-L]), Y))
-objs.append(box((xs[1], -0.006, top-sload-0.016-0.045), (0.07, 0.04, 0.09), WHITE))
-objs.append(hw.line(np.array([xs[1], -0.006, top-sload]), np.array([xs[1], -0.006, top-sload-0.02]), 0.0007, (0.3, 0.3, 0.3)))
+    objs.append(hw.line(np.array([x, -0.006, top-L]), np.array([x, -0.006, top-L-0.02]), 0.0007, (0.3, 0.3, 0.3)))
+objs.append(box((xs[0], -0.006, top-sA-0.02-0.03), (0.05, 0.03, 0.06), WHITE)); objs.append(box((xs[1], -0.006, top-sB-0.02-0.045), (0.07, 0.04, 0.09), WHITE))
 frames["hang"] = dict(cam=dict(target=[0, 0, top-0.10], az=-90, el=4, ortho=0.30, dist=1.5), objs=objs)
-labels = dict(hang=dict(free=[xs[0], -0.006, top-sfree], loaded=[xs[1], -0.006, top-sload], bag=[xs[1], -0.006, top-sload-0.07]))
+labels = dict(hang=dict(a=[xs[0], -0.006, top-sA], b=[xs[1], -0.006, top-sB], bagA=[xs[0], -0.006, top-sA-0.05], bagB=[xs[1], -0.006, top-sB-0.065]))
 # thumbnails
 th = {"t_bit": dict(cam=dict(target=[0, 0, 0.03], az=-40, el=25, ortho=0.14, dist=1.5), objs=bit(np.array([0, 0, 0]), Z, 70)),
       "t_bag": dict(cam=dict(target=[0, 0, 0], az=-40, el=25, ortho=0.14, dist=1.5), objs=[box((0, 0, 0), (0.07, 0.04, 0.09), WHITE)]),

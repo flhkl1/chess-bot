@@ -21,7 +21,7 @@ DIRMAP = {"1.1": X, "1.2": Z, "2.1": X, "2.2": Z, "2.3": Z, "3.1": X, "3.2": X, 
 UNIT = ["wrist_roll_pitch", "motor5", "wrist_roll_follower", "moving_jaw", "motor6"]
 FULLARM = BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm", "motor3", "under_arm", "motor_holder_wrist", "motor4"]
 STEPS = [  # id, module, title, caption, visible-before, new part, explode vector, ortho, parts box [(thumb, label, qty)]
- ("1.1", "Bag 1 · Base and motor 1", "Motor 1 into the base", "Motor 1 (horns on) into the base: 2 + 2 screws M2×6.", ["base", "waveshare_plate"], "motor1", None, 0.34, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
+ ("1.1", "Bag 1 · Base and motor 1", "Motor 1 into the base", "Motor 1 (horns on) into the base: 2 + 2 screws M2×6.", ["base", "waveshare_plate"], "motor1", None, 0.34, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4), ("m3", "M3×6 horn screw", 1)]),
  ("1.2", "Bag 1 · Base and motor 1", "Base motor holder", "Slide the base motor holder on: 1 screw M2×6 on each side.", ["base", "waveshare_plate", "motor1"], "base_motor_holder", None, 0.34, [("base_motor_holder", "base motor holder", 1), ("m2", "M2×6 screw", 2)]),
  ("2.1", "Bag 2 · New shoulder bracket", "Bracket onto motor 1", "Bracket onto the motor 1 horn: 4 + 4 screws M3×6.", BAG1, "bracket", Z*0.08, 0.34, [("bracket", "NEW shoulder bracket", 1), ("m3", "M3×6 screw", 8)]),
  ("2.2", "Bag 2 · New shoulder bracket", "Shoulder motor holder", "Slide the shoulder motor holder on.", BAG1+["bracket"], "motor_holder_base", None, 0.34, [("motor_holder_base", "motor holder (shoulder)", 1)]),
@@ -42,7 +42,11 @@ for sid, mod, title, cap, vis, new, ex, ortho, box in sorted(STEPS, key=lambda t
     objs = J.objs(S, POSE, only=set(vis+grp), offsets=off)
     c0 = np.mean([centre(g) for g in grp], 0); cam = J.cam(c0+ex*0.5, -50, 25, ortho)
     p0, p1 = c0+ex, c0+ex*0.25; objs.append(hw.arrow(p0+ex/np.linalg.norm(ex)*0.0, c0+ex*0.12, r=0.0022, col=(0.1, 0.4, 0.95)))
-    frames.append(dict(out=str(out/f"step_{sid}.png"), cam=cam, objs=objs)); meta.append(dict(id=sid, module=mod, title=title, caption=cap, parts=box, cam=cam, new=grp, focus=sum([corners(g)+corners(g, tuple(ex)) for g in grp], [])))
+    marks = []
+    if sid in ("2.1", "3.1"):
+        which = "bracket" if sid == "2.1" else "upper_arm"; o_, yd_ = hw.anchor_frame(S, POSE, which); n_ = -yd_; oo = o_+ex
+        objs.append(hw.arrow(oo+n_*0.004, oo+n_*0.05, r=0.0026, col=(0.8, 0.1, 0.7))); marks = [(oo+n_*0.052).tolist()]
+    frames.append(dict(out=str(out/f"step_{sid}.png"), cam=cam, objs=objs)); meta.append(dict(id=sid, module=mod, title=title, caption=cap, parts=box, cam=cam, new=grp, marks=marks, focus=sum([corners(g)+corners(g, tuple(ex)) for g in grp], [])))
 json.dump(meta, open(out/"steps_meta.json", "w"), indent=1)
 # ---- thumbnails: every part (print orientation for the printed ones), servo, screws
 def thumb_stl(key, path, col, ortho_k=1.5):

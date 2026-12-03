@@ -17,11 +17,17 @@ def note_lines(lines, y=1160, col=C.RED, size=31):
         for i, t in enumerate(lines[::-1]):
             yy = y-i*(size+36); w = d.textlength(t, font=f); d.rounded_rectangle((60, yy-8, 60+w+40, yy+size+22), 16, fill=(255, 245, 235), outline=col, width=4); d.text((80, yy), t, font=f, fill=col)
     return ex
-EXTRA = {"2.3": note_lines(["Plug a cable into motor 2 first: its sockets sit against the holder."]), "3.2": note_lines(["Plug the LONG cable (hop 2 to 3) into motor 3 first."]), "4.3": note_lines(["Plug the LONG cable (hop 3 to 4) into motor 4 first."]),
-         "5.1": note_lines(["Your wrist camera stays on the gripper (not drawn)."], col=C.BLUE), "1.1": note_lines(["Horns on both ends of the shaft first; the top horn gets one M3×6."], col=C.BLUE)}
+MARK = "Line the link up with your marker line from T.0. Fresh build: the LeRobot docs give no horn angle."
+EXTRA = {"1.1": note_lines(["Converting a built arm? Skip Bag 1: the base and motor 1 stay.", "Fit both horns first (drive and passive side); the top horn gets one M3×6 horn screw."], col=C.BLUE),
+         "1.2": note_lines(["Converting a built arm? Skip Bag 1: the base and motor 1 stay."], col=C.BLUE),
+         "2.1": note_lines(["Magenta arrow = spring pin side. The arm's spring ear (3.1) goes on this SAME side.", MARK], col=C.RED, size=28),
+         "2.3": note_lines(["Plug a cable into motor 2 first: its sockets sit against the holder."]), "3.2": note_lines(["Plug the LONG cable (hop 2 to 3) into motor 3 first."]), "4.3": note_lines(["Plug the LONG cable (hop 3 to 4) into motor 4 first."]),
+         "4.1": note_lines([MARK], size=28), "5.1": note_lines(["Camera stays on the gripper (not drawn). Check its USB cable reaches along the arm (9.1).", MARK], col=C.BLUE, size=27)}
+n31 = note_lines(["Magenta arrow = spring ear. It must face the SAME side as the bracket's pin (2.1).", MARK], size=28)
+def both31(pg, d, tp): inset31(pg, d, tp); n31(pg, d, tp)
 for s in meta:
     f = O/f"m{s['id'].replace('.', '_')}.png"
-    C.page(f, s["module"], s["id"], s["title"], str(R/f"step_{s['id']}.png"), [(TH(k), lab, q) for k, lab, q in s["parts"]], s["caption"], cam=s["cam"], focus=s["focus"], margin=170, extra=(inset31 if s["id"] == "3.1" else EXTRA.get(s["id"])))
+    C.page(f, s["module"], s["id"], s["title"], str(R/f"step_{s['id']}.png"), [(TH(k), lab, q) for k, lab, q in s["parts"]], s["caption"], cam=s["cam"], focus=s["focus"], margin=170, extra=(both31 if s["id"] == "3.1" else EXTRA.get(s["id"])), labels=([dict(p=s["marks"][0], t="spring pin side" if s["id"] == "2.1" else "spring ear", dx=0, dy=-110, center=True, size=36, color=(200, 25, 175))] if s.get("marks") else ()))
     pages.append(dict(id=f"m{s['id']}", image=f.name, title=s["title"], caption=s["caption"], parts=[dict(name=l, qty=q) for _, l, q in s["parts"]]))
 # ---------------- grid pages
 def grid(pid, num, title, items, caption, cols=3, sub="Bag 0 · Parts check", tint=None, note=None):
@@ -45,10 +51,10 @@ def grid(pid, num, title, items, caption, cols=3, sub="Bag 0 · Parts check", ti
     f = O/f"{pid}.png"; pg.save(f, optimize=True); pages.append(dict(id=pid, image=f.name, title=title, caption=caption, parts=[dict(name=l, qty=q) for _, l, q in items]))
 T6 = R.parent/"m6e"; M = lambda k: str(R/f"th_{k}.png"); T = lambda k: str(T6/f"{k}.png")
 grid("m0_1", "0.1", "New printed parts (orange)", [(M("bracket"), "shoulder bracket + spring strut", 1), (M("upper_arm"), "long upper arm, 28 cm, + spring ear", 1), (M("under_arm"), "long forearm, 28 cm", 1), (M("shoe"), "C-clamp shoe", 2)], "These four prints are new. Everything else is reused.", cols=2)
-grid("m0_2", "0.2", "Reused parts and servos (grey, black)", [(M("base"), "base", 1), (M("base_motor_holder"), "base motor holder", 1), (M("motor_holder_base"), "shoulder motor holder", 1), (M("motor_holder_wrist"), "wrist motor holder", 1), (M("wrist_roll_pitch"), "wrist roll / pitch", 1), (M("wrist_roll_follower"), "gripper unit (camera stays on it)", 1), (M("waveshare_plate"), "board mounting plate", 1), (M("motor"), "12 V servo, already yours", 6)], "Keep these from your current arm.", cols=3)
-grid("m0_3", "0.3", "Hardware", [(T("t_spring"), "spring 1.2 × 12 × 70", 1), (T("t_m5x40"), "M5 × 40 button bolt", 1), (T("t_m5x25"), "M5 × 25 button bolt", 1), (T("t_washer"), "washer DIN 9021, M5", 4), (T("t_nut"), "thin nut M5", 2), (M("locker"), "medium thread locker", 1), (M("m2"), "M2 × 6 (servo bags)", None), (M("m3"), "M3 × 6 (servo bags)", None), (M("cable"), "long cable ~570 mm: 2 needed + 1 spare (you've made 1)", 2), (M("mat"), "cork-rubber mat", 1), (M("foam"), "foam strip", 1), (M("clamp"), "C-clamp", 2)], "Hardware for the whole build.", cols=4)
-grid("m0_4", "0.4", "Tools", [(M("screwdriver"), "small screwdriver", None), (M("hexkey"), "3 mm hex key", None), (M("spanner"), "8 mm spanner / pliers", None), (M("cutters"), "side cutters", None), (M("hacksaw"), "hacksaw / bolt cutter", None), (M("file"), "file (bolt ends)", None), (T("t_bit"), "5.5 mm drill bit", None), (T("t_bit"), "7 mm drill bit", None), (M("marker"), "marker", None), (M("tape"), "masking tape", None), (T("t_ruler"), "ruler", None), (T("t_bag"), "1 kg bag (sugar)", None), (M("scale"), "bathroom scale", None)], "Tools used somewhere in the build.", cols=4)
-grid("m0_5", "0.5", "Printed, but not part of the arm", [(M("old_upper"), "OLD 19 cm link: NOT used", 1), (M("old_under"), "OLD 18 cm link: NOT used", 1), (M("camera_mount"), "spare wrist camera mount", 1), (M("gauge0"), "fit gauge 'zero'", 1), (M("gauge1"), "fit gauge 'tight'", 1)], "Put these aside. The real links are the 28 cm ones.", cols=3, note="not part of the arm: do not mix the old short links up with the 28 cm ones")
+grid("m0_2", "0.2", "Reused parts and servos (grey, black)", [(M("base"), "base", 1), (M("base_motor_holder"), "base motor holder", 1), (M("motor_holder_base"), "shoulder motor holder", 1), (M("motor_holder_wrist"), "wrist motor holder", 1), (M("wrist_roll_pitch"), "wrist roll / pitch (in the wrist unit)", 1), (M("wrist_roll_follower"), "gripper (in the wrist unit, camera stays on it)", 1), (M("waveshare_plate"), "board mounting plate (stays on the base)", 1), (M("motor"), "12 V servos: 6 in all (5 and 6 sit inside the gripper unit)", 6)], "Converting: servos 2, 3, 4 move; 1, 5, 6 stay in place.", cols=3)
+grid("m0_3", "0.3", "Hardware", [(T("t_spring"), "spring 1.2 × 12 × 70 (box has 4)", 1), (T("t_m5x40"), "M5 × 40 button bolt", 1), (T("t_m5x25"), "M5 × 25 button bolt", 1), (T("t_washer"), "washer DIN 9021, M5", 4), (T("t_nut"), "thin nut M5", 2), (M("locker"), "medium thread locker", 1), (M("m2"), "M2 × 6 (servo bags)", None), (M("m3"), "M3 × 6 (servo bags)", None), (M("cable"), "long cable ~570 mm: 2 needed + 1 spare (you've made 1)", 2), (M("mat"), "cork-rubber mat", 1), (M("foam"), "1 mm foam strip, one per ear top", 2), (M("clamp"), "C-clamp", 2)], "Hardware for the whole build.", cols=4)
+grid("m0_4", "0.4", "Tools", [(M("screwdriver"), "small screwdriver", None), (M("hexkey"), "3 mm hex key", None), (M("spanner"), "8 mm spanner / pliers", None), (M("cutters"), "side cutters", None), (M("cable"), "cable kit: iron, solder, heat-shrink, multimeter", None), (M("hacksaw"), "hacksaw / bolt cutter", None), (M("file"), "file (bolt ends)", None), (T("t_bit"), "5.5 mm drill bit", None), (T("t_bit"), "7 mm drill bit", None), (M("marker"), "marker", None), (M("tape"), "masking tape", None), (T("t_ruler"), "ruler", None), (T("t_bag"), "1 kg bag (sugar)", None), (M("scale"), "bathroom scale", None)], "Tools used somewhere in the build.", cols=4)
+grid("m0_5", "0.5", "Printed, but not part of the arm", [(M("old_upper"), "OLD 19 cm link: NOT used", 1), (M("old_under"), "OLD 18 cm link: NOT used", 1), (M("camera_mount"), "spare camera mount (not used)", 1), (M("gauge0"), "fit gauge 'zero' (test print)", 1), (M("gauge1"), "fit gauge 'tight' (test print)", 1)], "Put these aside. The real links are the 28 cm ones.", cols=3, note="not part of the arm: do not mix the old short links up with the 28 cm ones")
 # ---------------- 1:1 identifier (Letter, 300 dpi)
 K = 300/25.4
 def ident():
@@ -68,8 +74,8 @@ def ident():
         d.line((x+hw+40, y, x+hw+40, y+Ls), fill=C.BLUE, width=4); d.line((x+hw+25, y, x+hw+55, y), fill=C.BLUE, width=4); d.line((x+hw+25, y+Ls, x+hw+55, y+Ls), fill=C.BLUE, width=4)
         d.text((x+hw+75, y+Ls/2), f"{L} mm", font=F(40), fill=C.BLUE, anchor="lm"); d.text((x, y+Ls+70), label, font=F(70), fill=C.DARK, anchor="mm"); d.text((x, y+Ls+135), sub, font=F(34, False), fill=(90, 90, 100), anchor="mm")
     base = 520
-    screw(420, base+60, 2.0, 6, 4.0, 1.6, "M2 × 6", "head shape may differ")
-    screw(900, base+60, 3.0, 6, 5.6, 2.4, "M3 × 6", "head shape may differ")
+    screw(420, base+60, 2.0, 6, 4.0, 1.6, "M2 × 6", "thread 2 mm; head shape may differ")
+    screw(900, base+60, 3.0, 6, 5.6, 2.4, "M3 × 6", "thread 3 mm; head shape may differ")
     screw(1500, base+60, 5.0, 25, 9.5, 2.75, "M5 × 25", "button head, length under the head", dome=True)
     screw(2050, base+60, 5.0, 40, 9.5, 2.75, "M5 × 40", "button head, length under the head", dome=True)
     y1 = 1650

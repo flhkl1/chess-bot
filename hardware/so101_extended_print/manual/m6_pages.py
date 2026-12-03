@@ -5,8 +5,8 @@ R = pathlib.Path(sys.argv[1]); O = pathlib.Path(sys.argv[2]); O.mkdir(parents=Tr
 L = json.load(open(R/"m6_labels.json")); L2 = json.load(open(R/"m6b_labels.json")); CAM = {**json.load(open(R/"m6_cams.json")), **json.load(open(R/"m6b_cams.json"))}
 CAM = {k: (v["cam"] if "cam" in v else v) for k, v in CAM.items()}
 T = lambda n: str(R/f"{n}.png"); pages = []
-def add(pid, title, main, parts, caption, labels=(), extra=None, num=None, focus=None, margin=300):
-    f = O/f"{pid}.png"; C.page(f, "Bag 6 · Steel pins and spring", num or pid.replace("m6_", "6."), title, str(R/f"{main}.png"), parts, caption, cam=CAM.get(main), labels=labels, extra=extra, focus=focus, margin=margin)
+def add(pid, title, main, parts, caption, labels=(), extra=None, num=None, focus=None, margin=300, sizes=(1500, 1000)):
+    f = O/f"{pid}.png"; C.page(f, "Bag 6 · Steel pins and spring", num or pid.replace("m6_", "6."), title, str(R/f"{main}.png"), parts, caption, cam=CAM.get(main), labels=labels, extra=extra, focus=focus, margin=margin, sizes=sizes)
     pages.append(dict(id=pid, image=f.name, title=title, caption=caption, parts=[dict(name=p[1], qty=p[2]) for p in parts]))
 def note(text, y=1170, col=C.RED, size=34):
     texts = text if isinstance(text, (list, tuple)) else [text]
@@ -32,26 +32,28 @@ def both(*fs):
         for f in fs: f(pg, d, to_page)
     return ex
 PART = lambda n, l, q: (T(n), l, q)
-add("m6_1", "Hook check", "hookcheck", [PART("t_spring", "spring 1.2 × 12 × 70 mm", 1), PART("t_bit", "7 mm drill bit", 1)], "A 7 mm drill bit must pass through the hook loop.", extra=note("If it does not pass, do not use that spring.", y=1160), num="6.1")
+add("m6_1", "Hook check", "hookcheck", [PART("t_spring", "spring 1.2 × 12 × 70 mm", 1), PART("t_bit", "7 mm drill bit", 1)], "A 7 mm drill bit must pass through the hook loop.", extra=note(["Check BOTH hooks. If one does not pass, take another 70 mm spring from the box (it has 4).", "Never open or re-bend a hook."], y=1160, size=31), num="6.1")
 h = L2["hang"]
-add("m6_2", "Hang test, 5 minutes", "hang", [PART("t_spring", "spring", 1), PART("t_bag", "1 kg bag", 1), PART("t_ruler", "ruler", 1)], "Hang 1 kg: it should stretch about 20 mm.",
-    labels=[dict(p=h["free"], t="free length: measure", dx=0, dy=170, center=True), dict(p=h["loaded"], t="+20 mm expected for your spring", dx=250, dy=-120)], extra=lambda pg, d, tp: (note("Then pull it to 180 mm and let go: it must return to within 1 mm.", y=1160)(pg, d, tp), d.text(tp(h["bag"]), "1 kg", font=C.font(60), fill=C.DARK, anchor="mm")), num="6.2")
+add("m6_2", "Hang test, two weights", "hang", [PART("t_spring", "spring", 1), PART("t_bag", "weights: about 0.5 kg and 1 kg", 2), PART("t_ruler", "ruler", 1)], "Rate = 9.81 N/kg × 0.5 kg ÷ the extra stretch in mm.",
+    labels=[dict(p=h["a"], t="0.5 kg: read the length", dx=-10, dy=270, center=True, size=34), dict(p=h["b"], t="1 kg: read the length", dx=60, dy=-210, center=True, size=34)],
+    extra=lambda pg, d, tp: (note(["Extra stretch 12 to 18 mm (for 0.5 kg more) = 0.28 to 0.42 N/mm: PASS.", "Hang the weights from a string loop. Write down the free length first.", "Then pull to 180 mm TOTAL, hook to hook, let go: back within 1 mm.", "Measured 2026-12-02: 0.335 N/mm, initial tension about 3.1 N."], y=1160, size=29)(pg, d, tp), d.text(tp(h["bagA"]), "0.5", font=C.font(44), fill=C.DARK, anchor="mm"), d.text(tp(h["bagB"]), "1 kg", font=C.font(56), fill=C.DARK, anchor="mm")), sizes=(1500, 640), num="6.2")
 C3 = json.load(open(R/"m6c_labels.json")); CAM.update(json.load(open(R/"m6c_cams.json")))
 for pid, key, nm, bolt, th in (("m6_3a", "outer_bracket", "shoulder bracket", "M5 × 40", "t_m5x40"), ("m6_3b", "outer_upper_arm", "upper arm", "M5 × 25", "t_m5x25")):
     l = C3[key]
     add(pid, f"OUTER side: {nm}", key, [PART(th, f"{bolt} bolt", 1)], "Bolt head on the spring side: the side the octagon collar points to.",
-        labels=[dict(p=l["tip"], t="bolt head on THIS side", dx=0, dy=-140, center=True, size=44, color=C.BLUE), dict(p=l["collar"], t="octagon collar", dx=0, dy=160, center=True, size=40, color=C.RED, tcolor=C.RED)], num=pid[3:].replace("a", "A").replace("b", "B") if False else "6.3"+pid[-1])
-def stack(key, bolt, bt, pid, title, cap, num):
+        labels=[dict(p=l["head"], t="bolt head on THIS side", dx=0, dy=-140, center=True, size=44, color=C.BLUE), dict(p=l["collar"], t="octagon collar", dx=0, dy=160, center=True, size=40, color=C.RED, tcolor=C.RED)], extra=note(["Seen from the other side than 6.3a." if pid.endswith("b") else "The arrow is the bolt's way in; the dome is the head.", "OUTER = the spring side: where the printed octagon collar sticks out."], y=1160, col=C.BLUE, size=31) if pid.endswith("b") else note(["The arrow is the bolt's way in; the dome is the head.", "OUTER = the spring side: where the printed octagon collar sticks out."], y=1160, col=C.BLUE, size=31), num="6.3"+pid[-1])
+def stack(key, bolt, bt, pid, title, cap, num, spring=True, extra_note=None):
     lb = L[key]; names = [("head", f"bolt {bolt}", -330), ("washer1", "washer", 140), ("hook", "spring hook on the bare shank", -170), ("boss", "printed collar", 230), ("washer2", "washer", -260), ("nut", "thin nut + thread locker", 170)]
-    labels = [dict(p=lb[k], t=t, dx=0, dy=dy, center=True, color=C.BLUE) for k, t, dy in names]
+    OFF = {"stack_arm_back": {"head": (260, -290), "hook": (-40, -190), "washer1": (330, 170), "washer2": (-170, -150), "nut": (-230, 100), "boss": (90, 150)}}.get(key, {})
+    labels = [dict(p=lb[k], t=t, dx=OFF.get(k, (0, dy))[0], dy=OFF.get(k, (0, dy))[1], center=True, color=C.BLUE) for k, t, dy in names]
     foc = [lb[k] for k in ("head", "tip", "nut", "boss")]
-    add(pid, title, key, [PART(bt, f"{bolt} bolt", 1), PART("t_washer", "DIN 9021 washer", 2), PART("t_nut", "thin M5 nut", 1), PART("t_spring", "spring hook", 1)], cap, labels=labels, focus=foc, margin=170, extra=note(["Bolt through the washer, then the hook loop, then into the hole. Do not open the hook.", "Bolt won't go through? Open the hole by hand with a 5.5 mm drill bit.", "Nut snug only: stop when the washers just bite. Cut the bolt flush if it sticks out."], y=1160, col=C.BLUE, size=31), num=num)
+    add(pid, title, key, [PART(bt, f"{bolt} bolt", 1), PART("t_washer", "DIN 9021 washer", 2), PART("t_nut", "thin M5 nut", 1)]+([PART("t_spring", "spring (first hook)", 1)] if spring else []), cap, labels=labels, focus=foc, margin=(300 if key == "stack_arm_back" else 170), sizes=(1500, 740), extra=note(["Bolt through the washer, then the hook loop, then into the hole. Do not open the hook.", "Bolt won't go through? Open the hole by hand with a 5.5 mm drill bit.", "Nut snug only: stop when the washers just bite. Cut the bolt flush if it sticks out."]+([extra_note] if extra_note else []), y=1160, col=C.BLUE, size=29), num=num)
 stack("stack_bracket_p", "M5 × 40", "t_m5x40", "m6_4", "Pin at the shoulder bracket", "Bolt head outside, then washer, spring hook, collar, washer, nut.", "6.4")
-stack("stack_arm_back", "M5 × 25", "t_m5x25", "m6_5", "Pin at the upper arm", "Same order again, with the shorter M5 × 25 bolt.", "6.5")
+stack("stack_arm_back", "M5 × 25", "t_m5x25", "m6_5", "Pin at the upper arm", "Same order again, with the shorter M5 × 25 bolt.", "6.5", spring=False, extra_note="Mirrored: seen from the other side than 6.4. Same spring, its second hook.")
 b = L["spring_fitted"]
-add("m6_6", "Both hooks on", "spring_fitted", [PART("t_spring", "spring", 1)], "Lean the arm back about 39°: the spring goes slack.", extra=both(note(["The two hooks may be turned relative to each other: twist the spring body", "so both hooks sit flat on their bolts. Do not bend the hooks with pliers."], y=1160, size=31), inset("hookup", "39° back from straight up")), labels=[dict(p=b["bracket_pin"], t="bracket pin (first)", dx=-200, dy=110), dict(p=b["arm_pin"], t="arm pin (second)", dx=-60, dy=-170)], num="6.6")
+add("m6_6", "Both hooks on", "spring_fitted", [PART("t_spring", "spring", 1)], "Lean the arm back about 39°: the spring goes slack.", extra=both(note(["The two hooks may be turned relative to each other: twist the spring body", "so both hooks sit flat on their bolts. Do not bend the hooks with pliers.", "Match the small side view; a phone angle app helps. Hooks went on in 6.4 and 6.5."], y=1160, size=29), inset("hookup", "39° back from straight up")), labels=[dict(p=b["bracket_pin"], t="bracket pin (hook 1)", dx=-200, dy=110), dict(p=b["arm_pin"], t="arm pin (hook 2)", dx=-60, dy=-170)], num="6.6")
 c = json.load(open(R/"clearance.json")); cl = C3["clear55"]
 add("m6_7", "Clearance hand check", "clear55", [], "Fold the elbow, lean back about 49°: the gap must be 2 mm or more.",
-    labels=[dict(p=cl["gap"], t=f"gap: about {c['bracket_outer_stack_to_upper_arm_mm']:.0f} mm in the model", dx=0, dy=-190, center=True, size=42, color=C.RED, tcolor=C.RED)],
-    extra=both(inset("clear55", "49° back from straight up"), note(["Less than 2 mm: STOP and tell us.", f"Tightest spot in the model: arm-pin nut side to the bracket, {c['arm_inner_stack_to_bracket_mm']:.1f} mm."], y=1160, size=31)), num="6.7")
+    labels=[dict(p=cl["gap"], t=f"THE CHECK: at least 2 mm (model: {c['bracket_outer_stack_to_upper_arm_mm']:.0f} mm)", dx=0, dy=-190, center=True, size=42, color=C.RED, tcolor=C.RED)],
+    extra=both(inset("clear55", "49° back from straight up"), note(["Red line = the check: bracket pin stack to the arm plates. Less than 2 mm: STOP and tell Claude.", f"Also look at the arm-pin nut end against the bracket (model: {c['arm_inner_stack_to_bracket_mm']:.1f} mm).", "Match the small side view; a phone angle app helps. Fold the elbow first."], y=1160, size=29)), num="6.7")
 json.dump(pages, open(O/"m6_pages.json", "w"), indent=1); print([p["id"] for p in pages])

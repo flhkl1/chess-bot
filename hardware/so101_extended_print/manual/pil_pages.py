@@ -34,7 +34,7 @@ y = 235
 for n, a, b in tips:
     h = 235 if n in "25" else 190; card(d, 40, y, C.W-80, h); d.ellipse((70, y+h/2-45, 160, y+h/2+45), fill=C.ORANGE); d.text((115, y+h/2), n, font=F(60), fill="white", anchor="mm")
     yy = para(d, a, 195, y+22, F(37), C.W-300); para(d, b, 195, yy+4, F(30, False), C.W-300, fill=(80, 80, 90)); y += h+18
-caption(d, "Order: the reverse of the build. Base and motor 1 stay as they are."); save(pg, "mT_0", "Before you unbolt anything", "Order: the reverse of the build. Base and motor 1 stay as they are.")
+d.text((C.W//2, 1500), "Arrows on the teardown pages: red = comes off. On the build pages: blue = goes on.", font=F(30), fill=(90, 90, 100), anchor="mm"); caption(d, "Order: the reverse of the build. Base and motor 1 stay as they are."); save(pg, "mT_0", "Before you unbolt anything", "Order: the reverse of the build. Base and motor 1 stay as they are.")
 # ---------------- 7.1 same-direction cables
 def plug(d, x, y, flip=False, w=170, h=100):
     d.rounded_rectangle((x, y, x+w, y+h), 14, fill=(240, 240, 232), outline=C.DARK, width=5)
@@ -67,7 +67,7 @@ for i in range(6):
     d.line((x1, yb, x2, yb), fill=col, width=18 if long_ else 10)
     if long_: d.text(((x1+x2)/2, yb-95), "LONG", font=F(32), fill=C.ORANGE, anchor="mm")
 card(d, 40, 760, C.W-80, 640); y = 790
-for t, col in (("Long cables (~570 mm): hop 2 to 3 and hop 3 to 4. Two needed, plus one spare. You have made one so far.", C.ORANGE), ("The other hops keep the stock cables.", (80, 80, 90)), ("Every cable same-direction, pin 1 to pin 1.", C.DARK), ("Rule behind the length: the stock hop cable plus at least 160 mm.", (80, 80, 90)), ("Plug the cables into the motors as you place them; the last cable runs from the board to motor 1.", (80, 80, 90))):
+for t, col in (("Long cables (~570 mm): hop 2 to 3 and hop 3 to 4. Two needed, plus one spare. You have made one so far.", C.ORANGE), ("The other hops keep the stock cables.", (80, 80, 90)), ("Every cable same-direction, pin 1 to pin 1.", C.DARK), ("Rule behind the length: the stock hop cable plus at least 160 mm.", (80, 80, 90)), ("Plug the cables into the motors as you place them (see 2.3, 3.2, 4.3); the last cable runs from the board to motor 1.", (80, 80, 90)), ("A long cable you make yourself: crimp or solder, heat-shrink, continuity check: see 7.3.", (80, 80, 90)), ("The wrist camera USB cable must also reach along the longer arm: check it in 9.1.", (80, 80, 90))):
     y = para(d, t, 80, y, F(36 if col != (80, 80, 90) else 32, col != (80, 80, 90)), C.W-160, fill=col)+22
 caption(d, "Two long cables on the two long hops; stock cables elsewhere."); save(pg, "m7_2", "Which cable goes where", "Two long cables on the two long hops; stock cables elsewhere.")
 # ---------------- 7.3 slack loops + splice
@@ -90,8 +90,8 @@ for t in ("Solder colour to colour, pin 1 wire to pin 1 wire. Heat-shrink on eac
 caption(d, "Splice on a straight stretch, never across a joint."); save(pg, "m7_3", "Slack and splice", "Splice on a straight stretch, never across a joint.")
 # ---------------- 9.2 checklist
 pg, d = base("9.2", "Bag 9 · Hand checks before power", "Last look, motors off")
-items = [("Every joint moves end to end by hand with nothing pulling.", None), ("Move the upper arm by hand from about 54° back to about 66° forward of straight up: the spring never touches the plate, the cables or a servo.", None),
-         ("Arm straight up: the spring is only slightly stretched (about 13 mm, a pull of about 7.5 N with your measured spring).", None), ("Both pin stacks are snug and nothing sticks out where the arm can hit it.", None),
+items = [("Every joint moves end to end by hand with nothing pulling.", None), ("By hand, from about 54° back to about 66° forward of straight up (stop at the hard stop, never force): the spring never touches the plate, the cables or a servo.", None),
+         ("Arm straight up: the spring is about 13 mm longer than the free length you wrote down in 6.2 (a pull of about 7.5 N with your measured spring).", None), ("Both pin stacks are snug and nothing sticks out where the arm can hit it.", None),
          ("Upper arm leaned back about 49° from straight up, elbow folded: at least 2 mm between the pin stack and the arm plates (page 6.7).", None), ("The follower has its own 12 V supply. No 5 V supply is connected to it.", None)]
 y = 240
 for t, _ in items:
@@ -100,8 +100,8 @@ caption(d, "All ticked? Then go on to the STOP page."); save(pg, "m9_2", "Last l
 # ---------------- STOP
 pg, d = base("STOP", "Read before the first power-on", "Hazards of the long follower", chip=C.RED)
 R_ = 150; cx, cy = 1450, 115; pts = [(cx+R_*0.62*math.cos(math.radians(22.5+45*i)), cy+R_*0.62*math.sin(math.radians(22.5+45*i))) for i in range(8)]; d.polygon(pts, fill=C.RED); d.text((cx, cy), "STOP", font=F(46), fill="white", anchor="mm")
-rows = [("12 V", "12 V only on the follower bus. Never mix voltages on one bus."), ("1=1", "Same-direction cables only: pin 1 to pin 1."), ("49°", "Never lean the powered upper arm back more than about 49° from straight up (joint -55°). The pin stack hits the arm beyond that."),
-        ("T11", "Clamp pull test T11 first. No fast motion before it passes."), ("PY", "Teleop only with src/robot/arms/leader_stock/teleop_long.py. Never lerobot-teleoperate or lerobot-record.")]
+rows = [("12 V", "12 V only on the follower bus. Never mix voltages on one bus."), ("1=1", "Same-direction cables only: pin 1 to pin 1."), ("49°", "Never lean the powered upper arm back more than about 49° from straight up. The pin stack gets too close to the arm beyond that."),
+        ("T11", "Clamp pull test T11 first (page 8.4). No fast motion before it passes."), ("PY", "Teleop only with src/robot/arms/leader_stock/teleop_long.py. Never lerobot-teleoperate or lerobot-record.")]
 y = 250
 for ic, t in rows:
     h = 215; card(d, 40, y, C.W-80, h, fill=(253, 240, 240), outline=C.RED); d.rounded_rectangle((70, y+30, 260, y+h-30), 20, fill=C.RED); d.text((165, y+h/2), ic, font=F(54 if len(ic) < 5 else 40), fill="white", anchor="mm")

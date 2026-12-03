@@ -37,7 +37,7 @@
    "id": "m0_2",
    "image": "m0_2.png",
    "title": "Reused parts and servos (grey, black)",
-   "caption": "Keep these from your current arm.",
+   "caption": "Converting: servos 2, 3, 4 move; 1, 5, 6 stay in place.",
    "parts": [
     {
      "name": "base",
@@ -56,19 +56,19 @@
      "qty": 1
     },
     {
-     "name": "wrist roll / pitch",
+     "name": "wrist roll / pitch (in the wrist unit)",
      "qty": 1
     },
     {
-     "name": "gripper unit (camera stays on it)",
+     "name": "gripper (in the wrist unit, camera stays on it)",
      "qty": 1
     },
     {
-     "name": "board mounting plate",
+     "name": "board mounting plate (stays on the base)",
      "qty": 1
     },
     {
-     "name": "12 V servo, already yours",
+     "name": "12 V servos: 6 in all (5 and 6 sit inside the gripper unit)",
      "qty": 6
     }
    ]
@@ -80,7 +80,7 @@
    "caption": "Hardware for the whole build.",
    "parts": [
     {
-     "name": "spring 1.2 \u00d7 12 \u00d7 70",
+     "name": "spring 1.2 \u00d7 12 \u00d7 70 (box has 4)",
      "qty": 1
     },
     {
@@ -120,8 +120,8 @@
      "qty": 1
     },
     {
-     "name": "foam strip",
-     "qty": 1
+     "name": "1 mm foam strip, one per ear top",
+     "qty": 2
     },
     {
      "name": "C-clamp",
@@ -149,6 +149,10 @@
     },
     {
      "name": "side cutters",
+     "qty": null
+    },
+    {
+     "name": "cable kit: iron, solder, heat-shrink, multimeter",
      "qty": null
     },
     {
@@ -204,15 +208,15 @@
      "qty": 1
     },
     {
-     "name": "spare wrist camera mount",
+     "name": "spare camera mount (not used)",
      "qty": 1
     },
     {
-     "name": "fit gauge 'zero'",
+     "name": "fit gauge 'zero' (test print)",
      "qty": 1
     },
     {
-     "name": "fit gauge 'tight'",
+     "name": "fit gauge 'tight' (test print)",
      "qty": 1
     }
    ]
@@ -346,6 +350,10 @@
     {
      "name": "M2\u00d76 screw",
      "qty": 4
+    },
+    {
+     "name": "M3\u00d76 horn screw",
+     "qty": 1
     }
    ]
   },
@@ -520,16 +528,16 @@
   {
    "id": "m6_2",
    "image": "m6_2.png",
-   "title": "Hang test, 5 minutes",
-   "caption": "Hang 1 kg: it should stretch about 20 mm.",
+   "title": "Hang test, two weights",
+   "caption": "Rate = 9.81 N/kg \u00d7 0.5 kg \u00f7 the extra stretch in mm.",
    "parts": [
     {
      "name": "spring",
      "qty": 1
     },
     {
-     "name": "1 kg bag",
-     "qty": 1
+     "name": "weights: about 0.5 kg and 1 kg",
+     "qty": 2
     },
     {
      "name": "ruler",
@@ -580,7 +588,7 @@
      "qty": 1
     },
     {
-     "name": "spring hook",
+     "name": "spring (first hook)",
      "qty": 1
     }
    ]
@@ -601,10 +609,6 @@
     },
     {
      "name": "thin M5 nut",
-     "qty": 1
-    },
-    {
-     "name": "spring hook",
      "qty": 1
     }
    ]
@@ -653,7 +657,7 @@
    "id": "m8_1",
    "image": "m8_1.png",
    "title": "Shoes on the rear ears",
-   "caption": "One shoe on each rear side ear: the plate rests on the ear top.",
+   "caption": "One shoe on each rear side ear, the plate resting on the ear top.",
    "parts": [
     {
      "name": "C-clamp shoe",
@@ -665,7 +669,7 @@
    "id": "m8_2",
    "image": "m8_2.png",
    "title": "Foam strip and mat",
-   "caption": "A foam strip on each ear top, a cork-rubber mat under the base.",
+   "caption": "Per ear: ear top, foam strip, then the shoe. Cork mat under the base.",
    "parts": [
     {
      "name": "1 mm foam strip",
@@ -674,6 +678,10 @@
     {
      "name": "cork-rubber mat",
      "qty": 1
+    },
+    {
+     "name": "C-clamp shoe",
+     "qty": 2
     }
    ]
   },
@@ -692,6 +700,13 @@
      "qty": 2
     }
    ]
+  },
+  {
+   "id": "m8_4",
+   "image": "m8_4.png",
+   "title": "Clamp force and the pull test",
+   "caption": "Squeeze each clamp onto the scale first, then do the pull test.",
+   "parts": []
   },
   {
    "id": "m9_1",
