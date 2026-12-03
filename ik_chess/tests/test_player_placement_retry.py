@@ -55,7 +55,7 @@ def test_a_forced_5_mm_put_down_is_replanned_on_the_player_path():
         pl = Player(w, mos, "oracle")
         b = chess.Board()
         pl.reset(b)
-        r, _ = pl.play_with_retries(b, chess.Move.from_uci("e2e4"))
+        r, _ = pl.play_with_retries(b, chess.Move.from_uci("e2e4"), placement_replan_predictive=True)
     finally:
         Skills.place = real_place
     assert len(calls) >= 2 and calls[0] == () and calls[1] != (), calls

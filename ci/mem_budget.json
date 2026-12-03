@@ -682,5 +682,9 @@
  "ik_chess/tests/test_replan_under_tight_budget.py": {
   "mem": "3G",
   "est": "20m"
+ },
+ "ik_chess/tests/test_player_never_restores.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }

@@ -755,7 +755,11 @@ class Player:
     def play_placed(self, board, mv, clock=True):
         """play(), then the put-down re-plan of #338 (shared with the real-rig Twin, #373): when the moved piece ends more than PLACE_TOL_MM from its square centre the move is played again from the same
         start state (checkpoint / restore) with the put-down heading that landed too far excluded, up to PLACE_TRIES times; the attempt with the smallest error stays and the world ends in its state. Castles
-        are not retried. Discarded attempts leave nothing in the event log."""
+        are not retried. Discarded attempts leave nothing in the event log.
+
+        THIS IS A PREDICTION, NOT EXECUTED PLAY. A real arm cannot undo a put-down: the checkpoint restore and the replay never happened in the world (#88: retries run from the REAL post-failure
+        state). It exists for plan-ahead use of the simulator only (a dry run that is planned before anything is executed, like the real-rig Twin's). Scorecards, demos, games and every path that claims to
+        show what the robot DID must never enable it; `play_with_retries` calls it only with `placement_replan_predictive=True` (#373 follow-up; default False)."""
         from .placement import replan_for_placement
         ck0, ev0 = self.checkpoint(), len(self.events)
         res = self.play(board, mv, clock)
@@ -786,8 +790,8 @@ class Player:
             best.place_tries = tried
         return best
 
-    def play_with_retries(self, board, mv, retries=3, on_restore=None):
-        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo). Between attempts the
+    def play_with_retries(self, board, mv, retries=3, on_restore=None, placement_replan_predictive=False):
+        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo, #88). `placement_replan_predictive=True` additionally re-plans a put-down that missed by more than 3 mm by restoring a checkpoint and replaying it (`play_placed`): a PREDICTION, never executed play; scorecards, demos and games leave it False. Between attempts the
         arm lets go, homes, and checks for displaced pieces (FIDE 7.4: restore upright shifted ones, announce + pause on toppled ones).
         Other grasp headings / narrower jaws on retries. -> (MoveResult of the last attempt, number of failed attempts before it);
         self.paused is True when a 7.4 pause ended the retries; self.n74 counts 7.4 events."""
@@ -798,7 +802,7 @@ class Player:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
                 s.open_extra = (0.009, 0.006, 0.004, 0.0025, 0.0025, 0.0025)[min(k, 5)]     # retries also narrow the jaw opening
             self.attempt = k
-            r = self.play_placed(board, mv)
+            r = self.play_placed(board, mv) if placement_replan_predictive else self.play(board, mv)
             if r.ok:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
