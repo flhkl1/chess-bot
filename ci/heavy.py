@@ -73,16 +73,21 @@ def run(a):
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     env = ["env", "MUJOCO_GL=" + os.environ.get("MUJOCO_GL", "egl"), "PYTHONPATH=", "PYTHONHASHSEED=0", "SIMTESTS_HEAVY=1"]
+    if os.environ.get("IK_SOLVER"):             # run the whole tier with a chosen IK solver (numba gate, #367); the dibs job would not otherwise see it
+        env.append("IK_SOLVER=" + os.environ["IK_SOLVER"])
     bud = budget()
     jobs = []
     files = sorted(str(p.relative_to(ROOT)) for d in DIRS for p in (ROOT / d).glob("test_*.py"))
+    if a.only:                                  # re-run just these files (a comma-separated list, or @path to a file with one path per line); no games
+        want = set(Path(a.only[1:]).read_text().split()) if a.only.startswith("@") else set(a.only.split(","))
+        files = [f for f in files if f in want]
     for f in files:
         tag = f.replace("/", "__")[:-3]
         mem = bud.get(f, {}).get("mem", "4G")
         cmd = [*env, a.python, "ci/profile_files.py", str(out / f"{tag}.json"), "--python", a.python, "--timeout", str(file_timeout(f)), f]
         jobs.append(dict(kind="tests", name=f, tag=tag, result=out / f"{tag}.json", log=out / f"{tag}.log",
                          id=dibs_submit("heavy-" + tag[-40:], mem, bud.get(f, {}).get("est", "10m"), cmd, out / f"{tag}.log", priority=a.priority)))
-    for name, pgn, extra, est, mem in GAMES:
+    for name, pgn, extra, est, mem in ([] if a.only else GAMES):
         pre = out / f"game_{name}"
         cmd = [*env, a.python, "ik_chess/scripts/play_game.py", "--pgn", f"ik_chess/{pgn}", "--out-prefix", str(pre),
                "--seed", str(a.seed), *extra]
@@ -166,6 +171,7 @@ def main():
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--priority", type=int, default=4)
+    ap.add_argument("--only", default="", help="run only these test files (comma-separated, or @file with one path per line) and no games")
     a = ap.parse_args()
     run(a) if a.cmd == "run" else report(a)
 

@@ -239,6 +239,10 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_ik_numba.py": {
+  "mem": "2G",
+  "est": "5m"
+ },
  "ik_chess/tests/test_jadoube_gate.py": {
   "mem": "307M",
   "est": "2m"

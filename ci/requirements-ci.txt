@@ -2,6 +2,7 @@
 numpy==2.2.6
 scipy==1.18.1
 mujoco==3.12.0
+numba==0.68.1
 PyOpenGL
 chess==1.11.2
 opencv-python-headless==4.13.0.92
