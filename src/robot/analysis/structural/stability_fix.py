@@ -18,11 +18,11 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stability_whole as sw                      # noqa: E402
-from common import SCRATCH, RESULTS               # noqa: E402
+from common import SCRATCH, RESULTS, SPRING_TAG               # noqa: E402
 
 EXT = (140.0, 150.0)
 G = 9.81
-NPZ = SCRATCH / "stab_u140_f150.npz"
+NPZ = SCRATCH / f"stab_u140_f150{SPRING_TAG}.npz"
 OUT = RESULTS / "stability"
 
 
