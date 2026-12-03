@@ -7,7 +7,7 @@
 ik_chess/tests/test_planner_limits.py           # 32
 ik_chess/tests/test_bridge_clearance.py         # 15
 ik_chess/tests/test_ik_closed.py                # 10
-ik_chess/tests/test_ik_numba.py                 # 150
+ik_chess/tests/test_ik_numba.py                 # 330
 ik_chess/tests/test_rest_gate.py                # 10
 ik_chess/tests/test_king_e2.py                  # 104
 ik_chess/tests/test_long_arm_lift_limit.py      # 77

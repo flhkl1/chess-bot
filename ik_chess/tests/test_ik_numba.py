@@ -157,3 +157,59 @@ def test_import_fails_loudly_without_numba_and_the_env_switch_installs_the_solve
     code = "import sys; sys.path.insert(0, %r); from ik_chess import arm; print(arm.Kin.solve.__module__, hasattr(arm.Kin, 'solve_numeric'))" % str(ROOT / "ik_chess")
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env={**os.environ, "IK_SOLVER": "numba"})
     assert r.returncode == 0 and r.stdout.split() == ["ik_chess.ik_numba", "True"], (r.stdout, r.stderr[-400:])
+
+
+def _play_hashes(solver, uci="e2e4"):
+    """Plays one move in a fresh stock world with `solver` as Kin.solve and returns SHA-256 hashes of (every solve call with inputs and outputs, the planned TCP polylines, the executed commanded stream)."""
+    import hashlib
+    from ik_chess.arm import Kin
+    from ik_chess.motion import Skills
+    from ik_chess.player import Player
+    from simtest import trace as T
+    h = hashlib.sha256()
+    saved = Kin.solve
+
+    def wrapped(kin, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+        r = solver(kin, p, yaw_j, tilt_deg, q0, iters, tol)
+        h.update(np.asarray(p, float).tobytes() + np.float64(yaw_j).tobytes() + np.float64(tilt_deg).tobytes() + np.asarray(q0, float).tobytes() + np.asarray(r[0], float).tobytes()
+                 + np.float64(r[1]).tobytes() + np.float64(r[2]).tobytes() + np.float64(r[3]).tobytes())
+        return r
+    Kin.solve = wrapped
+    try:
+        w = _world("stock")
+        mos = [Skills(w, k, log=None) for k in range(2)]
+        sink = []
+        for m in mos:
+            m.plan_sink = sink.append
+        pl = Player(w, mos, "oracle")
+        b = chess.Board()
+        pl.reset(b)
+        tr = T.attach(w, mos, 3, pl)
+        res = pl.play(b, chess.Move.from_uci(uci))
+        out = (bool(res.ok), h.hexdigest(), hashlib.sha256(repr([(d["robot"], d["kind"], d["pts"]) for d in sink]).encode()).hexdigest(), tr.digest())
+    finally:
+        Kin.solve = saved
+    del w, mos, pl, tr
+    gc.collect()
+    return out
+
+
+def test_a_planned_and_executed_move_is_bit_identical_when_repeated_with_numba():
+    """Determinism rule: the same move twice in one process gives the same solve calls, planned paths and executed stream, bit for bit (the separate-process case is in test_two_numba_runs_are_bit_identical)."""
+    from ik_chess import ik_numba as N
+    a, b = _play_hashes(N.solve), _play_hashes(N.solve)
+    assert a[0] and b[0], "the move did not succeed"
+    assert a == b, f"numba runs differ: solve calls {a[1][:12]} vs {b[1][:12]}, planned paths {a[2][:12]} vs {b[2][:12]}, executed stream {a[3][:12]} vs {b[3][:12]}"
+
+
+def test_the_repeatability_check_fails_for_a_solver_that_is_not_repeatable():
+    """The same check on a deliberately state-dependent solver (its perturbation depends on a counter that survives between the two runs) must report a difference: the test above can fail."""
+    from ik_chess import ik_numba as N
+    calls = [0]
+
+    def drifting(kin, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+        calls[0] += 1
+        q, e, te, h = N.solve(kin, p, yaw_j, tilt_deg, q0, iters, tol)
+        return q + 1e-12 * (calls[0] % 7), e, te, h
+    a, b = _play_hashes(drifting), _play_hashes(drifting)
+    assert a[1] != b[1], "the solve-call hash did not notice a solver whose results depend on hidden state"
