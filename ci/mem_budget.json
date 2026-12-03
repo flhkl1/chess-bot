@@ -706,5 +706,13 @@
  "ik_chess/tests/test_knight_tilt_margin_bites.py": {
   "mem": "1G",
   "est": "1m"
+ },
+ "ik_chess/tests/test_servo_env.py": {
+  "mem": "700M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_soft_servo_gate.py": {
+  "mem": "950M",
+  "est": "20m"
  }
 }
