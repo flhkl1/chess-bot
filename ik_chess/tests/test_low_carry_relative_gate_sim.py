@@ -32,7 +32,7 @@ def off(tmp_path_factory):
 XF = "#299: low carry is not yet clearance-neutral from the same start state ({}); the feature is not fixed, so the gate stays red here (strict xfail: it must start failing the day it is fixed)"
 
 
-@pytest.mark.parametrize("n", [pytest.param(3, marks=pytest.mark.xfail(strict=True, reason=XF.format("stock Nb5: 7.62 against 7.63 mm to b_P_7"))),
+@pytest.mark.parametrize("n", [3,
                                pytest.param(4, marks=pytest.mark.xfail(strict=True, reason=XF.format("stock c6: carry-off fails at the grasp (#217), low carry gets further")))])
 def test_low_carry_on_one_ply_never_does_worse_than_the_carry_off_run_from_the_same_start_state(off, tmp_path, n):
     import scorecard as S
@@ -53,7 +53,7 @@ def test_e2_e4_takes_the_low_carry_on_both_arms(tmp_path, arm, board):
         assert r.returncode == 0, r.stderr[-2000:]
         rows = [json.loads(x) for x in (out / "rows.jsonl").read_text().splitlines() if x]
         return [x for x in rows if x.get("ply", -1) > 0][0]["max_held_tcp_mm"]
-    on, off = held_tcp(["--low-carry"], "on"), held_tcp([], "off")
+    on, off = held_tcp(["--low-carry"], "on"), held_tcp(["--no-low-carry"], "off")        # the low carry is the default now: OFF must be asked for
     assert off > 90.0 and on < 60.0, f"held TCP max: low carry on {on} mm, off {off} mm"
 
 

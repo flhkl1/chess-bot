@@ -1,0 +1,14 @@
+WARNING Thu Dec  3 11:23:50 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
+WARNING Thu Dec  3 11:28:30 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
+WARNING Thu Dec  3 11:31:26 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
+WARNING Thu Dec  3 11:36:34 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
+WARNING Thu Dec  3 11:41:10 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
+WARNING Thu Dec  3 11:58:47 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
+WARNING Thu Dec  3 12:00:13 2026: Insufficient arena memory for the number of constraints generated. Increase arena memory allocation above 26M bytes. Time = 0.0000.
+
