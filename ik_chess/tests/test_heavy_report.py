@@ -59,3 +59,22 @@ def test_every_heavy_file_has_a_budget_and_a_timeout_that_follows_its_estimate()
         est_s = heavy.minutes(bud[f]["est"]) * 60
         assert heavy.file_timeout(f) >= 2 * est_s, f
     assert heavy.file_timeout("ik_chess/real/tests/test_known_failures.py") > 3000
+
+
+def test_a_file_that_skips_fails_unless_it_is_on_the_allowlist():
+    """#382: a gate that read only the exit code counted '10 passed, 2 skipped' (test_rail_hop_clearance, sparse checkout without hardware/) as green."""
+    rows = [dict(file="a.py", rc=0, skipped=2), dict(file="b.py", rc=0, skipped=0), dict(file="c.py", rc=0), dict(file="d.py", rc=0, skipped=1)]
+    assert heavy.unexpected_skips(rows, {"d.py"}) == ["a.py"]
+    assert heavy.unexpected_skips(rows, set()) == ["a.py", "d.py"]
+
+
+def test_the_rail_layout_files_are_never_on_the_skip_allowlist_and_raise_instead_of_skipping():
+    allowed = heavy.allowed_skips()
+    for f in ("ik_chess/tests/test_rail_hop_clearance.py", "ik_chess/tests/test_retreat_keeps_released_piece.py"):
+        assert f not in allowed, f
+        src = (ROOT / f).read_text()
+        assert "skipif" not in src and "raise RuntimeError" in src and "layout_Bwood_lean.json" in src, f
+
+
+def test_every_allowlisted_file_exists():
+    assert [f for f in heavy.allowed_skips() if not (ROOT / f).exists()] == []

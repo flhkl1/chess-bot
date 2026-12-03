@@ -57,6 +57,7 @@ ik_chess/tests/test_heavy_report.py             # 2
 ik_chess/tests/test_housing_clearance.py        # 60
 ik_chess/tests/test_clearance_search.py         # 6   (#232 selection logic, runner log)
 ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
+ik_chess/tests/test_perceived.py                # 45 (cb-rix3: the planner's perceived piece poses)
 ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)
 tests/test_carriage_driver.py                   # 2
 ik_chess/tests/test_no_tunnelling.py            # 80
@@ -113,3 +114,4 @@ ik_chess/tests/test_grip_check_sim.py                # 90
 ik_chess/tests/test_scorecard_relative_gate.py    # 9   (#299 relative gate, no simulator)
 ik_chess/tests/test_low_carry_never_closer.py     # 6   (#299 a low arc never comes closer than the normal carry, no simulator)
 ik_chess/tests/test_placement_shared.py          # 3   (#373 shared put-down re-plan, no simulator)
+tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow test file collects; ci/check_collect.py)

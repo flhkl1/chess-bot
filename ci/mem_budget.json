@@ -694,5 +694,21 @@
  "ik_chess/tests/test_scorecard_press_gate.py": {
   "mem": "3G",
   "est": "10m"
+ },
+ "ik_chess/tests/test_perceived.py": {
+  "mem": "1.2G",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_replan_under_tight_budget.py": {
+  "mem": "3G",
+  "est": "20m"
+ },
+ "tests/test_collect_all_tiers.py": {
+  "mem": "1100M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_player_never_restores.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }

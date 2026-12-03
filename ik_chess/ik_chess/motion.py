@@ -86,6 +86,10 @@ def bezier_arc(p0, p3, clear_z, step=STEP):
     return np.stack([np.interp(s, L, B[:, i]) for i in range(3)], 1)
 
 
+PLACE_SIGMA_M = 0.0025         # the believed position of a piece the arm just set down: the target, +- the measured placement error (p95 3.3-4.3 mm, jadoube_gate.py)
+WRIST_SIGMA_M = 0.0            # margin on the GRASPED piece after the wrist look: none (the pads touch it by design, the stand-off absorbs the look's ~1 mm error; jadoube_gate flags p95 > 1.5 mm)
+
+
 @dataclass
 class Fail(Exception):
     phase: str
@@ -188,10 +192,26 @@ class Clearance:
                     best, who = float(d), self.pm.body(self.pm.geom_bodyid[g]).name
         return (best, who) if detail else best
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True):
-        self.n_calls += 1
-        w, pd = self.w, self.pd
+    def _sync(self, pd):
+        """pd's piece poses := what the planner believes (w.perceived: xy at the believed centre, true height and yaw), else the physics' state. -> {geom: sigma_m} of the perceived pieces."""
+        w = self.w
         pd.qpos[:] = w.d.qpos
+        per = getattr(w, "perceived", None)
+        if not per:
+            return {}
+        k, sg = float(getattr(w, "perceived_k", 2.0)), {}
+        for n, (x, y, sig) in per.items():
+            if n in w.qadr:
+                a = w.qadr[n]
+                pd.qpos[a], pd.qpos[a + 1] = x, y
+                for g in self.piece_g[n]:
+                    sg[int(g)] = k * float(sig)
+        return sg
+
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
+        self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
+        w, pd = self.w, self.pd
+        sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         if held is not None:
@@ -243,7 +263,7 @@ class Clearance:
                         best, who = dd, w4
                 continue
             if (g1 in A and g2 in B) or (g2 in A and g1 in B):
-                d = float(c.dist[i])
+                d = float(c.dist[i]) - (sg_.get(g1, 0.0) if g2 in A else sg_.get(g2, 0.0)) if sg_ else float(c.dist[i])      # a perceived piece counts k x sigma closer (its estimate is only that good)
                 if g1 in mount or g2 in mount:
                     if d < hbest:
                         hbest, hwho = d, (self.pm.geom(g1).name, self.pm.geom(g2).name,
@@ -290,7 +310,7 @@ class Clearance:
     def self_dist(self, q6):
         """Smallest arm-vs-arm distance (m): distal geoms (housing with its extra margin) against the proximal links, at joint angles q6; 1.0 when nothing is within the collision margin."""
         pd = self.pd
-        pd.qpos[:] = self.w.d.qpos
+        self._sync(pd)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         mujoco.mj_kinematics(self.pm, pd)
@@ -310,7 +330,7 @@ class Clearance:
         candidate facings `yaws` of the smallest distance between the arm and the piece at contact points ABOVE z_max (the pads touch
         the collar below it; anything above is the head or neck on the gripper body, which pushes the knight off its seat when the jaws close)."""
         w, pd = self.w, self.pd
-        pd.qpos[:] = w.d.qpos
+        self._sync(pd)
         for a, v in zip(self.rb["qadr"], q6):
             pd.qpos[a] = v
         a0 = w.qadr[name]
@@ -774,6 +794,30 @@ class Motion:
             return p2 if p1 is None else (p1 if p2 is None else (p2 if p1.get("blocked") else p1))
         return self._plan_descent(name, c_xy, q_seed, z_top, upper=False)
 
+    def grasp_tol(self):
+        """cb-rix3: how far (m) the piece may stand from where a descent aims before the fixed-pad-first grasp stops being safe. Derived from the jaw: it opens `open_extra` beyond the piece diameter, the
+        fixed pad stands GRIP_MARGIN off one side before the slide, so a shift eats the margin on one side and the opening on the other: tol = (open_extra - 2 x GRIP_MARGIN) / 2 = 1.7 mm at the
+        default 9 mm opening (the measured Nov 21 tolerance, about -2.8 / +6 mm along the jaw axis, is looser along one direction; this is the conservative circle)."""
+        return max((self.open_extra - 2 * GRIP_MARGIN) / 2, 0.0005)
+
+    def slide_nb(self, name, c_xy, yaw, tilt, qs, g_open, rg_up):
+        """cb-rix3: clearance (m, to everything but the grasped piece) of the pose the fixed-pad-first slide (`_seat_fixed_pad`) would take from the end of descent `qs`; 1.0 when no slide is
+        planned. A heading whose slide is refused ('the slide would meet a neighbour') leaves the fixed pad ~6 mm off the piece and the jaw closes on a pushed piece or on nothing (Nov 21 offset
+        pieces; e7e5 with the pawn 2 mm toward f7): such a heading must lose to one whose slide is clear."""
+        typ, gh, rg_grip, hh = self.spec(name)
+        if typ not in FIXED_PAD_TYPES:
+            return 1.0
+        move = (rg_up + GRIP_MARGIN - rg_grip) - FIXED_PAD_TOUCH
+        if move < 5e-4 or move > 0.02:
+            return 1.0
+        j = np.array([np.cos(yaw), np.sin(yaw)])
+        tcp = np.asarray(self.kin.fk(qs[-1])[0], float).copy()
+        tcp[:2] -= move * j
+        qn = self.ik_path([tcp], [yaw], [tilt], qs[-1])
+        if qn is None:
+            return -1.0
+        return self.check(self.with_g(qn, g_open), ignore=(name,))
+
     def _plan_descent(self, name, c_xy, q_seed, z_top, upper=True):
         typ, gh, rg, hh = self.spec(name)
         zb = self.w.L.top_at(c_xy)
@@ -856,6 +900,11 @@ class Motion:
                 # headings are ranked by the clearance to the neighbours, and when none keeps nb_min the plan is BLOCKED (never a grasp into the neighbours)
                 nb = [(self.check(self.with_g(c[3], g_open), ignore=(name,)), c) for c in good]
                 okn = [t for t in nb if t[0] >= self.nb_min]
+                if len(okn) > 1 or (okn and typ in FIXED_PAD_TYPES):
+                    # cb-rix3: a heading whose fixed-pad slide would be refused (it meets a neighbour) leaves the pad ~6 mm off the piece: drop it when another heading's slide is clear
+                    slid = [t for t in okn if self.slide_nb(name, c_xy, t[1][1], t[1][2], t[1][3], g_open, rg) >= max(self.nb_min, 0.0006)]
+                    if slid:
+                        okn = slid
                 if okn:
                     bnb, b = max(okn, key=lambda t: t[0]) if self.rank_neighbours else (okn[0][0], max((t[1] for t in okn), key=lambda c: c[0]))
                     cand = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, gap=gap, rg=rg, gh=gh, nb=bnb, contract=bool(upper))
@@ -892,7 +941,7 @@ class Motion:
         ig = (self.focus,) if self.focus else ()
         out = []
         for q in qs:
-            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor)
+            d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor, inflate=False)
             if who is not None and d < 0.0 and ("btn" in (who[2] + who[3])):      # the clock button is pressed (and released) by design: leaving it is not a collision
                 d = 1.0
             out.append(d)
@@ -1103,8 +1152,25 @@ class Motion:
             if n in exclude or self.w.where.get(n, ("",))[0] != "sq":
                 continue
             r, h = self.piece_dims(n)
-            out.append((n, np.asarray(self.w.pos(n)[:2], float).copy(), r, h))
+            out.append((n, self.perc_xy(n), r + self.perc_sigma(n), h))      # the planner's view: the believed xy, the radius widened by k x sigma (a tuple (name, xy, r, h) as ever)
         return out
+
+    def perc_xy(self, n):
+        """Where the PLANNER believes piece n stands (xy): w.perceived, else the physics' true pose."""
+        per = getattr(self.w, "perceived", None)
+        if per and n in per:
+            return np.array(per[n][:2], float)
+        return np.asarray(self.w.pos(n)[:2], float).copy()
+
+    def perc_sigma(self, n):
+        """k x sigma (m) of the perceived position of n; 0 when n is not perceived (true pose)."""
+        per = getattr(self.w, "perceived", None)
+        return float(getattr(self.w, "perceived_k", 2.0)) * float(per[n][2]) if per and n in per else 0.0
+
+    def set_perceived(self, n, xy, sigma):
+        """The planner's new belief about piece n (the wrist look at the hover: xy, sigma ~1 mm). A no-op unless perception is on (w.perceived is a dict)."""
+        if getattr(self.w, "perceived", None) is not None:
+            self.w.perceived[n] = (float(xy[0]), float(xy[1]), float(sigma))
 
     def entry_len(self, target_xy):
         """Height of the point where the carry joins the descent column, above the landing TCP: the carried piece's base must clear the tallest
@@ -1577,6 +1643,7 @@ class Skills(Motion):
             if n == self.held:
                 continue
             pn = np.asarray(self.w.pos(n), float)
+            pn = np.append(self.perc_xy(n), pn[2])          # xy as believed; the height only tells on-board from tray / fallen
             if pn[2] > self.w.L.board_top + 0.03 or pn[2] < self.w.L.board_top - 0.03:
                 continue                                        # in a tray, in the air or fallen elsewhere
             t = float(np.clip((pn[:2] - tcp[:2]) @ seg / L2, 0.0, 1.0))
@@ -1949,7 +2016,7 @@ class Skills(Motion):
         self.log(f"pick {name}: plan tilt {plan['tilt']} yaw {np.degrees(plan['yaw']):.0f} top tcp {np.round(top_tcp,3)} top tilt {self.kin.tilt_yaw_deg(qs[0][:5])[0]:.1f} q_top {np.round(qs[0][:5],2)} q_now {np.round(self.q_now()[:5],2)}")
         qs0 = qs
         g_hold = None
-        for attempt in range(2 if self.refiner is not None else 1):
+        for attempt in range(2 if (self.refiner is not None and not getattr(self, "single_attempt", False)) else 1):      # single_attempt: an OFFLINE plan (the real runner's twin) cannot retry on a world its own failed close changed
             qs = qdesc = qs0
             if self.refiner is not None:
                 # hover above the believed position, look with the wrist camera, shift the descent onto the refined centre
@@ -1962,6 +2029,8 @@ class Skills(Motion):
                 if self.hover_gate is not None and attempt == 0:
                     self.hover_gate(name, est, sc)
                 d_est = np.linalg.norm(est - c_xy)
+                if sc > (0.12 if attempt == 0 else 0.0) and d_est < 0.5 * self.w.L.square:
+                    self.set_perceived(name, est, WRIST_SIGMA_M)        # the wrist look sets the target's believed position (the scan was only its prior)
                 self.log(f"  refine call {name} attempt {attempt}: aim {np.round(np.asarray(c_xy, float), 4)} est {np.round(est, 4)} shift {d_est*1000:.1f} mm score {sc:.2f} (accept {'>0.12' if attempt == 0 else '>0'}, range 0.7..{0.5*self.w.L.square*1000:.0f} mm)")
                 if 0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0):
                     # keep the grasp heading/tilt, continue the IK from the hover pose (same branch, no joint jump); accepted
@@ -1976,7 +2045,8 @@ class Skills(Motion):
                         self.log(f"  refine {name}: shift {d_est*1000:.1f} mm (score {sc:.2f}); shifted column IK infeasible")
                     if (not blocked0) and qn is not None and np.abs(qn[0] - self.q_now()[:5]).max() < 0.25 and \
                             self.check(self.with_g(qn, g_open), ignore=()) >= self.min_clear and \
-                            self.check(self.with_g(qn, g_open), ignore=(name,)) >= self.nb_min:          # the shifted column keeps the neighbour clearance too
+                            self.check(self.with_g(qn, g_open), ignore=(name,)) >= self.nb_min and \
+                            self.slide_nb(name, est, plan["yaw"], plan["tilt"], qn, g_open, plan["rg"]) >= max(self.nb_min, 0.0006):          # the shifted column keeps the neighbour clearance too, and so does the slide that follows it
                         qs = qdesc = qn
                         self.est_xy = np.asarray(est, float)
                         self.refine_log[-1]["applied"] = True
@@ -2007,11 +2077,20 @@ class Skills(Motion):
                                     break
                     if blocked0 and qs is not None:
                         raise Fail("plan_grasp", "no collision-free grasp on the refined centre either")
-                    if qs is not None and d_est > 0.005 and sc > 0.4:
-                        # the camera says the piece is >5 mm from where we would grasp, and no collision-free descent onto the refined centre exists:
-                        # descending anyway closes the jaws on nothing; fail now so the retry uses another heading
+                    if qs is not None and d_est > self.grasp_tol() and sc > 0.4:
+                        # cb-rix3: the look says the piece is farther from where this descent aims than the jaws can absorb (grasp_tol), and the refined centre could not be applied from this
+                        # hover (its column or fixed-pad slide meets a neighbour, or the heading that clears it cannot be bridged to). Descending anyway closes the jaws beside the piece:
+                        # it is pushed, never held, and the move ends 'target not occupied' (it did, at 2 mm: the old limit was 5 mm). 1) re-plan the whole pick from the measured centre
+                        # (heading chosen for it, hover over it), once; 2) otherwise refuse and say why. (An announced j'adoube inside the move is the Player's job, not done here.)
                         self._open(g_open)
-                        raise Fail("plan_grasp", f"refined centre ({d_est*1000:.0f} mm off) not reachable collision-free at this heading")
+                        if not getattr(self, "_repick", False):
+                            self._repick = True
+                            self.log(f"  refine {name}: {d_est*1000:.1f} mm off is over the grasp tolerance {self.grasp_tol()*1000:.1f} mm and cannot be applied from this hover: re-planning the pick from the measured centre")
+                            try:
+                                return self._pick(name, np.asarray(est, float))
+                            finally:
+                                self._repick = False
+                        raise Fail("plan_grasp", f"refined centre ({d_est*1000:.1f} mm off, tolerance {self.grasp_tol()*1000:.1f} mm) cannot be applied, and a re-plan from the measured centre did not help")
                 if blocked0 and qs is not None and not (0.0007 < d_est < 0.5 * self.w.L.square and sc > (0.12 if attempt == 0 else 0.0)):
                     raise Fail("plan_grasp", "blocked at the square centre and the wrist look gave no usable refinement")
                 if qs is not None:
@@ -2542,6 +2621,11 @@ class Skills(Motion):
         self._emit("release", name, (f"tray:{where[1]}:{where[2]}" if where and where[0] == "tray" else (where[1] if where else self.w.L.square_of_xy(target_xy))))
         self._ev("released")
         w.where[name] = where or ("sq", w.L.square_of_xy(target_xy))
+        if getattr(w, "perceived", None) is not None:                  # the planner knows where it just set the piece down (the target, +- the placement error); a tray piece is no longer on the board
+            if (where or ("sq",))[0] == "tray":
+                w.perceived.pop(name, None)
+            else:
+                w.perceived[name] = (float(target_xy[0]), float(target_xy[1]), PLACE_SIGMA_M)
         if getattr(self, '_grasp_hook', None) in self.srv.hooks:
             self.srv.hooks.remove(self._grasp_hook)
         self.held = None
