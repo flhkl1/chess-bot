@@ -1,3 +1,5 @@
+**Build it from the picture manual: [`manual/`](manual/) (LEGO-style, phone-friendly). This page is the reference appendix.**
+
 # Assembly and bring-up (long arm, upper arm +140 mm and forearm +150 mm)
 
 Follow the [official SO-101 assembly guide](https://github.com/TheRobotStudio/SO-ARM100) (SO-ARM100 README, "Assembly") and the [LeRobot SO-101 docs](https://huggingface.co/docs/lerobot/so101).
