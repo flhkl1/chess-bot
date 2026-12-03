@@ -29,6 +29,7 @@ ik_chess/tests/test_wrist_hw.py                 # 53
 ik_chess/tests/test_servo_slim.py               # 13
 ik_chess/tests/test_springviz.py                # 12
 ik_chess/tests/test_spring_law.py               # 40   (the measured shoulder-spring law, #347)
+ik_chess/tests/test_after_session.py            # 3    (the one-command updates for the #400 session, #347)
 ik_chess/tests/test_video_audio.py              # 8
 # real runner: grasp-height chooser, safety layer + replay guards, twin, config
 ik_chess/real/tests/test_grasp_height.py        # 19

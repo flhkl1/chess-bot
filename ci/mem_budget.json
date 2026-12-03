@@ -694,5 +694,9 @@
  "ik_chess/tests/test_spring_law.py": {
   "mem": "1400M",
   "est": "3m"
+ },
+ "ik_chess/tests/test_after_session.py": {
+  "mem": "300M",
+  "est": "1m"
  }
 }
