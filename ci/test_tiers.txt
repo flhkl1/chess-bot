@@ -82,3 +82,4 @@ ik_chess/tests/test_jaw_contact_release.py slow
 ik_chess/tests/test_world_arena.py slow
 ik_chess/tests/test_player_placement_retry.py slow
 ik_chess/tests/test_retreat_keeps_released_piece.py slow
+ik_chess/tests/test_replan_under_tight_budget.py slow

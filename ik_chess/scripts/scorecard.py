@@ -305,6 +305,29 @@ def load_game(name):
     return mv
 
 
+SEVERE_FRAC = 0.18          # the offset-aware planner re-centres at the start of its own turn only a piece this far off (Player.adjust_frac); everything over the 10 % trigger is fixed right after the robot places it
+
+
+def setup_planner(pl, w, a):
+    """cb-rix3: wire one of the three pre-registered planners (docs/OFFSET_AWARE_PREREG.md) onto the Player. oracle: nothing (the physics' true poses, as before)."""
+    from ik_chess.boardscan import NoiseScan, Percept, ScanPolicy
+    sq_mm = w.L.square * 1000.0
+    if a.planner == "oracle":
+        return
+    pl.scan_recentre = True
+    if a.planner == "centres":
+        pl.percept = Percept("centres")
+    elif a.planner == "jadoube":
+        pl.scan = NoiseScan(w, seed=a.seed)
+        pl.percept = Percept("centres")
+        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, check_first_turn=True)
+    elif a.planner == "offset":
+        pl.scan = NoiseScan(w, seed=a.seed)
+        pl.percept = Percept("scan", pl.scan, k_sigma=a.k_sigma)
+        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, trigger_frac=SEVERE_FRAC, check_first_turn=True)
+        pl.verify_policy = ScanPolicy(square_mm=sq_mm)
+
+
 def classify(res, attempts):
     """-> (outcome, phase-class) of one move."""
     if res.ok:
@@ -331,7 +354,7 @@ def run_game(a):
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"jaw_contact": a.jaw_contact} if a.jaw_contact != "default" else {}))
+    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"planner": a.planner} if a.planner != "oracle" else {}), **({"k_sigma": a.k_sigma} if a.planner == "offset" else {}), **({"start_offsets": Path(a.start_offsets).name} if a.start_offsets else {}), **({"jaw_contact": a.jaw_contact} if a.jaw_contact != "default" else {}))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -380,7 +403,10 @@ def run_game(a):
     pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=a.seed))
     pl.adjust = False
     board = chess.Board()
+    if a.start_offsets:
+        w.offset_samples_mm = json.load(open(a.start_offsets))
     pl.reset(board)
+    setup_planner(pl, w, a)
     from ik_chess.clock import ChessClock, TimeControl
     ChessClock(w, TimeControl(1500.0, 10.0))
     tap = Tap(w, mos)
@@ -406,6 +432,7 @@ def run_game(a):
                 kside = chess.square_file(mv.to_square) > chess.square_file(mv.from_square)
                 own.add(pl.sq2name.get(chess.square_name(chess.square(7 if kside else 0, r))))
             tap.begin_ply({x for x in own if x})
+            pl.on_adjust = lambda n_, _t=tap: _t.own.add(n_)
             gdraws.clear()
             gerr.clear()
             moved0 = {n: w.pos(n).copy() for n in w.names}
@@ -413,7 +440,7 @@ def run_game(a):
             st = tap.end_ply()
             disp = []
             for n, p0 in moved0.items():
-                if n in tap.own:
+                if n in tap.own or n in getattr(pl, "recentred", ()):
                     continue
                 dd = float(np.linalg.norm(w.pos(n)[:2] - p0[:2])) * 1000
                 if dd > GATE["displaced_mm"] and n not in res.knocked:
@@ -437,7 +464,7 @@ def run_game(a):
             ply_n += 1
             row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), adjusts=[dict(sq=x.get("sq"), before_mm=x.get("err_before_mm"), after_mm=x.get("err_after_mm"), toppled=x.get("toppled"), bystanders=x.get("bystanders"), failed=x.get("failed")) for x in res.adjusts], max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
             if i == 0:
                 cfg["wrist_geoms"] = tap.hw_info
@@ -520,6 +547,9 @@ def main(argv=None):
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
     ap.add_argument("--jaw-contact", default="default", choices=("default", "stiff", "soft"), help="pad contact model (#364): default = the scene default (stiff pads since 2026-12-01); stiff = scene.STIFF_PAD_CONTACT; soft = the old soft jaws (scene.SOFT_JAW_CONTACT), for comparisons")
+    ap.add_argument("--planner", default="oracle", choices=("oracle", "centres", "offset", "jadoube"), help="cb-rix3 (docs/OFFSET_AWARE_PREREG.md): what the planner believes about the pieces. oracle = the physics' true poses (the old behaviour, an upper bound); centres = every piece on its square centre; offset = scan estimates with sigma margins + a camera-verified, announced in-ply re-centre of what it placed; jadoube = scan and re-centre everything over the trigger at the start of every own turn, then assume centres")
+    ap.add_argument("--k-sigma", type=float, default=2.0, help="cb-rix3: the offset planner's clearance margin = k x the scan's sigma (pre-registered k = 2; the smoke showed k = 2 leaves the stock board's corridors too tight, so k in {0, 1, 2} is a registered factor)")
+    ap.add_argument("--start-offsets", default=None, help="cb-rix3: JSON list of [dx, dy] mm (the measured Nov 21 start offsets): bootstrap draws replace the uniform --offset scatter")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--max-plies", type=int, default=999)
     ap.add_argument("--out", default="results/scorecard/run")
