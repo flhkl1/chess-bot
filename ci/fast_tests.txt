@@ -118,5 +118,6 @@ ik_chess/tests/test_scorecard_relative_gate.py    # 9   (#299 relative gate, no 
 ik_chess/tests/test_low_carry_never_closer.py     # 6   (#299 a low arc never comes closer than the normal carry, no simulator)
 ik_chess/tests/test_placement_shared.py          # 3   (#373 shared put-down re-plan, no simulator)
 tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow test file collects; ci/check_collect.py)
+ik_chess/tests/test_waypoint_count_roundoff.py   # 5
 src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
 ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
