@@ -111,7 +111,7 @@
   "id": "m6_6",
   "image": "m6_6.png",
   "title": "Both hooks on",
-  "caption": "Lean the arm back by hand: the spring is shortest there and goes slack.",
+  "caption": "Lean the arm back about 39\u00b0: the spring goes slack.",
   "parts": [
    {
     "name": "spring",
@@ -122,8 +122,8 @@
  {
   "id": "m6_7",
   "image": "m6_7.png",
-  "title": "Hand check at -55\u00b0",
-  "caption": "Fold the elbow, lean back to -55\u00b0 by hand: the gap must be 2 mm or more.",
+  "title": "Clearance hand check",
+  "caption": "Fold the elbow, lean back about 49\u00b0: the gap must be 2 mm or more.",
   "parts": []
  }
 ]

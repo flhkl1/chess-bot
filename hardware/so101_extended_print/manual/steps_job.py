@@ -8,6 +8,10 @@ def centre(pid, pose=POSE):
     p = next(q for q in S["parts"] if q["id"] == pid)
     if p["stl"] not in _cache: _cache[p["stl"]] = trimesh.load(p["stl"], force="mesh")
     m = _cache[p["stl"]]; M = np.array(S["poses"][pose][pid]); return M[:3, :3]@(m.bounds.mean(0)*p["scale"])+M[:3, 3]
+def corners(pid, off=(0, 0, 0), pose=POSE):
+    p = next(q for q in S["parts"] if q["id"] == pid); centre(pid); m = _cache[p["stl"]]; M = np.array(S["poses"][pose][pid]); b = m.bounds
+    C = np.array([[x, y, z] for x in (b[0][0], b[1][0]) for y in (b[0][1], b[1][1]) for z in (b[0][2], b[1][2])])*p["scale"]
+    return (C@M[:3, :3].T+M[:3, 3]+np.array(off)).tolist()
 def away(part, ref, axis, dist):
     d = np.dot(centre(part)-centre(ref), axis); return axis*(1 if d >= 0 else -1)*dist
 BAG1 = ["base", "base_motor_holder", "waveshare_plate", "motor1"]
@@ -31,7 +35,7 @@ for sid, mod, title, cap, vis, new, ex, ortho, box in STEPS:
     objs = J.objs(S, POSE, only=set(vis+[new]), offsets=off)
     c0 = centre(new); cam = J.cam(c0+ex*0.5, -50, 25, ortho)
     p0, p1 = c0+ex, c0+ex*0.25; objs.append(hw.arrow(p0+ex/np.linalg.norm(ex)*0.0, c0+ex*0.12, r=0.0022, col=(0.1, 0.4, 0.95)))
-    frames.append(dict(out=str(out/f"step_{sid}.png"), cam=cam, objs=objs)); meta.append(dict(id=sid, module=mod, title=title, caption=cap, parts=box, cam=cam, new=new))
+    frames.append(dict(out=str(out/f"step_{sid}.png"), cam=cam, objs=objs)); meta.append(dict(id=sid, module=mod, title=title, caption=cap, parts=box, cam=cam, new=new, focus=corners(new)+corners(new, tuple(ex))))
 json.dump(meta, open(out/"steps_meta.json", "w"), indent=1)
 # ---- thumbnails: every part (print orientation for the printed ones), servo, screws
 def thumb_stl(key, path, col, ortho_k=1.5):

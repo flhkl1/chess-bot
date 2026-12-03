@@ -15,6 +15,22 @@ def note(text, y=1170, col=C.RED, size=34):
         for i, t in enumerate(texts[::-1]):
             yy = y-i*(size+36); w = d.textlength(t, font=f); d.rounded_rectangle((60, yy-8, 60+w+40, yy+size+22), 16, fill=(255, 245, 235), outline=col, width=4); d.text((80, yy), t, font=f, fill=col)
     return ex
+from PIL import Image
+INFO = json.load(open(R/"inset_info.json"))
+def inset(pose, text):
+    def ex(pg, d, to_page):
+        I = INFO[pose]; im = Image.open(R/f"inset_{pose}.png").convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); S_ = 440/700
+        x0, y0 = 1130, 20; pg.paste(bg.convert("RGB").resize((440, 440)), (x0, y0)); d.rectangle((x0, y0, x0+440, y0+440), outline=C.DARK, width=4)
+        pa = C.project(I["a"], I["cam"], 700); pb = C.project(I["b"], I["cam"], 700); P = lambda p: (x0+p[0]*S_, y0+p[1]*S_)
+        a = P(pa); b = P(pb); top = (a[0], max(y0+10, a[1]-170)); d.line((a[0], a[1], top[0], top[1]), fill=C.BLUE, width=4)
+        d.line((a[0], a[1], b[0], b[1]), fill=C.RED, width=5); d.ellipse((a[0]-8, a[1]-8, a[0]+8, a[1]+8), fill=C.RED)
+        d.text((x0+220, y0+420), text, font=C.font(30), fill=C.DARK, anchor="mm")
+        d.text((x0+14, y0+10), "side view, front = right", font=C.font(22, False), fill=(110, 110, 120))
+    return ex
+def both(*fs):
+    def ex(pg, d, to_page):
+        for f in fs: f(pg, d, to_page)
+    return ex
 PART = lambda n, l, q: (T(n), l, q)
 add("m6_1", "Hook check", "hookcheck", [PART("t_spring", "spring 1.2 × 12 × 70 mm", 1), PART("t_bit", "7 mm drill bit", 1)], "A 7 mm drill bit must pass through the hook loop.", extra=note("If it does not pass, do not use that spring.", y=1160), num="6.1")
 h = L2["hang"]
@@ -33,9 +49,9 @@ def stack(key, bolt, bt, pid, title, cap, num):
 stack("stack_bracket_p", "M5 × 40", "t_m5x40", "m6_4", "Pin at the shoulder bracket", "Bolt head outside, then washer, spring hook, collar, washer, nut.", "6.4")
 stack("stack_arm_back", "M5 × 25", "t_m5x25", "m6_5", "Pin at the upper arm", "Same order again, with the shorter M5 × 25 bolt.", "6.5")
 b = L["spring_fitted"]
-add("m6_6", "Both hooks on", "spring_fitted", [PART("t_spring", "spring", 1)], "Lean the arm back by hand: the spring is shortest there and goes slack.", extra=note(["The two hooks may be turned relative to each other: twist the spring body", "so both hooks sit flat on their bolts. Do not bend the hooks with pliers."], y=1160, size=31), labels=[dict(p=b["bracket_pin"], t="bracket pin (first)", dx=-200, dy=110), dict(p=b["arm_pin"], t="arm pin (second)", dx=-60, dy=-170)], num="6.6")
+add("m6_6", "Both hooks on", "spring_fitted", [PART("t_spring", "spring", 1)], "Lean the arm back about 39°: the spring goes slack.", extra=both(note(["The two hooks may be turned relative to each other: twist the spring body", "so both hooks sit flat on their bolts. Do not bend the hooks with pliers."], y=1160, size=31), inset("hookup", "39° back from straight up")), labels=[dict(p=b["bracket_pin"], t="bracket pin (first)", dx=-200, dy=110), dict(p=b["arm_pin"], t="arm pin (second)", dx=-60, dy=-170)], num="6.6")
 c = json.load(open(R/"clearance.json")); cl = C3["clear55"]
-add("m6_7", "Hand check at -55°", "clear55", [], "Fold the elbow, lean back to -55° by hand: the gap must be 2 mm or more.",
+add("m6_7", "Clearance hand check", "clear55", [], "Fold the elbow, lean back about 49°: the gap must be 2 mm or more.",
     labels=[dict(p=cl["gap"], t=f"gap: about {c['bracket_outer_stack_to_upper_arm_mm']:.0f} mm in the model", dx=0, dy=-190, center=True, size=42, color=C.RED, tcolor=C.RED)],
-    extra=note(["Less than 2 mm: STOP and tell us.", f"Tightest spot in the model: arm-pin nut side to the bracket, {c['arm_inner_stack_to_bracket_mm']:.1f} mm."], y=1160, size=31), num="6.7")
+    extra=both(inset("clear55", "49° back from straight up"), note(["Less than 2 mm: STOP and tell us.", f"Tightest spot in the model: arm-pin nut side to the bracket, {c['arm_inner_stack_to_bracket_mm']:.1f} mm."], y=1160, size=31)), num="6.7")
 json.dump(pages, open(O/"m6_pages.json", "w"), indent=1); print([p["id"] for p in pages])
