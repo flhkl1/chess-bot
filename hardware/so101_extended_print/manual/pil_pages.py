@@ -71,7 +71,7 @@ for t, col in (("Long cables (~570 mm): hop 2 to 3 and hop 3 to 4. Two needed, p
     y = para(d, t, 80, y, F(36 if col != (80, 80, 90) else 32, col != (80, 80, 90)), C.W-160, fill=col)+22
 caption(d, "Two long cables on the two long hops; stock cables elsewhere."); save(pg, "m7_2", "Which cable goes where", "Two long cables on the two long hops; stock cables elsewhere.")
 # ---------------- 7.3 slack loops + splice
-pg, d = base("7.3", "Bag 7 · Cables", "Slack at the joints, splice on a straight run")
+pg, d = base("7.3", "Bag 7 · Cables", "Slack and splice")
 card(d, 40, 240, C.W-80, 600)
 d.text((80, 262), "Leave a small slack loop at every joint the cable crosses.", font=F(38), fill=C.DARK)
 d.rounded_rectangle((200, 420, 640, 480), 20, fill=C.ORANGE, outline=C.DARK, width=4); d.rounded_rectangle((760, 420, 1400, 480), 20, fill=C.ORANGE, outline=C.DARK, width=4)
@@ -87,12 +87,12 @@ d.line((250, 1040, 1350, 1040), fill=(30, 30, 36), width=10); d.rounded_rectangl
 y = 1150
 for t in ("Solder colour to colour, pin 1 wire to pin 1 wire. Heat-shrink on each wire.", "Stagger the three joints by about 10 mm, one outer sleeve over all three.", "Check pin by pin for continuity, and for no short between pins, before you plug it in."):
     y = para(d, t, 80, y, F(31, False), C.W-160, fill=(60, 60, 70))+8
-caption(d, "Splice on a straight stretch, never across a joint."); save(pg, "m7_3", "Slack at the joints, splice on a straight run", "Splice on a straight stretch, never across a joint.")
+caption(d, "Splice on a straight stretch, never across a joint."); save(pg, "m7_3", "Slack and splice", "Splice on a straight stretch, never across a joint.")
 # ---------------- 9.2 checklist
 pg, d = base("9.2", "Bag 9 · Hand checks before power", "Last look, motors off")
-items = [("Every joint moves end to end by hand with nothing pulling.", None), ("Shoulder lift by hand, 60° back to 60° forward: the spring never touches the plate, the cables or a servo.", None),
-         ("Arm straight up: the spring is only slightly stretched (about 13 mm, a light pull of 4 to 5 N).", None), ("Both pin stacks are snug and nothing sticks out where the arm can hit it.", None),
-         ("Leaned back by hand: at least 2 mm between the pin stack and the arm plates (page 6.7).", None), ("The follower has its own 12 V supply. No 5 V supply is connected to it.", None)]
+items = [("Every joint moves end to end by hand with nothing pulling.", None), ("Move the upper arm by hand from about 54° back to about 66° forward of straight up: the spring never touches the plate, the cables or a servo.", None),
+         ("Arm straight up: the spring is only slightly stretched (about 13 mm, a pull of about 7.5 N with your measured spring).", None), ("Both pin stacks are snug and nothing sticks out where the arm can hit it.", None),
+         ("Upper arm leaned back about 49° from straight up, elbow folded: at least 2 mm between the pin stack and the arm plates (page 6.7).", None), ("The follower has its own 12 V supply. No 5 V supply is connected to it.", None)]
 y = 240
 for t, _ in items:
     h = 175; card(d, 40, y, C.W-80, h); d.rounded_rectangle((70, y+h/2-34, 138, y+h/2+34), 12, fill="white", outline=C.DARK, width=6); para(d, t, 175, y+36, F(34), C.W-260); y += h+14
@@ -100,7 +100,7 @@ caption(d, "All ticked? Then go on to the STOP page."); save(pg, "m9_2", "Last l
 # ---------------- STOP
 pg, d = base("STOP", "Read before the first power-on", "Hazards of the long follower", chip=C.RED)
 R_ = 150; cx, cy = 1450, 115; pts = [(cx+R_*0.62*math.cos(math.radians(22.5+45*i)), cy+R_*0.62*math.sin(math.radians(22.5+45*i))) for i in range(8)]; d.polygon(pts, fill=C.RED); d.text((cx, cy), "STOP", font=F(46), fill="white", anchor="mm")
-rows = [("12 V", "12 V only on the follower bus. Never mix voltages on one bus."), ("1=1", "Same-direction cables only: pin 1 to pin 1."), ("-55°", "Powered shoulder_lift never below -55° (about 49° back from straight up). The pin stack hits the arm below that."),
+rows = [("12 V", "12 V only on the follower bus. Never mix voltages on one bus."), ("1=1", "Same-direction cables only: pin 1 to pin 1."), ("49°", "Never lean the powered upper arm back more than about 49° from straight up (joint -55°). The pin stack hits the arm beyond that."),
         ("T11", "Clamp pull test T11 first. No fast motion before it passes."), ("PY", "Teleop only with src/robot/arms/leader_stock/teleop_long.py. Never lerobot-teleoperate or lerobot-record.")]
 y = 250
 for ic, t in rows:

@@ -49,3 +49,20 @@ def page(out, module, num, title, main, parts, caption, cam=None, labels=(), siz
     d.text((W//2, 1545), caption, font=font(40), fill=DARK, anchor="mm")
     if rotate_icon: d.text((W-90, 120), "⟳", font=font(80), fill=BLUE, anchor="mm")
     pg.save(out, optimize=True); return out
+
+# ---- overflow lint: every text drawn must lie inside its page (20 px margin); violations are printed
+import atexit
+_VIOL = []
+_orig_text = ImageDraw.ImageDraw.text
+def _lint_text(self, xy, text, fill=None, font=None, anchor=None, *a, **k):
+    try:
+        l, t, r, b = self.textbbox(xy, str(text), font=font, anchor=anchor)
+        wd = self._image.size[0]
+        if l < 15 or r > wd-15: _VIOL.append((str(text)[:70], int(l), int(r), wd))
+    except Exception: pass
+    return _orig_text(self, xy, text, fill=fill, font=font, anchor=anchor, *a, **k)
+ImageDraw.ImageDraw.text = _lint_text
+def _report():
+    for v in _VIOL: print("OVERFLOW", v)
+    print("lint:", len(_VIOL), "text overflow(s)")
+atexit.register(_report)

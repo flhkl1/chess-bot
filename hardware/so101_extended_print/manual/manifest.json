@@ -521,7 +521,7 @@
    "id": "m6_2",
    "image": "m6_2.png",
    "title": "Hang test, 5 minutes",
-   "caption": "Hang 1 kg: it should stretch about 26 to 32 mm.",
+   "caption": "Hang 1 kg: it should stretch about 20 mm.",
    "parts": [
     {
      "name": "spring",
@@ -645,7 +645,7 @@
   {
    "id": "m7_3",
    "image": "m7_3.png",
-   "title": "Slack at the joints, splice on a straight run",
+   "title": "Slack and splice",
    "caption": "Splice on a straight stretch, never across a joint.",
    "parts": []
   },

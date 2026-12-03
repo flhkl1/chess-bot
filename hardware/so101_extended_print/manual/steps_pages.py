@@ -34,7 +34,11 @@ def grid(pid, num, title, items, caption, cols=3, sub="Bag 0 · Parts check", ti
         d.rounded_rectangle((x+8, y+8, x+cw-8, y+ch-8), 24, fill=C.GREY, outline=(205, 205, 212), width=3)
         im, flat = C.load_rgba(png, C.GREY+(255,)); cb = C.crop_box(im, 8); t = flat.crop(cb); s = min((cw-60)/t.width, (ch-130)/t.height, 3.0); t = t.resize((max(1, int(t.width*s)), max(1, int(t.height*s))), Image.LANCZOS)
         pg.paste(t, (int(x+cw/2-t.width/2), int(y+20+(ch-130-t.height)/2)))
-        d.text((x+cw/2, y+ch-62), label, font=C.font(30 if cols <= 3 else 25), fill=C.DARK, anchor="mm")
+        fl = C.font(30 if cols <= 3 else 25)
+        if d.textlength(label, font=fl) > cw-40:
+            ws = label.split(); k = len(ws)//2; ln = [" ".join(ws[:k]), " ".join(ws[k:])]
+            for j, tx in enumerate(ln): d.text((x+cw/2, y+ch-80+j*34), tx, font=C.font(23), fill=C.DARK, anchor="mm")
+        else: d.text((x+cw/2, y+ch-62), label, font=fl, fill=C.DARK, anchor="mm")
         if qty: d.text((x+cw-34, y+34), f"×{qty}", font=C.font(52), fill=C.ORANGE, anchor="rm")
     if note: d.rounded_rectangle((60, 1415, C.W-60, 1485), 16, fill=(255, 245, 235), outline=C.RED, width=4); d.text((C.W//2, 1450), note, font=C.font(31), fill=C.RED, anchor="mm")
     d.text((C.W//2, 1545), caption, font=C.font(40), fill=C.DARK, anchor="mm")

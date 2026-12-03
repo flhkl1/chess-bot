@@ -34,8 +34,8 @@ def both(*fs):
 PART = lambda n, l, q: (T(n), l, q)
 add("m6_1", "Hook check", "hookcheck", [PART("t_spring", "spring 1.2 × 12 × 70 mm", 1), PART("t_bit", "7 mm drill bit", 1)], "A 7 mm drill bit must pass through the hook loop.", extra=note("If it does not pass, do not use that spring.", y=1160), num="6.1")
 h = L2["hang"]
-add("m6_2", "Hang test, 5 minutes", "hang", [PART("t_spring", "spring", 1), PART("t_bag", "1 kg bag", 1), PART("t_ruler", "ruler", 1)], "Hang 1 kg: it should stretch about 26 to 32 mm.",
-    labels=[dict(p=h["free"], t="free length: measure", dx=0, dy=170, center=True), dict(p=h["loaded"], t="+26 to 32 mm", dx=250, dy=-120)], extra=lambda pg, d, tp: (note("Then pull it to 180 mm and let go: it must return to within 1 mm.", y=1160)(pg, d, tp), d.text(tp(h["bag"]), "1 kg", font=C.font(60), fill=C.DARK, anchor="mm")), num="6.2")
+add("m6_2", "Hang test, 5 minutes", "hang", [PART("t_spring", "spring", 1), PART("t_bag", "1 kg bag", 1), PART("t_ruler", "ruler", 1)], "Hang 1 kg: it should stretch about 20 mm.",
+    labels=[dict(p=h["free"], t="free length: measure", dx=0, dy=170, center=True), dict(p=h["loaded"], t="+20 mm expected for your spring", dx=250, dy=-120)], extra=lambda pg, d, tp: (note("Then pull it to 180 mm and let go: it must return to within 1 mm.", y=1160)(pg, d, tp), d.text(tp(h["bag"]), "1 kg", font=C.font(60), fill=C.DARK, anchor="mm")), num="6.2")
 C3 = json.load(open(R/"m6c_labels.json")); CAM.update(json.load(open(R/"m6c_cams.json")))
 for pid, key, nm, bolt, th in (("m6_3a", "outer_bracket", "shoulder bracket", "M5 × 40", "t_m5x40"), ("m6_3b", "outer_upper_arm", "upper arm", "M5 × 25", "t_m5x25")):
     l = C3[key]
