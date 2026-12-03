@@ -36,15 +36,23 @@
   ]
  },
  {
-  "id": "m6_3",
-  "image": "m6_3.png",
-  "title": "Which side is OUTER",
-  "caption": "Bolt heads go on the OUTER side: the side the octagon collars point to.",
+  "id": "m6_3a",
+  "image": "m6_3a.png",
+  "title": "OUTER side: shoulder bracket",
+  "caption": "Bolt head on the spring side: the side the octagon collar points to.",
   "parts": [
    {
     "name": "M5 \u00d7 40 bolt",
     "qty": 1
-   },
+   }
+  ]
+ },
+ {
+  "id": "m6_3b",
+  "image": "m6_3b.png",
+  "title": "OUTER side: upper arm",
+  "caption": "Bolt head on the spring side: the side the octagon collar points to.",
+  "parts": [
    {
     "name": "M5 \u00d7 25 bolt",
     "qty": 1
@@ -110,5 +118,12 @@
     "qty": 1
    }
   ]
+ },
+ {
+  "id": "m6_7",
+  "image": "m6_7.png",
+  "title": "Hand check at -55\u00b0",
+  "caption": "Fold the elbow, lean back to -55\u00b0 by hand: the gap must be 2 mm or more.",
+  "parts": []
  }
 ]

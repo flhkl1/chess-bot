@@ -36,10 +36,11 @@ def page(out, module, num, title, main, parts, caption, cam=None, labels=(), siz
         pt = to_page(lab["p"]); tx, ty = pt[0]+lab["dx"], pt[1]+lab["dy"]
         d.line((pt[0], pt[1], tx, ty), fill=lab.get("color", BLUE), width=5); d.ellipse((pt[0]-9, pt[1]-9, pt[0]+9, pt[1]+9), fill=lab.get("color", BLUE))
         f = font(lab.get("size", 40)); tw = d.textlength(lab["t"], font=f); bx = tx-(tw+20)/2 if lab.get("center") else tx-(tw+20 if lab["dx"] < 0 else 0)
-        pill(d, (bx, ty-24), lab["t"], f, outline=lab.get("color", BLUE), color=lab.get("tcolor", DARK))
+        bx = min(max(bx, 20), W-20-(tw+20)); pill(d, (bx, ty-24), lab["t"], f, outline=lab.get("color", BLUE), color=lab.get("tcolor", DARK))
     if extra: extra(pg, d, to_page)
     # parts box
     by = 1235; d.rounded_rectangle((30, by, W-30, by+250), 28, fill=GREY, outline=(200, 200, 208), width=3); d.text((60, by+10), "Parts for this step", font=font(30), fill=(100, 100, 110))
+    if not parts: d.text((W//2, by+130), "No parts in this step", font=font(40, False), fill=(120, 120, 130), anchor="mm")
     n = max(len(parts), 1); cw = (W-60-40)/n
     for i, (png, label, qty) in enumerate(parts):
         cx = 50+cw*i+cw/2; t, tf = load_rgba(png, GREY+(255,)); cbb = crop_box(t, 6); t = tf.crop(cbb); ts = min(150/t.height, (cw-110)/t.width, 2.2); t = t.resize((max(1, int(t.width*ts)), max(1, int(t.height*ts))), Image.LANCZOS)
