@@ -60,3 +60,22 @@ def test_clamp_rescales_stored_rows_exactly(root):
 def test_joint_comment_text():
     out = AS.main(["joint", "--joint", "elbow_flex", "--play-mm", "5", "--radius-mm", "500"])
     assert "0.57 deg" in out[0] and "elbow_flex" in out[0]
+
+
+def test_pin_slack_point_gives_lp_directly_and_checks_the_angle(root):
+    p = root / FILES[0]
+    out = AS.main(["--root", str(root), "pin", "--slack-mm", "62.6", "--slack-lift-deg", "-25.7"])
+    assert "Lp = 62.60 mm" in out[0] and "H = -2.50" in out[2]
+    assert any("consistent" in l and "NOT" not in l for l in out)           # sim pin distance at -25.7 deg is about 62.6 mm
+    assert any("WARNING" in l for l in out)                                 # force at the +100 deg stop would exceed 40 N with that Lp
+    out = AS.main(["--root", str(root), "pin", "--slack-mm", "62.6", "--slack-lift-deg", "-10"])
+    assert any("NOT consistent" in l for l in out)
+    AS.main(["--root", str(root), "pin", "--slack-mm", "62.6", "--apply"])
+    S = json.loads(p.read_text())
+    assert S["pull_start_pin_centre_mm"] == 62.6 and S["hook_to_pin_centre_mm"] == pytest.approx(-2.5)
+    assert S["pull_start_pin_centre_mm"] == pytest.approx(S["empty_length_mm"] - 2 * S["wire_mm"] + 2 * S["hook_to_pin_centre_mm"])
+
+
+def test_sim_pin_distance_formula_matches_the_sim_values():
+    assert AS._sim_len_mm(0) == pytest.approx(86.88, abs=0.05) and AS._sim_len_mm(-52) == pytest.approx(54.47, abs=0.05)
+    assert AS._sim_len_mm(100) == pytest.approx(173.34, abs=0.1) and AS._sim_len_mm(75) == pytest.approx(159.55, abs=0.1)

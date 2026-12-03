@@ -1,7 +1,7 @@
 """One command per measurement from the in-person session (#400): turn the number into the model input and print what to re-run. No data is committed by this tool;
 --apply edits the working-tree file and says which. `--root DIR` points at another checkout or a test copy (default: this repo). Dry run by default.
 
-  python after_session.py pin --hook-offset 3.3 [--upright 87.5 --rest 54.0] [--apply]   # hook-to-pin-centre mm per hook -> Lp in spring_measured.json; pin distances checked against the sim
+  python after_session.py pin --slack-mm 63.0 [--slack-lift-deg -33] [--apply]           # the slack point (pin distance where the spring just goes taut) = Lp -> spring_measured.json; alt: --hook-offset H (mm per hook)
   python after_session.py camera --grams 41 [--apply]                                      # wrist camera + mount grams -> masses_pla.json wrist_camera.measured_g
   python after_session.py clamp --kgf 70 [--share 0.6]                                     # measured clamp force (kgf per clamp) and shoe ear share -> anti-tip SF and the T11 verdict, from the stored results
   python after_session.py joint --joint elbow_flex --play-mm 4 --radius-mm 500 [--slip-deg 0] # backlash / spline slip -> a ready comment for #71 (add --post to post it)
@@ -27,19 +27,44 @@ def _load(p):
     return json.loads(Path(p).read_text())
 
 
+def _sim_len_mm(lift_deg):
+    """Pin-centre distance of the sim at a shoulder_lift angle: base pin (-110, +40) mm from the lift axis (x forward, z up), arm pin 58 mm along the upper arm and 25 mm behind its centreline
+    (scene._add_spring); reproduces 86.88 mm at lift 0 and 54.47 mm at -52 deg."""
+    t = math.radians(lift_deg)
+    x = -25.0 * math.cos(t) + 58.0 * math.sin(t)
+    z = 58.0 * math.cos(t) + 25.0 * math.sin(t)
+    return math.hypot(x + 110.0, z - 40.0)
+
+
 def pin(a):
     p = Path(a.root) / "src/robot/arms/spring_measured.json"
     S = _load(p)
-    Lp = S["empty_length_mm"] - 2 * S["wire_mm"] + 2 * a.hook_offset
-    out = [f"hook-to-pin-centre {a.hook_offset:.2f} mm per hook (was {S['hook_to_pin_centre_mm']}) -> pull starts at {Lp:.2f} mm pin-centre distance (was {S['pull_start_pin_centre_mm']})",
-           f"force change at the +100 deg stop (L 173.3 mm): {S['rate_N_per_mm'] * (S['pull_start_pin_centre_mm'] - Lp):+.2f} N"]
+    k, IT, wire, empty = S["rate_N_per_mm"], S["initial_tension_N"], S["wire_mm"], S["empty_length_mm"]
+    if a.slack_mm is not None:
+        Lp, src = a.slack_mm, "slack-point measurement"
+    else:
+        Lp, src = empty - 2 * wire + 2 * a.hook_offset, f"hook-to-pin-centre {a.hook_offset:g} mm per hook"
+    H = (Lp - empty + 2 * wire) / 2
+    inside = empty - 2 * wire
+    out = [f"Lp = {Lp:.2f} mm pin-centre distance ({src}); file has {S['pull_start_pin_centre_mm']}",
+           f"candidates: README sign (+2 x 3.1) = {inside + 6.2:.1f} mm; taut-between-pins (inside-hook length {inside:.1f} - 5 mm pin) = {inside - 5.0:.1f} mm; measured is {abs(Lp - (inside + 6.2)):.1f} mm from the first, {abs(Lp - (inside - 5.0)):.1f} mm from the second",
+           f"implied hook-to-pin-centre offset H = {H:+.2f} mm per hook (Lp = {empty:g} - 2 x {wire:g} + 2 H)"]
+    if a.slack_lift_deg is not None:
+        Ls = _sim_len_mm(a.slack_lift_deg)
+        out.append(f"cross-check: at shoulder_lift {a.slack_lift_deg:g} deg the sim's pin distance is {Ls:.1f} mm; measured Lp {Lp:.1f} mm ({Lp - Ls:+.1f} mm: "
+                   + ("consistent, the angle readout and the anchors agree" if abs(Lp - Ls) <= 2.0 else "NOT consistent: anchors off, or the angle readout is offset/flipped; check before trusting either") + ")")
+    out.append("forces with this Lp (0.335 N/mm, 3.1 N)  [stop = the +100 deg hard stop, rating 40 N]: " + ", ".join(
+        f"{n} {IT + k * (L - Lp):.1f} N" if L > Lp else f"{n} slack" for n, L in (("lift 0", _sim_len_mm(0)), ("+57", _sim_len_mm(57)), ("+75", _sim_len_mm(75)), ("stop", _sim_len_mm(100)))))
+    if IT + k * (_sim_len_mm(100) - Lp) > 40.0:
+        out.append("WARNING: the force at the +100 deg stop exceeds the 40 N rating with this Lp: keep the software lift limit and tell structural")
     for name, val in (("upright (lift 0)", a.upright), ("rest (lift -52)", a.rest)):
         if val is not None:
             out.append(f"pin distance {name}: measured {val:.1f} mm, sim {SIM_PIN_MM[name]:.1f} mm, difference {val - SIM_PIN_MM[name]:+.1f} mm"
                        + ("  <- anchors are not where the model has them: stop and tell structural" if abs(val - SIM_PIN_MM[name]) > 2.0 else ""))
     if a.apply:
-        S["hook_to_pin_centre_mm"] = a.hook_offset
+        S["hook_to_pin_centre_mm"] = round(H, 3)
         S["pull_start_pin_centre_mm"] = round(Lp, 2)
+        S["pull_start_source"] = src + " (after_session.py)"
         p.write_text(json.dumps(S, indent=2) + "\n")
         out.append(f"WROTE {p} (do not commit it as data without main's OK)")
         out += ["re-run (dibs): pytest ik_chess/tests/test_spring_law.py ik_chess/tests/test_springviz.py ik_chess/tests/test_rest_pose.py",
@@ -103,7 +128,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=str(HERE.parents[3]))
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("pin"); s.add_argument("--hook-offset", type=float, required=True); s.add_argument("--upright", type=float); s.add_argument("--rest", type=float); s.add_argument("--apply", action="store_true"); s.set_defaults(f=pin)
+    s = sub.add_parser("pin"); g = s.add_mutually_exclusive_group(required=True); g.add_argument("--slack-mm", type=float); g.add_argument("--hook-offset", type=float); s.add_argument("--slack-lift-deg", type=float); s.add_argument("--upright", type=float); s.add_argument("--rest", type=float); s.add_argument("--apply", action="store_true"); s.set_defaults(f=pin)
     s = sub.add_parser("camera"); s.add_argument("--grams", type=float, required=True); s.add_argument("--apply", action="store_true"); s.set_defaults(f=camera)
     s = sub.add_parser("clamp"); s.add_argument("--kgf", type=float, required=True); s.add_argument("--share", type=float); s.set_defaults(f=clamp)
     s = sub.add_parser("joint"); s.add_argument("--joint", required=True); s.add_argument("--play-mm", type=float, required=True); s.add_argument("--radius-mm", type=float, required=True)
