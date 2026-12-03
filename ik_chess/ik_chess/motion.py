@@ -45,6 +45,12 @@ HOUSING_VETO = 0.002        # m, the measured wrist camera housing counts in cle
 TILTS = (0, 8, -8, 15, -15, 24, -24, 32, 40)   # approach tilt from vertical (+ leans away from the base)
 YAWS = np.deg2rad(np.arange(0, 360, 10))   # jaw-axis heading; the SO-101 is asymmetric (fixed pad at the TCP), so no 180 deg flips
 STEP = 0.008                # m, waypoint spacing for checked Cartesian paths
+
+
+def n_steps(length, step):
+    """Number of `step`-long segments for a path of `length`: ceil(length / step), tolerant of round-off (#409/#387: a flat leg of exactly 10 or 15 steps has length / step = 10.0 or
+    10.000000000000002 depending on the last bits, and the plain ceil flipped the waypoint count by one between runs)."""
+    return int(np.ceil(float(length) / step - 1e-9))
 GRIP_MARGIN = 0.0028        # m, fixed pad stand-off from the piece before closing
 OPEN_EXTRA = 0.009          # m, jaw opening beyond the piece diameter
 
@@ -62,7 +68,7 @@ def bezier_slanted(p0, p3, lift, step=STEP):
     u = np.linspace(0, 1, 400)[:, None]
     B = ((1 - u) ** 3) * P[0] + 3 * ((1 - u) ** 2) * u * P[1] + 3 * (1 - u) * u ** 2 * P[2] + u ** 3 * P[3]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(B, axis=0), axis=1))])
-    n = max(3, int(np.ceil(L[-1] / step)) + 1)
+    n = max(3, n_steps(L[-1], step) + 1)
     s = np.linspace(0, L[-1], n)
     return np.stack([np.interp(s, L, B[:, i]) for i in range(3)], 1)
 
@@ -80,7 +86,7 @@ def bezier_arc(p0, p3, clear_z, step=STEP):
     u = np.linspace(0, 1, 400)[:, None]
     B = ((1 - u) ** 3) * P[0] + 3 * ((1 - u) ** 2) * u * P[1] + 3 * (1 - u) * u ** 2 * P[2] + u ** 3 * P[3]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(B, axis=0), axis=1))])
-    n = max(3, int(np.ceil(L[-1] / step)) + 1)
+    n = max(3, n_steps(L[-1], step) + 1)
     s = np.linspace(0, L[-1], n)
     return np.stack([np.interp(s, L, B[:, i]) for i in range(3)], 1)
 
@@ -647,7 +653,7 @@ class Motion:
 
     def line(self, p0, p1, n=None):
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
-        n = n or max(2, int(np.ceil(np.linalg.norm(p1 - p0) / STEP)) + 1)
+        n = n or max(2, n_steps(np.linalg.norm(p1 - p0), STEP) + 1)
         return [p0 + (p1 - p0) * i / (n - 1) for i in range(n)]
 
     # ---- vertical column at (x, y) ---------------------------------------------------------------
@@ -1372,10 +1378,10 @@ class Motion:
             for zt in (zb + 0.12, zb + 0.10, zb + 0.14):
                 if p_now[2] > zt + 0.02:
                     top = np.array([p_now[0], p_now[1], zt])
-                    leg1 = np.linspace(p_now, top, max(3, int(np.ceil((p_now[2] - zt) / STEP)) + 1))
+                    leg1 = np.linspace(p_now, top, max(3, n_steps(p_now[2] - zt, STEP) + 1))
                     mid = np.array([p_dst_tcp[0], p_dst_tcp[1], zt])
-                    leg2 = np.linspace(top, mid, max(3, int(np.ceil(np.linalg.norm(mid - top) / STEP)) + 1))      # flat glide at the transit height (a bezier apex 10 % of the travel higher is out of reach at the far end of the stretch)
-                    leg3 = np.linspace(mid, p_dst_tcp, max(2, int(np.ceil(abs(p_dst_tcp[2] - zt) / STEP)) + 1))
+                    leg2 = np.linspace(top, mid, max(3, n_steps(np.linalg.norm(mid - top), STEP) + 1))      # flat glide at the transit height (a bezier apex 10 % of the travel higher is out of reach at the far end of the stretch)
+                    leg3 = np.linspace(mid, p_dst_tcp, max(2, n_steps(abs(p_dst_tcp[2] - zt), STEP) + 1))
                     arcs.append((f"descend-first-{zt - zb:.2f}", zt, np.vstack([leg1, leg2[1:], leg3[1:]])))
         # via-routes: come in from the SIDE (outward from the board centre) so the arm never passes over the neighbours of the target
         cen = np.asarray(self.w.L.center, float)
