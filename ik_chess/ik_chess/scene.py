@@ -200,7 +200,7 @@ GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured
 JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
 
 
-SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
+# The spring's rate, initial tension and pull-start length are the user's MEASURED values (spring_law.py, spring_measured.json, 2026-12-02)
 SPRING_BEHIND, SPRING_ABOVE, SPRING_B, SPRING_C = 0.110, 0.040, 0.058, 0.025
 
 
@@ -222,15 +222,9 @@ def _add_spring(spec):
     ua = next(b for b in spec.bodies if b.name == "upper_arm")
     sh.add_site(name="spring_base", pos=list(loc("shoulder", Aw)), size=[0.003, 0, 0], group=3)
     ua.add_site(name="spring_arm", pos=list(loc("upper_arm", Bw)), size=[0.003, 0, 0], group=3)
-    t = spec.add_tendon()
-    t.name = "shoulder_spring"
-    t.stiffness = [SPRING_K, 0.0, 0.0]
-    t.springlength = [0.0, SPRING_L0]
-    t.width = 0.002
-    t.wrap_site("spring_base")
-    t.wrap_site("spring_arm")
-    from . import springviz            # rendering only: hide MuJoCo's tendon tube (a floating arc when slack), add the print kit's post and ear
-    t.group = springviz.HIDE_GROUP
+    from . import spring_law, springviz   # springviz: rendering only, hides MuJoCo's tendon tube (a floating arc when slack), adds the print kit's post and ear
+    for t in spring_law.add_tendons(spec):       # 3 tendons: the rate + the initial-tension step (see spring_law)
+        t.group = springviz.HIDE_GROUP
     springviz.add_print_features(spec, m, d)
 
 
