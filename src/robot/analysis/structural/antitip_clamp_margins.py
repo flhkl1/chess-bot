@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stability_whole as sw                      # noqa: E402
 import stability_fix as sf                        # noqa: E402
 from antitip_data import NPZ2, EXT                # noqa: E402
-from common import RESULTS, STALL_NM              # noqa: E402
+from common import RESULTS, STALL_NM, SPRING_TAG              # noqa: E402
 
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / "hardware/so101_extended_print/tools")); _a = sys.argv; sys.argv = sys.argv[:1]
@@ -150,7 +150,7 @@ def main():
         F, M, t = fall_case(arm, q0, 0.2 * STALL_NM, 0.0)
         rows.append(table(f"OVERLOAD-PROTECTION SAG from {pn}: joints held at 20 % of stall = {0.2 * STALL_NM:.2f} N.m (until the table at t = {t:.2f} s; #141)", F, M, zO, 1.5))
     out = dict(model="rigid base, two ear clamps, share %.2f, P_clamp %.0f kgf, riser %.0f mm" % (SHARE, P_CLAMP_KGF, RISER * 1000), rows=rows)
-    (RESULTS / ("antitip_clamp_margins.json" if RISER == 0 else f"antitip_clamp_margins_riser{RISER * 1000:.0f}.json")).write_text(json.dumps(out, indent=1))
+    (RESULTS / (f"antitip_clamp_margins{SPRING_TAG}.json" if RISER == 0 else f"antitip_clamp_margins{SPRING_TAG}_riser{RISER * 1000:.0f}.json")).write_text(json.dumps(out, indent=1))
     print(f"{'case':110s} {'n':>6s} {'dem N':>7s} {'SF tip':>7s} {'kgf for target':>14s} {'slide .3':>8s} {'slide .5':>8s} {'SF@86':>6s}")
     for r in rows:
         print(f"{r['case'][:110]:110s} {r['n']:6d} {r['demand_ear_N']:7.1f} {r['sf_tip_at_80kgf']:7.2f} {r['preload_for_target_kgf']:14.1f} {r['sf_slide_mu0.3']:8.2f} {r['sf_slide_mu0.5']:8.2f} {r['sf_tip_at_86kgf']:6.2f}  free-tip {r['free_tip_samples']}")
