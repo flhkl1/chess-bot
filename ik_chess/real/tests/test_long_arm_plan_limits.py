@@ -71,15 +71,12 @@ def _e2e4_mock(**kw):
 
 
 @pytest.mark.slow
-def test_white_e2e4_on_the_long_arm_never_plans_below_the_powered_floor_and_never_rolls_the_camera_cable_through_231_degrees():
-    """The default long config used to plan lift -55.9 deg and a 231 deg roll for e2e4 (dibs 9271): now the floor holds and the roll swing is REFUSED before anything is sent."""
-    from real.safety import SafetyAbort
+def test_white_e2e4_on_the_long_arm_stays_above_the_powered_floor_and_rolls_the_camera_cable_well_under_180_degrees():
+    """Before the lift-limit fix the default long config planned lift -55.9 deg AND a 231 deg wrist roll (-68.8 -> +161.7 -> +11.2) for e2e4 (dibs 9271); with the -55 floor restored the same
+    move plans lift >= -52 and a roll range of 80 deg (dibs 9299). Run through the mock arm: the safety layer validates and streams the whole plan."""
     d, s, chess = _e2e4_mock()
-    with pytest.raises(SafetyAbort, match="wrist roll travels"):
-        s.robot_move(chess.Board(), chess.Move.from_uci("e2e4"))
-    assert d.sent == [] or np.degrees(np.asarray(d.sent)[:, 1]).min() >= -55.0 - 1e-6       # nothing went to the arm below the floor
-    d, s, chess = _e2e4_mock(wrist_roll_max_deg=60.0)
     s.robot_move(chess.Board(), chess.Move.from_uci("e2e4"))
     S = np.degrees(np.asarray(d.sent))
+    assert len(S) > 300
     assert S[:, 1].min() >= -55.0 - 1e-6, S[:, 1].min()
-    assert np.ptp(S[:, 4]) < 120.0, np.ptp(S[:, 4])            # dibs 9272: -68.8 .. +11.5 deg
+    assert np.ptp(S[:, 4]) < 120.0, np.ptp(S[:, 4])
