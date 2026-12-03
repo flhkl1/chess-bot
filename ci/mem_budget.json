@@ -718,5 +718,9 @@
  "ik_chess/tests/test_after_session.py": {
   "mem": "300M",
   "est": "1m"
+ },
+ "tests/test_no_stray_mujoco_log.py": {
+  "mem": "500M",
+  "est": "2m"
  }
 }
