@@ -107,3 +107,4 @@ def test_sparse_patterns_keep_the_dirs_the_tests_read():
     spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     assert "/hardware/simul_rail/" in m.SPARSE and "/dataset/tools/" in m.SPARSE
+    assert "/results/structural/" in m.SPARSE      # test_after_session copies results/structural/antitip_clamp_margins_spm.json (the file `after_session clamp` reads at runtime); a sparse gate without it errored at setup (#411)
