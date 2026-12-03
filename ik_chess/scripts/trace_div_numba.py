@@ -23,13 +23,21 @@ uci = sys.argv[1] if len(sys.argv) > 1 else "e2e4"
 NUMERIC = getattr(Kin, "solve_numeric", None) or Kin.solve
 
 
+def _stack():
+    out, f = [], sys._getframe(2)
+    while f is not None and len(out) < 10:
+        out.append(f.f_code.co_name)
+        f = f.f_back
+    return out
+
+
 def run(which):
     inner = {"fd": NUMERIC, "numba": N.solve}[which]
     rec = []
 
     def solve(kin, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
         r = inner(kin, p, yaw_j, tilt_deg, q0, iters, tol)
-        rec.append((np.array(p, float), float(yaw_j), float(tilt_deg), np.array(q0, float), np.array(r[0]), r[1], r[2], r[3], sys._getframe(1).f_code.co_name))
+        rec.append((np.array(p, float), float(yaw_j), float(tilt_deg), np.array(q0, float), np.array(r[0]), r[1], r[2], r[3], sys._getframe(1).f_code.co_name, "<-".join(_stack())))
         return r
     Kin.solve = solve
     L = layout_for(0.057, "long", two_robots=True, border=0.025, piece_set="polyhaven_staunton")
@@ -50,6 +58,7 @@ A, B = run("fd"), run("numba")
 acc = lambda e: e[5] < 6e-4 and e[6] < 2.0 and abs(e[7]) < 0.07
 first_in = first_acc = None
 worst, worst_i = 0.0, None
+first_big = None
 n = min(len(A), len(B))
 for i in range(n):
     a, b = A[i], B[i]
@@ -60,6 +69,9 @@ for i in range(n):
     if first_acc is None and acc(a) != acc(b):
         first_acc = i
         print(f"FIRST acceptance difference: call #{i} caller {a[8]}: fd (e,te,he)=({a[5]:.2e},{a[6]:.3f},{a[7]:.3f}) acc {acc(a)}  numba ({b[5]:.2e},{b[6]:.3f},{b[7]:.3f}) acc {acc(b)}; input diff {din:.2e}", flush=True)
+    if first_big is None and din > 1e-6:
+        first_big = i
+        print(f"FIRST call with inputs differing by more than 1e-6: #{i}, diff {din:.3e}; fd stack {a[9]}; numba stack {b[9]}; previous call #{i-1}: fd out-err (e,te,he)=({A[i-1][5]:.2e},{A[i-1][6]:.3f},{A[i-1][7]:.3f}) numba ({B[i-1][5]:.2e},{B[i-1][6]:.3f},{B[i-1][7]:.3f}), output diff {np.abs(A[i-1][4]-B[i-1][4]).max():.3e}, iters-limited accept fd {acc(A[i-1])} numba {acc(B[i-1])}", flush=True)
     if first_in is None:
         d = float(np.abs(a[4] - b[4]).max())
         if d > worst:

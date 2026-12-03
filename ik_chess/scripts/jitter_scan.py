@@ -20,11 +20,15 @@ from ik_chess.vision import Refiner  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 uci, amp, s0, s1 = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+MODE = sys.argv[5] if len(sys.argv) > 5 else "out"          # "out": perturb the returned joints; "in": perturb the SEED q0 before solving (changes the whole iteration path, as a different rounding does)
 NUMERIC = getattr(Kin, "solve_numeric", None) or Kin.solve
 for salt in range(s0, s1):
     def solve(kin, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4, salt=salt):
+        if MODE == "in" and amp > 0:
+            seed = zlib.crc32(np.asarray(p, float).tobytes() + np.asarray(q0, float).tobytes() + np.float64(yaw_j).tobytes() + bytes([salt % 256]))
+            q0 = np.asarray(q0, float) + np.random.default_rng(seed).uniform(-1.0, 1.0, len(q0)) * amp
         q, e, te, h = NUMERIC(kin, p, yaw_j, tilt_deg, q0, iters, tol)
-        if amp > 0:
+        if amp > 0 and MODE == "out":
             seed = zlib.crc32(np.asarray(p, float).tobytes() + np.asarray(q0, float).tobytes() + np.float64(yaw_j).tobytes() + bytes([salt % 256]))
             q = q + np.random.default_rng(seed).uniform(-1.0, 1.0, 5) * amp
         return q, e, te, h
@@ -39,5 +43,5 @@ for salt in range(s0, s1):
     pl.reset(b)
     r, _ = pl.play_with_retries(b, chess.Move.from_uci(uci), 3)
     Kin.solve = NUMERIC
-    print(f"{uci} amp {amp:g} salt {salt}: ok {r.ok} {'' if r.ok else str(getattr(r, 'why', ''))[:90]}", flush=True)
+    print(f"{uci} {MODE} amp {amp:g} salt {salt}: ok {r.ok} {'' if r.ok else str(getattr(r, 'why', ''))[:90]}", flush=True)
     del w, mos, pl
