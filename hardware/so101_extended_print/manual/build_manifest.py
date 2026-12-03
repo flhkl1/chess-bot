@@ -3,12 +3,16 @@ import json, sys, pathlib, shutil
 from PIL import Image
 HERE = pathlib.Path(__file__).parent; SRC = pathlib.Path(sys.argv[1]); PG = HERE/"pages"; PG.mkdir(exist_ok=True)
 allp = {}
-for js in (SRC/"s2"/"m_steps_pages.json", SRC/"m6"/"m6_pages.json"):
-    for p in json.load(open(js)): p["_src"] = js.parent; allp[p["id"].replace("m", "", 1) if p["id"].startswith("m") and p["id"][1].isdigit() else p["id"]] = p
+for js in (SRC/"s2"/"m_steps_pages.json", SRC/"m6"/"m6_pages.json", SRC/"s3"/"pil_pages.json", SRC/"s3"/"s3_pages.json"):
+    for p in json.load(open(js)): p["_src"] = js.parent; allp[p["id"]] = p
 def key(i):
-    n = i.replace("m", "").replace("_", ".")
-    a = ''.join(c for c in n if c.isdigit() or c == '.'); suf = ''.join(c for c in n if c.isalpha())
-    return (tuple(int(x) for x in a.split('.') if x), suf)
+    if i == "m_cover": return (0, 0, "")
+    if i == "m_STOP": return (9, 0, "")
+    if i == "m_next": return (9, 1, "")
+    n = i[1:].replace("_", ".")
+    if n.startswith("T"): return (2, int(n[2:]), "")
+    num = ''.join(ch for ch in n if ch.isdigit() or ch == '.'); suf = ''.join(ch for ch in n if ch.isalpha()); a_, b_ = (num.split('.')+['0'])[:2]
+    return (1 if a_ == "0" else 3, int(a_)*10+int(b_), suf)
 order = sorted(allp, key=key); man = []; ims = []
 for i in order:
     p = allp[i]; shutil.copy(p["_src"]/p["image"], PG/p["image"])

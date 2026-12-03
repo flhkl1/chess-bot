@@ -16,26 +16,33 @@ def away(part, ref, axis, dist):
     d = np.dot(centre(part)-centre(ref), axis); return axis*(1 if d >= 0 else -1)*dist
 BAG1 = ["base", "base_motor_holder", "waveshare_plate", "motor1"]
 Z = np.array([0, 0, 1.0])
+X = np.array([1.0, 0, 0])
+DIRMAP = {"1.1": X, "1.2": Z, "2.1": X, "2.2": Z, "2.3": Z, "3.1": X, "3.2": X, "4.1": X, "4.2": X, "4.3": X, "5.1": X}   # swept-collision result (collide.py / collide2.py): the only free sliding direction in the zero pose
+UNIT = ["wrist_roll_pitch", "motor5", "wrist_roll_follower", "moving_jaw", "motor6"]
+FULLARM = BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm", "motor3", "under_arm", "motor_holder_wrist", "motor4"]
 STEPS = [  # id, module, title, caption, visible-before, new part, explode vector, ortho, parts box [(thumb, label, qty)]
+ ("1.1", "Bag 1 · Base and motor 1", "Motor 1 into the base", "Motor 1 (horns on) into the base: 2 + 2 screws M2×6.", ["base", "waveshare_plate"], "motor1", None, 0.34, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
+ ("1.2", "Bag 1 · Base and motor 1", "Base motor holder", "Slide the base motor holder on: 1 screw M2×6 on each side.", ["base", "waveshare_plate", "motor1"], "base_motor_holder", None, 0.34, [("base_motor_holder", "base motor holder", 1), ("m2", "M2×6 screw", 2)]),
  ("2.1", "Bag 2 · New shoulder bracket", "Bracket onto motor 1", "Bracket onto the motor 1 horn: 4 + 4 screws M3×6.", BAG1, "bracket", Z*0.08, 0.34, [("bracket", "NEW shoulder bracket", 1), ("m3", "M3×6 screw", 8)]),
  ("2.2", "Bag 2 · New shoulder bracket", "Shoulder motor holder", "Slide the shoulder motor holder on.", BAG1+["bracket"], "motor_holder_base", None, 0.34, [("motor_holder_base", "motor holder (shoulder)", 1)]),
- ("2.3", "Bag 2 · New shoulder bracket", "Motor 2 from the top", "Motor 2 (both horns on) slides in from the top: 4 screws M2×6.", BAG1+["bracket", "motor_holder_base"], "motor2", Z*0.09, 0.34, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
+ ("2.3", "Bag 2 · New shoulder bracket", "Motor 2 from the top", "Motor 2 (horns on) in from the top: 4 screws M2×6.", BAG1+["bracket", "motor_holder_base"], "motor2", Z*0.09, 0.34, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
  ("3.1", "Bag 3 · Long upper arm", "Upper arm onto motor 2", "NEW long upper arm onto the motor 2 horn: 4 + 4 screws M3×6.", BAG1+["bracket", "motor_holder_base", "motor2"], "upper_arm", None, 0.62, [("upper_arm", "NEW long upper arm", 1), ("m3", "M3×6 screw", 8)]),
- ("3.2", "Bag 3 · Long upper arm", "Motor 3 into the arm", "Motor 3 (both horns on) into the upper arm: 4 screws M2×6.", BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm"], "motor3", None, 0.62, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
+ ("3.2", "Bag 3 · Long upper arm", "Motor 3 into the arm", "Motor 3 (horns on) into the upper arm: 4 screws M2×6.", BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm"], "motor3", None, 0.62, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
  ("4.1", "Bag 4 · Long forearm", "Forearm onto motor 3", "NEW long forearm onto the motor 3 horn: 4 + 4 screws M3×6.", BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm", "motor3"], "under_arm", None, 0.9, [("under_arm", "NEW long forearm", 1), ("m3", "M3×6 screw", 8)]),
  ("4.2", "Bag 4 · Long forearm", "Wrist motor holder", "Slide the wrist motor holder over the forearm end.", BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm", "motor3", "under_arm"], "motor_holder_wrist", None, 0.9, [("motor_holder_wrist", "motor holder (wrist)", 1)]),
- ("4.3", "Bag 4 · Long forearm", "Motor 4 into the holder", "Motor 4 (both horns on) slides in: 4 screws M2×6.", BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm", "motor3", "under_arm", "motor_holder_wrist"], "motor4", None, 0.9, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
+ ("5.1", "Bag 5 · Wrist and gripper", "Wrist unit onto motor 4", "Wrist and gripper onto motor 4: 4 + 4 screws M3×6.", FULLARM, UNIT, None, 0.9, [("wrist_roll_follower", "wrist + gripper unit (camera stays on it)", 1), ("m3", "M3×6 screw", 8)]),
+ ("4.3", "Bag 4 · Long forearm", "Motor 4 into the holder", "Motor 4 (horns on) slides in: 4 screws M2×6.", BAG1+["bracket", "motor_holder_base", "motor2", "upper_arm", "motor3", "under_arm", "motor_holder_wrist"], "motor4", None, 0.9, [("motor", "servo, horns on", 1), ("m2", "M2×6 screw", 4)]),
 ]
 AXOF = {"bracket": "shoulder_pan", "motor_holder_base": "shoulder_lift", "motor2": "shoulder_lift", "upper_arm": "shoulder_lift", "motor3": "elbow_flex", "under_arm": "elbow_flex", "motor_holder_wrist": "elbow_flex", "motor4": "wrist_flex"}
 REF = {"motor_holder_base": "bracket", "upper_arm": "motor2", "motor3": "upper_arm", "under_arm": "motor3", "motor_holder_wrist": "under_arm", "motor4": "motor_holder_wrist"}
 frames = []; meta = []
-for sid, mod, title, cap, vis, new, ex, ortho, box in STEPS:
-    if ex is None: ex = away(new, REF[new], AX[AXOF[new]], 0.09)
-    off = {new: tuple(ex)}
-    objs = J.objs(S, POSE, only=set(vis+[new]), offsets=off)
-    c0 = centre(new); cam = J.cam(c0+ex*0.5, -50, 25, ortho)
+for sid, mod, title, cap, vis, new, ex, ortho, box in sorted(STEPS, key=lambda t: t[0]):
+    grp = new if isinstance(new, list) else [new]; ex = DIRMAP[sid]*0.09
+    off = {g: tuple(ex) for g in grp}
+    objs = J.objs(S, POSE, only=set(vis+grp), offsets=off)
+    c0 = np.mean([centre(g) for g in grp], 0); cam = J.cam(c0+ex*0.5, -50, 25, ortho)
     p0, p1 = c0+ex, c0+ex*0.25; objs.append(hw.arrow(p0+ex/np.linalg.norm(ex)*0.0, c0+ex*0.12, r=0.0022, col=(0.1, 0.4, 0.95)))
-    frames.append(dict(out=str(out/f"step_{sid}.png"), cam=cam, objs=objs)); meta.append(dict(id=sid, module=mod, title=title, caption=cap, parts=box, cam=cam, new=new, focus=corners(new)+corners(new, tuple(ex))))
+    frames.append(dict(out=str(out/f"step_{sid}.png"), cam=cam, objs=objs)); meta.append(dict(id=sid, module=mod, title=title, caption=cap, parts=box, cam=cam, new=grp, focus=sum([corners(g)+corners(g, tuple(ex)) for g in grp], [])))
 json.dump(meta, open(out/"steps_meta.json", "w"), indent=1)
 # ---- thumbnails: every part (print orientation for the printed ones), servo, screws
 def thumb_stl(key, path, col, ortho_k=1.5):

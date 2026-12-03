@@ -13,6 +13,12 @@ POSES = {  # radians
     "ready": dict(shoulder_pan=0, shoulder_lift=-0.6796, elbow_flex=-0.4111, wrist_flex=1.6582, wrist_roll=0.0456, gripper=0.35),
     "hookup": dict(shoulder_pan=0, shoulder_lift=-0.785, elbow_flex=-0.4111, wrist_flex=1.6582, wrist_roll=0.0456, gripper=0.35),
     "clear55": dict(shoulder_pan=0, shoulder_lift=-0.9599, elbow_flex=1.658, wrist_flex=1.6582, wrist_roll=0.0456, gripper=0.35),
+    "r_lift_back": dict(shoulder_pan=0, shoulder_lift=-1.047, elbow_flex=-0.4111, wrist_flex=1.6582, wrist_roll=0.0456, gripper=0.35),
+    "r_lift_fwd": dict(shoulder_pan=0, shoulder_lift=1.047, elbow_flex=-0.4111, wrist_flex=1.6582, wrist_roll=0.0456, gripper=0.35),
+    "r_elbow_fold": dict(shoulder_pan=0, shoulder_lift=0.0, elbow_flex=1.658, wrist_flex=0, wrist_roll=0, gripper=0.35),
+    "r_elbow_open": dict(shoulder_pan=0, shoulder_lift=0.0, elbow_flex=-1.658, wrist_flex=0, wrist_roll=0, gripper=0.35),
+    "r_wrist_up": dict(shoulder_pan=0, shoulder_lift=0.0, elbow_flex=0.0, wrist_flex=1.658, wrist_roll=0, gripper=0.35),
+    "r_wrist_down": dict(shoulder_pan=0, shoulder_lift=0.0, elbow_flex=0.0, wrist_flex=-1.658, wrist_roll=0, gripper=0.35),
     "gate": dict(shoulder_pan=0.35, shoulder_lift=0.2, elbow_flex=-0.9, wrist_flex=0.8, wrist_roll=0.4, gripper=0.5),
 }
 NEW, REUSED, SERVO = "new", "reused", "servo"
