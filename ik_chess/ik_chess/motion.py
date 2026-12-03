@@ -2538,6 +2538,7 @@ class Skills(Motion):
         plan, g_hold, qs_full, qs, path, col = self._carry_choice(target_xy)
         if self.carry_log and self.carry_log[-1].get("label") == "carry":
             self.carry_log[-1]["peak_tcp_mm"] = round(float(max(self.kin.fk(q[:5])[0][2] for q in path) - self.w.L.board_top) * 1000, 1)
+        t_carry0 = self.srv.t
         try:
             self._go(path + col)
         except Fail as e:
@@ -2545,8 +2546,9 @@ class Skills(Motion):
                 raise
             # #299: the low carry was chosen on the plan, but the executor refused its smoothed path (the smoother cut a corner of the merged lift-and-slide path near a neighbour: test_twin [shift_mm2]); nothing was
             # executed (the refusal comes before the first tick) and the queue is cleared: carry the piece the normal way. The decision is recorded.
-            self.log(f"carry: the executor refused the low carry's path ({e}): the normal carry")
-            self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(kept="normal", reason="torque refused the low carry", why=str(e)[:160])]
+            ran = float(self.srv.t - t_carry0)          # simulated seconds that ran before the refusal: 0 when the guard refused the trajectory before the first tick; anything else is a real state change
+            self.log(f"carry: the executor refused the low carry's path ({e}) after {ran:.3f} s of simulated time ({int(round(ran / self.srv.dt))} ticks): the normal carry, planned from the CURRENT state (never re-run from the start, #88)")
+            self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(kept="normal", reason="torque refused the low carry", why=str(e)[:160], ticks_before_refusal=int(round(ran / self.srv.dt)))]
             global CARRY_CORRIDOR
             CARRY_CORRIDOR = False
             try:

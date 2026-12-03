@@ -31,12 +31,21 @@ def test_a_refused_low_carry_is_carried_normally_instead(monkeypatch):
     zs = []
     for m in mos:
         m.srv.hooks.append(lambda s, m=m: zs.append(float(m.kin.fk(s.q()[:5])[0][2] - w.L.board_top)) if m.held is not None else None)
+    import numpy as np
     state = {"refused": 0}
     real_flush = Skills.flush
+    real_plan = Skills._carry_plan
+
+    def carry_plan(self, target_xy):
+        if state["refused"] and "q_at_fallback" not in state:          # the first carry plan after the refusal: the fallback's
+            state["q_at_fallback"], state["t_at_fallback"] = w.d.qpos.copy(), float(w.d.time)
+        return real_plan(self, target_xy)
+    monkeypatch.setattr(Skills, "_carry_plan", carry_plan)
 
     def flush(self):
         if not state["refused"] and self.held is not None and self._kind == "carry" and getattr(self, "carry_kept_low", False) and self._pq:
             state["refused"] += 1
+            state["q_at_refusal"], state["t_at_refusal"] = w.d.qpos.copy(), float(w.d.time)
             self._pq, self._pc = [], []
             raise Fail("torque", "executed (smoothed) path is 2.7 mm from a piece/clock/tray where the waypoint path had 5.2 mm: refused (scripted)")
         return real_flush(self)
@@ -49,4 +58,7 @@ def test_a_refused_low_carry_is_carried_normally_instead(monkeypatch):
     assert r.ok, (r.phase, r.why)
     decisions = [d for m in mos for d in getattr(m, "carry_decisions", [])]
     assert any(d.get("reason") == "torque refused the low carry" for d in decisions), decisions
+    assert [d["ticks_before_refusal"] for d in decisions if d.get("reason") == "torque refused the low carry"] == [0], decisions
+    # the fallback starts from the state the refusal left: the simulator did not move and nothing was restored or reset (#88: never re-run from the start)
+    assert np.array_equal(state["q_at_fallback"], state["q_at_refusal"]) and state["t_at_fallback"] == state["t_at_refusal"], "the world changed between the refusal and the fallback"
     assert 1000 * max(zs) > 90.0, f"the fallback carried the piece only {1000 * max(zs):.0f} mm high: not the normal carry"
