@@ -242,6 +242,7 @@ class Clearance:
                 B |= set(gs.tolist())
         best = 1.0
         who = None
+        self.held_best = 1.0                               # #261: the closest the HELD piece itself gets to anything (the in-jaw tilt margin applies to it, not to the arm)
         hbest, hwho = 1.0, None                            # the measured wrist camera housing: it only VETOES (below)
         mount = self.mount_set
         hg = set(self.piece_g[held].tolist()) if held is not None else set()
@@ -277,6 +278,8 @@ class Clearance:
                     best = d
                     who = (self.pm.geom(g1).name, self.pm.geom(g2).name, self.pm.body(self.pm.geom_bodyid[g1]).name,
                            self.pm.body(self.pm.geom_bodyid[g2]).name)
+                if (g1 in hg or g2 in hg) and d < self.held_best:
+                    self.held_best = d
         if FLOOR_IN_MODEL and floor and statics:
             fd, fwho = self.floor_clear(pd, detail=True)
             if fd < best:
@@ -650,6 +653,20 @@ class Motion:
         if k == len(ds) or min(ds[k:]) < self.min_clear or min(ds[:k] or [1]) < -0.0003:
             return min(ds)
         return min(ds[k:])          # >= min_clear: the real minimum clearance after the leaving stretch
+
+    def held_clear(self, qs6, held, rel):
+        """#261: the smallest clearance of the HELD piece itself along a path (an arm link close to a neighbour is not made worse by the piece's in-jaw tilt)."""
+        m = 1.0
+        for q in self.densify(qs6):
+            self.cl.min_dist(q, held, rel)
+            m = min(m, self.cl.held_best)
+        return m
+
+    def tilt_margin_ok(self, cl, qs6, held, rel, extra):
+        """cl >= min_clear + extra, where the extra (a held knight's in-jaw tilt) only has to hold for the held piece's own clearance."""
+        if cl >= self.min_clear + extra:
+            return True
+        return cl >= self.min_clear and self.held_clear(qs6, held, rel) >= self.min_clear + extra
 
     def line(self, p0, p1, n=None):
         p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
@@ -1413,7 +1430,7 @@ class Motion:
             qs6 = self.with_g(qs, g)
             cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
-            if self.log_ik and cl < self.min_clear and not getattr(self, "_logged_pair", False):
+            if self.log_ik and cl < self.min_clear + extra and not getattr(self, "_logged_pair", False):
                 self._logged_pair = True
                 worst = (1.0, None, None)
                 for i_, qq in enumerate(self.densify(qs6)):
@@ -1424,7 +1441,7 @@ class Motion:
                          ", ".join(f"{n} {np.round(self.w.pos(n), 3)} tilt {self.w.tilt_deg(n):.0f}" for n in self.w.names if worst[1] and n == worst[1][3]) + f"; held {self.held}, focus {self.focus}")
             if cl >= PREF_CLEAR:
                 return qs6
-            if cl >= self.min_clear + extra and fallback is None:
+            if self.tilt_margin_ok(cl, qs6, held, rel, extra) and fallback is None:
                 fallback = qs6                  # acceptable but tight: keep looking for a path with the preferred clearance first
         if fallback is not None:
             self.log(f"{label}: no path with {PREF_CLEAR*1000:.0f} mm clearance, using the best tight one")
@@ -1442,7 +1459,7 @@ class Motion:
                             worst = (dd, who)
                     self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm")
                 self.log(f"{label}: joint bridge ({len(mids)} mids): clearance {cl*1000:.1f} mm")
-                if cl >= self.min_clear + extra:
+                if self.tilt_margin_ok(cl, pts, held, rel, extra):
                     return pts[1:]          # (pts[0] is the current pose, included only so that the check covers the START of the path)
         raise Fail(label, "no clear transport path")
 
