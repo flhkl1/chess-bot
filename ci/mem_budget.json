@@ -694,5 +694,9 @@
  "ik_chess/tests/test_spring_law.py": {
   "mem": "1400M",
   "est": "3m"
+ },
+ "ik_chess/real/tests/test_long_arm_plan_limits.py": {
+  "mem": "1150M",
+  "est": "5m"
  }
 }
