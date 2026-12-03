@@ -64,7 +64,7 @@ def test_player_path_the_replan_survives_a_tight_budget(tight_budget_and_forced_
     pl = Player(w, mos, "oracle")
     b = chess.Board()
     pl.reset(b)
-    r, _ = pl.play_with_retries(b, chess.Move.from_uci("e2e4"))
+    r, _ = pl.play_with_retries(b, chess.Move.from_uci("e2e4"), placement_replan_predictive=True)
     stopped = [a for m in mos for a in m.clear_alts if any("work budget" in str(t.get("why", "")) for t in a["tried"])]
     assert stopped, "the tight budget never ended a clearance search: the test does not exercise the budget"
     assert len(calls) >= 2 and calls[0] == () and calls[1] != (), calls
