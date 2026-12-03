@@ -222,6 +222,7 @@ class Player:
             ctx["before"] = w.snapshot()
         before = ctx["before"]            # knocks are judged against the state at the START of the ply (a retry continues from the real state)
         for s_ in self.skills:
+            s_.press_who = None            # #358: the scorecard's press segment starts over with every move
             s_.clear_log = []
             s_.grasp_log = []
             s_.place_log = []

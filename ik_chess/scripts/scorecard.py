@@ -121,10 +121,13 @@ def tip_exempt(is_tip, in_press, dist, min_clear=MIN_CLEAR_M):
     return bool(is_tip and in_press and dist >= min_clear)
 
 
+PRESS_KINDS = ("press", "retreat")      # path kinds inside the press segment: the press and the deferred retreat of the put-down that is merged into the move to the button (Player.play clears `press_who` at the start of every move)
+
+
 def button_exempt(body_name, press_who, kind="press"):
     """True only for the body of the button being pressed (`btn_w` for 'w') inside the press segment: Skills.press sets `press_who`, and the segment is the stretch where the planner's path kind is 'press' (the press
-    itself and the deferred lift off the button, which executes after the call returns; the next primitive changes the kind)."""
-    return press_who in ("w", "b") and kind == "press" and body_name == f"btn_{press_who}"
+    itself, the deferred retreat merged into the move to the button and the lift off the button; the next move clears `press_who`)."""
+    return press_who in ("w", "b") and kind in PRESS_KINDS and body_name == f"btn_{press_who}"
 
 
 class Tap:
