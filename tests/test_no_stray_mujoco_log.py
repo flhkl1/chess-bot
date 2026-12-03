@@ -13,5 +13,6 @@ def test_no_mujoco_log_is_tracked():
 
 
 def test_the_root_gitignore_ignores_it():
-    lines = [ln.strip() for ln in (ROOT / ".gitignore").read_text().splitlines()]
-    assert "MUJOCO_LOG.TXT" in lines
+    # read the staged/committed copy, not the working tree: the local CI's sparse checkout has no root .gitignore file (the file is still in the index)
+    text = subprocess.run(["git", "show", ":.gitignore"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    assert "MUJOCO_LOG.TXT" in [ln.strip() for ln in text.splitlines()]
