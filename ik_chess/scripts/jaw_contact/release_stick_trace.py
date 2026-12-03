@@ -65,6 +65,7 @@ def open_w(g, rate=1.5):
         if "off_close" in ev:                            # TRANSPORT outcome: how far the piece moved / turned in the gripper frame between the end of the close and the open command
             _, off_o, up_o = gframe()
             ev["carry_slip_mm"] = float(np.linalg.norm((off_o - ev["off_close"])) * 1000)
+            ev["slip_vec_mm"] = (off_o - ev["off_close"]) * 1000.0                 # SIGNED in-jaw slip at put-down, gripper frame (x, y, z), mm: actual minus the offset at the close
             ev["pivot_deg"] = float(np.degrees(np.arccos(np.clip(up_o @ ev["up_close"], -1, 1))))
         ev.update(open_t=float(d.time), p_open=np.array(w.pos(name), float), jaw_before_open=float(mo.srv.q()[5]), g_open_cmd=float(g), gap_open_cmd_mm=round(float(mo.gap_of(g)) * 1000, 2))
     return _open(g, rate=rate)
@@ -74,6 +75,10 @@ def gh_w(*a, **k):
 mo._open, mo.go_home = open_w, gh_w
 retreat_ticks = []          # the first ticks of the retreat: which robot geoms touch the piece, where (piece-relative, mm), and the piece's height
 def hook(srv):
+    if "off_close" in ev and "open_t" not in ev:           # the carry: the piece's offset in the GRIPPER frame since the end of the close, per axis, signed (mm); min and max over the carry
+        _, off_c, _ = gframe(); dd = (off_c - ev["off_close"]) * 1000.0
+        ev["carry_min"] = dd.copy() if "carry_min" not in ev else np.minimum(ev["carry_min"], dd)
+        ev["carry_max"] = dd.copy() if "carry_max" not in ev else np.maximum(ev["carry_max"], dd)
     if "open_t" not in ev: return
     n, pen, F = pad_contacts(); p = np.array(w.pos(name), float)
     if "retreat_t" in ev and len(retreat_ticks) < 60:
@@ -112,6 +117,10 @@ if rows:
     if t_rel is not None:
         pre = arr[T < t_rel]
         summ.update(contacts_at_retreat_start=int(pre[-1, 2]) if len(pre) else None, pen_mm_at_retreat_start=round(float(pre[-1, 3]), 3) if len(pre) else None, force_N_at_retreat_start=[round(float(pre[-1, 4]), 3), round(float(pre[-1, 5]), 3)] if len(pre) else None)
+    if "slip_vec_mm" in ev and "carry_min" in ev:
+        pk = lambda a: float(ev["carry_min"][a]) if abs(ev["carry_min"][a]) >= abs(ev["carry_max"][a]) else float(ev["carry_max"][a])      # the signed value of largest magnitude over the carry
+        summ.update(slip_putdown_xyz_mm=[round(float(x), 3) for x in ev["slip_vec_mm"]], slip_peak_xyz_mm=[round(pk(a), 3) for a in range(3)], slip_z_putdown_mm=round(float(ev["slip_vec_mm"][2]), 3), slip_z_peak_mm=round(pk(2), 3),
+                    slip_z_range_mm=[round(float(ev["carry_min"][2]), 3), round(float(ev["carry_max"][2]), 3)])
     summ.update(carry_slip_mm=round(ev.get("carry_slip_mm", -1), 2), pivot_deg=round(ev.get("pivot_deg", -1), 2), kick_open_to_retreat_mm=None if t_rel is None else round(float(arr[T < t_rel][-1, 7]), 2))
     summ.update(open_to_place_returned_s=round(ev.get("place_returned_t", float("nan")) - ev["open_t"], 3), open_to_retreat_s=None if t_rel is None else round(t_rel, 3), first_tick_without_pad_contact_s=first_clear,
                 jaw_before_open=round(ev["jaw_before_open"], 3), gap_open_cmd_mm=ev["gap_open_cmd_mm"],
