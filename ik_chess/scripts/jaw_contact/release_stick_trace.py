@@ -7,19 +7,24 @@ jaw angle and gap, pad-piece contact count / deepest penetration / normal force 
 import sys, os, json
 from pathlib import Path
 import numpy as np, chess, mujoco
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(os.environ.get("JC_ROOT") or Path(__file__).resolve().parents[3])          # JC_ROOT: run this script against ANOTHER checkout's ik_chess (read-only: integ's frozen trees)
 sys.path.insert(0, str(ROOT / "ik_chess")); sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True
 import band388 as B
 from ik_chess.motion import Skills, Fail
-from ik_chess.scene import SOFT_JAW_CONTACT, STIFF_PAD_CONTACT
+try:
+    from ik_chess.scene import SOFT_JAW_CONTACT, STIFF_PAD_CONTACT
+except ImportError:                                  # a tree from before #368: its default contact IS the soft jaw
+    SOFT_JAW_CONTACT = STIFF_PAD_CONTACT = None
 from ik_chess.world import SimWorld
 
 PSET, TYP, HEADING, BIAS, CONTACT, MU = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), sys.argv[5], float(sys.argv[6])
 DIR = int(sys.argv[7]) if len(sys.argv) > 7 else 0
-w = B.build_world(PSET, "long", 5, None, MU, None)
-if CONTACT == "soft":                                   # rebuild with the soft jaws (build_world only knows 'stiff' or the scene default)
+ARM = os.environ.get("RS_ARM", "long")             # the team's measured set is for the STOCK arm on the 27 mm board (the matrix cell stock-team27-measured)
+w = B.build_world(PSET, ARM, 5, None, MU, None)
+if CONTACT == "soft" and SOFT_JAW_CONTACT is not None:        # rebuild with the soft jaws (build_world only knows 'stiff' or the scene default)
     from ik_chess.geometry import layout_for
-    w = SimWorld(w.L, seed=5, arm="long", offset_frac=0.10, knight_tidy=True, jaw_mu=MU, jaw_contact=SOFT_JAW_CONTACT); w.setup(chess.Board()); w.reset_arms()
+    w = SimWorld(w.L, seed=5, arm=ARM, offset_frac=0.10, knight_tidy=True, jaw_mu=MU, jaw_contact=SOFT_JAW_CONTACT); w.setup(chess.Board()); w.reset_arms()
 L = w.L; m, d = w.m, w.d
 real_sq = {n: w.square_of(n) for n in w.names if n.startswith("w_" + B.TYPES[TYP] + "_") and w.meta["piece_start"].get(n)}
 cands = [n for n, q in real_sq.items() if q]
@@ -46,8 +51,21 @@ def pad_contacts():
             F["moving" if "moving_jaw" in bname(o) else "fixed"] += abs(float(f6[0]))
     return n, pen, F
 _open = mo._open; _gh = mo.go_home
+_close = mo._close
+def gframe():
+    R = np.array(d.site_xmat[site], float).reshape(3, 3)
+    return R, R.T @ (np.array(w.pos(name), float) - np.array(d.site_xpos[site], float)), R.T @ np.array(d.xmat[w.bid[name]], float).reshape(3, 3)[:, 2]
+def close_w(g_open, rate=1.2):
+    r = _close(g_open, rate=rate)
+    _, ev["off_close"], ev["up_close"] = gframe()
+    return r
+mo._close = close_w
 def open_w(g, rate=1.5):
     if "open_t" not in ev:
+        if "off_close" in ev:                            # TRANSPORT outcome: how far the piece moved / turned in the gripper frame between the end of the close and the open command
+            _, off_o, up_o = gframe()
+            ev["carry_slip_mm"] = float(np.linalg.norm((off_o - ev["off_close"])) * 1000)
+            ev["pivot_deg"] = float(np.degrees(np.arccos(np.clip(up_o @ ev["up_close"], -1, 1))))
         ev.update(open_t=float(d.time), p_open=np.array(w.pos(name), float), jaw_before_open=float(mo.srv.q()[5]), g_open_cmd=float(g), gap_open_cmd_mm=round(float(mo.gap_of(g)) * 1000, 2))
     return _open(g, rate=rate)
 def gh_w(*a, **k):
@@ -94,6 +112,7 @@ if rows:
     if t_rel is not None:
         pre = arr[T < t_rel]
         summ.update(contacts_at_retreat_start=int(pre[-1, 2]) if len(pre) else None, pen_mm_at_retreat_start=round(float(pre[-1, 3]), 3) if len(pre) else None, force_N_at_retreat_start=[round(float(pre[-1, 4]), 3), round(float(pre[-1, 5]), 3)] if len(pre) else None)
+    summ.update(carry_slip_mm=round(ev.get("carry_slip_mm", -1), 2), pivot_deg=round(ev.get("pivot_deg", -1), 2), kick_open_to_retreat_mm=None if t_rel is None else round(float(arr[T < t_rel][-1, 7]), 2))
     summ.update(open_to_place_returned_s=round(ev.get("place_returned_t", float("nan")) - ev["open_t"], 3), open_to_retreat_s=None if t_rel is None else round(t_rel, 3), first_tick_without_pad_contact_s=first_clear,
                 jaw_before_open=round(ev["jaw_before_open"], 3), gap_open_cmd_mm=ev["gap_open_cmd_mm"],
                 piece_z_at_hold_mm=None if t_rel is None else round(float(arr[T < t_rel][-1, 6]), 2), piece_max_z_after_retreat_mm=None if t_rel is None else round(float(arr[T >= t_rel][:, 6].max()), 2) if (T >= t_rel).any() else None,
