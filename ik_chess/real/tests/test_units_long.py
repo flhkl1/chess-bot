@@ -53,3 +53,38 @@ def test_the_post_is_a_hard_limit_below_the_powered_floor():
     assert abs(np.degrees(lo[1]) - (-60.0)) < 0.1
     assert lo[1] < LIFT_PLAN_LIMIT_LONG - np.radians(4.0)
     assert hi[1] > np.radians(75.0)
+
+
+def _patch_calibration(monkeypatch, tmp_path):
+    import sys
+    import types
+    cal = tmp_path / "so101_long_follower.json"
+    cal.write_text(json.dumps(_long()))
+    fake = types.ModuleType("robots")
+    fake.lerobot_calibration_file = lambda robot_id, kind="robots/so_follower": cal
+    monkeypatch.setitem(sys.modules, "robots", fake)
+
+
+def test_a_long_robot_id_with_the_stock_rigs_default_residual_fails_loudly(monkeypatch, tmp_path):
+    """#407: Config.joint_residual defaults to calib/joint_residual_deg.json, the STOCK rig's fit; a long follower must name its own file."""
+    from real.config import Config
+    _patch_calibration(monkeypatch, tmp_path)
+    with pytest.raises(ValueError, match="stock rig"):
+        Units.from_config(Config(arm="ext:140,150", robot_id="so101_long_follower"))
+
+
+def test_a_long_robot_id_with_its_own_residual_file_loads_it(monkeypatch, tmp_path):
+    from real.config import Config
+    _patch_calibration(monkeypatch, tmp_path)
+    own = tmp_path / "long_residual.json"
+    own.write_text(json.dumps({"shoulder_lift": 1.0, "elbow_flex": 0.0, "wrist_flex": 0.0}))
+    u = Units.from_config(Config(arm="ext:140,150", robot_id="so101_long_follower", joint_residual=str(own)))
+    assert abs(u.bridge.residual[1] - 1.0) < 1e-9
+    with pytest.raises(FileNotFoundError):
+        Units.from_config(Config(arm="ext:140,150", robot_id="so101_long_follower", joint_residual=str(tmp_path / "typo.json")))
+
+
+def test_a_stock_robot_id_keeps_the_default_residual_behaviour(monkeypatch, tmp_path):
+    from real.config import Config
+    _patch_calibration(monkeypatch, tmp_path)
+    Units.from_config(Config(arm="stock", robot_id="New"))      # no ValueError: the stock rig's own file is its residual

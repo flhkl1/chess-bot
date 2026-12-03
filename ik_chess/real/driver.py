@@ -38,6 +38,13 @@ class Units:
         if not ours.exists():
             raise FileNotFoundError(f"{ours} is missing: run lerobot-calibrate for the follower first")
         res = Path(cfg.joint_residual)
+        if "long" in str(cfg.robot_id).lower():      # #407: the default file is the STOCK rig's fit (lift +7.3, elbow +5.9, wrist_flex -6.5 deg): on the long arm it would shift every pose by that much
+            from .paths import ROOT
+            if res.resolve() == (ROOT / "calib" / "joint_residual_deg.json").resolve():
+                raise ValueError(f"robot_id {cfg.robot_id!r} is a LONG follower but joint_residual is the stock rig's default file {res}: set config.joint_residual to the long arm's own file "
+                                 f"(from the hover check #8; a file of zeros if you really mean none)")
+            if not res.exists():
+                raise FileNotFoundError(f"joint_residual {res} (long follower) does not exist: write the long arm's own file (zeros if none)")
         load = lambda p: {k: v for k, v in json.loads(Path(p).read_text()).items() if not k.startswith("_")}  # noqa: E731
         return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None, cfg.gripper_map)
 
