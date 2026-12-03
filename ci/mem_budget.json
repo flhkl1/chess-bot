@@ -698,5 +698,13 @@
  "ik_chess/tests/test_spring_law.py": {
   "mem": "1400M",
   "est": "3m"
+ },
+ "ik_chess/tests/test_knight_carry_arm_margin.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_knight_tilt_margin_bites.py": {
+  "mem": "1G",
+  "est": "1m"
  }
 }

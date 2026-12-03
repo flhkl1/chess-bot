@@ -82,3 +82,4 @@ ik_chess/tests/test_player_placement_retry.py slow
 ik_chess/tests/test_retreat_keeps_released_piece.py slow
 ik_chess/tests/test_replan_under_tight_budget.py slow
 ik_chess/tests/test_player_never_restores.py slow
+ik_chess/tests/test_knight_carry_arm_margin.py slow
