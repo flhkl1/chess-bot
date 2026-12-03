@@ -66,11 +66,11 @@ for run in range(n_runs):
     pl.adjust = True
     b = chess.Board()
     pl.reset(b)
-    tr = T.attach(w, mos, 3, pl)
+    tr = None if os.environ.get("NO_TRACE") else T.attach(w, mos, 3, pl)          # NO_TRACE=1: no per-tick clearance sampling (the trace calls the planner's Clearance, which counts into Motion._work)
     r, _ = pl.play_with_retries(b, chess.Move.from_uci(uci), 3)
     Kin.solve = inner
     h_plan = hashlib.sha256(repr([(d["robot"], d["kind"], d["pts"]) for d in sink]).encode()).hexdigest()[:16]
-    print(f"run {run} [{ORDER[run] or 'env'}]: ok {r.ok} {'' if r.ok else str(getattr(r, 'why', ''))[:70]} | solve calls {count[0]} hash {h_solve.hexdigest()[:16]} | planned paths {len(sink)} hash {h_plan} | executed stream ticks {len(tr.t)} digest {tr.digest()[:16]}", flush=True)
+    print(f"run {run} [{ORDER[run] or 'env'}]: ok {r.ok} {'' if r.ok else str(getattr(r, 'why', ''))[:70]} | solve calls {count[0]} hash {h_solve.hexdigest()[:16]} | planned paths {len(sink)} hash {h_plan} | executed stream ticks {len(tr.t) if tr else 'n/a'} digest {tr.digest()[:16] if tr else 'n/a'}", flush=True)
     rng_ = np.random.default_rng(0)
     qs_ = [_A.LO + (_A.HI - _A.LO) * rng_.uniform(0, 1, 5) for _ in range(20)]
     for k_, kin_ in enumerate(w.kins):          # is the compiled forward kinematics still equal to MuJoCo's at the END of the run (constants cached at the first solve of this world)?

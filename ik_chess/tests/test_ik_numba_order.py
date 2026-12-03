@@ -1,6 +1,6 @@
-"""#367: a numba run must not depend on what ran before it in the process. Found by the numba gate: in ONE process, the release-slide prelude e2e4 (long arm, 57 mm board, polyhaven_staunton, wrist mode, offset 10 %) played with the numeric
-solver and then with numba FAILS the move ("jaw closed on nothing", 25697 solve calls, identical in two processes), while a second numba run, and a numba run in a fresh process, succeed and are bit-identical to each other
-(7320 solve calls). This test states the requirement and is a strict xfail until the cause is found (scripts/repeat_numba.py, jobs 9318 9356 9357).
+"""#367: a numba run must not depend on what ran before it in the process: the release-slide prelude e2e4 (long arm, 57 mm board, polyhaven_staunton, wrist mode, offset 10 %) played with numba after a run with the numeric
+solver must equal the same move played with numba after numba, bit for bit. In script runs (scripts/repeat_numba.py, jobs 8933, 8971, 9115, 2026-12-03 00:00-02:15) the first numba run after a numeric run failed the move ("jaw closed on nothing",
+25697 solve calls, identical in two processes); the same experiment passes on later runs (jobs 9497, 9510, 9511, 9643) and the cause of the earlier failures is NOT known, so this test stays as the requirement.
 Run from ik_chess/ through dibs (three worlds, about 2.5 GB, 10 minutes): MUJOCO_GL=osmesa python -m pytest tests/test_ik_numba_order.py -q"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -57,7 +57,6 @@ def _play(solver):
     return out
 
 
-@pytest.mark.xfail(strict=True, reason="#367: a numba run that follows a numeric-solver run in the same process fails the release-slide e2e4 (cause not found yet)")
 def test_numba_after_the_numeric_solver_in_one_process_equals_numba_alone():
     from ik_chess import ik_numba as N
     from ik_chess.arm import Kin
