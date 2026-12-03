@@ -137,6 +137,18 @@ Clearance (arm agent, MuJoCo, base hook point against the arm geometry over the 
 
 *Rejected second source:* the XINHUI 1.5 x 15 x 70 mm spring (https://www.amazon.com/dp/B09VPQVGN5, 2 pcs, US$19.12; listing: spring steel, wire 1.5 mm, OD 15 mm, lengths 40-100 mm, "open hook design") has the same kind of hook but, by the same formula, a rate of about 0.6 N/mm (46 mm body, about 31 coils): it would pull about 60 N at the lift stops, above the pin and the 40 N rating, so it is not used.
 
+**DECISION 2026-12-03 (user): keep the measured 70 mm spring.** Constants (hang test 2026-12-02, single source `src/robot/arms/spring_measured.json`, used by the sim in `ik_chess/ik_chess/spring_law.py` and by `tools/spring_pin_check.py`): k 0.335 N/mm, initial tension 3.1 N, pull starts at 73.8 mm pin-centre distance, F = 0 below that. Boss safety factor at the working peak (+75 deg planning limit, 31.8 N): arm ear 2.2, base boss 2.8, target 3 (below target, not a verified pass). Working peak over the board poses 27.2 N at lift +57 deg, against the assumed 26 N cap. Conditions: run T5 (24 h hold at the reference line) before long sessions, and inspect the arm-ear boss after each session.
+
+| Symptom | Likely cause | First check |
+| --- | --- | --- |
+| Arm-ear boss whitens (stress whitening) or cracks | bearing/creep above the boss capacity (SF 2.2 at the working peak) | stop; look at the hole edge in raster light; `python tools/spring_pin_check.py` and `--band high`; hold the lift below +57 deg until replaced |
+| Pin nut loosens | cyclic load of 3.1-36 N, thread locker missing | torque and thread locker on the M5 nut; washers seated; check the bolt is not bending |
+| Spring pops off, or the arm jumps back when the torque drops | hook not closed or not seated between collar and washer; initial tension 3.1 N snaps it back at slack | close the hook, DIN 9021 washer OD 15 outside; 7.0 mm drill bit through the hook (README section 3) |
+| Shoulder sags or buzzes | spring slack at that angle (below 73.8 mm pin distance there is no pull) or spring set; servo hunting at low torque | measure the pin-centre distance at that lift (slack below 73.8 mm); hang test again (0 g 0 mm, 454 g 4 mm, 1.239 kg 27 mm) |
+| Spring reads slack or tight at the wrong angle | wrong pull start (empty length or hook geometry) or anchors not at 110 mm back / 40 mm up and 58 mm / 25 mm | at upright (lift 0) the pin distance is 86.9 mm, so the spring is stretched about 13 mm past the pull start and pulls about 7.5 N; at lift -57 it is slack (56 mm) |
+
+Fallback if the ear or boss fails: the box's 80 mm spring, then re-measure (hang test), put the new numbers in `src/robot/arms/spring_measured.json` (rate, initial tension, pull start) and re-run `ik_chess/tests/test_spring_law.py` (its pinned constants and forces update with it) and `tools/spring_pin_check.py`.
+
 **The free length matters as much as the rate** (arm agent, re-simulated with those numbers; peak shoulder torque without a spring is 2.23 N*m):
 
 | rate / free length | peak shoulder torque | cancellation | max force |
