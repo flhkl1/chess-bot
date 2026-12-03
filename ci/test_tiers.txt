@@ -82,3 +82,6 @@ ik_chess/tests/test_player_placement_retry.py slow
 ik_chess/tests/test_retreat_keeps_released_piece.py slow
 ik_chess/tests/test_replan_under_tight_budget.py slow
 ik_chess/tests/test_player_never_restores.py slow
+ik_chess/real/tests/test_units_long.py slow
+ik_chess/real/tests/test_long_calib_convert.py slow
+ik_chess/tests/test_verify_identity.py slow

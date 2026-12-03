@@ -690,5 +690,17 @@
  "ik_chess/tests/test_player_never_restores.py": {
   "mem": "2G",
   "est": "10m"
+ },
+ "ik_chess/real/tests/test_units_long.py": {
+  "mem": "450M",
+  "est": "1m"
+ },
+ "ik_chess/real/tests/test_long_calib_convert.py": {
+  "mem": "450M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_verify_identity.py": {
+  "mem": "1700M",
+  "est": "6m"
  }
 }
