@@ -351,6 +351,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_release_overhang.py": {
+  "mem": "3G",
+  "est": "12m"
+ },
  "ik_chess/tests/test_release_outcome.py": {
   "mem": "500M",
   "est": "2m"

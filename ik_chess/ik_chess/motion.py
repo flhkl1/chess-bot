@@ -1494,7 +1494,7 @@ STEP_OFF_MAX = float(_os_mod.environ.get("IK_STEP_OFF_MAX", "0.0035"))   # m
 # A piece that is WIDER above the grip than at the grip (the fide king's collar: radius 11.9 mm at 58 mm, 8.1 mm at the 54 mm grip) is caught from below by the pad that rises past it at the retreat, and carried up (#364, stiff pads
 # at friction 0.8: lifts of 25-85 mm; traces in dibs 8745-8748, 8766-8779). Overhang above this size -> the release opens the jaw wide enough for the widest part, with RELEASE_CLEAR_MARGIN each side, and the open gripper steps
 # off the fixed pad far enough that the widest part clears it, before the retreat.
-RELEASE_OVERHANG_MIN = float(_os_mod.environ.get("IK_RELEASE_OVERHANG_MIN", "0.0015"))      # m: smaller overhangs are left as they are (bishop 0.9 mm, rook, pawn: no lifts seen)
+RELEASE_OVERHANG_MIN = float(_os_mod.environ.get("IK_RELEASE_OVERHANG_MIN", "0.002"))      # m: smaller overhangs are left as they are (bishop 0.9 mm, fide queen 1.5 mm: the fix made the queen's clean release worse at 1.5 mm, dibs 8789 vs 8793; pawns: no lifts seen)
 RELEASE_CLEAR_MARGIN = float(_os_mod.environ.get("IK_RELEASE_CLEAR_MARGIN", "0.003"))       # m: clearance beyond the widest part on each side of the open jaws
 PRESS_SPEED = 0.35      # rad/s while pressing a button
 SLOW_FRAC = 0.25         # fraction of free-space speed near contact

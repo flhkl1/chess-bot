@@ -41,14 +41,67 @@ def test_a_pick_beside_the_piece_logs_nothing_and_still_fails_as_before():
     assert "holding" not in verdicts, verdicts
 
 
-def test_a_jaw_closing_beside_the_pawn_is_never_reported_holding():
-    """offset agent's #293 case (the jaw closes beside the pawn and pushes it): kripner pawn, long arm, aim 6 and 9 mm off the pawn along x. The sim's own close check already fails these as 'closed on nothing'
-    (dibs 6201: >= 4 mm); the log-only grip check must agree and never say 'holding'. At 2 mm the pick still grips the pawn after nudging it 2-3 mm: a hold, and position/force cannot tell that from a clean one."""
-    for off in (0.006, 0.009):
+def _pad_contacts_at_close(w, mo, name):
+    """Wrap mo._close: count the pad-piece contacts and their summed normal force at the END of the close (the instant the grip check judges)."""
+    import mujoco
+    pg = set(int(g) for g in mo.cl.piece_g[name])
+    ag = set(int(g) for g in mo.cl.arm_g.tolist())
+    seen = {}
+    _close = mo._close
+
+    def close_w(g_open, rate=1.2):
+        r = _close(g_open, rate=rate)
+        n, f, f6 = 0, 0.0, np.zeros(6)
+        for i in range(w.d.ncon):
+            c = w.d.contact[i]
+            g1, g2 = int(c.geom1), int(c.geom2)
+            if (g1 in pg and g2 in ag) or (g2 in pg and g1 in ag):
+                n += 1
+                mujoco.mj_contactForce(w.m, w.d, i, f6)
+                f += abs(float(f6[0]))
+        seen.update(n=n, force_n=f)
+        return r
+    mo._close = close_w
+    return seen
+
+
+def test_a_jaw_closing_on_nothing_beside_the_pawn_is_never_reported_holding():
+    """offset agent's #293 case, original intent (UNCHANGED): the jaw closes beside the pawn and touches nothing: kripner pawn, long arm, aim 9 and 12 mm off the pawn along x. The grip check must never say 'holding', and the
+    run must really have touched nothing (zero pad-piece contacts at the end of the close), so this cannot pass by the jaws missing in some other way. (Before the stiff pads of #364 the 6 mm aim was also a clean miss; see the edge-pinch test below.)"""
+    for off in (0.009, 0.012):
         w, mo, name = _world()
+        seen = _pad_contacts_at_close(w, mo, name)
         try:
             mo.pick(name, w.pos(name)[:2] + np.array([off, 0.0]))
         except Fail:
             pass
         verdicts = [e["verdict"] for e in mo.grip_events if e["event"] == "grip_close"]
+        assert seen.get("n") == 0, f"aim {off * 1000:.0f} mm: the jaws touched the pawn ({seen}); this case must be a pure miss, move the aim further out"
         assert "holding" not in verdicts, (off, verdicts, mo.held)
+
+
+def test_a_jaw_closing_6_mm_beside_the_pawn_pinches_its_edge_and_the_verdict_matches_the_lift():
+    """TEST-PREMISE CORRECTION (#364): with the old soft jaw a 6 mm aim was a clean miss ('closed on nothing', 0 contacts, #293). With the stiff pads at the rubber-band friction 0.8 the jaws pinch the pawn's edge
+    (17 contacts, 12-14 N on each pad, the sim's own close check passes it). The grip check must then agree with the PHYSICAL outcome: pick AND carry: 'holding' only if the pawn really goes with the gripper (it
+    arrives within 5 mm of the target square, upright); any other verdict only if the pawn is not held. Whether the real rubber pads pinch at 6 mm is for the user's real pawn grip test."""
+    import chess
+    w, mo, name = _world()
+    seen = _pad_contacts_at_close(w, mo, name)
+    sq = w.where[name][1]
+    target_sq = sq[0] + str(int(sq[1]) + (2 if w.white[name] else -2))
+    try:
+        mo.pick(name, w.pos(name)[:2] + np.array([0.006, 0.0]))
+    except Fail:
+        pass
+    verdicts = [e["verdict"] for e in mo.grip_events if e["event"] == "grip_close"]
+    delivered = False
+    if mo.held == name:
+        try:
+            mo.place(w.L.square_xy(target_sq), where=("sq", target_sq))
+            delivered = bool(np.linalg.norm(w.pos(name)[:2] - w.L.square_xy(target_sq)) < 0.005 and w.tilt_deg(name) < 5.0)
+        except Fail:
+            delivered = False
+    if "holding" in verdicts:
+        assert delivered, f"the grip check said 'holding' but the pawn did not go with the gripper (held {mo.held}, contacts {seen}, at {w.pos(name)})"
+    else:
+        assert mo.held != name, f"the grip check said {verdicts} but the pawn IS held (contacts {seen})"
