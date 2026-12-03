@@ -686,5 +686,9 @@
  "tests/test_collect_all_tiers.py": {
   "mem": "1100M",
   "est": "1m"
+ },
+ "ik_chess/tests/test_player_never_restores.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }
