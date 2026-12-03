@@ -62,7 +62,15 @@ def test_numba_after_the_numeric_solver_in_one_process_equals_numba_alone():
     from ik_chess import ik_numba as N
     from ik_chess.arm import Kin
     numeric = getattr(Kin, "solve_numeric", None) or Kin.solve
-    _play(numeric)
+    first = _play(numeric)
     after_fd = _play(N.solve)
     after_numba = _play(N.solve)
+    print(f"\nfd: ok {first[0]} {first[1][:12]} | numba after fd: ok {after_fd[0]} {after_fd[1][:12]} | numba after numba: ok {after_numba[0]} {after_numba[1][:12]}", flush=True)
     assert after_fd == after_numba, f"numba after the numeric solver: ok {after_fd[0]}, solve calls {after_fd[1][:12]}; numba after numba: ok {after_numba[0]}, solve calls {after_numba[1][:12]}"
+
+
+def test_probe_numba_alone_under_pytest():
+    """Diagnostic (prints only): the same move with numba as the only solver of the process, under pytest's conftest (seeds, gc after each test)."""
+    from ik_chess import ik_numba as N
+    r = _play(N.solve)
+    print(f"\nnumba alone under pytest: ok {r[0]} solve-call hash {r[1][:12]} planned {r[2][:12]} stream {r[3][:12]}", flush=True)
