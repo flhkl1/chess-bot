@@ -7,7 +7,7 @@ follower's range_min would remove the stop (write_calibration writes range_min/m
 as recorded (range_min AT the post) and this wrapper, between `leader.get_action()` and `follower.send_action()`, does what stock `lerobot-teleoperate` does not:
 
   1. adds the per-joint offset (mid_leader - mid_follower) ticks, in degrees (+ optional manual trims), so the same physical pose reads the same;
-  2. clips shoulder_lift to [-55, +100] deg (model frame: 0 = the middle pose both arms were homed in; the post is at -60 deg) and every other joint to the follower's
+  2. clips shoulder_lift to [-55, +75] deg (model frame: 0 = the middle pose both arms were homed in; the post is at -60 deg) and every other joint to the follower's
      calibrated [range_min, range_max];
   3. logs every clip (a JSONL file, one line per frame that clips; a console line when a joint starts/stops clipping) and prints a summary at exit;
   4. never writes the follower's calibration: range_min stays at the post.
@@ -34,7 +34,7 @@ MAX_RES = 4095              # LeRobot DEGREES normalisation: model_resolution - 
 TICKS = 4096                # physical STS3215 encoder resolution (ticks per turn)
 DEFAULT_FOLLOWER_ID = "so101_long_follower"   # the long follower's LeRobot id and calibration file name (calib/lerobot/robots/so_follower/<id>.json); anything containing "long" counts as long
 DEFAULT_LEADER_ID = "leader"
-LIFT_MODEL_LIMITS_DEG = (-55.0, 100.0)    # was -58 (spring post at -60 deg, VERIFICATION.md). -55 since #151: the steel-pin anchor stack (bolt head, washer, nut) leaves 7 mm at -55 and touches the upper-arm plates at -60, so the lower limit moves up; +100 = the arm's upper limit with margin
+LIFT_MODEL_LIMITS_DEG = (-55.0, 75.0)    # was -58 (spring post at -60 deg, VERIFICATION.md). -55 since #151: the steel-pin anchor stack (bolt head, washer, nut) leaves 7 mm at -55 and touches the upper-arm plates at -60, so the lower limit moves up; +75 since #300: the gripper first touches the shoulder bracket's spring-pin hardware at lift 90 / elbow +95 (27 mm clear at 75; normal use stays under 60)
 START_TOL_DEG = 20.0        # live mode refuses to start if the follower is farther than this from its first command
 
 
