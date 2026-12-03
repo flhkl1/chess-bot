@@ -9,7 +9,7 @@ def card(name, draw):
 def title(d):
     d.rectangle((0, 0, W, 150), fill=C.RED); d.text((W//2, 75), "PROTOTYPE: not final, checks still open", font=F(60), fill="white", anchor="mm")
     d.text((W//2, 400), "Long SO-101 follower", font=F(150), fill=C.DARK, anchor="mm"); d.text((W//2, 560), "Build video", font=F(100), fill=C.ORANGE, anchor="mm")
-    d.rounded_rectangle((300, 720, W-300, 860), 30, fill=(235, 245, 255), outline=C.BLUE, width=6); d.text((W//2, 790), "Converting a built arm? Do bag T and skip bag 1.", font=F(56), fill=C.BLUE, anchor="mm")
+    d.rounded_rectangle((150, 720, W-150, 860), 30, fill=(235, 245, 255), outline=C.BLUE, width=6); d.text((W//2, 790), "Converting a built arm? Do bag T and skip bag 1.", font=F(56), fill=C.BLUE, anchor="mm")
 def bagcard(n, t):
     def f(d):
         d.rounded_rectangle((W//2-170, 250, W//2+170, 560), 50, fill=C.ORANGE); d.text((W//2, 405), n, font=F(240), fill="white", anchor="mm"); d.text((W//2, 700), t, font=F(90), fill=C.DARK, anchor="mm")
@@ -19,7 +19,7 @@ def endcard(d):
     d.rounded_rectangle((200, 640, W-200, 900), 30, fill=(253, 238, 238), outline=C.RED, width=6)
     for i, t in enumerate(("Prototype: not final.", "Open: T5 pin-boss creep check, T11 clamp pull test.", "Spring measured; the sim re-check is pending.")): d.text((W//2, 700+i*70), t, font=F(46), fill=C.RED, anchor="mm")
 def page_still(name, pg):
-    im = Image.new("RGB", (W, H), "white"); p = Image.open(PAGES/pg).convert("RGB"); s = H/p.height; p = p.resize((int(p.width*s), H), Image.LANCZOS); im.paste(p, ((W-p.width)//2, 0)); q = cards/f"{name}.png"; im.save(q); return q
+    im = Image.new("RGB", (W, H), "white"); p = Image.open(PAGES/pg).convert("RGB"); p = p.crop((0, 0, p.width, 1480)); s = 950/p.height; p = p.resize((int(p.width*s), 950), Image.LANCZOS); im.paste(p, ((W-p.width)//2, 10)); q = cards/f"{name}.png"; im.save(q); return q
 def run(cmd): r = subprocess.run(cmd, capture_output=True, text=True); assert r.returncode == 0, r.stderr[-800:]
 def still_seg(name, png, secs, cap=None):
     vf = "format=yuv420p"
@@ -27,6 +27,7 @@ def still_seg(name, png, secs, cap=None):
         (work/f"{name}.txt").write_text(cap); vf = f"drawtext=fontfile={C.FB}:textfile={work/(name+'.txt')}:fontsize=46:fontcolor=0x1e1e24:box=1:boxcolor=white@0.88:boxborderw=18:x=(w-text_w)/2:y=h-120,format=yuv420p"
     run(["ffmpeg", "-y", "-loop", "1", "-framerate", "25", "-i", str(png), "-t", str(secs), "-vf", vf, "-r", "25", "-c:v", "libx264", "-crf", "18", "-preset", "medium", str(seg/f"{name}.mp4")]); return seg/f"{name}.mp4"
 def shot_seg(name):
+    if (seg/f"{name}.mp4").exists(): return seg/f"{name}.mp4"
     s = shots[name]; (work/f"{name}.txt").write_text(s["caption"])
     vf = f"drawtext=fontfile={C.FB}:textfile={work/(name+'.txt')}:fontsize=46:fontcolor=0x1e1e24:box=1:boxcolor=white@0.88:boxborderw=18:x=(w-text_w)/2:y=h-120,format=yuv420p"
     run(["ffmpeg", "-y", "-framerate", "10", "-i", str(work/"frames"/name/"f%04d.png"), "-vf", vf, "-r", "25", "-c:v", "libx264", "-crf", "18", "-preset", "medium", str(seg/f"{name}.mp4")]); return seg/f"{name}.mp4"
