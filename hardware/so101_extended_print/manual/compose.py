@@ -45,7 +45,11 @@ def page(out, module, num, title, main, parts, caption, cam=None, labels=(), siz
     for i, (png, label, qty) in enumerate(parts):
         cx = 50+cw*i+cw/2; t, tf = load_rgba(png, GREY+(255,)); cbb = crop_box(t, 6); t = tf.crop(cbb); ts = min(150/t.height, (cw-110)/t.width, 2.2); t = t.resize((max(1, int(t.width*ts)), max(1, int(t.height*ts))), Image.LANCZOS)
         pg.paste(t, (int(cx-t.width/2-30), by+55+(150-t.height)//2)); d.text((cx+t.width/2-5, by+120), f"×{qty}", font=font(50), fill=ORANGE, anchor="lm")
-        d.text((cx, by+222), label, font=font(27, False), fill=DARK, anchor="mm")
+        fl_ = font(27, False)
+        if d.textlength(label, font=fl_) > cw-20:
+            ws = label.split(); k = len(ws)//2; ln = [" ".join(ws[:k]), " ".join(ws[k:])]; fl_ = font(22, False)
+            for jj, tx in enumerate(ln): d.text((cx, by+208+jj*28), tx, font=fl_, fill=DARK, anchor="mm")
+        else: d.text((cx, by+222), label, font=fl_, fill=DARK, anchor="mm")
     d.text((W//2, 1545), caption, font=font(40), fill=DARK, anchor="mm")
     if rotate_icon: d.text((W-90, 120), "⟳", font=font(80), fill=BLUE, anchor="mm")
     pg.save(out, optimize=True); return out

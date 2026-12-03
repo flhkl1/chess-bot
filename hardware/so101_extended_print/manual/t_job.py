@@ -20,7 +20,7 @@ STEPS = [("T.1", "Wrist and gripper off", ["wrist_roll_pitch", "motor5", "wrist_
          ("T.3", "Old forearm off motor 3", ["under_old"], "motor3", "elbow_flex", "Unscrew the old forearm from motor 3's horns."),
          ("T.4", "Motor 3 out", ["motor3"], "upper_old", "elbow_flex", "Motor 3 comes out of the old upper arm."),
          ("T.5", "Old upper arm off motor 2", ["upper_old"], "motor2", "shoulder_lift", "Unscrew the old upper arm from motor 2's horns."),
-         ("T.6", "Motor 2 out", ["motor2"], "bracket_old", None, "Motor 2 lifts out of the old bracket."),
+         ("T.6", "Motor 2 and its holder out", ["motor2", "motor_holder_base"], "bracket_old", None, "Motor 2 and the shoulder motor holder lift out of the old bracket."),
          ("T.7", "Old bracket off motor 1", ["bracket_old"], "motor1", None, "Unscrew the old bracket from motor 1's horn. Base and motor 1 stay.")]
 frames = []; meta = []; removed = set()
 for sid, title, grp, ref, axn, cap in STEPS:

@@ -90,12 +90,12 @@ for t in ("Solder colour to colour, pin 1 wire to pin 1 wire. Heat-shrink on eac
 caption(d, "Splice on a straight stretch, never across a joint."); save(pg, "m7_3", "Slack and splice", "Splice on a straight stretch, never across a joint.")
 # ---------------- 9.2 checklist
 pg, d = base("9.2", "Bag 9 · Hand checks before power", "Last look, motors off")
-items = [("Every joint moves end to end by hand with nothing pulling.", None), ("By hand, from about 54° back to about 66° forward of straight up (stop at the hard stop, never force): the spring never touches the plate, the cables or a servo.", None),
+items = [("Every joint moves end to end by hand with nothing pulling.", None), ("By hand, 54° back to 66° forward of straight up (stop at the hard stop): the spring touches nothing.", None),
          ("Arm straight up: the spring is about 13 mm longer than the free length you wrote down in 6.2 (a pull of about 7.5 N with your measured spring).", None), ("Both pin stacks are snug and nothing sticks out where the arm can hit it.", None),
-         ("Upper arm leaned back about 49° from straight up, elbow folded: at least 2 mm between the pin stack and the arm plates (page 6.7).", None), ("The follower has its own 12 V supply. No 5 V supply is connected to it.", None)]
+         ("Upper arm leaned back about 49° from straight up, elbow folded: at least 2 mm between the pin stack and the arm plates (page 6.7).", None), ("The follower has its own 12 V supply. No 5 V supply is connected to it.", None), ("Thread locker on both pin nuts.", None)]
 y = 240
 for t, _ in items:
-    h = 175; card(d, 40, y, C.W-80, h); d.rounded_rectangle((70, y+h/2-34, 138, y+h/2+34), 12, fill="white", outline=C.DARK, width=6); para(d, t, 175, y+36, F(34), C.W-260); y += h+14
+    h = 150; card(d, 40, y, C.W-80, h); d.rounded_rectangle((70, y+h/2-34, 138, y+h/2+34), 12, fill="white", outline=C.DARK, width=6); para(d, t, 175, y+24, F(34), C.W-260); y += h+14
 caption(d, "All ticked? Then go on to the STOP page."); save(pg, "m9_2", "Last look, motors off", "All ticked? Then go on to the STOP page.")
 # ---------------- STOP
 pg, d = base("STOP", "Read before the first power-on", "Hazards of the long follower", chip=C.RED)

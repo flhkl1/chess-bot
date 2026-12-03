@@ -37,7 +37,7 @@
    "id": "m0_2",
    "image": "m0_2.png",
    "title": "Reused parts and servos (grey, black)",
-   "caption": "Converting: servos 2, 3, 4 move; 1, 5, 6 stay in place.",
+   "caption": "Reused from your old arm: wrist unit T.1, holders T.2 and T.6; 2, 3, 4 move.",
    "parts": [
     {
      "name": "base",
@@ -312,8 +312,8 @@
   {
    "id": "mT.6",
    "image": "mT_6.png",
-   "title": "Motor 2 out",
-   "caption": "Motor 2 lifts out of the old bracket.",
+   "title": "Motor 2 and its holder out",
+   "caption": "Motor 2 and the shoulder motor holder lift out of the old bracket.",
    "parts": [
     {
      "name": "small screwdriver",
@@ -364,7 +364,7 @@
    "caption": "Slide the base motor holder on: 1 screw M2\u00d76 on each side.",
    "parts": [
     {
-     "name": "base motor holder",
+     "name": "base motor holder (reused: stays on your old base)",
      "qty": 1
     },
     {
@@ -396,7 +396,7 @@
    "caption": "Slide the shoulder motor holder on.",
    "parts": [
     {
-     "name": "motor holder (shoulder)",
+     "name": "shoulder motor holder (reused: from your old arm, T.6)",
      "qty": 1
     }
    ]
@@ -472,7 +472,7 @@
    "caption": "Slide the wrist motor holder over the forearm end.",
    "parts": [
     {
-     "name": "motor holder (wrist)",
+     "name": "wrist motor holder (reused: from your old arm, T.2)",
      "qty": 1
     }
    ]
@@ -500,7 +500,7 @@
    "caption": "Wrist and gripper onto motor 4: 4 + 4 screws M3\u00d76.",
    "parts": [
     {
-     "name": "wrist + gripper unit (camera stays on it)",
+     "name": "wrist + gripper unit (reused: your old arm, T.1; camera stays on)",
      "qty": 1
     },
     {
@@ -588,6 +588,10 @@
      "qty": 1
     },
     {
+     "name": "medium (blue) thread locker, 1 drop",
+     "qty": 1
+    },
+    {
      "name": "spring (first hook)",
      "qty": 1
     }
@@ -609,6 +613,10 @@
     },
     {
      "name": "thin M5 nut",
+     "qty": 1
+    },
+    {
+     "name": "medium (blue) thread locker, 1 drop",
      "qty": 1
     }
    ]
