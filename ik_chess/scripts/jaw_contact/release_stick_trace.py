@@ -27,7 +27,8 @@ name = min(cands, key=lambda n: abs("abcdefgh".index(real_sq[n][0]) - 3.5)); sta
 src_sq, dst_sq = (start_sq, B.OPEN_SQ[0]) if DIR == 0 else (B.OPEN_SQ[1], start_sq)
 w.put(name, L.square_xy(src_sq), 0.0)
 w.reset_arms()
-mo = Skills(w, 0); mo.gh_bias = BIAS / 1000.0
+release_log = []                                    # the planner's own release / retreat log lines (step-off, #376's retreat shift, the wider opening)
+mo = Skills(w, 0, log=lambda *a: release_log.append(" ".join(str(x) for x in a))); mo.gh_bias = BIAS / 1000.0
 if os.environ.get("RS_RELEASE_EXTRA_MM"):          # experiment: open the jaw this much wider at the release only (Skills.release_extra, the knob the castling rook already uses)
     mo.release_extra = float(os.environ["RS_RELEASE_EXTRA_MM"]) / 1000.0
 mo.yaw_order = lambda yaws_, xy=None, f=np.deg2rad(HEADING): np.array([f])
@@ -99,6 +100,7 @@ if rows:
                 piece_xy_moved_open_to_retreat_mm=None if t_rel is None else round(float(arr[T < t_rel][-1, 7]), 2), piece_xy_moved_during_retreat_mm=None if t_rel is None or "p_end" not in ev else round(float(np.linalg.norm(ev["p_end"][:2] - ev["p_retreat"][:2]) * 1000), 2),
                 max_contacts_after_open_cmd=int(nc.max()))
 print("RS", json.dumps(summ), flush=True)
+print("RS", json.dumps(dict(release_log=[l[:260] for l in release_log if any(k in l.lower() for k in ("release", "step", "shift", "go_home"))][:14])), flush=True)
 if retreat_ticks:
     print("RS", json.dumps(dict(retreat_ticks=retreat_ticks[::2][:26])), flush=True)
 if rows:
