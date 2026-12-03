@@ -21,7 +21,7 @@ The **only physical difference** is that the old upper arm and forearm are repla
 ## Differences from stock
 
 - Links 125 mm longer (upper arm 142.2 to 282.2 mm, forearm 130.7 to 280.7 mm; joint-to-joint 254 and 285 mm), follower only (57 mm study, #31; the leader stays stock).
-- **Shoulder gravity spring on the follower** (one extension spring, 0.306 N/mm, 70 mm free length, rated for 40 N and 180 mm; spec, printed anchors, test and shopping list in `README.md`): peak static shoulder torque 2.23 to 1.09 N*m. The anchors are printed into the shoulder bracket and the upper arm: no hardware. The leader has no spring.
+- **Shoulder gravity spring on the follower** (one extension spring, spec 0.306 N/mm and 70 mm free length; the bought one MEASURED by the user 2026-12-02: 0.335 N/mm, 3.1 N initial tension, 70 mm empty, no set at 180 mm (about 40 N); rated for 40 N and 180 mm; spec, printed anchors, test and shopping list in `README.md`): peak static shoulder torque 2.23 to 1.09 N*m. The anchors are printed into the shoulder bracket and the upper arm: no hardware. The leader has no spring.
 - **Base:** held down by two C-clamps on its rear side ears with two printed shoes, a cork-rubber mat under it (`docs/ANTI_TIP.md`); the 250 x 250 x 12 mm plywood plate bolted at its four corners to a fixed bench (drawing `drawings/base_plate.png`) is only the bench alternative; the base's own slots do not exist.
 - **Cables:** elbow and wrist-flex cables at least the stock hop cable + 160 mm: see the [cable length rule](BOM.md#cable-length-rule) (the earlier +100 / +250 mm figures were for the +50 / +125 mm links).
 - Longer cable runs.
@@ -70,7 +70,7 @@ Daisy-chain the bus exactly as the stock guide shows.
 
 - [ ] (bench alternative only) base plate held down at its 4 corners; the default is the C-clamp hold-down above. Either way: pull the TCP with a 50 N scale up and sideways: no lift-off (T11).
 - [ ] Pan axis at least `max(100 mm, border + 50 mm)` from the board edge.
-- [ ] Spring ear printed with 6 perimeters and the root gusset; spring rate measured (0.302 N/mm expected), never stretched beyond the lift hard stop (173 mm, 31 N).
+- [ ] Spring ear printed with 6 perimeters and the root gusset; spring rate measured (DONE 2026-12-02: 0.335 N/mm, initial tension 3.1 N), never stretched beyond the lift hard stop (173 mm, 36 N with the measured spring).
 - [ ] Horn screws tight; hang 1.5 kg at 0.2 m (2.94 N.m) for 10 min: no horn rotation, no cracks at the 4 holes.
 - [ ] **Backlash measured per joint** (dial gauge at the TCP, section 9 of the structural doc, `backlash_analyze.py`); far-square RSS error below 5 mm or compensate in software.
 - [ ] Splice (if the two-piece links are used): dowel holes reamed to zero slop (a loose 0.1 mm fit costs 1.9 mm at the TCP), M3 clamp bolts re-torqued after 1 h and 1 week.
