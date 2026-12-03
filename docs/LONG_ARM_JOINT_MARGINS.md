@@ -14,6 +14,8 @@ Consequence for the cap: 6 deg / 0.19 = **31.6 % static (0.93 N.m)**; the comman
 
 ## Sustained gravity load over the working set (PLA masses; % of 2.94 N.m; lag at P 16 = 0.19-0.2 deg per %)
 
+> **UNDER RE-CHECK (#408, 2026-12-03): the table below is the 2026-11-21 run. Today's model (same script, `joint_load_margins.py`) gives about 6 points MORE load on the shoulder and 3.5 points more on the elbow: shoulder board poses 41.9 % (k 0.30) / 35.2 % (k 0.37) / 34.5 % (the user's measured spring), elbow 35.7 / 36.6 %, far static pose 52.7 / 46.1 / 45.9 % shoulder and 42.3 % elbow; lag at P16 about 7 deg. Read every number below as too optimistic until the trace in #408 names the cause.**
+
 | joint, group | spring k 0.30 | spring k 0.37 | lag at P 16 (deg, k 0.37) | inside the 6 deg cap with margin? |
 | --- | --- | --- | --- | --- |
 | elbow, board poses (pan axis 100 / 113 mm) | 32.2 / 32.9 % | 32.2 / 32.9 % | 6.1-6.3 | **NO: at or above the 31.6 % static limit, no acceleration budget** |
