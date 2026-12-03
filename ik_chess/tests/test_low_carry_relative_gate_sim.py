@@ -33,7 +33,7 @@ XF = "#299: low carry is not yet clearance-neutral from the same start state ({}
 
 
 @pytest.mark.parametrize("n", [3,
-                               pytest.param(4, marks=pytest.mark.xfail(strict=True, reason=XF.format("stock c6: carry-off fails at the grasp (#217), low carry gets further")))])
+                               pytest.param(4, marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason=XF.format("stock c6: carry-off fails at the grasp (#217), low carry gets further")))])
 def test_low_carry_on_one_ply_never_does_worse_than_the_carry_off_run_from_the_same_start_state(off, tmp_path, n):
     import scorecard as S
     on = run(tmp_path / f"on{n}", "--low-carry-at", str(n), plies=n)
