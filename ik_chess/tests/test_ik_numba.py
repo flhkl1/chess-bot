@@ -115,8 +115,12 @@ def test_numba_solver_makes_the_same_accept_reject_decisions_as_the_numeric_solv
         kin = w.kins[0]
         dq, flips, acc = [], [], 0
         for i, (p, yaw, tilt, seed) in enumerate(_targets(kin)):
+            n0 = kin.n_res
             a = numeric(kin, p, yaw, tilt, seed, iters=60)
+            n1 = kin.n_res
             b = N.solve(kin, p, yaw, tilt, seed, iters=60)
+            # the planner's search budgets (Motion._work, #307) count IK cost in Kin.n_res: the compiled solver must count exactly what the numeric one counts
+            assert kin.n_res - n1 == n1 - n0, f"{v} target {i}: numba counted {kin.n_res - n1} residual evaluations, the numeric solver {n1 - n0}"
             acc += _accepted(a)
             if _accepted(a) != _accepted(b):
                 flips.append(i)

@@ -105,10 +105,12 @@ def _solve(p, yaw, tilt_deg, q0, iters, tol, LO, HI, pan, AX, AN, p0, a0, j0):
     r, pp, tl, h = _residual(q, AX, AN, p0, a0, j0, p, yaw, t, rad)
     lam = 1e-2
     Jm = np.empty((5, 5))
+    nres = 1                                   # residual evaluations, counted as arm.Kin.solve counts them (Kin.n_res): the planner's search budgets (#307) are in these units
     for _ in range(iters):
         dpos = np.sqrt((pp[0] - p[0]) ** 2 + (pp[1] - p[1]) ** 2 + (pp[2] - p[2]) ** 2)
         if dpos < tol and abs(tl) < 0.01 and abs(h) < 0.01:
             break
+        nres += 6                              # 5 finite-difference residuals + the trial point
         for i in range(5):
             dq = q.copy()
             dq[i] += 1e-5
@@ -135,7 +137,7 @@ def _solve(p, yaw, tilt_deg, q0, iters, tol, LO, HI, pan, AX, AN, p0, a0, j0):
             lam = max(lam * 0.5, 1e-6)
         else:
             lam *= 4
-    return q, np.sqrt((pp[0] - p[0]) ** 2 + (pp[1] - p[1]) ** 2 + (pp[2] - p[2]) ** 2), abs(np.degrees(tl)), h
+    return q, np.sqrt((pp[0] - p[0]) ** 2 + (pp[1] - p[1]) ** 2 + (pp[2] - p[2]) ** 2), abs(np.degrees(tl)), h, nres
 
 
 def _joint_ids(kin):
@@ -185,7 +187,8 @@ def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
         from . import arm as _a
         _arm = _a
     c = kin_constants(self)
-    q, e, te, h = _solve(np.asarray(p, float), float(yaw_j), float(tilt_deg), np.asarray(q0, float), int(iters), float(tol), _arm.LO, _arm.HI, c[6], c[1], c[2], c[3], c[4], c[5])
+    q, e, te, h, nres = _solve(np.asarray(p, float), float(yaw_j), float(tilt_deg), np.asarray(q0, float), int(iters), float(tol), _arm.LO, _arm.HI, c[6], c[1], c[2], c[3], c[4], c[5])
+    self.n_res += int(nres)               # the planner's evaluation budgets (Motion._work) count IK cost in these units; without it every IK search under numba would be unbudgeted (found by the gate, #367)
     return q, float(e), float(te), float(h)
 
 
