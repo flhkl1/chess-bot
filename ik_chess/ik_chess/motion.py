@@ -2477,6 +2477,7 @@ class Skills(Motion):
         """#299: with the low carry switched on, the WHOLE carry (corridor entry height, column top, arc) is planned both ways and the low one is used only when it keeps at least the clearance of the normal carry
         (the housing counted, the held piece included); otherwise the move is planned exactly as with the low carry off (and a low carry that fails to plan falls back to it)."""
         global CARRY_CORRIDOR
+        self.carry_kept_low = False
         if not (CARRY_CORRIDOR and self._corridor_on()):
             return self._carry_plan(target_xy)
 
@@ -2504,6 +2505,7 @@ class Skills(Motion):
         except Fail:
             if low is None:
                 raise
+            self.carry_kept_low = True
             return low
         finally:
             CARRY_CORRIDOR = True
@@ -2513,6 +2515,7 @@ class Skills(Motion):
         self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(low_mm=round(c_low * 1000, 4), normal_mm=round(c_normal * 1000, 4), kept="low" if c_low >= c_normal - TIE_EPS else "normal")]          # #299: what the planner judged (the scorecard reports it next to the executed clearance)
         if c_low >= c_normal - TIE_EPS:          # float noise only (1 micrometre): the same limiting pose gives values that differ in the 6th digit (e2-e4 long arm: 30.87 vs 30.87 mm refused on a float); a real loss is refused
             self.log(f"carry: low carry kept (clearance {c_low*1000:.2f} mm, the normal carry's {c_normal*1000:.2f} mm)")
+            self.carry_kept_low = True
             return low
         self.log(f"carry: low carry refused ({c_low*1000:.2f} mm against the normal carry's {c_normal*1000:.2f} mm): the normal carry")
         return normal
@@ -2535,7 +2538,23 @@ class Skills(Motion):
         plan, g_hold, qs_full, qs, path, col = self._carry_choice(target_xy)
         if self.carry_log and self.carry_log[-1].get("label") == "carry":
             self.carry_log[-1]["peak_tcp_mm"] = round(float(max(self.kin.fk(q[:5])[0][2] for q in path) - self.w.L.board_top) * 1000, 1)
-        self._go(path + col)
+        try:
+            self._go(path + col)
+        except Fail as e:
+            if e.phase != "torque" or not getattr(self, "carry_kept_low", False):
+                raise
+            # #299: the low carry was chosen on the plan, but the executor refused its smoothed path (the smoother cut a corner of the merged lift-and-slide path near a neighbour: test_twin [shift_mm2]); nothing was
+            # executed (the refusal comes before the first tick) and the queue is cleared: carry the piece the normal way. The decision is recorded.
+            self.log(f"carry: the executor refused the low carry's path ({e}): the normal carry")
+            self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(kept="normal", reason="torque refused the low carry", why=str(e)[:160])]
+            global CARRY_CORRIDOR
+            CARRY_CORRIDOR = False
+            try:
+                plan, g_hold, qs_full, qs, path, col = self._carry_plan(target_xy)
+            finally:
+                CARRY_CORRIDOR = True
+            self.carry_kept_low = False
+            self._go(path + col)
         qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
         self._seat(name, plan, target_xy, qs)

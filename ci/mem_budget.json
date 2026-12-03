@@ -710,5 +710,9 @@
  "ik_chess/tests/test_player_never_restores.py": {
   "mem": "2G",
   "est": "10m"
+ },
+ "ik_chess/tests/test_low_carry_torque_fallback.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }
