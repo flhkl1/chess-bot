@@ -15,7 +15,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "ik_chess"), str(ROOT / "ik_chess" / "scripts"), str(ROOT / "tools" / "simul_render")]
-pytestmark = pytest.mark.skipif(not (ROOT / "hardware" / "simul_rail" / "layout_Bwood_lean.json").exists(), reason="needs the lean B-wood layout")
+_LAYOUT = ROOT / "hardware" / "simul_rail" / "layout_Bwood_lean.json"
+if not _LAYOUT.exists():      # a tracked file: a missing one is a broken or sparse checkout, which must fail loudly (#382), never skip this module
+    raise RuntimeError(f"{_LAYOUT} is missing: it is tracked in git, so this checkout is broken or sparse; add hardware/ to your sparse cone")
 
 
 @pytest.fixture()
