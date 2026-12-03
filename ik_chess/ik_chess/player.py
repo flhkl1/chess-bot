@@ -82,6 +82,8 @@ class Player:
         w_ = self.w
         add_weak_hook(w_.clock.hooks, self._touch_hook)          # weak: one Player per move/replan must not pile up on the world's clock
         self.scan, self.scan_log = None, []
+        self.percept = None                          # cb-rix3: a boardscan.Percept: what the planner believes about every piece's position (None = the physics' true poses, as before)
+        self.verify_policy = None                    # cb-rix3: a ScanPolicy; when set (with `scan`), each moved piece is camera-verified before the clock press and re-centred in the same ply (announced) if over its trigger
         self.scan_robot = None                       # issue #128: when set, only this arm checks/adjusts (both colours' pieces), on its own turns
         self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
@@ -108,6 +110,9 @@ class Player:
         """World xy believed for piece `name` standing on square `sq`."""
         if self.mode == "oracle":
             return self.w.pos(name)[:2]
+        per = getattr(self.w, "perceived", None)
+        if per and name in per:                    # cb-rix3: the planner's believed position (scan estimate, or the square centre for the assume-centres planner)
+            return np.array(per[name][:2], float)
         c = self.w.L.square_xy(sq)
         return c        # ("wrist": Motion.pick refines it while hovering)
 
@@ -239,6 +244,8 @@ class Player:
         if self.scan is not None and self.attempt == 0 and not ctx.get("scanned"):
             ctx["scanned"] = True
             self.start_of_turn_check(board)
+        if self.percept is not None and self.attempt == 0:
+            self.percept.refresh(self)                   # the planner's view of the board for this ply (after any announced j'adoube above)
         mover = ctx.get("mover") or self.sq2name.get(f)
         ctx["mover"] = mover
         involved = {mover} | set(getattr(self, "recentred", ()))      # a j'adoube'd piece is not a knock victim of the move check (the tilt / centring invariants still apply to it)
@@ -316,6 +323,7 @@ class Player:
                     moved.append((ctx.get("rook"), self._rook_squares(board, mv)[1]))
                 self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping after the move (oracle flagged)
                 self.post_place_check(board, mv, moved)
+                self.verify_placement(board, mv, moved)
             if clock:
                 phase = "clock"
                 self.press_clock(white)
@@ -395,6 +403,8 @@ class Player:
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
         if hasattr(self, "recentred"):
             self.recentred.add(name)
+        if getattr(self, "on_adjust", None) is not None:
+            self.on_adjust(name)                           # a harness (scorecard's Tap) learns that this piece is being handled on purpose (announced j'adoube)
         mo.no_relax = True
         loc_ = self.refiner.loc[mo.k] if self.refiner is not None and hasattr(self.refiner, "loc") else None
         if loc_ is not None:
@@ -527,6 +537,23 @@ class Player:
             prev.update({sq: e["magnitude_mm"] for sq, e in sel})
             self.mo.flush()
             self._recentre_flagged(sel, board, f"start_of_turn_r{rnd}")
+
+    def verify_placement(self, board, mv, names_sqs):
+        """cb-rix3, offset-aware planner: after the move and BEFORE the clock press, look at what the robot just placed; a piece whose perceived offset is over the policy's trigger (and
+        its sigma gate) is re-centred in the same ply, announced (FIDE 4.2.1: the player on the move, before the press)."""
+        pol = self.verify_policy
+        if pol is None or self.scan is None:
+            return
+        after = board.copy()
+        after.push(mv)
+        est = self.scan.scan(after)
+        sel = []
+        for _n, sq in names_sqs:
+            if sq in est and pol.select({sq: est[sq]}):
+                sel.append((sq, est[sq]))
+        self.scan_log.append(dict(tag="verify_place", checked=[sq for _n, sq in names_sqs], selected=[sq for sq, _ in sel]))
+        if sel:
+            self._recentre_flagged(sel, after, "verify_place")
 
     def post_place_check(self, board, mv, names_sqs):
         """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
@@ -728,7 +755,11 @@ class Player:
     def play_placed(self, board, mv, clock=True):
         """play(), then the put-down re-plan of #338 (shared with the real-rig Twin, #373): when the moved piece ends more than PLACE_TOL_MM from its square centre the move is played again from the same
         start state (checkpoint / restore) with the put-down heading that landed too far excluded, up to PLACE_TRIES times; the attempt with the smallest error stays and the world ends in its state. Castles
-        are not retried. Discarded attempts leave nothing in the event log."""
+        are not retried. Discarded attempts leave nothing in the event log.
+
+        THIS IS A PREDICTION, NOT EXECUTED PLAY. A real arm cannot undo a put-down: the checkpoint restore and the replay never happened in the world (#88: retries run from the REAL post-failure
+        state). It exists for plan-ahead use of the simulator only (a dry run that is planned before anything is executed, like the real-rig Twin's). Scorecards, demos, games and every path that claims to
+        show what the robot DID must never enable it; `play_with_retries` calls it only with `placement_replan_predictive=True` (#373 follow-up; default False)."""
         from .placement import replan_for_placement
         ck0, ev0 = self.checkpoint(), len(self.events)
         res = self.play(board, mv, clock)
@@ -759,8 +790,8 @@ class Player:
             best.place_tries = tried
         return best
 
-    def play_with_retries(self, board, mv, retries=3, on_restore=None):
-        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo). Between attempts the
+    def play_with_retries(self, board, mv, retries=3, on_restore=None, placement_replan_predictive=False):
+        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo, #88). `placement_replan_predictive=True` additionally re-plans a put-down that missed by more than 3 mm by restoring a checkpoint and replaying it (`play_placed`): a PREDICTION, never executed play; scorecards, demos and games leave it False. Between attempts the
         arm lets go, homes, and checks for displaced pieces (FIDE 7.4: restore upright shifted ones, announce + pause on toppled ones).
         Other grasp headings / narrower jaws on retries. -> (MoveResult of the last attempt, number of failed attempts before it);
         self.paused is True when a 7.4 pause ended the retries; self.n74 counts 7.4 events."""
@@ -771,7 +802,7 @@ class Player:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
                 s.open_extra = (0.009, 0.006, 0.004, 0.0025, 0.0025, 0.0025)[min(k, 5)]     # retries also narrow the jaw opening
             self.attempt = k
-            r = self.play_placed(board, mv)
+            r = self.play_placed(board, mv) if placement_replan_predictive else self.play(board, mv)
             if r.ok:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))

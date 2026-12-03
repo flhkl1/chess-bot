@@ -31,6 +31,22 @@ def budget():
     return json.loads(p.read_text()) if p.exists() else {}
 
 
+def allowed_skips():
+    """Files whose tests may skip (ci/allowed_skips.txt, `<path>  # why`): environment-conditional skips that are intended. Any other file that reports a skipped test fails the heavy tier (#382)."""
+    p = ROOT / "ci" / "allowed_skips.txt"
+    out = set()
+    for line in (p.read_text().splitlines() if p.exists() else []):
+        m = re.match(r"^\s*([^#\s]\S*)", line)
+        if m:
+            out.add(m.group(1))
+    return out
+
+
+def unexpected_skips(rows, allowed):
+    """The files of `rows` (profile_files results) that report skipped tests and are not on the allowlist. A gate that only reads the exit code counted '10 passed, 2 skipped' as green (#382). Pure function (unit-tested)."""
+    return sorted(r["file"] for r in rows if r.get("skipped") and r["file"] not in allowed)
+
+
 def minutes(est):
     """'51m' / '2h' / '1h30m' -> minutes."""
     m = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?", est.strip())
@@ -133,10 +149,12 @@ def report(a):
         rows.append(r)
         if r["rc"] != 0:
             failed.append(r["file"])
+    bad_skips = unexpected_skips(rows, allowed_skips())
+    failed += [f"{f} (unexpected skips)" for f in bad_skips if f not in failed]
     L = [f"# Heavy tier report {out.name}", "", f"Files: {len(rows)}, failed: {len([r for r in rows if r['rc'] != 0])}; games: {len(games)}, failed: {len([g for g in games if not g['ok']])}.", "",
-         "| test file | rc | seconds | peak RSS GB | last line |", "|---|---|---|---|---|"]
+         "| test file | rc | skipped | seconds | peak RSS GB | last line |", "|---|---|---|---|---|---|"]
     for r in rows:
-        L.append(f"| {r['file']} | {r['rc']} | {r['seconds']} | {r['peak_rss_gb']} | {(r['tail'] or [''])[-1][:90]} |")
+        L.append(f"| {r['file']} | {r['rc']} | {r.get('skipped', '')}{' UNEXPECTED' if r['file'] in bad_skips else ''} | {r['seconds']} | {r['peak_rss_gb']} | {(r['tail'] or [''])[-1][:90]} |")
     L += ["", "## Sim games", "", "| game | ok | plies (played / expected) | failures |", "|---|---|---|---|"]
     for g in games:
         L.append(f"| {g['name']} | {g['ok']} | {g.get('plies', '')} / {g.get('expected', '')} | {g['note']} |")
