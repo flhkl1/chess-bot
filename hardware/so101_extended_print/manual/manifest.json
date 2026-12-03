@@ -1,0 +1,446 @@
+{
+ "title": "Long SO-101 follower: build manual (PROTOTYPE, not final)",
+ "banner": "Prototype: open checks T5 steel-pin boss, T4 spring rate, T11 clamp pull test (tracked in #138).",
+ "pages": [
+  {
+   "id": "m0_1",
+   "image": "m0_1.png",
+   "title": "New printed parts (orange)",
+   "caption": "These four prints are new. Everything else is reused.",
+   "parts": [
+    {
+     "name": "shoulder bracket + spring strut",
+     "qty": 1
+    },
+    {
+     "name": "long upper arm, 28 cm, + spring ear",
+     "qty": 1
+    },
+    {
+     "name": "long forearm, 28 cm",
+     "qty": 1
+    },
+    {
+     "name": "C-clamp shoe",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "m0_2",
+   "image": "m0_2.png",
+   "title": "Reused parts and servos (grey, black)",
+   "caption": "Keep these from your current arm.",
+   "parts": [
+    {
+     "name": "base",
+     "qty": 1
+    },
+    {
+     "name": "base motor holder",
+     "qty": 1
+    },
+    {
+     "name": "shoulder motor holder",
+     "qty": 1
+    },
+    {
+     "name": "wrist motor holder",
+     "qty": 1
+    },
+    {
+     "name": "wrist roll / pitch",
+     "qty": 1
+    },
+    {
+     "name": "gripper unit (camera stays on it)",
+     "qty": 1
+    },
+    {
+     "name": "board mounting plate",
+     "qty": 1
+    },
+    {
+     "name": "12 V servo, already yours",
+     "qty": 6
+    }
+   ]
+  },
+  {
+   "id": "m0_3",
+   "image": "m0_3.png",
+   "title": "Hardware",
+   "caption": "Hardware for the whole build.",
+   "parts": [
+    {
+     "name": "spring 1.2 \u00d7 12 \u00d7 70",
+     "qty": 1
+    },
+    {
+     "name": "M5 \u00d7 40 button bolt",
+     "qty": 1
+    },
+    {
+     "name": "M5 \u00d7 25 button bolt",
+     "qty": 1
+    },
+    {
+     "name": "washer DIN 9021, M5",
+     "qty": 4
+    },
+    {
+     "name": "thin nut M5",
+     "qty": 2
+    },
+    {
+     "name": "medium thread locker",
+     "qty": 1
+    },
+    {
+     "name": "M2 \u00d7 6 (servo bags)",
+     "qty": null
+    },
+    {
+     "name": "M3 \u00d7 6 (servo bags)",
+     "qty": null
+    },
+    {
+     "name": "long cable ~570 mm, + 1 spare",
+     "qty": 2
+    },
+    {
+     "name": "cork-rubber mat",
+     "qty": 1
+    },
+    {
+     "name": "foam strip",
+     "qty": 1
+    },
+    {
+     "name": "C-clamp",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "m0_4",
+   "image": "m0_4.png",
+   "title": "Tools",
+   "caption": "Tools used somewhere in the build.",
+   "parts": [
+    {
+     "name": "small screwdriver",
+     "qty": null
+    },
+    {
+     "name": "side cutters",
+     "qty": null
+    },
+    {
+     "name": "5.5 mm drill bit (hand only)",
+     "qty": null
+    },
+    {
+     "name": "7 mm drill bit (hook check)",
+     "qty": null
+    },
+    {
+     "name": "ruler",
+     "qty": null
+    },
+    {
+     "name": "1 kg bag (sugar)",
+     "qty": null
+    },
+    {
+     "name": "bathroom scale (clamp test)",
+     "qty": null
+    }
+   ]
+  },
+  {
+   "id": "m0_5",
+   "image": "m0_5.png",
+   "title": "Printed, but not part of the arm",
+   "caption": "Put these aside. The real links are the 28 cm ones.",
+   "parts": [
+    {
+     "name": "OLD 19 cm link: NOT used",
+     "qty": 1
+    },
+    {
+     "name": "OLD 18 cm link: NOT used",
+     "qty": 1
+    },
+    {
+     "name": "spare wrist camera mount",
+     "qty": 1
+    },
+    {
+     "name": "fit gauge 'zero'",
+     "qty": 1
+    },
+    {
+     "name": "fit gauge 'tight'",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m0_6",
+   "image": "m0_6_actual_size.png",
+   "title": "Which screw is which? Actual size",
+   "caption": "Print at 100%: the 50 mm bar must measure 50 mm.",
+   "parts": [],
+   "print_size": "Letter 8.5x11 in, 300 dpi",
+   "pdf": "m0_6_actual_size.pdf"
+  },
+  {
+   "id": "m2.1",
+   "image": "m2_1.png",
+   "title": "Bracket onto motor 1",
+   "caption": "Bracket onto the motor 1 horn: 4 + 4 screws M3\u00d76.",
+   "parts": [
+    {
+     "name": "NEW shoulder bracket",
+     "qty": 1
+    },
+    {
+     "name": "M3\u00d76 screw",
+     "qty": 8
+    }
+   ]
+  },
+  {
+   "id": "m2.2",
+   "image": "m2_2.png",
+   "title": "Shoulder motor holder",
+   "caption": "Slide the shoulder motor holder on.",
+   "parts": [
+    {
+     "name": "motor holder (shoulder)",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m2.3",
+   "image": "m2_3.png",
+   "title": "Motor 2 from the top",
+   "caption": "Motor 2 (both horns on) slides in from the top: 4 screws M2\u00d76.",
+   "parts": [
+    {
+     "name": "servo, horns on",
+     "qty": 1
+    },
+    {
+     "name": "M2\u00d76 screw",
+     "qty": 4
+    }
+   ]
+  },
+  {
+   "id": "m3.1",
+   "image": "m3_1.png",
+   "title": "Upper arm onto motor 2",
+   "caption": "NEW long upper arm onto the motor 2 horn: 4 + 4 screws M3\u00d76.",
+   "parts": [
+    {
+     "name": "NEW long upper arm",
+     "qty": 1
+    },
+    {
+     "name": "M3\u00d76 screw",
+     "qty": 8
+    }
+   ]
+  },
+  {
+   "id": "m3.2",
+   "image": "m3_2.png",
+   "title": "Motor 3 into the arm",
+   "caption": "Motor 3 (both horns on) into the upper arm: 4 screws M2\u00d76.",
+   "parts": [
+    {
+     "name": "servo, horns on",
+     "qty": 1
+    },
+    {
+     "name": "M2\u00d76 screw",
+     "qty": 4
+    }
+   ]
+  },
+  {
+   "id": "m4.1",
+   "image": "m4_1.png",
+   "title": "Forearm onto motor 3",
+   "caption": "NEW long forearm onto the motor 3 horn: 4 + 4 screws M3\u00d76.",
+   "parts": [
+    {
+     "name": "NEW long forearm",
+     "qty": 1
+    },
+    {
+     "name": "M3\u00d76 screw",
+     "qty": 8
+    }
+   ]
+  },
+  {
+   "id": "m4.2",
+   "image": "m4_2.png",
+   "title": "Wrist motor holder",
+   "caption": "Slide the wrist motor holder over the forearm end.",
+   "parts": [
+    {
+     "name": "motor holder (wrist)",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m4.3",
+   "image": "m4_3.png",
+   "title": "Motor 4 into the holder",
+   "caption": "Motor 4 (both horns on) slides in: 4 screws M2\u00d76.",
+   "parts": [
+    {
+     "name": "servo, horns on",
+     "qty": 1
+    },
+    {
+     "name": "M2\u00d76 screw",
+     "qty": 4
+    }
+   ]
+  },
+  {
+   "id": "m6_1",
+   "image": "m6_1.png",
+   "title": "Hook check",
+   "caption": "A 7 mm drill bit must pass through the hook loop.",
+   "parts": [
+    {
+     "name": "spring 1.2 \u00d7 12 \u00d7 70 mm",
+     "qty": 1
+    },
+    {
+     "name": "7 mm drill bit",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_2",
+   "image": "m6_2.png",
+   "title": "Hang test, 5 minutes",
+   "caption": "Hang 1 kg: it should stretch about 26 to 32 mm.",
+   "parts": [
+    {
+     "name": "spring",
+     "qty": 1
+    },
+    {
+     "name": "1 kg bag",
+     "qty": 1
+    },
+    {
+     "name": "ruler",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_3a",
+   "image": "m6_3a.png",
+   "title": "OUTER side: shoulder bracket",
+   "caption": "Bolt head on the spring side: the side the octagon collar points to.",
+   "parts": [
+    {
+     "name": "M5 \u00d7 40 bolt",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_3b",
+   "image": "m6_3b.png",
+   "title": "OUTER side: upper arm",
+   "caption": "Bolt head on the spring side: the side the octagon collar points to.",
+   "parts": [
+    {
+     "name": "M5 \u00d7 25 bolt",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_4",
+   "image": "m6_4.png",
+   "title": "Pin at the shoulder bracket",
+   "caption": "Bolt head outside, then washer, spring hook, collar, washer, nut.",
+   "parts": [
+    {
+     "name": "M5 \u00d7 40 bolt",
+     "qty": 1
+    },
+    {
+     "name": "DIN 9021 washer",
+     "qty": 2
+    },
+    {
+     "name": "thin M5 nut",
+     "qty": 1
+    },
+    {
+     "name": "spring hook",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_5",
+   "image": "m6_5.png",
+   "title": "Pin at the upper arm",
+   "caption": "Same order again, with the shorter M5 \u00d7 25 bolt.",
+   "parts": [
+    {
+     "name": "M5 \u00d7 25 bolt",
+     "qty": 1
+    },
+    {
+     "name": "DIN 9021 washer",
+     "qty": 2
+    },
+    {
+     "name": "thin M5 nut",
+     "qty": 1
+    },
+    {
+     "name": "spring hook",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_6",
+   "image": "m6_6.png",
+   "title": "Both hooks on",
+   "caption": "Lean the arm back about 39\u00b0: the spring goes slack.",
+   "parts": [
+    {
+     "name": "spring",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "m6_7",
+   "image": "m6_7.png",
+   "title": "Clearance hand check",
+   "caption": "Fold the elbow, lean back about 49\u00b0: the gap must be 2 mm or more.",
+   "parts": []
+  }
+ ]
+}
