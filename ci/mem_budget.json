@@ -698,5 +698,9 @@
  "ik_chess/tests/test_spring_law.py": {
   "mem": "1400M",
   "est": "3m"
+ },
+ "ik_chess/tests/test_waypoint_count_roundoff.py": {
+  "mem": "500M",
+  "est": "1m"
  }
 }
