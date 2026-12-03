@@ -691,6 +691,10 @@
   "mem": "2G",
   "est": "10m"
  },
+ "ik_chess/tests/test_long_probe.py": {
+  "mem": "1550M",
+  "est": "1m"
+ },
  "ik_chess/tests/test_spring_law.py": {
   "mem": "1400M",
   "est": "3m"

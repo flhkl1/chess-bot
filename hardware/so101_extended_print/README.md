@@ -137,6 +137,8 @@ Clearance (arm agent, MuJoCo, base hook point against the arm geometry over the 
 
 *Rejected second source:* the XINHUI 1.5 x 15 x 70 mm spring (https://www.amazon.com/dp/B09VPQVGN5, 2 pcs, US$19.12; listing: spring steel, wire 1.5 mm, OD 15 mm, lengths 40-100 mm, "open hook design") has the same kind of hook but, by the same formula, a rate of about 0.6 N/mm (46 mm body, about 31 coils): it would pull about 60 N at the lift stops, above the pin and the 40 N rating, so it is not used.
 
+**Lp = 73.8 mm is under re-check: its derivation adds the hook offset outward; geometry gives about 62.6 mm; the 2026-12-03 slack-point measurement decides (#408).**
+
 **DECISION 2026-12-03 (user): keep the measured 70 mm spring.** Constants (hang test 2026-12-02, single source `src/robot/arms/spring_measured.json`, used by the sim in `ik_chess/ik_chess/spring_law.py` and by `tools/spring_pin_check.py`): k 0.335 N/mm, initial tension 3.1 N, pull starts at 73.8 mm pin-centre distance, F = 0 below that. Boss safety factor at the working peak (+75 deg planning limit, 31.8 N): arm ear 2.2, base boss 2.8, target 3 (below target, not a verified pass). Working peak over the board poses 27.2 N at lift +57 deg, against the assumed 26 N cap. Conditions: run T5 (24 h hold at the reference line) before long sessions, and inspect the arm-ear boss after each session.
 
 | Symptom | Likely cause | First check |
