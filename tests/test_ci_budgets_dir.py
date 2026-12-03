@@ -49,7 +49,8 @@ def test_every_budget_file_is_well_formed_names_an_existing_test_and_is_not_also
 
 
 def test_gitattributes_declares_union_for_the_two_line_lists():
-    attrs = (ROOT / ".gitattributes").read_text().splitlines()
+    # the staged/committed copy: the local CI's sparse checkout has no root dotfiles in the working tree
+    attrs = subprocess.run(["git", "show", ":.gitattributes"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
     assert "ci/fast_tests.txt merge=union" in attrs and "ci/test_tiers.txt merge=union" in attrs
 
 
