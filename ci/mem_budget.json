@@ -706,5 +706,9 @@
  "ik_chess/tests/test_knight_tilt_margin_bites.py": {
   "mem": "1G",
   "est": "1m"
+ },
+ "ik_chess/tests/test_after_session.py": {
+  "mem": "300M",
+  "est": "1m"
  }
 }
