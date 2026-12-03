@@ -113,3 +113,4 @@ ik_chess/real/tests/test_grip_check_recorder.py      # 5
 ik_chess/tests/test_grip_check_sim.py                # 90
 ik_chess/tests/test_placement_shared.py          # 3   (#373 shared put-down re-plan, no simulator)
 tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow test file collects; ci/check_collect.py)
+src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
