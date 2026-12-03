@@ -111,6 +111,16 @@ def fitting_cells():
     return out
 
 
+TIP_RADIUS = 0.008          # m: a gripper or moving-jaw geom whose centre is within this of the TCP is a closed jaw TIP (measured on the long arm, dibs 8503: the four tip geoms are 1.0 to 7.7 mm from the TCP, the next one 8.7 mm and 15 mm)
+MIN_CLEAR_M = 0.0006        # m: the planner's hard floor, never exempt
+
+
+def tip_exempt(is_tip, in_press, dist, min_clear=MIN_CLEAR_M):
+    """#358 (user decision 2026-12-02, "1) a."): ONLY the closed jaw TIP geoms may come closer than the 5 mm gate to the clock CASE, ONLY inside the press segment, never nearer than MIN_CLEAR (0.6 mm; a touching or
+    sub-0.6 mm tip still counts). Every other geom pair keeps the full 5 mm, and the tip keeps it outside the press."""
+    return bool(is_tip and in_press and dist >= min_clear)
+
+
 def button_exempt(body_name, press_who):
     """True only for the body of the button being pressed (`btn_w` for 'w') while a press is running (press_who not None)."""
     return press_who in ("w", "b") and body_name == f"btn_{press_who}"
@@ -158,6 +168,7 @@ class Tap:
         self.coll, self.jl, self.min_cl, self.bad_ticks = {}, {}, defaultdict(lambda: 1.0), 0
         self.lift_dips = []                                       # per release: TCP height lost after the jaw opened, until the jaw clears the piece top
         self.n_ticks = 0
+        self.tip_log = []                                         # #358: every use of the closed-tip exemption at the press: (tick, geom, tip-to-clock-case clearance mm)
         self.where = {}                                           # per clearance category: where (tick, path kind, TCP height, arm geom, piece) the closest approach of the move happened
         self.max_tcp, self.max_held_tcp = 0.0, 0.0                # highest TCP above the board over the move / while a piece is in the hand (m): the carry height (#109)
 
@@ -264,6 +275,20 @@ class Tap:
         Every other part of the clock (the body, the other button) and every piece keeps the gate, during the press and outside it."""
         return button_exempt(body_name, getattr(self.mos[k], "press_who", None))
 
+    def tip_use(self, pm, pd, a, k, dist):
+        """True (and logged with the measured tip clearance) when arm geom `a` is a closed jaw tip, the arm is inside the press segment and `dist` is at least MIN_CLEAR: the 5 mm gate then ignores this pair."""
+        mo = self.mos[k]
+        in_press = getattr(mo, "press_who", None) is not None and getattr(mo, "_kind", None) == "press"
+        if not in_press:
+            return False
+        bn = pm.body(pm.geom_bodyid[a]).name
+        tcp = pd.site_xpos[self.rb[k]["site"]]
+        is_tip = ("gripper" in bn or "moving_jaw" in bn) and float(np.linalg.norm(pd.geom_xpos[a] - tcp)) <= TIP_RADIUS
+        if not tip_exempt(is_tip, in_press, dist):
+            return False
+        self.tip_log.append((self.n_ticks, int(a), round(dist * 1000, 3)))
+        return True
+
     def _note(self, cat, dist, k, arm_geom, piece):
         mo = self.mos[k]
         z = float(self.d.site_xpos[self.rb[k]["site"]][2]) - float(self.w.L.board_top)
@@ -307,6 +332,8 @@ class Tap:
                     if self.btn_exempt(nm_, k):
                         continue
                     cat = "clock" if nm_ in ("clock", "btn_w", "btn_b") else "other"
+                    if nm_ == "clock" and self.tip_use(pm, pd, a, k, dist):
+                        continue                                # the closed jaw tip at the press: logged, exempt from the 5 mm only (see tip_exempt)
                 else:
                     continue
                 if dist < self.min_cl[cat]:
@@ -323,7 +350,7 @@ class Tap:
     def end_ply(self):
         out = dict(collisions=[dict(cat=c, arm_body=a, other=o, depth_mm=round(v * 1000, 2)) for (c, a, o), v in sorted(self.coll.items())],
                    joint_limit=[dict(arm=k, joint=i, kind=kind, excess_deg=round(float(np.rad2deg(v)), 2)) for (k, i, kind), v in sorted(self.jl.items())],
-                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks, max_tcp_mm=round(self.max_tcp * 1000, 1), max_held_tcp_mm=round(self.max_held_tcp * 1000, 1), min_where=dict(self.where))
+                   min_clear_mm={c: round(v * 1000, 2) for c, v in self.min_cl.items()}, lift_dips=list(self.lift_dips), ticks=self.n_ticks, max_tcp_mm=round(self.max_tcp * 1000, 1), max_held_tcp_mm=round(self.max_held_tcp * 1000, 1), min_where=dict(self.where), tip_exemption=(dict(n=len(self.tip_log), min_mm=min(t[2] for t in self.tip_log), geoms=sorted({t[1] for t in self.tip_log})) if self.tip_log else None))
         return out
 
 
@@ -482,14 +509,14 @@ def run_game(a):
             ply_n += 1
             row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, carry_plan=[d for m_ in mos for d in getattr(m_, 'carry_decisions', [])], outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], max_tcp_mm=st["max_tcp_mm"], max_held_tcp_mm=st["max_held_tcp_mm"], min_where=st.get("min_where"), err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], max_tcp_mm=st["max_tcp_mm"], max_held_tcp_mm=st["max_held_tcp_mm"], min_where=st.get("min_where"), tip_exemption=st.get("tip_exemption"), err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
             if i == 0:
                 cfg["wrist_geoms"] = tap.hw_info
                 row["config"] = cfg
             with open(rows_f, "a") as f:
                 f.write(json.dumps(row, default=float) + "\n")
-            print(i + 1, san, kind, outcome, dict((k, v) for k, v in viol.items() if v), f"wall={time.time() - t0:.0f}s", flush=True)
+            print(i + 1, san, kind, outcome, dict((k, v) for k, v in viol.items() if v), f"wall={time.time() - t0:.0f}s", *([f"tip exemption at the press: {st['tip_exemption']['n']} ticks, tip {st['tip_exemption']['min_mm']} mm from the clock case"] if st.get("tip_exemption") else []), flush=True)
             if getattr(a, "low_carry_at", None) and ply_n >= a.low_carry_at:
                 stop_all = True            # the same-start comparison needs the rows up to ply N only
                 break
