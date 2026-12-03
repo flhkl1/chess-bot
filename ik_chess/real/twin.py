@@ -25,11 +25,14 @@ RELEASE_SLIDE = 0.003        # m the fixed pad slides away from a released piece
 _ORIG_LO, _ORIG_HI = _arm.PRISTINE_LO, _arm.PRISTINE_HI      # the import-time range (not whatever an earlier build left in LO / HI): narrowing is idempotent (#335)
 
 
-def narrow_planner_limits(lo5, hi5, margin_rad):
+def narrow_planner_limits(lo5, hi5, margin_rad, base=None):
     """The planner's IK clips to ik_chess.arm.LO/HI (shared arrays). Narrow them IN PLACE so planned poses stay inside
-    the arm's real range minus a margin (the safety layer would otherwise reject any plan that touches the stops)."""
-    _arm.LO[:] = np.maximum(_ORIG_LO, lo5) + margin_rad
-    _arm.HI[:] = np.minimum(_ORIG_HI, hi5) - margin_rad
+    the arm's real range minus a margin (the safety layer would otherwise reject any plan that touches the stops).
+    `base` = (lo, hi): the ARM-SPECIFIC planning range that the world build just set (scene.apply_joint_limits: the long arm's powered lift range -55..+75 deg); the default, the import-time
+    range, silently threw that away (#407: planner floor -55.9 instead of -55, ceiling 100 instead of 75 unless the config repeated it)."""
+    blo, bhi = (_ORIG_LO, _ORIG_HI) if base is None else base
+    _arm.LO[:] = np.maximum(blo, lo5) + margin_rad
+    _arm.HI[:] = np.minimum(bhi, hi5) - margin_rad
 
 
 @dataclass
@@ -276,6 +279,7 @@ class Twin:
                 return m.joint(f"r0_{j}")           # the planner's model prefixes joints with the robot index
             except KeyError:
                 return m.joint(j)
+        plan_lo, plan_hi = _arm.LO.copy(), _arm.HI.copy()      # THIS arm's planning range as the world build just set it (long arm: lift -55..+75 deg, scene.apply_joint_limits)
         self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
@@ -283,7 +287,9 @@ class Twin:
             self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         if cfg.shoulder_lift_max_deg is not None:   # #300: the long follower's folded corner; planner + safety
             self.jhi[1] = min(self.jhi[1], np.radians(cfg.shoulder_lift_max_deg))
-        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
+        if cfg.arm != "stock":                      # the powered limits of the long arm (lift -55..+75 deg) bind the safety layer too, not only the planner (#407)
+            self.jlo[1], self.jhi[1] = max(self.jlo[1], plan_lo[1]), min(self.jhi[1], plan_hi[1])
+        narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg), base=(plan_lo, plan_hi))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
         _arm.LO[3] += wm
