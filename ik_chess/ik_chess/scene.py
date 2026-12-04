@@ -63,6 +63,22 @@ def arm_name(arm) -> str:
 LIFT_PLAN_UPPER_LONG = 1.3090   # rad (+75 deg, #300): the folded corner of the long arm (gripper vs the shoulder bracket's spring-pin hardware) first touches at lift 90 / elbow +95 (head washer), 27 mm clear at lift 75; normal use stays under 60. A SOFT limit: it cannot stop a power-off fall
 LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
+# #454 row 1 (DEC3, the real long arm): the planner's shoulder-lift floor is a property of the SPRING fitted, not a constant. The fixed mount keeps -55 deg (the default, unchanged); the 70 mm spring buckles and pops
+# below servo -20 deg, so its operating floor is servo -17 = planner -7 deg (docs/DEC3.md on jack/long-arm-bringup, spring analysis #441). Select with IK_SPRING (a key of SPRING_LIFT_FLOOR_DEG) or set the floor
+# directly with IK_LIFT_FLOOR_DEG (degrees, planner frame). Read at call time (apply_joint_limits), never cached. The default flips to the real floor once the user has decided on the spring fix.
+SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0}
+DEFAULT_SPRING = "post"
+
+
+def lift_plan_limit_long():
+    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING (default 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg)."""
+    v = os.environ.get("IK_LIFT_FLOOR_DEG")
+    if v:
+        return float(np.radians(float(v)))
+    name = os.environ.get("IK_SPRING", DEFAULT_SPRING)
+    if name not in SPRING_LIFT_FLOOR_DEG:
+        raise ValueError(f"IK_SPRING={name!r}: unknown spring, choose one of {sorted(SPRING_LIFT_FLOOR_DEG)} or set IK_LIFT_FLOOR_DEG")
+    return LIFT_PLAN_LIMIT_LONG if name == DEFAULT_SPRING else float(np.radians(SPRING_LIFT_FLOOR_DEG[name]))
 
 
 def apply_joint_limits(arm):
@@ -78,7 +94,7 @@ def apply_joint_limits(arm):
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
     if not _arm.HOME_FIXED:
         _arm.HOME_Q[:] = _arm.rest_q(lo == LIFT_LIMIT_LONG)          # every arm rests facing forward, folded on its stops (user rule 2026-11-23)
-    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+    _arm.LO[1] = max(lo, lift_plan_limit_long()) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
     _arm.HI[1] = min(1.74533, LIFT_PLAN_UPPER_LONG) if lo == LIFT_LIMIT_LONG else 1.74533          # powered motion on a long arm: no higher than +75 deg (#300); the model range keeps the full physical range          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
