@@ -30,8 +30,8 @@
  "shoulder_lift_min_deg": -7.0,
  "shoulder_lift_max_deg": 75.0,
  "workspace_xy_m": [
-  -0.3,
-  0.3,
+  -0.4,
+  0.4,
   -0.03,
   0.7
  ],
