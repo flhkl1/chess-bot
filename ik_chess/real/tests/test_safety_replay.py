@@ -933,3 +933,22 @@ def test_stall_mode_a_piece_that_stops_the_jaw_after_the_plan_relaxes_is_holding
     d.lag = 0.15                                        # a slow jaw: it reaches the rook only as the command comes back
     checks = _stall_replayer(d).run(_bishop_close_plan())
     assert checks[0][1] is True
+
+
+
+def test_stall_mode_check_survives_the_plans_relax_to_the_hold():
+    """The real plans close past the pinch (-9.4 deg) and relax back to the hold (-4.6) before the checkpoint; that relax must not reset the
+    check's reference: the rook stopped the jaw at -5.0 and was called a miss (2026-12-03, twice)."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    m = len(traj) - k
+    traj[:k, 5] = np.radians(12.0)
+    traj[k:, 5] = np.r_[np.linspace(np.radians(12.0), np.radians(-9.4), m - 15), np.linspace(np.radians(-9.4), np.radians(-4.6), 15)]
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-4.6), "grasp rook")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _LaggingJaw(traj[0], piece_jaw=np.radians(-5.0), stall_at=np.radians(30.0), stall_ticks=0)
+    checks = _stall_replayer(d).run(plan)
+    assert checks[0][1] is True
+    d2 = _LaggingJaw(traj[0], piece_jaw=None, stall_at=np.radians(30.0), stall_ticks=0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        _stall_replayer(d2).run(plan)

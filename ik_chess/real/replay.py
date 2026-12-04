@@ -178,7 +178,7 @@ class Replayer:
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         rel_off, releasing = 0.0, False                  # 2026-12-03: the real jaw met the queen 11.9 deg wider than the plan's hold: the release opens that much wider
         rejected = False
-        jaw_win, min_close = [], None                    # stall mode: (command, measured) of the last ticks; the plan's deepest jaw command of this close
+        jaw_win, min_close, g_close_from, min_meas = [], None, None, None   # stall mode: last (command, measured); the plan's deepest command; where the close began; the tightest jaw
         vis_dq, vis_state, vis_ticks = np.zeros(5), 0, 0   # pre-close look: 0 idle, 1 settling, 2 settling onto the correction, 3 done (this grasp)
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
@@ -229,10 +229,16 @@ class Replayer:
                     close_from = None                                # the plan opens the jaw again
             if self.grip_stall_ticks > 0 and self.grip_squeeze is not None and qm is not None:
                 jaw_win = (jaw_win + [(float(q[5]), float(qm[5]))])[-(self.grip_stall_ticks + 1):]
-                if close_from is not None and at_grasp:
-                    min_close = float(q[5]) if min_close is None else min(min_close, float(q[5]))
+                # the grasp's own bookkeeping, kept through the plan's relax from its deep close back to the hold (that relax reset close_from
+                # and the check compared the jaw with the hold angle: two 'misses' with the rook between the pads, 2026-12-03)
+                if at_grasp:
+                    if prev_q is not None and q[5] < prev_q[5] - 1e-6 and g_close_from is None:
+                        g_close_from = float(qm[5])
+                    if g_close_from is not None:
+                        min_close = float(q[5]) if min_close is None else min(min_close, float(q[5]))
+                        min_meas = float(qm[5]) if min_meas is None else min(min_meas, float(qm[5]))
                 elif jaw_cap is None:
-                    min_close = None
+                    min_close, g_close_from, min_meas = None, None, None
                 if jaw_cap is None and at_grasp and close_from is not None and len(jaw_win) == self.grip_stall_ticks + 1 \
                         and close_from - float(qm[5]) >= np.radians(1.5):
                     moved = jaw_win[-1][1] - jaw_win[0][1]
@@ -343,9 +349,12 @@ class Replayer:
                     # stall mode: the jaw stopped well short of the plan's deepest close command (an empty jaw follows it to ~1 deg) and not far wider
                     # than the twin's pinch (a jaw resting on a flange or a neighbour). Whether the stall detector fired is not required: on run
                     # 2343xx the rook stopped the jaw at -4.9 (twin -4.4) while the plan was already relaxing its command, so no 'stall' was seen
+                    # judged at the jaw's TIGHTEST point of this close: after the plan relaxes to its hold an empty jaw follows it back up and looks
+                    # like a pinch there; at the deepest command it had followed the plan down, a piece had stopped it
                     deep = min_close if min_close is not None else float(q[5])
-                    ok = bool(jaw > deep + np.radians(2.0) and (close_from is None or close_from - jaw >= np.radians(2.0))
-                              and (hold is None or jaw <= float(hold) + np.radians(6.0)))
+                    tight = min_meas if min_meas is not None else jaw
+                    ok = bool(tight > deep + np.radians(2.0) and (g_close_from is None or g_close_from - tight >= np.radians(2.0))
+                              and (hold is None or tight <= float(hold) + np.radians(6.0)))
                 if self.grip_contact_max is not None and jaw_cap is not None and contact is not None:
                     # 2026-12-03 (long arm): the jaw is commanded to its cap (at least 1 deg past the twin's pinch): an empty jaw runs up to it, a piece
                     # stops it short. Holding = stopped >= 0.8 deg short of the cap after closing >= 2 deg (the 2-deg-past-the-plan rule called the
