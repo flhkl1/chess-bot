@@ -237,11 +237,17 @@ class Replayer:
                         and close_from - float(qm[5]) >= np.radians(1.5):
                     moved = jaw_win[-1][1] - jaw_win[0][1]
                     pushed = all(c < m - np.radians(1.0) for c, m in jaw_win) and jaw_win[-1][0] < jaw_win[-1][1] - np.radians(1.5)
-                    if moved > -np.radians(0.3) and pushed:
+                    nxt = [k_ for k_ in sorted(ck) if k_ >= i]
+                    hold_plan = float(ck[nxt[0]][1]) if nxt else None
+                    if moved > -np.radians(0.3) and pushed and hold_plan is not None and float(qm[5]) > hold_plan + np.radians(6.0):
+                        # 2026-12-03: stalls 17-23 deg wider than the twin's pinch were a jaw resting on a base flange, a crown or a neighbour (the
+                        # real pinches read 1.5-4 deg wider): not contact; the jaw keeps closing, and if it stays blocked the check calls a miss
+                        if not rejected:
+                            self.log(f"  jaw stopped at {np.degrees(qm[5]):.1f} deg, {np.degrees(qm[5] - hold_plan):.1f} wider than the twin's pinch: not the piece")
+                            rejected = True
+                    elif moved > -np.radians(0.3) and pushed:
                         contact = float(qm[5])
                         jaw_cap = contact - self.grip_squeeze
-                        nxt = [k_ for k_ in sorted(ck) if k_ >= i]
-                        hold_plan = float(ck[nxt[0]][1]) if nxt else None
                         rel_off = float(np.clip(contact - hold_plan, 0.0, np.radians(15.0))) if hold_plan is not None else 0.0
                         self.log(f"  jaw stalled on the piece at {np.degrees(contact):.1f} deg: holding it at {np.degrees(jaw_cap):.1f} deg "
                                  f"(plan: {np.degrees(q[5]):.1f} and closing{'' if hold_plan is None else f'; twin hold {np.degrees(hold_plan):.1f}'})")
