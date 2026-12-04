@@ -97,7 +97,8 @@ class Replayer:
         if holding and qm is not None and free:
             e = q[:5] - qm[:5]
             err_hist.append(float(np.abs(e).max()))
-            if len(err_hist) > 12 and err_hist[-1] > 0.95 * err_hist[-13] and err_hist[-1] > np.deg2rad(0.3):
+            win = 60 if at_grasp else 12                               # at the grasp a joint held by stiction moves only once the correction exceeds it (run 221645: frozen after 12 ticks, nothing moved)
+            if len(err_hist) > win and err_hist[-1] > 0.95 * err_hist[-win - 1] and err_hist[-1] > np.deg2rad(0.3):
                 frozen = True                                          # not converging: something is in the way (or the model is wrong); stop pushing
             if self.load_of is not None and hasattr(self.d, "read_load"):
                 over = np.abs(np.asarray(self.d.read_load(), float)[:5]) - np.abs(self.load_of(q[:5])) > self.hold_load_margin
@@ -250,7 +251,7 @@ class Replayer:
             self.sleep(max(0.0, t_next - self.clock()))
             qm = self.d.read_q()
             for h in self.hooks:
-                h("tick", (i, q, qm, phases[min(i, len(phases) - 1)]))
+                h("tick", (i, q, qm, phases[min(i, len(phases) - 1)], q_send))
             err = np.abs(qm[:5] - q[:5]).max()
             if err > self.track_tol:
                 bad_since = bad_since or self.clock()

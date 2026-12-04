@@ -587,7 +587,7 @@ def test_every_tick_is_tagged_with_a_phase_and_the_hook_receives_it():
     r = make(d)
     r.hooks.append(lambda kind, x: seen.append(x) if kind == "tick" else None)
     r.run(plan)
-    assert len(seen) == n and all(len(x) == 4 and x[3] in PHASES for x in seen)
+    assert len(seen) == n and all(len(x) >= 4 and x[3] in PHASES for x in seen)          # x[4]: the command sent (2026-12-03)
     assert {x[3] for x in seen} >= {"transit", "approach"}
 
 
