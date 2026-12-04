@@ -90,10 +90,11 @@ class WristBoard:
         t = float(self.n @ (self.p0 - o) / (self.n @ d))
         return o + t * d
 
-    def align(self, gray, Tbc, search_mm=30.0, step_mm=1.0):
+    def align(self, gray, Tbc, search_mm=15.0, step_mm=1.0):
         """Coarse board offset (dx, dy) mm in the robot frame: the shift of the model whose predicted dark / light squares best match the
-        image (4 x 4 samples inside every square; a one-square shift flips the colours, so the colour pattern has ONE best match within
-        +-1 square, unlike the lattice corners). -> (dx, dy, score, n_samples)."""
+        image (4 x 4 samples inside every square). A one-square shift along a file or a rank flips the colours, but a DIAGONAL one does not
+        (diagonal neighbours share a colour): the pattern repeats at (+-27, +-27) mm, so the search stays inside +-15 mm (2026-12-03: a
+        +-30 mm search matched that alias at h8 and a1). -> (dx, dy, score, n_samples)."""
         h, w = gray.shape
         mask = gripper_mask(h, w)
         P, sgn = [], []
