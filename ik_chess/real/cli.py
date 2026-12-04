@@ -287,6 +287,26 @@ def cmd_setup_board(args):
         s.close()
 
 
+def cmd_lift(args):
+    """2026-12-03: lift the TCP straight up --mm from where the arm stands, the jaw locked as it is, and stay there (a test of what the jaw
+    holds after a grasp check; the wrist frame is saved in the run folder). Never goes home: run `move`/`setup-board` or finish later."""
+    import cv2
+    import numpy as np
+    s = build(args)
+    try:
+        q = s.q_now()
+        up = s.twin.plan_tcp_jog(q, np.asarray(s.twin.tcp_of(q[:5]), float) + np.array([0.0, 0.0, args.mm / 1000.0]))
+        s.execute(up, lock=q[5])
+        import time
+        time.sleep(0.8)
+        for v in ("wrist", "diagonal", "overhead"):
+            if v in s.rig and s.rec is not None:
+                cv2.imwrite(str(s.rec.dir / f"after_lift_{v}.jpg"), cv2.cvtColor(s.rig[v].latest(), cv2.COLOR_RGB2BGR))
+        print("lifted", args.mm, "mm; jaw", round(float(np.degrees(s.q_now()[5])), 1), "deg; frames in", s.rec.dir if s.rec else "-")
+    finally:
+        s.close()
+
+
 def _parse_piece(text):
     """'queen' / 'white queen' / 'black pawn' / a FEN letter ('Q' white queen, 'q' black queen) -> (type, colour|None)."""
     if not text:
@@ -786,6 +806,7 @@ def main(argv=None):
     p.add_argument("--only", default=None, help="comma-separated inventory ids to place (in this order)")
     p.add_argument("--survey", action="store_true", help="hover over each piece and keep a wrist photo; no grasp")
     p.set_defaults(f=cmd_setup_board)
+    p = sub.add_parser("lift"); common(p); p.add_argument("--mm", type=float, default=30.0); p.set_defaults(f=cmd_lift)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
     p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")

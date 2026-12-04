@@ -858,3 +858,36 @@ def test_a_false_first_touch_on_an_empty_jaw_is_a_miss():
     r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
     with pytest.raises(SafetyAbort, match="closed on nothing"):
         r.run(_bishop_close_plan())
+
+
+
+def _stall_replayer(d):
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_stall_ticks = np.radians(2.0), 8
+    return r
+
+
+def test_stall_mode_ignores_a_repeated_reading_and_holds_the_piece_where_it_stalls():
+    """A reading repeated for 2 ticks at -1.3 deg (what passed for contact on 2026-12-03) is not a stall; the bishop stops the jaw at -4.0: held
+    2 deg past that, and the check says holding (-4.0 is > 2 deg short of the plan's deepest close, -9.3)."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.0), stall_at=np.radians(-1.3), stall_ticks=2)
+    r = _stall_replayer(d)
+    checks = r.run(_bishop_close_plan())
+    assert checks[0][1] is True
+    assert abs(np.degrees(d.q[5]) + 4.0) < 0.3, f"the jaw ended at {np.degrees(d.q[5]):.1f}, not on the bishop (-4.0)"
+    assert np.degrees(np.array(d.sent)[-1][5]) > -6.5, "held about 2 deg past the stall, not driven to the plan's -9.3"
+
+
+def test_stall_mode_empty_jaw_is_a_miss():
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=None, stall_at=np.radians(-1.3), stall_ticks=2)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        _stall_replayer(d).run(_bishop_close_plan())
+
+
+def test_stall_mode_a_wide_piece_is_held_where_it_stalls():
+    """The queen stalls the jaw at -1.4 deg (twin hold -5.3): held there (no twin-based bound or cap), holding."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-1.4), stall_at=np.radians(5.0), stall_ticks=2)
+    r = _stall_replayer(d)
+    checks = r.run(_bishop_close_plan())
+    assert checks[0][1] is True
+    assert abs(np.degrees(d.q[5]) + 1.4) < 0.3
