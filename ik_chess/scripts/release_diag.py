@@ -14,6 +14,9 @@ sys.path.insert(0, ROOT + "/ik_chess"); sys.path.insert(0, ROOT + "/ik_chess/scr
 sp = u.spec_from_file_location("rbw", ROOT + "/ik_chess/scripts/reach_bwood.py"); R = u.module_from_spec(sp); sp.loader.exec_module(R)
 from ik_chess.motion import Skills, Fail
 from ik_chess.world import SimWorld
+if os.environ.get("LIFT_FLOOR_DEG"):          # planner shoulder-lift floor (planner frame): the sim default is -55 (fixed spring mount); Jack's real arm is -7 (docs/DEC3.md, #454)
+    from ik_chess import scene as _scene_lf
+    _scene_lf.LIFT_PLAN_LIMIT_LONG = float(np.radians(float(os.environ["LIFT_FLOOR_DEG"])))
 bi, FROM, TO, PRE, DY = int(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]) / 1000.0
 FINAL = len(sys.argv) > 6 and sys.argv[6] == "1"
 HOLD = float(sys.argv[7]) if len(sys.argv) > 7 else 1.0
