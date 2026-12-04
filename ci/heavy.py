@@ -27,8 +27,15 @@ GAMES = [  # (name, pgn, extra play_game.py args, est minutes, RAM)
 
 
 def budget():
+    """Per-file RAM and runtime estimates: the legacy ci/mem_budget.json, overridden entry by entry by the one-file-per-test directory ci/budgets/ (#418: two PRs that each add a test touch different files, so they cannot conflict).
+    A ci/budgets/<path with / as __ without .py>.json holds {"file": "<path>", "mem": "...", "est": "..."}; the directory wins over the legacy file."""
     p = ROOT / "ci" / "mem_budget.json"
-    return json.loads(p.read_text()) if p.exists() else {}
+    out = json.loads(p.read_text()) if p.exists() else {}
+    d = ROOT / "ci" / "budgets"
+    for f in sorted(d.glob("*.json")) if d.is_dir() else []:
+        e = json.loads(f.read_text())
+        out[e["file"]] = {k: v for k, v in e.items() if k != "file"}
+    return out
 
 
 def allowed_skips():
