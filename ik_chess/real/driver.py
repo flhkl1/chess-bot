@@ -195,10 +195,19 @@ class LeRobotDriver:
         return {reg: {m: int(v) for m, v in b.sync_read(reg, normalize=False, num_retry=3).items()} for reg in ("Status", "Torque_Limit")}
 
     def read_telemetry(self):
-        """Read-only: per joint (JOINT_NAMES order) Present_Load (%), Torque_Enable and Status, for the run log (a fault could only be inferred before)."""
+        """Read-only: per joint (JOINT_NAMES order) Present_Load (%), Torque_Enable and Status, for the run log (a fault could only be inferred before);
+        every 10th call also Present_Temperature (deg C; the elbow is the endurance limit on the long arm: #439, 2026-12-03), kept in last_temp."""
         b = self.robot.bus
         g = lambda reg: [int(b.sync_read(reg, normalize=False, num_retry=1)[m]) for m in JOINT_NAMES]
-        return {"load": [round(v / 10.0, 1) for v in g("Present_Load")], "torque": g("Torque_Enable"), "status": g("Status")}
+        out = {"load": [round(v / 10.0, 1) for v in g("Present_Load")], "torque": g("Torque_Enable"), "status": g("Status")}
+        self._tel_n = getattr(self, "_tel_n", 0) + 1
+        if self._tel_n % 10 == 1:
+            try:
+                self.last_temp = g("Present_Temperature")
+                out["temp"] = self.last_temp
+            except Exception:                   # noqa: BLE001  (a missing register must not cost the rest)
+                pass
+        return out
 
     def torque_off(self):
         """Free-drive for hand-guided calibration, or the final release. The arm goes limp: support it."""

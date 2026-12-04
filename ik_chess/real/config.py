@@ -82,6 +82,7 @@ class Config:
     grip_squeeze_deg: float = 1.0          # replay: once the jaw meets a piece, hold it this far past contact (gentle)
     grip_contact_max_deg: float = 0.0      # replay: a contact wider than the plan's hold + this is not the piece (a lagging jaw: long arm 2026-12-03); 0 = no bound
     grip_stall_ticks: int = 0              # replay: > 0 = contact is a sustained stall over this many ticks and holding = stalled > 2 deg short of the deepest close (long arm)
+    temp_stop_c: float = 45.0              # long sessions (setup-board, games) stop between moves when any servo reads this hot (#439: the elbow is the endurance limit, PLA gate)
     confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0

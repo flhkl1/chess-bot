@@ -119,6 +119,11 @@ def run(sess, inv_path, max_pieces=None, survey=False, only=None):
         k = next_piece(inv) if only is None else next((x for x in only if not inv[x].get("done") and inv[x].get("square")), None)
         if k is None:
             break
+        temp = getattr(getattr(sess, "driver", None), "last_temp", None)
+        if temp and max(temp) >= sess.cfg.temp_stop_c:
+            sess.out(f"STOP: a servo reads {max(temp)} C (limit {sess.cfg.temp_stop_c:.0f}; per joint {temp}): letting it cool")
+            sess.event("temp_stop", temp=temp)
+            break
         e = inv[k]
         board = board_of(inv)
         xy0 = np.asarray(e["xy_mm"], float) / 1000.0
