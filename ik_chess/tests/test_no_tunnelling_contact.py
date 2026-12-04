@@ -1,4 +1,4 @@
-"""#261: `no_tunnelling` measures the penetration from MuJoCo's contact distances, not from the axis-aligned bound of the piece's geoms. The bound overstates it for a tilted ROUND base: a base disc tilted
+"""#261: `no_tunnelling` measures the TRUE lowest point of the piece's collision geometry (MuJoCo's contact distances are a cross-check), not the axis-aligned bound of its geoms. The bound overstates a tilted ROUND base: a base disc tilted
 by t about a diagonal axis has its lowest rim point at r sin(t) below the centre, but the axis-aligned box of the geom reaches sqrt(2) r sin(t). Same thresholds (1 mm into the board, 0.5 mm into the floor)."""
 import sys
 from pathlib import Path
@@ -33,7 +33,7 @@ def _world(press_mm):
     return SimpleNamespace(m=m, d=d, bid=bid, names=["w_N_0"], L=L, pos=lambda n: d.qpos[:3].copy())
 
 
-def test_the_contact_penetration_is_the_true_rim_depth():
+def test_the_contact_cross_check_agrees_with_the_true_rim_depth():
     w = _world(0.05)
     pen = piece_penetration(w)["w_N_0"]["surface"]
     assert abs(pen - 0.05) < 0.03, pen
@@ -62,3 +62,9 @@ def test_a_piece_that_went_fully_through_the_board_with_no_contact_is_still_flag
     w = _world_below_board()
     assert "w_N_0" not in piece_penetration(w), "setup: the piece must touch no board geom"
     assert piece_margins(w)[0][0] < 0.0, piece_margins(w)
+
+
+def test_the_true_lowest_point_of_the_tilted_disc_is_its_rim_not_the_bounding_box_corner():
+    from simtest.trace import true_lowest_z
+    w = _world(0.05)
+    assert abs(true_lowest_z(w, "w_N_0") - (-0.00005)) < 2e-6, true_lowest_z(w, "w_N_0")

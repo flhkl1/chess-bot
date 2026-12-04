@@ -18,6 +18,7 @@ class StreamTrace:
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
     hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, clock, other arm links: explicit mj_geomDistance (m), NaN when not sampled
+    pmargin_contact: list = field(default_factory=list)   # cross-check by MuJoCo's contact distances, comparison only
     pmargin_aabb: list = field(default_factory=list)   # (tick, margin_mm, piece, square) by the previous axis-aligned measure, for comparison only
     pmargin: list = field(default_factory=list)        # (tick, margin_mm, piece, square) of the WORST piece-vs-board/floor margin, sampled every `piece_every` ticks (negative: tunnelled)
     clear_who: dict = field(default_factory=dict)      # tick -> (geom1, geom2, body1, body2) of the closest pair, for samples below 2 mm
@@ -126,10 +127,9 @@ def piece_penetration(world):
     return out
 
 
-def piece_margins(world, surface_tol=0.001, floor_tol=0.0005):
-    """-> [(margin_mm, name, square|None)] sorted worst first. margin = the allowed penetration (1 mm into the board surface, 0.5 mm into the floor plane) minus the piece's actual penetration measured from
-    MuJoCo's contact distances (#261: the axis-aligned lowest point `piece_margins_aabb` overstates it for a tilted round base, by up to sqrt(2) r sin(tilt)). Negative = the piece went through the board or the floor.
-    Same thresholds as before."""
+def piece_margins_contact(world, surface_tol=0.001, floor_tol=0.0005):
+    """CROSS-CHECK only (not the verdict): -> [(margin_mm, name, square|None)] sorted worst first, the allowed penetration (1 mm into the board surface, 0.5 mm into the floor plane) minus the penetration
+    measured from MuJoCo's contact distances. Blind to a piece that is in no contact with a board/floor geom (e.g. fully through the board)."""
     L = world.L
     pens = piece_penetration(world)
     out = []
@@ -145,6 +145,69 @@ def piece_margins(world, surface_tol=0.001, floor_tol=0.0005):
             except Exception:
                 sq = None
         out.append((round(margin, 2), name, sq))
+    return sorted(out)
+
+
+def true_lowest_z(world, name):
+    """TRUE lowest world z (m) of the piece's collision geometry (#261): mesh vertices transformed by the geom pose (a mesh collides as its convex hull, whose lowest point is a vertex), the exact extreme
+    point for a box / sphere / capsule / cylinder / ellipsoid. Unlike `lowest_z` (axis-aligned box of each geom) it does not overstate a tilted round base."""
+    import mujoco
+    m, d = world.m, world.d
+    z = np.inf
+    for g in np.flatnonzero(m.geom_bodyid == world.bid[name]):
+        if m.geom_contype[g] == 0 and m.geom_conaffinity[g] == 0:
+            continue
+        R = d.geom_xmat[g].reshape(3, 3)
+        c = float(d.geom_xpos[g][2])
+        r2 = R[2]                                    # world z of a local point v: c + r2 @ v
+        t = m.geom_type[g]
+        sz = m.geom_size[g]
+        if t == mujoco.mjtGeom.mjGEOM_MESH:
+            mid = int(m.geom_dataid[g])
+            a, n = int(m.mesh_vertadr[mid]), int(m.mesh_vertnum[mid])
+            v = np.asarray(m.mesh_vert[a:a + n], float)
+            lo = float(np.min(v @ r2)) if len(v) else 0.0
+        elif t == mujoco.mjtGeom.mjGEOM_BOX:
+            lo = -float(np.abs(r2) @ sz[:3])
+        elif t == mujoco.mjtGeom.mjGEOM_SPHERE:
+            lo = -float(sz[0])
+        elif t == mujoco.mjtGeom.mjGEOM_CAPSULE:
+            lo = -float(sz[1] * abs(r2[2]) + sz[0])
+        elif t == mujoco.mjtGeom.mjGEOM_CYLINDER:
+            lo = -float(sz[1] * abs(r2[2]) + sz[0] * np.hypot(r2[0], r2[1]))
+        elif t == mujoco.mjtGeom.mjGEOM_ELLIPSOID:
+            lo = -float(np.linalg.norm(r2 * sz[:3]))
+        else:                                        # anything else: the conservative axis-aligned bound
+            cc, h = m.geom_aabb[g, :3], m.geom_aabb[g, 3:]
+            lo = float(r2 @ cc - np.abs(r2) @ h)
+        z = min(z, c + lo)
+    return z
+
+
+def piece_margins(world, surface_tol=0.001, floor_tol=0.0005):
+    """-> [(margin_mm, name, square|None)] sorted worst first. margin = the TRUE lowest point of the piece's collision geometry (`true_lowest_z`) minus its limit: the LOCAL BOARD SURFACE minus 1 mm for a piece
+    standing over the board footprint (`world.local_surface_z(xy)` when the world has one; else L.board_top), and always the floor plane (z = 0) minus 0.5 mm. Negative = the piece went through the board or
+    the floor, in contact or not (#261: the axis-aligned bound `piece_margins_aabb` overstates a tilted round base by up to sqrt(2) r sin(tilt); the contact distances `piece_margins_contact` do not see a
+    piece that is in no contact). Same thresholds as before."""
+    L = world.L
+    cx, cy = L.center
+    half = 4 * L.square
+    out = []
+    for name in world.names:
+        zl = true_lowest_z(world, name)
+        if not np.isfinite(zl):
+            continue
+        xy = world.pos(name)[:2]
+        margin = zl + floor_tol
+        sq = None
+        if abs(xy[0] - cx) < half and abs(xy[1] - cy) < half:
+            surf = world.local_surface_z(xy) if hasattr(world, "local_surface_z") else L.board_top
+            margin = min(margin, zl - (surf - surface_tol))
+            try:
+                sq = L.square_of_xy(xy)
+            except Exception:
+                sq = None
+        out.append((round(1000 * margin, 2), name, sq))
     return sorted(out)
 
 
@@ -214,6 +277,8 @@ def attach(world, skills, clear_every=3, player=None, piece_every=5):
             tr.pmargin.append((len(tr.t) - 1, worst[0], worst[1], worst[2]))
             wa = piece_margins_aabb(world)[0]
             tr.pmargin_aabb.append((len(tr.t) - 1, wa[0], wa[1], wa[2]))
+            wc = piece_margins_contact(world)[0]
+            tr.pmargin_contact.append((len(tr.t) - 1, wc[0], wc[1], wc[2]))
 
     tr.limits = world.servos[0]._joint_limits()
     world.clock.hooks.append(hook)
