@@ -18,7 +18,7 @@ def bagcard(n, t):
 def endcard(d):
     d.text((W//2, 300), "Draft: what is still open", font=F(130), fill=C.DARK, anchor="mm")
     d.rounded_rectangle((200, 460, W-200, 900), 30, fill=(253, 238, 238), outline=C.RED, width=6)
-    for i, t in enumerate(("Station positions (#345, #315): beam and rails do not depend on them.", "Wheel bench test (#229) decides option A or B.", "Arm base hold-down on the carriage (#61).", "Belt wrap on the drive pulley: 5.3 teeth in CAD, rule is 6.", "Insert pilot sizes: test on scrap first.")): d.text((W//2, 530+i*80), t, font=F(46), fill=C.RED, anchor="mm")
+    for i, t in enumerate(("Station positions (#345, #315): beam and rails do not depend on them.", "Wheel bench test (#229) decides option A or B.", "Arm base hold-down on the carriage (#61).", "Belt wrap on the drive pulley: 5.3 teeth in CAD, rule is 6.", "Insert pilot sizes: test on scrap first.")): d.text((W//2, 530+i*80), t, font=F(40), fill=C.RED, anchor="mm")
 def page_still(name, pg):
     im = Image.new("RGB", (W, H), "white"); p = Image.open(PAGES/pg).convert("RGB"); p = p.crop((0, 0, p.width, 1480)); s = 950/p.height; p = p.resize((int(p.width*s), 950), Image.LANCZOS); im.paste(p, ((W-p.width)//2, 10)); q = cards/f"{name}.png"; im.save(q); return q
 def run(cmd): r = subprocess.run(cmd, capture_output=True, text=True); assert r.returncode == 0, r.stderr[-800:]
