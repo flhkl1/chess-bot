@@ -15,7 +15,7 @@ INSERTS = [
     ("M5x10", 30, "8.0", "7.0", "4", "chain tray (6); PSU bracket (4); spares"),
     ("M6x10", 20, "10.0", "8.5", "5", "not used (spares)"),
     ("M6x15", 15, "10.0", "8.5", "5", "not used (spares)"),
-    ("M8x15", 10, "12.5", "11.0", "6", "2 of the 12 bracket inserts (the ones nearest the deck ends); 8 spare"),
+    ("M8x15", 10, "12.5", "11.0", "6", "2 of the 12 bracket inserts (x = 350 mm, both sides); 8 spare"),
     ("M8x20", 10, "12.5", "11.0", "6", "10 of the 12 bracket inserts (all of them used)"),
     ("M10x25", 6, "15.0", "13.5", "8", "not used (spares)"),
 ]

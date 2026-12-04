@@ -24,7 +24,7 @@ B1 = "Bag 1 · The 2x4 deck"
 step("1.2", B1, "Cross rails and planks", "Planks flat on 8 cross rails on edge, 2 screws at every crossing.",
      ["Planks flat, long side along the 3 m length, tight together; alternate which way the growth rings bow.", "2 pre-drilled screws (#8 x 2-1/2 in) at every crossing, from the middle rail outward.", "Rest the deck on supports under every cross rail."],
      [("th_plank", "plank, 2x4x10 ft", 14), ("th_xrail", "cross rail, 1246 mm", 8), ("screw_deck", "deck screw #8 x 2-1/2 in", 250)],
-     planks+xrails, off={k: (0, 0, 120) for k in planks}, extra=[parrow([1524, 0, 60], [1524, 0, -10], R.BLUE, 5)], cm=cam((1524, 0, -30), -38, 30, 4.0))
+     planks+xrails, cm=cam((1524, 0, -30), -38, 30, 4.0))
 step("1.3", B1, "Flat enough", "Straightedge across the planks: plane the high spots, 0.5 mm at most.",
      ["Check every 400 mm along the beam line and across the 80 mm band under the beam.", "The beam carries the straightness; the deck only has to be flat to about 0.5 mm under the brackets (shims, page 2.3).", "Wood moves with humidity: look again after a week."],
      [("straightedge", "straightedge 1.5 to 2 m", 1), ("feeler", "feeler gauges", 1), ("plane", "hand plane or sander", 1)],

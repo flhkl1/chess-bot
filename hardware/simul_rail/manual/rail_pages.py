@@ -41,18 +41,23 @@ def save(pg, pid, title, cap, parts=()):
 
 
 def table(d, x, y, cols, rows, widths, fs=26, rh=None, head=C.ORANGE):
-    rh = rh or fs*1.9
-    xs = [x]
+    """cells are wrapped with the SAME font they are drawn with (first column bold); every wrapped line is asserted to fit its cell"""
+    rh = rh or fs*1.9; xs = [x]
     for w in widths: xs.append(xs[-1]+w)
-    d.rounded_rectangle((x, y, xs[-1], y+rh), 8, fill=head)
-    for i, c in enumerate(cols): d.text((xs[i]+10, y+rh/2), c, font=F(fs), fill="white", anchor="lm")
+    hf = F(fs-4); d.rounded_rectangle((x, y, xs[-1], y+rh), 8, fill=head)
+    for i, c in enumerate(cols):
+        assert d.textlength(c, font=hf) <= widths[i]-14, f"table header too wide: {c}"
+        d.text((xs[i]+8, y+rh/2), c, font=hf, fill="white", anchor="lm")
     y += rh
     for r in rows:
-        cells = [wrap(d, str(c), F(fs-3, False), widths[i]-18) for i, c in enumerate(r)]
+        fonts = [F(fs-3, i == 0) for i in range(len(r))]
+        cells = [wrap(d, str(c), fonts[i], widths[i]-20) for i, c in enumerate(r)]
+        for i, c in enumerate(cells):
+            for ln in c: assert d.textlength(ln, font=fonts[i]) <= widths[i]-12, f"table cell overflow: {ln}"
         h = max(len(c) for c in cells)*(fs+1)+14
         d.rectangle((x, y, xs[-1], y+h), outline=(205, 205, 212), fill="white")
         for i, c in enumerate(cells):
-            for j, ln in enumerate(c): d.text((xs[i]+10, y+8+j*(fs+1)), ln, font=F(fs-3, i == 0), fill=C.DARK)
+            for j, ln in enumerate(c): d.text((xs[i]+10, y+8+j*(fs+1)), ln, font=fonts[i], fill=C.DARK)
         y += h
     return y
 
@@ -63,9 +68,9 @@ def cover():
     d.rectangle((0, 0, C.W, 190), fill=C.RED); d.text((C.W//2, 62), "DRAFT: not final, not verified on hardware", font=F(56), fill="white", anchor="mm")
     d.text((C.W//2, 134), "Open: station positions (#345, #315), wheel bench test (#229), arm base hold-down (#61)", font=F(30, False), fill="white", anchor="mm")
     d.text((70, 235), "Simul rail", font=F(100), fill=C.DARK); d.text((70, 350), "Build manual, on top of a 2x4 deck", font=F(56), fill=C.ORANGE)
-    ov = WORK/"overview.png"
+    ov = WORK/"steps"/"step_6.2.png"
     if ov.exists():
-        im, flat = C.load_rgba(str(ov)); cb = C.crop_box(im, 20); t = flat.crop(cb); s = min(1500/t.width, 700/t.height); t = t.resize((int(t.width*s), int(t.height*s)), Image.LANCZOS); pg.paste(t, ((C.W-t.width)//2, 450))
+        im, flat = C.load_rgba(str(ov)); cb = C.crop_box(im, 20); t = flat.crop(cb); s = min(1500/t.width, 700/t.height); t = t.resize((int(t.width*s), int(t.height*s)), Image.LANCZOS); pg.paste(t, ((C.W-t.width)//2, 440)); d.text((C.W//2, 1160), "deck of 2x4s, 4080 beam, two MGN15 rails, carriage, chain tray", font=F(28, False), fill=(110, 110, 120), anchor="mm")
     bags = [("0", "Parts, tools, inserts"), ("1", "The 2x4 deck"), ("2", "Beam"), ("3", "Rails"), ("4", "Carriage"), ("5", "Belt drive"), ("6", "Limits and cables"), ("7", "First power-on and test"), ("!", "STOP: hazards")]
     y = 1180
     for i, (n, tx) in enumerate(bags):
@@ -102,7 +107,7 @@ def inserts():
     pg, d = base("0.6", "Bag 0 · Parts check", "Inserts: kit and sizes")
     y = para(d, T.INSERT_ASSUMPTION, 40, 225, F(26, False), C.W-80, fill=C.RED)+8
     rows = [[a, str(b), c, e, f, g] for a, b, c, e, f, g in [(i[0], i[1], i[2], i[3], i[4], i[5]) for i in T.INSERTS]]
-    y = table(d, 30, y, ["Insert", "In kit", "O.D. mm (typ.)", "Pilot mm (typ.)", "Key mm", "Used for"], rows, [140, 100, 160, 170, 100, 870], fs=25)+10
+    y = table(d, 30, y, ["Insert", "Kit", "O.D. mm", "Pilot mm", "Key mm", "Used for (O.D. and pilot are typical values)"], rows, [150, 80, 130, 140, 120, 930], fs=25)+10
     for t in T.INSERT_NOTES: y = para(d, "• "+t, 40, y, F(23, False), C.W-80)+3
     draft_bar(d); save(pg, "0_6", "Inserts: kit and sizes", "Test every pilot size on a scrap of the same 2x4.")
 
@@ -271,7 +276,7 @@ def step_pages():
 
 
 if __name__ == "__main__":
-    cover(); depends(); bom("0_3", "0.3", "Buy", [[a, b, c, e] for a, b, c, e in [(r[0], r[1], r[2], r[3]) for r in T.BUY]], ["Item", "Qty", "Spec", "Source / note"], [560, 140, 470, 380], per_page=7)
+    cover(); depends(); bom("0_3", "0.3", "Buy", [[a, b, c, e] for a, b, c, e in [(r[0], r[1], r[2], r[3]) for r in T.BUY]], ["Item", "Qty", "Spec", "Source / note"], [540, 150, 470, 390], per_page=6)
     bom("0_4", "0.4", "Make", [[a, b, c, e] for a, b, c, e in [(r[0], r[1], r[2], r[3]) for r in T.MAKE]], ["Item", "Qty", "Spec", "How"], [560, 100, 600, 290], per_page=9)
     tools(); inserts(); lumber(); lumber_cut(); wiring_b(); stop_page(); lane_diagram(); plate_drawing(); power_pages()
     if "--steps" in sys.argv: step_pages()
