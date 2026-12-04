@@ -143,23 +143,53 @@ def run(leader, follower, mapper: LongFollowerMap, fps=30.0, seconds=None, log: 
     Live mode first checks that the follower is within START_TOL_DEG of the first command and raises otherwise (move the leader to match, or the follower would jump)."""
     log = log or ClipLog(None, echo)
     t0, n, first = clock(), 0, True
-    while seconds is None or clock() - t0 < seconds:
-        t = clock() - t0
-        cmd, events = mapper.map(leader.get_action(), t)
-        if first and not dry_run:
-            dev = start_check(leader, follower, mapper)["deviation_deg"]
-            far = {m: round(v, 1) for m, v in dev.items() if abs(v) > START_TOL_DEG}
-            if far:
-                raise RuntimeError(f"refusing to start: follower is far from the leader's first command (follower - command, deg): {far}. Put both arms in the same pose (e.g. READY) and retry.")
-        first = False
-        log.update(events, t)
-        if dry_run:
-            echo("t=%6.2f  " % t + "  ".join(f"{m[:8]} {cmd[f'{m}.pos']:+7.2f}" for m in MOTORS) + (f"   [CLIP {','.join(e.joint for e in events)}]" if events else ""))
-        else:
-            follower.send_action(cmd)
-        n += 1
-        sleep(max(0.0, 1.0 / fps - (clock() - t0 - t)))
-    return dict(frames=n, **log.summary())
+    timing = LoopTiming(fps)
+    try:
+        while seconds is None or clock() - t0 < seconds:
+            t = clock() - t0
+            _step(leader, follower, mapper, log, t, first, dry_run, echo)
+            first = False
+            n += 1
+            timing.add(clock() - t0 - t)
+            sleep(max(0.0, 1.0 / fps - (clock() - t0 - t)))
+    finally:
+        timing.total_s = clock() - t0
+        timing.frames = n
+        echo("loop timing: " + json.dumps(timing.summary()))
+    return dict(frames=n, timing=timing.summary(), **log.summary())
+
+
+class LoopTiming:
+    """Per-frame work time (leader read + map + follower write) and the achieved loop rate, so a jerky session can be told apart from a slow bus."""
+
+    def __init__(self, fps):
+        self.fps, self.work, self.total_s, self.frames = fps, [], 0.0, 0
+
+    def add(self, work_s):
+        self.work.append(work_s)
+
+    def summary(self):
+        w = sorted(self.work)
+        if not w:
+            return dict(frames=0)
+        pct = lambda q: round(1000.0 * w[min(len(w) - 1, int(q * len(w)))], 2)        # noqa: E731
+        return dict(target_hz=self.fps, achieved_hz=round(self.frames / self.total_s, 1) if self.total_s else None, work_ms_p50=pct(0.5), work_ms_p95=pct(0.95),
+                    work_ms_max=round(1000.0 * w[-1], 2), overruns=sum(1 for x in w if x > 1.0 / self.fps))
+
+
+def _step(leader, follower, mapper, log, t, first, dry_run, echo):
+    """One teleop frame: leader -> mapper -> follower (or print in dry-run)."""
+    cmd, events = mapper.map(leader.get_action(), t)
+    if first and not dry_run:
+        dev = start_check(leader, follower, mapper)["deviation_deg"]
+        far = {m: round(v, 1) for m, v in dev.items() if abs(v) > START_TOL_DEG}
+        if far:
+            raise RuntimeError(f"refusing to start: follower is far from the leader's first command (follower - command, deg): {far}. Put both arms in the same pose (e.g. READY) and retry.")
+    log.update(events, t)
+    if dry_run:
+        echo("t=%6.2f  " % t + "  ".join(f"{m[:8]} {cmd[f'{m}.pos']:+7.2f}" for m in MOTORS) + (f"   [CLIP {','.join(e.joint for e in events)}]" if events else ""))
+    else:
+        follower.send_action(cmd)
 
 
 def is_long_id(follower_id: str) -> bool:

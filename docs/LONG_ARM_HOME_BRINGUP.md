@@ -11,7 +11,7 @@ with the 12 V switch in reach. Results go in `docs/LOG.md` (dated) and on the is
 | Follower | Jack's stock follower `New`, **converted** onto the printed long links (+140 / +150 mm, PLA prototype, 70 mm spring). Same six 12 V STS3215 and the same board `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00`. |
 | Follower id | **`so101_long_follower`** (the wrappers' default; any id containing "long" counts). |
 | Leader | stock, board `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B90151704-if00`, 5 V supply; recalibrated under the id **`leader`**, the same session and middle pose as the follower. |
-| Board | the small folding board (27.25 mm squares, 2.1 mm hinge gap between ranks 4 and 5, measured on the stock rig 2026-11-21). It is re-measured from the cameras in the new rig before any board-related step. |
+| Board | the small folding board (27.25 mm squares, 2.1 mm hinge gap between ranks 4 and 5, measured on the stock rig 2026-11-21). **First sessions: the exact board, overhead/side cameras and placement of the stock short arm, unchanged** (Jack, 2026-12-03); only the arm changes. The board model is still re-measured in the long arm's base frame before any board-related step. |
 | Software | worktree `~/Desktop/chess/chess-bot-long-arm`, branch `jack/long-arm-bringup` (from main e4d0d692); `.venv` there is a symlink to `../chess-bot/.venv-rocm` (LeRobot 0.6.1). `source setup/env.sh` in it sets `HF_LEROBOT_CALIBRATION` to this worktree's `calib/lerobot/`, so the new calibration files land in the branch. |
 | Backups | every calibration file that existed before today (LeRobot cache and the four checkouts' `calib/lerobot/`): `~/Desktop/chess/backups/lerobot-calibration-20261203/` (13 files, `SHA256SUMS`). |
 
