@@ -95,7 +95,7 @@ step("5.1", B5, "Motor and drive pulley", "Printed mount on the plate edge, moto
      [("motor", "NEMA17 17HS19-2004S1", 1), ("mount", "motor mount (printed)", 1), ("pulley", "GT2 20T pulley", 1)],
      cb+["motor_mount", "motor", "motor_shaft_pulley"], off={"motor_mount": (0, 0, 60), "motor": (0, 0, 110), "motor_shaft_pulley": (0, 0, -25)}, cm=cam((CXR-128, -47, 80), -40, 28, 0.6))
 step("5.2", B5, "Two idlers", "Idler brackets under the plate edge, one on each side of the drive pulley.",
-     ["Printed idler bracket under the plate edge: 2 x M4 with nylon-lock nuts (drill through the part); idler pulley on an M5x30 bolt.", "Idler A and B on either side of the drive pulley give the belt an S-bend: at least 6 belt teeth must wrap the drive pulley.", "Print 2 brackets; there is a spare in the BOM."],
+     ["Printed idler bracket under the plate edge: 2 x M4 with nylon-lock nuts (drill through the part); idler pulley on an M5x30 bolt.", "Idler A and B on either side of the drive pulley give the belt an S-bend: 6 belt teeth should wrap the drive pulley (the CAD spacing gives 5.3, see page 5.4).", "Print 2 brackets; there is a spare in the BOM."],
      [("idler", "idler bracket + pulley", 2), ("bolt5", "M5x30 + nut", 2)],
      cb+["motor_mount", "motor", "motor_shaft_pulley", "idler_bracket_A", "idler_bracket_B", "idler_pulley_A", "idler_pulley_B"], off={"idler_bracket_A": (0, -55, -25), "idler_bracket_B": (0, -55, -25), "idler_pulley_A": (0, -55, -25), "idler_pulley_B": (0, -55, -25)}, cm=cam((CXR-125, -47, 45), -42, 22, 0.55))
 step("5.3", B5, "Belt posts and clamps", "A post in the side slot at each beam end, a clamp on the post.",
@@ -103,7 +103,7 @@ step("5.3", B5, "Belt posts and clamps", "A post in the side slot at each beam e
      [("th_angle", "angle post 60 mm", 2), ("belt_clamp", "belt clamp (printed)", 2)],
      ["beam_A", "beam_B", "belt_post_L", "belt_post_R", "belt_clamp_L", "belt_clamp_R"], off={"belt_post_L": (0, 0, 40), "belt_clamp_L": (0, 0, 90), "belt_post_R": (0, 0, 40), "belt_clamp_R": (0, 0, 90)}, cm=cam((320, -47, 40), -42, 28, 0.55))
 step("5.4", B5, "Belt route", "Left clamp, idler A, drive pulley, idler B, right clamp.",
-     ["Schematic: the belt is drawn straight; it bends round the idlers and the drive pulley.", "At least 6 teeth on the drive pulley: count them.", "Leave 100 mm of belt spare at the clamps: tension and cut last (page 5.5)."],
+     ["Schematic: the belt is drawn straight; it bends round the idlers and the drive pulley.", "Wrap on the drive pulley: the CAD spacing gives 95 deg = 5.3 teeth, below the 6-tooth rule (108 deg). OPEN: idlers 15 mm off the pulley line gives 110 deg; check before printing the idler brackets.", "Leave 100 mm of belt spare at the clamps: tension and cut last (page 5.5)."],
      [("th_belt", "GT2 belt 6 mm, 2.8 m", 1)],
      cb+["motor_mount", "motor", "motor_shaft_pulley", "idler_bracket_A", "idler_bracket_B", "idler_pulley_A", "idler_pulley_B", "belt", "belt_post_L", "belt_post_R", "belt_clamp_L", "belt_clamp_R"], cm=cam((CXR-60, -30, 50), -90, 62, 1.1))
 
@@ -111,7 +111,7 @@ B6 = "Bag 6 · Limits and cables"
 step("6.1", B6, "End switches and flags", "A switch at each end in the side slot, a flag tab on the plate.",
      ["KW12-3 in its printed seat, seat in the side slot (M5 T-nut), roller toward the carriage, wired normally-closed.", "Aluminium tab as the flag on the plate edge: the roller trips about 5 mm before the bump stop; soft limits in Marlin 20 mm inside.", "Rubber bump stop 10 mm beyond the switch."],
      [("switch", "KW12-3 switch", 2), ("flag", "endstop seat (printed) + flag tab", 2), ("bump", "rubber bump stop", 2)],
-     cb+["switch_R", "flag_R", "bump_R", "belt_post_R"], off={"switch_R": (0, -45, 0), "flag_R": (0, -25, 0), "bump_R": (30, 0, 0)}, cm=cam((2700, -30, 35), -42, 28, 0.7))
+     cb+["switch_R", "flag_R", "bump_R", "belt_post_R"], off=dict({k: (480, 0, 0) for k in blocks+["plate", "plate_screws", "flag_R"]}, switch_R=(0, -45, 0), bump_R=(30, 0, 0)), cm=cam((2640, -30, 40), -42, 28, 0.62))
 step("6.2", B6, "Chain tray on top", "A flat bar on 6 inserts beside the beam, the chain lies flat on it.",
      ["Tray: flat bar 40 x 3 mm on 6 M5 inserts at y = 44 to 74 mm (+y side). The chain lies flat on it, bend radius R28.", "Fixed end at the deck centre (x = 1524 mm); moving end bracket on the plate side with M4.", "The lane needs the boards' near edge at least 75 mm from the beam line (100 mm pan-axis distance: OK; 80 mm: no)."],
      [("th_angle", "flat bar tray 1250 mm", 1), ("th_chain", "drag chain 15 x 30 mm", 2), ("insert5", "M5 inserts", 6)],

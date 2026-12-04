@@ -30,8 +30,8 @@ def page(out, module, num, title, main, parts, caption, cam=None, labels=(), siz
         big = Image.new("RGB", (im.width+1600, im.height+1600), "white"); big.paste(flat, (800, 800)); off = 800; flat = big
         cb = (int(cx-hw_+off), int(cy-hh+off), int(cx+hw_+off), int(cy+hh+off))
     else: cb = crop_box(im)
-    sub = flat.crop(cb); s = min(sizes[0]/sub.width, sizes[1]/sub.height); sub = sub.resize((int(sub.width*s), int(sub.height*s)), Image.LANCZOS)
-    x0 = (W-sub.width)//2; y0 = 215+(1000-sub.height)//2; pg.paste(sub, (x0, y0))
+    sub = flat.crop(cb); s = min(sizes[0]/sub.width, (sizes[1]-30)/sub.height); sub = sub.resize((int(sub.width*s), int(sub.height*s)), Image.LANCZOS)
+    x0 = (W-sub.width)//2; y0 = 215+(sizes[1]-sub.height)//2; pg.paste(sub, (x0, y0))
     def to_page(p):
         px, py = project(p, cam, im.width); return (x0+(px+off-cb[0])*s, y0+(py+off-cb[1])*s)
     _REGS.clear(); notes = []
