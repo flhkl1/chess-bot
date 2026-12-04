@@ -56,5 +56,12 @@
  "board_model": "calib/board_model_long.json",
  "stall_guard_mm": 40.0,
  "pace_mm": 0.0,
- "cross_track_mm": 30.0
+ "cross_track_mm": 40.0,
+ "joint_speed_dps": [
+  12.0,
+  12.0,
+  12.0,
+  25.0,
+  40.0
+ ]
 }
