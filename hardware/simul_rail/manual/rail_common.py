@@ -2,7 +2,8 @@
 import json, pathlib, math
 import numpy as np
 import hw
-WORK = pathlib.Path.home()/".cache/claude-scratch/railman/work"
+import os
+WORK = pathlib.Path(os.environ.get("RAIL_WORK", str(pathlib.Path.home()/".cache/claude-scratch/railman/work")))
 P = json.load(open(WORK/"parts.json")); PARTS = P["parts"]; C = P["consts"]
 BLUE = (0.1, 0.4, 0.95); RED = (0.85, 0.15, 0.15); DARKC = (0.13, 0.13, 0.15); STEEL = (0.55, 0.60, 0.66); LIGHT = (0.85, 0.86, 0.9); ORANGE = (1.0, 0.45, 0.05)
 def group(*g): return [k for k, v in PARTS.items() if v["group"] in g]

@@ -1,0 +1,254 @@
+"""PNG pages of the OPTION A (V-wheel) manual.  RAIL_WORK=<workA> python wheel_pages.py <out dir> [--steps]
+Reuses the helpers of rail_pages.py (table, para, base, text_page, bom, inserts, lumber, ...) with the option A text (wheel_content.py)."""
+import json, sys, pathlib, math
+import compose as C
+import rail_pages as RP
+import wheel_content as W
+import rail_content as TB
+import rail_common as R
+from PIL import Image, ImageDraw
+RP.T = W; RP.WORK = R.WORK; F = C.font; pages = RP.pages; base, para, card, draft_bar, save, table, text_page = RP.base, RP.para, RP.card, RP.draft_bar, RP.save, RP.table, RP.text_page
+M = W.M
+
+
+def cover():
+    pg = Image.new("RGB", (C.W, C.H), "white"); d = ImageDraw.Draw(pg)
+    d.rectangle((0, 0, C.W, 190), fill=C.RED); d.text((C.W//2, 62), "DRAFT: not final, not verified on hardware", font=F(56), fill="white", anchor="mm")
+    d.text((C.W//2, 134), "Open: wheel bench test (#229), station positions (#345, #315), chain-side board edge, arm base hold-down (#61)", font=F(28, False), fill="white", anchor="mm")
+    d.text((70, 235), "Simul rail", font=F(100), fill=C.DARK); d.text((70, 350), "Option A: V-wheels on two 2040 beams, on top of a 2x4 deck", font=F(50), fill=C.ORANGE)
+    ov = R.WORK/"steps"/"step_6.3.png"
+    if ov.exists():
+        im, flat = C.load_rgba(str(ov)); cb = C.crop_box(im, 20); t = flat.crop(cb); s = min(1500/t.width, 640/t.height); t = t.resize((int(t.width*s), int(t.height*s)), Image.LANCZOS); pg.paste(t, ((C.W-t.width)//2, 440))
+        d.text((C.W//2, 1130), "deck of 2x4s, two V-slot beams, 18-wheel carriage on a belt, chain tray", font=F(28, False), fill=(110, 110, 120), anchor="mm")
+    bags = [("0", "Parts, tools, bench test"), ("1", "The 2x4 deck"), ("2", "The two beams"), ("3", "Plate and wheels"), ("4", "Carriage on the beams"), ("5", "Belt drive (STS3215)"), ("6", "Hard stops and cables"), ("7", "Power-on, homing, tests"), ("!", "STOP: hazards"), ("B", "Appendix: option B (MGN15H)")]
+    for i, (n, tx) in enumerate(bags):
+        x = 70+(i % 3)*500; yy = 1180+(i//3)*70
+        d.ellipse((x, yy, x+54, yy+54), fill=C.RED if n == "!" else C.ORANGE); d.text((x+27, yy+27), n, font=F(30), fill="white", anchor="mm"); d.text((x+70, yy+27), tx, font=F(27), fill=C.DARK, anchor="lm")
+    d.text((C.W//2, 1500), "Everything goes ON TOP of the deck: no slot through it, no work under it.", font=F(34, False), fill=(90, 90, 100), anchor="mm"); save(pg, "cover", "Simul rail option A build manual (draft)", "Draft.")
+
+
+def stiffness():
+    pg, d = base("0.2", "Bag 0 · Read first", "Is it stiff enough? The numbers")
+    y = 225
+    for t in ("Need: roll stiffness K of at least 7,500 N.m/rad (about 1 mm of tip stability for a 15 N.m swing; docs/SIMUL_RAIL.md 3f). K = N x k x Lc^2: N wheels, k = stiffness of ONE wheel's whole load path (contact + V-slot wall + M5 axle) in the roll direction, Lc = 50 mm (contact on the beam's inner face).",
+              "k is NOT known. The doc assumes 0.03 to 0.2 N/um. Rough estimates: Hertz contact of a POM wheel on aluminium about 3 N/um at 50 N preload; the M5 axle 26 mm from the plate only 0.69 N/um sideways; the V-slot wall unknown. So the real k is probably 0.2 to 0.6 and the bench test (page 0.7) measures it.",
+              "Why the pinch layout counts ALL wheels: each wheel is pressed sideways by its eccentric into the 45 degree groove of the beam's inner face; preload keeps all wheels engaged on both beams, so every wheel adds (the doc's rows count only the compressed side: shown in the last row)."):
+        y = para(d, "• "+t, 40, y, F(25, False), C.W-80)+6
+    rows = []
+    for r in M.table((0.03, 0.1, 0.2, 0.5)): rows.append([r["name"].split("  <-")[0], str(r["N"]), *[f"{k:,}" for k in r["K"]], f"{r['kmin']}"])
+    rows.append(["doc convention, chosen layout (9 wheels, lever 50)", "9", *[f"{round(M.K_doc(9, k, 0.05)):,}" for k in (0.03, 0.1, 0.2, 0.5)], f"{M.TARGET/(9*1e6*0.0025):.3f}"])
+    y = table(d, 30, y+4, ["Layout", "N", "K at 0.03", "0.1", "0.2", "0.5", "k needed (N/um)"], rows, [610, 70, 190, 160, 160, 160, 190], fs=24)+10
+    for t in ("CHOSEN: 9 wheels per beam, beams 120 mm apart (L = 60), plate 300 x 140: needs k of at least 0.17 N/um (0.22 with 30 percent margin). At k = 0.2: K = 9,000, tip shift 0.8 mm per 15 N.m swing. If the measured k is under 0.17 the wheels cannot meet the target: use MGN15H rails in the same beams (about +$240, appendix B).",
+              "Levers used, cheapest first: more wheels (6 to 9 per beam: x1.5, about $20), beams 120 apart instead of 90 (x1.8 on the lever), eccentric preload (keeps both beams engaged), stiff axles (M5 8.8 bolts, short standoff). Not possible: a wider plate (boards), 12 wheels per beam (base lugs).",
+              "Lift-off (the doc's second failure): weight alone holds up to 2.2 N.m. 9 wheels per beam at 30 N sideways preload hold 15.7 N.m (the 15 N.m swing); the 29 N.m stall needs 60 N per wheel. Rolling friction at 60 N: about 11 N of the 51 N the servo gives continuously."):
+        y = para(d, "• "+t, 40, y, F(25, False), C.W-80, fill=C.RED if t.startswith("CHOSEN") else C.DARK)+6
+    draft_bar(d); save(pg, "0_2", "Is it stiff enough? The numbers", "K = N x k x Lc^2; the layout needs k of at least 0.17 N/um; measure it first.")
+
+
+def bench():
+    pg, d = base("0.7", "Bag 0 · Do this BEFORE buying the full set", "Bench test: 4 wheels on two short pieces")
+    sc = 2.4; ox, oy = 60, 300
+    d.rectangle((ox, oy, ox+380*sc, oy+20*sc), fill=(205, 210, 220), outline=C.DARK, width=3); d.rectangle((ox, oy+120*sc, ox+380*sc, oy+140*sc), fill=(205, 210, 220), outline=C.DARK, width=3)
+    d.rectangle((ox+110*sc, oy+8*sc, ox+270*sc, oy+132*sc), fill=(235, 236, 240), outline=C.DARK, width=3)
+    for dx in (140, 240):
+        for yy in (28, 112): d.ellipse((ox+dx*sc-12*sc, oy+yy*sc-12*sc, ox+dx*sc+12*sc, oy+yy*sc+12*sc), fill=C.DARK)
+    d.line((ox+190*sc, oy+70*sc, ox+190*sc, oy+150*sc), fill=C.ORANGE, width=12); d.text((ox+190*sc+24, oy+156*sc), "stick, 0.5 m across the plate (along y), 0.30 kg at the tip", font=F(24), fill=C.ORANGE, anchor="lm")
+    d.text((ox+190*sc, oy-24), "two 380 mm offcuts 100 mm apart, clamped; plate 160 x 140, 4 wheels", font=F(26), fill=C.DARK, anchor="mm")
+    y = 700
+    for t in ("MINIMUM PURCHASE FIRST (about $35): one 10-pack of 24 mm V-wheels, one pack of eccentric spacers, 4 x M5x60 bolts with standoffs and nuts, two pieces of 2040 V-slot (the two 380 mm offcuts of the beam order, or buy 1 bar and cut it).",
+              "Build: plate from 12 mm plywood 160 x 140, 4 wheel holes at x = 140 and 240 mm (52 mm apart), y = +-38 mm from the centre; same stack as page 3.2. Preload as page 4.2 (firm finger pinch, about 30 N).",
+              "Test: lay a 0.5 m stick across the plate, perpendicular to the beams, hang 0.30 kg at the tip (M = 1.47 N.m about the beam axis). Dial indicator on the stick 0.5 m from the plate centre: read the shift with and without the weight; repeat 3 times.",
+              "Per-wheel stiffness: k = M / (theta x 4 x Lc^2), theta = shift / 0.5 m, Lc = 0.05 m. Full layout: K = 18 x k x Lc^2 = 4.5 x (K of the 4-wheel rig)."):
+        y = para(d, "• "+t, 60, y, F(24, False), C.W-120)+5
+    rows = [["0.33 mm or less", "k 0.22 or more", "K at least 9,900", "PASS: buy the full set, build option A"], ["0.33 to 0.43 mm", "k 0.17 to 0.22", "7,500 to 9,900", "MARGINAL: more preload (60 N), retest; shorter standoff; else MGN15H"], ["more than 0.43 mm", "k under 0.17", "under 7,500", "FAIL: wheels cannot meet the target: MGN15H rails in the same beams (+$240)"]]
+    y = table(d, 30, y+10, ["Tip shift (0.30 kg)", "per wheel", "full layout", "decision"], rows, [260, 220, 260, 800], fs=25)+10
+    for t in ("Also write down: any wheel that lets a sheet of paper slide under the plate edge when you lift one side by hand (lift-off), and whether the plate returns to the same dial reading after the weight is taken off (play).", "Send the three shifts, the lift-off note and a photo to #229."):
+        y = para(d, "• "+t, 60, y, F(25, False), C.W-120)+6
+    draft_bar(d); save(pg, "0_7", "Bench test: 4 wheels on two short pieces", "Tip shift 0.33 mm or less at 1.47 N.m: go.")
+
+
+def cost():
+    pg, d = base("0.8", "Bag 0 · Read first", "What it costs (estimates)")
+    tot = W.cost_rows(); rows = [["A. V-wheels on 2040 beams (this manual): parts without deck", f"about ${tot}", "beams 70, wheels and axles 57, brackets/T-nuts/plates 38, plate 20, servo + pulley + belt 51, chain, tray, stops, cables 65"],
+                                  ["Deck: 18 x 2x4x10 ft + screws + shims", f"about ${W.DECK_COST}", "same for both options"],
+                                  ["TOTAL option A", f"about ${tot+W.DECK_COST}", "was estimated at about $260 + $110 before this design (more wheels, wider beams, chain on top, longer cable)"],
+                                  ["B. MGN15H rails + NEMA17 (appendix B)", "about $600 + $110", "4 rail kits 280, 4080 beam 70, drive and electronics 128, chain 24, plate and hardware 100"],
+                                  ["Fallback if the bench test fails: A's beams + MGN15H rails", "about +$240", "rails in the top slots of the two beams (blocks 25 x 25 pattern at y = +-60), same plate re-drilled"]]
+    y = table(d, 30, 240, ["Item", "Estimate", "Where it goes"], rows, [620, 230, 690], fs=26)+20
+    for t in ("ALL prices are estimates from docs/SIMUL_RAIL.md 3g and typical US prices; Amazon prices could not be read; nothing is ordered.", "Not counted: tools you own, the arm's 12 V supply and bus board (the carriage servo shares them), 3 g of PLA.", "Bench test first: about $35 of the above (page 0.7); if it fails, only that is lost."):
+        y = para(d, "• "+t, 40, y, F(28, False), C.W-80)+8
+    draft_bar(d); save(pg, "0_8", "What it costs (estimates)", "A about $305 + $110 deck; B about $600 + $110.")
+
+
+def plate_drawing():
+    pg, d = base("3.1", "Bag 3 · Carriage plate", "Make the carriage plate")
+    sc = 4.4; cx0, cy0 = 60+150*sc, 520
+    def P(x, y): return (cx0+x*sc, cy0-y*sc)
+    d.rectangle((P(-150, 70)[0], P(-150, 70)[1], P(150, -70)[0], P(150, -70)[1]), fill=(225, 228, 236), outline=C.DARK, width=5)
+    for dx in C_WDX:
+        for sg in (-1, 1): px, py = P(dx, sg*38); d.ellipse((px-7, py-7, px+7, py+7), fill="white", outline=C.RED, width=3)
+    for lx, ly in ((119.2, 35.0), (119.2, -35.0), (17.2, 40.0), (17.2, -40.0)): px, py = P(lx, ly); d.ellipse((px-8, py-8, px+8, py+8), fill="white", outline=C.BLUE, width=4)
+    px, py = P(-110, -5); d.ellipse((px-14, py-14, px+14, py+14), fill="white", outline=C.ORANGE, width=4)
+    for dx in (-128, -92):
+        for dy in (3, -13): px2, py2 = P(dx, dy); d.ellipse((px2-4, py2-4, px2+4, py2+4), fill="white", outline=C.ORANGE, width=3)
+    px, py = P(48, 0); d.line((px-14, py, px+14, py), fill=C.DARK, width=3); d.line((px, py-14, px, py+14), fill=C.DARK, width=3); d.text((px+16, py-24), "pan axis (x = 48)", font=F(22), fill=C.DARK)
+    d.text((P(0, -82)[0], P(0, -82)[1]), "300 x 140 x 6 mm, 6061: top view, +x to the right, +y up", font=F(26), fill=C.DARK, anchor="mm")
+    d.text((60, 915), "red: 18 x 5.5 mm wheel bolts at y = +-38, x = -132, -106, -80, -54, -28, -2, 34, 60, 86 (pitch 26 = wheel 24 + 2)", font=F(23), fill=C.RED, anchor="lm")
+    d.text((60, 945), "blue: 4 x M5 5.5 mm for the arm base (provisional #61: drill LAST), 17 mm from the nearest wheel hole", font=F(24), fill=C.BLUE, anchor="lm")
+    d.text((60, 975), "orange: servo boss 10 mm at (-110, -5) and 4 x M3 for the cradle (placeholder: check the cradle)", font=F(24), fill=C.ORANGE, anchor="lm")
+    y = 1010
+    for t in ("Aluminium route (recommended): 6061 6 mm from a 12 x 12 in plate (300 mm fits with 5 mm to spare): saw to 300 x 140, deburr, print this view at 100 percent as the template, centre-punch, drill 3 mm pilots then 5.5 mm; sandwich with a plywood scrap to stop breakout. Wheel holes first, base lugs last.",
+              "Plywood route (cheap test plate, bench test): 12 mm birch plywood, same holes. It is stiffer sideways than it looks only if the grain runs along x.", "The plate does not fit the X1C or MK3S+ bed (300 mm): no printed plate (hardware/simul_rail/stl/carriage_plate_wheel.stl is a REFERENCE for drilling).",
+              "Wheel bolt holes stay 17 mm from the lug holes (checked in tools/build_rail_parts.py, parts_check.json)."):
+        y = para(d, "• "+t, 40, y, F(25, False), C.W-80)+6
+    draft_bar(d); save(pg, "3_1", "Make the carriage plate", "Cut, deburr, drill 18 + 4 + 5 holes.")
+
+
+def servo_note():
+    text_page("5_0", "5.0", "Bag 5 · Belt drive (STS3215)", "Printed servo mount and pulley hub", [
+        "NEW parts, drawn in hardware/simul_rail/tools/build_rail_parts.py: servo_cradle (60 x 38 x 21 mm: pocket 45.8 x 25.2 x 16 for the STS3215 body, 4 zip-tie slots, 4 x M3 flange holes) and pulley_hub (disc 22 x 4 with 4 x M3 on a 16 mm circle, stub 8.0 x 22 with a 0.6 mm D-flat for the pulley's grub screw). Both fit the X1C and MK3S+ beds (parts_check.json: watertight).",
+        "PLACEHOLDERS (not measured): the servo's output boss is NOT at the pocket centre on the real STS3215 (the shaft sits near one end of the 45.4 mm side) and the horn's hole pattern is a guess. The body size (45.4 x 24.8 mm) is from the repo's SO-101 STL. Measure the real servo and horn with calipers, edit the two numbers in build_rail_parts.py and re-run before printing.",
+        "Print: PLA, 4 perimeters, 40 percent infill for the cradle; 100 percent infill for the hub, stub standing up (layer lines across the bending load): the stub carries about 1 N.m (belt 50 N at r 19 mm, 20 mm of lever): stress about 20 MPa. If it creeps or cracks, press an 8 mm steel rod into the hub instead.",
+        "Torque and speed (docs/SIMUL_RAIL.md 3g): 60 teeth x 2 mm = 120 mm per turn, 0.029 mm per encoder count, 51 N continuous / 154 N peak at the belt, 90 mm/s no load (60 to 70 loaded): a 0.5 m hop takes 6 to 8 s.",
+        "Structural check of the two printed parts (cradle screws, hub stub): not done. Ask the structural agent if you want one."], "Measure the servo and horn before you print the cradle and hub.", fs=26)
+
+
+def belt_page():
+    pg, d = base("5.4", "Bag 5 · Belt drive (STS3215)", "Belt route and wrap")
+    sc = 14.0; cx, cy = 800, 770
+    def P(x, y): return (cx+x*sc, cy-y*sc)
+    rp, ri = 19.1, 8.0; Pc = (0.0, 0.0); B = (-32.0, 14.0); A = (32.0, 14.0)
+    def tang(c1, r1, c2, r2):          # internal tangent point angles (c1 ccw..) via the standard formula
+        dx, dy = c2[0]-c1[0], c2[1]-c1[1]; dd = math.hypot(dx, dy); phi = math.atan2(dy, dx); a = math.acos((r1+r2)/dd); return phi+a, phi-a
+    # belt over B (cw), under P (ccw), over A (cw): left run at y = 22
+    tB = tang(B, ri, Pc, rp)[1]            # on B, leaving toward P (lower side)
+    aB = tB if tB > -math.pi else tB
+    th_B = math.atan2(Pc[1]-B[1], Pc[0]-B[0])+math.acos((ri+rp)/math.hypot(B[0], B[1]-0))*0   # fallback
+    dd = math.hypot(B[0]-Pc[0], B[1]-Pc[1]); phi = math.atan2(Pc[1]-B[1], Pc[0]-B[0]); al = math.acos((ri+rp)/dd)
+    tB_ang = phi+al; tP_in = tB_ang+math.pi          # tangent points: on B at tB_ang, on P at tB_ang+pi
+    dd2 = math.hypot(A[0]-Pc[0], A[1]-Pc[1]); phi2 = math.atan2(A[1]-Pc[1], A[0]-Pc[0]); al2 = math.acos((rp+ri)/dd2); tP_out = phi2-al2; tA_ang = tP_out+math.pi
+    wrapP = (tP_out-tP_in) % (2*math.pi); teeth = math.degrees(wrapP)/6.0
+    def arc(c, r, a0, a1, n=80): return [P(c[0]+r*math.cos(a0+(a1-a0)*i/n), c[1]+r*math.sin(a0+(a1-a0)*i/n)) for i in range(n+1)]
+    for c, r, col in ((B, ri, (150, 155, 165)), (A, ri, (150, 155, 165)), (Pc, rp, (200, 205, 215))):
+        x, y = P(*c); d.ellipse((x-r*sc, y-r*sc, x+r*sc, y+r*sc), fill=col, outline=C.DARK, width=4)
+    pathpts = [P(-50, 22)] + arc(B, ri, math.pi/2, tB_ang) + arc(Pc, rp, tP_in, tP_out+ (2*math.pi if tP_out < tP_in else 0)) + arc(A, ri, tA_ang if tA_ang > 0 else tA_ang+2*math.pi, math.pi/2) + [P(50, 22)]
+    d.line(pathpts, fill=(30, 70, 160), width=14, joint="curve")
+    x0, y0 = P(*Pc)
+    for k in range(60):
+        ang = math.radians(6*k+3); deg = math.degrees(ang) % 360; lo = math.degrees(tP_in) % 360; hi = math.degrees(tP_out) % 360
+        on = (lo <= deg <= hi) if lo <= hi else (deg >= lo or deg <= hi); col = C.ORANGE if on else C.DARK
+        d.line((x0+(rp*sc-10)*math.cos(ang), y0-(rp*sc-10)*math.sin(ang), x0+(rp*sc+10)*math.cos(ang), y0-(rp*sc+10)*math.sin(ang)), fill=col, width=5)
+    d.text((x0, y0+rp*sc+55), "drive pulley, 60 teeth", font=F(34), fill=C.DARK, anchor="mm"); d.text(P(-32, 14-ri-3), "idler B", font=F(32), fill=C.DARK, anchor="mm"); d.text(P(32, 14-ri-3), "idler A", font=F(32), fill=C.DARK, anchor="mm")
+    para(d, f"Plan view, belt flat. The belt weaves over idler B, under the 60T pulley, over idler A (S-bend). Wrap on the pulley: {math.degrees(wrapP):.0f} degrees = {teeth:.0f} teeth (rule: at least 6).", 40, 225, F(26), C.W-80)
+    para(d, "Idlers 32 mm either side of the pulley and 14 mm toward +y; belt line y = +17 mm in the corridor between the wheels (wheels at |y| from 26 mm).", 40, 300, F(24, False), C.W-80)
+    y = 1180
+    for t in ("Left clamp, idler B, pulley, idler A, right clamp (page 5.3). The belt is one piece, anchored at both beam ends: the servo pulls the carriage along it.", "Belt level z = 36 mm (clamps hang under the anchor bars); the plate underside is at 56, the beam tops at 40.", "Tension and cut LAST (page 5.5): leave 100 mm of tail at each clamp."):
+        y = para(d, "• "+t, 40, y, F(27, False), C.W-80)+8
+    draft_bar(d); save(pg, "5_4", "Belt route and wrap", f"Wrap {math.degrees(wrapP):.0f} degrees, {teeth:.0f} teeth on the 60T pulley.")
+    return math.degrees(wrapP), teeth
+
+
+def lane():
+    pg, d = base("6.2a", "Bag 6 · Cables on top", "Chain lane: boards move out")
+    sc = 4.6; x0 = C.W/2-60; zb = 930
+    X = lambda y: x0+y*sc; Z = lambda z: zb-z*sc
+    d.rectangle((40, zb, C.W-40, zb+30), fill=(220, 190, 140))
+    for sg in (-1, 1):
+        d.rectangle((X(sg*60-10), Z(40), X(sg*60+10), Z(0)), fill=(200, 205, 215), outline=C.DARK, width=3)
+        d.rectangle((X(sg*38-12), Z(35), X(sg*38+12), Z(25)), fill=C.DARK)
+    d.text((X(-60), Z(20)), "beam", font=F(24), fill=C.DARK, anchor="mm"); d.rectangle((X(-70), Z(62), X(70), Z(56)), fill=(190, 195, 205), outline=C.DARK, width=3); d.text((X(0), Z(67)), "carriage plate 140 mm", font=F(24), fill=C.DARK, anchor="mm")
+    d.rectangle((X(-30), Z(100), X(30), Z(62)), fill=(60, 60, 66)); d.text((X(0), Z(80)), "arm base", font=F(24), fill="white", anchor="mm")
+    d.rectangle((X(74), Z(17.5), X(104), Z(2.5)), fill=C.ORANGE, outline=C.DARK, width=3); d.text((X(89), Z(10)), "chain", font=F(22), fill="white", anchor="mm"); d.rectangle((X(74), Z(71), X(104), Z(56)), fill=C.ORANGE, outline=C.DARK, width=3)
+    d.arc((X(74)-60, Z(71), X(74)+60, Z(17.5)), 90, 270, fill=C.ORANGE, width=14)
+    for edge, lab_, col, dz in ((75, "75 mm: the plate fits (both sides)", (30, 120, 60), 120), (112, "112 mm: plate + chain lane (+y side)", C.RED, 140)):
+        d.line((X(edge), Z(0), X(edge), Z(dz-6)), fill=col, width=5); d.text((X(edge)-12, Z(dz)), lab_, font=F(26), fill=col, anchor="rm")
+    y = 990
+    for t in ("The wheels clamp the carriage between the beams and the plate is 140 mm wide: every board's near edge must be at least 75 mm from the beam line. A plate this wide cannot go closer.",
+              "The chain lies FLAT beside the +y beam (30 wide x 15 high, bend R28, bend plane vertical): lane y = 74 to 109 mm on a tray over the bracket feet. The near edge of the +y boards must then be at least 112 mm from the beam line.",
+              "That is a station change (#345) or a different cable route: nothing may go under the table. Options: (1) boards on the chain side 112 mm out; (2) a loose cable loop on the deck behind the carriage (can snag; both-sides travel); (3) no chain, cables on a long boom. Not decided: the pages draw (1).",
+              "Chain top 71 mm is 9 mm under the arm's shoulder-bracket sweep; not checked in the sim. The plate top stays at 62 mm as in option B, so the arm base height is unchanged."):
+        y = para(d, "• "+t, 40, y, F(26, False), C.W-80)+8
+    draft_bar(d); save(pg, "6_2a", "Chain lane: boards move out", "Plate 140: 75 mm; plate + chain lane: 112 mm.")
+
+
+def wiring():
+    pg, d = base("6.4", "Bag 6 · Hard stops and cables", "Wiring on the arm's servo bus")
+    boxes = {"12 V supply (the arm's)": (60, 300, 400, 120), "bus board (USB, the arm's)": (60, 520, 400, 160), "carriage servo ID 7": (700, 520, 380, 120), "arm servo 1": (1150, 520, 360, 120), "arm servos 2 to 6": (1150, 700, 360, 120), "PC (USB)": (60, 780, 400, 100)}
+    for k, (x, y, w, h) in boxes.items(): d.rounded_rectangle((x, y, x+w, y+h), 16, fill=C.GREY, outline=C.DARK, width=4); d.text((x+w/2, y+h/2), k, font=F(27), fill=C.DARK, anchor="mm")
+    d.line((260, 420, 260, 520), fill=C.RED, width=8); d.line((460, 600, 700, 580), fill=C.BLUE, width=8); d.line((1080, 580, 1150, 580), fill=C.BLUE, width=8); d.line((1330, 640, 1330, 700), fill=C.BLUE, width=8); d.line((260, 780, 260, 680), fill=C.DARK, width=6)
+    d.text((580, 720), "bus cable + 12 V pair, through the chain (3.5 m)", font=F(24), fill=C.BLUE, anchor="mm"); d.line((580, 700, 580, 600), fill=C.BLUE, width=3)
+    y = 930
+    for t in ("The Feetech bus is a daisy chain: bus board, then the NEW 3.5 m extension through the cable chain, then the carriage servo (ID 7), then the arm's servo 1 and the rest: the arm's own bus cable is moved to the carriage servo's second connector.",
+              "12 V: run a SEPARATE 18 AWG pair from the supply to the carriage servo (the bus cable's thin wires would drop about 0.9 V at the 2.7 A stall over 3 m each way). 12 V supply headroom for a 7th servo (about 1 A continuous, 2.7 A stall) is an OPEN item: check the supply rating before the first power-on.",
+              "Servo ID 7 is set with the servo alone on the bus BEFORE it goes on the plate (page 7.1). The driver is src/robot/carriage_driver.py (CarriageConfig servo_id 7, mm_per_turn 120, direction +1 = toward +x; set stroke_mm = 2290 for this 2.62 m beam, page 7.2).",
+              "Never power the bus with the arm's 12 V cable pulled loose from the chain strain relief; the connectors are friction-fit: add a zip-tie loop at the servo."):
+        y = para(d, "• "+t, 40, y, F(26, False), C.W-80)+8
+    draft_bar(d); save(pg, "6_4", "Wiring on the arm's servo bus", "Bus board, chain, servo 7, arm servo 1: proposed, not wired.")
+
+
+def stop_page():
+    pg, d = base("STOP", "Read before the first power-on", "Hazards", chip=C.RED)
+    rows = [("PINCH", "18 preloaded wheels and a belt: the carriage can trap fingers between the plate and the beams. Power off to adjust."), ("ARM", "Never run the arm on the plate until the carriage has been homed and moved by software end to end with nothing on it."), ("12 V", "A stalled servo draws 2.7 A: the fault path is the torque limit and Protection_Current set by the driver. Never disable them."), ("LIFT-OFF", "The plate is held down only by wheel preload: below 15 N.m of roll it stays; the arm's stall (29 N.m) needs 60 N per wheel. Stay clear of the plate edge when the arm moves.")]
+    y = 250
+    for ic, t in rows:
+        h = 190; card(d, 40, y, C.W-80, h, fill=(253, 240, 240), outline=C.RED); d.rounded_rectangle((70, y+30, 280, y+h-30), 20, fill=C.RED); d.text((175, y+h/2), ic, font=F(40), fill="white", anchor="mm"); para(d, t, 310, y+40, F(30, False), C.W-400); y += h+20
+    draft_bar(d); save(pg, "stop", "Hazards", "Prototype: everything here is untested.")
+
+
+def power_pages():
+    text_page("5_5", "5.5", "Bag 5 · Belt drive (STS3215)", "Tension the belt", [
+        "Tension: with both clamps fixed, push the carriage by hand to mid-stroke and pluck the belt: it must ring, and a 5 mm push against the belt must need 10 to 20 N. Fine adjustment: move one clamp along the anchor bar's slot (M5 T-nut) and re-tighten.",
+        "Do not over-tension: belt stiffness EA 25 kN (ASSUMED, no datasheet) over 2.6 m is about 10 N/mm: 2 mm of stretch is 20 N and eats the 0.5 mm the arm's grasp budget allows; the model calls for 24 to 50 N/mm (docs/SIMUL_RAIL.md 5) which a 4 m belt cannot give: measure it (page 7.3).",
+        "Gearbox backlash (assumed 0.5 to 1 degree): 0.17 to 0.33 mm at the belt, inside the vision calibration.", "Cut the belt to length LAST, leaving 100 mm of tail at each clamp."], "Ring when plucked, 5 mm push needs 10 to 20 N.")
+    text_page("7_1", "7.1", "Bag 7 · Power-on, homing, tests", "Servo ID and first move", [
+        ("Servo alone on the bus",),
+        "Before the servo goes on the plate: connect ONLY the new STS3215 to the bus board (arm unplugged), set its ID to 7 with the repo's ID tool (the arm uses 1 to 6); read Present_Position and move it by hand: the counts change by 4096 per turn.",
+        "Check the 12 V supply: voltage at the servo connector with the servo idle, then during a short wheel-mode spin (a drop over 0.5 V: use the separate 18 AWG pair).",
+        ("On the carriage, arm unplugged",),
+        "Run the driver's dry-run with nothing on the plate: torque limit 600/1000, speed 80 mm/s, stall protection set at start-up. Command +20 mm: the carriage must move 20 mm toward +x (flip direction in the config otherwise). Never run the arm on the plate yet."], "ID 7, then 20 mm with nothing on the plate.")
+    text_page("7_2", "7.2", "Bag 7 · Power-on, homing, tests", "Homing against the hard stop", [
+        "Position is LOST at power-off: every start homes. The driver (src/robot/carriage_driver.py, CarriageConfig defaults) creeps toward the home stop at 15 mm/s with a gentle torque limit (200/1000 = 0.6 N.m = 31 N at the belt), declares the stop after 0.6 s without motion while pushing, restores the normal limit, backs off 10 mm and sets x = 0 there. It refuses unless the caller says the arm is stowed, and gives up after the stroke + 150 mm.",
+        "Home end = the posts at x = 226 (page 6.1). Stroke between the two post pairs: plate centre from 382 to 2666 mm = 2284 mm. Set stroke_mm = 2290 (the default 2300 plus the 10 mm back-off would put the far soft limit past the far posts): soft limits [0, 2270].",
+        "Stall detection while moving is LOG-ONLY (you prefer watching it fail to being killed); motor protection (Torque_Limit, Protection_Current, Max_Temperature_Limit) stays on.",
+        "Checks: home 5 times; the x = 0 repeats within 0.3 mm (dial indicator on the plate edge); the plate must not creep off the posts after the back-off. Arm stowed (stock rest pose) every time."], "Stall at 31 N, back off 10 mm, x = 0.")
+    text_page("7_3", "7.3", "Bag 7 · Power-on, homing, tests", "Slide-and-return and twist tests", [
+        ("Test 1: slide and return",),
+        "Dial indicator on a stand at the deck, tip on the plate edge. Home, zero the indicator. Move 1000 mm out and back 20 times; write the reading after each return. Target: all within 0.1 mm; accept 0.2 mm (the stops are calibrated per square).",
+        ("Test 2: belt stretch",),
+        "Push the plate 5 mm by hand against the belt (servo holding) with a spring scale: stiffness = force / 5 mm. Post the number on #229.",
+        ("Test 3: twist of the whole carriage (the #229 test, full layout)",),
+        "Stick 0.5 m across the plate, 2 kg on its end (9.8 N.m). Dial on the stick tip. Pass: under 0.5 mm of tip shift at 0.5 m with no lift-off; the model expects 0.5 to 1 mm at k = 0.2 for 15 N.m, i.e. 0.5 mm at 9.8 N.m. Compare with the bench rig (K = 18/4 times the rig).",
+        "Record: date, belt tension, the 20 return readings, stiffness and twist numbers: post on #229 and #345."], "Return within 0.1 mm, twist under 0.5 mm.", fs=27)
+
+
+def appendix_b():
+    text_page("B_1", "B", "Appendix · Option B (MGN15H rails)", "Option B in short (kept, not the build)", [
+        "What: two MGN15 rails in the top slots of ONE 4080 beam (S = 40 mm), four MGN15H blocks under a 300 x 110 plate, NEMA17 + 20T belt, SKR Mini E3 V3 board + Marlin, 24 V supply, two end switches. Stiffness 48,000 N.m/rad (docs/SIMUL_RAIL.md 3f), 0.16 mm per 15 N.m swing.",
+        "Cost: about $600 without the deck ($710 with it), 2.5 days to build, rails parallel to 0.05 mm over 2.46 m is the hard part. It also needs a USB-serial wrapper for Marlin that does not exist in the repo.",
+        "Why it is only an appendix: you chose the cheaper wheels (2026-12-04). It becomes the fallback (+$240 on top of option A's beams) if the wheel bench test fails.",
+        "Its printed parts exist in hardware/simul_rail/stl (motor_mount, belt_clamp, idler_bracket, endstop_flag, carriage_plate_across/along). Its full 39-page manual is in the git history of this folder (commit 4ab50d50); pages 1.2 to 1.3 and the deck pages are shared with option A.",
+        "Chain lane in B needs the boards' near edge 75 mm from the beam line (see its page 6.2a); in A it needs 112 mm: B is the one that fits the 100 mm pan-axis distance today."], "Not the build: the fallback.", fs=27)
+    pg, d = base("B2", "Appendix · Option B (MGN15H rails)", "Option B parts (from its manual)")
+    rows = [[r[0], r[1]] for r in TB.BUY[:16]]
+    y = table(d, 30, 230, ["Item", "Qty"], rows, [1300, 240], fs=24); draft_bar(d); save(pg, "B_2", "Option B parts (from its manual)", "Appendix: B's Buy list, first 16 rows.")
+
+
+C_WDX = None
+def run(steps):
+    global C_WDX
+    C_WDX = R.C["WHEEL_DX"]
+    cover(); RP.depends(); stiffness(); RP.bom("0_3", "0.3", "Buy (est. USD)", [[r[0], r[1], r[2], r[4]] for r in W.BUY], ["Item", "Qty", "Spec", "Est $"], [640, 150, 640, 110], per_page=6)
+    RP.bom("0_4", "0.4", "Make", [[a, b, c, e] for a, b, c, e in W.MAKE], ["Item", "Qty", "Spec", "How"], [560, 100, 600, 290], per_page=9)
+    RP.tools(); RP.inserts(); bench(); cost(); RP.lumber(); RP.lumber_cut(); plate_drawing(); servo_note(); wrap = belt_page(); lane(); wiring(); stop_page(); power_pages(); appendix_b()
+    if steps: RP.step_pages()
+    ORDER = ["cover", "0_1", "0_2", "0_3a", "0_3b", "0_3c", "0_3d", "0_4", "0_5", "0_6", "0_7", "0_8", "1_1", "1_1b", "step_1_2", "step_1_3", "step_1_4", "step_1_5", "step_1_6", "step_2_1", "step_2_2", "step_2_3", "3_1", "step_3_2",
+             "step_4_1", "step_4_2", "step_4_3", "5_0", "step_5_1", "step_5_2", "step_5_3", "5_4", "5_5", "step_6_1", "step_6_2", "6_2a", "step_6_3", "6_4", "7_1", "7_2", "7_3", "stop", "B_1", "B_2"]
+    have = {p["id"]: p for p in pages}
+    if steps:
+        missing = [i for i in ORDER if i not in have]; extra = [i for i in have if i not in ORDER]; assert not missing and not extra, (missing, extra)
+        pages[:] = [have[i] for i in ORDER]
+    json.dump(pages, open(RP.OUT/"pages.json", "w"), indent=1); print(len(pages), "pages;", "wrap", wrap)
+
+
+if __name__ == "__main__":
+    run("--steps" in sys.argv)

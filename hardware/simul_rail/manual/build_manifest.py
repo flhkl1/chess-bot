@@ -10,9 +10,10 @@ def key(p):
     n = i.replace("step_", "").replace("_", ".")
     num = ''.join(c for c in n if c.isdigit() or c == '.'); suf = ''.join(c for c in n if c.isalpha()); a, b = (num.split('.')+['0'])[:2]
     return (int(a) if a else 0, int(b) if b else 0, suf)
-pages.sort(key=key); ims = []
+if "--keep-order" not in sys.argv: pages.sort(key=key)
+ims = []
 for p in pages:
     shutil.copy(SRC/p["image"], PG/p["image"]); ims.append(Image.open(PG/p["image"]).convert("RGB").resize((1600, 1600)))
 ims[0].save(HERE/"manual.pdf", save_all=True, append_images=ims[1:], resolution=150.0)
-json.dump(dict(title="Simul rail on a 2x4 deck: build manual (DRAFT, not final)", banner="Draft: station positions (#345, #315), wheel bench test (#229) and the arm base hold-down (#61) are open.", pages=pages), open(HERE/"manifest.json", "w"), indent=1)
+json.dump(dict(title="Simul rail option A (V-wheels) on a 2x4 deck: build manual (DRAFT, not final)" if "--keep-order" in sys.argv else "Simul rail on a 2x4 deck: build manual (DRAFT, not final)", banner="Draft: wheel bench test (#229), station positions (#345, #315), chain-side board edge and the arm base hold-down (#61) are open.", pages=pages), open(HERE/"manifest.json", "w"), indent=1)
 print([p["id"] for p in pages])

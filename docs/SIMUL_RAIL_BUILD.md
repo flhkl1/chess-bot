@@ -1,57 +1,77 @@
-# Simul rail on a 2x4 deck: build manual (DRAFT)
+# Simul rail on a 2x4 deck: build manual, option A (V-wheels) (DRAFT)
 
-> **DRAFT, not final, not verified on hardware.** DRAFT: not final, not verified on hardware. Open items: far-corner station positions (#345, #315), wheel bench test (#229), arm base hold-down on the carriage (#61), and the spring fix.
+> **DRAFT, not final, not verified on hardware.** DRAFT: not final, not verified on hardware. Open: wheel bench test (#229), station positions (#345, #315), chain-side board edge, arm base hold-down on the carriage (#61), servo mount hole pattern, 12 V supply headroom.
 
-A LEGO-style manual: every page is a picture first, with the parts of the step and a short caption. The PNG pages are in `hardware/simul_rail/manual/pages/` (index: `manifest.json`, one PDF). This file repeats the same text so it can be searched and printed. Options and prices are in [`SIMUL_RAIL_BUILD_OPTIONS.md`](SIMUL_RAIL_BUILD_OPTIONS.md); the design reasons are in [`SIMUL_RAIL.md`](SIMUL_RAIL.md) (3f, 3g, 3h, 4, 5).
+**Decision 2026-12-04 (user): option A, wheels and aluminium V-slot, it is cheaper.** (It is also the lean B-wood choice of 2026-11-23, conditional on the wheel bench test #229 that has never been run.) This manual builds A: two 2040 V-slot beams on top of the deck, a 300 x 140 plate on 18 V-wheels, an STS3215 servo and a GT2 belt, hard-stop homing. Option B (MGN15H rails) is kept as a short appendix and as the fallback. Every page is a picture first; the PNG pages are in `hardware/simul_rail/manual/pages/` (index: `manifest.json`, one PDF). The stiffness model is `hardware/simul_rail/tools/wheel_roll_model.py`; the design reasons are in [`SIMUL_RAIL.md`](SIMUL_RAIL.md) (3f, 3g, 3h).
 
-![overview](../hardware/simul_rail/manual/pages/cover.png)
+![cover](../hardware/simul_rail/manual/pages/cover.png)
 
-## Which carriage is this manual for
+## Result first: stiffness and cost
 
-- **Decided 2026-11-23 (user): lean B-wood**, V-wheels on 2040 V-slot beams and an STS3215 servo as the drive, **conditional on the wheel bench test (#229), which has never been run** (it needs the user). `SIMUL_RAIL.md` sections 3f and 4.1 recommend MGN15H rails, and every printed part in `hardware/simul_rail/stl` is for the MGN15H + NEMA17 build.
-- **This draft builds option B (MGN15H rails + NEMA17 + GT2 + SKR Mini E3)** for bags 2 to 7, because the repo's parts and the layout file `layout_Bwood.json` are for it, and option A's wheels have no test result. Bags 0 and 1, the inserts, the cable lane and the safety page are common to both. Option A is described in `SIMUL_RAIL_BUILD_OPTIONS.md` and will get its own bags 2 to 5 if the user chooses it.
+- **Stiffness, conditional on the per-wheel stiffness k (unknown, measured by the bench test): K = N x k x Lc^2 with N = 18 wheels and Lc = 50 mm. The layout passes the 7,500 N.m/rad target if k is at least 0.17 N/um (0.22 with a 30 percent margin).** At the doc's assumed 0.03 / 0.1 / 0.2 N/um it gives 1,350 / 4,500 / 9,000 N.m/rad (tip shift for a 15 N.m swing 5.6 / 1.7 / 0.8 mm): it passes only in the upper part of the doc's range. Rough estimates of the real k are 0.2 to 0.6 N/um (Hertz contact about 3 N/um; the M5 axle 0.69 N/um sideways; V-slot wall unknown). **Nothing here proves it: the bench test (page 0.7, about $35, BEFORE the full order) is the go/no-go.**
+- **Why this layout** (cheapest first): beams 120 mm apart instead of 90 (lever x1.8), 9 wheels per beam instead of 4 (x2.25), every wheel pressed sideways into the V-groove of the beam's inner face by an eccentric spacer so that all wheels stay engaged on both beams (pinch layout), 8.8 steel M5 axles with a 15 mm standoff. Not possible: a wider plate (the boards), 12 wheels per beam (the arm base lugs). Rows below.
+- **Cost (estimates): option A about $305 for the parts + $ 110 deck = about $415** (before this design the doc and the first draft said about $260 + $110; more wheels, 120 mm beams, the chain and the long bus cable add about $45). Option B about $600 + $110. Fallback if the bench test fails: MGN15H rails in A's beams, about +$240.
+- **Lift-off:** weight alone holds up to 2.2 N.m of roll; 9 wheels per beam at 30 N sideways preload hold 15.7 N.m (the 15 N.m swing); the 29 N.m stall needs 60 N per wheel (rolling friction about 11 N of the servo's 51 N continuous).
+
+### Roll stiffness table (`wheel_roll_model.py`; the doc's rows are reproduced first)
+
+| layout | wheels N | K at k = 0.03 | 0.1 | 0.2 | 0.5 N/um | k needed for 7,500 |
+|---|---|---|---|---|---|---|
+| A0  doc: 8 top wheels + 4 hold-down, L 55 (counted as 4 per side) | 8 | 363 | 1,210 | 2,420 | 6,050 | 0.62 N/um |
+| A1  4 per beam, L 60 | 8 | 600 | 2,000 | 4,000 | 10,000 | 0.375 N/um |
+| A2  6 per beam, L 60 | 12 | 900 | 3,000 | 6,000 | 15,000 | 0.25 N/um |
+| A3  9 per beam, L 60  <- chosen | 18 | 1,350 | 4,500 | 9,000 | 22,500 | 0.167 N/um |
+| A4  9 per beam, L 65 (plate 150 wide) | 18 | 1,634 | 5,445 | 10,890 | 27,225 | 0.138 N/um |
+| A5  12 per beam, L 60 (does not fit the 300 mm plate with the base lugs) | 24 | 1,800 | 6,000 | 12,000 | 30,000 | 0.125 N/um |
+
+The doc's convention counts only the wheels on the compressed side; the pinch layout counts all of them (preload keeps both beams engaged). In the doc's convention the chosen layout needs k of at least 0.33 N/um. The wheel-stiffness assumption is therefore the whole story: **the bench test measures it**.
+
+### Bench test (page 0.7): a short piece plus 4 wheels first
+
+Two 380 mm offcuts of the beam order 100 mm apart, a 160 x 140 plywood plate with 4 wheels (52 mm apart, y = +-38), same stack and preload as the real carriage. 0.5 m stick across the plate, 0.30 kg at the tip = 1.47 N.m about the beam axis; dial indicator at the stick tip. k = M / (theta x 4 x Lc^2); the full layout has 4.5 times the rig's K. **Pass: tip shift 0.33 mm or less (k at least 0.22). Marginal 0.33 to 0.43 mm. Fail above 0.43 mm (k under 0.17): use MGN15H rails in the same beams.**
+
+![bench](../hardware/simul_rail/manual/pages/0_7.png)
 
 ## What is fixed and what is not
 
-**Does not depend on the station positions:** deck lumber, cutting, flattening (bag 1); marking, drilling, inserts (bag 1); beam and brackets, straightness (bag 2); rails, parallelism, joints (bag 3); carriage plate (blocks pattern), blocks (bag 4); motor, belt, endstops (bag 5); controller, wiring, first power-on, homing, repeatability test (bags 6, 7).
+**Does not depend on the station positions:** deck lumber, cutting, flattening (bag 1); beam line, inserts, beams, joints, straightness (bags 1, 2); wheels, plate, bench test (bags 0.7, 3, 4); servo, pulley, belt, hard stops (bag 5); wiring, homing, repeatability test (bags 6, 7).
 
-**Depends on them (open: #345, #315, #61):** where the BOARDS sit relative to the beam: station positions are NOT final (#345, #315); the manual only fixes the beam line and the 80 to 100 mm pan-axis distance; the chain lane on the +y side needs boards whose near edge is at least 75 mm from the beam centre line (the pan axis is 100 mm from the playing area: OK; at 80 mm the lane would not fit); how the arm base is held to the carriage plate (#61, T11): the 4 M5 base holes are drawn from the repo's plate file; the hold-down is PROVISIONAL; the carriage plate hole pattern if the station work changes the plate; drill the base holes LAST.
+**Depends on them (open: #345, #315, #61):** where the BOARDS sit relative to the beam line: station positions are NOT final (#345, #315). The plate is 140 mm wide (70 mm each side): the near edge of every board must be at least 75 mm from the beam line; the cable chain lane on the +y side (cables beside the beams, nothing under the table): needs the near edge of the +y boards at least 112 mm from the beam line, 37 mm more than the plate alone. OPEN: a station change (#345) or a different cable route; plate top height 62 mm above the deck (same as option B) keeps the arm base height; a sim reach check for A has not been run; how the arm base is held to the carriage plate (#61, T11): the 4 M5 base holes come from the repo's plate file; the hold-down is PROVISIONAL; drill them LAST.
 
-## Constraint: everything on top
+### A conflict you must know about: the chain lane
 
-Nothing is routed through the deck and nothing is done under it. The B-wood layout's underslung cable chain through a 12 mm slot is replaced by a flat chain on a tray beside the beam (bag 6, `6_2a`): it needs a 35 mm strip, so the boards' near edge must be at least 75 mm from the beam line, which is true for a pan axis 100 mm from the playing area and a 25 mm border (not for 80 mm). The chain top is 71 mm high: 9 mm under the arm's shoulder-bracket sweep; **not checked against the arm in the sim**.
+The wheels clamp the carriage BETWEEN the beams, so the plate is 140 mm wide and every board's near edge must be at least **75 mm** from the beam line. The flat cable chain lies beside the +y beam (nothing may go under the table), lane y = 74 to 109 mm, so the +y boards' near edge must be at least **112 mm** from the beam line. Option B's chain beside its 80 mm beam needs only 75 mm. This is a station change (#345) or a different cable route; the pages draw the lane. Options: (1) boards 112 mm out on the chain side; (2) a loose cable loop on the deck behind the carriage (can snag; the carriage travels both ways from the fixed end); (3) cables on a long boom.
+
+![lane](../hardware/simul_rail/manual/pages/6_2a.png)
 
 ## Bag 0: parts, tools, inserts
 
-### Buy (estimates, nothing ordered)
+### Buy (estimates in USD, nothing ordered)
 
-| item | qty | spec | source / note |
-|---|---|---|---|
-| MGN15H linear guide kit, 1500 mm rail + 1 MGN15H block | 4 | unbranded ZF-class kits are what section 12 row 1 lists; 15 mm rail, MGN15H block 32 x 58.8 x 16 mm, M3 mounting pattern 25 x 25 mm | SIMUL_RAIL.md s12 row 1 (B09KRJP69G); 4 kits = 4 rails + 4 blocks; two rails are cut to 960 mm |
-| 4080 T-slot aluminium, 8 mm slot, ONE closed face, 1500 mm | 2 | 80 x 40 mm profile; closed face goes on the underside so both top slots stay open; section data (Ix) not in the listing: ask or measure | s12 row 2 (B0CSG9CHKF); each cut to 1310 mm |
-| M8 slot T-nuts + M8 button / socket bolts, hardware kit for 4040/4080 | 1 kit (120 pcs) | need: 12 + 8 = 20 T-nuts M8 (brackets + joint plates), 20 bolts M8x16 | s12 row 4 (B0FPFKV5M4) |
-| M3 slot T-nuts for an 8 mm slot | 100 | rail screws, one per 60 mm hole: 82, plus spares | not sourced; check they fit an 8 mm slot |
-| M3x10 socket / button head screws, stainless | 120 | 82 rail screws + 16 block screws + spares; MGN15 rail holes take M3 with a 6 mm counterbore | any M3 assortment |
-| 40 x 40 mm L-brackets for 40-series profile (3-4 mm steel or cast), 8.5 mm holes | 12 | one T-nut M8 on the beam side and one M8 bolt into the insert on the deck side | NOT sourced (hardware or online); thickness 3 mm minimum |
-| Straight joining plate for 40-series (side face), 4 holes | 2 | joint of the two beam halves at x = 1524 mm | NOT sourced |
-| 6061 aluminium plate, 1/4 in (6.35 mm), 12 x 12 in | 1 | cut to 300 x 110 mm: the carriage plate (fits the 305 x 305 plate with 5 mm to spare in one direction) | s12 row 7 (B08Z8DYVWL) |
-| NEMA17 stepper 17HS19-2004S1, 59 N.cm, 2 A, 48 mm | 1 (pack of 3) | seller specs | s12 row 8 (B0B76CKYW2) |
-| Controller BIGTREETECH SKR Mini E3 V3.0 (TMC2209 UART) | 1 | check it is the V3.0 revision; flashes by SD card | s12 row 9 (B0DFH6HDJ4); not in the repo before this manual: proposed here |
-| GT2 20T drive pulley, 5 mm bore, for 6 mm belt | 1 pack | grub screw on the shaft flat | s12 row 10 (B0G49YW1V3) |
-| GT2 20T idler pulleys with bearing, 5 mm bore, for 6 mm belt | 1 pack | 2 used, with M5 shafts | s12 row 11 (B07J4JC2N7) |
-| GT2 6 mm belt, 5 m kit | 1 (2nd is a spare) | needed about 2.8 m (beam 2.62 m + path on the carriage); the belt cannot be joined | s12 row 12 (B0GWSJQR6L) |
-| KW12-3 roller micro switches (SPDT) | 1 pack (10) | 2 used, wired normally-closed | s12 row 13 (B07X142VGC) |
-| Drag chain 15 x 30 mm, openable, 1 m | 2 | about 1.5 m used; check 'openable' | s12 row 14 (B07M7WNHPF) |
-| 24 V 10 A power supply (stepper + controller) | 1 | needs a fused mains inlet and a cover; the arm keeps its own 12 V supply | s12 row 15 (B078RYWZMH) |
-| Aluminium flat bar 40 x 3 mm, 1.5 m (chain tray) | 1 | hardware store | not sourced |
-| Aluminium angle 25 x 25 x 3 mm (belt posts), 0.3 m | 1 | 2 posts of 60 mm | not sourced |
-| M5x30 bolts + nylon-lock nuts + washers (idler shafts) | 2 + extras | M5 assortment | any |
-| M4x16 bolts + nylon-lock nuts + washers (motor mount slots, idler brackets) | 10 | M4 assortment | any |
-| Deck screws #8 x 2-1/2 in, countersunk | 250 | planks to cross rails: 14 x 8 x 2 = 224, plus spares | hardware store |
-| 22 AWG stranded wire, 4-core (motor) + 2-core x 2 (switches); JST/Dupont crimp connectors | 3 m each | crimp tool needed | hardware / online |
-| 5 A fuse + holder, mains switch, spiral cable wrap, zip ties, adhesive cable clips | 1 set |  | any |
-| Rubber bump stops (10 mm), 2 | 2 | beyond the end switches | any |
-| Plastic or brass shims 0.5 mm and 0.1 mm | 1 pack | under brackets (flatness) | any |
+| item | qty | spec | source / note | est. $ |
+|---|---|---|---|---|
+| 2040 V-slot aluminium, 1000 mm, black or silver, true V-slot (NOT T-slot) | 6 | 20 x 40 mm, V-slot grooves on all faces; 2 lines of 2.62 m = 3 pieces each | SIMUL_RAIL.md 3h (anguadar 6-pack, B0B9WYKGWZ); check V-slot | 70 |
+| V-wheels, solid POM, 24 mm, 625 bearing, 5 mm bore | 18 (+2 spare) | two 10-packs; check the groove is a V-slot wheel | SIMUL_RAIL.md 3h (Redrex 10-pack) | 30 |
+| Eccentric spacers, 5 mm bore, 6 mm high | 18 (+2 spare) | one 20-pack: the sideways preload of each wheel | SIMUL_RAIL.md 3h (B0HJ2J7HKC) | 8 |
+| M5 x 60 bolts + nylon-lock nuts + washers | 18 | wheel axles; 8.8 steel or better (the axle sets the sideways stiffness) | hardware store | 10 |
+| M5 spacers/standoffs 15 mm (plain, 5.5 bore) | 18 | between the eccentric and the wheel (plate underside 56 mm) | hardware store | 9 |
+| 20 x 20 L-brackets (3 mm steel), 5.5 mm holes | 18 | beam to deck, outer lower slot; one M5 T-nut + M5x10 bolt each side | hardware or online | 12 |
+| M5 slot T-nuts for a 6 mm slot + M5x10 bolts | 60 + 60 | brackets (18), joint plates (8), anchor bars (4), stops (8), spares | any V-slot hardware kit | 18 |
+| Straight joining plates for 20-series (side face) | 4 | joints of the 3 pieces per beam line: outer upper slot | NOT sourced | 8 |
+| 6061 aluminium plate 1/4 in (6.35 mm), 12 x 12 in (or 6 x 24 in) | 1 | cut to 300 x 140 mm: the carriage plate (fits 305 x 305 with 5 mm to spare); plywood 12 mm is the cheap alternative | SIMUL_RAIL.md s12 row 7 (B08Z8DYVWL) | 20 |
+| STS3215 12 V servo (the arm's own type), with horn | 1 | the 7th ID on the arm's Feetech bus; check it is the 1:345 12 V version | SIMUL_RAIL.md 3g (listing about $25) | 25 |
+| GT2 60-tooth pulley, 8 mm bore, for 6 mm belt | 1 | 38.2 mm pitch diameter, 120 mm of belt per turn; grub screw on the printed hub's flat | NOT sourced | 8 |
+| GT2 idler pulleys 16 mm OD (toothless) with bearing, 5 mm bore | 2 | with M5 shafts | SIMUL_RAIL.md s12 row 11 (B07J4JC2N7) | 6 |
+| GT2 6 mm belt, 5 m | 1 | about 2.9 m used (beam 2.62 m + the S-bend); the belt cannot be joined | SIMUL_RAIL.md s12 row 12 (B0GWSJQR6L) | 12 |
+| Aluminium flat bar 20 x 3 mm, 0.2 m (belt anchor bars) + 40 x 3 mm, 1.5 m (chain tray) | 1 + 1 | anchor bars 2 x 130 mm; tray 1250 mm | hardware store | 12 |
+| Rubber bumpers 10 mm + M5 x 30 bolts (hard stops) | 4 + 4 | both beams, both ends: the plate edge hits them (homing stops here) | any | 6 |
+| Drag chain 15 x 30 mm, openable, 1 m | 2 | about 1.5 m used; check 'openable' | SIMUL_RAIL.md s12 row 14 (B07M7WNHPF) | 24 |
+| Servo bus cable (3-pin Feetech), 3.5 m, + 18 AWG 2-core for 12 V, 3.5 m | 1 + 1 | arm bus extension through the chain; separate fat 12 V pair (voltage drop) | hardware / online | 15 |
+| M4 x 16 bolts + nylon-lock nuts + washers (idler brackets, cradle) | 10 | M4 assortment; the cradle uses M3 x 12 x 4 | any | 4 |
+| Deck screws #8 x 2-1/2 in, countersunk | 250 | planks to cross rails: 14 x 8 x 2 = 224, plus spares | hardware store | (deck) |
+| Plastic or brass shims 0.5 mm and 0.1 mm; zip ties, spiral cable wrap | 1 set | under brackets (flatness); strain relief | any | 8 |
+| **Total parts (no deck)** | | | | **305** |
+| Deck: 18 x 2x4x10 ft, screws, shims | | | | 110 |
 
 ### Make
 
@@ -59,12 +79,11 @@ Nothing is routed through the deck and nothing is done under it. The B-wood layo
 |---|---|---|---|
 | 2x4 lumber, 10 ft (actual 38 x 89 x 3048 mm), straight, kiln-dried | 18 | 14 planks laid flat across the width + 4 boards for 8 cross rails (2 rails of 1246 mm from each) | cut list below |
 | Cross rails, 2x4 on edge, 1246 mm | 8 | under the planks, pitch about 419 mm (first at x = 59 mm, last at x = 2989 mm) | saw |
-| Beam halves, 4080, 1310 mm | 2 | from the two 1500 mm bars (190 mm left over each); joint at the deck centre (x = 1524 mm) | hacksaw or cut-to-length service, deburr |
-| MGN15 rail pieces | 4 | line A: 1500 + 960 mm, line B: 960 + 1500 mm (joints at x = 1794 and 1254 mm; 270 mm from the beam joint, 540 mm from each other); the 960 pieces are cut from two kits | hacksaw / abrasive cut-off, deburr, file the end square |
-| Carriage plate 300 x 110 x 6 mm, 6061 | 1 | drilling: 16 x M3 clearance (3.4 mm) on four 25 x 25 mm patterns, 4 x M5 (5.5 mm) for the arm base, the motor and idler holes drilled through the printed parts; see page 4.1 | saw, drill, deburr (no CNC) |
-| Chain tray, flat bar 40 x 3 mm, 1250 mm | 1 | screwed to 6 M5 inserts in the deck, +y side | saw, drill |
-| Belt posts, angle 25 x 25 x 3 mm, 60 mm | 2 | bolted into the beam's side slot at both ends | saw, drill |
-| Printed (PLA, X1C or MK3S+, all well under 120 mm): motor_mount x1, belt_clamp x2, idler_bracket x2, endstop_flag x2 | 7 | hardware/simul_rail/stl/*.stl (parts_check.json: watertight, fit both beds) | printer |
+| Beam pieces, 2040, 1000 / 1000 / 620 mm | 6 | line +y: 620 + 1000 + 1000 (joints at x = 834, 1834); line -y: 1000 + 1000 + 620 (joints at x = 1214, 2214): staggered by 380 mm. Cut two 1000 mm bars to 620 mm | hacksaw or cut-to-length service, deburr, file the ends square |
+| Carriage plate 300 x 140 x 6 mm, 6061 | 1 | 18 wheel holes (5.5 mm) at y = +-38, 4 base-lug holes, servo and cradle holes: drawing on page 3.1 | saw, drill, deburr (no CNC) |
+| Belt anchor bars, flat bar 20 x 3 mm, 130 mm | 2 | across the two beam tops at both ends, one M5 hole each end, belt clamp hanging in the middle (y = +17) | saw, drill |
+| Chain tray, flat bar 40 x 3 mm, 1250 mm | 1 | rests on the bracket feet, screwed to 6 M5 inserts in the deck, +y side | saw, drill |
+| Printed (PLA, X1C or MK3S+, all under 62 mm): servo_cradle x1, pulley_hub x1, belt_clamp x2, idler_bracket x2 | 6 | hardware/simul_rail/stl/*.stl (parts_check.json: watertight, fit both beds). servo_cradle and pulley_hub are NEW and use PLACEHOLDER hole patterns: measure the servo and horn first | printer |
 
 ### Lumber cut list
 
@@ -80,23 +99,22 @@ Nothing is routed through the deck and nothing is done under it. The B-wood layo
 | Tape measure + steel rule 300 mm | marking, check dimensions |
 | Framing square or combination square | square marks and square ends |
 | Chalk line or taut string, pencil, fine marker | centre line and bracket marks |
-| Aluminium or steel straightedge, 1.5 to 2 m (or a 2 m level) | deck flatness and beam straightness |
-| Feeler gauges 0.02 to 1 mm | gaps at joints and under brackets |
-| Dial indicator 0.01 mm with magnetic base | rail parallelism and repeatability test |
-| 1 m level (and a phone level app) | beam level |
-| Cordless drill / driver + brad-point bits 3, 4.5, 8.5, 11 mm + countersink | pilot holes, plate holes |
+| Aluminium or steel straightedge, 1.5 to 2 m (or a 2 m level) | deck flatness, beam inner faces |
+| Feeler gauges 0.02 to 1 mm | joints and under brackets |
+| Dial indicator 0.01 mm with magnetic base | bench test, roll test, repeatability |
+| Spring scale or luggage scale to 50 N, 0.5 m stick, 2 kg weight | wheel stiffness bench test (0.7) |
+| 1 m level (and a phone level app) | beams level |
+| Cordless drill / driver + brad-point bits 3, 5.5, 7, 11 mm + countersink | pilot holes, plate holes |
 | Depth stop collar (or masking tape flag) | insert holes |
-| Hex key set 2, 2.5, 3, 4, 5, 6 mm (and 8 mm) | M3 to M8 screws and the hex sockets of the inserts |
-| 6+ clamps (F or C) | holding rails, straightedge, plate |
-| Hand saw or circular saw (2x4), hacksaw or mitre saw with a non-ferrous blade (aluminium) | cut lumber, beam, rails |
+| Hex key set 2, 2.5, 3, 4, 5 mm | M3 to M5 screws and the hex sockets of the inserts |
+| 6+ clamps (F or C) | holding the plate, straightedge |
+| Hand saw or circular saw (2x4), hacksaw or mitre saw with a non-ferrous blade | lumber, beams, plate, flat bar |
 | Files, deburring tool, 400-grit on a flat block | deburr cut ends, dress joints |
 | Hand plane or random-orbit sander | flatten deck high spots |
-| Small screwdrivers, side cutters, wire strippers, crimper | electronics |
-| Multimeter | continuity, supply check, switch check |
-| Soldering iron (optional) | only if you join wires |
-| 3D printer (X1C or MK3S+), PLA | 7 small parts |
-| Computer + SD card + USB cable | flash Marlin, send G-code |
-| Phone app 'guitar tuner' or a spring scale (optional) | belt tension check |
+| Small screwdrivers, side cutters, wire strippers, crimper | bus cable and 12 V wiring |
+| Multimeter | continuity, 12 V check |
+| 3D printer (X1C or MK3S+), PLA | 6 small parts |
+| Computer with the repo and a USB-serial adapter (the arm's) | servo ID, driver, homing |
 
 ### Inserts (ATHYUTH 121-piece kit)
 
@@ -104,21 +122,21 @@ ASSUMPTION (please confirm): the ATHYUTH 121-piece kit of zinc-plated steel, hex
 
 | insert | in kit | outer thread dia (typical, mm) | pilot hole (typical, softwood, mm) | hex key (mm, measure) | used for |
 |---|---|---|---|---|---|
-| M4x10 | 30 | 7.0 | 6.0 | 3 | controller box feet (4); spares |
-| M5x10 | 30 | 8.0 | 7.0 | 4 | chain tray (6); PSU bracket (4); spares |
+| M4x10 | 30 | 7.0 | 6.0 | 3 | not used (spares) |
+| M5x10 | 30 | 8.0 | 7.0 | 4 | 18 beam brackets (9 per beam, outer side) + 6 chain tray = 24; 6 spare |
 | M6x10 | 20 | 10.0 | 8.5 | 5 | not used (spares) |
 | M6x15 | 15 | 10.0 | 8.5 | 5 | not used (spares) |
-| M8x15 | 10 | 12.5 | 11.0 | 6 | 2 of the 12 bracket inserts (the ones nearest the deck ends); 8 spare |
-| M8x20 | 10 | 12.5 | 11.0 | 6 | 10 of the 12 bracket inserts (all of them used) |
+| M8x15 | 10 | 12.5 | 11.0 | 6 | not used (spares) |
+| M8x20 | 10 | 12.5 | 11.0 | 6 | not used (spares) |
 | M10x25 | 6 | 15.0 | 13.5 | 8 | not used (spares) |
 
-- Pilot hole depth = insert length + 2 mm; tape a flag on the bit as a depth stop. Drill square (guide block or drill stand).
-- Edge distance in the 38 x 89 mm plank face: keep every insert centre at least 2 x its outer diameter from a plank edge (M8: 25 mm) and at least 40 mm from a plank end. The bracket marks are 57 mm from the beam axis, which is 12.5 mm off the middle of the 89 mm plank and 32 mm from the nearest plank edge: OK.
-- M8x20 is 20 mm long in a 38 mm plank: 18 mm of wood stays under it. Do not use the M10 or the long inserts on the planks (plank is only 38 mm).
-- Screw in with the hex key until the flange sits flat on the surface; stop when it seats (do not crush the flange into the fibre). If it spins without biting (hole too big), glue it with epoxy or move to the next size down.
-- Pull-out in pine is not published for these inserts; the design needs far less than the assumed capacity (about 60 N per bracket, 12 brackets, SF about 15 on an assumed 1 kN), see section 'Loads'. Test one insert by hanging 20 kg from a bolt before relying on them.
+- Pilot hole depth = insert length + 2 mm (12 mm for M5x10); tape a flag on the bit as a depth stop. Drill square (guide block or drill stand).
+- Edge distance in the 38 x 89 mm plank face: keep every insert centre at least 2 x its outer diameter from a plank edge (M5: 16 mm) and at least 40 mm from a plank end. The beam line is the CENTRE of plank 7; the bracket inserts are 80 mm off it, 35 mm from the nearest edge of the next plank: OK. The tray inserts are at y = 100 mm (45 mm from both edges): OK.
+- M5x10 is 10 mm long in a 38 mm plank: 26 mm of wood stays under it. Only the M5 size is used here: nothing structural hangs from the other sizes.
+- Screw in with the 4 mm hex key until the flange sits flat; stop when it seats (do not crush the flange into the fibre). If it spins without biting (hole too big), glue it with epoxy or move to the next size down.
+- Pull-out in pine is not published for these inserts. Load per bracket here is small (the beams are not loaded by the arm's roll: the wheels clamp the CARRIAGE between the beams; about 25 N per bracket at the 29 N.m stall). Test one insert by hanging 20 kg from an M5 bolt before relying on them.
 
-Loads (from docs/SIMUL_RAIL.md 3f and 4.4): fault envelope 37.4 N.m about the rail axis; roll couple about 288 N per side over a 130 mm stance; with 6 brackets per side that is about 50 N per bracket. Deck mass about 85 kg (14 planks 69 kg + 8 cross rails 16 kg, pine at 480 kg/m3: estimate): sliding SF and tip SF are far above 2 for a deck this heavy; still, it needs to rest on supports under every cross rail end and in the middle (trestles or legs).
+Loads: the wheels clamp the carriage between the beams, so the arm's roll moment (15 N.m swing, 29 N.m stall: docs/SIMUL_RAIL.md 3f) is a vertical couple of about 250 N over the 120 mm beam spacing taken by the wheels, not by the deck. Deck mass about 85 kg (14 planks 69 kg + 8 cross rails 16 kg, pine at 480 kg/m3: estimate): rest it on supports under every cross-rail end and in the middle (trestles or legs).
 
 ## Steps
 
@@ -152,33 +170,33 @@ Parts: 14 x plank, 2x4x10 ft; 8 x cross rail, 1246 mm; 250 x deck screw #8 x 2-1
 
 Parts: 1 x straightedge 1.5 to 2 m; 1 x feeler gauges; 1 x hand plane or sander.
 
-- Check every 400 mm along the beam line and across the 80 mm band under the beam.
-- The beam carries the straightness; the deck only has to be flat to about 0.5 mm under the brackets (shims, page 2.3).
+- Check every 400 mm along the two beam lines and across the 200 mm band between and beside them.
+- The beams carry the straightness; the deck only has to be flat to about 0.5 mm under the beam feet (shims, page 2.3).
 - Wood moves with humidity: look again after a week.
 
-### 1.4: Mark the beam line
+### 1.4: Mark the beam lines
 
 ![1.4](../hardware/simul_rail/manual/pages/step_1_4.png)
 
-**Chalk the centre line, then mark 12 bracket spots.**
+**Chalk plank 7's centre line, the beam edges, then 18 + 6 insert marks.**
 
 Parts: 1 x tape measure; 1 x combination square; 1 x chalk line, pencil.
 
-- Centre line = the seam between planks 7 and 8. Bracket marks at x = 350, 830, 1300, 1750, 2230, 2710 mm from the left end, 57 mm either side of the line.
-- Every mark at least 32 mm from a plank edge and 40 mm from a plank end.
-- Keep x = 1464 to 1584 mm free for the joint plates.
+- Beam line = the CENTRE of plank 7 (measure 44.5 mm from its edge). Beams at 60 mm either side: inner faces 100 mm apart, outer faces 140 mm.
+- Bracket marks 80 mm off the line at x = 270, 590, 910, 1230, 1550, 1870, 2190, 2510, 2790 mm, both sides (18); tray marks on the +y side at y = 100 mm (6).
+- Every mark at least 16 mm from a plank edge and 40 mm from a plank end.
 
 ### 1.5: Drill the pilot holes
 
 ![1.5](../hardware/simul_rail/manual/pages/step_1_5.png)
 
-**Drill each mark square to the deck: 11 mm, 22 mm deep (test on scrap).**
+**Drill each mark square to the deck: 7 mm, 12 mm deep (test on scrap).**
 
-Parts: 1 x drill + 11 mm brad-point bit; 1 x depth flag.
+Parts: 1 x drill + 7 mm brad-point bit; 1 x depth flag.
 
-- Pilot hole 11 mm for the M8 inserts (typical for this kind of insert: test a scrap of the same 2x4 first), depth = insert length + 2 mm.
+- Pilot hole 7 mm for the M5x10 inserts (typical for this kind of insert: test a scrap of the same 2x4 first), depth 12 mm.
 - Tape a flag on the bit as a depth stop; drill square (guide block).
-- 10 holes for M8x20 and 2 holes (x = 350 mm) for M8x15: shorter depth 17 mm.
+- 24 holes: 18 bracket marks, 6 tray marks.
 
 ### 1.6: Screw in the inserts
 
@@ -186,211 +204,205 @@ Parts: 1 x drill + 11 mm brad-point bit; 1 x depth flag.
 
 **Hex key turns each insert in until its flange sits flat.**
 
-Parts: 12 x M8 insert x20 / x15; 1 x hex key.
+Parts: 24 x M5x10 insert; 1 x hex key 4 mm.
 
-- Hex key (M8 insert: about 6 mm, check the socket); stop when the flange touches, do not crush it.
+- Hex key 4 mm (check the socket); stop when the flange touches, do not crush it.
 - Hole too loose and the insert spins? Epoxy it or take the next size down.
-- Proof test one: M8 bolt in, hang 20 kg: it must not move.
+- Proof test one: M5 bolt in, hang 20 kg: it must not move.
 
-## Bag 2: beam
+## Bag 2: the two beams
 
-### 2.1: Brackets on the beam
+### 2.1: Brackets on the beam pieces
 
 ![2.1](../hardware/simul_rail/manual/pages/step_2_1.png)
 
-**T-nut, bracket, M8x16: finger-tight, 12 brackets.**
+**T-nut in the outer LOWER slot, bracket against the face, M5 bolt: finger-tight.**
 
-Parts: 2 x 4080 beam half, 1310 mm; 12 x 40 x 40 L-bracket; 12 x M8 T-nut; 12 x M8x16 bolt.
+Parts: 6 x 2040 V-slot, 1000 / 620 mm; 18 x 20 x 20 L-bracket; 18 x M5 T-nut; 18 x M5x10 bolt.
 
-- Slide an M8 T-nut into the side slot from the end; the bracket's upright leg lies against the beam face.
-- 6 brackets per side at x = 350, 830, 1300, 1750, 2230, 2710 mm: beam half A takes the first three, half B the rest.
-- Leave all bolts finger-tight.
+- Slide an M5 T-nut into the OUTER lower slot (z = 10 mm) from the end; the bracket's upright leg lies against the face, its foot points outward onto the deck.
+- 9 brackets per beam line: each of the three pieces takes the brackets that fall on it (marks on page 1.4). Leave the upper slot free (joint plates, page 2.2).
+- Inner faces stay clean: the wheels run there.
 
-### 2.2: Join the two halves
+### 2.2: Join the pieces
 
 ![2.2](../hardware/simul_rail/manual/pages/step_2_2.png)
 
-**Two plates in the side slots; top faces flush to 0.05 mm.**
+**One plate per joint, OUTER upper slot; inner faces flush to 0.05 mm.**
 
-Parts: 2 x straight joining plate; 8 x M8 T-nut; 8 x M8x16 bolt; 1 x straightedge.
+Parts: 4 x straight joining plate; 8 x M5 T-nut; 8 x M5x10 bolt; 1 x straightedge.
 
-- File both end faces square. Press both top faces against a straightedge while you tighten the plates.
-- Check with a feeler: step 0.05 mm or less, gap 0.1 mm or less.
-- Joint plates: 4 x M8x16 + T-nut each, one on each side face.
+- File both end faces square. Lay a straightedge along the INNER faces and press both pieces against it while you tighten the plate: the wheels cross this joint 18 times per move.
+- Check with a feeler on the inner face: step 0.05 mm or less, gap 0.1 mm or less.
+- Joints: +y line at x = 1214 and 2214 mm, -y line at x = 834 and 1834 mm (staggered 380 mm: no joint pair across from each other).
 
-### 2.3: Bolt down, shim, straighten
+### 2.3: Bolt down, shim, check the gap
 
 ![2.3](../hardware/simul_rail/manual/pages/step_2_3.png)
 
-**Beam on the brackets, M8x20 into every insert, shims where the feeler goes.**
+**Beams on the brackets: inner faces exactly 100 mm apart, straight, level.**
 
-Parts: 12 x M8x20 bolt + washer; 1 x shims 0.5 and 0.1 mm; 1 x straightedge; 1 x level.
+Parts: 1 x shims 0.5 / 0.1 mm; 1 x straightedge; 1 x level.
 
-- Beam on the brackets, M8x20 + washer into each insert, finger-tight. Shim a bracket foot with 0.5 mm plastic where a 0.1 mm feeler goes under.
-- Straightedge on the beam top: 0.2 mm or less over any 1 m. Level across the top within 0.1 mm.
-- Tighten from the middle outward in 3 passes and re-check after each.
+- Lay both lines on the marks, brackets over the inserts, M5x10 bolts finger-tight. Put a 100.0 mm gauge block (wood or aluminium) between the inner faces every 500 mm and tighten with the block in place.
+- Straightedge on each inner face: 0.2 mm or less over any 1 m; level across both beam tops within 0.2 mm. Shim a bracket foot with 0.5 / 0.1 mm plastic where the feeler goes.
+- Tighten from the middle outward in 3 passes; check the gap again at both ends (the wheel preload takes up 0.2 mm, no more).
 
-## Bag 3: MGN15H rails
+## Bag 3: carriage plate and wheels
 
-### 3.1: Rail A, the datum
+### 3.1: Make the carriage plate
 
-![3.1](../hardware/simul_rail/manual/pages/step_3_1.png)
+![3.1](../hardware/simul_rail/manual/pages/3_1.png)
 
-**Rail A first: finger-tight, against a straightedge, then middle outward.**
-
-Parts: 4 x MGN15 rail, 1500 / 960 mm; 82 x M3x10 + M3 T-nut; 1 x straightedge.
-
-- Slide M3 T-nuts into the top slot (one per rail hole, 60 mm pitch) from the beam end before the rail goes on.
-- Press the rail's reference edge against a clamped straightedge, finger-tight, then tighten from the middle outward in 2 passes.
-- Rail A (y = -20 mm) is the datum; rail B follows.
-
-### 3.2: Rail B parallel to rail A
+### 3.2: Wheels on the plate
 
 ![3.2](../hardware/simul_rail/manual/pages/step_3_2.png)
 
-**Indicator on a block on rail A, tip on rail B: 0.05 mm over the length.**
+**Bolt, eccentric, standoff, wheel, nut: 18 times.**
 
-Parts: 1 x dial indicator + magnetic base; 1 x MGN15H block.
+Parts: 18 x V-wheel 24 mm; 18 x eccentric spacer; 18 x M5x60 + standoff + nut; 1 x plate 300 x 140.
 
-- Slide the block the whole length: the reading varies 0.05 mm or less (accept 0.1 mm). If not, loosen rail B, tap it across, tighten from the middle.
-- Then roll the block along rail B: no tight spot anywhere.
-- Rails: line A = 1500 + 960 mm, line B = 960 + 1500 mm.
+- From the top: M5 bolt head, plate, eccentric spacer (6 mm, flat side out), standoff 15 mm, wheel (V groove outward), nylon-lock nut: wheel centre at z = 30 above the deck. The +y beam gets the +y row, the -y beam the -y row.
+- Leave the nuts snug, not tight: the eccentric is set on the beams (page 4.2). The wheel must still turn freely by finger.
+- Wheel axles are M5: that bolt's sideways stiffness is the first limit of the whole design (0.7 N/um at this height).
 
-### 3.3: Rail joints
+## Bag 4: carriage on the beams
 
-![3.3](../hardware/simul_rail/manual/pages/step_3_3.png)
+### 4.1: Lower the carriage onto the beams
 
-**Straightedge and feeler across each joint: step 0.05 mm or less.**
+![4.1](../hardware/simul_rail/manual/pages/step_4_1.png)
 
-Parts: 1 x feeler gauges; 1 x file + deburring tool.
+**Lower the plate between the beams: 18 wheels into the grooves.**
 
-- Cut ends square and deburr. Butt the pieces with a gap of 0.1 mm or less.
-- Joints at x = 1254 mm (line B) and x = 1794 mm (line A); the beam joint is at x = 1524 mm: each rail joint sits over one continuous beam piece.
-- A block must cross every joint without a click.
+Parts: 1 x carriage with 18 wheels.
 
-## Bag 4: carriage
+- Back off all 18 eccentrics so that the wheels are 1 mm narrower than the gap. Lower the plate straight down between the beams; the wheel rims enter the side grooves (z = 30).
+- Then turn each eccentric until its wheel just touches the groove; the plate must not touch the beam tops (16 mm clearance).
+- Do this on the home end, where the stop posts are not yet fitted (page 6.1).
 
-### 4.2: Blocks and plate on the rails
+### 4.2: Preload the wheels
 
 ![4.2](../hardware/simul_rail/manual/pages/step_4_2.png)
 
-**Plate on four blocks, screws finger-tight, slide, then tighten.**
+**Turn each eccentric to a firm finger pinch, then lock the nut.**
 
-Parts: 4 x MGN15H block; 1 x plate 300 x 110 x 6; 16 x M3x10 screw.
+Parts: 1 x hex key 3 mm, 8 mm spanner; 1 x dial indicator.
 
-- Blocks go on from the end of the rail; never slide a block off a rail without a dummy rail (the balls fall out).
-- Plate on the blocks, M3x10 finger-tight; run the carriage the whole length and tighten while it rolls free: no stiff spot.
-- Drill the arm-base holes in the plate LAST (page 4.3).
+- Target about 30 N sideways per wheel (60 N for the stall load): a wheel you can stop with one fingertip is too loose, one you cannot turn is too tight. Tighten the nut with the eccentric held still.
+- Wheels in pairs across the carriage: adjust left and right of the same x together so the plate stays centred between the beams.
+- Hold-down check: lift one side of the plate by hand: it must stay down and rock less than 0.2 mm.
 
-## Bag 5: drive
+### 4.3: Roll it over every joint
 
-### 5.1: Motor and drive pulley
+![4.3](../hardware/simul_rail/manual/pages/step_4_3.png)
+
+**Push it along the whole beam: no click, no stiff spot.**
+
+Parts: 1 x dial indicator.
+
+- Move it by hand end to end twice. A click at a joint means a step larger than 0.05 mm: loosen that joint's plate, re-press against the straightedge (page 2.2).
+- A stiff spot means a gap that is not 100.0 mm at that x: re-shim the brackets (page 2.3).
+- Dial indicator on the plate edge, on the deck: the plate must not rise or sink more than 0.1 mm along the stroke.
+
+## Bag 5: belt drive (STS3215)
+
+### 5.0: Printed servo mount and pulley hub
+
+![5.0](../hardware/simul_rail/manual/pages/5_0.png)
+
+### 5.1: Servo and pulley hub
 
 ![5.1](../hardware/simul_rail/manual/pages/step_5_1.png)
 
-**Printed mount on the plate edge, motor on top, pulley on the shaft.**
+**Cradle on the plate, servo in it, hub on the horn, 60T pulley on the stub.**
 
-Parts: 1 x NEMA17 17HS19-2004S1; 1 x motor mount (printed); 1 x GT2 20T pulley.
+Parts: 1 x STS3215 servo; 1 x servo_cradle (printed); 1 x pulley_hub (printed); 1 x GT2 60T pulley.
 
-- Print motor_mount; use it as the template for 2 x M4 holes in the plate edge (slots left loose for tension).
-- Motor on the mount with 4 x M3x10; its shaft goes down through the plate edge.
-- Drive pulley (20T): grub screw on the shaft flat, belt level 49 to 55 mm above the table.
+- Print servo_cradle and pulley_hub FIRST and fit them to the real servo and horn: the pockets and the 4-hole pattern are PLACEHOLDERS (page 5.0).
+- Cradle on the plate top with 4 x M3 x 12; servo in the pocket with its shaft through the plate hole, 2 zip ties; hub on the horn; pulley on the stub, grub screw on the flat.
+- The servo gets ID 7 on the arm's bus before it goes on the plate (page 7.1).
 
 ### 5.2: Two idlers
 
 ![5.2](../hardware/simul_rail/manual/pages/step_5_2.png)
 
-**Idler brackets under the plate edge, one on each side of the drive pulley.**
+**Idler brackets under the plate, one each side of the pulley.**
 
-Parts: 2 x idler bracket + pulley; 2 x M5x30 + nut.
+Parts: 2 x idler bracket + 16 mm idler; 2 x M5 shaft + nut.
 
-- Printed idler bracket under the plate edge: 2 x M4 with nylon-lock nuts (drill through the part); idler pulley on an M5x30 bolt.
-- Idler A and B on either side of the drive pulley give the belt an S-bend: at least 6 belt teeth must wrap the drive pulley.
-- Print 2 brackets; there is a spare in the BOM.
+- Print idler_bracket x2. Bracket on the plate underside with 2 x M4 + nylon-lock nuts (drill through the printed part as the template); M5 shaft, idler pulley 16 mm OD.
+- Idler A and B stand 32 mm either side of the 60T pulley, 14 mm off its line: the belt wraps the big pulley about 150 degrees (25 teeth, page 5.4).
+- Belt level z = 36 mm (pulley z 32 to 40): below the beam tops (40) and the plate underside (56).
 
-### 5.3: Belt posts and clamps
+### 5.3: Anchor bars and belt clamps
 
 ![5.3](../hardware/simul_rail/manual/pages/step_5_3.png)
 
-**A post in the side slot at each beam end, a clamp on the post.**
+**A flat bar across the two beam tops at each end, a clamp under it at y = +17.**
 
-Parts: 2 x angle post 60 mm; 2 x belt clamp (printed).
+Parts: 2 x anchor bar 20 x 3 x 130; 2 x belt clamp (printed); 1 x GT2 belt 6 mm, 2.9 m.
 
-- Post (angle 25 x 25, 60 mm) in the beam's side slot: 2 x M5 + T-nut, 8 mm in from the end.
-- Printed belt clamp on the post: belt teeth in the pocket, 2 x M3.
-- Same at the right end (x = 2834 mm).
+- Anchor bar 20 x 3 x 130 mm across both beam top slots (M5 T-nut each end), at x = 250 (home end) and x = 2768 (far end). Printed belt clamp on the bar, tooth-side pocket up, 2 x M3.
+- The belt runs from the left clamp through the idler/pulley S-bend to the right clamp; belt level z = 36 (the clamp hangs under the bar).
+- Cut the belt to length LAST, leaving 100 mm of tail at each clamp.
 
-### 5.4: Belt route
+### 5.4: Belt route and wrap
 
-![5.4](../hardware/simul_rail/manual/pages/step_5_4.png)
+![5.4](../hardware/simul_rail/manual/pages/5_4.png)
 
-**Left clamp, idler A, drive pulley, idler B, right clamp.**
+### 5.5: Tension the belt
 
-Parts: 1 x GT2 belt 6 mm, 2.8 m.
+![5.5](../hardware/simul_rail/manual/pages/5_5.png)
 
-- Schematic: the belt is drawn straight; it bends round the idlers and the drive pulley.
-- At least 6 teeth on the drive pulley: count them.
-- Leave 100 mm of belt spare at the clamps: tension and cut last (page 5.5).
+## Bag 6: hard stops and cables
 
-## Bag 6: limits and cables
-
-### 6.1: End switches and flags
+### 6.1: Hard stops (homing stops here)
 
 ![6.1](../hardware/simul_rail/manual/pages/step_6_1.png)
 
-**A switch at each end in the side slot, a flag tab on the plate.**
+**Rubber bumper posts in the top slot of both beams, one pair at each end.**
 
-Parts: 2 x KW12-3 switch; 2 x endstop seat (printed) + flag tab; 2 x rubber bump stop.
+Parts: 4 x bumper post (M5x30 + rubber); 4 x M5 T-nut.
 
-- KW12-3 in its printed seat, seat in the side slot (M5 T-nut), roller toward the carriage, wired normally-closed.
-- Aluminium tab as the flag on the plate edge: the roller trips about 5 mm before the bump stop; soft limits in Marlin 20 mm inside.
-- Rubber bump stop 10 mm beyond the switch.
+- M5x30 bolt in a T-nut in the beam's TOP slot, rubber bumper on the shank at plate-edge height (z 56 to 62). Post at x = 226 (home) and 2822 (far end), both beams.
+- The homing runs the plate into the home posts at low torque and low speed (page 7.2): they must take 30 N without moving; use thread-lock.
+- No electronic limit switches in this variant.
 
 ### 6.2: Chain tray on top
 
 ![6.2](../hardware/simul_rail/manual/pages/step_6_2.png)
 
-**A flat bar on 6 inserts beside the beam, the chain lies flat on it.**
+**Flat bar tray beside the +y beam, the chain lies flat on it.**
 
 Parts: 1 x flat bar tray 1250 mm; 2 x drag chain 15 x 30 mm; 6 x M5 inserts.
 
-- Tray: flat bar 40 x 3 mm on 6 M5 inserts at y = 44 to 74 mm (+y side). The chain lies flat on it, bend radius R28.
-- Fixed end at the deck centre (x = 1524 mm); moving end bracket on the plate side with M4.
-- The lane needs the boards' near edge at least 75 mm from the beam line (100 mm pan-axis distance: OK; 80 mm: no).
+- Tray: flat bar 40 x 3 mm at y = 74 to 114 on the +y side. It rests on the bracket feet and is screwed to the 6 M5 inserts at y = 100. The chain lies flat on it, bend radius R28.
+- Fixed end at the deck centre (x = 1524 mm); moving end on a bracket from the plate edge.
+- The lane needs the +y boards' near edge at least 112 mm from the beam line. OPEN: station change #345 or another cable route.
 
 ### 6.3: Chain on the carriage
 
 ![6.3](../hardware/simul_rail/manual/pages/step_6_3.png)
 
-**Moving end on the plate side, cables in the chain, 20 mm slack at both ends.**
+**Moving end on the plate bracket, cables in, 20 mm slack.**
 
 Parts: 2 x drag chain 15 x 30 mm; 1 x zip ties, spiral wrap.
 
-- Carry in the chain: motor cable, switch cables, the arm's 12 V and USB cable, the wrist-camera cable (an optical USB cable's bend radius in a chain is untested).
-- Strain relief with zip ties at both ends.
-- Move the plate by hand to both ends: nothing may snag; keep the chain out of the arm's sweep.
+- Carry in the chain: the servo bus extension (3 pin), a separate 18 AWG 12 V pair to the carriage servo, the wrist-camera USB cable (its bend radius in a chain is untested).
+- Strain relief with zip ties at both ends. Chain top is 71 mm: 9 mm under the arm's shoulder-bracket sweep (NOT checked in the sim).
+- Move the plate by hand to both ends: nothing may snag.
 
-### 4.1: Make the carriage plate
+### 6.4: Wiring on the arm's servo bus
 
-![4_1](../hardware/simul_rail/manual/pages/4_1.png)
+![6.4](../hardware/simul_rail/manual/pages/6_4.png)
 
-### 5.5: Tension and count the steps
+## Bag 7: power-on, homing, tests
 
-![5_5](../hardware/simul_rail/manual/pages/5_5.png)
-
-### 6.2a: Why the lane needs 100 mm
-
-![6_2a](../hardware/simul_rail/manual/pages/6_2a.png)
-
-### 6.4: Wiring (proposal)
-
-![6_4](../hardware/simul_rail/manual/pages/6_4.png)
-
-### 7.1: Power on with no arm
+### 7.1: Servo ID and first move
 
 ![7_1](../hardware/simul_rail/manual/pages/7_1.png)
 
-### 7.2: Marlin settings (proposal)
+### 7.2: Homing against the hard stop
 
 ![7_2](../hardware/simul_rail/manual/pages/7_2.png)
 
@@ -402,12 +414,21 @@ Parts: 2 x drag chain 15 x 30 mm; 1 x zip ties, spiral wrap.
 
 ![stop](../hardware/simul_rail/manual/pages/stop.png)
 
+## Appendix B: option B (MGN15H rails), kept as the fallback
+
+![B](../hardware/simul_rail/manual/pages/B_1.png)
+
+![B parts](../hardware/simul_rail/manual/pages/B_2.png)
+
 ## Open items
 
-- **Wheels or rails (A or B)**: user decision pending; the wheel bench test is #229.
-- **Station positions** (#345, #315): where the boards sit; the beam line and the 80 to 100 mm distance are fixed, nothing else.
+- **Wheel stiffness k** (#229): the bench test (page 0.7) decides A or the MGN15H fallback.
+- **Chain lane**: +y boards 112 mm from the beam line, or another cable route (station change #345).
+- **Station positions** (#345, #315): beam lines and the 75 mm plate clearance are fixed; where the boards sit is not.
 - **Arm base on the carriage plate** (#61, T11): the 4 M5 holes come from the repo's plate file; the hold-down is PROVISIONAL.
-- **Controller**: the SKR Mini E3 + Marlin proposal has no driver in the repo.
-- **Cable chain lane** versus the arm's sweep: not checked in the sim.
+- **Servo mount and pulley hub**: hole patterns are PLACEHOLDERS (measure the servo and horn); the printed stub is the weakest part; no structural check has been run (ask the structural agent).
+- **12 V supply headroom** for a 7th servo, the voltage drop of the bus cable (separate 18 AWG pair), CarriageConfig.stroke_mm = 2290 for this beam.
+- **Reach with A's plate and chain:** the plate top is 62 mm as in B; a sim reach/clearance check for A (chain top 71 mm under the shoulder sweep) has not been run.
 - **Insert sizes**: the kit listing was not opened; test pilot holes on scrap.
-- **Belt path and anchors** (side belt, posts, S-bend round two idlers) are my proposal and untested; the repo's plate STL assumes a belt through slots at y = 0.
+- **Belt route, anchors, servo position** are my proposal and untested.
+- **Beam joints** (4 butt joints with outer plates, inner faces flush to 0.05 mm): the wheels cross them 18 times per move; untested.
