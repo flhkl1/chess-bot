@@ -610,8 +610,8 @@ class Motion:
         if ROLL_SELECT and xy is not None:
             # #422: rank by the ROLL each heading needs, unwrapped into the joint window (stop margin kept), with a pull toward the home roll: the modular heading distance below picks a roll beyond a
             # stop (then the solver swings 270+ deg the other way) and has no memory, so the roll drifts one way over a move (-69 -> +5 -> +119 -> +162 deg on a1a4).
-            const = h_now - q[0] - q[4]
-            roll_c = yaws - self.pan_for(xy) - const
+            const = h_now + q[0] - q[4]                     # FK (long arm, vertical approach, exact): heading = roll - pan + const
+            roll_c = yaws + self.pan_for(xy) - const
             lo, hi = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
             r = (roll_c - lo) % (2 * np.pi) + lo
             cost = np.abs(r - q[4]) + ROLL_HOME_W * np.abs(r - HOME_Q[4])
@@ -1441,12 +1441,12 @@ class Motion:
             qs = None
             dds = (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)          # short way, then the long way
             gs = fr
-            if ROLL_SELECT:        # #422: pace the heading by the PAN progress along the arc (roll = heading - pan stays linear, so it cannot dip to a stop while the pan swings), and take first the way whose end roll stays in the window
+            if ROLL_SELECT:        # #422: pace the heading by the PAN progress along the arc (heading = roll - pan: pacing the heading change by the pan progress keeps the roll linear, so it cannot dip to a stop while the pan swings), and take first the way whose end roll stays in the window
                 pan_i = np.array([self.pan_for(arc[i][:2]) for i in range(nx)])
                 if abs(pan_i[-1] - pan_i[0]) > 0.05:
                     gs = (pan_i - pan_i[0]) / (pan_i[-1] - pan_i[0])
                 lo_, hi_ = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
-                dds = tuple(sorted(dds, key=lambda d_: (not (lo_ <= q_now[4] + d_ - (pan_i[-1] - pan_i[0]) <= hi_), abs(d_))))
+                dds = tuple(sorted(dds, key=lambda d_: (not (lo_ <= q_now[4] + d_ + (pan_i[-1] - pan_i[0]) <= hi_), abs(d_))))
             yas = [([yaw_now + dd * g for g in gs], ta) for dd in dds]
             if gs is not fr:                                                                   # the unpaced heading ramps stay as the last resort
                 yas += [([yaw_now + dd * f for f in fr], ta) for dd in dds]
