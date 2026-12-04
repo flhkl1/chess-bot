@@ -48,3 +48,17 @@ def test_the_axis_aligned_bound_overstates_a_tilted_round_base_and_the_contact_m
 def test_a_real_penetration_beyond_the_allowance_is_still_flagged():
     w = _world(2.0)                                         # 2 mm into the board: above the 1 mm allowance
     assert piece_margins(w)[0][0] < 0.0, piece_margins(w)
+
+
+def _world_below_board():
+    """The same tilted base disc, but entirely UNDER the board slab (4 cm below the board top): no contact with anything, so a contact-only measure cannot see it."""
+    w = _world(0.05)
+    w.d.qpos[2] = -0.04
+    mujoco.mj_forward(w.m, w.d)
+    return w
+
+
+def test_a_piece_that_went_fully_through_the_board_with_no_contact_is_still_flagged():
+    w = _world_below_board()
+    assert "w_N_0" not in piece_penetration(w), "setup: the piece must touch no board geom"
+    assert piece_margins(w)[0][0] < 0.0, piece_margins(w)
