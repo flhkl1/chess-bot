@@ -30,12 +30,15 @@ def rig(request):
     kin = w.kins[0]
     x0, y0, yaw = L.robots[0]
     fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
-    p = np.array([kin.pan_xy[0] + 0.25 * fwd[0], kin.pan_xy[1] + 0.25 * fwd[1], 0.12])
     q0 = None
-    for sd in ([0.0, 0.2, 0.6, 1.0, 0.0], [0.0, -0.5, 0.3, 1.4, 0.0], [0.0, 0.5, 0.7, 0.5, 0.0]):
-        q, e, te, he = kin.solve(p, 0.0, 0.0, np.array(sd), iters=80)
-        if e < 1e-3 and te < 1.0:
-            q0 = q
+    for d, z in ((0.25, 0.12), (0.2, 0.08), (0.2, 0.05), (0.18, 0.08)):           # the stock arm does not reach 0.25 m at 0.12 m height
+        p = np.array([kin.pan_xy[0] + d * fwd[0], kin.pan_xy[1] + d * fwd[1], z])
+        for sd in ([0.0, 0.2, 0.6, 1.0, 0.0], [0.0, -0.5, 0.3, 1.4, 0.0], [0.0, 0.5, 0.7, 0.5, 0.0]):
+            q, e, te, he = kin.solve(p, 0.0, 0.0, np.array(sd), iters=80)
+            if e < 1e-3 and te < 1.0:
+                q0 = q
+                break
+        if q0 is not None:
             break
     assert q0 is not None, "no vertical pose"
     return w, mo, kin, q0, yaw
