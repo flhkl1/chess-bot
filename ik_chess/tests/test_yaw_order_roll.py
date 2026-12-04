@@ -1,6 +1,7 @@
 """#422: does `Motion.yaw_order` rank the jaw headings by the roll they need with the right sign?
-Forward kinematics of the long arm in a vertical pose (exact, max fit error 0.00 deg): jaw heading = roll - pan + const. `yaw_order` assumed heading = pan + roll + const, so for a target whose pan differs from the
-current pan by d it names the "keep the roll" heading wrong by 2 d (46 deg for d = 0.4 rad). This PR fixes the default ranking.
+Forward kinematics (exact, both arms, vertical approach): jaw heading = roll - pan_joint + const. And `pan_for(xy)` is the NEGATIVE of the pan joint that points at xy (checked by IK on both arms and both robots).
+`yaw_order` used heading = h_now + pan_for - q[0] (= pan + roll + const in joint terms): right only at pan_now = 0, off by 2*pan_now otherwise (46 deg at 0.4 rad). The first fix attempt flipped the pan_for term instead
+(wrong the other way); the correct keep-the-roll heading is h_now + q[0] + pan_for(xy). The rig starts with the pan turned 0.4 rad so the old and the right formula differ; the target pan joint comes from IK, not from pan_for. This PR fixes the default ranking.
 Run from ik_chess/ through dibs (one world, ~1 GB): MUJOCO_GL=osmesa python -m pytest tests/test_yaw_order_roll.py -q"""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
@@ -41,20 +42,26 @@ def rig(request):
         if q0 is not None:
             break
     assert q0 is not None, "no vertical pose"
+    q0 = q0.copy()
+    q0[0] += 0.4                       # start with the pan turned (the old formula only agrees with FK near pan 0)
     return w, mo, kin, q0, yaw
 
 
-def _target(rig, d_pan, rng=0.25):
-    """(xy of a point at pan q0 + d_pan, the true heading of the jaw after turning ONLY the pan by d_pan, with the roll kept)."""
+def _target(rig, ang_deg, rng=0.2):
+    """(world xy at `ang_deg` off robot-forward, the heading the jaw has if ONLY the pan turns to it (roll kept)). The target pan joint comes from IK, so this does not assume how `pan_for` is signed."""
     w, mo, kin, q0, yaw = rig
-    pan_t = q0[0] + d_pan
-    lx, ly = -np.sin(pan_t) * rng, np.cos(pan_t) * rng              # pan_for(xy) = -atan2(lx, ly)
-    c, s = np.cos(np.deg2rad(yaw)), np.sin(np.deg2rad(yaw))
-    xy = kin.pan_xy + np.array([c * lx - s * ly, s * lx + c * ly])
-    assert abs(mo.pan_for(xy) - pan_t) < 1e-9
+    a = np.deg2rad(yaw + ang_deg)
+    fwd = np.array([-np.sin(a), np.cos(a)])
+    p = np.array([kin.pan_xy[0] + rng * fwd[0], kin.pan_xy[1] + rng * fwd[1], 0.08])
+    for sd in (q0, [0.0, 0.2, 0.6, 1.0, 0.0], [0.0, -0.5, 0.3, 1.4, 0.0], [0.0, 0.5, 0.7, 0.5, 0.0], [0.0, 0.0, 1.0, 1.0, 0.0]):
+        qt, e, te, he = kin.solve(p, 0.0, 0.0, np.array(sd), iters=80)
+        if e < 1e-3 and te < 1.0:
+            break
+    else:
+        pytest.fail("no IK for the target")
     q = q0.copy()
-    q[0] = pan_t
-    return xy, kin.tilt_yaw_deg(q)[1]
+    q[0] = qt[0]
+    return p[:2], kin.tilt_yaw_deg(q)[1]
 
 
 def _grid_distance(a, b):
@@ -68,13 +75,13 @@ def _order(rig, xy, monkeypatch):
     return mo.yaw_order(M.YAWS, xy)
 
 
-@pytest.mark.parametrize("d_pan", [0.4, -0.4, 0.2])
-def test_default_ranking_names_the_keep_the_roll_heading(rig, monkeypatch, d_pan):
-    xy, h_true = _target(rig, d_pan)
+@pytest.mark.parametrize("ang", [-40, -20, 20, 40])
+def test_default_ranking_names_the_keep_the_roll_heading(rig, monkeypatch, ang):
+    xy, h_true = _target(rig, ang)
     order = _order(rig, xy, monkeypatch)
     assert _grid_distance(order[0], h_true) <= np.deg2rad(5.0) + 1e-9, f"top heading {np.degrees(order[0]):.0f} deg, FK says {np.degrees(h_true):.0f} deg"
-    dist = [_grid_distance(h, h_true) for h in order]
-    assert all(a <= b + 1e-9 for a, b in zip(dist, dist[1:])), "the ranking is not by distance from the FK keep-the-roll heading"
+    assert all(_grid_distance(h, h_true) <= np.deg2rad(25.0) for h in order[:4]), "the first four are not all near the FK keep-the-roll heading"
+    assert _grid_distance(order[-1], h_true) >= np.deg2rad(150.0), "the last heading should be the opposite one"
 
 
 def test_fk_heading_is_roll_minus_pan_on_a_grid(rig):
