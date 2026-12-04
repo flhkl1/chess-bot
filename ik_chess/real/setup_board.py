@@ -125,7 +125,7 @@ def run(sess, inv_path, max_pieces=None, survey=False, only=None):
         table = [(o["letter"], tuple(np.asarray(o["xy_mm"], float) / 1000.0)) for kk, o in inv.items() if kk != k and not o.get("done")]
         sess.out(f"=== setup: {k} ({e['letter']}) from the table ({e['xy_mm'][0]:.0f}, {e['xy_mm'][1]:.0f}) mm -> {e['square']}  "
                  f"[{sum(1 for o in inv.values() if o.get('done'))} of {len(inv)} placed]")
-        sess.go_home(board)
+        sess.snap_home(board)              # snap_home: lifts 50 mm straight up first when no direct path home exists (a run that stopped at a grasp)
         before = {v: (sess.rig[v].latest() if v in sess.rig else None) for v in ("overhead", "diagonal")}
         sess.last_table_shift = None
         t0 = time.time()
