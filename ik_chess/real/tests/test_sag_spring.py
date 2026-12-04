@@ -26,14 +26,21 @@ def _long_sag():
 
 
 def _static_inverse(m, d, sag, q5):
+    """Static hold torque by MuJoCo's own inverse dynamics at zero velocity and acceleration, on a COPY of the model with the constraint solver and contacts disabled: in the long-arm world the two robots
+    overlap at reset (hundreds of contacts, the 'insufficient arena memory' family, #437), and qfrc_inverse would then include their constraint forces (of order 1e5 N m). Gravity and the spring (passive) stay."""
+    import copy
+    m2 = copy.copy(m)
+    m2.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONSTRAINT) | int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
+    d2 = mujoco.MjData(m2)
+    d2.qpos[:] = d.qpos
     for a, v in zip(sag.rb["qadr"][:5], q5):
-        d.qpos[a] = v
-    d.qvel[:] = 0
-    mujoco.mj_forward(m, d)
-    passive = np.array([d.qfrc_passive[i] for i in sag.dof])
-    d.qacc[:] = 0                                   # AFTER mj_forward (which fills qacc with the free-fall acceleration): the static hold torque is the inverse dynamics at zero acceleration
-    mujoco.mj_inverse(m, d)
-    return np.array([d.qfrc_inverse[i] for i in sag.dof]), passive
+        d2.qpos[a] = v
+    d2.qvel[:] = 0
+    mujoco.mj_forward(m2, d2)
+    passive = np.array([d2.qfrc_passive[i] for i in sag.dof])
+    d2.qacc[:] = 0                                  # AFTER mj_forward (which fills qacc with the free-fall acceleration)
+    mujoco.mj_inverse(m2, d2)
+    return np.array([d2.qfrc_inverse[i] for i in sag.dof]), passive
 
 
 def test_the_model_has_a_real_spring_force_at_this_pose():
