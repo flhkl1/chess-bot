@@ -12,7 +12,7 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, grip_contact_max=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
+                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, grip_contact_max=None, grasp_trim=False, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.control_hz = float(control_hz)             # > 0: send at this fixed rate, interpolating the plan between ticks (0: one command per plan tick)
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
@@ -21,6 +21,7 @@ class Replayer:
         self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
         self.grip_squeeze = grip_squeeze
         self.grip_contact_max = grip_contact_max      # rad: a 'contact' wider than the plan's hold + this is a lagging / sticking jaw, not the piece (None = no bound)
+        self.grasp_trim = grasp_trim                  # the droop trim also runs at the bottom of the descent (the pre-close hold) and its correction is held through the close
         self.near_floor_mm = float(near_floor_mm)      # near-piece phases (kinds other than move / park): abort when the high-passed deviation exceeds max(this, half the planned clearance there); 0 = OFF. OFF by default: on the 33 logged real runs the high-passed deviation in the near-board / jaw-active windows is 12-17 mm on every clean full run (5 mm trips them all), see scripts/nov21_replay_check.py
         self.stall_guard_mm, self.stall_t = float(stall_guard_mm), float(stall_t)      # stall guard: |high-passed joint error| (EMA time constant stall_t) mapped to mm above this = hold and abort (0 = off). Calibrated on the team's logs: clean runs <= 25 mm, the 130855 elbow stall 56 mm+
         # LOG-ONLY drift warning (#189, user decision 2026-11-23: "I prefer watching it fail rather than get killed"): when the MEASURED high-passed deviation exceeds the servo model's PREDICTED one by drift_warn_mm for drift_warn_s,
@@ -74,7 +75,7 @@ class Replayer:
         finally:
             self.estop.disarm()
 
-    def _trim(self, q, q_send, prev_q, qm, corr, kinds, i, err_hist):
+    def _trim(self, q, q_send, prev_q, qm, corr, kinds, i, err_hist, phase=None):
         """The integral droop trim (the team's, e0117c78) on top of the sag feed-forward, with contact guards. Free-space holds ONLY: the plan's segment kind must be a free move / parking (not the final descent, close, release,
         retreat or press), the gripper must not be moving. Frozen (and bled off) when the measured load exceeds the gravity-predicted load by more than the margin (contact), or when the error has stopped shrinking.
         The correction never moves the TCP more than `hold_down_cap` DOWN, and the corrected command must be inside the joint limits and the safety layer's workspace."""
@@ -83,7 +84,15 @@ class Replayer:
         if np.any(q_send[:5] < self.lim.lo[:5]) or np.any(q_send[:5] > self.lim.hi[:5]):
             return q_send            # a plan that STARTS outside the limits and climbs back in (validate_trajectory allows it): clipping it here sent a jump to the limit at t=0 (2026-12-03, long arm, lift 15 deg below its floor)
         holding = prev_q is not None and np.abs(q[:5] - prev_q[:5]).max() < 1e-6
-        free = kinds[min(i, len(kinds) - 1)] in ("move", "park") and (prev_q is None or abs(q[5] - prev_q[5]) < 1e-6)
+        jaw_still = prev_q is None or abs(q[5] - prev_q[5]) < 1e-6
+        free = kinds[min(i, len(kinds) - 1)] in ("move", "park") and jaw_still
+        # 2026-12-03 (long arm, table picks): at the bottom of the descent the arm stood 5-9 mm short of the planned grasp (shoulder 0.6-1.3 deg,
+        # elbow 0.7-1.25 deg of steady droop at table level), so the fixed pad never reached the piece and one jaw pushed it away. With grasp_trim
+        # the trim also runs in the pre-close hold (same guards: load, convergence, 3 mm downward cap) and holds its correction through the close.
+        at_grasp = getattr(self, "grasp_trim", False) and phase in ("descent", "close") and kinds[min(i, len(kinds) - 1)] == "approach"
+        if at_grasp and not (holding and jaw_still):
+            return self._apply_corr(q_send, corr)              # the jaw is closing or the arm still moving: keep the correction, do not integrate or bleed it
+        free = free or (at_grasp and holding and jaw_still)
         frozen = not free
         if holding and qm is not None and free:
             e = q[:5] - qm[:5]
@@ -102,6 +111,9 @@ class Replayer:
             corr *= 0.9
         elif not holding:
             corr *= 0.9
+        return self._apply_corr(q_send, corr)
+
+    def _apply_corr(self, q_send, corr):
         out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
         # at most hold_down_cap of DOWNWARD tip motion from the trim
         dz = float(self.tcp_of(out[:5])[2] - self.tcp_of(q_send[:5])[2])
@@ -176,7 +188,7 @@ class Replayer:
             i = int(s)
             q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
             q_send = q if self.comp is None else self.comp(q)        # the sag feed-forward: part of the plan, validated with it
-            q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist)
+            q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist, phases[min(i, len(phases) - 1)])
             at_grasp = (not grasp_gate) or phases[min(i, len(phases) - 1)] in ("descent", "close")
             if qm is not None and prev_q is not None:
                 if not at_grasp and jaw_cap is None:

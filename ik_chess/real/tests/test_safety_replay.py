@@ -760,3 +760,39 @@ def test_a_lag_far_wider_than_the_planned_hold_is_not_contact():
     checks = r.run(plan)
     assert checks[0][1] is True
     assert np.degrees(d.q[5]) < -3.0, f"the jaw stopped at {np.degrees(d.q[5]):.1f} deg, not on the queen (-4)"
+
+
+def _grasp_hold_plan(n_desc=30, n_hold=90, n_close=40):
+    """Descent to the grasp, the pre-close hold, the jaw close (kinds approach): the bottom stretch is the 'descent' phase, the close after it."""
+    n = n_desc + n_hold + n_close
+    t = np.zeros((n, 6))
+    t[:n_desc, 1] = np.linspace(0.4, 0.1, n_desc)                    # tcp_z: z = 0.3 m x joint 1, so this descends 90 mm onto the grasp at 30 mm
+    t[n_desc:, 1] = 0.1
+    t[:, 5] = 0.3
+    t[n_desc + n_hold:, 5] = np.linspace(0.3, 0.0, n_close)
+    p = plan_of(t)
+    p.kinds = ["approach"] * n
+    return p, n_desc + n_hold
+
+
+def test_grasp_trim_brings_the_drooping_arm_onto_the_grasp_and_holds_it_through_the_close():
+    """The long arm stood 1.2 deg short at table grasps; with grasp_trim the pre-close hold trims the droop away and the correction is kept while the
+    jaw closes (bleeding it then put the fixed pad back 7 mm off the piece). Without grasp_trim nothing changes (the approach is never trimmed)."""
+    plan, k = _grasp_hold_plan()
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2))
+    trim_replayer(d, grasp_trim=True).run(plan)
+    h = np.degrees(0.1 - np.array(d.history)[:, 1])
+    assert abs(h[k - 1]) < 0.3, f"pre-close hold ended {h[k - 1]:.2f} deg short"
+    assert np.abs(h[k:]).max() < 0.4, f"the correction bled off during the close: up to {np.abs(h[k:]).max():.2f} deg short"
+    d2 = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2))
+    trim_replayer(d2).run(plan)
+    assert abs(np.degrees(0.1 - np.array(d2.history)[k - 1, 1]) - 1.2) < 0.05, "without grasp_trim the approach must not be trimmed"
+
+
+def test_grasp_trim_stops_when_the_pad_meets_something():
+    """Guards still apply at the grasp: a joint that is blocked (load far above gravity) freezes the trim (no pushing into the piece or the board)."""
+    plan, k = _grasp_hold_plan()
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(1.2), floor=0.1 - np.deg2rad(1.0))
+    trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5)).run(plan)
+    push = np.degrees(np.array(d.sent)[k - 1][1] - plan.traj[k - 1, 1])
+    assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"

@@ -102,5 +102,7 @@
  "sag_mode": "height",
  "control_hz": 60.0,
  "extrinsics_overhead": "calib/extrinsics_long.json",
- "grip_contact_max_deg": 4.0
+ "grip_contact_max_deg": 4.0,
+ "grip_squeeze_deg": 3.0,
+ "grasp_trim": true
 }

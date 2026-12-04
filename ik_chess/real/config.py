@@ -74,6 +74,7 @@ class Config:
     pace_min_rate: float = 0.1             # the schedule never runs slower than this fraction of the plan
     pace_giveup_s: float = 3.0             # still over the bound after this long at the minimum rate: abort (the arm is blocked, not slow)
     hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose in FREE SPACE (0 = off); guarded (contact, load, 3 mm downward cap)
+    grasp_trim: bool = False               # replay: the droop trim also runs in the pre-close hold at the grasp and is held through the close (long arm: the arm stood 5-9 mm short of table grasps)
     hold_load_margin_pct: float = 15.0     # the integral freezes when Present_Load exceeds the gravity-predicted load by this much (contact)
     hold_down_cap_mm: float = 3.0          # the correction never moves the TCP more than this far DOWN
     load_pct_per_nm: float = 40.0          # Present_Load % per N m of gravity torque (elbow: 0.36 N m = 14.4 %)
