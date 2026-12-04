@@ -116,5 +116,6 @@
  "table_push_grasp": true,
  "grip_stall_ticks": 8,
  "preclose_look": true,
- "table_roll_window_deg": 95.0
+ "table_roll_window_deg": 95.0,
+ "hand_eye": "calib/wrist_hand_eye_long.json"
 }
