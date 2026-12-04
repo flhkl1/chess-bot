@@ -594,15 +594,14 @@ class Motion:
 
     def yaw_order(self, yaws, xy=None):
         """Candidate jaw headings sorted by wrist-roll travel to reach them at the target `xy` (the roll that keeps the CURRENT roll
-        while the pan turns toward the target gives heading = pan_target + roll_now + const). The search stops at the first heading with
+        while the pan turns toward the target gives heading = h_now - (pan_target - pan_now): FK says heading = roll - pan + const). The search stops at the first heading with
         enough clearance, so the roll swing (and its torque / time) stays small."""
         q = self.q_now()
         _, a, j = self.kin.tilt_yaw(q[:5])
         h_now = np.arctan2(j[1], j[0])
         y0 = h_now
         if xy is not None:
-            const = h_now - q[0] - q[4]
-            y0 = self.pan_for(xy) + q[4] + const
+            y0 = h_now + q[0] - self.pan_for(xy)      # FK: heading = roll - pan + const (pan sign fixed, #422); the roll is kept
         yaws = np.asarray(yaws, float)
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
         return yaws[np.argsort(d)]
