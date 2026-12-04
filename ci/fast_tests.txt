@@ -121,3 +121,6 @@ tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow te
 ik_chess/tests/test_waypoint_count_roundoff.py   # 5
 src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
 ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
+ik_chess/real/tests/test_long_calib_convert.py   # 15
+ik_chess/real/tests/test_units_long.py   # 2
+tests/test_read_long.py   # 1

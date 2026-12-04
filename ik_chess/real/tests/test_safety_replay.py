@@ -642,3 +642,65 @@ def test_fixed_control_rate_interpolates_a_slowed_plan():
     assert np.allclose(fixed.sent[-1], traj[-1]) and np.allclose(fixed.sent[0], traj[0])
     steps = np.abs(np.diff(np.array(fixed.sent)[:, :5], axis=0)).max()
     assert steps <= np.abs(np.diff(traj[:, :5], axis=0)).max() * (60 ** -1) / (DT / 0.2) + 1e-9   # each command a fraction of a tick
+
+
+class _StickyJaw(MockDriver):
+    """The long arm's gripper on 2026-12-03: narrowing from the open jaw at the hover it stopped 2.5 deg short of the command (P 16 + friction) and
+    stayed there; at the grasp the plan's full close drives it onto the piece."""
+
+    def __init__(self, q0, stick_until, stick_at, piece_jaw):
+        super().__init__(q0, lag=0.5, piece_jaw=piece_jaw)
+        self.stick_until, self.stick_at = stick_until, stick_at
+
+    def send_q(self, q6):
+        super().send_q(q6)
+        if len(self.sent) <= self.stick_until:
+            self.q[5] = max(self.q[5], self.stick_at)
+
+
+def _hover_then_grasp_plan():
+    """Approach at the hover (jaw narrowing 13 -> 5.6 deg), a 60 mm descent, the close to -8.1 deg at the bottom (the planner's pawn grasp)."""
+    n_app, n_desc, n_close = 60, 40, 40
+    n = n_app + n_desc + n_close
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.r_[np.zeros(n_app), np.linspace(0.0, -0.3, n_desc), np.full(n_close, -0.3)]         # _deep_tcp: 60 mm lower at the grasp
+    traj[:, 5] = np.r_[np.linspace(np.radians(13.0), np.radians(5.6), n_app), np.full(n_desc, np.radians(5.6)),
+                       np.linspace(np.radians(5.6), np.radians(-8.1), n_close)]
+    plan = plan_of(traj, ck=[(n - 1, np.radians(-5.5), "grasp pawn")])
+    plan.kinds = ["approach"] * n
+    return plan, n_app + n_desc
+
+
+def _deep_tcp(q5):
+    return np.array([0.0, 0.2, 0.1 + 0.2 * q5[1]])
+
+
+def _make_deep(driver):
+    t = [0.0]
+    return Replayer(driver, lim(), _deep_tcp, EStop(use_keyboard=False, use_signal=False), sleep=lambda s: t.__setitem__(0, t[0] + s),
+                    clock=lambda: t[0], log=lambda *a: None)
+
+
+def test_a_jaw_stalled_at_the_hover_is_not_contact_and_the_grasp_still_closes():
+    """Run 20261203_211754: the plan narrowed the jaw at the hover (13 -> 5.6 deg), the jaw stuck at 8.1, the contact test held it there for the whole
+    pick and the grasp check called the empty jaw 'holding'. Contact belongs to the grasp: here the jaw sticks during the approach, then the close at the
+    bottom of the descent drives it onto the pawn and the check passes because it really closed from where the grasp began."""
+    plan, k = _hover_then_grasp_plan()
+    d = _StickyJaw(plan.traj[0], stick_until=k, stick_at=np.radians(8.1), piece_jaw=np.radians(-3.0))
+    r = _make_deep(d)
+    r.grip_squeeze = np.radians(1.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+    sent = np.degrees(np.array(d.sent)[:, 5])
+    assert sent[k:].min() < -3.0, "the jaw was never driven onto the piece"
+    assert np.degrees(d.q[5]) < -2.5, f"the jaw ended at {np.degrees(d.q[5]):.1f} deg, not on the pawn"
+
+
+def test_a_jaw_stalled_at_the_hover_that_never_closes_is_a_miss():
+    """Same plan, but the jaw stays stuck through the grasp (a jammed gripper): the check must call it a miss, not 'holding' (it did on 2026-12-03)."""
+    plan, k = _hover_then_grasp_plan()
+    d = _StickyJaw(plan.traj[0], stick_until=len(plan.traj) + 10, stick_at=np.radians(8.1), piece_jaw=None)
+    r = _make_deep(d)
+    r.grip_squeeze = np.radians(1.0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        r.run(plan)

@@ -159,6 +159,10 @@ class Replayer:
         ema_p, lag0, drift_run, drift_on = None, None, 0.0, False
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         kinds = getattr(plan, "kinds", None)
+        # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
+        # taken for contact: the jaw was held there through the whole pick and the grasp check passed on an empty jaw. With segment kinds the contact
+        # test (and where the close is measured from) runs only at the grasp: the descent / close phases.
+        grasp_gate = kinds is not None and len(kinds) == n
         err_hist = []
         while True:
             try:
@@ -170,8 +174,11 @@ class Replayer:
             q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
             q_send = q if self.comp is None else self.comp(q)        # the sag feed-forward: part of the plan, validated with it
             q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist)
+            at_grasp = (not grasp_gate) or phases[min(i, len(phases) - 1)] in ("descent", "close")
             if qm is not None and prev_q is not None:
-                if q[5] < prev_q[5] - 1e-6 and close_from is None:
+                if not at_grasp and jaw_cap is None:
+                    close_from = None                                # a jaw that narrows away from the grasp is not closing on a piece
+                elif q[5] < prev_q[5] - 1e-6 and close_from is None:
                     close_from = float(qm[5])                        # where the jaw was when the plan began to close
                 elif q[5] > prev_q[5] + 1e-6 and jaw_cap is None:
                     close_from = None                                # the plan opens the jaw again
@@ -180,7 +187,7 @@ class Replayer:
                 # only after the jaw has really moved (>= 1.5 deg): 15:36 the servo's start-up lag at the open jaw
                 # (5.8 deg) looked like contact and the jaw was held open
                 moved = close_from is not None and close_from - float(qm[5]) >= np.radians(1.5)
-                if jaw_cap is None and moved and len(jaw_hist) == 3:
+                if jaw_cap is None and moved and len(jaw_hist) == 3 and at_grasp:
                     dc = [jaw_hist[k + 1][0] - jaw_hist[k][0] for k in range(2)]     # commanded jaw steps
                     dm = [jaw_hist[k + 1][1] - jaw_hist[k][1] for k in range(2)]     # measured jaw steps
                     # contact: the plan is closing but the jaw follows at < 40 % of the commanded speed for 2 ticks
