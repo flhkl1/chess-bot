@@ -370,7 +370,7 @@ def main():
         p["explode"] = (R.T @ (radial + axial)).round(5).tolist()
 
     # ---- spring anchors (scene._add_spring) ---------------------------------------------------------------------------------------
-    from ik_chess import scene
+    from ik_chess import scene, spring_law      # #399 replaced scene.SPRING_K / SPRING_L0 by the measured law
     S = d.xpos[model.body("upper_arm").id].copy()
     Aw = S + np.array([-scene.SPRING_BEHIND, 0.0, scene.SPRING_ABOVE])
     Bw = S + np.array([-scene.SPRING_C, 0.0, scene.SPRING_B])
@@ -379,8 +379,8 @@ def main():
         bid = model.body(body).id
         return (d.xmat[bid].reshape(3, 3).T @ (P - d.xpos[bid])).round(5).tolist()
     spring = dict(base=dict(body="shoulder", pos=loc("shoulder", Aw)), arm=dict(body="upper_arm", pos=loc("upper_arm", Bw)),
-                  k_n_per_m=scene.SPRING_K, free_len_m=scene.SPRING_L0, od_m=0.012, wire_m=0.0012,
-                  note="CREEYA 1.2 x 12 x 70 mm; 0.302 N/mm; hard stop 173 mm / 31 N (ASSEMBLY.md step 8)")
+                  k_n_per_m=spring_law.K, free_len_m=spring_law.LP, od_m=0.012, wire_m=0.0012,
+                  note=f"CREEYA 1.2 x 12 x 70 mm; measured rate {spring_law.K / 1000:.3f} N/mm, initial tension {spring_law.IT} N, the pull starts at {spring_law.LP * 1000:.1f} mm pin-centre (Lp provisional, #408); hard stop 173 mm / 31 N (ASSEMBLY.md step 8)")
 
     # ---- presets ---------------------------------------------------------------------------------------------------------------
     from ik_chess import arm as armmod
