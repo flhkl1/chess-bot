@@ -42,6 +42,7 @@ class Config:
                                            # None = the model's range
     shoulder_lift_min_deg: float | None = None  # lower shoulder_lift limit for planner AND safety (planner frame, deg): -17 on Jack's long follower (2026-12-03: the 70 mm spring bows and pops below
                                            # about -20 deg, far above the -55 floor the planner assumes); None = the model's range
+    max_roll_range_deg: float = 0.0        # refuse a plan whose wrist roll travels more than this (peak to peak) in one move: the wrist camera's USB cable rides on the gripper and a 230 deg swing wraps or pulls it (#407). 0 = off; a LONG arm defaults to 180
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP
@@ -102,6 +103,8 @@ class Config:
     def __post_init__(self):
         if self.arm != "stock" and tuple(self.workspace_z_m) == (0.002, 0.30):
             self.workspace_z_m = (0.002, 0.40)     # the extended/long-arm planner transits at 0.303-0.343 m: a box top of 0.30 refused its own plans. The box is a rig setting (the stock rig sets its own in calib/ik_real.json)
+        if self.max_roll_range_deg == 0.0 and self.arm.startswith("ext:") and sum(float(x) for x in self.arm[4:].split(",")) >= 250:
+            self.max_roll_range_deg = 180.0      # the long arm (+140/+150): the roll the planner picks on the way to a pick can swing 230 deg (white e2e4, #407)
         if self.arm == "stock" and self.stall_guard_mm == 0.0 and self.pace_mm == 3.0 and self.cross_track_mm == 10.0:
             # real-arm safety defaults (decided on the 33 logged real runs, scripts/nov21_replay_check.py): the stall guard is ON (high-passed deviation > 40 mm, tighter near pieces); the absolute 3 mm pacing bound and 10 mm
             # cross-track abort are OFF: they trip on clean real runs (31-42 mm raw deviation from droop and lag). The per-joint tracking abort stays as the backstop.
