@@ -251,8 +251,28 @@ def power_pages():
         "Record: date, belt tension, the 20 return readings, stiffness and twist numbers: post on #229 and #345."], "Return within 0.1 mm, twist under 0.5 mm.", fs=28)
 
 
+def notes_fn(lines, y=1170, size=26, col=C.BLUE):
+    f = F(size, True); out = []
+    d0 = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    for t in lines: out += wrap(d0, t, f, C.W-160)
+    def ex(pg, d, to_page):
+        for i, t in enumerate(out[::-1]):
+            yy = y-i*(size+30); w = d.textlength(t, font=f); d.rounded_rectangle((50, yy-8, 50+w+36, yy+size+16), 14, fill=(255, 245, 235), outline=col, width=3); d.text((68, yy), t, font=f, fill=col)
+    return ex, len(out)
+
+
+def step_pages():
+    meta = json.load(open(WORK/"steps_meta.json")); TH = lambda k: str(WORK/"thumbs"/f"{k}.png")
+    for m in meta:
+        ex, n = notes_fn(m["notes"]); top = 1170-(n-1)*(26+30)-10; hh = max(480, top-215)
+        f = OUT/f"step_{m['id'].replace('.', '_')}.png"
+        C.page(f, m["bag"], m["id"], m["title"], str(WORK/"steps"/f"step_{m['id']}.png"), [(TH(k), lab, q) for k, lab, q in m["parts"]], m["caption"], cam=m["cam"], labels=[dict(l, color=tuple(l["color"])) if "color" in l else l for l in m["labels"]], sizes=(1500, hh), extra=ex)
+        pages.append(dict(id=f"step_{m['id'].replace('.', '_')}", image=f.name, title=m["title"], caption=m["caption"], parts=[dict(name=lab, qty=q) for _, lab, q in m["parts"]]))
+
+
 if __name__ == "__main__":
     cover(); depends(); bom("0_3", "0.3", "Buy", [[a, b, c, e] for a, b, c, e in [(r[0], r[1], r[2], r[3]) for r in T.BUY]], ["Item", "Qty", "Spec", "Source / note"], [560, 140, 470, 380], per_page=7)
     bom("0_4", "0.4", "Make", [[a, b, c, e] for a, b, c, e in [(r[0], r[1], r[2], r[3]) for r in T.MAKE]], ["Item", "Qty", "Spec", "How"], [560, 100, 600, 290], per_page=9)
     tools(); inserts(); lumber(); lumber_cut(); wiring_b(); stop_page(); lane_diagram(); plate_drawing(); power_pages()
+    if "--steps" in sys.argv: step_pages()
     json.dump(pages, open(OUT/"pages.json", "w"), indent=1); print([p["id"] for p in pages])

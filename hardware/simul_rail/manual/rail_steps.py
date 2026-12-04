@@ -29,7 +29,7 @@ step("1.3", B1, "Flat enough", "Straightedge across the planks: plane the high s
      ["Check every 400 mm along the beam line and across the 80 mm band under the beam.", "The beam carries the straightness; the deck only has to be flat to about 0.5 mm under the brackets (shims, page 2.3).", "Wood moves with humidity: look again after a week."],
      [("straightedge", "straightedge 1.5 to 2 m", 1), ("feeler", "feeler gauges", 1), ("plane", "hand plane or sander", 1)],
      planks+xrails, extra=[pbox([300, 0, 3], [22, 1240, 6], R.STEEL, "straightedge"), pbox([300, 40, 0.5], [30, 4, 1], R.RED, "gap")], cm=cam((300, 0, 0), -50, 35, 1.3),
-     labels=[lab([300, 40, 3], "high spot: plane it", 160, -90, "(0.85, 0.15, 0.15)")])
+     labels=[lab([300, 40, 3], "high spot: plane it", 160, -90, (215, 35, 35))])
 step("1.4", B1, "Mark the beam line", "Chalk the centre line, then mark 12 bracket spots.",
      ["Centre line = the seam between planks 7 and 8. Bracket marks at x = 350, 830, 1300, 1750, 2230, 2710 mm from the left end, 57 mm either side of the line.", "Every mark at least 32 mm from a plank edge and 40 mm from a plank end.", "Keep x = 1464 to 1584 mm free for the joint plates."],
      [("tape", "tape measure", 1), ("square", "combination square", 1), ("chalk", "chalk line, pencil", 1)],
@@ -70,8 +70,8 @@ B3 = "Bag 3 · Rails"
 step("3.1", "Bag 3 · MGN15H rails", "Rail A, the datum", "Rail A first: finger-tight, against a straightedge, then middle outward.",
      ["Slide M3 T-nuts into the top slot (one per rail hole, 60 mm pitch) from the beam end before the rail goes on.", "Press the rail's reference edge against a clamped straightedge, finger-tight, then tighten from the middle outward in 2 passes.", "Rail A (y = -20 mm) is the datum; rail B follows."],
      [("th_rail", "MGN15 rail, 1500 / 960 mm", 4), ("rail_screw", "M3x10 + M3 T-nut", 82), ("straightedge", "straightedge", 1)],
-     beam+["joint_plate_L", "joint_plate_R"]+brackets+tnuts+bolts, off={},
-     extra=[], cm=cam((900, -20, 45), -35, 30, 1.2))
+     beam+["joint_plate_L", "joint_plate_R", "railA_1", "railA_1_screws"]+brackets+tnuts+bolts, off={"railA_1": (0, 0, 80), "railA_1_screws": (0, 0, 80)},
+     extra=[parrow([700, -20, 120], [700, -20, 58], R.BLUE, 4)], cm=cam((900, -20, 60), -35, 30, 1.4))
 step("3.2", "Bag 3 · MGN15H rails", "Rail B parallel to rail A", "Indicator on a block on rail A, tip on rail B: 0.05 mm over the length.",
      ["Slide the block the whole length: the reading varies 0.05 mm or less (accept 0.1 mm). If not, loosen rail B, tap it across, tighten from the middle.", "Then roll the block along rail B: no tight spot anywhere.", "Rails: line A = 1500 + 960 mm, line B = 960 + 1500 mm."],
      [("dial", "dial indicator + magnetic base", 1), ("block", "MGN15H block", 1)],

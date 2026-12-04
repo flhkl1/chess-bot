@@ -1,0 +1,495 @@
+{
+ "title": "Simul rail on a 2x4 deck: build manual (DRAFT, not final)",
+ "banner": "Draft: station positions (#345, #315), wheel bench test (#229) and the arm base hold-down (#61) are open.",
+ "pages": [
+  {
+   "id": "cover",
+   "image": "cover.png",
+   "title": "Simul rail build manual (draft)",
+   "caption": "Draft.",
+   "parts": []
+  },
+  {
+   "id": "0_1",
+   "image": "0_1.png",
+   "title": "What is fixed, what is not",
+   "caption": "Build the beam, rails, carriage and drive now; place boards later.",
+   "parts": []
+  },
+  {
+   "id": "0_3a",
+   "image": "0_3a.png",
+   "title": "Buy",
+   "caption": "Estimates, no purchases made.",
+   "parts": []
+  },
+  {
+   "id": "0_3b",
+   "image": "0_3b.png",
+   "title": "Buy",
+   "caption": "Estimates, no purchases made.",
+   "parts": []
+  },
+  {
+   "id": "0_3c",
+   "image": "0_3c.png",
+   "title": "Buy",
+   "caption": "Estimates, no purchases made.",
+   "parts": []
+  },
+  {
+   "id": "0_3d",
+   "image": "0_3d.png",
+   "title": "Buy",
+   "caption": "Estimates, no purchases made.",
+   "parts": []
+  },
+  {
+   "id": "0_4",
+   "image": "0_4.png",
+   "title": "Make",
+   "caption": "Estimates, no purchases made.",
+   "parts": []
+  },
+  {
+   "id": "0_5",
+   "image": "0_5.png",
+   "title": "Tools",
+   "caption": "Tools used somewhere in the build.",
+   "parts": []
+  },
+  {
+   "id": "0_6",
+   "image": "0_6.png",
+   "title": "Inserts: kit and sizes",
+   "caption": "Test every pilot size on a scrap of the same 2x4.",
+   "parts": []
+  },
+  {
+   "id": "1_1",
+   "image": "1_1.png",
+   "title": "Pick straight boards",
+   "caption": "Straight boards first: flatness is cheaper at the lumber yard than with a plane.",
+   "parts": []
+  },
+  {
+   "id": "1_1b",
+   "image": "1_1b.png",
+   "title": "Cut list and screws",
+   "caption": "18 boards: 14 planks + 4 for the 8 cross rails.",
+   "parts": []
+  },
+  {
+   "id": "step_1_2",
+   "image": "step_1_2.png",
+   "title": "Cross rails and planks",
+   "caption": "Planks flat on 8 cross rails on edge, 2 screws at every crossing.",
+   "parts": [
+    {
+     "name": "plank, 2x4x10 ft",
+     "qty": 14
+    },
+    {
+     "name": "cross rail, 1246 mm",
+     "qty": 8
+    },
+    {
+     "name": "deck screw #8 x 2-1/2 in",
+     "qty": 250
+    }
+   ]
+  },
+  {
+   "id": "step_1_3",
+   "image": "step_1_3.png",
+   "title": "Flat enough",
+   "caption": "Straightedge across the planks: plane the high spots, 0.5 mm at most.",
+   "parts": [
+    {
+     "name": "straightedge 1.5 to 2 m",
+     "qty": 1
+    },
+    {
+     "name": "feeler gauges",
+     "qty": 1
+    },
+    {
+     "name": "hand plane or sander",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_1_4",
+   "image": "step_1_4.png",
+   "title": "Mark the beam line",
+   "caption": "Chalk the centre line, then mark 12 bracket spots.",
+   "parts": [
+    {
+     "name": "tape measure",
+     "qty": 1
+    },
+    {
+     "name": "combination square",
+     "qty": 1
+    },
+    {
+     "name": "chalk line, pencil",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_1_5",
+   "image": "step_1_5.png",
+   "title": "Drill the pilot holes",
+   "caption": "Drill each mark square to the deck: 11 mm, 22 mm deep (test on scrap).",
+   "parts": [
+    {
+     "name": "drill + 11 mm brad-point bit",
+     "qty": 1
+    },
+    {
+     "name": "depth flag",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_1_6",
+   "image": "step_1_6.png",
+   "title": "Screw in the inserts",
+   "caption": "Hex key turns each insert in until its flange sits flat.",
+   "parts": [
+    {
+     "name": "M8 insert x20 / x15",
+     "qty": 12
+    },
+    {
+     "name": "hex key",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_2_1",
+   "image": "step_2_1.png",
+   "title": "Brackets on the beam",
+   "caption": "T-nut, bracket, M8x16: finger-tight, 12 brackets.",
+   "parts": [
+    {
+     "name": "4080 beam half, 1310 mm",
+     "qty": 2
+    },
+    {
+     "name": "40 x 40 L-bracket",
+     "qty": 12
+    },
+    {
+     "name": "M8 T-nut",
+     "qty": 12
+    },
+    {
+     "name": "M8x16 bolt",
+     "qty": 12
+    }
+   ]
+  },
+  {
+   "id": "step_2_2",
+   "image": "step_2_2.png",
+   "title": "Join the two halves",
+   "caption": "Two plates in the side slots; top faces flush to 0.05 mm.",
+   "parts": [
+    {
+     "name": "straight joining plate",
+     "qty": 2
+    },
+    {
+     "name": "M8 T-nut",
+     "qty": 8
+    },
+    {
+     "name": "M8x16 bolt",
+     "qty": 8
+    },
+    {
+     "name": "straightedge",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_2_3",
+   "image": "step_2_3.png",
+   "title": "Bolt down, shim, straighten",
+   "caption": "Beam on the brackets, M8x20 into every insert, shims where the feeler goes.",
+   "parts": [
+    {
+     "name": "M8x20 bolt + washer",
+     "qty": 12
+    },
+    {
+     "name": "shims 0.5 and 0.1 mm",
+     "qty": 1
+    },
+    {
+     "name": "straightedge",
+     "qty": 1
+    },
+    {
+     "name": "level",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_3_1",
+   "image": "step_3_1.png",
+   "title": "Rail A, the datum",
+   "caption": "Rail A first: finger-tight, against a straightedge, then middle outward.",
+   "parts": [
+    {
+     "name": "MGN15 rail, 1500 / 960 mm",
+     "qty": 4
+    },
+    {
+     "name": "M3x10 + M3 T-nut",
+     "qty": 82
+    },
+    {
+     "name": "straightedge",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_3_2",
+   "image": "step_3_2.png",
+   "title": "Rail B parallel to rail A",
+   "caption": "Indicator on a block on rail A, tip on rail B: 0.05 mm over the length.",
+   "parts": [
+    {
+     "name": "dial indicator + magnetic base",
+     "qty": 1
+    },
+    {
+     "name": "MGN15H block",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_3_3",
+   "image": "step_3_3.png",
+   "title": "Rail joints",
+   "caption": "Straightedge and feeler across each joint: step 0.05 mm or less.",
+   "parts": [
+    {
+     "name": "feeler gauges",
+     "qty": 1
+    },
+    {
+     "name": "file + deburring tool",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "4_1",
+   "image": "4_1.png",
+   "title": "Make the carriage plate",
+   "caption": "Cut, deburr, drill 16 + 4 holes; the rest through the printed parts.",
+   "parts": []
+  },
+  {
+   "id": "step_4_2",
+   "image": "step_4_2.png",
+   "title": "Blocks and plate on the rails",
+   "caption": "Plate on four blocks, screws finger-tight, slide, then tighten.",
+   "parts": [
+    {
+     "name": "MGN15H block",
+     "qty": 4
+    },
+    {
+     "name": "plate 300 x 110 x 6",
+     "qty": 1
+    },
+    {
+     "name": "M3x10 screw",
+     "qty": 16
+    }
+   ]
+  },
+  {
+   "id": "step_5_1",
+   "image": "step_5_1.png",
+   "title": "Motor and drive pulley",
+   "caption": "Printed mount on the plate edge, motor on top, pulley on the shaft.",
+   "parts": [
+    {
+     "name": "NEMA17 17HS19-2004S1",
+     "qty": 1
+    },
+    {
+     "name": "motor mount (printed)",
+     "qty": 1
+    },
+    {
+     "name": "GT2 20T pulley",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "step_5_2",
+   "image": "step_5_2.png",
+   "title": "Two idlers",
+   "caption": "Idler brackets under the plate edge, one on each side of the drive pulley.",
+   "parts": [
+    {
+     "name": "idler bracket + pulley",
+     "qty": 2
+    },
+    {
+     "name": "M5x30 + nut",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "step_5_3",
+   "image": "step_5_3.png",
+   "title": "Belt posts and clamps",
+   "caption": "A post in the side slot at each beam end, a clamp on the post.",
+   "parts": [
+    {
+     "name": "angle post 60 mm",
+     "qty": 2
+    },
+    {
+     "name": "belt clamp (printed)",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "step_5_4",
+   "image": "step_5_4.png",
+   "title": "Belt route",
+   "caption": "Left clamp, idler A, drive pulley, idler B, right clamp.",
+   "parts": [
+    {
+     "name": "GT2 belt 6 mm, 2.8 m",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "5_5",
+   "image": "5_5.png",
+   "title": "Tension and count the steps",
+   "caption": "Snug, not tight: then measure.",
+   "parts": []
+  },
+  {
+   "id": "step_6_1",
+   "image": "step_6_1.png",
+   "title": "End switches and flags",
+   "caption": "A switch at each end in the side slot, a flag tab on the plate.",
+   "parts": [
+    {
+     "name": "KW12-3 switch",
+     "qty": 2
+    },
+    {
+     "name": "endstop seat (printed) + flag tab",
+     "qty": 2
+    },
+    {
+     "name": "rubber bump stop",
+     "qty": 2
+    }
+   ]
+  },
+  {
+   "id": "step_6_2",
+   "image": "step_6_2.png",
+   "title": "Chain tray on top",
+   "caption": "A flat bar on 6 inserts beside the beam, the chain lies flat on it.",
+   "parts": [
+    {
+     "name": "flat bar tray 1250 mm",
+     "qty": 1
+    },
+    {
+     "name": "drag chain 15 x 30 mm",
+     "qty": 2
+    },
+    {
+     "name": "M5 inserts",
+     "qty": 6
+    }
+   ]
+  },
+  {
+   "id": "6_2a",
+   "image": "6_2a.png",
+   "title": "Why the lane needs 100 mm",
+   "caption": "Cables beside the beam need a 35 mm strip.",
+   "parts": []
+  },
+  {
+   "id": "step_6_3",
+   "image": "step_6_3.png",
+   "title": "Chain on the carriage",
+   "caption": "Moving end on the plate side, cables in the chain, 20 mm slack at both ends.",
+   "parts": [
+    {
+     "name": "drag chain 15 x 30 mm",
+     "qty": 2
+    },
+    {
+     "name": "zip ties, spiral wrap",
+     "qty": 1
+    }
+   ]
+  },
+  {
+   "id": "6_4",
+   "image": "6_4.png",
+   "title": "Wiring (proposal)",
+   "caption": "SKR board, 24 V supply, two switches: proposed, not wired.",
+   "parts": []
+  },
+  {
+   "id": "7_1",
+   "image": "7_1.png",
+   "title": "Power on with no arm",
+   "caption": "10 mm at 5 mm/s, switches checked first.",
+   "parts": []
+  },
+  {
+   "id": "7_2",
+   "image": "7_2.png",
+   "title": "Marlin settings (proposal)",
+   "caption": "Standard settings, written down, not yet tried.",
+   "parts": []
+  },
+  {
+   "id": "7_3",
+   "image": "7_3.png",
+   "title": "Slide-and-return and twist tests",
+   "caption": "Return within 0.1 mm, twist under 0.5 mm.",
+   "parts": []
+  },
+  {
+   "id": "stop",
+   "image": "stop.png",
+   "title": "Hazards",
+   "caption": "Prototype: everything here is untested.",
+   "parts": []
+  }
+ ]
+}
