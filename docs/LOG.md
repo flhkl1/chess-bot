@@ -669,3 +669,10 @@ Sources are on `origin/main` unless a branch is named. Nothing here has been run
   g8f6 OK (8.3 s, planned 37 s, 3.0 mm). Next: move the board (re-measure it from both cameras) or fix the spring;
   then corner touches for this arm's joint residuals; T11; one slow hover before any pick. Nothing has moved under
   the IK player.
+- **Evening (new operator):** base flat on the table (riser pads removed), small board moved so rank 8's near edge is
+  ~263 mm from the pan axis (fit below). **T11 base clamp test: passed** (operator report; numbers not recorded here).
+  E-stop rehearsal skipped at the operator's decision. Teleop touches (`scripts/long_arm/teleop.sh touch`, folded ready pose +
+  6 s slow start) -> `scripts/long_arm/fit_board_touches.py`: residuals shoulder_lift +9.88, elbow_flex -8.53, wrist_flex
+  +11.75 deg, rms 5.4 mm, leave-one-out median 7.5 mm (`calib/board_model_long.json`, `calib/joint_residual_long.json`).
+  IK config `calib/ik_real_long.json`: lift floor -7 deg planner frame (= servo -17), typed confirmation off (operator
+  request); dry plans OK for hover, e7e5, g8f6, b8c6, e8g8. Launcher: `scripts/long_arm/ik.sh`.

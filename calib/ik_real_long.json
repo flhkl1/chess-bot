@@ -43,7 +43,7 @@
  "planner_margin_deg": 2.5,
  "clock": false,
  "max_speed_rad_s": 0.8,
- "confirm_real": true,
+ "confirm_real": false,
  "home_q_deg": [
   -90.0,
   -4.0,
