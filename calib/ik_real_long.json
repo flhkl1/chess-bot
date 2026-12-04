@@ -1,0 +1,55 @@
+{
+ "_comment": "Jack's rig 2026-12-03: the LONG follower (his stock follower converted to +140/+150 mm links, LeRobot id so101_long_follower, calibrated in LeLab 17:55) on the SAME small folding board, cameras and placement as the stock rig of 2026-11-21 (board_model.json, arm_raise, piece profiles reused). Shoulder lift held to [-17, +75] deg: the 70 mm spring bows and pops below about -20 deg. Joint residuals ZERO until the corner touches are fitted. Dry runs only until #407's checks pass. Parking pose: rotated 90 deg to the side (pan -90). With the shoulder held at >= -17 deg the long arm cannot fold away from the board facing forward (TCP 250-350 mm out, over the squares, hiding them from the overhead camera). Leave-home / go-home plan OK in the dry run (2026-12-03).",
+ "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00",
+ "robot_id": "so101_long_follower",
+ "arm": "long",
+ "robot_color": "black",
+ "cam_overhead": "/dev/v4l/by-id/usb-046d_HD_Pro_Webcam_C920_438E8F5F-video-index0",
+ "cam_diagonal": "/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0",
+ "cam_wrist": null,
+ "lift_check": false,
+ "use_recogniser": false,
+ "gripper_map": "percent",
+ "joint_residual": "calib/joint_residual_long.json",
+ "setup": {
+  "hinge_gap": 0.0021,
+  "arm_raise": 0.0431,
+  "piece_profiles": "/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json",
+  "grasp_h_pref": {
+   "queen": 0.6,
+   "pawn": 0.7
+  },
+  "jaw_mu": 0.8,
+  "tray_sides": [
+   -1
+  ],
+  "tray_cols": 3,
+  "tray_rows": 4,
+  "human_keeps_captures": true
+ },
+ "shoulder_lift_min_deg": -17.0,
+ "shoulder_lift_max_deg": 75.0,
+ "workspace_xy_m": [
+  -0.3,
+  0.3,
+  -0.03,
+  0.45
+ ],
+ "workspace_z_m": [
+  0.002,
+  0.45
+ ],
+ "joint_margin_deg": 0.5,
+ "planner_margin_deg": 2.5,
+ "clock": false,
+ "max_speed_rad_s": 0.8,
+ "confirm_real": true,
+ "home_q_deg": [
+  -90.0,
+  -12.0,
+  85.0,
+  -75.0,
+  0.0,
+  17.0
+ ]
+}

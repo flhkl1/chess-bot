@@ -1,0 +1,6 @@
+{
+ "shoulder_lift": 0.0,
+ "elbow_flex": 0.0,
+ "wrist_flex": 0.0,
+ "_comment": "Jack's LONG follower (so101_long_follower), 2026-12-03: no residuals measured yet (corner touches pending). Zeros on purpose: the stock rig's calib/joint_residual_deg.json must never be applied to the long arm (#407)."
+}

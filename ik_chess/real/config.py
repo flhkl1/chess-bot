@@ -40,6 +40,8 @@ class Config:
                                            # for the wrist camera housing (real/wrist_housing.py); None = the model's range
     shoulder_lift_max_deg: float | None = None  # upper shoulder_lift limit for planner AND safety (planner frame, deg): +75 on the LONG follower (#300, the folded corner touches the spring-pin hardware at 90);
                                            # None = the model's range
+    shoulder_lift_min_deg: float | None = None  # lower shoulder_lift limit for planner AND safety (planner frame, deg): -17 on Jack's long follower (2026-12-03: the 70 mm spring bows and pops below
+                                           # about -20 deg, far above the -55 floor the planner assumes); None = the model's range
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP

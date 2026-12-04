@@ -283,6 +283,8 @@ class Twin:
             self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         if cfg.shoulder_lift_max_deg is not None:   # #300: the long follower's folded corner; planner + safety
             self.jhi[1] = min(self.jhi[1], np.radians(cfg.shoulder_lift_max_deg))
+        if cfg.shoulder_lift_min_deg is not None:   # Jack's long follower: the spring bows below about -20 deg; planner + safety
+            self.jlo[1] = max(self.jlo[1], np.radians(cfg.shoulder_lift_min_deg))
         narrow_planner_limits(self.jlo, self.jhi, np.deg2rad(cfg.joint_margin_deg + cfg.planner_margin_deg))
         wsm = cfg.wrist_stop_margin_deg if cfg.arm == "stock" else 0.0        # the wrist stop margin is for the stock arm (the long arm's wrist limits are its own design)
         wm = np.deg2rad(max(0.0, (wsm + 1.0 - cfg.joint_margin_deg - cfg.planner_margin_deg) if wsm else 0.0))      # wrist_flex: the PLANNER keeps wrist_stop_margin_deg + 1 deg from the stop (the +1 absorbs the smoothing overshoot), the executor refuses anything nearer than wrist_stop_margin_deg (IK clips to these arrays)
