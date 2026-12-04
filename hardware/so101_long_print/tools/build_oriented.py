@@ -1,4 +1,4 @@
-"""Build print-oriented STLs for the extended SO-101 kit.
+"""Build print-oriented STLs for the long SO-101 kit.
 
 - Splits upstream Prusa_Follower_SO101.stl (already laid out for printing, z up) into one STL per part.
 - Splits upstream SO101_extended_links_mod.stl into the two stretched links and lays each flat, choosing the

@@ -83,7 +83,7 @@ Files: this document; `docs/simul_rail/` (results); `hardware/simul_rail/` (part
 |---|---|---|---|
 | regular | `stock` | stock | stock SO-101 follower; `ik_chess/ik_chess/scene.py` `ARM_PRESETS["short"]` |
 | extended | `ext:50,50` (rabhishek100 Extended SO-101) | +50 mm upper arm, +50 mm forearm (165/185 mm) | arm-choice study #31, `src/robot/arms/README.md` ("Answer: the Extended SO-101"), `scene.py` comment "extended = +50/+50 mm (#31)", `geometry.py` `default_square` ("extended 40 mm") |
-| long | `ext:140,150` | printed kit, upper arm +140 mm, forearm +150 mm | `AGENTS.md`, `hardware/so101_extended_print/LENGTHENING.md` |
+| long | `ext:140,150` | printed kit, upper arm +140 mm, forearm +150 mm | `AGENTS.md`, `hardware/so101_long_print/LENGTHENING.md` |
 
 All three reuse the same wrist and gripper, and the team's measured wrist housing (Jack's global-shutter camera on its L-bracket) in all sims; no camera or mount change is proposed anywhere. The mapping is not ambiguous.
 

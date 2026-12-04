@@ -1,4 +1,4 @@
-"""Write hardware/so101_extended_print/masses_pla.json: the ONE source of truth for the PLA masses of the long follower (issue #136).
+"""Write hardware/so101_long_print/masses_pla.json: the ONE source of truth for the PLA masses of the long follower (issue #136).
 Printed-part masses come from the slicer estimates (slicer/projects_estimates.json for the PLA projects, slicer/estimates_per_part.json for the stock parts; support
 material subtracted), until you WEIGH the real parts: put the weighed grams into `measured_g` of the JSON and every consumer prefers them.
 Sim body masses = the stock sim body mass + (PLA long part - PLA stock part): the stock SO-101 MJCF/URDF masses already contain the servos and screws.

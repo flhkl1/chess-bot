@@ -1,8 +1,8 @@
-"""Tests for hardware/so101_extended_print/tools/lengthen_link.py (needs trimesh numpy scipy shapely; skipped otherwise)."""
+"""Tests for hardware/so101_long_print/tools/lengthen_link.py (needs trimesh numpy scipy shapely; skipped otherwise)."""
 import pathlib, sys
 import numpy as np, pytest
 trimesh = pytest.importorskip("trimesh"); pytest.importorskip("shapely")
-KIT = pathlib.Path(__file__).resolve().parents[1] / "hardware/so101_extended_print"
+KIT = pathlib.Path(__file__).resolve().parents[1] / "hardware/so101_long_print"
 sys.path.insert(0, str(KIT / "tools"))
 import lengthen_link as L
 

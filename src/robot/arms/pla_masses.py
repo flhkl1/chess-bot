@@ -1,4 +1,4 @@
-"""PLA link masses for the long follower from the ONE source-of-truth file hardware/so101_extended_print/masses_pla.json (issue #136).
+"""PLA link masses for the long follower from the ONE source-of-truth file hardware/so101_long_print/masses_pla.json (issue #136).
 
   from pla_masses import load_masses, patch_xml
   m = load_masses(slim_jaws=False)               # {body: kg}; measured_g in the JSON wins over the slicer estimate when it is entered
@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse, json, xml.etree.ElementTree as ET
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-MASSES = HERE.parents[2] / "hardware/so101_extended_print/masses_pla.json"
+MASSES = HERE.parents[2] / "hardware/so101_long_print/masses_pla.json"
 
 
 def load_masses(slim_jaws: bool = False, path: Path = MASSES) -> dict:

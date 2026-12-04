@@ -42,7 +42,7 @@ Daisy-chain the bus exactly as the stock guide shows.
    (shoulder-lift to elbow joint offset) and on the forearm (elbow to wrist-flex joint offset). **The arm-choice agent (#31) generates the matching MJCF/URDF: `src/robot/arms/make_arm.py --preset long` (PR #44); use that, not a hand edit.**
 3. **Camera lens calibration** (README 4b) is unaffected by the arm; re-run only if you moved the camera.
 4. **Hand-eye / setup overlay** (README 4c, `src/robot/check_setup.py overhead|wrist`): rerun. The overhead overlay and the wrist FK both use the arm model, so they will be off until the URDF is updated.
-5. **Touch test** (PLAN.md): touch the 4 board corners with the gripper tip and record the error in mm. Longer links amplify backlash, so expect a larger error than on the stock arm; this is the number that tells you whether the extended arm is worth it.
+5. **Touch test** (PLAN.md): touch the 4 board corners with the gripper tip and record the error in mm. Longer links amplify backlash, so expect a larger error than on the stock arm; this is the number that tells you whether the long arm is worth it.
 6. **The policy**: the shared checkpoint (Kripner's) was trained with a stock-length arm, and `src/robot/joint_bridge.py` only converts joint units, not link lengths. The same joint angles reach different places on a longer arm, so
    zero-shot use of that checkpoint on the long arm is not expected to work. **Decision for the user** (also raised in #31): fine-tune on real demos from the long arm, or use the scripted IK player (#28) with the new URDF.
 

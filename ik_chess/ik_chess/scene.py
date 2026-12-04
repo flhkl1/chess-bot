@@ -83,7 +83,7 @@ def apply_joint_limits(arm):
 
 
 def _slim_tips(xml: Path, out: Path) -> Path:
-    """Slim, tapered fingertips (hardware/so101_extended_print/FINGERTIPS.md section 6): the stock collision pieces within 62 mm of the jaw tip are replaced
+    """Slim, tapered fingertips (hardware/so101_long_print/FINGERTIPS.md section 6): the stock collision pieces within 62 mm of the jaw tip are replaced
     by three convex slabs per jaw (same pads, TCP, holes). Written next to the generated arm; the meshes are copied into <out>_slim/assets."""
     import re
     import shutil
@@ -92,7 +92,7 @@ def _slim_tips(xml: Path, out: Path) -> Path:
     dst = sd / (Path(xml).stem + "_slim.xml")
     if dst.exists():
         return dst
-    tools = Path(__file__).resolve().parents[2] / "hardware" / "so101_extended_print" / "tools"
+    tools = Path(__file__).resolve().parents[2] / "hardware" / "so101_long_print" / "tools"
     sys.path.insert(0, str(tools))
     import patch_sim_gripper as PG
     src = sd / "src"
@@ -109,7 +109,7 @@ def _slim_tips(xml: Path, out: Path) -> Path:
 
 def _pla_masses(xml, out) -> Path:
     """PLA link masses (issue #136): the printed long follower is PLA on the X1C, so the sim's shoulder / upper_arm / lower_arm masses come from the ONE source of truth
-    hardware/so101_extended_print/masses_pla.json (slicer estimates until the printed parts are weighed; `measured_g` entries there win), via src/robot/arms/pla_masses.py.
+    hardware/so101_long_print/masses_pla.json (slicer estimates until the printed parts are weighed; `measured_g` entries there win), via src/robot/arms/pla_masses.py.
     ON by default for the parametric long arms ("ext:dU,dF"); IK_PLA_MASSES=0 restores the generator's masses. IK_SLIM_TIPS=1 also uses the slim jaws' masses (the slim fingertips are UNUSED, #137)."""
     if os.environ.get("IK_PLA_MASSES", "1") == "0":
         return Path(xml)

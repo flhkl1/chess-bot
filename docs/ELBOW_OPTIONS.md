@@ -48,7 +48,7 @@ Rate of the 60 mm spring is estimated (0.43 +-20 %), unmeasured. Gains: P 32 cov
 - Sheave R 18 mm fixed to the forearm, concentric with the elbow axis, in a plane about 22 mm outside the link faces (clear of the z=0 shoulder-spring plane). Cable (1 mm braided line) from the rim along the upper arm to a hook on two parallel springs, anchored on a steel cross-bolt post near x = -45 mm on the upper arm (spring length at peak force 190 mm of the 207 mm available (little cable; a shorter pair, 80 mm R 14, gives 23.8 % at 169 mm), rest is cable).
 - Spring: CREEYA pack has 4 x 50/60/70 mm and 2 x each of 80-120 mm, 1.2 x 12 mm; rate of other lengths estimated as K70 x 52/(L - 18) with K70 = 0.35 N/mm (wire formula 0.33-0.37, spec 0.30; the measured value is still owed, T4). Per spring 9.6-24.3 N over the full elbow range; rate error +-20 % moves the board result only 22.3-22.5 % (rest 23.9-29.6 %).
 - Checked in MuJoCo (forces applied through full inverse dynamics): elbow servo torque change = R x F, shoulder torque change 0.00000 N.m (the cable is internal to the arm subtree).
-- `hardware/so101_extended_print/tools/build_elbow_sheave_concept.py` -> `stl/concepts/elbow_sheave_R18_concept.stl` (about 13 g, 48 mm OD, 13.5 mm tall); bolt pattern and bore are placeholders.
+- `hardware/so101_long_print/tools/build_elbow_sheave_concept.py` -> `stl/concepts/elbow_sheave_R18_concept.stl` (about 13 g, 48 mm OD, 13.5 mm tall); bolt pattern and bore are placeholders.
 
 
 ## No-reprint mounting (prototype plates A2 upper arm, B forearm as printed) -- design from the STL slices, NOT yet checked on the printed parts
