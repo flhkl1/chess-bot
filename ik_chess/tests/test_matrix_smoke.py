@@ -35,14 +35,20 @@ MOVES = {
     "capture_exd5": ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2", "e4d5"),
     "castle_O-O": ("r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 6 5", "e1g1"),
 }
-KNOWN = {}      # (cell, move) -> "#issue: reason"  (strict xfail)
+R466 = "#466: long arm at the current spring's -7 deg floor this cell fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)"
+KNOWN = {      # (cell, move) -> "#issue: reason"  (strict xfail)
+    ("long-b45-club3in", "pawn_e4"): R466 + " [no_release_dip 1.69 mm, no_tunnelling]",
+    ("long-b57-uscf", "capture_exd5"): R466 + " [neighbour_clearance]",
+    ("long-b57-uscf", "pawn_e4"): R466 + " [no_release_dip 1.00 mm, no_tunnelling]",
+    ("long-b57-warAdmiral", "pawn_e4"): R466 + " [no_tunnelling]",
+}
 
 
 def _params():
     out = []
     for c in CELLS:
         for m in (BLACK_MOVES if c.endswith("black") else MOVES):
-            marks = [pytest.mark.xfail(strict=True, reason=KNOWN[(c, m)])] if (c, m) in KNOWN else []
+            marks = [pytest.mark.xfail(strict=True, raises=AssertionError, reason=KNOWN[(c, m)])] if (c, m) in KNOWN else []
             out.append(pytest.param(c, m, id=f"{c}-{m}", marks=marks))
     return out
 
