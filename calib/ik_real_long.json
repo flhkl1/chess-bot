@@ -14,7 +14,7 @@
  "setup": {
   "hinge_gap": 0.0021,
   "arm_raise": 0.0,
-  "piece_profiles": "/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json",
+  "piece_profiles": "calib/piece_profiles.json",
   "grasp_h_pref": {
    "queen": 0.6,
    "pawn": 0.7
@@ -25,7 +25,33 @@
   ],
   "tray_cols": 3,
   "tray_rows": 4,
-  "human_keeps_captures": true
+  "human_keeps_captures": true,
+  "wrist_housing": {
+   "box_cam_mm": [
+    -16,
+    36,
+    -33,
+    25,
+    -26,
+    6
+   ],
+   "bracket_mm": [
+    [
+     [
+      0,
+      20,
+      -10
+     ],
+     [
+      10,
+      40,
+      -38
+     ],
+     6
+    ]
+   ]
+  },
+  "table_top": 0.0018
  },
  "shoulder_lift_min_deg": -7.0,
  "shoulder_lift_max_deg": 75.0,
@@ -74,5 +100,6 @@
  "sag_fit_camera_kg": 0.0,
  "sag_compensation": true,
  "sag_mode": "height",
- "control_hz": 60.0
+ "control_hz": 60.0,
+ "extrinsics_overhead": "calib/extrinsics_long.json"
 }

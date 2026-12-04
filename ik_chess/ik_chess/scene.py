@@ -323,7 +323,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
-    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor")
+    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor",
+               pos=[0, 0, float(L.table_top or 0.0)])          # the table the off-board pieces stand on (Layout.table_top; 0 = the sim's floor)
     # ---- board -----------------------------------------------------------------------------
     st = STYLES[style]
     half = 4 * L.square + L.border
@@ -394,13 +395,13 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     # ---- graveyard trays -----------------------------------------------------------------------
     spec.add_material(name="m_tray", rgba=[0.25, 0.30, 0.34, 1])
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
-    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects()):
+    for i, (cx, cy, hx, hy) in enumerate(L.tray_rects() if L.table_top is None else ()):      # with a table_top the slots are marks on the table: no platform
         W.add_geom(name=f"tray{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, L.board_thick / 2],
                    pos=[cx, cy, L.board_thick / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     for k in range(len(L.robots)):
         for idx, p in enumerate(L.tray_slots(k)):
             W.add_geom(name=f"slot{k}_{idx}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[0.4 * L.tray_pitch, 0.0003, 0],
-                       pos=[p[0], p[1], L.board_thick + 0.0003], material="m_slot", contype=0, conaffinity=0)
+                       pos=[p[0], p[1], p[2] + 0.0003], material="m_slot", contype=0, conaffinity=0)
     # ---- extra fixed obstacles (Layout.extra_statics) ------------------------------------------
     for i, (shape, cx_, cy_, z0_, hx_, hy_, hz_) in enumerate(L.extra_statics):
         if shape == "cyl":

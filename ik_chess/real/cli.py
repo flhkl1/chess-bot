@@ -252,6 +252,28 @@ def cmd_move(args):
         s.close()
 
 
+def cmd_table_place(args):
+    """2026-12-03: set the board up from the table: pick --piece standing on the table at --xy (mm, arm frame) and put it on --to."""
+    import chess
+    import numpy as np
+    s = build(args)
+    try:
+        board = chess.Board(args.fen)
+        xy = np.array([float(v) for v in args.xy.split(",")]) / 1000.0
+        table = []
+        if args.table:
+            for lt, x, y in json.loads(Path(args.table).read_text()):
+                table.append((lt, (float(x) / 1000.0, float(y) / 1000.0)))
+        plan = s.place_from_table(board, args.piece, xy, args.to, table)
+        print("result:", "planned" if plan.ok else f"FAILED: {plan.why}", f"({plan.summary()})")
+        if plan.ok:
+            board.set_piece_at(chess.parse_square(args.to), chess.Piece.from_symbol(args.piece))
+            print("board now:", board.fen())
+        s.finish(board)
+    finally:
+        s.close()
+
+
 def _parse_piece(text):
     """'queen' / 'white queen' / 'black pawn' / a FEN letter ('Q' white queen, 'q' black queen) -> (type, colour|None)."""
     if not text:
@@ -738,6 +760,13 @@ def main(argv=None):
     p.add_argument("--no-wrist", dest="no_wrist", action="store_true",
                    help="skip the wrist-camera look that recentres the grasp on the piece (real runs only)")
     p.set_defaults(f=cmd_relocate)
+    p = sub.add_parser("table-place"); common(p)
+    p.add_argument("--piece", required=True, help="FEN letter of the piece on the table: P white pawn, p black pawn, ...")
+    p.add_argument("--xy", required=True, help="x,y (mm, arm frame) of the piece's centre on the table")
+    p.add_argument("--to", required=True, help="the empty square to put it on")
+    p.add_argument("--fen", default="8/8/8/8/8/8/8/8 w - - 0 1", help="the board now (default: empty)")
+    p.add_argument("--table", default=None, help="JSON [[letter, x_mm, y_mm], ...]: the other pieces on the table (obstacles)")
+    p.set_defaults(f=cmd_table_place)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
     p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")

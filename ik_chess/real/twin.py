@@ -690,6 +690,71 @@ def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
     return self._finish(f"re-centre {sq}", t0, bool(ok), "" if ok else str(rec.get("failed") or rec.get("note") or "re-centre failed"))
 
 
+def _plan_from_table_impl(self, board, letter, xy, to_sq, q_start, table=(), offsets=None):
+    """2026-12-03 (long arm, setting the board up): pick the piece `letter` (FEN: P white pawn, p black pawn ...) standing on the TABLE beside the board at
+    xy (m, world) and set it down on the centre of the empty square `to_sq`. The board's pieces stand on their squares (or at `offsets`); `table` =
+    [(letter, (x, y)), ...] every other piece on the table: obstacles the jaws and the wrist camera must clear. Needs Layout.table_top (the table's
+    height: setup.table_top in the config)."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    label = f"table {letter} -> {to_sq}"
+    if self.L.table_top is None:
+        return self._finish(label, t0, False, "the layout has no table_top (setup.table_top in the config)")
+    if board.piece_at(chess.parse_square(to_sq)) is not None:
+        return self._finish(label, t0, False, f"{to_sq} is occupied")
+    if self.L.on_slab(xy):
+        return self._finish(label, t0, False, f"({xy[0]:.3f}, {xy[1]:.3f}) is on the board, not on the table")
+    offs = {chess.square_name(q): tuple(self.L.square_xy(chess.square_name(q))) for q in board.piece_map()}
+    offs.update(offsets or {})
+    self._offsets = offs
+    self._begin(q_start, board, stash=True)
+    used = set(self.player.sq2name.values())
+
+    def body(lt):
+        for n in self.w.names:
+            if n not in used and self.w.typ[n] == lt.upper() and self.w.white[n] == lt.isupper():
+                used.add(n)
+                return n
+        return None
+
+    name = body(letter)
+    if name is None:
+        return self._finish(label, t0, False, f"no free {letter} body in the twin")
+    self.w.put(name, xy, 0.0)
+    perceived = dict(self.w.perceived or {})
+    perceived[name] = (float(xy[0]), float(xy[1]), 0.0)
+    for lt, oxy in table:
+        n = body(lt)
+        if n is None:
+            return self._finish(label, t0, False, f"no free {lt} body in the twin for a table obstacle")
+        self.w.put(n, oxy, 0.0)
+        perceived[n] = (float(oxy[0]), float(oxy[1]), 0.0)
+    self.w.perceived = perceived
+    import mujoco
+    mujoco.mj_forward(self.w.m, self.w.d)
+    self.player.rk = 0
+    try:
+        self.mo.pick(name, np.asarray(xy, float))
+        self.mo.place(self.L.square_xy(to_sq), where=("sq", to_sq))
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(label, t0, False, f"{ex.phase}: {ex.why}")
+    except Exception as ex:
+        return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
+    return self._finish(label, t0, True, "")
+
+
+Twin._plan_from_table_impl = _plan_from_table_impl
+
+
+def _plan_from_table_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_from_table_impl(*a, **k)
+
+
+Twin.plan_from_table = _plan_from_table_scoped
+
+
 def plan_adjust_first(self, board, mv, q_start, offsets):
     """cb-rix3, #336 (b): the move cannot be planned safely as it stands; find ONE announced j'adoube (on the robot's own move, before the clock press, FIDE 4.2.1) after which it can. Candidates: the
     mover and the pieces on the squares next to its source that the cameras measured off centre, the largest offset first. Returns (adjust Plan, move Plan, square) for the first candidate whose

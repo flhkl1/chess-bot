@@ -206,10 +206,11 @@ class Session:
         floor = self.twin.L.top_max + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
-    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0):
+    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0, plane_z=None):
         """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-centre on
         it with the wrist camera (refine.locate_piece, up to `max_looks` looks, stopping once a look moves < settle_mm).
         The arm is left HOLDING over the piece: the start pose of the learned grasp (src/policy/act_grasp).
+        plane_z: the height (m) the piece stands on, when it is not the board (a piece on the table: Session.table_z).
         Returns (xy, info) with info["looks"] = one dict per wrist look."""
         from . import refine as R
         xy = np.asarray(xy, float)
@@ -222,9 +223,14 @@ class Session:
         elif wrist and self.mode == FULL:
             for _ in range(max_looks):
                 self.estop.check()
+                time.sleep(0.4)                                # still arm: the frame must show where the arm IS
                 q = self.q_now()
-                new, li = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
-                                         self.twin.L.square, self.twin.L.board_top, self._piece_h(piece_type))
+                img = cam.latest()
+                new, li = R.locate_piece(img, R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                                         self.twin.L.square, self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type))
+                if self.rec is not None:                       # every look is kept for a human to check (2026-12-03)
+                    import cv2
+                    cv2.imwrite(str(self.rec.dir / f"wrist_piece_{sq}_{len(info['looks'])}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
                 look = {k: v for k, v in li.items() if isinstance(v, (int, float, str, bool))}
                 look["accepted"] = new is not None
                 info["looks"].append(look)
@@ -310,6 +316,42 @@ class Session:
         if self.mode == FULL and verify:     # the planner ends every move parked at HOME_Q, out of the camera's way
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
+
+    def table_z(self, xy):
+        """Real-frame height (m) of the table at xy: Layout.table_top (scene frame) carried along the board plane's tilt."""
+        L = self.twin.L
+        sl = self.twin.plane_slope()
+        return float(L.table_top + (0.0 if sl is None else sl[0] * (xy[0] - sl[2]) + sl[1] * (xy[1] - sl[3])))
+
+    def place_from_table(self, board: chess.Board, letter: str, xy, to_sq: str, table=(), offsets=None, wrist=True):
+        """2026-12-03 (long arm, setting the board up): pick `letter` (FEN: P = white pawn, p = black pawn) standing on the table at xy (m) and put it
+        on the centre of the empty square `to_sq`; `table` = [(letter, (x, y))] every other piece on the table (obstacles). With the wrist camera
+        (real runs) the arm first hovers over xy and re-centres on the piece (hover_piece on the table plane), then plans the pick from there.
+        Plan first, move only if the whole plan is valid; the plan ends parked. -> the Plan."""
+        self.out(f"table -> board: {letter} at ({xy[0] * 1000:.0f}, {xy[1] * 1000:.0f}) mm -> {to_sq} mode={self.mode} speed x{self.scale:g}")
+        typ = {"p": "pawn", "n": "knight", "b": "bishop", "r": "rook", "q": "queen", "k": "king"}[letter.lower()]
+        rest = None
+        if wrist and self.mode == FULL and self.rig.get("wrist") is not None and self.mount is not None:
+            xy0 = np.asarray(xy, float)
+            xy, info = self.hover_piece(board, "table", xy0, typ, height=self.cfg.wrist_look_height_m, plane_z=self.table_z(xy0))
+            xy = np.asarray(xy, float)
+            for lk in info["looks"]:
+                self.out(f"  wrist look: {'moved %.1f mm' % lk['moved_mm'] if 'moved_mm' in lk else lk.get('why', 'not accepted')}")
+            self.out(f"  wrist camera puts the {typ} {np.linalg.norm(xy - xy0) * 1000:.1f} mm from the fixed cameras' estimate")
+            q0 = self.q_now()
+        else:
+            rest = self.plan_to_rest(board)
+            q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
+        plan = self.twin.plan_from_table(board, letter, xy, to_sq, q0, table, offsets)
+        if rest is not None and plan.ok:
+            self.execute(rest)
+        try:
+            self.execute(plan)
+        except SafetyAbort:
+            self.event("abort", move=f"table {letter} {to_sq}")
+            raise
+        self.event("table_place", piece=letter, xy_mm=[round(float(v) * 1000, 1) for v in xy[:2]], to=to_sq, ok=plan.ok)
+        return plan
 
     def _frame(self, cam="overhead"):
         c = self.rig.get(cam)

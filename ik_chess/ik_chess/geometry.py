@@ -173,13 +173,24 @@ class Layout:
     rail_a_max: float = 0.4            # m/s2, the servo's acceleration limit (the driver's CarriageConfig.accel_mm_s2)
     rail_force_max: float = 154.0      # N, the servo's peak (2.94 N.m at the 38.2 mm pulley)
     extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces and clocks, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
+    table_top: float | None = None     # height (m) of the bare table around the board where pieces stand off it (2026-12-03, long arm at home: no tray platforms, the
+                                       # pieces to set up and the captures stand on the table ~18 mm below the board top). None: everything off the board stands at board_top (the sim's trays)
 
     @property
     def board_top(self) -> float:
         return self.board_thick
 
+    def on_slab(self, xy, margin=0.0) -> bool:
+        """True if world xy is over the board slab (the 8 x 8, the hinge gap and the border), `margin` m wider on every side."""
+        d = _rot2(-self.yaw_deg) @ (np.asarray(xy, float)[:2] - np.asarray(self.center, float))
+        h = 4 * self.square + self.border + self.hinge_gap / 2 + margin
+        return bool(abs(d[0]) <= h and abs(d[1]) <= h)
+
     def top_at(self, xy) -> float:
-        """Playing-surface height (m) under world xy: `board_top` for a flat board, else the BoardSurface. Planner/world code uses this, never `board_top`, for anything tied to a place on the board."""
+        """Surface height (m) under world xy: `board_top` for a flat board, else the BoardSurface; off the slab, `table_top` when the layout has one. Planner/world code uses this, never `board_top`,
+        for anything tied to a place."""
+        if self.table_top is not None and not self.on_slab(xy):
+            return float(self.table_top)
         return self.board_top if self.surface is None else float(self.surface.height(np.asarray(xy, float)[:2]))
 
     @property
@@ -272,8 +283,9 @@ class Layout:
         # local coordinates are relative to robot 0's frame at (robots[0]); robots mirror by their own yaw
         b0 = np.array(self.robots[0][:2])
         res = []
+        z = self.board_top if self.table_top is None else float(self.table_top)       # no platform: the slots are on the table
         for lx, ly in self._tray_local():
-            res.append(np.append(np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]]), self.board_top))
+            res.append(np.append(np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]]), z))
         return res
 
     def tray_slot(self, k: int, idx: int) -> np.ndarray:
