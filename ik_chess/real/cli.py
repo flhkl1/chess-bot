@@ -424,7 +424,8 @@ def cmd_wrist_board(args):
     args.execute = False
     s = build(args)
     try:
-        offs, rep = run(s, args.squares.split(","), args.height, out_dir=(s.rec.dir if s.rec is not None else None))
+        hs = [float(v) for v in args.heights.split(",")] if getattr(args, "heights", None) else None
+        offs, rep = run(s, args.squares.split(","), args.height, out_dir=(s.rec.dir if s.rec is not None else None), heights=hs)
         print(json.dumps(rep, indent=1))
         if len(offs) >= 3:
             fit = fit_rigid(offs)
@@ -813,6 +814,7 @@ def main(argv=None):
     p.add_argument("--serpentine", action="store_true"); p.set_defaults(f=cmd_hover)
     p = sub.add_parser("wrist-board"); common(p); p.add_argument("--squares", default="e4,a1,h1,h8,a8")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default the hover height)")
+    p.add_argument("--heights", default=None, help="several hover heights (m, comma-separated): each square at each (a sweep for fit_kinematics.py)")
     p.add_argument("--write", action="store_true", help="apply the fitted rigid correction to the board model (keeps a .bak)"); p.set_defaults(f=cmd_wrist_board)
     p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)

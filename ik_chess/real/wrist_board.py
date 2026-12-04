@@ -133,7 +133,7 @@ class WristBoard:
         uv, z = R.project_points(Tbc, self.K, P)
         h, w = gray.shape
         vis = img.copy()
-        found, offs = 0, []
+        found, offs, corners = 0, [], []
         for k, (u, v), zz in zip(keys, uv, z):
             if zz <= 0 or not (40 <= u < w - 40 and 40 <= v < h - 40) or not gripper_mask(h, w)[int(v), int(u)]:
                 continue
@@ -150,9 +150,10 @@ class WristBoard:
             pm = np.asarray(self.lat[k], float)                 # the MODEL's lattice point (unshifted)
             pf = self.to_plane(Tbc, (fu, fv))
             offs.append((k[0], k[1], 1000.0 * (pf[0] - pm[0]), 1000.0 * (pf[1] - pm[1]), pm))
+            corners.append([int(k[0]), int(k[1]), round(float(fu), 2), round(float(fv), 2)])
         mask = gripper_mask(h, w)
         vis[~mask] = (vis[~mask] * 0.5).astype(vis.dtype)
-        return dict(offsets=offs, vis=vis, n_found=found, coarse_mm=(round(cdx, 1), round(cdy, 1)), score=round(score, 1), samples=nsamp)
+        return dict(offsets=offs, vis=vis, n_found=found, coarse_mm=(round(cdx, 1), round(cdy, 1)), score=round(score, 1), samples=nsamp, corners=corners)
 
 
 def fit_rigid(offs):
@@ -196,8 +197,10 @@ def apply_rigid(bm_dict, fit):
     return out
 
 
-def run(sess, squares, height=None, out_dir=None, settle_s=0.8):
-    """Hover over each square on an EMPTY board, look, collect the lattice offsets. -> (offsets, per-square report)."""
+def run(sess, squares, height=None, out_dir=None, settle_s=0.8, heights=None):
+    """Hover over each square on an EMPTY board, look, collect the lattice offsets. -> (offsets, per-square report).
+    heights: several hover heights (m), each square at each; every look's raw frame (PNG), measured joints and found corners (lattice index +
+    sub-pixel position) go to out_dir/wrist_board_looks.json for the kinematic fit (scripts/long_arm/fit_kinematics.py)."""
     import chess
     cam = sess.rig.get("wrist")
     if cam is None:
@@ -211,8 +214,11 @@ def run(sess, squares, height=None, out_dir=None, settle_s=0.8):
     king_clear = sess.twin.L.piece_height("king") + 0.006 + 0.004
     floor = sess.twin.L.top_max + min(h_, king_clear + 0.015) - 0.015          # as Session.hover_squares
     looks = {}
-    for sq in squares:
-        sess.out(f"wrist board check: hovering over {sq}")
+    sweep = []
+    jobs = [(sq, hh) for hh in (heights or [h_]) for sq in squares]
+    for sq, h_ in jobs:
+        floor = sess.twin.L.top_max + min(h_, king_clear + 0.015) - 0.015
+        sess.out(f"wrist board check: hovering over {sq} at {h_ * 1000:.0f} mm")
         q0 = sess.q_now()
         sess.execute(sess.twin.plan_hover(empty, [sq], q0, h_, True), floor=floor, lock=q0[5])     # square to square: no trip back to park in between
         time.sleep(settle_s)
@@ -221,11 +227,16 @@ def run(sess, squares, height=None, out_dir=None, settle_s=0.8):
         for _ in range(3):                         # flush stale frames
             cam.latest()
             time.sleep(0.05)
-        info = wb.look(cam.latest(), q[:5], sq_px)
+        frame = cam.latest()
+        info = wb.look(frame, q[:5], sq_px)
         if out_dir is not None:
-            cv2.imwrite(str(Path(out_dir) / f"wrist_board_{sq}.jpg"), info["vis"])
             import json
+            tag = f"{sq}_{int(round(h_ * 1000))}"
+            cv2.imwrite(str(Path(out_dir) / f"wrist_board_{tag}.jpg"), info["vis"])
+            cv2.imwrite(str(Path(out_dir) / f"wrist_board_{tag}_raw.png"), cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
             (Path(out_dir) / "wrist_board_q.json").write_text(json.dumps(looks))
+            sweep.append(dict(square=sq, height_m=h_, q=[float(v) for v in q[:5]], image=f"wrist_board_{tag}_raw.png", corners=info.get("corners", [])))
+            (Path(out_dir) / "wrist_board_looks.json").write_text(json.dumps(sweep))
         o = info["offsets"]
         if o:
             dx, dy = np.median([x[2] for x in o]), np.median([x[3] for x in o])
