@@ -3,6 +3,7 @@
 #   scripts/long_arm/teleop.sh dry     # stage 1: leader only, the follower is never connected
 #   scripts/long_arm/teleop.sh check   # stage 2: read-only start check (both arms hand-posed in the same pose)
 #   scripts/long_arm/teleop.sh live [--trim JOINT=DEG ...]   # stage 3: live, person at the robot
+#   scripts/long_arm/teleop.sh touch   # live + recorded: corner touches (episode 0) and square-centre touches (episode 1)
 # Leader id New (its 2026-11-09 calibration), follower so101_long_follower (LeLab 2026-12-03 17:55);
 # shoulder_lift clipped to [-17, +75] deg because the spring bows and pops below about -20 deg.
 set -euo pipefail
@@ -17,5 +18,8 @@ case "$stage" in
   dry)   exec python "$T" "${COMMON[@]}" --dry-run --seconds "${SECONDS_DRY:-20}" "$@" ;;
   check) exec python "$T" "${COMMON[@]}" --follower-port "$FOLLOWER" --check-only --i-am-at-the-robot "$@" ;;
   live)  exec python "$T" "${COMMON[@]}" --follower-port "$FOLLOWER" --i-am-at-the-robot "$@" ;;
-  *) echo "usage: $0 dry|check|live [extra teleop_long args]"; exit 2 ;;
+  touch) # recorded, live: episode 0 = the 4 playing-area corners a1 h1 h8 a8 (hold 3 s each, still ONLY there); episode 1 = square centres e4 d5 b2 g2 b7 g7
+         exec python src/robot/arms/leader_stock/record_long.py "${COMMON[@]}" --follower-port "$FOLLOWER" --dataset-repo-id "local/long_touch_$(date +%Y%m%d_%H%M)" \
+              --task "touch the board with the closed gripper tip" --overhead 2 --num-episodes 2 --episode-time-s "${TOUCH_S:-90}" --reset-time-s 15 --i-am-at-the-robot "$@" ;;
+  *) echo "usage: $0 dry|check|live|touch [extra teleop_long args]"; exit 2 ;;
 esac
