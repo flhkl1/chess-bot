@@ -355,7 +355,14 @@ class Session:
         rest = None
         if wrist and self.mode == FULL and self.rig.get("wrist") is not None and self.mount is not None:
             xy0 = np.asarray(xy, float)
-            xy, info = self.hover_piece(board, "table", xy0, typ, height=self.cfg.wrist_look_height_m, plane_z=self.table_z(xy0), max_looks=3)
+            # look from close to the grasp: the long arm's model error differs between a hover 110 mm over the table and the grasp at 20 mm, so a
+            # look from the high hover put the jaws beside the bishop 5 times (2026-12-03); 25 mm over the tallest piece within 45 mm keeps the
+            # look pose near the grasp pose
+            tall = max([self._piece_h(typ)] + [self._piece_h({"p": "pawn", "n": "knight", "b": "bishop", "r": "rook", "q": "queen", "k": "king"}[lt.lower()])
+                                               for lt, oxy in table if np.linalg.norm(np.asarray(oxy, float) - xy0) < 0.045])
+            look_h = self.table_z(xy0) + tall + self.cfg.table_look_clear_m - self.twin.L.board_top
+            look_h = float(np.clip(look_h, 0.02, self.cfg.wrist_look_height_m))
+            xy, info = self.hover_piece(board, "table", xy0, typ, height=look_h, plane_z=self.table_z(xy0), max_looks=3)
             xy = np.asarray(xy, float)
             acc = [np.asarray(lk["xy"], float) for lk in info["looks"] if lk.get("xy") is not None]
             if len(acc) >= 2:                                  # successive looks scatter ~2.5 mm (run 215327): the mean of the last two
