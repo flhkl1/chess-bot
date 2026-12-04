@@ -229,10 +229,10 @@ class Session:
                 q = self.q_now()
                 img = cam.latest()
                 if colour is not None:                         # a piece on the table: its own colour against wood / mat / tape (refine.locate_piece_colour)
-                    new, li = R.locate_piece_colour(img, R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                    new, li = R.locate_piece_colour(img, self.cam_pose(q[:5]), K, xy,
                                                     self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type), colour == "white")
                 else:
-                    new, li = R.locate_piece(img, R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                    new, li = R.locate_piece(img, self.cam_pose(q[:5]), K, xy,
                                              self.twin.L.square, self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type))
                 if self.rec is not None:                       # every look is kept for a human to check (2026-12-03)
                     import cv2
@@ -359,7 +359,7 @@ class Session:
             cam.latest()
             _t.sleep(0.05)
         img = cam.latest()
-        T = R.camera_pose_base(self.twin.kin, np.asarray(qm[:5], float), self.mount)
+        T = self.cam_pose(np.asarray(qm[:5], float))
         prof = self._profile(typ)
         dxy, info = R.piece_offset_relative(img, T, K, np.asarray(xy_plan, float), plane_z, prof["r"], prof["h"], white)
         if self.rec is not None:
@@ -400,6 +400,21 @@ class Session:
         p = Path(p) if Path(p).is_absolute() else ROOT / p
         d = json.loads(p.read_text())["measured"][typ]
         return {"r": d["r"], "h": float(d["h"])}
+
+    def cam_pose(self, q5):
+        """T_real<-wrist camera at joints q5: the twin's FK lives in the board-tilted scene frame, so map it back to the real frame before the
+        mount (as wrist_board.WristBoard.cam_pose; refine.camera_pose_base alone gave scene-frame poses, ~3 mm off in height at the table)."""
+        from . import handeye as H
+        Tg = H.gripper_pose(self.twin.kin, np.asarray(q5, float)[:5])
+        L = self.twin.L
+        if L.scene_tilt:
+            Rt = np.asarray(L.scene_tilt, float).reshape(3, 3)
+            C = np.asarray(L.tilt_center, float)
+            T = np.eye(4)
+            T[:3, :3] = Rt.T @ Tg[:3, :3]
+            T[:3, 3] = C + Rt.T @ (Tg[:3, 3] - C)
+            Tg = T
+        return Tg @ self.mount
 
     def table_z(self, xy):
         """Real-frame height (m) of the table at xy: Layout.table_top (scene frame) carried along the board plane's tilt."""
@@ -525,7 +540,7 @@ class Session:
             self.hover_squares(board, [sq])
             self.estop.check()
             q = self.q_now()
-            out[sq] = R.look_occupancy(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
+            out[sq] = R.look_occupancy(cam.latest(), self.cam_pose(q[:5]), K,
                                        self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
                                        self._piece_h("pawn"))
             self.out(f"  wrist look {sq}: {out[sq]}")
@@ -601,7 +616,7 @@ class Session:
             self.hover_squares(board, [sq])
             self.estop.check()
             q = self.q_now()
-            xy, info = R.locate_piece(cam.latest(), R.camera_pose_base(self.twin.kin, q[:5], self.mount), K,
+            xy, info = R.locate_piece(cam.latest(), self.cam_pose(q[:5]), K,
                                       self.twin.L.square_xy(sq), self.twin.L.square, self.twin.L.board_top,
                                       self._piece_h(chess.piece_name(pc.piece_type)))
             self.out(f"  wrist refine {sq}: {'offset %.1f mm' % info.get('offset_mm', 0) if xy is not None else 'rejected: ' + info.get('why', '?')}")
