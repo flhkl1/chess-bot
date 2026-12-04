@@ -33,6 +33,8 @@ POS = {   # name: (fen, uci)
     "e4xd5": ("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "e4d5"),
 }
 deg = np.degrees
+if os.environ.get("ROLL_LIMIT_DEG"):          # the real arm's cable budget (Jack's 97ef581f: table picks keep the roll inside +-95 deg): narrow the planner's roll window like the runner's wrist_roll_max_deg
+    A.LO[4], A.HI[4] = -np.deg2rad(float(os.environ["ROLL_LIMIT_DEG"])), np.deg2rad(float(os.environ["ROLL_LIMIT_DEG"]))
 
 
 def roll_of(q):
