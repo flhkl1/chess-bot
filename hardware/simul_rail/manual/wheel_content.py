@@ -29,7 +29,7 @@ INSERT_NOTES = [
 # item, qty, spec, note, est. USD
 BUY = [
     ("2040 V-slot aluminium, 1000 mm, black or silver, true V-slot (NOT T-slot)", "6", "20 x 40 mm, V-slot grooves on all faces; 2 lines of 2.62 m = 3 pieces each", "SIMUL_RAIL.md 3h (anguadar 6-pack, B0B9WYKGWZ); check V-slot", "70"),
-    ("V-wheels, solid POM, 24 mm, 625 bearing, 5 mm bore", "18 (+2 spare)", "two 10-packs; check the groove is a V-slot wheel", "SIMUL_RAIL.md 3h (Redrex 10-pack)", "30"),
+    ("V-wheels, SOLID POLYCARBONATE (not Delrin/POM: creeps less, assumption), 24 mm, 625 bearing, 5 mm bore", "18 (+2 spare)", "two 10-packs; check the groove is a V-slot wheel; PC wheels are less common than POM: availability and price unchecked (POM 10-pack is about $15)", "SIMUL_RAIL.md 3h lists POM (Redrex 10-pack); PC: not sourced", "40"),
     ("Eccentric spacers, 5 mm bore, 6 mm high", "18 (+2 spare)", "one 20-pack: the sideways preload of each wheel", "SIMUL_RAIL.md 3h (B0HJ2J7HKC)", "8"),
     ("M5 x 60 bolts + nylon-lock nuts + washers", "18", "wheel axles; 8.8 steel or better (the axle sets the sideways stiffness)", "hardware store", "10"),
     ("M5 spacers/standoffs 15 mm (plain, 5.5 bore)", "18", "between the eccentric and the wheel (plate underside 56 mm)", "hardware store", "9"),

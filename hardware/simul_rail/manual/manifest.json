@@ -20,7 +20,7 @@
    "id": "0_2",
    "image": "0_2.png",
    "title": "Is it stiff enough? The numbers",
-   "caption": "K = N x k x Lc^2; the layout needs k of at least 0.17 N/um; measure it first.",
+   "caption": "K = N x k x Lc^2; 60 N preload; pass line k 0.22 N/um; measure it first.",
    "parts": []
   },
   {
@@ -76,14 +76,21 @@
    "id": "0_7",
    "image": "0_7.png",
    "title": "Bench test: 4 wheels on two short pieces",
-   "caption": "Tip shift 0.33 mm or less at 1.47 N.m: go.",
+   "caption": "Tip shift 0.73 mm or less at 3.2 N.m (51 percent of lift-off): go.",
+   "parts": []
+  },
+  {
+   "id": "0_7b",
+   "image": "0_7b.png",
+   "title": "Bench test: hold 24 hours, keep it tight",
+   "caption": "24 h at 60 N, then re-measure; re-tension every 100 games.",
    "parts": []
   },
   {
    "id": "0_8",
    "image": "0_8.png",
    "title": "What it costs (estimates)",
-   "caption": "A about $305 + $110 deck; B about $600 + $110.",
+   "caption": "A about $315 + $110 deck; B about $600 + $110.",
    "parts": []
   },
   {

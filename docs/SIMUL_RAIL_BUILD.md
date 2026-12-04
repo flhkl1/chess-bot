@@ -8,11 +8,10 @@
 
 ## Result first: stiffness and cost
 
-- **Stiffness, conditional on the per-wheel stiffness k (unknown, measured by the bench test): K = N x k x Lc^2 with N = 18 wheels and Lc = 50 mm. The layout passes the 7,500 N.m/rad target if k is at least 0.17 N/um (0.22 with a 30 percent margin).** At the doc's assumed 0.03 / 0.1 / 0.2 N/um it gives 1,350 / 4,500 / 9,000 N.m/rad (tip shift for a 15 N.m swing 5.6 / 1.7 / 0.8 mm): it passes only in the upper part of the doc's range. Rough estimates of the real k are 0.2 to 0.6 N/um (Hertz contact about 3 N/um; the M5 axle 0.69 N/um sideways; V-slot wall unknown). **Nothing here proves it: the bench test (page 0.7, about $35, BEFORE the full order) is the go/no-go.**
+- **Stiffness, conditional on the per-wheel stiffness k (unknown, measured by the bench test): K = N x k x Lc^2 with N = 18 wheels, Lc = 50 mm, 60 N sideways preload per wheel. At rest the layout passes 7,500 N.m/rad if k is at least 0.17 N/um; the PASS LINE is 0.22 (30 percent margin), valid at 60 N preload.** At the doc's assumed 0.03 / 0.1 / 0.2 N/um it gives 1,350 / 4,500 / 9,000 N.m/rad (tip shift for a 15 N.m swing 5.6 / 1.7 / 0.8 mm): it passes only in the upper part of the doc's range. Rough estimates of the real k are 0.2 to 0.6 N/um (Hertz contact about 3 N/um; M5 axle 0.69 N/um sideways; V-slot wall unknown). **Nothing here proves it: the bench test (pages 0.7, 0.7b, about $40, BEFORE the full order) is the go/no-go.**
 - **Why this layout** (cheapest first): beams 120 mm apart instead of 90 (lever x1.8), 9 wheels per beam instead of 4 (x2.25), every wheel pressed sideways into the V-groove of the beam's inner face by an eccentric spacer so that all wheels stay engaged on both beams (pinch layout), 8.8 steel M5 axles with a 15 mm standoff. Not possible: a wider plate (the boards), 12 wheels per beam (the arm base lugs). Rows below.
-- **Cost (estimates): option A about $305 for the parts + $ 110 deck = about $415** (before this design the doc and the first draft said about $260 + $110; more wheels, 120 mm beams, the chain and the long bus cable add about $45). Option B about $600 + $110. Fallback if the bench test fails: MGN15H rails in A's beams, about +$240.
-- **Lift-off:** weight alone holds up to 2.2 N.m of roll; 9 wheels per beam at 30 N sideways preload hold 15.7 N.m (the 15 N.m swing); the 29 N.m stall needs 60 N per wheel (rolling friction about 11 N of the servo's 51 N continuous).
-
+- **Cost (estimates): option A about $315 for the parts + $ 110 deck = about $425** (before this design the doc and the first draft said about $260 + $110; more wheels, 120 mm beams, the chain and the long bus cable add about $45). Option B about $600 + $110. Fallback if the bench test fails: MGN15H rails in A's beams, about +$240.
+- **Preload and lift-off (chosen: 60 N per wheel):** lift-off = 2.2 N.m (weight) + 9 wheels x P x 50 mm = 15.7 N.m at 30 N, 22.5 at 45 N, **29.2 at 60 N**. At 30 N the 15 N.m swing sits at 95 percent of lift-off: the far wheels keep 13 N, their contact stiffness is gone and K drifts toward the compressed-side-only figure (k of 0.33 needed). At 60 N the swing is at 51 percent (far wheels keep 43 N; K retains about 99 percent under Hertz load^(1/3) scaling, an assumption) and the 29 N.m stall at 99 percent. Cost: rolling friction about 11 N of the servo's 51 N continuous. **If you run less than 60 N, use k of 0.33 as the pass line.**
 ### Roll stiffness table (`wheel_roll_model.py`; the doc's rows are reproduced first)
 
 | layout | wheels N | K at k = 0.03 | 0.1 | 0.2 | 0.5 N/um | k needed for 7,500 |
@@ -28,9 +27,13 @@ The doc's convention counts only the wheels on the compressed side; the pinch la
 
 ### Bench test (page 0.7): a short piece plus 4 wheels first
 
-Two 380 mm offcuts of the beam order 100 mm apart, a 160 x 140 plywood plate with 4 wheels (52 mm apart, y = +-38), same stack and preload as the real carriage. 0.5 m stick across the plate, 0.30 kg at the tip = 1.47 N.m about the beam axis; dial indicator at the stick tip. k = M / (theta x 4 x Lc^2); the full layout has 4.5 times the rig's K. **Pass: tip shift 0.33 mm or less (k at least 0.22). Marginal 0.33 to 0.43 mm. Fail above 0.43 mm (k under 0.17): use MGN15H rails in the same beams.**
+Two 380 mm offcuts of the beam order 100 mm apart, a 160 x 140 plywood plate (0.5 kg) with 4 solid-polycarbonate wheels (52 mm apart, y = +-38). **Set the preload by lift-off at the real 60 N per wheel** (rig lift-off 6.3 N.m = 1.28 kg on the 0.5 m stick: add weight until paper slides under a far-side wheel, turn the eccentrics until that happens at 6.3 N.m +-10 percent). **Measure at three loads, 25 / 51 / 75 percent of the rig's lift-off = 0.32 / 0.65 / 0.96 kg** (51 percent is the fraction of lift-off that the real carriage's 15 N.m swing is of its 29.2): secant stiffness K4 = M / theta at each, k = K4 / (4 Lc^2). **Pass: tip shift at 0.65 kg (3.2 N.m) 0.73 mm or less (k at least 0.22) AND the 75 percent secant within 25 percent of the 25 percent one (no softening). Marginal 0.73 to 0.94 mm. Fail above 0.94 mm (k under 0.17) or softening: use MGN15H rails in the same beams.** Full layout K = 4.5 x K4.
+
+**Creep (page 0.7b):** solid polycarbonate wheels (assumption: creeps less than Delrin/POM; no datasheet compared; PC wheels are less common, +$10 estimated). 24 h HOLD at the 60 N preload, then re-measure the lift-off weight (more than 10 percent lower = preload loss) and the 51 percent point (k still 0.22 or more), and check for flat spots. Maintenance of the real carriage: eccentric re-tension check every 100 games (about 4 days at 25 games per day) and after more than 3 days parked; nudge the carriage 25 mm (a third of a wheel turn) after each day so the same patch is not under load; lift-off weight test once a month.
 
 ![bench](../hardware/simul_rail/manual/pages/0_7.png)
+
+![bench hold](../hardware/simul_rail/manual/pages/0_7b.png)
 
 ## What is fixed and what is not
 
@@ -51,7 +54,7 @@ The wheels clamp the carriage BETWEEN the beams, so the plate is 140 mm wide and
 | item | qty | spec | source / note | est. $ |
 |---|---|---|---|---|
 | 2040 V-slot aluminium, 1000 mm, black or silver, true V-slot (NOT T-slot) | 6 | 20 x 40 mm, V-slot grooves on all faces; 2 lines of 2.62 m = 3 pieces each | SIMUL_RAIL.md 3h (anguadar 6-pack, B0B9WYKGWZ); check V-slot | 70 |
-| V-wheels, solid POM, 24 mm, 625 bearing, 5 mm bore | 18 (+2 spare) | two 10-packs; check the groove is a V-slot wheel | SIMUL_RAIL.md 3h (Redrex 10-pack) | 30 |
+| V-wheels, SOLID POLYCARBONATE (not Delrin/POM: creeps less, assumption), 24 mm, 625 bearing, 5 mm bore | 18 (+2 spare) | two 10-packs; check the groove is a V-slot wheel; PC wheels are less common than POM: availability and price unchecked (POM 10-pack is about $15) | SIMUL_RAIL.md 3h lists POM (Redrex 10-pack); PC: not sourced | 40 |
 | Eccentric spacers, 5 mm bore, 6 mm high | 18 (+2 spare) | one 20-pack: the sideways preload of each wheel | SIMUL_RAIL.md 3h (B0HJ2J7HKC) | 8 |
 | M5 x 60 bolts + nylon-lock nuts + washers | 18 | wheel axles; 8.8 steel or better (the axle sets the sideways stiffness) | hardware store | 10 |
 | M5 spacers/standoffs 15 mm (plain, 5.5 bore) | 18 | between the eccentric and the wheel (plate underside 56 mm) | hardware store | 9 |
@@ -70,7 +73,7 @@ The wheels clamp the carriage BETWEEN the beams, so the plate is 140 mm wide and
 | M4 x 16 bolts + nylon-lock nuts + washers (idler brackets, cradle) | 10 | M4 assortment; the cradle uses M3 x 12 x 4 | any | 4 |
 | Deck screws #8 x 2-1/2 in, countersunk | 250 | planks to cross rails: 14 x 8 x 2 = 224, plus spares | hardware store | (deck) |
 | Plastic or brass shims 0.5 mm and 0.1 mm; zip ties, spiral cable wrap | 1 set | under brackets (flatness); strain relief | any | 8 |
-| **Total parts (no deck)** | | | | **305** |
+| **Total parts (no deck)** | | | | **315** |
 | Deck: 18 x 2x4x10 ft, screws, shims | | | | 110 |
 
 ### Make
@@ -288,7 +291,7 @@ Parts: 1 x carriage with 18 wheels.
 
 Parts: 1 x hex key 3 mm, 8 mm spanner; 1 x dial indicator.
 
-- Target about 30 N sideways per wheel (60 N for the stall load): a wheel you can stop with one fingertip is too loose, one you cannot turn is too tight. Tighten the nut with the eccentric held still.
+- Target 60 N sideways per wheel (lift-off 29 N.m: the swing at half of it): a wheel you can stop with one fingertip is too loose, one you cannot turn is too tight. Tighten the nut with the eccentric held still; then check the whole carriage with the lift-off weight (page 0.7).
 - Wheels in pairs across the carriage: adjust left and right of the same x together so the plate stays centred between the beams.
 - Hold-down check: lift one side of the plate by hand: it must stay down and rock less than 0.2 mm.
 
@@ -422,7 +425,7 @@ Parts: 2 x drag chain 15 x 30 mm; 1 x zip ties, spiral wrap.
 
 ## Open items
 
-- **Wheel stiffness k** (#229): the bench test (page 0.7) decides A or the MGN15H fallback.
+- **Wheel stiffness k and creep** (#229): the bench test (pages 0.7, 0.7b: three loads, 24 h hold) decides A or the MGN15H fallback.
 - **Chain lane**: +y boards 112 mm from the beam line, or another cable route (station change #345).
 - **Station positions** (#345, #315): beam lines and the 75 mm plate clearance are fixed; where the boards sit is not.
 - **Arm base on the carriage plate** (#61, T11): the 4 M5 holes come from the repo's plate file; the hold-down is PROVISIONAL.
