@@ -141,6 +141,7 @@ class Clearance:
         self.static_g = np.flatnonzero((m.geom_contype > 0) & ~np.isin(m.geom_bodyid, list(arm_bodies))
                                        & ~np.isin(m.geom_bodyid, [w.bid[n] for n in w.names]))
         self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith(("tray", "surf_"))}
+        self.clock_g = {int(g) for g in self.static_g if m.geom(g).name == "clock_body"}          # #467: the clock body (the buttons are not collision geoms of the planner: they slide and are never in the static set)
         # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
         self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
         # the floor / table plane IS in the model for the DISTAL arm geoms (gripper, jaws, wrist housing, camera: everything from the wrist-roll body down): a parked wrist roll can put the housing
@@ -213,7 +214,7 @@ class Clearance:
                     sg[int(g)] = k * float(sig)
         return sg
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, clock=False):
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
         w, pd = self.w, self.pd
         sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
@@ -236,7 +237,9 @@ class Clearance:
         A = set(self.arm_g.tolist())
         if held is not None:
             A |= set(self.piece_g[held].tolist())
-        B = set(self.static_g.tolist()) if statics else set()          # statics=False: pieces only (the press: the fingertip touches the clock button by design)
+        B = set(self.static_g.tolist()) if statics else set()
+        if clock and not statics:
+            B |= self.clock_g                  # #467: pieces plus the clock BODY (the press column: the fingertip touches the button, a separate body, never the clock body)          # statics=False: pieces only (the press: the fingertip touches the clock button by design)
         for n, gs in self.piece_g.items():
             if n != held and n not in ignore:
                 B |= set(gs.tolist())
@@ -628,11 +631,11 @@ class Motion:
                 return worst
         return worst
 
-    def check_pieces(self, qs6, held=None, rel=None):
-        """Like check() against the PIECES only (arm, gripper and wrist housing; no board, tray, clock or floor). For a path that touches a static solid by design (the press)."""
+    def check_pieces(self, qs6, held=None, rel=None, clock=False):
+        """Like check() against the PIECES only (arm, gripper and wrist housing; no board, tray, clock or floor). For a path that touches a static solid by design (the press). clock=True adds the clock BODY (#467)."""
         worst = 1.0
         for q in self.densify(qs6):
-            worst = min(worst, self.cl.min_dist(q, held, rel, statics=False))
+            worst = min(worst, self.cl.min_dist(q, held, rel, statics=False, clock=clock))
             if worst < self.min_clear:
                 return worst
         return worst
@@ -2685,7 +2688,11 @@ def _press(self, xy, who):
             # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
             # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
             cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
-            if cl >= self.min_clear and cl_low >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
+            # #467: the column down to where the press STOPS (80 % of the button travel; the fingertip is still protrude - 0.8 travel = 5.2 mm above the clock top there) against the clock BODY as well: a
+            # heading whose jaw body hooks the clock was never rejected (long arm, e7e5, heading 150: the jaw 2-12 mm inside the clock until the tracking guard aborted). No exemption is needed: the buttons are not collision geoms.
+            z_stop = zt - 0.8 * L.button_travel + 0.0063 - 0.0005
+            cl_clock = self.check_pieces(self.with_g([q for q in qs if self.kin.fk(q)[0][2] >= z_stop], closed), clock=True) if cl_low >= self.min_clear else 0.0
+            if cl >= self.min_clear and cl_low >= self.min_clear and cl_clock >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
                 best = (yaw, tilt, qs)
                 break
         if best:
