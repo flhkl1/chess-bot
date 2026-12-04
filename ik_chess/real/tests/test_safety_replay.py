@@ -923,3 +923,13 @@ def test_a_failing_preclose_hook_never_stops_the_grasp():
     d = DroopDriver(plan.traj[0], droop=np.deg2rad(0.8))
     trim_replayer(d, grasp_trim=True, preclose_hook=hook).run(plan)
     assert np.array(d.sent)[-1, 5] < 0.05
+
+
+
+def test_stall_mode_a_piece_that_stops_the_jaw_after_the_plan_relaxes_is_holding():
+    """The rook stopped the jaw at -4.9 deg (twin pinch -4.4) while the plan's command, past -9 deg, was already relaxing back to the hold:
+    no stall window saw it, but the jaw ended far short of the deepest command: holding."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.9), stall_at=np.radians(30.0), stall_ticks=0)
+    d.lag = 0.15                                        # a slow jaw: it reaches the rook only as the command comes back
+    checks = _stall_replayer(d).run(_bishop_close_plan())
+    assert checks[0][1] is True

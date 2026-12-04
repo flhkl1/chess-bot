@@ -340,9 +340,12 @@ class Replayer:
                 # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 if self.grip_stall_ticks > 0:
-                    # stall mode: a stall short of the plan's deepest close is a piece; an empty jaw follows the plan down
+                    # stall mode: the jaw stopped well short of the plan's deepest close command (an empty jaw follows it to ~1 deg) and not far wider
+                    # than the twin's pinch (a jaw resting on a flange or a neighbour). Whether the stall detector fired is not required: on run
+                    # 2343xx the rook stopped the jaw at -4.9 (twin -4.4) while the plan was already relaxing its command, so no 'stall' was seen
                     deep = min_close if min_close is not None else float(q[5])
-                    ok = bool(contact is not None and jaw > deep + np.radians(2.0) and (close_from is None or close_from - jaw >= np.radians(2.0)))
+                    ok = bool(jaw > deep + np.radians(2.0) and (close_from is None or close_from - jaw >= np.radians(2.0))
+                              and (hold is None or jaw <= float(hold) + np.radians(6.0)))
                 if self.grip_contact_max is not None and jaw_cap is not None and contact is not None:
                     # 2026-12-03 (long arm): the jaw is commanded to its cap (at least 1 deg past the twin's pinch): an empty jaw runs up to it, a piece
                     # stops it short. Holding = stopped >= 0.8 deg short of the cap after closing >= 2 deg (the 2-deg-past-the-plan rule called the
