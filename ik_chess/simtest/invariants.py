@@ -132,12 +132,21 @@ def housing_clearance_inv(tr, ctx):
 @invariant("no_tunnelling")
 def no_tunnelling(tr, ctx):
     """No piece may end up below the local board surface (minus 1 mm) or below the floor plane (minus 0.5 mm), at any sampled tick and at the end of the play: a pawn that went through a roll-up board only showed up as 'target not
-    occupied afterwards'. Fails loudly with the piece name, its square and the penetration."""
-    from .trace import piece_margins
+    occupied afterwards'. Fails loudly with the piece name, its square and the penetration. The penetration is MuJoCo's contact distance between the piece and the board/tray/floor geoms (#261; the
+    axis-aligned lowest point overstated it for a tilted knight), with the same thresholds."""
+    from .trace import piece_margins, piece_margins_aabb
     rows = [(m, n, sq, i) for i, m, n, sq in tr.pmargin]
     if ctx.world is not None:
         m, n, sq = piece_margins(ctx.world)[0]
         rows.append((m, n, sq, None))
+    old = [(m, n, sq, i) for i, m, n, sq in getattr(tr, "pmargin_aabb", [])]
+    if ctx.world is not None:
+        m, n, sq = piece_margins_aabb(ctx.world)[0]
+        old.append((m, n, sq, None))
+    if old:
+        ctx.metrics["tunnelling_aabb_worst_mm"] = min(old, key=lambda r: r[0])[0]            # the previous (axis-aligned) measure, for the verdict comparison only
+    if rows:
+        ctx.metrics["tunnelling_contact_worst_mm"] = min(rows, key=lambda r: r[0])[0]
     bad = [r for r in rows if r[0] < 0.0]
     if not bad:
         return []

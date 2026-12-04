@@ -1,0 +1,50 @@
+"""#261: `no_tunnelling` measures the penetration from MuJoCo's contact distances, not from the axis-aligned bound of the piece's geoms. The bound overstates it for a tilted ROUND base: a base disc tilted
+by t about a diagonal axis has its lowest rim point at r sin(t) below the centre, but the axis-aligned box of the geom reaches sqrt(2) r sin(t). Same thresholds (1 mm into the board, 0.5 mm into the floor)."""
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import mujoco
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from simtest.trace import piece_margins, piece_margins_aabb, piece_penetration  # noqa: E402
+
+R_BASE, HH, TILT = 0.011, 0.002, np.radians(17.0)
+XML = f"""<mujoco><worldbody>
+<geom name="board_slab" type="box" size="0.1 0.1 0.01" pos="0 0 -0.01"/>
+<body name="w_N_0" pos="0 0 0.05"><freejoint/><geom name="base" type="cylinder" size="{R_BASE} {HH}" mass="0.01"/></body>
+</worldbody></mujoco>"""
+
+
+def _world(press_mm):
+    """A tilted base disc (17 deg about the diagonal axis) whose lowest rim point is `press_mm` below the board top."""
+    m = mujoco.MjModel.from_xml_string(XML)
+    d = mujoco.MjData(m)
+    ax = np.array([1.0, 1.0, 0.0]) / np.sqrt(2)
+    q = np.zeros(4)
+    mujoco.mju_axisAngle2Quat(q, ax, TILT)
+    z_true_low = R_BASE * np.sin(TILT) + HH * np.cos(TILT)          # lowest rim point below the centre
+    d.qpos[:3] = [0.0, 0.0, -press_mm / 1000 + z_true_low]
+    d.qpos[3:7] = q
+    mujoco.mj_forward(m, d)
+    bid = {"w_N_0": int(m.body("w_N_0").id)}
+    L = SimpleNamespace(center=(0.0, 0.0), square=0.057, board_top=0.0, square_of_xy=lambda xy: "f3")
+    return SimpleNamespace(m=m, d=d, bid=bid, names=["w_N_0"], L=L, pos=lambda n: d.qpos[:3].copy())
+
+
+def test_the_contact_penetration_is_the_true_rim_depth():
+    w = _world(0.05)
+    pen = piece_penetration(w)["w_N_0"]["surface"]
+    assert abs(pen - 0.05) < 0.03, pen
+
+
+def test_the_axis_aligned_bound_overstates_a_tilted_round_base_and_the_contact_measure_does_not():
+    w = _world(0.05)                                        # pressed 0.05 mm: well inside the 1 mm allowance
+    assert piece_margins_aabb(w)[0][0] < 0.0, "the old bound should flag this (it reads about -0.4 mm of margin)"
+    assert piece_margins(w)[0][0] > 0.0, piece_margins(w)          # (0.5 = the floor allowance with no floor contact; the board margin is 0.95)
+
+
+def test_a_real_penetration_beyond_the_allowance_is_still_flagged():
+    w = _world(2.0)                                         # 2 mm into the board: above the 1 mm allowance
+    assert piece_margins(w)[0][0] < 0.0, piece_margins(w)

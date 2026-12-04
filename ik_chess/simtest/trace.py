@@ -18,6 +18,7 @@ class StreamTrace:
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
     hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, clock, other arm links: explicit mj_geomDistance (m), NaN when not sampled
+    pmargin_aabb: list = field(default_factory=list)   # (tick, margin_mm, piece, square) by the previous axis-aligned measure, for comparison only
     pmargin: list = field(default_factory=list)        # (tick, margin_mm, piece, square) of the WORST piece-vs-board/floor margin, sampled every `piece_every` ticks (negative: tunnelled)
     clear_who: dict = field(default_factory=dict)      # tick -> (geom1, geom2, body1, body2) of the closest pair, for samples below 2 mm
     limits: tuple = None                               # (lo, hi) of joints 0-4
@@ -91,9 +92,64 @@ def lowest_z(world, name):
     return z
 
 
+def surface_geom_ids(m):
+    """The geoms a piece must not sink into: the board slab, the trays and the other `surf_` solids, the board squares, and the floor plane (by name, like Clearance.surf_g / floor_g)."""
+    out = {}
+    for g in range(m.ngeom):
+        n = m.geom(g).name or ""
+        if n == "floor":
+            out[g] = "floor"
+        elif n == "board_slab" or n.startswith(("tray", "surf_", "sq_")):
+            out[g] = "surface"
+    return out
+
+
+def piece_penetration(world):
+    """-> {piece name: {"surface": mm, "floor": mm}} deepest penetration of each piece into the board/tray surface and into the floor plane, from MuJoCo's own contact distances (mj_collision on the current
+    state; negative dist = overlap). Pieces in no such contact are absent."""
+    import mujoco
+    m, d = world.m, world.d
+    mujoco.mj_kinematics(m, d)
+    mujoco.mj_collision(m, d)
+    surf = surface_geom_ids(m)
+    body_name = {int(b): n for n, b in world.bid.items()}
+    out = {}
+    for i in range(d.ncon):
+        c = d.contact[i]
+        g1, g2 = int(c.geom1), int(c.geom2)
+        for gp, go in ((g1, g2), (g2, g1)):
+            n = body_name.get(int(m.geom_bodyid[gp]))
+            if n is not None and go in surf:
+                pen = max(0.0, -1000.0 * float(c.dist))
+                rec = out.setdefault(n, {"surface": 0.0, "floor": 0.0})
+                rec[surf[go]] = max(rec[surf[go]], pen)
+    return out
+
+
 def piece_margins(world, surface_tol=0.001, floor_tol=0.0005):
-    """-> [(margin_mm, name, square|None)] sorted worst first. margin = lowest point of the piece minus its limit: the LOCAL BOARD SURFACE minus 1 mm for a piece standing over the board footprint
-    (`world.local_surface_z(xy)` when the world has one, e.g. a warped board; else L.board_top), and always the floor plane (z = 0) minus 0.5 mm. Negative = the piece went through the board or the floor."""
+    """-> [(margin_mm, name, square|None)] sorted worst first. margin = the allowed penetration (1 mm into the board surface, 0.5 mm into the floor plane) minus the piece's actual penetration measured from
+    MuJoCo's contact distances (#261: the axis-aligned lowest point `piece_margins_aabb` overstates it for a tilted round base, by up to sqrt(2) r sin(tilt)). Negative = the piece went through the board or the floor.
+    Same thresholds as before."""
+    L = world.L
+    pens = piece_penetration(world)
+    out = []
+    for name in world.names:
+        rec = pens.get(name, {"surface": 0.0, "floor": 0.0})
+        margin = min(1000 * surface_tol - rec["surface"], 1000 * floor_tol - rec["floor"])
+        sq = None
+        xy = world.pos(name)[:2]
+        cx, cy = L.center
+        if abs(xy[0] - cx) < 4 * L.square and abs(xy[1] - cy) < 4 * L.square:
+            try:
+                sq = L.square_of_xy(xy)
+            except Exception:
+                sq = None
+        out.append((round(margin, 2), name, sq))
+    return sorted(out)
+
+
+def piece_margins_aabb(world, surface_tol=0.001, floor_tol=0.0005):
+    """The previous measure, kept for comparison: lowest point of the piece by its axis-aligned bounding boxes minus its limit (the local board surface minus 1 mm, the floor minus 0.5 mm)."""
     L = world.L
     cx, cy = L.center
     half = 4 * L.square
@@ -156,6 +212,8 @@ def attach(world, skills, clear_every=3, player=None, piece_every=5):
         if piece_every and len(tr.t) % piece_every == 0:
             worst = piece_margins(world)[0]
             tr.pmargin.append((len(tr.t) - 1, worst[0], worst[1], worst[2]))
+            wa = piece_margins_aabb(world)[0]
+            tr.pmargin_aabb.append((len(tr.t) - 1, wa[0], wa[1], wa[2]))
 
     tr.limits = world.servos[0]._joint_limits()
     world.clock.hooks.append(hook)
