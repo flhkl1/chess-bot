@@ -25,6 +25,7 @@ import cases as C
 import fe
 import link_model as LM
 import mesh as MS
+from pathlib import Path
 from common import ARMS, MAT, RESULTS, SCRATCH, SPRING_MEASURED, _kit_file
 from loads import JOINTS, SPRING, State, build_model, evaluate, spring_for, spring_measured
 
@@ -56,6 +57,29 @@ def regen_alignment():
     np.savez(SCRATCH / "rp_align.npz", R=T[:3, :3], t=T[:3, 3])
 
 
+def frame_of(print_stl, world_stl, name):
+    """Print -> world rigid transform of a bracket variant (same vertices in both files), cached as SCRATCH/align_<name>.npz."""
+    f = SCRATCH / f"align_{name}.npz"
+    if not f.exists():
+        import itertools
+        pr = trimesh.load(print_stl); wd = trimesh.load(world_stl); best = None
+        for perm in itertools.permutations(range(3)):
+            for sg in itertools.product((1, -1), repeat=3):
+                Rm = np.zeros((3, 3))
+                for i in range(3):
+                    Rm[i, perm[i]] = sg[i]
+                if np.linalg.det(Rm) < 0:
+                    continue
+                T0 = np.eye(4); T0[:3, :3] = Rm; T0[:3, 3] = wd.centroid - Rm @ pr.centroid
+                T, _, cost = trimesh.registration.icp(pr.sample(8000), wd, initial=T0, max_iterations=60, reflection=False, scale=False)
+                if best is None or cost < best[0]:
+                    best = (cost, T)
+        T = best[1]
+        d = trimesh.proximity.ProximityQuery(wd).signed_distance(pr.sample(3000) @ T[:3, :3].T + T[:3, 3]); assert np.median(np.abs(d)) < 0.5, "alignment failed"
+        np.savez(f, R=T[:3, :3], t=T[:3, 3])
+    z = np.load(f); return z["R"], z["t"]
+
+
 def frame():
     if not (SCRATCH / "rp_align.npz").exists():
         regen_alignment()
@@ -64,7 +88,7 @@ def frame():
 
 
 class Bracket(LM.LinkModel):
-    def __init__(self, h=6.0, hs=3.0, vox_pitch=None, tag="b", stl=None):
+    def __init__(self, h=6.0, hs=3.0, vox_pitch=None, tag="b", stl=None, world_stl=None):
         self.link = "bracket"; self.build_y_below_x = None; self.vox = vox_pitch; self.stl = stl or _kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl")
         self.tag = f"bracket_{tag}" + (f"_vox{vox_pitch:g}" if vox_pitch else "")
         cf = SCRATCH / f"mesh_{self.tag}.pkl"
@@ -77,7 +101,7 @@ class Bracket(LM.LinkModel):
             else:
                 M = MS.mesh_stl(self.stl, h, h_surface=hs)
             d = dict(M=M, f=MS.shell_fraction(self.stl, M["nodes"], M["tet4"])); pickle.dump(d, open(cf, "wb"))
-        self._setup(d); self.R, self.t = frame()
+        self._setup(d); self.R, self.t = frame_of(stl, world_stl, tag) if world_stl else frame()
 
     def iface_nodes(self):
         return self.support_nodes()
@@ -107,6 +131,18 @@ class Bracket(LM.LinkModel):
         return [(int(n), dd) for n in idx for dd in (1, 2, 3)], tuple(idx[:3])
 
 
+CLEVIS = False          # redesign B: the spring force enters through the bolt holes of the two cheeks, not through a cantilever boss
+
+
+def pin_nodes(B, Pw, Pp):
+    if CLEVIS:
+        wn = B.nodes @ B.R.T + B.t
+        sel = B.boundary_node & (np.hypot(wn[:, 0] - Pw[0], wn[:, 2] - Pw[2]) <= 4.5) & (np.abs(wn[:, 1]) >= 8.0) & (np.abs(wn[:, 1]) <= 15.0)
+        return np.where(sel)[0]
+    return np.where(B.boundary_node & (np.linalg.norm(B.nodes - Pp, axis=1) < 9.0))[0]
+
+
+PIN_OVERRIDE = None     # world mm: the base pin of a redesign variant (the force line stays the sim's)
 SHIFT_MM = 0.0          # pin moved back by this much (spring fix A, #138): the force is applied at the displaced pin
 
 
@@ -134,7 +170,7 @@ def reaction_loads(ext, st: State, extra_spring_N=None):
     out = dict(F_arm=-F, T_arm=-T * 1000.0, P_lift=pj * 1000.0, servo=o["servo_torque"])
     if st.spring:
         Fs, pa, pb, L, Tn = (lambda r: r)(__import__("loads").spring_force(m, d, sp))
-        out.update(F_spring=-Fs, P_base=pb * 1000.0 + np.array([-SHIFT_MM, 0.0, 0.0]), spring_N=Tn, spring_len=L)
+        out.update(F_spring=-Fs, P_base=(pb * 1000.0 + np.array([-SHIFT_MM, 0.0, 0.0])) if PIN_OVERRIDE is None else PIN_OVERRIDE.copy(), spring_N=Tn, spring_len=L)
     out["m"] = m; out["d"] = d
     return out, d
 
@@ -143,7 +179,11 @@ def run(a):
     mat = MAT["PLA"]; ext = (a.du, a.df)
     global SHIFT_MM
     SHIFT_MM = float(a.shift)
-    B = Bracket(vox_pitch=a.vox, tag=a.tag + (f"_shift{SHIFT_MM:g}" if SHIFT_MM else "") + ("_spm" if SPRING_MEASURED else ""), stl=sheared_stl(SHIFT_MM) if SHIFT_MM else None)
+    global PIN_OVERRIDE, CLEVIS
+    CLEVIS = bool(a.clevis)
+    PIN_OVERRIDE = None if a.pin is None else np.array(a.pin, float)
+    B = Bracket(vox_pitch=a.vox, tag=a.tag + (f"_shift{SHIFT_MM:g}" if SHIFT_MM else "") + ("_spm" if SPRING_MEASURED else ""),
+                stl=(Path(a.stl) if a.stl else (sheared_stl(SHIFT_MM) if SHIFT_MM else None)), world_stl=(Path(a.world_stl) if a.world_stl else None))
     r, qf = C.far_pose(ext)
     cases = {}
     cases["operating_far_spring"] = State(q=qf, spring=True)
@@ -171,7 +211,7 @@ def run(a):
         f[pk] += B.rigid(B.nodes[pk], np.maximum(B.node_area[pk], 1e-9), P_l, Fv, Tv)
         if "F_spring" in w:
             Pb = B.to_print_pt(w["P_base"]); Fb = B.to_print_vec(w["F_spring"])
-            idx = np.where(B.boundary_node & (np.linalg.norm(B.nodes - Pb, axis=1) < 9.0))[0]
+            idx = pin_nodes(B, w["P_base"], Pb)
             if len(idx):
                 f[idx] += B.rigid(B.nodes[idx], np.maximum(B.node_area[idx], 1e-9), Pb, Fb, np.zeros(3))
             meta.setdefault(name, {})["n_spring_nodes"] = int(len(idx))
@@ -181,7 +221,7 @@ def run(a):
     # design load: 100 N on the post pin along the spring line at the working end
     w, d = reaction_loads(ext, cases[wk]); m = w.pop("m"); w.pop("d")
     Pb = B.to_print_pt(w["P_base"]); Fb = B.to_print_vec(w["F_spring"]); Fb = Fb / np.linalg.norm(Fb) * 100.0
-    f = np.zeros((len(B.nodes), 3)); idx = np.where(B.boundary_node & (np.linalg.norm(B.nodes - Pb, axis=1) < 9.0))[0]
+    f = np.zeros((len(B.nodes), 3)); idx = pin_nodes(B, w["P_base"], Pb)
     f[idx] += B.rigid(B.nodes[idx], np.maximum(B.node_area[idx], 1e-9), Pb, Fb, np.zeros(3)); loads.append(f); names = list(cases) + ["spring_design_100N"]
     res, info = B.solve(loads, mat, "bracket", threads=a.threads, full_u=(0,))
     # regions (print frame): spring post / strut = boundary nodes... use world position: x < 20 and z > 70 (behind the pitch flange)
@@ -191,7 +231,7 @@ def run(a):
     for n, rr in zip(names, res):
         st = rr["st"]; ent = dict(meta.get(n, {}))
         ent["regions"] = {}
-        for rn, mk in (("spring_post_and_strut", post), ("pan_flange", flange), ("body_and_servo_pocket", rest)):
+        for rn, mk in (("spring_post_and_strut", post), ("strut_all", (wc[:, 2] > 76.0) & (wc[:, 0] < 57.0)), ("pan_flange", flange), ("body_and_servo_pocket", rest)):
             dd = {}
             for key in ("vm", "p1", "szz", "txz", "tyz"):
                 v = st[key][mk]; dd[key + "_p999"] = float(np.percentile(v, 99.9)); dd[key + "_max"] = float(v.max())
@@ -209,5 +249,5 @@ def run(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--du", type=float, default=140); ap.add_argument("--df", type=float, default=150)
-    ap.add_argument("--vox", type=float, default=None); ap.add_argument("--tag", default="b"); ap.add_argument("--shift", type=float, default=0.0, help="spring fix A: pin moved back by this many mm (strut sheared)"); ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--vox", type=float, default=None); ap.add_argument("--tag", default="b"); ap.add_argument("--stl", default=None, help="variant print-orientation STL (redesign)"); ap.add_argument("--world-stl", default=None); ap.add_argument("--clevis", action="store_true"); ap.add_argument("--pin", type=float, nargs=3, default=None, help="world mm of the base spring pin (overrides the sim anchor)"); ap.add_argument("--shift", type=float, default=0.0, help="spring fix A: pin moved back by this many mm (strut sheared)"); ap.add_argument("--threads", type=int, default=3)
     run(ap.parse_args())
