@@ -128,7 +128,7 @@ def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, wh
 FIXED_JAW_PX = ((405, 720), (578, 455), (642, 455), (668, 720))      # the fixed jaw in the long arm's wrist frames (1280 x 720, undistorted); rigid w.r.t. the camera
 
 
-def piece_offset_relative(image_rgb, T_base_cam, K, xy_plan, plane_z, profile_r_mm, piece_h, white, radius_m=0.02, min_px=150, jaw_px=FIXED_JAW_PX):
+def piece_offset_relative(image_rgb, T_base_cam, K, xy_plan, plane_z, profile_r_mm, piece_h, white, radius_m=0.02, min_px=150, jaw_px=FIXED_JAW_PX, along=False):
     """Where the piece stands relative to where the plan put it, seen from the GRASP pose (2026-12-03, long arm): the camera rides on the gripper,
     so at the bottom of the descent its view of the piece is in the gripper's own frame and the arm's model error cancels. The piece is seen at
     ~35 deg (the camera sits ~50 mm beside the jaws), so a centroid unprojected at an assumed height is biased; instead the measured profile
@@ -189,7 +189,9 @@ def piece_offset_relative(image_rgb, T_base_cam, K, xy_plan, plane_z, profile_r_
     # end, by the jaws, and its base the far end, at the top of the image), measured vs projected (run 225006: the king read beyond the pads)
     top_pred = float(np.min(uvp[:, 1]))
     top_meas = float(np.percentile(ys2, 2))
-    duv = np.array([c_meas[0] - c_pred[0], top_meas - top_pred])
+    # along=False (default): only across the jaws. The along-the-pads reading moved the jaws off two well-placed pieces (the king of run 225006 and
+    # the pawn of 230431, whose frame shows it centred between the jaws while the far edge read 37 px off): logged, not applied, until validated
+    duv = np.array([c_meas[0] - c_pred[0], (top_meas - top_pred) if along else 0.0])
     # pixels -> metres: the local projection Jacobian near the base (the far edge is read there)
     z_mid = plane_z + 0.15 * piece_h
     J = np.zeros((2, 2))
