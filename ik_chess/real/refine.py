@@ -74,6 +74,57 @@ def locate_piece(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece
     return xy, info
 
 
+def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, white, radius_m=0.03, min_px=120, max_px=60000):
+    """A piece on a varied background (the table beside the board: wood, grey mat, black tape), 2026-12-03: `locate_piece` takes its background
+    colour from the corners of a square-sized window, which on the table land on different materials (successive looks at the bishop jumped
+    6-9 mm). Here the piece's OWN colour decides: the brightest low-saturation pixels for white, the darkest for black, inside a disc of
+    `radius_m` around the guess (projected from the table up to the piece's top), the gripper's region masked out; the piece-coloured blob
+    nearest to where the guess projects, its centroid unprojected at mid-height. -> (xy or None, info)."""
+    import cv2
+    from .wrist_board import gripper_mask
+    h, w = image_rgb.shape[:2]
+    ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    pts = np.array([[xy_guess[0] + radius_m * np.cos(a), xy_guess[1] + radius_m * np.sin(a), plane_z + z] for a in ang for z in (0.0, piece_h)])
+    uv, zc = project_points(T_base_cam, K, pts)
+    if (zc <= 0).any():
+        return None, {"why": "window behind the camera"}
+    win = np.zeros((h, w), np.uint8)
+    cv2.fillConvexPoly(win, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+    inside = win.astype(bool) & gripper_mask(h, w)
+    if inside.sum() < 500:
+        return None, {"why": "window out of view"}
+    lab = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0].astype(np.float32)
+    chroma = np.hypot(lab[..., 1].astype(np.float32) - 128.0, lab[..., 2].astype(np.float32) - 128.0)
+    if white:
+        thr = max(150.0, float(np.percentile(L[inside], 85)) - 10.0)
+        fg = (L > thr) & (chroma < 40.0)
+    else:
+        thr = min(55.0, float(np.percentile(L[inside], 12)) + 8.0)
+        fg = L < thr
+    fg = (fg & inside).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, lbl, stats, cent = cv2.connectedComponentsWithStats(fg)
+    c_uv, _ = project_points(T_base_cam, K, np.array([[xy_guess[0], xy_guess[1], plane_z + 0.5 * piece_h]]))
+    best, info = None, {"thr": round(thr, 1), "blobs": int(n - 1)}
+    for k in range(1, n):
+        a = int(stats[k, cv2.CC_STAT_AREA])
+        if not (min_px <= a <= max_px):
+            continue
+        d = float(np.linalg.norm(cent[k] - c_uv[0]))
+        if best is None or d < best[0]:
+            best = (d, k, a)
+    if best is None:
+        return None, {**info, "why": "no piece-coloured blob of a piece's size in the window"}
+    xy = unproject_to_z(T_base_cam, K, cent[best[1]], plane_z + 0.5 * piece_h)[:2]
+    off = float(np.linalg.norm(xy - np.asarray(xy_guess[:2], float)))
+    info.update(offset_mm=off * 1000, blob_px=best[2], blob_dist_px=round(best[0], 1))
+    if off > radius_m:
+        return None, {**info, "why": f"offset {off * 1000:.1f} mm beyond the window"}
+    return xy, info
+
+
 def look_occupancy(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece_h, empty_frac=0.03, occupied_frac=0.08):
     """Wrist look at ONE square -> True (a piece stands there) / False (empty) / None (cannot tell). Uses the same
     background-vs-foreground test as `locate_piece`; it measures occupancy only, not the piece type."""

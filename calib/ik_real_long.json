@@ -110,5 +110,8 @@
  "grip_contact_max_deg": 4.0,
  "grip_squeeze_deg": 2.0,
  "grasp_trim": true,
- "gripper_offset_deg": 3.85
+ "gripper_offset_deg": 3.85,
+ "table_grip_margin_m": 0.009,
+ "table_open_extra_m": 0.026,
+ "table_push_grasp": true
 }

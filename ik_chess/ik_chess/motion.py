@@ -382,6 +382,7 @@ class Motion:
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
         self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
         self.grip_margin = GRIP_MARGIN                  # fixed pad stand-off before the slide; a pick whose position is less certain (the real arm's table picks) widens it
+        self.fixed_pad_first = True                     # slide the fixed pad onto the piece before closing; off: the moving jaw pushes the piece onto the pad (tolerant of a few mm)
         self.yaw_offset = 0.0                           # rad; retry variants rotate the candidate grasp headings
         self.tilt_used = []
         self.w, self.k = w, k
@@ -2091,7 +2092,7 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
-            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
+            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None and self.fixed_pad_first:
                 self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
             if g_hold is not None:

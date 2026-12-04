@@ -207,7 +207,7 @@ class Session:
         floor = self.twin.L.top_max + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
-    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0, plane_z=None):
+    def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0, plane_z=None, colour=None):
         """Hover the closed jaw over a piece standing at `xy` (m, robot frame; e.g. from yolo_pieces), then re-centre on
         it with the wrist camera (refine.locate_piece, up to `max_looks` looks, stopping once a look moves < settle_mm).
         The arm is left HOLDING over the piece: the start pose of the learned grasp (src/policy/act_grasp).
@@ -227,8 +227,12 @@ class Session:
                 time.sleep(0.4)                                # still arm: the frame must show where the arm IS
                 q = self.q_now()
                 img = cam.latest()
-                new, li = R.locate_piece(img, R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
-                                         self.twin.L.square, self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type))
+                if colour is not None:                         # a piece on the table: its own colour against wood / mat / tape (refine.locate_piece_colour)
+                    new, li = R.locate_piece_colour(img, R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                                                    self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type), colour == "white")
+                else:
+                    new, li = R.locate_piece(img, R.camera_pose_base(self.twin.kin, q[:5], self.mount), K, xy,
+                                             self.twin.L.square, self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type))
                 if self.rec is not None:                       # every look is kept for a human to check (2026-12-03)
                     import cv2
                     cv2.imwrite(str(self.rec.dir / f"wrist_piece_{sq}_{len(info['looks'])}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
@@ -362,7 +366,8 @@ class Session:
                                                for lt, oxy in table if np.linalg.norm(np.asarray(oxy, float) - xy0) < 0.045])
             look_h = self.table_z(xy0) + tall + self.cfg.table_look_clear_m - self.twin.L.board_top
             look_h = float(np.clip(look_h, 0.02, self.cfg.wrist_look_height_m))
-            xy, info = self.hover_piece(board, "table", xy0, typ, height=look_h, plane_z=self.table_z(xy0), max_looks=3)
+            xy, info = self.hover_piece(board, "table", xy0, typ, height=look_h, plane_z=self.table_z(xy0), max_looks=3,
+                                        colour="white" if letter.isupper() else "black")
             xy = np.asarray(xy, float)
             acc = [np.asarray(lk["xy"], float) for lk in info["looks"] if lk.get("xy") is not None]
             if len(acc) >= 2:                                  # successive looks scatter ~2.5 mm (run 215327): the mean of the last two
