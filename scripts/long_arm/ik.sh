@@ -3,7 +3,7 @@
 # joint residuals, lift floor -7 deg = servo -17). Same arguments as run.py after the command, e.g.:
 #   scripts/long_arm/ik.sh selfcheck --no-cameras
 #   scripts/long_arm/ik.sh hover-test --squares e4,d5,a1,h1 --no-cameras                    # dry run: plans only, nothing moves
-#   scripts/long_arm/ik.sh hover-test --squares e4,d5,a1,h1 --no-cameras --hover --slow     # REAL ARM, above the squares only (types MOVE THE ARM)
+#   scripts/long_arm/ik.sh hover-test --squares e4,d5,a1,h1 --no-cameras --execute --slow   # REAL ARM, above the squares only (hover-test maps --execute to its hover mode)
 #   scripts/long_arm/ik.sh play --no-read --no-cameras                                      # a game, you type your moves (no camera reading)
 # Runs with the ik-real venv (scipy, mujoco); PYTHONPATH is emptied because Kripner's repo has a `chess` package that would shadow python-chess
 # (ik_chess/real/paths.py appends it from VLA_CHESS instead).
