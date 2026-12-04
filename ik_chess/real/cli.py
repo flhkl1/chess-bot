@@ -11,6 +11,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
   relocate        find the piece with the cameras, move it to a square   --to a2 [--from d5] [--piece queen|Q|q] [--execute]
   game            play a whole game against a human                      [--hover | --execute] [--engine stockfish]
   read-board      cameras only, the arm is never connected: the overhead camera read against the expected position
+  replay          replay a recorded game, the robot playing both sides   --game N [--from-ply K] [--max-plies M] [--execute]
   play            you play White on the board, the robot Black (Stockfish); Enter hands the turn over,
                   the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
   touch           touch-verify and refine board_model.json               [--execute]
@@ -533,6 +534,55 @@ def cmd_game(args):
         s.close()
 
 
+def cmd_replay(args):
+    """2026-12-04: replay a recorded game on the board, the robot playing BOTH sides (ik_chess/games/world_championships.jsonl: 1041 World
+    Championship games, `uci` move lists): one robot_move per ply (captures go to the table, castling, en passant), checked by the cameras.
+    Stops at the first ply that fails or that the cameras do not confirm: fix the board by hand and go on with --from-ply. Every ply is a
+    `replay_ply` event and replay_progress.json in the run folder (the game, the ply, the FEN before it)."""
+    import chess
+    games = [json.loads(line) for line in Path(args.games).read_text().splitlines() if line.strip()]
+    g = next((x for x in games if x.get("id") == args.game), None) if not str(args.game).isdigit() else games[int(args.game)]
+    if g is None:
+        sys.exit(f"no game {args.game!r} in {args.games}")
+    board = chess.Board()
+    for u in g["uci"][:args.from_ply]:
+        board.push_uci(u)
+    s = build(args)
+    done, status = 0, "ok"
+    try:
+        s.out(f"replay {g['id']}: {g['white']} - {g['black']} {g['result']} ({len(g['uci'])} plies), from ply {args.from_ply}")
+        for ply in range(args.from_ply, len(g["uci"])):
+            if args.max_plies is not None and done >= args.max_plies:
+                status = "max plies"
+                break
+            mv = chess.Move.from_uci(g["uci"][ply])
+            san, fen = board.san(mv), board.fen()
+            s.out(f"=== ply {ply} ({(ply // 2) + 1}{'.' if ply % 2 == 0 else '...'} {san}) {mv.uci()}")
+            try:
+                rep = s.robot_move(board, mv)
+            except Exception as ex:                                  # noqa: BLE001  (a refused plan or an abort ends the replay here)
+                s.event("replay_ply", game=g["id"], ply=ply, uci=mv.uci(), san=san, fen=fen, ok=False, why=f"{type(ex).__name__}: {ex}")
+                status = f"ply {ply} {san}: {type(ex).__name__}: {ex}"
+                raise
+            finally:
+                if s.rec is not None:
+                    (s.rec.dir / "replay_progress.json").write_text(json.dumps({"game": g["id"], "ply": ply, "fen_before": fen, "status": status}, indent=1))
+            ok = rep.verified is not False
+            s.event("replay_ply", game=g["id"], ply=ply, uci=mv.uci(), san=san, fen=fen, ok=ok, verified=rep.verified, note=rep.note)
+            if not ok:
+                status = f"ply {ply} {san}: the cameras do not confirm the move ({rep.note})"
+                s.out(f"STOP: {status}. Fix the board by hand, then go on with --from-ply {ply + 1}")
+                break
+            board.push(mv)
+            done += 1
+        s.out(f"replay {g['id']}: {done} plies played; {status}; board {board.fen()}")
+        if s.rec is not None:
+            (s.rec.dir / "replay_progress.json").write_text(json.dumps({"game": g["id"], "ply": args.from_ply + done, "fen": board.fen(), "status": status}, indent=1))
+        s.finish(board)
+    finally:
+        s.close()
+
+
 def cmd_play(args):
     from .play import play
     s = build(args)
@@ -893,6 +943,12 @@ def main(argv=None):
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
     p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
     p.add_argument("--save", default=None, help="save the frames it judged here"); p.set_defaults(f=cmd_read_board)
+    p = sub.add_parser("replay"); common(p)
+    p.add_argument("--games", default=str(Path(__file__).resolve().parents[1] / "games" / "world_championships.jsonl"))
+    p.add_argument("--game", default="0", help="index in the file, or the game id (PCAChamp1993#1)")
+    p.add_argument("--from-ply", type=int, default=0, help="the board already shows the position after this many plies")
+    p.add_argument("--max-plies", type=int, default=None)
+    p.set_defaults(f=cmd_replay)
     p = sub.add_parser("play"); common(p)
     p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
     p.add_argument("--think", type=float, default=1.0, help="Stockfish time per move, s")
