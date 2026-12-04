@@ -11,7 +11,7 @@ Related and where to read more:
 - the sim player and planner (#28, #33): [`../README.md`](../README.md), [`REPORT.md`](REPORT.md);
 - board geometry and `board_model.json` (#35): [`../../docs/board_geometry.md`](../../docs/board_geometry.md);
 - the wrist probe and calibrated uncertainty (#21, PR #25): `src/pieces/probe/`;
-- the extended arm (#31) and print kit (#32): [`../../hardware/so101_extended_print/README.md`](../../hardware/so101_extended_print/README.md), `src/robot/arms/README.md`.
+- the extended arm (#31) and print kit (#32): [`../../hardware/so101_long_print/README.md`](../../hardware/so101_long_print/README.md), `src/robot/arms/README.md`.
 
 ## 0. Read first
 
@@ -64,7 +64,7 @@ closed on nothing = abort, the arm holds).
 ## 2. Hardware
 
 ### 2.1 The arm (EXTENDED SO-101)
-- Print kit: `hardware/so101_extended_print/` (start with `PRINT_DAY.md`; two printed parts differ from stock: upper arm and
+- Print kit: `hardware/so101_long_print/` (start with `PRINT_DAY.md`; two printed parts differ from stock: upper arm and
   forearm, +50 mm each; also the fit gauge and the wrist-camera mount). Assembly notes: `ASSEMBLY.md` there. Not test-printed
   by us yet: gauge-test the servo pocket first.
 - Servos: your 12 V STS3215 (30 kg.cm, magnetic encoder). The whole bus must be one voltage: all six servos on 12 V, a 12 V

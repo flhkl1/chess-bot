@@ -47,9 +47,9 @@ def housing_geoms(hand_eye, spec) -> tuple:
     return tuple(out)
 
 
-# The camera + plate/tab + screws + cable stub mass is hardware/so101_extended_print/masses_pla.json "wrist_camera" (ESTIMATE, not weighed: 35 g, of which the kit's printed mount is 12.3 g), the ONE source of
+# The camera + plate/tab + screws + cable stub mass is hardware/so101_long_print/masses_pla.json "wrist_camera" (ESTIMATE, not weighed: 35 g, of which the kit's printed mount is 12.3 g), the ONE source of
 # truth, also read by src/robot/arms/pla_masses.wrist_camera_mass_kg. Placed at the hand-eye camera centre, 49 mm off the roll axis. Override with `mass_g` in setup.wrist_housing for one rig.
-_MASSES_JSON = Path(__file__).resolve().parents[2] / "hardware" / "so101_extended_print" / "masses_pla.json"
+_MASSES_JSON = Path(__file__).resolve().parents[2] / "hardware" / "so101_long_print" / "masses_pla.json"
 
 
 def _camera_mass_g() -> float:

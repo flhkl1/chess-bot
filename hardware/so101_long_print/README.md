@@ -216,7 +216,7 @@ Open question upstream: that servo's gear ratio (issue #2 on his repo, unanswere
 ## Regenerate
 
 ```bash
-python -I hardware/so101_extended_print/tools/build_oriented.py     # needs trimesh numpy scipy
+python -I hardware/so101_long_print/tools/build_oriented.py     # needs trimesh numpy scipy
 ```
 (see `slicer/README.md` for the slicer steps).
 
