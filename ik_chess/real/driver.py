@@ -21,10 +21,13 @@ JOINT_NAMES = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wri
 
 class Units:
     def __init__(self, ours_calib: dict | None = None, theirs_calib: dict | None = None, residual: dict | None = None,
-                 gripper_map: str = "raw"):
+                 gripper_map: str = "raw", gripper_offset_deg: float = 0.0):
         from arm import mapping as J          # Kripner's (model, so101_follower_calib.json)
         from joint_bridge import JointBridge
         self.J = J
+        # model jaw angle = the real reading - this: the same physical jaw width reads this much more open on the real gripper than in the model
+        # (2026-12-03, long arm: the bishop pinched at -1.3 deg three times with the twin at -5.1, the queen at -1.4 with the twin at -5.3)
+        self.gripper_offset = np.radians(float(gripper_offset_deg))
         if theirs_calib is None:
             theirs_calib = json.loads(Path(J.CALIB_PATH).read_text())
         self.bridge = JointBridge(ours_calib if ours_calib is not None else theirs_calib, theirs_calib, residual, gripper_map)
@@ -46,7 +49,8 @@ class Units:
             if not res.exists():
                 raise FileNotFoundError(f"joint_residual {res} (long follower) does not exist: write the long arm's own file (zeros if none)")
         load = lambda p: {k: v for k, v in json.loads(Path(p).read_text()).items() if not k.startswith("_")}  # noqa: E731
-        return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None, cfg.gripper_map)
+        return cls(load(ours), load(theirs), json.loads(res.read_text()) if res.exists() else None, cfg.gripper_map,
+                   float(getattr(cfg, "gripper_offset_deg", 0.0)))
 
     def joint_limits_rad(self):
         """(lo5, hi5) in model radians of the arm's own LeRobot calibration range (what the servos can reach)."""
@@ -60,12 +64,18 @@ class Units:
         return np.minimum(lo, hi), np.maximum(lo, hi)
 
     def to_lerobot(self, q6) -> dict:
-        wire = np.array(self.J.qpos_to_wire(np.asarray(q6, float)))
+        q6 = np.array(q6, float)
+        if len(q6) > 5:
+            q6[5] += getattr(self, "gripper_offset", 0.0)
+        wire = np.array(self.J.qpos_to_wire(q6))
         return self.bridge.lerobot_from_array(self.bridge.from_kripner(wire))
 
     def from_lerobot(self, obs: dict) -> np.ndarray:
         wire = self.bridge.to_kripner(self.bridge.array_from_lerobot(obs))
-        return np.asarray(self.J.wire_to_qpos(wire), float)
+        q = np.asarray(self.J.wire_to_qpos(wire), float)
+        if len(q) > 5:
+            q[5] -= getattr(self, "gripper_offset", 0.0)
+        return q
 
 
 class MockDriver:
