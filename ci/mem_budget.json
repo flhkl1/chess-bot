@@ -723,6 +723,10 @@
   "mem": "500M",
   "est": "1m"
  },
+ "tests/test_no_extended_arm_name.py": {
+  "mem": "125M",
+  "est": "2m"
+ },
  "tests/test_no_stray_mujoco_log.py": {
   "mem": "500M",
   "est": "2m"

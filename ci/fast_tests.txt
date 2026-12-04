@@ -102,6 +102,7 @@ ik_chess/tests/test_surface_followups.py        # 12
 tests/test_reader2_colour_randomise.py   # 3
 tests/test_ci_lists_no_duplicates.py            # 1
 tests/test_no_stray_mujoco_log.py               # 1   (no tracked MUJOCO_LOG.TXT, ignored at the root)
+tests/test_no_extended_arm_name.py              # 2   (the long-arm kit folder keeps its new name)
 tests/test_reader2_view_warnings.py   # 5
 ik_chess/tests/test_perception_warnings.py   # 3
 src/pieces/percep_data/test_percep_data_tools.py   # 2
