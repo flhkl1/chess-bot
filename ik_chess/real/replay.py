@@ -158,6 +158,7 @@ class Replayer:
         dlp = None if (self.drift_warn_mm <= 0 or self.drift_model is None) else self.drift_model()
         ema_p, lag0, drift_run, drift_on = None, None, 0.0, False
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
+        rel_off, releasing = 0.0, False                  # 2026-12-03: the real jaw met the queen 11.9 deg wider than the plan's hold: the release opens that much wider
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
         # taken for contact: the jaw was held there through the whole pick and the grasp check passed on an empty jaw. With segment kinds the contact
@@ -197,10 +198,24 @@ class Replayer:
                             and q[5] < qm[5] - np.radians(0.5):
                         contact = jaw_hist[0][1]
                         jaw_cap = contact - self.grip_squeeze
+                        nxt = [k_ for k_ in sorted(ck) if k_ >= i]
+                        hold_plan = float(ck[nxt[0]][1]) if nxt else None
+                        # the plan's release opens its jaw a planned amount past ITS hold angle; the real jaw holds the piece wider (run 215327: the queen
+                        # at 6.1 deg, planned -5.2, release planned 5.8: it never opened and carried the queen home). Open as far past the REAL contact.
+                        rel_off = float(np.clip(contact - hold_plan, 0.0, np.radians(15.0))) if hold_plan is not None else 0.0
                         self.log(f"  jaw met the piece at {np.degrees(contact):.1f} deg: holding it at "
-                                 f"{np.degrees(jaw_cap):.1f} deg (plan: {np.degrees(q[5]):.1f} and closing)")
-                elif jaw_cap is not None and q[5] > contact + np.radians(2.5):
+                                 f"{np.degrees(jaw_cap):.1f} deg (plan: {np.degrees(q[5]):.1f} and closing"
+                                 + (f"; planned hold {np.degrees(hold_plan):.1f} deg: the release opens {np.degrees(rel_off):.1f} deg wider)" if hold_plan is not None else ")"))
+                elif jaw_cap is not None and ((grasp_gate and phases[min(i, len(phases) - 1)] == "release") or q[5] > contact + np.radians(2.5)):
                     jaw_cap = None                                   # the plan opens the jaw: release
+                    releasing = True
+                if releasing:
+                    ph_ = phases[min(i, len(phases) - 1)]
+                    if q[5] < prev_q[5] - 1e-6 or (grasp_gate and ph_ in ("transit", "approach", "descent", "close")):
+                        releasing, rel_off = False, 0.0              # the plan closes the jaw again / moves on: its own commands
+                    elif rel_off > 0.0:
+                        q_send = np.array(q_send, float)
+                        q_send[5] = max(float(q_send[5]), float(q[5]) + rel_off)
                 if jaw_cap is not None:                              # hold the piece gently, tighter or looser than plan
                     q_send = np.array(q_send, float)
                     q_send[5] = jaw_cap

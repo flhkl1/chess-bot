@@ -704,3 +704,26 @@ def test_a_jaw_stalled_at_the_hover_that_never_closes_is_a_miss():
     r.grip_squeeze = np.radians(1.0)
     with pytest.raises(SafetyAbort, match="closed on nothing"):
         r.run(plan)
+
+
+def test_the_release_opens_past_the_real_contact_not_the_planned_hold():
+    """Run 20261203_215327: the plan held the queen at -5.2 deg and released to 5.8; the real jaw met the queen at 6.7 and held it at 6.1, so the
+    release never opened (the queen went home in the jaws). The release must open past the REAL contact by the plan's own margin."""
+    n_desc, n_close, n_carry, n_rel = 40, 40, 60, 40
+    n = n_desc + n_close + n_carry + n_rel
+    traj = np.zeros((n, 6))
+    traj[:, 1] = np.r_[np.linspace(0.0, -0.3, n_desc), np.full(n_close, -0.3), np.linspace(-0.3, -0.1, n_carry // 2),
+                       np.linspace(-0.1, -0.25, n_carry - n_carry // 2), np.full(n_rel, -0.25)]
+    traj[:, 5] = np.r_[np.full(n_desc, np.radians(9.9)), np.linspace(np.radians(9.9), np.radians(-8.4), n_close), np.full(n_carry, np.radians(-5.2)),
+                       np.linspace(np.radians(-5.2), np.radians(5.8), n_rel)]
+    plan = plan_of(traj, ck=[(n_desc + n_close - 1, np.radians(-5.2), "grasp queen")])
+    plan.kinds = ["approach"] * (n_desc + n_close) + ["carry"] * (n_carry + n_rel)
+    d = MockDriver(traj[0], lag=0.5, piece_jaw=np.radians(6.1))
+    r = _make_deep(d)
+    r.grip_squeeze = np.radians(1.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+    d.piece_jaw = None                                                      # the piece stays on the square once the jaw lets go
+    sent = np.degrees(np.array(d.sent)[:, 5])
+    assert sent[-1] > 6.1 + 8.0, f"the release only reached {sent[-1]:.1f} deg: the queen (held at 6.1) stays in the jaw"
+    assert sent[:n_desc + n_close + n_carry].max() < 10.0, "the carry must keep holding"
