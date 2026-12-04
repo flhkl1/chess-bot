@@ -269,6 +269,11 @@ class Replayer:
                 thr = float(q[5]) + np.radians(2.0)
                 # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
+                if not ok and self.grip_contact_max is not None and jaw_cap is not None and contact is not None and jaw >= jaw_cap - np.radians(0.5) \
+                        and close_from is not None and close_from - jaw >= np.radians(2.0):
+                    # 2026-12-03 (long arm): a contact within the bound of the planned hold (the jaw met the piece where the twin expects it) and a
+                    # jaw stopped at its hold: the bishop of run 221930 was held at -4.0 deg (twin -5.1) and called a miss by the 2-deg rule
+                    ok = True
                 checks.append((label, ok, jaw))
                 self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")

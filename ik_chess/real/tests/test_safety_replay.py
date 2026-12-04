@@ -796,3 +796,36 @@ def test_grasp_trim_stops_when_the_pad_meets_something():
     trim_replayer(d, grasp_trim=True, load_of=lambda q5: np.zeros(5)).run(plan)
     push = np.degrees(np.array(d.sent)[k - 1][1] - plan.traj[k - 1, 1])
     assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
+
+
+class _SoftPadJaw(MockDriver):
+    """A real grip with soft pads (run 20261203_221930, the bishop): the jaw meets the piece at `contact`, then the pads give way under the
+    squeeze down to `floor` (2.7 deg past contact there)."""
+
+    def __init__(self, q0, contact, floor):
+        super().__init__(q0, lag=0.5)
+        self.contact, self.floor = contact, floor
+
+    def send_q(self, q6):
+        q6 = np.asarray(q6, float)
+        before = self.q[5]
+        super().send_q(q6)
+        if self.q[5] < self.contact:
+            self.q[5] = max(self.q[5], self.contact - 0.25 * (self.contact - q6[5]), self.floor) if before > self.contact else max(self.q[5], self.floor)
+            self.q[5] = min(before, self.q[5])
+
+
+def test_a_held_piece_at_the_planned_hold_is_holding_with_the_contact_bound():
+    """Contact -1.3 deg (twin's hold -5.1), squeeze 3 deg (cap -4.3), the pads give way to -4.0: the bishop was in the jaws (wrist video) but the
+    2-deg rule called a miss. With the bound, a contact near the planned hold and a jaw stopped at its cap is holding."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    traj[k:, 5] = np.linspace(np.radians(12.0), np.radians(-9.3), len(traj) - k)
+    traj[:k, 5] = np.radians(12.0)
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-5.1), "grasp bishop")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _SoftPadJaw(traj[0], contact=np.radians(-1.3), floor=np.radians(-4.0))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True

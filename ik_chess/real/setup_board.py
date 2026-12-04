@@ -112,6 +112,8 @@ def run(sess, inv_path, max_pieces=None, survey=False, only=None):
             sess.event("survey", piece=k, letter=e["letter"], xy_mm=e["xy_mm"])
         sess.go_home(board_of(inv))
         return inv
+    if not sess.at_home():                  # a run that stopped at a grasp: let go of whatever the jaw holds before the trip home
+        sess.open_jaw_here()
     n = 0
     while max_pieces is None or n < max_pieces:
         k = next_piece(inv) if only is None else next((x for x in only if not inv[x].get("done") and inv[x].get("square")), None)

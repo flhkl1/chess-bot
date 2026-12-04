@@ -320,6 +320,25 @@ class Session:
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
 
+    def open_jaw_here(self, deg=12.0, seconds=1.0):
+        """Open the gripper to `deg` where the arm stands (the arm joints are re-sent as they are): after a run stopped at a grasp, so a piece in the
+        jaws stays where it is instead of riding home (2026-12-03). No-op in dry runs or when the jaw is already that open."""
+        if self.driver is None or self.mode == DRY:
+            return
+        q = np.asarray(self.q_now(), float)
+        goal = np.radians(deg)
+        if q[5] >= goal - np.radians(0.5):
+            return
+        self.out(f"  opening the jaw in place ({np.degrees(q[5]):.1f} -> {deg:.0f} deg) before moving on")
+        n = max(2, int(seconds * 30))
+        for k in range(1, n + 1):
+            cmd = q.copy()
+            cmd[5] = q[5] + (goal - q[5]) * k / n
+            self.driver.send_q(cmd)
+            time.sleep(seconds / n)
+        time.sleep(0.3)
+        self.event("open_jaw_here", from_deg=round(float(np.degrees(q[5])), 1), to_deg=deg)
+
     def table_z(self, xy):
         """Real-frame height (m) of the table at xy: Layout.table_top (scene frame) carried along the board plane's tilt."""
         L = self.twin.L
