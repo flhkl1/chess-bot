@@ -1493,23 +1493,26 @@
     1
    ],
    "q_rad": [
-    0.22949,
-    0.67917,
-    -0.19898,
-    1.10768,
+    0.23012,
+    0.65016,
+    -0.21587,
+    1.15358,
     0.0
    ],
    "q_deg": [
-    13.15,
-    38.91,
-    -11.4,
-    63.47,
+    13.19,
+    37.25,
+    -12.37,
+    66.1,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": -1.1,
    "gripper_dev_deg": 1.0,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 17.0,
+   "sim_clear_mm": 20.4,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P1_touch",
@@ -1520,23 +1523,26 @@
     1
    ],
    "q_rad": [
-    -0.12806,
-    0.69903,
-    -0.24321,
-    1.12503,
+    -0.12725,
+    0.67067,
+    -0.26029,
+    1.17049,
     0.0
    ],
    "q_deg": [
-    -7.34,
-    40.05,
-    -13.93,
-    64.46,
+    -7.29,
+    38.43,
+    -14.91,
+    67.06,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": -1.7,
    "gripper_dev_deg": 1.3,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 17.0,
+   "sim_clear_mm": 3.1,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P2_touch",
@@ -1547,23 +1553,26 @@
     7
    ],
    "q_rad": [
-    -0.24712,
-    0.15996,
-    0.56552,
-    0.8527,
+    -0.24488,
+    0.08242,
+    0.53064,
+    0.96517,
     0.0
    ],
    "q_deg": [
-    -14.16,
-    9.17,
-    32.4,
-    48.86,
+    -14.03,
+    4.72,
+    30.4,
+    55.3,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": 1.1,
    "gripper_dev_deg": 1.3,
-   "feasible": true
+   "feasible": false,
+   "standoff_mm": 30.0,
+   "sim_clear_mm": 1.4,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P3_touch",
@@ -1574,23 +1583,26 @@
     7
    ],
    "q_rad": [
-    0.30342,
-    0.1348,
-    0.61072,
-    0.84355,
+    0.30416,
+    0.09577,
+    0.5957,
+    0.89762,
     0.0
    ],
    "q_deg": [
-    17.38,
-    7.72,
-    34.99,
-    48.33,
+    17.43,
+    5.49,
+    34.13,
+    51.43,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": 1.7,
    "gripper_dev_deg": 0.9,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 14.0,
+   "sim_clear_mm": 20.2,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P4_touch",
@@ -1601,23 +1613,26 @@
     4
    ],
    "q_rad": [
-    0.03887,
-    0.38088,
-    0.26892,
-    0.93455,
+    0.03973,
+    0.34541,
+    0.25362,
+    0.98532,
     0.0
    ],
    "q_deg": [
-    2.23,
-    21.82,
-    15.41,
-    53.55,
+    2.28,
+    19.79,
+    14.53,
+    56.45,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": 0.0,
    "gripper_dev_deg": 1.1,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 16.0,
+   "sim_clear_mm": 20.6,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P5_touch",
@@ -1628,23 +1643,26 @@
     6
    ],
    "q_rad": [
-    0.20141,
-    0.20942,
-    0.51344,
-    0.86453,
+    0.20224,
+    0.17046,
+    0.49804,
+    0.9189,
     0.0
    ],
    "q_deg": [
-    11.54,
-    12.0,
-    29.42,
-    49.53,
+    11.59,
+    9.77,
+    28.54,
+    52.65,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": 1.1,
    "gripper_dev_deg": 1.0,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 15.0,
+   "sim_clear_mm": 20.6,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P6_touch",
@@ -1655,23 +1673,26 @@
     2
    ],
    "q_rad": [
-    -0.08044,
-    0.58203,
-    -0.04777,
-    1.04762,
+    -0.0796,
+    0.55056,
+    -0.06403,
+    1.09537,
     0.0
    ],
    "q_deg": [
-    -4.61,
-    33.35,
-    -2.74,
-    60.02,
+    -4.56,
+    31.54,
+    -3.67,
+    62.76,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": -1.1,
    "gripper_dev_deg": 1.2,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 17.0,
+   "sim_clear_mm": 20.5,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   },
   {
    "id": "P7_touch",
@@ -1682,23 +1703,26 @@
     7
    ],
    "q_rad": [
-    0.02268,
-    0.10992,
-    0.63618,
-    0.83792,
+    0.02365,
+    0.07011,
+    0.62098,
+    0.89294,
     0.0
    ],
    "q_deg": [
-    1.3,
-    6.3,
-    36.45,
-    48.01,
+    1.36,
+    4.02,
+    35.58,
+    51.16,
     0.0
    ],
    "solve_err_mm": 0.0,
    "tip_clear_mm": 1.4,
    "gripper_dev_deg": 1.2,
-   "feasible": true
+   "feasible": true,
+   "standoff_mm": 14.0,
+   "sim_clear_mm": 3.2,
+   "note": "stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact"
   }
  ],
  "conditioning_posterior_sd_deg_or_mm": {
