@@ -43,6 +43,8 @@ class Config:
     shoulder_lift_min_deg: float | None = None  # lower shoulder_lift limit for planner AND safety (planner frame, deg): -17 on Jack's long follower (2026-12-03: the 70 mm spring bows and pops below
                                            # about -20 deg, far above the -55 floor the planner assumes); None = the model's range
     max_roll_range_deg: float = 0.0        # refuse a plan whose wrist roll travels more than this (peak to peak) in one move: the wrist camera's USB cable rides on the gripper and a 230 deg swing wraps or pulls it (#407). 0 = off; a LONG arm defaults to 180
+    control_hz: float = 0.0                # replay command rate: 0 = one command per plan tick (the period stretches when the run is slowed: x0.2 = 10 Hz steps);
+                                           # e.g. 60 = a fixed 60 Hz, the schedule interpolated between the plan's ticks (smoother on the slowed long arm)
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP

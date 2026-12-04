@@ -51,7 +51,7 @@ class Session:
         if driver is not None:
             self.replayer = Replayer(driver, self.base_lim, self.twin.tcp_of, self.estop, self.scale,
                                      np.deg2rad(cfg.track_tol_deg), cfg.track_time_s, cfg.segment_timeout_s,
-                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep, points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
+                                     cfg.grip_stall_margin_rad, log=out, sleep=sleep, control_hz=getattr(cfg, "control_hz", 0.0), points_of=self.twin.points_of, pace_mm=cfg.pace_mm, pace_floor_mm=cfg.pace_floor_mm,
                                      pace_min_rate=cfg.pace_min_rate, pace_giveup=cfg.pace_giveup_s, cross_track_mm=cfg.cross_track_mm, preflight=(lambda: preflight(driver, cfg.torque_limit_expected)),
                                      comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
                                      hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
@@ -172,7 +172,7 @@ class Session:
 
     def go_ready(self, board=None):
         """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
-        if np.abs(self.q_now()[:5] - self.ready[:5]).max() <= 0.2:
+        if np.abs(self.q_now()[:4] - self.ready[:4]).max() <= 0.2:      # pan, lift, elbow, wrist flex: leave-home keeps the roll, the stored ready pose may not
             return           # already at the ready pose: snap_home would drive it all the way back to park first (2026-12-03, long arm parked sideways: a 167 deg round trip before every hover)
         self.snap_home(board)
         q = self.q_now()

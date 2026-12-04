@@ -12,8 +12,9 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
+                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
+        self.control_hz = float(control_hz)             # > 0: send at this fixed rate, interpolating the plan between ticks (0: one command per plan tick)
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
         self.pace_mm, self.pace_floor_mm, self.pace_min_rate, self.pace_giveup = float(pace_mm), float(pace_floor_mm), float(pace_min_rate), float(pace_giveup)
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
@@ -135,7 +136,11 @@ class Replayer:
 
     def _stream(self, plan):
         dl = Deadline(self.seg_timeout / max(self.scale, 1e-3) if self.scale < 1 else self.seg_timeout, plan.name)
-        dt = plan.dt / self.scale
+        dt = plan.dt / self.scale                     # wall time per plan tick
+        adv = 1.0                                     # plan ticks per loop iteration
+        if self.control_hz > 0:                       # fixed command rate: at x0.2 the plan's 20 ms ticks last 100 ms, i.e. 10 Hz steps; interpolate instead
+            adv = min(1.0, (1.0 / self.control_hz) / dt)
+            dt *= adv
         ck = {c[0]: c for c in plan.checkpoints}
         checks = []
         t_next, bad_since = self.clock(), None
@@ -280,7 +285,7 @@ class Replayer:
                     break                          # the plan is over AND the arm has arrived (within the bound) at its end: the next step starts from the planned pose
                 if at_min > self.pace_giveup:
                     self.abort(f"the arm does not follow even at {self.pace_min_rate:.0%} speed: {dev:.1f} mm off the plan for {at_min:.1f} s (bound {bound:.1f} mm)")
-            nxt = s + rate
+            nxt = s + rate * adv
             for c_ in pending[:1]:
                 nxt = min(nxt, float(c_))         # land exactly on a grasp checkpoint
             s = min(nxt, n - 1.0)

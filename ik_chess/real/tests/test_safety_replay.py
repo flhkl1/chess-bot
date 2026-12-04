@@ -626,3 +626,19 @@ def test_trim_never_clips_a_plan_that_starts_outside_the_limits():
     q_in = np.radians([0, 10.0, 60, -60, 0, -9])                  # inside the limits the trim still runs (and stays inside)
     out_in = r._trim(q_in, q_in.copy(), q_in.copy(), q_in.copy(), np.zeros(6), ["move"] * 3, 1, [])
     assert np.all(out_in[:5] >= lo - 1e-12) and np.all(out_in[:5] <= hi + 1e-12)
+
+
+def test_fixed_control_rate_interpolates_a_slowed_plan():
+    """control_hz: a slowed run used to send one command per plan tick, so at x0.2 the 20 ms ticks became 10 Hz steps (2026-12-03, long arm:
+    'moving way too slow' and stepwise). At 60 Hz the schedule is interpolated between ticks; the path and its end are unchanged."""
+    traj = ramp()
+    per_tick = MockDriver(traj[0])
+    make(per_tick, time_scale=0.2).run(plan_of(traj))
+    fixed = MockDriver(traj[0])
+    make(fixed, time_scale=0.2, control_hz=60.0).run(plan_of(traj))
+    secs = (len(traj) - 1) * DT / 0.2
+    assert len(per_tick.sent) == len(traj)                                     # 10 Hz at x0.2
+    assert abs(len(fixed.sent) - secs * 60.0) <= 3                             # ~60 commands per second
+    assert np.allclose(fixed.sent[-1], traj[-1]) and np.allclose(fixed.sent[0], traj[0])
+    steps = np.abs(np.diff(np.array(fixed.sent)[:, :5], axis=0)).max()
+    assert steps <= np.abs(np.diff(traj[:, :5], axis=0)).max() * (60 ** -1) / (DT / 0.2) + 1e-9   # each command a fraction of a tick

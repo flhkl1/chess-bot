@@ -73,5 +73,6 @@
  ],
  "sag_fit_camera_kg": 0.0,
  "sag_compensation": true,
- "sag_mode": "height"
+ "sag_mode": "height",
+ "control_hz": 60.0
 }
