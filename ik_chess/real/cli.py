@@ -361,6 +361,35 @@ def cmd_hover(args):
         s.close()
 
 
+def cmd_wrist_board(args):
+    """Hover over squares (EMPTY board) and measure with the wrist camera where the board lattice really is (wrist_board.py)."""
+    import chess
+    from .wrist_board import apply_rigid, fit_rigid, run
+    args.hover = args.execute                      # like hover-test: --execute = the real arm, hover mode (never descends)
+    args.execute = False
+    s = build(args)
+    try:
+        offs, rep = run(s, args.squares.split(","), args.height, out_dir=(s.rec.dir if s.rec is not None else None))
+        print(json.dumps(rep, indent=1))
+        if len(offs) >= 3:
+            fit = fit_rigid(offs)
+            print(f"rigid correction from {fit['n']} lattice corners: dx {fit['dx_mm']:+.1f} mm, dy {fit['dy_mm']:+.1f} mm, yaw {fit['yaw_deg']:+.2f} deg, "
+                  f"residual {fit['rms_mm']:.1f} mm rms")
+            if args.write:
+                p = Path(args.board_model or s.cfg.board_model)
+                d = json.loads(p.read_text())
+                p.with_suffix(".json.bak").write_text(json.dumps(d, indent=1) + "\n")
+                new = apply_rigid(d, fit)
+                new.setdefault("notes", {})
+                if isinstance(new["notes"], dict):
+                    new["notes"]["wrist_board"] = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in fit.items() if k != "R"}
+                p.write_text(json.dumps(new, indent=1) + "\n")
+                print("saved", p, "(the old one is", p.with_suffix(".json.bak"), ")")
+        s.finish(chess.Board(None))
+    finally:
+        s.close()
+
+
 def cmd_game(args):
     import chess
     import chess.engine
@@ -713,6 +742,9 @@ def main(argv=None):
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
     p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")
     p.add_argument("--serpentine", action="store_true"); p.set_defaults(f=cmd_hover)
+    p = sub.add_parser("wrist-board"); common(p); p.add_argument("--squares", default="e4,a1,h1,h8,a8")
+    p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default the hover height)")
+    p.add_argument("--write", action="store_true", help="apply the fitted rigid correction to the board model (keeps a .bak)"); p.set_defaults(f=cmd_wrist_board)
     p = sub.add_parser("game"); common(p); p.add_argument("--fen", default=None)
     p.add_argument("--engine", default="keyboard", help="'keyboard' or a UCI engine (stockfish)"); p.set_defaults(f=cmd_game)
     p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
