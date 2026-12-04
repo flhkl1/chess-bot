@@ -29,9 +29,9 @@ def _static_inverse(m, d, sag, q5):
     for a, v in zip(sag.rb["qadr"][:5], q5):
         d.qpos[a] = v
     d.qvel[:] = 0
-    d.qacc[:] = 0
     mujoco.mj_forward(m, d)
     passive = np.array([d.qfrc_passive[i] for i in sag.dof])
+    d.qacc[:] = 0                                   # AFTER mj_forward (which fills qacc with the free-fall acceleration): the static hold torque is the inverse dynamics at zero acceleration
     mujoco.mj_inverse(m, d)
     return np.array([d.qfrc_inverse[i] for i in sag.dof]), passive
 
