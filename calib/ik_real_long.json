@@ -1,5 +1,5 @@
 {
- "_comment": "Jack's rig, LONG follower (his stock follower converted to +140/+150 mm, LeRobot id so101_long_follower, LeLab calibration 2026-12-03 17:55). Evening 2026-12-03: base flat on the table (no riser: arm_raise 0), small folding board (27.25 mm squares) moved so rank 8's near edge is ~260 mm from the pan axis (dry runs: all 64 squares reachable with the lift floor; at ~100 mm 30-40 squares are not). Shoulder lift floor -7 deg in the planner frame = servo reading -17 deg with the fitted shoulder residual +9.88 (the floor teleop has run at without the spring bowing; the spring bows a few degrees lower). Residuals and board model from the 2026-12-03 evening touches (scripts/long_arm/fit_board_touches.py, leave-one-out median 7.5 mm). Parking pose rotated 90 deg to the side (pan -90), lift -4. Wrist camera not used (cam_wrist null).",
+ "_comment": "Jack's rig, LONG follower (his stock follower converted to +140/+150 mm, LeRobot id so101_long_follower, LeLab calibration 2026-12-03 17:55). Evening 2026-12-03: base flat on the table (no riser: arm_raise 0), small folding board (27.25 mm squares) moved so rank 8's near edge is ~260 mm from the pan axis (dry runs: all 64 squares reachable with the lift floor; at ~100 mm 30-40 squares are not). Shoulder lift floor -7 deg in the planner frame = servo reading -17 deg with the fitted shoulder residual +9.88 (the floor teleop has run at without the spring bowing; the spring bows a few degrees lower). Residuals and board model from the 2026-12-03 evening touches (scripts/long_arm/fit_board_touches.py, leave-one-out median 7.5 mm). Parking pose FACING FORWARD (user rule 2026-11-21/23: never sideways): [0, -4, 72, -90, 0, 17], TCP ~159 mm over rank 8's near edge. Wrist camera not used (cam_wrist null).",
  "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00",
  "robot_id": "so101_long_follower",
  "arm": "long",
@@ -45,10 +45,10 @@
  "max_speed_rad_s": 0.8,
  "confirm_real": false,
  "home_q_deg": [
-  -90.0,
+  0.0,
   -4.0,
   72.0,
-  -75.0,
+  -90.0,
   0.0,
   17.0
  ],

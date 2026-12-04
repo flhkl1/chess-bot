@@ -403,7 +403,8 @@ def cmd_touch(args):
                 p.rename(p.with_suffix(".json.bak"))
             new.save(p)
             print("saved", p)
-        s.finish()
+        import chess
+        s.finish(chess.Board(None))                # the touch board is empty (see touch.touch_verify)
     finally:
         s.close()
 

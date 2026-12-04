@@ -166,6 +166,13 @@ class Session:
 
     def snap_home(self, board=None):
         rest = self.plan_to_rest(board)
+        if rest is not None and not rest.ok:          # e.g. stopped 1.5 mm above a touched corner: no collision-free path home from down there
+            q = self.q_now()
+            up = self.twin.plan_tcp_jog(q, np.asarray(self.twin.tcp_of(q[:5]), float) + np.array([0.0, 0.0, 0.05]))
+            if up.ok:
+                self.out("  no direct path home from here: lifting 50 mm straight up first")
+                self.execute(up, lock=q[5] if self.mode == HOVER else None)
+                rest = self.plan_to_rest(board)
         if rest is not None:
             q = self.q_now()
             self.execute(rest, lock=q[5] if self.mode == HOVER else None)
