@@ -147,7 +147,15 @@ def run(sess, inv_path, max_pieces=None, survey=False, only=None):
                 e["fails"] = e.get("fails", 0) + 1
                 e["note"] = why
                 save(inv_path, inv)
-                raise
+                if "closed on nothing" not in str(ex) or (getattr(sess, "estop", None) is not None and sess.estop.tripped()):
+                    raise
+                # a miss (2026-12-04): the jaw is empty at the grasp pose; open it, go home and carry on with the next piece (the run used to end here)
+                sess.out(f"  {k}: missed (the jaw closed on nothing): opening, going home, next piece")
+                sess.event("setup_piece", piece=k, letter=e["letter"], square=e["square"], ok=False, why=why)
+                sess.open_jaw_here()
+                sess.snap_home(board)
+                n += 1
+                continue
         sh = getattr(sess, "last_table_shift", None)
         if sh is not None:                   # the wrist look's correction holds for the whole group: keep it for the next picks
             for kk, o in inv.items():

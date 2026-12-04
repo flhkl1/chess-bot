@@ -74,7 +74,7 @@ def locate_piece(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece
     return xy, info
 
 
-def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, white, radius_m=0.03, min_px=120, max_px=60000):
+def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, white, radius_m=0.03, min_px=120, max_px=60000, piece_r=None):
     """A piece on a varied background (the table beside the board: wood, grey mat, black tape), 2026-12-03: `locate_piece` takes its background
     colour from the corners of a square-sized window, which on the table land on different materials (successive looks at the bishop jumped
     6-9 mm). Here the piece's OWN colour decides: the brightest low-saturation pixels for white, the darkest for black, inside a disc of
@@ -100,7 +100,7 @@ def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, wh
         thr = max(150.0, float(np.percentile(L[inside], 85)) - 10.0)
         fg = (L > thr) & (chroma < 40.0)
     else:
-        thr = min(55.0, float(np.percentile(L[inside], 12)) + 8.0)
+        thr = min(40.0, float(np.percentile(L[inside], 12)) + 8.0)    # black pieces L 11-21 in the evening light, the black tape 25-33, the arm's shadow 40-52 (run 013555): 55 took the shadow; the tape is left to the size and edge checks
         fg = L < thr
     fg = (fg & inside).astype(np.uint8)
     fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
@@ -108,10 +108,23 @@ def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, wh
     n, lbl, stats, cent = cv2.connectedComponentsWithStats(fg)
     c_uv, _ = project_points(T_base_cam, K, np.array([[xy_guess[0], xy_guess[1], plane_z + 0.5 * piece_h]]))
     best, info = None, {"thr": round(thr, 1), "blobs": int(n - 1)}
+    # 2026-12-04 (run 013555, a black pawn among the R group): the darkest blob in the window was the black TAPE on the table; three looks
+    # walked the jaw onto it and the grasp closed on nothing. A piece's blob is about the size of its projected silhouette and lies inside
+    # the window; tape runs out of it.
+    band = None
+    if piece_r is not None:
+        sil = np.array([[xy_guess[0] + piece_r * np.cos(a), xy_guess[1] + piece_r * np.sin(a), plane_z + z] for a in ang for z in (0.0, piece_h)])
+        su, _ = project_points(T_base_cam, K, sil)
+        a_exp = float(cv2.contourArea(cv2.convexHull(su.astype(np.float32))))
+        min_px, max_px = max(min_px, int(0.15 * a_exp)), min(max_px, int(2.5 * a_exp))     # a shiny black piece keeps only its dark core: well under its silhouette
+        info["area_exp_px"] = int(a_exp)
+        band = inside & ~cv2.erode(inside.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
     for k in range(1, n):
         a = int(stats[k, cv2.CC_STAT_AREA])
         if not (min_px <= a <= max_px):
             continue
+        if band is not None and int(np.count_nonzero(band & (lbl == k))) > 40:
+            continue                                   # cut by the window's edge: something larger than a piece (tape, a crowd)
         d = float(np.linalg.norm(cent[k] - c_uv[0]))
         if best is None or d < best[0]:
             best = (d, k, a)

@@ -229,14 +229,19 @@ class Session:
                 q = self.q_now()
                 img = cam.latest()
                 if colour is not None:                         # a piece on the table: its own colour against wood / mat / tape (refine.locate_piece_colour)
+                    try:
+                        pr = max(self._profile(piece_type)["r"]) / 1000.0      # the widest slice of the measured profile (mm): the blob-size check
+                    except Exception:                                       # noqa: BLE001  (no profile: no size check)
+                        pr = None
                     new, li = R.locate_piece_colour(img, self.cam_pose(q[:5]), K, xy,
-                                                    self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type), colour == "white")
+                                                    self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type), colour == "white", piece_r=pr)
                 else:
                     new, li = R.locate_piece(img, self.cam_pose(q[:5]), K, xy,
                                              self.twin.L.square, self.twin.L.board_top if plane_z is None else plane_z, self._piece_h(piece_type))
                 if self.rec is not None:                       # every look is kept for a human to check (2026-12-03)
                     import cv2
-                    cv2.imwrite(str(self.rec.dir / f"wrist_piece_{sq}_{len(info['looks'])}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+                    self._look_n = getattr(self, "_look_n", 0) + 1       # numbered per run: a second piece's looks no longer overwrite the first's
+                    cv2.imwrite(str(self.rec.dir / f"wrist_piece_{sq}_{self._look_n:03d}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
                 look = {k: v for k, v in li.items() if isinstance(v, (int, float, str, bool))}
                 look["accepted"] = new is not None
                 if new is not None:
