@@ -480,8 +480,14 @@ class Session:
         """2026-12-03 (long arm): pick the piece on `from_sq` and set it on the table at xy (Twin.plan_to_table). Plans from the rest pose, moves
         only if the whole plan is valid, ends parked. -> the Plan."""
         self.out(f"board -> table: {from_sq} -> ({xy[0] * 1000:.0f}, {xy[1] * 1000:.0f}) mm mode={self.mode} speed x{self.scale:g}")
-        rest = self.plan_to_rest(board)
-        q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
+        # leave the folded parking pose first (its own plan): planned from home, the wrist's reorientation out of the fold swung the roll 250 deg
+        # inside the pick plan and the cable guard refused it (2026-12-03); from the ready pose the roll stays put
+        rest = None
+        if self.mode == DRY:
+            q0 = self.twin.ready_q(self.q_now())
+        else:
+            self.go_ready(board)
+            q0 = self.q_now()
         plan = self.twin.plan_to_table(board, from_sq, np.asarray(xy, float), q0, table, offsets)
         if rest is not None and plan.ok:
             self.execute(rest)
