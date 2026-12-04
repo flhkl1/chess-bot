@@ -1,6 +1,6 @@
 {
- "shoulder_lift": 0.0,
- "elbow_flex": 0.0,
- "wrist_flex": 0.0,
- "_comment": "Jack's LONG follower (so101_long_follower), 2026-12-03: no residuals measured yet (corner touches pending). Zeros on purpose: the stock rig's calib/joint_residual_deg.json must never be applied to the long arm (#407)."
+ "shoulder_lift": 9.88,
+ "elbow_flex": -8.532,
+ "wrist_flex": 11.752,
+ "_comment": "Jack's LONG follower: fitted with the board pose from teleop touches (runs/long_touch_1934/stills.json; leave-one-out median 7.5 mm) by scripts/long_arm/fit_board_touches.py. Never apply the stock rig's calib/joint_residual_deg.json to the long arm."
 }
