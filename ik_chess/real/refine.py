@@ -184,20 +184,23 @@ def piece_offset_relative(image_rgb, T_base_cam, K, xy_plan, plane_z, profile_r_
     m = lbl == best[1]
     ys2, xs2 = np.nonzero(m & vis_mask)
     c_meas = np.array([np.median(xs2), np.median(ys2)])
-    # only the image-horizontal offset is used: the jaws close along it here, and a piece's lower half in shadow makes the measured blob top-heavy
-    # (the vertical median moved 76 px with the piece in place, run 222217), which shifts it along the fingers, not across them
-    duv = np.array([c_meas[0] - c_pred[0], 0.0])
-    # pixels -> metres on the plane at mid-height around the plan: the local projection Jacobian
-    z_mid = plane_z + 0.5 * piece_h
+    # across the jaws (image-horizontal): the median column. Along the pads (image-vertical): NOT the blob's median (the part of the piece near the
+    # jaws is in their shadow) but the silhouette's far edge, the far side of the BASE on the table (from the wrist camera a piece's top is the near
+    # end, by the jaws, and its base the far end, at the top of the image), measured vs projected (run 225006: the king read beyond the pads)
+    top_pred = float(np.min(uvp[:, 1]))
+    top_meas = float(np.percentile(ys2, 2))
+    duv = np.array([c_meas[0] - c_pred[0], top_meas - top_pred])
+    # pixels -> metres: the local projection Jacobian near the base (the far edge is read there)
+    z_mid = plane_z + 0.15 * piece_h
     J = np.zeros((2, 2))
     base = project_points(T_base_cam, K, np.array([[xy_plan[0], xy_plan[1], z_mid]]))[0][0]
     for j in range(2):
         e = np.zeros(3)
         e[j] = 1e-3
         J[:, j] = (project_points(T_base_cam, K, np.array([[xy_plan[0] + e[0], xy_plan[1] + e[1], z_mid]]))[0][0] - base) / 1e-3
-    dxy = J[:, 0:1] @ np.zeros(1) if False else np.linalg.lstsq(J, duv, rcond=None)[0]
+    dxy = np.linalg.lstsq(J, duv, rcond=None)[0]
     info = {"duv_px": [round(float(v), 1) for v in duv], "dxy_mm": [round(float(v) * 1000, 1) for v in dxy], "blob_px": best[2], "overlap_px": best[0],
-            "c_pred": [round(float(v), 1) for v in c_pred], "c_meas": [round(float(v), 1) for v in c_meas]}
+            "c_pred": [round(float(v), 1) for v in c_pred], "c_meas": [round(float(v), 1) for v in c_meas], "top_pred": round(top_pred, 1), "top_meas": round(top_meas, 1)}
     return dxy, info
 
 
