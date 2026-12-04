@@ -1357,7 +1357,7 @@ class Motion:
                     self.direct_times.append(_t.perf_counter() - _t0)
                     return via
         try:
-            return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label)
+            return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_ref=qs[0])
         except Fail:
             if abs(t_top - plan["tilt"]) < 2.0:
                 return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
@@ -1380,7 +1380,7 @@ class Motion:
         pts = [np.append(p[:5], g) for p in pts]
         return pts, self.check_leaving(pts, held, rel)
 
-    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
+    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None, q_ref=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
         zb = self.w.L.top_max
@@ -1428,7 +1428,7 @@ class Motion:
                     arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
         roll_ramp = None
         if ROLL_SELECT:        # #422: the goal roll is the one the IK finds from the CURRENT joints (continuity), unless the caller gave the goal configuration
-            q5g = None if q_goal is None else np.asarray(q_goal, float)[:5]
+            q5g = None if (q_goal is None and q_ref is None) else np.asarray(q_goal if q_goal is not None else q_ref, float)[:5]          # q_ref: the planned column-top joints, used for the roll ramp only (no bridge fallback)
             if q5g is None:
                 r_ = self.kin.solve(p_dst_tcp, yaw_j, tilt, np.asarray(q_now, float)[:5], iters=60)
                 q5g = r_[0] if (r_[1] < 6e-4 and r_[2] < 2.0 and abs(r_[3]) < 0.07) else None
