@@ -45,13 +45,13 @@ def _static_inverse(m, d, sag, q5):
 
 def test_the_model_has_a_real_spring_force_at_this_pose():
     sag = _long_sag()
-    _, passive = _static_inverse(sag.m, mujoco.MjData(sag.m), sag, Q5)
+    _, passive = _static_inverse(sag.m, sag.d, sag, Q5)       # the SAME non-arm joint state as the model under test (sag.d holds the twin's qpos, e.g. the gripper)
     assert abs(passive[1]) > 0.3, f"the shoulder spring contributes only {passive[1]:.2f} N m here: the test pose is not informative"
 
 
 def test_gravity_torque_equals_the_static_inverse_dynamics_including_the_spring():
     sag = _long_sag()
-    ref, _ = _static_inverse(sag.m, mujoco.MjData(sag.m), sag, Q5)
+    ref, _ = _static_inverse(sag.m, sag.d, sag, Q5)       # the SAME non-arm joint state as the model under test (sag.d holds the twin's qpos, e.g. the gripper)
     assert np.allclose(sag.gravity_torque(Q5), ref, atol=1e-6), (sag.gravity_torque(Q5), ref)
 
 
