@@ -22,6 +22,6 @@ case "$stage" in
   live)  exec python "$T" "${COMMON[@]}" --follower-port "$FOLLOWER" --ramp-start-s "${RAMP_S:-6}" --i-am-at-the-robot "$@" ;;
   touch) # recorded, live, joint states only (no camera: the touches need none, and the capture page may hold the cameras): episode 0 = the 4 playing-area corners a1 h1 h8 a8 (hold 3 s each, still ONLY there); episode 1 = square centres e4 d5 b2 g2 b7 g7
          exec python src/robot/arms/leader_stock/record_long.py "${COMMON[@]}" --follower-port "$FOLLOWER" --dataset-repo-id "local/long_touch_$(date +%Y%m%d_%H%M)" \
-              --task "touch the board with the closed gripper tip" --num-episodes 2 --episode-time-s "${TOUCH_S:-120}" --reset-time-s 15 --ramp-start-s "${RAMP_S:-6}" --i-am-at-the-robot "$@" ;;
+              --task "episode 1: corners a1 h1 h8 a8 / episode 2: centres e4 d5 b2 g2 b7 g7; gripper closed, hold each touch still 3 s" --num-episodes 2 --episode-time-s "${TOUCH_S:-120}" --reset-time-s 15 --ramp-start-s "${RAMP_S:-6}" --i-am-at-the-robot "$@" ;;
   *) echo "usage: $0 dry|check|live|touch [extra teleop_long args]"; exit 2 ;;
 esac

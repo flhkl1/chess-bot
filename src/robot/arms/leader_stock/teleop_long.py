@@ -113,7 +113,8 @@ class ClipLog:
             if self.f:
                 self.f.write(json.dumps(dict(t=round(e.t, 4), joint=e.joint, requested_deg=round(e.requested_deg, 3), sent_deg=round(e.sent_deg, 3), reason=e.reason)) + "\n")
             if e.joint not in self.active:
-                self.echo(f"[clip] t={t:7.2f}s {e.joint}: leader asks {e.requested_deg:+.1f} deg, follower held at {e.sent_deg:+.1f} deg ({e.reason}) - bring the leader back")
+                self.echo(f"[clip] t={t:7.2f}s {e.joint}: the long arm stays at its limit {e.sent_deg:+.1f} deg ({e.reason}); the small arm asks {e.requested_deg:+.1f}. "
+                          f"Normal at the folded ready pose: it follows again once the small arm moves inside the limit (still running)")
         for j in self.active - now:
             self.echo(f"[clip] t={t:7.2f}s {j}: back inside the limit, following again")
         self.active = now
@@ -153,7 +154,7 @@ def ramp_to_leader(leader, follower, mapper: LongFollowerMap, seconds, fps=30.0,
         cmd = {key: start[key] + (k / n) * (target[key] - start[key]) for key in target}
         follower.send_action(cmd)
         sleep(max(0.0, t0 + k / fps - clock()))
-    echo("slow start done: teleop follows the leader now")
+    echo("slow start done. MOVE THE SMALL (LEADER) ARM BY HAND NOW: the long arm copies it. Its shoulder starts to follow once the small arm's upper arm is about upright")
     return cmd
 
 
