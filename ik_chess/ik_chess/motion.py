@@ -742,6 +742,13 @@ class Motion:
                 self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto, self.gh_bias, self.lean_search, self.slide_in = saved
         return ctx()
 
+    def _roll_ok(self, plan):
+        """True when every joint vector of a grasp / put-down plan keeps the wrist roll ROLL_MARGIN away from both stops (a plan that is None counts as ok)."""
+        if not plan or not plan.get("qs"):
+            return True
+        r = np.array([q[4] for q in plan["qs"]])
+        return bool(r.min() >= LO[4] + ROLL_MARGIN and r.max() <= HI[4] - ROLL_MARGIN)
+
     def _work(self):
         """Planner work done so far: IK residual evaluations + 20 x clearance evaluations (deterministic counters, never the clock)."""
         return self.kin.n_res + 20 * self.cl.n_calls
@@ -794,7 +801,7 @@ class Motion:
                     p = fn()
                     nb = self._plan_nb(kind, name, p)
                 tried.append(dict(name=lab, evals=self._work() - e0, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
-                if nb > best_nb:
+                if nb > best_nb and (not ROLL_SELECT or self._roll_ok(p) or not self._roll_ok(best)):          # #422: a variant that puts the roll within the margin of a stop only wins when the plan it replaces does too
                     best, best_nb, best_lab = p, nb, lab
                 if best_nb >= PREF_CLEAR:
                     break
@@ -1357,7 +1364,7 @@ class Motion:
                     self.direct_times.append(_t.perf_counter() - _t0)
                     return via
         try:
-            return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_ref=qs[0])
+            return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label)
         except Fail:
             if abs(t_top - plan["tilt"]) < 2.0:
                 return self.travel(top_tcp, plan["yaw"], plan["tilt"], g, self.ladder, held=held, rel=rel, label=label, q_goal=qs[0])
@@ -1380,7 +1387,7 @@ class Motion:
         pts = [np.append(p[:5], g) for p in pts]
         return pts, self.check_leaving(pts, held, rel)
 
-    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None, q_ref=None):
+    def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
         zb = self.w.L.top_max
@@ -1426,25 +1433,23 @@ class Motion:
                     a1 = bezier_arc(p_now, via, zb + 0.05)
                     a2 = bezier_slanted(via, p_dst_tcp, 0.0)
                     arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
-        roll_ramp = None
-        if ROLL_SELECT:        # #422: the goal roll is the one the IK finds from the CURRENT joints (continuity), unless the caller gave the goal configuration
-            q5g = None if (q_goal is None and q_ref is None) else np.asarray(q_goal if q_goal is not None else q_ref, float)[:5]          # q_ref: the planned column-top joints, used for the roll ramp only (no bridge fallback)
-            if q5g is None:
-                r_ = self.kin.solve(p_dst_tcp, yaw_j, tilt, np.asarray(q_now, float)[:5], iters=60)
-                q5g = r_[0] if (r_[1] < 6e-4 and r_[2] < 2.0 and abs(r_[3]) < 0.07) else None
-            if q5g is not None:
-                roll_ramp = (np.asarray(q_now, float)[:5], q5g)
         for kind_, zr, arc in arcs:
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
-            yas = [([yaw_now + dd * f for f in fr], ta) for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)]    # short way, then the long way
-            if roll_ramp is not None:          # #422: first the heading and tilt of a JOINT-space ramp from the current joints to the goal joints, so the roll goes straight to its goal instead of dipping to a stop while the pan swings
-                qa, qb = roll_ramp
-                ty = [self.kin.tilt_yaw_deg(qa + (qb - qa) * f) for f in fr]
-                yas.insert(0, (list(np.unwrap([y for _, y in ty])), [t for t, _ in ty]))
+            dds = (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)          # short way, then the long way
+            gs = fr
+            if ROLL_SELECT:        # #422: pace the heading by the PAN progress along the arc (roll = heading - pan stays linear, so it cannot dip to a stop while the pan swings), and take first the way whose end roll stays in the window
+                pan_i = np.array([self.pan_for(arc[i][:2]) for i in range(nx)])
+                if abs(pan_i[-1] - pan_i[0]) > 0.05:
+                    gs = (pan_i - pan_i[0]) / (pan_i[-1] - pan_i[0])
+                lo_, hi_ = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
+                dds = tuple(sorted(dds, key=lambda d_: (not (lo_ <= q_now[4] + d_ - (pan_i[-1] - pan_i[0]) <= hi_), abs(d_))))
+            yas = [([yaw_now + dd * g for g in gs], ta) for dd in dds]
+            if gs is not fr:                                                                   # the unpaced heading ramps stay as the last resort
+                yas += [([yaw_now + dd * f for f in fr], ta) for dd in dds]
             for ya, ta_ in yas:
                 qs = self.ik_path(list(arc), ya, ta_, q_now, adapt=True)
                 if qs is not None:
