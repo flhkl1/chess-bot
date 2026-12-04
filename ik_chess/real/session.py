@@ -488,6 +488,20 @@ class Session:
         else:
             self.go_ready(board)
             q0 = self.q_now()
+            pc = board.piece_at(chess.parse_square(from_sq))
+            if self.rig.get("wrist") is not None and self.mount is not None and pc is not None:
+                # where the piece really stands on its square (2026-12-03: the bishop placed on f1 earlier was not between the pads of a
+                # square-centre grasp); from 25 mm over its top, near the grasp pose, after the lattice-sweep calibration (~1 mm over the board)
+                typ = chess.piece_name(pc.piece_type)
+                c = np.asarray(self.twin.L.square_xy(from_sq), float)
+                look_h = float(np.clip(self._piece_h(typ) + self.cfg.table_look_clear_m, 0.02, self.cfg.wrist_look_height_m))
+                xy_m, info = self.hover_piece(board, from_sq, c, typ, height=look_h, max_looks=3)
+                acc = [np.asarray(lk["xy"], float) for lk in info["looks"] if lk.get("xy") is not None]
+                if acc:
+                    xy_m = np.mean(acc[-2:], axis=0)
+                    self.out(f"  wrist look: the {typ} stands {np.linalg.norm(xy_m - c) * 1000:.1f} mm from the {from_sq} centre")
+                    offsets = {**(offsets or {}), from_sq: tuple(float(v) for v in xy_m)}
+                q0 = self.q_now()
         plan = self.twin.plan_to_table(board, from_sq, np.asarray(xy, float), q0, table, offsets)
         if rest is not None and plan.ok:
             self.execute(rest)
