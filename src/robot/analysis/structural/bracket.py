@@ -25,21 +25,47 @@ import cases as C
 import fe
 import link_model as LM
 import mesh as MS
-from common import ARMS, MAT, RESULTS, SCRATCH, _kit_file
-from loads import JOINTS, SPRING, State, build_model, evaluate, spring_for
+from common import ARMS, MAT, RESULTS, SCRATCH, SPRING_MEASURED, _kit_file
+from loads import JOINTS, SPRING, State, build_model, evaluate, spring_for, spring_measured
 
 PAN_XY = (38.8353, 0.0)
 SERVO_IN_SHOULDER = ((-0.0303992, 0.000422241, -0.0417), (0.5, 0.5, 0.5, -0.5))
 
 
+def regen_alignment():
+    """Print -> world rigid transform of the springpost bracket (world = R p + t), regenerated from the kit's own two STLs (print orientation and assembled world orientation) with
+    the 24 proper rotations of the axes followed by ICP; cached in SCRATCH/rp_align.npz (a 12-number result: the script makes it again whenever it is missing)."""
+    import itertools
+    pr = trimesh.load(_kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl")); wd = trimesh.load(_kit_file("stl/springs/world/Rotation_Pitch_SO101_springpost_world.stl"))
+    best = None
+    for perm in itertools.permutations(range(3)):
+        for sg in itertools.product((1, -1), repeat=3):
+            Rm = np.zeros((3, 3))
+            for i in range(3):
+                Rm[i, perm[i]] = sg[i]
+            if np.linalg.det(Rm) < 0:
+                continue
+            T0 = np.eye(4); T0[:3, :3] = Rm; T0[:3, 3] = wd.centroid - Rm @ pr.centroid
+            T, _, cost = trimesh.registration.icp(pr.sample(8000), wd, initial=T0, max_iterations=60, reflection=False, scale=False)
+            if best is None or cost < best[0]:
+                best = (cost, T)
+    cost, T = best
+    d = trimesh.proximity.ProximityQuery(wd).signed_distance(pr.sample(4000) @ T[:3, :3].T + T[:3, 3])
+    print(f"alignment: cost {cost:.3f}, median |distance| {np.median(np.abs(d)):.2f} mm, 95 % {np.percentile(np.abs(d), 95):.2f} mm", flush=True)
+    assert np.median(np.abs(d)) < 0.5, "alignment of the bracket failed"
+    np.savez(SCRATCH / "rp_align.npz", R=T[:3, :3], t=T[:3, 3])
+
+
 def frame():
+    if not (SCRATCH / "rp_align.npz").exists():
+        regen_alignment()
     z = np.load(SCRATCH / "rp_align.npz")
     return z["R"], z["t"]                       # world = R p + t
 
 
 class Bracket(LM.LinkModel):
-    def __init__(self, h=6.0, hs=3.0, vox_pitch=None, tag="b"):
-        self.link = "bracket"; self.build_y_below_x = None; self.vox = vox_pitch; self.stl = _kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl")
+    def __init__(self, h=6.0, hs=3.0, vox_pitch=None, tag="b", stl=None):
+        self.link = "bracket"; self.build_y_below_x = None; self.vox = vox_pitch; self.stl = stl or _kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl")
         self.tag = f"bracket_{tag}" + (f"_vox{vox_pitch:g}" if vox_pitch else "")
         cf = SCRATCH / f"mesh_{self.tag}.pkl"
         if cf.exists():
@@ -81,10 +107,26 @@ class Bracket(LM.LinkModel):
         return [(int(n), dd) for n in idx for dd in (1, 2, 3)], tuple(idx[:3])
 
 
+SHIFT_MM = 0.0          # pin moved back by this much (spring fix A, #138): the force is applied at the displaced pin
+
+
+def sheared_stl(shift_mm):
+    """Print-frame STL of the springpost bracket with the strut leaning back so that the spring pin ends up shift_mm farther back (world -x): a smooth shear x -= shift * w(x, z) with
+    w = clip((30 - x) / 10) * clip((z - 90) / 40) in world mm (only the strut, behind x = 30 and above the body at z = 90; the new junction is the transition zone z 90-130)."""
+    R, t = frame()
+    m = trimesh.load(_kit_file("stl/springs/Rotation_Pitch_SO101_springpost.stl"))
+    w = m.vertices @ R.T + t
+    wt = np.clip((30.0 - w[:, 0]) / 10.0, 0, 1) * np.clip((w[:, 2] - 90.0) / 40.0, 0, 1)
+    w[:, 0] -= shift_mm * wt
+    m.vertices = (w - t) @ R
+    out = SCRATCH / "stl" / f"rp_shift{shift_mm:g}.stl"; out.parent.mkdir(parents=True, exist_ok=True); m.export(out)
+    return out
+
+
 def reaction_loads(ext, st: State, extra_spring_N=None):
     """World wrench on the bracket: -cfrc_int(upper_arm) about the lift axis point + the spring base reaction at the base hook + own weight.
     Returns dict(F_arm, T_arm, P_lift, F_spring, P_base, weight) in N, N.mm, mm (world)."""
-    m = build_model(ext); d = mujoco.MjData(m); sp = spring_for(ext)
+    m = build_model(ext); d = mujoco.MjData(m); sp = spring_measured() if SPRING_MEASURED else spring_for(ext)
     o = evaluate(m, d, st, sp)
     b = m.body("upper_arm").id; jid = m.body_jntadr[b]; pj = d.xanchor[jid].copy()
     cf = d.cfrc_int[b]; ref = d.subtree_com[m.body_rootid[b]]
@@ -92,14 +134,16 @@ def reaction_loads(ext, st: State, extra_spring_N=None):
     out = dict(F_arm=-F, T_arm=-T * 1000.0, P_lift=pj * 1000.0, servo=o["servo_torque"])
     if st.spring:
         Fs, pa, pb, L, Tn = (lambda r: r)(__import__("loads").spring_force(m, d, sp))
-        out.update(F_spring=-Fs, P_base=pb * 1000.0, spring_N=Tn, spring_len=L)
+        out.update(F_spring=-Fs, P_base=pb * 1000.0 + np.array([-SHIFT_MM, 0.0, 0.0]), spring_N=Tn, spring_len=L)
     out["m"] = m; out["d"] = d
     return out, d
 
 
 def run(a):
     mat = MAT["PLA"]; ext = (a.du, a.df)
-    B = Bracket(vox_pitch=a.vox, tag=a.tag)
+    global SHIFT_MM
+    SHIFT_MM = float(a.shift)
+    B = Bracket(vox_pitch=a.vox, tag=a.tag + (f"_shift{SHIFT_MM:g}" if SHIFT_MM else "") + ("_spm" if SPRING_MEASURED else ""), stl=sheared_stl(SHIFT_MM) if SHIFT_MM else None)
     r, qf = C.far_pose(ext)
     cases = {}
     cases["operating_far_spring"] = State(q=qf, spring=True)
@@ -108,7 +152,7 @@ def run(a):
     for x in C.blocked_tcp(c, qf, True):
         cases[f"stall_{x['name']}"] = x["state"]
     # spring force over the lift range (elbow, wrist 0): working maximum within +-60 deg and at the hard stops
-    mm = build_model(ext); dd = mujoco.MjData(mm); spp = spring_for(ext); best = (0, 0, 0)
+    mm = build_model(ext); dd = mujoco.MjData(mm); spp = spring_measured() if SPRING_MEASURED else spring_for(ext); best = (0, 0, 0)
     for deg in range(-100, 101, 5):
         o = evaluate(mm, dd, State(q=dict(shoulder_lift=np.deg2rad(deg), elbow_flex=0.0, wrist_flex=0.0), spring=True), spp)
         fN = o["spring_force_N"]
@@ -158,12 +202,12 @@ def run(a):
         ent["support_reaction"] = None if rr["tot"] is None else np.round(rr["tot"], 2).tolist()
         out["cases"][n] = ent
     (RESULTS / "fe").mkdir(parents=True, exist_ok=True)
-    (RESULTS / "fe" / f"bracket_e{a.du:g}_{a.df:g}_{a.tag}.json").write_text(json.dumps(out, indent=1, default=float))
+    (RESULTS / "fe" / f"bracket_e{a.du:g}_{a.df:g}_{a.tag}{'_shift%g' % SHIFT_MM if SHIFT_MM else ''}{'_spm' if SPRING_MEASURED else ''}.json").write_text(json.dumps(out, indent=1, default=float))
     for n in names:
         print(n, {k: (round(v["p1_p999"], 1), round(v["sf_inplane_p1"], 1), round(v["sf_layer"], 1)) for k, v in out["cases"][n]["regions"].items()}, flush=True)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--du", type=float, default=140); ap.add_argument("--df", type=float, default=150)
-    ap.add_argument("--vox", type=float, default=None); ap.add_argument("--tag", default="b"); ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--vox", type=float, default=None); ap.add_argument("--tag", default="b"); ap.add_argument("--shift", type=float, default=0.0, help="spring fix A: pin moved back by this many mm (strut sheared)"); ap.add_argument("--threads", type=int, default=3)
     run(ap.parse_args())
