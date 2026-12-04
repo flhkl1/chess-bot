@@ -8,9 +8,9 @@ def card(name, draw):
     im = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(im); draw(d); p = cards/f"{name}.png"; im.save(p); return p
 def title(d):
     d.rectangle((0, 0, W, 150), fill=C.RED); d.text((W//2, 75), "DRAFT: not final, not verified on hardware", font=F(60), fill="white", anchor="mm")
-    d.text((W//2, 380), "Simul rail", font=F(150), fill=C.DARK, anchor="mm"); d.text((W//2, 540), "Option A: V-wheels on two beams, on top of a 2x4 deck", font=F(70), fill=C.ORANGE, anchor="mm")
+    d.text((W//2, 380), "Simul rail", font=F(150), fill=C.DARK, anchor="mm"); d.text((W//2, 540), "Option A: V-wheels on two beams, on a 2x4 deck", font=F(62), fill=C.ORANGE, anchor="mm")
     d.rounded_rectangle((150, 700, W-150, 900), 30, fill=(235, 245, 255), outline=C.BLUE, width=6)
-    d.text((W//2, 770), "2040 V-slot beams, 18 wheels on a plate, STS3215 servo and belt.", font=F(52), fill=C.BLUE, anchor="mm"); d.text((W//2, 840), "Bench-test the wheels first: page 0.7 of the manual.", font=F(52), fill=C.BLUE, anchor="mm")
+    d.text((W//2, 770), "2040 V-slot beams, 18 wheels on a plate, STS3215 and belt.", font=F(46), fill=C.BLUE, anchor="mm"); d.text((W//2, 840), "Bench-test the wheels first: page 0.7 of the manual.", font=F(46), fill=C.BLUE, anchor="mm")
 def bagcard(n, t):
     def f(d):
         d.rounded_rectangle((W//2-170, 250, W//2+170, 560), 50, fill=C.ORANGE); d.text((W//2, 405), n, font=F(240), fill="white", anchor="mm"); d.text((W//2, 700), t, font=F(90), fill=C.DARK, anchor="mm")
