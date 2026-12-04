@@ -70,7 +70,10 @@ def next_piece(inv, max_fails=2):
         p = np.asarray(inv[k]["xy_mm"], float)
         d = [np.linalg.norm(p - np.asarray(inv[o]["xy_mm"], float)) for o in left if o != k]
         return min(d) if d else 1e9
-    return max(todo, key=lambda k: (-inv[k].get("fails", 0), room(k)))
+    # short pieces first: the push grasp pushes at the grasp height, above a king's or queen's centre of mass (three tall pieces tipped over on
+    # 2026-12-03); pawns, rooks, knights and bishops stand it
+    tall = {"k": 2, "q": 2, "b": 1}
+    return max(todo, key=lambda k: (-inv[k].get("fails", 0), -tall.get(inv[k]["letter"].lower(), 0), room(k)))
 
 
 def _change(before, after, cam, xyz_mm, r_px=14):
