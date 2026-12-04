@@ -51,7 +51,12 @@
     ]
    ]
   },
-  "table_top": 0.0018
+  "table_top": 0.0018,
+  "clock_center": [
+   1.5,
+   1.5
+  ],
+  "_clock_note": "no chess clock on Jack's home rig: the default clock (placed relative to the board) stood in the a-file group of table pieces at (200, 412) mm and blocked plans (2026-12-03): parked far away"
  },
  "shoulder_lift_min_deg": -7.0,
  "shoulder_lift_max_deg": 75.0,
