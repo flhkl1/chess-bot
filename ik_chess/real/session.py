@@ -476,6 +476,23 @@ class Session:
         self.event("table_place", piece=letter, xy_mm=[round(float(v) * 1000, 1) for v in xy[:2]], to=to_sq, ok=plan.ok)
         return plan
 
+    def place_on_table(self, board: chess.Board, from_sq: str, xy, table=(), offsets=None):
+        """2026-12-03 (long arm): pick the piece on `from_sq` and set it on the table at xy (Twin.plan_to_table). Plans from the rest pose, moves
+        only if the whole plan is valid, ends parked. -> the Plan."""
+        self.out(f"board -> table: {from_sq} -> ({xy[0] * 1000:.0f}, {xy[1] * 1000:.0f}) mm mode={self.mode} speed x{self.scale:g}")
+        rest = self.plan_to_rest(board)
+        q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
+        plan = self.twin.plan_to_table(board, from_sq, np.asarray(xy, float), q0, table, offsets)
+        if rest is not None and plan.ok:
+            self.execute(rest)
+        try:
+            self.execute(plan)
+        except SafetyAbort:
+            self.event("abort", move=f"{from_sq} -> table")
+            raise
+        self.event("to_table", square=from_sq, xy_mm=[round(float(v) * 1000, 1) for v in xy[:2]], ok=plan.ok)
+        return plan
+
     def _frame(self, cam="overhead"):
         c = self.rig.get(cam)
         return c.latest(raw=True) if c is not None else None   # raw: the Camera model carries the distortion

@@ -787,6 +787,63 @@ def _plan_from_table_scoped(self, *a, **k):
 Twin.plan_from_table = _plan_from_table_scoped
 
 
+def _plan_to_table_impl(self, board, from_sq, xy, q_start, table=(), offsets=None):
+    """2026-12-03 (long arm): the reverse of plan_from_table: pick the piece on `from_sq` (the planner's normal board grasp) and set it down on
+    the TABLE at xy (a capture slot, a staging spot). `table` = the pieces standing on the table (obstacles). Needs Layout.table_top."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    label = f"{from_sq} -> table"
+    if self.L.table_top is None:
+        return self._finish(label, t0, False, "the layout has no table_top")
+    if board.piece_at(chess.parse_square(from_sq)) is None:
+        return self._finish(label, t0, False, f"no piece on {from_sq}")
+    if self.L.on_slab(xy):
+        return self._finish(label, t0, False, f"({xy[0]:.3f}, {xy[1]:.3f}) is on the board, not on the table")
+    offs = {chess.square_name(q): tuple(self.L.square_xy(chess.square_name(q))) for q in board.piece_map()}
+    offs.update(offsets or {})
+    self._offsets = offs
+    self._begin(q_start, board, stash=True)
+    name = self.player.sq2name[from_sq]
+    used = set(self.player.sq2name.values())
+    perceived = dict(self.w.perceived or {})
+    for lt, oxy in table:
+        n = next((b for b in self.w.names if b not in used and self.w.typ[b] == lt.upper() and self.w.white[b] == lt.isupper()), None)
+        if n is None:
+            return self._finish(label, t0, False, f"no free {lt} body for a table obstacle")
+        used.add(n)
+        self.w.put(n, oxy, 0.0)
+        perceived[n] = (float(oxy[0]), float(oxy[1]), 0.0)
+    self.w.perceived = perceived
+    import mujoco
+    mujoco.mj_forward(self.w.m, self.w.d)
+    self.player.rk = 0
+    saved = self.mo.roll_window
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    self.mo.roll_window = np.radians(rw) if rw > 0 else None
+    try:
+        self.mo.pick(name, np.asarray(offs[from_sq], float))
+        self.mo.place(np.asarray(xy, float), where=("table", float(xy[0]), float(xy[1])))
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(label, t0, False, f"{ex.phase}: {ex.why}")
+    except Exception as ex:
+        return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
+    finally:
+        self.mo.roll_window = saved
+    return self._finish(label, t0, True, "")
+
+
+Twin._plan_to_table_impl = _plan_to_table_impl
+
+
+def _plan_to_table_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_to_table_impl(*a, **k)
+
+
+Twin.plan_to_table = _plan_to_table_scoped
+
+
 def plan_adjust_first(self, board, mv, q_start, offsets):
     """cb-rix3, #336 (b): the move cannot be planned safely as it stands; find ONE announced j'adoube (on the robot's own move, before the clock press, FIDE 4.2.1) after which it can. Candidates: the
     mover and the pieces on the squares next to its source that the cameras measured off centre, the largest offset first. Returns (adjust Plan, move Plan, square) for the first candidate whose
