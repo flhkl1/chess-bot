@@ -641,3 +641,31 @@ Sources are on `origin/main` unless a branch is named. Nothing here has been run
   `workspace_z_m` = [0.002, 0.42] and `workspace_xy_m` y_min = -0.03 (the parked TCP is 5 mm in front of the robot
   origin). Dry run, slow speed: leave home 6.4 s, hover d4-e5 16.8 s, go home 9.6 s, all PASS safety; e7e5 and O-O
   still plan. ik_chess/real tests: 61 pass, 1 env-dependent fail (test_cli, osmesa / measured board present).
+
+## 2026-12-03 (evening): long follower on the home rig: calibration, teleop, IK reach (agent notes)
+- **Hardware:** Jack's stock follower `New` converted onto the printed long links (+140/+150 mm, 70 mm spring); same
+  six 12 V servos and board (…5B91027328). Same small board, cameras and placement as the stock rig of 2026-11-21.
+  Bus check (read-only `bus_health.py`): follower ids 1-6 10/10 at 12.2-12.4 V, leader 10/10 at 5.4-5.5 V.
+- **Backups** of every calibration before today: `~/Desktop/chess/backups/lerobot-calibration-20261203/` (13 files, SHA256SUMS).
+- **Spring finding:** by hand the shoulder only goes back to about raw 1815 (-20 deg from the middle pose); further
+  back the spring bows sideways and pops. The design assumed it goes slack down to the post (-60 deg). Model pin
+  distances (`after_session._sim_len_mm`): 87 mm at 0 deg, 67 mm at -20, 54 mm at -45. With Lp 73.8 mm the spring is
+  taut at -12.6 deg and the hook play is used up by about -17 to -19 deg, which matches what was seen (evidence for
+  Lp ~73.8 over 62.6, #408). A hand sweep also reached +111 deg (spring ~38-41 N at the 40 N rating): inspect the ear.
+- **Calibration (LeLab 0.1.0 / LeRobot 0.7.0):** LeLab names the file after the LeLab robot, so the follower
+  calibration was saved at 17:55 as `robots/so_follower/New.json` (cache); shoulder_lift range 1337-3115 (-62.5 to
+  +93.8 deg from the middle pose). Copied byte for byte to `calib/lerobot/robots/so_follower/so101_long_follower.json`.
+  The leader kept its 2026-11-09 calibration (id `New`). `read_long.py` (new, read-only): both arms' registers match.
+- **LeLab teleop on the long arm** (robot "New", stock path) was run and felt janky: it copies normalized degrees, so
+  the follower was off by shoulder 20.5, wrist_flex 7.7, elbow 7.0, roll 6.5, pan 4.6 deg, with no step limit.
+  `teleop_long.py` corrects exactly these. Stage 1 dry run (`scripts/long_arm/teleop.sh dry`): offsets as computed,
+  loop 29.9 Hz of 30, leader read 1.5 ms median / 2.2 ms max, no overruns: polling is not the bottleneck.
+  Teleop runs with `--lift-limits -17 75`.
+- **IK player, dry only** (`calib/ik_real_long.json`: arm `long`, zero residuals, new `shoulder_lift_min_deg` -17,
+  sideways parking pose pan -90; run with the ik-real venv, `.venv-rocm` has no scipy). IK reach scan, squares out
+  of reach at grasp / 92 mm hover: current placement 13 / 30 (ranks 6-8); lift floor -30: 0 / 12; -55: 0 / 0. Board
+  moved 80 mm further from the base: 0 / 6; 110 or 140 mm: 0 / 0. Full planner with the board moved 140 mm: hover
+  over all 64 squares OK (60 s, planned in 18.6 s); e7e5 OK (11.9 s, planned 33 s, 4.8 mm approach clearance),
+  g8f6 OK (8.3 s, planned 37 s, 3.0 mm). Next: move the board (re-measure it from both cameras) or fix the spring;
+  then corner touches for this arm's joint residuals; T11; one slow hover before any pick. Nothing has moved under
+  the IK player.
