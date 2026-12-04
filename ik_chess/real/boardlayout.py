@@ -84,7 +84,7 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
               border=(bm.border_mm / 1000.0 if bm.border_mm else base.border),
               piece_scale=float(setup.pop("piece_scale", base.piece_scale)))
     for k in ("tray_gap", "tray_pitch", "tray_cols", "tray_rows", "button_dx", "button_travel", "button_protrude",
-              "clock_yaw_deg", "piece_set", "hinge_gap", "arm_raise", "human_keeps_captures", "table_top", "table_level"):
+              "clock_yaw_deg", "piece_set", "hinge_gap", "arm_raise", "human_keeps_captures", "table_top", "table_level", "jaw_shift"):
         if k in setup:
             kw[k] = setup[k]
     for k in ("clock_center", "clock_size", "tray_sides"):

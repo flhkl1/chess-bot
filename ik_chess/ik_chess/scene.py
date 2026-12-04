@@ -242,6 +242,15 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
     next(a for a in spec.actuators if a.name == "gripper").forcerange = [-1.0, 1.0]
+    js = float(getattr(layout, "jaw_shift", 0.0) or 0.0)
+    if js:          # the jaws and the TCP up the gripper axis (local +z; the approach is -z) by Layout.jaw_shift, before the wrist camera's solids are added
+        g_ = next(b for b in spec.bodies if b.name == "gripper")
+        for gm in g_.geoms:
+            gm.pos = [float(gm.pos[0]), float(gm.pos[1]), float(gm.pos[2]) + js]
+        for st in g_.sites:
+            st.pos = [float(st.pos[0]), float(st.pos[1]), float(st.pos[2]) + js]
+        mjb = next(b for b in spec.bodies if b.name == "moving_jaw_so101_v1")
+        mjb.pos = [float(mjb.pos[0]), float(mjb.pos[1]), float(mjb.pos[2]) + js]
     for name in ARM_JOINTS:
         j = next(j for j in spec.joints if j.name == name)
         lo, hi = JOINT_RANGE[name]

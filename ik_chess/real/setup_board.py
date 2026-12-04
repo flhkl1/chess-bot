@@ -95,6 +95,10 @@ def run(sess, inv_path, max_pieces=None, survey=False, only=None):
     """Place pieces from the table (see the module doc). -> the inventory."""
     from .cameras import CvCamera  # noqa: F401  (the rig's cameras are already open in the session)
     import cv2
+    if getattr(sess, "mode", None) == "dry-run":       # a dry run never rewrites the real inventory (2026-12-04: one marked a simulated piece placed)
+        dry = Path(str(inv_path) + ".dry.json")
+        dry.write_text(Path(inv_path).read_text())
+        inv_path = dry
     inv = load(inv_path)
     L = sess.twin.L
     assign(inv, L)

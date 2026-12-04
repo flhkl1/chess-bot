@@ -158,6 +158,8 @@ class Layout:
     wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
+    jaw_shift: float = 0.0             # m the real jaws (and so the TCP between the pads) sit further up the gripper axis than the SO-101 model's (2026-12-04, Jack's long arm: touch-off
+                                       # probes put the jaw end ~4.5 mm higher); the gripper body frame, and so the wrist camera's mount, stays where it is. 0 = the model as is
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
