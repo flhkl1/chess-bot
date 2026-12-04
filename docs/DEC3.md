@@ -130,3 +130,51 @@ laid out) finds the pieces but merges touching ones; not used for picks yet.
 pgnmentor.com, 1041 games, 89 872 plies, 18 220 captures, 1 820 castles, 53 en passant, 46 promotions, up to 30 pieces off the board at once.
 
 **Videos and logs** of every camera run: release `data-20261203` (one montage per run: overhead, side, wrist + plan / tracking-error panel).
+
+## Night 12-03/04: heights, places, the table clutter
+
+**State at 03:00:** 4 of 32 on the board, all placed by the arm from the table: black pawns f7, g7, black rook a8, and the white bishop on
+f2 (aimed at f1, see below).
+
+**Height model, measured with a touch-off probe** (`run.py probe --spots e6,d4,x:y`). The closed jaws go straight down in 1 mm steps (absolute
+targets, feed-forward on) until the command-minus-measured gap grows. The arm follows in stick-slip, so a still step is not contact.
+- Board (b6, g5, e6, d4, jaws vertical): the jaw met the board with the TCP +1.75 mm (-0.4 .. +4.1) over the board model. The SO-101
+  model's fingertips are 6.3 mm below its TCP, so the real jaws end ~4.5 mm higher than modelled.
+  - Fix: `setup.jaw_shift` 0.0045 moves the twin's jaws and TCP up the gripper axis. The camera mount hangs on the gripper body and stays.
+  - Picks and places don't care whether the error is in the jaws or in the surfaces: both shift together.
+  - Lowering the grasp heights instead (tried) sized the jaw for the wrong width: closed on nothing.
+- Table: no contact down to TCP 4.5 mm at (-287, 389), where the twin's board-parallel table stood at 8.2 mm.
+  - The table is level in the arm frame; the board tilts 1.4 deg.
+  - Fix: `setup.table_level` (top_at, tray slots, the sim's floor plane, the wrist looks' table height). Left-side grasps were 6 mm high.
+- The kinematic fit (23:11) put the touching jaw end 4.6 mm ABOVE the TCP via its free tool length. That parameter trades against the mount
+  translation; the fit cannot separate them. `fit_kinematics.py --dtool-mm` pins it.
+
+**Places stood 4-6 mm above their plan** (runs 220351, 222217, 225338: no trim runs at a place), so pieces dropped when the jaw opened. The
+f1 bishop landed half a square off, on the f2/f3 line.
+- Fix: `place_trim`. The replayer holds at the last place tick until the trim has the arm on the plan (6 mm downward cap; the load guard
+  freezes it on contact) and keeps the correction through the release. Two replay tests.
+- The sag feed-forward refit on `sent - measured` (it used `plan - measured`) explains almost nothing (R2 0.03): gains unchanged.
+
+**Table picks, what broke:**
+
+| runs | what happened | fix |
+|---|---|---|
+| 013555 | the black-piece locator took the arm's shadow (L 40-52), then the black tape (L 25-33), for a black pawn (L 11-21) | dark = L < 40; a blob must be piece-sized (0.15-2.5x the projected silhouette) and not cut by the window edge |
+| 014118 | a pawn held ~22 mm up a 28 mm pawn fell out in the carry | the jaw shift above |
+| 015047, 022306 | the moving jaw pushes the target into a piece lying beside it (earlier knock-overs; wrist.mp4 t 216-219, 283-288) | none in software: the table needs clearing; asked Jack |
+| all | a miss ended the run | a miss opens the jaw, goes home and goes on with the next piece |
+| 014453 | a second run opened the servo port mid-move; both died | `ik.sh` holds a lock while a run drives the arm or opens the cameras |
+
+**Board moves:**
+- Planned from the folded parking pose, the approach swung the wrist roll to +160 deg on its way to a -120 deg grasp (280 deg range; the cable
+  guard refused it). `robot_move` now starts from the ready pose: 100 deg.
+- A blind board pick (the f2 bishop, 13 mm off its square's centre) misses. The board grasp (fixed pad first) tolerates ~2 mm.
+- The wrist locators cannot segment a piece on the checkerboard yet:
+  - background subtraction: the window holds both square colours;
+  - two looks warped through the board plane: the registration left whole squares misaligned;
+  - a colour mode: the cream pieces are yellower than the white squares (b* +20..24 vs +12..13), the black pieces bluer than the black
+    squares (b* -19 vs -3); it worked on one look of three.
+- Work in progress: `run.py board-look`, `refine.locate_piece_two_view`, `locate_piece_colour(board=True)`.
+
+**Games:** `run.py replay --game N [--from-ply K] [--max-plies M]` plays a recorded game with the robot on both sides. Dry run: Kasparov-Short
+1993 #1, plies 0-5 plan OK (10-24 s of planning each).

@@ -74,7 +74,7 @@ def locate_piece(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece
     return xy, info
 
 
-def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, white, radius_m=0.03, min_px=120, max_px=60000, piece_r=None):
+def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, white, radius_m=0.03, min_px=120, max_px=60000, piece_r=None, board=False):
     """A piece on a varied background (the table beside the board: wood, grey mat, black tape), 2026-12-03: `locate_piece` takes its background
     colour from the corners of a square-sized window, which on the table land on different materials (successive looks at the bishop jumped
     6-9 mm). Here the piece's OWN colour decides: the brightest low-saturation pixels for white, the darkest for black, inside a disc of
@@ -96,7 +96,21 @@ def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, wh
     lab = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2LAB)
     L = lab[..., 0].astype(np.float32)
     chroma = np.hypot(lab[..., 1].astype(np.float32) - 128.0, lab[..., 2].astype(np.float32) - 128.0)
-    if white:
+    bstar = lab[..., 2].astype(np.float32) - 128.0
+    if board:
+        # on the checkerboard (2026-12-04, the f2 bishop from the wrist): the cream pieces are yellower than the white squares (b* +20..24 vs
+        # +12..13) and the black pieces bluer than the black squares (b* -19 vs -3): relative to the squares' own median in the window
+        if white:
+            light = inside & (L > 120)
+            ref = float(np.median(bstar[light])) if light.any() else 12.0
+            fg = (L > 120) & (bstar > ref + 6.0)
+            thr = ref + 6.0
+        else:
+            dark = inside & (L < 70)
+            ref = float(np.median(bstar[dark])) if dark.any() else -3.0
+            fg = (L < 70) & (bstar < ref - 8.0)
+            thr = ref - 8.0
+    elif white:
         thr = max(150.0, float(np.percentile(L[inside], 85)) - 10.0)
         fg = (L > thr) & (chroma < 40.0)
     else:
@@ -228,3 +242,78 @@ def look_occupancy(image_rgb, T_base_cam, K, square_xy, square_m, board_top, pie
         return None
     f = info["fg_frac"]
     return True if f >= occupied_frac else (False if f <= empty_frac else None)
+
+
+def locate_piece_two_view(img_a, T_a, img_b, T_b, K, xy_guess, plane_pt, plane_n, piece_h, piece_r, radius_m=0.03, thr=32.0, info_img=None):
+    """A piece standing on the checkerboard, from two wrist looks (2026-12-04): a single look cannot tell a white piece from the white squares
+    (or a black one from the black squares). Warp look A into look B through the BOARD PLANE (the homography of plane points projected into
+    both): the squares line up and cancel, anything off the plane does not. The piece then shows twice in |B - warp(A)|: where it is in B,
+    and where its A-view lands after the plane warp, displaced by its parallax. The B blob is the one on the B side of that displacement (the
+    guess at mid-height projected into B vs into A + warp). Its centroid, unprojected at mid-height in B, is the piece.
+    plane_pt, plane_n: a point on the board surface and its normal (real frame). -> (xy or None, info)."""
+    import cv2
+    from .wrist_board import gripper_mask
+    h, w = img_b.shape[:2]
+    n = np.asarray(plane_n, float) / np.linalg.norm(plane_n)
+    u = np.cross(n, [1.0, 0.0, 0.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(n, u)
+    p0 = np.asarray(plane_pt, float)
+    grid = np.array([p0 + a * u + b * v for a in (-0.04, 0.0, 0.04) for b in (-0.04, 0.0, 0.04)])
+    ua, za = project_points(T_a, K, grid)
+    ub, zb = project_points(T_b, K, grid)
+    if (za <= 0).any() or (zb <= 0).any():
+        return None, {"why": "the board plane is behind a camera"}
+    H, _ = cv2.findHomography(ua.astype(np.float32), ub.astype(np.float32))
+    wa = cv2.warpPerspective(img_a, H, (w, h))
+    ga, gb = gripper_mask(h, w), gripper_mask(h, w)
+    ga_w = cv2.warpPerspective(ga.astype(np.uint8), H, (w, h)).astype(bool)
+    valid = gb & ga_w & (cv2.warpPerspective(np.ones((h, w), np.uint8), H, (w, h)) > 0)
+    # the window: a disc of radius_m around the guess, from the board up to the piece's top, projected into B
+    ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    pts = np.array([[xy_guess[0] + radius_m * np.cos(a), xy_guess[1] + radius_m * np.sin(a), p0[2] + z] for a in ang for z in (0.0, piece_h)])
+    wu, _ = project_points(T_b, K, pts)
+    win = np.zeros((h, w), np.uint8)
+    cv2.fillConvexPoly(win, cv2.convexHull(wu.astype(np.float32)).astype(np.int32), 1)
+    inside = win.astype(bool) & valid
+    if inside.sum() < 500:
+        return None, {"why": "window out of view"}
+    la = cv2.cvtColor(wa, cv2.COLOR_RGB2LAB).astype(np.float32)
+    lb = cv2.cvtColor(img_b, cv2.COLOR_RGB2LAB).astype(np.float32)
+    d = np.linalg.norm(lb - la, axis=2)
+    fg = ((d > thr) & inside).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))      # the lattice's edges misalign by a few px: thin lines go
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    nb, lbl, stats, cent = cv2.connectedComponentsWithStats(fg)
+    mid = np.array([[xy_guess[0], xy_guess[1], p0[2] + 0.5 * piece_h]])
+    pb = project_points(T_b, K, mid)[0][0]
+    pa = project_points(T_a, K, mid)[0][0]
+    pa_w = cv2.perspectiveTransform(pa.reshape(1, 1, 2).astype(np.float32), H)[0, 0]
+    sil = np.array([[xy_guess[0] + piece_r * np.cos(a), xy_guess[1] + piece_r * np.sin(a), p0[2] + z] for a in ang for z in (0.0, piece_h)])
+    a_exp = float(cv2.contourArea(cv2.convexHull(project_points(T_b, K, sil)[0].astype(np.float32))))
+    info = {"blobs": int(nb - 1), "area_exp_px": int(a_exp), "parallax_px": round(float(np.linalg.norm(pb - pa_w)), 1)}
+    best = None
+    for k in range(1, nb):
+        a = int(stats[k, cv2.CC_STAT_AREA])
+        if not (0.2 * a_exp <= a <= 2.0 * a_exp):
+            continue
+        c = cent[k]
+        score = float(np.linalg.norm(c - pb) - np.linalg.norm(c - pa_w))     # < 0: nearer where the piece is in B than where its A-view lands
+        if best is None or score < best[0]:
+            best = (score, k, a)
+    if info_img is not None:
+        vis = cv2.cvtColor(img_b, cv2.COLOR_RGB2BGR).copy()
+        vis[fg.astype(bool)] = (0.5 * vis[fg.astype(bool)] + [0, 0, 127]).astype(np.uint8)
+        cv2.drawMarker(vis, tuple(int(x) for x in pb), (0, 255, 255), cv2.MARKER_CROSS, 24, 2)
+        cv2.drawMarker(vis, tuple(int(x) for x in pa_w), (255, 0, 255), cv2.MARKER_TILTED_CROSS, 24, 2)
+        if best is not None:
+            cv2.drawMarker(vis, tuple(int(x) for x in cent[best[1]]), (0, 255, 0), cv2.MARKER_STAR, 30, 2)
+        cv2.imwrite(str(info_img), vis)
+    if best is None or best[0] >= 0:
+        return None, {**info, "why": "no piece-sized blob on the B side of the parallax"}
+    xy = unproject_to_z(T_b, K, cent[best[1]], p0[2] + 0.5 * piece_h)[:2]
+    off = float(np.linalg.norm(xy - np.asarray(xy_guess[:2], float)))
+    info.update(offset_mm=round(off * 1000, 1), blob_px=best[2], score=round(best[0], 1))
+    if off > radius_m:
+        return None, {**info, "why": f"offset {off * 1000:.1f} mm beyond the window"}
+    return xy, info

@@ -353,6 +353,24 @@ def cmd_probe(args):
         s.close()
 
 
+def cmd_board_look(args):
+    """2026-12-04: look at the piece on --square from two heights with the wrist camera (Session.board_look) and say where it stands; the arm
+    goes home after. Frames and the difference image are kept in the run folder."""
+    import chess
+    s = build(args)
+    try:
+        board = chess.Board(args.fen)
+        pc = board.piece_at(chess.parse_square(args.square))
+        if pc is None:
+            sys.exit(f"no piece on {args.square} in {args.fen}")
+        s.go_ready(board)
+        xy, info = s.board_look(board, args.square, chess.piece_name(pc.piece_type))
+        print("board look:", args.square, xy, {k: v for k, v in info.items() if k != "square"})
+        s.finish(board)
+    finally:
+        s.close()
+
+
 def cmd_to_table(args):
     """2026-12-03: pick the piece on --from and set it on the table at --xy (mm, arm frame): a capture or a staging place."""
     import chess
@@ -925,6 +943,7 @@ def main(argv=None):
     p.add_argument("--survey", action="store_true", help="hover over each piece and keep a wrist photo; no grasp")
     p.set_defaults(f=cmd_setup_board)
     p = sub.add_parser("lift"); common(p); p.add_argument("--mm", type=float, default=30.0); p.set_defaults(f=cmd_lift)
+    p = sub.add_parser("board-look"); common(p); p.add_argument("--fen", required=True); p.add_argument("--square", required=True); p.set_defaults(f=cmd_board_look)
     p = sub.add_parser("probe"); common(p); p.add_argument("--spots", default="e6,d4,-100:250,0:250,-100:600,100:600")
     p.add_argument("--fen", default="8/8/8/8/8/8/5B2/8"); p.add_argument("--jaw-deg", type=float, default=-6.0); p.set_defaults(f=cmd_probe)
     p = sub.add_parser("to-table"); common(p)

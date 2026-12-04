@@ -355,6 +355,50 @@ class Session:
         time.sleep(0.3)
         self.event("open_jaw_here", from_deg=round(float(np.degrees(q[5])), 1), to_deg=deg)
 
+    def board_look(self, board, sq, typ, xy=None, h_low=None, rise=0.035, first=True):
+        """Where a piece really stands on its square, from two wrist looks (refine.locate_piece_two_view, 2026-12-04): one rise m above the low
+        hover, then the low one (piece height + 25 mm), which is also the start of the pick. -> (xy m or None, info). Both frames, and the
+        difference image with the blob it chose, go to the run folder (board_look_<sq>_*.jpg)."""
+        from . import refine as R
+        cam = self.rig.get("wrist")
+        K = self.wrist_K if self.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
+        if self.mode != FULL or cam is None or self.mount is None or K is None:
+            return None, {"why": "needs the real arm, the wrist camera, its hand-eye and intrinsics"}
+        tw = self.twin
+        c = np.asarray(tw.L.square_xy(sq) if xy is None else xy, float)
+        h_low = h_low if h_low is not None else float(np.clip(self._piece_h(typ) + self.cfg.table_look_clear_m, 0.02, self.cfg.wrist_look_height_m))
+        shots = []
+        for k, h in enumerate((h_low + rise, h_low)):
+            self.hover_squares(board, [sq], h, xy={sq: c}, from_here=(k > 0 or not first))
+            time.sleep(0.5)                                     # still arm: the frame must show where the arm IS
+            q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
+            shots.append((cam.latest(), self.cam_pose(q[:5])))
+        L = tw.L
+        plane_pt = tw.from_scene(np.r_[c, L.top_at(c)])
+        plane_n = (np.asarray(L.scene_tilt, float).reshape(3, 3).T @ np.array([0.0, 0.0, 1.0])) if L.scene_tilt else np.array([0.0, 0.0, 1.0])
+        try:
+            pr = max(self._profile(typ)["r"]) / 1000.0
+        except Exception:                                       # noqa: BLE001
+            pr = 0.010
+        vis = None
+        if self.rec is not None:
+            import cv2
+            self._look_n = getattr(self, "_look_n", 0) + 1
+            for tag, (img, _) in zip(("hi", "lo"), shots):
+                cv2.imwrite(str(self.rec.dir / f"board_look_{sq}_{self._look_n:03d}_{tag}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+            vis = self.rec.dir / f"board_look_{sq}_{self._look_n:03d}_diff.jpg"
+        (ia, ta), (ib, tb) = shots
+        new, info = R.locate_piece_two_view(ia, ta, ib, tb, K, c, plane_pt, plane_n, self._piece_h(typ), pr, info_img=vis)
+        info["square"] = sq
+        if new is not None:
+            info["xy_mm"] = [round(float(v) * 1000, 1) for v in new]
+            self.out(f"  board look {sq}: the {typ} stands {np.linalg.norm(np.asarray(new) - c) * 1000:.1f} mm from where it was expected "
+                     f"(blob {info.get('blob_px')} px, parallax {info.get('parallax_px')} px)")
+        else:
+            self.out(f"  board look {sq}: {info.get('why')}")
+        self.event("board_look", **{k: v for k, v in info.items() if isinstance(v, (int, float, str, list))})
+        return new, info
+
     def set_jaw_here(self, deg, seconds=1.0):
         """Move the gripper to `deg` where the arm stands (the arm joints re-sent as measured), opening or closing. No-op in dry runs."""
         if self.driver is None or self.mode == DRY:
