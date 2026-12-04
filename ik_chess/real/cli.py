@@ -307,6 +307,49 @@ def cmd_lift(args):
         s.close()
 
 
+def cmd_probe(args):
+    """2026-12-03: touch-off with the closed jaw (1 mm steps, Session.probe_surface) at board squares and table spots: where the real surfaces
+    stand in the arm frame (the twin carried the table along the board plane's 1.4 deg tilt; one place stalled 6 mm above its plan).
+    --spots "e6,d4,-100:250,0:250" = squares, or x:y (mm, arm frame) on the table. Results: probes.json + `probe` events in the run folder."""
+    import chess
+    import numpy as np
+    s = build(args)
+    out = []
+    try:
+        board = chess.Board(args.fen)
+        tw = s.twin
+        if not s.at_home():
+            s.open_jaw_here()
+        s.snap_home(board)
+        s.go_ready(board)
+        s.set_jaw_here(args.jaw_deg)
+        first = True
+        for spot in [v.strip() for v in args.spots.split(",") if v.strip()]:
+            if ":" in spot:
+                xy = np.array([float(v) for v in spot.split(":")]) / 1000.0
+                z_t, z_f = s.table_z(xy), float(tw.L.table_top)     # the table along the board plane's tilt (the twin) / level in the arm frame
+                z_hi, z_lo = max(z_t, z_f), min(z_t, z_f)
+            else:
+                xy = np.asarray(tw.L.square_xy(spot), float)
+                z_b = float(tw.from_scene(np.r_[xy, tw.L.top_at(xy)])[2])
+                z_hi, z_lo = z_b + 0.002, z_b - 0.002
+            try:
+                r = s.probe_surface(board, xy, z_hi, z_lo, first=first)
+            except Exception as ex:                                  # noqa: BLE001  (a refused plan: the next spot)
+                if "abort" in type(ex).__name__.lower():
+                    raise
+                r = {"xy_mm": [round(float(v) * 1000, 1) for v in xy], "z_tcp": None, "why": f"{type(ex).__name__}: {ex}"}
+                s.out(f"  probe {spot}: {r['why']}")
+            first = False
+            r["spot"] = spot
+            out.append(r)
+            if s.rec is not None:
+                (s.rec.dir / "probes.json").write_text(json.dumps(out, indent=1))
+        s.finish(board)
+    finally:
+        s.close()
+
+
 def cmd_to_table(args):
     """2026-12-03: pick the piece on --from and set it on the table at --xy (mm, arm frame): a capture or a staging place."""
     import chess
@@ -830,6 +873,8 @@ def main(argv=None):
     p.add_argument("--survey", action="store_true", help="hover over each piece and keep a wrist photo; no grasp")
     p.set_defaults(f=cmd_setup_board)
     p = sub.add_parser("lift"); common(p); p.add_argument("--mm", type=float, default=30.0); p.set_defaults(f=cmd_lift)
+    p = sub.add_parser("probe"); common(p); p.add_argument("--spots", default="e6,d4,-100:250,0:250,-100:600,100:600")
+    p.add_argument("--fen", default="8/8/8/8/8/8/5B2/8"); p.add_argument("--jaw-deg", type=float, default=-6.0); p.set_defaults(f=cmd_probe)
     p = sub.add_parser("to-table"); common(p)
     p.add_argument("--fen", required=True, help="the board now"); p.add_argument("--from", dest="frm", required=True)
     p.add_argument("--xy", required=True, help="x,y (mm, arm frame) on the table"); p.add_argument("--table", default=None, help="JSON [[letter, x_mm, y_mm], ...] table obstacles")

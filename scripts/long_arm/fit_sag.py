@@ -55,9 +55,14 @@ def main(argv=None):
     tw._sag_d.qpos[:] = tw.w.d.qpos
     T, L = [], []
     for run in a.runs:
-        rows = [json.loads(l) for l in open(Path(run) / "joints.jsonl")]
+        f = Path(run) / "joints.jsonl"
+        rows = [json.loads(l) for l in open(f)] if f.exists() else []
+        if len(rows) < 10:                                 # a run that stopped before moving
+            continue
         t = np.array([r["t"] for r in rows])
-        cmd = np.array([r["cmd"][:5] for r in rows])
+        # what the servos were really told: the runner logs `sent` when it differs from the plan (the sag feed-forward, the grasp trim); the lag is
+        # sent - measured (2026-12-03: fitting plan - measured with the feed-forward on counted the feed-forward itself as lag)
+        cmd = np.array([(r.get("sent") or r["cmd"])[:5] for r in rows])
         meas = np.array([r["meas"][:5] for r in rows])
         v = np.zeros_like(cmd)
         v[1:] = np.abs(np.diff(cmd, axis=0)) / np.maximum(np.diff(t)[:, None], 1e-3)

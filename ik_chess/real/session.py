@@ -57,7 +57,7 @@ class Session:
                                      comp=((lambda q: self.twin.sag.compensate(q, self.base_lim.lo, self.base_lim.hi, cfg.sag_mode)) if cfg.sag_compensation and len(cfg.sag_gain_rad_per_nm) == 5 and any(cfg.sag_gain_rad_per_nm) else None),
                                      hold_correction=np.deg2rad(cfg.hold_correction_deg), hold_load_margin=cfg.hold_load_margin_pct, hold_down_cap=cfg.hold_down_cap_mm / 1000.0,
                                      load_of=(lambda q5: cfg.load_pct_per_nm * self.twin.sag.gravity_torque(q5)),
-                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), grip_contact_max=(np.deg2rad(cfg.grip_contact_max_deg) if cfg.grip_contact_max_deg > 0 else None), grasp_trim=bool(cfg.grasp_trim), grip_stall_ticks=int(cfg.grip_stall_ticks), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
+                                     grip_squeeze=np.deg2rad(cfg.grip_squeeze_deg), grip_contact_max=(np.deg2rad(cfg.grip_contact_max_deg) if cfg.grip_contact_max_deg > 0 else None), grasp_trim=bool(cfg.grasp_trim), place_trim=bool(getattr(cfg, 'place_trim', False)), grip_stall_ticks=int(cfg.grip_stall_ticks), stall_guard_mm=cfg.stall_guard_mm, near_floor_mm=cfg.near_piece_floor_mm,
                                      expected_lag=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.expect_servo_lag else None),
                                      drift_warn_mm=cfg.drift_warn_mm, drift_warn_s=cfg.drift_warn_s,
                                      drift_model=((lambda: __import__("real.servo_model", fromlist=["LagPredictor"]).LagPredictor(self.twin.sag.gravity_torque, 0.02, tracking=__import__("real.servo_model", fromlist=["tracking_params"]).tracking_params(cfg.servo_model))) if cfg.drift_warn_mm > 0 else None),
@@ -343,6 +343,99 @@ class Session:
             time.sleep(seconds / n)
         time.sleep(0.3)
         self.event("open_jaw_here", from_deg=round(float(np.degrees(q[5])), 1), to_deg=deg)
+
+    def set_jaw_here(self, deg, seconds=1.0):
+        """Move the gripper to `deg` where the arm stands (the arm joints re-sent as measured), opening or closing. No-op in dry runs."""
+        if self.driver is None or self.mode == DRY:
+            return
+        q = np.asarray(self.q_now(), float)
+        goal = np.radians(deg)
+        n = max(2, int(seconds * 30))
+        for k in range(1, n + 1):
+            cmd = q.copy()
+            cmd[5] = q[5] + (goal - q[5]) * k / n
+            self.driver.send_q(cmd)
+            time.sleep(seconds / n)
+        time.sleep(0.3)
+        self.event("set_jaw_here", from_deg=round(float(np.degrees(q[5])), 1), to_deg=deg)
+
+    def to_scene(self, p):
+        """Real frame -> the twin's (board-tilted) scene frame: the inverse of Twin.from_scene."""
+        L = self.twin.L
+        if not L.scene_tilt:
+            return np.asarray(p, float)
+        R = np.asarray(L.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(L.tilt_center, float)
+        return C + R @ (np.asarray(p, float) - C)
+
+    def probe_surface(self, board, xy, z_hi, z_lo, start_mm=12.0, step_mm=1.0, below_mm=8.0, settle=0.45, first=True):
+        """Touch-off (2026-12-03): lower the closed jaw straight down at xy (m, real frame) until its tip meets the surface, expected between
+        z_lo and z_hi (m, real frame). From start_mm above z_hi, step_mm at a time, each step planned from the MEASURED pose: the command never
+        runs more than one step below where the arm stands, so the push on the surface stays small. Contact: two steps in a row the measured TCP
+        moves less than a third of a step. The sag feed-forward and the droop trim are off for the whole probe (the feed-forward over-compensates
+        by 6-8 mm at the board, so a step planned from the measured pose climbed). -> dict: z_tcp (m, real frame, the TCP when the tip met the
+        surface; None when nothing was met down to below_mm under z_lo), z_tip = z_tcp - TIP_BELOW_TCP, the steps."""
+        from .touch import TIP_BELOW_TCP
+        tw = self.twin
+        xy = np.asarray(xy, float)[:2]
+        res = {"xy_mm": [round(float(v) * 1000, 1) for v in xy], "z_hi_mm": round(z_hi * 1000, 2), "z_lo_mm": round(z_lo * 1000, 2), "steps": [], "z_tcp": None}
+        rp = self.replayer
+        comp, hold = (rp.comp, rp.hold_correction) if rp is not None else (None, 0.0)
+        if rp is not None:
+            rp.comp, rp.hold_correction = None, 0.0
+        try:
+            top = tw.L.top_at(xy)
+            z0 = z_hi + TIP_BELOW_TCP + start_mm / 1000.0
+            self.hover_squares(board, ["probe"], max(0.07, z0 - top + 0.02), xy={"probe": xy}, from_here=not first)   # a low hover (45 mm) found no path at b7 / the table; the jog below needs none
+            q = self.q_now()
+            tilt, yaw = tw.kin.tilt_yaw_deg(q[:5])
+            p = self.to_scene(np.r_[xy, z0])
+            self.execute(tw.plan_tcp_jog(q, p, tilt=tilt, yaw=yaw), lock=q[5])
+            if self.mode == DRY:
+                res["why"] = "dry run: the hover and the start of the descent are planned, nothing touched"
+                self.out(f"  probe ({res['xy_mm'][0]:.0f}, {res['xy_mm'][1]:.0f}) mm: {res['why']}")
+                return res
+            time.sleep(settle)
+            q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
+            z_prev = float(tw.tcp_of(q[:5])[2])
+            res["steps"].append({"k": 0, "z_meas_mm": round(z_prev * 1000, 2)})
+            slow = 0
+            z_floor = z_lo + TIP_BELOW_TCP - below_mm / 1000.0
+            k = 0
+            while True:
+                k += 1
+                self.estop.check()
+                pm = np.asarray(tw.tcp_of(q[:5]), float)
+                tgt = np.r_[xy, pm[2] - step_mm / 1000.0]
+                if tgt[2] < z_floor:
+                    res["why"] = f"no contact down to {z_floor * 1000:.1f} mm (TCP)"
+                    break
+                self.execute(tw.plan_tcp_jog(q, self.to_scene(tgt), tilt=tilt, yaw=yaw), lock=q[5])
+                time.sleep(settle)
+                q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
+                z = float(tw.tcp_of(q[:5])[2])
+                dz = z_prev - z
+                res["steps"].append({"k": k, "z_meas_mm": round(z * 1000, 2), "dz_mm": round(dz * 1000, 2), "load": [round(float(v), 1) for v in (self.driver.read_telemetry().get("load") or [])] if hasattr(self.driver, "read_telemetry") else None})
+                slow = slow + 1 if dz < step_mm / 3000.0 else 0
+                if slow >= 2:
+                    zs = [s_["z_meas_mm"] for s_ in res["steps"][-3:]]
+                    res["z_tcp"] = round(min(zs) / 1000.0, 5)
+                    res["z_tip"] = round(res["z_tcp"] - TIP_BELOW_TCP, 5)
+                    break
+                z_prev = z
+            if self.rec is not None and "wrist" in self.rig:
+                import cv2
+                cv2.imwrite(str(self.rec.dir / f"probe_{res['xy_mm'][0]:.0f}_{res['xy_mm'][1]:.0f}_wrist.jpg"), cv2.cvtColor(self.rig["wrist"].latest(), cv2.COLOR_RGB2BGR))
+            q = self.q_now()
+            self.execute(tw.plan_tcp_jog(q, self.to_scene(np.r_[xy, float(tw.tcp_of(q[:5])[2]) + 0.03]), tilt=tilt, yaw=yaw), lock=q[5])
+        finally:
+            if rp is not None:
+                rp.comp, rp.hold_correction = comp, hold
+        z_t = res["z_tcp"]
+        self.out(f"  probe ({res['xy_mm'][0]:.0f}, {res['xy_mm'][1]:.0f}) mm: " + (f"the tip met the surface at {(z_t - TIP_BELOW_TCP) * 1000:.1f} mm "
+                 f"(TCP {z_t * 1000:.1f}; expected {z_lo * 1000:.1f} .. {z_hi * 1000:.1f}) after {len(res['steps']) - 1} steps" if z_t is not None else res.get("why", "?")))
+        self.event("probe", **res)
+        return res
 
     def _preclose_look(self, qm, xy_plan, typ, white, plane_z, tag):
         """The pre-close hook of a table pick: at the bottom of the descent, the wrist camera measures the piece relative to where the plan put it
