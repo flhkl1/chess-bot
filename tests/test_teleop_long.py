@@ -202,3 +202,20 @@ def test_wrapper_refuses_a_follower_id_without_long(capsys):
         T.main(["--leader-port", "x", "--follower-id", "follower", "--dry-run"])
     assert "does not contain 'long'" in capsys.readouterr().err
     assert T.DEFAULT_FOLLOWER_ID == "so101_long_follower" and T.is_long_id(T.DEFAULT_FOLLOWER_ID)
+
+
+def test_slow_start_lifts_the_folded_follower_to_the_clipped_leader_pose_in_small_steps():
+    """--ramp-start-s: the long arm's ready pose is its folded rest on the spring post (lift -63 deg), below the -17 deg floor. The ramp takes it to the
+    leader's clipped command in small steps; afterwards the start check passes (no 46 deg jump on the first teleop frame)."""
+    m = T.LongFollowerMap(LEAD, FOL, {}, (-17.0, 75.0))
+    ld, fo = B.MockLeader(LEAD), B.MockFollower(FOL, present={"shoulder_pan": 0.0, "shoulder_lift": -60.0, "elbow_flex": 90.0, "wrist_flex": -90.0, "wrist_roll": 10.0, "gripper": 5.0})
+    ld.physical.update({"shoulder_lift": -100.0, "elbow_flex": 90.0, "wrist_flex": -90.0})            # the leader folded at rest too
+    before = T.start_check(ld, fo, m)["deviation_deg"]
+    assert abs(before["shoulder_lift"]) > T.START_TOL_DEG                                               # what refused the touch run
+    t = [0.0]
+    T.ramp_to_leader(ld, fo, m, 3.0, fps=30.0, echo=lambda s: None, clock=lambda: t[0], sleep=lambda dt: t.__setitem__(0, t[0] + max(dt, 1 / 30)))
+    lifts = [a["shoulder_lift.pos"] for a in fo.sent]
+    assert len(fo.sent) == 90 and max(abs(b - a) for a, b in zip(lifts, lifts[1:])) < 1.0               # ~0.5 deg per tick, never a jump
+    after = T.start_check(ld, fo, m)["deviation_deg"]
+    assert all(abs(v) < 1.0 for v in after.values())
+    assert fo.physical["shoulder_lift"] == pytest.approx(-17.0, abs=0.2)                                # held at the floor, not lowered to the leader's -100

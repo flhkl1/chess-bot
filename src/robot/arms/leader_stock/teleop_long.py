@@ -138,6 +138,25 @@ def start_check(leader, follower, mapper: LongFollowerMap):
     return dict(deviation_deg=dev, suggested_trim=dict(dev))
 
 
+def ramp_to_leader(leader, follower, mapper: LongFollowerMap, seconds, fps=30.0, echo=print, clock=time.perf_counter, sleep=time.sleep):
+    """Opt-in slow start (--ramp-start-s): move the follower from wherever it is to the leader's current (offset, clipped) command, linearly over
+    `seconds`, the target re-read every tick (hold the leader still). For a ready pose outside the clip range: the long arm's folded rest sits on the
+    spring post at lift -63 deg, below the -17 deg floor, so the first command would otherwise be a 46 deg jump (refused by the start check).
+    Ends where the start check passes. Ctrl-C stops it; the follower then holds where it is. Returns the last command sent."""
+    obs = follower.get_observation()
+    start = {f"{m}.pos": float(obs[f"{m}.pos"]) for m in MOTORS}
+    n = max(1, int(round(seconds * fps)))
+    echo(f"slow start: the follower moves to the leader's pose over {seconds:g} s; hold the leader still (Ctrl-C stops, the arm holds where it is)")
+    cmd, t0 = None, clock()
+    for k in range(1, n + 1):
+        target, _ = mapper.map(leader.get_action(), clock() - t0)
+        cmd = {key: start[key] + (k / n) * (target[key] - start[key]) for key in target}
+        follower.send_action(cmd)
+        sleep(max(0.0, t0 + k / fps - clock()))
+    echo("slow start done: teleop follows the leader now")
+    return cmd
+
+
 def run(leader, follower, mapper: LongFollowerMap, fps=30.0, seconds=None, log: ClipLog | None = None, dry_run=True, echo=print, clock=time.perf_counter, sleep=time.sleep):
     """The teleop loop. `leader.get_action()` -> mapper -> `follower.send_action()` (skipped in dry-run). leader/follower are duck-typed so a mocked bus can stand in.
     Live mode first checks that the follower is within START_TOL_DEG of the first command and raises otherwise (move the leader to match, or the follower would jump)."""
@@ -206,6 +225,7 @@ def add_common_args(ap):
     ap.add_argument("--check-only", action="store_true", help="live connection, READ-ONLY: print follower - command per joint (arms hand-posed in the same pose) and the suggested --trim, send nothing")
     ap.add_argument("--fps", type=float, default=30.0)
     ap.add_argument("--max-relative-target", type=float, default=8.0, help="LeRobot per-tick cap on the follower's goal step (deg); live mode only")
+    ap.add_argument("--ramp-start-s", type=float, default=0.0, help="live mode: first move the follower slowly (this many s) from where it is to the leader's pose, e.g. from the long arm's folded rest below the lift floor; 0 = off (refuse when far)")
     ap.add_argument("--trim", action="append", default=[], metavar="JOINT=DEG", help="manual trim added to the offset, e.g. shoulder_lift=-0.5 (from the READY-pose check)")
     ap.add_argument("--lift-limits", type=float, nargs=2, default=list(LIFT_MODEL_LIMITS_DEG), metavar=("MIN", "MAX"))
     ap.add_argument("--clip-log", default="teleop_long_clips.jsonl")
@@ -331,6 +351,8 @@ def main(argv=None):
         return
     log = ClipLog(Path(a.clip_log))
     try:
+        if not a.dry_run and a.ramp_start_s > 0:
+            ramp_to_leader(leader, follower, mapper, a.ramp_start_s, a.fps)
         res = run(leader, follower, mapper, a.fps, a.seconds, log, dry_run=a.dry_run)
     except KeyboardInterrupt:
         res = dict(frames_clipped_per_joint=log.summary()["frames_clipped_per_joint"])

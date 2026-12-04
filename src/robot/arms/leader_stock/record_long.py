@@ -170,6 +170,8 @@ def main(argv=None):
 
         make_frame = lerobot_make_frame(dataset)
         header = dict(follower_id=a.follower_id, leader_id=a.leader_id, note="action = the corrected command sent to the long follower (teleop_long offset + clips), not the raw leader reading")
+        if a.ramp_start_s > 0:
+            T.ramp_to_leader(leader, follower, mapper, a.ramp_start_s, a.fps)
         run_session(leader, follower, mapper, dataset, make_frame, a.task, a.num_episodes, a.fps, a.episode_time_s, a.reset_time_s, log, root, header)
     finally:
         try:
