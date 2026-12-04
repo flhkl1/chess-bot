@@ -101,6 +101,8 @@ ik_chess/tests/test_surface.py                  # 10
 ik_chess/tests/test_surface_followups.py        # 12
 tests/test_reader2_colour_randomise.py   # 3
 tests/test_ci_lists_no_duplicates.py            # 1
+tests/test_ci_budgets_dir.py                    # 3   (#418: one budget file per test, union merges for the lists)
+tests/test_no_stray_mujoco_log.py               # 1   (no tracked MUJOCO_LOG.TXT, ignored at the root)
 tests/test_reader2_view_warnings.py   # 5
 ik_chess/tests/test_perception_warnings.py   # 3
 src/pieces/percep_data/test_percep_data_tools.py   # 2

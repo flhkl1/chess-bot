@@ -39,6 +39,10 @@
   "mem": "1.1G",
   "est": "2m"
  },
+ "ik_chess/real/tests/test_pad_friction_yaws.py": {
+  "mem": "1.5G",
+  "est": "25m"
+ },
  "ik_chess/real/tests/test_pad_friction_hold.py": {
   "mem": "1.1G",
   "est": "4m"
@@ -127,13 +131,25 @@
   "mem": "1.4G",
   "est": "2m"
  },
- "ik_chess/tests/test_carry_default.py": {
+ "ik_chess/tests/test_planner_determinism.py": {
   "mem": "3G",
-  "est": "20m"
+  "est": "15m"
+ },
+ "ik_chess/tests/test_plan_descent_budget.py": {
+  "mem": "2G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_recover_retreat.py": {
+  "mem": "3G",
+  "est": "10m"
  },
  "ik_chess/real/tests/test_twin_end_state.py": {
   "mem": "2G",
   "est": "10m"
+ },
+ "ik_chess/real/tests/test_place_retry.py": {
+  "mem": "1G",
+  "est": "1m"
  },
  "ik_chess/tests/test_belief.py": {
   "mem": "1G",
@@ -172,7 +188,7 @@
   "est": "2m"
  },
  "ik_chess/tests/test_determinism.py": {
-  "mem": "307M",
+  "mem": "1300M",
   "est": "31m"
  },
  "ik_chess/tests/test_distal_mass.py": {
@@ -603,53 +619,13 @@
   "mem": "500M",
   "est": "2m"
  },
+ "tests/test_viewer3d_export.py": {
+  "mem": "420M",
+  "est": "3m"
+ },
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
- },
- "ik_chess/tests/test_rest_pose.py": {
-  "mem": "2.5G",
-  "est": "15m"
- },
- "ik_chess/tests/test_park_everywhere.py": {
-  "mem": "2.5G",
-  "est": "20m"
- },
- "ik_chess/tests/test_low_carry_relative_gate_sim.py": {
-  "mem": "3.3G",
-  "est": "60m"
- },
- "ik_chess/tests/test_low_carry_never_closer.py": {
-  "mem": "512M",
-  "est": "2m"
- },
- "ik_chess/tests/test_scorecard_relative_gate.py": {
-  "mem": "512M",
-  "est": "2m"
- },
- "ik_chess/tests/test_recover_retreat.py": {
-  "mem": "3G",
-  "est": "10m"
- },
- "ik_chess/tests/test_lift_soft_limit.py": {
-  "mem": "2G",
-  "est": "10m"
- },
- "ik_chess/real/tests/test_pad_friction_yaws.py": {
-  "mem": "1.5G",
-  "est": "25m"
- },
- "ik_chess/tests/test_planner_determinism.py": {
-  "mem": "3G",
-  "est": "15m"
- },
- "ik_chess/tests/test_plan_descent_budget.py": {
-  "mem": "2G",
-  "est": "10m"
- },
- "ik_chess/real/tests/test_place_retry.py": {
-  "mem": "1G",
-  "est": "1m"
  },
  "ik_chess/tests/test_surface_scene.py": {
   "mem": "1200M",
@@ -667,9 +643,21 @@
   "mem": "2300M",
   "est": "25m"
  },
+ "ik_chess/tests/test_rest_pose.py": {
+  "mem": "2.5G",
+  "est": "15m"
+ },
+ "ik_chess/tests/test_perceived.py": {
+  "mem": "1.2G",
+  "est": "2m"
+ },
  "ik_chess/real/tests/test_twin_plan_independent.py": {
   "mem": "1400M",
   "est": "16m"
+ },
+ "ik_chess/tests/test_park_everywhere.py": {
+  "mem": "2.5G",
+  "est": "20m"
  },
  "ik_chess/tests/test_surface.py": {
   "mem": "300M",
@@ -678,6 +666,10 @@
  "ik_chess/tests/test_surface_followups.py": {
   "mem": "300M",
   "est": "1m"
+ },
+ "ik_chess/tests/test_lift_soft_limit.py": {
+  "mem": "1400M",
+  "est": "16m"
  },
  "ik_chess/tests/test_retreat_keeps_released_piece.py": {
   "mem": "1.2G",
@@ -691,14 +683,6 @@
   "mem": "3G",
   "est": "15m"
  },
- "ik_chess/tests/test_scorecard_press_gate.py": {
-  "mem": "3G",
-  "est": "10m"
- },
- "ik_chess/tests/test_perceived.py": {
-  "mem": "1.2G",
-  "est": "2m"
- },
  "ik_chess/tests/test_replan_under_tight_budget.py": {
   "mem": "3G",
   "est": "20m"
@@ -710,11 +694,6 @@
  "ik_chess/tests/test_player_never_restores.py": {
   "mem": "2G",
   "est": "10m"
- },
- "ik_chess/tests/test_low_carry_torque_fallback.py": {
-  "mem": "2G",
-  "est": "10m"
-
  },
  "ik_chess/tests/test_long_probe.py": {
   "mem": "1550M",
@@ -747,5 +726,33 @@
  "ik_chess/tests/test_waypoint_count_roundoff.py": {
   "mem": "500M",
   "est": "1m"
+ },
+ "tests/test_no_stray_mujoco_log.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_carry_default.py": {
+  "mem": "3G",
+  "est": "20m"
+ },
+ "ik_chess/tests/test_low_carry_relative_gate_sim.py": {
+  "mem": "3.3G",
+  "est": "60m"
+ },
+ "ik_chess/tests/test_low_carry_never_closer.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_relative_gate.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_press_gate.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_low_carry_torque_fallback.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }
