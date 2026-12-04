@@ -172,6 +172,8 @@ class Session:
 
     def go_ready(self, board=None):
         """Parked (HOME_Q) -> the planner's ready pose, as a checked joint path. No-op if already off the home pose."""
+        if np.abs(self.q_now()[:5] - self.ready[:5]).max() <= 0.2:
+            return           # already at the ready pose: snap_home would drive it all the way back to park first (2026-12-03, long arm parked sideways: a 167 deg round trip before every hover)
         self.snap_home(board)
         q = self.q_now()
         lock = q[5] if self.mode == HOVER else None
