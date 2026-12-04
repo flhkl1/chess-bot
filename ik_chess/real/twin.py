@@ -735,7 +735,9 @@ def _plan_from_table_impl(self, board, letter, xy, to_sq, q_start, table=(), off
     self.player.rk = 0
     # a table position is known to ~3 mm (fixed cameras + one wrist look), a refined square to ~1-2: the fixed pad stands further off and the jaw opens
     # wider so the descent clears the crown (run 215327: the open jaw stopped on the queen's crown, closed there and she slipped out)
-    saved = (self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first)
+    saved = (self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first, self.mo.roll_window)
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    self.mo.roll_window = np.radians(rw) if rw > 0 else None
     self.mo.grip_margin = max(self.mo.grip_margin, float(getattr(self.cfg, "table_grip_margin_m", 0.0)))
     self.mo.open_extra = max(self.mo.open_extra, float(getattr(self.cfg, "table_open_extra_m", 0.0)))
     # the long arm's camera chain is good to ~5-9 mm between poses (successive wrist looks at the bishop moved 6-9 mm): no fixed-pad slide (it needs
@@ -743,7 +745,7 @@ def _plan_from_table_impl(self, board, letter, xy, to_sq, q_start, table=(), off
     self.mo.fixed_pad_first = not bool(getattr(self.cfg, "table_push_grasp", False))
     try:
         self.mo.pick(name, np.asarray(xy, float))
-        self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first = saved          # the place and everything after it: the normal jaw
+        self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first = saved[:3]          # the place and everything after it: the normal jaw (the roll window stays)
         self.mo.place(self.L.square_xy(to_sq), where=("sq", to_sq))
         self.mo.flush()
     except Fail as ex:
@@ -751,16 +753,35 @@ def _plan_from_table_impl(self, board, letter, xy, to_sq, q_start, table=(), off
     except Exception as ex:
         return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
     finally:
-        self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first = saved
+        self.mo.grip_margin, self.mo.open_extra, self.mo.fixed_pad_first, self.mo.roll_window = saved
     return self._finish(label, t0, True, "")
 
 
 Twin._plan_from_table_impl = _plan_from_table_impl
 
 
+def _roll_range_deg(plan):
+    t = np.asarray(plan.traj, float)
+    return float(np.degrees(t[:, 4].max() - t[:, 4].min())) if len(t) else 0.0
+
+
 def _plan_from_table_scoped(self, *a, **k):
+    """A table plan whose wrist roll would swing past cfg.max_roll_range_deg (the wrist camera's short cable: the safety layer refuses it) is
+    planned again with every candidate jaw heading turned 180 deg (a push grasp works from either side); the smaller swing wins."""
     with self._own_jaw_mu():
-        return self._plan_from_table_impl(*a, **k)
+        plan = self._plan_from_table_impl(*a, **k)
+        lim = float(getattr(self.cfg, "max_roll_range_deg", 0.0) or 0.0)
+        if plan.ok and lim > 0 and _roll_range_deg(plan) > lim:
+            y0 = self.mo.yaw_offset
+            try:
+                self.mo.yaw_offset = y0 + np.pi
+                alt = self._plan_from_table_impl(*a, **k)
+            finally:
+                self.mo.yaw_offset = y0
+            if alt.ok and _roll_range_deg(alt) < _roll_range_deg(plan):
+                alt.why = (alt.why or "") + f" [roll swing {_roll_range_deg(plan):.0f} -> {_roll_range_deg(alt):.0f} deg with the headings turned 180]"
+                return alt
+        return plan
 
 
 Twin.plan_from_table = _plan_from_table_scoped

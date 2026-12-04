@@ -115,5 +115,6 @@
  "table_open_extra_m": 0.026,
  "table_push_grasp": true,
  "grip_stall_ticks": 8,
- "preclose_look": true
+ "preclose_look": true,
+ "table_roll_window_deg": 95.0
 }

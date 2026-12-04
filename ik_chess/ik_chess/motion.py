@@ -383,6 +383,7 @@ class Motion:
         self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
         self.grip_margin = GRIP_MARGIN                  # fixed pad stand-off before the slide; a pick whose position is less certain (the real arm's table picks) widens it
         self.fixed_pad_first = True                     # slide the fixed pad onto the piece before closing; off: the moving jaw pushes the piece onto the pad (tolerant of a few mm)
+        self.roll_window = None                         # rad: candidate jaw headings whose wrist roll would leave +-this around 0 are dropped (a cable on the gripper); None = all
         self.yaw_offset = 0.0                           # rad; retry variants rotate the candidate grasp headings
         self.tilt_used = []
         self.w, self.k = w, k
@@ -607,7 +608,18 @@ class Motion:
             y0 = self.pan_for(xy) + q[4] + const
         yaws = np.asarray(yaws, float)
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
-        return yaws[np.argsort(d)]
+        order = yaws[np.argsort(d)]
+        w = getattr(self, "roll_window", None)
+        if w is not None and xy is not None:
+            # keep only headings whose roll stays within +-w of zero (the real long arm's wrist camera cable: a plan swinging the roll 204-309 deg
+            # through a cluster of table pieces was refused, 2026-12-03), nearest roll first. Measured on this model (twin kin, 15 poses): heading =
+            # roll - pan + c, the pan with a MINUS sign (the ordering above assumes plus, so its 'least roll travel' order is off: #422)
+            c = h_now - q[4] + q[0]
+            r = (yaws + self.pan_for(xy) - c + np.pi) % (2 * np.pi) - np.pi
+            ok = np.abs(r) <= w
+            if ok.any():
+                return yaws[ok][np.argsort(np.abs(r[ok] - q[4]))]
+        return order
 
     def with_g(self, qs, g):
         return [np.append(q, g) for q in qs]

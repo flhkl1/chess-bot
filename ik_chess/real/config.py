@@ -97,6 +97,7 @@ class Config:
     table_push_grasp: bool = False         # table picks: no fixed-pad slide; the moving jaw pushes the piece onto the fixed pad (tolerates errors up to the stand-off / the opening)
     preclose_look: bool = False            # table picks: at the bottom of the descent the wrist camera measures the piece and the grasp trim moves the jaws onto it (Session._preclose_look)
     preclose_max_mm: float = 15.0          # a pre-close correction larger than this is not trusted (the look saw something else)
+    table_roll_window_deg: float = 0.0     # table picks: only jaw headings whose wrist roll stays within +-this of 0 (the wrist camera cable; 0 = any)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
     home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
