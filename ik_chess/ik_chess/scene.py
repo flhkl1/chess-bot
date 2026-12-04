@@ -22,6 +22,9 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# MuJoCo's arena + stack. The automatic size overflowed with 398 contacts at jaw mu 0.15 (mj_stackAlloc, nefc 1878; #432, #369); 128 MiB is 2.3x the largest peak measured with the stiff pads
+# (54 MB arena, 501 contacts, dibs 7976/7978). Memory is only touched when used. Same constant and override as #368.
+ARENA_BYTES = 128 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
@@ -289,6 +292,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
+    _mem = os.environ.get("IK_MJ_MEMORY", "")
+    spec.memory = (-1 if _mem == "auto" else int(float(_mem))) if _mem else ARENA_BYTES      # MuJoCo arena + stack; IK_MJ_MEMORY overrides ("auto" = MuJoCo's own estimate; diagnostic). Does not change the physics
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)

@@ -726,5 +726,9 @@
  "tests/test_no_stray_mujoco_log.py": {
   "mem": "500M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_sim_overflow.py": {
+  "mem": "1500M",
+  "est": "3m"
  }
 }
