@@ -1433,20 +1433,20 @@ class Motion:
                 r_ = self.kin.solve(p_dst_tcp, yaw_j, tilt, np.asarray(q_now, float)[:5], iters=60)
                 q5g = r_[0] if (r_[1] < 6e-4 and r_[2] < 2.0 and abs(r_[3]) < 0.07) else None
             if q5g is not None:
-                c0 = yaw_now - q_now[0] - q_now[4]
-                roll_ramp = (q_now[4], q5g[4], c0, yaw_j - q5g[0] - q5g[4], q_now[0] - self.pan_for(p_now), q5g[0] - self.pan_for(p_dst_tcp))
+                roll_ramp = (np.asarray(q_now, float)[:5], q5g)
         for kind_, zr, arc in arcs:
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
-            yas = [[yaw_now + dd * f for f in fr] for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)]    # short way, then the long way
-            if roll_ramp is not None:          # #422: first a heading list that ramps the ROLL (not the heading) from now to the goal, so the roll cannot dip to a stop while the pan swings
-                r0, r1, c0, c1, d0, d1 = roll_ramp
-                yas.insert(0, [self.pan_for(arc[i][:2]) + d0 + (d1 - d0) * f + r0 + (r1 - r0) * f + c0 + (c1 - c0) * f for i, f in enumerate(fr)])
-            for ya in yas:
-                qs = self.ik_path(list(arc), ya, ta, q_now, adapt=True)
+            yas = [([yaw_now + dd * f for f in fr], ta) for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)]    # short way, then the long way
+            if roll_ramp is not None:          # #422: first the heading and tilt of a JOINT-space ramp from the current joints to the goal joints, so the roll goes straight to its goal instead of dipping to a stop while the pan swings
+                qa, qb = roll_ramp
+                ty = [self.kin.tilt_yaw_deg(qa + (qb - qa) * f) for f in fr]
+                yas.insert(0, (list(np.unwrap([y for _, y in ty])), [t for t, _ in ty]))
+            for ya, ta_ in yas:
+                qs = self.ik_path(list(arc), ya, ta_, q_now, adapt=True)
                 if qs is not None:
                     break
             if qs is None:
