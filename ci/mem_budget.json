@@ -619,6 +619,10 @@
   "mem": "500M",
   "est": "2m"
  },
+ "tests/test_viewer3d_export.py": {
+  "mem": "420M",
+  "est": "3m"
+ },
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
@@ -651,6 +655,10 @@
   "mem": "2.5G",
   "est": "15m"
  },
+ "ik_chess/tests/test_perceived.py": {
+  "mem": "1.2G",
+  "est": "2m"
+ },
  "ik_chess/real/tests/test_twin_plan_independent.py": {
   "mem": "1400M",
   "est": "16m"
@@ -682,5 +690,53 @@
  "ik_chess/tests/test_player_placement_retry.py": {
   "mem": "3G",
   "est": "15m"
+ },
+ "ik_chess/tests/test_replan_under_tight_budget.py": {
+  "mem": "3G",
+  "est": "20m"
+ },
+ "tests/test_collect_all_tiers.py": {
+  "mem": "1100M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_player_never_restores.py": {
+  "mem": "2G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_long_probe.py": {
+  "mem": "1550M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_spring_law.py": {
+  "mem": "1400M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_knight_carry_arm_margin.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_knight_tilt_margin_bites.py": {
+  "mem": "1G",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_servo_env.py": {
+  "mem": "700M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_soft_servo_gate.py": {
+  "mem": "950M",
+  "est": "20m"
+ },
+ "ik_chess/tests/test_after_session.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_waypoint_count_roundoff.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
+ "tests/test_no_stray_mujoco_log.py": {
+  "mem": "500M",
+  "est": "2m"
  }
 }

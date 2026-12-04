@@ -62,6 +62,7 @@ ik_chess/tests/test_rail_carry_hop.py slow
 ik_chess/tests/test_scorecard_belief.py slow
 ik_chess/tests/test_reach_bwood.py slow
 ik_chess/tests/test_simul_graveyard.py slow
+tests/test_viewer3d_export.py slow
 ik_chess/tests/test_planner_determinism.py slow
 ik_chess/tests/test_surface_scene.py slow
 ik_chess/tests/test_surface_planner.py slow
@@ -83,3 +84,8 @@ ik_chess/tests/test_determinism.py slow
 ik_chess/tests/test_lift_soft_limit.py slow
 ik_chess/tests/test_player_placement_retry.py slow
 ik_chess/tests/test_retreat_keeps_released_piece.py slow
+ik_chess/tests/test_replan_under_tight_budget.py slow
+ik_chess/tests/test_player_never_restores.py slow
+ik_chess/tests/test_knight_carry_arm_margin.py slow
+ik_chess/tests/test_servo_env.py slow
+ik_chess/tests/test_soft_servo_gate.py slow

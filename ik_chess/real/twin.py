@@ -262,6 +262,7 @@ class Twin:
         self.mo = RecSkills(self.w, 0, speed=1.0, grasp_heights=(self._gh_override if (self._gh_override or self.cfg.setup.get("grasp_height") == "table" or self.grasp_report) else "auto"))      # no profile chooser result and no table request: the core chooser's own "auto" (real-size sets); an empty dict would silently mean the table
         self.mo.grasp_frac = {t: float(f) for t, f in ((cfg.setup or {}).get("grasp_h_frac") or {}).items()}
         self.mo.rec, self.mo.ckpts = self.rec, []
+        self.mo.single_attempt = True          # #336 (a): a miss ends the offline plan; a retry re-slid onto the pawn the first close had pushed (stale camera position) and moved it 16-19 mm. The real Session re-looks and re-plans after an abort.
         self.rec_clr: list = [np.nan]
         self.rec_clr_pred: list = [np.nan]
         self.rec_kind: list = ["move"]
@@ -438,6 +439,10 @@ class Twin:
         for sq, name in self.player.sq2name.items():
             if sq in self._offsets:
                 self.w.put(name, self._offsets[sq], 0.0)
+        # the planner aims at, and chooses its grasp heading for, where the cameras measured each piece (Player.estimate reads w.perceived), not at the square centre: a heading picked for the
+        # centre cannot be changed after the hover (the bridge to another heading is over 0.6 rad), and one whose fixed-pad slide meets a neighbour for the measured position left the pad ~6 mm
+        # off the piece (e7e5, pawn 2 mm toward f7). Margin 0: these are the best estimates (the real runner's contact guard and clearance use them as they are).
+        self.w.perceived = {self.player.sq2name[sq]: (float(xy[0]), float(xy[1]), 0.0) for sq, xy in self._offsets.items() if sq in self.player.sq2name} or None
         import mujoco
         mujoco.mj_forward(self.w.m, self.w.d)
         self.srv.set_pose(q_start)
@@ -645,6 +650,64 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
 
 
 Twin.plan_move = _plan_move_scoped
+
+
+def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
+    """cb-rix3, #336 (b): plan a j'adoube of the piece on `sq` -- grasp it at its measured position (offsets[sq]), set it down on the exact square centre -- on the twin. The caller announces it
+    (FIDE 4.2.1: only the player on the move, before the clock press) and executes it inside the robot's own move, then plans the move with that square's offset dropped."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    self._offsets = dict(offsets or {})
+    self._begin(q_start, board)
+    name = self.player.sq2name.get(sq)
+    if name is None:
+        return self._finish(f"re-centre {sq}", t0, False, f"no piece on {sq}")
+    self.player.rk = 0
+    c = self.L.square_xy(sq)
+    xy = np.asarray(self._offsets.get(sq, c), float)
+    d = (xy - c) * 1000.0
+    e = dict(dx_mm=float(d[0]), dy_mm=float(d[1]), magnitude_mm=float(np.hypot(*d)), sigma_mm=0.0, conf=1.0, letter=self.player.w.typ[name], found=True)
+    try:
+        ok = self.player._recentre_one(name, sq, e)
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(f"re-centre {sq}", t0, False, str(ex))
+    except Exception as ex:
+        return self._finish(f"re-centre {sq}", t0, False, f"{type(ex).__name__}: {ex}")
+    rec = (self.player.adjust_log or [{}])[-1]
+    return self._finish(f"re-centre {sq}", t0, bool(ok), "" if ok else str(rec.get("failed") or rec.get("note") or "re-centre failed"))
+
+
+def plan_adjust_first(self, board, mv, q_start, offsets):
+    """cb-rix3, #336 (b): the move cannot be planned safely as it stands; find ONE announced j'adoube (on the robot's own move, before the clock press, FIDE 4.2.1) after which it can. Candidates: the
+    mover and the pieces on the squares next to its source that the cameras measured off centre, the largest offset first. Returns (adjust Plan, move Plan, square) for the first candidate whose
+    re-centre plans AND after which the move plans (that square's offset dropped), else (None, last move plan or None, None): the caller then refuses, before any contact."""
+    offsets = dict(offsets or {})
+    f = mv.from_square
+    near = [sq for sq in offsets if abs(chess.square_file(chess.parse_square(sq)) - chess.square_file(f)) <= 1 and abs(chess.square_rank(chess.parse_square(sq)) - chess.square_rank(f)) <= 1]
+    near.sort(key=lambda sq: -float(np.linalg.norm(np.asarray(offsets[sq], float) - self.L.square_xy(sq))))
+    last = None
+    for sq in near:
+        adj = self.plan_recentre(board, sq, q_start, offsets)
+        if not adj.ok:
+            continue
+        rest = {k: v for k, v in offsets.items() if k != sq}
+        last = self.plan_move(board, mv, adj.traj[-1], rest)
+        if last.ok:
+            return adj, last, sq
+    return None, last, None
+
+
+Twin.plan_adjust_first = plan_adjust_first
+Twin._plan_recentre_impl = _plan_recentre_impl
+
+
+def _plan_recentre_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_recentre_impl(*a, **k)
+
+
+Twin.plan_recentre = _plan_recentre_scoped
 
 
 def _plan_hover_scoped(self, *a, **k):
