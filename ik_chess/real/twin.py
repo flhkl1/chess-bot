@@ -733,14 +733,22 @@ def _plan_from_table_impl(self, board, letter, xy, to_sq, q_start, table=(), off
     import mujoco
     mujoco.mj_forward(self.w.m, self.w.d)
     self.player.rk = 0
+    # a table position is known to ~3 mm (fixed cameras + one wrist look), a refined square to ~1-2: the fixed pad stands further off and the jaw opens
+    # wider so the descent clears the crown (run 215327: the open jaw stopped on the queen's crown, closed there and she slipped out)
+    saved = (self.mo.grip_margin, self.mo.open_extra)
+    self.mo.grip_margin = max(self.mo.grip_margin, float(getattr(self.cfg, "table_grip_margin_m", 0.0)))
+    self.mo.open_extra = max(self.mo.open_extra, float(getattr(self.cfg, "table_open_extra_m", 0.0)))
     try:
         self.mo.pick(name, np.asarray(xy, float))
+        self.mo.grip_margin, self.mo.open_extra = saved          # the place and everything after it: the normal jaw
         self.mo.place(self.L.square_xy(to_sq), where=("sq", to_sq))
         self.mo.flush()
     except Fail as ex:
         return self._finish(label, t0, False, f"{ex.phase}: {ex.why}")
     except Exception as ex:
         return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
+    finally:
+        self.mo.grip_margin, self.mo.open_extra = saved
     return self._finish(label, t0, True, "")
 
 

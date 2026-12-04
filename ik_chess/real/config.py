@@ -87,6 +87,8 @@ class Config:
     adopt_rest_deg: float = 8.0            # a resting arm this close to home_q_deg parks where it is for the run (no snap into the stops)
     wrist_look_height_m: float = 0.092     # TCP height of the hover the wrist camera looks at a piece from (relocate)
     table_group_m: float = 0.15            # table pieces within this of a wrist-looked piece take its correction (Session.place_from_table)
+    table_grip_margin_m: float = 0.005     # table picks: fixed pad stand-off before the slide (the planner's default 2.8 mm assumes a wrist-refined square)
+    table_open_extra_m: float = 0.015      # table picks: jaw opening beyond the piece (default 9 mm): grasp tolerance (open - 2 margin) / 2 = 2.5 mm
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
     home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.

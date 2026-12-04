@@ -234,6 +234,8 @@ class Session:
                     cv2.imwrite(str(self.rec.dir / f"wrist_piece_{sq}_{len(info['looks'])}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
                 look = {k: v for k, v in li.items() if isinstance(v, (int, float, str, bool))}
                 look["accepted"] = new is not None
+                if new is not None:
+                    look["xy"] = [float(v) for v in np.asarray(new, float)[:2]]
                 info["looks"].append(look)
                 if new is None:
                     break
@@ -334,8 +336,11 @@ class Session:
         rest = None
         if wrist and self.mode == FULL and self.rig.get("wrist") is not None and self.mount is not None:
             xy0 = np.asarray(xy, float)
-            xy, info = self.hover_piece(board, "table", xy0, typ, height=self.cfg.wrist_look_height_m, plane_z=self.table_z(xy0))
+            xy, info = self.hover_piece(board, "table", xy0, typ, height=self.cfg.wrist_look_height_m, plane_z=self.table_z(xy0), max_looks=3)
             xy = np.asarray(xy, float)
+            acc = [np.asarray(lk["xy"], float) for lk in info["looks"] if lk.get("xy") is not None]
+            if len(acc) >= 2:                                  # successive looks scatter ~2.5 mm (run 215327): the mean of the last two
+                xy = np.mean(acc[-2:], axis=0)
             for lk in info["looks"]:
                 self.out(f"  wrist look: {'moved %.1f mm' % lk['moved_mm'] if 'moved_mm' in lk else lk.get('why', 'not accepted')}")
             shift = xy - xy0
