@@ -16,6 +16,7 @@ class Config:
     arm: str = "extended"                  # MJCF variant of the twin: stock | extended
     robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
     max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
+    servo_gains: dict = None               # {joint: [P, D]} written at every connect, read back (driver._apply_gains); None: LeRobot's 16 / 32. Long arm: P 32 / D 64 on lift + elbow (12-03 run 200940: at P 16 the 6 deg goal cap gives ~32 % torque, the elbow needs ~37 % to hold the forearm out; a limp connect writes 16 / 32 back, 2026-12-04 power cut)
     gripper_map: str = "raw"               # joint_bridge: "raw" ticks, or "percent" (closed->closed) if the jaw was homed elsewhere
     gripper_offset_deg: float = 0.0        # model jaw angle = real reading - this (a real gripper that reads more open than the model at the same width)
     # --- cameras (index or path); the diagonal camera is optional ---

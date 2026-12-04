@@ -85,52 +85,8 @@ class Session:
 
     # ---- plumbing --------------------------------------------------------------------------------
     def add_view(self, name, cam_model, board_model):
-        """Another fixed camera for the move check (verify): its square footprints and its model (for the parked arm's shadow, hidden_squares)."""
+        """Another fixed camera for the move check (verify): its square footprints."""
         self.views[name], self.cam_models[name] = P.SquareView(cam_model, board_model), cam_model
-
-    def hidden_squares(self, name, shape):
-        """Square indices the parked arm (the planner's HOME_Q, where every move ends) covers in fixed camera `name`: the arm geoms' vertices
-        projected, a convex hull per geom; hidden = more than 40 % of the square's footprint under the arm (2026-12-04: parked forward, the long
-        arm hides most of the black half from the overhead camera). Cached per camera."""
-        cache = self.__dict__.setdefault("_hidden", {})
-        if name in cache:
-            return cache[name]
-        import cv2
-        import mujoco
-        from ik_chess.imaging import _arm_geom_mask
-        cam, view, w = self.cam_models.get(name), self.views.get(name), self.twin.w
-        if cam is None or view is None:
-            return set()
-        m = w.m
-        d = mujoco.MjData(m)
-        d.qpos[:] = w.d.qpos
-        for a, v in zip(w.meta["robots"][0]["qadr"], np.asarray(self.home, float)):
-            d.qpos[a] = v
-        mujoco.mj_kinematics(m, d)
-        L = self.twin.L
-        Rt = np.asarray(L.scene_tilt, float).reshape(3, 3) if L.scene_tilt else np.eye(3)
-        C = np.asarray(L.tilt_center, float) if L.scene_tilt else np.zeros(3)
-        arm = np.zeros(shape[:2], np.uint8)
-        for g in np.nonzero(_arm_geom_mask(m, w.meta["robots"]))[0]:
-            if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH:
-                k = m.geom_dataid[g]
-                v = m.mesh_vert[m.mesh_vertadr[k]: m.mesh_vertadr[k] + m.mesh_vertnum[k]]
-            else:                                              # a primitive: the cube around its bounding sphere (errs towards hidden)
-                r = float(m.geom_rbound[g])
-                v = np.array([[x, y, z] for x in (-r, r) for y in (-r, r) for z in (-r, r)])
-            p = d.geom_xpos[g] + v @ d.geom_xmat[g].reshape(3, 3).T
-            p = C + (p - C) @ Rt                               # scene (board-tilted) frame -> real frame (Twin.from_scene)
-            uv = cam.project(p * 1000.0, distort=True)
-            if np.isfinite(uv).all():
-                cv2.fillConvexPoly(arm, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
-        hid = set()
-        for i, n in enumerate(P.SQ_NAMES):
-            fm = view.mask(n, shape)
-            if fm.any() and (arm.astype(bool) & fm).sum() > 0.4 * fm.sum():
-                hid.add(i)
-        cache[name] = hid
-        self.event("hidden_squares", camera=name, squares=[P.SQ_NAMES[i] for i in sorted(hid)])
-        return hid
 
     def _lift_hooks(self, recorder, cfg):
         """The log-only after-lift wrist check (lift_check.py): one hook, only with a wrist camera and the config switch on. Never raises."""
@@ -382,9 +338,13 @@ class Session:
             self.hover_squares(board, sqs)
             self.go_home(board)
             return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
-        # the frames the move is checked against: taken while the arm is still parked where the move will end it (2026-12-04: taken after the
-        # trip to the ready pose, the arm itself was the biggest change in the picture)
-        before = {c: self._frame(c) for c in self.views} if not from_here else None
+        # the frames the move is checked against: taken with the arm parked where the move will end it (2026-12-04: taken after the trip to the
+        # ready pose, the arm itself was the biggest change in the picture; a run that starts away from the rest goes home first, then looks)
+        before = None
+        if not from_here:
+            if self.mode == FULL and not self.at_home(self.q_now()):
+                self.snap_home(board)
+            before = {c: self._frame(c) for c in self.views}
         if offsets is None:
             wo = None
             if self.cfg.wrist_refine and self.mode == FULL:
@@ -766,13 +726,12 @@ class Session:
         """The fixed cameras' check of a robot move: `before_img` = {camera: frame} taken with the arm parked (or one overhead frame)."""
         if not isinstance(before_img, dict):
             before_img = {"overhead": before_img}
-        scores, hidden = {}, {}
+        scores = {}
         for c, b in before_img.items():
             a = self._frame(c)
             if c not in self.views or b is None or a is None:
                 continue
             scores[c] = P.square_change_scores(b, a, self.views[c])
-            hidden[c] = self.hidden_squares(c, a.shape)
             if self.rec is not None:
                 import cv2
                 self._verify_n = getattr(self, "_verify_n", 0) + 1
@@ -780,10 +739,22 @@ class Session:
         if not scores:
             ans = self.input("Camera verification unavailable. Is the board correct (y/n)? ")
             return ans.strip().lower().startswith("y"), "operator-confirmed"
-        ok, unexp, miss, unseen = P.verify_views(board_before, mv, scores, hidden)
+        ok, unexp, miss, unseen = P.verify_views(board_before, mv, scores, {})
         note = (f"cameras ({', '.join(scores)}): board matches" if ok else f"MISMATCH: unexpected changes {unexp}, expected-but-unchanged {miss}") \
             + (f"; not seen by any camera: {unseen}" if unseen else "")
         self.out("  " + note)
+        if not ok and self.mode == FULL:
+            # the fixed cameras do not confirm it (2026-12-04: the parked arm hides much of the board from the overhead camera, white on the
+            # light squares barely shows from the diagonal one): the gripper's camera looks at each square in doubt, from above
+            after_b = board_before.copy()
+            after_b.push(mv)
+            need = sorted(set(miss) | set(unexp))
+            look = self.wrist_occupancy(after_b, need)
+            want = {sq: after_b.piece_at(chess.parse_square(sq)) is not None for sq in need}
+            bad = [sq for sq in need if look.get(sq) is None or look[sq] != want[sq]]
+            ok = not bad
+            note += f"; wrist camera: {look} -> " + ("board matches" if ok else f"does not confirm {bad} (expected occupied: {want})")
+            self.out("  " + note.split("; wrist camera: ")[-1])
         exp = [P.SQ_NAMES[i] for i in sorted(P.expected_changed(board_before, mv))]
         self.event("verify", ok=ok, unexpected=unexp, missing=miss, unseen=unseen,
                    scores={c: {n: round(float(s[P.SQ_NAMES.index(n)]), 1) for n in exp} for c, s in scores.items()},

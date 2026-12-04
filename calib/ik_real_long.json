@@ -15,6 +15,9 @@
   "hinge_gap": 0.0021,
   "arm_raise": 0.0,
   "piece_profiles": "calib/piece_profiles.json",
+  "grasp_h_frac": {
+   "knight": 0.2
+  },
   "grasp_h_pref": {
    "queen": 0.6,
    "pawn": 0.7
@@ -79,6 +82,8 @@
  "clock": false,
  "max_speed_rad_s": 0.8,
  "confirm_real": false,
+ "wrist_refine": false,
+ "servo_gains": {"shoulder_lift": [32, 64], "elbow_flex": [32, 64]},
  "home_q_deg": [
   0.0,
   -4.0,

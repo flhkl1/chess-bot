@@ -558,6 +558,44 @@ def cmd_game(args):
         s.close()
 
 
+# where the gripper feels for a piece it missed (mm from the square centre, nearest first): a hand-placed piece stands a few mm off its square,
+# and the board grasp tolerates ~2 mm (2026-12-04: the g1 knight was missed three times at the square centre, at 17.5 and at 8 mm)
+PROBE_MM = [(5, 0), (-5, 0), (0, 5), (0, -5), (5, 5), (-5, -5), (5, -5), (-5, 5), (9, 0), (-9, 0), (0, 9), (0, -9)]
+
+
+def _move_probing(s, board, mv):
+    """robot_move; when the jaw closes on nothing at the pick of a plain move (no capture, castling or promotion: the board is as before the
+    move then), open the jaw, lift clear and try again with the pick shifted by each PROBE_MM offset in turn. -> the MoveReport."""
+    import chess
+    import numpy as np
+    from .safety import SafetyAbort
+    from .session import PlanFailed
+    plain = not (board.is_capture(mv) or board.is_castling(mv) or mv.promotion)
+    sq = chess.square_name(mv.from_square)
+    c = np.asarray(s.twin.L.square_xy(sq), float)
+    for k, d in enumerate([None] + (PROBE_MM if plain and s.mode == "full" else [])):
+        offs = None if d is None else {sq: tuple(c + np.asarray(d, float) / 1000.0)}
+        try:
+            rep = s.robot_move(board, mv, offsets=offs)
+            if d is not None:
+                s.out(f"  found the piece on {sq} {d} mm from the square centre")
+                s.event("probe_found", square=sq, offset_mm=list(d), tries=k)
+            return rep
+        except PlanFailed as ex:
+            if d is None or k == len(PROBE_MM):
+                raise
+            s.out(f"  no plan for the pick at {d} mm ({ex}): the next spot")      # an offset towards a neighbour: nothing moved
+            continue
+        except SafetyAbort as ex:
+            if "closed on nothing" not in str(ex) or s.estop.tripped() or not plain or k == len(PROBE_MM):
+                raise
+            nxt = PROBE_MM[k]
+            s.out(f"  missed the piece on {sq}{'' if d is None else f' at {d} mm'}: opening, lifting, feeling at {nxt} mm next")
+            s.event("probe_miss", square=sq, offset_mm=None if d is None else list(d))
+            s.open_jaw_here()
+            s.snap_home(board)
+
+
 def cmd_replay(args):
     """2026-12-04: replay a recorded game on the board, the robot playing BOTH sides (ik_chess/games/world_championships.jsonl: 1041 World
     Championship games, `uci` move lists): one robot_move per ply (captures go to the table, castling, en passant), checked by the cameras.
@@ -591,7 +629,7 @@ def cmd_replay(args):
             s.out(f"=== ply {ply} ({(ply // 2) + 1}{'.' if ply % 2 == 0 else '...'} {san}) {mv.uci()}")
             s.twin.w.capture_order = list(taken)                     # the twin's tray as it really stands (World.setup), both colours: no human keeps any
             try:
-                rep = s.robot_move(board, mv)
+                rep = _move_probing(s, board, mv)
             except Exception as ex:                                  # noqa: BLE001  (a refused plan or an abort ends the replay here)
                 s.event("replay_ply", game=g["id"], ply=ply, uci=mv.uci(), san=san, fen=fen, ok=False, why=f"{type(ex).__name__}: {ex}")
                 status = f"ply {ply} {san}: {type(ex).__name__}: {ex}"
