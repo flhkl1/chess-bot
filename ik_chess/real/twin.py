@@ -296,6 +296,14 @@ class Twin:
         # the planner's parking pose HOME_Q (folded over the base) sits on the shoulder-lift stop: keep it inside the safety limits
         self.jlo = np.minimum(self.jlo + np.deg2rad(0), _arm.HOME_Q[:5] - 0.004)
         self.jhi = np.maximum(self.jhi, _arm.HOME_Q[:5] + 0.004)
+        # #442: the stream the executor emits is clamped to `strict_range` (the model's range, 95 deg on the wrist) while the SAFETY layer rejects anything past jlo/jhi minus joint_margin_deg (94 deg): a
+        # smoothing-spline overshoot of 0.13 deg at a pose that sits on the planner's own limit (the long arm's ready pose: wrist_flex 93.89) became 94.018 > 93.9998 and the whole plan was rejected.
+        # Clamp to the same bounds the safety layer uses (Limits.from_config), so no stream can leave them. Poses inside the limits are untouched.
+        _m = np.deg2rad(cfg.joint_margin_deg)
+        _slo, _shi = self.w.srv.strict_range
+        _lo_s = np.minimum(self.jlo + _m, _arm.HOME_Q[:5] - 0.004)        # as Limits.from_config(keep_inside=HOME_Q): the parking pose stays legal
+        _hi_s = np.maximum(self.jhi - _m, _arm.HOME_Q[:5] + 0.004)
+        self.w.srv.strict_range = (np.maximum(np.asarray(_slo, float), _lo_s), np.minimum(np.asarray(_shi, float), _hi_s))
 
     def _choose_grasp_heights(self, cfg):
         """Per-type grasp height from the measured radius profile (ONE chooser, `ik_chess.grasp_height`; the real profile convention): the whole pad contact inside a band of |slope| < 8 deg, nearest the preferred height.
