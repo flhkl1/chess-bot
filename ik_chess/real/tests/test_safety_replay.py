@@ -727,3 +727,36 @@ def test_the_release_opens_past_the_real_contact_not_the_planned_hold():
     sent = np.degrees(np.array(d.sent)[:, 5])
     assert sent[-1] > 6.1 + 8.0, f"the release only reached {sent[-1]:.1f} deg: the queen (held at 6.1) stays in the jaw"
     assert sent[:n_desc + n_close + n_carry].max() < 10.0, "the carry must keep holding"
+
+
+class _LaggingJaw(MockDriver):
+    """The long arm's gripper at 60 Hz (run 20261203_220351): it follows the closing command ~0.7 deg behind and its reading repeats for 2 ticks at
+    9.8 deg; the real piece stops it at `piece_jaw`."""
+
+    def __init__(self, q0, piece_jaw, stall_at, stall_ticks=4):
+        super().__init__(q0, lag=0.5, piece_jaw=piece_jaw)
+        self.stall_at, self.stall_ticks, self._held = stall_at, stall_ticks, 0
+
+    def send_q(self, q6):
+        before = self.q[5]
+        super().send_q(q6)
+        if self.q[5] <= self.stall_at < before and self._held < self.stall_ticks:
+            self.q[5] = before                                    # a sticky moment on the way down
+            self._held += 1
+
+
+def test_a_lag_far_wider_than_the_planned_hold_is_not_contact():
+    """With the bound (long config 4 deg): the sticky moment at 9.8 deg is ~15 deg wider than the planned hold (-5.3), so the jaw keeps closing and
+    holds the queen at her real width (-4); without the bound it would be held open at 8.8 deg (what happened)."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    traj[k:, 5] = np.linspace(np.radians(14.2), np.radians(-8.4), len(traj) - k)
+    traj[:k, 5] = np.radians(14.2)
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-5.3), "grasp queen")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _LaggingJaw(traj[0], piece_jaw=np.radians(-4.0), stall_at=np.radians(9.8))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(1.0), np.radians(4.0)
+    checks = r.run(plan)
+    assert checks[0][1] is True
+    assert np.degrees(d.q[5]) < -3.0, f"the jaw stopped at {np.degrees(d.q[5]):.1f} deg, not on the queen (-4)"

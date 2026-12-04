@@ -78,6 +78,7 @@ class Config:
     hold_down_cap_mm: float = 3.0          # the correction never moves the TCP more than this far DOWN
     load_pct_per_nm: float = 40.0          # Present_Load % per N m of gravity torque (elbow: 0.36 N m = 14.4 %)
     grip_squeeze_deg: float = 1.0          # replay: once the jaw meets a piece, hold it this far past contact (gentle)
+    grip_contact_max_deg: float = 0.0      # replay: a contact wider than the plan's hold + this is not the piece (a lagging jaw: long arm 2026-12-03); 0 = no bound
     confirm_real: bool = True              # real modes ask for a typed confirmation, and at the end whether to release torque
     segment_timeout_s: float = 90.0
     move_timeout_s: float = 600.0

@@ -12,7 +12,7 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
+                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, grip_contact_max=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.control_hz = float(control_hz)             # > 0: send at this fixed rate, interpolating the plan between ticks (0: one command per plan tick)
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
@@ -20,6 +20,7 @@ class Replayer:
         self.cross_track_mm = float(cross_track_mm)  # cross-track backstop: further than this off the plan (TCP or any distal geom) = hold and abort, whatever the planned clearance
         self.comp = comp                              # q6 -> q6: sag pre-compensation of the command (the plan, the tracking checks and the pacing stay in planned coordinates)
         self.grip_squeeze = grip_squeeze
+        self.grip_contact_max = grip_contact_max      # rad: a 'contact' wider than the plan's hold + this is a lagging / sticking jaw, not the piece (None = no bound)
         self.near_floor_mm = float(near_floor_mm)      # near-piece phases (kinds other than move / park): abort when the high-passed deviation exceeds max(this, half the planned clearance there); 0 = OFF. OFF by default: on the 33 logged real runs the high-passed deviation in the near-board / jaw-active windows is 12-17 mm on every clean full run (5 mm trips them all), see scripts/nov21_replay_check.py
         self.stall_guard_mm, self.stall_t = float(stall_guard_mm), float(stall_t)      # stall guard: |high-passed joint error| (EMA time constant stall_t) mapped to mm above this = hold and abort (0 = off). Calibrated on the team's logs: clean runs <= 25 mm, the 130855 elbow stall 56 mm+
         # LOG-ONLY drift warning (#189, user decision 2026-11-23: "I prefer watching it fail rather than get killed"): when the MEASURED high-passed deviation exceeds the servo model's PREDICTED one by drift_warn_mm for drift_warn_s,
@@ -159,6 +160,7 @@ class Replayer:
         ema_p, lag0, drift_run, drift_on = None, None, 0.0, False
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         rel_off, releasing = 0.0, False                  # 2026-12-03: the real jaw met the queen 11.9 deg wider than the plan's hold: the release opens that much wider
+        rejected = False
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
         # taken for contact: the jaw was held there through the whole pick and the grasp check passed on an empty jaw. With segment kinds the contact
@@ -194,12 +196,22 @@ class Replayer:
                     # contact: the plan is closing but the jaw follows at < 40 % of the commanded speed for 2 ticks
                     # (15:32: it met the queen at -1.4 deg and then crept 0.2 deg/tick as the pads compressed, so a
                     # "jaw is still" test never fired)
-                    if all(c < -np.radians(0.05) and m > 0.4 * c for c, m in zip(dc, dm)) \
-                            and q[5] < qm[5] - np.radians(0.5):
+                    nxt = [k_ for k_ in sorted(ck) if k_ >= i]
+                    hold_plan = float(ck[nxt[0]][1]) if nxt else None
+                    gap_min = np.radians(0.5) if self.grip_contact_max is None else np.radians(1.0)
+                    if all(c < -np.radians(0.05) and m > 0.4 * c for c, m in zip(dc, dm)) and q[5] < qm[5] - gap_min \
+                            and self.grip_contact_max is not None and hold_plan is not None and jaw_hist[0][1] > hold_plan + self.grip_contact_max:
+                        # 2026-12-03 (long arm, 60 Hz): every 'contact' of the first four table picks was 9-15 deg wider than the planned hold (the jaw
+                        # lagging 0.7 deg and a repeated reading for 2 ticks, a neighbour's head); capped there it never closed on the piece and the
+                        # check called it holding. Far from the planned hold: not the piece; the jaw keeps closing (onto the piece, or to a miss).
+                        if not rejected:
+                            self.log(f"  jaw slowed at {np.degrees(jaw_hist[0][1]):.1f} deg, {np.degrees(jaw_hist[0][1] - hold_plan):.1f} deg wider than the planned "
+                                     f"hold: not taken for contact, closing on")
+                            rejected = True
+                    elif all(c < -np.radians(0.05) and m > 0.4 * c for c, m in zip(dc, dm)) \
+                            and q[5] < qm[5] - gap_min:
                         contact = jaw_hist[0][1]
                         jaw_cap = contact - self.grip_squeeze
-                        nxt = [k_ for k_ in sorted(ck) if k_ >= i]
-                        hold_plan = float(ck[nxt[0]][1]) if nxt else None
                         # the plan's release opens its jaw a planned amount past ITS hold angle; the real jaw holds the piece wider (run 215327: the queen
                         # at 6.1 deg, planned -5.2, release planned 5.8: it never opened and carried the queen home). Open as far past the REAL contact.
                         rel_off = float(np.clip(contact - hold_plan, 0.0, np.radians(15.0))) if hold_plan is not None else 0.0
