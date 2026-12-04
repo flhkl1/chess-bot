@@ -125,6 +125,82 @@ def locate_piece_colour(image_rgb, T_base_cam, K, xy_guess, plane_z, piece_h, wh
     return xy, info
 
 
+FIXED_JAW_PX = ((405, 720), (578, 455), (642, 455), (668, 720))      # the fixed jaw in the long arm's wrist frames (1280 x 720, undistorted); rigid w.r.t. the camera
+
+
+def piece_offset_relative(image_rgb, T_base_cam, K, xy_plan, plane_z, profile_r_mm, piece_h, white, radius_m=0.02, min_px=150, jaw_px=FIXED_JAW_PX):
+    """Where the piece stands relative to where the plan put it, seen from the GRASP pose (2026-12-03, long arm): the camera rides on the gripper,
+    so at the bottom of the descent its view of the piece is in the gripper's own frame and the arm's model error cancels. The piece is seen at
+    ~35 deg (the camera sits ~50 mm beside the jaws), so a centroid unprojected at an assumed height is biased; instead the measured profile
+    (calib/piece_profiles.json: radius per 5 mm slice) is projected at the planned position and its silhouette centroid is compared with the
+    measured blob's (locate_piece_colour's segmentation): the bias is the same in both. -> (dxy m or None, info)."""
+    import cv2
+    from .wrist_board import gripper_mask
+    h, w = image_rgb.shape[:2]
+    ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    pts = []
+    for k, r in enumerate(profile_r_mm):
+        for z in (5.0 * k, min(5.0 * k + 5.0, piece_h * 1000.0)):
+            pts += [(xy_plan[0] + r / 1000.0 * np.cos(a), xy_plan[1] + r / 1000.0 * np.sin(a), plane_z + z / 1000.0) for a in ang]
+    uvp, zc = project_points(T_base_cam, K, np.array(pts))
+    if (zc <= 0).any():
+        return None, {"why": "piece behind the camera"}
+    pred = np.zeros((h, w), np.uint8)
+    cv2.fillConvexPoly(pred, cv2.convexHull(uvp.astype(np.float32)).astype(np.int32), 1)
+    jaw = np.zeros((h, w), np.uint8)                 # at the grasp the piece stands between the jaws: mask only the fixed jaw (the moving one fails the colour tests)
+    cv2.fillConvexPoly(jaw, (np.array(jaw_px, np.float32) * [w / 1280.0, h / 720.0]).astype(np.int32), 1)
+    vis_mask = ~jaw.astype(bool)
+    if (pred.astype(bool) & vis_mask).sum() < 0.5 * pred.sum():
+        return None, {"why": "the piece is mostly behind the jaws in this view"}
+    ys, xs = np.nonzero(pred.astype(bool) & vis_mask)
+    c_pred = np.array([np.median(xs), np.median(ys)])
+    # the measured blob: the piece's colour in a disc around the plan
+    wpts = np.array([[xy_plan[0] + radius_m * np.cos(a), xy_plan[1] + radius_m * np.sin(a), plane_z + z] for a in ang for z in (0.0, piece_h)])
+    uvw, _ = project_points(T_base_cam, K, wpts)
+    win = np.zeros((h, w), np.uint8)
+    cv2.fillConvexPoly(win, cv2.convexHull(uvw.astype(np.float32)).astype(np.int32), 1)
+    inside = win.astype(bool) & vis_mask
+    lab = cv2.cvtColor(image_rgb, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0].astype(np.float32)
+    chroma = np.hypot(lab[..., 1].astype(np.float32) - 128.0, lab[..., 2].astype(np.float32) - 128.0)
+    if white:
+        fg = (L > max(150.0, float(np.percentile(L[inside], 85)) - 10.0)) & (chroma < 40.0)
+    else:
+        fg = L < min(55.0, float(np.percentile(L[inside], 12)) + 8.0)
+    fg = (fg & inside).astype(np.uint8)
+    fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    n, lbl, stats, cent = cv2.connectedComponentsWithStats(fg)
+    best = None
+    for k in range(1, n):
+        a = int(stats[k, cv2.CC_STAT_AREA])
+        if a < min_px:
+            continue
+        ov = int((pred.astype(bool) & (lbl == k)).sum())                 # the blob that overlaps the predicted silhouette most
+        if best is None or ov > best[0]:
+            best = (ov, k, a)
+    if best is None or best[0] == 0:
+        return None, {"why": "no piece-coloured blob over the predicted silhouette", "blobs": int(n - 1)}
+    m = lbl == best[1]
+    ys2, xs2 = np.nonzero(m & vis_mask)
+    c_meas = np.array([np.median(xs2), np.median(ys2)])
+    # only the image-horizontal offset is used: the jaws close along it here, and a piece's lower half in shadow makes the measured blob top-heavy
+    # (the vertical median moved 76 px with the piece in place, run 222217), which shifts it along the fingers, not across them
+    duv = np.array([c_meas[0] - c_pred[0], 0.0])
+    # pixels -> metres on the plane at mid-height around the plan: the local projection Jacobian
+    z_mid = plane_z + 0.5 * piece_h
+    J = np.zeros((2, 2))
+    base = project_points(T_base_cam, K, np.array([[xy_plan[0], xy_plan[1], z_mid]]))[0][0]
+    for j in range(2):
+        e = np.zeros(3)
+        e[j] = 1e-3
+        J[:, j] = (project_points(T_base_cam, K, np.array([[xy_plan[0] + e[0], xy_plan[1] + e[1], z_mid]]))[0][0] - base) / 1e-3
+    dxy = J[:, 0:1] @ np.zeros(1) if False else np.linalg.lstsq(J, duv, rcond=None)[0]
+    info = {"duv_px": [round(float(v), 1) for v in duv], "dxy_mm": [round(float(v) * 1000, 1) for v in dxy], "blob_px": best[2], "overlap_px": best[0],
+            "c_pred": [round(float(v), 1) for v in c_pred], "c_meas": [round(float(v), 1) for v in c_meas]}
+    return dxy, info
+
+
 def look_occupancy(image_rgb, T_base_cam, K, square_xy, square_m, board_top, piece_h, empty_frac=0.03, occupied_frac=0.08):
     """Wrist look at ONE square -> True (a piece stands there) / False (empty) / None (cannot tell). Uses the same
     background-vs-foreground test as `locate_piece`; it measures occupancy only, not the piece type."""

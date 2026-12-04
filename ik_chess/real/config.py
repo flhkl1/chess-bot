@@ -95,6 +95,8 @@ class Config:
     table_grip_margin_m: float = 0.005     # table picks: fixed pad stand-off before the slide (the planner's default 2.8 mm assumes a wrist-refined square)
     table_open_extra_m: float = 0.015      # table picks: jaw opening beyond the piece (default 9 mm): grasp tolerance (open - 2 margin) / 2 = 2.5 mm
     table_push_grasp: bool = False         # table picks: no fixed-pad slide; the moving jaw pushes the piece onto the fixed pad (tolerates errors up to the stand-off / the opening)
+    preclose_look: bool = False            # table picks: at the bottom of the descent the wrist camera measures the piece and the grasp trim moves the jaws onto it (Session._preclose_look)
+    preclose_max_mm: float = 15.0          # a pre-close correction larger than this is not trusted (the look saw something else)
     ready_deg: list | None = None          # optional ready pose in calibrated degrees (6)
     home_q_deg: list | None = None         # parking pose (planner model degrees, 6) where every run starts and ends;
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.

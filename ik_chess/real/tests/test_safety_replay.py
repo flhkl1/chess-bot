@@ -891,3 +891,35 @@ def test_stall_mode_a_wide_piece_is_held_where_it_stalls():
     checks = r.run(_bishop_close_plan())
     assert checks[0][1] is True
     assert abs(np.degrees(d.q[5]) + 1.4) < 0.3
+
+
+def test_preclose_hook_waits_and_the_trim_puts_the_arm_on_the_correction_before_the_close():
+    """The pre-close look (2026-12-03): the schedule waits at the bottom of the descent, the hook returns a joint correction, the grasp trim drives
+    the arm onto plan + correction, and only then does the jaw close; the correction is held through the close."""
+    plan, k = _grasp_hold_plan()
+    calls = []
+    dq = np.array([0.0, np.radians(1.0), 0.0, 0.0, 0.0])
+
+    def hook(qm):
+        calls.append(np.array(qm))
+        return dq
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(0.8))
+    r = trim_replayer(d, grasp_trim=True, preclose_hook=hook)
+    r.run(plan)
+    assert len(calls) == 1, f"the hook ran {len(calls)} times"
+    hist = np.array(d.history)
+    sent = np.array(d.sent)
+    close_start = next(j for j in range(1, len(sent)) if sent[j, 5] < sent[j - 1, 5] - 1e-9)
+    err = np.degrees(plan.traj[-1, 1] + dq[1] - hist[close_start - 1, 1])
+    assert abs(err) < 0.35, f"the jaw began to close {err:.2f} deg off plan + correction"
+    assert len(sent) > len(plan.traj), "the schedule did not wait for the look"
+
+
+def test_a_failing_preclose_hook_never_stops_the_grasp():
+    plan, k = _grasp_hold_plan()
+
+    def hook(qm):
+        raise RuntimeError("no frame")
+    d = DroopDriver(plan.traj[0], droop=np.deg2rad(0.8))
+    trim_replayer(d, grasp_trim=True, preclose_hook=hook).run(plan)
+    assert np.array(d.sent)[-1, 5] < 0.05

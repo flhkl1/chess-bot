@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 import time
 from dataclasses import dataclass
 
@@ -343,6 +344,63 @@ class Session:
         time.sleep(0.3)
         self.event("open_jaw_here", from_deg=round(float(np.degrees(q[5])), 1), to_deg=deg)
 
+    def _preclose_look(self, qm, xy_plan, typ, white, plane_z, tag):
+        """The pre-close hook of a table pick: at the bottom of the descent, the wrist camera measures the piece relative to where the plan put it
+        (refine.piece_offset_relative) and returns the joint correction that moves the TCP by that much at the same height and jaw orientation
+        (5 x 5 finite-difference Jacobian of TCP xyz, tilt, heading). None below 1.5 mm or above cfg.preclose_max_mm."""
+        import json
+        import time as _t
+        from . import refine as R
+        cam = self.rig.get("wrist")
+        K = self.wrist_K if self.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
+        if cam is None or self.mount is None or K is None:
+            return None
+        for _ in range(2):                                    # a fresh frame: the arm has just settled
+            cam.latest()
+            _t.sleep(0.05)
+        img = cam.latest()
+        T = R.camera_pose_base(self.twin.kin, np.asarray(qm[:5], float), self.mount)
+        prof = self._profile(typ)
+        dxy, info = R.piece_offset_relative(img, T, K, np.asarray(xy_plan, float), plane_z, prof["r"], prof["h"], white)
+        if self.rec is not None:
+            import cv2
+            cv2.imwrite(str(self.rec.dir / f"preclose_{tag}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+        self.event("preclose_look", tag=tag, **{k: v for k, v in info.items() if isinstance(v, (int, float, str, list))})
+        if dxy is None:
+            self.out(f"  pre-close look: {info.get('why')}: grasping as planned")
+            return None
+        mm = float(np.linalg.norm(dxy) * 1000)
+        if mm < 1.5:
+            self.out(f"  pre-close look: the piece is {mm:.1f} mm from the plan: grasping as planned")
+            return None
+        if mm > self.cfg.preclose_max_mm:
+            self.out(f"  pre-close look: the piece reads {mm:.1f} mm from the plan (over {self.cfg.preclose_max_mm:.0f}): not trusted, grasping as planned")
+            return None
+        q = np.asarray(qm[:5], float)
+
+        def feat(q5):
+            p_ = np.asarray(self.twin.tcp_of(q5), float)
+            tilt, head = self.twin.kin.tilt_yaw_deg(q5)
+            return np.r_[p_, np.radians(tilt), head]
+        f0 = feat(q)
+        J = np.zeros((5, 5))
+        for j in range(5):
+            e = np.zeros(5)
+            e[j] = 1e-4
+            J[:, j] = (feat(q + e) - f0) / 1e-4
+        dq = np.linalg.lstsq(J, np.r_[dxy, 0.0, 0.0, 0.0], rcond=None)[0]
+        self.out(f"  pre-close look: the piece is {mm:.1f} mm off the plan ({info['dxy_mm'][0]:+.1f}, {info['dxy_mm'][1]:+.1f}): moving the jaws onto it "
+                 f"(joints {np.round(np.degrees(dq), 2).tolist()} deg)")
+        return dq
+
+    def _profile(self, typ):
+        import json
+        from .paths import ROOT
+        p = self.cfg.setup.get("piece_profiles") or "calib/piece_profiles.json"
+        p = Path(p) if Path(p).is_absolute() else ROOT / p
+        d = json.loads(p.read_text())["measured"][typ]
+        return {"r": d["r"], "h": float(d["h"])}
+
     def table_z(self, xy):
         """Real-frame height (m) of the table at xy: Layout.table_top (scene frame) carried along the board plane's tilt."""
         L = self.twin.L
@@ -389,11 +447,17 @@ class Session:
         plan = self.twin.plan_from_table(board, letter, xy, to_sq, q0, table, offsets)
         if rest is not None and plan.ok:
             self.execute(rest)
+        if self.replayer is not None and self.cfg.preclose_look and self.mode == FULL:
+            xy_ = np.asarray(xy, float)
+            self.replayer.preclose_hook = lambda qm: self._preclose_look(qm, xy_, typ, letter.isupper(), self.table_z(xy_), f"{letter}_{to_sq}")
         try:
             self.execute(plan)
         except SafetyAbort:
             self.event("abort", move=f"table {letter} {to_sq}")
             raise
+        finally:
+            if self.replayer is not None:
+                self.replayer.preclose_hook = None
         self.event("table_place", piece=letter, xy_mm=[round(float(v) * 1000, 1) for v in xy[:2]], to=to_sq, ok=plan.ok)
         return plan
 

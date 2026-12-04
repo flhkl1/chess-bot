@@ -114,5 +114,6 @@
  "table_grip_margin_m": 0.009,
  "table_open_extra_m": 0.026,
  "table_push_grasp": true,
- "grip_stall_ticks": 8
+ "grip_stall_ticks": 8,
+ "preclose_look": true
 }
