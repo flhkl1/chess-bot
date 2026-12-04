@@ -22,6 +22,7 @@ from real.session import DRY, Session  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--plan", default=str(ROOT / "scripts" / "long_arm" / "calib_pose_plan.json"))
 ap.add_argument("--out", default=None)
+ap.add_argument("--write-plan", default=None, help="write the plan back with every pair_touch lifted to a 3 mm planner clearance above the board")
 a = ap.parse_args()
 plan = json.loads(Path(a.plan).read_text())
 cfg = Config.load(str(ROOT / "calib" / "ik_real_long.json"))
@@ -35,6 +36,23 @@ for p in plan["looks"]:
     if p["kind"] == "pair_look":
         order.append(p["id"].replace("_look", "_touch"))
 byid = {i: (k, q) for i, k, q in poses}
+if a.write_plan:      # the sim's jaw geometry reaches 10-13 mm below the FK tip point: stand the touch pose off until the planner's clearance to the board is 3 mm
+    sys.path.insert(0, str(ROOT / "scripts" / "long_arm"))
+    import plan_calib_poses as PL
+    PP = PL.Planner(str(ROOT / "calib" / "ik_real_long.json"), [str(ROOT / "runs" / "20261203_231154")])
+    tw._begin(home.copy(), chess.Board(None))
+    for t in plan["touches"]:
+        f, r = t["lattice_point"]
+        for lift in np.arange(0.0, 0.0301, 0.001):
+            q5, err = PP.touch_q(float(f), float(r), 0.0, lift_m=float(lift))
+            d, _ = mo.cl.min_dist(np.r_[q5, home[5]], None, None, detail=True)
+            if d >= 0.003 and err < 1.5:
+                break
+        t.update(q_rad=[round(float(v), 5) for v in q5], q_deg=[round(float(np.degrees(v)), 2) for v in q5], standoff_mm=round(float(lift) * 1000, 1),
+                 sim_clear_mm=round(float(d) * 1000, 1), solve_err_mm=round(err, 2), feasible=bool(d >= 0.003 and err < 1.5),
+                 note="stand-off pose: the sim's jaws reach 10-13 mm below the FK tip, so lower along the board normal with the runner's guarded touch-down and record joints at contact")
+    Path(a.write_plan).write_text(json.dumps(plan, indent=1))
+    print("touch stand-offs (mm):", [t["standoff_mm"] for t in plan["touches"]])
 for p in plan["touches"]:
     byid[p["id"]] = ("pair_touch", np.r_[np.asarray(p["q_rad"][:5], float), home[5]])
 order = [i for i in order if i in byid]

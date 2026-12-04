@@ -100,8 +100,8 @@ class Planner:
         q = np.r_[best.x, rho]
         return q, float(np.sqrt(2 * best.cost / 5))
 
-    def touch_q(self, f, r, rho_deg=0.0, dtool=0.0046):
-        P, rho = self.P(f, r), np.radians(rho_deg)
+    def touch_q(self, f, r, rho_deg=0.0, dtool=0.0046, lift_m=0.0):
+        P, rho = self.P(f, r) + self.n * lift_m, np.radians(rho_deg)
 
         def res(x):
             q = np.r_[x, rho]
