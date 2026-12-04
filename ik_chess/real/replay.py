@@ -78,6 +78,8 @@ class Replayer:
         The correction never moves the TCP more than `hold_down_cap` DOWN, and the corrected command must be inside the joint limits and the safety layer's workspace."""
         if self.hold_correction <= 0 or kinds is None:
             return q_send
+        if np.any(q_send[:5] < self.lim.lo[:5]) or np.any(q_send[:5] > self.lim.hi[:5]):
+            return q_send            # a plan that STARTS outside the limits and climbs back in (validate_trajectory allows it): clipping it here sent a jump to the limit at t=0 (2026-12-03, long arm, lift 15 deg below its floor)
         holding = prev_q is not None and np.abs(q[:5] - prev_q[:5]).max() < 1e-6
         free = kinds[min(i, len(kinds) - 1)] in ("move", "park") and (prev_q is None or abs(q[5] - prev_q[5]) < 1e-6)
         frozen = not free

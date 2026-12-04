@@ -606,3 +606,23 @@ def test_plan_phases_synthetic_pick_and_place_covers_close_lift_carry_place_rele
     got = set(ph)
     assert {"approach", "descent", "close", "lift", "carry", "place", "release", "retreat"} <= got, got
     assert ph[0] == "approach" and ph[-1] == "retreat"
+
+
+def test_trim_never_clips_a_plan_that_starts_outside_the_limits():
+    """2026-12-03, long arm: the plan started with the lift 15 deg below its floor (allowed: it climbs back in), but the droop trim clipped the
+    held start pose to the limit, so the first command was a 15 deg jump and the cross-track check aborted. Such a sample is sent as planned."""
+    import types
+    from real.replay import Replayer
+    from real.safety import Limits
+    lo, hi = np.radians([-110, -6.5, -97, -95, -157]), np.radians([110, 72, 97, 95, 163])
+    r = object.__new__(Replayer)
+    r.lim = Limits(np.r_[lo, -0.17], np.r_[hi, 1.74], np.radians(3), 0.8, (-0.3, 0.3, -0.03, 0.7), (0.002, 0.45))
+    r.hold_correction, r.hold_gain, r.hold_load_margin, r.hold_down_cap, r.load_of = np.radians(4), 0.2, 15.0, 0.003, None
+    r.tcp_of = lambda q5: np.zeros(3)
+    r.d = types.SimpleNamespace()
+    q = np.radians([0, -21.7, 81, -94, 4, -9])                    # the logged start, below the -6.5 floor
+    out = r._trim(q, q.copy(), q.copy(), q.copy(), np.zeros(6), ["move"] * 3, 1, [])
+    assert np.allclose(out, q)
+    q_in = np.radians([0, 10.0, 60, -60, 0, -9])                  # inside the limits the trim still runs (and stays inside)
+    out_in = r._trim(q_in, q_in.copy(), q_in.copy(), q_in.copy(), np.zeros(6), ["move"] * 3, 1, [])
+    assert np.all(out_in[:5] >= lo - 1e-12) and np.all(out_in[:5] <= hi + 1e-12)
