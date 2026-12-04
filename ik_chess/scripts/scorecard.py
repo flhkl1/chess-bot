@@ -39,6 +39,7 @@ from ik_chess.belief import BeliefWorld, describe_pair, with_tilt  # noqa: E402
 from ik_chess.geometry import PIECE_SETS, PieceSetDoesNotFit, layout_for  # noqa: E402
 from ik_chess.motion import Skills, radius_at  # noqa: E402
 from ik_chess.player import Player, move_kind  # noqa: E402
+from ik_chess.scene import SOFT_JAW_CONTACT, STIFF_PAD_CONTACT  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 RUN_BOARDS = ("team27", "b35", "b45", "b50", "b57")          # matrix_check.BOARDS also has the stock-arm band probes b30, b32 (not played)
@@ -353,7 +354,7 @@ def run_game(a):
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"planner": a.planner} if a.planner != "oracle" else {}), **({"k_sigma": a.k_sigma} if a.planner == "offset" else {}), **({"start_offsets": Path(a.start_offsets).name} if a.start_offsets else {}))
+    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"planner": a.planner} if a.planner != "oracle" else {}), **({"k_sigma": a.k_sigma} if a.planner == "offset" else {}), **({"start_offsets": Path(a.start_offsets).name} if a.start_offsets else {}), **({"jaw_contact": a.jaw_contact} if a.jaw_contact != "default" else {}))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -377,7 +378,7 @@ def run_game(a):
         Lt = with_tilt(Lt, rx, ry)
         cfg["tilt_truth_deg"] = dict(about_x=round(float(rx), 3), about_y=round(float(ry), 3))
     cfg["truth_belief"] = describe_pair(Lt, Lb)         # both configs in full, and belief - truth
-    w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu)
+    w = SimWorld(Lt, seed=a.seed, arm=MC.ARMS[a.arm], offset_frac=a.offset, knight_tidy=True, jaw_mu=a.mu, jaw_contact={"default": None, "stiff": STIFF_PAD_CONTACT, "soft": SOFT_JAW_CONTACT}[a.jaw_contact])
     w.reset_arms()
     wb = BeliefWorld(w, Lb) if Lt is not Lb else w
     mos = [Skills(wb, k, log=None) for k in range(2)]
@@ -414,7 +415,7 @@ def run_game(a):
     segments = [(lab, chess.Board(fen), [chess.Move.from_uci(u)]) for lab, fen, u in CASES[a.game]] if a.game in CASES else [(None, chess.Board(), load_game(a.game)[:a.max_plies])]
     t0 = time.time()
     repro0 = (f"python ik_chess/scripts/scorecard.py --arm {a.arm} --board {a.board} --riser-mm {key['riser_mm']} --set {a.set} --game {a.game} --seed {a.seed}"
-              + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
+              + (f" --noise {','.join(noise)}" if noise else "") + f" --wrist {wrist}" + (f" --mu {a.mu}" if a.mu is not None else "") + f" --grasp {a.grasp}" + (f" --jaw-contact {a.jaw_contact}" if a.jaw_contact != "default" else "") + (f" --placement {a.placement}" if a.placement else f" --near-gap {near}"))
     ply_n = 0
     for seg_label, seg_board, moves in segments:
         board = seg_board
@@ -545,6 +546,7 @@ def main(argv=None):
     ap.add_argument("--near-gap", type=float, default=None)
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
+    ap.add_argument("--jaw-contact", default="default", choices=("default", "stiff", "soft"), help="pad contact model (#364): default = the scene default (stiff pads since 2026-12-01); stiff = scene.STIFF_PAD_CONTACT; soft = the old soft jaws (scene.SOFT_JAW_CONTACT), for comparisons")
     ap.add_argument("--planner", default="oracle", choices=("oracle", "centres", "offset", "jadoube"), help="cb-rix3 (docs/OFFSET_AWARE_PREREG.md): what the planner believes about the pieces. oracle = the physics' true poses (the old behaviour, an upper bound); centres = every piece on its square centre; offset = scan estimates with sigma margins + a camera-verified, announced in-ply re-centre of what it placed; jadoube = scan and re-centre everything over the trigger at the start of every own turn, then assume centres")
     ap.add_argument("--k-sigma", type=float, default=2.0, help="cb-rix3: the offset planner's clearance margin = k x the scan's sigma (pre-registered k = 2; the smoke showed k = 2 leaves the stock board's corridors too tight, so k in {0, 1, 2} is a registered factor)")
     ap.add_argument("--start-offsets", default=None, help="cb-rix3: JSON list of [dx, dy] mm (the measured Nov 21 start offsets): bootstrap draws replace the uniform --offset scatter")

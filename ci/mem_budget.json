@@ -243,6 +243,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_jaw_contact_release.py": {
+  "mem": "1.5G",
+  "est": "15m"
+ },
  "ik_chess/tests/test_jaw_friction.py": {
   "mem": "2.2G",
   "est": "12m"
@@ -347,6 +351,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "ik_chess/tests/test_release_overhang.py": {
+  "mem": "3G",
+  "est": "12m"
+ },
  "ik_chess/tests/test_release_outcome.py": {
   "mem": "500M",
   "est": "2m"
@@ -418,6 +426,10 @@
  "ik_chess/tests/test_vision_mask.py": {
   "mem": "307M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_world_arena.py": {
+  "mem": "3G",
+  "est": "10m"
  },
  "ik_chess/tests/test_world_freed.py": {
   "mem": "1890M",

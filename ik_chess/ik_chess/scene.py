@@ -22,10 +22,30 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# MuJoCo's automatic arena is too small once the pad contact is stiff: the two robots start inside each other (#369, 230-680 contacts at step 1) and the solver's stack overflowed at 393-409 contacts (#364).
+# Measured peaks with the stiff pad contact (ik_chess/scripts/jaw_contact/mem_peak.py, dibs 7976, 7978): two long arms with the full set (band.py) 28.6 MB arena / 0.39 MB stack, 409 contacts; the stock arm on team27 54.0 MB / 0.52 MB, 501 contacts;
+# the rail layout of #315 (one robot) 0.45 MB. 128 MiB is 2.3x the largest peak. Memory is only touched when used.
+ARENA_BYTES = 128 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
 BOARD_CONTACT = dict(solref=[0.004, 1.0], solimp=[0.99, 0.999, 0.0005, 0.5, 2.0])
+# Jaw (pad) contact parameters (#364, user decision 2026-12-01: "realistic stiff pads with the rubber-band friction 0.8, keeping today's grip heights").
+# STIFF_PAD_CONTACT (the DEFAULT): the board's solimp on the jaw pads, solref unchanged. The pads are rubber bands on rigid jaws, so a pad cannot compress by more than the band is thick (about 1 mm, size-33 office band, pending the user's caliper);
+# the old soft jaw sank 5-7 mm into a squeezed pawn and kicked it 2-5 mm when the jaws opened. With this contact at pad friction 0.8 the penetration is 0.3-0.4 mm and the kick under 0.45 mm (seed 5; max 0.75 mm over three seeds).
+# It is only valid WITH a pad friction near 0.8: at 0.3 it loses pawns and pivots kings 8-12 deg in the grip (see JAW_MU_DEFAULT).
+STIFF_PAD_CONTACT = dict(solref=[0.01, 1.0], solimp=list(BOARD_CONTACT["solimp"]))
+# SOFT_JAW_CONTACT: the old jaw (solref 0.01 s, solimp left at MuJoCo's 0.9/0.95/0.001), kept for comparisons only: SimWorld(..., jaw_contact=SOFT_JAW_CONTACT). Nothing selects it by default.
+SOFT_JAW_CONTACT = dict(solref=[0.01, 1.0], solimp=None)
+
+
+def _envf(name, n):
+    v = os.environ.get(name)
+    return None if not v else [float(x) for x in v.split(",")][:n]
+
+
+# IK_JAW_SOLREF="a,b" and IK_JAW_SOLIMP="d0,dw,width,mid,pow" are DIAGNOSTIC overrides of the default (the contact-model study); IK_GRIP_FORCERANGE (N.m) overrides the gripper actuator's squeeze ceiling. Unset = STIFF_PAD_CONTACT.
+JAW_CONTACT = dict(solref=_envf("IK_JAW_SOLREF", 2) or list(STIFF_PAD_CONTACT["solref"]), solimp=_envf("IK_JAW_SOLIMP", 5) or list(STIFF_PAD_CONTACT["solimp"]))
 ARM_RAISE = 0.0055        # default only: the scene uses Layout.arm_raise
 CACHE = Path(tempfile.gettempdir()) / "ik_chess_meshes"
 # spare queens (index 32,33): white, black
@@ -197,7 +217,8 @@ def grip_n():
 
 
 GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured the sim (then set to the measured, conservative value)
-JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
+JAW_MU_DEFAULT = "0.8"        # the real pads are rubber bands (about 0.8); the user's decision 2026-12-01 (#364), paired with STIFF_PAD_CONTACT. Was 0.3 (bare printed pad, FINGERTIPS.md, assumed), and 2.2 before that.
+#                               Do not set 0.3 with the stiff pads: they lose pawns and pivot kings 8-12 deg in the grip (the old soft jaw held pawns at 0.3 only by sinking 4 mm per side around them).
 
 
 # The spring's rate, initial tension and pull-start length are the user's MEASURED values (spring_law.py, spring_measured.json, 2026-12-02)
@@ -228,7 +249,7 @@ def _add_spring(spec):
     springviz.add_print_features(spec, m, d)
 
 
-def _tweak_arm(child, arm="short", mu=None, layout=None):
+def _tweak_arm(child, arm="short", mu=None, layout=None, jaw_contact=None):
     spec = child
     a_ = arm_name(arm)
     if a_.startswith("ext:") and sum(float(x) for x in a_[4:].split(",")) >= 250:
@@ -240,8 +261,11 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
                 gm.friction = [jaw_mu() if mu is None else float(mu), 0.08, 0.002]
                 gm.condim = 6
                 gm.priority = 1
-                gm.solref = [0.01, 1.0]
-    next(a for a in spec.actuators if a.name == "gripper").forcerange = [-1.0, 1.0]
+                jc = JAW_CONTACT if jaw_contact is None else jaw_contact        # per-world dict(solref=[..], solimp=[..5] | None); None = the module default
+                gm.solref = jc["solref"]
+                if jc["solimp"] is not None:
+                    gm.solimp = jc["solimp"]
+    next(a for a in spec.actuators if a.name == "gripper").forcerange = [-float(os.environ.get("IK_GRIP_FORCERANGE", "1.0")), float(os.environ.get("IK_GRIP_FORCERANGE", "1.0"))]
     for name in ARM_JOINTS:
         j = next(j for j in spec.joints if j.name == name)
         lo, hi = JOINT_RANGE[name]
@@ -283,12 +307,14 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
         c.ipos = [0.0, 0.0, 0.0]            # the COM is AT the body origin (the camera centre): MjSpec leaves ipos equal to pos otherwise, which put the camera mass at twice its offset (found by the torque-moment test)
 
 
-def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None):
+def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm="short", style="walnut", jaw_mu_=None, jaw_contact_=None):
     """-> (MjModel, meta). One arm per entry of layout.robots (names prefixed r0_, r1_). meta['piece_start'] maps body
     name -> start square | None; meta['robots'][k] has the joint/actuator/body ids of robot k."""
     apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
+    _mem = os.environ.get("IK_MJ_MEMORY", "")
+    spec.memory = (-1 if _mem == "auto" else int(float(_mem))) if _mem else ARENA_BYTES      # MuJoCo arena + stack; IK_MJ_MEMORY overrides ("auto" = MuJoCo's own estimate; diagnostic). Does not change the physics (test_world_arena)
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
@@ -298,7 +324,7 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     L = layout
     for k, (rx, ry, ryaw) in enumerate(L.robots):
         child = mujoco.MjSpec.from_file(str(arm_xml(arm)))
-        _tweak_arm(child, arm, jaw_mu_, L)
+        _tweak_arm(child, arm, jaw_mu_, L, jaw_contact_)
         cb = next(b for b in child.bodies if b.name == "base")
         q_base = _quat_z(np.pi / 2 + np.deg2rad(ryaw))
         if L.scene_tilt:                         # the arm stands tilted by R relative to the (flat) board: base orientation R . Rz
@@ -515,5 +541,5 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
                            rail=(dict(qadr=model.joint(pf + "rail").qposadr[0], vadr=model.joint(pf + "rail").dofadr[0], act=model.actuator(pf + "rail_act").id, axis=(float(L.rail_axis[0]), float(L.rail_axis[1])),
                                       lo=float(L.rail_axis[2]), hi=float(L.rail_axis[3]),
                                       roll_qadr=(model.joint(pf + "roll").qposadr[0] if L.rail_roll_k > 0 else None), roll_k=float(L.rail_roll_k)) if (L.rail_axis and k == 0) else None)))
-    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
+    meta = dict(layout=L, piece_start=start, robots=robots, arm=arm, jaw_mu=(jaw_mu() if jaw_mu_ is None else float(jaw_mu_)), jaw_contact=(JAW_CONTACT if jaw_contact_ is None else jaw_contact_))      # THIS world's pad friction (jaw geoms + time law): a per-world value, the env default only when none is given
     return model, meta
