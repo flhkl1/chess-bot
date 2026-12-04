@@ -20,7 +20,7 @@
    "id": "0_2",
    "image": "0_2.png",
    "title": "Is it stiff enough? The numbers",
-   "caption": "K = N x k x Lc^2; 60 N preload; pass line k 0.22 N/um; measure it first.",
+   "caption": "K = N x k x Lc^2; 40 N preload; pass line k 0.22 N/um; measure it first.",
    "parts": []
   },
   {
@@ -76,14 +76,14 @@
    "id": "0_7",
    "image": "0_7.png",
    "title": "Bench test: 4 wheels on two short pieces",
-   "caption": "Tip shift 0.73 mm or less at 3.2 N.m (51 percent of lift-off): go.",
+   "caption": "Two preloads, three loads each; pass at the 44 percent point, no softening.",
    "parts": []
   },
   {
    "id": "0_7b",
    "image": "0_7b.png",
    "title": "Bench test: hold 24 hours, keep it tight",
-   "caption": "24 h at 60 N, then re-measure; re-tension every 100 games.",
+   "caption": "24 h at the chosen preload, then re-measure; re-tension every 100 games.",
    "parts": []
   },
   {

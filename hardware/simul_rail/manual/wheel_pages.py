@@ -38,11 +38,12 @@ def stiffness():
     for r in M.table((0.03, 0.1, 0.2, 0.5)): rows.append([r["name"].split("  <-")[0], str(r["N"]), *[f"{k:,}" for k in r["K"]], f"{r['kmin']}"])
     rows.append(["doc convention, chosen layout (9 wheels, lever 50)", "9", *[f"{round(M.K_doc(9, k, 0.05)):,}" for k in (0.03, 0.1, 0.2, 0.5)], f"{M.TARGET/(9*1e6*0.0025):.3f}"])
     y = table(d, 30, y+4, ["Layout", "N", "K at 0.03", "0.1", "0.2", "0.5", "k needed (N/um)"], rows, [610, 70, 190, 160, 160, 160, 190], fs=24)+10
-    for t in ("CHOSEN: 9 wheels per beam, beams 120 mm apart (L = 60), plate 300 x 140, SOLID POLYCARBONATE wheels at 60 N sideways preload each. Pass line k of at least 0.22 N/um (0.17 needed at rest + 30 percent margin). At k = 0.2: K = 9,000, tip shift 0.8 mm per 15 N.m swing. If the measured k is under 0.17 the wheels cannot meet the target: MGN15H rails in the same beams (about +$240, appendix B).",
-              "PRELOAD, with margin: lift-off of the carriage is 2.2 N.m (weight) + 9 wheels x P x 50 mm: 15.7 N.m at 30 N, 22.5 at 45 N, 29.2 at 60 N. At 30 N the 15 N.m swing is at 95 percent of lift-off (the far wheels keep 13 N: their stiffness is gone and K falls toward the compressed-side-only figure, k of 0.33 N/um needed). At 60 N the swing is at 51 percent (far wheels keep 43 N, K retains about 99 percent by Hertz load^(1/3) scaling, an assumption) and the 29 N.m stall at 99 percent. 60 N costs about 11 N of the servo's 51 N continuous (rolling friction). If you run less than 60 N, use k of 0.33 as the pass line.",
-              "Levers used, cheapest first: more wheels (6 to 9 per beam), beams 120 apart instead of 90, sideways preload that keeps both beams engaged, stiff axles (M5 8.8 bolts, short standoff). Not possible: a wider plate (boards), 12 wheels per beam (base lugs)."):
-        y = para(d, "• "+t, 40, y, F(25, False), C.W-80, fill=C.RED if t.startswith("CHOSEN") else C.DARK)+6
-    draft_bar(d); save(pg, "0_2", "Is it stiff enough? The numbers", "K = N x k x Lc^2; 60 N preload; pass line k 0.22 N/um; measure it first.")
+    for t in ("CHOSEN: 9 wheels per beam, beams 120 mm apart (L = 60), plate 300 x 140, SOLID POLYCARBONATE wheels, 40 N sideways preload each (set by the bench test, pages 0.7 and 0.7b). Pass line k of at least 0.22 N/um (0.17 needed at rest + 30 percent margin). At k = 0.2: K = 9,000, tip shift 0.8 mm per 15 N.m swing. If the measured k is under 0.17 the wheels cannot meet the target: MGN15H rails in the same beams (about +$240, appendix B).",
+              "FREE BODY: a wheel pressed sideways with P into the 90 degree groove holds a vertical force of either sign up to P (then one flank unloads). All 18 wheels (Lc = 50 mm) share the roll couple, F = M / (18 x 0.05) each. The near-side flank unloads first: M_u = 18 Lc P - W Lc = 0.9 P - 1.85 N.m (W = 37 N): 25.1 N.m at 30 N, 29.6 at 35, 34.1 at 40, 52.1 at 60. (The earlier draft counted 9 wheels: wrong.)",
+              "PRELOAD with margin: at 40 N the 15 N.m swing is at 44 percent of M_u and the 29 N.m stall at 85 percent; far-wheel force change at the swing 16.7 N of 40 N, K retains about 98 percent (Hertz load^(1/3), an assumption). 35 N is the floor (stall at 98 percent); 30 N puts the swing at 60 percent and the stall past unload (115 percent: K 64 percent). 40 N costs about 7 N of rolling friction (60 N: 11 N). Below 35 N use k of 0.33 as the pass line.",
+              "Levers used, cheapest first: more wheels (6 to 9 per beam), beams 120 apart instead of 90, sideways preload keeping both beams engaged, stiff axles (M5 8.8, short standoff). Not possible: a wider plate (boards), 12 wheels per beam (base lugs)."):
+        y = para(d, "• "+t, 40, y, F(24, False), C.W-80, fill=C.RED if t.startswith("CHOSEN") else C.DARK)+5
+    draft_bar(d); save(pg, "0_2", "Is it stiff enough? The numbers", "K = N x k x Lc^2; 40 N preload; pass line k 0.22 N/um; measure it first.")
 
 
 def bench():
@@ -52,32 +53,29 @@ def bench():
     d.rectangle((ox+110*sc, oy+8*sc, ox+270*sc, oy+132*sc), fill=(235, 236, 240), outline=C.DARK, width=3)
     for dx in (140, 240):
         for yy in (28, 112): d.ellipse((ox+dx*sc-12*sc, oy+yy*sc-12*sc, ox+dx*sc+12*sc, oy+yy*sc+12*sc), fill=C.DARK)
-    d.line((ox+190*sc, oy+70*sc, ox+190*sc, oy+150*sc), fill=C.ORANGE, width=12); d.text((ox+190*sc+24, oy+156*sc), "stick, 0.5 m across the plate (along y), 0.32 / 0.65 / 0.96 kg at the tip", font=F(24), fill=C.ORANGE, anchor="lm")
+    d.line((ox+190*sc, oy+70*sc, ox+190*sc, oy+150*sc), fill=C.ORANGE, width=12); d.text((ox+190*sc+24, oy+156*sc), "stick, 0.5 m across the plate (along y); weights from the table", font=F(24), fill=C.ORANGE, anchor="lm")
     d.text((ox+190*sc, oy-24), "two 380 mm offcuts 100 mm apart, clamped; plate 160 x 140, 4 wheels", font=F(26), fill=C.DARK, anchor="mm")
     y = 690
-    for t in ("MINIMUM PURCHASE FIRST (about $40): one 10-pack of 24 mm SOLID POLYCARBONATE V-wheels, one pack of eccentric spacers, 4 x M5x60 bolts with standoffs and nuts, two pieces of 2040 V-slot (the two 380 mm offcuts of the beam order, or buy 1 bar and cut it).",
-              "Build: plate from 12 mm plywood 160 x 140 (0.5 kg), 4 wheel holes at x = 140 and 240 mm (52 mm apart), y = +-38 mm from the centre; same stack as page 3.2.",
-              "SET THE PRELOAD BY LIFT-OFF, at the real carriage's 60 N per wheel: add weight on the 0.5 m stick until a sheet of paper slides under a far-side wheel's plate edge; the rig lifts at 4.9 N x 0.06 m + 2 x 60 N x 0.05 m = 6.3 N.m, i.e. 1.28 kg on the stick. Re-turn the eccentrics until it does (+-10 percent).",
-              "MEASURE AT THREE LOADS, up to the same fraction of lift-off as the real carriage at peak swing (15 of 29.2 N.m = 51 percent): 25 / 51 / 75 percent = 1.6 / 3.2 / 4.7 N.m = 0.32 / 0.65 / 0.96 kg at the tip. Dial indicator at the tip; 3 repeats each; secant stiffness K4 = M / theta, theta = shift / 0.5 m. Per wheel: k = K4 / (4 x Lc^2), Lc = 0.05 m. Full layout: K = 4.5 x K4."):
+    for t in ("MINIMUM PURCHASE FIRST (about $40): one 10-pack of 24 mm SOLID POLYCARBONATE V-wheels, one pack of eccentric spacers, 4 x M5x60 bolts with standoffs and nuts, two pieces of 2040 V-slot (the two 380 mm offcuts of the beam order, or buy 1 bar and cut it). Build: plate from 12 mm plywood 160 x 140 (0.5 kg), 4 wheel holes at x = 140 and 240 mm (52 mm apart), y = +-38 mm; same stack as page 3.2.",
+              "TWO PRELOADS, 3 LOADS EACH. The rig's unload moment is 4 wheels x 50 mm x P - 4.9 N x 0.05 m = 0.2 P - 0.25 N.m. Set the preload by it: add weight on the 0.5 m stick until a far-side wheel lets a sheet of paper under the plate or the dial jumps (that is the unload point, +-15 percent), and turn the eccentrics until it happens at the table value. Then load to 25 / 44 / 75 percent of it (44 percent is the real carriage's swing at 40 N) and read the dial at the tip 0.5 m out, 3 repeats. Secant K4 = M / theta, theta = shift / 0.5 m; per wheel k = K4 / (4 x 0.05^2); full layout K = 4.5 x K4."):
         y = para(d, "• "+t, 60, y, F(23, False), C.W-120)+4
-    rows = [["0.73 mm or less at 0.65 kg", "k 0.22 or more", "K4 at least 2,200", "PASS if the 75 percent secant is within 25 percent of the 25 percent one"], ["0.73 to 0.94 mm", "k 0.17 to 0.22", "1,700 to 2,200", "MARGINAL: preload, shorter standoff, retest; else MGN15H"], ["more than 0.94 mm", "k under 0.17", "under 1,700", "FAIL: MGN15H rails in the same beams (+$240)"], ["75 percent secant more than 25 percent below the 25 percent one", "softening", "", "FAIL even if the 51 percent point passes: far wheels unload near the swing peak"]]
-    y = table(d, 30, y+6, ["Tip shift at 3.2 N.m (51 percent)", "per wheel", "rig K4", "decision"], rows, [420, 200, 220, 700], fs=23)+6
-    for t in ("Also: any wheel that lets paper under before 6.3 N.m means that preload is low; whether the plate returns to the same dial reading after the load is off (play). Then do the 24 h hold on the next page. Send the three shifts, the lift-off weight, the hold result and a photo to #229.",):
+    rows = [["30 N", "5.75 N.m = 1.17 kg", "0.29 / 0.52 / 0.88 kg", "0.58 mm", "over 0.74 mm"], ["40 N (if 30 fails, 60 passes)", "7.75 N.m = 1.58 kg", "0.40 / 0.70 / 1.19 kg", "0.78 mm", "over 1.00 mm"], ["60 N", "11.76 N.m = 2.40 kg", "0.60 / 1.05 / 1.80 kg", "1.18 mm", "over 1.52 mm"]]
+    y = table(d, 30, y+4, ["Preload", "rig unload (on the stick)", "25 / 44 / 75 percent", "PASS at 44 percent", "FAIL (k under 0.17)"], rows, [270, 360, 400, 250, 260], fs=23)+6
+    for t in ("PASS at a preload = tip shift at the 44 percent load at or under the table value (k at least 0.22) AND the 75 percent secant not more than 25 percent below the 25 percent one (no softening: the far flanks must not unload before the real swing). Between the two: marginal (k 0.17 to 0.22): more preload or shorter standoff, retest. Fail at 60 N: MGN15H rails in the same beams (+$240).",
+              "CHOOSE the lightest preload that passes, but not under 35 N (the real stall is then at 98 percent of unload): 30 N only if you accept the stall past unload (115 percent). Then run the 24 h hold at the chosen preload (next page). Send the shifts, the unload weights and a photo to #229."):
         y = para(d, "• "+t, 60, y, F(23, False), C.W-120)+4
-    draft_bar(d); save(pg, "0_7", "Bench test: 4 wheels on two short pieces", "Tip shift 0.73 mm or less at 3.2 N.m (51 percent of lift-off): go.")
-
+    draft_bar(d); save(pg, "0_7", "Bench test: 4 wheels on two short pieces", "Two preloads, three loads each; pass at the 44 percent point, no softening.")
 
 def bench2():
     text_page("0_7b", "0.7b", "Bag 0 · Do this BEFORE buying the full set", "Bench test: hold 24 hours, keep it tight", [
         ("Creep: the carriage sits parked for long stretches",),
-        "Polymer wheels flat-spot and lose preload under sustained load, more so at 60 N. Wheel material: SOLID POLYCARBONATE V-wheels, not Delrin/POM (assumption: polycarbonate creeps less; no datasheet was compared here: check the listing, and if only POM is available test POM too).",
-        "HOLD STEP (24 h): after the passing run, leave the rig assembled at its 60 N preload with the load off, parked in one place. After 24 h: (1) lift-off weight again (expect 6.3 N.m; more than 10 percent lower = preload loss: retry at 75 N or tighten again after a day), (2) repeat the 51 percent load: k must still be 0.22 or more, (3) check each wheel for a flat spot under the contact line (turn it by hand: a bump or a click is a flat).",
-        "Decide: if the preload falls more than 10 percent in a day it will not hold over 40 days of parking: use MGN15H rails (+$240) or accept the re-tension routine below.",
+        "Polymer wheels flat-spot and lose preload under sustained load, more so at higher preload (a reason to run the lightest preload that passes). Wheel material: SOLID POLYCARBONATE V-wheels, not Delrin/POM (assumption: polycarbonate creeps less; no datasheet was compared here: check the listing, and if only POM is available test POM too).",
+        "HOLD STEP (24 h) at the CHOSEN preload: after the passing run, leave the rig assembled at that preload with the load off, parked in one place. After 24 h: (1) the unload weight again (more than 10 percent lower = preload loss: retry at the next preload up, or accept the re-tension routine below), (2) repeat the 44 percent load: k must still be 0.22 or more, (3) check each wheel for a flat spot under the contact line (turn it by hand: a bump or a click is a flat).",
+        "Decide: if the preload falls more than 10 percent in a day it will not hold over 40 days of parking: use MGN15H rails (+$240).",
         ("Maintenance of the real carriage",),
         "Eccentric re-tension check every 100 games (about 4 days at the 25 games per day of the 40-day plan), and before a run after the carriage sat more than 3 days: turn each of the 18 eccentrics to the firm finger pinch of page 4.2; write down how many needed more than a quarter turn; more than 3 of 18 means the wheels are creeping: replace them.",
         "Do not leave the carriage parked on one spot: after each day of play nudge it 25 mm (a third of a wheel turn, 75 mm circumference) so the same patch of each wheel is not under the flank load; park it at the home posts only for the night.",
-        "Re-run the lift-off weight test (page 4.2 hold-down check) once a month: it reads the preload directly."], "24 h at 60 N, then re-measure; re-tension every 100 games.", fs=25)
-
+        "Check the preload once a month with the unload weight test on the real carriage (arm stowed): unload moment 0.9 P - 1.85 N.m (34 N.m at 40 N)."], "24 h at the chosen preload, then re-measure; re-tension every 100 games.", fs=25)
 
 def cost():
     pg, d = base("0.8", "Bag 0 · Read first", "What it costs (estimates)")
@@ -200,7 +198,7 @@ def wiring():
 
 def stop_page():
     pg, d = base("STOP", "Read before the first power-on", "Hazards", chip=C.RED)
-    rows = [("PINCH", "18 preloaded wheels and a belt: the carriage can trap fingers between the plate and the beams. Power off to adjust."), ("ARM", "Never run the arm on the plate until the carriage has been homed and moved by software end to end with nothing on it."), ("12 V", "A stalled servo draws 2.7 A: the fault path is the torque limit and Protection_Current set by the driver. Never disable them."), ("LIFT-OFF", "The plate is held down only by wheel preload: at 60 N per wheel it lifts at 29 N.m of roll (the swing is 15, the stall 29): re-check the preload every 100 games. Stay clear of the plate edge when the arm moves.")]
+    rows = [("PINCH", "18 preloaded wheels and a belt: the carriage can trap fingers between the plate and the beams. Power off to adjust."), ("ARM", "Never run the arm on the plate until the carriage has been homed and moved by software end to end with nothing on it."), ("12 V", "A stalled servo draws 2.7 A: the fault path is the torque limit and Protection_Current set by the driver. Never disable them."), ("LIFT-OFF", "The plate is held down only by wheel preload: at 40 N per wheel one flank unloads at 34 N.m of roll (the swing is 15, the stall 29): re-check the preload every 100 games. Stay clear of the plate edge when the arm moves.")]
     y = 250
     for ic, t in rows:
         h = 190; card(d, 40, y, C.W-80, h, fill=(253, 240, 240), outline=C.RED); d.rounded_rectangle((70, y+30, 280, y+h-30), 20, fill=C.RED); d.text((175, y+h/2), ic, font=F(40), fill="white", anchor="mm"); para(d, t, 310, y+40, F(30, False), C.W-400); y += h+20
@@ -229,7 +227,7 @@ def power_pages():
         ("Test 2: belt stretch",),
         "Push the plate 5 mm by hand against the belt (servo holding) with a spring scale: stiffness = force / 5 mm. Post the number on #229.",
         ("Test 3: twist of the whole carriage (the #229 test, full layout)",),
-        "Stick 0.5 m across the plate, 2 kg on its end (9.8 N.m). Dial on the stick tip. Pass: under 0.5 mm of tip shift at 0.5 m with no lift-off at 60 N per wheel preload (the model expects 0.5 mm at 9.8 N.m for k = 0.2). Compare with the bench rig (K = 4.5 times the rig K4).",
+        "Stick 0.5 m across the plate, 2 kg on its end (9.8 N.m). Dial on the stick tip. Pass: under 0.5 mm of tip shift at 0.5 m with no lift-off at the chosen preload (40 N) (the model expects 0.5 mm at 9.8 N.m for k = 0.2). Compare with the bench rig (K = 4.5 times the rig K4).",
         "Record: date, belt tension, the 20 return readings, stiffness and twist numbers: post on #229 and #345."], "Return within 0.1 mm, twist under 0.5 mm.", fs=27)
 
 
