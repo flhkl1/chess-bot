@@ -71,8 +71,10 @@ class Session:
         self.home = HOME_Q.copy()
         self._sim_q = self.home.copy()      # the arm starts parked at the planner's HOME_Q (folded over its base)
         self.view = None
+        self.views, self.cam_models = {}, {}                  # every fixed camera the move check uses (add_view): the overhead one first
         if overhead_cam_model is not None:
             self.view = P.SquareView(overhead_cam_model, board_model)
+            self.views["overhead"], self.cam_models["overhead"] = self.view, overhead_cam_model
         self.mount = wrist_mount
         self._move_deadline = None
         self.wrist_K = wrist_K
@@ -82,6 +84,54 @@ class Session:
         self.event("session", mode=mode, scale=self.scale, color=cfg.robot_color)
 
     # ---- plumbing --------------------------------------------------------------------------------
+    def add_view(self, name, cam_model, board_model):
+        """Another fixed camera for the move check (verify): its square footprints and its model (for the parked arm's shadow, hidden_squares)."""
+        self.views[name], self.cam_models[name] = P.SquareView(cam_model, board_model), cam_model
+
+    def hidden_squares(self, name, shape):
+        """Square indices the parked arm (the planner's HOME_Q, where every move ends) covers in fixed camera `name`: the arm geoms' vertices
+        projected, a convex hull per geom; hidden = more than 40 % of the square's footprint under the arm (2026-12-04: parked forward, the long
+        arm hides most of the black half from the overhead camera). Cached per camera."""
+        cache = self.__dict__.setdefault("_hidden", {})
+        if name in cache:
+            return cache[name]
+        import cv2
+        import mujoco
+        from ik_chess.imaging import _arm_geom_mask
+        cam, view, w = self.cam_models.get(name), self.views.get(name), self.twin.w
+        if cam is None or view is None:
+            return set()
+        m = w.m
+        d = mujoco.MjData(m)
+        d.qpos[:] = w.d.qpos
+        for a, v in zip(w.meta["robots"][0]["qadr"], np.asarray(self.home, float)):
+            d.qpos[a] = v
+        mujoco.mj_kinematics(m, d)
+        L = self.twin.L
+        Rt = np.asarray(L.scene_tilt, float).reshape(3, 3) if L.scene_tilt else np.eye(3)
+        C = np.asarray(L.tilt_center, float) if L.scene_tilt else np.zeros(3)
+        arm = np.zeros(shape[:2], np.uint8)
+        for g in np.nonzero(_arm_geom_mask(m, w.meta["robots"]))[0]:
+            if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_MESH:
+                k = m.geom_dataid[g]
+                v = m.mesh_vert[m.mesh_vertadr[k]: m.mesh_vertadr[k] + m.mesh_vertnum[k]]
+            else:                                              # a primitive: the cube around its bounding sphere (errs towards hidden)
+                r = float(m.geom_rbound[g])
+                v = np.array([[x, y, z] for x in (-r, r) for y in (-r, r) for z in (-r, r)])
+            p = d.geom_xpos[g] + v @ d.geom_xmat[g].reshape(3, 3).T
+            p = C + (p - C) @ Rt                               # scene (board-tilted) frame -> real frame (Twin.from_scene)
+            uv = cam.project(p * 1000.0, distort=True)
+            if np.isfinite(uv).all():
+                cv2.fillConvexPoly(arm, cv2.convexHull(uv.astype(np.float32)).astype(np.int32), 1)
+        hid = set()
+        for i, n in enumerate(P.SQ_NAMES):
+            fm = view.mask(n, shape)
+            if fm.any() and (arm.astype(bool) & fm).sum() > 0.4 * fm.sum():
+                hid.add(i)
+        cache[name] = hid
+        self.event("hidden_squares", camera=name, squares=[P.SQ_NAMES[i] for i in sorted(hid)])
+        return hid
+
     def _lift_hooks(self, recorder, cfg):
         """The log-only after-lift wrist check (lift_check.py): one hook, only with a wrist camera and the config switch on. Never raises."""
         try:
@@ -156,7 +206,7 @@ class Session:
           * far from it (an earlier run aborted and left the arm holding where it stopped: 16:20, at the grasp next to
             the pawn; with no end-of-run prompt nothing brought it home): the planner's go-home path, straight up first.
         Planned, not executed: the caller plans its own move from the end of this one and moves nothing if that fails."""
-        q = self.q_now()
+        q = self._into_range(self.q_now())
         off = np.abs(q[:5] - self.home[:5]).max()
         if off >= np.radians(12):
             self.out(f"  the arm is {np.degrees(off):.0f} deg from its rest (an earlier run stopped there): going home first")
@@ -164,6 +214,30 @@ class Session:
         if off > 0.02:
             return self.twin.plan_joint_move(np.r_[self.home[:5], q[5]], q, board, "onto the parking pose", speed=0.3)
         return None
+
+    def _into_range(self, q):
+        """A start pose outside the model's joint range makes every plan from it refused at its first waypoint (2026-12-04: the arm put to rest
+        by hand stood at wrist flex -1.71 rad, range +-1.66). Moves just those joints 0.03 rad inside the range, slowly, the others held where
+        they are. -> the pose after (q unchanged when nothing is outside, or in a dry run)."""
+        if self.driver is None or self.mode == DRY:
+            return q
+        lo, hi = self.twin.srv._joint_limits()
+        q = np.asarray(q, float)
+        bad = (q[:5] < lo) | (q[:5] > hi)
+        if not bad.any():
+            return q
+        goal = q.copy()
+        goal[:5][bad] = np.clip(q[:5], lo + 0.03, hi - 0.03)[bad]
+        self.out(f"  joints {np.flatnonzero(bad).tolist()} stand outside the model's range ({np.round(np.degrees(q[:5][bad]), 1).tolist()} deg): "
+                 f"moving them {np.round(np.degrees((goal - q)[:5][bad]), 1).tolist()} deg inside first")
+        n = 60
+        for k in range(1, n + 1):
+            self.estop.check()
+            self.driver.send_q(q + (goal - q) * k / n)
+            time.sleep(2.0 / n)
+        time.sleep(0.5)
+        self.event("into_range", joints=np.flatnonzero(bad).tolist(), from_deg=np.round(np.degrees(q[:5]), 2).tolist(), to_deg=np.round(np.degrees(goal[:5]), 2).tolist())
+        return self.q_now()
 
     def snap_home(self, board=None):
         rest = self.plan_to_rest(board)
@@ -308,6 +382,9 @@ class Session:
             self.hover_squares(board, sqs)
             self.go_home(board)
             return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
+        # the frames the move is checked against: taken while the arm is still parked where the move will end it (2026-12-04: taken after the
+        # trip to the ready pose, the arm itself was the biggest change in the picture)
+        before = {c: self._frame(c) for c in self.views} if not from_here else None
         if offsets is None:
             wo = None
             if self.cfg.wrist_refine and self.mode == FULL:
@@ -325,7 +402,8 @@ class Session:
         plan = self.twin.plan_move(board, mv, q0, offsets)
         if rest is not None and plan.ok:                    # an impossible move moves nothing, not even home
             self.execute(rest)
-        before = self._frame("overhead")
+        if before is None:
+            before = {c: self._frame(c) for c in self.views}
         try:
             self.execute(plan)
         except SafetyAbort:
@@ -685,14 +763,31 @@ class Session:
         return c.latest(raw=True) if c is not None else None   # raw: the Camera model carries the distortion
 
     def verify(self, board_before, mv, before_img):
-        after = self._frame("overhead")
-        if self.view is None or before_img is None or after is None:
-            ans = self.input("Overhead verification unavailable. Is the board correct (y/n)? ")
+        """The fixed cameras' check of a robot move: `before_img` = {camera: frame} taken with the arm parked (or one overhead frame)."""
+        if not isinstance(before_img, dict):
+            before_img = {"overhead": before_img}
+        scores, hidden = {}, {}
+        for c, b in before_img.items():
+            a = self._frame(c)
+            if c not in self.views or b is None or a is None:
+                continue
+            scores[c] = P.square_change_scores(b, a, self.views[c])
+            hidden[c] = self.hidden_squares(c, a.shape)
+            if self.rec is not None:
+                import cv2
+                self._verify_n = getattr(self, "_verify_n", 0) + 1
+                cv2.imwrite(str(self.rec.dir / f"verify_{self._verify_n:03d}_{mv.uci()}_{c}.jpg"), cv2.cvtColor(a, cv2.COLOR_RGB2BGR))
+        if not scores:
+            ans = self.input("Camera verification unavailable. Is the board correct (y/n)? ")
             return ans.strip().lower().startswith("y"), "operator-confirmed"
-        ok, unexp, miss = P.verify_robot_move(board_before, mv, P.square_change_scores(before_img, after, self.view))
-        note = "overhead camera: board matches" if ok else f"MISMATCH: unexpected changes {unexp}, expected-but-unchanged {miss}"
+        ok, unexp, miss, unseen = P.verify_views(board_before, mv, scores, hidden)
+        note = (f"cameras ({', '.join(scores)}): board matches" if ok else f"MISMATCH: unexpected changes {unexp}, expected-but-unchanged {miss}") \
+            + (f"; not seen by any camera: {unseen}" if unseen else "")
         self.out("  " + note)
-        self.event("verify", ok=ok, unexpected=unexp, missing=miss)
+        exp = [P.SQ_NAMES[i] for i in sorted(P.expected_changed(board_before, mv))]
+        self.event("verify", ok=ok, unexpected=unexp, missing=miss, unseen=unseen,
+                   scores={c: {n: round(float(s[P.SQ_NAMES.index(n)]), 1) for n in exp} for c, s in scores.items()},
+                   top={c: sorted(((round(float(v), 1), P.SQ_NAMES[i]) for i, v in enumerate(s)), reverse=True)[:6] for c, s in scores.items()})
         return ok, note
 
     def read_human_move(self, board: chess.Board, before_img=None, confirm=True):

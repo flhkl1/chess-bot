@@ -156,8 +156,14 @@ def build(args, need_arm=False) -> Session:
             recog = PieceRecogniser.from_config(cfg)
         except Exception as e:      # missing checkpoint / torch: fall back to image differencing + keyboard
             print(f"piece recogniser unavailable ({e}); using image differencing + keyboard confirmation")
-    return Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount,
-                   recogniser=recog)
+    s = Session(cfg, bm, mode, args.slow, driver, rig, rec, hw_limits=hw, overhead_cam_model=cam_model, wrist_mount=mount,
+                recogniser=recog)
+    if ext.exists() and isinstance(json.loads(ext.read_text()), list):     # every other posed fixed camera checks the moves too (Session.verify)
+        from board_geometry import Camera
+        for c in json.loads(ext.read_text()):
+            if c.get("name") not in (None, "overhead"):
+                s.add_view(c["name"], Camera.from_dict(c), bm)
+    return s
 
 
 def cmd_selfcheck(args):
@@ -563,7 +569,14 @@ def cmd_replay(args):
     if g is None:
         sys.exit(f"no game {args.game!r} in {args.games}")
     board = chess.Board()
+    taken = []                                                       # the robot's tray, in the order it filled it: (white, 'P'|'N'|...) per capture
+
+    def took(b, m):
+        if b.is_capture(m):
+            pc = b.piece_at(m.to_square) if not b.is_en_passant(m) else b.piece_at(chess.square(chess.square_file(m.to_square), chess.square_rank(m.from_square)))
+            taken.append((pc.color == chess.WHITE, pc.symbol().upper()))
     for u in g["uci"][:args.from_ply]:
+        took(board, chess.Move.from_uci(u))
         board.push_uci(u)
     s = build(args)
     done, status = 0, "ok"
@@ -576,6 +589,7 @@ def cmd_replay(args):
             mv = chess.Move.from_uci(g["uci"][ply])
             san, fen = board.san(mv), board.fen()
             s.out(f"=== ply {ply} ({(ply // 2) + 1}{'.' if ply % 2 == 0 else '...'} {san}) {mv.uci()}")
+            s.twin.w.capture_order = list(taken)                     # the twin's tray as it really stands (World.setup), both colours: no human keeps any
             try:
                 rep = s.robot_move(board, mv)
             except Exception as ex:                                  # noqa: BLE001  (a refused plan or an abort ends the replay here)
@@ -591,6 +605,7 @@ def cmd_replay(args):
                 status = f"ply {ply} {san}: the cameras do not confirm the move ({rep.note})"
                 s.out(f"STOP: {status}. Fix the board by hand, then go on with --from-ply {ply + 1}")
                 break
+            took(board, mv)
             board.push(mv)
             done += 1
         s.out(f"replay {g['id']}: {done} plies played; {status}; board {board.fen()}")
