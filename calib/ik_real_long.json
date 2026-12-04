@@ -1,5 +1,5 @@
 {
- "_comment": "Jack's rig 2026-12-03: the LONG follower (his stock follower converted to +140/+150 mm links, LeRobot id so101_long_follower, calibrated in LeLab 17:55) on the SAME small folding board, cameras and placement as the stock rig of 2026-11-21 (board_model.json, arm_raise, piece profiles reused). Shoulder lift held to [-17, +75] deg: the 70 mm spring bows and pops below about -20 deg. Joint residuals ZERO until the corner touches are fitted. Dry runs only until #407's checks pass. Parking pose: rotated 90 deg to the side (pan -90). With the shoulder held at >= -17 deg the long arm cannot fold away from the board facing forward (TCP 250-350 mm out, over the squares, hiding them from the overhead camera). Leave-home / go-home plan OK in the dry run (2026-12-03).",
+ "_comment": "Jack's rig, LONG follower (his stock follower converted to +140/+150 mm, LeRobot id so101_long_follower, LeLab calibration 2026-12-03 17:55). Evening 2026-12-03: base flat on the table (no riser: arm_raise 0), small folding board (27.25 mm squares) moved so rank 8's near edge is ~260 mm from the pan axis (dry runs: all 64 squares reachable with the lift floor; at ~100 mm 30-40 squares are not). Shoulder lift held to [-17, +75] deg: the 70 mm spring bows and pops below about -20 deg. board_model_long.json and joint_residual_long.json come from the corner / square touches (long_probe + long_calib_convert); residuals are ZERO until then. Parking pose rotated 90 deg to the side (pan -90): facing forward the long arm cannot fold off the board with the lift floor. Wrist camera not plugged in (cam_wrist null).",
  "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91027328-if00",
  "robot_id": "so101_long_follower",
  "arm": "long",
@@ -13,7 +13,7 @@
  "joint_residual": "calib/joint_residual_long.json",
  "setup": {
   "hinge_gap": 0.0021,
-  "arm_raise": 0.0431,
+  "arm_raise": 0.0,
   "piece_profiles": "/home/jack/Desktop/chess/chess-bot-ik-real/calib/piece_profiles.json",
   "grasp_h_pref": {
    "queen": 0.6,
@@ -33,7 +33,7 @@
   -0.3,
   0.3,
   -0.03,
-  0.45
+  0.7
  ],
  "workspace_z_m": [
   0.002,
@@ -51,5 +51,7 @@
   -75.0,
   0.0,
   17.0
- ]
+ ],
+ "max_roll_range_deg": 180.0,
+ "board_model": "calib/board_model_long.json"
 }
