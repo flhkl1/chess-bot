@@ -283,6 +283,10 @@ class Twin:
         self.jlo, self.jhi = (np.array(a, float) for a in self.w.srv.strict_range)      # the model's own range, NOT the band widened for the parking pose (the planner and the safety limits must not use the band)
         if hw_limits is not None:
             self.jlo, self.jhi = np.maximum(self.jlo, hw_limits[0]), np.minimum(self.jhi, hw_limits[1])
+            out = [f"{n} {np.degrees(h):+.1f} (servo range {np.degrees(lo_):+.1f}..{np.degrees(hi_):+.1f})" for n, h, lo_, hi_ in zip(jn, _arm.HOME_Q[:5], hw_limits[0], hw_limits[1])
+                   if h < lo_ - np.radians(1.0) or h > hi_ + np.radians(1.0)]
+            if out:      # the limits are widened to keep the parking pose legal (below): a pose the servos cannot reach would be commanded anyway (2026-12-03, long arm: elbow 85 vs its 78.2 stop, cross-track abort)
+                raise ValueError("home_q_deg is outside the arm's calibrated range, the servos cannot reach it: " + ", ".join(out) + " (planner frame, deg; joint residuals applied)")
         if cfg.wrist_roll_max_deg is not None:     # game 1 (2026-11-21): roll +1.4..+2.1 near rank 8 put the wrist camera
             self.jhi[4] = min(self.jhi[4], np.radians(cfg.wrist_roll_max_deg))     # housing into the shoulder; planner + safety
         if cfg.shoulder_lift_max_deg is not None:   # #300: the long follower's folded corner; planner + safety
