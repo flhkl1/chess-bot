@@ -37,7 +37,8 @@ def _overshoot_mm(monkeypatch, cell, move, slip_table):
     opening = np.concatenate([[False], np.diff(g) > 1e-4])
     js = np.flatnonzero(opening[1:] & ~opening[:-1] & held[:-1]) + 1
     zc = np.array([float(sk[0].kin.fk(q[:5])[0][2]) for q in a["q_cmd"]])
-    return max(1000 * float(z[j] - zc[j]) for j in js)
+    assert len(js), "no release found in the trace"
+    return 1000 * float(z[js[0]] - zc[js[0]])          # the FIRST opening that began while held (a later re-opening of the jaw is not the put-down)
 
 
 def test_expected_slip_corrects_the_knight_put_down_overshoot(monkeypatch):
@@ -51,7 +52,7 @@ def test_a_knight_entry_leaves_the_pawn_alone(monkeypatch):
     assert abs(base - with_n) < 1e-6
 
 
-@pytest.mark.xfail(strict=True, reason="#391: the per-piece, per-pad in-jaw slip table is empty until contact's #368 sweep lands")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#391: the per-piece, per-pad in-jaw slip table is empty until contact's #368 sweep lands")
 def test_default_table_corrects_the_knight_overshoot(monkeypatch):
     over = _overshoot_mm(monkeypatch, "long-b57-warAdmiral", "knight_f3", {})
     assert over <= 0.3, f"uncorrected put-down overshoot {over:.2f} mm"
