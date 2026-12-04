@@ -145,18 +145,30 @@ def arm_xml(arm) -> Path:
     if a.startswith("ext:"):
         dU, dF = (float(x) for x in a[4:].split(","))
         mk = ARMS_DIR / "make_arm.py"
-        out = CACHE / f"arm_ext_{dU:g}_{dF:g}"
+        import hashlib
+        key = hashlib.sha1(b"".join((ARMS_DIR / f).read_bytes() for f in ("make_arm.py", "build_variants.py", "so101_stock.xml", "so101_stock.urdf") if (ARMS_DIR / f).exists())).hexdigest()[:8]
+        out = CACHE / f"arm_ext_{dU:g}_{dF:g}_{key}"          # keyed by the generator's inputs: another checkout or an edited generator never reuses a stale model
         xml = out / "so101_custom.xml"
+        if not xml.exists():                      # the generator's own naming (make_arm.build: so101_u<dU>_f<dF>.xml)
+            cands = sorted(c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name) if out.is_dir() else []
+            if cands:
+                xml = cands[0]
         if not xml.exists():
             if not mk.exists():
                 raise FileNotFoundError(f"{mk} not found: pull main (arm agent's make_arm.py) to use parametric arms")
-            import subprocess, sys
-            subprocess.run([sys.executable, str(mk), "--upper-ext", f"{dU:g}", "--fore-ext", f"{dF:g}", "--out", str(out)], check=True)
-            if not xml.exists():                      # accept the generator's own naming
-                cands = sorted(out.glob("*.xml"))
-                if not cands:
-                    raise FileNotFoundError(f"make_arm.py produced no .xml in {out}")
-                xml = cands[0]
+            import shutil, subprocess, sys
+            # generate into a private directory and publish it with one atomic rename: concurrent processes (parallel render workers, parallel tests)
+            # never read a half-written model; the loser of a race discards its copy
+            tmp = out.with_name(f"{out.name}.tmp{os.getpid()}")
+            shutil.rmtree(tmp, ignore_errors=True)
+            subprocess.run([sys.executable, str(mk), "--upper-ext", f"{dU:g}", "--fore-ext", f"{dF:g}", "--out", str(tmp)], check=True)
+            if not list(tmp.glob("*.xml")):
+                raise FileNotFoundError(f"make_arm.py produced no .xml in {tmp}")
+            try:
+                os.rename(tmp, out)
+            except OSError:
+                shutil.rmtree(tmp, ignore_errors=True)
+            xml = sorted(c for c in out.glob("*.xml") if "_pla" not in c.name and "_slim" not in c.name)[0]
         if os.environ.get("IK_SLIM_TIPS") == "1":
             xml = _slim_tips(xml, out)
         return _pla_masses(xml, out)
