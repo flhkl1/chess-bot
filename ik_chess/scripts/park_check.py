@@ -14,7 +14,7 @@ rad = np.deg2rad
 import chess
 from ik_chess.geometry import layout_for
 from ik_chess.world import SimWorld
-L = layout_for(0.02725, "long", near_gap=0.230, border=0.010, two_robots=False, piece_set="measured")        # the nov21 team board with the team's measured piece set (as the scorecard cell 'long team27 measured')
+L = layout_for(0.02725, "long", near_gap=0.230, border=0.010, two_robots=False, piece_set="slim")        # the nov21 team board with the slim piece set (scorecard cell long team27 slim: the measured set is a piece_profiles file)
 w = SimWorld(L, seed=3, arm="long"); w.setup(chess.Board())
 geo, sp = R.Geo(w), R.Spring("long")
 m = Skills(w, 0); ready = m.ready_pose()
