@@ -323,8 +323,12 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
-    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor",
-               pos=[0, 0, float(L.table_top or 0.0)])          # the table the off-board pieces stand on (Layout.table_top; 0 = the sim's floor)
+    fn = L.table_normal() if L.table_top is not None else np.array([0.0, 0.0, 1.0])
+    ax = np.cross([0.0, 0.0, 1.0], fn)
+    ang = float(np.arctan2(np.linalg.norm(ax), fn[2]))
+    fq = [1.0, 0.0, 0.0, 0.0] if ang < 1e-9 else [float(np.cos(ang / 2)), *[float(v) for v in ax / np.linalg.norm(ax) * np.sin(ang / 2)]]
+    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor", quat=fq,
+               pos=[0, 0, float(L.table_z_at((0.0, 0.0)) if L.table_top is not None else 0.0)])   # the table the off-board pieces stand on (Layout.table_top, level in the real frame with table_level; 0 = the sim's floor)
     # ---- board -----------------------------------------------------------------------------
     st = STYLES[style]
     half = 4 * L.square + L.border

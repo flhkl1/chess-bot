@@ -56,7 +56,9 @@
    1.5,
    1.5
   ],
-  "_clock_note": "no chess clock on Jack's home rig: the default clock (placed relative to the board) stood in the a-file group of table pieces at (200, 412) mm and blocked plans (2026-12-03): parked far away"
+  "_clock_note": "no chess clock on Jack's home rig: the default clock (placed relative to the board) stood in the a-file group of table pieces at (200, 412) mm and blocked plans (2026-12-03): parked far away",
+  "table_level": true,
+  "_table_note": "table_top 1.8 mm is the REAL-frame height of the bare table: the board tilts 1.4 deg in the arm frame, the table does not (2026-12-04 touch-off, runs/20261204_010935: no contact above TCP 4.5 mm at (-287, 389), where the board-parallel model put the table at 8.2 mm; the overhead photo of the 22:53 grasp shows the bishop's base on the level-table mark)"
  },
  "shoulder_lift_min_deg": -7.0,
  "shoulder_lift_max_deg": 75.0,

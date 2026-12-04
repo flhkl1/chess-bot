@@ -368,72 +368,89 @@ class Session:
         C = np.asarray(L.tilt_center, float)
         return C + R @ (np.asarray(p, float) - C)
 
-    def probe_surface(self, board, xy, z_hi, z_lo, start_mm=12.0, step_mm=1.0, below_mm=8.0, settle=0.45, first=True):
-        """Touch-off (2026-12-03): lower the closed jaw straight down at xy (m, real frame) until its tip meets the surface, expected between
-        z_lo and z_hi (m, real frame). From start_mm above z_hi, step_mm at a time, each step planned from the MEASURED pose: the command never
-        runs more than one step below where the arm stands, so the push on the surface stays small. Contact: two steps in a row the measured TCP
-        moves less than a third of a step. The sag feed-forward and the droop trim are off for the whole probe (the feed-forward over-compensates
-        by 6-8 mm at the board, so a step planned from the measured pose climbed). -> dict: z_tcp (m, real frame, the TCP when the tip met the
-        surface; None when nothing was met down to below_mm under z_lo), z_tip = z_tcp - TIP_BELOW_TCP, the steps."""
-        from .touch import TIP_BELOW_TCP
+    def probe_surface(self, board, xy, z_hi, z_lo, above_mm=14.0, below_mm=12.0, step_mm=1.0, settle=0.45, first=True, tilt_deg=0.0):
+        """Touch-off (2026-12-03/04): lower the closed jaw straight down at xy (m, real frame) until it meets the surface, expected between z_lo
+        and z_hi (m, real frame). The TCP starts above_mm over z_hi and steps down step_mm at a time (absolute targets, planned from the previous
+        COMMAND, the sag feed-forward on: one step = ~1 mm at the tip; the droop trim off) to below_mm under z_lo. Contact: two steps in a row
+        the measured TCP moves less than 40 % of a step; the reading is the TCP at the first of them (the lightest push). `tilt_deg` (0 =
+        vertical jaws, so the tip's offset is purely vertical) unless the IK cannot reach it there. -> dict: z_tcp (m, real frame, the TCP when
+        the jaw met the surface; None when nothing was met), the steps (measured TCP, loads)."""
         tw = self.twin
         xy = np.asarray(xy, float)[:2]
         res = {"xy_mm": [round(float(v) * 1000, 1) for v in xy], "z_hi_mm": round(z_hi * 1000, 2), "z_lo_mm": round(z_lo * 1000, 2), "steps": [], "z_tcp": None}
         rp = self.replayer
-        comp, hold = (rp.comp, rp.hold_correction) if rp is not None else (None, 0.0)
+        hold = rp.hold_correction if rp is not None else 0.0
         if rp is not None:
-            rp.comp, rp.hold_correction = None, 0.0
+            rp.hold_correction = 0.0
         try:
+            if first:
+                self.go_ready(board)
             top = tw.L.top_at(xy)
-            z0 = z_hi + TIP_BELOW_TCP + start_mm / 1000.0
-            self.hover_squares(board, ["probe"], max(0.07, z0 - top + 0.02), xy={"probe": xy}, from_here=not first)   # a low hover (45 mm) found no path at b7 / the table; the jog below needs none
             q = self.q_now()
-            tilt, yaw = tw.kin.tilt_yaw_deg(q[:5])
-            p = self.to_scene(np.r_[xy, z0])
-            self.execute(tw.plan_tcp_jog(q, p, tilt=tilt, yaw=yaw), lock=q[5])
+            hov = tw.plan_hover(board, ["probe"], q, 0.08, xy={"probe": xy})     # the planner's own (collision-checked) hover; not hover_squares, whose
+            self.execute(hov, lock=q[5])                                         # board-hover floor refuses a table spot and a start below it
+            q = self.q_now() if self.mode != DRY else hov.traj[-1]
+            t0, yaw = tw.kin.tilt_yaw_deg(q[:5])
+            tilt = tilt_deg if tilt_deg is not None else t0
+            z_cmd = z_hi + above_mm / 1000.0
+            jog = tw.plan_tcp_jog(q, self.to_scene(np.r_[xy, z_cmd]), tilt=tilt, yaw=yaw)
+            if not jog.ok and tilt_deg is not None:
+                tilt = t0
+                jog = tw.plan_tcp_jog(q, self.to_scene(np.r_[xy, z_cmd]), tilt=tilt, yaw=yaw)
+            res["tilt_deg"] = round(float(tilt), 1)
+            self.execute(jog, lock=q[5])
             if self.mode == DRY:
+                q = jog.traj[-1]
+                self.execute(tw.plan_tcp_jog(q, self.to_scene(np.r_[xy, top + 0.08]), tilt=tilt, yaw=yaw), lock=q[5])
                 res["why"] = "dry run: the hover and the start of the descent are planned, nothing touched"
-                self.out(f"  probe ({res['xy_mm'][0]:.0f}, {res['xy_mm'][1]:.0f}) mm: {res['why']}")
+                self.out(f"  probe ({res['xy_mm'][0]:.0f}, {res['xy_mm'][1]:.0f}) mm, tilt {res['tilt_deg']} deg: {res['why']}")
                 return res
+            q_cmd = jog.traj[-1].copy()
             time.sleep(settle)
-            q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
-            z_prev = float(tw.tcp_of(q[:5])[2])
-            res["steps"].append({"k": 0, "z_meas_mm": round(z_prev * 1000, 2)})
-            slow = 0
-            z_floor = z_lo + TIP_BELOW_TCP - below_mm / 1000.0
-            k = 0
+            z_prev = float(tw.tcp_of(np.median(np.array([self.q_now() for _ in range(3)]), 0)[:5])[2])
+            res["steps"].append({"k": 0, "z_cmd_mm": round(z_cmd * 1000, 2), "z_meas_mm": round(z_prev * 1000, 2)})
+            errs = [z_prev - z_cmd]
             while True:
-                k += 1
                 self.estop.check()
-                pm = np.asarray(tw.tcp_of(q[:5]), float)
-                tgt = np.r_[xy, pm[2] - step_mm / 1000.0]
-                if tgt[2] < z_floor:
-                    res["why"] = f"no contact down to {z_floor * 1000:.1f} mm (TCP)"
+                z_cmd -= step_mm / 1000.0
+                if z_cmd < max(z_lo - below_mm / 1000.0, 0.004):                 # never below 4 mm (the workspace floor is 2 mm)
+                    res["why"] = f"no contact down to TCP {(z_cmd + step_mm / 1000.0) * 1000:.1f} mm"
                     break
-                self.execute(tw.plan_tcp_jog(q, self.to_scene(tgt), tilt=tilt, yaw=yaw), lock=q[5])
+                st = tw.plan_tcp_jog(q_cmd, self.to_scene(np.r_[xy, z_cmd]), tilt=tilt, yaw=yaw)
+                self.execute(st, lock=q_cmd[5])
+                q_cmd = st.traj[-1].copy()
                 time.sleep(settle)
-                q = np.median(np.array([self.q_now() for _ in range(3)]), 0)
-                z = float(tw.tcp_of(q[:5])[2])
+                z = float(tw.tcp_of(np.median(np.array([self.q_now() for _ in range(3)]), 0)[:5])[2])
                 dz = z_prev - z
-                res["steps"].append({"k": k, "z_meas_mm": round(z * 1000, 2), "dz_mm": round(dz * 1000, 2), "load": [round(float(v), 1) for v in (self.driver.read_telemetry().get("load") or [])] if hasattr(self.driver, "read_telemetry") else None})
-                slow = slow + 1 if dz < step_mm / 3000.0 else 0
-                if slow >= 2:
-                    zs = [s_["z_meas_mm"] for s_ in res["steps"][-3:]]
-                    res["z_tcp"] = round(min(zs) / 1000.0, 5)
-                    res["z_tip"] = round(res["z_tcp"] - TIP_BELOW_TCP, 5)
-                    break
+                tel = self.driver.read_telemetry() if hasattr(self.driver, "read_telemetry") else {}
+                res["steps"].append({"k": len(res["steps"]), "z_cmd_mm": round(z_cmd * 1000, 2), "z_meas_mm": round(z * 1000, 2), "dz_mm": round(dz * 1000, 2),
+                                     "load": tel.get("load")})
+                # contact (2026-12-04, probe run 010517): in free air the arm follows in stick-slip (it sits out 1-2 steps, then jumps 2-4 mm), so
+                # a still step is not contact; a jaw on the surface makes the command-minus-measured gap grow by ~1 mm EVERY step (and the lift load
+                # goes negative). Contact: the gap 1.8 mm over its free-air median (the first 6 steps) and 1.0 mm on the step before; the reading
+                # is the TCP just before the gap began to grow (0.8 mm over the median).
+                errs.append(z - z_cmd)
+                if len(errs) > 7:
+                    base = float(np.median(errs[1:7]))
+                    if (errs[-1] - base) * 1000 >= 1.8 and (errs[-2] - base) * 1000 >= 1.0:
+                        j = len(errs) - 1
+                        while j > 1 and (errs[j - 1] - base) * 1000 > 0.8:
+                            j -= 1
+                        res["z_tcp"] = round(res["steps"][j - 1]["z_meas_mm"] / 1000.0, 5)
+                        res["gap_base_mm"] = round(base * 1000, 2)
+                        break
                 z_prev = z
             if self.rec is not None and "wrist" in self.rig:
                 import cv2
                 cv2.imwrite(str(self.rec.dir / f"probe_{res['xy_mm'][0]:.0f}_{res['xy_mm'][1]:.0f}_wrist.jpg"), cv2.cvtColor(self.rig["wrist"].latest(), cv2.COLOR_RGB2BGR))
             q = self.q_now()
-            self.execute(tw.plan_tcp_jog(q, self.to_scene(np.r_[xy, float(tw.tcp_of(q[:5])[2]) + 0.03]), tilt=tilt, yaw=yaw), lock=q[5])
+            self.execute(tw.plan_tcp_jog(q, self.to_scene(np.r_[xy, top + 0.08]), tilt=tilt, yaw=yaw), lock=q[5])   # well clear before the next hover
         finally:
             if rp is not None:
-                rp.comp, rp.hold_correction = comp, hold
+                rp.hold_correction = hold
         z_t = res["z_tcp"]
-        self.out(f"  probe ({res['xy_mm'][0]:.0f}, {res['xy_mm'][1]:.0f}) mm: " + (f"the tip met the surface at {(z_t - TIP_BELOW_TCP) * 1000:.1f} mm "
-                 f"(TCP {z_t * 1000:.1f}; expected {z_lo * 1000:.1f} .. {z_hi * 1000:.1f}) after {len(res['steps']) - 1} steps" if z_t is not None else res.get("why", "?")))
+        self.out(f"  probe ({res['xy_mm'][0]:.0f}, {res['xy_mm'][1]:.0f}) mm, tilt {res.get('tilt_deg')} deg: " + (f"the jaw met the surface with the TCP at {z_t * 1000:.1f} mm "
+                 f"(surface expected {z_lo * 1000:.1f} .. {z_hi * 1000:.1f}) after {len(res['steps']) - 1} steps" if z_t is not None else res.get("why", "?")))
         self.event("probe", **res)
         return res
 
@@ -510,8 +527,10 @@ class Session:
         return Tg @ self.mount
 
     def table_z(self, xy):
-        """Real-frame height (m) of the table at xy: Layout.table_top (scene frame) carried along the board plane's tilt."""
+        """Real-frame height (m) of the table at xy: Layout.table_top, level in the real frame with `table_level`; else carried along the board plane's tilt."""
         L = self.twin.L
+        if getattr(L, "table_level", False):
+            return float(L.table_top)
         sl = self.twin.plane_slope()
         return float(L.table_top + (0.0 if sl is None else sl[0] * (xy[0] - sl[2]) + sl[1] * (xy[1] - sl[3])))
 

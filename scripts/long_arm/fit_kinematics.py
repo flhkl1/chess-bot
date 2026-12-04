@@ -36,6 +36,7 @@ from real.wrist_board import WristBoard, board_point  # noqa: E402
 NAMES = ("dq_lift", "dq_elbow", "dq_wflex", "dq_roll", "w_x", "w_y", "w_z", "t_x", "t_y", "t_z",
          "b_dx", "b_dy", "b_dz", "b_yaw", "b_tx", "b_ty", "dtool")
 SIG = np.r_[[np.radians(2.0)] * 4, [np.radians(2.0)] * 3, [0.004] * 3, [0.004] * 3, [np.radians(1.0)] * 3, [0.015]]   # prior sigmas
+PRIOR_MEAN = np.zeros(len(NAMES))
 TOUCH_MM = 4.0          # a teleop touch's own error (hand-held leader, jaw end on the board): ~4 mm
 JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
 
@@ -98,7 +99,7 @@ def residuals(p, looks, wb, bm, C, prior_w=1.0, sel=None, touches=()):
         uv, z = RF.project_points(T, wb.K, P)
         out.append((uv - fr[:, 2:4]).ravel())
     r = np.concatenate(out) if out else np.zeros(0)
-    return np.r_[r, prior_w * p / SIG]
+    return np.r_[r, prior_w * (p - PRIOR_MEAN) / SIG]
 
 
 def per_look_rms(p, looks, wb, bm, C):
@@ -127,6 +128,10 @@ def main(argv=None):
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--config", default=str(ROOT / "calib" / "ik_real_long.json"))
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--dtool-mm", type=float, default=None,
+                    help="pin the touching jaw end at this offset along the gripper axis (mm, + = toward the wrist; the CAD's closed-jaw tip: -6.3). "
+                         "Free (prior 0 +- 15 mm) it trades against the mount and the joint offsets: the 2026-12-03 fit put the jaw end 4.6 mm ABOVE "
+                         "the TCP and the planner's fingers ~11 mm below the real ones (touch-off probe, 2026-12-04)")
     ap.add_argument("--touches", default=str(ROOT / "runs" / "long_touch_1934" / "stills.json"))
     ap.add_argument("--touch", nargs="*", default="a1=0:13 h1=0:15 h8=0:17 a8=0:20 c:e4=1:6 c:d5=1:7 c:b2=1:8 c:g2=1:12 c:b7=1:13 c:g7=1:18".split(),
                     help="LABEL=EP:STILL (the touches of calib/board_model_long.json's notes); none = camera only")
@@ -142,6 +147,9 @@ def main(argv=None):
     n_c = sum(len(lk["corners"]) for lk in looks)
     print(f"{len(looks)} looks, {n_c} corners")
     p0 = np.zeros(len(NAMES))
+    if a.dtool_mm is not None:
+        PRIOR_MEAN[16] = p0[16] = a.dtool_mm / 1000.0
+        SIG[16] = 1e-5
     r0 = residuals(p0, looks, wb, bm, C, 0.0)[:-len(p0)]
     print(f"before: {np.sqrt(np.mean(r0 ** 2)):.2f} px rms")
     print("touches before (mm):", [round(v, 1) for v in touch_err_mm(p0, touches, wb, bm, C)])

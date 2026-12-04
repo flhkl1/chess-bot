@@ -331,8 +331,10 @@ def cmd_probe(args):
                 z_hi, z_lo = max(z_t, z_f), min(z_t, z_f)
             else:
                 xy = np.asarray(tw.L.square_xy(spot), float)
-                z_b = float(tw.from_scene(np.r_[xy, tw.L.top_at(xy)])[2])
-                z_hi, z_lo = z_b + 0.002, z_b - 0.002
+                z_hi = z_lo = float(tw.from_scene(np.r_[xy, tw.L.top_at(xy)])[2])
+            # the TCP meets a surface at about surface + 6.3 mm if the twin's fingers are right, about surface - 4.6 mm if the kinematic fit's tool
+            # length is (2026-12-04: the first probe met e6 with the TCP 2 mm under the board model): the probe covers both
+            z_hi, z_lo = z_hi + 0.0063, z_lo - 0.0046
             try:
                 r = s.probe_surface(board, xy, z_hi, z_lo, first=first)
             except Exception as ex:                                  # noqa: BLE001  (a refused plan: the next spot)
