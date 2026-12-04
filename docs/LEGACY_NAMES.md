@@ -34,6 +34,6 @@ Other senses of the word (a spring "180 mm extended", "extended lattice", "exten
 | `dataset/roboflow_kaggle_survey_20261123.json` | frozen survey data that quotes a dataset title | same file |
 | `hardware/so101_long_print/PARTS.md` | names the upstream "Extended" link the forearm is cut from | same file |
 | `tests/test_no_extended_arm_name.py`, `docs/LEGACY_NAMES.md` | this guard, this table, the removal test and the CI lists that name them have to say the old name | `ci/fast_tests.txt`, `ci/mem_budget.json`, `ci/budgets/` |
-| `ik_chess/tests/test_extended_arm_removed.py` | tests the removal message | same file |
+| `ik_chess/tests/test_extended_arm_removed.py`, `ci/budgets/ik_chess__tests__test_extended_arm_removed.json` | tests the removal message | same file |
 | `REMOVED_EXTENDED_MSG` | the constant that holds the removal message | `ik_chess/ik_chess/scene.py` |
 | `startswith("extended")` | the check that raises it | `ik_chess/ik_chess/scene.py` |
