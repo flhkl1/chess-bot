@@ -274,6 +274,19 @@ def cmd_table_place(args):
         s.close()
 
 
+def cmd_setup_board(args):
+    """2026-12-03: set the starting position up from the pieces on the table (setup_board.py); the inventory file is rewritten after each piece."""
+    from . import setup_board as SB
+    s = build(args)
+    try:
+        only = args.only.split(",") if args.only else None
+        inv = SB.run(s, args.inventory, args.max, survey=args.survey, only=only)
+        print("inventory:", args.inventory, "| placed:", sum(1 for e in inv.values() if e.get("done")), "of", len(inv))
+        s.finish(SB.board_of(inv))
+    finally:
+        s.close()
+
+
 def _parse_piece(text):
     """'queen' / 'white queen' / 'black pawn' / a FEN letter ('Q' white queen, 'q' black queen) -> (type, colour|None)."""
     if not text:
@@ -767,6 +780,12 @@ def main(argv=None):
     p.add_argument("--fen", default="8/8/8/8/8/8/8/8 w - - 0 1", help="the board now (default: empty)")
     p.add_argument("--table", default=None, help="JSON [[letter, x_mm, y_mm], ...]: the other pieces on the table (obstacles)")
     p.set_defaults(f=cmd_table_place)
+    p = sub.add_parser("setup-board"); common(p)
+    p.add_argument("--inventory", required=True, help="JSON {id: {letter, xy_mm, square, done, fails}}: the pieces on the table (rewritten as they are placed)")
+    p.add_argument("--max", type=int, default=None, help="place at most this many pieces in this run")
+    p.add_argument("--only", default=None, help="comma-separated inventory ids to place (in this order)")
+    p.add_argument("--survey", action="store_true", help="hover over each piece and keep a wrist photo; no grasp")
+    p.set_defaults(f=cmd_setup_board)
     p = sub.add_parser("hover-test"); common(p); p.add_argument("--squares", default="all")
     p.add_argument("--height", type=float, default=None, help="TCP height above the board, m (default 0.092 clears a king)")
     p.add_argument("--empty-board", action="store_true", help="plan against an empty board (allows low heights)")

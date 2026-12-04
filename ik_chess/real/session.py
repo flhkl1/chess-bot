@@ -197,8 +197,9 @@ class Session:
             self.execute(self.twin.plan_go_home(q, board), lock=q[5] if self.mode == HOVER else None)
 
     # ---- verbs -----------------------------------------------------------------------------------
-    def hover_squares(self, board, squares, height=None, empty=False, xy=None):
-        self.go_ready(board)         # no-op unless parked at HOME_Q
+    def hover_squares(self, board, squares, height=None, empty=False, xy=None, from_here=False):
+        if not from_here:            # from_here: a hover next to the one the arm holds (a second wrist look): go_ready would drive it home first
+            self.go_ready(board)     # no-op unless parked at HOME_Q
         q = self.q_now()
         plan = self.twin.plan_hover(board, squares, q, height, empty, xy=xy)
         h = height or self.cfg.hover_height_m
@@ -241,7 +242,7 @@ class Session:
                 xy = np.asarray(new, float)
                 if moved * 1000.0 < settle_mm:
                     break
-                self.hover_squares(board, [sq], height, xy={sq: xy})
+                self.hover_squares(board, [sq], height, xy={sq: xy}, from_here=True)    # 2026-12-03: a re-look from the first hover went home and back (go_ready)
         info["xy"] = xy.tolist()
         self.event("hover_piece", **{k: v for k, v in info.items() if k != "looks"}, looks=len(info["looks"]))
         return xy, info
@@ -337,7 +338,14 @@ class Session:
             xy = np.asarray(xy, float)
             for lk in info["looks"]:
                 self.out(f"  wrist look: {'moved %.1f mm' % lk['moved_mm'] if 'moved_mm' in lk else lk.get('why', 'not accepted')}")
-            self.out(f"  wrist camera puts the {typ} {np.linalg.norm(xy - xy0) * 1000:.1f} mm from the fixed cameras' estimate")
+            shift = xy - xy0
+            self.out(f"  wrist camera puts the {typ} {np.linalg.norm(shift) * 1000:.1f} mm from the fixed cameras' estimate")
+            # the fixed cameras' error is shared by a whole group of pieces (2026-12-03: one shift of (-2.5, +8.7) mm put every piece of the group on its
+            # wrist image; the jaw met an unshifted neighbour 8 mm closer than planned): carry the shift to the neighbours within `group_m`
+            if len(info["looks"]) and np.linalg.norm(shift) < 0.02:
+                table = [(lt, tuple(np.asarray(oxy, float) + shift) if np.linalg.norm(np.asarray(oxy, float) - xy0) < self.cfg.table_group_m else oxy)
+                         for lt, oxy in table]
+                self.last_table_shift = shift
             q0 = self.q_now()
         else:
             rest = self.plan_to_rest(board)
