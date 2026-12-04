@@ -314,7 +314,13 @@ class Session:
                 self.go_ready(board)
                 wo = self.wrist_offsets(board, mv)               # the wrist look at the pick square beats the fixed cameras' estimate for the same square
             offsets = {**(scan_offsets or {}), **(wo or {})} or None
-        rest = None if from_here else self.plan_to_rest(board)     # plan the move from where that ends, then move:
+        if self.mode == FULL and not from_here:
+            # 2026-12-04 (long arm): planned from the folded parking pose, the approach swung the wrist roll up to +160 deg on its way to a -120 deg
+            # grasp (a 280 deg range: the camera cable guard refused f2f1); from the ready pose the same move turns 100 deg (as table moves do)
+            self.go_ready(board)
+            rest = None
+        else:
+            rest = None if from_here else self.plan_to_rest(board)     # plan the move from where that ends, then move:
         q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
         plan = self.twin.plan_move(board, mv, q0, offsets)
         if rest is not None and plan.ok:                    # an impossible move moves nothing, not even home

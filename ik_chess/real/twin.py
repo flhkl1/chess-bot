@@ -661,7 +661,35 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
         return _retry_for_placement(self, plan, board, mv, q_start, offsets, clock)
 
 
-Twin.plan_move = _plan_move_scoped
+def _plan_move_rolled(self, board, mv, q_start, offsets=None, clock=True):
+    """Board moves keep the wrist roll inside the window as table picks do (2026-12-04: f2f1 swung the roll 280 deg, the safety layer refused it:
+    the wrist camera's short cable; main's Motion.yaw_order pan sign, #458), and a plan that still swings past cfg.max_roll_range_deg is planned
+    again with every candidate jaw heading turned 180 deg; the smaller swing wins (the twin's world ends in the state of the plan returned)."""
+    saved = self.mo.roll_window
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    if rw > 0:
+        self.mo.roll_window = np.radians(rw)
+    try:
+        plan = _plan_move_scoped(self, board, mv, q_start, offsets, clock)
+        lim = float(getattr(self.cfg, "max_roll_range_deg", 0.0) or 0.0)
+        if plan.ok and lim > 0 and _roll_range_deg(plan) > lim:
+            ck = self.player.checkpoint()
+            y0 = self.mo.yaw_offset
+            try:
+                self.mo.yaw_offset = y0 + np.pi
+                alt = _plan_move_scoped(self, board, mv, q_start, offsets, clock)
+            finally:
+                self.mo.yaw_offset = y0
+            if alt.ok and _roll_range_deg(alt) < _roll_range_deg(plan):
+                alt.why = (alt.why or "") + f" [roll swing {_roll_range_deg(plan):.0f} -> {_roll_range_deg(alt):.0f} deg with the headings turned 180]"
+                return alt
+            self.player.restore(ck)
+        return plan
+    finally:
+        self.mo.roll_window = saved
+
+
+Twin.plan_move = _plan_move_rolled
 
 
 def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
