@@ -114,6 +114,5 @@
  "table_grip_margin_m": 0.009,
  "table_open_extra_m": 0.026,
  "table_push_grasp": true,
- "grip_stall_ticks": 8,
- "_gripper_note": "2026-12-03: the 3.85 deg offset and the 4 deg bound came from 'contacts' that were repeated readings (the lift test of run 224044: jaw empty, bishop on the table); contact is now a sustained stall (grip_stall_ticks)"
+ "grip_stall_ticks": 8
 }
