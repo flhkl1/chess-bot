@@ -1,4 +1,4 @@
-"""[viewer3d copy for the LONG arm, 57 mm squares] Demo videos (#237 clock press): record the black e7e5 move (after e2e4, not recorded) of the determinism game (extended arm, 40 mm squares, seed 5) as a replayable trace
+"""[viewer3d copy for the LONG arm, 57 mm squares] Demo videos (#237 clock press): record the black e7e5 move (after e2e4, not recorded) of the determinism game (long arm, 57 mm squares, seed 5) as a replayable trace
 against the worktree --root, at IK_NOSLIP=--noslip. Also measures, per control tick during the clock press, the arm's contact force on the clock BODY and the button depth, and
 writes the peaks next to the trace (<out>.json) so the video states what really happened.
     python record_press_trace.py --root WORKTREE --noslip 5 --out OUT.trace.npz [--moves e2e4,e7e5 --record-from 1]"""

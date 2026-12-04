@@ -10,7 +10,7 @@ import numpy as np
 import trimesh
 
 ROOT = Path(__file__).resolve().parents[2]
-KIT = ROOT / "hardware" / "so101_extended_print"
+KIT = ROOT / "hardware" / "so101_long_print"
 PACKED = KIT / "slicer" / "bambu_x1c_projects" / "PLA_packed"
 PART_ID = {"forearm": "forearm", "bracket": "shoulder_bracket", "upper_arm": "upper_arm"}
 LABEL = {"forearm": "Forearm +150", "bracket": "Shoulder bracket + spring post", "upper_arm": "Upper arm +140", "shoe_L": "C-clamp shoe (L)", "shoe_R": "C-clamp shoe (R)",
