@@ -77,11 +77,11 @@ def one(name):
     Skills._plan_place_yaws = plan_place
     state = {}
 
-    def travel(self, p_dst, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
+    def travel(self, p_dst, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None, **kw):
         qn = self.q_now()
         state["rec"] = dict(label=label, roll_start=round(roll_of(qn), 1), heading_start=round(head_of(self.kin, qn), 1), yaw_goal=round(float(deg(yaw_j)), 1), tries=[])
         try:
-            out = otravel(self, p_dst, yaw_j, tilt, g, z_travel_rel, held=held, rel=rel, label=label, q_goal=q_goal)
+            out = otravel(self, p_dst, yaw_j, tilt, g, z_travel_rel, held=held, rel=rel, label=label, q_goal=q_goal, **kw)
             state["rec"]["roll_end"] = round(roll_of(out[-1]), 1)
             state["rec"]["roll_min_max"] = [round(float(deg(np.min([q[4] for q in out]))), 1), round(float(deg(np.max([q[4] for q in out]))), 1)]
             return out
