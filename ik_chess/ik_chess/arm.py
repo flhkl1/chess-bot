@@ -15,6 +15,7 @@ from .scene import ARM_JOINTS, JOINT_RANGE
 
 LO = np.array([JOINT_RANGE[j][0] for j in ARM_JOINTS])
 HI = np.array([JOINT_RANGE[j][1] for j in ARM_JOINTS])
+PRISTINE_LO, PRISTINE_HI = LO.copy(), HI.copy()        # the import-time planning range (#335): every world / Twin build starts from THESE, never from what an earlier build left in LO / HI
 
 
 class Kin:
@@ -22,6 +23,7 @@ class Kin:
 
     def __init__(self, model, meta, k=0):
         self.m, self.meta, self.k = model, meta, k
+        self.n_res = 0
         self.d = mujoco.MjData(model)
         rb = meta["robots"][k]
         self.qa = rb["qadr"]
@@ -74,6 +76,7 @@ class Kin:
         rad = rad / max(np.linalg.norm(rad), 1e-6)
 
         def res(qq):
+            self.n_res += 1                      # #307: the unit of IK cost; the planner's search budgets count it (never the wall clock)
             pp, a, j = self.tilt_yaw(qq)
             h = np.arctan2(j[1], j[0]) - yaw_j
             h = np.arctan2(np.sin(h), np.cos(h))
@@ -101,7 +104,19 @@ class Kin:
         return q, float(np.linalg.norm(pp - p)), float(abs(np.degrees(tl))), float(h)
 
 
-HOME_Q = np.array([-1.7, -1.74, 0.5, 1.65, 0.0, 0.3])   # arm folded upright over its own base (self-collision-free, low holding torque)
+# Resting (parking) pose, USER RULE 2026-11-23: every arm rests like the regular SO-101 -- facing forward (pan 0), folded on its stops -- never sideways. It may hide the camera's view of the board.
+# Stock rig: calib/ik_real.json home_q_deg is [-2.9, -99.83, 89.64, -99.94, 11.8]; here pan 0, roll 0, wrist at the model's +-95 deg range. Long arms (shoulder spring post: lift >= -57 deg, scene.LIFT_LIMIT_LONG)
+# cannot fold the lift that far: LONG_REST_Q keeps pan 0 and folds as far as the post allows (chosen by scripts/find_center_home.py, ik_chess/docs/REST_POSE.md).
+STOCK_REST_Q = np.array([0.0, -1.7424, 1.5645, -1.6500, 0.0, 0.3])
+LONG_REST_Q = np.array([0.0, -0.9077, 1.4500, -1.5707, -1.2, 0.3])   # pan 0, lift 52 deg back (spring post -57), elbow 83, wrist -90 (5 deg off every stop), roll -1.2 (keeps the camera housing off the base): evaluated at 57 mm / 25 mm, no hard failure, clear chain to ready (50 mm), power-off fall touches nothing (29 mm)
+HOME_Q = STOCK_REST_Q.copy()          # the planner's parking pose: set per arm by scene.apply_joint_limits (unless HOME_FIXED: a rig's own calib home_q_deg), mutated IN PLACE
+HOME_FIXED = False
+PRISTINE_HOME_Q = HOME_Q.copy()                         # a Twin whose config names no home_q_deg gets THIS (and HOME_FIXED False), not the previous Twin's parking pose (#335)
+
+
+def rest_q(long_arm: bool) -> np.ndarray:
+    """The default resting pose of an arm: stock fold, or the long arm's fold against its spring post."""
+    return (LONG_REST_Q if long_arm else STOCK_REST_Q).copy()
 
 
 class Clock:
@@ -232,6 +247,13 @@ class Servo:
         self.dt = self.sub * model.opt.timestep
         self.clock = clock or Clock()     # shared by all robots of a world: time and per-tick hooks (recorders, monitors)
         self.q_cmd = None
+        _env = __import__("os").environ
+        if type(self).SERVO_FF is None:
+            self.SERVO_FF = _env.get("IK_SERVO", "") == "ff"
+        if type(self).SERVO_KP is None:
+            self.SERVO_KP = float(_env.get("IK_SERVO_KP", "20.0"))
+        if type(self).SERVO_KV is None:
+            self.SERVO_KV = float(_env.get("IK_SERVO_KV", "1.5"))
         _tl = __import__("os").environ.get("IK_TRACKLOG")           # data for the tracking thresholds: per-tick (joint lag, TCP deviation, planned clearance), saved at exit
         self.track_log = [] if _tl else None
         if _tl:
@@ -262,9 +284,11 @@ class Servo:
         mujoco.mj_forward(self.m, self.d)
 
     import os as _os
-    SERVO_FF = _os.environ.get("IK_SERVO", "") == "ff"          # #111: soft position loop + inverse-dynamics torque feed-forward (scene.py sets the actuator gains)
-    SERVO_KP = float(_os.environ.get("IK_SERVO_KP", "20.0"))      # N.m/rad: stall torque at 0.15 rad error
-    SERVO_KV = float(_os.environ.get("IK_SERVO_KV", "1.5"))       # N.m.s/rad
+    # #414: None = follow the environment AT CONSTRUCTION, the moment scene.py reads the same variables for the actuator gains (it used to be read once at import: a pytest process that imported the planner
+    # first and set IK_SERVO=ff later got soft gains WITHOUT the feed-forward). A bool / float set on the class (a test's monkeypatch.setattr) still wins.
+    SERVO_FF = None          # #111: soft position loop + inverse-dynamics torque feed-forward (scene.py sets the actuator gains)
+    SERVO_KP = None          # N.m/rad: stall torque at 0.15 rad error (IK_SERVO_KP, default 20)
+    SERVO_KV = None          # N.m.s/rad (IK_SERVO_KV, default 1.5)
     KV_OVER_KP = 2.731 / 998.22        # actuator damping / stiffness of the STS3215 model (s)
 
     TRACK_LIMIT = float(_os.environ.get("IK_TRACK_LIMIT", "0.25"))         # rad: max joint lag behind the command before the executor freezes (14 deg; normal fast moves lag up to ~0.1, the runaway command lagged by metres of angle)
@@ -486,7 +510,7 @@ class Servo:
                 # PCHIP alone still cuts the corner where a LONG straight segment (a slide-in at constant height) meets the short ones of a lift column: its end tangent
                 # leans into the lift and the long segment dips 8 mm (castling rook carry next to the king: the jaw dipped into the board). Subdivide every segment to
                 # at most 0.05 of the path parameter first: the interpolant then follows the polyline everywhere and only rounds the corners.
-                Ssub = np.unique(np.concatenate([S, np.linspace(0, S[-1], int(np.ceil(S[-1] / 0.05)) + 1)]))
+                Ssub = np.unique(np.concatenate([S, np.linspace(0, S[-1], int(np.ceil(S[-1] / 0.05 - 1e-9)) + 1)]))
                 cand.append(PchipInterpolator(Ssub, np.stack([np.interp(Ssub, S, pts[:, j]) for j in range(pts.shape[1])], -1), axis=0))
                 for sp_c in cand:
                     cl_c, bad_c = _bad(sp_c)

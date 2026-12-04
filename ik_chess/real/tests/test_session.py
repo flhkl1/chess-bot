@@ -10,7 +10,12 @@ from real.safety import EStop, SafetyAbort
 from real.session import DRY, FULL, HOVER, Session
 from real.tests.test_boardlayout import make_model
 
-TEAM_SET = {"piece_profiles": "piece_profiles.json"}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
+import json
+from pathlib import Path
+# the stock rig's pad friction, read from its own calibration (the rubber-band pads, 0.8), so this test follows the rig it represents; at the sim default 0.3 (bare printed pads)
+# the 17.5 mm collar grasp of the 28 mm pawn ejects the pawn once the contact is rigid (IK_NOSLIP=5): see real/tests/test_pad_friction.py (#260)
+RIG_JAW_MU = float(json.loads((Path(__file__).resolve().parents[3] / "calib" / "ik_real.json").read_text())["setup"]["jaw_mu"])
+TEAM_SET = {"piece_profiles": "piece_profiles.json", "jaw_mu": RIG_JAW_MU}     # the team board is 27.25 mm: its pieces are the measured set, never a library set rescaled to it (#146)
 CFG = Config(arm="extended", clock=False, setup=TEAM_SET)
 BM = make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 AFTER_E4 = chess.Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
@@ -53,6 +58,20 @@ def test_full_move_aborts_when_jaw_closes_on_nothing():
     with pytest.raises(SafetyAbort, match="closed on nothing"):
         s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
     assert d.holds == 1
+
+
+def test_a_twin_plan_that_ends_jaw_closed_on_nothing_is_never_streamed_to_the_driver():
+    """#336: the twin plans offline before the real arm moves, so a twin miss ('grasp: jaw closed on nothing') means the real arm never touches the piece: the Session raises PlanFailed before
+    sending a single command (the Player then re-looks / hands the move over). The 3.4 mm push of the missed close exists only in the simulation."""
+    from real.session import PlanFailed
+    from real.twin import Plan
+    s0 = sess(DRY)
+    d = MockDriver(s0.ready, lag=1.0)
+    s = sess(FULL, d, input_fn=lambda p: "y")
+    s.twin.plan_move = lambda *a, **k: Plan("move e7e5", np.zeros((0, 6)), 0.02, ok=False, why="grasp: jaw closed on nothing")
+    with pytest.raises(PlanFailed, match="closed on nothing"):
+        s.robot_move(AFTER_E4, chess.Move.from_uci("e7e5"))
+    assert len(d.sent) == 0 and d.holds == 0
 
 
 def test_impossible_move_plan_fails_before_any_command():

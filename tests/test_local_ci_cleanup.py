@@ -69,3 +69,42 @@ def test_cleanup_removes_nothing_when_dibs_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(LF.subprocess, "run", lambda *a, **k: _R(1, "", "boom") if a and a[0][:1] == ["dibs"] else _R(0))
     assert LF.cleanup_stale(base=tmp_path, repo=tmp_path) == []
     assert old.exists(), "a dibs failure must fail CLOSED: running gates' checkouts survive"
+
+
+def test_sparse_patterns_are_anchored_so_results_ik_chess_is_not_checked_out():
+    """An unanchored "ik_chess" also matched results/ik_chess: 610 MB of a 940 MB gate checkout (#304 follow-up)."""
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert all(p.startswith("/") for p in m.SPARSE), m.SPARSE
+
+
+def test_wait_for_slot_blocks_until_a_checkout_directory_goes_away(tmp_path):
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    (tmp_path / "logs").mkdir(); a = tmp_path / "aaaa"; b = tmp_path / "bbbb"; a.mkdir(); b.mkdir()
+    polls = []
+
+    def fake_sleep(_):
+        polls.append(1)
+        if len(polls) == 2:
+            a.rmdir()
+    assert m.wait_for_slot(tmp_path, limit=2, poll=0, sleep=fake_sleep) == 2
+    assert m.wait_for_slot(tmp_path, limit=2, poll=0, sleep=fake_sleep) == 0
+    assert m.wait_for_slot(tmp_path, limit=1, poll=0, sleep=fake_sleep, exclude=b) == 0         # the gate's own directory does not count
+def test_checkout_mb_counts_files(tmp_path):
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    (tmp_path / "a").write_bytes(b"x" * 3_000_000)
+    assert m.checkout_mb(tmp_path) == 3 and m.MAX_CHECKOUT_MB == 450
+
+
+def test_sparse_patterns_keep_the_dirs_the_tests_read():
+    """The unanchored patterns used to pull in hardware/simul_rail/tools by accident (test_simul_rail_calc reads layout_geometry.py there); anchoring dropped it and #313's gate went red."""
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert "/hardware/simul_rail/" in m.SPARSE and "/dataset/tools/" in m.SPARSE
+    assert "/results/structural/" in m.SPARSE      # test_after_session copies results/structural/antitip_clamp_margins_spm.json (the file `after_session clamp` reads at runtime); a sparse gate without it errored at setup (#411)

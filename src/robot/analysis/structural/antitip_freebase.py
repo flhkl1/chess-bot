@@ -47,6 +47,8 @@ class FreeBase:
             ET.SubElement(pl, "geom", name=f"foot{i}", type="sphere", size="0.004", pos=f"{sx * (X / 2 - 0.004)} {sy * (Y / 2 - 0.004)} {-t / 2 + 0.004}",
                           friction=f"{mu} 0.005 0.0001", condim="3", solref="0.01 1", priority="1")
             self.feet.append((sx, sy))
+        import pla_masses                                   # the follower's wrist camera: the one source (pla_masses.distal_point_masses)
+        pla_masses.add_distal_point_masses(root)
         # payload as in loads.build_model
         for b in root.iter("body"):
             if b.get("name") == "gripper":

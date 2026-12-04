@@ -34,14 +34,14 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 ## D. Fasteners (what is needed and what is not)
 
-- **Spring anchors: printed bosses with M5 STEEL pins** (2026-11-21, #136; the printed pins failed the creep target). One M5 x 40 and one M5 x 20 bolt with washers and thin nuts; the 5.3 mm holes may need reaming (5.5 mm bit).
+- **Spring anchors: printed bosses with M5 STEEL pins** (2026-11-21, #136; the printed pins failed the creep target). One M5 x 40 and one M5 x 25 bolt with washers and thin nuts; the 5.3 mm holes may need reaming (5.5 mm bit).
 - Servo horn screws and servo screws are the stock ones (LeRobot SO-101 assembly guide: M3 x 6 mm for horns and links, M2 x 6 mm for servos). The long links have the same mounts, so the same screws; there is nothing to buy.
 - Base: **no mounting slots exist** (superseded: the earlier text here bolted the base through them); the base is held by two C-clamps on its rear side ears with printed shoes (`docs/ANTI_TIP.md`, PROVISIONAL until T11).
 - Plate hold-downs (BENCH ALTERNATIVE ONLY): four M4 bolts with O12 washers through a fixed, solid bench top with nuts below, or M4 T-nuts with the flange on the underside, 20 mm in from each edge (>= 1 kN each).
 
 ## E. Cables
 
-- The elbow and wrist-flex cables need about +300 mm vs stock for the long links (arm agent). **TO CHECK:** measure the cable path with the arm folded and fully stretched before cutting or buying; leave slack at the elbow and both ends of the forearm.
+- The elbow and wrist-flex cables need the stock hop cable + at least 160 mm for the long links: see the [cable length rule](BOM.md#cable-length-rule) (derivation: `src/robot/arms/VERIFICATION.md` section 9). **TO CHECK:** measure the cable path with the arm folded and fully stretched before cutting or buying; leave slack at the elbow and both ends of the forearm.
 - Keep every cable on the other side of the rails from the spring (cables are not modelled in the clearance check): the spring plane is on the +y side, so route cables on the -y side or inside the plate window, and tie them to the plate.
 - Amazon does not sell a confirmed STS3215 cable of this length (see the shopping list in `README.md`); buy from the servo seller or crimp your own.
 
@@ -57,7 +57,7 @@ Each long link is **one plate**; two do not share a bed. The plates in `slicer/`
 
 ## H. Order of operations
 
-1. Fit gauges (`0_fit_gauges`) and the wrist camera mount; check the servo pockets.
+1. Fit gauges (`0_fit_gauges`) and, if you printed it, the optional spare wrist camera mount; check the servo pockets.
 2. Print ONE long upper arm **with the spring ear** and test fit on a shoulder; measure sag.
 3. Print the other three links and the two shoulder brackets (one per arm).
 4. Assemble the follower: shoulder bracket on the pan servo, upper arm, forearm, cables, spring (arm resting leaning back, hook on the base pin first, then the arm pin).

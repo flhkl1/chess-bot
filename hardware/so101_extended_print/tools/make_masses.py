@@ -35,7 +35,10 @@ sim = {
  "base": STOCK_SIM["base"], "shoulder": round(STOCK_SIM["shoulder"] + (d_sh + SPRING_G / 2) / 1000, 4), "upper_arm": round(STOCK_SIM["upper_arm"] + (d_up + SPRING_G / 2) / 1000, 4),
  "lower_arm": round(STOCK_SIM["lower_arm"] + d_lo / 1000, 4), "wrist": STOCK_SIM["wrist"], "gripper": STOCK_SIM["gripper"], "moving_jaw_so101_v1": STOCK_SIM["moving_jaw_so101_v1"]}
 sim_slim = dict(sim, gripper=round(sim["gripper"] + d_fix / 1000, 4), moving_jaw_so101_v1=round(sim["moving_jaw_so101_v1"] + d_mov / 1000, 4))
+oldcam = old.get("wrist_camera", {})
+wrist_camera = dict(total_g=oldcam.get("total_g", 35.0), measured_g=oldcam.get("measured_g"), includes=oldcam.get("includes", "see the committed JSON"), status=oldcam.get("status", "ESTIMATE"), placement=oldcam.get("placement", ""))
 out = dict(
+ wrist_camera=wrist_camera,
  _readme="ONE source of truth for the PLA masses of the long follower (#136). Edit measured_g after weighing the printed parts (kitchen scale, support removed); consumers prefer measured_g. Regenerate with tools/make_masses.py. Sim reader: src/robot/arms/pla_masses.py. NOT FINAL: all numbers are slicer estimates until weighed.",
  material="PLA (Bambu PLA Basic, 1.24 g/cm3), Bambu X1C, one-piece links", status="ESTIMATES, NOT WEIGHED",
  printed_parts=parts, stock_reference=stock_ref, slim_jaws=slim,

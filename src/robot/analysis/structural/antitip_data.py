@@ -15,10 +15,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stability_whole as sw          # noqa: E402
 import antitip_traj as tr             # noqa: E402
-from common import SCRATCH            # noqa: E402
+from common import SCRATCH, SPRING_TAG            # noqa: E402
 
 EXT = (140.0, 150.0)
-NPZ2 = SCRATCH / "antitip_u140_f150.npz"
+NPZ2 = SCRATCH / f"antitip_u140_f150{SPRING_TAG}.npz"
 
 
 def traj_wrench(arm, q, qd, qdd):

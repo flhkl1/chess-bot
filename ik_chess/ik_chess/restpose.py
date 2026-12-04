@@ -1,7 +1,8 @@
 """Resting (parking) pose of the arms: evaluation of a pose pair against hard constraints and costs.
 
 Hard constraints (all must hold with BOTH robots parked):
-  * zero occlusion of the board + border + piece volume in the overhead (and diagonal) camera  (imaging.BorderOcclusion)
+  * (WAIVED by the user, 2026-11-23: a resting arm may hide the camera's view of the board; the occlusion is still MEASURED and reported, and fails a pose only with evaluate(..., view_required=True))
+    zero occlusion of the board + border + piece volume in the overhead (and diagonal) camera  (imaging.BorderOcclusion)
   * joint limits (lift >= -58 deg: the spring post), no self-collision, >= CLEAR_MIN from board, pieces, clock, trays, the other robot,
     and the camera stand (pole + lens, modelled here: the stand is not in the MJCF scene)
   * power-loss safe: with the actuators off (limp servos), the spring tendon, joint damping and friction, the arm settles without
@@ -12,7 +13,7 @@ near-rank ready pose.
 The shoulder spring is not in the IK scene (position control: it does not change tracking), so it is added here as a torque on
 shoulder_lift: both anchors sit on bodies after the pan joint (`shoulder`, `upper_arm`), so the tendon's only generalised force is on
 the lift, a 1-D function of the lift angle, tabulated from a MuJoCo spatial tendon with the arm agent's anchors and the spec of
-src/robot/arms/VERIFICATION.md item 7 (0.302 N/mm, 70 mm free length)."""
+the user's measured force law (spring_law.py: 0.335 N/mm, 3.1 N initial tension, pull starts at 73.8 mm pin-centre distance; measured 2026-12-02)."""
 from __future__ import annotations
 
 import sys
@@ -25,11 +26,11 @@ import numpy as np
 
 from .arm import STALL
 from .geometry import layout_for
+from . import spring_law
 from .scene import arm_xml
 from .world import SimWorld
 
 ARMS_DIR = Path(__file__).resolve().parents[2] / "src" / "robot" / "arms"
-SPRING_K, SPRING_L0 = 302.0, 0.070                       # N/m, m (VERIFICATION.md item 7)
 BEHIND, ABOVE, B_ALONG, C_OFF = 0.110, 0.040, 0.058, 0.025   # spring anchors (spring_validate.py)
 LIFT_SOFT = -0.995                                       # rad (-57.0 deg): the IK sim's lift limit for the long arm (scene.LIFT_LIMIT_LONG), stricter than the -58 deg soft limit of the spring post
 LIFT_HARD = np.deg2rad(-60.0)                            # mechanical stop (no software limit without power)
@@ -61,9 +62,9 @@ def make_world(arm="long", square=0.057, border=0.025, gap=None, seed=3, two_rob
 
 # ---------------------------------------------------------------- shoulder spring (1-D torque table on shoulder_lift) --------------
 class Spring:
-    def __init__(self, arm="long", K=SPRING_K, L0=SPRING_L0, xml=None):
+    def __init__(self, arm="long", tendons=None, xml=None):
         path = Path(xml) if xml else arm_xml(arm)
-        self.K, self.L0 = K, L0
+        self.tendons = spring_law.TENDONS if tendons is None else tendons
         txt = path.read_text()
         root = ET.fromstring(txt)
         m0 = mujoco.MjModel.from_xml_string(txt)
@@ -80,15 +81,17 @@ class Spring:
                 ET.SubElement(b, "site", name="spring_base", pos=" ".join(f"{v:.6f}" for v in loc("shoulder", Aw)), size="0.003")
             if b.get("name") == "upper_arm":
                 ET.SubElement(b, "site", name="spring_arm", pos=" ".join(f"{v:.6f}" for v in loc("upper_arm", Bw)), size="0.003")
-        t = ET.SubElement(ET.SubElement(root, "tendon"), "spatial", name="sp", stiffness=str(K), springlength=f"0 {L0}")
-        ET.SubElement(t, "site", site="spring_base")
-        ET.SubElement(t, "site", site="spring_arm")
+        tens = ET.SubElement(root, "tendon")
+        for i, (k, (lo, hi)) in enumerate(self.tendons):
+            t = ET.SubElement(tens, "spatial", name=f"sp{i}", stiffness=str(k), springlength=f"{lo} {hi}")
+            ET.SubElement(t, "site", site="spring_base")
+            ET.SubElement(t, "site", site="spring_arm")
         m = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
         m.dof_damping[:] = 0
         m.dof_frictionloss[:] = 0
         d = mujoco.MjData(m)
         dof, adr = m.joint("shoulder_lift").dofadr[0], m.joint("shoulder_lift").qposadr[0]
-        self.q = np.linspace(-1.2, 1.9, 311)
+        self.q = np.linspace(-1.2, 1.9, 1241)       # 2.5 mrad: the initial-tension ramp (1 mm of tendon) spans about 10 mrad of lift
         tau, ln = [], []
         for v in self.q:
             d.qpos[:] = 0
@@ -103,7 +106,7 @@ class Spring:
 
     def tendon(self, lift):
         L = float(np.interp(lift, self.q, self.length))
-        return L, self.K * max(L - self.L0, 0.0)
+        return L, spring_law.force_sim(L, self.tendons)
 
 
 # ---------------------------------------------------------------- arm geometry helpers -------------------------------------------
@@ -369,8 +372,8 @@ def _dump(m):
 
 
 # ---------------------------------------------------------------- one-call evaluation --------------------------------------------
-def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None):
-    """Evaluate a pose pair. -> dict with per-robot metrics and the hard-constraint verdict."""
+def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None, view_required=False):
+    """Evaluate a pose pair. -> dict with per-robot metrics and the hard-constraint verdict. view_required=False (default since the 2026-11-23 user rule): occlusion of the cameras is reported, not a failure."""
     set_poses(w, qs)
     out = dict(label=label, q=[np.asarray(q).tolist() for q in qs], robots=[], ok=True, fails=[])
     occl = occ.measure(solo) if solo is not None else occ.measure()
@@ -398,7 +401,7 @@ def evaluate(w, geo, spring, occ, qs, ready=None, limp=True, label="", solo=None
             out["fails"].append(f"r{k} stand {r['stand']*1000:.0f} mm")
         if not r["lift_ok"]:
             out["fails"].append(f"r{k} lift below soft limit")
-    if occl["hidden_points"] > 0:
+    if view_required and occl["hidden_points"] > 0:
         out["fails"].append(f"occluded {occl['hidden_points']} pts")
     if limp:
         out["limp"] = {f: limp_sim(w, qs, spring, geo, friction=f) for f in (0.0, 1.0)}

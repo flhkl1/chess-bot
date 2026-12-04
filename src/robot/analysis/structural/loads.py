@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 import os
+from pathlib import Path
 import mujoco
 import numpy as np
 
@@ -39,12 +40,15 @@ def model_xml(ext):
     return xml
 
 
-def build_model(arm="ext125", payload=0.06, damping=False):
+def build_model(arm="ext125", payload=0.06, damping=False, camera=True):
     root = ET.fromstring(model_xml(arm).read_text())
     root.find("compiler").set("meshdir", str(ARMS / "assets"))
     if os.environ.get("STRUCT_PLA_MASSES") == "1":          # PLA link masses from hardware/so101_extended_print/masses_pla.json (#136); STRUCT_SLIM_JAWS=1 for the slim fingertips
         import pla_masses
         pla_masses.scale_masses(root, pla_masses.load_masses(slim_jaws=os.environ.get("STRUCT_SLIM_JAWS") == "1"))
+    if camera:                                               # the follower's wrist camera (35 g point mass at the hand-eye camera centre): pla_masses.distal_point_masses, the one source; a leader arm passes camera=False
+        import pla_masses
+        pla_masses.add_distal_point_masses(root)
     for b in root.iter("body"):
         if b.get("name") == "gripper":
             pb = ET.SubElement(b, "body", name="payload", pos=TCP_IN_GRIPPER)
@@ -64,7 +68,7 @@ def spring_force(m, d, spring=SPRING):
     """Force on the arm anchor (world, N) and the points; zero when slack."""
     pa = _bpt(m, d, spring["arm_body"], spring["arm_pt"]); pb = _bpt(m, d, spring["base_body"], spring["base_pt"])
     v = pb - pa; L = np.linalg.norm(v) * 1000
-    T = spring["k"] * max(0.0, L - spring["L0"])
+    T = spring.get("IT", 0.0) + spring["k"] * (L - spring["L0"]) if L > spring["L0"] else 0.0       # IT: initial tension, a step at the pull start (default 0 = the old model)
     return T * v / np.linalg.norm(v), pa, pb, L, T
 
 
@@ -76,6 +80,13 @@ class State:
     spring: bool = False
     tcp_force: np.ndarray | None = None      # world force on the TCP (N), e.g. contact / fault
     handle_force: None = None
+
+
+def spring_measured():
+    """The user's hang-tested CREEYA 1.2 x 12 x 70 (src/robot/arms/spring_measured.json, 2026-12-02): rate, pull start (pin-centre distance) and initial tension."""
+    import json
+    S = json.loads((Path(__file__).resolve().parents[3] / "robot" / "arms" / "spring_measured.json").read_text())
+    return dict(SPRING, k=S["rate_N_per_mm"], L0=S["pull_start_pin_centre_mm"], IT=S["initial_tension_N"])
 
 
 def spring_for(ext):

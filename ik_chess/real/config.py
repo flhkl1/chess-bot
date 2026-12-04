@@ -38,6 +38,8 @@ class Config:
     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
     wrist_roll_max_deg: float | None = None  # upper wrist-roll limit for planner AND safety (planner frame, deg): a backstop
                                            # for the wrist camera housing (real/wrist_housing.py); None = the model's range
+    shoulder_lift_max_deg: float | None = None  # upper shoulder_lift limit for planner AND safety (planner frame, deg): +75 on the LONG follower (#300, the folded corner touches the spring-pin hardware at 90);
+                                           # None = the model's range
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP
@@ -46,6 +48,7 @@ class Config:
     track_time_s: float = 0.6
     joint_speed_dps: tuple = ()            # 5 per-joint speed caps in deg/s (0 = none), from the speeds the team MEASURED the real joints to follow; () = off (NOT validated: any speed above these is untested on the arm)
     sag_gain_rad_per_nm: tuple = ()        # sag pre-compensation (#141/#142): command = planned + gain * gravity torque at the planned pose, 5 joints; () = off. Fitted on runs/20261121_134027 (scripts/nov21_sag_fit.py)
+    sag_fit_camera_kg: float = 0.0         # wrist-camera mass (kg) of the gravity-torque model the sag gains were fitted against (#314). 0 = the fit model has no camera: the held-out hover run is predicted to 1.3 mm at 0 g, 2.0 mm at about 19 g and 2.6 mm at the twin's 35 g estimate (docs/SAG_CAMERA_MASS.md). Refit the gains (scripts/nov21_sag_fit.py) if you change it
     sag_mode: str = "height"               # 'full' (cancel the predicted height AND sideways sag) or 'height' (cancel only the height: the sideways prediction is the weak part)
     sag_compensation: bool = False         # the runner flag: OFF until the team has run a hover session with it ON and the residual is in (the gains are a fit to one session)
     timing: str = "off"                    # "topp": per-segment time-optimal timing under the real limits (real/timing.py, #147); "off": the planner's plan, slowed as a whole by retime(). Default OFF until validated.
@@ -56,6 +59,7 @@ class Config:
     expect_servo_lag: bool = False         # pacing / cross-track reference = the plan minus the servo model's expected droop (default OFF until on-arm data validates the model; with it off the reference is the plan minus the standing offset at the start)
     predicted_clearance: bool = False      # the planner also runs its collision check on the servo-model-PREDICTED path (droop + lag): Plan.clear_pred_m (validation)
     drift_warn_mm: float = -1.0            # LOG-ONLY warning when the measured high-passed deviation exceeds the servo model's prediction by this many mm for drift_warn_s. -1 = the arm's default (stock 12, others off); 0 = off. It never stops the arm.
+    lift_check: bool = True                # LOG-ONLY wrist-camera check during the lift ('lift_check' event: is the piece still between the jaws?). Never stops the arm; 0/False = off (lift_check.py)
     drift_warn_s: float = 0.5
     stall_guard_mm: float = 0.0            # hold and abort when the high-passed deviation (1 s) exceeds this many mm (0 = off): separates a stalled joint (56-88 mm in the 130855 log) from real droop and lag (<= 25 mm on every clean logged run); recommended 40 for the stock rig once validated
     near_piece_floor_mm: float = 0.0       # near-piece guard: abort when the high-passed deviation in near-piece phases exceeds max(this, half the planned clearance); 0 = OFF (the logs show 12-17 mm of high-passed deviation near the board on clean runs: 5 mm would false-abort every grasp)

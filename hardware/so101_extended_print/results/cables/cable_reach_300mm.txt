@@ -1,0 +1,6 @@
+servo 2 -> 3 (crosses shoulder_lift): straight socket-to-socket max 282 mm at q=0; routed (10 mm stubs) max 312 mm at q=0
+   slack 10 mm: margin of a 300 mm cable = +8 mm (straight), -22 mm (routed)
+   slack 15 mm: margin of a 300 mm cable = +3 mm (straight), -27 mm (routed)
+servo 3 -> 4 (crosses elbow_flex): straight socket-to-socket max 285 mm at q=0; routed (10 mm stubs) max 305 mm at q=0
+   slack 10 mm: margin of a 300 mm cable = +5 mm (straight), -15 mm (routed)
+   slack 15 mm: margin of a 300 mm cable = +0 mm (straight), -20 mm (routed)

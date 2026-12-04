@@ -41,6 +41,7 @@ class ScanPolicy:
     min_conf: float = 0.4
     min_conf_knight: float = 0.25
     max_n: int = 3
+    check_first_turn: bool = False        # cb-rix3: also check at ply 0 (the robot's first own turn). Off by default (a fresh set-up); ON for the j'adoube-first planner: a position that starts off-centre (a person set it, or a one-move case from a FEN) must be straightened BEFORE the first move, not only from ply 1
     recentre_knights: bool = False        # a knight's offset from the base-collar fit is unreliable (g1 reads 9-14 mm off when it is 3 mm): never grasp one on the scan alone
 
     @property
@@ -54,7 +55,7 @@ class ScanPolicy:
     def due(self, ply: int, prev_kind: str | None) -> str | None:
         """Why a check is due at the start of the turn at `ply` (0-based count of plies already played), or None."""
         if ply <= 0:
-            return None
+            return "first_turn" if self.check_first_turn else None
         if prev_kind == "capture" and self.after_capture:
             return "after_capture"
         if prev_kind == "castle" and self.after_castle:
@@ -154,3 +155,78 @@ class BoardScan:
         out = [(sq, e) for sq, e in est.items() if not sq.startswith("_") and e.get("off_centre") and e.get("conf", 0) >= (0.25 if e.get("letter") == "N" else min_conf) and e.get("magnitude_mm", 0) >= min_mag_mm]
         out.sort(key=lambda t: -t[1]["magnitude_mm"])
         return out[:max_n], est
+
+
+# ---- cb-rix3: what the planner BELIEVES about where the pieces stand --------------------------------------------------------------------------------------------------------------------
+SCAN_SCALE_MM = 1.8        # per-axis sigma of the overhead+diagonal scan's position error (Rayleigh radial: median 2.1 mm, p95 4.4 mm; measured: median 2.0, p95 4.5 mm, jadoube_gate.py / #112)
+SCAN_KNIGHT_MM = 4.0       # a knight's asymmetric head makes the base fit weak (g1 read 9-14 mm off when it was 3 mm): its own, larger sigma
+
+
+class NoiseScan:
+    """Simulator stand-in for BoardScan (same interface: scan / flagged / last_compute_s / n_scans) that costs no render: the TRUE position of every piece standing on a square plus the
+    scan's calibrated error (SCAN_SCALE_MM; knights SCAN_KNIGHT_MM), each estimate carrying its own sigma. Used by the evaluation of the three planners (docs/OFFSET_AWARE_PREREG.md);
+    BoardScan itself (renders + locate_pieces) validates the noise model on a subset."""
+
+    def __init__(self, world, seed=0, scale_mm=SCAN_SCALE_MM, knight_mm=SCAN_KNIGHT_MM, off_centre_mm=3.0):
+        self.w, self.rng = world, np.random.default_rng([seed, 4242])
+        self.scale_mm, self.knight_mm, self.off_centre_mm = scale_mm, knight_mm, off_centre_mm
+        self.last_compute_s = 0.0
+        self.n_scans = 0
+
+    def scan(self, position=None):
+        w, est = self.w, {}
+        for n, wh in w.where.items():
+            if wh[0] != "sq":
+                continue
+            sq, letter = wh[1], w.typ[n]
+            c = w.L.square_xy(sq)
+            s_ = self.knight_mm if letter == "N" else self.scale_mm
+            d = (w.pos(n)[:2] - c) * 1000.0 + self.rng.normal(0.0, s_, 2)
+            mag = float(np.hypot(*d))
+            est[sq] = dict(dx_mm=float(d[0]), dy_mm=float(d[1]), magnitude_mm=mag, sigma_mm=float(s_), conf=0.9, letter=letter, found=True, off_centre=bool(mag > self.off_centre_mm), name=n)
+        est["_meta"] = dict(not_found=[])
+        self.n_scans += 1
+        return est
+
+    def flagged(self, position, min_conf=0.4, max_n=8, min_mag_mm=3.0):
+        est = self.scan(position)
+        out = [(sq, e) for sq, e in est.items() if not sq.startswith("_") and e["off_centre"] and e["magnitude_mm"] >= min_mag_mm and e["letter"] != "N"]
+        out.sort(key=lambda t: -t[1]["magnitude_mm"])
+        return out[:max_n], est
+
+
+class Percept:
+    """The planner's view of the pieces for one ply (sets world.perceived, read by motion.Clearance / Motion.obstacles / Player.estimate; belief only, the physics stays the truth).
+        centres  every piece on its square's centre, no margin (today's real runner)
+        scan     the scan's estimate of every piece with its own sigma (the clearance margin is k x sigma); the wrist look at the hover then sets the grasped piece's position
+    Both are refreshed at the start of the robot's own ply (a scan taken during the opponent's move is only a prior: his hand and his move invalidate it)."""
+
+    def __init__(self, mode, scan=None, k_sigma=2.0):
+        if mode not in ("centres", "scan"):
+            raise ValueError(mode)
+        if mode == "scan" and scan is None:
+            raise ValueError("scan mode needs a scanner (NoiseScan or BoardScan)")
+        self.mode, self.scan, self.k = mode, scan, k_sigma
+        self.log = []
+
+    def refresh(self, player):
+        w = player.w
+        w.perceived_k = self.k
+        per = {}
+        if self.mode == "centres":
+            for n, wh in w.where.items():
+                if wh[0] == "sq":
+                    c = w.L.square_xy(wh[1])
+                    per[n] = (float(c[0]), float(c[1]), 0.0)
+        else:
+            est = self.scan.scan(None)
+            for sq, e in est.items():
+                if sq.startswith("_") or not e.get("found", True):
+                    continue
+                n = e.get("name") or player.sq2name.get(sq)
+                if n is None:
+                    continue
+                c = w.L.square_xy(sq)
+                per[n] = (float(c[0] + e["dx_mm"] / 1000.0), float(c[1] + e["dy_mm"] / 1000.0), float(e["sigma_mm"]) / 1000.0)
+        w.perceived = per
+        self.log.append(dict(ply=len(player.events), n=len(per)))

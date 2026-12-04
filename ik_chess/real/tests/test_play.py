@@ -106,7 +106,8 @@ class Sess:
     def event(self, kind, **kw):
         self.events.append(kind)
 
-    def robot_move(self, board, mv, offsets=None, verify=True):
+    def robot_move(self, board, mv, offsets=None, verify=True, scan_offsets=None):
+        self.scan_offsets = scan_offsets
         self.moves.append(mv.uci())
         if self.fail:
             self.pending = mv                   # the human finishes it by hand (the scripted prompt does)
@@ -222,3 +223,50 @@ def test_moves_typed_at_the_prompt():
     assert G.parse_move(b, "g1f3").uci() == "g1f3"
     assert G.parse_move(b, "nf3").uci() == "g1f3"
     assert G.parse_move(b, "e5") is None
+
+
+# ---- cb-rix3: the planner plans with where every piece really stands ----------------------------------------------------
+class XYReader(Reader):
+    """A read that also gives each piece's measured xy (mm): its square centre (a1 at the origin, 27 mm squares) plus a scripted offset."""
+    def __init__(self, phys, off=None):
+        super().__init__(phys)
+        self.off = off or {}
+
+    def read(self, img=None):
+        out = super().read(img)
+        for n, o in out.items():
+            dx, dy = self.off.get(n, (0.0, 0.0))
+            o["xy_mm"] = [27.0 * (ord(n[0]) - 97) + dx, 27.0 * (int(n[1]) - 1) + dy]
+        return out
+
+
+def _xy_twin():
+    L = SimpleNamespace(tray_slots=lambda k: [None] * 12, square=0.027,
+                        square_xy=lambda n: __import__("numpy").array([0.027 * (ord(n[0]) - 97), 0.027 * (int(n[1]) - 1)]))
+    return SimpleNamespace(L=L)
+
+
+def test_piece_offsets_keeps_real_offsets_and_drops_unreliable_ones(tmp_path):
+    phys = chess.Board()
+    s = Sess(phys)
+    s.twin = _xy_twin()
+    rd = XYReader(phys, {"e2": (4.0, -3.0), "d2": (0.3, 0.0), "g1": (5.0, 0.0), "a2": (20.0, 0.0), "c2": (3.0, 3.0)})
+    g = G.Game(s, phys.copy(), Engine([]), 0.1, rd, lambda p: "", lambda *a: None, tmp_path)
+    seen = rd.read()
+    seen["c2"]["conf"] = 0.05                                    # a weak box
+    off = g.piece_offsets(seen)
+    assert set(off) == {"e2"}, off                                # d2 under 0.5 mm, g1 a knight, a2 beyond 45 % of a square, c2 weak
+    assert off["e2"] == pytest.approx((0.027 * 4 + 0.004, 0.027 * 1 - 0.003))
+
+
+def test_the_robot_move_plans_with_the_measured_positions_of_the_pieces(tmp_path):
+    """The start of the robot's own turn reads every piece and hands the twin the off-centre ones (before: offsets=None, every piece planned at its square centre)."""
+    phys = chess.Board("rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1")
+    s = Sess(phys)
+    s.twin = _xy_twin()
+    rd = XYReader(phys, {"d4": (-3.5, 2.0), "d7": (2.0, 2.0)})
+    g = G.Game(s, phys.copy(), Engine(["d7d5"]), 0.1, rd, lambda p: "", lambda *a: None, tmp_path)
+    g.robot_move()
+    assert s.moves == ["d7d5"]
+    assert set(s.scan_offsets) == {"d4", "d7"}
+    assert s.scan_offsets["d4"][0] == pytest.approx(0.027 * 3 - 0.0035)

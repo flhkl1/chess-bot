@@ -30,6 +30,40 @@ def load_masses(slim_jaws: bool = False, path: Path = MASSES) -> dict:
     return {k: round(v, 5) for k, v in m.items()}
 
 
+def wrist_camera_mass_kg(path: Path = MASSES) -> float:
+    """Mass (kg) of the wrist camera + its plate/tab + screws + cable stub, a POINT mass at the hand-eye camera centre (position: ik_chess real/wrist_housing.housing_mass): measured_g where entered,
+    else the stored estimate. The print kit's wrist_camera_mount (12.3 g) is INSIDE this number: never add both. load_masses() does NOT include it (it returns body masses); every IK sim adds it as a point
+    mass, and structural/anti-tip/elbow models must add it the same way (a body-mass edit would put it at the gripper origin, 49 mm off and 68 mm short of where it is)."""
+    c = json.load(open(path))["wrist_camera"]
+    return float(c["measured_g"] if c.get("measured_g") is not None else c["total_g"]) / 1000.0
+
+
+HAND_EYE = HERE.parents[2] / "calib" / "wrist_hand_eye.json"
+
+
+def distal_point_masses(hand_eye: Path = HAND_EYE, path: Path = MASSES) -> list:
+    """The point masses that ride on the follower's `gripper` body besides its own mass: the wrist camera (+ plate/tab + screws + cable stub), at the hand-eye camera centre in the gripper frame.
+    -> [dict(name, body, mass_kg, pos_m)]. EVERY model that has a follower gripper (IK sims, torque/thermal, structural, anti-tip, elbow studies) takes the camera from here, so none can omit it again;
+    a LEADER arm has no camera and must not add it. The mass is wrist_camera_mass_kg() (measured_g wins); it already contains the printed wrist_camera_mount."""
+    T = json.load(open(hand_eye))["T_gripper_cam"]
+    return [dict(name="wrist_camera", body="gripper", mass_kg=wrist_camera_mass_kg(path), pos_m=(float(T[0][3]), float(T[1][3]), float(T[2][3])))]
+
+
+def add_distal_point_masses(root, **kw) -> list:
+    """Insert the distal point masses as geom-less child bodies of the `gripper` body of an MJCF ElementTree `root` (before MuJoCo compiles it). Idempotent. -> the list inserted."""
+    out = []
+    for b in root.iter("body"):
+        if b.get("name") == "gripper":
+            have = {c.get("name") for c in b.findall("body")}
+            for pm in distal_point_masses(**kw):
+                if pm["name"] in have:
+                    continue
+                cb = ET.SubElement(b, "body", name=pm["name"], pos=" ".join(f"{v:.6f}" for v in pm["pos_m"]))
+                ET.SubElement(cb, "inertial", pos="0 0 0", mass=f"{pm['mass_kg']:.6g}", diaginertia="1e-5 1e-5 1e-5")
+                out.append(pm)
+    return out
+
+
 def scale_masses(root, masses: dict) -> dict:
     """In place on an MJCF element tree: set each listed body's inertial mass and scale its inertia by the same factor; returns {body: (old, new)}."""
     changed = {}
