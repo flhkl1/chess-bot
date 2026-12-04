@@ -225,6 +225,10 @@ class Replayer:
                             and q[5] < qm[5] - gap_min:
                         contact = jaw_hist[0][1]
                         jaw_cap = contact - self.grip_squeeze
+                        if self.grip_contact_max is not None and hold_plan is not None:
+                            # never stop the jaw short of the twin's pinch: run 222217's 'contact' (-1.3 deg, a reading repeated for 2 ticks) capped the
+                            # jaw at -4.3; the bishop is pinched near -4.7 (twin -5.1): the jaw stopped beside it and the lift left it on the table
+                            jaw_cap = min(jaw_cap, hold_plan - np.radians(1.0))
                         # the plan's release opens its jaw a planned amount past ITS hold angle; the real jaw holds the piece wider (run 215327: the queen
                         # at 6.1 deg, planned -5.2, release planned 5.8: it never opened and carried the queen home). Open as far past the REAL contact.
                         rel_off = float(np.clip(contact - hold_plan, 0.0, np.radians(15.0))) if hold_plan is not None else 0.0
@@ -269,11 +273,11 @@ class Replayer:
                 thr = float(q[5]) + np.radians(2.0)
                 # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
-                if not ok and self.grip_contact_max is not None and jaw_cap is not None and contact is not None and jaw >= jaw_cap - np.radians(0.5) \
-                        and close_from is not None and close_from - jaw >= np.radians(2.0):
-                    # 2026-12-03 (long arm): a contact within the bound of the planned hold (the jaw met the piece where the twin expects it) and a
-                    # jaw stopped at its hold: the bishop of run 221930 was held at -4.0 deg (twin -5.1) and called a miss by the 2-deg rule
-                    ok = True
+                if self.grip_contact_max is not None and jaw_cap is not None and contact is not None:
+                    # 2026-12-03 (long arm): the jaw is commanded to its cap (at least 1 deg past the twin's pinch): an empty jaw runs up to it, a piece
+                    # stops it short. Holding = stopped >= 0.8 deg short of the cap after closing >= 2 deg (the 2-deg-past-the-plan rule called the
+                    # bishop of run 221930, held at -4.0 with the twin at -5.1, a miss; the old cap at the first touch let an empty jaw look held)
+                    ok = bool(jaw > jaw_cap + np.radians(0.8) and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 checks.append((label, ok, jaw))
                 self.log(f"  {label}: jaw {np.degrees(jaw):.1f} deg, planned squeeze {np.degrees(hold):.1f} deg -> "
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")

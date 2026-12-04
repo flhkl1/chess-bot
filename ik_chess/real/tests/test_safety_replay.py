@@ -829,3 +829,32 @@ def test_a_held_piece_at_the_planned_hold_is_holding_with_the_contact_bound():
     r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
     checks = r.run(plan)
     assert checks[0][1] is True
+
+
+def _bishop_close_plan():
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    traj[k:, 5] = np.linspace(np.radians(12.0), np.radians(-9.3), len(traj) - k)
+    traj[:k, 5] = np.radians(12.0)
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-5.1), "grasp bishop")])
+    plan.kinds = ["approach"] * len(traj)
+    return plan
+
+
+def test_a_false_first_touch_does_not_stop_the_jaw_short_of_the_pinch():
+    """Run 20261203_222217: a reading repeated at -1.3 deg passed for contact, the jaw was capped at -4.3 and stopped beside the bishop (pinched near
+    -4.7, twin -5.1): the lift left it on the table. The cap is now at least 1 deg past the twin's pinch: the jaw closes onto the bishop."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.7), stall_at=np.radians(-1.3))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
+    checks = r.run(_bishop_close_plan())
+    assert checks[0][1] is True
+    assert np.degrees(d.q[5]) < -4.5, f"the jaw stopped at {np.degrees(d.q[5]):.1f} deg, beside the bishop (-4.7)"
+
+
+def test_a_false_first_touch_on_an_empty_jaw_is_a_miss():
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=None, stall_at=np.radians(-1.3))
+    r = _make_deep(d)
+    r.grip_squeeze, r.grip_contact_max = np.radians(3.0), np.radians(4.0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        r.run(_bishop_close_plan())
