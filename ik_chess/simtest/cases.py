@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 import chess
 import numpy as np
 
-ARM_SQUARES = {"stock": (0.026, 0.028, 0.030), "extended": (0.0309, 0.035, 0.040), "long": (0.046, 0.050, 0.057)}
+ARM_SQUARES = {"stock": (0.026, 0.028, 0.030), "long": (0.046, 0.050, 0.057)}
 # piece sets that need external assets (OBJ libraries) are excluded unless asked for: the lathe/profile sets work everywhere
 DEFAULT_SETS = ("kripner", "slim", "chunky", "tallking")
 
@@ -15,8 +15,8 @@ DEFAULT_SETS = ("kripner", "slim", "chunky", "tallking")
 @dataclass
 class Case:
     seed: int
-    arm: str = "extended"
-    square: float = 0.040
+    arm: str = "long"
+    square: float = 0.057
     piece_set: str = "kripner"
     style: str = "walnut"
     border: float = 0.015
@@ -83,7 +83,7 @@ def pick_move(b, rng, rare=10.0, kinds=None):
     return mvs[int(rng.choice(len(mvs), p=w / w.sum()))]
 
 
-def gen_case(seed: int, arm: str = "extended", piece_sets=DEFAULT_SETS, kinds=None, rare: float = 10.0, **overrides) -> Case:
+def gen_case(seed: int, arm: str = "long", piece_sets=DEFAULT_SETS, kinds=None, rare: float = 10.0, **overrides) -> Case:
     """One case, fully determined by (seed, arm, piece_sets, kinds, rare, overrides). Any Case field may be overridden (e.g. fen=, uci=, square=)."""
     from ik_chess.scene import STYLES
     rng = np.random.default_rng(seed)

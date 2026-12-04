@@ -15,7 +15,7 @@ def _rects_overlap(a, b):
 
 def test_board_model_roundtrip_both_colours():
     for white in (False, True):
-        L = layout_for(0.04, "extended", two_robots=True, robot_white=white)
+        L = layout_for(0.057, "long", two_robots=True, robot_white=white)
         for k in (0, 1):
             L2 = Layout.from_board_model(L.to_board_model(k), L.robots[k][:2], L.robots[k][2])
             for sq in ("a1", "h1", "a8", "e4"):
@@ -23,8 +23,8 @@ def test_board_model_roundtrip_both_colours():
 
 
 def test_no_overlaps():
-    for sq in (0.0309, 0.035, 0.04):
-        L = layout_for(sq, "extended", two_robots=True)
+    for sq in (0.046, 0.050, 0.057):          # the long arm's board range (simtest ARM_SQUARES)
+        L = layout_for(sq, "long", two_robots=True)
         half = 4 * sq + L.border
         board = (L.center[0], L.center[1], half, half)
         cs = L.clock_size
@@ -39,20 +39,20 @@ def test_no_overlaps():
 
 
 def test_pan_axis_clear_of_slab():
-    L = layout_for(0.04, "extended")
+    L = layout_for(0.057, "long")
     slab_edge_y = L.center[1] - 4 * L.square - L.border
     assert slab_edge_y - L.robot_pan_axis(0)[1] >= 0.040       # pan housing radius ~ 40 mm
 
 
 def test_robot_colours():
-    L = layout_for(0.04, "extended", two_robots=True)
+    L = layout_for(0.057, "long", two_robots=True)
     assert L.robot_of_color(False) == 0 and L.robot_of_color(True) == 1
     assert L.spare_slot(True)[0] == 1 and L.spare_slot(False)[0] == 0
 
 
 def test_clock_orientation_and_buttons():
-    for arm in ("short", "extended", "long"):
-        L = layout_for(0.03 if arm == "short" else 0.04, arm, two_robots=True)
+    for arm in ("short", "long"):
+        L = layout_for(0.03 if arm == "short" else 0.057, arm, two_robots=True)
         assert L.clock_half_extents()[1] > L.clock_half_extents()[0]          # long axis along world Y (parallel to the side edge)
         near, far = L.button_xy(L.robot_white[0]), L.button_xy(not L.robot_white[0])
         assert near[1] < L.clock_center[1] < far[1]                          # each end belongs to the player on that side
@@ -67,7 +67,7 @@ def test_clock_orientation_and_buttons():
 
 def test_border_clearance_and_trays_outside_border():
     for border in (0.015, 0.025, 0.05):
-        for arm, sq in (("short", 0.03), ("extended", 0.04), ("long", 0.057)):
+        for arm, sq in (("short", 0.03), ("long", 0.057)):
             L = layout_for(sq, arm, border=border)
             outer_near = L.center[1] - 4 * sq - border
             assert outer_near - L.robot_pan_axis(0)[1] >= 0.049 - 1e-9 + 0.0, (arm, border) if False else (arm, border)       # pan housing clear of the OUTER edge

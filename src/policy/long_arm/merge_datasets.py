@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Merge several vla-chess sim datasets (one per board/border setting) into one LeRobot v3 dataset, with their sidecars.
 
-  python src/policy/extended/merge_datasets.py --out <root>/local/king_reach_ext_mix  <rootA> <rootB> ...
+  python src/policy/long_arm/merge_datasets.py --out <root>/local/king_reach_ext_mix  <rootA> <rootB> ...
 
 `aggregate_datasets` (lerobot) concatenates data, videos and stats; the vla-chess sidecars are merged here: meta/outcomes.json and
 meta/moves.json (episode indices offset), meta/sim.json (the per-part configs listed under "parts"). Each root is a dataset directory

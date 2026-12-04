@@ -125,26 +125,6 @@
   "overhang_mm2": 631,
   "vol_cm3": 11.2
  },
- "Upper_arm_SO101_extended": {
-  "ext": [
-   192.2,
-   67.3,
-   24.5
-  ],
-  "overhang_mm2": 1300,
-  "vol_cm3": 121.2,
-  "watertight": true
- },
- "Under_arm_SO101_extended": {
-  "ext": [
-   180.9,
-   64.5,
-   24.0
-  ],
-  "overhang_mm2": 1388,
-  "vol_cm3": 114.5,
-  "watertight": true
- },
  "overhead_uvc32_arm_base": {
   "ext": [
    159.0,

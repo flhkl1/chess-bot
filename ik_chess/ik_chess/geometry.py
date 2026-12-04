@@ -130,7 +130,7 @@ def _rot2(deg):
 @dataclass(frozen=True)
 class Layout:
     """Everything in WORLD metres. Robot k stands at robots[k] = (x, y, yaw_deg), faces +Y rotated by yaw, with the pan
-    axis 38.8 mm ahead of its origin (extended/stock SO-101). `robot_white[k]` says which colour robot k plays; the
+    axis 38.8 mm ahead of its origin (long and stock SO-101). `robot_white[k]` says which colour robot k plays; the
     board is labelled so that robot 0 sits on the side of its own pieces when yaw_deg == 0 (rank 8 near robot 0)."""
     center: tuple = (0.0, 0.238)       # board centre (x, y)
     yaw_deg: float = 0.0               # board yaw about +Z; 0: rank 8 nearest robot 0, a-file toward +X
@@ -369,17 +369,17 @@ class Layout:
 DEFAULT = Layout()
 
 
-ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+ARM_NEAR_GAP = {"stock": 0.065, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
 
 
 def default_square(arm) -> float:
-    """Largest all-green (every square <= 15 deg tilt) board for the arm, from the reach gate: short 30 mm, extended 40 mm, long 57 mm."""
+    """Largest all-green (every square <= 15 deg tilt) board for the arm, from the reach gate: short 30 mm, long 57 mm."""
     from .scene import arm_name
     a = arm_name(arm)
     if a.startswith("ext:"):                      # parametric arm: the 57 mm class needs dU + dF >= ~250 mm
         dU, dF = (float(x) for x in a[4:].split(","))
         return 0.057 if dU + dF >= 250 else (0.040 if dU + dF >= 100 else 0.030)
-    return {"stock": 0.030, "extended": 0.040, "long": 0.057, "long_fallback30": 0.057}.get(a, 0.040)
+    return {"stock": 0.030, "long": 0.057, "long_fallback30": 0.057}.get(a, 0.040)
 
 
 def layout_for(square: float, arm="short", near_gap: float | None = None, two_robots: bool = False,

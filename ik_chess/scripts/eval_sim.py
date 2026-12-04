@@ -39,7 +39,7 @@ def pick_move(b, rng, bias):
 
 
 def sample_config(rng, a):
-    sq = a.square or float(rng.choice({'stock': [0.026, 0.028, 0.030], 'extended': [0.0309, 0.035, 0.040]}.get(arm_name(a.arm), [0.046, 0.050, 0.057])))
+    sq = a.square or float(rng.choice({'stock': [0.026, 0.028, 0.030]}.get(arm_name(a.arm), [0.046, 0.050, 0.057])))
     return dict(square=sq, piece_set=str(rng.choice(list(PIECE_SETS))), style=str(rng.choice(list(STYLES))),
                 border=float(rng.choice([0.010, 0.015, 0.022])),
                 clock=(float(rng.uniform(0.085, 0.11)), float(rng.uniform(0.032, 0.040)), float(rng.uniform(0.03, 0.04))))
@@ -51,7 +51,7 @@ def main():
     ap.add_argument("--trials", type=int, default=10)
     ap.add_argument("--mode", default="wrist")
     ap.add_argument("--square", type=float, default=None)
-    ap.add_argument("--arm", default="short", help="short (stock, default) | extended (+50/+50) | long (+125/+125, 57 mm boards) | ext:dU,dF")
+    ap.add_argument("--arm", default="short", help="short (stock, default) | long (+140/+150, 57 mm boards) | ext:dU,dF")
     ap.add_argument("--offset", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--rare", type=float, default=10.0, help="weight of rare move types (castle, ep, promotion)")

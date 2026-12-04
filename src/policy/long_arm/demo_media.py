@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Frames and a side-by-side video (overhead | wrist) of chosen demos of a vla-chess sim dataset.
 
-  python src/policy/extended/demo_media.py <dataset root> --episodes 0 1 2 --out results/pi05_extended
+  python src/policy/long_arm/demo_media.py <dataset root> --episodes 0 1 2 --out results/pi05_extended
 Writes <out>/demo_frames_ep<N>.png (6 evenly spaced frames, both cameras) and <out>/videos/demo_ep<N>.mp4 (gitignored: *.mp4).
 """
 import argparse

@@ -1,4 +1,4 @@
-"""Demo videos (#237 clock press): record the black e7e5 move (after e2e4, not recorded) of the determinism game (extended arm, 40 mm squares, seed 5) as a replayable trace
+"""Demo videos (#237 clock press): record the black e7e5 move (after e2e4, not recorded) of the determinism game (long arm, 57 mm squares, seed 5) as a replayable trace
 against the worktree --root, at IK_NOSLIP=--noslip. Also measures, per control tick during the clock press, the arm's contact force on the clock BODY and the button depth, and
 writes the peaks next to the trace (<out>.json) so the video states what really happened.
     python record_press_trace.py --root WORKTREE --noslip 5 --out OUT.trace.npz [--moves e2e4,e7e5 --record-from 1]"""
@@ -22,7 +22,7 @@ from ik_chess.record import Trace
 from simtest.cases import Case
 from simtest.runner import build
 
-w, mo, pl, b = build(Case(seed=5, arm="extended", square=0.040))
+w, mo, pl, b = build(Case(seed=5, arm="long", square=0.057))
 arm_g = set(int(g) for g in mo.cl.arm_g)
 worst = dict(body_n=0.0, depth_m=0.0, press_ticks=0)
 f6 = np.zeros(6)
@@ -67,7 +67,7 @@ for k, uci in enumerate(moves):
     if not res["ok"]:
         break
     b.push(mv)
-res.update(**nm, no_monitor=bool(a.no_monitor), san=chess.Board().san(chess.Move.from_uci(moves[-1])) if len(moves) == 1 else {"e7e5": "e5"}.get(moves[-1], moves[-1]), uci=moves[-1], noslip=a.noslip, arm="extended", square_mm=40, seed=5,
+res.update(**nm, no_monitor=bool(a.no_monitor), san=chess.Board().san(chess.Move.from_uci(moves[-1])) if len(moves) == 1 else {"e7e5": "e5"}.get(moves[-1], moves[-1]), uci=moves[-1], noslip=a.noslip, arm="long", square_mm=40, seed=5,
            clock_body_peak_N=round(worst["body_n"], 2), button_depth_peak_mm=round(1000 * worst["depth_m"], 1), button_travel_mm=round(1000 * w.L.button_travel, 1),
            press_ticks=worst["press_ticks"], frames=tr.frames(), wall_s=round(time.time() - t0), root=str(ROOT))
 tr.hold(40)

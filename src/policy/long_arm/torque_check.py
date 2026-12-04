@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Are the demos torque-feasible for the arm's STS3215 servos? Inverse dynamics along each stored sim.qpos trace.
 
-  cd <patched vla-chess dir> && PYTHONPATH=. python <repo>/src/policy/extended/torque_check.py <dataset root> [--episodes 30] [--stall 1.91 2.94]
+  cd <patched vla-chess dir> && PYTHONPATH=. python <repo>/src/policy/long_arm/torque_check.py <dataset root> [--episodes 30] [--stall 1.91 2.94]
 
 For every frame: qvel, qacc from (smoothed) finite differences of `sim.qpos` at the dataset's 30 fps, then MuJoCo `mj_inverse` on the SAME scene the
 demos were made in (links, masses, servo armature): qfrc_inverse is the joint torque the actuators must supply. Contacts are switched OFF in the

@@ -22,7 +22,7 @@ from real.wrist_housing import housing_geoms, housing_mass  # noqa: E402
 J = json.loads((ROOT / "hardware" / "so101_long_print" / "masses_pla.json").read_text())
 CAMERA_KG = float(J["wrist_camera"]["measured_g"] if J["wrist_camera"].get("measured_g") is not None else J["wrist_camera"]["total_g"]) / 1000.0
 STOCK = J["sim_stock_body_masses_kg"]
-ARMS = ["short", "extended", "long"]
+ARMS = ["short", "long"]
 SPEC = json.loads((ROOT / "calib" / "ik_real.json").read_text())["setup"]["wrist_housing"]
 HE = ROOT / "calib" / "wrist_hand_eye.json"
 

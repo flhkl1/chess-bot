@@ -1,6 +1,6 @@
 """The clock press must load only the BUTTON (#237). `Skills.press` checked the button depth only after each whole column segment, so the gripper kept descending: at IK_NOSLIP=5 it ended 7 mm below the clock top, 20 mm into a button with 6 mm of travel,
 pushing the (static) clock body at about 41 N and tripping the tracking monitor on e7e5; at IK_NOSLIP=0 it already touched the body at about 2 N. On the real robot that would slide or tip the DGT clock.
-During every press (kind == 'press') of the determinism game (extended arm, 40 mm squares, seed 5, e2e4 then e7e5, both buttons): contact force on `clock_body` stays under 1 N and the button never goes more than 25 % past its travel.
+During every press (kind == 'press') of the determinism game (long arm, 57 mm squares, seed 5, e2e4 then e7e5, both buttons): contact force on `clock_body` stays under 1 N and the button never goes more than 25 % past its travel.
 One world per setting (about 1 GB): run through dibs."""
 import sys
 from pathlib import Path
@@ -18,7 +18,7 @@ from simtest.runner import build  # noqa: E402
 @pytest.mark.parametrize("noslip", [0, 5])
 def test_press_loads_only_the_button(noslip, monkeypatch):
     monkeypatch.setenv("IK_NOSLIP", str(noslip))
-    w, mo, pl, b = build(Case(seed=5, arm="extended", square=0.040))
+    w, mo, pl, b = build(Case(seed=5, arm="long", square=0.057))
     L = w.L
     arm_g = set(int(g) for g in mo.cl.arm_g)
     worst = dict(body=0.0, depth=0.0)

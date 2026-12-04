@@ -19,7 +19,7 @@ MARGIN = 0.010                      # m below the box top
 
 
 def _long_arm(set_):
-    cfg = Config(arm="extended", clock=False, setup=set_)
+    cfg = Config(arm="long", clock=False, setup=set_)
     return cfg, make_model("black", cx=0, cy=242.4, yaw_files=180.0, z=23.5)
 
 

@@ -1,28 +1,4 @@
 {
- "Under_arm_SO101_extended": {
-  "bambu_x1c": {
-   "time": "2h 34m 40s",
-   "filament_g": 72.36,
-   "support_g": 3.4
-  },
-  "prusa_mk3s": {
-   "time": "6h 28m 10s",
-   "filament_g": 69.2,
-   "support_g": 3.2
-  }
- },
- "Upper_arm_SO101_extended": {
-  "bambu_x1c": {
-   "time": "2h 55m 35s",
-   "filament_g": 82.87,
-   "support_g": 4.2
-  },
-  "prusa_mk3s": {
-   "time": "7h 22m 56s",
-   "filament_g": 79.36,
-   "support_g": 4.0
-  }
- },
  "overhead_uvc32_arm_base": {
   "bambu_x1c": {
    "time": "1h 25m 18s",

@@ -4,7 +4,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.world import SimWorld
 from ik_chess.arm import HOME_Q
 from ik_chess.geometry import layout_for
-w=SimWorld(layout_for(0.04,'extended'),seed=3,arm='extended')
+w=SimWorld(layout_for(0.057,'long'),seed=3,arm='long')
 rb=w.meta['robots'][0]
 for j,(a,b) in {1:(-1.5,-0.5),2:(0.6,1.4),0:(-1.5,-0.5)}.items():
   for T in (0.5,1.0,2.0):

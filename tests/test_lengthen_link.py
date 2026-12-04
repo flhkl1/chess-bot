@@ -30,7 +30,7 @@ def test_ends_are_rigid_copies():
 
 
 @pytest.mark.parametrize("name", ["Upper_arm_SO101", "Under_arm_SO101"])
-def test_stock_link_plus_50_matches_upstream_extended_ends(name):
+def test_stock_link_plus_50_matches_the_upstream_plus50_variant_ends(name):
     st = trimesh.load(KIT / f"upstream/SO-ARM100/STL/SO101/Individual/{name}.stl", force="mesh")
     ext = sorted(trimesh.load(KIT / "upstream/rabhishek100/stl_files/so101_extended/SO101_extended_links_mod.stl", force="mesh")
                  .split(only_watertight=False), key=lambda p: -p.extents.max())[0 if name.startswith("Upper") else 1]
@@ -48,7 +48,7 @@ def test_stock_link_plus_50_matches_upstream_extended_ends(name):
         pa, _ = trimesh.sample.sample_surface(g, 20000); pb, _ = trimesh.sample.sample_surface(ext, 20000)
         end = (pa[:, 0] < ext.bounds[0][0] + 35) | (pa[:, 0] > ext.bounds[1][0] - 35)
         best = min(best, float(cKDTree(pb).query(pa[end])[0].mean()))
-    assert best < 1.0   # mean surface distance of the two end zones to the upstream Extended mesh, mm (measured 0.4-0.5)
+    assert best < 1.0   # mean surface distance of the two end zones to the upstream +50 variant mesh, mm (measured 0.4-0.5)
 
 
 def test_final_long_links_have_the_chosen_lengths():

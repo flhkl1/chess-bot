@@ -14,7 +14,7 @@ Related work
 | Board geometry, `board_model.json` (#35) | [`../../docs/board_geometry.md`](../../docs/board_geometry.md), `src/robot/board_geometry.py` |
 | Wrist probe, calibrated per-square uncertainty (#21, PR #25) | `src/pieces/probe/` |
 | Piece recognition and the rules layer (#7) | `src/pieces/`, `src/pieces/rules/` |
-| The extended arm (#31) and its print kit (#32) | [`../../hardware/so101_long_print/README.md`](../../hardware/so101_long_print/README.md), `src/robot/arms/` |
+| The long arm (#31) and its print kit (#32) | [`../../hardware/so101_long_print/README.md`](../../hardware/so101_long_print/README.md), `src/robot/arms/` |
 
 Run: `PY=.venv/bin/python; $PY ik_chess/real/run.py --help`. Tests (no hardware, about 4 min): `$PY -m pytest ik_chess/real/tests -q`.
 

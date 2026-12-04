@@ -2,7 +2,9 @@
 
 Sim models and reach analysis for choosing the chess robot's arm. Decision and numbers: `RESULTS.md` (entry "Arm choice") and the deck `results/arm_choice/feh/`.
 
-**Answer: the Extended SO-101** (+50 mm upper arm, +50 mm forearm). The 6-DoF elbow-roll arm has stock link lengths and does not reach further.
+> **Superseded (2026-12-03):** the +50/+50 mm "Extended" arm of this 2026-11-17 study was removed from the simulator and the presets; the arm is the long arm (+140/+150 mm, last section below). The study text and its generated models stay as history (docs/LEGACY_NAMES.md).
+
+**Answer (at the time): the Extended SO-101** (+50 mm upper arm, +50 mm forearm). The 6-DoF elbow-roll arm has stock link lengths and does not reach further.
 
 ## Models
 | file | arm | shoulder-elbow / elbow-wrist | joints |
@@ -56,7 +58,6 @@ python src/robot/arms/plots.py --res results/arm_choice
 ## Parametric arm generator and the presets (`make_arm.py`)
 `python src/robot/arms/make_arm.py --preset short|long` or `--upper-ext dU --fore-ext dF` (mm beyond stock; asymmetric allowed) writes `so101_<name>.xml` and `.urdf` for any link-length change; from Python: `from make_arm import build, PRESETS; xml, urdf = build(*PRESETS["long"])`. Presets (dU / dF beyond stock):
 - `short` = stock (0 / 0): the stable default.
-- `extended` = 50 / 50: the planned arm before the 57 mm study (all-green only up to 40 mm).
 - `long` = **140 / 150**: the chosen arm for 57 mm squares. It is the smallest extension (dU + dF = 290 mm) that stays all-green (every square <= 15 deg, pawn and king, plus carry, tray and clock) under a DESIGN board border of 51 mm with +-10 mm of base-distance error and +-1 deg of board yaw.
 - `long150` = 150 / 150: 15 mm of placement slack instead of 5 mm. `long125` = 125 / 125: enough only for borders up to ~32 mm.
 Joint names, axes, limits, servo dynamics and the `gripperframe` TCP site are the stock ones, so one parameter switches the arm in the IK player, the pi0.5 demo generator and the camera study. `--out DIR` writes elsewhere (absolute meshdir), `--dynamics-only` skips the stretched meshes, `--border W` prints the layout for a board border of W mm ([`layout.py`](layout.py): pan axis >= border + 50 mm from the playing area, tray and clock >= border + 35 mm out; `reach.set_border(W)` applies it to the reach tools). `lengthen_stl.py` makes the matching full-resolution print STLs. Link mass is corrected at 0.5 g per added mm.

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Turn a Kripner vla-chess checkout (commit 0990d84d4a39) into its EXTENDED SO-101 twin, in place.
+"""Turn a Kripner vla-chess checkout (commit 0990d84d4a39) into its LONG SO-101 twin, in place.
 
-The extended arm (issue #31, PR #34) is the stock chain with the upper arm 116 -> 165 mm and the
-forearm 135 -> 185 mm. Everything in vla-chess derives from assets/so101/so101.{urdf,xml}
+A lengthened arm (issue #31; the long arm is +140/+150 mm) is the stock chain with a longer upper arm and
+forearm. Everything in vla-chess derives from assets/so101/so101.{urdf,xml}
 (arm/so101_kin parses the URDF, the scene loads the MJCF), so this swaps the link offsets, masses and
-the two link meshes there (the same numbers as src/robot/arms/so101_extended.*), and re-seeds the places
+the two link meshes there (the same method as src/robot/arms/make_arm.py), and re-seeds the places
 that bake in stock joint angles (the IK seeds and the READY stance; see PATCHES below).
 
-  python src/policy/extended/apply_extended_arm.py <vla-chess dir> [--arm short|extended|long | --upper-ext dU --fore-ext dF]
+  python src/policy/long_arm/apply_long_arm.py <vla-chess dir> [--arm short|long | --upper-ext dU --fore-ext dF]
         [--cell-mm 57] [--border-mm 25] [--base-dist-mm 70] [--overhead-json cam.json] [--board-x 0.0] [--board-y 0.238]
 
 Parametric for the final configuration (#31/#44): arm link lengths (the elbow and wrist offsets; READY is
@@ -35,7 +35,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ARMS = HERE.parents[1] / "robot" / "arms" / "assets"
-MARK = ".extended_arm_applied"
+MARK = ".long_arm_applied"
 
 def lerp(a, b, f):
     """Stock value a -> PR #34 (+50 mm) value b, linearly, at f = extension / 50 mm (extrapolates beyond +50)."""
@@ -48,7 +48,7 @@ def g(x):
 
 def arm_pairs(ue: float, fe: float):
     """(xml pairs, urdf pairs) for upper-arm / forearm extensions ue, fe (mm of added elbow / wrist x offset beyond stock;
-    +50/+50 = PR #34's extended arm). Numeric tokens only: the files differ from the PR #34 variants in formatting.
+    +50/+50 = a former planned arm, removed). Numeric tokens only: the files differ from the PR #34 variants in formatting.
     Link mass/inertia/COM are the stock -> +50 mm values extrapolated linearly in the extension (about 0.34 g/mm)."""
     fu, ff = ue / 50.0, fe / 50.0
     xu, xf = ue / 1000.0, fe / 1000.0
@@ -119,7 +119,7 @@ def sub(path: Path, pairs):
 
 # Stock READY: fingertip (-17.2, 207.1, 257.0) mm, approach (-0.0878, 0.8386, -0.5376). For another arm the READY joint
 # angles are re-solved (IK) to the same fingertip point and approach, so the wrist camera starts with the same view
-# (the stock angles hold the extended gripper pointing up and out, TCP z 0.40 m). Pan, roll, gripper unchanged.
+# (the stock angles hold the lengthened gripper pointing up and out, TCP z 0.40 m). Pan, roll, gripper unchanged.
 READY_P = [-0.017243081557179237, 0.2071022972140255, 0.2570485559676616]
 READY_A = [-0.08780696499903895, 0.8386275816364236, -0.5375813577648506]
 SOLVE = """
@@ -183,7 +183,7 @@ def smooth_expert(root: Path):
                 wps.append(tgt.copy())
                 ks.append(ks[-1] + n)
                 cur = tgt
-        if len(wps) > 2:      # smooth: monotone C1 spline through the waypoints (extended-arm generator --smooth)
+        if len(wps) > 2:      # smooth: monotone C1 spline through the waypoints (long-arm generator --smooth)
             from scipy.interpolate import PchipInterpolator
             W, S = np.array(wps), np.arange(ks[-1] + 1)
             P = np.stack([PchipInterpolator(ks, W[:, j])(S) for j in range(W.shape[1])], 1)
@@ -264,14 +264,14 @@ def recommended_gap_mm(border_mm: float) -> float:
     41-51 mm (>= max(100, border + 50 + margin)). Smaller gaps slacken the shoulder spring on rank 1, flip the shoulder torque sign, and fail the
     kings next to the base. In the sim the shoulder housing clears the 23.5 mm slab at the gap by > 5 mm for any border."""
     return 100.0 if border_mm <= 40.0 else 113.0
-PRESETS = {"short": (0.0, 0.0), "extended": (50.0, 50.0), "long125": (125.0, 125.0), "long150": (150.0, 150.0), "long": (140.0, 150.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
+PRESETS = {"short": (0.0, 0.0), "long125": (125.0, 125.0), "long150": (150.0, 150.0), "long": (140.0, 150.0)}   # (upper, forearm) elbow/wrist x-offset extension over stock, mm (src/robot/arms/make_arm.py presets)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vla_chess")
     ap.add_argument("--arm", choices=sorted(PRESETS), default="short",
-                    help="short = stock SO-101 (default); extended = +50/+50 mm (PR #34); long = +140/+150 mm, the FINAL "
+                    help="short = stock SO-101 (default); long = +140/+150 mm, the FINAL "
                          "57 mm all-green arm (#52; long150 / long125 = earlier candidates); or give --upper-ext/--fore-ext (mm of added elbow/wrist x offset)")
     ap.add_argument("--upper-ext", type=float, default=None, help="upper-arm extension over stock (mm)")
     ap.add_argument("--fore-ext", type=float, default=None, help="forearm extension over stock (mm)")
@@ -310,7 +310,7 @@ def main():
         sub(d / "so101.urdf", urdf_pairs)
         make_plates(d / "assets", du, df)
     cell = (a.cell_mm or 30.9375) / 1000.0
-    if a.base_dist_mm is None and a.border_mm is not None and a.arm in ("long", "long150", "long125", "extended"):
+    if a.base_dist_mm is None and a.border_mm is not None and a.arm in ("long", "long150", "long125"):
         a.base_dist_mm = recommended_gap_mm(a.border_mm)
     if a.base_dist_mm is not None:
         a.board_y = 0.0388353 + a.base_dist_mm / 1000.0 + 4 * cell
@@ -349,7 +349,7 @@ def main():
         a.lift_limit_deg = list(lo_hi)
         patch_text(root, "arm/so101_kin.py", "GRIP_LO, GRIP_HI = _JOINTS[\"gripper\"][\"range\"]",
                    "GRIP_LO, GRIP_HI = _JOINTS[\"gripper\"][\"range\"]\n"
-                   f"Q_LO[1] = max(Q_LO[1], np.radians({lo_hi[0]!r}))   # shoulder_lift soft limit (spring post), extended-arm generator\n"
+                   f"Q_LO[1] = max(Q_LO[1], np.radians({lo_hi[0]!r}))   # shoulder_lift soft limit (spring post), long-arm generator\n"
                    f"Q_HI[1] = min(Q_HI[1], np.radians({lo_hi[1]!r}))")
     if a.smooth:
         smooth_expert(root)

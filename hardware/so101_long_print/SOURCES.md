@@ -18,7 +18,6 @@ and the Ender follower plate (25 MB).
 
 | File(s) | From | Change |
 | --- | --- | --- |
-| `stl/superseded_extended_50mm/Upper_arm_SO101_extended.stl`, `Under_arm_SO101_extended.stl` (superseded) | the two bodies of `SO101_extended_links_mod.stl` | split into one file per link; laid flat on the bed (face chosen for the least overhang area, see `tools/build_oriented.py`); no geometry change |
 | `stl/stock_oriented/*.stl` | the 11 bodies of `Prusa_Follower_SO101.stl` and the 3 leader-only bodies of `Prusa_Leader_SO101.stl` (already arranged for printing, z up, by TheRobotStudio) | split into one file per part, each moved to the origin |
 | `stl/optional/wrist_hexnut_camera_mount.stl` | `Optional/SO101_Wrist_Cam_Hex-Nut_Mount_32x32_UVC_Module/stl/SO-ARM101_camera_wrist_mount.stl` | unchanged copy (upstream: "print as oriented in the STL") |
 | `src/robot/assets/wrist_hw/camera_module.stl` (sim only) | `Simulation/SO101/assets/wrist_camera_so101_v1.stl` at `a758567c3978dfeefe282ede0500085a48fe8f78` (fetched 2026-11-20) | unchanged copy (Apache-2.0, same licence text as `upstream/SO-ARM100/LICENSE`); poses in `src/robot/wrist_hw.py` are from that repo's `so101_new_calib_camera.xml` |

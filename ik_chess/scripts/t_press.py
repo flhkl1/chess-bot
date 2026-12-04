@@ -1,11 +1,11 @@
-"""Clock press check for every arm preset and both robots. python t_press.py [arm...]  (default: short extended long)"""
+"""Clock press check for every arm preset and both robots. python t_press.py [arm...]  (default: short long)"""
 import sys, numpy as np, chess
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.world import SimWorld
 from ik_chess.motion import Skills
 from ik_chess.geometry import layout_for, default_square
-for arm in (sys.argv[1:] or ["short", "extended", "long"]):
+for arm in (sys.argv[1:] or ["short", "long"]):
     L = layout_for(default_square(arm), arm, two_robots=True)
     for k in (0, 1):
         w = SimWorld(L, seed=3, arm=arm); w.setup(chess.Board()); w.reset_arms()
