@@ -71,3 +71,39 @@ def test_rig_frames_through_the_recogniser_and_the_reader(rig):
           f"recogniser argmax right {rec_right}; standing pieces read lying or unsure {flagged}; offset from the square centre median {np.median(off):.1f} mm; "
           f"model {np.median(slow) * 1000:.0f} ms/frame")
     assert right / n >= 0.9 and false <= len(items) // 5
+
+
+def _strong(det, thr=0.2):
+    kp, cls, cf = det
+    keep = cf >= thr
+    return sorted(zip(cls[keep].tolist(), np.round(kp[keep, 0], 0).tolist()))
+
+
+def test_one_batched_pass_reads_like_one_frame_at_a_time(rig):
+    """A burst goes through the model in one pass (detect_many); each frame must read as it does alone."""
+    ims = [cv2.imread(f) for f, _ in labelled()[:6]]
+    ims = [im for im in ims if im.shape == ims[0].shape]
+    corners, f = rig.rd.corners_px(), rig.rd.cam.f
+    many = rig.rd.pp.detect_many(ims, corners, f)
+    assert len(many) == len(ims) >= 3
+    for im, d in zip(ims, many):
+        one = rig.rd.pp.detect(im, corners, f)
+        assert [c for c, _ in _strong(d)] == [c for c, _ in _strong(one)]
+        assert np.allclose([p for _, p in _strong(d)], [p for _, p in _strong(one)], atol=1.0)
+
+
+def test_torch_nms_reads_like_torchvision_nms(rig):
+    """gpu_safe_nms (used on ROCm, where torchvision's NMS segfaults with the iGPU visible) must not change a read."""
+    import ultralytics.utils.nms as N
+    ims = [cv2.imread(f) for f, _ in labelled()[:4]]
+    corners, f = rig.rd.corners_px(), rig.rd.cam.f
+    ref = [rig.rd.pp.detect(im, corners, f) for im in ims]
+    saved = N.nms_boxes
+    try:
+        PP.gpu_safe_nms(force=True)
+        assert N.nms_boxes is not saved
+        got = [rig.rd.pp.detect(im, corners, f) for im in ims]
+    finally:
+        N.nms_boxes = saved
+    for a, b in zip(ref, got):
+        assert np.array_equal(a[1], b[1]) and np.allclose(a[0], b[0]) and np.allclose(a[2], b[2])
