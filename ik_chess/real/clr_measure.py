@@ -154,13 +154,13 @@ def measure(tw, plan, b0, mv):
     pidx = {pg: i for i, pg in enumerate(all_p)}
     ctr = lambda gids: (d.geom_xpos[gids] + np.einsum("gij,gj->gi", d.geom_xmat[gids].reshape(-1, 3, 3), m.geom_aabb[gids, :3]), np.linalg.norm(m.geom_aabb[gids, 3:], axis=1))
     mujoco.mj_kinematics(m, d)                         # the pieces stand where _begin put them (static for the whole measurement)
-    pc, pr = ctr(np.asarray(all_p, int))
+    p_cen, p_rad = ctr(np.asarray(all_p, int))
     for k, q in enumerate(tr):
         for a, v in zip(rb["qadr"], q[:6]):
             d.qpos[a] = v
         mujoco.mj_kinematics(m, d)
         ac, ar = ctr(arm_a)
-        near = np.linalg.norm(ac[:, None, :] - pc[None, :, :], axis=2) - ar[:, None] - pr[None, :] <= CAP + 0.005     # [arm geom, piece geom]
+        near = np.linalg.norm(ac[:, None, :] - p_cen[None, :, :], axis=2) - ar[:, None] - p_rad[None, :] <= CAP + 0.005     # [arm geom, piece geom]
         arm_i = {g: i for i, g in enumerate(arm)}
         best = (CAP * 1000, None, None); tb = (CAP * 1000, None)
         for pn, gs in non.items():
