@@ -31,6 +31,9 @@ def record(out):
     cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
     s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None, sleep=lambda x: None)
     tw = s.twin
+    k = tw.mo.kin
+    q0 = np.asarray(s._sim_q[:5], float)
+    k.solve(k.fk(q0)[0] + np.array([0.01, 0.0, 0.0]), 0.0, 0.0, q0)          # warm-up (numba compiles on the first call; the compiled code is cached on disk afterwards)
     for line, san, name in CASES:
         b = chess.Board()
         for t in line.split():
