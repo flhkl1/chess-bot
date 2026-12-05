@@ -90,7 +90,7 @@
    "id": "0_8",
    "image": "0_8.png",
    "title": "What it costs (estimates)",
-   "caption": "A about $315 + $110 deck; B about $600 + $110.",
+   "caption": "A about $330 + $110 deck; B about $600 + $110.",
    "parts": []
   },
   {
@@ -438,11 +438,11 @@
   {
    "id": "step_6_2",
    "image": "step_6_2.png",
-   "title": "Mini chain in the gap",
+   "title": "Chain in the gap, R28",
    "caption": "Ground run under the plate, moving run ahead of it.",
    "parts": [
     {
-     "name": "mini chain 10 x 10, R18, 2.4 m",
+     "name": "mini chain 10 x 15, R28, 2.4 m",
      "qty": 1
     },
     {
@@ -458,8 +458,8 @@
   {
    "id": "6_2a",
    "image": "6_2a.png",
-   "title": "Cable route: a mini chain in the gap",
-   "caption": "Mini chain in the gap: boards stay at 75 mm.",
+   "title": "Cable route: chain R28 in the gap",
+   "caption": "R28 chain in the gap, drag-rated cables of 3.7 mm OD or less; USB is open.",
    "parts": []
   },
   {
@@ -469,7 +469,7 @@
    "caption": "Moving end on the riser at the plate's front edge, cables in, 20 mm slack.",
    "parts": [
     {
-     "name": "mini chain 10 x 10, R18",
+     "name": "mini chain 10 x 15, R28",
      "qty": 1
     },
     {

@@ -135,6 +135,15 @@ def pulley_hub():
     return m
 
 
+def foot_ramp():
+    """printed wedge over an L-bracket foot of option A: 20 wide, 24 long, 6 mm high at the leg, sloping to 0; the chain slides over it (18 pieces)"""
+    from shapely.geometry import Polygon as _P
+    tri = _P([(0, 0), (0, 6.0), (24.0, 0)])
+    m = trimesh.creation.extrude_polygon(tri, 20.0)          # extrudes along z: (x, y) = (outwards, height)
+    m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+    return m
+
+
 def plate_wheel():
     """REFERENCE ONLY (cut from 6 mm 6061, not printed; 300 mm does not fit the beds): 300 x 140 plate of option A with 18 wheel-bolt holes (5.5 mm) at y = +-38, the four base lugs and the servo holes"""
     import sys
@@ -160,7 +169,7 @@ def check(name, m, rec):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--S", type=float, default=40.0); ap.add_argument("--Lb", type=float, default=160.0)
     a = ap.parse_args()
-    parts = dict(carriage_plate_across=plate(a.S, a.Lb, 0, 0.0, rear=95.0, front=60.0), carriage_plate_along=plate(a.S, a.Lb, 90, 48.0, W=110.0, motor_side=-1), motor_mount=motor_mount(), belt_clamp=belt_clamp(), idler_bracket=idler_bracket(), endstop_flag=endstop_flag(), servo_cradle=servo_cradle(), pulley_hub=pulley_hub(), carriage_plate_wheel=plate_wheel())
+    parts = dict(carriage_plate_across=plate(a.S, a.Lb, 0, 0.0, rear=95.0, front=60.0), carriage_plate_along=plate(a.S, a.Lb, 90, 48.0, W=110.0, motor_side=-1), motor_mount=motor_mount(), belt_clamp=belt_clamp(), idler_bracket=idler_bracket(), endstop_flag=endstop_flag(), servo_cradle=servo_cradle(), pulley_hub=pulley_hub(), carriage_plate_wheel=plate_wheel(), foot_ramp=foot_ramp())
     rec = {}
     (OUT / "stl").mkdir(exist_ok=True)
     for k, m in parts.items():

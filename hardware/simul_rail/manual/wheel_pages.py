@@ -79,7 +79,7 @@ def bench2():
 
 def cost():
     pg, d = base("0.8", "Bag 0 · Read first", "What it costs (estimates)")
-    tot = W.cost_rows(); rows = [["A. V-wheels on 2040 beams (this manual): parts without deck", f"about ${tot}", "beams 70, wheels and axles 67, brackets/T-nuts/plates 38, plate 20, servo + pulley + belt 51, mini chain, flat bar, stops, cables, 12 V 3 A supply 57"],
+    tot = W.cost_rows(); rows = [["A. V-wheels on 2040 beams (this manual): parts without deck", f"about ${tot}", "beams 70, wheels and axles 67, brackets/T-nuts/plates 38, plate 20, servo + pulley + belt 51, mini chain, flat bar, stops, drag-rated cables, 12 V 3 A supply 72"],
                                   ["Deck: 18 x 2x4x10 ft + screws + shims", f"about ${W.DECK_COST}", "same for both options"],
                                   ["TOTAL option A", f"about ${tot+W.DECK_COST}", "was estimated at about $260 + $110 before this design (more wheels, wider beams, chain on top, longer cable)"],
                                   ["B. MGN15H rails + NEMA17 (appendix B)", "about $600 + $110", "4 rail kits 280, 4080 beam 70, drive and electronics 128, chain 24, plate and hardware 100"],
@@ -159,33 +159,29 @@ def belt_page():
 
 
 def lane():
-    pg, d = base("6.2a", "Bag 6 · Cables on top", "Cable route: a mini chain in the gap")
-    sc = 4.4; x0 = C.W/2; zb = 690
+    pg, d = base("6.2a", "Bag 6 · Cables on top", "Cable route: chain R28 in the gap")
+    sc = 3.8; x0 = C.W/2; zb = 740
     X = lambda y: x0+y*sc; Z = lambda z: zb-z*sc
     d.rectangle((40, zb, C.W-40, zb+30), fill=(220, 190, 140))
     for sg in (-1, 1):
         d.rectangle((X(sg*60-10), Z(40), X(sg*60+10), Z(0)), fill=(200, 205, 215), outline=C.DARK, width=3)
         d.rectangle((X(sg*38-12), Z(35), X(sg*38+12), Z(25)), fill=C.DARK)
+        d.polygon([(X(sg*47), Z(0)), (X(sg*47), Z(6)), (X(sg*26), Z(0))], fill=C.ORANGE)
     d.text((X(-60), Z(20)), "beam", font=F(22), fill=C.DARK, anchor="mm"); d.rectangle((X(-70), Z(62), X(70), Z(56)), fill=(190, 195, 205), outline=C.DARK, width=3); d.text((X(0), Z(67)), "carriage plate 140 mm", font=F(24), fill=C.DARK, anchor="mm")
     d.rectangle((X(-30), Z(100), X(30), Z(62)), fill=(60, 60, 66)); d.text((X(0), Z(80)), "arm base", font=F(24), fill="white", anchor="mm")
-    d.rectangle((X(-33), Z(18), X(-18), Z(0)), fill=C.ORANGE, outline=C.DARK, width=3); d.text((X(-25.5), Z(9)), "chain", font=F(18), fill="white", anchor="mm")
+    d.rectangle((X(-42.5), Z(21), X(-28.5), Z(0)), fill=C.ORANGE, outline=C.DARK, width=3); d.text((X(-35.5), Z(10)), "chain", font=F(16), fill="white", anchor="mm")
     d.ellipse((X(17)-8, Z(36)-8, X(17)+8, Z(36)+8), fill=(30, 70, 160)); d.text((X(17)+14, Z(36)), "belt", font=F(22), fill=(30, 70, 160), anchor="lm")
     d.line((X(75), Z(0), X(75), Z(105)), fill=(30, 120, 60), width=5); d.text((X(75)-12, Z(110)), "75 mm: the boards' near edge", font=F(26), fill=(30, 120, 60), anchor="rm")
-    d.text((X(0), Z(-9)), "section under the plate: chain top z = 18, wheels from z = 22, belt and pulley from z = 32", font=F(24), fill=C.DARK, anchor="mm")
-    # plan view of the chain
-    px0, py0 = 80, 925; ssc = 0.52
-    d.rectangle((px0, py0-30, px0+1450, py0+30), outline=C.DARK, width=2)
-    d.rectangle((px0+int(0.18*1450), py0-14, px0+int(0.32*1450), py0+14), fill=(225, 228, 236), outline=C.DARK, width=3); d.text((px0+int(0.25*1450), py0-34), "plate", font=F(22), fill=C.DARK, anchor="mm")
-    d.line((px0+30, py0-8, px0+int(0.72*1450), py0-8), fill=C.ORANGE, width=9); d.line((px0+int(0.32*1450), py0+8, px0+int(0.72*1450), py0+8), fill=C.ORANGE, width=9); d.arc((px0+int(0.72*1450)-8, py0-8, px0+int(0.72*1450)+16, py0+8), -90, 90, fill=C.ORANGE, width=9)
-    d.text((px0+30, py0+50), "fixed end F (x = 500)", font=F(24), fill=C.DARK); d.text((px0+int(0.72*1450), py0+50), "bend, always AHEAD of the plate", font=F(24), fill=C.DARK, anchor="mm")
-    d.text((px0+int(0.5*1450), py0-52), "plan view: ground run (y = -25.5) passes under the plate, moving run (y = +25.5) rides from the plate's front edge", font=F(24), fill=C.DARK, anchor="mm")
-    y = 1010
-    for t in ("Why here: the plate is 140 mm wide and covers the gap, so anything in the gap at the plate's x must be lower than the plate. The 15 x 30 chain of the first draft is 71 mm tall: it does not fit. A 10 x 10 mini chain standing on its side is about 18 mm tall: it fits under the wheels (z 22), the pulley (z 32) and the belt (z 33).",
-              "Nothing is beside the beams any more: the brackets' feet point into the gap, the chain is in the gap, so the boards' near edge stays at 75 mm and no board has to move (the 112 mm of the first draft is gone).",
-              "Options checked and rejected: chain on the -y side only (boards on both sides); a carrier over the beams (16 mm gap to the plate, the beam top is 20 wide); a festoon from above (no structure above the deck).",
-              "OPEN, from the design: mini chain size and availability (10 x 10, R18); the wrist-camera USB cable's bend radius at R18 (4.5 x a 4 mm cable); clearances 2 to 4 mm under the plate; the chain over the 3 mm bracket feet (they end 35 mm from the line, the chain edge at 33 mm: chamfer the feet)."):
-        y = para(d, "• "+t, 40, y, F(24, False), C.W-80)+6
-    draft_bar(d); save(pg, "6_2a", "Cable route: a mini chain in the gap", "Mini chain in the gap: boards stay at 75 mm.")
+    d.text((X(0), Z(-9)), "section under the plate: chain top z = 21 (assumed), wheel nuts from z = 22, pulley and belt from z = 32; orange: foot ramps", font=F(22), fill=C.DARK, anchor="mm")
+    y = 800
+    for t in ("CYCLES: the carriage is fixed at a station for each robot move (the simul rule) and moves between the 8 stations: about 40 robot moves + captures per game = about 45 carriage moves per game, 1000 games in 40 days = about 4.5 x 10^4 moves (about 1,100 a day), plus homing and tests: design for 10^5 flex cycles. Ordinary USB and 18 AWG cables last about 10^4 to 10^5 cycles even at 10 x OD: they fail in this duty.",
+              "CHAIN: R28 (10 x 15 mini chain on its side). In the gap, between the bracket legs (inside faces 94 mm), the U-turn of two runs 71 mm apart has an outer width of 71 + 14 = 85 mm: it fits only if the 3 mm bracket feet are covered by printed ramps (18 pieces). R18 (10 x 10) needs only 55 mm but is too tight for the cables.",
+              "CABLES (drag-chain rated, 1 million cycles, dynamic radius at most 7.5 x OD): at R28 the outer diameter must be 3.7 mm or less. Servo bus 3 x 0.14 to 0.25 mm2: about 2.5 to 3 mm OD: OK. 12 V pair 2 x 0.5 mm2 (3 A is fine): about 3.4 to 3.8 mm: OK. USB 2.0 camera cable: typical drag-rated ones are 4.5 to 6 mm OD (34 to 45 mm radius): DOES NOT MEET R28. Find a 3.7 mm one, or flex-test the actual camera cable.",
+              "Candidate families (NOT verified: confirm datasheets for the cycles, the radius and the OD): igus chainflex, Lapp OLFLEX FD, Alpha Wire drag-chain cables. Chain: 10 x 15 R28 is a common 3D-printer size but no listing was checked: confirm a listing and its REAL outer size on its side: 19 mm tall or less (wheel nuts at z 22), 14 mm wide or less.",
+              "FLEX TEST (add to #400): run the real carriage and chain end to end 2,000 times with the camera streaming; then 10^5 cycles on a bench (28 h at 1 Hz) before the 40-day run. Re-inspect the chain and the cables every 100 games with the eccentrics.",
+              "OPEN: real chain size; a USB cable at 3.7 mm OD or less (or the camera on a thin flex cable); clearance of the chain under the wheel nuts (1 mm at the assumed 21 mm); a chain over the ramps."):
+        y = para(d, "• "+t, 40, y, F(23, False), C.W-80)+5
+    draft_bar(d); save(pg, "6_2a", "Cable route: chain R28 in the gap", "R28 chain in the gap, drag-rated cables of 3.7 mm OD or less; USB is open.")
 
 def wiring():
     pg, d = base("6.4", "Bag 6 · Hard stops and cables", "Wiring on the arm's servo bus")

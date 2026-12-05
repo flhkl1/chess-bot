@@ -97,10 +97,10 @@ def build():
     for nm, xx in (("L", BEAM_X0+12), ("R", BEAM_X1-12)):
         for ln, sg in (("P", 1), ("N", -1)):
             add(f"stop_{nm}{ln}", cyl([xx, sg*LBEAM, 40], [xx, sg*LBEAM, 63], 6.0, 20), COL["dark"], "limits")
-    # ---------- cable chain INSIDE the gap (nothing beside the beams): a mini chain (10 x 10 inner, outer about 15 wide x 18 high, bend R18) standing on its side, flat on the deck.
-    # Ground run at y = -25.5 from the fixed end F (x = 500) forward, UNDER the plate (below the wheels, belt and pulley: top z 18); the moving run at y = +25.5 comes back from the bend to the plate's FRONT edge,
+    # ---------- cable chain INSIDE the gap (nothing beside the beams): a mini chain 10 x 15 inner, bend R28 (outer ASSUMED 14 wide x 21 high on its side), flat on the deck.
+    # Ground run at y = -35.5 from the fixed end F (x = 500) forward, UNDER the plate (below the wheels, belt and pulley: top z 21); the moving run at y = +35.5 comes back from the bend to the plate's FRONT edge,
     # so the bend is always ahead of the plate (outside its footprint); moving end on a riser to the plate underside.
-    Lp = 2316.0; F = 500.0; C_ = cx+150.0; d = C_-F; lg = (Lp+d)/2.0; lm = (Lp-d)/2.0; B_ = F+lg; yg, ym = -25.5, 25.5; W_c, H_c = 15.0, 18.0
+    Lp = 2316.0; F = 500.0; C_ = cx+150.0; d = C_-F; lg = (Lp+d)/2.0; lm = (Lp-d)/2.0; B_ = F+lg; yg, ym = -35.5, 35.5; W_c, H_c = 14.0, 21.0
     add("chain_channel", bx(F-12, F+12, yg-12, yg+12, 0, 4), COL["steel"], "chain")
     add("chain_lower", bx(F, B_, yg-W_c/2, yg+W_c/2, 0, H_c), COL["chain"], "chain")
     add("chain_upper", bx(C_, B_, ym-W_c/2, ym+W_c/2, 0, H_c), COL["chain"], "chain")
@@ -109,6 +109,12 @@ def build():
         arcs.append(bx(B_+rc*math.cos(a)-W_c/2, B_+rc*math.cos(a)+W_c/2, yc0+rc*math.sin(a)-W_c/2, yc0+rc*math.sin(a)+W_c/2, 0, H_c))
     add("chain_bend", merge(arcs), COL["chain"], "chain")
     add("chain_bracket", bx(C_-14, C_, ym-7, ym+7, H_c-3, Z_PU), COL["steel"], "chain")
+    # ---------- printed ramp over every bracket foot (3 mm step) so that the chain slides over it: wedge 6 mm high at the leg, 0 at 24 mm out
+    for ln, sg in (("P", 1), ("N", -1)):
+        for k, x in enumerate(BR_X):
+            yf = sg*(LBEAM-10)
+            poly = Polygon([(yf-sg*3, 0), (yf-sg*3, 6.0), (yf-sg*24, 0)])
+            add(f"ramp_{ln}{k}", extrude_x(poly, x-10, x+10), COL["print"], "brackets")
     # ---------- short stand-ins for the parts-box thumbnails
     add("th_plank", bx(0, 300, -44.5, 44.5, -PLANK_T, 0), COL["wood"], "thumb"); add("th_xrail", bx(0, 300, -19, 19, 0, 89), COL["wood2"], "thumb")
     add("th_beam", extrude_x(prof, 0, 260), COL["alu"], "thumb"); add("th_chain", bx(0, 260, 0, 30, 0, 15), COL["chain"], "thumb"); add("th_belt", bx(0, 260, -0.9, 0.9, 0, 6), COL["belt"], "thumb")

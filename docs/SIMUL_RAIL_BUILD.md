@@ -10,7 +10,7 @@
 
 - **Stiffness, conditional on the per-wheel stiffness k (unknown, measured by the bench test): K = N x k x Lc^2 with N = 18 wheels, Lc = 50 mm, sideways preload per wheel set by the bench test (default 40 N). At rest the layout passes 7,500 N.m/rad if k is at least 0.17 N/um; the PASS LINE is 0.22 (30 percent margin).** At the doc's assumed 0.03 / 0.1 / 0.2 N/um it gives 1,350 / 4,500 / 9,000 N.m/rad (tip shift for a 15 N.m swing 5.6 / 1.7 / 0.8 mm): it passes only in the upper part of the doc's range. Rough estimates of the real k are 0.2 to 0.6 N/um (Hertz contact about 3 N/um; M5 axle 0.69 N/um sideways; V-slot wall unknown). **Nothing here proves it: the bench test (pages 0.7, 0.7b, about $40, BEFORE the full order) is the go/no-go.**
 - **Why this layout** (cheapest first): beams 120 mm apart instead of 90 (lever x1.8), 9 wheels per beam instead of 4 (x2.25), every wheel pressed sideways into the V-groove of the beam's inner face by an eccentric spacer so that all wheels stay engaged on both beams (pinch layout), 8.8 steel M5 axles with a 15 mm standoff. Not possible: a wider plate (the boards), 12 wheels per beam (the arm base lugs). Rows below.
-- **Cost (estimates): option A about $315 for the parts + $ 110 deck = about $425** (before this design the doc and the first draft said about $260 + $110; more wheels, 120 mm beams, the chain and the long bus cable add about $45). Option B about $600 + $110. Fallback if the bench test fails: MGN15H rails in A's beams, about +$240.
+- **Cost (estimates): option A about $330 for the parts + $ 110 deck = about $440** (before this design the doc and the first draft said about $260 + $110; more wheels, 120 mm beams, the chain and the long bus cable add about $45). Option B about $600 + $110. Fallback if the bench test fails: MGN15H rails in A's beams, about +$240.
 - **Preload (free body, corrected 2026-12-04):** a wheel pressed sideways with P into the 90 degree groove holds a vertical force of either sign up to P; all 18 wheels share the roll couple (F = M / (18 x 0.05) each). The near-side flank unloads first: **M_u = 0.9 P - 1.85 N.m = 25.1 (30 N), 29.6 (35 N), 34.1 (40 N), 52.1 N.m (60 N)** (the first draft counted 9 wheels and was wrong). **Chosen default 40 N: the 15 N.m swing at 44 percent of M_u, the 29 N.m stall at 85 percent, K retains about 98 percent at the swing (Hertz load^(1/3) scaling, an assumption), rolling friction about 7 N of the servo's 51 N continuous.** 35 N is the floor (stall 98 percent); 30 N puts the swing at 60 percent and the stall past unload (115 percent, K 64 percent). Below 35 N use k of 0.33 as the pass line.
 ### Roll stiffness table (`wheel_roll_model.py`; the doc's rows are reproduced first)
 
@@ -39,11 +39,11 @@ Two 380 mm offcuts of the beam order 100 mm apart, a 160 x 140 plywood plate (0.
 
 **Does not depend on the station positions:** deck lumber, cutting, flattening (bag 1); beam line, inserts, beams, joints, straightness (bags 1, 2); wheels, plate, bench test (bags 0.7, 3, 4); servo, pulley, belt, hard stops (bag 5); wiring, homing, repeatability test (bags 6, 7).
 
-**Depends on them (open: #345, #315, #61):** where the BOARDS sit relative to the beam line: station positions are NOT final (#345, #315). The plate is 140 mm wide (70 mm each side) and the beams' outer faces (with the 3 mm joint plates) are at 73 mm: the near edge of every board must be at least 75 mm from the beam line. NOTHING else sticks out: the brackets' feet point into the gap and the cable chain is in the gap between the beams; the cable route is a 10 x 10 mini chain in the gap (page 6.2a): its availability, the camera USB cable's bend radius at R18 and the 2 to 4 mm clearances under the plate are OPEN; plate top height 62 mm above the deck (same as option B) keeps the arm base height; a sim reach check for A has not been run; how the arm base is held to the carriage plate (#61, T11): the 4 M5 base holes come from the repo's plate file; the hold-down is PROVISIONAL; drill them LAST.
+**Depends on them (open: #345, #315, #61):** where the BOARDS sit relative to the beam line: station positions are NOT final (#345, #315). The plate is 140 mm wide (70 mm each side) and the beams' outer faces (with the 3 mm joint plates) are at 73 mm: the near edge of every board must be at least 75 mm from the beam line. NOTHING else sticks out: the brackets' feet point into the gap and the cable chain is in the gap between the beams; the cable route is a 10 x 15 R28 mini chain in the gap (page 6.2a): its real outer size (19 mm tall or less under the wheel nuts), a drag-rated USB cable of 3.7 mm OD or less, and the cycle life (about 5 x 10^4 moves) are OPEN; plate top height 62 mm above the deck (same as option B) keeps the arm base height; a sim reach check for A has not been run; how the arm base is held to the carriage plate (#61, T11): the 4 M5 base holes come from the repo's plate file; the hold-down is PROVISIONAL; drill them LAST.
 
 ### Station impact: none beyond the plate (corrected 2026-12-04)
 
-The plate is 140 mm wide and the beams' outer faces (with the 3 mm joint plates) are at 73 mm, so every board's near edge must be at least **75 mm** from the beam line. **Nothing else sticks out on the boards' side:** the L-brackets sit on the INNER lower slot with their feet pointing into the gap (the first draft had them outside, which would have needed 92 mm), and the cable chain is no longer beside the beams (the first draft's lane needed 112 mm; the boards do NOT move 37 mm). **Cable route:** a 10 x 10 mm mini chain (bend R18, about 18 mm tall) standing on its side, flat on the deck BETWEEN the beams: ground run at y = -25.5 from a fixed end at x = 500 forward under the plate (top z = 18: below the wheels at 22, the pulley at 32 and the belt at 33), moving run at y = +25.5 from the plate's front edge, the bend always ahead of the plate (the plate covers the gap, so anything in the gap at the plate's x must be lower than the plate; the 15 x 30 chain is 71 mm tall and does not fit). Chain 2.4 m. Rejected: chain on the -y side only (boards on both sides), a carrier over the beams (16 mm to the plate), a festoon from above (no structure). **Open:** mini chain size/availability, the wrist-camera USB cable at R18, 2 to 4 mm clearances, the chain over the 3 mm bracket feet (they end 35 mm from the line, the chain edge at 33 mm).
+The plate is 140 mm wide and the beams' outer faces (with the 3 mm joint plates) are at 73 mm, so every board's near edge must be at least **75 mm** from the beam line. **Nothing else sticks out on the boards' side:** the L-brackets sit on the INNER lower slot with their feet pointing into the gap (the first draft had them outside, which would have needed 92 mm), and the cable chain is no longer beside the beams (the first draft's lane needed 112 mm; the boards do NOT move 37 mm). **Cable route:** a 10 x 15 mm mini chain (bend R28) standing on its side, flat on the deck BETWEEN the beams: ground run at y = -35.5 from a fixed end at x = 500 forward under the plate, moving run at y = +35.5 from the plate's front edge, the bend always ahead of the plate (the plate covers the gap, so anything in the gap at the plate's x must be lower than the plate; the 15 x 30 chain is 71 mm tall and does not fit). Printed ramps over the 18 bracket feet let it slide over the 3 mm step. Chain 2.4 m. Rejected: chain on the -y side only (boards on both sides), a carrier over the beams (16 mm to the plate), a festoon from above (no structure). **Flex life (page 6.2a):** about 4.5 x 10^4 carriage moves in 1000 games (45 per game), design 10^5 cycles. Ordinary USB and 18 AWG cables fail in that duty; use DRAG-CHAIN-RATED cables (1 million cycles, dynamic radius at most 7.5 x OD): at R28 the OD must be 3.7 mm or less. The servo bus (3 x 0.14 mm2, 2.5 to 3 mm) and the 12 V pair (2 x 0.5 mm2, 3.4 to 3.8 mm) qualify; a USB 2.0 camera cable does not (typical drag-rated USB is 4.5 to 6 mm OD): find a 3.7 mm one or flex-test the real cable (2,000 cycles with the camera streaming, then 10^5 cycles on a bench). Candidate families (igus chainflex, Lapp OLFLEX FD, Alpha Wire) are NOT verified. R18 (10 x 10) would fit without ramps but is too tight for any cable. **Open:** the real outer size of a 10 x 15 R28 chain (19 mm tall or less on its side under the wheel nuts at z 22; 1 mm clearance at an assumed 21), a USB cable of 3.7 mm OD or less, the chain over the ramps.
 
 ![cable route](../hardware/simul_rail/manual/pages/6_2a.png)
 
@@ -72,13 +72,13 @@ The arm's 12 V 5 A supply carries the arm (typical 3.1 A, far pose 3.4 A) plus t
 | GT2 6 mm belt, 5 m | 1 | about 2.9 m used (beam 2.62 m + the S-bend); the belt cannot be joined | SIMUL_RAIL.md s12 row 12 (B0GWSJQR6L) | 12 |
 | Aluminium flat bar 20 x 3 mm, 0.4 m (belt anchor bars, chain riser) | 1 | anchor bars 2 x 130 mm; riser 15 x 3 x 60 mm; chain-end plate | hardware store | 6 |
 | Rubber bumpers 10 mm + M5 x 30 bolts (hard stops) | 4 + 4 | both beams, both ends: the plate edge hits them (homing stops here) | any | 6 |
-| MINI drag chain, 10 x 10 mm inner, openable, bend radius 18 mm, 1 m | 3 | 2.4 m used, standing on its side in the gap; availability and the R18 / 10 x 10 size NOT checked (the 15 x 30 chain of the first draft does not fit under the plate) | NOT sourced | 20 |
-| Servo bus cable (3-pin Feetech), 3.5 m, + 18 AWG 2-core for 12 V, 3.5 m | 1 + 1 | arm bus extension through the chain; separate fat 12 V pair (voltage drop) | hardware / online | 15 |
+| MINI drag chain, 10 x 15 mm inner, openable, bend radius 28 mm, 1 m | 3 | 2.4 m used, standing on its side in the gap. 10 x 15 R28 is a common printer-chain size but NO listing was checked: confirm a listing and its REAL outer size (on its side it must be 19 mm tall or less and 14 mm wide or less) | NOT sourced | 20 |
+| DRAG-CHAIN-RATED cables, outer diameter 3.7 mm or less, rated dynamic bend radius 7.5 x OD or less at 1 million cycles or more: servo bus 3-core 0.14 to 0.25 mm2, 12 V pair 2 x 0.5 mm2, USB 2.0 for the wrist camera (3.5 m each) | 1 + 1 + 1 | candidate families (igus chainflex, Lapp OLFLEX FD, Alpha Wire): NOT verified. USB 2.0 is the hard one: typical drag-rated USB cables are 4.5 to 6 mm OD; a 3.7 mm one must be found or flex-tested (page 6.2a) | online | 30 |
 | 12 V 3 A DC supply (5.5 x 2.1 mm plug) for the rail servo only + 3-way servo-bus splitter (connector family: check) + pin extractor / heat-shrink | 1 + 1 | own supply for servo 7. WARNING: a stock splitter passes V+ straight through and would tie the two 12 V supplies together: servo 7's branch must be SIGNAL + GND ONLY (remove its V+ pin, or use a power-injection board) and be meter-checked before power (page 6.5b) | hardware / online | 10 |
 | M4 x 16 bolts + nylon-lock nuts + washers (idler brackets, cradle) | 10 | M4 assortment; the cradle uses M3 x 12 x 4 | any | 4 |
 | Deck screws #8 x 2-1/2 in, countersunk | 250 | planks to cross rails: 14 x 8 x 2 = 224, plus spares | hardware store | (deck) |
 | Plastic or brass shims 0.5 mm and 0.1 mm; zip ties, spiral cable wrap | 1 set | under brackets (flatness); strain relief | any | 8 |
-| **Total parts (no deck)** | | | | **315** |
+| **Total parts (no deck)** | | | | **330** |
 | Deck: 18 x 2x4x10 ft, screws, shims | | | | 110 |
 
 ### Make
@@ -91,7 +91,7 @@ The arm's 12 V 5 A supply carries the arm (typical 3.1 A, far pose 3.4 A) plus t
 | Carriage plate 300 x 140 x 6 mm, 6061 | 1 | 18 wheel holes (5.5 mm) at y = +-38, 4 base-lug holes, servo and cradle holes: drawing on page 3.1 | saw, drill, deburr (no CNC) |
 | Belt anchor bars, flat bar 20 x 3 mm, 130 mm | 2 | across the two beam tops at both ends, one M5 hole each end, belt clamp hanging in the middle (y = +17) | saw, drill |
 | Chain riser and fixed-end plate, flat bar 15 x 3 mm | 2 | riser 60 mm from the plate's front edge down to the chain end; plate 24 x 24 x 4 with 2 M5 holes 20 mm apart under the chain's fixed end (x = 500, y = -25.5) | saw, drill, file |
-| Printed (PLA, X1C or MK3S+, all under 62 mm): servo_cradle x1, pulley_hub x1, belt_clamp x2, idler_bracket x2 | 6 | hardware/simul_rail/stl/*.stl (parts_check.json: watertight, fit both beds). servo_cradle and pulley_hub are NEW and use PLACEHOLDER hole patterns: measure the servo and horn first | printer |
+| Printed (PLA, X1C or MK3S+, all under 62 mm): servo_cradle x1, pulley_hub x1, belt_clamp x2, idler_bracket x2, foot_ramp x18 (24 x 20 x 6 wedge over each bracket foot) | 24 | hardware/simul_rail/stl/*.stl (parts_check.json: watertight, fit both beds). servo_cradle and pulley_hub are NEW and use PLACEHOLDER hole patterns: measure the servo and horn first | printer |
 
 ### Lumber cut list
 
@@ -376,17 +376,17 @@ Parts: 4 x bumper post (M5x30 + rubber); 4 x M5 T-nut.
 - The homing runs the plate into the home posts at low torque and low speed (page 7.2): they must take 30 N without moving; use thread-lock.
 - No electronic limit switches in this variant.
 
-### 6.2: Mini chain in the gap
+### 6.2: Chain in the gap, R28
 
 ![6.2](../hardware/simul_rail/manual/pages/step_6_2.png)
 
 **Ground run under the plate, moving run ahead of it.**
 
-Parts: 1 x mini chain 10 x 10, R18, 2.4 m; 2 x M5 inserts; 2 x M5x10 bolt.
+Parts: 1 x mini chain 10 x 15, R28, 2.4 m; 2 x M5 inserts; 2 x M5x10 bolt.
 
-- Mini drag chain 10 x 10 mm (bend R18) standing on its SIDE, flat on the deck BETWEEN the beams: ground run at y = -25.5 from its fixed end (plate + 2 inserts at x = 490 and 510) forward under the plate (top at z = 18: below the wheels at 22, the pulley at 32 and the belt at 33), moving run at y = +25.5, the bend always ahead of the plate.
-- Chain 2.4 m (travel 2284 mm + bend); the moving end rides on a riser from the plate's FRONT edge (page 6.3). At the far end the bend reaches 33 mm past the front edge: past the beam end over the deck, so the stroke is not shortened.
-- The boards' near edge stays at 75 mm: no lane beside the beams. OPEN: mini chain availability, the wrist-camera USB cable's bend radius at R18 (4.5 x its diameter), the 2 to 4 mm clearances, the chain sliding over the 3 mm bracket feet (they end 35 mm from the line, the chain at 33).
+- Mini drag chain 10 x 15 mm inner, bend R28 (to be confirmed: outer size) standing on its SIDE, flat on the deck BETWEEN the beams: ground run at y = -35.5 from its fixed end (plate + 2 inserts at x = 490 and 510) forward under the plate, moving run at y = +35.5 (centre spacing 71 mm = twice R28 + the chain width), the bend always ahead of the plate. Printed ramps over the 18 bracket feet let it slide over the 3 mm step.
+- Under the plate the chain is below the wheel nuts (z 22): its outer height on its side must be 19 mm or less (an assumed 21 gives 1 mm: CHECK the real chain before buying; page 6.2a).
+- Chain 2.4 m. Cycle life: about 5 x 10^4 carriage moves in 1000 games: drag-chain-rated cables only (page 6.2a). The boards' near edge stays at 75 mm.
 
 ### 6.3: Chain on the carriage
 
@@ -394,10 +394,10 @@ Parts: 1 x mini chain 10 x 10, R18, 2.4 m; 2 x M5 inserts; 2 x M5x10 bolt.
 
 **Moving end on the riser at the plate's front edge, cables in, 20 mm slack.**
 
-Parts: 1 x mini chain 10 x 10, R18; 1 x zip ties, spiral wrap.
+Parts: 1 x mini chain 10 x 15, R28; 1 x zip ties, spiral wrap.
 
-- Carry in the chain: the servo bus extension (3 pin), the wrist-camera USB cable, and the separate 12 V pair for the carriage servo (page 6.5: it has its own supply). The arm's own bus cable stays on the arm.
-- Strain relief with zip ties at both ends. The chain is under the plate: nothing rises above the plate top, so the arm's sweep is not affected (the 71 mm tall chain of the first draft is gone).
+- Carry in the chain: the servo bus extension, the wrist-camera USB cable and the separate 12 V pair for the carriage servo (page 6.5): ALL DRAG-CHAIN-RATED, outer diameter 3.7 mm or less, dynamic radius 7.5 x OD or less (page 6.2a). The arm's own bus cable stays on the arm.
+- Strain relief with zip ties at both ends. The chain is under the plate: nothing rises above the plate top, so the arm's sweep is not affected.
 - Move the plate by hand to both ends: the bend must not catch the wheels, the belt clamps or the stop posts.
 
 ### 6.4: Wiring on the arm's servo bus
@@ -441,7 +441,7 @@ A stock 3-way bus splitter passes V+ straight through and would tie the arm's 12
 ## Open items
 
 - **Wheel stiffness k and creep** (#229): the bench test (pages 0.7, 0.7b: three loads, 24 h hold) decides A or the MGN15H fallback.
-- **Cable route** (mini chain in the gap): size and availability of the 10 x 10 R18 chain, the wrist-camera USB cable at R18, 2 to 4 mm clearances under the plate, the chain over the bracket feet. No station change needed.
+- **Cable route** (R28 chain in the gap, no station change): real size of the 10 x 15 R28 chain (19 mm tall or less), drag-rated cables of 3.7 mm OD or less (the USB camera cable is the open one), flex test 10^5 cycles, chain over the ramps.
 - **Station positions** (#345, #315): beam lines and the 75 mm plate clearance are fixed; where the boards sit is not.
 - **Arm base on the carriage plate** (#61, T11): the 4 M5 holes come from the repo's plate file; the hold-down is PROVISIONAL.
 - **Servo mount and pulley hub**: hole patterns are PLACEHOLDERS (measure the servo and horn); the printed stub is the weakest part; no structural check has been run (ask the structural agent).

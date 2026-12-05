@@ -18,7 +18,7 @@ def bagcard(n, t):
 def endcard(d):
     d.text((W//2, 300), "Draft: what is still open", font=F(130), fill=C.DARK, anchor="mm")
     d.rounded_rectangle((200, 460, W-200, 920), 30, fill=(253, 238, 238), outline=C.RED, width=6)
-    for i, t in enumerate(("Wheel stiffness (#229): bench test, 4 wheels first.", "Cable route: a 10 x 10 mini chain in the gap: check the size.", "Station positions (#345, #315); arm base hold-down (#61).", "Printed servo mount and hub: measure the servo and horn.", "12 V: own 3 A supply for servo 7, measure currents; reach check.")): d.text((W//2, 530+i*80), t, font=F(42), fill=C.RED, anchor="mm")
+    for i, t in enumerate(("Wheel stiffness (#229): bench test, 4 wheels first.", "Cable route: R28 chain in the gap; drag-rated cables, USB open.", "Station positions (#345, #315); arm base hold-down (#61).", "Printed servo mount and hub: measure the servo and horn.", "12 V: own 3 A supply for servo 7, measure currents; reach check.")): d.text((W//2, 530+i*80), t, font=F(42), fill=C.RED, anchor="mm")
 def page_still(name, pg):
     im = Image.new("RGB", (W, H), "white"); p = Image.open(PAGES/pg).convert("RGB"); p = p.crop((0, 0, p.width, 1480)); s = 950/p.height; p = p.resize((int(p.width*s), 950), Image.LANCZOS); im.paste(p, ((W-p.width)//2, 10)); q = cards/f"{name}.png"; im.save(q); return q
 def run(cmd): r = subprocess.run(cmd, capture_output=True, text=True); assert r.returncode == 0, r.stderr[-800:]
