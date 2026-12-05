@@ -704,6 +704,16 @@ def cmd_play(args):
         s.close()
 
 
+def cmd_match(args):
+    """2026-12-05: a game against a human with the fast mover (real/match/: the loop against four roles; see real/match/run.py)."""
+    from .match.run import run_match
+    s = build(args)
+    try:
+        run_match(s, args)
+    finally:
+        s.close()
+
+
 def cmd_touch(args):
     from .touch import touch_verify
     args.execute = args.execute
@@ -1071,6 +1081,14 @@ def main(argv=None):
     p.add_argument("--fen", default=None, help="start (or go on) from this position")
     p.add_argument("--no-read", action="store_true", help="do not read the board with the camera: type every move")
     p.set_defaults(f=cmd_play)
+    p = sub.add_parser("match"); common(p)
+    p.add_argument("--elo", type=int, default=1500, help="Stockfish strength, UCI_Elo 1320..3190 (0 = full strength)")
+    p.add_argument("--think", type=float, default=0.5, help="Stockfish time per move, s (it counts in the 10 s a robot move may take)")
+    p.add_argument("--engine", default=None, help="a UCI engine (default: stockfish on PATH or in chess-bot/third_party)")
+    p.add_argument("--fen", default=None, help="start (or go on) from this position")
+    p.add_argument("--script-game", default=None, help="a recorded game (index or id in ik_chess/games/world_championships.jsonl): both sides' moves come from it")
+    p.add_argument("--max-plies", type=int, default=400)
+    p.set_defaults(f=cmd_match)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
     p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)
