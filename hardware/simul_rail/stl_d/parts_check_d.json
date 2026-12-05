@@ -1,0 +1,67 @@
+{
+ "truck": {
+  "extent_mm": [
+   62.0,
+   76.0,
+   68.0
+  ],
+  "watertight": true,
+  "volume_cm3": 209.69,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "tube_clip_base": {
+  "extent_mm": [
+   30.0,
+   50.0,
+   28.0
+  ],
+  "watertight": true,
+  "volume_cm3": 32.36,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "tube_clip_cap": {
+  "extent_mm": [
+   30.0,
+   36.0,
+   9.0
+  ],
+  "watertight": true,
+  "volume_cm3": 5.56,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "pulley60_hub": {
+  "extent_mm": [
+   42.0,
+   42.0,
+   12.0
+  ],
+  "watertight": true,
+  "volume_cm3": 10.21,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "end_stop": {
+  "extent_mm": [
+   30.0,
+   50.0,
+   34.0
+  ],
+  "watertight": true,
+  "volume_cm3": 38.62,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ }
+}
