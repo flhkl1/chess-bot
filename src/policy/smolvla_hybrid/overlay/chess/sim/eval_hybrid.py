@@ -21,6 +21,7 @@ import numpy as np
 if sys.platform.startswith("linux"):
     os.environ.setdefault("MUJOCO_GL", "egl")
 
+import model as M
 from arm import mapping as J
 from chess import task as T
 from chess.real import phases
@@ -77,7 +78,7 @@ class PolicySkill:
 
 
 def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=None,
-              skill_timeout_s=25.0, retries=1, blind=False):
+              skill_timeout_s=25.0, retries=1, blind=False, handoff="command", scripted_close=False):
     import mujoco
     d = mujoco.MjData(model)
     arm_q, arm_c, king_q = meta["arm_qposadr"], meta["arm_ctrladr"], meta["king_qposadr"]
@@ -92,8 +93,17 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
     drv = H.HybridDriver(pl, src, tgt, tr["dx_mm"], tr["dy_mm"], meta, piece, rng=rng, noise_mm=noise_mm)
     trace, log = [], []
     t_phase = {}
+    cmd = [None]
+
+    def start_wire():
+        if handoff == "command" and cmd[0] is not None:
+            qq = np.array(d.qpos, float)
+            qq[arm_q] = cmd[0]
+            return H.wire_from_qpos(qq, meta)
+        return H.wire_from_qpos(d.qpos, meta)
 
     def step_q(ctrl6):
+        cmd[0] = np.array(ctrl6, float)
         d.ctrl[arm_c] = ctrl6
         for _ in range(substeps):
             mujoco.mj_step(model, d)
@@ -119,7 +129,7 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
         wire = H.wire_from_qpos(d.qpos, meta)
         cur = H.hover_from_wire(pl, wire, cell)
         up = pl.hover(cell, seed=cur.q, off=cur.off, roll=cur.roll)
-        drv._cur = wire
+        drv._cur = start_wire()
         drive(drv._chain([([pl.goal(up.q, grip)], X.GRASP_REL, X.GRASP_SPEED)], settle_ticks=X._DWELL_TICKS))
 
     def run_skill(phase, hover_z, cell):
@@ -147,6 +157,23 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
                 if wire[5] > g.released_w:
                     seen["open"] = True
                 hist.append((len(log), float(wire[5]), float(J.grip_deg_to_0_100(a[5]))))
+                if scripted_close and phase == "B" and seen["down"] and seen["open"] and hist[-1][2] < g.released_w:
+                    goal = dict(zip(M.MOTOR_NAMES, (float(v) for v in start_wire())))
+                    goal["gripper"] = min(float(wire[5]), hist[-1][2])
+                    drv._cur = start_wire()
+                    hold = drive(drv._close(goal))
+                    w_now = H.wire_from_qpos(d.qpos, meta)[5]
+                    if hold is not None and g.holding_w < w_now < g.released_w:
+                        return "ok", hold
+                    if tries >= retries:
+                        return "empty", None
+                    tries += 1
+                    lift_up(cell, phases.SCRIPTED_GRIP)
+                    t0[0] = len(log)
+                    seen.update(down=False, open=False)
+                    hist.clear()
+                    skill.reset()
+                    break
                 if not (seen["down"] and (phase == "D" or seen["open"])):
                     continue
                 recent = [h for h in hist if h[0] > len(log) - win]
@@ -154,7 +181,10 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
                 if len(recent) < max(2, win // hold_ticks - 1) or max(w5) - min(w5) > STEADY_WIRE:
                     continue
                 if phase == "B" and g.holding_w < wire[5] < g.released_w and all(h[2] < h[1] - BLOCKED_WIRE for h in recent):
-                    return "ok", max(0.0, float(wire[5]) - phases.CLOSE_PRELOAD_WIRE)
+                    hold = float(wire[5]) - phases.CLOSE_PRELOAD_WIRE
+                    if handoff == "command":
+                        hold = min(hold, hist[-1][2])
+                    return "ok", max(0.0, hold)
                 if phase == "B" and wire[5] < g.holding_w:
                     if tries >= retries:
                         return "empty", None
@@ -171,6 +201,7 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
 
     end, info = "done", {"B": None, "D": None}
     t0 = [0]
+    hold = None
     try:
         drv.qpos = np.asarray(d.qpos, float)
         drv._cur = drv._wire_now()
@@ -195,7 +226,7 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
                 drive(drv.ik_carry(hv, hold))
             else:
                 wire = H.wire_from_qpos(d.qpos, meta)
-                drv._cur = wire
+                drv._cur = start_wire()
                 drive(drv.ik_carry(H.hover_from_wire(pl, wire, src), hold))
             hv2 = drv.hand["hv_place"]
             drv.phase = "D"
@@ -216,6 +247,8 @@ def run_trial(model, meta, pl, tr, piece, noise_mm, seed, skill=None, renderer=N
     except RuntimeError as e:
         end = "error"
         info["error"] = str(e)
+    info["last_phase"] = log[-1] if log else None
+    info["hold"] = hold
     sig = truth.Signals(np.asarray(trace), meta, piece)
     res = truth.outcome(sig, src, tgt, end if end in ("timeout",) else "done")
     return res, end, info, {k: v / X.TICK_HZ for k, v in t_phase.items()}, drv.hand
@@ -250,6 +283,10 @@ def main() -> int:
     ap.add_argument("--samples", type=int, default=1, help="average this many sampled chunks per plan")
     ap.add_argument("--timeout", type=float, default=25.0, help="per-skill timeout, s")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--handoff", choices=["command", "measured"], default="command",
+                    help="IK resumes from the last commanded pose (keeps the grip) or the measured one (run 1-2 behaviour)")
+    ap.add_argument("--scripted-close", action="store_true",
+                    help="B: the policy positions the jaw; once it starts closing, the scripted close-on-stall grips")
     a = ap.parse_args()
     if not a.ik and not a.ckpt:
         raise SystemExit("--ik or --ckpt")
@@ -269,13 +306,14 @@ def main() -> int:
     rows, t_wall = [], time.monotonic()
     for i, tr in enumerate(trials):
         res, end, info, tph, hand = run_trial(model, meta, pl, tr, piece, a.noise_mm, a.seed, skill,
-                                              renderer, a.timeout, blind=a.blind)
+                                              renderer, a.timeout, blind=a.blind, handoff=a.handoff,
+                                              scripted_close=a.scripted_close)
         rows.append({"i": tr["i"], "source": tr["source"], "target": tr["target"],
                      "dx_mm": tr["dx_mm"], "dy_mm": tr["dy_mm"], "end": end, "B": info["B"], "D": info["D"],
                      "noise_a_mm": hand.get("noise_a_mm"), "noise_c_mm": hand.get("noise_c_mm"),
                      "phase_s": tph, "label": truth.label(res),
                      **{k: bool(res[k]) for k in (*truth.MILESTONES, *truth.FAILURES, "success", "lenient")},
-                     "final_off_mm": res["final_off_mm"]})
+                     "final_off_mm": res["final_off_mm"], "last_phase": info.get("last_phase"), "hold": info.get("hold")})
         if (i + 1) % 10 == 0 or i + 1 == len(trials):
             n = len(rows)
             print(f"{n}/{len(trials)}  lenient {sum(r['lenient'] for r in rows)}  strict {sum(r['success'] for r in rows)}"
@@ -288,7 +326,8 @@ def main() -> int:
             **{m: sum(r[m] for r in rows) for m in (*truth.MILESTONES, *truth.FAILURES)},
             "ends": {e: sum(r["end"] == e for r in rows) for e in sorted({r["end"] for r in rows})},
             "skill_s_median": {p: float(np.median([r["phase_s"].get(p, 0) for r in rows])) for p in "ABCDE"},
-            "wall_s": round(time.monotonic() - t_wall, 1)}
+            "wall_s": round(time.monotonic() - t_wall, 1), "handoff": a.handoff, "scripted_close": a.scripted_close,
+            "noise_scale": a.noise_scale}
     lo, hi = wilson(summ["lenient"], n)
     slo, shi = wilson(summ["strict"], n)
     print(f"\nhybrid {summ['mode']} on {Path(a.schedule).stem} k={n} noise {a.noise_mm:g} mm")
