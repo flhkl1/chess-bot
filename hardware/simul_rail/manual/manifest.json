@@ -90,7 +90,7 @@
    "id": "0_8",
    "image": "0_8.png",
    "title": "What it costs (estimates)",
-   "caption": "A about $330 + $110 deck; B about $600 + $110.",
+   "caption": "A about $400 + $110 deck; B about $600 + $110.",
    "parts": []
   },
   {
@@ -458,8 +458,8 @@
   {
    "id": "6_2a",
    "image": "6_2a.png",
-   "title": "Cable route: chain R28 in the gap",
-   "caption": "Flat chain in the gap: 16 mm margin under the plate; USB cable open.",
+   "title": "Cable route: igus chain R28 in the gap",
+   "caption": "igus 09.10.028.0 (or E2.15.10.028.0): 10 mm margin under the plate; outer size to confirm.",
    "parts": []
   },
   {

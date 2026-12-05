@@ -159,24 +159,24 @@ def belt_page():
 
 
 def lane():
-    pg, d = base("6.2a", "Bag 6 · Cables on top", "Cable route: chain R28 in the gap")
+    pg, d = base("6.2a", "Bag 6 · Cables on top", "Cable route: igus chain R28 in the gap")
     sc = 3.0; x0 = 300; zb = 560                                    # side view along the beam: x -> px, z up
     X = lambda x: x0+x*sc; Z = lambda z: zb-z*sc
     d.rectangle((40, zb, C.W-40, zb+22), fill=(220, 190, 140))
     d.rectangle((X(0), Z(62), X(150), Z(56)), fill=(190, 195, 205), outline=C.DARK, width=3); d.text((X(75), Z(66)), "plate (to its front edge)", font=F(20), fill=C.DARK, anchor="mm")
     d.rectangle((X(10), Z(40), X(60), Z(32)), fill=(150, 160, 175), outline=C.DARK, width=2); d.text((X(35), Z(36)), "pulley z 32-40", font=F(16), fill=C.DARK, anchor="mm")
-    d.rectangle((X(-100), Z(16), X(190), Z(0)), fill=C.ORANGE, outline=C.DARK, width=2); d.text((X(40), Z(8)), "ground run  z 0-16 (assumed)", font=F(18), fill="white", anchor="mm")
-    d.rectangle((X(150), Z(72), X(190), Z(56)), fill=C.ORANGE, outline=C.DARK, width=2); d.arc((X(190)-28*sc*1.0, Z(64), X(190)+28*sc, Z(8)), -90, 90, fill=C.ORANGE, width=10)
-    d.text((X(190)+30*sc+14, Z(36)), "bend R28 (centre line), ahead of the plate", font=F(20), fill=C.DARK, anchor="lm"); d.text((X(150), Z(80)), "moving run z 56-72, on the plate front edge", font=F(20), fill=C.DARK, anchor="lm")
-    d.text((C.W//2, zb+50), "side view along the beam (not to scale in x). Chain y = -31 to -9, between the beams.", font=F(22), fill=C.DARK, anchor="mm")
-    rows = [["under the plate, over the pulley and hub (y -24 to 14)", "32 mm (deck to pulley)", "16 (assumed)", "16 mm"], ["under the plate, beside the wheel nuts (z 22 up, |y| 33.5 up)", "plan: chain edge y = -31", "22 wide (assumed)", "2.5 mm in plan, 6 vertical"], ["beside the bracket feet (3 mm high, end at |y| = 35)", "chain edge y = -31", "not over them", "4 mm in plan"], ["ahead of the plate: the stack, centre-line R28", "free above the gap", "72 tall (88 if R28 is the inner radius)", "belt 26 mm in plan; anchor bars 13 mm below"]]
+    d.rectangle((X(-100), Z(22), X(190), Z(0)), fill=C.ORANGE, outline=C.DARK, width=2); d.text((X(40), Z(11)), "ground run  z 0-22 (assumed)", font=F(18), fill="white", anchor="mm")
+    d.rectangle((X(150), Z(78), X(190), Z(56)), fill=C.ORANGE, outline=C.DARK, width=2); d.arc((X(190)-28*sc*1.0, Z(67), X(190)+28*sc, Z(11)), -90, 90, fill=C.ORANGE, width=10)
+    d.text((X(190)+30*sc+14, Z(40)), "bend R28 (centre line), ahead of the plate", font=F(20), fill=C.DARK, anchor="lm"); d.text((X(150), Z(86)), "moving run z 56-78, on the plate front edge", font=F(20), fill=C.DARK, anchor="lm")
+    d.text((C.W//2, zb+50), "side view along the beam (not to scale in x). Chain y = -27.5 to -12.5, between the beams.", font=F(22), fill=C.DARK, anchor="mm")
+    rows = [["under the plate, over the pulley and hub (y -24 to 14)", "32 mm (deck to pulley)", "22 high (assumed)", "10 mm"], ["under the plate, beside the wheel nuts (z 22 up, |y| 33.5 up)", "plan: chain edge y = -27.5", "15 wide (assumed)", "6 mm in plan, 0 vertical needed"], ["beside the bracket feet (3 mm high, end at |y| = 35)", "chain edge y = -27.5", "not over them", "7.5 mm in plan"], ["ahead of the plate: the stack, centre-line R28", "free above the gap", "78 tall (about 94 if R28 is the inner radius)", "belt 31 mm in plan; anchor bars 13 mm below"]]
     y = table(d, 30, zb+80, ["Place", "Available", "Chain (assumed)", "Margin"], rows, [560, 380, 320, 280], fs=22)+10
-    for t in ("NO LISTING WAS FETCHED (Amazon returned 503 and the search engines were blocked from here): the chain's outer size (16 high, 22 wide) and whether R28 is the centre-line or the inner radius are assumptions. The budget that matters: the chain must be 29 mm tall or less (3 mm under the pulley) and 60 mm wide or less; any real 10 x 15 chain fits. If R28 is the INNER radius the stack is 88 mm and the plate-front bracket stands 16 mm above the plate edge: check the arm's sweep.",
-              "CYCLES: the carriage is fixed at a station for each robot move and moves between the 8 stations: about 45 carriage moves per game, 1000 games in 40 days = about 4.5 x 10^4 moves plus homing and tests: design for 10^5 flex cycles. Ordinary USB and 18 AWG cables fail in this duty.",
-              "CABLES (drag-chain rated, 1 million cycles, dynamic radius at most 7.5 x OD): at R28 the OD must be 3.7 mm or less. Servo bus 3 x 0.14 to 0.25 mm2 (2.5 to 3 mm): OK. 12 V pair 2 x 0.5 mm2 (3.4 to 3.8 mm): OK. USB 2.0 camera cable: typical drag-rated ones are 4.5 to 6 mm OD: DOES NOT MEET R28: find a 3.7 mm one or flex-test the real cable. Candidate families (igus chainflex, Lapp OLFLEX FD, Alpha Wire): NOT verified.",
-              "FLEX TEST (#400): real carriage and chain end to end 2,000 times with the camera streaming, then 10^5 cycles on a bench (28 h at 1 Hz) before the 40-day run; re-inspect every 100 games."):
-        y = para(d, "• "+t, 40, y, F(22, False), C.W-80)+5
-    draft_bar(d); save(pg, "6_2a", "Cable route: chain R28 in the gap", "Flat chain in the gap: 16 mm margin under the plate; USB cable open.")
+    for t in ("PART (manufacturer pages, text only): igus energy chain 09.10.028.0: inner height 15, inner width 10, R28, openable along the outer radius, max cable OD 13 mm, EUR 38 for 50 links (EUR 0.76 per link), https://www.igus.eu/product/series-09 . Alternative E2.15.10.028.0: inner height 14.4, inner width 10, R28, max OD 12.5 mm, EUR 0.50 per link, https://www.igus.eu/product/series-E2-15 . Not SparkFun ROB-13207 (R20, 22 mm outer width: too tight). In igus naming the inner height is the dimension in the bending plane: with the chain lying flat it is vertical.",
+              "NOT CONFIRMED (not on the pages, only in the drawing / CAD at igus-cad.com): the outer height ha (assumed 22 = hi 15 + walls) and outer width Ba (assumed 15 = Bi 10 + walls), the link pitch (so the link count and price: 2.4 m is about 120 to 160 links: EUR 60 to 120), and whether R28 is the centre line or the inner radius. Budget: the chain must be 29 mm tall or less (3 mm under the pulley) and 60 mm wide or less: any igus 10 x 15 fits. Confirm before ordering.",
+              "CYCLES: about 45 carriage moves per game, 1000 games in 40 days = about 4.5 x 10^4 moves plus homing and tests: design for 10^5 flex cycles. Drag-chain-rated cables (1 million cycles, dynamic radius at most 7.5 x OD): at R28 the OD must be 3.7 mm or less. Servo bus 3 x 0.14 to 0.25 mm2 and the 12 V pair 2 x 0.5 mm2 qualify; a USB 2.0 camera cable does not (typical 4.5 to 6 mm OD): find a 3.7 mm one or flex-test it (#400: 2,000 cycles with the camera streaming, then 10^5 on a bench).",
+              "ARM SWEEP over the 78 to 94 mm tall loop ahead of the plate: not checked (the reach agent)."):
+        y = para(d, "• "+t, 40, y, F(21, False), C.W-80)+5
+    draft_bar(d); save(pg, "6_2a", "Cable route: igus chain R28 in the gap", "igus 09.10.028.0 (or E2.15.10.028.0): 10 mm margin under the plate; outer size to confirm.")
 
 def wiring():
     pg, d = base("6.4", "Bag 6 · Hard stops and cables", "Wiring on the arm's servo bus")

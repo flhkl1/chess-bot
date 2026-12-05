@@ -97,10 +97,10 @@ def build():
     for nm, xx in (("L", BEAM_X0+12), ("R", BEAM_X1-12)):
         for ln, sg in (("P", 1), ("N", -1)):
             add(f"stop_{nm}{ln}", cyl([xx, sg*LBEAM, 40], [xx, sg*LBEAM, 63], 6.0, 20), COL["dark"], "limits")
-    # ---------- cable chain INSIDE the gap, lying FLAT (bend in the vertical plane): mini chain 10 x 15 inner, bend R28 taken as the CENTRE-LINE radius (ASSUMED, no listing checked), outer ASSUMED 22 wide x 16 high.
-    # Ground run (z 0..16) at y = -20 from the fixed end F (x = 500) forward UNDER the plate: only the pulley/hub (z >= 32) is above it; the wheel nuts (z >= 22) are at |y| >= 33.5, not over the chain.
-    # The moving run (z 56..72, centre z = 8 + 2 R = 64) comes back from the bend to the plate's FRONT edge at plate height (underside z = 56), so the bend is always ahead of the plate.
-    Lp = 2316.0; F = 500.0; C_ = cx+150.0; d = C_-F; lg = (Lp+d)/2.0; B_ = F+lg; yc = -20.0; W_c, H_c, R_c = 22.0, 16.0, 28.0; zc0 = H_c/2; zc1 = zc0+2*R_c
+    # ---------- cable chain INSIDE the gap, lying FLAT (bend in the vertical plane): mini chain 10 x 15 inner, bend R28 taken as the CENTRE-LINE radius (ASSUMED, no listing checked), outer ASSUMED 15 wide x 22 high (igus 09.10.028.0: inner 10 wide x 15 high; the outer size is not on the product page).
+    # Ground run (z 0..22) at y = -20 from the fixed end F (x = 500) forward UNDER the plate: only the pulley/hub (z >= 32) is above it; the wheel nuts (z >= 22) are at |y| >= 33.5, not over the chain.
+    # The moving run (z 56..78, centre z = 11 + 2 R = 67) comes back from the bend to the plate's FRONT edge at plate height (underside z = 56), so the bend is always ahead of the plate.
+    Lp = 2316.0; F = 500.0; C_ = cx+150.0; d = C_-F; lg = (Lp+d)/2.0; B_ = F+lg; yc = -20.0; W_c, H_c, R_c = 15.0, 22.0, 28.0; zc0 = H_c/2; zc1 = zc0+2*R_c
     add("chain_channel", bx(F-12, F+12, yc-14, yc+14, 0, 4), COL["steel"], "chain")
     add("chain_lower", bx(F, B_, yc-W_c/2, yc+W_c/2, 0, H_c), COL["chain"], "chain")
     add("chain_upper", bx(C_, B_, yc-W_c/2, yc+W_c/2, zc1-H_c/2, zc1+H_c/2), COL["chain"], "chain")
