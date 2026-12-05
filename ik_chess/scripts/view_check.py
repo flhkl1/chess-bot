@@ -37,7 +37,7 @@ m, d = w.m, w.d
 pan = np.asarray(w.kins[0].pan_xy, float)
 xc = pan[0] - 0.048                                                   # plate centre (the pan axis is 48 mm ahead of it)
 yc = float(R.J["table"]["y1"]) / 2 * 0.001                            # beam line
-cams = [("x-265,y+30", xc - 0.265, yc + 0.030), ("x-115,y+30", xc - 0.115, yc + 0.030), ("x-265,y-30", xc - 0.265, yc - 0.030), ("x-115,y-30", xc - 0.115, yc - 0.030)]
+cams = [("x-365,y+75", xc - 0.365, yc + 0.075), ("x-215,y+75", xc - 0.215, yc + 0.075), ("x-365,y-75", xc - 0.365, yc - 0.075), ("x-215,y-75", xc - 0.215, yc - 0.075)]
 sq = L.square
 c = np.asarray(L.center, float)
 top = float(L.board_top)
@@ -64,7 +64,7 @@ for cname, cx, cy in cams:
     p0 = np.array([cx, cy, 0.700 - 0.0125 - 0.002])
     blocked = []
     for name, xy in pts.items():
-        tgt = np.array([xy[0], xy[1], top + 0.002])
+        tgt = np.array([xy[0], xy[1], top + float(os.environ.get("VC_Z_MM", "2")) * 0.001])        # VC_Z_MM = 37: the tallest piece top
         v = tgt - p0; dist = float(np.linalg.norm(v)); v = v / dist
         dd = mujoco.mj_ray(m, d, p0, v, None, 1, -1, geomid)
         if dd >= 0 and dd < dist - 0.003:

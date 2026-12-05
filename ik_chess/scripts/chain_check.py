@@ -62,7 +62,7 @@ commit = os.popen(f"git -C {ROOT} rev-parse --short HEAD 2>/dev/null").read().st
 for sq in SQS:
     w, L, bd = make()
     n = len(L.extra_statics)
-    nm = 7 if os.environ.get("MAST") == "1" else 0          # the mast adds 7 boxes AFTER the chain's 2 (rail_bwood.build)
+    nm = 9 if os.environ.get("MAST") == "1" else 0          # the mast adds 9 boxes AFTER the chain's 2 (rail_bwood.build)
     loop_g = mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - nm - 2}"); brk_g = mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - nm - 1}")
     mast_gs = [mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - nm + i}") for i in range(nm)]
     b = chess.Board(None); b.set_piece_at(chess.parse_square(sq), chess.Piece(chess.PAWN, chess.WHITE))
@@ -78,7 +78,7 @@ for sq in SQS:
             for g in arm_geoms:
                 d_ = mujoco.mj_geomDistance(w.m, w.d, g, gid, 0.2, fromto)
                 if d_ < _t["mast"]:
-                    _t["mast"] = d_; _t["mast_who"] = w.m.geom(g).name or w.m.body(w.m.geom_bodyid[g]).name; _t["mast_box"] = ["post", "crossbar", "cam1", "cam2", "cam3", "cam4", "bracket"][mast_gs.index(gid)]
+                    _t["mast"] = d_; _t["mast_who"] = w.m.geom(g).name or w.m.body(w.m.geom_bodyid[g]).name; _t["mast_box"] = ["post", "cross_arm", "bar+y", "bar-y", "cam1", "cam2", "cam3", "cam4", "bracket"][mast_gs.index(gid)]
         for key, gid in (("loop", loop_g), ("brk", brk_g)):
             dmin, who = 1e9, None
             for g in arm_geoms:
