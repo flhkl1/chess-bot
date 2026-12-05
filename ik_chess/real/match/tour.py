@@ -28,6 +28,19 @@ def serpentine(start: str) -> list[str]:
     return order[i + 1:] + order[:i]
 
 
+FEEL_MM = ((5, 0), (-5, 0), (0, 5), (0, -5))      # where the first pick feels next after a miss (mm, board x / y)
+
+
+def shifted(read, sq, dx, dy, L):
+    """`read` with the piece on `sq` moved by (dx, dy) m (the pick then aims there)."""
+    from dataclasses import replace
+    o = read.get(sq)
+    if o is None:
+        return read
+    xy = np.asarray(o.xy if o.xy is not None else L.square_xy(sq), float) + (dx, dy)
+    return {**read, sq: replace(o, xy=(float(xy[0]), float(xy[1])))}
+
+
 def lone(read, L):
     """(square, Seen) of the one piece on the board, or raise."""
     seen = {sq: o for sq, o in read.items() if o.conf >= WEAK}
@@ -52,6 +65,11 @@ def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None)
         # where to pick it: measuring, the very point the arm was sent to when it put the pawn there (the same error puts the jaw back on
         # it; the camera's measurement would add the error a second time); the first pick, and with the aim on, where the camera sees it
         played = hands.play(b, mv, read if (first or check) else None)
+        for dx, dy in (FEEL_MM if first else ()):        # the hand-placed pawn: the arm's error there is not known yet
+            if not played.missed:
+                break
+            out(f"  missed the pawn on {cur}: feeling {dx:+d}, {dy:+d} mm from where the camera sees it")
+            played = hands.play(b, mv, shifted(eyes.read(), cur, dx / 1000.0, dy / 1000.0, L))
         first = False
         if played.missed:
             out(f"  missed the pawn on {cur}: looking again")
