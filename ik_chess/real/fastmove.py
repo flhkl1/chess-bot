@@ -65,6 +65,19 @@ def _profile(n):
     return s / s[-1]
 
 
+VMAX = np.full(5, V_PEAK)     # rad/s per joint (pan, lift, elbow, wrist flex, roll): V_PEAK, or the rig's measured cap if lower (set_speeds)
+
+
+def set_speeds(cfg):
+    """Time every section within the rig's per-joint caps (cfg.joint_speed_dps, the speeds the team measured the joints to follow):
+    the replayer's retime() otherwise slows a whole plan to the slowest joint's ratio (2026-12-05: the first tour ran at x0.25)."""
+    caps = np.radians(np.asarray(getattr(cfg, "joint_speed_dps", ()) or (), float)) if cfg is not None else np.zeros(0)
+    VMAX[:] = V_PEAK
+    if len(caps) == 5:
+        VMAX[:] = np.where(caps > 0, np.minimum(caps * 0.97, V_PEAK), V_PEAK)
+    return VMAX.copy()
+
+
 def _section(qs, t_min=0.35, mark=None):
     """Joint waypoints (k, 5) -> (ticks, 5): a cubic spline through them over the chord-length parameter, timed min-jerk (rest to rest).
     mark: a waypoint index -> also the tick at which the section passes that waypoint."""
@@ -82,7 +95,7 @@ def _section(qs, t_min=0.35, mark=None):
         dq = np.repeat((qs[1] - qs[0])[None], len(dense), 0)
     else:
         dq = sp(dense, 1)
-    T = max(t_min, PEAK_RATIO * float(np.abs(dq).max()) / V_PEAK)
+    T = max(t_min, PEAK_RATIO * float((np.abs(dq) / VMAX).max()))
     n = max(2, int(np.ceil(T / DT)) + 1)
     s = _profile(n)
     out = sp(s) if sp is not None else qs[0] + s[:, None] * (qs[1] - qs[0])
@@ -117,7 +130,8 @@ def _ik_path(tw, pts, yaw, q_seed, tilt=0.0, tol_m=0.0015, free_first=False):
     return out
 
 
-def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, cap_plan_time=True, where=None, aim=None, q_end=None) -> Plan:
+def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, cap_plan_time=True, where=None, aim=None, q_end=None,
+         cap_s=CAP_S) -> Plan:
     """The fast plan of one board move from joints q0 (6). Plain moves, captures (the taken piece to the robot's tray first), castling (king
     then rook) and en passant; promotions are not handled here (FastPlanError: the caller falls back). -> Plan (ok) or FastPlanError.
     where: {square: (x, y)} where pieces stand off their square centre (the twin puts them there, the pick aims there); aim: xy -> xy, where
@@ -171,8 +185,8 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
         raise FastPlanError(f"the wrist roll travels {np.degrees(np.ptp(traj[:, 4])):.0f} deg between the waypoints (the cable allows {rr:.0f})")
     p = Plan(f"fast {mv.uci()}", traj, DT, checkpoints=ckpts, kinds=kinds)
     p.plan_s = time.time() - t0
-    if (p.plan_s if cap_plan_time else 0.0) + p.duration_s > CAP_S:       # a plan made before the game: only its motion counts
-        raise FastPlanError(f"over the {CAP_S:.0f} s cap: planned in {p.plan_s:.1f} s, moves for {p.duration_s:.1f} s")
+    if cap_s is not None and (p.plan_s if cap_plan_time else 0.0) + p.duration_s > cap_s:     # a plan made before the game: only its motion counts
+        raise FastPlanError(f"over the {cap_s:.0f} s cap: planned in {p.plan_s:.1f} s, moves for {p.duration_s:.1f} s")
     return p
 
 

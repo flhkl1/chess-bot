@@ -49,23 +49,56 @@ def lone(read, L):
     return next(iter(seen.items()))
 
 
-def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None):
+def _pawn_board(sq, colour=chess.BLACK):
+    b = chess.Board(None)
+    b.set_piece_at(chess.parse_square(sq), chess.Piece(chess.PAWN, colour))
+    b.turn = colour                                         # the mover's side to move: python-chess then sees no capture
+    return b
+
+
+def teach(s, hands, sq, out=print):
+    """The arm lowers its open jaws to where it would grasp a pawn on `sq` and stops there, holding (2026-12-05: the first tour's blind
+    pick at e5 missed by more than the 14 mm jaw opening). The human sets the pawn between the jaws; `run_tour(taught=True)` then picks
+    it from that very spot first, and every later pick goes back to where the arm itself put the pawn."""
+    from .. import fastmove as FM
+    from ..twin import Plan
+    hands.rest(chess.Board(None))
+    b = _pawn_board(sq)
+    to = next(chess.square_name(t) for t in chess.SQUARES if chess.square_distance(t, chess.parse_square(sq)) == 1)
+    full = FM.plan(s.twin, b, chess.Move(chess.parse_square(sq), chess.parse_square(to)), hands.q_now(), s.cfg, q_end=hands.rest_q,
+                   cap_s=None)
+    i = full.checkpoints[0][0]                               # the grasp check, at the end of the hold: back over the hold and the close
+    g = np.asarray(full.traj)[:, 5]
+    while i > 0 and abs(g[i - 1] - g[i]) < 1e-9:
+        i -= 1
+    while i > 0 and g[i - 1] > g[i] + 1e-9:
+        i -= 1
+    s.execute(Plan(f"teach {sq}", np.asarray(full.traj)[:i + 1], full.dt, checkpoints=[], kinds=list(full.kinds[:i + 1])))
+    out(f"teach: the jaws are open where the arm grasps a pawn on {sq} (the arm holds there, torque on). Set the black pawn on the "
+        "board between the two jaws, centred, without touching the arm; then run the tour with --start " + sq)
+
+
+def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None, taught=None):
+    """taught: the square where the human set the pawn between the open jaws (teach()): the arm backs out of it first."""
+    from .. import fastmove as FM
     L = s.twin.L
+    if taught is not None and not hands.at_rest():
+        s.execute(FM.escape(s.twin, _pawn_board(taught), hands.q_now(), hands.rest_q, ignore=[taught]))
     read = eyes.read()
     cur, o = lone(read, L)
+    if taught is not None and cur != taught:
+        raise Stop(f"the camera sees the pawn on {cur}, not on {taught} where it was taught")
     colour = chess.WHITE if o.white else chess.BLACK
     out(f"tour: a {'white' if o.white else 'black'} pawn on {cur}; {'checking the saved aim' if check else 'measuring'}")
     rec = []
     first = True
     for target in (squares or serpentine(cur)):
-        b = chess.Board(None)
-        b.set_piece_at(chess.parse_square(cur), chess.Piece(chess.PAWN, colour))
-        b.turn = colour                                     # the mover's side to move: python-chess then sees no capture
+        b = _pawn_board(cur, colour)
         mv = chess.Move(chess.parse_square(cur), chess.parse_square(target))
         # where to pick it: measuring, the very point the arm was sent to when it put the pawn there (the same error puts the jaw back on
         # it; the camera's measurement would add the error a second time); the first pick, and with the aim on, where the camera sees it
-        played = hands.play(b, mv, read if (first or check) else None)
-        for dx, dy in (FEEL_MM if first else ()):        # the hand-placed pawn: the arm's error there is not known yet
+        played = hands.play(b, mv, read if ((first and taught is None) or check) else None)
+        for dx, dy in (FEEL_MM if first and taught is None else ()):     # a hand-placed pawn: the arm's error there is not known
             if not played.missed:
                 break
             out(f"  missed the pawn on {cur}: feeling {dx:+d}, {dy:+d} mm from where the camera sees it")

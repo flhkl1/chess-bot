@@ -49,15 +49,17 @@ class FastHands:
             self.rest_q[4] = 0.0        # the wrist roll in the middle of its range: every move may then turn it up to 170 deg either way
                                         # (the cable's 180 deg a plan, start and end included); roll 0 hides no square either (+45 hides b1, c1)
         self.landing = landing                  # xy -> xy: where to send the jaw to put a piece on xy (a calibration); None: xy
+        v = FM.set_speeds(session.cfg)
+        out(f"  fast mover: joint speeds up to {np.round(np.degrees(v)).astype(int).tolist()} deg/s")
         n = FM.load_memo(memo_path(session.cfg), FM.memo_key(session.cfg))
         out(f"  fast mover: {n} grasp IK solutions loaded" if n else f"  fast mover: no grasp IK file for this calibration "
             f"({memo_path(session.cfg)}): first visits to a square plan slower (scripts/long_arm/fast_warm.py)")
 
-    def _q(self):
+    def q_now(self):
         return np.asarray(self.s.q_now(), float)
 
-    def _at_rest(self, q=None):
-        q = self._q() if q is None else q
+    def at_rest(self, q=None):
+        q = self.q_now() if q is None else q
         return float(np.abs(q[:5] - self.rest_q[:5]).max()) < AT_REST_RAD
 
     def _where(self, board, read):
@@ -71,13 +73,13 @@ class FastHands:
 
     def rest(self, board):
         """To the rest pose: from the parking pose by the planner's checked leave-home path, from anywhere else by a checked joint move."""
-        q = self._q()
-        if self._at_rest(q):
+        q = self.q_now()
+        if self.at_rest(q):
             return
         if self.s.at_home(q):
             self.s.go_ready(board)
-            q = self._q()
-            if self._at_rest(q):
+            q = self.q_now()
+            if self.at_rest(q):
                 return
         self.s.execute(FM.transit(self.tw, board, q, np.r_[self.rest_q[:5], q[5]] if self.s.mode == "hover" else self.rest_q))
 
@@ -87,9 +89,9 @@ class FastHands:
         where, aim = self._where(board, read)
         t0 = time.monotonic()
         try:
-            if not self._at_rest():
+            if not self.at_rest():
                 self.rest(board)
-            plan = FM.plan(self.tw, board, mv, self._q(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q)
+            plan = FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q)
         except FM.FastPlanError as e:
             self.s.event("fast_plan", uci=mv.uci(), ok=False, why=str(e)[:2000])
             self.out(f"  no fast plan for {mv.uci()}: {str(e)[:400]}")
@@ -107,7 +109,7 @@ class FastHands:
                 return Played(False, stuck=True, plan_s=t1 - t0, motion_s=t2 - t1, why=why)
             sq = self._grasped_square(board, mv, why)
             try:
-                self.s.execute(FM.escape(self.tw, board, self._q(), self.rest_q, where, ignore=[sq] if sq else []))
+                self.s.execute(FM.escape(self.tw, board, self.q_now(), self.rest_q, where, ignore=[sq] if sq else []))
             except (FM.FastPlanError, SafetyAbort) as e2:
                 return Played(False, stuck=True, plan_s=t1 - t0, motion_s=t2 - t1, why=f"{why}; no way out: {e2}")
             first = sq == self._first_pick(board, mv)
@@ -120,7 +122,7 @@ class FastHands:
         """The human has taken any piece out of the gripper: open, up, back to rest (the move's own squares not checked)."""
         sq = [chess.square_name(move.from_square), chess.square_name(move.to_square)]
         self.s.estop.reset()
-        self.s.execute(FM.escape(self.tw, board, self._q(), self.rest_q, ignore=sq))
+        self.s.execute(FM.escape(self.tw, board, self.q_now(), self.rest_q, ignore=sq))
 
     # -- which pick missed ---------------------------------------------------------------------------
     @staticmethod

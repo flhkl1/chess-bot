@@ -94,6 +94,9 @@ class WorldHands:
     def recover(self, board, move):
         self.inner.recover(board, move)
 
+    def __getattr__(self, k):                  # everything else (the rest pose, where the arm is) is the inner hands'
+        return getattr(self.inner, k)
+
 
 class PerfectHands:
     """Every move done instantly; `miss` / `fail`: plies (0-based, the robot's) whose first pick misses / that cannot be planned."""
