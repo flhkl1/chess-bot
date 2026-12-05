@@ -151,7 +151,7 @@
    "id": "step_1_4",
    "image": "step_1_4.png",
    "title": "Mark the beam lines",
-   "caption": "Chalk plank 7's centre line, the beam edges, then 18 + 6 insert marks.",
+   "caption": "Chalk the seam, the beam edges, then 18 + 2 insert marks.",
    "parts": [
     {
      "name": "tape measure",
@@ -191,7 +191,7 @@
    "parts": [
     {
      "name": "M5x10 insert",
-     "qty": 24
+     "qty": 20
     },
     {
      "name": "hex key 4 mm",
@@ -203,7 +203,7 @@
    "id": "step_2_1",
    "image": "step_2_1.png",
    "title": "Brackets on the beam pieces",
-   "caption": "T-nut in the outer LOWER slot, bracket against the face, M5 bolt: finger-tight.",
+   "caption": "T-nut in the INNER lower slot, bracket on the inner face, foot into the gap.",
    "parts": [
     {
      "name": "2040 V-slot, 1000 / 620 mm",
@@ -438,39 +438,39 @@
   {
    "id": "step_6_2",
    "image": "step_6_2.png",
-   "title": "Chain tray on top",
-   "caption": "Flat bar tray beside the +y beam, the chain lies flat on it.",
+   "title": "Mini chain in the gap",
+   "caption": "Ground run under the plate, moving run ahead of it.",
    "parts": [
     {
-     "name": "flat bar tray 1250 mm",
+     "name": "mini chain 10 x 10, R18, 2.4 m",
      "qty": 1
     },
     {
-     "name": "drag chain 15 x 30 mm",
+     "name": "M5 inserts",
      "qty": 2
     },
     {
-     "name": "M5 inserts",
-     "qty": 6
+     "name": "M5x10 bolt",
+     "qty": 2
     }
    ]
   },
   {
    "id": "6_2a",
    "image": "6_2a.png",
-   "title": "Chain lane: boards move out",
-   "caption": "Plate 140: 75 mm; plate + chain lane: 112 mm.",
+   "title": "Cable route: a mini chain in the gap",
+   "caption": "Mini chain in the gap: boards stay at 75 mm.",
    "parts": []
   },
   {
    "id": "step_6_3",
    "image": "step_6_3.png",
    "title": "Chain on the carriage",
-   "caption": "Moving end on the plate bracket, cables in, 20 mm slack.",
+   "caption": "Moving end on the riser at the plate's front edge, cables in, 20 mm slack.",
    "parts": [
     {
-     "name": "drag chain 15 x 30 mm",
-     "qty": 2
+     "name": "mini chain 10 x 10, R18",
+     "qty": 1
     },
     {
      "name": "zip ties, spiral wrap",
@@ -483,6 +483,13 @@
    "image": "6_4.png",
    "title": "Wiring on the arm's servo bus",
    "caption": "Bus board, chain, servo 7, arm servo 1: proposed, not wired.",
+   "parts": []
+  },
+  {
+   "id": "6_5",
+   "image": "6_5.png",
+   "title": "12 V supply headroom (on paper)",
+   "caption": "Arm + rail 67 to 73 percent of 5 A; rail servo on its own 12 V 3 A.",
    "parts": []
   },
   {

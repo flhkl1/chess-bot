@@ -33,36 +33,36 @@ step("1.3", B1, "Flat enough", "Straightedge across the planks: plane the high s
      ["Check every 400 mm along the two beam lines and across the 200 mm band between and beside them.", "The beams carry the straightness; the deck only has to be flat to about 0.5 mm under the beam feet (shims, page 2.3).", "Wood moves with humidity: look again after a week."],
      [("straightedge", "straightedge 1.5 to 2 m", 1), ("feeler", "feeler gauges", 1), ("plane", "hand plane or sander", 1)], deck,
      extra=[pbox([300, 0, 3], [22, 1240, 6], R.STEEL, "straightedge"), pbox([300, 40, 0.5], [30, 4, 1], R.RED, "gap")], cm=cam((300, 0, 0), -50, 35, 1.3), labels=[lab([300, 40, 3], "high spot: plane it", 160, -90, (215, 35, 35))])
-TRAYX = [350.0, 750.0, 1150.0, 1550.0, 1950.0, 2350.0]
+CHAINX = [490.0, 510.0]; YB = 42.0          # bracket inserts 42 mm off the beam line (inner feet); chain-end inserts at y = -25.5
 marks = [pbox([XC, 0, 0.3], [2620, 2.5, 0.6], R.BLUE, "centre")]+[pbox([XC, s*(LB+10), 0.3], [2620, 1.2, 0.5], R.BLUE, "e") for s in (-1, 1)]+[pbox([XC, s*(LB-10), 0.3], [2620, 1.2, 0.5], R.BLUE, "e") for s in (-1, 1)]
-step("1.4", B1, "Mark the beam lines", "Chalk plank 7's centre line, the beam edges, then 18 + 6 insert marks.",
-     ["Beam line = the CENTRE of plank 7 (measure 44.5 mm from its edge). Beams at 60 mm either side: inner faces 100 mm apart, outer faces 140 mm.", "Bracket marks 80 mm off the line at x = 270, 590, 910, 1230, 1550, 1870, 2190, 2510, 2790 mm, both sides (18); tray marks on the +y side at y = 100 mm (6).", "Every mark at least 16 mm from a plank edge and 40 mm from a plank end."],
+step("1.4", B1, "Mark the beam lines", "Chalk the seam, the beam edges, then 18 + 2 insert marks.",
+     ["Beam line = the SEAM between planks 6 and 7. Beams at 60 mm either side: inner faces 100 mm apart, outer faces 140 mm. Nothing is marked outside the beams: the boards' side stays clear.", "Bracket marks 42 mm off the line (inside the gap, under the bracket feet) at x = 270, 590, 910, 1230, 1550, 1870, 2190, 2510, 2790 mm, both sides (18); chain-end marks at x = 490 and 510, y = -25.5 (2).", "Every mark at least 16 mm from a plank edge (the nearest is 42 mm) and 40 mm from a plank end."],
      [("tape", "tape measure", 1), ("square", "combination square", 1), ("chalk", "chalk line, pencil", 1)], deck,
-     extra=marks+[pdisc([x, s*80], 6, R.BLUE) for x in BR for s in (-1, 1)]+[pdisc([x, 100], 6, R.RED) for x in TRAYX], cm=cam((700, 40, 0), -45, 42, 1.5),
-     labels=[lab([500, 0, 0.5], "centre of plank 7 = beam line", -300, -110), lab([590, 80, 0.5], "bracket mark, 80 mm off the line", 150, -150), lab([750, 100, 0.5], "chain tray mark (red)", 210, -90, (215, 35, 35))])
+     extra=marks+[pdisc([x, s*YB], 6, R.BLUE) for x in BR for s in (-1, 1)]+[pdisc([x, -25.5], 6, R.RED) for x in CHAINX], cm=cam((700, 20, 0), -45, 42, 1.5),
+     labels=[lab([500, 0, 0.5], "seam = beam line", -260, -110), lab([590, 42, 0.5], "bracket mark, 42 mm off the line", 150, -150), lab([490, -25.5, 0.5], "chain end marks (red)", -240, 100, (215, 35, 35))])
 step("1.5", B1, "Drill the pilot holes", "Drill each mark square to the deck: 7 mm, 12 mm deep (test on scrap).",
-     ["Pilot hole 7 mm for the M5x10 inserts (typical for this kind of insert: test a scrap of the same 2x4 first), depth 12 mm.", "Tape a flag on the bit as a depth stop; drill square (guide block).", "24 holes: 18 bracket marks, 6 tray marks."],
+     ["Pilot hole 7 mm for the M5x10 inserts (typical for this kind of insert: test a scrap of the same 2x4 first), depth 12 mm.", "Tape a flag on the bit as a depth stop; drill square (guide block).", "20 holes: 18 bracket marks, 2 chain-end marks."],
      [("drill", "drill + 7 mm brad-point bit", 1), ("depthstop", "depth flag", 1)], deck,
-     extra=[pdisc([x, s*80], 3.5, R.DARKC, 0.5, 0.4) for x in BR for s in (-1, 1)]+[pdisc([x, 100], 3.5, R.DARKC, 0.5, 0.4) for x in TRAYX]+[pcyl([590, 80, 130], [590, 80, 50], 14, R.STEEL, "drill_body"), pcyl([590, 80, 50], [590, 80, 8], 3.5, (0.7, 0.7, 0.75), "bit"), pbox([590, 80, 190], [60, 40, 40], R.ORANGE, "drill_handle")],
-     cm=cam((590, 80, 40), -40, 38, 0.5), labels=[lab([590, 80, 8], "7 mm, 12 mm deep", 190, 40)])
+     extra=[pdisc([x, s*YB], 3.5, R.DARKC, 0.5, 0.4) for x in BR for s in (-1, 1)]+[pdisc([x, -25.5], 3.5, R.DARKC, 0.5, 0.4) for x in CHAINX]+[pcyl([590, YB, 130], [590, YB, 50], 14, R.STEEL, "drill_body"), pcyl([590, YB, 50], [590, YB, 8], 3.5, (0.7, 0.7, 0.75), "bit"), pbox([590, YB, 190], [60, 40, 40], R.ORANGE, "drill_handle")],
+     cm=cam((590, YB, 40), -40, 38, 0.5), labels=[lab([590, YB, 8], "7 mm, 12 mm deep", 190, 40)])
 step("1.6", B1, "Screw in the inserts", "Hex key turns each insert in until its flange sits flat.",
      ["Hex key 4 mm (check the socket); stop when the flange touches, do not crush it.", "Hole too loose and the insert spins? Epoxy it or take the next size down.", "Proof test one: M5 bolt in, hang 20 kg: it must not move."],
-     [("insert5", "M5x10 insert", 24), ("hexkey", "hex key 4 mm", 1)], deck+inserts, off={k: (0, 0, 40) for k in inserts},
-     extra=[pcyl([590, 80, 110], [590, 80, 60], 2.5, R.STEEL, "key_long"), pcyl([590, 80, 110], [590, 110, 110], 2.5, R.STEEL, "key_short")], cm=cam((830, 0, 25), -40, 36, 1.5), labels=[lab([590, 80, 40], "insert, flange up", -170, -120)])
+     [("insert5", "M5x10 insert", 20), ("hexkey", "hex key 4 mm", 1)], deck+inserts, off={k: (0, 0, 40) for k in inserts},
+     extra=[pcyl([590, YB, 110], [590, YB, 60], 2.5, R.STEEL, "key_long"), pcyl([590, YB, 110], [590, YB+30, 110], 2.5, R.STEEL, "key_short")], cm=cam((830, 0, 25), -40, 36, 1.5), labels=[lab([590, YB, 40], "insert, flange up", -170, -120)])
 
 B2 = "Bag 2 · The two beams"
 P0 = [f"bracket_P{k}" for k in range(3)]; T0 = [f"tnut_P{k}" for k in range(3)]; BO0 = [f"bolt_P{k}" for k in range(3)]
-step("2.1", B2, "Brackets on the beam pieces", "T-nut in the outer LOWER slot, bracket against the face, M5 bolt: finger-tight.",
-     ["Slide an M5 T-nut into the OUTER lower slot (z = 10 mm) from the end; the bracket's upright leg lies against the face, its foot points outward onto the deck.", "9 brackets per beam line: each of the three pieces takes the brackets that fall on it (marks on page 1.4). Leave the upper slot free (joint plates, page 2.2).", "Inner faces stay clean: the wheels run there."],
+step("2.1", B2, "Brackets on the beam pieces", "T-nut in the INNER lower slot, bracket on the inner face, foot into the gap.",
+     ["Slide an M5 T-nut into the INNER lower slot (z = 10 mm) from the end; the bracket's 20 mm upright leg lies against the inner face, its 15 mm foot points INTO the gap: nothing sticks out on the boards' side.", "9 brackets per beam line: each of the three pieces takes the brackets that fall on it (marks on page 1.4). The wheels run in the UPPER inner slot (z = 30): the leg stops at z = 20, leave that slot clean.", "Joint plates go on the OUTER upper slot (page 2.2)."],
      [("th_beam", "2040 V-slot, 1000 / 620 mm", 6), ("bracket", "20 x 20 L-bracket", 18), ("tnut", "M5 T-nut", 18), ("bolt5", "M5x10 bolt", 18)],
-     ["beam_P0"]+P0+T0+BO0, off={**{k: (0, 55, 0) for k in P0}, **{k: (0, 25, 0) for k in T0}, **{k: (0, 55, 30) for k in BO0}}, cm=cam((600, 30, 20), -35, 32, 1.1))
+     ["beam_P0"]+P0+T0+BO0, off={**{k: (0, -55, 0) for k in P0}, **{k: (0, -25, 0) for k in T0}, **{k: (0, -55, 30) for k in BO0}}, cm=cam((600, 30, 20), -35, 32, 1.1))
 step("2.2", B2, "Join the pieces", "One plate per joint, OUTER upper slot; inner faces flush to 0.05 mm.",
      ["File both end faces square. Lay a straightedge along the INNER faces and press both pieces against it while you tighten the plate: the wheels cross this joint 18 times per move.", "Check with a feeler on the inner face: step 0.05 mm or less, gap 0.1 mm or less.", "Joints: +y line at x = 1214 and 2214 mm, -y line at x = 834 and 1834 mm (staggered 380 mm: no joint pair across from each other)."],
      [("joint_plate", "straight joining plate", 4), ("tnut", "M5 T-nut", 8), ("bolt5", "M5x10 bolt", 8), ("straightedge", "straightedge", 1)],
      ["beam_P0", "beam_P1", "joint_P0"], off={"beam_P1": (45, 0, 0), "joint_P0": (0, 45, 0)}, extra=[parrow([1170, LB+45, 30], [1170, LB+14, 30], R.BLUE, 3)], cm=cam((1214, 40, 22), -35, 32, 0.5))
 spacers = [pbox([x, 0, 20], [14, 100, 40], (0.9, 0.8, 0.4), "gauge") for x in (500, 1150)]
 step("2.3", B2, "Bolt down, shim, check the gap", "Beams on the brackets: inner faces exactly 100 mm apart, straight, level.",
-     ["Lay both lines on the marks, brackets over the inserts, M5x10 bolts finger-tight. Put a 100.0 mm gauge block (wood or aluminium) between the inner faces every 500 mm and tighten with the block in place.", "Straightedge on each inner face: 0.2 mm or less over any 1 m; level across both beam tops within 0.2 mm. Shim a bracket foot with 0.5 / 0.1 mm plastic where the feeler goes.", "Tighten from the middle outward in 3 passes; check the gap again at both ends (the wheel preload takes up 0.2 mm, no more)."],
+     ["Lay both lines on the marks, bracket feet over the inserts, M5x10 bolts finger-tight. Put a 100.0 mm gauge block (wood or aluminium) between the inner faces every 500 mm and tighten with the block in place.", "Straightedge on each inner face: 0.2 mm or less over any 1 m; level across both beam tops within 0.2 mm. Shim a bracket foot with 0.5 / 0.1 mm plastic where the feeler goes.", "Tighten from the middle outward in 3 passes; check the gap again at both ends (the wheel preload takes up 0.2 mm, no more)."],
      [("shim", "shims 0.5 / 0.1 mm", 1), ("straightedge", "straightedge", 1), ("level", "level", 1)],
      deck+beams+joints+brk+bolts+tnuts+inserts, extra=spacers, cm=cam((900, 0, 20), -38, 32, 1.5))
 
@@ -102,14 +102,14 @@ step("6.1", B6, "Hard stops (homing stops here)", "Rubber bumper posts in the to
      ["M5x30 bolt in a T-nut in the beam's TOP slot, rubber bumper on the shank at plate-edge height (z 56 to 62). Post at x = 226 (home) and 2822 (far end), both beams.", "The homing runs the plate into the home posts at low torque and low speed (page 7.2): they must take 30 N without moving; use thread-lock.", "No electronic limit switches in this variant."],
      [("stop", "bumper post (M5x30 + rubber)", 4), ("tnut", "M5 T-nut", 4)],
      beamall+carriage+["anchor_bar_R", "belt_clamp_R", "belt"]+stops, off={**{k: (FAR, 0, 0) for k in carriage}, **{k: (0, 0, 50) for k in stops if k.startswith("stop_R")}}, cm=cam((2680, 0, 45), -42, 26, 0.75))
-step("6.2", B6, "Chain tray on top", "Flat bar tray beside the +y beam, the chain lies flat on it.",
-     ["Tray: flat bar 40 x 3 mm at y = 74 to 114 on the +y side. It rests on the bracket feet and is screwed to the 6 M5 inserts at y = 100. The chain lies flat on it, bend radius R28.", "Fixed end at the deck centre (x = 1524 mm); moving end on a bracket from the plate edge.", "The lane needs the +y boards' near edge at least 112 mm from the beam line. OPEN: station change #345 or another cable route."],
-     [("th_angle", "flat bar tray 1250 mm", 1), ("th_chain", "drag chain 15 x 30 mm", 2), ("insert5", "M5 inserts", 6)],
-     deck+beamall+brk+bolts+tnuts+carriage+["chain_channel", "chain_lower", "chain_bend"], off={"chain_lower": (0, 0, 40), "chain_bend": (0, 0, 40)}, cm=cam((1800, 70, 25), -38, 34, 1.7))
-step("6.3", B6, "Chain on the carriage", "Moving end on the plate bracket, cables in, 20 mm slack.",
-     ["Carry in the chain: the servo bus extension (3 pin), a separate 18 AWG 12 V pair to the carriage servo, the wrist-camera USB cable (its bend radius in a chain is untested).", "Strain relief with zip ties at both ends. Chain top is 71 mm: 9 mm under the arm's shoulder-bracket sweep (NOT checked in the sim).", "Move the plate by hand to both ends: nothing may snag."],
-     [("th_chain", "drag chain 15 x 30 mm", 2), ("zip", "zip ties, spiral wrap", 1)],
-     beamall+carriage+chain+["belt"], cm=cam((1850, 75, 40), -40, 30, 1.3))
+step("6.2", B6, "Mini chain in the gap", "Ground run under the plate, moving run ahead of it.",
+     ["Mini drag chain 10 x 10 mm (bend R18) standing on its SIDE, flat on the deck BETWEEN the beams: ground run at y = -25.5 from its fixed end (plate + 2 inserts at x = 490 and 510) forward under the plate (top at z = 18: below the wheels at 22, the pulley at 32 and the belt at 33), moving run at y = +25.5, the bend always ahead of the plate.", "Chain 2.4 m (travel 2284 mm + bend); the moving end rides on a riser from the plate's FRONT edge (page 6.3). At the far end the bend reaches 33 mm past the front edge: past the beam end over the deck, so the stroke is not shortened.", "The boards' near edge stays at 75 mm: no lane beside the beams. OPEN: mini chain availability, the wrist-camera USB cable's bend radius at R18 (4.5 x its diameter), the 2 to 4 mm clearances, the chain sliding over the 3 mm bracket feet (they end 35 mm from the line, the chain at 33)."],
+     [("th_chain", "mini chain 10 x 10, R18, 2.4 m", 1), ("insert5", "M5 inserts", 2), ("bolt5", "M5x10 bolt", 2)],
+     deck+beamall+brk+bolts+tnuts+carriage+["chain_channel", "chain_lower", "chain_bend", "chain_upper"], off={"chain_lower": (0, 0, 40), "chain_bend": (0, 0, 40), "chain_upper": (0, 0, 40)}, cm=cam((1900, 0, 25), -38, 34, 1.5))
+step("6.3", B6, "Chain on the carriage", "Moving end on the riser at the plate's front edge, cables in, 20 mm slack.",
+     ["Carry in the chain: the servo bus extension (3 pin), the wrist-camera USB cable, and the separate 12 V pair for the carriage servo (page 6.5: it has its own supply). The arm's own bus cable stays on the arm.", "Strain relief with zip ties at both ends. The chain is under the plate: nothing rises above the plate top, so the arm's sweep is not affected (the 71 mm tall chain of the first draft is gone).", "Move the plate by hand to both ends: the bend must not catch the wheels, the belt clamps or the stop posts."],
+     [("th_chain", "mini chain 10 x 10, R18", 1), ("zip", "zip ties, spiral wrap", 1)],
+     beamall+carriage+chain+["belt"], cm=cam((2000, 0, 30), -40, 30, 1.2))
 
 
 def thumbs():

@@ -10,11 +10,11 @@ from scene_rail import add, bx, cyl, merge, extrude_x, rect, COL, parts
 HERE = pathlib.Path(__file__).resolve().parent
 DECK_L, PLANK_W, PLANK_T, N_PLANK = S.DECK_L, S.PLANK_W, S.PLANK_T, S.N_PLANK
 DECK_W = PLANK_W*N_PLANK; XC = S.XC
-Y0 = -(PLANK_W/2 + 7*PLANK_W)                         # plank 7 is centred on y = 0
+Y0 = -DECK_W/2                                        # the seam between planks 6 and 7 is y = 0 (the beam line)
 LBEAM = 60.0                                          # beam centre lines at y = +-60 (L = 60 mm lever of the stiffness model)
 BEAM_X0, BEAM_L = 214.0, 2620.0; BEAM_X1 = BEAM_X0+BEAM_L
 JOINTS = {"P": [1214.0, 2214.0], "N": [834.0, 1834.0]}  # +y line and -y line; staggered by 380 mm
-BR_X = [270.0, 590.0, 910.0, 1230.0, 1550.0, 1870.0, 2190.0, 2510.0, 2790.0]   # 9 L-brackets per beam on the outer lower slot
+BR_X = [270.0, 590.0, 910.0, 1230.0, 1550.0, 1870.0, 2190.0, 2510.0, 2790.0]   # 9 L-brackets per beam on the INNER lower slot (feet point into the gap)
 Z_WH = 30.0                                           # wheel mid-height (upper side slot)
 Z_PU = 56.0; Z_PT = 62.0                              # plate underside / top
 CARRIAGE_X = 1800.0                                   # plate centre for the drawings
@@ -62,13 +62,13 @@ def build():
             y_o = sg*(LBEAM+10)
             add(f"joint_{ln}{j}", bx(xj-40, xj+40, min(y_o, y_o+sg*3), max(y_o, y_o+sg*3), 22, 38), COL["steel"], "beam")
         for k, x in enumerate(BR_X):                                              # L-bracket 20 x 20 x 3 on the OUTER lower slot, foot on the deck, M5 insert in the plank
-            yo = sg*(LBEAM+10); y_in = yo+sg*3
-            leg = bx(x-10, x+10, min(yo, yo+sg*3), max(yo, yo+sg*3), 0, 20); foot = bx(x-10, x+10, min(yo, yo+sg*20), max(yo, yo+sg*20), 0, 3)
+            yf = sg*(LBEAM-10)                                                    # inner face of the beam; the leg lies against it, the foot points INTO the gap (nothing sticks out on the board side)
+            leg = bx(x-10, x+10, min(yf, yf-sg*3), max(yf, yf-sg*3), 0, 20); foot = bx(x-10, x+10, min(yf, yf-sg*15), max(yf, yf-sg*15), 0, 3)
             add(f"bracket_{ln}{k}", merge([leg, foot]), COL["steel"], "brackets")
-            yi = sg*(LBEAM+10+10)
+            yi = sg*(LBEAM-10-8)
             add(f"insert_{ln}{k}", merge([cyl([x, yi, -INSERT_M5[1]], [x, yi, 0], INSERT_M5[0]/2-0.2, 16), cyl([x, yi, 0], [x, yi, 1.4], 6.2, 20)]), COL["brass"], "inserts")
             add(f"bolt_{ln}{k}", merge([cyl([x, yi, 3.0], [x, yi, 6.0], 4.0, 20), cyl([x, yi, -8], [x, yi, 3.0], 2.5, 12)]), COL["steel"], "bolts")
-            add(f"tnut_{ln}{k}", bx(x-5, x+5, sg*(LBEAM+10-4)-5, sg*(LBEAM+10-4)+5, 7, 13), COL["steel"], "bolts")
+            add(f"tnut_{ln}{k}", bx(x-5, x+5, sg*(LBEAM-10+4)-5, sg*(LBEAM-10+4)+5, 7, 13), COL["steel"], "bolts")
     # ---------- carriage plate on 18 wheels (9 per beam, vertical axes, pinching the INNER faces at z = 30), plate underside z = 56
     cx = CARRIAGE_X
     pl = S.trimesh.creation.extrude_polygon(plate_poly(), Z_PT-Z_PU); pl.apply_translation([cx, 0, Z_PU]); add("plate", pl, COL["plate"], "carriage")
@@ -97,15 +97,18 @@ def build():
     for nm, xx in (("L", BEAM_X0+12), ("R", BEAM_X1-12)):
         for ln, sg in (("P", 1), ("N", -1)):
             add(f"stop_{nm}{ln}", cyl([xx, sg*LBEAM, 40], [xx, sg*LBEAM, 63], 6.0, 20), COL["dark"], "limits")
-    # ---------- cable chain: lane on the +y side OUTSIDE the beam (tray y 74..109), flat chain, fixed end at the deck centre, moving end on a bracket from the plate edge
-    xf = XC; L_chain = 1500.0; R = 28.0
-    xb = (cx+xf-(L_chain-math.pi*R))/2.0; ylane = (LBEAM+10+4.0, LBEAM+10+34.0)
-    add("chain_channel", bx(xb-30, xf+30, ylane[0]-2, ylane[1]+2, 0, 2.5), COL["steel"], "chain")
-    add("chain_lower", bx(xb, xf, ylane[0], ylane[1], 2.5, 17.5), COL["chain"], "chain")
-    add("chain_upper", bx(xb, cx, ylane[0], ylane[1], Z_PU, Z_PU+15.0), COL["chain"], "chain")
-    arcs = [bx(xb-R*math.cos(a)-4, xb-R*math.cos(a)+4, ylane[0], ylane[1], 10+R+R*math.sin(a)-7.5, 10+R+R*math.sin(a)+7.5) for a in np.linspace(math.pi/2, -math.pi/2, 10)]
+    # ---------- cable chain INSIDE the gap (nothing beside the beams): a mini chain (10 x 10 inner, outer about 15 wide x 18 high, bend R18) standing on its side, flat on the deck.
+    # Ground run at y = -25.5 from the fixed end F (x = 500) forward, UNDER the plate (below the wheels, belt and pulley: top z 18); the moving run at y = +25.5 comes back from the bend to the plate's FRONT edge,
+    # so the bend is always ahead of the plate (outside its footprint); moving end on a riser to the plate underside.
+    Lp = 2316.0; F = 500.0; C_ = cx+150.0; d = C_-F; lg = (Lp+d)/2.0; lm = (Lp-d)/2.0; B_ = F+lg; yg, ym = -25.5, 25.5; W_c, H_c = 15.0, 18.0
+    add("chain_channel", bx(F-12, F+12, yg-12, yg+12, 0, 4), COL["steel"], "chain")
+    add("chain_lower", bx(F, B_, yg-W_c/2, yg+W_c/2, 0, H_c), COL["chain"], "chain")
+    add("chain_upper", bx(C_, B_, ym-W_c/2, ym+W_c/2, 0, H_c), COL["chain"], "chain")
+    rc = (ym-yg)/2.0; yc0 = (ym+yg)/2.0; arcs = []
+    for a in np.linspace(-math.pi/2, math.pi/2, 12):
+        arcs.append(bx(B_+rc*math.cos(a)-W_c/2, B_+rc*math.cos(a)+W_c/2, yc0+rc*math.sin(a)-W_c/2, yc0+rc*math.sin(a)+W_c/2, 0, H_c))
     add("chain_bend", merge(arcs), COL["chain"], "chain")
-    add("chain_bracket", bx(cx-40, cx-10, 66.0, ylane[1]+4, Z_PU, Z_PT+9), COL["steel"], "chain")
+    add("chain_bracket", bx(C_-14, C_, ym-7, ym+7, H_c-3, Z_PU), COL["steel"], "chain")
     # ---------- short stand-ins for the parts-box thumbnails
     add("th_plank", bx(0, 300, -44.5, 44.5, -PLANK_T, 0), COL["wood"], "thumb"); add("th_xrail", bx(0, 300, -19, 19, 0, 89), COL["wood2"], "thumb")
     add("th_beam", extrude_x(prof, 0, 260), COL["alu"], "thumb"); add("th_chain", bx(0, 260, 0, 30, 0, 15), COL["chain"], "thumb"); add("th_belt", bx(0, 260, -0.9, 0.9, 0, 6), COL["belt"], "thumb")
@@ -117,7 +120,7 @@ def export(out):
     out = pathlib.Path(out); (out/"stl").mkdir(parents=True, exist_ok=True); idx = {}
     for pid, p in parts.items():
         f = out/"stl"/f"{pid}.stl"; p["mesh"].export(f); idx[pid] = dict(stl=str(f), col=p["col"], group=p["group"], bounds=np.round(p["mesh"].bounds, 1).tolist())
-    consts = dict(DECK_L=DECK_L, DECK_W=DECK_W, XC=XC, BEAM_X0=BEAM_X0, BEAM_L=BEAM_L, JOINTS=JOINTS, CARRIAGE_X=CARRIAGE_X, BR_X=BR_X, LBEAM=LBEAM, Z_PT=Z_PT, Z_PU=Z_PU, WHEEL_DX=WHEEL_DX, Y0=Y0)
+    consts = dict(CHAIN_F=500.0, CHAIN_LP=2316.0, DECK_L=DECK_L, DECK_W=DECK_W, XC=XC, BEAM_X0=BEAM_X0, BEAM_L=BEAM_L, JOINTS=JOINTS, CARRIAGE_X=CARRIAGE_X, BR_X=BR_X, LBEAM=LBEAM, Z_PT=Z_PT, Z_PU=Z_PU, WHEEL_DX=WHEEL_DX, Y0=Y0)
     json.dump(dict(parts=idx, consts=consts), open(out/"parts.json", "w")); return idx
 
 

@@ -14,7 +14,7 @@ M = W.M
 def cover():
     pg = Image.new("RGB", (C.W, C.H), "white"); d = ImageDraw.Draw(pg)
     d.rectangle((0, 0, C.W, 190), fill=C.RED); d.text((C.W//2, 62), "DRAFT: not final, not verified on hardware", font=F(56), fill="white", anchor="mm")
-    d.text((C.W//2, 134), "Open: wheel bench test (#229), station positions (#345, #315), chain-side board edge, arm base hold-down (#61)", font=F(28, False), fill="white", anchor="mm")
+    d.text((C.W//2, 134), "Open: wheel bench test (#229), station positions (#345, #315), cable route, arm base hold-down (#61)", font=F(28, False), fill="white", anchor="mm")
     d.text((70, 235), "Simul rail", font=F(100), fill=C.DARK); d.text((70, 350), "Option A: V-wheels on two 2040 beams, on top of a 2x4 deck", font=F(50), fill=C.ORANGE)
     ov = R.WORK/"steps"/"step_6.3.png"
     if ov.exists():
@@ -79,7 +79,7 @@ def bench2():
 
 def cost():
     pg, d = base("0.8", "Bag 0 · Read first", "What it costs (estimates)")
-    tot = W.cost_rows(); rows = [["A. V-wheels on 2040 beams (this manual): parts without deck", f"about ${tot}", "beams 70, wheels and axles 67, brackets/T-nuts/plates 38, plate 20, servo + pulley + belt 51, chain, tray, stops, cables 65"],
+    tot = W.cost_rows(); rows = [["A. V-wheels on 2040 beams (this manual): parts without deck", f"about ${tot}", "beams 70, wheels and axles 67, brackets/T-nuts/plates 38, plate 20, servo + pulley + belt 51, mini chain, flat bar, stops, cables, 12 V 3 A supply 57"],
                                   ["Deck: 18 x 2x4x10 ft + screws + shims", f"about ${W.DECK_COST}", "same for both options"],
                                   ["TOTAL option A", f"about ${tot+W.DECK_COST}", "was estimated at about $260 + $110 before this design (more wheels, wider beams, chain on top, longer cable)"],
                                   ["B. MGN15H rails + NEMA17 (appendix B)", "about $600 + $110", "4 rail kits 280, 4080 beam 70, drive and electronics 128, chain 24, plate and hardware 100"],
@@ -159,41 +159,62 @@ def belt_page():
 
 
 def lane():
-    pg, d = base("6.2a", "Bag 6 · Cables on top", "Chain lane: boards move out")
-    sc = 4.6; x0 = C.W/2-60; zb = 930
+    pg, d = base("6.2a", "Bag 6 · Cables on top", "Cable route: a mini chain in the gap")
+    sc = 4.4; x0 = C.W/2; zb = 690
     X = lambda y: x0+y*sc; Z = lambda z: zb-z*sc
     d.rectangle((40, zb, C.W-40, zb+30), fill=(220, 190, 140))
     for sg in (-1, 1):
         d.rectangle((X(sg*60-10), Z(40), X(sg*60+10), Z(0)), fill=(200, 205, 215), outline=C.DARK, width=3)
         d.rectangle((X(sg*38-12), Z(35), X(sg*38+12), Z(25)), fill=C.DARK)
-    d.text((X(-60), Z(20)), "beam", font=F(24), fill=C.DARK, anchor="mm"); d.rectangle((X(-70), Z(62), X(70), Z(56)), fill=(190, 195, 205), outline=C.DARK, width=3); d.text((X(0), Z(67)), "carriage plate 140 mm", font=F(24), fill=C.DARK, anchor="mm")
+    d.text((X(-60), Z(20)), "beam", font=F(22), fill=C.DARK, anchor="mm"); d.rectangle((X(-70), Z(62), X(70), Z(56)), fill=(190, 195, 205), outline=C.DARK, width=3); d.text((X(0), Z(67)), "carriage plate 140 mm", font=F(24), fill=C.DARK, anchor="mm")
     d.rectangle((X(-30), Z(100), X(30), Z(62)), fill=(60, 60, 66)); d.text((X(0), Z(80)), "arm base", font=F(24), fill="white", anchor="mm")
-    d.rectangle((X(74), Z(17.5), X(104), Z(2.5)), fill=C.ORANGE, outline=C.DARK, width=3); d.text((X(89), Z(10)), "chain", font=F(22), fill="white", anchor="mm"); d.rectangle((X(74), Z(71), X(104), Z(56)), fill=C.ORANGE, outline=C.DARK, width=3)
-    d.arc((X(74)-60, Z(71), X(74)+60, Z(17.5)), 90, 270, fill=C.ORANGE, width=14)
-    for edge, lab_, col, dz in ((75, "75 mm: the plate fits (both sides)", (30, 120, 60), 120), (112, "112 mm: plate + chain lane (+y side)", C.RED, 140)):
-        d.line((X(edge), Z(0), X(edge), Z(dz-6)), fill=col, width=5); d.text((X(edge)-12, Z(dz)), lab_, font=F(26), fill=col, anchor="rm")
-    y = 990
-    for t in ("The wheels clamp the carriage between the beams and the plate is 140 mm wide: every board's near edge must be at least 75 mm from the beam line. A plate this wide cannot go closer.",
-              "The chain lies FLAT beside the +y beam (30 wide x 15 high, bend R28, bend plane vertical): lane y = 74 to 109 mm on a tray over the bracket feet. The near edge of the +y boards must then be at least 112 mm from the beam line.",
-              "That is a station change (#345) or a different cable route: nothing may go under the table. Options: (1) boards on the chain side 112 mm out; (2) a loose cable loop on the deck behind the carriage (can snag; both-sides travel); (3) no chain, cables on a long boom. Not decided: the pages draw (1).",
-              "Chain top 71 mm is 9 mm under the arm's shoulder-bracket sweep; not checked in the sim. The plate top stays at 62 mm as in option B, so the arm base height is unchanged."):
-        y = para(d, "• "+t, 40, y, F(26, False), C.W-80)+8
-    draft_bar(d); save(pg, "6_2a", "Chain lane: boards move out", "Plate 140: 75 mm; plate + chain lane: 112 mm.")
-
+    d.rectangle((X(-33), Z(18), X(-18), Z(0)), fill=C.ORANGE, outline=C.DARK, width=3); d.text((X(-25.5), Z(9)), "chain", font=F(18), fill="white", anchor="mm")
+    d.ellipse((X(17)-8, Z(36)-8, X(17)+8, Z(36)+8), fill=(30, 70, 160)); d.text((X(17)+14, Z(36)), "belt", font=F(22), fill=(30, 70, 160), anchor="lm")
+    d.line((X(75), Z(0), X(75), Z(105)), fill=(30, 120, 60), width=5); d.text((X(75)-12, Z(110)), "75 mm: the boards' near edge", font=F(26), fill=(30, 120, 60), anchor="rm")
+    d.text((X(0), Z(-9)), "section under the plate: chain top z = 18, wheels from z = 22, belt and pulley from z = 32", font=F(24), fill=C.DARK, anchor="mm")
+    # plan view of the chain
+    px0, py0 = 80, 925; ssc = 0.52
+    d.rectangle((px0, py0-30, px0+1450, py0+30), outline=C.DARK, width=2)
+    d.rectangle((px0+int(0.18*1450), py0-14, px0+int(0.32*1450), py0+14), fill=(225, 228, 236), outline=C.DARK, width=3); d.text((px0+int(0.25*1450), py0-34), "plate", font=F(22), fill=C.DARK, anchor="mm")
+    d.line((px0+30, py0-8, px0+int(0.72*1450), py0-8), fill=C.ORANGE, width=9); d.line((px0+int(0.32*1450), py0+8, px0+int(0.72*1450), py0+8), fill=C.ORANGE, width=9); d.arc((px0+int(0.72*1450)-8, py0-8, px0+int(0.72*1450)+16, py0+8), -90, 90, fill=C.ORANGE, width=9)
+    d.text((px0+30, py0+50), "fixed end F (x = 500)", font=F(24), fill=C.DARK); d.text((px0+int(0.72*1450), py0+50), "bend, always AHEAD of the plate", font=F(24), fill=C.DARK, anchor="mm")
+    d.text((px0+int(0.5*1450), py0-52), "plan view: ground run (y = -25.5) passes under the plate, moving run (y = +25.5) rides from the plate's front edge", font=F(24), fill=C.DARK, anchor="mm")
+    y = 1010
+    for t in ("Why here: the plate is 140 mm wide and covers the gap, so anything in the gap at the plate's x must be lower than the plate. The 15 x 30 chain of the first draft is 71 mm tall: it does not fit. A 10 x 10 mini chain standing on its side is about 18 mm tall: it fits under the wheels (z 22), the pulley (z 32) and the belt (z 33).",
+              "Nothing is beside the beams any more: the brackets' feet point into the gap, the chain is in the gap, so the boards' near edge stays at 75 mm and no board has to move (the 112 mm of the first draft is gone).",
+              "Options checked and rejected: chain on the -y side only (boards on both sides); a carrier over the beams (16 mm gap to the plate, the beam top is 20 wide); a festoon from above (no structure above the deck).",
+              "OPEN, from the design: mini chain size and availability (10 x 10, R18); the wrist-camera USB cable's bend radius at R18 (4.5 x a 4 mm cable); clearances 2 to 4 mm under the plate; the chain over the 3 mm bracket feet (they end 35 mm from the line, the chain edge at 33 mm: chamfer the feet)."):
+        y = para(d, "• "+t, 40, y, F(24, False), C.W-80)+6
+    draft_bar(d); save(pg, "6_2a", "Cable route: a mini chain in the gap", "Mini chain in the gap: boards stay at 75 mm.")
 
 def wiring():
     pg, d = base("6.4", "Bag 6 · Hard stops and cables", "Wiring on the arm's servo bus")
-    boxes = {"12 V supply (the arm's)": (60, 300, 400, 120), "bus board (USB, the arm's)": (60, 520, 400, 160), "carriage servo ID 7": (700, 520, 380, 120), "arm servo 1": (1150, 520, 360, 120), "arm servos 2 to 6": (1150, 700, 360, 120), "PC (USB)": (60, 780, 400, 100)}
-    for k, (x, y, w, h) in boxes.items(): d.rounded_rectangle((x, y, x+w, y+h), 16, fill=C.GREY, outline=C.DARK, width=4); d.text((x+w/2, y+h/2), k, font=F(27), fill=C.DARK, anchor="mm")
-    d.line((260, 420, 260, 520), fill=C.RED, width=8); d.line((460, 600, 700, 580), fill=C.BLUE, width=8); d.line((1080, 580, 1150, 580), fill=C.BLUE, width=8); d.line((1330, 640, 1330, 700), fill=C.BLUE, width=8); d.line((260, 780, 260, 680), fill=C.DARK, width=6)
-    d.text((580, 720), "bus cable + 12 V pair, through the chain (3.5 m)", font=F(24), fill=C.BLUE, anchor="mm"); d.line((580, 700, 580, 600), fill=C.BLUE, width=3)
+    boxes = {"12 V supply (the arm's)": (60, 270, 400, 100), "bus board (USB, the arm's)": (60, 450, 400, 140), "PC (USB)": (60, 680, 400, 90), "splitter on the carriage": (640, 450, 380, 140), "arm servo 1": (1150, 300, 360, 100), "arm servos 2 to 6": (1150, 440, 360, 100), "carriage servo ID 7": (1150, 640, 360, 100), "12 V 3 A supply (rail servo only)": (640, 780, 520, 90)}
+    for k, (x, y, w, h) in boxes.items(): d.rounded_rectangle((x, y, x+w, y+h), 16, fill=C.GREY, outline=C.DARK, width=4); d.text((x+w/2, y+h/2), k, font=F(26), fill=C.DARK, anchor="mm")
+    d.line((260, 370, 260, 450), fill=C.RED, width=8); d.line((460, 520, 640, 520), fill=C.BLUE, width=8); d.line((1020, 480, 1150, 350), fill=C.BLUE, width=8); d.line((1330, 400, 1330, 440), fill=C.BLUE, width=8); d.line((1020, 560, 1150, 690), fill=(30, 100, 220), width=5); d.line((1160, 825, 1330, 825, 1330, 740), fill=C.RED, width=8); d.line((260, 680, 260, 590), fill=C.DARK, width=6)
+    d.text((550, 495), "through the chain", font=F(22), fill=C.BLUE, anchor="mm"); d.text((1090, 640), "signal + GND only", font=F(22), fill=C.BLUE, anchor="mm"); d.text((1250, 280), "signal + VCC + GND", font=F(22), fill=C.BLUE, anchor="mm"); d.text((1250, 860), "12 V + GND, 18 AWG pair", font=F(22), fill=C.RED, anchor="lm")
     y = 930
-    for t in ("The Feetech bus is a daisy chain: bus board, then the NEW 3.5 m extension through the cable chain, then the carriage servo (ID 7), then the arm's servo 1 and the rest: the arm's own bus cable is moved to the carriage servo's second connector.",
-              "12 V: run a SEPARATE 18 AWG pair from the supply to the carriage servo (the bus cable's thin wires would drop about 0.9 V at the 2.7 A stall over 3 m each way). 12 V supply headroom for a 7th servo (about 1 A continuous, 2.7 A stall) is an OPEN item: check the supply rating before the first power-on.",
+    for t in ("The bus board stays at the deck end. Its bus cable (signal, VCC, GND) goes through the mini chain to the carriage and to a 3-way splitter there: one branch to the arm's servo 1 and the rest (as before, powered by the arm's supply), the other branch to the carriage servo (ID 7) as SIGNAL + GND ONLY (omit the VCC wire in this branch).",
+              "The carriage servo gets its own 12 V from a separate 12 V 3 A supply on an 18 AWG pair through the chain (page 6.5); its two connectors are in parallel inside the servo, so one cable carries the 12 V only and the other the bus signal and GND only: the two supplies are never joined except by the common ground.",
               "Servo ID 7 is set with the servo alone on the bus BEFORE it goes on the plate (page 7.1). The driver is src/robot/carriage_driver.py (CarriageConfig servo_id 7, mm_per_turn 120, direction +1 = toward +x; set stroke_mm = 2290 for this 2.62 m beam, page 7.2).",
-              "Never power the bus with the arm's 12 V cable pulled loose from the chain strain relief; the connectors are friction-fit: add a zip-tie loop at the servo."):
+              "Connector family of the STS3215 bus (3-pin, 1.0 or 2.0 mm pitch) is not checked here: take it from the servo. Add a zip-tie loop at every connector."):
         y = para(d, "• "+t, 40, y, F(26, False), C.W-80)+8
     draft_bar(d); save(pg, "6_4", "Wiring on the arm's servo bus", "Bus board, chain, servo 7, arm servo 1: proposed, not wired.")
+
+
+def supply_page():
+    import supply_budget as SB
+    pg, d = base("6.5", "Bag 6 · Hard stops and cables", "12 V supply headroom (on paper)")
+    rows = [["shoulder lift (38 to 45 % of 2.94 N.m)", f"{SB.amps(1.13):.2f} to {SB.amps(1.32):.2f}", "LONG_ARM_JOINT_MARGINS.md"], ["elbow (33 to 38 %)", f"{SB.amps(0.97):.2f} to {SB.amps(1.11):.2f}", "ELBOW_OPTIONS.md: 0.9 A at 0.97 N.m"], ["wrist flex, pan, roll, gripper holding", f"{SB.amps(0.45)+2*SB.amps(0.1)+SB.amps(0.33):.2f}", "ASSUMED loads 0.45 / 0.1 / 0.1 / 0.33 N.m"],
+            ["ARM total, typical to far pose", f"{SB.typ:.2f} to {SB.mx:.2f}  ({SB.typ/5*100:.0f} to {SB.mx/5*100:.0f} % of 5 A)", "idle 0.05 A per servo ASSUMED"], ["rail servo moving (friction 7 N + 1 m/s2 on 3 kg)", f"{SB.rail_move:.2f}", "pulley r 19.1 mm"], ["rail servo homing (200/1000)", f"{SB.rail_home:.2f}", "arm stowed"], ["rail servo at its 600/1000 torque limit", f"{SB.rail_limit:.2f}", "fault protection 2.6 A"],
+            ["TYPICAL: arm + rail moving", f"{SB.typ+SB.rail_move:.2f} to {SB.mx+SB.rail_move:.2f}  ({(SB.typ+SB.rail_move)/5*100:.0f} to {(SB.mx+SB.rail_move)/5*100:.0f} %)", "OK on a 12 V 5 A supply"], ["PEAK: arm far pose + rail at its limit", f"{SB.mx+SB.rail_limit:.2f}  ({(SB.mx+SB.rail_limit)/5*100:.0f} %)", "over the supply"], ["TRANSIENT: shoulder + elbow at the 80 % latch + rest", f"{SB.arm_peak:.2f}  ({SB.arm_peak/5*100:.0f} %, arm alone)", "over the supply already without the rail"]]
+    y = table(d, 30, 230, ["Load", "Current (A)", "Basis"], rows, [640, 520, 380], fs=25)+14
+    for t in ("RESULT: the arm's 12 V 5 A supply (docs/USER_CHECKLIST.md) carries the arm plus the moving rail servo at 67 to 73 percent in typical use: enough. It does NOT carry the peaks: the arm alone at a bad-command latch of shoulder and elbow draws about 5.5 A (docs/ELBOW_OPTIONS.md already says to cap Max_Torque_Limit), and a rail servo at its torque limit would add up to 1.7 A.",
+              "DECISION: give the rail servo its OWN 12 V 3 A supply (about $10, page 0.3). It takes 0.2 to 1.7 A off the arm's supply (the arm stays at 63 to 69 percent), removes the voltage drop of the long bus cable (a 3.5 m, 22 AWG pair drops about 1.0 V at 2.7 A; the separate 18 AWG pair about 0.4 V), and a rail stall can no longer brown out the arm. A bigger single supply (12 V 8 to 10 A, about $20) would also work, but then the 3.5 m of cable still drops 0.4 V at the rail's stall.",
+              "ASSUMED, not measured: idle current, the wrist, pan, roll and gripper loads, Kt = 2.94 N.m / 2.7 A. Check on the bench: a clamp meter or a bench supply with a display on the arm's supply while the arm holds the far pose and the rail moves (add to the in-person checklist #400).",
+              "The servo's Protection_Current and Torque_Limit stay on (they are what keeps a rail stall at 2.6 A or less); the driver sets them at start-up."):
+        y = para(d, "• "+t, 40, y, F(25, False), C.W-80)+6
+    draft_bar(d); save(pg, "6_5", "12 V supply headroom (on paper)", "Arm + rail 67 to 73 percent of 5 A; rail servo on its own 12 V 3 A.")
 
 
 def stop_page():
@@ -237,7 +258,7 @@ def appendix_b():
         "Cost: about $600 without the deck ($710 with it), 2.5 days to build, rails parallel to 0.05 mm over 2.46 m is the hard part. It also needs a USB-serial wrapper for Marlin that does not exist in the repo.",
         "Why it is only an appendix: you chose the cheaper wheels (2026-12-04). It becomes the fallback (+$240 on top of option A's beams) if the wheel bench test fails.",
         "Its printed parts exist in hardware/simul_rail/stl (motor_mount, belt_clamp, idler_bracket, endstop_flag, carriage_plate_across/along). Its full 39-page manual is in the git history of this folder (commit 4ab50d50); pages 1.2 to 1.3 and the deck pages are shared with option A.",
-        "Chain lane in B needs the boards' near edge 75 mm from the beam line (see its page 6.2a); in A it needs 112 mm: B is the one that fits the 100 mm pan-axis distance today."], "Not the build: the fallback.", fs=27)
+        "Boards' near edge: B needs 75 mm beside its 80 mm beam for its 15 x 30 chain lane; A now needs the same 75 mm (plate 140 wide, brackets and the mini chain inside the gap), so neither option moves a board."], "Not the build: the fallback.", fs=27)
     pg, d = base("B2", "Appendix · Option B (MGN15H rails)", "Option B parts (from its manual)")
     rows = [[r[0], r[1]] for r in TB.BUY[:16]]
     y = table(d, 30, 230, ["Item", "Qty"], rows, [1300, 240], fs=24); draft_bar(d); save(pg, "B_2", "Option B parts (from its manual)", "Appendix: B's Buy list, first 16 rows.")
@@ -249,10 +270,10 @@ def run(steps):
     C_WDX = R.C["WHEEL_DX"]
     cover(); RP.depends(); stiffness(); RP.bom("0_3", "0.3", "Buy (est. USD)", [[r[0], r[1], r[2], r[4]] for r in W.BUY], ["Item", "Qty", "Spec", "Est $"], [640, 150, 640, 110], per_page=6)
     RP.bom("0_4", "0.4", "Make", [[a, b, c, e] for a, b, c, e in W.MAKE], ["Item", "Qty", "Spec", "How"], [560, 100, 600, 290], per_page=9)
-    RP.tools(); RP.inserts(); bench(); bench2(); cost(); RP.lumber(); RP.lumber_cut(); plate_drawing(); servo_note(); wrap = belt_page(); lane(); wiring(); stop_page(); power_pages(); appendix_b()
+    RP.tools(); RP.inserts(); bench(); bench2(); cost(); RP.lumber(); RP.lumber_cut(); plate_drawing(); servo_note(); wrap = belt_page(); lane(); wiring(); supply_page(); stop_page(); power_pages(); appendix_b()
     if steps: RP.step_pages()
     ORDER = ["cover", "0_1", "0_2", "0_3a", "0_3b", "0_3c", "0_3d", "0_4", "0_5", "0_6", "0_7", "0_7b", "0_8", "1_1", "1_1b", "step_1_2", "step_1_3", "step_1_4", "step_1_5", "step_1_6", "step_2_1", "step_2_2", "step_2_3", "3_1", "step_3_2",
-             "step_4_1", "step_4_2", "step_4_3", "5_0", "step_5_1", "step_5_2", "step_5_3", "5_4", "5_5", "step_6_1", "step_6_2", "6_2a", "step_6_3", "6_4", "7_1", "7_2", "7_3", "stop", "B_1", "B_2"]
+             "step_4_1", "step_4_2", "step_4_3", "5_0", "step_5_1", "step_5_2", "step_5_3", "5_4", "5_5", "step_6_1", "step_6_2", "6_2a", "step_6_3", "6_4", "6_5", "7_1", "7_2", "7_3", "stop", "B_1", "B_2"]
     have = {p["id"]: p for p in pages}
     if steps:
         missing = [i for i in ORDER if i not in have]; extra = [i for i in have if i not in ORDER]; assert not missing and not extra, (missing, extra)
