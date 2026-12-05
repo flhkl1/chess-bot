@@ -15,6 +15,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import chess  # noqa: E402
+import os  # noqa: E402
 from ik_chess.geometry import layout_for  # noqa: E402
 from simul_layouts import neighbour_statics  # noqa: E402
 from ik_chess.motion import Skills  # noqa: E402
@@ -71,6 +72,17 @@ def build(J, bi, raise_mm=None, graveyard=False, arm="ext:140,150"):
     if graveyard:           # CANDIDATE sliding graveyard (hardware/simul_rail/graveyard_slots_Bwood.json): captured pieces go to orderly table slots, the carriage slides to place them (user 2026-11-25)
         gj = json.loads((Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "graveyard_slots_Bwood.json").read_text())["boards"][str(bi)]
         L = L.with_(graveyard_slots=tuple((x * mm, y * mm, xc * mm) for x, y, xc in gj["slots"]), graveyard_pads=tuple(tuple(v * mm for v in r) for r in gj["pads"]), human_keeps_captures=True)      # the opponent keeps the robot's pieces they capture (a single robot plays one colour); the slots hold only what the robot captured
+    if os.environ.get("CHAIN_LOOP_MM"):
+        # cable chain (docs/SIMUL_RAIL_BUILD.md page 6.2a, PR #463): lies flat in the gap between the beams at y = -20 mm from the beam line; its loop rises AHEAD of the plate (along +x, the arm's forward direction) to CHAIN_LOOP_MM above the deck
+        # (72 = R28 centre-line, 88 = R28 inner radius); a bracket at the plate's front edge stands 16 mm above the plate. Carriage position: CHAIN_DX_MM (the station offset from the board centre, default -170); plate 300 mm long, centre 48 mm behind the pan axis.
+        dxm = float(os.environ.get("CHAIN_DX_MM", str(STATION_DX_MM))) * mm
+        xp = sx + dxm                                   # pan axis x (the carriage reference)
+        yc = seam - 20.0 * mm
+        xf = xp - 48.0 * mm + 150.0 * mm                # plate front edge
+        h = float(os.environ["CHAIN_LOOP_MM"]) * mm
+        loop_len = float(os.environ.get("CHAIN_LOOP_LEN_MM", "100")) * mm      # how far ahead of the plate edge the loop reaches (bend 2 x R28 + chain thickness, generous)
+        ex.append(("box", xf + loop_len / 2, yc, 0.0, loop_len / 2, 12.0 * mm, h))                       # chain loop
+        ex.append(("box", xf, yc, float(J["carriage"]["base_height_above_table_mm"]) * mm, 10.0 * mm, 15.0 * mm, 16.0 * mm))      # plate-front bracket, 16 mm above the plate top
     return L.with_(extra_statics=tuple(ex)), bd
 
 
