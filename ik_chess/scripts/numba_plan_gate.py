@@ -71,7 +71,8 @@ def compare(a, b, tol_rad=0.02):
             if ta.shape == tb.shape:
                 d = float(np.abs(ta[:, :5] - tb[:, :5]).max()); mean = float(np.abs(ta[:, :5] - tb[:, :5]).mean())
         clr_ok = (not ra["ok"]) or (rb["non_min_mm"] >= ra["non_min_mm"] - 0.05 and all(rb["non_by_phase"].get(k, 50) >= v - 0.05 for k, v in ra["non_by_phase"].items()))
-        ok = same and d <= tol_rad and clr_ok
+        both_fail = (not ra["ok"]) and (not rb["ok"]) and ra["why"] == rb["why"]          # the same refusal with both solvers is the same outcome
+        ok = same and clr_ok and (both_fail or d <= tol_rad)
         bad += not ok
         print(f"{ra['name']:8} {ra['plan_s']:9.1f} {rb['plan_s']:9.1f} {ra['n']:>5}/{rb['n']:<6} {d:12.2e} ({mean:.1e}) {ra.get('non_min_mm')}/{rb.get('non_min_mm')}  {'SAME' if same else 'DIFFERENT'} {'' if clr_ok else 'CLEARANCE WORSE'} {'OK' if ok else 'FAIL'}")
     print("RESULT", "all cases within tolerance" if not bad else f"{bad} case(s) outside the gate")
