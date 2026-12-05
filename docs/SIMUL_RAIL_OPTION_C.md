@@ -10,8 +10,8 @@ DRAFT, ESTIMATES (Palmgren, Hertz, beam bending, pinhole optics; nothing tested)
 |---|---|---|
 | Roll stiffness K (compressed side only, target 7,500 N.m/rad) | **50,000 N.m/rad with 2 top rollers per rail on 3/16 in angle (6.7x target); 100,000 with 4** | 1,350 / 4,500 / 9,000 at k = 0.03 / 0.1 / 0.2 N/um; needs k of 0.17 N/um: conditional on a bench test |
 | Per roller | about 7 N/um (3 N/um with 1/8 in angle) | 0.2 to 0.6 N/um assumed |
-| Mechanism cost incl. power and cable (no cameras) | **about $325 (flex-rated 24 V pair in a cheap chain, recommended) or about $300 (brush pickups on the rails, cheapest, risky)** | about $400 |
-| With 4 board cameras, mast, computer | **about $600 (flex pair in a chain) or $575 (brushes)** | about $675 + a larger chain for Ethernet |
+| Mechanism cost incl. power and cable (no cameras) | **$343 (flex-rated 24 V pair in a cheap chain, recommended) or $313 (brush pickups on the rails, cheapest, risky)** | $400 |
+| With 4 board cameras, mast, Pi accessories (you own the Pi) | **$549 (flex pair in a chain) or $519 (brushes)** | $606 + a larger chain for Ethernet |
 | Deck | + $110 | + $110 |
 
 ## Mechanism
@@ -46,9 +46,15 @@ Same STS3215 + 60T pulley + belt (A's pages 5.x). Holding under the arm's reacti
 - **Lens and resolution (1080p):** to hold the whole board plus markers the lens needs **81 degrees along the 1920 px axis** (at z = 700; 87 degrees at z = 600, 74 at 800, 69 at 900): a 90 to 100 degree DFOV USB module. **Far rank: 1.4 px/mm = 0.71 mm/px, a 57 mm square = 81 px;** depth step at 0.3 px disparity 1.1 mm (baseline 150 mm), disparity 300 px.
 - **Occlusion by the arm:** in the folded park pose (along the beam, 140 mm wide, up to 262 or 350 mm) 2 of 18 test rays are blocked (the near-rank corner at the far x end, which the arm body lies over): take the stills with the arm parked; for the near corner use the other pair or move the arm. The arm's WORKING sweep occludes everything: stills only when it is parked.
 - **Envelope for the #345 scene (plate coordinates, mm):** post 25 x 25 at x = -190, y = 0, z from 62 to 700; crossbar x -315 to -65, y +-10, z 700 to 720; cameras 30 x 30 x 25 at x = -265 and -115, y = +-25 to +-35, z about 700; bracket behind the plate edge, x -150 to -215, y +-40. The arm's pan range is -115 to +120 degrees about +x, so its sweeps never go behind about 120 degrees; the crossbar's front end (x = -65, 113 mm behind the pan axis) is 64 mm from the 120 degree ray in plan and 450+ mm above the arm base: for the reach agent to check against the arm's real links and the wrist camera. Home stops move 50 mm outward (the bracket overhangs the plate by 65 mm).
+- **No C-clamps on the carriage:** the arm base BOLTS to the plate with 4 M5 bolts (through holes in the plate with nuts below, or your M5 flanged inserts screwed into the 3/4 in plywood, pilot sizes per the manual's page 0.6 test on scrap; #61, the base lugs at plate x = 17.2 and 119.2). The C-clamps of the table tests are not used here, so nothing sits where the mast and cameras go.
+- **Mast bracket vs the base (plan figure below, plate coordinates):** the bracket (x -215 to -150, y +-40) is behind the plate's rear edge (x = -150), bolted to the plate rear with 2 M5 at (x = -144, y = +-50), 17 mm from the nearest wheel bolt and 26 mm from the servo cradle's corner (cradle x -140 to -80, y -24 to 14). Nearest base bolt (17.2, -40): **167 mm from the bracket**; the base footprint (assumed 145 x 110, x -5 to 140): **145 mm clear**. The post (x -190) is 207 mm behind the nearest bolt. Nothing of the mast is in the arm's sweep (the pan range ends at 120 degrees; the dead zone behind it holds the mast, crossbar, cameras and the Pi box).
+- **Your Pi:** default in a vented box (about 100 x 70 x 35, printed or plywood) on the mast bracket, x -212 to -156, y +-28, with the powered hub and the 5 V buck: behind the plate, away from the arm and its heat. Alternative: a 85 x 56 x 15 mm pocket in the plywood top between the servo cradle and the arm base (x -75 to -9, y -45 to 45), hub and buck in a box above it (the plywood is 19 mm thick: a pocket leaves 4 mm: only for the bare board).
+
+![plan view](simul_rail_option_c_plan.png)
+
 - **Stiffness:** tube L 0.64 m, tip 0.4 kg (4 cameras, bar, mounts): **first natural frequency 37 Hz** (24 Hz at z = 900), tip deflection **0.013 mm per 1 m/s2** of carriage acceleration (0.012 px at 1 m), decay 0.85 s at 0.5 percent damping: wait about 2 s after a move, stills only. Extra weight 14 N at x = -190: pitch moment 2.7 N.m about the plate centre; acceleration moment 0.5 N.m at 1 m/s2 (the arm swing is 15 N.m): negligible for roll. The carriage roll under the arm (15 N.m at 50,000 N.m/rad = 0.3 mrad) tilts the cameras 0.3 mrad (0.3 mm at 1 m): calibrate with the arm parked.
 - **Cameras:** 4 x fixed-focus 1080p USB UVC modules with a 90 to 100 degree lens, about $25 to $35 each (OV2710 or IMX323 class; prices NOT checked). **Rolling shutter is enough: stills of a static scene, the platform and the arm parked.** Global shutter (about $60+ each, e.g. 1.6 MP mono) only if you want ChArUco localization while it moves. Fixed focus set to about 1 m; stereo calibrate per pair after mounting.
-- **USB and compute:** 4 board cameras in MJPEG 1080p15 are about 80 Mbit/s plus the wrist camera: one powered USB 3 hub on a USB 3 port of a Raspberry Pi 5 (or an Intel N100 mini PC) is enough for on-demand capture; no streaming. The Pi on the carriage also runs the arm's servo bus and the rail servo (A's driver), so only power crosses (24 V); data goes over Wi-Fi and is non-real-time (stills, commands, telemetry).
+- **USB and compute:** 4 board cameras in MJPEG 1080p15 are about 80 Mbit/s plus the wrist camera: one powered USB 3 hub on a USB 3 port of the Raspberry Pi you already own is enough for on-demand capture if it is a **Pi 4 or Pi 5 (USB 3)**; a **Pi 3 (USB 2.0 only, shared with its Ethernet) would be tight for 5 cameras**: capture two at a time. No streaming. The Pi on the carriage also runs the arm's servo bus and the rail servo (A's driver), so only power crosses (24 V); data goes over Wi-Fi and is non-real-time (stills, commands, telemetry).
 - **Power on the carriage:** one 24 V feed crosses (see Cables), a 24 to 12 V 10 A buck feeds the arm's bus board and servo 7 (arm 3.1 to 3.4 A typical, 5.5 A peak, rail servo 0.2 to 1.7 A), a 24 to 5 V 5 A buck feeds the Pi, hub and cameras (about 12 W, 0.5 A at 24 V). Total worst case about 8.3 A at 12 V = 4.6 A at 24 V.
 
 ## Cables and power (everything crosses to a carriage that moves about 4.5e4 times)
@@ -63,7 +69,7 @@ With the computer on the carriage the arm's servo bus, the rail servo and the ca
 | **R1 (cheapest, risky): 24 V on the steel rails** (guide +, support GND, spring brass or copper-graphite brushes, fuse; 24 V is below the shock limit) + Wi-Fi | nothing flexes | about $20 | RISKS: steel angle rusts and mill scale insulates (needs a bright, waxed or copper-taped contact strip); contact resistance 10 to 100 mohm varies (0.05 to 0.5 V at 4.6 A), dips reset the Pi and brown out servos unless the carriage has a bulk capacitor or ride-through UPS; brush wear over 230 km of rubbing in 40 days; every rail splice and bearing hop can break contact; the two rails are 120 mm apart under the arm (a dropped tool shorts them: fuse). Try only as a bench experiment first. |
 | R3: chain + Ethernet + power | CAT6 drag-rated (OD 6 mm: dynamic radius 45 mm) + the pair | about $105 + a larger chain | needs R48: a 15 x 30 chain, about 24 mm tall under the plate and about 120 mm tall ahead of it: no, Wi-Fi is enough |
 
-## Cost (C, ESTIMATES in USD, none checked)
+## Cost (C, ESTIMATES in USD, none checked; the Pi board is NOT counted: you own it)
 
 | item | $ |
 |---|---|
@@ -75,14 +81,14 @@ With the computer on the carriage the arm's servo bus, the rail servo and the ca
 | STS3215 + 60T pulley + 2 idlers + belt + clamps + anchor bars + hard stops (as A) | 63 |
 | rail shims, wax, misc | 25 |
 | 24 V 10 A supply (replaces the 12 V 5 A arm supply and the 12 V 3 A rail supply) + 24 to 12 V 10 A buck | 40 |
-| **R2b: flex-rated 24 V pair + generic chain** | 50 |
-| (R1 brush pickups instead: 20) | |
-| **C mechanism incl. power and cable (R2b)** | **about 325** (R1 brushes: about 295) |
+| R2b: flex-rated 24 V pair + generic chain | 50 |
+| **C mechanism incl. power and cable (R2b)** = 70+18+20+12+45+63+25+40+50 | **343** |
+| (R1 brush pickups instead of R2b: 20, mechanism 313) | |
 | 4 stereo cameras at about 30 | 120 |
 | mast (tube, crossbar, mounts, bracket) | 40 |
-| Raspberry Pi 5 4 GB, SD, cooler, 5 V buck 5 A, powered USB hub | 116 |
-| **C total with cameras and computer (R2b)** | **about 600** (R1: about 570) |
-| A total with the same cameras and computer | about 675 + the 24 V changes |
+| Pi accessories: SD card 10, cooler 12, 5 V 5 A buck 9, powered USB 3 hub 15 | 46 |
+| **C total with cameras, mast, Pi accessories (R2b)** = 343+120+40+46 | **549** (R1: 519) |
+| A total with the same cameras, mast, Pi accessories = 400+120+40+46 (A's $400 is its mechanism with the igus chain) | 606 |
 
 ## Alternatives checked for "stable when parked, roughly positioned" (cheaper than C?)
 
