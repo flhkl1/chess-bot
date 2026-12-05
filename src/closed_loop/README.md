@@ -14,7 +14,7 @@ TCP by a few millimetres at a time.
 | `run_real.py` | the command for the real arm: `dry`, `check`, `pick` |
 | `sim_pick.py` and the rest | the simulation benchmark (Blender renders + MuJoCo contact) and its figures |
 
-This branch is `jack/long-arm-bringup` (716cfd94, 12-05 13:34) plus new files only: `src/closed_loop/`, `src/board/corners/`,
+This branch is `jack/long-arm-bringup` (merged up to 96ea6f04, 12-05 14:16) plus new files only: `src/closed_loop/`, `src/board/corners/`,
 `src/board/lattice.py` and two checksum files. Nothing in `ik_chess/` or `calib/` is changed, so it merges into a newer
 runner without conflicts.
 
