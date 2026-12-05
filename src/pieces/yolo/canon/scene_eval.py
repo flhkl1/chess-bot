@@ -67,6 +67,7 @@ def main():
     ap.add_argument("--square-mm", type=float, default=57.0)
     ap.add_argument("--table", default="known", choices=["known", "zero"], help="table height below the board top: the render's own (as measured once on a rig) or 0")
     ap.add_argument("--focal", default="true", choices=["true", "corners"], help="the render's focal length (a calibrated camera) or one estimated from the 4 corners")
+    ap.add_argument("--heights", default="none", choices=["none", "known"], help="standing / lying: geometry alone, or tested against the set's known piece heights")
     ap.add_argument("--sheet", type=int, default=8, help="frames drawn for a look")
     a = ap.parse_args()
     from ultralytics import YOLO
@@ -95,7 +96,16 @@ def main():
             T = truth(rec, img, part, x0, y0, x1, y1)
             zt = [p["base_w"][2] for p in rec["pieces"] if p.get("off") and not p.get("fallen")]
             table_mm = -float(np.median(zt)) * a.square_mm if (zt and a.table == "known") else 0.0  # on a rig: measured once
-            P = S.read_scene(model, img, corners, a.square_mm, f=f, device=a.device, table_mm=table_mm)
+            hts = None
+            if a.heights == "known":                                    # the set's heights, as measured once for a rig's set
+                hts = {}
+                for p in rec["pieces"]:
+                    if p.get("height"):                                 # the pieces beside the board use the same meshes but carry no height
+                        hts.setdefault(p["t"], []).append(p["height"])
+                hts = {k: float(np.median(v)) for k, v in hts.items()}
+                for k in "PNBRQK":
+                    hts.setdefault(k, float(np.median([v for v in hts.values()])))
+            P = S.read_scene(model, img, corners, a.square_mm, f=f, device=a.device, table_mm=table_mm, heights=hts)
             frames += 1
             pairs = []
             if T and P:
@@ -112,7 +122,12 @@ def main():
                 p = P[hit[i]]
                 s["found"] += 1
                 s["cls"] += p["cls"] == g["cls"]
-                s["pose"] += (p["pose"] == "lying") == g["lying"]
+                ok = (p["pose"] == "lying") == g["lying"]
+                s["pose"] += ok
+                s.setdefault("flag", 0)
+                s.setdefault("flag_err", 0)
+                s["flag"] += p.get("unsure", False)
+                s["flag_err"] += p.get("unsure", False) and not ok
                 s["err"].append(float(np.hypot(*(np.array(p["board"]) - g["pos"]))))
                 s["elev"].append(rec["elev_deg"])
                 if g["lying"] and p["pose"] == "lying":
@@ -131,15 +146,18 @@ def main():
         hi = [x for x, el in zip(s["err"], s["elev"]) if el >= 45]
         if hi:
             rows[k]["median mm, camera >=45 deg"] = round(float(np.median(hi)) * a.square_mm, 1)
+        if s.get("flag"):
+            rows[k]["flagged unsure % (found)"] = round(100 * s["flag"] / max(s["found"], 1), 1)
+            rows[k]["pose errors caught by the flag"] = f'{s["flag_err"]} of {s["found"] - s["pose"]}'
         if s["axis"]:
             rows[k]["axis error median deg"] = round(float(np.median(s["axis"])), 1)
-    res = {"split": a.split, "table": a.table, "focal": a.focal, "frames": frames, "false pieces per frame": round(false_pieces / max(frames, 1), 2), "groups": rows,
+    res = {"split": a.split, "table": a.table, "focal": a.focal, "heights": a.heights, "synth": a.synth, "frames": frames, "false pieces per frame": round(false_pieces / max(frames, 1), 2), "groups": rows,
            "thresholds": {"MISS": S.MISS, "LOW": S.LOW, "Z_BASE": S.Z_BASE, "Z_TOP": S.Z_TOP}}
     print(json.dumps(res, indent=1))
-    json.dump(res, open(f"{a.out}/scene_eval_{a.split}_{a.table}_{a.focal}.json", "w"), indent=1)
+    json.dump(res, open(f"{a.out}/scene_eval_{os.path.basename(os.path.normpath(a.synth))}_{a.split}_{a.table}_{a.focal}_{a.heights}.json", "w"), indent=1)
     if drawn:
         rows_img = [np.hstack(drawn[i:i + 2]) for i in range(0, len(drawn) - 1, 2)]
-        cv2.imwrite(f"{a.out}/scene_eval_{a.split}_{a.table}_{a.focal}.jpg", np.vstack(rows_img), [cv2.IMWRITE_JPEG_QUALITY, 88])
+        cv2.imwrite(f"{a.out}/scene_eval_{os.path.basename(os.path.normpath(a.synth))}_{a.split}_{a.table}_{a.focal}_{a.heights}.jpg", np.vstack(rows_img), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 if __name__ == "__main__":

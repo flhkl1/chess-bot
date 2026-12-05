@@ -45,7 +45,7 @@ def rig():
 def test_rig_frames_through_the_recogniser_and_the_reader(rig):
     items = labelled()
     assert len(items) >= 25
-    right = wrong = missed = false = rec_right = 0
+    right = wrong = missed = false = rec_right = flagged = 0
     off, slow = [], []
     for f, lab in items:
         bgr = cv2.imread(f)
@@ -60,6 +60,7 @@ def test_rig_frames_through_the_recogniser_and_the_reader(rig):
                 continue
             if t == "?":
                 continue
+            flagged += got["pose"] != "standing" or got["unsure"]
             ok = got["letter"] == t and rig.rd.white(got)
             right, wrong = right + ok, wrong + (not ok)
             rec_right += LETTER13[post[s].argmax()] == t
@@ -67,6 +68,6 @@ def test_rig_frames_through_the_recogniser_and_the_reader(rig):
         false += sum(1 for sq in seen if sq not in lab)
     n = right + wrong + missed
     print(f"\nnov21 overhead, {len(items)} frames: reader right {right}/{n}, wrong {wrong}, missed {missed}, false {false}; "
-          f"recogniser argmax right {rec_right}; offset from the square centre median {np.median(off):.1f} mm; "
+          f"recogniser argmax right {rec_right}; standing pieces read lying or unsure {flagged}; offset from the square centre median {np.median(off):.1f} mm; "
           f"model {np.median(slow) * 1000:.0f} ms/frame")
     assert right / n >= 0.9 and false <= len(items) // 5

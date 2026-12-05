@@ -12,11 +12,11 @@ turned so the board's up points up, as the nov21 rig check did), one YOLO11s-pos
 and top points. The base point puts a piece on its square.
 
 Geometry with the calibrated overhead camera (PiecePoseReader): the base ray meets the board's top surface (the plane of
-calib/board_model.json) -> where the piece stands. Standing or lying is a physical test with the MEASURED piece sizes (calib/piece_profiles.json):
-standing, the top point must sit one piece-height straight above the base; lying, one piece-length beside it, near the
-board. The hypothesis that predicts the top point better wins; if neither comes within TOL of it, the read is `unsure`
-(not a piece of this set as seen, or a bad top point: a wrist look's job). Off the board, unsure reads and weak ones are
-dropped: that is where tape, cable clips and leads were read as pieces on the 12-03 frames.
+calib/board_model.json) -> where the piece stands. Standing or lying comes from the base and top points (pose_test);
+the MEASURED piece sizes (calib/piece_profiles.json) then mark a read `unsure` when its height or length does not fit its
+type (a wrist look's job): on fresh synthetic renders that flag caught 35 of 58 lying pieces misread as standing and
+marked 2.6% of the standing pieces on the board. Off the board, unsure reads and weak ones are dropped: that is where
+tape, cable clips and leads were read as pieces on the 12-03 frames.
 
 Not calibrated: a square's probability of holding a piece is a hand-set curve of YOLO's confidence (OCC_MID), and YOLO
 reports only its top class, so FLOOR is spread over the other classes. Weights are not in git.
@@ -46,7 +46,9 @@ OCC_MID, OCC_SLOPE = 0.35, 12.0
 FLOOR = 0.05      # probability of a detected square left to the other 11 piece classes
 EMPTY = 0.01      # probability of a piece on a square with no detection
 OFF_CONF = 0.5    # an off-board read needs at least this confidence (clutter)
-TOL = (4.0, 0.3)  # mm: a pose hypothesis fits if it predicts the top point within max(4 mm, 0.3 x the piece height)
+MISS, LOW = 0.3, 0.3   # squares: the standing test of scene.py (top ray within MISS of the base's vertical, at least LOW above the board)
+RATIO = (0.6, 1.5)     # a standing read whose implied height is outside this share of its type's measured height is unsure
+LENGTH = (0.5, 1.6)    # a lying read whose base-to-top length is outside this share of its type's height is unsure
 
 
 def _paths():
@@ -210,33 +212,36 @@ class BoardFrame:
 
 
 def pose_test(cam, F, base_px, top_px, h_mm, r_base, r_tip):
-    """Physical test of one read against a piece of height h_mm (board frame F). Returns a dict: pose 'standing' | 'lying',
-    unsure, xy (board mm: standing, the base centre; lying, the middle of the axis), res_standing / res_lying (mm at the
-    piece: how far each hypothesis puts the top point from where the model saw it), axis_deg (0 = toward the h-file,
-    90 = toward rank 8) and ends (board mm) for a lying piece."""
-    def px_mm(P):
-        return np.linalg.norm(P[0] - cam.center) / cam.f
+    """Standing or lying for one read (board frame F), then a check against the measured height h_mm of its type.
+    Geometry decides the pose (as src/pieces/yolo/canon/scene.py): standing if the ray through the top point passes within
+    MISS squares of the vertical through the base, at least LOW squares above the board. The height only marks reads as
+    `unsure` (a wrist look's job): a standing read whose implied height is outside RATIO x h_mm, or a lying read whose
+    length is outside LENGTH x h_mm. Forcing the pose from the height broke more standing reads than it fixed lying ones on
+    the synthetic development set (near 45 deg a piece standing h tall and one lying h long straight away from the camera
+    project to the same two points). Returns pose, unsure, xy (board mm: standing, the base centre; lying, the middle of
+    the axis), height_mm (implied standing height), miss_mm, and axis_deg / ends / length_mm for a lying read."""
+    S = F.S
+    o, d = cam.center - F.o, cam.rays(np.asarray(top_px, float).reshape(1, 2))[0]
+    o, d = np.array([o @ F.x, o @ F.y, o @ F.n]), np.array([d @ F.x, d @ F.y, d @ F.n])
     xs = F.hit(cam, base_px, 0.0)[0]
-    P = F.robot(xs, h_mm)
-    res_s = np.linalg.norm(cam.project(P)[0] - top_px) * px_mm(F.robot(xs, h_mm / 2))
+    w, dxy = xs - o[:2], d[:2]
+    n2 = max(float(dxy @ dxy), 1e-12)
+    miss = abs(dxy[0] * w[1] - dxy[1] * w[0]) / np.sqrt(n2)
+    hs = o[2] + (w @ dxy) / n2 * d[2]
+    standing = miss <= MISS * S and hs >= LOW * S
+    out = dict(pose="standing" if standing else "lying", height_mm=round(float(hs), 1), miss_mm=round(float(miss), 1))
+    if standing:
+        out["xy"] = xs
+        out["unsure"] = bool(not (RATIO[0] <= hs / h_mm <= RATIO[1]))
+        return out
     xb = F.hit(cam, base_px, r_base)[0]
     xt = F.hit(cam, top_px, r_tip)[0]
     v = xt - xb
-    n = np.linalg.norm(v)
-    u = v / n if n > 1e-6 else np.array([1.0, 0.0])
+    L = float(np.linalg.norm(v))
+    u = v / L if L > 1e-6 else np.array([1.0, 0.0])
     tip = xb + u * np.sqrt(max(h_mm ** 2 - (r_base - r_tip) ** 2, 1.0))
-    P = F.robot(tip, r_tip)
-    res_l = np.linalg.norm(cam.project(P)[0] - top_px) * px_mm(P)
-    tol = max(TOL[0], TOL[1] * h_mm)
-    standing = res_s <= res_l
-    out = dict(pose="standing" if standing else "lying", unsure=bool(min(res_s, res_l) > tol),
-               res_standing=round(float(res_s), 1), res_lying=round(float(res_l), 1))
-    if standing:
-        out["xy"] = xs
-    else:
-        out["xy"] = (xb + tip) / 2
-        out["axis_deg"] = round(float(np.degrees(np.arctan2(u[1], u[0]))), 1)
-        out["ends"] = [np.round(xb, 1).tolist(), np.round(tip, 1).tolist()]
+    out.update(xy=(xb + tip) / 2, unsure=bool(not (LENGTH[0] <= L / h_mm <= LENGTH[1])), length_mm=round(L, 1),
+               axis_deg=round(float(np.degrees(np.arctan2(u[1], u[0]))), 1), ends=[np.round(xb, 1).tolist(), np.round(tip, 1).tolist()])
     return out
 
 

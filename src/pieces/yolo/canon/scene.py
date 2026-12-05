@@ -33,7 +33,13 @@ Y = C.Y
 LETTERS = "PNBRQKpnbrqk"
 MISS = 0.3  # squares: a top ray passing farther than this from the base's vertical line means the piece lies
 LOW = 0.3  # squares: ... or meeting it lower than this
-Z_BASE, Z_TOP = 0.25, 0.15  # squares above the board of a lying piece's base centre and top (about its radii)
+Z_BASE, Z_TOP = 0.25, 0.15
+RATIO = tuple(float(v) for v in os.environ.get("SCENE_RATIO", "0.6,1.5").split(","))  # with known heights: a "standing" read outside this share of its type's height is unsure
+# With known heights (development half of scene_test, 2026-12-04): "residual" (best of the two hypotheses) and "ratio" (flip a standing read
+# whose height does not fit to lying) both fixed lying pieces but broke more standing ones (standing pose right 99.8% -> 94.4% / 97.6%),
+# because the top point is not precise in height and, near 45 deg, a piece standing h tall and one lying h long straight away from the camera
+# project to the same two points. "flag" keeps the geometry's answer and marks the misfits unsure (a wrist look): the default.
+RULE = os.environ.get("SCENE_RULE", "flag")  # squares above the board of a lying piece's base centre and top (about its radii)
 
 
 def rays(cam, px):
@@ -64,6 +70,28 @@ def pose(cam, base_px, top_px, z0=0.0):
     return standing, miss, h, b0, on_plane(c, db, z0 + Z_BASE), on_plane(c, dt, z0 + Z_TOP)
 
 
+def pose_known(cam, base_px, top_px, h, z0=0.0):
+    """Physical test with the set's known piece heights h (n,) in squares: standing, the top point sits h straight above the
+    base; lying, h beside it near the board. The hypothesis that predicts the top point better wins. Returns the same
+    tuple as pose(); miss = how far (squares) the better hypothesis puts the top point from where the model saw it."""
+    c, db = rays(cam, base_px)
+    _, dt = rays(cam, top_px)
+    b0, bl, tl = on_plane(c, db, z0), on_plane(c, db, z0 + Z_BASE), on_plane(c, dt, z0 + Z_TOP)
+    st, res, tips = [], [], []
+    for i in range(len(h)):
+        ps, zs = Y.project(cam, np.array([[b0[i, 0], b0[i, 1], z0 + h[i]]]))
+        rs = np.linalg.norm(ps[0] - top_px[i]) * zs[0] / cam[0][0, 0]
+        v = tl[i] - bl[i]
+        u = v / max(np.linalg.norm(v), 1e-9)
+        tip = bl[i] + u * np.sqrt(max(h[i] ** 2 - (Z_BASE - Z_TOP) ** 2, 1e-4))
+        pl, zl = Y.project(cam, np.array([[tip[0], tip[1], z0 + Z_TOP]]))
+        rl = np.linalg.norm(pl[0] - top_px[i]) * zl[0] / cam[0][0, 0]
+        st.append(rs <= rl)
+        res.append(min(rs, rl))
+        tips.append(tip)
+    return np.array(st), np.array(res), np.asarray(h, float), b0, bl, np.array(tips).reshape(-1, 2)
+
+
 def detect(model, img, corners, f=None, imgsz=800, conf=0.25, device=None, margin=0.5):
     H, W = img.shape[:2]
     cam = Y.camera(np.asarray(corners, float), W, H, f)
@@ -74,13 +102,25 @@ def detect(model, img, corners, f=None, imgsz=800, conf=0.25, device=None, margi
     return cam, r.keypoints.xy.cpu().numpy() + [x0, y0], r.boxes.cls.cpu().numpy().astype(int), r.boxes.conf.cpu().numpy()
 
 
-def read_scene(model, img, corners, square_mm=57.0, f=None, imgsz=800, conf=0.25, device=None, margin=0.5, table_mm=0.0):
+def read_scene(model, img, corners, square_mm=57.0, f=None, imgsz=800, conf=0.25, device=None, margin=0.5, table_mm=0.0, heights=None):
     """table_mm: how far the table lies below the board's playing surface (a thin mat: ~0; a wooden board: its thickness).
-    Pieces found outside the 64 squares are placed on that lower plane."""
+    Pieces found outside the 64 squares are placed on that lower plane.
+    heights: {'P': h, ...} in squares, the set's piece heights: a standing read whose height does not fit its type is marked unsure (RULE)."""
     cam, kp, cls, cf = detect(model, img, corners, f, imgsz, conf, device, margin)
     if len(cf) == 0:
         return []
     st, miss, h, b0, bl, tl = pose(cam, kp[:, 0], kp[:, 1])
+    unsure = np.zeros(len(cf), bool)
+    if heights:
+        hh = np.array([heights[LETTERS[c].upper()] for c in cls], float)
+        if RULE == "residual":
+            st, miss, h, b0, bl, tl = pose_known(cam, kp[:, 0], kp[:, 1], hh)
+        elif RULE == "ratio":       # geometry first; a "standing" read whose height does not fit its type lies (pointing away from the camera)
+            r = h / hh
+            st = st & (r >= RATIO[0]) & (r <= RATIO[1])
+        else:                       # "flag": keep the geometry's answer, mark a standing read whose height does not fit its type as unsure
+            r = h / hh
+            unsure = st & ((r < RATIO[0]) | (r > RATIO[1]))
     if table_mm:
         pos = np.where(st[:, None], b0, bl)
         out_ = ~((pos >= 0) & (pos < 8)).all(1)
@@ -88,6 +128,13 @@ def read_scene(model, img, corners, square_mm=57.0, f=None, imgsz=800, conf=0.25
             r = pose(cam, kp[out_, 0], kp[out_, 1], -table_mm / square_mm)
             for arr, new in zip((st, miss, h, b0, bl, tl), r):
                 arr[out_] = new
+            if heights and RULE != "residual":
+                q = h[out_] / hh[out_]
+                bad = (q < RATIO[0]) | (q > RATIO[1])
+                if RULE == "ratio":
+                    st[out_] &= ~bad
+                else:
+                    unsure[out_] = st[out_] & bad
     out, taken, kept = [], set(), []
     for i in np.argsort(-cf):
         p = b0[i] if st[i] else (bl[i] + tl[i]) / 2
@@ -104,7 +151,7 @@ def read_scene(model, img, corners, square_mm=57.0, f=None, imgsz=800, conf=0.25
         d = {"cls": int(cls[i]), "letter": LETTERS[cls[i]], "conf": float(cf[i]), "pose": "standing" if st[i] else "lying",
              "square": sq, "name": "abcdefgh"[sq % 8] + str(sq // 8 + 1) if sq is not None else "off",
              "xy_mm": (p * square_mm).round(1).tolist(), "base_px": kp[i, 0].round(1).tolist(), "top_px": kp[i, 1].round(1).tolist(),
-             "miss": round(float(miss[i]), 3), "height": round(float(h[i]), 3), "board": p.round(4).tolist()}
+             "miss": round(float(miss[i]), 3), "height": round(float(h[i]), 3), "board": p.round(4).tolist(), "unsure": bool(unsure[i])}
         if st[i] and sq is not None:
             d["offset_mm"] = ((b0[i] - [int(X) + 0.5, int(Yb) + 0.5]) * square_mm).round(1).tolist()
         if not st[i]:
