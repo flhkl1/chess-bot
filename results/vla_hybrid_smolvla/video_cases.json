@@ -1,0 +1,50 @@
+[
+ {
+  "case": "success",
+  "trial": 28,
+  "move": "e2->f5",
+  "dx_mm": -7.35,
+  "dy_mm": 3.71,
+  "expert": "success",
+  "vla": "success",
+  "vla_B": "ok",
+  "vla_D": "ok",
+  "vla_end": "done",
+  "aim_err_mm": [
+   4.963923159570842,
+   -0.4146275851006067
+  ],
+  "vla_final_off_mm": [
+   -3.0897189676761667,
+   -1.1189042329788068
+  ],
+  "expert_final_off_mm": [
+   -0.19506037235260398,
+   -3.7443994283676005
+  ]
+ },
+ {
+  "case": "failure",
+  "trial": 0,
+  "move": "e4->a5",
+  "dx_mm": 6.02,
+  "dy_mm": -7.06,
+  "expert": "success",
+  "vla": "lifted+toppled",
+  "vla_B": "ok",
+  "vla_D": null,
+  "vla_end": "toppled",
+  "aim_err_mm": [
+   -0.49483550601829573,
+   3.9596944332890103
+  ],
+  "vla_final_off_mm": [
+   -14.829376738052815,
+   -5.4338108301162364
+  ],
+  "expert_final_off_mm": [
+   1.8706369400024458,
+   0.28505337238313166
+  ]
+ }
+]

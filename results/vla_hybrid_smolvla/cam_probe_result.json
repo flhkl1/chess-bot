@@ -1,0 +1,10 @@
+{
+ "run": "2026-12-04 21:03-21:14 UTC, Colab T4, /content/cam_probe.py (md5 d252f634455f6191d0f484b528876a90)",
+ "setup": "king on random reachable squares (hard schedule), arm at the IK hover with aim error uniform in a 20 mm disk; wrist cam 384x216; label = piece minus TCP offset (mm) in camera-heading axes; ResNet18 (ImageNet init), 5000 train / 1000 test, 25 epochs",
+ "zero_guess_err_mean": 13.37,
+ "test_err_mean": 0.347, "test_err_median": 0.298, "test_err_p90": 0.618, "test_err_max": 3.05,
+ "frac_lt_2mm": 0.998, "frac_lt_4mm": 1.0, "train_err_mean": 0.193,
+ "by_offset_mm": {"0-5": [49, 0.32], "5-10": [201, 0.29], "10-15": [318, 0.32], "15-21": [432, 0.40]},
+ "by_rank": {"1": 0.42, "2": 0.38, "3": 0.35, "4": 0.29, "5": 0.30, "6": 0.29, "7": 0.28, "8": 0.46},
+ "note": "simulation only (clean render, one piece, exact camera model); the net weights were not kept"
+}
