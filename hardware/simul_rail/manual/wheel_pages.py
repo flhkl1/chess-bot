@@ -194,7 +194,7 @@ def wiring():
     d.line((260, 370, 260, 450), fill=C.RED, width=8); d.line((460, 520, 640, 520), fill=C.BLUE, width=8); d.line((1020, 480, 1150, 350), fill=C.BLUE, width=8); d.line((1330, 400, 1330, 440), fill=C.BLUE, width=8); d.line((1020, 560, 1150, 690), fill=(30, 100, 220), width=5); d.line((1160, 825, 1330, 825, 1330, 740), fill=C.RED, width=8); d.line((260, 680, 260, 590), fill=C.DARK, width=6)
     d.text((550, 495), "through the chain", font=F(22), fill=C.BLUE, anchor="mm"); d.text((1090, 640), "signal + GND only", font=F(22), fill=C.BLUE, anchor="mm"); d.text((1250, 280), "signal + VCC + GND", font=F(22), fill=C.BLUE, anchor="mm"); d.text((1250, 860), "12 V + GND, 18 AWG pair", font=F(22), fill=C.RED, anchor="lm")
     y = 930
-    for t in ("The bus board stays at the deck end. Its bus cable (signal, VCC, GND) goes through the mini chain to the carriage and to a 3-way splitter there: one branch to the arm's servo 1 and the rest (as before, powered by the arm's supply), the other branch to the carriage servo (ID 7) as SIGNAL + GND ONLY (omit the VCC wire in this branch).",
+    for t in ("The bus board stays at the deck end. Its bus cable (signal, VCC, GND) goes through the mini chain to the carriage and to a 3-way splitter there: one branch to the arm's servo 1 and the rest (as before, powered by the arm's supply), the other branch to the carriage servo (ID 7) as SIGNAL + GND ONLY (omit the VCC wire in this branch: a stock splitter passes V+ through, so remove that pin, page 6.5b).",
               "The carriage servo gets its own 12 V from a separate 12 V 3 A supply on an 18 AWG pair through the chain (page 6.5); its two connectors are in parallel inside the servo, so one cable carries the 12 V only and the other the bus signal and GND only: the two supplies are never joined except by the common ground.",
               "Servo ID 7 is set with the servo alone on the bus BEFORE it goes on the plate (page 7.1). The driver is src/robot/carriage_driver.py (CarriageConfig servo_id 7, mm_per_turn 120, direction +1 = toward +x; set stroke_mm = 2290 for this 2.62 m beam, page 7.2).",
               "Connector family of the STS3215 bus (3-pin, 1.0 or 2.0 mm pitch) is not checked here: take it from the servo. Add a zip-tie loop at every connector."):
@@ -215,6 +215,30 @@ def supply_page():
               "The servo's Protection_Current and Torque_Limit stay on (they are what keeps a rail stall at 2.6 A or less); the driver sets them at start-up."):
         y = para(d, "• "+t, 40, y, F(25, False), C.W-80)+6
     draft_bar(d); save(pg, "6_5", "12 V supply headroom (on paper)", "Arm + rail 67 to 73 percent of 5 A; rail servo on its own 12 V 3 A.")
+
+
+def isolation_page():
+    pg, d = base("6.5b", "Bag 6 · Hard stops and cables", "SAFETY: isolate servo 7's V+")
+    def conn(x, y, label, v=True, cut=False):
+        d.rounded_rectangle((x, y, x+150, y+70), 10, fill=(235, 235, 240), outline=C.DARK, width=4)
+        for i, (nm, col) in enumerate((("S", (220, 180, 40)), ("V+", C.RED), ("G", C.DARK))):
+            cx = x+25+i*50
+            if nm == "V+" and cut: d.ellipse((cx-9, y+26, cx+9, y+44), fill="white", outline=C.RED, width=3); d.line((cx-9, y+26, cx+9, y+44), fill=C.RED, width=3); continue
+            d.ellipse((cx-9, y+26, cx+9, y+44), fill=col, outline=C.DARK, width=2)
+        d.text((x+75, y+95), label, font=F(24), fill=C.DARK, anchor="mm")
+    conn(60, 300, "from the chain"); conn(500, 230, "A: arm servo 1 (3 pins)"); conn(500, 400, "B: servo 7 (V+ EMPTY)", cut=True)
+    d.rounded_rectangle((300, 300, 380, 370), 10, fill=C.GREY, outline=C.DARK, width=4); d.text((340, 335), "split", font=F(22), fill=C.DARK, anchor="mm")
+    d.line((210, 335, 300, 335), fill=C.BLUE, width=6); d.line((380, 320, 500, 265), fill=C.BLUE, width=6); d.line((380, 350, 500, 435), fill=C.BLUE, width=4)
+    d.text((800, 280), "A stock splitter joins ALL THREE pins.", font=F(26), fill=C.RED, anchor="lm"); d.text((800, 320), "Left alone it would tie the arm's 12 V to servo 7's own 12 V", font=F(26), fill=C.RED, anchor="lm"); d.text((800, 360), "through the bus: two supplies in parallel.", font=F(26), fill=C.RED, anchor="lm")
+    d.text((800, 430), "Branch B carries S and G only.", font=F(28), fill=(30, 120, 60), anchor="lm")
+    y = 560
+    for t in ("HOW (pick one). (a) Build branch B as its own cable: crimp a 3-pin housing with the signal and GND pins only and leave the V+ cavity EMPTY (no pin), a dab of hot glue in the empty cavity. (b) Take a ready cable: release the V+ pin latch with a needle or a pin extractor, pull the pin and wire out, heat-shrink the stub and fold it back, cavity left empty. (c) Power-injection board: a 3-pin bus board with a V+ solder jumper: cut the jumper between the two bus segments and feed servo 7's segment from the 12 V 3 A supply.",
+              "Do NOT trust wire colours: identify S, V+ and GND on the servo's connector with the multimeter and the servo's datasheet; the pin order of the Feetech bus is not the same as the colours of some cables.",
+              "Servo 7's SECOND connector (parallel to the first inside the servo) takes the 12 V + GND cable from its own supply and nothing else; never plug it into the arm's chain."):
+        y = para(d, "• "+t, 40, y, F(25, False), C.W-80)+6
+    rows = [["1", "BOTH supplies unplugged, everything else connected. Meter on continuity.", ""], ["2", "servo 7 bus-connector V+  to  arm V+ (servo 1's V+ pin, and the arm supply's + terminal)", "OPEN: no beep, over 100 kohm. A beep = V+ is joined: STOP, redo branch B"], ["3", "servo 7 bus-connector V+  to  its own 12 V 3 A supply's + (cable end)", "BEEP only through the separate 12 V cable, not via the bus"], ["4", "GND of the two supplies (servo 7 GND to arm GND)", "BEEP (the common ground is intended)"], ["5", "signal pin end to end: bus board S to servo 7 S", "BEEP"], ["6", "Only then plug the arm supply, ping IDs 1 to 6; then plug the 12 V 3 A and ping ID 7", "all answer; servo 7 alone off the arm supply: it must NOT answer"]]
+    y = table(d, 30, y+10, ["#", "Check (before and while powering)", "Expected"], rows, [60, 800, 680], fs=22)+8
+    draft_bar(d); save(pg, "6_5b", "SAFETY: isolate servo 7's V+", "Branch to servo 7 = signal + GND only; meter check before any power.")
 
 
 def stop_page():
@@ -270,10 +294,10 @@ def run(steps):
     C_WDX = R.C["WHEEL_DX"]
     cover(); RP.depends(); stiffness(); RP.bom("0_3", "0.3", "Buy (est. USD)", [[r[0], r[1], r[2], r[4]] for r in W.BUY], ["Item", "Qty", "Spec", "Est $"], [640, 150, 640, 110], per_page=6)
     RP.bom("0_4", "0.4", "Make", [[a, b, c, e] for a, b, c, e in W.MAKE], ["Item", "Qty", "Spec", "How"], [560, 100, 600, 290], per_page=9)
-    RP.tools(); RP.inserts(); bench(); bench2(); cost(); RP.lumber(); RP.lumber_cut(); plate_drawing(); servo_note(); wrap = belt_page(); lane(); wiring(); supply_page(); stop_page(); power_pages(); appendix_b()
+    RP.tools(); RP.inserts(); bench(); bench2(); cost(); RP.lumber(); RP.lumber_cut(); plate_drawing(); servo_note(); wrap = belt_page(); lane(); wiring(); supply_page(); isolation_page(); stop_page(); power_pages(); appendix_b()
     if steps: RP.step_pages()
     ORDER = ["cover", "0_1", "0_2", "0_3a", "0_3b", "0_3c", "0_3d", "0_4", "0_5", "0_6", "0_7", "0_7b", "0_8", "1_1", "1_1b", "step_1_2", "step_1_3", "step_1_4", "step_1_5", "step_1_6", "step_2_1", "step_2_2", "step_2_3", "3_1", "step_3_2",
-             "step_4_1", "step_4_2", "step_4_3", "5_0", "step_5_1", "step_5_2", "step_5_3", "5_4", "5_5", "step_6_1", "step_6_2", "6_2a", "step_6_3", "6_4", "6_5", "7_1", "7_2", "7_3", "stop", "B_1", "B_2"]
+             "step_4_1", "step_4_2", "step_4_3", "5_0", "step_5_1", "step_5_2", "step_5_3", "5_4", "5_5", "step_6_1", "step_6_2", "6_2a", "step_6_3", "6_4", "6_5", "6_5b", "7_1", "7_2", "7_3", "stop", "B_1", "B_2"]
     have = {p["id"]: p for p in pages}
     if steps:
         missing = [i for i in ORDER if i not in have]; extra = [i for i in have if i not in ORDER]; assert not missing and not extra, (missing, extra)

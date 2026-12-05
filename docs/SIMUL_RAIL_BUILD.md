@@ -74,7 +74,7 @@ The arm's 12 V 5 A supply carries the arm (typical 3.1 A, far pose 3.4 A) plus t
 | Rubber bumpers 10 mm + M5 x 30 bolts (hard stops) | 4 + 4 | both beams, both ends: the plate edge hits them (homing stops here) | any | 6 |
 | MINI drag chain, 10 x 10 mm inner, openable, bend radius 18 mm, 1 m | 3 | 2.4 m used, standing on its side in the gap; availability and the R18 / 10 x 10 size NOT checked (the 15 x 30 chain of the first draft does not fit under the plate) | NOT sourced | 20 |
 | Servo bus cable (3-pin Feetech), 3.5 m, + 18 AWG 2-core for 12 V, 3.5 m | 1 + 1 | arm bus extension through the chain; separate fat 12 V pair (voltage drop) | hardware / online | 15 |
-| 12 V 3 A DC supply (5.5 x 2.1 mm plug) for the rail servo only + 3-way servo-bus splitter (connector family: check) | 1 + 1 | own supply for servo 7: arm supply stays for the arm, no 12 V drop through the chain, common ground via the bus (page 6.5) | hardware / online | 10 |
+| 12 V 3 A DC supply (5.5 x 2.1 mm plug) for the rail servo only + 3-way servo-bus splitter (connector family: check) + pin extractor / heat-shrink | 1 + 1 | own supply for servo 7. WARNING: a stock splitter passes V+ straight through and would tie the two 12 V supplies together: servo 7's branch must be SIGNAL + GND ONLY (remove its V+ pin, or use a power-injection board) and be meter-checked before power (page 6.5b) | hardware / online | 10 |
 | M4 x 16 bolts + nylon-lock nuts + washers (idler brackets, cradle) | 10 | M4 assortment; the cradle uses M3 x 12 x 4 | any | 4 |
 | Deck screws #8 x 2-1/2 in, countersunk | 250 | planks to cross rails: 14 x 8 x 2 = 224, plus spares | hardware store | (deck) |
 | Plastic or brass shims 0.5 mm and 0.1 mm; zip ties, spiral cable wrap | 1 set | under brackets (flatness); strain relief | any | 8 |
@@ -407,6 +407,12 @@ Parts: 1 x mini chain 10 x 10, R18; 1 x zip ties, spiral wrap.
 ### 6.5: 12 V supply headroom
 
 ![6.5](../hardware/simul_rail/manual/pages/6_5.png)
+
+### 6.5b: SAFETY, isolate servo 7's V+
+
+A stock 3-way bus splitter passes V+ straight through and would tie the arm's 12 V to the rail servo's own 12 V. Servo 7's branch must carry signal + GND only: build it without the V+ pin, or pull that pin, or use a power-injection board with the V+ jumper cut. **Meter check BEFORE either supply is plugged in:** servo 7's bus V+ must have NO continuity to the arm's V+ (and GND must be common). Wire colours are not trusted: identify the pins with the meter.
+
+![6.5b](../hardware/simul_rail/manual/pages/6_5b.png)
 
 ## Bag 7: power-on, homing, tests
 

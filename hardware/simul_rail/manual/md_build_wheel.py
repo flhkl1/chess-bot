@@ -64,7 +64,7 @@ for sid, m in meta.items():
     for n in m["notes"]: w("- " + n)
     w("")
     if sid == "5.3": w("### 5.4: Belt route and wrap", "", f"![5.4]({IMG}/5_4.png)", "", "### 5.5: Tension the belt", "", f"![5.5]({IMG}/5_5.png)", "")
-    if sid == "6.3": w("### 6.4: Wiring on the arm's servo bus", "", f"![6.4]({IMG}/6_4.png)", "", "### 6.5: 12 V supply headroom", "", f"![6.5]({IMG}/6_5.png)", "")
+    if sid == "6.3": w("### 6.4: Wiring on the arm's servo bus", "", f"![6.4]({IMG}/6_4.png)", "", "### 6.5: 12 V supply headroom", "", f"![6.5]({IMG}/6_5.png)", "", "### 6.5b: SAFETY, isolate servo 7's V+", "", "A stock 3-way bus splitter passes V+ straight through and would tie the arm's 12 V to the rail servo's own 12 V. Servo 7's branch must carry signal + GND only: build it without the V+ pin, or pull that pin, or use a power-injection board with the V+ jumper cut. **Meter check BEFORE either supply is plugged in:** servo 7's bus V+ must have NO continuity to the arm's V+ (and GND must be common). Wire colours are not trusted: identify the pins with the meter.", "", f"![6.5b]({IMG}/6_5b.png)", "")
 w("## Bag 7: power-on, homing, tests", "")
 for pid in ("7_1", "7_2", "7_3", "stop"): w(f"### {pid.replace('_', '.')}: {ptitle[pid]}", "", f"![{pid}]({IMG}/{pimg[pid]})", "")
 w("## Appendix B: option B (MGN15H rails), kept as the fallback", "", f"![B]({IMG}/B_1.png)", "", f"![B parts]({IMG}/B_2.png)", "",

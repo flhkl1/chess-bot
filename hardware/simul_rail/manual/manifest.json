@@ -493,6 +493,13 @@
    "parts": []
   },
   {
+   "id": "6_5b",
+   "image": "6_5b.png",
+   "title": "SAFETY: isolate servo 7's V+",
+   "caption": "Branch to servo 7 = signal + GND only; meter check before any power.",
+   "parts": []
+  },
+  {
    "id": "7_1",
    "image": "7_1.png",
    "title": "Servo ID and first move",
