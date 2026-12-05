@@ -62,16 +62,23 @@ commit = os.popen(f"git -C {ROOT} rev-parse --short HEAD 2>/dev/null").read().st
 for sq in SQS:
     w, L, bd = make()
     n = len(L.extra_statics)
-    loop_g = mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - 2}"); brk_g = mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - 1}")
+    nm = 7 if os.environ.get("MAST") == "1" else 0          # the mast adds 7 boxes AFTER the chain's 2 (rail_bwood.build)
+    loop_g = mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - nm - 2}"); brk_g = mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - nm - 1}")
+    mast_gs = [mujoco.mj_name2id(w.m, mujoco.mjtObj.mjOBJ_GEOM, f"xs{n - nm + i}") for i in range(nm)]
     b = chess.Board(None); b.set_piece_at(chess.parse_square(sq), chess.Piece(chess.PAWN, chess.WHITE))
     w.setup(b); w.reset_arms(); w.set_rail(0, DX)
     mo = Skills(w, 0, log=None); mo.station_dx = DX; mo.clear_search = True
     name = next(nm for nm, v in w.where.items() if v == ("sq", sq))
     arm_geoms = [int(g) for g in mo.cl.arm_g.tolist()]
-    track = dict(loop=1e9, brk=1e9, loop_who=None, brk_who=None)
+    track = dict(loop=1e9, brk=1e9, loop_who=None, brk_who=None, mast=1e9, mast_who=None, mast_box=None)
     fromto = np.zeros(6)
 
     def hook(srv, _t=track):
+        for gid in mast_gs:                                   # arm geoms vs the 7 mast boxes (post, crossbar, 4 cameras, bracket)
+            for g in arm_geoms:
+                d_ = mujoco.mj_geomDistance(w.m, w.d, g, gid, 0.2, fromto)
+                if d_ < _t["mast"]:
+                    _t["mast"] = d_; _t["mast_who"] = w.m.geom(g).name or w.m.body(w.m.geom_bodyid[g]).name; _t["mast_box"] = ["post", "crossbar", "cam1", "cam2", "cam3", "cam4", "bracket"][mast_gs.index(gid)]
         for key, gid in (("loop", loop_g), ("brk", brk_g)):
             dmin, who = 1e9, None
             for g in arm_geoms:
@@ -88,5 +95,6 @@ for sq in SQS:
     print("CC", json.dumps(dict(commit=commit, board=bi, dx_mm=DXM, dy_mm=DYM, chain_loop_mm=os.environ.get("CHAIN_LOOP_MM"), wrist=os.environ.get("WRIST_HOUSING") == "1", floor=os.environ.get("LIFT_FLOOR_DEG", "-55"), servo=os.environ.get("IK_SERVO", "default"), sq=sq, reach_mm=reach,
                           out=out, back=back, passed=bool(out["ok"] and back and back["ok"]),
                           min_clear_loop_mm=(None if track["loop"] > 1e8 else round(track["loop"] * 1000, 1)), loop_arm_geom=track["loop_who"],
-                          min_clear_bracket_mm=(None if track["brk"] > 1e8 else round(track["brk"] * 1000, 1)), bracket_arm_geom=track["brk_who"])), flush=True)
+                          min_clear_bracket_mm=(None if track["brk"] > 1e8 else round(track["brk"] * 1000, 1)), bracket_arm_geom=track["brk_who"],
+                          mast=os.environ.get("MAST") == "1", min_clear_mast_mm=(None if track["mast"] > 1e8 else round(track["mast"] * 1000, 1)), mast_arm_geom=track["mast_who"], mast_box=track["mast_box"])), flush=True)
     del w, mo; gc.collect()

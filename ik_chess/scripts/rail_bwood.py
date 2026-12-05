@@ -83,6 +83,17 @@ def build(J, bi, raise_mm=None, graveyard=False, arm="ext:140,150"):
         loop_len = float(os.environ.get("CHAIN_LOOP_LEN_MM", "100")) * mm      # how far ahead of the plate edge the loop reaches (bend 2 x R28 + chain thickness, generous)
         ex.append(("box", xf + loop_len / 2, yc, 0.0, loop_len / 2, 12.0 * mm, h))                       # chain loop
         ex.append(("box", xf, yc, float(J["carriage"]["base_height_above_table_mm"]) * mm, 10.0 * mm, 15.0 * mm, 16.0 * mm))      # plate-front bracket, 16 mm above the plate top
+    if os.environ.get("MAST") == "1":
+        # camera mast riding the carriage (docs/SIMUL_RAIL_OPTION_C.md, PR #463 f37a3a32; plate coordinates, origin = plate centre, +x forward, z above the deck): post 25 x 25 at x = -190, y = 0, z 62..700; crossbar x -315..-65, y +-10, z 700..720;
+        # cameras 30 x 30 x 25 at x = -265 and -115, y = +-30, z about 700; bracket behind the plate edge x -215..-150, y +-40 (taken as plate thickness, z 52..64). 7 boxes, appended LAST (chain_check.py reads them as the last 7).
+        dxm2 = float(os.environ.get("CHAIN_DX_MM", str(STATION_DX_MM))) * mm
+        xc = sx + dxm2 - 48.0 * mm                       # plate centre
+        ex.append(("box", xc - 190.0 * mm, seam, 62.0 * mm, 12.5 * mm, 12.5 * mm, 638.0 * mm))                  # post
+        ex.append(("box", xc - 190.0 * mm, seam, 700.0 * mm, 125.0 * mm, 10.0 * mm, 20.0 * mm))                 # crossbar
+        for cxm in (-265.0, -115.0):
+            for cym in (30.0, -30.0):
+                ex.append(("box", xc + cxm * mm, seam + cym * mm, 687.5 * mm, 15.0 * mm, 15.0 * mm, 25.0 * mm))   # cameras
+        ex.append(("box", xc - 182.5 * mm, seam, 52.0 * mm, 32.5 * mm, 40.0 * mm, 12.0 * mm))                   # bracket
     return L.with_(extra_statics=tuple(ex)), bd
 
 
