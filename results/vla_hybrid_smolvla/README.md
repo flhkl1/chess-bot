@@ -93,7 +93,7 @@ The king toppled in 31 of the 100 moves, and 29 timed out.
 
 ## Fix written, not yet evaluated
 
-The fix is in `chess/sim/eval_hybrid.py` of our local sim fork:
+The fix is in [`src/policy/smolvla_hybrid/overlay/chess/sim/eval_hybrid.py`](../../src/policy/smolvla_hybrid/overlay/chess/sim/eval_hybrid.py):
 
 - **`--handoff command`** (now the default):
   - IK resumes from the last *commanded* pose, so the squeeze never lapses.
@@ -113,10 +113,6 @@ The fix is in `chess/sim/eval_hybrid.py` of our local sim fork:
 
 ## Where things are
 
-- **Code:** a local fork of Kripner/vla-chess, not in this repo:
-  - `chess/sim/hybrid.py`: the A–E driver;
-  - `chess/sim/collect_skills.py`: demonstration collection;
-  - `chess/sim/eval_hybrid.py`: evaluation;
-  - `colab/vla_chess_hybrid.ipynb`: the Colab notebook.
+- **Code:** [`src/policy/smolvla_hybrid/`](../../src/policy/smolvla_hybrid/README.md). It is an overlay on Kripner/vla-chess plus a setup script, the Colab notebook and the run scripts.
 - **Data, checkpoints and per-trial logs:** on the Colab account's Google Drive (`vla-chess-results/`), not committed (1.1 GB of demonstrations).
 - **Videos:** expert vs VLA side by side, one VLA success (trial 28, e2→f5) and one failure (trial 0, e4→a5). Kept locally, not committed.
