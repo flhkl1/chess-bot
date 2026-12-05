@@ -24,8 +24,8 @@ a refusal raises LoopAbort and the caller falls back to its open-loop grasp. Mov
 (approach_mm in the jaw frame) so the gear play always sits on the same flank (the simulation's anti-backlash, here in Cartesian
 form because the runner plans Cartesian jogs, not joint targets).
 
-Agents never run this against the real arm. A person at the robot runs run_real.py through its stages (dry, check, then pick with
---execute --i-am-at-the-robot), as the team's other real-arm tools do.
+Never run this against the real arm without a person at the robot (power switch in reach). run_real.py goes through its stages
+(dry, check, then pick with --execute --i-am-at-the-robot), as the team's other real-arm tools do.
 """
 import json
 import os

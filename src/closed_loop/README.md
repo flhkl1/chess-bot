@@ -20,10 +20,15 @@ runner without conflicts.
 
 ## Weights
 
-Two files, not in git (checksums in `weights/*/SHA256SUMS.txt`):
+Two files, not in git (checksums in `weights/*/SHA256SUMS.txt`), each in the pre-release of the same name:
+
+```
+gh release download board-corners-v1 -R flhkl1/chess-bot -D weights/board-corners-v1/
+gh release download piecepose-v1 -R flhkl1/chess-bot -D weights/piecepose-v1/
+```
 
 - `weights/board-corners-v1/board_corners_v1.pt` (24 MB), the board-corner model;
-- `weights/piecepose-v1/pose_v1_mix.pt` (20 MB), from the `piecepose-v1` release.
+- `weights/piecepose-v1/pose_v1_mix.pt` (20 MB), PiecePose.
 
 Both run on a CPU: about 0.1 s per board pose and 0.25 s per piece read on a laptop i5, same results as on a GPU.
 `--device auto` (the default) picks CUDA only when torch sees one.
@@ -61,7 +66,7 @@ keeps clear of the pieces in it.
 On the twin with a wrist frame recorded on 12-03 while the real arm hovered over e4, vision and forward kinematics
 were 1.3 mm apart sideways (39 corners, 1.2 px rms). That is one frame against a planned pose, not a measurement.
 
-**3. `pick`: live, one piece.** A person at the robot, hand on the power switch.
+**3. `pick`: live, one piece.** Someone must be at the robot with a hand on the power switch, whoever types the command.
 
 ```
 python src/closed_loop/run_real.py pick --config calib/ik_real_long.json --execute --i-am-at-the-robot \

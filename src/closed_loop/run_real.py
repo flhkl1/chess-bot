@@ -21,7 +21,8 @@
       piece stands, then the runner parks the arm. Any loop refusal (real_world.LoopAbort) stops the loop where the arm is and the
       runner parks it.
 
-Agents never run `check` or `pick`; they are for a person at the robot with the power switch in reach.
+`check` with the arm and `pick` need a person at the robot with the power switch in reach, whoever types the command:
+--i-am-at-the-robot says that someone is there.
 """
 import argparse
 import json
