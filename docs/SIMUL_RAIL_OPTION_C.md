@@ -10,8 +10,8 @@ DRAFT, ESTIMATES (Palmgren, Hertz, beam bending, pinhole optics; nothing tested)
 |---|---|---|
 | Roll stiffness K (compressed side only, target 7,500 N.m/rad) | **50,000 N.m/rad with 2 top rollers per rail on 3/16 in angle (6.7x target); 100,000 with 4** | 1,350 / 4,500 / 9,000 at k = 0.03 / 0.1 / 0.2 N/um; needs k of 0.17 N/um: conditional on a bench test |
 | Per roller | about 7 N/um (3 N/um with 1/8 in angle) | 0.2 to 0.6 N/um assumed |
-| Mechanism cost (no cameras) | **about $275 (power on the rails) or about $410 (chain + rated cables)** | about $400 |
-| With 4 board cameras, mast, computer | **about $550 (rails power, Wi-Fi) or $685 (chain)** | about $675 + a larger chain for Ethernet |
+| Mechanism cost incl. power and cable (no cameras) | **about $325 (flex-rated 24 V pair in a cheap chain, recommended) or about $300 (brush pickups on the rails, cheapest, risky)** | about $400 |
+| With 4 board cameras, mast, computer | **about $600 (flex pair in a chain) or $575 (brushes)** | about $675 + a larger chain for Ethernet |
 | Deck | + $110 | + $110 |
 
 ## Mechanism
@@ -48,17 +48,20 @@ Same STS3215 + 60T pulley + belt (A's pages 5.x). Holding under the arm's reacti
 - **Envelope for the #345 scene (plate coordinates, mm):** post 25 x 25 at x = -190, y = 0, z from 62 to 700; crossbar x -315 to -65, y +-10, z 700 to 720; cameras 30 x 30 x 25 at x = -265 and -115, y = +-25 to +-35, z about 700; bracket behind the plate edge, x -150 to -215, y +-40. The arm's pan range is -115 to +120 degrees about +x, so its sweeps never go behind about 120 degrees; the crossbar's front end (x = -65, 113 mm behind the pan axis) is 64 mm from the 120 degree ray in plan and 450+ mm above the arm base: for the reach agent to check against the arm's real links and the wrist camera. Home stops move 50 mm outward (the bracket overhangs the plate by 65 mm).
 - **Stiffness:** tube L 0.64 m, tip 0.4 kg (4 cameras, bar, mounts): **first natural frequency 37 Hz** (24 Hz at z = 900), tip deflection **0.013 mm per 1 m/s2** of carriage acceleration (0.012 px at 1 m), decay 0.85 s at 0.5 percent damping: wait about 2 s after a move, stills only. Extra weight 14 N at x = -190: pitch moment 2.7 N.m about the plate centre; acceleration moment 0.5 N.m at 1 m/s2 (the arm swing is 15 N.m): negligible for roll. The carriage roll under the arm (15 N.m at 50,000 N.m/rad = 0.3 mrad) tilts the cameras 0.3 mrad (0.3 mm at 1 m): calibrate with the arm parked.
 - **Cameras:** 4 x fixed-focus 1080p USB UVC modules with a 90 to 100 degree lens, about $25 to $35 each (OV2710 or IMX323 class; prices NOT checked). **Rolling shutter is enough: stills of a static scene, the platform and the arm parked.** Global shutter (about $60+ each, e.g. 1.6 MP mono) only if you want ChArUco localization while it moves. Fixed focus set to about 1 m; stereo calibrate per pair after mounting.
-- **USB and compute:** 4 board cameras in MJPEG 1080p15 are about 80 Mbit/s plus the wrist camera: one powered USB 3 hub on a USB 3 port of a Raspberry Pi 5 (or an Intel N100 mini PC) is enough for on-demand capture; no streaming. The Pi on the carriage also runs the arm's servo bus and the rail servo (A's driver), so the cables crossing to the carriage are power, plus data if you do not use Wi-Fi.
-- **Power on the carriage:** 12 V in, a 5 V 5 A buck for the Pi, hub and cameras (about 12 W, 1.1 A at 12 V), the arm and rail servo from 12 V as now. A second 12 V 5 A supply (about $15) for the rail servo + electronics (1.3 A typical, 2.8 A at the rail's torque limit); the arm keeps its 12 V 5 A (63 to 69 percent).
+- **USB and compute:** 4 board cameras in MJPEG 1080p15 are about 80 Mbit/s plus the wrist camera: one powered USB 3 hub on a USB 3 port of a Raspberry Pi 5 (or an Intel N100 mini PC) is enough for on-demand capture; no streaming. The Pi on the carriage also runs the arm's servo bus and the rail servo (A's driver), so only power crosses (24 V); data goes over Wi-Fi and is non-real-time (stills, commands, telemetry).
+- **Power on the carriage:** one 24 V feed crosses (see Cables), a 24 to 12 V 10 A buck feeds the arm's bus board and servo 7 (arm 3.1 to 3.4 A typical, 5.5 A peak, rail servo 0.2 to 1.7 A), a 24 to 5 V 5 A buck feeds the Pi, hub and cameras (about 12 W, 0.5 A at 24 V). Total worst case about 8.3 A at 12 V = 4.6 A at 24 V.
 
-## Cables (cheapest robust; all of them cross to a carriage that moves about 4.5e4 times)
+## Cables and power (everything crosses to a carriage that moves about 4.5e4 times)
 
-| option | crosses | cost | verdict |
+With the computer on the carriage the arm's servo bus, the rail servo and the cameras are all LOCAL (USB / serial on the carriage): **Wi-Fi only carries non-real-time traffic** (capture commands, stills of about 1 MB, trajectories and telemetry); a dropout makes the Pi hold or stop the arm (watchdog) and cannot disturb a servo loop. The e-stop is hardwired: a relay in the power feed plus a button at the rail.
+
+**What must cross: power for everything.** Arm 3.1 to 3.4 A typical (5.5 A peak) + rail servo and electronics 1.3 to 2.8 A at 12 V = up to 8.3 A at 12 V. At 12 V that does not fit a thin cable (0.5 mm2: 2.5 V of drop over 4 m); **feed 24 V** (4.6 A at the worst case) and step down ON the carriage: 24 to 12 V 10 A buck for the arm bus board and servo 7, 24 to 5 V 5 A for the Pi, hub and cameras. A 2 x 0.5 mm2 drag-rated pair (OD about 3.5 mm, dynamic radius 7.5 x OD = 26 mm: fits R28) drops 1.4 V of 24 V (6 percent) at 4.6 A: fine for the buck input. The 12 V 5 A arm supply and the 12 V 3 A rail supply of the A manual are replaced by one 24 V 10 A supply (about $25).
+
+| option | crosses | extra cost | verdict |
 |---|---|---|---|
-| **R1: power on the steel rails** (guide = +12 V, support = GND, spring brass brush pickups, 12 V is not a shock hazard; fuse the supply) + Wi-Fi 5 GHz Pi to host | nothing flexes | about $20 | cheapest, no flex life; contact resistance on the rails and wireless jitter are the risks: the arm bus runs on the Pi (watchdog), the host sends targets; hardware e-stop cuts the servo supply. TRY FIRST. |
-| R2: chain + rated cables, power only | 2 x 0.5 mm2 drag-rated pair (OD 3.5 mm) in the R28 igus chain of A | about $120 | fits R28; 0.5 mm2 drops 0.8 V over 4 m at 2.8 A: use 24 V with a 24 to 12 V and 5 V buck on the carriage |
-| R3: chain + Ethernet + power | CAT6 drag-rated (OD 6 mm: dynamic radius 45 mm) + the pair | about $155 + a larger chain | needs R48: a 15 x 30 chain, 24 mm tall under the plate and about 120 mm tall ahead of it: no |
-| (A as built: chain + 3 rated cables, no computer on the carriage) | bus, USB, 12 V | about $120 | can't carry 4 more cameras |
+| **R2b (recommended): 2 x 0.5 mm2 flex-rated 24 V pair (about $20 for 4 m: Lapp OLFLEX FD / igus chainflex class, NOT checked) in a cheap generic 10 x 15 R28 printer chain (about $10 to 15 per m, 2.4 m: about $30, outer size NOT checked) + Wi-Fi 5 GHz for data** | one flexing pair, rated for 1 million cycles | about $50 (cable + chain) | no sliding contact: no rust, no brush wear, no dropout from contact resistance; the generic chain's cycle life is unknown: spare chain and a re-inspection every 100 games; the igus 09.10.028.0 (about $90) is the safe upgrade |
+| **R1 (cheapest, risky): 24 V on the steel rails** (guide +, support GND, spring brass or copper-graphite brushes, fuse; 24 V is below the shock limit) + Wi-Fi | nothing flexes | about $20 | RISKS: steel angle rusts and mill scale insulates (needs a bright, waxed or copper-taped contact strip); contact resistance 10 to 100 mohm varies (0.05 to 0.5 V at 4.6 A), dips reset the Pi and brown out servos unless the carriage has a bulk capacitor or ride-through UPS; brush wear over 230 km of rubbing in 40 days; every rail splice and bearing hop can break contact; the two rails are 120 mm apart under the arm (a dropped tool shorts them: fuse). Try only as a bench experiment first. |
+| R3: chain + Ethernet + power | CAT6 drag-rated (OD 6 mm: dynamic radius 45 mm) + the pair | about $105 + a larger chain | needs R48: a 15 x 30 chain, about 24 mm tall under the plate and about 120 mm tall ahead of it: no, Wi-Fi is enough |
 
 ## Cost (C, ESTIMATES in USD, none checked)
 
@@ -71,20 +74,21 @@ Same STS3215 + 60T pulley + belt (A's pages 5.x). Holding under the arm's reacti
 | plywood 3/4 in plate + steel brackets | 45 |
 | STS3215 + 60T pulley + 2 idlers + belt + clamps + anchor bars + hard stops (as A) | 63 |
 | rail shims, wax, misc | 25 |
-| 12 V 5 A supply + 12 V 3 A (arm keeps its own) | 15 |
-| power pickups (R1) | 20 |
-| **C mechanism (rails power)** | **about 275** (chain + rated cables R2: about 375) |
+| 24 V 10 A supply (replaces the 12 V 5 A arm supply and the 12 V 3 A rail supply) + 24 to 12 V 10 A buck | 40 |
+| **R2b: flex-rated 24 V pair + generic chain** | 50 |
+| (R1 brush pickups instead: 20) | |
+| **C mechanism incl. power and cable (R2b)** | **about 325** (R1 brushes: about 295) |
 | 4 stereo cameras at about 30 | 120 |
 | mast (tube, crossbar, mounts, bracket) | 40 |
 | Raspberry Pi 5 4 GB, SD, cooler, 5 V buck 5 A, powered USB hub | 116 |
-| **C total with cameras and computer (R1)** | **about 550** |
-| A total with the same cameras and computer | about 675 |
+| **C total with cameras and computer (R2b)** | **about 600** (R1: about 570) |
+| A total with the same cameras and computer | about 675 + the 24 V changes |
 
 ## Alternatives checked for "stable when parked, roughly positioned" (cheaper than C?)
 
 | idea | about | verdict |
 |---|---|---|
-| **C-prime: steel V-groove sliding-gate wheels (4 in) on the angle edge** instead of 608s | $100 for 8 | fewer parts, bronze-bushed bores have 0.2 to 0.5 mm play and unknown stiffness; test one wheel pair on a scrap angle first |
+| **C-prime: steel V-groove sliding-gate wheels (3 to 4 in, 1/2 in bore) on the flange edge** instead of the top and side 608s (V-groove gives the guidance: 2 wheels per rail instead of 4 top + 2 side; hold-down as C) | 4 wheels at $12 bushed or $20 ball-bearing = $48 to 80 (C's 16 top/side 608s + axles: about $35) | **stiffness per wheel about 6 N/um bushed (series: bushing 10, V contact 100, 1/2 in axle 30, bracket 40) and 9 with ball bearings: K = 2 wheels x 6 x L^2 = 43,000 N.m/rad, about the same as C** (estimate). **Play is the problem:** a bushing runs 0.2 to 0.5 mm of radial clearance = 0.8 to 2 mm of free tip motion (c / 2 L x 0.5 m): over the 1 mm budget; ball-bearing gate wheels 0.05 mm = 0.2 mm. Costs $15 to $45 MORE than C: not worth it unless ball-bearing wheels measure tight; test one pair on a scrap angle |
 | barn-door flat-track kit (steel flat bar + hanger wheels), 6.6 ft | $50 to 60 per kit, 2 needed | wheels are on top of a flat bar with an anti-jump block only: no hold-down, loose |
 | ball-bearing drawer slides | $15 per pair | the stroke is 0.6 m, not 2.3 m; stacking slides adds play; no |
 | strut channel (Unistrut) as the guide | $35 per 10 ft | the in-turned lip is the hold-down; C's inverted angle is simpler to roll on |
