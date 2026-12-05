@@ -22,8 +22,9 @@
 | `colab/vla_chess_hybrid.ipynb` | Step by step: data on a CPU runtime, then training and evaluation on an L4. |
 | `colab/run1_train_eval.sh` | Run 1 unattended: setup, IK baselines, 8k training steps, evaluations. Resumes from Drive. |
 | `colab/run2_train.sh`, `colab/run2_eval_noise.sh` | Run 2: 16k more steps, then evaluations at sampling noise 1, 0.5 and 0. |
-| `tools/vla_video.py` | Expert vs VLA side-by-side video of one success and one failure. |
-| `tools/cam_probe.py` | Wrist-camera probe: can one hover image locate the king? |
+| `colab/handoff_eval/` | The 2026-12-05 evaluation of the hand-off fix and the expert close on a T4. `fix_eval.sh` runs five 100-move evaluations, two at a time, `compare.py` tabulates the failures, and `watch_fix.py` shuts the runtime down afterwards. |
+| `scripts/vla_video.py` | Expert vs VLA side-by-side video of one success and one failure. |
+| `scripts/cam_probe.py` | Wrist-camera probe: can one hover image locate the king? |
 
 ## Quick start
 
@@ -52,9 +53,9 @@ Set `HF_LEROBOT_HOME` to a data folder and run everything from the checkout.
    python -m chess.train.finetune_real skills_ext_s0 skills_ext_s1 skills_ext_s2 skills_ext_s3 --pretrained lerobot/smolvla_base --no-use-overhead --control-hz 15 --batch 32 --steps 8000 --lr 1e-4 --warmup 500 --rollout-every 0 --final-rollout-k 0 --no-wandb --val-first 6 --save-every 2000 --out out/skills_ext
    ```
 3. **Run 2:** the same command with `--pretrained <run-1 checkpoint>/pretrained_model --steps 16000` (see `colab/run2_train.sh`).
-4. **Evaluate:**
+4. **Evaluate** (the first line is the best setting so far):
    ```bash
-   python -m chess.sim.eval_hybrid --ckpt out/skills_ext2 --data skills_ext_s0 --schedule schedules/hard_v1.json --k 100 --noise-mm 5 --noise-scale 0 --out evals/smolvla_n5
+   python -m chess.sim.eval_hybrid --ckpt out/skills_ext2 --data skills_ext_s0 --schedule schedules/hard_v1.json --k 100 --noise-mm 5 --noise-scale 0 --scripted-close --out evals/smolvla_n5
    python -m chess.sim.eval_hybrid --ik [--blind] --schedule schedules/hard_v1.json --k 100 --noise-mm 5 --out evals/ik_n5
    ```
 
@@ -63,16 +64,20 @@ Set `HF_LEROBOT_HOME` to a data folder and run everything from the checkout.
 - `--noise-mm`: radius of the aim error at the IK hover (5 and 15 mm in our tables).
 - `--noise-scale`: SmolVLA's sampling noise. Use **0** (deterministic); the default 1 jitters and topples the king.
 - `--ik`: the scripted oracle, aimed at the true king position. `--ik --blind`: grasps at the aimed hover without correction.
-- `--handoff command|measured`: the hand-off fix (commit after the first one on this branch).
-  - With `command`, the default, IK continues from the last *commanded* pose, so the grip never loosens when IK takes over from the VLA.
-  - `measured` reproduces runs 1 and 2, where the squeeze dropped to zero at each hand-off.
-  - **Not evaluated yet.**
-- `--scripted-close`: the VLA positions the jaw, then the expert's close-on-stall grips.
+- `--handoff command|measured`: where IK starts when it takes over from the VLA.
+  - `command`, the default, continues from the last *commanded* pose. `measured` restarts from the measured pose, as in runs 1 and 2.
+  - **It makes no difference** (33% vs 35% at 5 mm on a T4). The policy's own grip command already has no squeeze.
+- `--scripted-close`: the VLA positions the jaw, then the expert closes until the jaw stops on the king and adds a fixed preload.
+  - **The best setting so far:** 46% at 5 mm and 31% at 15 mm (run 2, `--noise-scale 0`, T4).
 
 ## On Colab
 
 1. Copy this folder to `MyDrive/vla-chess-results/smolvla_hybrid`.
 2. Mount Drive and run the notebook, or `bash .../colab/run1_train_eval.sh`.
+3. For `colab/handoff_eval/`, copy this folder to `/content/smolvla_hybrid` and `handoff_eval/` to `/content/fix`. Then run `nohup bash /content/fix/fix_eval.sh > /content/fix.out 2>&1 &` in the terminal and `exec(open('/content/fix/watch_fix.py').read())` in a notebook cell.
+   - It needs the run-2 checkpoint and the demonstration shards on Drive.
+   - It takes about 1 h 45 min on a T4.
+   - Run at most two evaluations at a time on a T4. Each one takes about 2.2 GB of RAM, and five at once crashed the runtime.
 
 Results, logs and checkpoints are written to `MyDrive/vla-chess-results`.
 
