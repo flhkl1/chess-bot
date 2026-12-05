@@ -111,12 +111,26 @@ def run(sess, inv_path, max_pieces=None, survey=False, only=None):
         pass
     if survey:
         ids = [k for k in (only or inv) if not inv[k].get("done")]
+        if only is None:                    # one sweep around the base (left group to right group), not back and forth
+            ids.sort(key=lambda k: -np.arctan2(inv[k]["xy_mm"][1], inv[k]["xy_mm"][0]))
         for k in ids:
             e = inv[k]
             typ = {"p": "pawn", "n": "knight", "b": "bishop", "r": "rook", "q": "queen", "k": "king"}[e["letter"].lower()]
             xy = np.asarray(e["xy_mm"], float) / 1000.0
-            sess.hover_piece(board_of(inv), f"survey_{k}", xy, typ, height=sess.cfg.wrist_look_height_m, plane_z=sess.table_z(xy), max_looks=1)
-            sess.event("survey", piece=k, letter=e["letter"], xy_mm=e["xy_mm"])
+            # the piece's own colour against the table (locate_piece's square-based background is for the board); 2026-12-04: the refined
+            # position is kept, so the picks start from it (a look that moved more than 20 mm is not trusted: a neighbour may have caught it)
+            new, info = sess.hover_piece(board_of(inv), f"survey_{k}", xy, typ, height=sess.cfg.wrist_look_height_m, plane_z=sess.table_z(xy),
+                                         max_looks=2, colour="white" if e["letter"].isupper() else "black")
+            moved = float(np.linalg.norm(np.asarray(new, float) - xy)) * 1000.0
+            looks = info.get("looks", [])
+            if looks and looks[0].get("accepted") and moved < 20.0:
+                e.setdefault("xy0_mm", e["xy_mm"])
+                e["xy_mm"] = [round(float(v) * 1000.0, 1) for v in np.asarray(new, float)[:2]]
+            e["survey"] = {"moved_mm": round(moved, 1), "looks": len(looks), "accepted": bool(looks and looks[-1].get("accepted")),
+                           "why": next((lk.get("why") for lk in looks if lk.get("why")), None)}
+            save(inv_path, inv)
+            sess.out(f"  survey {k} ({e['letter']}): {e['survey']}")
+            sess.event("survey", piece=k, letter=e["letter"], xy_mm=e["xy_mm"], **e["survey"])
         sess.go_home(board_of(inv))
         return inv
     if not sess.at_home():                  # a run that stopped at a grasp: let go of whatever the jaw holds before the trip home
