@@ -125,3 +125,4 @@ ik_chess/real/tests/test_long_calib_convert.py   # 15
 ik_chess/real/tests/test_units_long.py   # 2
 tests/test_read_long.py   # 1
 ik_chess/real/tests/test_gripper_offset.py   # 2
+ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
