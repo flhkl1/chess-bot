@@ -2688,10 +2688,13 @@ def _press(self, xy, who):
             # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
             # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
             cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
-            # #467: the column down to where the press STOPS (80 % of the button travel; the fingertip is still protrude - 0.8 travel = 5.2 mm above the clock top there) against the clock BODY as well: a
-            # heading whose jaw body hooks the clock was never rejected (long arm, e7e5, heading 150: the jaw 2-12 mm inside the clock until the tracking guard aborted). No exemption is needed: the buttons are not collision geoms.
+            # #467: the column down to where the press STOPS (80 % of the button travel; there the fingertip is protrude - 0.8 travel = 5.2 mm above the clock top) against the clock BODY as well: a heading whose
+            # jaw body hooks the clock was never rejected (long arm, e7e5, heading 150 under #458's yaw_order: the jaw 2-12 mm inside the clock until the tracking guard aborted). Exempt by geom: only the
+            # clock_body geom is added (the button geoms stay out; the fingertip never reaches the clock body at the stop). The column points are 8 mm apart, so the stop pose is solved exactly (a second column
+            # that ends at the stop height) instead of cutting the first column at its last point above it.
             z_stop = zt - 0.8 * L.button_travel + 0.0063 - 0.0005
-            cl_clock = self.check_pieces(self.with_g([q for q in qs if self.kin.fk(q)[0][2] >= z_stop], closed), clock=True) if cl_low >= self.min_clear else 0.0
+            qs_stop = self.column(np.asarray(xy), z_hi, z_stop, yaw, tilt, self.q_now()[:5]) if cl_low >= self.min_clear else None
+            cl_clock = self.check_pieces(self.with_g(qs_stop, closed), clock=True) if qs_stop is not None else 0.0
             if cl >= self.min_clear and cl_low >= self.min_clear and cl_clock >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
                 best = (yaw, tilt, qs)
                 break
