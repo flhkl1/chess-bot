@@ -714,6 +714,24 @@ def cmd_match(args):
         s.close()
 
 
+def cmd_tour(args):
+    """2026-12-05: the pawn tour (real/match/tour.py): one pawn carried to every square, the overhead camera measures each landing."""
+    import chess
+    from .match.eyes import CameraEyes
+    from .match.hands import FastHands
+    from .match.landing import Landing, landing_path
+    from .match.tour import run_tour
+    s = build(args)
+    try:
+        log_dir = s.rec.dir if s.rec else Path("runs") / f"tour_{time.strftime('%Y%m%d_%H%M%S')}"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None)
+        hands.rest(chess.Board(None))
+        run_tour(s, hands, CameraEyes.overhead(s, log_dir / "reads"), check=args.check, log_dir=log_dir)
+    finally:
+        s.close()
+
+
 def cmd_touch(args):
     from .touch import touch_verify
     args.execute = args.execute
@@ -1089,6 +1107,9 @@ def main(argv=None):
     p.add_argument("--script-game", default=None, help="a recorded game (index or id in ik_chess/games/world_championships.jsonl): both sides' moves come from it")
     p.add_argument("--max-plies", type=int, default=400)
     p.set_defaults(f=cmd_match)
+    p = sub.add_parser("tour"); common(p)
+    p.add_argument("--check", action="store_true", help="with the saved aim on: measure what is left")
+    p.set_defaults(f=cmd_tour)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)
     p = sub.add_parser("fk"); common(p); p.add_argument("--out", default="calib/touches.csv"); p.set_defaults(f=cmd_fk)

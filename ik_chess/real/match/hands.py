@@ -37,6 +37,10 @@ def positions(board: chess.Board, read: Read | None, L) -> dict:
     return out
 
 
+def memo_path(cfg):
+    return f"calib/fast_ik_memo_{cfg.arm}.pkl"
+
+
 class FastHands:
     def __init__(self, session, rest_q=None, landing=None, out=print):
         self.s, self.tw, self.out = session, session.twin, out
@@ -45,6 +49,9 @@ class FastHands:
             self.rest_q[4] = 0.0        # the wrist roll in the middle of its range: every move may then turn it up to 170 deg either way
                                         # (the cable's 180 deg a plan, start and end included); roll 0 hides no square either (+45 hides b1, c1)
         self.landing = landing                  # xy -> xy: where to send the jaw to put a piece on xy (a calibration); None: xy
+        n = FM.load_memo(memo_path(session.cfg), FM.memo_key(session.cfg))
+        out(f"  fast mover: {n} grasp IK solutions loaded" if n else f"  fast mover: no grasp IK file for this calibration "
+            f"({memo_path(session.cfg)}): first visits to a square plan slower (scripts/long_arm/fast_warm.py)")
 
     def _q(self):
         return np.asarray(self.s.q_now(), float)

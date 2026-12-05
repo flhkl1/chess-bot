@@ -167,6 +167,8 @@ def plan(tw, board: chess.Board, mv: chess.Move, q0, cfg=None, tray_idx=None, ca
         traj += list(rows)
         kinds += ["move"] * len(rows)
     traj = np.array(traj)
+    if band.width is not None and np.ptp(traj[:, 4]) > band.width + np.radians(ROLL_SPARE_DEG - 1.0):
+        raise FastPlanError(f"the wrist roll travels {np.degrees(np.ptp(traj[:, 4])):.0f} deg between the waypoints (the cable allows {rr:.0f})")
     p = Plan(f"fast {mv.uci()}", traj, DT, checkpoints=ckpts, kinds=kinds)
     p.plan_s = time.time() - t0
     if (p.plan_s if cap_plan_time else 0.0) + p.duration_s > CAP_S:       # a plan made before the game: only its motion counts
@@ -438,12 +440,10 @@ def _grasp_ik(tw, g_pt, ap, gh, yaw, tilt, seeds):
     """(hover [q5], column [q5, q5]) of the grasp at g_pt (heading yaw, tilt deg), or None. Tried from the first seed turned toward the
     target (_aligned), then from each seed as it is; the first two (the ready pose's) results are remembered."""
     key = (tuple(np.round(np.asarray(g_pt, float) / 0.00025).astype(int)), round(float(yaw), 3), round(float(tilt), 2), round(float(gh), 4))
-    if key in _IK_MEMO and _IK_MEMO[key] is not None:
-        return _IK_MEMO[key]
+    if key in _IK_MEMO:
+        return _IK_MEMO[key]                                # solved, or known to have no solution from the ready pose's branches
     seeds = [_aligned(tw, seeds[0], _up(g_pt, ap, HOVER_Z - gh), yaw)] + list(seeds)
     for k, seed in enumerate(seeds):
-        if k <= 1 and key in _IK_MEMO:
-            continue                                        # the ready pose's branches are known to fail here
         qh = _ik_path(tw, [_up(g_pt, ap, HOVER_Z - gh)], yaw, seed, tilt=tilt, free_first=True)
         qg = _ik_path(tw, [_up(g_pt, ap, COLUMN), g_pt], yaw, qh[0], tilt=tilt) if qh is not None else None
         sol = None if qg is None else (qh, qg)
@@ -540,15 +540,30 @@ def _place_rows(qg, qb, qc, g_deep, g_open):
     return np.array(rows), kinds
 
 
+# m: how far any point of the arm (with a held piece) can be from each joint's axis, beyond the joint: pan, lift, elbow, wrist flex,
+# roll, jaw. A step of dq moves no point further than |dq| . REACH, which bounds how far the arm can travel between two clearance checks.
+REACH = np.array([0.70, 0.70, 0.42, 0.18, 0.10, 0.06])
+
+
 def _clear(tw, rows, kinds, ign):
-    """The twin's clearance every third tick, the moved piece(s) ignored (it rides in the jaw, or the open jaw stands around it). -> None, or the
-    first (tick, distance m, kind, who) under the bound."""
-    for i in range(0, len(rows), 3):
+    """The twin's clearance along the ticks, the moved piece(s) ignored (it rides in the jaw, or the open jaw stands around it). Checked
+    by conservative advancement: after a check that finds d of room, the ticks the arm reaches before it can have travelled d (the joint
+    steps summed, times REACH) need no check of their own; near a piece that is every tick, in the open a check every few cm (#439: a
+    fixed every-third-tick check let the jaw move centimetres unchecked at 1.5 rad/s). -> None, or the first (tick, distance m, kind, who)
+    under the bound."""
+    rows = np.asarray(rows, float)
+    step = np.r_[0.0, np.cumsum(np.abs(np.diff(rows, axis=0)) @ REACH)]     # bound on any point's path length from tick 0
+    i, n = 0, len(rows)
+    while True:
         d, who = tw.mo.cl.min_dist(rows[i], ignore=ign, detail=True)
         flat = who is not None and any(k in ("board", "floor") for k in (who[2], who[3]))
         if d < (MIN_CLEAR_BOARD if flat else MIN_CLEAR):
             return i, d, kinds[i], who
-    return None
+        slack = d - MIN_CLEAR_BOARD
+        k = int(np.searchsorted(step, step[i] + slack, side="left"))     # the first tick the arm may have travelled `slack` by
+        if k >= n:
+            return None
+        i = max(k, i + 1)
 
 
 def _to_pose(tw, q_from, q_to, ign=(), ups=(0.0, 0.06, 0.12)):
@@ -620,3 +635,66 @@ def escape(tw, board: chess.Board, q_now, q_to, where=None, ignore=(), open_to=N
     pl = Plan("fast escape", traj, DT, checkpoints=[], kinds=["move"] * len(traj))
     pl.plan_s = time.time() - t0
     return pl
+
+
+# ---- the grasp IK, solved once for this board -------------------------------------------------------------------------------------
+def memo_key(cfg) -> str:
+    """What the remembered grasp IK depends on: the config and the calibration files it names, and the planner's grasp geometry."""
+    import hashlib
+    import json
+    from pathlib import Path
+    import dataclasses
+    h = hashlib.sha256(json.dumps(dataclasses.asdict(cfg), sort_keys=True, default=str).encode())
+    for f in (cfg.board_model, cfg.joint_residual):
+        if f and Path(f).exists():
+            h.update(Path(f).read_bytes())
+    h.update(json.dumps([HOVER_Z, COLUMN, PUSH_MARGIN, OPEN_EXTRAS, TILTS, HEADS15]).encode())
+    return h.hexdigest()[:16]
+
+
+def warm_squares(tw, squares, types=None):
+    """Solve and remember the grasp IK grasp_ok asks for on `squares`: every piece type, heading and tilt, and
+    each pad stand-off the openings use. -> how many were solvable."""
+    ready = np.asarray(tw.ready_q(), float)
+    yb = np.radians(tw.L.yaw_deg)
+    names = {}
+    for n in tw.w.names:                               # one body of each type stands for its type's grasp height and radius
+        t = tw.mo.spec(n)[0]
+        names.setdefault(t, n)
+    ok = 0
+    for sq in squares:
+        c = np.asarray(tw.L.square_xy(sq), float)
+        top = float(tw.L.top_at(c))
+        for typ, n in names.items():
+            if types is not None and typ not in types:
+                continue
+            _, gh, _, _ = tw.mo.spec(n)
+            r_up = float(tw.mo.rg_plan(n))
+            for tp in _tilts_for(tw, c):
+                ap = _axis(tw, c, tp)
+                for hd in HEADS15:
+                    yaw = yb + np.radians(hd)
+                    j = np.array([np.cos(yaw), np.sin(yaw)])
+                    for m in sorted({min(PUSH_MARGIN, 0.5 * oe) for oe in OPEN_EXTRAS}):
+                        ok += _grasp_ik(tw, np.r_[c + (r_up + m) * j, top + gh], ap, gh, yaw, tp, (ready, ready)) is not None
+    return ok
+
+
+def save_memo(path, key):
+    import pickle
+    with open(path, "wb") as f:
+        pickle.dump({"key": key, "memo": _IK_MEMO}, f)
+
+
+def load_memo(path, key) -> int:
+    """Remember the grasp IK solved earlier for this board and calibration (scripts/long_arm/fast_warm.py). -> entries loaded."""
+    import pickle
+    from pathlib import Path
+    if not Path(path).exists():
+        return 0
+    with open(path, "rb") as f:
+        d = pickle.load(f)
+    if d.get("key") != key:
+        return 0
+    _IK_MEMO.update(d["memo"])
+    return len(d["memo"])

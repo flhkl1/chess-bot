@@ -17,6 +17,7 @@ from .contracts import Stop
 from .engine import Stockfish
 from .eyes import CameraEyes, TrustingEyes
 from .hands import FastHands
+from .landing import Landing, landing_path
 from .human import TerminalHuman
 from .loop import Match, stop_message
 from .referee import Referee
@@ -40,7 +41,10 @@ def run_match(s, args, out=print):
         (log_dir / "game.pgn").write_text(r.pgn())
         (log_dir / "game.fen").write_text(r.board.fen() + "\n")
 
-    hands = FastHands(s, out=out)
+    landing = Landing.load(landing_path(s.cfg), s.twin.L)
+    out(f"aim: the pawn tour's landing correction ({landing_path(s.cfg)})" if landing else
+        f"aim: none ({landing_path(s.cfg)} missing: run.py tour --execute measures it)")
+    hands = FastHands(s, landing=landing, out=out)
     engine = None
     if args.script_game is not None:
         g = recorded(args.script_game)

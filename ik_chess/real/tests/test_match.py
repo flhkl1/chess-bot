@@ -137,3 +137,32 @@ def test_q_stops_the_match():
     m = Match(Referee(chess.BLACK), F.ScriptedEngine([]), F.TruthEyes(w), F.PerfectHands(), Quitter(w, []))
     with pytest.raises(Stop):
         m.run()
+
+
+def test_the_tour_visits_every_other_square_in_short_hops():
+    from real.match.tour import serpentine
+    order = serpentine("e5")
+    assert len(order) == 63 and len(set(order)) == 63 and "e5" not in order
+    hops = [chess.square_distance(chess.parse_square(a), chess.parse_square(b)) for a, b in zip(["e5"] + order, order)]
+    assert max(hops) <= 7 and sum(h == 1 for h in hops) >= 55
+
+
+class _Grid:
+    """A square layout: a1 at (0, 0), files along x, ranks along y, 27.25 mm squares."""
+    square = 0.02725
+
+    def square_xy(self, name):
+        s = chess.parse_square(name)
+        return (chess.square_file(s) * self.square, chess.square_rank(s) * self.square)
+
+
+def test_landing_aims_against_the_measured_error():
+    import numpy as np
+    from real.match.landing import Landing
+    L = _Grid()
+    err = {n: (0.001 * (chess.square_file(chess.parse_square(n)) - 3.5), 0.002) for n in chess.SQUARE_NAMES if n != "d4"}
+    ld = Landing(err, L)
+    assert np.allclose(ld.aim(L.square_xy("h8")), np.asarray(L.square_xy("h8")) - (0.0035, 0.002))
+    mid = 0.5 * (np.asarray(L.square_xy("a1")) + np.asarray(L.square_xy("b1")))
+    assert np.allclose(ld.e(mid), (-0.003, 0.002))                         # bilinear between a1 (-3.5 mm) and b1 (-2.5 mm)
+    assert np.allclose(ld.e(L.square_xy("d4")), (-0.0005, 0.002), atol=1e-4)  # unmeasured: its neighbours' mean
