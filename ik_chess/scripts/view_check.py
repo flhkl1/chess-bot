@@ -29,6 +29,9 @@ b = chess.Board(None)
 b.set_piece_at(chess.A1, chess.Piece(chess.PAWN, chess.WHITE))
 w.setup(chess.Board())          # the full start position on the board: pieces are occluders too
 w.reset_arms(); w.set_rail(0, DXM / 1000.0)
+if os.environ.get("VC_EMPTY") == "1":            # pieces away (below the table): only the arm, the chain loop and the mast can block a ray (the manual's test rays are on an empty board)
+    for nm in w.names:
+        ad = w.qadr[nm]; w.d.qpos[ad:ad + 3] = [5.0, 5.0, -5.0]
 mujoco.mj_forward(w.m, w.d)
 m, d = w.m, w.d
 pan = np.asarray(w.kins[0].pan_xy, float)
