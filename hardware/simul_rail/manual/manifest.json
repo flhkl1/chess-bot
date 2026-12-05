@@ -459,14 +459,14 @@
    "id": "6_2a",
    "image": "6_2a.png",
    "title": "Cable route: chain R28 in the gap",
-   "caption": "R28 chain in the gap, drag-rated cables of 3.7 mm OD or less; USB is open.",
+   "caption": "Flat chain in the gap: 16 mm margin under the plate; USB cable open.",
    "parts": []
   },
   {
    "id": "step_6_3",
    "image": "step_6_3.png",
    "title": "Chain on the carriage",
-   "caption": "Moving end on the riser at the plate's front edge, cables in, 20 mm slack.",
+   "caption": "Moving end on the bracket at the plate's front edge, cables in, 20 mm slack.",
    "parts": [
     {
      "name": "mini chain 10 x 15, R28",

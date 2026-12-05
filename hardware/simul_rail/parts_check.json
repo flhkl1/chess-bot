@@ -116,19 +116,6 @@
    "MK3S+": false
   }
  },
- "foot_ramp": {
-  "extent_mm": [
-   24.0,
-   20.0,
-   6.0
-  ],
-  "watertight": true,
-  "volume_cm3": 1.44,
-  "fits": {
-   "X1C": true,
-   "MK3S+": true
-  }
- },
  "lug_clearance_mm": {
   "across": 5.4,
   "along_offset48": 4.6,
