@@ -1,7 +1,7 @@
 """Plan-view figure for option C (docs/simul_rail_option_c_plan.png): plate, rails, servo, arm base and its 4 M5 bolts, pan sector, folded park pose, camera mast and crossbar, Pi box. Plate coordinates in mm, +x right, +y up.  python3 option_c_plan.py <out.png>"""
 import sys, math
 from PIL import Image, ImageDraw, ImageFont
-S = 1.5; X0, Y0 = -400, 330; W, H = int(((380-X0))*S), int((2*Y0)*S)+60      # x -400..380, y -330..330
+S = 1.5; X0, Y0 = -420, 330; W, H = int(((380-X0))*S), int((2*Y0)*S)+60      # x -400..380, y -330..330
 im = Image.new("RGB", (W, H), "white"); d = ImageDraw.Draw(im)
 F = lambda n, b=False: ImageFont.truetype("/usr/share/fonts/truetype/noto/NotoSans-%s.ttf" % ("Bold" if b else "Regular"), n)
 P = lambda x, y: ((x-X0)*S, (Y0-y)*S+30)
@@ -36,10 +36,11 @@ rect(-215, -40, -150, 40, fill=(220, 225, 235), outline=(40, 60, 120), w=2); txt
 for y in (50, -50):
     a = P(-144, y); d.ellipse((a[0]-4, a[1]-4, a[0]+4, a[1]+4), fill="white", outline=(40, 60, 120), width=2)
 rect(-202.5, -12.5, -177.5, 12.5, fill=(40, 60, 120), outline=(10, 20, 60)); txt(-190, 0, "mast", F(12), "white")
-rect(-315, -10, -65, 10, fill=(90, 110, 160), outline=(10, 20, 60), w=2); txt(-190, -22, "crossbar z 700", F(12), (40, 60, 120))
-for x in (-265, -115):
-    for y in (25, -25): a = P(x, y); d.rectangle((a[0]-8, a[1]-8, a[0]+8, a[1]+8), fill=(20, 140, 90), outline=(0, 60, 40), width=2)
-txt(-190, 40, "4 cameras: 2 pairs, one per row", F(12), (0, 90, 60))
+rect(-200, -85, -180, 85, fill=(90, 110, 160), outline=(10, 20, 60), w=2); txt(-170, 92, "cross arm z 700", F(12), (40, 60, 120))
+for sg in (-1, 1): rect(-365, sg*75-10, -200, sg*75+10, fill=(90, 110, 160), outline=(10, 20, 60), w=2)
+for x in (-365, -215):
+    for y in (75, -75): a = P(x, y); d.rectangle((a[0]-8, a[1]-8, a[0]+8, a[1]+8), fill=(20, 140, 90), outline=(0, 60, 40), width=2)
+txt(-290, 100, "4 cameras at y = +-75 (outside the arm band): 0 of 18 rays blocked", F(12), (0, 90, 60))
 rect(-212, -28, -156, 28, fill=None, outline=(40, 60, 120), w=1); txt(-184, 20, "Pi box", F(11), (40, 60, 120))
 # scale bar and axes
 a = P(-380, -312); b = P(-280, -312); d.line((a[0], a[1], b[0], b[1]), fill=(0, 0, 0), width=3); txt(-330, -300, "100 mm", F(13))

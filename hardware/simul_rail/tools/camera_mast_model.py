@@ -61,3 +61,21 @@ if __name__ == "__main__":
     for L, tip in ((0.64, 0.4), (0.84, 0.4)):
         m_tube = 1.1*L; k = 3*E*I/L**3; m_eff = tip+0.236*m_tube; f = math.sqrt(k/m_eff)/(2*math.pi)
         print(f"mast steel 25x25x1.5 tube, L {L} m, tip mass {tip} kg: first natural frequency {f:.0f} Hz; tip deflection per 1 m/s2 of carriage acceleration {tip/k*1e3:.3f} mm; 1/e decay at 0.5 percent damping {1/(0.005*2*math.pi*f):.2f} s; extra weight {(m_tube+tip+0.3)*9.81:.0f} N; acceleration moment {(m_tube*L/2+tip*L):.2f} N.m (swing 15)")
+
+
+def placement_scan():
+    """camera placement vs the near corner with the arm folded forward (box x -12..368, y +-70, z 62..top): cameras on short arms off the crossbar at y = yc, baseline along x (150) or vertical (120)"""
+    print("== placement scan (18 rays per camera, as the reach agent's view check) ==")
+    pts = board_pts(); far = (PAN_X, BOARD['y1'], BOARD['zp'])
+    for kind in ("x", "z"):
+        for zc in (700, 800, 900):
+            for yc in (25.0, 60.0, 75.0, 100.0, 125.0):
+                if kind == "x": c0, c1 = (-265.0, yc, zc), (-115.0, yc, zc); B = 150.0
+                else: c0, c1 = (-190.0, yc, zc), (-190.0, yc, zc+120.0); B = 120.0
+                cc = tuple((np.array(c0)+np.array(c1))/2); r = min_lens(cc, pts)
+                if r is None: print(f"  base {kind} z {zc} y {yc:.0f}: no lens up to 160 deg"); continue
+                L, tgt, o = r; f_px = 960/math.tan(math.radians(L/2)); zfar = angles(cc, tgt, [far])[0][3]
+                bl = [occluded(c, top)[0] for top in (262.0, 350.0) for c in (c0, c1)]
+                print(f"  baseline {kind} z {zc} y {yc:>5.0f}: lens {L:3.0f} deg, far rank {f_px/zfar:.2f} px/mm, depth step {zfar**2*0.3/(f_px*B):.1f} mm, blocked rays (top 262: cam1 {bl[0]} cam2 {bl[1]}; top 350: {bl[2]} {bl[3]}) of 18")
+if __name__ == "__main__":
+    placement_scan()
