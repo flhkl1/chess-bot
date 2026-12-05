@@ -18,10 +18,27 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import arbiter  # noqa: E402
 from ik_chess.geometry import default_square, layout_for  # noqa: E402
+from ik_chess import scene as S  # noqa: E402
 from ik_chess.motion import Fail, Skills  # noqa: E402
 from ik_chess.player import Player  # noqa: E402
 from ik_chess.record import Trace  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
+
+
+def _spring_floor_is_the_current_spring():
+    """True when the long arm's planned lift floor is above the fixed mount's -55 deg (the current-hardware default of -7 deg): the same config the planner reads (scene.lift_plan_limit_long)."""
+    return S.lift_plan_limit_long() > S.LIFT_PLAN_LIMIT_LONG + 1e-9
+
+
+# #466: conditional on the floor, so the tests come back by themselves under IK_SPRING=post or when the bracket fix changes the floor
+_FLOOR_XFAIL = pytest.mark.xfail(condition=_spring_floor_is_the_current_spring(), run=False, strict=True, reason="#466: at the current spring's -7 deg floor the module fixture (the scripted retry of e2e4 on the long arm) takes 825 s uncontended, 149 s with IK_SPRING=post, and exceeds the 600 s test timeout (it errors at SETUP, which no xfail marker covers); it also needs 4 pick attempts instead of 2 (tool tip 6.6 mm off the path, limit 4.4 mm). Not run until the spring fix (#138/#464) or a new layout (#345) restores the retry")
+
+
+def test_the_floor_xfail_is_inactive_under_a_fixed_spring_mount(monkeypatch):
+    monkeypatch.setenv("IK_SPRING", "post")
+    assert not _spring_floor_is_the_current_spring()
+    monkeypatch.delenv("IK_SPRING")
+    assert _spring_floor_is_the_current_spring() == (S.DEFAULT_SPRING != "post")
 
 
 @pytest.fixture(scope="module")
@@ -71,20 +88,20 @@ def run(tmp_path_factory):
     return dict(r=r, nre=nre, pl=pl, w=w, times=state["t"], path=path, fails=state["fails"])
 
 
-@pytest.mark.xfail(run=False, reason="#466: at the current spring's -7 deg floor the module fixture (the scripted retry of e2e4 on the long arm) takes 825 s uncontended, 149 s with IK_SPRING=post, and exceeds the 600 s test timeout (it errors at SETUP, which no xfail marker covers); it also needs 4 pick attempts instead of 2 (tool tip 6.6 mm off the path, limit 4.4 mm). Not run until the spring fix (#138/#464) or a new layout (#345) restores the retry")
+@_FLOOR_XFAIL
 def test_the_scripted_failure_happened_and_the_retry_succeeded(run):
     assert run["fails"] == 1 and run["nre"] == 1
     assert run["r"].ok, f"{run['r'].phase}: {run['r'].why}"
     assert [a["attempt"] for a in run["pl"].attempt_log] == [0]
 
 
-@pytest.mark.xfail(run=False, reason="#466: at the current spring's -7 deg floor the module fixture (the scripted retry of e2e4 on the long arm) takes 825 s uncontended, 149 s with IK_SPRING=post, and exceeds the 600 s test timeout (it errors at SETUP, which no xfail marker covers); it also needs 4 pick attempts instead of 2 (tool tip 6.6 mm off the path, limit 4.4 mm). Not run until the spring fix (#138/#464) or a new layout (#345) restores the retry")
+@_FLOOR_XFAIL
 def test_the_clock_only_runs_forward_across_the_retry(run):
     t = run["times"]
     assert len(t) == 2 and t[1] > t[0] + 1.0, f"the retry started at sim t={t[1]:.2f} s, the failed attempt at {t[0]:.2f} s"
 
 
-@pytest.mark.xfail(run=False, reason="#466: at the current spring's -7 deg floor the module fixture (the scripted retry of e2e4 on the long arm) takes 825 s uncontended, 149 s with IK_SPRING=post, and exceeds the 600 s test timeout (it errors at SETUP, which no xfail marker covers); it also needs 4 pick attempts instead of 2 (tool tip 6.6 mm off the path, limit 4.4 mm). Not run until the spring fix (#138/#464) or a new layout (#345) restores the retry")
+@_FLOOR_XFAIL
 def test_no_teleport_in_the_trace_of_a_failed_attempt_and_its_retry(run):
     V, info = arbiter.audit_trace(str(run["path"]))
     tele = [v for v in V if v.rule == "TELEPORT"]
