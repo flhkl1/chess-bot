@@ -41,13 +41,13 @@ def make():
             if (b_["row"], b_["index"]) == (1, 0):
                 hw = 4 * A.b0mm + b_["border_mm"]
                 b_.update(square_mm=A.b0mm, y_far=round(b_["y_near"] - 2 * hw, 1), x_left=b_["centre_x"] - hw, x_right=b_["centre_x"] + hw)
-    L, bd = R.rb.build(R.J, A.board)
+    L, bd = R.rb.build(R.J, A.board, None, arm=os.environ.get("ARM", "ext:140,150"))
     if A.rollk:
         L = L.with_(rail_roll_k=float(A.rollk))
     if DY:       # DY > 0: the board's playing area moves AWAY from the rail by DY mm (pan axis -> near edge grows by DY); DY < 0 toward it. The rail and arm stay; on the table it is the BOARD (or equivalently the beams) that moves along y.
         x, y, th = L.robots[0]                       # row 1 boards lie at y < the rail (arm moves +y to get away), row 2 boards at y > the rail
         L = L.with_(robots=((x, y + (DY if bd["row"] == 1 else -DY), th),))
-    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+    w = SimWorld(L, seed=7, arm=os.environ.get("ARM", "ext:140,150"), offset_frac=0.0)
     return w, L, bd
 
 

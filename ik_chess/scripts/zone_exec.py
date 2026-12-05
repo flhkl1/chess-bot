@@ -60,7 +60,7 @@ commit = os.popen(f"git -C {ROOT} rev-parse --short HEAD").read().strip()
 for sq in SQS:
     L = build()
     w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
-    bd = chess.Board(None); bd.set_piece_at(chess.parse_square(sq), chess.Piece(chess.PAWN, chess.WHITE))
+    bd = chess.Board(None); bd.set_piece_at(chess.parse_square(sq), chess.Piece({"P": chess.PAWN, "N": chess.KNIGHT, "B": chess.BISHOP, "R": chess.ROOK, "Q": chess.QUEEN, "K": chess.KING}[os.environ.get("ZE_PIECE", "P")], chess.WHITE))
     w.setup(bd); w.reset_arms()
     mo = Skills(w, 0, log=None); mo.clear_search = True
     name = next(n for n, v in w.where.items() if v == ("sq", sq))
