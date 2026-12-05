@@ -374,6 +374,33 @@ class Session:
             rep.verified, rep.note = self.verify(board, mv, before)
         return rep
 
+    def fast_move(self, board: chess.Board, mv: chess.Move, plan=None) -> MoveReport:
+        """One board move by the fast path (fastmove.py, 2026-12-04: a 10 s hard cap, smooth): planned from where the arm stands (the ready pose
+        first when it is parked), run through the same Replayer and safety layers; no trip home, no camera check (the grasp check stays).
+        Raises fastmove.FastPlanError when it cannot plan the move inside the cap. -> MoveReport."""
+        from . import fastmove as FM
+        if self.at_home(self.q_now()):
+            self.go_ready(board)
+        q0 = self.q_now()
+        t0 = time.time()
+        if plan is not None and np.abs(np.asarray(plan.traj[0][:5]) - np.asarray(q0[:5])).max() > 0.08:
+            self.out(f"  the arm is {np.degrees(np.abs(np.asarray(plan.traj[0][:5]) - np.asarray(q0[:5])).max()):.0f} deg from where the prepared plan starts: planning again")
+            plan = None
+        if plan is None:
+            plan = FM.plan(self.twin, board, mv, q0, self.cfg)
+        else:                                                       # it starts exactly where the arm is (within 0.08 rad of the prepared start):
+            n = min(len(plan.traj), 25)                             # the offset fades out over the first half second, smoothly
+            w = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, n)))
+            plan.traj[:n] += w[:, None] * (np.asarray(q0, float) - np.asarray(plan.traj[0], float))[None, :]
+        t1 = time.time()
+        self.execute(plan)
+        t2 = time.time()
+        rep = MoveReport(mv.uci(), self.mode, plan, self.mode == FULL)
+        rep.note = f"fast: planned {t1 - t0:.2f} s, moved {t2 - t1:.1f} s (planned motion {plan.duration_s:.1f} s); total {t2 - t0:.1f} s"
+        self.out("  " + rep.note)
+        self.event("fast_move", move=mv.uci(), plan_s=round(t1 - t0, 3), move_s=round(t2 - t1, 2), planned_s=round(plan.duration_s, 2), total_s=round(t2 - t0, 2))
+        return rep
+
     def open_jaw_here(self, deg=12.0, seconds=1.0):
         """Open the gripper to `deg` where the arm stands (the arm joints are re-sent as they are): after a run stopped at a grasp, so a piece in the
         jaws stays where it is instead of riding home (2026-12-03). No-op in dry runs or when the jaw is already that open."""
@@ -422,8 +449,20 @@ class Session:
         if self.rec is not None:
             import cv2
             self._look_n = getattr(self, "_look_n", 0) + 1
-            for tag, (img, _) in zip(("hi", "lo"), shots):
+            from .refine import project_points
+            for tag, (img, T) in zip(("hi", "lo"), shots):
                 cv2.imwrite(str(self.rec.dir / f"board_look_{sq}_{self._look_n:03d}_{tag}.jpg"), cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+                # where the twin puts this square (its outline and centre on the board, and the centre 20 mm up) in the same frame: the reach
+                # error at this square, seen through the arm's own kinematics (2026-12-04: the g1 knight missed at every probe within 9 mm)
+                ov = cv2.cvtColor(img, cv2.COLOR_RGB2BGR).copy()
+                hs = 0.5 * L.square
+                ring = [tw.from_scene(np.r_[c + d, L.top_at(c + d)]) for d in (np.array([-hs, -hs]), np.array([hs, -hs]), np.array([hs, hs]), np.array([-hs, hs]))]
+                uv, _ = project_points(T, K, np.array(ring))
+                cv2.polylines(ov, [uv.astype(np.int32)], True, (0, 0, 255), 2)
+                for z, col in ((0.0, (0, 0, 255)), (0.02, (0, 255, 255))):
+                    u, _ = project_points(T, K, np.array([tw.from_scene(np.r_[c, L.top_at(c) + z])]))
+                    cv2.drawMarker(ov, (int(u[0][0]), int(u[0][1])), col, cv2.MARKER_CROSS, 30, 2)
+                cv2.imwrite(str(self.rec.dir / f"board_look_{sq}_{self._look_n:03d}_{tag}_model.jpg"), ov)
             vis = self.rec.dir / f"board_look_{sq}_{self._look_n:03d}_diff.jpg"
         (ia, ta), (ib, tb) = shots
         new, info = R.locate_piece_two_view(ia, ta, ib, tb, K, c, plane_pt, plane_n, self._piece_h(typ), pr, info_img=vis)

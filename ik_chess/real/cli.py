@@ -29,6 +29,7 @@ import contextlib
 
 import numpy as np
 import json
+import time
 import os
 import sys
 from pathlib import Path
@@ -609,17 +610,45 @@ def cmd_replay(args):
     board = chess.Board()
     taken = []                                                       # the robot's tray, in the order it filled it: (white, 'P'|'N'|...) per capture
 
-    def took(b, m):
+    def took(b, m, into=None):
         if b.is_capture(m):
             pc = b.piece_at(m.to_square) if not b.is_en_passant(m) else b.piece_at(chess.square(chess.square_file(m.to_square), chess.square_rank(m.from_square)))
-            taken.append((pc.color == chess.WHITE, pc.symbol().upper()))
+            (taken if into is None else into).append((pc.color == chess.WHITE, pc.symbol().upper()))
     for u in g["uci"][:args.from_ply]:
         took(board, chess.Move.from_uci(u))
         board.push_uci(u)
     s = build(args)
     done, status = 0, "ok"
+    plans = {}
     try:
         s.out(f"replay {g['id']}: {g['white']} - {g['black']} {g['result']} ({len(g['uci'])} plies), from ply {args.from_ply}")
+        if args.fast:
+            # the game is known: every fast plan is made before the first move, each from where the previous one ends (the ready pose after
+            # a ply the fast path cannot plan: the slow planner ends that one parked, and fast_move leaves the parking pose for the ready pose)
+            from . import fastmove as FM
+            import numpy as np
+            FM.PLAN_BUDGET_S = args.fast_budget
+            t0 = time.time()
+            # where the arm stands when a fast move begins from the parking pose: the end of the leave-home path (it keeps the parked wrist roll;
+            # the stored ready pose does not: the first prepared plan started 46 deg off it)
+            lh = s.twin.plan_leave_home(np.asarray(s.home, float), board)
+            q_ready = np.asarray(lh.traj[-1] if lh.ok and len(lh.traj) else s.twin.ready_q(), float)
+            b2, tk2, q = board.copy(), list(taken), q_ready.copy()
+            for ply in range(args.from_ply, len(g["uci"])):
+                mv = chess.Move.from_uci(g["uci"][ply])
+                s.twin.w.capture_order = list(tk2)
+                try:
+                    plans[ply] = FM.plan(s.twin, b2, mv, q, s.cfg, cap_plan_time=False)
+                    q = plans[ply].traj[-1]
+                except FM.FastPlanError as fe:
+                    plans[ply] = fe
+                    q = q_ready.copy()
+                took(b2, mv, tk2)
+                b2.push(mv)
+            okp = [p_ for p_ in plans.values() if not isinstance(p_, Exception)]
+            s.out(f"fast plans: {len(okp)} of {len(plans)} plies in {time.time() - t0:.0f} s; motion per ply median {np.median([p_.duration_s for p_ in okp]):.1f} s, "
+                  f"max {max(p_.duration_s for p_ in okp):.1f} s; not plannable: {[k for k, p_ in plans.items() if isinstance(p_, Exception)]}")
+            s.event("fast_plans", ok=len(okp), n=len(plans), seconds=round(time.time() - t0, 1), missing=[k for k, p_ in plans.items() if isinstance(p_, Exception)])
         for ply in range(args.from_ply, len(g["uci"])):
             if args.max_plies is not None and done >= args.max_plies:
                 status = "max plies"
@@ -629,7 +658,19 @@ def cmd_replay(args):
             s.out(f"=== ply {ply} ({(ply // 2) + 1}{'.' if ply % 2 == 0 else '...'} {san}) {mv.uci()}")
             s.twin.w.capture_order = list(taken)                     # the twin's tray as it really stands (World.setup), both colours: no human keeps any
             try:
-                rep = _move_probing(s, board, mv)
+                if args.fast:
+                    from .fastmove import FastPlanError
+                    try:
+                        pre = plans.get(ply)
+                        if isinstance(pre, Exception):
+                            raise pre
+                        rep = s.fast_move(board, mv, plan=pre)
+                    except FastPlanError as fe:         # not plannable inside the 10 s cap: the slow planner moves it (logged as over the cap)
+                        s.out(f"  OVER THE CAP: no fast plan ({str(fe)[:200]}): the slow planner moves it")
+                        s.event("over_cap", game=g["id"], ply=ply, uci=mv.uci(), why=str(fe)[:2000])
+                        rep = _move_probing(s, board, mv)
+                else:
+                    rep = _move_probing(s, board, mv)
             except Exception as ex:                                  # noqa: BLE001  (a refused plan or an abort ends the replay here)
                 s.event("replay_ply", game=g["id"], ply=ply, uci=mv.uci(), san=san, fen=fen, ok=False, why=f"{type(ex).__name__}: {ex}")
                 status = f"ply {ply} {san}: {type(ex).__name__}: {ex}"
@@ -1016,6 +1057,8 @@ def main(argv=None):
     p = sub.add_parser("read-board"); common(p); p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", help="the position the board should be in (default: the start)")
     p.add_argument("--save", default=None, help="save the frames it judged here"); p.set_defaults(f=cmd_read_board)
     p = sub.add_parser("replay"); common(p)
+    p.add_argument("--fast", action="store_true", help="the fast path (fastmove.py): IK waypoints, smooth splines, no trip home or camera check between moves, 10 s cap per move")
+    p.add_argument("--fast-budget", type=float, default=12.0, help="seconds of search per pick-and-place when the fast plans are made before the game")
     p.add_argument("--games", default=str(Path(__file__).resolve().parents[1] / "games" / "world_championships.jsonl"))
     p.add_argument("--game", default="0", help="index in the file, or the game id (PCAChamp1993#1)")
     p.add_argument("--from-ply", type=int, default=0, help="the board already shows the position after this many plies")
