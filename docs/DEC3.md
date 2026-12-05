@@ -178,3 +178,46 @@ f1 bishop landed half a square off, on the f2/f3 line.
 
 **Games:** `run.py replay --game N [--from-ply K] [--max-plies M]` plays a recorded game with the robot on both sides. Dry run: Kasparov-Short
 1993 #1, plies 0-5 plan OK (10-24 s of planning each).
+
+## 12-05: a game against a human, rebuilt on the fast mover
+
+**Goal (Jack):** the arm plays a full game against a person on this board as it stands, smooth, 10 s per robot move from the hand-over
+(Enter) to the arm at rest. The table work is dropped.
+
+**`ik_chess/real/match/`:** the loop (`loop.py`) is written against four roles (`contracts.py`):
+- Engine: Stockfish, 0.5 s.
+- Eyes: the overhead YOLO reader, read with the arm at rest.
+- Hands: `FastHands`, one fastmove plan per move from the rest pose back to it, run through `Session.execute` with every safety layer.
+- Human: the terminal; Enter is the clock.
+
+The supporting files:
+- `referee.py`: pure chess. It works out the human's move from a read, checks the board, and keeps the robot's tray order.
+- `fakes.py`: the test doubles.
+
+The rules: a missed pick is backed out of (open, up, rest) and retried once from a fresh read; after that the human makes the move.
+`run.py match [--script-game N]` plays it; `test_match.py` has 22 tests.
+
+**Findings:**
+- **The parking pose hid 41 of the 64 squares from the overhead camera.** The ready pose with the wrist roll at 0 hides none from
+  either camera (twin, 25 mm margin), so that is the rest pose. A roll of +45 would hide b1 and c1.
+- **The table's absolute +-95 deg roll window left b8 and f8 of the start position with no grasp at all.** Their roomiest grasp
+  needs a roll of +125..+150. The real limit is the wrist camera cable: 180 deg of roll per plan, which the safety layer enforces. The
+  fast mover now keeps each plan's rolls within 170 deg, including the start and the rest pose.
+- **Inverse kinematics was 75 % of the planning time** (991 solves for 1...e5). The grasp IK of every square, piece type, heading and
+  tilt is now solved once: `scripts/long_arm/fast_warm.py`, 11 processes, ~8 min, 221 184 entries, keyed to the config.
+- **Search order:** jaw headings go in order of the room the neighbours leave, and tilts in order of the square's distance from the
+  base (rank 8 reaches only -8..-24 deg).
+- **Clearance checks** use conservative advancement (#439): no tick within reach of a piece goes unchecked.
+- **Cameras:** the exposure lock from 11-21 clipped the white squares in daylight. Re-locked: overhead gain 127 -> 55. Every square
+  the arm did not hide then read correctly.
+
+**Dry run, game 0 with the robot as Black through the match loop:**
+- 39 of 39 moves planned, none over the cap.
+- Plan median 0.41 s (max 2.0).
+- Plan + motion median 5.9 s, max 9.7 s.
+
+**Next:**
+- **Pawn tour** (`run.py tour --execute`): one pawn alone on the board, carried to every square. The overhead camera measures each
+  landing, and the errors become the arm's aim (`calib/landing_long.json`). Then `--check` measures what is left; the target is
+  <= 2 mm.
+- **Then a game against Jack.**
