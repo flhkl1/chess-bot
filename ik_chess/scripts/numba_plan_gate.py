@@ -1,4 +1,5 @@
 """Gate for IK_SOLVER=numba on the real runner's twin (#367): plan the same moves with both solvers and compare what matters.
+    (GATE_CONFIG=calib/ik_real_long.json GATE_BOARD=calib/board_model_long.json selects the long arm; the default is the stock rig)
     IK_SOLVER=fd     python ik_chess/scripts/numba_plan_gate.py record OUT_FD
     IK_SOLVER=numba  python ik_chess/scripts/numba_plan_gate.py record OUT_NB
                      python ik_chess/scripts/numba_plan_gate.py compare OUT_FD OUT_NB
@@ -26,10 +27,10 @@ def record(out):
     from real.config import Config
     from real.session import DRY, Session
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    cfg = Config.load(str(ROOT / "calib" / "ik_real.json"))
+    cfg = Config.load(str(ROOT / os.environ.get("GATE_CONFIG", "calib/ik_real.json")))
     cfg.setup = dict(cfg.setup)
     cfg.setup["piece_profiles"] = str(ROOT / "calib" / "piece_profiles.json")
-    s = Session(cfg, load_model(str(ROOT / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None, sleep=lambda x: None)
+    s = Session(cfg, load_model(str(ROOT / os.environ.get("GATE_BOARD", "calib/board_model.json"))), DRY, out=lambda *a, **k: None, sleep=lambda x: None)
     tw = s.twin
     k = tw.mo.kin
     q0 = np.asarray(s._sim_q[:5], float)
@@ -61,19 +62,18 @@ def compare(a, b, tol_rad=0.02):
     print(f"{'case':8} {'plan s fd':>9} {'plan s nb':>9} {'ticks fd/nb':>12} {'max|dq| rad (mean)':>20} {'non_min fd/nb mm':>18}  discrete choices")
     for ja in sorted(a.glob("*.json")):
         ra = json.loads(ja.read_text()); rb = json.loads((b / ja.name).read_text())
-        same = all(ra[k] == rb[k] for k in ("ok", "grasps", "places", "kinds_runs", "verified"))
-        # (the margins inside 'grasps' are measurements; the headings, tilts and heights are the choices)
-        ch = lambda r: ([(g["piece"], g["yaw"], g["tilt"]) for g in r["grasps"]], [(p["piece"], p["yaw_deg"], p["tilt"], p["height_mm"]) for p in r["places"]], r["kinds_runs"], r["ok"], r["verified"])
+        # the headings and tilts are the choices; the margins, the piece height in the jaws (height_mm) and the clearances are measurements
+        ch = lambda r: ([(g["piece"], g["yaw"], g["tilt"]) for g in r["grasps"]], [(p["piece"], p["yaw_deg"], p["tilt"]) for p in r["places"]], r["kinds_runs"], r["ok"], r["verified"])
         same = ch(ra) == ch(rb)
         d = mean = float("nan")
         if ra["ok"] and rb["ok"]:
             ta, tb = np.load(a / f"{ra['name']}.npz")["traj"], np.load(b / f"{ra['name']}.npz")["traj"]
             if ta.shape == tb.shape:
                 d = float(np.abs(ta[:, :5] - tb[:, :5]).max()); mean = float(np.abs(ta[:, :5] - tb[:, :5]).mean())
-        clr_ok = (not ra["ok"]) or rb["non_min_mm"] >= ra["non_min_mm"] - 0.05
+        clr_ok = (not ra["ok"]) or (rb["non_min_mm"] >= ra["non_min_mm"] - 0.05 and all(rb["non_by_phase"].get(k, 50) >= v - 0.05 for k, v in ra["non_by_phase"].items()))
         ok = same and d <= tol_rad and clr_ok
         bad += not ok
-        print(f"{ra['name']:8} {ra['plan_s']:9.1f} {rb['plan_s']:9.1f} {ra['n']:>5}/{rb['n']:<6} {d:12.4f} ({mean:.5f}) {ra.get('non_min_mm')}/{rb.get('non_min_mm')}  {'SAME' if same else 'DIFFERENT'} {'' if clr_ok else 'CLEARANCE WORSE'} {'OK' if ok else 'FAIL'}")
+        print(f"{ra['name']:8} {ra['plan_s']:9.1f} {rb['plan_s']:9.1f} {ra['n']:>5}/{rb['n']:<6} {d:12.2e} ({mean:.1e}) {ra.get('non_min_mm')}/{rb.get('non_min_mm')}  {'SAME' if same else 'DIFFERENT'} {'' if clr_ok else 'CLEARANCE WORSE'} {'OK' if ok else 'FAIL'}")
     print("RESULT", "all cases within tolerance" if not bad else f"{bad} case(s) outside the gate")
     return bad
 
