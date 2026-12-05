@@ -86,7 +86,10 @@ def perception(args, K, hinge):
         args.device = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"perception on {args.device}")
     per = Perception(args.corner_ckpt, args.pose_weights, K, args.square_m, dev=args.device, yolo_base=base, hinge_m=hinge,
-                     colour_sign={"dark": 1.0, "light": -1.0}.get(args.a1))
+                     colour_sign={"dark": 1.0, "light": -1.0}.get(args.a1), half=args.half)
+    t0 = time.time()
+    per.warmup()
+    print(f"models warmed up in {time.time() - t0:.1f} s")
     few = int(getattr(args, "few_corners", 0) or 0)
     per.few, per.few_min = few > 0, max(2, few)
     return per
@@ -122,6 +125,7 @@ def main():
         p.add_argument("--yolo_base", default="weights/yolo11s-pose.pt", help="the corner model's layer layout (a local YOLO11s-pose "
                        "file; without it ultralytics' yolo11s-pose.yaml is used, nothing to download)")
         p.add_argument("--device", default="auto", help="cuda, cpu, or auto: cuda when torch sees one (the models also run on a CPU)")
+        p.add_argument("--half", action="store_true", help="PiecePose in fp16 on a GPU")
         p.add_argument("--out", default=None, help="folder for the loop's frames (default: the run's recording folder)")
         p.add_argument("--fen", default="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         p.add_argument("--square", default="e2")

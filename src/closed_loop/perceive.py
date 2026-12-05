@@ -33,6 +33,31 @@ SYM2 = [np.array(m, float) for m in ([[1, 0], [0, 1]], [[0, -1], [1, 0]], [[-1, 
                                      [[0, 1], [1, 0]], [[-1, 0], [0, 1]], [[1, 0], [0, -1]], [[0, -1], [-1, 0]])]
 
 
+def rocm_safe_nms():
+    """On ROCm, ultralytics' own torch NMS instead of torchvision's. With a second GPU visible that ROCm does not support (the
+    Ryzen iGPU next to the RX 6800 XT on Jack's PC), torchvision's NMS segfaults inside ultralytics' predict (2026-12-05;
+    HIP_VISIBLE_DEVICES=0 avoids it too). The torch NMS gave the same detections as the CPU on rig frames (same fix as
+    ik_chess/real/piecepose.py gpu_safe_nms on jack/piecepose-fast)."""
+    if not getattr(torch.version, "hip", None):
+        return
+    import ultralytics.utils.nms as N
+    if not hasattr(N, "TorchNMS") or getattr(N.nms_boxes, "torch_only", False):
+        return
+
+    def nms_boxes(boxes, scores, iou, rotated=False):
+        if rotated:
+            return N.TorchNMS.fast_nms(boxes, scores, iou, iou_func=N.batch_probiou)
+        return N.TorchNMS.nms(boxes, scores, iou)
+    nms_boxes.torch_only = True
+    N.nms_boxes = nms_boxes
+
+
+def half_kwargs():
+    """predict() keywords for fp16: ultralytics 8.4 renamed half to quantize (half still works, with a warning)."""
+    from ultralytics.cfg import DEFAULT_CFG_DICT
+    return {"quantize": 16} if "quantize" in DEFAULT_CFG_DICT else {"half": True}
+
+
 def inv(T):
     Ti = np.eye(4)
     Ti[:3, :3] = T[:3, :3].T
@@ -58,7 +83,7 @@ def project(T_B_cam, K, P):
 
 class Perception:
     def __init__(self, corner_ckpt, pose_weights, K_full, square_m, dev="cuda", yolo_base="yolo11s-pose.pt", parity=False, hinge_m=0.0, phase=True, colour_veto=True,
-                 colour_sign=None):
+                 colour_sign=None, half=False):
         # the board's dark/light convention: +1 a1 dark (the standard), -1 a1 light, None = learn it per board (new_board()) from
         # the first unambiguous look. The sim's boards come in both (test stress ep9: a1 light), and the veto must never assume one.
         self.colour_sign, self.colour_sign_fixed = colour_sign, colour_sign is not None
@@ -71,15 +96,27 @@ class Perception:
         self.Kh[:2] /= 2.0
         self.s = square_m
         self.dev = dev
-        self.pdev = 0 if str(dev).startswith("cuda") else dev    # PiecePose's device (the robot's PC has no CUDA: "cpu")
+        gpu = str(dev).startswith("cuda")
+        self.pdev = 0 if gpu else dev    # PiecePose's device (Jack's PC: the RX 6800 XT is "cuda" under ROCm torch)
         self.cm = CornerNet(yolo_base).to(dev).eval()
         self.cm.load_state_dict(torch.load(corner_ckpt, map_location=dev))
         from ultralytics import YOLO
+        if gpu:
+            rocm_safe_nms()
         self.pm = YOLO(pose_weights)
+        self.precision = half_kwargs() if (half and gpu) else {}       # fp16 PiecePose on a GPU (12-13 ms a wrist read, 17 ms in fp32)
         self.ms = {"corners": [], "piece": []}
         self.few = False                     # few_pose when a trusted look pairs too few corners for a pose (set by the caller)
         self.few_min = 3                     # ... from this many corners on
         self.few_fit = False                 # ... with the camera's height fitted too (few_pose)
+
+    def warmup(self, size=(1280, 720), imgsz=1280):
+        """One pass of each model on a blank frame (w, h): the first pass of a process costs 0.7 s on a CPU and 1-4 s on the
+        ROCm GPU, which would otherwise land on the first look of a pick. Its timings are not kept."""
+        blank = np.zeros((int(size[1]), int(size[0]), 3), np.uint8)
+        self.corners(blank)
+        self.keypoints(blank, imgsz=imgsz)
+        self.ms = {"corners": [], "piece": []}
 
     def corners(self, img):
         half = cv2.resize(img, (img.shape[1] // 2, img.shape[0] // 2), interpolation=cv2.INTER_AREA)
@@ -510,7 +547,7 @@ class Perception:
         """All PiecePose detections: keypoints (N x 2 x 2: base, top; full-frame px), class letters, confidences."""
         t0 = time.time()
         im = cv2.rotate(img, cv2.ROTATE_180) if rot180 else img
-        r = self.pm.predict(im, imgsz=imgsz, conf=conf, iou=0.6, verbose=False, device=self.pdev, max_det=150)[0]
+        r = self.pm.predict(im, imgsz=imgsz, conf=conf, iou=0.6, verbose=False, device=self.pdev, max_det=150, **self.precision)[0]
         self.ms["piece"].append((time.time() - t0) * 1000)
         if r.keypoints is None or not len(r.boxes):
             return np.zeros((0, 2, 2)), [], np.zeros(0)
@@ -535,7 +572,7 @@ class Perception:
         t0 = time.time()
         self.last_det = None                 # every detection of this frame on the board (see detect), for the neighbours
         im = cv2.rotate(img, cv2.ROTATE_180) if rot180 else img
-        r = self.pm.predict(im, imgsz=imgsz, conf=conf, iou=0.6, verbose=False, device=self.pdev, max_det=150)[0]
+        r = self.pm.predict(im, imgsz=imgsz, conf=conf, iou=0.6, verbose=False, device=self.pdev, max_det=150, **self.precision)[0]
         self.ms["piece"].append((time.time() - t0) * 1000)
         if r.keypoints is None or not len(r.boxes):
             return {"ok": False, "why": "no pieces"}
