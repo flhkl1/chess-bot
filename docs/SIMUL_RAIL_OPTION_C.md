@@ -11,7 +11,7 @@ DRAFT, ESTIMATES (Palmgren, Hertz, beam bending, pinhole optics; nothing tested)
 | Roll stiffness K (compressed side only, target 7,500 N.m/rad) | **50,000 N.m/rad with 2 top rollers per rail on 3/16 in angle (6.7x target); 100,000 with 4** | 1,350 / 4,500 / 9,000 at k = 0.03 / 0.1 / 0.2 N/um; needs k of 0.17 N/um: conditional on a bench test |
 | Per roller | about 7 N/um (3 N/um with 1/8 in angle) | 0.2 to 0.6 N/um assumed |
 | Mechanism cost incl. power and cable (no cameras) | **$343 (flex-rated 24 V pair in a cheap chain, recommended) or $313 (brush pickups on the rails, cheapest, risky)** | $400 |
-| With 4 board cameras, mast, Pi accessories (you own the Pi) | **$549 (flex pair in a chain) or $519 (brushes)** | $606 + a larger chain for Ethernet |
+| With 2 new cameras (you own 2 + the Pi), mast, Pi accessories | **$489 (flex pair in a chain) or $459 (brushes)** | $546 + a larger chain for Ethernet |
 | Deck | + $110 | + $110 |
 
 ## Mechanism
@@ -53,6 +53,7 @@ Same STS3215 + 60T pulley + belt (A's pages 5.x). Holding under the arm's reacti
 ![plan view](simul_rail_option_c_plan.png)
 
 - **Stiffness:** tube L 0.64 m, tip 0.4 kg (4 cameras, bar, mounts): **first natural frequency 37 Hz** (24 Hz at z = 900), tip deflection **0.013 mm per 1 m/s2** of carriage acceleration (0.012 px at 1 m), decay 0.85 s at 0.5 percent damping: wait about 2 s after a move, stills only. Extra weight 14 N at x = -190: pitch moment 2.7 N.m about the plate centre; acceleration moment 0.5 N.m at 1 m/s2 (the arm swing is 15 N.m): negligible for roll. The carriage roll under the arm (15 N.m at 50,000 N.m/rad = 0.3 mrad) tilts the cameras 0.3 mrad (0.3 mm at 1 m): calibrate with the arm parked.
+- **Existing cameras (you own 1 overhead + 1 side):** buy ONE MORE OF EACH EXISTING MODEL so each stereo pair is matched (same lens and sensor; mixed pairs still calibrate but matched is better): one pair per board row. **Their lens must give about 81 degrees along the 1920 px axis at a mast height of 700 mm (87 at 600, 74 at 800, 69 at 900):** a narrower existing lens means a taller mast (the 0.84 m tube is still 24 Hz); a lens wider than that just lowers the px/mm. Note the model and FOV of both (#400 section H).
 - **Cameras:** 4 x fixed-focus 1080p USB UVC modules with a 90 to 100 degree lens, about $25 to $35 each (OV2710 or IMX323 class; prices NOT checked). **Rolling shutter is enough: stills of a static scene, the platform and the arm parked.** Global shutter (about $60+ each, e.g. 1.6 MP mono) only if you want ChArUco localization while it moves. Fixed focus set to about 1 m; stereo calibrate per pair after mounting.
 - **USB and compute:** 4 board cameras in MJPEG 1080p15 are about 80 Mbit/s plus the wrist camera: one powered USB 3 hub on a USB 3 port of the Raspberry Pi you already own is enough for on-demand capture if it is a **Pi 4 or Pi 5 (USB 3)**; a **Pi 3 (USB 2.0 only, shared with its Ethernet) would be tight for 5 cameras**: capture two at a time. No streaming. The Pi on the carriage also runs the arm's servo bus and the rail servo (A's driver), so only power crosses (24 V); data goes over Wi-Fi and is non-real-time (stills, commands, telemetry).
 - **Power on the carriage:** one 24 V feed crosses (see Cables), a 24 to 12 V 10 A buck feeds the arm's bus board and servo 7 (arm 3.1 to 3.4 A typical, 5.5 A peak, rail servo 0.2 to 1.7 A), a 24 to 5 V 5 A buck feeds the Pi, hub and cameras (about 12 W, 0.5 A at 24 V). Total worst case about 8.3 A at 12 V = 4.6 A at 24 V.
@@ -84,11 +85,11 @@ With the computer on the carriage the arm's servo bus, the rail servo and the ca
 | R2b: flex-rated 24 V pair + generic chain | 50 |
 | **C mechanism incl. power and cable (R2b)** = 70+18+20+12+45+63+25+40+50 | **343** |
 | (R1 brush pickups instead of R2b: 20, mechanism 313) | |
-| 4 stereo cameras at about 30 | 120 |
+| 2 NEW cameras at about 30 (you already own 1 overhead and 1 side camera) | 60 |
 | mast (tube, crossbar, mounts, bracket) | 40 |
 | Pi accessories: SD card 10, cooler 12, 5 V 5 A buck 9, powered USB 3 hub 15 | 46 |
-| **C total with cameras, mast, Pi accessories (R2b)** = 343+120+40+46 | **549** (R1: 519) |
-| A total with the same cameras, mast, Pi accessories = 400+120+40+46 (A's $400 is its mechanism with the igus chain) | 606 |
+| **C total with cameras, mast, Pi accessories (R2b)** = 343+60+40+46 | **489** (R1: 459) |
+| A total with the same cameras, mast, Pi accessories = 400+60+40+46 (A's $400 is its mechanism with the igus chain) | 546 |
 
 ## Alternatives checked for "stable when parked, roughly positioned" (cheaper than C?)
 
