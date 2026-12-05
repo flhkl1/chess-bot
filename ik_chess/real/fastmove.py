@@ -652,13 +652,17 @@ def escape(tw, board: chess.Board, q_now, q_to, where=None, ignore=(), open_to=N
 
 
 # ---- the grasp IK, solved once for this board -------------------------------------------------------------------------------------
+IK_FIELDS = ("arm", "setup", "robot_color", "board_model", "joint_residual", "shoulder_lift_min_deg", "shoulder_lift_max_deg", "joint_margin_deg",
+             "planner_margin_deg", "home_q_deg", "ready_deg", "gripper_offset_deg", "arm_raise_m")
+
+
 def memo_key(cfg) -> str:
     """What the remembered grasp IK depends on: the config and the calibration files it names, and the planner's grasp geometry."""
     import hashlib
     import json
     from pathlib import Path
-    import dataclasses
-    h = hashlib.sha256(json.dumps(dataclasses.asdict(cfg), sort_keys=True, default=str).encode())
+    geo = {k: getattr(cfg, k, None) for k in IK_FIELDS}            # what shapes the arm and the board (never the speeds or the timing)
+    h = hashlib.sha256(json.dumps(geo, sort_keys=True, default=str).encode())
     for f in (cfg.board_model, cfg.joint_residual):
         if f and Path(f).exists():
             h.update(Path(f).read_bytes())

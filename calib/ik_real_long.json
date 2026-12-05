@@ -80,7 +80,7 @@
  "max_speed_rad_s": 1.6,
  "confirm_real": false,
  "wrist_refine": false,
- "servo_gains": {"shoulder_lift": [32, 64], "elbow_flex": [32, 64]},
+ "servo_gains": {"shoulder_lift": [32, 64], "elbow_flex": [32, 64], "wrist_flex": [32, 64]},
  "home_q_deg": [
   0.0,
   -4.0,
@@ -94,13 +94,7 @@
  "stall_guard_mm": 40.0,
  "pace_mm": 0.0,
  "cross_track_mm": 0.0,
- "joint_speed_dps": [
-  25.0,
-  20.0,
-  20.0,
-  40.0,
-  60.0
- ],
+ "joint_speed_dps": [60.0, 50.0, 50.0, 60.0, 86.0],
  "sag_gain_rad_per_nm": [
   0.0,
   0.0227,

@@ -726,13 +726,16 @@ def cmd_tour(args):
         log_dir = s.rec.dir if s.rec else Path("runs") / f"tour_{time.strftime('%Y%m%d_%H%M%S')}"
         log_dir.mkdir(parents=True, exist_ok=True)
         hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None)
+        eyes = CameraEyes.overhead(s, log_dir / "reads")
         if args.teach:
             from .match.tour import teach
-            teach(s, hands, args.teach)
+            teach(s, hands, args.teach, others=eyes.read() if hands.at_rest() else None)
             return
         if args.start is None:
             hands.rest(chess.Board(None))
-        run_tour(s, hands, CameraEyes.overhead(s, log_dir / "reads"), check=args.check, log_dir=log_dir, taught=args.start)
+        from .match.tour import serpentine
+        run_tour(s, hands, eyes, check=args.check, log_dir=log_dir, taught=args.start,
+                 squares=serpentine(args.start)[:args.hops] if (args.start and args.hops) else None)
     finally:
         s.close()
 
@@ -1116,6 +1119,7 @@ def main(argv=None):
     p.add_argument("--check", action="store_true", help="with the saved aim on: measure what is left")
     p.add_argument("--teach", default=None, metavar="SQ", help="lower the open jaws to SQ's pawn grasp and stop there (set the pawn between them)")
     p.add_argument("--start", default=None, metavar="SQ", help="the pawn was taught on SQ (--teach): back out of it, pick it there first")
+    p.add_argument("--hops", type=int, default=None, help="with --start: only this many hops (a short speed test); the aim is saved only for a full tour")
     p.set_defaults(f=cmd_tour)
     p = sub.add_parser("touch"); common(p); p.add_argument("--corners", default="a1,h8,h1")
     p.add_argument("--hover-mm", type=float, default=1.5); p.set_defaults(f=cmd_touch)

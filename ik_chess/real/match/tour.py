@@ -56,15 +56,18 @@ def _pawn_board(sq, colour=chess.BLACK):
     return b
 
 
-def teach(s, hands, sq, out=print):
+def teach(s, hands, sq, out=print, others=None):
     """The arm lowers its open jaws to where it would grasp a pawn on `sq` and stops there, holding (2026-12-05: the first tour's blind
     pick at e5 missed by more than the 14 mm jaw opening). The human sets the pawn between the jaws; `run_tour(taught=True)` then picks
     it from that very spot first, and every later pick goes back to where the arm itself put the pawn."""
     from .. import fastmove as FM
     from ..twin import Plan
-    hands.rest(chess.Board(None))
     b = _pawn_board(sq)
-    to = next(chess.square_name(t) for t in chess.SQUARES if chess.square_distance(t, chess.parse_square(sq)) == 1)
+    for o_sq, o in (others or {}).items():                  # what the camera sees on the board: the planner keeps clear of it
+        if o_sq != sq:
+            b.set_piece_at(chess.parse_square(o_sq), chess.Piece(chess.PAWN, chess.WHITE if o.white else chess.BLACK))
+    hands.rest(b)
+    to = next(chess.square_name(t) for t in chess.SQUARES if chess.square_distance(t, chess.parse_square(sq)) == 1 and b.piece_at(t) is None)
     full = FM.plan(s.twin, b, chess.Move(chess.parse_square(sq), chess.parse_square(to)), hands.q_now(), s.cfg, q_end=hands.rest_q,
                    cap_s=None)
     i = full.checkpoints[0][0]                               # the grasp check, at the end of the hold: back over the hold and the close
@@ -128,7 +131,7 @@ def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None,
     out(f"tour: {len(rec)} places, landing error median {np.median(e):.1f} mm, 90 % {np.percentile(e, 90):.1f} mm, max {e.max():.1f} mm")
     if log_dir is not None:
         (log_dir / ("tour_check.json" if check else "tour.json")).write_text(json.dumps(rec, indent=1) + "\n")
-    if not check and s.mode != "dry-run":           # a dry run's pawn lands where it is told: nothing to learn
+    if not check and s.mode != "dry-run" and squares is None:      # a dry run's pawn lands where it is told; a short test is not a map
         Landing.save(landing_path(s.cfg), {r["square"]: r["err_mm"] for r in rec if r["landed_on"] == r["square"]},
                      {"measured": time.strftime("%Y-%m-%d %H:%M"), "how": "pawn tour (real/match/tour.py): landed - commanded, overhead camera",
                       "median_mm": round(float(np.median(e)), 2)})
