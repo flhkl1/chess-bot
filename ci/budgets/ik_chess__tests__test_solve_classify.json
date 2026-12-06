@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_solve_classify.py",
+ "mem": "1G",
+ "est": "2m"
+}

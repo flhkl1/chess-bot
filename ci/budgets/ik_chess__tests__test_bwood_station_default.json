@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_bwood_station_default.py",
+ "mem": "1500M",
+ "est": "5m"
+}

@@ -125,3 +125,11 @@ ik_chess/tests/test_waypoint_count_roundoff.py   # 5
 src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
 ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
 ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)
+ik_chess/tests/test_group_shift.py                     # 35   (GitHub-measured 2026-12-06)
+ik_chess/tests/test_guard_detectors.py                 # 1   (GitHub-measured 2026-12-06)
+ik_chess/tests/test_layout_long_arm_min_gap.py         # 4   (GitHub-measured 2026-12-06)
+ik_chess/tests/test_motion_cache.py                    # 85   (GitHub-measured 2026-12-06)
+ik_chess/tests/test_no_tunnelling_contact.py           # 4   (GitHub-measured 2026-12-06)
+ik_chess/tests/test_solve_classify.py                  # 45   (GitHub-measured 2026-12-06)
+ik_chess/tests/test_solver_variants.py                 # 35   (GitHub-measured 2026-12-06)
+tests/test_vision_remote.py                            # 8   (GitHub-measured 2026-12-06)
