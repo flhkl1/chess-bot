@@ -1003,3 +1003,20 @@ def test_stall_mode_check_survives_the_plans_relax_to_the_hold():
     d2 = _LaggingJaw(traj[0], piece_jaw=None, stall_at=np.radians(30.0), stall_ticks=0)
     with pytest.raises(SafetyAbort, match="closed on nothing"):
         _stall_replayer(d2).run(plan)
+
+
+def test_ticks_after_a_grasp_check_keep_their_pace():
+    """2026-12-05 (run 161544): the grasp check sleeps 0.4 s; the stream must not then burst through the lost time (the lift went out
+    at 2-4x the planned speed and stalled the long arm)."""
+    traj = ramp(n=80)
+    traj[:40, 5] = np.linspace(0.8, 0.1, 40)
+    traj[40:, 5] = 0.1
+    t = [0.0]
+    d = MockDriver(traj[0], piece_jaw=0.4)
+    sent_at = []
+    send = d.send_q
+    d.send_q = lambda q: (sent_at.append(t[0]), send(q))[1]
+    Replayer(d, lim(), tcp, EStop(use_keyboard=False, use_signal=False), sleep=lambda s: t.__setitem__(0, t[0] + s),
+             clock=lambda: t[0], log=lambda *a: None).run(plan_of(traj, [(39, 0.1, "grasp P")]))
+    gaps = np.diff(sent_at[41:])
+    assert len(gaps) > 30 and gaps.min() >= 0.9 * DT

@@ -358,6 +358,8 @@ class Replayer:
             self.commanded += 1
             t_next += dt
             self.sleep(max(0.0, t_next - self.clock()))
+            if self.clock() - t_next > dt:                # behind the schedule (a blocking check, a slow bus): resync, never burst through the backlog
+                t_next = self.clock()
             qm = self.d.read_q()
             for h in self.hooks:
                 h("tick", (i, q, qm, phases[min(i, len(phases) - 1)], q_send))
@@ -398,6 +400,8 @@ class Replayer:
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
                 if not ok:
                     self.abort(f"{label}: the jaw closed on nothing (miss). Re-seat the piece and retry.")
+                t_next = self.clock()     # 2026-12-05: the 0.4 s grasp check left the clock behind; the backlog was then streamed at the bus rate
+                                          # (~4 ms a tick): the fast mover's lift went out at 2-4x speed, 4-7 deg of lag, a 42 mm stall abort
             if s >= n - 1 and not pace:
                 break
             target = 1.0
