@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_analysis_scripts.py",
+ "mem": "150M",
+ "est": "10s"
+}
