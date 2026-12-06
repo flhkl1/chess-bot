@@ -8,8 +8,6 @@ name: ci-run
 # MUJOCO_GL=osmesa, PYTHONHASHSEED=0, PYTHONPATH empty. No GPU. The shell is bash. The command's exit code is the job's result.
 # Bit-identical comparisons only between runs on the SAME platform (GitHub vs GitHub), never GitHub vs local.
 on:
-  push:
-    branches: [ci/github-actions-gate]   # TEMP smoke test of this file before it exists on main; removed before merge
   workflow_dispatch:
     inputs:
       ref:
@@ -47,7 +45,7 @@ jobs:
     steps:
       - id: p
         env:
-          N: ${{ inputs.shards || '2' }}
+          N: ${{ inputs.shards || '1' }}
           T: ${{ inputs.timeout || '10' }}
           MP: ${{ inputs.max_parallel || '12' }}
           CMDS: ${{ inputs.command }}
@@ -56,9 +54,7 @@ jobs:
           import json, os
           n = os.environ["N"]
           assert n.isdigit() and 1 <= int(n) <= 20, "shards must be 1..20"
-          # TEMP smoke commands for the push trigger (no inputs); removed before merge
-          smoke = "python ci/check_collect.py --python python\npython -m pytest ik_chess/tests/test_grip_creep.py -k knight --runxfail -q -rf -p no:cacheprovider\npython -m pytest ik_chess/tests/test_board_penetration.py -k knight --runxfail -q -rf -p no:cacheprovider"
-          cmds = [l for l in (os.environ["CMDS"] or smoke).splitlines() if l.strip() and not l.lstrip().startswith("#")]
+          cmds = [l for l in os.environ["CMDS"].splitlines() if l.strip() and not l.lstrip().startswith("#")]
           import re
           ok = re.compile(r"^\s*(?:[A-Z_][A-Z0-9_]*=\S*\s+)*(?:cd [\w./-]+ && )?(?:python3? -m pytest|pytest|python3? ci/|python3? tools/ci/)\b")
           bad = [c for c in cmds if not ok.match(c)]
@@ -86,7 +82,7 @@ jobs:
       PYTHONHASHSEED: "0"
       OUT_DIR: out
       SHARD: ${{ matrix.job.shard }}
-      NSHARDS: ${{ inputs.shards || '2' }}
+      NSHARDS: ${{ inputs.shards || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:

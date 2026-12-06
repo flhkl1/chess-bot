@@ -9,7 +9,7 @@ name: heavy
 # No GPU on hosted runners: MUJOCO_GL=osmesa. No threshold, timeout or tolerance is changed relative to the local runs.
 on:
   push:
-    branches: [main, ci/github-actions-gate]   # TEMP branch entry: smoke test before this file exists on main; removed before merge
+    branches: [main]
   pull_request:
     branches: [main]
     types: [labeled, synchronize, reopened]
