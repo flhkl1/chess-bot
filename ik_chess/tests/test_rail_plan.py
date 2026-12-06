@@ -58,7 +58,7 @@ from ik_chess.rail_stops import Limits  # noqa: E402
 
 class _Stub:
     """Just enough of Skills for the travel logic: the layout's own range is wider than the real one (the layout here says +-2 m)."""
-    travel, legal_stop, set_travel, _rail_hop = Skills.travel, Skills.legal_stop, Skills.set_travel, Skills._rail_hop
+    rail_travel, legal_stop, set_travel, _rail_hop = Skills.rail_travel, Skills.legal_stop, Skills.set_travel, Skills._rail_hop
     travel_override = None
 
     def __init__(self):
@@ -68,7 +68,7 @@ class _Stub:
 def test_set_travel_intersects_with_the_layouts_range_and_legal_stop_clamps():
     s = _Stub()
     s.set_travel(Limits.table(), table_x_at_rail0_mm=1219.2)        # rail 0 = the table's middle
-    lo, hi = s.travel()
+    lo, hi = s.rail_travel()
     assert lo == pytest.approx((Limits.table().lo_mm - 1219.2) / 1000) and hi == pytest.approx((Limits.table().hi_mm - 1219.2) / 1000)
     assert s.legal_stop(-1.9) == lo and s.legal_stop(1.9) == hi and s.legal_stop(0.0) == 0.0
 
@@ -76,7 +76,7 @@ def test_set_travel_intersects_with_the_layouts_range_and_legal_stop_clamps():
 def test_a_slide_that_would_pass_the_end_stop_is_never_offered_nor_driven():
     s = _Stub()
     s.set_travel(Limits.table(), table_x_at_rail0_mm=1219.2)
-    lo, hi = s.travel()
+    lo, hi = s.rail_travel()
     c = RailStopChooser(lambda xy, n, x: x > hi - 0.02 or x < -9, lambda: hi - 0.1, lo, hi)      # the square is only reachable beyond the stop (x > hi - 10 mm is within; x just past hi would be offered by an unbounded search)
     got = c.stop_for(XY, "P", current_m=0.0)
     assert lo <= got <= hi
@@ -85,3 +85,10 @@ def test_a_slide_that_would_pass_the_end_stop_is_never_offered_nor_driven():
         c2.stop_for(XY, "P", current_m=0.0)
     with pytest.raises(Fail, match="beyond the legal travel"):
         s._rail_hop(hi + 0.05)                                                                  # the last guard: even a direct hop is refused
+
+
+def test_rail_travel_does_not_shadow_the_transport_planner():
+    """Skills.travel is the arm's transport planner (called with held=, rel=, label=): the rail's travel limits must live under another name (a clash made every move raise TypeError in the first M4 run)."""
+    import inspect
+    assert {"held", "rel", "label", "q_goal"} <= set(inspect.signature(Skills.travel).parameters)
+    assert hasattr(Skills, "rail_travel")

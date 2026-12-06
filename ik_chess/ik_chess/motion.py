@@ -1623,7 +1623,7 @@ class Skills(Motion):
             return None
         r = self.rb["rail"]
         dx = self.station_dx if self.station_dx is not None else float(getattr(self.w.L, "station_dx", 0.0))
-        lo, hi = self.travel()
+        lo, hi = self.rail_travel()
         if lo <= x + dx <= hi:
             return float(x + dx)
         if lo <= x - dx <= hi:                          # the station is beyond the end stops: park on the board's other side (mirror), never clip silently (board 1 on the 4x8 table, rail_stops.py)
@@ -1633,7 +1633,7 @@ class Skills(Motion):
 
     travel_override = None          # (lo_m, hi_m) in rail coordinates: the REAL travel (rail_stops.Limits through set_travel), intersected with the layout's own range
 
-    def travel(self):
+    def rail_travel(self):
         r = self.rb["rail"]
         lo, hi = r["lo"], r["hi"]
         if self.travel_override is not None:
@@ -1642,7 +1642,7 @@ class Skills(Motion):
 
     def legal_stop(self, x_m):
         """EVERY carriage target (station, slide, slot, hop) goes through here: never beyond the real end stops."""
-        lo, hi = self.travel()
+        lo, hi = self.rail_travel()
         return float(min(max(x_m, lo), hi))
 
     def set_travel(self, limits, table_x_at_rail0_mm):
@@ -1668,7 +1668,7 @@ class Skills(Motion):
     def enable_slides(self, step_m=0.015, max_slide_m=0.45):
         """Turn on the rail-aware stop choice for this arm (opt-in; the default stays the fixed station)."""
         r = self.rb["rail"]
-        self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, *self.travel(), step_m, max_slide_m)
+        self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, *self.rail_travel(), step_m, max_slide_m)
         return self.stop_chooser
 
     station_mirrored = False        # True once rail_station() had to mirror this board's station into the travel
@@ -1921,7 +1921,7 @@ class Skills(Motion):
         self.log(f"rail: carriage {x0:+.3f} -> {x_got:+.4f} m by the driver (asked {x_t:+.3f}, {ticks['n']} control periods, held={self.held})")
 
     def _rail_hop(self, x_t):
-        lo, hi = self.travel()
+        lo, hi = self.rail_travel()
         if not (lo - 1e-6 <= x_t <= hi + 1e-6):
             raise Fail("rail", f"carriage target {x_t:+.3f} m is beyond the legal travel [{lo:+.3f}, {hi:+.3f}] m (end stops): refused")
         if self.rail_driver is not None:
