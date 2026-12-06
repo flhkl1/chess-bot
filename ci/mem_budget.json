@@ -730,5 +730,33 @@
  "tests/test_no_stray_mujoco_log.py": {
   "mem": "500M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_carry_default.py": {
+  "mem": "3G",
+  "est": "20m"
+ },
+ "ik_chess/tests/test_low_carry_relative_gate_sim.py": {
+  "mem": "3.3G",
+  "est": "60m"
+ },
+ "ik_chess/tests/test_low_carry_never_closer.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_low_carry_carry_choice_fallback.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_relative_gate.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_scorecard_press_gate.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_low_carry_torque_fallback.py": {
+  "mem": "2G",
+  "est": "10m"
  }
 }

@@ -24,6 +24,7 @@ from .world import SimWorld, quat_to_mat
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
+TIE_EPS = 1e-6          # m: two planned clearances closer than this are the same number (float noise), never a loss
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 GRASP_BUMPS = (0.0, 0.003, 0.006, 0.009)   # m before the tall-piece scale: grasp a little higher each time the gripper body (wrist housing, knight head and neck) blocks every heading; the first step that plans wins. #342: on the level rail carriage lean B-wood board 2 Nh5 has no grasp at 0 / 5.3 / 10.7 mm (best head clearance 0.49 mm against the 0.5 mm floor) but a roomy one at 16 mm (head 1.0 to 1.2 mm, path 4.3 mm)
 RELAXED_CLEAR = MIN_CLEAR     # second tier DISABLED: at 0.4 mm the model clearance does not protect neighbours (Qxf3 test knocked 4 pieces)
@@ -1221,8 +1222,9 @@ class Motion:
             zb = self.w.L.surface.max_height(np.linspace(np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2], 24))
         r_h, _ = self.piece_dims(held)
         obs = self.obstacles(exclude=(held,))
-        off_z = float(self._off(self.q_now()[:5])[2])
-        poly = np.array([np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2]])
+        off = np.asarray(self._off(self.q_now()[:5]), float)
+        off_z = float(off[2])
+        poly = np.array([np.asarray(p_now, float)[:2], np.asarray(p_dst, float)[:2]]) + off[:2]       # the PIECE's path: the TCP stands one piece radius + margin off the piece centre (it was the TCP's path)
         h_c, nm_c = _carry.corridor_height(poly, r_h, obs)
         out, seen = [], []
         for zr in np.arange(0.0, max(z_travel_rel) + 1e-9, 0.004):
@@ -1231,7 +1233,7 @@ class Motion:
             if key in seen:
                 continue
             seen.append(key)
-            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs, top_at=None if self.w.L.surface is None else self.w.L.top_at)
+            ok, _slack = _carry.arc_clears(arc, off_z, zb, r_h, obs, off_xy=off[:2], top_at=None if self.w.L.surface is None else self.w.L.top_at)
             if ok:
                 out.append(float(zr))
                 if len(out) >= 4:
@@ -1369,6 +1371,18 @@ class Motion:
         pts = [np.append(p[:5], g) for p in pts]
         return pts, self.check_leaving(pts, held, rel)
 
+    def _low_or(self, low_c, ref_cl, ref_qs, label):
+        """#299: the first LOW arc (in ladder order) that keeps at least the clearance `ref_cl` of the arc the old ladder would use (PREF_CLEAR when there is none), else that old arc `ref_qs` (None when there is none).
+        The low carry never comes closer to a neighbour than the normal carry of the same move (the scorecard's relative gate), measured the same way (the housing counted)."""
+        need = ref_cl if ref_qs is not None else PREF_CLEAR          # against a normal carry that is itself tight (the stock board's 2.5 mm, every arc limited by the same pose) the low arc needs only to keep as much; with no normal carry at all it must reach PREF_CLEAR
+        for cl, qs6, kind_, zr in low_c:
+            if cl >= need - TIE_EPS:
+                self.log(f"{label}: low arc {kind_} {zr:.3f} kept (clearance {cl*1000:.1f} mm, the normal carry's {ref_cl*1000:.1f} mm)")
+                return qs6
+        if low_c:
+            self.log(f"{label}: no low arc keeps {need*1000:.1f} mm (best {max(c[0] for c in low_c)*1000:.1f} mm): the normal carry")
+        return ref_qs
+
     def travel(self, p_dst_tcp, yaw_j, tilt, g, z_travel_rel, held=None, rel=None, label="travel", q_goal=None):
         """Lift straight up to the travel height, move across at constant height, (caller descends).
         Searches the transport height ladder for the lowest checked-clear one. Returns qs6 path or raises Fail."""
@@ -1383,8 +1397,11 @@ class Motion:
         fallback = None
         self._logged_pair = False
         extra = self._held_margin(held)           # a held knight leans 7 degrees in the jaws (the model has it upright): require that much more clearance before a tight route is accepted
+        n_low = 0                  # #299: how many leading arcs are LOW ones (corridor ladder, slide); they are only taken when they keep the clearance the old ladder's arc would
         if self._corridor_on() and held is not None:
-            z_travel_rel = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label)) + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
+            lad_ = tuple(self._corridor_ladder(p_now, p_dst_tcp, held, z_travel_rel, label))
+            n_low = len(lad_)
+            z_travel_rel = lad_ + tuple(z_travel_rel)      # lowest corridor-clear arcs first, the old ladder as the fallback
         arcs = [("arc", zr, bezier_arc(p_now, p_dst_tcp, zb + zr)) for zr in z_travel_rel]
         if self._corridor_on() and CARRY_SLIDE and held is not None and self.carry_log and self.carry_log[-1].get("corridor_piece") is None and self.carry_log[-1].get("label") == label:
             p0, p1 = np.asarray(p_now, float), np.asarray(p_dst_tcp, float)
@@ -1392,6 +1409,7 @@ class Motion:
             a_, b_ = np.array([p0[0], p0[1], z_s]), np.array([p1[0], p1[1], z_s])
             pts_ = self.line(p0, a_) + self.line(a_, b_)[1:] + self.line(b_, p1)[1:]
             arcs.insert(0, ("slide", SLIDE_H, np.array(pts_)))
+            n_low += 1
         arcs += [("slant", lf, bezier_slanted(p_now, p_dst_tcp, lf)) for lf in ((0.0,) if TRAVEL_FLAT else ()) + (0.02, 0.05, 0.09, 0.14)]   # near the base the high lift is out of reach (IK_TRAVEL_FLAT: also a flat route that never rises above the higher end, #113)
         if TRAVEL_DESCEND and p_now[2] > zb + 0.09:        # #113: the arm can stand AT its vertical ceiling near the base (a retreat top at z 0.2 m, 0.22 m from the base) where every route that starts by going up or sideways at that height fails IK: go DOWN first, then glide
             for zt in (zb + 0.12, zb + 0.10, zb + 0.14):
@@ -1415,7 +1433,8 @@ class Motion:
                     a1 = bezier_arc(p_now, via, zb + 0.05)
                     a2 = bezier_slanted(via, p_dst_tcp, 0.0)
                     arcs.append((f"via-{nm_}-{dvia}", zv, np.vstack([a1, a2[1:]])))
-        for kind_, zr, arc in arcs:
+        low_c, fallback_cl = [], 0.0
+        for idx_, (kind_, zr, arc) in enumerate(arcs):
             nx = len(arc)
             fr = np.linspace(0, 1, nx)
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
@@ -1430,7 +1449,14 @@ class Motion:
                 self.log(f"{label}: {kind_} {zr:.3f}: IK fail")
                 continue
             qs6 = self.with_g(qs, g)
-            cl = self.check_leaving(qs6, held, rel)
+            if held is not None and self._corridor_on():
+                hv, self.cl.housing_veto = self.cl.housing_veto, MOUNT_REACH      # #109: a LOW carry brings the wrist-camera housing next to the neighbours: count it as the trace measures it, so the low arc must keep 5 mm to it too (else the next, higher one)
+                try:
+                    cl = self.check_leaving(qs6, held, rel)
+                finally:
+                    self.cl.housing_veto = hv
+            else:
+                cl = self.check_leaving(qs6, held, rel)
             self.log(f"{label}: {kind_} {zr:.3f}: clearance {cl*1000:.1f} mm")
             if self.log_ik and cl < self.min_clear + extra and not getattr(self, "_logged_pair", False):
                 self._logged_pair = True
@@ -1441,10 +1467,17 @@ class Motion:
                         worst = (dd, who, i_)
                 self.log(f"      worst pair {worst[1]} at {worst[0]*1000:.1f} mm (densified point {worst[2]}); tcp {np.round(self.kin.fk(qs6[0][:5])[0], 3)}, q0 {np.round(np.asarray(qs6[0], float), 2)}, piece positions of the pair: " +
                          ", ".join(f"{n} {np.round(self.w.pos(n), 3)} tilt {self.w.tilt_deg(n):.0f}" for n in self.w.names if worst[1] and n == worst[1][3]) + f"; held {self.held}, focus {self.focus}")
+            if idx_ < n_low:
+                low_c.append((cl, qs6, kind_, zr))          # a low arc is judged after the old ladder's first good arc is known (below)
+                continue
             if cl >= PREF_CLEAR:
-                return qs6
+                return self._low_or(low_c, cl, qs6, label)
             if self.tilt_margin_ok(cl, qs6, held, rel, extra) and fallback is None:
-                fallback = qs6                  # acceptable but tight: keep looking for a path with the preferred clearance first
+                fallback, fallback_cl = qs6, cl                  # acceptable but tight: keep looking for a path with the preferred clearance first
+        if low_c:
+            got = self._low_or(low_c, fallback_cl, fallback, label)
+            if got is not None and got is not fallback:
+                return got
         if fallback is not None:
             self.log(f"{label}: no path with {PREF_CLEAR*1000:.0f} mm clearance, using the best tight one")
             return fallback
@@ -1471,9 +1504,9 @@ DIRECT_APPROACH = os.environ.get("IK_DIRECT_APPROACH", "0") == "1"     # #108 (d
 DIRECT_BUDGET_S = float(os.environ.get("IK_DIRECT_BUDGET_S", "8.0"))       # s: a via search slower than this on the wall clock is LOGGED; the candidate count (max_cands) is what ends it (#167)
 CENTRE_KEEP = float(os.environ.get("IK_CENTRE_KEEP", "0.06"))        # m: the approach keeps the TCP at least this far (plan view) from the board centre unless the goal is nearer (#108)
 DIRECT_CLEAR = float(os.environ.get("IK_DIRECT_CLEAR", "0.015"))     # m: clearance the direct / via approach looks for first (then PREF_CLEAR)
-CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "0") == "1"       # #109 (default OFF, needs IK_CARRY_CORRIDOR=1): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
-SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.005"))      # m: piece base height above the board during the slide (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
-CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "0") == "1"     # #109 (default OFF): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
+CARRY_SLIDE = os.environ.get("IK_CARRY_SLIDE", "1") == "1"       # #109 (default ON since 2026-12-01 (#299, the user's rule: carry low or slide when the path is clear); IK_CARRY_SLIDE=0 switches it off; needs the corridor carry): on a clear corridor carry the piece SLIDE_H above the board on a straight line (lift, glide, set down)
+SLIDE_H = float(os.environ.get("IK_SLIDE_H", "0.010"))      # m: piece base height above the board during the slide (10 mm: at 5 mm the stock rig on the folding board lost the pawn up in the jaws on d7-d5, tilt 104 deg; 8 and 12 mm both plan it) (the executor's smoothing dips 0.5-2 mm: the exact-stream check refuses a dip into the board)
+CARRY_CORRIDOR = os.environ.get("IK_CARRY_CORRIDOR", "1") == "1"     # #109 (default ON since 2026-12-01 (#299, the user's rule), stock and long arm; IK_CARRY_CORRIDOR=0 switches it off): carry height from the pieces on the carried piece's corridor (carry.py), not the fixed ladder
 REF_KING_H = 0.063          # m: the king (Kripner's measured set) the transport constants below were tuned against; heights are now tallest piece + (constant - REF_KING_H)
 Z_TOP = 0.092            # m above the board surface: TCP height where vertical descents start (jaw bottoms clear a king)
 PATH_CLIP = float(_os_mod.environ.get("IK_PATH_CLIP", "0.0"))      # m; #113: transport waypoints above the IK ceiling are clipped down by up to this much (default 0 = off)
@@ -2465,21 +2498,8 @@ class Skills(Motion):
         self.log(f"release: {name}: gripper stepped {1000 * STEP_OFF_MAX * k_end / n:.1f} mm off the touching pad; contact {'gone' if touch_dir() is None else 'STILL THERE'}")
         return qs2
 
-    def place(self, target_xy, where=None, target_label=None):
-        """Carry the held piece to target_xy and set it down. A piece lost in transit is re-grasped where it fell and the place is retried (PIECE_LOST correction)."""
-        name = self.held
-        try:
-            return self._place_once(target_xy, where, target_label)
-        except PieceLost as e:
-            self._recover_lost(name, e)
-            return self._place_once(target_xy, where, target_label)
-
-    def _place_once(self, target_xy, where=None, target_label=None):
-        """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
-        w = self.w
-        name = self.held
-        assert name is not None
-        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
+    def _carry_plan(self, target_xy):
+        """Plan the put-down column and the carry to it under the CURRENT corridor mode. Returns (plan, g_hold, qs_full, qs, path, col): `path` the carry, `col` the joining column. Moves nothing."""
         plan = self.plan_place(target_xy, self.q_now()[:5])
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
@@ -2496,9 +2516,103 @@ class Skills(Motion):
             qs = qs[ia:]
         top_tcp = self.kin.fk(qs[0])[0]
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
+        return plan, g_hold, qs_full, qs, path, self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel)
+
+    def _low_path_clear(self, target_xy):
+        """#299, the user's rule: the low carry is for moves whose low path is clear, not for risky ones (a knight coming out from behind its pawns). The straight low path of the carried piece, from where it stands to the
+        target, is CLEAR when no other piece is on it in the sense of carry.on_corridor with PREF_CLEAR (5 mm) as the plan-view clearance: within r_held + r_piece + 5 mm of the path (a neighbour the path only
+        moves away from does not count). Existing geometry and the existing 5 mm; chosen from no scorecard cell."""
+        r_h, _ = self.piece_dims(self.held)
+        poly = np.array([np.asarray(self.w.pos(self.held)[:2], float), np.asarray(target_xy, float)[:2]])
+        hit = _carry.on_corridor(poly, r_h, self.obstacles(exclude=(self.held,)), xy_clear=PREF_CLEAR)
+        if hit:
+            self.log(f"carry: risky move, the low carry is not tried ({', '.join(o[0] for o in hit)} on the straight low path)")
+        return not hit
+
+    def _carry_choice(self, target_xy):
+        """#299: with the low carry switched on, the WHOLE carry (corridor entry height, column top, arc) is planned both ways and the low one is used only when it keeps at least the clearance of the normal carry
+        (the housing counted, the held piece included); otherwise the move is planned exactly as with the low carry off (and a low carry that fails to plan falls back to it)."""
+        global CARRY_CORRIDOR
+        self.carry_kept_low = False
+        if not (CARRY_CORRIDOR and self._corridor_on()):
+            return self._carry_plan(target_xy)
+
+        def meas(res):
+            hv, self.cl.housing_veto = self.cl.housing_veto, MOUNT_REACH
+            try:
+                return self.check_leaving(list(res[4]) + list(res[5]), self.held, self.rel)
+            finally:
+                self.cl.housing_veto = hv
+        low = None
+        if not self._low_path_clear(target_xy):
+            self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(kept="normal", reason="risky")]
+            CARRY_CORRIDOR = False                    # a risky move is not tried low (the user's rule, #299): exactly the normal carry
+            try:
+                return self._carry_plan(target_xy)
+            finally:
+                CARRY_CORRIDOR = True
+        try:
+            low = self._carry_plan(target_xy)
+        except Fail as e:
+            self.log(f"carry: the low carry does not plan ({e}): the normal carry")
+        CARRY_CORRIDOR = False
+        try:
+            normal = self._carry_plan(target_xy)
+        except Fail:
+            if low is None:
+                raise
+            self.carry_kept_low = True
+            return low
+        finally:
+            CARRY_CORRIDOR = True
+        if low is None:
+            return normal
+        c_low, c_normal = meas(low), meas(normal)
+        self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(low_mm=round(c_low * 1000, 4), normal_mm=round(c_normal * 1000, 4), kept="low" if c_low >= c_normal - TIE_EPS else "normal")]          # #299: what the planner judged (the scorecard reports it next to the executed clearance)
+        if c_low >= c_normal - TIE_EPS:          # float noise only (1 micrometre): the same limiting pose gives values that differ in the 6th digit (e2-e4 long arm: 30.87 vs 30.87 mm refused on a float); a real loss is refused
+            self.log(f"carry: low carry kept (clearance {c_low*1000:.2f} mm, the normal carry's {c_normal*1000:.2f} mm)")
+            self.carry_kept_low = True
+            return low
+        self.log(f"carry: low carry refused ({c_low*1000:.2f} mm against the normal carry's {c_normal*1000:.2f} mm): the normal carry")
+        return normal
+
+    def place(self, target_xy, where=None, target_label=None):
+        """Carry the held piece to target_xy and set it down. A piece lost in transit is re-grasped where it fell and the place is retried (PIECE_LOST correction)."""
+        name = self.held
+        try:
+            return self._place_once(target_xy, where, target_label)
+        except PieceLost as e:
+            self._recover_lost(name, e)
+            return self._place_once(target_xy, where, target_label)
+
+    def _place_once(self, target_xy, where=None, target_label=None):
+        """Carry the held piece to target_xy and set it down; opens, retreats vertically. Returns the plan."""
+        w = self.w
+        name = self.held
+        assert name is not None
+        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
+        plan, g_hold, qs_full, qs, path, col = self._carry_choice(target_xy)
         if self.carry_log and self.carry_log[-1].get("label") == "carry":
             self.carry_log[-1]["peak_tcp_mm"] = round(float(max(self.kin.fk(q[:5])[0][2] for q in path) - self.w.L.board_top) * 1000, 1)
-        self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
+        t_carry0 = self.srv.t
+        try:
+            self._go(path + col)
+        except Fail as e:
+            if e.phase != "torque" or not getattr(self, "carry_kept_low", False):
+                raise
+            # #299: the low carry was chosen on the plan, but the executor refused its smoothed path (the smoother cut a corner of the merged lift-and-slide path near a neighbour: test_twin [shift_mm2]); nothing was
+            # executed (the refusal comes before the first tick) and the queue is cleared: carry the piece the normal way. The decision is recorded.
+            ran = float(self.srv.t - t_carry0)          # simulated seconds that ran before the refusal: 0 when the guard refused the trajectory before the first tick; anything else is a real state change
+            self.log(f"carry: the executor refused the low carry's path ({e}) after {ran:.3f} s of simulated time ({int(round(ran / self.srv.dt))} ticks): the normal carry, planned from the CURRENT state (never re-run from the start, #88)")
+            self.carry_decisions = getattr(self, "carry_decisions", []) + [dict(kept="normal", reason="torque refused the low carry", why=str(e)[:160], ticks_before_refusal=int(round(ran / self.srv.dt)))]
+            global CARRY_CORRIDOR
+            CARRY_CORRIDOR = False
+            try:
+                plan, g_hold, qs_full, qs, path, col = self._carry_plan(target_xy)
+            finally:
+                CARRY_CORRIDOR = True
+            self.carry_kept_low = False
+            self._go(path + col)
         qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
         self._seat(name, plan, target_xy, qs)
@@ -2740,4 +2854,15 @@ def _press(self, xy, who):
     w.pressed[who] += 1
 
 
-Skills.press = _press
+def _press_windowed(self, xy, who):
+    """#358: the scorecard's gate exempts the pressed button only inside the press segment: `press_who` stays set after the call returns (the lift off the button is queued and executes later) and the scorecard
+    additionally requires the path kind to be 'press'; an exception clears it."""
+    self.press_who = who
+    try:
+        return _press(self, xy, who)
+    except BaseException:
+        self.press_who = None
+        raise
+
+
+Skills.press = _press_windowed
