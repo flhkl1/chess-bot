@@ -124,6 +124,9 @@ def housing_clearance_inv(tr, ctx):
         return []
     i = int(np.nanargmin(h))
     ctx.metrics["min_housing_clear_mm"] = 1000 * float(h[i])
+    hh = np.array(tr.hheld, float)
+    if len(hh) and not np.isnan(hh).all():
+        ctx.metrics["min_housing_held_mm"] = 1000 * float(np.nanmin(hh))       # the camera box to the piece in the jaws (log only; the gate above covers it too)
     if h[i] >= ctx.gates.clear_gate:
         return []
     return [Violation("housing_clearance", f"camera housing {1000 * h[i]:.2f} mm from {tr.clear_who.get(('housing', i))}, below the {1000 * ctx.gates.clear_gate:.2f} mm gate", i, float(h[i]))]

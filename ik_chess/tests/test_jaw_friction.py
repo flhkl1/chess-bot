@@ -55,6 +55,8 @@ def test_applied_jaw_piece_friction_equals_the_jaw_setting(monkeypatch, mu):
     assert all(v >= 1 for v in seen.values()), seen
 
 
+# housing=True is the official hex-nut mount (IK_WRIST_HW=1): it already fails this ply test on main without Jack's camera (dibs 5322 baseline), not caused by #234.
+# housing=False runs with Jack's camera (the sim default since #234) and passes on the merged tree at the default noslip; the e7e5 release is marginal (#259, #260).
 @pytest.mark.parametrize("housing", [False, True])
 def test_housing_geoms_never_contact_pieces_in_a_ply(monkeypatch, housing):
     """With the wrist housing on, its geoms (named wristhw*) keep the default friction 1.0 (priority 0), so an accidental housing-to-piece contact would grip harder than the pads.

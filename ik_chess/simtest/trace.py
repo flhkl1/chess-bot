@@ -18,6 +18,7 @@ class StreamTrace:
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
     hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, other arm links: explicit mj_geomDistance (m), NaN when not sampled
+    hheld: list = field(default_factory=list)          # camera/housing geoms to the piece IN THE JAWS only (m; NaN when nothing is held or not sampled): log only, see housing_held_clearance
     pmargin_contact: list = field(default_factory=list)   # cross-check by MuJoCo's contact distances, comparison only
     pmargin_aabb: list = field(default_factory=list)   # (tick, margin_mm, piece, square) by the previous axis-aligned measure, for comparison only
     pmargin: list = field(default_factory=list)        # (tick, margin_mm, piece, square) of the WORST piece-vs-board/floor margin, sampled every `piece_every` ticks (negative: tunnelled)
@@ -78,6 +79,21 @@ def housing_clearance(world, mo, k, distmax=0.05):
             if dist < best:
                 best, who = float(dist), (m.geom(h).name, m.geom(o).name)
     return best, who
+
+
+def housing_held_clearance(world, mo, k, held, distmax=0.05):
+    """Distance (m) of robot k's camera/housing geoms to the piece it holds (explicit mj_geomDistance; NaN when nothing is held or the robot has no housing). The housing check above includes it
+    among all pieces; this isolates the one piece that rides next to the camera through the whole carry. Log only."""
+    import mujoco
+    m, d, cl = world.m, world.d, mo.cl
+    hs = housing_geoms(m, k)
+    if not hs or not held or held not in cl.piece_g:
+        return np.nan
+    best = distmax
+    for h in hs:
+        for o in cl.piece_g[held]:
+            best = min(best, float(mujoco.mj_geomDistance(m, d, h, int(o), distmax, None)))
+    return best
 
 
 def lowest_z(world, name):
@@ -270,6 +286,10 @@ def attach(world, skills, clear_every=3, player=None, piece_every=5):
             if hc == hc and hc < 0.002:
                 tr.clear_who[('housing', len(tr.t) - 1)] = hwho
         tr.hclear.append(hc)
+        hh = np.nan
+        if clear_every and mo is not None and held and cnt[k] % clear_every == 0:
+            hh = housing_held_clearance(world, mo, k, held)
+        tr.hheld.append(hh)
         if piece_every and len(tr.t) % piece_every == 0:
             worst = piece_margins(world)[0]
             tr.pmargin.append((len(tr.t) - 1, worst[0], worst[1], worst[2]))

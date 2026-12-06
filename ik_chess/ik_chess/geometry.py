@@ -127,6 +127,11 @@ def _rot2(deg):
     return np.array([[c, -s], [s, c]])
 
 
+def _rig():
+    from . import wristrig
+    return wristrig
+
+
 @dataclass(frozen=True)
 class Layout:
     """Everything in WORLD metres. Robot k stands at robots[k] = (x, y, yaw_deg), faces +Y rotated by yaw, with the pan
@@ -155,9 +160,9 @@ class Layout:
     tray_sides: tuple = (-1, 1)        # which sides of the board get a tray (robot 0's -X / +X); (-1,) = left only
     human_keeps_captures: bool = False # a person plays against the robot and keeps the robot's pieces they capture:
                                        # those are not in the robot's tray (its slots hold only what it captured)
-    wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
+    wrist_geoms: tuple = field(default_factory=lambda: _rig().geoms())   # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
-    wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
+    wrist_mass: tuple = field(default_factory=lambda: _rig().mass())   # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); DEFAULT = Jack's measured camera (wristrig.py, calib/); () = none, an explicit A/B opt-out
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
     graveyard_slots: tuple = ()        # simul rail, SLIDING graveyard (user 2026-11-25): ((x, y, carriage_x), ...) world metres, slot 0 = the robot's spare queen, 1 = the other colour's; () = the classic trays beside the board
     graveyard_pads: tuple = ()         # raised pads (cx, cy, hx, hy) the slots stand on (top flush with the board top), one per slot grid
