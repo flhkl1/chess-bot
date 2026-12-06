@@ -20,12 +20,10 @@ from arm import so101_kin as SK  # noqa: E402
 
 import os  # noqa: E402
 
-ARM_URDFS = {"stock": VLA / "assets/so101/so101.urdf",
-             # extended arm (+50 mm upper arm and forearm) from branch arm-choice / PR #34: git show origin/arm-choice:src/robot/arms/so101_extended.urdf
-             "extended": Path(os.environ.get("ARM_EXT_URDF", Path(__file__).resolve().parents[2] / "robot/arms/so101_extended.urdf"))}
+ARM_URDFS = {"stock": VLA / "assets/so101/so101.urdf"}
 URDF = ARM_URDFS[os.environ.get("ARM", "stock")]
 ARM_DIR = Path(__file__).resolve().parents[2] / "robot" / "arms"
-PRESET_URDF = {"short": ARM_DIR / "so101_stock.urdf", "extended": ARM_DIR / "so101_extended.urdf", "long": ARM_DIR / "so101_ext125.urdf"}   # make_arm.PRESETS: (0,0), (50,50), (125,125)
+PRESET_URDF = {"short": ARM_DIR / "so101_stock.urdf", "long": ARM_DIR / "so101_ext125.urdf"}   # make_arm.PRESETS: (0,0), (125,125)
 
 
 def use_urdf(path):

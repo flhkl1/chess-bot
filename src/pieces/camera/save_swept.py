@@ -1,4 +1,4 @@
-"""Save the arm working volume (xy projection + z) for plots: ARM=stock|extended BOARD_CELL=.. python save_swept.py OUT.npz"""
+"""Save the arm working volume (xy projection + z) for plots: ARM=stock BOARD_CELL=.. python save_swept.py OUT.npz"""
 import os
 import sys
 import numpy as np

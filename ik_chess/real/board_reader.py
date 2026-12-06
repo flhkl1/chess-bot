@@ -35,7 +35,11 @@ class BoardReader(Protocol):
 
 
 def make_reader(cfg, cam, save_dir=None) -> BoardReader:
-    """The reader of the real board. `cam`: the overhead camera (cameras.py); `save_dir`: every frame it judges is saved there."""
+    """The reader of the real board. `cam`: the overhead camera (cameras.py); `save_dir`: every frame it judges is saved there.
+    cfg.board_reader = "piecepose" picks PiecePose (piecepose.py) instead of the YOLO + brightness reader."""
+    if getattr(cfg, "board_reader", "yolo_colour") == "piecepose":
+        from .piecepose import PiecePoseReader
+        return PiecePoseReader(cfg, lambda: rig_grab(cam), save_dir)
     return YoloColourReader(cfg, lambda: rig_grab(cam), save_dir)
 
 

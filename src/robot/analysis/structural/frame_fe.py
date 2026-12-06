@@ -17,7 +17,7 @@ import link_model as LM
 import mesh as MS
 from common import MAT, RESULTS, SCRATCH, LAYER_KD
 REPO = pathlib.Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(REPO / "hardware/so101_extended_print/tools")); _argv = sys.argv; sys.argv = sys.argv[:1]
+sys.path.insert(0, str(REPO / "hardware/so101_long_print/tools")); _argv = sys.argv; sys.argv = sys.argv[:1]
 import build_base_frame as BF
 sys.argv = _argv
 
@@ -99,7 +99,7 @@ def wall_loads(F, pocket, Fh, theta):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--stl", default=str(REPO / "hardware/so101_extended_print/stl/base_frame/Base_capture_frame_service.stl")); ap.add_argument("--orient", default="flip", choices=list(ORIENT)); ap.add_argument("--tag", default="base")
+    ap = argparse.ArgumentParser(); ap.add_argument("--stl", default=str(REPO / "hardware/so101_long_print/stl/base_frame/Base_capture_frame_service.stl")); ap.add_argument("--orient", default="flip", choices=list(ORIENT)); ap.add_argument("--tag", default="base")
     ap.add_argument("--mat", default="ASA_TDS"); ap.add_argument("--vox", type=float, default=1.0); ap.add_argument("--threads", type=int, default=3); ap.add_argument("--ndir", type=int, default=8); ap.add_argument("--nolip", action="store_true")
     a = ap.parse_args(); mat = MAT[a.mat]
     F = Frame(a.stl, a.tag, a.vox, a.orient)

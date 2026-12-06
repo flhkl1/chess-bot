@@ -35,7 +35,7 @@ for c in (0.0, 10.0, 17.8):
     print(c, json.dumps(out[f"c={c}"]), flush=True)
 # clearance of the straight rigid spring to the bracket and the upper arm (old meshes)
 import trimesh
-KIT = REPO / "hardware/so101_extended_print/stl/springs/world/"
+KIT = REPO / "hardware/so101_long_print/stl/springs/world/"
 br = trimesh.load(KIT / "Rotation_Pitch_SO101_springpost_world.stl"); ua = trimesh.load(KIT / "Upper_arm_SO101_plus140_spring_world.stl")
 AX = np.array([69.2, -18.3, 116.6]); BASE = np.array([-40.8, -18.3, 156.6]); ARM0 = np.array([44.2, -18.3, 174.6])
 def rot(P, th):

@@ -15,7 +15,7 @@ Commands (default is ALWAYS a dry run: plan only, no hardware is opened):
                   the overhead camera reads your move            [--execute] [--elo 1500] [--fen F]
   touch           touch-verify and refine board_model.json               [--execute]
   fk              hand-guide the arm, record tip positions to a CSV (extrinsics)
-  teach           teach clock buttons / graveyard tray positions         [--execute]
+  teach           teach graveyard tray positions         [--execute]
   handeye-capture hand-guide the arm and record wrist views              (torque OFF: you hold the arm)
   handeye-solve   solve and verify the wrist hand-eye
 Safety flags: --slow (time x4), --execute (real arm; asks you to type a confirmation), --hover (move above the squares,
@@ -413,8 +413,7 @@ def cmd_teach(args):
     from .touch import goto
     s = build(args)
     pts = {}
-    names = {"clock_white": "centre of the WHITE clock button", "clock_black": "centre of the BLACK clock button",
-             "tray_r0": "RIGHT (+X) tray, first slot centre", "tray_r1": "RIGHT tray, second slot centre (next one along x)",
+    names = {"tray_r0": "RIGHT (+X) tray, first slot centre", "tray_r1": "RIGHT tray, second slot centre (next one along x)",
              "tray_l0": "LEFT (-X) tray, first slot centre"}
     try:
         s.go_ready()
@@ -450,7 +449,7 @@ def cmd_teach(args):
 
 
 def cmd_fk(args):
-    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the EXTENDED twin's FK) to a CSV.
+    """Free-drive: move the arm by hand, Enter appends the tip position (mm, robot frame, the long-arm twin's FK) to a CSV.
     Needs no board model: used for the extrinsics touches (REAL_ROBOT 4.3)."""
     from .driver import LeRobotDriver, Units
     from .twin import Twin

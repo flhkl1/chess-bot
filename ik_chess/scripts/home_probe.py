@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess.world import SimWorld
 from ik_chess.geometry import layout_for
-w=SimWorld(layout_for(0.04,'extended',two_robots=True),seed=3,arm='extended'); w.setup(chess.Board())
+w=SimWorld(layout_for(0.057,'long',two_robots=True),seed=3,arm='long'); w.setup(chess.Board())
 m=w.m; rb=w.meta['robots'][0]
 res=[]
 for pan,lift,el,wf in itertools.product((-1.7,),(-1.74,-1.3,-0.9,-0.5,0.0),(0.0,0.5,1.0,1.69),(-1.0,0.0,1.0,1.65)):

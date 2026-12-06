@@ -3,7 +3,7 @@
 Source: TheRobotStudio/SO-ARM100 Simulation/SO101/so101_new_calib_camera.xml (Apache-2.0). Both bodies hang off the `gripper` body
 (gripper_link); the poses below are that file's, so the sim's `wrist` camera (src/robot/wrist_cam.py `hexnut_official`) sits at the lens front face.
 
-* mount, visual: our print-kit STL `hardware/so101_extended_print/stl/optional/wrist_hexnut_camera_mount.stl` (byte-identical to upstream's, mm);
+* mount, visual: our print-kit STL `hardware/so101_long_print/stl/optional/wrist_hexnut_camera_mount.stl` (byte-identical to upstream's, mm);
 * mount, collision: 8 convex pieces from CoACD (assets/wrist_hw/mount_c*.stl, decompose_mount.py; hull volume 1.10x the mesh, the full convex hull would be 4.3x
   and fill the jaw side);
 * camera module: assets/wrist_hw/camera_module.stl (upstream's mesh, metres), a 32x32 mm board with its lens barrel, visual + collision (hull is exact enough);
@@ -23,7 +23,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets" / "wrist_hw"
-MOUNT_STL = HERE.parents[1] / "hardware" / "so101_extended_print" / "stl" / "optional" / "wrist_hexnut_camera_mount.stl"
+MOUNT_STL = HERE.parents[1] / "hardware" / "so101_long_print" / "stl" / "optional" / "wrist_hexnut_camera_mount.stl"
 
 # poses in the gripper_link frame (metres, wxyz), from so101_new_calib_camera.xml
 MOUNT_POS = (-0.0150, 0.0240, -0.0315)
