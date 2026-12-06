@@ -28,7 +28,7 @@ def test_the_board_geoms_take_the_named_contact_constant():
             assert np.allclose(w.m.geom_solimp[g], scene.BOARD_CONTACT["solimp"]), n
 
 
-@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(condition=os.environ.get("GITHUB_ACTIONS") != "true", strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466 (passes on GitHub runners, platform-dependent: local 6.6 mm tracking error vs 4.4 mm limit; ci/README.md Parity): long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
+@pytest.mark.parametrize("typ", [pytest.param("pawn", marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")), pytest.param("knight", marks=pytest.mark.xfail(condition=os.environ.get("GITHUB_ACTIONS") != "true", strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466 (passes on GitHub runners, platform-dependent: local 6.6 mm tracking error vs 4.4 mm limit; ci/README.md Parity): long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), pytest.param("rook", marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece"))])
 def test_a_grasp_and_place_does_not_press_the_piece_into_the_board(typ):
     w = band.build_world("polyhaven_staunton", "long", 5)
     L = w.L

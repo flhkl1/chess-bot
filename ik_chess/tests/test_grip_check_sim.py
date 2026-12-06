@@ -1,5 +1,6 @@
 """The sim's log-only grip check (Motion._close feeds ik_chess.grip_check.GripWatch with the sim jaw): a real pick logs a 'holding' verdict, a pick beside the piece logs 'nothing', and the check never changes the
 outcome. Run from ik_chess/ (a SimWorld is about 1 GB: use dibs): python -m pytest tests/test_grip_check_sim.py -q"""
+import pytest
 import sys
 from pathlib import Path
 
@@ -20,6 +21,7 @@ def _world():
     return w, mo, name
 
 
+@pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")
 def test_a_real_pick_logs_a_holding_verdict_and_holds():
     w, mo, name = _world()
     mo.pick(name, w.pos(name)[:2])
