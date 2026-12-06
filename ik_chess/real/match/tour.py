@@ -81,8 +81,11 @@ def teach(s, hands, sq, out=print, others=None):
         "board between the two jaws, centred, without touching the arm; then run the tour with --start " + sq)
 
 
-def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None, taught=None):
-    """taught: the square where the human set the pawn between the open jaws (teach()): the arm backs out of it first."""
+def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None, taught=None, first_aim=None):
+    """taught: the square where the human set the pawn between the open jaws (teach()): the arm backs out of it first.
+    first_aim: a Landing (an earlier, maybe partial, tour) for the first pick only, of a pawn the human put down: the camera sees where it
+    stands, the arm's own error there is the landing error (tour 2026-12-05 c5: a hand-placed pawn missed at the camera's position and
+    at +-5 mm around it; the arm lands ~11 mm off there)."""
     from .. import fastmove as FM
     L = s.twin.L
     if taught is not None and not hands.at_rest():
@@ -96,24 +99,38 @@ def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None,
         raise Stop(f"the camera sees the pawn on {cur}, not on {taught} where it was taught")
     colour = chess.WHITE if o.white else chess.BLACK
     out(f"tour: a {'white' if o.white else 'black'} pawn on {cur}; {'checking the saved aim' if check else 'measuring'}")
+    learned = {}                     # square -> landing error (m) measured on this tour
+
+    def aimed(rd):
+        """rd with the pawn moved to where the arm must go to grasp it: the camera's position through the landing map so far (the earlier
+        map, this tour's own places over it). 2026-12-05: going back to the very point the arm put the pawn missed at b4 (twice), and the
+        hand-placed c5 pawn missed at the camera's position and +-5 mm around it; the landing errors are steady (-9..-12 mm in y)."""
+        err = dict(first_aim.err) if first_aim is not None else {}
+        err.update(learned)
+        o_ = rd.get(cur)
+        if check or not err or o_ is None or o_.xy is None:
+            return rd
+        xy = np.asarray(o_.xy, float)
+        d = Landing(err, L).aim(xy) - xy
+        return shifted(rd, cur, float(d[0]), float(d[1]), L)
     rec = []
     first = True
     for target in (squares or serpentine(cur)):
         b = _pawn_board(cur, colour)
         mv = chess.Move(chess.parse_square(cur), chess.parse_square(target))
-        # where to pick it: measuring, the very point the arm was sent to when it put the pawn there (the same error puts the jaw back on
-        # it; the camera's measurement would add the error a second time); the first pick, and with the aim on, where the camera sees it
-        played = hands.play(b, mv, read if ((first and taught is None) or check) else None)
+        # where to pick it: a taught pawn at the very point the jaws were (the arm's repeatability); else where the camera sees it, aimed
+        # through the landing map so far (with the aim on, FastHands aims it itself)
+        played = hands.play(b, mv, None if (first and taught is not None) else aimed(read))
         for dx, dy in (FEEL_MM if first else ()):        # a hand-placed pawn (even a taught one may have been touched since)
             if not played.missed:
                 break
             out(f"  missed the pawn on {cur}: feeling {dx:+d}, {dy:+d} mm from where the camera sees it")
-            played = hands.play(b, mv, shifted(eyes.read(), cur, dx / 1000.0, dy / 1000.0, L))
+            played = hands.play(b, mv, shifted(aimed(eyes.read()), cur, dx / 1000.0, dy / 1000.0, L))
         first = False
         if played.missed:
             out(f"  missed the pawn on {cur}: looking again")
             read = eyes.read()
-            played = hands.play(b, mv, read)
+            played = hands.play(b, mv, aimed(read))
         if not played.done:
             raise Stop(f"{cur} -> {target}: {played.why or 'missed twice'}")
         read = eyes.read()
@@ -127,6 +144,8 @@ def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None,
         rec.append(dict(square=target, landed_on=landed, err_mm=[round(float(v), 2) for v in err], plan_s=round(played.plan_s, 2),
                         motion_s=round(played.motion_s, 2)))
         s.event("tour_place", **rec[-1])
+        if landed == target:
+            learned[target] = err / 1000.0
         out(f"  {cur} -> {target}: landed {np.hypot(*err):4.1f} mm off ({err[0]:+.1f}, {err[1]:+.1f}){'' if landed == target else f' ON {landed}'}"
             f"; plan {played.plan_s:.2f} s, motion {played.motion_s:.1f} s")
         cur = landed

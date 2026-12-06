@@ -25,6 +25,8 @@ WEIGHTS = ROOT / "weights" / "piecepose-v1" / "pose_v1_mix.pt"
 MAX_MM = 12.0           # a detection farther than this from where the piece should stand is another piece (squares 27.25 mm)...
 MAX_TYPED_MM = 30.0     # ...unless it is the one piece of the expected type and colour this near (runs 150714 / 160626: a pawn 16 and
                         # 21.5 mm from the plan; aimed at the plan, the moving jaw came down on it and knocked it over)
+TRUST_TYPE = 0.45       # a look moves the aim only for the expected type at this confidence, or the expected colour at TRUST_COLOUR:
+TRUST_COLOUR = 0.6      # tour 162541 missed d5 / c5 on a pawn read as 'b' 0.29 and 'k' 0.45 with the base 5-10 mm off the real one
 STAND_MISS = 0.3        # squares: a standing piece's top ray passes this close to the vertical through its base...
 STAND_LOW = 0.3         # ...at least this high over the board (src/pieces/yolo/canon/scene.py's test); else it lies on its side
 CONF = 0.25
@@ -142,6 +144,10 @@ class WristAim:
         if miss > STAND_MISS * sq or high < STAND_LOW * sq:
             info["why"] = f"the {names[i]} lies on its side (top {miss * 1000:.0f} mm off its base's vertical, {high * 1000:.0f} mm up)"
             info["lying"] = True
+            return None, info
+        if letter is not None and not ((names[i] == letter and cf[i] >= TRUST_TYPE) or
+                                       (names[i].isupper() == letter.isupper() and cf[i] >= TRUST_COLOUR)):
+            info["why"] = f"read {names[i]} {cf[i]:.2f} where a {letter} should stand: not trusted"
             return None, info
         return xy[i].copy(), info
 

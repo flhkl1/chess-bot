@@ -725,7 +725,7 @@ def cmd_tour(args):
     try:
         log_dir = s.rec.dir if s.rec else Path("runs") / f"tour_{time.strftime('%Y%m%d_%H%M%S')}"
         log_dir.mkdir(parents=True, exist_ok=True)
-        hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None)
+        hands = FastHands(s, landing=Landing.load(landing_path(s.cfg), s.twin.L) if args.check else None, wrist_look=False)
         eyes = CameraEyes.overhead(s, log_dir / "reads")
         if args.teach:
             from .match.tour import teach
@@ -735,7 +735,8 @@ def cmd_tour(args):
             hands.rest(chess.Board(None))
         from .match.tour import serpentine
         run_tour(s, hands, eyes, check=args.check, log_dir=log_dir, taught=args.start,
-                 squares=serpentine(args.start)[:args.hops] if (args.start and args.hops) else None)
+                 squares=serpentine(args.start)[:args.hops] if (args.start and args.hops) else None,
+                 first_aim=None if args.check else Landing.load(landing_path(s.cfg), s.twin.L))
     finally:
         s.close()
 

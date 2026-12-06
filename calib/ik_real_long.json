@@ -118,5 +118,7 @@
  "preclose_look": false,
  "table_roll_window_deg": 95.0,
  "hand_eye": "calib/wrist_hand_eye_long.json",
- "place_trim": true
+ "place_trim": true,
+ "board_reader": "piecepose",
+ "recogniser": {"kind": "piecepose", "imgsz": 800, "frames": 3, "_note": "PiecePose overhead reader (ik_chess/real/piecepose.py, #472/#479), CPU in the ik-real venv; read with the arm at rest"}
 }
