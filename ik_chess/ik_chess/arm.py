@@ -254,6 +254,9 @@ class Servo:
             self.SERVO_KP = float(_env.get("IK_SERVO_KP", "20.0"))
         if type(self).SERVO_KV is None:
             self.SERVO_KV = float(_env.get("IK_SERVO_KV", "1.5"))
+        from . import realservo
+        from .scene import arm_name as _arm_name
+        self._rs = realservo.RealServo(_arm_name(self.meta.get("arm", "short"))) if (realservo.enabled() and not self.SERVO_FF) else None     # #478: the real servo's standing + dynamic lag between the plan and the actuator (IK_REAL_SERVO=0 restores the ideal servo)
         _tl = __import__("os").environ.get("IK_TRACKLOG")           # data for the tracking thresholds: per-tick (joint lag, TCP deviation, planned clearance), saved at exit
         self.track_log = [] if _tl else None
         if _tl:
@@ -279,6 +282,8 @@ class Servo:
         for a, v in zip(self.rb["qadr"], q6):
             self.d.qpos[a] = v
         self.q_cmd = np.array(q6, float)
+        if self._rs is not None:
+            self._rs.reset(q6)
         for i, v in zip(self.rb["act"], q6):
             self.d.ctrl[i] = v
         mujoco.mj_forward(self.m, self.d)
@@ -315,6 +320,8 @@ class Servo:
         (TRACK_LIMIT) is only a backstop. Freeze every joint where it is and fail loudly; never keep commanding the others."""
         qm = self.q()[:5]
         qp = np.asarray(q6)[:5]
+        if self._rs is not None:
+            qp = qp - self._rs.lag          # lag-referenced guard (#414, #454 row 9): the model's own predictable lag is not a fault
         err = float(np.abs(qm - qp).max())          # measured angle vs the PLANNED trajectory row (not the feed-forward-augmented ctrl: a runaway ctrl must not define its own reference)
         dev = float(np.linalg.norm(self._fk_tcp(qm) - self._fk_tcp(qp)))
         cap = self.TCP_DEV_MAX if clear is None else max(self.TCP_DEV_FLOOR, min(self.TCP_DEV_MAX, float(clear) - self.TCP_CLEAR_MARGIN))
@@ -352,6 +359,11 @@ class Servo:
             ff = (q6 - prev) / self.dt * self.KV_OVER_KP
             ff[5] = 0.0
         self.q_cmd = q6
+        if self._rs is not None:
+            tm_ = self._torque_model()
+            tau_h = tm_.tau(q6[:5], np.zeros(5), np.zeros(5)) if tm_ is not None else np.zeros(5)
+            q6 = q6.copy()
+            q6[:5] = self._rs.target(q6[:5], tau_h, self.dt)      # the actuator is sent where the REAL servo would be (plan minus its lag); self.q_cmd keeps the plan
         bias = None if getattr(self, "ctrl_bias_fn", None) is None else np.asarray(self.ctrl_bias_fn(q6), float)       # validation only: a systematic servo offset (the real arm's residual sag)
         for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
             self.d.ctrl[i] = v + f + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
