@@ -30,6 +30,23 @@ Fields: Status, Priority, Owner, Agent (one of the live agents, or `team`), Area
 Item kind, plus the built-in Milestone. Views: Board by Status, By Owner, By agent, Needs Andrew's decision,
 PR merge queue, Roadmap by Milestone.
 
+## Shared views (search links; work for everyone with repo access)
+
+GitHub cannot create saved Issues views by API, so each view is a permalink search. "By agent" lives in the Project (view "By agent", Agent field), because agents are not labels.
+
+| View | Link |
+|---|---|
+| Needs Andrew | [`is:open label:needs-user`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20label:needs-user) |
+| Needs Andrew (status) | [`is:open label:"status: needs user input"`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20label:"status:%20needs%20user%20input") |
+| Blocked | [`is:open label:"status: blocked","flag: blocked-by-team"`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20label:"status:%20blocked","flag:%20blocked-by-team") |
+| Re-land stack | [`is:open label:"flag: re-land"`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20label:"flag:%20re-land") |
+| Team (Jack, Yuan, Nathan, Manni) | [`is:open label:"team: jack","team: yuan","team: nathan","team: manni"`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20label:"team:%20jack","team:%20yuan","team:%20nathan","team:%20manni") |
+| This milestone (CI + re-land) | [`is:open milestone:"CI on GitHub + re-land"`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20milestone:"CI%20on%20GitHub%20+%20re-land") |
+| Do not merge / temp | [`is:open label:"flag: do-not-merge","flag: temp"`](https://github.com/flhkl1/chess-bot/issues?q=is:open%20label:"flag:%20do-not-merge","flag:%20temp") |
+| Open PRs by status | [`is:pr is:open sort:updated-desc`](https://github.com/flhkl1/chess-bot/issues?q=is:pr%20is:open%20sort:updated-desc) |
+
+Project views: https://github.com/users/andrewboldi/projects/1 (Board by Status, By Owner, By agent, Needs Andrew's decision, PR merge queue, Roadmap by Milestone). Group-by and sort cannot be set through the API: in the Project, open each view and use View > Group by (Board by Status: Status; By Owner: Owner; By agent: Agent; Roadmap by Milestone: Milestone; PR merge queue: sort by CI).
+
 ## Beads
 
 `bd` is the tracker of record. Each open issue/PR has one canonical bead whose `external_ref` is `gh-N` (issue) or
