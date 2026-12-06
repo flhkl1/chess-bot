@@ -1,0 +1,283 @@
+{
+ "all_rows": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.1922253650366164,
+   "real_mean_abs": 0.06508869329722411,
+   "real_p95_abs": 0.168,
+   "model_p95_abs": 0.2580854092304807,
+   "corr_signed": -0.3430439537564803,
+   "corr_abs": 0.3462028469488521,
+   "slope_abs_real_on_model": 0.3621544754398649,
+   "ratio_of_means": 0.3386061630567099,
+   "rows": 4431
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.3018012413994486,
+   "real_mean_abs": 0.11706251410516814,
+   "real_p95_abs": 0.32,
+   "model_p95_abs": 0.3617935805050633,
+   "corr_signed": -0.48133376161883834,
+   "corr_abs": 0.4897335865104814,
+   "slope_abs_real_on_model": 1.0239210239823808,
+   "ratio_of_means": 0.3878794983160133,
+   "rows": 4431
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.0362001611003163,
+   "real_mean_abs": 0.055179417738659454,
+   "real_p95_abs": 0.132,
+   "model_p95_abs": 0.08595861366313098,
+   "corr_signed": -0.15292718440590317,
+   "corr_abs": 0.5092453450377441,
+   "slope_abs_real_on_model": 0.5090366332352031,
+   "ratio_of_means": 1.5242865241883503,
+   "rows": 4431
+  }
+ },
+ "phase approach": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.2081436308410485,
+   "real_mean_abs": 0.05802061855670105,
+   "real_p95_abs": 0.15479999999999997,
+   "model_p95_abs": 0.21510302258130404,
+   "corr_signed": -0.5188172012487637,
+   "corr_abs": 0.48126892569012597,
+   "slope_abs_real_on_model": 3.485772796262949,
+   "ratio_of_means": 0.278752793550571,
+   "rows": 194
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.31920501284434327,
+   "real_mean_abs": 0.07921649484536085,
+   "real_p95_abs": 0.23199999999999998,
+   "model_p95_abs": 0.32611940687003454,
+   "corr_signed": -0.37943231281085604,
+   "corr_abs": 0.37943231281085604,
+   "slope_abs_real_on_model": 3.620223715818709,
+   "ratio_of_means": 0.24816807900191054,
+   "rows": 194
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.001702446921837215,
+   "real_mean_abs": 0.03375257731958763,
+   "real_p95_abs": 0.048,
+   "model_p95_abs": 0.0030419537173924276,
+   "corr_signed": -0.31864038214530727,
+   "corr_abs": -0.2960383224415386,
+   "slope_abs_real_on_model": -4.629700310811395,
+   "ratio_of_means": 19.825920495167715,
+   "rows": 194
+  }
+ },
+ "phase carry": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.20238063389842192,
+   "real_mean_abs": 0.0794,
+   "real_p95_abs": 0.152,
+   "model_p95_abs": 0.21479997290298433,
+   "corr_signed": -0.6555777543946789,
+   "corr_abs": 0.6965198148070395,
+   "slope_abs_real_on_model": 3.496227361581564,
+   "ratio_of_means": 0.39233002916599286,
+   "rows": 40
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.3133782464383033,
+   "real_mean_abs": 0.0986,
+   "real_p95_abs": 0.24,
+   "model_p95_abs": 0.32587109896578925,
+   "corr_signed": -0.25520517325274383,
+   "corr_abs": 0.28286821497880416,
+   "slope_abs_real_on_model": 1.8023844523476207,
+   "ratio_of_means": 0.3146357512706677,
+   "rows": 40
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.0022684356195822944,
+   "real_mean_abs": 0.05,
+   "real_p95_abs": 0.08859999999999997,
+   "model_p95_abs": 0.0033022439446374714,
+   "corr_signed": -0.6407503738907955,
+   "corr_abs": -0.04140522587016328,
+   "slope_abs_real_on_model": -1.4138482883907524,
+   "ratio_of_means": 22.041621798024362,
+   "rows": 40
+  }
+ },
+ "phase descent": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.16060953828004326,
+   "real_mean_abs": 0.05035051546391753,
+   "real_p95_abs": 0.07200000000000001,
+   "model_p95_abs": 0.16769992015972127,
+   "corr_signed": 0.7648870291776169,
+   "corr_abs": -0.6932968504123656,
+   "slope_abs_real_on_model": -4.458849495328614,
+   "ratio_of_means": 0.313496421215812,
+   "rows": 194
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.2713801342781147,
+   "real_mean_abs": 0.03958762886597939,
+   "real_p95_abs": 0.048,
+   "model_p95_abs": 0.27858872753019387,
+   "corr_signed": 0.03898912895274611,
+   "corr_abs": -0.03898912895274611,
+   "slope_abs_real_on_model": -0.08673976054308262,
+   "ratio_of_means": 0.14587519079568795,
+   "rows": 194
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.0023456764649075314,
+   "real_mean_abs": 0.03486597938144331,
+   "real_p95_abs": 0.04,
+   "model_p95_abs": 0.002773405920888692,
+   "corr_signed": -0.35607901319069896,
+   "corr_abs": -0.35607901319069896,
+   "slope_abs_real_on_model": -3.4869521043133007,
+   "ratio_of_means": 14.863933668199957,
+   "rows": 194
+  }
+ },
+ "phase lift": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.17010900553962513,
+   "real_mean_abs": 0.11630769230769232,
+   "real_p95_abs": 0.15440000000000004,
+   "model_p95_abs": 0.1908485163565247,
+   "corr_signed": -0.2986289155394662,
+   "corr_abs": 0.2986289155394662,
+   "slope_abs_real_on_model": 0.7273965805536123,
+   "ratio_of_means": 0.6837244855952065,
+   "rows": 39
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.28106930620984816,
+   "real_mean_abs": 0.1466666666666667,
+   "real_p95_abs": 0.25680000000000003,
+   "model_p95_abs": 0.3019049832261776,
+   "corr_signed": -0.8415851249816326,
+   "corr_abs": 0.8478197745207734,
+   "slope_abs_real_on_model": 6.368286514873709,
+   "ratio_of_means": 0.5218167314120185,
+   "rows": 39
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.0024738622526568545,
+   "real_mean_abs": 0.053333333333333344,
+   "real_p95_abs": 0.09360000000000002,
+   "model_p95_abs": 0.003453380289544806,
+   "corr_signed": -0.06419823585424035,
+   "corr_abs": -0.02048291246667104,
+   "slope_abs_real_on_model": -0.7092318806158895,
+   "ratio_of_means": 21.558732009454015,
+   "rows": 39
+  }
+ },
+ "phase place": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.17117101820997233,
+   "real_mean_abs": 0.0004528301886792453,
+   "real_p95_abs": 0.0,
+   "model_p95_abs": 0.17267450637347015,
+   "corr_signed": -0.44124630208419086,
+   "corr_abs": 0.44124630208419086,
+   "slope_abs_real_on_model": 2.4312032109363275,
+   "ratio_of_means": 0.0026454839926451034,
+   "rows": 53
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.28218575837288445,
+   "real_mean_abs": 0.036075471698113204,
+   "real_p95_abs": 0.04319999999999999,
+   "model_p95_abs": 0.28366852402862097,
+   "corr_signed": 0.17110678533874363,
+   "corr_abs": -0.17110678533874363,
+   "slope_abs_real_on_model": -1.6092431740438002,
+   "ratio_of_means": 0.12784299216986897,
+   "rows": 53
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.0009176628666230546,
+   "real_mean_abs": 0.028830188679245285,
+   "real_p95_abs": 0.036000000000000004,
+   "model_p95_abs": 0.001040311586523333,
+   "corr_signed": 0.46909435420915585,
+   "corr_abs": 0.46909435420915585,
+   "slope_abs_real_on_model": 23.20848470592545,
+   "ratio_of_means": 31.416972101463234,
+   "rows": 53
+  }
+ },
+ "phase retreat": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.1856928668676694,
+   "real_mean_abs": 0.106,
+   "real_p95_abs": 0.136,
+   "model_p95_abs": 0.20068553772190934,
+   "corr_signed": -0.6303641079303438,
+   "corr_abs": 0.6303641079303438,
+   "slope_abs_real_on_model": 2.0255015016969193,
+   "ratio_of_means": 0.5708350664624019,
+   "rows": 72
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.29668274529179267,
+   "real_mean_abs": 0.183,
+   "real_p95_abs": 0.26760000000000006,
+   "model_p95_abs": 0.31172716061292993,
+   "corr_signed": -0.8499888782771342,
+   "corr_abs": 0.8499888782771342,
+   "slope_abs_real_on_model": 5.6517895906197495,
+   "ratio_of_means": 0.616820502385524,
+   "rows": 72
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.003010708015869706,
+   "real_mean_abs": 0.038555555555555565,
+   "real_p95_abs": 0.064,
+   "model_p95_abs": 0.004425319809493038,
+   "corr_signed": -0.5290230410591561,
+   "corr_abs": 0.3109138924516736,
+   "slope_abs_real_on_model": 2.806849498469609,
+   "ratio_of_means": 12.806142393193179,
+   "rows": 72
+  }
+ },
+ "phase transit": {
+  "shoulder_lift": {
+   "model_mean_abs": 0.19363640458386125,
+   "real_mean_abs": 0.06582540512284371,
+   "real_p95_abs": 0.168,
+   "model_p95_abs": 0.25877572693842593,
+   "corr_signed": -0.35545169970158175,
+   "corr_abs": 0.3580119390672332,
+   "slope_abs_real_on_model": 0.35862366909575355,
+   "ratio_of_means": 0.3399433348512502,
+   "rows": 3826
+  },
+  "elbow_flex": {
+   "model_mean_abs": 0.302996139080622,
+   "real_mean_abs": 0.12296079456351282,
+   "real_p95_abs": 0.32,
+   "model_p95_abs": 0.36346558538364926,
+   "corr_signed": -0.48602439512487056,
+   "corr_abs": 0.4952721055602606,
+   "slope_abs_real_on_model": 1.0043543087494053,
+   "ratio_of_means": 0.40581637421721434,
+   "rows": 3826
+  },
+  "wrist_flex": {
+   "model_mean_abs": 0.041596634891191205,
+   "real_mean_abs": 0.058132775744903296,
+   "real_p95_abs": 0.132,
+   "model_p95_abs": 0.08607131644558101,
+   "corr_signed": -0.1629154332816064,
+   "corr_abs": 0.48262587348140146,
+   "slope_abs_real_on_model": 0.5030114463781199,
+   "ratio_of_means": 1.3975355433670886,
+   "rows": 3826
+  }
+ },
+ "note": "model = static torque at the measured pose; real = Present_Load/100; ratio_of_means = mean|real| / mean|model|"
+}

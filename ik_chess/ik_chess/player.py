@@ -119,15 +119,7 @@ class Player:
     # ---- primitives --------------------------------------------------------------------------------
     def _to_graveyard(self, name, sq):
         rk = self.rk
-        if self.w.L.graveyard_slots and self.w.tray_next[rk] >= len(self.w.L.graveyard_slots):
-            raise Fail("graveyard", "no free graveyard slot")            # refused BEFORE touching the piece: nothing is in the jaws, the carriage stays at the station
         self.mo.pick(name, self.estimate(name, sq))
-        if self.w.L.graveyard_slots:                # sliding graveyard (user 2026-11-25): carry the piece over the carriage plate, slide to the slot, place it, slide back to the station
-            idx = self.w.tray_next[rk]
-            self.w.tray_next[rk] += 1
-            slot = self.w.L.tray_slot(rk, idx)
-            self.mo.graveyard_leg(name, slot[:2], self.w.L.slot_carriage_x(idx), where=("tray", rk, idx))
-            return
         while True:           # reachability filter: skip graveyard slots the arm cannot reach, then try the rest
             idx = self.w.tray_next[rk]
             try:

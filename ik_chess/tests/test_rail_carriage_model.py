@@ -16,13 +16,6 @@ from ik_chess.world import SimWorld  # noqa: E402
 from test_rail_planner import b_layout  # noqa: E402
 
 
-
-@pytest.fixture(autouse=True)
-def _hop_mechanics_use_follow_mode(monkeypatch):
-    """These tests exercise the carriage HOP itself (driver, speed and acceleration limits, belt compliance) to arbitrary points. The planner's default is the fixed station (the carriage never moves
-    during a move), so the explicit-target hop is the legacy 'follow' mode here."""
-    monkeypatch.setattr(Skills, "RAIL_MODE", "follow")
-
 def world(**kw):
     L = b_layout(True).with_(**kw)
     w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)

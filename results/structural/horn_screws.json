@@ -1,0 +1,263 @@
+{
+ "spring_on_vs_off_max_diff": {
+  "F_N": 8.881784197001252e-16,
+  "M_Nm": 6.661338147750939e-16,
+  "n": 37,
+  "max_spring_to_check": true
+ },
+ "pan_stall_shear_per_screw_N": {
+  "4 screws (+-5, +-5)": 104.01523073584583,
+  "2 screws, front pair (+5, +-5)": 208.03046147169167
+ },
+ "rows": [
+  {
+   "case": "static, full joint grid",
+   "n": 3574,
+   "Mh_max_Nm": 2.8972734639279927,
+   "Mz_max_Nm": 1.1102230246251565e-15,
+   "Fxy_max_N": 0.0,
+   "N_min_N": 7.649936100000001,
+   "N_max_N": 7.649936100000002,
+   "4 screws (+-5, +-5) | rc 0 mm | max tension N / max shear N": [
+    409.73634265906435,
+    3.925231146709438e-14
+   ],
+   "4 screws (+-5, +-5) | rc 5 mm | max tension N / max shear N": [
+    176.33922838166248,
+    3.925231146709438e-14
+   ],
+   "4 screws (+-5, +-5) | rc 8 mm | max tension N / max shear N": [
+    127.32418486120501,
+    3.925231146709438e-14
+   ],
+   "4 screws (+-5, +-5) | rc 10 mm | max tension N / max shear N": [
+    96.30725198607553,
+    3.925231146709438e-14
+   ],
+   "4 screws (+-5, +-5) | rc 12 mm | max tension N / max shear N": [
+    75.62933476542608,
+    3.925231146709438e-14
+   ],
+   "2 screws, front pair (+5, +-5) | rc 0 mm | max tension N / max shear N": [
+    Infinity,
+    7.850462293418876e-14
+   ],
+   "2 screws, front pair (+5, +-5) | rc 5 mm | max tension N / max shear N": [
+    2479807837744.2847,
+    7.850462293418876e-14
+   ],
+   "2 screws, front pair (+5, +-5) | rc 8 mm | max tension N / max shear N": [
+    661.8373244184387,
+    7.850462293418876e-14
+   ],
+   "2 screws, front pair (+5, +-5) | rc 10 mm | max tension N / max shear N": [
+    320.95136120956175,
+    7.850462293418876e-14
+   ],
+   "2 screws, front pair (+5, +-5) | rc 12 mm | max tension N / max shear N": [
+    208.8801658758533,
+    7.850462293418876e-14
+   ]
+  },
+  {
+   "case": "IK-limit acceleration",
+   "n": 326256,
+   "Mh_max_Nm": 7.10809257396067,
+   "Mz_max_Nm": 2.94199500000001,
+   "Fxy_max_N": 12.182333003461995,
+   "N_min_N": 0.0,
+   "N_max_N": 15.4644505212542,
+   "4 screws (+-5, +-5) | rc 0 mm | max tension N / max shear N": [
+    1005.2360920698661,
+    106.9694586080644
+   ],
+   "4 screws (+-5, +-5) | rc 5 mm | max tension N / max shear N": [
+    436.63534637243976,
+    106.9694586080644
+   ],
+   "4 screws (+-5, +-5) | rc 8 mm | max tension N / max shear N": [
+    316.7454354053644,
+    106.9694586080644
+   ],
+   "4 screws (+-5, +-5) | rc 10 mm | max tension N / max shear N": [
+    240.71649218846503,
+    106.9694586080644
+   ],
+   "4 screws (+-5, +-5) | rc 12 mm | max tension N / max shear N": [
+    189.93398412633252,
+    106.9694586080644
+   ],
+   "2 screws, front pair (+5, +-5) | rc 0 mm | max tension N / max shear N": [
+    Infinity,
+    213.9389172161288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 5 mm | max tension N / max shear N": [
+    6140277260525.679,
+    213.9389172161288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 8 mm | max tension N / max shear N": [
+    1646.4582256619974,
+    213.9389172161288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 10 mm | max tension N / max shear N": [
+    802.2063161416855,
+    213.9389172161288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 12 mm | max tension N / max shear N": [
+    524.5774306070813,
+    213.9389172161288
+   ]
+  },
+  {
+   "case": "stall-bound acceleration",
+   "n": 19376,
+   "Mh_max_Nm": 8.936829653642024,
+   "Mz_max_Nm": 2.941995000000019,
+   "Fxy_max_N": 12.740229297739107,
+   "N_min_N": 0.0,
+   "N_max_N": 17.03348114933444,
+   "4 screws (+-5, +-5) | rc 0 mm | max tension N / max shear N": [
+    1263.8585700798599,
+    107.20028806028078
+   ],
+   "4 screws (+-5, +-5) | rc 5 mm | max tension N / max shear N": [
+    549.0858206074541,
+    107.20028806028078
+   ],
+   "4 screws (+-5, +-5) | rc 8 mm | max tension N / max shear N": [
+    398.3615766635167,
+    107.20028806028078
+   ],
+   "4 screws (+-5, +-5) | rc 10 mm | max tension N / max shear N": [
+    302.77418536706625,
+    107.20028806028078
+   ],
+   "4 screws (+-5, +-5) | rc 12 mm | max tension N / max shear N": [
+    238.92510220702536,
+    107.20028806028078
+   ],
+   "2 screws, front pair (+5, +-5) | rc 0 mm | max tension N / max shear N": [
+    Infinity,
+    214.40057612056157
+   ],
+   "2 screws, front pair (+5, +-5) | rc 5 mm | max tension N / max shear N": [
+    7721635928844.819,
+    214.40057612056157
+   ],
+   "2 screws, front pair (+5, +-5) | rc 8 mm | max tension N / max shear N": [
+    2070.7029095650273,
+    214.40057612056157
+   ],
+   "2 screws, front pair (+5, +-5) | rc 10 mm | max tension N / max shear N": [
+    1009.0183753423482,
+    214.40057612056157
+   ],
+   "2 screws, front pair (+5, +-5) | rc 12 mm | max tension N / max shear N": [
+    659.8856797524484,
+    214.40057612056157
+   ]
+  },
+  {
+   "case": "blocked TCP at stall (50 N cap), envelope",
+   "n": 545832,
+   "Mh_max_Nm": 29.17773581730851,
+   "Mz_max_Nm": 2.941995000000031,
+   "Fxy_max_N": 50.0,
+   "N_min_N": 0.0,
+   "N_max_N": 57.34129412469136,
+   "4 screws (+-5, +-5) | rc 0 mm | max tension N / max shear N": [
+    4126.354971217692,
+    116.5052844591015
+   ],
+   "4 screws (+-5, +-5) | rc 5 mm | max tension N / max shear N": [
+    1793.0940775089218,
+    116.5052844591015
+   ],
+   "4 screws (+-5, +-5) | rc 8 mm | max tension N / max shear N": [
+    1302.216680342817,
+    116.5052844591015
+   ],
+   "4 screws (+-5, +-5) | rc 10 mm | max tension N / max shear N": [
+    991.0141683656609,
+    116.5052844591015
+   ],
+   "4 screws (+-5, +-5) | rc 12 mm | max tension N / max shear N": [
+    783.0318938662006,
+    116.5052844591015
+   ],
+   "2 screws, front pair (+5, +-5) | rc 0 mm | max tension N / max shear N": [
+    Infinity,
+    233.010568918203
+   ],
+   "2 screws, front pair (+5, +-5) | rc 5 mm | max tension N / max shear N": [
+    25215766157236.266,
+    233.010568918203
+   ],
+   "2 screws, front pair (+5, +-5) | rc 8 mm | max tension N / max shear N": [
+    6768.985833057973,
+    233.010568918203
+   ],
+   "2 screws, front pair (+5, +-5) | rc 10 mm | max tension N / max shear N": [
+    3302.6313154580303,
+    233.010568918203
+   ],
+   "2 screws, front pair (+5, +-5) | rc 12 mm | max tension N / max shear N": [
+    2162.6506749551213,
+    233.010568918203
+   ]
+  },
+  {
+   "case": "human 30 N push, envelope",
+   "n": 545832,
+   "Mh_max_Nm": 21.97642265571718,
+   "Mz_max_Nm": 2.941995000000022,
+   "Fxy_max_N": 30.0,
+   "N_min_N": 0.0,
+   "N_max_N": 37.649936100000005,
+   "4 screws (+-5, +-5) | rc 0 mm | max tension N / max shear N": [
+    3107.9354972158585,
+    111.51363800385144
+   ],
+   "4 screws (+-5, +-5) | rc 5 mm | max tension N / max shear N": [
+    1353.1053910698156,
+    111.51363800385144
+   ],
+   "4 screws (+-5, +-5) | rc 8 mm | max tension N / max shear N": [
+    982.7198053727701,
+    111.51363800385144
+   ],
+   "4 screws (+-5, +-5) | rc 10 mm | max tension N / max shear N": [
+    747.7101512775388,
+    111.51363800385144
+   ],
+   "4 screws (+-5, +-5) | rc 12 mm | max tension N / max shear N": [
+    590.6628832139841,
+    111.51363800385144
+   ],
+   "2 screws, front pair (+5, +-5) | rc 0 mm | max tension N / max shear N": [
+    Infinity,
+    223.02727600770288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 5 mm | max tension N / max shear N": [
+    19028331840074.598,
+    223.02727600770288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 8 mm | max tension N / max shear N": [
+    5108.225490309786,
+    223.02727600770288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 10 mm | max tension N / max shear N": [
+    2491.80187258827,
+    223.02727600770288
+   ],
+   "2 screws, front pair (+5, +-5) | rc 12 mm | max tension N / max shear N": [
+    1631.3479604854183,
+    223.02727600770288
+   ]
+  }
+ ],
+ "assumed_pullthrough_N": {
+  "sustained": 120.0,
+  "transient": 300.0
+ }
+}
