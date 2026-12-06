@@ -9,15 +9,9 @@ from pathlib import Path
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", required=True); ap.add_argument("--spec", default=None); ap.add_argument("--case", default=None)
 ap.add_argument("--fen", default=None); ap.add_argument("--uci", default=None); ap.add_argument("--out", required=True)
-ap.add_argument("--raise-mm", type=float, default=103.3); ap.add_argument("--ghost-housing", action="store_true", help="wrist-camera demo BEFORE: the planner is blind to the camera box (IK_GHOST_HOUSING=1, no mass) but the box has contacts in the physics (IK_HOUSING_PHYSICS=1) so it really hits pieces");
-ap.add_argument("--housing-physics", action="store_true", help="give the camera box contacts in the physics (IK_HOUSING_PHYSICS=1) without blinding the planner (the AFTER of the wrist-camera demo)");
-ap.add_argument("--no-monitor", action="store_true", help="SIM ONLY: do not freeze/abort on the tracking monitor; log when it would have fired"); ap.add_argument("--every", type=int, default=4)
+ap.add_argument("--raise-mm", type=float, default=103.3); ap.add_argument("--no-monitor", action="store_true", help="SIM ONLY: do not freeze/abort on the tracking monitor; log when it would have fired"); ap.add_argument("--every", type=int, default=4)
 a = ap.parse_args()
 ROOT = Path(a.root).resolve()
-if a.ghost_housing:
-    os.environ["IK_GHOST_HOUSING"] = "1"; os.environ["IK_HOUSING_PHYSICS"] = "1"
-if a.housing_physics:
-    os.environ["IK_HOUSING_PHYSICS"] = "1"
 sys.path[:0] = [str(ROOT / "ik_chess"), str(ROOT / "src")]
 os.environ.setdefault("MUJOCO_GL", "egl")
 import chess
@@ -40,9 +34,8 @@ setup = json.loads((ROOT / "calib/ik_real.json").read_text())["setup"]
 wg = housing_geoms(ROOT / "calib/wrist_hand_eye.json", setup["wrist_housing"])
 L = layout_for(0.057, "long", border=0.025, robot_white=b.turn, piece_set="fide_c02")
 sx, sy = 0.3852, 0.160
-L = L.with_(center=(0.3852, 0.488), yaw_deg=(180.0 if b.turn else 0.0), robots=((sx, sy - 0.0388, 0.0),), arm_raise=a.raise_mm * 1e-3, board_thick=0.020, wrist_geoms=wg, tray_gap=0.6)
-if a.ghost_housing:
-    L = L.with_(wrist_mass=())
+L = L.with_(center=(0.3852, 0.488), yaw_deg=(180.0 if b.turn else 0.0), robots=((sx, sy - 0.0388, 0.0),), arm_raise=a.raise_mm * 1e-3, board_thick=0.020, wrist_geoms=wg, tray_gap=0.6,
+            clock_center=(0.6632, 0.3275), clock_yaw_deg=90.0, clock_size=(0.155, 0.060, 0.0833), button_dx=0.0455, button_protrude=0.005)
 w = SimWorld(L, seed=11, offset_frac=0.02, arm="long", knight_tidy=True)
 w.reset_arms()
 mo = Skills(w, 0, log=None)
@@ -59,7 +52,7 @@ if a.no_monitor:
 t0 = time.time()
 try:
     r = pl.play(b, chess.Move.from_uci(uci))
-    res = dict(ok=bool(r.ok), phase=r.phase, why=str(r.why)[:300], knocked=str(getattr(r, "knocked", "")), nontarget_disp_mm=round(float(getattr(r, "nontarget_max_disp_mm", 0.0)), 1), max_tilt=round(float(getattr(r, "max_tilt", 0.0)), 1))
+    res = dict(ok=bool(r.ok), phase=r.phase, why=str(r.why)[:300])
 except Exception as e:      # noqa: BLE001
     res = dict(ok=False, phase="exception", why=repr(e)[:300])
 res.update(**(nm or {}), no_monitor=bool(a.no_monitor), san=san, uci=uci, fen=fen, raise_mm=a.raise_mm, frames=tr.frames(), wall_s=round(time.time() - t0), root=str(ROOT))

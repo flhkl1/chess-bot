@@ -30,8 +30,6 @@ cfg = Config.load(str(tree / "calib" / "ik_real.json"))
 cfg.setup = dict(cfg.setup)
 CLR_SEARCH = os.environ.get("CLR_SEARCH") != "0"       # CLR_SEARCH=0: the BEFORE numbers of #232 (no clearance search)
 cfg.setup["piece_profiles"] = str(tree / "calib" / "piece_profiles.json")
-if os.environ.get("IK_HOUSING_BOX_MM"):        # what-if geometry for the wrist camera housing box (camera axes, mm): x0,x1,y0,y1,z0,z1 (default: calib/ik_real.json setup.wrist_housing.box_cam_mm)
-    cfg.setup["wrist_housing"] = dict(cfg.setup["wrist_housing"], box_cam_mm=[float(v) for v in os.environ["IK_HOUSING_BOX_MM"].split(",")])
 if cfg.hand_eye and not Path(cfg.hand_eye).exists():
     cfg.hand_eye = str(tree / "calib" / "wrist_hand_eye.json")
 s = Session(cfg, load_model(str(tree / "calib" / "board_model.json")), DRY, out=lambda *a, **k: None, sleep=lambda x: None)

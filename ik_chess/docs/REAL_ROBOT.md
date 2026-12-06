@@ -1,7 +1,5 @@
 # Running the IK chess player on the real SO-101 (issue #28)
 
-> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
-
 From an empty table to a filmed game. Written for someone who has not touched this project. Every command is run
 by YOU: no agent ever moves the arm. Read section 0 before anything else.
 

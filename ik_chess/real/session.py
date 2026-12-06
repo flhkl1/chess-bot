@@ -325,7 +325,7 @@ class Session:
         cam = self.rig.get("overhead")
         if cam is not None and (self.recogniser is not None and self.corners_px is not None
                                 or (self.view is not None and before_img is not None)):
-            self.input("Make your move, take your hand away, then press Enter... ")
+            self.input("Make your move (and press your clock), take your hand away, then press Enter... ")
             frame = P.wait_still(lambda: cam.latest(raw=True))
             ok = False
             if self.recogniser is not None and self.corners_px is not None:

@@ -3,10 +3,10 @@
 Hard constraints (all must hold with BOTH robots parked):
   * (WAIVED by the user, 2026-11-23: a resting arm may hide the camera's view of the board; the occlusion is still MEASURED and reported, and fails a pose only with evaluate(..., view_required=True))
     zero occlusion of the board + border + piece volume in the overhead (and diagonal) camera  (imaging.BorderOcclusion)
-  * joint limits (lift >= -58 deg: the spring post), no self-collision, >= CLEAR_MIN from board, pieces, trays, the other robot,
+  * joint limits (lift >= -58 deg: the spring post), no self-collision, >= CLEAR_MIN from board, pieces, clock, trays, the other robot,
     and the camera stand (pole + lens, modelled here: the stand is not in the MJCF scene)
   * power-loss safe: with the actuators off (limp servos), the spring tendon, joint damping and friction, the arm settles without
-    touching the board, pieces, trays or the other robot, at friction = 0 and at the model's joint friction.
+    touching the board, pieces, clock, trays or the other robot, at friction = 0 and at the model's joint friction.
 Costs: highest point, holding torque (sum |tau| / stall and the worst joint, gravity + shoulder spring), smooth trip time to the
 near-rank ready pose.
 
@@ -153,6 +153,8 @@ class Geo:
                 names[g] = "piece"
             elif nm == "board":
                 names[g] = "board"
+            elif nm == "clock" or nm.startswith("btn_"):
+                names[g] = "clock"
             elif nm == "world" and (m.geom(g).name or "").startswith("tray"):
                 names[g] = "tray"
             elif any(b in t for t in self.body_of):
@@ -236,7 +238,7 @@ def self_collision(w, k, geo):
 
 
 def clearance(w, k, geo, distmax=0.08):
-    """-> (min distance to obstacles, class of the nearest, min distance to the camera stand). Obstacles: board, pieces, trays, the other robot."""
+    """-> (min distance to obstacles, class of the nearest, min distance to the camera stand). Obstacles: board, pieces, clock, trays, the other robot."""
     m, d = w.m, w.d
     ag = geo.arm_col[k]
     og = geo.obst[k]
@@ -322,7 +324,7 @@ def limp_sim(w, qs, spring, geo, friction=1.0, T=5.0, hard_stop=True):
     touches, minc, hmax = set(), 1.0, 0.0
     q_start = [np.array([d2.qpos[a] for a in r["qadr"]]) for r in rbs]
     n = int(T / m2.opt.timestep)
-    obst_cls = {"board", "piece", "tray", "other"}
+    obst_cls = {"board", "piece", "clock", "tray", "other"}
     for s in range(n):
         if not m2.ntendon:
             for qa, va in lifts:

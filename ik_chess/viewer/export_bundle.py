@@ -174,12 +174,12 @@ def main():
     d = mujoco.MjData(model)
     static, pieces = build_static(model, meta)
     nrob = len(mt["robots"])
-    jadr = [x for rb in mt["robots"] for x in rb["qadr"]]
+    jadr = [x for rb in mt["robots"] for x in rb["qadr"]] + [int(model.joint("btn_w_j").qposadr[0]), int(model.joint("btn_b_j").qposadr[0])]
     vadr = [x for rb in mt["robots"] for x in rb["vadr"]]
     static["robots"] = [dict(prefix=rb["prefix"], gbody=rb["gbody"], site=r(model.site_pos[rb["site"]], 6),
                              sitebody=int(model.site_bodyid[rb["site"]]), wrist_cam=rb["cam"]) for rb in mt["robots"]]
     static["layout"] = dict(square=L.square, border=L.border, board_thick=L.board_thick, center=list(L.center), yaw_deg=L.yaw_deg,
-                            robots=[list(x) for x in L.robots], robot_white=list(L.robot_white))
+                            robots=[list(x) for x in L.robots], robot_white=list(L.robot_white), clock_center=list(L.clock_center))
     from ik_chess import pieces as PC
     from ik_chess.geometry import PIECE_NAMES
     static["piece_profiles"] = {k: dict(name=v, pts=[[round(z_, 6), round(r_, 6)] for z_, r_ in PC.profile_points(v, L.piece_scale, L.piece_set)])
@@ -320,6 +320,11 @@ def main():
     game = dict(title=a.title, players=a.players.split(","), dt=a.dt, n=N, nrob=nrob, jn=["pan", "lift", "elbow", "wrist", "roll", "grip"],
                 stall=STALL, tq_exact=game_exact, jq=b64(Q[:, jadr].astype(np.float32)), ncj=len(jadr), tcp=b64(tcp),
                 tq=b64(np.clip(pct_signed, -127, 127).round().astype(np.int8)), moves=moves_out, pieces=pk, plan=plan)
+    if "clk" in z.files and len(z["clk"]) == N:       # the working clock's state per frame (clock.ChessClock.row): remaining w/b, turn, flags, depths, presses
+        game["clk"] = b64(z["clk"].astype(np.float32))
+        game["clk_n"] = int(z["clk"].shape[1])
+    if "clock_events" in z.files:
+        game["clock_events"] = json.loads(str(z["clock_events"]))
     if "ctrl" in z.files:
         game["ctrl"] = b64(z["ctrl"].astype(np.float32))
     out = Path(a.out)

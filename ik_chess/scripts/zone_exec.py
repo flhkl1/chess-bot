@@ -29,7 +29,9 @@ def build():
     L0 = layout_for(b["square"], "ext:140,150", border=b["border"], piece_set=pset, near_gap=0.100, robot_white=True)
     L0 = L0.with_(hinge_gap=b["hinge"], board_thick=b["thick"], arm_raise=RISER.get(bn, 5.5) * 1e-3)
     cy = 0.0388 + GAP / 1000.0 + 4 * b["square"]
-    return L0.with_(center=(X / 1000.0, cy), yaw_deg=L0.yaw_deg + YAW)
+    dx, dy = X / 1000.0 - L0.center[0], cy - L0.center[1]
+    cc = L0.clock_center
+    return L0.with_(center=(X / 1000.0, cy), yaw_deg=L0.yaw_deg + YAW, clock_center=(cc[0] + dx, cc[1] + dy))
 
 
 def inward(sq):

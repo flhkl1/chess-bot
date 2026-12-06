@@ -42,6 +42,7 @@
  "hover_height_m": 0.092,
  "ready_deg": null,
  "wrist_refine": false,
+ "clock": true,
  "record_dir": null,
  "record_fps": 15.0
 }

@@ -4,7 +4,7 @@ Nothing here is a recording of a performance. No Spotify, YouTube or other comme
 
 ## Sound effects (`sfx.py`)
 Synthesised procedurally with numpy/scipy (damped sinusoid modes, filtered noise). No samples. Original work by this repository, same
-licence as the repository. Effects: wooden clack by piece size, lift rustle, felt tray drop, j'adoube chime, "no" cue,
+licence as the repository. Effects: wooden clack by piece size, lift rustle, felt tray drop, clock click, j'adoube chime, "no" cue,
 joint-speed servo whir.
 
 ## Music (`music.py`, `midi/`)

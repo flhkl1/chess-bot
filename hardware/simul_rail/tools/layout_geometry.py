@@ -3,7 +3,7 @@
   B   two rows of 4 facing on the same two tables SIDE BY SIDE (seam = rail), twin rails, 5 strut cross-bars across both tables, arm along the rail -> ../layout_B_two_rows.json
   B-  as B with ONE rail line (two blocks)                                                                                                       -> ../layout_Bminus_two_rows_one_rail.json
 Frame (all variants): millimetres; X along the long table edge from the LEFT end (0..2438.4 per table, R: 0..4876.8), Y across: R from the NEAR (carriage-side) table edge towards the far edge; B from the outer edge of row 1
-(y = 0) over the seam (y = 762) to the outer edge of row 2 (y = 1524); Z up from the floor (table top z = 737). (Chess clocks removed 2026-12-05: no clock objects in the layouts; the board gaps keep their sizes, they now hold the ChArUco tiles and captured pieces.)
+(y = 0) over the seam (y = 762) to the outer edge of row 2 (y = 1524); Z up from the floor (table top z = 737). Clock: the sim's 100 x 40 x 35 mm clock block (Layout.clock_size) on a strut cross-bar, long axis across the table.
 python layout_geometry.py"""
 import json
 from pathlib import Path
@@ -14,6 +14,13 @@ SQ, BORDER, GAP = 57.0, 25.0, 70.0
 BW = 8 * SQ + 2 * BORDER                                 # 506
 PITCH = BW + GAP                                         # 556
 BAR = dict(w=41.3, h=41.3)                               # 1-5/8 in strut channel
+CLOCKS = {   # real clocks: long (across the table, along y), short (along the rail), height, mm; sources and prices in docs/SIMUL_RAIL.md section 3e
+    "DGT 1001 universal game timer": dict(long=155.0, short=60.0, h=42.0, price_usd=34.95, source="USCF Sales / House of Staunton listing"),
+    "DGT 3000 (FIDE approved)": dict(long=166.0, short=114.0, h=65.0, price_usd=None, source="digitalgametechnology.com listing: housing 166 x 114 x 65 mm"),
+    "compact generic (Gonetre-class, 5.51 x 3.43 x 1.97 in)": dict(long=140.0, short=87.0, h=50.0, price_usd=None, source="Amazon B0HKM74HXX listing dimensions"),
+}
+HALF = BW / 2 + GAP / 2                                  # board centre to the bar between boards (288 mm at 70 mm gaps)
+CLOCK = dict(CLOCKS["DGT 3000 (FIDE approved)"], button_protrude=5.0, button_end_offset=32.0)   # design clock: the LARGEST common club clock, the DGT 3000 (the user owns clocks of unknown model); the DGT 1001 is the small case; buttons assumed 32 mm from each end (height not published: top surface + 5 mm)
 PAN_TO_PLAYING = 100.0
 Z_BAR_TOP = TH + BAR["h"]                                # 778.3
 Z_BEAM_TOP = Z_BAR_TOP + 40.0                            # 818.3 (4080 lying flat)
@@ -24,6 +31,8 @@ MARGIN = (TL - (4 * BW + 3 * GAP)) / 2                   # 132.2 mm at each tabl
 BOARD_X = [MARGIN + BW / 2 + PITCH * i for i in range(4)]    # board centres on one table
 GAP_X = [MARGIN + BW + GAP / 2 + PITCH * i for i in range(-1, 4)]   # 5 gap / end-region centres: 107.2 .. 2331.2 (board centre +-278)
 S_RAIL, LB, T_PLATE = 40.0, 160.0, 6.0
+CLOCK_Y0_R = 250.0                                       # R: the clock starts 250 mm from the near table edge (plate front edge at 220); centre = start + long/2
+CLOCK_DY0_B = 90.0                                       # B: the clock starts 90 mm from the seam
 SHELF_TOP = Z_BEAM_TOP - 20.0                            # chain shelf: the angle sits in the beam's near-face T-slot at mid height
 CHAIN = dict(width=30.0, height=21.0)
 
@@ -31,6 +40,10 @@ CHAIN = dict(width=30.0, height=21.0)
 def common(rec):
     rec["heights_z"] = dict(table_top=TH, strut_top=Z_BAR_TOP, beam_top=Z_BEAM_TOP, rail_top=Z_RAIL_TOP, block_top=Z_BLOCK_TOP, plate_top=Z_PLATE_TOP, base_height_above_table=round(Z_PLATE_TOP - TH, 1),
                             base_height_above_board_plane=round(Z_PLATE_TOP - TH - 20.0, 1), chain_shelf_top=SHELF_TOP, chain_top=SHELF_TOP + CHAIN["height"], plate_underside=Z_PLATE_TOP - T_PLATE)
+    rec["clock_model"] = dict(recommended="DGT 3000 (design clock: the largest common club clock; smaller clocks fit too)", long=CLOCK["long"], short=CLOCK["short"], height=CLOCK["h"], rests_on="strut top (z=%.1f)" % Z_BAR_TOP, top_z=Z_BAR_TOP + CLOCK["h"], button_top_z=Z_BAR_TOP + CLOCK["h"] + CLOCK["button_protrude"],
+                              buttons="two push buttons, %.0f mm in from each end of the long axis" % CLOCK["button_end_offset"], robot_button="the end nearer the robot", overhang_beyond_board_edge_mm=round(CLOCK["short"] / 2 - GAP / 2, 1),
+                              alternatives=CLOCKS, note="design clock = DGT 3000 (114 mm wide): needs board gaps of at least 70 mm so its overhang over the 25 mm border stays out of the playing area; a DGT 1001 (60 mm wide) would fit 50 mm gaps")
+    assert CLOCK["short"] / 2 - GAP / 2 <= BORDER - 3.0 + 1e-9, "the clock must not overhang into the playing area"
     rec["strut"] = dict(size_mm=[BAR["w"], BAR["h"]], profile="1-5/8 in 12 ga half-slot strut channel, slotted face up")
     rec["frame"] = __doc__.split("Frame (all variants):")[1].split("python")[0].strip()
     return rec
@@ -64,6 +77,13 @@ def build_R():
                              lane_moving=dict(y_centre=-35.0, thickness_mm=21.0), lane_fixed=dict(y_centre=-91.0, thickness_mm=21.0), chain_height_mm=37.0, fixed_end_x=xc,
                              moving_end="a bridge arm (flat bar) from the plate rear edge (y=65) at z=840, out over the near-edge clamps (top z=798), down to the moving lane at y=-35", note="chain stands 37 mm tall (the 30 mm width is vertical)")
     rec["end_switches"] = [dict(x=stops[0] - 170.0, y=pan_y - 40.0), dict(x=stops[-1] + 170.0, y=pan_y - 40.0)]
+    rec["clocks"] = []
+    for b in rec["boards"]:
+        yc = CLOCK_Y0_R + CLOCK["long"] / 2
+        bx = round(b["centre_x"] + HALF, 1)
+        half = CLOCK["long"] / 2 - CLOCK["button_end_offset"]
+        rec["clocks"].append(dict(board=b["index"], x=bx, y=yc, size_mm=[CLOCK["short"], CLOCK["long"], CLOCK["h"]], long_axis="Y", z0=Z_BAR_TOP, robot_button_xy=[bx, round(yc - half, 1)], opponent_button_xy=[bx, round(yc + half, 1)],
+                                  pressed_from_stop=b["index"], note="clock on the strut to the board's +X side; the robot end is the end nearer the near table edge"))
     rec["ballast"] = "one 25 lb sandbag per table under the centre line; rubber pads under the legs"
     rec["clamps_total"] = 2 * len(cross_x)
     rec["stroke_mm"] = round(stops[-1] - stops[0], 1)
@@ -72,6 +92,7 @@ def build_R():
         assert all(not (b["x_left"] - 1 < x + BAR["w"] / 2 and x - BAR["w"] / 2 < b["x_right"] + 1) for b in rec["boards"]), "a bar touches a board"
         assert not (TL - 15 < x < TL + 15)
     assert max(b - a for a, b in zip(cross_x, cross_x[1:])) <= 620.0 and rec["boards"][-1]["y_far"] <= TW
+    assert all(abs(c["x"] - (rec["boards"][c["board"]]["centre_x"] + HALF)) < 1e-6 for c in rec["clocks"])
     return common(rec)
 
 
@@ -111,6 +132,15 @@ def build_B(single_rail=False):
                              chain_y=[seam - 94.0, seam - 57.0], loop_top_z=SHELF_TOP + 77.0, fixed_end_x=(bx0 + bx1) / 2, moving_end="bracket on the plate edge (y=seam-55) at z=%.0f" % (Z_PLATE_TOP - T_PLATE),
                              note="OPEN: the loop top (z=%.0f) is above the plate underside and 17 mm beside the boards' playing area; the arm's lower links near the base may touch it (rail_clearance.py B models it)" % (SHELF_TOP + 77.0))
     rec["end_switches"] = [dict(x=stops_x[0] - 170.0, y=seam - 40.0), dict(x=stops_x[-1] + 170.0, y=seam - 40.0)]
+    rec["clocks"] = []
+    for b in rec["boards"]:
+        sgn = 1 if b["row"] == 2 else -1
+        cx = b["centre_x"] + HALF
+        yc = seam + sgn * (CLOCK_DY0_B + CLOCK["long"] / 2)
+        half = CLOCK["long"] / 2 - CLOCK["button_end_offset"]
+        stop = min(stops_x, key=lambda s: abs(s - (b["centre_x"] + 171.0)))
+        rec["clocks"].append(dict(board=f"row{b['row']}_{b['index']}", x=round(cx, 1), y=yc, size_mm=[CLOCK["short"], CLOCK["long"], CLOCK["h"]], long_axis="Y", z0=Z_BAR_TOP, robot_button_xy=[round(cx, 1), yc - sgn * half], opponent_button_xy=[round(cx, 1), yc + sgn * half],
+                                  pressed_from_stop_x=stop, note="on the strut to the board's +X side; the robot end is the end nearer the seam"))
     rec["ballast"] = "none needed: the tables side by side weigh 36 kg over a 1.4 m leg span (tip SF about 6, sliding SF about 2 with rubber pads)"
     rec["clamps_total"] = sum(len(c["clamps"]) for c in rec["cross_bars"])
     rec["stroke_mm"] = round(max(stops_x) - min(stops_x), 1)
@@ -122,7 +152,7 @@ def build_B(single_rail=False):
 
 def build_Bwood():
     """B-wood: the user's own wooden table (2x4 frame, 3/4 in plywood top 48 x 96 in), two rows of 4 DIFFERENT boards facing, one 4080 beam flat on the centre line screwed into the top, two MGN15H rails in its slots (the V-wheel carriage was rejected:
-    docs/SIMUL_RAIL.md 3f), carriage plate 300 x 110 x 6, base 62 mm above the table top, per-move stops (#220)."""
+    docs/SIMUL_RAIL.md 3f), carriage plate 300 x 110 x 6, base 62 mm above the table top, per-move stops (#220), clocks on the table in the gaps between boards."""
     TLW, TWW, THW = 2438.4, 1219.2, 737.0                          # 8 ft x 48 in sheet, top plane at 29 in
     seam = TWW / 2
     rec = dict(variant="B-wood", description="wooden table 96 x 48 in; two rows of 4 different boards facing; beam on the centre line; arm along the rail, base yaw -2.5 deg; stops per move from vision (BoardSurface), not fixed")
@@ -139,6 +169,7 @@ def build_Bwood():
     GAPC = 130.0                                                        # clear gap between boards, holds a DGT 3000 (114 mm)
     PAN_EDGE = 55.0                                                     # pan axis to the board's near edge (incl. border); plate half-width 55
     rec["boards"] = []
+    clocks = []
     for ri, (row, sgn, x_start) in enumerate(((row1, -1, 38.0), (row2, +1, 70.0))):
         x = x_start
         for i, (sq, bd, th, kind, col) in enumerate(row):
@@ -149,7 +180,11 @@ def build_Bwood():
             rec["boards"].append(dict(row=ri + 1, index=i, centre_x=round(cx, 1), x_left=round(x, 1), x_right=round(x + Bw, 1), y_near=y_near, y_far=round(y_far, 1), square_mm=sq, border_mm=bd, thickness_mm=th, kind=kind, colour=col,
                                       top_z=THW + th, yaw_deg=90.0 if sgn > 0 else -90.0, hinge_gap_mm=(2.0 if "hinged" in kind else 0.0), tilt_deg=(2.7 if "hinged" in kind else 0.0),
                                       pan_to_playing_edge_mm=PAN_EDGE + bd))
+            ck = x + Bw + GAPC / 2
+            clocks.append(dict(board=f"row{ri + 1}_{i}", x=round(ck, 1), y=seam + sgn * (90.0 + 83.0), size_mm=[114.0, 166.0, 65.0], z0=THW, long_axis="Y", robot_button_xy=[round(ck, 1), seam + sgn * (90.0 + 83.0 - 51.0)],
+                               opponent_button_xy=[round(ck, 1), seam + sgn * (90.0 + 83.0 + 51.0)], note="DGT 3000 on the table in the gap to the board's +X side, robot end toward the beam; 8 mm clear each side"))
             x += Bw + GAPC
+    rec["clocks"] = clocks
     z_beam_top = THW + 40.0
     rec["beam"] = dict(profile="4080 T-slot, flat (80 wide x 40 tall), screwed to the top", x0=60.0, x1=2440.0, y_centre=seam, y0=seam - 40, y1=seam + 40, z0=THW, z1=z_beam_top, pieces_mm=[1500, 900],
                        fastening="M6 bolts through the plywood from below into T-nuts in the beam's bottom slots, 8.5 mm holes, washers under the top, every 150 mm; plus a stringer under the beam line", bolts_x=[round(80 + 150 * i, 1) for i in range(16)])
@@ -209,4 +244,4 @@ def build_Bwood_lean():
 if __name__ == "__main__":
     for name, rec in (("layout_Bwood.json", build_Bwood()), ("layout_Bwood_lean.json", build_Bwood_lean()), ("layout_R_one_row.json", build_R()), ("layout_B_two_rows.json", build_B()), ("layout_Bminus_two_rows_one_rail.json", build_B(True))):
         (OUT / name).write_text(json.dumps(rec, indent=1))
-        print(name, "base", rec["heights_z"]["base_height_above_table"])
+        print(name, "base", rec["heights_z"]["base_height_above_table"], "clocks", len(rec["clocks"]))

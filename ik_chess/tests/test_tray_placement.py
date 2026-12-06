@@ -1,4 +1,4 @@
-"""Graveyard trays and spare queens must never land on a board or another board's trays, wherever the board stands in the world (simul rail, issue #202 / cb-5in4).
+"""Graveyard trays and spare queens must never land on a board, a clock or another board's trays, wherever the board stands in the world (simul rail, issue #202 / cb-5in4).
 
 Bug: Layout._tray_local put the tray columns at x = side * (tray_x_in + ...) in WORLD x, i.e. only correct when the board centre is at x = 0. The simul-rail R layout puts board 1 at x = 931 mm: its
 black spare queen (tray slot 0) landed on d1 and every move at that board failed ("invariant (d): d1: logical Q, physical b_Q_1").
@@ -18,7 +18,8 @@ SQ = 0.057
 def r_board(cx, white=True):
     """The simul R layout's board at world x = cx: robot abeam of the board centre at y = 0.1212 (pan axis y = 0.16), board centre y = 0.488, board yaw 180 (robot white) or 0."""
     L = layout_for(SQ, "ext:140,150", border=0.025, robot_white=white, piece_set="fide_c02")
-    return L.with_(center=(cx, 0.488), yaw_deg=180.0 if white else 0.0, robots=((cx, 0.1212, 0.0),), arm_raise=0.0826, board_thick=0.020, tray_gap=0.6)
+    return L.with_(center=(cx, 0.488), yaw_deg=180.0 if white else 0.0, robots=((cx, 0.1212, 0.0),), arm_raise=0.0826, board_thick=0.020, tray_gap=0.6,
+                   clock_center=(cx + 0.288, 0.333), clock_yaw_deg=90.0)
 
 
 def board_rect(L):
@@ -29,14 +30,16 @@ def board_rect(L):
 
 @pytest.mark.parametrize("cx", [0.0, 0.303, 0.931, 1.543, 2.1])
 @pytest.mark.parametrize("white", [True, False])
-def test_tray_slots_are_off_the_board(cx, white):
+def test_tray_slots_are_off_the_board_and_the_clock(cx, white):
     L = r_board(cx, white)
     x0, x1, y0, y1 = board_rect(L)
     m = 0.5 * L.square + 0.005
+    cl = np.asarray(L.clock_center, float)
     for k in range(len(L.robots)):
         for i, s in enumerate(L.tray_slots(k)):
             on_board = x0 - m < s[0] < x1 + m and y0 - m < s[1] < y1 + m
             assert not on_board, f"tray slot {i} of robot {k} at ({s[0]:.3f}, {s[1]:.3f}) lies on the board (x {x0:.3f}..{x1:.3f}, y {y0:.3f}..{y1:.3f}), cx {cx}"
+            assert np.hypot(s[0] - cl[0], s[1] - cl[1]) > 0.08, f"tray slot {i} on the clock"
     for k in range(len(L.robots)):
         for (rx, ry, hx, hy) in L.tray_rects():
             assert not (x0 - 0.001 < rx + hx and rx - hx < x1 + 0.001 and y0 - 0.001 < ry + hy and ry - hy < y1 + 0.001), f"tray block at ({rx:.3f}, {ry:.3f}) overlaps the board"
@@ -60,7 +63,8 @@ def bwood_board(row, cx_board, sq, border, y_near, y_far, rail_x, white=True):
     rx, ry = np.array([rail_x, 0.6096]) - 0.0388 * fwd
     byaw = (180.0 if row == 1 else 0.0) + (180.0 if white else 0.0)
     L = layout_for(sq, "ext:140,150", border=border, robot_white=white, piece_set="fide_c02")
-    return L.with_(center=(cx_board, (y_near + y_far) / 2), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=0.062, board_thick=0.020, tray_gap=0.6)
+    return L.with_(center=(cx_board, (y_near + y_far) / 2), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=0.062, board_thick=0.020, tray_gap=0.6,
+                   clock_center=(cx_board + sq * 4 + border + 0.065, 0.6096 + (-1 if row == 1 else 1) * 0.173), clock_yaw_deg=-90.0 if row == 1 else 90.0)
 
 
 @pytest.mark.parametrize("args", [(1, 0.303, 0.060, 0.025, 0.5546, 0.0246, 0.303), (1, 1.548, 0.050, 0.030, 0.5546, 0.1246, 1.548), (2, 0.343, 0.057, 0.025, 0.6646, 1.1706, 0.343),

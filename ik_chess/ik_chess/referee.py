@@ -1,14 +1,13 @@
-"""Art. 7.5 for human-vs-robot play: decide from the OBSERVED occupancy (once the human says the move is complete) whether the human made a legal
+"""Art. 7.5 for human-vs-robot play: decide from the OBSERVED occupancy (after the human's clock press) whether the human made a legal
 move, and gate the robot: it moves only after a legal move, announces an illegal one and asks for a correction.
 
 The observation is `{square_name: (color_bool, piece_letter)}` (from the sim ground truth, the overhead camera or the change-based
 reader in src/pieces/rules). If only colours are known pass letters as None: matching then uses colour occupancy only and a
 pawn promotion is assumed to be a queen unless the observation says otherwise.
 
-FIDE (2023): 7.5.1 an illegal move is completed once the player has finished it (no clock: the human signals that the move is complete); the position
-before it is reinstated and the replacing move must obey 4.3/4.7. 7.5.2 pawn to the last rank, no new piece: illegal, the pawn becomes a queen.
-(Chess clocks removed 2026-12-05 at the user's request: 7.5.3, pressing the clock without a move, no longer exists; an unchanged position is just "no move yet".)
-7.5.5 first completed illegal move: opponent gets two extra
+FIDE (2023): 7.5.1 an illegal move is completed once the player has pressed the clock; the position before it is reinstated and the
+replacing move must obey 4.3/4.7. 7.5.2 pawn to the last rank, clock pressed, no new piece: illegal, the pawn becomes a queen.
+7.5.3 pressing the clock without a move is treated as an illegal move. 7.5.5 first completed illegal move: opponent gets two extra
 minutes; second: the game is lost by that player (draw if the opponent cannot mate)."""
 from __future__ import annotations
 
@@ -49,14 +48,14 @@ class Referee:
                 out.append(mv)
         return out
 
-    def submit(self, obs: dict, done: bool = True) -> Verdict:
-        """The human has (maybe) moved and (maybe) signalled that the move is complete (`done`). Returns the verdict; a legal move is pushed on `board`."""
-        if not done:
-            return Verdict("no_move", announce="waiting for the move to be completed")
+    def submit(self, obs: dict, pressed: bool = True) -> Verdict:
+        """The human has (maybe) moved and (maybe) pressed the clock. Returns the verdict; a legal move is pushed on `board`."""
+        if not pressed:
+            return Verdict("no_move", announce="waiting for the clock press")
         letters = all(v[1] is not None for v in obs.values())
         who = self.board.turn
         if _norm(obs, letters) == occupancy(self.board, letters):
-            return Verdict("no_move", announce="waiting for the move")
+            return self._illegal(who, "the clock was pressed without a move", "7.5.3")
         m = self._match(obs, letters)
         if len(m) > 1:                                    # colour-only observation: promotions to Q/R/B/N look alike -> queen
             m = [x for x in m if x.promotion in (None, chess.QUEEN)] or m
@@ -76,15 +75,16 @@ class Referee:
         diff = sorted(s for s in set(obs) | set(occupancy(self.board)) if obs.get(s) != occupancy(self.board).get(s))
         return self._illegal(who, f"no legal move produces the observed position (squares changed: {', '.join(diff)})", "7.5.1")
 
-    def submit_probs(self, P, tau: float = 71.7, done: bool = True) -> Verdict:
+    def submit_probs(self, P, tau: float = 71.7, pressed: bool = True) -> Verdict:
         """Perception wiring (src/pieces/rules, issue #7): P is the reader's (64, 13) square probabilities [empty, white PNBRQK, black pnbrqk]
-        in python-chess square order (a1 = 0), e.g. `move_reader.p13(A, T=1.5, a=4)` of the camera frame after the human has completed the move.
+        in python-chess square order (a1 = 0), e.g. `move_reader.p13(A, T=1.5, a=4)` of the camera frame after the human's clock press.
         Every legal move is scored by its log-likelihood under P; the move is legal if the best one explains the frame, and the change is
         UNEXPLAINED (illegal) when gap = LL(per-square argmax) - LL(best legal move) > tau (71.7 = the 95 % quantile on true train moves,
-        results/pieces/rules/rules_eval.json; 41.9 / 194.7 for the 90 / 99 % quantiles). A frame that equals the known position is no move yet."""
+        results/pieces/rules/rules_eval.json; 41.9 / 194.7 for the 90 / 99 % quantiles). A frame that equals the known position is a press
+        without a move (7.5.3)."""
         import numpy as np
-        if not done:
-            return Verdict("no_move", announce="waiting for the move to be completed")
+        if not pressed:
+            return Verdict("no_move", announce="waiting for the clock press")
         who = self.board.turn
         lp = np.log(np.clip(np.asarray(P, float), 1e-9, 1))
         lab = lambda b: np.array([("PNBRQKpnbrqk".index(b.piece_at(s).symbol()) + 1) if b.piece_at(s) else 0 for s in range(64)])      # noqa: E731
@@ -98,9 +98,7 @@ class Referee:
                 best, ll_best = mv, ll
         gap = float(lp.max(1).sum() - max(ll_best, cur))
         if cur >= ll_best:
-            if gap <= tau:
-                return Verdict("no_move", announce="waiting for the move")
-            return self._illegal(who, f"unexplained change (gap {gap:.0f})", "7.5.1")
+            return self._illegal(who, "the clock was pressed without a move" if gap <= tau else f"unexplained change (gap {gap:.0f})", "7.5.3" if gap <= tau else "7.5.1")
         if gap > tau:
             return self._illegal(who, f"unexplained change, no legal move explains the position (gap {gap:.0f} > {tau:.0f})", "7.5.1")
         self.board.push(best)

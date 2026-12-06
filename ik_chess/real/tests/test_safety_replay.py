@@ -397,7 +397,7 @@ def test_trim_alone_converges_in_a_free_space_hold():
 
 
 def test_no_trim_while_descending_closing_or_retreating():
-    for kind in ("approach", "carry", "retreat"):
+    for kind in ("approach", "carry", "retreat", "press"):
         plan = hold_plan(kind=kind)
         d = DroopDriver(plan.traj[0])
         trim_replayer(d).run(plan)
