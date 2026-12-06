@@ -18,6 +18,11 @@ from simtest.runner import build  # noqa: E402
 P = np.array([0.0, 0.0, 0.07])
 
 
+@pytest.fixture(autouse=True)
+def _memo_on(monkeypatch):
+    monkeypatch.setenv("IK_SOLVE_CACHE", "1")              # the memo is opt-in
+
+
 @pytest.fixture(scope="module")
 def kin():
     w, _mo, _pl, _b = build(Case(seed=5, arm="extended", square=0.040))
@@ -48,7 +53,7 @@ def test_a_hit_is_bit_identical_to_a_cold_call_including_side_effects(kin, monke
     cold = _solve(kin)
     s_cold = _state(kin)
     s_cold["n_res"] -= n0
-    monkeypatch.delenv("IK_SOLVE_CACHE")
+    monkeypatch.setenv("IK_SOLVE_CACHE", "1")
     first = _solve(kin)                                   # a miss: fills the memo
     kin.d.qpos[kin.qa[:5]] = 0.5                          # scramble the state a hit must restore
     mujoco.mj_kinematics(kin.m, kin.d)

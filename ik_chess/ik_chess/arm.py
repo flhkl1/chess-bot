@@ -27,7 +27,7 @@ class _ArmFK:
 
     @classmethod
     def build(cls, m, site, nvalid=64):
-        if os.environ.get("IK_FAST_FK", "1") == "0":
+        if os.environ.get("IK_FAST_FK", "0") != "1":
             return None
         try:
             self = cls._build(m, site)
@@ -163,9 +163,9 @@ class Kin:
         return h.digest()
 
     def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
-        """Exact-key memo around _solve (lossless: a hit returns fresh copies of the stored result, adds the stored n_res so the planner's search budgets
+        """Exact-key memo around _solve, OPT-IN (IK_SOLVE_CACHE=1) until its gate is green (lossless by design: a hit returns fresh copies of the stored result, adds the stored n_res so the planner's search budgets
         count the same work, and leaves the private MjData where the cold call left it: qpos of the 5 joints at the last evaluated pose, kinematics run)."""
-        if os.environ.get("IK_SOLVE_CACHE", "1") == "0":
+        if os.environ.get("IK_SOLVE_CACHE", "0") != "1":
             return self._solve(p, yaw_j, tilt_deg, q0, iters, tol)
         key = self._solve_key(p, yaw_j, tilt_deg, q0, iters, tol)
         hit = self._solve_cache.get(key)

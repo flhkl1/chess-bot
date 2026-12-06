@@ -17,7 +17,11 @@ from simtest.runner import build  # noqa: E402
 
 @pytest.fixture(scope="module")
 def rig(request):
-    w, _mo, _pl, _b = build(Case(seed=5, arm="extended", square=0.040))
+    os.environ["IK_FAST_FK"] = "1"                         # the chain model is opt-in
+    try:
+        w, _mo, _pl, _b = build(Case(seed=5, arm="extended", square=0.040))
+    finally:
+        del os.environ["IK_FAST_FK"]
     from ik_chess.arm import Kin
     k = w.kins[0]
     assert k._fast is not None, "the reduced chain model was not built (or failed its own bitwise validation)"
