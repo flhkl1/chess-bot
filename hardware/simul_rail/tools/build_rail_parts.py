@@ -1,8 +1,8 @@
-"""Printed and reference parts of the simul-rail carriage (docs/SIMUL_RAIL.md, issue #202). Same flow as hardware/so101_long_print/tools: trimesh + shapely + manifold3d, STL out, bed check.
+"""Printed and reference parts of the simul-rail carriage (docs/SIMUL_RAIL.md, issue #202). Same flow as hardware/so101_extended_print/tools: trimesh + shapely + manifold3d, STL out, bed check.
   python build_rail_parts.py [--S 60 --Lb 160]     -> ../stl/*.stl, ../parts_check.json
 Parts:
   carriage_plate_6061.stl   REFERENCE ONLY (cut from 6 mm 6061 plate, not printed): four MGN15H block patterns (25 x 25 mm, M3) at (+-Lb/2, +-S/2); the base capture-frame's four M5 lugs
-                            (hardware/so101_long_print/tools/base_frame_spec.json: (+-35, -71.2) and (+-40, +30.8) mm from the pan axis) in TWO orientations (arm facing +y across the rails, or facing +x along them)
+                            (hardware/so101_extended_print/tools/base_frame_spec.json: (+-35, -71.2) and (+-40, +30.8) mm from the pan axis) in TWO orientations (arm facing +y across the rails, or facing +x along them)
   motor_mount.stl           NEMA17 (31 mm bolt square, 22 mm pilot) plate with two slotted legs for belt tension; PLA
   belt_clamp.stl            two-piece GT2 6 mm belt clamp block (tooth-side pocket, M3 x 2); PLA
   idler_bracket.stl         GT2 20T idler (5 mm bore, M5 shaft) fork; PLA

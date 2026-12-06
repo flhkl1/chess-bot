@@ -4,7 +4,7 @@ WRIST: the planner hovers above the believed piece position and renders the wris
 analysis-by-synthesis: for each hypothesised centre the piece's lathe silhouette (known type -> known profile) is
 projected through the ESTIMATED camera pose (the true pose composed with a hand-eye error, `perturb`) and scored against
 the piece-coloured pixel mask. No ground truth is read. The camera pose comes from the MuJoCo gripper body (the stock-URDF
-chain of src/robot/wrist_cam.py would be wrong for a lengthened arm); `perturb` models an imperfect hand-eye calibration.
+chain of src/robot/wrist_cam.py would be wrong for the extended arm); `perturb` models an imperfect hand-eye calibration.
 Piece YAW is not observable for the rotationally symmetric lathe pieces of the sim (the gripper picks its own heading), so
 only x, y are estimated.
 

@@ -21,7 +21,7 @@ from ik_chess.world import SimWorld  # noqa: E402
 CASES = [
     pytest.param("long", 0.057, "polyhaven_staunton", True, True, id="long-polyhaven-2robots-robot_white"),
     pytest.param("long", 0.057, "polyhaven_staunton", True, False, id="long-polyhaven-2robots-robot_black"),
-    pytest.param("long", 0.057, None, False, False, id="long-default-1robot-robot_black"),
+    pytest.param("extended", 0.040, None, False, False, id="extended-default-1robot-robot_black"),
     pytest.param("stock", 0.030, None, False, True, id="stock-default-1robot-robot_white"),
     pytest.param("long", 0.057, None, True, False, id="long-default-2robots-robot_black"),
 ]

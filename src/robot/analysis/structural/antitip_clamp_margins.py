@@ -27,7 +27,7 @@ from antitip_data import NPZ2, EXT                # noqa: E402
 from common import RESULTS, STALL_NM, SPRING_TAG              # noqa: E402
 
 REPO = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(REPO / "hardware/so101_long_print/tools")); _a = sys.argv; sys.argv = sys.argv[:1]
+sys.path.insert(0, str(REPO / "hardware/so101_extended_print/tools")); _a = sys.argv; sys.argv = sys.argv[:1]
 import build_base_frame as BF                     # noqa: E402
 sys.argv = _a
 import trimesh                                    # noqa: E402

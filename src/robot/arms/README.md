@@ -2,9 +2,7 @@
 
 Sim models and reach analysis for choosing the chess robot's arm. Decision and numbers: `RESULTS.md` (entry "Arm choice") and the deck `results/arm_choice/feh/`.
 
-> **Superseded (2026-12-03):** the +50/+50 mm "Extended" arm of this 2026-11-17 study was removed from the simulator and the presets; the arm is the long arm (+140/+150 mm, last section below). The study text and its generated models stay as history (docs/LEGACY_NAMES.md).
-
-**Answer (at the time): the Extended SO-101** (+50 mm upper arm, +50 mm forearm). The 6-DoF elbow-roll arm has stock link lengths and does not reach further.
+**Answer: the Extended SO-101** (+50 mm upper arm, +50 mm forearm). The 6-DoF elbow-roll arm has stock link lengths and does not reach further.
 
 ## Models
 | file | arm | shoulder-elbow / elbow-wrist | joints |
@@ -58,6 +56,7 @@ python src/robot/arms/plots.py --res results/arm_choice
 ## Parametric arm generator and the presets (`make_arm.py`)
 `python src/robot/arms/make_arm.py --preset short|long` or `--upper-ext dU --fore-ext dF` (mm beyond stock; asymmetric allowed) writes `so101_<name>.xml` and `.urdf` for any link-length change; from Python: `from make_arm import build, PRESETS; xml, urdf = build(*PRESETS["long"])`. Presets (dU / dF beyond stock):
 - `short` = stock (0 / 0): the stable default.
+- `extended` = 50 / 50: the planned arm before the 57 mm study (all-green only up to 40 mm).
 - `long` = **140 / 150**: the chosen arm for 57 mm squares. It is the smallest extension (dU + dF = 290 mm) that stays all-green (every square <= 15 deg, pawn and king, plus carry, tray and clock) under a DESIGN board border of 51 mm with +-10 mm of base-distance error and +-1 deg of board yaw.
 - `long150` = 150 / 150: 15 mm of placement slack instead of 5 mm. `long125` = 125 / 125: enough only for borders up to ~32 mm.
 Joint names, axes, limits, servo dynamics and the `gripperframe` TCP site are the stock ones, so one parameter switches the arm in the IK player, the pi0.5 demo generator and the camera study. `--out DIR` writes elsewhere (absolute meshdir), `--dynamics-only` skips the stretched meshes, `--border W` prints the layout for a board border of W mm ([`layout.py`](layout.py): pan axis >= border + 50 mm from the playing area, tray and clock >= border + 35 mm out; `reach.set_border(W)` applies it to the reach tools). `lengthen_stl.py` makes the matching full-resolution print STLs. Link mass is corrected at 0.5 g per added mm.
@@ -91,7 +90,7 @@ Only two printed links change; the servos, base, wrist and gripper are stock. St
 
 ![Shoulder torque with and without the spring](../../../results/arm_long/fig_spring_torque.png)
 
-**Everything that has to work, with evidence and the open gaps:** [VERIFICATION.md](VERIFICATION.md). **How to build it** (STLs, print settings, BOM, spring, assembly): the print kit, [hardware/so101_long_print/README.md](../../../hardware/so101_long_print/README.md).
+**Everything that has to work, with evidence and the open gaps:** [VERIFICATION.md](VERIFICATION.md). **How to build it** (STLs, print settings, BOM, spring, assembly): the print kit, [hardware/so101_extended_print/README.md](../../../hardware/so101_extended_print/README.md).
 
 ## Other board sizes (30.9-57 mm squares; `analysis/board_sizes.py`)
 Does the FINAL long arm (+140/+150, shoulder_lift soft limit >= -58 deg) work on smaller boards, where the whole board sits close to the base? Kinematics plus MuJoCo, 7 square sizes (30.9, 35, 40, 45, 50, 55, 57 mm) x 4 borders (10, 25, 40, 51 mm) x 7 king heights per size (75-105 mm on 50-57 mm squares; FIDE C.02 ~95 mm; 1.35-1.95 x the square on smaller boards, i.e. 42-88 mm; other pieces proportional: Q 85, B 70, N 60, R 55 mm; to be swapped for the piece-set agent's table), every check with the +-10 mm base distance and +-1 deg board yaw margin. Checks: grasp pawn and king on all 64 squares at <= 15 deg; castling carry (rook foot clears the king + 10 mm over all of rank 1 and rank 8, <= 30 deg); clock press, capture tray and spare-queen holder on three different sites beside the board on the robot's side; near-square reach margin; arm self-collision clearance and neighbour-piece collisions (MuJoCo). Data: [board_sizes.json](../../../results/arm_long/board_sizes.json).
@@ -120,7 +119,7 @@ operator guidance (soft limit, matched calibration midpoints) and build impact: 
 - Deck (committed, 11 slides, overview `01-01_overview.png`): [results/arm_choice/feh/](../../../results/arm_choice/feh/); open it with `cd results/arm_choice/feh && feh --caption-path captions --scale-down --auto-zoom -g 2300x1450 --sort name *.png`.
 - Numbers: [RESULTS.md](../../../RESULTS.md), entry "Arm choice for the chess robot".
 - Issue [#31](https://github.com/flhkl1/chess-bot/issues/31) (closed), PR #34 (merged).
-- Related: the [print kit](../../../hardware/so101_long_print/README.md) (how to build the chosen arm, #32), the 57 mm reach and statics/FEA study (branch `arm-57mm`, PR #44, in progress), [camera placement](../../pieces/camera/README.md) for this arm geometry, and the pi0.5 retrain for the extended arm (branch `pi05-extended`, PR #40, in progress).
+- Related: the [print kit](../../../hardware/so101_extended_print/README.md) (how to build the chosen arm, #32), the 57 mm reach and statics/FEA study (branch `arm-57mm`, PR #44, in progress), [camera placement](../../pieces/camera/README.md) for this arm geometry, and the pi0.5 retrain for the extended arm (branch `pi05-extended`, PR #40, in progress).
 - All decks: [docs/PRESENTATIONS.md](../../../docs/PRESENTATIONS.md). Project index: [README](../../../README.md#subprojects).
 
 ### Decks, commands, regeneration (57 mm study added)
@@ -143,4 +142,4 @@ python src/robot/arms/measure_stls.py --variant-repo third_party/so101var --stoc
 python src/robot/arms/reach.py --out results/arm_choice && python src/robot/arms/tradeoffs.py --out results/arm_choice && python src/robot/arms/plots.py --res results/arm_choice
 # 57 mm study: see src/robot/analysis/README.md (options57.py, rail.py, gantry.py, all_green.py, heat_options.py, collide*.py, torques.py, fea_links.py, stability.py, plots57.py)
 ```
-Related subprojects: the print kit for the longer follower links ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_long_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.
+Related subprojects: the print kit for the longer follower links ([#32](https://github.com/flhkl1/chess-bot/issues/32), `hardware/so101_extended_print/`) and the IK chess player ([#28](https://github.com/flhkl1/chess-bot/issues/28), uses these models and the recommended base placement). `lengthen_stl.py` regenerates full-resolution link STLs of any length from the stock STLs.

@@ -15,8 +15,8 @@ from ik_chess.world import SimWorld  # noqa: E402
 
 
 def _world():
-    L = layout_for(0.057, "long", two_robots=True)
-    w = SimWorld(L, seed=1, arm="long")
+    L = layout_for(0.040, "extended", two_robots=True)
+    w = SimWorld(L, seed=1, arm="extended")
     w.reset_arms()
     return w, Skills(w, 0, log=lambda *a: None)
 

@@ -83,8 +83,6 @@ def test_parking_from_every_leftover_roll_clears_the_floor(monkeypatch, housing,
         assert fc >= gate, f"parked from leftover roll {roll:.2f}: distal geoms {fc * 1000:.1f} mm from the floor (gate {gate * 1000:.1f} mm)"
 
 
-# housing=True is the official hex-nut mount (IK_WRIST_HW=1): it already failed this test on main before Jack's camera became the default (e2e4 "target e4 not occupied afterwards"), not caused by #234.
-# housing=False runs with Jack's real camera (the sim default since #234). On the merged tree it passes at the default noslip; the e7e5 release is marginal and flips with IK_NOSLIP / board-contact impedance (#259, #260).
 @pytest.mark.parametrize("housing", [False, True])
 def test_a_ply_never_commands_a_stream_through_the_floor(monkeypatch, housing):
     if housing:

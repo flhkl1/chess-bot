@@ -1,5 +1,5 @@
 """Clearance of the recommended diagonal-camera stand: vertical pole + horizontal boom, pole set back `b` mm from the lens
-(away from the board centre). Env as complement.py (BOARD_CELL, BOARD_NEAR, ARM=stock).
+(away from the board centre). Env as complement.py (BOARD_CELL, BOARD_NEAR, ARM=extended).
 python mount_check.py COMP.json OUT.json"""
 import json
 import sys

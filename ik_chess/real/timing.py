@@ -10,7 +10,7 @@ The planner's plan is a path (one row per `plan.dt`) timed by the simulator's la
   clearance ........ the servo's velocity lag tau_j * qdot_j (ServoModel.tau, fitted on the team's runs) moves the TCP and every distal geom off the plan by dev(s) = |points(q + tau qdot) - points(q)|;
                      the segment is slowed where dev would exceed the replayer's own guard limits x a safety fraction: free space (kind move / park) the stall guard (40 mm high-passed) x 0.5; near pieces
                      max(5 mm, half the planned clearance) x 0.8 (replay.py), less `uncertainty_mm`. So the schedule does not trip the guards. (The stock rig's absolute 3 mm pacing and 10 mm cross-track are OFF; with them on, speeds would be far lower.)
-  near a released piece: timelaw's RETREAT_V cap (kind of the segment).
+  near a released piece / the clock button: timelaw's RETREAT_V / PRESS_V caps (kind of the segment).
 
 Gripper-only stretches (closing on a piece, opening) and holds are NOT re-timed for speed: they keep the planner's durations scaled by `jaw_scale` (0.25: the scale the grasp contact detection, the squeeze hold
 and the release were fitted and run at on the real arm) and `hold_scale`. Nothing here replaces a safety check: validate_trajectory, the tracking abort, the cross-track abort and the pacing all still run on the new plan.
@@ -162,7 +162,7 @@ def retime_plan(plan, twin, prm: TimingParams, log=None):
                 keep = np.concatenate([[True], np.diff(S) > 1e-9])
                 sp = PchipInterpolator(S[keep], seg[keep], axis=0)
                 kd = (kinds[i0] if kinds is not None else None)
-                kd = kd if kd in ("retreat",) else None
+                kd = kd if kd in ("retreat", "press") else None
                 cl = None if clear is None else np.asarray(clear, float)
                 mult = mults.setdefault(si, np.ones(len(S)))
 

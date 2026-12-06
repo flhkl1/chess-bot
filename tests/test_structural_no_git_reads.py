@@ -36,7 +36,7 @@ def test_a_present_kit_file_is_returned_without_shelling_out(monkeypatch, tmp_pa
 
 def test_every_kit_file_the_analysis_needs_is_in_the_tree():
     """Files _kit_file() is asked for by the structural code (the +150 spring ear plate is legacy: the final upper link is +140, and it fails loudly if asked for)."""
-    kit = ROOT / "hardware" / "so101_long_print"
+    kit = ROOT / "hardware" / "so101_extended_print"
     for rel in ("stl/springs/Rotation_Pitch_SO101_springpost.stl", "stl/split/assembled/Under_arm_SO101_plus150_assembled_split.stl", "stl/long_arm/Under_arm_SO101_plus150.stl",
                 "stl/long_arm/Upper_arm_SO101_plus140_spring.stl", "stl/split/assembled/Upper_arm_SO101_plus140_spring_assembled_split.stl"):
         assert (kit / rel).exists(), rel

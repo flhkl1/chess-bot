@@ -21,8 +21,8 @@ def _entries():
 
 def test_no_temp_leak(tmp_path):
     before = _entries()
-    L = layout_for(0.057, "long", two_robots=True)
-    w = SimWorld(L, seed=1, arm="long")
+    L = layout_for(0.040, "extended", two_robots=True)
+    w = SimWorld(L, seed=1, arm="extended")
     w.setup(chess.Board())
     w.reset_arms()
     mos = [Skills(w, k) for k in range(2)]          # builds a TorqueModel per robot

@@ -35,7 +35,7 @@ VMAX = 0.25          # m/s: the trapezoid's cruise speed
 
 def _lift_after_collar_grasp(mu, accel, yaw_deg=None):
     """Grasp the e7 pawn at the collar with pads of friction mu, lift the TCP straight up LIFT m at peak acceleration `accel`; returns (pawn rise, TCP rise, pawn tilt deg) in metres / degrees. yaw_deg: the e7 pawn's start yaw (None: whatever the twin's set-up drew; #361 sweeps it)."""
-    cfg = Config(arm="long", setup={"piece_profiles": "piece_profiles.json", "jaw_mu": mu})
+    cfg = Config(arm="extended", clock=False, setup={"piece_profiles": "piece_profiles.json", "jaw_mu": mu})
     s = Session(cfg, BM, DRY, driver=None, out=lambda *a: None, sleep=lambda x: None, estop=EStop(use_keyboard=False, use_signal=False))
     tw = s.twin
     assert tw.w.m.opt.noslip_iterations == 5

@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src" / "robot" / "analysis"))
 import after_session as AS  # noqa: E402
 
-FILES = ["src/robot/arms/spring_measured.json", "hardware/so101_long_print/masses_pla.json"] + [f"results/structural/antitip_clamp_margins_spm{s}.json" for s in ("", "_riser40", "_riser60")]
+FILES = ["src/robot/arms/spring_measured.json", "hardware/so101_extended_print/masses_pla.json"] + [f"results/structural/antitip_clamp_margins_spm{s}.json" for s in ("", "_riser40", "_riser60")]
 
 
 @pytest.fixture()

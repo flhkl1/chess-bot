@@ -1,7 +1,7 @@
 """Wrist-camera refinement of where a piece really stands (grasp) and how the board lattice sits under the
 gripper (placement check).
 
-Needs the hand-eye calibration (real.handeye, saved as calib/wrist_hand_eye.json) and the TWIN's FK (the long
+Needs the hand-eye calibration (real.handeye, saved as calib/wrist_hand_eye.json) and the TWIN's FK (the extended
 arm), and an UNDISTORTED wrist frame with its pinhole K. The arm hovers (closed jaw, `plan_hover`) above a square
 at the hover height, the frame is grabbed, and:
   * `locate_piece`: the square's own colour is the median of its four footprint corners (round pieces leave them

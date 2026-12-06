@@ -10,7 +10,7 @@ the approach tilt and the jaw heading, the 5 joints follow without iterating on 
     (about 5 iterations; each is a few 3-vector operations);
   * the wrist-flex joint position then needs a planar 2R solution (law of cosines; the elbow branch nearest the seed).
 
-All geometry (link offsets, axes, the TCP site) is read from the compiled MuJoCo model, so every arm variant (short /
+All geometry (link offsets, axes, the TCP site) is read from the compiled MuJoCo model, so every arm variant (short / extended /
 long) works. Branch choice mimics the damped-LS solver's continuation use: the root nearest the seed `q0` for pan, elbow, roll and the
 2*pi wraps. Returns None when the target is outside the arm plane's reach; `Kin.solve` then still runs as a fallback
 (`install`, switched on with IK_SOLVER=closed)."""

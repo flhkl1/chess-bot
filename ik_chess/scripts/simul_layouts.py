@@ -16,14 +16,16 @@ mm = 0.001
 R_FRAME_SHIFT = 0.3852 - 0.3552       # departure_sweep's world frame is the layout json's frame shifted +30 mm in x (board 0 centre 0.3852 vs 355.2 mm)
 
 
-def neighbour_statics(L2):
-    """extra_statics tuples for another board `L2` (a Layout with its centre, yaw and board_thick set) and its 32 start pieces (chess clocks removed 2026-12-05: no clock box)."""
+def neighbour_statics(L2, clock_box):
+    """extra_statics tuples for another board `L2` (a Layout with its centre, yaw and board_thick set), its 32 start pieces and its clock box (cx, cy, hx, hy, height)."""
     hw = 4 * L2.square + L2.border
     ex = [("box", L2.center[0], L2.center[1], 0.0, hw, hw, L2.board_thick)]
     for s_, pc in chess.Board().piece_map().items():
         t = TYP[pc.piece_type]
         c = np.asarray(L2.square_xy(chess.square_name(s_)), float)
         ex.append(("cyl", c[0], c[1], L2.board_thick, max(PIECE_SETS[L2.piece_set][t]["r"]) * L2.piece_scale / 1000.0, 0.0, L2.piece_height(t)))
+    cx, cy, hx, hy, h = clock_box
+    ex.append(("box", cx, cy, 0.0, hx, hy, h))
     return ex
 
 
@@ -37,7 +39,8 @@ def r_layout(station=0, arm="long", white=True, raise_mm=103.3, rail=False, neig
     def board(dxb):
         return layout_for(0.057, arm, border=0.025, robot_white=white, piece_set=piece_set).with_(center=(0.3852 + dxb, 0.488), yaw_deg=(180.0 if white else 0.0), board_thick=0.020)
 
-    L = board(dx).with_(robots=((sx, sy - 0.0388, 0.0),), arm_raise=raise_mm * 1e-3, tray_gap=0.6, **layout_kw)
+    L = board(dx).with_(robots=((sx, sy - 0.0388, 0.0),), arm_raise=raise_mm * 1e-3, tray_gap=0.6, clock_center=(0.6632 + dx, 0.3275), clock_yaw_deg=90.0, clock_size=(0.155, 0.060, 0.0833),
+                        button_dx=0.0455, button_protrude=0.005, **layout_kw)
     if rail:
         r = J["rails"]
         L = L.with_(rail_axis=(1.0, 0.0, (r["x0"] - stops[station]["x"]) * mm, (r["x1"] - stops[station]["x"]) * mm))
@@ -46,6 +49,6 @@ def r_layout(station=0, arm="long", white=True, raise_mm=103.3, rail=False, neig
         for i, st in enumerate(stops):
             if i != station:
                 dxo = (st["x"] - stops[0]["x"]) * mm
-                ex += neighbour_statics(board(dxo))
+                ex += neighbour_statics(board(dxo), (0.6632 + dxo, 0.3275, 0.030, 0.0775, 0.0833))
         L = L.with_(extra_statics=tuple(ex))
     return L

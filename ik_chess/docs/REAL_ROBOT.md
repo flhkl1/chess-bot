@@ -1,7 +1,5 @@
 # Running the IK chess player on the real SO-101 (issue #28)
 
-> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
-
 From an empty table to a filmed game. Written for someone who has not touched this project. Every command is run
 by YOU: no agent ever moves the arm. Read section 0 before anything else.
 
@@ -13,7 +11,7 @@ Related and where to read more:
 - the sim player and planner (#28, #33): [`../README.md`](../README.md), [`REPORT.md`](REPORT.md);
 - board geometry and `board_model.json` (#35): [`../../docs/board_geometry.md`](../../docs/board_geometry.md);
 - the wrist probe and calibrated uncertainty (#21, PR #25): `src/pieces/probe/`;
-- the long arm (#31) and print kit (#32): [`../../hardware/so101_long_print/README.md`](../../hardware/so101_long_print/README.md), `src/robot/arms/README.md`.
+- the extended arm (#31) and print kit (#32): [`../../hardware/so101_extended_print/README.md`](../../hardware/so101_extended_print/README.md), `src/robot/arms/README.md`.
 
 ## 0. Read first
 
@@ -44,7 +42,7 @@ closed on nothing = abort, the arm holds).
   on synthetic data; the wrist piece locator on a synthetic frame.
 - NOT verified on a real arm, by anyone: everything in sections 4-8 is untested on hardware. The numbers you get on the
   test ladder are the first real measurements. Report them (issue #28).
-- The long-arm planner fix (commit cc0647f6 of the sim branch) is merged here: e7e5 plans on the long arm. Other move
+- The extended-arm planner fix (commit cc0647f6 of the sim branch) is merged here: e7e5 plans on the extended arm. Other move
   types (capture, castling, en passant, promotion) are only partly verified in the sim by the planner agent: rung 0 below
   tells you per move; a failing plan sends nothing. Each planned move now starts from and ends at the planner's parking pose
   `HOME_Q` (the regular SO-101 rest: facing forward, folded on its stops); put the arm there (gently, by hand, power off) before the first run.
@@ -65,8 +63,8 @@ closed on nothing = abort, the arm holds).
 
 ## 2. Hardware
 
-### 2.1 The arm (long SO-101)
-- Print kit: `hardware/so101_long_print/` (start with `PRINT_DAY.md`; two printed parts differ from stock: upper arm and
+### 2.1 The arm (EXTENDED SO-101)
+- Print kit: `hardware/so101_extended_print/` (start with `PRINT_DAY.md`; two printed parts differ from stock: upper arm and
   forearm, +50 mm each; also the fit gauge and the wrist-camera mount). Assembly notes: `ASSEMBLY.md` there. Not test-printed
   by us yet: gauge-test the servo pocket first.
 - Servos: your 12 V STS3215 (30 kg.cm, magnetic encoder). The whole bus must be one voltage: all six servos on 12 V, a 12 V
@@ -125,7 +123,7 @@ lerobot-find-port                  # unplug/replug to see which /dev/ttyACM* is 
 lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/ttyACM0 --robot.id=follower
 ```
 Hold the middle pose from the LeRobot SO-101 docs EXACTLY (README section 4a). Redo this whenever a servo is
-re-seated. The longer links change the geometry but not the zero pose.
+re-seated. The extended links change the geometry but not the zero pose.
 
 ### 4.2 Camera lenses (ChArUco intrinsics), per camera - 20 min each
 Print `calib/charuco_7x5_30mm_letter.pdf` (or `_a4`) at 100 %, check the 100 mm ruler, tape flat on something rigid.
@@ -147,7 +145,7 @@ for each, `rigid_fit`, then `camera_pose_from_points` per camera (RMS < 1 px). S
 form (`{"name","K","dist","T_rc","sigma_px"}`) to `calib/extrinsics_overhead.json` (a list of cameras is also accepted).
 To read the arm FK for those touches without a board model, use the free-drive tool (the arm goes LIMP, support it; type
 `FREE DRIVE`): `$PY ik_chess/real/run.py fk --out calib/touches.csv`. Move the closed jaw tip onto a ChArUco corner by hand, type
-the corner id, Enter: the tip position (mm, robot frame, the long-arm twin's FK) is appended to the CSV. Use this FK, not the
+the corner id, Enter: the tip position (mm, robot frame, the EXTENDED twin's FK) is appended to the CSV. Use this FK, not the
 stock-URDF tools, so that extrinsics, touch checks and planning share one frame.
 Redo whenever a camera or the arm base is touched.
 
@@ -172,7 +170,7 @@ about a square without this (issue #21).
    ```bash
    $PY ik_chess/real/run.py handeye-solve --board-model calib/board_model.json --samples calib/wrist_handeye_samples
    ```
-   It runs `cv2.calibrateHandEye`, refines by a bundle adjustment on the pixel error (FK from the long-arm twin, not the stock
+   It runs `cv2.calibrateHandEye`, refines by a bundle adjustment on the pixel error (FK from the EXTENDED twin, not the stock
    URDF), prints the reprojection RMS in px and mm, and writes `overlay_NN.png`: red circles are detected corners, green dots
    the corners predicted from the calibrated mount. ACCEPTED requires RMS below 3 px and 2.5 mm; then `calib/wrist_hand_eye.json` is
    written. If rejected, recapture with more varied poses, or fix the joint offsets (4.4): wrong joint offsets are the usual cause.

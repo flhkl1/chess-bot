@@ -1,5 +1,5 @@
-"""Two long SO-101 arms play the Opera Game (Morphy vs Duke of Brunswick and Count Isouard, Paris 1858) from its PGN.
-python scripts/opera_game.py --video out.mp4 [--square 0.057] [--max-plies N] [--mode oracle]"""
+"""Two extended SO-101 arms play the Opera Game (Morphy vs Duke of Brunswick and Count Isouard, Paris 1858) from its PGN.
+python scripts/opera_game.py --video out.mp4 [--square 0.04] [--max-plies N] [--mode oracle]"""
 import argparse, io, json, sys, time
 from pathlib import Path
 import chess, chess.pgn
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--video", default=None)
     ap.add_argument("--arm", default="short")
-    ap.add_argument("--square", type=float, default=None, help="default: largest all-green board of the arm (short 30, long 57 mm)")
+    ap.add_argument("--square", type=float, default=None, help="default: largest all-green board of the arm (short 30, extended 40, long 57 mm)")
     ap.add_argument("--border", type=float, default=0.015)
     ap.add_argument("--max-plies", type=int, default=99)
     ap.add_argument("--mode", default="oracle")

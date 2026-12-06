@@ -78,7 +78,7 @@ def run(sp):
     sq = {chess.square_name(i): [float(v) for v in L.square_xy(chess.square_name(i))] for i in range(64)}
     json.dump(dict(spec=dict(sp, variant="BwoodLean"), ok=ok, why=why, sim_s=sim_s, frames=len(tr.q), frame_dt=sim_s / max(len(tr.q), 1), geoms=geoms, squares=sq,
                    square=float(L.square), border=float(L.border), board_thick=float(L.board_thick), board_center=list(L.center), board_yaw=float(L.yaw_deg),
-                   robot=list(L.robots[0]), timeline=timeline, rail_range=[float(RAIL.min()), float(RAIL.max())]),
+                   robot=list(L.robots[0]), clock=list(L.clock_center), timeline=timeline, rail_range=[float(RAIL.min()), float(RAIL.max())]),
               open(out / f"{sp['name']}.json", "w"), default=float)
 
 

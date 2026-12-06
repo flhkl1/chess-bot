@@ -7,8 +7,8 @@ from ik_chess.motion import Skills
 from ik_chess.player import Player
 from ik_chess.geometry import layout_for
 fen,uci=sys.argv[1],sys.argv[2]
-b=chess.Board(fen); L=layout_for(0.057,'long',robot_white=b.turn)
-w=SimWorld(L,seed=3,arm='long'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
+b=chess.Board(fen); L=layout_for(0.04,'extended',robot_white=b.turn)
+w=SimWorld(L,seed=3,arm='extended'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
 first=[]; err=[0.0]
 def hook(srv):
     d,m=w.d,w.m

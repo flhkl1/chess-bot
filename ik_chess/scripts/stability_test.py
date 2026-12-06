@@ -54,8 +54,9 @@ def moving(step):
     mo = mos[k]
     try:
         mo.leave_home()                       # hover above the board (ready pose)
+        mo.press(w.L.button_xy(k == 1), "w" if k == 1 else "b")
         mo.go_home()
-    except Exception as e:                    # a failed action is not the test
+    except Exception as e:                    # a failed press is not the test
         print("  (arm action failed:", type(e).__name__, str(e)[:60], ")", flush=True)
         hold(2.0)
-run("B arms hover near the pieces, 30 s", 30.0, moving)
+run("B arms hover near the pieces and press the clock, 30 s", 30.0, moving)

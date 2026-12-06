@@ -1,4 +1,4 @@
-"""Record the demo clips (one trial each, 57 mm board, long SO-101, wrist refinement + adjust ON) into ik_chess/demos/.
+"""Record the demo clips (one trial each, 40 mm board, extended SO-101, wrist refinement + adjust ON) into ik_chess/demos/.
 python scripts/make_demos.py [names...]    names: normal capture castle_k castle_q ep promo clock adjust
 Each clip: Trace (qpos per frame) -> parallel render (threeq camera + overhead inset). Also writes <name>.json with the result."""
 import json, sys, os
@@ -25,7 +25,7 @@ CASES = {
 
 ARM = os.environ.get("IK_ARM", "short")
 SQ = float(os.environ.get("IK_SQ", default_square(ARM)))
-SUF = os.environ.get("IK_SUFFIX", {"short": "", "stock": ""}.get(ARM, "_" + ARM))
+SUF = os.environ.get("IK_SUFFIX", {"short": "", "stock": "", "extended": "_ext"}.get(ARM, "_" + ARM))
 
 
 def run(name, workers=4, seed=11, mode="wrist"):

@@ -616,6 +616,184 @@
    "y": 722.0
   }
  ],
+ "clocks": [
+  {
+   "board": "row1_0",
+   "x": 643.2,
+   "y": 589.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    643.2,
+    640.0
+   ],
+   "opponent_button_xy": [
+    643.2,
+    538.0
+   ],
+   "pressed_from_stop_x": 526.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row1_1",
+   "x": 1219.2,
+   "y": 589.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    1219.2,
+    640.0
+   ],
+   "opponent_button_xy": [
+    1219.2,
+    538.0
+   ],
+   "pressed_from_stop_x": 1102.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row1_2",
+   "x": 1795.2,
+   "y": 589.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    1795.2,
+    640.0
+   ],
+   "opponent_button_xy": [
+    1795.2,
+    538.0
+   ],
+   "pressed_from_stop_x": 1678.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row1_3",
+   "x": 2371.2,
+   "y": 589.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    2371.2,
+    640.0
+   ],
+   "opponent_button_xy": [
+    2371.2,
+    538.0
+   ],
+   "pressed_from_stop_x": 2254.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row2_0",
+   "x": 643.2,
+   "y": 935.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    643.2,
+    884.0
+   ],
+   "opponent_button_xy": [
+    643.2,
+    986.0
+   ],
+   "pressed_from_stop_x": 526.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row2_1",
+   "x": 1219.2,
+   "y": 935.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    1219.2,
+    884.0
+   ],
+   "opponent_button_xy": [
+    1219.2,
+    986.0
+   ],
+   "pressed_from_stop_x": 1102.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row2_2",
+   "x": 1795.2,
+   "y": 935.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    1795.2,
+    884.0
+   ],
+   "opponent_button_xy": [
+    1795.2,
+    986.0
+   ],
+   "pressed_from_stop_x": 1678.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  },
+  {
+   "board": "row2_3",
+   "x": 2371.2,
+   "y": 935.0,
+   "size_mm": [
+    114.0,
+    166.0,
+    65.0
+   ],
+   "long_axis": "Y",
+   "z0": 778.3,
+   "robot_button_xy": [
+    2371.2,
+    884.0
+   ],
+   "opponent_button_xy": [
+    2371.2,
+    986.0
+   ],
+   "pressed_from_stop_x": 2254.2,
+   "note": "on the strut to the board's +X side; the robot end is the end nearer the seam"
+  }
+ ],
  "ballast": "none needed: the tables side by side weigh 36 kg over a 1.4 m leg span (tip SF about 6, sliding SF about 2 with rubber pads)",
  "clamps_total": 5,
  "stroke_mm": 2070.0,
@@ -631,6 +809,42 @@
   "chain_shelf_top": 798.3,
   "chain_top": 819.3,
   "plate_underside": 834.3
+ },
+ "clock_model": {
+  "recommended": "DGT 3000 (design clock: the largest common club clock; smaller clocks fit too)",
+  "long": 166.0,
+  "short": 114.0,
+  "height": 65.0,
+  "rests_on": "strut top (z=778.3)",
+  "top_z": 843.3,
+  "button_top_z": 848.3,
+  "buttons": "two push buttons, 32 mm in from each end of the long axis",
+  "robot_button": "the end nearer the robot",
+  "overhang_beyond_board_edge_mm": 22.0,
+  "alternatives": {
+   "DGT 1001 universal game timer": {
+    "long": 155.0,
+    "short": 60.0,
+    "h": 42.0,
+    "price_usd": 34.95,
+    "source": "USCF Sales / House of Staunton listing"
+   },
+   "DGT 3000 (FIDE approved)": {
+    "long": 166.0,
+    "short": 114.0,
+    "h": 65.0,
+    "price_usd": null,
+    "source": "digitalgametechnology.com listing: housing 166 x 114 x 65 mm"
+   },
+   "compact generic (Gonetre-class, 5.51 x 3.43 x 1.97 in)": {
+    "long": 140.0,
+    "short": 87.0,
+    "h": 50.0,
+    "price_usd": null,
+    "source": "Amazon B0HKM74HXX listing dimensions"
+   }
+  },
+  "note": "design clock = DGT 3000 (114 mm wide): needs board gaps of at least 70 mm so its overhang over the 25 mm border stays out of the playing area; a DGT 1001 (60 mm wide) would fit 50 mm gaps"
  },
  "strut": {
   "size_mm": [

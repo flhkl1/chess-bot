@@ -3,7 +3,7 @@
 The physics lives in `scene._add_spring` (a spatial tendon between the sites `spring_base` on `shoulder` and `spring_arm` on
 `upper_arm`); MuJoCo draws a tendon as a thin straight tube, or a floating arc when it is slack, which looks like nothing. Here:
   * the tendon is hidden (`HIDE_GROUP`), the printed post (on `shoulder`) and ear + pin (on `upper_arm`) of the print kit
-    (hardware/so101_long_print/stl/springs/world/) are added as visual meshes (`add_print_features`);
+    (hardware/so101_extended_print/stl/springs/world/) are added as visual meshes (`add_print_features`);
   * `draw(scn, model, data)` appends a helix of capsules (wire, hook loops around the two pins) to an mjvScene after
     `update_scene`, from the live anchor positions, so it stretches with the shoulder lift every frame. Slack (< free length, the arm
     is leaning back) the coils stay close-wound and the spring sags as an arc, as a real one does.
@@ -15,7 +15,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-KIT = Path(__file__).resolve().parents[2] / "hardware" / "so101_long_print" / "stl" / "springs" / "world"
+KIT = Path(__file__).resolve().parents[2] / "hardware" / "so101_extended_print" / "stl" / "springs" / "world"
 FEATURES = (("shoulder", "base_anchor_features_world.stl"), ("upper_arm", "arm_hook_posts_world.stl"))   # body, mesh in the arm-XML world frame (mm)
 HIDE_GROUP = 4                       # tendon group that the default visualisation options do not draw
 WIRE_D = 0.0012                      # m: wire diameter of the Amazon 12 mm OD stainless spring (print kit README, "Choosing and testing")

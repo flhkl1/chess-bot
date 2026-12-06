@@ -6,7 +6,7 @@ from ik_chess.world import SimWorld
 from ik_chess.motion import *
 from ik_chess.player import Player
 from ik_chess.geometry import layout_for
-ARM=os.environ.get('IK_ARM','long'); SQ=float(os.environ.get('IK_SQ','0.057'))
+ARM=os.environ.get('IK_ARM','extended'); SQ=float(os.environ.get('IK_SQ','0.040'))
 b=chess.Board(sys.argv[2]) if len(sys.argv)>2 else chess.Board()
 WH=bool(os.environ.get('WHITE')); b.turn=chess.WHITE if WH else chess.BLACK
 w=SimWorld(layout_for(SQ,ARM,robot_white=WH),seed=3,arm=ARM)

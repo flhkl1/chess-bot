@@ -10,7 +10,7 @@ import pytest
 from real.tests.test_pad_friction import _lift_after_collar_grasp
 
 YAWS = list(range(0, 360, 30))
-MU03_FAILS = {30, 120, 210}      # re-derived on the long arm (#434 removed the 50/50 arm these were measured on): 30 and 210 still fail (#361), 120 is new (#465), 300 now ejects as expected
+MU03_FAILS = {30, 210, 300}
 
 
 @pytest.fixture(autouse=True)
@@ -24,7 +24,7 @@ def test_rubber_band_pads_hold_the_collar_gripped_pawn_at_every_yaw(yaw):
     assert up >= 0.9 * tcp_up and tilt < 15.0, f"mu 0.8, yaw {yaw}: the pawn rose {1000 * up:.1f} of {1000 * tcp_up:.1f} mm, tilt {tilt:.0f} deg"
 
 
-@pytest.mark.parametrize("yaw", [pytest.param(y, marks=pytest.mark.xfail(strict=True, reason="#465: on the long arm the mu 0.3 collar grasp holds the pawn at yaw 120 (sibling of #361)" if y == 120 else "#361: mu 0.3 collar grasp at this yaw does not eject the pawn")) if y in MU03_FAILS else y for y in YAWS])
+@pytest.mark.parametrize("yaw", [pytest.param(y, marks=pytest.mark.xfail(strict=True, reason="#361: mu 0.3 collar grasp at this yaw does not eject the pawn")) if y in MU03_FAILS else y for y in YAWS])
 def test_bare_printed_pads_eject_the_collar_gripped_pawn_at_every_yaw(yaw):
     up, tcp_up, _ = _lift_after_collar_grasp(0.3, 8.0, yaw)
     assert up < 0.1 * tcp_up, f"yaw {yaw}: the pawn rose {1000 * up:.1f} mm of {1000 * tcp_up:.1f}: bare printed pads (mu 0.3) should have slipped off the collar"

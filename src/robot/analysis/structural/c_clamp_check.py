@@ -9,7 +9,7 @@ Sliding: friction mu (base on plate / table, pad or cork) x (2 P + weight) vs th
 import json, pathlib, sys
 import numpy as np
 REPO = pathlib.Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(REPO / "hardware/so101_long_print/tools")); sys.argv = sys.argv[:1]
+sys.path.insert(0, str(REPO / "hardware/so101_extended_print/tools")); sys.argv = sys.argv[:1]
 import build_base_frame as BF
 base = __import__("trimesh").load(BF.BASE); O = BF.base_outline(base); outline = np.array(O.exterior.coords)
 PL = {"A both at the rear side ears": [(-52.0, 24.0), (52.0, 24.0)], "B both on one side": [(52.0, 12.0), (52.0, 34.0)]}

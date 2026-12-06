@@ -235,9 +235,8 @@ class Twin:
         setup = dict(cfg.setup or {})
         wh = setup.pop("wrist_housing", None)
         if wh:                      # the wrist camera's housing + bracket, placed by the measured hand-eye (wrist_housing.py)
-            from .wrist_housing import contact_geoms, housing_geoms, housing_mass
+            from .wrist_housing import housing_geoms, housing_mass
             setup["wrist_geoms"] = housing_geoms(cfg.hand_eye, wh)
-            setup["wrist_contacts"] = contact_geoms(cfg.hand_eye, wh)      # the real plate + lens as physics solids; the envelope above stays planner-only
             setup["wrist_mass"] = housing_mass(cfg.hand_eye, wh)
         self.L = layout_from_board_model(board_model, self.color, setup, cfg.arm)
         self.grasp_report, self._gh_override = self._choose_grasp_heights(cfg)
@@ -487,14 +486,14 @@ class Twin:
         return self.mo.ready_pose().copy()
 
     # -- plans -----------------------------------------------------------------------------------
-    def _plan_move_impl(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None) -> Plan:
-        """Plan one full move (pick/place, capture, castling, en passant, promotion) on the twin."""
+    def _plan_move_impl(self, board: chess.Board, mv: chess.Move, q_start, offsets: dict | None = None, clock=True) -> Plan:
+        """Plan one full move (pick/place, capture, castling, en passant, promotion, clock) on the twin."""
         t0 = time.time()
         self._offsets = dict(offsets or {})
         self._begin(q_start, board)
         name = f"move {mv.uci()}"
         try:
-            res = self.player.play(board, mv)
+            res = self.player.play(board, mv, clock=clock and self.cfg.clock)
         except Fail as e:
             return self._finish(name, t0, False, str(e))
         except Exception as e:     # IK/planner exceptions must never reach the arm
@@ -610,9 +609,9 @@ class Twin:
 from ik_chess.placement import PLACE_TOL_MM, PLACE_TRIES, replan_for_placement      # #373: the same logic as the simulator Player's `play_placed`
 
 
-def _retry_for_placement(tw, plan, board, mv, q_start, offsets):
+def _retry_for_placement(tw, plan, board, mv, q_start, offsets, clock):
     """#322: the twin EXECUTES the plan, so the distance of the moved piece from its square centre after the release is known (MoveResult.err_mm). It depends on the put-down heading in a way no geometry
-    predicts (e7e5, former +50/+50 arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg). The logic is `ik_chess.placement.replan_for_placement`, shared with the simulator Player (#373); here every
+    predicts (e7e5, extended arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg). The logic is `ik_chess.placement.replan_for_placement`, shared with the simulator Player (#373); here every
     attempt is a full `_plan_move_impl`. Castles are not retried. The twin ends in the state of the plan returned."""
     res = getattr(plan, "result", None)
     if getattr(res, "kind", "") in ("castle",):
@@ -622,7 +621,7 @@ def _retry_for_placement(tw, plan, board, mv, q_start, offsets):
     def set_avoid(a):
         tw.mo.avoid_place_yaws = a
     best, tried = replan_for_placement(
-        plan, lambda: tw._plan_move_impl(board, mv, q_start, offsets),
+        plan, lambda: tw._plan_move_impl(board, mv, q_start, offsets, clock),
         lambda p: float("nan") if getattr(p, "result", None) is None else float(p.result.err_mm), lambda p: bool(p.ok), yaw, set_avoid, tw.player.checkpoint, tw.player.restore,
         tol=PLACE_TOL_MM, tries=PLACE_TRIES)
     if tried is not None:
@@ -632,22 +631,22 @@ def _retry_for_placement(tw, plan, board, mv, q_start, offsets):
     return best
 
 
-def _plan_move_scoped(self, board, mv, q_start, offsets=None):
+def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
     with self._own_jaw_mu():
-        plan = self._plan_move_impl(board, mv, q_start, offsets)
+        plan = self._plan_move_impl(board, mv, q_start, offsets, clock)
         if self.mo.clear_search and (not plan.ok or (plan.clearance or {}).get("alternatives")):      # the clearance search changed this plan: never ship it unless it is NOT WORSE than the plain plan (#232)
             from .clr_measure import measure
             ck_searched = self.player.checkpoint()                 # the twin world at the end of each plan: the measurement below puts every piece back where it stood before the move
             self.mo.clear_search = False
             try:
-                base = self._plan_move_impl(board, mv, q_start, offsets)
+                base = self._plan_move_impl(board, mv, q_start, offsets, clock)
             finally:
                 self.mo.clear_search = True
             ck_plain = self.player.checkpoint()
             chosen = choose_not_worse(plan, base, lambda p: measure(self, p, board, mv)[0])
             self.player.restore(ck_searched if chosen is plan else ck_plain)           # after plan_move the twin's world (w, sq2name, the held piece) is the END of the plan that is returned, whichever way it was chosen
             plan = chosen
-        return _retry_for_placement(self, plan, board, mv, q_start, offsets)
+        return _retry_for_placement(self, plan, board, mv, q_start, offsets, clock)
 
 
 Twin.plan_move = _plan_move_scoped
@@ -655,7 +654,7 @@ Twin.plan_move = _plan_move_scoped
 
 def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
     """cb-rix3, #336 (b): plan a j'adoube of the piece on `sq` -- grasp it at its measured position (offsets[sq]), set it down on the exact square centre -- on the twin. The caller announces it
-    (FIDE 4.2.1: only the player on the move, before the move is committed) and executes it inside the robot's own move, then plans the move with that square's offset dropped."""
+    (FIDE 4.2.1: only the player on the move, before the clock press) and executes it inside the robot's own move, then plans the move with that square's offset dropped."""
     from ik_chess.motion import Fail
     t0 = time.time()
     self._offsets = dict(offsets or {})
@@ -680,7 +679,7 @@ def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
 
 
 def plan_adjust_first(self, board, mv, q_start, offsets):
-    """cb-rix3, #336 (b): the move cannot be planned safely as it stands; find ONE announced j'adoube (on the robot's own move, before the move is committed, FIDE 4.2.1) after which it can. Candidates: the
+    """cb-rix3, #336 (b): the move cannot be planned safely as it stands; find ONE announced j'adoube (on the robot's own move, before the clock press, FIDE 4.2.1) after which it can. Candidates: the
     mover and the pieces on the squares next to its source that the cameras measured off centre, the largest offset first. Returns (adjust Plan, move Plan, square) for the first candidate whose
     re-centre plans AND after which the move plans (that square's offset dropped), else (None, last move plan or None, None): the caller then refuses, before any contact."""
     offsets = dict(offsets or {})

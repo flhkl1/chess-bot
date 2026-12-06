@@ -43,7 +43,7 @@ def design_extras(L, ps, neighbours, bar_h, raise_m):
     """Layout of recommended build R around ONE stop: the design clock on the strut to the +x side, the strut bars, and the neighbour boards (slab, start-position pieces) and the left neighbour's clock."""
     import chess
     py = 0.0388
-    L = L.with_(tray_gap=0.6)
+    L = L.with_(tray_gap=0.6, clock_center=(HALF, py + (0.250 + CLOCK[0] / 2 - 0.160)), clock_yaw_deg=90.0, clock_size=(CLOCK[0], CLOCK[1], CLOCK[2] + bar_h), button_dx=CLOCK[0] / 2 - 0.032)
     ex = []
     cen = np.asarray(L.center, float)
     typ_name = {chess.KING: "king", chess.QUEEN: "queen", chess.ROOK: "rook", chess.BISHOP: "bishop", chess.KNIGHT: "knight", chess.PAWN: "pawn"}
@@ -55,6 +55,8 @@ def design_extras(L, ps, neighbours, bar_h, raise_m):
             typ = typ_name[pc.piece_type]
             c = np.asarray(L.square_xy(chess.square_name(s_)), float)
             ex.append(("cyl", c[0] + dx, c[1], L.board_thick, max(PIECE_SETS[ps][typ]["r"]) * L.piece_scale / 1000.0, 0.0, L.piece_height(typ)))
+    if -1 in offs:
+        ex.append(("box", -HALF, py + (0.250 + CLOCK[0] / 2 - 0.160), 0.0, CLOCK[1] / 2, CLOCK[0] / 2, CLOCK[2] + bar_h))     # the left neighbour's clock
     for xb in (-HALF, -HALF - PITCH, HALF + PITCH):
         ex.append(("box", xb, py + 0.221, 0.0, BAR_W / 2, 0.381, bar_h))                                                      # strut bars (y from -0.160 to +0.602 around the pan axis)
     return L.with_(extra_statics=tuple(ex))

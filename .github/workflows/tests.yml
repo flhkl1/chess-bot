@@ -75,8 +75,7 @@ jobs:
             ci
             /conftest.py
             pyproject.toml
-            hardware/so101_long_print
-            docs/LEGACY_NAMES.md
+            hardware/so101_extended_print
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:

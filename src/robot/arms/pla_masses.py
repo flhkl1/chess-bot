@@ -1,4 +1,4 @@
-"""PLA link masses for the long follower from the ONE source-of-truth file hardware/so101_long_print/masses_pla.json (issue #136).
+"""PLA link masses for the long follower from the ONE source-of-truth file hardware/so101_extended_print/masses_pla.json (issue #136).
 
   from pla_masses import load_masses, patch_xml
   m = load_masses(slim_jaws=False)               # {body: kg}; measured_g in the JSON wins over the slicer estimate when it is entered
@@ -9,11 +9,10 @@ The patch sets each listed body's inertial mass and scales its fullinertia/diagi
 modelled). The numbers are slicer ESTIMATES until the printed parts are weighed (#140); the JSON says so in `status`.
 """
 from __future__ import annotations
-import argparse
-import os, json, xml.etree.ElementTree as ET
+import argparse, json, xml.etree.ElementTree as ET
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-MASSES = HERE.parents[2] / "hardware/so101_long_print/masses_pla.json"
+MASSES = HERE.parents[2] / "hardware/so101_extended_print/masses_pla.json"
 
 
 def load_masses(slim_jaws: bool = False, path: Path = MASSES) -> dict:
@@ -82,9 +81,7 @@ def scale_masses(root, masses: dict) -> dict:
 def patch_xml(xml_in, xml_out, masses: dict) -> dict:
     """Write xml_out with the body masses replaced (inertia scaled by the same factor); returns {body: (old, new)}."""
     tree = ET.parse(xml_in); changed = scale_masses(tree.getroot(), masses)
-    tmp = f"{xml_out}.tmp{os.getpid()}"             # atomic: a concurrent reader (parallel render workers) never sees a half-written model
-    tree.write(tmp)
-    os.replace(tmp, xml_out)
+    tree.write(xml_out)
     return changed
 
 

@@ -11,7 +11,7 @@ Writes
   data/parts/<id>.glb    one binary glTF per part, vertices in the BODY frame (metres, Z up), so a part moves with its body
 Sources (read, not guessed)
   kinematics   the MuJoCo arm model the IK sim uses (ik_chess.scene.arm_xml -> src/robot/arms/make_arm.py), compiled
-  geometry     the print kit STLs (hardware/so101_long_print/stl, upstream/SO-ARM100/STL) registered onto the sim's body frames
+  geometry     the print kit STLs (hardware/so101_extended_print/stl, upstream/SO-ARM100/STL) registered onto the sim's body frames
                by trimmed ICP (the sim's `_lp` meshes are only the registration target); servos come from the sim's own mesh
   metadata     masses_pla.json, PARTS.md, slicer/packing/plates.json, ASSEMBLY.md, PRINT_DAY_PROTOTYPE.md
 Meshes are tiny already (the STLs are 8-14k triangles), so no decimation is needed; the total is well under 30 MB."""
@@ -29,7 +29,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-KIT = ROOT / "hardware" / "so101_long_print"
+KIT = ROOT / "hardware" / "so101_extended_print"
 UP = KIT / "upstream" / "SO-ARM100" / "STL" / "SO101" / "Individual"
 sys.path.insert(0, str(ROOT / "ik_chess"))
 sys.path.insert(0, str(ROOT / "src" / "robot" / "arms"))
@@ -47,17 +47,17 @@ SERVO = {"base": "Servo 1 (shoulder_pan)", "shoulder": "Servo 2 (shoulder_lift)"
 
 # mesh name in the sim model -> (part id, display name, source STL relative to repo root or None, masses_pla key, doc refs)
 PRINTED = {
-    "upper_arm_so101_v1": ("upper_arm", "Upper arm +140 (spring ear)", "hardware/so101_long_print/stl/long_arm/Upper_arm_SO101_plus140_spring.stl", "upper_arm_plus140_spring", "new"),
-    "under_arm_so101_v1": ("forearm", "Forearm +150", "hardware/so101_long_print/stl/long_arm/Under_arm_SO101_plus150.stl", "forearm_plus150", "new"),
-    "rotation_pitch_so101_v1": ("shoulder_bracket", "Shoulder bracket + spring post", "hardware/so101_long_print/stl/springs/Rotation_Pitch_SO101_springpost.stl", "shoulder_bracket_springpost", "new"),
-    "base_so101_v2": ("base", "Base", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Base_SO101.stl", None, "reused"),
-    "base_motor_holder_so101_v1": ("base_motor_holder", "Base motor holder", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Base_motor_holder_SO101.stl", None, "reused"),
-    "motor_holder_so101_base_v1": ("motor_holder_base", "Motor holder (shoulder)", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Motor_holder_SO101_Base.stl", None, "reused"),
-    "motor_holder_so101_wrist_v1": ("motor_holder_wrist", "Motor holder (wrist)", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Motor_holder_SO101_Wrist.stl", None, "reused"),
-    "wrist_roll_pitch_so101_v2": ("wrist_roll_pitch", "Wrist roll / pitch", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Wrist_Roll_Pitch_SO101.stl", None, "reused"),
-    "wrist_roll_follower_so101_v1": ("wrist_roll_follower", "Gripper body (wrist roll follower)", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Wrist_Roll_Follower_SO101.stl", None, "reused"),
-    "moving_jaw_so101_v1": ("moving_jaw", "Moving jaw", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/Moving_Jaw_SO101.stl", None, "reused"),
-    "waveshare_mounting_plate_so101_v2": ("waveshare_plate", "Waveshare board plate", "hardware/so101_long_print/upstream/SO-ARM100/STL/SO101/Individual/WaveShare_Mounting_Plate_SO101.stl", None, "reused"),
+    "upper_arm_so101_v1": ("upper_arm", "Upper arm +140 (spring ear)", "hardware/so101_extended_print/stl/long_arm/Upper_arm_SO101_plus140_spring.stl", "upper_arm_plus140_spring", "new"),
+    "under_arm_so101_v1": ("forearm", "Forearm +150", "hardware/so101_extended_print/stl/long_arm/Under_arm_SO101_plus150.stl", "forearm_plus150", "new"),
+    "rotation_pitch_so101_v1": ("shoulder_bracket", "Shoulder bracket + spring post", "hardware/so101_extended_print/stl/springs/Rotation_Pitch_SO101_springpost.stl", "shoulder_bracket_springpost", "new"),
+    "base_so101_v2": ("base", "Base", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Base_SO101.stl", None, "reused"),
+    "base_motor_holder_so101_v1": ("base_motor_holder", "Base motor holder", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Base_motor_holder_SO101.stl", None, "reused"),
+    "motor_holder_so101_base_v1": ("motor_holder_base", "Motor holder (shoulder)", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Motor_holder_SO101_Base.stl", None, "reused"),
+    "motor_holder_so101_wrist_v1": ("motor_holder_wrist", "Motor holder (wrist)", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Motor_holder_SO101_Wrist.stl", None, "reused"),
+    "wrist_roll_pitch_so101_v2": ("wrist_roll_pitch", "Wrist roll / pitch", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Wrist_Roll_Pitch_SO101.stl", None, "reused"),
+    "wrist_roll_follower_so101_v1": ("wrist_roll_follower", "Gripper body (wrist roll follower)", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Wrist_Roll_Follower_SO101.stl", None, "reused"),
+    "moving_jaw_so101_v1": ("moving_jaw", "Moving jaw", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/Moving_Jaw_SO101.stl", None, "reused"),
+    "waveshare_mounting_plate_so101_v2": ("waveshare_plate", "Waveshare board plate", "hardware/so101_extended_print/upstream/SO-ARM100/STL/SO101/Individual/WaveShare_Mounting_Plate_SO101.stl", None, "reused"),
 }
 PLATE_OF = {"upper_arm": "A2_upper_arm_no_gauges", "forearm": "B_forearm", "shoulder_bracket": "B_forearm"}
 BOM_ROW = {"upper_arm": "PARTS.md row 3; BOM 'Spring pin hardware' (M5 x 20 steel pin)", "forearm": "PARTS.md row 4",
@@ -263,7 +263,7 @@ def main():
                 rms = 0.0                            # exact: same frame as the sim model (the stock mesh differs by the new strut)
                 sm = trimesh.Trimesh(vb, wsm.faces, process=False)
                 R, t = np.eye(3), np.zeros(3)
-                stl = "hardware/so101_long_print/stl/springs/world/Rotation_Pitch_SO101_springpost_world.stl"
+                stl = "hardware/so101_extended_print/stl/springs/world/Rotation_Pitch_SO101_springpost_world.stl"
             else:
                 tgt = trimesh.Trimesh(vertices=pts, faces=faces, process=False)
                 R, t, rms = register(sm, np.asarray(tgt.sample(40000)))     # dense surface samples: the sim mesh is decimated (~1000 vertices)
@@ -419,7 +419,7 @@ def main():
              text="FE safety factor 2.0 at the 27.5 N working peak, 1.5 at the 36.7 N hard stop (target 3). Governing stress: across-layer tension and shear at the hole wall. Inspect after the first powered hour and after T5: whitening, a crack from the hole edge toward the rail, or an oval hole = FAIL.",
              doc="docs/PRINT_DAY_PROTOTYPE.md"),
         dict(id="bracket_boss", title="Shoulder bracket boss and steel stack", severity="medium", body="shoulder", pos=spring["base"]["pos"], issue="#151",
-             text="Boss SF 3.2 or more up to 40 N (local FE, not verified). The outer steel stack touches the upper-arm plates at shoulder_lift -60 deg and below: powered limit is -55 deg (#152); hand check needs at least 2 mm gap.", doc="hardware/so101_long_print/ASSEMBLY.md"),
+             text="Boss SF 3.2 or more up to 40 N (local FE, not verified). The outer steel stack touches the upper-arm plates at shoulder_lift -60 deg and below: powered limit is -55 deg (#152); hand check needs at least 2 mm gap.", doc="hardware/so101_extended_print/ASSEMBLY.md"),
         dict(id="shoulder_heat", title="PLA heat at the shoulder servo", severity="medium", body="shoulder", pos=cen.get("servo_shoulder"), issue="#138",
              text="The shoulder holds torque and PLA softens at 54-60 C. T7: pocket wall under 45 C always, steady at or below 38 C.", doc="docs/PRINT_DAY_PROTOTYPE.md"),
         dict(id="elbow_servo", title="Elbow servo torque margin", severity="medium", body="upper_arm", pos=cen.get("servo_upper_arm"), issue="#141",
@@ -464,8 +464,8 @@ def main():
         version=1, units="m", up="z", arm=dict(name=a.arm, xml=rel(xml) if str(xml).startswith(str(ROOT)) else xml.name, joints=JOINTS, bodies=bodies,
                                                soft_limits_rad=soft, limit_note="powered shoulder_lift >= -55 deg (#152); the model range stays at the spring post (-57 deg)"),
         parts=parts, presets=presets, spring=spring, weak_spots=weak, assembly_steps=steps, plates_meta=dict(bed_mm=[256, 256], packing=plates, names=plate_names),
-        links=dict(repo=GH, docs=["hardware/so101_long_print/ASSEMBLY.md", "hardware/so101_long_print/PARTS.md", "hardware/so101_long_print/BOM.md",
-                                  "hardware/so101_long_print/PRINT_DAY.md", "docs/PRINT_DAY_PROTOTYPE.md", "docs/SIMUL_RAIL.md"],
+        links=dict(repo=GH, docs=["hardware/so101_extended_print/ASSEMBLY.md", "hardware/so101_extended_print/PARTS.md", "hardware/so101_extended_print/BOM.md",
+                                  "hardware/so101_extended_print/PRINT_DAY.md", "docs/PRINT_DAY_PROTOTYPE.md", "docs/SIMUL_RAIL.md"],
                    issues={"138": "print kit open problems", "136": "PLA + steel pins", "137": "fingertips", "61": "anti-tip / C-clamps", "151": "anchor clearance", "152": "shoulder_lift software limit"}),
         generator=dict(script="tools/viewer3d/export_viewer.py", mujoco=mujoco.__version__),
     )

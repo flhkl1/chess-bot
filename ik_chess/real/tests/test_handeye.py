@@ -12,7 +12,7 @@ from real.tests.test_boardlayout import make_model
 
 @pytest.fixture(scope="module")
 def kin():
-    return Twin(Config(arm="long"), make_model("black", cx=0, cy=242.4, yaw_files=180.0)).kin
+    return Twin(Config(arm="extended"), make_model("black", cx=0, cy=242.4, yaw_files=180.0)).kin
 
 
 def grid():

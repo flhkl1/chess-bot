@@ -1,7 +1,5 @@
 # Simul rail: 8 simultaneous games on FIDE boards (issue #202, PR #203)
 
-> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
-
 ## Start here (2026-11-23)
 
 **DECISION 2026-11-23, about 21:00 (user: "simul: yes"): lean B-wood, wheels bench-tested first.** The plan is the lean B-wood (own wooden table, 2040 V-slot beams, V-wheels, the arm's own servo bus as the drive). **Phase 1 is the wheel bench test (section 3h: kit about $40-65, 30 minutes, household tools); nothing else is bought until it passes.** If it fails, the same beams take MGN15H rails (+$240). Correction found while writing the test: wheels on top need a hold-down (pre-loaded wheels on the inner faces); the kit is 12 wheels. Layout for renders: `hardware/simul_rail/layout_Bwood_lean.json`.
@@ -85,7 +83,7 @@ Files: this document; `docs/simul_rail/` (results); `hardware/simul_rail/` (part
 |---|---|---|---|
 | regular | `stock` | stock | stock SO-101 follower; `ik_chess/ik_chess/scene.py` `ARM_PRESETS["short"]` |
 | extended | `ext:50,50` (rabhishek100 Extended SO-101) | +50 mm upper arm, +50 mm forearm (165/185 mm) | arm-choice study #31, `src/robot/arms/README.md` ("Answer: the Extended SO-101"), `scene.py` comment "extended = +50/+50 mm (#31)", `geometry.py` `default_square` ("extended 40 mm") |
-| long | `ext:140,150` | printed kit, upper arm +140 mm, forearm +150 mm | `AGENTS.md`, `hardware/so101_long_print/LENGTHENING.md` |
+| long | `ext:140,150` | printed kit, upper arm +140 mm, forearm +150 mm | `AGENTS.md`, `hardware/so101_extended_print/LENGTHENING.md` |
 
 All three reuse the same wrist and gripper, and the team's measured wrist housing (Jack's global-shutter camera on its L-bracket) in all sims; no camera or mount change is proposed anywhere. The mapping is not ambiguous.
 
@@ -553,131 +551,6 @@ The carriage reuses the long arm's existing printed base capture frame, with its
 7. **Perception per stop** under 8 different lights (separate workstream).
 8. **Table dimensions** from the user decide the layout and the anchor.
 
-### B-wood stations: off-centre, fixed per board (user decision 2026-11-25: "17 cm off centre is OK; don't want to spend too much money")
-
-The carriage parks at a fixed station per board and never moves during a move. At the board's dead-centre the arm (pointing along the rail, pan range about -115..+120 degrees) cannot reach the half of the board behind it, so every B-wood board has 11-17 unreachable squares there. Parking the arm about 17 cm toward the -x end of its board puts the whole board beside or ahead of the arm, at the price that the board's far end is then about 43 cm away, near the arm's 48 cm reach. Kinematic reach, 15 degrees of tilt, pawn and king grasp heights, long arm, simulation (`scripts/reach_bwood.py`, dibs 6335-6342, 6368-6369, 6390). Approved: a uniform station 170 mm toward -x of each board's centre.
-
-**NOT final: see #345. STATUS (2026-11-25 13:55), NOT verified: executed placement fails on boards 3, 5, 7 (12-40 mm errors, stalls), diagnosis pending.** What is and is not established by `scripts/station_sweep.py` (dibs 6894-6901, simulation, long arm, dx -170 mm, run on commit 182b4e9b, i.e. WITHOUT #335/#339 (twin state from constants), merged into this branch afterwards): the kinematic heat maps show every square within 15 degrees on the final layout (that is all they show). The executed pawn hops (15 per board, rank 1 then rank 8) completed on boards 1, 2, 6 (mean 0.8-2.3 mm, max 2.2-6.2 mm) and nearly on board 0 (14/15; the one refusal is the unreachable a8 of the 60 mm board); stopped on board 4 (7/15, h8 out of reach, the untrimmed board); and FAILED on boards 3, 5, 7: 12-40 mm placement errors and stalls ("jaw closed on nothing", a torque-path refusal), cause not yet known (carried twin state #330, grasp, release and IK target are all candidates; none is established, and square size does NOT separate the failures (board 5, 53 mm, failed while boards 2 and 6, 50 and 48 mm, worked)). The single-descent plan stage refuses 4-11 squares per board at the 0.6 mm clearance threshold with the clearance search off (not final: the real pick flow tries more). Nothing above is evidence that the off-centre plan works; the dx 0 baselines (dibs 6947-6950) and the per-hop diagnosis are pending. No layout default depends on this.
-
-**FINAL-LAYOUT SWEEP (dibs 6912, 6914; 55 mm stand-in in row 1 #0, row 2 #0 trimmed 15 mm), executed 15-hop pawn walk: NOT passing at the far corners.** Row 1 #0 (55 mm): 15/15 hops, mean error 1.0 mm, max 1.9 mm, BUT the pawn placed on a8 ends leaning 20.4 degrees (the swept `tilt` is the PIECE's tilt after the release). Row 2 #0 (57 mm, trimmed): 8/15 hops (mean 1.1 mm); h8 is placed with the pawn leaning 15.7 degrees, and the next hop (h8 to g8) is refused at the pick: "plan_grasp: IK infeasible for every yaw/tilt | UNREACHABLE_FROM_STATION: the square at (522, 1102) mm is 615 mm from the pan axis". So the kinematic heat maps (a point at grasp height reachable within 15 degrees) are TOO OPTIMISTIC for the far corners: the planner also needs the approach column above the square (and a grasp) at that radius, which is out of reach at about 600 mm. The "trim fixes h8" statement above holds for the point-reach heat map only; executed, h8 is placeable but leaning, and not re-pickable.
-
-
-| Board | centre x (mm) | station dx (mm) | station x (mm) | unreachable squares at 15 deg |
-|---|---|---|---|---|
-| row 1 #0, 60 mm wood | 303 | -170 | 133 | **1 (a8)**: best of every combination tried |
-| row 1 #1, 55 mm roll-up | 943 | -170 | 773 | 0 (window -180..-140) |
-| row 1 #2, 50 mm wood | 1548 | -170 | 1378 | 0 (window -230..-130) |
-| row 1 #3, 45 mm folding | 2108 | -170 | 1938 | 0 (window -260..-110) |
-| row 2 #0, 57 mm wood | 323 | -170 | 153 | 1 (h8) as laid out; **0 with the board moved 15 mm toward the rail** |
-| row 2 #1, 53 mm vinyl | 943 | -170 | 773 | 0 (window -210..-150) |
-| row 2 #2, 48 mm wood | 1527 | -170 | 1357 | 0 (window -260..-130) |
-| row 2 #3, 40 mm roll-up | 2054 | -170 | 1884 | 0 (window -260..-110) |
-
-- **Row 2 #0 (57 mm, wood):** the 15 mm move toward the rail is blocked as laid out, because the board's near edge already touches the beam; it needs 15 mm taken off that board's 25 mm rail-side border (the border would be 10 mm there). Possible only because it is a wooden board the user builds; to be decided when building.
-- **Row 1 #0, the 60 mm board (FIDE 3.3.1 allows 5-6 cm, so it must work):** the only configuration found with 0 unreachable squares is station dx -190 mm with the board 60 mm nearer the rail, which is impossible: its near edge already touches the beam and its border is only 25 mm, so even a border-free edge moves it at most 25 mm. So a8 stays unreachable at 15 degrees on this board under the off-centre plan (it needs 30 degrees: yellow on the heat map). A base turntable would reach all 64; **considered, declined (cost)**, see the decision below.
-- Station x lies inside the carriage travel (58-2288 mm) for every board. Clearance to the table end, the neighbouring boards, the clocks and the carriage plate is NOT checked.
-
-### DECISION (2026-11-25, user: "no turntable"): the B-wood plan (kinematic reach only; executed placement NOT verified, see status)
-
-**NOT final: the layout and the 15 mm trim are not verified, see #345 (far corners lean or cannot be re-picked in the executed sweeps).** The user declined the base turntable (**considered, declined (cost)**; it was an estimated $120-250, unsourced). The B-wood plan is therefore the user's choice for stations and the two #0 boards (a decision, not a verified result):
-
-1. **Stations:** off-centre and fixed, dx -170 mm toward -x of every board's centre (approved at 17 cm). `Layout.station_dx` carries it; `scripts/rail_bwood.py` sets it to -0.170 for all 8 B-wood boards (`STATION_DX_MM`); `Skills.rail_station()` uses it unless `Skills.station_dx` is set explicitly. R and every other layout keep 0. Test: `tests/test_bwood_station_default.py`.
-2. **Row 1 #0 (60 mm slot): a board with squares of 57 mm or less goes in the simul** (FIDE 3.3.1's 5-6 cm still applies to the real game rules; the simul stand's slot just cannot hold the 60 mm board at 15 degrees). The sweeps and heat maps use a **55 mm** board with 25 mm borders as the stand-in (a 57 mm board behaves like row 2 #0 below). Build note: any board with <=57 mm squares and a border of 25 mm or less, near edge against the beam, centre x 303 mm; nothing else on the table moves.
-3. **Row 2 #0 (57 mm wood): trim 15 mm off the 25 mm rail-side border** (it becomes 10 mm; the other three borders stay 25 mm). That moves the playing area 15 mm nearer the rail, which brings h8 within 15 degrees from the station, **with only 5 mm of margin** (it needs 15 degrees at the limit; any build error toward the far side loses it). Build note: cut after gluing, the cut edge against the beam, re-check h8's reach on the finished board with the real arm before relying on it. The board's slab is a wooden board the user builds, so the trim costs nothing.
-4. **Graveyard (user, 2026-11-25, verbatim): "ok maybe you can have the robot move along the slider then".** Captured pieces go in orderly rows ON THE TABLE (no bin, no tray, no cup). Reading of the coordinator, told to the user (they can correct it): the carriage may slide along the rail ONLY to put a captured piece into its table slot; the robot's own move is still made from the fixed station at dx -170 mm, so the fixed-station rule for moves stands (rail otherwise only for hops between boards). Capture flow: pick the captured piece at the station, slide, place it in the next free slot, slide back to the station, make the move. The carriage tray and the hand-over cup analyses below are superseded (kept as the record of what was considered).
-5. **Layout defaults:** nothing else changes until the slot analysis below is reported.
-
-Final-layout runs: `scripts/station_sweep.py BOARD -170 final` and `scripts/station_heatmaps.py OUTDIR BOARD final` (`reach_bwood.apply_final` rewrites the two #0 boards in memory; in the sim the trimmed board keeps a uniform 25 mm border, so its slab reaches 15 mm toward the beam that is not modelled).
-
-### Graveyard (#324): orderly slots on the table (user decision 2026-11-25: "we don't need a bin or a bucket, just place them orderly on the table"; B-wood)
-
-Today no simul layout has a graveyard the carriage-fixed arm can reach: the layouts set `tray_gap=0.6`, which puts every tray slot 0.9-1.0 m from the pan axis, so a capture fails with "no free graveyard slot" (issue #324; strict xfails in `tests/test_simul_graveyard.py` for all 8 R boards, all 8 B-wood boards and the sw_reti_6 capture). The design target is up to 15 captured pieces plus a spare queen per board, in orderly slots on the table.
-
-**Analysis for B-wood** (`scripts/graveyard_design.py`, PR #315; simulation, KINEMATIC reach only; dibs 6766-6773). For each board and station it takes the free table cells beside the board's own row (not under a board with its border, a clock, the two beams AND the 70 mm channel between them, or the table edge; 10 mm from the table edge), keeps the cells where the arm can place a pawn and a queen on the TABLE (TCP = table top + grasp height) at <= 15 degrees of approach tilt, and fits the best axis-aligned grid of slots at pitch = the widest base of the board's piece set + 12 mm. Best number of slots (needed: 16):
-
-| Board | squares / pitch | dead-centre station | off-centre station (-170 mm) |
-|---|---|---|---|
-| row 1 #0 wood | 60 mm / 54.8 mm | 3 | 0 |
-| row 1 #1 roll-up vinyl | 55 / 54.5 | 4 | 4 |
-| row 1 #2 wood | 50 / 55.8 | 5 | 4 |
-| row 1 #3 hinged folding | 45 / 39.7 | 11 | 11 |
-| row 2 #0 wood | 57 / 54.8 | 4 | 0 |
-| row 2 #1 vinyl | 53 / 39.7 | 8 | 5 |
-| row 2 #2 wood | 48 / 54.5 | 5 | 4 |
-| row 2 #3 roll-up plastic | 40 / 38.0 | 16 | 15 |
-
-- **Tilt is not the limit:** every slot found is reachable at 0 degrees of tilt for both the pawn and the queen. Reach DISTANCE and free space are the limits.
-- **Only the smallest board (row 2 #3, 40 mm squares, 26 mm bases) gets 16 at the dead-centre station; most boards get 3 to 8.** With the current layout (boards 130 mm apart, a 114 x 166 mm clock in each gap, the beams on the table against the boards' near edges, far margins of 25-155 mm) there is no table beside a big board that is both free and in reach.
-- **The off-centre station is worse for a graveyard, not better:** at dx -170 mm the station side (-x) of the board is BEHIND the arm (the arm faces +x along the rail; nothing behind v = -100 mm is reachable), so the board's nearer gap is unreachable and the +x side is 170 mm farther away. Boards 0 and 4 (the 60 and 57 mm boards) get 0 slots.
-- **Space per board:** a 4 x 4 grid needs 219 x 219 mm (43 mm bases, pitch 55 mm) or 152-159 mm square (26-28 mm bases): 0.03-0.05 m^2 per board. A 2-wide strip fits the 130 mm gap (2 x 55 = 110 mm) but only the first 250 mm or so of it from the beam is within the 480 mm reach radius, which gives 2 x 4 = 8 slots at best, and the clock currently sits in exactly that stretch.
-- **So 15 + a spare queen per board does not fit in reach at the current B-wood geometry.** To get it: (a) move the clocks out of the reachable gap stretch and accept 8 slots (2 x 4) per board (the 9th capture needs a rule: overflow to a shared bin, or the opponent keeps the rest); (b) space the boards farther apart AND put the slot patch within 480 mm of the station on the +x side (about +250 mm per gap, table 2.44 m -> about 3.2 m) which still leaves only the first 4 rows in reach; or (c) a bin or a second parking station for graveyard moves (the carriage would then move between the move's pick and place, which the user ruled out).
-
-**Proposed layout change (not applied; waiting for the user):** replace `tray_gap` with an explicit per-board slot list in the layout (new `Layout.graveyard_slots`: world xy of each slot, in fill order nearest the arm first, plus the spare-queen slot), generated per board by `scripts/graveyard_design.py` for the chosen station; `tray_slots(k)` returns it; the clocks move out of the slot stretch. Until that lands the #324 strict xfails stay.
-
-### Graveyard, report for the off-centre plan (2026-11-25; the user picks the sub-choice; layout NOT final: see #345)
-
-With stations fixed at dx -170 mm and no turntable, there are two ways to hold captured pieces. Kinematic reach only, simulation (`scripts/graveyard_options.py` dibs 6819-6826, `scripts/carriage_tray.py` dibs 6827-6834); nothing is built into the sim layout yet.
-
-**(A) Orderly slots on the table (the user's first idea): works on 2 of 8 boards.** With the clock moved out of the way (finer clock positions tried), the number of reachable table slots at the -170 mm station (16 needed: 15 captures plus a spare queen) is: row 1 #0 (60 mm) 0, #1 4-5, #2 4-5, #3 **16**; row 2 #0 (57 mm) 0, #1 0, #2 4-5, #3 **15-16**. The station side of every board is behind the arm, so a table patch beside the board is either unreachable or on the far side.
-
-**(B) A slotted tray riding on the carriage, in front of the arm (reachable from every board): 16 slots on 7 of 8 boards at the comfortable pitch.** The tray is a block of slots between the beams (width = the 110 mm channel), starting 110 mm ahead of the pan axis, floor 10 mm above the carriage plate; a slot counts only if the arm reaches it at <= 15 degrees for BOTH a pawn and a queen. Pitch = the board's widest piece base + 12 mm (comfortable) or + 4 mm (tight):
-
-| Board (piece set) | pitch +12 mm: columns x rows = slots, tray length | pitch +4 mm: slots |
-|---|---|---|
-| row 1 #0 (fide_c02, 42.8 mm bases) | 2 x 8 = **16**, 448 mm | 18 |
-| row 1 #1 (dgt_plastic_95) | 2 x 8 = **16**, 446 mm | 18 |
-| row 1 #2 (wood_war_admiral_44, 43.8 mm) | 1 x 7 = **7** (pitch 55.8 mm: only one column fits 110 mm) | 18 |
-| row 1 #3 (polyhaven_staunton, 27.7 mm) | 2 x 10 = 20 | 39 |
-| row 2 #0 (fide_c02) | 2 x 8 = **16**, 448 mm | 18 |
-| row 2 #1 (polyhaven_staunton) | 2 x 10 = 20 | 39 |
-| row 2 #2 (dgt_plastic_95) | 2 x 8 = **16** | 18 |
-| row 2 #3 (kripner, 26 mm) | 2 x 11 = 22 | 42 |
-
-- Every board meets 16 except row 1 #2 (7 at the comfortable pitch; 18 at the tight 47.8 mm pitch, 4 mm between bases: fine for a hand-placed tray, tight for a gripper that must not touch neighbours; the tray needs a slot cup per piece).
-- **Space at the +x end:** 16 slots at 55 mm pitch is 8 rows, slot centres out to about 550 mm ahead of the pan axis. For row 2 #3 (station x 1884 mm) 16 slots need only 8 x 38 mm, so the tip ends about 2300 mm, inside the 2438 mm table; the longest trays at other stations are clear of the table ends. Not checked against the cable chain, the end stops or a neighbouring board's clock.
-- **NOT checked:** collisions (tray against the arm's folded rest pose, which sits in the same space ahead of the arm; against pieces during the swing), tray mass on the carriage (small), the wrist camera's view of the slots, and the gripper's drop clearance inside a cup.
-
-**Hand-over flow for (B) (design, not implemented):** the tray rides with the carriage, so captured pieces must be handed to the opponent BEFORE the carriage hops to the next board; otherwise board 3's captures would be carried to board 4.
-1. Capture: the arm lifts the captured piece off its square and puts it in the next free tray slot (nearest to the arm first), then makes its own move.
-2. Before any hop (a carriage move to another board), if the tray is not empty: the arm goes to its rest pose (stock forward rest, relative to the base), and the robot **announces** at that board ("board N: please take the captured pieces from the tray" on the speaker or screen, and the clock light), then **waits**.
-3. Wait for the opponent to confirm: press the clock button, or the wrist camera sees all slots empty. Re-announce every 30 s. The carriage does NOT hop until the tray is confirmed empty (so no other board's pieces get mixed in).
-4. The tray is empty, the robot hops. The opponent's own captures (the robot's pieces) are lifted off by the human as in a normal game.
-The cost is one short pause per board visit that had a capture; in a simul the opponent is standing at that board for their next move anyway.
-
-**For the user to decide:** (A) orderly table slots work only on 2 of 8 boards (row 1 #3, row 2 #3) at this layout, so they cannot be the whole answer; (B) the carriage tray with the announce-and-wait hand-over works on all boards. No layout default changes until this is chosen.
-
-### Graveyard with the sliding carriage (analysis, 2026-11-25; TIMES CORRECTED to the real 0.07 m/s carriage; kinematic reach, layout NOT final (see #345); nothing built; no layout default changed)
-
-User: "ok maybe you can have the robot move along the slider then" (reading: the carriage slides ONLY to place a captured piece in its table slot; the move itself is made from the station). `scripts/graveyard_slide.py` (dibs 6939, 6978, 6981): the reach of a table cell is a function of its offset from the pan axis (pan within -114.9..+119.9 degrees, <= 15 degrees of tilt for a pawn AND a queen, TCP = table + grasp height), so a cell is reachable if SOME carriage position in 58-2288 mm reaches it; slots are orderly grids at pitch = widest base + 12 mm (or + 4 mm), 10 mm inside the table edge and 3 mm from boards and clocks, own-row side only, nearest the station first. Slide time: the layout's carriage limits are 0.07 m/s and 0.4 m/s^2 (the STS3215 + 60T GT2 loaded speed); times below that quote 0.5 m/s were WRONG and are corrected (2026-11-25): out and back = 2 x (distance / 0.07 + 0.175 s).
-
-**Each board on its own: 16 slots on all 8 boards, slides up to about 300 mm** (board 6 needs 700 mm, in the far strip beyond board 7; boards 3, 5, 7 have 18, 18, 16 slots within 25-60 mm of the station; time out and back, at the real 0.07 m/s: 0.3-9 s, board 6 21 s). **But the boards SHARE the gaps** (each gap between boards is 130 mm wide and holds one clock; a board's left gap is its neighbour's right gap), so the independent answer double-counts. **Allocated jointly (greedy, boards with the big piece sets first), at the +12 mm pitch:**
-
-| Board | slots (16 needed) | where, and the longest slide |
-|---|---|---|
-| row 1 #0 (55 mm stand-in) | 12 | the gap to its right (8, 287 mm) and a second gap (4, 777 mm) |
-| row 1 #1 | 8 | two gaps further right (4 + 4, up to 727 mm) |
-| row 1 #2 | 12 (16 at the +4 mm pitch) | gaps 2 and 3 steps away (up to 732 mm) |
-| row 1 #3 | 4 (0 at +4 mm) | what is left at the +x end (242 mm) |
-| row 2 #0 (57 mm, trimmed) | 16 | left margin (8, 73 mm) + right gap (8, 297 mm) |
-| row 2 #1 | 18 | right gap (3 x 6, 367 mm) |
-| row 2 #2 | 16 | the far strip beyond board 7, 703 mm slide, 3.8 s out and back |
-| row 2 #3 | 16 | right of the board (166 mm) |
-
-- **Row 1 comes up short** (4 to 12 slots on four boards) because its four boards compete for the same three gaps and the table's ends; row 2 (more free table beyond its far edges) mostly fits. The slides that reach a neighbour's gap are 300-780 mm: 2-4 s out and back per capture plus the pick and place, and the arm carries the piece across another board's gap and clock.
-- **Opponent's room:** the strip between a board's far edge and the table edge is 64-65 mm deep on boards 0, 1, 4 (no room for a slot grid there at all), 81-195 mm on the others; after the robot's grids, 0-60 pitch-slots remain in those strips for the pieces the opponent captures (0 on the boards with the shallow strip).
-- **Caveats:** greedy allocation, not optimal; edge margins of 3 mm to boards and clocks are NOT a planner-validated clearance (jaws need more); the carry across a clock gap is not checked; kinematic only. The sim capture flow and its tests come next.
-
-**Decision-ready numbers for the graveyard (2026-11-25; analysis; nothing built into a default).**
-1. **Balanced (max-min) allocation, 17 slots wanted** (`scripts/graveyard_balanced.py`, dibs 6989: water-filling with 10 random restarts, a heuristic for max-min, not a proven optimum; area upper bound printed in the JSON). Slots per board 0..7 and the longest slide (out-and-back time):
-   - widest base + 12 mm pitch: **[8, 8, 13, 17, 12, 17, 17, 17]**, minimum **8**, total 109; longest slides 287, 287, 792, 292, 747, 73, 593, 236 mm (8.5, 8.5, 23.0, 8.7, 21.7, 2.4, 17.3, 7.1 s at the real 0.07 m/s);
-   - widest base + 4 mm pitch: **[9, 16, 17, 17, 14, 17, 17, 17]**, minimum **9**, total 124; longest slides 217, 407, 772, 192, 787, 53, 653, 4 mm (6.5, 12.0, 22.4, 5.8, 22.8, 1.8, 19.0, 0.4 s at 0.07 m/s).
-   Row 1 #0 cannot get more than 8-9 whatever the balance: the cells it can use (its right gap, the only gap within sensible slide) hold about 9 slots at most.
-2. **How many slots a game needs** (`scripts/capture_stats.py` on 120,000 real Lichess rated games, January 2013 open database, captures counted from the SAN, en passant and promotion captures included; online games of all strengths, so over-the-board club games may differ). Captures by one side, games of 10+ moves each (114,357 games): winning side median **9**, 90th percentile **14**, 99th **15**; both sides median **8**, 90th 13, 99th 15 (max 15). P(captures > c), both sides / winning side: c = 6: 66% / 71%; 8: 44% / 51%; 10: 26% / 32%; 12: 13% / 17%; 14: 4.0% / 6.1%; 15: 0. With two of the slots being the spare queens (a single robot), the capture capacity is slots minus 2: **8 slots (capacity 6) overflow 66% of games, 10 slots 44%, 12 slots (capacity 10) 26%, 16 slots (capacity 14) 4.0%, 17 slots never.**
-3. **Option (a), widening row 1's gaps** (analytic, from the layout: each gap holds one clock at the rail end, leaving about 275 mm of reachable length; 4 rows of 55 mm pieces): for the three big-set boards (row 1 #0, #1, #2) **12 slots need a gap of 170 mm (3 columns x 4 rows), i.e. +40 mm each; 16 slots need 225 mm (4 x 4), +95 mm each**; board #3's small set already fits in 130 mm. Three gaps widen, so the table grows by about **+120 mm (12 slots, to 2.56 m) or +285 mm (16 slots, to 2.72 m)** against the 2.44 m (8 ft) sheet, and the beams and the carriage travel grow by the same amount (the 2.72 m table is still under a 9 ft sheet). Row 2 is not priced here.
-4. **Promotion:** the robot takes its own promotion queen from its spare slot 0; for the opponent's promotion the robot asks the opponent to take the spare queen from slot 1 (a request, for now).
-
-Caveats: kinematic reach only (no collision with pieces, the board, the clock or the carriage plate), 10 mm search grid, slots on the board's own row side only, axis-aligned grids only, the wrist camera's view not considered.
-
 ## 12. BOM (Amazon, US, plus Home Depot) for the variants
 
 **Verification status.** Amazon returns HTTP 503 to page fetches here, so no price could be read. What was verified on 2026-11-22/23: each URL below appeared in Amazon (or retailer) search results with the quoted title (listing title and ASIN seen). URLs are plain `/dp/ASIN`, no affiliate tag. Seller descriptions are the sellers' claims. **The "est. USD" column is MY GUESS at current prices, not a checked price** (the strut's $35.57 and the table prices are Home Depot listing snapshots). Quantities are for R (recommended); the right-hand columns give B and B- (section Start here). Totals from `ik_chess/scripts/simul_rail_cost.py`: **R about $1,311 without tables, $1,401 with two Craigslist tables, $1,611 with two new tables; B about $829 / $919 / $1,129; B- about $633 / $723 / $933.**
@@ -713,14 +586,3 @@ Caveats: kinematic reach only (no collision with pieces, the board, the clock or
 1. **Approved (2026-11-23): lean B-wood.** The remaining gate is the wheel bench test (3h); you do it, then send the dot shift. Clocks are not open (you own them; excluded from cost). Nothing has been bought, printed or cut.
 2. **The tables** (the user asked me to find them): recommended two Lifetime 8 ft 22980 new (about $280-480), or two used 8 ft folding tables from Craigslist (the Dublin $50 Lifetime and the Campbell $40 Parker are live today). A table with a different height or a hinged middle is workable but changes the numbers by little.
 3. **Their own C-clamps:** jaw opening at least 65 mm (the stock-arm mount uses two clamps the user already owns).
-
-### Far-corner tilt and put-down lean: what the literature says (2026-12-02; layout NOT final, see #345; no default changed)
-
-Facts from our runs (stiff pads, friction 0.8, dx -170; #345): the put-down tilt the planner needs is 0 deg below about 500 mm from the pan axis, 8 deg at 579-583 mm and 15 deg at 612-616 mm; at dy -15 the released pawn then leans 15-17 deg on the fixed jaw body with its base 3 mm off the board (a8 on the 57 mm board, h8 on board 4); with the stiff pads the retreat moves it 0-1.7 mm.
-Sources I opened and checked (what each actually says):
-- **Kreis, Menon, Adinarayan, de Heuvel, Bennewitz, "Reactive Correction of Object Placement Errors for Robotic Arrangement Tasks", arXiv:2302.07795 (2023).** Section on placement errors (text read): a *friction error* (the object sticks to one finger), a *release error* ("it is a common practice ... to drop the object a few millimeters above the desired placement position which potentially leads to pose errors") and a *tilting error* (an irregular bottom changes the pose when the gripper opens; it can tip over). Their remedy: detect the misplaced object and correct it by pushing it with the arm (UR5, Robotiq two-finger gripper, millimetre accuracy). Applies: our post-open kick and lean are their release/tilting/friction errors; a short drop before opening is a known cause of pose error, so it is counter-indicated. Cost to test: a push-correction primitive after the put-down (new motion, about 1-2 days with release_diag as the harness); we already have the re-plan of #338/#374, which is a different remedy.
-- **Viam, "Place an object" (docs.viam.com/motion-planning/move-an-arm/place-an-object/), engineering documentation, not a paper.** Says: keep the object level on the way down (an orientation constraint with a 3 to 5 degree tolerance for the descent), release, then retreat straight up with the same x and y as the place pose, because lateral motion in the retreat can catch the object. Applies: our far corners need 8-15 deg, beyond that guidance; the straight-up retreat is what #325 does. Cost to test: capping the tilt at 5 deg is one setting (`Skills.tilts`) and the price is the far ranks: our put-down tilt is 0 deg up to about 500 mm and 8 deg at 580 mm, so a 5 deg cap would remove the squares beyond somewhere between 500 and 580 mm (the exact boundary is not measured; to be run).
-- **Zacharias, Borst, Hirzinger, "Capturing robot workspace structure: representing robot capabilities", IROS 2007, pp. 3229-3236, DOI 10.1109/IROS.2007.4399105** (bibliographic record checked; I did not open the full text). The reachability/capability map: what an arm can reach depends on the orientation, with directional structure in regions of the workspace. Applies: our far corner is exactly such a boundary (reachable only with a tilted approach). Our reach maps (`reach_edges.py`, `station_sweep.py`) are this method; what they lack is the orientation index per square, which the put-down tilt column of `release_diag.py` now gives.
-- **Vahrenkamp, Asfour, Dillmann, "Robot placement based on reachability inversion", ICRA 2013, pp. 1970-1975, DOI 10.1109/ICRA.2013.6630839** (full text read): inverts the reachability distribution to find base poses for a target; the base pose searched is 2D position plus 1D orientation (yaw), not base height. Applies: choosing the station per board is this problem; the base height is not covered, so the raised-base runs (+20 and +40 mm, #345) are our own test. Cost: none beyond those runs.
-Not found (searched, nothing I could verify): a source for wrist-pitch compensation of far reach, for a tilt-aware release that opens on the side away from the lean, or for base-height-versus-reach trade-offs of a small arm on a rail. Those three stay our own design questions. Candidate costs in our terms: a release that rotates the jaw axis (yaw heading) to avoid the lean contact is a ranking change in the put-down planner, testable with `release_diag.py` (lean and base height columns) at the far corners; a lower grasp was tested and does not help (#345, 5 mm lower).
-Search results I did not use because the pages did not support them: the claim that arXiv:2611.12676 (a VLA chess study) reports arm posture across the board, and Gambit (Matuszek et al., ICRA 2011, pp. 4291-4297: only the bibliographic record checked, its PDF would not open).

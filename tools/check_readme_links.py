@@ -17,7 +17,7 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 
 def default_files():
     out = subprocess.run(["git", "ls-files", "*.md"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    skip = ("dataset/images", "third_party", "hardware/so101_long_print/upstream")
+    skip = ("dataset/images", "third_party", "hardware/so101_extended_print/upstream")
     return [ROOT / f for f in out if not f.startswith(skip)]
 
 

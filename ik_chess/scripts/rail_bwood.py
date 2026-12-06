@@ -34,7 +34,6 @@ CASES = {
 
 BW_SETS = [["fide_c02", "dgt_plastic_95", "wood_war_admiral_44", "polyhaven_staunton"], ["fide_c02", "polyhaven_staunton", "dgt_plastic_95", "kripner"]]
 mm = 0.001
-STATION_DX_MM = -170.0      # B-wood default station: 170 mm toward -x of each board's centre (user decision 2026-11-25; docs/SIMUL_RAIL.md "B-wood stations")
 
 
 def board_layout(J, bd, white=True):
@@ -44,7 +43,7 @@ def board_layout(J, bd, white=True):
     return ps, cx, cy, byaw
 
 
-def build(J, bi, raise_mm=None, graveyard=False, arm="ext:140,150"):
+def build(J, bi, raise_mm=None, arm="ext:140,150"):
     bds = sorted(J["boards"], key=lambda b: (b["row"], b["index"]))
     bd = bds[bi]
     ps, cx, cy, byaw = board_layout(J, bd)
@@ -53,20 +52,21 @@ def build(J, bi, raise_mm=None, graveyard=False, arm="ext:140,150"):
     seam = J["table"]["y1"] / 2 * mm
     sx = bd["centre_x"] * mm
     rx, ry = np.array([sx, seam]) - 0.0388 * fwd
+    clk = next(c for c in J["clocks"] if c["board"] == f"row{bd['row']}_{bd['index']}")
+    cyaw = -90.0 if bd["row"] == 1 else 90.0
     lo, hi = J["carriage_travel_x"][0] * mm - sx, J["carriage_travel_x"][1] * mm - sx
     L = layout_for(bd["square_mm"] * mm, arm, border=bd["border_mm"] * mm, robot_white=True, piece_set=ps)
     L = L.with_(hinge_gap=0.0, center=(cx, cy), yaw_deg=byaw, robots=((float(rx), float(ry), theta),), arm_raise=(raise_mm if raise_mm is not None else J["carriage"]["base_height_above_table_mm"]) * mm, board_thick=bd["thickness_mm"] * mm,
-                tray_gap=0.6, rail_axis=(1.0, 0.0, float(lo), float(hi)), station_dx=STATION_DX_MM * mm)
+                tray_gap=0.6, clock_center=(clk["x"] * mm, clk["y"] * mm), clock_yaw_deg=cyaw, clock_size=(clk["size_mm"][1] * mm, clk["size_mm"][0] * mm, clk["size_mm"][2] * mm),
+                button_dx=abs(clk["robot_button_xy"][1] - clk["y"]) * mm, button_protrude=0.005, rail_axis=(1.0, 0.0, float(lo), float(hi)))
     ex = []
     for o in bds:
         if o is bd:
             continue
         ps2, cx2, cy2, byaw2 = board_layout(J, o)
         L2 = layout_for(o["square_mm"] * mm, arm, border=o["border_mm"] * mm, robot_white=True, piece_set=ps2).with_(center=(cx2, cy2), yaw_deg=byaw2, board_thick=o["thickness_mm"] * mm)
-        ex += neighbour_statics(L2)
-    if graveyard:           # CANDIDATE sliding graveyard (hardware/simul_rail/graveyard_slots_Bwood.json): captured pieces go to orderly table slots, the carriage slides to place them (user 2026-11-25)
-        gj = json.loads((Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "graveyard_slots_Bwood.json").read_text())["boards"][str(bi)]
-        L = L.with_(graveyard_slots=tuple((x * mm, y * mm, xc * mm) for x, y, xc in gj["slots"]), graveyard_pads=tuple(tuple(v * mm for v in r) for r in gj["pads"]), human_keeps_captures=True)      # the opponent keeps the robot's pieces they capture (a single robot plays one colour); the slots hold only what the robot captured
+        k2 = next(c for c in J["clocks"] if c["board"] == f"row{o['row']}_{o['index']}")
+        ex += neighbour_statics(L2, (k2["x"] * mm, k2["y"] * mm, k2["size_mm"][0] * mm / 2, k2["size_mm"][1] * mm / 2, k2["size_mm"][2] * mm))
     return L.with_(extra_statics=tuple(ex)), bd
 
 

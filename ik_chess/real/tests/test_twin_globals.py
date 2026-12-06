@@ -59,7 +59,7 @@ def _fresh(kind):
     return json.loads(line[8:])
 
 
-@pytest.mark.parametrize("before,kind", [("long", "long"), ("stock", "long"), ("stock_rest", "long"), ("long", "stock"), ("stock_rest", "stock")])
+@pytest.mark.parametrize("before,kind", [("extended", "extended"), ("stock", "extended"), ("stock_rest", "extended"), ("extended", "stock"), ("stock_rest", "stock")])
 def test_a_twin_leaves_the_same_globals_whatever_twins_came_before(before, kind):
     want = _fresh(kind)
     Twin(_cfg(before), _bm())
@@ -71,7 +71,7 @@ def test_a_twin_leaves_the_same_globals_whatever_twins_came_before(before, kind)
 
 def test_every_waypoint_of_a_planned_move_is_inside_the_servo_range_after_a_rig_with_its_own_parking_pose():
     Twin(_cfg("stock_rest"), _bm())                       # leaves its parking pose (wrist flex -1.744 rad) in HOME_Q
-    tw = Twin(_cfg("long"), _bm())
+    tw = Twin(_cfg("extended"), _bm())
     lo, hi = tw.w.srv._joint_limits()
     q0 = tw.ready_q()
     b = chess.Board()

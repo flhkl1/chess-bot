@@ -67,13 +67,13 @@ def unrotate_pts(uv, rot, w, h):
 
 class PieceFinder:
     def __init__(self, cfg, conf=0.15):
-        from real.vision_remote import YoloDetector
+        from ultralytics import YOLO
         self.cfg = cfg
         root = Path(cfg.board_model).parent
         self.L = layout_from_board_model(load_board_model(cfg.board_model), cfg.robot_color, cfg.setup, cfg.arm)
         self.cams = {c["name"]: Camera.from_dict(c) for c in json.load(open(cfg.extrinsics_overhead))}
         self.prof = json.load(open(root / "piece_profiles.json"))["measured"]
-        self.det = YoloDetector.from_config(cfg)      # here, or on piece_server.py when cfg.vision_remote is set (#431)
+        self.det = YOLO(str(WEIGHTS))
         self.conf = conf
         self.top, self.S = self.L.board_top * 1000.0, self.L.square * 1000.0
         self.names = [f + r for r in "12345678" for f in "abcdefgh"]
@@ -120,11 +120,11 @@ class PieceFinder:
         crop = im[y0:y1, x0:x1]
         # class-agnostic NMS: YOLO is unsure of the type on these pieces, and per-class NMS kept one box per guess
         # (the d5 queen came out as Q 0.68 + K 0.52 overhead, IoU 0.94), which find() then paired into two pieces
-        xyxy, names, confs = self.det.predict(crop, 640, self.conf)
+        r = self.det.predict(crop, imgsz=640, conf=self.conf, agnostic_nms=True, verbose=False)[0]
         out = []
-        for b, name, p in zip(xyxy, names, confs):
+        for b, c, p in zip(r.boxes.xyxy.cpu().numpy(), r.boxes.cls.cpu().numpy(), r.boxes.conf.cpu().numpy()):
             q = unrotate_pts(np.array([[b[0] + x0, b[1] + y0], [b[2] + x0, b[3] + y0]]), rot, w, h)
-            out.append((*q.min(0), *q.max(0), name, float(p)))
+            out.append((*q.min(0), *q.max(0), r.names[int(c)], float(p)))
         return out
 
     def pred_box(self, v, xy, t):

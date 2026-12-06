@@ -1,6 +1,6 @@
 """Every planner output lies inside the joint limits the executor guard enforces (the arm's own range: the long arm's shoulder_lift is clipped at the spring post, -0.995 rad).
 The via-poses of the arcs (`Skills._mids`, used by travel/leave_home/go_home) had hard-coded lifts of -1.0 and -1.3 rad: 0.3 rad outside the long arm's range, so the executor refused the path
-(g016 Nd7 4 mm offset: "waypoint 30 of 67 is 0.31 rad outside on joint 1"). Run for the long arm.
+(g016 Nd7 4 mm offset: "waypoint 30 of 67 is 0.31 rad outside on joint 1"). Run for the stock (extended) and the long arm.
 Run from ik_chess/: python -m pytest tests/test_planner_limits.py -q"""
 import sys
 from pathlib import Path
@@ -24,7 +24,7 @@ def _skills(arm):
     return w, Skills(w, 0, log=lambda *a: None)
 
 
-@pytest.mark.parametrize("arm", ["long"])
+@pytest.mark.parametrize("arm", ["extended", "long"])
 def test_via_poses_inside_the_executor_limits(arm):
     w, mo = _skills(arm)
     lo, hi = mo.srv._joint_limits()
@@ -37,7 +37,7 @@ def test_via_poses_inside_the_executor_limits(arm):
                 assert (q[:5] >= lo - TOL).all() and (q[:5] <= hi + TOL).all(), f"{arm}: via-pose {np.round(q[:5], 3)} outside {np.round(lo, 3)}..{np.round(hi, 3)}"
 
 
-@pytest.mark.parametrize("arm", ["long"])
+@pytest.mark.parametrize("arm", ["extended", "long"])
 def test_ik_solutions_and_paths_inside_the_executor_limits(arm):
     w, mo = _skills(arm)
     lo, hi = mo.srv._joint_limits()
@@ -71,7 +71,7 @@ def test_one_friction_setting_drives_the_sim_jaws_and_the_slip_limit(monkeypatch
     assert res[0.8][1] / res[0.3][1] == pytest.approx(0.8 / 0.3) and res[0.8][2] / res[0.3][2] == pytest.approx(0.8 / 0.3)
 
 
-@pytest.mark.parametrize("arm", ["long"])
+@pytest.mark.parametrize("arm", ["extended", "long"])
 def test_streamed_command_never_leaves_the_joint_range(arm):
     """#258 (scorecard): the executor refuses a path that leaves the range by more than 0.01 rad but let one through that leaves it by up to 0.01 rad, so the stream held q_cmd up to 0.43 deg beyond the
     model's range (stock team27 wrist roll, long b45 pan). Every tick of the stream sent to the servos must be inside the range, for a path whose waypoints overshoot it by 0.006 rad (pan and wrist roll)."""

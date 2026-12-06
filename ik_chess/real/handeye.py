@@ -7,7 +7,7 @@ arm (torque off) to 15-25 varied poses that see the board; for each, record the 
 PnP gives T_cam<-target, the twin's FK gives T_base<-gripper, `cv2.calibrateHandEye` gives T_gripper<-cam.
 Verification: with the solved mount, the board pose in the base frame must be the SAME in all views; we project the
 board corners with the fused pose into every frame and report the pixel / mm RMS (accept: < 3 px, about 2 mm).
-FK comes from the twin's MJCF (the long arm), not from src/robot/wrist_cam's stock URDF."""
+FK comes from the twin's MJCF (the EXTENDED arm), not from src/robot/wrist_cam's stock URDF."""
 from __future__ import annotations
 
 import json
@@ -109,7 +109,7 @@ def accept(result, max_px=3.0, max_mm=2.5) -> bool:
     return result["rms_px"] < max_px and result["rms_mm"] < max_mm
 
 
-def save(result, path, K, dist, size, arm="long"):
+def save(result, path, K, dist, size, arm="extended"):
     Path(path).write_text(json.dumps(dict(
         T_gripper_cam=np.asarray(result["T_gripper_cam"]).tolist(), rms_px=result["rms_px"], rms_mm=result["rms_mm"],
         n=result["n"], method=result["method"], arm=arm, image_size=list(size), date=time.strftime("%Y-%m-%d %H:%M"),

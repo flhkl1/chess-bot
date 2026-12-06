@@ -60,6 +60,25 @@ def tray_drop(size=0, rng=None):
     return y * 0.5
 
 
+def clock_press(rng=None):
+    """Crisp plastic chess-clock button: a hard down-click and a lighter release click ~110 ms later."""
+    rng = rng or np.random.default_rng(3)
+    n = int(0.25 * SR)
+    t = np.arange(n) / SR
+
+    def click(a, f):
+        m = int(0.03 * SR)
+        tt = t[:m]
+        c = _bp(rng.standard_normal(m), 2500, 9000) * _env(m, 0.0018) + 0.7 * np.sin(2 * np.pi * f * tt) * _env(m, 0.004)
+        return a * c
+    y = np.zeros(n)
+    c1, c2 = click(1.0, 3300), click(0.55, 4100)
+    y[:len(c1)] += c1
+    k = int(0.11 * SR)
+    y[k:k + len(c2)] += c2
+    return y * 0.8
+
+
 def chime(rng=None):
     """j'adoube announcement: two soft bell partials, E6 + B6."""
     n = int(1.2 * SR)
@@ -104,6 +123,8 @@ def build_cues(events, idx, interp, fps, period_s=0.08):
             kind, df = "lift", 3                # the piece leaves the square a few frames after the jaws close
         elif ty == "release":
             kind = "tray" if str(e.get("sq", "")).startswith("tray") else "clack"
+        elif ty == "press":
+            kind = "press"
         elif ty == "announce":
             kind = "chime"
         elif ty == "gesture_start":
@@ -141,7 +162,7 @@ def render_sfx(events, ctrl, idx, interp, fps, dur, whir=True, seed=0):
     for t, kind, sz, arm in build_cues(events, idx, interp, fps):
         r = np.random.default_rng(int(t * 1000) + sum(map(ord, kind)) + seed)
         y = {"lift": lambda: lift(r), "clack": lambda: clack(sz, r), "tray": lambda: tray_drop(sz, r),
-             "chime": lambda: chime(r), "no": lambda: no_cue(r)}[kind]()
+             "press": lambda: clock_press(r), "chime": lambda: chime(r), "no": lambda: no_cue(r)}[kind]()
         pan = 0.5 + (0.22 if arm == 1 else -0.22)                    # robot 1 (White) right of centre, robot 0 (Black) left
         i = int(t * SR)
         out[i:i + len(y), 0] += y * np.cos(pan * np.pi / 2)

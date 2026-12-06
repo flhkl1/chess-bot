@@ -9,7 +9,7 @@ from overhead_pose import arm_keepout, default_board_model, overhead_pose, recom
 
 SIZES = [30.9, 35, 40, 45, 50, 57]
 BORDERS = [10, 25, 40, 50]
-ARMS = ["short", "long"]
+ARMS = ["short", "extended", "long"]
 KEY = ("eye_mm", "look_at_mm", "tilt_deg", "heading_deg", "elev_board_centre_deg", "azimuth_offset_deg", "dolly_factor", "metrics", "checks", "tradeoffs", "elevation_map_deg", "px_map", "corners_px", "mount", "fovy_deg")
 
 
@@ -27,7 +27,7 @@ def run(a):
 
 if __name__ == "__main__":
     import os
-    arms = os.environ.get("ARMS", ",".join(ARMS)).split(",")          # e.g. ARMS=long to redo only some presets (merge into the JSON)
+    arms = os.environ.get("ARMS", ",".join(ARMS)).split(",")          # e.g. ARMS=extended,long to redo only some presets (merge into the JSON)
     tasks = [(a, s) for a in arms for s in SIZES]
     with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 6) as p:
         rows = [r for rs in p.map(run, tasks, chunksize=1) for r in rs]

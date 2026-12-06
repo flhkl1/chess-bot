@@ -52,5 +52,5 @@ def test_clearance_tightens_the_cap():
 
 
 def test_demo_scripts_compile():
-    for f in ("record_departure_trace.py", "demo_before_after.py", "demo_before_after_v2.py", "nomonitor.py"):
+    for f in ("record_departure_trace.py", "record_press_trace.py", "demo_before_after.py", "demo_before_after_v2.py", "nomonitor.py"):
         py_compile.compile(str(SCRIPTS / f), doraise=True, cfile=str(Path("/tmp") / f"{f}.pyc"))

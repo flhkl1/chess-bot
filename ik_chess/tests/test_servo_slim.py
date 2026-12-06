@@ -17,8 +17,8 @@ from ik_chess.world import SimWorld  # noqa: E402
 @pytest.mark.parametrize("ff", [False, True])
 def test_flush_in_every_servo_mode(ff, monkeypatch):
     monkeypatch.setattr(Servo, "SERVO_FF", ff)
-    L = layout_for(0.057, "long", two_robots=True)
-    w = SimWorld(L, seed=1, arm="long")
+    L = layout_for(0.040, "extended", two_robots=True)
+    w = SimWorld(L, seed=1, arm="extended")
     w.reset_arms()
     mo = Skills(w, 0, log=lambda *a: None)
     mo.flush()                                                   # nothing queued

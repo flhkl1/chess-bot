@@ -45,7 +45,7 @@ def overhead_pose(L, arm="short", fovy=AIM, aspect=16 / 9, elev_deg=66.0, latera
             bm[k] = {n: [p[0], p[1] - 38.8, p[2]] for n, p in bm[k].items()}
         bm["center_mm"] = [bm["center_mm"][0], bm["center_mm"][1] - 38.8, bm["center_mm"][2]]
         nm = arm_name(arm)
-        out = op_pose(bm, arm={"stock": "short"}.get(nm, nm if nm == "long" else "short"), base_xy=(0.0, 0.0))
+        out = op_pose(bm, arm={"stock": "short"}.get(nm, nm if nm in ("extended", "long") else "short"), base_xy=(0.0, 0.0))
         c0 = np.array([L.center[0], L.center[1], L.board_top])
         eye = c0 + np.array(out["eye_rel_board_centre_mm"]) / 1000.0
         look = c0 + np.array(out["look_rel_board_centre_mm"]) / 1000.0

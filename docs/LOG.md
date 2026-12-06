@@ -484,7 +484,7 @@ Sources are on `origin/main` unless a branch is named. Nothing here has been run
   arm reaches every square at ≤ 15° tilt up to 30 mm squares, so **a smaller board suits the stock arm.**
 - **Policy adaptation tools:** `record_demos.py` (pass `--follower-id New`; the default is the long arm's id) →
   `prepare_demos.py` → Colab `train_pi05.ipynb` part 3. A sim generator for other board sizes,
-  `apply_long_arm.py --arm short --cell-mm S` (branch `pi05-extended`). An IK → LeRobot dataset exporter
+  `apply_extended_arm.py --arm short --cell-mm S` (branch `pi05-extended`). An IK → LeRobot dataset exporter
   (`ik-teaches-vla-s0:src/ikteach/`), set up for the long arm and 57 mm squares.
 
 ### Camera intrinsics: ChArUco calibration (started 2026-11-21)

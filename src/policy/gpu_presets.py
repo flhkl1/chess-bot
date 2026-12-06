@@ -1,4 +1,4 @@
-"""GPU detection and per-GPU training presets for the Colab notebooks (train_pi05.ipynb, train_pi05_long57.ipynb).
+"""GPU detection and per-GPU training presets for the Colab notebooks (train_pi05.ipynb, train_pi05_extended.ipynb).
 
 Colab Pro hands out whatever GPU is free (A100 80 GB / 40 GB, else an L4 with 24 GB, or a T4), whatever the notebook asked for.
 `select()` maps the detected GPU to a preset that keeps the EFFECTIVE batch the same (32 = the paper's) and picks the precision and
