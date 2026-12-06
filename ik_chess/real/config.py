@@ -106,7 +106,7 @@ class Config:
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
     # --- perception / refinement ---
     wrist_refine: bool = False             # needs the hand-eye calibration
-    clock: bool = True
+    clock: bool = False                    # 2026-12-05 (user: no chess clocks): the robot never presses a clock unless a config asks for it
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
     recogniser: dict = field(default_factory=dict)          # {"kind": "piecepose"} = PiecePose instead (piecepose.py; keys weights, device, imgsz, half, frames, grab, warmup)
