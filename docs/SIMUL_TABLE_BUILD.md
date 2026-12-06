@@ -134,6 +134,8 @@ Skin 18.3 mm plywood top with a 50 mm gap, deck 2x4s 84 mm apart under it, 3/4 i
 | Stiffness | 2,000 N.m/rad roll | + 0.02 mm tip, +1-2 mrad | + 0.17 mm tip, +3-4 mrad | same as now, sway 6 Hz across |
 | Risk | station clamped, slides | bolts to the end joist (check the lap) | same, bigger moment | most material, the 10 ft table must pass the racking test |
 
+**Superseded by section 7 (user chose the 10 ft table, 12-05): the 10 ft cost in the table above is the first estimate; section 7 has the final list and totals.**
+
 **Not done / unknown:** the 300 mm figure assumes the outrigger bolts hold (estimate; a bench test with 400 N on a prototype end is the check, add to #400); the arm-mount offset (+48 mm?) is not measured; board-4 reach numbers are not on #345; prices of 10 ft studs, carriage bolts and a second OSB sheet's cut (the shopper's browser is needed: Home Depot blocks plain fetches here); the 10 ft sway and sag were scaled, not re-run through `table_model.py`.
 
 ## 7. DECIDED: the 10 ft table, one store trip (user, 12-05 "yes 10ft table"; no shoulder change)
@@ -147,7 +149,7 @@ Replaces the 8 ft build of sections 1 to 5 where they differ; everything else (r
 - **Stringers** (under the tube lines y = +-41 mm): short blocks of 2x4 on edge between the joists, 8 per line: 6 of 14-1/2 in and 2 of 7-7/8 in. Every saddle screw lands on a block or joist (check the screw positions against the block ends at assembly, as in section 2).
 - **Legs:** 4 corner legs 29-1/2 in as before plus **2 middle legs** under the long rails at the centre (a 116 in rail sags about 3 mm under the table's weight without them, about 0.2 mm with them). **8 knee braces** as in the 9-board version (4 across, 4 along the rails).
 - **Rail:** two 10 ft EMT tubes, **uncut** (flush with the top at both ends, 0 to 3048 mm); 8 saddles per tube every 400 mm; end stops 30 mm in; platform-centre travel 137 to 2911 mm (+711 mm); the 5 m belt (O03) covers it (about 3.4 m needed).
-- **Racking-test target (before any rail part goes on):** push a long side with 50 N (a 5 kg weight over a pulley, or a spring scale), dial indicator on the top: **<= 0.5 mm along and across**, and **<= 1 mm sag** at mid-span under 100 N on the middle of the top. Estimate for this table: 0.1 mm along, 0.5 mm across, about 14 Hz / 6 Hz (model scaled 1/sqrt(m) for about 75 kg). If it fails: add the 4 spare knee braces (the two spare half-boards) and glue the joints (Titebond, optional list).
+- **Racking-test target (before any rail part goes on):** push a long side with 50 N (a 5 kg weight over a pulley, or a spring scale), dial indicator on the top: **<= 0.5 mm along and across**, and **<= 1 mm sag** at mid-span under 100 N on the middle of the top. Estimate for this table: 0.1 mm along, 0.5 mm across, about 14 Hz / 6 Hz (model scaled 1/sqrt(m) for about 75 kg). If it fails: add 2 more 15 in braces from the 33 in left on board 14 and glue the joints (Titebond, optional list).
 
 ### 7.2 Shopping list (Home Depot Emeryville #627, 3838 Hollis St; walking order by aisle)
 | Aisle/Bay | Item | Model# / Internet# / SKU | Qty | Unit | Line |
