@@ -21,8 +21,8 @@ on:
         description: number of jobs per command line (each gets SHARD / NSHARDS)
         default: "1"
       max_parallel:
-        description: jobs running at once (default 12, max 16; the rest queue) so one batch never takes all 20 concurrent slots and PR checks always get room
-        default: "12"
+        description: jobs running at once (default and max 18 (user decision 2026-12-05); the rest queue) so one batch never takes all 20 concurrent slots and PR checks always get room
+        default: "18"
       timeout:
         description: per-job timeout in minutes (max 360)
         default: "120"
@@ -48,7 +48,7 @@ jobs:
         env:
           N: ${{ inputs.shards || '2' }}
           T: ${{ inputs.timeout || '10' }}
-          MP: ${{ inputs.max_parallel || '12' }}
+          MP: ${{ inputs.max_parallel || '18' }}
           CMDS: ${{ inputs.command || 'python -c "import mujoco,os;print(mujoco.__version__);open(os.environ[\"OUT_DIR\"]+\"/x.json\",\"w\").write(\"{}\")"; echo shard $SHARD of $NSHARDS' }}
         run: |
           python3 - <<'EOF2'
@@ -59,7 +59,7 @@ jobs:
           jobs = [{"job": i, "shard": s, "cmd": c} for i, c in enumerate(cmds) for s in range(int(n))]
           assert 1 <= len(jobs) <= 256, f"{len(jobs)} jobs (GitHub's matrix limit is 256: split the batch)"
           assert 1 <= int(os.environ["T"]) <= 360, "timeout must be 1..360 minutes"
-          assert 1 <= int(os.environ["MP"]) <= 16, "max_parallel must be 1..16"
+          assert 1 <= int(os.environ["MP"]) <= 18, "max_parallel must be 1..18"
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("jobs=" + json.dumps(jobs) + "\n")
           EOF2
@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: ${{ fromJSON(inputs.timeout || '10') }}
     strategy:
       fail-fast: false
-      max-parallel: ${{ fromJSON(inputs.max_parallel || '12') }}
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '18') }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     env:
@@ -81,13 +81,8 @@ jobs:
       SHARD: ${{ matrix.job.shard }}
       NSHARDS: ${{ inputs.shards || '2' }}
     steps:
-      - uses: actions/checkout@v4          # the workflow's own commit supplies the setup action, so any `ref` works even if it predates .github/actions
-        with:
-          path: _ci
-          sparse-checkout: .github
       - uses: actions/checkout@v4
         with:
-          clean: false
           ref: ${{ inputs.ref || github.sha }}
           sparse-checkout: |
             /.github/
@@ -113,6 +108,10 @@ jobs:
         run: |
           for p in $EXTRA; do printf '/%s/\n' "${p#/}" >> .git/info/sparse-checkout; done
           git sparse-checkout reapply
+      - uses: actions/checkout@v4          # the workflow's own commit supplies the setup action, so any `ref` works even if it predates .github/actions
+        with:
+          path: _ci
+          sparse-checkout: .github
       - uses: ./_ci/.github/actions/setup-ci
         with:
           pip: ${{ inputs.pip }}
