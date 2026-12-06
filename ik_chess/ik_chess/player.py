@@ -14,6 +14,7 @@ import chess
 import numpy as np
 
 from .hooks import add_weak_hook
+from .arm import SimOverflow
 from .motion import Fail, Skills
 
 
@@ -332,6 +333,8 @@ class Player:
             res.ok = True
         except Fail as e:
             res.phase, res.why = e.phase, e.why
+        except SimOverflow as e:                 # #432: a MuJoCo arena / stack overflow outside a trajectory run (a settle step): the same clear failed move
+            res.phase, res.why = "sim_overflow", str(e)
         if res.ok:
             occ = w.truth_squares()
             if t not in occ:
