@@ -29,6 +29,7 @@ ik_chess/tests/test_wrist_hw.py                 # 53
 ik_chess/tests/test_servo_slim.py               # 13
 ik_chess/tests/test_springviz.py                # 12
 ik_chess/tests/test_spring_law.py               # 40   (the measured shoulder-spring law, #347)
+ik_chess/tests/test_after_session.py            # 3    (the one-command updates for the #400 session, #347)
 ik_chess/tests/test_video_audio.py              # 8
 # real runner: grasp-height chooser, safety layer + replay guards, twin, config
 ik_chess/real/tests/test_grasp_height.py        # 19
@@ -100,6 +101,8 @@ ik_chess/tests/test_surface.py                  # 10
 ik_chess/tests/test_surface_followups.py        # 12
 tests/test_reader2_colour_randomise.py   # 3
 tests/test_ci_lists_no_duplicates.py            # 1
+tests/test_ci_budgets_dir.py                    # 3   (#418: one budget file per test, union merges for the lists)
+tests/test_no_stray_mujoco_log.py               # 1   (no tracked MUJOCO_LOG.TXT, ignored at the root)
 tests/test_reader2_view_warnings.py   # 5
 ik_chess/tests/test_perception_warnings.py   # 3
 src/pieces/percep_data/test_percep_data_tools.py   # 2
@@ -107,6 +110,7 @@ ik_chess/real/tests/test_lift_check.py           # 6   (the real-clip test skips
 tests/test_setadapt_methods.py                  # 4
 ik_chess/real/tests/test_place_retry.py          # 5   (#322 placement-error retry, no simulator)
 ik_chess/tests/test_wristlook_capture.py   # 5
+ik_chess/tests/test_long_probe.py          # 20   (wrist probe on the long follower: converter and scorer, #402)
 
 # grip check (log only): pure state machine, real Nov 21 gripper traces, the recorder's event lines, the sim's verdicts
 ik_chess/tests/test_grip_check.py                    # 3
@@ -114,3 +118,7 @@ ik_chess/real/tests/test_grip_check_recorder.py      # 5
 ik_chess/tests/test_grip_check_sim.py                # 90
 ik_chess/tests/test_placement_shared.py          # 3   (#373 shared put-down re-plan, no simulator)
 tests/test_collect_all_tiers.py                 # 15   (#384: every fast/slow test file collects; ci/check_collect.py)
+ik_chess/tests/test_waypoint_count_roundoff.py   # 5
+src/pieces/reader2/test_rig_heldout.py   # 1 (dibs job 9941: 3 passed, 0.05 s, peak RAM 42M)
+ik_chess/tests/test_knight_tilt_margin_bites.py   # 10
+ik_chess/tests/test_lift_floor_spring.py   # 3 (job 10950: 5 tests, 2.7 s, peak RAM 89M)

@@ -28,6 +28,7 @@ waits for them, and writes `report.md` and `heavy.json` (per-file result, second
     python ci/heavy.py report --out results/heavy/2026-11-22     # rebuild the report from the files in that folder
 
 Per-file RAM requests come from `ci/mem_budget.json` (`{"path": {"mem": "4G", "est": "10m"}}`), default 4G / 10m; size them from `dibs show ID` peaks.
+New tests: add `ci/budgets/<path with / replaced by __, without .py>.json` = `{"file": "<path>", "mem": "1500M", "est": "10m"}` instead of an entry in `ci/mem_budget.json` (one file per test, so two PRs adding tests do not conflict, #418); `heavy.budget()` reads both and the directory wins. `ci/fast_tests.txt` and `ci/test_tiers.txt` use `merge=union` (`.gitattributes`): both sides' added lines are kept; `tests/test_ci_lists_no_duplicates.py` still fails on a duplicate line.
 Exit code 1 if anything failed, so a wrapper can post the report. Nightly recipe (not installed by this branch; no cron was created): a user crontab line such as
 
     30 2 * * *  cd /path/to/chess-bot && .venv/bin/python ci/heavy.py run --out results/heavy/$(date +\%F) --python .venv/bin/python >> results/heavy/nightly.log 2>&1

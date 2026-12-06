@@ -55,3 +55,6 @@ results/pieces/backbones/feh_local/
 
 # lerobot-train runs (ACT grasp checkpoints, src/policy/act_grasp/train_act.sh)
 outputs/
+
+# MuJoCo writes this log into the current directory when a model loads; never track it (a stray copy sat in src/robot/analysis/structural/)
+MUJOCO_LOG.TXT
