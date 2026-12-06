@@ -27,6 +27,8 @@ COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], cap
 
 
 def make():
+    for c_ in R.J["clocks"]:       # USER 12-05: clocks are removed globally; the bodies are parked 5 m away at 1 mm so no layout statics or neighbour boxes contain them
+        c_["x"], c_["y"], c_["size_mm"] = -5000.0, -5000.0, [1.0, 1.0, 1.0]
     if B0:
         for b_ in R.J["boards"]:
             if (b_["row"], b_["index"]) == (1, 0):
