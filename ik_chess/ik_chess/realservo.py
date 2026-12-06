@@ -40,14 +40,10 @@ def tracking_params(arm_name: str, cfg: ServoConfig):
 
 
 def enabled(arm_name="") -> bool:
-    """IK_REAL_SERVO: "1" forces ON for every arm, "0" / "off" / "ideal" forces the old ideal servo (A/B). Unset = ON for the LONG arm only (fitted on its Dec 3 runs); the stock arm keeps the ideal servo by default
-    (user 12-05: until validated; the Nov 21 stock replay in #478 supports FIT189, so flipping the stock default is a one-line change here)."""
+    """IK_REAL_SERVO: "1" forces ON, "0" / "off" / "ideal" forces the old ideal servo (A/B). Unset = ON for every arm: the long arm's model is fitted on its Dec 3 runs, the stock arm's (FIT189) matches the Nov 21 stock runs
+    (#478: 0.4-2.3 deg rms, held-out game) and the stock matrix failures it causes are the real Nov 21 failures (grasp miss, release dip)."""
     v = os.environ.get("IK_REAL_SERVO", "").strip().lower()
-    if v in ("0", "off", "ideal", "false"):
-        return False
-    if v in ("1", "on", "true"):
-        return True
-    return str(arm_name).startswith("ext:")
+    return v not in ("0", "off", "ideal", "false")
 
 
 class RealServo:
