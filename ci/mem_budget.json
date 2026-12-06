@@ -615,6 +615,14 @@
   "mem": "921M",
   "est": "2m"
  },
+ "ik_chess/tests/test_reach_bwood.py": {
+  "mem": "1000M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_simul_graveyard.py": {
+  "mem": "1500M",
+  "est": "20m"
+ },
  "ik_chess/tests/test_surface_scene.py": {
   "mem": "1200M",
   "est": "3m"
