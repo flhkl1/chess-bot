@@ -14,9 +14,11 @@ import numpy as np
 
 from .. import fastmove as FM
 from ..safety import SafetyAbort
+from ..session import FULL
 from .contracts import Played, Read, Stop
 from .referee import WEAK
 
+LOOK_SETTLE_S = 0.3             # still at the hover before the wrist frame is taken (the frame must show where the arm IS)
 OFFSET_MIN_M = 0.0005           # a measured offset below this is noise: the piece is planned at its square centre
 OFFSET_MAX_FRAC = 0.45          # beyond this fraction of a square a read is not an offset (a hand, a bad fit)
 AT_REST_RAD = 0.03
@@ -42,8 +44,19 @@ def memo_path(cfg):
 
 
 class FastHands:
-    def __init__(self, session, rest_q=None, landing=None, out=print):
+    def __init__(self, session, rest_q=None, landing=None, out=print, wrist_look=True):
         self.s, self.tw, self.out = session, session.twin, out
+        self.look = None                        # wrist_aim.WristAim: the piece re-measured from the hover before every first pick
+        cam = (getattr(session, "rig", None) or {}).get("wrist")
+        if wrist_look and getattr(session, "mode", None) == FULL and cam is not None and getattr(session, "mount", None) is not None:
+            K = session.wrist_K if session.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
+            if K is not None:
+                from .wrist_aim import WristAim, load_bias
+                bias = load_bias(session.cfg.arm) if wrist_look != "raw" else (0.0, 0.0)
+                self.look = WristAim(self.tw, session.mount, K, bias=bias)
+                self.look.warmup()
+                out(f"  wrist aim: on (PiecePose from the hover over every first pick; bias along {bias[0] * 1000:+.1f}, across "
+                    f"{bias[1] * 1000:+.1f} mm)")
         self.rest_q = np.asarray(rest_q if rest_q is not None else self.tw.ready_q(), float).copy()
         if rest_q is None:
             self.rest_q[4] = 0.0        # the wrist roll in the middle of its range: every move may then turn it up to 170 deg either way
@@ -98,6 +111,22 @@ class FastHands:
             return Played(False, plan_s=time.monotonic() - t0, why=f"no plan inside the cap ({str(e)[:160]})")
         t1 = time.monotonic()
         self.s.event("fast_plan", uci=mv.uci(), ok=True, plan_s=round(t1 - t0, 3), planned_motion_s=round(plan.duration_s, 2), offsets=len(where))
+        if self.look is not None:
+            try:
+                plan, where = self._look(board, mv, plan, where, aim)
+            except SafetyAbort as e:
+                if "E-STOP" in str(e) or self.s.estop.tripped():
+                    raise Stop(f"e-stop during {mv.uci()}: the arm holds where it stopped")
+                return Played(False, stuck=True, plan_s=t1 - t0, motion_s=time.monotonic() - t1, why=f"on the way to the wrist look: {e}")
+            except FM.FastPlanError as e:
+                self.s.event("fast_plan", uci=mv.uci(), ok=False, why=f"after the wrist look: {str(e)[:2000]}")
+                self.out(f"  no fast plan for {mv.uci()} from the wrist look: {str(e)[:400]}")
+                try:
+                    if not self.at_rest():
+                        self.s.execute(FM.transit(self.tw, board, self.q_now(), self.rest_q, where))
+                except (FM.FastPlanError, SafetyAbort) as e2:
+                    return Played(False, stuck=True, plan_s=t1 - t0, motion_s=time.monotonic() - t1, why=f"{e}; no way back to rest: {e2}")
+                return Played(False, plan_s=t1 - t0, motion_s=time.monotonic() - t1, why=f"no plan from the wrist look ({str(e)[:160]})")
         try:
             self.s.execute(plan)
         except SafetyAbort as e:
@@ -117,6 +146,35 @@ class FastHands:
                           why=why if first else f"{why} (part of the move is done)")
         moved = plan.duration_s if self.s.mode == "dry-run" else time.monotonic() - t1        # a dry run only pretends: count the planned motion
         return Played(True, plan_s=t1 - t0, motion_s=moved)
+
+    def _look(self, board, mv, plan, where, aim):
+        """To the plan's own hover over the first piece it picks (a checked joint move that ends at rest there), one wrist frame, PiecePose,
+        and the move planned again from the hover with that piece where the look put it (wrist_aim.py: the arm's own error cancels).
+        Without a usable look the move is planned from the hover as before. -> (plan, where)."""
+        sq = self._first_pick(board, mv)
+        i_h = next((i for i, k in enumerate(plan.kinds or []) if k == "approach"), None)
+        if i_h is None:
+            return plan, where
+        self.s.execute(FM.transit(self.tw, board, self.q_now(), plan.traj[i_h], where, ignore=[sq]))
+        time.sleep(LOOK_SETTLE_S)
+        img, q = self.s.rig["wrist"].latest(), self.q_now()
+        p = board.piece_at(chess.parse_square(sq))
+        xy0 = np.asarray(where.get(sq, self.tw.L.square_xy(sq)), float)
+        xy, info = self.look.locate(img, q[:5], xy0, p.symbol() if p else None)
+        rec = getattr(self.s, "rec", None)
+        if rec is not None:
+            from .wrist_aim import save_look
+            self._looks = getattr(self, "_looks", 0) + 1
+            save_look(rec.dir / "looks" / f"look_{self._looks:03d}_{mv.uci()}_{sq}.jpg", self.look.annotate(img, self.look.cam_pose(q[:5]), xy0, xy, info))
+        self.s.event("wrist_aim", uci=mv.uci(), square=sq, found=xy is not None, **info)
+        where = dict(where)
+        if xy is not None:
+            where[sq] = (float(xy[0]), float(xy[1]))
+            self.out(f"  wrist aim: the {p.symbol() if p else '?'} on {sq} stands {info['shift_mm']} mm from the plan "
+                     f"(read {info['letter']} {info['conf']}, {info['ms']:.0f} ms)")
+        else:
+            self.out(f"  wrist aim on {sq}: {info.get('why')}; aiming where it was planned")
+        return FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q), where
 
     def recover(self, board, move):
         """The human has taken any piece out of the gripper: open, up, back to rest (the move's own squares not checked)."""
