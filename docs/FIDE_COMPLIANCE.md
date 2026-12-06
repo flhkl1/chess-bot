@@ -1,6 +1,8 @@
 # FIDE compliance of the IK chess robot (issue #81, PR #82)
 
-The robot must obey the FIDE Laws of Chess in how it physically handles pieces and the clock, not only in which moves it plays.
+The robot must obey the FIDE Laws of Chess in how it physically handles pieces, not only in which moves it plays.
+
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock, the sim has no clock, and the arbiter has no clock rules (Articles 6.2.x and 7.5.3 are not applied; the move is made when the piece is released and verified). The Article text quoted below is kept for reference only.
 Source: **FIDE Laws of Chess taking effect from 1 January 2023** (adopted by the FIDE General Assembly 07/08/2022), https://handbook.fide.com/chapter/E012023.
 It is the newest edition listed in the FIDE handbook (checked 2026-11-18). Quotes in the appendix are copied verbatim from that page (including the
 source's own typo "Dispaced pieces" in 7.4).
@@ -13,7 +15,7 @@ the rook first forbids castling that move.)
 
 Numbering notes (the Laws differ from what one might assume): promotion handling is 3.7.3.3-3.7.3.5, 4.4.4 and 4.6 (4.5 is "none of the touched
 pieces can be moved: any legal move"); en passant is 3.7.3.1-3.7.3.2; 7.3 is *colours reversed*, displaced pieces are 7.4 (and 7.6);
-hovering and "same hand" are both 6.2.3; 7.5.4 makes a move with two hands plus a clock press an illegal move; 4.2.2 treats any contact other
+4.2.2 treats any contact other
 than "clearly accidental" as intent (the arbiter is strict: any contact with a piece that is not part of the move is a violation).
 
 ## The arbiter (`ik_chess/arbiter.py`, tests `ik_chess/tests/test_arbiter.py`, `test_referee.py`)
@@ -21,9 +23,9 @@ than "clearly accidental" as intent (the arbiter is strict: any contact with a p
 python -m ik_chess.arbiter demos/x.trace.npz [--log demos/x_log.json]      # exit 1 on any violation
 python -m ik_chess.arbiter --log-only results/ik_chess/eval/x.jsonl         # timeline-only checks
 ```
-Two layers. (A) `check_ply(PlyMeta, events)` is pure logic over the planner's events (`grasp`, `release`, `press`, `adjust`, `announce`, `displaced`, `restore`; each
+Two layers. (A) `check_ply(PlyMeta, events)` is pure logic over the planner's events (`grasp`, `release`, `adjust`, `announce`, `displaced`, `restore`; each
 `dict(type, frame, t, arm, piece, sq, text, attempt)`, stored in `_log.json` and in the trace npz `events`). (B) `audit_trace` replays the trace in MuJoCo frame by frame:
-arm-piece contacts, piece displacement and tilt, clock button depth, gripper TCP versus the clock; it derives grasp/release/press from contacts when a trace has no events,
+arm-piece contacts, piece displacement and tilt, it derives grasp/release from contacts when a trace has no events,
 and audits the retry attempts the planner keeps (`aborted`, `aborted_q`). `ik_chess/referee.py` implements Art. 7.5 for human-vs-robot play.
 
 | Rule id | Article | What is flagged |
@@ -33,17 +35,13 @@ and audits the retry attempts the planner keeps (`aborted`, `aborted_q`). `ik_ch
 | UNTOUCHED_CONTACT | 4.2.2, 4.3 | arm contact (or grasp) with a piece that is not the mover, victim, castling rook or promotion piece, also in aborted retry attempts |
 | DISPLACED / PIECE_TOPPLED | 4.2.2, 7.4 | an uninvolved piece moved more than 0.5 mm during a ply; a piece ends a ply tilted more than 10 deg |
 | TWO_HANDS | 4.1, 7.5.4 | pieces touched by more than one arm, or by the arm whose colour does not have the move |
-| NO_PRESS / MULTI_PRESS / PRESS_BEFORE_RELEASE | 6.2.1, 6.2.4 | no press, several presses, press at or before the last release |
-| PRESS_WRONG_HAND / PRESS_WRONG_BUTTON | 6.2.3, 6.2.1 | pressed by another arm than the one that moved; opponent's button |
-| CLOCK_HOVER | 6.2.3 | TCP within 60 mm above the clock footprint (+15 mm) for 0.5 s or more without a press (violation); resting more than 1.5 s over the clock after a press (warning) |
-| ADJUST_NO_ANNOUNCE / ADJUST_NOT_OWN_TURN / ADJUST_AFTER_PRESS | 4.2.1, 6.2.5 | adjust without a preceding j'adoube, by the other arm, after the clock press |
+| ADJUST_NO_ANNOUNCE / ADJUST_NOT_OWN_TURN | 4.2.1 | adjust without a preceding j'adoube, by the other arm |
 | CAPTURE_ORDER | 3.1.1, 4.7.1 | captured piece removed after the capturing piece was released; captured piece not placed off the board |
 | PROMO_WRONG_PIECE / PIECE_TOPPLED | 3.7.3.3, 7.5.2 | the piece on the promotion square is not the promotion piece of the PGN; it is not upright (an upside-down rook is not a queen) |
 | DISPLACED_UNANNOUNCED | 7.4.1-7.4.2 | a `displaced` event with neither announcement nor restore |
-| ILLEGAL_MOVE_ACT / GESTURE_TOUCH | 7.5.1, 4.2.2 | after an `illegal_move` event and before `correction_accepted` the robot grasps/releases/presses/adjusts, or any arm contacts a piece or the clock; the `gesture_start`..`gesture_end` head shake contacts anything |
+| ILLEGAL_MOVE_ACT / GESTURE_TOUCH | 7.5.1, 4.2.2 | after an `illegal_move` event and before `correction_accepted` the robot grasps/releases/adjusts, or any arm contacts a piece; the `gesture_start`..`gesture_end` head shake contacts anything |
 | TELEPORT | 4.2.2, 7.4 (#88) | a piece moves > 1 mm or turns > 2 deg between consecutive frames with no arm contact in the last 0.5 s (or chain through a touched neighbour); an arm's joints jump > 0.5 rad per frame (real motion <= 0.18); several pieces jumping together = simulator state restore; a piece that was already moving in the 3 frames before (sliding out of the jaws after release, rolling after a knock) or that a touched piece pushed within the window is physics; also each retried move in a log without `state_restores: 0` |
-| CLOCK_TOUCH (`clock_events` in the trace, `clock` in the game log) | 6.2.3 | a button-contact episode of the working clock (`clock.py`) that never registered a press (warning); with the same record: k-th switch by the wrong side = PRESS_WRONG_BUTTON, a second press of the same button for one move = MULTI_PRESS, a move without a switch = NO_PRESS |
-| (paused_7.4) | 7.4.1-7.4.2 | `Player.play_with_retries` ends a move with phase `paused_7.4` when it displaced/toppled a piece it cannot restore itself: the log must carry an `announce` event (else DISPLACED_UNANNOUNCED); no press is expected |
+| (paused_7.4) | 7.4.1-7.4.2 | `Player.play_with_retries` ends a move with phase `paused_7.4` when it displaced/toppled a piece it cannot restore itself: the log must carry an `announce` event (else DISPLACED_UNANNOUNCED) |
 | MOVE_INCOMPLETE | 3.1.1, 3.8.2 | the physical result does not match the move |
 
 Limits of the arbiter: contact detection is exact in MuJoCo (not a camera), the trace is sampled at 12.5 Hz (a sub-80 ms touch can be missed between frames), "clearly
@@ -54,14 +52,11 @@ accidental" cannot be decided so all contact counts, and the real robot needs it
 |---|---|---|---|---|
 | 1 | 3.8.2, 4.4, 4.7.2 castling: king first, rook over the king, rook released last | `Player.play`, `kind == "castle"`: king `_relocate`, then rook `_relocate_low`, no adjust in between (commit 9f090631; before it the code moved the ROOK first = violation) | CASTLE_ORDER, CASTLE_ADJUST | **CODE pass, no trace yet**: short-arm castle probe queued (dibs 899); long arm O-O at AlphaZero ply 17 still fails after the king move (rook approach collides with the 116 mm king); eval logs cannot show the order (10 castle rows, warning) |
 | 2 | 4.1 one hand | exactly one arm acts per ply (`Player.rk`/`self.mo`); the other stays parked | TWO_HANDS | **PASS** AlphaZero 8-ply trace |
-| 3 | 4.2.1 adjust only with announcement, on own move | `maybe_adjust` emits `announce` then `adjust` (j'adoube) before grasping; only the piece just moved, only inside the own ply, before the press | ADJUST_NO_ANNOUNCE / NOT_OWN_TURN / AFTER_PRESS | **CODE pass**; no trace has an adjust with events yet; the 34 adjusts in the old eval logs had no announcement (old code) |
+| 3 | 4.2.1 adjust only with announcement, on own move | `maybe_adjust` emits `announce` then `adjust` (j'adoube) before grasping; only the piece just moved, only inside the own ply, before the move is committed | ADJUST_NO_ANNOUNCE / NOT_OWN_TURN | **CODE pass**; no trace has an adjust with events yet; the 34 adjusts in the old eval logs had no announcement (old code) |
 | 4 | 4.2.2, 4.3 touch only what you move | planner clears neighbours by `MIN_CLEAR` 0.6 mm; the wrist camera only looks | UNTOUCHED_CONTACT, DISPLACED, PIECE_TOPPLED (+ aborted attempts) | **PASS** AlphaZero 8 plies (no contact with any other piece, no piece displaced > 0.5 mm); retries and captures/castles not yet traced |
 | 5 | 4.3.2/4.3.3 capture: opponent piece first, own piece second | `_to_graveyard(victim)` first, then the mover | CAPTURE_ORDER | **CODE pass**; first traced capture pending (castle probe has Nxe5) |
 | 6 | 3.7.3.1/2 en passant | victim removed from ITS square, then the pawn moves (`kind == "en_passant"`) | CAPTURE_ORDER, MOVE_INCOMPLETE | **CODE pass, never traced** |
 | 7 | 3.7.3.3, 4.4.4, 4.6 promotion | pawn to the graveyard, then a piece onto the square. User decision (gap 5): a spare queen per colour off to the side of the board; under-promotion reuses a captured piece of that type from the robot's own tray, otherwise the robot pauses with a `needs_piece` event (under-promotion no longer plays a queen: `Fail`). Never an upside-down rook | PROMO_WRONG_PIECE (type = PGN), PIECE_TOPPLED (upright) | **PARTIAL**: type check exists and is tested on synthetic logs; the IK agent is implementing the side spare queen and tray reuse; no promotion trace yet |
-| 8 | 4.7 move completed by release; press after the final release | `press_clock` only after the last `release`; the press pulls the retreat into the parking move | NO_PRESS, PRESS_BEFORE_RELEASE, MULTI_PRESS | **PASS** AlphaZero trace (8/8) and eval logs (617/617 timelines) |
-| 9 | 6.2.3 same hand | `self.mo` (the mover's arm) presses its own colour's button | PRESS_WRONG_HAND, PRESS_WRONG_BUTTON | **PASS** AlphaZero trace |
-| 10 | 6.2.3 no hovering | arm retreats to `ready` then the parking pose; parking TCP is ~370 mm from the clock | CLOCK_HOVER | **PASS** AlphaZero trace (0 s over the clock outside presses); the parking pose is being changed by the rest-pose agent: re-run |
 | 11 | 7.4, 7.6 displaced pieces | User decision (gap 3): recovery of knocked-over pieces is a separate planned subproject (skeleton by main). For now: detect, log (`displaced` event) and pause | DISPLACED (0.5 mm), PIECE_TOPPLED, DISPLACED_UNANNOUNCED | **GAP (by decision)**: detect/log/pause only; no restore |
 | 12 | 7.5 opponent's illegal move | User decision (gap 4): the robot detects it, shakes its head (pan/wrist oscillation), emits an `illegal_move` event (text for a future TTS) and waits for the correction. `ik_chess/referee.py`: `submit(occupancy)` and `submit_probs(P13)` (the `src/pieces/rules` reader: legal-move log-likelihood and the unexplained-change gap flag, tau 71.7 = 95 % quantile on true train moves); 7.5.1-7.5.5 incl. the second illegal move = loss. Not moving until corrected is the robot's `robot_may_move` gate | ILLEGAL_MOVE_ACT, GESTURE_TOUCH; `test_referee.py` (14 tests) | **PARTIAL**: detection logic and tests pass on scripted moves; the arm gesture and the human-vs-robot loop are the IK agent's; no sim trace with a scripted illegal move yet |
 | 13 | 4.2.2, 7.4 retries must continue from the real post-failure state (#88) | `Player.play_with_retries` (IK agent, #88 fix) no longer restores simulator state: drop, home, settle, look, announce/restore displaced pieces (7.4), pause on toppled ones (`paused_7.4`), retry from the true state | TELEPORT (trace frames, aborted attempts, log rows) | **PASS** `scripts/scripted_failure.py` (grasp then forced failure, 1 retry): TELEPORT 0, 0 violations; az95c and az_full3 logs have `state_restores: 0`. (Before the fix: TELEPORT in 68 moves of 22 eval logs.) |
@@ -70,7 +65,7 @@ accidental" cannot be decided so all contact counts, and the real robot needs it
 1. Castling is only verified in code; a trace with O-O/O-O-O for both colours and both arms is needed (the long arm near its base is the hard case).
 2. Promotion: side spare queen per colour, tray reuse for N/R/B, `needs_piece` pause; upside-down rooks are not allowed.
 3. Art. 7.4 recovery is a separate planned subproject (detect/log/pause only until then); the 7.5 head shake and the human-vs-robot loop need the IK agent's gesture and a scripted-illegal-move sim trace; the real perception threshold (tau) is calibrated on real photos, not on the sim.
-4. The real arm: the arbiter reads the simulator's contacts; the real robot needs vision-based equivalents (touch events, press detection) and the announcement must be spoken/shown (`j'adoube`).
+4. The real arm: the arbiter reads the simulator's contacts; the real robot needs vision-based equivalents (touch events) and the announcement must be spoken/shown (`j'adoube`).
 5. Opera Game and e7-e5 traces do not exist yet; the AlphaZero trace has only 8 plies (no capture, castle, en passant, promotion).
 
 

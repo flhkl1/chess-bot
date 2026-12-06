@@ -1,5 +1,7 @@
 # Simul rail: 8 simultaneous games on FIDE boards (issue #202, PR #203)
 
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
+
 ## Start here (2026-11-23)
 
 **DECISION 2026-11-23, about 21:00 (user: "simul: yes"): lean B-wood, wheels bench-tested first.** The plan is the lean B-wood (own wooden table, 2040 V-slot beams, V-wheels, the arm's own servo bus as the drive). **Phase 1 is the wheel bench test (section 3h: kit about $40-65, 30 minutes, household tools); nothing else is bought until it passes.** If it fails, the same beams take MGN15H rails (+$240). Correction found while writing the test: wheels on top need a hold-down (pre-loaded wheels on the inner faces); the kit is 12 wheels. Layout for renders: `hardware/simul_rail/layout_Bwood_lean.json`.

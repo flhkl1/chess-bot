@@ -118,7 +118,7 @@ def bystanders_undisturbed(tr, ctx):
 @invariant("housing_clearance")
 def housing_clearance_inv(tr, ctx):
     """The wrist camera housing / bracket / hex-nut mount + module never within the clearance gate of a piece (handled ones included: the housing has no business touching the piece in the jaws),
-    the board, the clock or the arm's own links, on explicit mj_geomDistance (trace.housing_clearance): these geoms are contype 0 and invisible to MuJoCo contacts."""
+    the board or the arm's own links, on explicit mj_geomDistance (trace.housing_clearance): these geoms are contype 0 and invisible to MuJoCo contacts."""
     h = np.array(tr.hclear, float)
     if not len(h) or np.isnan(h).all():
         return []

@@ -513,7 +513,7 @@ class Servo:
                 bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
                 return cl_e, bf
             if float(cl_p[0]) < -0.0006:
-                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused")
+                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/tray (planned clearance below -0.6 mm at the first sample): refused")
             cl_e, badf = _bad(sp)
             if badf.any():
                 # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
@@ -531,7 +531,7 @@ class Servo:
                         self.last_spline_fallback = True
                         break
             if badf.any():
-                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
+                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
                                        f" (worst at {float(np.argmax(badf * (cl_p - cl_e))) / len(cl_e):.2f} of the path, {int(badf.sum())} of {len(cl_e)} samples, plan {float(cl_p[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} vs executed {float(cl_e[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} mm)")
         tm = self._torque_model()
         T_nom = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale

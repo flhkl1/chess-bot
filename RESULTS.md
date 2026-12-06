@@ -1,4 +1,6 @@
 # Results log
+
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
 One entry per experiment, newest first. Every number in the proposal must trace back to an entry here.
 
 Template:

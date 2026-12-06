@@ -43,7 +43,6 @@ def test_rigjson_lowers_stack_uniformly():
     assert J1["beam"]["z0"] == pytest.approx(J0["beam"]["z0"] - dz)
     assert J1["beam"]["z1"] - J1["beam"]["z0"] == pytest.approx(J0["beam"]["z1"] - J0["beam"]["z0"])    # the beam keeps its height
     assert J1["carriage"]["plate_z"][1] == pytest.approx(J0["carriage"]["plate_z"][1] - dz)
-    assert J1["clocks"][0]["z0"] == pytest.approx(J0["clocks"][0]["z0"] - dz)
 
 
 @pytest.mark.parametrize("name", ["layout_R_one_row.json", "layout_B_two_rows.json", "layout_Bminus_two_rows_one_rail.json"])
@@ -51,11 +50,9 @@ def test_layout_json_keys_used_by_the_scene(name):
     f = JSONS / name
     _need(f)
     J = json.loads(f.read_text())
-    for k in ("tables", "boards", "carriage_stops", "cross_bars", "beam", "rails", "carriage", "drag_chain", "clocks", "heights_z"):
+    for k in ("tables", "boards", "carriage_stops", "cross_bars", "beam", "rails", "carriage", "drag_chain", "heights_z"):
         assert k in J, k
-    assert len(J["boards"]) == len(J["clocks"]) >= 8
-    for c in J["clocks"]:
-        assert len(c["size_mm"]) == 3 and "robot_button_xy" in c and "z0" in c
+    assert len(J["boards"]) >= 8
     assert all("x" in s and "y" in s for s in J["carriage_stops"])
 
 

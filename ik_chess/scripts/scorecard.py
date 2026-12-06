@@ -136,8 +136,7 @@ class Tap:
         self.expect_hw = False                # run_game sets it when --wrist is team/official: a world without camera geoms must stop the run, never certify moves without the camera
         self.hw_info = dict(Counter((self.m.geom(g).name.rstrip("0123456789_c").split("_")[0] + ":contype" + str(int(self.m.geom_contype[g])) + "/aff" + str(int(self.m.geom_conaffinity[g]))) for g in self.hw))
         self.piece_geoms = {n: np.flatnonzero(self.m.geom_bodyid == w.bid[n]) for n in w.names}
-        self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of
-                             and self.m.body(self.m.geom_bodyid[g]).name not in ("btn_w", "btn_b")]
+        self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of]
         self.piece_of = {int(w.bid[n]): n for n in w.names}
         self.jr = [[self.m.jnt_range[int(self.m.dof_jntid[v])] for v in r["vadr"][:5]] for r in self.rb]
         self.tick = 0
@@ -186,9 +185,7 @@ class Tap:
                         continue                                # the jaws on the piece being moved (never the camera housing / mount, which must not touch the piece)
                     cat = "piece"
                 else:
-                    if m.body(o).name in ("btn_w", "btn_b"):
-                        continue                                # pressing the clock button is the move's last act (the arbiter checks the press); not a collision
-                    cat = "board" if m.body(o).name == "board" else "clock" if m.body(o).name == "clock" else "table" if o == 0 else "other"
+                    cat = "board" if m.body(o).name == "board" else "table" if o == 0 else "other"
                 key = (cat, m.body(a).name, self.piece_of.get(o, m.body(o).name))
                 self.coll[key] = max(self.coll.get(key, 0.0), float(-con.dist))
         if self.tick % 4 == 0:
@@ -213,8 +210,8 @@ class Tap:
                 self.win[k] = None
 
     def _housing(self, k):
-        """Explicit signed distances (m) from this arm's camera/housing geoms to every piece, the board/clock/other static geoms. dist < -collision_mm is a collision (counted with category housing_*);
-        the minimum feeds min_clear (piece / board / clock / other) like any other arm geom. Candidates are pre-filtered by distance of the geom centre (a 0.2 m radius)."""
+        """Explicit signed distances (m) from this arm's camera/housing geoms to every piece, the board/other static geoms. dist < -collision_mm is a collision (counted with category housing_*);
+        the minimum feeds min_clear (piece / board / other) like any other arm geom. Candidates are pre-filtered by distance of the geom centre (a 0.2 m radius)."""
         import mujoco
         m, d = self.m, self.d
         fromto = np.zeros(6)
@@ -234,14 +231,14 @@ class Tap:
             for sg in self.static_geoms:
                 dist = float(mujoco.mj_geomDistance(m, d, int(g), int(sg), 0.03, fromto))
                 nm_ = m.body(m.geom_bodyid[sg]).name
-                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "clock" if nm_ == "clock" else "other"
+                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "other"
                 self.min_cl[cat] = min(self.min_cl[cat], dist)
                 if dist < -GATE["collision_mm"] / 1000.0:
                     key = ("housing_" + cat, m.geom(g).name, nm_)
                     self.coll[key] = max(self.coll.get(key, 0.0), -dist)
 
     def _clearance(self, k):
-        """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface / clock, on the live state."""
+        """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface, on the live state."""
         import mujoco
         mo = self.mos[k]
         cl = mo.cl
@@ -274,10 +271,7 @@ class Tap:
                         continue                                # the held piece resting on the board / tray is not a clearance violation
                     cat = "board"
                 elif o in cl.static_g:
-                    nm_ = pm.body(pm.geom_bodyid[o]).name
-                    if nm_ in ("btn_w", "btn_b"):
-                        continue
-                    cat = "clock" if nm_ == "clock" else "other"
+                    cat = "other"
                 else:
                     continue
                 if dist < self.min_cl[cat]:
@@ -448,10 +442,10 @@ def run_game(a):
             viol["collision"] = len(st["collisions"])
             viol["joint_limit"] = len(st["joint_limit"])
             mc = st["min_clear_mm"]
-            viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"]) + int(mc.get("clock", 99) < GATE["neighbour_mm"])
+            viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"])
             viol["release_dip"] = int(mc.get("board", 99) < GATE["release_dip_mm"])
             viol["release_lift_dip"] = sum(1 for x in st["lift_dips"] if x["dip_mm"] > GATE["release_lift_dip_mm"])
-            near = min(mc.get("piece", 99), mc.get("clock", 99), mc.get("other", 99))
+            near = min(mc.get("piece", 99), mc.get("other", 99))
             clear_bin = next((i for i, b in enumerate(CLEAR_BINS_MM) if near < b), len(CLEAR_BINS_MM))
             viol["guard_trip"] = sum(1 for x in attempts if any(wd in (x or "").lower() for wd in GUARD_WORDS)) + int(outcome == "fail_guard")
             viol["plan_failure"] = int(outcome == "fail_plan") + sum(1 for x in attempts if any((x or "").lower().startswith(p) for p in PLAN_PHASES))
@@ -509,7 +503,7 @@ def summarize(d):
     for x in vcls:
         lines.append(f"- {x}: {sum(1 for r in allr if r.get('violations', {}).get(x, 0))} moves, {sum(r.get('violations', {}).get(x, 0) for r in allr)} events")
     bins = Counter(r.get("clear_bin", nb - 1) for r in allr)
-    lines += ["", "## Per-move minimum neighbour distance (pieces, clock, other; the board surface is the release-dip check)"]
+    lines += ["", "## Per-move minimum neighbour distance (pieces, other; the board surface is the release-dip check)"]
     lo = 0.0
     for i, b in enumerate(CLEAR_BINS_MM):
         lines.append(f"- {lo:g} to {b:g} mm: {bins[i]} moves" + ("   (below the planner's hard floor)" if i == 0 else ""))
