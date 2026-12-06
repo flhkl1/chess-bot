@@ -49,3 +49,39 @@ def test_a_banned_stop_is_not_offered_again():
     x1 = c.stop_for(XY, "P", current_m=0.0)
     c.ban(XY, x1)
     assert c.stop_for(XY, "P", current_m=0.0) > x1
+
+
+# ---- the REAL travel bounds every slide target (rail_stops.Limits through Skills.set_travel) ------------------------------------------------------------------------------------------
+from ik_chess.motion import Fail, Skills  # noqa: E402
+from ik_chess.rail_stops import Limits  # noqa: E402
+
+
+class _Stub:
+    """Just enough of Skills for the travel logic: the layout's own range is wider than the real one (the layout here says +-2 m)."""
+    travel, legal_stop, set_travel, _rail_hop = Skills.travel, Skills.legal_stop, Skills.set_travel, Skills._rail_hop
+    travel_override = None
+
+    def __init__(self):
+        self.rb = {"rail": {"lo": -2.0, "hi": 2.0}}
+
+
+def test_set_travel_intersects_with_the_layouts_range_and_legal_stop_clamps():
+    s = _Stub()
+    s.set_travel(Limits.table(), table_x_at_rail0_mm=1219.2)        # rail 0 = the table's middle
+    lo, hi = s.travel()
+    assert lo == pytest.approx((Limits.table().lo_mm - 1219.2) / 1000) and hi == pytest.approx((Limits.table().hi_mm - 1219.2) / 1000)
+    assert s.legal_stop(-1.9) == lo and s.legal_stop(1.9) == hi and s.legal_stop(0.0) == 0.0
+
+
+def test_a_slide_that_would_pass_the_end_stop_is_never_offered_nor_driven():
+    s = _Stub()
+    s.set_travel(Limits.table(), table_x_at_rail0_mm=1219.2)
+    lo, hi = s.travel()
+    c = RailStopChooser(lambda xy, n, x: x > hi - 0.02 or x < -9, lambda: hi - 0.1, lo, hi)      # the square is only reachable beyond the stop (x > hi - 10 mm is within; x just past hi would be offered by an unbounded search)
+    got = c.stop_for(XY, "P", current_m=0.0)
+    assert lo <= got <= hi
+    c2 = RailStopChooser(lambda xy, n, x: x > hi + 0.001, lambda: hi - 0.1, lo, hi)             # reachable ONLY past the end stop
+    with pytest.raises(NoStop):
+        c2.stop_for(XY, "P", current_m=0.0)
+    with pytest.raises(Fail, match="beyond the legal travel"):
+        s._rail_hop(hi + 0.05)                                                                  # the last guard: even a direct hop is refused

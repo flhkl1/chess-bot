@@ -1610,7 +1610,7 @@ class Skills(Motion):
         if not r:
             return None
         x = float((np.asarray(xy[:2], float) - self.kin.pan0) @ np.asarray(r["axis"], float))
-        return float(np.clip(x, r["lo"], r["hi"]))
+        return self.legal_stop(x)
 
     RAIL_MODE = _os_mod.environ.get("IK_RAIL_MODE", "station")   # "station" (default, user rule 2026-11-25): the carriage parks at the board's centre station and NEVER moves during a move; "follow" (legacy, opt-in): the carriage follows the work
 
@@ -1623,13 +1623,31 @@ class Skills(Motion):
             return None
         r = self.rb["rail"]
         dx = self.station_dx if self.station_dx is not None else float(getattr(self.w.L, "station_dx", 0.0))
-        lo, hi = r["lo"], r["hi"]
+        lo, hi = self.travel()
         if lo <= x + dx <= hi:
             return float(x + dx)
         if lo <= x - dx <= hi:                          # the station is beyond the end stops: park on the board's other side (mirror), never clip silently (board 1 on the 4x8 table, rail_stops.py)
             self.station_mirrored = True
             return float(x - dx)
         return float(np.clip(x + dx, lo, hi))
+
+    travel_override = None          # (lo_m, hi_m) in rail coordinates: the REAL travel (rail_stops.Limits through set_travel), intersected with the layout's own range
+
+    def travel(self):
+        r = self.rb["rail"]
+        lo, hi = r["lo"], r["hi"]
+        if self.travel_override is not None:
+            lo, hi = max(lo, self.travel_override[0]), min(hi, self.travel_override[1])
+        return lo, hi
+
+    def legal_stop(self, x_m):
+        """EVERY carriage target (station, slide, slot, hop) goes through here: never beyond the real end stops."""
+        lo, hi = self.travel()
+        return float(min(max(x_m, lo), hi))
+
+    def set_travel(self, limits, table_x_at_rail0_mm):
+        """Bound the carriage by rail_stops.Limits (platform-centre limits in the table frame, mm); table_x_at_rail0_mm = the table x of rail coordinate 0 (the layout's base position along the rail)."""
+        self.travel_override = ((limits.lo_mm - table_x_at_rail0_mm) / 1000.0, (limits.hi_mm - table_x_at_rail0_mm) / 1000.0)
 
     stop_chooser = None             # a rail_plan.RailStopChooser (enable_slides()): per-square stops with carry slides. None = the fixed station (default)
     slides_carried = 0
@@ -1650,7 +1668,7 @@ class Skills(Motion):
     def enable_slides(self, step_m=0.015, max_slide_m=0.45):
         """Turn on the rail-aware stop choice for this arm (opt-in; the default stays the fixed station)."""
         r = self.rb["rail"]
-        self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, r["lo"], r["hi"], step_m, max_slide_m)
+        self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, *self.travel(), step_m, max_slide_m)
         return self.stop_chooser
 
     station_mirrored = False        # True once rail_station() had to mirror this board's station into the travel
@@ -1805,7 +1823,7 @@ class Skills(Motion):
         r = self.rb["rail"]
         st = self.rail_station()
         x_slot = float(x_world - self.kin.pan0[0])           # rail coordinate: the pan axis is at pan0 + rail_x along the axis (+x)
-        x_slot = float(np.clip(x_slot, r["lo"], r["hi"]))
+        x_slot = self.legal_stop(x_slot)
         log = dict(station_x=st, slot_x=x_slot, slide_mm=round(abs(x_slot - st) * 1000, 1))
         t0 = float(w.d.time)
         off0 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
@@ -1903,6 +1921,9 @@ class Skills(Motion):
         self.log(f"rail: carriage {x0:+.3f} -> {x_got:+.4f} m by the driver (asked {x_t:+.3f}, {ticks['n']} control periods, held={self.held})")
 
     def _rail_hop(self, x_t):
+        lo, hi = self.travel()
+        if not (lo - 1e-6 <= x_t <= hi + 1e-6):
+            raise Fail("rail", f"carriage target {x_t:+.3f} m is beyond the legal travel [{lo:+.3f}, {hi:+.3f}] m (end stops): refused")
         if self.rail_driver is not None:
             return self._rail_hop_driver(x_t)
         srv, w = self.srv, self.w
