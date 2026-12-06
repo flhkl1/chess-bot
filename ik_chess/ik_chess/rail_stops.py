@@ -4,8 +4,9 @@ Travel (docs/SIMUL_TABLE_BUILD.md, option D): two 92 in (2336.8 mm) tubes lie fl
 the truck half-length is 107 mm, so the PLATFORM CENTRE may travel x in [47.7 + 137, 2390.7 - 137] = [184.7, 2253.7] mm in the table frame (a stroke of 2069 mm, the doc's number). The frame's
 centring on the top is an ASSUMPTION to measure at the table (#400): every figure shifts with it.
 
-A board's station is `centre_x + dx` (dx = -170 mm, the user's rule). When that is outside the travel, the policy is: MIRROR it (`centre_x - dx`) if that is legal, else clamp to the nearest limit. The
-choice is returned with a reason; nothing is clipped silently."""
+A board's station is `centre_x + dx` (dx = -170 mm, the user's rule). When that is outside the travel it is CLAMPED to the end stop, and the slide chooser (rail_plan.py) then finds the shortest legal
+slide per square. Mirroring it (dx +170) was tried first and is WRONG: the arm faces +x along the rail, so the mirrored station puts most squares behind it (#345 kinematic scans: board 1, row 2: 19/64 reachable at
+the -7 deg shoulder floor, 23 at -55; row 1 about 25; clamped to the end stop 45-52/64 at -7). Nothing is clipped silently: the Stop says it was clamped and by how much."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,12 +24,13 @@ class Limits:
     hi_mm: float
 
     @classmethod
-    def table(cls, arm_offset_mm=0.0):
-        """Platform-centre limits; `arm_offset_mm` shifts them to the PAN AXIS when the arm base is not over the platform centre (not measured: 0)."""
+    def table(cls, arm_offset_mm=0.0, overhang_mm=0.0):
+        """Limits of the PAN AXIS (= the platform centre when arm_offset_mm is 0, which is NOT measured: the reach agent finds the pan axis about +48 mm ahead of the platform centre, so pass arm_offset_mm=48
+        to see the real effect). `overhang_mm`: the tube runs this far past EACH end of the frame (a full 10 ft tube gives 352 mm; 0 = cut flush to 92 in): the travel grows by it at both ends."""
         tube_lo = (TABLE_LEN_MM - FRAME_LEN_MM) / 2.0 + (FRAME_LEN_MM - TUBE_LEN_MM) / 2.0
         lo = tube_lo + END_STOP_MM + TRUCK_HALF_MM
         hi = tube_lo + TUBE_LEN_MM - END_STOP_MM - TRUCK_HALF_MM
-        return cls(lo + arm_offset_mm, hi + arm_offset_mm)
+        return cls(lo - overhang_mm + arm_offset_mm, hi + overhang_mm + arm_offset_mm)
 
     def legal(self, x_mm, tol_mm=0.0):
         return self.lo_mm - tol_mm <= x_mm <= self.hi_mm + tol_mm
@@ -40,7 +42,6 @@ class Limits:
 @dataclass(frozen=True)
 class Stop:
     x_mm: float
-    mirrored: bool
     clamped: bool
     wanted_mm: float
     reason: str
@@ -49,11 +50,9 @@ class Stop:
 def station_for(centre_x_mm: float, dx_mm: float, limits: Limits) -> Stop:
     want = centre_x_mm + dx_mm
     if limits.legal(want):
-        return Stop(want, False, False, want, "as wanted")
-    mirror = centre_x_mm - dx_mm
-    if limits.legal(mirror):
-        return Stop(mirror, True, False, want, f"station {want:.0f} mm is {limits.lo_mm - want if want < limits.lo_mm else want - limits.hi_mm:.0f} mm beyond travel [{limits.lo_mm:.0f}, {limits.hi_mm:.0f}]: mirrored to the board's other side")
-    return Stop(limits.clamp(want), False, True, want, f"station {want:.0f} mm and its mirror {mirror:.0f} mm are both outside travel [{limits.lo_mm:.0f}, {limits.hi_mm:.0f}]: clamped")
+        return Stop(want, False, want, "as wanted")
+    x = limits.clamp(want)
+    return Stop(x, True, want, f"station {want:.0f} mm is {abs(x - want):.0f} mm beyond travel [{limits.lo_mm:.0f}, {limits.hi_mm:.0f}]: clamped to the end stop; the slide chooser serves what it cannot reach")
 
 
 def legal_stop(x_mm: float, limits: Limits) -> float:

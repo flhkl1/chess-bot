@@ -108,7 +108,7 @@ def main(argv=None):
                         row.update(ok=bool(r.ok) and not bad, play_ok=bool(r.ok), phase=r.phase, why=str(r.why)[:200], err_mm=float(r.err_mm), sim_s=round(float(r.sim_s), 1), occupancy_mismatch=bad)
                 except Exception as e:  # noqa: BLE001
                     row.update(ok=False, phase="exception", why=repr(e)[:240])
-                row.update(station_x_mm=round(sx + 1000 * mo.rail_station(), 1), mirrored=bool(mo.station_mirrored), carriage_true_mm=round(car.table_x_mm, 2),
+                row.update(station_x_mm=round(sx + 1000 * mo.rail_station(), 1), clamped=bool(abs(mo.rail_station() - (mo.rail_target(np.asarray(w.L.center, float)) + float(mo.station_dx if mo.station_dx is not None else getattr(w.L, "station_dx", 0.0)))) > 1e-6), carriage_true_mm=round(car.table_x_mm, 2),
                            carriage_s=round(car.clk.t - t_car0, 1), loop_moves=len(axis.moves), loop_tries=[m.tries for m in axis.moves], loop_converged=all(m.converged for m in axis.moves),
                            slides=[(round(s[2]), ) for s in (mo.stop_chooser.log if mo.stop_chooser else [])], carry_slides=mo.slides_carried, wall_s=round(time.time() - t_wall))
                 rows.append(row)

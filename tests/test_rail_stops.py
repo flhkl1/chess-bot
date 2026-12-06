@@ -19,18 +19,23 @@ def test_board_centres_match_the_charuco_plan():
     assert c[0] == pytest.approx(262.2, abs=0.1) and c[3] == pytest.approx(2176.2, abs=0.1)
 
 
-def test_only_board_1_station_is_outside_travel_and_it_is_mirrored():
+def test_only_board_1_station_is_outside_travel_and_it_is_clamped_not_mirrored():
     stops = [station_for(c, -170.0, L) for c in board_centres()]
-    assert [s.mirrored for s in stops] == [True, False, False, False]
-    assert not any(s.clamped for s in stops)
-    assert stops[0].x_mm == pytest.approx(board_centres()[0] + 170.0)
-    assert "beyond travel" in stops[0].reason
+    assert [s.clamped for s in stops] == [True, False, False, False]
+    assert stops[0].x_mm == pytest.approx(L.lo_mm)                      # at the end stop, NOT at centre + 170 (a mirror puts the squares behind the arm: #345 19/64 vs 45-52/64 reachable at -7)
+    assert "clamped" in stops[0].reason and not hasattr(stops[0], "mirrored")
     assert all(L.legal(s.x_mm) for s in stops)
 
 
+def test_overhang_and_arm_offset_move_the_limits_and_make_board_1_legal():
+    assert Limits.table(overhang_mm=150).lo_mm == pytest.approx(L.lo_mm - 150) and Limits.table(overhang_mm=150).hi_mm == pytest.approx(L.hi_mm + 150)
+    assert Limits.table(arm_offset_mm=48).lo_mm == pytest.approx(L.lo_mm + 48)
+    assert not station_for(board_centres()[0], -170.0, Limits.table(overhang_mm=100)).clamped       # board 1's station is 96 mm short of the flush limit: 100 mm of overhang makes it legal
+
+
 def test_clamp_when_the_mirror_is_illegal_too():
-    s = station_for(1200.0, -2000.0, L)                                # a dx so large that both sides fail
-    assert s.clamped and s.x_mm == L.lo_mm and not s.mirrored
+    s = station_for(1200.0, -2000.0, L)
+    assert s.clamped and s.x_mm == L.lo_mm
 
 
 def test_slide_targets_never_pass_the_end_stops():

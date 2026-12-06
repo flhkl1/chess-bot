@@ -16,4 +16,4 @@ def test_one_board_one_move_runs_end_to_end(tmp_path):
     assert row["phase"] != "exception", row["why"]
     assert row["ok"], row                                     # the move was played and the board matches the chess state
     assert row["loop_converged"] and row["loop_moves"] >= 1   # the carriage went to the station through the closed loop
-    assert row["mirrored"] is True                            # board 0's station (-170 mm) is below the legal travel: mirrored
+    assert row["clamped"] is True                             # board 0 station (-170 mm) is below the legal travel: clamped to the end stop
