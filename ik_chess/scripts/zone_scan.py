@@ -14,12 +14,15 @@ from ik_chess.reach import SEEDS
 from ik_chess.world import SimWorld
 RISER = {"b45": 40.0, "b50": 40.0, "b57": 60.0}
 if os.environ.get("RISER_MM") is not None:
-    RISER = {k: float(os.environ["RISER_MM"]) for k in ("team27", "b35", "b45", "b50", "b57")}        # e.g. 0 = the base flat on the table (Jack's rig)
+    RISER = {k: float(os.environ["RISER_MM"]) for k in ("team27", "b35", "b45", "b50", "b57", "b42_10", "b42_20", "b42_30")}        # e.g. 0 = the base flat on the table (Jack's rig)
 if os.environ.get("LIFT_FLOOR_DEG"):
     import numpy as _np
     from ik_chess import scene as _scene
     _scene.LIFT_PLAN_LIMIT_LONG = float(_np.radians(float(os.environ["LIFT_FLOOR_DEG"])))        # planner shoulder-lift floor (planner frame): -55 = the sim default (fixed spring mount), -7 = Jack's real arm (DEC3.md)
-NEAR ={"team27": 0.230, "b35": 0.195, "b45": 0.150, "b50": 0.130, "b57": 0.100}
+NEAR ={"b42_10": 0.195, "b42_20": 0.195, "b42_30": 0.195, "team27": 0.230, "b35": 0.195, "b45": 0.150, "b50": 0.130, "b57": 0.100}
+for _t in (10, 20, 30):          # 42 mm solid-wood board (#429), thickness unknown: b42_10 / b42_20 / b42_30 (mm); border ASSUMED 20 mm; base on the table unless RISER_MM says otherwise
+    MC.BOARDS[f"b42_{_t}"] = dict(square=0.042, border=0.020, hinge=0.0, thick=_t / 1000.0)
+    RISER.setdefault(f"b42_{_t}", 0.0)
 bn = sys.argv[1]
 x_lo, x_hi, x_st, g_lo, g_hi, g_st, y_lo, y_hi, y_st = [float(v) for v in sys.argv[2:11]]
 b = MC.BOARDS[bn]
