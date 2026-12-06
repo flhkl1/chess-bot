@@ -414,6 +414,7 @@ class Motion:
         self.grip_events = []            # log-only grip check events (ik_chess.grip_check): verdict at each close, loss while carrying, hold stability
         self.hold_log = []
         self.seat_log = []
+        self.guard_log = []              # guarded touch-down (#261): one entry per put-down that ran the guard
         self.nb_min = 0.0006             # m: minimum clearance of a grasp to every piece except the grasped one (re-centring: 2.5 mm)
         self.release_extra = 0.0         # m: extra jaw gap at the release only (castling rook: the narrow approach opening let the rook flange catch the pad and ride up with the retreat)
         self._placed = None
@@ -1511,6 +1512,38 @@ def release_outcome(height, tilt_deg, touches_jaw, limit=0.006):
 
 
 RELEASE_RATE = float(_os_mod.environ.get("IK_RELEASE_RATE", "1.5"))     # rad/s: jaw-opening speed at the release
+GUARDED_PLACE = _os_mod.environ.get("IK_GUARDED_PLACE", "0") == "1"       # #261 (OPT-IN, off): final millimetres of the put-down descent slow and guarded, the descent stops at the first contact seen in the joint tracking error
+GUARD_ZONE = float(_os_mod.environ.get("IK_GUARD_ZONE", "0.010"))         # m: the guarded stretch starts this far above the planned put-down TCP height
+GUARD_BELOW = float(_os_mod.environ.get("IK_GUARD_BELOW", "0.006"))       # m: and may go this far below it (a piece that hangs high in the jaws touches down below the plan)
+GUARD_SPEED = float(_os_mod.environ.get("IK_GUARD_SPEED", "0.004"))       # m/s along the guarded stretch
+GUARD_THR_MM = float(_os_mod.environ.get("IK_GUARD_THR_MM", "0.3"))       # mm of tracking error above the free-descent baseline that means contact (a placeholder: to be tuned from the real recordings)
+
+
+class TrackingErrorDetector:
+    """Contact detector for the guarded touch-down, from what a real arm also reports: the measured TCP height (forward kinematics of the measured joints) against the commanded one. While the arm
+    descends freely the gap measured minus commanded settles to a steady lag; at contact the arm stops and the command keeps going, so the gap rises at the commanded speed. The detector first waits
+    until the gap is steady (it changed by less than `steady_mm` over the last `win` ticks, `need` times in a row: a soft loop takes longer to settle than the stiff default, and a rising gap during
+    that settling is not contact), takes the mean of the last `win` steady gaps as the baseline, and reports contact when the gap exceeds it by `thr_mm` for `need` ticks in a row.
+    update(z_meas_mm, z_cmd_mm) -> True at contact. Replaceable: set GUARD_DETECTOR (a factory returning an object with that method), e.g. a load-based one."""
+    def __init__(self, thr_mm=None, win=5, steady_mm=0.05, need=2):
+        self.thr = GUARD_THR_MM if thr_mm is None else thr_mm
+        self.win, self.steady, self.need = win, steady_mm, need
+        self.e, self.n_steady, self.base, self.n = [], 0, None, 0
+
+    def update(self, z_meas_mm, z_cmd_mm):
+        self.e.append(float(z_meas_mm) - float(z_cmd_mm))
+        if len(self.e) <= self.win:
+            return False
+        if self.base is None:
+            self.n_steady = self.n_steady + 1 if abs(self.e[-1] - self.e[-1 - self.win]) < self.steady else 0
+            if self.n_steady >= self.need:
+                self.base = float(np.mean(self.e[-self.win:]))
+            return False
+        self.n = self.n + 1 if self.e[-1] - self.base > self.thr else 0
+        return self.n >= self.need
+
+
+GUARD_DETECTOR = TrackingErrorDetector
 SEAT = _os_mod.environ.get("IK_SEAT", "0") == "1"                         # lower the held piece onto the board (contact) before the release
 SEAT_SENSE = _os_mod.environ.get("IK_SEAT_SENSE", "oracle")               # "oracle": the simulator's piece height and piece-board contact; "load": only what the real servos report (present load / tracking error of the descending joints)
 SEAT_F_THR = float(_os_mod.environ.get("IK_SEAT_F_THR", "0.02"))          # N.m: load rise over the free-descent baseline that means board contact
@@ -2343,6 +2376,66 @@ class Skills(Motion):
                 best = dict(clear=b[0], yaw=b[1], tilt=b[2], qs=b[3], g_open=g_open, blocked=True)
         return found if found is not None else best
 
+    def _guarded_place(self, full, plan, g_hold, qs_full):
+        """#261, opt-in guarded move (Will and Grossman 1975; Mason 1981): drive the put-down path normally down to GUARD_ZONE above the planned put-down TCP, then lower slowly (GUARD_SPEED) from there
+        to GUARD_BELOW below it, tick by tick, and stop at the first contact the detector reports (GUARD_DETECTOR, tracking error by default). The command is then re-solved at the MEASURED TCP height
+        through IK (same xy and orientation; the servo keeps its holding torque, which a command equal to the present joints would zero), so the jaws open without a push. Returns the retreat column
+        with its lowest points replaced by the pose the arm stands in."""
+        srv, kin = self.srv, self.kin
+        zs = [float(kin.fk(q[:5])[0][2]) for q in full]
+        z_plan = zs[-1]
+        idx = max([i for i, z in enumerate(zs) if z >= z_plan + GUARD_ZONE] or [0])
+        self._go(full[:idx + 1])
+        q_seed = np.asarray(srv.q_cmd, float)[:5]
+        p0 = np.asarray(kin.fk(q_seed)[0], float)
+        tilt_e, yaw_e = kin.tilt_yaw_deg(q_seed)
+        zl = np.arange(p0[2], z_plan - GUARD_BELOW - 1e-9, -0.0005)
+        if len(zl) < 3:
+            self._go(full[idx + 1:])
+            return qs_full
+        pts = [np.array([p0[0], p0[1], z]) for z in zl]
+        qd = self.ik_path(pts, [yaw_e] * len(pts), [tilt_e] * len(pts), q_seed)
+        if qd is None:
+            self.log("guarded place: IK failed for the guarded stretch: unguarded descent")
+            self._go(full[idx + 1:])
+            return qs_full
+        det = GUARD_DETECTOR()
+        step_per_tick = GUARD_SPEED * srv.dt / 0.0005
+        n_ticks = int(np.ceil((len(zl) - 1) / step_per_tick))
+        contact = None
+        for k in range(1, n_ticks + 1):
+            f = min(k * step_per_tick, len(zl) - 1)
+            i0 = int(np.floor(f))
+            i1 = min(i0 + 1, len(zl) - 1)
+            q5 = np.asarray(qd[i0], float) + (np.asarray(qd[i1], float) - np.asarray(qd[i0], float)) * (f - i0)
+            cmd = np.asarray(srv.q_cmd, float).copy()
+            cmd[:5] = q5
+            srv.tick(cmd)
+            z_meas = float(kin.fk(np.asarray(srv.q(), float)[:5])[0][2]) * 1000
+            z_cmd = float(kin.fk(q5)[0][2]) * 1000
+            if det.update(z_meas, z_cmd):
+                contact = dict(tick=k, of=n_ticks, z_meas_mm=round(z_meas, 3), z_cmd_mm=round(z_cmd, 3), below_plan_mm=round((z_plan * 1000 - z_meas), 3))
+                break
+        if contact is None:
+            self.guard_log.append(dict(piece=self.held, contact=None, ticks=n_ticks))
+            self.log(f"guarded place: no contact within {GUARD_BELOW * 1000:.1f} mm below the plan: stopping at the bottom of the stretch")
+            return qs_full
+        z_cur = float(kin.fk(np.asarray(srv.q(), float)[:5])[0][2])
+        p_cmd = np.asarray(kin.fk(np.asarray(srv.q_cmd, float)[:5])[0], float)
+        qn = self.ik_path([np.array([p_cmd[0], p_cmd[1], z_cur])], [yaw_e], [tilt_e], np.asarray(srv.q_cmd, float)[:5])
+        if qn is not None:
+            q_a = np.asarray(srv.q_cmd, float).copy()
+            q_b = q_a.copy()
+            q_b[:5] = qn[0]
+            for j in range(1, 11):
+                srv.tick(q_a + (q_b - q_a) * (j / 10))
+            srv.wait(0.1)
+        contact["recommanded"] = qn is not None
+        self.guard_log.append(dict(piece=self.held, contact=contact, ticks=n_ticks))
+        self.log(f"guarded place: contact at tick {contact['tick']} of {n_ticks}, TCP {contact['below_plan_mm']:+.2f} mm below the planned height; command re-solved at the measured height")
+        keep = [q for q in qs_full if float(kin.fk(np.asarray(q, float)[:5])[0][2]) >= z_cur + 0.0003]
+        return keep + ([np.asarray(qn[0], float)] if qn is not None else [np.asarray(qs_full[-1], float)])
+
     def _seat(self, name, plan, target_xy, qs):
         """The held piece hangs a few mm above the board (it slides up in the foam pads while the jaws close and the arm lifts it; the planned height assumes it did not: queen 3.7 mm,
         king 2-3.4 mm in the 30-ply audit), so the release is a drop that tilts it and shifts it 3-4 mm. Lower the gripper slowly (SEAT_SPEED) until the piece's base touches
@@ -2512,7 +2605,11 @@ class Skills(Motion):
         path = self.travel_either(top_tcp, plan, qs, g_hold, label="carry", held=self.held, rel=self.rel)
         if self.carry_log and self.carry_log[-1].get("label") == "carry":
             self.carry_log[-1]["peak_tcp_mm"] = round(float(max(self.kin.fk(q[:5])[0][2] for q in path) - self.w.L.board_top) * 1000, 1)
-        self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel))
+        col = self.join_column(path, qs, plan["yaw"], plan["tilt"], g_hold, self.held, self.rel)
+        if GUARDED_PLACE:
+            qs_full = self._guarded_place(path + col, plan, g_hold, qs_full)
+        else:
+            self._go(path + col)
         qs = qs_full                         # the retreat climbs the whole column
         self.srv.wait(0.05)
         self._seat(name, plan, target_xy, qs)
