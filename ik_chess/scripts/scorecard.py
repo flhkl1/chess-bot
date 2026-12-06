@@ -406,8 +406,6 @@ def run_game(a):
         w.offset_samples_mm = json.load(open(a.start_offsets))
     pl.reset(board)
     setup_planner(pl, w, a)
-    from ik_chess.clock import ChessClock, TimeControl
-    ChessClock(w, TimeControl(1500.0, 10.0))
     tap = Tap(w, mos)
     if wrist != "none" and not tap.hw:
         raise SystemExit(f"--wrist {wrist}: no camera/housing geoms found in the world (names tried: *wristmount_*, *wristhw_*); refusing to certify moves without the camera")

@@ -174,7 +174,7 @@ def main():
     d = mujoco.MjData(model)
     static, pieces = build_static(model, meta)
     nrob = len(mt["robots"])
-    jadr = [x for rb in mt["robots"] for x in rb["qadr"]] + [int(model.joint("btn_w_j").qposadr[0]), int(model.joint("btn_b_j").qposadr[0])]
+    jadr = [x for rb in mt["robots"] for x in rb["qadr"]] + ([int(model.joint("btn_w_j").qposadr[0]), int(model.joint("btn_b_j").qposadr[0])] if L.has_clock else [])
     vadr = [x for rb in mt["robots"] for x in rb["vadr"]]
     static["robots"] = [dict(prefix=rb["prefix"], gbody=rb["gbody"], site=r(model.site_pos[rb["site"]], 6),
                              sitebody=int(model.site_bodyid[rb["site"]]), wrist_cam=rb["cam"]) for rb in mt["robots"]]

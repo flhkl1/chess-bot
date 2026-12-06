@@ -16,16 +16,14 @@ mm = 0.001
 R_FRAME_SHIFT = 0.3852 - 0.3552       # departure_sweep's world frame is the layout json's frame shifted +30 mm in x (board 0 centre 0.3852 vs 355.2 mm)
 
 
-def neighbour_statics(L2, clock_box):
-    """extra_statics tuples for another board `L2` (a Layout with its centre, yaw and board_thick set), its 32 start pieces and its clock box (cx, cy, hx, hy, height)."""
+def neighbour_statics(L2):
+    """extra_statics tuples for another board `L2` (a Layout with its centre, yaw and board_thick set) and its 32 start pieces (chess clocks removed 2026-12-05: no clock box)."""
     hw = 4 * L2.square + L2.border
     ex = [("box", L2.center[0], L2.center[1], 0.0, hw, hw, L2.board_thick)]
     for s_, pc in chess.Board().piece_map().items():
         t = TYP[pc.piece_type]
         c = np.asarray(L2.square_xy(chess.square_name(s_)), float)
         ex.append(("cyl", c[0], c[1], L2.board_thick, max(PIECE_SETS[L2.piece_set][t]["r"]) * L2.piece_scale / 1000.0, 0.0, L2.piece_height(t)))
-    cx, cy, hx, hy, h = clock_box
-    ex.append(("box", cx, cy, 0.0, hx, hy, h))
     return ex
 
 
@@ -49,6 +47,6 @@ def r_layout(station=0, arm="long", white=True, raise_mm=103.3, rail=False, neig
         for i, st in enumerate(stops):
             if i != station:
                 dxo = (st["x"] - stops[0]["x"]) * mm
-                ex += neighbour_statics(board(dxo), (0.6632 + dxo, 0.3275, 0.030, 0.0775, 0.0833))
+                ex += neighbour_statics(board(dxo))
         L = L.with_(extra_statics=tuple(ex))
     return L

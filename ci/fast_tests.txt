@@ -18,7 +18,6 @@ ik_chess/tests/test_referee.py                  # 1
 ik_chess/tests/test_jadoube_gate.py             # 1
 ik_chess/tests/test_slip_limit.py               # 6
 ik_chess/tests/test_thermal.py                  # 14
-ik_chess/tests/test_clock.py                    # 12
 ik_chess/tests/test_scan_policy.py              # 6
 ik_chess/tests/test_scan_finite.py              # 41
 ik_chess/tests/test_vision_mask.py              # 3
