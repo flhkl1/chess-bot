@@ -208,6 +208,18 @@ class TrackingError(Exception):
     """An arm joint lags its commanded trajectory by more than the limit: the executor froze the arm where it is."""
 
 
+class SimOverflow(Exception):
+    """MuJoCo aborted a step with a FatalError (arena / stack overflow with too many simultaneous contacts, #432). The run cannot continue; the harness reports a failed move (phase "sim_overflow"), never a crash."""
+
+
+def checked_step(m, d):
+    """mujoco.mj_step that turns MuJoCo's FatalError (a stack / arena overflow) into SimOverflow with the contact count that caused it."""
+    try:
+        mujoco.mj_step(m, d)
+    except mujoco.FatalError as e:
+        raise SimOverflow(f"MuJoCo aborted the step ({str(e).splitlines()[0]}; ncon {d.ncon}, nefc {d.nefc}): raise the arena (scene.ARENA_BYTES / IK_MJ_MEMORY) or reduce the contacts") from e
+
+
 class TorqueInfeasible(Exception):
     """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
 
@@ -370,7 +382,7 @@ class Servo:
         for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
             self.d.ctrl[i] = v + f + self.calib_off[k_] + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
         for _ in range(self.sub):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
         self.clock.t += self.dt
         for h in self.hooks:
             h(self)
@@ -515,7 +527,7 @@ class Servo:
                 bf = ((cl_e < cl_p - 0.0007) & (cl_e < 0.005)) | ((cl_e < -0.0006) & (cl_p >= -0.0006))      # worse than the plan, or newly in contact where the plan was not (a plan that starts in contact, e.g. leaving the pressed button, is its own business)
                 return cl_e, bf
             if float(cl_p[0]) < -0.0006:
-                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/clock/tray (planned clearance below -0.6 mm at the first sample): refused")
+                raise TorqueInfeasible(f"the path starts {float(cl_p[0]) * 1000:.1f} mm inside a piece/tray (planned clearance below -0.6 mm at the first sample): refused")
             cl_e, badf = _bad(sp)
             if badf.any():
                 # the smoother cut a corner of a tight path (castling: king and rook side by side): the shape-preserving interpolant follows the waypoints, i.e. the planned clearance
@@ -533,7 +545,7 @@ class Servo:
                         self.last_spline_fallback = True
                         break
             if badf.any():
-                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/clock/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
+                raise TorqueInfeasible(f"executed (smoothed) path is {float(cl_e.min()) * 1000:.1f} mm from a piece/tray where the waypoint path had {float(cl_p[badf].min()) * 1000:.1f} mm: refused"
                                        f" (worst at {float(np.argmax(badf * (cl_p - cl_e))) / len(cl_e):.2f} of the path, {int(badf.sum())} of {len(cl_e)} samples, plan {float(cl_p[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} vs executed {float(cl_e[np.argmax(badf * (cl_p - cl_e))]) * 1000:.1f} mm)")
         tm = self._torque_model()
         T_nom = (0.30 + 1.05 * np.sqrt(max(L, 1e-4))) * t_scale

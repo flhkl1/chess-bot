@@ -60,12 +60,11 @@ def resolve_profiles(path) -> str:
 def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
     """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, tray_sides
     ([-1] = graveyard on robot 0's -X side only), human_keeps_captures (the person keeps the robot's pieces they
-    capture: the robot's tray holds only its own captures), clock_center [x, y],
-    clock_yaw_deg, clock_size [long, short, height], button_dx, button_travel, button_protrude, piece_scale, piece_set,
+    capture: the robot's tray holds only its own captures), piece_scale, piece_set,
     hinge_gap (folding board: extra gap between ranks 4 and 5, metres; board_model.square_mm must then be the true square),
     arm_raise (the arm's base height above the table, metres; every calibration file must be in the frame it defines),
     piece_profiles (path of measure_pieces.py output: plan with the measured set at scale 1 instead of a board-scaled one).
-    The board pose comes from the model; the default tray/clock placement is the planner's `layout_for`."""
+    The board pose comes from the model; the default tray placement is the planner's `layout_for`."""
     check_orientation(bm, robot_color)
     setup = dict(setup or {})
     setup.pop("_warnings", None)
@@ -83,20 +82,19 @@ def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None =
               board_thick=bm.top_surface_z_mm / 1000.0,
               border=(bm.border_mm / 1000.0 if bm.border_mm else base.border),
               piece_scale=float(setup.pop("piece_scale", base.piece_scale)))
-    for k in ("tray_gap", "tray_pitch", "tray_cols", "tray_rows", "button_dx", "button_travel", "button_protrude",
-              "clock_yaw_deg", "piece_set", "hinge_gap", "arm_raise", "human_keeps_captures"):
+    for k in ("tray_gap", "tray_pitch", "tray_cols", "tray_rows",
+              "piece_set", "hinge_gap", "arm_raise", "human_keeps_captures"):
         if k in setup:
             kw[k] = setup[k]
-    for k in ("clock_center", "clock_size", "tray_sides"):
+    for k in ("tray_sides",):
         if k in setup:
             kw[k] = tuple(setup[k])
     if setup.get("wrist_geoms"):           # computed by the twin from the hand-eye (real/wrist_housing.py); hashable tuples
         kw["wrist_geoms"] = tuple(tuple(tuple(x) if isinstance(x, (list, tuple)) else x for x in g) for g in setup["wrist_geoms"])
+    if setup.get("wrist_contacts"):         # the real plate + lens (real/wrist_housing.contact_geoms)
+        kw["wrist_contacts"] = tuple(tuple(tuple(x) if isinstance(x, (list, tuple)) else x for x in g) for g in setup["wrist_contacts"])
     if setup.get("wrist_mass"):             # (kg, (x, y, z) m in the gripper frame), computed by the twin (real/wrist_housing.housing_mass)
         kw["wrist_mass"] = (float(setup["wrist_mass"][0]), tuple(float(v) for v in setup["wrist_mass"][1]))
-    if "clock_center" not in kw:      # the default clock position is relative to the board: follow the measured centre
-        dc = np.array(kw["center"]) - np.array(base.center)
-        kw["clock_center"] = tuple(np.array(base.clock_center) + dc)
     lay = base.with_(**kw)
     sd = setup.get("surface")
     if sd:                       # measured board surface (BoardSurface coefficients; the frame comes from this layout): docs/BOARD_SURFACE.md

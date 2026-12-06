@@ -1,8 +1,8 @@
-"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays and a
-chess clock with two spring-loaded buttons. Built with MjSpec from the vendored so101.xml.
+"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays.
+Built with MjSpec from the vendored so101.xml.
 
 Contact tuning for grasping follows Kripner's vla-chess twin (Apache-2.0): elliptic cone, high impratio,
-foam-like jaw friction. Everything else (board, pieces, trays, clock) is ours."""
+foam-like jaw friction. Everything else (board, pieces, trays) is ours."""
 from __future__ import annotations
 
 import os
@@ -22,6 +22,9 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# MuJoCo's arena + stack. The automatic size overflowed with 398 contacts at jaw mu 0.15 (mj_stackAlloc, nefc 1878; #432, #369); 128 MiB is 2.3x the largest peak measured with the stiff pads
+# (54 MB arena, 501 contacts, dibs 7976/7978). Memory is only touched when used. Same constant and override as #368.
+ARENA_BYTES = 128 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
@@ -277,8 +280,8 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
         wristcam.wrist_hw.add(spec)
     grip = next(b for b in spec.bodies if b.name == "gripper")
     wc = grip.add_camera(name="wrist")
-    wc.pos = list(wristcam.W.mount_pose(wristcam.mount())[:3, 3])
-    Rm = wristcam.W.mount_pose(wristcam.mount())[:3, :3] * np.array([1, -1, -1])
+    wc.pos = list(wristcam.mount_pose()[:3, 3])
+    Rm = wristcam.mount_pose()[:3, :3] * np.array([1, -1, -1])
     qq = np.zeros(4)
     mujoco.mju_mat2Quat(qq, Rm.flatten())
     wc.quat = list(qq)
@@ -286,13 +289,23 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
     # solids that stick out of the gripper (the real wrist camera's housing and bracket), names r<k>_wristmount_<i>: no
     # contacts in the twin's PHYSICS (the box pushed the queen held in the jaws out of place, so every queen move failed
     # verify_target) and no mass; motion.Clearance checks them like gripper geoms (pieces, board, the arm itself)
-    for i, g in enumerate(getattr(layout, "wrist_geoms", ()) or ()):
-        kw = dict(name=f"wristmount_{i}", contype=0, conaffinity=0, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
+    official = wristcam.wrist_hw.enabled()       # IK_WRIST_HW=1 swaps Jack's housing for the official hex-nut mount (comparison runs): never both
+    for i, g in enumerate(() if official else (getattr(layout, "wrist_geoms", ()) or ())):
+        _ph = int(os.environ.get("IK_HOUSING_PHYSICS") == "1")      # demo/diagnosis only: the camera box takes part in contacts (it pushes pieces); default 0 = planner-checked solid with no contacts
+        kw = dict(name=f"wristmount_{i}", contype=_ph, conaffinity=_ph, density=0, rgba=[0.95, 0.95, 0.92, 1], group=1)
         if g[0] == "box":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
         elif g[0] == "capsule":
             grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=list(g[1]), size=[g[2], 0, 0], **kw)
-    wm = getattr(layout, "wrist_mass", ()) or ()
+    # the REAL camera as physics solids (thin plate + lens barrel, inside the envelope above): they take part in contacts, so a camera hit is visible in the truth world even when the planner's belief
+    # was wrong. Added to the gripper body, so MuJoCo's parent/child filter skips the wrist and the moving jaw; names r<k>_wristcam_<i>.
+    for i, g in enumerate(() if official else (getattr(layout, "wrist_contacts", ()) or ())):
+        kw = dict(name=f"wristcam_{i}", contype=1, conaffinity=1, density=0, rgba=[0.12, 0.12, 0.12, 1] if g[0] == "cylinder" else [0.97, 0.97, 0.95, 1], group=1)
+        if g[0] == "box":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_BOX, pos=list(g[1]), quat=list(g[2]), size=list(g[3]), **kw)
+        elif g[0] == "cylinder":
+            grip.add_geom(type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=list(g[1]), quat=list(g[2]), size=[g[3][0], g[3][1], 0], **kw)
+    wm = () if official else (getattr(layout, "wrist_mass", ()) or ())
     if wm:           # the housing solids above carry no mass and the gripper has an explicit <inertial>: the camera + bracket + housing is a geom-less child body (as wrist_hw does for the official mount)
         c = grip.add_body(name="wristmount_mass", pos=[float(v) for v in wm[1]])
         c.mass, c.inertia = float(wm[0]), [1e-5, 1e-5, 1e-5]
@@ -306,6 +319,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
+    _mem = os.environ.get("IK_MJ_MEMORY", "")
+    spec.memory = (-1 if _mem == "auto" else int(float(_mem))) if _mem else ARENA_BYTES      # MuJoCo arena + stack; IK_MJ_MEMORY overrides ("auto" = MuJoCo's own estimate; diagnostic). Does not change the physics
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
@@ -424,30 +439,6 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[hx_, hz_ / 2, 0], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
         else:
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
-    # ---- clock ---------------------------------------------------------------------------------
-    cx, cy = L.clock_center
-    sx, sy, sz = L.clock_size
-    cq = _quat_z(np.deg2rad(L.clock_yaw_deg))
-    spec.add_material(name="m_clock", rgba=[0.08, 0.08, 0.09, 1])
-    spec.add_material(name="m_btn_w", rgba=[0.92, 0.92, 0.9, 1])
-    spec.add_material(name="m_btn_b", rgba=[0.15, 0.15, 0.15, 1])
-    ry = np.deg2rad(L.clock_yaw_deg)
-    Rc = np.array([[np.cos(ry), -np.sin(ry)], [np.sin(ry), np.cos(ry)]])
-    ckb = W.add_body(name="clock", pos=[0, 0, 0])
-    ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
-                 pos=[cx, cy, sz / 2], material="m_clock", priority=1)
-    from . import clock as _clock          # slanted display head behind the clock (two seven-segment readouts) + the `clockcam` camera
-    _clock.add_display(spec, L)
-    bh = L.button_half
-    for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
-        bp = L.button_xy(who == "w") - np.array([cx, cy])
-        body = W.add_body(name=f"btn_{who}", pos=[cx + bp[0], cy + bp[1], sz], quat=cq)
-        body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
-                       range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
-        body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX,
-                      size=[bh, bh, L.button_protrude / 2], pos=[0, 0, L.button_protrude / 2], material=mat, mass=0.01,
-                      priority=1, friction=[1.0, 0.005, 0.0001])
-        spec.add_exclude(name=f"ex_{who}", bodyname1="clock", bodyname2=f"btn_{who}")
     # ---- pieces ---------------------------------------------------------------------------------
     start = {}
     if with_pieces:

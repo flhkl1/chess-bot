@@ -230,3 +230,73 @@ class Percept:
                 per[n] = (float(c[0] + e["dx_mm"] / 1000.0), float(c[1] + e["dy_mm"] / 1000.0), float(e["sigma_mm"]) / 1000.0)
         w.perceived = per
         self.log.append(dict(ply=len(player.events), n=len(per)))
+
+
+# ---- #450 (percep): a perception error SHARED by a group of pieces, driven by the fixed cameras' pose error ------------------------------------------------------------------------------
+def camera_shift_mm(R, t, dR_vec, dt, pts, z):
+    """Where a fixed camera whose pose is wrong by a small rotation `dR_vec` (rad, rotation vector in the WORLD frame about the camera centre) and translation `dt` (m, world) puts points that
+    really lie at xy `pts` (N,2, m) on the plane height z (m): the ray of each pixel is cast with the wrong pose and cut with the plane. R: camera->world (MuJoCo camera, looks along its -z),
+    t: camera position. Returns (N,2) shifts in mm. A pure translation moves every piece the same; a rotation moves it by about angle x range, and varies slowly across the board."""
+    import cv2
+    P = np.c_[np.asarray(pts, float).reshape(-1, 2), np.full(len(pts), z)]
+    dRm = cv2.Rodrigues(np.asarray(dR_vec, float).reshape(3, 1))[0]
+    d_c = (P - t) @ R                                   # true viewing rays in the camera frame (rows)
+    d_w = (d_c @ (dRm @ R).T)                           # the same pixels cast with the wrong pose
+    t_e = np.asarray(t, float) + np.asarray(dt, float)
+    s = (z - t_e[2]) / d_w[:, 2]
+    Pe = t_e + d_w * s[:, None]
+    return (Pe[:, :2] - P[:, :2]) * 1000.0
+
+
+# per-camera pose error presets (1-sigma per axis: rotation deg, translation mm; COMMON = the same error on every camera, the touch calibration of the camera-to-arm transform).
+# Magnitudes follow the #433 error budget (results/marker_registration): fixed 'typical' = run_geometry_mc.CAL (0.15 deg / 1.5 mm per camera, 0.35 deg / 1.5 mm common); marker tiles
+# touch-calibrated at 1.5 mm give a board error of about 1.6 mm median, so a quarter of that pose error; 'observed' reproduces the real shift of Jack's rig (-2.5, +8.7) mm (#439) in size.
+CAM_ERROR = {"tiles": dict(rot=0.04, trans=0.4, crot=0.08, ctrans=0.4), "fixed_good": dict(rot=0.05, trans=0.5, crot=0.2, ctrans=1.0),
+             "fixed_typical": dict(rot=0.15, trans=1.5, crot=0.35, ctrans=1.5), "observed": dict(rot=0.16, trans=1.6, crot=0.32, ctrans=1.6)}
+
+
+class GroupShiftScan(NoiseScan):
+    """NoiseScan whose estimates carry a perception error SHARED by every piece (the real rig's finding, #439/#450): the fixed cameras' pose error is drawn ONCE (a camera that is a little off
+    is off the same way for the whole game) and shifts each piece's believed position by the same vector, plus the usual independent per-piece noise.
+        shift_mm=(dx, dy)  a literal common shift of every piece (e.g. the measured (-2.5, +8.7)); exact.
+        cam='fixed_typical' | 'tiles' | ...  or a dict(rot, trans, crot, ctrans): the shift is `camera_shift_mm` of the world's overhead and diagonal cameras with those pose errors, averaged over the
+                           two cameras (the two-view estimate); it varies slowly across the board (rotation x range) but is nearly common to neighbours.
+        group=None | set of squares: the shift applies to these pieces only (a group); None = every piece.
+    `last_shift_mm` is the (name -> shift) of the latest scan, for tests."""
+
+    def __init__(self, world, seed=0, shift_mm=None, cam=None, group=None, **kw):
+        super().__init__(world, seed=seed, **kw)
+        self.group = None if group is None else set(group)
+        self.shift_mm, self.cam, self.last_shift_mm = shift_mm, cam, {}
+        self.cam_err = None
+        if cam is not None:
+            from .vision import cam_pose
+            p = CAM_ERROR[cam] if isinstance(cam, str) else cam
+            rng = np.random.default_rng([seed, 450])
+            cr, ct = rng.normal(0, np.radians(p["crot"]), 3), rng.normal(0, p["ctrans"] * 1e-3, 3)
+            self.cams = []
+            for name in ("overhead", "diag"):
+                R, t = cam_pose(world, name)
+                self.cams.append((R, t, cr + rng.normal(0, np.radians(p["rot"]), 3), ct + rng.normal(0, p["trans"] * 1e-3, 3)))
+            self.cam_err = p
+
+    def shift_for(self, xy, z):
+        """(2,) mm shift of a piece truly at xy (m) at height z."""
+        if self.shift_mm is not None:
+            return np.asarray(self.shift_mm, float)
+        return np.mean([camera_shift_mm(R, t, dr, dt, [xy], z)[0] for R, t, dr, dt in self.cams], axis=0)
+
+    def scan(self, position=None):
+        est = super().scan(position)
+        self.last_shift_mm = {}
+        for sq, e in est.items():
+            if sq.startswith("_") or (self.group is not None and sq not in self.group):
+                continue
+            p = self.w.pos(e["name"])
+            s = self.shift_for(p[:2], float(p[2]))
+            e["dx_mm"] += float(s[0])
+            e["dy_mm"] += float(s[1])
+            e["magnitude_mm"] = float(np.hypot(e["dx_mm"], e["dy_mm"]))
+            e["off_centre"] = bool(e["magnitude_mm"] > self.off_centre_mm)
+            self.last_shift_mm[e["name"]] = s
+        return est

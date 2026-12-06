@@ -19,7 +19,6 @@ def _play(hashseed, extra=()):
     return json.loads(p.stdout.strip().splitlines()[-1])
 
 
-@pytest.mark.xfail(strict=True, reason="#467: with the corrected yaw_order the press takes heading 150 and the jaw jams on the clock body (e7e5 aborts 'tracking'); main's wrong-sign order hid it")
 def test_same_seed_same_trace_across_interpreters_and_hash_seeds():
     a, b = _play(0), _play(12345)
     assert a["ticks"] > 100 and all(p["ok"] for p in a["plies"]), a

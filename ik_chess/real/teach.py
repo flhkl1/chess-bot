@@ -6,18 +6,11 @@ import numpy as np
 
 def setup_from_teach(points: dict, square=0.0309, border=0.0235, board_center_y=None) -> dict:
     """points: any of
-         clock_white, clock_black : xyz over the White / Black button (m, robot frame)
          tray_r0, tray_r1         : xyz over slots 0 and 1 of the RIGHT (+X) graveyard tray (slot 1 is the next one)
          tray_l0                  : xyz over slot 0 of the LEFT (-X) tray (checked for symmetry only)
-       -> dict for Config.setup: clock_center, clock_yaw_deg, button_dx, tray_gap, tray_pitch (+ `_warnings`).
+       -> dict for Config.setup: tray_gap, tray_pitch (+ `_warnings`).
        The planner derives tray rows from the board's near edge, so only the gap to the board and the pitch are taught."""
     out, warn = {}, []
-    if "clock_white" in points and "clock_black" in points:
-        a, b = np.asarray(points["clock_white"], float)[:2], np.asarray(points["clock_black"], float)[:2]
-        c, d = 0.5 * (a + b), b - a
-        out["clock_center"] = [round(float(c[0]), 4), round(float(c[1]), 4)]
-        out["button_dx"] = round(float(np.linalg.norm(d) / 2), 4)
-        out["clock_yaw_deg"] = round(float(np.degrees(np.arctan2(d[1], d[0]))), 2)    # long axis runs White -> Black button
     if "tray_r0" in points:
         p = np.asarray(points["tray_r0"], float)
         if p[0] < 0:
