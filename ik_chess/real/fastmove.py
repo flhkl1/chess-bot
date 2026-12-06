@@ -32,7 +32,9 @@ OPEN_EXTRAS = (0.014, 0.011, 0.008, 0.006, 0.004)   # m: jaw opening beyond the 
                                                     # them at g1; the slow planner went down to 4 mm on the back rank)
 CLOSE_RATE = 1.2         # rad/s of the jaw command while closing
 OPEN_RATE = 1.5
-SETTLE_S = 0.12          # still at the grasp / the place before the jaw moves
+SETTLE_S = 0.35          # still at the grasp / the place before the jaw moves (0.12 closed while the lift was still settling, 12-05)
+FINESSE_RATE = 0.3       # rad/s of the jaw through the contact: fast to PRE_CONTACT short of the piece, then this slow (Jack, 12-05: "the
+PRE_CONTACT = 0.003      # gripper should close with finesse"); the release starts this slowly too (m: the gap left before the fast part stops)
 HOLD_S = 0.25            # the closed jaw held before the lift (the stall-mode check judges here)
 SQUEEZE = 0.035          # rad: the planned hold, below the twin's pinch
 MIN_CLEAR = 0.001        # m: twin clearance to every piece but the one moved (the slow planner ran at 1 mm)
@@ -372,7 +374,8 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                 if not band.fits(*[q[4] for q in qa]):
                     WHY.append(f"{tag}: roll outside {band}")
                     continue
-                rows, kinds, ck = _pick_rows(q_s, qa, n_hover, len(a_pts), g_open, g_deep, g_hold, name)
+                g_pre = min(g_open, float(tw.mo.g_for_gap(2 * r_up + min(PUSH_MARGIN, 0.5 * oe) + PRE_CONTACT)))
+                rows, kinds, ck = _pick_rows(q_s, qa, n_hover, len(a_pts), g_open, g_deep, g_hold, name, g_pre)
                 worst = _clear(tw, rows, kinds, ign)
                 if worst is not None:
                     w4 = worst[3] or ("?", "?", "?", "?")
@@ -508,7 +511,15 @@ def _by_roll(heads, yaw_board, yaw_from, pan_xy, xy_from, xy_to):
     return sorted(heads, key=lambda h: abs((yaw_board + np.radians(h) - keep + np.pi) % (2 * np.pi) - np.pi))
 
 
-def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name):
+def _close_ramp(g_from, g_pre, g_to):
+    """Jaw commands from g_from to g_to (closing): at CLOSE_RATE down to g_pre (short of the contact), then at FINESSE_RATE."""
+    g_pre = min(max(g_pre, g_to), g_from)
+    fast = np.linspace(g_from, g_pre, max(2, int(np.ceil((g_from - g_pre) / CLOSE_RATE / DT)) + 1))
+    slow = np.linspace(g_pre, g_to, max(2, int(np.ceil((g_pre - g_to) / FINESSE_RATE / DT)) + 1))
+    return list(fast) + list(slow[1:])
+
+
+def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name, g_pre=None):
     """Section A timed, the jaw opening on the way, then settle, close, hold: (ticks (n, 6), kinds, checkpoints)."""
     A, n_move = _section([q_s[:5]] + qa, mark=n_hover)                # the "move" part ends at the hover over the piece
     n_move = max(1, n_move)
@@ -525,8 +536,9 @@ def _pick_rows(q_s, qa, n_hover, n_a, g_open, g_deep, g_hold, name):
     qg = A[-1]
     rows += [np.r_[qg, g_open]] * n_settle
     kinds += ["approach"] * n_settle
-    rows += [np.r_[qg, g] for g in np.linspace(g_open, g_deep, n_close)]
-    kinds += ["approach"] * n_close
+    close = _close_ramp(g_open, g_open if g_pre is None else g_pre, g_deep)
+    rows += [np.r_[qg, g] for g in close]
+    kinds += ["approach"] * len(close)
     rows += [np.r_[qg, g_deep]] * n_hold
     kinds += ["approach"] * n_hold
     ck.append((len(rows) - 1, float(g_hold), f"grasp {name}"))
@@ -546,8 +558,11 @@ def _place_rows(qg, qb, qc, g_deep, g_open):
     qp = B[-1]
     rows += [np.r_[qp, g_deep]] * n_settle
     kinds += ["carry"] * n_settle
-    rows += [np.r_[qp, g] for g in np.linspace(g_deep, g_open, n_open)]
-    kinds += ["carry"] * n_open
+    g_mid = min(g_open, g_deep + 0.1)                             # the first ~6 deg of the release slowly: the piece is let go, not flicked
+    opening = list(np.linspace(g_deep, g_mid, max(2, int(np.ceil((g_mid - g_deep) / FINESSE_RATE / DT)) + 1)))
+    opening += list(np.linspace(g_mid, g_open, max(2, int(np.ceil(max(g_open - g_mid, 1e-3) / OPEN_RATE / DT)) + 1))[1:])
+    rows += [np.r_[qp, g] for g in opening]
+    kinds += ["carry"] * len(opening)
     for q in C[1:]:
         rows.append(np.r_[q, g_open])
         kinds.append("retreat")

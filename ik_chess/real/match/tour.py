@@ -86,7 +86,10 @@ def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None,
     from .. import fastmove as FM
     L = s.twin.L
     if taught is not None and not hands.at_rest():
-        s.execute(FM.escape(s.twin, _pawn_board(taught), hands.q_now(), hands.rest_q, ignore=[taught]))
+        if FM._far(s.twin, hands.q_now()):                 # already up and away (an earlier run went back to rest): just to rest
+            hands.rest(_pawn_board(taught))
+        else:                                              # still at the taught grasp: out of it first, the pawn left where it stands
+            s.execute(FM.escape(s.twin, _pawn_board(taught), hands.q_now(), hands.rest_q, ignore=[taught]))
     read = eyes.read()
     cur, o = lone(read, L)
     if taught is not None and cur != taught:
@@ -101,7 +104,7 @@ def run_tour(s, hands, eyes, out=print, check=False, squares=None, log_dir=None,
         # where to pick it: measuring, the very point the arm was sent to when it put the pawn there (the same error puts the jaw back on
         # it; the camera's measurement would add the error a second time); the first pick, and with the aim on, where the camera sees it
         played = hands.play(b, mv, read if ((first and taught is None) or check) else None)
-        for dx, dy in (FEEL_MM if first and taught is None else ()):     # a hand-placed pawn: the arm's error there is not known
+        for dx, dy in (FEEL_MM if first else ()):        # a hand-placed pawn (even a taught one may have been touched since)
             if not played.missed:
                 break
             out(f"  missed the pawn on {cur}: feeling {dx:+d}, {dy:+d} mm from where the camera sees it")
