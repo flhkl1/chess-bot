@@ -47,6 +47,7 @@ class FastHands:
     def __init__(self, session, rest_q=None, landing=None, out=print, wrist_look=True):
         self.s, self.tw, self.out = session, session.twin, out
         self.look = None                        # wrist_aim.WristAim: the piece re-measured from the hover before every first pick
+        self.cap_s = FM.CAP_S                   # a plan over this (planning + motion) is refused; the self-play game raises it and flags the moves over 10 s
         cam = (getattr(session, "rig", None) or {}).get("wrist")
         if wrist_look and getattr(session, "mode", None) == FULL and cam is not None and getattr(session, "mount", None) is not None:
             K = session.wrist_K if session.wrist_K is not None else getattr(getattr(cam, "undistort", None), "newK", None)
@@ -104,7 +105,7 @@ class FastHands:
         try:
             if not self.at_rest():
                 self.rest(board)
-            plan = FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q)
+            plan = FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q, cap_s=self.cap_s)
         except FM.FastPlanError as e:
             self.s.event("fast_plan", uci=mv.uci(), ok=False, why=str(e)[:2000])
             self.out(f"  no fast plan for {mv.uci()}: {str(e)[:400]}")
@@ -174,7 +175,7 @@ class FastHands:
                      f"(read {info['letter']} {info['conf']}, {info['ms']:.0f} ms)")
         else:
             self.out(f"  wrist aim on {sq}: {info.get('why')}; aiming where it was planned")
-        return FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q), where
+        return FM.plan(self.tw, board, mv, self.q_now(), self.s.cfg, where=where, aim=aim, q_end=self.rest_q, cap_s=self.cap_s), where
 
     def recover(self, board, move):
         """The human has taken any piece out of the gripper: open, up, back to rest (the move's own squares not checked)."""
