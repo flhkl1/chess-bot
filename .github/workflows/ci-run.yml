@@ -1,6 +1,7 @@
-name: run
-# Generic CPU job runner: send any CPU-only simulation / test command to GitHub instead of this machine's dibs queue.
-#   gh workflow run run.yml --ref <any-branch> -f ref=<branch|sha> -f command='python ik_chess/scripts/x.py --out "$OUT_DIR"' [-f shards=4] [-f timeout=120]
+name: ci-run
+# TEST / BUILD runner on GitHub instead of this machine's dibs queue. ALLOWED: test suites, PR verification (a flag on/off as pytest runs), building artifacts and fixtures.
+# NOT ALLOWED (user, 2026-12-05): design or research sweeps, rendering, training, data generation. Enforced loosely: every command line must be a pytest run or a ci/ tool (see the check in `plan`).
+#   gh workflow run ci-run.yml --ref <any-branch> -f ref=<branch|sha> -f command='python ik_chess/scripts/x.py --out "$OUT_DIR"' [-f shards=4] [-f timeout=120]
 #   gh run watch <id>;  gh run download <id> -D ./gh_out      (artifacts: out-shard<i>, each holds that shard's $OUT_DIR plus run.log)
 # `command` may hold SEVERAL lines: each non-empty line not starting with # is its own parallel job (e.g. one pytest -k per matrix cell); `shards` then multiplies every line.
 # Each job's command runs from the repo root (sparse checkout, see ci/README.md) with env: OUT_DIR=out (write logs/json/npz there), SHARD=<0..shards-1>, NSHARDS=<shards>,
@@ -58,6 +59,10 @@ jobs:
           # TEMP smoke commands for the push trigger (no inputs); removed before merge
           smoke = "python ci/check_collect.py --python python\npython -m pytest ik_chess/tests/test_grip_creep.py -k knight --runxfail -q -rf -p no:cacheprovider\npython -m pytest ik_chess/tests/test_board_penetration.py -k knight --runxfail -q -rf -p no:cacheprovider"
           cmds = [l for l in (os.environ["CMDS"] or smoke).splitlines() if l.strip() and not l.lstrip().startswith("#")]
+          import re
+          ok = re.compile(r"^\s*(?:[A-Z_][A-Z0-9_]*=\S*\s+)*(?:cd [\w./-]+ && )?(?:python3? -m pytest|pytest|python3? ci/|python3? tools/ci/)\b")
+          bad = [c for c in cmds if not ok.match(c)]
+          assert not bad, "ci-run.yml runs tests and builds only (pytest selections or ci/ tools); rejected: " + "; ".join(bad)
           jobs = [{"job": i, "shard": s, "cmd": c} for i, c in enumerate(cmds) for s in range(int(n))]
           assert 1 <= len(jobs) <= 256, f"{len(jobs)} jobs (GitHub's matrix limit is 256: split the batch)"
           assert 1 <= int(os.environ["T"]) <= 360, "timeout must be 1..360 minutes"
