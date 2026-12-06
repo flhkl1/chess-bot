@@ -116,6 +116,9 @@ class PieceRecogniser:
     @classmethod
     def from_config(cls, cfg):
         r = dict(getattr(cfg, "recogniser", None) or {})
+        if r.get("kind") == "piecepose":
+            from .piecepose import PiecePoseRecogniser
+            return PiecePoseRecogniser.from_config(cfg)
         url = r.get("remote") or getattr(cfg, "vision_remote", None)      # recogniser.remote wins; vision_remote = every model remote (#431)
         net = RemoteNet(url) if url else LocalNet(r.get("ckpt"), r.get("arch", "dinos-ft-upright"),
                                                                       r.get("device", "cpu"), r.get("threads"))

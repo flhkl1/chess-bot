@@ -88,7 +88,8 @@ class Config:
     wrist_refine: bool = False             # needs the hand-eye calibration
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
-    recogniser: dict = field(default_factory=dict)
+    recogniser: dict = field(default_factory=dict)          # {"kind": "piecepose"} = PiecePose instead (piecepose.py; keys weights, device, imgsz)
+    board_reader: str = "yolo_colour"      # play.py's board reader: "yolo_colour" (occupancy + brightness, 2026-11-21) or "piecepose" (type, colour, pose: piecepose.py)
     use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
     vision_remote: str | None = None       # "http://<laptop>:8765": YOLO and the recogniser run on piece_server.py there (a robot computer that
                                            # cannot run them, the Raspberry Pi on the rail carriage, #431); None = both run on this computer
