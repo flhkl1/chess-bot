@@ -15,10 +15,10 @@ Runner: `ubuntu-latest`, 4 vCPU, 15 GB RAM, no GPU, 20 concurrent jobs for the o
 
 ## ci-run.yml: running tests on GitHub instead of this machine
 
-    gh workflow run ci-run.yml --ref main -f ref=<branch|sha> -f timeout=120 -f max_parallel=12 -f env='IK_REAL_SERVO=0' \
+    gh workflow run ci-run.yml --ref main -f ref=<branch|sha> -f label='<agent: what>' -f timeout=120 -f max_parallel=12 -f env='IK_REAL_SERVO=0' \
         -f command='cd ik_chess && python -m pytest "tests/test_matrix_smoke.py::test_cell_move_keeps_every_invariant[stock-team27-measured-pawn_e4]" -q -rf
     python -m pytest tests/test_x.py -q'
-    gh run list --workflow ci-run.yml --limit 3          # find the run id (or: gh run watch)
+    gh run list --workflow ci-run.yml --json databaseId,displayTitle,status   # your run: displayTitle = "ci-run <label> @ <ref>" (give `-f label=<who/what>`)
     gh run download <run-id> -D out/                     # artifacts out-job<N>-shard<M>/: run.log + everything the command wrote to $OUT_DIR
 
 * `command`: one job per non-empty line (`#` lines ignored). Each line must be a pytest run (`python -m pytest ...`, optionally after `cd dir &&`) or a `python ci/...` / `python tools/ci/...` tool. `shards=N` repeats every line N times with `$SHARD` / `$NSHARDS` set. Any number of jobs (GitHub's limit is 256 per run); at most `max_parallel` run at once (default 12, max 16: the user's decision 2026-12-05, so a batch never takes all 20 slots and PR checks always find room); the rest queue.
