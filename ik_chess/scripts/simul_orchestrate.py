@@ -87,7 +87,7 @@ def main(argv=None):
                     mo.enable_slides()
                 axis = LoopRailAxis(car, loc, origin_mm=sx)
                 mo.rail_driver = axis
-                w.set_rail(0, float(np.clip(axis.refresh(), *mo.travel())))         # the twin starts where the carriage was localised
+                w.set_rail(0, float(np.clip(axis.refresh(), *mo.rail_travel())))         # the twin starts where the carriage was localised
                 pl = Player(w, mo, "oracle")
                 pl.reset(b)
                 try:
