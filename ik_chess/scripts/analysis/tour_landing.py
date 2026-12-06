@@ -1,6 +1,6 @@
 """Landing error of the pawn tour (ik_chess/real/match/tour.py): per square, over all 64 squares, BEFORE the saved aim vs --check (with it).
 usage: python tour_landing.py BEFORE [CHECK] [--csv OUT.csv]
-BEFORE / CHECK: a run directory (events.jsonl, `tour_place` events), an events.jsonl, or the tour.json / tour_check.json the tour wrote (list of {square, landed_on, err_mm:[x,y], plan_s, motion_s}).
+BEFORE / CHECK: calib/landing_long.json (Landing.save's file), a run directory (events.jsonl, `tour_place` events), an events.jsonl, or the tour.json / tour_check.json the tour wrote (list of {square, landed_on, err_mm:[x,y], plan_s, motion_s}).
 err_mm = landed - square centre, in the board frame, x then y. Prints an 8x8 grid (rank 8 on top) of |err| for each run, the x / y bias, median / p90 / max, the squares the pawn landed ON another square, and the per-square change."""
 import csv
 import json
@@ -17,6 +17,8 @@ def load(path):
     txt = p.read_text()
     if p.suffix == ".json":
         recs = json.loads(txt)
+        if isinstance(recs, dict):                          # calib/landing_<arm>.json as Landing.save writes it: {"measured", "how", "median_mm", "err_mm": {square: [x, y] mm}}
+            recs = [dict(square=sq, landed_on=sq, err_mm=v) for sq, v in recs["err_mm"].items()]
     else:
         recs = [e for e in (json.loads(l) for l in txt.splitlines() if l.strip()) if e.get("event") == "tour_place"]
     out = {}
