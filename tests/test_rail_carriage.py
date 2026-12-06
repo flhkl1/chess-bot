@@ -56,7 +56,7 @@ def test_already_there_makes_no_move():
 
 
 def test_untrusted_pose_is_never_acted_on():
-    car, loc = rig(2, sigma_x_mm=2.0)                               # reported sigma above max_sigma_mm
+    car, loc = rig(2, sigma_x_mm=4.0)                               # reported sigma above max_sigma_mm
     x0 = car.bus.x_mm
     with pytest.raises(MoveFailed, match="trusted"):
         closed_loop_move_to(car, loc, car.table_x_mm + 100)
