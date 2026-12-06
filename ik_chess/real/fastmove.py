@@ -318,77 +318,19 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
             near.append((best, hd, tp))
         return False
 
-    def try_cands():
-        """The pick stage (approach path and its clearance) for the grasp poses collected so far, the least wrist turn first. -> the pick, None, or "late" (the planning budget ran out)."""
-        pick = None
-        cands.sort(key=lambda c: abs(((yaw_board + np.radians(c[0]) - yaw0 + np.pi) % (2 * np.pi)) - np.pi))   # the least wrist turn first
-        for hd, tp, oe in cands:
-            g_open = float(tw.mo.g_for_gap(2 * r_up + oe))
-            yaw = yaw_board + np.radians(hd)
-            j = np.array([np.cos(yaw), np.sin(yaw)])
-            g_pt = np.r_[c_src + (r_up + min(PUSH_MARGIN, 0.5 * oe)) * j, top_src + gh]
-            dyaw0 = (yaw - yaw0 + np.pi) % (2 * np.pi) - np.pi
-            if True:
-                if True:
-                    if late():
-                        return "late"
-                    tag = f"pick {hd}/{oe * 1000:.0f}mm/t{tp:+.0f}"
-                    ap = _axis(tw, c_src, tp)
-                    h_src = _up(g_pt, ap, HOVER_Z - gh)
-                    column = _line(h_src, _up(g_pt, ap, COLUMN), 0.02) + _line(_up(g_pt, ap, COLUMN), g_pt, 0.01)
-                    if joint_start:                                     # from the rest pose: joint space to the hover, then down the column
-                        sol = _grasp_ik(tw, g_pt, ap, gh, yaw, tp, (ready, q_s))
-                        qa = None if sol is None else sol[0] + sol[1]
-                        n_hover, a_pts = 1, [h_src, _up(g_pt, ap, COLUMN), g_pt]
-                    else:
-                        a_pts = []
-                        if p0[2] < h_src[2] - 0.005:
-                            a_pts.append(np.r_[p0[:2], h_src[2]])
-                        start = a_pts[-1] if a_pts else p0
-                        step = min(0.04, max(0.01, np.linalg.norm(h_src - start) * 0.35 / max(abs(dyaw0), 1e-3)))    # the jaw turns <= 0.35 rad per waypoint
-                        a_pts += _line(start, h_src, step)
-                        n_hover = len(a_pts)
-                        a_pts += column
-                        f = np.r_[np.arange(1, n_hover + 1) / n_hover, np.ones(len(a_pts) - n_hover)]
-                        qa = _ik_path(tw, a_pts, yaw0 + f * dyaw0, q_s, tilt=tilt0 + f * (tp - tilt0))
-                    if qa is None:
-                        WHY.append(f"{tag}: IK")
-                        continue
-                    if not band.fits(*[q[4] for q in qa]):
-                        WHY.append(f"{tag}: roll outside {band}")
-                        continue
-                    g_pre = min(g_open, float(tw.mo.g_for_gap(2 * r_up + min(PUSH_MARGIN, 0.5 * oe) + PRE_CONTACT)))
-                    rows, kinds, ck = _pick_rows(q_s, qa, n_hover, len(a_pts), g_open, g_deep, g_hold, name, g_pre)
-                    worst = _clear(tw, rows, kinds, ign)
-                    if worst is not None:
-                        w4 = worst[3] or ("?", "?", "?", "?")
-                        WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
-                        continue
-                    pick = (rows, kinds, ck, qa, yaw, tp, ap, g_pt, g_open)
-                    break
-        return pick
-
     heads = _by_room(tw, c_src, name, r_up, yaw_board, _by_roll(HEADS15, yaw_board, yaw0, tw.kin.pan_xy, p0[:2], c_src))
     for tp in _tilts_for(tw, c_src):                  # every heading at the tilt that suits the square first: near the base only the
         for hd in heads:                              # tilts towards it reach at all (b8: -8..-24), and each failed IK costs ~20 ms
             if late():
                 return None
             grasp_ok(hd, tp)
-            if len(cands) >= 6:                       # six grasp poses that clear: try their approach paths; if none survives (42 mm board, 2026-12-06: six poses at the first tilt all
-                pick = try_cands()                    # hit a neighbour on the way down and the search used to end there) go on with the next headings and tilts
-                if pick == "late":
-                    return None
-                if pick is not None:
-                    break
-                cands.clear()
-        if pick is not None:
+            if len(cands) >= 6:
+                break
+        if len(cands) >= 6:
             break
-    if pick is None and cands:
-        pick = try_cands()
-        if pick == "late":
-            return None
-    if pick is None:                 # the back rank: a few degrees decide (f8, 5...Be7: the gripper 0.6 mm into the h8 rook at -45 deg)
-        cands.clear()
+    r_from = float(q_s[4])
+    cands.sort(key=lambda c: abs(((yaw_board + np.radians(c[0]) - yaw0 + np.pi) % (2 * np.pi)) - np.pi))   # the least wrist turn first
+    if not cands:                    # the back rank: a few degrees decide (f8, 5...Be7: the gripper 0.6 mm into the h8 rook at -45 deg)
         for _, hd0, tp0 in sorted(near, reverse=True)[:4]:
             for dh, dt in ((-5, 0), (5, 0), (-10, 0), (10, 0), (0, -4), (0, 4), (-5, -4), (5, -4), (-5, 4), (5, 4)):
                 if late():
@@ -397,9 +339,50 @@ def _plan_job(tw, L, q_start, src, dst, name, band, ignore, joint_start=False):
                     break
             if len(cands) >= 3:
                 break
-        pick = try_cands() if cands else None
-        if pick == "late":
-            return None
+    for hd, tp, oe in cands:
+        g_open = float(tw.mo.g_for_gap(2 * r_up + oe))
+        yaw = yaw_board + np.radians(hd)
+        j = np.array([np.cos(yaw), np.sin(yaw)])
+        g_pt = np.r_[c_src + (r_up + min(PUSH_MARGIN, 0.5 * oe)) * j, top_src + gh]
+        dyaw0 = (yaw - yaw0 + np.pi) % (2 * np.pi) - np.pi
+        if True:
+            if True:
+                if late():
+                    return None
+                tag = f"pick {hd}/{oe * 1000:.0f}mm/t{tp:+.0f}"
+                ap = _axis(tw, c_src, tp)
+                h_src = _up(g_pt, ap, HOVER_Z - gh)
+                column = _line(h_src, _up(g_pt, ap, COLUMN), 0.02) + _line(_up(g_pt, ap, COLUMN), g_pt, 0.01)
+                if joint_start:                                     # from the rest pose: joint space to the hover, then down the column
+                    sol = _grasp_ik(tw, g_pt, ap, gh, yaw, tp, (ready, q_s))
+                    qa = None if sol is None else sol[0] + sol[1]
+                    n_hover, a_pts = 1, [h_src, _up(g_pt, ap, COLUMN), g_pt]
+                else:
+                    a_pts = []
+                    if p0[2] < h_src[2] - 0.005:
+                        a_pts.append(np.r_[p0[:2], h_src[2]])
+                    start = a_pts[-1] if a_pts else p0
+                    step = min(0.04, max(0.01, np.linalg.norm(h_src - start) * 0.35 / max(abs(dyaw0), 1e-3)))    # the jaw turns <= 0.35 rad per waypoint
+                    a_pts += _line(start, h_src, step)
+                    n_hover = len(a_pts)
+                    a_pts += column
+                    f = np.r_[np.arange(1, n_hover + 1) / n_hover, np.ones(len(a_pts) - n_hover)]
+                    qa = _ik_path(tw, a_pts, yaw0 + f * dyaw0, q_s, tilt=tilt0 + f * (tp - tilt0))
+                if qa is None:
+                    WHY.append(f"{tag}: IK")
+                    continue
+                if not band.fits(*[q[4] for q in qa]):
+                    WHY.append(f"{tag}: roll outside {band}")
+                    continue
+                g_pre = min(g_open, float(tw.mo.g_for_gap(2 * r_up + min(PUSH_MARGIN, 0.5 * oe) + PRE_CONTACT)))
+                rows, kinds, ck = _pick_rows(q_s, qa, n_hover, len(a_pts), g_open, g_deep, g_hold, name, g_pre)
+                worst = _clear(tw, rows, kinds, ign)
+                if worst is not None:
+                    w4 = worst[3] or ("?", "?", "?", "?")
+                    WHY.append(f"{tag}: {worst[1] * 1000:.1f} mm ({worst[2]}, {w4[2]} / {w4[3]})")
+                    continue
+                pick = (rows, kinds, ck, qa, yaw, tp, ap, g_pt, g_open)
+                break
     if pick is None:
         return None
     rows_a, kinds_a, ck, qa, yaw_p, tp, ap, g_pt, g_open = pick
