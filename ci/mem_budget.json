@@ -743,6 +743,10 @@
   "mem": "512M",
   "est": "2m"
  },
+ "ik_chess/tests/test_low_carry_carry_choice_fallback.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
  "ik_chess/tests/test_scorecard_relative_gate.py": {
   "mem": "512M",
   "est": "2m"
