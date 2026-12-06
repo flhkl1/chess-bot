@@ -67,7 +67,6 @@ def _camera_hardware_present(w, long_arm):
 
 @pytest.mark.parametrize("cell,move", _params())
 def test_cell_move_keeps_every_invariant(cell, move, monkeypatch):
-    monkeypatch.setenv("IK_REAL_SERVO", "0")        # #478: this gate is the planner-regression detector it was validated as, on the ideal servo; the realistic-servo matrix is test_matrix_realistic_servo.py
     arm, board, pset, near_gap, riser = CELLS[cell]
     long_arm = arm.startswith("ext:")
     if long_arm:

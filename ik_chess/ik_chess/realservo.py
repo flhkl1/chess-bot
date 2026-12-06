@@ -39,9 +39,15 @@ def tracking_params(arm_name: str, cfg: ServoConfig):
     return TrackingParams(grav_rad_per_nm=g, vel_tau_s=_LONG["vel_tau_s"], vel_ema_s=_LONG["vel_ema_s"], play0_rad=_LONG["play0_rad"], play_per_nm=_LONG["play_per_nm"])
 
 
-def enabled() -> bool:
-    """IK_REAL_SERVO: default ON; "0" / "off" / "ideal" restores the old ideal servo (A/B)."""
-    return os.environ.get("IK_REAL_SERVO", "1").strip().lower() not in ("0", "off", "ideal", "false")
+def enabled(arm_name="") -> bool:
+    """IK_REAL_SERVO: "1" forces ON for every arm, "0" / "off" / "ideal" forces the old ideal servo (A/B). Unset = ON for the LONG arm only (fitted on its Dec 3 runs); the stock arm keeps the ideal servo by default
+    (user 12-05: until validated; the Nov 21 stock replay in #478 supports FIT189, so flipping the stock default is a one-line change here)."""
+    v = os.environ.get("IK_REAL_SERVO", "").strip().lower()
+    if v in ("0", "off", "ideal", "false"):
+        return False
+    if v in ("1", "on", "true"):
+        return True
+    return str(arm_name).startswith("ext:")
 
 
 class RealServo:

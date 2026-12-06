@@ -257,7 +257,8 @@ class Servo:
         from . import calib_error, realservo
         self.calib_off = calib_error.joint_offsets()       # #478: IK_CALIB_ERR=<seed> injects a joint calibration residual the planner cannot see (zeros = off)
         from .scene import arm_name as _arm_name
-        self._rs = realservo.RealServo(_arm_name(self.meta.get("arm", "short"))) if (realservo.enabled() and not self.SERVO_FF) else None     # #478: the real servo's standing + dynamic lag between the plan and the actuator (IK_REAL_SERVO=0 restores the ideal servo)
+        _an = _arm_name(self.meta.get("arm", "short"))
+        self._rs = realservo.RealServo(_an) if (realservo.enabled(_an) and not self.SERVO_FF) else None     # #478: the real servo's standing + dynamic lag between the plan and the actuator (IK_REAL_SERVO=0 restores the ideal servo)
         _tl = __import__("os").environ.get("IK_TRACKLOG")           # data for the tracking thresholds: per-tick (joint lag, TCP deviation, planned clearance), saved at exit
         self.track_log = [] if _tl else None
         if _tl:
