@@ -7,8 +7,8 @@ Tile frame: OpenCV ChArUco board frame (origin top-left corner of the 90 x 180 m
 paper). Layout and ids come from tools/simul_charuco/charuco_table.py (docs/SIMUL_CHARUCO.md).
 
 Public interface (railctl calls this):
-    loc = TableLocalizer(tile_map, rig)                 # tile_map: TileMap, rig: {cam_name: Cam}
-    x_mm, y_mm, yaw_rad, cov = loc.platform_pose(frames)     # frames: {cam_name: gray image}; cov 3x3 (x, y, yaw)
+    loc = CharucoTableLocalizer(tile_map, rig)          # implements table_localizer.TableLocalizer (railctl, #481)
+    pose = loc.platform_pose(frames)                    # PlatformPose(x_mm, y_mm, yaw_rad, cov)     # frames: {cam_name: gray image}; cov 3x3 (x, y, yaw)
     T = loc.board_pose("N2")                                  # chess board pose, 4x4 in the table frame
     tm = build_map(shots, nominal=TileMap.nominal(), planar=True)   # mapping step (bundle adjustment)
     scale_check(tm, [(tile_a, corner_a, tile_b, corner_b, tape_mm), ...])  # tape distances vs the map
@@ -36,8 +36,7 @@ MIN_CORNERS = 8          # table corners over all cameras needed for a pose
 R_FLIP = np.diag([1.0, -1.0, -1.0])
 
 
-class LocalizationError(RuntimeError):
-    pass
+from table_localizer import LocalizationError, PlatformPose   # the interface owned by railctl (#481)
 
 
 def rz(a):
@@ -192,13 +191,13 @@ def _init_rig_pose(dets_by_cam, rig, tmap):
     return tmap.tiles[t] @ inv(T_cam_tile) @ inv(cam.T_plat_cam)
 
 
-class TableLocalizer:
+class CharucoTableLocalizer:
     def __init__(self, tile_map: TileMap, rig: dict, sigma_px=0.3, map_sigma_mm=0.5):
         self.map, self.rig, self.sigma_px, self.map_sigma_mm = tile_map, rig, sigma_px, map_sigma_mm
         self.last_detections = {}
 
-    def platform_pose(self, frames, plat_z=0.0, prior=None):
-        """(x_mm, y_mm, yaw_rad, cov3x3). Platform assumed level (z = plat_z, no roll/pitch): 3 free parameters."""
+    def platform_pose(self, frames, plat_z=0.0, prior=None) -> PlatformPose:
+        """PlatformPose(x_mm, y_mm, yaw_rad, cov3x3). Platform assumed level (z = plat_z, no roll/pitch): 3 free parameters."""
         dets = {cn: detect_corners(img, self.rig[cn]) for cn, img in frames.items()}
         self.last_detections = dets
         n = sum(len(v[0]) for d in dets.values() for t, v in d.items() if t in self.map.tiles)
@@ -222,7 +221,7 @@ class TableLocalizer:
         cov = rms ** 2 * np.linalg.pinv(J.T @ J)
         cov = cov + np.diag([self.map_sigma_mm ** 2, self.map_sigma_mm ** 2, (self.map_sigma_mm / 300.0) ** 2])  # map error floor
         self.last_rms_px = rms
-        return float(sol.x[0]), float(sol.x[1]), float(sol.x[2]), cov
+        return PlatformPose(float(sol.x[0]), float(sol.x[1]), float(sol.x[2]), cov)
 
     def board_pose(self, board_id):
         return self.map.boards[board_id].copy()

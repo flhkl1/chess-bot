@@ -1,6 +1,6 @@
 # ChArUco markers on the simul table (DRAFT)
 
-User request 2026-12-05: markers on the table, so the cameras and the robot always know exactly where they are. The rail is semi-accurate on purpose (servo and belt, no carriage encoder), so **vision gives the platform position**. Inputs: `docs/SIMUL_TABLE_BUILD.md`, `docs/SIMUL_RAIL_OPTION_C.md` (both on branch `rail-build-manual`, not yet on main). Code: `tools/simul_charuco/charuco_table.py` (layout, PDFs, figure), `src/robot/table_localizer.py` (localiser and mapping), `src/robot/sim_table_render.py`, `tests/test_table_localizer.py`.
+User request 2026-12-05: markers on the table, so the cameras and the robot always know exactly where they are. The rail is semi-accurate on purpose (servo and belt, no carriage encoder), so **vision gives the platform position**. Inputs: `docs/SIMUL_TABLE_BUILD.md`, `docs/SIMUL_RAIL_OPTION_C.md` (both on branch `rail-build-manual`, not yet on main). Code: `tools/simul_charuco/charuco_table.py` (layout, PDFs, figure), `src/robot/charuco_localizer.py` (localiser and mapping), `src/robot/sim_table_render.py`, `tests/test_charuco_localizer.py`.
 
 **Status: design and simulation only. Nothing is printed, nothing is tested on the real table or with the real cameras.** Numbers marked "sim" come from rendered images with pinhole cameras, no lens distortion, no print error.
 
@@ -59,7 +59,7 @@ The end stops see one panel per row, and **both pairs count** (the platform is r
 3. The adjustment needs no placement accuracy at all: glue the tiles anywhere in their strips, then measure them with the cameras. The result also absorbs the table's own warp and the real print scale.
 4. It uses what the robot already carries (the platform's four cameras plus any handheld camera).
 
-**Procedure** (about 30 minutes, `build_map` in `src/robot/table_localizer.py`):
+**Procedure** (about 30 minutes, `build_map` in `src/robot/charuco_localizer.py`):
 
 1. Calibrate each camera's intrinsics and lens distortion with the 7x5 board of `calib_charuco.py`; calibrate the stereo pairs after mounting (option C). Distortion is applied to the corners before the solve (`Cam.dist`).
 2. Glue all tiles; measure and record the print scale of each sheet (section 2).
@@ -84,15 +84,15 @@ The reasoning: corners are located to about 0.1 to 0.2 px; at 1 to 1.4 px/mm tha
 
 1. The belt gives x only roughly (`Carriage.x_mm`); it is the prior, not the answer.
 2. At the stop: park the arm, wait 2 s, grab a still from each platform camera.
-3. `TableLocalizer(tile_map, rig).platform_pose(frames)` returns `(x_mm, y_mm, yaw_rad, cov)` in the table frame, fitted from every visible tile corner of all cameras at once; it raises `LocalizationError` below 8 corners (hold the rail and re-grab).
+3. `CharucoTableLocalizer(tile_map, rig).platform_pose(frames)` returns railctl's `PlatformPose(x_mm, y_mm, yaw_rad, cov)` (protocol in `table_localizer.py`, #481) in the table frame, fitted from every visible tile corner of all cameras at once; it raises `LocalizationError` below 8 corners (hold the rail and re-grab).
 4. The rail controller closes the loop: `move_to(x_target)` repeats until the vision x is within tolerance (the servo's own count is the fast inner loop).
 5. `board_pose("N2")` returns the chess board's pose in the same frame; the nominal pose is a placeholder, and the **per-game detection of a plopped board** composes the platform pose with the camera's board detection (#429). The arm's base-to-board transform for the planner is `inv(platform_pose) @ board_pose`.
 
 ## 5. Interface for `railctl`
 
 ```
-loc = TableLocalizer(TileMap.load("table_map.json"), default_rig())   # rig: {cam: Cam(K, T_plat_cam, dist)}
-x_mm, y_mm, yaw_rad, cov = loc.platform_pose(frames)    # frames {cam: gray image}, cov 3x3 (x, y, yaw), mm and rad
+loc = CharucoTableLocalizer(TileMap.load("table_map.json"), default_rig())   # rig: {cam: Cam(K, T_plat_cam, dist)}
+pose = loc.platform_pose(frames)    # PlatformPose(x_mm, y_mm, yaw_rad, cov 3x3); frames {cam: gray image}
 T_table_board = loc.board_pose("N2")                      # 4x4
 tm, rep = build_map(shots, TileMap.nominal())             # mapping; scale_check(tm, tape_pairs)
 ```

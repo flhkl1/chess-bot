@@ -8,9 +8,10 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "robot"))
-from table_localizer import (Cam, LocalizationError, Shot, TableLocalizer, TileMap, build_map, ct, default_rig,  # noqa: E402
+from charuco_localizer import (Cam, CharucoTableLocalizer as TableLocalizer, Shot, TileMap, build_map, ct, default_rig,  # noqa: E402
                              detect_corners, inv, look_at, rz, scale_check, se3, tile_T)
-from sim_table_render import render  # noqa: E402
+from sim_table_render import render
+from table_localizer import LocalizationError  # noqa: E402
 
 NOM = TileMap.nominal()
 
@@ -42,7 +43,8 @@ def test_tiles_detect_with_all_corners_in_the_printed_layout():
 def test_platform_pose_exact_map_is_sub_half_mm_at_several_stops():
     rig, loc = default_rig(), TableLocalizer(NOM, default_rig())
     for x, yaw in ((310.0, 0.0), (1219.2, 0.004), (2150.0, -0.004)):
-        px, py, pyaw, cov = loc.platform_pose(frames(NOM, rig, plat(x, ct.RAIL_Y + 1.0, yaw), seed=3))
+        pp = loc.platform_pose(frames(NOM, rig, plat(x, ct.RAIL_Y + 1.0, yaw), seed=3))
+        px, py, pyaw, cov = pp.x_mm, pp.y_mm, pp.yaw_rad, pp.cov
         assert abs(px - x) < 0.5 and abs(py - ct.RAIL_Y - 1.0) < 0.5 and abs(pyaw - yaw) < 1e-3, (x, px, py, pyaw)
         assert cov.shape == (3, 3) and np.all(np.diag(cov) > 0)
 
@@ -51,7 +53,7 @@ def test_blind_or_occluded_cameras():
     rig, loc = default_rig(), TableLocalizer(NOM, default_rig())
     fr = frames(NOM, rig, plat(900.0), seed=4)
     fr["N0"] = np.zeros_like(fr["N0"])                       # one camera dead
-    px, py, _, _ = loc.platform_pose(fr)
+    pp = loc.platform_pose(fr); px, py = pp.x_mm, pp.y_mm
     assert abs(px - 900) < 0.7 and abs(py - ct.RAIL_Y) < 0.7
     blank = {cn: np.full_like(f, 150) for cn, f in fr.items()}
     with pytest.raises(LocalizationError):
@@ -62,7 +64,7 @@ def test_mapping_recovers_a_hand_glued_table_and_beats_the_nominal_map():
     true, rig = perturbed(1), default_rig()
     rng = np.random.default_rng(5)
     shots = []
-    for x in np.linspace(300, 2150, 7):
+    for x in np.linspace(300, 2150, 10):
         T = plat(x, ct.RAIL_Y + rng.normal(0, 1.5), rng.normal(0, 0.007))
         shots.append(Shot(rig, {cn: detect_corners(f, rig[cn]) for cn, f in frames(true, rig, T, seed=int(x)).items()}))
     f = 960 / math.tan(math.radians(45)); K = np.array([[f, 0, 960], [0, f, 540], [0, 0, 1.0]]); ov = {"o": Cam(K, np.eye(4))}
@@ -83,7 +85,7 @@ def test_mapping_recovers_a_hand_glued_table_and_beats_the_nominal_map():
         T = plat(x, ct.RAIL_Y + 1.0, 0.003); fr = frames(true, rig, T, seed=9)
         Tg = Gt @ T
         for loc_, store in ((loc, e_map), (loc0, e_nom)):
-            px, py, _, _ = loc_.platform_pose(fr)
+            pp = loc_.platform_pose(fr); px, py = pp.x_mm, pp.y_mm
             store.append(math.hypot(px - Tg[0, 3], py - Tg[1, 3]))
     assert max(e_map) < 1.5, e_map
     assert np.mean(e_map) < np.mean(e_nom), (e_map, e_nom)    # mapping must help over trusting the glue

@@ -4,7 +4,7 @@ an optional occluder. Not MuJoCo: the MuJoCo scene (ik_chess) does not model the
 import cv2
 import numpy as np
 
-from table_localizer import ct, _board, tile_obj_mm, inv
+from charuco_localizer import ct, _board, tile_obj_mm, inv
 
 PX_PER_MM = 2.0
 _TEX = {}
