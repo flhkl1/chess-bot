@@ -24,7 +24,7 @@ def play_slides(uci, fen=chess.STARTING_FEN):
     xs = []
     radr = mo.rb["rail"]["qadr"]
     mo.srv.hooks.append(lambda srv: xs.append(float(w.d.qpos[radr])))
-    r = pl.play(b, chess.Move.from_uci(uci))
+    r = pl.play(b, chess.Move.from_uci(uci), clock=False)
     return r, w, mo, ch, xs
 
 
