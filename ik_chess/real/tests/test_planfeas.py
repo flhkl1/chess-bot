@@ -23,16 +23,44 @@ def mine():
     return ids[k::n]
 
 
+BOARD_MM = os.environ.get("PF_BOARD_MM", "").strip()          # e.g. 42: the same twin on a nominal board of that square size (PF_NEAR_MM: near playing edge from the pan axis, default 210)
+
+
 def out_file(mode):
     d = Path(os.environ.get("OUT_DIR", "out"))
     d.mkdir(parents=True, exist_ok=True)
-    return d / f"feas_{mode}_{os.environ.get('SHARD', '0')}.jsonl"
+    return d / f"feas_{mode}{BOARD_MM}_{os.environ.get('SHARD', '0')}.jsonl"
+
+
+def scaled_board(path, mm, near_mm):
+    """Jack's measured board model with the playing area scaled about its centre to `mm` squares (same orientation and tilt) and moved along the board's own axis so the middle of the near (rank 8) edge is `near_mm`
+    from the pan axis (the base origin of the robot frame)."""
+    import numpy as np
+    d = json.load(open(path))
+    k = mm / d["square_mm"]
+    c = np.array(d["center_mm"], float)
+    cor = {n: c + (np.array(v, float) - c) * k for n, v in d["corners_mm"].items()}
+    mid = (cor["a8"] + cor["h8"]) / 2
+    want = mid.copy()
+    want[:2] = mid[:2] / np.linalg.norm(mid[:2]) * near_mm
+    delta = want - mid
+    d["corners_mm"] = {n: (v + delta).tolist() for n, v in cor.items()}
+    d["center_mm"] = (c + delta).tolist()
+    if d.get("origin_mm"):
+        d["origin_mm"] = (c + (np.array(d["origin_mm"], float) - c) * k + delta).tolist()
+    d["square_mm"] = float(mm)
+    d["playing_area_mm"] = 8.0 * mm
+    out = Path(os.environ.get("OUT_DIR", "out")) / f"board_model_{mm:g}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(d))
+    return str(out)
 
 
 def session(robot_color=None):
     os.chdir(ROOT)
     from real import cli
-    args = SimpleNamespace(config="calib/ik_real_long.json", board_model=None, robot_color=robot_color, port=None, record=None, slow=False, execute=False, hover=False,
+    bm = scaled_board(ROOT / "calib" / "board_model_long.json", float(BOARD_MM), float(os.environ.get("PF_NEAR_MM", "210"))) if BOARD_MM else None
+    args = SimpleNamespace(config="calib/ik_real_long.json", board_model=bm, robot_color=robot_color, port=None, record=None, slow=False, execute=False, hover=False,
                            allow_nominal_board=False, no_cameras=True, cameras_only=False, no_recogniser=True)
     return cli.build(args)
 
