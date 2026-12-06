@@ -102,12 +102,13 @@ def test_self_play_plans():
             san = board.san(mv)
             s.twin.w.capture_order = list(taken)
             try:
+                tp0 = time.time()
                 p = FM.plan(s.twin, board, mv, q, s.cfg, cap_plan_time=False)
                 q = p.traj[-1]
                 plies.append(dict(ply=ply, san=san, ok=True, motion_s=round(float(p.duration_s), 2)))
             except FM.FastPlanError as fe:
                 q = q_ready.copy()
-                plies.append(dict(ply=ply, san=san, ok=False, why=str(fe)[:400], over_cap="over the" in str(fe)))
+                plies.append(dict(ply=ply, san=san, ok=False, why=str(fe)[:6000], over_cap="over the" in str(fe), plan_s=round(time.time() - tp0, 1)))
             except Exception as ex:                                  # noqa: BLE001  (record, go on)
                 q = q_ready.copy()
                 plies.append(dict(ply=ply, san=san, ok=False, why=f"{type(ex).__name__}: {ex}"[:400], crashed=True))
