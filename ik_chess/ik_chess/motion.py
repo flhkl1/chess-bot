@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
+from .reach import SEEDS
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
 from .hooks import add_weak_hook, weak_check
 from . import carry as _carry
@@ -1623,7 +1624,12 @@ class Skills(Motion):
         r = self.rb["rail"]
         dx = self.station_dx if self.station_dx is not None else float(getattr(self.w.L, "station_dx", 0.0))
         lo, hi = self.rail_travel()
-        return float(np.clip(x + dx, lo, hi))             # beyond the end stop: CLAMPED (a mirrored station puts the squares behind the arm: #345 scans); enable_slides() serves what the clamped stop cannot reach
+        if lo <= x + dx <= hi:
+            return float(x + dx)
+        if lo <= x - dx <= hi:                          # the station is beyond the end stops: park on the board's other side (mirror), never clip silently (board 1 on the 4x8 table, rail_stops.py)
+            self.station_mirrored = True
+            return float(x - dx)
+        return float(np.clip(x + dx, lo, hi))
 
     travel_override = None          # (lo_m, hi_m) in rail coordinates: the REAL travel (rail_stops.Limits through set_travel), intersected with the layout's own range
 
@@ -1665,6 +1671,7 @@ class Skills(Motion):
         self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, *self.rail_travel(), step_m, max_slide_m)
         return self.stop_chooser
 
+    station_mirrored = False        # True once rail_station() had to mirror this board's station into the travel
 
     def station_note(self, xy):
         """Why a square may be out of reach from the fixed station: where it is relative to the arm at the station (distance and bearing from the arm's forward axis) against the pan range."""
@@ -1712,9 +1719,8 @@ class Skills(Motion):
         if self.held is not None:
             raise Fail("rail", f"the carriage is at x = {self.kin.rail_x:+.3f} m but the board's station is x = {x_s:+.3f} m and a piece is in hand: the carriage never moves during a move")
         self.flush()
-        if self.held is not None:
-            self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
-        self._rail_hop(x_t)
+        self._rail_hop(x_s)
+        self.log(f"rail: parked at the board's station x = {x_s:+.3f} m before the move")
 
     def _lift_held(self, x_t):
         """Raise the held piece (gripper closed) until its BASE clears every piece the hop would sweep it over, then the carriage can hop. Only the pieces within reach of the hop segment count (not the
@@ -2162,7 +2168,7 @@ class Skills(Motion):
             plan, self.gh_bump = {k: v for k, v in keep[0].items() if k != "blocked"}, keep[1]      # relaxed second tier
             bump = keep[1]
         if plan is None:
-            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
+            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt" + (" | " + self.station_note(np.asarray(c_xy, float)) if self.rb.get("rail") and self.RAIL_MODE != "follow" else ""))
         blocked0 = bool(plan.get("blocked"))
         if blocked0 and self.refiner is None:
             raise Fail("plan_grasp", f"no collision-free gripper yaw (best clearance {plan['clear']*1000:.1f} mm)")
@@ -2667,7 +2673,7 @@ class Skills(Motion):
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
         if plan is None:
-            raise Fail("plan_place", "IK infeasible for every yaw/tilt")
+            raise Fail("plan_place", "IK infeasible for every yaw/tilt" + (" | " + self.station_note(np.asarray(target_xy, float)) if self.rb.get("rail") and self.RAIL_MODE != "follow" else ""))
         if plan.get("blocked"):
             raise Fail("plan_place", f"no collision-free approach (best {plan['clear']*1000:.1f} mm)")
         g_hold = self.grasp_plan["g_hold"]
