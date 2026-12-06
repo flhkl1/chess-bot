@@ -109,7 +109,8 @@ class Config:
     clock: bool = True
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
-    recogniser: dict = field(default_factory=dict)
+    recogniser: dict = field(default_factory=dict)          # {"kind": "piecepose"} = PiecePose instead (piecepose.py; keys weights, device, imgsz, half, frames, grab, warmup)
+    board_reader: str = "yolo_colour"      # play.py's board reader: "yolo_colour" (occupancy + brightness, 2026-11-21) or "piecepose" (type, colour, pose: piecepose.py)
     use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
     uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
     max_wrist_looks: int = 6
