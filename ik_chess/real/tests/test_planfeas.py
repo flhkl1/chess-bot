@@ -37,6 +37,17 @@ def scaled_board(path, mm, near_mm):
     from the pan axis (the base origin of the robot frame)."""
     import numpy as np
     d = json.load(open(path))
+    if os.environ.get("PF_NOMINAL") == "1":              # centred on the pan axis' forward line, yaw 0: robot = Black, files run along -x, ranks along -y (as default_board_model); height and method from Jack's model
+        z = d["top_surface_z_mm"]
+        c = np.array([0.0, near_mm + 4 * mm, z])
+        f, r = np.array([-1.0, 0, 0]), np.array([0, -1.0, 0])
+        a1 = c - 4 * mm * f - 4 * mm * r
+        d.update(corners_mm={n: v.tolist() for n, v in {"a1": a1, "h1": a1 + 8 * mm * f, "h8": a1 + 8 * mm * (f + r), "a8": a1 + 8 * mm * r}.items()}, center_mm=c.tolist(), origin_mm=a1.tolist(),
+                 files_dir=f.tolist(), ranks_dir=r.tolist(), normal=[0, 0, 1], yaw_deg=180.0, square_mm=float(mm), playing_area_mm=8.0 * mm)
+        out = Path(os.environ.get("OUT_DIR", "out")) / f"board_model_{mm:g}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(d))
+        return str(out)
     k = mm / d["square_mm"]
     c = np.array(d["center_mm"], float)
     cor = {n: c + (np.array(v, float) - c) * k for n, v in d["corners_mm"].items()}
