@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gc
 import sys
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -73,6 +74,10 @@ def build(case: Case):
     mo = Skills(w, 0)
     ref = Refiner(w, 0.0, 0.0, seed=case.seed) if case.mode == "wrist" else None
     pl = Player(w, mo, case.mode, refiner=ref)
+    if os.environ.get("IK_WRIST_LOOK", "") == "oracle" and ref is None:      # #478: ORACLE wrist look at the hover (closed-loop logic test, not perception); belief stays the physics' truth (mode "oracle")
+        from ik_chess.vision import OracleLook
+        for s_ in (pl.skills if hasattr(pl, "skills") else [mo]):
+            s_.refiner = OracleLook(w, seed=case.seed)
     pl.reset(b)
     return w, mo, pl, b
 

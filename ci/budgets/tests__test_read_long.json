@@ -1,0 +1,5 @@
+{
+ "file": "tests/test_read_long.py",
+ "mem": "500M",
+ "est": "1m"
+}

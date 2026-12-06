@@ -74,6 +74,23 @@ class CvCamera:
             raise RuntimeError("camera frame missing or stale")
         return f if (raw or self.undistort is None) else self.undistort(f)
 
+    def burst(self, n, raw=False, max_age=1.0, timeout=2.0):
+        """n frames in capture order, each newer than the one before: the latest one, then the camera's next n - 1 (about
+        (n - 1) / fps seconds)."""
+        out, t_last = [], 0.0
+        t_end = time.time() + timeout
+        while len(out) < n:
+            with self._lock:
+                f, t = self._frame, self._t
+            if f is not None and t > t_last and (out or time.time() - t <= max_age):
+                out.append(f)
+                t_last = t
+            elif time.time() > t_end:
+                raise RuntimeError("camera frame missing or stale" if not out else "camera gives no new frames")
+            else:
+                time.sleep(0.002)
+        return out if (raw or self.undistort is None) else [self.undistort(f) for f in out]
+
     def close(self):
         self._stop = True
         self._th.join(timeout=1)
@@ -89,6 +106,9 @@ class ReplayCamera:
     def latest(self, raw=False, max_age=1.0):
         f = self.frames(self.i) if callable(self.frames) else self.frames[min(self.i, len(self.frames) - 1)]
         return f
+
+    def burst(self, n, raw=False, max_age=1.0):
+        return [self.latest(raw)] * n
 
     def close(self):
         pass
