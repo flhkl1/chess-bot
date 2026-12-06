@@ -1,0 +1,36 @@
+CELL measured pawn stiff mu0.8 heading 30 dir 0
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 30 dir 1
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 90 dir 0
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 90 dir 1
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 150 dir 0
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 150 dir 1
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 210 dir 0
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 210 dir 1
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 270 dir 0
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 270 dir 1
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 330 dir 0
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
+CELL measured pawn stiff mu0.8 heading 330 dir 1
+Traceback (most recent call last):
+FileNotFoundError: [Errno 2] No such file or directory: '/home/andrew/berkeley/cs180/final_project/chess-bot-contact/ik_chess/calib/piece_profiles.json'
