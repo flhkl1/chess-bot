@@ -118,7 +118,7 @@ def bystanders_undisturbed(tr, ctx):
 @invariant("housing_clearance")
 def housing_clearance_inv(tr, ctx):
     """The wrist camera housing / bracket / hex-nut mount + module never within the clearance gate of a piece (handled ones included: the housing has no business touching the piece in the jaws),
-    the board, the clock or the arm's own links, on explicit mj_geomDistance (trace.housing_clearance): these geoms are contype 0 and invisible to MuJoCo contacts."""
+    the board or the arm's own links, on explicit mj_geomDistance (trace.housing_clearance): these geoms are contype 0 and invisible to MuJoCo contacts."""
     h = np.array(tr.hclear, float)
     if not len(h) or np.isnan(h).all():
         return []
@@ -135,12 +135,28 @@ def housing_clearance_inv(tr, ctx):
 @invariant("no_tunnelling")
 def no_tunnelling(tr, ctx):
     """No piece may end up below the local board surface (minus 1 mm) or below the floor plane (minus 0.5 mm), at any sampled tick and at the end of the play: a pawn that went through a roll-up board only showed up as 'target not
-    occupied afterwards'. Fails loudly with the piece name, its square and the penetration."""
-    from .trace import piece_margins
+    occupied afterwards'. Fails loudly with the piece name, its square and the penetration. The depth is the TRUE lowest point of the piece's collision geometry (#261; the axis-aligned
+    bound overstated it for a tilted knight), with the same thresholds; MuJoCo's contact distances are recorded as a cross-check."""
+    from .trace import piece_margins, piece_margins_aabb
     rows = [(m, n, sq, i) for i, m, n, sq in tr.pmargin]
     if ctx.world is not None:
         m, n, sq = piece_margins(ctx.world)[0]
         rows.append((m, n, sq, None))
+    old = [(m, n, sq, i) for i, m, n, sq in getattr(tr, "pmargin_aabb", [])]
+    if ctx.world is not None:
+        m, n, sq = piece_margins_aabb(ctx.world)[0]
+        old.append((m, n, sq, None))
+    if old:
+        ctx.metrics["tunnelling_aabb_worst_mm"] = min(old, key=lambda r: r[0])[0]            # the previous (axis-aligned) measure, for the verdict comparison only
+    con = [(m, n, sq, i) for i, m, n, sq in getattr(tr, "pmargin_contact", [])]
+    if ctx.world is not None:
+        from .trace import piece_margins_contact
+        m, n, sq = piece_margins_contact(ctx.world)[0]
+        con.append((m, n, sq, None))
+    if con:
+        ctx.metrics["tunnelling_contact_worst_mm"] = min(con, key=lambda r: r[0])[0]         # cross-check by MuJoCo's contact distances
+    if rows:
+        ctx.metrics["tunnelling_true_worst_mm"] = min(rows, key=lambda r: r[0])[0]           # the verdict measure (true lowest point)
     bad = [r for r in rows if r[0] < 0.0]
     if not bad:
         return []

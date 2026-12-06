@@ -20,7 +20,7 @@ def plan_phases(plan, tcp_z, descent_m=0.025, lift_ticks=40, place_m=0.025):
     g = traj[:, 5]
     out = ["transit"] * n
     for i, k in enumerate(kinds):
-        out[i] = {"move": "transit", "park": "transit", "approach": "approach", "carry": "carry", "retreat": "retreat", "press": "approach"}.get(k, "transit")
+        out[i] = {"move": "transit", "park": "transit", "approach": "approach", "carry": "carry", "retreat": "retreat"}.get(k, "transit")
     # descent: the lowest stretch of each approach run; place: the lowest stretch of each carry run
     for kind, low, name, tol in (("approach", "approach", "descent", descent_m), ("carry", "carry", "place", place_m)):
         i = 0

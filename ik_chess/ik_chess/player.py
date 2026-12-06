@@ -1,7 +1,7 @@
 """Chess layer: turns a python-chess move into pick/place/press primitives and scores it against ground truth.
 
 Move types: normal, capture (victim to the graveyard first), castling (king then rook), en passant (the captured pawn
-is removed from its own square), promotion (pawn to the graveyard, spare queen onto the square), then the clock.
+is removed from its own square), promotion (pawn to the graveyard, spare queen onto the square).
 Perception modes for where a piece is: "oracle" (ground truth - FLAGGED, upper bound), "nowrist" (square centre from
 the overhead camera), "wrist" (see ik_chess.wrist: eye-in-hand refinement)."""
 from __future__ import annotations
@@ -14,6 +14,7 @@ import chess
 import numpy as np
 
 from .hooks import add_weak_hook
+from .arm import SimOverflow
 from .motion import Fail, Skills
 
 
@@ -38,6 +39,7 @@ class MoveResult:
     place: list = field(default_factory=list)          # per release: error in the jaws before it, error after it, in-jaw tilt (deg), height, open shift
     touches: dict = field(default_factory=dict)
     drag: dict = field(default_factory=dict)
+    place_tries: list = field(default_factory=list)          # #373: the put-down re-plan's attempts (heading, error), empty when none was needed
     tray_tilted: list = field(default_factory=list)
     nontarget_max_disp_mm: float = 0.0
     clear_violations: list = field(default_factory=list)
@@ -81,6 +83,8 @@ class Player:
         w_ = self.w
         add_weak_hook(w_.clock.hooks, self._touch_hook)          # weak: one Player per move/replan must not pile up on the world's clock
         self.scan, self.scan_log = None, []
+        self.percept = None                          # cb-rix3: a boardscan.Percept: what the planner believes about every piece's position (None = the physics' true poses, as before)
+        self.verify_policy = None                    # cb-rix3: a ScanPolicy; when set (with `scan`), each moved piece is camera-verified before the move is committed and re-centred in the same ply (announced) if over its trigger
         self.scan_robot = None                       # issue #128: when set, only this arm checks/adjusts (both colours' pieces), on its own turns
         self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
@@ -107,13 +111,24 @@ class Player:
         """World xy believed for piece `name` standing on square `sq`."""
         if self.mode == "oracle":
             return self.w.pos(name)[:2]
+        per = getattr(self.w, "perceived", None)
+        if per and name in per:                    # cb-rix3: the planner's believed position (scan estimate, or the square centre for the assume-centres planner)
+            return np.array(per[name][:2], float)
         c = self.w.L.square_xy(sq)
         return c        # ("wrist": Motion.pick refines it while hovering)
 
     # ---- primitives --------------------------------------------------------------------------------
     def _to_graveyard(self, name, sq):
         rk = self.rk
+        if self.w.L.graveyard_slots and self.w.tray_next[rk] >= len(self.w.L.graveyard_slots):
+            raise Fail("graveyard", "no free graveyard slot")            # refused BEFORE touching the piece: nothing is in the jaws, the carriage stays at the station
         self.mo.pick(name, self.estimate(name, sq))
+        if self.w.L.graveyard_slots:                # sliding graveyard (user 2026-11-25): carry the piece over the carriage plate, slide to the slot, place it, slide back to the station
+            idx = self.w.tray_next[rk]
+            self.w.tray_next[rk] += 1
+            slot = self.w.L.tray_slot(rk, idx)
+            self.mo.graveyard_leg(name, slot[:2], self.w.L.slot_carriage_x(idx), where=("tray", rk, idx))
+            return
         while True:           # reachability filter: skip graveyard slots the arm cannot reach, then try the rest
             idx = self.w.tray_next[rk]
             try:
@@ -205,11 +220,8 @@ class Player:
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
-    def press_clock(self, white_moved: bool):
-        self.mo.press(self.w.L.button_xy(white_moved), "w" if white_moved else "b")
-
     # ---- one move ------------------------------------------------------------------------------------
-    def play(self, board: chess.Board, mv: chess.Move, clock=True) -> MoveResult:
+    def play(self, board: chess.Board, mv: chess.Move) -> MoveResult:
         w = self.w
         kind = move_kind(board, mv)
         f, t = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
@@ -238,91 +250,98 @@ class Player:
         if self.scan is not None and self.attempt == 0 and not ctx.get("scanned"):
             ctx["scanned"] = True
             self.start_of_turn_check(board)
+        if self.percept is not None and self.attempt == 0:
+            self.percept.refresh(self)                   # the planner's view of the board for this ply (after any announced j'adoube above)
         mover = ctx.get("mover") or self.sq2name.get(f)
         ctx["mover"] = mover
         involved = {mover} | set(getattr(self, "recentred", ()))      # a j'adoube'd piece is not a knock victim of the move check (the tilt / centring invariants still apply to it)
         phase = "start"
         try:
-            if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
-                raise Fail("verify_source", f"source square {f} not occupied")
-            if kind in ("capture", "promo_capture"):
-                victim = ctx.get("victim") or self.sq2name[t]
-                ctx["victim"] = victim
-                involved.add(victim)
-                phase = "remove_victim"
-                if self._sq_of(victim) is not None:          # not yet removed (a retry may find it already in the tray)
-                    self._to_graveyard(victim, self._sq_of(victim))
-                self.sq2name.pop(t, None)
-            elif kind == "en_passant":
-                vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
-                victim = ctx.get("victim") or self.sq2name[vsq]
-                ctx["victim"] = victim
-                involved.add(victim)
-                phase = "remove_victim"
-                if self._sq_of(victim) is not None:
-                    self._to_graveyard(victim, self._sq_of(victim))
-                self.sq2name.pop(vsq, None)
-            if kind == "castle":
-                # FIDE Art. 3.8.2 / 4.4(b): the KING moves first (two squares towards the rook, over the empty crossing square), THEN the rook
-                # is transferred to the square the king crossed (over the king). Never rook first.
-                rf, rt = self._rook_squares(board, mv)
-                sc_ = self.w.L.tallest / 0.063          # relative to the tallest real piece (the reference king the constants were tuned on)
-                phase = "king"
-                if self._sq_of(mover) != t:
-                    self._relocate(mover, self._sq_of(mover) or f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's
-                rook = ctx.get("rook") or self.sq2name.get(rf)
-                ctx["rook"] = rook
-                involved.add(rook)
-                phase = "rook"
-                if self._sq_of(rook) != rt:
-                    self._relocate_low(rook, self._sq_of(rook) or rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
-                self.sq2name[rt] = rook
-                # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
-                # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
-                # rook first, king LAST: the logs show the king (centred to 1.6-1.9 mm by its own re-centring) being pushed 10 mm off again by the rook's
-                # look/grasp next to it, so whatever is handled last must be the piece that is hardest to leave alone. No second pass (it moves the neighbour again).
-                self.maybe_adjust(rook, rt, thresh=CASTLE_ADJUST)
-                self.maybe_adjust(mover, t, thresh=CASTLE_ADJUST)
-            elif mv.promotion:
-                phase = "promote_pawn"
-                self._to_graveyard(mover, f)
-                if mv.promotion != chess.QUEEN:             # only spare QUEENS exist in the scene: never play an under-promotion as a queen (Art. 3.7.3.3)
-                    raise Fail("promotion", f"no spare piece for under-promotion to {chess.piece_name(mv.promotion)}")
-                spare = f"{'w' if white else 'b'}_Q_1"
-                involved.add(spare)
-                phase = "promote_queen"
-                slot = self.w.L.tray_slot(*self.w.L.spare_slot(white))
-                self.mo.pick(spare, self.estimate(spare, None) if self.mode == "oracle" else slot[:2])
-                self.mo.place(self.w.L.square_xy(t), where=("sq", t))
-                self.maybe_adjust(spare, t)
-                self.sq2name[t] = spare
+            if ctx.get("committed"):          # a retry after the commit point: only the go_home leg runs again (never pick/place: that would be a second move)
+                phase = "go_home"
+                self.mo.go_home()
+                res.ok = True
             else:
-                phase = "move"
-                if self._sq_of(mover) != t:
-                    self._relocate(mover, self._sq_of(mover) or f, t)
-            self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping follows what is really on the board (oracle: flagged in REPORT)
-            if kind == "castle":
-                self.sq2name[t] = mover
-            # verify BEFORE the clock press (FIDE 6.2: the clock is pressed once, only after the move is complete; a failed move must never have pressed):
-            # let the deferred retreat run, then check the target squares, knocks and the physical invariants
-            self.mo.flush()
-            pre = self._pre_press_check(board, mv, kind, t, before, involved)
-            if pre:
-                raise Fail(*pre)
-            if self.scan is not None:
-                moved = [(mover, t)]
+                if mover is None or (f not in w.truth_squares() and self._sq_of(mover) is None):
+                    raise Fail("verify_source", f"source square {f} not occupied")
+                if kind in ("capture", "promo_capture"):
+                    victim = ctx.get("victim") or self.sq2name[t]
+                    ctx["victim"] = victim
+                    involved.add(victim)
+                    phase = "remove_victim"
+                    if self._sq_of(victim) is not None:          # not yet removed (a retry may find it already in the tray)
+                        self._to_graveyard(victim, self._sq_of(victim))
+                    self.sq2name.pop(t, None)
+                elif kind == "en_passant":
+                    vsq = chess.square_name(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
+                    victim = ctx.get("victim") or self.sq2name[vsq]
+                    ctx["victim"] = victim
+                    involved.add(victim)
+                    phase = "remove_victim"
+                    if self._sq_of(victim) is not None:
+                        self._to_graveyard(victim, self._sq_of(victim))
+                    self.sq2name.pop(vsq, None)
                 if kind == "castle":
-                    moved.append((ctx.get("rook"), self._rook_squares(board, mv)[1]))
-                self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping after the move (oracle flagged)
-                self.post_place_check(board, mv, moved)
-            if clock:
-                phase = "clock"
-                self.press_clock(white)
-                ctx["pressed"] = True
-            self.mo.go_home()
-            res.ok = True
+                    # FIDE Art. 3.8.2 / 4.4(b): the KING moves first (two squares towards the rook, over the empty crossing square), THEN the rook
+                    # is transferred to the square the king crossed (over the king). Never rook first.
+                    rf, rt = self._rook_squares(board, mv)
+                    sc_ = self.w.L.tallest / 0.063          # relative to the tallest real piece (the reference king the constants were tuned on)
+                    phase = "king"
+                    if self._sq_of(mover) != t:
+                        self._relocate(mover, self._sq_of(mover) or f, t, adjust=False)         # Art. 4.7.2: no adjusting between the king's release and the rook's
+                    rook = ctx.get("rook") or self.sq2name.get(rf)
+                    ctx["rook"] = rook
+                    involved.add(rook)
+                    phase = "rook"
+                    if self._sq_of(rook) != rt:
+                        self._relocate_low(rook, self._sq_of(rook) or rf, rt, sc_, adjust=False)       # grip the rook LOW: its bottom only has to clear the king, which is all the arm can reach near its base
+                    self.sq2name[rt] = rook
+                    # castling finished (king released, rook released): j'adoube both pieces on our own move (FIDE 4.2, announced + logged) whenever either
+                    # is more than 3 mm off-centre; the errors from the carry (about 5 mm slip in the jaws) and the release must not survive to a later ply
+                    # rook first, king LAST: the logs show the king (centred to 1.6-1.9 mm by its own re-centring) being pushed 10 mm off again by the rook's
+                    # look/grasp next to it, so whatever is handled last must be the piece that is hardest to leave alone. No second pass (it moves the neighbour again).
+                    self.maybe_adjust(rook, rt, thresh=CASTLE_ADJUST)
+                    self.maybe_adjust(mover, t, thresh=CASTLE_ADJUST)
+                elif mv.promotion:
+                    phase = "promote_pawn"
+                    self._to_graveyard(mover, f)
+                    if mv.promotion != chess.QUEEN:             # only spare QUEENS exist in the scene: never play an under-promotion as a queen (Art. 3.7.3.3)
+                        raise Fail("promotion", f"no spare piece for under-promotion to {chess.piece_name(mv.promotion)}")
+                    spare = f"{'w' if white else 'b'}_Q_1"
+                    involved.add(spare)
+                    phase = "promote_queen"
+                    slot = self.w.L.tray_slot(*self.w.L.spare_slot(white))
+                    self.mo.pick(spare, self.estimate(spare, None) if self.mode == "oracle" else slot[:2])
+                    self.mo.place(self.w.L.square_xy(t), where=("sq", t))
+                    self.maybe_adjust(spare, t)
+                    self.sq2name[t] = spare
+                else:
+                    phase = "move"
+                    if self._sq_of(mover) != t:
+                        self._relocate(mover, self._sq_of(mover) or f, t)
+                self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping follows what is really on the board (oracle: flagged in REPORT)
+                if kind == "castle":
+                    self.sq2name[t] = mover
+                # verify BEFORE the move is committed (a failed move must never be committed):
+                # let the deferred retreat run, then check the target squares, knocks and the physical invariants
+                self.mo.flush()
+                pre = self._pre_press_check(board, mv, kind, t, before, involved)
+                if pre:
+                    raise Fail(*pre)
+                if self.scan is not None:
+                    moved = [(mover, t)]
+                    if kind == "castle":
+                        moved.append((ctx.get("rook"), self._rook_squares(board, mv)[1]))
+                    self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping after the move (oracle flagged)
+                    self.post_place_check(board, mv, moved)
+                    self.verify_placement(board, mv, moved)
+                ctx["committed"] = True          # the move is made (piece released and verified): no failure after this point may re-run pick or place
+                self.mo.go_home()
+                res.ok = True
         except Fail as e:
             res.phase, res.why = e.phase, e.why
+        except SimOverflow as e:                 # #432: a MuJoCo arena / stack overflow outside a trajectory run (a settle step): the same clear failed move
+            res.phase, res.why = "sim_overflow", str(e)
         if res.ok:
             occ = w.truth_squares()
             if t not in occ:
@@ -394,6 +413,8 @@ class Player:
         self.emit("adjust", self.rk, name, sq, f"re-centre {sq}")
         if hasattr(self, "recentred"):
             self.recentred.add(name)
+        if getattr(self, "on_adjust", None) is not None:
+            self.on_adjust(name)                           # a harness (scorecard's Tap) learns that this piece is being handled on purpose (announced j'adoube)
         mo.no_relax = True
         loc_ = self.refiner.loc[mo.k] if self.refiner is not None and hasattr(self.refiner, "loc") else None
         if loc_ is not None:
@@ -527,8 +548,25 @@ class Player:
             self.mo.flush()
             self._recentre_flagged(sel, board, f"start_of_turn_r{rnd}")
 
+    def verify_placement(self, board, mv, names_sqs):
+        """cb-rix3, offset-aware planner: after the move and BEFORE it is committed, look at what the robot just placed; a piece whose perceived offset is over the policy's trigger (and
+        its sigma gate) is re-centred in the same ply, announced (FIDE 4.2.1: the player on the move, before the press)."""
+        pol = self.verify_policy
+        if pol is None or self.scan is None:
+            return
+        after = board.copy()
+        after.push(mv)
+        est = self.scan.scan(after)
+        sel = []
+        for _n, sq in names_sqs:
+            if sq in est and pol.select({sq: est[sq]}):
+                sel.append((sq, est[sq]))
+        self.scan_log.append(dict(tag="verify_place", checked=[sq for _n, sq in names_sqs], selected=[sq for sq, _ in sel]))
+        if sel:
+            self._recentre_flagged(sel, after, "verify_place")
+
     def post_place_check(self, board, mv, names_sqs):
-        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
+        """After the move is complete and BEFORE the commit: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
         scheduled start-of-turn check replaces this one.)"""
         if self.scan_policy is not None:
             return
@@ -542,7 +580,7 @@ class Player:
             self._recentre_flagged(flagged, after, "post_place")
 
     def _pre_press_check(self, board, mv, kind, t, before, involved):
-        """Checks that must hold before the clock is pressed. -> None, or (phase, why)."""
+        """Checks that must hold before the move is committed. -> None, or (phase, why)."""
         w = self.w
         occ = w.truth_squares()
         if t not in occ:
@@ -577,7 +615,7 @@ class Player:
                 continue
             p_ = w.pos(n)
             on_board = L.square_of_xy(p_[:2]) is not None
-            if abs(p_[2] - L.board_top) > 0.0015:
+            if abs(p_[2] - (L.top_at(p_[:2]) if on_board else L.board_top)) > 0.0015:
                 bad.append(f"(b) {n} base z {1000*p_[2]:.1f} mm is not resting on a surface")
             if w.tilt_deg(n) > 3.0:
                 bad.append(f"(b) {n} tilted {w.tilt_deg(n):.1f} deg")
@@ -648,10 +686,9 @@ class Player:
         import copy
         w = self.w
         return dict(qpos=w.d.qpos.copy(), qvel=w.d.qvel.copy(), ctrl=w.d.ctrl.copy(), act=w.d.act.copy(), where=copy.deepcopy(w.where),
-                    tray_next=list(w.tray_next), pressed=dict(w.pressed), sq2name=dict(self.sq2name), t=w.clock.t,
-                    chess_clock=(w.chess_clock.state() if hasattr(w, "chess_clock") else None),
+                    tray_next=list(w.tray_next), sq2name=dict(self.sq2name), t=w.clock.t,
                     skills=[(s.held, s.rel, s.at_home if hasattr(s, "at_home") else True, None if s.srv.q_cmd is None else s.srv.q_cmd.copy(),
-                             s.gh_bump, dict(s.max_btn)) for s in self.skills])
+                             s.gh_bump) for s in self.skills])
 
     def restore(self, c):
         import mujoco
@@ -660,11 +697,9 @@ class Player:
         w.d.qpos[:], w.d.qvel[:], w.d.ctrl[:] = c["qpos"], c["qvel"], c["ctrl"]
         w.d.act[:] = c["act"]
         import copy
-        w.where, w.tray_next, w.pressed, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["pressed"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
-        if c.get("chess_clock") is not None and hasattr(w, "chess_clock"):
-            w.chess_clock.restore(c["chess_clock"])
-        for s, (h, rel, ah, qc, gb, mb) in zip(self.skills, c["skills"]):
-            s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, dict(mb)
+        w.where, w.tray_next, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
+        for s, (h, rel, ah, qc, gb) in zip(self.skills, c["skills"]):
+            s.held, s.rel, s.at_home, s.gh_bump = h, rel, ah, gb
             s._pq, s._pc = [], []
             if qc is not None:
                 s.srv.q_cmd = qc
@@ -685,11 +720,13 @@ class Player:
         import mujoco
         w, mo = self.w, self.mo
         try:
+            released = None
             if mo.held is not None:
+                released = mo.held
                 mo._emit("release", mo.held, None, "failed-attempt drop")
                 mo._open(mo.g_for_gap(2 * mo.spec(mo.held)[2] + 0.02))
                 mo.held, mo.rel = None, None
-            mo.go_home()
+            mo.go_home(released=released)          # #322: the way home starts straight up, the piece just let go of exempt from the margin only while the arm moves away from it (Skills._straight_up_ok)
         except Fail:
             pass
         for _ in range(int(0.6 / w.srv.dt)):
@@ -698,7 +735,7 @@ class Player:
         transit = {ctx.get("mover"), ctx.get("victim"), ctx.get("rook")}
         for n, (p0, t0) in ctx["before"].items():
             p, t = w.pos(n), w.tilt_deg(n)
-            fell = p[2] < w.L.board_top - 0.004 and w.where.get(n, ("",))[0] == "sq"
+            fell = p[2] < w.L.top_at(p[:2]) - 0.004 and w.where.get(n, ("",))[0] == "sq"
             toppled = t > 25.0 or fell
             moved = float(np.linalg.norm(p[:2] - p0[:2]))
             if n in transit and not toppled:
@@ -722,8 +759,47 @@ class Player:
         self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}
         return ok
 
-    def play_with_retries(self, board, mv, retries=3, on_restore=None):
-        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo). Between attempts the
+    def play_placed(self, board, mv):
+        """play(), then the put-down re-plan of #338 (shared with the real-rig Twin, #373): when the moved piece ends more than PLACE_TOL_MM from its square centre the move is played again from the same
+        start state (checkpoint / restore) with the put-down heading that landed too far excluded, up to PLACE_TRIES times; the attempt with the smallest error stays and the world ends in its state. Castles
+        are not retried. Discarded attempts leave nothing in the event log.
+
+        THIS IS A PREDICTION, NOT EXECUTED PLAY. A real arm cannot undo a put-down: the checkpoint restore and the replay never happened in the world (#88: retries run from the REAL post-failure
+        state). It exists for plan-ahead use of the simulator only (a dry run that is planned before anything is executed, like the real-rig Twin's). Scorecards, demos, games and every path that claims to
+        show what the robot DID must never enable it; `play_with_retries` calls it only with `placement_replan_predictive=True` (#373 follow-up; default False)."""
+        from .placement import replan_for_placement
+        ck0, ev0 = self.checkpoint(), len(self.events)
+        res = self.play(board, mv)
+        if res.kind == "castle":
+            return res
+
+        def run():
+            self.restore(ck0)
+            del self.events[ev0:]
+            (self.ctx or {}).pop("committed", None)          # a predicted replay starts from the checkpoint: the move is not made yet
+            return self.play(board, mv)
+
+        def yaw():
+            for s in self.skills:
+                if s.place_log:
+                    return s.place_log[-1].get("yaw_deg")
+            return None
+
+        def set_avoid(a):
+            for s in self.skills:
+                s.avoid_place_yaws = a
+        ck = lambda: (self.checkpoint(), list(self.events))
+
+        def rs(c):
+            self.restore(c[0])
+            self.events[:] = c[1]
+        best, tried = replan_for_placement(res, run, lambda r: r.err_mm, lambda r: r.ok, yaw, set_avoid, ck, rs)
+        if tried is not None:
+            best.place_tries = tried
+        return best
+
+    def play_with_retries(self, board, mv, retries=3, on_restore=None, placement_replan_predictive=False):
+        """play(); on failure retry from the REAL post-failure state (no simulator restore: a real arm cannot undo, #88). `placement_replan_predictive=True` additionally re-plans a put-down that missed by more than 3 mm by restoring a checkpoint and replaying it (`play_placed`): a PREDICTION, never executed play; scorecards, demos and games leave it False. Between attempts the
         arm lets go, homes, and checks for displaced pieces (FIDE 7.4: restore upright shifted ones, announce + pause on toppled ones).
         Other grasp headings / narrower jaws on retries. -> (MoveResult of the last attempt, number of failed attempts before it);
         self.paused is True when a 7.4 pause ended the retries; self.n74 counts 7.4 events."""
@@ -734,14 +810,13 @@ class Player:
                 s.yaw_offset = np.deg2rad((0.0, 5.0, 2.5, 7.5, 1.25, 6.25)[min(k, 5)])
                 s.open_extra = (0.009, 0.006, 0.004, 0.0025, 0.0025, 0.0025)[min(k, 5)]     # retries also narrow the jaw opening
             self.attempt = k
-            r = self.play(board, mv)
+            r = self.play_placed(board, mv) if placement_replan_predictive else self.play(board, mv)
             if r.ok:
                 break
             self.attempt_log.append(dict(attempt=k, phase=r.phase, why=r.why, knocked=list(r.knocked)))
-            if (self.ctx or {}).get("pressed"):          # the clock was already pressed for this move: never retry (a second press would be a second move)
-                self.paused = True
-                r.why = f"after the clock press ({r.phase}: {r.why}); not retried"
-                r.phase = "after_press"
+            if (self.ctx or {}).get("committed"):          # the move is made: never re-run pick or place; only the go_home leg is retried
+                if k < retries:
+                    continue
                 break
             if r.phase in ("tracking", "torque", "facing"):          # the arm froze / the trajectory is infeasible: do NOT keep moving (no recovery, no retry): pause and announce
                 self.paused = True

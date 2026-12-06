@@ -120,6 +120,7 @@ class Session:
         lim = copy.copy(self.base_lim)
         lim.z_floor, lim.lock_gripper = floor, lock
         lim.plane = self.twin.plane_slope()
+        lim.floor_extra = self.twin.floor_extra()
         self.replayer.lim = lim
         if self.cfg.timing == "topp":              # the ONE timing law (real/timing.py): per-segment TOPP under the real limits, closed loop on the predicted guards; the retime() below stays as the cap / step safety net
             plan, rep_ = self.timed(plan, lim)
@@ -193,7 +194,7 @@ class Session:
         plan = self.twin.plan_hover(board, squares, q, height, empty, xy=xy)
         h = height or self.cfg.hover_height_m
         king_clear = self.twin.L.piece_height("king") + 0.006 + 0.004      # king height + jaw tip below the TCP + 4 mm
-        floor = self.twin.L.board_top + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
+        floor = self.twin.L.top_max + min(h, king_clear + 0.015) - 0.015   # the transit between squares may dip below `h`
         self.execute(plan, floor=floor, lock=q[5])
 
     def hover_piece(self, board, sq, xy, piece_type, height=None, wrist=True, max_looks=2, settle_mm=1.0):
@@ -262,9 +263,11 @@ class Session:
                      f"(box fit {info['fit_rms_mm']:.1f} mm): grasping there")
         return xy
 
-    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False, verify=True) -> MoveReport:
+    def robot_move(self, board: chess.Board, mv: chess.Move, offsets=None, from_here=False, verify=True, scan_offsets=None) -> MoveReport:
         """Plan + (dry | hover | full) one robot move. `board` is BEFORE the move and is not modified.
         from_here: the arm is deliberately away from its rest (a wrist look): plan from where it is, no trip home.
+        scan_offsets: {square: (x, y) m}, the fixed cameras' measured position of every off-centre piece (play.py reads them at the start of its own turn): the twin plans with them (grasp at the
+        measured centre, neighbours where they really are); a wrist look at the pick square overrides that square's entry. `offsets` (explicit) replaces both, as before.
         verify=False: the caller checks the board itself (play.py reads it with YOLO; the image-difference check here
         flagged the parked arm's squares e8 / f8 at 18:17)."""
         from .safety import Deadline
@@ -277,9 +280,12 @@ class Session:
             self.hover_squares(board, sqs)
             self.go_home(board)
             return MoveReport(mv.uci(), self.mode, None, True, note=f"hovered over {sqs}")
-        if offsets is None and self.cfg.wrist_refine and self.mode == FULL:
-            self.go_ready(board)
-            offsets = self.wrist_offsets(board, mv)
+        if offsets is None:
+            wo = None
+            if self.cfg.wrist_refine and self.mode == FULL:
+                self.go_ready(board)
+                wo = self.wrist_offsets(board, mv)               # the wrist look at the pick square beats the fixed cameras' estimate for the same square
+            offsets = {**(scan_offsets or {}), **(wo or {})} or None
         rest = None if from_here else self.plan_to_rest(board)     # plan the move from where that ends, then move:
         q0 = self.q_now() if rest is None else np.asarray(rest.traj[-1], float)
         plan = self.twin.plan_move(board, mv, q0, offsets)
@@ -319,7 +325,7 @@ class Session:
         cam = self.rig.get("overhead")
         if cam is not None and (self.recogniser is not None and self.corners_px is not None
                                 or (self.view is not None and before_img is not None)):
-            self.input("Make your move (and press your clock), take your hand away, then press Enter... ")
+            self.input("Make your move, take your hand away, then press Enter... ")
             frame = P.wait_still(lambda: cam.latest(raw=True))
             ok = False
             if self.recogniser is not None and self.corners_px is not None:

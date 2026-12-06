@@ -23,9 +23,14 @@ NEAR_CLEAR = 0.015        # m planned clearance below which V_NEAR applies
 TIP_ZONE = 0.010          # m: base height above the board below which the tip-over limit applies
 SMOOTH_S = 0.05           # s, length of each of the two moving-average passes
 RETREAT_V = float(__import__("os").environ.get("IK_RETREAT_V", "0.10"))     # m/s: TCP speed cap while the open gripper leaves a just-released piece (first RETREAT_H of the retreat); 0 = off
-PRESS_V = float(__import__("os").environ.get("IK_PRESS_V", "0.08"))       # m/s: TCP speed cap over the last RETREAT_H of the approach to the clock button; 0 = off
 RETREAT_H = 0.03          # m above the release pose
 NV = 40                   # velocity grid per path point
+
+
+def tip_mask_of(held, base_z, cog):
+    """Path points where the held piece's base is within TIP_ZONE of the board (it can tip there): above the surface under the CoG on a measured board, else above the flat board_top."""
+    ground = held.board_top if held.top_at is None else np.asarray(held.top_at(np.asarray(cog, float)[:, :2]), float)
+    return (np.asarray(base_z, float) - ground) < TIP_ZONE
 
 
 @dataclass
@@ -40,6 +45,7 @@ class HeldPiece:
     grip_n: float = field(default_factory=lambda: __import__("ik_chess.scene", fromlist=["grip_n"]).grip_n())      # N per pad: scene.grip_n() (IK_GRIP_N), measured in the sim by scripts/grip_probe.py; on the real arm the servo current limit (T12)
     rho: float = 0.003        # m: radius of the pad / round-piece contact patch (assumed, 3 mm)
     board_top: float = 0.0
+    top_at: object = None     # optional (N, 2) xy -> (N,) surface height: the ground under the CoG on a measured (non-flat) board; None = the flat `board_top`
 
     @property
     def c_pivot(self):
@@ -135,9 +141,6 @@ class PathLimits:
         if kind == "retreat" and RETREAT_V > 0:        # the open jaws are still beside the piece just put down (0.5 mm drags in the final 20-ply game): leave it slowly
             lift = (P[:, 2] - P[0, 2]) < RETREAT_H
             self.vcap = np.where(lift, np.minimum(self.vcap, RETREAT_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
-        if kind == "press" and PRESS_V > 0:           # the last 3 cm onto the clock button: arrive slowly (a 0.7 mm brush that did not register a press in the final 20-ply game)
-            near_end = (P[:, 2] - P[-1, 2]) < RETREAT_H
-            self.vcap = np.where(near_end, np.minimum(self.vcap, PRESS_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
         self.held = held
         if held is not None:
             cog = P + np.einsum("kij,j->ki", Rm, held.cog_local)
@@ -151,7 +154,7 @@ class PathLimits:
             self.ax_beta = np.einsum("kji,kj->ki", Rm, c2)
             self.c1, self.c2, self.g0 = c1, c2, g0
             base_z = cog[:, 2] - held.h_cog
-            self.tip_mask = (base_z - held.board_top) < TIP_ZONE
+            self.tip_mask = tip_mask_of(held, base_z, cog)
         # ---- velocity grid and the sddot interval on it ----
         self.vg = self.vcap[:, None] * np.linspace(0.0, 1.0, NV)[None, :]
         self.LO = np.empty((n, NV)); self.HI = np.empty((n, NV))

@@ -157,9 +157,11 @@ def placement_window(arm, board, pset, raise_m, bands, w):
     pan = np.asarray(w.kin.pan_xy, float)
     res = []
     for g in np.arange(0.030, 0.300, 0.005):
-        L = make_layout(arm, board, pset, float(g), raise_m)
-        if abs(L.center[1] - 0.0388 - 4 * L.square - max(g, L.border + 0.05)) > 1e-6:
-            pass
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")        # the scan asks for gaps the long arm's minimum (80 mm) raises: the layout's own gap is read back below
+            L = make_layout(arm, board, pset, float(g), raise_m)
+        g_eff = float(L.center[1] - 0.0388 - 4 * L.square)         # the gap the layout really has (border rule, long-arm minimum)
         worst = 1e9
         for sq in SQUARES:
             v = np.asarray(L.square_xy(sq), float) - pan
@@ -169,7 +171,7 @@ def placement_window(arm, board, pset, raise_m, bands, w):
                     worst = -1e9
                     break
                 worst = min(worst, r - bd[0], bd[1] - r)
-        res.append((float(max(g, L.border + 0.05)), worst))
+        res.append((g_eff, worst))
     seen = {}
     for g, m in res:
         seen[round(g, 4)] = max(m, seen.get(round(g, 4), -1e9))

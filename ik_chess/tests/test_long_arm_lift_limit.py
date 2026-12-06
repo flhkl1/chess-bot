@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -10,23 +11,30 @@ from ik_chess import arm as A
 from ik_chess import scene as S
 
 
+
+@pytest.fixture(autouse=True)
+def _fixed_spring_mount(monkeypatch):
+    monkeypatch.setenv("IK_SPRING", "post")          # these tests pin the -55 deg floor of the FIXED spring mount (the default is the current 70 mm spring, -7 deg: test_lift_floor_spring.py)
+
 def test_long_arm_plans_never_go_below_minus_55_deg():
-    lo0 = A.LO.copy()
+    lo0, hi0 = A.LO.copy(), A.HI.copy()
     try:
         S.apply_joint_limits("ext:140,150")
         assert abs(A.LO[1] - S.LIFT_PLAN_LIMIT_LONG) < 1e-9 and abs(np.degrees(A.LO[1]) + 55.0) < 0.01
+        assert abs(A.HI[1] - S.LIFT_PLAN_UPPER_LONG) < 1e-9 and abs(np.degrees(A.HI[1]) - 75.0) < 0.01          # #300: the folded corner of the long arm
         assert S.JOINT_RANGE["shoulder_lift"][0] == S.LIFT_LIMIT_LONG          # the model range keeps the post: the rest poses exist
     finally:
-        A.LO[:] = lo0
+        A.LO[:], A.HI[:] = lo0, hi0
 
 
 def test_stock_arm_keeps_its_own_lift_range():
-    lo0 = A.LO.copy()
+    lo0, hi0 = A.LO.copy(), A.HI.copy()
     try:
         S.apply_joint_limits("stock")
         assert A.LO[1] < np.radians(-90.0)
+        assert A.HI[1] > np.radians(90.0)                    # the +75 deg soft limit is for the long follower only
     finally:
-        A.LO[:] = lo0
+        A.LO[:], A.HI[:] = lo0, hi0
 
 
 def _long_skills():

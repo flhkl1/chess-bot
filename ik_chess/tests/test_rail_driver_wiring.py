@@ -17,6 +17,13 @@ from ik_chess.world import SimWorld  # noqa: E402
 from test_rail_planner import b_layout  # noqa: E402
 
 
+
+@pytest.fixture(autouse=True)
+def _hop_mechanics_use_follow_mode(monkeypatch):
+    """These tests exercise the carriage HOP itself (driver, speed and acceleration limits, belt compliance) to arbitrary points. The planner's default is the fixed station (the carriage never moves
+    during a move), so the explicit-target hop is the legacy 'follow' mode here."""
+    monkeypatch.setattr(Skills, "RAIL_MODE", "follow")
+
 def rig(stroke_mm=1600.0, offset_m=-0.8, park_mm=None):
     w = SimWorld(b_layout(True), seed=7, arm="ext:140,150", offset_frac=0.0)
     w.reset_arms()
@@ -87,8 +94,9 @@ def test_nonzero_home_offset_lands_at_the_planners_target(offset_m, park_mm):
     del w, mo; gc.collect()
 
 
-def test_wrong_home_offset_warns_loudly_and_still_moves_by_default():
-    """User rule: new detectors are log-only. A frame mismatch logs RAIL_FRAME_MISMATCH (both positions) and the hop proceeds."""
+def test_wrong_home_offset_warns_loudly_and_still_moves_when_correction_is_off(monkeypatch):
+    """IK_RAIL_CORRECT=0 (legacy log-only): a frame mismatch logs RAIL_FRAME_MISMATCH (both positions) and the hop proceeds. The default now CORRECTS (see the tests below)."""
+    monkeypatch.setenv("IK_RAIL_CORRECT", "0")
     w, mo, bus, car = rig()
     log = []
     mo.log = log.append
@@ -118,3 +126,43 @@ def test_calibration_file_roundtrip(tmp_path):
     bus = SimServoBus(); clk = FakeClock(bus)
     ax = RailAxis.from_calibration(Carriage(bus, CarriageConfig(), clock=clk, sleep=clk.sleep), p)
     assert ax.x0_m == -0.35 and ax.sign == -1
+
+
+def test_a_slipped_belt_is_re_driven_to_the_planned_position_and_verified():
+    """Fault: the belt slipped 25 mm (less than the driver's own 30 mm wrap guard; a bigger jump faults the driver itself) while the twin did not know. The check logs RAIL_FRAME_MISMATCH, re-drives the carriage to the planned position, verifies, then makes the hop."""
+    w, mo, bus, car = rig()
+    log = []
+    mo.log = log.append
+    bus.x_mm += 25.0
+    mo.rail_to(mo.kin.pan0 + np.array([0.0, 0.3]))
+    assert any("RAIL_FRAME_MISMATCH" in m for m in log) and any("RAIL_CORRECTION 1/2" in m for m in log) and any("RAIL_CORRECTION 1: verified" in m for m in log), log
+    assert abs(bus.x_mm - 1100.0) < 1.5                              # the belt really is at the target (planner x 0.3 m, home offset -0.8 m)
+    assert abs(w.rail_x(0) - 0.3) < 0.003
+    del w, mo; gc.collect()
+
+
+def test_a_correction_that_does_not_take_is_refused_after_two_attempts():
+    """A reading that stays 100 mm off (a sensor or frame fault) however the carriage is driven (sensor or frame fault): two re-drives, then the move is REFUSED with a clear message; the carriage is not driven toward the target."""
+    w, mo, bus, car = rig()
+    log = []
+    mo.log = log.append
+
+    class Stuck(RailAxis):
+        x_m = property(lambda self: self.x0_m + self.sign * self.car.x_mm / 1000.0 + 0.1)
+    mo.rail_driver.__class__ = Stuck
+    belt0 = bus.x_mm
+    with pytest.raises(Fail, match=r"still .* off after 2 correction attempts"):
+        mo.rail_to(mo.kin.pan0 + np.array([0.0, 0.3]))
+    assert sum("RAIL_CORRECTION" in m and "re-driving" in m for m in log) == 2, log
+    assert abs(bus.x_mm - belt0) < 150.0, "it must not have hopped to the 0.3 m target"
+    del w, mo; gc.collect()
+
+
+def test_a_gross_disagreement_is_refused_without_driving():
+    w, mo, bus, car = rig()
+    mo.rail_driver.x0_m += 0.2                                       # 200 mm: more than a correction may drive
+    belt0, n_writes = bus.x_mm, len(bus.writes)
+    with pytest.raises(Fail, match="more than the 150 mm"):
+        mo.rail_to(mo.kin.pan0 + np.array([0.0, 0.3]))
+    assert bus.x_mm == belt0
+    del w, mo; gc.collect()

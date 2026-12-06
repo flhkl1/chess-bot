@@ -1,8 +1,8 @@
-"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays and a
-chess clock with two spring-loaded buttons. Built with MjSpec from the vendored so101.xml.
+"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays.
+Built with MjSpec from the vendored so101.xml.
 
 Contact tuning for grasping follows Kripner's vla-chess twin (Apache-2.0): elliptic cone, high impratio,
-foam-like jaw friction. Everything else (board, pieces, trays, clock) is ours."""
+foam-like jaw friction. Everything else (board, pieces, trays) is ours."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ import mujoco
 import numpy as np
 
 from . import pieces as P
-from .geometry import DEFAULT, PIECE_SETS, Layout, PIECE_NAMES
+from .geometry import DEFAULT, PIECE_SETS, Layout, PIECE_NAMES, _rot2
 
 ASSETS = Path(__file__).resolve().parent / "assets" / "so101"
 ARM_JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"]
@@ -22,6 +22,9 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
+# MuJoCo's arena + stack. The automatic size overflowed with 398 contacts at jaw mu 0.15 (mj_stackAlloc, nefc 1878; #432, #369); 128 MiB is 2.3x the largest peak measured with the stiff pads
+# (54 MB arena, 501 contacts, dibs 7976/7978). Memory is only touched when used. Same constant and override as #368.
+ARENA_BYTES = 128 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
@@ -60,8 +63,26 @@ def arm_name(arm) -> str:
     return ARM_PRESETS.get(arm, arm)
 
 
+LIFT_PLAN_UPPER_LONG = 1.3090   # rad (+75 deg, #300): the folded corner of the long arm (gripper vs the shoulder bracket's spring-pin hardware) first touches at lift 90 / elbow +95 (head washer), 27 mm clear at lift 75; normal use stays under 60. A SOFT limit: it cannot stop a power-off fall
 LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
+# #454 row 1 (DEC3, the real long arm; USER DECISION 2026-12-04 00:17: "make sure the simulator uses our current spring setup/problem"): the planner's shoulder-lift floor is a property of the SPRING fitted.
+# The DEFAULT is the CURRENT hardware: the 70 mm spring ('spring70') buckles and pops below servo -20 deg, so its operating floor is servo -17 = planner -7 deg (docs/DEC3.md on jack/long-arm-bringup,
+# spring analysis #441). A fixed spring mount ('post') keeps -55 deg (LIFT_PLAN_LIMIT_LONG). Select with IK_SPRING (a key of SPRING_LIFT_FLOOR_DEG) or set the floor directly with IK_LIFT_FLOOR_DEG
+# (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
+SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0}
+DEFAULT_SPRING = "spring70"
+
+
+def lift_plan_limit_long():
+    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING (default 'spring70', the current hardware: -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg)."""
+    v = os.environ.get("IK_LIFT_FLOOR_DEG")
+    if v:
+        return float(np.radians(float(v)))
+    name = os.environ.get("IK_SPRING", DEFAULT_SPRING)
+    if name not in SPRING_LIFT_FLOOR_DEG:
+        raise ValueError(f"IK_SPRING={name!r}: unknown spring, choose one of {sorted(SPRING_LIFT_FLOOR_DEG)} or set IK_LIFT_FLOOR_DEG")
+    return LIFT_PLAN_LIMIT_LONG if name == "post" else float(np.radians(SPRING_LIFT_FLOOR_DEG[name]))
 
 
 def apply_joint_limits(arm):
@@ -75,7 +96,10 @@ def apply_joint_limits(arm):
         if dU + dF >= 250:
             lo = LIFT_LIMIT_LONG
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
-    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+    if not _arm.HOME_FIXED:
+        _arm.HOME_Q[:] = _arm.rest_q(lo == LIFT_LIMIT_LONG)          # every arm rests facing forward, folded on its stops (user rule 2026-11-23)
+    _arm.LO[1] = max(lo, lift_plan_limit_long()) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+    _arm.HI[1] = min(1.74533, LIFT_PLAN_UPPER_LONG) if lo == LIFT_LIMIT_LONG else 1.74533          # powered motion on a long arm: no higher than +75 deg (#300); the model range keeps the full physical range          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
 def _slim_tips(xml: Path, out: Path) -> Path:
@@ -196,7 +220,7 @@ GRIP_N_DEFAULT = "6.0"        # ASSUMED until scripts/grip_probe.py has measured
 JAW_MU_DEFAULT = "0.3"        # bare printed pad (FINGERTIPS.md: mu about 0.3, assumed); the user's decision: cautious, realistic (was 2.2)
 
 
-SPRING_K, SPRING_L0 = 302.0, 0.070        # N/m (0.302 N/mm), hook-to-hook free length (arm agent, README 'Shoulder spring')
+# The spring's rate, initial tension and pull-start length are the user's MEASURED values (spring_law.py, spring_measured.json, 2026-12-02)
 SPRING_BEHIND, SPRING_ABOVE, SPRING_B, SPRING_C = 0.110, 0.040, 0.058, 0.025
 
 
@@ -218,15 +242,9 @@ def _add_spring(spec):
     ua = next(b for b in spec.bodies if b.name == "upper_arm")
     sh.add_site(name="spring_base", pos=list(loc("shoulder", Aw)), size=[0.003, 0, 0], group=3)
     ua.add_site(name="spring_arm", pos=list(loc("upper_arm", Bw)), size=[0.003, 0, 0], group=3)
-    t = spec.add_tendon()
-    t.name = "shoulder_spring"
-    t.stiffness = [SPRING_K, 0.0, 0.0]
-    t.springlength = [0.0, SPRING_L0]
-    t.width = 0.002
-    t.wrap_site("spring_base")
-    t.wrap_site("spring_arm")
-    from . import springviz            # rendering only: hide MuJoCo's tendon tube (a floating arc when slack), add the print kit's post and ear
-    t.group = springviz.HIDE_GROUP
+    from . import spring_law, springviz   # springviz: rendering only, hides MuJoCo's tendon tube (a floating arc when slack), adds the print kit's post and ear
+    for t in spring_law.add_tendons(spec):       # 3 tendons: the rate + the initial-tension step (see spring_law)
+        t.group = springviz.HIDE_GROUP
     springviz.add_print_features(spec, m, d)
 
 
@@ -293,6 +311,8 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     apply_joint_limits(arm)
     spec = mujoco.MjSpec()
     spec.option.timestep = TIMESTEP
+    _mem = os.environ.get("IK_MJ_MEMORY", "")
+    spec.memory = (-1 if _mem == "auto" else int(float(_mem))) if _mem else ARENA_BYTES      # MuJoCo arena + stack; IK_MJ_MEMORY overrides ("auto" = MuJoCo's own estimate; diagnostic). Does not change the physics
     spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
     spec.option.impratio = float(os.environ.get("IK_IMPRATIO", "10.0"))       # contact-model knobs for the creep study (#111): defaults unchanged
     spec.option.noslip_iterations = int(os.environ.get("IK_NOSLIP", "5"))      # DEFAULT 5 (was 0): with 0 a held piece creeps 0.8-2.9 mm in 7 s (a solver artifact); with 5 it moves < 0.01 mm. IK_NOSLIP=0 opts out (cb-soue)
@@ -335,8 +355,39 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
     spec.add_material(name="m_light", rgba=st["light"])
     spec.add_material(name="m_dark", rgba=st["dark"])
     bb = W.add_body(name="board", pos=[L.center[0], L.center[1], 0], quat=_quat_z(np.deg2rad(L.yaw_deg)))
-    bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, L.board_thick / 2],
-                pos=[0, 0, L.board_thick / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
+    S = L.surface
+    hmin = 0.0
+    if S is not None and not S.is_flat:
+        assert L.border_lip == 0, "a measured surface board has a flush border"
+        # Tiles, not an hfield: a convex piece mesh resting on an hfield tipped (measured: 3-5 deg at a 0.5 deg slope), while boxes are exact.
+        # Each tile is a box whose top face is tangent to the surface at its centre; neighbouring tiles overlap by 2 %, the step between two
+        # tangent planes is second order (< 0.05 mm at 2 mm tile pitch... see tests/test_surface_scene.py for the measured seat error).
+        nsub = 4                                          # tiles per square side
+        lim = 4 * L.square
+        pitch = 2 * lim / (8 * nsub)
+        gr = (np.arange(8 * nsub) + 0.5) * pitch - lim
+        th = 0.006
+        hs = []
+        for iu, uu in enumerate(gr):
+            for iv, vv in enumerate(gr):
+                lc = np.array([uu, vv])
+                wc = np.asarray(S.center) + _rot2(L.yaw_deg) @ lc
+                z = float(S.height(wc))
+                nl = _rot2(-L.yaw_deg) @ np.asarray(S.normal(wc))[:2]
+                nn = np.array([nl[0], nl[1], np.sqrt(max(1 - nl @ nl, 0.0))])
+                ax = np.cross([0, 0, 1.0], nn)
+                q = [1.0, 0.0, 0.0, 0.0]
+                if np.linalg.norm(ax) > 1e-12:
+                    ang = np.arcsin(np.linalg.norm(ax)); ax = ax / np.linalg.norm(ax)
+                    q = [float(np.cos(ang / 2)), *[float(v) for v in ax * np.sin(ang / 2)]]
+                ctr = np.array([uu, vv, z]) - nn * th
+                hs.append(z)
+                bb.add_geom(name=f"surf_{iu}_{iv}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[pitch * 0.51, pitch * 0.51, th], pos=ctr, quat=q,
+                            material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)      # the slab's contact parameters (#239 / #253): the tiles are the playing surface on a warped board
+        hmin = float(min(hs)) - L.board_thick
+    top_slab = L.board_thick + min(hmin, 0.0) - (0.0005 if hmin else 0.0) - (0.006 if hmin else 0.0)
+    bb.add_geom(name="board_slab", type=mujoco.mjtGeom.mjGEOM_BOX, size=[half, half, top_slab / 2],
+                pos=[0, 0, top_slab / 2], material="m_slab", priority=1, friction=[0.6, 0.005, 0.0001], **BOARD_CONTACT)
     if L.border_lip > 0 and L.border > 0:        # raised border: four strips around the playing area (collide with jaws/arm)
         lip, bd, hp = L.border_lip, L.border, 4 * L.square
         for nm, sz, ps in (("l", [bd / 2, half, lip / 2], [-(hp + bd / 2), 0, L.board_thick + lip / 2]),
@@ -349,10 +400,21 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
         for row in range(8):
             f, r = 7 - col, 7 - row
             light = (f + r) % 2 == 1
-            bb.add_geom(name=f"sq_{'abcdefgh'[f]}{r+1}", type=mujoco.mjtGeom.mjGEOM_BOX,
+            sqn = f"{'abcdefgh'[f]}{r+1}"
+            kw = {}
+            zc = L.board_thick
+            if S is not None and not S.is_flat:          # the painted square follows the surface (centre height, local normal)
+                zc = float(S.height(L.square_xy(sqn)))
+                nl = _rot2(-L.yaw_deg) @ np.asarray(S.normal(L.square_xy(sqn)))[:2]
+                nn = np.array([nl[0], nl[1], np.sqrt(max(1 - nl @ nl, 0.0))])
+                ax = np.cross([0, 0, 1.0], nn)
+                if np.linalg.norm(ax) > 1e-9:
+                    ang = np.arcsin(np.linalg.norm(ax)); ax = ax / np.linalg.norm(ax)
+                    kw["quat"] = [float(np.cos(ang / 2)), *[float(v) for v in ax * np.sin(ang / 2)]]
+            bb.add_geom(name=f"sq_{sqn}", type=mujoco.mjtGeom.mjGEOM_BOX,
                         size=[L.square / 2, L.square / 2, 0.0003],
-                        pos=[(col - 3.5) * L.square, (row - 3.5) * L.square, L.board_thick + 0.0003],
-                        material="m_light" if light else "m_dark", contype=0, conaffinity=0)
+                        pos=[(col - 3.5) * L.square, (row - 3.5) * L.square, zc + 0.0003],
+                        material="m_light" if light else "m_dark", contype=0, conaffinity=0, **kw)
     # ---- graveyard trays -----------------------------------------------------------------------
     spec.add_material(name="m_tray", rgba=[0.25, 0.30, 0.34, 1])
     spec.add_material(name="m_slot", rgba=[0.33, 0.39, 0.43, 1])
@@ -369,30 +431,6 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[hx_, hz_ / 2, 0], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
         else:
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
-    # ---- clock ---------------------------------------------------------------------------------
-    cx, cy = L.clock_center
-    sx, sy, sz = L.clock_size
-    cq = _quat_z(np.deg2rad(L.clock_yaw_deg))
-    spec.add_material(name="m_clock", rgba=[0.08, 0.08, 0.09, 1])
-    spec.add_material(name="m_btn_w", rgba=[0.92, 0.92, 0.9, 1])
-    spec.add_material(name="m_btn_b", rgba=[0.15, 0.15, 0.15, 1])
-    ry = np.deg2rad(L.clock_yaw_deg)
-    Rc = np.array([[np.cos(ry), -np.sin(ry)], [np.sin(ry), np.cos(ry)]])
-    ckb = W.add_body(name="clock", pos=[0, 0, 0])
-    ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
-                 pos=[cx, cy, sz / 2], material="m_clock", priority=1)
-    from . import clock as _clock          # slanted display head behind the clock (two seven-segment readouts) + the `clockcam` camera
-    _clock.add_display(spec, L)
-    bh = L.button_half
-    for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
-        bp = L.button_xy(who == "w") - np.array([cx, cy])
-        body = W.add_body(name=f"btn_{who}", pos=[cx + bp[0], cy + bp[1], sz], quat=cq)
-        body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
-                       range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
-        body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX,
-                      size=[bh, bh, L.button_protrude / 2], pos=[0, 0, L.button_protrude / 2], material=mat, mass=0.01,
-                      priority=1, friction=[1.0, 0.005, 0.0001])
-        spec.add_exclude(name=f"ex_{who}", bodyname1="clock", bodyname2=f"btn_{who}")
     # ---- pieces ---------------------------------------------------------------------------------
     start = {}
     if with_pieces:

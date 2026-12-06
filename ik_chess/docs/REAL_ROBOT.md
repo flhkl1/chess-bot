@@ -1,5 +1,7 @@
 # Running the IK chess player on the real SO-101 (issue #28)
 
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
+
 From an empty table to a filmed game. Written for someone who has not touched this project. Every command is run
 by YOU: no agent ever moves the arm. Read section 0 before anything else.
 
@@ -45,7 +47,7 @@ closed on nothing = abort, the arm holds).
 - The extended-arm planner fix (commit cc0647f6 of the sim branch) is merged here: e7e5 plans on the extended arm. Other move
   types (capture, castling, en passant, promotion) are only partly verified in the sim by the planner agent: rung 0 below
   tells you per move; a failing plan sends nothing. Each planned move now starts from and ends at the planner's parking pose
-  `HOME_Q` (arm folded upright over its base); put the arm there (gently, by hand, power off) before the first run.
+  `HOME_Q` (the regular SO-101 rest: facing forward, folded on its stops); put the arm there (gently, by hand, power off) before the first run.
 - Reading the human's move: the overhead camera's piece recogniser (section 8.5) reads the position, the rules layer picks the
   legal move, and you confirm. Image differencing + keyboard is the fallback.
 

@@ -136,8 +136,7 @@ class Tap:
         self.expect_hw = False                # run_game sets it when --wrist is team/official: a world without camera geoms must stop the run, never certify moves without the camera
         self.hw_info = dict(Counter((self.m.geom(g).name.rstrip("0123456789_c").split("_")[0] + ":contype" + str(int(self.m.geom_contype[g])) + "/aff" + str(int(self.m.geom_conaffinity[g]))) for g in self.hw))
         self.piece_geoms = {n: np.flatnonzero(self.m.geom_bodyid == w.bid[n]) for n in w.names}
-        self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of
-                             and self.m.body(self.m.geom_bodyid[g]).name not in ("btn_w", "btn_b")]
+        self.static_geoms = [g for g in range(self.m.ngeom) if int(self.m.geom_contype[g]) and int(self.m.geom_bodyid[g]) not in self.arm_body and int(self.m.geom_bodyid[g]) not in self.piece_of]
         self.piece_of = {int(w.bid[n]): n for n in w.names}
         self.jr = [[self.m.jnt_range[int(self.m.dof_jntid[v])] for v in r["vadr"][:5]] for r in self.rb]
         self.tick = 0
@@ -186,9 +185,7 @@ class Tap:
                         continue                                # the jaws on the piece being moved (never the camera housing / mount, which must not touch the piece)
                     cat = "piece"
                 else:
-                    if m.body(o).name in ("btn_w", "btn_b"):
-                        continue                                # pressing the clock button is the move's last act (the arbiter checks the press); not a collision
-                    cat = "board" if m.body(o).name == "board" else "clock" if m.body(o).name == "clock" else "table" if o == 0 else "other"
+                    cat = "board" if m.body(o).name == "board" else "table" if o == 0 else "other"
                 key = (cat, m.body(a).name, self.piece_of.get(o, m.body(o).name))
                 self.coll[key] = max(self.coll.get(key, 0.0), float(-con.dist))
         if self.tick % 4 == 0:
@@ -213,8 +210,8 @@ class Tap:
                 self.win[k] = None
 
     def _housing(self, k):
-        """Explicit signed distances (m) from this arm's camera/housing geoms to every piece, the board/clock/other static geoms. dist < -collision_mm is a collision (counted with category housing_*);
-        the minimum feeds min_clear (piece / board / clock / other) like any other arm geom. Candidates are pre-filtered by distance of the geom centre (a 0.2 m radius)."""
+        """Explicit signed distances (m) from this arm's camera/housing geoms to every piece, the board/other static geoms. dist < -collision_mm is a collision (counted with category housing_*);
+        the minimum feeds min_clear (piece / board / other) like any other arm geom. Candidates are pre-filtered by distance of the geom centre (a 0.2 m radius)."""
         import mujoco
         m, d = self.m, self.d
         fromto = np.zeros(6)
@@ -234,14 +231,14 @@ class Tap:
             for sg in self.static_geoms:
                 dist = float(mujoco.mj_geomDistance(m, d, int(g), int(sg), 0.03, fromto))
                 nm_ = m.body(m.geom_bodyid[sg]).name
-                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "clock" if nm_ == "clock" else "other"
+                cat = "board" if (nm_ == "board" and (m.geom(sg).name == "board_slab" or (m.geom(sg).name or "").startswith("tray"))) else "other"
                 self.min_cl[cat] = min(self.min_cl[cat], dist)
                 if dist < -GATE["collision_mm"] / 1000.0:
                     key = ("housing_" + cat, m.geom(g).name, nm_)
                     self.coll[key] = max(self.coll.get(key, 0.0), -dist)
 
     def _clearance(self, k):
-        """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface / clock, on the live state."""
+        """Smallest distance (m, capped at the 20 mm margin) of the arm and the held piece to non-target pieces / board surface, on the live state."""
         import mujoco
         mo = self.mos[k]
         cl = mo.cl
@@ -274,10 +271,7 @@ class Tap:
                         continue                                # the held piece resting on the board / tray is not a clearance violation
                     cat = "board"
                 elif o in cl.static_g:
-                    nm_ = pm.body(pm.geom_bodyid[o]).name
-                    if nm_ in ("btn_w", "btn_b"):
-                        continue
-                    cat = "clock" if nm_ == "clock" else "other"
+                    cat = "other"
                 else:
                     continue
                 if dist < self.min_cl[cat]:
@@ -302,6 +296,29 @@ def load_game(name):
         assert m in b.legal_moves, m
         b.push(m)
     return mv
+
+
+SEVERE_FRAC = 0.18          # the offset-aware planner re-centres at the start of its own turn only a piece this far off (Player.adjust_frac); everything over the 10 % trigger is fixed right after the robot places it
+
+
+def setup_planner(pl, w, a):
+    """cb-rix3: wire one of the three pre-registered planners (docs/OFFSET_AWARE_PREREG.md) onto the Player. oracle: nothing (the physics' true poses, as before)."""
+    from ik_chess.boardscan import NoiseScan, Percept, ScanPolicy
+    sq_mm = w.L.square * 1000.0
+    if a.planner == "oracle":
+        return
+    pl.scan_recentre = True
+    if a.planner == "centres":
+        pl.percept = Percept("centres")
+    elif a.planner == "jadoube":
+        pl.scan = NoiseScan(w, seed=a.seed)
+        pl.percept = Percept("centres")
+        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, check_first_turn=True)
+    elif a.planner == "offset":
+        pl.scan = NoiseScan(w, seed=a.seed)
+        pl.percept = Percept("scan", pl.scan, k_sigma=a.k_sigma)
+        pl.scan_policy = ScanPolicy(every_n_plies=1, square_mm=sq_mm, trigger_frac=SEVERE_FRAC, check_first_turn=True)
+        pl.verify_policy = ScanPolicy(square_mm=sq_mm)
 
 
 def classify(res, attempts):
@@ -330,7 +347,7 @@ def run_game(a):
         near = PLACEMENTS[a.placement]
     riser = (a.riser_mm if a.riser_mm is not None else RISER_MM.get((a.arm, a.board), 5.5)) * 1e-3
     noise = [x for x in a.noise.split(",") if x]
-    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1))
+    key = dict(**({"tilt_deg": a.tilt_deg} if "tilt" in noise else {}), arm=a.arm, board=a.board, riser_mm=round(riser * 1000, 1), set=a.set, game=a.game, seed=a.seed, noise=",".join(noise) or "none", mu=a.mu, grasp=a.grasp, wrist=wrist, near_gap_mm=round(near * 1000, 1), **({"planner": a.planner} if a.planner != "oracle" else {}), **({"k_sigma": a.k_sigma} if a.planner == "offset" else {}), **({"start_offsets": Path(a.start_offsets).name} if a.start_offsets else {}))
     rows_f = Path(a.out) / "rows.jsonl"
     rows_f.parent.mkdir(parents=True, exist_ok=True)
     if rows_f.exists() and any(json.loads(x).get("key") == key for x in rows_f.read_text().splitlines() if x):
@@ -379,9 +396,10 @@ def run_game(a):
     pl = Player(w, mos, "wrist", refiner=Refiner(w, 0.0, 0.0, seed=a.seed))
     pl.adjust = False
     board = chess.Board()
+    if a.start_offsets:
+        w.offset_samples_mm = json.load(open(a.start_offsets))
     pl.reset(board)
-    from ik_chess.clock import ChessClock, TimeControl
-    ChessClock(w, TimeControl(1500.0, 10.0))
+    setup_planner(pl, w, a)
     tap = Tap(w, mos)
     if wrist != "none" and not tap.hw:
         raise SystemExit(f"--wrist {wrist}: no camera/housing geoms found in the world (names tried: *wristmount_*, *wristhw_*); refusing to certify moves without the camera")
@@ -405,6 +423,7 @@ def run_game(a):
                 kside = chess.square_file(mv.to_square) > chess.square_file(mv.from_square)
                 own.add(pl.sq2name.get(chess.square_name(chess.square(7 if kside else 0, r))))
             tap.begin_ply({x for x in own if x})
+            pl.on_adjust = lambda n_, _t=tap: _t.own.add(n_)
             gdraws.clear()
             gerr.clear()
             moved0 = {n: w.pos(n).copy() for n in w.names}
@@ -412,7 +431,7 @@ def run_game(a):
             st = tap.end_ply()
             disp = []
             for n, p0 in moved0.items():
-                if n in tap.own:
+                if n in tap.own or n in getattr(pl, "recentred", ()):
                     continue
                 dd = float(np.linalg.norm(w.pos(n)[:2] - p0[:2])) * 1000
                 if dd > GATE["displaced_mm"] and n not in res.knocked:
@@ -423,10 +442,10 @@ def run_game(a):
             viol["collision"] = len(st["collisions"])
             viol["joint_limit"] = len(st["joint_limit"])
             mc = st["min_clear_mm"]
-            viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"]) + int(mc.get("clock", 99) < GATE["neighbour_mm"])
+            viol["neighbour_clearance"] = int(mc.get("piece", 99) < GATE["neighbour_mm"])
             viol["release_dip"] = int(mc.get("board", 99) < GATE["release_dip_mm"])
             viol["release_lift_dip"] = sum(1 for x in st["lift_dips"] if x["dip_mm"] > GATE["release_lift_dip_mm"])
-            near = min(mc.get("piece", 99), mc.get("clock", 99), mc.get("other", 99))
+            near = min(mc.get("piece", 99), mc.get("other", 99))
             clear_bin = next((i for i, b in enumerate(CLEAR_BINS_MM) if near < b), len(CLEAR_BINS_MM))
             viol["guard_trip"] = sum(1 for x in attempts if any(wd in (x or "").lower() for wd in GUARD_WORDS)) + int(outcome == "fail_guard")
             viol["plan_failure"] = int(outcome == "fail_plan") + sum(1 for x in attempts if any((x or "").lower().startswith(p) for p in PLAN_PHASES))
@@ -436,7 +455,7 @@ def run_game(a):
             ply_n += 1
             row = dict(key=key, case=seg_label, ply=ply_n, san=san, kind=kind, outcome=outcome, ok=bool(res.ok), retries=nre, phase=res.phase, why=res.why, attempts=attempts,
                        violations=dict(viol), detail=dict(collisions=st["collisions"], joint_limit=st["joint_limit"], displaced=disp, knocked=list(res.knocked)),
-                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
+                       min_clear_mm=mc, grasp_draws=list(gdraws), neighbour_min_mm=near, clear_bin=clear_bin, lift_dips=st["lift_dips"], err_mm=None if np.isnan(res.err_mm) else round(float(res.err_mm), 2), adjusts=[dict(sq=x.get("sq"), before_mm=x.get("err_before_mm"), after_mm=x.get("err_after_mm"), toppled=x.get("toppled"), bystanders=x.get("bystanders"), failed=x.get("failed")) for x in res.adjusts], max_tilt=round(float(res.max_tilt), 1), sim_s=round(float(res.sim_s), 1),
                        wall_s=round(time.time() - t0, 1), ticks=st["ticks"], repro=repro0 + f" --max-plies {i + 1}")
             if i == 0:
                 cfg["wrist_geoms"] = tap.hw_info
@@ -484,7 +503,7 @@ def summarize(d):
     for x in vcls:
         lines.append(f"- {x}: {sum(1 for r in allr if r.get('violations', {}).get(x, 0))} moves, {sum(r.get('violations', {}).get(x, 0) for r in allr)} events")
     bins = Counter(r.get("clear_bin", nb - 1) for r in allr)
-    lines += ["", "## Per-move minimum neighbour distance (pieces, clock, other; the board surface is the release-dip check)"]
+    lines += ["", "## Per-move minimum neighbour distance (pieces, other; the board surface is the release-dip check)"]
     lo = 0.0
     for i, b in enumerate(CLEAR_BINS_MM):
         lines.append(f"- {lo:g} to {b:g} mm: {bins[i]} moves" + ("   (below the planner's hard floor)" if i == 0 else ""))
@@ -518,6 +537,9 @@ def main(argv=None):
     ap.add_argument("--near-gap", type=float, default=None)
     ap.add_argument("--placement", default=None, choices=sorted(PLACEMENTS))
     ap.add_argument("--offset", type=float, default=0.10, help="start scatter (fraction of a square)")
+    ap.add_argument("--planner", default="oracle", choices=("oracle", "centres", "offset", "jadoube"), help="cb-rix3 (docs/OFFSET_AWARE_PREREG.md): what the planner believes about the pieces. oracle = the physics' true poses (the old behaviour, an upper bound); centres = every piece on its square centre; offset = scan estimates with sigma margins + a camera-verified, announced in-ply re-centre of what it placed; jadoube = scan and re-centre everything over the trigger at the start of every own turn, then assume centres")
+    ap.add_argument("--k-sigma", type=float, default=2.0, help="cb-rix3: the offset planner's clearance margin = k x the scan's sigma (pre-registered k = 2; the smoke showed k = 2 leaves the stock board's corridors too tight, so k in {0, 1, 2} is a registered factor)")
+    ap.add_argument("--start-offsets", default=None, help="cb-rix3: JSON list of [dx, dy] mm (the measured Nov 21 start offsets): bootstrap draws replace the uniform --offset scatter")
     ap.add_argument("--retries", type=int, default=3)
     ap.add_argument("--max-plies", type=int, default=999)
     ap.add_argument("--out", default="results/scorecard/run")

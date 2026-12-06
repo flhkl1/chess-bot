@@ -6,6 +6,7 @@
 * resolves the sha (fetching origin if needed); skips it when it already has a FINAL `local/fast-tier` status (success/failure/error), or a pending one younger than 3 h (--force overrides)
 * checks the commit out in a throwaway detached worktree under ~/.cache/claude-scratch/localci (sparse, like the CI checkout) and removes it afterwards
 * submits `ci/run_fast.py --shard i/N` as N dibs jobs (N from that commit's tests.yml; 3 GB each (`ci/shard_mem.json` per shard; LOCALCI_MEM overrides all; measured peaks 1.3-2.5 GB; test_session peaks 4.2 GB, give it more)), waits for them, copies the logs to ~/.cache/claude-scratch/localci/logs/<sha12>/
+* each shard asks for 1 CPU (`LOCALCI_CPUS`) and a `--time` from the measured runtimes (`ci/shard_time.json` in the commit, else DEFAULT_SHARD_TIME: 45m for shard 1, 40m for shard 3, 30m for the rest; `LOCALCI_TIME` overrides all): dibs plans other jobs around that time. dibs's own warnings (`dibs: ...` lines, stderr) from submit and wait are kept in <logs>/runner.log and printed
 * posts the status pending (with the job ids) then success / failure via `gh api repos/flhkl1/chess-bot/statuses/<sha>`
 No daemon: run it by hand, or from the nightly script, once per commit. Exit code 0 only when all shards pass."""
 import argparse
@@ -21,7 +22,7 @@ from pathlib import Path
 REPO = "flhkl1/chess-bot"
 CONTEXT = "local/fast-tier"
 BASE = Path.home() / ".cache" / "claude-scratch" / "localci"
-SPARSE = ["/ik_chess/", "/src/", "/tests/", "/calib/", "/ci/", "/tools/", "/conftest.py", "/pyproject.toml", "/hardware/so101_extended_print/", "/hardware/simul_rail/", "/dataset/tools/", "/docs/act_teleop/", "/results/pieces/reader2/"]   # ANCHORED: an unanchored "ik_chess" also matched results/ik_chess (610 MB of the 940 MB checkout)
+SPARSE = ["/ik_chess/", "/src/", "/tests/", "/calib/", "/ci/", "/tools/", "/conftest.py", "/pyproject.toml", "/hardware/so101_extended_print/", "/hardware/simul_rail/", "/dataset/tools/", "/docs/act_teleop/", "/results/pieces/reader2/", "/results/structural/"]   # ANCHORED: an unanchored "ik_chess" also matched results/ik_chess (610 MB of the 940 MB checkout)
 HERE = Path(__file__).resolve().parents[2]
 PY = os.environ.get("LOCALCI_PYTHON", "/home/andrew/berkeley/cs180/final_project/chess-bot/.venv/bin/python")
 
@@ -62,6 +63,33 @@ def shard_mem(mem_map, i, env=None):
     """RAM for shard i: LOCALCI_MEM overrides everything; else the commit's ci/shard_mem.json entry for that shard, else its "default", else 3G (so only test_session's shard asks for 5G). Pure function (unit-tested)."""
     env = os.environ if env is None else env
     return env.get("LOCALCI_MEM") or mem_map.get(str(i), mem_map.get("default", "3G"))
+
+
+DEFAULT_SHARD_TIME = {"default": "30m", "1": "45m", "3": "40m"}     # measured 2026-12-03 over 6 h of gates: s0 13-28 min (median 21), s1 11-44 (26), s2 11-28 (18), s3 17-36 (26), s4 14-32 (23); update with `dibs show <job>` of the last runs
+
+
+def shard_time(time_map, i, env=None):
+    """--time for shard i (dibs plans other jobs around it, so an overrun delays everyone): LOCALCI_TIME overrides everything; else the commit's ci/shard_time.json entry for that shard, else its "default", else 30m. Pure function (unit-tested)."""
+    env = os.environ if env is None else env
+    tm = {**DEFAULT_SHARD_TIME, **time_map}
+    return env.get("LOCALCI_TIME") or tm.get(str(i), tm["default"])
+
+
+def shard_cpus(env=None):
+    """--cpus for a shard: the shards average 1.0 CPU, so 1 (LOCALCI_CPUS overrides). Pure function (unit-tested)."""
+    env = os.environ if env is None else env
+    return env.get("LOCALCI_CPUS") or "1"
+
+
+def keep_dibs_output(r, logfile, what):
+    """dibs warns on stderr and with `dibs: ...` lines on stdout (job overran its estimate, disk low, ...). Keep every such line in the runner's log and print it, so whoever reads CI output sees it (#dibs maintainer request 2026-12-03). Returns the lines kept."""
+    lines = [l for l in (r.stdout or "").splitlines() if l.startswith("dibs:")] + [l for l in (r.stderr or "").splitlines() if l.strip()]
+    if lines:
+        with open(logfile, "a") as f:
+            f.write("\n".join(f"[{what}] {l}" for l in lines) + "\n")
+        for l in lines:
+            print(f"[{what}] {l}", flush=True)
+    return lines
 
 
 DOC_EXT = (".md", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".pdf")
@@ -197,13 +225,20 @@ def main():
         shutil.copy(HERE / "ci" / "run_fast.py", wt / "ci" / "run_fast.py")      # this tool's runner (no --timeout without pytest-timeout); the entries still come from the commit's ci/fast_tests.txt
         mm = wt / "ci" / "shard_mem.json"                                          # per-shard RAM, e.g. {"default": "3G", "4": "5G"}; the commit's own file, else 3G
         mem_map = json.loads(mm.read_text()) if mm.exists() else {}
+        tt = wt / "ci" / "shard_time.json"                                         # per-shard --time, e.g. {"default": "30m", "1": "45m"}; the commit's own file, else this tool's defaults
+        time_map = json.loads(tt.read_text()) if tt.exists() else {}
         for i in range(SHARDS):
             log = logs / f"shard{i}.log"
-            r = sh("dibs", "submit", "--cpus", "2", "--mem", shard_mem(mem_map, i), "--time", "8m", "--priority", os.environ.get("LOCALCI_PRIORITY", "9"), "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
+            r = sh("dibs", "submit", "--cpus", shard_cpus(), "--mem", shard_mem(mem_map, i), "--time", shard_time(time_map, i), "--priority", os.environ.get("LOCALCI_PRIORITY", "9"), "--name", f"localci-{short[:8]}-s{i}", "-o", str(log), "--", "env",
                    "MUJOCO_GL=egl", "PYTHONPATH=", "PYTHONHASHSEED=0", PY, "ci/run_fast.py", "--shard", f"{i}/{SHARDS}", cwd=wt)
+            keep_dibs_output(r, logs / "runner.log", f"dibs submit s{i}")
             ids.append(int(re.search(r"Job (\d+)", r.stdout).group(1)))
         post(sha, "pending", f"running {SHARDS} shards as dibs jobs {','.join(map(str, ids))}")
-        rcs = [sh("dibs", "wait", str(j), check=False).returncode for j in ids]
+        rcs = []
+        for j in ids:
+            rw = sh("dibs", "wait", str(j), check=False)
+            keep_dibs_output(rw, logs / "runner.log", f"dibs wait {j}")
+            rcs.append(rw.returncode)
         ok = all(rc == 0 for rc in rcs)
         bad = [i for i, rc in enumerate(rcs) if rc]
         post(sha, "success" if ok else "failure", f"{'all shards pass' if ok else 'shards ' + ','.join(map(str, bad)) + ' FAILED'}; dibs jobs {','.join(map(str, ids))}; logs {logs}")

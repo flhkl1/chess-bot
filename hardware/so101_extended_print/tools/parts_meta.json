@@ -53,7 +53,7 @@
   "key": "wrist_hexnut_camera_mount",
   "file": "stl/optional/wrist_hexnut_camera_mount.stl",
   "title": "Wrist camera mount (hex-nut, 32x32 UVC)",
-  "status": "DEFAULT PRINT - our wrist-camera code (#30) assumes this mount",
+  "status": "OPTIONAL SPARE - the long arm reuses Jack's camera and bracket (docs/PRINT_DAY_PROTOTYPE.md 5b)",
   "qty": 1,
   "why": "official SO-101 mount; our wrist_cam.py assumes it",
   "color": "#d99a2b",

@@ -38,6 +38,8 @@ class Config:
     planner_margin_deg: float = 0.11       # extra margin for the PLANNER only, so its smoothed paths stay inside the safety limits
     wrist_roll_max_deg: float | None = None  # upper wrist-roll limit for planner AND safety (planner frame, deg): a backstop
                                            # for the wrist camera housing (real/wrist_housing.py); None = the model's range
+    shoulder_lift_max_deg: float | None = None  # upper shoulder_lift limit for planner AND safety (planner frame, deg): +75 on the LONG follower (#300, the folded corner touches the spring-pin hardware at 90);
+                                           # None = the model's range
     max_step_deg: float = 3.0              # max joint change per 20 ms tick
     max_speed_rad_s: float = 1.6           # max commanded joint speed at time_scale 1
     workspace_xy_m: tuple = (-0.30, 0.30, 0.02, 0.42)     # x_min, x_max, y_min, y_max of the TCP
@@ -84,7 +86,6 @@ class Config:
                                            # None = the planner's HOME_Q (folded over the base). Set it to the arm's own rest.
     # --- perception / refinement ---
     wrist_refine: bool = False             # needs the hand-eye calibration
-    clock: bool = True
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
     recogniser: dict = field(default_factory=dict)

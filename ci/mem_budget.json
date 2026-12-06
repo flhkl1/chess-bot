@@ -15,6 +15,10 @@
   "mem": "3.4G",
   "est": "8m"
  },
+ "ik_chess/real/tests/test_grip_check_recorder.py": {
+  "mem": "300M",
+  "est": "2m"
+ },
  "ik_chess/real/tests/test_handeye.py": {
   "mem": "1.1G",
   "est": "2m"
@@ -34,6 +38,10 @@
  "ik_chess/real/tests/test_pad_friction.py": {
   "mem": "1.1G",
   "est": "2m"
+ },
+ "ik_chess/real/tests/test_pad_friction_yaws.py": {
+  "mem": "1.5G",
+  "est": "25m"
  },
  "ik_chess/real/tests/test_pad_friction_hold.py": {
   "mem": "1.1G",
@@ -107,6 +115,10 @@
   "mem": "1.7G",
   "est": "3m"
  },
+ "ik_chess/real/tests/test_twin_globals.py": {
+  "mem": "3G",
+  "est": "15m"
+ },
  "ik_chess/real/tests/test_units.py": {
   "mem": "409M",
   "est": "2m"
@@ -119,9 +131,25 @@
   "mem": "1.4G",
   "est": "2m"
  },
+ "ik_chess/tests/test_planner_determinism.py": {
+  "mem": "3G",
+  "est": "15m"
+ },
+ "ik_chess/tests/test_plan_descent_budget.py": {
+  "mem": "2G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_recover_retreat.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
  "ik_chess/real/tests/test_twin_end_state.py": {
   "mem": "2G",
   "est": "10m"
+ },
+ "ik_chess/real/tests/test_place_retry.py": {
+  "mem": "1G",
+  "est": "1m"
  },
  "ik_chess/tests/test_belief.py": {
   "mem": "1G",
@@ -143,28 +171,16 @@
   "mem": "2.4G",
   "est": "10m"
  },
- "ik_chess/tests/test_center_home.py": {
-  "mem": "1.8G",
-  "est": "3m"
- },
  "ik_chess/tests/test_clearance_search.py": {
   "mem": "3G",
   "est": "5m"
- },
- "ik_chess/tests/test_clock.py": {
-  "mem": "1.4G",
-  "est": "2m"
- },
- "ik_chess/tests/test_clock_press_sweep.py": {
-  "mem": "2.1G",
-  "est": "7m"
  },
  "ik_chess/tests/test_demo_tools.py": {
   "mem": "500M",
   "est": "2m"
  },
  "ik_chess/tests/test_determinism.py": {
-  "mem": "307M",
+  "mem": "1300M",
   "est": "31m"
  },
  "ik_chess/tests/test_distal_mass.py": {
@@ -182,6 +198,14 @@
  "ik_chess/tests/test_forearm_self_collision.py": {
   "mem": "1940M",
   "est": "4m"
+ },
+ "ik_chess/tests/test_grip_check.py": {
+  "mem": "300M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_grip_check_sim.py": {
+  "mem": "2G",
+  "est": "10m"
  },
  "ik_chess/tests/test_grasp_height_core.py": {
   "mem": "2.6G",
@@ -274,10 +298,6 @@
  "ik_chess/tests/test_play_game_args.py": {
   "mem": "1.9G",
   "est": "2m"
- },
- "ik_chess/tests/test_press_force.py": {
-  "mem": "3G",
-  "est": "10m"
  },
  "ik_chess/tests/test_property_sample.py": {
   "mem": "1.5G",
@@ -399,10 +419,6 @@
   "mem": "1900M",
   "est": "7m"
  },
- "ik_chess/tests/test_wrist_default.py": {
-  "mem": "2G",
-  "est": "5m"
- },
  "ik_chess/tests/test_wrist_glare.py": {
   "mem": "2.2G",
   "est": "6m"
@@ -410,6 +426,10 @@
  "ik_chess/tests/test_wrist_hw.py": {
   "mem": "2.5G",
   "est": "13m"
+ },
+ "ik_chess/tests/test_wristlook_capture.py": {
+  "mem": "200M",
+  "est": "2m"
  },
  "tests/test_act_grasp.py": {
   "mem": "500M",
@@ -587,16 +607,136 @@
   "mem": "500M",
   "est": "2m"
  },
+ "tests/test_viewer3d_export.py": {
+  "mem": "420M",
+  "est": "3m"
+ },
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
  },
+ "ik_chess/tests/test_reach_bwood.py": {
+  "mem": "1000M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_simul_graveyard.py": {
+  "mem": "1500M",
+  "est": "20m"
+ },
+ "ik_chess/tests/test_surface_scene.py": {
+  "mem": "1200M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_surface_planner.py": {
+  "mem": "1200M",
+  "est": "35m"
+ },
+ "ik_chess/tests/test_surface_executed.py": {
+  "mem": "2300M",
+  "est": "40m"
+ },
+ "ik_chess/tests/test_piece_lost_recovery.py": {
+  "mem": "2300M",
+  "est": "25m"
+ },
+ "ik_chess/tests/test_rest_pose.py": {
+  "mem": "2.5G",
+  "est": "15m"
+ },
+ "ik_chess/tests/test_perceived.py": {
+  "mem": "1.2G",
+  "est": "2m"
+ },
+ "ik_chess/real/tests/test_twin_plan_independent.py": {
+  "mem": "1400M",
+  "est": "16m"
+ },
+ "ik_chess/tests/test_park_everywhere.py": {
+  "mem": "2.5G",
+  "est": "20m"
+ },
+ "ik_chess/tests/test_surface.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_surface_followups.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_lift_soft_limit.py": {
+  "mem": "1400M",
+  "est": "16m"
+ },
+ "ik_chess/tests/test_retreat_keeps_released_piece.py": {
+  "mem": "1.2G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_placement_shared.py": {
+  "mem": "512M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_player_placement_retry.py": {
+  "mem": "3G",
+  "est": "15m"
+ },
+ "ik_chess/tests/test_replan_under_tight_budget.py": {
+  "mem": "3G",
+  "est": "20m"
+ },
+ "tests/test_collect_all_tiers.py": {
+  "mem": "1100M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_player_never_restores.py": {
+  "mem": "2G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_long_probe.py": {
+  "mem": "1550M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_spring_law.py": {
+  "mem": "1400M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_knight_carry_arm_margin.py": {
+  "mem": "3G",
+  "est": "10m"
+ },
+ "ik_chess/tests/test_knight_tilt_margin_bites.py": {
+  "mem": "1G",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_servo_env.py": {
+  "mem": "700M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_soft_servo_gate.py": {
+  "mem": "950M",
+  "est": "20m"
+ },
+ "ik_chess/tests/test_after_session.py": {
+  "mem": "300M",
+  "est": "1m"
+ },
+ "ik_chess/tests/test_waypoint_count_roundoff.py": {
+  "mem": "500M",
+  "est": "1m"
+ },
+ "tests/test_no_stray_mujoco_log.py": {
+  "mem": "500M",
+  "est": "2m"
+ },
+ "ik_chess/tests/test_sim_overflow.py": {
+  "mem": "1500M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_wrist_default.py": {
+  "mem": "2G",
+  "est": "5m"
+ },
  "ik_chess/real/tests/test_camera_plan.py": {
   "mem": "2G",
   "est": "4m"
- },
- "ik_chess/real/tests/test_twin_globals.py": {
-  "mem": "3G",
-  "est": "15m"
  }
 }

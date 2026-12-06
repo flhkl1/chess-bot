@@ -91,10 +91,15 @@ def board_plane_xy(R, t, fovy, size, z):
     u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
     d_c = np.stack([(u - W / 2) / f, -(v - H / 2) / f, -np.ones_like(u)], -1)
     d = d_c @ R.T
-    with np.errstate(divide="ignore", invalid="ignore"):
-        s = (z - t[2]) / d[..., 2]
-    ok = np.isfinite(s) & (s > 0)
-    return t[:2] + s[..., None] * d[..., :2], ok
+    zz = z(t[:2][None, :] * np.ones(u.shape + (1,))) if callable(z) else z       # z may be a surface height function of xy (BoardSurface): iterate the ray-surface intersection
+    for _ in range(4 if callable(z) else 1):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            s = (zz - t[2]) / d[..., 2]
+        ok = np.isfinite(s) & (s > 0)
+        xy = t[:2] + s[..., None] * d[..., :2]
+        if callable(z):
+            zz = z(np.where(ok[..., None], xy, t[:2]))
+    return xy, ok
 
 
 def fill_small_holes(mask, max_area):
@@ -125,7 +130,7 @@ class BoardBackground:
 
     def _classes(self, R, t):
         w, L = self.loc.w, self.loc.w.L
-        xy, ok = board_plane_xy(R, t, self.loc.fovy, self.loc.size, L.board_top)
+        xy, ok = board_plane_xy(R, t, self.loc.fovy, self.loc.size, L.board_top if L.surface is None else (lambda P: L.surface.height(P.reshape(-1, 2)).reshape(P.shape[:-1])))
         th = np.deg2rad(L.yaw_deg)
         c, s_ = np.cos(-th), np.sin(-th)
         d = xy - np.asarray(L.center)
@@ -218,9 +223,9 @@ class WristLocator:
         self.r.update_scene(w.d, camera=self.cam)
         img = self.r.render().copy()
         mask = piece_mask(img, white)
-        zb = w.L.board_top
-        base = self._hull_points(typ_name, None, np.zeros(2), zb)
         g = np.asarray(guess_xy, float)
+        zb = w.L.top_at(g)
+        base = self._hull_points(typ_name, None, np.zeros(2), zb)
         best = (-1e9, g)
         W, H = self.size
         k5 = np.ones((7, 7), np.uint8)

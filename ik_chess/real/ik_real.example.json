@@ -19,6 +19,8 @@
  "vla_calib": null,
  "setup": {},
  "joint_margin_deg": 1.0,
+ "_shoulder_lift_max_deg": "LONG follower only (#300): set 75 for the long arm (its folded corner touches the spring-pin hardware at lift 90); leave unset for the stock arm",
+ "shoulder_lift_max_deg": null,
  "max_step_deg": 3.0,
  "max_speed_rad_s": 1.6,
  "workspace_xy_m": [
@@ -40,7 +42,6 @@
  "hover_height_m": 0.092,
  "ready_deg": null,
  "wrist_refine": false,
- "clock": true,
  "record_dir": null,
  "record_fps": 15.0
 }
