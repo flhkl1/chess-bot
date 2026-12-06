@@ -20,6 +20,78 @@ HI = np.array([JOINT_RANGE[j][1] for j in ARM_JOINTS])
 PRISTINE_LO, PRISTINE_HI = LO.copy(), HI.copy()        # the import-time planning range (#335): every world / Twin build starts from THESE, never from what an earlier build left in LO / HI
 
 
+class _ArmFK:
+    """Arm-only forward kinematics for the solver's hot loop (lossless speedup): a private model holding just the body chain from the world to the TCP site (the scene has 46 bodies, 670 geoms).
+    Bitwise by construction: after compiling the chain, every constant mj_kinematics reads (body_pos/quat, jnt_pos/axis, site_pos/quat, qpos0) is COPIED from the full model, and `refresh()` re-copies them
+    before each solve (a later model edit, calibration offset or sag is seen). `build` validates the result bit for bit on random configurations and returns None (full model used) on any difference."""
+
+    @classmethod
+    def build(cls, m, site, nvalid=64):
+        if os.environ.get("IK_FAST_FK", "1") == "0":
+            return None
+        try:
+            self = cls._build(m, site)
+            return self if self._validate(m, nvalid) else None
+        except Exception:                                   # any construction problem: keep the full model (never a wrong answer)
+            return None
+
+    @classmethod
+    def _build(cls, m, site):
+        self = cls()
+        b, chain = int(m.site_bodyid[site]), []
+        while b > 0:
+            chain.append(b)
+            b = int(m.body_parentid[b])
+        self.bodies = chain[::-1]
+        self.joints = [j for b in self.bodies for j in range(int(m.body_jntadr[b]), int(m.body_jntadr[b]) + int(m.body_jntnum[b]))]
+        spec = mujoco.MjSpec()
+        parent = spec.worldbody
+        for i, b in enumerate(self.bodies):
+            nb = parent.add_body(name=f"c{i}", pos=[float(v) for v in m.body_pos[b]], quat=[float(v) for v in m.body_quat[b]])
+            nb.mass, nb.inertia, nb.explicitinertial = 1.0, [1.0, 1.0, 1.0], 1
+            for j in range(int(m.body_jntadr[b]), int(m.body_jntadr[b]) + int(m.body_jntnum[b])):
+                nb.add_joint(name=f"j{j}", type=mujoco.mjtJoint(int(m.jnt_type[j])), axis=[float(v) for v in m.jnt_axis[j]], pos=[float(v) for v in m.jnt_pos[j]])
+            parent = nb
+        parent.add_site(name="tcp", pos=[float(v) for v in m.site_pos[site]], quat=[float(v) for v in m.site_quat[site]])
+        self.m = spec.compile()
+        self.d = mujoco.MjData(self.m)
+        assert self.m.nbody == len(self.bodies) + 1 and self.m.njnt == len(self.joints) and self.m.nsite == 1
+        self.site_body = np.array(self.bodies)
+        self.fq = np.array([int(m.jnt_qposadr[j]) for j in self.joints])          # qpos addresses in the full model
+        self.rq = np.array([int(self.m.jnt_qposadr[i]) for i in range(len(self.joints))])      # and in the reduced one
+        self.site = site
+        self.refresh(m)
+        return self
+
+    def refresh(self, m):
+        r, bi, ji = self.m, self.site_body, np.array(self.joints)
+        r.body_pos[1:] = m.body_pos[bi]
+        r.body_quat[1:] = m.body_quat[bi]
+        r.jnt_pos[:] = m.jnt_pos[ji]
+        r.jnt_axis[:] = m.jnt_axis[ji]
+        r.site_pos[0] = m.site_pos[self.site]
+        r.site_quat[0] = m.site_quat[self.site]
+        r.qpos0[self.rq] = m.qpos0[self.fq]
+
+    def _validate(self, m, n):
+        rng = np.random.default_rng(0)
+        d = mujoco.MjData(m)
+        for _ in range(n):
+            q = d.qpos.copy()
+            q[self.fq] = rng.uniform(-3.0, 3.0, len(self.fq))
+            d.qpos[:] = q
+            mujoco.mj_kinematics(m, d)
+            self.d.qpos[self.rq] = q[self.fq]
+            mujoco.mj_kinematics(self.m, self.d)
+            for k, b in enumerate(self.bodies):
+                for x in ("xpos", "xquat", "xmat"):
+                    if getattr(d, x)[b].tobytes() != getattr(self.d, x)[k + 1].tobytes():
+                        return False
+            if d.site_xpos[self.site].tobytes() != self.d.site_xpos[0].tobytes() or d.site_xmat[self.site].tobytes() != self.d.site_xmat[0].tobytes():
+                return False
+        return True
+
+
 class Kin:
     """IK/FK on a private MjData of the scene model (arm joints only)."""
 
@@ -35,6 +107,13 @@ class Kin:
         self.rail = rb.get("rail")
         self.pan0 = np.array(self.pan_xy, float)
         self.rail_x = 0.0
+        self._fast = _ArmFK.build(model, self.site)           # arm-only FK for the solver loop, or None (full model)
+        if self._fast is not None:
+            f = self._fast
+            try:
+                self._fast_idx = (np.array([int(f.rq[int(np.where(f.fq == a)[0][0])]) for a in self.qa[:5]]), int(np.where(f.site_body == self.gbody)[0][0]) + 1, 0)
+            except IndexError:                                # the solved joints or the gripper body are not on the TCP chain: keep the full model
+                self._fast = None
         self._solve_cache = OrderedDict()                    # exact-key memo of solve() (see solve); per Kin, so the model identity is implicit
 
     def set_rail(self, x):
@@ -106,6 +185,17 @@ class Kin:
         return q, pe, te, he
 
     def _solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+        """_solve_core, then leave the full MjData exactly where the all-full-model solve left it (5 joints at the last evaluated pose, kinematics run), also on an exception."""
+        self._last_qq = None
+        try:
+            return self._solve_core(p, yaw_j, tilt_deg, q0, iters, tol)
+        finally:
+            if self._fast is not None and self._last_qq is not None:
+                for a, v in zip(self.qa[:5], self._last_qq):
+                    self.d.qpos[a] = v
+                mujoco.mj_kinematics(self.m, self.d)
+
+    def _solve_core(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
         """Fast damped-LS IK from a seed (continuation use). Residual: TCP position, approach-axis elevation
         (tilt from vertical, the azimuth is fixed by the pan joint) and jaw-axis heading.
         -> (q5, pos_err_m, tilt_err_deg, yaw_err_rad)."""
@@ -115,10 +205,24 @@ class Kin:
         rad = p[:2] - self.pan_xy                       # tilt is signed: + leans the approach axis away from the pan axis
         rad = rad / max(np.linalg.norm(rad), 1e-6)
 
+        f = self._fast
+        if f is not None:                       # the reduced chain model: refresh its constants from the full model, take the carriage qpos from the full MjData
+            f.refresh(self.m)
+            f.d.qpos[f.rq] = self.d.qpos[f.fq]
+            fqa, fgb, fsite = self._fast_idx
+
+        def ty(qq):
+            if f is None:
+                return self.tilt_yaw(qq)
+            f.d.qpos[fqa] = qq
+            mujoco.mj_kinematics(f.m, f.d)
+            R = f.d.xmat[fgb].reshape(3, 3)
+            return f.d.site_xpos[fsite].copy(), R[:, 2] * -1.0, -R[:, 0]
+
         def res(qq):
             self._last_qq = qq
             self.n_res += 1                      # #307: the unit of IK cost; the planner's search budgets count it (never the wall clock)
-            pp, a, j = self.tilt_yaw(qq)
+            pp, a, j = ty(qq)
             h = np.arctan2(j[1], j[0]) - yaw_j
             h = np.arctan2(np.sin(h), np.cos(h))
             tl = np.arctan2(a[0] * rad[0] + a[1] * rad[1], -a[2]) - t
