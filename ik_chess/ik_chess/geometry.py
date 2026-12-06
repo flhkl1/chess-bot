@@ -167,6 +167,9 @@ class Layout:
     button_protrude: float = 0.010
     button_half: float = 0.011
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
+    graveyard_slots: tuple = ()        # simul rail, SLIDING graveyard (user 2026-11-25): ((x, y, carriage_x), ...) world metres, slot 0 = the robot's spare queen, 1 = the other colour's; () = the classic trays beside the board
+    graveyard_pads: tuple = ()         # raised pads (cx, cy, hx, hy) the slots stand on (top flush with the board top), one per slot grid
+    station_dx: float = 0.0            # simul rail, station mode: the carriage parks this many metres along the rail from the board's centre line (B-wood: -0.170, docs/SIMUL_RAIL.md "B-wood stations"); 0 = abreast of the centre
     rail_roll_k: float = 7500.0        # carriage roll stiffness about the rail axis, N.m/rad (docs/SIMUL_RAIL.md 3h: the need is 7,500; REPLACE with the bench test's K from ik_chess/scripts/wheel_bench.py, #229). 0 = rigid (no roll joint)
     rail_belt_k: float = 24.0e3        # belt + pulley stiffness at the carriage, N/m (doc section 5: 24 N/mm at mid-stroke of a 4.15 m belt, assumption EA = 25 kN)
     rail_v_max: float = 0.07           # m/s, the STS3215 + 60T GT2 loaded speed (doc 3g: 60-70 mm/s)
@@ -267,6 +270,8 @@ class Layout:
 
     def tray_slots(self, k: int) -> list:
         """World xyz of robot k's graveyard slots, nearest-to-the-robot first (index 0 = spare queen)."""
+        if self.graveyard_slots:
+            return [np.array([g[0], g[1], self.board_top]) for g in self.graveyard_slots]
         x, y, yaw = self.robots[k]
         R = _rot2(yaw)
         # local coordinates are relative to robot 0's frame at (robots[0]); robots mirror by their own yaw
@@ -276,6 +281,10 @@ class Layout:
             res.append(np.append(np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]]), self.board_top))
         return res
 
+    def slot_carriage_x(self, idx: int) -> float:
+        """World x (m) the carriage must be at to reach graveyard slot `idx` (sliding graveyard only)."""
+        return float(self.graveyard_slots[idx][2])
+
     def tray_slot(self, k: int, idx: int) -> np.ndarray:
         s = self.tray_slots(k)
         if idx >= len(s):
@@ -284,6 +293,8 @@ class Layout:
 
     def tray_rects(self):
         """[(cx, cy, hx, hy)] world rectangles (axis-aligned) of every tray block (robot x side)."""
+        if self.graveyard_slots:
+            return [tuple(r) for r in self.graveyard_pads]
         out = []
         p = self.tray_pitch
         for k in range(len(self.robots)):

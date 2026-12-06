@@ -62,6 +62,7 @@ ik_chess/tests/test_belief.py                   # 120 (#170 truth vs belief)
 ik_chess/tests/test_perceived.py                # 45 (cb-rix3: the planner's perceived piece poses)
 ik_chess/tests/test_retry_real_state.py         # 110 (#88 retry from the real state, no teleport)
 tests/test_carriage_driver.py                   # 2
+tests/test_rail_carriage.py                     # 4  (#220 carriage interface, belt error model, closed-loop move_to)
 ik_chess/tests/test_no_tunnelling.py            # 80
 tests/test_tier_assignment.py                   # 2
 tests/test_gate_guards.py                       # 3

@@ -451,6 +451,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "tests/test_rail_carriage.py": {
+  "mem": "50M",
+  "est": "1m"
+ },
  "tests/test_carriage_driver.py": {
   "mem": "500M",
   "est": "2m"
@@ -626,6 +630,14 @@
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
+ },
+ "ik_chess/tests/test_reach_bwood.py": {
+  "mem": "1000M",
+  "est": "3m"
+ },
+ "ik_chess/tests/test_simul_graveyard.py": {
+  "mem": "1500M",
+  "est": "20m"
  },
  "ik_chess/tests/test_surface_scene.py": {
   "mem": "1200M",
