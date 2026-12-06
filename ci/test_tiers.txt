@@ -98,5 +98,4 @@ ik_chess/tests/test_calib_error.py slow
 ik_chess/tests/test_commit_retry.py slow
 ik_chess/tests/test_bwood_station_default.py slow
 ik_chess/tests/test_in_jaw_slip.py slow
-ik_chess/tests/test_station_corner_hops.py slow
 ik_chess/tests/test_wrist_contacts.py slow
