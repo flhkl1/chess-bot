@@ -451,6 +451,10 @@
   "mem": "307M",
   "est": "2m"
  },
+ "tests/test_rail_carriage.py": {
+  "mem": "50M",
+  "est": "1m"
+ },
  "tests/test_carriage_driver.py": {
   "mem": "500M",
   "est": "2m"
