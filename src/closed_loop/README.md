@@ -105,10 +105,18 @@ What the real arm needed that the simulation did not (all behind `--decisive` or
    arm joints as measured, which drops the sag feed-forward: the arm sank 8 to 10 mm toward the base while it closed.
 3. **A constant correction of the grasp point**, `--tcp-bias-mm=0,5,-8` (board frame, mm). Seen at the rig: with vision
    reading 1 mm of error, the gripper stood 5 mm too near the base and the tips touched the board. The hand-eye
-   transform is the nominal one and was never calibrated on this rig. The cause is not known, and the number was
-   observed at e5 only.
+   transform is the nominal one and was never calibrated on this rig. Every run of the table used this number.
+   The recordings show what it missed. The jaw tips can be located in the final-look frames from their own pixels,
+   and they stand about 6 mm farther along the pads than the corrected grasp point (3.5 to 8.5 mm, depending on how
+   high the tips are). So every pick closed with the pawn near the edge of the pads, and the miss at b7 was the one
+   that slipped out. `--grasp-bias-mm=-3.9,-6.5,-8.5` is the same correction in the gripper frame, where a
+   camera-to-pads error is constant, with that term added. It is `go.sh`'s default now and has NOT been run on the arm.
 4. **Plans start from the last command**, not from the measured joints (`RealWorld.q_plan`). The arm rests 1 to 3 deg
    short of its goals; a plan from the measured joints resets the goals and the arm relaxes at every step.
+   At a long reach the two differ by more than the runner accepts as a start (3.4 deg at e3, 3.7 at h2: the sag
+   feed-forward alone). The plan then started from the measured joints, and the gripper jumped 4 to 7 mm in 0.1 s:
+   once right after the release at e3 (the 17 mm placement) and once right after the grasp at h2. Now the start is
+   clipped toward the last command instead. Not yet run on the arm.
 5. **Fewer looks** (`--decisive`): corrections ride on the next descent instead of a move of their own, and the
    tolerance is 3 mm across the jaw, 6 mm along it. A pick is 3 or 4 looks.
 6. **The first look predicts the camera with a droop model** (`--seed-gain`, `controller.droop_prior`). FK from the
@@ -138,9 +146,11 @@ Open problems, by what they cost:
 - **The far corners.** a1 was not reachable at the tilt the place inherited. A piece must be gripped at the tilt its
   destination needs, with the jaw axis tangential at both ends, or it is set down leaning. Not written.
 - **Placement is 6 to 17 mm off.** With `--close-margin-mm 9` the moving jaw pushes the piece up to 9 mm along the jaw
-  to the fixed pad, and the place does not know where it ended.
-- **The jaw's heading at b7.** Twice at b7 the gripper stood turned too far clockwise and ended to the right and near
-  (seen at the rig); once it pushed the pawn aside and closed on nothing.
+  to the fixed pad, and the place does not know where it ended. The 17 mm case also had the jump of 4 above.
+- **The grasp point along the pads.** Twice at b7 the gripper ended to the right and near, seen from the robot's side;
+  once it pushed the pawn aside and closed on nothing. The recordings agree (3 above). The new correction is an
+  estimate from pixels and must be confirmed on the arm. A proper calibration is to rest the tips on the board and
+  read the fixed jaw's tip in the frame: it is rigid with the camera.
 - **Without the shoulder spring the far ranks are out of reach.** e4 (0.50 m from the base) worked, h2 (0.60 m) stalled
   the shoulder. The numbers in 6 and 7 are for the spring off (`SAG=38 SEED=1`); with the spring on use `SAG=12 SEED=0.35`.
 - Only a pawn was tried. The piece detector's classes are unreliable on the wooden set (a pawn read as k, b or r), so

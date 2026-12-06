@@ -62,6 +62,8 @@ class LoopConfig:
     tol_along_mm: float = 0.0         # > 0: the xy tolerance is ACROSS the jaw axis (the narrow pads) and this one along it (the opening)
     seed_gain: float = 0.0            # > 0: the first look's prediction is FK moved by droop_prior(gain); other gains are tried when it finds no pose
     tcp_bias: tuple = (0.0, 0.0, 0.0) # m, board frame: where the grasp point really is minus where vision puts it (seen at the rig)
+    grasp_bias: tuple = (0.0, 0.0, 0.0)   # m, GRIPPER frame (u toward the moving jaw, v along the pads, w): the same kind of correction, but it
+                                      # turns with the gripper. A camera-to-pads error is fixed in this frame; tcp_bias is right for one heading only
     deadband_mm: float = 0.5          # per axis: smaller errors are not corrected
     tol_mm: float = 0.8               # a level counts as converged under this xy error
     final_tol_mm: float = 0.5         # the same at the grasp / release height
@@ -316,6 +318,9 @@ class WristServo:
         if any(self.c.tcp_bias):
             T_tcp = T_tcp.copy()
             T_tcp[:3, 3] += np.asarray(self.c.tcp_bias, float)
+        if any(self.c.grasp_bias):
+            T_tcp = T_tcp.copy()
+            T_tcp[:3, 3] += (T_tcp[:3, :3] @ G_FROM_TCP) @ np.asarray(self.c.grasp_bias, float)
         T_raw = T_tcp
         self.last_T_cam = bp["T"]
         if self.c.self_cal:

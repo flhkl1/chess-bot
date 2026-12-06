@@ -191,8 +191,18 @@ class RealWorld:
         the error builds up. Seen at the rig as 'moves, stops, corrects, extends slowly, snaps back'."""
         q = np.asarray(self.ses.q_now(), float)
         e = self.last_plan_end
-        if e is not None and np.abs(e[:5] - q[:5]).max() < np.radians(tol_deg):
-            q = np.r_[e[:5], q[5]]
+        if e is not None:
+            d = e[:5] - q[:5]
+            if np.abs(d).max() < np.radians(tol_deg):
+                q = np.r_[e[:5], q[5]]
+            elif np.abs(d).max() < np.radians(8.0):
+                # Farther than the runner takes, but still the same pose: start as near the last command as the runner allows, not
+                # from the measured joints. At a long reach the command and the encoders differ by the sag feed-forward alone
+                # (shoulder 3.4 deg at e3, 3.7 at h2, the servo within 0.2 deg of its goal); starting from the measured joints
+                # applied the feed-forward a second time: the goal jumped 3.2-3.4 deg and the gripper 4-7 mm in 0.1 s, right
+                # after the grasp (h2) and right after the release (e3), 2026-12-06. Clipped, the jump is the excess only (0.1-0.5 deg).
+                lim = np.radians(tol_deg - 0.1)
+                q = np.r_[q[:5] + np.clip(d, -lim, lim), q[5]]
         return q
 
     def jaw_here(self, deg, seconds=1.0):
