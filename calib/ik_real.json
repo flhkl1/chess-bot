@@ -34,6 +34,8 @@
   "jaw_mu": 0.8,
   "wrist_housing": {
    "box_cam_mm": [-16, 36, -33, 25, -17, 6],
+   "plate_z_mm": [-10, -6],
+   "lens_mm": {"r": 6.5, "z": [-6, 6]},
    "bracket_mm": [[[0, 20, -10], [10, 40, -38], 6]]
   },
   "tray_sides": [-1],
