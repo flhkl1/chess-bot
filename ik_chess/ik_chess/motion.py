@@ -14,12 +14,14 @@ from dataclasses import dataclass, field
 import mujoco
 import numpy as np
 
+from .reach import SEEDS
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
 from .hooks import add_weak_hook, weak_check
 from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
+from .rail_plan import NoStop, RailStopChooser
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
@@ -1608,17 +1610,111 @@ class Skills(Motion):
         if not r:
             return None
         x = float((np.asarray(xy[:2], float) - self.kin.pan0) @ np.asarray(r["axis"], float))
-        return float(np.clip(x, r["lo"], r["hi"]))
+        return self.legal_stop(x)
 
-    def rail_to(self, xy):
-        """Move the carriage so that world point xy is abreast of the arm (no-op without a rail or when already there). Flushes the queued path first; the arm holds its commanded pose during the hop."""
-        x_t = self.rail_target(xy)
-        if x_t is None or abs(x_t - self.kin.rail_x) < 0.002:
+    RAIL_MODE = _os_mod.environ.get("IK_RAIL_MODE", "station")   # "station" (default, user rule 2026-11-25): the carriage parks at the board's centre station and NEVER moves during a move; "follow" (legacy, opt-in): the carriage follows the work
+
+    station_dx = None               # m along the rail from the board's centre line; None = the layout's `station_dx` (B-wood: -0.170 m, docs/SIMUL_RAIL.md "B-wood stations"); set to override)
+
+    def rail_station(self):
+        """Carriage position (m along the rail) of this board's fixed station: the pan axis abreast of the board's centre plus `station_dx`. The same every time."""
+        x = self.rail_target(np.asarray(self.w.L.center, float))
+        if x is None:
+            return None
+        r = self.rb["rail"]
+        dx = self.station_dx if self.station_dx is not None else float(getattr(self.w.L, "station_dx", 0.0))
+        lo, hi = self.rail_travel()
+        return float(np.clip(x + dx, lo, hi))             # beyond the end stop: CLAMPED (a mirrored station puts the squares behind the arm: #345 scans); enable_slides() serves what the clamped stop cannot reach
+
+    travel_override = None          # (lo_m, hi_m) in rail coordinates: the REAL travel (rail_stops.Limits through set_travel), intersected with the layout's own range
+
+    def rail_travel(self):
+        r = self.rb["rail"]
+        lo, hi = r["lo"], r["hi"]
+        if self.travel_override is not None:
+            lo, hi = max(lo, self.travel_override[0]), min(hi, self.travel_override[1])
+        return lo, hi
+
+    def legal_stop(self, x_m):
+        """EVERY carriage target (station, slide, slot, hop) goes through here: never beyond the real end stops."""
+        lo, hi = self.rail_travel()
+        return float(min(max(x_m, lo), hi))
+
+    def set_travel(self, limits, table_x_at_rail0_mm):
+        """Bound the carriage by rail_stops.Limits (platform-centre limits in the table frame, mm); table_x_at_rail0_mm = the table x of rail coordinate 0 (the layout's base position along the rail)."""
+        self.travel_override = ((limits.lo_mm - table_x_at_rail0_mm) / 1000.0, (limits.hi_mm - table_x_at_rail0_mm) / 1000.0)
+
+    stop_chooser = None             # a rail_plan.RailStopChooser (enable_slides()): per-square stops with carry slides. None = the fixed station (default)
+    slides_carried = 0
+
+    def reachable_at(self, xy, name, x_m):
+        """reachable() with the carriage at x_m (m): the kinematics are moved there for the test and restored; the cache is per stop."""
+        x0 = self.kin.rail_x
+        cache = self.__dict__.setdefault("_reach_by_x", {})
+        saved = self._reach
+        self._reach = cache.setdefault(round(float(x_m), 4), {})
+        self.kin.set_rail(float(x_m))
+        try:
+            return self.reachable(xy, name)
+        finally:
+            self.kin.set_rail(x0)
+            self._reach = saved
+
+    def enable_slides(self, step_m=0.015, max_slide_m=0.45):
+        """Turn on the rail-aware stop choice for this arm (opt-in; the default stays the fixed station)."""
+        r = self.rb["rail"]
+        self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, *self.rail_travel(), step_m, max_slide_m)
+        return self.stop_chooser
+
+
+    def station_note(self, xy):
+        """Why a square may be out of reach from the fixed station: where it is relative to the arm at the station (distance and bearing from the arm's forward axis) against the pan range."""
+        L = self.w.L
+        _x0, _y0, yaw = L.robots[self.k]
+        fwd = np.array([-np.sin(np.deg2rad(yaw)), np.cos(np.deg2rad(yaw))])
+        d = np.asarray(xy[:2], float) - self.kin.pan_xy
+        bearing = float(np.degrees(np.arctan2(fwd[0] * d[1] - fwd[1] * d[0], fwd @ d)))
+        return (f"UNREACHABLE_FROM_STATION: the square at ({xy[0] * 1000:.0f}, {xy[1] * 1000:.0f}) mm is {np.linalg.norm(d) * 1000:.0f} mm from the pan axis at {bearing:+.0f} deg from the arm's forward axis "
+                f"(pan range {np.degrees(LO[0]):.0f}..{np.degrees(HI[0]):.0f} deg) with the carriage parked at the board's station x = {self.kin.rail_x:+.3f} m; the carriage does not move during a move, so the move is refused")
+
+    def rail_to(self, xy, name=None):
+        """Station mode (default): the carriage is parked at the board's centre station BEFORE the first motion of a move and never moves during it; this is a no-op once there. It hops (arm held, NOTHING in
+        hand) only when it is somewhere else, i.e. between boards or after homing; with a piece in the jaws it refuses. Legacy RAIL_MODE='follow': the carriage follows the work (squares abreast of the arm)."""
+        r = self.rb.get("rail")
+        if not r:
             return
-        self.flush()
+        if self.RAIL_MODE == "follow":
+            x_t = self.rail_target(xy)
+            if x_t is None or abs(x_t - self.kin.rail_x) < 0.002:
+                return
+            self.flush()
+            if self.held is not None:
+                self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
+            self._rail_hop(x_t)
+            return
+        if self.slide_x is not None and abs(self.slide_x - self.kin.rail_x) < 0.002:
+            return                                      # a graveyard slide brought the carriage here with the piece in hand
+        ch = self.stop_chooser
+        if ch is not None and name is not None:        # rail-aware (#220): the shortest slide that reaches this square at the tilt limit; the carriage stays where it is when it already does
+            try:
+                x_s = ch.stop_for(np.asarray(xy, float), name, self.kin.rail_x)
+            except NoStop as e:
+                raise Fail("plan_grasp", f"UNREACHABLE_ON_RAIL: {e}") from e
+        else:
+            x_s = self.rail_station()
+        if abs(x_s - self.kin.rail_x) < 0.002:
+            return
+        if self.held is not None and ch is not None and name is not None:
+            self.flush()
+            self._lift_held(x_s)                        # carry slide: the piece clears its neighbours, then the carriage hops with it in the jaws
+            self._rail_hop(x_s)
+            self.slides_carried += 1
+            return
         if self.held is not None:
-            self._lift_held(x_t)                    # the piece must clear its neighbours before the carriage moves
-        self._rail_hop(x_t)
+            raise Fail("rail", f"the carriage is at x = {self.kin.rail_x:+.3f} m but the board's station is x = {x_s:+.3f} m and a piece is in hand: the carriage never moves during a move")
+        self.flush()
+        self._rail_hop(x_s)
+        self.log(f"rail: parked at the board's station x = {x_s:+.3f} m before the move")
 
     def _lift_held(self, x_t):
         """Raise the held piece (gripper closed) until its BASE clears every piece the hop would sweep it over, then the carriage can hop. Only the pieces within reach of the hop segment count (not the
@@ -1663,6 +1759,90 @@ class Skills(Motion):
         self.log(f"rail hop: lifted the held piece to TCP {(zh - self.w.L.board_top) * 1000:.0f} mm above the board (needed {(zt - self.w.L.board_top) * 1000:.0f}, over {who})")
         self._go(self.with_g(qs[1:], q[5]))
         self.flush()
+
+    # ---- sliding graveyard (user 2026-11-25: "ok maybe you can have the robot move along the slider then") -----------------------------------------------------------------------------------
+    # The carriage slides ONLY to put a captured piece into its table slot; the move itself is made from the fixed station. Flow (Player._to_graveyard): pick the captured piece at the station ->
+    # compact CARRY pose over the carriage plate (the piece hangs below the jaws, clear of the boards, clocks and pieces) -> slide at the layout's carriage acceleration -> place in the slot ->
+    # rest pose -> slide back to the station.
+    slide_x = None                                    # rail coordinate (m) of the slide target while a graveyard leg is in progress (rail_to lets the held piece be at it)
+    CARRY_AHEAD = (0.12, 0.16, 0.08, 0.20)            # m ahead of the pan axis along the rail: hover positions tried for the carry pose
+    CARRY_BASE_ABOVE_PLATE = 0.030                    # m: the held piece's base above the carriage plate top in the carry pose
+    slide_log = None                                  # last leg: dict of what was measured (distance, time, the piece's offset in the jaws before and after the slide, clearance)
+
+    def _carry_goal(self):
+        """Joint pose (6) holding the piece over the carriage plate, a few cm ahead of the pan axis, or None."""
+        L = self.w.L
+        ax = np.asarray(L.rail_axis[:2], float); ax = ax / np.linalg.norm(ax)
+        pan = np.asarray(self.kin.pan_xy, float)
+        q0 = self.q_now()
+        gh = self.spec(self.held)[1]
+        z = float(L.arm_raise) + self.CARRY_BASE_ABOVE_PLATE + gh
+        for a in self.CARRY_AHEAD:
+            p = np.array([pan[0] + ax[0] * a, pan[1] + ax[1] * a, z])
+            for t in (0.0, 5.0, -5.0, 10.0, -10.0, 15.0, -15.0):
+                for yaw in (0.0, np.pi / 2, np.pi, -np.pi / 2):
+                    for sd in [q0[:5]] + list(SEEDS):
+                        q5, e, te, he = self.kin.solve(p, yaw, t, sd, iters=60)
+                        if e < 6e-4 and te < 2.0 and abs(he) < 0.07:
+                            return np.r_[q5, q0[5]], float(a)
+        return None, None
+
+    def carry_to_plate(self):
+        """Held piece -> the compact carry pose over the carriage plate (collision-checked joint chains with the piece in the jaws, direct first, then the lifted arcs)."""
+        goal, a = self._carry_goal()
+        if goal is None:
+            raise Fail("carry", "no carry pose over the carriage plate is reachable")
+        q0 = self.q_now()
+        chains = [[goal]] + [mids + [goal] for mids in self._mids(q0, goal)[1:]]
+        paths = []
+        for chain in chains:
+            pts, prev = [], q0
+            for q in chain:
+                pts += self._joint_path(prev, q)
+                prev = q
+            paths.append((pts, self.check(pts, self.held, self.rel)))
+        for thr in (PREF_CLEAR, 0.002, 0.0005):
+            for ci, (pts, cl) in enumerate(paths):
+                if cl >= thr:
+                    self.log(f"carry_to_plate: chain {ci}/{len(paths)} at tier {thr*1000:.1f} mm (clearance {cl*1000:.1f} mm), hover {a*1000:.0f} mm ahead of the pan axis")
+                    self._go(pts)
+                    self.flush()
+                    return cl
+        raise Fail("carry", f"no collision-free path to the carry pose over the carriage plate (best {max(c for _, c in paths)*1000:.1f} mm)")
+
+    def graveyard_leg(self, name, target_xy, x_world, where=None):
+        """The held piece to a table slot with the carriage sliding: carry pose -> slide to x_world (m, world x of the pan axis) -> place -> rest -> slide back to the station."""
+        w = self.w
+        assert self.held == name, "graveyard_leg needs the captured piece in the jaws"
+        r = self.rb["rail"]
+        st = self.rail_station()
+        x_slot = float(x_world - self.kin.pan0[0])           # rail coordinate: the pan axis is at pan0 + rail_x along the axis (+x)
+        x_slot = self.legal_stop(x_slot)
+        log = dict(station_x=st, slot_x=x_slot, slide_mm=round(abs(x_slot - st) * 1000, 1))
+        t0 = float(w.d.time)
+        off0 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
+        log["carry_clearance_mm"] = round(self.carry_to_plate() * 1000, 1)
+        off1 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
+        self.slide_x = x_slot
+        try:
+            ts = float(w.d.time)
+            self._rail_hop(x_slot)
+            log["slide_s"] = round(float(w.d.time) - ts, 2)
+            off2 = np.asarray(w.pos(name)[:2]) - np.asarray(w.d.site_xpos[self.rb["site"]][:2])
+            log["offset_change_in_jaws_mm"] = round(float(np.linalg.norm(off2 - off1) * 1000), 2)
+            if w.pos(name)[2] < w.L.board_top - 0.01 or np.linalg.norm(off2 - off1) > 0.008:
+                raise Fail("carry", f"the captured piece shifted {np.linalg.norm(off2 - off1) * 1000:.1f} mm in the jaws (or fell) during the slide")
+            self.place(np.asarray(target_xy, float), where=where)
+        finally:
+            self.slide_x = None
+        self.go_home()
+        ts = float(w.d.time)
+        self._rail_hop(st)
+        log["slide_back_s"] = round(float(w.d.time) - ts, 2)
+        log["total_s"] = round(float(w.d.time) - t0, 2)
+        self.slide_log = log
+        self.log(f"graveyard leg: {log}")
+        return log
 
     rail_driver = None            # the carriage driver (src/robot/carriage_driver.RailAxis: goto(x_m, on_tick) -> x_m reached). None = the sim's own profile below (#228)
 
@@ -1735,6 +1915,9 @@ class Skills(Motion):
         self.log(f"rail: carriage {x0:+.3f} -> {x_got:+.4f} m by the driver (asked {x_t:+.3f}, {ticks['n']} control periods, held={self.held})")
 
     def _rail_hop(self, x_t):
+        lo, hi = self.rail_travel()
+        if not (lo - 1e-6 <= x_t <= hi + 1e-6):
+            raise Fail("rail", f"carriage target {x_t:+.3f} m is beyond the legal travel [{lo:+.3f}, {hi:+.3f}] m (end stops): refused")
         if self.rail_driver is not None:
             return self._rail_hop_driver(x_t)
         srv, w = self.srv, self.w
@@ -1961,7 +2144,7 @@ class Skills(Motion):
         w = self.w
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
-        self.rail_to(c_xy)
+        self.rail_to(c_xy, name)
         self.focus = name
         self._kind = "approach"
         self.leave_home(lazy=LAZY_HOME)
@@ -1979,7 +2162,7 @@ class Skills(Motion):
             plan, self.gh_bump = {k: v for k, v in keep[0].items() if k != "blocked"}, keep[1]      # relaxed second tier
             bump = keep[1]
         if plan is None:
-            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt")
+            raise Fail("plan_grasp", "IK infeasible for every yaw/tilt" + (" | " + self.station_note(np.asarray(c_xy, float)) if self.rb.get("rail") and self.RAIL_MODE != "follow" else ""))
         blocked0 = bool(plan.get("blocked"))
         if blocked0 and self.refiner is None:
             raise Fail("plan_grasp", f"no collision-free gripper yaw (best clearance {plan['clear']*1000:.1f} mm)")
@@ -2479,12 +2662,12 @@ class Skills(Motion):
         w = self.w
         name = self.held
         assert name is not None
-        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
+        self.rail_to(target_xy, name)                # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
         plan = self.plan_place(target_xy, self.q_now()[:5])
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
         if plan is None:
-            raise Fail("plan_place", "IK infeasible for every yaw/tilt")
+            raise Fail("plan_place", "IK infeasible for every yaw/tilt" + (" | " + self.station_note(np.asarray(target_xy, float)) if self.rb.get("rail") and self.RAIL_MODE != "follow" else ""))
         if plan.get("blocked"):
             raise Fail("plan_place", f"no collision-free approach (best {plan['clear']*1000:.1f} mm)")
         g_hold = self.grasp_plan["g_hold"]

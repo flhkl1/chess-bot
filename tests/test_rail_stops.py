@@ -1,0 +1,42 @@
+"""Legal carriage stops on the 4x8 table: travel limits from the table doc, mirror-or-clamp policy, which boards it affects. Pure geometry."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ik_chess"))
+from ik_chess.rail_stops import Limits, board_centres, legal_stop, station_for  # noqa: E402
+
+L = Limits.table()
+
+
+def test_travel_matches_the_table_docs_stroke():
+    assert L.hi_mm - L.lo_mm == pytest.approx(2063.0, abs=8.0)          # 92 in - 2 x (30 + 107) = 2062.8; the doc rounds it to "about 2,070"
+
+
+def test_board_centres_match_the_charuco_plan():
+    c = board_centres()
+    assert c[0] == pytest.approx(262.2, abs=0.1) and c[3] == pytest.approx(2176.2, abs=0.1)
+
+
+def test_only_board_1_station_is_outside_travel_and_it_is_clamped_not_mirrored():
+    stops = [station_for(c, -170.0, L) for c in board_centres()]
+    assert [s.clamped for s in stops] == [True, False, False, False]
+    assert stops[0].x_mm == pytest.approx(L.lo_mm)                      # at the end stop, NOT at centre + 170 (a mirror puts the squares behind the arm: #345 19/64 vs 45-52/64 reachable at -7)
+    assert "clamped" in stops[0].reason and not hasattr(stops[0], "mirrored")
+    assert all(L.legal(s.x_mm) for s in stops)
+
+
+def test_overhang_and_arm_offset_move_the_limits_and_make_board_1_legal():
+    assert Limits.table(overhang_mm=150).lo_mm == pytest.approx(L.lo_mm - 150) and Limits.table(overhang_mm=150).hi_mm == pytest.approx(L.hi_mm + 150)
+    assert Limits.table(arm_offset_mm=48).lo_mm == pytest.approx(L.lo_mm + 48)
+    assert not station_for(board_centres()[0], -170.0, Limits.table(overhang_mm=100)).clamped       # board 1's station is 96 mm short of the flush limit: 100 mm of overhang makes it legal
+
+
+def test_clamp_when_the_mirror_is_illegal_too():
+    s = station_for(1200.0, -2000.0, L)
+    assert s.clamped and s.x_mm == L.lo_mm
+
+
+def test_slide_targets_never_pass_the_end_stops():
+    assert legal_stop(-50.0, L) == L.lo_mm and legal_stop(9999.0, L) == L.hi_mm and legal_stop(1000.0, L) == 1000.0
