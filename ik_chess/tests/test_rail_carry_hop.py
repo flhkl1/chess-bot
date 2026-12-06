@@ -26,6 +26,13 @@ except ImportError:                       # PR #217 not merged yet: its provisio
     MAX_SLIP_MM, MAX_GRASP_ROT_DEG, LIMITS_FROM = 8.0, 5.0, "provisional copy (band_table.py is on PR #217)"
 
 
+
+@pytest.fixture(autouse=True)
+def _hop_mechanics_use_follow_mode(monkeypatch):
+    """These tests exercise the carriage HOP itself (driver, speed and acceleration limits, belt compliance) to arbitrary points. The planner's default is the fixed station (the carriage never moves
+    during a move), so the explicit-target hop is the legacy 'follow' mode here."""
+    monkeypatch.setattr(Skills, "RAIL_MODE", "follow")
+
 def hop_with_held_knight(a, v, noslip=None):
     import os
     if noslip is not None:

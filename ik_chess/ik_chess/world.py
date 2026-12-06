@@ -7,7 +7,7 @@ import mujoco
 import numpy as np
 
 from . import scene
-from .arm import HOME_Q, Clock, Kin, Servo
+from .arm import HOME_Q, Clock, Kin, Servo, checked_step
 from .geometry import DEFAULT, Layout, PIECE_NAMES
 from .pieces import radius_at
 
@@ -167,7 +167,7 @@ class SimWorld:
                 self.where[n] = ("sq", sq)
         mujoco.mj_forward(self.m, self.d)
         for _ in range(250):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
 
     # ---- truth ---------------------------------------------------------------------------------
     def pos(self, n):
@@ -326,7 +326,7 @@ def _setup(self, board: "chess.Board", frac=None):
             self.where[n] = ("off", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):
-        mujoco.mj_step(self.m, self.d)
+        checked_step(self.m, self.d)
     return sq2name
 
 

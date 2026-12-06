@@ -159,6 +159,9 @@ class Layout:
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
     rail_axis: tuple = ()              # simul rail (#220): (ax, ay, lo, hi): robot 0's base sits on a carriage that slides along the world xy direction (ax, ay) between lo and hi metres from its layout position; () = fixed base
+    graveyard_slots: tuple = ()        # simul rail, SLIDING graveyard (user 2026-11-25): ((x, y, carriage_x), ...) world metres, slot 0 = the robot's spare queen, 1 = the other colour's; () = the classic trays beside the board
+    graveyard_pads: tuple = ()         # raised pads (cx, cy, hx, hy) the slots stand on (top flush with the board top), one per slot grid
+    station_dx: float = 0.0            # simul rail, station mode: the carriage parks this many metres along the rail from the board's centre line (B-wood: -0.170, docs/SIMUL_RAIL.md "B-wood stations"); 0 = abreast of the centre
     rail_roll_k: float = 7500.0        # carriage roll stiffness about the rail axis, N.m/rad (docs/SIMUL_RAIL.md 3h: the need is 7,500; REPLACE with the bench test's K from ik_chess/scripts/wheel_bench.py, #229). 0 = rigid (no roll joint)
     rail_belt_k: float = 24.0e3        # belt + pulley stiffness at the carriage, N/m (doc section 5: 24 N/mm at mid-stroke of a 4.15 m belt, assumption EA = 25 kN)
     rail_v_max: float = 0.07           # m/s, the STS3215 + 60T GT2 loaded speed (doc 3g: 60-70 mm/s)
@@ -259,6 +262,8 @@ class Layout:
 
     def tray_slots(self, k: int) -> list:
         """World xyz of robot k's graveyard slots, nearest-to-the-robot first (index 0 = spare queen)."""
+        if self.graveyard_slots:
+            return [np.array([g[0], g[1], self.board_top]) for g in self.graveyard_slots]
         x, y, yaw = self.robots[k]
         R = _rot2(yaw)
         # local coordinates are relative to robot 0's frame at (robots[0]); robots mirror by their own yaw
@@ -268,6 +273,10 @@ class Layout:
             res.append(np.append(np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]]), self.board_top))
         return res
 
+    def slot_carriage_x(self, idx: int) -> float:
+        """World x (m) the carriage must be at to reach graveyard slot `idx` (sliding graveyard only)."""
+        return float(self.graveyard_slots[idx][2])
+
     def tray_slot(self, k: int, idx: int) -> np.ndarray:
         s = self.tray_slots(k)
         if idx >= len(s):
@@ -276,6 +285,8 @@ class Layout:
 
     def tray_rects(self):
         """[(cx, cy, hx, hy)] world rectangles (axis-aligned) of every tray block (robot x side)."""
+        if self.graveyard_slots:
+            return [tuple(r) for r in self.graveyard_pads]
         out = []
         p = self.tray_pitch
         for k in range(len(self.robots)):
@@ -343,6 +354,7 @@ DEFAULT = Layout()
 
 
 ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+LONG_ARM_MIN_NEAR_GAP = 0.080       # m: the long arm (ext: dU + dF >= 250 mm) never gets a near gap below 80 mm (user decision 2026-12-04, #406/#400: at 75 mm the planned path passes 7.5 mm from the board slab and the executed first pick of every far square trips the tracking guard; 80-100 mm pass). The stock arm is unchanged.
 
 
 def default_square(arm) -> float:
@@ -364,6 +376,10 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     an = arm_name(arm)
     long_arm = an.startswith('ext:') and sum(float(x) for x in an[4:].split(',')) >= 250
     near_gap = ARM_NEAR_GAP.get(an, (0.100 if border <= 0.040 else 0.113) if long_arm else 0.080) if near_gap is None else near_gap   # long arms: 100 mm (113 mm for borders 41-51 mm): arm agent #53, keeps the shoulder spring taut on rank 1   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
+    if long_arm and near_gap < LONG_ARM_MIN_NEAR_GAP - 1e-9:
+        import warnings
+        warnings.warn(f"long arm: near gap {near_gap * 1000:.0f} mm raised to the {LONG_ARM_MIN_NEAR_GAP * 1000:.0f} mm minimum (#406: at 75 mm the first far pick trips the tracking guard)", stacklevel=2)
+        near_gap = LONG_ARM_MIN_NEAR_GAP
     near_gap = max(near_gap, border + 0.050)           # pan axis >= border + 50 mm from the PLAYING area (housing ~40 mm radius + margin, arm agent's rule)
     cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1

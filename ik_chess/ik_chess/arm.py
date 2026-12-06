@@ -208,6 +208,18 @@ class TrackingError(Exception):
     """An arm joint lags its commanded trajectory by more than the limit: the executor froze the arm where it is."""
 
 
+class SimOverflow(Exception):
+    """MuJoCo aborted a step with a FatalError (arena / stack overflow with too many simultaneous contacts, #432). The run cannot continue; the harness reports a failed move (phase "sim_overflow"), never a crash."""
+
+
+def checked_step(m, d):
+    """mujoco.mj_step that turns MuJoCo's FatalError (a stack / arena overflow) into SimOverflow with the contact count that caused it."""
+    try:
+        mujoco.mj_step(m, d)
+    except mujoco.FatalError as e:
+        raise SimOverflow(f"MuJoCo aborted the step ({str(e).splitlines()[0]}; ncon {d.ncon}, nefc {d.nefc}): raise the arena (scene.ARENA_BYTES / IK_MJ_MEMORY) or reduce the contacts") from e
+
+
 class TorqueInfeasible(Exception):
     """No retiming within the allowed stretch keeps the trajectory inside the torque limit (gravity + spring + acceleration): refuse to execute it."""
 
@@ -356,7 +368,7 @@ class Servo:
         for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
             self.d.ctrl[i] = v + f + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
         for _ in range(self.sub):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
         self.clock.t += self.dt
         for h in self.hooks:
             h(self)
