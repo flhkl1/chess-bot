@@ -29,7 +29,7 @@ class PlatformPose:
 
 
 class TableLocalizer(Protocol):
-    def platform_pose(self, frames=None) -> PlatformPose: ...
+    def platform_pose(self, frames=None, plat_z=None, prior=None) -> PlatformPose: ...   # plat_z / prior optional (CharucoTableLocalizer); implementations may ignore them
     def board_pose(self, board_id) -> np.ndarray: ...
 
 
@@ -51,7 +51,7 @@ class GroundTruthLocalizer:
     def outlier_next(self, mm):
         self._outlier = float(mm)
 
-    def platform_pose(self, frames=None) -> PlatformPose:
+    def platform_pose(self, frames=None, plat_z=None, prior=None) -> PlatformPose:
         self.calls += 1
         if self._fail > 0:
             self._fail -= 1

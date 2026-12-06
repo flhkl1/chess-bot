@@ -116,3 +116,20 @@ def test_real_carriage_needs_user_approval_and_runs_on_a_mock_bus():
     car.goto_enc(700.0)
     assert abs(bus.x_mm - 700.0) < 1.0 and abs(car.x_enc_mm - 700.0) < 0.2
     assert car.car.cfg.counts_per_mm == pytest.approx(4096 / 120.0)       # 60T GT2: 120 mm per turn, 0.029 mm per count
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_converges_with_the_charuco_sim_noise_1p2mm(seed):
+    """The charuco agent's sim platform pose accuracy is 0.3-1.2 mm: the M3/M4 runs use the 1.2 mm worst case. The 1 mm gate is unchanged; truth stays within 2.5 mm (noise included)."""
+    car, loc = rig(seed, sigma_x_mm=1.2)
+    rng = np.random.default_rng(seed)
+    for _ in range(5):
+        tgt = car.table_x0_mm + rng.uniform(150, 1800)
+        r = closed_loop_move_to(car, loc, tgt)
+        assert r.converged and abs(tgt - car.table_x_mm) < 2.5
+
+
+def test_platform_pose_accepts_the_optional_plat_z_and_prior_arguments():
+    car, loc = rig(0)
+    p = loc.platform_pose(None, plat_z=0.12, prior=(car.table_x_mm, 0.0, 0.0))
+    assert abs(p.x_mm - car.table_x_mm) < 3.0

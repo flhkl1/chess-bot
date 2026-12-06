@@ -175,11 +175,11 @@ class MoveResult:
     elapsed_s: float = 0.0
 
 
-def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.0, max_tries=6, max_sigma_mm=0.5, max_step_mm=30.0, agree_mm=2.0, settle_s=0.3, reversal_comp_mm=0.3,
+def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.0, max_tries=8, max_sigma_mm=2.5, max_step_mm=30.0, agree_mm=2.0, settle_s=0.3, reversal_comp_mm=0.3,
                         raise_on_fail=True) -> MoveResult:
     """Drive the platform to target_mm (table frame, along the rail) to within tol_mm of what the localiser sees.
 
-    * A pose whose x sigma exceeds max_sigma_mm (or a LocalizationError) is not used; two trusted poses must agree within agree_mm (an outlier is re-read), else the move fails: never act on a pose
+    * A pose whose x sigma exceeds max_sigma_mm (or a LocalizationError) is not used; two trusted poses must agree within max(agree_mm, 4 combined sigma) (an outlier is re-read), else the move fails: never act on a pose
       we do not trust.
     * The first move is the approach (any length); each later correction is clipped to max_step_mm. The command must stay inside the carriage's soft limits.
     * On a reversal of direction the command gets reversal_comp_mm extra to take up the belt's play.
@@ -206,7 +206,7 @@ def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.
                 car.sleep(0.05)
                 continue
             for q in got:
-                if abs(p.x_mm - q.x_mm) <= agree_mm:
+                if abs(p.x_mm - q.x_mm) <= max(agree_mm, 4.0 * math.sqrt(p.cov[0, 0] + q.cov[0, 0])):
                     return type(p)((p.x_mm + q.x_mm) / 2, (p.y_mm + q.y_mm) / 2, (p.yaw_rad + q.yaw_rad) / 2, (p.cov + q.cov) / 4)
             got.append(p)
         return None
@@ -222,7 +222,7 @@ def closed_loop_move_to(car, loc: TableLocalizer, target_mm: float, *, tol_mm=1.
             break
         if k == max_tries:
             return _fail(res, f"|error| {abs(res.error_mm):.2f} mm still above {tol_mm} mm after {max_tries} corrections", raise_on_fail, car, t0)
-        worse = worse + 1 if abs(res.error_mm) >= prev_err - 0.05 else 0
+        worse = worse + 1 if abs(res.error_mm) >= prev_err - 0.05 and abs(res.error_mm) > tol_mm + 3.0 * p.sigma_x_mm else 0     # measurement noise alone is not divergence
         if worse >= 2:
             return _fail(res, f"error not shrinking ({abs(res.error_mm):.2f} mm)", raise_on_fail, car, t0)
         prev_err = abs(res.error_mm)
