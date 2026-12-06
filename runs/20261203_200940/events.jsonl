@@ -1,0 +1,7 @@
+{"t": 7.202, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 7.3, "event": "session", "mode": "hover", "scale": 0.25, "color": "black"}
+{"t": 11.565, "event": "plan", "name": "go home", "ok": true, "ticks": 111, "why": ""}
+{"t": 11.565, "event": "clearance", "move": "go home", "min_mm": 5.62, "worst_path": "move", "by_path": {"move": 5.62}, "target_mm": 5.0, "searched": []}
+{"t": 36.854, "event": "plan", "name": "leave home", "ok": true, "ticks": 95, "why": ""}
+{"t": 36.854, "event": "clearance", "move": "leave home", "min_mm": 5.62, "worst_path": "move", "by_path": {"move": 5.62}, "target_mm": 5.0, "searched": []}
+{"t": 50.537, "event": "abort", "why": "tracking error 10.8 deg for 0.6s (blocked, collision or lost torque?)"}

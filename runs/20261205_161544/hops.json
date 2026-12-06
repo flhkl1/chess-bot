@@ -1,0 +1,12 @@
+[
+ {
+  "move": "d4e4",
+  "done": false,
+  "tries": 1,
+  "seconds": 4.39,
+  "plan_s": 0.51,
+  "motion_s": 3.88,
+  "why": "stall: the arm is 42 mm off its expected pose beyond the slow droop (limit 40 mm near a piece): a joint is not following (blocked, protection, overload)",
+  "seen": []
+ }
+]

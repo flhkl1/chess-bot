@@ -1,0 +1,285 @@
+
+======================================================================
+ REAL ARM MODE: hover   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261203_231154
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+  leave home: OK; 100 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+wrist board check: hovering over a2 at 75 mm
+  hover a2: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  a2: 1 lattice corners found, the board is -3.5 / +1.7 mm (x / y) from the model here
+wrist board check: hovering over c2 at 75 mm
+  hover c2: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.63
+  c2: 8 lattice corners found, the board is -1.3 / +2.3 mm (x / y) from the model here
+wrist board check: hovering over e2 at 75 mm
+  hover e2: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.49
+  e2: 12 lattice corners found, the board is -2.6 / +2.9 mm (x / y) from the model here
+wrist board check: hovering over g2 at 75 mm
+  hover g2: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.46
+  g2: 6 lattice corners found, the board is -3.7 / +2.3 mm (x / y) from the model here
+wrist board check: hovering over h3 at 75 mm
+  hover h3: OK; 51 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.47
+  h3: 13 lattice corners found, the board is -3.5 / +1.1 mm (x / y) from the model here
+wrist board check: hovering over b4 at 75 mm
+  hover b4: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.36
+  b4: 5 lattice corners found, the board is +0.2 / +4.1 mm (x / y) from the model here
+wrist board check: hovering over d4 at 75 mm
+  hover d4: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.57
+  d4: 15 lattice corners found, the board is -0.3 / +3.8 mm (x / y) from the model here
+wrist board check: hovering over f4 at 75 mm
+  hover f4: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.48
+  f4: 19 lattice corners found, the board is -1.4 / +3.5 mm (x / y) from the model here
+wrist board check: hovering over h5 at 75 mm
+  hover h5: OK; 53 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.52
+  h5: 22 lattice corners found, the board is -1.0 / +1.9 mm (x / y) from the model here
+wrist board check: hovering over a6 at 75 mm
+  hover a6: OK; 61 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.29
+  a6: 1 lattice corners found, the board is +2.4 / +4.5 mm (x / y) from the model here
+wrist board check: hovering over c6 at 75 mm
+  hover c6: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.52
+  c6: 10 lattice corners found, the board is +2.5 / +3.3 mm (x / y) from the model here
+wrist board check: hovering over e6 at 75 mm
+  hover e6: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.49
+  e6: 19 lattice corners found, the board is +2.1 / +4.1 mm (x / y) from the model here
+wrist board check: hovering over g6 at 75 mm
+  hover g6: OK; 52 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.43
+  g6: 19 lattice corners found, the board is +0.6 / +3.5 mm (x / y) from the model here
+wrist board check: hovering over a2 at 110 mm
+  hover a2: OK; 62 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.20
+  a2: 4 lattice corners found, the board is -3.5 / +1.7 mm (x / y) from the model here
+wrist board check: hovering over c2 at 110 mm
+  hover c2: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.75
+  c2: 12 lattice corners found, the board is -1.3 / +0.1 mm (x / y) from the model here
+wrist board check: hovering over e2 at 110 mm
+  hover e2: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.65
+  e2: 19 lattice corners found, the board is -0.9 / -1.1 mm (x / y) from the model here
+wrist board check: hovering over g2 at 110 mm
+  hover g2: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.44
+  g2: 15 lattice corners found, the board is -2.9 / -2.1 mm (x / y) from the model here
+wrist board check: hovering over h3 at 110 mm
+  hover h3: OK; 48 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.61
+  h3: 20 lattice corners found, the board is -1.9 / -3.1 mm (x / y) from the model here
+wrist board check: hovering over b4 at 110 mm
+  hover b4: OK; 59 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.38
+  b4: 8 lattice corners found, the board is -0.3 / +4.1 mm (x / y) from the model here
+wrist board check: hovering over d4 at 110 mm
+  hover d4: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.67
+  d4: 17 lattice corners found, the board is +0.6 / +1.3 mm (x / y) from the model here
+wrist board check: hovering over f4 at 110 mm
+  hover f4: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.63
+  f4: 28 lattice corners found, the board is -1.1 / +0.4 mm (x / y) from the model here
+wrist board check: hovering over h5 at 110 mm
+  hover h5: OK; 51 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.56
+  h5: 28 lattice corners found, the board is -0.9 / -1.7 mm (x / y) from the model here
+wrist board check: hovering over a6 at 110 mm
+  hover a6: OK; 60 ticks = 1.2 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.32
+  a6: 1 lattice corners found, the board is +2.2 / +3.5 mm (x / y) from the model here
+wrist board check: hovering over c6 at 110 mm
+  hover c6: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.62
+  c6: 11 lattice corners found, the board is +2.7 / +0.6 mm (x / y) from the model here
+wrist board check: hovering over e6 at 110 mm
+  hover e6: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.57
+  e6: 21 lattice corners found, the board is +3.5 / +1.1 mm (x / y) from the model here
+wrist board check: hovering over g6 at 110 mm
+  hover g6: OK; 50 ticks = 1.0 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.52
+  g6: 32 lattice corners found, the board is +2.0 / +0.2 mm (x / y) from the model here
+{
+ "a2": {
+  "n": 4,
+  "dx_mm": -3.5,
+  "dy_mm": 1.7,
+  "coarse_mm": [
+   -5.0,
+   0.0
+  ],
+  "score": 46.9
+ },
+ "c2": {
+  "n": 12,
+  "dx_mm": -1.3,
+  "dy_mm": 0.1,
+  "coarse_mm": [
+   -5.0,
+   -1.0
+  ],
+  "score": 51.1
+ },
+ "e2": {
+  "n": 19,
+  "dx_mm": -0.9,
+  "dy_mm": -1.1,
+  "coarse_mm": [
+   -4.0,
+   -2.0
+  ],
+  "score": 57.0
+ },
+ "g2": {
+  "n": 15,
+  "dx_mm": -2.9,
+  "dy_mm": -2.1,
+  "coarse_mm": [
+   -5.0,
+   -3.0
+  ],
+  "score": 59.4
+ },
+ "h3": {
+  "n": 20,
+  "dx_mm": -1.9,
+  "dy_mm": -3.1,
+  "coarse_mm": [
+   -2.0,
+   -3.0
+  ],
+  "score": 62.5
+ },
+ "b4": {
+  "n": 8,
+  "dx_mm": -0.3,
+  "dy_mm": 4.1,
+  "coarse_mm": [
+   -3.0,
+   1.0
+  ],
+  "score": 61.2
+ },
+ "d4": {
+  "n": 17,
+  "dx_mm": 0.6,
+  "dy_mm": 1.3,
+  "coarse_mm": [
+   -3.0,
+   0.0
+  ],
+  "score": 61.9
+ },
+ "f4": {
+  "n": 28,
+  "dx_mm": -1.1,
+  "dy_mm": 0.4,
+  "coarse_mm": [
+   -4.0,
+   0.0
+  ],
+  "score": 66.1
+ },
+ "h5": {
+  "n": 28,
+  "dx_mm": -0.9,
+  "dy_mm": -1.7,
+  "coarse_mm": [
+   -2.0,
+   -1.0
+  ],
+  "score": 67.0
+ },
+ "a6": {
+  "n": 1,
+  "dx_mm": 2.2,
+  "dy_mm": 3.5,
+  "coarse_mm": [
+   0.0,
+   3.0
+  ],
+  "score": 67.5
+ },
+ "c6": {
+  "n": 11,
+  "dx_mm": 2.7,
+  "dy_mm": 0.6,
+  "coarse_mm": [
+   1.0,
+   2.0
+  ],
+  "score": 66.0
+ },
+ "e6": {
+  "n": 21,
+  "dx_mm": 3.5,
+  "dy_mm": 1.1,
+  "coarse_mm": [
+   0.0,
+   1.0
+  ],
+  "score": 68.3
+ },
+ "g6": {
+  "n": 32,
+  "dx_mm": 2.0,
+  "dy_mm": 0.2,
+  "coarse_mm": [
+   1.0,
+   0.0
+  ],
+  "score": 68.6
+ }
+}
+rigid correction from 366 lattice corners: dx -0.7 mm, dy +0.8 mm, yaw -0.23 deg, residual 4.1 mm rms
+  go home: OK; 124 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -23.08516415220827,
+                      'safe goal_pos': -23.054945054945055}}
+done; torque stays ON (the arm holds its rest pose)
+exit 0

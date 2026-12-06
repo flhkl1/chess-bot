@@ -1,0 +1,373 @@
+{
+ "L11": {
+  "letter": "p",
+  "xy_mm": [
+   -256.5,
+   418.6
+  ],
+  "square": "g7",
+  "done": true,
+  "fails": 0,
+  "note": "run 014453: placed on g7 (table_place ok); the run then died in the trip home (a second run opened the port); overhead still 01:50 shows it on g7",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "01:47"
+ },
+ "L12": {
+  "letter": "p",
+  "xy_mm": [
+   -222.5,
+   423.2
+  ],
+  "square": "f7",
+  "done": true,
+  "fails": 0,
+  "note": "",
+  "type_sure": true,
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "01:34:35",
+  "check": {
+   "overhead": {
+    "square": 92.63948059082031,
+    "table": 39.233280181884766
+   },
+   "diagonal": {
+    "square": 45.8874397277832,
+    "table": 8.305057525634766
+   }
+  }
+ },
+ "L16": {
+  "letter": "B",
+  "xy_mm": [
+   -288.1,
+   385.3
+  ],
+  "square": "f2",
+  "done": true,
+  "fails": 0,
+  "note": "22:53 placed aiming at f1, stands on f2 (half a square off: the place stood 4-6 mm high and the piece dropped); move it to f1 with a board move at the end",
+  "type_sure": true,
+  "type_source": "wrist survey runs/20261203_214506 + side-camera height (L14 queen-tall, L13 king cross); rook = wide head, bishop = narrow head + ball",
+  "xy_source": "overhead estimate + left-group wrist shift (-7.7, +0.1) mm",
+  "placed_at": "22:55:16",
+  "check": {
+   "overhead": {
+    "square": 42.45350646972656,
+    "table": 1.8776508569717407
+   },
+   "diagonal": {
+    "square": 2.23327898979187,
+    "table": 2.8515498638153076
+   }
+  }
+ },
+ "T1": {
+  "letter": "q",
+  "xy_mm": [
+   -261.1,
+   521.3
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T2": {
+  "letter": "r",
+  "xy_mm": [
+   -197.7,
+   515.0
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T3": {
+  "letter": "n",
+  "xy_mm": [
+   -178.2,
+   476.3
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T4": {
+  "letter": "b",
+  "xy_mm": [
+   -135.8,
+   487.7
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T5": {
+  "letter": "k",
+  "xy_mm": [
+   -221.8,
+   452.3
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T6": {
+  "letter": "b",
+  "xy_mm": [
+   -174.3,
+   386.7
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T7": {
+  "letter": "p",
+  "xy_mm": [
+   -228.7,
+   390.2
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T8": {
+  "letter": "r",
+  "xy_mm": [
+   -301.8,
+   340.9
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T9": {
+  "letter": "n",
+  "xy_mm": [
+   233.0,
+   428.5
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T10": {
+  "letter": "p",
+  "xy_mm": [
+   276.7,
+   421.3
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T11": {
+  "letter": "p",
+  "xy_mm": [
+   313.8,
+   392.0
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T12": {
+  "letter": "p",
+  "xy_mm": [
+   162.0,
+   378.6
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T13": {
+  "letter": "p",
+  "xy_mm": [
+   168.6,
+   331.4
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T14": {
+  "letter": "p",
+  "xy_mm": [
+   249.3,
+   311.1
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T15": {
+  "letter": "P",
+  "xy_mm": [
+   -279.9,
+   475.9
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T16": {
+  "letter": "P",
+  "xy_mm": [
+   -173.0,
+   430.2
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T17": {
+  "letter": "P",
+  "xy_mm": [
+   -125.7,
+   413.5
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T18": {
+  "letter": "P",
+  "xy_mm": [
+   -332.5,
+   434.5
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T19": {
+  "letter": "P",
+  "xy_mm": [
+   -273.7,
+   408.9
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T20": {
+  "letter": "K",
+  "xy_mm": [
+   -166.1,
+   343.7
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T21": {
+  "letter": "R",
+  "xy_mm": [
+   -231.0,
+   326.5
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T22": {
+  "letter": "B",
+  "xy_mm": [
+   279.3,
+   365.7
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T23": {
+  "letter": "P",
+  "xy_mm": [
+   207.0,
+   379.4
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T24": {
+  "letter": "Q",
+  "xy_mm": [
+   221.4,
+   343.3
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T25": {
+  "letter": "N",
+  "xy_mm": [
+   313.7,
+   303.5
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T26": {
+  "letter": "P",
+  "xy_mm": [
+   258.6,
+   271.7
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T27": {
+  "letter": "R",
+  "xy_mm": [
+   171.7,
+   277.5
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ },
+ "T28": {
+  "letter": "P",
+  "xy_mm": [
+   173.8,
+   421.7
+  ],
+  "square": null,
+  "done": false,
+  "fails": 0,
+  "note": "11:57 overhead photo (types to be confirmed by the wrist survey)"
+ }
+}

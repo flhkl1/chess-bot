@@ -1,0 +1,22 @@
+{"t": 8.248, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.269, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 11.087, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 11.873, "event": "eyes_read", "harder": false, "pieces": 32, "seconds": 0.377, "thr": 127.5}
+{"t": 11.962, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 12.994, "event": "fast_plan", "uci": "d2d4", "ok": true, "plan_s": 1.119, "planned_motion_s": 5.94, "offsets": 32}
+{"t": 13.083, "event": "plan", "name": "fast transit", "ok": true, "ticks": 41, "why": ""}
+{"t": 14.473, "event": "wrist_aim", "uci": "d2d4", "square": "d2", "found": false, "n": 13, "ms": 166.4, "z_mm": 18.6, "dets": [["P", 0.92, 12.3], ["P", 0.9, 27.1], ["P", 0.91, 37.2], ["K", 0.72, 44.1], ["B", 0.88, 51.8], ["K", 0.68, 57.6]], "why": "no piece within 12 mm of the plan (13 seen)"}
+{"t": 14.858, "event": "plan", "name": "fast d2d4", "ok": true, "ticks": 248, "why": ""}
+{"t": 15.802, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1163, "lead": 0.0468, "t_close": 2.68}
+{"t": 17.028, "event": "abort", "why": "grasp w_P_4: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 17.213, "event": "plan", "name": "fast escape", "ok": true, "ticks": 77, "why": ""}
+{"t": 19.362, "event": "eyes_read", "harder": false, "pieces": 33, "seconds": 0.361, "thr": 127.5}
+{"t": 19.445, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 20.407, "event": "fast_plan", "uci": "d2d4", "ok": true, "plan_s": 1.044, "planned_motion_s": 5.9, "offsets": 32}
+{"t": 20.494, "event": "plan", "name": "fast transit", "ok": true, "ticks": 40, "why": ""}
+{"t": 21.862, "event": "wrist_aim", "uci": "d2d4", "square": "d2", "found": true, "n": 13, "ms": 163.1, "z_mm": 18.6, "dets": [["P", 0.91, 11.5], ["P", 0.9, 30.0], ["P", 0.9, 34.8], ["K", 0.75, 44.6], ["B", 0.88, 51.9], ["K", 0.67, 57.3]], "letter": "P", "conf": 0.91, "shift_mm": [10.0, 5.7], "d_mm": 11.5, "base_px": [675.2, 337.8], "top_px": [685.0, 419.1], "matched": "type", "stand_miss_mm": 1.0, "stand_h_mm": 28.8}
+{"t": 22.41, "event": "plan", "name": "fast d2d4", "ok": true, "ticks": 254, "why": ""}
+{"t": 23.403, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1236, "lead": 0.0396, "t_close": 2.89}
+{"t": 29.86, "event": "eyes_read", "harder": false, "pieces": 29, "seconds": 0.394, "thr": 127.5}
+{"t": 30.603, "event": "eyes_read", "harder": true, "pieces": 29, "seconds": 0.742, "thr": 127.5}
+{"t": 30.603, "event": "selfplay_ply", "ply": 0, "san": "d4", "uci": "d2d4", "done": true, "tries": 2, "move_s": 17.59, "plan_s": 2.16, "motion_s": 15.07, "why": "", "read_s": 0.39, "board_ok": false}

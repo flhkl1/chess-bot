@@ -1,0 +1,16 @@
+{"t": 8.16, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.179, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.586, "event": "plan", "name": "fast escape", "ok": true, "ticks": 65, "why": ""}
+{"t": 11.941, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 1.048, "thr": 160.0}
+{"t": 12.038, "event": "fast_plan", "uci": "e3d3", "ok": true, "plan_s": 0.097, "planned_motion_s": 4.04, "offsets": 0}
+{"t": 12.039, "event": "plan", "name": "fast e3d3", "ok": true, "ticks": 202, "why": ""}
+{"t": 13.331, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1262, "lead": 0.037, "t_close": 3.07}
+{"t": 14.222, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 14.546, "event": "plan", "name": "fast escape", "ok": true, "ticks": 76, "why": ""}
+{"t": 16.513, "event": "eyes_read", "harder": false, "pieces": 1, "seconds": 0.421, "thr": 160.0}
+{"t": 16.571, "event": "plan", "name": "fast transit", "ok": true, "ticks": 16, "why": ""}
+{"t": 17.014, "event": "fast_plan", "uci": "e3d3", "ok": true, "plan_s": 0.501, "planned_motion_s": 4.04, "offsets": 0}
+{"t": 17.014, "event": "plan", "name": "fast e3d3", "ok": true, "ticks": 202, "why": ""}
+{"t": 18.307, "event": "grip_close", "verdict": "false_contact", "stall": 0.1631, "cmd": 0.1262, "lead": 0.037, "t_close": 2.88}
+{"t": 19.195, "event": "abort", "why": "grasp b_P_0: the jaw closed on nothing (miss). Re-seat the piece and retry."}
+{"t": 19.355, "event": "plan", "name": "fast escape", "ok": true, "ticks": 76, "why": ""}

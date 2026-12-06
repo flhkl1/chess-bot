@@ -1,0 +1,7 @@
+{"t": 8.161, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.406, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 20.002, "event": "plan", "name": "go home", "ok": true, "ticks": 156, "why": ""}
+{"t": 20.002, "event": "clearance", "move": "go home", "min_mm": 34.33, "worst_path": "move", "by_path": {"move": 34.33}, "target_mm": 5.0, "searched": []}
+{"t": 34.57, "event": "plan", "name": "f1 -> table", "ok": true, "ticks": 702, "why": ""}
+{"t": 34.57, "event": "clearance", "move": "f1 -> table", "min_mm": 14.51, "worst_path": "retreat", "by_path": {"move": 34.33, "approach": 31.35, "carry": 23.85, "retreat": 14.51}, "target_mm": 5.0, "searched": []}
+{"t": 34.58, "event": "abort", "move": "f1 -> table"}

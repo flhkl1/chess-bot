@@ -1,0 +1,55 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_131358
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 8.0 (team override grasp_h_frac 0.2 x h, steep contact!, profile band says 17.5), pawn 17.5 (profile band)
+replay PCAChamp1993#1: Kasparov, Gary - Short, Nigel D 1-0 (78 plies), from ply 2
+=== ply 2 (2. Nf3) g1f3
+robot move Nf3 (g1f3) mode=full speed x1
+  the arm is 158 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 77 ticks = 1.5 s planned, 0 grasp checkpoint(s), planned in 6.0 s
+  the arm is 163 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 119 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 4.7 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.19
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover g1: OK; 111 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.40
+  wrist refine g1: rejected: foreground fraction 0.96 outside [0.06, 0.7]
+  the arm is 172 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 127 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 4.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.19
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  move g1f3: OK; 444 ticks = 8.9 s planned, 1 grasp checkpoint(s), planned in 66.5 s
+  clearance: closest approach to a neighbour 2.98 mm in the carry (per kind: approach 9.9, carry 3.0, retreat 3.0; target 5 mm)
+  clearance search grasp w_N_0: default -9999.4 mm -> -9999.4 mm with 'default' (tried: every approach tilt -9999.4; headings on a 5 deg offset grid -9999.43; jaws 6 mm wider than the piece -9999.45; jaws 4 mm wider than the piece -10001.55; jaws 4 mm + 5 deg grid -10000.2; headings on a 2.5 deg offset grid -9999.42)
+  clearance search grasp w_N_0: default 0.73 mm -> 0.9 mm with 'jaws 6 mm wider than the piece' (tried: every approach tilt 0.73; headings on a 5 deg offset grid -9998.16; jaws 6 mm wider than the piece 0.9; jaws 4 mm wider than the piece -9999.41; jaws 4 mm + 5 deg grid -9999.2; headings on a 2.5 deg offset grid -9999.43)
+  clearance search place w_N_0: default 1.61 mm -> 2.96 mm with 'every approach tilt' (tried: every approach tilt 2.96; headings on a 5 deg offset grid 2.96; jaws 6 mm wider than the piece 2.96; jaws 4 mm wider than the piece 2.91; jaws 4 mm + 5 deg grid 2.91; headings on a 2.5 deg offset grid 2.96)
+  clearance search verified on the executed stream: kept the searched plan (not worse in any phase); searched 2.09 mm, plain 1.52 mm
+  WARNING clearance 2.98 mm < 5 mm in the carry: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.721833269233287,
+                   'safe goal_pos': 7.36332651670075}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 9.42066370145134,
+                   'safe goal_pos': 8.044989775051125}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 9.669098679138264,
+                   'safe goal_pos': 8.862985685071575}}
+  grasp: jaw 0.0 deg, planned squeeze 0.6 deg -> CLOSED ON NOTHING
+ABORTED: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.  (the arm was told to hold its present pose; torque is still ON)
+exit 1
