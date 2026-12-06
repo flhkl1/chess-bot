@@ -2,11 +2,16 @@ name: tests
 # Fast tier: unit tests plus key MuJoCo tests (planner collision gates, grasp-height chooser,
 # safety layer, replay guards, no-dip release). No GPU. The heavy tier (full suites, sim games)
 # runs nightly through dibs: see ci/README.md.
-# Actions-minutes budget: runs only for PRs into main (never draft PRs: every branch has a draft PR) and pushes to main (these triggers are off now, see below); per-ref concurrency cancels superseded runs;
-# a PR that touches only docs/results/beads/markdown skips the heavy jobs. REQUIRED CHECK: `gate` (one name; skipped matrix jobs would stay pending as required checks).
-# MANUAL ONLY (user decision 2026-11-22: "force local tests rather than remote"). Hosted CI is not the merge gate and spends no Actions minutes: the gate is the commit status
-# `local/fast-tier`, posted by tools/ci/local_fast_tier.sh (dibs, on this machine). Run this workflow by hand (workflow_dispatch) only if hosted CI is wanted for one commit.
+# THE merge gate (user decision 2026-12-05, reversing 2026-11-22: the repo is public, so hosted runners are free). Runs for PRs into main (draft PRs skip the code tests via `changes`)
+# and pushes to main; per-ref concurrency cancels superseded runs; a PR that touches only docs/results/beads/markdown skips the shards.
+# REQUIRED CHECK: `gate` (one name; skipped matrix jobs would stay pending as required checks). The local dibs CI (tools/ci/local_fast_tier.sh) is the fallback only.
+# Heavy tier (matrix, determinism): .github/workflows/heavy.yml.
 on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,13 +58,13 @@ jobs:
   fast:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    name: fast (shard ${{ matrix.shard }}/5)
+    name: fast (shard ${{ matrix.shard }}/12)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     env:
       MUJOCO_GL: osmesa
       PYOPENGL_PLATFORM: osmesa
@@ -68,23 +73,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ik_chess
-            src
-            tests
-            calib
-            ci
+            /.github/
+            /ik_chess/
+            /src/
+            /tests/
+            /calib/
+            /ci/
+            /tools/
             /conftest.py
-            pyproject.toml
-            hardware/so101_long_print
-            docs/LEGACY_NAMES.md
+            /pyproject.toml
+            /hardware/so101_extended_print/
+            /hardware/simul_rail/
+            /dataset/tools/
+            /docs/act_teleop/
+            /results/pieces/reader2/
+            /results/structural/
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: ci/requirements-ci.txt
-      - name: System libraries for software OpenGL (OSMesa)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
-      - run: pip install -r ci/requirements-ci.txt
+      - uses: ./.github/actions/setup-ci
+      - name: Runner size
+        run: nproc; free -g; python --version
       - name: Fast tier
-        run: python ci/run_fast.py --shard ${{ matrix.shard }}/5
+        run: |
+          start=$(date +%s)
+          python ci/run_fast.py --shard ${{ matrix.shard }}/12 2>&1 | tee shard.log; rc=${PIPESTATUS[0]}
+          echo "shard wall time: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $rc
