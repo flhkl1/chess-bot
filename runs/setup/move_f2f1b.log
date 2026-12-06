@@ -1,0 +1,21 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_021138
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+robot move relocate B (f2f1) mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  move f2f1: OK; 450 ticks = 9.0 s planned, 1 grasp checkpoint(s), planned in 5.9 s
+  clearance: closest approach to a neighbour 30.60 mm in the retreat (per kind: approach 30.8, carry 32.2, retreat 30.6; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.19
+  grasp: jaw -5.7 deg, planned squeeze -5.1 deg -> CLOSED ON NOTHING
+ABORTED: grasp: the jaw closed on nothing (miss). Re-seat the piece and retry.  (the arm was told to hold its present pose; torque is still ON)
+exit 1

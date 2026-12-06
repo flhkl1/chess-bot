@@ -1,0 +1,333 @@
+
+======================================================================
+ REAL ARM MODE: full   speed x1
+ * Hand on the power switch. Space / Esc / q or Ctrl-C = e-stop (the arm HOLDS its pose).
+ * Cutting power makes the arm FALL: support it with the other hand.
+ * Board clear of hands and cables. Camera views clear.
+======================================================================
+recording to runs/20261204_022306
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+=== setup: L3 (r) from the table (-147, 483) mm -> a8  [3 of 32 placed]
+table -> board: r at (-147, 483) mm -> a8 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 110 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.35
+  hover table: OK; 54 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.28
+  hover table: OK; 54 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.38
+  wrist look: moved 11.7 mm
+  wrist look: moved 3.2 mm
+  wrist look: moved 0.4 mm
+  wrist camera puts the rook 15.0 mm from the fixed cameras' estimate
+  table r -> a8: OK; 314 ticks = 6.3 s planned, 1 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 50.0, approach 21.9, carry 6.4, retreat 28.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+  jaw stalled on the piece at -3.4 deg: holding it at -5.4 deg (plan: -6.0 and closing; twin hold -4.2)
+  grasp: jaw -3.5 deg, planned squeeze -4.2 deg -> holding a piece
+  go home: OK; 121 ticks = 2.4 s planned, 0 grasp checkpoint(s), planned in 3.2 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 35.6, approach 21.9, carry 6.4, retreat 28.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -11.505342008653576,
+                      'safe goal_pos': -11.362637362637361}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -12.17246866423219,
+                      'safe goal_pos': -11.802197802197803}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -12.839570524278576,
+                      'safe goal_pos': -12.681318681318682}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -39.18473768431276,
+                      'safe goal_pos': -38.967032967032964}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -39.81430387693971,
+                      'safe goal_pos': -39.494505494505496}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -40.44384718138307,
+                      'safe goal_pos': -40.37362637362637}}
+  L3 on a8 (74 s); camera change at the square {'overhead': {'square': 26.500816345214844, 'table': 30.78303337097168}, 'diagonal': {'square': 1.0048940181732178, 'table': 11.510603904724121}}
+=== setup: R2 (P) from the table (207, 422) mm -> a2  [4 of 32 placed]
+table -> board: P at (207, 422) mm -> a2 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 35.6, approach 21.9, carry 6.4, retreat 28.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 98 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 35.6, approach 21.9, carry 6.4, retreat 28.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.34
+  wrist look: no piece-coloured blob of a piece's size in the window
+  wrist camera puts the pawn 0.0 mm from the fixed cameras' estimate
+  table P -> a2: OK; 269 ticks = 5.4 s planned, 1 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 35.6, approach 21.9, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.27
+  grasp: jaw -5.9 deg, planned squeeze -5.3 deg -> CLOSED ON NOTHING
+  R2: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-5.9 -> 12 deg) before moving on
+  the arm is 150 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 163 ticks = 3.3 s planned, 0 grasp checkpoint(s), planned in 7.0 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.9, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+=== setup: R3 (R) from the table (180, 412) mm -> a1  [4 of 32 placed]
+table -> board: R at (180, 412) mm -> a1 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.9, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 80 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.8 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.9, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.28
+  wrist look: no piece-coloured blob of a piece's size in the window
+  wrist camera puts the rook 0.0 mm from the fixed cameras' estimate
+  table R -> a1: OK; 278 ticks = 5.6 s planned, 1 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.20
+  grasp: jaw -4.8 deg, planned squeeze -4.2 deg -> CLOSED ON NOTHING
+  R3: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-4.8 -> 12 deg) before moving on
+  the arm is 148 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 158 ticks = 3.2 s planned, 0 grasp checkpoint(s), planned in 6.4 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -27.998542310777598,
+                      'safe goal_pos': -27.89010989010989}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -28.65077924925416,
+                      'safe goal_pos': -28.593406593406595}}
+=== setup: R8 (p) from the table (200, 346) mm -> c7  [4 of 32 placed]
+table -> board: p at (200, 346) mm -> c7 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 83 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 0.9 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.25
+  wrist look: no piece-coloured blob of a piece's size in the window
+  wrist camera puts the pawn 0.0 mm from the fixed cameras' estimate
+  table p -> c7: OK; 287 ticks = 5.7 s planned, 1 grasp checkpoint(s), planned in 4.5 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  grasp: jaw -5.3 deg, planned squeeze -4.7 deg -> CLOSED ON NOTHING
+  R8: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-5.3 -> 12 deg) before moving on
+  the arm is 144 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 175 ticks = 3.5 s planned, 0 grasp checkpoint(s), planned in 7.9 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -10.380058767381604,
+                      'safe goal_pos': -10.307692307692307}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -11.048839094224865,
+                      'safe goal_pos': -10.747252747252748}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -11.717598440233166,
+                      'safe goal_pos': -11.45054945054945}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -19.73116255003541,
+                      'safe goal_pos': -19.714285714285715}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -20.394624235216074,
+                      'safe goal_pos': -20.32967032967033}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -28.95620489317506,
+                      'safe goal_pos': -28.945054945054945}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -29.60773611265748,
+                      'safe goal_pos': -29.560439560439562}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -38.548728468004164,
+                      'safe goal_pos': -38.527472527472526}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -47.076602460924086,
+                      'safe goal_pos': -46.967032967032964}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -47.67105436522096,
+                      'safe goal_pos': -47.494505494505496}}
+=== setup: R10 (p) from the table (205, 317) mm -> a7  [4 of 32 placed]
+table -> board: p at (205, 317) mm -> a7 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 103 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.28
+  hover table: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.43
+  hover table: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.41
+  hover table: OK; 55 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 6.43 mm in the carry (per kind: move 9.5, approach 21.5, carry 6.4, retreat 23.9; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.42
+  wrist look: moved 14.5 mm
+  wrist look: moved 2.6 mm
+  wrist look: moved 1.1 mm
+  wrist camera puts the pawn 17.4 mm from the fixed cameras' estimate
+  table p -> a7: OK; 253 ticks = 5.1 s planned, 1 grasp checkpoint(s), planned in 4.4 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  clearance search grasp b_P_0: default 3.52 mm -> 5.23 mm with 'every approach tilt' (tried: every approach tilt 5.23)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  grasp: jaw -6.6 deg, planned squeeze -6.2 deg -> CLOSED ON NOTHING
+  R10: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-6.6 -> 12 deg) before moving on
+  the arm is 131 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 149 ticks = 3.0 s planned, 0 grasp checkpoint(s), planned in 5.7 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -22.004516126695567,
+                      'safe goal_pos': -22.0}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -30.615552427354746,
+                      'safe goal_pos': -30.615384615384617}}
+=== setup: L6 (P) from the table (-280, 493) mm -> h2  [4 of 32 placed]
+table -> board: P at (-280, 493) mm -> h2 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 152 ticks = 3.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.34
+  hover table: OK; 67 ticks = 1.3 s planned, 0 grasp checkpoint(s), planned in 0.4 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.31
+  wrist look: moved 17.5 mm
+  wrist look: moved 0.4 mm
+  wrist camera puts the pawn 17.7 mm from the fixed cameras' estimate
+  table P -> h2: OK; 266 ticks = 5.3 s planned, 1 grasp checkpoint(s), planned in 2.4 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.26
+  grasp: jaw -5.3 deg, planned squeeze -4.7 deg -> CLOSED ON NOTHING
+  L6: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-5.3 -> 12 deg) before moving on
+  the arm is 161 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 78 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  the arm is 166 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 156 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 4.2 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.18
+=== setup: R4 (p) from the table (244, 409) mm -> e7  [4 of 32 placed]
+table -> board: p at (244, 409) mm -> e7 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.4 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 87 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.25
+  wrist look: no piece-coloured blob of a piece's size in the window
+  wrist camera puts the pawn 0.0 mm from the fixed cameras' estimate
+  table p -> e7: OK; 349 ticks = 7.0 s planned, 1 grasp checkpoint(s), planned in 7.6 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 9.5, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  clearance search grasp b_P_0: default 3.09 mm -> 6.18 mm with 'every approach tilt' (tried: every approach tilt 6.18)
+  clearance search place b_P_0: default 4.19 mm -> 10.42 mm with 'every approach tilt' (tried: every approach tilt 10.42)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.25
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 65.03740840165695,
+                      'safe goal_pos': 64.8131868131868}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 65.79859309403976,
+                      'safe goal_pos': 65.34065934065934}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 66.55890040605148,
+                      'safe goal_pos': 66.13186813186813}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 67.31873469560226,
+                      'safe goal_pos': 67.09890109890111}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 74.13112025468429,
+                      'safe goal_pos': 73.6923076923077}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 74.88147883622726,
+                      'safe goal_pos': 74.21978021978022}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 75.63184504716476,
+                      'safe goal_pos': 74.92307692307692}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 76.38220362870773,
+                      'safe goal_pos': 75.89010989010988}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 77.13238673417648,
+                      'safe goal_pos': 76.94505494505495}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 82.30642085282882,
+                      'safe goal_pos': 82.21978021978022}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 83.03846888749679,
+                      'safe goal_pos': 82.74725274725274}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 83.77050929277023,
+                      'safe goal_pos': 83.27472527472527}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 84.49916987626632,
+                      'safe goal_pos': 84.24175824175825}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_roll': {   'original goal_pos': 85.21883540361007,
+                      'safe goal_pos': 85.12087912087912}}
+  grasp: jaw -5.4 deg, planned squeeze -4.8 deg -> CLOSED ON NOTHING
+  R4: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-5.4 -> 12 deg) before moving on
+  the arm is 153 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 189 ticks = 3.8 s planned, 0 grasp checkpoint(s), planned in 7.0 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 6.8, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.26
+=== setup: R5 (N) from the table (259, 387) mm -> b1  [4 of 32 placed]
+table -> board: N at (259, 387) mm -> b1 mode=full speed x1
+  leave home: OK; 102 ticks = 2.0 s planned, 0 grasp checkpoint(s), planned in 1.3 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 6.8, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.21
+  hover table: OK; 96 ticks = 1.9 s planned, 0 grasp checkpoint(s), planned in 1.0 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 6.8, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.31
+  hover table: OK; 53 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 6.8, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.36
+  hover table: OK; 53 ticks = 1.1 s planned, 0 grasp checkpoint(s), planned in 0.5 s
+  clearance: closest approach to a neighbour 5.80 mm in the retreat (per kind: move 6.8, approach 21.5, carry 6.4, retreat 5.8; target 5 mm)
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.42
+  wrist look: moved 5.9 mm
+  wrist look: moved 1.2 mm
+  wrist look: moved 0.6 mm
+  wrist camera puts the knight 7.1 mm from the fixed cameras' estimate
+  table N -> b1: OK; 306 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 34.6 s
+  clearance: closest approach to a neighbour 2.96 mm in the approach (per kind: move 6.8, approach 3.0, carry 6.4, retreat 5.8; target 5 mm)
+  clearance search grasp w_N_0: default -9999.53 mm -> -9997.66 mm with 'jaws 6 mm wider than the piece' (tried: every approach tilt -9999.53; headings on a 5 deg offset grid -9999.42; jaws 6 mm wider than the piece -9997.66; jaws 4 mm wider than the piece -10001.74; jaws 4 mm + 5 deg grid -9998.13; headings on a 2.5 deg offset grid -9999.43)
+  clearance search grasp w_N_0: default -9999.44 mm -> -9990.98 mm with 'jaws 6 mm wider than the piece' (tried: every approach tilt -9999.44; headings on a 5 deg offset grid -9999.44; jaws 6 mm wider than the piece -9990.98; jaws 4 mm wider than the piece -10001.28; jaws 4 mm + 5 deg grid -10001.39; headings on a 2.5 deg offset grid -9999.44)
+  clearance search grasp w_N_0: default 1.03 mm -> 1.03 mm with 'default' (tried: every approach tilt 1.03; headings on a 5 deg offset grid -9999.47; jaws 6 mm wider than the piece -9999.6; jaws 4 mm wider than the piece -10004.77; jaws 4 mm + 5 deg grid -9984.39; headings on a 2.5 deg offset grid -9999.41)
+  WARNING clearance 2.96 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.23
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.5079263228437165,
+                   'safe goal_pos': 7.158827539195637}}
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'gripper': {   'original goal_pos': 7.5079263228437165,
+                   'safe goal_pos': 7.295160190865713}}
+  grasp: jaw -2.2 deg, planned squeeze -1.7 deg -> CLOSED ON NOTHING
+  R5: missed (the jaw closed on nothing): opening, going home, next piece
+  opening the jaw in place (-2.2 -> 12 deg) before moving on
+  the arm is 160 deg from its rest (an earlier run stopped there): going home first
+  no direct path home from here: lifting 50 mm straight up first
+  jog: OK; 157 ticks = 3.1 s planned, 0 grasp checkpoint(s), planned in 0.3 s
+  clearance: closest approach to a neighbour 2.96 mm in the approach (per kind: move 6.8, approach 3.0, carry 6.4, retreat 5.8; target 5 mm)
+  WARNING clearance 2.96 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  the arm is 159 deg from its rest (an earlier run stopped there): going home first
+  go home: OK; 193 ticks = 3.9 s planned, 0 grasp checkpoint(s), planned in 8.6 s
+  clearance: closest approach to a neighbour 2.96 mm in the approach (per kind: move 6.8, approach 3.0, carry 6.4, retreat 5.8; target 5 mm)
+  WARNING clearance 2.96 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  planner speed is above the 0.8 rad/s cap: running this segment at x0.22
+WARNING:root:Relative goal position magnitude had to be clamped to be safe.
+{   'wrist_flex': {   'original goal_pos': -5.640677454057628,
+                      'safe goal_pos': -5.472527472527473}}
+setup: 4 of 32 pieces placed; board r7/5pp1/8/8/8/8/5B2/8
+inventory: runs/setup/inventory.json | placed: 4 of 32
+done; torque stays ON (the arm holds its rest pose)
+exit 0

@@ -1,0 +1,160 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+=== setup: L17 (Q) from the table (-173, 360) mm -> d1  [0 of 32 placed]
+table -> board: Q at (-173, 360) mm -> d1 mode=dry-run speed x1
+  table Q -> d1: OK; 311 ticks = 6.2 s planned, 1 grasp checkpoint(s), planned in 17.1 s
+  clearance: closest approach to a neighbour 20.17 mm in the approach (per kind: approach 20.2, carry 21.2, retreat 37.0; target 5 mm)
+  go home: OK; 135 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 2.3 s
+  clearance: closest approach to a neighbour 20.17 mm in the approach (per kind: approach 20.2, carry 21.2, retreat 37.0, move 50.0; target 5 mm)
+  L17 on d1 (20 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: R13 (B) from the table (248, 273) mm -> c1  [1 of 32 placed]
+table -> board: B at (248, 273) mm -> c1 mode=dry-run speed x1
+  table B -> c1: OK; 331 ticks = 6.6 s planned, 1 grasp checkpoint(s), planned in 21.2 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.9, retreat 31.4, move 50.0; target 5 mm)
+  go home: OK; 161 ticks = 3.2 s planned, 0 grasp checkpoint(s), planned in 3.3 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.9, retreat 31.4, move 50.0; target 5 mm)
+  R13 on c1 (25 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: R6 (R) from the table (220, 386) mm -> h1  [2 of 32 placed]
+table -> board: R at (220, 386) mm -> h1 mode=dry-run speed x1
+  table R -> h1: FAILED (plan_grasp: blocked at the square centre and the wrist look gave no usable refinement); 83 ticks = 1.7 s planned, 0 grasp checkpoint(s), planned in 167.0 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.9, retreat 31.4, move 50.0; target 5 mm)
+  clearance search grasp w_R_0: default -9999.53 mm -> -9999.42 mm with 'jaws 6 mm wider than the piece' (tried: every approach tilt -9999.53; headings on a 5 deg offset grid -9999.42; jaws 6 mm wider than the piece -9999.42; jaws 4 mm wider than the piece -9999.49; jaws 4 mm + 5 deg grid -9999.44; headings on a 2.5 deg offset grid -9999.68; (stopped) None)
+  clearance search grasp w_R_0: default -9999.47 mm -> -9999.43 mm with 'jaws 4 mm + 5 deg grid' (tried: every approach tilt -9999.47; headings on a 5 deg offset grid -9999.51; jaws 6 mm wider than the piece -9999.49; jaws 4 mm wider than the piece -9999.49; jaws 4 mm + 5 deg grid -9999.43; headings on a 2.5 deg offset grid -9999.44; (stopped) None)
+  clearance search grasp w_R_0: default -9999.4 mm -> -9999.4 mm with 'default' (tried: every approach tilt -9999.4; headings on a 5 deg offset grid -9999.42; jaws 6 mm wider than the piece -9999.4; jaws 4 mm wider than the piece -9999.4; jaws 4 mm + 5 deg grid -10002.31; headings on a 2.5 deg offset grid -9999.4)
+  clearance search grasp w_R_0: default -9999.52 mm -> -9999.41 mm with 'jaws 4 mm wider than the piece' (tried: every approach tilt -9999.52; headings on a 5 deg offset grid -9999.43; jaws 6 mm wider than the piece -9999.46; jaws 4 mm wider than the piece -9999.41; jaws 4 mm + 5 deg grid -9999.46; headings on a 2.5 deg offset grid -9999.41)
+  R6: FAILED (PlanFailed: plan_grasp: blocked at the square centre and the wrist look gave no usable refinement); it waits until the others are placed
+=== setup: L1 (K) from the table (-204, 503) mm -> e1  [2 of 32 placed]
+table -> board: K at (-204, 503) mm -> e1 mode=dry-run speed x1
+  table K -> e1: OK; 634 ticks = 12.7 s planned, 1 grasp checkpoint(s), planned in 10.5 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.9, retreat 31.4, move 50.0; target 5 mm)
+  go home: OK; 131 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 2.9 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.9, retreat 31.4, move 50.0; target 5 mm)
+  L1 on e1 (14 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L16 (B) from the table (-273, 379) mm -> f1  [3 of 32 placed]
+table -> board: B at (-273, 379) mm -> f1 mode=dry-run speed x1
+  table B -> f1: OK; 327 ticks = 6.5 s planned, 1 grasp checkpoint(s), planned in 20.4 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.8, retreat 31.2, move 50.0; target 5 mm)
+  go home: OK; 109 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 3.8 s
+  clearance: closest approach to a neighbour 14.34 mm in the approach (per kind: approach 14.3, carry 15.8, retreat 31.2, move 50.0; target 5 mm)
+  L16 on f1 (25 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L9 (P) from the table (-133, 407) mm -> d2  [4 of 32 placed]
+table -> board: P at (-133, 407) mm -> d2 mode=dry-run speed x1
+  table P -> d2: OK; 538 ticks = 10.8 s planned, 1 grasp checkpoint(s), planned in 19.7 s
+  clearance: closest approach to a neighbour 10.47 mm in the approach (per kind: approach 10.5, carry 10.5, retreat 26.6, move 50.0; target 5 mm)
+  clearance search grasp w_P_0: default 3.63 mm -> 7.32 mm with 'every approach tilt' (tried: every approach tilt 7.32)
+  clearance search place w_P_0: default 3.46 mm -> 19.77 mm with 'every approach tilt' (tried: every approach tilt 19.77)
+  go home: OK; 134 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 4.5 s
+  clearance: closest approach to a neighbour 10.47 mm in the approach (per kind: approach 10.5, carry 10.5, retreat 26.6, move 50.0; target 5 mm)
+  L9 on d2 (25 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L13 (k) from the table (-230, 394) mm -> e8  [5 of 32 placed]
+table -> board: k at (-230, 394) mm -> e8 mode=dry-run speed x1
+  table k -> e8: OK; 509 ticks = 10.2 s planned, 1 grasp checkpoint(s), planned in 8.8 s
+  clearance: closest approach to a neighbour 10.47 mm in the approach (per kind: approach 10.5, carry 10.5, retreat 26.6, move 50.0; target 5 mm)
+  go home: OK; 133 ticks = 2.7 s planned, 0 grasp checkpoint(s), planned in 3.0 s
+  clearance: closest approach to a neighbour 10.47 mm in the approach (per kind: approach 10.5, carry 10.5, retreat 26.6, move 49.6; target 5 mm)
+  L13 on e8 (12 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L3 (r) from the table (-154, 499) mm -> a8  [6 of 32 placed]
+table -> board: r at (-154, 499) mm -> a8 mode=dry-run speed x1
+  table r -> a8: OK; 745 ticks = 14.9 s planned, 1 grasp checkpoint(s), planned in 13.5 s
+  clearance: closest approach to a neighbour 10.47 mm in the approach (per kind: approach 10.5, carry 10.5, retreat 26.6, move 49.6; target 5 mm)
+  go home: OK; 130 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 10.47 mm in the approach (per kind: approach 10.5, carry 10.5, retreat 26.6, move 40.7; target 5 mm)
+  L3 on a8 (17 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L12 (p) from the table (-222, 431) mm -> f7  [7 of 32 placed]
+table -> board: p at (-222, 431) mm -> f7 mode=dry-run speed x1
+  table p -> f7: OK; 458 ticks = 9.2 s planned, 1 grasp checkpoint(s), planned in 10.7 s
+  clearance: closest approach to a neighbour 8.84 mm in the approach (per kind: approach 8.8, carry 10.5, retreat 25.9, move 40.7; target 5 mm)
+  go home: OK; 80 ticks = 1.6 s planned, 0 grasp checkpoint(s), planned in 4.7 s
+  clearance: closest approach to a neighbour 8.84 mm in the approach (per kind: approach 8.8, carry 10.5, retreat 25.9, move 13.7; target 5 mm)
+  L12 on f7 (16 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L4 (n) from the table (-187, 468) mm -> g8  [8 of 32 placed]
+table -> board: n at (-187, 468) mm -> g8 mode=dry-run speed x1
+  table n -> g8: OK; 468 ticks = 9.4 s planned, 1 grasp checkpoint(s), planned in 9.4 s
+  clearance: closest approach to a neighbour 8.84 mm in the approach (per kind: approach 8.8, carry 10.5, retreat 25.9, move 13.7; target 5 mm)
+  go home: OK; 115 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 8.84 mm in the approach (per kind: approach 8.8, carry 10.5, retreat 25.9, move 13.7; target 5 mm)
+  L4 on g8 (13 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L10 (P) from the table (-283, 449) mm -> f2  [9 of 32 placed]
+table -> board: P at (-283, 449) mm -> f2 mode=dry-run speed x1
+  table P -> f2: OK; 669 ticks = 13.4 s planned, 1 grasp checkpoint(s), planned in 14.4 s
+  clearance: closest approach to a neighbour 7.35 mm in the retreat (per kind: approach 8.1, carry 10.5, retreat 7.3, move 13.7; target 5 mm)
+  go home: OK; 125 ticks = 2.5 s planned, 0 grasp checkpoint(s), planned in 4.6 s
+  clearance: closest approach to a neighbour 7.35 mm in the retreat (per kind: approach 8.1, carry 10.5, retreat 7.3, move 13.7; target 5 mm)
+  L10 on f2 (20 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L11 (p) from the table (-258, 425) mm -> g7  [10 of 32 placed]
+table -> board: p at (-258, 425) mm -> g7 mode=dry-run speed x1
+  table p -> g7: OK; 487 ticks = 9.7 s planned, 1 grasp checkpoint(s), planned in 10.5 s
+  clearance: closest approach to a neighbour 4.65 mm in the carry (per kind: approach 8.1, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  clearance search grasp b_P_0: default 2.25 mm -> 10.01 mm with 'every approach tilt' (tried: every approach tilt 10.01)
+  WARNING clearance 4.65 mm < 5 mm in the carry: planned anyway (log only); the arm's tracking error is millimetres
+  go home: OK; 114 ticks = 2.3 s planned, 0 grasp checkpoint(s), planned in 4.0 s
+  clearance: closest approach to a neighbour 4.65 mm in the carry (per kind: approach 8.1, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 4.65 mm < 5 mm in the carry: planned anyway (log only); the arm's tracking error is millimetres
+  L11 on g7 (15 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L15 (p) from the table (-290, 414) mm -> h7  [11 of 32 placed]
+table -> board: p at (-290, 414) mm -> h7 mode=dry-run speed x1
+  table p -> h7: OK; 320 ticks = 6.4 s planned, 1 grasp checkpoint(s), planned in 17.6 s
+  clearance: closest approach to a neighbour 4.65 mm in the carry (per kind: approach 8.1, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 4.65 mm < 5 mm in the carry: planned anyway (log only); the arm's tracking error is millimetres
+  go home: OK; 112 ticks = 2.2 s planned, 0 grasp checkpoint(s), planned in 3.1 s
+  clearance: closest approach to a neighbour 4.65 mm in the carry (per kind: approach 8.1, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 4.65 mm < 5 mm in the carry: planned anyway (log only); the arm's tracking error is millimetres
+  L15 on h7 (21 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: R7 (p) from the table (180, 374) mm -> d7  [12 of 32 placed]
+table -> board: p at (180, 374) mm -> d7 mode=dry-run speed x1
+  table p -> d7: FAILED (carry: no clear transport path); 342 ticks = 6.8 s planned, 1 grasp checkpoint(s), planned in 19.9 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  clearance search grasp b_P_3: default 3.08 mm -> 5.56 mm with 'every approach tilt' (tried: every approach tilt 5.56)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  R7: FAILED (PlanFailed: carry: no clear transport path); it waits until the others are placed
+=== setup: L7 (P) from the table (-227, 466) mm -> g2  [12 of 32 placed]
+table -> board: P at (-227, 466) mm -> g2 mode=dry-run speed x1
+  table P -> g2: OK; 544 ticks = 10.9 s planned, 1 grasp checkpoint(s), planned in 11.5 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  clearance search grasp w_P_0: default 3.57 mm -> 9.12 mm with 'every approach tilt' (tried: every approach tilt 9.12)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  go home: OK; 141 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 5.0 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  L7 on g2 (17 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: L5 (b) from the table (-153, 461) mm -> c8  [13 of 32 placed]
+table -> board: b at (-153, 461) mm -> c8 mode=dry-run speed x1
+  table b -> c8: OK; 672 ticks = 13.4 s planned, 1 grasp checkpoint(s), planned in 11.4 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  go home: OK; 131 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 2.7 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  L5 on c8 (15 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: R9 (p) from the table (169, 335) mm -> b7  [14 of 32 placed]
+table -> board: p at (169, 335) mm -> b7 mode=dry-run speed x1
+  table p -> b7: OK; 313 ticks = 6.3 s planned, 1 grasp checkpoint(s), planned in 17.8 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  go home: OK; 131 ticks = 2.6 s planned, 0 grasp checkpoint(s), planned in 2.5 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  R9 on b7 (21 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: R12 (P) from the table (162, 304) mm -> c2  [15 of 32 placed]
+table -> board: P at (162, 304) mm -> c2 mode=dry-run speed x1
+  table P -> c2: OK; 336 ticks = 6.7 s planned, 1 grasp checkpoint(s), planned in 16.9 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  go home: OK; 138 ticks = 2.8 s planned, 0 grasp checkpoint(s), planned in 2.5 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  R12 on c2 (20 s); camera change at the square {'overhead': {'square': None, 'table': None}, 'diagonal': {'square': None, 'table': None}}
+=== setup: R1 (n) from the table (221, 449) mm -> b8  [16 of 32 placed]
+table -> board: n at (221, 449) mm -> b8 mode=dry-run speed x1
+  table n -> b8: FAILED (carry: no clear transport path); 519 ticks = 10.4 s planned, 1 grasp checkpoint(s), planned in 15.7 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+  R1: FAILED (PlanFailed: carry: no clear transport path); it waits until the others are placed
+=== setup: L8 (P) from the table (-164, 430) mm -> e2  [16 of 32 placed]
+table -> board: P at (-164, 430) mm -> e2 mode=dry-run speed x1
+  table P -> e2: OK; 675 ticks = 13.5 s planned, 1 grasp checkpoint(s), planned in 15.3 s
+  clearance: closest approach to a neighbour 1.33 mm in the approach (per kind: approach 1.3, carry 4.7, retreat 5.4, move 13.7; target 5 mm)
+  clearance search place w_P_0: default 3.36 mm -> 6.72 mm with 'every approach tilt' (tried: every approach tilt 6.72)
+  WARNING clearance 1.33 mm < 5 mm in the approach: planned anyway (log only); the arm's tracking error is millimetres
+exit 143

@@ -1,0 +1,124 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+scripted: PCAChamp1993#1 Kasparov, Gary - Short, Nigel D (78 plies); the robot plays its Black moves
+You play White, the robot plays Black. Put the pieces you capture away from the board; the robot keeps its captures in its tray.
+  leave home: OK; 103 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.6 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  fast transit: OK; 71 ticks = 1.4 s planned, 0 grasp checkpoint(s), planned in 0.1 s
+  you played e4
+
+Robot plays e5 (e7e5). Hands off the board.
+  no fast plan for e7e5: no fast plan for e7 -> e5: pick -165/t+0/14mm: -3.0 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_4); pick -165/t+0/11mm: -1.7 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_4); pick -165/t+0/8mm: 0.0 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_4); pick -165/t+0/6mm: 0.5 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_4); pick -165/t+0/4mm: 0.9 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_4); pick
+  [human does] Please make my move e5 for me (no plan inside the cap (no fast plan for e7 -> e5: pick -165/t+0/14mm: -3.0 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_4); pick -165/t+0/11mm: -1.7 mm at the grasp (r0_moving_jaw_so)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played Nf3
+
+Robot plays Nc6 (b8c6). Hands off the board.
+  no fast plan for b8c6: no fast plan for b8 -> c6: pick 180/t+0: IK at the grasp; pick 180/t+8: IK at the grasp; pick 180/t-8/14mm: -7.1 mm at the grasp (r0_moving_jaw_so101_v1 / b_R_1); pick 180/t-8/11mm: -7.0 mm at the grasp (r0_moving_jaw_so101_v1 / b_R_1); pick 180/t-8/8mm: -4.9 mm at the grasp (r0_moving_jaw_so101_v1 / b_R_1); pick 180/t-8/6mm: -4.5 mm at the grasp (r0_moving_jaw_so101_v1 / b_R_1); pick 180/t-8/4mm:
+  [human does] Please make my move Nc6 for me (no plan inside the cap (no fast plan for b8 -> c6: pick 180/t+0: IK at the grasp; pick 180/t+8: IK at the grasp; pick 180/t-8/14mm: -7.1 mm at the grasp (r0_moving_jaw_so101_v1 / b_R_1)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played Bb5
+
+Robot plays a6 (a7a6). Hands off the board.
+  fast a7a6: OK; 169 ticks = 3.4 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 0.3 s (read 0.0, engine 0.0, plan 0.3, motion 3.4)
+  you played Ba4
+
+Robot plays Nf6 (g8f6). Hands off the board.
+  no fast plan for g8f6: no fast plan for g8 -> f6: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -5.4 mm at the grasp (r0_gripper / b_R_0); pick -165/t-8/11mm: -5.4 mm at the grasp (r0_gripper / b_R_0); pick -165/t-8/8mm: -5.4 mm at the grasp (r0_gripper / b_R_0); pick -165/t-8/6mm: -5.3 mm at the grasp (r0_gripper / b_R_0); pick -165/t-8/4mm: -4.5 mm at the grasp (r0_gripper / b_R_0
+  [human does] Please make my move Nf6 for me (no plan inside the cap (no fast plan for g8 -> f6: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -5.4 mm at the grasp (r0_gripper / b_R_0); pick -)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played O-O
+
+Robot plays Be7 (f8e7). Hands off the board.
+  no fast plan for f8e7: no fast plan for f8 -> e7: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -11.0 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/11mm: -11.0 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/8mm: -11.0 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/6mm: -10.9 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/4mm: -10.8 mm at the grasp (r0_gripper / 
+  [human does] Please make my move Be7 for me (no plan inside the cap (no fast plan for f8 -> e7: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -11.0 mm at the grasp (r0_gripper / b_N_1); pick )).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played Re1
+
+Robot plays b5 (b7b5). Hands off the board.
+  fast b7b5: OK; 177 ticks = 3.5 s planned, 1 grasp checkpoint(s), planned in 2.5 s
+  done in 2.5 s (read 0.0, engine 0.0, plan 2.5, motion 3.5)
+  you played Bb3
+
+Robot plays O-O (e8g8). Hands off the board.
+  no fast plan for e8g8: over the 10 s cap: planned in 3.7 s, moves for 11.6 s
+  [human does] Please make my move O-O for me (no plan inside the cap (over the 10 s cap: planned in 3.7 s, moves for 11.6 s)).
+  by hand in 3.7 s (read 0.0, engine 0.0, plan 3.7, motion 0.0)
+  you played a4
+
+Robot plays b4 (b5b4). Hands off the board.
+  fast b5b4: OK; 207 ticks = 4.1 s planned, 1 grasp checkpoint(s), planned in 0.9 s
+  done in 0.9 s (read 0.0, engine 0.0, plan 0.9, motion 4.1)
+  you played d3
+
+Robot plays d6 (d7d6). Hands off the board.
+  no fast plan for d7d6: no fast plan for d7 -> d6: pick 180/t+0/14mm: -4.2 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_5); pick 180/t+0/11mm: -2.8 mm at the grasp (r0_gripper / b_B_0); pick 180/t+0/8mm: -2.8 mm at the grasp (r0_gripper / b_B_0); pick 180/t+0/6mm: -1.9 mm at the grasp (r0_gripper / b_B_0); pick 180/t+0/4mm: -1.0 mm at the grasp (r0_gripper / b_B_0); pick 180/t+8: IK at the grasp; pick 180/t-8/14mm: -4.1
+  [human does] Please make my move d6 for me (no plan inside the cap (no fast plan for d7 -> d6: pick 180/t+0/14mm: -4.2 mm at the grasp (r0_moving_jaw_so101_v1 / b_P_5); pick 180/t+0/11mm: -2.8 mm at the grasp (r0_gripper / b_B_0)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played a5
+
+Robot plays Be6 (c8e6). Hands off the board.
+  no fast plan for c8e6: no fast plan for c8 -> e6: pick 180/t+0: IK at the grasp; pick 180/t+8: IK at the grasp; pick 180/t-8/14mm: -10.7 mm at the grasp (r0_gripper / b_N_0); pick 180/t-8/11mm: -10.7 mm at the grasp (r0_gripper / b_N_0); pick 180/t-8/8mm: -10.7 mm at the grasp (r0_gripper / b_N_0); pick 180/t-8/6mm: -10.6 mm at the grasp (r0_gripper / b_N_0); pick 180/t-8/4mm: -10.4 mm at the grasp (r0_gripper / b_N_0);
+  [human does] Please make my move Be6 for me (no plan inside the cap (no fast plan for c8 -> e6: pick 180/t+0: IK at the grasp; pick 180/t+8: IK at the grasp; pick 180/t-8/14mm: -10.7 mm at the grasp (r0_gripper / b_N_0); pick 180)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played Nbd2
+
+Robot plays Rb8 (a8b8). Hands off the board.
+  no fast plan for a8b8: over the 10 s cap: planned in 2.5 s, moves for 9.2 s
+  [human does] Please make my move Rb8 for me (no plan inside the cap (over the 10 s cap: planned in 2.5 s, moves for 9.2 s)).
+  by hand in 2.5 s (read 0.0, engine 0.0, plan 2.5, motion 0.0)
+  you played Bc4
+
+Robot plays Qc8 (d8c8). Hands off the board.
+  fast d8c8: OK; 392 ticks = 7.8 s planned, 1 grasp checkpoint(s), planned in 2.1 s
+  done in 2.1 s (read 0.0, engine 0.0, plan 2.1, motion 7.8)
+  you played Nf1
+
+Robot plays Re8 (f8e8). Hands off the board.
+  no fast plan for f8e8: no fast plan for f8 -> e8: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -13.0 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/11mm: -13.0 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/8mm: -13.0 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/6mm: -12.9 mm at the grasp (r0_gripper / b_N_1); pick -165/t-8/4mm: -12.8 mm at the grasp (r0_gripper / 
+  [human does] Please make my move Re8 for me (no plan inside the cap (no fast plan for f8 -> e8: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -13.0 mm at the grasp (r0_gripper / b_N_1); pick )).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played Ne3
+
+Robot plays Nd4 (c6d4). Hands off the board.
+  no fast plan for c6d4: no fast plan for c6 -> d4: pick 180/t+0/14mm: -8.0 mm at the grasp (r0_gripper / w_B_0); pick 180/t+0/11mm: -8.0 mm at the grasp (r0_gripper / w_B_0); pick 180/t+0/8mm: -8.0 mm at the grasp (r0_gripper / w_B_0); pick 180/t+0/6mm: -7.8 mm at the grasp (r0_gripper / w_B_0); pick 180/t+0/4mm: -7.7 mm at the grasp (r0_gripper / w_B_0); pick 180/t+8/14mm: -2.0 mm at the grasp (r0_gripper / w_B_0); pick
+  [human does] Please make my move Nd4 for me (no plan inside the cap (no fast plan for c6 -> d4: pick 180/t+0/14mm: -8.0 mm at the grasp (r0_gripper / w_B_0); pick 180/t+0/11mm: -8.0 mm at the grasp (r0_gripper / w_B_0); pick 180/)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+  you played Nxd4
+
+Robot plays exd4 (e5d4). Hands off the board.
+  fast e5d4: OK; 370 ticks = 7.4 s planned, 2 grasp checkpoint(s), planned in 1.8 s
+  done in 1.8 s (read 0.0, engine 0.0, plan 1.8, motion 7.4)
+  you played Nd5
+
+Robot plays Nxd5 (f6d5). Hands off the board.
+  fast f6d5: OK; 359 ticks = 7.2 s planned, 2 grasp checkpoint(s), planned in 0.8 s
+  done in 0.8 s (read 0.0, engine 0.0, plan 0.8, motion 7.2)
+  you played exd5
+
+Robot plays Bd7 (e6d7). Hands off the board.
+  fast e6d7: OK; 172 ticks = 3.4 s planned, 1 grasp checkpoint(s), planned in 0.4 s
+  done in 0.4 s (read 0.0, engine 0.0, plan 0.4, motion 3.4)
+  you played Bd2
+
+Robot plays Bf6 (e7f6). Hands off the board.
+  fast e7f6: OK; 179 ticks = 3.6 s planned, 1 grasp checkpoint(s), planned in 0.5 s
+  done in 0.5 s (read 0.0, engine 0.0, plan 0.5, motion 3.6)
+  you played Rxe8+
+
+Robot plays Bxe8 (d7e8). Hands off the board.
+  no fast plan for d7e8: over the 10 s cap: planned in 2.7 s, moves for 12.5 s
+  [human does] Please make my move Bxe8 for me (no plan inside the cap (over the 10 s cap: planned in 2.7 s, moves for 12.5 s)).
+  by hand in 2.8 s (read 0.0, engine 0.0, plan 2.7, motion 0.0)
+  you played Qe2
+
+Robot plays Bb5 (e8b5). Hands off the board.
+  no fast plan for e8b5: no fast plan for e8 -> b5: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -9.8 mm at the grasp (r0_gripper / b_B_0); pick -165/t-8/11mm: -9.8 mm at the grasp (r0_gripper / b_B_0); pick -165/t-8/8mm: -9.8 mm at the grasp (r0_gripper / b_B_0); pick -165/t-8/6mm: -8.8 mm at the grasp (r0_gripper / b_B_0); pick -165/t-8/4mm: -7.9 mm at the grasp (r0_gripper / b_B_0
+  [human does] Please make my move Bb5 for me (no plan inside the cap (no fast plan for e8 -> b5: pick -165/t+0: IK at the grasp; pick -165/t+8: IK at the grasp; pick -165/t-8/14mm: -9.8 mm at the grasp (r0_gripper / b_B_0); pick -)).
+  by hand in 2.6 s (read 0.0, engine 0.0, plan 2.6, motion 0.0)
+
+stopped
+robot moves: 20, by hand 12, retried 0, over the 10 s cap 0; total median 2.6 s, max 3.7 s; read median 0.00 s max 0.00 s, engine median 0.00 s max 0.00 s, plan median 2.58 s max 3.68 s, motion median 0.00 s max 7.84 s
+game saved in runs/match_20261205_134916/game.pgn

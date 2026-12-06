@@ -1,0 +1,67 @@
+{
+ "version": 1,
+ "frame": "robot_base",
+ "corners_mm": {
+  "a1": [
+   168.0,
+   604.8,
+   21.8
+  ],
+  "h1": [
+   -168.0,
+   604.8,
+   21.8
+  ],
+  "h8": [
+   -168.0,
+   268.8,
+   21.8
+  ],
+  "a8": [
+   168.0,
+   268.8,
+   21.8
+  ]
+ },
+ "corner_sigma_mm": {},
+ "square_mm": 42.0,
+ "square_sigma_mm": 0.0,
+ "playing_area_mm": 336.0,
+ "top_surface_z_mm": 21.8,
+ "z_sigma_mm": 0.0,
+ "normal": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "yaw_deg": 180.0,
+ "yaw_sigma_deg": 0.0,
+ "center_mm": [
+  0.0,
+  436.8,
+  21.8
+ ],
+ "origin_mm": [
+  168.0,
+  604.8,
+  21.8
+ ],
+ "files_dir": [
+  -1.0,
+  0.0,
+  0.0
+ ],
+ "ranks_dir": [
+  0.0,
+  -1.0,
+  0.0
+ ],
+ "border_mm": null,
+ "thickness_mm": null,
+ "views_used": [],
+ "reproj_rms_px": {},
+ "method": "nominal_main42",
+ "notes": {
+  "source": "NOMINAL 42 mm board for dry runs only (main 2026-12-05): near playing edge 230 mm from the pan axis (y=38.8), x 0, yaw 180, top z 21.8 mm"
+ }
+}

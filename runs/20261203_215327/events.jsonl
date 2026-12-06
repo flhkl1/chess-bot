@@ -1,0 +1,18 @@
+{"t": 8.198, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.449, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.806, "event": "plan", "name": "leave home", "ok": true, "ticks": 100, "why": ""}
+{"t": 9.806, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 19.421, "event": "plan", "name": "hover table", "ok": true, "ticks": 67, "why": ""}
+{"t": 19.421, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 24.385, "event": "plan", "name": "hover table", "ok": true, "ticks": 43, "why": ""}
+{"t": 24.385, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 25.895, "event": "plan", "name": "hover table", "ok": true, "ticks": 43, "why": ""}
+{"t": 25.895, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 26.969, "event": "hover_piece", "square": "table", "xy0": [-0.181, 0.36019999999999996], "xy": [-0.1817843418015197, 0.36019840012676096], "looks": 2}
+{"t": 32.509, "event": "plan", "name": "table Q -> d1", "ok": true, "ticks": 289, "why": ""}
+{"t": 32.509, "event": "clearance", "move": "table Q -> d1", "min_mm": 18.94, "worst_path": "approach", "by_path": {"move": 50.0, "approach": 18.94, "carry": 21.27, "retreat": 36.03}, "target_mm": 5.0, "searched": []}
+{"t": 45.356, "event": "grip_close", "verdict": "false_contact", "stall": 0.1068, "cmd": 0.0755, "lead": 0.0313, "t_close": 11.35}
+{"t": 61.343, "event": "table_place", "piece": "Q", "xy_mm": [-181.8, 360.2], "to": "d1", "ok": true}
+{"t": 66.037, "event": "plan", "name": "go home", "ok": true, "ticks": 86, "why": ""}
+{"t": 66.037, "event": "clearance", "move": "go home", "min_mm": 18.94, "worst_path": "approach", "by_path": {"move": 23.02, "approach": 18.94, "carry": 21.27, "retreat": 36.03}, "target_mm": 5.0, "searched": []}
+{"t": 75.136, "event": "setup_piece", "piece": "L17", "letter": "Q", "square": "d1", "ok": true, "check": {"overhead": {"square": 1.6427406072616577, "table": 2.035889148712158}, "diagonal": {"square": 1.851549744606018, "table": 2.3442087173461914}}}

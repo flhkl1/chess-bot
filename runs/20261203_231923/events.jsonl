@@ -1,0 +1,21 @@
+{"t": 8.234, "event": "grasp_heights", "king": 37.5, "queen": 27.5, "rook": 20.0, "bishop": 22.5, "knight": 17.5, "pawn": 17.5}
+{"t": 8.255, "event": "session", "mode": "full", "scale": 1.0, "color": "black"}
+{"t": 9.64, "event": "plan", "name": "leave home", "ok": true, "ticks": 103, "why": ""}
+{"t": 9.64, "event": "clearance", "move": "leave home", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 20.283, "event": "plan", "name": "hover table", "ok": true, "ticks": 117, "why": ""}
+{"t": 20.283, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 28.655, "event": "plan", "name": "hover table", "ok": true, "ticks": 51, "why": ""}
+{"t": 28.655, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 32.786, "event": "plan", "name": "hover table", "ok": true, "ticks": 53, "why": ""}
+{"t": 32.786, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 36.888, "event": "plan", "name": "hover table", "ok": true, "ticks": 54, "why": ""}
+{"t": 36.888, "event": "clearance", "move": "hover table", "min_mm": 50.0, "worst_path": "move", "by_path": {"move": 50.0}, "target_mm": 5.0, "searched": []}
+{"t": 39.812, "event": "hover_piece", "square": "table", "xy0": [-0.2185, 0.5089], "xy": [-0.18982325268206912, 0.5343215692855096], "looks": 3}
+{"t": 41.747, "event": "plan", "name": "table K -> e1", "ok": true, "ticks": 272, "why": ""}
+{"t": 41.747, "event": "clearance", "move": "table K -> e1", "min_mm": 31.17, "worst_path": "carry", "by_path": {"move": 50.0, "approach": 45.98, "carry": 31.17, "retreat": 46.71}, "target_mm": 5.0, "searched": []}
+{"t": 50.565, "event": "preclose_look", "tag": "K_e1", "duv_px": [7.0, 0.0], "dxy_mm": [1.1, 0.3], "blob_px": 21246, "overlap_px": 10919, "c_pred": [774.0, 495.0], "c_meas": [781.0, 370.0], "top_pred": 239.7, "top_meas": 326.0}
+{"t": 52.923, "event": "grip_close", "verdict": "false_contact", "stall": 0.3188, "cmd": 0.2618, "lead": 0.0571, "t_close": 0.77}
+{"t": 67.232, "event": "table_place", "piece": "K", "xy_mm": [-190.3, 533.5], "to": "e1", "ok": true}
+{"t": 69.784, "event": "plan", "name": "go home", "ok": true, "ticks": 88, "why": ""}
+{"t": 69.784, "event": "clearance", "move": "go home", "min_mm": 31.17, "worst_path": "carry", "by_path": {"move": 50.0, "approach": 45.98, "carry": 31.17, "retreat": 46.71}, "target_mm": 5.0, "searched": []}
+{"t": 79.404, "event": "setup_piece", "piece": "L1", "letter": "K", "square": "e1", "ok": true, "check": {"overhead": {"square": 2.6916801929473877, "table": 1.890701413154602}, "diagonal": {"square": 1.9380097389221191, "table": 0.8793859481811523}}}

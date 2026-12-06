@@ -1,0 +1,218 @@
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.xml
+/tmp/ik_chess_meshes/arm_ext_140_150/so101_u140_f150.urdf
+  grasp heights (mm; source): king 37.5 (profile band), queen 27.5 (profile band), rook 20.0 (profile band), bishop 22.5 (profile band), knight 17.5 (profile band), pawn 17.5 (profile band)
+aim: none (calib/landing_long.json missing: run.py tour --execute measures it)
+  fast mover: joint speeds up to [58, 48, 48, 58, 83] deg/s
+  fast mover: no grasp IK file for this calibration (calib/fast_ik_memo_long.pkl): first visits to a square plan slower (scripts/long_arm/fast_warm.py)
+scripted: PCAChamp1993#1 Kasparov, Gary - Short, Nigel D (78 plies); the robot plays its Black moves
+You play White, the robot plays Black. Put the pieces you capture away from the board; the robot keeps its captures in its tray.
+  leave home: OK; 103 ticks = 2.1 s planned, 0 grasp checkpoint(s), planned in 1.5 s
+  clearance: closest approach to a neighbour 50.00 mm in the move (per kind: move 50.0; target 5 mm)
+  you played e4
+
+Robot plays e5 (e7e5). Hands off the board.
+  fast e7e5: OK; 317 ticks = 6.3 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.5 s (read 0.0, engine 0.0, plan 0.2, motion 6.3)
+  you played Nf3
+
+Robot plays Nc6 (b8c6). Hands off the board.
+  fast b8c6: OK; 360 ticks = 7.2 s planned, 1 grasp checkpoint(s), planned in 0.5 s
+  done in 7.7 s (read 0.0, engine 0.0, plan 0.5, motion 7.2)
+  you played Bb5
+
+Robot plays a6 (a7a6). Hands off the board.
+  fast a7a6: OK; 305 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 6.4 s (read 0.0, engine 0.0, plan 0.3, motion 6.1)
+  you played Ba4
+
+Robot plays Nf6 (g8f6). Hands off the board.
+  fast g8f6: OK; 297 ticks = 5.9 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 6.2 s (read 0.0, engine 0.0, plan 0.3, motion 5.9)
+  you played O-O
+
+Robot plays Be7 (f8e7). Hands off the board.
+  fast f8e7: OK; 300 ticks = 6.0 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.2 s (read 0.0, engine 0.0, plan 0.2, motion 6.0)
+  you played Re1
+
+Robot plays b5 (b7b5). Hands off the board.
+  fast b7b5: OK; 303 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.4 s
+  done in 6.4 s (read 0.0, engine 0.0, plan 0.4, motion 6.1)
+  you played Bb3
+
+Robot plays O-O (e8g8). Hands off the board.
+  no fast plan for e8g8: over the 10 s cap: planned in 1.6 s, moves for 14.6 s
+  [human does] Please make my move O-O for me (no plan inside the cap (over the 10 s cap: planned in 1.6 s, moves for 14.6 s)).
+  by hand in 1.6 s (read 0.0, engine 0.0, plan 1.6, motion 0.0)
+  you played a4
+
+Robot plays b4 (b5b4). Hands off the board.
+  fast b5b4: OK; 287 ticks = 5.7 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.0 s (read 0.0, engine 0.0, plan 0.2, motion 5.7)
+  you played d3
+
+Robot plays d6 (d7d6). Hands off the board.
+  fast d7d6: OK; 303 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.5 s
+  done in 6.5 s (read 0.0, engine 0.0, plan 0.5, motion 6.1)
+  you played a5
+
+Robot plays Be6 (c8e6). Hands off the board.
+  fast c8e6: OK; 318 ticks = 6.4 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 6.6 s (read 0.0, engine 0.0, plan 0.3, motion 6.4)
+  you played Nbd2
+
+Robot plays Rb8 (a8b8). Hands off the board.
+  fast a8b8: OK; 305 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.2 s (read 0.0, engine 0.0, plan 0.2, motion 6.1)
+  you played Bc4
+
+Robot plays Qc8 (d8c8). Hands off the board.
+  fast d8c8: OK; 396 ticks = 7.9 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 8.2 s (read 0.0, engine 0.0, plan 0.3, motion 7.9)
+  you played Nf1
+
+Robot plays Re8 (f8e8). Hands off the board.
+  fast f8e8: OK; 359 ticks = 7.2 s planned, 1 grasp checkpoint(s), planned in 0.4 s
+  done in 7.5 s (read 0.0, engine 0.0, plan 0.4, motion 7.2)
+  you played Ne3
+
+Robot plays Nd4 (c6d4). Hands off the board.
+  fast c6d4: OK; 303 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 6.2 s (read 0.0, engine 0.0, plan 0.1, motion 6.1)
+  you played Nxd4
+
+Robot plays exd4 (e5d4). Hands off the board.
+  no fast plan for e5d4: over the 10 s cap: planned in 1.0 s, moves for 11.6 s
+  [human does] Please make my move exd4 for me (no plan inside the cap (over the 10 s cap: planned in 1.0 s, moves for 11.6 s)).
+  by hand in 1.0 s (read 0.0, engine 0.0, plan 1.0, motion 0.0)
+  you played Nd5
+
+Robot plays Nxd5 (f6d5). Hands off the board.
+  no fast plan for f6d5: over the 10 s cap: planned in 0.3 s, moves for 12.3 s
+  [human does] Please make my move Nxd5 for me (no plan inside the cap (over the 10 s cap: planned in 0.3 s, moves for 12.3 s)).
+  by hand in 0.3 s (read 0.0, engine 0.0, plan 0.3, motion 0.0)
+  you played exd5
+
+Robot plays Bd7 (e6d7). Hands off the board.
+  fast e6d7: OK; 291 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 5.9 s (read 0.0, engine 0.0, plan 0.1, motion 5.8)
+  you played Bd2
+
+Robot plays Bf6 (e7f6). Hands off the board.
+  fast e7f6: OK; 304 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 6.2 s (read 0.0, engine 0.0, plan 0.1, motion 6.1)
+  you played Rxe8+
+
+Robot plays Bxe8 (d7e8). Hands off the board.
+  no fast plan for d7e8: no fast plan for e8 -> the tray: pick 135/t-15/14mm: -12.3 mm at the grasp (r0_gripper / b_B_1); pick 135/t-15/11mm: -12.3 mm at the grasp (r0_gripper / b_B_1); pick 135/t-15/8mm: -12.3 mm at the grasp (r0_gripper / b_B_1); pick 135/t-15/6mm: -12.3 mm at the grasp (r0_gripper / b_B_1); pick 135/t-15/4mm: -12.3 mm at the grasp (r0_gripper / b_B_1); pick 90/t-15: IK at the grasp; pick 165/t-15/14mm:
+  [human does] Please make my move Bxe8 for me (no plan inside the cap (no fast plan for e8 -> the tray: pick 135/t-15/14mm: -12.3 mm at the grasp (r0_gripper / b_B_1); pick 135/t-15/11mm: -12.3 mm at the grasp (r0_gripper / b_B_1);)).
+  by hand in 1.2 s (read 0.0, engine 0.0, plan 1.2, motion 0.0)
+  you played Qe2
+
+Robot plays Bb5 (e8b5). Hands off the board.
+  fast e8b5: OK; 423 ticks = 8.5 s planned, 1 grasp checkpoint(s), planned in 0.8 s
+  done in 9.3 s (read 0.0, engine 0.0, plan 0.8, motion 8.5)
+  you played Re1
+
+Robot plays Bxc4 (b5c4). Hands off the board.
+  no fast plan for b5c4: over the 10 s cap: planned in 0.5 s, moves for 12.5 s
+  [human does] Please make my move Bxc4 for me (no plan inside the cap (over the 10 s cap: planned in 0.5 s, moves for 12.5 s)).
+  by hand in 0.5 s (read 0.0, engine 0.0, plan 0.5, motion 0.0)
+  you played dxc4
+
+Robot plays h6 (h7h6). Hands off the board.
+  fast h7h6: OK; 289 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.0 s (read 0.0, engine 0.0, plan 0.2, motion 5.8)
+  you played b3
+
+Robot plays c5 (c7c5). Hands off the board.
+  fast c7c5: OK; 303 ticks = 6.1 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.3 s (read 0.0, engine 0.0, plan 0.2, motion 6.1)
+  you played Bf4
+
+Robot plays Qd7 (c8d7). Hands off the board.
+  fast c8d7: OK; 312 ticks = 6.2 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 6.5 s (read 0.0, engine 0.0, plan 0.3, motion 6.2)
+  you played h3
+
+Robot plays Rd8 (b8d8). Hands off the board.
+  fast b8d8: OK; 359 ticks = 7.2 s planned, 1 grasp checkpoint(s), planned in 0.5 s
+  done in 7.7 s (read 0.0, engine 0.0, plan 0.5, motion 7.2)
+  you played Qe4
+
+Robot plays h5 (h6h5). Hands off the board.
+  fast h6h5: OK; 286 ticks = 5.7 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 5.8 s (read 0.0, engine 0.0, plan 0.1, motion 5.7)
+  you played Re2
+
+Robot plays g6 (g7g6). Hands off the board.
+  fast g7g6: OK; 281 ticks = 5.6 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 5.7 s (read 0.0, engine 0.0, plan 0.1, motion 5.6)
+  you played Qf3
+
+Robot plays Bg7 (f6g7). Hands off the board.
+  fast f6g7: OK; 288 ticks = 5.8 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 5.9 s (read 0.0, engine 0.0, plan 0.1, motion 5.8)
+  you played Re4
+
+Robot plays Bf8 (g7f8). Hands off the board.
+  fast g7f8: OK; 320 ticks = 6.4 s planned, 1 grasp checkpoint(s), planned in 0.5 s
+  done in 6.9 s (read 0.0, engine 0.0, plan 0.5, motion 6.4)
+  you played Qe2
+
+Robot plays Qc7 (d7c7). Hands off the board.
+  fast d7c7: OK; 350 ticks = 7.0 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 7.1 s (read 0.0, engine 0.0, plan 0.1, motion 7.0)
+  you played Bg5
+
+Robot plays Rc8 (d8c8). Hands off the board.
+  fast d8c8: OK; 348 ticks = 7.0 s planned, 1 grasp checkpoint(s), planned in 0.5 s
+  done in 7.5 s (read 0.0, engine 0.0, plan 0.5, motion 7.0)
+  you played g4
+
+Robot plays hxg4 (h5g4). Hands off the board.
+  no fast plan for h5g4: over the 10 s cap: planned in 0.3 s, moves for 10.9 s
+  [human does] Please make my move hxg4 for me (no plan inside the cap (over the 10 s cap: planned in 0.3 s, moves for 10.9 s)).
+  by hand in 0.3 s (read 0.0, engine 0.0, plan 0.3, motion 0.0)
+  you played Bf6
+
+Robot plays gxh3 (g4h3). Hands off the board.
+  no fast plan for g4h3: over the 10 s cap: planned in 0.2 s, moves for 11.4 s
+  [human does] Please make my move gxh3 for me (no plan inside the cap (over the 10 s cap: planned in 0.2 s, moves for 11.4 s)).
+  by hand in 0.2 s (read 0.0, engine 0.0, plan 0.2, motion 0.0)
+  you played Qg4
+
+Robot plays Ra8 (c8a8). Hands off the board.
+  fast c8a8: OK; 366 ticks = 7.3 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 7.5 s (read 0.0, engine 0.0, plan 0.2, motion 7.3)
+  you played Qxh3
+
+Robot plays Bg7 (f8g7). Hands off the board.
+  fast f8g7: OK; 434 ticks = 8.7 s planned, 1 grasp checkpoint(s), planned in 0.4 s
+  done in 9.1 s (read 0.0, engine 0.0, plan 0.4, motion 8.7)
+  you played Bxg7
+
+Robot plays Kxg7 (g8g7). Hands off the board.
+  no fast plan for g8g7: over the 10 s cap: planned in 0.2 s, moves for 13.2 s
+  [human does] Please make my move Kxg7 for me (no plan inside the cap (over the 10 s cap: planned in 0.2 s, moves for 13.2 s)).
+  by hand in 0.2 s (read 0.0, engine 0.0, plan 0.2, motion 0.0)
+  you played Rh4
+
+Robot plays Rg8 (a8g8). Hands off the board.
+  fast a8g8: OK; 365 ticks = 7.3 s planned, 1 grasp checkpoint(s), planned in 0.3 s
+  done in 7.6 s (read 0.0, engine 0.0, plan 0.3, motion 7.3)
+  you played Rh7+
+
+Robot plays Kf8 (g7f8). Hands off the board.
+  fast g7f8: OK; 310 ticks = 6.2 s planned, 1 grasp checkpoint(s), planned in 0.1 s
+  done in 6.3 s (read 0.0, engine 0.0, plan 0.1, motion 6.2)
+  you played Qg4
+
+Robot plays Ke8 (f8e8). Hands off the board.
+  fast f8e8: OK; 300 ticks = 6.0 s planned, 1 grasp checkpoint(s), planned in 0.2 s
+  done in 6.2 s (read 0.0, engine 0.0, plan 0.2, motion 6.0)
+
+the recorded game ran out of moves; stopped; the arm holds where it is (torque ON). Go on later from here with --fen '4k1r1/2q2p1R/p2p2p1/P1pP4/1pPp2Q1/1P6/2P2P2/6K1 w - - 6 40'
+robot moves: 39, by hand 8, retried 0, over the 10 s cap 0; total median 6.2 s, max 9.3 s; read median 0.00 s max 0.00 s, engine median 0.00 s max 0.00 s, plan median 0.26 s max 1.62 s, motion median 6.06 s max 8.68 s
+game saved in runs/match_20261205_213105/game.pgn
+EXIT 0
