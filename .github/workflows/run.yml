@@ -81,8 +81,13 @@ jobs:
       SHARD: ${{ matrix.job.shard }}
       NSHARDS: ${{ inputs.shards || '2' }}
     steps:
+      - uses: actions/checkout@v4          # the workflow's own commit supplies the setup action, so any `ref` works even if it predates .github/actions
+        with:
+          path: _ci
+          sparse-checkout: .github
       - uses: actions/checkout@v4
         with:
+          clean: false
           ref: ${{ inputs.ref || github.sha }}
           sparse-checkout: |
             /.github/
@@ -108,7 +113,7 @@ jobs:
         run: |
           for p in $EXTRA; do printf '/%s/\n' "${p#/}" >> .git/info/sparse-checkout; done
           git sparse-checkout reapply
-      - uses: ./.github/actions/setup-ci
+      - uses: ./_ci/.github/actions/setup-ci
         with:
           pip: ${{ inputs.pip }}
       - name: Runner size
