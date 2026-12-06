@@ -1,0 +1,158 @@
+name: heavy
+# Heavy tier on GitHub (user decision 2026-12-05: hosted CI is the gate; repo is public so minutes are free).
+# Runs on pushes to main, by hand (workflow_dispatch), and on PRs labelled `full-ci`.
+#  * matrix: ik_chess/tests/test_matrix_smoke.py, one job per cell (5 cells x 4 moves), in TWO servo modes:
+#      IK_REAL_SERVO=0  the regression detector. GATING: the cell's strict xfails (KNOWN in the test file) are the known failures; anything else red fails the job.
+#      IK_REAL_SERVO=1  the default realistic servo (PR #480). TRACKED: failures are listed in the summary, never gate.
+#  * determinism: ik_chess/tests/test_determinism.py (spawns its two fresh interpreters itself) incl. the 10-ply game (SIMTESTS_HEAVY=1).
+#  * summary: lists every failing test id per job.
+# No GPU on hosted runners: MUJOCO_GL=osmesa. No threshold, timeout or tolerance is changed relative to the local runs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [labeled, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: heavy-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MUJOCO_GL: osmesa
+  PYOPENGL_PLATFORM: osmesa
+  PYTHONHASHSEED: "0"
+jobs:
+  matrix:
+    name: matrix ${{ matrix.cell }} (servo ${{ matrix.servo }})
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        cell: [stock-team27-measured, stock-team27-black, long-b57-uscf, long-b57-warAdmiral, long-b45-club3in]
+        servo: ["0", "1"]
+    env:
+      IK_REAL_SERVO: ${{ matrix.servo }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ik_chess
+            src
+            tests
+            calib
+            ci
+            /conftest.py
+            pyproject.toml
+            tools
+            hardware/so101_extended_print
+            hardware/simul_rail
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements-ci.txt
+      - name: Runner size
+        run: nproc; free -g
+      - name: System libraries for software OpenGL (OSMesa)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+      - run: pip install -r ci/requirements-ci.txt
+      - name: Matrix cell
+        # servo 1 is tracked, not gating: its exit code is recorded, the job stays green. servo 0 gates.
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          set +e
+          PYTHONPATH= python -m pytest ik_chess/tests/test_matrix_smoke.py -k "${{ matrix.cell }}" -q --no-header -p no:cacheprovider -rfEx --timeout=1800 --junitxml=out/junit.xml 2>&1 | tee out/pytest.log
+          rc=${PIPESTATUS[0]}
+          echo "wall time: $(( $(date +%s) - start )) s, pytest rc=$rc" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${{ matrix.servo }}" = 1 ]; then exit 0; fi
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matrix-${{ matrix.cell }}-servo${{ matrix.servo }}
+          path: out/
+  determinism:
+    name: determinism
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      SIMTESTS_HEAVY: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ik_chess
+            src
+            tests
+            calib
+            ci
+            /conftest.py
+            pyproject.toml
+            tools
+            hardware/so101_extended_print
+            hardware/simul_rail
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements-ci.txt
+      - name: System libraries for software OpenGL (OSMesa)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+      - run: pip install -r ci/requirements-ci.txt
+      - name: Determinism (two fresh interpreters per test)
+        run: |
+          mkdir -p out
+          start=$(date +%s)
+          set +e
+          PYTHONPATH= python -m pytest ik_chess/tests/test_determinism.py -q --no-header -p no:cacheprovider -rfEsx --timeout=3000 --junitxml=out/junit.xml 2>&1 | tee out/pytest.log
+          rc=${PIPESTATUS[0]}
+          echo "wall time: $(( $(date +%s) - start )) s, pytest rc=$rc" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: determinism
+          path: out/
+  summary:
+    name: summary
+    needs: [matrix, determinism]
+    if: always() && needs.matrix.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Failing test ids per job
+        run: |
+          python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, os, xml.etree.ElementTree as ET
+          bad = 0
+          for d in sorted(glob.glob("art/*")):
+              name = os.path.basename(d)
+              tracked = name.endswith("servo1")
+              x = os.path.join(d, "junit.xml")
+              if not os.path.exists(x):
+                  print(f"- {name}: NO junit.xml (job crashed or was cancelled)"); bad += not tracked; continue
+              fails, skips, n = [], [], 0
+              for tc in ET.parse(x).iter("testcase"):
+                  n += 1
+                  tid = tc.get("classname", "") + "::" + tc.get("name", "")
+                  if tc.find("failure") is not None or tc.find("error") is not None: fails.append(tid)
+                  elif tc.find("skipped") is not None:
+                      sk = tc.find("skipped"); skips.append(tid + " [" + (sk.get("type") or "") + ": " + (sk.get("message") or "")[:60] + "]")
+              print(f"- {name}{' (tracked, not gating)' if tracked else ''}: {n} tests, {len(fails)} failing")
+              for f in fails: print(f"    FAIL {f}")
+              for s in skips: print(f"    skip/xfail {s}")
+              if fails and not tracked: bad += 1
+          print("\nKnown lists: servo0 known failures are the strict xfails in ik_chess/tests/test_matrix_smoke.py (KNOWN); they show as xfail above, any FAIL is new. servo1 is compared by hand to the realistic-servo baseline.")
+          raise SystemExit(1 if bad else 0)
+          EOF
