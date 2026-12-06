@@ -158,6 +158,8 @@ class Layout:
     wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
+    jaw_shift: float = 0.0             # m the real jaws (and so the TCP between the pads) sit further up the gripper axis than the SO-101 model's (2026-12-04, Jack's long arm: touch-off
+                                       # probes put the jaw end ~4.5 mm higher); the gripper body frame, and so the wrist camera's mount, stays where it is. 0 = the model as is
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
@@ -173,13 +175,41 @@ class Layout:
     rail_a_max: float = 0.4            # m/s2, the servo's acceleration limit (the driver's CarriageConfig.accel_mm_s2)
     rail_force_max: float = 154.0      # N, the servo's peak (2.94 N.m at the 38.2 mm pulley)
     extra_statics: tuple = ()          # extra fixed obstacles (simul rail: neighbour boards' pieces and clocks, strut bars): ('box'|'cyl', cx, cy, z0, hx, hy, hz) world metres; cylinders use hx as radius
+    table_top: float | None = None     # height (m) of the bare table around the board where pieces stand off it (2026-12-03, long arm at home: no tray platforms, the
+                                       # pieces to set up and the captures stand on the table ~18 mm below the board top). None: everything off the board stands at board_top (the sim's trays)
+    table_level: bool = False          # the table is level in the REAL (arm) frame, not parallel to the board plane the scene is rotated to (2026-12-04, long arm: the board
+                                       # tilts 1.4 deg; carried along it the table stood 6.4 mm high at (-287, 389) and a touch-off found it at most 2.75 mm there)
 
     @property
     def board_top(self) -> float:
         return self.board_thick
 
+    def on_slab(self, xy, margin=0.0) -> bool:
+        """True if world xy is over the board slab (the 8 x 8, the hinge gap and the border), `margin` m wider on every side."""
+        d = _rot2(-self.yaw_deg) @ (np.asarray(xy, float)[:2] - np.asarray(self.center, float))
+        h = 4 * self.square + self.border + self.hinge_gap / 2 + margin
+        return bool(abs(d[0]) <= h and abs(d[1]) <= h)
+
+    def table_z_at(self, xy) -> float:
+        """Scene height (m) of the bare table at scene xy: `table_top`, or with `table_level` the real-frame level plane z = table_top seen from the
+        tilted scene (the real point C + R^T (p - C) has z = table_top)."""
+        if not self.table_level or not self.scene_tilt:
+            return float(self.table_top)
+        R = np.asarray(self.scene_tilt, float).reshape(3, 3)
+        C = np.asarray(self.tilt_center, float)
+        return float(C[2] + (float(self.table_top) - C[2] - R[0, 2] * (float(xy[0]) - C[0]) - R[1, 2] * (float(xy[1]) - C[1])) / R[2, 2])
+
+    def table_normal(self):
+        """Scene direction of the table's up vector: the real vertical with `table_level` (R e_z), else the scene's z."""
+        if not self.table_level or not self.scene_tilt:
+            return np.array([0.0, 0.0, 1.0])
+        return np.asarray(self.scene_tilt, float).reshape(3, 3)[:, 2].copy()
+
     def top_at(self, xy) -> float:
-        """Playing-surface height (m) under world xy: `board_top` for a flat board, else the BoardSurface. Planner/world code uses this, never `board_top`, for anything tied to a place on the board."""
+        """Surface height (m) under world xy: `board_top` for a flat board, else the BoardSurface; off the slab, the table (`table_z_at`) when the layout has
+        one. Planner/world code uses this, never `board_top`, for anything tied to a place."""
+        if self.table_top is not None and not self.on_slab(xy):
+            return self.table_z_at(xy)
         return self.board_top if self.surface is None else float(self.surface.height(np.asarray(xy, float)[:2]))
 
     @property
@@ -273,7 +303,9 @@ class Layout:
         b0 = np.array(self.robots[0][:2])
         res = []
         for lx, ly in self._tray_local():
-            res.append(np.append(np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]]), self.board_top))
+            sxy = np.array([x, y]) + R @ np.array([lx - b0[0], ly - b0[1]])
+            z = self.board_top if self.table_top is None else self.table_z_at(sxy)       # no platform: the slots are on the table
+            res.append(np.append(sxy, z))
         return res
 
     def tray_slot(self, k: int, idx: int) -> np.ndarray:

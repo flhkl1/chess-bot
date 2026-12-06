@@ -384,6 +384,9 @@ class Motion:
         self.max_tilt = max_tilt                       # grasp/place/press approach tilt limit from vertical (deg)
         self.tilts = tuple(t for t in TILTS if abs(t) <= max_tilt)
         self.open_extra = OPEN_EXTRA                    # jaw opening beyond the piece diameter; retries narrow it
+        self.grip_margin = GRIP_MARGIN                  # fixed pad stand-off before the slide; a pick whose position is less certain (the real arm's table picks) widens it
+        self.fixed_pad_first = True                     # slide the fixed pad onto the piece before closing; off: the moving jaw pushes the piece onto the pad (tolerant of a few mm)
+        self.roll_window = None                         # rad: candidate jaw headings whose wrist roll would leave +-this around 0 are dropped (a cable on the gripper); None = all
         self.yaw_offset = 0.0                           # rad; retry variants rotate the candidate grasp headings
         self.tilt_used = []
         self.w, self.k = w, k
@@ -607,7 +610,18 @@ class Motion:
             y0 = h_now + q[0] + self.pan_for(xy)      # FK: heading = roll - pan_joint + const, and pan_for(xy) = -pan_joint(xy) (measured by IK, both arms, both robots); the roll is kept (#422)
         yaws = np.asarray(yaws, float)
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
-        return yaws[np.argsort(d)]
+        order = yaws[np.argsort(d)]
+        w = getattr(self, "roll_window", None)
+        if w is not None and xy is not None:
+            # keep only headings whose roll stays within +-w of zero (the real long arm's wrist camera cable: a plan swinging the roll 204-309 deg
+            # through a cluster of table pieces was refused, 2026-12-03), nearest roll first. Measured on this model (twin kin, 15 poses): heading =
+            # roll - pan + c, the pan with a MINUS sign (the ordering above assumes plus, so its 'least roll travel' order is off: #422)
+            c = h_now - q[4] + q[0]
+            r = (yaws + self.pan_for(xy) - c + np.pi) % (2 * np.pi) - np.pi
+            ok = np.abs(r) <= w
+            if ok.any():
+                return yaws[ok][np.argsort(np.abs(r[ok] - q[4]))]
+        return order
 
     def with_g(self, qs, g):
         return [np.append(q, g) for q in qs]
@@ -702,7 +716,7 @@ class Motion:
     def tcp_from_center(self, c_xy, r_g, yaw_j):
         """TCP xy so the fixed pad stands GRIP_MARGIN off a piece centred at c_xy: TCP = c + (r_g+margin) j."""
         j = np.array([np.cos(yaw_j), np.sin(yaw_j)])
-        return np.asarray(c_xy, float) + (r_g + GRIP_MARGIN) * j
+        return np.asarray(c_xy, float) + (r_g + self.grip_margin) * j
 
     # ---- grasp search ------------------------------------------------------------------------------
     def _variant(self, knobs):
@@ -822,7 +836,7 @@ class Motion:
         """cb-rix3: how far (m) the piece may stand from where a descent aims before the fixed-pad-first grasp stops being safe. Derived from the jaw: it opens `open_extra` beyond the piece diameter, the
         fixed pad stands GRIP_MARGIN off one side before the slide, so a shift eats the margin on one side and the opening on the other: tol = (open_extra - 2 x GRIP_MARGIN) / 2 = 1.7 mm at the
         default 9 mm opening (the measured Nov 21 tolerance, about -2.8 / +6 mm along the jaw axis, is looser along one direction; this is the conservative circle)."""
-        return max((self.open_extra - 2 * GRIP_MARGIN) / 2, 0.0005)
+        return max((self.open_extra - 2 * self.grip_margin) / 2, 0.0005)
 
     def slide_nb(self, name, c_xy, yaw, tilt, qs, g_open, rg_up):
         """cb-rix3: clearance (m, to everything but the grasped piece) of the pose the fixed-pad-first slide (`_seat_fixed_pad`) would take from the end of descent `qs`; 1.0 when no slide is
@@ -831,7 +845,7 @@ class Motion:
         typ, gh, rg_grip, hh = self.spec(name)
         if typ not in FIXED_PAD_TYPES:
             return 1.0
-        move = (rg_up + GRIP_MARGIN - rg_grip) - FIXED_PAD_TOUCH
+        move = (rg_up + self.grip_margin - rg_grip) - FIXED_PAD_TOUCH
         if move < 5e-4 or move > 0.02:
             return 1.0
         j = np.array([np.cos(yaw), np.sin(yaw)])
@@ -2092,7 +2106,7 @@ class Skills(Motion):
             else:
                 self._go(path + self.join_column(path, qs, plan["yaw"], plan["tilt"], g_open))   # transport + descent as one trajectory
             self.srv.wait(0.05)
-            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None:
+            if typ in FIXED_PAD_TYPES and plan.get("yaw") is not None and self.fixed_pad_first:
                 self._seat_fixed_pad(name, plan, rg, g_open)
             g_hold = self._close(g_open)              # close on the piece until the jaw stalls
             if g_hold is not None:

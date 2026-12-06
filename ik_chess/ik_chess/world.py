@@ -311,13 +311,29 @@ def _setup(self, board: "chess.Board", frac=None):
     # fill the tray of the robot that captured them (the opponent of their colour)
     rest = [n for n in self.names if n not in used]
     rest.sort(key=lambda n: (self.typ[n] != "Q" or not n.endswith("_1"), n))
+    # capture_order (set by the caller): [(white, 'P'|'N'|...)] the pieces the robot put in its tray, in the order it put them there (2026-12-04,
+    # replaying a game on the real board: the robot takes every capture, so the tray holds both colours, slot by slot in game order; sorted by
+    # name, the twin had a pawn where a queen stood). Absent bodies not in it are off the table.
+    order = getattr(self, "capture_order", None)
+    ranked = None
+    if order is not None:
+        spares = [n for n in rest if self.typ[n] == "Q" and n.endswith("_1")]
+        pool = [n for n in rest if n not in spares]
+        ranked = []
+        for white, typ in order:
+            n_ = next((x for x in pool if x not in ranked and self.white[x] == white and self.typ[x] == typ), None)
+            if n_ is not None:
+                ranked.append(n_)
+        rest = spares + ranked + [n for n in pool if n not in ranked]
     for n in rest:
         if self.typ[n] == "Q" and n.endswith("_1"):
             rk, idx = self.L.spare_slot(self.white[n])
         else:
             rk = self.L.robot_of_color(not self.white[n])
             idx = self.tray_next[rk]
-            if self.L.human_keeps_captures and self.white[n] in self.L.robot_white:
+            if ranked is not None and n not in ranked:
+                idx = 10 ** 6                               # never captured by the robot (a promoted pawn): not in the tray
+            elif ranked is None and self.L.human_keeps_captures and self.white[n] in self.L.robot_white:
                 idx = 10 ** 6                               # the person took it off the board: not in the robot's tray
             elif idx < len(self.L.tray_slots(rk)) - 2:        # keep 2 free slots for the move about to be played
                 self.tray_next[rk] += 1

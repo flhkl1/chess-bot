@@ -2,33 +2,33 @@
  "overhead": {
   "wb_temperature": 4300,
   "gains_bgr": [
-   0.9788,
-   0.9696,
-   1.0559
+   0.9838,
+   0.977,
+   1.0417
   ],
   "exposure": 156,
-  "gain": 127,
+  "gain": 55,
   "light_squares_bgr_raw": [
-   194.0,
-   195.8,
-   179.8
+   196.5,
+   197.9,
+   185.6
   ],
-  "measured": "2026-11-21 14:13"
+  "measured": "2026-12-05 14:08"
  },
  "diagonal": {
   "wb_temperature": 3300,
   "gains_bgr": [
-   0.9041,
-   0.8606,
-   1.3662
+   0.8867,
+   0.8596,
+   1.4104
   ],
-  "exposure": 229,
+  "exposure": 152,
   "gain": 0,
   "light_squares_bgr_raw": [
-   187.8,
-   197.2,
-   124.2
+   190.3,
+   196.3,
+   119.7
   ],
-  "measured": "2026-11-21 14:13"
+  "measured": "2026-12-05 14:08"
  }
 }
