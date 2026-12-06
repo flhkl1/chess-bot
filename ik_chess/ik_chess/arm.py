@@ -5,7 +5,9 @@ axis = local -X (fixed pad at x ~ -8 mm, moving pad swings to +X). IK solves 5 j
 approach tilt and jaw yaw (damped least squares, several seeds, nearest-to-current solution)."""
 from __future__ import annotations
 
+import hashlib
 import os
+from collections import OrderedDict
 
 import mujoco
 import numpy as np
@@ -33,6 +35,7 @@ class Kin:
         self.rail = rb.get("rail")
         self.pan0 = np.array(self.pan_xy, float)
         self.rail_x = 0.0
+        self._solve_cache = OrderedDict()                    # exact-key memo of solve() (see solve); per Kin, so the model identity is implicit
 
     def set_rail(self, x):
         """The carriage is at x metres along the rail: the pan axis (and the closed-form IK chain) follow."""
@@ -65,7 +68,44 @@ class Kin:
         rad = rad / max(np.linalg.norm(rad), 1e-6)
         return float(np.degrees(np.arctan2(a[0] * rad[0] + a[1] * rad[1], -a[2]))), float(np.arctan2(j[1], j[0]))
 
+    SOLVE_CACHE_MAX = 4096          # LRU bound on the solve() memo (entries are ~100 bytes of result)
+
+    def _solve_key(self, p, yaw_j, tilt_deg, q0, iters, tol):
+        """Digest of EVERY input solve() reads, as exact float64 bytes: its arguments, the joint limits it clips to, the pan axis, the private MjData's qpos (rail carriage, base)
+        with the 5 solved joints blanked, and the model arrays the kinematics reads (so a model edit, e.g. calibration joint offsets, sag, a re-laid base, misses)."""
+        m = self.m
+        qp = self.d.qpos.copy()
+        qp[self.qa[:5]] = 0.0
+        h = hashlib.blake2b(digest_size=32)
+        for a in (np.asarray(p, float), np.array([yaw_j, tilt_deg, tol], float), np.asarray(q0, float), LO, HI, np.asarray(self.pan_xy, float), qp,
+                  m.body_pos, m.body_quat, m.jnt_pos, m.jnt_axis, m.site_pos, m.site_quat):
+            h.update(np.ascontiguousarray(a, dtype=np.float64).tobytes())
+        h.update(repr((int(iters), self.gbody, self.site)).encode())
+        return h.digest()
+
     def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+        """Exact-key memo around _solve (lossless: a hit returns fresh copies of the stored result, adds the stored n_res so the planner's search budgets
+        count the same work, and leaves the private MjData where the cold call left it: qpos of the 5 joints at the last evaluated pose, kinematics run)."""
+        if os.environ.get("IK_SOLVE_CACHE", "1") == "0":
+            return self._solve(p, yaw_j, tilt_deg, q0, iters, tol)
+        key = self._solve_key(p, yaw_j, tilt_deg, q0, iters, tol)
+        hit = self._solve_cache.get(key)
+        if hit is not None:
+            self._solve_cache.move_to_end(key)
+            q, pe, te, he, dres, last_qq = hit
+            self.n_res += dres
+            for a, v in zip(self.qa[:5], last_qq):
+                self.d.qpos[a] = v
+            mujoco.mj_kinematics(self.m, self.d)
+            return q.copy(), pe, te, he
+        n0 = self.n_res
+        q, pe, te, he = self._solve(p, yaw_j, tilt_deg, q0, iters, tol)
+        self._solve_cache[key] = (q.copy(), pe, te, he, self.n_res - n0, np.array(self._last_qq, float))
+        if len(self._solve_cache) > self.SOLVE_CACHE_MAX:
+            self._solve_cache.popitem(last=False)
+        return q, pe, te, he
+
+    def _solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
         """Fast damped-LS IK from a seed (continuation use). Residual: TCP position, approach-axis elevation
         (tilt from vertical, the azimuth is fixed by the pan joint) and jaw-axis heading.
         -> (q5, pos_err_m, tilt_err_deg, yaw_err_rad)."""
@@ -76,6 +116,7 @@ class Kin:
         rad = rad / max(np.linalg.norm(rad), 1e-6)
 
         def res(qq):
+            self._last_qq = qq
             self.n_res += 1                      # #307: the unit of IK cost; the planner's search budgets count it (never the wall clock)
             pp, a, j = self.tilt_yaw(qq)
             h = np.arctan2(j[1], j[0]) - yaw_j
