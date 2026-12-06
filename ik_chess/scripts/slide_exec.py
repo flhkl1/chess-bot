@@ -21,7 +21,7 @@ B0 = 0.0
 if rest and rest[0] == "--b0mm":
     B0 = float(rest[1]); rest = rest[2:]
 SPECS = rest
-ST = -0.170
+ST = float(os.environ.get("SE_ST_MM", "-170")) / 1000.0
 ARM = os.environ.get("ARM", "ext:140,150")
 COMMIT = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 
