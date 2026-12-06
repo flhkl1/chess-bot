@@ -127,7 +127,7 @@ class WristBoard:
         img = frame_bgr                    # the rig's CvCamera already undistorts to this same newK (cameras.open_rig)
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         Tbc = self.cam_pose(q5)
-        cdx, cdy, score, nsamp = self.align(gray, Tbc)          # coarse: the colour pattern
+        cdx, cdy, score, nsamp = self.align(gray, Tbc, search_mm=0.55 * float(self.bm.square_mm))   # coarse: the colour pattern; +-0.55 square (15 mm at 27.25 mm squares, 23 mm at 42 mm): the diagonal alias sits one square away (main 2026-12-05)
         keys = list(self.lat)
         P = np.array([self.lat[k] for k in keys]) + [cdx / 1000.0, cdy / 1000.0, 0.0]
         uv, z = R.project_points(Tbc, self.K, P)
