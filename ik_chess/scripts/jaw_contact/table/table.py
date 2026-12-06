@@ -80,7 +80,7 @@ for st in SETS:
                 for tree in ("bs", "tr"):
                     c2, c3 = out[tree]
                     r2 = (c2 or {}).get((h, dr), {}).get("res"); r3 = (c3 or {}).get((h, dr), {}).get("res")
-                    r = r2
+                    r = r2 if r2 is not None else r3      # the soft half comes from rs_soft_all.sh (rstree3_bs_* only): fall back to the rstree3 result
                     cls, iss = classify(r)
                     rec[tree] = dict(cls=cls, issues=iss, r=r, r3=r3)
                 b, t = rec["bs"], rec["tr"]
