@@ -21,6 +21,7 @@ from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
+from .rail_plan import NoStop, RailStopChooser
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
 PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
@@ -1630,6 +1631,28 @@ class Skills(Motion):
             return float(x - dx)
         return float(np.clip(x + dx, lo, hi))
 
+    stop_chooser = None             # a rail_plan.RailStopChooser (enable_slides()): per-square stops with carry slides. None = the fixed station (default)
+    slides_carried = 0
+
+    def reachable_at(self, xy, name, x_m):
+        """reachable() with the carriage at x_m (m): the kinematics are moved there for the test and restored; the cache is per stop."""
+        x0 = self.kin.rail_x
+        cache = self.__dict__.setdefault("_reach_by_x", {})
+        saved = self._reach
+        self._reach = cache.setdefault(round(float(x_m), 4), {})
+        self.kin.set_rail(float(x_m))
+        try:
+            return self.reachable(xy, name)
+        finally:
+            self.kin.set_rail(x0)
+            self._reach = saved
+
+    def enable_slides(self, step_m=0.015, max_slide_m=0.45):
+        """Turn on the rail-aware stop choice for this arm (opt-in; the default stays the fixed station)."""
+        r = self.rb["rail"]
+        self.stop_chooser = RailStopChooser(self.reachable_at, self.rail_station, r["lo"], r["hi"], step_m, max_slide_m)
+        return self.stop_chooser
+
     station_mirrored = False        # True once rail_station() had to mirror this board's station into the travel
 
     def station_note(self, xy):
@@ -1642,7 +1665,7 @@ class Skills(Motion):
         return (f"UNREACHABLE_FROM_STATION: the square at ({xy[0] * 1000:.0f}, {xy[1] * 1000:.0f}) mm is {np.linalg.norm(d) * 1000:.0f} mm from the pan axis at {bearing:+.0f} deg from the arm's forward axis "
                 f"(pan range {np.degrees(LO[0]):.0f}..{np.degrees(HI[0]):.0f} deg) with the carriage parked at the board's station x = {self.kin.rail_x:+.3f} m; the carriage does not move during a move, so the move is refused")
 
-    def rail_to(self, xy):
+    def rail_to(self, xy, name=None):
         """Station mode (default): the carriage is parked at the board's centre station BEFORE the first motion of a move and never moves during it; this is a no-op once there. It hops (arm held, NOTHING in
         hand) only when it is somewhere else, i.e. between boards or after homing; with a piece in the jaws it refuses. Legacy RAIL_MODE='follow': the carriage follows the work (squares abreast of the arm)."""
         r = self.rb.get("rail")
@@ -1659,8 +1682,21 @@ class Skills(Motion):
             return
         if self.slide_x is not None and abs(self.slide_x - self.kin.rail_x) < 0.002:
             return                                      # a graveyard slide brought the carriage here with the piece in hand
-        x_s = self.rail_station()
+        ch = self.stop_chooser
+        if ch is not None and name is not None:        # rail-aware (#220): the shortest slide that reaches this square at the tilt limit; the carriage stays where it is when it already does
+            try:
+                x_s = ch.stop_for(np.asarray(xy, float), name, self.kin.rail_x)
+            except NoStop as e:
+                raise Fail("plan_grasp", f"UNREACHABLE_ON_RAIL: {e}") from e
+        else:
+            x_s = self.rail_station()
         if abs(x_s - self.kin.rail_x) < 0.002:
+            return
+        if self.held is not None and ch is not None and name is not None:
+            self.flush()
+            self._lift_held(x_s)                        # carry slide: the piece clears its neighbours, then the carriage hops with it in the jaws
+            self._rail_hop(x_s)
+            self.slides_carried += 1
             return
         if self.held is not None:
             raise Fail("rail", f"the carriage is at x = {self.kin.rail_x:+.3f} m but the board's station is x = {x_s:+.3f} m and a piece is in hand: the carriage never moves during a move")
@@ -2093,7 +2129,7 @@ class Skills(Motion):
         w = self.w
         typ, gh, rg, hh = self.spec(name)
         self._ev("pick_start")
-        self.rail_to(c_xy)
+        self.rail_to(c_xy, name)
         self.focus = name
         self._kind = "approach"
         self.leave_home(lazy=LAZY_HOME)
@@ -2611,7 +2647,7 @@ class Skills(Motion):
         w = self.w
         name = self.held
         assert name is not None
-        self.rail_to(target_xy)                      # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
+        self.rail_to(target_xy, name)                # carry hop (arm held still, piece in the jaws) when the target is not abreast of the arm
         plan = self.plan_place(target_xy, self.q_now()[:5])
         if plan is not None and plan.get("blocked") and plan["clear"] >= RELAXED_CLEAR:
             plan = {k: v for k, v in plan.items() if k != "blocked"}               # relaxed second tier
