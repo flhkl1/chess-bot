@@ -29,18 +29,29 @@ def session():
 
 
 def _plan(s, game_id, ply):
+    """The plan of ply `ply` of the recorded game, each earlier ply planned from where the previous one ended (as `replay --fast` and the sweep do; from the ready pose alone these plies do plan even without the fix, so
+    the chain matters). An earlier ply that has no plan restarts from the ready pose."""
     from real import fastmove as FM
     g = next(json.loads(l) for l in GAMES.read_text().splitlines() if json.loads(l)["id"] == game_id)
     board, taken = chess.Board(), []
-    for u in g["uci"][:ply]:
+    lh = s.twin.plan_leave_home(np.asarray(s.home, float), board)
+    q_ready = np.asarray(lh.traj[-1] if lh.ok and len(lh.traj) else s.twin.ready_q(), float)
+    q = q_ready.copy()
+    for i, u in enumerate(g["uci"][:ply + 1]):
         mv = chess.Move.from_uci(u)
+        s.twin.w.capture_order = list(taken)
+        try:
+            p = FM.plan(s.twin, board, mv, q, s.cfg, cap_plan_time=False)
+            q = p.traj[-1]
+        except FM.FastPlanError:
+            if i == ply:
+                raise
+            q = q_ready.copy()
         if board.is_capture(mv):
             pc = board.piece_at(mv.to_square) if not board.is_en_passant(mv) else board.piece_at(chess.square(chess.square_file(mv.to_square), chess.square_rank(mv.from_square)))
             taken.append((pc.color == chess.WHITE, pc.symbol().upper()))
         board.push(mv)
-    s.twin.w.capture_order = list(taken)
-    q = np.asarray(s.twin.ready_q(), float)
-    return FM.plan(s.twin, board, chess.Move.from_uci(g["uci"][ply]), q, s.cfg, cap_plan_time=False)
+    return p
 
 
 @pytest.mark.parametrize("game_id,ply", [("PCAChamp1993#5", 8), ("WorldChamp1957#21", 8), ("WorldChamp1984#10", 10)])
