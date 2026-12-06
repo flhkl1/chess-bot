@@ -91,3 +91,4 @@ ik_chess/real/tests/test_sag_spring.py slow
 ik_chess/tests/test_press_clock_body.py slow
 ik_chess/tests/test_solve_cache.py slow
 ik_chess/tests/test_arm_fast_fk.py slow
+ik_chess/tests/test_ik_speedups_gate.py slow
