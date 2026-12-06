@@ -254,7 +254,8 @@ class Servo:
             self.SERVO_KP = float(_env.get("IK_SERVO_KP", "20.0"))
         if type(self).SERVO_KV is None:
             self.SERVO_KV = float(_env.get("IK_SERVO_KV", "1.5"))
-        from . import realservo
+        from . import calib_error, realservo
+        self.calib_off = calib_error.joint_offsets()       # #478: IK_CALIB_ERR=<seed> injects a joint calibration residual the planner cannot see (zeros = off)
         from .scene import arm_name as _arm_name
         self._rs = realservo.RealServo(_arm_name(self.meta.get("arm", "short"))) if (realservo.enabled() and not self.SERVO_FF) else None     # #478: the real servo's standing + dynamic lag between the plan and the actuator (IK_REAL_SERVO=0 restores the ideal servo)
         _tl = __import__("os").environ.get("IK_TRACKLOG")           # data for the tracking thresholds: per-tick (joint lag, TCP deviation, planned clearance), saved at exit
@@ -276,16 +277,16 @@ class Servo:
         return self.clock.t
 
     def q(self):
-        return np.array([self.d.qpos[a] for a in self.rb["qadr"]])
+        return np.array([self.d.qpos[a] for a in self.rb["qadr"]]) - self.calib_off
 
     def set_pose(self, q6):
-        for a, v in zip(self.rb["qadr"], q6):
-            self.d.qpos[a] = v
+        for a, v, o in zip(self.rb["qadr"], q6, self.calib_off):
+            self.d.qpos[a] = v + o
         self.q_cmd = np.array(q6, float)
         if self._rs is not None:
             self._rs.reset(q6)
         for i, v in zip(self.rb["act"], q6):
-            self.d.ctrl[i] = v
+            self.d.ctrl[i] = v + self.calib_off[list(self.rb["act"]).index(i)]
         mujoco.mj_forward(self.m, self.d)
 
     import os as _os
@@ -334,7 +335,7 @@ class Servo:
             qn = self.q().copy()
             self.q_cmd = qn
             for i, v in zip(self.rb["act"], qn):
-                self.d.ctrl[i] = v
+                self.d.ctrl[i] = v + self.calib_off[list(self.rb["act"]).index(i)]
             self._lag_n = 0
             raise TrackingError(f"the tool tip is {dev * 1000:.1f} mm off the planned path (limit {cap * 1000:.1f} mm; joint lag {err:.3f} rad, backstop {self.TRACK_LIMIT}) for {self.TRACK_TICKS} ticks: arm frozen at the current pose")
 
@@ -366,7 +367,7 @@ class Servo:
             q6[:5] = self._rs.target(q6[:5], tau_h, self.dt)      # the actuator is sent where the REAL servo would be (plan minus its lag); self.q_cmd keeps the plan
         bias = None if getattr(self, "ctrl_bias_fn", None) is None else np.asarray(self.ctrl_bias_fn(q6), float)       # validation only: a systematic servo offset (the real arm's residual sag)
         for k_, (i, v, f) in enumerate(zip(self.rb["act"], q6, ff)):
-            self.d.ctrl[i] = v + f + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
+            self.d.ctrl[i] = v + f + self.calib_off[k_] + (0.0 if bias is None or k_ >= len(bias) else bias[k_])
         for _ in range(self.sub):
             mujoco.mj_step(self.m, self.d)
         self.clock.t += self.dt
