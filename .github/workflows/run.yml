@@ -1,0 +1,109 @@
+name: run
+# Generic CPU job runner: send any CPU-only simulation / test command to GitHub instead of this machine's dibs queue.
+#   gh workflow run run.yml --ref <any-branch> -f ref=<branch|sha> -f command='python ik_chess/scripts/x.py --out "$OUT_DIR"' [-f shards=4] [-f timeout=120]
+#   gh run watch <id>;  gh run download <id> -D ./gh_out      (artifacts: out-shard<i>, each holds that shard's $OUT_DIR plus run.log)
+# The command runs from the repo root (sparse checkout, see ci/README.md) with env: OUT_DIR=out (write logs/json/npz there), SHARD=<0..shards-1>, NSHARDS=<shards>,
+# MUJOCO_GL=osmesa, PYTHONHASHSEED=0, PYTHONPATH empty. No GPU. The shell is bash. The command's exit code is the job's result.
+# Bit-identical comparisons only between runs on the SAME platform (GitHub vs GitHub), never GitHub vs local.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: branch, tag or SHA to check out (pin a SHA for gate-grade runs)
+        required: true
+      command:
+        description: 'shell line run from the repo root, e.g. python -m pytest tests/test_x.py -q  (may use $OUT_DIR, $SHARD, $NSHARDS)'
+        required: true
+      shards:
+        description: number of parallel jobs (each gets SHARD / NSHARDS)
+        default: "1"
+      timeout:
+        description: per-job timeout in minutes (max 360)
+        default: "120"
+      extra_paths:
+        description: extra sparse-checkout dirs, space separated (e.g. "results/pieces/reader2 docs")
+        default: ""
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - id: p
+        env:
+          N: ${{ inputs.shards }}
+        run: |
+          case "$N" in ''|*[!0-9]*) echo "shards must be a number"; exit 1;; esac
+          [ "$N" -ge 1 ] && [ "$N" -le 20 ] || { echo "shards must be 1..20"; exit 1; }
+          echo "shards=$(seq -s, 0 $((N-1)) | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    name: run (shard ${{ matrix.shard }}/${{ inputs.shards }})
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(inputs.timeout) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+      PYTHONHASHSEED: "0"
+      OUT_DIR: out
+      SHARD: ${{ matrix.shard }}
+      NSHARDS: ${{ inputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          sparse-checkout: |
+            /ik_chess/
+            /src/
+            /tests/
+            /calib/
+            /ci/
+            /tools/
+            /conftest.py
+            /pyproject.toml
+            /hardware/so101_extended_print/
+            /hardware/simul_rail/
+            /dataset/tools/
+            /docs/act_teleop/
+          sparse-checkout-cone-mode: false
+      - name: Extra sparse paths
+        if: inputs.extra_paths != ''
+        env:
+          EXTRA: ${{ inputs.extra_paths }}
+        run: |
+          for p in $EXTRA; do printf '/%s/\n' "${p#/}" >> .git/info/sparse-checkout; done
+          git sparse-checkout reapply
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ci/requirements-ci.txt
+      - name: Runner size
+        run: nproc; free -g; python --version; git rev-parse HEAD
+      - name: System libraries for software OpenGL (OSMesa)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
+      - run: pip install -r ci/requirements-ci.txt
+      - name: Command
+        env:
+          CMD: ${{ inputs.command }}
+        run: |
+          mkdir -p "$OUT_DIR"
+          start=$(date +%s)
+          set +e
+          PYTHONPATH= bash -c "$CMD" 2>&1 | tee "$OUT_DIR/run.log"
+          rc=${PIPESTATUS[0]}
+          echo "shard $SHARD/$NSHARDS: rc=$rc, wall $(( $(date +%s) - start )) s, sha $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY" "$OUT_DIR/run.log"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-shard${{ matrix.shard }}
+          path: out/
+          if-no-files-found: warn
