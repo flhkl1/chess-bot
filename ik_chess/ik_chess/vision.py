@@ -302,3 +302,27 @@ class Refiner:
         typ = typ or self.TYP[self.w.typ[name]]
         est, sc = self.loc[mo.k].locate(typ, bool(self.w.white[name]), c_xy)
         return est, sc
+
+
+class OracleLook:
+    """ORACLE wrist look (#478; tests the closed-loop LOGIC, NOT perception). refiner(motion, name, believed_xy) -> (xy estimate, score).
+    A wrist camera measures the piece RELATIVE to the gripper, so the planner's estimate is  plan_tip_xy + (true_piece_xy - actual_tip_xy)  = the true piece position shifted by the arm's own tracking /
+    calibration error at the hover; the planner then shifts the descent onto it exactly as Motion.pick does for the real WristLocator (the arm error cancels, the camera error stays).
+    Camera error: Gaussian noise of `sigma_mm` per axis. Default 3.5 mm per axis (5 mm radial rms) = the real wrist-look error after the group correction ("every square reads within ~5 mm" and the wrist
+    scatter of 5-9 mm between poses: docs/DEC3.md on jack/long-arm-bringup, #454 row 10); override with IK_WRIST_LOOK_SIGMA_MM. PiecePose's own measured error (Yuan, #9) is NOT used: no number was available."""
+
+    def __init__(self, world, sigma_mm=None, seed=0):
+        import os
+        self.w = world
+        self.sigma = float(os.environ.get("IK_WRIST_LOOK_SIGMA_MM", 3.5) if sigma_mm is None else sigma_mm) / 1000.0
+        self.rng = np.random.default_rng(seed)
+        self.log = []
+
+    def __call__(self, mo, name, c_xy, typ=None):
+        s = mo.srv
+        tip_plan = s._fk_tcp(s.q_cmd)[:2]
+        tip_act = s._fk_tcp(s.q() + s.calib_off)[:2]                   # the physical joints (calibration residual included) -> where the tip really is
+        truth = self.w.pos(name)[:2]
+        est = tip_plan + (truth - tip_act) + self.rng.normal(0.0, self.sigma, 2)
+        self.log.append(dict(name=name, arm_err_mm=float(np.linalg.norm(tip_plan - tip_act) * 1000), est_err_mm=float(np.linalg.norm(est - truth) * 1000)))
+        return est, 1.0
