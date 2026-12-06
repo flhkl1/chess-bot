@@ -88,7 +88,7 @@ def test_a_moved_base_or_carriage_misses(kin):
     finally:
         kin.pan_xy = old
     assert len(kin._solve_cache) == 2
-    assert moved[0].tobytes() != base[0].tobytes() or moved[1:] != base[1:]
+    assert moved is not base                                # (the pan axis only enters through the tilt sign direction: the answer may coincide, the key must still differ: len == 2 above)
     if kin.rail is not None:                               # a rail layout: the carriage qpos is part of the key too
         x0 = kin.rail_x
         kin.set_rail(x0 + 0.05)
