@@ -1,0 +1,109 @@
+{
+ "format": "chess-bot run label v1",
+ "run": "20261121_185041",
+ "kind": "session",
+ "started": "2026-11-21 18:50:41",
+ "source": "chess-bot-ik-real/runs",
+ "rig": "nov21 rig: stock SO-101 follower 'New', folding board 27.25 mm squares (rank 8 nearest the arm), C920 overhead, Sonix side ('diagonal', mounted on its side), global-shutter wrist camera",
+ "session": {
+  "mode": "full",
+  "speed_scale": 1.0,
+  "robot_color": "black"
+ },
+ "duration_s": 5.6,
+ "activity": "game",
+ "plans": [],
+ "aborts": [],
+ "outcome": "no arm motion",
+ "game": {
+  "moves": [],
+  "board_checks": [
+   {
+    "t": 5.561,
+    "what": "before the start",
+    "ok": false,
+    "mismatch": [
+     [
+      "b1",
+      "no piece seen (expected white)"
+     ],
+     [
+      "c2",
+      "no piece seen (expected white)"
+     ],
+     [
+      "c3",
+      "a white piece seen (expected empty)"
+     ],
+     [
+      "c4",
+      "a white piece seen (expected empty)"
+     ],
+     [
+      "d2",
+      "no piece seen (expected white)"
+     ],
+     [
+      "d4",
+      "a white piece seen (expected empty)"
+     ],
+     [
+      "d8",
+      "the piece looks white (expected black)"
+     ],
+     [
+      "e8",
+      "no piece seen (expected black)"
+     ],
+     [
+      "f3",
+      "a white piece seen (expected empty)"
+     ],
+     [
+      "f6",
+      "a white piece seen (expected empty)"
+     ],
+     [
+      "f7",
+      "the piece looks white (expected black)"
+     ],
+     [
+      "g1",
+      "no piece seen (expected white)"
+     ],
+     [
+      "g6",
+      "a black piece seen (expected empty)"
+     ],
+     [
+      "h8",
+      "no piece seen (expected black)"
+     ]
+    ]
+   }
+  ],
+  "robot_aborts": []
+ },
+ "files": {
+  "diagonal.mp4": {
+   "bytes": 297533484,
+   "readable": "still being recorded"
+  },
+  "events.jsonl": {
+   "bytes": 820
+  },
+  "joints.jsonl": {
+   "bytes": 0
+  },
+  "overhead.mp4": {
+   "bytes": 274726956,
+   "readable": "still being recorded"
+  },
+  "wrist.mp4": {
+   "bytes": 316932140,
+   "readable": "still being recorded"
+  }
+ },
+ "video_asset": "not uploaded yet",
+ "notes": []
+}
