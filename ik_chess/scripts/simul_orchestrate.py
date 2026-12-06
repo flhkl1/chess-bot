@@ -50,7 +50,7 @@ def occupancy_errors(w, b):
     return sorted(truth ^ want)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--boards", default="0,1,2")
@@ -58,7 +58,8 @@ def main():
     ap.add_argument("--sigma-mm", type=float, default=1.2)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--no-slides", action="store_true")
-    a = ap.parse_args()
+    ap.add_argument("--engine", default="stockfish", help="stockfish (depth 1) or first (the first legal move: no engine needed, used by the smoke test)")
+    a = ap.parse_args(argv)
     J = json.loads(LAYOUT.read_text())
     boards = [int(v) for v in a.boards.split(",")]
     lim = Limits.table()
@@ -66,7 +67,7 @@ def main():
     car = SimCarriage(BeltErrorModel(seed=a.seed), table_x0_mm=lim.lo_mm, cfg=cfg)     # homed at the -x end stop: table x = lim.lo
     loc = GroundTruthLocalizer(car.pose_truth, sigma_x_mm=a.sigma_mm, seed=a.seed + 7)
     rng = np.random.default_rng(a.seed)
-    eng = chess.engine.SimpleEngine.popen_uci("stockfish")
+    eng = chess.engine.SimpleEngine.popen_uci("stockfish") if a.engine == "stockfish" else None
     state = {bi: chess.Board() for bi in boards}
     rows = []
     try:
@@ -98,7 +99,7 @@ def main():
                         row.update(ok=False, phase="game_over")
                     else:
                         mo.rail_to(np.asarray(w.L.center, float))      # go to the station, localise (closed loop)
-                        mv = eng.play(b, chess.engine.Limit(depth=1)).move
+                        mv = eng.play(b, chess.engine.Limit(depth=1)).move if eng else sorted(b.legal_moves, key=lambda m: m.uci())[0]
                         row["move"] = mv.uci()
                         r = pl.play(b, mv, clock=False)                  # no chess clocks (user 12-05)
                         if r.ok:
@@ -117,7 +118,8 @@ def main():
                 del w, mo, pl
                 gc.collect()
     finally:
-        eng.quit()
+        if eng:
+            eng.quit()
     n_ok = sum(1 for r in rows if r.get("ok"))
     summ = dict(visits=len(rows), ok=n_ok, rate=round(n_ok / max(len(rows), 1), 3), mean_wall_s=round(float(np.mean([r["wall_s"] for r in rows])), 1) if rows else None,
                 mean_sim_s=round(float(np.mean([r.get("sim_s", 0.0) for r in rows])), 1) if rows else None, sigma_mm=a.sigma_mm)

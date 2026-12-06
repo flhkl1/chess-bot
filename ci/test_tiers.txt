@@ -70,6 +70,7 @@ ik_chess/tests/test_surface_executed.py slow
 ik_chess/tests/test_piece_lost_recovery.py slow
 ik_chess/tests/test_rail_hop_clearance.py slow
 ik_chess/tests/test_rail_planner.py slow
+ik_chess/tests/test_simul_orchestrate_smoke.py slow
 ik_chess/tests/test_recover_retreat.py slow
 ik_chess/tests/test_rest_pose.py slow
 ik_chess/tests/test_park_everywhere.py slow
