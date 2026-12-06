@@ -7,7 +7,7 @@ import mujoco
 import numpy as np
 
 from . import scene
-from .arm import HOME_Q, Clock, Kin, Servo
+from .arm import HOME_Q, Clock, Kin, Servo, checked_step
 from .geometry import DEFAULT, Layout, PIECE_NAMES
 from .pieces import radius_at
 
@@ -44,7 +44,7 @@ class SimWorld:
         self.qadr = {n: self.m.joint(self.m.body(n).jntadr[0]).qposadr[0] for n in self.names}
         self.typ = {n: n.split("_")[1] for n in self.names}          # letter K Q R B N P
         self.white = {n: n[0] == "w" for n in self.names}
-        self.btn_q = {w: self.m.joint(f"btn_{w}_j").qposadr[0] for w in "wb"}
+        self.btn_q = {w: self.m.joint(f"btn_{w}_j").qposadr[0] for w in "wb"} if self.L.has_clock else {}      # no clock, no buttons (2026-12-05)
         self.where = {}      # name -> ("sq", "e4") | ("tray", side, idx) | ("hand",)
         self.tray_next = [self.L.first_free_slot] * self.nrob
         self.scatter(offset_frac)
@@ -169,7 +169,7 @@ class SimWorld:
                 self.where[n] = ("sq", sq)
         mujoco.mj_forward(self.m, self.d)
         for _ in range(250):
-            mujoco.mj_step(self.m, self.d)
+            checked_step(self.m, self.d)
 
     # ---- truth ---------------------------------------------------------------------------------
     def pos(self, n):
@@ -250,7 +250,7 @@ class SimWorld:
 
     # ---- clock ---------------------------------------------------------------------------------
     def button_depth(self, who):
-        return -float(self.d.qpos[self.btn_q[who]])
+        return -float(self.d.qpos[self.btn_q[who]]) if self.btn_q else 0.0
 
     # ---- helpers -------------------------------------------------------------------------------
     def piece_for_square(self, sq):
@@ -332,7 +332,7 @@ def _setup(self, board: "chess.Board", frac=None):
             self.where[n] = ("off", rk, idx)
     mujoco.mj_forward(self.m, self.d)
     for _ in range(300):
-        mujoco.mj_step(self.m, self.d)
+        checked_step(self.m, self.d)
     return sq2name
 
 

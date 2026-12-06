@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import arbiter as A  # noqa: E402
 
-W = dict(white=True, arm=1)
+W = dict(white=True, arm=1, clock=True)      # these tests exercise the clock rules; PR 2 deletes them with the rules
 
 
 def ev(t, frame, piece=None, sq=None, arm=1, text=""):
@@ -212,8 +212,8 @@ def test_log_timeline_press_order():
     bad = dict(ply=2, kind="normal", ok=True, timeline=[("pick_start", 0), ("grasped", 3), ("pressed", 4), ("released", 5), ("home", 9)])
     nop = dict(ply=3, kind="normal", ok=True, timeline=[("pick_start", 0), ("released", 5), ("home", 9)])
     assert A.audit_log([ok]) == []
-    assert [v.rule for v in A.audit_log([bad])] == ["PRESS_BEFORE_RELEASE"]
-    assert [v.rule for v in A.audit_log([nop])] == ["NO_PRESS"]
+    assert [v.rule for v in A.audit_log([bad], clock=True)] == ["PRESS_BEFORE_RELEASE"]
+    assert [v.rule for v in A.audit_log([nop], clock=True)] == ["NO_PRESS"]
 
 
 def test_log_castle_without_identity_is_unverifiable_warning():

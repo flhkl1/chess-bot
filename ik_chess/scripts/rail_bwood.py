@@ -66,8 +66,7 @@ def build(J, bi, raise_mm=None, graveyard=False, arm="ext:140,150"):
             continue
         ps2, cx2, cy2, byaw2 = board_layout(J, o)
         L2 = layout_for(o["square_mm"] * mm, arm, border=o["border_mm"] * mm, robot_white=True, piece_set=ps2).with_(center=(cx2, cy2), yaw_deg=byaw2, board_thick=o["thickness_mm"] * mm)
-        k2 = next(c for c in J["clocks"] if c["board"] == f"row{o['row']}_{o['index']}")
-        ex += neighbour_statics(L2, (k2["x"] * mm, k2["y"] * mm, k2["size_mm"][0] * mm / 2, k2["size_mm"][1] * mm / 2, k2["size_mm"][2] * mm))
+        ex += neighbour_statics(L2)
     if graveyard:           # CANDIDATE sliding graveyard (hardware/simul_rail/graveyard_slots_Bwood.json): captured pieces go to orderly table slots, the carriage slides to place them (user 2026-11-25)
         gj = json.loads((Path(__file__).resolve().parents[2] / "hardware" / "simul_rail" / "graveyard_slots_Bwood.json").read_text())["boards"][str(bi)]
         L = L.with_(graveyard_slots=tuple((x * mm, y * mm, xc * mm) for x, y, xc in gj["slots"]), graveyard_pads=tuple(tuple(v * mm for v in r) for r in gj["pads"]), human_keeps_captures=True)      # the opponent keeps the robot's pieces they capture (a single robot plays one colour); the slots hold only what the robot captured

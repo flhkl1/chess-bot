@@ -80,6 +80,7 @@ class PlyMeta:
     to_sq: str | None = None
     ok: bool = True               # the move was executed (False: the planner failed, no press expected)
     allowed_extra: tuple = ()     # e.g. the spare pieces in the tray a promotion may take
+    clock: bool = False           # 2026-12-05: chess clocks removed; the clock rules (6.2.x NO_PRESS ... ) apply only to a ply played on a world that has one (PR 2 deletes them)
 
     @property
     def allowed(self):
@@ -179,7 +180,7 @@ def check_ply(meta: PlyMeta, events: list, press_buttons=None) -> list[Violation
             V.append(Violation("ADJUST_AFTER_PRESS", p, a["frame"], f"adjust of {a['piece']} after the clock press at frame {P[0]['frame']}"))
 
     # clock (6.2.1 / 6.2.3 / 6.2.4)
-    if meta.ok:
+    if meta.ok and meta.clock:
         if not P:
             V.append(Violation("NO_PRESS", p, None, "no clock press after the move"))
         if len(P) > 1:
@@ -231,8 +232,9 @@ def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
         elif nm.startswith("r1_"):
             body_arm[i] = 1
     piece_of = {v: k for k, v in bid.items()}
-    btn_body = {model.body("btn_w").id: "w", model.body("btn_b").id: "b", model.body("clock").id: "clock"}
-    btn_q = [model.joint(f"btn_{c}_j").qposadr[0] for c in "wb"]
+    has_clock = bool(getattr(L, "has_clock", False))
+    btn_body = {model.body("btn_w").id: "w", model.body("btn_b").id: "b", model.body("clock").id: "clock"} if has_clock else {}
+    btn_q = [model.joint(f"btn_{c}_j").qposadr[0] for c in "wb"] if has_clock else []
     sites = [mm["robots"][k]["site"] for k in range(len(mm["robots"]))]
     n = len(q)
     F = Frames(depth=np.zeros((n, 2), np.float32), tcp=np.zeros((n, len(sites), 3), np.float32), pos=np.zeros((n, len(names), 3), np.float32), up=np.ones((n, len(names)), np.float32), names=names,
@@ -255,7 +257,8 @@ def extract_frames(q, meta, model=None, mm=None, progress=False) -> Frames:
         F.contacts.append(cs)
         F.pp.append(pp)
         F.btn.append(bs)
-        F.depth[f] = [-d.qpos[a] for a in btn_q]
+        if btn_q:
+            F.depth[f] = [-d.qpos[a] for a in btn_q]
         for k, s in enumerate(sites):
             F.tcp[f, k] = d.site_xpos[s]
         F.pos[f] = d.xpos[[bid[x] for x in names]]
@@ -425,7 +428,7 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
                 print(f"ply {ply} {san}: not carried out in the trace (failed or unfinished): skipped")
             continue
         spare = tuple(n for n in names if white[n] == w and n not in sq0.values()) if mv.promotion else ()
-        pm = PlyMeta(ply, w, arm, kind, mover, victim, rook, chess.piece_symbol(mv.promotion).upper() if mv.promotion else None, ts, True, spare)
+        pm = PlyMeta(ply, w, arm, kind, mover, victim, rook, chess.piece_symbol(mv.promotion).upper() if mv.promotion else None, ts, True, spare, clock=bool(L.has_clock))
         info["plies"] += 1
         info["castles"] += kind == "castle"
         info["captures"] += victim is not None
@@ -501,7 +504,7 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
             for n, i in idx.items():
                 if n not in pm.allowed and np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000 > disp_mm:
                     V.append(Violation("DISPLACED", a["ply"], None, f"aborted attempt {a['attempt']}: {n} moved {np.linalg.norm(Fa.pos[0, i] - Fa.pos[-1, i]) * 1000:.1f} mm"))
-    if "clock_events" in z.files:
+    if "clock_events" in z.files and L.has_clock:
         ce = json.loads(str(z["clock_events"]))
         V += check_clock(ce, [(pl[0], pl[3].white) for pl in plies if pl[3].ok])
         info["clock_episodes"] = len(ce)
@@ -509,7 +512,8 @@ def audit_trace(path, log_path=None, hover_mm=60.0, hover_dwell_s=0.5, disp_mm=0
     info["teleports"] = sum(v.rule == "TELEPORT" for v in V)
     if explicit is not None:
         V += check_illegal_windows(explicit, F)
-    V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
+    if L.has_clock:
+        V += check_hover(F, L, dt, lambda f: _ply_of(plies, segs, f), hover_mm, hover_dwell_s, info)
     info["frames"] = int(len(q))
     info["aborted_attempts"] = len(json.loads(str(z["aborted"]))) if "aborted" in z.files else None
     return V, info
@@ -662,7 +666,7 @@ def _ply_of(plies, segs, f):
 # ====================================================================================================================
 # log-only audit (eval .jsonl or play_game _log.json): only the planner's per-ply `timeline` / `events` are available
 # ====================================================================================================================
-def audit_log(plies: list, white_first=True):
+def audit_log(plies: list, white_first=True, clock=False):
     """plies: list of dicts with kind, ok, timeline [(label, t)], optional events. Checks what a timeline can show:
     press after the last release, exactly one press for ok moves, number of grasps plausible, adjust announced.
     Castling ORDER cannot be seen from a timeline (no piece identity): reported as a warning unless `events` are present."""
@@ -701,9 +705,9 @@ def audit_log(plies: list, white_first=True):
                     V.append(Violation("CASTLE_ORDER", ply, evs[0]["frame"], f"first grasp was {mover}, not the king"))
             rel = [e["frame"] for e in evs if e["type"] == "release"]
             pr = [e["frame"] for e in evs if e["type"] == "press"]
-            if r.get("ok") and not pr:
+            if clock and r.get("ok") and not pr:
                 V.append(Violation("NO_PRESS", ply, None, "no press event"))
-            if pr and rel and pr[0] <= max(rel):
+            if clock and pr and rel and pr[0] <= max(rel):
                 V.append(Violation("PRESS_BEFORE_RELEASE", ply, pr[0], "press at or before the last release"))
             ann = [e for e in evs if e["type"] == "announce"]
             for e in evs:
@@ -711,7 +715,7 @@ def audit_log(plies: list, white_first=True):
                     V.append(Violation("ADJUST_NO_ANNOUNCE", ply, e["frame"], f"adjust of {e['piece']} not announced"))
             continue
         labels = [a for a, _ in tl]
-        if r.get("ok", True):
+        if clock and r.get("ok", True):
             if "pressed" not in labels:
                 V.append(Violation("NO_PRESS", ply, None, "timeline has no 'pressed'"))
             else:
@@ -747,8 +751,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     V, info = [], {}
     if a.log_only:
-        V = audit_log(_load_log(a.log_only))
         raw = json.load(open(a.log_only)) if str(a.log_only).endswith(".json") else None
+        V = audit_log(_load_log(a.log_only), clock=bool(isinstance(raw, dict) and raw.get("clock")))
         if isinstance(raw, dict) and raw.get("clock"):
             V += audit_clock_summary(raw["clock"], sum(1 for r in _load_log(a.log_only) if r.get("ok") and not r.get("paused")))
         info = dict(plies=len(_load_log(a.log_only)))
@@ -756,8 +760,8 @@ def main(argv=None):
     else:
         V, info = audit_trace(a.trace, a.log, hover_mm=a.hover_mm)
         if a.log:
-            V += audit_log(_load_log(a.log))
             raw = json.load(open(a.log))
+            V += audit_log(_load_log(a.log), clock=bool(isinstance(raw, dict) and raw.get("clock")))
             if isinstance(raw, dict) and raw.get("clock") and "clock_episodes" not in info:
                 V += audit_clock_summary(raw["clock"], sum(1 for r in _load_log(a.log) if r.get("ok") and not r.get("paused")))
         name = a.trace

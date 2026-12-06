@@ -158,6 +158,7 @@ class Layout:
     wrist_geoms: tuple = ()            # extra collision solids on the gripper body, gripper frame (m): ("box", pos, quat,
                                        # half) / ("capsule", fromto, r); the real wrist camera's housing (real/wrist_housing.py)
     wrist_mass: tuple = ()             # (mass kg, (x, y, z) m in the gripper frame): the real wrist camera + bracket + housing as a point mass (ESTIMATE, real/wrist_housing.py); () = none (the sim default)
+    has_clock: bool = False            # 2026-12-05: chess clocks are being removed (user order); False = no clock body, no buttons, no press. The clock fields below are inert until PR 2 deletes them
     # clock (world): body centre, long axis along `clock_yaw_deg`
     clock_center: tuple = (0.200, 0.080)
     clock_yaw_deg: float = 90.0         # long axis along world Y: parallel to the board's side edge, robot end to opponent end
@@ -381,6 +382,7 @@ DEFAULT = Layout()
 
 
 ARM_NEAR_GAP = {"stock": 0.065, "extended": 0.080, "long_fallback30": 0.070}      # board near edge to pan axis (m): short arm tuned by the reach gate, long arm by the near-rank grasps
+LONG_ARM_MIN_NEAR_GAP = 0.080       # m: the long arm (ext: dU + dF >= 250 mm) never gets a near gap below 80 mm (user decision 2026-12-04, #406/#400: at 75 mm the planned path passes 7.5 mm from the board slab and the executed first pick of every far square trips the tracking guard; 80-100 mm pass). The stock arm is unchanged.
 
 
 def default_square(arm) -> float:
@@ -403,6 +405,10 @@ def layout_for(square: float, arm="short", near_gap: float | None = None, two_ro
     an = arm_name(arm)
     long_arm = an.startswith('ext:') and sum(float(x) for x in an[4:].split(',')) >= 250
     near_gap = ARM_NEAR_GAP.get(an, (0.100 if border <= 0.040 else 0.113) if long_arm else 0.080) if near_gap is None else near_gap   # long arms: 100 mm (113 mm for borders 41-51 mm): arm agent #53, keeps the shoulder spring taut on rank 1   # pan housing (~40 mm radius) must clear the slab edge; near ranks need >= ~78 mm
+    if long_arm and near_gap < LONG_ARM_MIN_NEAR_GAP - 1e-9:
+        import warnings
+        warnings.warn(f"long arm: near gap {near_gap * 1000:.0f} mm raised to the {LONG_ARM_MIN_NEAR_GAP * 1000:.0f} mm minimum (#406: at 75 mm the first far pick trips the tracking guard)", stacklevel=2)
+        near_gap = LONG_ARM_MIN_NEAR_GAP
     near_gap = max(near_gap, border + 0.050)           # pan axis >= border + 50 mm from the PLAYING area (housing ~40 mm radius + margin, arm agent's rule)
     cy = 0.0388 + near_gap + 4 * square
     pitch = square * 1.1
