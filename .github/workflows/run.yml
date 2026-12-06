@@ -6,6 +6,8 @@ name: run
 # MUJOCO_GL=osmesa, PYTHONHASHSEED=0, PYTHONPATH empty. No GPU. The shell is bash. The command's exit code is the job's result.
 # Bit-identical comparisons only between runs on the SAME platform (GitHub vs GitHub), never GitHub vs local.
 on:
+  push:
+    branches: [ci/github-actions-gate]   # TEMP smoke test of this file before it exists on main; removed before merge
   workflow_dispatch:
     inputs:
       ref:
@@ -34,16 +36,16 @@ jobs:
     steps:
       - id: p
         env:
-          N: ${{ inputs.shards }}
+          N: ${{ inputs.shards || '2' }}
         run: |
           case "$N" in ''|*[!0-9]*) echo "shards must be a number"; exit 1;; esac
           [ "$N" -ge 1 ] && [ "$N" -le 20 ] || { echo "shards must be 1..20"; exit 1; }
           echo "shards=$(seq -s, 0 $((N-1)) | sed 's/^/[/;s/$/]/')" >> "$GITHUB_OUTPUT"
   run:
     needs: plan
-    name: run (shard ${{ matrix.shard }}/${{ inputs.shards }})
+    name: run (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ fromJSON(inputs.timeout) }}
+    timeout-minutes: ${{ fromJSON(inputs.timeout || '10') }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,11 +56,11 @@ jobs:
       PYTHONHASHSEED: "0"
       OUT_DIR: out
       SHARD: ${{ matrix.shard }}
-      NSHARDS: ${{ inputs.shards }}
+      NSHARDS: ${{ inputs.shards || '2' }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           sparse-checkout: |
             /ik_chess/
             /src/
@@ -92,7 +94,7 @@ jobs:
       - run: pip install -r ci/requirements-ci.txt
       - name: Command
         env:
-          CMD: ${{ inputs.command }}
+          CMD: ${{ inputs.command || 'python -c "import mujoco,os;print(mujoco.__version__);open(os.environ[\"OUT_DIR\"]+\"/x.json\",\"w\").write(\"{}\")"; echo shard $SHARD of $NSHARDS' }}
         run: |
           mkdir -p "$OUT_DIR"
           start=$(date +%s)
