@@ -107,3 +107,25 @@ def test_sparse_patterns_keep_the_dirs_the_tests_read():
     spec = importlib.util.spec_from_file_location("lft", pathlib.Path(__file__).resolve().parents[1] / "tools" / "ci" / "local_fast_tier.py")
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     assert "/hardware/simul_rail/" in m.SPARSE and "/dataset/tools/" in m.SPARSE
+    assert "/results/structural/" in m.SPARSE      # test_after_session copies results/structural/antitip_clamp_margins_spm.json (the file `after_session clamp` reads at runtime); a sparse gate without it errored at setup (#411)
+
+
+def test_shard_time_comes_from_the_measured_runtimes_and_can_be_overridden():
+    """The shards took 11-44 min (median 18-26) against the old flat --time 8m; every overrun delays the jobs dibs planned around them."""
+    assert LF.shard_time({}, 1, env={}) == "45m" and LF.shard_time({}, 3, env={}) == "40m"
+    assert LF.shard_time({}, 0, env={}) == LF.shard_time({}, 2, env={}) == LF.shard_time({}, 4, env={}) == "30m"
+    assert LF.shard_time({"default": "20m", "2": "50m"}, 2, env={}) == "50m" and LF.shard_time({"default": "20m"}, 0, env={}) == "20m"
+    assert LF.shard_time({"1": "10m"}, 1, env={"LOCALCI_TIME": "99m"}) == "99m"
+
+
+def test_a_shard_asks_for_one_cpu_unless_overridden():
+    assert LF.shard_cpus(env={}) == "1" and LF.shard_cpus(env={"LOCALCI_CPUS": "2"}) == "2"
+
+
+def test_dibs_warnings_are_kept_in_the_runner_log_and_printed(tmp_path, capsys):
+    r = _R(0, "Job 7 (bash) queued\ndibs: job 9 failed at 00:04 after 4m, exit 1.\ndibs: the disk has 2.6G free\n", "warning: shard overran its estimate\n")
+    log = tmp_path / "runner.log"
+    kept = LF.keep_dibs_output(r, log, "dibs submit s0")
+    assert kept == ["dibs: job 9 failed at 00:04 after 4m, exit 1.", "dibs: the disk has 2.6G free", "warning: shard overran its estimate"]
+    assert log.read_text().count("[dibs submit s0]") == 3 and "the disk has 2.6G free" in capsys.readouterr().out
+    assert LF.keep_dibs_output(_R(0, "Job 8 queued\n", ""), log, "dibs wait 8") == [] and log.read_text().count("\n") == 3      # nothing to keep: the log is untouched

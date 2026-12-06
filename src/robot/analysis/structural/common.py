@@ -22,6 +22,9 @@ STL_STOCK = KIT / "stl/stock_oriented"
 sys.path.insert(0, str(ARMS)); sys.path.insert(0, str(HERE.parent))
 sys.path.append(str(Path.home() / ".local/opt/fea"))
 CCX = str(Path.home() / ".local/opt/ccx/bin/ccx")
+import os as _os
+SPRING_MEASURED = _os.environ.get("STRUCT_SPRING", "") == "measured"      # 1: the user's hang-tested spring (src/robot/arms/spring_measured.json) instead of the old 0.302 N/mm / 70 mm spec spring
+SPRING_TAG = "_spm" if SPRING_MEASURED else ""                             # suffix of the dumps and result files, so old and measured runs never overwrite each other
 SCRATCH = Path.home() / ".cache/claude-scratch/hw/structural"          # big meshes / .frd files (never committed; on disk, /tmp is RAM)
 SCRATCH.mkdir(parents=True, exist_ok=True)
 RESULTS = REPO / "results/structural"
