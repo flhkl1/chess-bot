@@ -5,8 +5,10 @@ from pathlib import Path
 
 import chess
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ik_chess.arm import TrackingError  # noqa: E402
 from ik_chess.geometry import layout_for  # noqa: E402
 from ik_chess.motion import Fail, Skills  # noqa: E402
 from ik_chess.player import Player  # noqa: E402
@@ -14,6 +16,7 @@ from ik_chess.vision import Refiner  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 
+@pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")
 def test_failed_recentring_puts_the_piece_back():
     L = layout_for(0.057, "long", two_robots=True, border=0.025)
     w = SimWorld(L, seed=3, arm="long", offset_frac=0.10, knight_tidy=True)

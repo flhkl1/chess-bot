@@ -661,7 +661,35 @@ def _plan_move_scoped(self, board, mv, q_start, offsets=None, clock=True):
         return _retry_for_placement(self, plan, board, mv, q_start, offsets, clock)
 
 
-Twin.plan_move = _plan_move_scoped
+def _plan_move_rolled(self, board, mv, q_start, offsets=None, clock=True):
+    """Board moves keep the wrist roll inside the window as table picks do (2026-12-04: f2f1 swung the roll 280 deg, the safety layer refused it:
+    the wrist camera's short cable; main's Motion.yaw_order pan sign, #458), and a plan that still swings past cfg.max_roll_range_deg is planned
+    again with every candidate jaw heading turned 180 deg; the smaller swing wins (the twin's world ends in the state of the plan returned)."""
+    saved = self.mo.roll_window
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    if rw > 0:
+        self.mo.roll_window = np.radians(rw)
+    try:
+        plan = _plan_move_scoped(self, board, mv, q_start, offsets, clock)
+        lim = float(getattr(self.cfg, "max_roll_range_deg", 0.0) or 0.0)
+        if plan.ok and lim > 0 and _roll_range_deg(plan) > lim:
+            ck = self.player.checkpoint()
+            y0 = self.mo.yaw_offset
+            try:
+                self.mo.yaw_offset = y0 + np.pi
+                alt = _plan_move_scoped(self, board, mv, q_start, offsets, clock)
+            finally:
+                self.mo.yaw_offset = y0
+            if alt.ok and _roll_range_deg(alt) < _roll_range_deg(plan):
+                alt.why = (alt.why or "") + f" [roll swing {_roll_range_deg(plan):.0f} -> {_roll_range_deg(alt):.0f} deg with the headings turned 180]"
+                return alt
+            self.player.restore(ck)
+        return plan
+    finally:
+        self.mo.roll_window = saved
+
+
+Twin.plan_move = _plan_move_rolled
 
 
 def _plan_recentre_impl(self, board, sq, q_start, offsets=None):
@@ -785,6 +813,63 @@ def _plan_from_table_scoped(self, *a, **k):
 
 
 Twin.plan_from_table = _plan_from_table_scoped
+
+
+def _plan_to_table_impl(self, board, from_sq, xy, q_start, table=(), offsets=None):
+    """2026-12-03 (long arm): the reverse of plan_from_table: pick the piece on `from_sq` (the planner's normal board grasp) and set it down on
+    the TABLE at xy (a capture slot, a staging spot). `table` = the pieces standing on the table (obstacles). Needs Layout.table_top."""
+    from ik_chess.motion import Fail
+    t0 = time.time()
+    label = f"{from_sq} -> table"
+    if self.L.table_top is None:
+        return self._finish(label, t0, False, "the layout has no table_top")
+    if board.piece_at(chess.parse_square(from_sq)) is None:
+        return self._finish(label, t0, False, f"no piece on {from_sq}")
+    if self.L.on_slab(xy):
+        return self._finish(label, t0, False, f"({xy[0]:.3f}, {xy[1]:.3f}) is on the board, not on the table")
+    offs = {chess.square_name(q): tuple(self.L.square_xy(chess.square_name(q))) for q in board.piece_map()}
+    offs.update(offsets or {})
+    self._offsets = offs
+    self._begin(q_start, board, stash=True)
+    name = self.player.sq2name[from_sq]
+    used = set(self.player.sq2name.values())
+    perceived = dict(self.w.perceived or {})
+    for lt, oxy in table:
+        n = next((b for b in self.w.names if b not in used and self.w.typ[b] == lt.upper() and self.w.white[b] == lt.isupper()), None)
+        if n is None:
+            return self._finish(label, t0, False, f"no free {lt} body for a table obstacle")
+        used.add(n)
+        self.w.put(n, oxy, 0.0)
+        perceived[n] = (float(oxy[0]), float(oxy[1]), 0.0)
+    self.w.perceived = perceived
+    import mujoco
+    mujoco.mj_forward(self.w.m, self.w.d)
+    self.player.rk = 0
+    saved = self.mo.roll_window
+    rw = float(getattr(self.cfg, "table_roll_window_deg", 0.0) or 0.0)
+    self.mo.roll_window = np.radians(rw) if rw > 0 else None
+    try:
+        self.mo.pick(name, np.asarray(offs[from_sq], float))
+        self.mo.place(np.asarray(xy, float), where=("table", float(xy[0]), float(xy[1])))
+        self.mo.flush()
+    except Fail as ex:
+        return self._finish(label, t0, False, f"{ex.phase}: {ex.why}")
+    except Exception as ex:
+        return self._finish(label, t0, False, f"{type(ex).__name__}: {ex}")
+    finally:
+        self.mo.roll_window = saved
+    return self._finish(label, t0, True, "")
+
+
+Twin._plan_to_table_impl = _plan_to_table_impl
+
+
+def _plan_to_table_scoped(self, *a, **k):
+    with self._own_jaw_mu():
+        return self._plan_to_table_impl(*a, **k)
+
+
+Twin.plan_to_table = _plan_to_table_scoped
 
 
 def plan_adjust_first(self, board, mv, q_start, offsets):

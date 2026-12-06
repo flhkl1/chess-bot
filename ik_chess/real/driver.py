@@ -138,7 +138,31 @@ class LeRobotDriver:
         self.robot = SO101Follower(SO101FollowerConfig(port=cfg.port, id=cfg.robot_id, use_degrees=True,
                                                        max_relative_target=cfg.max_relative_target_deg, cameras={},
                                                        disable_torque_on_disconnect=False))   # default True would DROP the arm on every exit
+        self.gains = {j: (int(p), int(d)) for j, (p, d) in (getattr(cfg, "servo_gains", None) or {}).items()}
         self.connected = False
+
+    def _apply_gains(self, limp):
+        """cfg.servo_gains {joint: [P, D]} on those servos, read back (2026-12-04: a power cut left the long arm's servos limp; the limp connect's
+        configure() wrote LeRobot's P 16 / D 32 back and the elbow could not hold the forearm out on the way to the ready pose: tracking abort,
+        as on 12-03 run 200940). Limp: written with the torque off (it was off a moment ago). Holding: the EEPROM unlocked, written, locked again,
+        the torque never off. -> {joint: (P, D) read back}."""
+        b, out = self.robot.bus, {}
+        for j, (p, d) in self.gains.items():
+            now = (int(b.read("P_Coefficient", j, normalize=False, num_retry=3)), int(b.read("D_Coefficient", j, normalize=False, num_retry=3)))
+            if now != (p, d):
+                if limp:
+                    with b.torque_disabled([j]):
+                        b.write("P_Coefficient", j, p, normalize=False, num_retry=3)
+                        b.write("D_Coefficient", j, d, normalize=False, num_retry=3)
+                else:
+                    b.write("Lock", j, 0, num_retry=3)
+                    b.write("P_Coefficient", j, p, normalize=False, num_retry=3)
+                    b.write("D_Coefficient", j, d, normalize=False, num_retry=3)
+                    b.write("Lock", j, 1, num_retry=3)
+                now = (int(b.read("P_Coefficient", j, normalize=False, num_retry=3)), int(b.read("D_Coefficient", j, normalize=False, num_retry=3)))
+                print(f"  servo gains {j}: P {now[0]} D {now[1]} (wanted {p} / {d}){'' if now == (p, d) else '  MISMATCH: the write did not take'}")
+            out[j] = now
+        return out
 
     def connect(self):
         """LeRobot's connect() turns torque OFF on every servo while it rewrites their settings ("we assume the arm is
@@ -158,6 +182,7 @@ class LeRobotDriver:
             off = [m for m, v in on.items() if not v]
             if off:
                 r.bus.enable_torque(off, num_retry=3)
+            self.gains_now = self._apply_gains(limp=False)
         else:
             # the arm is limp, so LeRobot's torque-off/rewrite/torque-on is harmless; its writes are not retried and
             # single packets get lost on this bus (2026-11-21: "no status packet" from the shoulder once), so retry
@@ -169,6 +194,8 @@ class LeRobotDriver:
                     if attempt == 2:
                         raise
                     time.sleep(0.2)
+            self.hold()
+            self.gains_now = self._apply_gains(limp=True)
             self.hold()
 
     def _present(self):

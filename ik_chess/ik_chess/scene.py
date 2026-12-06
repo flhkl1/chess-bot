@@ -63,6 +63,23 @@ def arm_name(arm) -> str:
 LIFT_PLAN_UPPER_LONG = 1.3090   # rad (+75 deg, #300): the folded corner of the long arm (gripper vs the shoulder bracket's spring-pin hardware) first touches at lift 90 / elbow +95 (head washer), 27 mm clear at lift 75; normal use stays under 60. A SOFT limit: it cannot stop a power-off fall
 LIFT_PLAN_LIMIT_LONG = -0.9599   # rad (-55 deg): the POWERED long arm never plans/runs shoulder_lift below this (the steel spring-pin anchor stack touches the upper-arm plates at lift <= -60 deg with the elbow folded; PR #151). The model range stays at the post (-57) so the rest poses exist; it does not apply to the stock arm
 LIFT_LIMIT_LONG = -0.995      # rad (-57 deg): the long arm's shoulder spring post limits the lift range below this (arm agent, VERIFICATION.md)
+# #454 row 1 (DEC3, the real long arm; USER DECISION 2026-12-04 00:17: "make sure the simulator uses our current spring setup/problem"): the planner's shoulder-lift floor is a property of the SPRING fitted.
+# The DEFAULT is the CURRENT hardware: the 70 mm spring ('spring70') buckles and pops below servo -20 deg, so its operating floor is servo -17 = planner -7 deg (docs/DEC3.md on jack/long-arm-bringup,
+# spring analysis #441). A fixed spring mount ('post') keeps -55 deg (LIFT_PLAN_LIMIT_LONG). Select with IK_SPRING (a key of SPRING_LIFT_FLOOR_DEG) or set the floor directly with IK_LIFT_FLOOR_DEG
+# (degrees, planner frame). Read at call time (apply_joint_limits), never cached. When the structural redesign (cord link, pin 10 mm back, on-centre spring option) exists, its entry becomes the default.
+SPRING_LIFT_FLOOR_DEG = {"post": -55.0, "spring70": -7.0}
+DEFAULT_SPRING = "spring70"
+
+
+def lift_plan_limit_long():
+    """The long arm's powered shoulder-lift floor (rad, planner frame): IK_LIFT_FLOOR_DEG if set, else the floor of IK_SPRING (default 'spring70', the current hardware: -7 deg; 'post' = LIFT_PLAN_LIMIT_LONG, -55 deg)."""
+    v = os.environ.get("IK_LIFT_FLOOR_DEG")
+    if v:
+        return float(np.radians(float(v)))
+    name = os.environ.get("IK_SPRING", DEFAULT_SPRING)
+    if name not in SPRING_LIFT_FLOOR_DEG:
+        raise ValueError(f"IK_SPRING={name!r}: unknown spring, choose one of {sorted(SPRING_LIFT_FLOOR_DEG)} or set IK_LIFT_FLOOR_DEG")
+    return LIFT_PLAN_LIMIT_LONG if name == "post" else float(np.radians(SPRING_LIFT_FLOOR_DEG[name]))
 
 
 def apply_joint_limits(arm):
@@ -78,7 +95,7 @@ def apply_joint_limits(arm):
     JOINT_RANGE["shoulder_lift"] = (lo, 1.74533)
     if not _arm.HOME_FIXED:
         _arm.HOME_Q[:] = _arm.rest_q(lo == LIFT_LIMIT_LONG)          # every arm rests facing forward, folded on its stops (user rule 2026-11-23)
-    _arm.LO[1] = max(lo, LIFT_PLAN_LIMIT_LONG) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
+    _arm.LO[1] = max(lo, lift_plan_limit_long()) if lo == LIFT_LIMIT_LONG else lo          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
     _arm.HI[1] = min(1.74533, LIFT_PLAN_UPPER_LONG) if lo == LIFT_LIMIT_LONG else 1.74533          # powered motion on a long arm: no higher than +75 deg (#300); the model range keeps the full physical range          # powered motion on a long arm: no lower than -55 deg (the model range keeps the post for the rest poses)
 
 
@@ -242,6 +259,15 @@ def _tweak_arm(child, arm="short", mu=None, layout=None):
                 gm.priority = 1
                 gm.solref = [0.01, 1.0]
     next(a for a in spec.actuators if a.name == "gripper").forcerange = [-1.0, 1.0]
+    js = float(getattr(layout, "jaw_shift", 0.0) or 0.0)
+    if js:          # the jaws and the TCP up the gripper axis (local +z; the approach is -z) by Layout.jaw_shift, before the wrist camera's solids are added
+        g_ = next(b for b in spec.bodies if b.name == "gripper")
+        for gm in g_.geoms:
+            gm.pos = [float(gm.pos[0]), float(gm.pos[1]), float(gm.pos[2]) + js]
+        for st in g_.sites:
+            st.pos = [float(st.pos[0]), float(st.pos[1]), float(st.pos[2]) + js]
+        mjb = next(b for b in spec.bodies if b.name == "moving_jaw_so101_v1")
+        mjb.pos = [float(mjb.pos[0]), float(mjb.pos[1]), float(mjb.pos[2]) + js]
     for name in ARM_JOINTS:
         j = next(j for j in spec.joints if j.name == name)
         lo, hi = JOINT_RANGE[name]
@@ -323,8 +349,12 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             fr = W.add_frame(pos=[rx, ry, L.arm_raise], quat=q_base)
         fr.attach_body(cb, f"r{k}_", "")
     spec.add_material(name="m_floor", rgba=[0.55, 0.52, 0.47, 1])
-    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor",
-               pos=[0, 0, float(L.table_top or 0.0)])          # the table the off-board pieces stand on (Layout.table_top; 0 = the sim's floor)
+    fn = L.table_normal() if L.table_top is not None else np.array([0.0, 0.0, 1.0])
+    ax = np.cross([0.0, 0.0, 1.0], fn)
+    ang = float(np.arctan2(np.linalg.norm(ax), fn[2]))
+    fq = [1.0, 0.0, 0.0, 0.0] if ang < 1e-9 else [float(np.cos(ang / 2)), *[float(v) for v in ax / np.linalg.norm(ax) * np.sin(ang / 2)]]
+    W.add_geom(name="floor", type=mujoco.mjtGeom.mjGEOM_PLANE, size=[2, 2, 0.1], material="m_floor", quat=fq,
+               pos=[0, 0, float(L.table_z_at((0.0, 0.0)) if L.table_top is not None else 0.0)])   # the table the off-board pieces stand on (Layout.table_top, level in the real frame with table_level; 0 = the sim's floor)
     # ---- board -----------------------------------------------------------------------------
     st = STYLES[style]
     half = 4 * L.square + L.border

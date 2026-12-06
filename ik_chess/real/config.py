@@ -16,6 +16,7 @@ class Config:
     arm: str = "extended"                  # MJCF variant of the twin: stock | extended
     robot_color: str = "black"             # explicit: which side the robot plays (rank 8 / rank 1 nearest the arm)
     max_relative_target_deg: float = 6.0   # lerobot's own per-command clamp (second layer under ours)
+    servo_gains: dict = None               # {joint: [P, D]} written at every connect, read back (driver._apply_gains); None: LeRobot's 16 / 32. Long arm: P 32 / D 64 on lift + elbow (12-03 run 200940: at P 16 the 6 deg goal cap gives ~32 % torque, the elbow needs ~37 % to hold the forearm out; a limp connect writes 16 / 32 back, 2026-12-04 power cut)
     gripper_map: str = "raw"               # joint_bridge: "raw" ticks, or "percent" (closed->closed) if the jaw was homed elsewhere
     gripper_offset_deg: float = 0.0        # model jaw angle = real reading - this (a real gripper that reads more open than the model at the same width)
     # --- cameras (index or path); the diagonal camera is optional ---
@@ -76,6 +77,7 @@ class Config:
     pace_giveup_s: float = 3.0             # still over the bound after this long at the minimum rate: abort (the arm is blocked, not slow)
     hold_correction_deg: float = 4.0       # replay: max droop correction per joint while the plan holds a pose in FREE SPACE (0 = off); guarded (contact, load, 3 mm downward cap)
     grasp_trim: bool = False               # replay: the droop trim also runs in the pre-close hold at the grasp and is held through the close (long arm: the arm stood 5-9 mm short of table grasps)
+    place_trim: bool = False               # replay: hold at the last place tick before the jaw opens until the trim has the arm on the planned place pose (long arm: every place stood 4-6 mm above its plan, the piece dropped); contact freezes it
     hold_load_margin_pct: float = 15.0     # the integral freezes when Present_Load exceeds the gravity-predicted load by this much (contact)
     hold_down_cap_mm: float = 3.0          # the correction never moves the TCP more than this far DOWN
     load_pct_per_nm: float = 40.0          # Present_Load % per N m of gravity torque (elbow: 0.36 N m = 14.4 %)
@@ -107,7 +109,8 @@ class Config:
     clock: bool = True
     # --- recogniser (overhead camera piece reading): {} = local CPU ViT-S; {"remote": "http://127.0.0.1:8765"} = model server;
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
-    recogniser: dict = field(default_factory=dict)
+    recogniser: dict = field(default_factory=dict)          # {"kind": "piecepose"} = PiecePose instead (piecepose.py; keys weights, device, imgsz, half, frames, grab, warmup)
+    board_reader: str = "yolo_colour"      # play.py's board reader: "yolo_colour" (occupancy + brightness, 2026-11-21) or "piecepose" (type, colour, pose: piecepose.py)
     use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
     uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
     max_wrist_looks: int = 6

@@ -12,7 +12,7 @@ from .safety import Deadline, EStop, Limits, SafetyAbort, command_ok, validate_t
 class Replayer:
     def __init__(self, driver, lim: Limits, tcp_of, estop: EStop | None = None, time_scale=1.0, track_tol=np.deg2rad(10),
                  track_time=0.6, segment_timeout=90.0, grip_margin=0.025, hooks=(), sleep=time.sleep, clock=time.monotonic,
-                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, grip_contact_max=None, grasp_trim=False, grip_stall_ticks=0, preclose_hook=None, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
+                 log=print, control_hz=0.0, points_of=None, pace_mm=3.0, pace_floor_mm=1.0, pace_min_rate=0.1, pace_giveup=3.0, cross_track_mm=10.0, preflight=None, comp=None, hold_correction=0.0, hold_gain=0.05, hold_load_margin=15.0, hold_down_cap=0.003, load_of=None, grip_squeeze=None, grip_contact_max=None, grasp_trim=False, grip_stall_ticks=0, preclose_hook=None, place_trim=False, place_down_cap=0.006, expected_lag=None, stall_guard_mm=0.0, stall_t=1.0, near_floor_mm=0.0, drift_warn_mm=0.0, drift_warn_s=0.5, drift_model=None):
         self.d, self.lim, self.tcp_of = driver, lim, tcp_of
         self.control_hz = float(control_hz)             # > 0: send at this fixed rate, interpolating the plan between ticks (0: one command per plan tick)
         self.points_of = points_of                    # q5 -> (K, 3) m: the TCP and the distal geoms; None (or pace_mm 0) = pacing off
@@ -22,6 +22,7 @@ class Replayer:
         self.grip_squeeze = grip_squeeze
         self.grip_contact_max = grip_contact_max      # rad: a 'contact' wider than the plan's hold + this is a lagging / sticking jaw, not the piece (None = no bound)
         self.grasp_trim = grasp_trim                  # the droop trim also runs at the bottom of the descent (the pre-close hold) and its correction is held through the close
+        self.place_trim, self.place_down_cap = place_trim, place_down_cap   # the pre-release hold: the trim brings the arm onto the planned place pose before the jaw opens (below)
         self.preclose_hook = preclose_hook            # callable(q_meas) -> dq (5) | None: at the pre-close hold the schedule waits, the hook looks (wrist camera) and the grasp trim
                                                       # drives the arm onto plan + dq before the jaw closes (2026-12-03: the long arm's model error put the jaws beside the piece)
         self.grip_stall_ticks = int(grip_stall_ticks) # > 0: contact = the jaw STALLED (moved < 0.3 deg over this many ticks, pushed >= 1 deg the whole time); holding = stalled
@@ -79,7 +80,7 @@ class Replayer:
         finally:
             self.estop.disarm()
 
-    def _trim(self, q, q_send, prev_q, qm, corr, kinds, i, err_hist, phase=None, target_off=None):
+    def _trim(self, q, q_send, prev_q, qm, corr, kinds, i, err_hist, phase=None, target_off=None, place_mode=None):
         """The integral droop trim (the team's, e0117c78) on top of the sag feed-forward, with contact guards. Free-space holds ONLY: the plan's segment kind must be a free move / parking (not the final descent, close, release,
         retreat or press), the gripper must not be moving. Frozen (and bled off) when the measured load exceeds the gravity-predicted load by more than the margin (contact), or when the error has stopped shrinking.
         The correction never moves the TCP more than `hold_down_cap` DOWN, and the corrected command must be inside the joint limits and the safety layer's workspace."""
@@ -96,6 +97,12 @@ class Replayer:
         at_grasp = getattr(self, "grasp_trim", False) and phase in ("descent", "close") and kinds[min(i, len(kinds) - 1)] == "approach"
         if at_grasp and not (holding and jaw_still):
             return self._apply_corr(q_send, corr)              # the jaw is closing or the arm still moving: keep the correction, do not integrate or bleed it
+        # 2026-12-03 (long arm): every place stood 4-6 mm ABOVE its plan (runs 220351, 222217, 225338: no trim runs at a place), so the piece dropped
+        # that far when the jaw opened. place_mode "hold": the replayer holds the schedule at the last place tick and the trim integrates (the same
+        # load / convergence guards: a piece already standing on the board freezes it; at most place_down_cap down); "keep": through the release.
+        if place_mode == "keep" or (place_mode == "hold" and not (holding and jaw_still)):
+            return self._apply_corr(q_send, corr, self.place_down_cap)
+        at_grasp = at_grasp or place_mode == "hold"
         free = free or (at_grasp and holding and jaw_still)
         frozen = not free
         if holding and qm is not None and free:
@@ -116,14 +123,15 @@ class Replayer:
             corr *= 0.9
         elif not holding:
             corr *= 0.9
-        return self._apply_corr(q_send, corr)
+        return self._apply_corr(q_send, corr, self.place_down_cap if place_mode == "hold" else None)
 
-    def _apply_corr(self, q_send, corr):
+    def _apply_corr(self, q_send, corr, cap=None):
         out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
-        # at most hold_down_cap of DOWNWARD tip motion from the trim
+        # at most hold_down_cap (a place: place_down_cap) of DOWNWARD tip motion from the trim
+        cap = self.hold_down_cap if cap is None else cap
         dz = float(self.tcp_of(out[:5])[2] - self.tcp_of(q_send[:5])[2])
-        if dz < -self.hold_down_cap:
-            corr *= self.hold_down_cap / -dz
+        if dz < -cap:
+            corr *= cap / -dz
             out = np.clip(q_send + corr, self.lim.lo, self.lim.hi)
         if np.abs(corr[:5]).max() > 0 and not command_ok(out, self.lim, self.tcp_of):
             corr[:] = 0.0                                              # the safety layer refuses the trimmed command: no trim
@@ -171,6 +179,11 @@ class Replayer:
         from .phases import plan_phases
         phases = plan_phases(plan, lambda q5: float(self.tcp_of(q5)[2]))             # phase tag of every tick, written into the log on every tick (no flag)
         corr, prev_q, qm = np.zeros(6), None, None
+        # the pre-release holds: the last 'place' tick before each 'release' (the jaw opens) of a near-piece carry
+        kinds_ = getattr(plan, "kinds", None)
+        rel_ticks = [k for k in range(n - 1) if phases[k] == "place" and phases[k + 1] == "release" and kinds_ is not None and len(kinds_) == n
+                     and kinds_[k] == "carry"] if self.place_trim else []
+        rel_state, rel_hold = 0, 0                       # 0 before the hold, 1 holding, 2 released (keep the correction until the retreat)
         ema = None
         lagp = None if self.expected_lag is None else self.expected_lag()
         dlp = None if (self.drift_warn_mm <= 0 or self.drift_model is None) else self.drift_model()
@@ -178,7 +191,7 @@ class Replayer:
         jaw_cap, jaw_hist, contact, close_from = None, [], None, None
         rel_off, releasing = 0.0, False                  # 2026-12-03: the real jaw met the queen 11.9 deg wider than the plan's hold: the release opens that much wider
         rejected = False
-        jaw_win, min_close = [], None                    # stall mode: (command, measured) of the last ticks; the plan's deepest jaw command of this close
+        jaw_win, min_close, g_close_from, min_meas = [], None, None, None   # stall mode: last (command, measured); the plan's deepest command; where the close began; the tightest jaw
         vis_dq, vis_state, vis_ticks = np.zeros(5), 0, 0   # pre-close look: 0 idle, 1 settling, 2 settling onto the correction, 3 done (this grasp)
         kinds = getattr(plan, "kinds", None)
         # 2026-12-03 (long arm, first table pick): the jaw narrowing to the approach opening at the HOVER stalled 2.5 deg short (P 16 + friction) and was
@@ -195,9 +208,29 @@ class Replayer:
             i = int(s)
             q = traj[i] if i >= n - 1 else traj[i] + (s - i) * (traj[i + 1] - traj[i])
             q_send = q if self.comp is None else self.comp(q)        # the sag feed-forward: part of the plan, validated with it
-            q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist, phases[min(i, len(phases) - 1)], vis_dq)
+            place_mode, rel_wait = None, False
+            if rel_ticks or rel_state:
+                ph_i = phases[min(i, len(phases) - 1)]
+                if rel_state == 0 and s == float(rel_ticks[0]):
+                    rel_state, rel_hold = 1, 0
+                if rel_state == 1:
+                    rel_hold += 1
+                    err_ = float(np.abs(q[:5] - qm[:5]).max()) if qm is not None else 1.0
+                    if rel_hold > 2 and (err_ < np.radians(0.25) or rel_hold > 75):
+                        self.trim_log.append({"tick": i, "event": "pre_release", "hold_ticks": rel_hold, "err_deg": round(float(np.degrees(err_)), 2),
+                                              "corr_deg": [round(float(v), 2) for v in np.degrees(corr[:5])]})
+                        rel_state = 2
+                        rel_ticks.pop(0)
+                    else:
+                        place_mode, rel_wait = "hold", True
+                if rel_state == 2:
+                    if ph_i == "retreat" or ph_i in ("transit", "approach"):
+                        rel_state = 0
+                    else:
+                        place_mode = "keep"
+            q_send = self._trim(q, q_send, prev_q, qm, corr, kinds, i, err_hist, phases[min(i, len(phases) - 1)], vis_dq, place_mode)
             at_grasp = (not grasp_gate) or phases[min(i, len(phases) - 1)] in ("descent", "close")
-            hold_sched = False
+            hold_sched = rel_wait
             if self.preclose_hook is not None and grasp_gate and qm is not None and prev_q is not None:
                 if not at_grasp:
                     vis_state, vis_ticks = 0, 0
@@ -229,19 +262,31 @@ class Replayer:
                     close_from = None                                # the plan opens the jaw again
             if self.grip_stall_ticks > 0 and self.grip_squeeze is not None and qm is not None:
                 jaw_win = (jaw_win + [(float(q[5]), float(qm[5]))])[-(self.grip_stall_ticks + 1):]
-                if close_from is not None and at_grasp:
-                    min_close = float(q[5]) if min_close is None else min(min_close, float(q[5]))
+                # the grasp's own bookkeeping, kept through the plan's relax from its deep close back to the hold (that relax reset close_from
+                # and the check compared the jaw with the hold angle: two 'misses' with the rook between the pads, 2026-12-03)
+                if at_grasp:
+                    if prev_q is not None and q[5] < prev_q[5] - 1e-6 and g_close_from is None:
+                        g_close_from = float(qm[5])
+                    if g_close_from is not None:
+                        min_close = float(q[5]) if min_close is None else min(min_close, float(q[5]))
+                        min_meas = float(qm[5]) if min_meas is None else min(min_meas, float(qm[5]))
                 elif jaw_cap is None:
-                    min_close = None
+                    min_close, g_close_from, min_meas = None, None, None
                 if jaw_cap is None and at_grasp and close_from is not None and len(jaw_win) == self.grip_stall_ticks + 1 \
                         and close_from - float(qm[5]) >= np.radians(1.5):
                     moved = jaw_win[-1][1] - jaw_win[0][1]
                     pushed = all(c < m - np.radians(1.0) for c, m in jaw_win) and jaw_win[-1][0] < jaw_win[-1][1] - np.radians(1.5)
-                    if moved > -np.radians(0.3) and pushed:
+                    nxt = [k_ for k_ in sorted(ck) if k_ >= i]
+                    hold_plan = float(ck[nxt[0]][1]) if nxt else None
+                    if moved > -np.radians(0.3) and pushed and hold_plan is not None and float(qm[5]) > hold_plan + np.radians(6.0):
+                        # 2026-12-03: stalls 17-23 deg wider than the twin's pinch were a jaw resting on a base flange, a crown or a neighbour (the
+                        # real pinches read 1.5-4 deg wider): not contact; the jaw keeps closing, and if it stays blocked the check calls a miss
+                        if not rejected:
+                            self.log(f"  jaw stopped at {np.degrees(qm[5]):.1f} deg, {np.degrees(qm[5] - hold_plan):.1f} wider than the twin's pinch: not the piece")
+                            rejected = True
+                    elif moved > -np.radians(0.3) and pushed:
                         contact = float(qm[5])
                         jaw_cap = contact - self.grip_squeeze
-                        nxt = [k_ for k_ in sorted(ck) if k_ >= i]
-                        hold_plan = float(ck[nxt[0]][1]) if nxt else None
                         rel_off = float(np.clip(contact - hold_plan, 0.0, np.radians(15.0))) if hold_plan is not None else 0.0
                         self.log(f"  jaw stalled on the piece at {np.degrees(contact):.1f} deg: holding it at {np.degrees(jaw_cap):.1f} deg "
                                  f"(plan: {np.degrees(q[5]):.1f} and closing{'' if hold_plan is None else f'; twin hold {np.degrees(hold_plan):.1f}'})")
@@ -313,6 +358,8 @@ class Replayer:
             self.commanded += 1
             t_next += dt
             self.sleep(max(0.0, t_next - self.clock()))
+            if self.clock() - t_next > dt:                # behind the schedule (a blocking check, a slow bus): resync, never burst through the backlog
+                t_next = self.clock()
             qm = self.d.read_q()
             for h in self.hooks:
                 h("tick", (i, q, qm, phases[min(i, len(phases) - 1)], q_send))
@@ -334,9 +381,15 @@ class Replayer:
                 # ...and never "holding" a jaw that barely closed: it must have closed >= 2 deg from where it was when the plan began to close (15:36: a false contact held it at 4.8 deg)
                 ok = bool(jaw > thr and (close_from is None or close_from - jaw >= np.radians(2.0)))
                 if self.grip_stall_ticks > 0:
-                    # stall mode: a stall short of the plan's deepest close is a piece; an empty jaw follows the plan down
+                    # stall mode: the jaw stopped well short of the plan's deepest close command (an empty jaw follows it to ~1 deg) and not far wider
+                    # than the twin's pinch (a jaw resting on a flange or a neighbour). Whether the stall detector fired is not required: on run
+                    # 2343xx the rook stopped the jaw at -4.9 (twin -4.4) while the plan was already relaxing its command, so no 'stall' was seen
+                    # judged at the jaw's TIGHTEST point of this close: after the plan relaxes to its hold an empty jaw follows it back up and looks
+                    # like a pinch there; at the deepest command it had followed the plan down, a piece had stopped it
                     deep = min_close if min_close is not None else float(q[5])
-                    ok = bool(contact is not None and jaw > deep + np.radians(2.0) and (close_from is None or close_from - jaw >= np.radians(2.0)))
+                    tight = min_meas if min_meas is not None else jaw
+                    ok = bool(tight > deep + np.radians(2.0) and (g_close_from is None or g_close_from - tight >= np.radians(2.0))
+                              and (hold is None or tight <= float(hold) + np.radians(6.0)))
                 if self.grip_contact_max is not None and jaw_cap is not None and contact is not None:
                     # 2026-12-03 (long arm): the jaw is commanded to its cap (at least 1 deg past the twin's pinch): an empty jaw runs up to it, a piece
                     # stops it short. Holding = stopped >= 0.8 deg short of the cap after closing >= 2 deg (the 2-deg-past-the-plan rule called the
@@ -347,6 +400,8 @@ class Replayer:
                          f"{'holding a piece' if ok else 'CLOSED ON NOTHING'}")
                 if not ok:
                     self.abort(f"{label}: the jaw closed on nothing (miss). Re-seat the piece and retry.")
+                t_next = self.clock()     # 2026-12-05: the 0.4 s grasp check left the clock behind; the backlog was then streamed at the bus rate
+                                          # (~4 ms a tick): the fast mover's lift went out at 2-4x speed, 4-7 deg of lag, a 42 mm stall abort
             if s >= n - 1 and not pace:
                 break
             target = 1.0
@@ -408,5 +463,7 @@ class Replayer:
             nxt = s if hold_sched else s + rate * adv
             for c_ in pending[:1]:
                 nxt = min(nxt, float(c_))         # land exactly on a grasp checkpoint
+            if rel_ticks and rel_state == 0:
+                nxt = min(nxt, float(rel_ticks[0]))   # and exactly on the pre-release tick (the jaw must not begin to open in a fractional step)
             s = min(nxt, n - 1.0)
         return checks

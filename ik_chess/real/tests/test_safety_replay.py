@@ -798,6 +798,57 @@ def test_grasp_trim_stops_when_the_pad_meets_something():
     assert push < 0.5, f"the trim pushed {push:.2f} deg into the blocked joint"
 
 
+def _place_plan(n_carry=40, n_hold=6, n_rel=12, n_after=20, n_ret=20):
+    """A carry down onto the place pose, a few still ticks, the jaw opening (release), the open jaw still, the retreat: the place stretch of a move."""
+    n = n_carry + n_hold + n_rel + n_after + n_ret
+    t = np.zeros((n, 6))
+    t[:n_carry, 1] = np.linspace(0.4, 0.15, n_carry)                  # tcp_z = 0.3 m x joint 1: down onto the place at 45 mm
+    t[n_carry:n - n_ret, 1] = 0.15
+    t[n - n_ret:, 1] = np.linspace(0.15, 0.4, n_ret)
+    a = n_carry + n_hold
+    t[a:a + n_rel, 5] = np.linspace(0.0, 0.3, n_rel)
+    t[a + n_rel:, 5] = 0.3
+    p = plan_of(t)
+    p.kinds = ["carry"] * (n - n_ret) + ["retreat"] * n_ret
+    return p, a
+
+
+def _first_open(d):
+    return next(k for k, c in enumerate(d.sent) if c[5] > 0.01)
+
+
+def test_place_trim_brings_the_arm_onto_the_place_before_the_jaw_opens():
+    """2026-12-03 (long arm): every place stood 4-6 mm above its plan and the piece dropped that far when the jaw opened. With place_trim the replayer
+    holds the schedule at the last place tick, the trim brings the arm onto the plan (more than the 3 mm a free hold may move down), and the jaw opens
+    only then; the correction stays through the release. Without it the jaw opens with the arm still 1 deg (5 mm) high."""
+    plan, a = _place_plan()
+    d = DroopDriver(plan.traj[0], droop=-np.deg2rad(1.0))               # the arm stands ABOVE its command
+    r = trim_replayer(d, place_trim=True)
+    r.run(plan)
+    k = _first_open(d)
+    off = np.degrees(np.array(d.history)[k - 1, 1] - 0.15)
+    assert abs(off) < 0.3, f"the jaw opened with the arm {off:.2f} deg off the place"
+    assert any(e.get("event") == "pre_release" for e in r.trim_log)
+    rel = [np.degrees(h[1] - 0.15) for h, c in zip(d.history, d.sent) if 0.01 < c[5] < 0.29]
+    assert max(abs(v) for v in rel) < 0.4, "the correction bled off while the jaw opened"
+    d2 = DroopDriver(plan.traj[0], droop=-np.deg2rad(1.0))
+    trim_replayer(d2).run(plan)
+    k2 = _first_open(d2)
+    assert abs(np.degrees(np.array(d2.history)[k2 - 1, 1] - 0.15) - 1.0) < 0.05, "without place_trim the place is not trimmed"
+
+
+def test_place_trim_stops_pushing_when_the_piece_stands_on_the_board():
+    """A piece that meets the board before the planned place height blocks the arm (load far above gravity): the trim freezes, the push stays small,
+    and the jaw still opens (the hold times out)."""
+    plan, a = _place_plan()
+    floor = 0.15 + np.deg2rad(0.4)
+    d = DroopDriver(plan.traj[0], droop=-np.deg2rad(1.0), floor=floor)
+    trim_replayer(d, place_trim=True, load_of=lambda q5: np.zeros(5)).run(plan)
+    k = _first_open(d)
+    push = np.degrees(floor - (min(c[1] for c in d.sent[:k]) + np.deg2rad(1.0)))     # how far below the board the arm was told to be (it stands 1 deg above its command)
+    assert push < 0.5, f"the trim pushed {push:.2f} deg into the board"
+
+
 class _SoftPadJaw(MockDriver):
     """A real grip with soft pads (run 20261203_221930, the bishop): the jaw meets the piece at `contact`, then the pads give way under the
     squeeze down to `floor` (2.7 deg past contact there)."""
@@ -923,3 +974,49 @@ def test_a_failing_preclose_hook_never_stops_the_grasp():
     d = DroopDriver(plan.traj[0], droop=np.deg2rad(0.8))
     trim_replayer(d, grasp_trim=True, preclose_hook=hook).run(plan)
     assert np.array(d.sent)[-1, 5] < 0.05
+
+
+
+def test_stall_mode_a_piece_that_stops_the_jaw_after_the_plan_relaxes_is_holding():
+    """The rook stopped the jaw at -4.9 deg (twin pinch -4.4) while the plan's command, past -9 deg, was already relaxing back to the hold:
+    no stall window saw it, but the jaw ended far short of the deepest command: holding."""
+    d = _LaggingJaw(_bishop_close_plan().traj[0], piece_jaw=np.radians(-4.9), stall_at=np.radians(30.0), stall_ticks=0)
+    d.lag = 0.15                                        # a slow jaw: it reaches the rook only as the command comes back
+    checks = _stall_replayer(d).run(_bishop_close_plan())
+    assert checks[0][1] is True
+
+
+
+def test_stall_mode_check_survives_the_plans_relax_to_the_hold():
+    """The real plans close past the pinch (-9.4 deg) and relax back to the hold (-4.6) before the checkpoint; that relax must not reset the
+    check's reference: the rook stopped the jaw at -5.0 and was called a miss (2026-12-03, twice)."""
+    plan, k = _hover_then_grasp_plan()
+    traj = plan.traj.copy()
+    m = len(traj) - k
+    traj[:k, 5] = np.radians(12.0)
+    traj[k:, 5] = np.r_[np.linspace(np.radians(12.0), np.radians(-9.4), m - 15), np.linspace(np.radians(-9.4), np.radians(-4.6), 15)]
+    plan = plan_of(traj, ck=[(len(traj) - 1, np.radians(-4.6), "grasp rook")])
+    plan.kinds = ["approach"] * len(traj)
+    d = _LaggingJaw(traj[0], piece_jaw=np.radians(-5.0), stall_at=np.radians(30.0), stall_ticks=0)
+    checks = _stall_replayer(d).run(plan)
+    assert checks[0][1] is True
+    d2 = _LaggingJaw(traj[0], piece_jaw=None, stall_at=np.radians(30.0), stall_ticks=0)
+    with pytest.raises(SafetyAbort, match="closed on nothing"):
+        _stall_replayer(d2).run(plan)
+
+
+def test_ticks_after_a_grasp_check_keep_their_pace():
+    """2026-12-05 (run 161544): the grasp check sleeps 0.4 s; the stream must not then burst through the lost time (the lift went out
+    at 2-4x the planned speed and stalled the long arm)."""
+    traj = ramp(n=80)
+    traj[:40, 5] = np.linspace(0.8, 0.1, 40)
+    traj[40:, 5] = 0.1
+    t = [0.0]
+    d = MockDriver(traj[0], piece_jaw=0.4)
+    sent_at = []
+    send = d.send_q
+    d.send_q = lambda q: (sent_at.append(t[0]), send(q))[1]
+    Replayer(d, lim(), tcp, EStop(use_keyboard=False, use_signal=False), sleep=lambda s: t.__setitem__(0, t[0] + s),
+             clock=lambda: t[0], log=lambda *a: None).run(plan_of(traj, [(39, 0.1, "grasp P")]))
+    gaps = np.diff(sent_at[41:])
+    assert len(gaps) > 30 and gaps.min() >= 0.9 * DT
