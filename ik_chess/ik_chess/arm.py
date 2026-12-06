@@ -5,7 +5,9 @@ axis = local -X (fixed pad at x ~ -8 mm, moving pad swings to +X). IK solves 5 j
 approach tilt and jaw yaw (damped least squares, several seeds, nearest-to-current solution)."""
 from __future__ import annotations
 
+import hashlib
 import os
+from collections import OrderedDict
 
 import mujoco
 import numpy as np
@@ -33,6 +35,7 @@ class Kin:
         self.rail = rb.get("rail")
         self.pan0 = np.array(self.pan_xy, float)
         self.rail_x = 0.0
+        self._solve_cache = OrderedDict()                    # exact-key memo of solve() (IK_SOLVE_CACHE=1, see _install_solve_memo); per Kin, so the model identity is implicit
 
     def set_rail(self, x):
         """The carriage is at x metres along the rail: the pan axis (and the closed-form IK chain) follow."""
@@ -65,6 +68,19 @@ class Kin:
         rad = rad / max(np.linalg.norm(rad), 1e-6)
         return float(np.degrees(np.arctan2(a[0] * rad[0] + a[1] * rad[1], -a[2]))), float(np.arctan2(j[1], j[0]))
 
+    def _solve_key(self, p, yaw_j, tilt_deg, q0, iters, tol):
+        """Digest of EVERY input solve() reads, as exact float64 bytes: its arguments, the joint limits it clips to, the pan axis and rail position, the private MjData's qpos (rail carriage, base)
+        with the 5 solved joints blanked, and the model arrays the kinematics reads (so a model edit, e.g. calibration joint offsets, sag, a re-laid base, misses)."""
+        m = self.m
+        qp = self.d.qpos.copy()
+        qp[self.qa[:5]] = 0.0
+        h = hashlib.blake2b(digest_size=32)
+        for a in (np.asarray(p, float), np.array([yaw_j, tilt_deg, tol, self.rail_x], float), np.asarray(q0, float), LO, HI, np.asarray(self.pan_xy, float), qp,
+                  m.body_pos, m.body_quat, m.jnt_pos, m.jnt_axis, m.site_pos, m.site_quat):
+            h.update(np.ascontiguousarray(a, dtype=np.float64).tobytes())
+        h.update(repr((int(iters), self.gbody, self.site)).encode())
+        return h.digest()
+
     def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
         """Fast damped-LS IK from a seed (continuation use). Residual: TCP position, approach-axis elevation
         (tilt from vertical, the azimuth is fixed by the pan joint) and jaw-axis heading.
@@ -76,6 +92,7 @@ class Kin:
         rad = rad / max(np.linalg.norm(rad), 1e-6)
 
         def res(qq):
+            self._last_qq = qq
             self.n_res += 1                      # #307: the unit of IK cost; the planner's search budgets count it (never the wall clock)
             pp, a, j = self.tilt_yaw(qq)
             h = np.arctan2(j[1], j[0]) - yaw_j
@@ -671,3 +688,45 @@ elif _os_ik.environ.get("IK_SOLVER", "") == "numba":       # #367: the same damp
 if __import__("os").environ.get("IK_SPLINE_STATS"):
     import atexit as _ax
     _ax.register(lambda: print(f"SPLINE_STATS run_mj {Servo.stats['runs']} calls, {Servo.stats['pchip']} on the PCHIP fallback ({100.0 * Servo.stats['pchip'] / max(1, Servo.stats['runs']):.1f} %)", flush=True))
+
+
+# Exact-key memo of Kin.solve (lossless IK speedup, OPT-IN: IK_SOLVE_CACHE=1). 76 % of the solve() calls of a real ply are exact repeats. Wraps WHATEVER Kin.solve is by now: the damped-LS
+# python solver or the numba one (IK_SOLVER=numba); not the closed form (its side effects are not replayed). A hit adds the stored n_res (the planner's evaluation budgets count the same work),
+# replays what the cold call leaves in the private MjData (python solver: the 5 joints at the last evaluated pose, kinematics run; numba: nothing but kin_constants()' own refresh) and returns copies.
+SOLVE_CACHE_MAX = 4096
+
+
+def _install_solve_memo(Kin):
+    solver = _os_ik.environ.get("IK_SOLVER", "")
+    if _os_ik.environ.get("IK_SOLVE_CACHE", "0") != "1" or solver not in ("", "fd", "numba"):
+        return
+    inner = Kin.solve
+    numba = solver == "numba"
+
+    def solve(self, p, yaw_j, tilt_deg, q0, iters=40, tol=3e-4):
+        key = self._solve_key(p, yaw_j, tilt_deg, q0, iters, tol)
+        hit = self._solve_cache.get(key)
+        if hit is not None:
+            self._solve_cache.move_to_end(key)
+            q, pe, te, he, dres, last_qq = hit
+            self.n_res += dres
+            if numba:
+                from . import ik_numba as _nb
+                _nb.kin_constants(self)                     # exactly what the cold call does to the MjData (a refresh only when the carriage moved)
+            else:
+                for a, v in zip(self.qa[:5], last_qq):
+                    self.d.qpos[a] = v
+                mujoco.mj_kinematics(self.m, self.d)
+            return q.copy(), pe, te, he
+        n0 = self.n_res
+        self._last_qq = None
+        q, pe, te, he = inner(self, p, yaw_j, tilt_deg, q0, iters, tol)
+        self._solve_cache[key] = (np.array(q, float), pe, te, he, self.n_res - n0, None if numba else np.array(self._last_qq, float))
+        if len(self._solve_cache) > SOLVE_CACHE_MAX:
+            self._solve_cache.popitem(last=False)
+        return q, pe, te, he
+
+    Kin.solve = solve
+
+
+_install_solve_memo(Kin)
