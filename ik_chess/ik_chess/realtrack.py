@@ -33,10 +33,13 @@ def load_run(path):
     return dict(t=grid, cmd=interp(cmd), meas=interp(meas), phase=ph[idx])
 
 
-def replay_in_sim(cmd, arm="long", square=0.057, start=None):
+def replay_in_sim(cmd, arm="long", square=0.057, start=None, contacts=True):
     """Feed cmd (N, 6 rad, one row per 20 ms tick) through the sim's Servo (the CURRENT defaults of the environment: IK_SERVO etc.) -> (N, 6) simulated joints and the Servo (for FK)."""
     from .restpose import make_world
     w = make_world(arm=arm, square=square, border=0.025, two_robots=False)
+    if not contacts:          # a replay of a REAL run in the sim's scene: the real arm's moves hit the sim's board / pieces / table where the real ones did not (different layout), which is not servo error
+        import mujoco
+        w.m.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_CONTACT)
     s = w.srv
     s.set_pose(np.asarray(cmd[0] if start is None else start, float))
     out = np.empty_like(cmd)

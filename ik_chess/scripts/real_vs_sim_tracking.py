@@ -13,7 +13,7 @@ from ik_chess import realtrack as R  # noqa: E402
 out = {}
 for d in sys.argv[1:]:
     run = R.load_run(d)
-    q, srv = R.replay_in_sim(run["cmd"], start=run["meas"][0])
+    q, srv = R.replay_in_sim(run["cmd"], arm=__import__("os").environ.get("REPLAY_ARM", "long"), start=run["meas"][0], contacts=__import__("os").environ.get("REPLAY_CONTACTS", "1") == "1")
     c = R.compare(run, q, srv)
     name = Path(d).name
     print(f"== {name}  {len(run['t'])} ticks, {run['t'][-1] - run['t'][0]:.0f} s")
