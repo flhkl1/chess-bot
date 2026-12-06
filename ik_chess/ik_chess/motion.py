@@ -22,7 +22,10 @@ from .pieces import radius_at
 from .world import SimWorld, quat_to_mat
 
 LEANS = (0.0, 15.0, -15.0, 30.0)   # extra approach tilt at the TOP of a descent column (deg), tapering to the grasp tilt
-PREF_CLEAR = 0.005        # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
+ROLL_SELECT = os.environ.get("IK_ROLL_SELECT", "0") == "1"                  # #422 (experiment, default OFF): rank jaw headings by the roll they need inside the joint window, pulled toward the home roll
+ROLL_MARGIN = float(np.deg2rad(float(os.environ.get("IK_ROLL_MARGIN_DEG", "10"))))      # rad: kept from the roll stops by the ranking
+ROLL_HOME_W = float(os.environ.get("IK_ROLL_HOME_W", "0.5"))                 # weight of |roll - home roll| against |roll - current roll|
+PREF_CLEAR = 0.005       # m: preferred arm-to-piece clearance on every path (the user: the arm must not touch other pieces); tighter only when nothing else exists, and logged
 MIN_CLEAR = 0.0006          # m, required clearance (arm/held piece vs everything else) along planned paths
 GOOD_CLEAR = 0.005        # m: stop the heading search at the first candidate with this much clearance
 GRASP_BUMPS = (0.0, 0.003, 0.006, 0.009)   # m before the tall-piece scale: grasp a little higher each time the gripper body (wrist housing, knight head and neck) blocks every heading; the first step that plans wins. #342: on the level rail carriage lean B-wood board 2 Nh5 has no grasp at 0 / 5.3 / 10.7 mm (best head clearance 0.49 mm against the 0.5 mm floor) but a roomy one at 16 mm (head 1.0 to 1.2 mm, path 4.3 mm)
@@ -606,6 +609,16 @@ class Motion:
         if xy is not None:
             y0 = h_now + q[0] + self.pan_for(xy)      # FK: heading = roll - pan_joint + const, and pan_for(xy) = -pan_joint(xy) (measured by IK, both arms, both robots); the roll is kept (#422)
         yaws = np.asarray(yaws, float)
+        if ROLL_SELECT and xy is not None:
+            # #422: rank by the ROLL each heading needs, unwrapped into the joint window (stop margin kept), with a pull toward the home roll: the modular heading distance below picks a roll beyond a
+            # stop (then the solver swings 270+ deg the other way) and has no memory, so the roll drifts one way over a move (-69 -> +5 -> +119 -> +162 deg on a1a4).
+            const = h_now + q[0] - q[4]                     # FK (long arm, vertical approach, exact): heading = roll - pan + const
+            roll_c = yaws + self.pan_for(xy) - const
+            lo, hi = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
+            r = (roll_c - lo) % (2 * np.pi) + lo
+            cost = np.abs(r - q[4]) + ROLL_HOME_W * np.abs(r - HOME_Q[4])
+            cost = np.where(r <= hi, cost, 1e3 + cost)              # a heading with no roll inside the window goes last (kept: it may be the only one with clearance)
+            return yaws[np.argsort(cost, kind="stable")]
         d = np.abs((yaws - y0 + np.pi) % (2 * np.pi) - np.pi)
         return yaws[np.argsort(d)]
 
@@ -731,6 +744,13 @@ class Motion:
                 self.wide_search, self.yaw_offset, self.open_extra, self.cl.housing_veto, self.gh_bias, self.lean_search, self.slide_in = saved
         return ctx()
 
+    def _roll_ok(self, plan):
+        """True when every joint vector of a grasp / put-down plan keeps the wrist roll ROLL_MARGIN away from both stops (a plan that is None counts as ok)."""
+        if not plan or not plan.get("qs"):
+            return True
+        r = np.array([q[4] for q in plan["qs"]])
+        return bool(r.min() >= LO[4] + ROLL_MARGIN and r.max() <= HI[4] - ROLL_MARGIN)
+
     def _work(self):
         """Planner work done so far: IK residual evaluations + 20 x clearance evaluations (deterministic counters, never the clock)."""
         return self.kin.n_res + 20 * self.cl.n_calls
@@ -783,7 +803,7 @@ class Motion:
                     p = fn()
                     nb = self._plan_nb(kind, name, p)
                 tried.append(dict(name=lab, evals=self._work() - e0, nb_mm=None if p is None else round(nb * 1000, 2), tilt=None if p is None else p["tilt"], yaw=None if p is None else round(float(np.degrees(p["yaw"])))))
-                if nb > best_nb:
+                if nb > best_nb and (not ROLL_SELECT or self._roll_ok(p) or not self._roll_ok(best)):          # #422: a variant that puts the roll within the margin of a stop only wins when the plan it replaces does too
                     best, best_nb, best_lab = p, nb, lab
                 if best_nb >= PREF_CLEAR:
                     break
@@ -1421,9 +1441,19 @@ class Motion:
             ta = [tilt_now + (tilt - tilt_now) * f for f in fr]
             dyaw = (yaw_j - yaw_now + np.pi) % (2 * np.pi) - np.pi
             qs = None
-            for dd in (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw):    # short way, then the long way
-                ya = [yaw_now + dd * f for f in fr]
-                qs = self.ik_path(list(arc), ya, ta, q_now, adapt=True)
+            dds = (dyaw, dyaw - np.sign(dyaw) * 2 * np.pi if abs(dyaw) > 1e-6 else dyaw)          # short way, then the long way
+            gs = fr
+            if ROLL_SELECT:        # #422: pace the heading by the PAN progress along the arc (heading = roll - pan: pacing the heading change by the pan progress keeps the roll linear, so it cannot dip to a stop while the pan swings), and take first the way whose end roll stays in the window
+                pan_i = np.array([self.pan_for(arc[i][:2]) for i in range(nx)])
+                if abs(pan_i[-1] - pan_i[0]) > 0.05:
+                    gs = (pan_i - pan_i[0]) / (pan_i[-1] - pan_i[0])
+                lo_, hi_ = LO[4] + ROLL_MARGIN, HI[4] - ROLL_MARGIN
+                dds = tuple(sorted(dds, key=lambda d_: (not (lo_ <= q_now[4] + d_ + (pan_i[-1] - pan_i[0]) <= hi_), abs(d_))))
+            yas = [([yaw_now + dd * g for g in gs], ta) for dd in dds]
+            if gs is not fr:                                                                   # the unpaced heading ramps stay as the last resort
+                yas += [([yaw_now + dd * f for f in fr], ta) for dd in dds]
+            for ya, ta_ in yas:
+                qs = self.ik_path(list(arc), ya, ta_, q_now, adapt=True)
                 if qs is not None:
                     break
             if qs is None:
@@ -2678,25 +2708,30 @@ def _press(self, xy, who):
     z_lo = zt - L.button_travel + 0.0063 - 0.007
     z_hi = zt + 0.045
     best = None
-    for tilt in self.tilts:
-        for yaw in self.yaw_order(YAWS[::3] + self.yaw_offset, xy):          # closed gripper: any heading works, take the nearest
-            qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
-            if qs is None:
-                continue
-            upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
-            cl = self.check(self.with_g(upper, closed)) if upper else 1.0
-            # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
-            # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
-            cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
-            # #467: the column down to where the press STOPS (80 % of the button travel; there the fingertip is protrude - 0.8 travel = 5.2 mm above the clock top) against the clock BODY as well: a heading whose
-            # jaw body hooks the clock was never rejected (long arm, e7e5, heading 150 under #458's yaw_order: the jaw 2-12 mm inside the clock until the tracking guard aborted). Exempt by geom: only the
-            # clock_body geom is added (the button geoms stay out; the fingertip never reaches the clock body at the stop). The column points are 8 mm apart, so the stop pose is solved exactly (a second column
-            # that ends at the stop height) instead of cutting the first column at its last point above it.
-            z_stop = zt - 0.8 * L.button_travel + 0.0063 - 0.0005
-            qs_stop = self.column(np.asarray(xy), z_hi, z_stop, yaw, tilt, self.q_now()[:5]) if cl_low >= self.min_clear else None
-            cl_clock = self.check_pieces(self.with_g(qs_stop, closed), clock=True) if qs_stop is not None else 0.0
-            if cl >= self.min_clear and cl_low >= self.min_clear and cl_clock >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
-                best = (yaw, tilt, qs)
+    for strict in ((True, False) if ROLL_SELECT else (False,)):        # #422: first only presses whose roll keeps the margin from the stops, then any
+        for tilt in self.tilts:
+            for yaw in self.yaw_order(YAWS[::3] + self.yaw_offset, xy):          # closed gripper: any heading works, take the nearest
+                qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
+                if qs is None:
+                    continue
+                if strict and not (LO[4] + ROLL_MARGIN <= qs[0][4] <= HI[4] - ROLL_MARGIN):
+                    continue
+                upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
+                cl = self.check(self.with_g(upper, closed)) if upper else 1.0
+                # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
+                # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
+                cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
+                # #467: the column down to where the press STOPS (80 % of the button travel; there the fingertip is protrude - 0.8 travel = 5.2 mm above the clock top) against the clock BODY as well: a heading whose
+                # jaw body hooks the clock was never rejected (long arm, e7e5, heading 150 under #458's yaw_order: the jaw 2-12 mm inside the clock until the tracking guard aborted). Exempt by geom: only the
+                # clock_body geom is added (the button geoms stay out; the fingertip never reaches the clock body at the stop). The column points are 8 mm apart, so the stop pose is solved exactly (a second column
+                # that ends at the stop height) instead of cutting the first column at its last point above it.
+                z_stop = zt - 0.8 * L.button_travel + 0.0063 - 0.0005
+                qs_stop = self.column(np.asarray(xy), z_hi, z_stop, yaw, tilt, self.q_now()[:5]) if cl_low >= self.min_clear else None
+                cl_clock = self.check_pieces(self.with_g(qs_stop, closed), clock=True) if qs_stop is not None else 0.0
+                if cl >= self.min_clear and cl_low >= self.min_clear and cl_clock >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
+                    best = (yaw, tilt, qs)
+                    break
+            if best:
                 break
         if best:
             break
