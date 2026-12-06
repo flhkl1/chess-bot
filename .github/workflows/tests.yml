@@ -73,27 +73,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            ik_chess
-            src
-            tests
-            calib
-            ci
+            /.github/
+            /ik_chess/
+            /src/
+            /tests/
+            /calib/
+            /ci/
+            /tools/
             /conftest.py
-            pyproject.toml
-            tools
-            hardware/so101_extended_print
-            hardware/simul_rail
+            /pyproject.toml
+            /hardware/so101_extended_print/
+            /hardware/simul_rail/
+            /dataset/tools/
+            /docs/act_teleop/
+            /results/pieces/reader2/
+            /results/structural/
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: ci/requirements-ci.txt
+      - uses: ./.github/actions/setup-ci
       - name: Runner size
         run: nproc; free -g; python --version
-      - name: System libraries for software OpenGL (OSMesa)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
-      - run: pip install -r ci/requirements-ci.txt
       - name: Fast tier
         run: |
           start=$(date +%s)

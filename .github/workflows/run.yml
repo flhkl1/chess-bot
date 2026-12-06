@@ -18,8 +18,11 @@ on:
         description: 'shell line run from the repo root, e.g. python -m pytest tests/test_x.py -q  (may use $OUT_DIR, $SHARD, $NSHARDS)'
         required: true
       shards:
-        description: number of parallel jobs per command line (each gets SHARD / NSHARDS)
+        description: number of jobs per command line (each gets SHARD / NSHARDS)
         default: "1"
+      max_parallel:
+        description: jobs running at once (default 12, max 16; the rest queue) so one batch never takes all 20 concurrent slots and PR checks always get room
+        default: "12"
       timeout:
         description: per-job timeout in minutes (max 360)
         default: "120"
@@ -45,6 +48,7 @@ jobs:
         env:
           N: ${{ inputs.shards || '2' }}
           T: ${{ inputs.timeout || '10' }}
+          MP: ${{ inputs.max_parallel || '12' }}
           CMDS: ${{ inputs.command || 'python -c "import mujoco,os;print(mujoco.__version__);open(os.environ[\"OUT_DIR\"]+\"/x.json\",\"w\").write(\"{}\")"; echo shard $SHARD of $NSHARDS' }}
         run: |
           python3 - <<'EOF2'
@@ -53,8 +57,9 @@ jobs:
           assert n.isdigit() and 1 <= int(n) <= 20, "shards must be 1..20"
           cmds = [l for l in os.environ["CMDS"].splitlines() if l.strip() and not l.lstrip().startswith("#")]
           jobs = [{"job": i, "shard": s, "cmd": c} for i, c in enumerate(cmds) for s in range(int(n))]
-          assert 1 <= len(jobs) <= 20, f"{len(jobs)} jobs (hard cap 20 per dispatch: split the batch)"
+          assert 1 <= len(jobs) <= 256, f"{len(jobs)} jobs (GitHub's matrix limit is 256: split the batch)"
           assert 1 <= int(os.environ["T"]) <= 360, "timeout must be 1..360 minutes"
+          assert 1 <= int(os.environ["MP"]) <= 16, "max_parallel must be 1..16"
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("jobs=" + json.dumps(jobs) + "\n")
           EOF2
@@ -65,6 +70,7 @@ jobs:
     timeout-minutes: ${{ fromJSON(inputs.timeout || '10') }}
     strategy:
       fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '12') }}
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     env:
@@ -79,6 +85,7 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           sparse-checkout: |
+            /.github/
             /ik_chess/
             /src/
             /tests/
@@ -91,6 +98,8 @@ jobs:
             /hardware/simul_rail/
             /dataset/tools/
             /docs/act_teleop/
+            /results/pieces/reader2/
+            /results/structural/
           sparse-checkout-cone-mode: false
       - name: Extra sparse paths
         if: inputs.extra_paths != ''
@@ -99,21 +108,11 @@ jobs:
         run: |
           for p in $EXTRA; do printf '/%s/\n' "${p#/}" >> .git/info/sparse-checkout; done
           git sparse-checkout reapply
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/setup-ci
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: ci/requirements-ci.txt
+          pip: ${{ inputs.pip }}
       - name: Runner size
         run: nproc; free -g; python --version; git rev-parse HEAD
-      - name: System libraries for software OpenGL (OSMesa)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libosmesa6-dev libgl1 libglu1-mesa libegl1 ffmpeg
-      - run: pip install -r ci/requirements-ci.txt
-      - name: Extra pip packages
-        if: inputs.pip != ''
-        env:
-          PKGS: ${{ inputs.pip }}
-        run: pip install $PKGS
       - name: Command
         env:
           CMD: ${{ matrix.job.cmd }}
