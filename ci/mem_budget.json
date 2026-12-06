@@ -619,6 +619,10 @@
   "mem": "500M",
   "est": "2m"
  },
+ "tests/test_viewer3d_export.py": {
+  "mem": "420M",
+  "est": "3m"
+ },
  "tests/test_wrist_cam.py": {
   "mem": "921M",
   "est": "2m"
