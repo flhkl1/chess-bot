@@ -1622,7 +1622,15 @@ class Skills(Motion):
             return None
         r = self.rb["rail"]
         dx = self.station_dx if self.station_dx is not None else float(getattr(self.w.L, "station_dx", 0.0))
-        return float(np.clip(x + dx, r["lo"], r["hi"]))
+        lo, hi = r["lo"], r["hi"]
+        if lo <= x + dx <= hi:
+            return float(x + dx)
+        if lo <= x - dx <= hi:                          # the station is beyond the end stops: park on the board's other side (mirror), never clip silently (board 1 on the 4x8 table, rail_stops.py)
+            self.station_mirrored = True
+            return float(x - dx)
+        return float(np.clip(x + dx, lo, hi))
+
+    station_mirrored = False        # True once rail_station() had to mirror this board's station into the travel
 
     def station_note(self, xy):
         """Why a square may be out of reach from the fixed station: where it is relative to the arm at the station (distance and bearing from the arm's forward axis) against the pan range."""
