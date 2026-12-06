@@ -1,0 +1,156 @@
+name: ci-run
+# TEST / BUILD runner on GitHub instead of this machine's dibs queue. ALLOWED: test suites, PR verification (a flag on/off as pytest runs), building artifacts and fixtures.
+# NOT ALLOWED (user, 2026-12-05): design or research sweeps, rendering, training, data generation. Enforced loosely: every command line must be a pytest run or a ci/ tool (see the check in `plan`).
+#   gh workflow run ci-run.yml --ref <any-branch> -f ref=<branch|sha> -f command='python ik_chess/scripts/x.py --out "$OUT_DIR"' [-f shards=4] [-f timeout=120]
+#   gh run watch <id>;  gh run download <id> -D ./gh_out      (artifacts: out-shard<i>, each holds that shard's $OUT_DIR plus run.log)
+# `command` may hold SEVERAL lines: each non-empty line not starting with # is its own parallel job (e.g. one pytest -k per matrix cell); `shards` then multiplies every line.
+# Each job's command runs from the repo root (sparse checkout, see ci/README.md) with env: OUT_DIR=out (write logs/json/npz there), SHARD=<0..shards-1>, NSHARDS=<shards>,
+# MUJOCO_GL=osmesa, PYTHONHASHSEED=0, PYTHONPATH empty. No GPU. The shell is bash. The command's exit code is the job's result.
+# Bit-identical comparisons only between runs on the SAME platform (GitHub vs GitHub), never GitHub vs local.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: branch, tag or SHA to check out (pin a SHA for gate-grade runs)
+        required: true
+      command:
+        description: 'shell line run from the repo root, e.g. python -m pytest tests/test_x.py -q  (may use $OUT_DIR, $SHARD, $NSHARDS)'
+        required: true
+      shards:
+        description: number of jobs per command line (each gets SHARD / NSHARDS)
+        default: "1"
+      max_parallel:
+        description: jobs running at once (default 12 (user decision 2026-12-05), max 16; the rest queue) so one batch never takes all 20 concurrent slots and PR checks always get room
+        default: "12"
+      timeout:
+        description: per-job timeout in minutes (max 360)
+        default: "120"
+      env:
+        description: 'extra environment, one KEY=VALUE per line (e.g. IK_REAL_SERVO=0). NO secrets: runs are public in this repo'
+        default: ""
+      pip:
+        description: extra pip packages for this run, space separated (e.g. "torch ultralytics"); ik_chess/real sim mode and test_play_sim need none
+        default: ""
+      extra_paths:
+        description: extra sparse-checkout dirs, space separated (e.g. "results/pieces/reader2 docs")
+        default: ""
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+    steps:
+      - id: p
+        env:
+          N: ${{ inputs.shards || '1' }}
+          T: ${{ inputs.timeout || '10' }}
+          MP: ${{ inputs.max_parallel || '12' }}
+          CMDS: ${{ inputs.command }}
+        run: |
+          python3 - <<'EOF2'
+          import json, os
+          n = os.environ["N"]
+          assert n.isdigit() and 1 <= int(n) <= 20, "shards must be 1..20"
+          cmds = [l for l in os.environ["CMDS"].splitlines() if l.strip() and not l.lstrip().startswith("#")]
+          import re
+          ok = re.compile(r"^\s*(?:[A-Z_][A-Z0-9_]*=\S*\s+)*(?:cd [\w./-]+ && )?(?:python3? -m pytest|pytest|python3? ci/|python3? tools/ci/)\b")
+          bad = [c for c in cmds if not ok.match(c)]
+          assert not bad, "ci-run.yml runs tests and builds only (pytest selections or ci/ tools); rejected: " + "; ".join(bad)
+          jobs = [{"job": i, "shard": s, "cmd": c} for i, c in enumerate(cmds) for s in range(int(n))]
+          assert 1 <= len(jobs) <= 256, f"{len(jobs)} jobs (GitHub's matrix limit is 256: split the batch)"
+          assert 1 <= int(os.environ["T"]) <= 360, "timeout must be 1..360 minutes"
+          assert 1 <= int(os.environ["MP"]) <= 16, "max_parallel must be 1..16"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("jobs=" + json.dumps(jobs) + "\n")
+          EOF2
+  run:
+    needs: plan
+    name: run ${{ matrix.job.job }} shard ${{ matrix.job.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(inputs.timeout || '10') }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel || '12') }}
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    env:
+      MUJOCO_GL: osmesa
+      PYOPENGL_PLATFORM: osmesa
+      PYTHONHASHSEED: "0"
+      OUT_DIR: out
+      SHARD: ${{ matrix.job.shard }}
+      NSHARDS: ${{ inputs.shards || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          sparse-checkout: |
+            /.github/
+            /ik_chess/
+            /src/
+            /tests/
+            /calib/
+            /ci/
+            /tools/
+            /conftest.py
+            /pyproject.toml
+            /hardware/so101_extended_print/
+            /hardware/simul_rail/
+            /dataset/tools/
+            /docs/act_teleop/
+            /results/pieces/reader2/
+            /results/structural/
+          sparse-checkout-cone-mode: false
+      - name: Extra sparse paths
+        if: inputs.extra_paths != ''
+        env:
+          EXTRA: ${{ inputs.extra_paths }}
+        run: |
+          for p in $EXTRA; do printf '/%s/\n' "${p#/}" >> .git/info/sparse-checkout; done
+          git sparse-checkout reapply
+      - uses: actions/checkout@v4          # the workflow's own commit supplies the setup action, so any `ref` works even if it predates .github/actions
+        with:
+          path: _ci
+          sparse-checkout: .github
+      - uses: ./_ci/.github/actions/setup-ci
+        with:
+          pip: ${{ inputs.pip }}
+      - name: Runner size
+        run: nproc; free -g; python --version; git rev-parse HEAD
+      - name: Command
+        env:
+          CMD: ${{ matrix.job.cmd }}
+          EXTRA_ENV: ${{ inputs.env }}
+        run: |
+          mkdir -p "$OUT_DIR"
+          while IFS= read -r l; do case "$l" in ''|\#*) ;; *=*) export "$l";; esac; done <<< "$EXTRA_ENV"
+          start=$(date +%s)
+          set +e
+          PYTHONPATH= bash -c "$CMD" 2>&1 | tee "$OUT_DIR/run.log"
+          rc=${PIPESTATUS[0]}
+          echo "job ${{ matrix.job.job }} shard $SHARD/$NSHARDS: rc=$rc, wall $(( $(date +%s) - start )) s, sha $(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY" "$OUT_DIR/run.log"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-job${{ matrix.job.job }}-shard${{ matrix.job.shard }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+  summary:
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Exit code of every job
+        run: |
+          echo "| job / shard | result line |" | tee -a "$GITHUB_STEP_SUMMARY"; echo "|---|---|" | tee -a "$GITHUB_STEP_SUMMARY"
+          for d in art/out-*; do echo "| $(basename "$d") | $(grep -h ' rc=' "$d/run.log" | tail -1 || echo no-result-line) |" | tee -a "$GITHUB_STEP_SUMMARY"; done
+          echo "needs.run.result = ${{ needs.run.result }}"
