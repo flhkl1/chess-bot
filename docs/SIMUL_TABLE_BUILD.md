@@ -135,3 +135,67 @@ Skin 18.3 mm plywood top with a 50 mm gap, deck 2x4s 84 mm apart under it, 3/4 i
 | Risk | station clamped, slides | bolts to the end joist (check the lap) | same, bigger moment | most material, the 10 ft table must pass the racking test |
 
 **Not done / unknown:** the 300 mm figure assumes the outrigger bolts hold (estimate; a bench test with 400 N on a prototype end is the check, add to #400); the arm-mount offset (+48 mm?) is not measured; board-4 reach numbers are not on #345; prices of 10 ft studs, carriage bolts and a second OSB sheet's cut (the shopper's browser is needed: Home Depot blocks plain fetches here); the 10 ft sway and sag were scaled, not re-run through `table_model.py`.
+
+## 7. DECIDED: the 10 ft table, one store trip (user, 12-05 "yes 10ft table"; no shoulder change)
+
+Replaces the 8 ft build of sections 1 to 5 where they differ; everything else (rail D, trucks, saddles, platform) is unchanged. Prices: only listings read on homedepot.com for store #627 on 12-05 (`shopper/final_list.md`); anything not read says **CHECK IN STORE**. All numbers about stiffness are ESTIMATES from `table_model.py` scaled by hand; the racking test below is the check.
+
+### 7.1 The design (3048 x 1219 mm top, frame 116-1/4 x 47-3/4 in)
+- **Top:** the 4x8 OSB sheet (7/16) in the middle plus two 12 x 48 in strips, one at each end, cut from a SECOND sheet. Total 120 in. Seams at 12 in from each end, each over a joist (below). Nail the sheet edges 3/8 in in, every 6 in; the strips are the 2 ft that give the extra travel.
+- **Rails (long members):** two 92-1/4 in boards, each continued by a 24 in piece butted on a joist, with a 21 in sister board nailed on the face across the joint (10-1/2 in each side), 6 nails per side: 116-1/4 in. If Emeryville stocks 10 ft #2 2x4s (CHECK IN STORE; none was read), use two of those instead and skip board 3 below; the price then changes, so do not buy them without re-adding the list.
+- **Joists:** 9 pieces 44-3/4 in on edge between the rails: 2 at the ends, then one under each seam (10-1/8 in from the frame end) and every 16 in between them (7 joists at 10-1/8, 26-1/8, 42-1/8, 58-1/8, 74-1/8, 90-1/8, 106-1/8 in). Pitch 16 in, the 7/16 OSB's span rating.
+- **Stringers** (under the tube lines y = +-41 mm): short blocks of 2x4 on edge between the joists, 8 per line: 6 of 14-1/2 in and 2 of 7-7/8 in. Every saddle screw lands on a block or joist (check the screw positions against the block ends at assembly, as in section 2).
+- **Legs:** 4 corner legs 29-1/2 in as before plus **2 middle legs** under the long rails at the centre (a 116 in rail sags about 3 mm under the table's weight without them, about 0.2 mm with them). **8 knee braces** as in the 9-board version (4 across, 4 along the rails).
+- **Rail:** two 10 ft EMT tubes, **uncut** (flush with the top at both ends, 0 to 3048 mm); 8 saddles per tube every 400 mm; end stops 30 mm in; platform-centre travel 137 to 2911 mm (+711 mm); the 5 m belt (O03) covers it (about 3.4 m needed).
+- **Racking-test target (before any rail part goes on):** push a long side with 50 N (a 5 kg weight over a pulley, or a spring scale), dial indicator on the top: **<= 0.5 mm along and across**, and **<= 1 mm sag** at mid-span under 100 N on the middle of the top. Estimate for this table: 0.1 mm along, 0.5 mm across, about 14 Hz / 6 Hz (model scaled 1/sqrt(m) for about 75 kg). If it fails: add the 4 spare knee braces (the two spare half-boards) and glue the joints (Titebond, optional list).
+
+### 7.2 Shopping list (Home Depot Emeryville #627, 3838 Hollis St; walking order by aisle)
+| Aisle/Bay | Item | Model# / Internet# / SKU | Qty | Unit | Line |
+|---|---|---|---|---|---|
+| 09 / EC1 | Gorilla 0.85 fl oz epoxy (5 min) | 42001 / 100670610 / 757442 | 1 | $5.98 | $5.98 |
+| 18 / 013 | Diablo 1-1/2 x 6 in spade bit | DSP2170 / 312953378 / 1005269769 | 1 | $7.97 | $7.97 |
+| 20 / 007 | Everbilt M5-0.8 x 40 mm pan head screw, 2 pc | 836611 / 321071559 / 1008004698 | 4 | $1.95 | $7.80 |
+| 20 / (ask) | Everbilt M5 stainless flat washer, 4 pc | 864408 | 2 | $2.97 | $5.94 |
+| 20 / 008 | Grip-Rite 10d vinyl-coated common nails, 1 lb (count NOT on the tile: this table needs about 170 nails, 3 boxes of about 60; **CHECK the count on the box** and buy a 4th if under 57) | 10CTDC1 / 100159571 / 332577 | 3 | $7.37 | $22.11 |
+| 20 / 011 | Everbilt #8 x 1-1/2 in bugle screws, 50 pk (32 needed) | 802682 / 204283332 / 157687 | 1 | $6.87 | $6.87 |
+| 20 / 017 | Everbilt 5/16-18 nylon lock nut, 15 pk | 802622 / 204325605 / 141879 | 2 | $4.57 | $9.14 |
+| 20 / 019 | Everbilt 5/16-18 x 1 in hex bolt, 50 pk (1 in stock) | 800710 / 204281546 / 504645 | 1 | $11.98 | $11.98 |
+| 22 / 001 | 2x4x92-1/4 in #2 premium fir, hand-picked straight | 00418 / 302284244 / 603503 | **14** | $3.65 | $51.10 |
+| 22 / EC1 | OSB 7/16 4x8, whole, flat | 386081 / 202106230 / 386081 | **2** | $13.63 | $27.26 |
+| 27 / 003 | ProWood 23/32 in 2 x 2 ft sanded plywood panel (the plank) | 109121 / 202093835 / 300950 | 1 | $15.98 | $15.98 |
+| 45 / 003 | Wheatland 3/4 in x 10 ft EMT, no couplings, **not cut** | 0550110000 / 202068040 / 203114 | 2 | $14.84 | $29.68 |
+| | **Subtotal / tax 10.5 % / total** | | | | **$201.81 / $21.19 / $223.00** |
+
+Dropped from the 8 ft list: the $8.47 hack saw (the tubes stay uncut). Versus the 8 ft list ($171.03 / $188.99): **+$30.78 before tax, +$34.01 with tax** (+5 boards $18.25, +1 sheet $13.63, +1 box of nails $7.37, -$8.47 saw). Not needed any more, so not bought: a tube cutter.
+Optional (own it? skip): sanding sheets 08/019 SHTR80-PGP-6T $6.98, Titebond 5063 $3.98 (09/EC1), HDX 24 in bungee JBS24JUM $3.28 (15/008), Stanley 48 in level 42-470 $14.97 (16/014), total $29.21 + tax; the level is the straightedge for the rail strips.
+**CHECK IN STORE (not read, not priced):** a handsaw, only if the store refuses to rip the 6 in plank or to cut the 12 in OSB strips; 10 ft 2x4s (swap above). Ship-to-store M3 screws as in the 8 ft list ($14.28, +tax $15.78, buy online now).
+**Truck:** 10' flatbed T250, $19.00 per 75 min (Emeryville Rental Center #627, (510) 450-8418): carries the 10 ft tubes, the two sheets and the 92-1/4 in boards; plan the 42 cuts so the 75 min are not spent at the saw (ask for the cuts before renting, or rent after).
+
+### 7.3 Store cut list (straight crosscuts from a factory end, kerf 1/8 in; **ask the associate, 42 stud cuts exceed a courtesy allowance**)
+| Board (#00418) | Cuts | Result |
+|---|---|---|
+| 1, 2 | none | the two rails, 92-1/4 in |
+| 3 | 24, 24, 21, 21 in (3 cuts) | 2 rail extensions + 2 sisters |
+| 4, 5, 6, 7 | 44-3/4 then 44-3/4 (2 cuts each = 8) | 8 joists |
+| 8 | 44-3/4, then 4 x 7-7/8 (5 cuts) | the 9th joist + 4 end stringer blocks |
+| 9, 10 | 6 x 14-1/2 in (6 cuts each = 12) | 12 interior stringer blocks |
+| 11 | 29-1/2 x 3 (3 cuts) | 3 legs |
+| 12 | 29-1/2, then 4 x 15 (5 cuts) | 1 leg + 4 knee braces |
+| 13 | 4 x 15 (4 cuts) | the 4 along-the-rail braces |
+| 14 | 29-1/2 x 2 (2 cuts) | the 2 middle legs |
+| OSB sheet 1 | none | |
+| OSB sheet 2 | 12 in, then 12 in more (2 cuts across the 48 in width) | the 2 end strips 12 x 48 in (the 72 in rest is spare; 12 in is at the usual minimum cut width: ask) |
+| Plywood 2 x 2 ft | 17-3/4 in off, then a 6 in rip | the plank 17-3/4 x 6 in (the rip is under the 12 in minimum: ask, else cut at home) |
+At home: nothing on the tubes (uncut, deburr the ends with the sanding sheet). 42 stud crosscuts plus 2 OSB and 1-2 plywood cuts.
+
+### 7.4 Online parts to order NOW (not Home Depot; links as in `shopper/final_list.md`)
+| Part | Listing | Price | Link |
+|---|---|---|---|
+| 608-2RS bearings, 30 needed | 2 x "20 Pcs 608 2RS Ball Bearings" (40), eBay, free delivery | $17.98 | https://www.ebay.com/itm/800360611429 (alt: (30) 608-2RS $19.25, https://www.ebay.com/itm/304929606084) |
+| STS3215 servo (carriage drive, ID 7) | Seeed Studio STS3215 30KG serial servo | $22.00 + shipping at checkout | https://www.seeedstudio.com/STS3215-30KG-Serial-Servo-p-6340.html (alt eBay $42.99 + $7.99: https://www.ebay.com/itm/277573408603) |
+| GT2 belt 6 mm, 5 m (+ 5 pulleys bundled) | FULARR 5M GT2, eBay, free delivery 2-4 days | $31.99 | https://www.ebay.com/itm/237169384020 |
+| 3 m 3-pin servo cable | not found as a real 3 m listing | | use the arm's spare cable |
+Online total $71.97 + servo shipping. **Whole build:** $223.00 (Home Depot, tax in) + $71.97 + $19.00 truck = **$313.97**, plus the optional items ($32.28 with tax), the M3 screws ($15.78), servo shipping and the cable.
+
+### 7.5 If the conduit bench test fails at home
+Return the two 10 ft EMT to the store (receipt, uncut: that is why they stay uncut) and switch to 3/4 in rigid or IMC conduit (OD 26.7, wall about 2.3 mm, 4 times stiffer per truck; the truck file takes `TUBE_OD`). **The IMC item number and price were not read: CHECK IN STORE.** Rigid conduit is 10 ft too and fits the flatbed.
