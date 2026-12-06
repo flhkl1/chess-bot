@@ -22,7 +22,7 @@ def quat_to_mat(q):
 
 class SimWorld:
     def __init__(self, layout: Layout = DEFAULT, seed: int = 0, offset_frac: float = 0.25, cam_w=640, cam_h=360, arm="short",
-                 style="walnut", knight_tidy=False, jaw_mu=None):
+                 style="walnut", knight_tidy=False, jaw_mu=None, jaw_contact=None):
         self.L = layout
         self.rng = np.random.default_rng(seed)
         self.offset_frac = offset_frac
@@ -31,7 +31,8 @@ class SimWorld:
         self.offset_samples_mm = None             # cb-rix3: set before setup()/scatter() to draw start offsets from measured data instead of the uniform +-frac
         self.perceived = None                     # cb-rix3: {piece: (x, y, sigma_m)} the PLANNER's view of where pieces stand (None = the planner reads the physics' true poses, as before)
         self.perceived_k = 2.0                    # clearance margin = perceived_k x sigma on every perceived piece
-        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style, jaw_mu_=jaw_mu)
+        self.m, self.meta = scene.build(layout, cam_w, cam_h, arm=arm, style=style, jaw_mu_=jaw_mu, jaw_contact_=jaw_contact)
+        self.jaw_contact = self.meta["jaw_contact"]       # this world's pad contact parameters (same rule as jaw_mu)
         self.jaw_mu = self.meta["jaw_mu"]                 # this world's pad friction (never re-read from the environment)
         self.d = mujoco.MjData(self.m)
         self.clock = Clock()

@@ -1,5 +1,10 @@
 """Known planner failures on the team's rig (#167): each is a FAILING regression test first (strict xfail: the day a fix makes it pass, pytest turns red until the xfail is removed), then the fix. No flags that pass one case:
-the fix must hold across the scorecard. Cases from scripts/nov21_validate.py RUNG0 on the stock rig (corrected calibration, fitted board tilt, pieces measured)."""
+the fix must hold across the scorecard. Cases from scripts/nov21_validate.py RUNG0 on the stock rig (corrected calibration, fitted board tilt, pieces measured).
+
+d-pawn two and e-pawn run at the rig's REAL pad friction, 0.8 (calib/ik_real.json setup.jaw_mu; user decision 2026-12-02, #364). They were mu 0.3 cases (ids '...-mu0.3-target-not-occupied') that reproduced the Nov 21 failure on the bare printed
+pads: the pawn lost in the jaws, 'verify_target: target d5 / e5 not occupied afterwards'. That bare-pad slip is HISTORY, no longer the rig: the pads are rubber bands since 2026-11-21 16:00. Bare-pad (mu 0.3) slip and ejection stay covered
+where they are measured, in the dedicated grip tests: real/tests/test_pad_friction.py (the 28 mm measured pawn at the collar: mu 0.3 slips out, 0.5 and 0.8 hold) and tests/test_jaw_friction.py (the friction MuJoCo applies on the pad contacts). A pass here means
+the twin's plan ends with the pawn on its target square (plan.ok includes the twin's own verify_target: occupied afterwards), within the planner's own limits."""
 import os
 os.environ.setdefault("MUJOCO_GL", "osmesa")
 import json
@@ -39,8 +44,8 @@ def _session(mu, dy_mm=0.0):
 
 CASES = [
     pytest.param("promotion", 0.8, id="promotion-mu0.8-IK-infeasible", marks=pytest.mark.xfail(strict=True, reason="out of reach at the current placement; fixed by moving the board 35 mm (#142): plan_place IK infeasible for every yaw/tilt")),
-    pytest.param("d-pawn two", 0.3, id="d-pawn-two-mu0.3-target-not-occupied"),
-    pytest.param("e-pawn", 0.3, id="e-pawn-mu0.3-target-not-occupied"),
+    pytest.param("d-pawn two", 0.8, id="d-pawn-two-mu0.8"),           # user decision 2026-12-02 (#364): these two run at the rig's real friction, calib/ik_real.json setup.jaw_mu 0.8 (were mu 0.3, the bare printed pad)
+    pytest.param("e-pawn", 0.8, id="e-pawn-mu0.8"),
     pytest.param("bishop f8", 0.3, id="bishop-f8-mu0.3-smoothed-path"),
     pytest.param("pawn across the hinge", 0.8, id="pawn-across-the-hinge-mu0.8"),
     pytest.param("capture to tray", 0.8, id="capture-to-tray-mu0.8"),
@@ -59,7 +64,7 @@ def test_rung0_move_plans_on_the_team_rig(case, mu):
 
 RANK8 = "at the moved placement (35 mm toward the arm) rank 8 sits next to the arm's base: 'no clear transport path' / 'blocked at the square centre' (known-failures run 3797; the moved placement is NOT recommended until the scorecard settles both placements; #167)"
 MOVED = [pytest.param(c, 0.8, id=f"{c.replace(' ', '-')}-mu0.8",
-                      marks=([pytest.mark.xfail(strict=True, reason=RANK8)] if c in ("O-O",) else []))     # promotion and queen d8 XPASSed (strict) on main, dibs 5111: now real tests; king e8 and O-O-O XPASSed (strict) on main a62b7d21 (dibs 8117), same here (#390, #167); O-O stays marked (the contact agent removes it in #368)
+                      marks=[])     # promotion and queen d8 XPASSed (strict) on main, dibs 5111: now real tests; king e8 and O-O-O XPASSed (strict) on main a62b7d21 (dibs 8117), same here (#390, #167); O-O XPASSes (strict) with the stiff pads at friction 0.8 (#364, dibs 8512 on 7ff75e53; it was the one case still marked on main): now a real test too
          for c in RUNG0]
 
 

@@ -26,12 +26,12 @@ except ImportError:                       # PR #217 not merged yet: its provisio
     MAX_SLIP_MM, MAX_GRASP_ROT_DEG, LIMITS_FROM = 8.0, 5.0, "provisional copy (band_table.py is on PR #217)"
 
 
-def hop_with_held_knight(a, v, noslip=None):
+def hop_with_held_knight(a, v, noslip=None, jaw_mu=None):
     import os
     if noslip is not None:
         os.environ["IK_NOSLIP"] = str(noslip)           # read when the scene is built (scene.py): MuJoCo's soft-contact creep is an artifact that noslip removes (#260)
     L = b_layout(True)
-    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0)
+    w = SimWorld(L, seed=7, arm="ext:140,150", offset_frac=0.0, jaw_mu=jaw_mu)
     b = chess.Board()
     w.setup(b)
     w.reset_arms()
@@ -105,6 +105,12 @@ def test_servo_acceleration_is_well_under_what_the_grip_tolerates():
 
 
 def test_the_check_has_teeth_a_violent_hop_slips_more_than_the_servo_hop():
-    calm, _ = hop_with_held_knight(0.4, 0.07, noslip=5)
-    harsh, _ = hop_with_held_knight(6.0, 0.5, noslip=5)
+    """A check that never fails proves nothing: with a WEAK grip the violent hop must slip more than the servo hop, and by more than the carry limit the real check enforces.
+    With the stiff pads of #364 at the rubber-band friction 0.8 even a 25 m/s2 hop does not move the knight in the jaws (slip 0.657 mm at every hop strength from 0.4 to 25 m/s2, dibs 9812), so the old hops (0.4 and 6 m/s2 at the
+    default friction) can no longer tell a violent hop from a calm one. The grip is therefore weakened on purpose (pad friction 0.1): measured with the stiff pads (dibs 10061) the calm hop (0.4 m/s2, 0.07 m/s) slips 2.68 mm and keeps
+    the knight (inside MAX_SLIP_MM), a 6 m/s2 hop still 2.67 mm, and the violent hop (25 m/s2, 2 m/s) throws it out of the jaws (slip 305 mm, in-grasp rotation 76 deg). The comparison and the carry limits are not relaxed."""
+    calm, _ = hop_with_held_knight(0.4, 0.07, noslip=5, jaw_mu=0.1)
+    harsh, _ = hop_with_held_knight(25.0, 2.0, noslip=5, jaw_mu=0.1)
+    assert calm["slip"] <= MAX_SLIP_MM, (calm, "the weak grip must still hold the calm servo hop")
     assert harsh["slip"] >= calm["slip"] - 1e-6, (calm, harsh)
+    assert harsh["slip"] > MAX_SLIP_MM, (calm, harsh, "the violent hop must slip beyond the carry limit: the check has teeth")

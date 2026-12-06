@@ -1518,6 +1518,11 @@ STEP_OFF = _os_mod.environ.get("IK_STEP_OFF", "0") == "1"                # after
 RETREAT_RAMPS = (0.016, 0.008, 0.004, 0.0015, 0.0)     # m: #375, the height over which the retreat column's shift grows from 0 (search grid)
 RETREAT_SHIFTS = (0.0005, 0.001, 0.0015, 0.002, 0.003)     # m: #375, the smallest shift of the retreat column away from the fixed pad that keeps min_clear to the piece just put down (search grid, never above STEP_OFF_MAX)
 STEP_OFF_MAX = float(_os_mod.environ.get("IK_STEP_OFF_MAX", "0.0035"))   # m
+# A piece that is WIDER above the grip than at the grip (the fide king's collar: radius 11.9 mm at 58 mm, 8.1 mm at the 54 mm grip) is caught from below by the pad that rises past it at the retreat, and carried up (#364, stiff pads
+# at friction 0.8: lifts of 25-85 mm; traces in dibs 8745-8748, 8766-8779). Overhang above this size -> the release opens the jaw wide enough for the widest part, with RELEASE_CLEAR_MARGIN each side, and the open gripper steps
+# off the fixed pad far enough that the widest part clears it, before the retreat.
+RELEASE_OVERHANG_MIN = float(_os_mod.environ.get("IK_RELEASE_OVERHANG_MIN", "0.002"))      # m: smaller overhangs are left as they are (bishop 0.9 mm, fide queen 1.5 mm: the fix made the queen's clean release worse at 1.5 mm, dibs 8789 vs 8793; pawns: no lifts seen)
+RELEASE_CLEAR_MARGIN = float(_os_mod.environ.get("IK_RELEASE_CLEAR_MARGIN", "0.003"))       # m: clearance beyond the widest part on each side of the open jaws
 PRESS_SPEED = 0.35      # rad/s while pressing a button
 SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
@@ -2385,6 +2390,14 @@ class Skills(Motion):
         self.log(f"release: {name} seated ({SEAT_SENSE}) after {k} of {n} steps ({1000 * SEAT_MAX * k / n:.1f} mm below the planned height; oracle contact at step {k_or}){'' if extra is not None else ' WITHOUT contact (capped)'}")
         srv.wait(0.1)
 
+    def _release_overhang(self, name):
+        """(radius at the grip, widest radius above the grip) in m, from the piece's profile (0 overhang for a piece that only narrows upwards)."""
+        typ, gh, rg, hh = self.spec(name)
+        s, ps = self.w.L.piece_scale, self.w.L.piece_set
+        top = max(float(hh), gh + 0.001)
+        r_max = max(radius_at(typ, float(z), s, ps) for z in np.arange(gh, top, 0.001))
+        return float(rg), float(max(r_max, rg))
+
     def _retreat_shift(self, name, plan, target_xy, qs, g_ret):
         """#375: the retreat column after the release, checked against the piece just put down (the planner never did: the place search ignores the piece in the jaws, and the retreat runs later, merged into the
         next move, where the guard counts that piece). The fixed pad stands GRIP_MARGIN off the piece's stem at the grasp height, but a crown or flare above it is wider: a straight lift can leave the gripper body
@@ -2414,12 +2427,13 @@ class Skills(Motion):
         self.log(f"release: {name}: the straight retreat keeps only {base*1000:.2f} mm and no shift of up to {RETREAT_SHIFTS[-1]*1000:.1f} mm keeps {self.min_clear*1000:.1f} mm: retreating straight")
         return qs
 
-    def _step_off(self, name, plan, target_xy, qs, g_ret):
+    def _step_off(self, name, plan, target_xy, qs, g_ret, min_shift=0.0):
         """Release done, jaws open, but a piece that leans on a pad (a pawn tilts 4 deg onto the fixed pad as the jaws open) is lifted by the retreat: the foam pad (friction 2.2)
         carries it up 8 mm and drops it 2 mm off (e2e4 at border 0.015). Where the sim reports a pad touching the piece, slide the open gripper horizontally AWAY from the
         touching side (contact normal, not an assumed jaw axis) until the contact is gone, then retreat along the shifted column. Returns the column to retreat along."""
-        if not STEP_OFF:
+        if not STEP_OFF and min_shift <= 0.0:
             return qs
+        smax = max(STEP_OFF_MAX, min_shift)             # a piece with an overhang above the grip needs the gripper at least `min_shift` away from the fixed pad before it rises (#364)
         w, srv = self.w, self.srv
         gs = set(int(g) for g in self.cl.piece_g[name])
         skip = set(int(g) for g in self.cl.surf_g)
@@ -2439,30 +2453,33 @@ class Skills(Motion):
                 n += 1
             return (d / np.linalg.norm(d)) if n and np.linalg.norm(d) > 1e-6 else None
         d0 = touch_dir()
-        if d0 is None:
-            return qs
         _j = np.array([np.cos(plan["yaw"]), np.sin(plan["yaw"])])
+        if d0 is None:
+            if min_shift <= 0.0:
+                return qs
+            d0 = _j                                     # no pad touches the piece now, but the fixed pad stands on the +j side of it (the geometric model, STEP_OFF_DIAG): d0 points from the piece to the fixed pad, and the gripper moves along d0, away from the piece
         self.log(f"release: STEP_OFF_DIAG {name}: contact normal (piece->pad) . jaw axis j = {float(d0 @ _j):+.2f} (+1: fixed pad on the +j side as the geometric model assumes), along transverse {float(d0 @ np.array([-_j[1], _j[0]])):+.2f}")
-        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + STEP_OFF_MAX * d0, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
+        qs2 = self.place_column(np.asarray(target_xy, float)[:2] + smax * d0, plan["yaw"], plan["tilt"], self.place_top(target_xy), np.asarray(qs[-1], float)[:5])
         if qs2 is None:
             return qs
         c = self.check(self.with_g(qs2, g_ret), None, None, (name,))
         if c < self.min_clear:
-            self.log(f"release: step-off of {1000 * STEP_OFF_MAX:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
+            self.log(f"release: step-off of {1000 * smax:.1f} mm not clear ({1000 * c:.1f} mm): retreating straight")
             return qs
         q0 = srv.q_cmd.copy()
         q1 = np.append(np.asarray(qs2[-1], float)[:5], q0[5])
-        n = max(1, int(STEP_OFF_MAX / 0.004 / srv.dt))
+        n = max(1, int(smax / 0.004 / srv.dt))
         k_end = n
+        k_min = int(np.ceil(n * min(1.0, min_shift / smax))) if min_shift > 0.0 else 0          # at least `min_shift` of the slide, whether or not a pad still touches
         for k in range(1, n + 1):
             srv.tick(q0 + (q1 - q0) * (k / n))
-            if touch_dir() is None:
+            if k >= k_min and touch_dir() is None:
                 k_end = min(n, k + 3)
                 break
         for k in range(k + 1, k_end + 1):
             srv.tick(q0 + (q1 - q0) * (k / n))
         srv.wait(0.15)
-        self.log(f"release: {name}: gripper stepped {1000 * STEP_OFF_MAX * k_end / n:.1f} mm off the touching pad; contact {'gone' if touch_dir() is None else 'STILL THERE'}")
+        self.log(f"release: {name}: gripper stepped {1000 * smax * k_end / n:.1f} mm off the touching pad (at least {1000 * min_shift:.1f} mm to clear the piece's widest part); contact {'gone' if touch_dir() is None else 'STILL THERE'}")
         return qs2
 
     def place(self, target_xy, where=None, target_label=None):
@@ -2510,6 +2527,17 @@ class Skills(Motion):
         if g_rel > plan["g_open"] and self._open_clear(name, g_rel) < MIN_CLEAR:           # the wider release opening would meet a neighbour: open only as far as the planned (checked) g_open
             self.log(f"release: {name}: the wider opening ({self._open_clear(name, g_rel) * 1000:.1f} mm to a neighbour) is refused, opening to the planned gap only")
             g_rel = plan["g_open"]
+        r_grip_, r_max_ = self._release_overhang(name)                    # a piece wider ABOVE the grip than at it (the fide king's collar) is caught by the rising pad (#364)
+        min_shift = 0.0
+        if r_max_ - r_grip_ > RELEASE_OVERHANG_MIN:
+            min_shift = r_max_ + RELEASE_CLEAR_MARGIN - r_grip_            # the open gripper steps this far off the fixed pad, so the widest part clears it by the margin
+            g_need = self.g_for_gap(2.0 * (r_max_ + RELEASE_CLEAR_MARGIN))    # and the moving pad must still clear the widest part on the other side after that step
+            if self.gap_of(g_need) > self.gap_of(g_rel) + 1e-6:
+                if self._open_clear(name, g_need) >= MIN_CLEAR:
+                    self.log(f"release: {name} widens {1000 * (r_max_ - r_grip_):.1f} mm above the grip: opening to a gap of {1000 * self.gap_of(g_need):.1f} mm (was {1000 * self.gap_of(g_rel):.1f}) and stepping off {1000 * min_shift:.1f} mm")
+                    g_rel = max(g_rel, g_need)
+                else:
+                    self.log(f"release: {name} widens above the grip but the wider opening would meet a neighbour ({self._open_clear(name, g_need) * 1000:.1f} mm): opening to the planned gap only")
         _rd = self._retreat_diag(name) if os.environ.get("IK_RELEASE_DIAG") else None
         if _rd is not None:
             self.log(f"RELEASE_DIAG start {name} (in the jaws, error {e_pre:.1f} mm)")
@@ -2575,7 +2603,7 @@ class Skills(Motion):
                                    "lost": f"{name} is {1000 * (w.pos(name)[2] - zb_):.0f} mm above the board, upright, and not in the jaws"}[why])
         g_ret = max(g_rel, float(self.srv.q_cmd[5]))
         if self.spec(name)[0] != "knight":                   # the knight release is handled above (wedged head); no step-off there
-            qs = self._step_off(name, plan, target_xy, qs, g_ret)
+            qs = self._step_off(name, plan, target_xy, qs, g_ret, min_shift=min_shift)
             qs = self._retreat_shift(name, plan, target_xy, qs, g_ret)
         self.place_log.append(dict(piece=name, err_in_jaws_mm=round(e_pre, 1), height_mm=round(z_pre, 2), tilt_in_jaws=round(tilt_pre, 1), tcp_move_open_mm=_tcp_open, open_shift_mm=(round(float((w.pos(name)[:2] - xy_pre) @ np.array([np.cos(plan['yaw']), np.sin(plan['yaw'])]) * 1000), 1), round(float((w.pos(name)[:2] - xy_pre) @ np.array([-np.sin(plan['yaw']), np.cos(plan['yaw'])]) * 1000), 1)), err_released_mm=round(float(np.linalg.norm(w.pos(name)[:2] - np.asarray(target_xy)[:2]) * 1000), 1),
                                    tilt=plan["tilt"], yaw_deg=round(float(np.degrees(plan["yaw"])), 0),

@@ -203,8 +203,9 @@ class Twin:
 
         self.color = robot_color or cfg.robot_color
         # this rig's jaw pads (rubber band over the printed pads since 2026-11-21 16:00): the simulator reads its pad
-        # friction (scene geoms AND the time law's slip limits) from IK_JAW_MU at build time; the default 0.3 is for bare
-        # printed pads, and at 0.3 the twin lost the pawn during the lift while the real rubber pads hold it
+        # friction (scene geoms AND the time law's slip limits) from IK_JAW_MU at build time; the scene default is 0.8 since
+        # 2026-12-01 (rubber bands, with the stiff pad contact, #364); at 0.3 the twin lost the pawn during the lift while
+        # the real rubber pads hold it
         mu = (cfg.setup or {}).get("jaw_mu")
         self._jaw_mu = None if mu is None else str(float(mu))
         with self._own_jaw_mu():                     # scoped: another twin (a test, another rig) keeps its own value
