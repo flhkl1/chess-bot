@@ -15,6 +15,8 @@ ik_chess/real/tests/test_servo_model.py  # optional input
 ik_chess/real/tests/test_transit_height.py  # optional input
 ik_chess/real/tests/test_twin_end_state.py  # optional input
 ik_chess/real/tests/test_units.py  # optional input
+ik_chess/real/tests/test_units_long.py  # optional input (Kripner's repo)
+ik_chess/real/tests/test_long_calib_convert.py  # optional input (Kripner's repo)
 ik_chess/real/tests/test_wrist_mass.py  # optional input
 ik_chess/tests/test_arbiter.py  # optional input
 ik_chess/tests/test_determinism.py  # optional input
