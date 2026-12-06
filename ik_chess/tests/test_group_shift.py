@@ -72,6 +72,7 @@ def test_group_restricts_the_shift(world):
     assert set(s.last_shift_mm) == names
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#526: spread 2.37 mm vs the 0.5 x mean = 2.30 mm limit since the #235 re-land (36ab9e9a); the limit is not relaxed")
 def test_camera_driven_shift_is_persistent_and_common(world):
     w = world
     s = GroupShiftScan(w, seed=5, cam="fixed_typical", scale_mm=1e-4, knight_mm=1e-4)

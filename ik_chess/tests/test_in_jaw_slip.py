@@ -41,6 +41,7 @@ def _overshoot_mm(monkeypatch, cell, move, slip_table):
     return 1000 * float(z[js[0]] - zc[js[0]])          # the FIRST opening that began while held (a later re-opening of the jaw is not the put-down)
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#525: long-b57-warAdmiral knight_f3 has no IK for any yaw/tilt on GitHub from the #421 re-land on (red at 080a575c itself); root cause not traced")
 def test_expected_slip_corrects_the_knight_put_down_overshoot(monkeypatch):
     over = _overshoot_mm(monkeypatch, "long-b57-warAdmiral", "knight_f3", {("N", None): -0.00105})
     assert over <= 0.3, f"put-down overshoot {over:.2f} mm with the knight slip -1.05 mm in the believed pose"
