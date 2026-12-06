@@ -79,9 +79,12 @@ ik_chess/real/tests/test_twin_plan_independent.py slow
 ik_chess/real/tests/test_pad_friction_yaws.py slow
 ik_chess/tests/test_determinism.py slow
 ik_chess/tests/test_lift_soft_limit.py slow
+ik_chess/tests/test_jaw_contact_release.py slow
+ik_chess/tests/test_world_arena.py slow
 ik_chess/tests/test_player_placement_retry.py slow
 ik_chess/tests/test_retreat_keeps_released_piece.py slow
 ik_chess/tests/test_replan_under_tight_budget.py slow
+ik_chess/tests/test_release_overhang.py slow
 ik_chess/tests/test_player_never_restores.py slow
 ik_chess/tests/test_knight_carry_arm_margin.py slow
 ik_chess/tests/test_servo_env.py slow

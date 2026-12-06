@@ -61,7 +61,7 @@ class BeliefWorld:
     """The planner's view of a SimWorld: layout, kinematics and clearance model from `L_belief`; physics from the world."""
 
     def __init__(self, w, L_belief: Layout):
-        m, meta = scene.build(L_belief, arm=w.arm, jaw_mu_=w.jaw_mu)
+        m, meta = scene.build(L_belief, arm=w.arm, jaw_mu_=w.jaw_mu, jaw_contact_=w.jaw_contact)
         if sorted(meta["piece_start"]) != sorted(w.meta["piece_start"]) or m.nq != w.m.nq:
             raise ValueError("the belief layout must describe the same pieces and arms as the truth (it may differ in board pose, tilt and base height)")
         object.__setattr__(self, "_w", w)

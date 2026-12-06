@@ -193,3 +193,4 @@ def test_the_tight_pair_is_planned_by_adjusting_a_neighbour_first(fresh_twin):
     if adj is None:
         pytest.fail(f"no single adjust makes the tight pair plannable (last move plan: {None if plan is None else plan.why}): the caller must refuse before contact, but this case is expected to be solvable")
     assert adj.ok and adj.name == f"re-centre {sq}" and plan.ok
+    assert sq != "e7", "the re-centre planned first is the MOVER's own square (e7), not a neighbour's: #336 (b) is about adjusting a NEIGHBOUR first (the mover re-centre is a different, working feature: with the stiff pads of #364 it makes this move plan)"
