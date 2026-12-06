@@ -68,7 +68,7 @@ the GitHub status label:
    Project item and the #347 row are added.
 2. Changing state: change the `status:` label, then the bead (`bd update ID -s ...`).
 3. Only the tracker agent edits the body of #347.
-4. `python3 ~/.cache/claude-scratch/agents/track_audit.py` lists every violation and exits non-zero; it runs hourly.
+4. `python3 ~/.cache/claude-scratch/agents/track_audit.py` lists every violation and exits non-zero. The main agent is the runner: at each hourly check it runs `refresh.sh`, `apply_labels.py`, `bead_create.py`, `proj_sync.py` (all in `~/.cache/claude-scratch/tracker/`) and then the audit.
 
 ## Archive tags
 
