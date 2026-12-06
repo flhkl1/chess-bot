@@ -1,4 +1,4 @@
-"""Two robots play a full PGN game: White arm on the far side, Black arm near, one shared clock (each arm presses ITS button).
+"""Two robots play a full PGN game: White arm on the far side, Black arm near, no clock (removed 2026-12-05).
 python scripts/play_game.py --pgn games/x.pgn --arm long --title "AlphaZero vs Stockfish 8, 2017" --out-prefix demos/az_sf
 Writes <prefix>_log.json (per-move stats), <prefix>.trace.npz, and (with --render) <prefix>.mp4 (full speed), <prefix>_timelapse.mp4
 (special moves slower) and <prefix>_final.gif."""
@@ -51,8 +51,6 @@ def main(argv=None):
     ap.add_argument("--piece-set", default="polyhaven_staunton", help="kripner (lathe) | polyhaven_staunton | khronos_abeautifulgame (real Staunton meshes, asymmetric knights)")
     ap.add_argument("--near-gap", type=float, default=None, help="pan axis to playing area (m); default = the arm rule")
     ap.add_argument("--random-knights", action="store_true", help="random knight yaw instead of facing the opponent")
-    ap.add_argument("--time-base", type=float, default=1500.0, help="chess clock: seconds per side (FIDE Art. 6), default 25 min")
-    ap.add_argument("--time-inc", type=float, default=10.0, help="chess clock: Fischer increment per move, seconds")
     ap.add_argument("--boardscan", action="store_true", help="periodic board check (overhead + diagonal locate_pieces) at the start of every turn and after every place: FLAGS pieces more than 3 mm off and logs would-re-centre (re-centring needs --boardscan-recentre)")
     ap.add_argument("--boardscan-recentre", action="store_true", help="opt in: let the board scan re-centre flagged pieces (default: flag only, log would-re-centre)")
     ap.add_argument("--scan-every", type=int, default=None, help="issue #112: scheduled board check instead of every turn: every N plies and after a capture or castling (implies --boardscan)")
@@ -101,8 +99,6 @@ def main(argv=None):
     pl.reset(board)
     if a.setup_only:
         return pl
-    from ik_chess.clock import ChessClock, TimeControl
-    ChessClock(w, TimeControl(a.time_base, a.time_inc))      # counts the side to move down in sim time; presses come from physics contact
     from ik_chess.record import Trace
     tr = Trace(w, every=4)
     tr.attach_skills(mos)
@@ -164,7 +160,7 @@ def main(argv=None):
         if not r.ok:
             break
         board.push(mv)
-        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, clock=w.chess_clock.summary(), displaced=[dict(x, final_mm=round(float(np.linalg.norm(w.pos(x['piece'])[:2] - w.L.square_xy(w.L.square_of_xy(w.pos(x['piece'])[:2]) or x['sq'])) * 1000), 2)) for x in disp_log]), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
+        json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, displaced=[dict(x, final_mm=round(float(np.linalg.norm(w.pos(x['piece'])[:2] - w.L.square_xy(w.L.square_of_xy(w.pos(x['piece'])[:2]) or x['sq'])) * 1000), 2)) for x in disp_log]), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
         pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False

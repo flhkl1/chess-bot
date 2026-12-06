@@ -12,7 +12,6 @@ ik_chess/real/tests/test_units.py slow
 ik_chess/real/tests/test_wrist_mass.py slow
 ik_chess/tests/test_carry_height.py slow
 ik_chess/tests/test_castle_rook.py slow
-ik_chess/tests/test_clock_press_sweep.py slow
 ik_chess/tests/test_floor_clearance.py slow
 ik_chess/tests/test_forearm_self_collision.py slow
 ik_chess/tests/test_grasp_height_core.py slow
@@ -51,7 +50,6 @@ tests/test_shell_guard.py hardware
 tests/test_teleop_long.py hardware
 tests/test_teleop_long_connect.py hardware
 ik_chess/tests/test_world_freed.py slow
-ik_chess/tests/test_press_force.py slow
 tests/test_ikteach_export_memory.py slow
 ik_chess/tests/test_scorecard_housing.py slow
 ik_chess/real/tests/test_probe_twin.py slow
@@ -88,4 +86,3 @@ ik_chess/tests/test_servo_env.py slow
 ik_chess/tests/test_soft_servo_gate.py slow
 ik_chess/tests/test_yaw_order_roll.py slow
 ik_chess/real/tests/test_sag_spring.py slow
-ik_chess/tests/test_press_clock_body.py slow

@@ -215,7 +215,7 @@ class Player:
         self.mo.press(self.w.L.button_xy(white_moved), "w" if white_moved else "b")
 
     # ---- one move ------------------------------------------------------------------------------------
-    def play(self, board: chess.Board, mv: chess.Move, clock=True) -> MoveResult:
+    def play(self, board: chess.Board, mv: chess.Move, clock=False) -> MoveResult:
         w = self.w
         kind = move_kind(board, mv)
         f, t = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
@@ -752,7 +752,7 @@ class Player:
         self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}
         return ok
 
-    def play_placed(self, board, mv, clock=True):
+    def play_placed(self, board, mv, clock=False):
         """play(), then the put-down re-plan of #338 (shared with the real-rig Twin, #373): when the moved piece ends more than PLACE_TOL_MM from its square centre the move is played again from the same
         start state (checkpoint / restore) with the put-down heading that landed too far excluded, up to PLACE_TRIES times; the attempt with the smallest error stays and the world ends in its state. Castles
         are not retried. Discarded attempts leave nothing in the event log.

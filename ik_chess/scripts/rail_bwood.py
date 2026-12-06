@@ -65,8 +65,7 @@ def build(J, bi, raise_mm=None, arm="ext:140,150"):
             continue
         ps2, cx2, cy2, byaw2 = board_layout(J, o)
         L2 = layout_for(o["square_mm"] * mm, arm, border=o["border_mm"] * mm, robot_white=True, piece_set=ps2).with_(center=(cx2, cy2), yaw_deg=byaw2, board_thick=o["thickness_mm"] * mm)
-        k2 = next(c for c in J["clocks"] if c["board"] == f"row{o['row']}_{o['index']}")
-        ex += neighbour_statics(L2, (k2["x"] * mm, k2["y"] * mm, k2["size_mm"][0] * mm / 2, k2["size_mm"][1] * mm / 2, k2["size_mm"][2] * mm))
+        ex += neighbour_statics(L2)
     return L.with_(extra_statics=tuple(ex)), bd
 
 

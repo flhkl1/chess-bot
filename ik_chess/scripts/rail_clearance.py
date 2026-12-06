@@ -201,7 +201,7 @@ def main():
     record(cm, "home")
     extra_stage["home_mm"] = {k: round(v * 1000, 1) for k, v in cm.items()}
     press = dict(done=False)
-    if not a.no_press:
+    if not a.no_press and L.has_clock:      # chess clocks removed 2026-12-05: no press stage on the default (clock-less) layout
         paths = []
         orig_go = mo._go
 

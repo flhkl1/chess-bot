@@ -175,14 +175,6 @@
   "mem": "3G",
   "est": "5m"
  },
- "ik_chess/tests/test_clock.py": {
-  "mem": "1.4G",
-  "est": "2m"
- },
- "ik_chess/tests/test_clock_press_sweep.py": {
-  "mem": "2.1G",
-  "est": "7m"
- },
  "ik_chess/tests/test_demo_tools.py": {
   "mem": "500M",
   "est": "2m"
@@ -306,10 +298,6 @@
  "ik_chess/tests/test_play_game_args.py": {
   "mem": "1.9G",
   "est": "2m"
- },
- "ik_chess/tests/test_press_force.py": {
-  "mem": "3G",
-  "est": "10m"
  },
  "ik_chess/tests/test_property_sample.py": {
   "mem": "1.5G",
