@@ -1,5 +1,7 @@
 # ik_chess: an IK-only chess player for the SO-101 arms, in simulation and on the real arm (issue #28)
 
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
+
 No learned policy. Pieces are located from cameras, moved with inverse kinematics, and every path is checked against the MuJoCo
 model before it runs, so that no other piece is knocked over. One or two arms, one shared chess clock that each arm presses after its move.
 

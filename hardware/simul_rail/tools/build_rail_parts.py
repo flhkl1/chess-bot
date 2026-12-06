@@ -103,6 +103,54 @@ def endstop_flag():
     return trimesh.util.concatenate([m, sw, flag])
 
 
+# ------------------------------------------------------------------ option A (V-wheels on two 2040 V-slot beams, STS3215 belt drive); docs/SIMUL_RAIL_BUILD.md
+SERVO_BODY = (45.4, 24.8)            # STS3215 footprint from the repo's SO-101 STL (third_party/vla-chess/assets/so101/assets/sts3215_03a_v1.stl: 45.4 x 24.8 x 39.6 incl. boss)
+
+
+def servo_cradle():
+    """52 x 32 x 21 block with a 45.8 x 25.2 pocket (16 deep) for the STS3215 body, shaft hole 12 mm at the pocket centre (PLACEHOLDER: the real boss is off-centre, measure the servo before printing),
+    two 3 x 12 zip-tie slots through each long wall, four M3 holes at (+-18, +-8) from the centre to the carriage plate (flange 4 mm). Prints pocket up, no supports."""
+    from shapely.geometry import box as _b
+    base = extrude(_b(-30, -19, 30, 19).difference(unary_union([Point(x, y).buffer(1.7) for x in (-24, 24) for y in (-12, 12)] + [Point(0, 0).buffer(6.0)])), 4.0)
+    walls = trimesh.creation.box([52.0, 32.0, 17.0]); walls.apply_translation([0, 0, 4 + 8.5])
+    pocket = trimesh.creation.box([SERVO_BODY[0] + 0.4, SERVO_BODY[1] + 0.4, 17.0]); pocket.apply_translation([0, 0, 4 + 8.5 + 1.0])
+    slots = []
+    for y in (-14.5, 14.5):
+        for x in (-12, 12):
+            s = trimesh.creation.box([3.2, 6.0, 12.0]); s.apply_translation([x, y, 4 + 8.0]); slots.append(s)
+    m = trimesh.util.concatenate([base, walls]).difference(pocket, engine="manifold")
+    for s in slots: m = m.difference(s, engine="manifold")
+    return m
+
+
+def pulley_hub():
+    """Adapter from the STS3215 horn to the 8 mm bore of a GT2 60T pulley: 22 mm disc x 4 with four M3 holes on a 16 mm circle (PLACEHOLDER pattern: measure the horn) and an 8.0 mm stub x 22 with a 0.6 mm
+    D-flat for the pulley's grub screw. Prints disc down, stub up, no supports; 100 percent infill (belt tension 50 N at r 19 mm = 1 N.m on the stub)."""
+    disc = trimesh.creation.cylinder(radius=11.0, height=4.0, sections=64); disc.apply_translation([0, 0, 2.0])
+    stub = trimesh.creation.cylinder(radius=4.0, height=22.0, sections=48); stub.apply_translation([0, 0, 4 + 11.0])
+    flat = trimesh.creation.box([2.0, 6.0, 14.0]); flat.apply_translation([4.0 + 1.0 - 0.6, 0, 4 + 15.0])
+    m = trimesh.util.concatenate([disc, stub]).difference(flat, engine="manifold")
+    for a in range(4):
+        h = trimesh.creation.cylinder(radius=1.6, height=8.0, sections=24); h.apply_translation([8.0 * np.cos(np.pi / 2 * a), 8.0 * np.sin(np.pi / 2 * a), 2.0]); m = m.difference(h, engine="manifold")
+    return m
+
+
+def plate_wheel():
+    """REFERENCE ONLY (cut from 6 mm 6061, not printed; 300 mm does not fit the beds): 300 x 140 plate of option A with 18 wheel-bolt holes (5.5 mm) at y = +-38, the four base lugs and the servo holes"""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "manual")); import scene_wheel as SW
+    return extrude(SW.plate_poly(), 6.0, -6.0)
+
+
+def wheel_plate_check():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "manual")); import scene_wheel as SW
+    lugs = [(119.2, 35.0), (119.2, -35.0), (17.2, 40.0), (17.2, -40.0)]; holes = [(dx, sg * SW.WHEEL_Y) for dx in SW.WHEEL_DX for sg in (-1, 1)]
+    pitch = min(b - a for a, b in zip(SW.WHEEL_DX, SW.WHEEL_DX[1:]))
+    dmin = min(float(np.hypot(hx - lx, hy - ly)) for hx, hy in holes for lx, ly in lugs)
+    return dict(wheel_pitch_min_mm=pitch, wheel_hole_to_lug_hole_min_mm=round(dmin, 1), wheel_dia_mm=24.0, wheels=len(holes), plate_mm=[300, 140, 6])
+
+
 def check(name, m, rec):
     ext = (m.bounds[1] - m.bounds[0]).tolist()
     rec[name] = dict(extent_mm=[round(e, 1) for e in ext], watertight=bool(m.is_watertight), volume_cm3=round(float(m.volume) / 1000, 2),
@@ -112,7 +160,7 @@ def check(name, m, rec):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--S", type=float, default=40.0); ap.add_argument("--Lb", type=float, default=160.0)
     a = ap.parse_args()
-    parts = dict(carriage_plate_across=plate(a.S, a.Lb, 0, 0.0, rear=95.0, front=60.0), carriage_plate_along=plate(a.S, a.Lb, 90, 48.0, W=110.0, motor_side=-1), motor_mount=motor_mount(), belt_clamp=belt_clamp(), idler_bracket=idler_bracket(), endstop_flag=endstop_flag())
+    parts = dict(carriage_plate_across=plate(a.S, a.Lb, 0, 0.0, rear=95.0, front=60.0), carriage_plate_along=plate(a.S, a.Lb, 90, 48.0, W=110.0, motor_side=-1), motor_mount=motor_mount(), belt_clamp=belt_clamp(), idler_bracket=idler_bracket(), endstop_flag=endstop_flag(), servo_cradle=servo_cradle(), pulley_hub=pulley_hub(), carriage_plate_wheel=plate_wheel())
     rec = {}
     (OUT / "stl").mkdir(exist_ok=True)
     for k, m in parts.items():
@@ -120,5 +168,6 @@ if __name__ == "__main__":
         check(k, m, rec)
     rec["lug_clearance_mm"] = dict(across=round(lug_clearance(lug_positions(0, 0.0), a.S, a.Lb), 1), along_offset48=round(lug_clearance(lug_positions(90, 48.0), a.S, a.Lb), 1),
                                    along_offset0=round(lug_clearance(lug_positions(90, 0.0), a.S, a.Lb), 1))
+    rec["option_A_plate"] = wheel_plate_check()
     (OUT / "parts_check.json").write_text(json.dumps(rec, indent=1))
     print(json.dumps(rec, indent=1))

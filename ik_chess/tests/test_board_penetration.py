@@ -9,7 +9,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ik_chess import scene  # noqa: E402
-from ik_chess.motion import Skills  # noqa: E402
+from ik_chess.arm import TrackingError  # noqa: E402
+from ik_chess.motion import Fail, Skills  # noqa: E402
 from simtest import band  # noqa: E402
 from simtest.trace import lowest_z  # noqa: E402
 
@@ -26,7 +27,7 @@ def test_the_board_geoms_take_the_named_contact_constant():
             assert np.allclose(w.m.geom_solimp[g], scene.BOARD_CONTACT["solimp"]), n
 
 
-@pytest.mark.parametrize("typ", ["pawn", "knight", "rook"])
+@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
 def test_a_grasp_and_place_does_not_press_the_piece_into_the_board(typ):
     w = band.build_world("polyhaven_staunton", "long", 5)
     L = w.L

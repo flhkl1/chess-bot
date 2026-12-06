@@ -25,7 +25,7 @@ Run: `PY=.venv/bin/python; $PY ik_chess/real/run.py --help`. Tests (no hardware,
 | `twin.py` | the planner on a MuJoCo twin, returns joint trajectories |
 | `safety.py`, `replay.py` | independent limits, retiming, e-stop, tracking error, jaw check |
 | `driver.py` | units (model rad <-> LeRobot), LeRobot driver (lazy import), mock arm |
-| `boardlayout.py`, `touch.py`, `teach.py` | board model -> layout (explicit robot colour), touch refinement, clock/tray teaching |
+| `boardlayout.py`, `touch.py`, `teach.py` | board model -> layout (explicit robot colour), touch refinement, tray teaching |
 | `recogniser.py`, `piece_server.py`, `perception.py` | overhead piece recogniser (CPU ViT-S, optional server), rules layer, diff reader, verification |
 | `handeye.py`, `refine.py` | wrist hand-eye calibration, wrist piece locator and occupancy look |
 | `recorder.py`, `cameras.py` | demo-video recording, camera grabbers |
