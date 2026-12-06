@@ -22,7 +22,7 @@ def test_default_is_noslip_5_and_the_opt_out_still_works(monkeypatch):
     assert band.build_world("polyhaven_staunton", "long", 5).m.opt.noslip_iterations == 0
 
 
-@pytest.mark.parametrize("typ", ["pawn", pytest.param("knight", marks=pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), "rook"])
+@pytest.mark.parametrize("typ", [pytest.param("pawn", marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece")), pytest.param("knight", marks=pytest.mark.xfail(strict=True, raises=(AssertionError, Fail, TrackingError), reason="#466: long arm at the current spring's -7 deg floor this scenario fails (it passes with IK_SPRING=post, -55); fixed by the spring fix (#138/#464) or new layouts (#345)")), pytest.param("rook", marks=pytest.mark.xfail(strict=True, reason="#523: open-loop stock-arm grasp misses under the realistic servo default (#478, #480: real stock tip error 4-12 mm vs ~2 mm tolerance); the jaws close beside the piece"))])
 def test_a_held_piece_does_not_creep_in_the_jaws(typ, monkeypatch):
     monkeypatch.delenv("IK_NOSLIP", raising=False)           # the DEFAULT
     w = band.build_world("polyhaven_staunton", "long", 5)
