@@ -22,9 +22,11 @@ JOINT_RANGE = {"shoulder_pan": (-1.91986, 1.91986), "shoulder_lift": (-1.74533, 
                "elbow_flex": (-1.69, 1.69), "wrist_flex": (-1.65806, 1.65806),
                "wrist_roll": (-2.74385, 2.84121)}   # the URDF's limits
 TIMESTEP = 0.002
-# MuJoCo's arena + stack. The automatic size overflowed with 398 contacts at jaw mu 0.15 (mj_stackAlloc, nefc 1878; #432, #369); 128 MiB is 2.3x the largest peak measured with the stiff pads
+# MuJoCo's arena + stack. The automatic size overflowed with 398 contacts at jaw mu 0.15 (mj_stackAlloc, nefc 1878; #432, #369); 512 MiB (was 128 MiB, see below) is far above the largest peak measured with the stiff pads
 # (54 MB arena, 501 contacts, dibs 7976/7978). Memory is only touched when used. Same constant and override as #368.
-ARENA_BYTES = 128 * 2**20
+# 128 MiB was NOT enough for every state: mj_forward at q = 0 of the two-robot wrist-hardware scene (tests/test_wrist_hw.py::test_camera_pose_matches_lens_face, found on GitHub, re-land tip run 47616074851)
+# has ncon 675 / nefc 4062, and mj_makeAR needs a dense nefc x nefc matrix (4062^2 x 8 B = 132 MB > 128 MiB: 'mj_stackAlloc: out of memory ... requested = 389952, available = 36888'). 512 MiB covers nefc up to ~8000 (3.9x that case).
+ARENA_BYTES = 512 * 2**20
 # Board, border lips and graveyard trays: the contact parameters a piece stands on. MuJoCo's default (solref 0.02 s, solimp 0.9/0.95) is so soft that the jaws' squeeze pressed a polyhaven pawn up to 3.9 mm into a FLAT board (#239).
 # solref 0.004 is the stiffest a 0.002 s timestep allows (MuJoCo clamps the time constant to 2 x timestep); solimp 0.99 / 0.999 / 0.0005 m keeps the contact near rigid within 0.5 mm of penetration. One constant, so a warped board's
 # surf_* tiles (board-surface) take the same numbers.
