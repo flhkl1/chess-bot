@@ -90,6 +90,8 @@ class Config:
     #     keys: ckpt, arch, device ("cpu"|"cuda": cuda ONLY through dibs), threads, calib (path of a calib.json), remote
     recogniser: dict = field(default_factory=dict)
     use_recogniser: bool = True            # overhead piece recogniser (needs the overhead extrinsics + checkpoint); else image-diff + keyboard
+    vision_remote: str | None = None       # "http://<laptop>:8765": YOLO and the recogniser run on piece_server.py there (a robot computer that
+                                           # cannot run them, the Raspberry Pi on the rail carriage, #431); None = both run on this computer
     uncertain_thr: float = 0.85            # a square whose probability of the expected content is below this triggers a wrist look
     max_wrist_looks: int = 6
     # --- recording ---
