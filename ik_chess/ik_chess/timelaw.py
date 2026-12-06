@@ -23,7 +23,6 @@ NEAR_CLEAR = 0.015        # m planned clearance below which V_NEAR applies
 TIP_ZONE = 0.010          # m: base height above the board below which the tip-over limit applies
 SMOOTH_S = 0.05           # s, length of each of the two moving-average passes
 RETREAT_V = float(__import__("os").environ.get("IK_RETREAT_V", "0.10"))     # m/s: TCP speed cap while the open gripper leaves a just-released piece (first RETREAT_H of the retreat); 0 = off
-PRESS_V = float(__import__("os").environ.get("IK_PRESS_V", "0.08"))       # m/s: TCP speed cap over the last RETREAT_H of the approach to the clock button; 0 = off
 RETREAT_H = 0.03          # m above the release pose
 NV = 40                   # velocity grid per path point
 
@@ -142,9 +141,6 @@ class PathLimits:
         if kind == "retreat" and RETREAT_V > 0:        # the open jaws are still beside the piece just put down (0.5 mm drags in the final 20-ply game): leave it slowly
             lift = (P[:, 2] - P[0, 2]) < RETREAT_H
             self.vcap = np.where(lift, np.minimum(self.vcap, RETREAT_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
-        if kind == "press" and PRESS_V > 0:           # the last 3 cm onto the clock button: arrive slowly (a 0.7 mm brush that did not register a press in the final 20-ply game)
-            near_end = (P[:, 2] - P[-1, 2]) < RETREAT_H
-            self.vcap = np.where(near_end, np.minimum(self.vcap, PRESS_V / np.maximum(spd_tcp, 1e-9)), self.vcap)
         self.held = held
         if held is not None:
             cog = P + np.einsum("kij,j->ki", Rm, held.cog_local)

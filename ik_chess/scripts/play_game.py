@@ -117,8 +117,6 @@ def main(argv=None):
             tr.ctrl, tr.tau, tr.plans = st["tr"][4:7]
         if len(st["tr"]) > 7:
             tr.events, tr.plyarr, tr.aborted = st["tr"][7:10]
-        if len(st["tr"]) > 10:
-            tr.clk = st["tr"][10]
         log, start = st["log"], st["ply"]
         for mv in moves[:start]:
             board.push(mv)
@@ -161,7 +159,7 @@ def main(argv=None):
             break
         board.push(mv)
         json.dump(dict(args=dict(vars(a), hold_oracle=hold_oracle), plies=log, displaced=[dict(x, final_mm=round(float(np.linalg.norm(w.pos(x['piece'])[:2] - w.L.square_xy(w.L.square_of_xy(w.pos(x['piece'])[:2]) or x['sq'])) * 1000), 2)) for x in disp_log]), open(a.out_prefix + "_log.json", "w"), indent=1, default=float)
-        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted, tr.clk), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
+        pickle.dump(dict(ck=pl.checkpoint(), tr=(tr.q, tr.cap, tr.flag, tr.n, tr.ctrl, tr.tau, tr.plans, tr.events, tr.plyarr, tr.aborted), log=log, ply=i + 1, title=a.title), open(state_f + ".tmp", "wb"))
         os.replace(state_f + ".tmp", state_f)
     tr.special = False
     if a.power_down:

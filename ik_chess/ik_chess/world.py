@@ -44,12 +44,10 @@ class SimWorld:
         self.qadr = {n: self.m.joint(self.m.body(n).jntadr[0]).qposadr[0] for n in self.names}
         self.typ = {n: n.split("_")[1] for n in self.names}          # letter K Q R B N P
         self.white = {n: n[0] == "w" for n in self.names}
-        self.btn_q = {w: self.m.joint(f"btn_{w}_j").qposadr[0] for w in "wb"} if self.L.has_clock else {}      # no clock, no buttons (2026-12-05)
         self.where = {}      # name -> ("sq", "e4") | ("tray", side, idx) | ("hand",)
         self.tray_next = [self.L.first_free_slot] * self.nrob
         self.scatter(offset_frac)
         self._ready_q = None
-        self.pressed = {"w": 0, "b": 0}
 
     @property
     def park_q(self):
@@ -247,10 +245,6 @@ class SimWorld:
             if self.tilt_deg(n) > 5 or p[2] > top + 0.004 or p[2] < top - 0.004:
                 bad.append(n)
         return bad
-
-    # ---- clock ---------------------------------------------------------------------------------
-    def button_depth(self, who):
-        return -float(self.d.qpos[self.btn_q[who]]) if self.btn_q else 0.0
 
     # ---- helpers -------------------------------------------------------------------------------
     def piece_for_square(self, sq):

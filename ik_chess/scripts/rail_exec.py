@@ -43,7 +43,7 @@ def design_extras(L, ps, neighbours, bar_h, raise_m):
     """Layout of recommended build R around ONE stop: the design clock on the strut to the +x side, the strut bars, and the neighbour boards (slab, start-position pieces) and the left neighbour's clock."""
     import chess
     py = 0.0388
-    L = L.with_(tray_gap=0.6, clock_center=(HALF, py + (0.250 + CLOCK[0] / 2 - 0.160)), clock_yaw_deg=90.0, clock_size=(CLOCK[0], CLOCK[1], CLOCK[2] + bar_h), button_dx=CLOCK[0] / 2 - 0.032)
+    L = L.with_(tray_gap=0.6)
     ex = []
     cen = np.asarray(L.center, float)
     typ_name = {chess.KING: "king", chess.QUEEN: "queen", chess.ROOK: "rook", chess.BISHOP: "bishop", chess.KNIGHT: "knight", chess.PAWN: "pawn"}

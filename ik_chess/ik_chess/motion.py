@@ -1,8 +1,8 @@
-"""IK motion primitives with collision checking: pick, place, remove-to-graveyard, press clock.
+"""IK motion primitives with collision checking: pick, place, remove-to-graveyard.
 
 Every motion is planned as Cartesian waypoints (vertical approach, vertical retreat, constant-height transport),
 solved by IK, and CHECKED against the MuJoCo model (arm links, jaws and the carried piece vs every other piece,
-board, trays, clock) before execution; a candidate (gripper yaw, approach tilt, transport height) that comes
+board, trays) before execution; a candidate (gripper yaw, approach tilt, transport height) that comes
 within `MIN_CLEAR` of anything is rejected. Gripper yaw is chosen for maximum clearance."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import mujoco
 import numpy as np
 
 from .arm import HI, HOME_Q, LO, Servo, TorqueInfeasible, TrackingError, band_violation
-from .hooks import add_weak_hook, weak_check
+from .hooks import weak_check
 from . import carry as _carry
 from .geometry import PIECE_SETS
 from .pieces import radius_at
@@ -141,7 +141,6 @@ class Clearance:
         self.static_g = np.flatnonzero((m.geom_contype > 0) & ~np.isin(m.geom_bodyid, list(arm_bodies))
                                        & ~np.isin(m.geom_bodyid, [w.bid[n] for n in w.names]))
         self.surf_g = {int(g) for g in self.static_g if m.geom(g).name == "board_slab" or m.geom(g).name.startswith(("tray", "surf_"))}
-        self.clock_g = {int(g) for g in self.static_g if m.geom(g).name == "clock_body"}          # #467: the clock body (the buttons are not collision geoms of the planner: they slide and are never in the static set)
         # the base slab sits on the floor; ignore floor vs everything (arm never goes there)
         self.static_g = np.array([g for g in self.static_g if m.geom(g).name != "floor"])
         # the floor / table plane IS in the model for the DISTAL arm geoms (gripper, jaws, wrist housing, camera: everything from the wrist-roll body down): a parked wrist roll can put the housing
@@ -214,7 +213,7 @@ class Clearance:
                     sg[int(g)] = k * float(sig)
         return sg
 
-    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True, clock=False):
+    def min_dist(self, q6, held=None, rel=None, ignore=(), detail=False, floor=True, statics=True, inflate=True):
         self.n_calls += 1                  # #307: the planner's evaluation counter (the budgets count calls, not seconds)
         w, pd = self.w, self.pd
         sg_ = self._sync(pd) if inflate else (self._sync(pd) and {})      # inflate=False: the best estimate only (the executor's contact guard: the arm stands where it stands, k x sigma is a PLANNING margin)
@@ -238,8 +237,6 @@ class Clearance:
         if held is not None:
             A |= set(self.piece_g[held].tolist())
         B = set(self.static_g.tolist()) if statics else set()
-        if clock and not statics:
-            B |= self.clock_g                  # #467: pieces plus the clock BODY (the press column: the fingertip touches the button, a separate body, never the clock body)          # statics=False: pieces only (the press: the fingertip touches the clock button by design)
         for n, gs in self.piece_g.items():
             if n != held and n not in ignore:
                 B |= set(gs.tolist())
@@ -437,13 +434,7 @@ class Motion:
         self.direct_log = []             # #108: approaches that took the straight joint line from the parking pose
         self.carry_log = []              # #109: per carry, the corridor (tallest piece on it) and the chosen/peak carry height
         self.est_xy = None
-        self.max_btn = {"w": 0.0, "b": 0.0}
-        add_weak_hook(self.srv.hooks, self._btn_hook)          # weak: a discarded Motion must be collectable (hook leak, 215 MB/min in band sweeps)
         self.stats = {"ik_calls": 0}
-
-    def _btn_hook(self, srv):
-        for k in "wb":
-            self.max_btn[k] = max(self.max_btn[k], self.w.button_depth(k))
 
     # ---- gripper ---------------------------------------------------------------------------------
     def _gap_tab(self):
@@ -631,11 +622,11 @@ class Motion:
                 return worst
         return worst
 
-    def check_pieces(self, qs6, held=None, rel=None, clock=False):
-        """Like check() against the PIECES only (arm, gripper and wrist housing; no board, tray, clock or floor). For a path that touches a static solid by design (the press). clock=True adds the clock BODY (#467)."""
+    def check_pieces(self, qs6, held=None, rel=None):
+        """Like check() against the PIECES only (arm, gripper and wrist housing; no board, tray or floor)."""
         worst = 1.0
         for q in self.densify(qs6):
-            worst = min(worst, self.cl.min_dist(q, held, rel, statics=False, clock=clock))
+            worst = min(worst, self.cl.min_dist(q, held, rel, statics=False))
             if worst < self.min_clear:
                 return worst
         return worst
@@ -688,7 +679,7 @@ class Motion:
                 if qs is not None:
                     if COLUMN_CEIL_MARGIN > 0.0 and zh < z_hi - 1e-9 and zh - COLUMN_CEIL_MARGIN > z_lo + 0.035:
                         # the nominal top is above the jaws-vertical IK ceiling here, so this top is AT the ceiling (the highest reachable): the arm that retreats to it can neither rise nor
-                        # move sideways at that height afterwards (#113: dubrovnik_375 seed 3, travel_to_clock). Back off from the ceiling by the margin when that top is reachable too.
+                        # move sideways at that height afterwards (#113: dubrovnik_375 seed 3, the long travel to a far square). Back off from the ceiling by the margin when that top is reachable too.
                         zh2 = zh - COLUMN_CEIL_MARGIN
                         pts2 = self.line([xy[0], xy[1], zh2], [xy[0], xy[1], z_lo])
                         n2 = len(pts2)
@@ -955,19 +946,17 @@ class Motion:
     def _install_exec_check(self):
         """The executor's final clearance check of the exact commanded stream. WEAK: `srv` outlives this Motion, and a strong bound method here kept every discarded Motion (with its model copy) alive."""
         self.srv.exec_check = weak_check(self._exec_clear, lambda qs, floor=True: np.full(len(qs), 1.0))
-        self.srv.exec_check_pieces = weak_check(self._exec_clear_pieces, lambda qs: np.full(len(qs), 1.0))        # the tracking monitor's clearance-aware cap: pieces, clock, trays only
+        self.srv.exec_check_pieces = weak_check(self._exec_clear_pieces, lambda qs: np.full(len(qs), 1.0))        # the tracking monitor's clearance-aware cap: pieces, trays only
 
     def _exec_clear_pieces(self, qs):
         return self._exec_clear(qs, floor=False)
 
     def _exec_clear(self, qs, floor=True):
-        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the clock and trays (and the floor, unless floor=False)."""
+        """Clearance (m) of each sampled configuration of the executed path against every piece (the one being handled ignored), the trays (and the floor, unless floor=False)."""
         ig = (self.focus,) if self.focus else ()
         out = []
         for q in qs:
             d, who = self.cl.min_dist(q, self.held, self.rel, ignore=ig, detail=True, floor=floor, inflate=False)
-            if who is not None and d < 0.0 and ("btn" in (who[2] + who[3])):      # the clock button is pressed (and released) by design: leaving it is not a collision
-                d = 1.0
             out.append(d)
         return out
 
@@ -1102,12 +1091,11 @@ class Motion:
             if self.plan_sink is not None:
                 sink_pts = [self.kin.fk(q[:5])[0] for q in (self._pq[:: max(1, len(self._pq) // 50)] + self._pq[-1:])]      # the END of the path included (it was dropped: the deviation measure then read several mm too high)
                 sink_f0 = getattr(getattr(self, "trace", None), "frames", lambda: 0)()
-            if self._kind != "press":
-                try:
-                    ds_ = [self.cl.min_dist(q, self.held, self.rel, ignore=(self.focus,) if self.focus else ()) for q in self.densify(self._pq)[::3]]
-                    self.clear_log.append((self._kind, round(float(min(ds_)) * 1000, 2)))
-                except Exception:
-                    pass
+            try:
+                ds_ = [self.cl.min_dist(q, self.held, self.rel, ignore=(self.focus,) if self.focus else ()) for q in self.densify(self._pq)[::3]]
+                self.clear_log.append((self._kind, round(float(min(ds_)) * 1000, 2)))
+            except Exception:
+                pass
             if os.environ.get("IK_EXEC_CHECK", "1") == "1":
                 self._install_exec_check()
             _diag = None
@@ -1518,7 +1506,6 @@ STEP_OFF = _os_mod.environ.get("IK_STEP_OFF", "0") == "1"                # after
 RETREAT_RAMPS = (0.016, 0.008, 0.004, 0.0015, 0.0)     # m: #375, the height over which the retreat column's shift grows from 0 (search grid)
 RETREAT_SHIFTS = (0.0005, 0.001, 0.0015, 0.002, 0.003)     # m: #375, the smallest shift of the retreat column away from the fixed pad that keeps min_clear to the piece just put down (search grid, never above STEP_OFF_MAX)
 STEP_OFF_MAX = float(_os_mod.environ.get("IK_STEP_OFF_MAX", "0.0035"))   # m
-PRESS_SPEED = 0.35      # rad/s while pressing a button
 SLOW_FRAC = 0.25         # fraction of free-space speed near contact
 SLOW_ZONE = 0.050        # m above the board (x piece scale): below this TCP height the arm moves slowly
 
@@ -1810,7 +1797,7 @@ class Skills(Motion):
         return out
 
     def _dist_others(self, q6, released):
-        """Smallest signed distance (m) of the arm at q6 to everything except the piece `released`: every other piece, the board, the clock, the trays, the floor, itself."""
+        """Smallest signed distance (m) of the arm at q6 to everything except the piece `released`: every other piece, the board, the trays, the floor, itself."""
         ig = (released,) if released else ()
         return float(self.cl.min_dist(q6, None, None, ignore=ig))
 
@@ -1953,8 +1940,6 @@ class Skills(Motion):
     def close(self):
         """Detach this Motion from its world now (collection also works: the hooks registered here are weak)."""
         self._drop_grasp_hook()
-        mine = self._btn_hook
-        self.srv.hooks[:] = [h for h in self.srv.hooks if not (hasattr(h, "target") and h.target() == mine)]
 
     def _pick(self, name, c_xy):
         """Grasp piece `name` whose centre is believed at c_xy (world xy). On success self.held = name."""
@@ -2667,77 +2652,3 @@ def _put_down(self):
 Skills.put_down = _put_down
 
 
-def _press(self, xy, who):
-    """Press the clock button `who` ('w'/'b') with the closed gripper: vertical descent with button-depth feedback."""
-    w, L = self.w, self.w.L
-    closed = -0.17
-    self.rail_to(xy)
-    self.leave_home()
-    zt = L.button_top
-    # approach column: TCP z from above the button down to where the fingertip (about 6 mm below the TCP) presses it
-    z_lo = zt - L.button_travel + 0.0063 - 0.007
-    z_hi = zt + 0.045
-    best = None
-    for tilt in self.tilts:
-        for yaw in self.yaw_order(YAWS[::3] + self.yaw_offset, xy):          # closed gripper: any heading works, take the nearest
-            qs = self.column(np.asarray(xy), z_hi, z_lo, yaw, tilt, self.q_now()[:5])
-            if qs is None:
-                continue
-            upper = [q for q in qs if self.kin.fk(q)[0][2] > zt + 0.010]
-            cl = self.check(self.with_g(upper, closed)) if upper else 1.0
-            # the whole column, down to where the fingertip presses, against the PIECES (the lowest part touches the button by design, so the clock is left out there): the arm
-            # (and the wrist camera housing) used to be left inside a neighbouring piece after the press (#257: housing 3.0 mm inside the d1 queen)
-            cl_low = self.check_pieces(self.with_g(qs, closed)) if cl >= self.min_clear else 0.0
-            # #467: the column down to where the press STOPS (80 % of the button travel; there the fingertip is protrude - 0.8 travel = 5.2 mm above the clock top) against the clock BODY as well: a heading whose
-            # jaw body hooks the clock was never rejected (long arm, e7e5, heading 150 under #458's yaw_order: the jaw 2-12 mm inside the clock until the tracking guard aborted). Exempt by geom: only the
-            # clock_body geom is added (the button geoms stay out; the fingertip never reaches the clock body at the stop). The column points are 8 mm apart, so the stop pose is solved exactly (a second column
-            # that ends at the stop height) instead of cutting the first column at its last point above it.
-            z_stop = zt - 0.8 * L.button_travel + 0.0063 - 0.0005
-            qs_stop = self.column(np.asarray(xy), z_hi, z_stop, yaw, tilt, self.q_now()[:5]) if cl_low >= self.min_clear else None
-            cl_clock = self.check_pieces(self.with_g(qs_stop, closed), clock=True) if qs_stop is not None else 0.0
-            if cl >= self.min_clear and cl_low >= self.min_clear and cl_clock >= self.min_clear and (best is None or abs(tilt) < abs(best[1])):
-                best = (yaw, tilt, qs)
-                break
-        if best:
-            break
-    if best is None:
-        raise Fail("clock", "no reachable/clear press pose")
-    yaw, tilt, qs = best
-    self.tilt_used.append(abs(tilt))
-    top = self.kin.fk(qs[0])[0]
-    # q_goal: when no Cartesian arc / via route to the press column has an IK solution (black O-O, long arm: the arm ends beside g8 and the heading must swing to the press yaw), fall back to the
-    # joint-space bridge to the planned column-top configuration, as travel_either does for a pick (always IK-feasible, collision-checked; #205)
-    path = self.travel(top, yaw, tilt, closed, self.ladder, label="travel_to_clock", q_goal=qs[0])
-    z_touch = zt + 0.012
-    k_touch = next((i for i, q in enumerate(qs) if self.kin.fk(q)[0][2] <= z_touch), len(qs) - 1)
-    self._go(path + self.join_column(path, qs[:k_touch + 1], yaw, tilt, closed))
-    self.max_btn[who] = 0.0
-    self._kind = "press"
-    srv = self.srv
-    q_prev = srv.q_cmd.copy()
-    done, i_last = False, k_touch
-    for i_q, q in enumerate(qs[k_touch + 1:], k_touch + 1):           # press: slow joint-space ramps with button-depth feedback
-        qn = np.append(q, closed)
-        n = max(1, int(np.ceil(np.abs(qn[:5] - q_prev[:5]).max() / (PRESS_SPEED * srv.dt))))
-        for s in range(1, n + 1):
-            q_prev_tick = q_prev + (qn - q_prev) * s / n
-            srv.tick(q_prev_tick)
-            i_last = i_q if s == n else i_q - 1                         # the column point the arm has reached (or the one before it, if stopped mid-segment)
-            if w.button_depth(who) >= 0.8 * L.button_travel:          # stop ON BUTTON TRAVEL, every tick: the check used to run only after a whole column segment, so the gripper kept descending 7 mm below the
-                done = True                                            # clock top and pushed the clock body at 41 N (#237)
-                q_prev = q_prev_tick
-                break
-        if done:
-            break
-        q_prev = qn
-    srv.wait(0.1)
-    pressed = self.max_btn[who] >= 0.7 * L.button_travel
-    self._ev("pressed")
-    self._emit("press", None, f"button:{who}")
-    self._go(self.with_g(qs[:max(i_last, k_touch) + 1][::-1], closed), defer=True)     # lift off from where the press stopped (never down to the planned column bottom first); deferred (blends into the next move / home)
-    if not pressed:
-        raise Fail("clock", f"button {who} only reached {self.max_btn[who]*1000:.1f} mm")
-    w.pressed[who] += 1
-
-
-Skills.press = _press

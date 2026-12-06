@@ -1,5 +1,7 @@
 # Chess robot on an SO-101
 
+> Chess clocks removed 2026-12-05 at the user's request: the robot presses no clock and the sim has none. Mentions of clocks below are historical (kept as the record of earlier results) unless a section says otherwise.
+
 An SO-101 arm that moves chess pieces from text commands ("Move the king to b3"), and plays chess against you.
 It builds on Kripner's SO-101 chess robot ([blog](https://www.kripner.com/posts/chess-robot),
 [code](https://github.com/Kripner/vla-chess), [real demos](https://huggingface.co/datasets/Kripi/so101-chess-king-moves-real)).

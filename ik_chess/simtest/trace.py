@@ -17,7 +17,7 @@ class StreamTrace:
     held: list = field(default_factory=list)           # piece in the jaws of that arm (name or None)
     focus: list = field(default_factory=list)          # piece being grasped / placed (the one allowed to touch)
     clear: list = field(default_factory=list)          # arm/held-piece clearance to everything else (m), NaN when not sampled
-    hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, clock, other arm links: explicit mj_geomDistance (m), NaN when not sampled
+    hclear: list = field(default_factory=list)         # camera/housing geoms (contype 0: invisible to MuJoCo contacts) to pieces, board, other arm links: explicit mj_geomDistance (m), NaN when not sampled
     pmargin: list = field(default_factory=list)        # (tick, margin_mm, piece, square) of the WORST piece-vs-board/floor margin, sampled every `piece_every` ticks (negative: tunnelled)
     clear_who: dict = field(default_factory=dict)      # tick -> (geom1, geom2, body1, body2) of the closest pair, for samples below 2 mm
     limits: tuple = None                               # (lo, hi) of joints 0-4
@@ -55,7 +55,7 @@ def housing_geoms(m, k):
 
 
 def housing_clearance(world, mo, k, distmax=0.05):
-    """(distance m, (housing geom, other geom)) of the closest approach of robot k's camera/housing geoms to every piece, the board/tray/clock/table and the arm's own proximal links, by EXPLICIT
+    """(distance m, (housing geom, other geom)) of the closest approach of robot k's camera/housing geoms to every piece, the board/tray/table and the arm's own proximal links, by EXPLICIT
     mj_geomDistance on the live data. These geoms are added with contype 0 (the measured housing: it must not push pieces in the physics; the hex-nut mount has a visual and a group-3 collision
     mesh), so neither mj_collision nor Clearance.min_dist ever reports them. NaN when the robot has none (nothing to check); distmax when nothing is within 50 mm."""
     import mujoco
@@ -142,9 +142,7 @@ def attach(world, skills, clear_every=3, player=None, piece_every=5):
             ig = tuple(ig)
             c, who = mo.cl.min_dist(np.array(srv.q_cmd, float), held, mo.rel if held else None, ignore=ig, detail=True)
             c = float(c)
-            if who and any(("btn_" in str(x) or str(x).startswith("clock")) for x in who):
-                c = np.nan            # the clock press: the gripper touches the button and the clock body by design
-            elif c < 0.002:
+            if c < 0.002:
                 tr.clear_who[len(tr.t) - 1] = (who, held, mo.focus)
         tr.clear.append(c)
         hc = np.nan

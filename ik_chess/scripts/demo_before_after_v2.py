@@ -174,7 +174,6 @@ def render_seg(name, z, seq, camera, inset):
                                  "-vcodec", "libx264", "-pix_fmt", "yuv420p", "-crf", "12", "-preset", "veryfast", out], stdin=subprocess.PIPE)
     rec.r2 = r2 if inset else None
     Q, n = z["q"], len(z["q"])
-    CLK = z["clk"] if "clk" in z.files else None
     for k, (i, tt) in enumerate(seq):
         j = min(i + 1, n - 1)
         q = Q[i] if (tt == 0 or i + 1 >= n) else (1 - tt) * Q[i] + tt * Q[i + 1]
@@ -185,7 +184,6 @@ def render_seg(name, z, seq, camera, inset):
         mujoco.mj_forward(model, d)
         CUR["contacts"] = contact_points()
         rec.cam = camera if isinstance(camera, str) else camera(k)
-        rec.clk_row = None if CLK is None else CLK[i]
         rec.frame()
     rec.proc.stdin.close(); rec.proc.wait()
     return out

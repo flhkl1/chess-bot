@@ -1,8 +1,8 @@
-"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays and a
-chess clock with two spring-loaded buttons. Built with MjSpec from the vendored so101.xml.
+"""MuJoCo scene: SO-101 + parametrised board, 32 Staunton pieces + 2 spare queens, graveyard trays.
+Built with MjSpec from the vendored so101.xml.
 
 Contact tuning for grasping follows Kripner's vla-chess twin (Apache-2.0): elliptic cone, high impratio,
-foam-like jaw friction. Everything else (board, pieces, trays, clock) is ours."""
+foam-like jaw friction. Everything else (board, pieces, trays) is ours."""
 from __future__ import annotations
 
 import os
@@ -424,31 +424,6 @@ def build(layout: Layout = DEFAULT, cam_w=640, cam_h=360, with_pieces=True, arm=
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_CYLINDER, size=[hx_, hz_ / 2, 0], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
         else:
             W.add_geom(name=f"xs{i}", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx_, hy_, hz_ / 2], pos=[cx_, cy_, z0_ + hz_ / 2], material="m_tray", priority=1, friction=[0.6, 0.005, 0.0001])
-    # ---- clock ---------------------------------------------------------------------------------
-    if L.has_clock:
-        cx, cy = L.clock_center
-        sx, sy, sz = L.clock_size
-        cq = _quat_z(np.deg2rad(L.clock_yaw_deg))
-        spec.add_material(name="m_clock", rgba=[0.08, 0.08, 0.09, 1])
-        spec.add_material(name="m_btn_w", rgba=[0.92, 0.92, 0.9, 1])
-        spec.add_material(name="m_btn_b", rgba=[0.15, 0.15, 0.15, 1])
-        ry = np.deg2rad(L.clock_yaw_deg)
-        Rc = np.array([[np.cos(ry), -np.sin(ry)], [np.sin(ry), np.cos(ry)]])
-        ckb = W.add_body(name="clock", pos=[0, 0, 0])
-        ckb.add_geom(name="clock_body", type=mujoco.mjtGeom.mjGEOM_BOX, size=[sx / 2, sy / 2, sz / 2], quat=cq,
-                     pos=[cx, cy, sz / 2], material="m_clock", priority=1)
-        from . import clock as _clock          # slanted display head behind the clock (two seven-segment readouts) + the `clockcam` camera
-        _clock.add_display(spec, L)
-        bh = L.button_half
-        for who, mat in (("w", "m_btn_w"), ("b", "m_btn_b")):
-            bp = L.button_xy(who == "w") - np.array([cx, cy])
-            body = W.add_body(name=f"btn_{who}", pos=[cx + bp[0], cy + bp[1], sz], quat=cq)
-            body.add_joint(name=f"btn_{who}_j", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1],
-                           range=[-L.button_travel, 0], stiffness=250, damping=3.0, ref=0)
-            body.add_geom(name=f"btn_{who}_g", type=mujoco.mjtGeom.mjGEOM_BOX,
-                          size=[bh, bh, L.button_protrude / 2], pos=[0, 0, L.button_protrude / 2], material=mat, mass=0.01,
-                          priority=1, friction=[1.0, 0.005, 0.0001])
-            spec.add_exclude(name=f"ex_{who}", bodyname1="clock", bodyname2=f"btn_{who}")
     # ---- pieces ---------------------------------------------------------------------------------
     start = {}
     if with_pieces:

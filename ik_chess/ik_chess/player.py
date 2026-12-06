@@ -1,7 +1,7 @@
 """Chess layer: turns a python-chess move into pick/place/press primitives and scores it against ground truth.
 
 Move types: normal, capture (victim to the graveyard first), castling (king then rook), en passant (the captured pawn
-is removed from its own square), promotion (pawn to the graveyard, spare queen onto the square), then the clock.
+is removed from its own square), promotion (pawn to the graveyard, spare queen onto the square).
 Perception modes for where a piece is: "oracle" (ground truth - FLAGGED, upper bound), "nowrist" (square centre from
 the overhead camera), "wrist" (see ik_chess.wrist: eye-in-hand refinement)."""
 from __future__ import annotations
@@ -83,7 +83,7 @@ class Player:
         add_weak_hook(w_.clock.hooks, self._touch_hook)          # weak: one Player per move/replan must not pile up on the world's clock
         self.scan, self.scan_log = None, []
         self.percept = None                          # cb-rix3: a boardscan.Percept: what the planner believes about every piece's position (None = the physics' true poses, as before)
-        self.verify_policy = None                    # cb-rix3: a ScanPolicy; when set (with `scan`), each moved piece is camera-verified before the clock press and re-centred in the same ply (announced) if over its trigger
+        self.verify_policy = None                    # cb-rix3: a ScanPolicy; when set (with `scan`), each moved piece is camera-verified before the move is committed and re-centred in the same ply (announced) if over its trigger
         self.scan_robot = None                       # issue #128: when set, only this arm checks/adjusts (both colours' pieces), on its own turns
         self.scan_policy = None                      # ScanPolicy (issue #112): when to check and which offsets to act on; None = the legacy every-turn check
         self.scan_recentre = False                    # the board scan only FLAGS (logs 'would re-centre X') until a crowded-start test passes with 0 touches and 0 drags          # BoardScan (overhead + diagonal locate_pieces) when enabled; per-check records
@@ -211,11 +211,8 @@ class Player:
         self.adjust_log.append(rec)
         return rec["adjusted"]
 
-    def press_clock(self, white_moved: bool):
-        self.mo.press(self.w.L.button_xy(white_moved), "w" if white_moved else "b")
-
     # ---- one move ------------------------------------------------------------------------------------
-    def play(self, board: chess.Board, mv: chess.Move, clock=False) -> MoveResult:
+    def play(self, board: chess.Board, mv: chess.Move) -> MoveResult:
         w = self.w
         kind = move_kind(board, mv)
         f, t = chess.square_name(mv.from_square), chess.square_name(mv.to_square)
@@ -316,7 +313,7 @@ class Player:
                 self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping follows what is really on the board (oracle: flagged in REPORT)
                 if kind == "castle":
                     self.sq2name[t] = mover
-                # verify BEFORE the clock press (FIDE 6.2: the clock is pressed once, only after the move is complete; a failed move must never have pressed):
+                # verify BEFORE the move is committed (a failed move must never be committed):
                 # let the deferred retreat run, then check the target squares, knocks and the physical invariants
                 self.mo.flush()
                 pre = self._pre_press_check(board, mv, kind, t, before, involved)
@@ -329,10 +326,7 @@ class Player:
                     self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}     # book-keeping after the move (oracle flagged)
                     self.post_place_check(board, mv, moved)
                     self.verify_placement(board, mv, moved)
-                if clock:
-                    phase = "clock"
-                    self.press_clock(white)
-                ctx["committed"] = True          # the move is made (piece released and verified; with a clock: pressed): no failure after this point may re-run pick or place
+                ctx["committed"] = True          # the move is made (piece released and verified): no failure after this point may re-run pick or place
                 self.mo.go_home()
                 res.ok = True
         except Fail as e:
@@ -544,7 +538,7 @@ class Player:
             self._recentre_flagged(sel, board, f"start_of_turn_r{rnd}")
 
     def verify_placement(self, board, mv, names_sqs):
-        """cb-rix3, offset-aware planner: after the move and BEFORE the clock press, look at what the robot just placed; a piece whose perceived offset is over the policy's trigger (and
+        """cb-rix3, offset-aware planner: after the move and BEFORE it is committed, look at what the robot just placed; a piece whose perceived offset is over the policy's trigger (and
         its sigma gate) is re-centred in the same ply, announced (FIDE 4.2.1: the player on the move, before the press)."""
         pol = self.verify_policy
         if pol is None or self.scan is None:
@@ -561,7 +555,7 @@ class Player:
             self._recentre_flagged(sel, after, "verify_place")
 
     def post_place_check(self, board, mv, names_sqs):
-        """After the move is complete and BEFORE the clock press: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
+        """After the move is complete and BEFORE the commit: scan, and re-centre the moved pieces if more than 3 mm off. (With a scan_policy the
         scheduled start-of-turn check replaces this one.)"""
         if self.scan_policy is not None:
             return
@@ -575,7 +569,7 @@ class Player:
             self._recentre_flagged(flagged, after, "post_place")
 
     def _pre_press_check(self, board, mv, kind, t, before, involved):
-        """Checks that must hold before the clock is pressed. -> None, or (phase, why)."""
+        """Checks that must hold before the move is committed. -> None, or (phase, why)."""
         w = self.w
         occ = w.truth_squares()
         if t not in occ:
@@ -681,10 +675,9 @@ class Player:
         import copy
         w = self.w
         return dict(qpos=w.d.qpos.copy(), qvel=w.d.qvel.copy(), ctrl=w.d.ctrl.copy(), act=w.d.act.copy(), where=copy.deepcopy(w.where),
-                    tray_next=list(w.tray_next), pressed=dict(w.pressed), sq2name=dict(self.sq2name), t=w.clock.t,
-                    chess_clock=(w.chess_clock.state() if hasattr(w, "chess_clock") else None),
+                    tray_next=list(w.tray_next), sq2name=dict(self.sq2name), t=w.clock.t,
                     skills=[(s.held, s.rel, s.at_home if hasattr(s, "at_home") else True, None if s.srv.q_cmd is None else s.srv.q_cmd.copy(),
-                             s.gh_bump, dict(s.max_btn)) for s in self.skills])
+                             s.gh_bump) for s in self.skills])
 
     def restore(self, c):
         import mujoco
@@ -693,11 +686,9 @@ class Player:
         w.d.qpos[:], w.d.qvel[:], w.d.ctrl[:] = c["qpos"], c["qvel"], c["ctrl"]
         w.d.act[:] = c["act"]
         import copy
-        w.where, w.tray_next, w.pressed, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["pressed"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
-        if c.get("chess_clock") is not None and hasattr(w, "chess_clock"):
-            w.chess_clock.restore(c["chess_clock"])
-        for s, (h, rel, ah, qc, gb, mb) in zip(self.skills, c["skills"]):
-            s.held, s.rel, s.at_home, s.gh_bump, s.max_btn = h, rel, ah, gb, dict(mb)
+        w.where, w.tray_next, self.sq2name = copy.deepcopy(c["where"]), list(c["tray_next"]), dict(c["sq2name"])   # copies: a retry must not corrupt the checkpoint
+        for s, (h, rel, ah, qc, gb) in zip(self.skills, c["skills"]):
+            s.held, s.rel, s.at_home, s.gh_bump = h, rel, ah, gb
             s._pq, s._pc = [], []
             if qc is not None:
                 s.srv.q_cmd = qc
@@ -757,7 +748,7 @@ class Player:
         self.sq2name = {s_: n_ for s_, n_ in w.truth_squares().items()}
         return ok
 
-    def play_placed(self, board, mv, clock=False):
+    def play_placed(self, board, mv):
         """play(), then the put-down re-plan of #338 (shared with the real-rig Twin, #373): when the moved piece ends more than PLACE_TOL_MM from its square centre the move is played again from the same
         start state (checkpoint / restore) with the put-down heading that landed too far excluded, up to PLACE_TRIES times; the attempt with the smallest error stays and the world ends in its state. Castles
         are not retried. Discarded attempts leave nothing in the event log.
@@ -767,7 +758,7 @@ class Player:
         show what the robot DID must never enable it; `play_with_retries` calls it only with `placement_replan_predictive=True` (#373 follow-up; default False)."""
         from .placement import replan_for_placement
         ck0, ev0 = self.checkpoint(), len(self.events)
-        res = self.play(board, mv, clock)
+        res = self.play(board, mv)
         if res.kind == "castle":
             return res
 
@@ -775,7 +766,7 @@ class Player:
             self.restore(ck0)
             del self.events[ev0:]
             (self.ctx or {}).pop("committed", None)          # a predicted replay starts from the checkpoint: the move is not made yet
-            return self.play(board, mv, clock)
+            return self.play(board, mv)
 
         def yaw():
             for s in self.skills:
