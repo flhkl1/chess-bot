@@ -6,7 +6,7 @@ Bolt tension T = F (1 + b_tip / a_heel); clamp bending sigma = 6 F b_tip / (w t^
 import json, pathlib, sys
 import numpy as np
 REPO = pathlib.Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(REPO / "hardware/so101_extended_print/tools")); sys.argv = sys.argv[:1]
+sys.path.insert(0, str(REPO / "hardware/so101_long_print/tools")); sys.argv = sys.argv[:1]
 import build_base_frame as BF
 base = __import__("trimesh").load(BF.BASE); O = BF.base_outline(base); outline = np.array(O.exterior.coords)
 CL = [(-38.0, -9.0), (38.0, -9.0), (-50.0, 28.0), (50.0, 28.0)]          # clamp tip centres (x, z) on the flange flat top

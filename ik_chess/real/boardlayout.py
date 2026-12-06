@@ -57,7 +57,7 @@ def resolve_profiles(path) -> str:
     raise FileNotFoundError(f"piece profiles {path}: not in this repo's calib/ and not at that path")
 
 
-def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "extended") -> Layout:
+def layout_from_board_model(bm, robot_color: str = "black", setup: dict | None = None, arm: str = "long") -> Layout:
     """`setup` overrides (world = robot-base frame, metres): tray_gap, tray_pitch, tray_cols, tray_rows, tray_sides
     ([-1] = graveyard on robot 0's -X side only), human_keeps_captures (the person keeps the robot's pieces they
     capture: the robot's tray holds only its own captures), piece_scale, piece_set,

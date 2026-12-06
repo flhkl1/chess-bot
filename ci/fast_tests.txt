@@ -13,6 +13,7 @@ ik_chess/tests/test_long_arm_lift_limit.py      # 77
 ik_chess/tests/test_put_down.py                 # 32
 # safety layer / executor guards / referee / arbiter
 ik_chess/tests/test_executor_guards.py          # 37
+ik_chess/tests/test_extended_arm_removed.py     # 4   (the removed 50/50 arm fails with one clear message; defaults are long)
 ik_chess/tests/test_arbiter.py                  # 10
 ik_chess/tests/test_referee.py                  # 1
 ik_chess/tests/test_jadoube_gate.py             # 1
@@ -103,6 +104,7 @@ tests/test_reader2_colour_randomise.py   # 3
 tests/test_ci_lists_no_duplicates.py            # 1
 tests/test_ci_budgets_dir.py                    # 3   (#418: one budget file per test, union merges for the lists)
 tests/test_no_stray_mujoco_log.py               # 1   (no tracked MUJOCO_LOG.TXT, ignored at the root)
+tests/test_no_extended_arm_name.py              # 2   (the long-arm kit folder keeps its new name)
 tests/test_reader2_view_warnings.py   # 5
 ik_chess/tests/test_perception_warnings.py   # 3
 src/pieces/percep_data/test_percep_data_tools.py   # 2

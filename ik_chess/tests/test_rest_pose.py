@@ -16,7 +16,7 @@ from ik_chess.motion import Skills  # noqa: E402
 from ik_chess.world import SimWorld  # noqa: E402
 
 MAX_PAN_RAD = 0.1          # ~6 deg: forward
-ARMS = ["short", "extended", "long"]
+ARMS = ["short", "long"]
 CALIB = Path(__file__).resolve().parents[2] / "calib"
 
 

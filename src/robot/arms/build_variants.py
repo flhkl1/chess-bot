@@ -3,16 +3,12 @@
 
 Stock source = TheRobotStudio/SO-ARM100 Simulation/SO101/so101_new_calib.{xml,urdf} (Apache-2.0), as vendored by
 Kripner in third_party/vla-chess/assets/so101 (same chain; his xml/urdf carry the convex-decomposed gripper collision).
-Variant numbers come from measure_stls.py (STL measurements of rabhishek100/so101-6dof-and-extended-versions, Apache-2.0):
+Variant numbers are those of the stock SO-101 plus the so6dof elbow-roll servo (the 50 mm "extended" variant, the hypothetical extended6dof and the +50 link measurements were removed 2026-12-03; git history has them):
 
-  extended       upper arm +50 mm, forearm +50 mm (shoulder->elbow 116 -> 166 mm, elbow->wrist 135 -> 185 mm)
   so6dof         elbow->wrist and shoulder->elbow UNCHANGED (116 / 135 mm): the elbow-roll servo sits inside the
                  forearm. Adds a forearm roll joint `elbow_roll` (servo ID 7).
-  extended6dof   HYPOTHETICAL (no such CAD exists): extended links + roll servo; needs a custom longer forearm.
 
-Link meshes of the extended arms are the stock link meshes stretched by cutting at the constant-section middle and
-translating the distal half by +50 mm (checked against the variant repo's STLs in measure_stls.py).
-
+Link meshes of the stretched arms (ext100, ext125 and make_arm.py's long presets) are the stock link meshes stretched by cutting at the constant-section middle and translating the distal half.
 Usage: python build_variants.py --src <dir with so101.xml, so101.urdf, assets/>   (writes next to this file)
 """
 from __future__ import annotations
@@ -29,12 +25,9 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 SPECS = {
     "stock": dict(ue=0.0, fe=0.0, roll=False),
-    "extended": dict(ue=0.05, fe=0.05, roll=False),
     "so6dof": dict(ue=0.0, fe=0.0, roll=True),
-    "extended6dof": dict(ue=0.05, fe=0.05, roll=True),
     "ext100": dict(ue=0.10, fe=0.10, roll=False),
     "ext125": dict(ue=0.125, fe=0.125, roll=False),
-    "extended_xj100": dict(ue=0.05, fe=0.05, roll=False, xlink=0.10),   # option (c): Extended + extra pitch joint and a 100 mm link
 }
 # Cut (mesh frame, mm) where the link section is constant; the part with x < cut moves by -extra (the lift axis of the upper arm
 # and the elbow axis of the forearm sit on the +x side of their meshes, so the child joint moves away by `extra`).
@@ -117,7 +110,7 @@ def build_mjcf(src_xml: Path, name: str, spec: dict, out: Path):
                 p[0] -= fe; g.set("pos", _s(p))
         _fix_inertial(lower, fe, EXT_MASS * fe / 0.05, -0.0648 - 0.5 * fe)
         p = _f(wrist.get("pos")); p[0] -= fe; wrist.set("pos", _s(p))
-    # rename extended mesh references in geoms
+    # rename the stretched mesh references in geoms
     for g in root.iter("geom"):
         mn = g.get("mesh", "")
         if mn == "upper_arm_so101_v1" and ue > 0:

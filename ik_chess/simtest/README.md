@@ -9,7 +9,7 @@
     print(res.summary(), res.digest)
     PY
 
-* `gen_case(seed, arm="extended", piece_sets=..., kinds={"castle","capture",...}, rare=10, **overrides)` -> `Case` (pure function of its arguments; `Case.to_json()` / `from_json` replay a failure).
+* `gen_case(seed, arm="long", piece_sets=..., kinds={"castle","capture",...}, rare=10, **overrides)` -> `Case` (pure function of its arguments; `Case.to_json()` / `from_json` replay a failure).
 * `run_case(case, invariants=None, gates=Gates(), clear_every=3)` -> `CaseResult(ok, violations, metrics, digest, ticks)`. The move is played by the real `Player`; a per-tick hook records the exact commanded
   stream (`StreamTrace`: time, arm, commanded and measured joints, TCP, held piece, clearance of the arm and held piece to everything else, sampled every `clear_every` ticks).
 * Invariants (`simtest/invariants.py`): `move_executed`, `joint_limits` (executor tolerance 0.01 rad, actual overshoot in `metrics["max_joint_over_rad"]`), `no_collision` (clearance gate 0.6 mm = `motion.MIN_CLEAR`), `neighbour_clearance` (the planner's own `min_clear_mm`), `no_release_dip`, `bystanders_undisturbed`, `housing_clearance` (explicit `mj_geomDistance` of the camera housing / bracket / hex-nut mount geoms to pieces, board and the arm's own links: the measured housing is contype 0, invisible to MuJoCo contacts and to `Clearance.min_dist`).

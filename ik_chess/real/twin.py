@@ -612,7 +612,7 @@ from ik_chess.placement import PLACE_TOL_MM, PLACE_TRIES, replan_for_placement  
 
 def _retry_for_placement(tw, plan, board, mv, q_start, offsets):
     """#322: the twin EXECUTES the plan, so the distance of the moved piece from its square centre after the release is known (MoveResult.err_mm). It depends on the put-down heading in a way no geometry
-    predicts (e7e5, extended arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg). The logic is `ik_chess.placement.replan_for_placement`, shared with the simulator Player (#373); here every
+    predicts (e7e5, former +50/+50 arm, camera box: 0.7 mm at the 240 deg heading, 5.2 mm at 120 deg). The logic is `ik_chess.placement.replan_for_placement`, shared with the simulator Player (#373); here every
     attempt is a full `_plan_move_impl`. Castles are not retried. The twin ends in the state of the plan returned."""
     res = getattr(plan, "result", None)
     if getattr(res, "kind", "") in ("castle",):

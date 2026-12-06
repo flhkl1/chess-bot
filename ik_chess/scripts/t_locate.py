@@ -7,7 +7,7 @@ from ik_chess.player import Player
 from ik_chess.vision import WristLocator
 from ik_chess.geometry import layout_for
 rot=float(sys.argv[1]) if len(sys.argv)>1 else 0; tr=float(sys.argv[2]) if len(sys.argv)>2 else 0
-b=chess.Board(); L=layout_for(0.04,'extended'); w=SimWorld(L,seed=int(sys.argv[3]) if len(sys.argv)>3 else 3,arm='extended'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
+b=chess.Board(); L=layout_for(0.057,'long'); w=SimWorld(L,seed=int(sys.argv[3]) if len(sys.argv)>3 else 3,arm='long'); w.reset_arms(); mo=Skills(w); p=Player(w,mo); p.reset(b)
 loc=WristLocator(w,0,rot,tr,seed=1)
 names={'P':'pawn','N':'knight','B':'bishop','R':'rook','Q':'queen','K':'king'}
 errs=[]
