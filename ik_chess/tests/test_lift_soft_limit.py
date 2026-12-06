@@ -17,6 +17,11 @@ LO_DEG, HI_DEG = -55.0, 75.0
 TOL = 0.5          # deg: servo tracking error / safety margin
 
 
+
+@pytest.fixture(autouse=True)
+def _fixed_spring_mount(monkeypatch):
+    monkeypatch.setenv("IK_SPRING", "post")          # these tests pin the -55 deg floor of the FIXED spring mount (the default is the current 70 mm spring, -7 deg: test_lift_floor_spring.py)
+
 def test_the_config_constants_and_the_real_config_option():
     assert np.isclose(np.degrees(S.LIFT_PLAN_UPPER_LONG), HI_DEG, atol=0.01) and np.isclose(np.degrees(S.LIFT_PLAN_LIMIT_LONG), LO_DEG, atol=0.01)
     from real.config import Config

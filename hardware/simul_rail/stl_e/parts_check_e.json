@@ -1,0 +1,46 @@
+{
+ "e_cap": {
+  "extent_mm": [
+   72.0,
+   82.0,
+   27.3
+  ],
+  "watertight": true,
+  "volume_cm3": 139.08,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "e_keel": {
+  "extent_mm": [
+   40.0,
+   81.0,
+   60.5
+  ],
+  "watertight": true,
+  "volume_cm3": 97.16,
+  "fits": {
+   "X1C": true,
+   "MK3S+": true
+  }
+ },
+ "fit": {
+  "foot_half_width": 40.5,
+  "deck_gap_half": 42.0,
+  "foot_clear_each_side": 1.5,
+  "stem_half_width": 7.0,
+  "between_angle_legs_half": 21.82,
+  "stem_clear_each_side": 14.8,
+  "guide_bearing_inner_edge_y": -0.2,
+  "head_outboard_y_max": 41.5,
+  "strap_bottom_z": -21.48,
+  "foot_top_z": -24.98,
+  "foot_bottom_z": -55.98,
+  "deck_underside_z": -56.3,
+  "foot_bottom_above_deck_underside": 0.3,
+  "load_bearing_top_z": 25.18,
+  "cap_top_z": 31.8,
+  "platform_top_z": 62.0
+ }
+}

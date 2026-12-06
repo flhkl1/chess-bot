@@ -4,6 +4,7 @@ the SHA-256 of the whole commanded stream and the per-ply results must be identi
 Run from the repo root: python -m pytest ik_chess/tests/test_determinism.py -q"""
 import json
 import os
+import pytest
 import subprocess
 import sys
 from pathlib import Path

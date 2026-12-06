@@ -1,0 +1,5 @@
+{
+ "file": "ik_chess/tests/test_lift_floor_spring.py",
+ "mem": "150M",
+ "est": "1m"
+}
