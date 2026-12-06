@@ -1,5 +1,5 @@
 import trimesh, numpy as np
-R="/home/andrew/.cache/claude-scratch/redesign/wt/hardware/so101_extended_print/stl/"
+R="/home/andrew/.cache/claude-scratch/redesign/wt/hardware/so101_long_print/stl/"
 AX=np.array([69.2,-18.3,116.6]); ARM0=np.array([44.2,0,174.6])
 old_br=trimesh.load(R+"springs/world/Rotation_Pitch_SO101_springpost_world.stl"); old_ua=trimesh.load(R+"springs/world/Upper_arm_SO101_plus140_spring_world.stl")
 A=trimesh.load(R+"redesign/world/bracket_A_world.stl"); B=trimesh.load(R+"redesign/world/bracket_B_world.stl"); uaB=trimesh.load(R+"redesign/world/upper_arm_B_world.stl")

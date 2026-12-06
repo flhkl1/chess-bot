@@ -1,5 +1,5 @@
 import trimesh, numpy as np
-R="/home/andrew/.cache/claude-scratch/redesign/wt/hardware/so101_extended_print/stl/"
+R="/home/andrew/.cache/claude-scratch/redesign/wt/hardware/so101_long_print/stl/"
 AX=np.array([69.2,-18.3,116.6])
 A=trimesh.load(R+"redesign/world/bracket_A_world.stl"); B=trimesh.load(R+"redesign/world/bracket_B_world.stl"); uaB=trimesh.load(R+"redesign/world/upper_arm_B_world.stl"); old_ua=trimesh.load(R+"springs/world/Upper_arm_SO101_plus140_spring_world.stl")
 def rot(P,th):
