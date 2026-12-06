@@ -1,7 +1,7 @@
 """Coverage table for PR #368 (the user's decision): per piece set x piece x heading x direction, the release and transport outcomes on integ's soft baseline tree (e3f1c84a, soft jaws, mu 0.3) and stiff train tree (a4fdcde4, stiff pads, mu 0.8).
 Inputs: rstree2_{bs,tr}_<set>_<piece>.log (signed in-jaw slip, release, transport), rstree3_... (adds the peak tilt change over the carry; knights and pawns). Output: table.md (+ table.csv)."""
 import json, glob, os, re, csv, collections
-D = os.path.expanduser("~/.cache/claude-scratch/contact")
+D = os.environ.get("D") or os.path.expanduser("~/.cache/claude-scratch/contact")      # the directory with the rstree*_{bs,tr}_*.log inputs; table.md/csv are written there (D=out on GitHub)
 SETS = ["fide_c02", "polyhaven_staunton", "kripner", "uscf_regulation", "wood_war_admiral_44", "club_3in", "measured"]
 TYPES = ["king", "queen", "rook", "bishop", "knight", "pawn"]
 HEADS = [30, 90, 150, 210, 270, 330]
